@@ -658,9 +658,8 @@ function rebuild<T extends { x: number; y: number }>(g: Grid<T>, all: Iterable<T
     else g.cells.set(k, [u]);
   }
 }
-function near<T extends { id: string; x: number; y: number }>(g: Grid<T>, live: Map<string, T>, x: number, y: number, r: number): T[] {
+function near<T extends { id: string; x: number; y: number }>(g: Grid<T>, live: Map<string, T>, x: number, y: number, r: number, out: T[] = []): T[] {
   if (g.tick !== state.cycleTick) rebuild(g, live.values());
-  const out: T[] = [];
   const rr = r + GRID_SLACK_PX;
   const x0 = Math.floor((x - rr) / GRID_CELL_PX), x1 = Math.floor((x + rr) / GRID_CELL_PX);
   const y0 = Math.floor((y - rr) / GRID_CELL_PX), y1 = Math.floor((y + rr) / GRID_CELL_PX);
@@ -676,6 +675,14 @@ function near<T extends { id: string; x: number; y: number }>(g: Grid<T>, live: 
 // Mobs / colonists within about `r` px of (x, y) (a superset: filter by exact distance).
 export const mobsNear = (x: number, y: number, r: number) => near(mobGrid, mobs, x, y, r);
 export const colonistsNear = (x: number, y: number, r: number) => near(colonistGrid, colonists, x, y, r);
+// Same result as colonistsNear, but into ONE shared scratch array (no per-call allocation; S4 GC churn). The array is
+// overwritten by the next colonistsNearPooled call, so use it only in a loop that finishes (or returns) before any
+// other pooled call, never store it, and never nest.
+const colonistScratch: Colonist[] = [];
+export function colonistsNearPooled(x: number, y: number, r: number): Colonist[] {
+  colonistScratch.length = 0;
+  return near(colonistGrid, colonists, x, y, r, colonistScratch);
+}
 
 // ENGAGEMENT EDGES. Per brain tick, a regiment of at least EDGE_MIN_MEMBERS whose nearest hostile regiment's front
 // is within EDGE_CONTACT_TILES of its own front gets an edge (midpoint + normal toward the enemy) and pairs its

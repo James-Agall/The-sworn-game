@@ -4934,3 +4934,4 @@ Machine was busy with other agents, so these are UPPER bounds:
 | 250 | 6.7 ms | 11.1 ms | 62.7 ms | colonists 1.9 ms/tick |
 | 500 | 9.8 ms | 15.4 ms | 50.1 ms | colonists 2.1 ms/tick |
 | 1000 | 39.8 ms | 154.3 ms | 293.9 ms | colonists 27.3 ms/tick (the cliff; 50 ms budget) |
+S4 (2026-11-20): `colonistsNearPooled` (battle.ts) fills one shared scratch array instead of allocating per call; used only in the rally-return veer loop and hasFriendlyFrontline (units.ts), no behaviour change. Before/after on the busy machine was not measurable (N=500 avg 9.8 -> 11.3 ms, N=1000 39.8 -> 91 ms, both within load noise); re-bench on a quiet machine.

@@ -1,7 +1,7 @@
 // units.ts: Soldiers: unit stats, posts and garrisons, rally/return, guard AI, bishops, task forces, army regiment derivation.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { chapelHealMultAt } from "./structures.js";
-import { colonistsNear, directionMultOnMob, fatigueDamageMultOnColonist, fatigueSpeedMult, marchSteerStep, mobsNear, pairedTargetOf } from "./battle.js";
+import { colonistsNear, colonistsNearPooled, directionMultOnMob, fatigueDamageMultOnColonist, fatigueSpeedMult, marchSteerStep, mobsNear, pairedTargetOf } from "./battle.js";
 import {
   type SiegeKind, type ColonistKind, TileType, type ArmyRegimentSnapshot, type RegimentClass, type CombatRole,
   unitRole, HERO_CLASS_ROLE, TILE_SIZE, TICK_RATE, HungerMark, isRearRole, MOB_ROLE,
@@ -450,7 +450,7 @@ export function returnToRally(c: Colonist, dt: number, speed: number) {
       // this unit straight back (the idle one snaps back onto its slot), so it froze 40-70 px short of
       // its slot for good. Veer 45deg to the side away from that body so it slides round it.
       const reach = COLONIST_BODY_RADIUS * 2;
-      for (const o of colonistsNear(c.x, c.y, reach + step * 2)) {
+      for (const o of colonistsNearPooled(c.x, c.y, reach + step * 2)) {
         if (o === c || o.state !== "idle" || !isGuardOrMilitiaKind(o.kind)) continue;
         const ox = o.x - c.x;
         const oy = o.y - c.y;
@@ -715,7 +715,7 @@ export function mobRole(m: Mob): CombatRole {
 // of the ranged soldier `c`: then `c` holds the rear (see updateGuardColonist).
 export function hasFriendlyFrontline(c: Colonist): boolean {
   const scanPx = ARCHER_FRONT_RANK_SCAN_TILES * TILE_SIZE;
-  for (const o of colonistsNear(c.x, c.y, scanPx)) {
+  for (const o of colonistsNearPooled(c.x, c.y, scanPx)) {
     if (o === c) continue;
     const role = colonistRole(o);
     if (!role || isRearColonist(o)) continue;
