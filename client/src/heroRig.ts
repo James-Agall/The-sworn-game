@@ -239,6 +239,58 @@ function compose(g: CanvasRenderingContext2D, layers: Layer[], joints: Map<strin
     g.putImageData(im, 0, 0);
     g.setTransform(keep);
 }
+// Sprite Lab layer bake only (heroLayerFrame; never reached by the game). Draws the layers k0..k1-1 (one contiguous
+// run of the draw order = one plane of a legs / torso / head layer) with compose()'s outline rules, but every
+// neighbour is judged against the WHOLE figure's id map: where the figure continues in another plane (waist under the
+// torso hem, neck under the chin, shoulders) the plane gets no rim, so the stacked planes equal the full frame.
+// `full` = the composed full frame's pixels: its alpha decides "air" exactly as compose() did.
+function composePlane(g: CanvasRenderingContext2D, layers: Layer[], joints: Map<string, Vec>, k0: number, k1: number, full: Uint8ClampedArray) {
+    const W = g.canvas.width, H = g.canvas.height, keep = g.getTransform(), ids = make(W, H), ig = ids.getContext("2d", { willReadFrequently: true })!;
+    const pids = make(W, H), pg = pids.getContext("2d", { willReadFrequently: true })!;
+    ig.imageSmoothingEnabled = pg.imageSmoothingEnabled = false;
+    const body = layers.map(l => BODY.test(l.name)), slotOf = new Map(layers.map((l, k) => [l.name, k + 1]));
+    layers.forEach((l, k) => {
+        place(ig, l, solid(l.part.image, k + 1));
+        if (k < k0 || k >= k1) return;
+        place(g, l, body[k] ? rimless(l.part.image, l.name === "head" ? Math.round(l.part.image.height * .66) : 0) : l.part.image);
+        place(pg, l, solid(l.part.image, k + 1));
+    });
+    const joins = new Map<number, [Vec | undefined, number]>();
+    for (const [a, b, joint, r] of JOINS) { const s = slotOf.get(a), t = slotOf.get(b); if (s && t) joins.set(s * 64 + t, [joint ? joints.get(joint) : undefined, r ?? 0]).set(t * 64 + s, [joint ? joints.get(joint) : undefined, r ?? 0]); }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    const im = g.getImageData(0, 0, W, H), d = im.data, src = d.slice(), id = ig.getImageData(0, 0, W, H).data, pid = pg.getImageData(0, 0, W, H).data;
+    const at = (m: Uint8ClampedArray, x: number, y: number) => x < 0 || y < 0 || x >= W || y >= H || !m[(y * W + x) * 4 + 3] ? 0 : m[(y * W + x) * 4];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4, a = src[i + 3];
+        if (a < 8) continue;
+        const s = at(pid, x, y) || at(pid, x - 1, y) || at(pid, x + 1, y) || at(pid, x, y - 1) || at(pid, x, y + 1);
+        if (!s || !body[s - 1]) continue;
+        let mode = full[i + 3] < 128 ? 2 : 0;
+        for (const [nx, ny] of mode ? [] : [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+            if (nx < 0 || ny < 0 || nx >= W || ny >= H || full[(ny * W + nx) * 4 + 3] < 128) { mode = 2; break; }
+            const t = at(id, nx, ny);
+            if (!t || t >= s) continue;
+            if (!body[t - 1]) { mode = 2; break; }
+            const join = joins.get(s * 64 + t);
+            if (!join || (join[0] && Math.hypot(x - join[0][0], y - join[0][1]) > join[1])) mode = 1;
+        }
+        if (!mode) continue;
+        // An outline pixel no LATER plane covers takes the full frame's pixel: compose() darkened the blend of
+        // everything under it (e.g. a soft arm edge over the torso), which one plane alone cannot reproduce.
+        if (at(id, x, y) <= k1) for (let k = 0; k < 4; k++) d[i + k] = full[i + k];
+        else for (let k = 0; k < 3; k++) d[i + k] = src[i + k] + (RIM[k] - src[i + k]) * (mode === 2 ? 1 : .45);
+    }
+    g.putImageData(im, 0, 0);
+    g.setTransform(keep);
+}
+export type HeroLayerName = "legs" | "torso" | "head" | "horse";
+/** One plane of a baked layer: a contiguous run of the draw order (torso: back / body / front, head: back / main). */
+export type HeroBakePlane = { layer: HeroLayerName; plane: string; canvas: HTMLCanvasElement; parts: string[] };
+/** Pins (bake canvas px): ground, seat (mounted), waist (= the legs' hip), neck, handN / handF (front / back hand). */
+export type HeroBakeOut = { canvas: HTMLCanvasElement; planes: HeroBakePlane[]; pins: Record<string, Vec>; bodyHeight: number; buildScale: number };
+/** Sprite Lab bake options (default-off): `crouch` lowers the hips by that many px (feet wider, strides 0.6x, lean). */
+export type HeroBake = { crouch?: number; out?: HeroBakeOut };
+const layerOf = (name: string): HeroLayerName => /^(pelvis|thigh|shin|foot)\b/.test(name) ? "legs" : /^(head|hair|hairBack|helm)\b/.test(name) ? "head" : name === "horse" ? "horse" : "torso";
 // Skeleton (bake px). Legs ~47% of the height (hip joint 48 above the sole), arms reach mid-thigh, head ~1/5.5.
 // ARM_K rescales the hand-space attack paths that were tuned for the old 13 + 16 px arm.
 const THIGH = 20, SHIN = 19, HIP = 48, UPPER = 16, LOWER = 19, ARM_K = (UPPER + LOWER) / 29, HORSE_K = 101 / 89;
@@ -253,7 +305,13 @@ const FOOTWORK: Record<string, [number, number, number, number, number, number]>
 // The NPC-style male sheets are the player art. The painted-part rig is drawn instead when a caller asks for it
 // (allowRig: contact sheets, reviews) or the page was opened with `?rig=1` (James's in-game rig review).
 const preferRig = typeof location !== "undefined" && new URLSearchParams(location.search).get("rig") === "1";
-export function heroFrame(v: HeroVisual, pose: HeroPose, mounted = false, allowRig = false) {
+/** Sprite Lab: the rig frame split into layer planes + pins (uncached; the game never calls this). */
+export function heroLayerFrame(v: HeroVisual, pose: HeroPose, mounted = false, crouch = 0): HeroBakeOut | undefined {
+    const bake: HeroBake = { crouch };
+    heroFrame(v, pose, mounted, true, bake);
+    return bake.out;
+}
+export function heroFrame(v: HeroVisual, pose: HeroPose, mounted = false, allowRig = false, bake?: HeroBake) {
     if (!(allowRig || preferRig) || !ready) {
         const authored = npcHeroFrame(v, pose, mounted);
         if (authored) scales.set(authored.texture, 25 / authored.bodyHeight);
@@ -262,7 +320,7 @@ export function heroFrame(v: HeroVisual, pose: HeroPose, mounted = false, allowR
     const a = sanitizeHeroAppearance(v.appearance), phase = pose.state === "attack" ? Math.max(0, Math.min(1, pose.phase)) : ((pose.phase % 1) + 1) % 1;
     const n = pose.state === "attack" ? 36 : pose.state === "walk" ? 32 : 12, q = Math.round(phase * n) / n;
     const key = JSON.stringify([{ ...a, name: "", look: "wanderer" }, v.armour, v.weapon, v.weaponTier, v.helmTier, v.shieldTier, v.helmet, v.shield, pose.state, q, mounted, pose.facing ?? 1]);
-    const old = cache.get(key);
+    const old = bake ? undefined : cache.get(key);
     if (old)
         return old;
     const tier = Math.max(0, Math.min(3, v.armour)), material = tier ? `t${tier}` : "cloth", fore = tier ? `t${tier}` : "bracer";
@@ -281,7 +339,8 @@ export function heroFrame(v: HeroVisual, pose: HeroPose, mounted = false, allowR
     if (mounted && !horse) return undefined;
     const ground = mounted ? 211 : 163;
     const saddleHeight = horse ? (horse.image.height - horse.pivot[1] - 3) * HORSE_K : 0;
-    const hipBase = mounted ? ground - saddleHeight : ground - HIP - 2;
+    const crouch = mounted ? 0 : bake?.crouch ?? 0, stride = crouch ? STRIDE * .6 : STRIDE, spread = crouch ? 1.8 : 1;
+    const hipBase = mounted ? ground - saddleHeight : ground - HIP - 2 + crouch;
     const idle = pose.state === "idle", hurt = pose.state === "hurt";
     // legFwd: +1 when the near foot is forward (heel strike at q = 0), -1 at its toe-off; hips and arms follow it.
     const legFwd = moving && !mounted ? Math.cos(2 * Math.PI * (q - .06)) : 0, breath = idle ? .45 * Math.sin(q * Math.PI * 2 + 1) : 0;
@@ -293,12 +352,12 @@ export function heroFrame(v: HeroVisual, pose: HeroPose, mounted = false, allowR
     const roll = (x: number, tilt: number, about: Vec): Vec => { const r = rot(about[0], about[1], tilt); return [x + about[0] - r[0], ground - 10 + about[1] - r[1]]; };
     const footAt = (far: boolean): { ankle: Vec; tilt: number } => {
         if (!moving) {
-            const x = 120 + (far ? -4 : 4) + (far ? 0 : step), lift = far ? 0 : stepLift;
+            const x = 120 + (far ? -4 : 4) * spread + (far ? 0 : step), lift = far ? 0 : stepLift;
             return { ankle: [x, ground - 10 - lift], tilt: lift > .3 ? -6 * lift / 3 : 0 };
         }
         const p = (q + (far ? .5 : 0)) % 1, base = 120 + (far ? -1 : 1);
         const stance = (pp: number) => {
-            const x = base + STRIDE - 2 * STRIDE * pp / .62;
+            const x = base + stride - 2 * stride * pp / .62;
             if (pp < .08) return { ankle: roll(x, -10 * (1 - pp / .08), HEEL), tilt: -10 * (1 - pp / .08) };
             if (pp > .4) { const t = 24 * Math.min(1, (pp - .4) / .22) ** 1.5; return { ankle: roll(x, t, TOE), tilt: t }; }
             return { ankle: [x, ground - 10] as Vec, tilt: 0 };
@@ -314,7 +373,7 @@ export function heroFrame(v: HeroVisual, pose: HeroPose, mounted = false, allowR
     let rootY = hipBase + (attack && !mounted ? motion([[0, 0], [wind, .5], [strike + .03, dip], [.8, dip * .6], [1, 0]], u) : 0) + (hurt ? motion([[0, 0], [.2, 1.5], [1, 0]], q) : 0);
     // The pelvis drops as far as needed for every planted foot to stay on the ground (heel strike / toe-off dip).
     if (feet) feet.forEach((f, i) => { const dx = f.ankle[0] - hipX(i === 1, rootX); rootY = Math.max(rootY, f.ankle[1] - Math.sqrt(Math.max(0, REACH * REACH - dx * dx)) - 2); });
-    const lean = attack ? motion([[0, 0], [.30, -6], [.52, mounted ? 7 : 11], [.72, 5], [1, 0]], u) : pose.state === "hurt" ? motion([[0, 0], [.18, -10], [.42, -6], [.72, 2], [1, 0]], q) : moving ? 2 + Math.sin(q * Math.PI * 2 + .4) * (mounted ? 2 : 1.3) : sw * .6;
+    const lean = (attack ? motion([[0, 0], [.30, -6], [.52, mounted ? 7 : 11], [.72, 5], [1, 0]], u) : pose.state === "hurt" ? motion([[0, 0], [.18, -10], [.42, -6], [.72, 2], [1, 0]], q) : moving ? 2 + Math.sin(q * Math.PI * 2 + .4) * (mounted ? 2 : 1.3) : sw * .6) + (crouch ? 6 : 0);
     const root: Vec = [rootX, rootY];
     if (pose.facing === -1) {
         g.translate(240, 0);
@@ -324,6 +383,9 @@ export function heroFrame(v: HeroVisual, pose: HeroPose, mounted = false, allowR
     const layers: Layer[] = [], joints = new Map<string, Vec>();
     const draw = (name: string, p: Part | undefined, at: Vec, angle = 0, limb = false, ws = 1, hs = 1) => { if (p) layers.push({ name, part: p, at, angle, limb, ws, hs, m: g.getTransform() }); };
     const mark = (name: string, at: Vec) => { const pt = g.getTransform().transformPoint(new DOMPoint(at[0], at[1])); joints.set(name, [pt.x, pt.y]); };
+    const pins = new Map<string, Vec>(), pin = (name: string, at: Vec) => { if (bake) { const pt = g.getTransform().transformPoint(new DOMPoint(at[0], at[1])); pins.set(name, [pt.x, pt.y]); } };
+    pin("ground", [120, ground]);
+    if (horse) pin("seat", [120, hipBase]);
     if (horse) draw("horse", horse, [120, hipBase], 0, false, HORSE_K, HORSE_K);
     const factor = heroBuildFactor(v), width = [.88, 1, 1.16][a.build];
     g.save();
@@ -331,6 +393,8 @@ export function heroFrame(v: HeroVisual, pose: HeroPose, mounted = false, allowR
     g.scale(width, factor);
     g.translate(-root[0], -(mounted ? root[1] : ground));
     const waist: Vec = [root[0], root[1] - 1], up = (h: number, x = 0) => add(waist, rot(x, -h - breath, lean)), neck = up(30, 2);
+    pin("waist", waist);
+    pin("neck", neck);
     // The arm drawn behind the torso hangs from a shoulder 4 px further forward so it stays hidden behind the back.
     // Shoulders counter-rotate against the hips while walking (near shoulder back when the near leg is forward).
     const shoulder = up(28, (shield ? 1 : -3) + (shield ? 1 : -1) * legFwd), farShoulder = up(28, 1 + legFwd);
@@ -396,6 +460,8 @@ export function heroFrame(v: HeroVisual, pose: HeroPose, mounted = false, allowR
         farElbow = arm.j;
         farHand = arm.end;
     }
+    pin("handN", shield ? farHand : hand);
+    pin("handF", shield ? hand : farHand);
     const arm = (far: boolean, held?: () => void) => { const el = far ? farElbow : elbow, ha = far ? farHand : hand, origin = far ? (shield ? shieldShoulder : farShoulder) : shoulder, shaded = shield ? !far : far, side = far ? "far" : "near"; mark(`shoulder:${side}`, origin); draw(`upperArm:${side}`, get(`upperArm.${material}`, shaded), origin, Math.atan2(el[0] - origin[0], el[1] - origin[1]) / D, true); held?.(); draw(`foreArm:${side}`, get(`foreArm.${fore}`, shaded), el, Math.atan2(ha[0] - el[0], ha[1] - el[1]) / D, true); };
     const leg = (far: boolean) => {
         const hip: Vec = mounted ? [root[0] + (far ? -2 : 2), root[1] + 2] : [hipX(far, root[0]), root[1] + 2];
@@ -445,7 +511,7 @@ export function heroFrame(v: HeroVisual, pose: HeroPose, mounted = false, allowR
     }
     else arm(false, held);
     compose(g, layers, joints);
-    if (v.weapon === "bow" && weapon) {
+    const bowString = (g: CanvasRenderingContext2D) => {
         g.strokeStyle = "#b3a48b";
         g.lineWidth = .65;
         const pull = attack && u < .7 ? farHand : [hand[0] - 3, hand[1]];
@@ -454,6 +520,29 @@ export function heroFrame(v: HeroVisual, pose: HeroPose, mounted = false, allowR
         g.lineTo(pull[0], pull[1]);
         g.lineTo(hand[0] - 3, hand[1] + 24);
         g.stroke();
+    };
+    if (v.weapon === "bow" && weapon) bowString(g);
+    if (bake) {
+        // Sprite Lab: one canvas per contiguous run of the draw order (see composePlane); the full frame stays in `c`.
+        const planes: HeroBakePlane[] = [], full = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+        for (let k = 0; k < layers.length;) {
+            const layer = layerOf(layers[k].name);
+            let e = k;
+            while (e < layers.length && layerOf(layers[e].name) === layer) e++;
+            const names = layers.slice(k, e).map(l => l.name);
+            const plane = layer === "torso" ? (names.includes("torso") ? "body" : planes.some(p => p.plane === "body") ? "front" : "back") : layer === "head" ? (names.includes("head") ? "main" : "back") : "main";
+            const pc = make(c.width, c.height), pg = pc.getContext("2d", { willReadFrequently: true })!;
+            pg.imageSmoothingEnabled = true;
+            pg.imageSmoothingQuality = "high";
+            pg.setTransform(g.getTransform());
+            composePlane(pg, layers, joints, k, e, full);
+            if (v.weapon === "bow" && weapon && names.includes("weapon")) bowString(pg);
+            planes.push({ layer, plane, canvas: pc, parts: names });
+            k = e;
+        }
+        bake.out = { canvas: c, planes, pins: Object.fromEntries(pins), bodyHeight: 101, buildScale: factor };
+        g.restore();
+        return undefined;
     }
     g.restore();
     const texture = Texture.from(c);

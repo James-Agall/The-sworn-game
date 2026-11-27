@@ -7,6 +7,7 @@
 import { lstat, realpath } from "node:fs/promises";
 import path from "node:path";
 import { isDataName, isSetName, SIDECAR_FILE, isPngName } from "../shared/names.ts";
+import { ATLAS_PATH_RE, LAYERS_FILE, LAYER_SET_RE, LOOK_ID_RE } from "../shared/layers.ts";
 
 export class HttpError extends Error {
   status: number;
@@ -29,6 +30,8 @@ export function checkRel(rel: string): string[] {
 export const PARTS_BASE = ["client", "public", "rig", "parts"];
 export const CLIPS_BASE = ["client", "public", "rig", "clips"];
 export const LAB_BASE = ["art-sources", "lab"];
+/** Layers tab: client/public/rig/layers/<set>/layers.json and <set>/<look>/<layer>-<clip>.png only. */
+export const LAYERS_BASE = ["client", "public", "rig", "layers"];
 /** Area tab: the game's template kinds. Only their `user/` folders are writable; the built-ins beside them never are. */
 export const TEMPLATE_KINDS = ["camps", "buildings", "settlements", "sites", "pois", "castle-ruins"] as const;
 export type TemplateKind = (typeof TEMPLATE_KINDS)[number];
@@ -61,6 +64,11 @@ export function isWritable(segs: string[]): boolean {
     return f.endsWith(".json") && isDataName(f.slice(0, -5));
   }
   if (eq(LAB_BASE) && segs.length > LAB_BASE.length && segs.length <= LAB_BASE.length + 8) return true;
+  if (eq(LAYERS_BASE) && LAYER_SET_RE.test(segs[LAYERS_BASE.length] ?? "")) {
+    const rest = segs.slice(LAYERS_BASE.length + 1);
+    if (rest.length === 1) return rest[0] === LAYERS_FILE;
+    if (rest.length === 2) return ATLAS_PATH_RE.test(rest.join("/"));
+  }
   return false;
 }
 /** A set folder itself (for mkdir). */
@@ -78,6 +86,10 @@ export function isWritableDir(segs: string[]): boolean {
   if (eq(PARTS_BASE)) return segs.length === PARTS_BASE.length || (segs.length === PARTS_BASE.length + 1 && isSetName(segs[PARTS_BASE.length]));
   if (eq(CLIPS_BASE)) return segs.length === CLIPS_BASE.length;
   if (eq(LAB_BASE)) return segs.length <= LAB_BASE.length + 7;
+  if (eq(LAYERS_BASE)) {
+    const n = segs.length - LAYERS_BASE.length;
+    return n === 0 || (n <= 2 && LAYER_SET_RE.test(segs[LAYERS_BASE.length]) && (n === 1 || LOOK_ID_RE.test(segs[LAYERS_BASE.length + 1])));
+  }
   return segs.length < LAB_BASE.length && LAB_BASE.slice(0, segs.length).every((b, i) => segs[i] === b)
     || segs.length < PARTS_BASE.length && PARTS_BASE.slice(0, segs.length).every((b, i) => segs[i] === b);
 }
