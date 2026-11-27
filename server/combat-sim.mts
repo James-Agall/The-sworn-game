@@ -1,0 +1,228 @@
+// Headless combat simulator: runs the REAL player combat (playerCombat.ts), enemy duel code (duelCombat.ts) and mob AI
+// (mobs.ts updateMob) in-process in an empty arena, with a scripted player policy, a seeded RNG and no clock.
+//
+//   COLONY_TEST_HOOKS=1 node --import tsx server/combat-sim.mts [--runs 12] [--only ogre,raid] [--policy mash,skilled]
+//                                                              [--tiers 0,1,2,3] [--md out.md] [--quiet]
+//
+// Policies:  mash    attack whenever the weapon is free, walk at the nearest enemy, never dodge or guard
+//            kite    attack, then step back during the recovery; never dodge or guard
+//            skilled reads the enemy telegraphs: dodges (i-frames) or parries them, punishes recoveries, charges a heavy
+//                    blow into a raised guard, goes round a shield, kills callers / archers first
+// Gear tiers: 0 = starter sword, no armour, level 1; 1/2/3 = tier-N sword + armour + a shield, levels 3 / 6 / 10.
+// Every fight is deterministic from (encounter, policy, tier, run): Math.random is replaced by a seeded generator.
+import { TileType as T, HungerMark } from '@colony/shared/protocol';
+import { duelThreatens, COMBAT_CHARGE_TICKS, COMBAT_BUFFER_TICKS } from '@colony/shared/combatRules';
+import { state, players, mobs, wildlife, gates, colonists, attackerSlots, mobsAttackingThisTick } from './src/state.js';
+import { markTileRegistryStale } from './src/chunks.js';
+import { heroProfileOf, recomputeHeroProfile } from './src/heroes.js';
+import { createRaidMob } from './src/raids.js';
+import { handleCombatInput, stepPlayerCombat, playerCombatLive, combatMotion, resetPlayerCombat } from './src/playerCombat.js';
+import { duelLive, resetDuels } from './src/duelCombat.js';
+import { updateMob } from './src/mobs.js';
+import { separateBodies } from './src/pathfinding.js';
+import { PLAIN_GEAR, HERO_LEVEL_XP } from './src/constants.js';
+import { PLAYER_SPEED } from '@colony/shared/protocol';
+import { writeFileSync } from 'node:fs';
+import type { Player, Mob } from './src/types.js';
+
+// ---------- arena ----------
+const W = 64, DT = 1 / 20, MAX_TICKS = 20 * 75;
+Object.assign(state, { WORLD_TILES_X: W, WORLD_TILES_Y: W, worldWidth: W * 32, worldHeight: W * 32, tiles: new Uint8Array(W * W), biomes: new Uint8Array(W * W), siteGrounds: new Uint8Array(W * W), isPaused: false, spellTick: 0, cycleTick: 200, legacyHeroRespawn: false });
+markTileRegistryStale();
+const CX = 1024, CY = 1024;
+const messages: object[] = [];
+const p = { id: 'sim', profileKey: 'sim', clan: 0, x: CX, y: CY, hp: 100, dead: false, input: { dx: 0, dy: 0 }, attackCooldownTicks: 0, poisonTicksRemaining: 0, socket: { OPEN: 1, readyState: 1, send: (s: string) => messages.push(JSON.parse(s)) } } as unknown as Player;
+players.clear(); players.set(p.id, p); colonists.clear();
+const prof = heroProfileOf(p);
+
+// ---------- seeded RNG ----------
+function mulberry32(a: number) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let rng = mulberry32(1);
+Math.random = () => rng();
+const hashStr = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+
+// ---------- encounters ----------
+type Spec = [string, number?]; // [kind, distance in tiles]
+export const ENCOUNTERS: Record<string, { label: string; mobs: Spec[] }> = {};
+const single = (k: string, dist = 7) => { ENCOUNTERS[k] = { label: k, mobs: [[k, dist]] }; };
+for (const k of ['goblin', 'wolf', 'goblinCrossbow', 'orc', 'skeleton', 'armoredOrc', 'darkShaman', 'giantSpider', 'troll', 'ogre', 'banditClubman', 'banditArcher', 'banditElite', 'goblinRider', 'caveSpider', 'caveBat']) single(k);
+ENCOUNTERS['3bandits'] = { label: '3 bandits (2 club + archer)', mobs: [['banditClubman', 6], ['banditClubman', 6.5], ['banditArcher', 8]] };
+ENCOUNTERS['camp'] = { label: 'bandit camp (4 club, 2 archer)', mobs: [['banditClubman', 6], ['banditClubman', 6.5], ['banditClubman', 7], ['banditClubman', 7.5], ['banditArcher', 9], ['banditArcher', 9.5]] };
+ENCOUNTERS['raid'] = { label: 'raid wave (bandit band: 3 club, 2 archer, 1 elite)', mobs: [['banditClubman', 6], ['banditClubman', 6.5], ['banditClubman', 7], ['banditArcher', 9], ['banditArcher', 9.5], ['banditElite', 8]] };
+ENCOUNTERS['orcRaid'] = { label: 'orc raid (3 goblin, 2 orc, crossbow, armoured orc)', mobs: [['goblin', 6], ['goblin', 6.5], ['goblin', 7], ['orc', 7], ['orc', 7.5], ['goblinCrossbow', 9], ['armoredOrc', 8]] };
+ENCOUNTERS['darkHost'] = { label: 'dark host (2 skeleton, spider, shaman, troll)', mobs: [['skeleton', 7], ['skeleton', 7.5], ['giantSpider', 7], ['darkShaman', 10], ['troll', 8]] };
+ENCOUNTERS['cavePack'] = { label: 'cave pack (2 spider, 2 bat, skeleton)', mobs: [['caveSpider', 6], ['caveSpider', 6.5], ['caveBat', 7], ['caveBat', 7.5], ['skeleton', 8]] };
+
+// ---------- player gear ----------
+const LEVEL_OF_TIER = [1, 3, 6, 10];
+function gear(tier: number) {
+  const item = (slot: string, kind: string, stats: object, t: number) => ({ id: `sim-${slot}-${t}`, slot, kind, name: `${kind} T${t}`, tier: t, stats });
+  const eq: any = { weapon: item('weapon', 'sword', PLAIN_GEAR.weapon.stats(Math.max(1, tier)), Math.max(1, tier)) };
+  if (tier >= 1) { eq.chest = item('chest', 'cuirass', PLAIN_GEAR.armour.stats(tier), tier); eq.offhand = item('offhand', 'shield', {}, tier); }
+  prof.equipment = eq; prof.xp = HERO_LEVEL_XP[LEVEL_OF_TIER[tier] - 1];
+  recomputeHeroProfile(prof);
+}
+
+// ---------- fight ----------
+interface Result { won: boolean; died: boolean; timeout: boolean; ticks: number; hpLostPct: number }
+type Policy = (ctx: Ctx) => void;
+interface Ctx { now: number; foes: Mob[]; rand: () => number; mem: Record<string, any>; tier: number }
+const aliveFoes = () => [...mobs.values()].filter(m => m.hp > 0);
+const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+const ang = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.atan2(b.y - a.y, b.x - a.x);
+const press = (a: Parameters<typeof handleCombatInput>[1]['action'], angle = 0, on?: boolean) => handleCombatInput(p, { type: 'combat', action: a, angle, ...(on === undefined ? {} : { on }) } as any);
+const hasShield = () => prof.equipment.offhand?.kind === 'shield';
+
+function setup(enc: string, tier: number, seed: number) {
+  rng = mulberry32(seed);
+  resetPlayerCombat(); resetDuels(); mobs.clear(); wildlife.clear(); gates.clear(); attackerSlots.clear(); mobsAttackingThisTick.clear();
+  state.tiles.fill(T.Empty); markTileRegistryStale(); state.spellTick = 1000; state.cycleTick = 1000 + 200;
+  gear(tier);
+  Object.assign(p, { x: CX, y: CY, hp: prof.stats.maxHp, dead: false, attackCooldownTicks: 0, input: { dx: 0, dy: 0 }, interior: undefined, poisonTicksRemaining: 0 });
+  const base = rng() * Math.PI * 2;
+  let n = 0;
+  for (const [kind, tiles = 7] of ENCOUNTERS[enc].mobs) {
+    const a = base + (rng() - .5) * 1.4, r = tiles * 32;
+    const m = createRaidMob(kind as any, { x: 0, y: 0 }, '', false);
+    Object.assign(m, { id: `m${n++}`, x: CX + Math.cos(a) * r, y: CY + Math.sin(a) * r, groupId: null, passive: false, mark: HungerMark.None, targetType: 'player', targetId: p.id });
+    mobs.set(m.id, m);
+  }
+}
+
+function runFight(enc: string, policy: Policy, tier: number, seed: number): Result {
+  setup(enc, tier, seed);
+  const maxHp = prof.stats.maxHp, mem: Record<string, any> = {}, prng = mulberry32(seed ^ 0x9e3779b9);
+  let t = 0;
+  for (; t < MAX_TICKS; t++) {
+    state.spellTick++; state.cycleTick++;
+    if (p.attackCooldownTicks > 0) p.attackCooldownTicks--;
+    const foes = aliveFoes();
+    if (!foes.length || p.dead || p.hp <= 0) break;
+    policy({ now: state.spellTick, foes, rand: prng, mem, tier });
+    // movement exactly as sim.ts does it, minus collision (an open arena)
+    const { dx, dy, mult } = combatMotion(p), len = Math.hypot(dx, dy) || 1;
+    const sp = PLAYER_SPEED * prof.stats.moveSpeedMult * mult;
+    p.x += dx / len * sp * DT * (dx || dy ? 1 : 0); p.y += dy / len * sp * DT * (dx || dy ? 1 : 0);
+    stepPlayerCombat(p);
+    for (const m of [...mobs.values()]) if (m.hp > 0) updateMob(m, DT);
+    separateBodies();
+  }
+  const dead = p.dead || p.hp <= 0, won = !dead && !aliveFoes().length;
+  return { won, died: dead, timeout: !won && !dead, ticks: t, hpLostPct: dead ? 100 : Math.max(0, (maxHp - p.hp) / maxHp * 100) };
+}
+
+// ---------- policies ----------
+function nearest(foes: Mob[]) { let b = foes[0]; for (const m of foes) if (dist(m, p) < dist(b, p)) b = m; return b; }
+function reachOf(): number { return 44; } // sword
+function stepToward(m: { x: number; y: number }, stopAt: number) { const d = dist(m, p); if (d > stopAt) p.input = { dx: (m.x - p.x) / d, dy: (m.y - p.y) / d }; else p.input = { dx: 0, dy: 0 }; }
+function tryLight(angle: number) { const L = playerCombatLive(p); if (L?.phase === 'charge') return; press('press', angle); press('release', angle); }
+
+const mash: Policy = ({ foes }) => {
+  const m = nearest(foes);
+  stepToward(m, 22);
+  tryLight(ang(p, m));
+};
+
+const kite: Policy = ({ foes }) => {
+  const m = nearest(foes), d = dist(m, p), L = playerCombatLive(p), a = ang(p, m);
+  if (L?.phase === 'recovery' || (L?.phase === 'windup' && false)) { p.input = { dx: -Math.cos(a), dy: -Math.sin(a) }; return; }
+  if (d > reachOf() * .8) { p.input = { dx: Math.cos(a), dy: Math.sin(a) }; if (d < reachOf() + 12) tryLight(a); return; }
+  p.input = { dx: 0, dy: 0 }; tryLight(a);
+};
+
+// The skilled player reads DuelLive exactly as a human reads the on-screen telegraph (phase, ticks left, committed shape).
+const REACT_JITTER = 1; // +/- ticks of human timing error
+const skilled: Policy = ({ foes, rand, mem, now, tier }) => {
+  const L = playerCombatLive(p);
+  const duels = foes.map(m => ({ m, d: duelLive(m) as any })).filter(x => x.d);
+  const threats = duels.filter(x => x.d.phase === 'windup' && !x.d.projectile && x.d.left <= 4 + REACT_JITTER && duelThreatens(x.d, p, 6));
+  // 1. react to a telegraph that is about to land on me
+  const imminent = threats.sort((a, b) => a.d.left - b.d.left)[0];
+  const jitter = (mem.jit ??= {}); const key = imminent?.m.id + ':' + imminent?.d.total + ':' + (imminent?.d.left > 0 ? '' : '');
+  if (imminent) {
+    const d = imminent.d, heavy = !!d.heavy || d.total >= 14, id = imminent.m.id;
+    if (jitter[id] === undefined || now - (mem.jitAt?.[id] ?? 0) > 40) { (mem.jitAt ??= {})[id] = now; jitter[id] = Math.round((rand() - .5) * 2 * REACT_JITTER); }
+    const lead = (hasShield() && !heavy) ? 2 : 2; // guard raised 2 ticks before impact (parry window is 4 ticks); dodge likewise
+    if (d.left <= lead + jitter[id]) {
+      if (L?.phase !== 'dodge' && L?.phase !== 'guard') {
+        if (hasShield() && !heavy) { press('cancel'); press('guard', ang(p, imminent.m), true); mem.guardUntil = now + 6; return; }
+        if ((L?.dodgeCooldown ?? 0) <= 0) {
+          const a = d.angle + Math.PI / 2 * (mem.side = -(mem.side ?? 1));
+          p.input = { dx: Math.cos(a), dy: Math.sin(a) }; press('cancel'); press('dodge', ang(p, imminent.m)); return;
+        }
+      }
+    }
+  }
+  if (mem.guardUntil && now < mem.guardUntil) return; // holding the parry
+  if (mem.guardUntil && now >= mem.guardUntil) { press('guard', 0, false); mem.guardUntil = 0; }
+  if (L?.phase === 'dodge') return;
+  // 2. choose a victim: callers, then archers, then the weakest
+  const prio = (m: Mob) => (m.kind === 'darkShaman' ? 0 : !m.melee ? 1 : 2) * 1000 + dist(m, p) + (m.hp / m.maxHp) * 10;
+  const near = foes.filter(m => dist(m, p) < 140);
+  const pool = near.length ? near : foes;
+  const tgt = pool.slice().sort((a, b) => prio(a) - prio(b))[0], d = dist(tgt, p), a = ang(p, tgt);
+  const td = duelLive(tgt) as any;
+  // 3. keep out of enemy reach while they wind up on someone else / wait for the opening; go round a guard
+  const reach = reachOf();
+  if (td?.phase === 'guard') {
+    // circle behind the guard, hitting heavy through it if it stays turned to me
+    const side = Math.atan2(Math.sin(a - td.angle), Math.cos(a - td.angle)) > 0 ? 1 : -1;
+    const ta = a + Math.PI / 2 * side; p.input = d > reach * .75 ? { dx: Math.cos(a), dy: Math.sin(a) } : { dx: Math.cos(ta), dy: Math.sin(ta) };
+    if (L?.phase === 'charge' && L.progress >= 1) { press('release', a); return; }
+    if (d < reach + 10) { if (L?.phase !== 'charge' && L?.phase !== 'windup' && L?.phase !== 'recovery') press('press', a); }
+    return;
+  }
+  if (L?.phase === 'charge') { if (L.progress >= 1 || d > reach + 20) press('release', a); p.input = { dx: 0, dy: 0 }; return; }
+  const opening = !td || td.phase === 'recovery' || td.phase === 'stagger' || tgt.attackCooldownTicks > 6;
+  if (d > reach * .8) { p.input = { dx: Math.cos(a), dy: Math.sin(a) }; if (d > reach + 14) return; }
+  else p.input = { dx: 0, dy: 0 };
+  if (!opening && td?.phase === 'windup') { // an enemy mid wind-up that does not threaten me: back off the committed shape
+    if (duelThreatens(td, p, 14)) { p.input = { dx: -Math.cos(a), dy: -Math.sin(a) }; return; }
+  }
+  if (opening && td?.phase === 'stagger' && tier >= 0 && L?.phase === 'ready') { press('press', a); mem.heavyAt = now; return; }
+  tryLight(a);
+};
+
+const POLICIES: Record<string, Policy> = { mash, kite, skilled };
+
+// ---------- driver ----------
+export interface Cell { enc: string; policy: string; tier: number; n: number; winPct: number; ttk: number; hpLost: number; deaths: number; timeouts: number }
+function runCell(enc: string, pol: string, tier: number, runs: number): Cell {
+  let won = 0, deaths = 0, timeouts = 0, ttkSum = 0, hpSum = 0;
+  for (let r = 0; r < runs; r++) {
+    const res = runFight(enc, POLICIES[pol], tier, hashStr(`${enc}|${pol}|${tier}|${r}`) ^ r);
+    hpSum += res.hpLostPct; if (res.won) { won++; ttkSum += res.ticks / 20; } if (res.died) deaths++; if (res.timeout) timeouts++;
+  }
+  return { enc, policy: pol, tier, n: runs, winPct: won / runs * 100, ttk: won ? ttkSum / won : NaN, hpLost: hpSum / runs, deaths, timeouts };
+}
+
+export function table(cells: Cell[], tiers: number[], policies: string[], encs: string[]): string {
+  const f = (c: Cell) => `${c.winPct.toFixed(0)}% / ${c.hpLost.toFixed(0)}%`;
+  let out = `Each cell: fights won % / mean player HP lost % (a death counts as 100%). n=${cells[0]?.n} fights per cell.\n\n`;
+  out += `| encounter | policy | ${tiers.map(t => `tier ${t}`).join(' | ')} |\n|---|---|${tiers.map(() => '---').join('|')}|\n`;
+  for (const e of encs) for (const pol of policies) {
+    out += `| ${e} | ${pol} | ${tiers.map(t => { const c = cells.find(x => x.enc === e && x.policy === pol && x.tier === t)!; return f(c); }).join(' | ')} |\n`;
+  }
+  out += `\nDetail (mean time-to-kill of the fights won, in seconds; deaths / timeouts out of n):\n\n| encounter | policy | tier | win % | mean TTK s | mean HP lost % | deaths | timeouts |\n|---|---|---|---|---|---|---|---|\n`;
+  for (const e of encs) for (const pol of policies) for (const t of tiers) {
+    const c = cells.find(x => x.enc === e && x.policy === pol && x.tier === t)!;
+    out += `| ${e} | ${pol} | ${t} | ${c.winPct.toFixed(0)} | ${Number.isNaN(c.ttk) ? '-' : c.ttk.toFixed(1)} | ${c.hpLost.toFixed(0)} | ${c.deaths} | ${c.timeouts} |\n`;
+  }
+  return out;
+}
+
+const arg = (k: string, d?: string) => { const i = process.argv.indexOf('--' + k); return i >= 0 ? process.argv[i + 1] : d; };
+if (process.argv[1]?.endsWith('combat-sim.mts')) {
+  const runs = Number(arg('runs', '12')), tiers = (arg('tiers', '0,1,2,3')!).split(',').map(Number);
+  const policies = (arg('policy', 'mash,kite,skilled')!).split(','), encs = arg('only') ? arg('only')!.split(',') : Object.keys(ENCOUNTERS);
+  const cells: Cell[] = [], t0 = Date.now();
+  for (const e of encs) for (const pol of policies) for (const t of tiers) {
+    const c = runCell(e, pol, t, runs); cells.push(c);
+    if (!process.argv.includes('--quiet')) process.stderr.write(`${e} ${pol} T${t}: win ${c.winPct.toFixed(0)}% hp-lost ${c.hpLost.toFixed(0)}% ttk ${Number.isNaN(c.ttk) ? '-' : c.ttk.toFixed(1)}s\n`);
+  }
+  const md = table(cells, tiers, policies, encs);
+  const outFile = arg('md');
+  if (outFile) writeFileSync(outFile, md); else console.log(md);
+  process.stderr.write(`done in ${((Date.now() - t0) / 1000).toFixed(0)}s\n`);
+  process.exit(0);
+}

@@ -57,5 +57,5 @@ export function enemyGuardMultiplier(e:Enemy,from:{x:number;y:number},s:CombatSt
 }
 export function duelLive(e:Enemy):DuelLive|undefined {
   const d=duels.get(e);if(!d||e.hp<=0)return;
-  return{phase:d.phase,style:d.style,x:d.x,y:d.y,angle:d.angle,reach:d.reach,progress:Math.max(0,Math.min(1,(state.spellTick-d.start)/Math.max(1,d.end-d.start)))};
+  return{phase:d.phase,style:d.style,x:d.x,y:d.y,angle:d.angle,reach:d.reach,progress:Math.max(0,Math.min(1,(state.spellTick-d.start)/Math.max(1,d.end-d.start))),left:Math.max(0,d.end-state.spellTick),total:Math.max(1,d.end-d.start)};
 }

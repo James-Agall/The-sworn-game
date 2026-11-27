@@ -16,6 +16,8 @@ export type DuelStyle = 'reckless' | 'defender' | 'keeper' | 'archer';
 export interface DuelLive {
   phase: 'windup' | 'recovery' | 'stagger' | 'guard'; style: DuelStyle;
   x: number; y: number; angle: number; reach: number; progress: number;
+  // Ticks left in this phase and the phase's total length (readable timing for players, clients and the simulator).
+  left: number; total: number;
 }
 export const COMBAT_CHARGE_TICKS = 8;
 export const COMBAT_MAX_CHARGE_TICKS = 22;
@@ -53,4 +55,11 @@ export function duelStyle(kind: MobKind, ranged=false):DuelStyle {
   if(kind==='armoredOrc'||kind==='banditElite'||kind==='townKnight')return 'defender';
   if(kind==='goblinRider'||kind==='skeleton'||kind==='townGuard')return 'keeper';
   return 'reckless';
+}
+// Does an enemy's committed wind-up (as broadcast in DuelLive) hit a target standing at `at`? Same geometry the server
+// resolves at impact (duelCombat.stepDuel), exposed so clients, tests and the combat simulator read telegraphs identically.
+export function duelThreatens(d: Pick<DuelLive,'style'|'x'|'y'|'angle'|'reach'>, at:{x:number;y:number}, radius=8):boolean {
+  const s=attackSpec(d.style==='archer'?'bow':d.style==='keeper'?'spear':d.style==='defender'?'axe':'sword',false,false,d.angle);
+  s.reach=d.reach;s.arc=d.style==='reckless'?1.6:1.2;s.width=d.style==='keeper'?8:6;
+  return strikeContains(s,{x:d.x,y:d.y},at,radius);
 }
