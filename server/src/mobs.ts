@@ -1,6 +1,6 @@
 import { stepDuel, duelLive, clearDuel } from "./duelCombat.js";
 import { playerFacing } from "./playerCombat.js";
-import { ENEMY_ROLE, ROLE_RULES } from "@colony/shared/enemyCombat";
+import { ENEMY_ROLE, ROLE_RULES, ENEMY_DUEL_DAMAGE_MULT } from "@colony/shared/enemyCombat";
 import { worldCombatSight } from "./worldPlayerStrike.js";
 import {isWideBridge} from "@colony/shared/fortifications";
 // mobs.ts: Mob kinds, sizes, hunger marks, difficulty, targeting, building routing and the mob tick.
@@ -771,7 +771,7 @@ export function updateMob(mob: Mob, dt: number) {
       if(mob.attackCooldownTicks>0)mob.attackCooldownTicks--;
       if(stepDuel(mob,{id:p.id,target:p,range:["skeleton","townGuard"].includes(mob.kind)?Math.max(mob.range,TILE_SIZE*1.8):mob.range,ranged:!mob.melee,ready:mob.attackCooldownTicks<=0,scale:1,
         clear:worldCombatSight,cooldown:()=>{mob.attackCooldownTicks=MOB_ATTACK_COOLDOWN_TICKS;},
-        retreat:()=>stepMobAwayFrom(mob,p.x,p.y,dt),moveTo:(x,y)=>{mob.path=[];stepRaidMobToward(mob,x,y,mob.speed,dt);},facing:playerFacing(p),hit:source=>{state.pendingEffects.push({fromX:source.x,fromY:source.y,toX:p.x,toY:p.y,melee:mob.melee});let blow=mob.damage*fatigueDamageMultOnMob(mob)*(source.mult??1)*callerBuffMult(mob);
+        retreat:()=>stepMobAwayFrom(mob,p.x,p.y,dt),moveTo:(x,y,k)=>{mob.path=[];stepRaidMobToward(mob,x,y,mob.speed*(k??1),dt);},facing:playerFacing(p),hit:source=>{state.pendingEffects.push({fromX:source.x,fromY:source.y,toX:p.x,toY:p.y,melee:mob.melee});let blow=mob.damage*fatigueDamageMultOnMob(mob)*(source.mult??1)*callerBuffMult(mob)*ENEMY_DUEL_DAMAGE_MULT;
           if(mob.kind==='goblinRider'){const bonus=takeChargeBonus(mob);blow*=bonus;if(bonus>1){mob.withdrawUntilTick=state.cycleTick+GOBLIN_RIDER_WITHDRAW_TICKS;mob.withdrawFromX=p.x;mob.withdrawFromY=p.y;}}
           const before=p.hp;damagePlayer(p,blow,false,{...source,heavy:source.heavy||mob.kind==='ogre'||mob.kind==='troll'});
           if(mob.kind==='giantSpider'&&p.hp<before){p.poisonTicksRemaining=POISON_DURATION_TICKS;p.poisonDamagePerTick=POISON_DAMAGE_PER_TICK;}

@@ -1,4 +1,4 @@
-import { handleCombatInput, playerCombatLive } from "./playerCombat.js";
+import { handleCombatInput, playerCombatLive, playerStamina } from "./playerCombat.js";
 import { duelLive } from "./duelCombat.js";
 import { handlePersonalCraft, handleStockWithdraw } from "./herolife.js";
 import { handleHeroAppearance, playerVisual } from "./heroes.js";
@@ -522,6 +522,7 @@ setInterval(() => {
     maxHp: playerMaxHp(p),
     visual: playerVisual(p),
     ...(playerCombatLive(p)?{combat:playerCombatLive(p)}:{}),
+    ...(playerStamina(p)?{stamina:playerStamina(p)}:{}),
     dead: p.dead,
     ...(p.clan ? { clan: p.clan } : {}),
     ...(p.dead && p.heirPending ? { heirs: heirChoicesFor(p) } : {}),

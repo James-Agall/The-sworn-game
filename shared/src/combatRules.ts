@@ -1,7 +1,7 @@
 import { TILE_SIZE, type MobKind } from './protocol.js';
 import type { EnemyRole, TelegraphShape } from './enemyCombat.js';
 
-export type CombatWeapon = 'unarmed' | 'sword' | 'axe' | 'spear' | 'bow';
+export type CombatWeapon = 'unarmed' | 'sword' | 'axe' | 'spear' | 'bow' | 'staff';
 export interface CombatStrike {
   weapon: CombatWeapon; heavy: boolean; mounted: boolean; ranged: boolean;
   angle: number; reach: number; width: number; arc: number; maxTargets: number;
@@ -34,12 +34,37 @@ export const COMBAT_DODGE_COOLDOWN = 30;
 // many ticks (the sidestep itself moves for COMBAT_DODGE_TICKS). A dodge pressed up to this many ticks before an impact
 // negates it; pressed later, or earlier, it only helps by moving the hero out of the committed shape.
 export const COMBAT_DODGE_IFRAME_TICKS = 5;
-// Stamina hook (PHASE B stub: every cost is 0 and nothing reads a stamina pool yet). playerCombat.ts calls
-// combatStaminaCost() at each action so a later stamina / miss-recovery rule only has to change this table.
-export const COMBAT_STAMINA_COST = { light: 0, heavy: 0, dodge: 0, guardHoldPerTick: 0, missRecoveryTicks: 0 } as const;
-export const combatStaminaCost = (action: keyof typeof COMBAT_STAMINA_COST): number => COMBAT_STAMINA_COST[action];
+// ---- Stamina (Phase B) ----
+// Server-authoritative pool (PlayerSnapshot.stamina). Every swing, sidestep, spell and held / struck guard spends it; regeneration is slow and
+// pauses for `regenDelay` ticks after any spend. At 0 the hero is EXHAUSTED until it climbs back above `exhaustedRecover`: no heavy attacks, no
+// sidestep, no spells, light swings only at `exhaustedDamageMult` damage and `exhaustedExtraRecovery` more recovery ticks. A swing that hits
+// nothing adds the weapon's `miss` recovery ticks, so swinging at air costs time as well as breath.
+export const COMBAT_STAMINA = {
+  max: 100, regenPerTick: .5, regenDelay: 24, exhaustedRecover: 20, exhaustedRegenMult: .7,
+  exhaustedDamageMult: .5, exhaustedExtraRecovery: 4,
+  dodge: 16, spell: 15, guardHoldPerTick: .35, blockCost: 10, guardBrokenCost: 25,
+  woundedMaxMult: .6, // after dying (death cost, see COMBAT-DEPTH doc): lower pool for a while
+} as const;
+// ---- Weapon identity (Phase B): data only; attackSpec above holds reach / arc / timing ----
+//   light / heavy   stamina cost of a swing
+//   miss            extra recovery ticks when a swing connects with nothing
+//   closeRange/Mult damage multiplier against a target nearer than closeRange px (spear tip needs space, bow needs distance)
+//   guardLight      damage multiplier of a LIGHT blow into a frontal enemy guard (sword .4; the axe splits shields)
+//   spellMult       spell power multiplier while wielded (staff)
+export interface WeaponRules { light: number; heavy: number; miss: number; closeRange?: number; closeMult?: number; guardLight: number; spellMult: number }
+export const WEAPON_RULES: Record<CombatWeapon, WeaponRules> = {
+  unarmed: { light: 6, heavy: 15, miss: 4, guardLight: .4, spellMult: 1 },
+  sword: { light: 8, heavy: 22, miss: 6, guardLight: .4, spellMult: 1 },                                   // balanced
+  axe: { light: 12, heavy: 32, miss: 10, guardLight: .6, spellMult: 1 },                                   // slow, hungry, splits guards
+  spear: { light: 9, heavy: 24, miss: 9, closeRange: 22, closeMult: .65, guardLight: .4, spellMult: 1 },   // reach and thrust, weak up close
+  bow: { light: 10, heavy: 24, miss: 6, closeRange: 70, closeMult: .6, guardLight: .4, spellMult: 1 },     // range, weak up close, heavy stamina
+  staff: { light: 6, heavy: 15, miss: 5, guardLight: .4, spellMult: 1.3 },                                 // weak melee, stronger spells
+};
+export function combatStaminaCost(action: 'light' | 'heavy' | 'dodge' | 'spell', weapon: CombatWeapon = 'sword'): number {
+  return action === 'dodge' ? COMBAT_STAMINA.dodge : action === 'spell' ? COMBAT_STAMINA.spell : WEAPON_RULES[weapon][action];
+}
 export function combatWeapon(kind?: string): CombatWeapon {
-  return kind === 'sword' || kind === 'axe' || kind === 'spear' || kind === 'bow' ? kind : 'unarmed';
+  return kind === 'sword' || kind === 'axe' || kind === 'spear' || kind === 'bow' || kind === 'staff' ? kind : 'unarmed';
 }
 export function attackSpec(weapon: CombatWeapon, heavy = false, mounted = false, angle = 0, speed = 1): CombatStrike {
   const rows = {
@@ -48,6 +73,7 @@ export function attackSpec(weapon: CombatWeapon, heavy = false, mounted = false,
     axe: [42, 1.65, 12, heavy ? 3 : 2, heavy ? 1.75 : 1, heavy ? 10 : 5, heavy ? 16 : 10],
     spear: [heavy ? 82 : 64, .6, heavy ? 9 : 7, heavy ? 2 : 1, heavy ? 1.5 : 1, heavy ? 7 : 4, heavy ? 12 : 8],
     bow: [TILE_SIZE * (heavy ? 7 : 5), .12, 6, 1, heavy ? 1.6 : 1, heavy ? 2 : 5, heavy ? 10 : 8],
+    staff: [40, 1.2, 10, 1, heavy ? .8 : .55, heavy ? 6 : 4, heavy ? 12 : 9],
   }[weapon];
   return { weapon, heavy, mounted, ranged: weapon === 'bow', angle, reach: rows[0] + (mounted && weapon !== 'bow' ? 8 : 0),
     arc: rows[1], width: rows[2], maxTargets: rows[3], damageMult: rows[4],

@@ -1,5 +1,6 @@
 import { duelStyle, facingPoint, strikeContains, attackSpec, type CombatStrike, type DuelLive, type DuelStyle } from '@colony/shared/combatRules';
-import { ENEMY_ROLE, ROLE_RULES, GUARD_TURN_PER_TICK, GUARD_HEAVY_PIERCE_MULT, GUARD_HEAVY_STAGGER, HEAVY_PUNISH_MULT, STAGGER_PUNISH_MULT,
+import { WEAPON_RULES } from '@colony/shared/combatRules';
+import { ENEMY_ROLE, ROLE_RULES, RUSH, KITE_RULES, GUARD_TURN_PER_TICK, GUARD_HEAVY_PIERCE_MULT, GUARD_HEAVY_STAGGER, HEAVY_PUNISH_MULT, STAGGER_PUNISH_MULT,
   enemyMoves, enemyPhase, pickEnemyAttack, type EnemyAttack, type EnemyMoves } from '@colony/shared/enemyCombat';
 import type { MobKind } from '@colony/shared/protocol';
 import { state } from './state.js';
@@ -11,12 +12,12 @@ interface Enemy {kind:MobKind;x:number;y:number;hp:number;path:unknown[];id?:str
 interface Shot {x:number;y:number;angle:number;left:number;attack:EnemyAttack}
 interface Duel {
   style:DuelStyle;phase:'windup'|'recovery'|'stagger'|'guard';start:number;end:number;
-  x:number;y:number;angle:number;reach:number;targetId:string;ready:number;scale:number;attack:EnemyAttack;
+  x:number;y:number;angle:number;reach:number;targetId:string;ready:number;scale:number;attack:EnemyAttack;tx?:number;ty?:number;
 }
-interface Memo {attacks:number;orbit:number;shots:Shot[];scale:number}
+interface Memo {attacks:number;orbit:number;shots:Shot[];scale:number;band:number;rushReady:number;lastD:number}
 let duels=new WeakMap<Enemy,Duel>();
 let memos=new WeakMap<Enemy,Memo>();
-const memoOf=(e:Enemy)=>{let m=memos.get(e);if(!m){m={attacks:0,orbit:0,shots:[],scale:1};memos.set(e,m);}return m;};
+const memoOf=(e:Enemy)=>{let m=memos.get(e);if(!m){m={attacks:0,orbit:0,shots:[],scale:1,band:0,rushReady:0,lastD:0};memos.set(e,m);}return m;};
 export function clearDuel(e:Enemy){duels.delete(e);}
 export function resetDuels(){duels=new WeakMap();memos=new WeakMap();}
 interface DuelHooks {
@@ -25,7 +26,7 @@ interface DuelHooks {
   hit:(source:CombatDamageSource)=>void;cooldown:()=>void;
   retreat?:()=>void;
   // Role movement (optional): move one step toward a point in the same units as the enemy, and the target's facing angle.
-  moveTo?:(x:number,y:number)=>void;facing?:number;
+  moveTo?:(x:number,y:number,speedMult?:number)=>void;facing?:number;
 }
 export function staggerDuel(e:Enemy,ticks=7){const d=duels.get(e);if(!d)return;d.phase='stagger';d.start=state.spellTick;d.end=state.spellTick+ticks;d.ready=d.end+4;e.path=[];}
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -65,6 +66,7 @@ export function stepDuel(e:Enemy,h:DuelHooks):boolean {
   if(d&&d.phase!=='guard'){
     e.path=[];
     if(fleeing&&d.phase==='recovery')h.retreat?.();
+    if(d.phase==='windup'&&d.attack.id==='rush'&&d.end-now<=KITE_RULES.burstTicks&&d.tx!==undefined)h.moveTo?.(d.tx,d.ty!,KITE_RULES.burstSpeedMult);
     if(now<d.end)return true;
     if(d.phase==='windup'){
       const a=d.attack,from={x:d.x,y:d.y},target={x:h.target.x*h.scale,y:h.target.y*h.scale};
@@ -92,8 +94,21 @@ export function stepDuel(e:Enemy,h:DuelHooks):boolean {
         return true;
       }
     }
+    // Kite counter: held at the end of its reach for a second, a grunt or brute rushes in.
+    if(!d&&KITE_RULES.roles.includes(role)&&h.moveTo&&distance>h.range*KITE_RULES.minMult&&distance<=h.range*KITE_RULES.bandMaxMult&&h.clear(e,h.target)){
+      // only ticks in which the gap is NOT closing count (a hero walking up to fight is not kiting)
+      if(distance>=memo.lastD-.6)memo.band++;else memo.band=Math.max(0,memo.band-1);
+      memo.lastD=distance;
+      if(memo.band>=KITE_RULES.bandTicks&&h.ready&&now>=memo.rushReady){
+        memo.band=0;memo.rushReady=now+RUSH.windup+RUSH.recovery+KITE_RULES.cooldownTicks;memo.attacks++;
+        const ang=Math.atan2(h.target.y-e.y,h.target.x-e.x);
+        duels.set(e,{style,phase:'windup',start:now,end:now+RUSH.windup,x:e.x*h.scale,y:e.y*h.scale,angle:ang,reach:distance*h.scale+KITE_RULES.reachPad,targetId:h.id,ready:0,scale:h.scale,attack:RUSH,tx:h.target.x,ty:h.target.y});
+        e.path=[];return true;
+      }
+    }else memo.band=0;
     return false;
   }
+  memo.band=0;
   const angle=Math.atan2(h.target.y-e.y,h.target.x-e.x);
   if(!h.ready){
     if(style==='defender'||role==='shielded'){
@@ -116,7 +131,7 @@ export function enemyGuardMultiplier(e:Enemy,from:{x:number;y:number},s:CombatSt
   if(d.phase==='guard'&&facingPoint(d.angle,{x:d.x,y:d.y},from,1.2)){
     if(s.guardBreak){staggerDuel(e,10);return 1.15;}
     if(s.heavy&&!s.ranged){staggerDuel(e,GUARD_HEAVY_STAGGER);return GUARD_HEAVY_PIERCE_MULT;}
-    return .4;
+    return s.heavy||s.ranged?.4:WEAPON_RULES[s.weapon].guardLight;
   }
   if(d.phase==='windup'&&d.attack.interrupt==='heavy'&&s.heavy){staggerDuel(e,d.attack.interruptStagger);return 1;}
   if(d.phase==='stagger')return STAGGER_PUNISH_MULT;

@@ -115,3 +115,12 @@ export const ROLE_RULES = {
   flanker: { orbitRangeTiles: 4, orbitMaxTicks: 50, rearHalfArc: .8, backstabMult: 1.25, orbitMinRadius: 1.6 },
   caller: { buffRangePx: 192, buffMult: 1.25, summonEveryTicks: 160, summonFirstTicks: 60, summonMax: 2, summonKind: 'goblin' as MobKind, summonRangePx: 288 },
 } as const;
+
+// Phase B tuning: damage of every blow an enemy lands on a hero in a duel (world and interior), on top of its own damageMult.
+export const ENEMY_DUEL_DAMAGE_MULT = 1.35;
+// ---- Kite counter (Phase B) ----
+// A hero who holds a melee enemy at the end of its reach (the sword outreaches every melee range) is rushed: after `bandTicks` ticks spent
+// within `bandMaxMult` x the enemy's range without being in it, grunts and brutes commit a RUSH: a long, narrow, visible lunge (the enemy covers the
+// gap in a `burstTicks` burst at `burstSpeedMult` x speed at the end of the wind-up). It is dodgeable and interruptible like any heavy attack.
+export const RUSH: EnemyAttack = { id: 'rush', shape: 'line', windup: 10, recovery: 14, reachMult: 1, width: 12, damageMult: 1.15, heavy: false, interrupt: 'heavy', interruptStagger: 12, parryStagger: 12 };
+export const KITE_RULES = { roles: ['grunt', 'brute'] as EnemyRole[], bandTicks: 8, bandMaxMult: 7, minMult: 1.15, cooldownTicks: 60, burstTicks: 8, burstSpeedMult: 4.5, reachPad: 26 } as const;
