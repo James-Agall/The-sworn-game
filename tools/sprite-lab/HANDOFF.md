@@ -1,5 +1,31 @@
 # Sprite Lab: handoff (2026-11-27)
 
+## Round 6: Layers tab (the player as legs / torso / head flip-books; DONE 2026-11-27, newest last)
+- Design: bake from the GAME rig (client/src/heroRig.ts), not body.html. heroRig gained an ADDITIVE, default-off bake
+  path: `heroLayerFrame(v, pose, mounted, crouch)` = `heroFrame(..., allowRig=true, bake)`; `bake` skips the cache,
+  records pins (ground, seat, waist, neck, handN, handF), composes each PLANE (contiguous run of the draw order:
+  torso back/body/front, legs main, head back/main, horse main) with `composePlane` (compose()'s rules judged against
+  the whole figure: full-frame alpha = air, full id map = neighbour; outline pixels no later plane covers copy the full
+  frame's pixel) and returns before pixi. Optional crouch: hips +N px, stance x1.8, stride x0.6, lean +6 deg.
+  Verified: 2160 game-path frames pixel-identical before / after (scratch script, old file served beside the new one
+  on a private client Vite); `npm test -- hero hero-tools render-depth snapshot-delta` 4/4 pass.
+- Format `sworn-layers/1` (shared/layers.ts: validator, formatLayers, placeLayers / stagePin / syncFrame / bobOf,
+  composite / diffImages, DEFAULT_CLIPS (9), DEFAULT_LOOKS (20), STARTER_LOOKS (6), DEFAULT_COMBOS). Server
+  server/layers.ts + routes `/api/layers[/<set>[/save]]`, allow-list `client/public/rig/layers/<set>/{layers.json,
+  <look>/<layer>-<clip>.png}` (paths.ts). UI app/src/layers/{tab,bake}.ts, main.ts wiring (tab 5, header undo / redo /
+  save / dirty, `window.__layers` hook). Headless bake `tools/sprite-lab/scripts/bake-layers.mjs`.
+- Data: client/public/rig/layers/player-v1: 6 looks x 9 clips (idle, walk, attack, hurt, crouch, crouch-walk, mounted,
+  mounted-walk, mounted-attack) x legs / torso / head (+ horse for the mounted clips) = 180 atlases, 8.7 MB. The full
+  default set (20 looks) is ~28 MB: `bake-layers.mjs --looks defaults`, not committed.
+- Quality (matched pairs, > 8 levels): sword 0.23-0.33%, spear 0.48-0.64%, bow 0.76-0.85%, unarmed ~0.6-0.7%, mounted
+  walk <= 0.23%. Mixed pairs looked at 4x (scratch lab-shots/mixed-*.png): hem over the trouser tops, no waist / neck
+  seam or gap.
+- Tests: test/layers.test.ts (11), test/layers-smoke.test.ts (1, ~40 s); helpers.ts `heroNpc` scratch option.
+- Docs: README "Layers tab" (+ format, baking, adding looks / clips, limitations), docs/LAYERS-RUNTIME.md,
+  MANUAL-TESTS "Sprite Lab: Layers tab".
+- Open / next: the game runtime switch (LAYERS-RUNTIME.md); work / guard / run / sit poses in heroRig before they can
+  be baked; shared horse atlases per coat (they repeat per look); a "follow torso lean" option for the head.
+
 ## Round 5: Area tab, stage B part 2 (the content migrated to JSON; DONE 2026-11-27, newest last)
 - Step 0 DONE: after merging `data-templates` the Lab built and `npm run lab:test` passed (82/82); added
   `"resolveJsonModule": true` to tools/sprite-lab/tsconfig.json (shared/src/interiors.ts imports JSON); tsx and Vite

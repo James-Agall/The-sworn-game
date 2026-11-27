@@ -1776,3 +1776,27 @@ URL (e.g. `http://localhost:5173/?rig=1`, or `&rig=1` after `?mode=creative`) to
    he recoils backwards) and the tool swing (hotbar tool + Space) all use the same rig and size.
 
 Automated / sheets: `node scripts/player-rig-sheets.mjs <out dir> <private vite port>` (see PLAYER-RIG-2026-11-27.md).
+
+### Sprite Lab: Layers tab (27 November 2026)
+
+`npm run lab`, open http://127.0.0.1:5180/, tab **Layers** (Alt+5). The six starter looks are already baked.
+
+1. The sword + shield + helm look shows standing. Press Play: he breathes. In the in-game inset (top right) he is the
+   usual ~25 px hero.
+2. Legs `walk`, Torso + arms `attack`, Sync "each layer on its own clock", Play: a walking attack. Tick "tint layers":
+   legs blue, torso orange, head green. At 4x and 8x look at the waist (the tunic hem covers the trouser tops, no gap,
+   no dark line across the belt) and the neck (chin over the collar).
+3. Set Legs and Torso back to `idle`, pick "pixel diff vs full rig": only a few red pixels, the status line says
+   well under 2%. "full rig: side by side" shows the rig's own frame on the right; they should look the same.
+4. Tick **MOUNT**: he sits on a bay horse, the walk becomes the horse's walk. The violet saddle pin sits on the seat.
+   Untick. Tick **CROUCH**: knees bend, the body drops (`bob +9 px` in the right panel). Legs `crouch-walk`: short
+   strides, feet stay planted.
+5. Pause on a frame, drag the orange **waist** pin a few pixels: the torso moves for that frame only (step with `<`
+   `>`). Ctrl+Z puts it back, Ctrl+Y again, Ctrl+S saves (`git diff client/public/rig/layers/player-v1/layers.json`
+   shows one `nudges` line). Undo it and save again if you do not want it.
+6. Click the combos at the bottom (walking attack, crouch walk, mounted attack, ...); `+ Save pairing` adds one.
+7. Pick another look (e.g. female, armour 2, long hair, grey horse), **Bake layers** -> "this look" (~6 s): it appears
+   in Baked looks; reload the page: still there.
+8. **Export contact sheet** (8 phases): one row per combo; Save writes `art-sources/lab/exports/layers-*.png`.
+
+Automated: `node --test tools/sprite-lab/test/layers.test.ts tools/sprite-lab/test/layers-smoke.test.ts`.

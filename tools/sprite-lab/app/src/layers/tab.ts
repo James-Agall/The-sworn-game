@@ -279,7 +279,7 @@ export function mountLayers(root: HTMLElement, ctx: { isActive: () => boolean; o
     // pins: hip / ground / seat (legs), waist / neck / hands (torso), neck (head), saddle (horse)
     if (pinsChk.i.checked) for (const p of placed) for (const pin of Object.keys(p.atlas.frames[p.frame].pins)) {
       const at = stagePin(p, pin)!, nudgeLayer: LayerName | null = p.layer === "torso" && pin === "waist" ? "torso" : p.layer === "head" && pin === "neck" ? "head" : p.layer === "horse" ? "horse" : null;
-      const h: Handle = { id: `${p.layer}.${pin}`, x: at[0], y: at[1], color: PIN_COLOR[pin] ?? "#fff", shape: nudgeLayer ? "circle" : "diamond", label: view.zoom >= 4 && nudgeLayer ? pin : undefined, drag: () => {} };
+      const h: Handle = { id: `${p.layer}.${pin}`, x: at[0], y: at[1], color: PIN_COLOR[pin] ?? "#fff", shape: nudgeLayer ? "circle" : "diamond", label: view.zoom >= 4 && nudgeLayer && p.layer !== "horse" ? pin : undefined, drag: () => {} };
       if (nudgeLayer) {
         const key = nudgeKey(nudgeLayer, p.clip, p.frame);
         h.start = () => { pause(); snapshot(); drag = { layer: nudgeLayer, key, from: [...nudgeOf(lk, nudgeLayer, p.clip, p.frame)] as Vec, at: null }; };
@@ -298,12 +298,13 @@ export function mountLayers(root: HTMLElement, ctx: { isActive: () => boolean; o
       view.handles.push(h);
     }
     view.render();
-    const lc = file.clips[pick.legs], legsAt = placed.find((p) => p.layer === "legs")!, idleLegs = lk.atlases[atlasKey("legs", "idle")];
+    // bob: the hip's height above the ground vs the resting clip's first frame (idle; on the horse: mounted)
+    const lc = file.clips[pick.legs], legsAt = placed.find((p) => p.layer === "legs")!, idleLegs = lk.atlases[atlasKey("legs", lc.source.mounted ? "mounted" : "idle")];
     frameOut.textContent = `legs ${f.legs + 1}/${lc.frames}  torso ${f.torso + 1}/${file.clips[pick.torso].frames}  head ${f.head + 1}/${file.clips[headClip()].frames}`;
     const bob = idleLegs ? bobOf(legsAt.atlas, f.legs, idleLegs) : 0;
     readout.textContent = [
       `look   ${curId()}`, `legs   ${pick.legs} #${f.legs}`, `torso  ${pick.torso} #${f.torso}`, `head   ${headClip()} #${f.head}`,
-      `bob    ${bob > 0 ? "+" : ""}${bob} px (hip lower than idle)`,
+      `bob    ${bob > 0 ? "+" : ""}${bob} px (hip lower than ${lc.source.mounted ? "mounted" : "idle"} #0)`,
       ...placed.map((p) => `${p.layer.padEnd(6)} at ${p.x},${p.y}${(() => { const n = nudgeOf(lk, p.layer, p.clip, p.frame); return n[0] || n[1] ? `  nudge ${n.join(",")}` : ""; })()}`),
       ...placed.flatMap((p) => Object.entries(p.atlas.frames[p.frame].pins).map(([k, v]) => `  ${p.layer}.${k} ${v[0].toFixed(1)},${v[1].toFixed(1)}`)),
     ].join("\n");

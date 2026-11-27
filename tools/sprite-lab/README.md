@@ -37,6 +37,8 @@ Uses the repo's own `vite` and `typescript`; no extra dependencies. Node 22 runs
 - **Rig**: clips (`client/public/rig/clips/*.json`) on the human skeleton, played on the assembled body. See "Rig tab".
 - **Area**: the game's bandit camp, building and settlement templates (`server/data/<kind>/`), painted with the game's
   tile art, validated live by the game's validators, previewed with the real server stamper. See "Area tab".
+- **Layers**: the player as three baked flip-book layers (legs, torso + arms, head; the horse under mounted legs) from
+  the game's rig, stacked at pins and paired freely (walking legs + attack torso = a walking attack). See "Layers tab".
 - **Compare**: set + look (pose, helm, shield, hair, time; or a Clip and its phase `u`, drawn by the Rig renderer) of the
   assembled body beside any reference sprite from
   `client/public/sprites/` at the in-game size, 1x/2x/4x, with a height ruler (game pixels) and grid, and the
@@ -51,7 +53,7 @@ Uses the repo's own `vite` and `typescript`; no extra dependencies. Node 22 runs
 | + / - / 0 | Zoom in / out / fit (Parts view) |
 | G | Grid on/off |
 | Up / Down arrows | Previous / next part |
-| Alt+1 ... Alt+5 | Switch tab (Area = Alt+4; its own keys are in "Area tab") |
+| Alt+1 ... Alt+6 | Switch tab (Area = Alt+4, Layers = Alt+5, Compare = Alt+6; Area keys are in "Area tab") |
 | Mouse wheel | Zoom at the cursor; drag empty space (or middle / right button) to pan |
 
 The orange dot in the header means unsaved changes (the browser also warns before leaving).
@@ -261,6 +263,121 @@ per-layout `validateInteriorTemplate`, the `normalise*` functions, the legends (
 | V | Stamp preview on / off |
 | Ctrl+Z, Ctrl+Y, Ctrl+S, + - 0, G | Undo, redo, save, zoom, fit, grid |
 
+## Layers tab
+
+The player split into THREE layers that are each a short flip-book, then matched: **legs** (pelvis, thighs, shins,
+boots), **torso + arms** (torso, upper arms, forearms / fists, the held weapon, the shield; the armour comes with the
+parts) and **head** (head, hair, helm). Any legs clip pairs with any torso clip: the torso's `waist` pin sits on the
+legs' `hip` pin, the head's `neck` pin on the torso's `neck` pin. Mounted legs bring the horse (its `saddle` pin on the
+legs' `seat` pin). The frames are baked from the GAME's improved rig (`client/src/heroRig.ts`, the fixed player of
+PLAYER-RIG-2026-11-27.md), so a matched pair (same clip, same frame) is the full-rig frame within ~1% of its pixels.
+
+**Use it.** Left: the look (weapon + tier, shield tier, helm tier, armour tier, gender, build, face, hair, hair colour,
+skin, horse coat; its id, e.g. `m1-sword1-sh1-hm1-a0-f0h1c1s1-bay`, is the folder of its atlases), the baked looks
+(click one), and three clip pickers: Legs, Torso + arms, Head ("follow the torso clip" by default). Sync: "torso follows
+the legs' phase" (frame = legs phase x torso frames) or "each layer on its own clock" (its own fps). **MOUNT** swaps the
+legs to the seated clip (`walk` -> `mounted-walk`, others -> `mounted`) and the torso to its mounted variant if there
+is one (`attack` -> `mounted-attack`); **CROUCH** swaps the legs to `crouch` / `crouch-walk` and an idle torso to
+`crouch`: the torso drops because the crouched legs' hip pin is 9 px lower. Centre: the composite (1x-8x or fit, wheel
+zooms, drag pans), Play / Loop / speed / `<` `>` (steps the legs frame), the in-game inset (x0.255, x3 and x1), "tint
+layers" (legs blue, torso orange, head green, horse grey), "pins" (diamonds: hip, ground, hands, seat; circles you can
+drag: waist, neck, saddle) and the full-rig reference: ghost, side by side, or a pixel diff in red with the % of the
+figure's pixels that differ by more than 8 levels (only for a matched pair: legs, torso and head on one clip and frame).
+**Dragging a round pin nudges that layer for that frame of its clip** (`nudges` in layers.json, per look; one undo step
+per drag; "Reset nudges (frame)" removes the shown frames' nudges). Bottom: the combos strip (saved pairings; `+ Save
+pairing`, `x` removes). Right: the frame readout (clips, frames, `bob` = how much lower the hip sits than in the
+resting clip's first frame, layer offsets, nudges, every pin). Undo / Redo / Save in the header and Ctrl+Z / Y / S work
+on layers.json (nudges, combos); the dot shows unsaved changes.
+
+**Bake layers** renders looks from the game rig and writes their atlases + layers.json through the save server (one
+transaction per look, atomic, with backups): "this look", "every look in layers.json" (after a rig change), "the
+starter set" (the 6 committed looks) or "the full default set" (20 looks: unarmed, sword + shield t1 + helm t1, spear,
+bow, axe x armour 0 / 3 x male / female, average build; ~28 MB, so not committed). A bake also saves pending nudge /
+combo edits. ~6 s per look. Headless, same code path:
+
+```
+node tools/sprite-lab/scripts/bake-layers.mjs [--looks starter|defaults|all|<id>,<id>] [--root <dir>] [--port 31880]
+```
+
+**Export contact sheet**: one row per combo (or the current pairing), N phases of the legs clip, each at 1x with the
+in-game copy beside it; Download or save to `art-sources/lab/exports/layers-<set>-<look>.png`.
+
+### layers.json (`sworn-layers/1`, `shared/layers.ts`)
+
+`client/public/rig/layers/<set>/layers.json` (the Lab's set is `player-v1`) + atlases
+`client/public/rig/layers/<set>/<look>/<layer>-<clip>.png`. Validated strictly by `validateLayers` (server and client),
+written in a stable text format (`formatLayers`: 1-space indent, anything under 100 characters on one line); unknown
+fields anywhere are accepted and kept.
+
+```
+{
+ "format": "sworn-layers/1", "set": "player-v1",
+ "source": {"rig": "client/src/heroRig.ts", "parts": "grounded-v2"},   // where the pixels came from
+ "gameScale": 0.255,                                                     // bake px -> game px (25 px tall)
+ "stack": [["horse","main"],["torso","back"],["legs","main"],["head","back"],["torso","body"],["head","main"],["torso","front"]],
+ "clips": { "<clip>": { "frames": 16, "fps": 12, "loop": true, "label": "...",
+            "source": {"state": "idle|walk|attack|hurt", "mounted": false, "crouch": 0} } },   // crouch = px the hips drop
+ "looks": { "<look id>": {
+     "label": "male, average, sword t1, ...", "baked": "2026-11-27",
+     "visual": {"weapon","weaponTier","shield","shieldTier","helmet","helmTier","armour",
+                "appearance": {"gender","build","face","hair","hairColor","skin","horse"}},
+     "atlases": { "<layer>/<clip>": { "file": "<look>/<layer>-<clip>.png", "w": 48, "h": 57, "cols": 16,
+                  "origin": [x, y],            // where the cell's top-left sat in the 256 x 192 (mounted 240) bake canvas
+                  "planes": ["back","body","front"],
+                  "frames": [ {"pins": {"waist": [x, y], "neck": [x, y], "handN": [x, y], "handF": [x, y]}}, ... ] } },
+     "nudges": { "<layer>/<clip>/<frame>": [dx, dy] } } },              // optional, from dragged pins
+ "combos": [ {"name": "walking attack", "legs": "walk", "torso": "attack", "head": "attack", "sync": "own"} ]
+}
+```
+
+- **Layers and planes.** A layer is one or more *planes*: contiguous runs of the rig's draw order. legs: `main`; torso:
+  `back` (the arm behind the body: the weapon arm with a shield, else the free arm), `body` (the torso), `front` (the
+  arm in front, its weapon or the strapped shield, the bow string); head: `back` (long hair behind the torso) and `main`
+  (head, hair, helm); horse: `main`. `stack` draws them back to front; for matched frames that IS the rig's order, so the
+  stack reproduces the full frame.
+- **Atlas cells.** Cell `i = planeIndex x frames + frame` at `((i % cols) x w, floor(i / cols) x h)`; every frame of a
+  layer-clip shares one crop (the union of all its frames + 1 px). Atlas sides are at most 2048, PNGs at most 4 MB.
+- **Pins** (cell pixels, 2 decimals): legs `hip` (= where the waist attaches), `ground` (the bake anchor: x 120 at the
+  ground line, 163 on foot / 211 mounted), `seat` (mounted: where the saddle goes); torso `waist`, `neck`, `handN` /
+  `handF` (front / back hand, informational: grips); head `neck`; horse `saddle`. The compositor puts the legs frame at
+  its `origin`, the torso so `torso.waist == legs.hip`, the head so `head.neck == torso.neck`, the horse so
+  `horse.saddle == legs.seat`, plus that layer's nudge, rounded to whole pixels (`placeLayers`). The vertical **bob** of a
+  walk is simply the legs' hip pin moving: the torso rides it; a crouch is a lower hip pin.
+- **Sync.** A pair is (legs clip, torso clip, head clip, sync): with `legs` sync the torso frame is
+  `floor(legsFrame / legsFrames x torsoFrames)`; with `own` each layer runs on its own fps (`syncFrame`).
+
+### How the baking works (and what the game rig gained)
+
+`app/src/layers/bake.ts` imports `client/src/heroRig.ts` read-only through Vite (like the Area tab's tile tables;
+`pixi.js` is the Lab stub and the bake path never touches it) and calls `heroLayerFrame(visual, pose, mounted, crouch)`,
+an ADDITIVE, default-off entry of the game rig: the same `heroFrame` code with an optional `bake` argument that (1)
+skips the frame cache, (2) records pins, (3) after the normal full-frame `compose()` also composes each plane on its own
+canvas with `composePlane()`, and (4) returns before creating a pixi texture. `composePlane` uses `compose()`'s outline
+rules, but every neighbour test reads the WHOLE figure (its alpha decides "air", its id map decides which part is
+next door), so a plane gets no rim where the figure continues in another plane (waist under the hem, neck under the
+chin, shoulders); outline pixels no later plane covers take the full frame's pixel (the seam darkening applied to a
+blend of parts). The optional `crouch` (px) lowers the hips, widens the stance 1.8x, shortens strides to 0.6x and leans
+the torso 6 degrees. The game's own calls never pass `bake`: 2160 frames (5 weapons x shield x armour 0 / 3 x gender x
+mounted x idle / walk / attack / hurt phases) are pixel-identical before and after the change.
+
+**Composite vs full rig** (matched pairs, every frame; share of the figure's pixels differing by more than 8 of 255
+levels): sword + shield + helm 0.23 / 0.27 / 0.33% (idle / walk / attack), spear 0.48 / 0.64 / 0.51%, bow 0.76 /
+0.85 / 0.80%, unarmed ~0.6-0.7%, mounted walk 0.07-0.23%. Remaining differences: (1) 8-bit premultiplied-alpha rounding
+where soft edges of two planes overlap (most pixels differ by 1-2 levels: "any change" is ~11-18%); (2) soft edge pixels
+under a seam that a LATER plane partly covers keep the plane's own darkening; (3) the bow string is an antialiased
+0.65 px line drawn on the front plane after its outline pass, rounding where it crosses the head and torso.
+
+### Adding a look, adding a clip
+
+- **A look**: pick it in the Look panel and press Bake layers ("this look"), or add a `looks` entry with only `visual`
+  and `"atlases": {}` and run `bake-layers.mjs --looks all`. Weapons are the rig's: unarmed, sword, axe, spear, bow.
+- **A clip**: add a `clips` entry whose `source` the rig can pose (`state` idle / walk / attack / hurt, `mounted`,
+  `crouch` 0-20 px; pick `frames` that divide the game's steps: walk 32, attack 36, idle / hurt 12), then re-bake
+  (`--looks all`). A NEW motion (work, guard, sit, ...) needs a pose in `heroRig.ts` first (see LAYERS-RUNTIME.md);
+  Rig-tab clips (`sworn-clip/1`) run on body.html's older skeleton and would not match this rig.
+- **A hand-drawn layer** (e.g. a better crouch torso): an atlas PNG in the same cell layout with the same pins per frame;
+  see `docs/LAYERS-RUNTIME.md` "Replacing a layer by hand".
+
 ## Validators v1 (`shared/validators.ts`)
 
 Used by the Compare tab, `GET /api/validate/<set>` and the CLI:
@@ -323,16 +440,20 @@ tools/sprite-lab/
             stamp.ts + stamper/ (worker.ts, alias.mjs, alias-hooks.mjs: the real server stamper, headless)
   shared/   names.ts, manifest.ts (format-preserving writer), validators.ts, recolour.ts, clip.ts (clip format,
             validation, evaluation), pose.ts (pose solver), clipedit.ts (key / pose / mirror edits),
-            area.ts (template kinds on the game's shared code), grid.ts (painting ops)   (Node + browser)
+            area.ts (template kinds on the game's shared code), grid.ts (painting ops),
+            layers.ts (sworn-layers/1: validator, text format, pin maths, compositor, diff)   (Node + browser)
   app/      index.html, src/ main.ts (shell), project.ts (set model + undo), pixelview.ts, parts.ts, draw.ts,
             compare.ts, rigframe.ts (body.html bridge), png.ts (lossless browser PNG), api.ts, ui.ts, undo.ts,
             rig/ tab.ts (Rig tab), timeline.ts, render.ts (body.html placement on rig-core), export.ts, hook.ts,
-            area/ tab.ts (Area tab), render.ts, art.ts (game tile-art tables), pixi-stub.ts
+            area/ tab.ts (Area tab), render.ts, art.ts (game tile-art tables), pixi-stub.ts,
+            layers/ tab.ts (Layers tab), bake.ts (game rig -> planes, pins, atlases)
   cli/      validate.ts
-  test/     server, manifest, validators, clip (format + maths), rig-golden (equivalence), smoke (headless browser)
+  test/     server, manifest, validators, clip (format + maths), rig-golden (equivalence), smoke (headless browser),
+            layers (format, pins, compositor, save API), layers-smoke (headless browser)
+  docs/     LAYERS-RUNTIME.md (how the game would draw baked layers)
   vendor/piskel/   Piskel source (Apache-2.0) + our bridge, see NOTICE.md
   piskel-dist/     built Piskel served at /piskel/
-  scripts/build-piskel.mjs, scripts/make-builtin-clips.ts
+  scripts/build-piskel.mjs, scripts/make-builtin-clips.ts, scripts/bake-layers.mjs
 ```
 
 Server API (JSON): `GET /api/info`, `GET|POST /api/sets`, `GET /api/sets/<set>`, `POST /api/sets/<set>/save`,
@@ -344,6 +465,10 @@ errors), `POST /api/templates/<kind>/save` ({template, overwrite?, baseHash?}), 
 overwrites), `.../duplicate` ({src, from, id, name?}), `.../delete` ({id}, user only), `.../validate` ({template}),
 `POST /api/stamp` ({kind: camps|settlements|sites|pois, template, transform, seed, tier?, samples?}: the real stamper);
 stage B: kinds `sites`, `pois`, `castle-ruins` on the same routes, interiors on `/api/interiors` (see "Area tab").
+Layers: `GET /api/layers` (sets), `GET /api/layers/<set>` ({text, hash, file, errors}), `POST /api/layers/<set>/save`
+({baseHash, file, files: {"<look>/<layer>-<clip>.png": base64}}: validated file, every PNG named by the pattern,
+referenced by the file, exactly its atlas size, <= 4 MB; every referenced atlas must exist after the save; 409 on a
+stale hash). Allow-list: `client/public/rig/layers/<set>/layers.json` and `<set>/<look>/<layer>-<clip>.png` only.
 
 ## Tests
 
@@ -362,7 +487,11 @@ stores too; real stamper = shared-code preview; real stamper for sites / POI poo
 allow-list incl. the interiors special case, refusals with the validators' reasons, 409, backups, byte-identical round
 trips of every built-in site / POI / castle / interior file, interior grid ops, the hall invariant, interior preview =
 `buildInteriorMap` for every file x layout x level, the art tables, diff vs HEAD), `area-smoke` and `area-data-smoke`
-(headless browser). The smoke test needs Playwright and Chromium: by default the module from
+(headless browser). Layers: `layers` (validator good / bad, unknown fields kept, pin maths incl. bob / crouch / nudges /
+saddle, phase sync, compositor + diff, save API round trip byte-identical, 409, refusals, allow-list) and
+`layers-smoke` (headless: pick / play / MOUNT / CROUCH, drag a pin + undo / redo / Ctrl+S, stacked layers vs full rig <
+2% for idle / walk / attack of three weapons, bake a new look into the scratch root, reload, contact sheet, zero
+console errors; also copies `client/public/sprites/hero-npc`, which the rig's loader preloads). The smoke test needs Playwright and Chromium: by default the module from
 `/home/james/projects/auto-loan-ff-release/package.json` and the Chromium in this session's scratchpad; override with
 `LAB_PLAYWRIGHT_PKG`, `LAB_CHROME`; screenshots go to `LAB_SHOTS` (default the scratchpad `lab-shots/`).
 
@@ -382,6 +511,14 @@ Piskel is Apache-2.0 (`vendor/piskel/LICENSE`); our modifications are listed in 
 not used as this tool's name. The rest of the Lab is part of this repo.
 
 ## Limitations (this round)
+
+- Layers: side view, facing right only (the game mirrors); the game does not draw layers yet (`docs/LAYERS-RUNTIME.md`);
+  only the motions heroRig has (idle, walk, attack per weapon, hurt, mounted) plus the Lab-only crouch; the head layer
+  follows its own clip (pair "head: attack" with an attack torso to keep the head's small lean); a mixed pair has no
+  full-rig reference to diff against; nudges are whole pixels; frames are cropped per layer-clip, not per frame; ~1.4 MB
+  per look (the horse atlases repeat per look); clips are baked for every layer even where one is redundant (e.g.
+  `crouch` torso = idle torso leaning 6 degrees); an attack torso on walking legs keeps the attack's arm motion but not
+  its lunge (the hips belong to the legs).
 
 - The assembled preview and Compare use the SAVED files (they render `rig/body.html`, which loads from disk): save to
   see an edit there. body.html draws the walk / attack cycle with the harvested sword / helm / shield; sets without the
