@@ -84,6 +84,7 @@ function setup(enc: string, tier: number, seed: number) {
   for (const [kind, tiles = 7] of ENCOUNTERS[enc].mobs) {
     const a = base + (rng() - .5) * 1.4, r = tiles * 32;
     const m = createRaidMob(kind as any, { x: 0, y: 0 }, '', false);
+    mobs.delete(m.id); // createRaidMob registers the mob under its random id; re-key it deterministically
     Object.assign(m, { id: `m${n++}`, x: CX + Math.cos(a) * r, y: CY + Math.sin(a) * r, groupId: null, passive: false, mark: HungerMark.None, targetType: 'player', targetId: p.id });
     mobs.set(m.id, m);
   }
@@ -104,7 +105,9 @@ function runFight(enc: string, policy: Policy, tier: number, seed: number): Resu
     const sp = PLAYER_SPEED * prof.stats.moveSpeedMult * mult;
     p.x += dx / len * sp * DT * (dx || dy ? 1 : 0); p.y += dy / len * sp * DT * (dx || dy ? 1 : 0);
     stepPlayerCombat(p);
+    const hp0 = p.hp;
     for (const m of [...mobs.values()]) if (m.hp > 0) updateMob(m, DT);
+    if (process.env.SIM_TRACE && p.hp < hp0) console.log(`t=${t} hp ${hp0.toFixed(1)}->${p.hp.toFixed(1)} phase=${playerCombatLive(p)?.phase} n=${mobs.size} foes=${foes.map(m => m.kind + ':' + (duelLive(m) as any)?.phase + ':' + (duelLive(m) as any)?.attack?.id).join(',')}`);
     separateBodies();
   }
   const dead = p.dead || p.hp <= 0, won = !dead && !aliveFoes().length;
@@ -135,7 +138,18 @@ const REACT_JITTER = 1; // +/- ticks of human timing error
 const skilled: Policy = ({ foes, rand, mem, now, tier }) => {
   const L = playerCombatLive(p);
   const duels = foes.map(m => ({ m, d: duelLive(m) as any })).filter(x => x.d);
-  const threats = duels.filter(x => x.d.phase === 'windup' && !x.d.projectile && x.d.left <= 4 + REACT_JITTER && duelThreatens(x.d, p, 6));
+  const threats = duels.filter(x => x.d.phase === 'windup' && x.d.attack?.shape !== 'bolt' && x.d.left <= 4 + REACT_JITTER && duelThreatens(x.d, p, 6));
+  // projectiles in flight: sidestep out of the lane (walk), or dodge when one is about to land
+  let lane: { eta: number; ang: number } | undefined;
+  for (const x of duels) for (const sh of (x.d.shots ?? [])) {
+    const dx = p.x - sh.x, dy = p.y - sh.y, along = dx * Math.cos(sh.angle) + dy * Math.sin(sh.angle), perp = -dx * Math.sin(sh.angle) + dy * Math.cos(sh.angle);
+    if (along > -4 && Math.abs(perp) <= sh.width + 10 && along / sh.speed <= 9 && (!lane || along / sh.speed < lane.eta)) lane = { eta: along / sh.speed, ang: sh.angle };
+  }
+  for (const x of duels) if (x.d.phase === 'windup' && x.d.attack?.shape === 'bolt' && x.d.left <= 6 && duelThreatens(x.d, p, 8) && (!lane || x.d.left < lane.eta)) lane = { eta: x.d.left + dist(x.m, p) / 12, ang: x.d.angle };
+  if (lane && L?.phase !== 'dodge') {
+    if (lane.eta <= 2 && (L?.dodgeCooldown ?? 0) <= 0) { const a = lane.ang + Math.PI / 2 * (mem.side = -(mem.side ?? 1)); p.input = { dx: Math.cos(a), dy: Math.sin(a) }; press('cancel'); press('dodge', lane.ang); return; }
+    if (!threats.length) { const a = lane.ang + Math.PI / 2 * (mem.laneSide ??= (rand() < .5 ? 1 : -1)); p.input = { dx: Math.cos(a), dy: Math.sin(a) }; if (L?.phase === 'charge') press('cancel'); return; }
+  } else mem.laneSide = undefined;
   // 1. react to a telegraph that is about to land on me
   const imminent = threats.sort((a, b) => a.d.left - b.d.left)[0];
   const jitter = (mem.jit ??= {}); const key = imminent?.m.id + ':' + imminent?.d.total + ':' + (imminent?.d.left > 0 ? '' : '');
@@ -212,6 +226,9 @@ export function table(cells: Cell[], tiers: number[], policies: string[], encs: 
 }
 
 const arg = (k: string, d?: string) => { const i = process.argv.indexOf('--' + k); return i >= 0 ? process.argv[i + 1] : d; };
+if (process.argv[1]?.endsWith('combat-sim.mts') && arg('trace')) {
+  const [e, pol, t, r] = arg('trace')!.split(','); const res = runFight(e, POLICIES[pol], Number(t), hashStr(`${e}|${pol}|${t}|${r}`) ^ Number(r)); console.log(res); process.exit(0);
+}
 if (process.argv[1]?.endsWith('combat-sim.mts')) {
   const runs = Number(arg('runs', '12')), tiers = (arg('tiers', '0,1,2,3')!).split(',').map(Number);
   const policies = (arg('policy', 'mash,kite,skilled')!).split(','), encs = arg('only') ? arg('only')!.split(',') : Object.keys(ENCOUNTERS);
