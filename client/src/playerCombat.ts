@@ -12,7 +12,7 @@ export function combatPose(c?:CombatLive):{state:'attack'|'idle';phase:number}|u
 export function drawPlayerCombat(g:Graphics,at:{x:number;y:number},c?:CombatLive){
   if(!c)return;const x=at.x,y=at.y-6,angle=c.angle;
   if(c.phase==='guard'||c.feedback){
-    const color=c.feedback==='parry'?0xffe5a0:c.feedback==='guardBreak'?0xc95742:0xbdbeb5;
+    const color=c.feedback==='parry'?0xffe5a0:c.feedback==='guardBreak'?0xc95742:c.feedback==='dodge'?0x9fd6ff:0xbdbeb5;
     g.arc(x,y,18,angle-1.1,angle+1.1).stroke({width:c.feedback?3:2,color,alpha:.8});
     if(c.feedback)for(let n=-2;n<=2;n++){const a=angle+n*.23;g.moveTo(x+Math.cos(a)*20,y+Math.sin(a)*20).lineTo(x+Math.cos(a)*26,y+Math.sin(a)*26).stroke({width:1.5,color});}
   }
@@ -26,15 +26,34 @@ export function drawPlayerCombat(g:Graphics,at:{x:number;y:number},c?:CombatLive
   }
   if(c.phase==='dodge')for(const n of [-1,1])g.moveTo(x-8,y+n*5).lineTo(x-15,y+n*7).stroke({width:1,color:0xc9bfa7,alpha:.55});
 }
+// Ground telegraph of an enemy attack (server data: shared/src/enemyCombat.ts). A thin outline marks the committed shape for the
+// whole wind-up and a translucent fill grows across it; the blow lands when the fill is full. Heavy attacks are red and bigger,
+// light ones amber. After a heavy blow a pale ring marks the punishable recovery; shots in flight are drawn as small bolts.
 export function drawDuelCue(g:Graphics,d?:DuelLive,offset=0){
   if(!d)return;const x=d.x+offset,y=d.y+offset;
+  for(const s of d.shots??[]){
+    const sx=s.x+offset,sy=s.y+offset,c=s.heavy?0xd24a3a:0xe7bd79;
+    g.moveTo(sx,sy).lineTo(sx-Math.cos(s.angle)*9,sy-Math.sin(s.angle)*9).stroke({width:s.heavy?3:2,color:c,alpha:.9});
+    g.circle(sx,sy,s.heavy?3:2).fill({color:c,alpha:.95});
+  }
+  const a=d.attack,heavy=!!a?.heavy,col=heavy?0xd24a3a:0xe7bd79;
   if(d.phase==='windup'){
-    const endX=x+Math.cos(d.angle)*d.reach,endY=y+Math.sin(d.angle)*d.reach;
-    if(d.style==='archer'||d.style==='keeper'){
-      const w=d.style==='keeper'?9:6,dx=-Math.sin(d.angle)*w,dy=Math.cos(d.angle)*w;
-      g.poly([x+dx,y+dy,endX+dx,endY+dy,endX-dx,endY-dy,x-dx,y-dy]).stroke({width:1.2,color:0xe7bd79,alpha:.65});
-    }else g.arc(x,y,d.reach,d.angle-.8,d.angle+.8).stroke({width:1.5,color:0xe7bd79,alpha:.75});
-    g.circle(x,y,5+d.progress*3).stroke({width:1,color:0xe7bd79,alpha:.65});
+    const p=Math.max(.04,d.progress),shape=a?.shape??(d.style==='archer'||d.style==='keeper'?'line':'cone'),fill=.14+.26*p;
+    if(shape==='circle'){
+      const cx=x+Math.cos(d.angle)*(a?.offset??0),cy=y+Math.sin(d.angle)*(a?.offset??0),r=a?.radius??40;
+      g.circle(cx,cy,r).stroke({width:1.5,color:col,alpha:.8});g.circle(cx,cy,r*p).fill({color:col,alpha:fill});
+    }else if(shape==='line'||shape==='bolt'){
+      const w=a?.width??(d.style==='keeper'?8:6),ex=Math.cos(d.angle),ey=Math.sin(d.angle),nx=-ey*w,ny=ex*w,len=d.reach,ln=len*p;
+      g.poly([x+nx,y+ny,x+ex*len+nx,y+ey*len+ny,x+ex*len-nx,y+ey*len-ny,x-nx,y-ny]).stroke({width:1.2,color:col,alpha:.7});
+      g.poly([x+nx,y+ny,x+ex*ln+nx,y+ey*ln+ny,x+ex*ln-nx,y+ey*ln-ny,x-nx,y-ny]).fill({color:col,alpha:fill});
+    }else{
+      const half=(a?.arc??(d.style==='reckless'?1.6:1.2))/2;
+      g.moveTo(x,y).arc(x,y,d.reach,d.angle-half,d.angle+half).closePath().stroke({width:1.2,color:col,alpha:.7});
+      g.moveTo(x,y).arc(x,y,d.reach*p,d.angle-half,d.angle+half).closePath().fill({color:col,alpha:fill});
+    }
+    g.circle(x,y,5+p*3).stroke({width:1,color:col,alpha:.65});
+  }else if(d.phase==='recovery'&&heavy){
+    g.circle(x,y,14+8*(1-d.progress)).stroke({width:1.5,color:0x9fd6ff,alpha:.7*(1-d.progress)+.15});
   }else if(d.phase==='stagger')g.circle(x,y-28,5).stroke({width:1.5,color:0xeee2c0});
   else if(d.phase==='guard')g.arc(x,y-5,15,d.angle-1,d.angle+1).stroke({width:1.5,color:0xb7bbb8,alpha:.65});
 }

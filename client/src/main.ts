@@ -1,3 +1,4 @@
+import { ROLE_RULES } from "@colony/shared/enemyCombat";
 import { setupPlayerCombat, combatPose, drawPlayerCombat, drawDuelCue } from "./playerCombat";
 import {ChunkInbox} from './chunkInbox';
 import {SceneryIndex,staticDepth,groundDepth,orderUnit,createHiddenHeroOutline} from './sceneDepth';
@@ -4367,7 +4368,7 @@ async function main() {
   app.ticker.add(()=>{
     combatControls?.update();combatCues.clear();if(interiorRef.ui?.active()||strategyCam.inStrategy)return;
     for(const p of latestPlayersForSpells)if(!p.dead&&!p.inside)drawPlayerCombat(combatCues,p,p.combat);
-    for(const m of latestMobs)if(m.duel)drawDuelCue(combatCues,m.duel);
+    for(const m of latestMobs){if(m.duel)drawDuelCue(combatCues,m.duel);if(m.kind==='darkShaman')combatCues.circle(m.x,m.y,ROLE_RULES.caller.buffRangePx).stroke({width:1,color:0x9a6bd1,alpha:.28});}
   });
   function partyCommand(cmd: "followMe" | "hold" | "shape") {
     if (!partyCommandsOn() || !myId) return;
