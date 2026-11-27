@@ -381,3 +381,17 @@ const vis = (weapon: LookVisual["weapon"], armour: number, gender: "m" | "f", ex
 export const DEFAULT_LOOKS: LookVisual[] = (["m", "f"] as const).flatMap((g) => [0, 3].flatMap((a) => [
   vis("unarmed", a, g), vis("sword", a, g, { shield: true, shieldTier: 1, helmet: true, helmTier: 1 }), vis("spear", a, g), vis("bow", a, g), vis("axe", a, g),
 ]));
+/**
+ * The looks baked into the repo (~1.4 MB each; the full default set of 20 is ~28 MB, so it is one command away instead):
+ * every weapon at armour 0 (male), and sword + shield + helm at armour 3 (female).
+ */
+export const STARTER_LOOKS: LookVisual[] = [DEFAULT_LOOKS[1], DEFAULT_LOOKS[0], DEFAULT_LOOKS[2], DEFAULT_LOOKS[3], DEFAULT_LOOKS[4], DEFAULT_LOOKS[16]];
+/** Pairings a new layers.json starts with (the combos strip). */
+export const DEFAULT_COMBOS: Combo[] = [
+  { name: "walking attack", legs: "walk", torso: "attack", head: "attack", sync: "own" },
+  { name: "walk", legs: "walk", torso: "walk", head: "walk", sync: "legs" },
+  { name: "crouch walk", legs: "crouch-walk", torso: "crouch-walk", head: "crouch-walk", sync: "legs" },
+  { name: "crouched attack", legs: "crouch", torso: "attack", head: "attack", sync: "own" },
+  { name: "mounted walk", legs: "mounted-walk", torso: "mounted-walk", head: "mounted-walk", sync: "legs" },
+  { name: "mounted attack", legs: "mounted-walk", torso: "mounted-attack", head: "mounted-attack", sync: "own" },
+];

@@ -1,0 +1,4702 @@
+{
+ "format": "sworn-layers/1",
+ "set": "player-v1",
+ "source": {"rig":"client/src/heroRig.ts","parts":"grounded-v2"},
+ "gameScale": 0.255,
+ "stack": [
+  ["horse","main"],
+  ["torso","back"],
+  ["legs","main"],
+  ["head","back"],
+  ["torso","body"],
+  ["head","main"],
+  ["torso","front"]
+ ],
+ "clips": {
+  "idle": {
+   "frames": 12,
+   "fps": 6,
+   "loop": true,
+   "source": {"state":"idle","mounted":false,"crouch":0},
+   "label": "idle (breathing)"
+  },
+  "walk": {
+   "frames": 16,
+   "fps": 12,
+   "loop": true,
+   "source": {"state":"walk","mounted":false,"crouch":0},
+   "label": "walk (planted feet, arm swing)"
+  },
+  "attack": {
+   "frames": 12,
+   "fps": 14,
+   "loop": true,
+   "source": {"state":"attack","mounted":false,"crouch":0},
+   "label": "attack with the look's weapon"
+  },
+  "hurt": {
+   "frames": 12,
+   "fps": 12,
+   "loop": true,
+   "source": {"state":"hurt","mounted":false,"crouch":0},
+   "label": "hurt recoil"
+  },
+  "crouch": {
+   "frames": 12,
+   "fps": 6,
+   "loop": true,
+   "source": {"state":"idle","mounted":false,"crouch":9},
+   "label": "crouch idle (hips -9 px, lean 6 deg)"
+  },
+  "crouch-walk": {
+   "frames": 16,
+   "fps": 10,
+   "loop": true,
+   "source": {"state":"walk","mounted":false,"crouch":9},
+   "label": "crouch walk (strides 0.6x)"
+  },
+  "mounted": {
+   "frames": 12,
+   "fps": 6,
+   "loop": true,
+   "source": {"state":"idle","mounted":true,"crouch":0},
+   "label": "seated on the horse, idle"
+  },
+  "mounted-walk": {
+   "frames": 16,
+   "fps": 12,
+   "loop": true,
+   "source": {"state":"walk","mounted":true,"crouch":0},
+   "label": "seated, horse walking"
+  },
+  "mounted-attack": {
+   "frames": 12,
+   "fps": 14,
+   "loop": true,
+   "source": {"state":"attack","mounted":true,"crouch":0},
+   "label": "mounted attack"
+  }
+ },
+ "looks": {
+  "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay": {
+   "label": "male, average, sword t1, shield t1, helm t1, armour 0",
+   "visual": {
+    "weapon": "sword",
+    "weaponTier": 1,
+    "shield": true,
+    "shieldTier": 1,
+    "helmet": true,
+    "helmTier": 1,
+    "armour": 0,
+    "appearance": {"gender":"m","build":1,"face":0,"hair":1,"hairColor":1,"skin":1,"horse":"bay"}
+   },
+   "atlases": {
+    "legs/idle": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/legs-idle.png",
+     "w": 29,
+     "h": 57,
+     "cols": 12,
+     "origin": [109,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[11,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.3,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.52,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.6,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.52,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.3,4],"ground":[11,55]}},
+      {"pins":{"hip":[11,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.7,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.48,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.4,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.48,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.7,4],"ground":[11,55]}}
+     ]
+    },
+    "torso/idle": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/torso-idle.png",
+     "w": 67,
+     "h": 44,
+     "cols": 12,
+     "origin": [105,77],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[15,35],"neck":[17,4.62],"handN":[41.49,21.08],"handF":[30.49,37.64]}},
+      {"pins":{"waist":[15.3,35],"neck":[17.46,4.56],"handN":[41.96,20.98],"handF":[30.94,37.58]}},
+      {"pins":{"waist":[15.52,35],"neck":[17.8,4.62],"handN":[42.3,21.01],"handF":[31.27,37.63]}},
+      {"pins":{"waist":[15.6,35],"neck":[17.92,4.78],"handN":[42.43,21.16],"handF":[31.39,37.79]}},
+      {"pins":{"waist":[15.52,35],"neck":[17.79,5],"handN":[42.3,21.39],"handF":[31.27,38.01]}},
+      {"pins":{"waist":[15.3,35],"neck":[17.46,5.22],"handN":[41.96,21.63],"handF":[30.94,38.23]}},
+      {"pins":{"waist":[15,35],"neck":[17,5.38],"handN":[41.49,21.84],"handF":[30.49,38.4]}},
+      {"pins":{"waist":[14.7,35],"neck":[16.55,5.44],"handN":[41.02,21.94],"handF":[30.05,38.47]}},
+      {"pins":{"waist":[14.48,35],"neck":[16.21,5.38],"handN":[40.68,21.91],"handF":[29.72,38.41]}},
+      {"pins":{"waist":[14.4,35],"neck":[16.09,5.22],"handN":[40.55,21.76],"handF":[29.6,38.26]}},
+      {"pins":{"waist":[14.48,35],"neck":[16.21,5],"handN":[40.68,21.53],"handF":[29.72,38.03]}},
+      {"pins":{"waist":[14.7,35],"neck":[16.54,4.78],"handN":[41.02,21.28],"handF":[30.05,37.81]}}
+     ]
+    },
+    "head/idle": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/head-idle.png",
+     "w": 23,
+     "h": 25,
+     "cols": 12,
+     "origin": [112,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10,21.62]}},
+      {"pins":{"neck":[10.46,21.56]}},
+      {"pins":{"neck":[10.8,21.62]}},
+      {"pins":{"neck":[10.92,21.78]}},
+      {"pins":{"neck":[10.79,22]}},
+      {"pins":{"neck":[10.46,22.22]}},
+      {"pins":{"neck":[10,22.38]}},
+      {"pins":{"neck":[9.55,22.44]}},
+      {"pins":{"neck":[9.21,22.38]}},
+      {"pins":{"neck":[9.09,22.22]}},
+      {"pins":{"neck":[9.21,22]}},
+      {"pins":{"neck":[9.54,21.78]}}
+     ]
+    },
+    "legs/walk": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/legs-walk.png",
+     "w": 48,
+     "h": 57,
+     "cols": 16,
+     "origin": [101,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[19,4.22],"ground":[19,55]}},
+      {"pins":{"hip":[19,4.21],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4.22],"ground":[19,55]}},
+      {"pins":{"hip":[19,4.21],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}}
+     ]
+    },
+    "torso/walk": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/torso-walk.png",
+     "w": 71,
+     "h": 46,
+     "cols": 16,
+     "origin": [106,77],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[14,35.22],"neck":[17.31,5.34],"handN":[39.94,21.58],"handF":[23.86,40.64]}},
+      {"pins":{"waist":[14,35.21],"neck":[17.53,5.35],"handN":[40.02,21.54],"handF":[24.02,40.53]}},
+      {"pins":{"waist":[14,35],"neck":[17.67,5.16],"handN":[40.35,21.29],"handF":[25.18,40.01]}},
+      {"pins":{"waist":[14,35],"neck":[17.72,5.16],"handN":[40.87,21.26],"handF":[27.14,39.43]}},
+      {"pins":{"waist":[14,35],"neck":[17.67,5.16],"handN":[41.5,21.23],"handF":[29.57,38.5]}},
+      {"pins":{"waist":[14,35],"neck":[17.52,5.14],"handN":[42.15,21.19],"handF":[32.04,37.26]}},
+      {"pins":{"waist":[14,35],"neck":[17.3,5.12],"handN":[42.71,21.15],"handF":[34.17,35.86]}},
+      {"pins":{"waist":[14,35],"neck":[17.04,5.09],"handN":[43.1,21.12],"handF":[35.66,34.63]}},
+      {"pins":{"waist":[14,35.22],"neck":[16.78,5.28],"handN":[43.27,21.33],"handF":[36.35,34.14]}},
+      {"pins":{"waist":[14,35.21],"neck":[16.56,5.26],"handN":[43.18,21.34],"handF":[36.21,34.14]}},
+      {"pins":{"waist":[14,35],"neck":[16.42,5.03],"handN":[42.86,21.18],"handF":[35.25,34.68]}},
+      {"pins":{"waist":[14,35],"neck":[16.37,5.03],"handN":[42.34,21.24],"handF":[33.57,35.99]}},
+      {"pins":{"waist":[14,35],"neck":[16.42,5.03],"handN":[41.71,21.31],"handF":[31.33,37.48]}},
+      {"pins":{"waist":[14,35],"neck":[16.57,5.04],"handN":[41.07,21.36],"handF":[28.84,38.82]}},
+      {"pins":{"waist":[14,35],"neck":[16.79,5.06],"handN":[40.5,21.38],"handF":[26.51,39.76]}},
+      {"pins":{"waist":[14,35],"neck":[17.05,5.09],"handN":[40.1,21.38],"handF":[24.74,40.26]}}
+     ]
+    },
+    "head/walk": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/head-walk.png",
+     "w": 23,
+     "h": 25,
+     "cols": 16,
+     "origin": [113,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10.31,22.34]}},
+      {"pins":{"neck":[10.53,22.35]}},
+      {"pins":{"neck":[10.67,22.16]}},
+      {"pins":{"neck":[10.72,22.16]}},
+      {"pins":{"neck":[10.67,22.16]}},
+      {"pins":{"neck":[10.52,22.14]}},
+      {"pins":{"neck":[10.3,22.12]}},
+      {"pins":{"neck":[10.04,22.09]}},
+      {"pins":{"neck":[9.78,22.28]}},
+      {"pins":{"neck":[9.56,22.26]}},
+      {"pins":{"neck":[9.42,22.03]}},
+      {"pins":{"neck":[9.37,22.03]}},
+      {"pins":{"neck":[9.42,22.03]}},
+      {"pins":{"neck":[9.57,22.04]}},
+      {"pins":{"neck":[9.79,22.06]}},
+      {"pins":{"neck":[10.05,22.09]}}
+     ]
+    },
+    "legs/attack": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/legs-attack.png",
+     "w": 40,
+     "h": 57,
+     "cols": 12,
+     "origin": [108,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[12,4],"ground":[12,55]}},
+      {"pins":{"hip":[11.43,4.06],"ground":[12,55]}},
+      {"pins":{"hip":[10.39,4.2],"ground":[12,55]}},
+      {"pins":{"hip":[9.87,4.42],"ground":[12,55]}},
+      {"pins":{"hip":[11.11,4.71],"ground":[12,55]}},
+      {"pins":{"hip":[14.17,5.15],"ground":[12,55]}},
+      {"pins":{"hip":[16.09,5.47],"ground":[12,55]}},
+      {"pins":{"hip":[16.31,5.49],"ground":[12,55]}},
+      {"pins":{"hip":[15.92,5.32],"ground":[12,55]}},
+      {"pins":{"hip":[15.22,5.06],"ground":[12,55]}},
+      {"pins":{"hip":[14.41,4.76],"ground":[12,55]}},
+      {"pins":{"hip":[12.89,4.28],"ground":[12,55]}}
+     ]
+    },
+    "torso/attack": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/torso-attack.png",
+     "w": 89,
+     "h": 107,
+     "cols": 12,
+     "origin": [101,28],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[19,84],"neck":[21,54],"handN":[45.49,70.46],"handF":[34.49,87.02]}},
+      {
+       "pins": {"waist":[18.43,84.06],"neck":[19.65,54.01],"handN":[44.08,70.67],"handF":[30.53,76.91]}
+      },
+      {
+       "pins": {"waist":[17.39,84.2],"neck":[17.1,54.14],"handN":[41.39,71.17],"handF":[23.14,55.91]}
+      },
+      {
+       "pins": {"waist":[16.87,84.42],"neck":[15.57,54.38],"handN":[39.76,71.64],"handF":[19.09,37.92]}
+      },
+      {
+       "pins": {"waist":[18.11,84.71],"neck":[17.73,54.65],"handN":[42.01,71.7],"handF":[26.98,36.21]}
+      },
+      {
+       "pins": {"waist":[21.17,85.15],"neck":[24.76,55.3],"handN":[49.36,71.33],"handF":[48.08,49.24]}
+      },
+      {
+       "pins": {"waist":[23.09,85.47],"neck":[30.37,56.3],"handN":[55.13,71.27],"handF":[60.92,61.27]}
+      },
+      {
+       "pins": {"waist":[23.31,85.49],"neck":[30.83,56.37],"handN":[55.59,71.27],"handF":[59.14,69.35]}
+      },
+      {
+       "pins": {"waist":[22.92,85.32],"neck":[28.55,55.78],"handN":[53.25,71.24],"handF":[51.66,75.84]}
+      },
+      {
+       "pins": {"waist":[22.22,85.06],"neck":[26.46,55.3],"handN":[51.09,71.15],"handF":[46.03,80.61]}
+      },
+      {
+       "pins": {"waist":[21.41,84.76],"neck":[24.61,54.86],"handN":[49.18,71.01],"handF":[41.35,84.19]}
+      },
+      {
+       "pins": {"waist":[19.89,84.28],"neck":[22.24,54.3],"handN":[46.76,70.67],"handF":[36.69,86.33]}
+      }
+     ]
+    },
+    "head/attack": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/head-attack.png",
+     "w": 37,
+     "h": 28,
+     "cols": 12,
+     "origin": [107,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[15,22]}},
+      {"pins":{"neck":[13.65,22.01]}},
+      {"pins":{"neck":[11.1,22.14]}},
+      {"pins":{"neck":[9.57,22.38]}},
+      {"pins":{"neck":[11.73,22.65]}},
+      {"pins":{"neck":[18.76,23.3]}},
+      {"pins":{"neck":[24.37,24.3]}},
+      {"pins":{"neck":[24.83,24.37]}},
+      {"pins":{"neck":[22.55,23.78]}},
+      {"pins":{"neck":[20.46,23.3]}},
+      {"pins":{"neck":[18.61,22.86]}},
+      {"pins":{"neck":[16.24,22.3]}}
+     ]
+    },
+    "legs/hurt": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/legs-hurt.png",
+     "w": 30,
+     "h": 57,
+     "cols": 12,
+     "origin": [108,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[12,4],"ground":[12,55]}},
+      {"pins":{"hip":[10.95,4.56],"ground":[12,55]}},
+      {"pins":{"hip":[9.57,5.39],"ground":[12,55]}},
+      {"pins":{"hip":[9.46,5.48],"ground":[12,55]}},
+      {"pins":{"hip":[9.73,5.39],"ground":[12,55]}},
+      {"pins":{"hip":[10.14,5.23],"ground":[12,55]}},
+      {"pins":{"hip":[10.5,5.03],"ground":[12,55]}},
+      {"pins":{"hip":[10.79,4.8],"ground":[12,55]}},
+      {"pins":{"hip":[11.11,4.56],"ground":[12,55]}},
+      {"pins":{"hip":[11.44,4.35],"ground":[12,55]}},
+      {"pins":{"hip":[11.72,4.17],"ground":[12,55]}},
+      {"pins":{"hip":[11.92,4.05],"ground":[12,55]}}
+     ]
+    },
+    "torso/hurt": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/torso-hurt.png",
+     "w": 72,
+     "h": 44,
+     "cols": 12,
+     "origin": [99,78],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[21,34],"neck":[23,4],"handN":[47.49,20.46],"handF":[36.49,37.02]}},
+      {"pins":{"waist":[19.95,34.56],"neck":[19.77,4.5],"handN":[44.08,21.5],"handF":[33.42,37.59]}},
+      {
+       "pins": {"waist":[18.57,35.39],"neck":[15.5,5.48],"handN":[39.49,23.14],"handF":[29.35,38.64]}
+      },
+      {
+       "pins": {"waist":[18.46,35.48],"neck":[15.22,5.59],"handN":[39.19,23.29],"handF":[29.07,38.76]}
+      },
+      {
+       "pins": {"waist":[18.73,35.39],"neck":[16.4,5.41],"handN":[40.48,22.91],"handF":[30.19,38.56]}
+      },
+      {
+       "pins": {"waist":[19.14,35.23],"neck":[17.96,5.19],"handN":[42.16,22.43],"handF":[31.67,38.3]}
+      },
+      {
+       "pins": {"waist":[19.5,35.03],"neck":[19.51,4.96],"handN":[43.83,21.91],"handF":[33.14,38.04]}
+      },
+      {"pins":{"waist":[19.79,34.8],"neck":[21.19,4.76],"handN":[45.64,21.37],"handF":[34.73,37.8]}},
+      {
+       "pins": {"waist":[20.11,34.56],"neck":[22.71,4.61],"handN":[47.24,20.91],"handF":[36.16,37.61]}
+      },
+      {"pins":{"waist":[20.44,34.35],"neck":[23.58,4.45],"handN":[48.15,20.6],"handF":[37,37.43]}},
+      {
+       "pins": {"waist":[20.72,34.17],"neck":[23.61,4.24],"handN":[48.16,20.47],"handF":[37.05,37.23]}
+      },
+      {
+       "pins": {"waist":[20.92,34.05],"neck":[23.24,4.07],"handN":[47.75,20.44],"handF":[36.71,37.08]}
+      }
+     ]
+    },
+    "head/hurt": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/head-hurt.png",
+     "w": 30,
+     "h": 27,
+     "cols": 12,
+     "origin": [105,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[17,22]}},
+      {"pins":{"neck":[13.77,22.5]}},
+      {"pins":{"neck":[9.5,23.48]}},
+      {"pins":{"neck":[9.22,23.59]}},
+      {"pins":{"neck":[10.4,23.41]}},
+      {"pins":{"neck":[11.96,23.19]}},
+      {"pins":{"neck":[13.51,22.96]}},
+      {"pins":{"neck":[15.19,22.76]}},
+      {"pins":{"neck":[16.71,22.61]}},
+      {"pins":{"neck":[17.58,22.45]}},
+      {"pins":{"neck":[17.61,22.24]}},
+      {"pins":{"neck":[17.24,22.07]}}
+     ]
+    },
+    "legs/crouch": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/legs-crouch.png",
+     "w": 40,
+     "h": 48,
+     "cols": 12,
+     "origin": [107,117],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[13,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.3,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.52,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.6,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.52,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.3,4],"ground":[13,46]}},
+      {"pins":{"hip":[13,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.7,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.48,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.4,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.48,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.7,4],"ground":[13,46]}}
+     ]
+    },
+    "torso/crouch": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/torso-crouch.png",
+     "w": 69,
+     "h": 44,
+     "cols": 12,
+     "origin": [106,86],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[14,35],"neck":[19.16,5],"handN":[43.84,20.6],"handF":[32.46,37.9]}},
+      {"pins":{"waist":[14.3,35],"neck":[19.63,4.95],"handN":[44.31,20.52],"handF":[32.91,37.85]}},
+      {"pins":{"waist":[14.52,35],"neck":[19.96,5.02],"handN":[44.65,20.55],"handF":[33.23,37.92]}},
+      {"pins":{"waist":[14.6,35],"neck":[20.06,5.19],"handN":[44.75,20.71],"handF":[33.33,38.08]}},
+      {"pins":{"waist":[14.52,35],"neck":[19.92,5.4],"handN":[44.61,20.93],"handF":[33.19,38.3]}},
+      {"pins":{"waist":[14.3,35],"neck":[19.56,5.61],"handN":[44.24,21.17],"handF":[32.84,38.51]}},
+      {"pins":{"waist":[14,35],"neck":[19.09,5.75],"handN":[43.76,21.36],"handF":[32.38,38.66]}},
+      {"pins":{"waist":[13.7,35],"neck":[18.63,5.79],"handN":[43.3,21.45],"handF":[31.93,38.71]}},
+      {"pins":{"waist":[13.48,35],"neck":[18.3,5.73],"handN":[42.96,21.41],"handF":[31.61,38.64]}},
+      {"pins":{"waist":[13.4,35],"neck":[18.19,5.56],"handN":[42.85,21.26],"handF":[31.5,38.48]}},
+      {"pins":{"waist":[13.48,35],"neck":[18.33,5.35],"handN":[43,21.03],"handF":[31.64,38.27]}},
+      {"pins":{"waist":[13.7,35],"neck":[18.69,5.14],"handN":[43.36,20.79],"handF":[31.99,38.05]}}
+     ]
+    },
+    "head/crouch": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/head-crouch.png",
+     "w": 23,
+     "h": 26,
+     "cols": 12,
+     "origin": [115,69],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10.16,22]}},
+      {"pins":{"neck":[10.63,21.95]}},
+      {"pins":{"neck":[10.96,22.02]}},
+      {"pins":{"neck":[11.06,22.19]}},
+      {"pins":{"neck":[10.92,22.4]}},
+      {"pins":{"neck":[10.56,22.61]}},
+      {"pins":{"neck":[10.09,22.75]}},
+      {"pins":{"neck":[9.63,22.79]}},
+      {"pins":{"neck":[9.3,22.73]}},
+      {"pins":{"neck":[9.19,22.56]}},
+      {"pins":{"neck":[9.33,22.35]}},
+      {"pins":{"neck":[9.69,22.14]}}
+     ]
+    },
+    "legs/crouch-walk": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/legs-crouch-walk.png",
+     "w": 42,
+     "h": 49,
+     "cols": 16,
+     "origin": [106,116],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}}
+     ]
+    },
+    "torso/crouch-walk": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/torso-crouch-walk.png",
+     "w": 73,
+     "h": 47,
+     "cols": 16,
+     "origin": [107,86],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[13,35],"neck":[19.42,5.63],"handN":[42.21,20.94],"handF":[25.76,40.9]}},
+      {"pins":{"waist":[13,35],"neck":[19.63,5.67],"handN":[42.29,20.92],"handF":[25.92,40.83]}},
+      {"pins":{"waist":[13,35],"neck":[19.77,5.71],"handN":[42.61,20.91],"handF":[27.07,40.52]}},
+      {"pins":{"waist":[13,35],"neck":[19.82,5.72],"handN":[43.12,20.89],"handF":[29.04,39.92]}},
+      {"pins":{"waist":[13,35],"neck":[19.77,5.71],"handN":[43.75,20.87],"handF":[31.47,38.96]}},
+      {"pins":{"waist":[13,35],"neck":[19.62,5.67],"handN":[44.39,20.84],"handF":[33.95,37.66]}},
+      {"pins":{"waist":[13,35],"neck":[19.41,5.62],"handN":[44.96,20.8],"handF":[36.08,36.2]}},
+      {"pins":{"waist":[13,35],"neck":[19.15,5.57],"handN":[45.36,20.76],"handF":[37.58,34.92]}},
+      {"pins":{"waist":[13,35],"neck":[18.9,5.52],"handN":[45.53,20.74],"handF":[38.27,34.15]}},
+      {"pins":{"waist":[13,35],"neck":[18.68,5.47],"handN":[45.45,20.75],"handF":[38.13,34.13]}},
+      {"pins":{"waist":[13,35],"neck":[18.54,5.45],"handN":[45.13,20.78],"handF":[37.18,34.89]}},
+      {"pins":{"waist":[13,35],"neck":[18.49,5.44],"handN":[44.62,20.82],"handF":[35.49,36.21]}},
+      {"pins":{"waist":[13,35],"neck":[18.54,5.45],"handN":[44,20.88],"handF":[33.25,37.74]}},
+      {"pins":{"waist":[13,35],"neck":[18.69,5.48],"handN":[43.36,20.92],"handF":[30.76,39.13]}},
+      {"pins":{"waist":[13,35],"neck":[18.9,5.52],"handN":[42.79,20.95],"handF":[28.42,40.14]}},
+      {"pins":{"waist":[13,35],"neck":[19.16,5.57],"handN":[42.39,20.95],"handF":[26.64,40.7]}}
+     ]
+    },
+    "head/crouch-walk": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/head-crouch-walk.png",
+     "w": 22,
+     "h": 26,
+     "cols": 16,
+     "origin": [117,69],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[9.42,22.63]}},
+      {"pins":{"neck":[9.63,22.67]}},
+      {"pins":{"neck":[9.77,22.71]}},
+      {"pins":{"neck":[9.82,22.72]}},
+      {"pins":{"neck":[9.77,22.71]}},
+      {"pins":{"neck":[9.62,22.67]}},
+      {"pins":{"neck":[9.41,22.62]}},
+      {"pins":{"neck":[9.15,22.57]}},
+      {"pins":{"neck":[8.9,22.52]}},
+      {"pins":{"neck":[8.68,22.47]}},
+      {"pins":{"neck":[8.54,22.45]}},
+      {"pins":{"neck":[8.49,22.44]}},
+      {"pins":{"neck":[8.54,22.45]}},
+      {"pins":{"neck":[8.69,22.48]}},
+      {"pins":{"neck":[8.9,22.52]}},
+      {"pins":{"neck":[9.16,22.57]}}
+     ]
+    },
+    "legs/mounted": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/legs-mounted.png",
+     "w": 45,
+     "h": 46,
+     "cols": 12,
+     "origin": [110,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[10,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.3,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.52,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.6,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.52,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.3,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.7,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.48,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.4,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.48,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.7,5.54],"ground":[10,103],"seat":[10,6.54]}}
+     ]
+    },
+    "torso/mounted": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/torso-mounted.png",
+     "w": 67,
+     "h": 44,
+     "cols": 12,
+     "origin": [105,79],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[15,34.54],"neck":[17,4.16],"handN":[41.49,20.62],"handF":[30.49,37.18]}},
+      {"pins":{"waist":[15.3,34.54],"neck":[17.46,4.1],"handN":[41.96,20.52],"handF":[30.94,37.12]}},
+      {"pins":{"waist":[15.52,34.54],"neck":[17.8,4.16],"handN":[42.3,20.55],"handF":[31.27,37.17]}},
+      {
+       "pins": {"waist":[15.6,34.54],"neck":[17.92,4.32],"handN":[42.43,20.69],"handF":[31.39,37.33]}
+      },
+      {
+       "pins": {"waist":[15.52,34.54],"neck":[17.79,4.54],"handN":[42.3,20.92],"handF":[31.27,37.55]}
+      },
+      {
+       "pins": {"waist":[15.3,34.54],"neck":[17.46,4.76],"handN":[41.96,21.17],"handF":[30.94,37.77]}
+      },
+      {"pins":{"waist":[15,34.54],"neck":[17,4.92],"handN":[41.49,21.38],"handF":[30.49,37.94]}},
+      {
+       "pins": {"waist":[14.7,34.54],"neck":[16.55,4.98],"handN":[41.02,21.48],"handF":[30.05,38.01]}
+      },
+      {
+       "pins": {"waist":[14.48,34.54],"neck":[16.21,4.92],"handN":[40.68,21.45],"handF":[29.72,37.95]}
+      },
+      {"pins":{"waist":[14.4,34.54],"neck":[16.09,4.76],"handN":[40.55,21.3],"handF":[29.6,37.8]}},
+      {
+       "pins": {"waist":[14.48,34.54],"neck":[16.21,4.54],"handN":[40.68,21.07],"handF":[29.72,37.57]}
+      },
+      {
+       "pins": {"waist":[14.7,34.54],"neck":[16.54,4.32],"handN":[41.02,20.82],"handF":[30.05,37.35]}
+      }
+     ]
+    },
+    "head/mounted": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/head-mounted.png",
+     "w": 23,
+     "h": 26,
+     "cols": 12,
+     "origin": [112,61],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10,22.16]}},
+      {"pins":{"neck":[10.46,22.1]}},
+      {"pins":{"neck":[10.8,22.16]}},
+      {"pins":{"neck":[10.92,22.32]}},
+      {"pins":{"neck":[10.79,22.54]}},
+      {"pins":{"neck":[10.46,22.76]}},
+      {"pins":{"neck":[10,22.92]}},
+      {"pins":{"neck":[9.55,22.98]}},
+      {"pins":{"neck":[9.21,22.92]}},
+      {"pins":{"neck":[9.09,22.76]}},
+      {"pins":{"neck":[9.21,22.54]}},
+      {"pins":{"neck":[9.54,22.32]}}
+     ]
+    },
+    "horse/mounted": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/horse-mounted.png",
+     "w": 200,
+     "h": 136,
+     "cols": 10,
+     "origin": [25,78],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}}
+     ]
+    },
+    "legs/mounted-walk": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/legs-mounted-walk.png",
+     "w": 44,
+     "h": 47,
+     "cols": 16,
+     "origin": [111,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}}
+     ]
+    },
+    "torso/mounted-walk": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/torso-mounted-walk.png",
+     "w": 69,
+     "h": 45,
+     "cols": 16,
+     "origin": [106,79],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[14,34.54],"neck":[17.45,4.67],"handN":[42.04,20.75],"handF":[31.88,36.84]}},
+      {"pins":{"waist":[14,34.54],"neck":[17.79,4.71],"handN":[42.81,20.6],"handF":[33.47,36.01]}},
+      {"pins":{"waist":[14,34.54],"neck":[18.01,4.74],"handN":[43.4,20.48],"handF":[34.57,35.4]}},
+      {"pins":{"waist":[14,34.54],"neck":[18.09,4.75],"handN":[43.71,20.4],"handF":[35.07,35.15]}},
+      {"pins":{"waist":[14,34.54],"neck":[18.01,4.74],"handN":[43.71,20.39],"handF":[34.9,35.3]}},
+      {"pins":{"waist":[14,34.54],"neck":[17.78,4.71],"handN":[43.39,20.45],"handF":[34.07,35.83]}},
+      {"pins":{"waist":[14,34.54],"neck":[17.44,4.67],"handN":[42.8,20.57],"handF":[32.68,36.62]}},
+      {"pins":{"waist":[14,34.54],"neck":[17.04,4.63],"handN":[42.02,20.72],"handF":[30.9,37.5]}},
+      {"pins":{"waist":[14,34.54],"neck":[16.64,4.59],"handN":[41.17,20.88],"handF":[29,38.32]}},
+      {"pins":{"waist":[14,34.54],"neck":[16.3,4.56],"handN":[40.39,21.01],"handF":[27.29,38.97]}},
+      {"pins":{"waist":[14,34.54],"neck":[16.08,4.54],"handN":[39.79,21.1],"handF":[26.04,39.37]}},
+      {"pins":{"waist":[14,34.54],"neck":[16,4.54],"handN":[39.47,21.14],"handF":[25.48,39.53]}},
+      {"pins":{"waist":[14,34.54],"neck":[16.08,4.54],"handN":[39.47,21.14],"handF":[25.7,39.43]}},
+      {"pins":{"waist":[14,34.54],"neck":[16.31,4.56],"handN":[39.8,21.09],"handF":[26.66,39.08]}},
+      {"pins":{"waist":[14,34.54],"neck":[16.65,4.59],"handN":[40.41,21],"handF":[28.19,38.5]}},
+      {"pins":{"waist":[14,34.54],"neck":[17.05,4.63],"handN":[41.2,20.89],"handF":[30.03,37.71]}}
+     ]
+    },
+    "head/mounted-walk": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/head-mounted-walk.png",
+     "w": 23,
+     "h": 25,
+     "cols": 16,
+     "origin": [113,62],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10.45,21.67]}},
+      {"pins":{"neck":[10.79,21.71]}},
+      {"pins":{"neck":[11.01,21.74]}},
+      {"pins":{"neck":[11.09,21.75]}},
+      {"pins":{"neck":[11.01,21.74]}},
+      {"pins":{"neck":[10.78,21.71]}},
+      {"pins":{"neck":[10.44,21.67]}},
+      {"pins":{"neck":[10.04,21.63]}},
+      {"pins":{"neck":[9.64,21.59]}},
+      {"pins":{"neck":[9.3,21.56]}},
+      {"pins":{"neck":[9.08,21.54]}},
+      {"pins":{"neck":[9,21.54]}},
+      {"pins":{"neck":[9.08,21.54]}},
+      {"pins":{"neck":[9.31,21.56]}},
+      {"pins":{"neck":[9.65,21.59]}},
+      {"pins":{"neck":[10.05,21.63]}}
+     ]
+    },
+    "horse/mounted-walk": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/horse-mounted-walk.png",
+     "w": 200,
+     "h": 136,
+     "cols": 10,
+     "origin": [25,78],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}}
+     ]
+    },
+    "legs/mounted-attack": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/legs-mounted-attack.png",
+     "w": 43,
+     "h": 46,
+     "cols": 12,
+     "origin": [111,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}}
+     ]
+    },
+    "torso/mounted-attack": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/torso-mounted-attack.png",
+     "w": 84,
+     "h": 105,
+     "cols": 12,
+     "origin": [103,30],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[17,83.54],"neck":[19,53.54],"handN":[43.49,70],"handF":[32.49,86.56]}},
+      {"pins":{"waist":[17,83.54],"neck":[18.29,53.5],"handN":[42.72,70.14],"handF":[29.16,76.22]}},
+      {"pins":{"waist":[17,83.54],"neck":[16.88,53.47],"handN":[41.19,70.46],"handF":[22.9,54.83]}},
+      {"pins":{"waist":[17,83.54],"neck":[15.84,53.5],"handN":[40.05,70.73],"handF":[19.35,36.8]}},
+      {"pins":{"waist":[17,83.54],"neck":[16.39,53.48],"handN":[40.65,70.58],"handF":[25.66,36.18]}},
+      {"pins":{"waist":[17,83.54],"neck":[19.35,53.56],"handN":[43.87,69.93],"handF":[42.75,51.37]}},
+      {"pins":{"waist":[17,83.54],"neck":[22.27,53.94],"handN":[46.96,69.5],"handF":[52.94,63.75]}},
+      {"pins":{"waist":[17,83.54],"neck":[22.9,54.06],"handN":[47.61,69.44],"handF":[51.31,70.26]}},
+      {"pins":{"waist":[17,83.54],"neck":[22.15,53.92],"handN":[46.83,69.52],"handF":[45.29,74.9]}},
+      {"pins":{"waist":[17,83.54],"neck":[21.34,53.79],"handN":[45.98,69.62],"handF":[40.91,78.87]}},
+      {"pins":{"waist":[17,83.54],"neck":[20.37,53.66],"handN":[44.95,69.76],"handF":[37.1,82.6]}},
+      {"pins":{"waist":[17,83.54],"neck":[19.42,53.57],"handN":[43.94,69.92],"handF":[33.87,85.43]}}
+     ]
+    },
+    "head/mounted-attack": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/head-mounted-attack.png",
+     "w": 29,
+     "h": 26,
+     "cols": 12,
+     "origin": [109,61],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[13,22.54]}},
+      {"pins":{"neck":[12.29,22.5]}},
+      {"pins":{"neck":[10.88,22.47]}},
+      {"pins":{"neck":[9.84,22.5]}},
+      {"pins":{"neck":[10.39,22.48]}},
+      {"pins":{"neck":[13.35,22.56]}},
+      {"pins":{"neck":[16.27,22.94]}},
+      {"pins":{"neck":[16.9,23.06]}},
+      {"pins":{"neck":[16.15,22.92]}},
+      {"pins":{"neck":[15.34,22.79]}},
+      {"pins":{"neck":[14.37,22.66]}},
+      {"pins":{"neck":[13.42,22.57]}}
+     ]
+    },
+    "horse/mounted-attack": {
+     "file": "m1-sword1-sh1-hm1-a0-f0h1c1s1-bay/horse-mounted-attack.png",
+     "w": 200,
+     "h": 136,
+     "cols": 10,
+     "origin": [25,78],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}}
+     ]
+    }
+   },
+   "baked": "2026-11-27"
+  },
+  "m1-unarmed-a0-f0h1c1s1-bay": {
+   "label": "male, average, unarmed, armour 0",
+   "visual": {
+    "weapon": "unarmed",
+    "weaponTier": 0,
+    "shield": false,
+    "shieldTier": 0,
+    "helmet": false,
+    "helmTier": 0,
+    "armour": 0,
+    "appearance": {"gender":"m","build":1,"face":0,"hair":1,"hairColor":1,"skin":1,"horse":"bay"}
+   },
+   "atlases": {
+    "legs/idle": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/legs-idle.png",
+     "w": 29,
+     "h": 57,
+     "cols": 12,
+     "origin": [109,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[11,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.3,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.52,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.6,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.52,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.3,4],"ground":[11,55]}},
+      {"pins":{"hip":[11,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.7,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.48,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.4,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.48,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.7,4],"ground":[11,55]}}
+     ]
+    },
+    "torso/idle": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/torso-idle.png",
+     "w": 35,
+     "h": 47,
+     "cols": 12,
+     "origin": [105,77],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[15,35],"neck":[17,4.62],"handN":[26.49,37.64],"handF":[23.61,40.44]}},
+      {"pins":{"waist":[15.3,35],"neck":[17.46,4.56],"handN":[26.94,37.56],"handF":[24.65,40.23]}},
+      {"pins":{"waist":[15.52,35],"neck":[17.8,4.62],"handN":[27.27,37.6],"handF":[25.41,40.18]}},
+      {"pins":{"waist":[15.6,35],"neck":[17.92,4.78],"handN":[27.39,37.75],"handF":[25.69,40.3]}},
+      {"pins":{"waist":[15.52,35],"neck":[17.79,5],"handN":[27.27,37.97],"handF":[25.41,40.56]}},
+      {"pins":{"waist":[15.3,35],"neck":[17.46,5.22],"handN":[26.94,38.21],"handF":[24.65,40.89]}},
+      {"pins":{"waist":[15,35],"neck":[17,5.38],"handN":[26.49,38.4],"handF":[23.61,41.19]}},
+      {"pins":{"waist":[14.7,35],"neck":[16.55,5.44],"handN":[26.05,38.49],"handF":[22.58,41.39]}},
+      {"pins":{"waist":[14.48,35],"neck":[16.21,5.38],"handN":[25.72,38.45],"handF":[21.82,41.42]}},
+      {"pins":{"waist":[14.4,35],"neck":[16.09,5.22],"handN":[25.6,38.3],"handF":[21.54,41.29]}},
+      {"pins":{"waist":[14.48,35],"neck":[16.21,5],"handN":[25.72,38.07],"handF":[21.82,41.04]}},
+      {"pins":{"waist":[14.7,35],"neck":[16.54,4.78],"handN":[26.05,37.83],"handF":[22.58,40.73]}}
+     ]
+    },
+    "head/idle": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/head-idle.png",
+     "w": 22,
+     "h": 25,
+     "cols": 12,
+     "origin": [112,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10,21.62]}},
+      {"pins":{"neck":[10.46,21.56]}},
+      {"pins":{"neck":[10.8,21.62]}},
+      {"pins":{"neck":[10.92,21.78]}},
+      {"pins":{"neck":[10.79,22]}},
+      {"pins":{"neck":[10.46,22.22]}},
+      {"pins":{"neck":[10,22.38]}},
+      {"pins":{"neck":[9.55,22.44]}},
+      {"pins":{"neck":[9.21,22.38]}},
+      {"pins":{"neck":[9.09,22.22]}},
+      {"pins":{"neck":[9.21,22]}},
+      {"pins":{"neck":[9.54,21.78]}}
+     ]
+    },
+    "legs/walk": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/legs-walk.png",
+     "w": 48,
+     "h": 57,
+     "cols": 16,
+     "origin": [101,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[19,4.22],"ground":[19,55]}},
+      {"pins":{"hip":[19,4.21],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4.22],"ground":[19,55]}},
+      {"pins":{"hip":[19,4.21],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}}
+     ]
+    },
+    "torso/walk": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/torso-walk.png",
+     "w": 45,
+     "h": 47,
+     "cols": 16,
+     "origin": [106,77],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[14,35.22],"neck":[17.31,5.34],"handN":[18.01,40.38],"handF":[36.1,36.35]}},
+      {"pins":{"waist":[14,35.21],"neck":[17.53,5.35],"handN":[18.03,40.22],"handF":[37.15,35.85]}},
+      {"pins":{"waist":[14,35],"neck":[17.67,5.16],"handN":[19.36,39.68],"handF":[36.3,36.26]}},
+      {"pins":{"waist":[14,35],"neck":[17.72,5.16],"handN":[21.76,39.12],"handF":[33.58,37.75]}},
+      {"pins":{"waist":[14,35],"neck":[17.67,5.16],"handN":[24.84,38.24],"handF":[29.23,39.53]}},
+      {"pins":{"waist":[14,35],"neck":[17.52,5.14],"handN":[28.08,37.05],"handF":[23.82,40.95]}},
+      {"pins":{"waist":[14,35],"neck":[17.3,5.12],"handN":[30.97,35.72],"handF":[18.21,41.63]}},
+      {"pins":{"waist":[14,35],"neck":[17.04,5.09],"handN":[33.1,34.54],"handF":[13.37,41.64]}},
+      {"pins":{"waist":[14,35.22],"neck":[16.78,5.28],"handN":[34.21,34.08],"handF":[10.12,41.58]}},
+      {"pins":{"waist":[14,35.21],"neck":[16.56,5.26],"handN":[34.21,34.1],"handF":[8.92,41.42]}},
+      {"pins":{"waist":[14,35],"neck":[16.42,5.03],"handN":[33.09,34.65],"handF":[9.95,41.37]}},
+      {"pins":{"waist":[14,35],"neck":[16.37,5.03],"handN":[30.96,35.95],"handF":[13.06,41.63]}},
+      {"pins":{"waist":[14,35],"neck":[16.42,5.03],"handN":[28.07,37.44],"handF":[17.8,41.56]}},
+      {"pins":{"waist":[14,35],"neck":[16.57,5.04],"handN":[24.81,38.74],"handF":[23.37,40.79]}},
+      {"pins":{"waist":[14,35],"neck":[16.79,5.06],"handN":[21.71,39.64],"handF":[28.8,39.31]}},
+      {"pins":{"waist":[14,35],"neck":[17.05,5.09],"handN":[19.31,40.07],"handF":[33.23,37.54]}}
+     ]
+    },
+    "head/walk": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/head-walk.png",
+     "w": 22,
+     "h": 25,
+     "cols": 16,
+     "origin": [113,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10.31,22.34]}},
+      {"pins":{"neck":[10.53,22.35]}},
+      {"pins":{"neck":[10.67,22.16]}},
+      {"pins":{"neck":[10.72,22.16]}},
+      {"pins":{"neck":[10.67,22.16]}},
+      {"pins":{"neck":[10.52,22.14]}},
+      {"pins":{"neck":[10.3,22.12]}},
+      {"pins":{"neck":[10.04,22.09]}},
+      {"pins":{"neck":[9.78,22.28]}},
+      {"pins":{"neck":[9.56,22.26]}},
+      {"pins":{"neck":[9.42,22.03]}},
+      {"pins":{"neck":[9.37,22.03]}},
+      {"pins":{"neck":[9.42,22.03]}},
+      {"pins":{"neck":[9.57,22.04]}},
+      {"pins":{"neck":[9.79,22.06]}},
+      {"pins":{"neck":[10.05,22.09]}}
+     ]
+    },
+    "legs/attack": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/legs-attack.png",
+     "w": 35,
+     "h": 57,
+     "cols": 12,
+     "origin": [109,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[11,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.74,4.06],"ground":[11,55]}},
+      {"pins":{"hip":[10.25,4.21],"ground":[11,55]}},
+      {"pins":{"hip":[9.94,4.4],"ground":[11,55]}},
+      {"pins":{"hip":[10.29,4.57],"ground":[11,55]}},
+      {"pins":{"hip":[11.82,4.8],"ground":[11,55]}},
+      {"pins":{"hip":[13,4.98],"ground":[11,55]}},
+      {"pins":{"hip":[13.16,4.98],"ground":[11,55]}},
+      {"pins":{"hip":[12.97,4.88],"ground":[11,55]}},
+      {"pins":{"hip":[12.62,4.71],"ground":[11,55]}},
+      {"pins":{"hip":[12.2,4.51],"ground":[11,55]}},
+      {"pins":{"hip":[11.45,4.18],"ground":[11,55]}}
+     ]
+    },
+    "torso/attack": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/torso-attack.png",
+     "w": 63,
+     "h": 80,
+     "cols": 12,
+     "origin": [102,45],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[18,67],"neck":[20,37],"handN":[29.49,70.02],"handF":[26.61,72.82]}},
+      {
+       "pins": {"waist":[17.74,67.06],"neck":[18.97,37.02],"handN":[40.59,60.8],"handF":[25.63,72.86]}
+      },
+      {
+       "pins": {"waist":[17.25,67.21],"neck":[16.96,37.15],"handN":[45.34,30.82],"handF":[23.73,73.03]}
+      },
+      {
+       "pins": {"waist":[16.94,67.4],"neck":[15.64,37.36],"handN":[27.39,9.71],"handF":[22.48,73.27]}
+      },
+      {
+       "pins": {"waist":[17.29,67.57],"neck":[16.91,37.51],"handN":[22.56,7.08],"handF":[23.68,73.4]}
+      },
+      {"pins":{"waist":[18.82,67.8],"neck":[22.41,37.95],"handN":[23.6,5.78],"handF":[28.92,73.71]}},
+      {"pins":{"waist":[20,67.98],"neck":[27.28,38.81],"handN":[39.35,9.82],"handF":[33.56,74.41]}},
+      {
+       "pins": {"waist":[20.16,67.98],"neck":[27.68,38.87],"handN":[56.67,46.6],"handF":[33.94,74.47]}
+      },
+      {
+       "pins": {"waist":[19.97,67.88],"neck":[25.61,38.34],"handN":[46.21,63.31],"handF":[31.98,74.02]}
+      },
+      {
+       "pins": {"waist":[19.62,67.71],"neck":[23.86,37.94],"handN":[42.62,64.99],"handF":[30.32,73.68]}
+      },
+      {"pins":{"waist":[19.2,67.51],"neck":[22.4,37.61],"handN":[37.5,67.63],"handF":[28.93,73.38]}},
+      {
+       "pins": {"waist":[18.45,67.18],"neck":[20.79,37.21],"handN":[32.07,69.44],"handF":[27.39,73.01]}
+      }
+     ]
+    },
+    "head/attack": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/head-attack.png",
+     "w": 33,
+     "h": 27,
+     "cols": 12,
+     "origin": [108,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[14,22]}},
+      {"pins":{"neck":[12.97,22.02]}},
+      {"pins":{"neck":[10.96,22.15]}},
+      {"pins":{"neck":[9.64,22.36]}},
+      {"pins":{"neck":[10.91,22.51]}},
+      {"pins":{"neck":[16.41,22.95]}},
+      {"pins":{"neck":[21.28,23.81]}},
+      {"pins":{"neck":[21.68,23.87]}},
+      {"pins":{"neck":[19.61,23.34]}},
+      {"pins":{"neck":[17.86,22.94]}},
+      {"pins":{"neck":[16.4,22.61]}},
+      {"pins":{"neck":[14.79,22.21]}}
+     ]
+    },
+    "legs/hurt": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/legs-hurt.png",
+     "w": 30,
+     "h": 57,
+     "cols": 12,
+     "origin": [108,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[12,4],"ground":[12,55]}},
+      {"pins":{"hip":[10.95,4.56],"ground":[12,55]}},
+      {"pins":{"hip":[9.57,5.39],"ground":[12,55]}},
+      {"pins":{"hip":[9.46,5.48],"ground":[12,55]}},
+      {"pins":{"hip":[9.73,5.39],"ground":[12,55]}},
+      {"pins":{"hip":[10.14,5.23],"ground":[12,55]}},
+      {"pins":{"hip":[10.5,5.03],"ground":[12,55]}},
+      {"pins":{"hip":[10.79,4.8],"ground":[12,55]}},
+      {"pins":{"hip":[11.11,4.56],"ground":[12,55]}},
+      {"pins":{"hip":[11.44,4.35],"ground":[12,55]}},
+      {"pins":{"hip":[11.72,4.17],"ground":[12,55]}},
+      {"pins":{"hip":[11.92,4.05],"ground":[12,55]}}
+     ]
+    },
+    "torso/hurt": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/torso-hurt.png",
+     "w": 41,
+     "h": 47,
+     "cols": 12,
+     "origin": [99,78],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[21,34],"neck":[23,4],"handN":[32.49,37.02],"handF":[29.61,39.82]}},
+      {
+       "pins": {"waist":[19.95,34.56],"neck":[19.77,4.5],"handN":[29.43,37.88],"handF":[26.54,40.38]}
+      },
+      {"pins":{"waist":[18.57,35.39],"neck":[15.5,5.48],"handN":[25.4,39.31],"handF":[22.47,41.43]}},
+      {
+       "pins": {"waist":[18.46,35.48],"neck":[15.22,5.59],"handN":[25.14,39.45],"handF":[22.19,41.55]}
+      },
+      {
+       "pins": {"waist":[18.73,35.39],"neck":[16.4,5.41],"handN":[26.23,39.13],"handF":[23.31,41.35]}
+      },
+      {
+       "pins": {"waist":[19.14,35.23],"neck":[17.96,5.19],"handN":[27.69,38.73],"handF":[24.79,41.1]}
+      },
+      {
+       "pins": {"waist":[19.5,35.03],"neck":[19.51,4.96],"handN":[29.14,38.31],"handF":[26.26,40.84]}
+      },
+      {"pins":{"waist":[19.79,34.8],"neck":[21.19,4.76],"handN":[30.73,37.88],"handF":[27.85,40.6]}},
+      {
+       "pins": {"waist":[20.11,34.56],"neck":[22.71,4.61],"handN":[32.16,37.53],"handF":[29.28,40.4]}
+      },
+      {"pins":{"waist":[20.44,34.35],"neck":[23.58,4.45],"handN":[33,37.28],"handF":[30.12,40.22]}},
+      {
+       "pins": {"waist":[20.72,34.17],"neck":[23.61,4.24],"handN":[33.05,37.11],"handF":[30.17,40.03]}
+      },
+      {
+       "pins": {"waist":[20.92,34.05],"neck":[23.24,4.07],"handN":[32.72,37.04],"handF":[29.83,39.87]}
+      }
+     ]
+    },
+    "head/hurt": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/head-hurt.png",
+     "w": 29,
+     "h": 26,
+     "cols": 12,
+     "origin": [105,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[17,22]}},
+      {"pins":{"neck":[13.77,22.5]}},
+      {"pins":{"neck":[9.5,23.48]}},
+      {"pins":{"neck":[9.22,23.59]}},
+      {"pins":{"neck":[10.4,23.41]}},
+      {"pins":{"neck":[11.96,23.19]}},
+      {"pins":{"neck":[13.51,22.96]}},
+      {"pins":{"neck":[15.19,22.76]}},
+      {"pins":{"neck":[16.71,22.61]}},
+      {"pins":{"neck":[17.58,22.45]}},
+      {"pins":{"neck":[17.61,22.24]}},
+      {"pins":{"neck":[17.24,22.07]}}
+     ]
+    },
+    "legs/crouch": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/legs-crouch.png",
+     "w": 40,
+     "h": 48,
+     "cols": 12,
+     "origin": [107,117],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[13,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.3,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.52,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.6,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.52,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.3,4],"ground":[13,46]}},
+      {"pins":{"hip":[13,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.7,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.48,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.4,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.48,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.7,4],"ground":[13,46]}}
+     ]
+    },
+    "torso/crouch": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/torso-crouch.png",
+     "w": 37,
+     "h": 47,
+     "cols": 12,
+     "origin": [106,86],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[14,35],"neck":[19.16,5],"handN":[28.48,37.48],"handF":[25.58,40.7]}},
+      {"pins":{"waist":[14.3,35],"neck":[19.63,4.95],"handN":[28.93,37.41],"handF":[26.62,40.51]}},
+      {"pins":{"waist":[14.52,35],"neck":[19.96,5.02],"handN":[29.26,37.46],"handF":[27.37,40.47]}},
+      {"pins":{"waist":[14.6,35],"neck":[20.06,5.19],"handN":[29.36,37.62],"handF":[27.63,40.59]}},
+      {"pins":{"waist":[14.52,35],"neck":[19.92,5.4],"handN":[29.22,37.84],"handF":[27.33,40.84]}},
+      {"pins":{"waist":[14.3,35],"neck":[19.56,5.61],"handN":[28.86,38.07],"handF":[26.55,41.16]}},
+      {"pins":{"waist":[14,35],"neck":[19.09,5.75],"handN":[28.4,38.24],"handF":[25.5,41.45]}},
+      {"pins":{"waist":[13.7,35],"neck":[18.63,5.79],"handN":[27.95,38.31],"handF":[24.45,41.63]}},
+      {"pins":{"waist":[13.48,35],"neck":[18.3,5.73],"handN":[27.62,38.26],"handF":[23.7,41.65]}},
+      {"pins":{"waist":[13.4,35],"neck":[18.19,5.56],"handN":[27.52,38.11],"handF":[23.44,41.52]}},
+      {"pins":{"waist":[13.48,35],"neck":[18.33,5.35],"handN":[27.66,37.88],"handF":[23.74,41.27]}},
+      {"pins":{"waist":[13.7,35],"neck":[18.69,5.14],"handN":[28.01,37.66],"handF":[24.52,40.98]}}
+     ]
+    },
+    "head/crouch": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/head-crouch.png",
+     "w": 23,
+     "h": 25,
+     "cols": 12,
+     "origin": [115,69],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10.16,22]}},
+      {"pins":{"neck":[10.63,21.95]}},
+      {"pins":{"neck":[10.96,22.02]}},
+      {"pins":{"neck":[11.06,22.19]}},
+      {"pins":{"neck":[10.92,22.4]}},
+      {"pins":{"neck":[10.56,22.61]}},
+      {"pins":{"neck":[10.09,22.75]}},
+      {"pins":{"neck":[9.63,22.79]}},
+      {"pins":{"neck":[9.3,22.73]}},
+      {"pins":{"neck":[9.19,22.56]}},
+      {"pins":{"neck":[9.33,22.35]}},
+      {"pins":{"neck":[9.69,22.14]}}
+     ]
+    },
+    "legs/crouch-walk": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/legs-crouch-walk.png",
+     "w": 42,
+     "h": 49,
+     "cols": 16,
+     "origin": [106,116],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}}
+     ]
+    },
+    "torso/crouch-walk": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/torso-crouch-walk.png",
+     "w": 47,
+     "h": 48,
+     "cols": 16,
+     "origin": [107,86],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[13,35],"neck":[19.42,5.63],"handN":[19.97,40.03],"handF":[38,36.62]}},
+      {"pins":{"waist":[13,35],"neck":[19.63,5.67],"handN":[19.99,39.9],"handF":[39.05,36.15]}},
+      {"pins":{"waist":[13,35],"neck":[19.77,5.71],"handN":[21.31,39.59],"handF":[38.19,36.78]}},
+      {"pins":{"waist":[13,35],"neck":[19.82,5.72],"handN":[23.72,39.05],"handF":[35.47,38.25]}},
+      {"pins":{"waist":[13,35],"neck":[19.77,5.71],"handN":[26.79,38.21],"handF":[31.13,39.98]}},
+      {"pins":{"waist":[13,35],"neck":[19.62,5.67],"handN":[30.03,37.05],"handF":[25.72,41.35]}},
+      {"pins":{"waist":[13,35],"neck":[19.41,5.62],"handN":[32.91,35.73],"handF":[20.12,41.98]}},
+      {"pins":{"waist":[13,35],"neck":[19.15,5.57],"handN":[35.04,34.56],"handF":[15.29,41.92]}},
+      {"pins":{"waist":[13,35],"neck":[18.9,5.52],"handN":[36.15,33.87],"handF":[12.04,41.59]}},
+      {"pins":{"waist":[13,35],"neck":[18.68,5.47],"handN":[36.15,33.89],"handF":[10.84,41.42]}},
+      {"pins":{"waist":[13,35],"neck":[18.54,5.45],"handN":[35.03,34.63],"handF":[11.87,41.57]}},
+      {"pins":{"waist":[13,35],"neck":[18.49,5.44],"handN":[32.9,35.9],"handF":[14.98,41.85]}},
+      {"pins":{"waist":[13,35],"neck":[18.54,5.45],"handN":[30.01,37.36],"handF":[19.72,41.82]}},
+      {"pins":{"waist":[13,35],"neck":[18.69,5.48],"handN":[26.76,38.64],"handF":[25.28,41.11]}},
+      {"pins":{"waist":[13,35],"neck":[18.9,5.52],"handN":[23.66,39.51],"handF":[30.71,39.69]}},
+      {"pins":{"waist":[13,35],"neck":[19.16,5.57],"handN":[21.26,39.94],"handF":[35.14,37.98]}}
+     ]
+    },
+    "head/crouch-walk": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/head-crouch-walk.png",
+     "w": 22,
+     "h": 25,
+     "cols": 16,
+     "origin": [117,69],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[9.42,22.63]}},
+      {"pins":{"neck":[9.63,22.67]}},
+      {"pins":{"neck":[9.77,22.71]}},
+      {"pins":{"neck":[9.82,22.72]}},
+      {"pins":{"neck":[9.77,22.71]}},
+      {"pins":{"neck":[9.62,22.67]}},
+      {"pins":{"neck":[9.41,22.62]}},
+      {"pins":{"neck":[9.15,22.57]}},
+      {"pins":{"neck":[8.9,22.52]}},
+      {"pins":{"neck":[8.68,22.47]}},
+      {"pins":{"neck":[8.54,22.45]}},
+      {"pins":{"neck":[8.49,22.44]}},
+      {"pins":{"neck":[8.54,22.45]}},
+      {"pins":{"neck":[8.69,22.48]}},
+      {"pins":{"neck":[8.9,22.52]}},
+      {"pins":{"neck":[9.16,22.57]}}
+     ]
+    },
+    "legs/mounted": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/legs-mounted.png",
+     "w": 45,
+     "h": 46,
+     "cols": 12,
+     "origin": [110,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[10,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.3,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.52,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.6,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.52,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.3,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.7,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.48,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.4,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.48,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.7,5.54],"ground":[10,103],"seat":[10,6.54]}}
+     ]
+    },
+    "torso/mounted": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/torso-mounted.png",
+     "w": 35,
+     "h": 47,
+     "cols": 12,
+     "origin": [105,79],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[15,34.54],"neck":[17,4.16],"handN":[26.49,37.18],"handF":[23.61,39.98]}},
+      {"pins":{"waist":[15.3,34.54],"neck":[17.46,4.1],"handN":[26.94,37.1],"handF":[23.47,40.04]}},
+      {
+       "pins": {"waist":[15.52,34.54],"neck":[17.8,4.16],"handN":[27.27,37.14],"handF":[23.37,40.18]}
+      },
+      {
+       "pins": {"waist":[15.6,34.54],"neck":[17.92,4.32],"handN":[27.39,37.29],"handF":[23.33,40.37]}
+      },
+      {
+       "pins": {"waist":[15.52,34.54],"neck":[17.79,4.54],"handN":[27.27,37.51],"handF":[23.36,40.56]}
+      },
+      {
+       "pins": {"waist":[15.3,34.54],"neck":[17.46,4.76],"handN":[26.94,37.75],"handF":[23.47,40.69]}
+      },
+      {"pins":{"waist":[15,34.54],"neck":[17,4.92],"handN":[26.49,37.94],"handF":[23.61,40.73]}},
+      {
+       "pins": {"waist":[14.7,34.54],"neck":[16.55,4.98],"handN":[26.05,38.03],"handF":[23.76,40.66]}
+      },
+      {
+       "pins": {"waist":[14.48,34.54],"neck":[16.21,4.92],"handN":[25.72,37.99],"handF":[23.86,40.5]}
+      },
+      {"pins":{"waist":[14.4,34.54],"neck":[16.09,4.76],"handN":[25.6,37.84],"handF":[23.9,40.3]}},
+      {
+       "pins": {"waist":[14.48,34.54],"neck":[16.21,4.54],"handN":[25.72,37.61],"handF":[23.86,40.12]}
+      },
+      {
+       "pins": {"waist":[14.7,34.54],"neck":[16.54,4.32],"handN":[26.05,37.37],"handF":[23.76,40.01]}
+      }
+     ]
+    },
+    "head/mounted": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/head-mounted.png",
+     "w": 22,
+     "h": 25,
+     "cols": 12,
+     "origin": [112,61],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10,22.16]}},
+      {"pins":{"neck":[10.46,22.1]}},
+      {"pins":{"neck":[10.8,22.16]}},
+      {"pins":{"neck":[10.92,22.32]}},
+      {"pins":{"neck":[10.79,22.54]}},
+      {"pins":{"neck":[10.46,22.76]}},
+      {"pins":{"neck":[10,22.92]}},
+      {"pins":{"neck":[9.55,22.98]}},
+      {"pins":{"neck":[9.21,22.92]}},
+      {"pins":{"neck":[9.09,22.76]}},
+      {"pins":{"neck":[9.21,22.54]}},
+      {"pins":{"neck":[9.54,22.32]}}
+     ]
+    },
+    "horse/mounted": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/horse-mounted.png",
+     "w": 200,
+     "h": 136,
+     "cols": 10,
+     "origin": [25,78],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}}
+     ]
+    },
+    "legs/mounted-walk": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/legs-mounted-walk.png",
+     "w": 44,
+     "h": 47,
+     "cols": 16,
+     "origin": [111,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}}
+     ]
+    },
+    "torso/mounted-walk": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/torso-mounted-walk.png",
+     "w": 39,
+     "h": 47,
+     "cols": 16,
+     "origin": [106,79],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[14,34.54],"neck":[17.45,4.67],"handN":[27.89,36.64],"handF":[23.97,40.44]}},
+      {"pins":{"waist":[14,34.54],"neck":[17.79,4.71],"handN":[29.47,35.77],"handF":[23.38,40.66]}},
+      {"pins":{"waist":[14,34.54],"neck":[18.01,4.74],"handN":[30.58,35.14],"handF":[22.82,40.82]}},
+      {"pins":{"waist":[14,34.54],"neck":[18.09,4.75],"handN":[31.08,34.87],"handF":[22.37,40.91]}},
+      {"pins":{"waist":[14,34.54],"neck":[18.01,4.74],"handN":[30.91,35.03],"handF":[22.11,40.93]}},
+      {"pins":{"waist":[14,34.54],"neck":[17.78,4.71],"handN":[30.08,35.59],"handF":[22.08,40.88]}},
+      {"pins":{"waist":[14,34.54],"neck":[17.44,4.67],"handN":[28.69,36.42],"handF":[22.28,40.77]}},
+      {"pins":{"waist":[14,34.54],"neck":[17.04,4.63],"handN":[26.91,37.36],"handF":[22.68,40.6]}},
+      {"pins":{"waist":[14,34.54],"neck":[16.64,4.59],"handN":[25.01,38.24],"handF":[23.21,40.38]}},
+      {"pins":{"waist":[14,34.54],"neck":[16.3,4.56],"handN":[23.29,38.92],"handF":[23.8,40.15]}},
+      {"pins":{"waist":[14,34.54],"neck":[16.08,4.54],"handN":[22.04,39.36],"handF":[24.35,39.94]}},
+      {"pins":{"waist":[14,34.54],"neck":[16,4.54],"handN":[21.48,39.53],"handF":[24.78,39.79]}},
+      {"pins":{"waist":[14,34.54],"neck":[16.08,4.54],"handN":[21.7,39.42],"handF":[25.03,39.74]}},
+      {"pins":{"waist":[14,34.54],"neck":[16.31,4.56],"handN":[22.66,39.04],"handF":[25.07,39.81]}},
+      {"pins":{"waist":[14,34.54],"neck":[16.65,4.59],"handN":[24.2,38.41],"handF":[24.88,39.97]}},
+      {"pins":{"waist":[14,34.54],"neck":[17.05,4.63],"handN":[26.04,37.57],"handF":[24.5,40.19]}}
+     ]
+    },
+    "head/mounted-walk": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/head-mounted-walk.png",
+     "w": 22,
+     "h": 24,
+     "cols": 16,
+     "origin": [113,62],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10.45,21.67]}},
+      {"pins":{"neck":[10.79,21.71]}},
+      {"pins":{"neck":[11.01,21.74]}},
+      {"pins":{"neck":[11.09,21.75]}},
+      {"pins":{"neck":[11.01,21.74]}},
+      {"pins":{"neck":[10.78,21.71]}},
+      {"pins":{"neck":[10.44,21.67]}},
+      {"pins":{"neck":[10.04,21.63]}},
+      {"pins":{"neck":[9.64,21.59]}},
+      {"pins":{"neck":[9.3,21.56]}},
+      {"pins":{"neck":[9.08,21.54]}},
+      {"pins":{"neck":[9,21.54]}},
+      {"pins":{"neck":[9.08,21.54]}},
+      {"pins":{"neck":[9.31,21.56]}},
+      {"pins":{"neck":[9.65,21.59]}},
+      {"pins":{"neck":[10.05,21.63]}}
+     ]
+    },
+    "horse/mounted-walk": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/horse-mounted-walk.png",
+     "w": 200,
+     "h": 136,
+     "cols": 10,
+     "origin": [25,78],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}}
+     ]
+    },
+    "legs/mounted-attack": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/legs-mounted-attack.png",
+     "w": 43,
+     "h": 46,
+     "cols": 12,
+     "origin": [111,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}}
+     ]
+    },
+    "torso/mounted-attack": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/torso-mounted-attack.png",
+     "w": 58,
+     "h": 80,
+     "cols": 12,
+     "origin": [103,46],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[17,67.54],"neck":[19,37.54],"handN":[28.49,70.56],"handF":[25.61,73.35]}},
+      {"pins":{"waist":[17,67.54],"neck":[18.29,37.5],"handN":[39.91,61.26],"handF":[23.77,73.58]}},
+      {"pins":{"waist":[17,67.54],"neck":[16.88,37.47],"handN":[45.24,31.12],"handF":[21.58,73.75]}},
+      {"pins":{"waist":[17,67.54],"neck":[15.84,37.5],"handN":[27.58,9.82],"handF":[20.29,73.85]}},
+      {"pins":{"waist":[17,67.54],"neck":[16.39,37.48],"handN":[22.06,7.08],"handF":[21.12,73.77]}},
+      {"pins":{"waist":[17,67.54],"neck":[19.35,37.56],"handN":[20.61,5.6],"handF":[24.76,73.61]}},
+      {"pins":{"waist":[17,67.54],"neck":[22.27,37.94],"handN":[34.43,9.31],"handF":[28.67,73.63]}},
+      {"pins":{"waist":[17,67.54],"neck":[22.9,38.06],"handN":[51.96,46.08],"handF":[30.44,73.44]}},
+      {"pins":{"waist":[17,67.54],"neck":[22.15,37.92],"handN":[42.77,62.97],"handF":[30.59,73.09]}},
+      {"pins":{"waist":[17,67.54],"neck":[21.34,37.79],"handN":[40.1,64.82],"handF":[30.14,72.91]}},
+      {"pins":{"waist":[17,67.54],"neck":[20.37,37.66],"handN":[35.46,67.65],"handF":[28.92,72.91]}},
+      {"pins":{"waist":[17,67.54],"neck":[19.42,37.57],"handN":[30.7,69.79],"handF":[27.19,73.09]}}
+     ]
+    },
+    "head/mounted-attack": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/head-mounted-attack.png",
+     "w": 28,
+     "h": 26,
+     "cols": 12,
+     "origin": [109,61],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[13,22.54]}},
+      {"pins":{"neck":[12.29,22.5]}},
+      {"pins":{"neck":[10.88,22.47]}},
+      {"pins":{"neck":[9.84,22.5]}},
+      {"pins":{"neck":[10.39,22.48]}},
+      {"pins":{"neck":[13.35,22.56]}},
+      {"pins":{"neck":[16.27,22.94]}},
+      {"pins":{"neck":[16.9,23.06]}},
+      {"pins":{"neck":[16.15,22.92]}},
+      {"pins":{"neck":[15.34,22.79]}},
+      {"pins":{"neck":[14.37,22.66]}},
+      {"pins":{"neck":[13.42,22.57]}}
+     ]
+    },
+    "horse/mounted-attack": {
+     "file": "m1-unarmed-a0-f0h1c1s1-bay/horse-mounted-attack.png",
+     "w": 200,
+     "h": 136,
+     "cols": 10,
+     "origin": [25,78],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}}
+     ]
+    }
+   },
+   "baked": "2026-11-27"
+  },
+  "m1-spear1-a0-f0h1c1s1-bay": {
+   "label": "male, average, spear t1, armour 0",
+   "visual": {
+    "weapon": "spear",
+    "weaponTier": 1,
+    "shield": false,
+    "shieldTier": 0,
+    "helmet": false,
+    "helmTier": 0,
+    "armour": 0,
+    "appearance": {"gender":"m","build":1,"face":0,"hair":1,"hairColor":1,"skin":1,"horse":"bay"}
+   },
+   "atlases": {
+    "legs/idle": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/legs-idle.png",
+     "w": 29,
+     "h": 57,
+     "cols": 12,
+     "origin": [109,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[11,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.3,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.52,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.6,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.52,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.3,4],"ground":[11,55]}},
+      {"pins":{"hip":[11,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.7,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.48,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.4,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.48,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.7,4],"ground":[11,55]}}
+     ]
+    },
+    "torso/idle": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/torso-idle.png",
+     "w": 101,
+     "h": 52,
+     "cols": 12,
+     "origin": [90,77],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[30,35],"neck":[32,4.62],"handN":[41.49,37.64],"handF":[31.84,40.23]}},
+      {"pins":{"waist":[30.3,35],"neck":[32.46,4.56],"handN":[41.94,37.56],"handF":[32.28,40.15]}},
+      {"pins":{"waist":[30.52,35],"neck":[32.8,4.62],"handN":[42.27,37.6],"handF":[32.61,40.18]}},
+      {"pins":{"waist":[30.6,35],"neck":[32.92,4.78],"handN":[42.39,37.75],"handF":[32.73,40.34]}},
+      {"pins":{"waist":[30.52,35],"neck":[32.79,5],"handN":[42.27,37.97],"handF":[32.61,40.56]}},
+      {"pins":{"waist":[30.3,35],"neck":[32.46,5.22],"handN":[41.94,38.21],"handF":[32.28,40.8]}},
+      {"pins":{"waist":[30,35],"neck":[32,5.38],"handN":[41.49,38.4],"handF":[31.84,40.99]}},
+      {"pins":{"waist":[29.7,35],"neck":[31.55,5.44],"handN":[41.05,38.49],"handF":[31.39,41.08]}},
+      {"pins":{"waist":[29.48,35],"neck":[31.21,5.38],"handN":[40.72,38.45],"handF":[31.07,41.04]}},
+      {"pins":{"waist":[29.4,35],"neck":[31.09,5.22],"handN":[40.6,38.3],"handF":[30.94,40.89]}},
+      {"pins":{"waist":[29.48,35],"neck":[31.21,5],"handN":[40.72,38.07],"handF":[31.06,40.66]}},
+      {"pins":{"waist":[29.7,35],"neck":[31.54,4.78],"handN":[41.05,37.83],"handF":[31.39,40.42]}}
+     ]
+    },
+    "head/idle": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/head-idle.png",
+     "w": 22,
+     "h": 25,
+     "cols": 12,
+     "origin": [112,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10,21.62]}},
+      {"pins":{"neck":[10.46,21.56]}},
+      {"pins":{"neck":[10.8,21.62]}},
+      {"pins":{"neck":[10.92,21.78]}},
+      {"pins":{"neck":[10.79,22]}},
+      {"pins":{"neck":[10.46,22.22]}},
+      {"pins":{"neck":[10,22.38]}},
+      {"pins":{"neck":[9.55,22.44]}},
+      {"pins":{"neck":[9.21,22.38]}},
+      {"pins":{"neck":[9.09,22.22]}},
+      {"pins":{"neck":[9.21,22]}},
+      {"pins":{"neck":[9.54,21.78]}}
+     ]
+    },
+    "legs/walk": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/legs-walk.png",
+     "w": 48,
+     "h": 57,
+     "cols": 16,
+     "origin": [101,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[19,4.22],"ground":[19,55]}},
+      {"pins":{"hip":[19,4.21],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4.22],"ground":[19,55]}},
+      {"pins":{"hip":[19,4.21],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}}
+     ]
+    },
+    "torso/walk": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/torso-walk.png",
+     "w": 116,
+     "h": 56,
+     "cols": 16,
+     "origin": [83,77],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[37,35.22],"neck":[40.31,5.34],"handN":[41.01,40.38],"handF":[31.5,41.2]}},
+      {"pins":{"waist":[37,35.21],"neck":[40.53,5.35],"handN":[41.03,40.22],"handF":[31.73,41.21]}},
+      {"pins":{"waist":[37,35],"neck":[40.67,5.16],"handN":[42.36,39.68],"handF":[33.12,41.32]}},
+      {"pins":{"waist":[37,35],"neck":[40.72,5.16],"handN":[44.76,39.12],"handF":[35.5,41.76]}},
+      {"pins":{"waist":[37,35],"neck":[40.67,5.16],"handN":[47.84,38.24],"handF":[38.6,42.04]}},
+      {"pins":{"waist":[37,35],"neck":[40.52,5.14],"handN":[51.08,37.05],"handF":[41.87,40.96]}},
+      {"pins":{"waist":[37,35],"neck":[40.3,5.12],"handN":[53.97,35.72],"handF":[44.71,39.51]}},
+      {"pins":{"waist":[37,35],"neck":[40.04,5.09],"handN":[56.1,34.54],"handF":[46.72,38.03]}},
+      {"pins":{"waist":[37,35.22],"neck":[39.78,5.28],"handN":[57.21,34.08],"handF":[47.69,37.13]}},
+      {"pins":{"waist":[37,35.21],"neck":[39.56,5.26],"handN":[57.21,34.1],"handF":[47.53,36.63]}},
+      {"pins":{"waist":[37,35],"neck":[39.42,5.03],"handN":[56.09,34.65],"handF":[46.29,36.67]}},
+      {"pins":{"waist":[37,35],"neck":[39.37,5.03],"handN":[53.96,35.95],"handF":[44.09,37.54]}},
+      {"pins":{"waist":[37,35],"neck":[39.42,5.03],"handN":[51.07,37.44],"handF":[41.16,38.74]}},
+      {"pins":{"waist":[37,35],"neck":[39.57,5.04],"handN":[47.81,38.74],"handF":[37.89,39.96]}},
+      {"pins":{"waist":[37,35],"neck":[39.79,5.06],"handN":[44.71,39.64],"handF":[34.81,40.98]}},
+      {"pins":{"waist":[37,35],"neck":[40.05,5.09],"handN":[42.31,40.07],"handF":[32.52,41.28]}}
+     ]
+    },
+    "head/walk": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/head-walk.png",
+     "w": 22,
+     "h": 25,
+     "cols": 16,
+     "origin": [113,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10.31,22.34]}},
+      {"pins":{"neck":[10.53,22.35]}},
+      {"pins":{"neck":[10.67,22.16]}},
+      {"pins":{"neck":[10.72,22.16]}},
+      {"pins":{"neck":[10.67,22.16]}},
+      {"pins":{"neck":[10.52,22.14]}},
+      {"pins":{"neck":[10.3,22.12]}},
+      {"pins":{"neck":[10.04,22.09]}},
+      {"pins":{"neck":[9.78,22.28]}},
+      {"pins":{"neck":[9.56,22.26]}},
+      {"pins":{"neck":[9.42,22.03]}},
+      {"pins":{"neck":[9.37,22.03]}},
+      {"pins":{"neck":[9.42,22.03]}},
+      {"pins":{"neck":[9.57,22.04]}},
+      {"pins":{"neck":[9.79,22.06]}},
+      {"pins":{"neck":[10.05,22.09]}}
+     ]
+    },
+    "legs/attack": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/legs-attack.png",
+     "w": 42,
+     "h": 57,
+     "cols": 12,
+     "origin": [108,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[12,4],"ground":[12,55]}},
+      {"pins":{"hip":[11.33,4.07],"ground":[12,55]}},
+      {"pins":{"hip":[10.18,4.25],"ground":[12,55]}},
+      {"pins":{"hip":[9.83,4.45],"ground":[12,55]}},
+      {"pins":{"hip":[11.74,4.68],"ground":[12,55]}},
+      {"pins":{"hip":[15.45,4.97],"ground":[12,55]}},
+      {"pins":{"hip":[18,5.17],"ground":[12,55]}},
+      {"pins":{"hip":[18.37,5.19],"ground":[12,55]}},
+      {"pins":{"hip":[17.83,5.06],"ground":[12,55]}},
+      {"pins":{"hip":[16.83,4.85],"ground":[12,55]}},
+      {"pins":{"hip":[15.61,4.61],"ground":[12,55]}},
+      {"pins":{"hip":[13.34,4.22],"ground":[12,55]}}
+     ]
+    },
+    "torso/attack": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/torso-attack.png",
+     "w": 151,
+     "h": 59,
+     "cols": 12,
+     "origin": [73,69],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[47,43],"neck":[49,13],"handN":[58.49,46.02],"handF":[48.84,48.61]}},
+      {
+       "pins": {"waist":[46.33,43.07],"neck":[47.55,13.03],"handN":[53.95,42.94],"handF":[44.17,45.05]}
+      },
+      {
+       "pins": {"waist":[45.18,43.25],"neck":[44.89,13.18],"handN":[45.72,36.03],"handF":[35.78,37.11]}
+      },
+      {
+       "pins": {"waist":[44.83,43.45],"neck":[43.53,13.41],"handN":[41.9,28.65],"handF":[31.91,28.82]}
+      },
+      {"pins":{"waist":[46.74,43.68],"neck":[46.35,13.62],"handN":[51.21,24],"handF":[41.22,23.83]}},
+      {
+       "pins": {"waist":[50.45,43.97],"neck":[54.04,14.11],"handN":[72.27,21.42],"handF":[62.28,21.08]}
+      },
+      {"pins":{"waist":[53,44.17],"neck":[60.28,15],"handN":[88.8,20.14],"handF":[78.81,19.74]}},
+      {
+       "pins": {"waist":[53.37,44.19],"neck":[60.89,15.08],"handN":[90.14,19.77],"handF":[80.15,19.43]}
+      },
+      {
+       "pins": {"waist":[52.83,44.06],"neck":[58.46,14.52],"handN":[83.99,20.51],"handF":[73.99,20.34]}
+      },
+      {
+       "pins": {"waist":[51.83,43.85],"neck":[56.07,14.08],"handN":[77.54,23.33],"handF":[67.54,23.5]}
+      },
+      {
+       "pins": {"waist":[50.61,43.61],"neck":[53.81,13.71],"handN":[69.95,31.84],"handF":[60.01,32.93]}
+      },
+      {
+       "pins": {"waist":[48.34,43.22],"neck":[50.69,13.24],"handN":[62.17,41.46],"handF":[52.4,43.57]}
+      }
+     ]
+    },
+    "head/attack": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/head-attack.png",
+     "w": 39,
+     "h": 27,
+     "cols": 12,
+     "origin": [107,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[15,22]}},
+      {"pins":{"neck":[13.55,22.03]}},
+      {"pins":{"neck":[10.89,22.18]}},
+      {"pins":{"neck":[9.53,22.41]}},
+      {"pins":{"neck":[12.35,22.62]}},
+      {"pins":{"neck":[20.04,23.11]}},
+      {"pins":{"neck":[26.28,24]}},
+      {"pins":{"neck":[26.89,24.08]}},
+      {"pins":{"neck":[24.46,23.52]}},
+      {"pins":{"neck":[22.07,23.08]}},
+      {"pins":{"neck":[19.81,22.71]}},
+      {"pins":{"neck":[16.69,22.24]}}
+     ]
+    },
+    "legs/hurt": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/legs-hurt.png",
+     "w": 30,
+     "h": 57,
+     "cols": 12,
+     "origin": [108,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[12,4],"ground":[12,55]}},
+      {"pins":{"hip":[10.95,4.56],"ground":[12,55]}},
+      {"pins":{"hip":[9.57,5.39],"ground":[12,55]}},
+      {"pins":{"hip":[9.46,5.48],"ground":[12,55]}},
+      {"pins":{"hip":[9.73,5.39],"ground":[12,55]}},
+      {"pins":{"hip":[10.14,5.23],"ground":[12,55]}},
+      {"pins":{"hip":[10.5,5.03],"ground":[12,55]}},
+      {"pins":{"hip":[10.79,4.8],"ground":[12,55]}},
+      {"pins":{"hip":[11.11,4.56],"ground":[12,55]}},
+      {"pins":{"hip":[11.44,4.35],"ground":[12,55]}},
+      {"pins":{"hip":[11.72,4.17],"ground":[12,55]}},
+      {"pins":{"hip":[11.92,4.05],"ground":[12,55]}}
+     ]
+    },
+    "torso/hurt": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/torso-hurt.png",
+     "w": 107,
+     "h": 53,
+     "cols": 12,
+     "origin": [84,78],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[36,34],"neck":[38,4],"handN":[47.49,37.02],"handF":[37.84,39.61]}},
+      {
+       "pins": {"waist":[34.95,34.56],"neck":[34.77,4.5],"handN":[44.43,37.88],"handF":[34.77,40.46]}
+      },
+      {"pins":{"waist":[33.57,35.39],"neck":[30.5,5.48],"handN":[40.4,39.31],"handF":[30.74,41.9]}},
+      {
+       "pins": {"waist":[33.46,35.48],"neck":[30.22,5.59],"handN":[40.14,39.45],"handF":[30.48,42.04]}
+      },
+      {
+       "pins": {"waist":[33.73,35.39],"neck":[31.4,5.41],"handN":[41.23,39.13],"handF":[31.57,41.72]}
+      },
+      {
+       "pins": {"waist":[34.14,35.23],"neck":[32.96,5.19],"handN":[42.69,38.73],"handF":[33.03,41.31]}
+      },
+      {"pins":{"waist":[34.5,35.03],"neck":[34.51,4.96],"handN":[44.14,38.31],"handF":[34.48,40.9]}},
+      {
+       "pins": {"waist":[34.79,34.8],"neck":[36.19,4.76],"handN":[45.73,37.88],"handF":[36.07,40.47]}
+      },
+      {
+       "pins": {"waist":[35.11,34.56],"neck":[37.71,4.61],"handN":[47.16,37.53],"handF":[37.5,40.12]}
+      },
+      {"pins":{"waist":[35.44,34.35],"neck":[38.58,4.45],"handN":[48,37.28],"handF":[38.34,39.86]}},
+      {
+       "pins": {"waist":[35.72,34.17],"neck":[38.61,4.24],"handN":[48.05,37.11],"handF":[38.39,39.7]}
+      },
+      {
+       "pins": {"waist":[35.92,34.05],"neck":[38.24,4.07],"handN":[47.72,37.04],"handF":[38.06,39.63]}
+      }
+     ]
+    },
+    "head/hurt": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/head-hurt.png",
+     "w": 29,
+     "h": 26,
+     "cols": 12,
+     "origin": [105,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[17,22]}},
+      {"pins":{"neck":[13.77,22.5]}},
+      {"pins":{"neck":[9.5,23.48]}},
+      {"pins":{"neck":[9.22,23.59]}},
+      {"pins":{"neck":[10.4,23.41]}},
+      {"pins":{"neck":[11.96,23.19]}},
+      {"pins":{"neck":[13.51,22.96]}},
+      {"pins":{"neck":[15.19,22.76]}},
+      {"pins":{"neck":[16.71,22.61]}},
+      {"pins":{"neck":[17.58,22.45]}},
+      {"pins":{"neck":[17.61,22.24]}},
+      {"pins":{"neck":[17.24,22.07]}}
+     ]
+    },
+    "legs/crouch": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/legs-crouch.png",
+     "w": 40,
+     "h": 48,
+     "cols": 12,
+     "origin": [107,117],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[13,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.3,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.52,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.6,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.52,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.3,4],"ground":[13,46]}},
+      {"pins":{"hip":[13,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.7,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.48,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.4,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.48,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.7,4],"ground":[13,46]}}
+     ]
+    },
+    "torso/crouch": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/torso-crouch.png",
+     "w": 101,
+     "h": 52,
+     "cols": 12,
+     "origin": [93,86],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[27,35],"neck":[32.16,5],"handN":[41.48,37.48],"handF":[31.82,40.07]}},
+      {"pins":{"waist":[27.3,35],"neck":[32.63,4.95],"handN":[41.93,37.41],"handF":[32.28,40]}},
+      {"pins":{"waist":[27.52,35],"neck":[32.96,5.02],"handN":[42.26,37.46],"handF":[32.6,40.05]}},
+      {"pins":{"waist":[27.6,35],"neck":[33.06,5.19],"handN":[42.36,37.62],"handF":[32.7,40.21]}},
+      {"pins":{"waist":[27.52,35],"neck":[32.92,5.4],"handN":[42.22,37.84],"handF":[32.56,40.43]}},
+      {"pins":{"waist":[27.3,35],"neck":[32.56,5.61],"handN":[41.86,38.07],"handF":[32.2,40.65]}},
+      {"pins":{"waist":[27,35],"neck":[32.09,5.75],"handN":[41.4,38.24],"handF":[31.74,40.83]}},
+      {"pins":{"waist":[26.7,35],"neck":[31.63,5.79],"handN":[40.95,38.31],"handF":[31.29,40.9]}},
+      {"pins":{"waist":[26.48,35],"neck":[31.3,5.73],"handN":[40.62,38.26],"handF":[30.97,40.85]}},
+      {"pins":{"waist":[26.4,35],"neck":[31.19,5.56],"handN":[40.52,38.11],"handF":[30.86,40.69]}},
+      {"pins":{"waist":[26.48,35],"neck":[31.33,5.35],"handN":[40.66,37.88],"handF":[31,40.47]}},
+      {"pins":{"waist":[26.7,35],"neck":[31.69,5.14],"handN":[41.01,37.66],"handF":[31.35,40.25]}}
+     ]
+    },
+    "head/crouch": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/head-crouch.png",
+     "w": 23,
+     "h": 25,
+     "cols": 12,
+     "origin": [115,69],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10.16,22]}},
+      {"pins":{"neck":[10.63,21.95]}},
+      {"pins":{"neck":[10.96,22.02]}},
+      {"pins":{"neck":[11.06,22.19]}},
+      {"pins":{"neck":[10.92,22.4]}},
+      {"pins":{"neck":[10.56,22.61]}},
+      {"pins":{"neck":[10.09,22.75]}},
+      {"pins":{"neck":[9.63,22.79]}},
+      {"pins":{"neck":[9.3,22.73]}},
+      {"pins":{"neck":[9.19,22.56]}},
+      {"pins":{"neck":[9.33,22.35]}},
+      {"pins":{"neck":[9.69,22.14]}}
+     ]
+    },
+    "legs/crouch-walk": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/legs-crouch-walk.png",
+     "w": 42,
+     "h": 49,
+     "cols": 16,
+     "origin": [106,116],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}}
+     ]
+    },
+    "torso/crouch-walk": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/torso-crouch-walk.png",
+     "w": 116,
+     "h": 56,
+     "cols": 16,
+     "origin": [86,86],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[34,35],"neck":[40.42,5.63],"handN":[40.97,40.03],"handF":[31.34,41.44]}},
+      {"pins":{"waist":[34,35],"neck":[40.63,5.67],"handN":[40.99,39.9],"handF":[31.56,41.49]}},
+      {"pins":{"waist":[34,35],"neck":[40.77,5.71],"handN":[42.31,39.59],"handF":[32.98,41.83]}},
+      {"pins":{"waist":[34,35],"neck":[40.82,5.72],"handN":[44.72,39.05],"handF":[35.41,42.26]}},
+      {"pins":{"waist":[34,35],"neck":[40.77,5.71],"handN":[47.79,38.21],"handF":[38.55,42.04]}},
+      {"pins":{"waist":[34,35],"neck":[40.62,5.67],"handN":[51.03,37.05],"handF":[41.82,40.95]}},
+      {"pins":{"waist":[34,35],"neck":[40.41,5.62],"handN":[53.91,35.73],"handF":[44.66,39.52]}},
+      {"pins":{"waist":[34,35],"neck":[40.15,5.57],"handN":[56.04,34.56],"handF":[46.66,38.05]}},
+      {"pins":{"waist":[34,35],"neck":[39.9,5.52],"handN":[57.15,33.87],"handF":[47.63,36.92]}},
+      {"pins":{"waist":[34,35],"neck":[39.68,5.47],"handN":[57.15,33.89],"handF":[47.47,36.42]}},
+      {"pins":{"waist":[34,35],"neck":[39.54,5.45],"handN":[56.03,34.63],"handF":[46.23,36.64]}},
+      {"pins":{"waist":[34,35],"neck":[39.49,5.44],"handN":[53.9,35.9],"handF":[44.03,37.48]}},
+      {"pins":{"waist":[34,35],"neck":[39.54,5.45],"handN":[51.01,37.36],"handF":[41.1,38.66]}},
+      {"pins":{"waist":[34,35],"neck":[39.69,5.48],"handN":[47.76,38.64],"handF":[37.83,39.86]}},
+      {"pins":{"waist":[34,35],"neck":[39.9,5.52],"handN":[44.66,39.51],"handF":[34.75,40.86]}},
+      {"pins":{"waist":[34,35],"neck":[40.16,5.57],"handN":[42.26,39.94],"handF":[32.4,41.61]}}
+     ]
+    },
+    "head/crouch-walk": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/head-crouch-walk.png",
+     "w": 22,
+     "h": 25,
+     "cols": 16,
+     "origin": [117,69],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[9.42,22.63]}},
+      {"pins":{"neck":[9.63,22.67]}},
+      {"pins":{"neck":[9.77,22.71]}},
+      {"pins":{"neck":[9.82,22.72]}},
+      {"pins":{"neck":[9.77,22.71]}},
+      {"pins":{"neck":[9.62,22.67]}},
+      {"pins":{"neck":[9.41,22.62]}},
+      {"pins":{"neck":[9.15,22.57]}},
+      {"pins":{"neck":[8.9,22.52]}},
+      {"pins":{"neck":[8.68,22.47]}},
+      {"pins":{"neck":[8.54,22.45]}},
+      {"pins":{"neck":[8.49,22.44]}},
+      {"pins":{"neck":[8.54,22.45]}},
+      {"pins":{"neck":[8.69,22.48]}},
+      {"pins":{"neck":[8.9,22.52]}},
+      {"pins":{"neck":[9.16,22.57]}}
+     ]
+    },
+    "legs/mounted": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/legs-mounted.png",
+     "w": 45,
+     "h": 46,
+     "cols": 12,
+     "origin": [110,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[10,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.3,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.52,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.6,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.52,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.3,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.7,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.48,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.4,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.48,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.7,5.54],"ground":[10,103],"seat":[10,6.54]}}
+     ]
+    },
+    "torso/mounted": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/torso-mounted.png",
+     "w": 101,
+     "h": 51,
+     "cols": 12,
+     "origin": [90,79],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[30,34.54],"neck":[32,4.16],"handN":[41.49,37.18],"handF":[31.84,39.77]}},
+      {"pins":{"waist":[30.3,34.54],"neck":[32.46,4.1],"handN":[41.94,37.1],"handF":[32.28,39.68]}},
+      {
+       "pins": {"waist":[30.52,34.54],"neck":[32.8,4.16],"handN":[42.27,37.14],"handF":[32.61,39.72]}
+      },
+      {
+       "pins": {"waist":[30.6,34.54],"neck":[32.92,4.32],"handN":[42.39,37.29],"handF":[32.73,39.88]}
+      },
+      {
+       "pins": {"waist":[30.52,34.54],"neck":[32.79,4.54],"handN":[42.27,37.51],"handF":[32.61,40.1]}
+      },
+      {
+       "pins": {"waist":[30.3,34.54],"neck":[32.46,4.76],"handN":[41.94,37.75],"handF":[32.28,40.34]}
+      },
+      {"pins":{"waist":[30,34.54],"neck":[32,4.92],"handN":[41.49,37.94],"handF":[31.84,40.53]}},
+      {
+       "pins": {"waist":[29.7,34.54],"neck":[31.55,4.98],"handN":[41.05,38.03],"handF":[31.39,40.61]}
+      },
+      {
+       "pins": {"waist":[29.48,34.54],"neck":[31.21,4.92],"handN":[40.72,37.99],"handF":[31.07,40.58]}
+      },
+      {"pins":{"waist":[29.4,34.54],"neck":[31.09,4.76],"handN":[40.6,37.84],"handF":[30.94,40.43]}},
+      {
+       "pins": {"waist":[29.48,34.54],"neck":[31.21,4.54],"handN":[40.72,37.61],"handF":[31.06,40.2]}
+      },
+      {
+       "pins": {"waist":[29.7,34.54],"neck":[31.54,4.32],"handN":[41.05,37.37],"handF":[31.39,39.96]}
+      }
+     ]
+    },
+    "head/mounted": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/head-mounted.png",
+     "w": 22,
+     "h": 25,
+     "cols": 12,
+     "origin": [112,61],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10,22.16]}},
+      {"pins":{"neck":[10.46,22.1]}},
+      {"pins":{"neck":[10.8,22.16]}},
+      {"pins":{"neck":[10.92,22.32]}},
+      {"pins":{"neck":[10.79,22.54]}},
+      {"pins":{"neck":[10.46,22.76]}},
+      {"pins":{"neck":[10,22.92]}},
+      {"pins":{"neck":[9.55,22.98]}},
+      {"pins":{"neck":[9.21,22.92]}},
+      {"pins":{"neck":[9.09,22.76]}},
+      {"pins":{"neck":[9.21,22.54]}},
+      {"pins":{"neck":[9.54,22.32]}}
+     ]
+    },
+    "horse/mounted": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/horse-mounted.png",
+     "w": 200,
+     "h": 136,
+     "cols": 10,
+     "origin": [25,78],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}}
+     ]
+    },
+    "legs/mounted-walk": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/legs-mounted-walk.png",
+     "w": 44,
+     "h": 47,
+     "cols": 16,
+     "origin": [111,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}}
+     ]
+    },
+    "torso/mounted-walk": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/torso-mounted-walk.png",
+     "w": 108,
+     "h": 54,
+     "cols": 16,
+     "origin": [86,79],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[34,34.54],"neck":[37.45,4.67],"handN":[47.89,36.64],"handF":[38.12,38.77]}},
+      {"pins":{"waist":[34,34.54],"neck":[37.79,4.71],"handN":[49.47,35.77],"handF":[39.83,38.42]}},
+      {"pins":{"waist":[34,34.54],"neck":[38.01,4.74],"handN":[50.58,35.14],"handF":[41.09,38.29]}},
+      {"pins":{"waist":[34,34.54],"neck":[38.09,4.75],"handN":[51.08,34.87],"handF":[41.74,38.44]}},
+      {"pins":{"waist":[34,34.54],"neck":[38.01,4.74],"handN":[50.91,35.03],"handF":[41.67,38.86]}},
+      {"pins":{"waist":[34,34.54],"neck":[37.78,4.71],"handN":[50.08,35.59],"handF":[40.87,39.5]}},
+      {"pins":{"waist":[34,34.54],"neck":[37.44,4.67],"handN":[48.69,36.42],"handF":[39.43,40.21]}},
+      {"pins":{"waist":[34,34.54],"neck":[37.04,4.63],"handN":[46.91,37.36],"handF":[37.54,40.85]}},
+      {"pins":{"waist":[34,34.54],"neck":[36.64,4.59],"handN":[45.01,38.24],"handF":[35.48,41.28]}},
+      {"pins":{"waist":[34,34.54],"neck":[36.3,4.56],"handN":[43.29,38.92],"handF":[33.61,41.46]}},
+      {"pins":{"waist":[34,34.54],"neck":[36.08,4.54],"handN":[42.04,39.36],"handF":[32.24,41.38]}},
+      {"pins":{"waist":[34,34.54],"neck":[36,4.54],"handN":[41.48,39.53],"handF":[31.6,41.11]}},
+      {"pins":{"waist":[34,34.54],"neck":[36.08,4.54],"handN":[41.7,39.42],"handF":[31.78,40.72]}},
+      {"pins":{"waist":[34,34.54],"neck":[36.31,4.56],"handN":[42.66,39.04],"handF":[32.74,40.26]}},
+      {"pins":{"waist":[34,34.54],"neck":[36.65,4.59],"handN":[44.2,38.41],"handF":[34.29,39.76]}},
+      {"pins":{"waist":[34,34.54],"neck":[37.05,4.63],"handN":[46.04,37.57],"handF":[36.18,39.24]}}
+     ]
+    },
+    "head/mounted-walk": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/head-mounted-walk.png",
+     "w": 22,
+     "h": 24,
+     "cols": 16,
+     "origin": [113,62],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10.45,21.67]}},
+      {"pins":{"neck":[10.79,21.71]}},
+      {"pins":{"neck":[11.01,21.74]}},
+      {"pins":{"neck":[11.09,21.75]}},
+      {"pins":{"neck":[11.01,21.74]}},
+      {"pins":{"neck":[10.78,21.71]}},
+      {"pins":{"neck":[10.44,21.67]}},
+      {"pins":{"neck":[10.04,21.63]}},
+      {"pins":{"neck":[9.64,21.59]}},
+      {"pins":{"neck":[9.3,21.56]}},
+      {"pins":{"neck":[9.08,21.54]}},
+      {"pins":{"neck":[9,21.54]}},
+      {"pins":{"neck":[9.08,21.54]}},
+      {"pins":{"neck":[9.31,21.56]}},
+      {"pins":{"neck":[9.65,21.59]}},
+      {"pins":{"neck":[10.05,21.63]}}
+     ]
+    },
+    "horse/mounted-walk": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/horse-mounted-walk.png",
+     "w": 200,
+     "h": 136,
+     "cols": 10,
+     "origin": [25,78],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}}
+     ]
+    },
+    "legs/mounted-attack": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/legs-mounted-attack.png",
+     "w": 43,
+     "h": 46,
+     "cols": 12,
+     "origin": [111,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}}
+     ]
+    },
+    "torso/mounted-attack": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/torso-mounted-attack.png",
+     "w": 140,
+     "h": 61,
+     "cols": 12,
+     "origin": [76,69],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[44,44.54],"neck":[46,14.54],"handN":[55.49,47.56],"handF":[45.84,50.15]}},
+      {"pins":{"waist":[44,44.54],"neck":[45.29,14.5],"handN":[51.68,44.4],"handF":[41.9,46.51]}},
+      {"pins":{"waist":[44,44.54],"neck":[43.88,14.47],"handN":[44.69,37.29],"handF":[34.75,38.38]}},
+      {"pins":{"waist":[44,44.54],"neck":[42.84,14.5],"handN":[41.21,29.71],"handF":[31.21,29.88]}},
+      {"pins":{"waist":[44,44.54],"neck":[43.39,14.48],"handN":[48.27,24.9],"handF":[38.27,24.73]}},
+      {"pins":{"waist":[44,44.54],"neck":[46.35,14.56],"handN":[64.66,22.08],"handF":[54.67,21.74]}},
+      {"pins":{"waist":[44,44.54],"neck":[49.27,14.94],"handN":[77.88,20.43],"handF":[67.89,20.03]}},
+      {"pins":{"waist":[44,44.54],"neck":[49.9,15.06],"handN":[79.22,20.04],"handF":[69.23,19.7]}},
+      {"pins":{"waist":[44,44.54],"neck":[49.15,14.92],"handN":[74.69,20.99],"handF":[64.69,20.82]}},
+      {"pins":{"waist":[44,44.54],"neck":[48.34,14.79],"handN":[69.8,24.02],"handF":[59.8,24.19]}},
+      {"pins":{"waist":[44,44.54],"neck":[47.37,14.66],"handN":[63.5,32.77],"handF":[53.56,33.85]}},
+      {"pins":{"waist":[44,44.54],"neck":[46.42,14.57],"handN":[57.91,42.78],"handF":[48.13,44.88]}}
+     ]
+    },
+    "head/mounted-attack": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/head-mounted-attack.png",
+     "w": 28,
+     "h": 26,
+     "cols": 12,
+     "origin": [109,61],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[13,22.54]}},
+      {"pins":{"neck":[12.29,22.5]}},
+      {"pins":{"neck":[10.88,22.47]}},
+      {"pins":{"neck":[9.84,22.5]}},
+      {"pins":{"neck":[10.39,22.48]}},
+      {"pins":{"neck":[13.35,22.56]}},
+      {"pins":{"neck":[16.27,22.94]}},
+      {"pins":{"neck":[16.9,23.06]}},
+      {"pins":{"neck":[16.15,22.92]}},
+      {"pins":{"neck":[15.34,22.79]}},
+      {"pins":{"neck":[14.37,22.66]}},
+      {"pins":{"neck":[13.42,22.57]}}
+     ]
+    },
+    "horse/mounted-attack": {
+     "file": "m1-spear1-a0-f0h1c1s1-bay/horse-mounted-attack.png",
+     "w": 200,
+     "h": 136,
+     "cols": 10,
+     "origin": [25,78],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}}
+     ]
+    }
+   },
+   "baked": "2026-11-27"
+  },
+  "m1-bow1-a0-f0h1c1s1-bay": {
+   "label": "male, average, bow t1, armour 0",
+   "visual": {
+    "weapon": "bow",
+    "weaponTier": 1,
+    "shield": false,
+    "shieldTier": 0,
+    "helmet": false,
+    "helmTier": 0,
+    "armour": 0,
+    "appearance": {"gender":"m","build":1,"face":0,"hair":1,"hairColor":1,"skin":1,"horse":"bay"}
+   },
+   "atlases": {
+    "legs/idle": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/legs-idle.png",
+     "w": 29,
+     "h": 57,
+     "cols": 12,
+     "origin": [109,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[11,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.3,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.52,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.6,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.52,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.3,4],"ground":[11,55]}},
+      {"pins":{"hip":[11,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.7,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.48,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.4,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.48,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.7,4],"ground":[11,55]}}
+     ]
+    },
+    "torso/idle": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/torso-idle.png",
+     "w": 48,
+     "h": 59,
+     "cols": 12,
+     "origin": [105,75],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[15,37],"neck":[17,6.62],"handN":[39.48,29.43],"handF":[23.61,42.44]}},
+      {"pins":{"waist":[15.3,37],"neck":[17.46,6.56],"handN":[39.93,29.35],"handF":[24.65,42.23]}},
+      {"pins":{"waist":[15.52,37],"neck":[17.8,6.62],"handN":[40.26,29.38],"handF":[25.41,42.18]}},
+      {"pins":{"waist":[15.6,37],"neck":[17.92,6.78],"handN":[40.38,29.54],"handF":[25.69,42.3]}},
+      {"pins":{"waist":[15.52,37],"neck":[17.79,7],"handN":[40.26,29.76],"handF":[25.41,42.56]}},
+      {"pins":{"waist":[15.3,37],"neck":[17.46,7.22],"handN":[39.93,30],"handF":[24.65,42.89]}},
+      {"pins":{"waist":[15,37],"neck":[17,7.38],"handN":[39.48,30.19],"handF":[23.61,43.19]}},
+      {"pins":{"waist":[14.7,37],"neck":[16.55,7.44],"handN":[39.04,30.28],"handF":[22.58,43.39]}},
+      {"pins":{"waist":[14.48,37],"neck":[16.21,7.38],"handN":[38.71,30.24],"handF":[21.82,43.42]}},
+      {"pins":{"waist":[14.4,37],"neck":[16.09,7.22],"handN":[38.59,30.09],"handF":[21.54,43.29]}},
+      {"pins":{"waist":[14.48,37],"neck":[16.21,7],"handN":[38.71,29.86],"handF":[21.82,43.04]}},
+      {"pins":{"waist":[14.7,37],"neck":[16.54,6.78],"handN":[39.03,29.62],"handF":[22.58,42.73]}}
+     ]
+    },
+    "head/idle": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/head-idle.png",
+     "w": 22,
+     "h": 25,
+     "cols": 12,
+     "origin": [112,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10,21.62]}},
+      {"pins":{"neck":[10.46,21.56]}},
+      {"pins":{"neck":[10.8,21.62]}},
+      {"pins":{"neck":[10.92,21.78]}},
+      {"pins":{"neck":[10.79,22]}},
+      {"pins":{"neck":[10.46,22.22]}},
+      {"pins":{"neck":[10,22.38]}},
+      {"pins":{"neck":[9.55,22.44]}},
+      {"pins":{"neck":[9.21,22.38]}},
+      {"pins":{"neck":[9.09,22.22]}},
+      {"pins":{"neck":[9.21,22]}},
+      {"pins":{"neck":[9.54,21.78]}}
+     ]
+    },
+    "legs/walk": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/legs-walk.png",
+     "w": 48,
+     "h": 57,
+     "cols": 16,
+     "origin": [101,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[19,4.22],"ground":[19,55]}},
+      {"pins":{"hip":[19,4.21],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4.22],"ground":[19,55]}},
+      {"pins":{"hip":[19,4.21],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}}
+     ]
+    },
+    "torso/walk": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/torso-walk.png",
+     "w": 47,
+     "h": 58,
+     "cols": 16,
+     "origin": [106,75],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[14,37.22],"neck":[17.31,7.34],"handN":[38.78,29.89],"handF":[36.1,38.35]}},
+      {"pins":{"waist":[14,37.21],"neck":[17.53,7.35],"handN":[38.92,29.86],"handF":[37.15,37.85]}},
+      {"pins":{"waist":[14,37],"neck":[17.67,7.16],"handN":[39.14,29.64],"handF":[36.3,38.26]}},
+      {"pins":{"waist":[14,37],"neck":[17.72,7.16],"handN":[39.4,29.64],"handF":[33.58,39.75]}},
+      {"pins":{"waist":[14,37],"neck":[17.67,7.16],"handN":[39.68,29.67],"handF":[29.23,41.53]}},
+      {"pins":{"waist":[14,37],"neck":[17.52,7.14],"handN":[39.92,29.69],"handF":[23.82,42.95]}},
+      {"pins":{"waist":[14,37],"neck":[17.3,7.12],"handN":[40.1,29.72],"handF":[18.21,43.63]}},
+      {"pins":{"waist":[14,37],"neck":[17.04,7.09],"handN":[40.17,29.75],"handF":[13.37,43.64]}},
+      {"pins":{"waist":[14,37.22],"neck":[16.78,7.28],"handN":[40.14,29.99],"handF":[10.12,43.58]}},
+      {"pins":{"waist":[14,37.21],"neck":[16.56,7.26],"handN":[40.01,29.99],"handF":[8.92,43.42]}},
+      {"pins":{"waist":[14,37],"neck":[16.42,7.03],"handN":[39.79,29.78],"handF":[9.95,43.37]}},
+      {"pins":{"waist":[14,37],"neck":[16.37,7.03],"handN":[39.52,29.78],"handF":[13.06,43.63]}},
+      {"pins":{"waist":[14,37],"neck":[16.42,7.03],"handN":[39.24,29.78],"handF":[17.8,43.56]}},
+      {"pins":{"waist":[14,37],"neck":[16.57,7.04],"handN":[39,29.76],"handF":[23.37,42.79]}},
+      {"pins":{"waist":[14,37],"neck":[16.79,7.06],"handN":[38.82,29.73],"handF":[28.8,41.31]}},
+      {"pins":{"waist":[14,37],"neck":[17.05,7.09],"handN":[38.75,29.7],"handF":[33.23,39.54]}}
+     ]
+    },
+    "head/walk": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/head-walk.png",
+     "w": 22,
+     "h": 25,
+     "cols": 16,
+     "origin": [113,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10.31,22.34]}},
+      {"pins":{"neck":[10.53,22.35]}},
+      {"pins":{"neck":[10.67,22.16]}},
+      {"pins":{"neck":[10.72,22.16]}},
+      {"pins":{"neck":[10.67,22.16]}},
+      {"pins":{"neck":[10.52,22.14]}},
+      {"pins":{"neck":[10.3,22.12]}},
+      {"pins":{"neck":[10.04,22.09]}},
+      {"pins":{"neck":[9.78,22.28]}},
+      {"pins":{"neck":[9.56,22.26]}},
+      {"pins":{"neck":[9.42,22.03]}},
+      {"pins":{"neck":[9.37,22.03]}},
+      {"pins":{"neck":[9.42,22.03]}},
+      {"pins":{"neck":[9.57,22.04]}},
+      {"pins":{"neck":[9.79,22.06]}},
+      {"pins":{"neck":[10.05,22.09]}}
+     ]
+    },
+    "legs/attack": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/legs-attack.png",
+     "w": 30,
+     "h": 57,
+     "cols": 12,
+     "origin": [109,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[11,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.03,4.08],"ground":[11,55]}},
+      {"pins":{"hip":[11.08,4.24],"ground":[11,55]}},
+      {"pins":{"hip":[11.07,4.42],"ground":[11,55]}},
+      {"pins":{"hip":[10.89,4.53],"ground":[11,55]}},
+      {"pins":{"hip":[10.38,4.59],"ground":[11,55]}},
+      {"pins":{"hip":[10,4.61],"ground":[11,55]}},
+      {"pins":{"hip":[9.96,4.58],"ground":[11,55]}},
+      {"pins":{"hip":[10.05,4.51],"ground":[11,55]}},
+      {"pins":{"hip":[10.2,4.42],"ground":[11,55]}},
+      {"pins":{"hip":[10.4,4.3],"ground":[11,55]}},
+      {"pins":{"hip":[10.78,4.11],"ground":[11,55]}}
+     ]
+    },
+    "torso/attack": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/torso-attack.png",
+     "w": 59,
+     "h": 91,
+     "cols": 12,
+     "origin": [101,42],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[19,70],"neck":[21,40],"handN":[43.48,62.81],"handF":[37.45,62.81]}},
+      {
+       "pins": {"waist":[19.03,70.08],"neck":[20.26,40.03],"handN":[43.3,58.71],"handF":[34.35,58.71]}
+      },
+      {
+       "pins": {"waist":[19.08,70.24],"neck":[18.79,40.18],"handN":[43.12,49.51],"handF":[27.43,49.51]}
+      },
+      {"pins":{"waist":[19.07,70.42],"neck":[17.77,40.39],"handN":[43.48,39.8],"handF":[20.2,39.8]}},
+      {
+       "pins": {"waist":[18.89,70.53],"neck":[18.5,40.47],"handN":[45.02,33.89],"handF":[16.3,33.89]}
+      },
+      {"pins":{"waist":[18.38,70.59],"neck":[21.97,40.74],"handN":[48.58,31],"handF":[18.25,31]}},
+      {"pins":{"waist":[18,70.61],"neck":[25.28,41.43],"handN":[51.93,29.94],"handF":[22.13,29.94]}},
+      {
+       "pins": {"waist":[17.96,70.58],"neck":[25.48,41.47],"handN":[52.17,30.26],"handF":[23.31,30.26]}
+      },
+      {
+       "pins": {"waist":[18.05,70.51],"neck":[23.68,40.98],"handN":[50.33,31.93],"handF":[20.69,31.93]}
+      },
+      {
+       "pins": {"waist":[18.2,70.42],"neck":[22.44,40.66],"handN":[48.85,35.79],"handF":[15.68,35.79]}
+      },
+      {
+       "pins": {"waist":[18.4,70.3],"neck":[21.59,40.41],"handN":[47.14,45.99],"handF":[25.78,45.99]}
+      },
+      {"pins":{"waist":[18.78,70.11],"neck":[21.13,40.13],"handN":[44.72,57.4],"handF":[33.3,57.4]}}
+     ]
+    },
+    "head/attack": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/head-attack.png",
+     "w": 29,
+     "h": 26,
+     "cols": 12,
+     "origin": [109,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[13,22]}},
+      {"pins":{"neck":[12.26,22.03]}},
+      {"pins":{"neck":[10.79,22.18]}},
+      {"pins":{"neck":[9.77,22.39]}},
+      {"pins":{"neck":[10.5,22.47]}},
+      {"pins":{"neck":[13.97,22.74]}},
+      {"pins":{"neck":[17.28,23.43]}},
+      {"pins":{"neck":[17.48,23.47]}},
+      {"pins":{"neck":[15.68,22.98]}},
+      {"pins":{"neck":[14.44,22.66]}},
+      {"pins":{"neck":[13.59,22.41]}},
+      {"pins":{"neck":[13.13,22.13]}}
+     ]
+    },
+    "legs/hurt": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/legs-hurt.png",
+     "w": 30,
+     "h": 57,
+     "cols": 12,
+     "origin": [108,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[12,4],"ground":[12,55]}},
+      {"pins":{"hip":[10.95,4.56],"ground":[12,55]}},
+      {"pins":{"hip":[9.57,5.39],"ground":[12,55]}},
+      {"pins":{"hip":[9.46,5.48],"ground":[12,55]}},
+      {"pins":{"hip":[9.73,5.39],"ground":[12,55]}},
+      {"pins":{"hip":[10.14,5.23],"ground":[12,55]}},
+      {"pins":{"hip":[10.5,5.03],"ground":[12,55]}},
+      {"pins":{"hip":[10.79,4.8],"ground":[12,55]}},
+      {"pins":{"hip":[11.11,4.56],"ground":[12,55]}},
+      {"pins":{"hip":[11.44,4.35],"ground":[12,55]}},
+      {"pins":{"hip":[11.72,4.17],"ground":[12,55]}},
+      {"pins":{"hip":[11.92,4.05],"ground":[12,55]}}
+     ]
+    },
+    "torso/hurt": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/torso-hurt.png",
+     "w": 53,
+     "h": 61,
+     "cols": 12,
+     "origin": [99,75],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[21,37],"neck":[23,7],"handN":[45.48,29.81],"handF":[29.61,42.82]}},
+      {
+       "pins": {"waist":[19.95,37.56],"neck":[19.77,7.5],"handN":[42.41,30.66],"handF":[26.54,43.38]}
+      },
+      {"pins":{"waist":[18.57,38.39],"neck":[15.5,8.48],"handN":[38.39,32.1],"handF":[22.47,44.43]}},
+      {
+       "pins": {"waist":[18.46,38.48],"neck":[15.22,8.59],"handN":[38.12,32.24],"handF":[22.19,44.55]}
+      },
+      {
+       "pins": {"waist":[18.73,38.39],"neck":[16.4,8.41],"handN":[39.22,31.92],"handF":[23.31,44.35]}
+      },
+      {
+       "pins": {"waist":[19.14,38.23],"neck":[17.96,8.19],"handN":[40.68,31.51],"handF":[24.79,44.1]}
+      },
+      {"pins":{"waist":[19.5,38.03],"neck":[19.51,7.96],"handN":[42.13,31.1],"handF":[26.26,43.84]}},
+      {"pins":{"waist":[19.79,37.8],"neck":[21.19,7.76],"handN":[43.72,30.67],"handF":[27.85,43.6]}},
+      {
+       "pins": {"waist":[20.11,37.56],"neck":[22.71,7.61],"handN":[45.15,30.32],"handF":[29.28,43.4]}
+      },
+      {
+       "pins": {"waist":[20.44,37.35],"neck":[23.58,7.45],"handN":[45.99,30.06],"handF":[30.12,43.22]}
+      },
+      {
+       "pins": {"waist":[20.72,37.17],"neck":[23.61,7.24],"handN":[46.04,29.9],"handF":[30.17,43.03]}
+      },
+      {
+       "pins": {"waist":[20.92,37.05],"neck":[23.24,7.07],"handN":[45.7,29.83],"handF":[29.83,42.87]}
+      }
+     ]
+    },
+    "head/hurt": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/head-hurt.png",
+     "w": 29,
+     "h": 26,
+     "cols": 12,
+     "origin": [105,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[17,22]}},
+      {"pins":{"neck":[13.77,22.5]}},
+      {"pins":{"neck":[9.5,23.48]}},
+      {"pins":{"neck":[9.22,23.59]}},
+      {"pins":{"neck":[10.4,23.41]}},
+      {"pins":{"neck":[11.96,23.19]}},
+      {"pins":{"neck":[13.51,22.96]}},
+      {"pins":{"neck":[15.19,22.76]}},
+      {"pins":{"neck":[16.71,22.61]}},
+      {"pins":{"neck":[17.58,22.45]}},
+      {"pins":{"neck":[17.61,22.24]}},
+      {"pins":{"neck":[17.24,22.07]}}
+     ]
+    },
+    "legs/crouch": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/legs-crouch.png",
+     "w": 40,
+     "h": 48,
+     "cols": 12,
+     "origin": [107,117],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[13,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.3,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.52,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.6,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.52,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.3,4],"ground":[13,46]}},
+      {"pins":{"hip":[13,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.7,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.48,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.4,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.48,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.7,4],"ground":[13,46]}}
+     ]
+    },
+    "torso/crouch": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/torso-crouch.png",
+     "w": 49,
+     "h": 59,
+     "cols": 12,
+     "origin": [106,84],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[14,37],"neck":[19.16,7],"handN":[41.46,29.27],"handF":[25.58,42.7]}},
+      {"pins":{"waist":[14.3,37],"neck":[19.63,6.95],"handN":[41.92,29.2],"handF":[26.62,42.51]}},
+      {"pins":{"waist":[14.52,37],"neck":[19.96,7.02],"handN":[42.25,29.25],"handF":[27.37,42.47]}},
+      {"pins":{"waist":[14.6,37],"neck":[20.06,7.19],"handN":[42.35,29.41],"handF":[27.63,42.59]}},
+      {"pins":{"waist":[14.52,37],"neck":[19.92,7.4],"handN":[42.2,29.63],"handF":[27.33,42.84]}},
+      {"pins":{"waist":[14.3,37],"neck":[19.56,7.61],"handN":[41.85,29.86],"handF":[26.55,43.16]}},
+      {"pins":{"waist":[14,37],"neck":[19.09,7.75],"handN":[41.39,30.03],"handF":[25.5,43.45]}},
+      {"pins":{"waist":[13.7,37],"neck":[18.63,7.79],"handN":[40.93,30.1],"handF":[24.45,43.63]}},
+      {"pins":{"waist":[13.48,37],"neck":[18.3,7.73],"handN":[40.61,30.05],"handF":[23.7,43.65]}},
+      {"pins":{"waist":[13.4,37],"neck":[18.19,7.56],"handN":[40.51,29.89],"handF":[23.44,43.52]}},
+      {"pins":{"waist":[13.48,37],"neck":[18.33,7.35],"handN":[40.65,29.67],"handF":[23.74,43.27]}},
+      {"pins":{"waist":[13.7,37],"neck":[18.69,7.14],"handN":[41,29.45],"handF":[24.52,42.98]}}
+     ]
+    },
+    "head/crouch": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/head-crouch.png",
+     "w": 23,
+     "h": 25,
+     "cols": 12,
+     "origin": [115,69],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10.16,22]}},
+      {"pins":{"neck":[10.63,21.95]}},
+      {"pins":{"neck":[10.96,22.02]}},
+      {"pins":{"neck":[11.06,22.19]}},
+      {"pins":{"neck":[10.92,22.4]}},
+      {"pins":{"neck":[10.56,22.61]}},
+      {"pins":{"neck":[10.09,22.75]}},
+      {"pins":{"neck":[9.63,22.79]}},
+      {"pins":{"neck":[9.3,22.73]}},
+      {"pins":{"neck":[9.19,22.56]}},
+      {"pins":{"neck":[9.33,22.35]}},
+      {"pins":{"neck":[9.69,22.14]}}
+     ]
+    },
+    "legs/crouch-walk": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/legs-crouch-walk.png",
+     "w": 42,
+     "h": 49,
+     "cols": 16,
+     "origin": [106,116],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}}
+     ]
+    },
+    "torso/crouch-walk": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/torso-crouch-walk.png",
+     "w": 49,
+     "h": 58,
+     "cols": 16,
+     "origin": [107,84],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[13,37],"neck":[19.42,7.63],"handN":[40.74,29.54],"handF":[38,38.62]}},
+      {"pins":{"waist":[13,37],"neck":[19.63,7.67],"handN":[40.88,29.53],"handF":[39.05,38.15]}},
+      {"pins":{"waist":[13,37],"neck":[19.77,7.71],"handN":[41.09,29.54],"handF":[38.19,38.78]}},
+      {"pins":{"waist":[13,37],"neck":[19.82,7.72],"handN":[41.36,29.58],"handF":[35.47,40.25]}},
+      {"pins":{"waist":[13,37],"neck":[19.77,7.71],"handN":[41.63,29.63],"handF":[31.13,41.98]}},
+      {"pins":{"waist":[13,37],"neck":[19.62,7.67],"handN":[41.87,29.69],"handF":[25.72,43.35]}},
+      {"pins":{"waist":[13,37],"neck":[19.41,7.62],"handN":[42.04,29.73],"handF":[20.12,43.98]}},
+      {"pins":{"waist":[13,37],"neck":[19.15,7.57],"handN":[42.11,29.76],"handF":[15.29,43.92]}},
+      {"pins":{"waist":[13,37],"neck":[18.9,7.52],"handN":[42.08,29.78],"handF":[12.04,43.59]}},
+      {"pins":{"waist":[13,37],"neck":[18.68,7.47],"handN":[41.95,29.78],"handF":[10.84,43.42]}},
+      {"pins":{"waist":[13,37],"neck":[18.54,7.45],"handN":[41.73,29.76],"handF":[11.87,43.57]}},
+      {"pins":{"waist":[13,37],"neck":[18.49,7.44],"handN":[41.46,29.73],"handF":[14.98,43.85]}},
+      {"pins":{"waist":[13,37],"neck":[18.54,7.45],"handN":[41.19,29.7],"handF":[19.72,43.82]}},
+      {"pins":{"waist":[13,37],"neck":[18.69,7.48],"handN":[40.94,29.65],"handF":[25.28,43.11]}},
+      {"pins":{"waist":[13,37],"neck":[18.9,7.52],"handN":[40.77,29.61],"handF":[30.71,41.69]}},
+      {"pins":{"waist":[13,37],"neck":[19.16,7.57],"handN":[40.7,29.57],"handF":[35.14,39.98]}}
+     ]
+    },
+    "head/crouch-walk": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/head-crouch-walk.png",
+     "w": 22,
+     "h": 25,
+     "cols": 16,
+     "origin": [117,69],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[9.42,22.63]}},
+      {"pins":{"neck":[9.63,22.67]}},
+      {"pins":{"neck":[9.77,22.71]}},
+      {"pins":{"neck":[9.82,22.72]}},
+      {"pins":{"neck":[9.77,22.71]}},
+      {"pins":{"neck":[9.62,22.67]}},
+      {"pins":{"neck":[9.41,22.62]}},
+      {"pins":{"neck":[9.15,22.57]}},
+      {"pins":{"neck":[8.9,22.52]}},
+      {"pins":{"neck":[8.68,22.47]}},
+      {"pins":{"neck":[8.54,22.45]}},
+      {"pins":{"neck":[8.49,22.44]}},
+      {"pins":{"neck":[8.54,22.45]}},
+      {"pins":{"neck":[8.69,22.48]}},
+      {"pins":{"neck":[8.9,22.52]}},
+      {"pins":{"neck":[9.16,22.57]}}
+     ]
+    },
+    "legs/mounted": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/legs-mounted.png",
+     "w": 45,
+     "h": 46,
+     "cols": 12,
+     "origin": [110,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[10,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.3,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.52,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.6,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.52,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.3,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.7,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.48,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.4,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.48,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.7,5.54],"ground":[10,103],"seat":[10,6.54]}}
+     ]
+    },
+    "torso/mounted": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/torso-mounted.png",
+     "w": 47,
+     "h": 59,
+     "cols": 12,
+     "origin": [105,76],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[15,37.54],"neck":[17,7.16],"handN":[39.48,29.97],"handF":[23.61,42.98]}},
+      {"pins":{"waist":[15.3,37.54],"neck":[17.46,7.1],"handN":[39.93,29.88],"handF":[23.47,43.04]}},
+      {
+       "pins": {"waist":[15.52,37.54],"neck":[17.8,7.16],"handN":[40.26,29.92],"handF":[23.37,43.18]}
+      },
+      {
+       "pins": {"waist":[15.6,37.54],"neck":[17.92,7.32],"handN":[40.38,30.08],"handF":[23.33,43.37]}
+      },
+      {
+       "pins": {"waist":[15.52,37.54],"neck":[17.79,7.54],"handN":[40.26,30.3],"handF":[23.36,43.56]}
+      },
+      {
+       "pins": {"waist":[15.3,37.54],"neck":[17.46,7.76],"handN":[39.93,30.54],"handF":[23.47,43.69]}
+      },
+      {"pins":{"waist":[15,37.54],"neck":[17,7.92],"handN":[39.48,30.73],"handF":[23.61,43.73]}},
+      {
+       "pins": {"waist":[14.7,37.54],"neck":[16.55,7.98],"handN":[39.04,30.82],"handF":[23.76,43.66]}
+      },
+      {
+       "pins": {"waist":[14.48,37.54],"neck":[16.21,7.92],"handN":[38.71,30.78],"handF":[23.86,43.5]}
+      },
+      {"pins":{"waist":[14.4,37.54],"neck":[16.09,7.76],"handN":[38.59,30.63],"handF":[23.9,43.3]}},
+      {
+       "pins": {"waist":[14.48,37.54],"neck":[16.21,7.54],"handN":[38.71,30.4],"handF":[23.86,43.12]}
+      },
+      {
+       "pins": {"waist":[14.7,37.54],"neck":[16.54,7.32],"handN":[39.03,30.16],"handF":[23.76,43.01]}
+      }
+     ]
+    },
+    "head/mounted": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/head-mounted.png",
+     "w": 22,
+     "h": 25,
+     "cols": 12,
+     "origin": [112,61],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10,22.16]}},
+      {"pins":{"neck":[10.46,22.1]}},
+      {"pins":{"neck":[10.8,22.16]}},
+      {"pins":{"neck":[10.92,22.32]}},
+      {"pins":{"neck":[10.79,22.54]}},
+      {"pins":{"neck":[10.46,22.76]}},
+      {"pins":{"neck":[10,22.92]}},
+      {"pins":{"neck":[9.55,22.98]}},
+      {"pins":{"neck":[9.21,22.92]}},
+      {"pins":{"neck":[9.09,22.76]}},
+      {"pins":{"neck":[9.21,22.54]}},
+      {"pins":{"neck":[9.54,22.32]}}
+     ]
+    },
+    "horse/mounted": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/horse-mounted.png",
+     "w": 200,
+     "h": 136,
+     "cols": 10,
+     "origin": [25,78],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}}
+     ]
+    },
+    "legs/mounted-walk": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/legs-mounted-walk.png",
+     "w": 44,
+     "h": 47,
+     "cols": 16,
+     "origin": [111,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}}
+     ]
+    },
+    "torso/mounted-walk": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/torso-mounted-walk.png",
+     "w": 47,
+     "h": 58,
+     "cols": 16,
+     "origin": [106,77],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[14,36.54],"neck":[17.45,6.67],"handN":[39.84,29.24],"handF":[23.97,42.44]}},
+      {"pins":{"waist":[14,36.54],"neck":[17.79,6.71],"handN":[40.16,29.22],"handF":[23.38,42.66]}},
+      {"pins":{"waist":[14,36.54],"neck":[18.01,6.74],"handN":[40.37,29.21],"handF":[22.82,42.82]}},
+      {"pins":{"waist":[14,36.54],"neck":[18.09,6.75],"handN":[40.44,29.21],"handF":[22.37,42.91]}},
+      {"pins":{"waist":[14,36.54],"neck":[18.01,6.74],"handN":[40.37,29.21],"handF":[22.11,42.93]}},
+      {"pins":{"waist":[14,36.54],"neck":[17.78,6.71],"handN":[40.15,29.22],"handF":[22.08,42.88]}},
+      {"pins":{"waist":[14,36.54],"neck":[17.44,6.67],"handN":[39.83,29.24],"handF":[22.28,42.77]}},
+      {"pins":{"waist":[14,36.54],"neck":[17.04,6.63],"handN":[39.45,29.26],"handF":[22.68,42.6]}},
+      {"pins":{"waist":[14,36.54],"neck":[16.64,6.59],"handN":[39.08,29.29],"handF":[23.21,42.38]}},
+      {"pins":{"waist":[14,36.54],"neck":[16.3,6.56],"handN":[38.76,29.32],"handF":[23.8,42.15]}},
+      {"pins":{"waist":[14,36.54],"neck":[16.08,6.54],"handN":[38.55,29.34],"handF":[24.35,41.94]}},
+      {"pins":{"waist":[14,36.54],"neck":[16,6.54],"handN":[38.48,29.35],"handF":[24.78,41.79]}},
+      {"pins":{"waist":[14,36.54],"neck":[16.08,6.54],"handN":[38.56,29.34],"handF":[25.03,41.74]}},
+      {"pins":{"waist":[14,36.54],"neck":[16.31,6.56],"handN":[38.77,29.32],"handF":[25.07,41.81]}},
+      {"pins":{"waist":[14,36.54],"neck":[16.65,6.59],"handN":[39.09,29.29],"handF":[24.88,41.97]}},
+      {"pins":{"waist":[14,36.54],"neck":[17.05,6.63],"handN":[39.47,29.26],"handF":[24.5,42.19]}}
+     ]
+    },
+    "head/mounted-walk": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/head-mounted-walk.png",
+     "w": 22,
+     "h": 24,
+     "cols": 16,
+     "origin": [113,62],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10.45,21.67]}},
+      {"pins":{"neck":[10.79,21.71]}},
+      {"pins":{"neck":[11.01,21.74]}},
+      {"pins":{"neck":[11.09,21.75]}},
+      {"pins":{"neck":[11.01,21.74]}},
+      {"pins":{"neck":[10.78,21.71]}},
+      {"pins":{"neck":[10.44,21.67]}},
+      {"pins":{"neck":[10.04,21.63]}},
+      {"pins":{"neck":[9.64,21.59]}},
+      {"pins":{"neck":[9.3,21.56]}},
+      {"pins":{"neck":[9.08,21.54]}},
+      {"pins":{"neck":[9,21.54]}},
+      {"pins":{"neck":[9.08,21.54]}},
+      {"pins":{"neck":[9.31,21.56]}},
+      {"pins":{"neck":[9.65,21.59]}},
+      {"pins":{"neck":[10.05,21.63]}}
+     ]
+    },
+    "horse/mounted-walk": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/horse-mounted-walk.png",
+     "w": 200,
+     "h": 136,
+     "cols": 10,
+     "origin": [25,78],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}}
+     ]
+    },
+    "legs/mounted-attack": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/legs-mounted-attack.png",
+     "w": 43,
+     "h": 46,
+     "cols": 12,
+     "origin": [111,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}}
+     ]
+    },
+    "torso/mounted-attack": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/torso-mounted-attack.png",
+     "w": 58,
+     "h": 92,
+     "cols": 12,
+     "origin": [102,43],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[18,70.54],"neck":[20,40.54],"handN":[42.48,63.35],"handF":[36.45,63.35]}},
+      {"pins":{"waist":[18,70.54],"neck":[19.29,40.5],"handN":[42.33,59.16],"handF":[33.38,59.16]}},
+      {"pins":{"waist":[18,70.54],"neck":[17.88,40.47],"handN":[42.19,49.78],"handF":[26.5,49.78]}},
+      {"pins":{"waist":[18,70.54],"neck":[16.84,40.5],"handN":[42.54,39.88],"handF":[19.26,39.88]}},
+      {"pins":{"waist":[18,70.54],"neck":[17.39,40.48],"handN":[43.92,33.93],"handF":[15.21,33.93]}},
+      {"pins":{"waist":[18,70.54],"neck":[20.35,40.56],"handN":[47.04,31.04],"handF":[16.71,31.04]}},
+      {"pins":{"waist":[18,70.54],"neck":[23.27,40.94],"handN":[50.01,29.8],"handF":[20.2,29.8]}},
+      {"pins":{"waist":[18,70.54],"neck":[23.9,41.06],"handN":[50.66,30.14],"handF":[21.79,30.14]}},
+      {"pins":{"waist":[18,70.54],"neck":[23.15,40.92],"handN":[49.82,31.96],"handF":[20.18,31.96]}},
+      {"pins":{"waist":[18,70.54],"neck":[22.34,40.79],"handN":[48.74,35.91],"handF":[15.58,35.91]}},
+      {"pins":{"waist":[18,70.54],"neck":[21.37,40.66],"handN":[46.91,46.21],"handF":[25.54,46.21]}},
+      {"pins":{"waist":[18,70.54],"neck":[20.42,40.57],"handN":[44.02,57.83],"handF":[32.59,57.83]}}
+     ]
+    },
+    "head/mounted-attack": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/head-mounted-attack.png",
+     "w": 28,
+     "h": 26,
+     "cols": 12,
+     "origin": [109,61],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[13,22.54]}},
+      {"pins":{"neck":[12.29,22.5]}},
+      {"pins":{"neck":[10.88,22.47]}},
+      {"pins":{"neck":[9.84,22.5]}},
+      {"pins":{"neck":[10.39,22.48]}},
+      {"pins":{"neck":[13.35,22.56]}},
+      {"pins":{"neck":[16.27,22.94]}},
+      {"pins":{"neck":[16.9,23.06]}},
+      {"pins":{"neck":[16.15,22.92]}},
+      {"pins":{"neck":[15.34,22.79]}},
+      {"pins":{"neck":[14.37,22.66]}},
+      {"pins":{"neck":[13.42,22.57]}}
+     ]
+    },
+    "horse/mounted-attack": {
+     "file": "m1-bow1-a0-f0h1c1s1-bay/horse-mounted-attack.png",
+     "w": 200,
+     "h": 136,
+     "cols": 10,
+     "origin": [25,78],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}}
+     ]
+    }
+   },
+   "baked": "2026-11-27"
+  },
+  "m1-axe1-a0-f0h1c1s1-bay": {
+   "label": "male, average, axe t1, armour 0",
+   "visual": {
+    "weapon": "axe",
+    "weaponTier": 1,
+    "shield": false,
+    "shieldTier": 0,
+    "helmet": false,
+    "helmTier": 0,
+    "armour": 0,
+    "appearance": {"gender":"m","build":1,"face":0,"hair":1,"hairColor":1,"skin":1,"horse":"bay"}
+   },
+   "atlases": {
+    "legs/idle": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/legs-idle.png",
+     "w": 29,
+     "h": 57,
+     "cols": 12,
+     "origin": [109,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[11,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.3,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.52,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.6,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.52,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.3,4],"ground":[11,55]}},
+      {"pins":{"hip":[11,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.7,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.48,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.4,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.48,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.7,4],"ground":[11,55]}}
+     ]
+    },
+    "torso/idle": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/torso-idle.png",
+     "w": 63,
+     "h": 50,
+     "cols": 12,
+     "origin": [105,77],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[15,35],"neck":[17,4.62],"handN":[26.49,37.64],"handF":[23.61,40.44]}},
+      {"pins":{"waist":[15.3,35],"neck":[17.46,4.56],"handN":[26.94,37.56],"handF":[24.65,40.23]}},
+      {"pins":{"waist":[15.52,35],"neck":[17.8,4.62],"handN":[27.27,37.6],"handF":[25.41,40.18]}},
+      {"pins":{"waist":[15.6,35],"neck":[17.92,4.78],"handN":[27.39,37.75],"handF":[25.69,40.3]}},
+      {"pins":{"waist":[15.52,35],"neck":[17.79,5],"handN":[27.27,37.97],"handF":[25.41,40.56]}},
+      {"pins":{"waist":[15.3,35],"neck":[17.46,5.22],"handN":[26.94,38.21],"handF":[24.65,40.89]}},
+      {"pins":{"waist":[15,35],"neck":[17,5.38],"handN":[26.49,38.4],"handF":[23.61,41.19]}},
+      {"pins":{"waist":[14.7,35],"neck":[16.55,5.44],"handN":[26.05,38.49],"handF":[22.58,41.39]}},
+      {"pins":{"waist":[14.48,35],"neck":[16.21,5.38],"handN":[25.72,38.45],"handF":[21.82,41.42]}},
+      {"pins":{"waist":[14.4,35],"neck":[16.09,5.22],"handN":[25.6,38.3],"handF":[21.54,41.29]}},
+      {"pins":{"waist":[14.48,35],"neck":[16.21,5],"handN":[25.72,38.07],"handF":[21.82,41.04]}},
+      {"pins":{"waist":[14.7,35],"neck":[16.54,4.78],"handN":[26.05,37.83],"handF":[22.58,40.73]}}
+     ]
+    },
+    "head/idle": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/head-idle.png",
+     "w": 22,
+     "h": 25,
+     "cols": 12,
+     "origin": [112,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10,21.62]}},
+      {"pins":{"neck":[10.46,21.56]}},
+      {"pins":{"neck":[10.8,21.62]}},
+      {"pins":{"neck":[10.92,21.78]}},
+      {"pins":{"neck":[10.79,22]}},
+      {"pins":{"neck":[10.46,22.22]}},
+      {"pins":{"neck":[10,22.38]}},
+      {"pins":{"neck":[9.55,22.44]}},
+      {"pins":{"neck":[9.21,22.38]}},
+      {"pins":{"neck":[9.09,22.22]}},
+      {"pins":{"neck":[9.21,22]}},
+      {"pins":{"neck":[9.54,21.78]}}
+     ]
+    },
+    "legs/walk": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/legs-walk.png",
+     "w": 48,
+     "h": 57,
+     "cols": 16,
+     "origin": [101,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[19,4.22],"ground":[19,55]}},
+      {"pins":{"hip":[19,4.21],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4.22],"ground":[19,55]}},
+      {"pins":{"hip":[19,4.21],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}}
+     ]
+    },
+    "torso/walk": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/torso-walk.png",
+     "w": 69,
+     "h": 54,
+     "cols": 16,
+     "origin": [106,77],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[14,35.22],"neck":[17.31,5.34],"handN":[18.01,40.38],"handF":[36.1,36.35]}},
+      {"pins":{"waist":[14,35.21],"neck":[17.53,5.35],"handN":[18.03,40.22],"handF":[37.15,35.85]}},
+      {"pins":{"waist":[14,35],"neck":[17.67,5.16],"handN":[19.36,39.68],"handF":[36.3,36.26]}},
+      {"pins":{"waist":[14,35],"neck":[17.72,5.16],"handN":[21.76,39.12],"handF":[33.58,37.75]}},
+      {"pins":{"waist":[14,35],"neck":[17.67,5.16],"handN":[24.84,38.24],"handF":[29.23,39.53]}},
+      {"pins":{"waist":[14,35],"neck":[17.52,5.14],"handN":[28.08,37.05],"handF":[23.82,40.95]}},
+      {"pins":{"waist":[14,35],"neck":[17.3,5.12],"handN":[30.97,35.72],"handF":[18.21,41.63]}},
+      {"pins":{"waist":[14,35],"neck":[17.04,5.09],"handN":[33.1,34.54],"handF":[13.37,41.64]}},
+      {"pins":{"waist":[14,35.22],"neck":[16.78,5.28],"handN":[34.21,34.08],"handF":[10.12,41.58]}},
+      {"pins":{"waist":[14,35.21],"neck":[16.56,5.26],"handN":[34.21,34.1],"handF":[8.92,41.42]}},
+      {"pins":{"waist":[14,35],"neck":[16.42,5.03],"handN":[33.09,34.65],"handF":[9.95,41.37]}},
+      {"pins":{"waist":[14,35],"neck":[16.37,5.03],"handN":[30.96,35.95],"handF":[13.06,41.63]}},
+      {"pins":{"waist":[14,35],"neck":[16.42,5.03],"handN":[28.07,37.44],"handF":[17.8,41.56]}},
+      {"pins":{"waist":[14,35],"neck":[16.57,5.04],"handN":[24.81,38.74],"handF":[23.37,40.79]}},
+      {"pins":{"waist":[14,35],"neck":[16.79,5.06],"handN":[21.71,39.64],"handF":[28.8,39.31]}},
+      {"pins":{"waist":[14,35],"neck":[17.05,5.09],"handN":[19.31,40.07],"handF":[33.23,37.54]}}
+     ]
+    },
+    "head/walk": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/head-walk.png",
+     "w": 22,
+     "h": 25,
+     "cols": 16,
+     "origin": [113,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10.31,22.34]}},
+      {"pins":{"neck":[10.53,22.35]}},
+      {"pins":{"neck":[10.67,22.16]}},
+      {"pins":{"neck":[10.72,22.16]}},
+      {"pins":{"neck":[10.67,22.16]}},
+      {"pins":{"neck":[10.52,22.14]}},
+      {"pins":{"neck":[10.3,22.12]}},
+      {"pins":{"neck":[10.04,22.09]}},
+      {"pins":{"neck":[9.78,22.28]}},
+      {"pins":{"neck":[9.56,22.26]}},
+      {"pins":{"neck":[9.42,22.03]}},
+      {"pins":{"neck":[9.37,22.03]}},
+      {"pins":{"neck":[9.42,22.03]}},
+      {"pins":{"neck":[9.57,22.04]}},
+      {"pins":{"neck":[9.79,22.06]}},
+      {"pins":{"neck":[10.05,22.09]}}
+     ]
+    },
+    "legs/attack": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/legs-attack.png",
+     "w": 39,
+     "h": 57,
+     "cols": 12,
+     "origin": [107,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[13,4],"ground":[13,55]}},
+      {"pins":{"hip":[12.49,4.02],"ground":[13,55]}},
+      {"pins":{"hip":[11.38,4.09],"ground":[13,55]}},
+      {"pins":{"hip":[10.3,4.21],"ground":[13,55]}},
+      {"pins":{"hip":[9.89,4.42],"ground":[13,55]}},
+      {"pins":{"hip":[11.23,4.79],"ground":[13,55]}},
+      {"pins":{"hip":[14.6,5.42],"ground":[13,55]}},
+      {"pins":{"hip":[17.04,5.93],"ground":[13,55]}},
+      {"pins":{"hip":[17.2,5.93],"ground":[13,55]}},
+      {"pins":{"hip":[16.36,5.49],"ground":[13,55]}},
+      {"pins":{"hip":[15.37,4.99],"ground":[13,55]}},
+      {"pins":{"hip":[13.86,4.35],"ground":[13,55]}}
+     ]
+    },
+    "torso/attack": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/torso-attack.png",
+     "w": 96,
+     "h": 119,
+     "cols": 12,
+     "origin": [88,24],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[32,88],"neck":[34,58],"handN":[43.49,91.02],"handF":[40.61,93.82]}},
+      {
+       "pins": {"waist":[31.49,88.02],"neck":[32.71,57.98],"handN":[39.35,83.93],"handF":[39.38,93.82]}
+      },
+      {
+       "pins": {"waist":[30.38,88.09],"neck":[30.09,58.02],"handN":[30.45,67.49],"handF":[36.86,93.91]}
+      },
+      {"pins":{"waist":[29.3,88.21],"neck":[28,58.18],"handN":[22.07,48.89],"handF":[34.84,94.09]}},
+      {
+       "pins": {"waist":[28.89,88.42],"neck":[28.5,58.35],"handN":[19.65,35.12],"handF":[35.28,94.24]}
+      },
+      {
+       "pins": {"waist":[30.23,88.79],"neck":[33.82,58.94],"handN":[32.01,35.44],"handF":[40.33,94.7]}
+      },
+      {
+       "pins": {"waist":[33.6,89.42],"neck":[40.88,60.25],"handN":[57.74,51.57],"handF":[47.16,95.85]}
+      },
+      {
+       "pins": {"waist":[36.04,89.93],"neck":[43.56,60.82],"handN":[70.41,66.39],"handF":[49.82,96.41]}
+      },
+      {"pins":{"waist":[36.2,89.93],"neck":[41.84,60.4],"handN":[62.6,78.2],"handF":[48.22,96.08]}},
+      {
+       "pins": {"waist":[35.36,89.49],"neck":[39.6,59.73],"handN":[55.04,84.99],"handF":[46.07,95.46]}
+      },
+      {
+       "pins": {"waist":[34.37,88.99],"neck":[37.57,59.1],"handN":[50.08,88.68],"handF":[44.1,94.87]}
+      },
+      {
+       "pins": {"waist":[32.86,88.35],"neck":[35.21,58.37],"handN":[45.55,90.54],"handF":[41.8,94.18]}
+      }
+     ]
+    },
+    "head/attack": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/head-attack.png",
+     "w": 36,
+     "h": 27,
+     "cols": 12,
+     "origin": [107,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[15,22]}},
+      {"pins":{"neck":[13.71,21.98]}},
+      {"pins":{"neck":[11.09,22.02]}},
+      {"pins":{"neck":[9,22.18]}},
+      {"pins":{"neck":[9.5,22.35]}},
+      {"pins":{"neck":[14.82,22.94]}},
+      {"pins":{"neck":[21.88,24.25]}},
+      {"pins":{"neck":[24.56,24.82]}},
+      {"pins":{"neck":[22.84,24.4]}},
+      {"pins":{"neck":[20.6,23.73]}},
+      {"pins":{"neck":[18.57,23.1]}},
+      {"pins":{"neck":[16.21,22.37]}}
+     ]
+    },
+    "legs/hurt": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/legs-hurt.png",
+     "w": 30,
+     "h": 57,
+     "cols": 12,
+     "origin": [108,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[12,4],"ground":[12,55]}},
+      {"pins":{"hip":[10.95,4.56],"ground":[12,55]}},
+      {"pins":{"hip":[9.57,5.39],"ground":[12,55]}},
+      {"pins":{"hip":[9.46,5.48],"ground":[12,55]}},
+      {"pins":{"hip":[9.73,5.39],"ground":[12,55]}},
+      {"pins":{"hip":[10.14,5.23],"ground":[12,55]}},
+      {"pins":{"hip":[10.5,5.03],"ground":[12,55]}},
+      {"pins":{"hip":[10.79,4.8],"ground":[12,55]}},
+      {"pins":{"hip":[11.11,4.56],"ground":[12,55]}},
+      {"pins":{"hip":[11.44,4.35],"ground":[12,55]}},
+      {"pins":{"hip":[11.72,4.17],"ground":[12,55]}},
+      {"pins":{"hip":[11.92,4.05],"ground":[12,55]}}
+     ]
+    },
+    "torso/hurt": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/torso-hurt.png",
+     "w": 68,
+     "h": 51,
+     "cols": 12,
+     "origin": [99,78],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[21,34],"neck":[23,4],"handN":[32.49,37.02],"handF":[29.61,39.82]}},
+      {
+       "pins": {"waist":[19.95,34.56],"neck":[19.77,4.5],"handN":[29.43,37.88],"handF":[26.54,40.38]}
+      },
+      {"pins":{"waist":[18.57,35.39],"neck":[15.5,5.48],"handN":[25.4,39.31],"handF":[22.47,41.43]}},
+      {
+       "pins": {"waist":[18.46,35.48],"neck":[15.22,5.59],"handN":[25.14,39.45],"handF":[22.19,41.55]}
+      },
+      {
+       "pins": {"waist":[18.73,35.39],"neck":[16.4,5.41],"handN":[26.23,39.13],"handF":[23.31,41.35]}
+      },
+      {
+       "pins": {"waist":[19.14,35.23],"neck":[17.96,5.19],"handN":[27.69,38.73],"handF":[24.79,41.1]}
+      },
+      {
+       "pins": {"waist":[19.5,35.03],"neck":[19.51,4.96],"handN":[29.14,38.31],"handF":[26.26,40.84]}
+      },
+      {"pins":{"waist":[19.79,34.8],"neck":[21.19,4.76],"handN":[30.73,37.88],"handF":[27.85,40.6]}},
+      {
+       "pins": {"waist":[20.11,34.56],"neck":[22.71,4.61],"handN":[32.16,37.53],"handF":[29.28,40.4]}
+      },
+      {"pins":{"waist":[20.44,34.35],"neck":[23.58,4.45],"handN":[33,37.28],"handF":[30.12,40.22]}},
+      {
+       "pins": {"waist":[20.72,34.17],"neck":[23.61,4.24],"handN":[33.05,37.11],"handF":[30.17,40.03]}
+      },
+      {
+       "pins": {"waist":[20.92,34.05],"neck":[23.24,4.07],"handN":[32.72,37.04],"handF":[29.83,39.87]}
+      }
+     ]
+    },
+    "head/hurt": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/head-hurt.png",
+     "w": 29,
+     "h": 26,
+     "cols": 12,
+     "origin": [105,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[17,22]}},
+      {"pins":{"neck":[13.77,22.5]}},
+      {"pins":{"neck":[9.5,23.48]}},
+      {"pins":{"neck":[9.22,23.59]}},
+      {"pins":{"neck":[10.4,23.41]}},
+      {"pins":{"neck":[11.96,23.19]}},
+      {"pins":{"neck":[13.51,22.96]}},
+      {"pins":{"neck":[15.19,22.76]}},
+      {"pins":{"neck":[16.71,22.61]}},
+      {"pins":{"neck":[17.58,22.45]}},
+      {"pins":{"neck":[17.61,22.24]}},
+      {"pins":{"neck":[17.24,22.07]}}
+     ]
+    },
+    "legs/crouch": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/legs-crouch.png",
+     "w": 40,
+     "h": 48,
+     "cols": 12,
+     "origin": [107,117],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[13,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.3,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.52,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.6,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.52,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.3,4],"ground":[13,46]}},
+      {"pins":{"hip":[13,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.7,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.48,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.4,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.48,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.7,4],"ground":[13,46]}}
+     ]
+    },
+    "torso/crouch": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/torso-crouch.png",
+     "w": 64,
+     "h": 50,
+     "cols": 12,
+     "origin": [106,86],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[14,35],"neck":[19.16,5],"handN":[28.48,37.48],"handF":[25.58,40.7]}},
+      {"pins":{"waist":[14.3,35],"neck":[19.63,4.95],"handN":[28.93,37.41],"handF":[26.62,40.51]}},
+      {"pins":{"waist":[14.52,35],"neck":[19.96,5.02],"handN":[29.26,37.46],"handF":[27.37,40.47]}},
+      {"pins":{"waist":[14.6,35],"neck":[20.06,5.19],"handN":[29.36,37.62],"handF":[27.63,40.59]}},
+      {"pins":{"waist":[14.52,35],"neck":[19.92,5.4],"handN":[29.22,37.84],"handF":[27.33,40.84]}},
+      {"pins":{"waist":[14.3,35],"neck":[19.56,5.61],"handN":[28.86,38.07],"handF":[26.55,41.16]}},
+      {"pins":{"waist":[14,35],"neck":[19.09,5.75],"handN":[28.4,38.24],"handF":[25.5,41.45]}},
+      {"pins":{"waist":[13.7,35],"neck":[18.63,5.79],"handN":[27.95,38.31],"handF":[24.45,41.63]}},
+      {"pins":{"waist":[13.48,35],"neck":[18.3,5.73],"handN":[27.62,38.26],"handF":[23.7,41.65]}},
+      {"pins":{"waist":[13.4,35],"neck":[18.19,5.56],"handN":[27.52,38.11],"handF":[23.44,41.52]}},
+      {"pins":{"waist":[13.48,35],"neck":[18.33,5.35],"handN":[27.66,37.88],"handF":[23.74,41.27]}},
+      {"pins":{"waist":[13.7,35],"neck":[18.69,5.14],"handN":[28.01,37.66],"handF":[24.52,40.98]}}
+     ]
+    },
+    "head/crouch": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/head-crouch.png",
+     "w": 23,
+     "h": 25,
+     "cols": 12,
+     "origin": [115,69],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10.16,22]}},
+      {"pins":{"neck":[10.63,21.95]}},
+      {"pins":{"neck":[10.96,22.02]}},
+      {"pins":{"neck":[11.06,22.19]}},
+      {"pins":{"neck":[10.92,22.4]}},
+      {"pins":{"neck":[10.56,22.61]}},
+      {"pins":{"neck":[10.09,22.75]}},
+      {"pins":{"neck":[9.63,22.79]}},
+      {"pins":{"neck":[9.3,22.73]}},
+      {"pins":{"neck":[9.19,22.56]}},
+      {"pins":{"neck":[9.33,22.35]}},
+      {"pins":{"neck":[9.69,22.14]}}
+     ]
+    },
+    "legs/crouch-walk": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/legs-crouch-walk.png",
+     "w": 42,
+     "h": 49,
+     "cols": 16,
+     "origin": [106,116],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}}
+     ]
+    },
+    "torso/crouch-walk": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/torso-crouch-walk.png",
+     "w": 71,
+     "h": 54,
+     "cols": 16,
+     "origin": [107,86],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[13,35],"neck":[19.42,5.63],"handN":[19.97,40.03],"handF":[38,36.62]}},
+      {"pins":{"waist":[13,35],"neck":[19.63,5.67],"handN":[19.99,39.9],"handF":[39.05,36.15]}},
+      {"pins":{"waist":[13,35],"neck":[19.77,5.71],"handN":[21.31,39.59],"handF":[38.19,36.78]}},
+      {"pins":{"waist":[13,35],"neck":[19.82,5.72],"handN":[23.72,39.05],"handF":[35.47,38.25]}},
+      {"pins":{"waist":[13,35],"neck":[19.77,5.71],"handN":[26.79,38.21],"handF":[31.13,39.98]}},
+      {"pins":{"waist":[13,35],"neck":[19.62,5.67],"handN":[30.03,37.05],"handF":[25.72,41.35]}},
+      {"pins":{"waist":[13,35],"neck":[19.41,5.62],"handN":[32.91,35.73],"handF":[20.12,41.98]}},
+      {"pins":{"waist":[13,35],"neck":[19.15,5.57],"handN":[35.04,34.56],"handF":[15.29,41.92]}},
+      {"pins":{"waist":[13,35],"neck":[18.9,5.52],"handN":[36.15,33.87],"handF":[12.04,41.59]}},
+      {"pins":{"waist":[13,35],"neck":[18.68,5.47],"handN":[36.15,33.89],"handF":[10.84,41.42]}},
+      {"pins":{"waist":[13,35],"neck":[18.54,5.45],"handN":[35.03,34.63],"handF":[11.87,41.57]}},
+      {"pins":{"waist":[13,35],"neck":[18.49,5.44],"handN":[32.9,35.9],"handF":[14.98,41.85]}},
+      {"pins":{"waist":[13,35],"neck":[18.54,5.45],"handN":[30.01,37.36],"handF":[19.72,41.82]}},
+      {"pins":{"waist":[13,35],"neck":[18.69,5.48],"handN":[26.76,38.64],"handF":[25.28,41.11]}},
+      {"pins":{"waist":[13,35],"neck":[18.9,5.52],"handN":[23.66,39.51],"handF":[30.71,39.69]}},
+      {"pins":{"waist":[13,35],"neck":[19.16,5.57],"handN":[21.26,39.94],"handF":[35.14,37.98]}}
+     ]
+    },
+    "head/crouch-walk": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/head-crouch-walk.png",
+     "w": 22,
+     "h": 25,
+     "cols": 16,
+     "origin": [117,69],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[9.42,22.63]}},
+      {"pins":{"neck":[9.63,22.67]}},
+      {"pins":{"neck":[9.77,22.71]}},
+      {"pins":{"neck":[9.82,22.72]}},
+      {"pins":{"neck":[9.77,22.71]}},
+      {"pins":{"neck":[9.62,22.67]}},
+      {"pins":{"neck":[9.41,22.62]}},
+      {"pins":{"neck":[9.15,22.57]}},
+      {"pins":{"neck":[8.9,22.52]}},
+      {"pins":{"neck":[8.68,22.47]}},
+      {"pins":{"neck":[8.54,22.45]}},
+      {"pins":{"neck":[8.49,22.44]}},
+      {"pins":{"neck":[8.54,22.45]}},
+      {"pins":{"neck":[8.69,22.48]}},
+      {"pins":{"neck":[8.9,22.52]}},
+      {"pins":{"neck":[9.16,22.57]}}
+     ]
+    },
+    "legs/mounted": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/legs-mounted.png",
+     "w": 45,
+     "h": 46,
+     "cols": 12,
+     "origin": [110,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[10,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.3,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.52,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.6,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.52,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.3,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.7,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.48,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.4,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.48,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.7,5.54],"ground":[10,103],"seat":[10,6.54]}}
+     ]
+    },
+    "torso/mounted": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/torso-mounted.png",
+     "w": 62,
+     "h": 50,
+     "cols": 12,
+     "origin": [105,79],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[15,34.54],"neck":[17,4.16],"handN":[26.49,37.18],"handF":[23.61,39.98]}},
+      {"pins":{"waist":[15.3,34.54],"neck":[17.46,4.1],"handN":[26.94,37.1],"handF":[23.47,40.04]}},
+      {
+       "pins": {"waist":[15.52,34.54],"neck":[17.8,4.16],"handN":[27.27,37.14],"handF":[23.37,40.18]}
+      },
+      {
+       "pins": {"waist":[15.6,34.54],"neck":[17.92,4.32],"handN":[27.39,37.29],"handF":[23.33,40.37]}
+      },
+      {
+       "pins": {"waist":[15.52,34.54],"neck":[17.79,4.54],"handN":[27.27,37.51],"handF":[23.36,40.56]}
+      },
+      {
+       "pins": {"waist":[15.3,34.54],"neck":[17.46,4.76],"handN":[26.94,37.75],"handF":[23.47,40.69]}
+      },
+      {"pins":{"waist":[15,34.54],"neck":[17,4.92],"handN":[26.49,37.94],"handF":[23.61,40.73]}},
+      {
+       "pins": {"waist":[14.7,34.54],"neck":[16.55,4.98],"handN":[26.05,38.03],"handF":[23.76,40.66]}
+      },
+      {
+       "pins": {"waist":[14.48,34.54],"neck":[16.21,4.92],"handN":[25.72,37.99],"handF":[23.86,40.5]}
+      },
+      {"pins":{"waist":[14.4,34.54],"neck":[16.09,4.76],"handN":[25.6,37.84],"handF":[23.9,40.3]}},
+      {
+       "pins": {"waist":[14.48,34.54],"neck":[16.21,4.54],"handN":[25.72,37.61],"handF":[23.86,40.12]}
+      },
+      {
+       "pins": {"waist":[14.7,34.54],"neck":[16.54,4.32],"handN":[26.05,37.37],"handF":[23.76,40.01]}
+      }
+     ]
+    },
+    "head/mounted": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/head-mounted.png",
+     "w": 22,
+     "h": 25,
+     "cols": 12,
+     "origin": [112,61],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10,22.16]}},
+      {"pins":{"neck":[10.46,22.1]}},
+      {"pins":{"neck":[10.8,22.16]}},
+      {"pins":{"neck":[10.92,22.32]}},
+      {"pins":{"neck":[10.79,22.54]}},
+      {"pins":{"neck":[10.46,22.76]}},
+      {"pins":{"neck":[10,22.92]}},
+      {"pins":{"neck":[9.55,22.98]}},
+      {"pins":{"neck":[9.21,22.92]}},
+      {"pins":{"neck":[9.09,22.76]}},
+      {"pins":{"neck":[9.21,22.54]}},
+      {"pins":{"neck":[9.54,22.32]}}
+     ]
+    },
+    "horse/mounted": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/horse-mounted.png",
+     "w": 200,
+     "h": 136,
+     "cols": 10,
+     "origin": [25,78],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}}
+     ]
+    },
+    "legs/mounted-walk": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/legs-mounted-walk.png",
+     "w": 44,
+     "h": 47,
+     "cols": 16,
+     "origin": [111,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}}
+     ]
+    },
+    "torso/mounted-walk": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/torso-mounted-walk.png",
+     "w": 66,
+     "h": 54,
+     "cols": 16,
+     "origin": [106,79],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[14,34.54],"neck":[17.45,4.67],"handN":[27.89,36.64],"handF":[23.97,40.44]}},
+      {"pins":{"waist":[14,34.54],"neck":[17.79,4.71],"handN":[29.47,35.77],"handF":[23.38,40.66]}},
+      {"pins":{"waist":[14,34.54],"neck":[18.01,4.74],"handN":[30.58,35.14],"handF":[22.82,40.82]}},
+      {"pins":{"waist":[14,34.54],"neck":[18.09,4.75],"handN":[31.08,34.87],"handF":[22.37,40.91]}},
+      {"pins":{"waist":[14,34.54],"neck":[18.01,4.74],"handN":[30.91,35.03],"handF":[22.11,40.93]}},
+      {"pins":{"waist":[14,34.54],"neck":[17.78,4.71],"handN":[30.08,35.59],"handF":[22.08,40.88]}},
+      {"pins":{"waist":[14,34.54],"neck":[17.44,4.67],"handN":[28.69,36.42],"handF":[22.28,40.77]}},
+      {"pins":{"waist":[14,34.54],"neck":[17.04,4.63],"handN":[26.91,37.36],"handF":[22.68,40.6]}},
+      {"pins":{"waist":[14,34.54],"neck":[16.64,4.59],"handN":[25.01,38.24],"handF":[23.21,40.38]}},
+      {"pins":{"waist":[14,34.54],"neck":[16.3,4.56],"handN":[23.29,38.92],"handF":[23.8,40.15]}},
+      {"pins":{"waist":[14,34.54],"neck":[16.08,4.54],"handN":[22.04,39.36],"handF":[24.35,39.94]}},
+      {"pins":{"waist":[14,34.54],"neck":[16,4.54],"handN":[21.48,39.53],"handF":[24.78,39.79]}},
+      {"pins":{"waist":[14,34.54],"neck":[16.08,4.54],"handN":[21.7,39.42],"handF":[25.03,39.74]}},
+      {"pins":{"waist":[14,34.54],"neck":[16.31,4.56],"handN":[22.66,39.04],"handF":[25.07,39.81]}},
+      {"pins":{"waist":[14,34.54],"neck":[16.65,4.59],"handN":[24.2,38.41],"handF":[24.88,39.97]}},
+      {"pins":{"waist":[14,34.54],"neck":[17.05,4.63],"handN":[26.04,37.57],"handF":[24.5,40.19]}}
+     ]
+    },
+    "head/mounted-walk": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/head-mounted-walk.png",
+     "w": 22,
+     "h": 24,
+     "cols": 16,
+     "origin": [113,62],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10.45,21.67]}},
+      {"pins":{"neck":[10.79,21.71]}},
+      {"pins":{"neck":[11.01,21.74]}},
+      {"pins":{"neck":[11.09,21.75]}},
+      {"pins":{"neck":[11.01,21.74]}},
+      {"pins":{"neck":[10.78,21.71]}},
+      {"pins":{"neck":[10.44,21.67]}},
+      {"pins":{"neck":[10.04,21.63]}},
+      {"pins":{"neck":[9.64,21.59]}},
+      {"pins":{"neck":[9.3,21.56]}},
+      {"pins":{"neck":[9.08,21.54]}},
+      {"pins":{"neck":[9,21.54]}},
+      {"pins":{"neck":[9.08,21.54]}},
+      {"pins":{"neck":[9.31,21.56]}},
+      {"pins":{"neck":[9.65,21.59]}},
+      {"pins":{"neck":[10.05,21.63]}}
+     ]
+    },
+    "horse/mounted-walk": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/horse-mounted-walk.png",
+     "w": 200,
+     "h": 136,
+     "cols": 10,
+     "origin": [25,78],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}}
+     ]
+    },
+    "legs/mounted-attack": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/legs-mounted-attack.png",
+     "w": 43,
+     "h": 46,
+     "cols": 12,
+     "origin": [111,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}}
+     ]
+    },
+    "torso/mounted-attack": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/torso-mounted-attack.png",
+     "w": 91,
+     "h": 118,
+     "cols": 12,
+     "origin": [91,25],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[29,88.54],"neck":[31,58.54],"handN":[40.49,91.56],"handF":[37.61,94.35]}},
+      {"pins":{"waist":[29,88.54],"neck":[30.29,58.5],"handN":[36.92,84.31],"handF":[35.77,94.58]}},
+      {"pins":{"waist":[29,88.54],"neck":[28.88,58.47],"handN":[29.22,67.56],"handF":[33.58,94.75]}},
+      {"pins":{"waist":[29,88.54],"neck":[27.84,58.5],"handN":[21.9,48.73],"handF":[32.29,94.85]}},
+      {"pins":{"waist":[29,88.54],"neck":[28.39,58.48],"handN":[19.55,35.09],"handF":[33.12,94.77]}},
+      {"pins":{"waist":[29,88.54],"neck":[31.35,58.56],"handN":[29.61,36.47],"handF":[36.76,94.61]}},
+      {"pins":{"waist":[29,88.54],"neck":[34.27,58.94],"handN":[51.21,54.51],"handF":[40.67,94.63]}},
+      {"pins":{"waist":[29,88.54],"neck":[34.9,59.06],"handN":[61.81,69.5],"handF":[42.44,94.44]}},
+      {"pins":{"waist":[29,88.54],"neck":[34.15,58.92],"handN":[54.94,78.32],"handF":[42.59,94.09]}},
+      {"pins":{"waist":[29,88.54],"neck":[33.34,58.79],"handN":[48.78,83.77],"handF":[42.14,93.91]}},
+      {"pins":{"waist":[29,88.54],"neck":[32.37,58.66],"handN":[44.87,87.77],"handF":[40.92,93.91]}},
+      {"pins":{"waist":[29,88.54],"neck":[31.42,58.57],"handN":[41.76,90.53],"handF":[39.19,94.09]}}
+     ]
+    },
+    "head/mounted-attack": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/head-mounted-attack.png",
+     "w": 28,
+     "h": 26,
+     "cols": 12,
+     "origin": [109,61],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[13,22.54]}},
+      {"pins":{"neck":[12.29,22.5]}},
+      {"pins":{"neck":[10.88,22.47]}},
+      {"pins":{"neck":[9.84,22.5]}},
+      {"pins":{"neck":[10.39,22.48]}},
+      {"pins":{"neck":[13.35,22.56]}},
+      {"pins":{"neck":[16.27,22.94]}},
+      {"pins":{"neck":[16.9,23.06]}},
+      {"pins":{"neck":[16.15,22.92]}},
+      {"pins":{"neck":[15.34,22.79]}},
+      {"pins":{"neck":[14.37,22.66]}},
+      {"pins":{"neck":[13.42,22.57]}}
+     ]
+    },
+    "horse/mounted-attack": {
+     "file": "m1-axe1-a0-f0h1c1s1-bay/horse-mounted-attack.png",
+     "w": 200,
+     "h": 136,
+     "cols": 10,
+     "origin": [25,78],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}}
+     ]
+    }
+   },
+   "baked": "2026-11-27"
+  },
+  "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay": {
+   "label": "female, average, sword t1, shield t1, helm t1, armour 3",
+   "visual": {
+    "weapon": "sword",
+    "weaponTier": 1,
+    "shield": true,
+    "shieldTier": 1,
+    "helmet": true,
+    "helmTier": 1,
+    "armour": 3,
+    "appearance": {"gender":"f","build":1,"face":0,"hair":1,"hairColor":1,"skin":1,"horse":"bay"}
+   },
+   "atlases": {
+    "legs/idle": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/legs-idle.png",
+     "w": 29,
+     "h": 57,
+     "cols": 12,
+     "origin": [109,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[11,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.3,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.52,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.6,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.52,4],"ground":[11,55]}},
+      {"pins":{"hip":[11.3,4],"ground":[11,55]}},
+      {"pins":{"hip":[11,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.7,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.48,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.4,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.48,4],"ground":[11,55]}},
+      {"pins":{"hip":[10.7,4],"ground":[11,55]}}
+     ]
+    },
+    "torso/idle": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/torso-idle.png",
+     "w": 65,
+     "h": 44,
+     "cols": 12,
+     "origin": [107,77],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[13,35],"neck":[15,4.62],"handN":[39.49,21.08],"handF":[28.49,37.64]}},
+      {"pins":{"waist":[13.3,35],"neck":[15.46,4.56],"handN":[39.96,20.98],"handF":[28.94,37.58]}},
+      {"pins":{"waist":[13.52,35],"neck":[15.8,4.62],"handN":[40.3,21.01],"handF":[29.27,37.63]}},
+      {"pins":{"waist":[13.6,35],"neck":[15.92,4.78],"handN":[40.43,21.16],"handF":[29.39,37.79]}},
+      {"pins":{"waist":[13.52,35],"neck":[15.79,5],"handN":[40.3,21.39],"handF":[29.27,38.01]}},
+      {"pins":{"waist":[13.3,35],"neck":[15.46,5.22],"handN":[39.96,21.63],"handF":[28.94,38.23]}},
+      {"pins":{"waist":[13,35],"neck":[15,5.38],"handN":[39.49,21.84],"handF":[28.49,38.4]}},
+      {"pins":{"waist":[12.7,35],"neck":[14.55,5.44],"handN":[39.02,21.94],"handF":[28.05,38.47]}},
+      {"pins":{"waist":[12.48,35],"neck":[14.21,5.38],"handN":[38.68,21.91],"handF":[27.72,38.41]}},
+      {"pins":{"waist":[12.4,35],"neck":[14.09,5.22],"handN":[38.55,21.76],"handF":[27.6,38.26]}},
+      {"pins":{"waist":[12.48,35],"neck":[14.21,5],"handN":[38.68,21.53],"handF":[27.72,38.03]}},
+      {"pins":{"waist":[12.7,35],"neck":[14.54,4.78],"handN":[39.02,21.28],"handF":[28.05,37.81]}}
+     ]
+    },
+    "head/idle": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/head-idle.png",
+     "w": 23,
+     "h": 25,
+     "cols": 12,
+     "origin": [112,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10,21.62]}},
+      {"pins":{"neck":[10.46,21.56]}},
+      {"pins":{"neck":[10.8,21.62]}},
+      {"pins":{"neck":[10.92,21.78]}},
+      {"pins":{"neck":[10.79,22]}},
+      {"pins":{"neck":[10.46,22.22]}},
+      {"pins":{"neck":[10,22.38]}},
+      {"pins":{"neck":[9.55,22.44]}},
+      {"pins":{"neck":[9.21,22.38]}},
+      {"pins":{"neck":[9.09,22.22]}},
+      {"pins":{"neck":[9.21,22]}},
+      {"pins":{"neck":[9.54,21.78]}}
+     ]
+    },
+    "legs/walk": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/legs-walk.png",
+     "w": 48,
+     "h": 57,
+     "cols": 16,
+     "origin": [101,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[19,4.22],"ground":[19,55]}},
+      {"pins":{"hip":[19,4.21],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4.22],"ground":[19,55]}},
+      {"pins":{"hip":[19,4.21],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}},
+      {"pins":{"hip":[19,4],"ground":[19,55]}}
+     ]
+    },
+    "torso/walk": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/torso-walk.png",
+     "w": 69,
+     "h": 47,
+     "cols": 16,
+     "origin": [108,77],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[12,35.22],"neck":[15.31,5.34],"handN":[37.94,21.58],"handF":[21.86,40.64]}},
+      {"pins":{"waist":[12,35.21],"neck":[15.53,5.35],"handN":[38.02,21.54],"handF":[22.02,40.53]}},
+      {"pins":{"waist":[12,35],"neck":[15.67,5.16],"handN":[38.35,21.29],"handF":[23.18,40.01]}},
+      {"pins":{"waist":[12,35],"neck":[15.72,5.16],"handN":[38.87,21.26],"handF":[25.14,39.43]}},
+      {"pins":{"waist":[12,35],"neck":[15.67,5.16],"handN":[39.5,21.23],"handF":[27.57,38.5]}},
+      {"pins":{"waist":[12,35],"neck":[15.52,5.14],"handN":[40.15,21.19],"handF":[30.04,37.26]}},
+      {"pins":{"waist":[12,35],"neck":[15.3,5.12],"handN":[40.71,21.15],"handF":[32.17,35.86]}},
+      {"pins":{"waist":[12,35],"neck":[15.04,5.09],"handN":[41.1,21.12],"handF":[33.66,34.63]}},
+      {"pins":{"waist":[12,35.22],"neck":[14.78,5.28],"handN":[41.27,21.33],"handF":[34.35,34.14]}},
+      {"pins":{"waist":[12,35.21],"neck":[14.56,5.26],"handN":[41.18,21.34],"handF":[34.21,34.14]}},
+      {"pins":{"waist":[12,35],"neck":[14.42,5.03],"handN":[40.86,21.18],"handF":[33.25,34.68]}},
+      {"pins":{"waist":[12,35],"neck":[14.37,5.03],"handN":[40.34,21.24],"handF":[31.57,35.99]}},
+      {"pins":{"waist":[12,35],"neck":[14.42,5.03],"handN":[39.71,21.31],"handF":[29.33,37.48]}},
+      {"pins":{"waist":[12,35],"neck":[14.57,5.04],"handN":[39.07,21.36],"handF":[26.84,38.82]}},
+      {"pins":{"waist":[12,35],"neck":[14.79,5.06],"handN":[38.5,21.38],"handF":[24.51,39.76]}},
+      {"pins":{"waist":[12,35],"neck":[15.05,5.09],"handN":[38.1,21.38],"handF":[22.74,40.26]}}
+     ]
+    },
+    "head/walk": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/head-walk.png",
+     "w": 23,
+     "h": 25,
+     "cols": 16,
+     "origin": [113,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10.31,22.34]}},
+      {"pins":{"neck":[10.53,22.35]}},
+      {"pins":{"neck":[10.67,22.16]}},
+      {"pins":{"neck":[10.72,22.16]}},
+      {"pins":{"neck":[10.67,22.16]}},
+      {"pins":{"neck":[10.52,22.14]}},
+      {"pins":{"neck":[10.3,22.12]}},
+      {"pins":{"neck":[10.04,22.09]}},
+      {"pins":{"neck":[9.78,22.28]}},
+      {"pins":{"neck":[9.56,22.26]}},
+      {"pins":{"neck":[9.42,22.03]}},
+      {"pins":{"neck":[9.37,22.03]}},
+      {"pins":{"neck":[9.42,22.03]}},
+      {"pins":{"neck":[9.57,22.04]}},
+      {"pins":{"neck":[9.79,22.06]}},
+      {"pins":{"neck":[10.05,22.09]}}
+     ]
+    },
+    "legs/attack": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/legs-attack.png",
+     "w": 40,
+     "h": 57,
+     "cols": 12,
+     "origin": [108,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[12,4],"ground":[12,55]}},
+      {"pins":{"hip":[11.43,4.06],"ground":[12,55]}},
+      {"pins":{"hip":[10.39,4.2],"ground":[12,55]}},
+      {"pins":{"hip":[9.87,4.42],"ground":[12,55]}},
+      {"pins":{"hip":[11.11,4.71],"ground":[12,55]}},
+      {"pins":{"hip":[14.17,5.15],"ground":[12,55]}},
+      {"pins":{"hip":[16.09,5.47],"ground":[12,55]}},
+      {"pins":{"hip":[16.31,5.49],"ground":[12,55]}},
+      {"pins":{"hip":[15.92,5.32],"ground":[12,55]}},
+      {"pins":{"hip":[15.22,5.06],"ground":[12,55]}},
+      {"pins":{"hip":[14.41,4.76],"ground":[12,55]}},
+      {"pins":{"hip":[12.89,4.28],"ground":[12,55]}}
+     ]
+    },
+    "torso/attack": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/torso-attack.png",
+     "w": 87,
+     "h": 107,
+     "cols": 12,
+     "origin": [103,28],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[17,84],"neck":[19,54],"handN":[43.49,70.46],"handF":[32.49,87.02]}},
+      {
+       "pins": {"waist":[16.43,84.06],"neck":[17.65,54.01],"handN":[42.08,70.67],"handF":[28.53,76.91]}
+      },
+      {
+       "pins": {"waist":[15.39,84.2],"neck":[15.1,54.14],"handN":[39.39,71.17],"handF":[21.14,55.91]}
+      },
+      {
+       "pins": {"waist":[14.87,84.42],"neck":[13.57,54.38],"handN":[37.76,71.64],"handF":[17.09,37.92]}
+      },
+      {
+       "pins": {"waist":[16.11,84.71],"neck":[15.73,54.65],"handN":[40.01,71.7],"handF":[24.98,36.21]}
+      },
+      {
+       "pins": {"waist":[19.17,85.15],"neck":[22.76,55.3],"handN":[47.36,71.33],"handF":[46.08,49.24]}
+      },
+      {
+       "pins": {"waist":[21.09,85.47],"neck":[28.37,56.3],"handN":[53.13,71.27],"handF":[58.92,61.27]}
+      },
+      {
+       "pins": {"waist":[21.31,85.49],"neck":[28.83,56.37],"handN":[53.59,71.27],"handF":[57.14,69.35]}
+      },
+      {
+       "pins": {"waist":[20.92,85.32],"neck":[26.55,55.78],"handN":[51.25,71.24],"handF":[49.66,75.84]}
+      },
+      {
+       "pins": {"waist":[20.22,85.06],"neck":[24.46,55.3],"handN":[49.09,71.15],"handF":[44.03,80.61]}
+      },
+      {
+       "pins": {"waist":[19.41,84.76],"neck":[22.61,54.86],"handN":[47.18,71.01],"handF":[39.35,84.19]}
+      },
+      {
+       "pins": {"waist":[17.89,84.28],"neck":[20.24,54.3],"handN":[44.76,70.67],"handF":[34.69,86.33]}
+      }
+     ]
+    },
+    "head/attack": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/head-attack.png",
+     "w": 37,
+     "h": 28,
+     "cols": 12,
+     "origin": [107,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[15,22]}},
+      {"pins":{"neck":[13.65,22.01]}},
+      {"pins":{"neck":[11.1,22.14]}},
+      {"pins":{"neck":[9.57,22.38]}},
+      {"pins":{"neck":[11.73,22.65]}},
+      {"pins":{"neck":[18.76,23.3]}},
+      {"pins":{"neck":[24.37,24.3]}},
+      {"pins":{"neck":[24.83,24.37]}},
+      {"pins":{"neck":[22.55,23.78]}},
+      {"pins":{"neck":[20.46,23.3]}},
+      {"pins":{"neck":[18.61,22.86]}},
+      {"pins":{"neck":[16.24,22.3]}}
+     ]
+    },
+    "legs/hurt": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/legs-hurt.png",
+     "w": 30,
+     "h": 57,
+     "cols": 12,
+     "origin": [108,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[12,4],"ground":[12,55]}},
+      {"pins":{"hip":[10.95,4.56],"ground":[12,55]}},
+      {"pins":{"hip":[9.57,5.39],"ground":[12,55]}},
+      {"pins":{"hip":[9.46,5.48],"ground":[12,55]}},
+      {"pins":{"hip":[9.73,5.39],"ground":[12,55]}},
+      {"pins":{"hip":[10.14,5.23],"ground":[12,55]}},
+      {"pins":{"hip":[10.5,5.03],"ground":[12,55]}},
+      {"pins":{"hip":[10.79,4.8],"ground":[12,55]}},
+      {"pins":{"hip":[11.11,4.56],"ground":[12,55]}},
+      {"pins":{"hip":[11.44,4.35],"ground":[12,55]}},
+      {"pins":{"hip":[11.72,4.17],"ground":[12,55]}},
+      {"pins":{"hip":[11.92,4.05],"ground":[12,55]}}
+     ]
+    },
+    "torso/hurt": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/torso-hurt.png",
+     "w": 70,
+     "h": 45,
+     "cols": 12,
+     "origin": [101,78],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[19,34],"neck":[21,4],"handN":[45.49,20.46],"handF":[34.49,37.02]}},
+      {"pins":{"waist":[17.95,34.56],"neck":[17.77,4.5],"handN":[42.08,21.5],"handF":[31.42,37.59]}},
+      {
+       "pins": {"waist":[16.57,35.39],"neck":[13.5,5.48],"handN":[37.49,23.14],"handF":[27.35,38.64]}
+      },
+      {
+       "pins": {"waist":[16.46,35.48],"neck":[13.22,5.59],"handN":[37.19,23.29],"handF":[27.07,38.76]}
+      },
+      {
+       "pins": {"waist":[16.73,35.39],"neck":[14.4,5.41],"handN":[38.48,22.91],"handF":[28.19,38.56]}
+      },
+      {
+       "pins": {"waist":[17.14,35.23],"neck":[15.96,5.19],"handN":[40.16,22.43],"handF":[29.67,38.3]}
+      },
+      {
+       "pins": {"waist":[17.5,35.03],"neck":[17.51,4.96],"handN":[41.83,21.91],"handF":[31.14,38.04]}
+      },
+      {"pins":{"waist":[17.79,34.8],"neck":[19.19,4.76],"handN":[43.64,21.37],"handF":[32.73,37.8]}},
+      {
+       "pins": {"waist":[18.11,34.56],"neck":[20.71,4.61],"handN":[45.24,20.91],"handF":[34.16,37.61]}
+      },
+      {"pins":{"waist":[18.44,34.35],"neck":[21.58,4.45],"handN":[46.15,20.6],"handF":[35,37.43]}},
+      {
+       "pins": {"waist":[18.72,34.17],"neck":[21.61,4.24],"handN":[46.16,20.47],"handF":[35.05,37.23]}
+      },
+      {
+       "pins": {"waist":[18.92,34.05],"neck":[21.24,4.07],"handN":[45.75,20.44],"handF":[34.71,37.08]}
+      }
+     ]
+    },
+    "head/hurt": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/head-hurt.png",
+     "w": 30,
+     "h": 27,
+     "cols": 12,
+     "origin": [105,60],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[17,22]}},
+      {"pins":{"neck":[13.77,22.5]}},
+      {"pins":{"neck":[9.5,23.48]}},
+      {"pins":{"neck":[9.22,23.59]}},
+      {"pins":{"neck":[10.4,23.41]}},
+      {"pins":{"neck":[11.96,23.19]}},
+      {"pins":{"neck":[13.51,22.96]}},
+      {"pins":{"neck":[15.19,22.76]}},
+      {"pins":{"neck":[16.71,22.61]}},
+      {"pins":{"neck":[17.58,22.45]}},
+      {"pins":{"neck":[17.61,22.24]}},
+      {"pins":{"neck":[17.24,22.07]}}
+     ]
+    },
+    "legs/crouch": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/legs-crouch.png",
+     "w": 40,
+     "h": 48,
+     "cols": 12,
+     "origin": [107,117],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[13,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.3,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.52,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.6,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.52,4],"ground":[13,46]}},
+      {"pins":{"hip":[13.3,4],"ground":[13,46]}},
+      {"pins":{"hip":[13,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.7,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.48,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.4,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.48,4],"ground":[13,46]}},
+      {"pins":{"hip":[12.7,4],"ground":[13,46]}}
+     ]
+    },
+    "torso/crouch": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/torso-crouch.png",
+     "w": 68,
+     "h": 45,
+     "cols": 12,
+     "origin": [107,86],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[13,35],"neck":[18.16,5],"handN":[42.84,20.6],"handF":[31.46,37.9]}},
+      {"pins":{"waist":[13.3,35],"neck":[18.63,4.95],"handN":[43.31,20.52],"handF":[31.91,37.85]}},
+      {"pins":{"waist":[13.52,35],"neck":[18.96,5.02],"handN":[43.65,20.55],"handF":[32.23,37.92]}},
+      {"pins":{"waist":[13.6,35],"neck":[19.06,5.19],"handN":[43.75,20.71],"handF":[32.33,38.08]}},
+      {"pins":{"waist":[13.52,35],"neck":[18.92,5.4],"handN":[43.61,20.93],"handF":[32.19,38.3]}},
+      {"pins":{"waist":[13.3,35],"neck":[18.56,5.61],"handN":[43.24,21.17],"handF":[31.84,38.51]}},
+      {"pins":{"waist":[13,35],"neck":[18.09,5.75],"handN":[42.76,21.36],"handF":[31.38,38.66]}},
+      {"pins":{"waist":[12.7,35],"neck":[17.63,5.79],"handN":[42.3,21.45],"handF":[30.93,38.71]}},
+      {"pins":{"waist":[12.48,35],"neck":[17.3,5.73],"handN":[41.96,21.41],"handF":[30.61,38.64]}},
+      {"pins":{"waist":[12.4,35],"neck":[17.19,5.56],"handN":[41.85,21.26],"handF":[30.5,38.48]}},
+      {"pins":{"waist":[12.48,35],"neck":[17.33,5.35],"handN":[42,21.03],"handF":[30.64,38.27]}},
+      {"pins":{"waist":[12.7,35],"neck":[17.69,5.14],"handN":[42.36,20.79],"handF":[30.99,38.05]}}
+     ]
+    },
+    "head/crouch": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/head-crouch.png",
+     "w": 23,
+     "h": 26,
+     "cols": 12,
+     "origin": [115,69],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10.16,22]}},
+      {"pins":{"neck":[10.63,21.95]}},
+      {"pins":{"neck":[10.96,22.02]}},
+      {"pins":{"neck":[11.06,22.19]}},
+      {"pins":{"neck":[10.92,22.4]}},
+      {"pins":{"neck":[10.56,22.61]}},
+      {"pins":{"neck":[10.09,22.75]}},
+      {"pins":{"neck":[9.63,22.79]}},
+      {"pins":{"neck":[9.3,22.73]}},
+      {"pins":{"neck":[9.19,22.56]}},
+      {"pins":{"neck":[9.33,22.35]}},
+      {"pins":{"neck":[9.69,22.14]}}
+     ]
+    },
+    "legs/crouch-walk": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/legs-crouch-walk.png",
+     "w": 43,
+     "h": 49,
+     "cols": 16,
+     "origin": [106,116],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}},
+      {"pins":{"hip":[14,5],"ground":[14,47]}}
+     ]
+    },
+    "torso/crouch-walk": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/torso-crouch-walk.png",
+     "w": 73,
+     "h": 47,
+     "cols": 16,
+     "origin": [107,86],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[13,35],"neck":[19.42,5.63],"handN":[42.21,20.94],"handF":[25.76,40.9]}},
+      {"pins":{"waist":[13,35],"neck":[19.63,5.67],"handN":[42.29,20.92],"handF":[25.92,40.83]}},
+      {"pins":{"waist":[13,35],"neck":[19.77,5.71],"handN":[42.61,20.91],"handF":[27.07,40.52]}},
+      {"pins":{"waist":[13,35],"neck":[19.82,5.72],"handN":[43.12,20.89],"handF":[29.04,39.92]}},
+      {"pins":{"waist":[13,35],"neck":[19.77,5.71],"handN":[43.75,20.87],"handF":[31.47,38.96]}},
+      {"pins":{"waist":[13,35],"neck":[19.62,5.67],"handN":[44.39,20.84],"handF":[33.95,37.66]}},
+      {"pins":{"waist":[13,35],"neck":[19.41,5.62],"handN":[44.96,20.8],"handF":[36.08,36.2]}},
+      {"pins":{"waist":[13,35],"neck":[19.15,5.57],"handN":[45.36,20.76],"handF":[37.58,34.92]}},
+      {"pins":{"waist":[13,35],"neck":[18.9,5.52],"handN":[45.53,20.74],"handF":[38.27,34.15]}},
+      {"pins":{"waist":[13,35],"neck":[18.68,5.47],"handN":[45.45,20.75],"handF":[38.13,34.13]}},
+      {"pins":{"waist":[13,35],"neck":[18.54,5.45],"handN":[45.13,20.78],"handF":[37.18,34.89]}},
+      {"pins":{"waist":[13,35],"neck":[18.49,5.44],"handN":[44.62,20.82],"handF":[35.49,36.21]}},
+      {"pins":{"waist":[13,35],"neck":[18.54,5.45],"handN":[44,20.88],"handF":[33.25,37.74]}},
+      {"pins":{"waist":[13,35],"neck":[18.69,5.48],"handN":[43.36,20.92],"handF":[30.76,39.13]}},
+      {"pins":{"waist":[13,35],"neck":[18.9,5.52],"handN":[42.79,20.95],"handF":[28.42,40.14]}},
+      {"pins":{"waist":[13,35],"neck":[19.16,5.57],"handN":[42.39,20.95],"handF":[26.64,40.7]}}
+     ]
+    },
+    "head/crouch-walk": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/head-crouch-walk.png",
+     "w": 22,
+     "h": 26,
+     "cols": 16,
+     "origin": [117,69],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[9.42,22.63]}},
+      {"pins":{"neck":[9.63,22.67]}},
+      {"pins":{"neck":[9.77,22.71]}},
+      {"pins":{"neck":[9.82,22.72]}},
+      {"pins":{"neck":[9.77,22.71]}},
+      {"pins":{"neck":[9.62,22.67]}},
+      {"pins":{"neck":[9.41,22.62]}},
+      {"pins":{"neck":[9.15,22.57]}},
+      {"pins":{"neck":[8.9,22.52]}},
+      {"pins":{"neck":[8.68,22.47]}},
+      {"pins":{"neck":[8.54,22.45]}},
+      {"pins":{"neck":[8.49,22.44]}},
+      {"pins":{"neck":[8.54,22.45]}},
+      {"pins":{"neck":[8.69,22.48]}},
+      {"pins":{"neck":[8.9,22.52]}},
+      {"pins":{"neck":[9.16,22.57]}}
+     ]
+    },
+    "legs/mounted": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/legs-mounted.png",
+     "w": 45,
+     "h": 46,
+     "cols": 12,
+     "origin": [110,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[10,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.3,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.52,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.6,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.52,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10.3,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[10,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.7,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.48,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.4,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.48,5.54],"ground":[10,103],"seat":[10,6.54]}},
+      {"pins":{"hip":[9.7,5.54],"ground":[10,103],"seat":[10,6.54]}}
+     ]
+    },
+    "torso/mounted": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/torso-mounted.png",
+     "w": 65,
+     "h": 44,
+     "cols": 12,
+     "origin": [107,79],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[13,34.54],"neck":[15,4.16],"handN":[39.49,20.62],"handF":[28.49,37.18]}},
+      {"pins":{"waist":[13.3,34.54],"neck":[15.46,4.1],"handN":[39.96,20.52],"handF":[28.94,37.12]}},
+      {"pins":{"waist":[13.52,34.54],"neck":[15.8,4.16],"handN":[40.3,20.55],"handF":[29.27,37.17]}},
+      {
+       "pins": {"waist":[13.6,34.54],"neck":[15.92,4.32],"handN":[40.43,20.69],"handF":[29.39,37.33]}
+      },
+      {
+       "pins": {"waist":[13.52,34.54],"neck":[15.79,4.54],"handN":[40.3,20.92],"handF":[29.27,37.55]}
+      },
+      {
+       "pins": {"waist":[13.3,34.54],"neck":[15.46,4.76],"handN":[39.96,21.17],"handF":[28.94,37.77]}
+      },
+      {"pins":{"waist":[13,34.54],"neck":[15,4.92],"handN":[39.49,21.38],"handF":[28.49,37.94]}},
+      {
+       "pins": {"waist":[12.7,34.54],"neck":[14.55,4.98],"handN":[39.02,21.48],"handF":[28.05,38.01]}
+      },
+      {
+       "pins": {"waist":[12.48,34.54],"neck":[14.21,4.92],"handN":[38.68,21.45],"handF":[27.72,37.95]}
+      },
+      {"pins":{"waist":[12.4,34.54],"neck":[14.09,4.76],"handN":[38.55,21.3],"handF":[27.6,37.8]}},
+      {
+       "pins": {"waist":[12.48,34.54],"neck":[14.21,4.54],"handN":[38.68,21.07],"handF":[27.72,37.57]}
+      },
+      {
+       "pins": {"waist":[12.7,34.54],"neck":[14.54,4.32],"handN":[39.02,20.82],"handF":[28.05,37.35]}
+      }
+     ]
+    },
+    "head/mounted": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/head-mounted.png",
+     "w": 23,
+     "h": 26,
+     "cols": 12,
+     "origin": [112,61],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10,22.16]}},
+      {"pins":{"neck":[10.46,22.1]}},
+      {"pins":{"neck":[10.8,22.16]}},
+      {"pins":{"neck":[10.92,22.32]}},
+      {"pins":{"neck":[10.79,22.54]}},
+      {"pins":{"neck":[10.46,22.76]}},
+      {"pins":{"neck":[10,22.92]}},
+      {"pins":{"neck":[9.55,22.98]}},
+      {"pins":{"neck":[9.21,22.92]}},
+      {"pins":{"neck":[9.09,22.76]}},
+      {"pins":{"neck":[9.21,22.54]}},
+      {"pins":{"neck":[9.54,22.32]}}
+     ]
+    },
+    "horse/mounted": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/horse-mounted.png",
+     "w": 200,
+     "h": 136,
+     "cols": 10,
+     "origin": [25,78],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}}
+     ]
+    },
+    "legs/mounted-walk": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/legs-mounted-walk.png",
+     "w": 44,
+     "h": 47,
+     "cols": 16,
+     "origin": [111,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}}
+     ]
+    },
+    "torso/mounted-walk": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/torso-mounted-walk.png",
+     "w": 67,
+     "h": 46,
+     "cols": 16,
+     "origin": [108,79],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[12,34.54],"neck":[15.45,4.67],"handN":[40.04,20.75],"handF":[29.88,36.84]}},
+      {"pins":{"waist":[12,34.54],"neck":[15.79,4.71],"handN":[40.81,20.6],"handF":[31.47,36.01]}},
+      {"pins":{"waist":[12,34.54],"neck":[16.01,4.74],"handN":[41.4,20.48],"handF":[32.57,35.4]}},
+      {"pins":{"waist":[12,34.54],"neck":[16.09,4.75],"handN":[41.71,20.4],"handF":[33.07,35.15]}},
+      {"pins":{"waist":[12,34.54],"neck":[16.01,4.74],"handN":[41.71,20.39],"handF":[32.9,35.3]}},
+      {"pins":{"waist":[12,34.54],"neck":[15.78,4.71],"handN":[41.39,20.45],"handF":[32.07,35.83]}},
+      {"pins":{"waist":[12,34.54],"neck":[15.44,4.67],"handN":[40.8,20.57],"handF":[30.68,36.62]}},
+      {"pins":{"waist":[12,34.54],"neck":[15.04,4.63],"handN":[40.02,20.72],"handF":[28.9,37.5]}},
+      {"pins":{"waist":[12,34.54],"neck":[14.64,4.59],"handN":[39.17,20.88],"handF":[27,38.32]}},
+      {"pins":{"waist":[12,34.54],"neck":[14.3,4.56],"handN":[38.39,21.01],"handF":[25.29,38.97]}},
+      {"pins":{"waist":[12,34.54],"neck":[14.08,4.54],"handN":[37.79,21.1],"handF":[24.04,39.37]}},
+      {"pins":{"waist":[12,34.54],"neck":[14,4.54],"handN":[37.47,21.14],"handF":[23.48,39.53]}},
+      {"pins":{"waist":[12,34.54],"neck":[14.08,4.54],"handN":[37.47,21.14],"handF":[23.7,39.43]}},
+      {"pins":{"waist":[12,34.54],"neck":[14.31,4.56],"handN":[37.8,21.09],"handF":[24.66,39.08]}},
+      {"pins":{"waist":[12,34.54],"neck":[14.65,4.59],"handN":[38.41,21],"handF":[26.19,38.5]}},
+      {"pins":{"waist":[12,34.54],"neck":[15.05,4.63],"handN":[39.2,20.89],"handF":[28.03,37.71]}}
+     ]
+    },
+    "head/mounted-walk": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/head-mounted-walk.png",
+     "w": 23,
+     "h": 25,
+     "cols": 16,
+     "origin": [113,62],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[10.45,21.67]}},
+      {"pins":{"neck":[10.79,21.71]}},
+      {"pins":{"neck":[11.01,21.74]}},
+      {"pins":{"neck":[11.09,21.75]}},
+      {"pins":{"neck":[11.01,21.74]}},
+      {"pins":{"neck":[10.78,21.71]}},
+      {"pins":{"neck":[10.44,21.67]}},
+      {"pins":{"neck":[10.04,21.63]}},
+      {"pins":{"neck":[9.64,21.59]}},
+      {"pins":{"neck":[9.3,21.56]}},
+      {"pins":{"neck":[9.08,21.54]}},
+      {"pins":{"neck":[9,21.54]}},
+      {"pins":{"neck":[9.08,21.54]}},
+      {"pins":{"neck":[9.31,21.56]}},
+      {"pins":{"neck":[9.65,21.59]}},
+      {"pins":{"neck":[10.05,21.63]}}
+     ]
+    },
+    "horse/mounted-walk": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/horse-mounted-walk.png",
+     "w": 200,
+     "h": 136,
+     "cols": 10,
+     "origin": [25,78],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}}
+     ]
+    },
+    "legs/mounted-attack": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/legs-mounted-attack.png",
+     "w": 43,
+     "h": 46,
+     "cols": 12,
+     "origin": [111,108],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}},
+      {"pins":{"hip":[9,5.54],"ground":[9,103],"seat":[9,6.54]}}
+     ]
+    },
+    "torso/mounted-attack": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/torso-mounted-attack.png",
+     "w": 82,
+     "h": 105,
+     "cols": 12,
+     "origin": [105,30],
+     "planes": ["back","body","front"],
+     "frames": [
+      {"pins":{"waist":[15,83.54],"neck":[17,53.54],"handN":[41.49,70],"handF":[30.49,86.56]}},
+      {"pins":{"waist":[15,83.54],"neck":[16.29,53.5],"handN":[40.72,70.14],"handF":[27.16,76.22]}},
+      {"pins":{"waist":[15,83.54],"neck":[14.88,53.47],"handN":[39.19,70.46],"handF":[20.9,54.83]}},
+      {"pins":{"waist":[15,83.54],"neck":[13.84,53.5],"handN":[38.05,70.73],"handF":[17.35,36.8]}},
+      {"pins":{"waist":[15,83.54],"neck":[14.39,53.48],"handN":[38.65,70.58],"handF":[23.66,36.18]}},
+      {"pins":{"waist":[15,83.54],"neck":[17.35,53.56],"handN":[41.87,69.93],"handF":[40.75,51.37]}},
+      {"pins":{"waist":[15,83.54],"neck":[20.27,53.94],"handN":[44.96,69.5],"handF":[50.94,63.75]}},
+      {"pins":{"waist":[15,83.54],"neck":[20.9,54.06],"handN":[45.61,69.44],"handF":[49.31,70.26]}},
+      {"pins":{"waist":[15,83.54],"neck":[20.15,53.92],"handN":[44.83,69.52],"handF":[43.29,74.9]}},
+      {"pins":{"waist":[15,83.54],"neck":[19.34,53.79],"handN":[43.98,69.62],"handF":[38.91,78.87]}},
+      {"pins":{"waist":[15,83.54],"neck":[18.37,53.66],"handN":[42.95,69.76],"handF":[35.1,82.6]}},
+      {"pins":{"waist":[15,83.54],"neck":[17.42,53.57],"handN":[41.94,69.92],"handF":[31.87,85.43]}}
+     ]
+    },
+    "head/mounted-attack": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/head-mounted-attack.png",
+     "w": 29,
+     "h": 26,
+     "cols": 12,
+     "origin": [109,61],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"neck":[13,22.54]}},
+      {"pins":{"neck":[12.29,22.5]}},
+      {"pins":{"neck":[10.88,22.47]}},
+      {"pins":{"neck":[9.84,22.5]}},
+      {"pins":{"neck":[10.39,22.48]}},
+      {"pins":{"neck":[13.35,22.56]}},
+      {"pins":{"neck":[16.27,22.94]}},
+      {"pins":{"neck":[16.9,23.06]}},
+      {"pins":{"neck":[16.15,22.92]}},
+      {"pins":{"neck":[15.34,22.79]}},
+      {"pins":{"neck":[14.37,22.66]}},
+      {"pins":{"neck":[13.42,22.57]}}
+     ]
+    },
+    "horse/mounted-attack": {
+     "file": "f1-sword1-sh1-hm1-a3-f0h1c1s1-bay/horse-mounted-attack.png",
+     "w": 200,
+     "h": 136,
+     "cols": 10,
+     "origin": [25,78],
+     "planes": ["main"],
+     "frames": [
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}},
+      {"pins":{"saddle":[95,36.54]}}
+     ]
+    }
+   },
+   "baked": "2026-11-27"
+  }
+ },
+ "combos": [
+  {"name":"walking attack","legs":"walk","torso":"attack","head":"attack","sync":"own"},
+  {"name":"walk","legs":"walk","torso":"walk","head":"walk","sync":"legs"},
+  {
+   "name": "crouch walk",
+   "legs": "crouch-walk",
+   "torso": "crouch-walk",
+   "head": "crouch-walk",
+   "sync": "legs"
+  },
+  {"name":"crouched attack","legs":"crouch","torso":"attack","head":"attack","sync":"own"},
+  {
+   "name": "mounted walk",
+   "legs": "mounted-walk",
+   "torso": "mounted-walk",
+   "head": "mounted-walk",
+   "sync": "legs"
+  },
+  {
+   "name": "mounted attack",
+   "legs": "mounted-walk",
+   "torso": "mounted-attack",
+   "head": "mounted-attack",
+   "sync": "own"
+  }
+ ]
+}

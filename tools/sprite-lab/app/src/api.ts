@@ -60,5 +60,10 @@ export const api = {
   saveInterior: (id: string, file: unknown, baseHash: string) =>
     call<{ ok: true; id: string; path: string; hash: string; changed: boolean; backup: string | null }>("POST", `interiors/${encodeURIComponent(id)}/save`, { file, baseHash }),
   interiorHead: (id: string) => call<{ id: string; path: string; head: string | null; error?: string }>("GET", `interiors/${encodeURIComponent(id)}/head`),
+  // Layers tab: client/public/rig/layers/<set>/layers.json + atlases (server/layers.ts)
+  layerSets: () => call<{ set: string; looks: number; clips: number; errors: number }[]>("GET", "layers"),
+  getLayers: (set: string) => call<{ set: string; path: string; hash: string; text: string | null; file: unknown; errors: string[] }>("GET", "layers/" + encodeURIComponent(set)),
+  saveLayers: (set: string, body: { baseHash: string; file: unknown; files: Record<string, string> }) =>
+    call<{ ok: true; set: string; path: string; hash: string; written: string[]; backup: string | null }>("POST", `layers/${encodeURIComponent(set)}/save`, body),
   exportPng: (name: string, png: string) => call<{ ok: true; path: string; backup: string | null }>("POST", "exports", { name, png }),
 };
