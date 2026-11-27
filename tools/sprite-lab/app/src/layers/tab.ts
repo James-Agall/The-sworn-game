@@ -207,6 +207,7 @@ export function mountLayers(root: HTMLElement, ctx: { isActive: () => boolean; o
   function frames() {
     const lc = file.clips[pick.legs], tc = file.clips[pick.torso], hc = file.clips[headClip()];
     if (!lc || !tc || !hc) return null;
+    t = Math.max(0, t);    // rAF time stamps can precede performance.now() at Play
     const lf = Math.floor(t * lc.fps + 1e-9) % lc.frames;
     const tf = syncFrame(tc.frames, sync, lf, lc.frames, t, tc.fps);
     const hf = headClip() === pick.torso ? tf : syncFrame(hc.frames, sync, lf, lc.frames, t, hc.fps);
@@ -316,7 +317,7 @@ export function mountLayers(root: HTMLElement, ctx: { isActive: () => boolean; o
   // ------------------------------------------------------------ playback
   function tick(now: number) {
     if (!playing) return;
-    const dt = Math.min(0.1, (now - last) / 1000) * Number(speedSel.value);
+    const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)) * Number(speedSel.value);
     last = now;
     const lc = file.clips[pick.legs];
     t += dt;
