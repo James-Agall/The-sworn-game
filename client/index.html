@@ -1472,6 +1472,10 @@
       #hero-bar .hb-meter.xp { height: 5px; }
       #hero-bar .hb-fill { position: absolute; inset: 0 auto 0 0; width: 0; }
       #hb-hp { background: #3bd16f; }
+      #hero-bar .hb-meter.stam { height: 6px; }
+      #hb-stam { background: #e0b43c; width: 100%; transition: width 0.12s linear; }
+      #hb-stam.exhausted { background: #c4503c; }
+      #hb-stam.wounded { background: #9a8a6a; }
       #hb-xp { background: #f2c94c; }
       #hb-hp-text { position: absolute; inset: 0; font-size: 9px; line-height: 10px; text-align: center; color: #fff; text-shadow: 0 0 2px #000; }
       #hero-bar .hb-keys { display: flex; gap: 4px; align-items: center; }
@@ -1810,6 +1814,7 @@
     <div id="hero-bar">
       <div id="hb-name">Hero</div>
       <div class="hb-meter"><div id="hb-hp" class="hb-fill"></div><span id="hb-hp-text"></span></div>
+      <div class="hb-meter stam" title="Stamina: swings, sidesteps, spells and holding a guard spend it"><div id="hb-stam" class="hb-fill"></div></div>
       <div class="hb-meter xp"><div id="hb-xp" class="hb-fill"></div></div>
       <div class="hb-keys">
         <button class="cmd-btn" id="hb-attack" title="Swing at the nearest enemy (Space)">Attack<kbd>Space</kbd></button>

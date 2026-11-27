@@ -4230,6 +4230,7 @@ async function main() {
   const heroBarHp = document.getElementById("hb-hp")!;
   const heroBarHpText = document.getElementById("hb-hp-text")!;
   const heroBarXp = document.getElementById("hb-xp")!;
+  const heroBarStam = document.getElementById("hb-stam")!;
   const INTERACT_RANGE_TILES = 2;
   function partyCommandsOn(): boolean {
     return adventurePrefs.on && !strategyCam.active && !document.body.classList.contains("party-large") && selectedCommandable().length > 0;
@@ -4245,6 +4246,9 @@ async function main() {
     const hpWidth=`${hpFrac * 100}%`;if(heroBarHp.style.width!==hpWidth)heroBarHp.style.width=hpWidth;
     updateVitals("health",hpFrac*100,me.dead?"Fallen":`${Math.ceil(me.hp)} / ${me.maxHp}`);
     const hpText=me.dead ? "Fallen" : `${Math.ceil(me.hp)} / ${me.maxHp}`;if(heroBarHpText.textContent!==hpText)heroBarHpText.textContent=hpText;
+    const st = me.stamina, stamWidth = `${st ? Math.max(0, Math.min(1, st.cur / st.max)) * 100 : 100}%`;
+    if (heroBarStam.style.width !== stamWidth) heroBarStam.style.width = stamWidth;
+    heroBarStam.classList.toggle("exhausted", !!st?.exhausted); heroBarStam.classList.toggle("wounded", !!st?.wounded);
     const prof = heroSheetApi.heroProfile;
     const next = prof?.nextLevelXp ?? null;
     const xpFrac = prof && next !== null && next > prof.levelXp ? (prof.xp - prof.levelXp) / (next - prof.levelXp) : 1;
@@ -4367,7 +4371,8 @@ async function main() {
   const combatCues=new Graphics();combatCues.zIndex=1e7;worldLayer.addChild(combatCues);
   app.ticker.add(()=>{
     combatControls?.update();combatCues.clear();if(interiorRef.ui?.active()||strategyCam.inStrategy)return;
-    for(const p of latestPlayersForSpells)if(!p.dead&&!p.inside)drawPlayerCombat(combatCues,p,p.combat);
+    for(const p of latestPlayersForSpells)if(!p.dead&&!p.inside){drawPlayerCombat(combatCues,p,p.combat);
+      if(p.stamina&&p.id===myId){const f=Math.max(0,Math.min(1,p.stamina.cur/p.stamina.max));combatCues.rect(p.x-14,p.y+14,28,3).fill({color:0x000000,alpha:.5});combatCues.rect(p.x-14,p.y+14,28*f,3).fill({color:p.stamina.exhausted?0xc4503c:0xe0b43c,alpha:.9});}}
     for(const m of latestMobs){if(m.duel)drawDuelCue(combatCues,m.duel);if(m.kind==='darkShaman')combatCues.circle(m.x,m.y,ROLE_RULES.caller.buffRangePx).stroke({width:1,color:0x9a6bd1,alpha:.28});}
   });
   function partyCommand(cmd: "followMe" | "hold" | "shape") {
