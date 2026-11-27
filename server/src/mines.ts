@@ -2,7 +2,7 @@ import { attackSpec, combatWeapon, strikeContains, type CombatStrike } from "@co
 import {companionTargets,hurtCompanionProxy} from "./companions.js";
 import {explorationDetection,stepExplorationAlarms} from "./adventureLoot.js";
 import { stepDuel, duelLive, enemyGuardMultiplier, clearDuel } from "./duelCombat.js";
-import type { CombatDamageSource } from "./playerCombat.js";
+import { playerFacing, type CombatDamageSource } from "./playerCombat.js";
 import {explorationMap,explorationView,explorationInteract,explorationAttack,explorationSave,restoreExploration,resetExploration,explorationRescued,explorationClear,type ExplorationSave} from './adventureLoot.js';
 import {bossHit,stepBoss,bossLive,stepBossStatuses,resetBossEffects,type BossAgent} from './bossCombat.js';
 import {furnitureRoomMap} from './furniture.js';
@@ -227,8 +227,14 @@ function pickKind(r: MineRec, li: number): MobKind {
   return kinds[0].kind;
 }
 
+// Heavier kinds that appear inside camps / ruins (encounters.ts): hp, damage per blow, speed (tiles/s), cooldown ticks.
+const INTERIOR_EXTRA_STATS: Partial<Record<MobKind, { hp: number; damage: number; speed: number; cooldownTicks: number }>> = {
+  banditElite: { hp: 70, damage: 12, speed: 2, cooldownTicks: 28 },
+  armoredOrc: { hp: 80, damage: 12, speed: 1.6, cooldownTicks: 30 },
+  troll: { hp: 120, damage: 14, speed: 1.9, cooldownTicks: 32 },
+};
 function newMob(kind: MobKind, mult: number, x: number, y: number, hp?: number): MineMob | null {
-  const st = MINE_MOB_STATS[kind]??(kind==='banditClubman'?{hp:30,damage:7,speed:2.1,cooldownTicks:24}:kind==='banditArcher'?{hp:25,damage:5,speed:1.8,cooldownTicks:32}:undefined);
+  const st = MINE_MOB_STATS[kind]??(kind==='banditClubman'?{hp:30,damage:7,speed:2.1,cooldownTicks:24}:kind==='banditArcher'?{hp:25,damage:5,speed:1.8,cooldownTicks:32}:INTERIOR_EXTRA_STATS[kind]);
   if (!st) return null;
   const maxHp = Math.round(st.hp * mult);
   return {
@@ -726,8 +732,10 @@ function stepMobs(r: MineRec, li: number, inside: Player[]) {
       const range=m.kind==='banditArcher'?3.5:m.kind==='skeleton'?Math.max(1.7,MINE_MOB_REACH_TILES):MINE_MOB_REACH_TILES;
       const handled=stepDuel(m,{id:near.p.id,target:near,range,ranged:m.kind==='banditArcher',ready:m.cd<=0,scale:TILE_SIZE,
         clear:(a,b)=>clearSight(grid,a,b),cooldown:()=>{m.cd=m.cdTicks;},
-        hit:source=>biteHero(near!.p,m.damage,{...source,x:source.x+TILE_SIZE/2,y:source.y+TILE_SIZE/2}),
-        retreat:()=>{const d=Math.max(.01,near!.d),x=m.x+(m.x-near!.x)/d*m.speed*dt,y=m.y+(m.y-near!.y)/d*m.speed*dt;if(clearSight(grid,m,{x,y})){const ix=Math.round(x),iy=Math.round(y);if(ix>=0&&iy>=0&&ix<grid.map.w&&iy<grid.map.h&&!grid.solid[iy*grid.map.w+ix]){m.x=x;m.y=y;}}}});
+        hit:source=>biteHero(near!.p,m.damage*(source.mult??1),{...source,x:source.x+TILE_SIZE/2,y:source.y+TILE_SIZE/2}),
+        retreat:()=>{const d=Math.max(.01,near!.d),x=m.x+(m.x-near!.x)/d*m.speed*dt,y=m.y+(m.y-near!.y)/d*m.speed*dt;if(clearSight(grid,m,{x,y})){const ix=Math.round(x),iy=Math.round(y);if(ix>=0&&iy>=0&&ix<grid.map.w&&iy<grid.map.h&&!grid.solid[iy*grid.map.w+ix]){m.x=x;m.y=y;}}},
+        facing:playerFacing(near.p),
+        moveTo:(tx,ty)=>{const d=Math.hypot(tx-m.x,ty-m.y);if(d<.01)return;const k=Math.min(1,m.speed*dt/d),x=m.x+(tx-m.x)*k,y=m.y+(ty-m.y)*k;if(clearSight(grid,m,{x,y})){const ix=Math.round(x),iy=Math.round(y);if(ix>=0&&iy>=0&&ix<grid.map.w&&iy<grid.map.h&&!grid.solid[iy*grid.map.w+ix]){m.x=x;m.y=y;}}}});
       if(handled){m.act=duelLive(m)?.phase==='windup'?'attack':'idle';continue;}
       if(near.d<=range){m.act='idle';continue;}
     }

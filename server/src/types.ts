@@ -311,6 +311,9 @@ export interface Mob {
   melee: boolean;
   lastDamagedTick: number;
   healCooldownTicks: number;
+  // Caller role (darkShaman): ticks until its next summon; a summoned mob names the shaman that called it (it vanishes with it).
+  summonCooldownTicks?: number;
+  summonedBy?: string;
   isDeserter: boolean;
   deserterActive: boolean;
   deserterSinceTick: number;

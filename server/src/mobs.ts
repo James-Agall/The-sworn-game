@@ -1,4 +1,6 @@
 import { stepDuel, duelLive, clearDuel } from "./duelCombat.js";
+import { playerFacing } from "./playerCombat.js";
+import { ENEMY_ROLE, ROLE_RULES } from "@colony/shared/enemyCombat";
 import { worldCombatSight } from "./worldPlayerStrike.js";
 import {isWideBridge} from "@colony/shared/fortifications";
 // mobs.ts: Mob kinds, sizes, hunger marks, difficulty, targeting, building routing and the mob tick.
@@ -41,7 +43,7 @@ import {
 import { siegeEvent, takeChargeBonus, trackCharge, updateSiegeMob } from "./siege.js";
 import { clearMobTarget, mobTactic, regimentKey, tacticsEvent } from "./tactics.js";
 import { siteLeash, type SiteLeash } from "./sites.js";
-import { isRaider, raidTargetExists, startRaiderLeave, stepRaidMobToward } from "./raids.js";
+import { createRaidMob, isRaider, raidTargetExists, startRaiderLeave, stepRaidMobToward } from "./raids.js";
 import { playerMaxHp } from "./heroes.js";
 import { resetWorld } from "./saves.js";
 import { recordMobStrike } from "./net.js";
@@ -524,6 +526,31 @@ export function pickBuildingTarget(mob: Mob, wards: TileCoord[]): PickedTarget |
   return null;
 }
 
+// Caller role (shared/src/enemyCombat.ts ROLE_RULES.caller): enemies within the buff range of a living shaman hit harder, and a
+// shaman fighting a hero keeps up to summonMax goblins in the field. Killing the shaman ends the buff and dispels its goblins.
+export function callerBuffMult(mob: Mob): number {
+  if (mob.kind === "darkShaman") return 1;
+  const r = ROLE_RULES.caller;
+  for (const o of mobs.values()) if (o.kind === "darkShaman" && o.hp > 0 && Math.hypot(o.x - mob.x, o.y - mob.y) <= r.buffRangePx) return r.buffMult;
+  return 1;
+}
+function stepCaller(mob: Mob) {
+  if (mob.targetType !== "player" || !mob.targetId) return;
+  const p = players.get(mob.targetId);
+  if (!p || p.dead || p.interior || Math.hypot(p.x - mob.x, p.y - mob.y) > ROLE_RULES.caller.summonRangePx) return;
+  const r = ROLE_RULES.caller;
+  if (mob.summonCooldownTicks === undefined) mob.summonCooldownTicks = r.summonFirstTicks;
+  if (mob.summonCooldownTicks > 0) { mob.summonCooldownTicks--; return; }
+  let alive = 0;
+  for (const o of mobs.values()) if (o.summonedBy === mob.id && o.hp > 0) alive++;
+  mob.summonCooldownTicks = r.summonEveryTicks;
+  if (alive >= r.summonMax) return;
+  const a = Math.atan2(p.y - mob.y, p.x - mob.x) + (alive ? 0.9 : -0.9);
+  const m = createRaidMob(r.summonKind, tileOfPixel(mob.x, mob.y), "", false);
+  Object.assign(m, { x: mob.x + Math.cos(a) * TILE_SIZE, y: mob.y + Math.sin(a) * TILE_SIZE, groupId: null, passive: false, summonedBy: mob.id, targetType: "player", targetId: p.id });
+  mobs.set(m.id, m);
+}
+
 // One straight step directly away from (fx, fy); stays put if that would enter a solid tile.
 export function stepMobAwayFrom(mob: Mob, fx: number, fy: number, dt: number) {
   mob.path = [];
@@ -571,6 +598,9 @@ export function updateMob(mob: Mob, dt: number) {
     mob.hp = Math.min(mob.maxHp, mob.hp + TROLL_REGEN_PER_TICK);
   }
 
+  // Caller role: a summoned mob is dispelled with the shaman that called it.
+  if (mob.summonedBy && !mobs.get(mob.summonedBy)) { mobs.delete(mob.id); clearDuel(mob); return; }
+  if (mob.kind === "darkShaman") stepCaller(mob);
   // Runs ahead of target resolution (not after it) so the `if (!targetPos) return` below can't
   // skip it; it's independent of the shaman's own attack either way.
   if (mob.kind === "darkShaman") {
@@ -737,11 +767,11 @@ export function updateMob(mob: Mob, dt: number) {
     if(p&&!p.dead&&!p.interior){
       const duel=duelLive(mob);
       // Preserve the engagement ring while enemies wait. Only the committed swing/recovery holds still.
-      if(slot&&(!duel||duel.phase==='guard')&&Math.hypot(slot.x-mob.x,slot.y-mob.y)>2)stepRaidMobToward(mob,slot.x,slot.y,mob.speed,dt);
+      if(slot&&ENEMY_ROLE[mob.kind]!=='flanker'&&(!duel||duel.phase==='guard')&&Math.hypot(slot.x-mob.x,slot.y-mob.y)>2)stepRaidMobToward(mob,slot.x,slot.y,mob.speed,dt);
       if(mob.attackCooldownTicks>0)mob.attackCooldownTicks--;
       if(stepDuel(mob,{id:p.id,target:p,range:["skeleton","townGuard"].includes(mob.kind)?Math.max(mob.range,TILE_SIZE*1.8):mob.range,ranged:!mob.melee,ready:mob.attackCooldownTicks<=0,scale:1,
         clear:worldCombatSight,cooldown:()=>{mob.attackCooldownTicks=MOB_ATTACK_COOLDOWN_TICKS;},
-        retreat:()=>stepMobAwayFrom(mob,p.x,p.y,dt),hit:source=>{state.pendingEffects.push({fromX:mob.x,fromY:mob.y,toX:p.x,toY:p.y,melee:mob.melee});let blow=mob.damage*fatigueDamageMultOnMob(mob);
+        retreat:()=>stepMobAwayFrom(mob,p.x,p.y,dt),moveTo:(x,y)=>{mob.path=[];stepRaidMobToward(mob,x,y,mob.speed,dt);},facing:playerFacing(p),hit:source=>{state.pendingEffects.push({fromX:source.x,fromY:source.y,toX:p.x,toY:p.y,melee:mob.melee});let blow=mob.damage*fatigueDamageMultOnMob(mob)*(source.mult??1)*callerBuffMult(mob);
           if(mob.kind==='goblinRider'){const bonus=takeChargeBonus(mob);blow*=bonus;if(bonus>1){mob.withdrawUntilTick=state.cycleTick+GOBLIN_RIDER_WITHDRAW_TICKS;mob.withdrawFromX=p.x;mob.withdrawFromY=p.y;}}
           const before=p.hp;damagePlayer(p,blow,false,{...source,heavy:source.heavy||mob.kind==='ogre'||mob.kind==='troll'});
           if(mob.kind==='giantSpider'&&p.hp<before){p.poisonTicksRemaining=POISON_DURATION_TICKS;p.poisonDamagePerTick=POISON_DAMAGE_PER_TICK;}

@@ -1,4 +1,5 @@
 import { TILE_SIZE, type MobKind } from './protocol.js';
+import type { EnemyRole, TelegraphShape } from './enemyCombat.js';
 
 export type CombatWeapon = 'unarmed' | 'sword' | 'axe' | 'spear' | 'bow';
 export interface CombatStrike {
@@ -10,7 +11,7 @@ export interface CombatLive {
   phase: 'charge' | 'windup' | 'recovery' | 'guard' | 'dodge' | 'ready';
   angle: number; progress: number; heavy: boolean; weapon: CombatWeapon;
   dodgeCooldown: number; counter?: boolean;
-  feedback?: 'block' | 'parry' | 'guardBreak';
+  feedback?: 'block' | 'parry' | 'guardBreak' | 'dodge';
 }
 export type DuelStyle = 'reckless' | 'defender' | 'keeper' | 'archer';
 export interface DuelLive {
@@ -18,12 +19,25 @@ export interface DuelLive {
   x: number; y: number; angle: number; reach: number; progress: number;
   // Ticks left in this phase and the phase's total length (readable timing for players, clients and the simulator).
   left: number; total: number;
+  // The attack being wound up / recovered from (shape drives the ground telegraph) and the enemy's role.
+  attack?: { id: string; shape: TelegraphShape; heavy: boolean; arc?: number; width?: number; radius?: number; offset?: number };
+  role?: EnemyRole;
+  // Projectiles in flight (bolts released by this enemy), px in the same space as x / y.
+  shots?: { x: number; y: number; angle: number; heavy: boolean; speed: number; width: number }[];
 }
 export const COMBAT_CHARGE_TICKS = 8;
 export const COMBAT_MAX_CHARGE_TICKS = 22;
 export const COMBAT_BUFFER_TICKS = 3;
 export const COMBAT_DODGE_TICKS = 4;
 export const COMBAT_DODGE_COOLDOWN = 30;
+// Sidestep i-frames: the hero cannot be hurt by any enemy blow, bolt or slam from the moment the sidestep starts for this
+// many ticks (the sidestep itself moves for COMBAT_DODGE_TICKS). A dodge pressed up to this many ticks before an impact
+// negates it; pressed later, or earlier, it only helps by moving the hero out of the committed shape.
+export const COMBAT_DODGE_IFRAME_TICKS = 5;
+// Stamina hook (PHASE B stub: every cost is 0 and nothing reads a stamina pool yet). playerCombat.ts calls
+// combatStaminaCost() at each action so a later stamina / miss-recovery rule only has to change this table.
+export const COMBAT_STAMINA_COST = { light: 0, heavy: 0, dodge: 0, guardHoldPerTick: 0, missRecoveryTicks: 0 } as const;
+export const combatStaminaCost = (action: keyof typeof COMBAT_STAMINA_COST): number => COMBAT_STAMINA_COST[action];
 export function combatWeapon(kind?: string): CombatWeapon {
   return kind === 'sword' || kind === 'axe' || kind === 'spear' || kind === 'bow' ? kind : 'unarmed';
 }
@@ -58,8 +72,14 @@ export function duelStyle(kind: MobKind, ranged=false):DuelStyle {
 }
 // Does an enemy's committed wind-up (as broadcast in DuelLive) hit a target standing at `at`? Same geometry the server
 // resolves at impact (duelCombat.stepDuel), exposed so clients, tests and the combat simulator read telegraphs identically.
-export function duelThreatens(d: Pick<DuelLive,'style'|'x'|'y'|'angle'|'reach'>, at:{x:number;y:number}, radius=8):boolean {
-  const s=attackSpec(d.style==='archer'?'bow':d.style==='keeper'?'spear':d.style==='defender'?'axe':'sword',false,false,d.angle);
-  s.reach=d.reach;s.arc=d.style==='reckless'?1.6:1.2;s.width=d.style==='keeper'?8:6;
-  return strikeContains(s,{x:d.x,y:d.y},at,radius);
+export function duelThreatens(d: Pick<DuelLive,'style'|'x'|'y'|'angle'|'reach'|'attack'>, at:{x:number;y:number}, radius=8):boolean {
+  const a = d.attack;
+  if (a?.shape === 'circle') {
+    const cx = d.x + Math.cos(d.angle) * (a.offset ?? 0), cy = d.y + Math.sin(d.angle) * (a.offset ?? 0);
+    return Math.hypot(at.x - cx, at.y - cy) <= (a.radius ?? 0) + radius;
+  }
+  const line = a ? a.shape === 'line' || a.shape === 'bolt' : d.style === 'archer' || d.style === 'keeper';
+  const s = attackSpec(line ? 'spear' : 'sword', false, false, d.angle);
+  s.reach = d.reach; s.arc = a?.arc ?? (d.style === 'reckless' ? 1.6 : 1.2); s.width = a?.width ?? (d.style === 'keeper' ? 8 : 6);
+  return strikeContains(s, { x: d.x, y: d.y }, at, radius);
 }

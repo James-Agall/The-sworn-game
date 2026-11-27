@@ -1,5 +1,5 @@
 import { attackSpec, combatWeapon, facingPoint, COMBAT_BUFFER_TICKS, COMBAT_CHARGE_TICKS, COMBAT_MAX_CHARGE_TICKS,
-  COMBAT_DODGE_TICKS, COMBAT_DODGE_COOLDOWN, type CombatLive, type CombatStrike } from '@colony/shared/combatRules';
+  COMBAT_DODGE_TICKS, COMBAT_DODGE_COOLDOWN, COMBAT_DODGE_IFRAME_TICKS, combatStaminaCost, type CombatLive, type CombatStrike } from '@colony/shared/combatRules';
 import { PLAYER_SPEED, TILE_SIZE, type ClientMessage } from '@colony/shared/protocol';
 import type { Player } from './types.js';
 import { state } from './state.js';
@@ -13,7 +13,7 @@ import {adventureStrike,hasAdventureTrait} from "@colony/shared/expeditions";
 interface Attack { spec:CombatStrike; start:number; contact:number; end:number; hit:boolean; weaponId:string; damageMult:number }
 interface Runtime {
   context:string; angle:number; aimAt:number; chargeAt?:number; chargeWeapon?:string; attack?:Attack;
-  guard:boolean; guardAt:number; parryReady:number; dodgeUntil:number; dodgeReady:number; dodgeX:number; dodgeY:number;
+  guard:boolean; guardAt:number; parryReady:number; dodgeUntil:number; iframeUntil:number; dodgeReady:number; dodgeX:number; dodgeY:number;
   counterUntil:number; buffered?:{heavy:boolean;angle:number;until:number}; feedback?:CombatLive['feedback']; feedbackUntil:number;
   lastX:number;lastY:number;velocityX:number;velocityY:number;
 }
@@ -24,7 +24,7 @@ const position=(p:Player)=>p.interior??p;
 const weaponId=(p:Player)=>heroProfileOf(p).equipment.weapon?.id??'unarmed';
 function get(p:Player):Runtime {
   const key=context(p);let s=runtime.get(p);
-  if(!s||s.context!==key){p.adventureSneak=false;const at=position(p);s={context:key,angle:0,aimAt:-100,guard:false,guardAt:-100,parryReady:0,dodgeUntil:0,dodgeReady:0,dodgeX:0,dodgeY:0,counterUntil:0,feedbackUntil:0,lastX:at.x,lastY:at.y,velocityX:0,velocityY:0};runtime.set(p,s);}
+  if(!s||s.context!==key){p.adventureSneak=false;const at=position(p);s={context:key,angle:0,aimAt:-100,guard:false,guardAt:-100,parryReady:0,dodgeUntil:0,iframeUntil:0,dodgeReady:0,dodgeX:0,dodgeY:0,counterUntil:0,feedbackUntil:0,lastX:at.x,lastY:at.y,velocityX:0,velocityY:0};runtime.set(p,s);}
   return s;
 }
 export function resetPlayerCombat(){runtime=new WeakMap();}
@@ -71,7 +71,7 @@ export function handleCombatInput(p:Player,msg:Extract<ClientMessage,{type:'comb
   }else if(msg.action==='dodge'){
     if(!p.interior&&isMounted(p)||s.dodgeReady>now||s.attack||s.chargeAt!==undefined)return;
     const d=Math.hypot(p.input.dx,p.input.dy),a=d?Math.atan2(p.input.dy,p.input.dx):s.angle+Math.PI/2;
-    s.dodgeX=Math.cos(a);s.dodgeY=Math.sin(a);s.dodgeUntil=now+COMBAT_DODGE_TICKS;s.dodgeReady=now+COMBAT_DODGE_COOLDOWN-(hasAdventureTrait(heroProfileOf(p).equipment,"wayfarer")?4:0);s.guard=false;
+    s.dodgeX=Math.cos(a);s.dodgeY=Math.sin(a);s.dodgeUntil=now+COMBAT_DODGE_TICKS;s.iframeUntil=now+COMBAT_DODGE_IFRAME_TICKS;void combatStaminaCost('dodge');s.dodgeReady=now+COMBAT_DODGE_COOLDOWN-(hasAdventureTrait(heroProfileOf(p).equipment,"wayfarer")?4:0);s.guard=false;
   }
 }
 export function stepPlayerCombat(p:Player){
@@ -95,14 +95,21 @@ export function combatMotion(p:Player):{dx:number;dy:number;mult:number}{
   const s=get(p);if(s.dodgeUntil>clock())return{dx:s.dodgeX,dy:s.dodgeY,mult:2.5};
   return{...p.input,mult:(p.adventureSneak&&p.interior?.templateId==='mine'?.55:1)*(s.guard?.48:s.chargeAt!==undefined?.65:s.attack?(s.attack.spec.mounted?.88:.72):1)};
 }
-export interface CombatDamageSource {x:number;y:number;heavy?:boolean;parry?:()=>void;unblockable?:boolean}
+export interface CombatDamageSource {x:number;y:number;heavy?:boolean;parry?:()=>void;unblockable?:boolean;mult?:number}
+// The hero's current aim / facing angle (enemy flankers read it to find the hero's back).
+export function playerFacing(p:Player):number{return get(p).angle;}
 export function defendPlayer(p:Player,amount:number,source?:CombatDamageSource):number {
-  if(!source||source.unblockable)return amount;
+  if(!source)return amount;
   const s=get(p),now=clock();
+  // Sidestep i-frames beat every enemy blow, bolt and slam (even an unblockable one): this is the counter to a telegraph.
+  if(now<s.iframeUntil){s.feedback='dodge';s.feedbackUntil=now+6;return 0;}
+  if(source.unblockable)return amount;
   if(!s.guard||heroProfileOf(p).equipment.offhand?.kind!=='shield'||!facingPoint(s.angle,position(p),source,1.15))return amount;
   s.feedbackUntil=now+6;
-  if(source.heavy){s.guard=false;s.feedback='guardBreak';p.attackCooldownTicks=Math.max(p.attackCooldownTicks,6);return amount*.8;}
-  if(now-s.guardAt<=4+(hasAdventureTrait(heroProfileOf(p).equipment,"steady")?1:0)){s.feedback='parry';s.counterUntil=now+(hasAdventureTrait(heroProfileOf(p).equipment,'counter')?26:18);source.parry?.();return 0;}
+  const parryWindow=now-s.guardAt<=4+(hasAdventureTrait(heroProfileOf(p).equipment,"steady")?1:0);
+  // A well-timed guard parries even a heavy blow (the enemy staggers, long enough to punish); a late one is smashed.
+  if(source.heavy&&!parryWindow){s.guard=false;s.feedback='guardBreak';p.attackCooldownTicks=Math.max(p.attackCooldownTicks,6);return amount*.8;}
+  if(parryWindow){s.feedback='parry';s.counterUntil=now+(hasAdventureTrait(heroProfileOf(p).equipment,'counter')?26:18);source.parry?.();return 0;}
   s.feedback='block';return amount*.4;
 }
 export function playerCombatLive(p:Player):CombatLive|undefined {
