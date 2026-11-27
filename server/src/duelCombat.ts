@@ -13,10 +13,10 @@ interface Duel {
   style:DuelStyle;phase:'windup'|'recovery'|'stagger'|'guard';start:number;end:number;
   x:number;y:number;angle:number;reach:number;targetId:string;ready:number;scale:number;attack:EnemyAttack;
 }
-interface Memo {attacks:number;orbit:number;shots:Shot[]}
+interface Memo {attacks:number;orbit:number;shots:Shot[];scale:number}
 let duels=new WeakMap<Enemy,Duel>();
 let memos=new WeakMap<Enemy,Memo>();
-const memoOf=(e:Enemy)=>{let m=memos.get(e);if(!m){m={attacks:0,orbit:0,shots:[]};memos.set(e,m);}return m;};
+const memoOf=(e:Enemy)=>{let m=memos.get(e);if(!m){m={attacks:0,orbit:0,shots:[],scale:1};memos.set(e,m);}return m;};
 export function clearDuel(e:Enemy){duels.delete(e);}
 export function resetDuels(){duels=new WeakMap();memos=new WeakMap();}
 interface DuelHooks {
@@ -58,7 +58,7 @@ function stepShots(e:Enemy,h:DuelHooks){
 export function stepDuel(e:Enemy,h:DuelHooks):boolean {
   const now=state.spellTick,style=duelStyle(e.kind,h.ranged),role=ENEMY_ROLE[e.kind],distance=Math.hypot(e.x-h.target.x,e.y-h.target.y);
   const moves:EnemyMoves=enemyMoves(e.kind,style),memo=memoOf(e);
-  stepShots(e,h);
+  memo.scale=h.scale;stepShots(e,h);
   let d=duels.get(e);
   if(d&&d.targetId!==h.id){duels.delete(e);d=undefined;}
   const fleeing=(role==='archer'||role==='caller')&&distance<h.range*ROLE_RULES.archer.fleeFraction;
@@ -127,7 +127,7 @@ export function duelLive(e:Enemy):DuelLive|undefined {
   const d=duels.get(e),m=memos.get(e);if(e.hp<=0)return;
   if(!d&&!m?.shots.length)return;
   const shots=m?.shots.length?m.shots.map(s=>({x:Math.round(s.x),y:Math.round(s.y),angle:s.angle,heavy:s.attack.damageMult>1,speed:s.attack.speed??12,width:s.attack.width??6})):undefined;
-  if(!d)return{phase:'recovery',style:duelStyle(e.kind,true),x:e.x,y:e.y,angle:0,reach:0,progress:1,left:0,total:1,role:ENEMY_ROLE[e.kind],shots};
+  if(!d)return{phase:'recovery',style:duelStyle(e.kind,true),x:e.x*m!.scale,y:e.y*m!.scale,angle:0,reach:0,progress:1,left:0,total:1,role:ENEMY_ROLE[e.kind],shots};
   const a=d.attack;
   return{phase:d.phase,style:d.style,x:d.x,y:d.y,angle:d.angle,reach:d.reach,progress:Math.max(0,Math.min(1,(state.spellTick-d.start)/Math.max(1,d.end-d.start))),left:Math.max(0,d.end-state.spellTick),total:Math.max(1,d.end-d.start),
     attack:{id:a.id,shape:a.shape,heavy:a.damageMult>1,...(a.arc!==undefined?{arc:a.arc}:{}),...(a.width!==undefined?{width:a.width}:{}),...(a.radius!==undefined?{radius:a.radius}:{}),...(a.offset!==undefined?{offset:a.offset}:{})},role:ENEMY_ROLE[e.kind],...(shots?{shots}:{})};
