@@ -17,7 +17,7 @@ const AREA_ART_DIRS = ["structure", "regions-v2", "regions-v3", "regions-v4", "t
 const AREA_ART_FILES = ["autumn/frames/square-terrain/cobble-rugs-07.png"];
 
 /** A scratch Lab root with client/public/rig copied in (and optionally the hero frames the rig pages load). */
-export async function scratchRoot(opts: { sprites?: boolean; templates?: boolean; areaArt?: boolean } = {}): Promise<string> {
+export async function scratchRoot(opts: { sprites?: boolean; templates?: boolean; areaArt?: boolean; heroNpc?: boolean } = {}): Promise<string> {
   const dir = await mkdtemp(path.join(os.tmpdir(), "sprite-lab-test-"));
   await mkdir(path.join(dir, "client", "public"), { recursive: true });
   await cp(path.join(PUBLIC, "rig"), path.join(dir, "client", "public", "rig"), { recursive: true });
@@ -36,6 +36,8 @@ export async function scratchRoot(opts: { sprites?: boolean; templates?: boolean
     }
     for (const f of AREA_ART_FILES) { await mkdir(path.dirname(path.join(dst, f)), { recursive: true }); await cp(path.join(src, f), path.join(dst, f)); }
   }
+  // Layers tab: the game rig's loader (client/src/heroRig.ts loadHeroRig) also preloads the NPC hero sheets (12 MB)
+  if (opts.heroNpc) await cp(path.join(PUBLIC, "sprites", "hero-npc"), path.join(dir, "client", "public", "sprites", "hero-npc"), { recursive: true });
   if (opts.sprites) {
     const heroes = path.join("sprites", "autumn", "frames", "heroes");
     await cp(path.join(PUBLIC, heroes), path.join(dir, "client", "public", heroes), { recursive: true });

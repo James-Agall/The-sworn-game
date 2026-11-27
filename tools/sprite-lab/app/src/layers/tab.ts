@@ -76,7 +76,8 @@ export function mountLayers(root: HTMLElement, ctx: { isActive: () => boolean; o
   const zoomSel = sel("ly-zoom", [["0", "fit"], ["1", "1x"], ["2", "2x"], ["4", "4x"], ["8", "8x"]], "4", () => applyZoom());
   const tint = chk("ly-tint", "tint layers", () => render());
   const pinsChk = chk("ly-pins", "pins", () => render(), true);
-  const refSel = sel("ly-ref", [["none", "no reference"], ["ghost", "full rig: ghost"], ["side", "full rig: side by side"], ["diff", "pixel diff vs full rig"]], "none", () => render());
+  const refSel = sel("ly-ref", [["none", "no reference"], ["ghost", "full rig: ghost"], ["side", "full rig: side by side"], ["diff", "pixel diff vs full rig"]], "none",
+    () => { render(); if (refSel.value !== "none") ensureRig().then(render, (e) => toast((e as Error).message, "err")); });
   const dirtyDot = el("span", { class: "dirty", id: "ly-dirty", title: "Unsaved layers.json changes (nudges, combos)" });
   const saveBtn = el("button", { class: "primary", id: "ly-save", text: "Save", title: "Save layers.json (nudges, combos) (Ctrl+S)", onclick: () => save() });
   const toolbar = el("div", { class: "toolbar" },
@@ -128,7 +129,7 @@ export function mountLayers(root: HTMLElement, ctx: { isActive: () => boolean; o
     };
     if (!visual.shield) visual.shieldTier = 0;
     refreshLists();
-    loadAtlases();
+    if (ctx.isActive()) loadAtlases();
   }
   function showLook(v: LookVisual) {
     weaponSel.value = v.weapon; wtierSel.value = String(Math.max(1, v.weaponTier)); shieldSel.value = String(v.shield ? v.shieldTier : 0); helmSel.value = String(v.helmet ? v.helmTier : 0);
@@ -495,13 +496,14 @@ export function mountLayers(root: HTMLElement, ctx: { isActive: () => boolean; o
         which === "defaults" ? DEFAULT_LOOKS : which === "starter" ? STARTER_LOOKS : [], (m) => { status.textContent = m; if (progress) console.log(m); }),
       setLook: (v: LookVisual) => { showLook(v); render(); },
       setPick: (p: Partial<Record<BodyLayer, string>>, frame?: number) => { Object.assign(pick, p); syncToggles(); refreshLists(); if (frame !== undefined) { const lc = file.clips[pick.legs]; t = (frame + 0.5) / lc.fps; } render(); },
-      /** composite-vs-full-rig difference (tol 0 / 8 / 32) for matched poses of the current look */
-      measure: (clip: string, tol = 8) => {
+      /** baked layers (without nudges) vs the full-rig frames, every frame of `clip` stacked as a matched pair */
+      measure: async (clip: string, tol = 8) => {
+        await ensureRig(); await loadAtlases();
         const lk = look(), c = file.clips[clip];
         if (!lk || !c) throw new Error("not baked / no clip");
         let total = 0, differ = 0, max = 0;
         for (let f = 0; f < c.frames; f++) {
-          const placed = placeLayers(lk, { legs: { clip, frame: f }, torso: { clip, frame: f }, head: { clip, frame: f } })!;
+          const placed = placeLayers({ ...lk, nudges: undefined }, { legs: { clip, frame: f }, torso: { clip, frame: f }, head: { clip, frame: f } })!;
           const ref = bakePose(lk.visual, c, f).full, d = diffImages(composite(file.stack, placed, (p) => atlasImg.get(p.atlas.file) ?? null, ref.w, ref.h), ref, tol);
           total += d.total; differ += d.differ; max = Math.max(max, d.max);
         }
