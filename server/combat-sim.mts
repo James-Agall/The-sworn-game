@@ -12,7 +12,8 @@
 // Every fight is deterministic from (encounter, policy, tier, run): Math.random is replaced by a seeded generator.
 import { TileType as T, HungerMark } from '@colony/shared/protocol';
 import { duelThreatens, COMBAT_CHARGE_TICKS, COMBAT_BUFFER_TICKS } from '@colony/shared/combatRules';
-import { state, players, mobs, wildlife, gates, colonists, attackerSlots, mobsAttackingThisTick } from './src/state.js';
+import { state, players, mobs, wildlife, gates, colonists, attackerSlots, slotClaims, chargeCycle, mobsWithoutRoute, mobsAttackingThisTick } from './src/state.js';
+import { pruneSlotClaims } from './src/combat.js';
 import { markTileRegistryStale } from './src/chunks.js';
 import { heroProfileOf, recomputeHeroProfile } from './src/heroes.js';
 import { createRaidMob } from './src/raids.js';
@@ -75,7 +76,7 @@ const hasShield = () => prof.equipment.offhand?.kind === 'shield';
 
 function setup(enc: string, tier: number, seed: number) {
   rng = mulberry32(seed);
-  resetPlayerCombat(); resetDuels(); mobs.clear(); wildlife.clear(); gates.clear(); attackerSlots.clear(); mobsAttackingThisTick.clear();
+  resetPlayerCombat(); resetDuels(); mobs.clear(); wildlife.clear(); gates.clear(); attackerSlots.clear(); slotClaims.clear(); chargeCycle.clear(); mobsWithoutRoute.clear(); mobsAttackingThisTick.clear();
   state.tiles.fill(T.Empty); markTileRegistryStale(); state.spellTick = 1000; state.cycleTick = 1000 + 200;
   gear(tier);
   Object.assign(p, { x: CX, y: CY, hp: prof.stats.maxHp, dead: false, attackCooldownTicks: 0, input: { dx: 0, dy: 0 }, interior: undefined, poisonTicksRemaining: 0 });
@@ -107,8 +108,10 @@ function runFight(enc: string, policy: Policy, tier: number, seed: number): Resu
     stepPlayerCombat(p);
     const hp0 = p.hp;
     for (const m of [...mobs.values()]) if (m.hp > 0) updateMob(m, DT);
+    if (process.env.SIM_TRACE === '2') console.log(`t=${t} p=${p.x.toFixed(0)},${p.y.toFixed(0)} L=${playerCombatLive(p)?.phase} ${[...mobs.values()].map(m => `${m.kind}@${m.x.toFixed(0)},${m.y.toFixed(0)} cd${m.attackCooldownTicks} ${(duelLive(m) as any)?.phase}`).join(' | ')}`);
     if (process.env.SIM_TRACE && p.hp < hp0) console.log(`t=${t} hp ${hp0.toFixed(1)}->${p.hp.toFixed(1)} phase=${playerCombatLive(p)?.phase} n=${mobs.size} foes=${foes.map(m => m.kind + ':' + (duelLive(m) as any)?.phase + ':' + (duelLive(m) as any)?.attack?.id).join(',')}`);
     separateBodies();
+    if (state.cycleTick % 20 === 0) pruneSlotClaims();
   }
   const dead = p.dead || p.hp <= 0, won = !dead && !aliveFoes().length;
   return { won, died: dead, timeout: !won && !dead, ticks: t, hpLostPct: dead ? 100 : Math.max(0, (maxHp - p.hp) / maxHp * 100) };
@@ -134,66 +137,65 @@ const kite: Policy = ({ foes }) => {
 };
 
 // The skilled player reads DuelLive exactly as a human reads the on-screen telegraph (phase, ticks left, committed shape).
+// Rules of thumb it follows: never start a swing that would still be in its recovery when a telegraph lands on it (a swing
+// locks out the sidestep and the guard); sidestep (i-frames) a heavy blow, parry a light one when it holds a shield; walk out
+// of a bolt's lane; punish a recovering or staggered enemy; charge a heavy blow into a raised guard and go round it.
 const REACT_JITTER = 1; // +/- ticks of human timing error
+const SWING_TICKS = 11; // light sword swing, windup + recovery (+1)
 const skilled: Policy = ({ foes, rand, mem, now, tier }) => {
   const L = playerCombatLive(p);
   const duels = foes.map(m => ({ m, d: duelLive(m) as any })).filter(x => x.d);
-  const threats = duels.filter(x => x.d.phase === 'windup' && x.d.attack?.shape !== 'bolt' && x.d.left <= 4 + REACT_JITTER && duelThreatens(x.d, p, 6));
-  // projectiles in flight: sidestep out of the lane (walk), or dodge when one is about to land
-  let lane: { eta: number; ang: number } | undefined;
+  if (mem.guardUntil && now >= mem.guardUntil) { press('guard', 0, false); mem.guardUntil = 0; }
+  // projectiles in flight: step out of the lane (walk), or sidestep when one is about to land
+  let lane: { eta: number; ang: number; perp: number; w: number } | undefined;
   for (const x of duels) for (const sh of (x.d.shots ?? [])) {
     const dx = p.x - sh.x, dy = p.y - sh.y, along = dx * Math.cos(sh.angle) + dy * Math.sin(sh.angle), perp = -dx * Math.sin(sh.angle) + dy * Math.cos(sh.angle);
-    if (along > -4 && Math.abs(perp) <= sh.width + 10 && along / sh.speed <= 9 && (!lane || along / sh.speed < lane.eta)) lane = { eta: along / sh.speed, ang: sh.angle };
+    if (along > -4 && Math.abs(perp) <= sh.width + 10 && along / sh.speed <= 9 && (!lane || along / sh.speed < lane.eta)) lane = { eta: along / sh.speed, ang: sh.angle, perp, w: sh.width };
   }
-  for (const x of duels) if (x.d.phase === 'windup' && x.d.attack?.shape === 'bolt' && x.d.left <= 6 && duelThreatens(x.d, p, 8) && (!lane || x.d.left < lane.eta)) lane = { eta: x.d.left + dist(x.m, p) / 12, ang: x.d.angle };
-  if (lane && L?.phase !== 'dodge') {
-    if (lane.eta <= 2 && (L?.dodgeCooldown ?? 0) <= 0) { const a = lane.ang + Math.PI / 2 * (mem.side = -(mem.side ?? 1)); p.input = { dx: Math.cos(a), dy: Math.sin(a) }; press('cancel'); press('dodge', lane.ang); return; }
-    if (!threats.length) { const a = lane.ang + Math.PI / 2 * (mem.laneSide ??= (rand() < .5 ? 1 : -1)); p.input = { dx: Math.cos(a), dy: Math.sin(a) }; if (L?.phase === 'charge') press('cancel'); return; }
-  } else mem.laneSide = undefined;
-  // 1. react to a telegraph that is about to land on me
-  const imminent = threats.sort((a, b) => a.d.left - b.d.left)[0];
-  const jitter = (mem.jit ??= {}); const key = imminent?.m.id + ':' + imminent?.d.total + ':' + (imminent?.d.left > 0 ? '' : '');
-  if (imminent) {
-    const d = imminent.d, heavy = !!d.heavy || d.total >= 14, id = imminent.m.id;
-    if (jitter[id] === undefined || now - (mem.jitAt?.[id] ?? 0) > 40) { (mem.jitAt ??= {})[id] = now; jitter[id] = Math.round((rand() - .5) * 2 * REACT_JITTER); }
-    const lead = (hasShield() && !heavy) ? 2 : 2; // guard raised 2 ticks before impact (parry window is 4 ticks); dodge likewise
-    if (d.left <= lead + jitter[id]) {
-      if (L?.phase !== 'dodge' && L?.phase !== 'guard') {
-        if (hasShield() && !heavy) { press('cancel'); press('guard', ang(p, imminent.m), true); mem.guardUntil = now + 6; return; }
-        if ((L?.dodgeCooldown ?? 0) <= 0) {
-          const a = d.angle + Math.PI / 2 * (mem.side = -(mem.side ?? 1));
-          p.input = { dx: Math.cos(a), dy: Math.sin(a) }; press('cancel'); press('dodge', ang(p, imminent.m)); return;
-        }
-      }
+  const threats = duels.filter(x => x.d.phase === 'windup' && x.d.attack?.shape !== 'bolt' && duelThreatens(x.d, p, 10)).sort((a, b) => a.d.left - b.d.left);
+  const imminent = threats[0];
+  const busy = L?.phase === 'windup' || L?.phase === 'recovery';
+  if (L?.phase === 'dodge') return;
+  if (lane && !busy && L?.phase !== 'guard') {
+    if (lane.eta <= 2.5 && (L?.dodgeCooldown ?? 0) <= 0) { const a = lane.ang + Math.PI / 2 * Math.sign(lane.perp || 1); p.input = { dx: Math.cos(a), dy: Math.sin(a) }; press('cancel'); press('dodge', lane.ang); return; }
+    if (!imminent) { const a = lane.ang + Math.PI / 2 * Math.sign(lane.perp || 1); p.input = { dx: Math.cos(a), dy: Math.sin(a) }; if (L?.phase === 'charge') press('cancel'); return; }
+  }
+  if (imminent && !busy) {
+    const d = imminent.d, id = imminent.m.id, heavy = d.attack?.heavy, jit = ((mem.jit ??= {})[id + ':' + Math.floor(d.left + now - d.total)] ??= Math.round((rand() - .5) * 2 * REACT_JITTER));
+    if (d.left <= 2 + jit) {
+      const canDodge = (L?.dodgeCooldown ?? 0) <= 0 && L?.phase !== 'guard';
+      if (hasShield() && L?.phase !== 'guard' && (!heavy || !canDodge)) { press('cancel'); press('guard', ang(p, imminent.m), true); mem.guardUntil = now + 6; return; }
+      if (canDodge) { const a = d.angle + Math.PI / 2 * (mem.side = -(mem.side ?? 1)); p.input = { dx: Math.cos(a), dy: Math.sin(a) }; press('cancel'); press('dodge', ang(p, imminent.m)); return; }
+    } else if (d.left <= SWING_TICKS + 1 && L?.phase !== 'guard') { // too late to start a swing: hold still and wait for the moment
+      if (L?.phase === 'charge') press('cancel');
+      p.input = { dx: 0, dy: 0 }; return;
     }
   }
-  if (mem.guardUntil && now < mem.guardUntil) return; // holding the parry
-  if (mem.guardUntil && now >= mem.guardUntil) { press('guard', 0, false); mem.guardUntil = 0; }
-  if (L?.phase === 'dodge') return;
-  // 2. choose a victim: callers, then archers, then the weakest
+  if (mem.guardUntil) return; // holding the parry
+  // bait: do not start a swing while a melee enemy that can strike me is about to commit its wind-up (the swing would lock out
+  // the sidestep); wait for its telegraph, sidestep it, then punish the recovery
+  const baiter = foes.filter(m => m.melee && !duelLive(m) && m.attackCooldownTicks <= 3 && dist(m, p) < m.range + 6).sort((x, y) => dist(x, p) - dist(y, p))[0];
+  if (!busy && L?.phase !== 'charge' && baiter) { p.input = { dx: 0, dy: 0 }; return; } // it is committing now: wait for the telegraph
+  // after a swing, give ground (the sword outreaches most melee enemies)
+  if (L?.phase === 'recovery') { const n = foes.filter(m => m.melee).sort((x, y) => dist(x, p) - dist(y, p))[0]; if (n && dist(n, p) < 60) { const away = ang(n, p); p.input = { dx: Math.cos(away), dy: Math.sin(away) }; return; } }
+  // choose a victim: callers, then archers, then the nearest
   const prio = (m: Mob) => (m.kind === 'darkShaman' ? 0 : !m.melee ? 1 : 2) * 1000 + dist(m, p) + (m.hp / m.maxHp) * 10;
-  const near = foes.filter(m => dist(m, p) < 140);
-  const pool = near.length ? near : foes;
-  const tgt = pool.slice().sort((a, b) => prio(a) - prio(b))[0], d = dist(tgt, p), a = ang(p, tgt);
-  const td = duelLive(tgt) as any;
-  // 3. keep out of enemy reach while they wind up on someone else / wait for the opening; go round a guard
-  const reach = reachOf();
-  if (td?.phase === 'guard') {
-    // circle behind the guard, hitting heavy through it if it stays turned to me
-    const side = Math.atan2(Math.sin(a - td.angle), Math.cos(a - td.angle)) > 0 ? 1 : -1;
-    const ta = a + Math.PI / 2 * side; p.input = d > reach * .75 ? { dx: Math.cos(a), dy: Math.sin(a) } : { dx: Math.cos(ta), dy: Math.sin(ta) };
-    if (L?.phase === 'charge' && L.progress >= 1) { press('release', a); return; }
-    if (d < reach + 10) { if (L?.phase !== 'charge' && L?.phase !== 'windup' && L?.phase !== 'recovery') press('press', a); }
+  const near = foes.filter(m => dist(m, p) < 150), pool = near.length ? near : foes;
+  const tgt = pool.slice().sort((a, b) => prio(a) - prio(b))[0], d = dist(tgt, p), a = ang(p, tgt), td = duelLive(tgt) as any, reach = reachOf();
+  const ranged = !tgt.melee;
+  if (td?.phase === 'guard') { // go round the raised guard, hit it heavy while it turns
+    const side = Math.atan2(Math.sin(a - td.angle), Math.cos(a - td.angle)) > 0 ? 1 : -1, ta = a + Math.PI / 2 * side;
+    p.input = d > reach * .75 ? { dx: Math.cos(a + .5 * side), dy: Math.sin(a + .5 * side) } : { dx: Math.cos(ta), dy: Math.sin(ta) };
+    if (L?.phase === 'charge') { if (L.progress >= 1) press('release', a); return; }
+    if (d < reach + 8 && !busy) press('press', a);
     return;
   }
-  if (L?.phase === 'charge') { if (L.progress >= 1 || d > reach + 20) press('release', a); p.input = { dx: 0, dy: 0 }; return; }
-  const opening = !td || td.phase === 'recovery' || td.phase === 'stagger' || tgt.attackCooldownTicks > 6;
-  if (d > reach * .8) { p.input = { dx: Math.cos(a), dy: Math.sin(a) }; if (d > reach + 14) return; }
+  if (L?.phase === 'charge') { if (L.progress >= 1 || d > reach + 24) press('release', a); p.input = { dx: 0, dy: 0 }; return; }
+  // approach: obliquely toward an archer / caster (not down its firing line), head on otherwise
+  if (d > reach * .8) { const off = ranged ? .7 * (mem.obl ??= (rand() < .5 ? 1 : -1)) : 0; p.input = { dx: Math.cos(a + off), dy: Math.sin(a + off) }; if (d > reach + 14) return; }
   else p.input = { dx: 0, dy: 0 };
-  if (!opening && td?.phase === 'windup') { // an enemy mid wind-up that does not threaten me: back off the committed shape
-    if (duelThreatens(td, p, 14)) { p.input = { dx: -Math.cos(a), dy: -Math.sin(a) }; return; }
-  }
-  if (opening && td?.phase === 'stagger' && tier >= 0 && L?.phase === 'ready') { press('press', a); mem.heavyAt = now; return; }
+  const stagger = td?.phase === 'stagger' && td.left >= 8 && L?.phase === 'ready';
+  if (stagger) { press('press', a); return; } // heavy into a staggered enemy
   tryLight(a);
 };
 
