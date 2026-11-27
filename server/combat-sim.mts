@@ -1,7 +1,7 @@
 // Headless combat simulator: runs the REAL player combat (playerCombat.ts), enemy duel code (duelCombat.ts) and mob AI
 // (mobs.ts updateMob) in-process in an empty arena, with a scripted player policy, a seeded RNG and no clock.
 //
-//   COLONY_TEST_HOOKS=1 node --import tsx server/combat-sim.mts [--runs 12] [--only ogre,raid] [--policy mash,skilled]
+//   COLONY_TEST_HOOKS=1 node --import tsx server/combat-sim.mts [--runs 12] [--weapons sword,axe,spear,bow,staff] [--only ogre,raid] [--policy mash,skilled]
 //                                                              [--tiers 0,1,2,3] [--md out.md] [--quiet]
 //
 // Policies:  mash    attack whenever the weapon is free, walk at the nearest enemy, never dodge or guard
@@ -19,9 +19,11 @@ import { heroProfileOf, recomputeHeroProfile } from './src/heroes.js';
 import { createRaidMob } from './src/raids.js';
 import { handleCombatInput, stepPlayerCombat, playerCombatLive, combatMotion, resetPlayerCombat } from './src/playerCombat.js';
 import { duelLive, resetDuels } from './src/duelCombat.js';
+import { playerStamina } from './src/playerCombat.js';
 import { updateMob } from './src/mobs.js';
 import { separateBodies } from './src/pathfinding.js';
 import { PLAIN_GEAR, HERO_LEVEL_XP } from './src/constants.js';
+import { handleCastSpell } from './src/spells.js';
 import { PLAYER_SPEED } from '@colony/shared/protocol';
 import { writeFileSync } from 'node:fs';
 import type { Player, Mob } from './src/types.js';
@@ -44,7 +46,7 @@ const hashStr = (s: string) => { let h = 2166136261; for (const c of s) h = Math
 
 // ---------- encounters ----------
 type Spec = [string, number?]; // [kind, distance in tiles]
-export const ENCOUNTERS: Record<string, { label: string; mobs: Spec[] }> = {};
+export const ENCOUNTERS: Record<string, { label: string; mobs: Spec[]; scale?: number[] }> = {};
 const single = (k: string, dist = 7) => { ENCOUNTERS[k] = { label: k, mobs: [[k, dist]] }; };
 for (const k of ['goblin', 'wolf', 'goblinCrossbow', 'orc', 'skeleton', 'armoredOrc', 'darkShaman', 'giantSpider', 'troll', 'ogre', 'banditClubman', 'banditArcher', 'banditElite', 'goblinRider', 'caveSpider', 'caveBat']) single(k);
 ENCOUNTERS['3bandits'] = { label: '3 bandits (2 club + archer)', mobs: [['banditClubman', 6], ['banditClubman', 6.5], ['banditArcher', 8]] };
@@ -54,13 +56,18 @@ ENCOUNTERS['orcRaid'] = { label: 'orc raid (3 goblin, 2 orc, crossbow, armoured 
 ENCOUNTERS['darkHost'] = { label: 'dark host (2 skeleton, spider, shaman, troll)', mobs: [['skeleton', 7], ['skeleton', 7.5], ['giantSpider', 7], ['darkShaman', 10], ['troll', 8]] };
 ENCOUNTERS['cavePack'] = { label: 'cave pack (2 spider, 2 bat, skeleton)', mobs: [['caveSpider', 6], ['caveSpider', 6.5], ['caveBat', 7], ['caveBat', 7.5], ['skeleton', 8]] };
 
+ENCOUNTERS['ruinPack'] = { label: 'ruin pack (3 skeleton, armoured orc, troll): the interior roster\'s heavy end, run in the open arena', mobs: [['skeleton', 6], ['skeleton', 6.5], ['skeleton', 7], ['armoredOrc', 8], ['troll', 9]] };
+// Progression-scaled versions: a stronger hero meets bigger groups (raids grow with the day), so the fight does not stay a T0 fight.
+for (const [k, label] of [['raid', 'raid wave'], ['orcRaid', 'orc raid'], ['darkHost', 'dark host']] as const) ENCOUNTERS[k + 'X'] = { label: label + ' scaled by tier (x1, x1, x1.5, x2)', mobs: ENCOUNTERS[k].mobs, scale: [1, 1, 1.5, 2] };
 // ---------- player gear ----------
 const LEVEL_OF_TIER = [1, 3, 6, 10];
+let WEAPON = 'sword';
 function gear(tier: number) {
   const item = (slot: string, kind: string, stats: object, t: number) => ({ id: `sim-${slot}-${t}`, slot, kind, name: `${kind} T${t}`, tier: t, stats });
-  const eq: any = { weapon: item('weapon', 'sword', PLAIN_GEAR.weapon.stats(Math.max(1, tier)), Math.max(1, tier)) };
-  if (tier >= 1) { eq.chest = item('chest', 'cuirass', PLAIN_GEAR.armour.stats(tier), tier); eq.offhand = item('offhand', 'shield', {}, tier); }
-  prof.equipment = eq; prof.xp = HERO_LEVEL_XP[LEVEL_OF_TIER[tier] - 1];
+  const eq: any = { weapon: item('weapon', WEAPON, PLAIN_GEAR.weapon.stats(Math.max(1, tier)), Math.max(1, tier)) };
+  if (tier >= 1) { eq.chest = item('chest', 'cuirass', PLAIN_GEAR.armour.stats(tier), tier); if (WEAPON !== 'bow') eq.offhand = item('offhand', 'shield', {}, tier); }
+  prof.equipment = eq; if (WEAPON === 'staff') { (prof as any).spellSlots = ['fireBolt', null, null, null, null, null]; }
+  prof.xp = HERO_LEVEL_XP[LEVEL_OF_TIER[tier] - 1];
   recomputeHeroProfile(prof);
 }
 
@@ -82,7 +89,9 @@ function setup(enc: string, tier: number, seed: number) {
   Object.assign(p, { x: CX, y: CY, hp: prof.stats.maxHp, dead: false, attackCooldownTicks: 0, input: { dx: 0, dy: 0 }, interior: undefined, poisonTicksRemaining: 0 });
   const base = rng() * Math.PI * 2;
   let n = 0;
-  for (const [kind, tiles = 7] of ENCOUNTERS[enc].mobs) {
+  const spec0 = ENCOUNTERS[enc].mobs, want = Math.round(spec0.length * (ENCOUNTERS[enc].scale?.[tier] ?? 1));
+  const roster: Spec[] = Array.from({ length: want }, (_, i) => { const [k, d = 7] = spec0[i % spec0.length]; return [k, d + Math.floor(i / spec0.length) * .8] as Spec; });
+  for (const [kind, tiles = 7] of roster) {
     const a = base + (rng() - .5) * 1.4, r = tiles * 32;
     const m = createRaidMob(kind as any, { x: 0, y: 0 }, '', false);
     mobs.delete(m.id); // createRaidMob registers the mob under its random id; re-key it deterministically
@@ -105,6 +114,7 @@ function runFight(enc: string, policy: Policy, tier: number, seed: number): Resu
     const { dx, dy, mult } = combatMotion(p), len = Math.hypot(dx, dy) || 1;
     const sp = PLAYER_SPEED * prof.stats.moveSpeedMult * mult;
     p.x += dx / len * sp * DT * (dx || dy ? 1 : 0); p.y += dy / len * sp * DT * (dx || dy ? 1 : 0);
+    p.x = Math.max(500, Math.min(1548, p.x)); p.y = Math.max(500, Math.min(1548, p.y)); // a walled arena (the real world clamps at its edge)
     stepPlayerCombat(p);
     const hp0 = p.hp;
     for (const m of [...mobs.values()]) if (m.hp > 0) updateMob(m, DT);
@@ -119,7 +129,7 @@ function runFight(enc: string, policy: Policy, tier: number, seed: number): Resu
 
 // ---------- policies ----------
 function nearest(foes: Mob[]) { let b = foes[0]; for (const m of foes) if (dist(m, p) < dist(b, p)) b = m; return b; }
-function reachOf(): number { return 44; } // sword
+function reachOf(): number { return ({ sword: 44, axe: 42, spear: 64, bow: 160, staff: 40 } as Record<string, number>)[WEAPON] ?? 44; }
 function stepToward(m: { x: number; y: number }, stopAt: number) { const d = dist(m, p); if (d > stopAt) p.input = { dx: (m.x - p.x) / d, dy: (m.y - p.y) / d }; else p.input = { dx: 0, dy: 0 }; }
 function tryLight(angle: number) { const L = playerCombatLive(p); if (L?.phase === 'charge') return; press('press', angle); press('release', angle); }
 
@@ -132,7 +142,7 @@ const mash: Policy = ({ foes }) => {
 const kite: Policy = ({ foes }) => {
   const m = nearest(foes), d = dist(m, p), L = playerCombatLive(p), a = ang(p, m);
   if (L?.phase === 'recovery' || (L?.phase === 'windup' && false)) { p.input = { dx: -Math.cos(a), dy: -Math.sin(a) }; return; }
-  if (d > reachOf() * .8) { p.input = { dx: Math.cos(a), dy: Math.sin(a) }; if (d < reachOf() + 12) tryLight(a); return; }
+  if (d > reachOf() * .8) { p.input = { dx: Math.cos(a), dy: Math.sin(a) }; if (d < reachOf() + 2) tryLight(a); return; }
   p.input = { dx: 0, dy: 0 }; tryLight(a);
 };
 
@@ -157,13 +167,13 @@ const skilled: Policy = ({ foes, rand, mem, now, tier }) => {
   const busy = L?.phase === 'windup' || L?.phase === 'recovery';
   if (L?.phase === 'dodge') return;
   if (lane && !busy && L?.phase !== 'guard') {
-    if (lane.eta <= 2.5 && (L?.dodgeCooldown ?? 0) <= 0) { const a = lane.ang + Math.PI / 2 * Math.sign(lane.perp || 1); p.input = { dx: Math.cos(a), dy: Math.sin(a) }; press('cancel'); press('dodge', lane.ang); return; }
+    if (lane.eta <= 2.5 && (L?.dodgeCooldown ?? 0) <= 0 && !(playerStamina(p)?.cur! < 16)) { const a = lane.ang + Math.PI / 2 * Math.sign(lane.perp || 1); p.input = { dx: Math.cos(a), dy: Math.sin(a) }; press('cancel'); press('dodge', lane.ang); return; }
     if (!imminent) { const a = lane.ang + Math.PI / 2 * Math.sign(lane.perp || 1); p.input = { dx: Math.cos(a), dy: Math.sin(a) }; if (L?.phase === 'charge') press('cancel'); return; }
   }
   if (imminent && !busy) {
     const d = imminent.d, id = imminent.m.id, heavy = d.attack?.heavy, jit = ((mem.jit ??= {})[id + ':' + Math.floor(d.left + now - d.total)] ??= Math.round((rand() - .5) * 2 * REACT_JITTER));
     if (d.left <= 2 + jit) {
-      const canDodge = (L?.dodgeCooldown ?? 0) <= 0 && L?.phase !== 'guard';
+      const stam = playerStamina(p), canDodge = (L?.dodgeCooldown ?? 0) <= 0 && L?.phase !== 'guard' && (!stam || (!stam.exhausted && stam.cur >= 16));
       if (hasShield() && L?.phase !== 'guard' && (!heavy || !canDodge)) { press('cancel'); press('guard', ang(p, imminent.m), true); mem.guardUntil = now + 6; return; }
       if (canDodge) { const a = d.angle + Math.PI / 2 * (mem.side = -(mem.side ?? 1)); p.input = { dx: Math.cos(a), dy: Math.sin(a) }; press('cancel'); press('dodge', ang(p, imminent.m)); return; }
     } else if (d.left <= SWING_TICKS + 1 && L?.phase !== 'guard') { // too late to start a swing: hold still and wait for the moment
@@ -174,13 +184,11 @@ const skilled: Policy = ({ foes, rand, mem, now, tier }) => {
   if (mem.guardUntil) return; // holding the parry
   // bait: do not start a swing while a melee enemy that can strike me is about to commit its wind-up (the swing would lock out
   // the sidestep); wait for its telegraph, sidestep it, then punish the recovery
-  const baiter = foes.filter(m => m.melee && !duelLive(m) && m.attackCooldownTicks <= 3 && dist(m, p) < m.range + 6).sort((x, y) => dist(x, p) - dist(y, p))[0];
-  if (!busy && L?.phase !== 'charge' && baiter) { p.input = { dx: 0, dy: 0 }; return; } // it is committing now: wait for the telegraph
   // after a swing, give ground (the sword outreaches most melee enemies)
   if (L?.phase === 'recovery') { const n = foes.filter(m => m.melee).sort((x, y) => dist(x, p) - dist(y, p))[0]; if (n && dist(n, p) < 60) { const away = ang(n, p); p.input = { dx: Math.cos(away), dy: Math.sin(away) }; return; } }
   // choose a victim: callers, then archers, then the nearest
   const prio = (m: Mob) => (m.kind === 'darkShaman' ? 0 : !m.melee ? 1 : 2) * 1000 + dist(m, p) + (m.hp / m.maxHp) * 10;
-  const near = foes.filter(m => dist(m, p) < 150), pool = near.length ? near : foes;
+  const near = foes.filter(m => dist(m, p) < 150), pool = near.length ? near : [nearest(foes)];
   const tgt = pool.slice().sort((a, b) => prio(a) - prio(b))[0], d = dist(tgt, p), a = ang(p, tgt), td = duelLive(tgt) as any, reach = reachOf();
   const ranged = !tgt.melee;
   if (td?.phase === 'guard') { // go round the raised guard, hit it heavy while it turns
@@ -192,54 +200,75 @@ const skilled: Policy = ({ foes, rand, mem, now, tier }) => {
   }
   if (L?.phase === 'charge') { if (L.progress >= 1 || d > reach + 24) press('release', a); p.input = { dx: 0, dy: 0 }; return; }
   // approach: obliquely toward an archer / caster (not down its firing line), head on otherwise
-  if (d > reach * .8) { const off = ranged ? .7 * (mem.obl ??= (rand() < .5 ? 1 : -1)) : 0; p.input = { dx: Math.cos(a + off), dy: Math.sin(a + off) }; if (d > reach + 14) return; }
+  if (d > reach * .8) { const off = ranged ? .7 * (mem.obl ??= (rand() < .5 ? 1 : -1)) : 0; p.input = { dx: Math.cos(a + off), dy: Math.sin(a + off) }; if (d > reach + 2) return; }
   else p.input = { dx: 0, dy: 0 };
-  const stagger = td?.phase === 'stagger' && td.left >= 8 && L?.phase === 'ready';
+  // stamina discipline: keep a sidestep in reserve; when winded give ground and let it come back (swing anyway into a staggered foe)
+  const stam = playerStamina(p), winded = !!stam && (stam.exhausted || stam.cur < 26);
+  if (winded && td?.phase !== 'stagger') { const n = foes.sort((x, y) => dist(x, p) - dist(y, p))[0], away = ang(n, p); p.input = dist(n, p) < 90 ? { dx: Math.cos(away), dy: Math.sin(away) } : { dx: 0, dy: 0 }; return; }
+  const stagger = td?.phase === 'stagger' && td.left >= 8 && L?.phase === 'ready' && !winded;
   if (stagger) { press('press', a); return; } // heavy into a staggered enemy
   tryLight(a);
 };
 
-const POLICIES: Record<string, Policy> = { mash, kite, skilled };
+// A staff hero also throws its first slotted spell (fire bolt) whenever it is off cooldown and the hero has the breath for it.
+const withSpells = (pol: Policy): Policy => (ctx) => {
+  if (WEAPON === 'staff' && !(ctx.mem.noSpell > ctx.now)) {
+    const tgt = nearest(ctx.foes);
+    if (dist(tgt, p) < 250) {
+      const L = playerCombatLive(p);
+      if (L?.phase !== 'windup' && L?.phase !== 'recovery' && L?.phase !== 'dodge') {
+        const mark = messages.length; handleCastSpell(p, { slot: 0, targetId: tgt.id });
+        if (messages.length > mark) ctx.mem.noSpell = ctx.now + 3; // refused (cooldown / breath): retry shortly
+      }
+    }
+  }
+  pol(ctx);
+};
+const POLICIES: Record<string, Policy> = { mash: withSpells(mash), kite: withSpells(kite), skilled: withSpells(skilled) };
 
 // ---------- driver ----------
-export interface Cell { enc: string; policy: string; tier: number; n: number; winPct: number; ttk: number; hpLost: number; deaths: number; timeouts: number }
+export interface Cell { weapon: string; enc: string; policy: string; tier: number; n: number; winPct: number; ttk: number; hpLost: number; deaths: number; timeouts: number }
 function runCell(enc: string, pol: string, tier: number, runs: number): Cell {
+  const weapon = WEAPON;
   let won = 0, deaths = 0, timeouts = 0, ttkSum = 0, hpSum = 0;
   for (let r = 0; r < runs; r++) {
-    const res = runFight(enc, POLICIES[pol], tier, hashStr(`${enc}|${pol}|${tier}|${r}`) ^ r);
+    const res = runFight(enc, POLICIES[pol], tier, hashStr(`${enc}|${pol}|${tier}|${r}${WEAPON === 'sword' ? '' : '|' + WEAPON}`) ^ r);
     hpSum += res.hpLostPct; if (res.won) { won++; ttkSum += res.ticks / 20; } if (res.died) deaths++; if (res.timeout) timeouts++;
   }
-  return { enc, policy: pol, tier, n: runs, winPct: won / runs * 100, ttk: won ? ttkSum / won : NaN, hpLost: hpSum / runs, deaths, timeouts };
+  return { weapon, enc, policy: pol, tier, n: runs, winPct: won / runs * 100, ttk: won ? ttkSum / won : NaN, hpLost: hpSum / runs, deaths, timeouts };
 }
 
-export function table(cells: Cell[], tiers: number[], policies: string[], encs: string[]): string {
+export function table(cells: Cell[], tiers: number[], policies: string[], encs: string[], weapons: string[] = ['sword']): string {
   const f = (c: Cell) => `${c.winPct.toFixed(0)}% / ${c.hpLost.toFixed(0)}%`;
   let out = `Each cell: fights won % / mean player HP lost % (a death counts as 100%). n=${cells[0]?.n} fights per cell.\n\n`;
-  out += `| encounter | policy | ${tiers.map(t => `tier ${t}`).join(' | ')} |\n|---|---|${tiers.map(() => '---').join('|')}|\n`;
-  for (const e of encs) for (const pol of policies) {
-    out += `| ${e} | ${pol} | ${tiers.map(t => { const c = cells.find(x => x.enc === e && x.policy === pol && x.tier === t)!; return f(c); }).join(' | ')} |\n`;
+  for (const w of weapons) {
+    const find = (e: string, pol: string, t: number) => cells.find(x => x.weapon === w && x.enc === e && x.policy === pol && x.tier === t)!;
+    out += `### Weapon: ${w}\n\n| encounter | policy | ${tiers.map(t => `tier ${t}`).join(' | ')} |\n|---|---|${tiers.map(() => '---').join('|')}|\n`;
+    for (const e of encs) for (const pol of policies) out += `| ${e} | ${pol} | ${tiers.map(t => f(find(e, pol, t))).join(' | ')} |\n`;
+    out += `\n`;
   }
-  out += `\nDetail (mean time-to-kill of the fights won, in seconds; deaths / timeouts out of n):\n\n| encounter | policy | tier | win % | mean TTK s | mean HP lost % | deaths | timeouts |\n|---|---|---|---|---|---|---|---|\n`;
-  for (const e of encs) for (const pol of policies) for (const t of tiers) {
-    const c = cells.find(x => x.enc === e && x.policy === pol && x.tier === t)!;
-    out += `| ${e} | ${pol} | ${t} | ${c.winPct.toFixed(0)} | ${Number.isNaN(c.ttk) ? '-' : c.ttk.toFixed(1)} | ${c.hpLost.toFixed(0)} | ${c.deaths} | ${c.timeouts} |\n`;
+  out += `Detail (mean time-to-kill of the fights won, in seconds; deaths / timeouts out of n):\n\n| weapon | encounter | policy | tier | win % | mean TTK s | mean HP lost % | deaths | timeouts |\n|---|---|---|---|---|---|---|---|---|\n`;
+  for (const w of weapons) for (const e of encs) for (const pol of policies) for (const t of tiers) {
+    const c = cells.find(x => x.weapon === w && x.enc === e && x.policy === pol && x.tier === t)!;
+    out += `| ${w} | ${e} | ${pol} | ${t} | ${c.winPct.toFixed(0)} | ${Number.isNaN(c.ttk) ? '-' : c.ttk.toFixed(1)} | ${c.hpLost.toFixed(0)} | ${c.deaths} | ${c.timeouts} |\n`;
   }
   return out;
 }
 
 const arg = (k: string, d?: string) => { const i = process.argv.indexOf('--' + k); return i >= 0 ? process.argv[i + 1] : d; };
 if (process.argv[1]?.endsWith('combat-sim.mts') && arg('trace')) {
-  const [e, pol, t, r] = arg('trace')!.split(','); const res = runFight(e, POLICIES[pol], Number(t), hashStr(`${e}|${pol}|${t}|${r}`) ^ Number(r)); console.log(res); process.exit(0);
+  const [e, pol, t, r, w] = arg('trace')!.split(','); WEAPON = w ?? 'sword'; const res = runFight(e, POLICIES[pol], Number(t), hashStr(`${e}|${pol}|${t}|${r}${WEAPON === 'sword' ? '' : '|' + WEAPON}`) ^ Number(r)); console.log(res); process.exit(0);
 }
 if (process.argv[1]?.endsWith('combat-sim.mts')) {
   const runs = Number(arg('runs', '12')), tiers = (arg('tiers', '0,1,2,3')!).split(',').map(Number);
   const policies = (arg('policy', 'mash,kite,skilled')!).split(','), encs = arg('only') ? arg('only')!.split(',') : Object.keys(ENCOUNTERS);
+  const weapons = (arg('weapons', 'sword')!).split(',');
   const cells: Cell[] = [], t0 = Date.now();
-  for (const e of encs) for (const pol of policies) for (const t of tiers) {
-    const c = runCell(e, pol, t, runs); cells.push(c);
-    if (!process.argv.includes('--quiet')) process.stderr.write(`${e} ${pol} T${t}: win ${c.winPct.toFixed(0)}% hp-lost ${c.hpLost.toFixed(0)}% ttk ${Number.isNaN(c.ttk) ? '-' : c.ttk.toFixed(1)}s\n`);
+  for (const w of weapons) for (const e of encs) for (const pol of policies) for (const t of tiers) {
+    WEAPON = w; const c = runCell(e, pol, t, runs); cells.push(c);
+    if (!process.argv.includes('--quiet')) process.stderr.write(`${w} ${e} ${pol} T${t}: win ${c.winPct.toFixed(0)}% hp-lost ${c.hpLost.toFixed(0)}% ttk ${Number.isNaN(c.ttk) ? '-' : c.ttk.toFixed(1)}s\n`);
   }
-  const md = table(cells, tiers, policies, encs);
+  const md = table(cells, tiers, policies, encs, weapons);
   const outFile = arg('md');
   if (outFile) writeFileSync(outFile, md); else console.log(md);
   process.stderr.write(`done in ${((Date.now() - t0) / 1000).toFixed(0)}s\n`);

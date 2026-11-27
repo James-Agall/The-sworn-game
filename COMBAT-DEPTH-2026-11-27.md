@@ -1,4 +1,4 @@
-# Combat depth, Phase A (2026-11-27, branch `combat-depth`)
+# Combat depth, Phase A + Phase B (2026-11-27, branch `combat-depth`)
 
 Goal: player combat was too easy and needed no strategy. Phase A adds the measurement tool, telegraphed heavy enemy attacks, sidestep i-frames, enemy
 roles and role-mixed encounters. Phase B (stamina / miss recovery, weapon identity, healing and death costs, final tuning) is deliberately not here; the
@@ -124,3 +124,62 @@ it dodges at exactly 2 ticks before impact. Anything that needs a 150 ms window 
   and walking out of it, i-frame window (first tick, last tick, expired, early / late presses), interrupt and punish multipliers, parry beats heavy and late guard is broken, archer arrow flight / sidestep / flee, flanker orbit /
   cap / backstab / rear blow bypasses shield, shielded guard turn rate / heavy pierce / axe guard-break / flank, caller buff / summon cap / dispel, encounter role mix and real interior rosters.
 * Kept passing unchanged: `player-combat`, `mob-kinds`, `combat-line`, `interiors`, `interior-*`, `mines`, `adventure*`, `hostile-scatter`, `raid-*`, `difficulty`, `cavalry-siege`, `fight-notifier` and client `fight-arrows`.
+
+
+# Phase B: stamina, weapons, kite counter, healing and death, tuning
+
+## Stamina (server-authoritative, `PlayerSnapshot.stamina`, shared/src/combatRules.ts `COMBAT_STAMINA`)
+
+| constant | value | meaning |
+|---|---|---|
+| `max` | 100 | pool (x `woundedMaxMult` .6 while battle-worn) |
+| `regenPerTick` | .5 | 10 per second; paused for `regenDelay` = 24 ticks after any spend; x`exhaustedRegenMult` .7 while exhausted; no regen while a guard is held |
+| light / heavy swing | per weapon (`WEAPON_RULES`) | sword 8 / 22, axe 12 / 32, spear 9 / 24, bow 10 / 24, staff 6 / 15 |
+| `dodge` | 16 | refused when exhausted or short |
+| `guardHoldPerTick` | .35 | holding a guard; `blockCost` 10 per blocked hit; `guardBrokenCost` 25; a timed parry is free |
+| `spell` | 15 | spent after a successful cast (a refused cast costs nothing) |
+| `exhaustedRecover` | 20 | stamina reached 0: EXHAUSTED until it climbs back above 20 |
+
+Exhausted: a charged blow degrades to a light one, no sidestep, no spell, no guard; light swings do `exhaustedDamageMult` .5 damage with `exhaustedExtraRecovery` +4 ticks. Mashing is therefore self-limiting: ~12 uninterrupted sword swings empty the pool
+and swinging keeps pushing the regen pause, so a mashing hero stays exhausted until it stops. The pool is carried across interior / world transitions. HUD: a yellow stamina meter in the hero bar (red when exhausted, grey when battle-worn) and a small bar under the own hero
+in the world while it is not full.
+
+**Miss recovery:** a swing that connects with nothing (world strike or mine strike) adds the weapon's `miss` ticks to its recovery and to the attack cooldown (sword 6, axe 10, spear 9, bow 6, staff 5).
+
+## Weapon identity (data: `WEAPON_RULES`, `attackSpec` in combatRules.ts)
+
+| weapon | strength | weakness (code) |
+|---|---|---|
+| sword | balanced reach 44, arc, quick (3 / 7); shield partner | nothing special; light vs a guard x.4 |
+| axe | guard-break heavy; light blows into a guard x.6 (sword .4); 2-3 targets; +25% damage | slow (5 / 10 light, heavy 10 / 16), stamina 12 / 32, miss recovery 10 |
+| spear | reach 64 / 82, narrow thrust, pierces 2 on the heavy | weak up close (x.65 damage inside 22 px), narrow, stamina 9 / 24, miss 9 |
+| bow | range 160 / 224 | draw slower than the sword (5 vs 3 windup), weak up close (x.6 inside 70 px), stamina 10 / 24; cannot be worn with a shield (existing rule) |
+| staff | spell power x1.3 (`spellMult`, in `computeHeroStats`) | melee x.55 damage, short reach 40, slow arc |
+
+`combatWeapon()` now recognises `staff` (before, a staff fought as unarmed).
+
+## Kite counter (shared/src/enemyCombat.ts `KITE_RULES`, `RUSH`)
+
+A grunt or brute whose target stays within 1.15-7x its range for `bandTicks` = 8 ticks WITHOUT the gap closing commits a **rush**: a narrow line telegraph (windup 10, recovery 14, damage x1.15, width 12, reach = the gap + 26 px) and covers the gap in the last 8 ticks of the wind-up
+at 4.5x speed. It is dodgeable (i-frames), walk-out-able, interruptible by a heavy hit and parry-able. Cooldown 60 ticks. A hero walking up to the enemy never triggers it (the closing-gap test). Shielded, archer, flanker and caller roles do not rush (they have their own movement).
+Enemy blows on a hero in a duel are also x1.35 (`ENEMY_DUEL_DAMAGE_MULT`), world and interior: the single biggest tuning lever used here.
+
+## Healing and death (modest; nothing touches equipment or relics)
+
+* Natural regeneration was already out-of-combat only (fed, rested, unhurt for 8 s: herolife.ts). New: the **heal spell is halved if the target was struck in the last 5 s** (`HEAL_IN_COMBAT_MULT` .5, `COMBAT_IN_COMBAT_TICKS` 100) and every cast costs 15 stamina and is refused while exhausted, so it is a recovery tool, not a free refill.
+* **Death cost**, on top of the existing heir / Church rules (heir keeps `HEIR_SKILL_SHARE` of XP and `HEIR_GOLD_SHARE` of gold; the Church takes gold and skill % and the instant respawn only exists under `legacyHeroRespawn`):
+  a fallen hero **loses half of the goods it was carrying** (`life.pack`, `DEATH_PACK_LOSS` .5; equipment, relics, the profile and the stockpile are untouched), and rises (heir, Church or legacy respawn) **battle-worn**:
+  `woundedUntil` for `WOUNDED_TICKS` = 1800 ticks (90 s): stamina pool x.6; heir / Church rise at `DEATH_RISE_HP_FRAC` = 60% of max HP.
+
+## Tuning notes and the knobs
+
+The first Phase B pass (stamina alone) left mash winning raids at tiers 2-3 with 12-35% lost, because a mashing hero kills each 25-70 HP enemy in 1-2 s, before the pool empties and before most enemies reach their second attack.
+The levers that moved the result, in order of effect: `ENEMY_DUEL_DAMAGE_MULT` 1.35; the 12-swing pool; heavy cadence from Phase A; rush (kite counter); progression-scaled encounters (not a number, a measurement choice). Not changed: enemy HP, player damage (many existing
+tests assert exact damage numbers), gear tables, raid sizes and factions. If mash at tier 3 on fixed groups must also cost more, the cheap knobs are `COMBAT_STAMINA.max` / `regenPerTick`, `WEAPON_RULES.*.light` and `ENEMY_DUEL_DAMAGE_MULT`; the simulator prints the effect in about 20 s.
+
+## Tests and tools added in Phase B
+
+* `server/stamina-regression.mts` (`npm test -- stamina`): 7 scenarios: spend / regen pause / exhaustion and recovery, sidestep + guard + parry cost, miss recovery per weapon, weapon tables (reach, windup, close-range penalties, axe guard split, bow / staff), kite counter (rush after the gap is held, not for a closing hero, role gating), death cost and the wounded pool, heal-in-combat rule.
+* `server/difficulty-test.mjs`: one expected value updated (premise kept): a goblin's first duel hit is difficulty x size x `ENEMY_DUEL_DAMAGE_MULT`; the multiplier is read from the source file.
+* `client/combat-hud-smoke.mjs`: headless browser check (private ports 31990 / 31991): swings drain the HUD stamina meter, no page errors, screenshots (`docs/combat-depth-hud.png` shows an ogre slam telegraph, red, next to the hero).
+* Simulator: `--weapons sword,axe,spear,bow,staff`, stamina-aware policies, tier-scaled encounters (`raidX`, `orcRaidX`, `darkHostX`), `ruinPack`.
