@@ -6,12 +6,16 @@
 //
 // Policies:  mash    attack whenever the weapon is free, walk at the nearest enemy, never dodge or guard
 //            kite    attack, then step back during the recovery; never dodge or guard
+//            classic the skilled policy without the shove (same code otherwise)
 //            skilled reads the enemy telegraphs: dodges (i-frames) or parries them, punishes recoveries, charges a heavy
-//                    blow into a raised guard, goes round a shield, kills callers / archers first
+//                    blow into a raised guard, goes round a shield, kills callers / archers first; shoves (guard / brace + Space)
+//                    a raised guard to break it, and a light enemy that has a wall right behind it (slam)
 // Gear tiers: 0 = starter sword, no armour, level 1; 1/2/3 = tier-N sword + armour + a shield, levels 3 / 6 / 10.
 // Every fight is deterministic from (encounter, policy, tier, run): Math.random is replaced by a seeded generator.
 import { TileType as T, HungerMark } from '@colony/shared/protocol';
 import { duelThreatens, COMBAT_CHARGE_TICKS, COMBAT_BUFFER_TICKS } from '@colony/shared/combatRules';
+import { SHOVE_RULES, ENEMY_WEIGHT } from '@colony/shared/enemyCombat';
+import { isSolidTile } from '@colony/shared/protocol';
 import { state, players, mobs, wildlife, gates, colonists, attackerSlots, slotClaims, chargeCycle, mobsWithoutRoute, mobsAttackingThisTick } from './src/state.js';
 import { pruneSlotClaims } from './src/combat.js';
 import { markTileRegistryStale } from './src/chunks.js';
@@ -33,6 +37,7 @@ const W = 64, DT = 1 / 20, MAX_TICKS = 20 * 75;
 Object.assign(state, { WORLD_TILES_X: W, WORLD_TILES_Y: W, worldWidth: W * 32, worldHeight: W * 32, tiles: new Uint8Array(W * W), biomes: new Uint8Array(W * W), siteGrounds: new Uint8Array(W * W), isPaused: false, spellTick: 0, cycleTick: 200, legacyHeroRespawn: false });
 markTileRegistryStale();
 const CX = 1024, CY = 1024;
+let ARENA = [500, 1548];
 const messages: object[] = [];
 const p = { id: 'sim', profileKey: 'sim', clan: 0, x: CX, y: CY, hp: 100, dead: false, input: { dx: 0, dy: 0 }, attackCooldownTicks: 0, poisonTicksRemaining: 0, socket: { OPEN: 1, readyState: 1, send: (s: string) => messages.push(JSON.parse(s)) } } as unknown as Player;
 players.clear(); players.set(p.id, p); colonists.clear();
@@ -46,7 +51,7 @@ const hashStr = (s: string) => { let h = 2166136261; for (const c of s) h = Math
 
 // ---------- encounters ----------
 type Spec = [string, number?]; // [kind, distance in tiles]
-export const ENCOUNTERS: Record<string, { label: string; mobs: Spec[]; scale?: number[] }> = {};
+export const ENCOUNTERS: Record<string, { label: string; mobs: Spec[]; scale?: number[]; walls?: boolean }> = {};
 const single = (k: string, dist = 7) => { ENCOUNTERS[k] = { label: k, mobs: [[k, dist]] }; };
 for (const k of ['goblin', 'wolf', 'goblinCrossbow', 'orc', 'skeleton', 'armoredOrc', 'darkShaman', 'giantSpider', 'troll', 'ogre', 'banditClubman', 'banditArcher', 'banditElite', 'goblinRider', 'caveSpider', 'caveBat']) single(k);
 ENCOUNTERS['3bandits'] = { label: '3 bandits (2 club + archer)', mobs: [['banditClubman', 6], ['banditClubman', 6.5], ['banditArcher', 8]] };
@@ -57,6 +62,9 @@ ENCOUNTERS['darkHost'] = { label: 'dark host (2 skeleton, spider, shaman, troll)
 ENCOUNTERS['cavePack'] = { label: 'cave pack (2 spider, 2 bat, skeleton)', mobs: [['caveSpider', 6], ['caveSpider', 6.5], ['caveBat', 7], ['caveBat', 7.5], ['skeleton', 8]] };
 
 ENCOUNTERS['ruinPack'] = { label: 'ruin pack (3 skeleton, armoured orc, troll): the interior roster\'s heavy end, run in the open arena', mobs: [['skeleton', 6], ['skeleton', 6.5], ['skeleton', 7], ['armoredOrc', 8], ['troll', 9]] };
+// Shove / guard break (SHOVE-GUARDBREAK-2026-11-28.md): a shield wall, and a bandit band fought inside a walled yard (stone ring 5 tiles out).
+ENCOUNTERS['shielded3'] = { label: 'shielded3 (armoured orc, 2 skeletons)', mobs: [['armoredOrc', 6], ['skeleton', 6.5], ['skeleton', 7]] };
+ENCOUNTERS['yard'] = { label: 'walled yard (4 club, archer; wall ring 5 tiles from the hero)', mobs: [['banditClubman', 3], ['banditClubman', 3.5], ['banditClubman', 4], ['banditClubman', 4.2], ['banditArcher', 4.4]], walls: true };
 // Progression-scaled versions: a stronger hero meets bigger groups (raids grow with the day), so the fight does not stay a T0 fight.
 for (const [k, label] of [['raid', 'raid wave'], ['orcRaid', 'orc raid'], ['darkHost', 'dark host']] as const) ENCOUNTERS[k + 'X'] = { label: label + ' scaled by tier (x1, x1, x1.5, x2)', mobs: ENCOUNTERS[k].mobs, scale: [1, 1, 1.5, 2] };
 // ---------- player gear ----------
@@ -84,7 +92,10 @@ const hasShield = () => prof.equipment.offhand?.kind === 'shield';
 function setup(enc: string, tier: number, seed: number) {
   rng = mulberry32(seed);
   resetPlayerCombat(); resetDuels(); mobs.clear(); wildlife.clear(); gates.clear(); attackerSlots.clear(); slotClaims.clear(); chargeCycle.clear(); mobsWithoutRoute.clear(); mobsAttackingThisTick.clear();
-  state.tiles.fill(T.Empty); markTileRegistryStale(); state.spellTick = 1000; state.cycleTick = 1000 + 200;
+  state.tiles.fill(T.Empty);
+  if (ENCOUNTERS[enc].walls) for (let ty = 0; ty < W; ty++) for (let tx = 0; tx < W; tx++) { const r = Math.max(Math.abs(tx - 31.5), Math.abs(ty - 31.5)); if (r >= 5 && r < 6) state.tiles[ty * W + tx] = T.Wall; }
+  ARENA = ENCOUNTERS[enc].walls ? [CX - 4.5 * 32 + 10, CX + 4.5 * 32 - 10] : [500, 1548];
+  markTileRegistryStale(); state.spellTick = 1000; state.cycleTick = 1000 + 200;
   gear(tier);
   Object.assign(p, { x: CX, y: CY, hp: prof.stats.maxHp, dead: false, attackCooldownTicks: 0, input: { dx: 0, dy: 0 }, interior: undefined, poisonTicksRemaining: 0 });
   const base = rng() * Math.PI * 2;
@@ -114,7 +125,7 @@ function runFight(enc: string, policy: Policy, tier: number, seed: number): Resu
     const { dx, dy, mult } = combatMotion(p), len = Math.hypot(dx, dy) || 1;
     const sp = PLAYER_SPEED * prof.stats.moveSpeedMult * mult;
     p.x += dx / len * sp * DT * (dx || dy ? 1 : 0); p.y += dy / len * sp * DT * (dx || dy ? 1 : 0);
-    p.x = Math.max(500, Math.min(1548, p.x)); p.y = Math.max(500, Math.min(1548, p.y)); // a walled arena (the real world clamps at its edge)
+    p.x = Math.max(ARENA[0], Math.min(ARENA[1], p.x)); p.y = Math.max(ARENA[0], Math.min(ARENA[1], p.y)); // a walled arena (the real world clamps at its edge)
     stepPlayerCombat(p);
     const hp0 = p.hp;
     for (const m of [...mobs.values()]) if (m.hp > 0) updateMob(m, DT);
@@ -131,6 +142,23 @@ function runFight(enc: string, policy: Policy, tier: number, seed: number): Resu
 function nearest(foes: Mob[]) { let b = foes[0]; for (const m of foes) if (dist(m, p) < dist(b, p)) b = m; return b; }
 function reachOf(): number { return ({ sword: 44, axe: 42, spear: 64, bow: 160, staff: 40 } as Record<string, number>)[WEAPON] ?? 44; }
 function stepToward(m: { x: number; y: number }, stopAt: number) { const d = dist(m, p); if (d > stopAt) p.input = { dx: (m.x - p.x) / d, dy: (m.y - p.y) / d }; else p.input = { dx: 0, dy: 0 }; }
+// guard (or brace) + Space, then let go of the guard at once (the shove goes on; the shield does not come back up)
+let SHOVES = true; // false: the `classic` policy (skilled without the shove), to read what the shove adds on the same code
+function tryShove(angle: number): boolean {
+  if (!SHOVES) return false;
+  const L = playerCombatLive(p), st = playerStamina(p);
+  if (L?.shoveCooldown || (L && L.phase !== 'ready' && L.phase !== 'guard' && L.phase !== 'brace') || st?.exhausted || (st && st.cur < SHOVE_RULES.stamina.bash + 16)) return false;
+  press('guard', angle, true); press('press', angle); press('release', angle); press('guard', angle, false);
+  return playerCombatLive(p)?.phase === 'shove';
+}
+// no other enemy close enough to punish the shove's recovery
+const alone = (m: Mob) => !aliveFoes().some(o => o !== m && dist(o, p) < 70);
+// a solid tile within a push of `m`, straight behind it as seen from the hero
+function wallBehind(m: { x: number; y: number }): boolean {
+  const a = ang(p, m);
+  for (let d = 8; d <= SHOVE_RULES.pushPx.bash + 8; d += 8) { const x = m.x + Math.cos(a) * d, y = m.y + Math.sin(a) * d; if (isSolidTile(state.tiles[Math.floor(y / 32) * W + Math.floor(x / 32)])) return true; }
+  return false;
+}
 function tryLight(angle: number) { const L = playerCombatLive(p); if (L?.phase === 'charge') return; press('press', angle); press('release', angle); }
 
 const mash: Policy = ({ foes }) => {
@@ -176,6 +204,8 @@ const skilled: Policy = ({ foes, rand, mem, now, tier }) => {
       const stam = playerStamina(p), canDodge = (L?.dodgeCooldown ?? 0) <= 0 && L?.phase !== 'guard' && (!stam || (!stam.exhausted && stam.cur >= 16));
       if (hasShield() && L?.phase !== 'guard' && (!heavy || !canDodge)) { press('cancel'); press('guard', ang(p, imminent.m), true); mem.guardUntil = now + 6; return; }
       if (canDodge) { const a = d.angle + Math.PI / 2 * (mem.side = -(mem.side ?? 1)); p.input = { dx: Math.cos(a), dy: Math.sin(a) }; press('cancel'); press('dodge', ang(p, imminent.m)); return; }
+    } else if (!hasShield() && (!heavy || d.attack?.id === 'bash') && d.left >= SHOVE_RULES.windup + 1 + jit && dist(imminent.m, p) <= SHOVE_RULES.reach + 8 && alone(imminent.m) && tryShove(ang(p, imminent.m))) { // no shield to parry with: a light wind-up in kick reach is kicked first (interrupt; a bash: guard break)
+      return;
     } else if (d.left <= SWING_TICKS + 1 && L?.phase !== 'guard') { // too late to start a swing: hold still and wait for the moment
       if (L?.phase === 'charge') press('cancel');
       p.input = { dx: 0, dy: 0 }; return;
@@ -191,6 +221,13 @@ const skilled: Policy = ({ foes, rand, mem, now, tier }) => {
   const near = foes.filter(m => dist(m, p) < 150), pool = near.length ? near : [nearest(foes)];
   const tgt = pool.slice().sort((a, b) => prio(a) - prio(b))[0], d = dist(tgt, p), a = ang(p, tgt), td = duelLive(tgt) as any, reach = reachOf();
   const ranged = !tgt.melee;
+  const shoveReach = SHOVE_RULES.reach + 8;
+  // shove a raised guard that faces me (guard break), or a light enemy into the wall right behind it (slam)
+  if (!busy && d <= shoveReach && L?.phase !== 'charge') {
+    const facingMe = td?.phase === 'guard' && Math.cos(td.angle - ang(tgt, p)) > Math.cos(1.1);
+    const armoured = td?.phase === 'windup' && td.attack?.heavy && td.attack.id !== 'bash'; // super-armour: the shove would bounce
+    if (!armoured && (facingMe || (ENEMY_WEIGHT[tgt.kind] === 'light' && !td?.broken && alone(tgt) && wallBehind(tgt))) && tryShove(a)) return;
+  }
   if (td?.phase === 'guard') { // go round the raised guard, hit it heavy while it turns
     const side = Math.atan2(Math.sin(a - td.angle), Math.cos(a - td.angle)) > 0 ? 1 : -1, ta = a + Math.PI / 2 * side;
     p.input = d > reach * .75 ? { dx: Math.cos(a + .5 * side), dy: Math.sin(a + .5 * side) } : { dx: Math.cos(ta), dy: Math.sin(ta) };
@@ -224,7 +261,8 @@ const withSpells = (pol: Policy): Policy => (ctx) => {
   }
   pol(ctx);
 };
-const POLICIES: Record<string, Policy> = { mash: withSpells(mash), kite: withSpells(kite), skilled: withSpells(skilled) };
+const noShove = (pol: Policy): Policy => (ctx) => { SHOVES = false; try { pol(ctx); } finally { SHOVES = true; } };
+const POLICIES: Record<string, Policy> = { mash: withSpells(mash), kite: withSpells(kite), skilled: withSpells(skilled), classic: withSpells(noShove(skilled)) };
 
 // ---------- driver ----------
 export interface Cell { weapon: string; enc: string; policy: string; tier: number; n: number; winPct: number; ttk: number; hpLost: number; deaths: number; timeouts: number }
@@ -232,7 +270,8 @@ function runCell(enc: string, pol: string, tier: number, runs: number): Cell {
   const weapon = WEAPON;
   let won = 0, deaths = 0, timeouts = 0, ttkSum = 0, hpSum = 0;
   for (let r = 0; r < runs; r++) {
-    const res = runFight(enc, POLICIES[pol], tier, hashStr(`${enc}|${pol}|${tier}|${r}${WEAPON === 'sword' ? '' : '|' + WEAPON}`) ^ r);
+    const seedPol = pol === 'classic' ? 'skilled' : pol; // classic fights the very same fights as skilled
+    const res = runFight(enc, POLICIES[pol], tier, hashStr(`${enc}|${seedPol}|${tier}|${r}${WEAPON === 'sword' ? '' : '|' + WEAPON}`) ^ r);
     hpSum += res.hpLostPct; if (res.won) { won++; ttkSum += res.ticks / 20; } if (res.died) deaths++; if (res.timeout) timeouts++;
   }
   return { weapon, enc, policy: pol, tier, n: runs, winPct: won / runs * 100, ttk: won ? ttkSum / won : NaN, hpLost: hpSum / runs, deaths, timeouts };
