@@ -168,9 +168,9 @@ export function stepDuel(e:Enemy,h:DuelHooks):boolean {
 // (stagger). Frontal guard of a shielded enemy; heavy blow interrupts a wind-up; recoveries and staggers are punishable.
 export function enemyGuardMultiplier(e:Enemy,from:{x:number;y:number},s:CombatStrike):number {
   const d=duels.get(e);
-  // axe light blows bite into a broken guard
-  if(guardBroken(e)&&s.weapon==='axe'&&!s.heavy&&d?.phase!=='stagger')return SHOVE_RULES.axeBrokenMult;
-  if(!d)return 1;
+  // axe light blows bite into a broken guard (a stagger / heavy-recovery punish window is bigger and wins)
+  const open=guardBroken(e)&&s.weapon==='axe'&&!s.heavy?SHOVE_RULES.axeBrokenMult:1;
+  if(!d)return open;
   if(d.phase==='guard'&&facingPoint(d.angle,{x:d.x,y:d.y},from,1.2)){
     if(s.guardBreak){staggerDuel(e,10);return 1.15;}
     if(s.heavy&&!s.ranged){staggerDuel(e,GUARD_HEAVY_STAGGER);return GUARD_HEAVY_PIERCE_MULT;}
@@ -179,7 +179,7 @@ export function enemyGuardMultiplier(e:Enemy,from:{x:number;y:number},s:CombatSt
   if(d.phase==='windup'&&(d.attack.interrupt==='heavy'&&s.heavy||d.attack.interrupt==='any')){staggerDuel(e,d.attack.interruptStagger);return 1;}
   if(d.phase==='stagger')return STAGGER_PUNISH_MULT;
   if(d.phase==='recovery'&&d.attack.heavy&&d.attack.interrupt==='heavy')return HEAVY_PUNISH_MULT;
-  return 1;
+  return open;
 }
 export function duelLive(e:Enemy):DuelLive|undefined {
   const d=duels.get(e),m=memos.get(e);if(e.hp<=0)return;
