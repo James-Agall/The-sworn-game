@@ -1,12 +1,14 @@
 import { attackSpec, combatWeapon, facingPoint, COMBAT_BUFFER_TICKS, COMBAT_CHARGE_TICKS, COMBAT_MAX_CHARGE_TICKS,
-  COMBAT_DODGE_TICKS, COMBAT_DODGE_COOLDOWN, COMBAT_DODGE_IFRAME_TICKS, COMBAT_STAMINA, WEAPON_RULES, combatStaminaCost, type CombatLive, type CombatStrike } from '@colony/shared/combatRules';
+  COMBAT_DODGE_TICKS, COMBAT_DODGE_COOLDOWN, COMBAT_DODGE_IFRAME_TICKS, COMBAT_STAMINA, WEAPON_RULES, combatStaminaCost, type CombatLive, type CombatStrike, type ShoveKind, type ShoveResult } from '@colony/shared/combatRules';
+import { SHOVE_RULES, ENEMY_SHOVE_RULES } from '@colony/shared/enemyCombat';
 import { PLAYER_SPEED, TILE_SIZE, type ClientMessage } from '@colony/shared/protocol';
 import type { Player } from './types.js';
 import { state } from './state.js';
 import { heroProfileOf } from './heroes.js';
 import { isMounted } from './animals.js';
 import { resolvePlayerStrike } from './worldPlayerStrike.js';
-import { mineHeroAttack, mineStrike } from './mines.js';
+import { mineHeroAttack, mineStrike, mineShove } from './mines.js';
+import { worldShove } from './shove.js';
 import { withClan, clanOf } from './clans.js';
 
 import {adventureStrike,hasAdventureTrait} from "@colony/shared/expeditions";
@@ -17,6 +19,12 @@ interface Runtime {
   counterUntil:number; buffered?:{heavy:boolean;angle:number;until:number}; feedback?:CombatLive['feedback']; feedbackUntil:number;
   lastX:number;lastY:number;velocityX:number;velocityY:number;
   stam:number;stamPause:number;exhausted:boolean;hurtAt:number;
+  // Shove (SHOVE-GUARDBREAK-2026-11-28.md): guardWanted = right mouse held (a shield guard, or a brace without one); guardSince: when the
+  // current guard went up (turtling); guardLock: no guard before this tick (an enemy shove knocked it aside); skid*: bounced off a heavy.
+  guardWanted:boolean;guardSince:number;guardLock:number;
+  shove?:{kind:ShoveKind;start:number;contact:number;end:number;angle:number;done:boolean};shoveReady:number;
+  skidUntil:number;skidX:number;skidY:number;
+  fx?:{id:number;result:ShoveResult;kind:ShoveKind;x:number;y:number;until:number};fxSeq:number;
 }
 let runtime=new WeakMap<Player,Runtime>();
 const clock=()=>state.spellTick;
@@ -39,7 +47,7 @@ export const COMBAT_IN_COMBAT_TICKS=100;
 export function spendPlayerStamina(p:Player,n:number):boolean{const s=get(p);if(s.exhausted||s.stam<n)return false;spend(p,s,n);return true;}
 function get(p:Player):Runtime {
   const key=context(p);let s=runtime.get(p);
-  if(!s||s.context!==key){p.adventureSneak=false;const at=position(p);const prev=s;s={stam:prev?.stam??maxStam(p),stamPause:prev?.stamPause??0,exhausted:prev?.exhausted??false,hurtAt:prev?.hurtAt??-1000,context:key,angle:0,aimAt:-100,guard:false,guardAt:-100,parryReady:0,dodgeUntil:0,iframeUntil:0,dodgeReady:0,dodgeX:0,dodgeY:0,counterUntil:0,feedbackUntil:0,lastX:at.x,lastY:at.y,velocityX:0,velocityY:0};runtime.set(p,s);}
+  if(!s||s.context!==key){p.adventureSneak=false;const at=position(p);const prev=s;s={stam:prev?.stam??maxStam(p),stamPause:prev?.stamPause??0,exhausted:prev?.exhausted??false,hurtAt:prev?.hurtAt??-1000,context:key,angle:0,aimAt:-100,guard:false,guardAt:-100,parryReady:0,dodgeUntil:0,iframeUntil:0,dodgeReady:0,dodgeX:0,dodgeY:0,counterUntil:0,feedbackUntil:0,lastX:at.x,lastY:at.y,velocityX:0,velocityY:0,guardWanted:false,guardSince:0,guardLock:0,shoveReady:0,skidUntil:0,skidX:0,skidY:0,fxSeq:prev?.fxSeq??0};runtime.set(p,s);}
   return s;
 }
 export function resetPlayerCombat(){runtime=new WeakMap();}
@@ -47,7 +55,7 @@ export function combatAim(p:Player,angle:unknown){if(typeof angle==='number'&&Nu
 export function queuePlayerAttack(p:Player,heavy=false,angle?:number):boolean {
   if(p.dead)return false;
   p.adventureSneak=false;const s=get(p),now=clock();if(angle!==undefined)combatAim(p,angle);
-  if(s.dodgeUntil>now)return false;
+  if(s.dodgeUntil>now||s.shove)return false;
   if(s.attack||p.attackCooldownTicks>0){
     const left=s.attack?s.attack.end-now:p.attackCooldownTicks;
     if(left<=COMBAT_BUFFER_TICKS)s.buffered={heavy,angle:s.angle,until:now+COMBAT_BUFFER_TICKS+1};
@@ -74,11 +82,13 @@ export function queuePlayerAttack(p:Player,heavy=false,angle?:number):boolean {
 }
 export function handleCombatInput(p:Player,msg:Extract<ClientMessage,{type:'combat'}>){
   if(p.dead)return;const s=get(p),now=clock();combatAim(p,msg.angle);
-  if(msg.action==='cancel'){s.guard=false;s.chargeAt=undefined;s.buffered=undefined;return;}
-  if(msg.action==='guard'&&msg.on===false){s.guard=false;return;}
+  if(msg.action==='cancel'){s.guard=false;s.guardWanted=false;s.chargeAt=undefined;s.buffered=undefined;return;}
+  if(msg.action==='guard'&&msg.on===false){s.guard=false;s.guardWanted=false;return;}
   if(state.isPaused){if(msg.action==='release')s.chargeAt=undefined;return;}
   if(msg.action==='aim')return;
   if(msg.action==='press'){
+    // Guard / brace + Space: a shove instead of a swing (never mounted). Refused (cooldown, breath, mid-action): nothing happens.
+    if(s.guardWanted&&(p.interior||!isMounted(p))){startShove(p,s,now);return;}
     if(s.chargeAt!==undefined||s.dodgeUntil>now||s.attack&&s.attack.end-now>COMBAT_BUFFER_TICKS)return;
     s.guard=false;s.chargeAt=now;s.chargeWeapon=weaponId(p);
   }else if(msg.action==='release'){
@@ -86,26 +96,65 @@ export function handleCombatInput(p:Player,msg:Extract<ClientMessage,{type:'comb
     const heavy=now-s.chargeAt>=COMBAT_CHARGE_TICKS,valid=s.chargeWeapon===weaponId(p);s.chargeAt=undefined;
     if(valid)queuePlayerAttack(p,heavy,s.angle);
   }else if(msg.action==='guard'){
-    if(msg.on===false){s.guard=false;return;}
-    if(s.attack||s.dodgeUntil>now||s.exhausted||heroProfileOf(p).equipment.offhand?.kind!=='shield')return;
-    if(!s.guard){s.guard=true;s.chargeAt=undefined;s.guardAt=now;if(s.parryReady<=now)s.parryReady=now+16;else s.guardAt=-100;}
+    if(msg.on===false){s.guard=false;s.guardWanted=false;return;}
+    s.guardWanted=true;
+    if(s.attack||s.shove||s.dodgeUntil>now||s.exhausted||now<s.guardLock||heroProfileOf(p).equipment.offhand?.kind!=='shield')return;
+    if(!s.guard){s.guard=true;s.chargeAt=undefined;s.guardAt=now;s.guardSince=now;if(s.parryReady<=now)s.parryReady=now+16;else s.guardAt=-100;}
   }else if(msg.action==='dodge'){
-    if(!p.interior&&isMounted(p)||s.dodgeReady>now||s.attack||s.chargeAt!==undefined||s.exhausted||s.stam<COMBAT_STAMINA.dodge)return;
+    if(!p.interior&&isMounted(p)||s.dodgeReady>now||s.attack||s.shove||s.chargeAt!==undefined||s.exhausted||s.stam<COMBAT_STAMINA.dodge)return;
     spend(p,s,combatStaminaCost('dodge'));
     const d=Math.hypot(p.input.dx,p.input.dy),a=d?Math.atan2(p.input.dy,p.input.dx):s.angle+Math.PI/2;
     s.dodgeX=Math.cos(a);s.dodgeY=Math.sin(a);s.dodgeUntil=now+COMBAT_DODGE_TICKS;s.iframeUntil=now+COMBAT_DODGE_IFRAME_TICKS;s.dodgeReady=now+COMBAT_DODGE_COOLDOWN-(hasAdventureTrait(heroProfileOf(p).equipment,"wayfarer")?4:0);s.guard=false;
   }
 }
+const hasShield=(p:Player)=>heroProfileOf(p).equipment.offhand?.kind==='shield';
+function startShove(p:Player,s:Runtime,now:number):boolean{
+  if(s.shove||s.attack||s.dodgeUntil>now||s.chargeAt!==undefined||now<s.shoveReady||s.exhausted)return false;
+  const kind:ShoveKind=hasShield(p)?'bash':'kick',cost=SHOVE_RULES.stamina[kind];
+  if(s.stam<cost)return false;
+  spend(p,s,cost);p.adventureSneak=false;
+  s.guard=false;s.buffered=undefined;s.shoveReady=now+SHOVE_RULES.cooldown;
+  s.shove={kind,start:now,contact:now+SHOVE_RULES.windup,end:now+SHOVE_RULES.windup+SHOVE_RULES.recovery,angle:s.angle,done:false};
+  p.attackCooldownTicks=Math.max(p.attackCooldownTicks,SHOVE_RULES.windup+SHOVE_RULES.recovery);
+  return true;
+}
+function resolveShove(p:Player,s:Runtime,sh:NonNullable<Runtime['shove']>){
+  const report=(result:ShoveResult,at:{x:number;y:number})=>{s.fx={id:++s.fxSeq,result,kind:sh.kind,x:Math.round(at.x),y:Math.round(at.y),until:clock()+10};};
+  let result='miss' as ShoveResult;
+  withClan(clanOf(p),()=>{result=mineShove(p,sh.angle,sh.kind,report)??(p.interior?'miss':worldShove(p,sh.angle,sh.kind,report));});
+  if(result==='bounce'){
+    // off a heavy (or a heavy wind-up's super-armour): the hero skids back and loses time
+    const now=clock();s.skidUntil=now+SHOVE_RULES.bounceTicks;s.skidX=-Math.cos(sh.angle);s.skidY=-Math.sin(sh.angle);
+    sh.end+=SHOVE_RULES.bounceLoss;p.attackCooldownTicks+=SHOVE_RULES.bounceLoss;
+  }
+}
+// The hero has held a raised shield for long (enemy shielded / brutes answer it with a shove).
+export function playerTurtling(p:Player):boolean{const s=runtime.get(p);return !!s&&s.guard&&clock()-s.guardSince>ENEMY_SHOVE_RULES.turtleTicks;}
+// An enemy shove lands on the hero: a raised guard facing it is knocked aside (no damage). A sidestep's i-frames beat it.
+export function shovePlayerGuard(p:Player,source:{x:number;y:number}):boolean{
+  const s=get(p),now=clock();
+  if(now<s.iframeUntil){s.feedback='dodge';s.feedbackUntil=now+6;return false;}
+  if(!s.guard||!hasShield(p)||!facingPoint(s.angle,position(p),source,1.15))return false;
+  s.guard=false;s.guardLock=now+ENEMY_SHOVE_RULES.guardLockTicks;spend(p,s,COMBAT_STAMINA.guardBrokenCost);
+  s.feedback='guardBreak';s.feedbackUntil=now+8;p.attackCooldownTicks=Math.max(p.attackCooldownTicks,6);
+  return true;
+}
 export function stepPlayerCombat(p:Player){
   const s=get(p),now=clock(),at=position(p);
   s.velocityX=(at.x-s.lastX)*20;s.velocityY=(at.y-s.lastY)*20;s.lastX=at.x;s.lastY=at.y;
-  if(p.dead){s.attack=undefined;s.guard=false;s.chargeAt=undefined;s.buffered=undefined;return;}
+  if(p.dead){s.attack=undefined;s.shove=undefined;s.guard=false;s.guardWanted=false;s.chargeAt=undefined;s.buffered=undefined;return;}
   if(s.aimAt<0&&Math.hypot(p.input.dx,p.input.dy)>.1)s.angle=Math.atan2(p.input.dy,p.input.dx);
   if(s.guard&&heroProfileOf(p).equipment.offhand?.kind!=='shield')s.guard=false;
   if(s.guard){spend(p,s,COMBAT_STAMINA.guardHoldPerTick);if(s.exhausted)s.guard=false;}
   else if(now>=s.stamPause){s.stam=Math.min(maxStam(p),s.stam+COMBAT_STAMINA.regenPerTick*(s.exhausted?COMBAT_STAMINA.exhaustedRegenMult:1));}
   if(s.exhausted&&s.stam>=COMBAT_STAMINA.exhaustedRecover)s.exhausted=false;
   if(s.stam>maxStam(p))s.stam=maxStam(p);
+  const sh=s.shove;
+  if(sh){
+    if(!sh.done&&now>=sh.contact){sh.done=true;resolveShove(p,s,sh);}
+    // the shield comes back up after the shove if right mouse is still held (no parry window: that needs a fresh raise)
+    if(now>=sh.end){s.shove=undefined;if(s.guardWanted&&hasShield(p)&&!s.exhausted&&now>=s.guardLock){s.guard=true;s.guardAt=-100;s.guardSince=now;}}
+  }
   if(s.chargeAt!==undefined&&now-s.chargeAt>=COMBAT_MAX_CHARGE_TICKS){const valid=s.chargeWeapon===weaponId(p);s.chargeAt=undefined;if(valid)queuePlayerAttack(p,true,s.angle);}
   const a=s.attack;
   if(a){
@@ -123,8 +172,9 @@ export function stepPlayerCombat(p:Player){
   if(!s.attack&&s.buffered){const b=s.buffered;s.buffered=undefined;if(now<=b.until)queuePlayerAttack(p,b.heavy,b.angle);}
 }
 export function combatMotion(p:Player):{dx:number;dy:number;mult:number}{
-  const s=get(p);if(s.dodgeUntil>clock())return{dx:s.dodgeX,dy:s.dodgeY,mult:2.5};
-  return{...p.input,mult:(p.adventureSneak&&p.interior?.templateId==='mine'?.55:1)*(s.guard?.48:s.chargeAt!==undefined?.65:s.attack?(s.attack.spec.mounted?.88:.72):1)};
+  const s=get(p),now=clock();if(s.dodgeUntil>now)return{dx:s.dodgeX,dy:s.dodgeY,mult:2.5};
+  if(s.skidUntil>now)return{dx:s.skidX,dy:s.skidY,mult:SHOVE_RULES.bounceSpeedMult};
+  return{...p.input,mult:(p.adventureSneak&&p.interior?.templateId==='mine'?.55:1)*(s.guard?.48:s.shove?.4:s.chargeAt!==undefined?.65:s.attack?(s.attack.spec.mounted?.88:.72):1)};
 }
 export interface CombatDamageSource {x:number;y:number;heavy?:boolean;parry?:()=>void;unblockable?:boolean;mult?:number}
 // The hero's current aim / facing angle (enemy flankers read it to find the hero's back).
@@ -145,9 +195,11 @@ export function defendPlayer(p:Player,amount:number,source?:CombatDamageSource):
 }
 export function playerCombatLive(p:Player):CombatLive|undefined {
   const s=runtime.get(p);if(!s||s.context!==context(p)||p.dead)return;const now=clock(),a=s.attack;
-  const phase=a?(now<a.contact?'windup':'recovery'):s.chargeAt!==undefined?'charge':s.dodgeUntil>now?'dodge':s.guard?'guard':'ready';
-  if(phase==='ready'&&s.dodgeReady<=now&&s.feedbackUntil<=now&&s.counterUntil<=now)return;
-  const progress=a?(now<a.contact?(now-a.start)/Math.max(1,a.contact-a.start):(now-a.contact)/Math.max(1,a.end-a.contact)):s.chargeAt!==undefined?Math.min(1,(now-s.chargeAt)/COMBAT_CHARGE_TICKS):0;
-  return{phase,angle:a?.spec.angle??s.angle,progress:Math.max(0,Math.min(1,progress)),heavy:a?.spec.heavy??(s.chargeAt!==undefined&&now-s.chargeAt>=COMBAT_CHARGE_TICKS),weapon:a?.spec.weapon??combatWeapon(heroProfileOf(p).equipment.weapon?.kind),dodgeCooldown:Math.max(0,s.dodgeReady-now),...(s.counterUntil>now?{counter:true}:{}),...(s.feedbackUntil>now?{feedback:s.feedback}:{})};
+  const sh=s.shove,fx=s.fx&&s.fx.until>now?s.fx:undefined;
+  const phase=a?(now<a.contact?'windup':'recovery'):sh?'shove':s.chargeAt!==undefined?'charge':s.dodgeUntil>now?'dodge':s.guard?'guard':s.guardWanted&&!hasShield(p)?'brace':'ready';
+  if(phase==='ready'&&s.dodgeReady<=now&&s.feedbackUntil<=now&&s.counterUntil<=now&&!fx&&s.shoveReady<=now)return;
+  const progress=a?(now<a.contact?(now-a.start)/Math.max(1,a.contact-a.start):(now-a.contact)/Math.max(1,a.end-a.contact)):sh?(now-sh.start)/Math.max(1,sh.end-sh.start):s.chargeAt!==undefined?Math.min(1,(now-s.chargeAt)/COMBAT_CHARGE_TICKS):0;
+  const shoveInfo={...(sh?{shove:sh.kind}:{}),...(s.shoveReady>now?{shoveCooldown:s.shoveReady-now}:{}),...(fx?{shoveFx:{id:fx.id,result:fx.result,kind:fx.kind,x:fx.x,y:fx.y}}:{})};
+  return{...shoveInfo,phase,angle:a?.spec.angle??sh?.angle??s.angle,progress:Math.max(0,Math.min(1,progress)),heavy:a?.spec.heavy??(s.chargeAt!==undefined&&now-s.chargeAt>=COMBAT_CHARGE_TICKS),weapon:a?.spec.weapon??combatWeapon(heroProfileOf(p).equipment.weapon?.kind),dodgeCooldown:Math.max(0,s.dodgeReady-now),...(s.counterUntil>now?{counter:true}:{}),...(s.feedbackUntil>now?{feedback:s.feedback}:{})};
 }
-export function preparePlayerSpell(p:Player):boolean {const s=get(p);if(s.attack||s.dodgeUntil>clock()||s.exhausted||s.stam<COMBAT_STAMINA.spell)return false;s.guard=false;s.chargeAt=undefined;s.buffered=undefined;return true;}
+export function preparePlayerSpell(p:Player):boolean {const s=get(p);if(s.attack||s.shove||s.dodgeUntil>clock()||s.exhausted||s.stam<COMBAT_STAMINA.spell)return false;s.guard=false;s.chargeAt=undefined;s.buffered=undefined;return true;}

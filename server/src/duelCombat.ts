@@ -1,7 +1,7 @@
 import { duelStyle, facingPoint, strikeContains, attackSpec, type CombatStrike, type DuelLive, type DuelStyle } from '@colony/shared/combatRules';
 import { WEAPON_RULES } from '@colony/shared/combatRules';
 import { ENEMY_ROLE, ROLE_RULES, RUSH, KITE_RULES, GUARD_TURN_PER_TICK, GUARD_HEAVY_PIERCE_MULT, GUARD_HEAVY_STAGGER, HEAVY_PUNISH_MULT, STAGGER_PUNISH_MULT,
-  enemyMoves, enemyPhase, pickEnemyAttack, type EnemyAttack, type EnemyMoves } from '@colony/shared/enemyCombat';
+  ENEMY_STYLE_LIGHT, ENEMY_SHOVE, ENEMY_SHOVE_RULES, SHOVE_RULES, enemyMoves, enemyPhase, pickEnemyAttack, type EnemyAttack, type EnemyMoves, type EnemyWeight } from '@colony/shared/enemyCombat';
 import type { MobKind } from '@colony/shared/protocol';
 import { state } from './state.js';
 import type { CombatDamageSource } from './playerCombat.js';
@@ -14,10 +14,12 @@ interface Duel {
   style:DuelStyle;phase:'windup'|'recovery'|'stagger'|'guard';start:number;end:number;
   x:number;y:number;angle:number;reach:number;targetId:string;ready:number;scale:number;attack:EnemyAttack;tx?:number;ty?:number;
 }
-interface Memo {attacks:number;orbit:number;shots:Shot[];scale:number;band:number;rushReady:number;lastD:number}
+// brokenUntil: guard broken by a shove (no guard, no bash); holdUntil: no new attack before this tick (shoved / guard broken);
+// shoveReady: the enemy's own shove is off cooldown.
+interface Memo {attacks:number;orbit:number;shots:Shot[];scale:number;band:number;rushReady:number;lastD:number;brokenUntil:number;holdUntil:number;shoveReady:number}
 let duels=new WeakMap<Enemy,Duel>();
 let memos=new WeakMap<Enemy,Memo>();
-const memoOf=(e:Enemy)=>{let m=memos.get(e);if(!m){m={attacks:0,orbit:0,shots:[],scale:1,band:0,rushReady:0,lastD:0};memos.set(e,m);}return m;};
+const memoOf=(e:Enemy)=>{let m=memos.get(e);if(!m){m={attacks:0,orbit:0,shots:[],scale:1,band:0,rushReady:0,lastD:0,brokenUntil:0,holdUntil:0,shoveReady:0};memos.set(e,m);}return m;};
 export function clearDuel(e:Enemy){duels.delete(e);}
 export function resetDuels(){duels=new WeakMap();memos=new WeakMap();}
 interface DuelHooks {
@@ -27,8 +29,35 @@ interface DuelHooks {
   retreat?:()=>void;
   // Role movement (optional): move one step toward a point in the same units as the enemy, and the target's facing angle.
   moveTo?:(x:number,y:number,speedMult?:number)=>void;facing?:number;
+  // Enemy shove (shielded / brute): the hero has held a raised guard for long (turtling), and what the shove does when it lands.
+  turtling?:boolean;shove?:(source:CombatDamageSource)=>void;
 }
 export function staggerDuel(e:Enemy,ticks=7){const d=duels.get(e);if(!d)return;d.phase='stagger';d.start=state.spellTick;d.end=state.spellTick+ticks;d.ready=d.end+4;e.path=[];}
+// Stagger an enemy that may not be duelling yet (a slam, a bowled-over neighbour): the duel state is created for `heroId`.
+export function forceStagger(e:Enemy,ticks:number,heroId:string,scale:number){
+  const d=duels.get(e),now=state.spellTick;
+  if(d&&d.targetId===heroId){if(d.phase!=='stagger'||d.end<now+ticks)staggerDuel(e,ticks);return;}
+  const style=duelStyle(e.kind);memoOf(e).scale=scale;
+  duels.set(e,{style,phase:'stagger',start:now,end:now+ticks,x:e.x*scale,y:e.y*scale,angle:0,reach:0,targetId:heroId,ready:0,scale,attack:enemyMoves(e.kind,style).light});e.path=[];
+}
+export const guardBroken=(e:Enemy)=>(memos.get(e)?.brokenUntil??0)>state.spellTick;
+// A hero's shove lands on this enemy (from: the hero, in the enemy's scaled px space). Decides the outcome; the push itself is moved by
+// shove.ts. Heavy weight or a heavy wind-up (super-armour): bounce. A raised guard / defender bash facing the hero: guard broken.
+// A light wind-up: interrupted. Returns the push fraction (of SHOVE_RULES.pushPx) the slide should use.
+export function shoveEnemy(e:Enemy,from:{x:number;y:number},weight:EnemyWeight):{result:'push'|'bounce'|'break'|'interrupt';push:number}{
+  const d=duels.get(e),m=memoOf(e),now=state.spellTick,push=SHOVE_RULES.weightPush[weight];
+  const bashing=d?.phase==='windup'&&d.attack.id==='bash';
+  if(weight==='heavy'||d?.phase==='windup'&&d.attack.heavy&&!bashing)return{result:'bounce',push:0};
+  const guarded=d?.phase==='guard'&&facingPoint(d.angle,{x:d.x,y:d.y},from,1.2);
+  if(guarded||bashing){
+    m.brokenUntil=now+SHOVE_RULES.guardBreakTicks;m.holdUntil=Math.max(m.holdUntil,now+SHOVE_RULES.brokenAttackDelay);
+    if(bashing)staggerDuel(e,SHOVE_RULES.interruptStagger);else duels.delete(e);
+    return{result:'break',push};
+  }
+  if(d?.phase==='windup'){staggerDuel(e,SHOVE_RULES.interruptStagger);return{result:'interrupt',push};}
+  m.holdUntil=Math.max(m.holdUntil,now+SHOVE_RULES.pushTicks);if(d?.phase==='guard')duels.delete(e);
+  return{result:'push',push};
+}
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
 const turnToward=(from:number,to:number,max:number)=>{const d=wrap(to-from);return Math.abs(d)<=max?to:from+Math.sign(d)*max;};
 function strikeOf(a:EnemyAttack,angle:number,reach:number):CombatStrike{
@@ -72,6 +101,8 @@ export function stepDuel(e:Enemy,h:DuelHooks):boolean {
       const a=d.attack,from={x:d.x,y:d.y},target={x:h.target.x*h.scale,y:h.target.y*h.scale};
       if(a.shape==='bolt'){
         memo.shots.push({x:d.x,y:d.y,angle:d.angle,left:d.reach,attack:a});
+      }else if(a.id===ENEMY_SHOVE.id){
+        if(attackHits(a,from,d.angle,d.reach,target)&&h.clear({x:d.x/h.scale,y:d.y/h.scale},h.target))h.shove?.({x:d.x,y:d.y});
       }else if(attackHits(a,from,d.angle,d.reach,target)&&h.clear({x:d.x/h.scale,y:d.y/h.scale},h.target)){
         const behind=role==='flanker'&&h.facing!==undefined&&!facingPoint(h.facing,h.target,{x:d.x/h.scale,y:d.y/h.scale},Math.PI-ROLE_RULES.flanker.rearHalfArc);
         h.hit({x:d.x,y:d.y,heavy:a.heavy,mult:a.damageMult*(behind?ROLE_RULES.flanker.backstabMult:1),parry:()=>staggerDuel(e,a.parryStagger)});
@@ -110,8 +141,10 @@ export function stepDuel(e:Enemy,h:DuelHooks):boolean {
   }
   memo.band=0;
   const angle=Math.atan2(h.target.y-e.y,h.target.x-e.x);
-  if(!h.ready){
-    if(style==='defender'||role==='shielded'){
+  const broken=memo.brokenUntil>now;
+  if(!h.ready||now<memo.holdUntil){
+    if(broken){if(d)duels.delete(e);}
+    else if(style==='defender'||role==='shielded'){
       // The guard turns toward the hero at a limited rate: get round it and the back is open.
       const prev=d&&d.phase==='guard'?d.angle:angle,turned=turnToward(prev,angle,GUARD_TURN_PER_TICK);
       duels.set(e,{style,phase:'guard',start:now,end:now+1,x:e.x*h.scale,y:e.y*h.scale,angle:turned,reach:h.range*h.scale,targetId:h.id,ready:0,scale:h.scale,attack:moves.light});
@@ -119,7 +152,14 @@ export function stepDuel(e:Enemy,h:DuelHooks):boolean {
     if(fleeing||((style==='archer'||style==='keeper')&&distance<h.range*.55))h.retreat?.();
     return true;
   }
-  const attack=pickEnemyAttack(moves,memo.attacks,enemyPhase(e.id,moves.heavyEvery));memo.attacks++;
+  let attack:EnemyAttack;
+  // A hero turtling behind a raised shield is shoved (shielded / brute, never with a broken guard); it does not count toward the heavy cadence.
+  if(h.turtling&&h.shove&&!broken&&ENEMY_SHOVE_RULES.roles.includes(role)&&now>=memo.shoveReady){attack=ENEMY_SHOVE;memo.shoveReady=now+ENEMY_SHOVE_RULES.cooldownTicks;}
+  else{
+    attack=pickEnemyAttack(moves,memo.attacks,enemyPhase(e.id,moves.heavyEvery));memo.attacks++;
+    // a broken guard cannot bash: the shield is knocked aside, so it swings instead
+    if(broken&&attack.id==='bash')attack=ENEMY_STYLE_LIGHT.reckless;
+  }
   // A shielded enemy commits its swing toward where the hero stands now, not the lagging guard direction.
   duels.set(e,{style,phase:'windup',start:now,end:now+attack.windup,x:e.x*h.scale,y:e.y*h.scale,angle,reach:reachOf(attack,h.range,h.scale),targetId:h.id,ready:0,scale:h.scale,attack});
   e.path=[];return true;
@@ -127,23 +167,29 @@ export function stepDuel(e:Enemy,h:DuelHooks):boolean {
 // What a player strike does to an enemy before damage is applied: the multiplier on the damage, and side effects
 // (stagger). Frontal guard of a shielded enemy; heavy blow interrupts a wind-up; recoveries and staggers are punishable.
 export function enemyGuardMultiplier(e:Enemy,from:{x:number;y:number},s:CombatStrike):number {
-  const d=duels.get(e);if(!d)return 1;
+  const d=duels.get(e);
+  // axe light blows bite into a broken guard
+  if(guardBroken(e)&&s.weapon==='axe'&&!s.heavy&&d?.phase!=='stagger')return SHOVE_RULES.axeBrokenMult;
+  if(!d)return 1;
   if(d.phase==='guard'&&facingPoint(d.angle,{x:d.x,y:d.y},from,1.2)){
     if(s.guardBreak){staggerDuel(e,10);return 1.15;}
     if(s.heavy&&!s.ranged){staggerDuel(e,GUARD_HEAVY_STAGGER);return GUARD_HEAVY_PIERCE_MULT;}
     return s.heavy||s.ranged?.4:WEAPON_RULES[s.weapon].guardLight;
   }
-  if(d.phase==='windup'&&d.attack.interrupt==='heavy'&&s.heavy){staggerDuel(e,d.attack.interruptStagger);return 1;}
+  if(d.phase==='windup'&&(d.attack.interrupt==='heavy'&&s.heavy||d.attack.interrupt==='any')){staggerDuel(e,d.attack.interruptStagger);return 1;}
   if(d.phase==='stagger')return STAGGER_PUNISH_MULT;
   if(d.phase==='recovery'&&d.attack.heavy&&d.attack.interrupt==='heavy')return HEAVY_PUNISH_MULT;
   return 1;
 }
 export function duelLive(e:Enemy):DuelLive|undefined {
   const d=duels.get(e),m=memos.get(e);if(e.hp<=0)return;
-  if(!d&&!m?.shots.length)return;
+  const now=state.spellTick,brokenLeft=m?Math.max(0,m.brokenUntil-now):0,broken=brokenLeft>0?{broken:{left:brokenLeft,total:SHOVE_RULES.guardBreakTicks}}:{};
+  if(!d&&!m?.shots.length&&!brokenLeft)return;
   const shots=m?.shots.length?m.shots.map(s=>({x:Math.round(s.x),y:Math.round(s.y),angle:s.angle,heavy:s.attack.damageMult>1,speed:s.attack.speed??12,width:s.attack.width??6})):undefined;
-  if(!d)return{phase:'recovery',style:duelStyle(e.kind,true),x:e.x*m!.scale,y:e.y*m!.scale,angle:0,reach:0,progress:1,left:0,total:1,role:ENEMY_ROLE[e.kind],shots};
+  if(!d)return{phase:'recovery',style:duelStyle(e.kind,!!shots),x:e.x*m!.scale,y:e.y*m!.scale,angle:0,reach:0,progress:1,left:0,total:1,role:ENEMY_ROLE[e.kind],...(shots?{shots}:{}),...broken};
   const a=d.attack;
-  return{phase:d.phase,style:d.style,x:d.x,y:d.y,angle:d.angle,reach:d.reach,progress:Math.max(0,Math.min(1,(state.spellTick-d.start)/Math.max(1,d.end-d.start))),left:Math.max(0,d.end-state.spellTick),total:Math.max(1,d.end-d.start),
-    attack:{id:a.id,shape:a.shape,heavy:a.damageMult>1,...(a.arc!==undefined?{arc:a.arc}:{}),...(a.width!==undefined?{width:a.width}:{}),...(a.radius!==undefined?{radius:a.radius}:{}),...(a.offset!==undefined?{offset:a.offset}:{})},role:ENEMY_ROLE[e.kind],...(shots?{shots}:{})};
+  // a committed wind-up keeps its origin; every other phase follows the body (a shoved enemy slides while staggered)
+  const live=d.phase!=='windup'?{x:e.x*d.scale,y:e.y*d.scale}:{x:d.x,y:d.y};
+  return{phase:d.phase,style:d.style,x:live.x,y:live.y,angle:d.angle,reach:d.reach,progress:Math.max(0,Math.min(1,(state.spellTick-d.start)/Math.max(1,d.end-d.start))),left:Math.max(0,d.end-state.spellTick),total:Math.max(1,d.end-d.start),
+    attack:{id:a.id,shape:a.shape,heavy:a.damageMult>1,...(a.arc!==undefined?{arc:a.arc}:{}),...(a.width!==undefined?{width:a.width}:{}),...(a.radius!==undefined?{radius:a.radius}:{}),...(a.offset!==undefined?{offset:a.offset}:{})},role:ENEMY_ROLE[e.kind],...(shots?{shots}:{}),...broken};
 }

@@ -7,11 +7,20 @@ export interface CombatStrike {
   angle: number; reach: number; width: number; arc: number; maxTargets: number;
   damageMult: number; windup: number; recovery: number; guardBreak: boolean;
 }
+// Outcome of a hero's shove (SHOVE-GUARDBREAK-2026-11-28.md): pushed back, slammed into a wall / another enemy, bounced off a heavy
+// (or a heavy wind-up's super-armour), guard broken, light wind-up interrupted, or nothing in reach.
+export type ShoveResult = 'push' | 'slam' | 'bounce' | 'break' | 'interrupt' | 'miss';
+export type ShoveKind = 'bash' | 'kick';
 export interface CombatLive {
-  phase: 'charge' | 'windup' | 'recovery' | 'guard' | 'dodge' | 'ready';
+  // 'shove': a shield bash / kick in progress (see `shove`); 'brace': right mouse held without a shield (no protection, Space kicks).
+  phase: 'charge' | 'windup' | 'recovery' | 'guard' | 'dodge' | 'ready' | 'shove' | 'brace';
   angle: number; progress: number; heavy: boolean; weapon: CombatWeapon;
   dodgeCooldown: number; counter?: boolean;
   feedback?: 'block' | 'parry' | 'guardBreak' | 'dodge';
+  shove?: ShoveKind; shoveCooldown?: number;
+  // The latest shove outcome, for a few ticks (id grows per event so a client plays each one once); x / y: the enemy, in the
+  // same space as the hero (world px, or interior px).
+  shoveFx?: { id: number; result: ShoveResult; kind: ShoveKind; x: number; y: number };
 }
 export type DuelStyle = 'reckless' | 'defender' | 'keeper' | 'archer';
 export interface DuelLive {
@@ -24,6 +33,8 @@ export interface DuelLive {
   role?: EnemyRole;
   // Projectiles in flight (bolts released by this enemy), px in the same space as x / y.
   shots?: { x: number; y: number; angle: number; heavy: boolean; speed: number; width: number }[];
+  // Guard broken by a hero's shove: ticks left and the full length (no guard, no bash, full damage from the front).
+  broken?: { left: number; total: number };
 }
 export const COMBAT_CHARGE_TICKS = 8;
 export const COMBAT_MAX_CHARGE_TICKS = 22;

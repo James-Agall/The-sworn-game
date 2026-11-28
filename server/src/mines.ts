@@ -1,9 +1,11 @@
 import { ENEMY_DUEL_DAMAGE_MULT } from "@colony/shared/enemyCombat";
-import { attackSpec, combatWeapon, strikeContains, type CombatStrike } from "@colony/shared/combatRules";
+import { attackSpec, combatWeapon, strikeContains, type CombatStrike, type ShoveKind, type ShoveResult } from "@colony/shared/combatRules";
 import {companionTargets,hurtCompanionProxy} from "./companions.js";
 import {explorationDetection,stepExplorationAlarms} from "./adventureLoot.js";
 import { stepDuel, duelLive, enemyGuardMultiplier, clearDuel } from "./duelCombat.js";
-import { playerFacing, type CombatDamageSource } from "./playerCombat.js";
+import { playerFacing, playerTurtling, shovePlayerGuard, type CombatDamageSource } from "./playerCombat.js";
+import { shoveBody, shoveStrike, stepPush, type ShoveArena } from "./shove.js";
+import { ENEMY_WEIGHT } from "@colony/shared/enemyCombat";
 import {explorationMap,explorationView,explorationInteract,explorationAttack,explorationSave,restoreExploration,resetExploration,explorationRescued,explorationClear,type ExplorationSave} from './adventureLoot.js';
 import {bossHit,stepBoss,bossLive,stepBossStatuses,resetBossEffects,type BossAgent} from './bossCombat.js';
 import {furnitureRoomMap} from './furniture.js';
@@ -661,6 +663,26 @@ export function mineHeroAttack(p: Player, strike?:CombatStrike, damageMult=1): b
   return true;
 }
 
+// A shove inside a hostile interior (mine, cave, ruin, camp): the nearest monster in the cone. Undefined: not in such an interior.
+export function mineShove(p: Player, angle: number, kind: ShoveKind, report: ShoveArena<MineMob>['report']): ShoveResult | undefined {
+  const I=p.interior;if(!I||I.templateId!=="mine")return;
+  if(p.dead)return 'miss';
+  const r=mineRecAt(I.tx,I.ty);if(!r)return 'miss';
+  const li=layerOfPlayer(r,p),L=r.layers[li];if(!L)return 'miss';
+  const grid=layerMap(r,li),h=heroTile(p),origin={x:I.x,y:I.y},spec=shoveStrike(angle);
+  const target=aliveIn(L).filter(m=>strikeContains(spec,origin,{x:(m.x+.5)*TILE_SIZE,y:(m.y+.5)*TILE_SIZE},9)&&clearSight(grid,h,m)).sort((a,b)=>Math.hypot(a.x-h.x,a.y-h.y)-Math.hypot(b.x-h.x,b.y-h.y))[0];
+  if(!target){report('miss',{x:I.x+Math.cos(angle)*30,y:I.y+Math.sin(angle)*30});return 'miss';}
+  wake(L,target);
+  const fits=(x:number,y:number)=>{const ix=Math.round(x),iy=Math.round(y);return ix>=0&&iy>=0&&ix<grid.map.w&&iy<grid.map.h&&!grid.solid[iy*grid.map.w+ix];};
+  return shoveBody(target,{x:h.x*TILE_SIZE,y:h.y*TILE_SIZE},kind,{
+    scale:TILE_SIZE,heroId:p.id,others:()=>aliveIn(L),radius:()=>9,report,px:m=>({x:(m.x+.5)*TILE_SIZE,y:(m.y+.5)*TILE_SIZE}),
+    weight:m=>m.specialId?'heavy':ENEMY_WEIGHT[m.kind]??'medium',
+    damage:(m,n)=>{m.hp-=n*interiorCurse(m);if(m.hp<=0)killMob(r,li,m,p);},
+    // the body's leading edge (a third of a tile ahead of its centre) must stay on open floor, in sight of where it was
+    canStep:(m,x,y)=>{const dx=x-m.x,dy=y-m.y,d=Math.hypot(dx,dy)||1;return fits(x,y)&&fits(x+dx/d*.3,y+dy/d*.3)&&clearSight(grid,m,{x,y});},
+  });
+}
+
 // Shortest 4-way path on a mine grid from a to b ([] when none or already there).
 function pathOn(grid: { map: InteriorMap; solid: Uint8Array }, from: { x: number; y: number }, to: { x: number; y: number }): { x: number; y: number }[] {
   const { map, solid } = grid;
@@ -705,6 +727,8 @@ function stepMobs(r: MineRec, li: number, inside: Player[]) {
   }
   const grid=layerMap(r,li);
   for (const m of aliveIn(L)) {
+    // a shoved monster slides (its own hunt waits)
+    if(stepPush(m)){m.act='idle';continue;}
     let near: { p: Player; x: number; y: number; d: number } | null = null;
     for (const p of inside) {
       if (p.dead || !p.interior) continue;
@@ -738,7 +762,7 @@ function stepMobs(r: MineRec, li: number, inside: Player[]) {
         clear:(a,b)=>clearSight(grid,a,b),cooldown:()=>{m.cd=m.cdTicks;},
         hit:source=>biteHero(near!.p,m.damage*(source.mult??1)*ENEMY_DUEL_DAMAGE_MULT,{...source,x:source.x+TILE_SIZE/2,y:source.y+TILE_SIZE/2}),
         retreat:()=>{const d=Math.max(.01,near!.d),x=m.x+(m.x-near!.x)/d*m.speed*dt,y=m.y+(m.y-near!.y)/d*m.speed*dt;if(clearSight(grid,m,{x,y})){const ix=Math.round(x),iy=Math.round(y);if(ix>=0&&iy>=0&&ix<grid.map.w&&iy<grid.map.h&&!grid.solid[iy*grid.map.w+ix]){m.x=x;m.y=y;}}},
-        facing:playerFacing(near.p),
+        facing:playerFacing(near.p),turtling:playerTurtling(near.p),shove:source=>shovePlayerGuard(near!.p,{...source,x:source.x+TILE_SIZE/2,y:source.y+TILE_SIZE/2}),
         moveTo:(tx,ty,sm)=>{const d=Math.hypot(tx-m.x,ty-m.y);if(d<.01)return;const k=Math.min(1,m.speed*(sm??1)*dt/d),x=m.x+(tx-m.x)*k,y=m.y+(ty-m.y)*k;if(clearSight(grid,m,{x,y})){const ix=Math.round(x),iy=Math.round(y);if(ix>=0&&iy>=0&&ix<grid.map.w&&iy<grid.map.h&&!grid.solid[iy*grid.map.w+ix]){m.x=x;m.y=y;}}}});
       if(handled){m.act=duelLive(m)?.phase==='windup'?'attack':'idle';continue;}
       if(near.d<=range){m.act='idle';continue;}

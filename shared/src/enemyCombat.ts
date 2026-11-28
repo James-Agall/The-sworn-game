@@ -43,7 +43,7 @@ export interface EnemyAttack {
   speed?: number;            // bolt: flight speed (px per tick)
   damageMult: number;
   heavy: boolean;            // guard-break: a raised shield is smashed (80% damage) unless the block is a timed parry
-  interrupt: 'heavy' | 'none'; // 'heavy': a heavy player hit during the wind-up cancels it (the enemy staggers)
+  interrupt: 'heavy' | 'none' | 'any'; // 'heavy': a heavy player hit during the wind-up cancels it (the enemy staggers); 'any': any hit does
   interruptStagger: number;  // ticks of stagger when interrupted
   parryStagger: number;      // ticks of stagger when the blow is parried
 }
@@ -124,3 +124,37 @@ export const ENEMY_DUEL_DAMAGE_MULT = 1.35;
 // gap in a `burstTicks` burst at `burstSpeedMult` x speed at the end of the wind-up). It is dodgeable and interruptible like any heavy attack.
 export const RUSH: EnemyAttack = { id: 'rush', shape: 'line', windup: 10, recovery: 14, reachMult: 1, width: 12, damageMult: 1.15, heavy: false, interrupt: 'heavy', interruptStagger: 12, parryStagger: 12 };
 export const KITE_RULES = { roles: ['grunt', 'brute'] as EnemyRole[], bandTicks: 8, bandMaxMult: 7, minMult: 1.15, cooldownTicks: 60, burstTicks: 8, burstSpeedMult: 4.5, reachPad: 26 } as const;
+
+// ---- Shove and guard break (SHOVE-GUARDBREAK-2026-11-28.md) ----
+// Weight class of every kind: how far a hero's shove pushes it. light: full push; medium: half; heavy: none, the shover bounces off.
+export type EnemyWeight = 'light' | 'medium' | 'heavy';
+export const ENEMY_WEIGHT: Record<MobKind, EnemyWeight> = {
+  goblin: 'light', wolf: 'light', goblinCrossbow: 'light', darkShaman: 'light', giantSpider: 'light', caveSpider: 'light', caveBat: 'light',
+  banditClubman: 'light', banditArcher: 'light', halfLatch: 'light', townArcher: 'light',
+  townFarmer: 'light', townMiner: 'light', townPriest: 'light', townHerald: 'light',
+  orc: 'medium', skeleton: 'medium', armoredOrc: 'medium', banditElite: 'medium', townGuard: 'medium', townKnight: 'medium', goblinRider: 'medium',
+  troll: 'heavy', ogre: 'heavy', batteringRam: 'heavy', catapult: 'heavy',
+};
+// The hero's shove: guard (shield) or brace (no shield: right mouse) + tap Space. A shield bash, or a shorter kick without a shield.
+//   reach / arc        the short cone in front (px from the hero, full angle in radians)
+//   windup / recovery  ticks; `bounceLoss` more recovery when it bounces off a heavy enemy
+//   stamina            per kind; `cooldown` ticks between two shoves
+//   pushPx / pushTicks how far a LIGHT enemy slides and over how many ticks (`weightPush` scales it per weight class)
+//   interruptStagger   a light wind-up shoved is cancelled (heavy wind-ups have super-armour: no push, no interrupt)
+//   guardBreakTicks    a raised enemy guard (shielded role, defender bash) shoved is broken this long: full damage, no guard, no bash
+//   brokenAttackDelay  the broken enemy's next attack waits this many ticks; `axeBrokenMult` axe light blows into a broken guard
+//   slam*              a push stopped by a wall / solid tile / building: +slamDamage and slamStagger; into another enemy: both bowlStagger
+//   bounce*            the hero skids back off a heavy enemy for bounceTicks at bounceSpeedMult x walking speed
+export const SHOVE_RULES = {
+  reach: 30, arc: 1.4, windup: 4, recovery: 10, cooldown: 24, bounceLoss: 6,
+  stamina: { bash: 14, kick: 10 }, pushPx: { bash: 48, kick: 32 }, pushTicks: 6,
+  weightPush: { light: 1, medium: .5, heavy: 0 } as Record<EnemyWeight, number>,
+  interruptStagger: 10, guardBreakTicks: 40, brokenAttackDelay: 10, axeBrokenMult: 1.15,
+  slamDamage: 8, slamStagger: 20, bowlStagger: 12,
+  bounceTicks: 4, bounceSpeedMult: .6,
+} as const;
+// The enemy shove: shielded enemies and brutes answer a hero who turtles behind a raised shield for longer than `turtleTicks`
+// with a short, telegraphed, damage-free shove that breaks the guard. A sidestep (i-frames), walking out of the wedge or any hit
+// during its wind-up beats it.
+export const ENEMY_SHOVE: EnemyAttack = { id: 'shove', shape: 'cone', windup: 8, recovery: 10, reachMult: 1, arc: 1, damageMult: 0, heavy: false, interrupt: 'any', interruptStagger: 8, parryStagger: 8 };
+export const ENEMY_SHOVE_RULES = { roles: ['shielded', 'brute'] as EnemyRole[], turtleTicks: 30, cooldownTicks: 80, interruptStagger: 8, guardLockTicks: 16 } as const;
