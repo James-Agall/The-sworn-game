@@ -1,0 +1,4219 @@
+{
+ "note": "All offsets in px of the 256x240 cell (body is 89 px tall; the game shows it ~25 px tall, so divide by ~3.6 for screen px).",
+ "rows": {
+  "sword": [
+   {
+    "frame": 0,
+    "waist": 125,
+    "beltSpread": 1.5,
+    "belts": [
+     125,
+     125,
+     125.5,
+     126.5
+    ],
+    "torsoCxSpread": 0,
+    "headCxSpread": 2.3,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -1,
+      "iouAt0": 0.83,
+      "iouBest": 0.83
+     },
+     {
+      "tier": 2,
+      "dx": 1,
+      "iouAt0": 0.89,
+      "iouBest": 0.9
+     },
+     {
+      "tier": 3,
+      "dx": 2,
+      "iouAt0": 0.75,
+      "iouBest": 0.77
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.89
+     },
+     {
+      "tier": 2,
+      "iou": 0.85
+     },
+     {
+      "tier": 3,
+      "iou": 0.83
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 7,
+     "legs": 1,
+     "torso": 2,
+     "legsSpan": [
+      106,
+      141
+     ],
+     "torsoSpan": [
+      99,
+      137
+     ]
+    }
+   },
+   {
+    "frame": 1,
+    "waist": 126,
+    "beltSpread": 4.5,
+    "belts": [
+     129.5,
+     125,
+     125.5,
+     125.5
+    ],
+    "torsoCxSpread": 0,
+    "headCxSpread": 2.7,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -2,
+      "iouAt0": 0.8,
+      "iouBest": 0.88
+     },
+     {
+      "tier": 2,
+      "dx": 0,
+      "iouAt0": 0.78,
+      "iouBest": 0.78
+     },
+     {
+      "tier": 3,
+      "dx": 0,
+      "iouAt0": 0.65,
+      "iouBest": 0.65
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.9
+     },
+     {
+      "tier": 2,
+      "iou": 0.82
+     },
+     {
+      "tier": 3,
+      "iou": 0.82
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 5,
+     "legs": 0,
+     "torso": 2,
+     "legsSpan": [
+      106,
+      140
+     ],
+     "torsoSpan": [
+      101,
+      137
+     ]
+    }
+   },
+   {
+    "frame": 2,
+    "waist": 126,
+    "beltSpread": 3.5,
+    "belts": [
+     126,
+     123.5,
+     125.5,
+     127
+    ],
+    "torsoCxSpread": 0.2,
+    "headCxSpread": 5.3,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -5,
+      "iouAt0": 0.55,
+      "iouBest": 0.57
+     },
+     {
+      "tier": 2,
+      "dx": -4,
+      "iouAt0": 0.41,
+      "iouBest": 0.42
+     },
+     {
+      "tier": 3,
+      "dx": 2,
+      "iouAt0": 0.64,
+      "iouBest": 0.68
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.76
+     },
+     {
+      "tier": 2,
+      "iou": 0.7
+     },
+     {
+      "tier": 3,
+      "iou": 0.76
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 7,
+     "legs": 0,
+     "torso": 1,
+     "legsSpan": [
+      99,
+      142
+     ],
+     "torsoSpan": [
+      106,
+      137
+     ]
+    }
+   },
+   {
+    "frame": 3,
+    "waist": 128,
+    "beltSpread": 6,
+    "belts": [
+     125.5,
+     129.5,
+     131.5,
+     127
+    ],
+    "torsoCxSpread": 0.1,
+    "headCxSpread": 2.1,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 2,
+      "iouAt0": 0.56,
+      "iouBest": 0.58
+     },
+     {
+      "tier": 2,
+      "dx": -1,
+      "iouAt0": 0.68,
+      "iouBest": 0.69
+     },
+     {
+      "tier": 3,
+      "dx": -1,
+      "iouAt0": 0.7,
+      "iouBest": 0.7
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.73
+     },
+     {
+      "tier": 2,
+      "iou": 0.74
+     },
+     {
+      "tier": 3,
+      "iou": 0.77
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 8,
+     "legs": 2,
+     "torso": 3,
+     "legsSpan": [
+      95,
+      138
+     ],
+     "torsoSpan": [
+      103,
+      137
+     ]
+    }
+   },
+   {
+    "frame": 4,
+    "waist": 124,
+    "beltSpread": 6,
+    "belts": [
+     121.5,
+     125,
+     123.5,
+     127.5
+    ],
+    "torsoCxSpread": 0.2,
+    "headCxSpread": 2.5,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -7,
+      "iouAt0": 0.42,
+      "iouBest": 0.73
+     },
+     {
+      "tier": 2,
+      "dx": -5,
+      "iouAt0": 0.55,
+      "iouBest": 0.72
+     },
+     {
+      "tier": 3,
+      "dx": -6,
+      "iouAt0": 0.53,
+      "iouBest": 0.75
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.66
+     },
+     {
+      "tier": 2,
+      "iou": 0.68
+     },
+     {
+      "tier": 3,
+      "iou": 0.7
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 9,
+     "legs": 0,
+     "torso": 1,
+     "legsSpan": [
+      97,
+      141
+     ],
+     "torsoSpan": [
+      106,
+      137
+     ]
+    }
+   },
+   {
+    "frame": 5,
+    "waist": 128,
+    "beltSpread": 4,
+    "belts": [
+     128,
+     129.5,
+     125.5,
+     127
+    ],
+    "torsoCxSpread": 0.1,
+    "headCxSpread": 1.7,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -1,
+      "iouAt0": 0.74,
+      "iouBest": 0.76
+     },
+     {
+      "tier": 2,
+      "dx": -5,
+      "iouAt0": 0.51,
+      "iouBest": 0.63
+     },
+     {
+      "tier": 3,
+      "dx": -3,
+      "iouAt0": 0.6,
+      "iouBest": 0.64
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.76
+     },
+     {
+      "tier": 2,
+      "iou": 0.65
+     },
+     {
+      "tier": 3,
+      "iou": 0.75
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 16,
+     "legs": 0,
+     "torso": 2,
+     "legsSpan": [
+      90,
+      138
+     ],
+     "torsoSpan": [
+      106,
+      136
+     ]
+    }
+   },
+   {
+    "frame": 6,
+    "waist": 131,
+    "beltSpread": 8,
+    "belts": [
+     133.5,
+     136,
+     129,
+     128
+    ],
+    "torsoCxSpread": 0.2,
+    "headCxSpread": 2.6,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 6,
+      "iouAt0": 0.43,
+      "iouBest": 0.76
+     },
+     {
+      "tier": 2,
+      "dx": 1,
+      "iouAt0": 0.82,
+      "iouBest": 0.82
+     },
+     {
+      "tier": 3,
+      "dx": 4,
+      "iouAt0": 0.57,
+      "iouBest": 0.84
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.58
+     },
+     {
+      "tier": 2,
+      "iou": 0.68
+     },
+     {
+      "tier": 3,
+      "iou": 0.61
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 11,
+     "legs": 1,
+     "torso": 2,
+     "legsSpan": [
+      87,
+      125
+     ],
+     "torsoSpan": [
+      89,
+      136
+     ]
+    }
+   },
+   {
+    "frame": 7,
+    "waist": 129,
+    "beltSpread": 4,
+    "belts": [
+     126,
+     128,
+     130,
+     129
+    ],
+    "torsoCxSpread": 1.4,
+    "headCxSpread": 12.6,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -12,
+      "iouAt0": 0.17,
+      "iouBest": 0.73
+     },
+     {
+      "tier": 2,
+      "dx": 0,
+      "iouAt0": 0.81,
+      "iouBest": 0.81
+     },
+     {
+      "tier": 3,
+      "dx": -2,
+      "iouAt0": 0.75,
+      "iouBest": 0.88
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.35
+     },
+     {
+      "tier": 2,
+      "iou": 0.75
+     },
+     {
+      "tier": 3,
+      "iou": 0.6
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 18,
+     "legs": 0,
+     "torso": 1,
+     "legsSpan": [
+      80,
+      123
+     ],
+     "torsoSpan": [
+      98,
+      133
+     ]
+    }
+   },
+   {
+    "frame": 8,
+    "waist": 126,
+    "beltSpread": 3.5,
+    "belts": [
+     125.5,
+     126,
+     126.5,
+     129
+    ],
+    "torsoCxSpread": 0.3,
+    "headCxSpread": 3.3,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -7,
+      "iouAt0": 0.48,
+      "iouBest": 0.58
+     },
+     {
+      "tier": 2,
+      "dx": -2,
+      "iouAt0": 0.69,
+      "iouBest": 0.77
+     },
+     {
+      "tier": 3,
+      "dx": -2,
+      "iouAt0": 0.7,
+      "iouBest": 0.76
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.7
+     },
+     {
+      "tier": 2,
+      "iou": 0.74
+     },
+     {
+      "tier": 3,
+      "iou": 0.81
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 14,
+     "legs": 1,
+     "torso": 2,
+     "legsSpan": [
+      105,
+      150
+     ],
+     "torsoSpan": [
+      96,
+      136
+     ]
+    }
+   },
+   {
+    "frame": 9,
+    "waist": 129,
+    "beltSpread": 5,
+    "belts": [
+     127,
+     132,
+     127.5,
+     129.5
+    ],
+    "torsoCxSpread": 0.9,
+    "headCxSpread": 9.5,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 8,
+      "iouAt0": 0.45,
+      "iouBest": 0.85
+     },
+     {
+      "tier": 2,
+      "dx": 7,
+      "iouAt0": 0.58,
+      "iouBest": 0.66
+     },
+     {
+      "tier": 3,
+      "dx": 7,
+      "iouAt0": 0.52,
+      "iouBest": 0.8
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.63
+     },
+     {
+      "tier": 2,
+      "iou": 0.67
+     },
+     {
+      "tier": 3,
+      "iou": 0.76
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 13,
+     "legs": 0,
+     "torso": 1,
+     "legsSpan": [
+      105,
+      149
+     ],
+     "torsoSpan": [
+      106,
+      136
+     ]
+    }
+   }
+  ],
+  "sword-shield": [
+   {
+    "frame": 0,
+    "waist": 126,
+    "beltSpread": 0.5,
+    "belts": [
+     125.5,
+     125.5,
+     126,
+     126
+    ],
+    "torsoCxSpread": 0.1,
+    "headCxSpread": 3.2,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -1,
+      "iouAt0": 0.81,
+      "iouBest": 0.81
+     },
+     {
+      "tier": 2,
+      "dx": -3,
+      "iouAt0": 0.72,
+      "iouBest": 0.91
+     },
+     {
+      "tier": 3,
+      "dx": -2,
+      "iouAt0": 0.73,
+      "iouBest": 0.74
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.89
+     },
+     {
+      "tier": 2,
+      "iou": 0.87
+     },
+     {
+      "tier": 3,
+      "iou": 0.87
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 5,
+     "legs": 1,
+     "torso": 0,
+     "legsSpan": [
+      98,
+      141
+     ],
+     "torsoSpan": [
+      97,
+      136
+     ]
+    }
+   },
+   {
+    "frame": 1,
+    "waist": 126,
+    "beltSpread": 5,
+    "belts": [
+     130.5,
+     125.5,
+     125.5,
+     126
+    ],
+    "torsoCxSpread": 0.2,
+    "headCxSpread": 3.7,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -2,
+      "iouAt0": 0.77,
+      "iouBest": 0.89
+     },
+     {
+      "tier": 2,
+      "dx": -4,
+      "iouAt0": 0.64,
+      "iouBest": 0.87
+     },
+     {
+      "tier": 3,
+      "dx": -2,
+      "iouAt0": 0.73,
+      "iouBest": 0.74
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.88
+     },
+     {
+      "tier": 2,
+      "iou": 0.85
+     },
+     {
+      "tier": 3,
+      "iou": 0.87
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 5,
+     "legs": 0,
+     "torso": 1,
+     "legsSpan": [
+      97,
+      132
+     ],
+     "torsoSpan": [
+      98,
+      137
+     ]
+    }
+   },
+   {
+    "frame": 2,
+    "waist": 126,
+    "beltSpread": 8,
+    "belts": [
+     131.5,
+     123.5,
+     125.5,
+     126
+    ],
+    "torsoCxSpread": 0.3,
+    "headCxSpread": 5.5,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -3,
+      "iouAt0": 0.61,
+      "iouBest": 0.63
+     },
+     {
+      "tier": 2,
+      "dx": -6,
+      "iouAt0": 0.44,
+      "iouBest": 0.47
+     },
+     {
+      "tier": 3,
+      "dx": -1,
+      "iouAt0": 0.71,
+      "iouBest": 0.71
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.8
+     },
+     {
+      "tier": 2,
+      "iou": 0.77
+     },
+     {
+      "tier": 3,
+      "iou": 0.84
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 7,
+     "legs": 0,
+     "torso": 2,
+     "legsSpan": [
+      93,
+      140
+     ],
+     "torsoSpan": [
+      100,
+      136
+     ]
+    }
+   },
+   {
+    "frame": 3,
+    "waist": 126,
+    "beltSpread": 5.5,
+    "belts": [
+     125.5,
+     123.5,
+     129,
+     127
+    ],
+    "torsoCxSpread": 0.2,
+    "headCxSpread": 5.1,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 2,
+      "iouAt0": 0.6,
+      "iouBest": 0.62
+     },
+     {
+      "tier": 2,
+      "dx": 0,
+      "iouAt0": 0.74,
+      "iouBest": 0.74
+     },
+     {
+      "tier": 3,
+      "dx": -2,
+      "iouAt0": 0.68,
+      "iouBest": 0.73
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.76
+     },
+     {
+      "tier": 2,
+      "iou": 0.78
+     },
+     {
+      "tier": 3,
+      "iou": 0.79
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 10,
+     "legs": 2,
+     "torso": 3,
+     "legsSpan": [
+      89,
+      135
+     ],
+     "torsoSpan": [
+      99,
+      137
+     ]
+    }
+   },
+   {
+    "frame": 4,
+    "waist": 129,
+    "beltSpread": 7.5,
+    "belts": [
+     132.5,
+     130.5,
+     125,
+     127
+    ],
+    "torsoCxSpread": 0.2,
+    "headCxSpread": 2.8,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -6,
+      "iouAt0": 0.45,
+      "iouBest": 0.77
+     },
+     {
+      "tier": 2,
+      "dx": -9,
+      "iouAt0": 0.4,
+      "iouBest": 0.47
+     },
+     {
+      "tier": 3,
+      "dx": -6,
+      "iouAt0": 0.48,
+      "iouBest": 0.77
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.74
+     },
+     {
+      "tier": 2,
+      "iou": 0.71
+     },
+     {
+      "tier": 3,
+      "iou": 0.74
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 17,
+     "legs": 0,
+     "torso": 2,
+     "legsSpan": [
+      81,
+      135
+     ],
+     "torsoSpan": [
+      98,
+      134
+     ]
+    }
+   },
+   {
+    "frame": 5,
+    "waist": 128,
+    "beltSpread": 7.5,
+    "belts": [
+     132.5,
+     129.5,
+     125,
+     127
+    ],
+    "torsoCxSpread": 0.3,
+    "headCxSpread": 2,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 0,
+      "iouAt0": 0.74,
+      "iouBest": 0.74
+     },
+     {
+      "tier": 2,
+      "dx": -9,
+      "iouAt0": 0.43,
+      "iouBest": 0.59
+     },
+     {
+      "tier": 3,
+      "dx": -5,
+      "iouAt0": 0.64,
+      "iouBest": 0.67
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.83
+     },
+     {
+      "tier": 2,
+      "iou": 0.7
+     },
+     {
+      "tier": 3,
+      "iou": 0.78
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 17,
+     "legs": 0,
+     "torso": 2,
+     "legsSpan": [
+      84,
+      135
+     ],
+     "torsoSpan": [
+      101,
+      136
+     ]
+    }
+   },
+   {
+    "frame": 6,
+    "waist": 125,
+    "beltSpread": 7,
+    "belts": [
+     122,
+     121,
+     127.5,
+     128
+    ],
+    "torsoCxSpread": 0.3,
+    "headCxSpread": 2.6,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 6,
+      "iouAt0": 0.48,
+      "iouBest": 0.83
+     },
+     {
+      "tier": 2,
+      "dx": -1,
+      "iouAt0": 0.63,
+      "iouBest": 0.63
+     },
+     {
+      "tier": 3,
+      "dx": 1,
+      "iouAt0": 0.62,
+      "iouBest": 0.62
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.71
+     },
+     {
+      "tier": 2,
+      "iou": 0.67
+     },
+     {
+      "tier": 3,
+      "iou": 0.68
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 8,
+     "legs": 2,
+     "torso": 1,
+     "legsSpan": [
+      92,
+      144
+     ],
+     "torsoSpan": [
+      90,
+      136
+     ]
+    }
+   },
+   {
+    "frame": 7,
+    "waist": 128,
+    "beltSpread": 7,
+    "belts": [
+     125.5,
+     126.5,
+     128.5,
+     132.5
+    ],
+    "torsoCxSpread": 0.4,
+    "headCxSpread": 6.8,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -8,
+      "iouAt0": 0.41,
+      "iouBest": 0.85
+     },
+     {
+      "tier": 2,
+      "dx": -4,
+      "iouAt0": 0.67,
+      "iouBest": 0.81
+     },
+     {
+      "tier": 3,
+      "dx": -3,
+      "iouAt0": 0.68,
+      "iouBest": 0.79
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.59
+     },
+     {
+      "tier": 2,
+      "iou": 0.81
+     },
+     {
+      "tier": 3,
+      "iou": 0.73
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 10,
+     "legs": 2,
+     "torso": 1,
+     "legsSpan": [
+      85,
+      126
+     ],
+     "torsoSpan": [
+      91,
+      136
+     ]
+    }
+   },
+   {
+    "frame": 8,
+    "waist": 127,
+    "beltSpread": 4.5,
+    "belts": [
+     124,
+     127,
+     126,
+     128.5
+    ],
+    "torsoCxSpread": 0.1,
+    "headCxSpread": 2.7,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -5,
+      "iouAt0": 0.56,
+      "iouBest": 0.7
+     },
+     {
+      "tier": 2,
+      "dx": -9,
+      "iouAt0": 0.32,
+      "iouBest": 0.69
+     },
+     {
+      "tier": 3,
+      "dx": -7,
+      "iouAt0": 0.46,
+      "iouBest": 0.75
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.82
+     },
+     {
+      "tier": 2,
+      "iou": 0.7
+     },
+     {
+      "tier": 3,
+      "iou": 0.77
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 8,
+     "legs": 0,
+     "torso": 1,
+     "legsSpan": [
+      89,
+      138
+     ],
+     "torsoSpan": [
+      97,
+      136
+     ]
+    }
+   },
+   {
+    "frame": 9,
+    "waist": 130,
+    "beltSpread": 8.5,
+    "belts": [
+     129,
+     135.5,
+     127,
+     130
+    ],
+    "torsoCxSpread": 0.2,
+    "headCxSpread": 9,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 7,
+      "iouAt0": 0.55,
+      "iouBest": 0.79
+     },
+     {
+      "tier": 2,
+      "dx": 3,
+      "iouAt0": 0.65,
+      "iouBest": 0.66
+     },
+     {
+      "tier": 3,
+      "dx": 2,
+      "iouAt0": 0.73,
+      "iouBest": 0.78
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.73
+     },
+     {
+      "tier": 2,
+      "iou": 0.72
+     },
+     {
+      "tier": 3,
+      "iou": 0.85
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 9,
+     "legs": 0,
+     "torso": 1,
+     "legsSpan": [
+      105,
+      144
+     ],
+     "torsoSpan": [
+      101,
+      135
+     ]
+    }
+   }
+  ],
+  "spear": [
+   {
+    "frame": 0,
+    "waist": 135,
+    "beltSpread": 5.5,
+    "belts": [
+     133.5,
+     135.5,
+     132,
+     137.5
+    ],
+    "torsoCxSpread": 0.4,
+    "headCxSpread": 8.6,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -8,
+      "iouAt0": 0.45,
+      "iouBest": 0.71
+     },
+     {
+      "tier": 2,
+      "dx": -11,
+      "iouAt0": 0.41,
+      "iouBest": 0.61
+     },
+     {
+      "tier": 3,
+      "dx": -9,
+      "iouAt0": 0.38,
+      "iouBest": 0.45
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.54
+     },
+     {
+      "tier": 2,
+      "iou": 0.56
+     },
+     {
+      "tier": 3,
+      "iou": 0.57
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 40,
+     "legs": 3,
+     "torso": 0,
+     "legsSpan": [
+      95,
+      174
+     ],
+     "torsoSpan": [
+      86,
+      134
+     ]
+    }
+   },
+   {
+    "frame": 1,
+    "waist": 127,
+    "beltSpread": 4.5,
+    "belts": [
+     130.5,
+     127.5,
+     126,
+     126
+    ],
+    "torsoCxSpread": 0.6,
+    "headCxSpread": 10.7,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -9,
+      "iouAt0": 0.34,
+      "iouBest": 0.73
+     },
+     {
+      "tier": 2,
+      "dx": -11,
+      "iouAt0": 0.35,
+      "iouBest": 0.6
+     },
+     {
+      "tier": 3,
+      "dx": -10,
+      "iouAt0": 0.34,
+      "iouBest": 0.39
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.5
+     },
+     {
+      "tier": 2,
+      "iou": 0.56
+     },
+     {
+      "tier": 3,
+      "iou": 0.53
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 31,
+     "legs": 3,
+     "torso": 0,
+     "legsSpan": [
+      102,
+      162
+     ],
+     "torsoSpan": [
+      86,
+      131
+     ]
+    }
+   },
+   {
+    "frame": 2,
+    "waist": 129,
+    "beltSpread": 6,
+    "belts": [
+     127.5,
+     132.5,
+     130,
+     126.5
+    ],
+    "torsoCxSpread": 0.8,
+    "headCxSpread": 13.2,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -12,
+      "iouAt0": 0.16,
+      "iouBest": 0.57
+     },
+     {
+      "tier": 2,
+      "dx": -12,
+      "iouAt0": 0.23,
+      "iouBest": 0.57
+     },
+     {
+      "tier": 3,
+      "dx": -12,
+      "iouAt0": 0.19,
+      "iouBest": 0.51
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.37
+     },
+     {
+      "tier": 2,
+      "iou": 0.49
+     },
+     {
+      "tier": 3,
+      "iou": 0.43
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 28,
+     "legs": 3,
+     "torso": 0,
+     "legsSpan": [
+      97,
+      156
+     ],
+     "torsoSpan": [
+      86,
+      128
+     ]
+    }
+   },
+   {
+    "frame": 3,
+    "waist": 134,
+    "beltSpread": 5.5,
+    "belts": [
+     134,
+     133.5,
+     128.5,
+     134
+    ],
+    "torsoCxSpread": 0.7,
+    "headCxSpread": 11.2,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -9,
+      "iouAt0": 0.31,
+      "iouBest": 0.62
+     },
+     {
+      "tier": 2,
+      "dx": -8,
+      "iouAt0": 0.38,
+      "iouBest": 0.7
+     },
+     {
+      "tier": 3,
+      "dx": -10,
+      "iouAt0": 0.28,
+      "iouBest": 0.6
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.4
+     },
+     {
+      "tier": 2,
+      "iou": 0.51
+     },
+     {
+      "tier": 3,
+      "iou": 0.44
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 35,
+     "legs": 3,
+     "torso": 0,
+     "legsSpan": [
+      92,
+      162
+     ],
+     "torsoSpan": [
+      81,
+      127
+     ]
+    }
+   },
+   {
+    "frame": 4,
+    "waist": 130,
+    "beltSpread": 6.5,
+    "belts": [
+     128.5,
+     135,
+     130,
+     129
+    ],
+    "torsoCxSpread": 0.8,
+    "headCxSpread": 11.8,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -12,
+      "iouAt0": 0.25,
+      "iouBest": 0.82
+     },
+     {
+      "tier": 2,
+      "dx": -12,
+      "iouAt0": 0.16,
+      "iouBest": 0.5
+     },
+     {
+      "tier": 3,
+      "dx": -9,
+      "iouAt0": 0.26,
+      "iouBest": 0.67
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.4
+     },
+     {
+      "tier": 2,
+      "iou": 0.46
+     },
+     {
+      "tier": 3,
+      "iou": 0.44
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 30,
+     "legs": 3,
+     "torso": 0,
+     "legsSpan": [
+      89,
+      154
+     ],
+     "torsoSpan": [
+      81,
+      124
+     ]
+    }
+   },
+   {
+    "frame": 5,
+    "waist": 131,
+    "beltSpread": 7,
+    "belts": [
+     128,
+     132.5,
+     130,
+     135
+    ],
+    "torsoCxSpread": 0.3,
+    "headCxSpread": 10.6,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -9,
+      "iouAt0": 0.38,
+      "iouBest": 0.81
+     },
+     {
+      "tier": 2,
+      "dx": -12,
+      "iouAt0": 0.33,
+      "iouBest": 0.46
+     },
+     {
+      "tier": 3,
+      "dx": -10,
+      "iouAt0": 0.34,
+      "iouBest": 0.6
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.46
+     },
+     {
+      "tier": 2,
+      "iou": 0.54
+     },
+     {
+      "tier": 3,
+      "iou": 0.49
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 36,
+     "legs": 3,
+     "torso": 0,
+     "legsSpan": [
+      87,
+      160
+     ],
+     "torsoSpan": [
+      83,
+      124
+     ]
+    }
+   },
+   {
+    "frame": 6,
+    "waist": 128,
+    "beltSpread": 6.5,
+    "belts": [
+     132.5,
+     128.5,
+     128,
+     126
+    ],
+    "torsoCxSpread": 1,
+    "headCxSpread": 14.1,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 2,
+      "iouAt0": 0.64,
+      "iouBest": 0.73
+     },
+     {
+      "tier": 2,
+      "dx": 2,
+      "iouAt0": 0.51,
+      "iouBest": 0.52
+     },
+     {
+      "tier": 3,
+      "dx": -3,
+      "iouAt0": 0.5,
+      "iouBest": 0.52
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.63
+     },
+     {
+      "tier": 2,
+      "iou": 0.6
+     },
+     {
+      "tier": 3,
+      "iou": 0.55
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 12,
+     "legs": 3,
+     "torso": 0,
+     "legsSpan": [
+      98,
+      143
+     ],
+     "torsoSpan": [
+      88,
+      131
+     ]
+    }
+   },
+   {
+    "frame": 7,
+    "waist": 121,
+    "beltSpread": 6,
+    "belts": [
+     124,
+     118.5,
+     118,
+     122.5
+    ],
+    "torsoCxSpread": 0.5,
+    "headCxSpread": 4,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -6,
+      "iouAt0": 0.51,
+      "iouBest": 0.7
+     },
+     {
+      "tier": 2,
+      "dx": -3,
+      "iouAt0": 0.67,
+      "iouBest": 0.68
+     },
+     {
+      "tier": 3,
+      "dx": -8,
+      "iouAt0": 0.52,
+      "iouBest": 0.71
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.63
+     },
+     {
+      "tier": 2,
+      "iou": 0.69
+     },
+     {
+      "tier": 3,
+      "iou": 0.61
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 18,
+     "legs": 0,
+     "torso": 3,
+     "legsSpan": [
+      71,
+      115
+     ],
+     "torsoSpan": [
+      89,
+      122
+     ]
+    }
+   },
+   {
+    "frame": 8,
+    "waist": 131,
+    "beltSpread": 2.5,
+    "belts": [
+     130.5,
+     131,
+     131.5,
+     129
+    ],
+    "torsoCxSpread": 0.9,
+    "headCxSpread": 8.5,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -3,
+      "iouAt0": 0.76,
+      "iouBest": 0.82
+     },
+     {
+      "tier": 2,
+      "dx": -6,
+      "iouAt0": 0.31,
+      "iouBest": 0.45
+     },
+     {
+      "tier": 3,
+      "dx": -12,
+      "iouAt0": 0.23,
+      "iouBest": 0.52
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.67
+     },
+     {
+      "tier": 2,
+      "iou": 0.46
+     },
+     {
+      "tier": 3,
+      "iou": 0.45
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 37,
+     "legs": 3,
+     "torso": 0,
+     "legsSpan": [
+      94,
+      163
+     ],
+     "torsoSpan": [
+      90,
+      126
+     ]
+    }
+   },
+   {
+    "frame": 9,
+    "waist": 129,
+    "beltSpread": 2,
+    "belts": [
+     129.5,
+     129,
+     130,
+     128
+    ],
+    "torsoCxSpread": 0.5,
+    "headCxSpread": 13.2,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 10,
+      "iouAt0": 0.36,
+      "iouBest": 0.7
+     },
+     {
+      "tier": 2,
+      "dx": -3,
+      "iouAt0": 0.56,
+      "iouBest": 0.56
+     },
+     {
+      "tier": 3,
+      "dx": 7,
+      "iouAt0": 0.4,
+      "iouBest": 0.57
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.59
+     },
+     {
+      "tier": 2,
+      "iou": 0.58
+     },
+     {
+      "tier": 3,
+      "iou": 0.6
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 23,
+     "legs": 0,
+     "torso": 2,
+     "legsSpan": [
+      82,
+      145
+     ],
+     "torsoSpan": [
+      105,
+      137
+     ]
+    }
+   }
+  ],
+  "spear-shield": [
+   {
+    "frame": 0,
+    "waist": 136,
+    "beltSpread": 7,
+    "belts": [
+     136,
+     135.5,
+     132.5,
+     139.5
+    ],
+    "torsoCxSpread": 0.3,
+    "headCxSpread": 5.2,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -3,
+      "iouAt0": 0.64,
+      "iouBest": 0.66
+     },
+     {
+      "tier": 2,
+      "dx": -6,
+      "iouAt0": 0.55,
+      "iouBest": 0.61
+     },
+     {
+      "tier": 3,
+      "dx": -3,
+      "iouAt0": 0.45,
+      "iouBest": 0.47
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.74
+     },
+     {
+      "tier": 2,
+      "iou": 0.73
+     },
+     {
+      "tier": 3,
+      "iou": 0.72
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 34,
+     "legs": 3,
+     "torso": 0,
+     "legsSpan": [
+      89,
+      166
+     ],
+     "torsoSpan": [
+      83,
+      132
+     ]
+    }
+   },
+   {
+    "frame": 1,
+    "waist": 135,
+    "beltSpread": 3.5,
+    "belts": [
+     136,
+     135.5,
+     132.5,
+     134
+    ],
+    "torsoCxSpread": 0.5,
+    "headCxSpread": 4.9,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -3,
+      "iouAt0": 0.62,
+      "iouBest": 0.67
+     },
+     {
+      "tier": 2,
+      "dx": -7,
+      "iouAt0": 0.52,
+      "iouBest": 0.55
+     },
+     {
+      "tier": 3,
+      "dx": -3,
+      "iouAt0": 0.39,
+      "iouBest": 0.39
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.72
+     },
+     {
+      "tier": 2,
+      "iou": 0.72
+     },
+     {
+      "tier": 3,
+      "iou": 0.68
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 34,
+     "legs": 3,
+     "torso": 0,
+     "legsSpan": [
+      89,
+      163
+     ],
+     "torsoSpan": [
+      97,
+      129
+     ]
+    }
+   },
+   {
+    "frame": 2,
+    "waist": 128,
+    "beltSpread": 6,
+    "belts": [
+     125,
+     131,
+     130,
+     126
+    ],
+    "torsoCxSpread": 0.4,
+    "headCxSpread": 6.1,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -6,
+      "iouAt0": 0.48,
+      "iouBest": 0.75
+     },
+     {
+      "tier": 2,
+      "dx": -7,
+      "iouAt0": 0.38,
+      "iouBest": 0.68
+     },
+     {
+      "tier": 3,
+      "dx": -5,
+      "iouAt0": 0.47,
+      "iouBest": 0.61
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.61
+     },
+     {
+      "tier": 2,
+      "iou": 0.62
+     },
+     {
+      "tier": 3,
+      "iou": 0.63
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 18,
+     "legs": 3,
+     "torso": 0,
+     "legsSpan": [
+      91,
+      147
+     ],
+     "torsoSpan": [
+      83,
+      129
+     ]
+    }
+   },
+   {
+    "frame": 3,
+    "waist": 129,
+    "beltSpread": 7,
+    "belts": [
+     133,
+     129,
+     129,
+     126
+    ],
+    "torsoCxSpread": 0.6,
+    "headCxSpread": 6.7,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -5,
+      "iouAt0": 0.48,
+      "iouBest": 0.52
+     },
+     {
+      "tier": 2,
+      "dx": -8,
+      "iouAt0": 0.37,
+      "iouBest": 0.71
+     },
+     {
+      "tier": 3,
+      "dx": -8,
+      "iouAt0": 0.35,
+      "iouBest": 0.56
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.61
+     },
+     {
+      "tier": 2,
+      "iou": 0.59
+     },
+     {
+      "tier": 3,
+      "iou": 0.57
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 26,
+     "legs": 3,
+     "torso": 1,
+     "legsSpan": [
+      88,
+      152
+     ],
+     "torsoSpan": [
+      89,
+      126
+     ]
+    }
+   },
+   {
+    "frame": 4,
+    "waist": 137,
+    "beltSpread": 7.5,
+    "belts": [
+     137.5,
+     135.5,
+     130,
+     137.5
+    ],
+    "torsoCxSpread": 0.1,
+    "headCxSpread": 6.1,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -5,
+      "iouAt0": 0.5,
+      "iouBest": 0.67
+     },
+     {
+      "tier": 2,
+      "dx": -3,
+      "iouAt0": 0.62,
+      "iouBest": 0.72
+     },
+     {
+      "tier": 3,
+      "dx": -3,
+      "iouAt0": 0.55,
+      "iouBest": 0.59
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.65
+     },
+     {
+      "tier": 2,
+      "iou": 0.71
+     },
+     {
+      "tier": 3,
+      "iou": 0.68
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 30,
+     "legs": 3,
+     "torso": 0,
+     "legsSpan": [
+      82,
+      154
+     ],
+     "torsoSpan": [
+      81,
+      124
+     ]
+    }
+   },
+   {
+    "frame": 5,
+    "waist": 133,
+    "beltSpread": 4.5,
+    "belts": [
+     130.5,
+     134,
+     131,
+     135
+    ],
+    "torsoCxSpread": 0.5,
+    "headCxSpread": 2.8,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 0,
+      "iouAt0": 0.74,
+      "iouBest": 0.74
+     },
+     {
+      "tier": 2,
+      "dx": -6,
+      "iouAt0": 0.47,
+      "iouBest": 0.52
+     },
+     {
+      "tier": 3,
+      "dx": -6,
+      "iouAt0": 0.49,
+      "iouBest": 0.51
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.66
+     },
+     {
+      "tier": 2,
+      "iou": 0.62
+     },
+     {
+      "tier": 3,
+      "iou": 0.63
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 27,
+     "legs": 3,
+     "torso": 1,
+     "legsSpan": [
+      80,
+      153
+     ],
+     "torsoSpan": [
+      86,
+      126
+     ]
+    }
+   },
+   {
+    "frame": 6,
+    "waist": 123,
+    "beltSpread": 7,
+    "belts": [
+     120,
+     121,
+     125,
+     127
+    ],
+    "torsoCxSpread": 0.7,
+    "headCxSpread": 11.1,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 4,
+      "iouAt0": 0.51,
+      "iouBest": 0.56
+     },
+     {
+      "tier": 2,
+      "dx": -3,
+      "iouAt0": 0.52,
+      "iouBest": 0.52
+     },
+     {
+      "tier": 3,
+      "dx": -4,
+      "iouAt0": 0.44,
+      "iouBest": 0.44
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.69
+     },
+     {
+      "tier": 2,
+      "iou": 0.63
+     },
+     {
+      "tier": 3,
+      "iou": 0.58
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 12,
+     "legs": 2,
+     "torso": 3,
+     "legsSpan": [
+      94,
+      144
+     ],
+     "torsoSpan": [
+      82,
+      135
+     ]
+    }
+   },
+   {
+    "frame": 7,
+    "waist": 117,
+    "beltSpread": 2,
+    "belts": [
+     117.5,
+     116,
+     118,
+     116.5
+    ],
+    "torsoCxSpread": 0.4,
+    "headCxSpread": 4.7,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 3,
+      "iouAt0": 0.66,
+      "iouBest": 0.76
+     },
+     {
+      "tier": 2,
+      "dx": 0,
+      "iouAt0": 0.55,
+      "iouBest": 0.55
+     },
+     {
+      "tier": 3,
+      "dx": -5,
+      "iouAt0": 0.59,
+      "iouBest": 0.71
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.71
+     },
+     {
+      "tier": 2,
+      "iou": 0.67
+     },
+     {
+      "tier": 3,
+      "iou": 0.67
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 7,
+     "legs": 2,
+     "torso": 0,
+     "legsSpan": [
+      87,
+      141
+     ],
+     "torsoSpan": [
+      85,
+      134
+     ]
+    }
+   },
+   {
+    "frame": 8,
+    "waist": 131,
+    "beltSpread": 5.5,
+    "belts": [
+     128,
+     133,
+     133.5,
+     129
+    ],
+    "torsoCxSpread": 2.8,
+    "headCxSpread": 3.9,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 4,
+      "iouAt0": 0.61,
+      "iouBest": 0.75
+     },
+     {
+      "tier": 2,
+      "dx": -6,
+      "iouAt0": 0.53,
+      "iouBest": 0.53
+     },
+     {
+      "tier": 3,
+      "dx": -3,
+      "iouAt0": 0.47,
+      "iouBest": 0.48
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.73
+     },
+     {
+      "tier": 2,
+      "iou": 0.61
+     },
+     {
+      "tier": 3,
+      "iou": 0.63
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 15,
+     "legs": 3,
+     "torso": 1,
+     "legsSpan": [
+      92,
+      148
+     ],
+     "torsoSpan": [
+      87,
+      133
+     ]
+    }
+   },
+   {
+    "frame": 9,
+    "waist": 132,
+    "beltSpread": 8.5,
+    "belts": [
+     137.5,
+     131,
+     132,
+     129
+    ],
+    "torsoCxSpread": 0.3,
+    "headCxSpread": 11.4,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 7,
+      "iouAt0": 0.44,
+      "iouBest": 0.65
+     },
+     {
+      "tier": 2,
+      "dx": -1,
+      "iouAt0": 0.57,
+      "iouBest": 0.57
+     },
+     {
+      "tier": 3,
+      "dx": 2,
+      "iouAt0": 0.55,
+      "iouBest": 0.56
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.64
+     },
+     {
+      "tier": 2,
+      "iou": 0.62
+     },
+     {
+      "tier": 3,
+      "iou": 0.68
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 24,
+     "legs": 0,
+     "torso": 2,
+     "legsSpan": [
+      75,
+      140
+     ],
+     "torsoSpan": [
+      99,
+      137
+     ]
+    }
+   }
+  ],
+  "axe": [
+   {
+    "frame": 0,
+    "waist": 135,
+    "beltSpread": 5,
+    "belts": [
+     134,
+     132.5,
+     136.5,
+     137.5
+    ],
+    "torsoCxSpread": 0.2,
+    "headCxSpread": 7.6,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -6,
+      "iouAt0": 0.46,
+      "iouBest": 0.78
+     },
+     {
+      "tier": 2,
+      "dx": -6,
+      "iouAt0": 0.5,
+      "iouBest": 0.85
+     },
+     {
+      "tier": 3,
+      "dx": -5,
+      "iouAt0": 0.54,
+      "iouBest": 0.61
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.6
+     },
+     {
+      "tier": 2,
+      "iou": 0.67
+     },
+     {
+      "tier": 3,
+      "iou": 0.67
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 21,
+     "legs": 3,
+     "torso": 0,
+     "legsSpan": [
+      96,
+      156
+     ],
+     "torsoSpan": [
+      96,
+      135
+     ]
+    }
+   },
+   {
+    "frame": 1,
+    "waist": 135,
+    "beltSpread": 5.5,
+    "belts": [
+     134,
+     132,
+     135,
+     137.5
+    ],
+    "torsoCxSpread": 0.3,
+    "headCxSpread": 7.7,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -7,
+      "iouAt0": 0.43,
+      "iouBest": 0.8
+     },
+     {
+      "tier": 2,
+      "dx": -8,
+      "iouAt0": 0.39,
+      "iouBest": 0.84
+     },
+     {
+      "tier": 3,
+      "dx": -6,
+      "iouAt0": 0.52,
+      "iouBest": 0.59
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.59
+     },
+     {
+      "tier": 2,
+      "iou": 0.65
+     },
+     {
+      "tier": 3,
+      "iou": 0.64
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 19,
+     "legs": 3,
+     "torso": 0,
+     "legsSpan": [
+      95,
+      153
+     ],
+     "torsoSpan": [
+      96,
+      134
+     ]
+    }
+   },
+   {
+    "frame": 2,
+    "waist": 132,
+    "beltSpread": 6.5,
+    "belts": [
+     129,
+     131.5,
+     132,
+     135.5
+    ],
+    "torsoCxSpread": 0.2,
+    "headCxSpread": 7,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -2,
+      "iouAt0": 0.7,
+      "iouBest": 0.72
+     },
+     {
+      "tier": 2,
+      "dx": -6,
+      "iouAt0": 0.49,
+      "iouBest": 0.65
+     },
+     {
+      "tier": 3,
+      "dx": -4,
+      "iouAt0": 0.56,
+      "iouBest": 0.81
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.66
+     },
+     {
+      "tier": 2,
+      "iou": 0.63
+     },
+     {
+      "tier": 3,
+      "iou": 0.65
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 12,
+     "legs": 1,
+     "torso": 0,
+     "legsSpan": [
+      88,
+      147
+     ],
+     "torsoSpan": [
+      88,
+      135
+     ]
+    }
+   },
+   {
+    "frame": 3,
+    "waist": 131,
+    "beltSpread": 0,
+    "belts": [
+     131,
+     131,
+     131,
+     131
+    ],
+    "torsoCxSpread": 0.2,
+    "headCxSpread": 8.1,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -3,
+      "iouAt0": 0.57,
+      "iouBest": 0.66
+     },
+     {
+      "tier": 2,
+      "dx": -7,
+      "iouAt0": 0.5,
+      "iouBest": 0.81
+     },
+     {
+      "tier": 3,
+      "dx": -5,
+      "iouAt0": 0.56,
+      "iouBest": 0.65
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.6
+     },
+     {
+      "tier": 2,
+      "iou": 0.62
+     },
+     {
+      "tier": 3,
+      "iou": 0.68
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 18,
+     "legs": 1,
+     "torso": 0,
+     "legsSpan": [
+      89,
+      149
+     ],
+     "torsoSpan": [
+      93,
+      131
+     ]
+    }
+   },
+   {
+    "frame": 4,
+    "waist": 132,
+    "beltSpread": 2.5,
+    "belts": [
+     132,
+     132.5,
+     131,
+     130
+    ],
+    "torsoCxSpread": 0.4,
+    "headCxSpread": 6.2,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -8,
+      "iouAt0": 0.43,
+      "iouBest": 0.64
+     },
+     {
+      "tier": 2,
+      "dx": -9,
+      "iouAt0": 0.41,
+      "iouBest": 0.7
+     },
+     {
+      "tier": 3,
+      "dx": 0,
+      "iouAt0": 0.8,
+      "iouBest": 0.8
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.59
+     },
+     {
+      "tier": 2,
+      "iou": 0.57
+     },
+     {
+      "tier": 3,
+      "iou": 0.7
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 23,
+     "legs": 1,
+     "torso": 0,
+     "legsSpan": [
+      87,
+      153
+     ],
+     "torsoSpan": [
+      84,
+      130
+     ]
+    }
+   },
+   {
+    "frame": 5,
+    "waist": 133,
+    "beltSpread": 4,
+    "belts": [
+     132.5,
+     132.5,
+     135,
+     131
+    ],
+    "torsoCxSpread": 0.2,
+    "headCxSpread": 5.6,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -4,
+      "iouAt0": 0.56,
+      "iouBest": 0.63
+     },
+     {
+      "tier": 2,
+      "dx": -2,
+      "iouAt0": 0.68,
+      "iouBest": 0.7
+     },
+     {
+      "tier": 3,
+      "dx": 2,
+      "iouAt0": 0.56,
+      "iouBest": 0.59
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.61
+     },
+     {
+      "tier": 2,
+      "iou": 0.66
+     },
+     {
+      "tier": 3,
+      "iou": 0.66
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 21,
+     "legs": 1,
+     "torso": 0,
+     "legsSpan": [
+      89,
+      149
+     ],
+     "torsoSpan": [
+      88,
+      128
+     ]
+    }
+   },
+   {
+    "frame": 6,
+    "waist": 126,
+    "beltSpread": 4.5,
+    "belts": [
+     123,
+     125.5,
+     127.5,
+     127
+    ],
+    "torsoCxSpread": 0.6,
+    "headCxSpread": 5.7,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -3,
+      "iouAt0": 0.71,
+      "iouBest": 0.73
+     },
+     {
+      "tier": 2,
+      "dx": -3,
+      "iouAt0": 0.58,
+      "iouBest": 0.69
+     },
+     {
+      "tier": 3,
+      "dx": 9,
+      "iouAt0": 0.39,
+      "iouBest": 0.45
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.73
+     },
+     {
+      "tier": 2,
+      "iou": 0.68
+     },
+     {
+      "tier": 3,
+      "iou": 0.56
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 15,
+     "legs": 3,
+     "torso": 1,
+     "legsSpan": [
+      86,
+      134
+     ],
+     "torsoSpan": [
+      101,
+      136
+     ]
+    }
+   },
+   {
+    "frame": 7,
+    "waist": 134,
+    "beltSpread": 6.5,
+    "belts": [
+     137.5,
+     137.5,
+     131,
+     131
+    ],
+    "torsoCxSpread": 0.9,
+    "headCxSpread": 6.8,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 0,
+      "iouAt0": 0.56,
+      "iouBest": 0.56
+     },
+     {
+      "tier": 2,
+      "dx": -5,
+      "iouAt0": 0.58,
+      "iouBest": 0.7
+     },
+     {
+      "tier": 3,
+      "dx": 3,
+      "iouAt0": 0.66,
+      "iouBest": 0.78
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.64
+     },
+     {
+      "tier": 2,
+      "iou": 0.7
+     },
+     {
+      "tier": 3,
+      "iou": 0.76
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 49,
+     "legs": 1,
+     "torso": 3,
+     "legsSpan": [
+      80,
+      176
+     ],
+     "torsoSpan": [
+      81,
+      127
+     ]
+    }
+   },
+   {
+    "frame": 8,
+    "waist": 134,
+    "beltSpread": 6,
+    "belts": [
+     130,
+     135.5,
+     136,
+     133
+    ],
+    "torsoCxSpread": 0.4,
+    "headCxSpread": 3.5,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -1,
+      "iouAt0": 0.61,
+      "iouBest": 0.62
+     },
+     {
+      "tier": 2,
+      "dx": -4,
+      "iouAt0": 0.46,
+      "iouBest": 0.58
+     },
+     {
+      "tier": 3,
+      "dx": -2,
+      "iouAt0": 0.53,
+      "iouBest": 0.54
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.71
+     },
+     {
+      "tier": 2,
+      "iou": 0.59
+     },
+     {
+      "tier": 3,
+      "iou": 0.68
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 30,
+     "legs": 1,
+     "torso": 0,
+     "legsSpan": [
+      89,
+      160
+     ],
+     "torsoSpan": [
+      92,
+      130
+     ]
+    }
+   },
+   {
+    "frame": 9,
+    "waist": 128,
+    "beltSpread": 2.5,
+    "belts": [
+     127,
+     128,
+     128,
+     129.5
+    ],
+    "torsoCxSpread": 0.3,
+    "headCxSpread": 10,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 9,
+      "iouAt0": 0.46,
+      "iouBest": 0.73
+     },
+     {
+      "tier": 2,
+      "dx": 2,
+      "iouAt0": 0.67,
+      "iouBest": 0.69
+     },
+     {
+      "tier": 3,
+      "dx": 6,
+      "iouAt0": 0.48,
+      "iouBest": 0.65
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.62
+     },
+     {
+      "tier": 2,
+      "iou": 0.57
+     },
+     {
+      "tier": 3,
+      "iou": 0.63
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 20,
+     "legs": 0,
+     "torso": 1,
+     "legsSpan": [
+      109,
+      156
+     ],
+     "torsoSpan": [
+      100,
+      136
+     ]
+    }
+   }
+  ],
+  "axe-shield": [
+   {
+    "frame": 0,
+    "waist": 135,
+    "beltSpread": 4.5,
+    "belts": [
+     134,
+     138,
+     133.5,
+     136.5
+    ],
+    "torsoCxSpread": 0.4,
+    "headCxSpread": 1.5,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 0,
+      "iouAt0": 0.89,
+      "iouBest": 0.89
+     },
+     {
+      "tier": 2,
+      "dx": -2,
+      "iouAt0": 0.75,
+      "iouBest": 0.81
+     },
+     {
+      "tier": 3,
+      "dx": 0,
+      "iouAt0": 0.73,
+      "iouBest": 0.73
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.9
+     },
+     {
+      "tier": 2,
+      "iou": 0.85
+     },
+     {
+      "tier": 3,
+      "iou": 0.86
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 9,
+     "legs": 3,
+     "torso": 0,
+     "legsSpan": [
+      89,
+      143
+     ],
+     "torsoSpan": [
+      93,
+      134
+     ]
+    }
+   },
+   {
+    "frame": 1,
+    "waist": 134,
+    "beltSpread": 3,
+    "belts": [
+     134.5,
+     132.5,
+     134,
+     135.5
+    ],
+    "torsoCxSpread": 0.4,
+    "headCxSpread": 2.3,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -3,
+      "iouAt0": 0.72,
+      "iouBest": 0.84
+     },
+     {
+      "tier": 2,
+      "dx": -5,
+      "iouAt0": 0.56,
+      "iouBest": 0.82
+     },
+     {
+      "tier": 3,
+      "dx": -1,
+      "iouAt0": 0.71,
+      "iouBest": 0.72
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.86
+     },
+     {
+      "tier": 2,
+      "iou": 0.82
+     },
+     {
+      "tier": 3,
+      "iou": 0.86
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 10,
+     "legs": 3,
+     "torso": 0,
+     "legsSpan": [
+      90,
+      143
+     ],
+     "torsoSpan": [
+      92,
+      133
+     ]
+    }
+   },
+   {
+    "frame": 2,
+    "waist": 135,
+    "beltSpread": 4.5,
+    "belts": [
+     134.5,
+     137,
+     132.5,
+     135.5
+    ],
+    "torsoCxSpread": 0.3,
+    "headCxSpread": 2.1,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 3,
+      "iouAt0": 0.63,
+      "iouBest": 0.71
+     },
+     {
+      "tier": 2,
+      "dx": -3,
+      "iouAt0": 0.58,
+      "iouBest": 0.6
+     },
+     {
+      "tier": 3,
+      "dx": -2,
+      "iouAt0": 0.68,
+      "iouBest": 0.73
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.81
+     },
+     {
+      "tier": 2,
+      "iou": 0.77
+     },
+     {
+      "tier": 3,
+      "iou": 0.81
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 10,
+     "legs": 0,
+     "torso": 1,
+     "legsSpan": [
+      82,
+      142
+     ],
+     "torsoSpan": [
+      82,
+      132
+     ]
+    }
+   },
+   {
+    "frame": 3,
+    "waist": 132,
+    "beltSpread": 3,
+    "belts": [
+     134,
+     131.5,
+     131.5,
+     131
+    ],
+    "torsoCxSpread": 0.2,
+    "headCxSpread": 3.2,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 1,
+      "iouAt0": 0.6,
+      "iouBest": 0.62
+     },
+     {
+      "tier": 2,
+      "dx": 0,
+      "iouAt0": 0.65,
+      "iouBest": 0.65
+     },
+     {
+      "tier": 3,
+      "dx": 0,
+      "iouAt0": 0.72,
+      "iouBest": 0.72
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.81
+     },
+     {
+      "tier": 2,
+      "iou": 0.79
+     },
+     {
+      "tier": 3,
+      "iou": 0.83
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 6,
+     "legs": 0,
+     "torso": 2,
+     "legsSpan": [
+      82,
+      137
+     ],
+     "torsoSpan": [
+      86,
+      131
+     ]
+    }
+   },
+   {
+    "frame": 4,
+    "waist": 134,
+    "beltSpread": 4.5,
+    "belts": [
+     135,
+     133.5,
+     131.5,
+     136
+    ],
+    "torsoCxSpread": 0,
+    "headCxSpread": 3.5,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -1,
+      "iouAt0": 0.75,
+      "iouBest": 0.77
+     },
+     {
+      "tier": 2,
+      "dx": -5,
+      "iouAt0": 0.54,
+      "iouBest": 0.65
+     },
+     {
+      "tier": 3,
+      "dx": -1,
+      "iouAt0": 0.79,
+      "iouBest": 0.82
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.81
+     },
+     {
+      "tier": 2,
+      "iou": 0.75
+     },
+     {
+      "tier": 3,
+      "iou": 0.83
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 10,
+     "legs": 1,
+     "torso": 0,
+     "legsSpan": [
+      80,
+      138
+     ],
+     "torsoSpan": [
+      79,
+      128
+     ]
+    }
+   },
+   {
+    "frame": 5,
+    "waist": 134,
+    "beltSpread": 5,
+    "belts": [
+     136.5,
+     131.5,
+     131.5,
+     135.5
+    ],
+    "torsoCxSpread": 0.2,
+    "headCxSpread": 3.8,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 1,
+      "iouAt0": 0.67,
+      "iouBest": 0.68
+     },
+     {
+      "tier": 2,
+      "dx": -11,
+      "iouAt0": 0.33,
+      "iouBest": 0.52
+     },
+     {
+      "tier": 3,
+      "dx": -2,
+      "iouAt0": 0.64,
+      "iouBest": 0.65
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.83
+     },
+     {
+      "tier": 2,
+      "iou": 0.68
+     },
+     {
+      "tier": 3,
+      "iou": 0.8
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 21,
+     "legs": 3,
+     "torso": 2,
+     "legsSpan": [
+      76,
+      135
+     ],
+     "torsoSpan": [
+      97,
+      133
+     ]
+    }
+   },
+   {
+    "frame": 6,
+    "waist": 127,
+    "beltSpread": 1.5,
+    "belts": [
+     126,
+     126.5,
+     127.5,
+     126.5
+    ],
+    "torsoCxSpread": 0.2,
+    "headCxSpread": 5.1,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 1,
+      "iouAt0": 0.81,
+      "iouBest": 0.81
+     },
+     {
+      "tier": 2,
+      "dx": -3,
+      "iouAt0": 0.54,
+      "iouBest": 0.7
+     },
+     {
+      "tier": 3,
+      "dx": 6,
+      "iouAt0": 0.5,
+      "iouBest": 0.56
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.81
+     },
+     {
+      "tier": 2,
+      "iou": 0.71
+     },
+     {
+      "tier": 3,
+      "iou": 0.62
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 10,
+     "legs": 3,
+     "torso": 2,
+     "legsSpan": [
+      85,
+      136
+     ],
+     "torsoSpan": [
+      95,
+      136
+     ]
+    }
+   },
+   {
+    "frame": 7,
+    "waist": 132,
+    "beltSpread": 7,
+    "belts": [
+     136.5,
+     134,
+     129.5,
+     130
+    ],
+    "torsoCxSpread": 0.3,
+    "headCxSpread": 1.8,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 4,
+      "iouAt0": 0.5,
+      "iouBest": 0.63
+     },
+     {
+      "tier": 2,
+      "dx": -2,
+      "iouAt0": 0.69,
+      "iouBest": 0.73
+     },
+     {
+      "tier": 3,
+      "dx": -7,
+      "iouAt0": 0.5,
+      "iouBest": 0.67
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.73
+     },
+     {
+      "tier": 2,
+      "iou": 0.78
+     },
+     {
+      "tier": 3,
+      "iou": 0.75
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 45,
+     "legs": 2,
+     "torso": 1,
+     "legsSpan": [
+      80,
+      166
+     ],
+     "torsoSpan": [
+      76,
+      121
+     ]
+    }
+   },
+   {
+    "frame": 8,
+    "waist": 135,
+    "beltSpread": 4.5,
+    "belts": [
+     137,
+     132.5,
+     133.5,
+     136
+    ],
+    "torsoCxSpread": 0.3,
+    "headCxSpread": 2.2,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 1,
+      "iouAt0": 0.76,
+      "iouBest": 0.78
+     },
+     {
+      "tier": 2,
+      "dx": -6,
+      "iouAt0": 0.38,
+      "iouBest": 0.56
+     },
+     {
+      "tier": 3,
+      "dx": -4,
+      "iouAt0": 0.53,
+      "iouBest": 0.64
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.86
+     },
+     {
+      "tier": 2,
+      "iou": 0.7
+     },
+     {
+      "tier": 3,
+      "iou": 0.8
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 17,
+     "legs": 0,
+     "torso": 1,
+     "legsSpan": [
+      85,
+      153
+     ],
+     "torsoSpan": [
+      83,
+      136
+     ]
+    }
+   },
+   {
+    "frame": 9,
+    "waist": 137,
+    "beltSpread": 3,
+    "belts": [
+     136.5,
+     135.5,
+     138.5,
+     136.5
+    ],
+    "torsoCxSpread": 0.2,
+    "headCxSpread": 5.8,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 7,
+      "iouAt0": 0.5,
+      "iouBest": 0.78
+     },
+     {
+      "tier": 2,
+      "dx": 2,
+      "iouAt0": 0.69,
+      "iouBest": 0.7
+     },
+     {
+      "tier": 3,
+      "dx": 7,
+      "iouAt0": 0.47,
+      "iouBest": 0.78
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.7
+     },
+     {
+      "tier": 2,
+      "iou": 0.71
+     },
+     {
+      "tier": 3,
+      "iou": 0.73
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 10,
+     "legs": 3,
+     "torso": 0,
+     "legsSpan": [
+      90,
+      142
+     ],
+     "torsoSpan": [
+      100,
+      136
+     ]
+    }
+   }
+  ],
+  "bow": [
+   {
+    "frame": 0,
+    "waist": 127,
+    "beltSpread": 3,
+    "belts": [
+     127,
+     128,
+     125,
+     127
+    ],
+    "torsoCxSpread": 0.3,
+    "headCxSpread": 0.7,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -1,
+      "iouAt0": 0.89,
+      "iouBest": 0.9
+     },
+     {
+      "tier": 2,
+      "dx": -1,
+      "iouAt0": 0.84,
+      "iouBest": 0.87
+     },
+     {
+      "tier": 3,
+      "dx": 3,
+      "iouAt0": 0.6,
+      "iouBest": 0.69
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.88
+     },
+     {
+      "tier": 2,
+      "iou": 0.83
+     },
+     {
+      "tier": 3,
+      "iou": 0.75
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 9,
+     "legs": 2,
+     "torso": 0,
+     "legsSpan": [
+      99,
+      145
+     ],
+     "torsoSpan": [
+      101,
+      136
+     ]
+    }
+   },
+   {
+    "frame": 1,
+    "waist": 127,
+    "beltSpread": 3,
+    "belts": [
+     126,
+     128,
+     125,
+     127
+    ],
+    "torsoCxSpread": 0.1,
+    "headCxSpread": 1.8,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -3,
+      "iouAt0": 0.75,
+      "iouBest": 0.85
+     },
+     {
+      "tier": 2,
+      "dx": -2,
+      "iouAt0": 0.7,
+      "iouBest": 0.76
+     },
+     {
+      "tier": 3,
+      "dx": 3,
+      "iouAt0": 0.56,
+      "iouBest": 0.56
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.84
+     },
+     {
+      "tier": 2,
+      "iou": 0.81
+     },
+     {
+      "tier": 3,
+      "iou": 0.73
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 8,
+     "legs": 2,
+     "torso": 0,
+     "legsSpan": [
+      100,
+      144
+     ],
+     "torsoSpan": [
+      101,
+      136
+     ]
+    }
+   },
+   {
+    "frame": 2,
+    "waist": 136,
+    "beltSpread": 8.5,
+    "belts": [
+     134.5,
+     136.5,
+     137,
+     128.5
+    ],
+    "torsoCxSpread": 0.3,
+    "headCxSpread": 0.6,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -3,
+      "iouAt0": 0.66,
+      "iouBest": 0.69
+     },
+     {
+      "tier": 2,
+      "dx": -1,
+      "iouAt0": 0.6,
+      "iouBest": 0.6
+     },
+     {
+      "tier": 3,
+      "dx": 0,
+      "iouAt0": 0.74,
+      "iouBest": 0.74
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.77
+     },
+     {
+      "tier": 2,
+      "iou": 0.76
+     },
+     {
+      "tier": 3,
+      "iou": 0.76
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 10,
+     "legs": 0,
+     "torso": 2,
+     "legsSpan": [
+      86,
+      145
+     ],
+     "torsoSpan": [
+      92,
+      135
+     ]
+    }
+   },
+   {
+    "frame": 3,
+    "waist": 127,
+    "beltSpread": 3,
+    "belts": [
+     128,
+     126,
+     125,
+     128
+    ],
+    "torsoCxSpread": 0.6,
+    "headCxSpread": 4.3,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -5,
+      "iouAt0": 0.49,
+      "iouBest": 0.71
+     },
+     {
+      "tier": 2,
+      "dx": -8,
+      "iouAt0": 0.4,
+      "iouBest": 0.71
+     },
+     {
+      "tier": 3,
+      "dx": -1,
+      "iouAt0": 0.73,
+      "iouBest": 0.73
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.66
+     },
+     {
+      "tier": 2,
+      "iou": 0.63
+     },
+     {
+      "tier": 3,
+      "iou": 0.74
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 18,
+     "legs": 3,
+     "torso": 2,
+     "legsSpan": [
+      84,
+      138
+     ],
+     "torsoSpan": [
+      102,
+      136
+     ]
+    }
+   },
+   {
+    "frame": 4,
+    "waist": 127,
+    "beltSpread": 5.5,
+    "belts": [
+     127.5,
+     126,
+     122.5,
+     128
+    ],
+    "torsoCxSpread": 0.4,
+    "headCxSpread": 3.9,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -8,
+      "iouAt0": 0.37,
+      "iouBest": 0.64
+     },
+     {
+      "tier": 2,
+      "dx": -3,
+      "iouAt0": 0.47,
+      "iouBest": 0.51
+     },
+     {
+      "tier": 3,
+      "dx": -2,
+      "iouAt0": 0.72,
+      "iouBest": 0.77
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.62
+     },
+     {
+      "tier": 2,
+      "iou": 0.68
+     },
+     {
+      "tier": 3,
+      "iou": 0.71
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 13,
+     "legs": 0,
+     "torso": 1,
+     "legsSpan": [
+      88,
+      135
+     ],
+     "torsoSpan": [
+      101,
+      136
+     ]
+    }
+   },
+   {
+    "frame": 5,
+    "waist": 136,
+    "beltSpread": 8,
+    "belts": [
+     136,
+     136.5,
+     137,
+     129
+    ],
+    "torsoCxSpread": 0,
+    "headCxSpread": 0.9,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": -5,
+      "iouAt0": 0.6,
+      "iouBest": 0.84
+     },
+     {
+      "tier": 2,
+      "dx": -2,
+      "iouAt0": 0.6,
+      "iouBest": 0.64
+     },
+     {
+      "tier": 3,
+      "dx": -5,
+      "iouAt0": 0.5,
+      "iouBest": 0.5
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.73
+     },
+     {
+      "tier": 2,
+      "iou": 0.68
+     },
+     {
+      "tier": 3,
+      "iou": 0.61
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 18,
+     "legs": 2,
+     "torso": 3,
+     "legsSpan": [
+      94,
+      126
+     ],
+     "torsoSpan": [
+      76,
+      133
+     ]
+    }
+   },
+   {
+    "frame": 6,
+    "waist": 128,
+    "beltSpread": 7,
+    "belts": [
+     133.5,
+     130,
+     126.5,
+     126.5
+    ],
+    "torsoCxSpread": 0.4,
+    "headCxSpread": 4.8,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 0,
+      "iouAt0": 0.77,
+      "iouBest": 0.77
+     },
+     {
+      "tier": 2,
+      "dx": 1,
+      "iouAt0": 0.78,
+      "iouBest": 0.78
+     },
+     {
+      "tier": 3,
+      "dx": 3,
+      "iouAt0": 0.54,
+      "iouBest": 0.55
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.8
+     },
+     {
+      "tier": 2,
+      "iou": 0.81
+     },
+     {
+      "tier": 3,
+      "iou": 0.69
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 8,
+     "legs": 3,
+     "torso": 0,
+     "legsSpan": [
+      87,
+      133
+     ],
+     "torsoSpan": [
+      95,
+      128
+     ]
+    }
+   },
+   {
+    "frame": 7,
+    "waist": 129,
+    "beltSpread": 7,
+    "belts": [
+     128,
+     134,
+     127,
+     130
+    ],
+    "torsoCxSpread": 0.2,
+    "headCxSpread": 4.4,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 2,
+      "iouAt0": 0.77,
+      "iouBest": 0.87
+     },
+     {
+      "tier": 2,
+      "dx": 2,
+      "iouAt0": 0.69,
+      "iouBest": 0.7
+     },
+     {
+      "tier": 3,
+      "dx": 1,
+      "iouAt0": 0.72,
+      "iouBest": 0.73
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.74
+     },
+     {
+      "tier": 2,
+      "iou": 0.71
+     },
+     {
+      "tier": 3,
+      "iou": 0.73
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 6,
+     "legs": 2,
+     "torso": 0,
+     "legsSpan": [
+      87,
+      134
+     ],
+     "torsoSpan": [
+      93,
+      130
+     ]
+    }
+   },
+   {
+    "frame": 8,
+    "waist": 129,
+    "beltSpread": 3,
+    "belts": [
+     129,
+     128.5,
+     126,
+     129
+    ],
+    "torsoCxSpread": 0.4,
+    "headCxSpread": 4.8,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 7,
+      "iouAt0": 0.43,
+      "iouBest": 0.85
+     },
+     {
+      "tier": 2,
+      "dx": 4,
+      "iouAt0": 0.61,
+      "iouBest": 0.78
+     },
+     {
+      "tier": 3,
+      "dx": 6,
+      "iouAt0": 0.45,
+      "iouBest": 0.79
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.6
+     },
+     {
+      "tier": 2,
+      "iou": 0.63
+     },
+     {
+      "tier": 3,
+      "iou": 0.64
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 12,
+     "legs": 3,
+     "torso": 0,
+     "legsSpan": [
+      87,
+      140
+     ],
+     "torsoSpan": [
+      99,
+      134
+     ]
+    }
+   },
+   {
+    "frame": 9,
+    "waist": 132,
+    "beltSpread": 8.5,
+    "belts": [
+     135.5,
+     136.5,
+     128,
+     128
+    ],
+    "torsoCxSpread": 0.6,
+    "headCxSpread": 6.7,
+    "feetVsTier0": [
+     {
+      "tier": 1,
+      "dx": 5,
+      "iouAt0": 0.58,
+      "iouBest": 0.82
+     },
+     {
+      "tier": 2,
+      "dx": 12,
+      "iouAt0": 0.23,
+      "iouBest": 0.64
+     },
+     {
+      "tier": 3,
+      "dx": 7,
+      "iouAt0": 0.47,
+      "iouBest": 0.77
+     }
+    ],
+    "bodyIouVsTier0": [
+     {
+      "tier": 1,
+      "iou": 0.62
+     },
+     {
+      "tier": 2,
+      "iou": 0.49
+     },
+     {
+      "tier": 3,
+      "iou": 0.7
+     }
+    ],
+    "waistSeamWorst": {
+     "step": 19,
+     "legs": 2,
+     "torso": 0,
+     "legsSpan": [
+      92,
+      137
+     ],
+     "torsoSpan": [
+      111,
+      136
+     ]
+    }
+   }
+  ]
+ }
+}

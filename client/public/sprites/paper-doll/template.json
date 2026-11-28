@@ -1,0 +1,4557 @@
+{
+ "version": 1,
+ "source": "client/public/sprites/hero-npc/armour-<tier>-foot.png",
+ "cell": [
+  256,
+  240
+ ],
+ "ground": [
+  120,
+  163
+ ],
+ "overlap": 3,
+ "layers": [
+  "backarm",
+  "legs",
+  "torso",
+  "head",
+  "tool"
+ ],
+ "tiers": [
+  0,
+  1,
+  2,
+  3
+ ],
+ "rows": [
+  "sword",
+  "sword-shield",
+  "spear",
+  "spear-shield",
+  "axe",
+  "axe-shield",
+  "bow",
+  "sword-painted"
+ ],
+ "animations": {
+  "idle": [
+   0,
+   1
+  ],
+  "walk": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "attack": [
+   6,
+   7,
+   8
+  ],
+  "hurt": [
+   9
+  ]
+ },
+ "notes": "Every layer image is a full 256x240 cell; stack them at (0,0) in layer order. Cut lines are shared per frame; anchors at the frame level are the template (tier 0, the canonical skeleton) and per-tier measurements sit under tiers[t]. The head belongs on the TORSO tier's neck and the tool on the TORSO tier's handFront (the hand is part of the torso layer). Row \"sword\" has the sword cleaned out of every layer and comes with tool/sword.png; \"sword-painted\" is the raw slice. handFront / handAngle are measured for the sword row only; handBack is not measured in step 1.",
+ "frames": {
+  "sword": [
+   {
+    "waist": 125,
+    "collar": 103,
+    "legsCut": 140,
+    "hip": [
+     120.1,
+     125
+    ],
+    "neck": [
+     123.7,
+     103
+    ],
+    "handFront": [
+     109,
+     130.5
+    ],
+    "handAngle": 36,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120.1,
+      "belt": 125,
+      "beltScore": 0.6,
+      "headCx": 123.7,
+      "handFront": [
+       109,
+       130.5
+      ],
+      "handAngle": 36,
+      "handFlip": false,
+      "swordMatchError": 14.4,
+      "removedPx": 396
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 125,
+      "beltScore": 0.7,
+      "headCx": 125.6,
+      "handFront": [
+       110,
+       132.5
+      ],
+      "handAngle": 35,
+      "handFlip": false,
+      "swordMatchError": 15.8,
+      "removedPx": 376
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 125.5,
+      "beltScore": 0.7,
+      "headCx": 123.3,
+      "handFront": [
+       107.5,
+       133
+      ],
+      "handAngle": 29,
+      "handFlip": false,
+      "swordMatchError": 16.1,
+      "removedPx": 479
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 126.5,
+      "beltScore": 0.8,
+      "headCx": 124.1,
+      "handFront": [
+       108,
+       133.5
+      ],
+      "handAngle": 31.5,
+      "handFlip": false,
+      "swordMatchError": 14.3,
+      "removedPx": 506
+     }
+    ]
+   },
+   {
+    "waist": 126,
+    "collar": 104,
+    "legsCut": 141,
+    "hip": [
+     120.1,
+     126
+    ],
+    "neck": [
+     123,
+     104
+    ],
+    "handFront": [
+     110,
+     130.5
+    ],
+    "handAngle": 34.5,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120.1,
+      "belt": 129.5,
+      "beltScore": 0.6,
+      "headCx": 123,
+      "handFront": [
+       110,
+       130.5
+      ],
+      "handAngle": 34.5,
+      "handFlip": false,
+      "swordMatchError": 23.9,
+      "removedPx": 426
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 125,
+      "beltScore": 0.7,
+      "headCx": 125.3,
+      "handFront": [
+       110.5,
+       132
+      ],
+      "handAngle": 34.5,
+      "handFlip": false,
+      "swordMatchError": 24,
+      "removedPx": 398
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 125.5,
+      "beltScore": 0.8,
+      "headCx": 122.6,
+      "handFront": [
+       108,
+       133
+      ],
+      "handAngle": 29,
+      "handFlip": false,
+      "swordMatchError": 22.1,
+      "removedPx": 475
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 125.5,
+      "beltScore": 0.8,
+      "headCx": 124.2,
+      "handFront": [
+       109,
+       131.5
+      ],
+      "handAngle": 29,
+      "handFlip": false,
+      "swordMatchError": 31,
+      "removedPx": 503
+     }
+    ]
+   },
+   {
+    "waist": 126,
+    "collar": 104,
+    "legsCut": 141,
+    "hip": [
+     120.1,
+     126
+    ],
+    "neck": [
+     124.1,
+     104
+    ],
+    "handFront": [
+     110,
+     130.5
+    ],
+    "handAngle": 33.5,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120.1,
+      "belt": 126,
+      "beltScore": 0.7,
+      "headCx": 124.1,
+      "handFront": [
+       110,
+       130.5
+      ],
+      "handAngle": 33.5,
+      "handFlip": false,
+      "swordMatchError": 23.3,
+      "removedPx": 410
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 123.5,
+      "beltScore": 0.7,
+      "headCx": 127.6,
+      "handFront": [
+       111,
+       128.5
+      ],
+      "handAngle": 32.5,
+      "handFlip": false,
+      "swordMatchError": 24.9,
+      "removedPx": 403
+     },
+     {
+      "torsoCx": 120,
+      "belt": 125.5,
+      "beltScore": 0.7,
+      "headCx": 122.3,
+      "handFront": [
+       109,
+       133
+      ],
+      "handAngle": 37.5,
+      "handFlip": false,
+      "swordMatchError": 26.8,
+      "removedPx": 482
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 127,
+      "beltScore": 0.7,
+      "headCx": 123.5,
+      "handFront": [
+       108,
+       131.5
+      ],
+      "handAngle": 30.5,
+      "handFlip": false,
+      "swordMatchError": 35.8,
+      "removedPx": 503
+     }
+    ]
+   },
+   {
+    "waist": 128,
+    "collar": 106,
+    "legsCut": 143,
+    "hip": [
+     120.1,
+     128
+    ],
+    "neck": [
+     123.8,
+     106
+    ],
+    "handFront": [
+     108.5,
+     122.5
+    ],
+    "handAngle": 31,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120.1,
+      "belt": 125.5,
+      "beltScore": 0.6,
+      "headCx": 123.8,
+      "handFront": [
+       108.5,
+       122.5
+      ],
+      "handAngle": 31,
+      "handFlip": false,
+      "swordMatchError": 51.2,
+      "removedPx": 332
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 129.5,
+      "beltScore": 0.6,
+      "headCx": 125.9,
+      "handFront": [
+       116.5,
+       128.5
+      ],
+      "handAngle": 25,
+      "handFlip": false,
+      "swordMatchError": 44.4,
+      "removedPx": 350
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 131.5,
+      "beltScore": 0.7,
+      "headCx": 123.9,
+      "handFront": [
+       118.5,
+       129
+      ],
+      "handAngle": 17,
+      "handFlip": false,
+      "swordMatchError": 30.2,
+      "removedPx": 450
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 127,
+      "beltScore": 0.7,
+      "headCx": 125.2,
+      "handFront": [
+       113.5,
+       128.5
+      ],
+      "handAngle": 31.5,
+      "handFlip": false,
+      "swordMatchError": 37,
+      "removedPx": 462
+     }
+    ]
+   },
+   {
+    "waist": 124,
+    "collar": 102,
+    "legsCut": 139,
+    "hip": [
+     120.1,
+     124
+    ],
+    "neck": [
+     125.2,
+     102
+    ],
+    "handFront": [
+     117,
+     126.5
+    ],
+    "handAngle": 34.5,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120.1,
+      "belt": 121.5,
+      "beltScore": 0.8,
+      "headCx": 125.2,
+      "handFront": [
+       117,
+       126.5
+      ],
+      "handAngle": 34.5,
+      "handFlip": false,
+      "swordMatchError": 48.1,
+      "removedPx": 317
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 125,
+      "beltScore": 0.8,
+      "headCx": 126.7,
+      "handFront": [
+       111.5,
+       130
+      ],
+      "handAngle": 37,
+      "handFlip": false,
+      "swordMatchError": 23.7,
+      "removedPx": 387
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 123.5,
+      "beltScore": 0.8,
+      "headCx": 124.2,
+      "handFront": [
+       111.5,
+       131
+      ],
+      "handAngle": 29,
+      "handFlip": false,
+      "swordMatchError": 27.8,
+      "removedPx": 455
+     },
+     {
+      "torsoCx": 120,
+      "belt": 127.5,
+      "beltScore": 0.7,
+      "headCx": 126.2,
+      "handFront": [
+       109,
+       133.5
+      ],
+      "handAngle": 38,
+      "handFlip": false,
+      "swordMatchError": 32.1,
+      "removedPx": 510
+     }
+    ]
+   },
+   {
+    "waist": 128,
+    "collar": 106,
+    "legsCut": 143,
+    "hip": [
+     120,
+     128
+    ],
+    "neck": [
+     125,
+     106
+    ],
+    "handFront": [
+     113,
+     129.5
+    ],
+    "handAngle": 36.5,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120,
+      "belt": 128,
+      "beltScore": 0.7,
+      "headCx": 125,
+      "handFront": [
+       113,
+       129.5
+      ],
+      "handAngle": 36.5,
+      "handFlip": false,
+      "swordMatchError": 36.9,
+      "removedPx": 353
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 129.5,
+      "beltScore": 0.6,
+      "headCx": 124.6,
+      "handFront": [
+       118.5,
+       127.5
+      ],
+      "handAngle": 31,
+      "handFlip": false,
+      "swordMatchError": 44.1,
+      "removedPx": 326
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 125.5,
+      "beltScore": 0.7,
+      "headCx": 123.6,
+      "handFront": [
+       111.5,
+       130
+      ],
+      "handAngle": 37.5,
+      "handFlip": false,
+      "swordMatchError": 29.2,
+      "removedPx": 471
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 127,
+      "beltScore": 0.9,
+      "headCx": 125.3,
+      "handFront": [
+       103.5,
+       120.5
+      ],
+      "handAngle": 34,
+      "handFlip": false,
+      "swordMatchError": 40.6,
+      "removedPx": 526
+     }
+    ]
+   },
+   {
+    "waist": 131,
+    "collar": 109,
+    "legsCut": 146,
+    "hip": [
+     119.8,
+     131
+    ],
+    "neck": [
+     121.2,
+     109
+    ],
+    "handFront": [
+     148.5,
+     98
+    ],
+    "handAngle": -119.5,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.8,
+      "belt": 133.5,
+      "beltScore": 0.8,
+      "headCx": 121.2,
+      "handFront": [
+       148.5,
+       98
+      ],
+      "handAngle": -119.5,
+      "handFlip": true,
+      "swordMatchError": 39.8,
+      "removedPx": 306
+     },
+     {
+      "torsoCx": 120,
+      "belt": 136,
+      "beltScore": 0.7,
+      "headCx": 120.5,
+      "handFront": [
+       128.5,
+       120.5
+      ],
+      "handAngle": -44,
+      "handFlip": false,
+      "swordMatchError": 29.1,
+      "removedPx": 358
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 129,
+      "beltScore": 0.7,
+      "headCx": 123.1,
+      "handFront": [
+       137,
+       110.5
+      ],
+      "handAngle": -66.5,
+      "handFlip": false,
+      "swordMatchError": 34,
+      "removedPx": 392
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 128,
+      "beltScore": 0.5,
+      "headCx": 121.3,
+      "handFront": [
+       141.5,
+       116
+      ],
+      "handAngle": -173.5,
+      "handFlip": true,
+      "swordMatchError": 39.2,
+      "removedPx": 527
+     }
+    ]
+   },
+   {
+    "waist": 129,
+    "collar": 107,
+    "legsCut": 144,
+    "hip": [
+     119.1,
+     129
+    ],
+    "neck": [
+     111.8,
+     107
+    ],
+    "handFront": [
+     128.5,
+     117.5
+    ],
+    "handAngle": -11,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.1,
+      "belt": 126,
+      "beltScore": 0.8,
+      "headCx": 111.8,
+      "handFront": [
+       128.5,
+       117.5
+      ],
+      "handAngle": -11,
+      "handFlip": false,
+      "swordMatchError": 27.6,
+      "removedPx": 362
+     },
+     {
+      "torsoCx": 120,
+      "belt": 128,
+      "beltScore": 0.8,
+      "headCx": 124.4,
+      "handFront": [
+       141,
+       90.5
+      ],
+      "handAngle": -37.5,
+      "handFlip": false,
+      "swordMatchError": 31.6,
+      "removedPx": 356
+     },
+     {
+      "torsoCx": 119.5,
+      "belt": 130,
+      "beltScore": 0.7,
+      "headCx": 112.9,
+      "handFront": [
+       131,
+       113
+      ],
+      "handAngle": -16,
+      "handFlip": false,
+      "swordMatchError": 37.7,
+      "removedPx": 368
+     },
+     {
+      "torsoCx": 120.5,
+      "belt": 129,
+      "beltScore": 0.6,
+      "headCx": 118.1,
+      "handFront": [
+       142,
+       128.5
+      ],
+      "handAngle": -155,
+      "handFlip": true,
+      "swordMatchError": 46.9,
+      "removedPx": 489
+     }
+    ]
+   },
+   {
+    "waist": 126,
+    "collar": 104,
+    "legsCut": 141,
+    "hip": [
+     120,
+     126
+    ],
+    "neck": [
+     125.9,
+     104
+    ],
+    "handFront": [
+     116,
+     134.5
+    ],
+    "handAngle": 33,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120,
+      "belt": 125.5,
+      "beltScore": 0.6,
+      "headCx": 125.9,
+      "handFront": [
+       116,
+       134.5
+      ],
+      "handAngle": 33,
+      "handFlip": false,
+      "swordMatchError": 26.7,
+      "removedPx": 436
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 126,
+      "beltScore": 0.7,
+      "headCx": 127.5,
+      "handFront": [
+       118,
+       132
+      ],
+      "handAngle": 14.5,
+      "handFlip": false,
+      "swordMatchError": 29.3,
+      "removedPx": 404
+     },
+     {
+      "torsoCx": 120,
+      "belt": 126.5,
+      "beltScore": 0.8,
+      "headCx": 128.5,
+      "handFront": [
+       109,
+       131.5
+      ],
+      "handAngle": 44,
+      "handFlip": false,
+      "swordMatchError": 26.2,
+      "removedPx": 482
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 129,
+      "beltScore": 0.7,
+      "headCx": 125.2,
+      "handFront": [
+       113.5,
+       131.5
+      ],
+      "handAngle": 22.5,
+      "handFlip": false,
+      "swordMatchError": 39.1,
+      "removedPx": 457
+     }
+    ]
+   },
+   {
+    "waist": 129,
+    "collar": 107,
+    "legsCut": 144,
+    "hip": [
+     120,
+     129
+    ],
+    "neck": [
+     112.9,
+     107
+    ],
+    "handFront": [
+     102,
+     136
+    ],
+    "handAngle": 33,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120,
+      "belt": 127,
+      "beltScore": 0.7,
+      "headCx": 112.9,
+      "handFront": [
+       102,
+       136
+      ],
+      "handAngle": 33,
+      "handFlip": false,
+      "swordMatchError": 34.9,
+      "removedPx": 360
+     },
+     {
+      "torsoCx": 119.1,
+      "belt": 132,
+      "beltScore": 0.7,
+      "headCx": 110.3,
+      "handFront": [
+       118.5,
+       80
+      ],
+      "handAngle": 133,
+      "handFlip": false,
+      "swordMatchError": 51.4,
+      "removedPx": 364
+     },
+     {
+      "torsoCx": 119.7,
+      "belt": 127.5,
+      "beltScore": 0.9,
+      "headCx": 119.8,
+      "handFront": [
+       105,
+       134.5
+      ],
+      "handAngle": 26.5,
+      "handFlip": false,
+      "swordMatchError": 25.7,
+      "removedPx": 483
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 129.5,
+      "beltScore": 0.8,
+      "headCx": 112.9,
+      "handFront": [
+       102,
+       132.5
+      ],
+      "handAngle": 34.5,
+      "handFlip": false,
+      "swordMatchError": 31.7,
+      "removedPx": 519
+     }
+    ]
+   }
+  ],
+  "sword-painted": [
+   {
+    "waist": 125,
+    "collar": 103,
+    "legsCut": 140,
+    "hip": [
+     120.1,
+     125
+    ],
+    "neck": [
+     123.7,
+     103
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120.1,
+      "belt": 125,
+      "beltScore": 0.6,
+      "headCx": 123.7,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 14.4,
+      "removedPx": 396
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 125,
+      "beltScore": 0.7,
+      "headCx": 125.6,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 15.8,
+      "removedPx": 376
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 125.5,
+      "beltScore": 0.7,
+      "headCx": 123.3,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 16.1,
+      "removedPx": 479
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 126.5,
+      "beltScore": 0.8,
+      "headCx": 124.1,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 14.3,
+      "removedPx": 506
+     }
+    ]
+   },
+   {
+    "waist": 126,
+    "collar": 104,
+    "legsCut": 141,
+    "hip": [
+     120.1,
+     126
+    ],
+    "neck": [
+     123,
+     104
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120.1,
+      "belt": 129.5,
+      "beltScore": 0.6,
+      "headCx": 123,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 23.9,
+      "removedPx": 426
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 125,
+      "beltScore": 0.7,
+      "headCx": 125.3,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 24,
+      "removedPx": 398
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 125.5,
+      "beltScore": 0.8,
+      "headCx": 122.6,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 22.1,
+      "removedPx": 475
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 125.5,
+      "beltScore": 0.8,
+      "headCx": 124.2,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 31,
+      "removedPx": 503
+     }
+    ]
+   },
+   {
+    "waist": 126,
+    "collar": 104,
+    "legsCut": 141,
+    "hip": [
+     120.1,
+     126
+    ],
+    "neck": [
+     124.1,
+     104
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120.1,
+      "belt": 126,
+      "beltScore": 0.7,
+      "headCx": 124.1,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 23.3,
+      "removedPx": 410
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 123.5,
+      "beltScore": 0.7,
+      "headCx": 127.6,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 24.9,
+      "removedPx": 403
+     },
+     {
+      "torsoCx": 120,
+      "belt": 125.5,
+      "beltScore": 0.7,
+      "headCx": 122.3,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 26.8,
+      "removedPx": 482
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 127,
+      "beltScore": 0.7,
+      "headCx": 123.5,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 35.8,
+      "removedPx": 503
+     }
+    ]
+   },
+   {
+    "waist": 128,
+    "collar": 106,
+    "legsCut": 143,
+    "hip": [
+     120.1,
+     128
+    ],
+    "neck": [
+     123.8,
+     106
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120.1,
+      "belt": 125.5,
+      "beltScore": 0.6,
+      "headCx": 123.8,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 51.2,
+      "removedPx": 332
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 129.5,
+      "beltScore": 0.6,
+      "headCx": 125.9,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 44.4,
+      "removedPx": 350
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 131.5,
+      "beltScore": 0.7,
+      "headCx": 123.9,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 30.2,
+      "removedPx": 450
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 127,
+      "beltScore": 0.7,
+      "headCx": 125.2,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 37,
+      "removedPx": 462
+     }
+    ]
+   },
+   {
+    "waist": 124,
+    "collar": 102,
+    "legsCut": 139,
+    "hip": [
+     120.1,
+     124
+    ],
+    "neck": [
+     125.2,
+     102
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120.1,
+      "belt": 121.5,
+      "beltScore": 0.8,
+      "headCx": 125.2,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 48.1,
+      "removedPx": 317
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 125,
+      "beltScore": 0.8,
+      "headCx": 126.7,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 23.7,
+      "removedPx": 387
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 123.5,
+      "beltScore": 0.8,
+      "headCx": 124.2,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 27.8,
+      "removedPx": 455
+     },
+     {
+      "torsoCx": 120,
+      "belt": 127.5,
+      "beltScore": 0.7,
+      "headCx": 126.2,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 32.1,
+      "removedPx": 510
+     }
+    ]
+   },
+   {
+    "waist": 128,
+    "collar": 106,
+    "legsCut": 143,
+    "hip": [
+     120,
+     128
+    ],
+    "neck": [
+     125,
+     106
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120,
+      "belt": 128,
+      "beltScore": 0.7,
+      "headCx": 125,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 36.9,
+      "removedPx": 353
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 129.5,
+      "beltScore": 0.6,
+      "headCx": 124.6,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 44.1,
+      "removedPx": 326
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 125.5,
+      "beltScore": 0.7,
+      "headCx": 123.6,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 29.2,
+      "removedPx": 471
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 127,
+      "beltScore": 0.9,
+      "headCx": 125.3,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 40.6,
+      "removedPx": 526
+     }
+    ]
+   },
+   {
+    "waist": 131,
+    "collar": 109,
+    "legsCut": 146,
+    "hip": [
+     119.8,
+     131
+    ],
+    "neck": [
+     121.2,
+     109
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.8,
+      "belt": 133.5,
+      "beltScore": 0.8,
+      "headCx": 121.2,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": true,
+      "swordMatchError": 39.8,
+      "removedPx": 306
+     },
+     {
+      "torsoCx": 120,
+      "belt": 136,
+      "beltScore": 0.7,
+      "headCx": 120.5,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 29.1,
+      "removedPx": 358
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 129,
+      "beltScore": 0.7,
+      "headCx": 123.1,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 34,
+      "removedPx": 392
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 128,
+      "beltScore": 0.5,
+      "headCx": 121.3,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": true,
+      "swordMatchError": 39.2,
+      "removedPx": 527
+     }
+    ]
+   },
+   {
+    "waist": 129,
+    "collar": 107,
+    "legsCut": 144,
+    "hip": [
+     119.1,
+     129
+    ],
+    "neck": [
+     111.8,
+     107
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.1,
+      "belt": 126,
+      "beltScore": 0.8,
+      "headCx": 111.8,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 27.6,
+      "removedPx": 362
+     },
+     {
+      "torsoCx": 120,
+      "belt": 128,
+      "beltScore": 0.8,
+      "headCx": 124.4,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 31.6,
+      "removedPx": 356
+     },
+     {
+      "torsoCx": 119.5,
+      "belt": 130,
+      "beltScore": 0.7,
+      "headCx": 112.9,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 37.7,
+      "removedPx": 368
+     },
+     {
+      "torsoCx": 120.5,
+      "belt": 129,
+      "beltScore": 0.6,
+      "headCx": 118.1,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": true,
+      "swordMatchError": 46.9,
+      "removedPx": 489
+     }
+    ]
+   },
+   {
+    "waist": 126,
+    "collar": 104,
+    "legsCut": 141,
+    "hip": [
+     120,
+     126
+    ],
+    "neck": [
+     125.9,
+     104
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120,
+      "belt": 125.5,
+      "beltScore": 0.6,
+      "headCx": 125.9,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 26.7,
+      "removedPx": 436
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 126,
+      "beltScore": 0.7,
+      "headCx": 127.5,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 29.3,
+      "removedPx": 404
+     },
+     {
+      "torsoCx": 120,
+      "belt": 126.5,
+      "beltScore": 0.8,
+      "headCx": 128.5,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 26.2,
+      "removedPx": 482
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 129,
+      "beltScore": 0.7,
+      "headCx": 125.2,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 39.1,
+      "removedPx": 457
+     }
+    ]
+   },
+   {
+    "waist": 129,
+    "collar": 107,
+    "legsCut": 144,
+    "hip": [
+     120,
+     129
+    ],
+    "neck": [
+     112.9,
+     107
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120,
+      "belt": 127,
+      "beltScore": 0.7,
+      "headCx": 112.9,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 34.9,
+      "removedPx": 360
+     },
+     {
+      "torsoCx": 119.1,
+      "belt": 132,
+      "beltScore": 0.7,
+      "headCx": 110.3,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 51.4,
+      "removedPx": 364
+     },
+     {
+      "torsoCx": 119.7,
+      "belt": 127.5,
+      "beltScore": 0.9,
+      "headCx": 119.8,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 25.7,
+      "removedPx": 483
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 129.5,
+      "beltScore": 0.8,
+      "headCx": 112.9,
+      "handFront": null,
+      "handAngle": null,
+      "handFlip": false,
+      "swordMatchError": 31.7,
+      "removedPx": 519
+     }
+    ]
+   }
+  ],
+  "sword-shield": [
+   {
+    "waist": 126,
+    "collar": 104,
+    "legsCut": 141,
+    "hip": [
+     119.9,
+     126
+    ],
+    "neck": [
+     114.7,
+     104
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.9,
+      "belt": 125.5,
+      "beltScore": 0.7,
+      "headCx": 114.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 125.5,
+      "beltScore": 0.8,
+      "headCx": 117.2,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 126,
+      "beltScore": 0.7,
+      "headCx": 117.3,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 126,
+      "beltScore": 0.7,
+      "headCx": 117.9,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 126,
+    "collar": 104,
+    "legsCut": 141,
+    "hip": [
+     119.8,
+     126
+    ],
+    "neck": [
+     114.1,
+     104
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.8,
+      "belt": 130.5,
+      "beltScore": 0.7,
+      "headCx": 114.1,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 125.5,
+      "beltScore": 0.8,
+      "headCx": 116.2,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 125.5,
+      "beltScore": 0.7,
+      "headCx": 117.1,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 126,
+      "beltScore": 0.6,
+      "headCx": 117.8,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 126,
+    "collar": 104,
+    "legsCut": 141,
+    "hip": [
+     119.7,
+     126
+    ],
+    "neck": [
+     115.4,
+     104
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.7,
+      "belt": 131.5,
+      "beltScore": 0.7,
+      "headCx": 115.4,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 123.5,
+      "beltScore": 0.6,
+      "headCx": 120.9,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 125.5,
+      "beltScore": 0.7,
+      "headCx": 117.4,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 126,
+      "beltScore": 0.7,
+      "headCx": 119.2,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 126,
+    "collar": 104,
+    "legsCut": 141,
+    "hip": [
+     119.8,
+     126
+    ],
+    "neck": [
+     115.5,
+     104
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.8,
+      "belt": 125.5,
+      "beltScore": 0.7,
+      "headCx": 115.5,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 123.5,
+      "beltScore": 0.7,
+      "headCx": 120.6,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 129,
+      "beltScore": 0.6,
+      "headCx": 119,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 127,
+      "beltScore": 0.6,
+      "headCx": 118.5,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 129,
+    "collar": 107,
+    "legsCut": 144,
+    "hip": [
+     119.9,
+     129
+    ],
+    "neck": [
+     115.8,
+     107
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.9,
+      "belt": 132.5,
+      "beltScore": 0.6,
+      "headCx": 115.8,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 130.5,
+      "beltScore": 0.7,
+      "headCx": 117.9,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 125,
+      "beltScore": 0.6,
+      "headCx": 118,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 127,
+      "beltScore": 0.6,
+      "headCx": 118.6,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 128,
+    "collar": 106,
+    "legsCut": 143,
+    "hip": [
+     120.1,
+     128
+    ],
+    "neck": [
+     117,
+     106
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120.1,
+      "belt": 132.5,
+      "beltScore": 0.6,
+      "headCx": 117,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 129.5,
+      "beltScore": 0.6,
+      "headCx": 117.8,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 125,
+      "beltScore": 0.7,
+      "headCx": 119,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 127,
+      "beltScore": 0.6,
+      "headCx": 117.9,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 125,
+    "collar": 103,
+    "legsCut": 140,
+    "hip": [
+     120.1,
+     125
+    ],
+    "neck": [
+     119.1,
+     103
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120.1,
+      "belt": 122,
+      "beltScore": 0.7,
+      "headCx": 119.1,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 121,
+      "beltScore": 0.7,
+      "headCx": 118.3,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 127.5,
+      "beltScore": 0.7,
+      "headCx": 120.4,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 128,
+      "beltScore": 0.7,
+      "headCx": 120.9,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 128,
+    "collar": 106,
+    "legsCut": 143,
+    "hip": [
+     119.6,
+     128
+    ],
+    "neck": [
+     111,
+     106
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.6,
+      "belt": 125.5,
+      "beltScore": 0.8,
+      "headCx": 111,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 126.5,
+      "beltScore": 0.7,
+      "headCx": 117.8,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.6,
+      "belt": 128.5,
+      "beltScore": 0.6,
+      "headCx": 112.3,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 132.5,
+      "beltScore": 0.5,
+      "headCx": 112.2,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 127,
+    "collar": 105,
+    "legsCut": 142,
+    "hip": [
+     120,
+     127
+    ],
+    "neck": [
+     116.6,
+     105
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120,
+      "belt": 124,
+      "beltScore": 0.6,
+      "headCx": 116.6,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 127,
+      "beltScore": 0.7,
+      "headCx": 117.2,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 126,
+      "beltScore": 0.7,
+      "headCx": 119.3,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 128.5,
+      "beltScore": 0.6,
+      "headCx": 117.8,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 130,
+    "collar": 108,
+    "legsCut": 145,
+    "hip": [
+     120,
+     130
+    ],
+    "neck": [
+     108.9,
+     108
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120,
+      "belt": 129,
+      "beltScore": 0.7,
+      "headCx": 108.9,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 135.5,
+      "beltScore": 0.8,
+      "headCx": 110.6,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 127,
+      "beltScore": 0.7,
+      "headCx": 117.9,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 130,
+      "beltScore": 0.9,
+      "headCx": 111.5,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "waist": 135,
+    "collar": 113,
+    "legsCut": 150,
+    "hip": [
+     119.8,
+     135
+    ],
+    "neck": [
+     114.5,
+     113
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.8,
+      "belt": 133.5,
+      "beltScore": 0.8,
+      "headCx": 114.5,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 135.5,
+      "beltScore": 0.8,
+      "headCx": 123.1,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 132,
+      "beltScore": 0.9,
+      "headCx": 121.6,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 137.5,
+      "beltScore": 0.7,
+      "headCx": 121.3,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 127,
+    "collar": 105,
+    "legsCut": 142,
+    "hip": [
+     119.7,
+     127
+    ],
+    "neck": [
+     115.2,
+     105
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.7,
+      "belt": 130.5,
+      "beltScore": 0.8,
+      "headCx": 115.2,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.3,
+      "belt": 127.5,
+      "beltScore": 0.7,
+      "headCx": 125.9,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.3,
+      "belt": 126,
+      "beltScore": 0.9,
+      "headCx": 122.6,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 126,
+      "beltScore": 0.7,
+      "headCx": 124.5,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 129,
+    "collar": 107,
+    "legsCut": 144,
+    "hip": [
+     119.5,
+     129
+    ],
+    "neck": [
+     114.8,
+     107
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.5,
+      "belt": 127.5,
+      "beltScore": 0.7,
+      "headCx": 114.8,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 132.5,
+      "beltScore": 0.9,
+      "headCx": 128,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.3,
+      "belt": 130,
+      "beltScore": 0.9,
+      "headCx": 120.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 126.5,
+      "beltScore": 0.7,
+      "headCx": 124.6,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 134,
+    "collar": 112,
+    "legsCut": 149,
+    "hip": [
+     119.6,
+     134
+    ],
+    "neck": [
+     114,
+     112
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.6,
+      "belt": 134,
+      "beltScore": 0.7,
+      "headCx": 114,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 133.5,
+      "beltScore": 0.9,
+      "headCx": 125.2,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.3,
+      "belt": 128.5,
+      "beltScore": 0.9,
+      "headCx": 119.8,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 134,
+      "beltScore": 0.7,
+      "headCx": 123.5,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 130,
+    "collar": 108,
+    "legsCut": 145,
+    "hip": [
+     119.4,
+     130
+    ],
+    "neck": [
+     116.5,
+     108
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.4,
+      "belt": 128.5,
+      "beltScore": 0.8,
+      "headCx": 116.5,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 135,
+      "beltScore": 0.9,
+      "headCx": 128.3,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 130,
+      "beltScore": 1,
+      "headCx": 122,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 129,
+      "beltScore": 0.7,
+      "headCx": 127,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 131,
+    "collar": 109,
+    "legsCut": 146,
+    "hip": [
+     120,
+     131
+    ],
+    "neck": [
+     117.7,
+     109
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120,
+      "belt": 128,
+      "beltScore": 0.8,
+      "headCx": 117.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 132.5,
+      "beltScore": 0.9,
+      "headCx": 128.3,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.3,
+      "belt": 130,
+      "beltScore": 0.8,
+      "headCx": 121.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 135,
+      "beltScore": 0.7,
+      "headCx": 125.8,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 128,
+    "collar": 106,
+    "legsCut": 143,
+    "hip": [
+     119.8,
+     128
+    ],
+    "neck": [
+     109.6,
+     106
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.8,
+      "belt": 132.5,
+      "beltScore": 0.7,
+      "headCx": 109.6,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.3,
+      "belt": 128.5,
+      "beltScore": 0.7,
+      "headCx": 119.2,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 128,
+      "beltScore": 0.6,
+      "headCx": 114.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.3,
+      "belt": 126,
+      "beltScore": 0.5,
+      "headCx": 123.7,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 121,
+    "collar": 99,
+    "legsCut": 136,
+    "hip": [
+     119.1,
+     121
+    ],
+    "neck": [
+     112.4,
+     99
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.1,
+      "belt": 124,
+      "beltScore": 0.9,
+      "headCx": 112.4,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.3,
+      "belt": 118.5,
+      "beltScore": 0.9,
+      "headCx": 115.8,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.4,
+      "belt": 118,
+      "beltScore": 0.5,
+      "headCx": 111.8,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.6,
+      "belt": 122.5,
+      "beltScore": 1,
+      "headCx": 113.7,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 131,
+    "collar": 109,
+    "legsCut": 146,
+    "hip": [
+     119.5,
+     131
+    ],
+    "neck": [
+     116.3,
+     109
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.5,
+      "belt": 130.5,
+      "beltScore": 0.7,
+      "headCx": 116.3,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.4,
+      "belt": 131,
+      "beltScore": 0.8,
+      "headCx": 119.9,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 131.5,
+      "beltScore": 0.8,
+      "headCx": 124.2,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 129,
+      "beltScore": 0.6,
+      "headCx": 124.8,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 129,
+    "collar": 107,
+    "legsCut": 144,
+    "hip": [
+     119.6,
+     129
+    ],
+    "neck": [
+     108.7,
+     107
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.6,
+      "belt": 129.5,
+      "beltScore": 0.7,
+      "headCx": 108.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 129,
+      "beltScore": 0.8,
+      "headCx": 111.1,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 130,
+      "beltScore": 0.9,
+      "headCx": 121.9,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.7,
+      "belt": 128,
+      "beltScore": 1,
+      "headCx": 114.5,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   }
+  ],
+  "spear-shield": [
+   {
+    "waist": 136,
+    "collar": 114,
+    "legsCut": 151,
+    "hip": [
+     119.6,
+     136
+    ],
+    "neck": [
+     115.7,
+     114
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.6,
+      "belt": 136,
+      "beltScore": 0.7,
+      "headCx": 115.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 135.5,
+      "beltScore": 0.9,
+      "headCx": 120.9,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 132.5,
+      "beltScore": 0.9,
+      "headCx": 120.1,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 139.5,
+      "beltScore": 0.7,
+      "headCx": 120.2,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 135,
+    "collar": 113,
+    "legsCut": 150,
+    "hip": [
+     119.6,
+     135
+    ],
+    "neck": [
+     114.9,
+     113
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.6,
+      "belt": 136,
+      "beltScore": 0.8,
+      "headCx": 114.9,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 135.5,
+      "beltScore": 0.9,
+      "headCx": 119.5,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 132.5,
+      "beltScore": 0.9,
+      "headCx": 119.8,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 134,
+      "beltScore": 0.6,
+      "headCx": 119.6,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 128,
+    "collar": 106,
+    "legsCut": 143,
+    "hip": [
+     119.6,
+     128
+    ],
+    "neck": [
+     113.7,
+     106
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.6,
+      "belt": 125,
+      "beltScore": 0.7,
+      "headCx": 113.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 131,
+      "beltScore": 0.9,
+      "headCx": 119.8,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 130,
+      "beltScore": 0.9,
+      "headCx": 117.2,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 126,
+      "beltScore": 0.6,
+      "headCx": 118.6,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 129,
+    "collar": 107,
+    "legsCut": 144,
+    "hip": [
+     119.5,
+     129
+    ],
+    "neck": [
+     112.7,
+     107
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.5,
+      "belt": 133,
+      "beltScore": 0.7,
+      "headCx": 112.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 129,
+      "beltScore": 0.7,
+      "headCx": 119.4,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 129,
+      "beltScore": 0.9,
+      "headCx": 118.3,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 126,
+      "beltScore": 0.7,
+      "headCx": 119.3,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 137,
+    "collar": 115,
+    "legsCut": 152,
+    "hip": [
+     119.8,
+     137
+    ],
+    "neck": [
+     114.3,
+     115
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.8,
+      "belt": 137.5,
+      "beltScore": 0.8,
+      "headCx": 114.3,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 135.5,
+      "beltScore": 0.9,
+      "headCx": 120.1,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 130,
+      "beltScore": 0.8,
+      "headCx": 118.9,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 137.5,
+      "beltScore": 0.6,
+      "headCx": 120.4,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 133,
+    "collar": 111,
+    "legsCut": 148,
+    "hip": [
+     120.3,
+     133
+    ],
+    "neck": [
+     116.6,
+     111
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120.3,
+      "belt": 130.5,
+      "beltScore": 0.7,
+      "headCx": 116.6,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 134,
+      "beltScore": 0.9,
+      "headCx": 119.4,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 131,
+      "beltScore": 1,
+      "headCx": 118.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 135,
+      "beltScore": 0.6,
+      "headCx": 119,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 123,
+    "collar": 101,
+    "legsCut": 138,
+    "hip": [
+     118.8,
+     123
+    ],
+    "neck": [
+     107.5,
+     101
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 118.8,
+      "belt": 120,
+      "beltScore": 0.6,
+      "headCx": 107.5,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.2,
+      "belt": 121,
+      "beltScore": 0.7,
+      "headCx": 114.3,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 118.5,
+      "belt": 125,
+      "beltScore": 0.7,
+      "headCx": 116.3,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 118.9,
+      "belt": 127,
+      "beltScore": 0.6,
+      "headCx": 118.6,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 117,
+    "collar": 95,
+    "legsCut": 132,
+    "hip": [
+     117.6,
+     117
+    ],
+    "neck": [
+     109.2,
+     95
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 117.6,
+      "belt": 117.5,
+      "beltScore": 0.9,
+      "headCx": 109.2,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 118,
+      "belt": 116,
+      "beltScore": 0.8,
+      "headCx": 106.5,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 117.9,
+      "belt": 118,
+      "beltScore": 0.8,
+      "headCx": 109.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 117.6,
+      "belt": 116.5,
+      "beltScore": 0.9,
+      "headCx": 111.2,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 131,
+    "collar": 109,
+    "legsCut": 146,
+    "hip": [
+     118.7,
+     131
+    ],
+    "neck": [
+     114.2,
+     109
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 118.7,
+      "belt": 128,
+      "beltScore": 0.8,
+      "headCx": 114.2,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 116.7,
+      "belt": 133,
+      "beltScore": 0.9,
+      "headCx": 115.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.1,
+      "belt": 133.5,
+      "beltScore": 0.9,
+      "headCx": 118.1,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.5,
+      "belt": 129,
+      "beltScore": 0.7,
+      "headCx": 117.3,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 132,
+    "collar": 110,
+    "legsCut": 147,
+    "hip": [
+     119.8,
+     132
+    ],
+    "neck": [
+     107.7,
+     110
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.8,
+      "belt": 137.5,
+      "beltScore": 0.7,
+      "headCx": 107.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.7,
+      "belt": 131,
+      "beltScore": 0.9,
+      "headCx": 111.6,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 132,
+      "beltScore": 0.8,
+      "headCx": 119.1,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 129,
+      "beltScore": 0.7,
+      "headCx": 116.3,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   }
+  ],
+  "axe": [
+   {
+    "waist": 135,
+    "collar": 113,
+    "legsCut": 150,
+    "hip": [
+     120.1,
+     135
+    ],
+    "neck": [
+     115.7,
+     113
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120.1,
+      "belt": 134,
+      "beltScore": 0.7,
+      "headCx": 115.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 132.5,
+      "beltScore": 0.9,
+      "headCx": 123.3,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.3,
+      "belt": 136.5,
+      "beltScore": 0.8,
+      "headCx": 121.6,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 137.5,
+      "beltScore": 0.8,
+      "headCx": 122.2,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 135,
+    "collar": 113,
+    "legsCut": 150,
+    "hip": [
+     120,
+     135
+    ],
+    "neck": [
+     115.2,
+     113
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120,
+      "belt": 134,
+      "beltScore": 0.9,
+      "headCx": 115.2,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.3,
+      "belt": 132,
+      "beltScore": 0.9,
+      "headCx": 122.9,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 135,
+      "beltScore": 0.8,
+      "headCx": 121,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 137.5,
+      "beltScore": 0.8,
+      "headCx": 122.2,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 132,
+    "collar": 110,
+    "legsCut": 147,
+    "hip": [
+     120.2,
+     132
+    ],
+    "neck": [
+     119.6,
+     110
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120.2,
+      "belt": 129,
+      "beltScore": 0.8,
+      "headCx": 119.6,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 131.5,
+      "beltScore": 1,
+      "headCx": 126.6,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 132,
+      "beltScore": 0.7,
+      "headCx": 121.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 135.5,
+      "beltScore": 0.9,
+      "headCx": 120.7,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 131,
+    "collar": 109,
+    "legsCut": 146,
+    "hip": [
+     120.1,
+     131
+    ],
+    "neck": [
+     119.8,
+     109
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120.1,
+      "belt": 131,
+      "beltScore": 0.7,
+      "headCx": 119.8,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.3,
+      "belt": 131,
+      "beltScore": 1,
+      "headCx": 127.9,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 131,
+      "beltScore": 0.7,
+      "headCx": 123,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.3,
+      "belt": 131,
+      "beltScore": 0.7,
+      "headCx": 122.7,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 132,
+    "collar": 110,
+    "legsCut": 147,
+    "hip": [
+     120.2,
+     132
+    ],
+    "neck": [
+     119.9,
+     110
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120.2,
+      "belt": 132,
+      "beltScore": 0.8,
+      "headCx": 119.9,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.4,
+      "belt": 132.5,
+      "beltScore": 0.9,
+      "headCx": 126.1,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 131,
+      "beltScore": 0.8,
+      "headCx": 122,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 130,
+      "beltScore": 0.7,
+      "headCx": 124.4,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 133,
+    "collar": 111,
+    "legsCut": 148,
+    "hip": [
+     120.4,
+     133
+    ],
+    "neck": [
+     120.8,
+     111
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120.4,
+      "belt": 132.5,
+      "beltScore": 0.7,
+      "headCx": 120.8,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.3,
+      "belt": 132.5,
+      "beltScore": 0.9,
+      "headCx": 126.4,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 135,
+      "beltScore": 0.8,
+      "headCx": 121.8,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 131,
+      "beltScore": 0.8,
+      "headCx": 123.8,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 126,
+    "collar": 104,
+    "legsCut": 141,
+    "hip": [
+     119.7,
+     126
+    ],
+    "neck": [
+     118.5,
+     104
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.7,
+      "belt": 123,
+      "beltScore": 0.8,
+      "headCx": 118.5,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 125.5,
+      "beltScore": 0.8,
+      "headCx": 119.9,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 127.5,
+      "beltScore": 0.8,
+      "headCx": 124.2,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.3,
+      "belt": 127,
+      "beltScore": 0.7,
+      "headCx": 120.6,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 134,
+    "collar": 112,
+    "legsCut": 149,
+    "hip": [
+     120.2,
+     134
+    ],
+    "neck": [
+     120.4,
+     112
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120.2,
+      "belt": 137.5,
+      "beltScore": 0.6,
+      "headCx": 120.4,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.3,
+      "belt": 137.5,
+      "beltScore": 0.6,
+      "headCx": 127.2,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.9,
+      "belt": 131,
+      "beltScore": 0.7,
+      "headCx": 123,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 131,
+      "beltScore": 0.6,
+      "headCx": 122.6,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 134,
+    "collar": 112,
+    "legsCut": 149,
+    "hip": [
+     120,
+     134
+    ],
+    "neck": [
+     123.6,
+     112
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120,
+      "belt": 130,
+      "beltScore": 0.7,
+      "headCx": 123.6,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.4,
+      "belt": 135.5,
+      "beltScore": 0.9,
+      "headCx": 126.4,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 136,
+      "beltScore": 0.6,
+      "headCx": 122.9,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 133,
+      "beltScore": 0.9,
+      "headCx": 124.4,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 128,
+    "collar": 106,
+    "legsCut": 143,
+    "hip": [
+     120,
+     128
+    ],
+    "neck": [
+     112.2,
+     106
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120,
+      "belt": 127,
+      "beltScore": 0.7,
+      "headCx": 112.2,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 128,
+      "beltScore": 0.8,
+      "headCx": 110.4,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.7,
+      "belt": 128,
+      "beltScore": 0.8,
+      "headCx": 120.4,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 129.5,
+      "beltScore": 0.8,
+      "headCx": 114,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   }
+  ],
+  "axe-shield": [
+   {
+    "waist": 135,
+    "collar": 113,
+    "legsCut": 150,
+    "hip": [
+     120,
+     135
+    ],
+    "neck": [
+     118.4,
+     113
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120,
+      "belt": 134,
+      "beltScore": 0.5,
+      "headCx": 118.4,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 138,
+      "beltScore": 0.9,
+      "headCx": 119.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 133.5,
+      "beltScore": 0.8,
+      "headCx": 119.8,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 136.5,
+      "beltScore": 0.9,
+      "headCx": 119.9,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 134,
+    "collar": 112,
+    "legsCut": 149,
+    "hip": [
+     119.8,
+     134
+    ],
+    "neck": [
+     117.2,
+     112
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.8,
+      "belt": 134.5,
+      "beltScore": 0.7,
+      "headCx": 117.2,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 132.5,
+      "beltScore": 0.9,
+      "headCx": 119.2,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 134,
+      "beltScore": 0.7,
+      "headCx": 119.4,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.7,
+      "belt": 135.5,
+      "beltScore": 0.9,
+      "headCx": 119.5,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 135,
+    "collar": 113,
+    "legsCut": 150,
+    "hip": [
+     120.1,
+     135
+    ],
+    "neck": [
+     117.7,
+     113
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120.1,
+      "belt": 134.5,
+      "beltScore": 0.7,
+      "headCx": 117.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 137,
+      "beltScore": 0.9,
+      "headCx": 119.8,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 132.5,
+      "beltScore": 0.7,
+      "headCx": 119.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 135.5,
+      "beltScore": 0.9,
+      "headCx": 119.5,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 132,
+    "collar": 110,
+    "legsCut": 147,
+    "hip": [
+     120,
+     132
+    ],
+    "neck": [
+     115.7,
+     110
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120,
+      "belt": 134,
+      "beltScore": 0.6,
+      "headCx": 115.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 131.5,
+      "beltScore": 0.8,
+      "headCx": 118.5,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 131.5,
+      "beltScore": 0.7,
+      "headCx": 118.9,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 131,
+      "beltScore": 0.6,
+      "headCx": 118.3,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 134,
+    "collar": 112,
+    "legsCut": 149,
+    "hip": [
+     119.9,
+     134
+    ],
+    "neck": [
+     115.8,
+     112
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.9,
+      "belt": 135,
+      "beltScore": 0.6,
+      "headCx": 115.8,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 133.5,
+      "beltScore": 0.9,
+      "headCx": 119.3,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 131.5,
+      "beltScore": 0.8,
+      "headCx": 118.3,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 136,
+      "beltScore": 0.9,
+      "headCx": 118.7,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 134,
+    "collar": 112,
+    "legsCut": 149,
+    "hip": [
+     120,
+     134
+    ],
+    "neck": [
+     115.5,
+     112
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120,
+      "belt": 136.5,
+      "beltScore": 0.6,
+      "headCx": 115.5,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 131.5,
+      "beltScore": 0.8,
+      "headCx": 118.6,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 131.5,
+      "beltScore": 0.7,
+      "headCx": 119.3,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 135.5,
+      "beltScore": 0.9,
+      "headCx": 118.9,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 127,
+    "collar": 105,
+    "legsCut": 142,
+    "hip": [
+     119.8,
+     127
+    ],
+    "neck": [
+     115,
+     105
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.8,
+      "belt": 126,
+      "beltScore": 0.7,
+      "headCx": 115,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.7,
+      "belt": 126.5,
+      "beltScore": 0.7,
+      "headCx": 115.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 127.5,
+      "beltScore": 0.8,
+      "headCx": 119.9,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 126.5,
+      "beltScore": 0.7,
+      "headCx": 120.1,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 132,
+    "collar": 110,
+    "legsCut": 147,
+    "hip": [
+     120.1,
+     132
+    ],
+    "neck": [
+     116.7,
+     110
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 120.1,
+      "belt": 136.5,
+      "beltScore": 0.6,
+      "headCx": 116.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 134,
+      "beltScore": 0.8,
+      "headCx": 118.5,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 129.5,
+      "beltScore": 0.6,
+      "headCx": 116.9,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.2,
+      "belt": 130,
+      "beltScore": 0.8,
+      "headCx": 117.5,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 135,
+    "collar": 113,
+    "legsCut": 150,
+    "hip": [
+     119.9,
+     135
+    ],
+    "neck": [
+     117.9,
+     113
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.9,
+      "belt": 137,
+      "beltScore": 0.8,
+      "headCx": 117.9,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 132.5,
+      "beltScore": 0.8,
+      "headCx": 117.5,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 133.5,
+      "beltScore": 0.7,
+      "headCx": 119.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 136,
+      "beltScore": 0.8,
+      "headCx": 118.2,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 137,
+    "collar": 115,
+    "legsCut": 152,
+    "hip": [
+     119.9,
+     137
+    ],
+    "neck": [
+     113.8,
+     115
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.9,
+      "belt": 136.5,
+      "beltScore": 0.8,
+      "headCx": 113.8,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.7,
+      "belt": 135.5,
+      "beltScore": 0.8,
+      "headCx": 118.1,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 138.5,
+      "beltScore": 0.3,
+      "headCx": 119.6,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 136.5,
+      "beltScore": 0.9,
+      "headCx": 118.8,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   }
+  ],
+  "bow": [
+   {
+    "waist": 127,
+    "collar": 105,
+    "legsCut": 142,
+    "hip": [
+     119.7,
+     127
+    ],
+    "neck": [
+     119.6,
+     105
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.7,
+      "belt": 127,
+      "beltScore": 0.7,
+      "headCx": 119.6,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 128,
+      "beltScore": 0.7,
+      "headCx": 120.3,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 125,
+      "beltScore": 0.8,
+      "headCx": 120.3,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120,
+      "belt": 127,
+      "beltScore": 0.6,
+      "headCx": 120.3,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 127,
+    "collar": 105,
+    "legsCut": 142,
+    "hip": [
+     119.9,
+     127
+    ],
+    "neck": [
+     118.8,
+     105
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.9,
+      "belt": 126,
+      "beltScore": 0.7,
+      "headCx": 118.8,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 128,
+      "beltScore": 0.7,
+      "headCx": 120,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 125,
+      "beltScore": 0.8,
+      "headCx": 120,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 127,
+      "beltScore": 0.7,
+      "headCx": 120.6,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 136,
+    "collar": 114,
+    "legsCut": 151,
+    "hip": [
+     119.6,
+     136
+    ],
+    "neck": [
+     120.6,
+     114
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.6,
+      "belt": 134.5,
+      "beltScore": 0.6,
+      "headCx": 120.6,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 136.5,
+      "beltScore": 0.8,
+      "headCx": 120.2,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.6,
+      "belt": 137,
+      "beltScore": 0.4,
+      "headCx": 120.1,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 128.5,
+      "beltScore": 0.5,
+      "headCx": 120.7,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 127,
+    "collar": 105,
+    "legsCut": 142,
+    "hip": [
+     119.5,
+     127
+    ],
+    "neck": [
+     117.7,
+     105
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.5,
+      "belt": 128,
+      "beltScore": 0.6,
+      "headCx": 117.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 126,
+      "beltScore": 0.7,
+      "headCx": 122,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 125,
+      "beltScore": 0.6,
+      "headCx": 121.1,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 128,
+      "beltScore": 0.6,
+      "headCx": 119.6,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 127,
+    "collar": 105,
+    "legsCut": 142,
+    "hip": [
+     119.5,
+     127
+    ],
+    "neck": [
+     117.5,
+     105
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.5,
+      "belt": 127.5,
+      "beltScore": 0.6,
+      "headCx": 117.5,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 126,
+      "beltScore": 0.8,
+      "headCx": 121.4,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.7,
+      "belt": 122.5,
+      "beltScore": 0.6,
+      "headCx": 119.1,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 128,
+      "beltScore": 0.8,
+      "headCx": 120.7,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 136,
+    "collar": 114,
+    "legsCut": 151,
+    "hip": [
+     119.7,
+     136
+    ],
+    "neck": [
+     118.3,
+     114
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.7,
+      "belt": 136,
+      "beltScore": 0.7,
+      "headCx": 118.3,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.7,
+      "belt": 136.5,
+      "beltScore": 0.8,
+      "headCx": 118.5,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.7,
+      "belt": 137,
+      "beltScore": 0.6,
+      "headCx": 119,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.7,
+      "belt": 129,
+      "beltScore": 0.2,
+      "headCx": 119.2,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 128,
+    "collar": 106,
+    "legsCut": 143,
+    "hip": [
+     119.8,
+     128
+    ],
+    "neck": [
+     117.7,
+     106
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.8,
+      "belt": 133.5,
+      "beltScore": 0.8,
+      "headCx": 117.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.8,
+      "belt": 130,
+      "beltScore": 0.8,
+      "headCx": 118.2,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.7,
+      "belt": 126.5,
+      "beltScore": 0.9,
+      "headCx": 119.9,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.4,
+      "belt": 126.5,
+      "beltScore": 0.7,
+      "headCx": 115.1,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 129,
+    "collar": 107,
+    "legsCut": 144,
+    "hip": [
+     119.8,
+     129
+    ],
+    "neck": [
+     115.4,
+     107
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.8,
+      "belt": 128,
+      "beltScore": 0.8,
+      "headCx": 115.4,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.7,
+      "belt": 134,
+      "beltScore": 0.7,
+      "headCx": 117.6,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.7,
+      "belt": 127,
+      "beltScore": 0.8,
+      "headCx": 119.8,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.6,
+      "belt": 130,
+      "beltScore": 0.8,
+      "headCx": 118.2,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 129,
+    "collar": 107,
+    "legsCut": 144,
+    "hip": [
+     119.7,
+     129
+    ],
+    "neck": [
+     120.2,
+     107
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.7,
+      "belt": 129,
+      "beltScore": 0.8,
+      "headCx": 120.2,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.7,
+      "belt": 128.5,
+      "beltScore": 0.8,
+      "headCx": 115.4,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.7,
+      "belt": 126,
+      "beltScore": 0.6,
+      "headCx": 119.7,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 120.1,
+      "belt": 129,
+      "beltScore": 0.7,
+      "headCx": 117.8,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   },
+   {
+    "waist": 132,
+    "collar": 110,
+    "legsCut": 147,
+    "hip": [
+     119.7,
+     132
+    ],
+    "neck": [
+     114.1,
+     110
+    ],
+    "handFront": null,
+    "handAngle": null,
+    "handBack": null,
+    "tiers": [
+     {
+      "torsoCx": 119.7,
+      "belt": 135.5,
+      "beltScore": 0.7,
+      "headCx": 114.1,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.3,
+      "belt": 136.5,
+      "beltScore": 0.7,
+      "headCx": 113.5,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.9,
+      "belt": 128,
+      "beltScore": 0.6,
+      "headCx": 120.2,
+      "handFront": null,
+      "handAngle": null
+     },
+     {
+      "torsoCx": 119.6,
+      "belt": 128,
+      "beltScore": 0.6,
+      "headCx": 117.1,
+      "handFront": null,
+      "handAngle": null
+     }
+    ]
+   }
+  ]
+ },
+ "tools": {
+  "sword": {
+   "0": {
+    "file": "0/tool/sword.png",
+    "size": [
+     48,
+     20
+    ],
+    "pivot": [
+     8,
+     10
+    ],
+    "angleZero": "blade points to +x",
+    "harvestedFrom": {
+     "row": "sword",
+     "frame": 0,
+     "pivot": [
+      109.1,
+      130.8
+     ],
+     "angle": 35.3
+    },
+    "bladeLength": 29.4
+   },
+   "1": {
+    "file": "1/tool/sword.png",
+    "size": [
+     48,
+     20
+    ],
+    "pivot": [
+     8,
+     10
+    ],
+    "angleZero": "blade points to +x",
+    "harvestedFrom": {
+     "row": "sword",
+     "frame": 0,
+     "pivot": [
+      110.1,
+      132.3
+     ],
+     "angle": 35.7
+    },
+    "bladeLength": 28.3
+   },
+   "2": {
+    "file": "2/tool/sword.png",
+    "size": [
+     48,
+     20
+    ],
+    "pivot": [
+     8,
+     10
+    ],
+    "angleZero": "blade points to +x",
+    "harvestedFrom": {
+     "row": "sword",
+     "frame": 0,
+     "pivot": [
+      107.4,
+      133
+     ],
+     "angle": 29
+    },
+    "bladeLength": 32
+   },
+   "3": {
+    "file": "3/tool/sword.png",
+    "size": [
+     48,
+     20
+    ],
+    "pivot": [
+     8,
+     10
+    ],
+    "angleZero": "blade points to +x",
+    "harvestedFrom": {
+     "row": "sword",
+     "frame": 0,
+     "pivot": [
+      108,
+      133.4
+     ],
+     "angle": 31.9
+    },
+    "bladeLength": 31.2
+   }
+  }
+ }
+}

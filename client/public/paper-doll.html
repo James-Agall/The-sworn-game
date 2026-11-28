@@ -1,0 +1,124 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Paper-doll hero preview</title>
+<!-- Step 1 proof of ~/docs/colony2d/SPEC-paper-doll-hero.md. Static page, served by vite in dev: http://localhost:5173/paper-doll.html
+     Layers come from client/public/paper-doll/ (scripts/slice-paper-doll.mjs). Nothing here is used by the game. -->
+<style>
+body{font:15px system-ui;background:#22251f;color:#eee4cf;margin:16px}
+button,select,label.chk{font:inherit;background:#3b4033;color:#fff;padding:6px 8px;border:1px solid #777;border-radius:3px}
+label.chk{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+fieldset{border:1px solid #555;margin:0 0 12px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+legend{color:#e8bd77}
+canvas{image-rendering:pixelated;background:#6f8d4e;border:1px solid #111}
+.views{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+.views figure{margin:0}.views figcaption{font-size:12px;color:#bbb;margin-top:4px;max-width:520px}
+p{max-width:980px;color:#cfc6b2}code{color:#e8bd77}
+#info{font:12px ui-monospace,monospace;white-space:pre;color:#cfc6b2}
+</style>
+<h1>Paper-doll hero: mix the four armour tiers</h1>
+<p>Each body part comes from a different slice of the hero-npc foot sheets: legs and torso are cut per frame at shared cut lines, the head is placed on the torso's neck, and on the
+<b>sword</b> row the sword is a separate tool layer placed on the torso tier's hand anchor. The right-hand picture is the original frame of the torso tier, for comparison.
+Other rows still have their weapon painted in (only the sword row was cleaned out in step 1), so mixing tiers there mixes two halves of a weapon.</p>
+<fieldset><legend>Parts (armour tier 0-3)</legend>
+ <label>Head <select id="head"></select></label>
+ <label>Torso + arms <select id="torso"></select></label>
+ <label>Legs <select id="legs"></select></label>
+ <label>Tool <select id="tool"></select></label>
+ <button id="random">Random mix</button>
+</fieldset>
+<fieldset><legend>Animation</legend>
+ <label>Row <select id="row"></select></label>
+ <label>Clip <select id="clip"><option>idle</option><option selected>walk</option><option>attack</option><option>hurt</option></select></label>
+ <button id="play">Pause</button> <button id="step">Next frame</button>
+ <label>Speed <select id="fps"><option value="3">slow</option><option value="6" selected>normal</option><option value="10">fast</option></select></label>
+</fieldset>
+<fieldset><legend>Overlays</legend>
+ <label class="chk"><input type="checkbox" id="cuts"> cut lines (collar, legs cut)</label>
+ <label class="chk"><input type="checkbox" id="anchors"> anchors (hip, neck, hand)</label>
+ <label class="chk"><input type="checkbox" id="snap"> snap head to torso neck (x)</label>
+</fieldset>
+<div class="views">
+ <figure><canvas id="game" width="216" height="200"></canvas><figcaption>In-game size: the 89 px body drawn ~25 px tall (smooth scaling like the game), then x3 so you can see it.</figcaption></figure>
+ <figure><canvas id="big" width="512" height="464"></canvas><figcaption>4x, nearest-neighbour. Paper doll.</figcaption></figure>
+ <figure><canvas id="orig" width="512" height="464"></canvas><figcaption>4x, the original frame of the torso tier.</figcaption></figure>
+</div>
+<div id="info"></div>
+<script type="module">
+const BASE = '/paper-doll/', T = await fetch(BASE + 'template.json').then((r) => r.json());
+const $ = (id) => document.getElementById(id), BOX = [64, 52, 128, 116], GAME = 25 / 89;
+const ROWS = ['sword', 'sword-painted', 'sword-shield', 'spear', 'spear-shield', 'axe', 'axe-shield', 'bow'];
+const ROW_INDEX = { sword: 0, 'sword-painted': 0, 'sword-shield': 1, spear: 2, 'spear-shield': 3, axe: 4, 'axe-shield': 5, bow: 6 };
+for (const id of ['head', 'torso', 'legs']) for (const t of T.tiers) $(id).add(new Option('tier ' + t, t));
+$('tool').add(new Option('none', 'none')); $('tool').add(new Option('same as torso', 'torso')); for (const t of T.tiers) $('tool').add(new Option('sword tier ' + t, t));
+$('tool').value = 'torso';
+for (const r of ROWS) $('row').add(new Option(r === 'sword' ? 'sword (cleaned + tool layer)' : r === 'sword-painted' ? 'sword (raw slice, sword painted in)' : r, r));
+const cache = new Map();
+const img = (url) => { if (!cache.has(url)) { const i = new Image(); i.src = url; i.onload = draw; cache.set(url, i); } return cache.get(url); };
+const ready = (i) => i.complete && i.naturalWidth;
+let frameIdx = 0, playing = true;
+const frames = () => T.animations[$('clip').value];
+function doll(ctx) {
+  const row = $('row').value, f = frames()[frameIdx % frames().length], B = +$('torso').value, L = +$('legs').value, Hd = +$('head').value;
+  const fr = T.frames[row][f], layer = (t, k) => img(`${BASE}${t}/${k}/${row}-${f}.png`);
+  const parts = [[layer(B, 'backarm'), 0], [layer(L, 'legs'), 0], [layer(B, 'torso'), 0]];
+  const hx = $('snap').checked ? Math.round(fr.tiers[B].headCx - fr.tiers[Hd].headCx) : 0;
+  parts.push([layer(Hd, 'head'), hx]);
+  for (const [i, dx] of parts) if (ready(i)) ctx.drawImage(i, dx, 0);
+  const toolSel = $('tool').value;
+  if (row === 'sword' && toolSel !== 'none') {
+    const tt = toolSel === 'torso' ? B : +toolSel, tool = T.tools.sword[tt], a = fr.tiers[B], ti = img(BASE + tool.file);
+    if (ready(ti) && a.handFront) {
+      ctx.save(); ctx.translate(a.handFront[0], a.handFront[1]); ctx.rotate(a.handAngle * Math.PI / 180);
+      ctx.scale(a.handScale ?? 1, a.handFlip ? -1 : 1); ctx.drawImage(ti, -tool.pivot[0], -tool.pivot[1]); ctx.restore();
+    }
+  }
+  return { row, f, B, L, Hd, fr };
+}
+function overlays(ctx, s, info) {
+  const { fr, B } = info, X = (x) => (x - BOX[0]) * s, Y = (y) => (y - BOX[1]) * s;
+  if ($('cuts').checked) {
+    ctx.lineWidth = 1;
+    for (const [y, c] of [[fr.collar, '#4fd2ff'], [fr.legsCut, '#ff4fd8']]) {
+      ctx.strokeStyle = c; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(0, Y(y) + 0.5); ctx.lineTo(ctx.canvas.width, Y(y) + 0.5); ctx.stroke();
+      ctx.globalAlpha = 0.18; ctx.fillStyle = c; ctx.fillRect(0, Y(y - T.overlap), ctx.canvas.width, 2 * T.overlap * s); ctx.globalAlpha = 1;
+    }
+    ctx.setLineDash([]);
+  }
+  if ($('anchors').checked) {
+    const t = fr.tiers[B], dot = (x, y, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(X(x), Y(y), 5, 0, 7); ctx.fill(); ctx.strokeStyle = '#000'; ctx.stroke(); };
+    dot(t.torsoCx, t.belt ?? fr.waist, '#ffd23f'); dot(t.headCx, fr.collar, '#4fd2ff');
+    if (t.handFront) { dot(t.handFront[0], t.handFront[1], '#ff6b4f'); const a = t.handAngle * Math.PI / 180; ctx.strokeStyle = '#ff6b4f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(t.handFront[0]), Y(t.handFront[1])); ctx.lineTo(X(t.handFront[0] + Math.cos(a) * 14), Y(t.handFront[1] + Math.sin(a) * 14)); ctx.stroke(); ctx.lineWidth = 1; }
+  }
+}
+const cell = document.createElement('canvas'); cell.width = 256; cell.height = 240;
+const small = document.createElement('canvas');
+function draw() {
+  const c = cell.getContext('2d'); c.clearRect(0, 0, 256, 240); const info = doll(c);
+  // 4x paper doll
+  const big = $('big').getContext('2d'); big.imageSmoothingEnabled = false; big.clearRect(0, 0, 512, 464);
+  big.drawImage(cell, BOX[0], BOX[1], BOX[2], BOX[3], 0, 0, BOX[2] * 4, BOX[3] * 4); overlays(big, 4, info);
+  // in-game: smooth downscale of the cell to ~25 px body, then x3 nearest
+  const w = Math.round(BOX[2] * GAME), h = Math.round(BOX[3] * GAME); small.width = w; small.height = h;
+  const s = small.getContext('2d'); s.imageSmoothingEnabled = true; s.imageSmoothingQuality = 'high'; s.clearRect(0, 0, w, h);
+  s.drawImage(cell, BOX[0], BOX[1], BOX[2], BOX[3], 0, 0, w, h);
+  const g = $('game').getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 216, 200);
+  g.drawImage(small, 0, 0, w, h, 6, 6, w * 3, h * 3);
+  // original frame of the torso tier, next to the original at in-game size
+  const sheet = img(`/sprites/hero-npc/armour-${info.B}-foot.png`), o = $('orig').getContext('2d'); o.imageSmoothingEnabled = false; o.clearRect(0, 0, 512, 464);
+  if (ready(sheet)) {
+    o.drawImage(sheet, info.f * 256 + BOX[0], ROW_INDEX[info.row] * 240 + BOX[1], BOX[2], BOX[3], 0, 0, BOX[2] * 4, BOX[3] * 4);
+    s.clearRect(0, 0, w, h); s.drawImage(sheet, info.f * 256 + BOX[0], ROW_INDEX[info.row] * 240 + BOX[1], BOX[2], BOX[3], 0, 0, w, h);
+    g.drawImage(small, 0, 0, w, h, 6 + w * 3 + 12, 6, w * 3, h * 3);
+  }
+  const t = info.fr.tiers[info.B];
+  $('info').textContent = `row ${info.row}  frame ${info.f}  head t${info.Hd}  torso t${info.B}  legs t${info.L}\n` +
+    `cuts: collar y=${info.fr.collar}  legs cut y=${info.fr.legsCut}  (overlap ${T.overlap} px)\n` +
+    `torso tier: belt y=${t.belt}  torso centre x=${t.torsoCx}  head centre x=${t.headCx}` + (t.handFront ? `  hand (${t.handFront}) ${t.handAngle} deg${t.handFlip ? ' mirrored' : ''} length x${t.handScale}` : '') +
+    `\nin-game view: left = paper doll, right = original torso-tier frame`;
+}
+$('random').onclick = () => { for (const id of ['head', 'torso', 'legs']) $(id).value = T.tiers[Math.floor(Math.random() * 4)]; draw(); };
+for (const id of ['head', 'torso', 'legs', 'tool', 'row', 'cuts', 'anchors', 'snap']) $(id).onchange = draw;
+$('clip').onchange = () => { frameIdx = 0; draw(); };
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; };
+$('step').onclick = () => { frameIdx++; draw(); };
+let last = 0; (function loop(ts) { if (playing && ts - last > 1000 / +$('fps').value) { last = ts; frameIdx++; draw(); } requestAnimationFrame(loop); })(0);
+draw();
+</script></html>
