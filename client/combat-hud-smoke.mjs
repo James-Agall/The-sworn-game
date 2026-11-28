@@ -103,6 +103,7 @@ await page.addInitScript(() => {
         let m; try { m = JSON.parse(ev.data); } catch { return; }
         if (m.type === "tileUpdate") window.__recv.tileUpdates.push([m.tileX, m.tileY, m.tile]);
         if (m.type === "testHookResult") window.__recv["hook_" + m.op] = m;
+        if (ev.data.includes('"shoveFx"')) { const r = /"shoveFx":\{"id":(\d+),"result":"(\w+)","kind":"(\w+)"/.exec(ev.data); if (r) (window.__recv.shoves ??= []).push(r[2] + ":" + r[3]); }
       });
     }
   };
@@ -208,6 +209,27 @@ for (let i = 0; i < 40; i++) {
   if (i % 5 === 4 && shots < 6) await page.screenshot({ path: path.join(OUT, `combat-${String(shots++).padStart(2, "0")}.png`) });
 }
 check(minW < 100, `the HUD stamina meter dropped while swinging (min width ${minW}%)`);
+
+// ---- shove (SHOVE-GUARDBREAK-2026-11-28.md): real right mouse + Space on a bandit pressed against the ogre ----------
+await sleep(4000); // breath back
+const open = await hook("teleportPlayer", { x: (tx - 10) * 32 + 16, y: (ty + 6) * 32 + 16 }); // open ground, away from the Town Hall
+await sleep(1500);
+await hook("spawnMob", { kind: "banditClubman", tx: Math.floor(open.x / 32) + 1, ty: Math.floor(open.y / 32) });
+await sleep(150);
+const hint = await page.evaluate(() => document.getElementById("combat-guide")?.textContent ?? "");
+check(/Space: (shove|kick)/.test(hint), `the control strip teaches the shove (${hint})`);
+await page.mouse.move(640 + 120, 400);
+const sent0 = await mark();
+await page.mouse.down({ button: "right" }); await sleep(120);
+await page.keyboard.down("Space"); await sleep(30);
+await page.screenshot({ path: path.join(OUT, "shove-press.png") }); // the predicted shove, drawn before the server answers
+await page.keyboard.up("Space"); await sleep(200);
+await page.screenshot({ path: path.join(OUT, "shove-hit.png") });
+await sleep(400); await page.mouse.up({ button: "right" });
+const sentShove = (await sentSince(sent0)).filter((m) => m.type === "combat").map((m) => m.action + (m.on === undefined ? "" : ":" + m.on));
+check(sentShove.includes("guard:true") && sentShove.includes("press"), `guard + Space sent as guard then press (${sentShove.join(",")})`);
+const shoves = await page.evaluate(() => window.__recv.shoves ?? []);
+check(shoves.some((r) => /^(push|slam|interrupt|break|bounce)/.test(r)), `the server shoved (${[...new Set(shoves)].join(", ")})`);
 check(pageErrors.length === 0, `no page errors (${pageErrors.slice(0, 3).join(" | ")})`);
 console.log(`\n${results.filter((r) => r.ok).length}/${results.length} checks passed; screenshots in ${OUT}`);
 await browser.close(); cleanup();

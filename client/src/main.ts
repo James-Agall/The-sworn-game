@@ -1,5 +1,5 @@
 import { ROLE_RULES } from "@colony/shared/enemyCombat";
-import { setupPlayerCombat, combatPose, drawPlayerCombat, drawDuelCue } from "./playerCombat";
+import { setupPlayerCombat, combatPose, drawPlayerCombat, drawDuelCue, combatFx } from "./playerCombat";
 import {ChunkInbox} from './chunkInbox';
 import {SceneryIndex,staticDepth,groundDepth,orderUnit,createHiddenHeroOutline} from './sceneDepth';
 import {LANDMARK_ART,LANDMARK_ART_URLS} from '@colony/shared/landmarkArt';
@@ -2295,6 +2295,8 @@ async function main() {
   // Before the camera ticker (which follows the rider's drawn sprite).
   app.ticker.add(() => {
     if (interpSnapAt === 0) return;
+    // shove hit-stop: hold every glide for a few frames (the actors freeze on the impact)
+    if (combatFx.frozen()) { interpSnapAt += app.ticker.deltaMS; return; }
     const t = Math.min(1, (performance.now() - interpSnapAt) / interpIntervalMs);
     for (const map of interpMaps) {
       for (const e of map.values()) {
@@ -3375,8 +3377,9 @@ async function main() {
     camZoom = sv ? sv.zoom : homeZoom();
     weatherUi.setSuppressed(!!sv || !!interiorRef.ui?.active());
     worldLayer.scale.set(camZoom);
-    const camX = app.screen.width / 2 - focus.x * camZoom;
-    const camY = app.screen.height / 2 - focus.y * camZoom;
+    const shoveNudge = sv ? { x: 0, y: 0 } : combatFx.nudge();
+    const camX = app.screen.width / 2 - (focus.x + shoveNudge.x) * camZoom;
+    const camY = app.screen.height / 2 - (focus.y + shoveNudge.y) * camZoom;
     // Whole screen pixels at close zoom, so the pixel art doesn't shimmer while the camera glides.
     if (adventurePrefs.on && !sv) worldLayer.position.set(Math.round(camX), Math.round(camY));
     else worldLayer.position.set(camX, camY);
@@ -4363,7 +4366,7 @@ async function main() {
     useInterior:()=>interiorRef.ui?.useHighlighted()??false,
   });
   heroToolsRef.ui = heroTools;
-  combatControls=setupPlayerCombat({send:sendMessage,swing:()=>sound.play("sword_swing"),context:()=>{
+  combatControls=setupPlayerCombat({send:sendMessage,swing:()=>sound.play("sword_swing"),shield:()=>heroSheetApi.heroProfile?.equipment.offhand?.kind==="shield",context:()=>{
     const me=latestPlayersForSpells.find(p=>p.id===myId),inside=!!interiorRef.ui?.active();
     const menu=document.getElementById("main-menu"),talk=document.getElementById("hl-dialogue");
     return{me,inside,enabled:!!me&&!me.dead&&!strategyCam.inStrategy&&!timeControlsApi.currentPaused&&heroModal.hidden&&!!menu?.hidden&&(talk?.hidden??true)&&!spellBarApi.spellAim&&(inside||(buildPanel.classList.contains("collapsed")||currentTool===TOOL_NONE)&&selectedIds.size===0&&(heroToolsRef.ui?.combatReady()??true))};
@@ -4371,9 +4374,9 @@ async function main() {
   const combatCues=new Graphics();combatCues.zIndex=1e7;worldLayer.addChild(combatCues);
   app.ticker.add(()=>{
     combatControls?.update();combatCues.clear();if(interiorRef.ui?.active()||strategyCam.inStrategy)return;
-    for(const p of latestPlayersForSpells)if(!p.dead&&!p.inside){drawPlayerCombat(combatCues,p,p.combat);
+    for(const p of latestPlayersForSpells)if(!p.dead&&!p.inside){drawPlayerCombat(combatCues,p,p.combat,p.id===myId);
       if(p.stamina&&p.id===myId){const f=Math.max(0,Math.min(1,p.stamina.cur/p.stamina.max));combatCues.rect(p.x-14,p.y+14,28,3).fill({color:0x000000,alpha:.5});combatCues.rect(p.x-14,p.y+14,28*f,3).fill({color:p.stamina.exhausted?0xc4503c:0xe0b43c,alpha:.9});}}
-    for(const m of latestMobs){if(m.duel)drawDuelCue(combatCues,m.duel);if(m.kind==='darkShaman')combatCues.circle(m.x,m.y,ROLE_RULES.caller.buffRangePx).stroke({width:1,color:0x9a6bd1,alpha:.28});}
+    for(const m of latestMobs){if(m.duel)drawDuelCue(combatCues,m.duel,0,m.id);if(m.kind==='darkShaman')combatCues.circle(m.x,m.y,ROLE_RULES.caller.buffRangePx).stroke({width:1,color:0x9a6bd1,alpha:.28});}
   });
   function partyCommand(cmd: "followMe" | "hold" | "shape") {
     if (!partyCommandsOn() || !myId) return;
