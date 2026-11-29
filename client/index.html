@@ -1343,6 +1343,16 @@
       #stat-winter-warn { margin: 2px 0 4px; font-size: 12px; font-weight: 600; color: var(--mood-bad); }
       .pc-chip { display: inline-block; margin: 1px 4px 1px 0; font-size: 11.5px; white-space: nowrap; }
       #pc-open { margin-top: 6px; }
+      /* Village people: a named villager's trait, opinion bar and last reasons. */
+      #pc-village { margin: 6px 0 4px; padding-top: 5px; border-top: 1px dashed var(--wood-dark); font-size: 12px; }
+      #pc-village[hidden] { display: none; }
+      .pcv-head { display: flex; justify-content: space-between; gap: 6px; }
+      .pcv-trait { font-weight: 600; }
+      .pcv-bar { position: relative; height: 7px; margin: 4px 0; background: #d8c8a4; border: 1px solid var(--wood-dark); border-radius: 2px; }
+      .pcv-bar span { position: absolute; top: 0; bottom: 0; }
+      .pcv-bar i { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--wood-dark); }
+      .pcv-reason { color: var(--ink-soft); font-size: 11.5px; line-height: 1.35; }
+      .pcv-req { margin-top: 3px; font-style: italic; }
       @media (max-width: 600px) { #person-card { right: 8px; left: 8px; width: auto; } }
       /* World streaming phase 5: the chronicle (news of what happened out of sight), styled like the quests. */
       #chronicle-btn.has-new { box-shadow: inset 0 0 0 2px #f1c40f; }
@@ -2009,6 +2019,7 @@
       <div id="pc-role"></div>
       <div id="pc-job"></div>
       <div id="pc-winter" hidden></div>
+      <div id="pc-village" hidden></div>
       <div id="pc-pri"></div>
       <div id="pc-posts" hidden></div>
       <button id="pc-assign" hidden>Assign to...</button>

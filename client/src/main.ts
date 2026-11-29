@@ -1,4 +1,5 @@
 import { setupPlayerCombat, combatPose, drawPlayerCombat, drawDuelCue } from "./playerCombat";
+import { createVillageMarks } from "./game/villageMarks";
 import {ChunkInbox} from './chunkInbox';
 import {SceneryIndex,staticDepth,groundDepth,orderUnit,createHiddenHeroOutline} from './sceneDepth';
 import {LANDMARK_ART,LANDMARK_ART_URLS} from '@colony/shared/landmarkArt';
@@ -806,6 +807,8 @@ async function main() {
   const mobSprites = new Map<string, EntityVisual>();
   // Gap closure G7: quest givers with a quest for you (from the snapshot's `life`).
   let questMarkIds = new Set<string>();
+  // Village people: "!" and greeting bubbles over your named villagers (game/villageMarks.ts).
+  const villageMarks = createVillageMarks(worldLayer);
 
   // Grass floor art, one Sprite per tile, alternating two textures for visual variety. Bottom of
   // the stack: everything else (Town Center, buildings, entities) draws over it.
@@ -2811,6 +2814,7 @@ async function main() {
       upsertColonist(c, isNight);const e=colonistSprites.get(c.id)!;e.groundX=c.x;e.groundY=wallWalkLift(tileAt(Math.floor(c.x/tileSize),Math.floor(c.y/tileSize)))>0?(Math.floor(c.y/tileSize)+1)*tileSize+.1:c.y+COLONIST_SPRITE_HEIGHT*.4;
       stateFx(c, now);
     }
+    villageMarks.update(snapshot, (id) => colonistSprites.get(id)?.sprite.visible ?? false);
   }
 
   function nearestFriendlyDistance(x: number, y: number): number {
@@ -3863,6 +3867,7 @@ async function main() {
       latestPlayersForSpells = message.players;
       if (message.life) {
         questMarkIds = new Set(message.life.questMarks ?? []);
+        villageMarks.onLife(message.life);
         lifeAtStore = !!message.life.atStore;
         heroLifeRef.ui?.onLife(message.life);
         heroToolsRef.ui?.onLife(message.life);
