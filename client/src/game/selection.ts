@@ -152,20 +152,25 @@ export function createSelection(game: SelectionContext) {
   const placeCommandBar = () => {
     const bar = commandBarEl.style;
     const hotbar = document.getElementById("hero-hotbar");
-    const hb = hotbar && !hotbar.hidden && hotbar.offsetParent !== null ? hotbar.getBoundingClientRect() : null;
+    // (offsetParent is always null for position: fixed elements, so visibility is read from the client rects.)
+    const hb = hotbar && !hotbar.hidden && hotbar.getClientRects().length > 0 ? hotbar.getBoundingClientRect() : null;
     if (commandBarEl.hidden || !document.body.classList.contains("adventure-mode") || !hb || hb.width === 0) {
       if (bar.left || bar.bottom) Object.assign(bar, { left: "", right: "", bottom: "", transform: "" });
       return;
     }
     const w = commandBarEl.offsetWidth;
     const mini = document.getElementById("minimap-frame");
-    const mr = mini && mini.offsetParent !== null ? mini.getBoundingClientRect() : null;
+    const mr = mini && mini.getClientRects().length > 0 ? mini.getBoundingClientRect() : null;
     const limit = (mr ? mr.left : window.innerWidth) - 10;
     let left = hb.right + 10;
     let bottom = Math.max(8, window.innerHeight - hb.bottom);
     if (left + w > limit) {
       left = Math.max(12, Math.min(hb.right - w, window.innerWidth - w - 12));
       bottom = window.innerHeight - hb.top + 8;
+      // Above the hotbar it may reach over the hero bar (bottom-left): then above that too.
+      const heroBar = document.getElementById("hero-bar");
+      const hr = heroBar && heroBar.getClientRects().length > 0 ? heroBar.getBoundingClientRect() : null;
+      if (hr && hr.width > 0 && left < hr.right && left + w > hr.left && window.innerHeight - bottom > hr.top) bottom = window.innerHeight - hr.top + 8;
     }
     Object.assign(bar, { left: `${Math.round(left)}px`, right: "auto", bottom: `${Math.round(bottom)}px`, transform: "none" });
   };
