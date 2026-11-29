@@ -26,8 +26,17 @@ const BASE = {
 // x1.5 / x1.25. Compare within rounding.
 const sizedHp = (kind, scale) => BASE[kind][0] * (1 + (scale - 1));
 const sizedDmg = (kind, scale) => BASE[kind][1] * (1 + (scale - 1) * 0.5);
+// Difficulty scaling (DIFFICULTY-2026-11-29.md, shared/src/threat.ts): tier-1 kinds spawn hostile x1.3 HP / x1.2 damage,
+// and every raider x the clan's threat multipliers (`threatHp` / `threatDmg`, read from the threat hook below).
+const EARLY = new Set(["goblin", "wolf", "goblinCrossbow", "banditClubman", "banditArcher"]);
+let threatHp = 1, threatDmg = 1;
+const hpTough = (m) => (EARLY.has(m.kind) ? 1.3 : 1) * threatHp;
+const dmgTough = (m) => (EARLY.has(m.kind) ? 1.2 : 1) * threatDmg;
+// nearHp / nearDmg: a test-hook mob (no toughness); raidHp / raidDmg: a raid-spawned one.
 const nearHp = (m, mult) => Math.abs(m.maxHp - sizedHp(m.kind, m.scale ?? 1) * mult) <= 1 + 0.5 * mult;
 const nearDmg = (m, mult) => Math.abs(m.damage - sizedDmg(m.kind, m.scale ?? 1) * mult) <= 0.15 + 0.5 * mult;
+const raidHp = (m, mult) => nearHp(m, mult * hpTough(m));
+const raidDmg = (m, mult) => nearDmg(m, mult * dmgTough(m));
 
 const c = { ws: new WebSocket(`ws://localhost:${PORT}`), welcome: null, snap: null, tiles: [], events: [], hook: new Map() };
 c.ws.on("message", (raw) => {
@@ -215,15 +224,19 @@ result(snap.isPaused, "world paused for the test");
   await hook("setCycleTick", { tick: day * cycle + Math.floor(info.dayTicks / 2) + 5 });
   await ff(1);
   const rs = await hook("raidState");
-  const raiders = rs.mobs.filter((m) => m.groupId !== null && !m.isDeserter);
+  const { info: threatNow } = await hook("threat");
+  threatHp = Math.min(1.5, 1 + 0.004 * threatNow.excess);
+  threatDmg = Math.min(1.3, 1 + 0.0025 * threatNow.excess);
+  // Captains (threat level 2+) are tougher still: not what this test checks.
+  const raiders = rs.mobs.filter((m) => m.groupId !== null && !m.isDeserter && !m.captain);
   const marked = raiders.filter((m) => m.mark > 0);
   const cap = Math.max(1, Math.floor(raiders.length / 5));
   result(raiders.length > 0 && marked.length === cap, `day ${day}: ${raiders.length} raiders, ${marked.length} marked (cap ${cap})`);
   // Kinds without a BASE row (goblin wolf riders, siege engines) are skipped.
-  const boosted = marked.filter((m) => BASE[m.kind]).every((m) => nearHp(m, 1.5) && nearDmg(m, 1.25) && m.hp === m.maxHp);
+  const boosted = marked.filter((m) => BASE[m.kind]).every((m) => raidHp(m, 1.5) && raidDmg(m, 1.25) && m.hp === m.maxHp);
   result(boosted, `marked raiders have x1.5 hp / x1.25 damage (${marked.map((m) => `${m.kind}:${m.mark}`).join(", ")})`);
   // Siege engines (batteringRam / catapult, Cavalry & siege) ride along unmarked with derived stats: skip them.
-  const unboosted = raiders.filter((m) => !m.mark && BASE[m.kind]).every((m) => m.maxHp === Math.max(1, Math.round(sizedHp(m.kind, m.scale ?? 1))));
+  const unboosted = raiders.filter((m) => !m.mark && BASE[m.kind]).every((m) => raidHp(m, 1));
   result(unboosted, "unmarked raiders keep base hp (x their size)");
   snap = await freshSnap();
   const inSnap = snap.mobs.filter((m) => m.mark);

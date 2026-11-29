@@ -1335,6 +1335,8 @@
       .pc-cold img { width: 14px; height: 14px; }
       #stat-food.low { color: #b9770e; font-weight: 600; }
       #stat-food.critical { color: var(--mood-bad); font-weight: 600; }
+      #stat-threat.t2 { color: #b9770e; font-weight: 600; }
+      #stat-threat.t3, #stat-threat.t4 { color: var(--mood-bad); font-weight: 600; }
       #goal-prep { margin-top: 7px; padding-top: 5px; border-top: 1px dashed var(--wood-dark); font-size: 12px; }
       #goal-prep[hidden] { display: none; }
       #goal-prep-title { font-weight: 600; }
@@ -2101,6 +2103,9 @@
           <span id="stat-happiness">Happiness: 100%</span></div>
         <div class="econ-row" id="stat-food-row" title="Food days: grain + meat + fruit in store divided by what the clan eats at each dawn meal (bread and preserved food come on top; spoilage is not counted). Amber under 3 days, red under 1.">
           <span id="stat-food">Food</span>
+        </div>
+        <div class="econ-row" id="stat-threat-row" hidden title="Threat: how bold the world's enemies have grown. It follows your power (heroes, army, defences, wealth) with a lag of a day or two, and falls quickly after losses.">
+          <span id="stat-threat">Threat</span>
         </div>
         <div class="econ-row" id="stat-calendar" title="Calendar: 4 seasons of 7 days. Crops grow only in their season (wheat spring to mid-autumn, hemp summer); winter stops outdoor crops and the first frost kills growing ones unless roofed. Rain waters every unroofed crop.">
           <span class="cal-cell"><img id="cal-season-icon" alt="" /><span id="stat-date">Spring 1, Year 1</span></span>

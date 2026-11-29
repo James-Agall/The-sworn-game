@@ -238,6 +238,8 @@ export function fightThreatOf(mob: Mob): { kind: FightKind; label: string; rank:
   if (mob.siteKind === "castleRuin") return { kind: "boss", label: "Castle Ruin", rank: 6 };
   if (mob.boss === "elite") return { kind: "boss", label: bossTitle(mob.kind, "elite"), rank: 5 };
   if (mob.siteKind === "miniBoss") return { kind: "boss", label: "Mini-boss pack", rank: 5 };
+  // Difficulty scaling (prowlers.ts): roaming packs and road ambushers are "ruin" guardians underneath.
+  if (mob.prowl) return { kind: "guardians", label: mob.prowl === "wolves" ? "Wolf pack" : mob.prowl === "ambush" ? "Road ambush" : "Bandit prowlers", rank: 4 };
   if (mob.siteKind === "ruin") return { kind: "guardians", label: "Ruin guardians", rank: 4 };
   if (mob.siteKind === "encampment") return { kind: "guardians", label: "Bandit camp", rank: 4 };
   if (mob.isDeserter) return { kind: "deserters", label: "Deserters", rank: 3 };

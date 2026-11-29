@@ -50,6 +50,7 @@ import {
 } from "./construction.js";
 import "./tactics.js";
 import { raidForecastNow } from "./raids.js";
+import { threatSnapshot } from "./threat.js";
 import { handleCommandAttackHearth, hearthsForSnapshot } from "./hearths.js";
 import { siteByNum, sitesForSnapshot } from "./sites.js";
 import { handleTradeWithSite, relationsForSnapshot } from "./diplomacy.js";
@@ -630,6 +631,7 @@ setInterval(() => {
       foodDays: foodSnapshot(),
       ...(winterNow ? { winter: winterSnapshot(), agri: agriSnapshot() } : {}),
       ...(raidForecast ? { raidForecast } : {}),
+      threat: threatSnapshot(),
       isPaused: state.isPaused,
       ...(state.pausedBy ? { pausedBy: state.pausedBy } : {}),
       timeScale: state.timeScale,
