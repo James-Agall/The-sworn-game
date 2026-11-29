@@ -177,14 +177,14 @@ SAVE=$(mktemp -d); echo "saves in $SAVE"
 (cd server && PORT=32100 COLONY_SAVE_DIR=$SAVE npx tsx src/index.ts) &
 (cd client && VITE_SERVER_URL=ws://localhost:32100 npx vite --port 32101 --strictPort)
 ```
-Open **http://localhost:32101/** and start a new (normal) game. Stop with Ctrl+C, then `kill %1` for the server.
+Open **http://localhost:32101/** and start a new game (found your camp / Town Center first if the start has none: villagers are named from your own people). Stop with Ctrl+C, then `kill %1` for the server.
 
 1. Walk past your villagers: short greeting bubbles ("Good day to you!", "Morning.") over some of them, at most
    once a minute each.
 2. Click a villager (not a soldier): the person card has a new block: trait (hover it for what it means), an opinion
    bar with a word (Neutral at first) and "Nothing you have done has stuck with them yet."
 3. Press E next to them: the greeting names their trait and mood; "Give a gift..." gives 10 gold or 3 of a pack good
-   (greedy villagers love gold, devout ones barely care). The card shows "+12 you gave them 10 gold" etc.
+   (greedy villagers love gold, devout ones barely care). The card shows "+6 you gave them 10 gold" (+12 if greedy).
 4. After a dawn or two, a gold "!" over someone: talk to them ("What's troubling you?"), or open Journal (J) >
    Stories > New leads. Accept one: it moves to Active with progress, days left and "Track objective" (map marker).
 5. Hunt request: kill 3 raiders / beasts near the Town Center: a toast thanks you, gold or goods arrive, their card
