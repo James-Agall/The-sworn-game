@@ -329,7 +329,25 @@ export function createAnimalPanel(deps: AnimalPanelDeps) {
     sel.title = "Fence an Animal area in (Fences + a Fence Gate) to make a paddock";
     sel.addEventListener("change", () => act({ op: "paddock", zoneId: sel.value === "auto" ? null : Number(sel.value) }));
     pad.append("Paddock:", sel, info.paddock.linked ? ` using ${info.paddock.linked}` : " none in use");
-    row.replaceChildren(head, status, prod, list, buy, herd, pad, notes);
+    // Auto-slaughter: keep N grown animals of each kind, the surplus becomes meat at dawn (not for the Stables).
+    const keepRow = document.createElement("div");
+    if (info.keep !== undefined) {
+      keepRow.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:4px";
+      const keepSel = document.createElement("select");
+      const kopt = (value: string, label: string) => {
+        const o = document.createElement("option");
+        o.value = value;
+        o.textContent = label;
+        o.selected = String(info.keep ?? "off") === value;
+        keepSel.append(o);
+      };
+      kopt("off", "Off (slaughter by hand)");
+      for (let n = 1; n <= info.capacity; n++) kopt(String(n), `Keep ${n}`);
+      keepSel.title = "Each dawn, grown animals above this number (per kind) are slaughtered for meat. The healthiest male is kept first so a pair can still breed; young animals are never taken.";
+      keepSel.addEventListener("change", () => act({ op: "keep", keep: keepSel.value === "off" ? null : Number(keepSel.value) }));
+      keepRow.append("Auto-slaughter:", keepSel, info.keep === null ? "" : " surplus becomes meat at dawn");
+    }
+    row.replaceChildren(head, status, prod, list, buy, herd, pad, keepRow, notes);
   }
   return { render };
 }

@@ -113,6 +113,9 @@ interface HouseRec {
   // now (runtime, re-linked once a second).
   paddockChoice: number | null;
   pen?: Pen;
+  // Auto-slaughter (2026-11-29, saved): keep this many grown animals of each species and slaughter the surplus at
+  // dawn (null = off). Babies are never taken; they count once grown.
+  keep: number | null;
 }
 // The fenced paddock a house uses: its tiles, the exit tile (nearest the house), the farthest Chebyshev reach from the
 // house, and whether water is on its edge.
@@ -239,7 +242,7 @@ function syncHouses() {
       live.add(key);
       let h = houses.get(key);
       if (!h || h.kind !== kind) {
-        h = { key, x, y, kind, clan: clanIdAt(x, y), feed: 0, water: 0, waiting: {}, today: {}, autoWater: false, graze: [], manure: 0, penned: false, threatUntil: 0, paddockChoice: null };
+        h = { key, x, y, kind, clan: clanIdAt(x, y), feed: 0, water: 0, waiting: {}, today: {}, autoWater: false, graze: [], manure: 0, penned: false, threatUntil: 0, paddockChoice: null, keep: null };
         refreshHouseCache(h);
         houses.set(key, h);
       }
@@ -291,6 +294,40 @@ function keeperSkill(h: HouseRec): number {
 }
 
 // ---- the daily step ----
+// Slaughter one grown animal into the ACTIVE clan's stores (callers wrap withClan): meat to the stock, hide as an item.
+function slaughterAnimal(a: AnimalRec): { meat: number; hide: number } {
+  const y = SLAUGHTER_YIELD[a.species];
+  state.stock.meat += y.meat;
+  if (y.hide > 0) addItem("hide", y.hide);
+  animals.delete(a.id);
+  pos.delete(a.id);
+  return y;
+}
+
+// Auto-slaughter at dawn: per species, keep h.keep grown animals and slaughter the rest. Kept first: the healthiest
+// male (so a pair can still breed), then the healthiest females, then other males; ridden horses are never taken.
+function cullSurplus(h: HouseRec, day: number): number {
+  if (h.keep === null || h.kind === "stable") return 0;
+  const busy = new Set(riders.values());
+  let meat = 0;
+  const taken: string[] = [];
+  for (const sp of HOUSE_SPECIES[h.kind]) {
+    const adults = residents(h).filter((a) => a.species === sp && !isBaby(a, day) && !busy.has(a.id));
+    if (adults.length <= h.keep) continue;
+    const byHealth = (x: AnimalRec, y: AnimalRec) => y.health - x.health || y.happiness - x.happiness || x.id - y.id;
+    const males = adults.filter((a) => a.male).sort(byHealth);
+    const females = adults.filter((a) => !a.male).sort(byHealth);
+    const order = [...males.slice(0, 1), ...females, ...males.slice(1)];
+    const surplus = order.slice(h.keep);
+    withClan(clanById(h.clan), () => {
+      for (const a of surplus) meat += slaughterAnimal(a).meat;
+    });
+    taken.push(`${surplus.length} ${SPECIES_LABEL[sp].toLowerCase()}${surplus.length === 1 ? "" : "s"}`);
+  }
+  if (taken.length > 0) withClan(clanById(h.clan), () => broadcastEvent("build", `The ${HOUSE_LABEL[h.kind]} keeps ${h.keep}: slaughtered ${taken.join(", ")} for ${meat} meat`));
+  return meat;
+}
+
 function dailyStep(day: number) {
   const winter = winterNow();
   // Animal paddocks: the grass each fenced paddock's animals need today, then grazing (coverage per paddock).
@@ -369,6 +406,7 @@ function dailyStep(day: number) {
         over -= take;
       }
     }
+    cullSurplus(h, day);
     if (winter && !BREEDS_IN_WINTER) continue;
     const now = residents(h);
     let count = now.length;
@@ -1122,6 +1160,7 @@ export function animalHouseInfo(tx: number, ty: number, viewer?: Player): Animal
     buy, notes,
     sellVenue: sell.venue, sellWhy: sell.why,
     outdoors: list.filter((a) => pos.has(a.id)).length, penned: h.penned,
+    keep: h.kind === "stable" ? undefined : h.keep,
     paddock: {
       choice: h.paddockChoice, linked: h.pen ? h.pen.name : "",
       options: paddockChoicesFor(h.clan, h.x, h.y).map((p) => ({ id: p.zoneId, label: `${p.name} (${p.list.length} tiles)` })),
@@ -1152,6 +1191,18 @@ export function handleAnimalAction(player: Player, m: Record<string, unknown>): 
     refreshHouseCache(h);
     linkPaddocks();
     return h.pen ? `The ${HOUSE_LABEL[h.kind]}'s animals use the paddock ${h.pen.name}` : h.paddockChoice === -1 ? `The ${HOUSE_LABEL[h.kind]}'s animals keep out of paddocks` : `No fenced paddock within reach of the ${HOUSE_LABEL[h.kind]}`;
+  }
+  // Auto-slaughter: keep N grown animals per species (null / "off" = off); applied at the next dawn.
+  if (m.op === "keep") {
+    if (h.kind === "stable") return "Horses in the Stables are never slaughtered automatically";
+    const n = m.keep;
+    if (n === null || n === undefined || n === "off") {
+      h.keep = null;
+      return `The ${HOUSE_LABEL[h.kind]} no longer slaughters animals by itself`;
+    }
+    if (typeof n !== "number" || !Number.isInteger(n) || n < 0 || n > capacityOf(h)) return "Pick a number of animals to keep";
+    h.keep = n;
+    return `The ${HOUSE_LABEL[h.kind]} keeps ${n} grown animal${n === 1 ? "" : "s"} of each kind; the surplus is slaughtered at dawn`;
   }
   if (m.op === "herd") {
     h.penned = m.on !== false;
@@ -1191,11 +1242,7 @@ export function handleAnimalAction(player: Player, m: Record<string, unknown>): 
   if (m.op === "slaughter") {
     for (const id of riders.values()) if (id === a.id) return "Someone rides that horse: dismount first";
     if (isBaby(a)) return "Only fully grown animals can be slaughtered";
-    const y = SLAUGHTER_YIELD[a.species];
-    state.stock.meat += y.meat;
-    if (y.hide > 0) addItem("hide", y.hide);
-    animals.delete(a.id);
-    pos.delete(a.id);
+    const y = slaughterAnimal(a);
     return `Slaughtered the ${animalLabel(a).toLowerCase()}${a.name ? ` (${a.name})` : ""}: ${y.meat} meat${y.hide ? ` + ${y.hide} hide` : ""}`;
   }
   return "";
@@ -1258,14 +1305,14 @@ export interface LivestockSave {
   nextId: number;
   lastDay: number;
   // Animal paddocks: the panel's paddock choice (older saves: none = auto).
-  houses: [key: string, feed: number, water: number, waiting: Partial<Record<ProductId, number[]>>, paddock?: number | null][];
+  houses: [key: string, feed: number, water: number, waiting: Partial<Record<ProductId, number[]>>, paddock?: number | null, keep?: number | null][];
   animals: AnimalRec[];
 }
 export function livestockForSave(): LivestockSave | undefined {
   if (houses.size === 0 && animals.size === 0) return undefined;
   return {
     nextId, lastDay,
-    houses: Array.from(houses.values(), (h) => [h.key, h.feed, h.water, h.waiting, h.paddockChoice] as LivestockSave["houses"][number]),
+    houses: Array.from(houses.values(), (h) => [h.key, h.feed, h.water, h.waiting, h.paddockChoice, h.keep] as LivestockSave["houses"][number]),
     animals: Array.from(animals.values(), (a) => ({ ...a })),
   };
 }
@@ -1283,9 +1330,9 @@ export function restoreLivestock(s: LivestockSave | undefined) {
   lastDay = s?.lastDay ?? -1;
   if (!s) return;
   syncHouses();
-  for (const [key, feed, water, waiting, paddock] of s.houses ?? []) {
+  for (const [key, feed, water, waiting, paddock, keep] of s.houses ?? []) {
     const h = houses.get(key);
-    if (h) Object.assign(h, { feed, water, waiting: waiting ?? {}, paddockChoice: typeof paddock === "number" ? paddock : null });
+    if (h) Object.assign(h, { feed, water, waiting: waiting ?? {}, paddockChoice: typeof paddock === "number" ? paddock : null, keep: typeof keep === "number" && keep >= 0 ? Math.floor(keep) : null });
   }
   for (const a of s.animals ?? []) {
     if (!houses.has(a.house) || !SPECIES.includes(a.species)) continue;
