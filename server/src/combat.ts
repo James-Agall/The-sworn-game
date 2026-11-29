@@ -1,4 +1,5 @@
 import {companionDowned} from "./companions.js";
+import { crierAnnounce, crierNoteLoss } from "./crier.js";
 import {followerKnockedOut} from "./followers.js";
 import { legacyMineAttackAim } from "./mines.js";
 import { queuePlayerAttack, defendPlayer, type CombatDamageSource } from "./playerCombat.js";
@@ -341,7 +342,12 @@ export function damageColonist(colonist: Colonist, amount: number) {
     noteRoomBlood(colonist.x, colonist.y);
     gravestones.push({ x: colonist.x, y: colonist.y, variant: Math.random() < 0.5 ? 0 : 1 });
     // Creative mode: spawned units die quietly and never respawn.
-    if (!colonist.creativeSpawned) broadcastEvent("death", colonistDeathText(colonist));
+    if (!colonist.creativeSpawned) {
+      broadcastEvent("death", colonistDeathText(colonist));
+      // Town crier: losses for the dawn raid outcome; a named villager is mourned in the dusk news.
+      crierNoteLoss(colonist.clan ?? 0);
+      if (colonist.person) crierAnnounce(colonist.clan ?? 0, "death", `${colonist.person.name} has died`, { subject: colonist.person.name, key: `death:${colonist.id}` });
+    }
     notePlayerCasualty(colonist);
     noteVillagerDeath(colonist);
     releaseResourceReservation(colonist);

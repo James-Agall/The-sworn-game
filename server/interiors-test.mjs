@@ -365,7 +365,8 @@ if (town) {
     let d2 = c.dialogue?.dialogue;
     result(d2?.npc?.role === "patron" && d2.choices.some((x) => /rumours/.test(x.label)) && d2.choices.some((x) => /drink/.test(x.label)), `patron dialogue: ${d2?.choices?.map((x) => x.label).join(" / ")}`);
     await life({ choice: d2.choices.findIndex((x) => /rumours/.test(x.label)) });
-    result(/tiles|camps? within|Quiet roads/.test(c.dialogue?.dialogue?.text ?? ""), `rumour: ${c.dialogue?.dialogue?.text}`);
+    // Town crier (CRIER-2026-11-29.md): a patron may also gossip about the colony's sweethearts / feuds ("each other").
+    result(/tiles|camps? within|Quiet roads|each other/.test(c.dialogue?.dialogue?.text ?? ""), `rumour: ${c.dialogue?.dialogue?.text}`);
     await life({ choice: c.dialogue.dialogue.choices.findIndex((x) => /^Back/.test(x.label)) });
     const g0 = (await hook("setStock", { stock: { gold: 50 } })).stock.gold;
     await life({ rest: 40 });

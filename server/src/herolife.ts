@@ -10,7 +10,8 @@ import { treeAt } from "@colony/shared/trees";
 // per-session transient work lives here. Messages run in the sender's clan context (index.ts handleMessage).
 import { animalsForSale, dismountHero, heroAnimalInteract, heroHandProduct, isMounted, sellAnimalTo } from "./animals.js";
 import { MOUNT_REST_DECAY_MULT, MOUNT_SPEED_MULT } from "@colony/shared/animals";
-import { heroInfirmaryHealMult, heroRestMultAt, roomAtIndex, warmRoomAt } from "./structures.js";
+import { heroInfirmaryHealMult, heroRestMultAt, isDuskNow, roomAtIndex, warmRoomAt } from "./structures.js";
+import { tellRumour } from "./rumours.js";
 import { GEAR_SLOTS, TICK_RATE, TILE_SIZE, TileType, TRADE_GOODS, armouryDepositOf, type ArmouryDeposit, type GearItem, type TradeGood, type RelationTier } from "@colony/shared/protocol";
 import {
   ALLIANCE_ASK_MIN, AUTO_EAT_BELOW, BRIDE_GIFT_GOLD, CEREMONY_FEE, COURT_GIFT_GOLD, COURT_NEEDED, FOUND_CAMP_COST, DIALOGUE, GATHER, GIFT_GOLD, GIFT_RELATION, HERO_SKILLS, HERO_SKILL_LABEL,
@@ -992,58 +993,14 @@ function rumourAbout(p: Player): string {
   return lines.length ? lines.join(" ") : "\"Quiet roads lately. Can't complain.\"";
 }
 
-// Gap closure G5: a tavern patron's rumour, one of up to four kinds (picked by who tells it and the day): the nearest
-// standing camp, the nearest settlement, the nearest iron ore, how many camps lie within a day's walk. The place
-// named is revealed on the minimap.
+// Gap closure G5 + town crier (CRIER-2026-11-29.md): a tavern patron's rumour from the real world (rumours.ts: camps
+// and their strength, settlements, sieges, ore, caverns, wagons, prowlers, the colony's gossip). One in five is wrong
+// (stale or exaggerated, never harmful). Fresh talk each day and again in the evening (dusk / night); the place named
+// is revealed on the minimap.
 function patronRumour(p: Player, who: string): string {
-  const px = p.x / TILE_SIZE;
-  const py = p.y / TILE_SIZE;
-  const lines: (() => string)[] = [];
-  let camp: { x: number; y: number; d: number; faction: string } | null = null;
-  let campsNear = 0;
-  for (const h of hearths.values()) {
-    if (h.destroyed) continue;
-    const d = Math.hypot(h.x - px, h.y - py);
-    if (d <= 40) campsNear++;
-    if (!camp || d < camp.d) camp = { x: h.x, y: h.y, d, faction: h.faction };
-  }
-  if (camp) {
-    const c = camp;
-    lines.push(() => {
-      revealAround(c.x, c.y, circleOffsets(4));
-      return `"A ${c.faction} camp sits about ${Math.round(c.d)} tiles ${bearing(c.x - px, c.y - py)} of here. Lost a cousin on that road."`;
-    });
-  }
-  if (campsNear > 0) lines.push(() => `"I count ${campsNear} camp${campsNear === 1 ? "" : "s"} within a day's walk. Bar your doors at night."`);
-  let town: { s: SiteState; d: number } | null = null;
-  for (const s of sites.values()) {
-    if (!standingTown(s)) continue;
-    const d = Math.hypot(s.keepX - px, s.keepY - py);
-    if (d > 12 && (!town || d < town.d)) town = { s, d };
-  }
-  if (town) {
-    const tw = town;
-    lines.push(() => {
-      revealAround(tw.s.keepX, tw.s.keepY, circleOffsets(4));
-      return `"Came here by way of ${tw.s.name}, ${Math.round(tw.d)} tiles ${bearing(tw.s.keepX - px, tw.s.keepY - py)}. Fair traders, if you can stand the smell."`;
-    });
-  }
-  let ore: { x: number; y: number; d: number } | null = null;
-  for (const i of tileIndicesOf(TileType.IronOre)) {
-    const x = i % state.WORLD_TILES_X;
-    const y = Math.floor(i / state.WORLD_TILES_X);
-    const d = Math.hypot(x - px, y - py);
-    if (!ore || d < ore.d) ore = { x, y, d };
-  }
-  if (ore) {
-    const o = ore;
-    lines.push(() => {
-      revealAround(o.x, o.y, circleOffsets(3));
-      return `"Miners say there's iron in the rocks ${Math.round(o.d)} tiles ${bearing(o.x - px, o.y - py)}. Rich seam, too."`;
-    });
-  }
-  if (!lines.length) return `"Quiet roads lately. I'd drink to that."`;
-  return lines[hashOf(`${who}:${gameDay()}`) % lines.length]();
+  const evening = isDuskNow() || isNightNow() ? "evening" : "day";
+  const r = tellRumour(p.x / TILE_SIZE, p.y / TILE_SIZE, p.clan ?? 0, `${who}:${gameDay()}:${evening}`);
+  return r ? r.text : `"Quiet roads lately. I'd drink to that."`;
 }
 
 // Innkeeper's paid rumour: every known place (camps, other towns, iron ore) nearest first; each purchase reveals the next

@@ -918,19 +918,21 @@ export function updateRaidGroups(dt: number) {
 
 // Dusk raid forecast: the real committed plan, read off the live raid groups (spawned at the day midpoint) that
 // have not yet made contact. Coarse band only; undefined when no raid is pending (skipped raids spawn nothing).
-export function raidForecastNow(): RaidForecast | undefined {
+// clanId (the town crier): only that clan's nightly raid groups.
+export function raidForecastNow(clanId?: number): RaidForecast | undefined {
   let count = 0;
   const factions = new Set<string>();
   const edges = new Set<RaidForecastEdge>();
   for (const g of raidGroups.values()) {
     if (g.engagedTick != null || g.memberIds.length === 0) continue;
+    if (clanId !== undefined && (g.raidClan ?? 0) !== clanId) continue;
     count += g.memberIds.length;
     factions.add(g.faction);
     if (g.edge) edges.add(g.edge);
   }
   if (count === 0) return undefined;
   // Difficulty scaling: from threat level 1 the forecast says how bold the world has grown.
-  const t = threatSnapshot();
+  const t = threatSnapshot(clanId);
   return { band: raidForecastBand(count), factions: [...factions], edges: [...edges], ...(t.level > 0 ? { threat: t.line } : {}) };
 }
 

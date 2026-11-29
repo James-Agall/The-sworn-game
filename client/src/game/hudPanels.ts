@@ -120,8 +120,9 @@ export function createHudPanels(game: HudPanelsContext) {
     toast.className = `event-toast event-${category}`;
     const icon = document.createElement("img");
     icon.className = "event-icon";
-    // "raid" has no art of its own; it borrows the deserter icon (build/milestone the upgrade one, boss the death one).
-    const iconName: Partial<Record<GameEventCategory, string>> = { raid: "deserter", build: "upgrade", milestone: "upgrade", boss: "death", morale: "deserter" };
+    // "raid" has no art of its own; it borrows the deserter icon (build/milestone the upgrade one, boss the death one,
+    // the town crier the dawn one).
+    const iconName: Partial<Record<GameEventCategory, string>> = { raid: "deserter", build: "upgrade", milestone: "upgrade", boss: "death", morale: "deserter", crier: "dawn" };
     icon.src = `/sprites/icon-event-${iconName[category] ?? category}.png`;
     icon.alt = "";
     toast.append(icon, text);

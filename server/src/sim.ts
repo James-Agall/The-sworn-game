@@ -49,6 +49,7 @@ import { updateVassals, vassalsDawn } from "./vassals.js";
 import { spawnCampRaids, stepWarbandMobs, updateWarbands, warbandsDawn } from "./warbands.js";
 import { updateThreat } from "./threat.js";
 import { updateProwlers } from "./prowlers.js";
+import { updateCrier } from "./crier.js";
 import { updateFamily } from "./family.js";
 import { assignHomes, heirOrderNames, peopleDawn, updateAging, updateTraining, updateVillageLevy } from "./people.js";
 import { updateProspecting, updateWorkerXp } from "./progression.js";
@@ -118,6 +119,8 @@ export function stepSimulation() {
   updateVillage();
   // Difficulty scaling: each clan's power re-read and its threat stepped (once a second).
   updateThreat();
+  // Town crier: the dusk forecast + news digest, the dawn raid outcome, threat changes, the next waiting call.
+  updateCrier();
 
   // Clans: with several clans each clan's happiness is recomputed once a second (one map scan per clan).
   // Perf: a slow-moving score; 4 Hz is plenty (was every tick, a full map scan).

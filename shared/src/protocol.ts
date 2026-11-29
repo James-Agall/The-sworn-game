@@ -319,7 +319,8 @@ export const TRADE_GOODS: TradeGood[] = ["grain", "meat", "fruit", "wool", "wood
 export type QuestKind = "defend" | "clearCamp" | "deliver";
 // World streaming phase 5: the chronicle (news feed of what happened out of sight).
 
-export type ChronicleKind = "raid" | "wagon" | "camp" | "settlement" | "feud" | "mine" | "epitaph" | "house" | "village";
+// "crier": the town crier's calls (server/src/crier.ts, CRIER-2026-11-29.md).
+export type ChronicleKind = "raid" | "wagon" | "camp" | "settlement" | "feud" | "mine" | "epitaph" | "house" | "village" | "crier";
 
 
 export interface ChronicleEntry {
@@ -1168,7 +1169,9 @@ export type GameEventCategory =
   // Strategy mode phase 6: a player regiment wavers, routs or rallies.
   | "morale"
   // Stardew phase 5b: a new season, the first frost.
-  | "season";
+  | "season"
+  // Town crier (shared/src/crier.ts): "The crier calls: ..." (the client can mute these).
+  | "crier";
 
 // Per-tile art stage of a farm-type building (snapshot `farmStages`). Grain plots: Sown -> Sprouting ->
 // Growing -> Ripe (being cut) -> Harvested (briefly) / Fallow. Hemp: Sown/Growing/Ripe. Pasture:

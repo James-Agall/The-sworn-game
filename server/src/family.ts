@@ -15,6 +15,7 @@ import { gameDay, standingTown } from "./diplomacy.js";
 import { heroProfileOf } from "./heroes.js";
 import { adjustRelation, relationOf } from "./sites.js";
 import { broadcastEvent } from "./net.js";
+import { crierAnnounce } from "./crier.js";
 import { chronicle } from "./chronicle.js";
 
 export function familyOf(p: Player): HeroFamilyData {
@@ -257,6 +258,7 @@ export function marry(p: Player, c: Colonist, s?: SiteState) {
     adjustRelation(clan, s.id, Math.max(MARRIAGE_RELATION_JUMP, RELATION_ALLIED_MIN - relationOf(clan, s.id)));
   }
   broadcastEvent("milestone", `${heroName(p)} and ${c.person!.name} are wed${s ? `: ${s.name} is bound to you by marriage` : ""}`);
+  crierAnnounce(p.clan ?? 0, "wedding", `${heroName(p)} and ${c.person!.name} are wed`, { subject: `${heroName(p)} and ${c.person!.name}`, key: `wed:${c.id}` });
   // Village people: the spouse and their family react; their family and friends gather at the Church.
   onHeroMarried(p, c);
 }
@@ -279,6 +281,7 @@ export function heroChild(p: Player, sp: Colonist): Colonist | null {
   f.lastBirthTick = state.cycleTick;
   const c = spawnVillager(tc, person);
   broadcastEvent("milestone", `A child is born to ${heroName(p)} and ${sp.person!.name}: ${person.name}`);
+  crierAnnounce(p.clan ?? 0, "birth", `A child is born to ${heroName(p)} and ${sp.person!.name}: ${person.name}`, { subject: person.name, key: `birth:${c.id}` });
   return c;
 }
 

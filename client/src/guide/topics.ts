@@ -5,6 +5,7 @@
 //
 // A section body is a list of strings: a string starting with "- " is a bullet, anything else a paragraph.
 import { SEASON_LABEL, SEASONS, DAYS_PER_SEASON } from "@colony/shared/calendar";
+import { CRIER_GAP_SECONDS, RUMOUR_WRONG_SHARE } from "@colony/shared/crier";
 import { FOOD_CRITICAL_DAYS, FOOD_LOW_DAYS } from "@colony/shared/food";
 import {
   FOUND_CAMP_COST, MASTER_FEE, MASTER_MAX_LEVEL, PACK_CAP, PERSONAL_BUILD_MAX, NEED_LOW, COURT_NEEDED, CEREMONY_FEE,
@@ -339,7 +340,7 @@ export const TOPICS: GuideTopic[] = [
   {
     id: "village",
     title: "Villagers",
-    blurb: "Every villager's opinion of you, their requests, friends and rivals, romance and weddings.",
+    blurb: "Every villager's opinion of you, their requests, friends and rivals, romance and weddings, the town crier and tavern talk.",
     bindings: ["interact", "dialogue", "journal", "talkclick"],
     sections: [
       {
@@ -367,6 +368,21 @@ export const TOPICS: GuideTopic[] = [
         body: [
           `Close friends may become sweethearts (a heart over them). After ${VILLAGE.SWEETHEART_DAYS}+ days, with a strong bond and a colony at least ${VILLAGE.MARRY_MIN_HAPPINESS}% happy, they marry: family and friends gather at your Church (or the Town Center hall), and you can walk in and watch (+${VILLAGE.WEDDING_HERO_OPINION} from the couple). Married couples share a home and have children.`,
           `Your hero can court one of your own people once they are Friendly (${VILLAGE.COURT_MIN_OPINION}+): spend time and give gifts (${COURT_NEEDED} courtship points), then propose at ${VILLAGE.PROPOSE_MIN_OPINION}+; the priest's ceremony costs ${CEREMONY_FEE} gold. Neglect a spouse for ${VILLAGE.SPOUSE_NEGLECT_DAYS} days and their opinion drops.`,
+        ],
+      },
+      {
+        // CRIER-2026-11-29.md; server/src/crier.ts, server/src/rumours.ts.
+        heading: "The town crier",
+        body: [
+          `The crier calls the colony's news as an italic, double-bordered toast ("The crier calls: ...") and writes it in the Chronicle: at dusk, the raid coming tonight and the day's news (who was born, wed, mourned, left or arrived) in one call; at dawn, how the night's raid went and who was lost; and whenever the threat level rises or falls. At most one call every ${CRIER_GAP_SECONDS} seconds, and calls of one kind waiting together are merged.`,
+          "Settings > Town crier calls turns the crier's toasts off; the Chronicle still keeps every call.",
+        ],
+      },
+      {
+        heading: "Tavern talk",
+        body: [
+          `Ask a tavern patron "Any trouble on the roads?" for news of the real world near you: a camp and how strong it is, camps within a day's walk, a settlement or one under siege, iron or gold in the rocks, a cavern with ore and loot, a trade wagon on the road, a prowling wolf pack or bandits, and the colony's own sweethearts and feuds. The place named is revealed on your minimap. The talk is fresh each day and again in the evening.`,
+          `About ${Math.round(RUMOUR_WRONG_SHARE * 100)}% of tavern talk is wrong: stale or exaggerated (a weakened camp told as strong, iron told as gold, a cavern long picked clean). It only ever overstates, so going to look costs you the walk. The innkeeper's paid rumour (${INN_RUMOUR_GOLD} gold) is always true.`,
         ],
       },
     ],

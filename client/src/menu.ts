@@ -1,3 +1,4 @@
+import { CRIER_MUTE_PREF } from "@colony/shared/crier";
 import { ADVENTURE_CAM_PREF, START_STRATEGY_PREF } from "./adventure";
 import { DEFAULT_HERO_APPEARANCE, autosaveNumber, saveSlotLabel } from "@colony/shared/protocol";
 import type { Difficulty, HeroAppearance, SaveInfo, SaveSlot } from "@colony/shared/protocol";
@@ -148,6 +149,7 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
   const settingsModalScroll = document.getElementById("settings-modal-scroll")!;
   const minimapBox = document.getElementById("set-minimap") as HTMLInputElement;
   const eventsBox = document.getElementById("set-events") as HTMLInputElement;
+  const crierBox = document.getElementById("set-crier") as HTMLInputElement;
   const difficultySeg = document.getElementById("set-difficulty")!;
   const difficultyNote = document.getElementById("set-difficulty-note")!;
 
@@ -168,6 +170,7 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
   const apply = () => {
     document.body.classList.toggle("hide-minimap", !minimapBox.checked);
     document.body.classList.toggle("hide-events", !eventsBox.checked);
+    document.body.classList.toggle("hide-crier", !crierBox.checked);
   };
   // Sound: sliders/mute edit sound.volumes live (persisted by SoundManager). The AudioContext is
   // created on the first menu click (a user gesture), at the latest on Start.
@@ -210,6 +213,7 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
   adventureCamBox.addEventListener("change", () => save(ADVENTURE_CAM_PREF, adventureCamBox.checked));
   startStrategyBox.addEventListener("change", () => save(START_STRATEGY_PREF, startStrategyBox.checked));
   eventsBox.checked = load("sworn.events");
+  crierBox.checked = load(CRIER_MUTE_PREF);
   apply();
   minimapBox.addEventListener("change", () => {
     save("sworn.minimap", minimapBox.checked);
@@ -217,6 +221,10 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
   });
   eventsBox.addEventListener("change", () => {
     save("sworn.events", eventsBox.checked);
+    apply();
+  });
+  crierBox.addEventListener("change", () => {
+    save(CRIER_MUTE_PREF, crierBox.checked);
     apply();
   });
 
