@@ -190,6 +190,22 @@ function despawn(pack: ProwlPack, live: Mob[]) {
   packs.delete(pack.id);
 }
 
+// The next wander goal: a short hop (PROWL_HOP_MIN..MAX tiles) that stays in the ring, so a pack drifts round the
+// settlement instead of cutting through it; anywhere in the ring when no hop fits (or with no centres, round itself).
+export const PROWL_HOP_MIN = 6;
+export const PROWL_HOP_MAX = 14;
+function nextGoal(from: TileCoord, centres: TileCoord[]): TileCoord | null {
+  if (centres.length === 0) return ringTile([from], []);
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = PROWL_HOP_MIN + Math.random() * (PROWL_HOP_MAX - PROWL_HOP_MIN);
+    const t = { x: Math.round(from.x + Math.cos(a) * r), y: Math.round(from.y + Math.sin(a) * r) };
+    const d = nearestDist(t, centres);
+    if (d >= PROWL_RING_MIN_TILES && d <= PROWL_RING_MAX_TILES && freeGround(t.x, t.y)) return t;
+  }
+  return ringTile(centres, []);
+}
+
 // Calm members walk with the pack: the first one to the goal, the rest after it; posts follow them.
 function wander(pack: ProwlPack, live: Mob[], centres: TileCoord[], dt: number) {
   const calm = live.filter((m) => !m.guardianActive);
@@ -197,7 +213,7 @@ function wander(pack: ProwlPack, live: Mob[], centres: TileCoord[], dt: number) 
   const leader = calm[0];
   const goal = tileToPixelCenter({ x: pack.gx, y: pack.gy });
   if (Math.hypot(goal.x - leader.x, goal.y - leader.y) <= TILE_SIZE * 1.5 || state.cycleTick >= pack.goalTick + PROWL_GOAL_TICKS) {
-    const next = ringTile(centres.length > 0 ? centres : [tileOfPixel(leader.x, leader.y)], []);
+    const next = nextGoal(tileOfPixel(leader.x, leader.y), centres);
     if (next) {
       pack.gx = next.x;
       pack.gy = next.y;

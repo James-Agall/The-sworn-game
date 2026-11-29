@@ -201,6 +201,11 @@ ok(dists.every((d) => d >= PR.PROWL_RING_MIN_TILES - 2 && d <= PR.PROWL_RING_MAX
 const before = members.map((m) => ({ x: m.x, y: m.y }));
 for (let i = 0; i < 200; i++) { state.cycleTick++; PR.updateProwlers(0.05); }
 ok(members.some((m, i) => Math.hypot(m.x - before[i].x, m.y - before[i].y) > TILE_SIZE), "E: calm packs wander");
+for (let i = 0; i < 3000; i++) { state.cycleTick++; PR.updateProwlers(0.05); }
+const goals = PR.prowlPacks().map((p) => Math.hypot(p.gx - TCX, p.gy - TCY));
+const memberRing = Array.from(mobs.values()).filter((m) => m.prowl).map((m) => Math.hypot(m.x / TILE_SIZE - TCX, m.y / TILE_SIZE - TCY));
+ok(goals.every((d) => d >= PR.PROWL_RING_MIN_TILES && d <= PR.PROWL_RING_MAX_TILES) && Math.min(...memberRing) > PR.PROWL_RING_MIN_TILES - 6,
+  `E: they wander round the settlement, not through it (goals ${goals.map((d) => d.toFixed(0)).join(", ")} tiles out; nearest prowler ${Math.min(...memberRing).toFixed(0)})`);
 const target = members[0];
 hero.x = target.x + 3 * TILE_SIZE; hero.y = target.y;
 state.cycleTick += 20 - (state.cycleTick % 20);
