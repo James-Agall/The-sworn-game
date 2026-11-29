@@ -690,6 +690,8 @@ export interface ColonistSnapshot {
   training?: number;
   // Gap closure G2: a zone hauler's load (a stock resource key, shared/src/zones.ts PILE_RESOURCES) while it carries.
   haul?: string;
+  // Companions: the id of the player this unit follows (online only).
+  follow?: string;
 }
 
 // Village life: the active clan's people beyond its posted units.
@@ -1439,6 +1441,8 @@ export type ClientMessage =
   // squad: optional, shared by every unit of one formation order (the client sends the order number), so the
   // server marches them together (see updateSquadMarch). Old clients omit it.
   | { type: "commandMove"; unitIds: string[]; x: number; y: number; squad?: string }
+  // Companions (server/src/followers.ts): the selected soldiers / heroes follow the sender's hero (up to 6) or stop.
+  | { type: "follow"; unitIds: string[]; on: boolean }
   | { type: "commandAttack"; unitIds: string[]; mobId: string }
   // Camp hearths: send the units against the standing hearth on that tile (additive, 2026-10-28).
   | { type: "commandAttackHearth"; unitIds: string[]; tileX: number; tileY: number }

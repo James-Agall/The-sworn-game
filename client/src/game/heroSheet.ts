@@ -492,7 +492,7 @@ export function createHeroSheet(game: HeroSheetContext) {
     const hpText = hero
       ? unit ? `${Math.ceil(unit.hp)} / ${unit.maxHp}` : hero.status === "recruiting" ? `${prof.stats.maxHp} (arriving)` : `fallen: back at dawn / dusk for ${hero.respawnFee} gold`
       : me ? `${Math.ceil(me.hp)} / ${me.maxHp}` : `${prof.stats.maxHp}`;
-    const key = JSON.stringify([{ ...prof, spells: prof.spells ? { ...prof.spells, cooldowns: {} } : undefined }, heroStock, sheetTab, !!heroMe?.mounted, pickedSpell, heroSheets.map((h) => [h.id, h.name, h.status, h.profile.level]), game.atStore]);
+    const key = JSON.stringify([{ ...prof, spells: prof.spells ? { ...prof.spells, cooldowns: {} } : undefined }, heroStock, sheetTab, !!heroMe?.mounted, pickedSpell, heroSheets.map((h) => [h.id, h.name, h.status, h.profile.level]), game.atStore, unit?.follow]);
     if (!force && key === heroRenderKey) {
       if (hpText !== heroHpText) {
         heroHpText = hpText;
@@ -520,6 +520,16 @@ export function createHeroSheet(game: HeroSheetContext) {
       };
       tab("", "Player");
       for (const h of heroSheets.slice(0, 9)) tab(h.id, `${h.name} Lv ${h.profile.level}`, h.status === "alive" ? "" : "fallen");
+      // Companions: this hero follows you (up to 6 in your party; it goes indoors with you) or stops.
+      if (hero && unit && me) {
+        const following = unit.follow === me.id;
+        const b = document.createElement("button");
+        b.className = "hs-follow";
+        b.textContent = following ? "Stop following" : "Follow me";
+        b.title = following ? "Stay here (it stops following you)" : "It follows you at your pace, defends you and goes into buildings with you";
+        b.addEventListener("click", () => sendMessage({ type: "follow", unitIds: [hero.id], on: !following }));
+        hsTabs.append(b);
+      }
     }
     // Paper-doll: trinket / head / trinket, weapon / chest / off-hand, - / legs / -, then 4 spell slots.
     const layout: (GearSlot | null)[] = hero ? ["trinket1", "head", "trinket2", "weapon", "chest", "offhand", null, "legs", null] : ["head", "chest", "weapon", "offhand", "legs"];

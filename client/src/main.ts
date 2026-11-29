@@ -4235,6 +4235,7 @@ async function main() {
   const heroBarHpText = document.getElementById("hb-hp-text")!;
   const heroBarXp = document.getElementById("hb-xp")!;
   const INTERACT_RANGE_TILES = 2;
+  const followMeBtn = document.querySelector<HTMLButtonElement>('#command-bar [data-party="followMe"]');
   function partyCommandsOn(): boolean {
     return adventurePrefs.on && !strategyCam.active && !document.body.classList.contains("party-large") && selectedCommandable().length > 0;
   }
@@ -4243,6 +4244,10 @@ async function main() {
     const units = selectedCommandable();
     const large = units.length > PARTY_COMMAND_MAX || units.some((u) => strategyApi.regimentOfUnit.get(u.id)?.id.startsWith("tf"));
     if (document.body.classList.contains("party-large") !== large) document.body.classList.toggle("party-large", large);
+    // Companions: "Follow me" reads "Stop following" when everyone selected already follows you.
+    const followText = units.length > 0 && units.every((u) => u.follow === myId) ? "Stop following" : "Follow me";
+    const followLabel = Array.from(followMeBtn?.childNodes ?? []).find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+    if (followLabel && followLabel.textContent !== followText) followLabel.textContent = followText;
     const me = latestPlayersForSpells.find((p) => p.id === myId);
     if (!me) return;
     const hpFrac = me.maxHp > 0 ? Math.max(0, Math.min(1, me.hp / me.maxHp)) : 0;
@@ -4376,7 +4381,11 @@ async function main() {
   });
   function partyCommand(cmd: "followMe" | "hold" | "shape") {
     if (!partyCommandsOn() || !myId) return;
-    if (cmd === "followMe") sendRegimentOrder({ kind: "follow", targetId: `p:${myId}` }, false);
+    // Companions (server followers.ts): one click toggles following the hero (up to 6; they go indoors with it).
+    if (cmd === "followMe") {
+      const units = selectedCommandable();
+      sendMessage({ type: "follow", unitIds: units.map((u) => u.id), on: !units.every((u) => u.follow === myId) });
+    }
     else if (cmd === "hold") issueOrder("hold", false);
     else applyStrategySetting("shape");
   }

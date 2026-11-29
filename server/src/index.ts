@@ -1,4 +1,5 @@
 import { handleCombatInput, playerCombatLive } from "./playerCombat.js";
+import { followOwnerId, handleFollow } from "./followers.js";
 import { weddingInside } from "./romance.js";
 import { duelLive } from "./duelCombat.js";
 import { handlePersonalCraft, handleStockWithdraw } from "./herolife.js";
@@ -322,6 +323,8 @@ function handleMessage(player: Player, message: ClientMessage) {
   } else if (message.type === "commandMove") {
     clearCreativeTargets(player, message.unitIds);
     handleCommandMove(ownUnits(player, message.unitIds), message.x, message.y, message.squad);
+  } else if (message.type === "follow") {
+    handleFollow(player, message.unitIds, message.on);
   } else if (message.type === "commandAttack") {
     clearCreativeTargets(player, message.unitIds);
     handleCommandAttack(ownUnits(player, message.unitIds), message.mobId);
@@ -559,6 +562,7 @@ setInterval(() => {
       ...(c.clan ? { clan: c.clan } : {}),
       ...(c.wagon ? { wagon: wagonSnapshot(c) } : {}),
       ...(c.person ? { name: c.person.name } : {}),
+      ...(c.follow ? followOwnerId(c) : {}),
       ...(c.person?.child ? { child: true } : {}),
       ...(c.training ? { training: 1 - c.training.ticksLeft / c.training.ticksTotal } : {}),
       ...(haul ? { haul } : {}),

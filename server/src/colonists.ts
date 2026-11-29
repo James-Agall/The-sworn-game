@@ -1,5 +1,6 @@
 // colonists.ts: Colonists: workers, builders, repair, farmers, housing/shelter, population, settlements, town centers, respawn windows, food, ward priest, the colonist tick.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
+import { followStep } from "./followers.js";
 import { coupleEveningTarget, weddingStep } from "./romance.js";
 import { friendsHappiness } from "./village.js";
 import { NEW_ANIMAL_HOUSE_TILES } from "@colony/shared/animals";
@@ -2076,6 +2077,8 @@ export function updateColonist(c: Colonist, dt: number) {
   }
   // Village people (romance.ts): a wedding guest walks to the Church (or Town Center) and waits inside.
   if (weddingStep(c, dt)) return;
+  // Companions (followers.ts): a follower keeps to its slot behind its hero (fighting is the guard AI's).
+  if (followStep(c, dt)) return;
 
   if (isCivilianKind(c.kind)) {
     // Deep mines: the miners of an infested mine flee to shelter by day too, until it is cleared.

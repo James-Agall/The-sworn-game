@@ -152,14 +152,15 @@ export function createSelection(game: SelectionContext) {
   const placeCommandBar = () => {
     const bar = commandBarEl.style;
     const hotbar = document.getElementById("hero-hotbar");
-    const hb = hotbar && !hotbar.hidden && hotbar.offsetParent !== null ? hotbar.getBoundingClientRect() : null;
+    // (offsetParent is null for a position: fixed element even when shown: test for a layout box instead.)
+    const hb = hotbar && !hotbar.hidden && hotbar.getClientRects().length > 0 ? hotbar.getBoundingClientRect() : null;
     if (commandBarEl.hidden || !document.body.classList.contains("adventure-mode") || !hb || hb.width === 0) {
       if (bar.left || bar.bottom) Object.assign(bar, { left: "", right: "", bottom: "", transform: "" });
       return;
     }
     const w = commandBarEl.offsetWidth;
     const mini = document.getElementById("minimap-frame");
-    const mr = mini && mini.offsetParent !== null ? mini.getBoundingClientRect() : null;
+    const mr = mini && mini.getClientRects().length > 0 ? mini.getBoundingClientRect() : null;
     const limit = (mr ? mr.left : window.innerWidth) - 10;
     let left = hb.right + 10;
     let bottom = Math.max(8, window.innerHeight - hb.bottom);
