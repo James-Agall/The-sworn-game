@@ -23,7 +23,7 @@ export function createVillageMarks(layer: Container) {
   function drawBubble(look: Look, text: string) {
     if (!look.bubble) {
       look.bubble = new Container();
-      look.text = new Text({ text: "", style: { fontFamily: "Georgia, serif", fontSize: 9, fill: 0x2a1a0c, wordWrap: true, wordWrapWidth: 120, align: "center" } });
+      look.text = new Text({ text: "", style: { fontFamily: "Georgia, serif", fontSize: 7, fill: 0x2a1a0c, wordWrap: true, wordWrapWidth: 90, align: "center" } });
       look.text.anchor.set(0.5, 1);
       look.text.resolution = 3;
       look.bubble.addChild(new Graphics(), look.text);
@@ -56,11 +56,12 @@ export function createVillageMarks(layer: Container) {
         look.mark.anchor.set(0.5, 1);
         layer.addChild(look.mark);
       }
-      if (look.mark) {
-        look.mark.visible = on && shown && !say;
-        look.mark.position.set(c.x, c.y - 22 + bob);
-      }
       if (say) drawBubble(look, say);
+      if (look.mark) {
+        // Over the bubble while one shows.
+        look.mark.visible = on && shown;
+        look.mark.position.set(c.x, c.y - 22 + bob - (say && look.text ? look.text.height + 8 : 0));
+      }
       if (look.bubble) {
         look.bubble.visible = !!say && shown;
         look.bubble.position.set(c.x, c.y - 22);

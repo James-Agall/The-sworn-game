@@ -103,11 +103,35 @@ import { calendarDayNow, calendarNow, calendarSnapshot, rainingNow, setCalendar,
 import { weatherForDay } from "@colony/shared/calendar";
 import { enterInterior, exitInterior, handleInteriorExit, hostileInteriorScope, interiorDebug, setForcedInteriorVariant } from "./interiors.js";
 import { mineDebug } from "./mines.js";
+import { addOpinion as addVillageOpinion, ensureNamedVillagers, resetVillageGreetings, namedVillagers, postVillageRequest, villageRequests } from "./village.js";
+import type { VillageRequestKind } from "@colony/shared/village";
 
 export function handleTestHook(player: Player, msg: Record<string, unknown>) {
   const reply = (data: Record<string, unknown>) =>
     player.socket.send(JSON.stringify({ type: "testHookResult", op: msg.op, ...data }));
   if(msg.op==='adventure'){reply(adventurePreview(player,msg));return;}
+  // Village people: `name` names villagers now; `greet` resets the greeting cooldowns; `opinion` {id, d, text} moves one villager's opinion; `post`
+  // {id?, kind?} posts a request (in the player's clan); `place` moves one; then the named villagers and open requests.
+  if (msg.op === "village") {
+    const clan = player.clan ?? 0;
+    if (msg.name === true) ensureNamedVillagers();
+    if (msg.greet === true) resetVillageGreetings();
+    const o = msg.opinion as { id?: unknown; d?: unknown; text?: unknown } | undefined;
+    const oc = o && typeof o.id === "string" ? colonists.get(o.id) : undefined;
+    if (oc && typeof o!.d === "number") addVillageOpinion(oc, o!.d, typeof o!.text === "string" ? o!.text : "test");
+    // `place` {id, x, y}: stand a villager at a pixel point (path cleared).
+    const pl = msg.place as { id?: unknown; x?: unknown; y?: unknown } | undefined;
+    const pc0 = pl && typeof pl.id === "string" ? colonists.get(pl.id) : undefined;
+    if (pc0 && typeof pl!.x === "number" && typeof pl!.y === "number") Object.assign(pc0, { x: pl!.x, y: pl!.y, path: [], idleCooldown: 9999 });
+    const post = msg.post as { id?: unknown; kind?: unknown } | undefined;
+    const posted = post ? postVillageRequest(clan, typeof post.id === "string" ? post.id : undefined, typeof post.kind === "string" ? (post.kind as VillageRequestKind) : undefined) : undefined;
+    reply({
+      named: namedVillagers(clan).map((c) => ({ id: c.id, name: c.person!.name, kind: c.kind, x: c.x, y: c.y, ...c.person!.village! })),
+      requests: villageRequests.filter((r) => r.clan === clan),
+      ...(posted !== undefined ? { posted } : {}),
+    });
+    return;
+  }
   if (msg.op === "setCycleTick" && typeof msg.tick === "number") {
     state.cycleTick = Math.max(0, Math.floor(msg.tick));
     state.wasNight = isNightNow();

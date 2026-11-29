@@ -79,6 +79,10 @@ let requestRoll: (() => number) | null = null;
 export function setVillageRequestRoll(fn: (() => number) | null) {
   requestRoll = fn;
 }
+// Tests: forget the greeting cooldowns (the next pass greets again).
+export function resetVillageGreetings() {
+  lastGreet.clear();
+}
 
 const hash = (s: string) => {
   let n = 2166136261;
