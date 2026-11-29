@@ -17,6 +17,7 @@
 //    and stays until Unassign (unassignWorker: back to the village, not refilled onto that post by priorities for
 //    WORK_UNASSIGN_HOLD_TICKS) or its work type is set off. Sleep, meals and shelter are unchanged.
 // Runtime job state is not saved (a load re-decides); priorities and the mode are.
+import { villagerView } from "./village.js";
 import { coldWorkMult, personWinterInfo } from "./winter.js";
 import { isSick } from "./agri.js";
 import { animalJobDistance, animalJobLabel, cancelAnimalJob, clanHasAnimalWork, hasAnimalJob, updateAnimalJob } from "./animals.js";
@@ -403,6 +404,7 @@ export function workTabFor(clan: number): WorkTabSnapshot {
       ...(assigned && p.pinned ? { pinned: true } : {}),
       ...(personWinterInfo(c) ?? {}),
       ...(isSick(c) ? { sick: true } : {}),
+      ...(villagerView(c) ? { village: villagerView(c) } : {}),
     };
   });
   return { manual: manualClans.has(clan), rows };

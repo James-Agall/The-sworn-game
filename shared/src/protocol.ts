@@ -318,7 +318,7 @@ export const TRADE_GOODS: TradeGood[] = ["grain", "meat", "fruit", "wool", "wood
 export type QuestKind = "defend" | "clearCamp" | "deliver";
 // World streaming phase 5: the chronicle (news feed of what happened out of sight).
 
-export type ChronicleKind = "raid" | "wagon" | "camp" | "settlement" | "feud" | "mine" | "epitaph" | "house";
+export type ChronicleKind = "raid" | "wagon" | "camp" | "settlement" | "feud" | "mine" | "epitaph" | "house" | "village";
 
 
 export interface ChronicleEntry {

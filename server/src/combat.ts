@@ -57,6 +57,7 @@ import { broadcastEvent, broadcastTileUpdate, recordFightHit } from "./net.js";
 import { clanIdAtIndex, enterClan, resetClan, townCentersOfClan } from "./clans.js";
 import { noteHostileKill } from "./diplomacy.js";
 import { noteQuestKill } from "./quests.js";
+import { noteVillageBuildingLost, noteVillageKill, noteVillagerDeath } from "./village.js";
 import { noteLevyDied } from "./vassals.js";
 import { noteRoomBlood } from "./structures.js";
 import { onHeroDeath, updateHeirChoices } from "./people.js";
@@ -245,6 +246,7 @@ export function damageMob(mob: Mob, amount: number, attackerKey?: string) {
     heroRewardsForKill(mob, attackerKey);
     noteHostileKill(mob, attackerKey);
     noteQuestKill(mob, attackerKey);
+    noteVillageKill(mob, attackerKey);
     if (mob.boss) onBossKilled(mob);
   }
 }
@@ -338,6 +340,7 @@ export function damageColonist(colonist: Colonist, amount: number) {
     // Creative mode: spawned units die quietly and never respawn.
     if (!colonist.creativeSpawned) broadcastEvent("death", colonistDeathText(colonist));
     notePlayerCasualty(colonist);
+    noteVillagerDeath(colonist);
     releaseResourceReservation(colonist);
     // Siege engines are rebuilt at their workshop, never respawned.
     // Forts phase F: a vassal's levy never respawns (its garrison regrows; relation pays).
@@ -472,6 +475,8 @@ export function damageBuilding(tx: number, ty: number, amount: number) {
   // Destroyed: the same clean-up as a player demolishing it (posted workers, level, site, HP).
   const index = tileIndex(tx, ty);
   const owner = ownerAt(index);
+  // Village people: named villagers whose home / workplace / Church this was remember it.
+  if (owner === 0) noteVillageBuildingLost(tx, ty, t);
   demolishTile(tx, ty, t);
   if (owner !== 0) {
     // Forts phase A: an NPC site's wall / gate leaves walkable Rubble (a breach gap); whatever it was,

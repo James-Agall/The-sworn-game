@@ -41,6 +41,7 @@ import {
 } from "./worldgen.js";
 import { LOADING_SCREEN_MIN_WORLD_TILES } from "@colony/shared/streaming";
 import { chronicleForSave, restoreChronicle } from "./chronicle.js";
+import { restoreVillage, villageForSave } from "./village.js";
 import { restoreRooms, roomsForSave } from "./structures.js";
 import { type ZonesSave, restoreZones, zonesForSave } from "./zones.js";
 import { restoreWork, workForSave } from "./work.js";
@@ -161,6 +162,7 @@ function resetWorldAfter() {
   restoreWarbands(undefined);
   clearAbstractWorld();
   restoreChronicle(undefined);
+  restoreVillage(undefined);
   restoreRooms(undefined);
   restoreZones(undefined);
   restoreWork(undefined);
@@ -340,6 +342,8 @@ function snapshotWorldInner(diffLayer: boolean) {
     abstractWorld: abstractForSave() as ReturnType<typeof abstractForSave> | undefined,
     // World streaming phase 5: the chronicle and each profile's read mark (optional).
     chronicle: chronicleForSave() as ReturnType<typeof chronicleForSave> | undefined,
+    // Village people: open villager requests and the last finished ones (optional; named villagers are Person.village).
+    village: villageForSave() as ReturnType<typeof villageForSave> | undefined,
     // Modular building phase 2: [room id, dirt] of every dirty room (optional).
     roomDirt: roomsForSave() as [number, number][] | undefined,
     // Modular building phase 3 (optional).
@@ -597,6 +601,7 @@ function applyWorldInner(s: WorldState) {
   // World streaming phase 3: after the mobs / wildlife (saves without it: no COLD records).
   restoreAbstract(s.abstractWorld);
   restoreChronicle(s.chronicle);
+  restoreVillage(s.village);
   // Modular building phase 2: room dirt by room id (optional: older saves have clean rooms).
   restoreRooms(s.roomDirt);
   // Modular building phase 3: zones, crops, loose goods (optional: older saves have none).

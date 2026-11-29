@@ -1,3 +1,4 @@
+import { noteVillageChurchBuilt } from "./village.js";
 import { FORT_BUILDABLE, FORT_GATES, isFortification, isFortPart, isLargeGate, isWideBridge, fortPartner, fortAnchor, rampartTransition } from "@colony/shared/fortifications";
 // construction.ts: Placement rules and costs, construction sites, upgrades, demolition, building info panel.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
@@ -778,6 +779,8 @@ export function completeConstruction(key: string, site: ConstructionSiteState) {
   }
   resolvePlacement(site.tx, site.ty, site.target, site.prevTile);
   syncGuardBonusesAround(site.tx, site.ty);
+  // Village people: devout villagers are glad of a new (or bigger) Church.
+  if (state.tiles[index] === TileType.ChurchPost && ownerAt(index) === 0) noteVillageChurchBuilt(site.tx, site.ty);
 }
 
 // Once per tick, after the builders have worked.
