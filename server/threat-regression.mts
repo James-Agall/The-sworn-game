@@ -158,13 +158,16 @@ const captainsHi = high.raiders.filter((m) => m.captain).length;
 ok(low.raiders.every((m) => !m.captain) && captainsHi >= 1, `R: captains only at high power (${captainsHi})`);
 const lateKinds = new Set(["armoredOrc", "giantSpider", "darkShaman", "troll", "ogre", "goblinRider"]);
 let lateHi = 0;
-for (let i = 0; i < 6; i++) lateHi += raidAt(1, true).raiders.filter((m) => lateKinds.has(m.kind)).length;
+for (let i = 0; i < 10; i++) lateHi += raidAt(1, true).raiders.filter((m) => lateKinds.has(m.kind)).length;
 let lateLo = 0;
-for (let i = 0; i < 6; i++) lateLo += raidAt(1, false).raiders.filter((m) => lateKinds.has(m.kind)).length;
-ok(lateLo === 0 && lateHi > 0, `R: day-1 raids: kinds of day 6+ never at low power, ${lateHi} of them over 6 raids at high power (unlock +8 days)`);
-const hpRatio = (ms: Mob[]) => ms.filter((m) => !m.captain && m.kind === "goblin").map((m) => m.maxHp / MOB_KIND_CONFIG.goblin.maxHp);
+for (let i = 0; i < 10; i++) lateLo += raidAt(1, false).raiders.filter((m) => lateKinds.has(m.kind)).length;
+ok(lateLo === 0 && lateHi > 0, `R: day-1 raids: kinds of day 6+ never at low power, ${lateHi} of them over 10 raids at high power (unlock +8 days)`);
+// HP over what size and early toughness alone give (unmarked, non-captain): ~1 at low power, ~1.4 at excess 100.
+const hpRatio = (ms: Mob[]) => ms.filter((m) => !m.captain && !m.mark && MOB_KIND_CONFIG[m.kind])
+  .map((m) => m.maxHp / (Math.max(1, Math.round(MOB_KIND_CONFIG[m.kind].maxHp * (m.scale ?? 1))) * (TH.isEarlyToughKind(m.kind) ? TH.EARLY_TOUGH_HP_MULT : 1)));
 const avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
-ok(avg(hpRatio(high.raiders)) > avg(hpRatio(low.raiders)) * 1.25 || hpRatio(high.raiders).length === 0, "R: high-power raiders are tougher (HP x up to 1.5)");
+const loR = avg(hpRatio(low.raiders)), hiR = avg(hpRatio(high.raiders));
+ok(Math.abs(loR - 1) < 0.05 && hiR > 1.33 && hiR < 1.47, `R: high-power raiders are tougher: HP x${hiR.toFixed(2)} vs x${loR.toFixed(2)} at low power`);
 ok(high.forecast?.threat === TH.THREAT_LEVELS[4].line && low.forecast?.threat === undefined, `R: the forecast says "${high.forecast?.threat}" at high power, nothing at level 0`);
 freshWorld();
 TS.updateThreat();
