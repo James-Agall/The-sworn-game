@@ -58,6 +58,8 @@ import { restoreSites, sitesForSave } from "./sites.js";
 import { questsForSave, restoreQuests } from "./quests.js";
 import { restoreWagons, wagonsForSave } from "./wagons.js";
 import { restoreWarbands, warbandsForSave } from "./warbands.js";
+import { restoreThreat, threatForSave } from "./threat.js";
+import { prowlersForSave, restoreProwlers } from "./prowlers.js";
 import { abstractForSave, clearAbstractWorld, restoreAbstract } from "./abstract.js";
 import { evaluateGoals } from "./goals.js";
 import { playerMaxHp, resetEquipment, restoreHeroProfiles, serializeHeroProfiles } from "./heroes.js";
@@ -161,6 +163,8 @@ function resetWorldAfter() {
   clearOrderGroups();
   restoreWagons(undefined);
   restoreWarbands(undefined);
+  restoreProwlers(undefined);
+  restoreThreat(undefined);
   clearAbstractWorld();
   restoreChronicle(undefined);
   restoreVillage(undefined);
@@ -341,6 +345,10 @@ function snapshotWorldInner(diffLayer: boolean) {
     tradingPosts: wagonsForSave() as ReturnType<typeof wagonsForSave> | undefined,
     // Forts phase G: warbands on the move (abstract) and the spawn timer (optional: older saves have none).
     warbands: warbandsForSave() as ReturnType<typeof warbandsForSave> | undefined,
+    // Difficulty scaling: each clan's smoothed threat and the prowler packs / ambush cooldowns (optional: older saves
+    // start their threat at their current power and get packs from the spawner).
+    threat: threatForSave() as ReturnType<typeof threatForSave> | undefined,
+    prowlers: prowlersForSave() as ReturnType<typeof prowlersForSave> | undefined,
     // World streaming phase 3: COLD chunk records (animal counts, since ticks); optional.
     abstractWorld: abstractForSave() as ReturnType<typeof abstractForSave> | undefined,
     // World streaming phase 5: the chronicle and each profile's read mark (optional).
@@ -605,6 +613,9 @@ function applyWorldInner(s: WorldState) {
   if(!s.regionPlan)expandKeepFootprints();
   // Forts phase G: after the mobs (warband bodies are dropped; warbands come back abstract).
   restoreWarbands(s.warbands);
+  // Difficulty scaling: after the mobs (prowler members are saved mobs) and the clans.
+  restoreProwlers(s.prowlers);
+  restoreThreat(s.threat);
   // World streaming phase 3: after the mobs / wildlife (saves without it: no COLD records).
   restoreAbstract(s.abstractWorld);
   restoreChronicle(s.chronicle);

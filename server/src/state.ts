@@ -249,6 +249,9 @@ export interface TesthooksFields {
   testRaidsDisabled: boolean;
   // Forts phase G: warbands spawn on their own in normal games; with COLONY_TEST_HOOKS only after setWarbands.
   testWarbandsEnabled: boolean;
+  // Difficulty scaling (prowlers.ts): roaming packs and road ambushes spawn in normal games; with COLONY_TEST_HOOKS
+  // only after setProwlers.
+  testProwlersEnabled: boolean;
   // testHook "ignorePlayers" {value:true}: mobs never target players (so a test client standing in the
   // world doesn't draw every mob away from the buildings).
   testPlayersIgnored: boolean;
@@ -567,6 +570,7 @@ const initial: Partial<ServerState> = {
   testHoldRaidAggro: false,
   testRaidsDisabled: false,
   testWarbandsEnabled: false,
+  testProwlersEnabled: false,
   testPlayersIgnored: false,
   // SavesFields
   anyPlayerSinceBoot: false,

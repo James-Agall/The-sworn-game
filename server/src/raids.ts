@@ -36,6 +36,8 @@ import { clanTownCenters, townCentersOfClan } from "./clans.js";
 import { compassDirection, type RaidWarning, type RaidWarningClearReason } from "@colony/shared/raidWarning";
 import type { ServerMessage } from "@colony/shared/protocol";
 import { campRaidBonus } from "./sites.js";
+import { applyThreatToMob, threatInfo, threatSnapshot } from "./threat.js";
+import { captainCount, raidThreatSizeMult, threatUnlockShiftDays } from "@colony/shared/threat";
 
 // ---- Raid waves ----
 // spawnRaid runs once per day at the day's midpoint and puts the whole of tonight's raid on the map
@@ -54,8 +56,9 @@ export function raidPopulationFactor(): number {
   return Math.min(RAID_POP_FACTOR_MAX_BY_TIER[tier - 1], Math.max(RAID_POP_FACTOR_MIN, f));
 }
 
+// Difficulty scaling: x the active clan's threat size multiplier (1 at a fresh start: early raids are unchanged).
 export function raidSizeForDay(dayIndex: number): number {
-  const base = (RAID_BASE_SIZE + RAID_SIZE_PER_DAY * dayIndex) * raidPopulationFactor();
+  const base = (RAID_BASE_SIZE + RAID_SIZE_PER_DAY * dayIndex) * raidPopulationFactor() * raidThreatSizeMult(threatInfo().excess);
   return Math.max(1, Math.round(base * DIFFICULTY_TUNING[state.difficulty].spawnCount));
 }
 // Clans: spawnRaid runs once per clan; the raid box and goals are that (active) clan's Town Centers.
@@ -285,6 +288,9 @@ export function spawnRaid(dayIndex: number) {
   const nightfallTick = dayIndex * GAME_DAY_TICKS + dayTicksFor(dayIndex);
   // Forts phase G: overgrown (tier 3+) founded camps near this clan swell its night raid.
   const total = Math.round(raidSizeForDay(dayIndex) * (1 + campRaidBonus()));
+  // Difficulty scaling: higher kinds (and Hunger marks) arrive earlier as threat grows; siege stays on the real day.
+  const threat = threatInfo();
+  const kindDay = dayIndex + threatUnlockShiftDays(threat.level);
   const eligibleDeserters = Array.from(mobs.values()).filter(
     (m) =>
       m.isDeserter &&
@@ -308,7 +314,7 @@ export function spawnRaid(dayIndex: number) {
   const siegeLeft: Partial<Record<SiegeKind, number>> = {};
   for (const k of SIEGE_KINDS) siegeLeft[k] = isRaidKindUnlocked(k, dayIndex) ? raidSiegeCap(dayIndex, k) : 0;
   const raidId = randomUUID();
-  const markChance = hungerMarkChance(dayIndex);
+  const markChance = hungerMarkChance(kindDay);
   let marksLeft = markChance > 0 ? Math.max(1, Math.floor(combined / HUNGER_MARK_RAIDERS_PER_MARK)) : 0;
   const marked: Mob[] = [];
   let announceEdge: RaidEdge | null = null;
@@ -316,7 +322,7 @@ export function spawnRaid(dayIndex: number) {
     const isHorde = i === 0;
     const group: RaidGroup = {
       id: randomUUID(),
-      faction: deserters.length > 0 ? "banditBand" : pickRaidFaction(dayIndex),
+      faction: deserters.length > 0 ? "banditBand" : pickRaidFaction(kindDay),
       isHorde,
       edge: null,
       memberIds: [],
@@ -347,9 +353,13 @@ export function spawnRaid(dayIndex: number) {
     if (anchor) {
       group.edge = anchor.edge;
       noteRaidAnchor(anchor.tile.x, anchor.tile.y);
+      let captains = captainCount(freshCount, threat.level);
       for (const tile of clusterRaidTiles(anchor.tile, freshCount, occupied)) {
-        const mob = createRaidMob(pickRaidFactionKind(group.faction, dayIndex, siegeLeft), tile, group.id);
+        const mob = createRaidMob(pickRaidFactionKind(group.faction, kindDay, siegeLeft), tile, group.id);
         mob.raidClan = state.clan.id;
+        const captain = captains > 0 && !isSiegeKind(mob.kind);
+        if (captain) captains--;
+        applyThreatToMob(mob, threat.excess, captain);
         if (marksLeft > 0 && Math.random() < markChance) {
           applyHungerMark(mob, randInt(HungerMark.Gorrath, HungerMark.Vhorrun) as HungerMark);
           marksLeft--;
@@ -919,7 +929,9 @@ export function raidForecastNow(): RaidForecast | undefined {
     if (g.edge) edges.add(g.edge);
   }
   if (count === 0) return undefined;
-  return { band: raidForecastBand(count), factions: [...factions], edges: [...edges] };
+  // Difficulty scaling: from threat level 1 the forecast says how bold the world has grown.
+  const t = threatSnapshot();
+  return { band: raidForecastBand(count), factions: [...factions], edges: [...edges], ...(t.level > 0 ? { threat: t.line } : {}) };
 }
 
 // ---- Raid cap and target-less raiders (RAIDS-2026-11-26.md) ----

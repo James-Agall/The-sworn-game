@@ -47,6 +47,8 @@ import { updateQuests } from "./quests.js";
 import { updateWagons } from "./wagons.js";
 import { updateVassals, vassalsDawn } from "./vassals.js";
 import { spawnCampRaids, stepWarbandMobs, updateWarbands, warbandsDawn } from "./warbands.js";
+import { updateThreat } from "./threat.js";
+import { updateProwlers } from "./prowlers.js";
 import { updateFamily } from "./family.js";
 import { assignHomes, heirOrderNames, peopleDawn, updateAging, updateTraining, updateVillageLevy } from "./people.js";
 import { updateProspecting, updateWorkerXp } from "./progression.js";
@@ -114,6 +116,8 @@ export function stepSimulation() {
   updateQuests();
   // Village people: greetings, avoiding / joining the hero, request progress (once a second).
   updateVillage();
+  // Difficulty scaling: each clan's power re-read and its threat stepped (once a second).
+  updateThreat();
 
   // Clans: with several clans each clan's happiness is recomputed once a second (one map scan per clan).
   // Perf: a slow-moving score; 4 Hz is plenty (was every tick, a full map scan).
@@ -234,6 +238,8 @@ export function stepSimulation() {
     updateRaidGroups(dt);
     // Forts phase G: warbands on the move (their members skip updateMob).
     stepWarbandMobs(dt);
+    // Difficulty scaling: roaming prowler packs (wander, wake, respawn) and road ambushes.
+    updateProwlers(dt);
     for (const mob of mobs.values()) {
       // World streaming phase 2: an idle free mob in a COLD chunk stands still (never on 160-512 maps).
       if (mobFrozenByStreaming(mob)) continue;

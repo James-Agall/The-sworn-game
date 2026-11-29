@@ -3558,7 +3558,7 @@ async function main() {
   let fightPeek: { x: number; y: number; until: number } | null = null;
   // The eased camera focus while peeking or easing back (null = locked on the player).
   let fightPeekCam: { x: number; y: number } | null = null;
-  const { weatherUi, WEATHER_OVERLAY_PREF, pausedBanner, refreshCalendar, refreshFood, refreshWinter, refreshAgri, refreshRaidForecast, onRaidWarning, onRaidWarningCleared, clearRaidWarnings } = createHudStatus({
+  const { weatherUi, WEATHER_OVERLAY_PREF, pausedBanner, refreshCalendar, refreshFood, refreshWinter, refreshAgri, refreshRaidForecast, refreshThreat, onRaidWarning, onRaidWarningCleared, clearRaidWarnings } = createHudStatus({
     app, applySeason, get pushEventToast() { return pushEventToast; },
   });
 
@@ -3976,6 +3976,7 @@ async function main() {
       refreshWinter(message.winter);
       refreshAgri(message.agri);
       refreshRaidForecast(message.raidForecast);
+      refreshThreat(message.threat);
       sundialEl.classList.toggle("night", message.isNight);
       sundialHandEl.setAttribute("transform", `rotate(${message.cycleProgress * 360})`);
       if (message.dayFraction !== sundialDayFraction) {

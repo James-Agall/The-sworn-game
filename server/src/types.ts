@@ -423,7 +423,12 @@ export interface Mob {
   // Forts phase G (warbands.ts): a member of a wandering warband on the move (warbands.ts drives it, not
   // updateMob, until the warband settles or turns to fight).
   warbandId?: string;
+  // Difficulty scaling (threat.ts): a raid / warband captain (tougher, bigger), and a roaming prowler / road
+  // ambusher (prowlers.ts; its siteId is the pack id "prowl:...", siteKind "ruin" for the leash).
+  captain?: true;
+  prowl?: ProwlKind;
 }
+export type ProwlKind = "wolves" | "bandits" | "ambush";
 // Ruins and encampments are the small scattered sites; "castleRuin" is the one Castle Ruin and
 // "miniBoss" a mini-boss pack (ROADMAP Phase 5). All share the dormant-until-provoked wake mechanic.
 // Forts phase B: "fort" = a stamped NPC fort (a SiteState in `sites`, keyed by the mobs' siteId).

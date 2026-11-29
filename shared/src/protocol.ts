@@ -2,6 +2,7 @@ import type { CombatLive, DuelLive } from './combatRules.js';
 import type { AnimalHouseInfo, LivestockSnapshot, Species } from "./animals.js";
 import type { CalendarSnapshot } from "./calendar.js";
 import type { RaidForecast } from "./raidForecast.js";
+import type { ThreatSnapshot } from "./threat.js";
 import type { RaidWarning, RaidWarningCleared } from "./raidWarning.js";
 import type { WinterSnapshot } from "./winter.js";
 import type { FoodSnapshot } from "./food.js";
@@ -1706,6 +1707,8 @@ export type ServerMessage =
       calendar?: CalendarSnapshot;
       // Dusk raid forecast (shared/src/raidForecast.ts): the committed raid, absent when none is pending.
       raidForecast?: RaidForecast;
+      // Difficulty scaling (shared/src/threat.ts): the clan's threat level and why (omitted by older servers).
+      threat?: ThreatSnapshot;
       // Winter (shared/src/winter.ts): the clan's fuel, cold homes and clothes (seasons on only).
       winter?: WinterSnapshot;
       // Food days (shared/src/food.ts): the clan's grain + meat + fruit and how many days it lasts (omitted by older servers).

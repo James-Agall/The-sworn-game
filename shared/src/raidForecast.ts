@@ -9,6 +9,8 @@ export interface RaidForecast {
   factions: string[];
   // Distinct entry edges of the committed groups (deserter-only groups have none).
   edges: RaidForecastEdge[];
+  // Difficulty scaling (shared/src/threat.ts): the threat level's line, from level 1 (absent below).
+  threat?: string;
 }
 // Inclusive upper bound of each band, by raider count; anything above the last is "huge".
 export const RAID_FORECAST_BAND_MAX: Record<Exclude<RaidForecastBand, "huge">, number> = { small: 6, medium: 14, large: 30 };
@@ -28,5 +30,5 @@ export function raidForecastBand(count: number): RaidForecastBand {
 export function raidForecastText(f: RaidForecast): string {
   const who = f.factions.map((id) => RAID_FORECAST_FACTION_LABEL[id] ?? id).join(", ");
   const from = f.edges.length > 0 ? ` from the ${f.edges.join(" and ")}` : "";
-  return `Tonight: a ${f.band} raid (${who})${from}`;
+  return `Tonight: a ${f.band} raid (${who})${from}${f.threat ? ` - ${f.threat}` : ""}`;
 }
