@@ -1,5 +1,6 @@
 import { attackSpec, combatWeapon, strikeContains, type CombatStrike } from "@colony/shared/combatRules";
 import {companionTargets,hurtCompanionProxy} from "./companions.js";
+import {followerTargets,hurtFollowerProxy} from "./followers.js";
 import {explorationDetection,stepExplorationAlarms} from "./adventureLoot.js";
 import { stepDuel, duelLive, enemyGuardMultiplier, clearDuel } from "./duelCombat.js";
 import type { CombatDamageSource } from "./playerCombat.js";
@@ -766,7 +767,7 @@ function stepMobs(r: MineRec, li: number, inside: Player[]) {
 // A bite indoors. A hero who falls is put back in the world (the legacy instant respawn moves it to a Town Center;
 // otherwise the heir rule marks it dead and updateInteriors puts it out at the door).
 function biteHero(p: Player, damage: number, source?:CombatDamageSource) {
-  if(hurtCompanionProxy(p,damage))return;
+  if(hurtFollowerProxy(p,damage)||hurtCompanionProxy(p,damage))return;
   const x = p.x;
   const y = p.y;
   damagePlayer(p, damage, true, source);
@@ -801,7 +802,7 @@ export function updateMines() {
   }
   for (const { r, li, ps } of inMine.values()) {
     const L = r?.layers[li];
-    if (r && L && L.status === "infested") stepMobs(r, li, companionTargets(ps));
+    if (r && L && L.status === "infested") stepMobs(r, li, [...companionTargets(ps), ...followerTargets(ps)]);
     if (r && !r.encounter && state.cycleTick % TICK_RATE === 0) for (const p of ps) heroPresenceHazard(r, li, p);
     if (state.cycleTick % MINE_MOB_SEND_TICKS !== 0) continue;
     const live = liveOf(L);

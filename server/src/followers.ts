@@ -5,18 +5,25 @@
 // into buildings with it (taken off the world map like the adventure companion, companions.ts), stay beside it on
 // the room grid, follow it through storeys and mine layers, strike the monsters of hostile interiors, retreat to the
 // door when badly hurt, and come back out with it.
-import { TICK_RATE, TILE_SIZE, type ColonistKind } from "@colony/shared/protocol";
+// Section 2: followers are never killed. At 0 HP (world or interior) they are knocked out: out of the party and off
+// the map, carried to the nearest own Church (or held "awaiting a Church"), revived there by the hero for
+// FOLLOW_REVIVE_GOLD, then recovering at reduced stats for FOLLOW_RECOVER_DAYS (shared/src/party.ts).
+import { TICK_RATE, TILE_SIZE, TileType, type ColonistKind } from "@colony/shared/protocol";
+import { FOLLOW_RECOVER_DAYS, FOLLOW_REVIVE_GOLD, FOLLOW_REVIVE_HP_MULT, FOLLOW_REVIVE_RANGE_TILES, type PartySnapshot } from "@colony/shared/party";
 import type { InteriorNpcSnapshot, InteriorNpcLive } from "@colony/shared/interiors";
 import type { Colonist, Mob, Player } from "./types.js";
 import { colonists, commandedTargets, mobs, orderGroupOfUnit, players, sites, state } from "./state.js";
 import { advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
-import { inBounds } from "./tiles.js";
+import { anchorOfTile, inBounds, ownerAt, placedFootprint, tileIndex } from "./tiles.js";
+import { tileIndicesOf } from "./chunks.js";
+import { clanIdAt, clanOf, withClan } from "./clans.js";
+import { GAME_DAY_TICKS } from "./constants.js";
 import { unitStats } from "./units.js";
 import { leaveOrderGroup, isCommandable } from "./orders.js";
 import { sendEvent } from "./construction.js";
 import { damageColonist } from "./combat.js";
 import { clearSight, companionInteriorAttack, mineRecAt } from "./mines.js";
-import { companionRoomGrid } from "./interiors.js";
+import { companionRoomGrid, refreshInteriorView } from "./interiors.js";
 import { roomPath } from "./companions.js";
 
 // ---- tuning ----
@@ -287,6 +294,7 @@ function besideHero(p: Player, i: number) {
 // Back on the world map beside the hero (or where its body waited).
 function comeOut(a: Inside, p: Player | undefined) {
   inside.delete(a.c.id);
+  dirtyRooms.add(a.key);
   const c = a.c;
   if (c.hp <= 0) return;
   const from = p && !p.interior ? p : c;
@@ -322,14 +330,24 @@ export function stepFollowersInside() {
       if (!a) {
         if (c.followRest || Math.hypot(c.x - p.x, c.y - p.y) > FOLLOW_ENTER_TILES * TILE_SIZE) return;
         goIn(c, p, i);
+        dirtyRooms.add(I.key);
         return;
       }
       // Up / down the stairs or to another mine layer: along with the hero.
-      if (`${a.key}:${a.variant}:${a.storey}` !== insideKey(p)) Object.assign(a, { key: I.key, variant: I.variant, storey: I.storey, path: [], ...besideHero(p, i) });
+      if (`${a.key}:${a.variant}:${a.storey}` !== insideKey(p)) {
+        Object.assign(a, { key: I.key, variant: I.variant, storey: I.storey, path: [], ...besideHero(p, i) });
+        dirtyRooms.add(I.key);
+      }
       stepInside(a, p);
     });
   }
+  if (state.cycleTick % TICK_RATE === 0) stepKnockedOut();
+  // A follower came in, moved with the hero to another storey / layer, left or was knocked out: the room's view
+  // (its NPC list) goes out again at once.
+  for (const key of dirtyRooms) refreshInteriorView(key);
+  dirtyRooms.clear();
 }
+const dirtyRooms = new Set<string>();
 function stepInside(a: Inside, p: Player) {
   const c = a.c, I = p.interior!;
   const grid = companionRoomGrid(p);
@@ -367,7 +385,7 @@ function stepInside(a: Inside, p: Player) {
   }
   if (c.attackCooldownTicks > 0) c.attackCooldownTicks--;
   if (!hostileRoom(p) || c.holdFire || c.attackCooldownTicks > 0) return;
-  const stats = unitStats(c);
+  const stats = unitStats(c); // its damage carries the recovering multiplier (units.ts)
   const ranged = !stats.melee;
   const dmg = Math.max(4, Math.min(15, stats.damage * 0.5));
   if (companionInteriorAttack(p, a.x, a.y, ranged ? 5 : 1.5, dmg)) {
@@ -375,7 +393,7 @@ function stepInside(a: Inside, p: Player) {
     a.act = "work";
   }
 }
-const nameOf = (c: Colonist) => c.heroName ?? c.person?.name ?? c.kind;
+const nameOf = (c: Colonist) => c.heroName ?? c.person?.name ?? `Your ${c.kind}`;
 
 // interiors.ts view: the followers in the hero's room (as NPCs).
 export function followerSnapshots(p: Player): InteriorNpcSnapshot[] {
@@ -417,11 +435,197 @@ export function hurtFollowerProxy(p: Player, amount: number): boolean {
   if (a.c.hp <= 0) inside.delete(a.c.id);
   return true;
 }
-// saves.ts: followers inside are saved with the colonists (at the door).
+// saves.ts: followers inside (their world body at the door) and knocked-out ones (`knockedOut` set) are saved with
+// the colonists.
 export function followersInsideForSave(): Colonist[] {
-  return [...inside.values()].map((a) => a.c);
+  return [...inside.values()].map((a) => a.c).concat([...downed.values()]);
+}
+// saves.ts, after the colonists are restored: knocked-out followers back into their list (off the map). Saves from
+// before section 2 have none.
+export function restoreFollowers() {
+  resetFollowers();
+  for (const c of [...colonists.values()]) {
+    if (!c.knockedOut) continue;
+    if (typeof c.knockedOut.owner !== "string") {
+      delete c.knockedOut;
+      continue;
+    }
+    colonists.delete(c.id);
+    c.hp = 0;
+    delete c.follow;
+    downed.set(c.id, c);
+  }
 }
 export function resetFollowers() {
   inside.clear();
   pace.clear();
+  downed.clear();
+  dirtyRooms.clear();
+}
+
+// ---- knocked out, never killed (section 2) ----
+// Knocked-out followers (off the map, hp 0, `knockedOut` set), by colonist id.
+const downed = new Map<string, Colonist>();
+export const knockedOutFollowers = (): Colonist[] => [...downed.values()];
+const tellOwner = (key: string, text: string) => {
+  for (const p of players.values()) if (p.profileKey === key) sendEvent(p, "build", text);
+};
+const isOwnChurch = (clan: number, x: number, y: number) =>
+  inBounds(x, y) && state.tiles[tileIndex(x, y)] === TileType.ChurchPost && ownerAt(tileIndex(x, y)) === 0 && clanIdAt(x, y) === clan;
+// The clan's own Churches (anchors; not a town's).
+function ownChurches(clan: number): { x: number; y: number }[] {
+  const out: { x: number; y: number }[] = [];
+  for (const i of tileIndicesOf(TileType.ChurchPost)) {
+    const x = i % state.WORLD_TILES_X, y = Math.floor(i / state.WORLD_TILES_X);
+    if (isOwnChurch(clan, x, y)) out.push(anchorOfTile(x, y));
+  }
+  return out;
+}
+function nearestChurch(clan: number, px: number, py: number): { x: number; y: number } | null {
+  let best: { x: number; y: number } | null = null, bestD = Infinity;
+  for (const ch of ownChurches(clan)) {
+    const d = Math.hypot(ch.x + 0.5 - px / TILE_SIZE, ch.y + 0.5 - py / TILE_SIZE);
+    if (d < bestD) (best = { x: ch.x, y: ch.y }), (bestD = d);
+  }
+  return best;
+}
+// The own Church the hero stands in, or beside (within FOLLOW_REVIVE_RANGE_TILES of its footprint), else null.
+export function churchOfHero(p: Player): { x: number; y: number } | null {
+  const clan = p.clan ?? 0;
+  if (p.interior) {
+    const a = anchorOfTile(p.interior.tx, p.interior.ty);
+    return isOwnChurch(clan, a.x, a.y) ? a : null;
+  }
+  const hx = p.x / TILE_SIZE, hy = p.y / TILE_SIZE;
+  for (const ch of ownChurches(clan)) {
+    const fp = placedFootprint(ch.x, ch.y);
+    const dx = Math.max(ch.x - hx, 0, hx - (ch.x + fp.w)), dy = Math.max(ch.y - hy, 0, hy - (ch.y + fp.h));
+    if (Math.hypot(dx, dy) <= FOLLOW_REVIVE_RANGE_TILES) return ch;
+  }
+  return null;
+}
+const churchText = (ch: { x: number; y: number } | null) => (ch ? `the Church at (${ch.x}, ${ch.y})` : "no Church yet");
+// combat.ts damageColonist, at 0 HP: a party follower is knocked out instead of killed (no grave, no vacancy, no
+// hero fee). True when it was one.
+export function followerKnockedOut(c: Colonist): boolean {
+  if (!c.follow) return false;
+  const owner = c.follow;
+  const a = inside.get(c.id);
+  if (a) {
+    inside.delete(c.id);
+    dirtyRooms.add(a.key);
+  }
+  colonists.delete(c.id);
+  leaveOrderGroup(c.id);
+  commandedTargets.delete(c.id);
+  c.hp = 0;
+  delete c.follow;
+  delete c.followRest;
+  c.path = [];
+  c.targetMobId = null;
+  c.state = "idle";
+  const church = nearestChurch(c.clan ?? 0, c.x, c.y);
+  c.knockedOut = { owner, church };
+  downed.set(c.id, c);
+  if (c.kind === "hero") state.heroRosterVersion++;
+  tellOwner(owner, church
+    ? `${nameOf(c)} is knocked out and carried to ${churchText(church)}: revive them there (${FOLLOW_REVIVE_GOLD} gold)`
+    : `${nameOf(c)} is knocked out, awaiting a Church: build one to revive them`);
+  return true;
+}
+// Once a second: those waiting are carried to a new Church; a lost Church's patients to the next one (or waiting).
+// Recovering followers: back to full strength at `until`; a max HP rewritten meanwhile (level up, upgrade) is the new
+// base.
+function stepKnockedOut() {
+  for (const c of downed.values()) {
+    const k = c.knockedOut!;
+    if (k.church && isOwnChurch(c.clan ?? 0, k.church.x, k.church.y)) continue;
+    const next = nearestChurch(c.clan ?? 0, c.x, c.y);
+    if (!next && !k.church) continue;
+    k.church = next;
+    tellOwner(k.owner, next ? `${nameOf(c)} is carried to ${churchText(next)}` : `${nameOf(c)}'s Church is gone: they await a new Church`);
+  }
+  for (const c of [...colonists.values(), ...[...inside.values()].map((a) => a.c)]) {
+    const r = c.recover;
+    if (!r) continue;
+    if (state.cycleTick >= r.until) {
+      if (c.maxHp === r.cap) c.maxHp = r.base;
+      delete c.recover;
+      if (c.follow) tellOwner(c.follow, `${nameOf(c)} has recovered: back to full strength`);
+    } else if (c.maxHp !== r.cap) {
+      r.base = c.maxHp;
+      r.cap = Math.max(1, Math.round(r.base * FOLLOW_REVIVE_HP_MULT));
+      c.maxHp = r.cap;
+      c.hp = Math.min(c.hp, c.maxHp);
+    }
+  }
+}
+// Reduced stats for FOLLOW_RECOVER_DAYS (max HP now; damage in units.ts unitStats). Also the expedition companion's
+// forge recovery (companions.ts).
+export function startRecovery(c: Colonist) {
+  const base = c.recover?.base ?? c.maxHp;
+  const cap = Math.max(1, Math.round(base * FOLLOW_REVIVE_HP_MULT));
+  c.maxHp = cap;
+  c.hp = cap;
+  c.recover = { until: state.cycleTick + FOLLOW_RECOVER_DAYS * GAME_DAY_TICKS, base, cap };
+}
+// Game days of reduced stats left (snapshot `recover`).
+export const recoverDaysLeft = (c: Colonist): number | undefined =>
+  c.recover ? Math.max(0, Math.ceil(((c.recover.until - state.cycleTick) / GAME_DAY_TICKS) * 10) / 10) : undefined;
+// Why the hero cannot revive `c` now ("" = it can).
+function reviveBlock(p: Player, c: Colonist): string {
+  if (p.dead) return "You are dead";
+  if (!ownChurches(p.clan ?? 0).length) return "No Church: build one to revive them";
+  if (!churchOfHero(p)) return `Go to a Church to revive them (they lie at ${churchText(c.knockedOut?.church ?? null)})`;
+  if (withClan(clanOf(p), () => state.stock.gold) < FOLLOW_REVIVE_GOLD) return `Not enough gold (${FOLLOW_REVIVE_GOLD})`;
+  return "";
+}
+// `reviveFollower { id }`: at an own Church the hero revives a knocked-out follower of its own for FOLLOW_REVIVE_GOLD
+// clan gold. It stands up beside the hero (outside: at the door, and goes in with the hero) and rejoins the party
+// if there is room. Returns the toast text.
+export function handleReviveFollower(p: Player, id: unknown): string {
+  const c = typeof id === "string" ? downed.get(id) : undefined;
+  let text: string;
+  if (!c || c.knockedOut?.owner !== p.profileKey) text = "Nobody of yours by that name lies knocked out";
+  else {
+    const block = reviveBlock(p, c);
+    if (block) text = `${nameOf(c)}: ${block}`;
+    else {
+      withClan(clanOf(p), () => (state.stock.gold -= FOLLOW_REVIVE_GOLD));
+      downed.delete(c.id);
+      delete c.knockedOut;
+      startRecovery(c);
+      const t = findAdjacentWalkable(Math.floor(p.x / TILE_SIZE), Math.floor(p.y / TILE_SIZE));
+      if (t) {
+        c.x = (t.x + 0.5) * TILE_SIZE;
+        c.y = (t.y + 0.5) * TILE_SIZE;
+      }
+      c.path = [];
+      c.targetMobId = null;
+      c.attackCooldownTicks = 0;
+      c.state = "idle";
+      colonists.set(c.id, c);
+      if (c.kind === "hero") state.heroRosterVersion++;
+      const room = followersOf(p).length < FOLLOW_MAX && canFollow(c, p);
+      if (room) c.follow = p.profileKey;
+      else stopFollowing(c);
+      text = `${nameOf(c)} is revived (${FOLLOW_REVIVE_GOLD} gold) and recovering for ${FOLLOW_RECOVER_DAYS} days at ${Math.round(FOLLOW_REVIVE_HP_MULT * 100)}% strength${room ? "" : "; your party is full, so they stay here"}`;
+    }
+  }
+  sendEvent(p, "build", text);
+  return text;
+}
+// PlayerSnapshot.party: this hero's knocked-out followers (missing when none).
+export function partySnapshot(p: Player): { party?: PartySnapshot } {
+  const down = [...downed.values()].filter((c) => c.knockedOut!.owner === p.profileKey);
+  if (!down.length) return {};
+  return { party: { down: down.map((c) => ({ id: c.id, name: nameOf(c), kind: c.kind, church: c.knockedOut!.church })), atChurch: !!churchOfHero(p) } };
+}
+// construction.ts Church panel: this hero's knocked-out followers to revive.
+export function churchReviveInfo(p: Player | undefined): { id: string; name: string; gold: number; enabled: boolean; reason: string }[] {
+  if (!p) return [];
+  return [...downed.values()].filter((c) => c.knockedOut!.owner === p.profileKey).map((c) => {
+    const reason = reviveBlock(p, c);
+    return { id: c.id, name: nameOf(c), gold: FOLLOW_REVIVE_GOLD, enabled: !reason, reason };
+  });
 }

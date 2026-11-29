@@ -798,6 +798,23 @@ export function createBuildingPanel(game: BuildingPanelContext) {
         );
       }
     }
+    // Companions section 2: your knocked-out followers lying in this Church (Revive, 15 gold; you must be at a Church).
+    let reviveEl=document.getElementById('bp-revive');
+    if(!reviveEl){reviveEl=document.createElement('section');reviveEl.id='bp-revive';buildingPanelEl.append(reviveEl);}
+    reviveEl.hidden=!info.revive?.length;
+    const reviveKey=JSON.stringify(info.revive??null);
+    if(reviveEl.dataset.key!==reviveKey){
+      reviveEl.dataset.key=reviveKey;reviveEl.replaceChildren();
+      if(info.revive?.length){
+        const heading=document.createElement('h4');heading.textContent='Knocked-out followers';reviveEl.append(heading);
+        for(const r of info.revive){
+          const btn=document.createElement('button');btn.className='econ-btn';btn.disabled=!r.enabled;
+          btn.textContent=`Revive ${r.name.charAt(0).toUpperCase()+r.name.slice(1)} (${r.gold} gold)`;btn.title=r.reason||'Back on their feet beside you, at reduced strength for a few days';
+          btn.addEventListener('click',()=>{btn.blur();sendMessage({type:'reviveFollower',id:r.id});window.setTimeout(requestBuildingInfo,150);});
+          reviveEl.append(btn);
+        }
+      }
+    }
     animalPanel.render(info.animals);
     let stableLinks=document.getElementById('army-stables');
     if(!stableLinks){stableLinks=document.createElement('section');stableLinks.id='army-stables';buildingPanelEl.append(stableLinks);}

@@ -692,6 +692,8 @@ export interface ColonistSnapshot {
   haul?: string;
   // Companions: the id of the player this unit follows (online only).
   follow?: string;
+  // Companions section 2: a revived follower's reduced stats (shared/src/party.ts): game days left.
+  recover?: number;
 }
 
 // Village life: the active clan's people beyond its posted units.
@@ -930,8 +932,9 @@ export interface HeroSheetSnapshot {
   id: string;
   name: string;
   heroClass: HeroClass;
-  // "alive" | "recruiting" (arrives soon) | "fallen" (waits for a dawn / dusk window and its gold fee).
-  status: "alive" | "recruiting" | "fallen";
+  // "alive" | "recruiting" (arrives soon) | "fallen" (waits for a dawn / dusk window and its gold fee) |
+  // "knockedOut" (a follower at 0 HP: lies in a Church until revived, companions section 2).
+  status: "alive" | "recruiting" | "fallen" | "knockedOut";
   // Gold the next respawn costs (50 + 25 x level).
   respawnFee: number;
   profile: HeroProfileSnapshot;
@@ -1378,6 +1381,8 @@ export interface BuildingInfo {
   animals?: AnimalHouseInfo;
   // Churches only (hero phase 4): basic spells the requesting player can buy (see learnSpell).
   spellShop?: { spellId: SpellId; label: string; gold: number; enabled: boolean; reason: string }[];
+  // Churches only (companions section 2): the requesting hero's knocked-out followers to revive here.
+  revive?: { id: string; name: string; gold: number; enabled: boolean; reason: string }[];
 }
 
 // Creative mode spawn panel sides: own clan units, enemy mobs, enemy armies (raid groups), extra guardians for
@@ -1443,6 +1448,8 @@ export type ClientMessage =
   | { type: "commandMove"; unitIds: string[]; x: number; y: number; squad?: string }
   // Companions (server/src/followers.ts): the selected soldiers / heroes follow the sender's hero (up to 6) or stop.
   | { type: "follow"; unitIds: string[]; on: boolean }
+  // Companions section 2: revive a knocked-out follower at an own Church (the hero inside it or beside it; 15 gold).
+  | { type: "reviveFollower"; id: string }
   | { type: "commandAttack"; unitIds: string[]; mobId: string }
   // Camp hearths: send the units against the standing hearth on that tile (additive, 2026-10-28).
   | { type: "commandAttackHearth"; unitIds: string[]; tileX: number; tileY: number }
@@ -1813,6 +1820,8 @@ export interface PlayerSnapshot {
   inside?: { key: string; x: number; y: number };
   // Gap closure G6: riding a horse (livestock draws the horse under the rider; X dismounts).
   mounted?: boolean;
+  // Companions section 2: this hero's knocked-out followers and whether it stands at an own Church (missing: none).
+  party?: import("./party.js").PartySnapshot;
 }
 
 // Village life phase 5: one adult who can take over as the hero.

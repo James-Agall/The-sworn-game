@@ -1,3 +1,4 @@
+import { FOLLOW_REVIVE_DAMAGE_MULT } from "@colony/shared/party";
 // units.ts: Soldiers: unit stats, posts and garrisons, rally/return, guard AI, bishops, task forces, army regiment derivation.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { chapelHealMultAt } from "./structures.js";
@@ -167,7 +168,9 @@ export function isSoldierKind(kind: ColonistKind): boolean {
 
 // Combat stats of a living soldier: heroes derive theirs from class + level + equipment (heroCombatStats).
 export function unitStats(c: Colonist) {
-  const s = c.kind === "hero" ? heroCombatStats(c) : guardStats(c.kind, c.castleLevel);
+  let s = c.kind === "hero" ? heroCombatStats(c) : guardStats(c.kind, c.castleLevel);
+  // Companions section 2: a revived follower strikes at FOLLOW_REVIVE_DAMAGE_MULT while it recovers.
+  if (c.recover) s = { ...s, damage: s.damage * FOLLOW_REVIVE_DAMAGE_MULT };
   // Hero phase 4: a Rally Banner buff speeds the unit up.
   const buff = spellBuffSpeedMult("c:" + c.id);
   return buff === 1 ? s : { ...s, speed: s.speed * buff };

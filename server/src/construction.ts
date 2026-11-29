@@ -1,3 +1,4 @@
+import { churchReviveInfo } from "./followers.js";
 import { noteVillageChurchBuilt } from "./village.js";
 import { FORT_BUILDABLE, FORT_GATES, isFortification, isFortPart, isLargeGate, isWideBridge, fortPartner, fortAnchor, rampartTransition } from "@colony/shared/fortifications";
 // construction.ts: Placement rules and costs, construction sites, upgrades, demolition, building info panel.
@@ -1791,6 +1792,8 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
     ...(t === TileType.TownCenter && villageLevyInfo(tx, ty) ? { levy: villageLevyInfo(tx, ty)! } : {}),
     ...(t === TileType.Keep ? { heroes: keepHeroInfo(tx, ty) } : {}),
     ...(t === TileType.ChurchPost ? { spellShop: churchSpellShop(forPlayer) } : {}),
+    // Companions section 2: the requesting hero's knocked-out followers, revived here.
+    ...(t === TileType.ChurchPost && churchReviveInfo(forPlayer).length ? { revive: churchReviveInfo(forPlayer) } : {}),
     ...(houseKindOfTile(t) && animalHouseInfo(tx, ty, forPlayer) ? { animals: animalHouseInfo(tx, ty, forPlayer)! } : {}),
     ...(t === TileType.GoldShop ? { tradingPost: tradingPostInfo(tx, ty) } : {}),
     ...(progressionInfo(tx, ty, t) ? { progression: progressionInfo(tx, ty, t)! } : {}),

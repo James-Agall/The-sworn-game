@@ -6,6 +6,7 @@ import {nearestGround,tryPickupNearest} from './groundItems.js';
 import {furnitureView,useFurniture,furnitureRoomMap,resetFurniture} from './furniture.js';
 import {bossMoveSpeed} from './bossCombat.js';
 import {companionSnapshots,companionLive} from "./companions.js";
+import {followerSnapshots,followerLive} from "./followers.js";
 import {specialAt} from './specialCast.js';
 import {SPECIAL_BY_ID} from '@colony/shared/specialCast';
 import {encounterKind,encounterMap,encounterAnchor,encounterVariant} from '@colony/shared/encounters';
@@ -548,7 +549,7 @@ function viewFor(p: Player): { view: InteriorView; npcs: Binding[]; acc: Access 
     tx: I.tx,
     ty: I.ty,
     map,
-    npcs: [...npcs.map((b) => b.snap),...companionSnapshots(p)],
+    npcs: [...npcs.map((b) => b.snap),...companionSnapshots(p),...followerSnapshots(p)],
     chest: own && hasProp(map, "chest") ? { ...(chests.get(I.key) ?? {}) } : null,
     chestCap: chestCapFor(map.templateId),
     editable:own && ["house","hall"].includes(I.templateId) && I.storey===0,
@@ -819,7 +820,7 @@ export function updateInteriors() {
     r.tick = state.cycleTick;
     stepRoom(r, ps.map((q) => ({ x: q.interior!.x / TILE_SIZE - 0.5, y: q.interior!.y / TILE_SIZE - 0.5 })));
     if (state.cycleTick % INTERIOR_NPC_SEND_TICKS !== 0) continue;
-    const npcs = [...liveOf(r),...companionLive(ps[0])];
+    const npcs = [...liveOf(r),...companionLive(ps[0]),...followerLive(ps[0])];
     const json = JSON.stringify(npcs);
     for (const q of ps) {
       if (q.interior!.npcSent === json) continue;
