@@ -61,7 +61,8 @@ export const BUILD_COSTS = {
   [TileType.Stables]: { wood: 20, rock: 10, iron: 10 },
   [TileType.SiegeWorkshop]: { wood: 30, iron: 15, rock: 15 },
   [TileType.Tower]: { wood: 20, rock: 15 },
-  [TileType.Keep]: { wood: 60, rock: 40, iron: 20 },
+  // 2026-11-29 (James): a stone keep costs mostly stone (was wood 60, rock 40).
+  [TileType.Keep]: { wood: 30, rock: 90, iron: 20 },
   [TileType.TownCenter]: { wood: 60, rock: 30, iron: 20 },
   // Houses got costlier with barracks housing (2026-10-29): 10 wood -> 20 wood + 5 rock.
   [TileType.House]: { wood: 20, rock: 5 },

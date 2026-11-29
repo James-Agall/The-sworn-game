@@ -2025,8 +2025,8 @@ export const TOWN_CENTER_UPGRADE_COSTS: Cost[] = [
 // The Keep: build (level 1), then upgrade to level 2 / level 3.
 export const KEEP_COSTS: Cost[] = [
   { ...BUILD_COSTS[TileType.Keep] },
-  { wood: 90, rock: 70, iron: 40 },
-  { wood: 130, rock: 100, iron: 70, tools: 10 },
+  { wood: 45, rock: 130, iron: 40 },
+  { wood: 60, rock: 180, iron: 70, tools: 10 },
 ];
 // A new Town Center must stand at least this far (tiles) from every other one (built or queued).
 // Doubled 12 -> 24 on 2026-10-28 so settlements spread out (a 160 map still fits several).
