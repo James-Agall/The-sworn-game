@@ -6,17 +6,30 @@
 //   S  pace: never faster than the hero near it, full speed to catch up, placed beside the hero when far
 //   D  defending the hero (the guard AI takes over: a mob attacking it, a hostile near it)
 //   O  the owner offline: normal AI; the snapshot's follow field; save / load of `follow`
+// Section 2:
+//   I  into buildings with the hero: a peaceful one (beside the hero, the room's view lists them, upstairs with it,
+//      out with it), a hostile one (they fight its monsters and are struck), a layered mine (down a layer with it)
+//   K  knocked out, never killed (world and interior): no Church (awaiting), a Church built (carried there), revive
+//      (gold, beside the hero, back in the party), reduced stats for 3 days then normal; a non-follower still dies
+//   L  save / load of followers inside, knocked out and recovering; older saves
 import assert from "node:assert/strict";
 import { TileType as T, TILE_SIZE, TICK_RATE } from "@colony/shared/protocol";
 import { GAME_DAY_TICKS } from "./src/constants.js";
-import { buildingHp, colonists, hearths, mobs, players, respawnQueue, state } from "./src/state.js";
+import { buildingHp, colonists, gravestones, hearths, mobs, players, respawnQueue, state } from "./src/state.js";
+import { clanById, withClan } from "./src/clans.js";
 import { markTileRegistryStale, setTile } from "./src/chunks.js";
 import { spawnColonistForPost, updateColonist } from "./src/colonists.js";
 import { handleCommandMove, startGroupOrder } from "./src/orders.js";
 import { createRaidMob } from "./src/raids.js";
 import { unitStats } from "./src/units.js";
 import { lifeOf } from "./src/herolife.js";
+import { buildingLevel } from "./src/state.js";
+import { damageColonist } from "./src/combat.js";
+import { companionRoomGrid, enterInterior, exitInterior, changeStorey, changeMineLayer, updateInteriors } from "./src/interiors.js";
+import { updateMines, mineRecAt, mineDebug } from "./src/mines.js";
+import { FOLLOW_RECOVER_DAYS, FOLLOW_REVIVE_DAMAGE_MULT, FOLLOW_REVIVE_GOLD, FOLLOW_REVIVE_HP_MULT } from "@colony/shared/party";
 import * as F from "./src/followers.js";
+import { roomPath } from "./src/companions.js";
 import type { Colonist, Player } from "./src/types.js";
 
 const W = 120, H = 80, TCX = 60, TCY = 40;
@@ -37,6 +50,7 @@ function freshWorld() {
   state.buildingTargetsDirty = true;
   state.cycleTick = 10 * GAME_DAY_TICKS + 100;
   F.resetFollowers();
+  buildingLevel.clear();
   sent.length = 0;
   hero = {
     id: "hero1", profileKey: "follow-test-hero", clan: 0, dead: false, hp: 100, x: (TCX + 0.5) * TILE_SIZE, y: (TCY + 6.5) * TILE_SIZE,
@@ -58,6 +72,7 @@ function tick(vx = 0, vy = 0) {
   for (const c of Array.from(colonists.values())) updateColonist(c, 1 / TICK_RATE);
   F.stepFollowersInside();
 }
+const withClan0 = <R,>(fn: () => R): R => withClan(clanById(0)!, fn);
 const toasts = () => sent.filter((m) => m.type === "event").map((m) => m.text as string);
 const tilesTo = (c: Colonist, p: { x: number; y: number }) => Math.hypot(c.x - p.x, c.y - p.y) / TILE_SIZE;
 
@@ -167,6 +182,253 @@ const saved = JSON.parse(JSON.stringify(guards[0]));
 ok(saved.follow === hero.profileKey, "O: `follow` is saved with the colonist");
 const plain = JSON.parse(JSON.stringify(soldier(TCX, TCY + 12)));
 ok(plain.follow === undefined && !F.followStep(plain, 1 / TICK_RATE), "O: a save without it: not following");
+
+// ==== Section 2 ====
+// A tick with the interior systems too (sim.ts order: colonists, followers inside, interiors, mines).
+function tickAll(n = 1) {
+  for (let i = 0; i < n; i++) {
+    tick();
+    updateInteriors();
+    updateMines();
+  }
+}
+const views = () => sent.filter((m) => m.type === "interior" && m.view).map((m) => m.view);
+const allyIds = (v: any) => (v?.npcs ?? []).filter((n: any) => String(n.id).startsWith("ally:")).map((n: any) => n.id.slice(5));
+const inAt = (c: Colonist) => F.followerInside(c.id);
+// A building at (x, y) with the hero standing just below its door.
+function place(tile: T, x: number, y: number) {
+  setTile(y * W + x, tile);
+  hero.x = (x + 0.5) * TILE_SIZE; hero.y = (y + 2.5) * TILE_SIZE;
+}
+function partyOf(n: number, x: number, y: number) {
+  const list = Array.from({ length: n }, (_, i) => soldier(x - 1 + i, y, i === 1 ? "archer" : "knight"));
+  F.handleFollow(hero, list.map((c) => c.id), true);
+  for (let i = 0; i < TICK_RATE * 3; i++) tick();
+  return list;
+}
+
+// ---- I: a peaceful building (Tavern: it has an upper storey) ----
+freshWorld();
+place(T.Tavern, 50, 30);
+const guests = partyOf(3, 50, 34);
+ok(enterInterior(hero, 50, 30) === "" && hero.interior?.templateId === "tavern", "I: the hero goes into the Tavern");
+tickAll();
+ok(guests.every((c) => !colonists.has(c.id) && inAt(c)), "I: its followers go in with it (off the world map, inside)");
+ok(guests.every((c) => { const a = inAt(c)!; return Math.hypot(a.x - (hero.interior!.x / TILE_SIZE - 0.5), a.y - (hero.interior!.y / TILE_SIZE - 0.5)) <= 1.6; }), "I: they appear beside the hero");
+ok(guests.every((c) => allyIds(views().at(-1)).includes(c.id)), "I: the room's view lists them at once (NPCs \"ally:<id>\")");
+// the hero walks across the room: they path after it
+const I0 = { x: hero.interior!.x, y: hero.interior!.y };
+// a free floor cell 3+ tiles from where the hero stands
+const grid = companionRoomGrid(hero)!;
+const from = { x: Math.round(I0.x / TILE_SIZE - 0.5), y: Math.round(I0.y / TILE_SIZE - 0.5) };
+let dest = from;
+for (let y = 1; y < grid.map.h - 1 && dest === from; y++) for (let x = 1; x < grid.map.w - 1; x++) {
+  if (!grid.solid[y * grid.map.w + x] && Math.hypot(x - from.x, y - from.y) >= 3 && roomPath(grid, from, { x, y }).length) { dest = { x, y }; break; }
+}
+hero.interior!.x = (dest.x + 0.5) * TILE_SIZE; hero.interior!.y = (dest.y + 0.5) * TILE_SIZE;
+tickAll(TICK_RATE * 6);
+const goal = () => ({ x: hero.interior!.x / TILE_SIZE - 0.5, y: hero.interior!.y / TILE_SIZE - 0.5 });
+ok(guests.every((c) => { const a = inAt(c)!; return Math.hypot(a.x - goal().x, a.y - goal().y) <= 1.6; }), `I: the hero walks ${Math.hypot(dest.x - from.x, dest.y - from.y).toFixed(1)} tiles across the room: they walk after it (${guests.map((c) => Math.hypot(inAt(c)!.x - goal().x, inAt(c)!.y - goal().y).toFixed(1)).join(", ")} tiles)`);
+ok(guests.every((c) => c.hp === c.maxHp), "I: peaceful: nobody fights, nobody is hurt");
+void I0;
+changeStorey(hero, 1);
+tickAll();
+ok(guests.every((c) => inAt(c)!.storey === 1) && allyIds(views().at(-1)).length === 3, "I: up the stairs: they go up with the hero (and are in the upstairs view)");
+changeStorey(hero, 0);
+tickAll();
+ok(guests.every((c) => inAt(c)!.storey === 0), "I: and back down with it");
+exitInterior(hero);
+tickAll();
+ok(guests.every((c) => colonists.has(c.id) && !inAt(c) && c.follow === hero.profileKey), "I: the hero leaves: they come out with it, still following");
+ok(guests.every((c) => tilesTo(c, hero) <= 2.5), `I: placed beside the hero outside (${guests.map((c) => tilesTo(c, hero).toFixed(1)).join(", ")} tiles)`);
+const stray = soldier(10, 10);
+F.handleFollow(hero, [stray.id], true);
+enterInterior(hero, 50, 30);
+tickAll();
+ok(!inAt(stray) && colonists.has(stray.id), "I: a follower further than 10 tiles from the door stays outside");
+exitInterior(hero);
+tickAll();
+
+// ---- I: a hostile one (a bandit camp): they fight its monsters ----
+freshWorld();
+hero.creativeGod = true; // the hero takes no blows: only the followers fight and are struck
+place(T.CampEntrance, 80, 30);
+const raiders = partyOf(3, 80, 34);
+ok(enterInterior(hero, 80, 30) === "" && !!mineRecAt(80, 30), "I: the hero goes into a bandit camp (a hostile interior)");
+const camp = mineRecAt(80, 30)!;
+const foes = () => camp.layers[0].mobs.filter((m: any) => m.hp > 0);
+const foeHp0 = foes().reduce((t: number, m: any) => t + m.hp, 0);
+ok(foes().length > 0, `I: the camp has ${foes().length} bandits`);
+tickAll();
+ok(raiders.every((c) => inAt(c)), "I: the followers go in with it");
+// walk the hero (and its party) to the nearest bandit, then let them fight
+const near = foes().sort((a: any, b: any) => Math.hypot(a.x - goal().x, a.y - goal().y) - Math.hypot(b.x - goal().x, b.y - goal().y))[0];
+hero.interior!.x = (near.x + 1.5) * TILE_SIZE; hero.interior!.y = (near.y + 0.5) * TILE_SIZE;
+for (const c of raiders) Object.assign(inAt(c)!, { x: near.x + 1, y: near.y + (raiders.indexOf(c) - 1) * 0.5 });
+const hp0 = raiders.map((c) => c.hp);
+let struck = false;
+for (let i = 0; i < TICK_RATE * 20 && foes().length; i++) {
+  tickAll();
+  if (raiders.some((c, k) => c.hp < hp0[k] || c.knockedOut)) struck = true;
+}
+const foeHp1 = foes().reduce((t: number, m: any) => t + m.hp, 0);
+ok(foeHp1 < foeHp0, `I: they strike the bandits (bandit HP ${foeHp0} -> ${foeHp1}, ${foes().length} left)`);
+ok(struck, "I: and the bandits strike them (monsters target followers)");
+ok(camp.layers[0].mobs.every((m: any) => !String(m.id).startsWith("ally:")) && !(camp.layers[0] as any).loot?.some?.((l: any) => String(l.id ?? "").startsWith("ally:")), "I: followers are not interior monsters / loot");
+exitInterior(hero);
+tickAll();
+ok(raiders.every((c) => !inAt(c)), "I: out of the camp with the hero (the knocked-out stay in their Church list)");
+
+// ---- I: a layered mine: down a layer with the hero ----
+freshWorld();
+hero.creativeGod = true;
+place(T.IronMinePost, 90, 30);
+buildingLevel.set("90,30", 3);
+mineDebug({ sync: true });
+const miners = partyOf(2, 90, 34);
+enterInterior(hero, 90, 30);
+tickAll();
+ok(hero.interior?.level === 3 && miners.every((c) => inAt(c)?.variant === 0), "I: into a 3-level Mine: followers on layer 1 with the hero");
+changeMineLayer(hero, 1);
+tickAll();
+ok(miners.every((c) => inAt(c)?.variant === 1) && allyIds(views().at(-1)).length === 2, "I: the hero climbs down to layer 2: they follow (in the new layer's view)");
+changeMineLayer(hero, 0);
+tickAll();
+ok(miners.every((c) => inAt(c)?.variant === 0), "I: and back up");
+exitInterior(hero);
+tickAll();
+
+// ---- K: knocked out in the world, no Church yet ----
+freshWorld();
+withClan0(() => (state.stock.gold = 100));
+const bob = partyOf(1, TCX, TCY + 8)[0];
+const bobBase = bob.maxHp;
+const graves = gravestones.length;
+damageColonist(bob, bob.hp + 5);
+ok(!colonists.has(bob.id) && bob.knockedOut?.owner === hero.profileKey && bob.knockedOut.church === null, "K: at 0 HP a follower is knocked out (off the map), not killed: no Church: awaiting one");
+ok(respawnQueue.length === 0 && gravestones.length === graves, "K: no grave, no vacancy / respawn");
+ok(!bob.follow && F.followersOf(hero).length === 0, "K: it leaves the party");
+ok(/knocked out, awaiting a Church/.test(toasts().at(-1)!), `K: toast "${toasts().at(-1)}"`);
+ok(F.partySnapshot(hero).party?.down[0]?.church === null, "K: the hero's party snapshot lists it, with no Church");
+F.handleReviveFollower(hero, bob.id);
+ok(/No Church/.test(toasts().at(-1)!) && bob.knockedOut, "K: revive refused: no Church");
+// a Church is built: it is carried there
+setTile(30 * W + 70, T.ChurchPost);
+tickAll(TICK_RATE);
+ok(bob.knockedOut?.church?.x === 70 && bob.knockedOut.church.y === 30, "K: a Church is built: it is carried there");
+ok(toasts().some((t) => /carried to the Church at \(70, 30\)/.test(t)), "K: toast: carried to the Church");
+ok(F.churchReviveInfo(hero)[0]?.enabled === false, "K: the Church panel lists it (not yet: the hero is away)");
+F.handleReviveFollower(hero, bob.id);
+ok(/Go to a Church/.test(toasts().at(-1)!) && bob.knockedOut, "K: revive refused away from a Church");
+hero.x = (70 + 0.5) * TILE_SIZE; hero.y = (30 + 3.5) * TILE_SIZE;
+ok(F.partySnapshot(hero).party?.atChurch === true && F.churchReviveInfo(hero)[0]?.enabled === true, "K: beside the Church: Revive is offered");
+const gold0 = withClan0(() => state.stock.gold);
+F.handleReviveFollower(hero, bob.id);
+ok(!bob.knockedOut && colonists.has(bob.id) && bob.follow === hero.profileKey, `K: revived: back on the map and in the party ("${toasts().at(-1)}")`);
+ok(withClan0(() => state.stock.gold) === gold0 - FOLLOW_REVIVE_GOLD, `K: it cost ${FOLLOW_REVIVE_GOLD} gold`);
+ok(tilesTo(bob, hero) <= 1.6, "K: it stands up beside the hero");
+ok(bob.maxHp === Math.round(bobBase * FOLLOW_REVIVE_HP_MULT) && bob.hp === bob.maxHp, `K: recovering: max HP ${bob.maxHp} (${FOLLOW_REVIVE_HP_MULT * 100}% of ${bobBase})`);
+const fullDmg = (() => { const r = bob.recover; delete bob.recover; const d = unitStats(bob).damage; bob.recover = r; return d; })();
+ok(Math.abs(unitStats(bob).damage - fullDmg * FOLLOW_REVIVE_DAMAGE_MULT) < 1e-9, `K: recovering: damage ${unitStats(bob).damage} (${FOLLOW_REVIVE_DAMAGE_MULT * 100}% of ${fullDmg})`);
+ok(F.recoverDaysLeft(bob) === FOLLOW_RECOVER_DAYS, `K: ${F.recoverDaysLeft(bob)} game days to go`);
+// a building upgrade rewrites its max HP meanwhile: that is the new base
+bob.maxHp = bobBase + 20;
+tickAll(TICK_RATE);
+ok(bob.maxHp === Math.round((bobBase + 20) * FOLLOW_REVIVE_HP_MULT), "K: a max HP rewritten while recovering (an upgrade) is the new base, still reduced");
+state.cycleTick += FOLLOW_RECOVER_DAYS * GAME_DAY_TICKS;
+tickAll(TICK_RATE);
+ok(!bob.recover && bob.maxHp === bobBase + 20 && unitStats(bob).damage === fullDmg, "K: after 3 game days: full max HP and damage again");
+ok(toasts().some((t) => /has recovered/.test(t)), "K: toast: recovered");
+// knocked out again while the party is full: revived, but stays put (not in the party)
+const full = Array.from({ length: 6 }, (_, i) => soldier(68 + i, 35));
+damageColonist(bob, bob.hp + 1);
+F.handleFollow(hero, full.map((c) => c.id), true);
+F.handleReviveFollower(hero, bob.id);
+ok(!bob.knockedOut && !bob.follow && colonists.has(bob.id), "K: revived with the party full: it stays here, not following");
+// non-followers die as before
+const loner = soldier(TCX + 5, TCY + 5);
+damageColonist(loner, loner.hp + 5);
+ok(!loner.knockedOut && respawnQueue.length === 1 && !F.knockedOutFollowers().includes(loner), "K: a soldier that is not following still dies (vacancy queued)");
+// a Keep hero follower: knocked out, not fallen (no fee)
+const aldric = soldier(70, 36, "hero");
+aldric.heroClass = "champion"; aldric.heroName = "Aldric";
+F.handleFollow(hero, full.slice(0, 6).map((c) => c.id), false);
+F.handleFollow(hero, [aldric.id], true);
+damageColonist(aldric, aldric.hp + 5);
+ok(aldric.knockedOut && respawnQueue.length === 1, "K: a following Keep hero is knocked out (no dawn / dusk fee)");
+
+// revived from inside the Church: it stands up at the door and comes in to the hero
+freshWorld();
+withClan0(() => (state.stock.gold = 100));
+place(T.ChurchPost, 40, 30);
+const pilgrim = partyOf(1, 40, 34)[0];
+damageColonist(pilgrim, pilgrim.hp + 1);
+enterInterior(hero, 40, 30);
+tickAll();
+ok(F.partySnapshot(hero).party?.atChurch === true, "K: inside the Church: Revive is offered");
+F.handleReviveFollower(hero, pilgrim.id);
+tickAll();
+ok(!pilgrim.knockedOut && inAt(pilgrim) && allyIds(views().at(-1)).includes(pilgrim.id), "K: revived inside the Church: it joins the hero in the room");
+exitInterior(hero);
+tickAll();
+ok(colonists.has(pilgrim.id) && pilgrim.follow === hero.profileKey, "K: and walks out with it");
+
+// ---- K: knocked out inside (a hostile interior), the Church lost ----
+freshWorld();
+withClan0(() => (state.stock.gold = 100));
+hero.creativeGod = true;
+setTile(20 * W + 30, T.ChurchPost);
+place(T.CampEntrance, 80, 30);
+const brave = partyOf(1, 80, 34)[0];
+enterInterior(hero, 80, 30);
+tickAll();
+const camp2 = mineRecAt(80, 30)!;
+const foe2 = camp2.layers[0].mobs.find((m: any) => m.hp > 0)!;
+hero.interior!.x = (foe2.x + 1.5) * TILE_SIZE; hero.interior!.y = (foe2.y + 0.5) * TILE_SIZE;
+Object.assign(inAt(brave)!, { x: foe2.x + 1, y: foe2.y });
+// healthy (above the 25% retreat line), and the bandits hit hard enough to knock it out in one blow
+for (const m of camp2.layers[0].mobs as any[]) m.damage = brave.maxHp * 10;
+let koTicks = 0;
+for (; koTicks < TICK_RATE * 20 && !brave.knockedOut; koTicks++) tickAll();
+ok(brave.knockedOut && !inAt(brave) && !colonists.has(brave.id), `K: struck down inside the camp: knocked out (after ${koTicks} ticks), out of the room and the map`);
+ok(brave.knockedOut?.church?.x === 30, "K: carried to the clan's Church");
+tickAll();
+ok(!allyIds(views().at(-1)).includes(brave.id), "K: the room's view drops it (the next tick)");
+setTile(20 * W + 30, T.Empty);
+tickAll(TICK_RATE);
+ok(brave.knockedOut?.church === null && toasts().some((t) => /Church is gone/.test(t)), "K: its Church is destroyed: back to awaiting a Church");
+exitInterior(hero);
+tickAll();
+
+// ---- L: save / load ----
+freshWorld();
+place(T.Tavern, 50, 30);
+const [inner, downed1, recovering] = partyOf(3, 50, 34);
+setTile(30 * W + 40, T.ChurchPost);
+damageColonist(downed1, downed1.hp + 1);
+F.startRecovery(recovering);
+const recUntil = recovering.recover!.until;
+enterInterior(hero, 50, 30);
+tickAll();
+ok(!!inAt(inner) && !!inAt(recovering), "L: two inside the Tavern, one knocked out");
+// saves.ts: the colonists on the map plus followersInsideForSave(); load: refill, then restoreFollowers()
+const savedCols = JSON.parse(JSON.stringify([...colonists.values(), ...F.followersInsideForSave()])) as Colonist[];
+ok(savedCols.some((c) => c.id === inner.id) && savedCols.some((c) => c.id === downed1.id && c.knockedOut?.church?.x === 40), "L: saved: those inside (at the door) and the knocked out (with their Church)");
+exitInterior(hero);
+colonists.clear();
+F.resetFollowers();
+for (const c of savedCols) colonists.set(c.id, c);
+F.restoreFollowers();
+const d2 = F.knockedOutFollowers().find((c) => c.id === downed1.id);
+ok(d2 && !colonists.has(downed1.id) && d2.knockedOut?.church?.x === 40 && d2.hp === 0, "L: loaded: the knocked out are back in their list, off the map");
+const r2 = colonists.get(recovering.id)!;
+ok(r2 && r2.recover?.until === recUntil && r2.maxHp === recovering.maxHp && r2.follow === hero.profileKey, "L: loaded: the recovering keep their reduced stats and end time");
+ok(colonists.has(inner.id) && Math.hypot(colonists.get(inner.id)!.x - (50.5 * TILE_SIZE), colonists.get(inner.id)!.y - 32.5 * TILE_SIZE) <= 2 * TILE_SIZE, "L: loaded: those that were inside stand at the door");
+const old = JSON.parse(JSON.stringify(soldier(TCX, TCY + 9)));
+delete old.follow; delete old.knockedOut; delete old.recover;
+colonists.set(old.id, old);
+F.restoreFollowers();
+ok(colonists.has(old.id) && !old.knockedOut && !old.recover && F.knockedOutFollowers().length === 0, "L: an older save (no new fields): loads as before, nobody knocked out");
 
 console.log(`\n${passed} checks passed`);
 process.exit(0);

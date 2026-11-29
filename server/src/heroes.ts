@@ -1,3 +1,4 @@
+import { followersInsideForSave } from "./followers.js";
 import {restoreCompanion} from "./companions.js";
 import { PLAYER_GEAR_SLOTS, PLAYER_WEAPON_KINDS } from "@colony/shared/protocol";
 import { sanitizeHeroAppearance, HERO_WEAPON_KINDS, heroVisualFromEquipment } from "@colony/shared/protocol";
@@ -598,6 +599,10 @@ export function heroRoster(): { id: string; name: string; heroClass: HeroClass; 
   for (const c of colonists.values()) {
     if (c.kind === "hero" && (c.clan ?? 0) === state.clan.id) out.push({ id: c.id, name: c.heroName ?? "Hero", heroClass: c.heroClass ?? "champion", tx: c.postX, ty: c.postY, status: "alive" });
   }
+  // Companions: heroes following theirs inside a building (off the map), and knocked-out ones (lying in a Church).
+  for (const c of followersInsideForSave()) {
+    if (c.kind === "hero" && (c.clan ?? 0) === state.clan.id) out.push({ id: c.id, name: c.heroName ?? "Hero", heroClass: c.heroClass ?? "champion", tx: c.postX, ty: c.postY, status: c.knockedOut ? "knockedOut" : "alive" });
+  }
   for (const r of heroRecruits) if (own(r.tx, r.ty)) out.push({ id: r.id, name: r.name, heroClass: r.heroClass, tx: r.tx, ty: r.ty, status: "recruiting" });
   for (const q of respawnQueue) if (q.hero && own(q.tx, q.ty, q.clan)) out.push({ ...q.hero, tx: q.tx, ty: q.ty, status: "fallen" });
   return out;
@@ -641,7 +646,7 @@ export function keepHeroInfo(tx: number, ty: number): NonNullable<BuildingInfo["
       name: h.name,
       heroClass: h.heroClass,
       level: heroProfiles.get(heroKey(h.id))?.level ?? 1,
-      status: h.status === "fallen" ? `fallen, back at dawn / dusk for ${heroRespawnFee(h.id)} gold` : h.status,
+      status: h.status === "fallen" ? `fallen, back at dawn / dusk for ${heroRespawnFee(h.id)} gold` : h.status === "knockedOut" ? "knocked out: revive at a Church" : h.status,
     })),
   };
 }

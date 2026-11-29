@@ -1,5 +1,5 @@
 import { handleCombatInput, playerCombatLive } from "./playerCombat.js";
-import { followOwnerId, handleFollow } from "./followers.js";
+import { followOwnerId, handleFollow, handleReviveFollower, partySnapshot, recoverDaysLeft } from "./followers.js";
 import { weddingInside } from "./romance.js";
 import { duelLive } from "./duelCombat.js";
 import { handlePersonalCraft, handleStockWithdraw } from "./herolife.js";
@@ -325,6 +325,8 @@ function handleMessage(player: Player, message: ClientMessage) {
     handleCommandMove(ownUnits(player, message.unitIds), message.x, message.y, message.squad);
   } else if (message.type === "follow") {
     handleFollow(player, message.unitIds, message.on);
+  } else if (message.type === "reviveFollower") {
+    withClan(clanOf(player), () => handleReviveFollower(player, message.id));
   } else if (message.type === "commandAttack") {
     clearCreativeTargets(player, message.unitIds);
     handleCommandAttack(ownUnits(player, message.unitIds), message.mobId);
@@ -531,6 +533,7 @@ setInterval(() => {
     ...(p.dead && p.heirPending ? { heirs: heirChoicesFor(p) } : {}),
     ...(p.interior ? { inside: playerInside(p) } : {}),
     ...(isMounted(p) ? { mounted: true } : {}),
+    ...partySnapshot(p),
   }));
   // Battle engine phase 7 (snapshot LOD): with more than BIG_BATTLE_SNAPSHOT_UNITS soldiers / mobs on the map,
   // positions, mob hp and effect points go out rounded to 0.1 px and a false `sheltered` is left out (~20% of a
@@ -563,6 +566,7 @@ setInterval(() => {
       ...(c.wagon ? { wagon: wagonSnapshot(c) } : {}),
       ...(c.person ? { name: c.person.name } : {}),
       ...(c.follow ? followOwnerId(c) : {}),
+      ...(c.recover ? { recover: recoverDaysLeft(c) } : {}),
       ...(c.person?.child ? { child: true } : {}),
       ...(c.training ? { training: 1 - c.training.ticksLeft / c.training.ticksTotal } : {}),
       ...(haul ? { haul } : {}),

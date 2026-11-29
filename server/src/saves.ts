@@ -1,3 +1,4 @@
+import { followersInsideForSave, resetFollowers, restoreFollowers } from "./followers.js";
 import { resetPlayerCombat } from "./playerCombat.js";
 import { resetDuels } from "./duelCombat.js";
 import { generatedRegionPlan, restoreRegionPlan, populateExistingRegionTowns } from "./regionWorld.js";
@@ -193,6 +194,8 @@ function resetWorldAfter() {
   resetGroundItems();
   // Deep mines: no mines in a new world.
   resetMines();
+  // Companions: nobody inside with a hero, knocked out or measured.
+  resetFollowers();
   // Agriculture extras: no orchards planted yet.
   resetAgri();
   heroRecruits.length = 0;
@@ -395,7 +398,8 @@ function snapshotWorldInner(diffLayer: boolean) {
     wardPriestRespawnTicks: state.wardPriestRespawnTicks,
     townCenters: state.townCenters,
     // Hero phase 4: summons aren't saved; a slowed mob is saved at its own speed.
-    colonists: Array.from(colonists.values()).filter((c) => !summonedUntil.has(c.id)),
+    // Companions: followers inside a building (at the door) and knocked-out ones (`knockedOut`) are off the map.
+    colonists: [...Array.from(colonists.values()).filter((c) => !summonedUntil.has(c.id)), ...followersInsideForSave()],
     // World streaming phase 3: parked (COLD chunk) mobs are saved with the live ones and re-parked after a load.
     mobs: [...Array.from(mobs.values(), (m) => (unslowedSpeed(m) === m.speed ? m : { ...m, speed: unslowedSpeed(m) })), ...parkedMobs.values()],
     wildlife: Array.from(wildlife.values()),
@@ -537,6 +541,8 @@ function applyWorldInner(s: WorldState) {
   state.wardPriestRespawnTicks = s.wardPriestRespawnTicks;
   state.townCenters = s.townCenters;
   refill(colonists, s.colonists.map((c): [string, Colonist] => [c.id, c]));
+  // Companions section 2: knocked-out followers back off the map into their list.
+  restoreFollowers();
   // Saves from before settlements: attach every unit to the Town Center nearest its post (never rejects).
   for (const c of colonists.values()) {
     settlementOf(c);

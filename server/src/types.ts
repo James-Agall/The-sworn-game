@@ -179,6 +179,11 @@ export interface Colonist {
   // that fell back from a fight inside a building (not going in again until mended).
   follow?: string;
   followRest?: boolean;
+  // Companions section 2 (followers.ts): a follower knocked out at 0 HP (never killed): the hero profile it followed
+  // and the own Church it lies in (null: none yet). Such a unit is off the map, held in followers.ts (saved).
+  knockedOut?: { owner: string; church: { x: number; y: number } | null };
+  // A revived follower's reduced stats until cycleTick `until`: max HP `cap` (of `base`), damage x0.75 (party.ts).
+  recover?: { until: number; base: number; cap: number };
   id: string;
   kind: ColonistKind;
   person?: Person;

@@ -1,4 +1,5 @@
 import {stepCompanions} from "./companions.js";
+import {stepFollowersInside} from "./followers.js";
 import { stepPlayerCombat, combatMotion } from "./playerCombat.js";
 import { updatePeacefulGuard } from "./townLife.js";
 // sim.ts: One simulation tick (stepSimulation: everything the pause freezes); index.ts's tick loop and the fastForward test hook run it.
@@ -204,6 +205,8 @@ export function stepSimulation() {
   lap("brain");
   // Clans: each colonist works for (and pays from / delivers to) its own clan.
   stepCompanions();
+  // Companions: followers go in / come out with their hero, fight inside; knocked-out / recovering ones.
+  stepFollowersInside();
   for (const colonist of colonists.values()) {
     // World streaming phase 3: a far wagon convoy's units are moved by wagons.ts.
     if (colonist.ghost) continue;
