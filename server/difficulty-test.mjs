@@ -136,6 +136,9 @@ const hook = (op, args = {}) =>
 // Everything present right after the restart is a world-gen guardian; the day-0 raid appears at the day midpoint.
 const dayMobIds = new Set(a.snap.mobs.map((m) => m.id));
 const rs0 = await hook("raidState");
+// Difficulty scaling: the clan's threat excess just before the raid spawns (Hard's starting stock can sit a little
+// above the fresh-start baseline), read again after; a raider's HP uses the excess at its spawn.
+const excessBefore = (await hook("threat")).info.excess;
 await hook("setCycleTick", { tick: Math.floor(rs0.dayTicks / 2) - 2 });
 let raidMobs = [];
 for (let i = 0; i < 100 && raidMobs.length === 0; i++) {
@@ -144,6 +147,7 @@ for (let i = 0; i < 100 && raidMobs.length === 0; i++) {
 }
 await a.nextSnaps(5);
 raidMobs = a.snap.mobs.filter((m) => !dayMobIds.has(m.id));
+const excessAfter = (await hook("threat")).info.excess;
 // The server's own size for tonight (people factor and tier cap x the Hard spawn multiplier): the whole raid is spawned.
 const { size: expectedRaid } = await hook("raidSize", { dayIndex: 0 });
 result(expectedRaid >= 1 && raidMobs.length === expectedRaid, `day-0 raid at the day midpoint = ${raidMobs.length} mobs (server raidSize for day 0 on Hard = ${expectedRaid})`);
@@ -153,7 +157,11 @@ result(expectedRaid >= 1 && raidMobs.length === expectedRaid, `day-0 raid at the
 // Difficulty scaling (DIFFICULTY-2026-11-29.md): these tier-1 kinds spawn hostile x1.3 HP (EARLY_TOUGH_HP_MULT, shared/src/
 // threat.ts); a fresh day-0 colony has no threat excess, so nothing else is added.
 const EARLY_TOUGH_HP_MULT = 1.3;
-const expectedHp = (kind, s = 1) => Math.max(1, Math.round(Math.max(1, Math.round(Math.max(1, Math.round(DAY0[kind].maxHp * HARD.mobHp)) * s)) * EARLY_TOUGH_HP_MULT));
+// Every raider is also x min(1.5, 1 + 0.004 x excess) (MOB_THREAT_HP_PER_EXCESS / MOB_THREAT_HP_MAX).
+const threatHp = (e) => Math.min(1.5, 1 + 0.004 * e);
+const hpFor = (kind, s, e) => Math.max(1, Math.round(Math.max(1, Math.round(Math.max(1, Math.round(DAY0[kind].maxHp * HARD.mobHp)) * s)) * EARLY_TOUGH_HP_MULT * threatHp(e)));
+const hpChoices = (kind, s = 1) => [...new Set([hpFor(kind, s, excessBefore), hpFor(kind, s, excessAfter)])];
+const expectedHp = (kind, s = 1) => hpChoices(kind, s).join("|");
 const expectedDmg = Object.fromEntries(
   Object.entries(DAY0).map(([k, v]) => [k, Math.max(1, Math.round(v.damage * HARD.mobDamage))])
 );
@@ -162,7 +170,7 @@ let hpOk = 0;
 const hpBad = [];
 for (const m of raidMobs) {
   if (!DAY0[m.kind]) continue;
-  if (m.maxHp === expectedHp(m.kind, m.scale ?? 1)) hpOk++;
+  if (hpChoices(m.kind, m.scale ?? 1).includes(m.maxHp)) hpOk++;
   else hpBad.push(`${m.kind} maxHp ${m.maxHp} != ${expectedHp(m.kind, m.scale ?? 1)}`);
 }
 result(raidMobs.length > 0, `raid mobs seen (${raidMobs.length})`);
