@@ -18,6 +18,7 @@ import "./characterCreator.css";
 import { initPerfOverlay } from "./perfOverlay";
 import { heroFrame, loadHeroRig, rigTextureScale } from "./heroRig";
 import { menuPrefs, setupMainMenu, setActiveDifficulty, saveSlotLabel, clanParam } from "./menu";
+import { setupGuide } from "./guide/guidePanel";
 import { setupEconomyPanel, type GoodKey } from "./economyPanel";
 import "./economySkin.css";
 import "./menuSkin.css";
@@ -5110,5 +5111,7 @@ async function main() {
   });
 }
 
+// The in-game guide (? / the Guide buttons): set up first, so it also opens from the main menu and its Esc wins.
+setupGuide();
 setupMainMenu({ serverUrl: SERVER_URL, startGame: () => void main() });
 setupHudLayout();
