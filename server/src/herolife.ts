@@ -26,6 +26,11 @@ import { heroCropStage, heroFarmApply, heroFarmCheck, heroFertilise, heroZoneCro
 import { type ItemId, type Recipe, PROGRESSION, PROFESSION_LABEL, levelForXp, outputCap, smithLevelForGearTier, stationRecipes, xpToNext } from "@colony/shared/progression";
 import { MINE_HERO_DIG_AMOUNT, MINE_HERO_DIG_SECONDS, isLayeredMine } from "@colony/shared/mines";
 import {storyOnMeet,storyOffers,storyDialogue,storyEvent,sendJournal} from './story.js';
+import {
+  acceptRequest as acceptVillageRequest, declineRequest as declineVillageRequest, deliverRequest as deliverVillageRequest, giftChoices as villageGiftChoices,
+  giveGift as villageGiveGift, requestAskText as villageRequestAskText, requestById as villageRequestById, requestTitle as villageRequestTitle,
+  villageBubblesFor, villageMarksFor, villageTalkChoices, villageTalkOpening,
+} from "./village.js";
 import {STORY_RECIPES} from '@colony/shared/stories';
 import {handleInteriorObjectChoice} from "./interiors.js";
 import {grantStoryShield} from './heroes.js';
@@ -151,7 +156,7 @@ export interface ChoiceRt {
   label: string;
   disabled?: string;
   next?: string;
-  action?: DialogueAction | "accept" | "deliver" | "learn" | "back" | "pick" | "sellAnimal" | "worldChestPut" | "worldChestTake";
+  action?: DialogueAction | "accept" | "deliver" | "learn" | "back" | "pick" | "sellAnimal" | "worldChestPut" | "worldChestTake" | "village";
   arg?: number | string;
 }
 // Stardew phase 5c: a talk inside a building interior (the NPC / bed / chest stands at interior px x / y of the
@@ -544,7 +549,47 @@ function renderTalk(p: Player, t: Talk, nodeId: string, prefix = "") {
     }
     if (extra.length) t.choices.splice(t.choices.length - 1, 0, ...extra);
   }
+  // Village people: a named villager of yours greets you by its opinion (or turns away) and has gifts / requests.
+  const vc = t.role === "folk" && nodeId === "start" && t.colonistId ? colonists.get(t.colonistId) : undefined;
+  const opening = vc ? villageTalkOpening(vc) : null;
+  if (vc && opening) {
+    const more: ChoiceRt[] = villageTalkChoices(p, vc).filter((x) => !opening.refuse || x.arg === "gifts").map((x) => ({ label: x.label, action: "village", arg: x.arg, ...(x.disabled ? { disabled: x.disabled } : {}) }));
+    if (opening.refuse) t.choices = t.choices.filter((x) => x.action === "bye");
+    t.choices.splice(t.choices.length - 1, 0, ...more);
+    // Your own family still greet you as kin, after the named villager's line.
+    const kin = kinRelation(p, vc) ? "\n\n" + fill(raw, t, tier, p.clan, p) : "";
+    return sendTalk(p, t, (prefix ? prefix + "\n\n" : "") + opening.text + kin);
+  }
   sendTalk(p, t, (prefix ? prefix + "\n\n" : "") + fill(raw, t, tier, p.clan, p));
+}
+
+// Village people: the folk talk's gift / request choices (server/src/village.ts holds the rules).
+function villageTalk(p: Player, t: Talk, arg: string) {
+  const c = t.colonistId ? colonists.get(t.colonistId) : undefined;
+  if (!c) return closeTalk(p);
+  const [op, raw] = arg.split(":");
+  const r = raw && /^\d+$/.test(raw) ? villageRequestById(Number(raw)) : undefined;
+  const asChoices = (xs: { label: string; arg: string; disabled?: string }[]): ChoiceRt[] => xs.map((x) => ({ label: x.label, action: "village", arg: x.arg, ...(x.disabled ? { disabled: x.disabled } : {}) }));
+  if (op === "gifts") return sayThen(p, t, "What will you give?", asChoices(villageGiftChoices(p, c)));
+  if (op === "gift") return sayThen(p, t, villageGiveGift(p, c, raw ?? ""));
+  if (!r || r.colonistId !== c.id || r.clan !== (p.clan ?? 0)) return sayThen(p, t, `"Never mind, it's sorted now."`);
+  if (op === "ask") return sayThen(p, t, villageRequestAskText(r), asChoices([{ label: "I'll do it.", arg: `accept:${r.id}` }, { label: "Sorry, I can't right now.", arg: `decline:${r.id}` }]));
+  if (op === "accept") {
+    acceptVillageRequest(r);
+    sendJournal(p, true);
+    return sayThen(p, t, `"Thank you! I knew I could count on you." (In your journal: ${villageRequestTitle(r)})`);
+  }
+  if (op === "decline") {
+    declineVillageRequest(r);
+    sendJournal(p, true);
+    return sayThen(p, t, `"I understand. Thank you for saying so."`);
+  }
+  if (op === "deliver") {
+    const why = deliverVillageRequest(p, r);
+    sendJournal(p, true);
+    return sayThen(p, t, why ? why + "." : `"That's exactly what I needed. Thank you!"`);
+  }
+  return sayThen(p, t, "");
 }
 
 function sendTalk(p: Player, t: Talk, text: string) {
@@ -785,6 +830,8 @@ export function handleDialogueChoice(p: Player, idx: unknown) {
     case "hallGear":
     case "chestPrivate":
       return interiorFurnitureChoice(p, c.action, c.arg);
+    case "village":
+      return villageTalk(p, t, String(c.arg ?? ""));
     case "kinLevy": {
       if (!s) return closeTalk(p);
       const why = handleCallToArms(p, s, {});
@@ -1859,6 +1906,7 @@ function lifeSnapshot(p: Player): HeroLifeSnapshot {
   // Winter: out in the cold without warm clothes (a coat, or a tunic and boots from the Tailor).
   if (heroCold(p)) slow.push("Freezing: no warm clothes (slower work and walking)");
   const questMarks = questMarksFor(p.clan ?? 0);
+  const villageMarks = villageMarksFor(p.clan ?? 0), villageBubbles = villageBubblesFor(p);
   return {
     pack: life.pack,
     weight,
@@ -1881,6 +1929,8 @@ function lifeSnapshot(p: Player): HeroLifeSnapshot {
     ...(clanTownCentersOf(p).length === 0 ? { canFound: true } : {}),
     ...(family ? { family } : {}),
     ...(questMarks.length ? { questMarks } : {}),
+    ...(villageMarks.length ? { villageMarks } : {}),
+    ...(villageBubbles.length ? { villageBubbles } : {}),
     ...(!p.dead && withClan(clanOf(p), () => nearOwnStore(p, 3)) ? { atStore: true } : {}),
   };
 }

@@ -6,6 +6,7 @@ import { SPELL_COOLDOWN_SCALE, SPELLS, type SpellId, TileType, type RelationTier
 import { type ItemId, WORKER_XP_LEVELS } from "./progression.js";
 import type { CropId } from "./zones.js";
 import { TAVERN_DRINK_GOLD } from "./interiors.js";
+import type { VillageBubble } from "./village.js";
 import { ROLE_PERKS } from "./namedRoles.js";
 
 // ---- pack (carried goods) ----
@@ -524,6 +525,10 @@ export interface HeroLifeSnapshot {
   // Gap closure G7: the quest givers (mob ids) with a quest for this player's clan: one waiting to be accepted, or
   // the board has new work to ask for (the client draws a "!" over them).
   questMarks?: string[];
+  // Village people (shared/src/village.ts): your own villagers with a request waiting for you (colonist ids, a "!"),
+  // and greeting bubbles over villagers near the hero.
+  villageMarks?: string[];
+  villageBubbles?: VillageBubble[];
   // Interior fixes 2026-11-27: the hero may deposit here (goods into the stockpile, gear into the armoury).
   atStore?: boolean;
 }

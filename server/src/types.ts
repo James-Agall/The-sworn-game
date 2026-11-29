@@ -1,5 +1,6 @@
 // types.ts: Shared interfaces and type aliases for the server simulation.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
+import type { VillagerTrait } from "@colony/shared/village";
 import type { Wardrobe } from "@colony/shared/winter";
 import type { Profession } from "@colony/shared/progression";
 import type { WorkType } from "@colony/shared/work";
@@ -126,6 +127,25 @@ export interface Person {
   pinned?: boolean;
   // Winter (server/src/winter.ts): the garments this person wears (shared/src/winter.ts; missing = none, old saves).
   wardrobe?: Wardrobe;
+  // Village people (server/src/village.ts): a named villager's trait and memory of the hero (missing = not named).
+  village?: VillagerMemory;
+}
+// Village people: one named villager's opinion of its clan's hero and what moved it. Day fields are game days.
+export interface VillagerMemory {
+  trait: VillagerTrait;
+  opinion: number;
+  reasons: { d: number; text: string; day: number }[];
+  // Dawns in a row at or below VILLAGE.LEAVE_AT.
+  lowDays?: number;
+  giftDay?: number;
+  rescueDay?: number;
+  braveDay?: number;
+  braveGain?: number;
+  joinDay?: number;
+  askedDay?: number;
+  mourningUntil?: number;
+  // A thank-you greeting is due (after a rescue / a finished request).
+  thanks?: boolean;
 }
 // Village life phase 3: a villager training at a unit building (becomes `kind` there when ticksLeft hits 0).
 export interface Training {

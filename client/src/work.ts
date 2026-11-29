@@ -9,6 +9,7 @@
 import type { ClientMessage } from "@colony/shared/protocol";
 import { WORK_HELP, WORK_LABEL, WORK_PRIORITY_MAX, WORK_SHORT, WORK_TYPES, type WorkPostOption, type WorkTabRow, type WorkTabSnapshot } from "@colony/shared/work";
 import { WORK_ICON, iconImg, priorityIconUrl } from "./spriteRegistry";
+import { TRAIT_HELP, TRAIT_LABEL } from "@colony/shared/village";
 
 export interface WorkUi {
   onTab(tab: WorkTabSnapshot): void;
@@ -232,6 +233,7 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
     title.textContent = r?.name ?? cardFallback.name;
     if (!r) {
       renderWinter(undefined);
+      renderVillage(undefined);
       role.textContent = cardFallback.child ? "A child: too young to work" : "Not on the work roster (a soldier, priest or levy)";
       job.textContent = "";
       pri.replaceChildren();
@@ -248,6 +250,7 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
     role.textContent = r.role;
     job.textContent = `Doing now: ${r.job}`;
     renderWinter(r);
+    renderVillage(r);
     pri.replaceChildren();
     // Its work types by priority (off ones left out), skill after the name.
     const order = WORK_TYPES.map((t, ti) => ({ t, ti, p: r.pri[ti] })).filter((x) => x.p > 0).sort((a, b) => a.p - b.p || a.ti - b.ti);
@@ -258,6 +261,52 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
       chip.append(iconImg(priorityIconUrl(tab!.manual ? p : 0), 14), iconImg(WORK_ICON[t], 14), ` ${WORK_LABEL[t]}${r.xp[ti] > 0 ? ` (skill ${r.skill[ti]})` : ""}`);
       if (!tab!.manual) chip.firstChild?.remove();
       pri.append(chip);
+    }
+  }
+
+  // Village people: a named villager's trait, opinion of the hero (bar + word) and the last 3 reasons.
+  function renderVillage(r: WorkTabRow | undefined) {
+    const el = document.getElementById("pc-village")!;
+    el.replaceChildren();
+    const v = r?.village;
+    el.hidden = !v;
+    if (!v) return;
+    const head = document.createElement("div");
+    head.className = "pcv-head";
+    const trait = document.createElement("span");
+    trait.className = "pcv-trait";
+    trait.textContent = TRAIT_LABEL[v.trait];
+    trait.title = TRAIT_HELP[v.trait];
+    const word = document.createElement("span");
+    word.textContent = `${v.mourning ? "Mourning · " : ""}${v.word} (${v.opinion > 0 ? "+" : ""}${v.opinion})`;
+    head.append(trait, word);
+    const bar = document.createElement("div");
+    bar.className = "pcv-bar";
+    bar.title = "Opinion of you, -100 to +100";
+    const fill = document.createElement("span");
+    const half = Math.min(50, Math.abs(v.opinion) / 2);
+    fill.style.left = `${v.opinion >= 0 ? 50 : 50 - half}%`;
+    fill.style.width = `${half}%`;
+    fill.style.background = v.opinion >= 0 ? "#5a8a3a" : "#a83a2a";
+    bar.append(fill, document.createElement("i"));
+    el.append(head, bar);
+    for (const why of v.reasons) {
+      const line = document.createElement("div");
+      line.className = "pcv-reason";
+      line.textContent = why;
+      el.append(line);
+    }
+    if (!v.reasons.length) {
+      const line = document.createElement("div");
+      line.className = "pcv-reason";
+      line.textContent = "Nothing you have done has stuck with them yet.";
+      el.append(line);
+    }
+    if (v.request) {
+      const line = document.createElement("div");
+      line.className = "pcv-req";
+      line.textContent = v.request;
+      el.append(line);
     }
   }
 

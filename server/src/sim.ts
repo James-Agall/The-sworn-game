@@ -58,6 +58,7 @@ import { stepInteriorMovement, tryEnterAtDoor, updateInteriors } from "./interio
 import { minesDawn, updateMines } from "./mines.js";
 import { updateWinter } from "./winter.js";
 import { updateGroundItems } from "./groundItems.js";
+import { updateVillage, villageDawn } from "./village.js";
 
 // One simulation tick (everything the pause freezes). The testHook "fastForward" runs it in a loop.
 const HAPPINESS_EVERY_TICKS = 5;
@@ -81,6 +82,8 @@ export function stepSimulation() {
     });
     // Village life phase 2: homes, births, immigrants.
     peopleDawn();
+    // Village people: opinion drift, leaving, new requests.
+    villageDawn();
     // Forts phase D: settlement production / consumption and relation drift.
     settlementsDawn();
     // Forts phase F: fealty at relation 100, breakaways, tribute.
@@ -108,6 +111,8 @@ export function stepSimulation() {
 
   // Forts phase D2: settlement quests (expiry, defend results at dawn, the posting scan).
   updateQuests();
+  // Village people: greetings, avoiding / joining the hero, request progress (once a second).
+  updateVillage();
 
   // Clans: with several clans each clan's happiness is recomputed once a second (one map scan per clan).
   // Perf: a slow-moving score; 4 Hz is plenty (was every tick, a full map scan).
