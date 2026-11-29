@@ -26,6 +26,7 @@ import { leaveOrderGroup } from "./orders.js";
 import { isSoldierKind, troopsAtPost, unitBuildingSlots } from "./units.js";
 import { clanIdAt, clanTownCenters, forEachClan, inClan, townCentersOfClan, withClan, clanById } from "./clans.js";
 import { broadcastEvent } from "./net.js";
+import { crierAnnounce } from "./crier.js";
 import { attackerClan } from "./sites.js";
 import { sendEvent } from "./construction.js";
 import { heroKey, heroProfileFor, heroProfileOf, playerMaxHp, recomputeHeroProfile } from "./heroes.js";
@@ -175,6 +176,7 @@ export function peopleDawnForClan(force: { birth?: boolean; immigrant?: boolean;
       tc.lastBirthTick = state.cycleTick;
       st.used++;
       broadcastEvent("build", `A child is born in ${settlementLabel(tc)}: ${child.person!.name}, to ${a.person!.name} and ${b.person!.name}`);
+      crierAnnounce(state.clan.id, "birth", `A child is born in ${settlementLabel(tc)}: ${child.person!.name}, to ${a.person!.name} and ${b.person!.name}`, { subject: child.person!.name, key: `birth:${child.id}` });
       // A forced birth (test hooks / creative) is one child per settlement, as before.
       if (force.birth) break;
     }
@@ -186,6 +188,7 @@ export function peopleDawnForClan(force: { birth?: boolean; immigrant?: boolean;
     if (room) {
       const v = spawnVillager(room.tc, newPerson("immigrant"));
       broadcastEvent("build", `${v.person!.name} arrives from afar and settles in ${settlementLabel(room.tc)}`);
+      crierAnnounce(state.clan.id, "arrival", `${v.person!.name} arrives from afar and settles in ${settlementLabel(room.tc)}`, { subject: v.person!.name, key: `arrival:${v.id}` });
     }
   }
   prisonersDawnForClan();
@@ -247,7 +250,10 @@ export function rescuePrisoners(h: HearthState, attackerKey?: string) {
   withClan(clanById(clanId), () => {
     const { names, where } = admitPrisoners(n, p.x, p.y);
     const left = n - names.length;
-    if (names.length > 0) broadcastEvent("build", `Prisoners freed: ${names.join(", ")} join ${settlementLabel(where!)}`);
+    if (names.length > 0) {
+      broadcastEvent("build", `Prisoners freed: ${names.join(", ")} join ${settlementLabel(where!)}`);
+      crierAnnounce(clanId, "arrival", `Prisoners freed: ${names.join(", ")} join ${settlementLabel(where!)}`, { subject: names.join(", ") });
+    }
     if (left > 0) {
       h.prisonersWaiting = left;
       h.prisonersClan = clanId;
@@ -269,6 +275,7 @@ export function prisonersDawnForClan() {
       h.prisonersClan = undefined;
     }
     broadcastEvent("build", `Freed prisoners arrive: ${names.join(", ")} settle in ${settlementLabel(where!)}`);
+    crierAnnounce(state.clan.id, "arrival", `Freed prisoners arrive: ${names.join(", ")} settle in ${settlementLabel(where!)}`, { subject: names.join(", ") });
   }
 }
 

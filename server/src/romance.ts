@@ -16,6 +16,7 @@ import type { Colonist, Player } from "./types.js";
 import { colonists, players, state } from "./state.js";
 import { gameDay } from "./diplomacy.js";
 import { chronicle } from "./chronicle.js";
+import { crierAnnounce } from "./crier.js";
 import { clanById, clanIdAt, townCentersOfClan, withClan } from "./clans.js";
 import { anchorOfTile, ownerAt, placedFootprint, tileIndex } from "./tiles.js";
 import { tileIndicesOf } from "./chunks.js";
@@ -360,6 +361,7 @@ export function updateRomance() {
         : `${w.names[0]} and ${w.names[1]} are wed at ${placeName(w)}, with ${guests} family and friends.`;
       chronicle("village", text, { x: w.tx, y: w.ty });
       toClan(w.clan, text.replace(/\.$/, ""));
+      if (!w.hero) crierAnnounce(w.clan, "wedding", `${w.names[0]} and ${w.names[1]} are wed at ${placeName(w)}`, { subject: `${w.names[0]} and ${w.names[1]}`, key: `wed:${w.couple.join("+")}`, at: { x: w.tx, y: w.ty } });
       for (const c of couple) say(c!, "♥");
       if (w.inside) refreshInteriorView();
       continue;

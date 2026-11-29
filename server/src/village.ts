@@ -27,6 +27,7 @@ import { releaseResourceReservation } from "./economy.js";
 import { leaveOrderGroup, rallyUnit } from "./orders.js";
 import { structureHp } from "./combat.js";
 import { broadcastEvent } from "./net.js";
+import { crierAnnounce } from "./crier.js";
 import { sendEvent } from "./construction.js";
 import { itemCount, takeItem } from "./progression.js";
 import { gainSkill, lifeOf } from "./herolife.js";
@@ -587,6 +588,7 @@ export function leaveColony(c: Colonist) {
   for (const r of villageRequests.filter((x) => x.colonistId === c.id)) closeRequest(r, "dropped");
   chronicle("village", `${name} has left the colony, saying they could no longer bear its hero.`, tileOf(c));
   broadcastEvent("death", `${name} has left the colony`);
+  crierAnnounce(c.clan ?? 0, "leaving", `${name} has left the colony`, { subject: name, key: `leaving:${c.id}`, at: tileOf(c) });
 }
 
 // ---- requests ----

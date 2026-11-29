@@ -593,6 +593,16 @@
       .event-toast.event-milestone { border-left-color: #b07d12; font-weight: 600; }
       .event-toast.event-boss { border-left-color: var(--seal); font-weight: 600; }
       .event-toast.event-morale { border-left-color: #ffb02e; font-weight: 600; }
+      /* Town crier (CRIER-2026-11-29.md): a proclamation, set apart from the system toasts; wraps long news. */
+      .event-toast.event-crier {
+        border: 2px double var(--wood-dark);
+        border-left: 4px solid #7a4a12;
+        font-style: italic;
+        white-space: normal;
+        max-width: 460px;
+        line-height: 1.3;
+      }
+      body.hide-crier .event-toast.event-crier { display: none; }
 
       /* Goal tracker: a small parchment card under the control buttons (top-right); it slides left of
          the Build panel while that's open, like the minimap. Flashes gold when a goal completes. */
@@ -1783,6 +1793,7 @@
           <div class="menu-section">Display</div>
           <label class="menu-setting"><span>Show minimap</span><input type="checkbox" id="set-minimap" checked /></label>
           <label class="menu-setting"><span>Show event notifications</span><input type="checkbox" id="set-events" checked /></label>
+          <label class="menu-setting" title="The town crier's calls (raids, births, deaths, weddings, rulings). The Chronicle keeps them either way"><span>Town crier calls</span><input type="checkbox" id="set-crier" checked /></label>
           <label class="menu-setting" title="Close top-down camera locked on your hero (off: the older, wider tactical camera). Applies after a reload"><span>Close adventure camera</span><input type="checkbox" id="set-adventure-cam" checked /></label>
           <label class="menu-setting" title="Start each game in the bird's-eye strategy view (Tab toggles). Applies after a reload"><span>Start in strategy view</span><input type="checkbox" id="set-start-strategy" /></label>
           <div class="menu-section">Sound</div>

@@ -60,6 +60,7 @@ import { restoreWagons, wagonsForSave } from "./wagons.js";
 import { restoreWarbands, warbandsForSave } from "./warbands.js";
 import { restoreThreat, threatForSave } from "./threat.js";
 import { prowlersForSave, restoreProwlers } from "./prowlers.js";
+import { crierForSave, restoreCrier } from "./crier.js";
 import { abstractForSave, clearAbstractWorld, restoreAbstract } from "./abstract.js";
 import { evaluateGoals } from "./goals.js";
 import { playerMaxHp, resetEquipment, restoreHeroProfiles, serializeHeroProfiles } from "./heroes.js";
@@ -349,6 +350,9 @@ function snapshotWorldInner(diffLayer: boolean) {
     // start their threat at their current power and get packs from the spawner).
     threat: threatForSave() as ReturnType<typeof threatForSave> | undefined,
     prowlers: prowlersForSave() as ReturnType<typeof prowlersForSave> | undefined,
+    // Town crier (CRIER-2026-11-29.md): waiting calls, today's news, dedupe keys, the threat level last called
+    // (optional: older saves start with a quiet crier).
+    crier: crierForSave() as ReturnType<typeof crierForSave> | undefined,
     // World streaming phase 3: COLD chunk records (animal counts, since ticks); optional.
     abstractWorld: abstractForSave() as ReturnType<typeof abstractForSave> | undefined,
     // World streaming phase 5: the chronicle and each profile's read mark (optional).
@@ -616,6 +620,7 @@ function applyWorldInner(s: WorldState) {
   // Difficulty scaling: after the mobs (prowler members are saved mobs) and the clans.
   restoreProwlers(s.prowlers);
   restoreThreat(s.threat);
+  restoreCrier(s.crier);
   // World streaming phase 3: after the mobs / wildlife (saves without it: no COLD records).
   restoreAbstract(s.abstractWorld);
   restoreChronicle(s.chronicle);
