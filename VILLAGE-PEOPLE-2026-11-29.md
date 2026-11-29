@@ -96,3 +96,107 @@ gift of goods to the stores (6 fruit / 6 meat / 8 grain), or (1 in 4) a lesson: 
 villager's job (speech when none). Always + opinion.
 
 Tuning numbers: shared/src/village.ts `VILLAGE` (one block).
+
+## What was built
+
+Both features, as designed above. Differences from the plan, found while building:
+- **Named villagers are civilians** (the people the person card shows): soldiers are never newly named. A named
+  villager keeps its memory if it later trains as a soldier or is levied.
+- **The notice board is the journal.** Offered requests appear under Journal (J) > Stories > New leads with
+  "Accept this favour" / "Decline politely"; the asker also shows a gold "!" and offers the request when you talk to
+  them (E). No new Town Center panel was added: the colony has no notice-board tile of its own (the `TownQuestBoard`
+  tile belongs to NPC towns), and the journal already does the job with progress, tracking and the map marker.
+- **Left out** (not in the code, so not faked): taxes / rations (your colony has neither lever; only vassal tribute
+  exists) and rescue / escort requests (no clean escort mechanic for your own people; nobody can be "in the mine").
+- The "!" stays visible above a greeting bubble.
+
+### Numbers (shared/src/village.ts `VILLAGE`)
+As in the design table. Words: Devoted 60+, Friendly 20+, Neutral above -20, Wary above -60, Resentful -60 and below.
+Avoid -40, join 60 (brave, 45 s, once a day), leave -75 at 3 dawns in a row. Requests: max 3 open, 60% chance a
+dawn, 3-day cooldown per asker, 2 days to answer; fetch / hunt / repair 3 days, camp 5. Rewards: fetch 15 gold,
+hunt 25, camp 40, repair 10, or goods (6 fruit / 6 meat / 8 grain), or +25 XP in a hero skill tied to their job.
+
+### Files
+- `shared/src/village.ts` (new; export `@colony/shared/village`): traits, words, views, the tuning block.
+- `server/src/village.ts` (new): naming, opinion + gossip, deed hooks, greetings / avoid / join / leave, requests,
+  talk / journal / snapshot views, save / load.
+- Hooks: `server/src/combat.ts` (kills, deaths, buildings destroyed), `construction.ts` (Church finished),
+  `sim.ts` (once a second + dawn), `saves.ts` (`village` save field + reset), `herolife.ts` (folk talk: greeting,
+  gifts, requests; `villageMarks` / `villageBubbles` in the hero snapshot), `work.ts` (`WorkTabRow.village`),
+  `story.ts` (journal entries + actions), `testhooks.ts` (`village` hook), `types.ts` (`Person.village`).
+- Shared types: `shared/src/herolife.ts` (snapshot fields), `shared/src/work.ts` (`village` row field),
+  `shared/src/protocol.ts` (chronicle kind `village`).
+- Client: `client/src/game/villageMarks.ts` (new: "!" + bubbles, Pixi Text / Graphics), `client/src/work.ts` +
+  `client/index.html` (person card section), `client/src/main.ts` (three hook lines).
+- Tests: `server/village-people-regression.mts` + `server/village-people-test.mjs`; `client/village-smoke.mjs`.
+
+## Tests (actual results, 2026-11-29)
+
+- `npm test -- village-people`: **PASS, 97 checks** (A naming, B gifts, C rescue / brave, D losses / Church /
+  family, E gossip, F drift / avoid / join / leave, G requests: generation, cap, deadline, hunt, fetch from pack +
+  stores, bread from the stores, repair, clearCamp, decline / fail / ignore / give up with trait weights, journal,
+  marks, H talk + the real `damageMob` hook, I save / load round trip and saves without the new fields).
+- `server tsc --noEmit` and `client tsc --noEmit`: clean.
+- Headless browser smoke `node client/village-smoke.mjs --out <scratch> --port 32460`: **14/14 PASS**, no page errors
+  (`docs/village/smoke-result.json`).
+- Related suites (`npm test -- villager named save-load quests interactions smoke heir happiness settlement-pop
+  town-center work-priorities building-damage upgrades-church village adventure-experience`): see the baseline
+  comparison below.
+
+## Screenshots (docs/village/)
+- `1-world-greeting-and-request-mark.png`: "Well met." over a friendly villager, a gold "!" over one with a request.
+- `2-person-card.png` (+ `2b-person-card-full.png`): trait (Brave, hover: what it means), opinion bar, "Friendly (+23)", last 3 reasons.
+- `3-journal-new-lead.png`: the request under New leads with Accept / Decline and its reward.
+- `4-journal-active.png`: accepted: "In progress · 0/3 killed; 3 days left", Give up, Track, Show on map.
+- `5-tracked-request.png`: the tracked request in the objective tracker with the distance to its marker.
+
+### Related suites: branch vs. the base commit (81ea751, play-build)
+| Suite | This branch | Base 81ea751 |
+| --- | --- | --- |
+| village-people (new) | PASS (97) | - |
+| adventure-experience, building-damage, happiness-militia-tavern, heir-epitaph, interactions, interior-interactions-wire, named-roles, smoke, work-priorities | PASS | not re-run |
+| save-load | 1st run FAIL ("construction site pending before save (0)"), re-run PASS | PASS |
+| quests | FAIL 4 of 5 runs, PASS 1 | FAIL 1 of 4 runs, PASS 3 |
+| settlement-pop | FAIL (Keep checks) | FAIL (Keep check) |
+| town-center | FAIL ((e) friendly fire) | FAIL ((e) friendly fire) |
+| upgrades-church | FAIL ((a) wood +3, (e) friendly fire / bishop) | FAIL ((houses), (a) wood +3, (e) friendly fire) |
+| villager-talk | FAIL (hub option "about yourself" missing) | FAIL (same line) |
+
+The quests failures on both sides are the same random-stamping lines ("stamped tile N at x,y is in the way",
+"C posted: no camp within 60 tiles"): the test stamps forts at random spots and sometimes they overlap. The village
+code does not touch quests.ts, stamping or camps. settlement-pop, town-center, upgrades-church and villager-talk fail
+on the base commit too (same checks), so they are pre-existing.
+
+## Manual checklist for James (about 10 minutes)
+
+Run this branch on private ports with a scratch save dir (never touches :8080 or your saves):
+
+```bash
+cd ~/projects/the-sworn-game-village
+SAVE=$(mktemp -d); echo "saves in $SAVE"
+(cd server && PORT=32100 COLONY_SAVE_DIR=$SAVE npx tsx src/index.ts) &
+(cd client && VITE_SERVER_URL=ws://localhost:32100 npx vite --port 32101 --strictPort)
+```
+Open **http://localhost:32101/** and start a new (normal) game. Stop with Ctrl+C, then `kill %1` for the server.
+
+1. Walk past your villagers: short greeting bubbles ("Good day to you!", "Morning.") over some of them, at most
+   once a minute each.
+2. Click a villager (not a soldier): the person card has a new block: trait (hover it for what it means), an opinion
+   bar with a word (Neutral at first) and "Nothing you have done has stuck with them yet."
+3. Press E next to them: the greeting names their trait and mood; "Give a gift..." gives 10 gold or 3 of a pack good
+   (greedy villagers love gold, devout ones barely care). The card shows "+12 you gave them 10 gold" etc.
+4. After a dawn or two, a gold "!" over someone: talk to them ("What's troubling you?"), or open Journal (J) >
+   Stories > New leads. Accept one: it moves to Active with progress, days left and "Track objective" (map marker).
+5. Hunt request: kill 3 raiders / beasts near the Town Center: a toast thanks you, gold or goods arrive, their card
+   shows "+20 you did what they asked". Decline one: a small "-3".
+6. In a night raid, kill a raider that is attacking a villager: "+12 you saved them..." and a "Thank you" bubble next
+   time you pass; the Chronicle lists it.
+7. Optional, slower: let a request run out (fail, -15) or leave an offer unanswered for 2 days (ignored, -6).
+
+Things to judge by eye: are the bubbles too chatty / too small, is the "!" readable, is the card block clear.
+
+## Open issues
+- Joining fights (brave + Devoted) and leaving the colony (-75 for 3 dawns) are covered by the regression test but
+  take long play to reach by hand.
+- Opinion is of the clan's hero(es) together (one hero in solo play). With several heroes in one clan, they share it.
+- The greeting cooldown and bubble length (60 s / 4 s) are first guesses.
