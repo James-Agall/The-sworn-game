@@ -375,7 +375,8 @@ export function peopleSnapshot() {
     else if (c.training) out.training++;
     else out.free++;
   }
-  for (const q of respawnQueue) if (!q.hero && (q.clan ?? clanIdAt(q.tx, q.ty)) === state.clan.id) out.vacancies++;
+  // NPC-owned tiles (other settlements' posts) are never the colony's vacancies.
+  for (const q of respawnQueue) if (!q.hero && ownerAt(tileIndex(q.tx, q.ty)) === 0 && (q.clan ?? clanIdAt(q.tx, q.ty)) === state.clan.id) out.vacancies++;
   return out;
 }
 

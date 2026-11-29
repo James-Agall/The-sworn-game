@@ -33,7 +33,7 @@ import {
 import { progressForSave, resetProgressCache, restoreProgress } from "./progression.js";
 import { resetWinterState } from "./winter.js";
 import { markTileRegistryStale, setTile, streamingOn, tileIndicesOf } from "./chunks.js";
-import { clearOwners, isNightNow, resourceKey, tileIndex } from "./tiles.js";
+import { clearOwners, isNightNow, ownerAt, resourceKey, tileIndex } from "./tiles.js";
 import { initialStock, markFarmFieldsDirty, newFarmPlot } from "./economy.js";
 import { topUpBarnFarmers } from "./construction.js";
 import {
@@ -559,7 +559,6 @@ function applyWorldInner(s: WorldState) {
   refill(buildingHp, s.buildingHp ?? []);
   refill(repairPaid, s.repairPaid ?? []);
   migrateArcherTowers();
-  migrateFarmLabour();
   repairQueue.length = 0;
   repairQueue.push(...(s.repairQueue ?? []));
   state.buildingTargetsDirty = true;
@@ -593,6 +592,8 @@ function applyWorldInner(s: WorldState) {
   for (let i = 0; i + 1 < owners.length; i += 2) if (owners[i] < state.tiles.length && owners[i + 1] > 0) tileOwner.set(owners[i], owners[i + 1]);
   // Forts phase B: stamped forts (saves without them have none). After the owners (site numbers).
   restoreSites(s.sites);
+  // After the owners (2026-11-29): Barn top-ups skip NPC-owned Barns (see migrateFarmLabour).
+  migrateFarmLabour();
   migrateNeutralSpriteHomes();
   // Region worlds already resolved their footprints at generation time.
   if(!s.regionPlan)expandKeepFootprints();
@@ -662,7 +663,15 @@ export function migrateFarmLabour() {
     const key = resourceKey(i % state.WORLD_TILES_X, Math.floor(i / state.WORLD_TILES_X));
     if (!farmPlots.has(key)) farmPlots.set(key, newFarmPlot("hemp"));
   }
+  // 2026-11-29: only the clans' own Barns. NPC settlements' Barns (owned tiles) are not staffed by the colony; they
+  // used to queue ~2 farmer vacancies each on every load (574 phantom "open posts" on a 1024 map). Vacancies an
+  // older load left on owned tiles are dropped.
+  for (let k = respawnQueue.length - 1; k >= 0; k--) {
+    const q = respawnQueue[k];
+    if (!q.hero && ownerAt(tileIndex(q.tx, q.ty)) !== 0) respawnQueue.splice(k, 1);
+  }
   for (const i of tileIndicesOf(TileType.BarnPost)) {
+    if (ownerAt(i) !== 0) continue;
     const x = i % state.WORLD_TILES_X;
     const y = Math.floor(i / state.WORLD_TILES_X);
     withClan(clanById(clanIdAt(x, y)), () => topUpBarnFarmers(x, y));
