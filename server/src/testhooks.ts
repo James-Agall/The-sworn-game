@@ -18,7 +18,7 @@ import { tileIndicesOf } from "./chunks.js";
 import { pathSearchStats } from "./pathfinding.js";
 import { auditTileRegistry, chunkStateAtPixel, chunkStateOf, chunkStateSummary, pathCacheStats, resetChunkStates, setTile, updateChunkStates } from "./chunks.js";
 import { clanById, clanIdAt, clanOf, withClan } from "./clans.js";
-import { threatSnapshot } from "./threat.js";
+import { threatInfo, threatSnapshot } from "./threat.js";
 import { prowlPacks } from "./prowlers.js";
 import { auditWorld } from "./abstract.js";
 import { currentWorldSeed, dropBaseCache } from "./worldbase.js";
@@ -198,6 +198,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
         range: m.range,
         bodyRadius: mobBodyRadius(m),
         rolledScale: rollMobSize(m.kind, m.id),
+        captain: m.captain ?? false,
         regimentId: m.regimentId ?? null,
         raidClan: m.raidClan ?? null,
         tactic: m.tactic ?? null,
@@ -421,7 +422,8 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     reply({ enabled: state.testProwlersEnabled });
   } else if (msg.op === "threat") {
     // Difficulty scaling: the player's clan's threat snapshot and the prowler packs.
-    reply({ threat: withClan(clanById(player.clan ?? 0), () => threatSnapshot()), packs: prowlPacks() });
+    const clan = clanById(player.clan ?? 0);
+    reply({ threat: withClan(clan, () => threatSnapshot()), info: withClan(clan, () => threatInfo()), packs: prowlPacks() });
   } else if (msg.op === "spawnWarband") {
     // Forts phase G: {faction?: "bandit" | "orc", x0?, y0? (camp top-left), atX?, atY? (spawn tile), size?}.
     const at = typeof msg.atX === "number" && typeof msg.atY === "number" ? { x: Math.floor(msg.atX), y: Math.floor(msg.atY) } : undefined;
