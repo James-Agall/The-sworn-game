@@ -105,12 +105,13 @@ export function memoryOf(c: Colonist | undefined): VillagerMemory | undefined {
   return c?.person?.village;
 }
 
-// Fill each clan's named villagers up to NAMED_MAX: earliest arrivals first (start people, then by birth tick, then id).
+// Fill each clan's named villagers up to NAMED_MAX from its adult civilians: earliest arrivals first (start people, then by birth tick, then id).
 // Trait: the least used among the clan's named, ties broken by the id's hash.
 export function ensureNamedVillagers() {
   const byClan = new Map<number, { named: Colonist[]; free: Colonist[] }>();
   for (const c of colonists.values()) {
-    if (!canBeNamed(c)) continue;
+    // Already named: counts (whatever its job now). New names: civilians only (the person card's people).
+    if (!(c.person?.village && c.hp > 0) && !(canBeNamed(c) && isCivilianKind(c.kind))) continue;
     const clan = c.clan ?? 0;
     let g = byClan.get(clan);
     if (!g) byClan.set(clan, (g = { named: [], free: [] }));

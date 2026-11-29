@@ -118,6 +118,9 @@ ok(/Needs 3/.test(V.giftBlock(hero, g2, "fruit")), "B: a goods gift needs 3 in t
 freshWorld();
 const rescueFolk = [person(TCX, TCY + 3), person(TCX + 20, TCY + 3), person(TCX + 3, TCY + 3)];
 V.ensureNamedVillagers();
+const soldier = person(TCX - 3, TCY + 3, "militia");
+V.ensureNamedVillagers();
+ok(!soldier.person!.village && V.namedVillagers(0).length === 3, "A: soldiers are not named (only civilians, the person card's people)");
 const [r1, far, br] = rescueFolk;
 for (const c of rescueFolk) fresh(c);
 setTrait(r1, "greedy"); setTrait(far, "greedy"); setTrait(br, "brave");
