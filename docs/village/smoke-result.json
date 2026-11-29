@@ -1,5 +1,5 @@
 {
- "when": "2026-11-29T10:35:31.473Z",
+ "when": "2026-11-29T10:50:51.093Z",
  "results": [
   {
    "ok": true,
@@ -7,7 +7,7 @@
   },
   {
    "ok": true,
-   "what": "named villagers: Piers (greedy), Quinn (gossip), Una (greedy), Orla (devout), Una (devout), Rowan (brave), Yara (gossip), Jory (brave), Cuthbert (greedy), Cuthbert (gossip), Jory (brave), Quinn (greedy), Cora (brave), Cora (devout), Edda (devout), Bess (gossip)"
+   "what": "named villagers: Piers (greedy), Quinn (devout), Una (greedy), Orla (gossip), Una (devout), Rowan (greedy), Yara (gossip), Jory (gossip), Cuthbert (devout), Cuthbert (brave), Dora (devout), Una (brave), Wat (gossip), Hal (brave), Ada (brave), Quinn (greedy)"
   },
   {
    "ok": true,
@@ -19,7 +19,7 @@
   },
   {
    "ok": true,
-   "what": "a greeting bubble came with the hero snapshot ([{\"id\":\"659c7e2d-e3f0-482e-b735-e881692a2831\",\"text\":\"Hm. Hello.\"},{\"id\":\"595ae783-7142-47c3-86a4-9d79688b30fd\",\"text\":\"Hm. Hello.\"},{\"id\":\"9dacd640-bfd0-458b-893f-df5854c64a26\",\"text\":\"Morning.\"},{\"id\":\"6259c414-559b-4e73-8b35-d8588ca25fcd\",\"text\":\"Morning.\"},{\"id\":\"a302d286-5ba5-4046-a957-94cecd047b20\",\"text\":\"Busy, sorry.\"},{\"id\":\"07624496-7b97-4e5e-a785-731e99611029\",\"text\":\"Morning.\"},{\"id\":\"aed544f5-589a-4786-9757-dddfc07e98bb\",\"text\":\"Fine weather for it.\"},{\"id\":\"ecac1db8-0282-4d26-87dd-7738bfae74ed\",\"text\":\"Hm. Hello.\"}])"
+   "what": "a greeting bubble came with the hero snapshot ([{\"id\":\"a62928e2-7f38-48bd-9b9e-b50f7f9eeb78\",\"text\":\"Well met.\"},{\"id\":\"1d994eed-d8ed-4239-b902-18c90b8e4b29\",\"text\":\"Busy, sorry.\"},{\"id\":\"bd5998c0-7ac8-4848-803a-d3d64f14ea50\",\"text\":\"Hm. Hello.\"},{\"id\":\"51a2879b-5993-4ca3-a34d-8f274a18f613\",\"text\":\"Busy, sorry.\"},{\"id\":\"a1ed3761-d3b0-4e6e-9e54-28818f61e841\",\"text\":\"Hm. Hello.\"},{\"id\":\"4a86c07c-9deb-4c18-a457-4da5b377af10\",\"text\":\"Busy, sorry.\"}])"
   },
   {
    "ok": true,
@@ -31,7 +31,7 @@
   },
   {
    "ok": true,
-   "what": "card shows trait and opinion word: \"Quinn\\n×\\nFree villager\\nDoing now: Idle\\nNeeds warm clothes\\nWears: nothing warm\\nGossip\\nFriendly (+23)\\n+5 heard from Bram: you saved them from a wolf\\n+6 you gave them 10 gold\\n+12 you saved them from a wolf\\nFriends: Orla\\nRivals: Una\\n Building Farming Woodcutting Mining Hunting Cooking Crafting Animals\\nAssign to... Work tab\""
+   "what": "card shows trait and opinion word: \"Quinn\\n×\\nFree villager\\nDoing now: Idle\\nNeeds warm clothes\\nWears: nothing warm\\nDevout\\nFriendly (+23)\\n+5 heard from Bram: you saved them from a wolf\\n+6 you gave them 10 gold\\n+12 you saved them from a wolf\\nSweetheart: Orla\\nFriends: Orla\\nRivals: Una\\n Building Farming Woodcutting Mining Hunting Cooking Crafting Animals\\nAssign to... Work tab\""
   },
   {
    "ok": true,
@@ -40,6 +40,10 @@
   {
    "ok": true,
    "what": "card lists friends and rivals (Orla / Una)"
+  },
+  {
+   "ok": true,
+   "what": "card shows the sweetheart (Orla)"
   },
   {
    "ok": true,

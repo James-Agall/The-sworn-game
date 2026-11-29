@@ -251,3 +251,93 @@ Things to judge by eye: are the bubbles too chatty / too small, is the "!" reada
 - adventure-experience, building-damage, happiness-militia-tavern, heir-epitaph, interactions,
   interior-interactions-wire, named-roles, smoke and work-priorities: PASS. save-load failed once with the known
   flaky line, then passed 4 of 4.
+
+---
+
+# Romance and weddings (James's addition)
+
+Built on the existing family links; there is no parallel system. `Person.spouse` / `partner` / `parents` and
+family.ts courtship are reused. New code: `server/src/romance.ts`. Tuning: shared/src/village.ts `VILLAGE`
+(ROMANCE_* / WEDDING_* / COURT_* / SPOUSE_*).
+
+### Villager romance (checked once a dawn: `romanceDawn`)
+- **Sweethearts.** Best friends who are unwed adults, not kin, with a bond of 50+, may become sweethearts. The
+  chance is 0.35 × trait compatibility × colony mood. Compatibility comes from `pairFactor` clamped to 0..1, so two
+  greedy villagers never fall for each other. Mood is happiness / 100, at least 0.3. A "♥" appears over both and
+  the chronicle records it.
+- **Time together.** Sweethearts and spouses gain +1 bond on each slow pass. At dusk a free villager walks to a
+  tile beside its sweetheart or spouse (hooked into `updateVillager`'s existing dusk behaviour), and a couple
+  standing together shows a "♥" now and then.
+- **Rivals in love.** If someone's best friend is already spoken for, they and that person's sweetheart or spouse
+  become rivals (-35), with a chronicle line.
+- **Marriage.** Sweethearts for 2+ days, with a bond of 70+ and colony happiness of 30+, get a wedding (below). At
+  the ceremony they are married both ways (`Person.spouse`) and become each other's `partner`. Any old birth
+  partners are let go. They share a home: one moves into the other's house if it has room (House 1, Big house 3,
+  Level-2 house 5); otherwise each keeps their own.
+- **Children: the existing birth path, no new population rule.** people.ts `settlementCouples` now keeps villager
+  spouses as a couple (it used to skip anyone with `spouse`, which meant only the hero's spouse) and pairs
+  sweethearts with each other before the old arbitrary pairing of singles. Births, chances, cooldowns and food
+  rules are unchanged.
+- **Breakups (rare).** Sweethearts part if their bond falls under 25. Spouses at -20 or worse for 3 dawns in a row
+  separate (spouse and partner links cleared).
+- **Widowing.** When a spouse or sweetheart dies, the survivor's links are cleared and the existing mourning
+  applies (family death opinion; a sweetheart counts as family for grief). The chronicle says "X is widowed".
+
+### Weddings
+- **Where.** The colony's nearest Church (`ChurchPost`, which has the "church" interior). With no Church, the
+  Town Center, which has the "hall" interior. Both have interiors, so the "gather at the door" fallback only
+  applies to a building without one. Only the colony's own Church counts; Saint Wren's Abbey does not.
+- **Who.** The couple, their family and their friends, at most 10. They walk to the building's door through the
+  real `updateColonist`, via a hook before any job AI. Once there they are inside: hidden in the world (drawn as
+  sheltered) and bound as NPCs in the interior. The couple stands by the altar and the guests take the seats. The
+  hero can walk in and watch.
+- **Order of events.**
+  1. The clan gets a toast ("X and Y are to be married at the Church of Ashford: you are invited (walk in to
+     watch)"). The hero is invited if kin or either of the couple is Friendly or better.
+  2. The ceremony starts when everyone has arrived, or after 60 s.
+  3. The marriage is applied, and the chronicle and a toast name the place ("are wed at the Church of Ashford,
+     with 3 family and friends"). Hearts appear over the couple.
+  4. After 30 s everyone is released and their own job AI resumes. If the hero attended (inside, or within 4 tiles
+     of the door), the couple gives +5.
+- **Saving.** A wedding under way is saved in `village.weddings` and resumes after a load.
+
+### Hero romance (family.ts courtship of one of your own people)
+- Courting needs the person to be Friendly (20+), and a proposal needs 40+. The disabled choices say why
+  ("Leof is not fond enough of you (Neutral; needs 20+)"), and the server checks again.
+- Spending time gives +1 courtship (+2 when Devoted) and +2 opinion. A gift counts by trait:
+  - greedy: +3 courtship, +6 opinion
+  - devout: +1 courtship, +2 opinion
+  - other traits: +2 courtship, +4 opinion
+- Marrying (the existing priest ceremony): the spouse +15, their family +5. Their family and friends gather at
+  the Church (or the hall) for a celebration that is recorded in the chronicle.
+- A spouse not spoken to for 2 days loses 4 opinion each dawn ("you have neglected them"); any talk resets the
+  clock. Parting ways: the spouse -40, their family -10. Deeds also spread to the spouse's friends (and inverted
+  to rivals) through the normal opinion spread.
+- The person card shows "Sweetheart: X" (a link) and "♥ Married to you".
+
+### Tests (actual results)
+- `npm test -- romance`: **PASS, 57 checks**:
+  - S: forming, greedy pairs and siblings never, the dice, rival suitors
+  - W: a Church wedding through real `updateColonist` steps. Guests walk to the door and are inside; the hero
+    enters the church interior and sees the couple and guests; married both ways with partners; shared home;
+    chronicle and toast name the Church; guests stay put during the ceremony; afterwards nobody is inside, the
+    interior is cleared, and the woodcutter goes back to its trees
+  - T: no Church, so the Town Center hall (guests inside the hall interior)
+  - B: breakup, separation, widowing, a child born to a married couple through the existing birth path,
+    sweethearts paired by the couples rule, dusk walk to the spouse, hearts
+  - H: courtship gated by opinion, trait gifts, the proposal threshold, marriage reactions, the hero's wedding
+    gathering, spouse neglect and reset, parting ways
+  - I: a wedding under way and sweethearts both survive save / load
+  - P: `romanceDawn` over 200 villagers takes 0.67 ms and forms 100 couples (it runs once a day)
+- `npm test -- village-people`: PASS, 115 checks. server and client `tsc`: clean. Browser smoke: 17/17, adding the
+  sweetheart on the card.
+- Related suites, all PASS (16/16): adventure-experience, happiness-militia-tavern, heir-epitaph, hero-test,
+  interactions, interior-drops, interior-interactions-wire, interior-refresh, interiors, named-roles, romance,
+  save-load, settlement-pop, smoke, village-people, work-priorities.
+
+### Manual check for James (add to the checklist above)
+- Romance takes in-game days. To see a wedding quickly in your private test game: build a Church, then wait for
+  two villagers who work together to become friends and then sweethearts ("♥" plus a chronicle line). A
+  wedding follows a couple of days later: watch for the toast, walk into the Church and see them inside.
+- Court one of your own people: the "Spend time" choice stays disabled until they are Friendly toward you, so
+  give gifts or do them favours first.

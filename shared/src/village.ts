@@ -121,7 +121,52 @@ export const VILLAGE = {
   HUNT_KILLS: 3,
   CAMP_RANGE_TILES: 45,
   SKILL_REWARD_XP: 25,
+  // ---- romance (villagers): checked once a dawn ----
+  // Best friends, both unwed adults and not kin, with a bond of ROMANCE_MIN_BOND+: a ROMANCE_CHANCE roll x the pair's
+  // compatibility (pairFactor, 0..1) x the colony's mood (happiness / 100, at least 0.3) makes them sweethearts.
+  ROMANCE_MIN_BOND: 50,
+  ROMANCE_CHANCE: 0.35,
+  // Sweethearts (and spouses) grow closer on each slow pass (time together).
+  COUPLE_BOND_PER_PASS: 1,
+  // Sweethearts for SWEETHEART_DAYS+ with a bond of MARRY_BOND+ and colony happiness MARRY_MIN_HAPPINESS+ wed.
+  SWEETHEART_DAYS: 2,
+  MARRY_BOND: 70,
+  MARRY_MIN_HAPPINESS: 30,
+  // Breakups: sweethearts whose bond falls under BREAKUP_BOND part; spouses at DIVORCE_BOND or worse for DIVORCE_DAYS
+  // dawns separate.
+  BREAKUP_BOND: 25,
+  DIVORCE_BOND: -20,
+  DIVORCE_DAYS: 3,
+  // A second suitor of someone already spoken for: the two suitors' bond moves by LOVE_RIVAL_BOND (rivals in love).
+  LOVE_RIVAL_BOND: -35,
+  // Weddings: the couple, their family and friends (at most WEDDING_GUESTS) walk to the colony's Church (inside its
+  // interior; no Church: the Town Center hall), gather for up to WEDDING_GATHER_SECONDS, the ceremony takes
+  // WEDDING_CEREMONY_SECONDS, then everyone goes back to work. Hero attending: +WEDDING_HERO_OPINION from the couple.
+  WEDDING_GUESTS: 10,
+  WEDDING_GATHER_SECONDS: 60,
+  WEDDING_CEREMONY_SECONDS: 30,
+  WEDDING_ARRIVE_TILES: 1.5,
+  WEDDING_HERO_OPINION: 5,
+  // Evenings: at dusk a free villager walks over to its sweetheart / spouse (within COUPLE_EVENING_TILES).
+  COUPLE_EVENING_TILES: 25,
+  // ---- hero romance (family.ts courtship of one of your own people) ----
+  COURT_MIN_OPINION: 20,
+  PROPOSE_MIN_OPINION: 40,
+  // Courtship points per "spend time" (+1 more when Devoted) and per gift by trait (default 2, family.ts's old value).
+  COURT_GIFT_POINTS: { greedy: 3, devout: 1, brave: 2, gossip: 2 } as Record<VillagerTrait, number>,
+  COURT_TIME_OPINION: 2,
+  COURT_GIFT_OPINION: { greedy: 6, devout: 2, brave: 4, gossip: 4 } as Record<VillagerTrait, number>,
+  // Marriage to the hero: the spouse +MARRIED_HERO_OPINION, their family +MARRIED_HERO_KIN_OPINION; parting ways:
+  // PARTED_HERO_OPINION / PARTED_HERO_KIN_OPINION. Not spoken to for SPOUSE_NEGLECT_DAYS: SPOUSE_NEGLECT_OPINION a dawn.
+  MARRIED_HERO_OPINION: 15,
+  MARRIED_HERO_KIN_OPINION: 5,
+  PARTED_HERO_OPINION: -40,
+  PARTED_HERO_KIN_OPINION: -10,
+  SPOUSE_NEGLECT_DAYS: 2,
+  SPOUSE_NEGLECT_OPINION: -4,
 } as const;
+// Romance compatibility from the traits (0..1): pairFactor clamped (greedy + greedy never fall for each other).
+export const romanceCompat = (a: VillagerTrait, b: VillagerTrait) => Math.max(0, Math.min(1, pairFactor(a, b)));
 
 export const REQUEST_DAYS: Record<VillageRequestKind, number> = { fetch: 3, hunt: 3, clearCamp: 5, repair: 3 };
 export const REQUEST_GOLD: Record<VillageRequestKind, number> = { fetch: 15, hunt: 25, clearCamp: 40, repair: 10 };
@@ -179,6 +224,9 @@ export interface VillagerView {
   family?: PersonLink[];
   friends?: PersonLink[];
   rivals?: PersonLink[];
+  // Romance: their sweetheart, or "married to you" (the hero).
+  sweetheart?: PersonLink;
+  heroSpouse?: boolean;
 }
 export interface PersonLink {
   id: string;

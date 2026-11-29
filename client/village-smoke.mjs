@@ -151,6 +151,7 @@ await hook("village", { opinion: { id: a.id, d: 5, text: "heard from Bram: you s
 const [, , fr, rv] = v.named.filter((n) => n.kind === "villager");
 await hook("village", { bond: { a: a.id, b: fr.id, d: 60 } });
 await hook("village", { bond: { a: a.id, b: rv.id, d: -45 } });
+await hook("village", { sweethearts: { a: a.id, b: fr.id } });
 v = await hook("village", { post: { id: b.id, kind: "hunt" } });
 check(v.posted && v.posted.kind === "hunt" && v.posted.status === "offered", `a hunt request is posted for ${b.name}`);
 const hx = px(tc.x), hy = px(tc.y + 4);
@@ -194,6 +195,7 @@ const card = await page.evaluate(() => document.getElementById("person-card")?.i
 check(/Brave|Greedy|Devout|Gossip/.test(card) && /Friendly \(\+23\)|Friendly \(\+2[0-9]\)/.test(card), `card shows trait and opinion word: ${JSON.stringify(card)}`);
 check(/\+12 you saved them from a wolf/.test(card) && /\+6 you gave them 10 gold/.test(card) && /heard from Bram/.test(card), "card lists the last 3 reasons");
 check(card.includes(`Friends: ${fr.name}`) && card.includes(`Rivals: ${rv.name}`), `card lists friends and rivals (${fr.name} / ${rv.name})`);
+check(card.includes(`Sweetheart: ${fr.name}`), `card shows the sweetheart (${fr.name})`);
 await page.locator("#person-card").screenshot({ path: path.join(OUT, "2-person-card.png") });
 await page.locator("#pc-village .pcv-link", { hasText: fr.name }).first().click();
 await page.waitForFunction((n) => document.getElementById("pc-name")?.textContent === n && /Friends: /.test(document.getElementById("pc-village")?.innerText ?? ""), fr.name, { timeout: 8000 }).catch(() => {});

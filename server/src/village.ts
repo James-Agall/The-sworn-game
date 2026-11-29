@@ -32,6 +32,9 @@ import { itemCount, takeItem } from "./progression.js";
 import { gainSkill, lifeOf } from "./herolife.js";
 import { workRoleLabel } from "./work.js";
 import { isSummoned } from "./spells.js";
+import {
+  coupleBonus, heroSpouseDawn, isHeroSpouse, noteRomanceDeath, restoreRomance, romanceDawn, romanceForSave, sweetheartOf, updateRomance,
+} from "./romance.js";
 
 // ---- state ----
 export interface VillageRequest {
@@ -89,13 +92,13 @@ export function resetVillageGreetings() {
   lastGreet.clear();
 }
 
-const hash = (s: string) => {
+export const hash = (s: string) => {
   let n = 2166136261;
   for (const ch of s) n = Math.imul(n ^ ch.charCodeAt(0), 16777619);
   return n >>> 0;
 };
-const tileOf = (c: { x: number; y: number }) => ({ x: Math.floor(c.x / TILE_SIZE), y: Math.floor(c.y / TILE_SIZE) });
-const distTiles = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y) / TILE_SIZE;
+export const tileOf = (c: { x: number; y: number }) => ({ x: Math.floor(c.x / TILE_SIZE), y: Math.floor(c.y / TILE_SIZE) });
+export const distTiles = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y) / TILE_SIZE;
 const clamp = (v: number) => Math.max(VILLAGE.OPINION_MIN, Math.min(VILLAGE.OPINION_MAX, v));
 const fmt = (d: number) => (d > 0 ? `+${d}` : `${d}`);
 
@@ -251,6 +254,9 @@ function relationPass(c: Colonist, people: Colonist[]) {
     if (work && o.kind === c.kind && o.postX === c.postX && o.postY === c.postY) gain += VILLAGE.BOND_WORK;
     if (dx <= VILLAGE.BOND_NEAR_TILES && dy <= VILLAGE.BOND_NEAR_TILES) gain += VILLAGE.BOND_NEAR;
     if (gain > 0) addBond(c, o, gain * pairFactor(m.trait, q.village!.trait));
+    // Sweethearts and spouses: time together (romance.ts).
+    const couple = coupleBonus(c, o);
+    if (couple) addBond(c, o, couple);
     if (!friendNear && dx <= VILLAGE.FRIEND_NEAR_TILES && dy <= VILLAGE.FRIEND_NEAR_TILES && bondOf(c, o.id) >= VILLAGE.FRIEND_AT) friendNear = true;
   }
   m.friendNear = friendNear || undefined;
@@ -286,10 +292,10 @@ export function noteJobTaken(loserId: string, takerId: string) {
   if (a && b) addBond(a, b, VILLAGE.BOND_JOB_RIVAL);
 }
 
-function heroesOf(clan: number): Player[] {
+export function heroesOf(clan: number): Player[] {
   return Array.from(players.values()).filter((p) => (p.clan ?? 0) === clan && !p.dead);
 }
-function heroNear(clan: number, at: { x: number; y: number }, tiles: number): boolean {
+export function heroNear(clan: number, at: { x: number; y: number }, tiles: number): boolean {
   return heroesOf(clan).some((p) => !p.interior && distTiles(p, at) <= tiles);
 }
 function isHostile(m: Mob): boolean {
@@ -353,7 +359,7 @@ function noteSideBySide(killerId: string) {
   }
 }
 
-function kinWord(of: Colonist, dead: Colonist): string | null {
+export function kinWord(of: Colonist, dead: Colonist): string | null {
   const a = of.person!, b = dead.person!;
   if (a.parents?.includes(dead.id)) return "parent";
   if (b.parents?.includes(of.id)) return "child";
@@ -372,7 +378,7 @@ export function noteVillagerDeath(dead: Colonist) {
   const friends = new Set(friendsOf(dead).map((f) => f.id));
   for (const c of namedVillagers(clan)) {
     if (c.id === dead.id) continue;
-    const rel = kinWord(c, dead);
+    const rel = kinWord(c, dead) ?? (c.person!.village!.sweetheart === dead.id ? "sweetheart" : null);
     if (!rel && (friends.has(c.id) || bondOf(c, dead.id) >= VILLAGE.FRIEND_AT)) {
       c.person!.village!.mourningUntil = day + VILLAGE.MOURNING_DAYS;
       addOpinion(c, near ? VILLAGE.FRIEND_DEATH_NEAR_OPINION : VILLAGE.FRIEND_DEATH_OPINION, `lost their friend ${dead.person.name}`);
@@ -385,6 +391,7 @@ export function noteVillagerDeath(dead: Colonist) {
     chronicle("village", `${c.person!.name} mourns their ${rel}, ${dead.person.name}.`, tileOf(c));
   }
   for (const r of villageRequests.filter((x) => x.colonistId === dead.id)) closeRequest(r, "dropped");
+  noteRomanceDeath(dead);
 }
 
 // combat.ts damageBuilding: a building of yours was destroyed (before it is cleared).
@@ -457,7 +464,7 @@ function greetingFor(c: Colonist): string {
   if (w === "Wary") return pick(["...", "What do you want?", "Hmph."]);
   return pick(["Leave me be.", "You've done enough.", "Don't."]);
 }
-function say(c: Colonist, text: string) {
+export function say(c: Colonist, text: string) {
   bubbles.set(c.id, { text, until: state.cycleTick + VILLAGE.BUBBLE_SECONDS * TICK_RATE, clan: c.clan ?? 0 });
 }
 
@@ -495,6 +502,7 @@ export function updateVillage() {
     }
   }
   relationsSecond();
+  updateRomance();
   updateRequests();
 }
 
@@ -559,6 +567,8 @@ export function villageDawn() {
     }
     if (m.lowDays >= VILLAGE.LEAVE_DAYS) leaveColony(c);
   }
+  romanceDawn();
+  heroSpouseDawn();
   postRequests();
 }
 
@@ -917,6 +927,8 @@ export function villagerView(c: Colonist): VillagerView | undefined {
     family: familyLinks(c),
     friends: friendsOf(c).map((f) => ({ id: f.id, name: f.person!.name, rel: String(Math.round(bondOf(c, f.id))) })),
     rivals: rivalsOf(c).map((f) => ({ id: f.id, name: f.person!.name, rel: String(Math.round(bondOf(c, f.id))) })),
+    ...(sweetheartOf(c) ? { sweetheart: { id: sweetheartOf(c)!.id, name: sweetheartOf(c)!.person!.name } } : {}),
+    ...(isHeroSpouse(c) ? { heroSpouse: true } : {}),
   };
 }
 // The person card for anyone of the clan (workTab.card).
@@ -930,7 +942,7 @@ export const traitHelp = (t: VillagerTrait) => TRAIT_HELP[t];
 
 // ---- save / load ----
 export function villageForSave() {
-  return { nextId: nextRequestId, requests: villageRequests.map((r) => ({ ...r })), done: villageDone.map((d) => ({ ...d })) };
+  return { nextId: nextRequestId, requests: villageRequests.map((r) => ({ ...r })), done: villageDone.map((d) => ({ ...d })), weddings: romanceForSave() };
 }
 export function restoreVillage(saved: ReturnType<typeof villageForSave> | undefined) {
   villageRequests.length = 0;
@@ -940,4 +952,5 @@ export function restoreVillage(saved: ReturnType<typeof villageForSave> | undefi
   nextRequestId = saved?.nextId ?? 1;
   villageRequests.push(...(saved?.requests ?? []));
   villageDone.push(...(saved?.done ?? []));
+  restoreRomance(saved?.weddings);
 }

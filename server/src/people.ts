@@ -115,7 +115,9 @@ function bornChild(tc: TownCenter, parents: Colonist[]): Colonist {
 // both live in the same settlement; the widowed, newcomers and the moved re-pair with another unpaired adult at
 // dawn. The hero's family (a person with a hero spouse, family.ts) has its own birth rules and never pairs here.
 function settlementCouples(adults: Colonist[]): [Colonist, Colonist][] {
-  const here = new Set(adults.filter((c) => !c.person!.spouse && c.kind !== "hero"));
+  // A hero's spouse (Person.spouse not one of the colonists) has its own birth rules; villagers wed to each other
+  // (romance.ts: spouse = partner) stay a couple here.
+  const here = new Set(adults.filter((c) => !(c.person!.spouse && !colonists.has(c.person!.spouse)) && c.kind !== "hero"));
   const couples: [Colonist, Colonist][] = [];
   const single: Colonist[] = [];
   for (const c of [...here].sort((x, y) => (x.id < y.id ? -1 : 1))) {
@@ -127,6 +129,18 @@ function settlementCouples(adults: Colonist[]): [Colonist, Colonist][] {
     }
     c.person!.partner = undefined;
     single.push(c);
+  }
+  // Village people: sweethearts pair with each other first, the rest as before.
+  for (let i = 0; i < single.length; i++) {
+    const sw = single[i].person!.village?.sweetheart;
+    const j = sw ? single.findIndex((x, k) => k > i && x.id === sw) : -1;
+    if (j < 0) continue;
+    const [a, b] = [single[i], single[j]];
+    single.splice(j, 1);
+    single.splice(i--, 1);
+    a.person!.partner = b.id;
+    b.person!.partner = a.id;
+    couples.push([a, b]);
   }
   for (let i = 0; i + 1 < single.length; i += 2) {
     const [a, b] = [single[i], single[i + 1]];

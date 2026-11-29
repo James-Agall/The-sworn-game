@@ -1,4 +1,5 @@
 import { handleCombatInput, playerCombatLive } from "./playerCombat.js";
+import { weddingInside } from "./romance.js";
 import { duelLive } from "./duelCombat.js";
 import { handlePersonalCraft, handleStockWithdraw } from "./herolife.js";
 import { handleHeroAppearance, playerVisual } from "./heroes.js";
@@ -546,7 +547,7 @@ setInterval(() => {
       postX: c.postX,
       postY: c.postY,
       stance: c.stance,
-      ...(isAtShelter(c) ? { sheltered: true } : big ? {} : { sheltered: false }),
+      ...(isAtShelter(c) || weddingInside(c) ? { sheltered: true } : big ? {} : { sheltered: false }),
       ...(c.armourTier ? { armourTier: c.armourTier } : {}),
       ...(c.weaponTier ? { weaponTier: c.weaponTier } : {}),
       ...(c.kind === "hero" ? { heroName: c.heroName, heroClass: c.heroClass, heroLevel: heroProfileFor(heroKey(c.id)).level } : {}),

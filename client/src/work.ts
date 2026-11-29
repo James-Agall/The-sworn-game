@@ -310,8 +310,14 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
       line.textContent = v.request;
       el.append(line);
     }
+    if (v.heroSpouse) {
+      const line = document.createElement("div");
+      line.className = "pcv-links";
+      line.textContent = "♥ Married to you";
+      el.append(line);
+    }
     // Names link to their own card.
-    for (const [label, list] of [["Family", v.family], ["Friends", v.friends], ["Rivals", v.rivals]] as const) {
+    for (const [label, list] of [["Sweetheart", v.sweetheart ? [v.sweetheart] : []], ["Family", v.family], ["Friends", v.friends], ["Rivals", v.rivals]] as const) {
       if (!list?.length) continue;
       const line = document.createElement("div");
       line.className = "pcv-links";
