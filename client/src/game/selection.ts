@@ -146,6 +146,31 @@ export function createSelection(game: SelectionContext) {
   });
   // Keep a click on the bar from starting a map selection drag / deselecting.
   commandBarEl.addEventListener("pointerdown", (e) => e.stopPropagation());
+  // 2026-11-29 (James): in adventure mode the troop orders sat under the bottom-centre hotbar. Place the bar to the
+  // hotbar's right (bottoms aligned), or just above the hotbar when there is no room before the minimap. Other modes
+  // keep the stylesheet position (inline styles cleared).
+  const placeCommandBar = () => {
+    const bar = commandBarEl.style;
+    const hotbar = document.getElementById("hero-hotbar");
+    const hb = hotbar && !hotbar.hidden && hotbar.offsetParent !== null ? hotbar.getBoundingClientRect() : null;
+    if (commandBarEl.hidden || !document.body.classList.contains("adventure-mode") || !hb || hb.width === 0) {
+      if (bar.left || bar.bottom) Object.assign(bar, { left: "", right: "", bottom: "", transform: "" });
+      return;
+    }
+    const w = commandBarEl.offsetWidth;
+    const mini = document.getElementById("minimap-frame");
+    const mr = mini && mini.offsetParent !== null ? mini.getBoundingClientRect() : null;
+    const limit = (mr ? mr.left : window.innerWidth) - 10;
+    let left = hb.right + 10;
+    let bottom = Math.max(8, window.innerHeight - hb.bottom);
+    if (left + w > limit) {
+      left = Math.max(12, Math.min(hb.right - w, window.innerWidth - w - 12));
+      bottom = window.innerHeight - hb.top + 8;
+    }
+    Object.assign(bar, { left: `${Math.round(left)}px`, right: "auto", bottom: `${Math.round(bottom)}px`, transform: "none" });
+  };
+  window.addEventListener("resize", placeCommandBar);
+  window.setInterval(placeCommandBar, 400);
   function setSelection(ids: Iterable<string>) {
     game.selectedIds = new Set(ids);
     redrawSelectionRings();
