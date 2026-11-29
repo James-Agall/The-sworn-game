@@ -1412,7 +1412,7 @@ export type ClientMessage =
   // Modular building phase 4 (shared/src/work.ts): the Work tab. workTab asks for the table (answered with a
   // workTab message); workSet sets one work type for these people (a cell, or a column's "all"): 0 = off, 1-4 in
   // manual mode (default mode: any 1-4 = on); workMode switches the clan between default and manual priorities.
-  | { type: "workTab" }
+  | { type: "workTab"; card?: string }
   | { type: "workSet"; ids: string[]; work: WorkType; priority: number }
   | { type: "workMode"; manual: boolean }
   // Gap closure G3: hand-assign a free villager to the post at a building (pinned until unassigned / work type off),

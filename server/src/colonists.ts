@@ -1,5 +1,6 @@
 // colonists.ts: Colonists: workers, builders, repair, farmers, housing/shelter, population, settlements, town centers, respawn windows, food, ward priest, the colonist tick.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
+import { friendsHappiness } from "./village.js";
 import { NEW_ANIMAL_HOUSE_TILES } from "@colony/shared/animals";
 import { isAnimalHouseTile, updateAnimalKeeper } from "./animals.js";
 import { CREATIVE_CAP } from "./creative.js";
@@ -122,7 +123,7 @@ export function countTilesOfType(tileType: TileType): number {
 
 export function computeColonyHappiness(): number {
   const h = colonyHappinessParts();
-  const happiness = h.foodVariety + h.scenery + h.tavern + h.food + h.tableware + h.rooms + h.drink + h.ale - h.winterCold - h.coldHomes - h.sickness;
+  const happiness = h.foodVariety + h.scenery + h.tavern + h.food + h.tableware + h.rooms + h.drink + h.ale + h.friends - h.winterCold - h.coldHomes - h.sickness;
   return Math.max(0, Math.min(100, Math.round(happiness)));
 }
 
@@ -168,6 +169,8 @@ export function colonyHappinessParts() {
     // Agriculture extras (agri.ts): hopped ale in store; people sick from bad food.
     ale: aleHappinessBonus(),
     sickness: sicknessPenalty(),
+    // Village people (village.ts): people with a friend nearby.
+    friends: friendsHappiness(state.clan.id),
   };
 }
 

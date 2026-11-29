@@ -18,7 +18,6 @@ export type VillageRewardKind = "gold" | "goods" | "skill";
 
 // ---- tuning (one block) ----
 export const VILLAGE = {
-  NAMED_MAX: 8,
   OPINION_MIN: -100,
   OPINION_MAX: 100,
   REASONS_KEPT: 3,
@@ -58,10 +57,38 @@ export const VILLAGE = {
   GREEDY_GOODS_MULT: 0.5,
   GREEDY_FETCH_FAIL_MULT: 1.5,
   DEVOUT_GOLD_MULT: 0.5,
-  // Gossip: a deed moving a gossip's opinion by GOSSIP_MIN+ is passed on at GOSSIP_SHARE to the GOSSIP_FRIENDS nearest.
-  GOSSIP_MIN: 4,
+  // Spread: a deed moving someone's opinion by SPREAD_MIN+ reaches their friends at FRIEND_SHARE (a gossip: GOSSIP_SHARE,
+  // and also its GOSSIP_EXTRA nearest neighbours) and their rivals inverted at RIVAL_SHARE. Never re-spread.
+  SPREAD_MIN: 4,
+  FRIEND_SHARE: 0.25,
   GOSSIP_SHARE: 0.4,
-  GOSSIP_FRIENDS: 3,
+  GOSSIP_EXTRA: 3,
+  RIVAL_SHARE: 0.15,
+  // Relationships (Person.village.bonds: [colonist id, -100..100], at most BOND_SLOTS kept, the weakest dropped).
+  BOND_SLOTS: 8,
+  BOND_MAX: 100,
+  FRIENDS_MAX: 3,
+  RIVALS_MAX: 2,
+  FRIEND_AT: 40,
+  RIVAL_AT: -30,
+  // The slow pass: each villager once per RELATION_PASS_SECONDS (about a game hour), spread over the seconds.
+  RELATION_PASS_SECONDS: 23,
+  // Per pass: sharing a home / a workplace / standing within BOND_NEAR_TILES (times the traits' pair factor).
+  BOND_HOME: 1,
+  BOND_WORK: 1,
+  BOND_NEAR: 0.5,
+  BOND_NEAR_TILES: 4,
+  // Events: fought side by side (a kill with them within BOND_SIDE_RANGE_TILES); one took the other's job.
+  BOND_SIDE_BY_SIDE: 12,
+  BOND_SIDE_RANGE_TILES: 5,
+  BOND_JOB_RIVAL: -20,
+  BOND_DECAY_PER_DAY: 1,
+  // Grief for a friend (family uses FAMILY_DEATH_*).
+  FRIEND_DEATH_OPINION: -4,
+  FRIEND_DEATH_NEAR_OPINION: -1,
+  // Colony happiness: up to FRIENDS_HAPPY_MAX points x the share of people with a friend within FRIEND_NEAR_TILES.
+  FRIENDS_HAPPY_MAX: 4,
+  FRIEND_NEAR_TILES: 12,
   // Daily drift toward 0 (at dawn).
   DRIFT_PER_DAY: 1,
   // Words.
@@ -120,6 +147,15 @@ export const JOB_SKILL: [RegExp, HeroSkill][] = [
   [/build|carpent/i, "building"], [/smith/i, "smithing"], [/bak/i, "baking"], [/mill/i, "milling"], [/fish/i, "fishing"],
 ];
 
+// How two traits get on when they share a home / a job / a street (negative: they grate, and drift toward rivalry).
+export function pairFactor(a: VillagerTrait, b: VillagerTrait): number {
+  if (a === "greedy" && b === "greedy") return -0.5;
+  if (a === b) return 1.5;
+  const k = [a, b].sort().join("+");
+  if (k === "devout+gossip" || k === "devout+greedy") return 0.3;
+  return 1;
+}
+
 export type OpinionWord = "Devoted" | "Friendly" | "Neutral" | "Wary" | "Resentful";
 export function opinionWord(op: number): OpinionWord {
   if (op >= VILLAGE.DEVOTED_AT) return "Devoted";
@@ -139,6 +175,22 @@ export interface VillagerView {
   // A short line about their open request, if any.
   request?: string;
   mourning?: boolean;
+  // Relationships (names; ids for the person card's links).
+  family?: PersonLink[];
+  friends?: PersonLink[];
+  rivals?: PersonLink[];
+}
+export interface PersonLink {
+  id: string;
+  name: string;
+  // Family: "parent" / "child" / "sibling" / "partner" / "spouse"; friends / rivals: the bond (-100..100).
+  rel?: string;
+}
+// The person card's detail for one person (WorkTabSnapshot.card), for anyone of the clan (soldiers, children too).
+export interface PersonCardView {
+  id: string;
+  name: string;
+  village?: VillagerView;
 }
 
 // Greeting bubbles over your villagers (HeroLifeSnapshot.villageBubbles).

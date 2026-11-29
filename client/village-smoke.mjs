@@ -148,6 +148,9 @@ check(!!a && !!b, "two free villagers to work with");
 await hook("village", { opinion: { id: a.id, d: 12, text: "you saved them from a wolf" } });
 await hook("village", { opinion: { id: a.id, d: 6, text: "you gave them 10 gold" } });
 await hook("village", { opinion: { id: a.id, d: 5, text: "heard from Bram: you saved them from a wolf" } });
+const [, , fr, rv] = v.named.filter((n) => n.kind === "villager");
+await hook("village", { bond: { a: a.id, b: fr.id, d: 60 } });
+await hook("village", { bond: { a: a.id, b: rv.id, d: -45 } });
 v = await hook("village", { post: { id: b.id, kind: "hunt" } });
 check(v.posted && v.posted.kind === "hunt" && v.posted.status === "offered", `a hunt request is posted for ${b.name}`);
 const hx = px(tc.x), hy = px(tc.y + 4);
@@ -190,7 +193,13 @@ await page.waitForFunction(() => { const e = document.getElementById("pc-village
 const card = await page.evaluate(() => document.getElementById("person-card")?.innerText ?? "");
 check(/Brave|Greedy|Devout|Gossip/.test(card) && /Friendly \(\+23\)|Friendly \(\+2[0-9]\)/.test(card), `card shows trait and opinion word: ${JSON.stringify(card)}`);
 check(/\+12 you saved them from a wolf/.test(card) && /\+6 you gave them 10 gold/.test(card) && /heard from Bram/.test(card), "card lists the last 3 reasons");
+check(card.includes(`Friends: ${fr.name}`) && card.includes(`Rivals: ${rv.name}`), `card lists friends and rivals (${fr.name} / ${rv.name})`);
 await page.locator("#person-card").screenshot({ path: path.join(OUT, "2-person-card.png") });
+await page.locator("#pc-village .pcv-link", { hasText: fr.name }).first().click();
+await page.waitForFunction((n) => document.getElementById("pc-name")?.textContent === n && /Friends: /.test(document.getElementById("pc-village")?.innerText ?? ""), fr.name, { timeout: 8000 }).catch(() => {});
+const card2 = await page.evaluate(() => document.getElementById("person-card")?.innerText ?? "");
+check(card2.startsWith(fr.name) && card2.includes(`Friends: ${a.name}`), `clicking a friend opens their card, which lists ${a.name} back`);
+await page.locator("#person-card").screenshot({ path: path.join(OUT, "2c-friend-card.png") });
 await shot("2b-person-card-full");
 await page.locator("#pc-close").click().catch(() => {});
 

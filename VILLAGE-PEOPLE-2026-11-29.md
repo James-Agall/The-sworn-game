@@ -200,3 +200,54 @@ Things to judge by eye: are the bubbles too chatty / too small, is the "!" reada
   take long play to reach by hand.
 - Opinion is of the clan's hero(es) together (one hero in solo play). With several heroes in one clan, they share it.
 - The greeting cooldown and bubble length (60 s / 4 s) are first guesses.
+
+---
+
+# Update (same day, James's scope change): every villager + relationships
+
+### Every villager remembers
+- Every person of the clan (adults, children, soldiers; not heroes, wagons, vassal levies, summons) gets a trait and
+  an opinion of the hero. `NAMED_MAX` is gone. Traits are handed out least-used-first per clan. Requests come from
+  any adult (still at most 3 open).
+- The person card works for anyone: the client sends `workTab { card: id }` and the server answers with
+  `WorkTabSnapshot.card` (trait, opinion, reasons, request, family, friends, rivals). The row field `village` is gone.
+
+### Relationships (`Person.village.bonds`: `[colonist id, -100..100]`, at most 8)
+- Friends: bonds at 40+ (best 3). Rivals: at -30 or below (worst 2). Family is not stored again: it comes from the
+  existing `parents` / `partner` / `spouse` links (family.ts / people.ts) and is shown as family.
+- How bonds form:
+  - The slow pass: each person once per 23 s (about a game hour), spread across the seconds with a fractional
+    budget (people / 23 a second). Per pass: shared home +1, same workplace +1, within 4 tiles +0.5, times the
+    traits' pair factor (same trait 1.5, greedy + greedy -0.5 (they compete: rivals), devout + gossip or
+    devout + greedy 0.3, else 1). In practice two brave woodcutters at one post become friends in about 9 game
+    hours, and two greedy workers at one post become rivals in about 20.
+  - Events: a colonist's kill bonds it with the fighters within 5 tiles (+12, "fought side by side"); a job taken
+    by hand-assignment makes the two rivals (-20).
+  - Each dawn every bond fades by 1 and bonds to the dead are pruned. When all 8 slots are full, the weakest bond
+    gives way.
+- Effects:
+  - A deed of 4+ reaches the person's friends at 25% ("heard from their friend X: ...") and its rivals inverted at
+    15% ("their rival X likes you"). A gossip tells its friends and its 3 nearest neighbours at 40%. Nothing is
+    passed on a second time.
+  - Grief: a dead friend means mourning and -4 (-1 if the hero was near). Family deaths work as before.
+  - A request names a friend of the asker where it fits ("...; Edda saw one by the well").
+  - Colony happiness gets a new term, `friends`: up to +4 times the share of people with a friend within 12 tiles
+    at their last pass.
+- Person card: "Family: X (child), ...", "Friends: ...", "Rivals: ...". Each name opens that person's card.
+
+### Performance (measured in the regression, section P)
+- 200 villagers over 48 game hours (1104 village seconds): the village second costs **0.08 ms** on average, 0.30 ms
+  at the 95th percentile and 2.5 ms at worst. It runs once a second, never per tick or per pair per tick.
+- All 200 ended up with friends, at most 7 bonds each.
+- About 320 bytes of saved village data per villager.
+
+### Tests
+- `npm test -- village-people`: PASS, 115 checks. New sections: A rewritten (everyone), E rewritten (friends /
+  rivals / gossip), R (relationships: forming, caps, events, happiness, grief, fade and prune, card, request,
+  saved) and P (performance).
+- server + client `tsc`: clean.
+- Browser smoke: 16/16. New checks: friends / rivals on the card, and clicking a friend opens their card (which
+  lists the first person back). Screenshots `2-person-card.png`, `2c-friend-card.png`.
+- adventure-experience, building-damage, happiness-militia-tavern, heir-epitaph, interactions,
+  interior-interactions-wire, named-roles, smoke and work-priorities: PASS. save-load failed once with the known
+  flaky line, then passed 4 of 4.

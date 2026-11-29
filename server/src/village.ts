@@ -1,8 +1,10 @@
 // village.ts: villagers who remember you + villager requests (VILLAGE-PEOPLE-2026-11-29.md; tuning in
-// shared/src/village.ts VILLAGE). Up to VILLAGE.NAMED_MAX people per clan are "named": one trait and an opinion of the
-// clan's hero (Person.village, saved with the colonist), moved by deeds the server sees (gifts, rescues, kills nearby,
-// losses, a Church, requests). Effects: greeting bubbles, avoiding the hero, joining the hero's fights (the levy's
-// callUp), leaving the colony. Requests: small personal favours (fetch / hunt / clearCamp / repair) offered at dawn,
+// shared/src/village.ts VILLAGE). Every person of a clan has one trait, an opinion of the clan's hero and bonds with
+// up to BOND_SLOTS others (friends / rivals; family comes from Person.parents / partner / spouse) in Person.village,
+// saved with the colonist. Opinions move with deeds the server sees (gifts, rescues, kills nearby, losses, a Church,
+// requests) and spread through friends (rivals inverted). Bonds grow on a slow pass (each person once a game hour:
+// shared home / work / street, by trait) and on events (fought side by side, a job taken). Effects: greeting
+// bubbles, avoiding the hero, joining the hero's fights (the levy's callUp), leaving the colony, grief, happiness. Requests: small personal favours (fetch / hunt / clearCamp / repair) offered at dawn,
 // accepted or declined by talking to the villager or from the journal; saved as `village`.
 import { TICK_RATE, TILE_SIZE, TileType, type ColonistKind } from "@colony/shared/protocol";
 import type { JournalEntry } from "@colony/shared/adventure";
@@ -10,7 +12,8 @@ import { PACK_GOODS, PACK_LABEL, type HeroSkill, type PackGood } from "@colony/s
 import type { ItemId } from "@colony/shared/progression";
 import {
   FETCH_GOODS, JOB_SKILL, REQUEST_DAYS, REQUEST_GOLD, REWARD_GOODS, TRAIT_HELP, TRAIT_LABEL, VILLAGE, VILLAGER_TRAITS,
-  opinionWord, type VillageBubble, type VillageRequestKind, type VillageRewardKind, type VillagerTrait, type VillagerView,
+  opinionWord, pairFactor, type PersonCardView, type PersonLink, type VillageBubble, type VillageRequestKind, type VillageRewardKind,
+  type VillagerTrait, type VillagerView,
 } from "@colony/shared/village";
 import type { Colonist, Mob, Player, VillagerMemory } from "./types.js";
 import { colonists, hearths, mobs, players, sites, state } from "./state.js";
@@ -58,6 +61,8 @@ export interface VillageRequest {
   rewardGood?: "fruit" | "meat" | "grain";
   rewardQty?: number;
   skill?: HeroSkill;
+  // A friend of the asker named in the ask.
+  friendName?: string;
 }
 export type VillageOutcome = "completed" | "failed" | "declined" | "ignored" | "abandoned" | "dropped";
 export interface VillageDone {
@@ -94,10 +99,11 @@ const distTiles = (a: { x: number; y: number }, b: { x: number; y: number }) => 
 const clamp = (v: number) => Math.max(VILLAGE.OPINION_MIN, Math.min(VILLAGE.OPINION_MAX, v));
 const fmt = (d: number) => (d > 0 ? `+${d}` : `${d}`);
 
-// ---- who is named ----
+// ---- who remembers ----
+// Every person of a clan (children and soldiers too), not heroes, wagons, vassal levies, summons or creative dummies.
 function canBeNamed(c: Colonist): boolean {
   const k = c.kind as ColonistKind;
-  return !!c.person && !c.person.child && k !== "hero" && k !== "wagon" && !c.levyOf && !c.creativeDummy && !c.creativeSpawned
+  return !!c.person && k !== "hero" && k !== "wagon" && !c.levyOf && !c.creativeDummy && !c.creativeSpawned
     && !c.adventureOwner && !isSummoned(c) && c.hp > 0;
 }
 export function namedVillagers(clan: number): Colonist[] {
@@ -109,37 +115,35 @@ export function memoryOf(c: Colonist | undefined): VillagerMemory | undefined {
   return c?.person?.village;
 }
 
-// Fill each clan's named villagers up to NAMED_MAX from its adult civilians: earliest arrivals first (start people, then by birth tick, then id).
-// Trait: the least used among the clan's named, ties broken by the id's hash.
+// Give every person without one a memory. Trait: the least used in its clan, ties broken by the id's hash (stable,
+// varied). Cheap: one pass over the colonists (run every few seconds and at dawn).
 export function ensureNamedVillagers() {
-  const byClan = new Map<number, { named: Colonist[]; free: Colonist[] }>();
+  const used = new Map<number, Map<VillagerTrait, number>>();
+  const fresh: Colonist[] = [];
   for (const c of colonists.values()) {
-    // Already named: counts (whatever its job now). New names: civilians only (the person card's people).
-    if (!(c.person?.village && c.hp > 0) && !(canBeNamed(c) && isCivilianKind(c.kind))) continue;
+    if (!canBeNamed(c)) continue;
     const clan = c.clan ?? 0;
-    let g = byClan.get(clan);
-    if (!g) byClan.set(clan, (g = { named: [], free: [] }));
-    (c.person!.village ? g.named : g.free).push(c);
+    let u = used.get(clan);
+    if (!u) used.set(clan, (u = new Map(VILLAGER_TRAITS.map((t) => [t, 0]))));
+    const m = c.person!.village;
+    if (m) u.set(m.trait, (u.get(m.trait) ?? 0) + 1);
+    else fresh.push(c);
   }
-  for (const g of byClan.values()) {
-    if (g.named.length >= VILLAGE.NAMED_MAX || g.free.length === 0) continue;
-    g.free.sort((a, b) => Number(b.person!.origin === "start") - Number(a.person!.origin === "start") || a.person!.born - b.person!.born || (a.id < b.id ? -1 : 1));
-    for (const c of g.free) {
-      if (g.named.length >= VILLAGE.NAMED_MAX) break;
-      const used = new Map<VillagerTrait, number>(VILLAGER_TRAITS.map((t) => [t, 0]));
-      for (const n of g.named) used.set(n.person!.village!.trait, (used.get(n.person!.village!.trait) ?? 0) + 1);
-      const least = Math.min(...used.values());
-      const pool = VILLAGER_TRAITS.filter((t) => used.get(t) === least);
-      const trait = pool[hash(c.id) % pool.length];
-      c.person!.village = { trait, opinion: 0, reasons: [] };
-      g.named.push(c);
-    }
+  fresh.sort((a, b) => a.person!.born - b.person!.born || (a.id < b.id ? -1 : 1));
+  for (const c of fresh) {
+    const u = used.get(c.clan ?? 0)!;
+    const least = Math.min(...u.values());
+    const pool = VILLAGER_TRAITS.filter((t) => u.get(t) === least);
+    const trait = pool[hash(c.id) % pool.length];
+    u.set(trait, least + 1);
+    c.person!.village = { trait, opinion: 0, reasons: [] };
   }
 }
 
 // ---- opinion ----
-// Moves c's opinion by d (rounded) with a reason. A gossip passes deeds of GOSSIP_MIN+ on to its nearest friends
-// (never re-spread). Returns the applied change.
+// Moves c's opinion by d (rounded) with a reason. A deed of SPREAD_MIN+ reaches c's friends (FRIEND_SHARE; a gossip
+// tells them more and its nearest neighbours too) and, inverted, its rivals; spread is never passed on again.
+// Returns the applied change.
 export function addOpinion(c: Colonist, d: number, text: string, fromGossip = false): number {
   const m = c.person?.village;
   if (!m) return 0;
@@ -150,19 +154,136 @@ export function addOpinion(c: Colonist, d: number, text: string, fromGossip = fa
   const applied = m.opinion - before;
   m.reasons.unshift({ d: delta, text, day: gameDay() });
   m.reasons.length = Math.min(m.reasons.length, VILLAGE.REASONS_KEPT);
-  if (!fromGossip && m.trait === "gossip" && Math.abs(delta) >= VILLAGE.GOSSIP_MIN) {
+  if (!fromGossip && Math.abs(delta) >= VILLAGE.SPREAD_MIN) {
     const name = c.person!.name;
-    for (const f of gossipFriends(c)) addOpinion(f, delta * VILLAGE.GOSSIP_SHARE, `heard from ${name}: ${text}`, true);
+    const gossip = m.trait === "gossip";
+    const told = new Set<string>();
+    for (const f of friendsOf(c)) {
+      told.add(f.id);
+      addOpinion(f, delta * (gossip ? VILLAGE.GOSSIP_SHARE : VILLAGE.FRIEND_SHARE), `heard from their friend ${name}: ${text}`, true);
+    }
+    if (gossip) for (const f of gossipFriends(c)) if (!told.has(f.id)) (told.add(f.id), addOpinion(f, delta * VILLAGE.GOSSIP_SHARE, `heard from ${name}: ${text}`, true));
+    for (const r of rivalsOf(c)) if (!told.has(r.id)) addOpinion(r, -delta * VILLAGE.RIVAL_SHARE, `their rival ${name} ${delta > 0 ? "likes" : "resents"} you`, true);
   }
   return applied;
 }
+// A gossip's nearest neighbours by home (besides its friends).
 export function gossipFriends(c: Colonist): Colonist[] {
   const home = (x: Colonist) => (x.person!.homeX >= 0 ? { x: x.person!.homeX, y: x.person!.homeY } : tileOf(x));
   const h = home(c);
   return namedVillagers(c.clan ?? 0)
     .filter((o) => o.id !== c.id)
     .sort((a, b) => Math.hypot(home(a).x - h.x, home(a).y - h.y) - Math.hypot(home(b).x - h.x, home(b).y - h.y) || (a.id < b.id ? -1 : 1))
-    .slice(0, VILLAGE.GOSSIP_FRIENDS);
+    .slice(0, VILLAGE.GOSSIP_EXTRA);
+}
+
+// ---- relationships ----
+// The bond c holds with `id` (0 = none).
+export function bondOf(c: Colonist, id: string): number {
+  return c.person?.village?.bonds?.find((b) => b[0] === id)?.[1] ?? 0;
+}
+function setBondOne(m: VillagerMemory, id: string, v: number) {
+  const bonds = (m.bonds ??= []);
+  const e = bonds.find((b) => b[0] === id);
+  if (e) {
+    e[1] = v;
+    if (Math.round(v * 10) === 0) bonds.splice(bonds.indexOf(e), 1);
+    return;
+  }
+  if (Math.round(v * 10) === 0) return;
+  if (bonds.length >= VILLAGE.BOND_SLOTS) {
+    // Full: the weakest bond gives way, unless the new one is weaker still.
+    let wi = 0;
+    for (let i = 1; i < bonds.length; i++) if (Math.abs(bonds[i][1]) < Math.abs(bonds[wi][1])) wi = i;
+    if (Math.abs(bonds[wi][1]) >= Math.abs(v)) return;
+    bonds.splice(wi, 1);
+  }
+  bonds.push([id, v]);
+}
+// Moves the bond between a and b by d, both ways (clamped to +-BOND_MAX).
+export function addBond(a: Colonist, b: Colonist, d: number) {
+  if (a.id === b.id || !a.person?.village || !b.person?.village) return;
+  const v = Math.max(-VILLAGE.BOND_MAX, Math.min(VILLAGE.BOND_MAX, bondOf(a, b.id) + d));
+  setBondOne(a.person.village, b.id, v);
+  setBondOne(b.person.village, a.id, v);
+}
+const livingPerson = (id: string, clan: number) => {
+  const c = colonists.get(id);
+  return c && c.person?.village && c.hp > 0 && (c.clan ?? 0) === clan ? c : undefined;
+};
+// Friends: the strongest bonds at FRIEND_AT+ (at most FRIENDS_MAX); rivals: the worst at RIVAL_AT- (RIVALS_MAX).
+export function friendsOf(c: Colonist): Colonist[] {
+  const clan = c.clan ?? 0;
+  return (c.person?.village?.bonds ?? []).filter((b) => b[1] >= VILLAGE.FRIEND_AT).sort((x, y) => y[1] - x[1])
+    .map((b) => livingPerson(b[0], clan)).filter((x): x is Colonist => !!x).slice(0, VILLAGE.FRIENDS_MAX);
+}
+export function rivalsOf(c: Colonist): Colonist[] {
+  const clan = c.clan ?? 0;
+  return (c.person?.village?.bonds ?? []).filter((b) => b[1] <= VILLAGE.RIVAL_AT).sort((x, y) => x[1] - y[1])
+    .map((b) => livingPerson(b[0], clan)).filter((x): x is Colonist => !!x).slice(0, VILLAGE.RIVALS_MAX);
+}
+// Family from the existing links (family.ts / people.ts): parents, children, siblings, partner / spouse.
+export function familyLinks(c: Colonist): PersonLink[] {
+  const p = c.person;
+  if (!p) return [];
+  const out: PersonLink[] = [];
+  const clan = c.clan ?? 0;
+  for (const o of colonists.values()) {
+    if (o.id === c.id || !o.person || o.hp <= 0 || (o.clan ?? 0) !== clan) continue;
+    const rel = kinWord(c, o);
+    if (rel) out.push({ id: o.id, name: o.person.name, rel });
+  }
+  return out;
+}
+
+// The slow pass: one person's bonds from where it lives, works and stands (each person once per RELATION_PASS_SECONDS).
+function relationPass(c: Colonist, people: Colonist[]) {
+  const p = c.person!, m = p.village!;
+  const home = p.homeX >= 0 ? `${p.homeX},${p.homeY}` : "";
+  const work = c.kind !== "villager" && isCivilianKind(c.kind) ? `${c.postX},${c.postY}` : "";
+  let friendNear = false;
+  for (const o of people) {
+    if (o === c || (o.clan ?? 0) !== (c.clan ?? 0)) continue;
+    const q = o.person!;
+    const dx = Math.abs(o.x - c.x) / TILE_SIZE, dy = Math.abs(o.y - c.y) / TILE_SIZE;
+    let gain = 0;
+    if (home && q.homeX === p.homeX && q.homeY === p.homeY) gain += VILLAGE.BOND_HOME;
+    if (work && o.kind === c.kind && o.postX === c.postX && o.postY === c.postY) gain += VILLAGE.BOND_WORK;
+    if (dx <= VILLAGE.BOND_NEAR_TILES && dy <= VILLAGE.BOND_NEAR_TILES) gain += VILLAGE.BOND_NEAR;
+    if (gain > 0) addBond(c, o, gain * pairFactor(m.trait, q.village!.trait));
+    if (!friendNear && dx <= VILLAGE.FRIEND_NEAR_TILES && dy <= VILLAGE.FRIEND_NEAR_TILES && bondOf(c, o.id) >= VILLAGE.FRIEND_AT) friendNear = true;
+  }
+  m.friendNear = friendNear || undefined;
+}
+let passCursor = 0;
+let passCredit = 0;
+// Once a second: the next slice of people, people / RELATION_PASS_SECONDS of them (fractions carried over), so each
+// person gets one pass per RELATION_PASS_SECONDS whatever the colony's size.
+function relationsSecond() {
+  const people: Colonist[] = [];
+  for (const c of colonists.values()) if (c.person?.village && c.hp > 0) people.push(c);
+  if (!people.length) return;
+  passCredit += people.length / VILLAGE.RELATION_PASS_SECONDS;
+  for (; passCredit >= 1; passCredit--) {
+    if (passCursor >= people.length) passCursor = 0;
+    relationPass(people[passCursor++], people);
+  }
+}
+// Colony happiness term (colonists.ts colonyHappinessParts, in the clan's context): the share of its people with a
+// friend nearby (as of their last pass) x FRIENDS_HAPPY_MAX.
+export function friendsHappiness(clan: number): number {
+  let n = 0, near = 0;
+  for (const c of colonists.values()) {
+    if ((c.clan ?? 0) !== clan || !c.person?.village) continue;
+    n++;
+    if (c.person.village.friendNear) near++;
+  }
+  return n ? (VILLAGE.FRIENDS_HAPPY_MAX * near) / n : 0;
+}
+// work.ts assignWorkerTo: `taker` was given the post of `loser` (a job competed for): rivals.
+export function noteJobTaken(loserId: string, takerId: string) {
+  const a = colonists.get(loserId), b = colonists.get(takerId);
+  if (a && b) addBond(a, b, VILLAGE.BOND_JOB_RIVAL);
 }
 
 function heroesOf(clan: number): Player[] {
@@ -186,6 +307,7 @@ const mobWord = (m: Mob) => m.kind.replace(/[A-Z]/g, (ch) => " " + ch.toLowerCas
 // combat.ts damageMob: a hostile died. The hero's kills rescue villagers it threatened, impress the brave and count
 // for hunt requests.
 export function noteVillageKill(mob: Mob, attackerKey?: string) {
+  if (attackerKey?.startsWith("c:") && isHostile(mob)) return noteSideBySide(attackerKey.slice(2));
   if (!attackerKey?.startsWith("p:") || !isHostile(mob)) return;
   const p = players.get(attackerKey.slice(2));
   if (!p) return;
@@ -219,11 +341,24 @@ export function noteVillageKill(mob: Mob, attackerKey?: string) {
   }
 }
 
+// One of your people killed a hostile: whoever fought within BOND_SIDE_RANGE_TILES of it (soldiers, levied or
+// fighting villagers) bonds with it: fought side by side.
+function noteSideBySide(killerId: string) {
+  const k = colonists.get(killerId);
+  if (!k?.person?.village) return;
+  for (const o of colonists.values()) {
+    if (o === k || !o.person?.village || (o.clan ?? 0) !== (k.clan ?? 0) || o.hp <= 0) continue;
+    if (isCivilianKind(o.kind) && !o.callUp) continue;
+    if (distTiles(o, k) <= VILLAGE.BOND_SIDE_RANGE_TILES) addBond(k, o, VILLAGE.BOND_SIDE_BY_SIDE);
+  }
+}
+
 function kinWord(of: Colonist, dead: Colonist): string | null {
   const a = of.person!, b = dead.person!;
   if (a.parents?.includes(dead.id)) return "parent";
   if (b.parents?.includes(of.id)) return "child";
-  if (a.partner === dead.id || a.spouse === dead.id || b.partner === of.id || b.spouse === of.id) return "partner";
+  if (a.spouse === dead.id || b.spouse === of.id) return "spouse";
+  if (a.partner === dead.id || b.partner === of.id) return "partner";
   if (a.parents?.length && b.parents?.some((x) => a.parents!.includes(x))) return "sibling";
   return null;
 }
@@ -234,9 +369,15 @@ export function noteVillagerDeath(dead: Colonist) {
   const clan = dead.clan ?? 0;
   const near = heroNear(clan, dead, VILLAGE.HERO_NEAR_TILES);
   const day = gameDay();
+  const friends = new Set(friendsOf(dead).map((f) => f.id));
   for (const c of namedVillagers(clan)) {
     if (c.id === dead.id) continue;
     const rel = kinWord(c, dead);
+    if (!rel && (friends.has(c.id) || bondOf(c, dead.id) >= VILLAGE.FRIEND_AT)) {
+      c.person!.village!.mourningUntil = day + VILLAGE.MOURNING_DAYS;
+      addOpinion(c, near ? VILLAGE.FRIEND_DEATH_NEAR_OPINION : VILLAGE.FRIEND_DEATH_OPINION, `lost their friend ${dead.person.name}`);
+      continue;
+    }
     if (!rel) continue;
     const m = c.person!.village!;
     m.mourningUntil = day + VILLAGE.MOURNING_DAYS;
@@ -353,6 +494,7 @@ export function updateVillage() {
       }
     }
   }
+  relationsSecond();
   updateRequests();
 }
 
@@ -410,6 +552,11 @@ export function villageDawn() {
     if (m.opinion > 0) m.opinion = Math.max(0, m.opinion - VILLAGE.DRIFT_PER_DAY);
     else if (m.opinion < 0) m.opinion = Math.min(0, m.opinion + VILLAGE.DRIFT_PER_DAY);
     m.lowDays = m.opinion <= VILLAGE.LEAVE_AT ? (m.lowDays ?? 0) + 1 : 0;
+    if (m.bonds) {
+      for (const b of m.bonds) b[1] = b[1] > 0 ? Math.max(0, b[1] - VILLAGE.BOND_DECAY_PER_DAY) : Math.min(0, b[1] + VILLAGE.BOND_DECAY_PER_DAY);
+      m.bonds = m.bonds.filter((b) => b[1] !== 0 && colonists.has(b[0]));
+      if (!m.bonds.length) delete m.bonds;
+    }
     if (m.lowDays >= VILLAGE.LEAVE_DAYS) leaveColony(c);
   }
   postRequests();
@@ -466,7 +613,7 @@ export function postVillageRequest(clan: number, colonistId?: string, kind?: Vil
   const day = gameDay();
   const askers = namedVillagers(clan).filter((c) => {
     const m = c.person!.village!;
-    return (!colonistId || c.id === colonistId) && m.opinion > VILLAGE.REQUEST_MIN_OPINION && !openFor(clan).some((r) => r.colonistId === c.id)
+    return (!colonistId || c.id === colonistId) && !c.person!.child && m.opinion > VILLAGE.REQUEST_MIN_OPINION && !openFor(clan).some((r) => r.colonistId === c.id)
       && (m.askedDay === undefined || day - m.askedDay >= VILLAGE.REQUEST_COOLDOWN_DAYS || !!colonistId);
   });
   if (!askers.length) return "Nobody to ask";
@@ -487,6 +634,9 @@ export function postVillageRequest(clan: number, colonistId?: string, kind?: Vil
     Object.assign(r, { good: f.good, qty: f.qty, from: f.from, label: f.label });
   }
   if (k.kind === "hunt") Object.assign(r, { need: VILLAGE.HUNT_KILLS, kills: 0 });
+  // A friend shares the worry (named in the ask; the deed reaches them through the friendship anyway).
+  const friend = friendsOf(c)[0];
+  if (friend) r.friendName = friend.person!.name;
   if (reward === "goods") {
     const g = REWARD_GOODS[id % REWARD_GOODS.length];
     Object.assign(r, { rewardGood: g.good, rewardQty: g.qty });
@@ -514,11 +664,12 @@ export function requestTitle(r: VillageRequest): string {
   }
 }
 function requestAsk(r: VillageRequest): string {
+  const f = r.friendName;
   switch (r.kind) {
-    case "fetch": return `"Could you bring me ${r.qty} ${r.label}? I'm short, and I'd not ask if I weren't."`;
-    case "hunt": return `"Things prowl too close to the village at night. Kill ${r.need} of them near the Town Center and I'll sleep easier."`;
-    case "clearCamp": return `"That camp out there worries me sick. Put out its fire and I'll be in your debt."`;
-    case "repair": return `"My house took a beating. Would you see it mended? The roof won't last the winter like this."`;
+    case "fetch": return f ? `"Could you bring me ${r.qty} ${r.label}? ${f} and I are both short, and we'd not ask if we weren't."` : `"Could you bring me ${r.qty} ${r.label}? I'm short, and I'd not ask if I weren't."`;
+    case "hunt": return `"Things prowl too close to the village at night${f ? `; ${f} saw one by the well` : ""}. Kill ${r.need} of them near the Town Center and I'll sleep easier."`;
+    case "clearCamp": return `"That camp out there worries me sick${f ? `, and ${f} too` : ""}. Put out its fire and I'll be in your debt."`;
+    case "repair": return `"My house took a beating${f ? `; ${f} has been putting me up` : ""}. Would you see it mended? The roof won't last the winter like this."`;
   }
 }
 function requestObjective(r: VillageRequest): string {
@@ -763,7 +914,17 @@ export function villagerView(c: Colonist): VillagerView | undefined {
     trait: m.trait, opinion: m.opinion, word: opinionWord(m.opinion), reasons: m.reasons.map((x) => `${fmt(x.d)} ${x.text}`),
     ...(r ? { request: `${r.status === "offered" ? "Asking: " : "Your errand: "}${requestTitle(r)}` } : {}),
     ...((m.mourningUntil ?? -1) >= gameDay() ? { mourning: true } : {}),
+    family: familyLinks(c),
+    friends: friendsOf(c).map((f) => ({ id: f.id, name: f.person!.name, rel: String(Math.round(bondOf(c, f.id))) })),
+    rivals: rivalsOf(c).map((f) => ({ id: f.id, name: f.person!.name, rel: String(Math.round(bondOf(c, f.id))) })),
   };
+}
+// The person card for anyone of the clan (workTab.card).
+export function personCard(clan: number, id: unknown): PersonCardView | undefined {
+  const c = typeof id === "string" ? colonists.get(id) : undefined;
+  if (!c?.person || (c.clan ?? 0) !== clan) return undefined;
+  const village = villagerView(c);
+  return { id: c.id, name: c.person.name, ...(village ? { village } : {}) };
 }
 export const traitHelp = (t: VillagerTrait) => TRAIT_HELP[t];
 

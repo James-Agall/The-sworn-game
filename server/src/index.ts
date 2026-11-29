@@ -276,7 +276,7 @@ function handleMessage(player: Player, message: ClientMessage) {
   } else if (message.type === "zoneEdit") {
     handleZoneEdit(player, message as unknown as Record<string, unknown>);
   } else if (message.type === "workTab") {
-    sendWorkTab(player);
+    sendWorkTab(player, (message as { card?: unknown }).card);
   } else if (message.type === "workSet") {
     handleWorkSet(player, message);
   } else if (message.type === "workMode") {
