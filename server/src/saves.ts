@@ -43,6 +43,7 @@ import {
 import { LOADING_SCREEN_MIN_WORLD_TILES } from "@colony/shared/streaming";
 import { chronicleForSave, restoreChronicle } from "./chronicle.js";
 import { restoreVillage, villageForSave } from "./village.js";
+import { courtForSave, restoreCourt } from "./court.js";
 import { restoreRooms, roomsForSave } from "./structures.js";
 import { type ZonesSave, restoreZones, zonesForSave } from "./zones.js";
 import { restoreWork, workForSave } from "./work.js";
@@ -169,6 +170,7 @@ function resetWorldAfter() {
   clearAbstractWorld();
   restoreChronicle(undefined);
   restoreVillage(undefined);
+  restoreCourt(undefined);
   restoreRooms(undefined);
   restoreZones(undefined);
   restoreWork(undefined);
@@ -359,6 +361,9 @@ function snapshotWorldInner(diffLayer: boolean) {
     chronicle: chronicleForSave() as ReturnType<typeof chronicleForSave> | undefined,
     // Village people: open villager requests and the last finished ones (optional; named villagers are Person.village).
     village: villageForSave() as ReturnType<typeof villageForSave> | undefined,
+    // Holding court (COURT-2026-11-29.md): reputation, the waiting case, past cases, recent deaths (optional: older
+    // saves start with an empty court).
+    court: courtForSave() as ReturnType<typeof courtForSave> | undefined,
     // Modular building phase 2: [room id, dirt] of every dirty room (optional).
     roomDirt: roomsForSave() as [number, number][] | undefined,
     // Modular building phase 3 (optional).
@@ -625,6 +630,7 @@ function applyWorldInner(s: WorldState) {
   restoreAbstract(s.abstractWorld);
   restoreChronicle(s.chronicle);
   restoreVillage(s.village);
+  restoreCourt(s.court);
   // Modular building phase 2: room dirt by room id (optional: older saves have clean rooms).
   restoreRooms(s.roomDirt);
   // Modular building phase 3: zones, crops, loose goods (optional: older saves have none).

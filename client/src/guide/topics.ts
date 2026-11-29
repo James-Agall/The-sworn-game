@@ -5,6 +5,7 @@
 //
 // A section body is a list of strings: a string starting with "- " is a bullet, anything else a paragraph.
 import { SEASON_LABEL, SEASONS, DAYS_PER_SEASON } from "@colony/shared/calendar";
+import { COURT, COURT_AXES, COURT_AXIS_HELP, COURT_AXIS_LABEL } from "@colony/shared/court";
 import { CRIER_GAP_SECONDS, RUMOUR_WRONG_SHARE } from "@colony/shared/crier";
 import { FOOD_CRITICAL_DAYS, FOOD_LOW_DAYS } from "@colony/shared/food";
 import {
@@ -340,7 +341,7 @@ export const TOPICS: GuideTopic[] = [
   {
     id: "village",
     title: "Villagers",
-    blurb: "Every villager's opinion of you, their requests, friends and rivals, romance and weddings, the town crier and tavern talk.",
+    blurb: "Every villager's opinion of you, their requests, friends and rivals, romance and weddings, holding court, the town crier and tavern talk.",
     bindings: ["interact", "dialogue", "journal", "talkclick"],
     sections: [
       {
@@ -368,6 +369,16 @@ export const TOPICS: GuideTopic[] = [
         body: [
           `Close friends may become sweethearts (a heart over them). After ${VILLAGE.SWEETHEART_DAYS}+ days, with a strong bond and a colony at least ${VILLAGE.MARRY_MIN_HAPPINESS}% happy, they marry: family and friends gather at your Church (or the Town Center hall), and you can walk in and watch (+${VILLAGE.WEDDING_HERO_OPINION} from the couple). Married couples share a home and have children.`,
           `Your hero can court one of your own people once they are Friendly (${VILLAGE.COURT_MIN_OPINION}+): spend time and give gifts (${COURT_NEEDED} courtship points), then propose at ${VILLAGE.PROPOSE_MIN_OPINION}+; the priest's ceremony costs ${CEREMONY_FEE} gold. Neglect a spouse for ${VILLAGE.SPOUSE_NEGLECT_DAYS} days and their opinion drops.`,
+        ],
+      },
+      {
+        // COURT-2026-11-29.md; server/src/court.ts.
+        heading: "Holding court",
+        body: [
+          `Every ${COURT.INTERVAL_MIN_DAYS}-${COURT.INTERVAL_MAX_DAYS} days two of your villagers bring a dispute before you: a field boundary, theft from the granary, the smith wanting first pick of the iron, an inheritance, a broken betrothal, a brawl, a debt, livestock in the crops, a poacher, a widow's house or the Church's tithe. It appears in your journal (J) with a marker on your Town Center. There must be at least ${COURT.MIN_PARTIES} grown villagers and a Town Center.`,
+          `Go into your hall (the Town Center or the Keep) and press E at the high seat. The case names both sides, their trait and how they feel about you; each of the 2-3 rulings says in plain words who it pleases or angers, what it costs or brings to the stores and how it will make you look. Friends, family and rivals of the two hear of it; a greedy villager hates losing goods, a devout one likes the Church to have its part, a brave one respects a firm hand, and a gossip spreads the word. The crier calls your ruling. Leave a case unheard for ${COURT.LAPSE_DAYS} days and it lapses: both sides resent it.`,
+          "Your rulings build a reputation on three counts, shown under Family (hero sheet). It fades slowly, and each count does a little:",
+          ...COURT_AXES.map((a) => `- ${COURT_AXIS_LABEL[a]}: ${COURT_AXIS_HELP[a]}.`),
         ],
       },
       {

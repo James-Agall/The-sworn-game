@@ -33,6 +33,7 @@ import {
   giveGift as villageGiveGift, requestAskText as villageRequestAskText, requestById as villageRequestById, requestTitle as villageRequestTitle,
   villageBubblesFor, villageMarksFor, villageTalkChoices, villageTalkOpening,
 } from "./village.js";
+import { courtView } from "./court.js";
 import {STORY_RECIPES} from '@colony/shared/stories';
 import {handleInteriorObjectChoice} from "./interiors.js";
 import {grantStoryShield} from './heroes.js';
@@ -157,6 +158,8 @@ interface WorkJob {
 export interface ChoiceRt {
   label: string;
   disabled?: string;
+  // A plain-words line shown under the choice (court rulings).
+  hint?: string;
   next?: string;
   action?: DialogueAction | "accept" | "deliver" | "learn" | "back" | "pick" | "sellAnimal" | "worldChestPut" | "worldChestTake" | "village";
   arg?: number | string;
@@ -599,7 +602,7 @@ function sendTalk(p: Player, t: Talk, text: string) {
   const dialogue: DialogueSnapshot = {
     npc: { name: t.name, role: t.role, roleLabel: (t.specialId?SPECIAL_BY_ID.get(t.specialId)?.title:undefined)??NPC_ROLE_LABEL[t.role], ...(s ? { site: s.name, tier: tierOf(p.clan, s) } : {}), color: t.color },
     text,
-    choices: t.choices.map((c) => ({ label: c.label, ...(c.disabled ? { disabled: c.disabled } : {}) })),
+    choices: t.choices.map((c) => ({ label: c.label, ...(c.disabled ? { disabled: c.disabled } : {}), ...(c.hint ? { hint: c.hint } : {}) })),
   };
   sendTo(p, { type: "dialogue", dialogue });
 }
@@ -1896,6 +1899,7 @@ function lifeSnapshot(p: Player): HeroLifeSnapshot {
     ...(questMarks.length ? { questMarks } : {}),
     ...(villageMarks.length ? { villageMarks } : {}),
     ...(villageBubbles.length ? { villageBubbles } : {}),
+    court: courtView(p.clan ?? 0),
     ...(!p.dead && withClan(clanOf(p), () => nearOwnStore(p, 3)) ? { atStore: true } : {}),
   };
 }

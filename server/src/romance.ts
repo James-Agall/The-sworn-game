@@ -60,7 +60,7 @@ export function becomeSweethearts(a: Colonist, b: Colonist) {
   say(b, "♥");
   chronicle("village", `${label(a)} and ${label(b)} are sweethearts.`, tileOf(a));
 }
-function partSweethearts(a: Colonist, b: Colonist | undefined, why: string) {
+export function partSweethearts(a: Colonist, b: Colonist | undefined, why: string) {
   delete a.person!.village!.sweetheart;
   delete a.person!.village!.sweetSince;
   if (b?.person?.village?.sweetheart === a.id) {

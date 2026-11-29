@@ -60,6 +60,7 @@
     "./stories": "./src/stories.ts",
     "./interactables": "./src/interactables.ts",
     "./expeditions": "./src/expeditions.ts",
-    "./village": "./src/village.ts"
+    "./village": "./src/village.ts",
+    "./court": "./src/court.ts"
   }
 }

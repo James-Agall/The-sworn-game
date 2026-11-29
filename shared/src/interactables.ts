@@ -4,7 +4,7 @@ export type FurnitureAction='equipment'|'supplies'|'light'|'fire'|'rest'|'meal'|
 export interface FurnitureLive {x:number;y:number;prop:InteriorProp;label:string;prompt:string;action:FurnitureAction;empty?:boolean;off?:boolean;cleared?:boolean;ore?:string}
 export const FURNITURE:Partial<Record<InteriorProp,{label:string;action:FurnitureAction;prompt:string}>>={
  weaponRack:{label:'Weapon rack',action:'equipment',prompt:'Browse weapons'},armourStand:{label:'Armour stand',action:'equipment',prompt:'Browse armour'},
- table:{label:'Table',action:'meal',prompt:'Eat provisions'},chair:{label:'Chair',action:'rest',prompt:'Rest here'},pew:{label:'Bench',action:'rest',prompt:'Rest here'},throne:{label:'High seat',action:'rest',prompt:'Rest here'},
+ table:{label:'Table',action:'meal',prompt:'Eat provisions'},chair:{label:'Chair',action:'rest',prompt:'Rest here'},pew:{label:'Bench',action:'rest',prompt:'Rest here'},throne:{label:'High seat',action:'rest',prompt:'Sit in the high seat'},
  hearth:{label:'Hearth',action:'fire',prompt:'Tend fire'},lamp:{label:'Lamp',action:'light',prompt:'Tend light'},candelabra:{label:'Candles',action:'light',prompt:'Tend light'},
  shelf:{label:'Books and shelves',action:'read',prompt:'Read and search'},wardrobe:{label:'Wardrobe',action:'wardrobe',prompt:'Open wardrobe'},
  altar:{label:'Altar of the Vigil',action:'altar',prompt:'Read, pray or give alms'},statue:{label:'Wayside memorial',action:'read',prompt:'Read inscription'},banner:{label:'House banner',action:'read',prompt:'Examine heraldry'},

@@ -3,6 +3,7 @@
 import { followStep } from "./followers.js";
 import { coupleEveningTarget, weddingStep } from "./romance.js";
 import { friendsHappiness } from "./village.js";
+import { courtDesertionMult, courtHappiness } from "./court.js";
 import { NEW_ANIMAL_HOUSE_TILES } from "@colony/shared/animals";
 import { isAnimalHouseTile, updateAnimalKeeper } from "./animals.js";
 import { CREATIVE_CAP } from "./creative.js";
@@ -125,7 +126,7 @@ export function countTilesOfType(tileType: TileType): number {
 
 export function computeColonyHappiness(): number {
   const h = colonyHappinessParts();
-  const happiness = h.foodVariety + h.scenery + h.tavern + h.food + h.tableware + h.rooms + h.drink + h.ale + h.friends - h.winterCold - h.coldHomes - h.sickness;
+  const happiness = h.foodVariety + h.scenery + h.tavern + h.food + h.tableware + h.rooms + h.drink + h.ale + h.friends + h.court - h.winterCold - h.coldHomes - h.sickness;
   return Math.max(0, Math.min(100, Math.round(happiness)));
 }
 
@@ -173,6 +174,8 @@ export function colonyHappinessParts() {
     sickness: sicknessPenalty(),
     // Village people (village.ts): people with a friend nearby.
     friends: friendsHappiness(state.clan.id),
+    // Holding court (court.ts): rulings' moods for a couple of days, minus a harsh reputation's weight.
+    court: courtHappiness(state.clan.id),
   };
 }
 
@@ -1054,7 +1057,7 @@ export function applyMoraleCheck() {
     }
   } else if (state.colonyHappiness < HAPPINESS_DESERTION_THRESHOLD) {
     for (const c of Array.from(colonists.values())) {
-      if (isSoldierKind(c.kind) && inClan(c) && Math.random() < HAPPINESS_DESERTION_CHANCE) desertColonist(c);
+      if (isSoldierKind(c.kind) && inClan(c) && Math.random() < HAPPINESS_DESERTION_CHANCE * courtDesertionMult(state.clan.id)) desertColonist(c);
     }
   }
 }
