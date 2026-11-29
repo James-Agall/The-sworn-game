@@ -103,19 +103,23 @@ import { calendarDayNow, calendarNow, calendarSnapshot, rainingNow, setCalendar,
 import { weatherForDay } from "@colony/shared/calendar";
 import { enterInterior, exitInterior, handleInteriorExit, hostileInteriorScope, interiorDebug, setForcedInteriorVariant } from "./interiors.js";
 import { mineDebug } from "./mines.js";
-import { addOpinion as addVillageOpinion, ensureNamedVillagers, resetVillageGreetings, namedVillagers, postVillageRequest, villageRequests } from "./village.js";
+import { addBond as addVillageBond, addOpinion as addVillageOpinion, ensureNamedVillagers, resetVillageGreetings, namedVillagers, postVillageRequest, villageRequests } from "./village.js";
 import type { VillageRequestKind } from "@colony/shared/village";
 
 export function handleTestHook(player: Player, msg: Record<string, unknown>) {
   const reply = (data: Record<string, unknown>) =>
     player.socket.send(JSON.stringify({ type: "testHookResult", op: msg.op, ...data }));
   if(msg.op==='adventure'){reply(adventurePreview(player,msg));return;}
-  // Village people: `name` names villagers now; `greet` resets the greeting cooldowns; `opinion` {id, d, text} moves one villager's opinion; `post`
+  // Village people: `name` names villagers now; `greet` resets the greeting cooldowns; `bond` sets ties; `opinion` {id, d, text} moves one villager's opinion; `post`
   // {id?, kind?} posts a request (in the player's clan); `place` moves one; then the named villagers and open requests.
   if (msg.op === "village") {
     const clan = player.clan ?? 0;
     if (msg.name === true) ensureNamedVillagers();
     if (msg.greet === true) resetVillageGreetings();
+    // `bond` {a, b, d}: move the bond between two people.
+    const bd = msg.bond as { a?: unknown; b?: unknown; d?: unknown } | undefined;
+    const ba = bd && typeof bd.a === "string" ? colonists.get(bd.a) : undefined, bb = bd && typeof bd.b === "string" ? colonists.get(bd.b) : undefined;
+    if (ba && bb && typeof bd!.d === "number") addVillageBond(ba, bb, bd!.d);
     const o = msg.opinion as { id?: unknown; d?: unknown; text?: unknown } | undefined;
     const oc = o && typeof o.id === "string" ? colonists.get(o.id) : undefined;
     if (oc && typeof o!.d === "number") addVillageOpinion(oc, o!.d, typeof o!.text === "string" ? o!.text : "test");

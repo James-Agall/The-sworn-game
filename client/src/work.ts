@@ -85,11 +85,13 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
     else if (cardId) hidePerson();
   });
 
+  // Village people: the card's person rides along (trait, opinion, family / friends / rivals for anyone).
+  const askTab = () => opts.send({ type: "workTab", ...(cardId ? { card: cardId } : {}) });
   function syncPoll() {
     const want = open || cardId !== null;
     if (want && poll === undefined) {
-      opts.send({ type: "workTab" });
-      poll = window.setInterval(() => opts.send({ type: "workTab" }), 1000);
+      askTab();
+      poll = window.setInterval(askTab, 1000);
     } else if (!want && poll !== undefined) {
       window.clearInterval(poll);
       poll = undefined;
@@ -233,7 +235,7 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
     title.textContent = r?.name ?? cardFallback.name;
     if (!r) {
       renderWinter(undefined);
-      renderVillage(undefined);
+      renderVillage();
       role.textContent = cardFallback.child ? "A child: too young to work" : "Not on the work roster (a soldier, priest or levy)";
       job.textContent = "";
       pri.replaceChildren();
@@ -250,7 +252,7 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
     role.textContent = r.role;
     job.textContent = `Doing now: ${r.job}`;
     renderWinter(r);
-    renderVillage(r);
+    renderVillage();
     pri.replaceChildren();
     // Its work types by priority (off ones left out), skill after the name.
     const order = WORK_TYPES.map((t, ti) => ({ t, ti, p: r.pri[ti] })).filter((x) => x.p > 0).sort((a, b) => a.p - b.p || a.ti - b.ti);
@@ -264,11 +266,11 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
     }
   }
 
-  // Village people: a named villager's trait, opinion of the hero (bar + word) and the last 3 reasons.
-  function renderVillage(r: WorkTabRow | undefined) {
+  // Village people: the person's trait, opinion of the hero (bar + word), last 3 reasons, family / friends / rivals.
+  function renderVillage() {
     const el = document.getElementById("pc-village")!;
     el.replaceChildren();
-    const v = r?.village;
+    const v = tab?.card && tab.card.id === cardId ? tab.card.village : undefined;
     el.hidden = !v;
     if (!v) return;
     const head = document.createElement("div");
@@ -308,6 +310,22 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
       line.textContent = v.request;
       el.append(line);
     }
+    // Names link to their own card.
+    for (const [label, list] of [["Family", v.family], ["Friends", v.friends], ["Rivals", v.rivals]] as const) {
+      if (!list?.length) continue;
+      const line = document.createElement("div");
+      line.className = "pcv-links";
+      line.append(`${label}: `);
+      list.forEach((p, i) => {
+        const a = document.createElement("button");
+        a.className = "pcv-link";
+        a.textContent = label === "Family" && p.rel ? `${p.name} (${p.rel})` : p.name;
+        a.title = label === "Family" ? `Open ${p.name}'s card` : `Bond ${p.rel}: open ${p.name}'s card`;
+        a.addEventListener("click", () => showPerson(p.id, p.name, false));
+        line.append(...(i ? [", ", a] : [a]));
+      });
+      el.append(line);
+    }
   }
 
   // Winter (seasons on): what the person wears and a "needs clothes" / "cold home" badge (stand-in icon: the snow
@@ -342,10 +360,14 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
   }
 
   function showPerson(id: string, name: string, child: boolean) {
-    if (cardId !== id) postsFor = null;
+    const changed = cardId !== id;
+    if (changed) postsFor = null;
+    const polling = poll !== undefined;
     cardId = id;
     cardFallback = { name, child };
     syncPoll();
+    // Already polling: ask for the new person now rather than at the next tick.
+    if (changed && polling) askTab();
     render();
   }
   function hidePerson() {

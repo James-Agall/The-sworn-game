@@ -1,15 +1,18 @@
 // In-process regression for village people (VILLAGE-PEOPLE-2026-11-29.md): villagers who remember you + villager
 // requests. No server, no sockets: the modules run on a hand-built map with a stub hero.
-//   A  named villagers: up to NAMED_MAX, adults only, every trait used, stable on a re-run, newcomers fill gaps
+//   A  every person remembers (children, soldiers), traits spread evenly, stable, newcomers, the card for anyone
 //   B  gifts: gold / goods with trait weights (greedy, devout), one a day, pack and stock charged
 //   C  rescue (a kill of a mob attacking them), once a day, thanks greeting, chronicle; brave kill credit + cap
 //   D  losses: house (hero far / near), workplace, devout and the Church (built / destroyed), family death + mourning
-//   E  gossip spreads to the nearest friends at GOSSIP_SHARE, never re-spread
+//   E  spread: friends (FRIEND_SHARE), rivals inverted, a gossip's neighbours (GOSSIP_SHARE), never re-spread
 //   F  thresholds: drift at dawn, avoid (walks away), join the hero's fight (militia, once a day), leave after LEAVE_DAYS
 //   G  requests: generation and REQUEST_MAX, deadline, hunt success + reward, fetch deliver (pack then stock), repair,
 //      clearCamp, fail / decline / ignore / give up penalties with trait weights, journal entries + actions, marks
 //   H  talk: a named villager's greeting, gift and request choices, refusal when resentful, the real damageMob hook
 //   I  save / load round trip (Person.village + requests), and a save without the new fields
+//   R  relationships: friends / rivals from shared work by trait, side by side, a job taken, caps, happiness, grief,
+//      dawn fade + pruning, the person card's family / friends / rivals, a friend named in a request, bonds saved
+//   P  performance: 200 villagers, cost of the village second (relationship passes included), data size
 import assert from "node:assert/strict";
 import { TileType as T, TILE_SIZE, TICK_RATE } from "@colony/shared/protocol";
 import { VILLAGE, VILLAGER_TRAITS, REQUEST_DAYS, opinionWord } from "@colony/shared/village";
@@ -66,7 +69,7 @@ function person(x: number, y: number, kind: Colonist["kind"] = "villager"): Colo
 const op = (c: Colonist) => c.person!.village!.opinion;
 const setOp = (c: Colonist, v: number) => { c.person!.village!.opinion = v; c.person!.village!.reasons = []; };
 const setTrait = (c: Colonist, t: (typeof VILLAGER_TRAITS)[number]) => { c.person!.village!.trait = t; };
-const fresh = (c: Colonist) => { const m = c.person!.village!; m.opinion = 0; m.reasons = []; delete m.giftDay; delete m.rescueDay; delete m.braveDay; delete m.braveGain; delete m.joinDay; delete m.askedDay; delete m.mourningUntil; delete m.thanks; m.lowDays = 0; };
+const fresh = (c: Colonist) => { const m = c.person!.village!; m.opinion = 0; m.reasons = []; delete m.giftDay; delete m.rescueDay; delete m.braveDay; delete m.braveGain; delete m.joinDay; delete m.askedDay; delete m.mourningUntil; delete m.thanks; delete m.bonds; m.lowDays = 0; };
 function wolfAt(x: number, y: number) {
   const m = createRaidMob("wolf", { x, y }, "g-test", false);
   m.groupId = null; m.passive = false;
@@ -75,27 +78,31 @@ function wolfAt(x: number, y: number) {
 const tickSecond = () => { state.cycleTick += TICK_RATE - (state.cycleTick % TICK_RATE); V.updateVillage(); };
 const nextDay = () => { state.cycleTick += GAME_DAY_TICKS; };
 
-// ---- A: named villagers ----
+// ---- A: every villager remembers ----
 freshWorld();
 const folk: Colonist[] = [];
 for (let i = 0; i < 10; i++) folk.push(person(TCX - 5 + i, TCY + 2));
 const kid = person(TCX, TCY + 4); kid.person!.child = true;
+const soldier0 = person(TCX - 3, TCY + 4, "militia");
 V.ensureNamedVillagers();
 const named = V.namedVillagers(0);
-ok(named.length === VILLAGE.NAMED_MAX, `A: ${named.length} of 10 adults are named (max ${VILLAGE.NAMED_MAX})`);
-ok(!kid.person!.village, "A: a child is never named");
+ok(named.length === 12 && !!kid.person!.village && !!soldier0.person!.village, `A: every person remembers the hero: ${named.length} of 12 (children and soldiers too)`);
 const traitCount = new Map<string, number>();
 for (const c of named) traitCount.set(c.person!.village!.trait, (traitCount.get(c.person!.village!.trait) ?? 0) + 1);
-ok(VILLAGER_TRAITS.every((t) => traitCount.get(t) === 2), `A: every trait is used twice among 8 (${[...traitCount].map(([t, n]) => t + " " + n).join(", ")})`);
+ok(VILLAGER_TRAITS.every((t) => traitCount.get(t) === 3), `A: traits spread evenly (${[...traitCount].map(([t, n]) => t + " " + n).join(", ")})`);
 ok(named.every((c) => c.person!.village!.opinion === 0 && c.person!.village!.reasons.length === 0), "A: everyone starts Neutral at 0");
 const before = named.map((c) => `${c.id}:${c.person!.village!.trait}`).join();
 V.ensureNamedVillagers();
 ok(V.namedVillagers(0).map((c) => `${c.id}:${c.person!.village!.trait}`).join() === before, "A: a re-run changes nobody (stable)");
 const lost = named[0];
 colonists.delete(lost.id);
+const newcomer = person(TCX + 6, TCY + 6);
 V.ensureNamedVillagers();
-ok(V.namedVillagers(0).length === VILLAGE.NAMED_MAX && V.namedVillagers(0).some((c) => c.person!.village!.trait === lost.person!.village!.trait && !named.includes(c)), "A: a newcomer takes the lost villager's place with the missing trait");
+ok(newcomer.person!.village?.trait === lost.person!.village!.trait, "A: a newcomer gets the least-used trait");
 ok(opinionWord(60) === "Devoted" && opinionWord(20) === "Friendly" && opinionWord(0) === "Neutral" && opinionWord(-30) === "Wary" && opinionWord(-60) === "Resentful", "A: opinion words by threshold");
+const card = V.personCard(0, soldier0.id);
+ok(card?.name === soldier0.person!.name && card.village?.word === "Neutral", "A: the person card works for a soldier too");
+colonists.delete(kid.id); colonists.delete(soldier0.id); colonists.delete(newcomer.id);
 
 // ---- B: gifts ----
 const [g1, g2, g3] = V.namedVillagers(0);
@@ -118,9 +125,6 @@ ok(/Needs 3/.test(V.giftBlock(hero, g2, "fruit")), "B: a goods gift needs 3 in t
 freshWorld();
 const rescueFolk = [person(TCX, TCY + 3), person(TCX + 20, TCY + 3), person(TCX + 3, TCY + 3)];
 V.ensureNamedVillagers();
-const soldier = person(TCX - 3, TCY + 3, "militia");
-V.ensureNamedVillagers();
-ok(!soldier.person!.village && V.namedVillagers(0).length === 3, "A: soldiers are not named (only civilians, the person card's people)");
 const [r1, far, br] = rescueFolk;
 for (const c of rescueFolk) fresh(c);
 setTrait(r1, "greedy"); setTrait(far, "greedy"); setTrait(br, "brave");
@@ -183,22 +187,31 @@ hero.x = partner.x; hero.y = partner.y;
 V.noteVillagerDeath(partner);
 ok(op(dev) === VILLAGE.FAMILY_DEATH_NEAR_OPINION, `D: a partner killed with the hero fighting nearby: ${op(dev)}`);
 
-// ---- E: gossip ----
+// ---- E: spread through friends, rivals and a gossip's neighbours ----
 freshWorld();
-const gp = [person(TCX, TCY + 2), person(TCX + 1, TCY + 2), person(TCX + 2, TCY + 2), person(TCX + 3, TCY + 2), person(TCX + 25, TCY + 2)];
+const gp = [person(TCX, TCY + 2), person(TCX + 1, TCY + 2), person(TCX + 2, TCY + 2), person(TCX + 3, TCY + 2), person(TCX + 25, TCY + 2), person(TCX + 26, TCY + 2), person(TCX + 27, TCY + 2)];
 V.ensureNamedVillagers();
 for (const c of gp) fresh(c);
-gp.forEach((c, i) => { setTrait(c, i === 0 ? "gossip" : "greedy"); c.person!.homeX = TCX + (i === 4 ? 25 : i); c.person!.homeY = TCY + 2; });
+gp.forEach((c, i) => { setTrait(c, "greedy"); c.person!.homeX = TCX + (i >= 4 ? 21 + i : i); c.person!.homeY = TCY + 2; });
+// gp[0] (not a gossip): friends with gp[5], rivals with gp[6]; gp[1..3] are just neighbours.
+V.addBond(gp[0], gp[5], 60); V.addBond(gp[0], gp[6], -50);
+ok(V.friendsOf(gp[0]).map((c) => c.id).join() === gp[5].id && V.rivalsOf(gp[0]).map((c) => c.id).join() === gp[6].id, "E: friends / rivals read from the bonds");
 V.addOpinion(gp[0], 12, "you saved them from a wolf");
-const share = Math.round(12 * VILLAGE.GOSSIP_SHARE);
-ok(gp.slice(1, 4).every((c) => op(c) === share) && op(gp[4]) === 0, `E: the 3 nearest friends hear it (+${share} each), the far one does not`);
-ok(gp[1].person!.village!.reasons[0].text.startsWith(`heard from ${gp[0].person!.name}`), `E: "${gp[1].person!.village!.reasons[0].text}"`);
-setTrait(gp[1], "gossip");
+const fShare = Math.round(12 * VILLAGE.FRIEND_SHARE), rShare = Math.round(-12 * VILLAGE.RIVAL_SHARE);
+ok(op(gp[5]) === fShare && op(gp[6]) === rShare && gp.slice(1, 5).every((c) => op(c) === 0), `E: a friend hears it (+${fShare}), a rival takes it the other way (${rShare}), neighbours do not`);
+ok(gp[5].person!.village!.reasons[0].text.startsWith(`heard from their friend ${gp[0].person!.name}`) && /rival/.test(gp[6].person!.village!.reasons[0].text), `E: "${gp[5].person!.village!.reasons[0].text}" / "${gp[6].person!.village!.reasons[0].text}"`);
+for (const c of gp) { c.person!.village!.opinion = 0; c.person!.village!.reasons = []; }
+setTrait(gp[0], "gossip");
+V.addOpinion(gp[0], 12, "you saved them from a wolf");
+const gShare = Math.round(12 * VILLAGE.GOSSIP_SHARE);
+ok(op(gp[5]) === gShare && gp.slice(1, 4).every((c) => op(c) === gShare) && op(gp[4]) === 0, `E: a gossip tells its friend and its 3 nearest neighbours more (+${gShare}), not the far one`);
+setTrait(gp[5], "gossip");
 const g4 = op(gp[4]);
 V.addOpinion(gp[0], -10, "their home was destroyed");
-ok(op(gp[4]) === g4, "E: gossip is not passed on again (no chain)");
+ok(op(gp[4]) === g4, "E: spread is not passed on again (no chain)");
+const e2 = op(gp[2]);
 V.addOpinion(gp[0], 3, "small talk");
-ok(op(gp[2]) === share + Math.round(-10 * VILLAGE.GOSSIP_SHARE), "E: deeds under GOSSIP_MIN are not spread");
+ok(op(gp[2]) === e2, "E: deeds under SPREAD_MIN are not spread");
 
 // ---- F: thresholds ----
 freshWorld();
@@ -418,6 +431,98 @@ ok(V.villagerView(bare) === undefined && V.villageTalkOpening(bare) === null, "I
 const post = V.postVillageRequest(0, tk.id, "hunt");
 ok(post === "Nobody to ask", "I: after load, one request per villager still holds");
 ok(V.villageForSave().nextId > req.id, "I: the id counter round-trips");
+
+// ---- R: relationships ----
+freshWorld();
+hero.x = 2 * TILE_SIZE; hero.y = 2 * TILE_SIZE;
+const postX = TCX + 5, postY = TCY + 5;
+setTile(postY * W + postX, T.LumberjackPost);
+const mate = (x: number, y: number, trait: (typeof VILLAGER_TRAITS)[number]) => {
+  const c = person(x, y, "lumberjack"); c.postX = postX; c.postY = postY; c.person!.homeX = -1;
+  V.ensureNamedVillagers(); fresh(c); setTrait(c, trait); return c;
+};
+const b1 = mate(TCX + 5, TCY + 6, "brave"), b2 = mate(TCX + 6, TCY + 6, "brave");
+const gr1 = mate(TCX - 10, TCY - 10, "greedy"), gr2 = mate(TCX - 9, TCY - 10, "greedy");
+gr1.postX = gr2.postX = TCX - 10; gr1.postY = gr2.postY = TCY - 11;
+const stranger = mate(TCX + 20, TCY - 20, "devout"); stranger.kind = "villager";
+let hours = 0;
+const passHour = () => { for (let i = 0; i < VILLAGE.RELATION_PASS_SECONDS; i++) tickSecond(); hours++; };
+while (!V.friendsOf(b1).includes(b2) && hours < 48) passHour();
+ok(V.friendsOf(b1).includes(b2) && V.friendsOf(b2).includes(b1), `R: two brave woodcutters at one post become friends after ${hours} game hours`);
+ok(V.bondOf(b1, stranger.id) === 0, "R: someone far away with no shared home or work: no bond");
+while (!V.rivalsOf(gr1).includes(gr2) && hours < 200) passHour();
+ok(V.rivalsOf(gr1).includes(gr2), `R: two greedy workers at one post drift into rivals (${hours} game hours, bond ${V.bondOf(gr1, gr2.id).toFixed(1)})`);
+// events: fought side by side; a job taken
+const s1 = person(TCX + 15, TCY, "militia"), s2 = person(TCX + 16, TCY, "militia"), civ = person(TCX + 15, TCY + 1);
+V.ensureNamedVillagers(); for (const c of [s1, s2, civ]) fresh(c);
+V.noteVillageKill(wolfAt(TCX + 15, TCY + 2), "c:" + s1.id);
+ok(V.bondOf(s1, s2.id) === VILLAGE.BOND_SIDE_BY_SIDE && V.bondOf(s2, s1.id) === VILLAGE.BOND_SIDE_BY_SIDE && V.bondOf(s1, civ.id) === 0, `R: fought side by side: +${VILLAGE.BOND_SIDE_BY_SIDE} both ways (a civilian nearby who did not fight: none)`);
+V.noteJobTaken(civ.id, stranger.id); V.noteJobTaken(civ.id, stranger.id);
+ok(V.rivalsOf(civ).includes(stranger) && V.bondOf(stranger, civ.id) === 2 * VILLAGE.BOND_JOB_RIVAL, "R: a job taken (twice) makes rivals");
+// caps: a crowd sharing one home
+const crowd: Colonist[] = [];
+for (let i = 0; i < 20; i++) { const c = person(TCX - 20 + (i % 5), TCY + 10 + Math.floor(i / 5)); crowd.push(c); }
+V.ensureNamedVillagers();
+for (const c of crowd) { fresh(c); setTrait(c, "devout"); c.person!.homeX = TCX - 20; c.person!.homeY = TCY + 10; }
+for (let h = 0; h < 30; h++) passHour();
+const maxBonds = Math.max(...crowd.map((c) => c.person!.village!.bonds?.length ?? 0));
+const maxFriends = Math.max(...crowd.map((c) => V.friendsOf(c).length));
+ok(maxBonds <= VILLAGE.BOND_SLOTS && maxFriends === VILLAGE.FRIENDS_MAX && crowd.every((c) => V.rivalsOf(c).length <= VILLAGE.RIVALS_MAX), `R: caps hold in a crowd of 20 under one roof: at most ${maxBonds} bonds, ${maxFriends} friends`);
+ok(V.friendsHappiness(0) > 0 && V.friendsHappiness(0) <= VILLAGE.FRIENDS_HAPPY_MAX, `R: friends nearby lift colony happiness (+${V.friendsHappiness(0).toFixed(2)} of ${VILLAGE.FRIENDS_HAPPY_MAX})`);
+// grief for a friend
+hero.x = 2 * TILE_SIZE; hero.y = 2 * TILE_SIZE;
+const fr = V.friendsOf(b1)[0];
+b1.person!.village!.opinion = 0;
+V.noteVillagerDeath(fr); colonists.delete(fr.id);
+ok(op(b1) === VILLAGE.FRIEND_DEATH_OPINION && (b1.person!.village!.mourningUntil ?? -1) >= Math.floor(state.cycleTick / GAME_DAY_TICKS), `R: grief for a dead friend (${op(b1)}, mourning)`);
+ok(!V.friendsOf(b1).includes(fr), "R: the dead are no longer listed as friends");
+V.villageDawn();
+ok(!(b1.person!.village!.bonds ?? []).some((b) => b[0] === fr.id), "R: dawn prunes bonds to the dead");
+const bBefore = V.bondOf(s1, s2.id);
+V.villageDawn();
+ok(V.bondOf(s1, s2.id) === bBefore - VILLAGE.BOND_DECAY_PER_DAY, "R: unattended bonds fade a little each dawn");
+// person card
+const pc = V.personCard(0, crowd[0].id)!;
+crowd[1].person!.parents = [crowd[0].id];
+const pc2 = V.personCard(0, crowd[0].id)!;
+ok(pc.village!.friends!.length === VILLAGE.FRIENDS_MAX && pc2.village!.family!.some((f) => f.id === crowd[1].id && f.rel === "child"), `R: the card lists friends (${pc.village!.friends!.map((f) => f.name).join(", ")}) and family (${pc2.village!.family!.map((f) => f.name + " " + f.rel).join(", ")})`);
+// a friend named in a request
+V.restoreVillage(undefined);
+const asker = crowd[2];
+const rqf = V.postVillageRequest(0, asker.id, "hunt") as V.VillageRequest;
+ok(rqf.friendName === V.friendsOf(asker)[0].person!.name && V.villageJournalEntries(hero).some((e) => e.text.includes(rqf.friendName!)), `R: the request names a friend: "${V.villageJournalEntries(hero)[0].text}"`);
+// save / load of bonds
+const savedBonds = JSON.parse(JSON.stringify(crowd[0].person!.village!.bonds));
+ok(savedBonds.length === crowd[0].person!.village!.bonds!.length && savedBonds[0][0] === crowd[0].person!.village!.bonds![0][0], "R: bonds round-trip through JSON (saved with the colonist)");
+
+// ---- P: performance with a big colony ----
+freshWorld();
+hero.x = 2 * TILE_SIZE; hero.y = 2 * TILE_SIZE;
+const big: Colonist[] = [];
+for (let i = 0; i < 200; i++) {
+  const x = 10 + (i % 20) * 3, y = 5 + Math.floor(i / 20) * 5;
+  const c = person(x, y, i % 3 === 0 ? "villager" : "lumberjack");
+  c.postX = 10 + Math.floor((i % 20) / 4) * 12; c.postY = 5 + Math.floor(i / 40) * 10;
+  c.person!.homeX = 10 + Math.floor(i / 4) % 20 * 3; c.person!.homeY = 5 + Math.floor(i / 80) * 5;
+  big.push(c);
+}
+V.ensureNamedVillagers();
+const times: number[] = [];
+const t0 = performance.now();
+for (let s2i = 0; s2i < VILLAGE.RELATION_PASS_SECONDS * 48; s2i++) {
+  const a0 = performance.now();
+  tickSecond();
+  times.push(performance.now() - a0);
+}
+const total = performance.now() - t0;
+times.sort((a, b) => a - b);
+const avg = times.reduce((a, b) => a + b, 0) / times.length, p95 = times[Math.floor(times.length * 0.95)];
+const bondsMax = Math.max(...big.map((c) => c.person!.village!.bonds?.length ?? 0));
+const friendsN = big.filter((c) => V.friendsOf(c).length > 0).length;
+console.log(`P: 200 villagers, ${times.length} village seconds (48 game hours): avg ${avg.toFixed(3)} ms, p95 ${p95.toFixed(3)} ms, max ${times.at(-1)!.toFixed(3)} ms per second (${total.toFixed(0)} ms total); ${friendsN} have friends; at most ${bondsMax} bonds each`);
+ok(avg < 5 && p95 < 10, `P: the village second costs ${avg.toFixed(3)} ms on average with 200 villagers (budget 5 ms; once a second, not per tick)`);
+ok(friendsN > 100 && bondsMax <= VILLAGE.BOND_SLOTS, `P: friendships form (${friendsN} of 200 have friends) and memory stays compact: at most ${bondsMax} bonds per villager`);
+ok(JSON.stringify(big.map((c) => c.person!.village)).length / 200 < 600, `P: about ${Math.round(JSON.stringify(big.map((c) => c.person!.village)).length / 200)} bytes of saved village data per villager`);
 
 console.log(`\n${passed} checks passed`);
 process.exit(0);

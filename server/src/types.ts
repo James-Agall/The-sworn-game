@@ -146,6 +146,10 @@ export interface VillagerMemory {
   mourningUntil?: number;
   // A thank-you greeting is due (after a rescue / a finished request).
   thanks?: boolean;
+  // Relationships: [colonist id, bond -100..100] (friends at VILLAGE.FRIEND_AT+, rivals at RIVAL_AT-), at most
+  // VILLAGE.BOND_SLOTS; missing = none. friendNear: a friend was close at the last slow pass (colony happiness).
+  bonds?: [string, number][];
+  friendNear?: boolean;
 }
 // Village life phase 3: a villager training at a unit building (becomes `kind` there when ticksLeft hits 0).
 export interface Training {

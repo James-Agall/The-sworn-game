@@ -1,5 +1,5 @@
 {
- "when": "2026-11-29T10:24:47.380Z",
+ "when": "2026-11-29T10:35:31.473Z",
  "results": [
   {
    "ok": true,
@@ -7,7 +7,7 @@
   },
   {
    "ok": true,
-   "what": "named villagers: Piers (brave), Una (brave), Orla (greedy), Una (greedy), Rowan (gossip), Yara (devout), Jory (gossip), Cuthbert (devout)"
+   "what": "named villagers: Piers (greedy), Quinn (gossip), Una (greedy), Orla (devout), Una (devout), Rowan (brave), Yara (gossip), Jory (brave), Cuthbert (greedy), Cuthbert (gossip), Jory (brave), Quinn (greedy), Cora (brave), Cora (devout), Edda (devout), Bess (gossip)"
   },
   {
    "ok": true,
@@ -15,11 +15,11 @@
   },
   {
    "ok": true,
-   "what": "a hunt request is posted for Orla"
+   "what": "a hunt request is posted for Una"
   },
   {
    "ok": true,
-   "what": "a greeting bubble came with the hero snapshot ([{\"id\":\"1622dfa1-a9c9-4af9-8c7a-84dbfa361e47\",\"text\":\"Well met.\"},{\"id\":\"540b961b-b754-443e-a200-1caf8688559a\",\"text\":\"Busy, sorry.\"},{\"id\":\"916fc774-80c6-4b57-80b6-eb119c19009f\",\"text\":\"Morning.\"},{\"id\":\"50d2ae02-6a4f-441e-bcc3-32941342d1e3\",\"text\":\"Busy, sorry.\"},{\"id\":\"cf909df9-6e57-409d-8d54-dd039729fe6d\",\"text\":\"Busy, sorry.\"}])"
+   "what": "a greeting bubble came with the hero snapshot ([{\"id\":\"659c7e2d-e3f0-482e-b735-e881692a2831\",\"text\":\"Hm. Hello.\"},{\"id\":\"595ae783-7142-47c3-86a4-9d79688b30fd\",\"text\":\"Hm. Hello.\"},{\"id\":\"9dacd640-bfd0-458b-893f-df5854c64a26\",\"text\":\"Morning.\"},{\"id\":\"6259c414-559b-4e73-8b35-d8588ca25fcd\",\"text\":\"Morning.\"},{\"id\":\"a302d286-5ba5-4046-a957-94cecd047b20\",\"text\":\"Busy, sorry.\"},{\"id\":\"07624496-7b97-4e5e-a785-731e99611029\",\"text\":\"Morning.\"},{\"id\":\"aed544f5-589a-4786-9757-dddfc07e98bb\",\"text\":\"Fine weather for it.\"},{\"id\":\"ecac1db8-0282-4d26-87dd-7738bfae74ed\",\"text\":\"Hm. Hello.\"}])"
   },
   {
    "ok": true,
@@ -31,11 +31,19 @@
   },
   {
    "ok": true,
-   "what": "card shows trait and opinion word: \"Una\\n×\\nFree villager\\nDoing now: Idle\\nNeeds warm clothes\\nWears: nothing warm\\nBrave\\nFriendly (+23)\\n+5 heard from Bram: you saved them from a wolf\\n+6 you gave them 10 gold\\n+12 you saved them from a wolf\\n Building Farming Woodcutting Mining Hunting Cooking Crafting Animals\\nAssign to... Work tab\""
+   "what": "card shows trait and opinion word: \"Quinn\\n×\\nFree villager\\nDoing now: Idle\\nNeeds warm clothes\\nWears: nothing warm\\nGossip\\nFriendly (+23)\\n+5 heard from Bram: you saved them from a wolf\\n+6 you gave them 10 gold\\n+12 you saved them from a wolf\\nFriends: Orla\\nRivals: Una\\n Building Farming Woodcutting Mining Hunting Cooking Crafting Animals\\nAssign to... Work tab\""
   },
   {
    "ok": true,
    "what": "card lists the last 3 reasons"
+  },
+  {
+   "ok": true,
+   "what": "card lists friends and rivals (Orla / Una)"
+  },
+  {
+   "ok": true,
+   "what": "clicking a friend opens their card, which lists Quinn back"
   },
   {
    "ok": true,
@@ -47,11 +55,11 @@
   },
   {
    "ok": true,
-   "what": "the active entry shows progress: \"Active\\nNew leads\\nCompleted\\nAll\\nOrla: drive off the beasts and raiders\\nIn progress · 0/3 killed; 3 days left\\n\\n\\\"Things prowl too close to the village at night. Kill 3 of them near the Town Center and I'll sleep easier.\\\"\\n\\nKill 3 hostile beasts or raiders within 30 tiles of the Town Center.\\n\\nReward: 6 m\""
+   "what": "the active entry shows progress: \"Active\\nNew leads\\nCompleted\\nAll\\nUna: drive off the beasts and raiders\\nIn progress · 0/3 killed; 3 days left\\n\\n\\\"Things prowl too close to the village at night. Kill 3 of them near the Town Center and I'll sleep easier.\\\"\\n\\nKill 3 hostile beasts or raiders within 30 tiles of the Town Center.\\n\\nReward: 25 g\""
   },
   {
    "ok": true,
-   "what": "the tracker shows the request: \"Orla: drive off the beasts and raiders\\n0/3 killed; 3 days left\\n\\nKill 3 hostile beasts or raiders within 30 tiles of the Town Center.\\n\\n4 tiles N\\nJournal (J)Untrack\""
+   "what": "the tracker shows the request: \"Una: drive off the beasts and raiders\\n0/3 killed; 3 days left\\n\\nKill 3 hostile beasts or raiders within 30 tiles of the Town Center.\\n\\n4 tiles N\\nJournal (J)Untrack\""
   },
   {
    "ok": true,
