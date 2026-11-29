@@ -296,6 +296,10 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     const fromY = typeof msg.fromY === "number" ? msg.fromY : a?.y ?? 0;
     const killed = a ? damageWildlife(a, msg.amount, fromX, fromY, null) : false;
     reply({ found: !!a, killed });
+  } else if (msg.op === "maxTrees") {
+    // Lumberjack regrowth test: read / set the world tree cap (state.MAX_TREES).
+    if (typeof msg.value === "number") state.MAX_TREES = msg.value;
+    reply({ value: state.MAX_TREES });
   } else if (msg.op === "setTileRaw" && typeof msg.tx === "number" && typeof msg.ty === "number" && typeof msg.tile === "number") {
     // World editing for tests (forage plants next to a hut, clearing obstacles). No placement rules.
     if (inBounds(msg.tx, msg.ty)) {

@@ -707,6 +707,8 @@ export const CHURCH_HEAL_BONUS_PER_STEP = 0.1;
 export const TREE_RESPAWN_INTERVAL_TICKS = TICK_RATE * 8;
 export const LUMBERJACK_TREE_RADIUS = 2;
 export const LUMBERJACK_TREE_INTERVAL_TICKS = TICK_RATE * 10;
+// Trees a Lumberjack Post keeps growing around itself even when the world is over MAX_TREES (economy.ts).
+export const LUMBERJACK_TREES_GUARANTEED = 6;
 export const POST_TILE_TYPES = [
   TileType.LumberjackPost,
   TileType.FarmPlot,
