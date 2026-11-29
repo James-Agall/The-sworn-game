@@ -313,4 +313,6 @@ export interface AnimalHouseInfo {
   // Animal paddocks: the panel's choice (null = auto, -1 = none, else a zone id), the paddock linked now ("" = none)
   // and the own fenced paddocks within PADDOCK_CHOICE_RANGE_TILES.
   paddock: { choice: number | null; linked: string; options: { id: number; label: string }[] };
+  // Auto-slaughter: grown animals kept per species (null = off; absent for the Stables).
+  keep?: number | null;
 }

@@ -966,12 +966,13 @@ export function applyDailyFoodConsumption() {
     broadcastEvent("build", `Food is low: about ${daysBefore} day${daysBefore === 1 ? "" : "s"} of food left (${foodStockNow()} for ${consumerCount} people)`);
   }
   let needed = eatFoodItems(want);
-  const meat0 = state.stock.meat;
-  // Phase 6 balance (2026-11-10): eaten in proportion to the stock (was grain, then meat, then fruit), so a big fruit
-  // store no longer leaves the grain / meat at 0 every dawn (food variety is a third of colony happiness).
-  const kinds = ["grain", "meat", "fruit"] as const;
-  const total = kinds.reduce((n, k) => n + Math.max(0, state.stock[k]), 0);
-  if (total > 0 && needed > 0) {
+  // Safe food first (2026-11-29, James: people must not eat bad food while good food is there): baked food above,
+  // then grain and fruit in proportion to their stock (Phase 6: a big fruit store must not leave the grain at 0),
+  // then the preserved foods (smoked / salted meat, cheese), and raw meat only when all of that ran out. Meat left
+  // in store still counts for food variety.
+  const eatInProportion = (kinds: readonly ("grain" | "meat" | "fruit")[]) => {
+    const total = kinds.reduce((n, k) => n + Math.max(0, state.stock[k]), 0);
+    if (total <= 0 || needed <= 0) return;
     const share = Math.min(needed, total);
     let left = share;
     for (const key of kinds) {
@@ -987,12 +988,16 @@ export function applyDailyFoodConsumption() {
       left -= take;
     }
     needed -= share - left;
-  }
-  // Agriculture extras (agri.ts): the raw meat eaten, then the preserved foods (the reserve), ale, and sickness.
-  const rawMeat = Math.max(0, meat0 - state.stock.meat);
+  };
+  eatInProportion(["grain", "fruit"]);
   needed = Math.ceil(eatPreservedFood(needed));
+  const meat0 = state.stock.meat;
+  eatInProportion(["meat"]);
+  // Agriculture extras (agri.ts): the raw meat eaten, ale, and sickness. Spoiled stores only make people sick when
+  // the good food did not cover the meal (they scraped the spoiled food).
+  const rawMeat = Math.max(0, meat0 - state.stock.meat);
   drinkAle(consumers.filter((c) => c.person).length);
-  foodSickness(Math.max(0, want - needed), rawMeat);
+  foodSickness(Math.max(0, want - needed), rawMeat, rawMeat > 0 || needed > 0);
   if (needed > 0) {
     for (const c of consumers) {
       damageColonist(c, STARVATION_DAMAGE);

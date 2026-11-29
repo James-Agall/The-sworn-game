@@ -260,11 +260,19 @@ const n = a.persons.length;
 const sick1 = a.persons.filter((p) => p.sick > 0);
 result(n > 0 && sick1.length === Math.round(n * 0.2) && sick1.every((p) => p.hp === p.maxHp - 10) && Math.abs(a.parts.sickness - (12 * sick1.length) / n) < 1e-9,
   `raw meat only: ${sick1.length} of ${n} sick (hp ${sick1.map((p) => `${p.hp}/${p.maxHp}`).join(", ")}), happiness -${a.parts.sickness}`);
-await agri({ set: { spoiled: 1000 } });
-await setStock({ meat: 0, grain: 1000 });
+// 2026-11-29: good food first. Grain covers the meal: spoiled stores and raw meat in store make nobody new sick.
+await agri({ set: { sick: null, spoiled: 1000 } });
+await setStock({ meat: 1000, grain: 1000, fruit: 0 });
+a = await agri({ eat: true });
+const meatKept = (await stock()).meat;
+const sickGood = a.persons.filter((p) => p.sick > 0).length;
+result(sickGood === 0 && meatKept === 1000, `good food covers the meal: ${sickGood} sick, raw meat untouched (${meatKept})`);
+// Short of good food (1 grain for the whole colony): the spoiled stores are scraped and make people sick.
+await agri({ set: { sick: null, spoiled: 1000 } });
+await setStock({ meat: 0, grain: 1, fruit: 0 });
 a = await agri({ eat: true });
 const sick2 = a.persons.filter((p) => p.sick > 0).length;
-result(sick2 === Math.round(n * 0.6), `spoiled stores: ${sick2} of ${n} sick (target ${Math.round(n * 0.6)})`);
+result(sick2 === Math.round(n * 0.6), `spoiled stores when short of food: ${sick2} of ${n} sick (target ${Math.round(n * 0.6)})`);
 await setStock({ grain: 0 });
 await setItems({ smokedMeat: 500 });
 a = await agri({ eat: true });

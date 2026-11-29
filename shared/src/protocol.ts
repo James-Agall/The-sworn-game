@@ -1457,7 +1457,7 @@ export type ClientMessage =
   | { type: "buildingInfo"; tileX: number; tileY: number }
   // Stardew phase 5d (shared/src/animals.ts): an animal house's panel buttons.
   // Animal paddocks: op "paddock" sets the house's paddock (zoneId: a fenced Animal area, null = auto, -1 = none).
-  | { type: "animalAction"; tileX: number; tileY: number; op: "buy" | "slaughter" | "rename" | "paddock"; species?: Species; male?: boolean; id?: number; name?: string; zoneId?: number | null }
+  | { type: "animalAction"; tileX: number; tileY: number; op: "buy" | "slaughter" | "rename" | "paddock" | "keep"; species?: Species; male?: boolean; id?: number; name?: string; zoneId?: number | null; keep?: number | null }
   // Queues the in-place upgrade of the building at the tile (same rules as placing it on itself, no reach limit).
   | { type: "upgradeBuilding"; tileX: number; tileY: number }
   // Pays for the building's missing HP now and makes it the builders' first repair job.

@@ -303,9 +303,11 @@ export const PROGRESSION = {
     // anvil and the smith's hammer & tongs first (one each: the Blacksmith needs no iron), then bronze tools (one set),
     // then steel (Blast furnace: level 2+, a level-2 smelter, blooms + limestone flux), then bronze (copper + tin), iron
     // blooms, lead and last gold dust; charcoal first, coal when it runs out.
+    // 2026-11-29: hammer & tongs and bronze tools wait for the anvil (needs, not consumed), so the first 4 bronze
+    // are saved for it instead of being spent 2 at a time on the cheaper casts.
     { id: "anvil", label: "Cast a bronze anvil", output: "anvil", amount: 1, items: { bronze: 4 }, station: TileType.Bloomery, seconds: 60, cap: 1 },
-    { id: "smithTools", label: "Cast hammer & tongs", output: "smithTools", amount: 1, stock: { wood: 2 }, items: { bronze: 2 }, station: TileType.Bloomery, seconds: 40, cap: 1 },
-    { id: "bronzeTools", label: "Cast bronze tools", output: "bronzeTools", amount: 1, stock: { wood: 2 }, items: { bronze: 2 }, station: TileType.Bloomery, seconds: 40, cap: 1 },
+    { id: "smithTools", label: "Cast hammer & tongs", output: "smithTools", amount: 1, stock: { wood: 2 }, items: { bronze: 2 }, needs: { anvil: 1 }, station: TileType.Bloomery, seconds: 40, cap: 1 },
+    { id: "bronzeTools", label: "Cast bronze tools", output: "bronzeTools", amount: 1, stock: { wood: 2 }, items: { bronze: 2 }, needs: { anvil: 1 }, station: TileType.Bloomery, seconds: 40, cap: 1 },
     { id: "steel", label: "Make steel", output: "steel", amount: 1, items: { ironBloom: 2, limestone: 1, charcoal: 2 }, station: TileType.Bloomery, seconds: 60, cap: 20, workerLevel: 2, stationLevel: 2 },
     { id: "steelCoal", label: "Make steel with coal", output: "steel", amount: 1, items: { ironBloom: 2, limestone: 1, coal: 2 }, station: TileType.Bloomery, seconds: 60, cap: 20, workerLevel: 2, stationLevel: 2 },
     { id: "bronzeWashed", label: "Smelt bronze from washed tin", output: "bronze", amount: 3, items: { copperOre: 3, washedTin: 2, charcoal: 1 }, station: TileType.Bloomery, seconds: 40, cap: 30 },
