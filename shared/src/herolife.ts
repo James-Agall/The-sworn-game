@@ -7,6 +7,7 @@ import { type ItemId, WORKER_XP_LEVELS } from "./progression.js";
 import type { CropId } from "./zones.js";
 import { TAVERN_DRINK_GOLD } from "./interiors.js";
 import type { VillageBubble } from "./village.js";
+import type { CourtView } from "./court.js";
 import { ROLE_PERKS } from "./namedRoles.js";
 
 // ---- pack (carried goods) ----
@@ -529,13 +530,16 @@ export interface HeroLifeSnapshot {
   // and greeting bubbles over villagers near the hero.
   villageMarks?: string[];
   villageBubbles?: VillageBubble[];
+  // Holding court (shared/src/court.ts): the clan's reputation (fair / harsh / generous) and a waiting case.
+  court?: CourtView;
   // Interior fixes 2026-11-27: the hero may deposit here (goods into the stockpile, gear into the armoury).
   atStore?: boolean;
 }
 export interface DialogueSnapshot {
   npc: { name: string; role: NpcRole; roleLabel: string; site?: string; tier?: RelationTier; color: number };
   text: string;
-  choices: { label: string; disabled?: string }[];
+  // hint: a plain-words line under the choice (court rulings: what each would do).
+  choices: { label: string; disabled?: string; hint?: string }[];
 }
 export type HeroActionKind = "eat" | "rest" | "deposit" | "build" | "stopWork" | "foundCamp" | "dismount";
 // Solo hero phase 4: founding a camp (a Town Center where you stand; two settlers join) costs this (pack, then stores).

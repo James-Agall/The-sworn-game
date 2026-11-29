@@ -99,6 +99,17 @@ const bump = () => {
 export function animalZones(): ZoneRec[] {
   return Array.from(zones.values()).filter((z) => z.kind === "animal");
 }
+// Holding court (court.ts): a clan's zones of one kind, each with its name and a tile in it (the lowest index).
+export function clanZoneSpots(clan: number, kind: ZoneKind): { name: string; x: number; y: number }[] {
+  const out: { name: string; x: number; y: number }[] = [];
+  for (const z of zones.values()) {
+    if (z.clan !== clan || z.kind !== kind || !z.tiles.size || z.siteNum !== undefined || z.ruralKey !== undefined) continue;
+    let i = Infinity;
+    for (const t of z.tiles) if (t < i) i = t;
+    out.push({ name: z.name, x: i % W(), y: Math.floor(i / W()) });
+  }
+  return out;
+}
 export function zonesVersion(): number {
   return version;
 }

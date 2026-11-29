@@ -28,6 +28,7 @@ import { leaveOrderGroup, rallyUnit } from "./orders.js";
 import { structureHp } from "./combat.js";
 import { broadcastEvent } from "./net.js";
 import { crierAnnounce } from "./crier.js";
+import { noteCourtDeath } from "./court.js";
 import { sendEvent } from "./construction.js";
 import { itemCount, takeItem } from "./progression.js";
 import { gainSkill, lifeOf } from "./herolife.js";
@@ -373,6 +374,8 @@ export function kinWord(of: Colonist, dead: Colonist): string | null {
 // requests are dropped.
 export function noteVillagerDeath(dead: Colonist) {
   if (!dead.person) return;
+  // Holding court: who they left behind (before the romance links are cleared below).
+  noteCourtDeath(dead);
   const clan = dead.clan ?? 0;
   const near = heroNear(clan, dead, VILLAGE.HERO_NEAR_TILES);
   const day = gameDay();

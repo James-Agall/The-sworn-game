@@ -9,6 +9,7 @@ import {
 } from "@colony/shared/herolife";
 import type { ServerMessage } from "@colony/shared/protocol";
 import type { FamilyMemberSnapshot } from "@colony/shared/herolife";
+import { COURT_AXES, COURT_AXIS_HELP, COURT_AXIS_LABEL } from "@colony/shared/court";
 
 export interface HeroLifeDeps {
   send: (msg: object) => void;
@@ -43,6 +44,8 @@ const CSS = `
 #hl-choices { display: flex; flex-direction: column; gap: 3px; }
 #hl-choices button { text-align: left; font-size: 12px; padding: 3px 6px; }
 #hl-choices button[disabled] { opacity: .5; }
+#hl-choices .hl-hint-line { display: block; font-size: 11px; opacity: .8; margin-top: 1px; font-style: italic; white-space: normal; }
+.hl-court-line { line-height: 1.35; }
 #hl-ring { position: fixed; left: 50%; top: 42%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; z-index: 25;
   pointer-events: none; background: conic-gradient(#f2c94c var(--p, 0%), rgba(0,0,0,.35) 0); -webkit-mask: radial-gradient(circle, transparent 10px, #000 11px);
   mask: radial-gradient(circle, transparent 10px, #000 11px); }
@@ -157,6 +160,7 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     const f = life?.family;
     if (!f) {
       famPanel.appendChild(el("div", {}, "No family yet."));
+      renderCourt();
       return;
     }
     famPanel.appendChild(el("h4", {}, `${f.name}${f.gen > 1 ? ` (generation ${f.gen})` : ""}`));
@@ -183,6 +187,18 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     if (!f.spouse && !f.betrothed) {
       famPanel.appendChild(el("div", { class: "hl-hint" }, "Court one of your people by talking to them (E), or ask a friendly Elder to \"Speak of family\"."));
     }
+    renderCourt();
+  }
+  // Holding court (shared/src/court.ts): the clan's reputation from your rulings, and a case waiting to be heard.
+  function renderCourt() {
+    const c = life?.court;
+    if (!c) return;
+    famPanel.appendChild(el("h4", {}, "Reputation"));
+    const r = el("div", { class: "hl-row", title: COURT_AXES.map((a) => `${COURT_AXIS_LABEL[a]}: ${COURT_AXIS_HELP[a]}`).join("\n") });
+    r.append(el("span", {}, c.lead ? `Known as ${c.lead}` : "Not yet known"), el("span", {}, COURT_AXES.map((a) => `${COURT_AXIS_LABEL[a]} ${Math.round(c.rep[a])}`).join(" · ")));
+    famPanel.appendChild(r);
+    famPanel.appendChild(el("div", { class: "hl-court-line" }, c.line));
+    if (c.pending) famPanel.appendChild(el("div", { class: "hl-hint" }, `Waiting for your ruling: ${c.pending}. Press E at the high seat in your hall.`));
   }
   panel.addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-act]");
@@ -308,6 +324,8 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
         b.title = c.disabled;
         b.textContent += ` (${c.disabled})`;
       }
+      // Court rulings: what this choice would do, in plain words.
+      if (c.hint) b.append(el("span", { class: "hl-hint-line" }, c.hint));
       b.addEventListener("click", () => choose(i));
       choicesEl.appendChild(b);
     });
@@ -396,7 +414,7 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
         ring.style.setProperty("--p", `${Math.round(job.p * 100)}%`);
         ringLabel.textContent = job.label;
       }
-      const fk = JSON.stringify(l.family ?? null);
+      const fk = JSON.stringify([l.family ?? null, l.court ?? null]);
       if (fk !== lastFamily) {
         lastFamily = fk;
         renderFamily();
