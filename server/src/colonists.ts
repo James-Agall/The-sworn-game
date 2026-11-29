@@ -1,5 +1,6 @@
 // colonists.ts: Colonists: workers, builders, repair, farmers, housing/shelter, population, settlements, town centers, respawn windows, food, ward priest, the colonist tick.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
+import { coupleEveningTarget, weddingStep } from "./romance.js";
 import { friendsHappiness } from "./village.js";
 import { NEW_ANIMAL_HOUSE_TILES } from "@colony/shared/animals";
 import { isAnimalHouseTile, updateAnimalKeeper } from "./animals.js";
@@ -2010,6 +2011,15 @@ export function updateVillager(c: Colonist, dt: number) {
       return;
     }
   }
+  // Village people (romance.ts): at dusk a free villager spends the evening beside its sweetheart / spouse.
+  const mate = coupleEveningTarget(c);
+  if (mate) {
+    const path = findPath(tileOfPixel(c.x, c.y), mate);
+    if (path) {
+      c.path = path;
+      return;
+    }
+  }
   if (isDuskNow() && Math.random() < ROOM_HALL_GATHER_CHANCE) {
     const hall = bestHallOf(c.clan ?? 0);
     const W = state.WORLD_TILES_X;
@@ -2058,6 +2068,8 @@ export function updateColonist(c: Colonist, dt: number) {
     c.state = "idle";
     return;
   }
+  // Village people (romance.ts): a wedding guest walks to the Church (or Town Center) and waits inside.
+  if (weddingStep(c, dt)) return;
 
   if (isCivilianKind(c.kind)) {
     // Deep mines: the miners of an infested mine flee to shelter by day too, until it is cleared.

@@ -2,6 +2,7 @@
 // landed"). The hero is a person (HeroLife.family, saved with the hero profile): `selfId` is what other persons'
 // `parents` / `spouse` point at. Children and siblings are derived from the living colonists. Dialogue for courtship
 // and marriage lives in herolife.ts and calls the state changes here.
+import { onHeroMarried, onHeroParted } from "./romance.js";
 import { BLOOD_CLAIM_RELATION, CHILD_TALENT_SHARE, COURT_NEEDED, FEUD_DAYS, MARRIAGE_BREAK_RELATION, SPOUSE_DEATH_RELATION, HERO_BIRTH_CHANCE, HERO_BIRTH_COOLDOWN_DAYS, KIN_LABEL, MARRIAGE_RELATION_JUMP, NEED_MAX, epitaphText, houseLineText, type EpitaphDeeds, type FamilyMemberSnapshot, type FamilySnapshot, type HeroFamilyData, type KinRelation } from "@colony/shared/herolife";
 import type { Colonist, Player, SiteState } from "./types.js";
 import { colonists, players, sites, state } from "./state.js";
@@ -140,6 +141,8 @@ export function partWays(p: Player): string {
   const f = familyOf(p);
   if (!sp) return "You are not married";
   const s = sp.person!.kinOf ? sites.get(sp.person!.kinOf) : undefined;
+  // Village people: the spouse and their family take it badly.
+  onHeroParted(sp);
   delete sp.person!.spouse;
   delete f.spouse;
   delete f.spouseName;
@@ -254,6 +257,8 @@ export function marry(p: Player, c: Colonist, s?: SiteState) {
     adjustRelation(clan, s.id, Math.max(MARRIAGE_RELATION_JUMP, RELATION_ALLIED_MIN - relationOf(clan, s.id)));
   }
   broadcastEvent("milestone", `${heroName(p)} and ${c.person!.name} are wed${s ? `: ${s.name} is bound to you by marriage` : ""}`);
+  // Village people: the spouse and their family react; their family and friends gather at the Church.
+  onHeroMarried(p, c);
 }
 
 // A child of the hero and the spouse (run in the clan context), at the spouse's settlement: a newborn villager

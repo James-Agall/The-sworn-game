@@ -1,4 +1,5 @@
 import { combatMotion } from "./playerCombat.js";
+import { weddingGuestsAt } from "./romance.js";
 import {explorationView} from './adventureLoot.js';
 import {storyRoomMap} from './story.js';
 import {nearestGround,tryPickupNearest} from './groundItems.js';
@@ -218,6 +219,29 @@ function bindNpcs(p: Player, key: string, tx: number, ty: number, map: InteriorM
       const c = next.c;
       const act: InteriorNpcAct = slot === slots("1")[0] || slots("2").includes(slot) ? "keeper" : "resident";
       put(slot, { role: roleOf(c, next.posted), name: c.person?.name ?? nameFor(c.id), colonistId: c.id }, c.kind === "hero" ? "knight" : c.kind, act);
+    }
+    // Village people (romance.ts): a wedding under way here: the couple stands before the altar (by the first slot),
+    // their family and friends take the seats (standing among them when the seats run out).
+    const wed = storey === 0 ? weddingGuestsAt(tx, ty) : null;
+    if (wed) {
+      const used = new Set(out.map((b) => b.colonistId));
+      const solid = interiorSolidGrid(map);
+      const front = slots("1")[0] ?? map.spawn;
+      const near: { x: number; y: number }[] = [];
+      for (let r = 1; r <= 3 && near.length < 2; r++) for (const [dx, dy] of [[-r, r], [r, r], [-r, 0], [r, 0]]) {
+        const x = front.x + dx, y = front.y + dy;
+        if (x > 0 && y > 0 && x < map.w - 1 && y < map.h - 1 && !solid[y * map.w + x] && !near.some((q) => q.x === x && q.y === y)) near.push({ x, y });
+      }
+      wed.couple.filter((c) => !used.has(c.id)).forEach((c, i) => {
+        const at = near[i] ?? map.spawn;
+        put(at, { role: "folk", name: c.person!.name, colonistId: c.id }, c.kind, "keeper");
+      });
+      const seats = interiorSeats(map);
+      wed.guests.filter((c) => !used.has(c.id)).forEach((c, i) => {
+        const seat = seats[i];
+        if (seat) put(seat, { role: "folk", name: c.person!.name, colonistId: c.id, seat }, c.kind, "patron");
+        else put(map.spawn, { role: "folk", name: c.person!.name, colonistId: c.id }, c.kind, "resident");
+      });
     }
     // Gap closure G5 (c): your villagers off duty drink at your tavern at dusk / night.
     if (id === "tavern" && phase !== "day") {

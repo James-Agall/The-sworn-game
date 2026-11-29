@@ -1,4 +1,5 @@
 import { holdTownSpeaker, releaseTownSpeaker } from "./townLife.js";
+import { heroCourtBlock, heroCourtPoints, noteHeroTalk } from "./romance.js";
 import { treeAt } from "@colony/shared/trees";
 // herolife.ts: Solo hero phases 1-3 (docs PLAN-solo-hero.md; ROADMAP "Solo hero — landed"). The playable hero as a
 // participant: E-interact (talk to NPCs: settlement elders, traders, villagers, priests, your own people; gather from
@@ -623,6 +624,7 @@ export function startTalk(p: Player, target: Target) {
   };
   busyOf(p).talk = t;
   const life = lifeOf(p);
+  if (target.colonist) noteHeroTalk(target.colonist);
   const storyLine=target.specialId?storyOnMeet(p,target.specialId):'';
   if (target.site) life.flags[`met:${target.site.id}`] = gameDay();
   renderTalk(p, t, "start",storyLine);
@@ -848,12 +850,15 @@ function courtChoices(p: Player, key: string, name: string, s?: SiteState): Choi
   const day = gameDay();
   const gold = state.stock.gold ?? 0;
   const pts = life.flags[`court:${key}`] ?? 0;
+  // Village people (romance.ts): one of your own people must be fond enough of you to be courted / to say yes.
+  const c = key.startsWith("c:") ? colonists.get(key.slice(2)) : undefined;
+  const fond = c ? heroCourtBlock(c, false) : "", yes = c ? heroCourtBlock(c, true) : "";
   return [
-    { label: `Spend time with ${name}.`, action: "court", arg: key, disabled: life.flags[`courtDay:${key}`] === day ? "You spent time together today" : undefined },
+    { label: `Spend time with ${name}.`, action: "court", arg: key, disabled: fond || (life.flags[`courtDay:${key}`] === day ? "You spent time together today" : undefined) },
     { label: `A gift for ${name} (${COURT_GIFT_GOLD} gold).`, action: "courtGift", arg: key,
-      disabled: life.flags[`courtGiftDay:${key}`] === day ? "Already gave a gift today" : gold < COURT_GIFT_GOLD ? `Needs ${COURT_GIFT_GOLD} gold` : undefined },
+      disabled: fond || (life.flags[`courtGiftDay:${key}`] === day ? "Already gave a gift today" : gold < COURT_GIFT_GOLD ? `Needs ${COURT_GIFT_GOLD} gold` : undefined) },
     { label: `Will you marry me?${s ? ` (${BRIDE_GIFT_GOLD} gold bride gift)` : ""}`, action: "propose", arg: key,
-      disabled: pts < COURT_NEEDED ? `Courtship ${pts} / ${COURT_NEEDED}` : s && gold < BRIDE_GIFT_GOLD ? `Needs ${BRIDE_GIFT_GOLD} gold` : undefined },
+      disabled: pts < COURT_NEEDED ? `Courtship ${pts} / ${COURT_NEEDED}` : yes || (s && gold < BRIDE_GIFT_GOLD ? `Needs ${BRIDE_GIFT_GOLD} gold` : undefined) },
   ];
 }
 
@@ -891,10 +896,13 @@ function courtAction(p: Player, t: Talk, a: "court" | "courtGift" | "propose", k
   const name = s ? kinNameOf(s) : c?.person?.name ?? "";
   const back = (msg: string) => (s ? showKin(p, t, s, msg) : renderTalk(p, t, "start", msg));
   if ((s && !standingTown(s)) || (!s && !(c && courtable(p, c))) || heroTaken(p)) return sayThen(p, t, "That cannot be now.");
+  // Village people (romance.ts): not fond enough of you yet.
+  const why = c ? heroCourtBlock(c, a === "propose") : "";
+  if (why) return sayThen(p, t, `${why}.`);
   const pk = `court:${key}`;
   if (a === "court") {
     life.flags[`courtDay:${key}`] = day;
-    life.flags[pk] = (life.flags[pk] ?? 0) + 1;
+    life.flags[pk] = (life.flags[pk] ?? 0) + (c ? heroCourtPoints(c, false) : 1);
     gainSkill(p, "speech", 5);
     return back(`You walk and talk with ${name} a while. (courtship ${life.flags[pk]} / ${COURT_NEEDED})`);
   }
@@ -902,7 +910,7 @@ function courtAction(p: Player, t: Talk, a: "court" | "courtGift" | "propose", k
     state.stock.gold -= COURT_GIFT_GOLD;
     if (s) s.stock.gold = (s.stock.gold ?? 0) + COURT_GIFT_GOLD;
     life.flags[`courtGiftDay:${key}`] = day;
-    life.flags[pk] = (life.flags[pk] ?? 0) + 2;
+    life.flags[pk] = (life.flags[pk] ?? 0) + (c ? heroCourtPoints(c, true) : 2);
     gainSkill(p, "speech", 5);
     return back(`${name} smiles at the gift. (courtship ${life.flags[pk]} / ${COURT_NEEDED})`);
   }

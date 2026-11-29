@@ -150,6 +150,14 @@ export interface VillagerMemory {
   // VILLAGE.BOND_SLOTS; missing = none. friendNear: a friend was close at the last slow pass (colony happiness).
   bonds?: [string, number][];
   friendNear?: boolean;
+  // Romance (romance.ts): sweetheart's colonist id and since when; wedding day; the hero last spoke to them (a hero's
+  // spouse); dawns in a row a marriage has been at rivals' level; widowed on.
+  sweetheart?: string;
+  sweetSince?: number;
+  marriedDay?: number;
+  heroTalkDay?: number;
+  badDays?: number;
+  widowedDay?: number;
 }
 // Village life phase 3: a villager training at a unit building (becomes `kind` there when ticksLeft hits 0).
 export interface Training {
