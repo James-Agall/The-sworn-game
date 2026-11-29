@@ -56,6 +56,9 @@ export function handleCommandMove(unitIds: string[], x: number, y: number, squad
     if (!c || !isCommandable(c) || isRoutedUnit(c.id)) continue;
     // A per-unit order takes the unit out of its regiment order group (strategy mode phase 3).
     leaveOrderGroup(c.id);
+    // Companions: a move order ends following.
+    delete c.follow;
+    delete c.followRest;
     rallyUnit(c, x, y, typeof squad === "string" && squad.length > 0 && squad.length <= 64 ? squad : null);
   }
 }

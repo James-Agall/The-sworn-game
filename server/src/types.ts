@@ -175,6 +175,10 @@ export interface Training {
 export interface Colonist {
   adventureOwner?:string;
   adventureRetreat?:boolean;
+  // Followers (followers.ts): the hero profile key this unit follows (saved; missing = not following), and a follower
+  // that fell back from a fight inside a building (not going in again until mended).
+  follow?: string;
+  followRest?: boolean;
   id: string;
   kind: ColonistKind;
   person?: Person;

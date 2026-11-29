@@ -1,0 +1,50 @@
+{
+ "when": "2026-11-29T11:11:11.565Z",
+ "results": [
+  {
+   "ok": true,
+   "what": "a Town Center ({\"x\":80,\"y\":80,\"level\":1,\"hp\":1000})"
+  },
+  {
+   "ok": true,
+   "what": "three soldiers spawned beside the hero (ee6d7810-f40d-4f9c-863b-0549cbaebb55, 7e262981-bd9e-4294-a3e0-3513ced6e388, 00e25748-48e8-47ab-b7ee-0897f9a932a7)"
+  },
+  {
+   "ok": true,
+   "what": "the adventure command bar shows Follow me"
+  },
+  {
+   "ok": true,
+   "what": "the command bar sits beside / above the hotbar, not under it (bar x 542, hotbar right 1054)"
+  },
+  {
+   "ok": true,
+   "what": "Follow me: 4 follow the hero (spearman, hero, archer, knight)"
+  },
+  {
+   "ok": true,
+   "what": "the button now reads \"➤\""
+  },
+  {
+   "ok": true,
+   "what": "after walking 15.4 tiles east they are with the hero (2.0, 1.6, 2.0, 3.0 tiles)"
+  },
+  {
+   "ok": true,
+   "what": "nobody is ahead of the hero (it walked east)"
+  },
+  {
+   "ok": true,
+   "what": "standing still, they stand still"
+  },
+  {
+   "ok": true,
+   "what": "the hero tab has a follow toggle (\"Stop following\")"
+  },
+  {
+   "ok": true,
+   "what": "no page errors ([])"
+  }
+ ],
+ "pageErrors": []
+}

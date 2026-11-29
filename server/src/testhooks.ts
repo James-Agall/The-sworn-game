@@ -104,6 +104,7 @@ import { weatherForDay } from "@colony/shared/calendar";
 import { enterInterior, exitInterior, handleInteriorExit, hostileInteriorScope, interiorDebug, setForcedInteriorVariant } from "./interiors.js";
 import { mineDebug } from "./mines.js";
 import { becomeSweethearts } from "./romance.js";
+import { followersOf } from "./followers.js";
 import { addBond as addVillageBond, addOpinion as addVillageOpinion, ensureNamedVillagers, resetVillageGreetings, namedVillagers, postVillageRequest, villageRequests } from "./village.js";
 import type { VillageRequestKind } from "@colony/shared/village";
 
@@ -111,6 +112,11 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
   const reply = (data: Record<string, unknown>) =>
     player.socket.send(JSON.stringify({ type: "testHookResult", op: msg.op, ...data }));
   if(msg.op==='adventure'){reply(adventurePreview(player,msg));return;}
+  // Companions (followers.ts): the sender's followers (and those inside with it), and where the hero stands.
+  if (msg.op === "followers") {
+    reply({ hero: { x: player.x, y: player.y, inside: player.interior?.key ?? null }, followers: followersOf(player).map((c) => ({ id: c.id, kind: c.kind, x: c.x, y: c.y, hp: c.hp, inside: !colonists.has(c.id) })) });
+    return;
+  }
   // Village people: `name` names villagers now; `greet` resets the greeting cooldowns; `bond` sets ties; `sweethearts` pairs two; `opinion` {id, d, text} moves one villager's opinion; `post`
   // {id?, kind?} posts a request (in the player's clan); `place` moves one; then the named villagers and open requests.
   if (msg.op === "village") {
