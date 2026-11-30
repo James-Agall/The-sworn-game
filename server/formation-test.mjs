@@ -110,7 +110,15 @@ function connect() {
     if (m.type === "welcome") { c.welcome = m; c.welcomes++; c.tiles = [...m.tiles]; }
     else if (m.type === "snapshot") { m.at = Date.now(); c.snap = m; if (c.onSnap) c.onSnap(m); }
     else if (m.type === "tileUpdate") { c.tileUpdates.push({ ...m, at: Date.now() }); c.tiles[m.tileY * c.welcome.worldTilesX + m.tileX] = m.tile; }
+    else if (m.type === "testHookResult") c.hookResults.set(m.op, m);
   });
+  c.hookResults = new Map();
+  c.hook = async (op, args = {}) => {
+    c.hookResults.delete(op);
+    c.send({ type: "testHook", op, ...args });
+    for (let i = 0; i < 500 && !c.hookResults.has(op); i++) await sleep(10);
+    return c.hookResults.get(op);
+  };
   c.send = (m) => c.ws.send(JSON.stringify(m));
   c.me = () => c.snap.players.find((p) => p.id === c.welcome.id);
   c.meTile = () => ({ x: Math.floor(c.me().x / TILE), y: Math.floor(c.me().y / TILE) });
@@ -436,9 +444,21 @@ let f2;
 {
   const slots = new Map(unitsById(a, ids).map((u) => [u.id, { x: u.x, y: u.y }]));
   const fc = { x: [...slots.values()].reduce((s, p) => s + p.x, 0) / slots.size, y: [...slots.values()].reduce((s, p) => s + p.y, 0) / slots.size };
-  const target = a.snap.mobs.slice().sort((m1, m2) => Math.hypot(m1.x - fc.x, m1.y - fc.y) - Math.hypot(m2.x - fc.x, m2.y - fc.y))[0];
+  // A troll spawned 9-12 tiles from the formation (test hook): far and tough enough (120 hp) that the archers can't
+  // drop it before the melee ranks march out. The nearest world mob used to be the target: on the
+  // region world (worldgen 12+) that is often a guardian 70+ tiles off whose whole site wakes, so the 60 s fight budget
+  // and the group's survival depended on the (unseeded) map (flaky).
+  let target = null;
+  for (let r = 9; r <= 12 && !target; r++) {
+    for (let k = 0; k < 16 && !target; k++) {
+      const tx = Math.floor(fc.x / TILE + r * Math.cos((k * Math.PI) / 8)), ty = Math.floor(fc.y / TILE + r * Math.sin((k * Math.PI) / 8));
+      if (!a.walkable(tx, ty)) continue;
+      const sp = await a.hook("spawnMob", { kind: "troll", tx, ty });
+      if (sp?.id) target = { id: sp.id, kind: "troll", x: tx * TILE + TILE / 2, y: ty * TILE + TILE / 2 };
+    }
+  }
   if (!target) { result(false, "(C) no mob to attack"); process.exit(1); }
-  info(`(C) commandAttack -> ${target.kind} ${target.id.slice(0, 8)} ${(Math.hypot(target.x - fc.x, target.y - fc.y) / TILE).toFixed(1)} tiles away (a dormant POI guardian; hitting it wakes its whole site)`);
+  info(`(C) commandAttack -> ${target.kind} ${target.id.slice(0, 8)} ${(Math.hypot(target.x - fc.x, target.y - fc.y) / TILE).toFixed(1)} tiles away (spawned by test hook)`);
   stampOrder(ids);
   a.send({ type: "commandAttack", unitIds: ids, mobId: target.id });
 
