@@ -80,17 +80,47 @@ await hook("setRaids", { enabled: false });
 for (const kind of new Set((c.snap.colonists ?? []).map((u) => u.kind))) await hook("killColonists", { kind });
 await hook("setCycleTick", { tick: TICK * 10 });
 
+// A bandit fort (Thornwick, 21 x 13) near a settlement, for the clear-the-camp quest: only where the fort's centre is
+// within 48 tiles of the keep (QUEST_CAMP_RANGE_TILES is 60). A siteFit dry run first, so at most one fort is stamped.
+const fortNear = async (kx, ky) => {
+  for (const r of [28, 36, 44]) for (let k = 0; k < 12; k++) {
+    const ddx = Math.round(r * Math.cos((k * Math.PI) / 6)), ddy = Math.round(r * Math.sin((k * Math.PI) / 6));
+    const fit = await hook("siteFit", { template: "thornwick", x0: kx + ddx - 10, y0: ky + ddy - 6, search: 14 });
+    if (fit?.problem !== null || Math.hypot(fit.x0 + 10 - kx, fit.y0 + 6 - ky) > 48) continue;
+    const f = await hook("stampSite", { template: "thornwick", x0: fit.x0, y0: fit.y0 });
+    if (f?.site) return f;
+  }
+  return null;
+};
+// The quest giver and its fort. Since the region world (worldgen 12+, 182c4ec) region cities' grounds cover most of a
+// 256 map: a Hearthmoor stamp often fits nowhere ("stamped tile 60 at ... is in the way", flaky), and stamping the
+// fort at a TC-relative spot left it 60+ tiles from a settlement that had drifted ("C posted: no camp within 60
+// tiles", flaky). So: the nearest standing world-gen human settlement 40+ tiles from the Town Center that has room for
+// a fort within range; failing that (an older generator), stamp a Hearthmoor and a fort beside it.
 let st = null;
-let off = null;
-for (const [dx, dy] of [[0, 60], [60, 0], [0, -60], [-60, 0], [60, 60], [-60, -60], [60, -60], [-60, 60], [0, 100], [100, 0], [0, -100], [-100, 0]]) {
+let fort = null;
+{
+  const tc0 = c.snap.townCenters[0];
+  const towns = (await hook("sitesState")).sites
+    .filter((x) => x.faction === "human" && !x.cleared && !x.captured && !x.vassalOf && Math.hypot(x.keepX - tc0.x, x.keepY - tc0.y) >= 40)
+    .sort((a, b) => Math.hypot(a.keepX - tc0.x, a.keepY - tc0.y) - Math.hypot(b.keepX - tc0.x, b.keepY - tc0.y));
+  for (const t of towns) {
+    fort = await fortNear(t.keepX, t.keepY);
+    if (fort) {
+      st = { site: t };
+      break;
+    }
+  }
+}
+for (const [dx, dy] of st?.site ? [] : [[0, 60], [60, 0], [0, -60], [-60, 0], [60, 60], [-60, -60], [60, -60], [-60, 60], [0, 100], [100, 0], [0, -100], [-100, 0]]) {
   st = await hook("stampSite", { template: "hearthmoor", dx, dy, search: 60 });
   if (st?.site) {
-    off = [dx, dy];
+    fort = await fortNear(st.site.keepX, st.site.keepY);
     break;
   }
 }
 const site = st?.site;
-result(!!site, `stamped ${site?.name ?? st?.problem}`);
+result(!!site, `quest giver ${site?.name ?? st?.problem}`);
 if (!site) process.exit(1);
 const id = site.id;
 const kx = site.keepX;
@@ -108,10 +138,12 @@ const msg = async (type, questId) => {
   await sleep(150);
   return c.events.slice(n).join(" | ");
 };
-// A bandit fort near it for the clear-the-camp quest (stamped before the scans so camps exist).
-const fort = await hook("stampSite", { template: "thornwick", dx: off[0] + (off[0] === 0 ? 40 : 0), dy: off[1] + (off[1] === 0 ? 40 : 0), search: 25 });
 // Sight the settlement (keep tile explored), stand in trade range, keep the settlement short of wood.
 await tp(kx, ky + 2);
+// Sighting needs the keep tile explored, and the player's vision is revealed by the real-time snapshot loop (not by
+// fastForward; the world is paused): let a snapshot or two go out before the 40 sim ticks that mark it sighted, or a
+// world-gen settlement could stay unsighted and every scan skipped it ("first 0").
+await sleep(400);
 await ff(40);
 await tp(kx + 2, site.y1 + 3);
 await hook("diploSet", { siteId: id, stock: { wood: 0, rock: 0, iron: 0, clothes: 0, tools: 0 } });
@@ -161,7 +193,15 @@ result(txt.includes("Quest complete") && s0[dq.good] === 5 && s0.gold === dq.rew
 result(Math.abs(d.relation - 6) < 0.01 && Math.abs(d.diplo.questGain - 6) < 0.01 && !(await qs()).some((q) => q.id === dq.id), `D relation +6 (questGain ${d.diplo.questGain}), quest closed`);
 
 // ---- C: clear the camp ----
+// The region world's entered camps (CampEntrance landmarks, cleared inside) are clear-camp targets too, and one can be
+// nearer than the stamped fort. campNear skips camps an open quest already names, so post again past them; they are
+// let expire after this section (F resets the relation first).
 p = await hook("questPost", { siteId: id, kind: "clearCamp" });
+const landmarkQuests = [];
+while (p.quest?.targetId?.startsWith("landmark:") && landmarkQuests.length < 6) {
+  landmarkQuests.push(p.quest);
+  p = await hook("questPost", { siteId: id, kind: "clearCamp" });
+}
 const cq = p.quest;
 result(!!cq?.targetId, `C posted: ${cq ? `camp ${cq.targetId} at ${cq.x},${cq.y} for ${cq.reward} gold` : p.problem} (stamped fort: ${fort?.site?.name ?? fort?.problem})`);
 if (cq) {
@@ -173,6 +213,8 @@ if (cq) {
   const gold1 = (await hook("setStock", { stock: {} })).stock.gold;
   result(gold1 - gold0 >= cq.reward && !(await qs()).some((q) => q.id === cq.id) && c.events.slice(n).some((e) => e.includes("Quest complete: Clear the camp")), `C camp cleared: gold ${gold0} -> ${gold1} (reward ${cq.reward}), ${c.events.slice(n).filter((e) => e.includes("Quest")).join(" | ")}`);
 }
+
+for (const q of landmarkQuests) await expire(q.id);
 
 // ---- F: failure, abandon, defend by day ----
 await rel(0);

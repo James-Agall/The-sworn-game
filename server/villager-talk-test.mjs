@@ -156,7 +156,8 @@ async function inner() {
   }
   // walk every topic from the hub
   const labelsSeen = new Set();
-  for (const topic of ["How is the work", "Tell me about", "Heard any gossip", "make of the weather", "about yourself"]) {
+  // "What brought you to this town?" replaced "Tell me about yourself." (same "past" node, e609da1 2026-11-23).
+  for (const topic of ["How is the work", "Tell me about", "Heard any gossip", "make of the weather", "What brought you"]) {
     const hubNow = open(folk[0]);
     const i = hubNow.choices.findIndex((c) => c.label.includes(topic));
     if (i < 0) { result(false, `T hub option "${topic}" missing (${hubNow.choices.map((c) => c.label).join(" / ")})`); continue; }

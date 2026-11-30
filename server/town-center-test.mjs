@@ -23,7 +23,7 @@ const TILE = 32;
 const REACH = TILE * 2.5;
 
 function connect() {
-  const c = { ws: new WebSocket(`ws://localhost:${PORT}`), welcome: null, snap: null, firstSnap: null, tiles: [], tileUpdates: [] };
+  const c = { ws: new WebSocket(`ws://localhost:${PORT}`), welcome: null, snap: null, firstSnap: null, tiles: [], tileUpdates: [], hookResults: new Map() };
   c.ws.on("message", (raw) => {
     const m = JSON.parse(raw.toString());
     if (m.type === "welcome") {
@@ -32,6 +32,8 @@ function connect() {
     } else if (m.type === "snapshot") {
       if (!c.firstSnap) c.firstSnap = m;
       c.snap = m;
+    } else if (m.type === "testHookResult") {
+      c.hookResults.set(m.op, m);
     } else if (m.type === "tileUpdate") {
       c.tileUpdates.push({ ...m, prev: c.tiles[m.tileY * c.welcome.worldTilesX + m.tileX], at: Date.now() });
       c.tiles[m.tileY * c.welcome.worldTilesX + m.tileX] = m.tile;
@@ -43,6 +45,13 @@ function connect() {
   c.H = () => c.welcome.worldTilesY;
   c.tileAt = (x, y) => c.tiles[y * c.W() + x];
   c.walkable = (x, y) => x >= 0 && y >= 0 && x < c.W() && y < c.H() && !SOLID.has(c.tileAt(x, y));
+  // Test hooks (the runner boots this server with COLONY_TEST_HOOKS=1).
+  c.hook = async (op, args = {}) => {
+    c.hookResults.delete(op);
+    c.send({ type: "testHook", op, ...args });
+    for (let i = 0; i < 500 && !c.hookResults.has(op); i++) await sleep(10);
+    return c.hookResults.get(op);
+  };
   c.ready = async () => {
     await new Promise((r) => c.ws.on("open", r));
     while (!c.welcome || !c.snap) await sleep(20);
@@ -219,10 +228,13 @@ if (ONLY.has("c")) {
     }
     const app = approachFor(a, target.x, target.y);
     const path = pathTo(a, app);
-    const walked = await walkPath(a, path, 25000);
+    // Teleport to the approach tile: walking it by the client tile model (SOLID = the October tile ids) gets stuck on
+    // the region world's newer solid tiles and props on some maps (flaky: "522.9px away", the mine never placed).
+    const walked = !!(await a.hook("teleportPlayer", { x: app.x * TILE + TILE / 2, y: app.y * TILE + TILE / 2 }));
+    await sleep(200);
     const reachDist = Math.hypot(a.me().x - (target.x * TILE + 16), a.me().y - (target.y * TILE + 16));
     result(walked && reachDist <= REACH,
-      `(c) walked ${path.length} tiles to (${app.x},${app.y}) next to ${label} ore (${target.x},${target.y}); ${reachDist.toFixed(1)}px away`);
+      `(c) teleported to (${app.x},${app.y}), ${path.length} tiles by path, next to ${label} ore (${target.x},${target.y}); ${reachDist.toFixed(1)}px away`);
 
     const wrong = await setTileAndWatch(a, target.x, target.y, wrongMine);
     result(wrong.length === 0 && a.tileAt(target.x, target.y) === ore,
@@ -248,11 +260,15 @@ if (ONLY.has("e")) {
   const b = connect();
   await b.ready();
   await sleep(200);
-  // Bring A onto B's tile (A may have walked away during section c).
-  const bTile = { x: Math.floor(b.me().x / TILE), y: Math.floor(b.me().y / TILE) };
-  const back = pathTo(a, bTile);
-  if (back && back.length) await walkPath(a, back, 20000);
-  await sleep(200);
+  // Bring A next to B (A walked away during section c). A test-hook teleport (the runner boots this server with
+  // COLONY_TEST_HOOKS=1): walking back by the client tile model (SOLID = the October tile ids) gets stuck on the
+  // region world's newer solid tiles and props, leaving A out of reach (sep ~360 px, 0 hits).
+  await a.hook("teleportPlayer", { x: b.me().x + 16, y: b.me().y });
+  await sleep(400);
+  // A player's hit is PLAYER_ATTACK_DAMAGE (15) x the hero's damageMult: since abb570c (2026-11-27) every player
+  // starts with a plain tier-1 sword (+20%), so an unlevelled hero hits for 18.
+  const heroA = await a.hook("heroState");
+  const want = Math.round(15 * heroA.profile.stats.damageMult * 1000) / 1000;
   const meA = a.me();
   const meB = b.me();
   const sep = Math.hypot(meA.x - meB.x, meA.y - meB.y);
@@ -279,7 +295,7 @@ if (ONLY.has("e")) {
   const drops = hpLog.map((h) => h.from - h.to);
   const gaps = hpLog.slice(1).map((h, i) => h.at - hpLog[i].at);
   console.log(`[${el()}] (e) sent ${sent} attacks in 2.2s; B hp changes: ${JSON.stringify(hpLog.map((h) => `${h.from}->${h.to}`))}; gaps(ms)=${JSON.stringify(gaps)}`);
-  result(hpLog.length > 0 && drops.every((d) => d === 15), `(e) friendly fire: every hit on B is exactly 15 (${JSON.stringify(drops)})`);
+  result(hpLog.length > 0 && drops.every((d) => Math.abs(d - want) < 0.01), `(e) friendly fire: every hit on B is exactly ${want} (15 x damageMult ${heroA.profile.stats.damageMult}, ${heroA.profile.equipment.weapon?.name ?? "no weapon"}) (${JSON.stringify(drops)})`);
   result(hpLog.length >= 4 && hpLog.length <= 5 && hpLog.length < sent,
     `(e) cooldown gate: ${hpLog.length} hits from ${sent} messages over 2.2s (expected 4-5 at one per 0.5s)`);
   result(gaps.every((g) => g >= 450), `(e) all gaps between hits >= 450ms (${JSON.stringify(gaps)})`);

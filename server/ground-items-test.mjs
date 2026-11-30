@@ -284,7 +284,8 @@ while (left > 0) {
 }
 const mid = (await ground()).length;
 await A.call("fastForward", { ticks: 80 });
-result(info.despawnTicks === 3 * 7500 && mid === 1 && (await ground()).length === 0, `despawn: still there 60 ticks short of ${info.despawnTicks} (${mid}), gone after`);
+// 3 game days: a game day is DAY_TICKS + NIGHT_TICKS = (450 + 112) s x 20 ticks since the long days (9f5b8de).
+result(info.despawnTicks === 3 * 562 * 20 && mid === 1 && (await ground()).length === 0, `despawn: still there 60 ticks short of ${info.despawnTicks} (${mid}), gone after`);
 
 // 12. Save / load round trip, then a new world clears the ground.
 await A.call("teleportPlayer", { x: px(S.x), y: px(S.y) });
