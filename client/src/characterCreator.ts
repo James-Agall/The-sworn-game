@@ -1,5 +1,5 @@
 import { DEFAULT_HERO_APPEARANCE, HORSE_COATS, PLAYER_WEAPON_KINDS, sanitizeHeroAppearance, type HeroAppearance, type HeroVisual } from "@colony/shared/protocol";
-import { heroFrame, loadHeroRig, heroRigReady, type HeroPose } from "./heroRig";
+import {heroFrame,loadHeroArt,heroArtReady,type HeroPose} from "./heroRenderer";
 import { heroArt, loadHeroAppearanceArt } from "./heroAppearance";
 const stops = new WeakMap<HTMLElement, () => void>();
 export function renderCharacterEditor(root: HTMLElement, initial: HeroAppearance, commit: (a: HeroAppearance) => void, opts: {
@@ -133,8 +133,8 @@ export function renderCharacterEditor(root: HTMLElement, initial: HeroAppearance
         g.fillStyle = "#a3a987";
         g.fillRect(0, 330, 512, 70);
         if (f) {
-            g.imageSmoothingEnabled = true;
-            const scale = 2.3, x = 256 - 120 * scale, y = 330 - (mounted ? 211 : 163) * scale;
+            g.imageSmoothingEnabled = false;
+            const scale=2.3,x=256-f.groundX*scale,y=330-f.groundY*scale;
             g.drawImage(f.canvas, x, y, f.canvas.width * scale, f.canvas.height * scale);
             status.textContent = `${a.name || "Wanderer"} · ${mounted ? "Mounted" : "On foot"} · ${state}`;
         }
@@ -144,10 +144,10 @@ export function renderCharacterEditor(root: HTMLElement, initial: HeroAppearance
             status.textContent = "Existing game art preview";
         }
         else
-            status.textContent = heroRigReady() ? "This equipment uses the existing game art fallback" : "Loading painted parts…";
+            status.textContent = heroArtReady() ? "This equipment uses the existing game art fallback" : "Loading hero sprites…";
         raf = requestAnimationFrame(loop);
     }
-    void loadHeroRig();
+    void loadHeroArt();
     void loadHeroAppearanceArt();
     raf = requestAnimationFrame(loop);
     stops.set(root, () => { alive = false; cancelAnimationFrame(raf); });

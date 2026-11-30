@@ -1886,3 +1886,10 @@ Automated browser check: `node client/interior-smoke.mjs --out <scratch>`.
 3. Select Hurt. Only poses14–15 have crimson across the torso. Check brown gloves on level2 and steel gauntlets on level3 in idle, walk, wind-up, cut, recovery and recoil.
 4. Scrub0–15, previous/next and Face left; body/gear size and ground should stay consistent. Judge actual motion visually; automated overlap/file checks cannot establish believable animation.
 5. Current coverage is on-foot sword/shield. Other weapons, tools and mounted motion remain later batches; the live game is unchanged.
+
+## Detailed complete hero sprites (30 November 2026)
+1. Start a private/local game: the linen unarmed hero matches the supplied reference. Walk, attack, take a hit; no detached head.
+2. Equip sword, axe, spear (+ round shield), pike, bow, club, mace and staff. Compare idle/walk/attack/hurt on all four matched armour outfits. T1 has hair and mail; T2 has gloves; T3 gauntlets.
+3. Ride each horse coat. Switch weapons and armour while mounted. Rider stays in the saddle; horse and rider are one complete frame.
+4. Use all nine tools on foot. Carry them mounted, then try working: dismount is required. Dismount and work; the tool action starts fresh.
+5. Enter a house and hostile location; walk and attack where allowed. Ground alignment and direction remain consistent. Try `?rig=1`: it must still show complete sprites.

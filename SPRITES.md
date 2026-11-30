@@ -1224,3 +1224,7 @@ Optional files are preloaded; a missing one falls back to the stand-in (`client/
   `icons/item_melonTart.png` (stand-in `icons/item_flatbread.png`).
 - No new cooking station: the hero cooks at existing hearths (own hall / house interiors, or next to the Town Center,
   Keep, a house, Tavern, Bakery, Smokehouse), so no station art is needed.
+
+## Current hero delivery — 30 November 2026
+
+The earlier #106–109 painted body-part rig request is **retired by the user's newer explicit instruction**. Do not generate or enable human rig parts to satisfy that historical queue. Complete selected detailed-style hero sprites are now wired in: four matched outfits, 18 weapon/tool choices, compatible shields, foot and five mounted horse coats, idle/walk/action/hurt (mounted tools carry only). See `docs/paper-doll/HERO-SPRITES.md` for source, exact prompts, 600 atlas sets / 7,584 frames and validation. No live deployment.

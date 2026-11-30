@@ -1,0 +1,13 @@
+# Complete hero sprites — 30 November 2026
+
+The user-selected detailed starting hero is `art-sources/paper-doll/hero-selected/selected-reference.png`. Its complete unarmed figures are registered intact. All other equipment uses the existing detailed whole-body library, with 96 newly painted bareheaded-mail poses. No detached heads or skeletal body rig are used. Four matched outfits: linen, bareheaded mail, reinforced mail with brown gloves, plate with steel gauntlets. Mounted tools carry only; work requires dismounting.
+
+Runtime: `heroRenderer.ts` → `npcHero.ts` → `heroSprites.ts`. The optional `/hero-sprites/manifest.json` selects 600 fully baked transparent atlases (7,584 frames): 18 equipment kinds, four outfits, compatible round shields, foot and mounted with five painted horse coats. The renderer crops complete frames, with nonuniform clip timings, root/ground anchors, whole-frame mirroring and modest build scaling. Twelve atlas images and 128 frame textures are retained. Missing equipment atlases use a complete same-outfit unarmed sprite. Missing new library uses the old complete NPC sheets. Neither fallback enables a rig.
+
+`AGENTS.md` records the user's explicit rig prohibition. `heroRig.ts` is a compatibility re-export only; the historical allowRig argument and `?rig=1` cannot override the ban. Game, interiors, appearance preview and creator all use the same renderer. All nine tool animations now receive their actual tool identity and duration.
+
+Rebuild: `node scripts/hero-sprites-intake.mjs`, then `node scripts/hero-sprites-bake.mjs`. Authored source PNGs, exact prompts, whole-figure registrations and observed fist coordinates are under `art-sources/paper-doll/hero-selected/`; older detailed sources remain in `art-sources/paper-doll/hero-library/`. Built-in image generation authored the mail corrections; existing PNG tooling performs slicing, registration and offline equipment baking.
+
+Validation: client typecheck; `node scripts/hero-sprites-test.mjs` (all 7,584 saved frames independently recomposed and pixel-matched, 192 hand contacts, transparency, clipping, selected-source SHA, carry-only restrictions, rig retirement); private Chrome runtime check (587 selections, all clips/gear/outfits, five coats, pike mirroring at all builds, pixel-identical starting frame, cache limits, missing-atlas fallback, zero rig requests); smoke 35/35. Contact sheets in `docs/paper-doll/sheets/hero-sprites-*.png` were visually inspected. These checks establish implementation and attachment consistency, not human approval of every motion.
+
+Integrated in the isolated paper-doll checkout. Not deployed, pushed or merged into the live game.

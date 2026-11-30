@@ -32,7 +32,7 @@ import {
 } from "@colony/shared/interiors";
 import type { StructureTextures } from "./structureArt";
 import { MINE_STATUS_LABEL, type MineMobLive, type MineResource } from "@colony/shared/mines";
-import { rigTextureScale } from "./heroRig";
+import {heroSpriteAnchor} from "./heroRenderer";
 import { directionalFrame, autumnFrame, loadAutumnSheet } from "./autumnAnimations";
 
 const T = INTERIOR_TILE_PX;
@@ -800,7 +800,7 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
     }
     const moving = Math.hypot(target.x-shown.x,target.y-shown.y)>.3;
     const heroArt=deps.heroTexture?.(deps.myId() ?? "",moving,Math.hypot(shown.x-hero.x,shown.y-hero.y));
-    if(heroArt) { hero.anchor.set(rigTextureScale(heroArt) ? 120/256 : .5,rigTextureScale(heroArt) ? 163/192 : .85); hero.texture=heroArt; const sign=heroCombat?(Math.cos(heroCombat.angle)>=0?1:-1):target.x<shown.x? -1:target.x>shown.x?1:Math.sign(hero.scale.x)||1; const k=heroK(heroArt); hero.scale.set(sign*k,k); }
+    if(heroArt) { hero.anchor.set(heroSpriteAnchor(heroArt)?.[0] ?? .5,heroSpriteAnchor(heroArt)?.[1] ?? .85); hero.texture=heroArt; const sign=heroCombat?(Math.cos(heroCombat.angle)>=0?1:-1):target.x<shown.x? -1:target.x>shown.x?1:Math.sign(hero.scale.x)||1; const k=heroK(heroArt); hero.scale.set(sign*k,k); }
     hero.position.set(shown.x, shown.y);
     hero.zIndex = shown.y;
     interactionOutline.clear();interactionHint.hidden=true;highlighted=undefined;
@@ -916,7 +916,7 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
           room.addChild(s);
         }
         const art=deps.heroTexture?.(p.id,Math.hypot(p.inside.x-s.x,p.inside.y-s.y)>.3,Math.hypot(p.inside.x-s.x,p.inside.y-s.y));
-        if(art) {s.anchor.set(rigTextureScale(art) ? 120/256 : .5,rigTextureScale(art) ? 163/192 : .85);s.texture=art;s.tint=0xffffff;const k=heroK(art);s.scale.set((p.combat?(Math.cos(p.combat.angle)>=0?1:-1):(p.inside.x<s.x?-1:1))*k,k);}
+        if(art) {s.anchor.set(heroSpriteAnchor(art)?.[0] ?? .5,heroSpriteAnchor(art)?.[1] ?? .85);s.texture=art;s.tint=0xffffff;const k=heroK(art);s.scale.set((p.combat?(Math.cos(p.combat.angle)>=0?1:-1):(p.inside.x<s.x?-1:1))*k,k);}
         s.position.set(p.inside.x, p.inside.y);
         s.zIndex = p.inside.y;
       }

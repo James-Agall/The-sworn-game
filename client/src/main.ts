@@ -16,7 +16,8 @@ import { FORT_BUILDABLE,FORT_GATES,isFortification,isFortPart,isLargeGate,isWide
 import { loadTexture, loadTextures } from "./atlas";
 import "./characterCreator.css";
 import { initPerfOverlay } from "./perfOverlay";
-import { heroFrame, loadHeroRig, rigTextureScale } from "./heroRig";
+import {heroFrame,loadHeroArt,heroSpriteScale,heroToolDuration} from "./heroRenderer";
+import type {HeroTool} from "@colony/shared/herolife";
 import { menuPrefs, setupMainMenu, setActiveDifficulty, saveSlotLabel, clanParam } from "./menu";
 import { setupGuide } from "./guide/guidePanel";
 import { setupEconomyPanel, type GoodKey } from "./economyPanel";
@@ -292,7 +293,7 @@ async function main() {
     COLONIST_KINDS.map((kind, i) => [kind, loadedTextures[colonistUrls[i]]])
   ) as Record<ColonistKind, Texture>;
   const PLAYER_TEXTURE = loadedTextures["/sprites/player.png"];
-  await Promise.all([loadHeroAppearanceArt(), loadHeroRig()]);
+  await Promise.all([loadHeroAppearanceArt(), loadHeroArt()]);
   const MOB_TEXTURES = Object.fromEntries(
     MOB_KINDS.map((kind, i) => [kind, loadedTextures[mobUrls[i]]])
   ) as Partial<Record<MobKind, Texture>>;
@@ -479,7 +480,7 @@ async function main() {
   const mobFacing: FacingMap = new Map();
   const playerFacing: FacingMap = new Map();
   const autumnDirections = new Map<string, Cardinal>();
-  let heroToolPose: { row: number; facing: Cardinal; started: number } | null = null;
+  let heroToolPose: {tool:HeroTool;row?:number;facing:Cardinal;started:number;duration:number}|null=null;
   function getFacing(map: FacingMap, id: string, x: number): boolean {
     const prev = map.get(id);
     if (!prev) {
@@ -730,8 +731,8 @@ async function main() {
   const PLAYER_ATTACK_ANIM_TICKS = 3 * ANIM_TICKS_PER_FRAME;
   const playerAnim = new Map<string, AnimState & { attackTicks: number; attackDuration: number }>();
   const heroVisuals = new Map<string, HeroVisual>();
-  const rigTravel = new Map<string, number>();
-  const rigInteriorTravel = new Map<string, number>();
+  const heroTravel = new Map<string, number>();
+  const heroInteriorTravel = new Map<string, number>();
   function triggerPlayerAttackAnim(id: string) {
     const anim = playerAnim.get(id);
     // Local keypress and the server's hit effect both trigger it; don't restart a thrust that's
@@ -2479,7 +2480,7 @@ async function main() {
       }
       const distance = Math.hypot(p.x - anim.lastX, p.y - anim.lastY);
       const moved = distance > 0.5;
-      rigTravel.set(p.id, (rigTravel.get(p.id) ?? 0) + Math.min(distance, 12) / (p.mounted ? 36 : 11));
+      heroTravel.set(p.id, (heroTravel.get(p.id) ?? 0) + Math.min(distance, 12) / (p.mounted ? 36 : 11));
       anim.lastX = p.x;
       anim.lastY = p.y;
       const combat= combatPose(p.combat);
@@ -2490,23 +2491,22 @@ async function main() {
       const baseFrame = stepAnim(anim, PLAYER_ANIM, mode) ?? PLAYER_ANIM.walk[0];
       const mountedFrame = p.mounted ? autumnFrame("mounted-units-v2", 3, mode === "action" ? 4 + anim.frame % 3 : mode === "walk" ? anim.frame % 4 : 0) : undefined;
       const visual = p.visual ?? heroVisuals.get(p.id);
-      const rig = visual ? heroFrame(visual, { state: (entry.hitSplashUntil ?? 0) > performance.now() ? "hurt" : mode === "action" ? "attack" : mode === "walk" ? "walk" : "idle", phase: (entry.hitSplashUntil ?? 0) > performance.now() ? 1 - ((entry.hitSplashUntil ?? 0) - performance.now()) / 220 : mode === "action" ? combat?.phase ?? (anim.attackDuration-anim.attackTicks-1)/Math.max(1,anim.attackDuration-1) : mode === "walk" ? rigTravel.get(p.id) ?? 0 : performance.now()/3000 }, !!p.mounted) : undefined;
-      const art = rig ?? (visual ? heroArt(visual, !!p.mounted, mode === "action" ? Math.floor((PLAYER_ATTACK_ANIM_TICKS - anim.attackTicks - 1) / ANIM_TICKS_PER_FRAME) : mode ? anim.frame : 0, mode === "action") : undefined);
+      const heroSprite = visual ? heroFrame(visual, { state: (entry.hitSplashUntil ?? 0) > performance.now() ? "hurt" : mode === "action" ? "attack" : mode === "walk" ? "walk" : "idle", phase: (entry.hitSplashUntil ?? 0) > performance.now() ? 1 - ((entry.hitSplashUntil ?? 0) - performance.now()) / 220 : mode === "action" ? combat?.phase ?? (anim.attackDuration-anim.attackTicks-1)/Math.max(1,anim.attackDuration-1) : mode === "walk" ? heroTravel.get(p.id) ?? 0 : performance.now()/3000, tool:p.id===myId?heroToolsRef.ui?.selectedTool()??undefined:undefined }, !!p.mounted) : undefined;
+      const art = heroSprite ?? (visual ? heroArt(visual, !!p.mounted, mode === "action" ? Math.floor((PLAYER_ATTACK_ANIM_TICKS - anim.attackTicks - 1) / ANIM_TICKS_PER_FRAME) : mode ? anim.frame : 0, mode === "action") : undefined);
       // One scale per look (measured on its standing walk frame), so swings and steps do not resize the hero.
-      const stand = art && !rig && !p.mounted ? heroArt(visual!, false, 0, false) : undefined;
-      if (art) { entry.sprite.anchor.set(rig ? 120/256 : .5, rig ? (p.mounted ? 211/240 : 163/192) : .5); if(rig) entry.sprite.position.set(p.x,p.y + PLAYER_SPRITE_HEIGHT*.4); entry.sprite.texture=art.texture; entry.sprite.scale.set(rig ? HUMAN_CHAR_PX / rig.bodyHeight : p.mounted ? 50 / art.texture.height : HUMAN_CHAR_PX / charHeightPx((stand ?? art).texture)); entry.sprite.filters=[]; }
+      const stand = art && !heroSprite && !p.mounted ? heroArt(visual!, false, 0, false) : undefined;
+      if (art) { entry.sprite.anchor.set(heroSprite ? heroSprite.anchorX : .5, heroSprite ? heroSprite.anchorY : .5); if(heroSprite) entry.sprite.position.set(p.x,p.y + PLAYER_SPRITE_HEIGHT*.4); entry.sprite.texture=art.texture; entry.sprite.scale.set(heroSprite ? HUMAN_CHAR_PX / heroSprite.bodyHeight : p.mounted ? 50 / art.texture.height : HUMAN_CHAR_PX / charHeightPx((stand ?? art).texture)); entry.sprite.filters=[]; }
       else showAnimFrame(entry.sprite, mountedFrame ? { ...PLAYER_ANIM, scale: 50 / 128 } : PLAYER_ANIM, mountedFrame ?? baseFrame);
     }
     applyFacing(entry.sprite, facingRight);
-    if (p.id === myId && heroToolPose && !p.mounted) {
-      const elapsed = performance.now() - heroToolPose.started;
-      if (elapsed >= 600) heroToolPose = null;
-      else {
-        const toolFrame = directionalFrame("hero-tool-actions", heroToolPose.row, heroToolPose.facing, Math.floor(elapsed / 150));
-        const visual=heroVisuals.get(p.id);
-        const toolRig=visual ? heroFrame({...visual, weapon:heroToolPose.row<2?"axe":"unarmed",weaponTier:1,shield:false}, {state:"attack",phase:elapsed/600}) : undefined;
-        if (toolRig) {entry.sprite.anchor.set(120/256,163/192);entry.sprite.position.set(p.x,p.y+PLAYER_SPRITE_HEIGHT*.4);entry.sprite.texture=toolRig.texture;entry.sprite.scale.set((heroToolPose.facing==="w"?-1:1)*HUMAN_CHAR_PX/toolRig.bodyHeight,HUMAN_CHAR_PX/toolRig.bodyHeight);}
-        else if (toolFrame) { entry.sprite.texture = toolFrame; { const ts = autumnHumanScale("hero-tool-actions", 4) ?? (PLAYER_ANIM ? PLAYER_ANIM.scale : PLAYER_SPRITE_HEIGHT / 128); entry.sprite.scale.set((heroToolPose.facing === "w" ? -1 : 1) * ts, ts); } }
+    if(p.id===myId&&heroToolPose&&!p.mounted){
+      const elapsed=performance.now()-heroToolPose.started;
+      if(elapsed>=heroToolPose.duration)heroToolPose=null;
+      else{
+        const visual=p.visual??heroVisuals.get(p.id);
+        const toolSprite=visual?heroFrame(visual,{state:"attack",phase:elapsed/heroToolPose.duration,tool:heroToolPose.tool}):undefined;
+        if(toolSprite){entry.sprite.anchor.set(toolSprite.anchorX,toolSprite.anchorY);entry.sprite.position.set(p.x,p.y+PLAYER_SPRITE_HEIGHT*.4);entry.sprite.texture=toolSprite.texture;const k=HUMAN_CHAR_PX/toolSprite.bodyHeight;entry.sprite.scale.set((heroToolPose.facing==="w"?-1:1)*k,k);}
+        else if(heroToolPose.row!==undefined){const frame=directionalFrame("hero-tool-actions",heroToolPose.row,heroToolPose.facing,Math.floor(elapsed/150)%4);if(frame){entry.sprite.texture=frame;const k=autumnHumanScale("hero-tool-actions",4)??(PLAYER_ANIM?PLAYER_ANIM.scale:PLAYER_SPRITE_HEIGHT/128);entry.sprite.scale.set((heroToolPose.facing==="w"?-1:1)*k,k);}}
       }
     }
     updateWound(entry, p.hp, p.maxHp, p.x, p.y - (p.mounted ? MOUNTED_LIFT_PX : 0),
@@ -2518,7 +2518,7 @@ async function main() {
   function syncPlayers(snapshot: PlayerSnapshot[]) {
     const seenIds = new Set(snapshot.map((p) => p.id));
     pruneMissing(playerSprites, seenIds);
-    for(const id of heroVisuals.keys()) if(!seenIds.has(id)) {heroVisuals.delete(id);rigTravel.delete(id);rigInteriorTravel.delete(id);}
+    for(const id of heroVisuals.keys()) if(!seenIds.has(id)) {heroVisuals.delete(id);heroTravel.delete(id);heroInteriorTravel.delete(id);}
     pruneFacing(playerFacing, seenIds);
     for (const id of Array.from(playerAnim.keys())) {
       if (!seenIds.has(id)) playerAnim.delete(id);
@@ -4294,7 +4294,7 @@ async function main() {
     onUse: (tool, tx, ty) => {
       const row = ({ axe: 0, pick: 1, hoe: 2, scythe: 3, wateringCan: 4 } as Record<string, number>)[tool];
       const player = latestPlayersForSpells.find((p) => p.id === myId);
-      if (row !== undefined && player) heroToolPose = { row, facing: movementFacing((tx + 0.5) * tileSize - player.x, (ty + 0.5) * tileSize - player.y), started: performance.now() };
+      if(player&&!player.mounted)heroToolPose={tool,row,facing:movementFacing((tx+.5)*tileSize-player.x,(ty+.5)*tileSize-player.y),started:performance.now(),duration:heroToolDuration(player.visual??heroVisuals.get(player.id),tool)};
     },
     send: sendMessage,
     active: () => !strategyCam.inStrategy && !!myId && heroModal.hidden && !!latestPlayersForSpells.find((pl) => pl.id === myId && !pl.dead),
@@ -4335,12 +4335,12 @@ async function main() {
     playerTexture: PLAYER_TEXTURE,
     heroTexture: (id, moving, distance=0) => {
       const v=heroVisuals.get(id),now=performance.now(),c=combatPose(latestPlayersForSpells.find(p=>p.id===id)?.combat),hurt=playerSprites.get(id)?.hitSplashUntil??0;
-      rigInteriorTravel.set(id,(rigInteriorTravel.get(id)??0)+Math.min(distance,12)/11);
-      const pose=hurt>now?{state:"hurt" as const,phase:1-(hurt-now)/220}:c??{state:moving?"walk" as const:"idle" as const,phase:moving?rigInteriorTravel.get(id)!:now/3000};
+      heroInteriorTravel.set(id,(heroInteriorTravel.get(id)??0)+Math.min(distance,12)/11);
+      const pose=hurt>now?{state:"hurt" as const,phase:1-(hurt-now)/220}:c??{state:moving?"walk" as const:"idle" as const,phase:moving?heroInteriorTravel.get(id)!:now/3000};
       return v?(heroFrame(v,pose)??heroArt(v,false,moving?Math.floor(now/150)%4:0))?.texture:undefined;
     },
     playerHeight: PLAYER_SPRITE_HEIGHT,
-    humanScale: (tex) => rigTextureScale(tex) ?? HUMAN_CHAR_PX / charHeightPx(tex),
+    humanScale: (tex) => heroSpriteScale(tex) ?? HUMAN_CHAR_PX / charHeightPx(tex),
     npcTexture: (kind) => COLONIST_TEXTURES[kind as ColonistKind],
     npcAnim: (kind) => (COLONIST_TINT.has(kind) ? undefined : COLONIST_ANIMS[kind as ColonistKind]),
     npcHeight: COLONIST_SPRITE_HEIGHT,
