@@ -435,3 +435,19 @@ James rejected the first assembly: detached head, thin sword, incorrect grip and
 5. A private headless screenshot confirmed rendering. One private control check confirmed head/weapon toggles, family/pose changes and mirroring update the canvas; not a browser suite or a replacement for James's visual review.
 6. Current entry `/paper-doll-fresh.html` is rebuilt by `node scripts/paper-doll-review-page.mjs`. Exports are in Windows workspace `outputs/paper-doll/attachment-v2/`; the first review's GIF is rejected historical evidence. Current contact sheets are `attachment-v2-*.png`.
 7. Head/hand placement is corrected; motion still uses the original four walk and three attack body poses. Do not claim six-frame Stardew animation quality, a frozen template, production P4 validation or P7 integration. No deployment, push, saves or other worktree edits.
+
+
+## 16. Start again from a complete master pose — Codex, 2026-11-30
+
+James also rejected v2. Pixel overlap and matching skin colours did not establish believable anatomy or grip. The approved new plan starts with ONE complete equipped idle drawing; James approves that pose before additional frames, separation or variants.
+
+1. New complete source: `art-sources/paper-doll/master/idle-sword-shield-v1.png`, exact built-in image-generator prompt beside it. References were the actual `hunterWalk0.png` and `militia.png` NPC sprites, not the rejected detached head or hand-composited previews.
+2. Head, neck, collar, near forearm, closed fist, sword handle and guard are painted together. No automatic skin search, detached-head placement, weapon extraction or circular finger patch was used for this master.
+3. `node scripts/paper-doll-master-review.mjs` registers the WHOLE source uniformly to 89px height in a transparent 256x240 cell, ground y=163. Draft cell and metadata are under `client/public/paper-doll/master/`; they are outside the runtime atlas.
+4. Review images: `docs/paper-doll/sheets/master-idle-review.png` (whole sprite 4x, source neck/grip details, game-size view); `master-idle-details.png`; `master-idle-ingame.png` (new master / hunter / militia at comparable 25px body height, enlarged 3x). Codex visually inspected them.
+5. Source is 1408x1117 RGBA, 1,296,222 fully transparent pixels, visible bbox 509x832 with margins. Registered bbox is 54x89, bottom y=163. This checks export/scale only, not final art acceptance.
+6. Limitations: the shield face occludes its far hand and forearm; no visibility of that grip is claimed. The sword crosses the foreground thigh in projection. This is a complete reference, not separated production layers or an animation set.
+7. Windows review outputs: `outputs/paper-doll/master-idle/` (master.png, prompt.txt, normalized cell, metadata and review sheets). Prior assembly demos remain rejected experiments, not the approved foundation.
+8. Next: James reviews the complete idle pose, especially the head/collar silhouette and knuckles/thumb/handle/guard relationship. Only after approval build four walk and six weapon-specific attack poses plus recoil, then author fitted layers against the locked template. Do not freeze the old H0 skull or generate armour/mounted batches now.
+
+No live deployment, renderer changes, other worktrees, saves, merge or push.

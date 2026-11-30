@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "status": "unapproved complete idle master",
+  "source": "art-sources/paper-doll/master/idle-sword-shield-v1.png",
+  "prompt": "art-sources/paper-doll/master/idle-sword-shield-v1.prompt.txt",
+  "cell": [
+    256,
+    240
+  ],
+  "bodyHeight": 89,
+  "ground": [
+    120,
+    163
+  ],
+  "sourceBounds": {
+    "x": 436,
+    "y": 152,
+    "w": 509,
+    "h": 832,
+    "transparent": 1296222
+  },
+  "registeredBounds": {
+    "x": 97,
+    "y": 75,
+    "w": 54,
+    "h": 89,
+    "transparent": 58327
+  },
+  "registration": {
+    "uniformScale": 0.10697115384615384,
+    "translation": [
+      97,
+      75
+    ],
+    "equipmentAndBodyRegisteredTogether": true
+  },
+  "artReview": {
+    "headNeckCollar": "Drawn together, no replacement head used",
+    "swordGrip": "Hand, fingers, handle and guard drawn together",
+    "shield": "Far hand/forearm occluded by the shield face",
+    "animations": "Not created; idle approval first",
+    "limits": "Single drawing, not separated paper-doll layers. Sword overlaps the foreground thigh in projection."
+  }
+}

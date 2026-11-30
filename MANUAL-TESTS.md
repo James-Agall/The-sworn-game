@@ -1816,3 +1816,12 @@ Automated browser check: `node client/interior-smoke.mjs --out <scratch>`.
 4. Toggle Shield and inspect hands crossing in walk pose 4; sword grip must stay visible. Two-handed spear should cross both fists.
 5. Play idle/walk/attack/recoil with both original and new heads; toggle Face left. Check natural movement and head proportion, not only the numeric gates.
 6. Attachment points mark the neck and weapon grip. New head is bald; hair, armour and mounted versions remain later work.
+
+
+### Paper-doll hero — complete master pose (2026-11-30)
+
+1. Open `docs/paper-doll/sheets/master-idle-review.png`, or exported `outputs/paper-doll/master-idle/master-idle-review.png`.
+2. Inspect the enlarged neck/collar: continuous anatomy and a natural shoulder connection, without doubled edges or a floating portrait.
+3. Inspect the enlarged sword grip: handle through the closed hand, fingers/knuckles in front, pommel behind and guard in front of the fist.
+4. Compare the game-size master with the hunter and militia in `master-idle-ingame.png`; judge head/body proportions, outline and readability.
+5. Approve or request changes to THIS complete idle drawing before animations or piece separation. Current previews have not been replaced with it.
