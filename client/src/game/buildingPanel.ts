@@ -454,6 +454,22 @@ export function createBuildingPanel(game: BuildingPanelContext) {
           btn("-10", canSell, `Sell 10 (${g.sellLeft} more today)`, () => sendTrade(g.good, 10, "sell"))
         );
         return tr;
+      }),
+      // Hero's garden (shared/src/cooking.ts): rare seeds the traders sell, one at a time (message buySeed).
+      ...(trade.seeds ?? []).map((sd) => {
+        const tr = document.createElement("tr");
+        const cell = (...kids: (string | HTMLElement)[]) => {
+          const td = document.createElement("td");
+          td.append(...kids);
+          tr.append(td);
+        };
+        cell(`${sd.label} (rare)`);
+        cell("-");
+        cell(String(sd.price));
+        cell(btn("+1", trade.canTrade, `Buy 1 for ${sd.price} gold: sow it in your own garden plot`, () => sendMessage({ type: "buySeed", tileX: infoTile!.tx, tileY: infoTile!.ty, item: sd.item })));
+        cell("");
+        cell("");
+        return tr;
       })
     );
     tpFootEl.textContent = trade.market

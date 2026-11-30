@@ -1197,15 +1197,30 @@ background, the object standing on the bottom edge of the canvas (drawn bottom-c
 - **Villager poses** (optional, not wired: villagers keep working during a festival): cheering (2 frames), dancing (4
   frames), eating at a table (exists: reuse).
 
-### Hero's own garden (queue item 4a)
-- **Garden plot tile** (32x32): tilled bed edged with planks/stones, visibly nicer than a colony field; watered variant.
-- **Crop quality stars**: bronze / silver / gold star overlays (12-16 px) for crops and produce icons.
-- **Rare seeds** (32 px item icons): one seed-packet style per rare crop the section adds (e.g. golden wheat,
-  moon-pumpkin, herb mix, heirloom turnip, rare grape), plus their crop stages (seed, sprout, young, ripe, withered
-  — 5 x 32x32 each) and harvested produce icons.
+### Hero's own garden (queue item 4a) — WIRED 2026-11-30, running on stand-ins
+Optional files are preloaded; a missing one falls back to the stand-in (`client/src/zones.ts` RARE_CROP_ART,
+`client/src/spriteRegistry.ts` ITEM_ICON). Painted style, transparent background, 32x32 unless noted.
+- **Rare crop stages** (drawn on the hero's own plot tiles; the stand-in is tinted, a painted file is drawn untinted):
 
-### Cooking with buffs (queue item 4b)
-- **Dish icons** (32 px): one per recipe (e.g. hearty stew, meat pie, porridge with honey, roast vegetables, warm
-  mulled ale, cheese pasty), each readable at hotbar size.
-- **Buff icons** (24-32 px, HUD buff strip): stamina max, stamina regen, warmth, work speed, plus a timer ring.
-- **Cooking station** if the section adds one for the hero: hearth with a hanging pot (32x32, lit 3-frame flicker).
+  | Wanted file | What | Stand-in now (sown / growing / ripe, tint) |
+  | --- | --- | --- |
+  | `crops/goldenBeet_sown.png`, `_growing.png`, `_ripe.png` | golden beet | `crop_seedling_green` / `crop_veg_leafy` / `crop_root_turnip`, gold tint |
+  | `crops/saffron_sown.png`, `_growing.png`, `_ripe.png` | saffron crocus (purple flowers, red threads) | `crop_seedling_b` / `crop_flax_young` / `crop_flax_ready`, lilac tint |
+  | `crops/honeyMelon_sown.png`, `_growing.png`, `_ripe.png` | honey melon on the vine | `crop_seedling_green` / `crop_veg_leafy` / `crop_berry_orange`, pale tint |
+- **Item icons** (Resources panel; not yet wired as optional files, edit ITEM_ICON when they land): rare seed packets
+  `icons/seed_goldenBeet.png`, `seed_saffron.png`, `seed_honeyMelon.png` (stand-in: `icons/tool_seedbag.png`); produce
+  `icons/item_goldenBeet.png` (stand-in `crops/crop_root_turnip.png`), `item_saffron.png` (stand-in `icons/item_herbs.png`),
+  `item_honeyMelon.png` (stand-in `crops/crop_berry_orange.png`).
+- Still wanted, not wired: a garden-bed tile (planked edge, nicer than a field; watered variant) and bronze / silver /
+  gold quality star overlays (12-16 px). Now: grades are text (Poor / Good / Fine).
+
+### Cooking with buffs (queue item 4b) — WIRED 2026-11-30, running on stand-ins
+- **Meal buff icons** (24-32 px, the strip under the hero bar's vitals; optional, `client/src/herolife.ts`
+  MEAL_ICON_STANDIN, the file is tried first): `icons/buff_stamina.png` (stand-in `icons/item_bread.png`),
+  `icons/buff_warmth.png` (stand-in `icons/stat_warmth.png`), `icons/buff_work.png` (stand-in `icons/work_cooking.png`).
+  Grade shows as `*` / `**` / `***` and the time left as text (no timer ring yet).
+- **Dish icons** (32 px; not yet wired as optional files, edit ITEM_ICON when they land): `icons/item_beetStew.png`
+  (stand-in `icons/work_cooking.png`), `icons/item_saffronBroth.png` (stand-in `icons/item_gruel.png`),
+  `icons/item_melonTart.png` (stand-in `icons/item_flatbread.png`).
+- No new cooking station: the hero cooks at existing hearths (own hall / house interiors, or next to the Town Center,
+  Keep, a house, Tavern, Bakery, Smokehouse), so no station art is needed.

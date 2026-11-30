@@ -1,3 +1,4 @@
+import { withSeeds } from "./cooking.js";
 import { churchReviveInfo } from "./followers.js";
 import { noteVillageChurchBuilt } from "./village.js";
 import { FORT_BUILDABLE, FORT_GATES, isFortification, isFortPart, isLargeGate, isWideBridge, fortPartner, fortAnchor, rampartTransition } from "@colony/shared/fortifications";
@@ -1530,7 +1531,7 @@ function siteTileInfo(tx: number, ty: number, t: TileType, forPlayer?: Player): 
     s.captured ? "Captured" : s.cleared ? "Cleared: the keep is razed" : `Garrison ${living}/${s.garrisonMax}${s.awake ? "" : " (asleep)"}`,
   ];
   // Forts phase C: neutral until attacked; phase D: the clan's relation tier and the trade panel.
-  const trade = human ? tradeInfoFor(s, forPlayer) : undefined;
+  const trade = human ? withSeeds(tradeInfoFor(s, forPlayer)) : undefined;
   // Forts phase F: the clan's vassal: call to arms / tribute (BuildingInfo.vassal).
   const vassal = human ? vassalInfoFor(s, forPlayer) : undefined;
   if (human && !s.captured) {
@@ -1801,7 +1802,7 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
     ...(mineInfo(tx, ty) ? { mine: mineInfo(tx, ty)! } : {}),
     // Festivals: an own hall's festival row, and the visiting traders on market day.
     ...(festivalHallInfo(tx, ty, state.clan.id) ? { festival: festivalHallInfo(tx, ty, state.clan.id)! } : {}),
-    ...(marketTradeInfo(tx, ty, state.clan.id) ? { trade: marketTradeInfo(tx, ty, state.clan.id)! } : {}),
+    ...(marketTradeInfo(tx, ty, state.clan.id) ? { trade: withSeeds(marketTradeInfo(tx, ty, state.clan.id))! } : {}),
   };
 }
 

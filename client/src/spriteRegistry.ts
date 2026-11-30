@@ -84,6 +84,10 @@ export const ITEM_ICON: Record<string, string> = {
   "item:scythe": iconUrl("tool_scythe"),
   "item:wheatSeeds": iconUrl("seed_wheat"),
   "item:hempSeeds": iconUrl("seed_hemp"),
+  // Hero's garden + cooking stand-ins (SPRITES.md #117): seed bag for rare seeds, crop / food icons for produce and dishes.
+  "item:goldenBeetSeeds": iconUrl("tool_seedbag"), "item:saffronBulbs": iconUrl("tool_seedbag"), "item:honeyMelonSeeds": iconUrl("tool_seedbag"),
+  "item:goldenBeet": "/sprites/crops/crop_root_turnip.png", "item:saffron": iconUrl("item_herbs"), "item:honeyMelon": "/sprites/crops/crop_berry_orange.png",
+  "item:beetStew": iconUrl("work_cooking"), "item:saffronBroth": iconUrl("item_gruel"), "item:melonTart": iconUrl("item_flatbread"),
   // Stardew phase 5d: animal feed and products.
   "item:hay": iconUrl("item_hay_bale"),
   "item:egg": iconUrl("item_egg"),

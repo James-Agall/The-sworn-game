@@ -1,3 +1,4 @@
+import { handleBuySeed, handleCook } from "./cooking.js";
 import { handleCombatInput, playerCombatLive } from "./playerCombat.js";
 import { followOwnerId, handleFollow, handleReviveFollower, partySnapshot, recoverDaysLeft } from "./followers.js";
 import { weddingInside } from "./romance.js";
@@ -404,6 +405,11 @@ function handleMessage(player: Player, message: ClientMessage) {
     if (!Number.isInteger(message.tileX) || !Number.isInteger(message.tileY)) return;
     const r = callFestival(player, message.tileX, message.tileY, message.kind, message.hero === true);
     if (!r.ok) sendTo(player, { type: "event", category: "build", text: r.text });
+  } else if (message.type === "cook") {
+    // Cooking (cooking.ts): cook a dish at a hearth or eat one (in the sender's clan context).
+    sendTo(player, { type: "event", category: "build", text: handleCook(player, message.op, message.dish) });
+  } else if (message.type === "buySeed") {
+    sendTo(player, { type: "event", category: "build", text: handleBuySeed(player, message.tileX, message.tileY, message.item) });
   } else if (message.type === "callVillagers") {
     // Village life phase 4: the levy (people.ts).
     handleCallVillagers(player, message.tileX, message.tileY, message.dismiss);

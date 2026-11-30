@@ -7,9 +7,18 @@ import { loadTexture } from "./atlas";
 import type { ClientMessage } from "@colony/shared/protocol";
 import { iconImg, stockIconUrl } from "./spriteRegistry";
 import {
-  CROP_LABEL, CROPS, CropStage, PILE_RESOURCES, STOCK_CATEGORIES, STOCK_CATEGORY_LABEL, ZONE_KIND_COLOR, ZONE_KIND_LABEL, rleDecode,
+  CROP_LABEL, CROPS, CropStage, isRareCrop, PILE_RESOURCES, STOCK_CATEGORIES, STOCK_CATEGORY_LABEL, ZONE_KIND_COLOR, ZONE_KIND_LABEL, rleDecode,
   type CropId, type StockCategory, type ZoneSnapshot, type ZonesSnapshot,
 } from "@colony/shared/zones";
+
+// Hero's garden rare crops: stand-in crop art (sown / growing / ripe) and tint until their own art lands. A painted file
+// at /sprites/crops/<crop>_<sown|growing|ripe>.png (optional, preloaded) replaces them untinted (SPRITES.md #117).
+const RARE_STAGES = ["sown", "growing", "ripe"];
+const RARE_CROP_ART: Record<string, { names: string[]; tint: number }> = {
+  goldenBeet: { names: ["crop_seedling_green", "crop_veg_leafy", "crop_root_turnip"], tint: 0xffe070 },
+  saffron: { names: ["crop_seedling_b", "crop_flax_young", "crop_flax_ready"], tint: 0xd8a8ff },
+  honeyMelon: { names: ["crop_seedling_green", "crop_veg_leafy", "crop_berry_orange"], tint: 0xfff0b0 },
+};
 
 export interface ZonesUi {
   // Under buildings / units (crops, piles); over it the overlay.
@@ -39,7 +48,8 @@ export function setupZones(opts: { tileSize: () => number; worldTilesX: () => nu
   const paddockG = new Graphics();
   ground.addChild(paddockG, cropG, pileG, spriteLayer);
   const art = new Map<string, Texture>();
-  const cropNames = ["soil_tilled", "soil_watered_dark", "crop_wheat_stage1", "crop_wheat_stage3", "crop_wheat_stage5", "hemp_sown", "hemp_growing", "hemp_ripe"];
+  const cropNames = ["soil_tilled", "soil_watered_dark", "crop_wheat_stage1", "crop_wheat_stage3", "crop_wheat_stage5", "hemp_sown", "hemp_growing", "hemp_ripe",
+    ...Object.entries(RARE_CROP_ART).flatMap(([crop, a]) => [...a.names, ...RARE_STAGES.map((st) => `${crop}_${st}`)])];
   const urls = [...cropNames.map(n => `/sprites/crops/${n}.png`), ...PILE_RESOURCES.map(n => `/sprites/icon-${n}.png`)];
   void Promise.all(urls.map(async url => { try { art.set(url, await loadTexture(url)); } catch { /* Keep the fallback. */ } })).then(() => draw());
   const overlay = new Graphics();
@@ -120,7 +130,7 @@ export function setupZones(opts: { tileSize: () => number; worldTilesX: () => nu
       row.append(top, size);
       if (z.kind === "growing") {
         const sel = document.createElement("select");
-        for (const c of CROPS) {
+        for (const c of CROPS.filter((c) => !isRareCrop(c))) {
           const o = document.createElement("option");
           o.value = c;
           o.textContent = CROP_LABEL[c];
@@ -246,9 +256,12 @@ export function setupZones(opts: { tileSize: () => number; worldTilesX: () => nu
       const y = Math.floor(i / W) * ts;
       const species = own ?? cropOf.get(i) ?? "wheat";
       // Agriculture extras: hops stand in with the hemp art tinted pale green (SPRITES.md #113).
-      const names = species === "hemp" || species === "hops" ? ["hemp_sown", "hemp_growing", "hemp_ripe"] : ["crop_wheat_stage1", "crop_wheat_stage3", "crop_wheat_stage5"];
+      // Hero's garden rare crops run on existing crop art, tinted (SPRITES.md #117; RARE_CROP_ART).
+      const rare = RARE_CROP_ART[species];
+      const names = rare ? rare.names : species === "hemp" || species === "hops" ? ["hemp_sown", "hemp_growing", "hemp_ripe"] : ["crop_wheat_stage1", "crop_wheat_stage3", "crop_wheat_stage5"];
       const name = stage < CropStage.Sown ? (watered ? "soil_watered_dark" : "soil_tilled") : names[Math.min(2, stage - CropStage.Sown)];
-      const tint = species === "hops" && stage >= CropStage.Sown ? 0xc8f0a0 : watered && stage >= CropStage.Sown ? 0xb8c3b3 : 0xffffff;
+      if (rare && stage >= CropStage.Sown && place(`/sprites/crops/${species}_${RARE_STAGES[Math.min(2, stage - CropStage.Sown)]}.png`, x, y, ts)) continue;
+      const tint = rare && stage >= CropStage.Sown ? rare.tint : species === "hops" && stage >= CropStage.Sown ? 0xc8f0a0 : watered && stage >= CropStage.Sown ? 0xb8c3b3 : 0xffffff;
       if (place(`/sprites/crops/${name}.png`, x, y, ts, tint)) continue;
       cropG.rect(x + 1, y + 1, ts - 2, ts - 2).fill({ color: watered ? 0x4a3220 : 0x6b4a2a, alpha: 0.9 });
       for (let r = 0; r < 4; r++) cropG.rect(x + 3, y + 5 + r * 7, ts - 6, 2).fill({ color: watered ? 0x2e1e10 : 0x4a3018, alpha: 0.9 });

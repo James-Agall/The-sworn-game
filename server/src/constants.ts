@@ -954,12 +954,16 @@ export const ZONE_TILES_PER_FARM_PLOT = 4;
 export const ZONE_FALLOW_FACTOR =
   (FARM_HARVESTS_BEFORE_FALLOW * FARM_GROW_TICKS) / (FARM_HARVESTS_BEFORE_FALLOW * FARM_GROW_TICKS + FARM_FALLOW_TICKS);
 // Agriculture extras: hops grow as long as wheat and yield HOPS_PER_TILE hops (an item, straight into the stores).
-export const ZONE_CROP_GROW_TICKS: Record<CropId, number> = { wheat: FARM_GROW_TICKS, hemp: HEMP_GROW_TICKS, hops: FARM_GROW_TICKS };
+export const ZONE_CROP_GROW_TICKS: Record<CropId, number> = {
+  wheat: FARM_GROW_TICKS, hemp: HEMP_GROW_TICKS, hops: FARM_GROW_TICKS, goldenBeet: FARM_GROW_TICKS, saffron: FARM_GROW_TICKS, honeyMelon: FARM_GROW_TICKS,
+};
 // Per tile per harvest (fractions add up in the tile's pile; haulers carry whole units).
 export const ZONE_CROP_YIELD: Record<CropId, number> = {
   wheat: (FARM_YIELD_PER_HARVEST * ZONE_FALLOW_FACTOR) / ZONE_TILES_PER_FARM_PLOT,
   hemp: HEMP_YIELD_PER_HARVEST / ZONE_TILES_PER_FARM_PLOT,
   hops: HOPS_PER_TILE,
+  // Hero's garden rare crops: produce per plot tile (GARDEN.rareYield; the grade comes from the care, not the count).
+  goldenBeet: 2, saffron: 2, honeyMelon: 2,
 };
 // Work per job, in ticks at work rate 1.
 export const ZONE_TILL_TICKS = TICK_RATE * 3;

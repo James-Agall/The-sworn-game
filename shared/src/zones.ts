@@ -13,12 +13,19 @@ export const ZONE_KIND_COLOR: Record<ZoneKind, number> = { growing: 0x6fcf4f, st
 
 // ---- crops (yields / times: server/src/constants.ts ZONE_* from the Farm Plot / Hemp Field numbers) ----
 // Agriculture extras: hops (shared/src/agri.ts HOPS_PER_TILE) go straight into the stores as an item (no loose pile).
-export type CropId = "wheat" | "hemp" | "hops";
-export const CROPS: readonly CropId[] = ["wheat", "hemp", "hops"];
-export const CROP_LABEL: Record<CropId, string> = { wheat: "Wheat (grain)", hemp: "Hemp (cloth)", hops: "Hops (ale)" };
+// Hero's garden (FARMING-2026-11-30.md): rare crops grow only in the hero's own plots (never in growing zones); their
+// seeds come from caves, ruins, bandit camps and traders, and their produce (an item, graded 1-3) is cooked into dishes.
+export type CropId = "wheat" | "hemp" | "hops" | "goldenBeet" | "saffron" | "honeyMelon";
+export const CROPS: readonly CropId[] = ["wheat", "hemp", "hops", "goldenBeet", "saffron", "honeyMelon"];
+export const RARE_CROPS: readonly CropId[] = ["goldenBeet", "saffron", "honeyMelon"];
+export const isRareCrop = (c: CropId) => RARE_CROPS.includes(c);
+export const CROP_LABEL: Record<CropId, string> = {
+  wheat: "Wheat (grain)", hemp: "Hemp (cloth)", hops: "Hops (ale)", goldenBeet: "Golden beet (rare)", saffron: "Saffron crocus (rare)",
+  honeyMelon: "Honey melon (rare)",
+};
 // Stock resource each crop yields (null: an item, see CROP_ITEM).
-export const CROP_RESOURCE: Record<CropId, "grain" | "cotton" | null> = { wheat: "grain", hemp: "cotton", hops: null };
-export const CROP_ITEM: Partial<Record<CropId, "hops">> = { hops: "hops" };
+export const CROP_RESOURCE: Record<CropId, "grain" | "cotton" | null> = { wheat: "grain", hemp: "cotton", hops: null, goldenBeet: null, saffron: null, honeyMelon: null };
+export const CROP_ITEM: Partial<Record<CropId, "hops" | "goldenBeet" | "saffron" | "honeyMelon">> = { hops: "hops", goldenBeet: "goldenBeet", saffron: "saffron", honeyMelon: "honeyMelon" };
 
 // Per growing tile. Stage 0 untilled (no state stored), 1 tilled, 2 sown, 3 growing, 4 ripe.
 export const CropStage = { Untilled: 0, Tilled: 1, Sown: 2, Growing: 3, Ripe: 4 } as const;

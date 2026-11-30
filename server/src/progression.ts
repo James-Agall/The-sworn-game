@@ -1,6 +1,7 @@
 // Progression tree (docs/colony2d/PLAN-progression-tree.md; ROADMAP "Progression tree — landed"): the server side
 // of shared/src/progression.ts. Clan items (per quality grade), the sticky unlocked set, placement / upgrade
 // gates, hand crafting, the `progression` snapshot and old-save grandfathering.
+import { mealWorkMult } from "./cooking.js";
 import { TICK_RATE, TileType, type ProgressionSnapshot } from "@colony/shared/protocol";
 import {
   type ItemId, type Profession, type ProgressContext, type Recipe, type StockKey, MAX_QUALITY, PROFESSION_LABEL, PROGRESSION,
@@ -221,8 +222,8 @@ export function effectiveTier(c: Colonist): number {
 // Winter: x coldWorkMult (out in the cold without warm clothes, a cold home; 1 with seasons off).
 // Industry extras: bronze tools in store speed the woodcutters, miners and diggers (BRONZE_TOOL_SPEED).
 export function workSpeed(c: Colonist): number {
-  if (state.testUnlockAll || !c.person) return coldWorkMult(c);
-  return tierSpeed(effectiveTier(c)) * coldWorkMult(c) * bronzeToolMult(professionOf(c));
+  if (state.testUnlockAll || !c.person) return coldWorkMult(c) * mealWorkMult(c.clan ?? 0);
+  return tierSpeed(effectiveTier(c)) * coldWorkMult(c) * mealWorkMult(c.clan ?? 0) * bronzeToolMult(professionOf(c));
 }
 
 // Industry extras: x BRONZE_TOOL_SPEED for tool work (felling, mining, digging) while bronze tools are in store.
