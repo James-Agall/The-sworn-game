@@ -474,3 +474,17 @@ No live deployment, runtime hero changes, saves, other worktree edits, merge or 
 James: “sure this is fine”. The complete idle, pixel finish and twelve-pose sword-and-shield motion set are now approved. Acceptance is bound to the atlas SHA-256 in `art-sources/paper-doll/master/approval.json`; changing artwork makes the generator mark the result draft again. This update left every approved sprite PNG byte-identical.
 
 Next is fitted equipment/layer authoring against these locked poses. This does not approve the rejected detached head, other weapons, armour, mounted variants or runtime deployment. Keep the approved head/neck/grip anatomy as the reference; do not revert to the old cut-out cleanup approach. No deployment or runtime changes in this acceptance update.
+
+
+## 19. First fitted leather chest layer — Codex, 2026-11-30
+
+James: “do that”, following the accepted motion and next equipment-fitting step.
+
+1. Built-in image generation created ONE new plain sleeveless leather jerkin, painted on the exact cyan torso guide. Original PNG, exact prompt and guide are in `art-sources/paper-doll/fitted/`. No equipment was harvested from the rejected sprites.
+2. `node scripts/paper-doll-fitted.mjs` normalizes that piece to 21x19 logical pixels and fits it to twelve explicit chest planes. Foreground sleeve/arm, collar, neck, shield and crossing sword have pose-specific occlusion polygons. Red hurt marks and neutral iron pixels remain protected. Base alpha stays byte-identical; the base drawing is never erased or reconstructed.
+3. Outputs under `client/public/paper-doll/fitted/`: individual transparent layers/composites, layer/composite atlases (3072x240), canonical piece and `template.json` with planes, masks, base hash and measurements. These remain draft review assets OUTSIDE the runtime sprite atlas.
+4. `node scripts/paper-doll-fitted-review.mjs` builds `/paper-doll-fitted.html`, a standalone before/after/layer preview with four clips, armour on/off, mirroring, pose scrubber and game scale. Windows export is `outputs/paper-doll/fitted-jerkin/review.html`. Contact sheets include idle, all twelve poses, 4x collar/raised-arm/contact comparison and game scale. `fitted-jerkin-motion.png` has Walk / Attack / Hurt columns; approved drawing above, fitted jerkin below.
+5. Verification: `node scripts/paper-doll-fitted-test.mjs` passes twelve composites/atlas cells, unchanged anatomy outside the chest band, exact alpha/crimson preservation, four invalid-input rejects and 48 APNG frames (CRCs, sequences, dimensions, timing, decompression). The fit builder reports zero changed protected pixels and 1,665 changed chest pixels total. Client type check passes. Codex visually inspected the contact sheets and private browser screenshot; James reviews the moving art.
+6. Exact approved master/animation PNGs are unchanged and still match the acceptance hash. Head, sword and shield remain painted into the approved complete base. This is ONLY the first chest overlay, not a separated weapon/head system, full armour tiers, mounted art or P7 integration. Review this fit before generating more equipment. No live deployment, runtime renderer changes, saves, other worktree changes, merge or push.
+
+Rebuild order: fitted builder, fitted review builder, fitted test. The completed sheet should read as a continuous leather vest behind the collar and sleeve; it must not look like isolated colour patches. Human review remains necessary even when the numeric guards pass.

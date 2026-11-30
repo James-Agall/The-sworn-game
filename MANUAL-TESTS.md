@@ -1834,3 +1834,12 @@ Automated browser check: `node client/interior-smoke.mjs --out <scratch>`.
 3. Play Attack: six distinct poses should prepare, raise, swing, contact, follow through and settle. Watch the wrist/handle and neck throughout; neither should detach.
 4. Play Hurt: brief crimson-marked recoil then return to approved idle. All poses retain sword and shield.
 5. Scrub 0–11 at 4x and game scale. Keep the approved coarse pixel finish; request targeted fixes to any specific pose before layers, armour or mounts.
+
+
+### Paper-doll hero — first fitted leather jerkin (2026-11-30)
+
+1. Open `/paper-doll-fitted.html` in the private preview or exported `outputs/paper-doll/fitted-jerkin/review.html` directly.
+2. Compare original / fitted / visible layer. Inspect collar, shoulder and belt in idle; the vest should be continuous behind the linen collar and sleeve.
+3. Play Walk and Attack; scrub 0–11. In pose 6 the raised sleeve must stay in front; in pose 8 the foreground arm hides most of the vest. No leather should paint over skin, shield or sword.
+4. Select Armour: None. The fitted panel must exactly return to the original drawing. Restore Leather jerkin; mirror left and compare both game-scale views.
+5. Play Hurt: crimson marks remain over the leather. Inspect the 4x and game-size contact sheets before accepting this draft. Mounted states and other gear remain later work.

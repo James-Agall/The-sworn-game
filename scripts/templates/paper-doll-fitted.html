@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Fitted leather jerkin · art review</title>
+<style>
+  body { font:16px system-ui; margin:24px; background:#25291f; color:#f3ead5; }
+  p { max-width:880px; line-height:1.5; }
+  button,select,input { font:inherit; padding:7px; margin:5px; }
+  .controls,main { display:flex; gap:16px; flex-wrap:wrap; align-items:start; }
+  figure { margin:14px 0; }
+  canvas { display:block; image-rendering:pixelated; background:#6f8d4e; max-width:100%; height:auto; }
+  figcaption { margin:8px 0; }
+  label { white-space:nowrap; }
+  output { display:block; margin:12px 0; }
+</style>
+<h1>Leather jerkin · fitted draft</h1>
+<p>One new leather piece follows the 12 approved poses. Compare the collar, sleeve and waist during movement. The approved head, hands, sword and shield stay intact. This preview changes the chest only.</p>
+<div class="controls">
+  <label>Animation <select id="clip"><option>idle</option><option>walk</option><option>attack</option><option>hurt</option></select></label>
+  <button id="play">Play</button>
+  <label>Armour <select id="armour"><option value="leather">Leather jerkin</option><option value="none">None</option></select></label>
+  <label><input type="checkbox" id="mirror"> Face left</label>
+  <label>Pose <input id="pose" type="range" min="0" max="11" value="0"></label>
+</div>
+<output id="status" aria-live="polite">Loading artwork…</output>
+<main>
+  <figure><canvas id="original" width="384" height="480"></canvas><figcaption>Approved drawing · 4×</figcaption></figure>
+  <figure><canvas id="fitted" width="384" height="480"></canvas><figcaption>Chest layer fitted · 4×</figcaption></figure>
+  <figure><canvas id="layer" width="384" height="480"></canvas><figcaption>Visible armour layer only · 4×</figcaption></figure>
+</main>
+<main>
+  <figure><canvas id="tinyOriginal" width="216" height="204"></canvas><figcaption>Original · 25px body enlarged 3×</figcaption></figure>
+  <figure><canvas id="tinyFitted" width="216" height="204"></canvas><figcaption>Fitted · same game scale</figcaption></figure>
+</main>
+<p>Chest armour remains behind the existing sleeve, collar and shield. In the contact pose, the sword arm hides most of the chest. Crimson hurt marks remain visible. Other weapons, armour tiers and mounted states are later work.</p>
+<script>
+const data=__DATA__;
+const $=id=>document.getElementById(id);
+const pictures={};
+let frame=0,playing=false,index=0,next=0,request=0,ready=false;
+function paint(id,sheet,tiny=false) {
+  const canvas=$(id),ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.save();
+  ctx.imageSmoothingEnabled=false;
+  if($('mirror').checked) {ctx.translate(canvas.width,0);ctx.scale(-1,1);}
+  if(tiny) {
+    const small=document.createElement('canvas');small.width=72;small.height=68;
+    const c=small.getContext('2d');c.imageSmoothingEnabled=true;
+    c.drawImage(sheet,frame*256,0,256,240,0,0,256*25/89,240*25/89);
+    ctx.drawImage(small,0,0,216,204);
+  } else ctx.drawImage(sheet,frame*256+72,44,96,120,0,0,384,480);
+  ctx.restore();
+}
+function draw() {
+  if(!ready)return;
+  const equipped=$('armour').value==='leather';
+  paint('original',pictures.original);paint('fitted',pictures[equipped?'fitted':'original']);
+  paint('layer',pictures.layer);
+  paint('tinyOriginal',pictures.original,true);paint('tinyFitted',pictures[equipped?'fitted':'original'],true);
+  $('pose').value=frame;
+  $('status').textContent=`Pose ${frame} · ${$('clip').value} · ${equipped?'leather jerkin':'unarmoured'} · ${$('mirror').checked?'left':'right'}`;
+}
+function tick(now) {
+  if(!playing)return;
+  const c=data.clips[$('clip').value];
+  while(now>=next) {index=(index+1)%c.frames.length;frame=c.frames[index];next+=c.ms[index];}
+  draw();request=requestAnimationFrame(tick);
+}
+function stop() {playing=false;cancelAnimationFrame(request);$('play').textContent='Play';}
+$('play').onclick=()=>{
+  if(!ready)return;
+  if(playing){stop();return;}
+  const c=data.clips[$('clip').value];index=c.frames.indexOf(frame);
+  if(index<0){index=0;frame=c.frames[0];}
+  next=performance.now()+c.ms[index];playing=true;$('play').textContent='Pause';draw();request=requestAnimationFrame(tick);
+};
+$('clip').onchange=()=>{stop();frame=data.clips[$('clip').value].frames[0];draw();};
+$('pose').oninput=()=>{stop();frame=+$('pose').value;draw();};
+$('armour').onchange=draw;$('mirror').onchange=draw;
+Promise.all(Object.entries(data.images).map(([key,src])=>new Promise((resolve,reject)=>{
+  const image=new Image();image.onload=()=>{pictures[key]=image;resolve();};image.onerror=reject;image.src=src;
+}))).then(()=>{ready=true;draw();}).catch(()=>{$('status').textContent='Artwork could not load. Rebuild the fitted review.';});
+</script>
+</html>
