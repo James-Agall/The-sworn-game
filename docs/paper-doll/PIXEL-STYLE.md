@@ -6,3 +6,5 @@
 4. Match the warm outline, compact shading clusters, modest head size, plain linen/leather/iron and connected neck/collar and gripping hand of the approved master. No new tint, gold ornamentation or portrait-style face.
 5. Current animation draft has the approved idle unchanged, four walk poses, six sword-attack poses and a crimson-marked recoil. One common normalization scale is used for all eleven generated poses; translation centres the trousers and aligns ground y=163. Genuine crouch/step changes are retained rather than independently stretching poses.
 6. The motion draft still needs visual review for gait, sliding, grip, proportions and pixel consistency. Approval of the idle/style is not approval of every generated frame. No armour/mounted batches or piece separation until that review.
+
+7. James approved the reviewed sword-and-shield motion on 2026-11-30: “sure this is fine”. The exact approved atlas hash is recorded in approval.json; the build only retains approved status while that hash matches. Further equipment must preserve this reference.

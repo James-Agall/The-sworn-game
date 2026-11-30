@@ -467,3 +467,10 @@ James approved the complete idle and its coarse display: “this looks good i pr
 8. Next gate: review gait, sliding, consistent body/head sizes and the six-phase sword motion before equipment separation or more weapons/armour/mounted batches. This is a motion draft, not a final production animation set or an approved template.
 
 No live deployment, runtime hero changes, saves, other worktree edits, merge or push. Old attachment demos remain rejected experiments.
+
+
+## 18. Motion accepted — 2026-11-30
+
+James: “sure this is fine”. The complete idle, pixel finish and twelve-pose sword-and-shield motion set are now approved. Acceptance is bound to the atlas SHA-256 in `art-sources/paper-doll/master/approval.json`; changing artwork makes the generator mark the result draft again. This update left every approved sprite PNG byte-identical.
+
+Next is fitted equipment/layer authoring against these locked poses. This does not approve the rejected detached head, other weapons, armour, mounted variants or runtime deployment. Keep the approved head/neck/grip anatomy as the reference; do not revert to the old cut-out cleanup approach. No deployment or runtime changes in this acceptance update.

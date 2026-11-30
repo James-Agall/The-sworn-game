@@ -38,18 +38,26 @@
     "headNeckCollar": "Drawn together, no replacement head used",
     "swordGrip": "Hand, fingers, handle and guard drawn together",
     "shield": "Far hand/forearm occluded by the shield face",
-    "animations": "Four walk, six attack and one recoil poses now exist as a separate unapproved animation draft.",
+    "animations": "User-approved sword-and-shield motion; acceptance bound to the atlas hash in approval.json.",
     "limits": "Single drawing, not separated paper-doll layers. Sword overlaps the foreground thigh in projection."
   },
   "approval": {
     "version": 1,
     "approvedOn": "2026-11-30",
     "userStatement": "this looks good i prefer how pixilated this is",
-    "scope": "Complete idle master and its displayed pixel density/finish. The new motion poses are not yet approved.",
+    "scope": "Complete idle master, pixel density/finish, and the reviewed complete sword-and-shield motion set.",
     "approvedReference": "art-sources/paper-doll/master/approved-pixel-finish.png",
     "approvedMaster": "art-sources/paper-doll/master/idle-sword-shield-v1.png",
     "logicalBodyHeight": 89,
     "display": "nearest-neighbour at integer zoom; one initial normalization only",
-    "headAndBody": "Keep painted together until motion has been reviewed."
+    "headAndBody": "Keep the approved anatomy intact while fitting future equipment layers.",
+    "motionApproval": {
+      "approvedOn": "2026-11-30",
+      "userStatement": "sure this is fine",
+      "atlas": "client/public/paper-doll/master/animation/sword-shield-foot.png",
+      "atlasSha256": "b2be3db9ab8ff5da2764e304771796c120c1ba753d044f6e666898aadaae4a3d",
+      "poseCount": 12,
+      "scope": "Idle, four walking poses, six sword-attack poses and hurt recoil. Armour, other weapons, mounted states and separated pieces are not approved by this acceptance."
+    }
   }
 }
