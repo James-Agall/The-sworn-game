@@ -44,6 +44,7 @@ import { LOADING_SCREEN_MIN_WORLD_TILES } from "@colony/shared/streaming";
 import { chronicleForSave, restoreChronicle } from "./chronicle.js";
 import { restoreVillage, villageForSave } from "./village.js";
 import { courtForSave, restoreCourt } from "./court.js";
+import { festivalsForSave, restoreFestivals } from "./festivals.js";
 import { restoreRooms, roomsForSave } from "./structures.js";
 import { type ZonesSave, restoreZones, zonesForSave } from "./zones.js";
 import { restoreWork, workForSave } from "./work.js";
@@ -171,6 +172,7 @@ function resetWorldAfter() {
   restoreChronicle(undefined);
   restoreVillage(undefined);
   restoreCourt(undefined);
+  restoreFestivals(undefined);
   restoreRooms(undefined);
   restoreZones(undefined);
   restoreWork(undefined);
@@ -364,6 +366,9 @@ function snapshotWorldInner(diffLayer: boolean) {
     // Holding court (COURT-2026-11-29.md): reputation, the waiting case, past cases, recent deaths (optional: older
     // saves start with an empty court).
     court: courtForSave() as ReturnType<typeof courtForSave> | undefined,
+    // Festivals (FESTIVALS-2026-11-30.md): the running festival (props, contestants, market), the season's call,
+    // moods, past outcomes (optional: older saves have none).
+    festivals: festivalsForSave() as ReturnType<typeof festivalsForSave> | undefined,
     // Modular building phase 2: [room id, dirt] of every dirty room (optional).
     roomDirt: roomsForSave() as [number, number][] | undefined,
     // Modular building phase 3 (optional).
@@ -631,6 +636,7 @@ function applyWorldInner(s: WorldState) {
   restoreChronicle(s.chronicle);
   restoreVillage(s.village);
   restoreCourt(s.court);
+  restoreFestivals(s.festivals);
   // Modular building phase 2: room dirt by room id (optional: older saves have clean rooms).
   restoreRooms(s.roomDirt);
   // Modular building phase 3: zones, crops, loose goods (optional: older saves have none).

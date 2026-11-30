@@ -179,7 +179,7 @@ ok(C.crierAnnounce(0, "ruling", "By order of the court, Wat the miller is fined 
 seconds(1);
 ok(calls().length === 1 && calls()[0] === `${CRIER_PREFIX}By order of the court, Wat the miller is fined 10 gold for short weight`, `K: ruling called: ${calls()[0]}`);
 const kindsSeen = new Set(C.crierLog().map((l) => l.kind));
-ok(["raidForecast", "raidOutcome", "threat", "ruling", "digest"].every((k) => kindsSeen.has(k as any)) && CRIER_KINDS.length === 9, `K: every kind reached the crier (${[...kindsSeen].join(", ")})`);
+ok(["raidForecast", "raidOutcome", "threat", "ruling", "digest"].every((k) => kindsSeen.has(k as any)) && CRIER_KINDS.length === 10 && CRIER_KINDS.includes("festival"), `K: every kind reached the crier (festival called by festivals.ts) (${[...kindsSeen].join(", ")})`);
 
 // ---- M: rate limit and merge ----
 sent.length = 0;

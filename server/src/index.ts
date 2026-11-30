@@ -90,6 +90,7 @@ import { handleMineAssault, mineHeroAttack } from "./mines.js";
 import { handleDepositGear, handleDialogueChoice, handleGatherStop, handleHeroAction, handleHeroTool, handleInteract, withPlayerLife } from "./herolife.js";
 import { handleInteriorEdit,handleInteriorUse,handleInteriorExit, playerInside } from "./interiors.js";
 import { groundPayloadFor, handleDropGear, handleDropGood, handlePickupGround } from "./groundItems.js";
+import { callFestival, festivalPayloadFor, handleMarketTrade } from "./festivals.js";
 
 setTile(tileIndex(TOWN_CENTER_TILE.x, TOWN_CENTER_TILE.y), TileType.TownCenter);
 
@@ -228,7 +229,7 @@ function clearCreativeTargets(player: Player, ids: unknown) {
 }
 
 // Clans: tile actions (upgrade, repair, gate lock, siege / forge queue, recruit, learn) only on own buildings.
-const TILE_ACTIONS = new Set(["mineAssault", "trainUnit", "callVillagers", "upgradeBuilding", "repairBuilding", "setGateLock", "queueSiege", "queueForge", "setForgeAuto", "recruitHero", "learnSpell", "wagonCommand"]);
+const TILE_ACTIONS = new Set(["mineAssault", "trainUnit", "callVillagers", "callFestival", "upgradeBuilding", "repairBuilding", "setGateLock", "queueSiege", "queueForge", "setForgeAuto", "recruitHero", "learnSpell", "wagonCommand"]);
 
 function handleMessage(player: Player, message: ClientMessage) {
   const socket = player.socket;
@@ -366,7 +367,9 @@ function handleMessage(player: Player, message: ClientMessage) {
     handleRepairBuilding(player, message.tileX, message.tileY);
   } else if (message.type === "tradeWithSite") {
     if (!Number.isInteger(message.tileX) || !Number.isInteger(message.tileY) || !inBounds(message.tileX, message.tileY)) return;
-    const r = handleTradeWithSite(player, siteByNum(ownerAt(tileIndex(message.tileX, message.tileY))), message.good, message.qty, message.side);
+    // Festivals: market day at the clan's own hall trades with the visiting traders.
+    const r = handleMarketTrade(player, message.tileX, message.tileY, message.good, message.qty, message.side)
+      ?? handleTradeWithSite(player, siteByNum(ownerAt(tileIndex(message.tileX, message.tileY))), message.good, message.qty, message.side);
     if (!r.ok) sendTo(player, { type: "event", category: "build", text: r.text });
   } else if (message.type === "callToArms" || message.type === "setTax") {
     // Forts phase F: refusals toast the sender only.
@@ -396,6 +399,11 @@ function handleMessage(player: Player, message: ClientMessage) {
   } else if (message.type === "trainUnit") {
     // Village life phase 3: train soldiers at a unit building (count: a batch or "max"; cancel: send one home).
     handleTrainUnit(player, message.tileX, message.tileY, message.count, message.cancel);
+  } else if (message.type === "callFestival") {
+    // Festivals (festivals.ts): refusals and the call toast the sender (the clan hears the call too).
+    if (!Number.isInteger(message.tileX) || !Number.isInteger(message.tileY)) return;
+    const r = callFestival(player, message.tileX, message.tileY, message.kind, message.hero === true);
+    if (!r.ok) sendTo(player, { type: "event", category: "build", text: r.text });
   } else if (message.type === "callVillagers") {
     // Village life phase 4: the levy (people.ts).
     handleCallVillagers(player, message.tileX, message.tileY, message.dismiss);
@@ -763,6 +771,9 @@ setInterval(() => {
         // Inventory 2026-11-26: dropped stacks near the player, only when that list changed.
         const gj = groundPayloadFor(player);
         if (gj !== null) payload = payload.slice(0, -1) + ',"ground":' + gj + "}";
+        // Festivals: the clan's running festival and its props, only when it changed.
+        const fj = festivalPayloadFor(player);
+        if (fj !== null) payload = payload.slice(0, -1) + ',"festival":' + fj + "}";
       }
       // Clans: every player building's clan (CLAN_TILE_SNAPSHOT_STRIDE), resent when it changed.
       if (clans.length > 1 && player.clanTilesVersion !== state.clanTilesVersion) {

@@ -68,6 +68,7 @@ import { captureSite, isInSiteGrounds, nearSiteGrounds, rebuildKeepBlocker, rela
 import { SITE_TEMPLATES } from "./siteTemplates.js";
 import { clanById, clanIdAt, clanTownCenters, enterClan, isForeignClanTile, resetClan, setTileClan, townCentersOfClan } from "./clans.js";
 import { trainInfo, villageLevyInfo } from "./people.js";
+import { festivalHallInfo, marketTradeInfo } from "./festivals.js";
 import { buildingPostsInfo } from "./work.js";
 import { markUnlocked, progressionBlocker, progressionInfo } from "./progression.js";
 import { CLAY_PIT_WATER_RADIUS_TILES } from "@colony/shared/progression";
@@ -1798,6 +1799,9 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
     ...(t === TileType.GoldShop ? { tradingPost: tradingPostInfo(tx, ty) } : {}),
     ...(progressionInfo(tx, ty, t) ? { progression: progressionInfo(tx, ty, t)! } : {}),
     ...(mineInfo(tx, ty) ? { mine: mineInfo(tx, ty)! } : {}),
+    // Festivals: an own hall's festival row, and the visiting traders on market day.
+    ...(festivalHallInfo(tx, ty, state.clan.id) ? { festival: festivalHallInfo(tx, ty, state.clan.id)! } : {}),
+    ...(marketTradeInfo(tx, ty, state.clan.id) ? { trade: marketTradeInfo(tx, ty, state.clan.id)! } : {}),
   };
 }
 

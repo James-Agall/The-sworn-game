@@ -110,6 +110,10 @@ export function clanZoneSpots(clan: number, kind: ZoneKind): { name: string; x: 
   }
   return out;
 }
+// Festivals (festivals.ts): a zone covers this tile (no props on fields, pens or stockpiles).
+export function tileInZone(i: number): boolean {
+  return zoneOfTile.has(i);
+}
 export function zonesVersion(): number {
   return version;
 }

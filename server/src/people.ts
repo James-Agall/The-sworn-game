@@ -183,15 +183,20 @@ export function peopleDawnForClan(force: { birth?: boolean; immigrant?: boolean;
   }
   // Immigrants: ~IMMIGRANTS_PER_WEEK a week at happiness 100, none at or below IMMIGRATION_MIN_HAPPINESS.
   const happy = Math.max(0, (state.colonyHappiness - IMMIGRATION_MIN_HAPPINESS) / (100 - IMMIGRATION_MIN_HAPPINESS));
-  if (force.immigrant || Math.random() < (IMMIGRANTS_PER_WEEK / 7) * happy) {
-    const room = stats.filter((s) => s.used < s.cap).sort((x, y) => x.used / x.cap - y.used / y.cap)[0];
-    if (room) {
-      const v = spawnVillager(room.tc, newPerson("immigrant"));
-      broadcastEvent("build", `${v.person!.name} arrives from afar and settles in ${settlementLabel(room.tc)}`);
-      crierAnnounce(state.clan.id, "arrival", `${v.person!.name} arrives from afar and settles in ${settlementLabel(room.tc)}`, { subject: v.person!.name, key: `arrival:${v.id}` });
-    }
-  }
+  if (force.immigrant || Math.random() < (IMMIGRANTS_PER_WEEK / 7) * happy) welcomeImmigrant(stats);
   prisonersDawnForClan();
+}
+
+// One immigrant for the active clan in its least crowded settlement with a free bed (null: no room). `why` is told
+// after the arrival ("drawn by the harvest feast"). Festivals (festivals.ts) call it too.
+export function welcomeImmigrant(stats = settlementStats(), why = ""): Colonist | null {
+  const room = stats.filter((s) => s.used < s.cap).sort((x, y) => x.used / x.cap - y.used / y.cap)[0];
+  if (!room) return null;
+  const v = spawnVillager(room.tc, newPerson("immigrant"));
+  const text = `${v.person!.name} arrives from afar${why ? `, ${why},` : ""} and settles in ${settlementLabel(room.tc)}`;
+  broadcastEvent("build", text);
+  crierAnnounce(state.clan.id, "arrival", text, { subject: v.person!.name, key: `arrival:${v.id}` });
+  return v;
 }
 
 export function peopleDawn() {

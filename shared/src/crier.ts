@@ -6,10 +6,11 @@
 //   - raidOutcome   at dawn after a forecast raid: driven off or still lurking, and who was lost in the night
 //   - threat        the clan's threat level rose or fell (shared/src/threat.ts levels)
 //   - ruling        a court ruling (the court feature calls crierAnnounce(clan, "ruling", text))
+//   - festival      a festival called at the hall, and its outcome (server/src/festivals.ts)
 //   - birth / death / wedding / leaving / arrival: the day's village news, gathered and called once at dusk as one
 //     digest ("News of the day: born ...; wed ...") so a busy day is one call, not a stream of them
-export type CrierKind = "raidForecast" | "raidOutcome" | "threat" | "ruling" | "birth" | "death" | "wedding" | "leaving" | "arrival";
-export const CRIER_KINDS: readonly CrierKind[] = ["raidForecast", "raidOutcome", "threat", "ruling", "birth", "death", "wedding", "leaving", "arrival"];
+export type CrierKind = "raidForecast" | "raidOutcome" | "threat" | "ruling" | "festival" | "birth" | "death" | "wedding" | "leaving" | "arrival";
+export const CRIER_KINDS: readonly CrierKind[] = ["raidForecast", "raidOutcome", "threat", "ruling", "festival", "birth", "death", "wedding", "leaving", "arrival"];
 // Kinds gathered into the dusk digest (the rest are called as they happen, rate-limited).
 export const CRIER_NEWS_KINDS: readonly CrierKind[] = ["birth", "wedding", "death", "leaving", "arrival"];
 export const isCrierNewsKind = (k: CrierKind) => CRIER_NEWS_KINDS.includes(k);

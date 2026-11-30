@@ -6,6 +6,7 @@
 // A section body is a list of strings: a string starting with "- " is a bullet, anything else a paragraph.
 import { SEASON_LABEL, SEASONS, DAYS_PER_SEASON } from "@colony/shared/calendar";
 import { COURT, COURT_AXES, COURT_AXIS_HELP, COURT_AXIS_LABEL } from "@colony/shared/court";
+import { FESTIVAL, FESTIVALS, FESTIVAL_KINDS, festivalCostText } from "@colony/shared/festivals";
 import { CRIER_GAP_SECONDS, RUMOUR_WRONG_SHARE } from "@colony/shared/crier";
 import { FOOD_CRITICAL_DAYS, FOOD_LOW_DAYS } from "@colony/shared/food";
 import {
@@ -341,7 +342,7 @@ export const TOPICS: GuideTopic[] = [
   {
     id: "village",
     title: "Villagers",
-    blurb: "Every villager's opinion of you, their requests, friends and rivals, romance and weddings, holding court, the town crier and tavern talk.",
+    blurb: "Every villager's opinion of you, their requests, friends and rivals, romance and weddings, holding court, festivals, the town crier and tavern talk.",
     bindings: ["interact", "dialogue", "journal", "talkclick"],
     sections: [
       {
@@ -379,6 +380,17 @@ export const TOPICS: GuideTopic[] = [
           `Go into your hall (the Town Center or the Keep) and press E at the high seat. The case names both sides, their trait and how they feel about you; each of the 2-3 rulings says in plain words who it pleases or angers, what it costs or brings to the stores and how it will make you look. Friends, family and rivals of the two hear of it; a greedy villager hates losing goods, a devout one likes the Church to have its part, a brave one respects a firm hand, and a gossip spreads the word. The crier calls your ruling. Leave a case unheard for ${COURT.LAPSE_DAYS} days and it lapses: both sides resent it.`,
           "Your rulings build a reputation on three counts, shown under Family (hero sheet). It fades slowly, and each count does a little:",
           ...COURT_AXES.map((a) => `- ${COURT_AXIS_LABEL[a]}: ${COURT_AXIS_HELP[a]}.`),
+        ],
+      },
+      {
+        // FESTIVALS-2026-11-30.md; server/src/festivals.ts.
+        heading: "Festivals and market days",
+        body: [
+          "Click your Town Center, Castle or Keep: the Festivals row calls a festival at your hall. One festival a season; it costs food (grain, meat and fruit, the fullest first), wood or gold, never during a raid. Props go up around the hall while it runs and come down after; the crier calls it, and its outcome.",
+          ...FESTIVAL_KINDS.map((k) => `- ${FESTIVALS[k].label} (${festivalCostText(FESTIVALS[k].cost)}): ${FESTIVALS[k].blurb}`),
+          `When it ends every villager thinks better of you (a greedy one likes a market, a devout one the midwinter fire, a brave one a contest), the colony is happier for a few days, and a newcomer may come and stay if there is a free bed.`,
+          `Contests are decided at the end from real strength: damage, health, armour and weapons, bows, levels and skills, with some luck. The colony's best (up to ${FESTIVAL.CONTEST_FIELD}) enter; switch "Hero enters contests" on to compete yourself. A villager who wins is proud of it; if you win, everyone cheers and the purse goes back to the stores.`,
+          "On market day the hall's Trade button opens the visiting traders' stalls: better prices than any neutral town, until the market ends.",
         ],
       },
       {

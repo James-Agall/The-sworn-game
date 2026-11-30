@@ -32,6 +32,7 @@ import {
 } from "pixi.js";
 import { createLivestock } from "./animals";
 import { createGroundItems } from "./groundItems";
+import { createFestivalProps } from "./festivals";
 import { setupCreative } from "./creative";
 import { createLoadingScreen } from "./loadingScreen";
 import { makeStructureTextures, type StructureArt } from "./structureArt";
@@ -3725,10 +3726,13 @@ async function main() {
     socket, pausedBanner, creativeUi, get myId() { return myId; },
   });
   const { pauseBtn, syncTimeControls } = timeControlsApi;
+  // Festivals: the running festival's props around the hall (snapshot `festival`).
+  const festivalProps=createFestivalProps(tileSpriteLayer,()=>tileSize,(x,y)=>groundDepth(x,y,worldTilesX,tileSize));
   const townPets=createTownPets(tileSpriteLayer,(x,y)=>groundDepth(x,y,worldTilesX,tileSize));
   app.ticker.add(ticker=>{
     const me=latestPlayersForSpells.find(p=>p.id===myId);
     townPets.update(fortMarkers,worldTilesX,tileSize,ticker.deltaMS/1000,timeControlsApi.currentPaused,!interiorRef.ui?.active()&&!strategyCam.inStrategy,me?.x??0,me?.y??0);
+    festivalProps.tick(performance.now());
   });
   const hudPanelsApi = createHudPanels({
     setGoodCount, toolButtonEls,
@@ -3774,6 +3778,7 @@ async function main() {
     if (message.type === "welcome") {
       clearRaidWarnings();
       groundUi.clear();
+      festivalProps.clear();
       scenery.clear();hiddenHero.clear();chunkInbox.clear();
       myId = message.id;
       adventureUi.onWelcome();
@@ -3889,6 +3894,7 @@ async function main() {
         groundUi.sync(message.ground.filter((s) => !s.in));
         interiorRef.ui?.onGround(message.ground.filter((s) => s.in));
       }
+      festivalProps.sync(message.festival);
       const meNow = message.players.find((pl) => pl.id === myId);
       if (meNow && !meNow.inside) groundUi.near(meNow.x, meNow.y);
       if (message.sites) syncFortMarkers(message.sites);
