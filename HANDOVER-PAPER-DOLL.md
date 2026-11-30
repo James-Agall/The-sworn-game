@@ -537,3 +537,14 @@ James accepted the walking/attack attachment proof: “ok thats good enough, do 
 8. Windows pack `outputs/paper-doll/hero-library/hero-library.zip` contains the self-contained player, transparent atlases/pieces, complete bodies, layout/timing/fit metadata, sources/prompts and motion previews. This is **artwork review, not P7 runtime integration or live deployment**. No heroRig/runtime renderer changes, simulation/mechanics changes, saves, other worktree edits, push, merge or live restart.
 
 Next: James reviews representative walking, bow draw, spear/pike, sword/axe, shield and tool contact at game scale before a separate runtime integration phase. Preserve this complete-body approach and four matched outfits.
+
+
+## 23. Style reset — approval of four stills only, 2026-11-30
+
+James rejected section 22's expanded library as too high quality/detailed for the existing game and explicitly requested approval of the art style for EACH armour outfit before recreating animations. **Section 22's artwork is not accepted for integration. Do not generate the replacement animation library until James approves the four style samples.**
+
+1. Read actual current NPC references `hunterWalk0.png`, `militia.png`, `knightT1Walk0.png`, `knightT2Walk0.png`. New source and targeted head/shoulder proportion revision were made with the built-in image generator, not by pixelating the rejected body library. Exact source PNGs and prompts: `art-sources/paper-doll/style-approval-v2/`.
+2. Four complete same-pose style proposals only: 0 linen, 1 brown leather and compact closed helmet, 2 mail/breastplate and brown gloves, 3 plain steel plate and gauntlets. No detached human parts, fancy gold or detailed metalwork. Coarser clusters, simpler shading and bolder outlines follow the game's existing NPC examples.
+3. Transparent normalised samples `client/public/paper-doll/style-approval-v2/tier-0.png` through `tier-3.png`, plus `outfits.png`. A common 64-logical-pixel scale yields 66px hair-to-sole height for linen and 64px helmet-to-sole for the other three; same y88 baseline. This is a proposed new drawing density, not a runtime bodyHeight change. Approval JSON binds references/source and explicitly marks every outfit unapproved.
+4. Comparison contact sheet `docs/paper-doll/sheets/style-approval-v2-comparison.png`: existing NPCs above, new four outfits below. Windows copy/review: `outputs/paper-doll/style-approval-v2/`. Ask James which tiers 0–3 he approves and what to change in the others. These stills do not constitute animation approval.
+5. Only artwork, sources and documentation changed. No animation rebuild, new equipment fitting, runtime hero changes, deploy, saves, other worktrees or push. Transparency, margins and common baseline checked; no runtime test needed for approval images.

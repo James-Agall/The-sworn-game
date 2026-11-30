@@ -1870,3 +1870,10 @@ Automated browser check: `node client/interior-smoke.mjs --out <scratch>`.
 3. Cycle all nine tools on foot: overhead strike, scythe sweep, pouring, scattering, shearing and milking. Mounted view must carry tools and travel, never swing/work from the saddle. Watering can/pail handles and sack lips should stay held naturally.
 4. Toggle a compatible round shield, mirror, hand anchors and equipment visibility. Adjust a paused equipment pose, reset, and download fit JSON. Changes stay local; the complete body never changes during an equipment-only adjustment.
 5. Judge actual movement and contact visually; numeric overlap does not prove believable art. This review does not change live gameplay. Runtime integration remains a separate phase after acceptance.
+
+
+### Paper-doll hero — simpler style approval (2026-11-30)
+
+1. Open `outputs/paper-doll/style-approval-v2/style-comparison.png`. Existing game NPCs are above; proposed hero outfits 0–3 are below at comparable display height.
+2. Approve or request changes for EACH: linen, leather, mail with gloves, plate with gauntlets. Compare pixel coarseness, simple shading, outlines, head size, armour bulk and sword/shield grip.
+3. Replacement animations wait for these style approvals. The previous full equipment library is rejected for style and must not be integrated as accepted art.

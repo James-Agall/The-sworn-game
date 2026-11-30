@@ -1,0 +1,96 @@
+{
+  "status": "awaiting-user-style-approval",
+  "date": "2026-11-30",
+  "logicalHeight": 64,
+  "commonScale": 0.12030075187969924,
+  "cell": [
+    96,
+    112
+  ],
+  "groundY": 88,
+  "sets": [
+    {
+      "tier": 0,
+      "name": "Linen",
+      "sourceBounds": {
+        "x": 101,
+        "y": 126,
+        "w": 361,
+        "h": 547,
+        "transparent": 267083
+      },
+      "normalisedBounds": {
+        "x": 26,
+        "y": 23,
+        "w": 43,
+        "h": 66,
+        "transparent": 8933
+      },
+      "approved": false
+    },
+    {
+      "tier": 1,
+      "name": "Leather",
+      "sourceBounds": {
+        "x": 100,
+        "y": 141,
+        "w": 362,
+        "h": 532,
+        "transparent": 270683
+      },
+      "normalisedBounds": {
+        "x": 26,
+        "y": 25,
+        "w": 44,
+        "h": 64,
+        "transparent": 8972
+      },
+      "approved": false
+    },
+    {
+      "tier": 2,
+      "name": "Mail",
+      "sourceBounds": {
+        "x": 100,
+        "y": 141,
+        "w": 362,
+        "h": 532,
+        "transparent": 270530
+      },
+      "normalisedBounds": {
+        "x": 26,
+        "y": 25,
+        "w": 44,
+        "h": 64,
+        "transparent": 8968
+      },
+      "approved": false
+    },
+    {
+      "tier": 3,
+      "name": "Plate",
+      "sourceBounds": {
+        "x": 103,
+        "y": 141,
+        "w": 360,
+        "h": 532,
+        "transparent": 271442
+      },
+      "normalisedBounds": {
+        "x": 26,
+        "y": 25,
+        "w": 43,
+        "h": 64,
+        "transparent": 9000
+      },
+      "approved": false
+    }
+  ],
+  "source_sha256": "4a66049bdf35fcf11ef0be39330736763c80b218ead51117ce5f4bb12dd46f97",
+  "reference_sha256": {
+    "hunterWalk0.png": "2e044e5a421ce3151618827ede8af0981de04b00a4047f446dc4a801c8039c91",
+    "militia.png": "008ea812b593b0dfc68cbcf8fc4eef4f922c38c098e13ec31f5dafc169db0e20",
+    "knightT1Walk0.png": "297c81f5432602f926f0e4746b22a5da9397e04c42b22cc7941a777bdedf9bf6",
+    "knightT2Walk0.png": "06e44fceb0064acfd3c06cc68da9be917ddf606149fad508e909713bcde16d05"
+  }
+}

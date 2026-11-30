@@ -15,3 +15,6 @@
 
 
 10. James accepted the sword/axe motion and authorized all weapons/tools, four matched outfits and mounted artwork. The complete-body library at `/paper-doll-library.html` is the current review; it does not resume the rejected leather patch or detached-head approach. T2 gloves and T3 steel gauntlets are integral to every body family. Keep newly generated plain equipment at the same logical pixel density. Mounted tool work is intentionally absent; carry while riding and work on foot.
+
+
+11. Section 22's full library was rejected on 2026-11-30 as too polished/detailed. Current next gate is approval of FOUR still outfit samples, shown against the actual NPCs in `sheets/style-approval-v2-comparison.png`. Use simpler clusters/shading and bolder outlines. Proposed 64px drawing density is pending approval; do not treat it or the new complete outfits as accepted yet. Do not recreate animations before James confirms each outfit.
