@@ -593,6 +593,16 @@
       .event-toast.event-milestone { border-left-color: #b07d12; font-weight: 600; }
       .event-toast.event-boss { border-left-color: var(--seal); font-weight: 600; }
       .event-toast.event-morale { border-left-color: #ffb02e; font-weight: 600; }
+      /* Town crier (CRIER-2026-11-29.md): a proclamation, set apart from the system toasts; wraps long news. */
+      .event-toast.event-crier {
+        border: 2px double var(--wood-dark);
+        border-left: 4px solid #7a4a12;
+        font-style: italic;
+        white-space: normal;
+        max-width: 460px;
+        line-height: 1.3;
+      }
+      body.hide-crier .event-toast.event-crier { display: none; }
 
       /* Goal tracker: a small parchment card under the control buttons (top-right); it slides left of
          the Build panel while that's open, like the minimap. Flashes gold when a goal completes. */
@@ -1335,6 +1345,8 @@
       .pc-cold img { width: 14px; height: 14px; }
       #stat-food.low { color: #b9770e; font-weight: 600; }
       #stat-food.critical { color: var(--mood-bad); font-weight: 600; }
+      #stat-threat.t2 { color: #b9770e; font-weight: 600; }
+      #stat-threat.t3, #stat-threat.t4 { color: var(--mood-bad); font-weight: 600; }
       #goal-prep { margin-top: 7px; padding-top: 5px; border-top: 1px dashed var(--wood-dark); font-size: 12px; }
       #goal-prep[hidden] { display: none; }
       #goal-prep-title { font-weight: 600; }
@@ -1343,6 +1355,18 @@
       #stat-winter-warn { margin: 2px 0 4px; font-size: 12px; font-weight: 600; color: var(--mood-bad); }
       .pc-chip { display: inline-block; margin: 1px 4px 1px 0; font-size: 11.5px; white-space: nowrap; }
       #pc-open { margin-top: 6px; }
+      /* Village people: a named villager's trait, opinion bar and last reasons. */
+      #pc-village { margin: 6px 0 4px; padding-top: 5px; border-top: 1px dashed var(--wood-dark); font-size: 12px; }
+      #pc-village[hidden] { display: none; }
+      .pcv-head { display: flex; justify-content: space-between; gap: 6px; }
+      .pcv-trait { font-weight: 600; }
+      .pcv-bar { position: relative; height: 7px; margin: 4px 0; background: #d8c8a4; border: 1px solid var(--wood-dark); border-radius: 2px; }
+      .pcv-bar span { position: absolute; top: 0; bottom: 0; }
+      .pcv-bar i { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--wood-dark); }
+      .pcv-reason { color: var(--ink-soft); font-size: 11.5px; line-height: 1.35; }
+      .pcv-req { margin-top: 3px; font-style: italic; }
+      .pcv-links { margin-top: 3px; font-size: 11.5px; line-height: 1.4; }
+      .pcv-link { padding: 0; border: 0; background: none; color: #2a5a8a; font: inherit; text-decoration: underline; cursor: pointer; }
       @media (max-width: 600px) { #person-card { right: 8px; left: 8px; width: auto; } }
       /* World streaming phase 5: the chronicle (news of what happened out of sight), styled like the quests. */
       #chronicle-btn.has-new { box-shadow: inset 0 0 0 2px #f1c40f; }
@@ -1387,6 +1411,19 @@
       #bp-gate-row[hidden] { display: none; }
       #bp-gate-state { font-size: 12.5px; color: var(--ink-soft); }
       #bp-levy-row[hidden] { display: none; }
+      /* Festivals (FESTIVALS-2026-11-30.md): the hall's festival row. */
+      #bp-festival-row { margin-top: 8px; font-size: 12.5px; }
+      #bp-festival-row[hidden] { display: none; }
+      #bp-festival-head { display: flex; align-items: center; gap: 6px; }
+      #bp-festival-season { color: var(--ink-soft); }
+      #bp-festival-active { margin: 4px 0; padding: 4px 8px; border-left: 3px solid var(--mood-good); }
+      #bp-festival-active[hidden] { display: none; }
+      #bp-festival-options { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 6px 0 4px; }
+      #bp-festival-options .econ-btn { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; font-size: 12px; }
+      #bp-festival-options .fest-cost { color: var(--ink-soft); font-size: 11px; }
+      #bp-festival-hero { padding: 2px 7px; font-size: 12px; }
+      #bp-festival-recent { margin: 4px 0 0; padding-left: 16px; color: var(--ink-soft); }
+      #bp-festival-recent:empty { display: none; }
       #bp-mine-row[hidden] { display: none; }
       /* Mines: the next depth's nest risk, shown before the upgrade that digs it (bp-mine-risk). */
       #bp-mine-risk { margin-top: 6px; padding: 5px 8px; border-left: 3px solid var(--mood-warn); font-size: 12.5px; color: var(--ink-soft); }
@@ -1673,6 +1710,10 @@
       .hs-stats { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; margin: 10px 0 4px; font-size: 13.5px; }
       .hs-stats .up { color: var(--mood-good); }
       .hs-stats .down { color: var(--mood-bad); }
+      .hs-party { margin: 8px 0 4px; font-size: 13px; }
+      .hs-party h4 { margin: 0 0 4px; font-size: 13px; }
+      .hs-party-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 3px 0; }
+      .hs-party-row.down span { color: var(--mood-bad); }
       .hs-inv { display: grid; grid-template-columns: repeat(auto-fill, 50px); gap: 6px; margin-top: 6px; min-height: 50px; }
       .hs-inv .hs-socket { width: 50px; height: 50px; }
       .hs-inv-empty { font-size: 12.5px; font-style: italic; color: var(--ink-faint); }
@@ -1728,6 +1769,7 @@
           <button id="menu-solo" class="menu-btn secondary" title="Start as the hero alone with a few tools near a settlement: gather, trade, take work, and found a camp when you are ready">New Game (Solo)</button>
           <button id="menu-creative" class="menu-btn secondary" title="Test environment: infinite resources, instant build, spawn anything (saves only to the Creative slot)">Creative</button>
           <button id="menu-load" class="menu-btn secondary" hidden>Load Game</button>
+          <button id="menu-guide" class="menu-btn secondary" title="How the game works and every control (? in game)">Guide</button>
           <button id="menu-settings" class="menu-btn secondary">Settings</button>
           <button id="menu-exit" class="menu-btn secondary">Exit</button>
           <p id="menu-bye" class="menu-note" hidden>The game has stopped. Thanks for playing, you can close this tab now.</p>
@@ -1764,6 +1806,7 @@
           <div class="menu-section">Display</div>
           <label class="menu-setting"><span>Show minimap</span><input type="checkbox" id="set-minimap" checked /></label>
           <label class="menu-setting"><span>Show event notifications</span><input type="checkbox" id="set-events" checked /></label>
+          <label class="menu-setting" title="The town crier's calls (raids, births, deaths, weddings, rulings). The Chronicle keeps them either way"><span>Town crier calls</span><input type="checkbox" id="set-crier" checked /></label>
           <label class="menu-setting" title="Close top-down camera locked on your hero (off: the older, wider tactical camera). Applies after a reload"><span>Close adventure camera</span><input type="checkbox" id="set-adventure-cam" checked /></label>
           <label class="menu-setting" title="Start each game in the bird's-eye strategy view (Tab toggles). Applies after a reload"><span>Start in strategy view</span><input type="checkbox" id="set-start-strategy" /></label>
           <div class="menu-section">Sound</div>
@@ -1793,7 +1836,7 @@
       <span class="cmd-sep strategy-only"></span>
       <button class="cmd-btn strategy-only" data-order="attackMove" title="Attack-move: then right-click / right-drag the ground; halts and fights what it meets (Shift+F, or Ctrl+right-click)"><span class="cmd-glyph">&#x2694;</span>Atk-move<kbd>Shift+F</kbd></button>
       <span class="cmd-sep adventure-only"></span>
-      <button class="cmd-btn adventure-only" data-party="followMe" title="Follow me: the selected party follows your hero (Shift+G). Right-click the ground to move, an enemy to attack it"><span class="cmd-glyph">&#x27A4;</span>Follow me<kbd>Shift+G</kbd></button>
+      <button class="cmd-btn adventure-only" data-party="followMe" title="Follow me: the selected party (up to 6) follows your hero at your pace, defends you and goes into buildings with you (Shift+G; again to stop). Right-click the ground to move them elsewhere (stops following), an enemy to attack it"><span class="cmd-glyph">&#x27A4;</span>Follow me<kbd>Shift+G</kbd></button>
       <span class="cmd-hint adventure-only">Large force: Tab for full regiment orders</span>
       <button class="cmd-btn strategy-only party-ok" data-order="hold" title="Hold position: stand and fight from the slot (Shift+H; Shift+click queues)"><span class="cmd-glyph">&#x25C6;</span>Hold<kbd>Shift+H</kbd></button>
       <button class="cmd-btn strategy-only" data-order="retreat" title="Retreat to the nearest Town Center, fighting only when cornered (Shift+R; Shift+click queues)"><span class="cmd-glyph">&#x21B6;</span>Retreat<kbd>Shift+R</kbd></button>
@@ -1832,6 +1875,7 @@
       <button id="quests-btn" class="control-btn" title="Settlement quests: help requests from nearby villages">Quests</button>
       <button id="work-btn" class="control-btn" title="Work: job priorities per villager (who farms, builds, hauls, cuts wood ...)">Work</button>
       <button id="chronicle-btn" class="control-btn" title="Chronicle: news from the wider world (raids, caravans, camps, settlements)">Chronicle</button>
+      <button id="guide-btn" class="control-btn" title="Guide: how the game works and every control (?)">Guide</button>
       <div id="menu-dropdown">
         <button id="menu-btn" class="control-btn" aria-haspopup="true" aria-expanded="false">Menu &#x25BE;</button>
         <div id="menu-dropdown-list" role="menu" hidden>
@@ -1865,6 +1909,7 @@
             <div class="hs-xpbar"><div id="hs-xpfill" class="hs-xpfill" style="width: 0%"></div></div>
             <div id="hs-xptext" class="hs-xptext"></div>
             <div id="hs-stats" class="hs-stats"></div>
+            <div id="hs-party" class="hs-party" hidden></div>
             <details id="hs-spell-journal"><summary><img src="/sprites/hero-hud/spellbook.png" alt="">Spellbook</summary>
               <p>Choose a spell from your collection, then choose one of the four equipped slots. Click an equipped spell to remove it.</p>
               <div id="hs-spell-slots"></div><h3>Spell collection</h3>
@@ -1915,6 +1960,13 @@
       <div id="bp-levy-row" hidden>
         <button id="bp-levy" class="econ-btn">Call to arms</button>
         <span id="bp-levy-state"></span>
+      </div>
+      <div id="bp-festival-row" hidden>
+        <div id="bp-festival-head"><img id="bp-festival-icon" alt="" width="20" height="20" /><b>Festivals</b> <span id="bp-festival-season"></span></div>
+        <div id="bp-festival-active" hidden></div>
+        <div id="bp-festival-options"></div>
+        <button id="bp-festival-hero" class="econ-btn">Hero enters contests: no</button>
+        <ul id="bp-festival-recent"></ul>
       </div>
       <div id="bp-train-row" hidden>
         <button id="bp-train" class="econ-btn">Train unit</button>
@@ -2009,6 +2061,7 @@
       <div id="pc-role"></div>
       <div id="pc-job"></div>
       <div id="pc-winter" hidden></div>
+      <div id="pc-village" hidden></div>
       <div id="pc-pri"></div>
       <div id="pc-posts" hidden></div>
       <button id="pc-assign" hidden>Assign to...</button>
@@ -2083,6 +2136,9 @@
           <span id="stat-happiness">Happiness: 100%</span></div>
         <div class="econ-row" id="stat-food-row" title="Food days: grain + meat + fruit in store divided by what the clan eats at each dawn meal (bread and preserved food come on top; spoilage is not counted). Amber under 3 days, red under 1.">
           <span id="stat-food">Food</span>
+        </div>
+        <div class="econ-row" id="stat-threat-row" hidden title="Threat: how bold the world's enemies have grown. It follows your power (heroes, army, defences, wealth) with a lag of a day or two, and falls quickly after losses.">
+          <span id="stat-threat">Threat</span>
         </div>
         <div class="econ-row" id="stat-calendar" title="Calendar: 4 seasons of 7 days. Crops grow only in their season (wheat spring to mid-autumn, hemp summer); winter stops outdoor crops and the first frost kills growing ones unless roofed. Rain waters every unroofed crop.">
           <span class="cal-cell"><img id="cal-season-icon" alt="" /><span id="stat-date">Spring 1, Year 1</span></span>

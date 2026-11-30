@@ -9,6 +9,7 @@ import { raidWarningsLive } from "./raidWarnings";
 import { FUEL_LOW_DAYS, type WinterSnapshot } from "@colony/shared/winter";
 import { foodLevel, type FoodSnapshot } from "@colony/shared/food";
 import type { AgriSnapshot } from "@colony/shared/agri";
+import { threatReasonText, type ThreatSnapshot } from "@colony/shared/threat";
 import type { GameEventCategory } from "@colony/shared/protocol";
 
 // Closure state from main.ts. Plain fields are fixed references (objects mutated in place, functions); the
@@ -175,6 +176,20 @@ export function createHudStatus(game: HudStatusContext) {
     raidForecastEl.textContent = text;
     raidForecastEl.hidden = !text;
   }
+  // Difficulty scaling (shared/src/threat.ts): the threat level in the economy panel; the tooltip gives the reasons.
+  const threatRowEl = document.getElementById("stat-threat-row")!;
+  const threatEl = document.getElementById("stat-threat")!;
+  let shownThreat = "";
+  function refreshThreat(t: ThreatSnapshot | undefined) {
+    const key = JSON.stringify(t ?? null);
+    if (key === shownThreat) return;
+    shownThreat = key;
+    threatRowEl.hidden = !t;
+    if (!t) return;
+    threatEl.textContent = `Threat: ${t.label}`;
+    threatEl.className = `t${t.level}`;
+    threatRowEl.title = threatReasonText(t);
+  }
   let shownAgri = "";
   function refreshAgri(a: AgriSnapshot | undefined) {
     const key = JSON.stringify(a ?? null);
@@ -196,5 +211,5 @@ export function createHudStatus(game: HudStatusContext) {
   app.ticker.add(() => {
     pausedBanner.position.set(app.screen.width / 2, app.screen.height / 2);
   });
-  return { weatherUi, WEATHER_OVERLAY_PREF, pausedBanner, refreshCalendar, refreshFood, refreshWinter, refreshAgri, refreshRaidForecast, onRaidWarning, onRaidWarningCleared, clearRaidWarnings };
+  return { weatherUi, WEATHER_OVERLAY_PREF, pausedBanner, refreshCalendar, refreshFood, refreshWinter, refreshAgri, refreshRaidForecast, refreshThreat, onRaidWarning, onRaidWarningCleared, clearRaidWarnings };
 }

@@ -2,6 +2,7 @@ import type { CombatLive, DuelLive } from './combatRules.js';
 import type { AnimalHouseInfo, LivestockSnapshot, Species } from "./animals.js";
 import type { CalendarSnapshot } from "./calendar.js";
 import type { RaidForecast } from "./raidForecast.js";
+import type { ThreatSnapshot } from "./threat.js";
 import type { RaidWarning, RaidWarningCleared } from "./raidWarning.js";
 import type { WinterSnapshot } from "./winter.js";
 import type { FoodSnapshot } from "./food.js";
@@ -11,6 +12,9 @@ import type { CropId, StockCategory, ZoneKind, ZonesSnapshot } from "./zones.js"
 import type { BuildingPostsInfo, WorkPostOption, WorkTabSnapshot, WorkType } from "./work.js";
 import type { InteriorView } from "./interiors.js";
 import type { LoadStageId } from "./streaming.js";
+import type { FestivalPanelInfo, FestivalKind, FestivalSnapshot } from "./festivals.js";
+import type { ItemId } from "./progression.js";
+import type { DishId } from "./cooking.js";
 export const TICK_RATE = 20;
 export const TILE_SIZE = 32;
 // Server-side default; the live size is overridable (COLONY_WORLD_SIZE) and sent in `welcome`.
@@ -318,7 +322,8 @@ export const TRADE_GOODS: TradeGood[] = ["grain", "meat", "fruit", "wool", "wood
 export type QuestKind = "defend" | "clearCamp" | "deliver";
 // World streaming phase 5: the chronicle (news feed of what happened out of sight).
 
-export type ChronicleKind = "raid" | "wagon" | "camp" | "settlement" | "feud" | "mine" | "epitaph" | "house";
+// "crier": the town crier's calls (server/src/crier.ts, CRIER-2026-11-29.md).
+export type ChronicleKind = "raid" | "wagon" | "camp" | "settlement" | "feud" | "mine" | "epitaph" | "house" | "village" | "crier";
 
 
 export interface ChronicleEntry {
@@ -690,6 +695,10 @@ export interface ColonistSnapshot {
   training?: number;
   // Gap closure G2: a zone hauler's load (a stock resource key, shared/src/zones.ts PILE_RESOURCES) while it carries.
   haul?: string;
+  // Companions: the id of the player this unit follows (online only).
+  follow?: string;
+  // Companions section 2: a revived follower's reduced stats (shared/src/party.ts): game days left.
+  recover?: number;
 }
 
 // Village life: the active clan's people beyond its posted units.
@@ -928,8 +937,9 @@ export interface HeroSheetSnapshot {
   id: string;
   name: string;
   heroClass: HeroClass;
-  // "alive" | "recruiting" (arrives soon) | "fallen" (waits for a dawn / dusk window and its gold fee).
-  status: "alive" | "recruiting" | "fallen";
+  // "alive" | "recruiting" (arrives soon) | "fallen" (waits for a dawn / dusk window and its gold fee) |
+  // "knockedOut" (a follower at 0 HP: lies in a Church until revived, companions section 2).
+  status: "alive" | "recruiting" | "fallen" | "knockedOut";
   // Gold the next respawn costs (50 + 25 x level).
   respawnFee: number;
   profile: HeroProfileSnapshot;
@@ -1162,7 +1172,9 @@ export type GameEventCategory =
   // Strategy mode phase 6: a player regiment wavers, routs or rallies.
   | "morale"
   // Stardew phase 5b: a new season, the first frost.
-  | "season";
+  | "season"
+  // Town crier (shared/src/crier.ts): "The crier calls: ..." (the client can mute these).
+  | "crier";
 
 // Per-tile art stage of a farm-type building (snapshot `farmStages`). Grain plots: Sown -> Sprouting ->
 // Growing -> Ripe (being cut) -> Harvested (briefly) / Fallow. Hemp: Sown/Growing/Ripe. Pasture:
@@ -1301,6 +1313,9 @@ export interface BuildingInfo {
   // Village life phase 4: own Town Centers only: civilians ready to be levied, levies on the field, ticks until they
   // stand down, and why "Call to arms" is refused ("" = allowed).
   levy?: { ready: number; onField: number; ticksLeft: number; reason: string };
+  // Festivals (FESTIVALS-2026-11-30.md): own halls only (Town Center / Castle / Keep): the season, the running
+  // festival, a call option per kind (callFestival) and the last outcomes.
+  festival?: FestivalPanelInfo;
   // Progression tree: stations / workplaces: worker levels, effective tier, upgrade gates (display lines).
   progression?: string[];
   // Deep mines: own mines only: clear / infested / cleared, monsters inside, hazard lines, and the "Send soldiers
@@ -1338,6 +1353,10 @@ export interface BuildingInfo {
     canTrade: boolean;
     reason: string;
     goods: { good: TradeGood; buy: number; sell: number; stock: number; cap: number; buyLeft: number; sellLeft: number }[];
+    // Festivals: market day at the clan's own hall (visiting traders; no relation).
+    market?: true;
+    // Hero's garden (shared/src/cooking.ts): rare seeds the traders sell (gold each; message buySeed).
+    seeds?: { item: ItemId; label: string; price: number }[];
   };
   // Forts phase E: a Trading Post: its wagon, escort roster, trip status, auto-send and the destinations
   // (cached route length / danger band / expected gold; ok false -> reason).
@@ -1376,6 +1395,8 @@ export interface BuildingInfo {
   animals?: AnimalHouseInfo;
   // Churches only (hero phase 4): basic spells the requesting player can buy (see learnSpell).
   spellShop?: { spellId: SpellId; label: string; gold: number; enabled: boolean; reason: string }[];
+  // Churches only (companions section 2): the requesting hero's knocked-out followers to revive here.
+  revive?: { id: string; name: string; gold: number; enabled: boolean; reason: string }[];
 }
 
 // Creative mode spawn panel sides: own clan units, enemy mobs, enemy armies (raid groups), extra guardians for
@@ -1412,7 +1433,7 @@ export type ClientMessage =
   // Modular building phase 4 (shared/src/work.ts): the Work tab. workTab asks for the table (answered with a
   // workTab message); workSet sets one work type for these people (a cell, or a column's "all"): 0 = off, 1-4 in
   // manual mode (default mode: any 1-4 = on); workMode switches the clan between default and manual priorities.
-  | { type: "workTab" }
+  | { type: "workTab"; card?: string }
   | { type: "workSet"; ids: string[]; work: WorkType; priority: number }
   | { type: "workMode"; manual: boolean }
   // Gap closure G3: hand-assign a free villager to the post at a building (pinned until unassigned / work type off),
@@ -1439,6 +1460,10 @@ export type ClientMessage =
   // squad: optional, shared by every unit of one formation order (the client sends the order number), so the
   // server marches them together (see updateSquadMarch). Old clients omit it.
   | { type: "commandMove"; unitIds: string[]; x: number; y: number; squad?: string }
+  // Companions (server/src/followers.ts): the selected soldiers / heroes follow the sender's hero (up to 6) or stop.
+  | { type: "follow"; unitIds: string[]; on: boolean }
+  // Companions section 2: revive a knocked-out follower at an own Church (the hero inside it or beside it; 15 gold).
+  | { type: "reviveFollower"; id: string }
   | { type: "commandAttack"; unitIds: string[]; mobId: string }
   // Camp hearths: send the units against the standing hearth on that tile (additive, 2026-10-28).
   | { type: "commandAttackHearth"; unitIds: string[]; tileX: number; tileY: number }
@@ -1457,7 +1482,7 @@ export type ClientMessage =
   | { type: "buildingInfo"; tileX: number; tileY: number }
   // Stardew phase 5d (shared/src/animals.ts): an animal house's panel buttons.
   // Animal paddocks: op "paddock" sets the house's paddock (zoneId: a fenced Animal area, null = auto, -1 = none).
-  | { type: "animalAction"; tileX: number; tileY: number; op: "buy" | "slaughter" | "rename" | "paddock"; species?: Species; male?: boolean; id?: number; name?: string; zoneId?: number | null }
+  | { type: "animalAction"; tileX: number; tileY: number; op: "buy" | "slaughter" | "rename" | "paddock" | "keep"; species?: Species; male?: boolean; id?: number; name?: string; zoneId?: number | null; keep?: number | null }
   // Queues the in-place upgrade of the building at the tile (same rules as placing it on itself, no reach limit).
   | { type: "upgradeBuilding"; tileX: number; tileY: number }
   // Pays for the building's missing HP now and makes it the builders' first repair job.
@@ -1494,6 +1519,11 @@ export type ClientMessage =
   // Village life phase 4: call the Town Center's adult civilians to arms as militia for half a day (dismiss: stand
   // them down early).
   | { type: "callVillagers"; tileX: number; tileY: number; dismiss?: boolean }
+  // Festivals: call `kind` at the own hall (tileX, tileY); hero: the hero enters the contest.
+  | { type: "callFestival"; tileX: number; tileY: number; kind: FestivalKind; hero?: boolean }
+  // Cooking (server/src/cooking.ts): cook a dish at a hearth or eat one; buy a rare seed from traders.
+  | { type: "cook"; op: "cook" | "eat"; dish: DishId }
+  | { type: "buySeed"; tileX: number; tileY: number; item: ItemId }
   // Forge autocraft (2026-10-30, additive): turns the Blacksmith's autocraft on / off and optionally sets its
   // stock target (items of each slot at its tier, 1..FORGE_AUTO_TARGET_MAX); saved per Blacksmith.
   | { type: "setForgeAuto"; tileX: number; tileY: number; on: boolean; target?: number }
@@ -1695,6 +1725,8 @@ export type ServerMessage =
       calendar?: CalendarSnapshot;
       // Dusk raid forecast (shared/src/raidForecast.ts): the committed raid, absent when none is pending.
       raidForecast?: RaidForecast;
+      // Difficulty scaling (shared/src/threat.ts): the clan's threat level and why (omitted by older servers).
+      threat?: ThreatSnapshot;
       // Winter (shared/src/winter.ts): the clan's fuel, cold homes and clothes (seasons on only).
       winter?: WinterSnapshot;
       // Food days (shared/src/food.ts): the clan's grain + meat + fruit and how many days it lasts (omitted by older servers).
@@ -1727,6 +1759,9 @@ export type ServerMessage =
       // Inventory 2026-11-26: the ground stacks near this player (outdoors; per player, only when the list changed;
       // a full replacement; [] = none).
       ground?: GroundItemSnapshot[];
+      // Festivals: the clan's running festival and its props around the hall (per player, only when it changed;
+      // null = none now).
+      festival?: FestivalSnapshot | null;
       // Clans (only while there are 2+): this player's clan id, every clan, and the clan of every player
       // building (CLAN_TILE_SNAPSHOT_STRIDE; per player, only when changed). The economy / army / population
       // / goal fields of this snapshot are the receiving player's clan's.
@@ -1809,6 +1844,8 @@ export interface PlayerSnapshot {
   inside?: { key: string; x: number; y: number };
   // Gap closure G6: riding a horse (livestock draws the horse under the rider; X dismounts).
   mounted?: boolean;
+  // Companions section 2: this hero's knocked-out followers and whether it stands at an own Church (missing: none).
+  party?: import("./party.js").PartySnapshot;
 }
 
 // Village life phase 5: one adult who can take over as the hero.

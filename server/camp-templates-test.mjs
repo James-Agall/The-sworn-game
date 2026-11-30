@@ -137,17 +137,21 @@ async function inner() {
   result(ex === 0 && ey === 1 && mx === -1, "S transform offsets (turn east -> south, mirror x)");
 
   // ---- D ----
-  const gen = async (seed) => {
+  // The scattered, templated camps (generateCampSites) are the generator for maps under 128 tiles and for worldgen
+  // versions before 12. Since the region world (worldgen 12+, 182c4ec; camps as overgrown landmarks from worldgen
+  // 22, b37a3d0) a 160 map at the current version has no scattered camps, so D and B run the 160 map at version 11.
+  const SCATTER_VERSION = 11;
+  const gen = async (seed, version) => {
     mobs.clear();
     colonists.clear();
     wildlife.clear();
-    await wg.generateWorld(seed);
+    await wg.generateWorld(seed, undefined, version);
     const list = Array.from(hearths.values()).filter((h) => h.siteKind === "encampment").map((h) => `${h.campTemplate}@${h.x},${h.y}:${h.prisoners}`).sort();
     return { tiles: Buffer.from(state.tiles).toString("base64"), list, hearths: Array.from(hearths.values()).filter((h) => h.siteKind === "encampment") };
   };
-  const a = await gen(12345);
-  const b = await gen(12345);
-  const c = await gen(999);
+  const a = await gen(12345, SCATTER_VERSION);
+  const b = await gen(12345, SCATTER_VERSION);
+  const c = await gen(999, SCATTER_VERSION);
   result(a.tiles === b.tiles && JSON.stringify(a.list) === JSON.stringify(b.list), `D same seed -> same tiles and ${a.list.length} camps`);
   result(a.tiles !== c.tiles, "D another seed differs");
   result(a.hearths.length >= 5 && a.hearths.every((h) => h.campTemplate && camps.campTemplateById(h.campTemplate)), `D every camp hearth is templated (${a.hearths.length})`);
@@ -157,7 +161,7 @@ async function inner() {
   result(nearStart.length >= 1 && nearStart.every((h) => h.campTier === 1), `D near-start camps are tier 1 (${nearStart.length})`);
 
   // ---- B ---- (on world `c`: the first camp with chests)
-  await gen(999);
+  await gen(999, SCATTER_VERSION);
   const h = Array.from(hearths.values()).find((x) => x.siteKind === "encampment" && (x.campChests ?? 0) > 0);
   if (!h) result(false, "B a camp with loot chests");
   else {

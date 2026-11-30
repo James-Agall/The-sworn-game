@@ -99,6 +99,7 @@ if (ONLY.has("a") || ONLY.has("b")) {
   let wasNight = false;
   let nightsSeen = 0;
   const seen = new Map(); // mobId -> { kind, day, maxHp }
+  const excessByNight = new Map(); // night -> threat excess at its raid's spawn
   const kindsByDay = new Map(); // day -> Map(kind -> count)
   const maxStep = new Map(); // kind -> max per-tick displacement observed
   const stepsByKind = new Map(); // kind -> every non-zero per-tick displacement observed
@@ -154,6 +155,8 @@ if (ONLY.has("a") || ONLY.has("b")) {
   for (let n = 0; n < NIGHTS; n++) {
     await hook("setCycleTick", { tick: n * CYCLE + MID - 10 });
     await sleep(2000);
+    // Difficulty scaling: the clan's threat when tonight's raid spawned (the hero's kills raise its power).
+    excessByNight.set(n, (await hook("threat")).info.excess);
     await hook("setCycleTick", { tick: n * CYCLE + st.dayTicks - 20 });
     const deadline = Date.now() + 10000;
     while (!a.snap.isNight && Date.now() < deadline) await sleep(100);
@@ -175,7 +178,11 @@ if (ONLY.has("a") || ONLY.has("b")) {
     // only that what spawned is a known kind; day-gating and the day-0 set are checked above.
     result(distinct.size >= 1 && [...distinct].every((k) => CONFIG[k] !== undefined), `spawned kinds are all known: {${[...distinct].join(", ")}}`);
     // Scale pass: a mob's maxHp is its config's x its rolled size (snapshot `scale`, omitted = 1).
-    const badHp = [...seen.values()].filter((m) => CONFIG[m.kind] && m.maxHp !== Math.max(1, Math.round(CONFIG[m.kind].maxHp * m.scale)));
+    // Difficulty scaling (DIFFICULTY-2026-11-29.md, shared/src/threat.ts): tier-1 kinds spawn hostile x1.3 HP
+    // (EARLY_TOUGH_HP_MULT), and every raider x (1 + 0.004 x threat excess) (cap 1.5); within 1 for rounding and the
+    // threat's once-a-second step between the spawn and the hook.
+    const tough = (m) => (["goblin", "wolf", "goblinCrossbow", "banditClubman", "banditArcher"].includes(m.kind) ? 1.3 : 1) * Math.min(1.5, 1 + 0.004 * (excessByNight.get(m.day) ?? 0));
+    const badHp = [...seen.values()].filter((m) => CONFIG[m.kind] && Math.abs(m.maxHp - Math.max(1, Math.round(CONFIG[m.kind].maxHp * m.scale)) * tough(m)) > 1);
     result(badHp.length === 0, `every spawned mob's maxHp matches its kind's config x its size${badHp.length ? " — mismatches: " + badHp.map((m) => `${m.kind}:${m.maxHp}`).join(", ") : ""}`);
     // Raid groups march at their slowest member's pace and loiter at half speed, so a kind may never
     // reach full speed in the window: check it never exceeds it. Since combat bodies landed (body

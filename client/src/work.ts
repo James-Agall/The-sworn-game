@@ -9,6 +9,7 @@
 import type { ClientMessage } from "@colony/shared/protocol";
 import { WORK_HELP, WORK_LABEL, WORK_PRIORITY_MAX, WORK_SHORT, WORK_TYPES, type WorkPostOption, type WorkTabRow, type WorkTabSnapshot } from "@colony/shared/work";
 import { WORK_ICON, iconImg, priorityIconUrl } from "./spriteRegistry";
+import { TRAIT_HELP, TRAIT_LABEL } from "@colony/shared/village";
 
 export interface WorkUi {
   onTab(tab: WorkTabSnapshot): void;
@@ -84,11 +85,13 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
     else if (cardId) hidePerson();
   });
 
+  // Village people: the card's person rides along (trait, opinion, family / friends / rivals for anyone).
+  const askTab = () => opts.send({ type: "workTab", ...(cardId ? { card: cardId } : {}) });
   function syncPoll() {
     const want = open || cardId !== null;
     if (want && poll === undefined) {
-      opts.send({ type: "workTab" });
-      poll = window.setInterval(() => opts.send({ type: "workTab" }), 1000);
+      askTab();
+      poll = window.setInterval(askTab, 1000);
     } else if (!want && poll !== undefined) {
       window.clearInterval(poll);
       poll = undefined;
@@ -232,6 +235,7 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
     title.textContent = r?.name ?? cardFallback.name;
     if (!r) {
       renderWinter(undefined);
+      renderVillage();
       role.textContent = cardFallback.child ? "A child: too young to work" : "Not on the work roster (a soldier, priest or levy)";
       job.textContent = "";
       pri.replaceChildren();
@@ -248,6 +252,7 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
     role.textContent = r.role;
     job.textContent = `Doing now: ${r.job}`;
     renderWinter(r);
+    renderVillage();
     pri.replaceChildren();
     // Its work types by priority (off ones left out), skill after the name.
     const order = WORK_TYPES.map((t, ti) => ({ t, ti, p: r.pri[ti] })).filter((x) => x.p > 0).sort((a, b) => a.p - b.p || a.ti - b.ti);
@@ -258,6 +263,74 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
       chip.append(iconImg(priorityIconUrl(tab!.manual ? p : 0), 14), iconImg(WORK_ICON[t], 14), ` ${WORK_LABEL[t]}${r.xp[ti] > 0 ? ` (skill ${r.skill[ti]})` : ""}`);
       if (!tab!.manual) chip.firstChild?.remove();
       pri.append(chip);
+    }
+  }
+
+  // Village people: the person's trait, opinion of the hero (bar + word), last 3 reasons, family / friends / rivals.
+  function renderVillage() {
+    const el = document.getElementById("pc-village")!;
+    el.replaceChildren();
+    const v = tab?.card && tab.card.id === cardId ? tab.card.village : undefined;
+    el.hidden = !v;
+    if (!v) return;
+    const head = document.createElement("div");
+    head.className = "pcv-head";
+    const trait = document.createElement("span");
+    trait.className = "pcv-trait";
+    trait.textContent = TRAIT_LABEL[v.trait];
+    trait.title = TRAIT_HELP[v.trait];
+    const word = document.createElement("span");
+    word.textContent = `${v.mourning ? "Mourning · " : ""}${v.word} (${v.opinion > 0 ? "+" : ""}${v.opinion})`;
+    head.append(trait, word);
+    const bar = document.createElement("div");
+    bar.className = "pcv-bar";
+    bar.title = "Opinion of you, -100 to +100";
+    const fill = document.createElement("span");
+    const half = Math.min(50, Math.abs(v.opinion) / 2);
+    fill.style.left = `${v.opinion >= 0 ? 50 : 50 - half}%`;
+    fill.style.width = `${half}%`;
+    fill.style.background = v.opinion >= 0 ? "#5a8a3a" : "#a83a2a";
+    bar.append(fill, document.createElement("i"));
+    el.append(head, bar);
+    for (const why of v.reasons) {
+      const line = document.createElement("div");
+      line.className = "pcv-reason";
+      line.textContent = why;
+      el.append(line);
+    }
+    if (!v.reasons.length) {
+      const line = document.createElement("div");
+      line.className = "pcv-reason";
+      line.textContent = "Nothing you have done has stuck with them yet.";
+      el.append(line);
+    }
+    if (v.request) {
+      const line = document.createElement("div");
+      line.className = "pcv-req";
+      line.textContent = v.request;
+      el.append(line);
+    }
+    if (v.heroSpouse) {
+      const line = document.createElement("div");
+      line.className = "pcv-links";
+      line.textContent = "♥ Married to you";
+      el.append(line);
+    }
+    // Names link to their own card.
+    for (const [label, list] of [["Sweetheart", v.sweetheart ? [v.sweetheart] : []], ["Family", v.family], ["Friends", v.friends], ["Rivals", v.rivals]] as const) {
+      if (!list?.length) continue;
+      const line = document.createElement("div");
+      line.className = "pcv-links";
+      line.append(`${label}: `);
+      list.forEach((p, i) => {
+        const a = document.createElement("button");
+        a.className = "pcv-link";
+        a.textContent = label === "Family" && p.rel ? `${p.name} (${p.rel})` : p.name;
+        a.title = label === "Family" ? `Open ${p.name}'s card` : `Bond ${p.rel}: open ${p.name}'s card`;
+        a.addEventListener("click", () => showPerson(p.id, p.name, false));
+        line.append(...(i ? [", ", a] : [a]));
+      });
+      el.append(line);
     }
   }
 
@@ -293,10 +366,14 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
   }
 
   function showPerson(id: string, name: string, child: boolean) {
-    if (cardId !== id) postsFor = null;
+    const changed = cardId !== id;
+    if (changed) postsFor = null;
+    const polling = poll !== undefined;
     cardId = id;
     cardFallback = { name, child };
     syncPoll();
+    // Already polling: ask for the new person now rather than at the next tick.
+    if (changed && polling) askTab();
     render();
   }
   function hidePerson() {

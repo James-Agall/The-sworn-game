@@ -1,4 +1,5 @@
 import { holdTownSpeaker, releaseTownSpeaker } from "./townLife.js";
+import { heroCourtBlock, heroCourtPoints, noteHeroTalk } from "./romance.js";
 import { treeAt } from "@colony/shared/trees";
 // herolife.ts: Solo hero phases 1-3 (docs PLAN-solo-hero.md; ROADMAP "Solo hero — landed"). The playable hero as a
 // participant: E-interact (talk to NPCs: settlement elders, traders, villagers, priests, your own people; gather from
@@ -9,7 +10,8 @@ import { treeAt } from "@colony/shared/trees";
 // per-session transient work lives here. Messages run in the sender's clan context (index.ts handleMessage).
 import { animalsForSale, dismountHero, heroAnimalInteract, heroHandProduct, isMounted, sellAnimalTo } from "./animals.js";
 import { MOUNT_REST_DECAY_MULT, MOUNT_SPEED_MULT } from "@colony/shared/animals";
-import { heroInfirmaryHealMult, heroRestMultAt, roomAtIndex, warmRoomAt } from "./structures.js";
+import { heroInfirmaryHealMult, heroRestMultAt, isDuskNow, roomAtIndex, warmRoomAt } from "./structures.js";
+import { tellRumour } from "./rumours.js";
 import { GEAR_SLOTS, TICK_RATE, TILE_SIZE, TileType, TRADE_GOODS, armouryDepositOf, type ArmouryDeposit, type GearItem, type TradeGood, type RelationTier } from "@colony/shared/protocol";
 import {
   ALLIANCE_ASK_MIN, AUTO_EAT_BELOW, BRIDE_GIFT_GOLD, CEREMONY_FEE, COURT_GIFT_GOLD, COURT_NEEDED, FOUND_CAMP_COST, DIALOGUE, GATHER, GIFT_GOLD, GIFT_RELATION, HERO_SKILLS, HERO_SKILL_LABEL,
@@ -21,11 +23,18 @@ import {
   type PackGood, type PersonalBuild, type ToolAct, gatherKindOf, skillSpeed, skillXpFor,
 } from "@colony/shared/herolife";
 import { TAVERN_DRINKS_PER_DAY, TAVERN_DRINK_CHEER_TICKS, TAVERN_DRINK_GOLD, TAVERN_DRINK_HAPPINESS, TAVERN_DRINK_REST, INN_REST_FOOD, INN_REST_GOLD, INN_RUMOUR_GOLD } from "@colony/shared/interiors";
-import { CROPS, CropStage, type CropId } from "@colony/shared/zones";
+import { CROP_ITEM, CROPS, CropStage, RARE_CROPS, type CropId } from "@colony/shared/zones";
+import { energyMaxOf, kitchenSnapshot, tickMeals } from "./cooking.js";
 import { heroCropStage, heroFarmApply, heroFarmCheck, heroFertilise, heroZoneCrop } from "./zones.js";
-import { type ItemId, type Recipe, PROGRESSION, PROFESSION_LABEL, levelForXp, outputCap, smithLevelForGearTier, stationRecipes, xpToNext } from "@colony/shared/progression";
+import { type ItemId, type Recipe, PROGRESSION, PROFESSION_LABEL, QUALITY_GRADES, levelForXp, outputCap, smithLevelForGearTier, stationRecipes, xpToNext } from "@colony/shared/progression";
 import { MINE_HERO_DIG_AMOUNT, MINE_HERO_DIG_SECONDS, isLayeredMine } from "@colony/shared/mines";
 import {storyOnMeet,storyOffers,storyDialogue,storyEvent,sendJournal} from './story.js';
+import {
+  acceptRequest as acceptVillageRequest, declineRequest as declineVillageRequest, deliverRequest as deliverVillageRequest, giftChoices as villageGiftChoices,
+  giveGift as villageGiveGift, requestAskText as villageRequestAskText, requestById as villageRequestById, requestTitle as villageRequestTitle,
+  villageBubblesFor, villageMarksFor, villageTalkChoices, villageTalkOpening,
+} from "./village.js";
+import { courtView } from "./court.js";
 import {STORY_RECIPES} from '@colony/shared/stories';
 import {handleInteriorObjectChoice} from "./interiors.js";
 import {grantStoryShield} from './heroes.js';
@@ -111,7 +120,7 @@ export function needsOn(): boolean {
 export const energyOf = (life: HeroLife) => life.energy ?? ENERGY_MAX;
 const waterOf = (life: HeroLife) => life.water ?? WATER_CAN_CHARGES;
 function addEnergy(life: HeroLife, d: number) {
-  life.energy = Math.max(0, Math.min(ENERGY_MAX, energyOf(life) + d));
+  life.energy = Math.max(0, Math.min(energyMaxOf(life), energyOf(life) + d));
 }
 // Work speed from energy: half at 0 (never blocked; off with needs).
 const energySpeed = (life: HeroLife) => (needsOn() && energyOf(life) <= 0 ? ENERGY_EMPTY_SPEED : 1);
@@ -150,8 +159,10 @@ interface WorkJob {
 export interface ChoiceRt {
   label: string;
   disabled?: string;
+  // A plain-words line shown under the choice (court rulings).
+  hint?: string;
   next?: string;
-  action?: DialogueAction | "accept" | "deliver" | "learn" | "back" | "pick" | "sellAnimal" | "worldChestPut" | "worldChestTake";
+  action?: DialogueAction | "accept" | "deliver" | "learn" | "back" | "pick" | "sellAnimal" | "worldChestPut" | "worldChestTake" | "village";
   arg?: number | string;
 }
 // Stardew phase 5c: a talk inside a building interior (the NPC / bed / chest stands at interior px x / y of the
@@ -544,7 +555,47 @@ function renderTalk(p: Player, t: Talk, nodeId: string, prefix = "") {
     }
     if (extra.length) t.choices.splice(t.choices.length - 1, 0, ...extra);
   }
+  // Village people: a named villager of yours greets you by its opinion (or turns away) and has gifts / requests.
+  const vc = t.role === "folk" && nodeId === "start" && t.colonistId ? colonists.get(t.colonistId) : undefined;
+  const opening = vc ? villageTalkOpening(vc) : null;
+  if (vc && opening) {
+    const more: ChoiceRt[] = villageTalkChoices(p, vc).filter((x) => !opening.refuse || x.arg === "gifts").map((x) => ({ label: x.label, action: "village", arg: x.arg, ...(x.disabled ? { disabled: x.disabled } : {}) }));
+    if (opening.refuse) t.choices = t.choices.filter((x) => x.action === "bye");
+    t.choices.splice(t.choices.length - 1, 0, ...more);
+    // Your own family still greet you as kin, after the named villager's line.
+    const kin = kinRelation(p, vc) ? "\n\n" + fill(raw, t, tier, p.clan, p) : "";
+    return sendTalk(p, t, (prefix ? prefix + "\n\n" : "") + opening.text + kin);
+  }
   sendTalk(p, t, (prefix ? prefix + "\n\n" : "") + fill(raw, t, tier, p.clan, p));
+}
+
+// Village people: the folk talk's gift / request choices (server/src/village.ts holds the rules).
+function villageTalk(p: Player, t: Talk, arg: string) {
+  const c = t.colonistId ? colonists.get(t.colonistId) : undefined;
+  if (!c) return closeTalk(p);
+  const [op, raw] = arg.split(":");
+  const r = raw && /^\d+$/.test(raw) ? villageRequestById(Number(raw)) : undefined;
+  const asChoices = (xs: { label: string; arg: string; disabled?: string }[]): ChoiceRt[] => xs.map((x) => ({ label: x.label, action: "village", arg: x.arg, ...(x.disabled ? { disabled: x.disabled } : {}) }));
+  if (op === "gifts") return sayThen(p, t, "What will you give?", asChoices(villageGiftChoices(p, c)));
+  if (op === "gift") return sayThen(p, t, villageGiveGift(p, c, raw ?? ""));
+  if (!r || r.colonistId !== c.id || r.clan !== (p.clan ?? 0)) return sayThen(p, t, `"Never mind, it's sorted now."`);
+  if (op === "ask") return sayThen(p, t, villageRequestAskText(r), asChoices([{ label: "I'll do it.", arg: `accept:${r.id}` }, { label: "Sorry, I can't right now.", arg: `decline:${r.id}` }]));
+  if (op === "accept") {
+    acceptVillageRequest(r);
+    sendJournal(p, true);
+    return sayThen(p, t, `"Thank you! I knew I could count on you." (In your journal: ${villageRequestTitle(r)})`);
+  }
+  if (op === "decline") {
+    declineVillageRequest(r);
+    sendJournal(p, true);
+    return sayThen(p, t, `"I understand. Thank you for saying so."`);
+  }
+  if (op === "deliver") {
+    const why = deliverVillageRequest(p, r);
+    sendJournal(p, true);
+    return sayThen(p, t, why ? why + "." : `"That's exactly what I needed. Thank you!"`);
+  }
+  return sayThen(p, t, "");
 }
 
 function sendTalk(p: Player, t: Talk, text: string) {
@@ -552,7 +603,7 @@ function sendTalk(p: Player, t: Talk, text: string) {
   const dialogue: DialogueSnapshot = {
     npc: { name: t.name, role: t.role, roleLabel: (t.specialId?SPECIAL_BY_ID.get(t.specialId)?.title:undefined)??NPC_ROLE_LABEL[t.role], ...(s ? { site: s.name, tier: tierOf(p.clan, s) } : {}), color: t.color },
     text,
-    choices: t.choices.map((c) => ({ label: c.label, ...(c.disabled ? { disabled: c.disabled } : {}) })),
+    choices: t.choices.map((c) => ({ label: c.label, ...(c.disabled ? { disabled: c.disabled } : {}), ...(c.hint ? { hint: c.hint } : {}) })),
   };
   sendTo(p, { type: "dialogue", dialogue });
 }
@@ -578,6 +629,7 @@ export function startTalk(p: Player, target: Target) {
   };
   busyOf(p).talk = t;
   const life = lifeOf(p);
+  if (target.colonist) noteHeroTalk(target.colonist);
   const storyLine=target.specialId?storyOnMeet(p,target.specialId):'';
   if (target.site) life.flags[`met:${target.site.id}`] = gameDay();
   renderTalk(p, t, "start",storyLine);
@@ -785,6 +837,8 @@ export function handleDialogueChoice(p: Player, idx: unknown) {
     case "hallGear":
     case "chestPrivate":
       return interiorFurnitureChoice(p, c.action, c.arg);
+    case "village":
+      return villageTalk(p, t, String(c.arg ?? ""));
     case "kinLevy": {
       if (!s) return closeTalk(p);
       const why = handleCallToArms(p, s, {});
@@ -801,12 +855,15 @@ function courtChoices(p: Player, key: string, name: string, s?: SiteState): Choi
   const day = gameDay();
   const gold = state.stock.gold ?? 0;
   const pts = life.flags[`court:${key}`] ?? 0;
+  // Village people (romance.ts): one of your own people must be fond enough of you to be courted / to say yes.
+  const c = key.startsWith("c:") ? colonists.get(key.slice(2)) : undefined;
+  const fond = c ? heroCourtBlock(c, false) : "", yes = c ? heroCourtBlock(c, true) : "";
   return [
-    { label: `Spend time with ${name}.`, action: "court", arg: key, disabled: life.flags[`courtDay:${key}`] === day ? "You spent time together today" : undefined },
+    { label: `Spend time with ${name}.`, action: "court", arg: key, disabled: fond || (life.flags[`courtDay:${key}`] === day ? "You spent time together today" : undefined) },
     { label: `A gift for ${name} (${COURT_GIFT_GOLD} gold).`, action: "courtGift", arg: key,
-      disabled: life.flags[`courtGiftDay:${key}`] === day ? "Already gave a gift today" : gold < COURT_GIFT_GOLD ? `Needs ${COURT_GIFT_GOLD} gold` : undefined },
+      disabled: fond || (life.flags[`courtGiftDay:${key}`] === day ? "Already gave a gift today" : gold < COURT_GIFT_GOLD ? `Needs ${COURT_GIFT_GOLD} gold` : undefined) },
     { label: `Will you marry me?${s ? ` (${BRIDE_GIFT_GOLD} gold bride gift)` : ""}`, action: "propose", arg: key,
-      disabled: pts < COURT_NEEDED ? `Courtship ${pts} / ${COURT_NEEDED}` : s && gold < BRIDE_GIFT_GOLD ? `Needs ${BRIDE_GIFT_GOLD} gold` : undefined },
+      disabled: pts < COURT_NEEDED ? `Courtship ${pts} / ${COURT_NEEDED}` : yes || (s && gold < BRIDE_GIFT_GOLD ? `Needs ${BRIDE_GIFT_GOLD} gold` : undefined) },
   ];
 }
 
@@ -844,10 +901,13 @@ function courtAction(p: Player, t: Talk, a: "court" | "courtGift" | "propose", k
   const name = s ? kinNameOf(s) : c?.person?.name ?? "";
   const back = (msg: string) => (s ? showKin(p, t, s, msg) : renderTalk(p, t, "start", msg));
   if ((s && !standingTown(s)) || (!s && !(c && courtable(p, c))) || heroTaken(p)) return sayThen(p, t, "That cannot be now.");
+  // Village people (romance.ts): not fond enough of you yet.
+  const why = c ? heroCourtBlock(c, a === "propose") : "";
+  if (why) return sayThen(p, t, `${why}.`);
   const pk = `court:${key}`;
   if (a === "court") {
     life.flags[`courtDay:${key}`] = day;
-    life.flags[pk] = (life.flags[pk] ?? 0) + 1;
+    life.flags[pk] = (life.flags[pk] ?? 0) + (c ? heroCourtPoints(c, false) : 1);
     gainSkill(p, "speech", 5);
     return back(`You walk and talk with ${name} a while. (courtship ${life.flags[pk]} / ${COURT_NEEDED})`);
   }
@@ -855,7 +915,7 @@ function courtAction(p: Player, t: Talk, a: "court" | "courtGift" | "propose", k
     state.stock.gold -= COURT_GIFT_GOLD;
     if (s) s.stock.gold = (s.stock.gold ?? 0) + COURT_GIFT_GOLD;
     life.flags[`courtGiftDay:${key}`] = day;
-    life.flags[pk] = (life.flags[pk] ?? 0) + 2;
+    life.flags[pk] = (life.flags[pk] ?? 0) + (c ? heroCourtPoints(c, true) : 2);
     gainSkill(p, "speech", 5);
     return back(`${name} smiles at the gift. (courtship ${life.flags[pk]} / ${COURT_NEEDED})`);
   }
@@ -937,58 +997,14 @@ function rumourAbout(p: Player): string {
   return lines.length ? lines.join(" ") : "\"Quiet roads lately. Can't complain.\"";
 }
 
-// Gap closure G5: a tavern patron's rumour, one of up to four kinds (picked by who tells it and the day): the nearest
-// standing camp, the nearest settlement, the nearest iron ore, how many camps lie within a day's walk. The place
-// named is revealed on the minimap.
+// Gap closure G5 + town crier (CRIER-2026-11-29.md): a tavern patron's rumour from the real world (rumours.ts: camps
+// and their strength, settlements, sieges, ore, caverns, wagons, prowlers, the colony's gossip). One in five is wrong
+// (stale or exaggerated, never harmful). Fresh talk each day and again in the evening (dusk / night); the place named
+// is revealed on the minimap.
 function patronRumour(p: Player, who: string): string {
-  const px = p.x / TILE_SIZE;
-  const py = p.y / TILE_SIZE;
-  const lines: (() => string)[] = [];
-  let camp: { x: number; y: number; d: number; faction: string } | null = null;
-  let campsNear = 0;
-  for (const h of hearths.values()) {
-    if (h.destroyed) continue;
-    const d = Math.hypot(h.x - px, h.y - py);
-    if (d <= 40) campsNear++;
-    if (!camp || d < camp.d) camp = { x: h.x, y: h.y, d, faction: h.faction };
-  }
-  if (camp) {
-    const c = camp;
-    lines.push(() => {
-      revealAround(c.x, c.y, circleOffsets(4));
-      return `"A ${c.faction} camp sits about ${Math.round(c.d)} tiles ${bearing(c.x - px, c.y - py)} of here. Lost a cousin on that road."`;
-    });
-  }
-  if (campsNear > 0) lines.push(() => `"I count ${campsNear} camp${campsNear === 1 ? "" : "s"} within a day's walk. Bar your doors at night."`);
-  let town: { s: SiteState; d: number } | null = null;
-  for (const s of sites.values()) {
-    if (!standingTown(s)) continue;
-    const d = Math.hypot(s.keepX - px, s.keepY - py);
-    if (d > 12 && (!town || d < town.d)) town = { s, d };
-  }
-  if (town) {
-    const tw = town;
-    lines.push(() => {
-      revealAround(tw.s.keepX, tw.s.keepY, circleOffsets(4));
-      return `"Came here by way of ${tw.s.name}, ${Math.round(tw.d)} tiles ${bearing(tw.s.keepX - px, tw.s.keepY - py)}. Fair traders, if you can stand the smell."`;
-    });
-  }
-  let ore: { x: number; y: number; d: number } | null = null;
-  for (const i of tileIndicesOf(TileType.IronOre)) {
-    const x = i % state.WORLD_TILES_X;
-    const y = Math.floor(i / state.WORLD_TILES_X);
-    const d = Math.hypot(x - px, y - py);
-    if (!ore || d < ore.d) ore = { x, y, d };
-  }
-  if (ore) {
-    const o = ore;
-    lines.push(() => {
-      revealAround(o.x, o.y, circleOffsets(3));
-      return `"Miners say there's iron in the rocks ${Math.round(o.d)} tiles ${bearing(o.x - px, o.y - py)}. Rich seam, too."`;
-    });
-  }
-  if (!lines.length) return `"Quiet roads lately. I'd drink to that."`;
-  return lines[hashOf(`${who}:${gameDay()}`) % lines.length]();
+  const evening = isDuskNow() || isNightNow() ? "evening" : "day";
+  const r = tellRumour(p.x / TILE_SIZE, p.y / TILE_SIZE, p.clan ?? 0, `${who}:${gameDay()}:${evening}`);
+  return r ? r.text : `"Quiet roads lately. I'd drink to that."`;
 }
 
 // Innkeeper's paid rumour: every known place (camps, other towns, iron ore) nearest first; each purchase reveals the next
@@ -1259,7 +1275,7 @@ function useTool(p: Player, tool: HeroTool | null, tx: number, ty: number, cropA
   if (act === "water" && waterOf(life) <= 0) return "Your watering can is empty: fill it at water (river or lake)";
   if (act === "sow") {
     crop = heroZoneCrop(i, clan) ?? crop;
-    if (!heroZoneCrop(i, clan) && !gatesOpen() && itemCount(SEED_ITEM[crop]) <= 0) return `No ${crop} seeds in your stores (craft them by hand)`;
+    if (!heroZoneCrop(i, clan) && !gatesOpen() && itemCount(SEED_ITEM[crop]) <= 0) return `No ${PROGRESSION.items[SEED_ITEM[crop]].label.toLowerCase()} in your stores (${RARE_CROPS.includes(crop) ? "rare: found in caves, ruins and bandit camps, or bought from traders" : "craft them by hand"})`;
   }
   if (act === "harvest" && packWeight(life) + PACK_WEIGHT.grain * 6 > PACK_CAP) return "Your pack is full: deposit it at a Town Center or chest, or sell it";
   const secs = act === "harvest" && tool !== "scythe" ? HAND_HARVEST_SECONDS : TOOL_SECONDS[act];
@@ -1291,14 +1307,16 @@ function stepTool(p: Player, b: Busy, t: ToolJob) {
   if (why) return toast(p, why);
   if (t.act === "sow" && !heroZoneCrop(i, clan) && !gatesOpen() && !takeItem(SEED_ITEM[t.crop], 1)) return toast(p, `No ${t.crop} seeds left`);
   if (t.act === "water") life.water = Math.max(0, waterOf(life) - 1);
-  const got = heroFarmApply(t.act, i, clan, t.crop);
-  // Agriculture extras: hops went straight into the clan's stores.
-  if (got && got.res === "hops") toast(p, `+${got.n} hops (to your stores)`);
+  const got = heroFarmApply(t.act, i, clan, t.crop, skillLevel(life, "farming"));
+  // Hero's garden: the harvest's grade (own plots only; colony fields are Poor). Hops and rare crops went straight into
+  // the clan's stores; a Fine rare harvest gave a seed back.
+  const graded = got && got.grade > 1 ? `${QUALITY_GRADES[got.grade - 1].label.toLowerCase()} ` : "";
+  if (got && got.res === "hops") toast(p, `+${got.n} ${graded}${got.crop === "hops" ? "hops" : PROGRESSION.items[CROP_ITEM[got.crop]!].label.toLowerCase()} (to your stores)${got.seed ? ", and a seed saved" : ""}`);
   else if (got) {
     const g: PackGood = got.res === "grain" ? "grain" : "cotton";
     const n = Math.max(1, Math.round(got.n));
     life.pack[g] = (life.pack[g] ?? 0) + n;
-    toast(p, `+${n} ${PACK_LABEL[g].toLowerCase()}`);
+    toast(p, `+${n} ${graded}${PACK_LABEL[g].toLowerCase()}`);
   }
   // Stardew phase 5b: sown out of season (or in winter, outdoors): it waits.
   if (t.act === "sow") {
@@ -1711,7 +1729,12 @@ function stepPlayer(p: Player, b: Busy, second: boolean) {
   if (b.tool) stepTool(p, b, b.tool);
   if (b.work && isMounted(p)) b.work = undefined;
   if (b.work) stepWork(p, b, b.work);
-  if (second) stepNeeds(p, b);
+  if (second) {
+    // Cooking: meal buffs count down (also with needs off); a stamina meal regains energy.
+    const regen = tickMeals(lifeOf(p));
+    if (regen > 0) addEnergy(lifeOf(p), regen);
+    stepNeeds(p, b);
+  }
 }
 
 function stepGather(p: Player, b: Busy, g: GatherJob) {
@@ -1859,6 +1882,7 @@ function lifeSnapshot(p: Player): HeroLifeSnapshot {
   // Winter: out in the cold without warm clothes (a coat, or a tunic and boots from the Tailor).
   if (heroCold(p)) slow.push("Freezing: no warm clothes (slower work and walking)");
   const questMarks = questMarksFor(p.clan ?? 0);
+  const villageMarks = villageMarksFor(p.clan ?? 0), villageBubbles = villageBubblesFor(p);
   return {
     pack: life.pack,
     weight,
@@ -1874,6 +1898,10 @@ function lifeSnapshot(p: Player): HeroLifeSnapshot {
     ...(b?.tool ? { gather: { label: TOOL_ACT_LABEL[b.tool.act], p: Math.round(100 * (1 - b.tool.left / b.tool.total)) / 100 } } : {}),
     energy: Math.round(energyOf(life)),
     water: waterOf(life),
+    // Cooking (cooking.ts): max stamina with a meal, the active meals and the Kitchen.
+    ...(energyMaxOf(life) !== ENERGY_MAX ? { energyMax: energyMaxOf(life) } : {}),
+    ...(life.meals?.length ? { meals: life.meals.map((m) => ({ ...m })) } : {}),
+    kitchen: kitchenSnapshot(p),
     ...(b?.work ? { work: { label: b.work.job ? b.work.job.recipe.label : `Idle: ${b.work.idle ?? "..."}`, p: b.work.job ? Math.round(100 * (1 - b.work.job.left / b.work.job.total)) / 100 : 0 } } : {}),
     ...(b?.resting ? { resting: true } : {}),
     ...(slow.length ? { slow } : {}),
@@ -1881,6 +1909,9 @@ function lifeSnapshot(p: Player): HeroLifeSnapshot {
     ...(clanTownCentersOf(p).length === 0 ? { canFound: true } : {}),
     ...(family ? { family } : {}),
     ...(questMarks.length ? { questMarks } : {}),
+    ...(villageMarks.length ? { villageMarks } : {}),
+    ...(villageBubbles.length ? { villageBubbles } : {}),
+    court: courtView(p.clan ?? 0),
     ...(!p.dead && withClan(clanOf(p), () => nearOwnStore(p, 3)) ? { atStore: true } : {}),
   };
 }

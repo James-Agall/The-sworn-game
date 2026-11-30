@@ -7,7 +7,7 @@ import {
   FARMHAND_CYCLE_TICKS, FOOD_FARM_TILES, FOOD_TIME_MULT, FARM_FALLOW_TICKS, FARM_GROW_TICKS, FARM_HARVESTED_SHOW_TICKS, FARM_HARVESTS_BEFORE_FALLOW,
   FARM_HARVEST_TICKS, FARM_SOWN_FRACTION, FARM_SPROUTING_FRACTION, FARM_YIELD_PER_HARVEST, GOLD_SHOP_PRICES,
   HEMP_GROWING_FROM, HEMP_RIPE_FROM, INDUSTRIAL_SYNERGY_PER_BUILDING, INDUSTRIAL_SYNERGY_RADIUS, INDUSTRIAL_TILES,
-  LUMBERJACK_TREE_RADIUS, LUMBERJACK_WOOD_PER_TRIP, NEIGHBOURS_8, ORCHARD_BLOSSOM_UNTIL, ORCHARD_FRUITING_FROM,
+  LUMBERJACK_TREE_RADIUS, LUMBERJACK_TREES_GUARANTEED, LUMBERJACK_WOOD_PER_TRIP, NEIGHBOURS_8, ORCHARD_BLOSSOM_UNTIL, ORCHARD_FRUITING_FROM,
   PASTURE_FAT_FROM, POST_TILE_TYPES, SHEEP_READY_FROM, SHEEP_WOOLLY_FROM, STARTING_FRUIT, STARTING_GRAIN, STARTING_IRON, STARTING_MEAT,
   STARTING_ROCK, STARTING_WOOD,
 } from "./constants.js";
@@ -123,17 +123,20 @@ export function tryGrowTree() {
 }
 
 export function tryGrowTreesNearLumberjackPosts() {
-  if (countTilesOfType(TileType.Tree) >= state.MAX_TREES) return;
   const W = state.WORLD_TILES_X;
   const posts: TileCoord[] = byColumn(tileIndicesOf(TileType.LumberjackPost)).map((i) => ({ x: i % W, y: Math.floor(i / W) }));
   for (const post of posts) {
-    if (countTilesOfType(TileType.Tree) >= state.MAX_TREES) return;
+    // 2026-11-29: the world tree cap (MAX_TREES) no longer starves a Lumberjack Post. Forest regions put far more
+    // trees on a big map than the cap (a 1024 world: ~116k vs 32k), so no post ever regrew a tree. A post with fewer
+    // than LUMBERJACK_TREES_GUARANTEED trees around it always grows; above that the world cap applies as before.
+    let around = 0;
     const candidates: TileCoord[] = [];
     for (let dx = -LUMBERJACK_TREE_RADIUS; dx <= LUMBERJACK_TREE_RADIUS; dx++) {
       for (let dy = -LUMBERJACK_TREE_RADIUS; dy <= LUMBERJACK_TREE_RADIUS; dy++) {
         const tx = post.x + dx;
         const ty = post.y + dy;
         if (!inBounds(tx, ty)) continue;
+        if (state.tiles[tileIndex(tx, ty)] === TileType.Tree) around++;
         if (state.tiles[tileIndex(tx, ty)] !== TileType.Empty) continue;
         if (tileOccupiedByEntity(tx, ty)) continue;
         if (isAdjacentToPlayerOrPost(tx, ty)) continue;
@@ -142,6 +145,7 @@ export function tryGrowTreesNearLumberjackPosts() {
       }
     }
     if (candidates.length === 0) continue;
+    if (around >= LUMBERJACK_TREES_GUARANTEED && countTilesOfType(TileType.Tree) >= state.MAX_TREES) continue;
     const spot = candidates[Math.floor(Math.random() * candidates.length)];
     setTile(tileIndex(spot.x, spot.y), TileType.Tree);
     broadcastTileUpdate(spot.x, spot.y, TileType.Tree);

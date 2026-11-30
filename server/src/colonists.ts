@@ -1,5 +1,11 @@
 // colonists.ts: Colonists: workers, builders, repair, farmers, housing/shelter, population, settlements, town centers, respawn windows, food, ward priest, the colonist tick.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
+import { mealWorkMult } from "./cooking.js";
+import { followStep } from "./followers.js";
+import { coupleEveningTarget, weddingStep } from "./romance.js";
+import { friendsHappiness } from "./village.js";
+import { courtDesertionMult, courtHappiness } from "./court.js";
+import { festivalHappiness } from "./festivals.js";
 import { NEW_ANIMAL_HOUSE_TILES } from "@colony/shared/animals";
 import { isAnimalHouseTile, updateAnimalKeeper } from "./animals.js";
 import { CREATIVE_CAP } from "./creative.js";
@@ -122,7 +128,7 @@ export function countTilesOfType(tileType: TileType): number {
 
 export function computeColonyHappiness(): number {
   const h = colonyHappinessParts();
-  const happiness = h.foodVariety + h.scenery + h.tavern + h.food + h.tableware + h.rooms + h.drink + h.ale - h.winterCold - h.coldHomes - h.sickness;
+  const happiness = h.foodVariety + h.scenery + h.tavern + h.food + h.tableware + h.rooms + h.drink + h.ale + h.friends + h.court + h.festival - h.winterCold - h.coldHomes - h.sickness;
   return Math.max(0, Math.min(100, Math.round(happiness)));
 }
 
@@ -168,6 +174,12 @@ export function colonyHappinessParts() {
     // Agriculture extras (agri.ts): hopped ale in store; people sick from bad food.
     ale: aleHappinessBonus(),
     sickness: sicknessPenalty(),
+    // Village people (village.ts): people with a friend nearby.
+    friends: friendsHappiness(state.clan.id),
+    // Holding court (court.ts): rulings' moods for a couple of days, minus a harsh reputation's weight.
+    court: courtHappiness(state.clan.id),
+    // Festivals (festivals.ts): a festival's cheer for a few days after it is called.
+    festival: festivalHappiness(state.clan.id),
   };
 }
 
@@ -372,7 +384,8 @@ export function peopleSnapshot() {
     else if (c.training) out.training++;
     else out.free++;
   }
-  for (const q of respawnQueue) if (!q.hero && (q.clan ?? clanIdAt(q.tx, q.ty)) === state.clan.id) out.vacancies++;
+  // NPC-owned tiles (other settlements' posts) are never the colony's vacancies.
+  for (const q of respawnQueue) if (!q.hero && ownerAt(tileIndex(q.tx, q.ty)) === 0 && (q.clan ?? clanIdAt(q.tx, q.ty)) === state.clan.id) out.vacancies++;
   return out;
 }
 
@@ -966,12 +979,13 @@ export function applyDailyFoodConsumption() {
     broadcastEvent("build", `Food is low: about ${daysBefore} day${daysBefore === 1 ? "" : "s"} of food left (${foodStockNow()} for ${consumerCount} people)`);
   }
   let needed = eatFoodItems(want);
-  const meat0 = state.stock.meat;
-  // Phase 6 balance (2026-11-10): eaten in proportion to the stock (was grain, then meat, then fruit), so a big fruit
-  // store no longer leaves the grain / meat at 0 every dawn (food variety is a third of colony happiness).
-  const kinds = ["grain", "meat", "fruit"] as const;
-  const total = kinds.reduce((n, k) => n + Math.max(0, state.stock[k]), 0);
-  if (total > 0 && needed > 0) {
+  // Safe food first (2026-11-29, James: people must not eat bad food while good food is there): baked food above,
+  // then grain and fruit in proportion to their stock (Phase 6: a big fruit store must not leave the grain at 0),
+  // then the preserved foods (smoked / salted meat, cheese), and raw meat only when all of that ran out. Meat left
+  // in store still counts for food variety.
+  const eatInProportion = (kinds: readonly ("grain" | "meat" | "fruit")[]) => {
+    const total = kinds.reduce((n, k) => n + Math.max(0, state.stock[k]), 0);
+    if (total <= 0 || needed <= 0) return;
     const share = Math.min(needed, total);
     let left = share;
     for (const key of kinds) {
@@ -987,12 +1001,16 @@ export function applyDailyFoodConsumption() {
       left -= take;
     }
     needed -= share - left;
-  }
-  // Agriculture extras (agri.ts): the raw meat eaten, then the preserved foods (the reserve), ale, and sickness.
-  const rawMeat = Math.max(0, meat0 - state.stock.meat);
+  };
+  eatInProportion(["grain", "fruit"]);
   needed = Math.ceil(eatPreservedFood(needed));
+  const meat0 = state.stock.meat;
+  eatInProportion(["meat"]);
+  // Agriculture extras (agri.ts): the raw meat eaten, ale, and sickness. Spoiled stores only make people sick when
+  // the good food did not cover the meal (they scraped the spoiled food).
+  const rawMeat = Math.max(0, meat0 - state.stock.meat);
   drinkAle(consumers.filter((c) => c.person).length);
-  foodSickness(Math.max(0, want - needed), rawMeat);
+  foodSickness(Math.max(0, want - needed), rawMeat, rawMeat > 0 || needed > 0);
   if (needed > 0) {
     for (const c of consumers) {
       damageColonist(c, STARVATION_DAMAGE);
@@ -1043,7 +1061,7 @@ export function applyMoraleCheck() {
     }
   } else if (state.colonyHappiness < HAPPINESS_DESERTION_THRESHOLD) {
     for (const c of Array.from(colonists.values())) {
-      if (isSoldierKind(c.kind) && inClan(c) && Math.random() < HAPPINESS_DESERTION_CHANCE) desertColonist(c);
+      if (isSoldierKind(c.kind) && inClan(c) && Math.random() < HAPPINESS_DESERTION_CHANCE * courtDesertionMult(state.clan.id)) desertColonist(c);
     }
   }
 }
@@ -1296,7 +1314,7 @@ export function builderRate(c: Colonist): number {
   // Village life phase 4: a free villager lends a hand at reduced speed.
   if (c.kind === "villager") rate *= VILLAGER_BUILD_RATE;
   // Winter: out in the cold without warm clothes, or a cold home.
-  rate *= coldWorkMult(c);
+  rate *= coldWorkMult(c) * mealWorkMult(c.clan ?? 0);
   if (state.tiles[tileIndex(c.postX, c.postY)] === TileType.BuildersGuild) {
     rate *= (1 + levelBonus(getBuildingLevel(c.postX, c.postY))) * industrialSynergyMultiplier(c.postX, c.postY);
   }
@@ -2007,6 +2025,15 @@ export function updateVillager(c: Colonist, dt: number) {
       return;
     }
   }
+  // Village people (romance.ts): at dusk a free villager spends the evening beside its sweetheart / spouse.
+  const mate = coupleEveningTarget(c);
+  if (mate) {
+    const path = findPath(tileOfPixel(c.x, c.y), mate);
+    if (path) {
+      c.path = path;
+      return;
+    }
+  }
   if (isDuskNow() && Math.random() < ROOM_HALL_GATHER_CHANCE) {
     const hall = bestHallOf(c.clan ?? 0);
     const W = state.WORLD_TILES_X;
@@ -2055,6 +2082,10 @@ export function updateColonist(c: Colonist, dt: number) {
     c.state = "idle";
     return;
   }
+  // Village people (romance.ts): a wedding guest walks to the Church (or Town Center) and waits inside.
+  if (weddingStep(c, dt)) return;
+  // Companions (followers.ts): a follower keeps to its slot behind its hero (fighting is the guard AI's).
+  if (followStep(c, dt)) return;
 
   if (isCivilianKind(c.kind)) {
     // Deep mines: the miners of an infested mine flee to shelter by day too, until it is cleared.

@@ -442,5 +442,35 @@ const withAnimals = Date.now() - t2;
 const L2 = await ls({ set: { daily: true } });
 result(made >= 100 && withAnimals < base * 3 + 400, `${made} animals: 400 ticks ${withAnimals} ms (vs ${base} ms without); daily ok ${L2.animals.length}`);
 
+// 14. Auto-slaughter (2026-11-29): "keep 2" on a coop with a rooster + 3 hens slaughters 2 hens at dawn (the rooster
+// and one hen stay so the pair can breed), meat +8; "off" stops it; bad values are refused; the panel shows the setting.
+{
+  const kx = 4, ky = 4, kk = `${kx},${ky}`;
+  await stand(kx, ky + 1);
+  const before = (await ls()).animals.filter((a) => a.house === kk && !a.baby);
+  const bad = await act({ tileX: kx, tileY: ky, op: "keep", keep: 99 });
+  const setMsg = await act({ tileX: kx, tileY: ky, op: "keep", keep: 2 });
+  const panel = await info(kx, ky);
+  await ls({ set: { house: kk, feed: 50, water: 50 } });
+  const m0 = (await stock()).meat;
+  const n0 = c.events.length;
+  L = await ls({ set: { daily: true } });
+  await waitEvent(n0);
+  const m1 = (await stock()).meat;
+  const after = L.animals.filter((a) => a.house === kk && !a.baby);
+  result(
+    before.length === 4 && /Pick a number/.test(bad) && /keeps 2/.test(setMsg) && panel?.animals?.keep === 2 &&
+      after.length === 2 && after.filter((a) => a.male).length === 1 && m1 - m0 === 8 && /slaughtered 2 chickens for 8 meat/.test(eventsSince(n0)),
+    `keep 2: ${before.length} -> ${after.length} grown (${after.map((a) => (a.male ? "rooster" : "hen")).join(", ")}), +${m1 - m0} meat, panel keep ${panel?.animals?.keep}, bad "${bad}" (${eventsSince(n0).slice(0, 120)})`,
+  );
+  const offMsg = await act({ tileX: kx, tileY: ky, op: "keep", keep: null });
+  // Fill the coop with grown hens (a chick may have been born into the freed room), then a dawn takes nobody.
+  for (let j = 0; j < 4; j++) await act({ tileX: kx, tileY: ky, op: "buy", species: "chicken", male: false });
+  const offBefore = (await ls()).animals.filter((a) => a.house === kk && !a.baby).length;
+  L = await ls({ set: { daily: true } });
+  const offCount = L.animals.filter((a) => a.house === kk && !a.baby).length;
+  result(/no longer slaughters/.test(offMsg) && offBefore >= 3 && offCount >= offBefore, `keep off: "${offMsg}", ${offBefore} grown before dawn, ${offCount} after`);
+}
+
 console.log(fails === 0 ? "ALL PASS" : `${fails} FAILED`);
 process.exit(fails === 0 ? 0 : 1);

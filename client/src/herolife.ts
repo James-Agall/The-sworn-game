@@ -9,6 +9,12 @@ import {
 } from "@colony/shared/herolife";
 import type { ServerMessage } from "@colony/shared/protocol";
 import type { FamilyMemberSnapshot } from "@colony/shared/herolife";
+import { COURT_AXES, COURT_AXIS_HELP, COURT_AXIS_LABEL } from "@colony/shared/court";
+import { MEAL_LABEL, mealEffectText, type MealBuff } from "@colony/shared/cooking";
+import { QUALITY_GRADES } from "@colony/shared/progression";
+
+// Meal buff icons: optional painted /sprites/icons/buff_<kind>.png, else these stand-ins (SPRITES.md #117).
+const MEAL_ICON_STANDIN: Record<MealBuff, string> = { stamina: "/sprites/icons/item_bread.png", warmth: "/sprites/icons/stat_warmth.png", work: "/sprites/icons/work_cooking.png" };
 
 export interface HeroLifeDeps {
   send: (msg: object) => void;
@@ -43,6 +49,8 @@ const CSS = `
 #hl-choices { display: flex; flex-direction: column; gap: 3px; }
 #hl-choices button { text-align: left; font-size: 12px; padding: 3px 6px; }
 #hl-choices button[disabled] { opacity: .5; }
+#hl-choices .hl-hint-line { display: block; font-size: 11px; opacity: .8; margin-top: 1px; font-style: italic; white-space: normal; }
+.hl-court-line { line-height: 1.35; }
 #hl-ring { position: fixed; left: 50%; top: 42%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; z-index: 25;
   pointer-events: none; background: conic-gradient(#f2c94c var(--p, 0%), rgba(0,0,0,.35) 0); -webkit-mask: radial-gradient(circle, transparent 10px, #000 11px);
   mask: radial-gradient(circle, transparent 10px, #000 11px); }
@@ -58,6 +66,13 @@ const CSS = `
 #hs-needs .hl-food { background: #e69138; }
 #hs-needs .hl-rest { background: #6fa8dc; }
 #hs-needs .hl-energy { background: #5cc34a; }
+#hero-bar #hl-meals { grid-row: 4; grid-column: 1 / -1; }
+#hl-meals { display: flex; flex-wrap: wrap; gap: 4px; font-size: 10px; }
+#hl-meals[hidden] { display: none; }
+.hl-meal { display: inline-flex; align-items: center; gap: 3px; padding: 1px 5px 1px 2px; border-radius: 9px; background: rgba(92, 64, 28, 0.18); }
+.hl-meal img { width: 16px; height: 16px; object-fit: contain; }
+.hl-kitchen .hl-dish { margin: 4px 0; padding: 4px; border-top: 1px solid rgba(92, 64, 28, 0.25); font-size: 11px; }
+.hl-kitchen .hl-dish button { margin: 3px 4px 0 0; }
 `;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, text = ""): HTMLElementTagNameMap[K] {
@@ -104,6 +119,9 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
   const vitals=el('div',{class:'vital-row',id:'hero-vitals'});
   vitals.append(vitalMeter('health','Health',100),vitalMeter('food','Food',100),vitalMeter('rest','Rest',100));
   bar?.append(vitals);
+  // Cooking (shared/src/cooking.ts): the active meal buffs under the vitals (icon, grade, time left).
+  const mealsEl = el("div", { id: "hl-meals", hidden: "" });
+  bar?.append(mealsEl);
   const packBtn = el("button", { class: "cmd-btn", id: "hl-pack-btn", title: "Inventory: equipment, armour and spells" }, "Inventory");
   const famBtn = el("button", { class: "cmd-btn", id: "hl-family-btn", title: "Hero sheet: your family, spouse, children, kin and the succession order" }, "Family");
   if (bar) {
@@ -157,6 +175,7 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     const f = life?.family;
     if (!f) {
       famPanel.appendChild(el("div", {}, "No family yet."));
+      renderCourt();
       return;
     }
     famPanel.appendChild(el("h4", {}, `${f.name}${f.gen > 1 ? ` (generation ${f.gen})` : ""}`));
@@ -183,8 +202,26 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     if (!f.spouse && !f.betrothed) {
       famPanel.appendChild(el("div", { class: "hl-hint" }, "Court one of your people by talking to them (E), or ask a friendly Elder to \"Speak of family\"."));
     }
+    renderCourt();
+  }
+  // Holding court (shared/src/court.ts): the clan's reputation from your rulings, and a case waiting to be heard.
+  function renderCourt() {
+    const c = life?.court;
+    if (!c) return;
+    famPanel.appendChild(el("h4", {}, "Reputation"));
+    const r = el("div", { class: "hl-row", title: COURT_AXES.map((a) => `${COURT_AXIS_LABEL[a]}: ${COURT_AXIS_HELP[a]}`).join("\n") });
+    r.append(el("span", {}, c.lead ? `Known as ${c.lead}` : "Not yet known"), el("span", {}, COURT_AXES.map((a) => `${COURT_AXIS_LABEL[a]} ${Math.round(c.rep[a])}`).join(" · ")));
+    famPanel.appendChild(r);
+    famPanel.appendChild(el("div", { class: "hl-court-line" }, c.line));
+    if (c.pending) famPanel.appendChild(el("div", { class: "hl-hint" }, `Waiting for your ruling: ${c.pending}. Press E at the high seat in your hall.`));
   }
   panel.addEventListener("click", (e) => {
+    const k = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-cook]");
+    if (k) {
+      k.blur();
+      deps.send({ type: "cook", op: k.dataset.cook, dish: k.dataset.dish });
+      return;
+    }
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-act]");
     if (!b) return;
     b.blur();
@@ -213,12 +250,49 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     deps.send({ type: "heroAction", action: b.dataset.act, ...(b.dataset.build ? { build: b.dataset.build } : {}) });
   });
 
+  // Cooking: stamina as a share of the (meal-raised) max; the meal strip; the Kitchen in the Pack panel.
+  function staminaPct(l: HeroLifeSnapshot) {
+    return Math.round((100 * l.energy) / (l.energyMax ?? 100));
+  }
+  let lastMeals = "";
+  function renderMeals(l: HeroLifeSnapshot) {
+    const key = JSON.stringify(l.meals ?? []);
+    if (key === lastMeals) return;
+    lastMeals = key;
+    mealsEl.hidden = !l.meals?.length;
+    mealsEl.replaceChildren(...(l.meals ?? []).map((m) => {
+      const chip = el("span", { class: "hl-meal", title: `${MEAL_LABEL[m.kind]} (${QUALITY_GRADES[m.grade - 1].label}): ${mealEffectText(m.kind, m.grade)}` });
+      const img = el("img", { alt: "", src: `/sprites/icons/buff_${m.kind}.png` });
+      img.onerror = () => { img.onerror = null; img.src = MEAL_ICON_STANDIN[m.kind]; };
+      chip.append(img, `${MEAL_LABEL[m.kind]} ${"*".repeat(m.grade)} ${Math.floor(m.left / 60)}:${String(m.left % 60).padStart(2, "0")}`);
+      return chip;
+    }));
+  }
+  function renderKitchen() {
+    const k = life?.kitchen;
+    if (!k) return;
+    const box = el("div", { class: "hl-kitchen" });
+    box.append(el("h4", {}, "Kitchen"), el("div", { class: "hl-hint" }, k.station ? `Cooking at ${k.station}. Garden produce sets the dish's grade (best first).` : "Stand at a hearth to cook: your hall, a house, the tavern, bakery or smokehouse."));
+    for (const d of k.dishes) {
+      const row = el("div", { class: "hl-dish" });
+      const have = d.stock.map((n, i) => (n > 0 ? `${n} ${QUALITY_GRADES[i].label}` : "")).filter(Boolean).join(", ") || "none";
+      row.append(el("strong", {}, d.label), el("div", {}, `${d.cost} · ${d.effect} (stronger when Good / Fine)`), el("div", {}, `In store: ${have}`));
+      const cook = el("button", { class: "cmd-btn", "data-cook": "cook", "data-dish": d.id, title: d.cook || `Cook ${d.label.toLowerCase()}` }, "Cook");
+      cook.disabled = d.cook !== "";
+      const eat = el("button", { class: "cmd-btn", "data-cook": "eat", "data-dish": d.id, title: `Eat the best ${d.label.toLowerCase()} in store` }, "Eat");
+      eat.disabled = d.stock.every((n) => n <= 0);
+      row.append(el("div", {}), cook, eat);
+      box.append(row);
+    }
+    panel.append(box);
+  }
+
   function renderNeeds() {
     needsBox.textContent = "";
     if (!life) return;
     needsBox.appendChild(el("div", { class: "menu-section" }, "Needs"));
     const row=el('div',{class:'vital-row'});
-    row.append(vitalMeter('health','Health',100),vitalMeter('food','Food',life.food),vitalMeter('rest','Rest',life.rest),vitalMeter('energy','Stamina',life.energy));
+    row.append(vitalMeter('health','Health',100),vitalMeter('food','Food',life.food),vitalMeter('rest','Rest',life.rest),vitalMeter('energy','Stamina',staminaPct(life)));
     needsBox.append(row);
     const st = [...(life.slow ?? []), ...(life.resting ? ["Resting"] : [])].join(", ");
     needsBox.appendChild(el("div", {}, life.needs ? st || "Fed and rested" : "Needs are off in this game"));
@@ -236,6 +310,7 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     const acts=el('div',{class:'hl-actions'});
     acts.append(el('button',{'data-act':'eat',class:'cmd-btn'},'Eat'),el('button',{'data-act':'rest',class:'cmd-btn'},life.resting?'Get up':'Rest'));
     panel.append(acts);
+    renderKitchen();
     personal.replaceChildren(el('h4',{},'Build by hand'));
     if(life.canFound)personal.append(el('button',{'data-act':'foundCamp',class:'cmd-btn'},'Found a camp'));
     for(const[k,d]of Object.entries(PERSONAL_BUILDS)as[PersonalBuild,(typeof PERSONAL_BUILDS)[PersonalBuild]][]){
@@ -308,6 +383,8 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
         b.title = c.disabled;
         b.textContent += ` (${c.disabled})`;
       }
+      // Court rulings: what this choice would do, in plain words.
+      if (c.hint) b.append(el("span", { class: "hl-hint-line" }, c.hint));
       b.addEventListener("click", () => choose(i));
       choicesEl.appendChild(b);
     });
@@ -379,7 +456,8 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
       life = l;
       foodF.style.width = `${l.food}%`;
       restF.style.width = `${l.rest}%`;
-      updateVitals("food",l.food);updateVitals("rest",l.rest);updateVitals("energy",l.energy);
+      updateVitals("food",l.food);updateVitals("rest",l.rest);updateVitals("energy",staminaPct(l));
+      renderMeals(l);
       needs.style.opacity = l.needs ? "1" : "0.45";
       loadT.textContent = `${l.weight}/${l.cap}`;
       const st = [...(l.slow ?? []), ...(l.resting ? ["Resting"] : [])].join(", ");
@@ -396,12 +474,12 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
         ring.style.setProperty("--p", `${Math.round(job.p * 100)}%`);
         ringLabel.textContent = job.label;
       }
-      const fk = JSON.stringify(l.family ?? null);
+      const fk = JSON.stringify([l.family ?? null, l.court ?? null]);
       if (fk !== lastFamily) {
         lastFamily = fk;
         renderFamily();
       }
-      const key = JSON.stringify([l.pack, l.skills, l.builds, l.resting, l.weight, l.canFound]);
+      const key = JSON.stringify([l.pack, l.skills, l.builds, l.resting, l.weight, l.canFound, l.kitchen ?? null]);
       if (key !== lastPanel) {
         lastPanel = key;
         renderPanel();

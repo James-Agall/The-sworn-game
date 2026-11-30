@@ -295,25 +295,29 @@ async function inner() {
   }
 
   // ---- D ----
+  // The templated hamlet / village / town mix (generateSettlements) is the generator for worldgen versions before 12.
+  // Since the region world (worldgen 12+, 182c4ec) a 256 map at the current version places region cities instead (one
+  // tier), so D runs at version 11, the path that still stamps the tiered settlement templates.
+  const SETTLEMENT_VERSION = 11;
   wg.setWorldSize(256);
-  const gen = async (seed) => {
+  const gen = async (seed, version) => {
     mobs.clear();
     colonists.clear();
     wildlife.clear();
-    await wg.generateWorld(seed);
+    await wg.generateWorld(seed, undefined, version);
     const human = Array.from(sites.values()).filter((s) => s.faction === "human");
     return { tiles: Buffer.from(state.tiles).toString("base64"), human, list: human.map((s) => `${s.layout}@${s.keepX},${s.keepY}`).sort() };
   };
-  const a = await gen(12345);
-  const b = await gen(12345);
+  const a = await gen(12345, SETTLEMENT_VERSION);
+  const b = await gen(12345, SETTLEMENT_VERSION);
   result(a.tiles === b.tiles && JSON.stringify(a.list) === JSON.stringify(b.list), `D same seed -> same tiles and settlements (${a.list.join(" ")})`);
-  const c = await gen(777);
+  const c = await gen(777, SETTLEMENT_VERSION);
   result(a.tiles !== c.tiles, "D another seed differs");
   const tiers = new Set();
   let oneKeep = true;
   let turned = 0;
   for (const seed of [12345, 777, 4242]) {
-    const g = await gen(seed);
+    const g = await gen(seed, SETTLEMENT_VERSION);
     for (const s of g.human) {
       const t = stt.settlementTemplateById(s.layout);
       if (!t) {
@@ -331,7 +335,7 @@ async function inner() {
   result(oneKeep, "D every world-gen settlement is templated with exactly one keep");
   result(tiers.has(1) && tiers.has(2) && tiers.has(3), `D tiers on 256 maps: ${[...tiers].sort().join(",")}`);
   result(turned > 0, `D world-gen turns / mirrors settlements (${turned} of the human sites' keeps off their template's spot)`);
-  const g2 = await gen(12345);
+  const g2 = await gen(12345, SETTLEMENT_VERSION);
   const saved = JSON.parse(JSON.stringify(sitesForSave()));
   restoreSites(saved);
   const back = Array.from(sites.values()).filter((s) => s.faction === "human");

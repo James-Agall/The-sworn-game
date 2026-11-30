@@ -26,6 +26,7 @@ import { leaveOrderGroup } from "./orders.js";
 import { isSoldierKind, troopsAtPost, unitBuildingSlots } from "./units.js";
 import { clanIdAt, clanTownCenters, forEachClan, inClan, townCentersOfClan, withClan, clanById } from "./clans.js";
 import { broadcastEvent } from "./net.js";
+import { crierAnnounce } from "./crier.js";
 import { attackerClan } from "./sites.js";
 import { sendEvent } from "./construction.js";
 import { heroKey, heroProfileFor, heroProfileOf, playerMaxHp, recomputeHeroProfile } from "./heroes.js";
@@ -115,7 +116,9 @@ function bornChild(tc: TownCenter, parents: Colonist[]): Colonist {
 // both live in the same settlement; the widowed, newcomers and the moved re-pair with another unpaired adult at
 // dawn. The hero's family (a person with a hero spouse, family.ts) has its own birth rules and never pairs here.
 function settlementCouples(adults: Colonist[]): [Colonist, Colonist][] {
-  const here = new Set(adults.filter((c) => !c.person!.spouse && c.kind !== "hero"));
+  // A hero's spouse (Person.spouse not one of the colonists) has its own birth rules; villagers wed to each other
+  // (romance.ts: spouse = partner) stay a couple here.
+  const here = new Set(adults.filter((c) => !(c.person!.spouse && !colonists.has(c.person!.spouse)) && c.kind !== "hero"));
   const couples: [Colonist, Colonist][] = [];
   const single: Colonist[] = [];
   for (const c of [...here].sort((x, y) => (x.id < y.id ? -1 : 1))) {
@@ -127,6 +130,18 @@ function settlementCouples(adults: Colonist[]): [Colonist, Colonist][] {
     }
     c.person!.partner = undefined;
     single.push(c);
+  }
+  // Village people: sweethearts pair with each other first, the rest as before.
+  for (let i = 0; i < single.length; i++) {
+    const sw = single[i].person!.village?.sweetheart;
+    const j = sw ? single.findIndex((x, k) => k > i && x.id === sw) : -1;
+    if (j < 0) continue;
+    const [a, b] = [single[i], single[j]];
+    single.splice(j, 1);
+    single.splice(i--, 1);
+    a.person!.partner = b.id;
+    b.person!.partner = a.id;
+    couples.push([a, b]);
   }
   for (let i = 0; i + 1 < single.length; i += 2) {
     const [a, b] = [single[i], single[i + 1]];
@@ -161,20 +176,27 @@ export function peopleDawnForClan(force: { birth?: boolean; immigrant?: boolean;
       tc.lastBirthTick = state.cycleTick;
       st.used++;
       broadcastEvent("build", `A child is born in ${settlementLabel(tc)}: ${child.person!.name}, to ${a.person!.name} and ${b.person!.name}`);
+      crierAnnounce(state.clan.id, "birth", `A child is born in ${settlementLabel(tc)}: ${child.person!.name}, to ${a.person!.name} and ${b.person!.name}`, { subject: child.person!.name, key: `birth:${child.id}` });
       // A forced birth (test hooks / creative) is one child per settlement, as before.
       if (force.birth) break;
     }
   }
   // Immigrants: ~IMMIGRANTS_PER_WEEK a week at happiness 100, none at or below IMMIGRATION_MIN_HAPPINESS.
   const happy = Math.max(0, (state.colonyHappiness - IMMIGRATION_MIN_HAPPINESS) / (100 - IMMIGRATION_MIN_HAPPINESS));
-  if (force.immigrant || Math.random() < (IMMIGRANTS_PER_WEEK / 7) * happy) {
-    const room = stats.filter((s) => s.used < s.cap).sort((x, y) => x.used / x.cap - y.used / y.cap)[0];
-    if (room) {
-      const v = spawnVillager(room.tc, newPerson("immigrant"));
-      broadcastEvent("build", `${v.person!.name} arrives from afar and settles in ${settlementLabel(room.tc)}`);
-    }
-  }
+  if (force.immigrant || Math.random() < (IMMIGRANTS_PER_WEEK / 7) * happy) welcomeImmigrant(stats);
   prisonersDawnForClan();
+}
+
+// One immigrant for the active clan in its least crowded settlement with a free bed (null: no room). `why` is told
+// after the arrival ("drawn by the harvest feast"). Festivals (festivals.ts) call it too.
+export function welcomeImmigrant(stats = settlementStats(), why = ""): Colonist | null {
+  const room = stats.filter((s) => s.used < s.cap).sort((x, y) => x.used / x.cap - y.used / y.cap)[0];
+  if (!room) return null;
+  const v = spawnVillager(room.tc, newPerson("immigrant"));
+  const text = `${v.person!.name} arrives from afar${why ? `, ${why},` : ""} and settles in ${settlementLabel(room.tc)}`;
+  broadcastEvent("build", text);
+  crierAnnounce(state.clan.id, "arrival", text, { subject: v.person!.name, key: `arrival:${v.id}` });
+  return v;
 }
 
 export function peopleDawn() {
@@ -233,7 +255,10 @@ export function rescuePrisoners(h: HearthState, attackerKey?: string) {
   withClan(clanById(clanId), () => {
     const { names, where } = admitPrisoners(n, p.x, p.y);
     const left = n - names.length;
-    if (names.length > 0) broadcastEvent("build", `Prisoners freed: ${names.join(", ")} join ${settlementLabel(where!)}`);
+    if (names.length > 0) {
+      broadcastEvent("build", `Prisoners freed: ${names.join(", ")} join ${settlementLabel(where!)}`);
+      crierAnnounce(clanId, "arrival", `Prisoners freed: ${names.join(", ")} join ${settlementLabel(where!)}`, { subject: names.join(", ") });
+    }
     if (left > 0) {
       h.prisonersWaiting = left;
       h.prisonersClan = clanId;
@@ -255,6 +280,7 @@ export function prisonersDawnForClan() {
       h.prisonersClan = undefined;
     }
     broadcastEvent("build", `Freed prisoners arrive: ${names.join(", ")} settle in ${settlementLabel(where!)}`);
+    crierAnnounce(state.clan.id, "arrival", `Freed prisoners arrive: ${names.join(", ")} settle in ${settlementLabel(where!)}`, { subject: names.join(", ") });
   }
 }
 

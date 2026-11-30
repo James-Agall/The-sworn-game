@@ -10,6 +10,7 @@
 //    warm clothes works slower, moves slower and is slowly hurt.
 //  - The Colony panel's `winter` snapshot: heat in store, burn per day, days left, cold homes, clothes needed, and the
 //    autumn "Winter needs" warning (also an event at each autumn dawn).
+import { heroMealWarm } from "./cooking.js";
 import { TICK_RATE, TILE_SIZE, TileType } from "@colony/shared/protocol";
 import { DAYS_PER_SEASON, WINTER, calendarOf } from "@colony/shared/calendar";
 import {
@@ -406,7 +407,7 @@ export function updateWinter(force = false) {
   if (!winterNow() && !snowSlowNow()) return;
   for (const c of clans) ensureHeatPoints(c.id);
   for (const c of colonists.values()) if (colonistOutInCold(c)) exposed.add(c.id);
-  for (const p of players.values()) if (playerOutInCold(p)) exposedPlayers.add(p.id);
+  for (const p of players.values()) if (playerOutInCold(p) && !heroMealWarm(p)) exposedPlayers.add(p.id);
   if (!force && state.cycleTick % (COLD_DAMAGE_EVERY_S * TICK_RATE) === 0) {
     for (const id of exposed) {
       const c = colonists.get(id);

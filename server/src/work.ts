@@ -17,6 +17,8 @@
 //    and stays until Unassign (unassignWorker: back to the village, not refilled onto that post by priorities for
 //    WORK_UNASSIGN_HOLD_TICKS) or its work type is set off. Sleep, meals and shelter are unchanged.
 // Runtime job state is not saved (a load re-decides); priorities and the mode are.
+import { mealWorkMult } from "./cooking.js";
+import { noteJobTaken, personCard } from "./village.js";
 import { coldWorkMult, personWinterInfo } from "./winter.js";
 import { isSick } from "./agri.js";
 import { animalJobDistance, animalJobLabel, cancelAnimalJob, clanHasAnimalWork, hasAnimalJob, updateAnimalJob } from "./animals.js";
@@ -70,7 +72,7 @@ export function workSkill(p: Person, t: WorkType): number {
 export function skillSpeed(c: Colonist, t: WorkType): number {
   const level = c.person ? workSkill(c.person, t) : 0;
   // Winter: out in the cold without warm clothes, or a cold home (winter.ts; 1 with seasons off).
-  return (1 + TIER_SPEED_BONUS * Math.max(0, level - 1)) * coldWorkMult(c);
+  return (1 + TIER_SPEED_BONUS * Math.max(0, level - 1)) * coldWorkMult(c) * mealWorkMult(c.clan ?? 0);
 }
 
 export function defaultWorkPriority(c: Colonist, t: WorkType): number {
@@ -411,8 +413,13 @@ export function workTabFor(clan: number): WorkTabSnapshot {
 function send(player: Player, msg: unknown) {
   if (player.socket.readyState === player.socket.OPEN) player.socket.send(JSON.stringify(msg));
 }
-export function sendWorkTab(player: Player) {
-  send(player, { type: "workTab", tab: workTabFor(player.clan ?? 0) });
+// Village people: the person card each player has open (the last workTab.card it asked for).
+const cardOf = new WeakMap<Player, unknown>();
+export function sendWorkTab(player: Player, ...card: [unknown?]) {
+  if (card.length) cardOf.set(player, card[0]);
+  const tab = workTabFor(player.clan ?? 0);
+  const pc = personCard(player.clan ?? 0, cardOf.get(player));
+  send(player, { type: "workTab", tab: pc ? { ...tab, card: pc } : tab });
 }
 
 // workSet {ids, work, priority}: set one work type for these people (a cell, or a column's "all"). Manual mode
@@ -551,6 +558,8 @@ export function assignWorkerTo(clan: number, id: string, tx: number, ty: number)
   if (p.open === 0) {
     const bump = p.workers.find((w) => w.person!.byPriority && !w.person!.pinned);
     if (!bump) return `No free slot at ${postName(p)}: every worker there is assigned by hand`;
+    // Village people: a job taken from someone makes rivals of the two.
+    noteJobTaken(bump.id, v.id);
     leavePost(bump, `gives the post at ${postName(p)} to ${name}`);
   }
   const qi = respawnQueue.findIndex((q) => !q.hero && q.tx === tx && q.ty === ty && q.kind === p.kind);

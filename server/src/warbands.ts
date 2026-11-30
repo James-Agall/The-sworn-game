@@ -29,8 +29,11 @@ import { stampSiteSearch } from "./creative.js";
 import { addAbstractRaid, dropParkedSiteMobs } from "./abstract.js";
 import { ChunkState, chunkStateAtPixel, isColdAtPixel, streamingOn } from "./chunks.js";
 import { walkMobTo } from "./mobs.js";
+import { isSiegeKind } from "./units.js";
 import { broadcastEvent } from "./net.js";
 import { chronicle } from "./chronicle.js";
+import { applyThreatToMob, threatInfo, worldThreatInfo } from "./threat.js";
+import { captainCount, raidThreatSizeMult, threatUnlockShiftDays, warbandThreatExtra, warbandThreatSoonerDays } from "@colony/shared/threat";
 
 export type WarbandFaction = "bandit" | "orc";
 export interface Warband {
@@ -212,7 +215,9 @@ export function spawnWarband(opts: { faction?: WarbandFaction; x0?: number; y0?:
   const { w: tw, h: th } = templateSize(SITE_TEMPLATES[template]);
   const start = opts.at ?? edgeSpawnPoint(spot.x0 + (tw >> 1), spot.y0 + (th >> 1));
   if (!start) return "no spawn tile at the map edge";
-  const size = Math.max(1, Math.floor(opts.size ?? Math.min(WARBAND_SIZE_MAX, WARBAND_SIZE_BASE + Math.floor(day / WARBAND_SIZE_DAYS_PER_MOB))));
+  // Difficulty scaling: + 1 member per WARBAND_THREAT_EXCESS_PER_MOB of the highest clan threat (the cap rises with it).
+  const extra = warbandThreatExtra(worldThreatInfo().excess);
+  const size = Math.max(1, Math.floor(opts.size ?? Math.min(WARBAND_SIZE_MAX + extra, WARBAND_SIZE_BASE + extra + Math.floor(day / WARBAND_SIZE_DAYS_PER_MOB))));
   const pool = RAID_FACTIONS[FACTIONS[faction].raid].filter((e) => e.core && isRaidKindUnlocked(e.kind, day));
   const roster: Partial<Record<MobKind, number>> = {};
   for (let i = 0; i < size; i++) {
@@ -246,9 +251,13 @@ function materialise(w: Warband) {
     }
   }
   let k = 0;
+  // Difficulty scaling: tougher bodies (and captains) by the highest clan threat.
+  const threat = worldThreatInfo();
+  let captains = captainCount(n, threat.level);
   for (const [kind, count] of Object.entries(w.roster) as [MobKind, number][]) {
     for (let i = 0; i < count; i++) {
       const m = createRaidMob(kind, tiles[k++ % Math.max(1, tiles.length)] ?? at, "");
+      applyThreatToMob(m, threat.excess, captains-- > 0);
       m.groupId = null;
       m.passive = false;
       m.warbandId = w.id;
@@ -437,7 +446,8 @@ export function warbandsDawn() {
     return;
   }
   spawnWarband();
-  nextSpawnDay = day + WARBAND_SPAWN_DAYS + (Math.random() < 0.5 ? 0 : 1);
+  // Difficulty scaling: at a high threat the next warband comes sooner (never sooner than the next dawn).
+  nextSpawnDay = day + Math.max(1, WARBAND_SPAWN_DAYS - warbandThreatSoonerDays(worldThreatInfo().level)) + (Math.random() < 0.5 ? 0 : 1);
 }
 
 // Raid spawn time (sim.ts, per clan, with spawnRaid): every standing founded camp catches up its growth; a tier
@@ -469,9 +479,13 @@ export function spawnCampRaids(dayIndex: number): RaidGroup[] {
     if (!anchor || !raidAnchorWithinPathBudget(anchor)) anchor = randomRaidAnchor()?.tile ?? anchor;
     if (!anchor) continue;
     const faction = FACTIONS[s.faction as WarbandFaction] ?? FACTIONS.bandit;
-    const size = Math.min(CAMP_RAID_SIZE_CAP, 3 * s.tier + Math.floor(dayIndex / 4));
+    // Difficulty scaling: the camp raid (and its cap) grows with the clan's raid size multiplier; higher kinds earlier.
+    const threat = threatInfo();
+    const mult = raidThreatSizeMult(threat.excess);
+    const size = Math.round(Math.min(CAMP_RAID_SIZE_CAP * mult, (3 * s.tier + Math.floor(dayIndex / 4)) * mult));
     const edge = compass(tc, anchor).split("-")[0];
-    const kinds = Array.from({ length: size }, () => pickRaidFactionKind(faction.raid, dayIndex, {}));
+    const kindDay = dayIndex + threatUnlockShiftDays(threat.level);
+    const kinds = Array.from({ length: size }, () => pickRaidFactionKind(faction.raid, kindDay, {}));
     // World streaming phase 3: mustering outside the ACTIVE chunks, the raid is an abstract record that marches by
     // ETA and materialises (musterRaidGroup) when it reaches an ACTIVE chunk (abstract.ts).
     if (streamingOn() && chunkStateAtPixel((anchor.x + 0.5) * TILE_SIZE, (anchor.y + 0.5) * TILE_SIZE) !== ChunkState.Active) {
@@ -507,9 +521,15 @@ export function musterRaidGroup(anchor: TileCoord, kinds: MobKind[], faction: Ra
       queue.push(p);
     }
   }
+  // Difficulty scaling: the (active) clan's threat toughens the camp raid and gives it captains.
+  const threat = threatInfo();
+  let captains = captainCount(kinds.length, threat.level);
   for (let i = 0; i < kinds.length; i++) {
     const tile = tiles[i % tiles.length];
     const m = createRaidMob(kinds[i], tile, group.id);
+    const captain = captains > 0 && !isSiegeKind(m.kind);
+    if (captain) captains--;
+    applyThreatToMob(m, threat.excess, captain);
     group.memberIds.push(m.id);
     group.homes.set(m.id, tile);
   }

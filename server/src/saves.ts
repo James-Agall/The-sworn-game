@@ -1,3 +1,4 @@
+import { followersInsideForSave, resetFollowers, restoreFollowers } from "./followers.js";
 import { resetPlayerCombat } from "./playerCombat.js";
 import { resetDuels } from "./duelCombat.js";
 import { generatedRegionPlan, restoreRegionPlan, populateExistingRegionTowns } from "./regionWorld.js";
@@ -33,7 +34,7 @@ import {
 import { progressForSave, resetProgressCache, restoreProgress } from "./progression.js";
 import { resetWinterState } from "./winter.js";
 import { markTileRegistryStale, setTile, streamingOn, tileIndicesOf } from "./chunks.js";
-import { clearOwners, isNightNow, resourceKey, tileIndex } from "./tiles.js";
+import { clearOwners, isNightNow, ownerAt, resourceKey, tileIndex } from "./tiles.js";
 import { initialStock, markFarmFieldsDirty, newFarmPlot } from "./economy.js";
 import { topUpBarnFarmers } from "./construction.js";
 import {
@@ -41,6 +42,9 @@ import {
 } from "./worldgen.js";
 import { LOADING_SCREEN_MIN_WORLD_TILES } from "@colony/shared/streaming";
 import { chronicleForSave, restoreChronicle } from "./chronicle.js";
+import { restoreVillage, villageForSave } from "./village.js";
+import { courtForSave, restoreCourt } from "./court.js";
+import { festivalsForSave, restoreFestivals } from "./festivals.js";
 import { restoreRooms, roomsForSave } from "./structures.js";
 import { type ZonesSave, restoreZones, zonesForSave } from "./zones.js";
 import { restoreWork, workForSave } from "./work.js";
@@ -56,6 +60,9 @@ import { restoreSites, sitesForSave } from "./sites.js";
 import { questsForSave, restoreQuests } from "./quests.js";
 import { restoreWagons, wagonsForSave } from "./wagons.js";
 import { restoreWarbands, warbandsForSave } from "./warbands.js";
+import { restoreThreat, threatForSave } from "./threat.js";
+import { prowlersForSave, restoreProwlers } from "./prowlers.js";
+import { crierForSave, restoreCrier } from "./crier.js";
 import { abstractForSave, clearAbstractWorld, restoreAbstract } from "./abstract.js";
 import { evaluateGoals } from "./goals.js";
 import { playerMaxHp, resetEquipment, restoreHeroProfiles, serializeHeroProfiles } from "./heroes.js";
@@ -159,8 +166,13 @@ function resetWorldAfter() {
   clearOrderGroups();
   restoreWagons(undefined);
   restoreWarbands(undefined);
+  restoreProwlers(undefined);
+  restoreThreat(undefined);
   clearAbstractWorld();
   restoreChronicle(undefined);
+  restoreVillage(undefined);
+  restoreCourt(undefined);
+  restoreFestivals(undefined);
   restoreRooms(undefined);
   restoreZones(undefined);
   restoreWork(undefined);
@@ -191,6 +203,8 @@ function resetWorldAfter() {
   resetGroundItems();
   // Deep mines: no mines in a new world.
   resetMines();
+  // Companions: nobody inside with a hero, knocked out or measured.
+  resetFollowers();
   // Agriculture extras: no orchards planted yet.
   resetAgri();
   heroRecruits.length = 0;
@@ -336,10 +350,25 @@ function snapshotWorldInner(diffLayer: boolean) {
     tradingPosts: wagonsForSave() as ReturnType<typeof wagonsForSave> | undefined,
     // Forts phase G: warbands on the move (abstract) and the spawn timer (optional: older saves have none).
     warbands: warbandsForSave() as ReturnType<typeof warbandsForSave> | undefined,
+    // Difficulty scaling: each clan's smoothed threat and the prowler packs / ambush cooldowns (optional: older saves
+    // start their threat at their current power and get packs from the spawner).
+    threat: threatForSave() as ReturnType<typeof threatForSave> | undefined,
+    prowlers: prowlersForSave() as ReturnType<typeof prowlersForSave> | undefined,
+    // Town crier (CRIER-2026-11-29.md): waiting calls, today's news, dedupe keys, the threat level last called
+    // (optional: older saves start with a quiet crier).
+    crier: crierForSave() as ReturnType<typeof crierForSave> | undefined,
     // World streaming phase 3: COLD chunk records (animal counts, since ticks); optional.
     abstractWorld: abstractForSave() as ReturnType<typeof abstractForSave> | undefined,
     // World streaming phase 5: the chronicle and each profile's read mark (optional).
     chronicle: chronicleForSave() as ReturnType<typeof chronicleForSave> | undefined,
+    // Village people: open villager requests and the last finished ones (optional; named villagers are Person.village).
+    village: villageForSave() as ReturnType<typeof villageForSave> | undefined,
+    // Holding court (COURT-2026-11-29.md): reputation, the waiting case, past cases, recent deaths (optional: older
+    // saves start with an empty court).
+    court: courtForSave() as ReturnType<typeof courtForSave> | undefined,
+    // Festivals (FESTIVALS-2026-11-30.md): the running festival (props, contestants, market), the season's call,
+    // moods, past outcomes (optional: older saves have none).
+    festivals: festivalsForSave() as ReturnType<typeof festivalsForSave> | undefined,
     // Modular building phase 2: [room id, dirt] of every dirty room (optional).
     roomDirt: roomsForSave() as [number, number][] | undefined,
     // Modular building phase 3 (optional).
@@ -391,7 +420,8 @@ function snapshotWorldInner(diffLayer: boolean) {
     wardPriestRespawnTicks: state.wardPriestRespawnTicks,
     townCenters: state.townCenters,
     // Hero phase 4: summons aren't saved; a slowed mob is saved at its own speed.
-    colonists: Array.from(colonists.values()).filter((c) => !summonedUntil.has(c.id)),
+    // Companions: followers inside a building (at the door) and knocked-out ones (`knockedOut`) are off the map.
+    colonists: [...Array.from(colonists.values()).filter((c) => !summonedUntil.has(c.id)), ...followersInsideForSave()],
     // World streaming phase 3: parked (COLD chunk) mobs are saved with the live ones and re-parked after a load.
     mobs: [...Array.from(mobs.values(), (m) => (unslowedSpeed(m) === m.speed ? m : { ...m, speed: unslowedSpeed(m) })), ...parkedMobs.values()],
     wildlife: Array.from(wildlife.values()),
@@ -533,6 +563,8 @@ function applyWorldInner(s: WorldState) {
   state.wardPriestRespawnTicks = s.wardPriestRespawnTicks;
   state.townCenters = s.townCenters;
   refill(colonists, s.colonists.map((c): [string, Colonist] => [c.id, c]));
+  // Companions section 2: knocked-out followers back off the map into their list.
+  restoreFollowers();
   // Saves from before settlements: attach every unit to the Town Center nearest its post (never rejects).
   for (const c of colonists.values()) {
     settlementOf(c);
@@ -555,7 +587,6 @@ function applyWorldInner(s: WorldState) {
   refill(buildingHp, s.buildingHp ?? []);
   refill(repairPaid, s.repairPaid ?? []);
   migrateArcherTowers();
-  migrateFarmLabour();
   repairQueue.length = 0;
   repairQueue.push(...(s.repairQueue ?? []));
   state.buildingTargetsDirty = true;
@@ -589,14 +620,23 @@ function applyWorldInner(s: WorldState) {
   for (let i = 0; i + 1 < owners.length; i += 2) if (owners[i] < state.tiles.length && owners[i + 1] > 0) tileOwner.set(owners[i], owners[i + 1]);
   // Forts phase B: stamped forts (saves without them have none). After the owners (site numbers).
   restoreSites(s.sites);
+  // After the owners (2026-11-29): Barn top-ups skip NPC-owned Barns (see migrateFarmLabour).
+  migrateFarmLabour();
   migrateNeutralSpriteHomes();
   // Region worlds already resolved their footprints at generation time.
   if(!s.regionPlan)expandKeepFootprints();
   // Forts phase G: after the mobs (warband bodies are dropped; warbands come back abstract).
   restoreWarbands(s.warbands);
+  // Difficulty scaling: after the mobs (prowler members are saved mobs) and the clans.
+  restoreProwlers(s.prowlers);
+  restoreThreat(s.threat);
+  restoreCrier(s.crier);
   // World streaming phase 3: after the mobs / wildlife (saves without it: no COLD records).
   restoreAbstract(s.abstractWorld);
   restoreChronicle(s.chronicle);
+  restoreVillage(s.village);
+  restoreCourt(s.court);
+  restoreFestivals(s.festivals);
   // Modular building phase 2: room dirt by room id (optional: older saves have clean rooms).
   restoreRooms(s.roomDirt);
   // Modular building phase 3: zones, crops, loose goods (optional: older saves have none).
@@ -657,7 +697,15 @@ export function migrateFarmLabour() {
     const key = resourceKey(i % state.WORLD_TILES_X, Math.floor(i / state.WORLD_TILES_X));
     if (!farmPlots.has(key)) farmPlots.set(key, newFarmPlot("hemp"));
   }
+  // 2026-11-29: only the clans' own Barns. NPC settlements' Barns (owned tiles) are not staffed by the colony; they
+  // used to queue ~2 farmer vacancies each on every load (574 phantom "open posts" on a 1024 map). Vacancies an
+  // older load left on owned tiles are dropped.
+  for (let k = respawnQueue.length - 1; k >= 0; k--) {
+    const q = respawnQueue[k];
+    if (!q.hero && ownerAt(tileIndex(q.tx, q.ty)) !== 0) respawnQueue.splice(k, 1);
+  }
   for (const i of tileIndicesOf(TileType.BarnPost)) {
+    if (ownerAt(i) !== 0) continue;
     const x = i % state.WORLD_TILES_X;
     const y = Math.floor(i / state.WORLD_TILES_X);
     withClan(clanById(clanIdAt(x, y)), () => topUpBarnFarmers(x, y));

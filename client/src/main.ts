@@ -1,4 +1,5 @@
 import { setupPlayerCombat, combatPose, drawPlayerCombat, drawDuelCue } from "./playerCombat";
+import { createVillageMarks } from "./game/villageMarks";
 import {ChunkInbox} from './chunkInbox';
 import {SceneryIndex,staticDepth,groundDepth,orderUnit,createHiddenHeroOutline} from './sceneDepth';
 import {LANDMARK_ART,LANDMARK_ART_URLS} from '@colony/shared/landmarkArt';
@@ -17,6 +18,7 @@ import "./characterCreator.css";
 import { initPerfOverlay } from "./perfOverlay";
 import { heroFrame, loadHeroRig, rigTextureScale } from "./heroRig";
 import { menuPrefs, setupMainMenu, setActiveDifficulty, saveSlotLabel, clanParam } from "./menu";
+import { setupGuide } from "./guide/guidePanel";
 import { setupEconomyPanel, type GoodKey } from "./economyPanel";
 import "./economySkin.css";
 import "./menuSkin.css";
@@ -30,6 +32,7 @@ import {
 } from "pixi.js";
 import { createLivestock } from "./animals";
 import { createGroundItems } from "./groundItems";
+import { createFestivalProps } from "./festivals";
 import { setupCreative } from "./creative";
 import { createLoadingScreen } from "./loadingScreen";
 import { makeStructureTextures, type StructureArt } from "./structureArt";
@@ -806,6 +809,8 @@ async function main() {
   const mobSprites = new Map<string, EntityVisual>();
   // Gap closure G7: quest givers with a quest for you (from the snapshot's `life`).
   let questMarkIds = new Set<string>();
+  // Village people: "!" and greeting bubbles over your named villagers (game/villageMarks.ts).
+  const villageMarks = createVillageMarks(worldLayer);
 
   // Grass floor art, one Sprite per tile, alternating two textures for visual variety. Bottom of
   // the stack: everything else (Town Center, buildings, entities) draws over it.
@@ -2811,6 +2816,7 @@ async function main() {
       upsertColonist(c, isNight);const e=colonistSprites.get(c.id)!;e.groundX=c.x;e.groundY=wallWalkLift(tileAt(Math.floor(c.x/tileSize),Math.floor(c.y/tileSize)))>0?(Math.floor(c.y/tileSize)+1)*tileSize+.1:c.y+COLONIST_SPRITE_HEIGHT*.4;
       stateFx(c, now);
     }
+    villageMarks.update(snapshot, (id) => colonistSprites.get(id)?.sprite.visible ?? false);
   }
 
   function nearestFriendlyDistance(x: number, y: number): number {
@@ -3554,7 +3560,7 @@ async function main() {
   let fightPeek: { x: number; y: number; until: number } | null = null;
   // The eased camera focus while peeking or easing back (null = locked on the player).
   let fightPeekCam: { x: number; y: number } | null = null;
-  const { weatherUi, WEATHER_OVERLAY_PREF, pausedBanner, refreshCalendar, refreshFood, refreshWinter, refreshAgri, refreshRaidForecast, onRaidWarning, onRaidWarningCleared, clearRaidWarnings } = createHudStatus({
+  const { weatherUi, WEATHER_OVERLAY_PREF, pausedBanner, refreshCalendar, refreshFood, refreshWinter, refreshAgri, refreshRaidForecast, refreshThreat, onRaidWarning, onRaidWarningCleared, clearRaidWarnings } = createHudStatus({
     app, applySeason, get pushEventToast() { return pushEventToast; },
   });
 
@@ -3720,10 +3726,13 @@ async function main() {
     socket, pausedBanner, creativeUi, get myId() { return myId; },
   });
   const { pauseBtn, syncTimeControls } = timeControlsApi;
+  // Festivals: the running festival's props around the hall (snapshot `festival`).
+  const festivalProps=createFestivalProps(tileSpriteLayer,()=>tileSize,(x,y)=>groundDepth(x,y,worldTilesX,tileSize));
   const townPets=createTownPets(tileSpriteLayer,(x,y)=>groundDepth(x,y,worldTilesX,tileSize));
   app.ticker.add(ticker=>{
     const me=latestPlayersForSpells.find(p=>p.id===myId);
     townPets.update(fortMarkers,worldTilesX,tileSize,ticker.deltaMS/1000,timeControlsApi.currentPaused,!interiorRef.ui?.active()&&!strategyCam.inStrategy,me?.x??0,me?.y??0);
+    festivalProps.tick(performance.now());
   });
   const hudPanelsApi = createHudPanels({
     setGoodCount, toolButtonEls,
@@ -3769,6 +3778,7 @@ async function main() {
     if (message.type === "welcome") {
       clearRaidWarnings();
       groundUi.clear();
+      festivalProps.clear();
       scenery.clear();hiddenHero.clear();chunkInbox.clear();
       myId = message.id;
       adventureUi.onWelcome();
@@ -3863,6 +3873,7 @@ async function main() {
       latestPlayersForSpells = message.players;
       if (message.life) {
         questMarkIds = new Set(message.life.questMarks ?? []);
+        villageMarks.onLife(message.life);
         lifeAtStore = !!message.life.atStore;
         heroLifeRef.ui?.onLife(message.life);
         heroToolsRef.ui?.onLife(message.life);
@@ -3883,6 +3894,7 @@ async function main() {
         groundUi.sync(message.ground.filter((s) => !s.in));
         interiorRef.ui?.onGround(message.ground.filter((s) => s.in));
       }
+      festivalProps.sync(message.festival);
       const meNow = message.players.find((pl) => pl.id === myId);
       if (meNow && !meNow.inside) groundUi.near(meNow.x, meNow.y);
       if (message.sites) syncFortMarkers(message.sites);
@@ -3971,6 +3983,7 @@ async function main() {
       refreshWinter(message.winter);
       refreshAgri(message.agri);
       refreshRaidForecast(message.raidForecast);
+      refreshThreat(message.threat);
       sundialEl.classList.toggle("night", message.isNight);
       sundialHandEl.setAttribute("transform", `rotate(${message.cycleProgress * 360})`);
       if (message.dayFraction !== sundialDayFraction) {
@@ -4230,6 +4243,7 @@ async function main() {
   const heroBarHpText = document.getElementById("hb-hp-text")!;
   const heroBarXp = document.getElementById("hb-xp")!;
   const INTERACT_RANGE_TILES = 2;
+  const followMeBtn = document.querySelector<HTMLButtonElement>('#command-bar [data-party="followMe"]');
   function partyCommandsOn(): boolean {
     return adventurePrefs.on && !strategyCam.active && !document.body.classList.contains("party-large") && selectedCommandable().length > 0;
   }
@@ -4238,6 +4252,10 @@ async function main() {
     const units = selectedCommandable();
     const large = units.length > PARTY_COMMAND_MAX || units.some((u) => strategyApi.regimentOfUnit.get(u.id)?.id.startsWith("tf"));
     if (document.body.classList.contains("party-large") !== large) document.body.classList.toggle("party-large", large);
+    // Companions: "Follow me" reads "Stop following" when everyone selected already follows you.
+    const followText = units.length > 0 && units.every((u) => u.follow === myId) ? "Stop following" : "Follow me";
+    const followLabel = Array.from(followMeBtn?.childNodes ?? []).find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+    if (followLabel && followLabel.textContent !== followText) followLabel.textContent = followText;
     const me = latestPlayersForSpells.find((p) => p.id === myId);
     if (!me) return;
     const hpFrac = me.maxHp > 0 ? Math.max(0, Math.min(1, me.hp / me.maxHp)) : 0;
@@ -4371,7 +4389,11 @@ async function main() {
   });
   function partyCommand(cmd: "followMe" | "hold" | "shape") {
     if (!partyCommandsOn() || !myId) return;
-    if (cmd === "followMe") sendRegimentOrder({ kind: "follow", targetId: `p:${myId}` }, false);
+    // Companions (server followers.ts): one click toggles following the hero (up to 6; they go indoors with it).
+    if (cmd === "followMe") {
+      const units = selectedCommandable();
+      sendMessage({ type: "follow", unitIds: units.map((u) => u.id), on: !units.every((u) => u.follow === myId) });
+    }
     else if (cmd === "hold") issueOrder("hold", false);
     else applyStrategySetting("shape");
   }
@@ -5095,5 +5117,7 @@ async function main() {
   });
 }
 
+// The in-game guide (? / the Guide buttons): set up first, so it also opens from the main menu and its Esc wins.
+setupGuide();
 setupMainMenu({ serverUrl: SERVER_URL, startGame: () => void main() });
 setupHudLayout();

@@ -1,3 +1,6 @@
+import { withSeeds } from "./cooking.js";
+import { churchReviveInfo } from "./followers.js";
+import { noteVillageChurchBuilt } from "./village.js";
 import { FORT_BUILDABLE, FORT_GATES, isFortification, isFortPart, isLargeGate, isWideBridge, fortPartner, fortAnchor, rampartTransition } from "@colony/shared/fortifications";
 // construction.ts: Placement rules and costs, construction sites, upgrades, demolition, building info panel.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
@@ -66,6 +69,7 @@ import { captureSite, isInSiteGrounds, nearSiteGrounds, rebuildKeepBlocker, rela
 import { SITE_TEMPLATES } from "./siteTemplates.js";
 import { clanById, clanIdAt, clanTownCenters, enterClan, isForeignClanTile, resetClan, setTileClan, townCentersOfClan } from "./clans.js";
 import { trainInfo, villageLevyInfo } from "./people.js";
+import { festivalHallInfo, marketTradeInfo } from "./festivals.js";
 import { buildingPostsInfo } from "./work.js";
 import { markUnlocked, progressionBlocker, progressionInfo } from "./progression.js";
 import { CLAY_PIT_WATER_RADIUS_TILES } from "@colony/shared/progression";
@@ -778,6 +782,8 @@ export function completeConstruction(key: string, site: ConstructionSiteState) {
   }
   resolvePlacement(site.tx, site.ty, site.target, site.prevTile);
   syncGuardBonusesAround(site.tx, site.ty);
+  // Village people: devout villagers are glad of a new (or bigger) Church.
+  if (state.tiles[index] === TileType.ChurchPost && ownerAt(index) === 0) noteVillageChurchBuilt(site.tx, site.ty);
 }
 
 // Once per tick, after the builders have worked.
@@ -1525,7 +1531,7 @@ function siteTileInfo(tx: number, ty: number, t: TileType, forPlayer?: Player): 
     s.captured ? "Captured" : s.cleared ? "Cleared: the keep is razed" : `Garrison ${living}/${s.garrisonMax}${s.awake ? "" : " (asleep)"}`,
   ];
   // Forts phase C: neutral until attacked; phase D: the clan's relation tier and the trade panel.
-  const trade = human ? tradeInfoFor(s, forPlayer) : undefined;
+  const trade = human ? withSeeds(tradeInfoFor(s, forPlayer)) : undefined;
   // Forts phase F: the clan's vassal: call to arms / tribute (BuildingInfo.vassal).
   const vassal = human ? vassalInfoFor(s, forPlayer) : undefined;
   if (human && !s.captured) {
@@ -1788,10 +1794,15 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
     ...(t === TileType.TownCenter && villageLevyInfo(tx, ty) ? { levy: villageLevyInfo(tx, ty)! } : {}),
     ...(t === TileType.Keep ? { heroes: keepHeroInfo(tx, ty) } : {}),
     ...(t === TileType.ChurchPost ? { spellShop: churchSpellShop(forPlayer) } : {}),
+    // Companions section 2: the requesting hero's knocked-out followers, revived here.
+    ...(t === TileType.ChurchPost && churchReviveInfo(forPlayer).length ? { revive: churchReviveInfo(forPlayer) } : {}),
     ...(houseKindOfTile(t) && animalHouseInfo(tx, ty, forPlayer) ? { animals: animalHouseInfo(tx, ty, forPlayer)! } : {}),
     ...(t === TileType.GoldShop ? { tradingPost: tradingPostInfo(tx, ty) } : {}),
     ...(progressionInfo(tx, ty, t) ? { progression: progressionInfo(tx, ty, t)! } : {}),
     ...(mineInfo(tx, ty) ? { mine: mineInfo(tx, ty)! } : {}),
+    // Festivals: an own hall's festival row, and the visiting traders on market day.
+    ...(festivalHallInfo(tx, ty, state.clan.id) ? { festival: festivalHallInfo(tx, ty, state.clan.id)! } : {}),
+    ...(marketTradeInfo(tx, ty, state.clan.id) ? { trade: withSeeds(marketTradeInfo(tx, ty, state.clan.id))! } : {}),
   };
 }
 

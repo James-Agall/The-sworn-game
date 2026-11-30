@@ -8,6 +8,7 @@ import { setupHeroTools } from "../herotools";
 import type { PlayerSnapshot, ColonistSnapshot, EquipSlot, EquipmentStock, GearItem, GearSlot, HeroProfileSnapshot, HeroSheetSnapshot, ItemStats } from "@colony/shared/protocol";
 import { spellCooldownSeconds, spellcastingCooldownMult, spellcastingEffectMult } from "@colony/shared/herolife";
 import { HERO_CLASS_LABEL } from "@colony/shared/protocol";
+import { FOLLOW_REVIVE_GOLD, FOLLOW_REVIVE_HP_MULT } from "@colony/shared/party";
 import { SPELLS, SPELL_SLOT_COUNT } from "@colony/shared/protocol";
 import type { SpellId, SpellBookSnapshot } from "@colony/shared/protocol";
 
@@ -45,6 +46,9 @@ export function createHeroSheet(game: HeroSheetContext) {
   let sheetTab = "";
   const hsTabs = document.getElementById("hs-tabs")!;
   const hsTitle = document.getElementById("hs-title")!;
+  const hsParty = document.getElementById("hs-party")!;
+  const daysText = (d: number) => (d <= 1 ? (d <= 0.1 ? "less than a day" : "1 day") : `${Math.ceil(d)} days`);
+  const unitName = (c: ColonistSnapshot) => c.heroName ?? c.name ?? c.kind.charAt(0).toUpperCase() + c.kind.slice(1);
   let heroStock: EquipmentStock | undefined;
   let heroRenderKey = "";
   let heroHpText = "";
@@ -489,10 +493,15 @@ export function createHeroSheet(game: HeroSheetContext) {
     const heroArg = hero ? { heroId: hero.id } : {};
     const me = heroMe;
     const unit = hero ? game.latestColonists.find((c) => c.id === hero.id) : undefined;
+    // Companions section 2: a following hero inside a building with you is off the map (alive); a knocked-out one
+    // lies in a Church; a revived one is recovering at reduced strength.
+    const recovering = (u: ColonistSnapshot) => (u.recover !== undefined ? ` · Recovering, ${daysText(u.recover)} (${Math.round(FOLLOW_REVIVE_HP_MULT * 100)}% strength)` : "");
     const hpText = hero
-      ? unit ? `${Math.ceil(unit.hp)} / ${unit.maxHp}` : hero.status === "recruiting" ? `${prof.stats.maxHp} (arriving)` : `fallen: back at dawn / dusk for ${hero.respawnFee} gold`
+      ? unit ? `${Math.ceil(unit.hp)} / ${unit.maxHp}${recovering(unit)}` : hero.status === "recruiting" ? `${prof.stats.maxHp} (arriving)` : hero.status === "knockedOut" ? `knocked out: revive at a Church (${FOLLOW_REVIVE_GOLD} gold)` : hero.status === "alive" ? "inside a building" : `fallen: back at dawn / dusk for ${hero.respawnFee} gold`
       : me ? `${Math.ceil(me.hp)} / ${me.maxHp}` : `${prof.stats.maxHp}`;
-    const key = JSON.stringify([{ ...prof, spells: prof.spells ? { ...prof.spells, cooldowns: {} } : undefined }, heroStock, sheetTab, !!heroMe?.mounted, pickedSpell, heroSheets.map((h) => [h.id, h.name, h.status, h.profile.level]), game.atStore]);
+    const partyRecovering = !hero && me ? game.latestColonists.filter((c) => c.follow === me.id && c.recover !== undefined) : [];
+    const partyKey = !hero && me ? [me.party ?? null, partyRecovering.map((c) => [c.id, daysText(c.recover!)])] : null;
+    const key = JSON.stringify([partyKey, { ...prof, spells: prof.spells ? { ...prof.spells, cooldowns: {} } : undefined }, heroStock, sheetTab, !!heroMe?.mounted, pickedSpell, heroSheets.map((h) => [h.id, h.name, h.status, h.profile.level]), game.atStore, unit?.follow]);
     if (!force && key === heroRenderKey) {
       if (hpText !== heroHpText) {
         heroHpText = hpText;
@@ -520,6 +529,16 @@ export function createHeroSheet(game: HeroSheetContext) {
       };
       tab("", "Player");
       for (const h of heroSheets.slice(0, 9)) tab(h.id, `${h.name} Lv ${h.profile.level}`, h.status === "alive" ? "" : "fallen");
+      // Companions: this hero follows you (up to 6 in your party; it goes indoors with you) or stops.
+      if (hero && unit && me) {
+        const following = unit.follow === me.id;
+        const b = document.createElement("button");
+        b.className = "hs-follow";
+        b.textContent = following ? "Stop following" : "Follow me";
+        b.title = following ? "Stay here (it stops following you)" : "It follows you at your pace, defends you and goes into buildings with you";
+        b.addEventListener("click", () => sendMessage({ type: "follow", unitIds: [hero.id], on: !following }));
+        hsTabs.append(b);
+      }
     }
     // Paper-doll: trinket / head / trinket, weapon / chest / off-hand, - / legs / -, then 4 spell slots.
     const layout: (GearSlot | null)[] = hero ? ["trinket1", "head", "trinket2", "weapon", "chest", "offhand", null, "legs", null] : ["head", "chest", "weapon", "offhand", "legs"];
@@ -604,6 +623,7 @@ export function createHeroSheet(game: HeroSheetContext) {
       if (lv > 1) el.className = "up";
       return el;
     }
+    renderParty(hero ? undefined : me, partyRecovering);
     hsStats.replaceChildren();
     for (const [label, value] of rows) {
       const l = document.createElement("span");
@@ -818,6 +838,40 @@ export function createHeroSheet(game: HeroSheetContext) {
       else setHeroSheetOpen(false);
     }
   });
+  // Companions section 2 (Player tab): knocked-out followers (Revive at a Church) and recovering ones.
+  function renderParty(me: PlayerSnapshot | undefined, recovering: ColonistSnapshot[]) {
+    const down = me?.party?.down ?? [];
+    hsParty.hidden = !down.length && !recovering.length;
+    hsParty.replaceChildren();
+    if (hsParty.hidden) return;
+    const h = document.createElement("h4");
+    h.textContent = "Your party";
+    hsParty.append(h);
+    for (const d of down) {
+      const row = document.createElement("div");
+      row.className = "hs-party-row down";
+      const txt = document.createElement("span");
+      const name = d.name.charAt(0).toUpperCase() + d.name.slice(1);
+      txt.textContent = d.church ? `${name}: knocked out, lies in the Church at (${d.church.x}, ${d.church.y})` : `${name}: knocked out, awaiting a Church (build one to revive them)`;
+      const b = document.createElement("button");
+      b.className = "econ-btn";
+      b.textContent = `Revive (${FOLLOW_REVIVE_GOLD} gold)`;
+      b.disabled = !d.church || !me?.party?.atChurch;
+      b.title = !d.church ? "No Church yet: build one" : me?.party?.atChurch ? `Revive ${name}: back on their feet at ${Math.round(FOLLOW_REVIVE_HP_MULT * 100)}% strength for a few days` : "Go to one of your Churches (inside, or beside it) to revive them";
+      b.addEventListener("click", () => {
+        b.blur();
+        sendMessage({ type: "reviveFollower", id: d.id });
+      });
+      row.append(txt, b);
+      hsParty.append(row);
+    }
+    for (const c of recovering) {
+      const row = document.createElement("div");
+      row.className = "hs-party-row";
+      row.textContent = `${unitName(c)}: Recovering, ${daysText(c.recover!)} (${Math.round(FOLLOW_REVIVE_HP_MULT * 100)}% health and damage)`;
+      hsParty.append(row);
+    }
+  }
   function syncHeroProfile(
     profile: HeroProfileSnapshot | undefined, stock: EquipmentStock | undefined, me: PlayerSnapshot | undefined, heroes?: HeroSheetSnapshot[]
   ) {

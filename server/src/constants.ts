@@ -707,6 +707,8 @@ export const CHURCH_HEAL_BONUS_PER_STEP = 0.1;
 export const TREE_RESPAWN_INTERVAL_TICKS = TICK_RATE * 8;
 export const LUMBERJACK_TREE_RADIUS = 2;
 export const LUMBERJACK_TREE_INTERVAL_TICKS = TICK_RATE * 10;
+// Trees a Lumberjack Post keeps growing around itself even when the world is over MAX_TREES (economy.ts).
+export const LUMBERJACK_TREES_GUARANTEED = 6;
 export const POST_TILE_TYPES = [
   TileType.LumberjackPost,
   TileType.FarmPlot,
@@ -952,12 +954,16 @@ export const ZONE_TILES_PER_FARM_PLOT = 4;
 export const ZONE_FALLOW_FACTOR =
   (FARM_HARVESTS_BEFORE_FALLOW * FARM_GROW_TICKS) / (FARM_HARVESTS_BEFORE_FALLOW * FARM_GROW_TICKS + FARM_FALLOW_TICKS);
 // Agriculture extras: hops grow as long as wheat and yield HOPS_PER_TILE hops (an item, straight into the stores).
-export const ZONE_CROP_GROW_TICKS: Record<CropId, number> = { wheat: FARM_GROW_TICKS, hemp: HEMP_GROW_TICKS, hops: FARM_GROW_TICKS };
+export const ZONE_CROP_GROW_TICKS: Record<CropId, number> = {
+  wheat: FARM_GROW_TICKS, hemp: HEMP_GROW_TICKS, hops: FARM_GROW_TICKS, goldenBeet: FARM_GROW_TICKS, saffron: FARM_GROW_TICKS, honeyMelon: FARM_GROW_TICKS,
+};
 // Per tile per harvest (fractions add up in the tile's pile; haulers carry whole units).
 export const ZONE_CROP_YIELD: Record<CropId, number> = {
   wheat: (FARM_YIELD_PER_HARVEST * ZONE_FALLOW_FACTOR) / ZONE_TILES_PER_FARM_PLOT,
   hemp: HEMP_YIELD_PER_HARVEST / ZONE_TILES_PER_FARM_PLOT,
   hops: HOPS_PER_TILE,
+  // Hero's garden rare crops: produce per plot tile (GARDEN.rareYield; the grade comes from the care, not the count).
+  goldenBeet: 2, saffron: 2, honeyMelon: 2,
 };
 // Work per job, in ticks at work rate 1.
 export const ZONE_TILL_TICKS = TICK_RATE * 3;
@@ -2023,8 +2029,8 @@ export const TOWN_CENTER_UPGRADE_COSTS: Cost[] = [
 // The Keep: build (level 1), then upgrade to level 2 / level 3.
 export const KEEP_COSTS: Cost[] = [
   { ...BUILD_COSTS[TileType.Keep] },
-  { wood: 90, rock: 70, iron: 40 },
-  { wood: 130, rock: 100, iron: 70, tools: 10 },
+  { wood: 45, rock: 130, iron: 40 },
+  { wood: 60, rock: 180, iron: 70, tools: 10 },
 ];
 // A new Town Center must stand at least this far (tiles) from every other one (built or queued).
 // Doubled 12 -> 24 on 2026-10-28 so settlements spread out (a 160 map still fits several).

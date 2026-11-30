@@ -18,6 +18,8 @@ import { tileIndicesOf } from "./chunks.js";
 import { pathSearchStats } from "./pathfinding.js";
 import { auditTileRegistry, chunkStateAtPixel, chunkStateOf, chunkStateSummary, pathCacheStats, resetChunkStates, setTile, updateChunkStates } from "./chunks.js";
 import { clanById, clanIdAt, clanOf, withClan } from "./clans.js";
+import { threatInfo, threatSnapshot } from "./threat.js";
+import { prowlPacks } from "./prowlers.js";
 import { auditWorld } from "./abstract.js";
 import { currentWorldSeed, dropBaseCache } from "./worldbase.js";
 import { strifeDawn, strifeStats } from "./strife.js";
@@ -29,7 +31,7 @@ import {
   TileType, type WildlifeKind, WILDLIFE_KINDS, type MobKind, HungerMark, TILE_SIZE, SIEGE_KINDS, COLONIST_ROLE,
   MOB_ROLE, type ColonistKind, type Stance, type EquipSlot, HERO_CLASSES, type HeroClass, type GearItem,
 } from "@colony/shared/protocol";
-import type { Player, RaidGroup, ResourceKey, SiteTemplateId, TileCoord } from "./types.js";
+import type { Colonist, Player, RaidGroup, ResourceKey, SiteTemplateId, TileCoord } from "./types.js";
 import { adjustRelation, applySiteTier, catchUpCampGrowth, relationOf, siteFitProblem, stampSiteTemplate, templateSize } from "./sites.js";
 import { spawnCampRaids, spawnWarband, warbandsDebug } from "./warbands.js";
 import {
@@ -61,7 +63,7 @@ import {
   workshopEffectAt, chapelHealMultAt, chapelReviveMult, hallGatherShare, heroInfirmaryHealMult, infirmaryHealRateAt, infirmaryStats, raidTheft,
   setHallGathered, spoilFood, storeroomProtectionOf, usableBedIndices,
 } from "./structures.js";
-import { applyDailyFoodConsumption, colonyHappinessParts, computeColonyHappiness } from "./colonists.js";
+import { applyDailyFoodConsumption, colonyHappinessParts, computeColonyHappiness, isCivilianKind } from "./colonists.js";
 import { agriDawn, agriDebug, setOrchardPlanted, spoilFoodAgri } from "./agri.js";
 import { debugAddPile, debugSetCropAt, debugSetCrops, updateZones, zoneCarryOf, zonesDebug, zonesSnapshotFor } from "./zones.js";
 import { updateWorkAssignments, workDebug, workTabFor } from "./work.js";
@@ -103,11 +105,88 @@ import { calendarDayNow, calendarNow, calendarSnapshot, rainingNow, setCalendar,
 import { weatherForDay } from "@colony/shared/calendar";
 import { enterInterior, exitInterior, handleInteriorExit, hostileInteriorScope, interiorDebug, setForcedInteriorVariant } from "./interiors.js";
 import { mineDebug } from "./mines.js";
+import { becomeSweethearts } from "./romance.js";
+import { followersOf } from "./followers.js";
+import { addBond as addVillageBond, addOpinion as addVillageOpinion, ensureNamedVillagers, joinHeroFight, leaveColony, resetVillageGreetings, namedVillagers, postVillageRequest, villageRequests } from "./village.js";
+import { crierPending } from "./crier.js";
+import type { VillageRequestKind } from "@colony/shared/village";
 
 export function handleTestHook(player: Player, msg: Record<string, unknown>) {
   const reply = (data: Record<string, unknown>) =>
     player.socket.send(JSON.stringify({ type: "testHookResult", op: msg.op, ...data }));
   if(msg.op==='adventure'){reply(adventurePreview(player,msg));return;}
+  // Companions (followers.ts): the sender's followers (and those inside with it), and where the hero stands.
+  if (msg.op === "followers") {
+    reply({ hero: { x: player.x, y: player.y, inside: player.interior?.key ?? null }, followers: followersOf(player).map((c) => ({ id: c.id, kind: c.kind, x: c.x, y: c.y, hp: c.hp, inside: !colonists.has(c.id) })) });
+    return;
+  }
+  // Village people: `name` names villagers now; `greet` resets the greeting cooldowns; `bond` sets ties; `sweethearts` pairs two; `opinion` {id, d, text} moves one villager's opinion; `post`
+  // {id?, kind?} posts a request (in the player's clan); `place` moves one; `join` / `leave` (below) run the join-a-fight /
+  // leave-the-colony behaviour now; then the named villagers, open requests and the crier's waiting calls and news.
+  if (msg.op === "village") {
+    const clan = player.clan ?? 0;
+    // Loose ends (LOOSE-ENDS-2026-11-30.md): `join` {id?, name?, hero?} makes a villager take up a spear beside a hero
+    // now (village.ts joinHeroFight: militia with callUp, rallied on the hero, chronicle line), skipping the trait,
+    // opinion, once-a-day and "hero in a fight" checks. `leave` {id?, name?, hero?} makes one leave the colony now
+    // (village.ts leaveColony: post becomes a vacancy, gear back, chronicle, crier news for the dusk digest).
+    // The villager: `id`, else `name` (case-insensitive), else the named adult nearest the hero. The hero: `hero`
+    // (a player id; "other" = the first other living hero of the clan, e.g. the browser's hero when a helper script
+    // sends this), else the sender.
+    const pickHero = (h: unknown): Player | undefined =>
+      h === "other" ? Array.from(players.values()).find((q) => q !== player && (q.clan ?? 0) === clan && !q.dead)
+        : typeof h === "string" ? players.get(h) : player;
+    const pickVillager = (a: { id?: unknown; name?: unknown }, near: Player, free: boolean): Colonist | undefined => {
+      if (typeof a.id === "string") return colonists.get(a.id);
+      const named = namedVillagers(clan).filter((c) => !c.person!.child && (!free || (isCivilianKind(c.kind) && !c.callUp && !c.training)));
+      if (typeof a.name === "string") return named.find((c) => c.person!.name.toLowerCase() === (a.name as string).toLowerCase());
+      return named.sort((x, y) => Math.hypot(x.x - near.x, x.y - near.y) - Math.hypot(y.x - near.x, y.y - near.y))[0];
+    };
+    let joined: Record<string, unknown> | undefined, left: Record<string, unknown> | undefined;
+    const jn = msg.join as { id?: unknown; name?: unknown; hero?: unknown } | undefined;
+    if (jn && typeof jn === "object") {
+      const h = pickHero(jn.hero);
+      const c = h ? pickVillager(jn, h, true) : undefined;
+      const u = c && h ? joinHeroFight(c, h) : null;
+      joined = u ? { id: u.id, name: u.person!.name, kind: u.kind, callUp: u.callUp, rallyX: u.rallyX, rallyY: u.rallyY, hero: h!.id }
+        : { error: !h ? "No such hero" : !c ? "No villager free to join" : `${c.person?.name ?? c.id} cannot join (child, soldier, already called up, or no Town Center)` };
+    }
+    const lv = msg.leave as { id?: unknown; name?: unknown; hero?: unknown } | undefined;
+    if (lv && typeof lv === "object") {
+      const c = pickVillager(lv, pickHero(lv.hero) ?? player, false);
+      if (c && c.person?.village && (c.clan ?? 0) === clan) {
+        left = { id: c.id, name: c.person.name, kind: c.kind };
+        leaveColony(c);
+      } else left = { error: "No such villager in your clan" };
+    }
+    if (msg.name === true) ensureNamedVillagers();
+    if (msg.greet === true) resetVillageGreetings();
+    // `bond` {a, b, d}: move the bond between two people.
+    const bd = msg.bond as { a?: unknown; b?: unknown; d?: unknown } | undefined;
+    const ba = bd && typeof bd.a === "string" ? colonists.get(bd.a) : undefined, bb = bd && typeof bd.b === "string" ? colonists.get(bd.b) : undefined;
+    if (ba && bb && typeof bd!.d === "number") addVillageBond(ba, bb, bd!.d);
+    // `sweethearts` {a, b}: make two people sweethearts now.
+    const sh = msg.sweethearts as { a?: unknown; b?: unknown } | undefined;
+    const sa = sh && typeof sh.a === "string" ? colonists.get(sh.a) : undefined, sb = sh && typeof sh.b === "string" ? colonists.get(sh.b) : undefined;
+    if (sa?.person?.village && sb?.person?.village) becomeSweethearts(sa, sb);
+    const o = msg.opinion as { id?: unknown; d?: unknown; text?: unknown } | undefined;
+    const oc = o && typeof o.id === "string" ? colonists.get(o.id) : undefined;
+    if (oc && typeof o!.d === "number") addVillageOpinion(oc, o!.d, typeof o!.text === "string" ? o!.text : "test");
+    // `place` {id, x, y}: stand a villager at a pixel point (path cleared).
+    const pl = msg.place as { id?: unknown; x?: unknown; y?: unknown } | undefined;
+    const pc0 = pl && typeof pl.id === "string" ? colonists.get(pl.id) : undefined;
+    if (pc0 && typeof pl!.x === "number" && typeof pl!.y === "number") Object.assign(pc0, { x: pl!.x, y: pl!.y, path: [], idleCooldown: 9999 });
+    const post = msg.post as { id?: unknown; kind?: unknown } | undefined;
+    const posted = post ? postVillageRequest(clan, typeof post.id === "string" ? post.id : undefined, typeof post.kind === "string" ? (post.kind as VillageRequestKind) : undefined) : undefined;
+    reply({
+      named: namedVillagers(clan).map((c) => ({ id: c.id, name: c.person!.name, kind: c.kind, x: c.x, y: c.y, ...c.person!.village! })),
+      requests: villageRequests.filter((r) => r.clan === clan),
+      ...(posted !== undefined ? { posted } : {}),
+      ...(joined ? { joined } : {}),
+      ...(left ? { left } : {}),
+      crier: crierPending(clan),
+    });
+    return;
+  }
   if (msg.op === "setCycleTick" && typeof msg.tick === "number") {
     state.cycleTick = Math.max(0, Math.floor(msg.tick));
     state.wasNight = isNightNow();
@@ -157,6 +236,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
         range: m.range,
         bodyRadius: mobBodyRadius(m),
         rolledScale: rollMobSize(m.kind, m.id),
+        captain: m.captain ?? false,
         regimentId: m.regimentId ?? null,
         raidClan: m.raidClan ?? null,
         tactic: m.tactic ?? null,
@@ -296,6 +376,10 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     const fromY = typeof msg.fromY === "number" ? msg.fromY : a?.y ?? 0;
     const killed = a ? damageWildlife(a, msg.amount, fromX, fromY, null) : false;
     reply({ found: !!a, killed });
+  } else if (msg.op === "maxTrees") {
+    // Lumberjack regrowth test: read / set the world tree cap (state.MAX_TREES).
+    if (typeof msg.value === "number") state.MAX_TREES = msg.value;
+    reply({ value: state.MAX_TREES });
   } else if (msg.op === "setTileRaw" && typeof msg.tx === "number" && typeof msg.ty === "number" && typeof msg.tile === "number") {
     // World editing for tests (forage plants next to a hut, clearing obstacles). No placement rules.
     if (inBounds(msg.tx, msg.ty)) {
@@ -370,6 +454,14 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     // Forts phase G: let the dawn timer spawn warbands in this scripted test (off by default with test hooks).
     state.testWarbandsEnabled = msg.enabled === true;
     reply({ enabled: state.testWarbandsEnabled });
+  } else if (msg.op === "setProwlers") {
+    // Difficulty scaling: let prowler packs and road ambushes spawn in this scripted test (off by default with test hooks).
+    state.testProwlersEnabled = msg.enabled === true;
+    reply({ enabled: state.testProwlersEnabled });
+  } else if (msg.op === "threat") {
+    // Difficulty scaling: the player's clan's threat snapshot and the prowler packs.
+    const clan = clanById(player.clan ?? 0);
+    reply({ threat: withClan(clan, () => threatSnapshot()), info: withClan(clan, () => threatInfo()), packs: prowlPacks() });
   } else if (msg.op === "spawnWarband") {
     // Forts phase G: {faction?: "bandit" | "orc", x0?, y0? (camp top-left), atX?, atY? (spawn tile), size?}.
     const at = typeof msg.atX === "number" && typeof msg.atY === "number" ? { x: Math.floor(msg.atX), y: Math.floor(msg.atY) } : undefined;

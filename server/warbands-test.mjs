@@ -25,6 +25,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const TILE = 32;
 const TICK = 20;
 const DAY = 11240;
+// server/src/constants.ts CAMP_RAID_SIZE_CAP.
+const CAMP_RAID_SIZE_CAP = 24;
 const T = { Wall: 1, SiteKeep: 77 };
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const TSX = [path.join(DIR, "node_modules/.bin/tsx"), path.join(DIR, "../node_modules/.bin/tsx")].find((p) => existsSync(p));
@@ -135,7 +137,13 @@ await tp(p.x, p.y);
 await ff(TICK * 2);
 b = (await bands()).find((x) => x.id === wb.id);
 const rosterN = b ? Object.values(b.roster).reduce((a, v) => a + v, 0) : 0;
-result(b && !b.materialised && b.members === 0 && rosterN === 6, `M far again: abstract (materialised ${b?.materialised}, roster ${rosterN})`);
+// Since the region world (182c4ec) streaming is on from 128 tiles: a materialised warband goes abstract exactly when its
+// chunk is COLD (WARBAND_SLEEP_TILES is the rule only on smaller maps). On this 256 map the Town Center (an anchor, at
+// the centre) keeps every chunk within CHUNK_WARM, so nothing goes COLD: the warband must keep its bodies. The COLD ->
+// abstract path itself is checked in streaming-abstract-test ("abstract again after").
+const cs = b ? await hook("chunkState", { x: b.tile.x * TILE + TILE / 2, y: b.tile.y * TILE + TILE / 2 }) : null;
+if (cs?.on && cs.at !== 0) result(b.materialised && b.members === 6, `M far again: its chunk is not COLD (state ${cs.at}, streaming), so it keeps its bodies (materialised ${b.materialised}, members ${b.members})`);
+else result(b && !b.materialised && b.members === 0 && rosterN === 6, `M far again: abstract (materialised ${b?.materialised}, roster ${rosterN}, chunk ${cs?.at})`);
 
 // ---- F: arrive and found a camp ----
 await tp(tc.x, tc.y + 2);
@@ -172,9 +180,14 @@ result(g.tier === 3 && g.garrisonMax >= 12 && g.keepMaxHp === 550, `G 12 more da
 const day = Math.floor((await hook("raidState")).cycleTick / DAY);
 let groups = [];
 for (const d of [day, day + 1]) groups.push(...(await hook("campRaids", { day: d })).groups);
-const want = 9 + Math.floor(day / 4);
+// Difficulty scaling (DIFFICULTY-2026-11-29.md): the camp raid is x the clan's raid size multiplier
+// (1 + 0.008 x threat excess, cap 2; CAMP_RAID_SIZE_CAP grows with it).
+const { info: threatNow } = await hook("threat");
+const sizeMult = Math.min(2, 1 + 0.008 * threatNow.excess);
+const campSize = (d) => Math.round(Math.min(CAMP_RAID_SIZE_CAP * sizeMult, (9 + Math.floor(d / 4)) * sizeMult));
+const want = campSize(day);
 const near = dCamp <= 140;
-result(near ? groups.some((x) => x.faction === "banditBand" && (x.size === want || x.size === 9 + Math.floor((day + 1) / 4))) : groups.length === 0,
+result(near ? groups.some((x) => x.faction === "banditBand" && (x.size === want || x.size === campSize(day + 1))) : groups.length === 0,
   `R ${near ? "raid group" : "out of range (no raid)"}: ${groups.map((x) => `${x.faction} x${x.size}`).join(", ") || "none"} (want ${want})`);
 // Out of range: a stamped Thornwick 90 tiles off, marked founded and grown to tier 3, raids instead.
 if (!near) {

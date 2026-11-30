@@ -6,6 +6,8 @@
     ".": "./src/index.ts",
     "./combatRules": "./src/combatRules.ts",
     "./protocol": "./src/protocol.ts",
+    "./crier": "./src/crier.ts",
+    "./party": "./src/party.ts",
     "./formation": "./src/formation.ts",
     "./buildings": "./src/buildings.ts",
     "./progression": "./src/progression.ts",
@@ -26,9 +28,11 @@
     "./structures": "./src/structures.ts",
     "./rooms": "./src/rooms.ts",
     "./zones": "./src/zones.ts",
+    "./cooking": "./src/cooking.ts",
     "./work": "./src/work.ts",
     "./calendar": "./src/calendar.ts",
     "./raidForecast": "./src/raidForecast.ts",
+    "./threat": "./src/threat.ts",
     "./raidWarning": "./src/raidWarning.ts",
     "./interiors": "./src/interiors.ts",
     "./animals": "./src/animals.ts",
@@ -56,6 +60,9 @@
     "./adventure": "./src/adventure.ts",
     "./stories": "./src/stories.ts",
     "./interactables": "./src/interactables.ts",
-    "./expeditions": "./src/expeditions.ts"
+    "./expeditions": "./src/expeditions.ts",
+    "./village": "./src/village.ts",
+    "./court": "./src/court.ts",
+    "./festivals": "./src/festivals.ts"
   }
 }

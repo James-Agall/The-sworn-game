@@ -1,5 +1,7 @@
 // Scripted test: knight posts fill the settlement's garrison ceiling, Town Center spacing, camp hearths.
-// Self-contained: boots its OWN 160x160 server with COLONY_TEST_HOOKS=1 on PORT (default 21610) and a
+// 80x80: since the region world (worldgen 12+, 182c4ec; camps as overgrown landmarks from worldgen 22, b37a3d0) a
+// 160 map has no loose bandit camp hearths; maps under 128 tiles still scatter the templated camps (H needs one).
+// Self-contained: boots its OWN 80x80 server with COLONY_TEST_HOOKS=1 on PORT (default 21610) and a
 // temp COLONY_SAVE_DIR, kills its process group after. Run from server/: `node camp-hearth-test.mjs`.
 //   P knight posts fill settlement 1's garrison (village life: no free knight; soldiers no longer use population, see
 //     ROADMAP "Pop cap rework") until one is refused with "Settlement 1 garrison full"; a knight-post upgrade
@@ -32,7 +34,7 @@ const TSX = [path.join(DIR, "node_modules/.bin/tsx"), path.join(DIR, "../node_mo
 const saveDir = mkdtempSync(path.join(tmpdir(), "camp-hearth-"));
 const server = spawn(TSX, ["src/index.ts"], {
   cwd: DIR,
-  env: { ...process.env, PORT: String(PORT), COLONY_WORLD_SIZE: "160", COLONY_TEST_HOOKS: "1", COLONY_SAVE_DIR: saveDir },
+  env: { ...process.env, PORT: String(PORT), COLONY_WORLD_SIZE: "80", COLONY_TEST_HOOKS: "1", COLONY_SAVE_DIR: saveDir },
   stdio: "ignore",
   detached: true,
 });

@@ -1,6 +1,8 @@
 // types.ts: Shared interfaces and type aliases for the server simulation.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
+import type { VillagerTrait } from "@colony/shared/village";
 import type { Wardrobe } from "@colony/shared/winter";
+import type { MealBuffState } from "@colony/shared/cooking";
 import type { Profession } from "@colony/shared/progression";
 import type { WorkType } from "@colony/shared/work";
 import type { HeroFamilyData, HeroSkill, PackGood, PersonalBuild } from "@colony/shared/herolife";
@@ -126,6 +128,37 @@ export interface Person {
   pinned?: boolean;
   // Winter (server/src/winter.ts): the garments this person wears (shared/src/winter.ts; missing = none, old saves).
   wardrobe?: Wardrobe;
+  // Village people (server/src/village.ts): a named villager's trait and memory of the hero (missing = not named).
+  village?: VillagerMemory;
+}
+// Village people: one named villager's opinion of its clan's hero and what moved it. Day fields are game days.
+export interface VillagerMemory {
+  trait: VillagerTrait;
+  opinion: number;
+  reasons: { d: number; text: string; day: number }[];
+  // Dawns in a row at or below VILLAGE.LEAVE_AT.
+  lowDays?: number;
+  giftDay?: number;
+  rescueDay?: number;
+  braveDay?: number;
+  braveGain?: number;
+  joinDay?: number;
+  askedDay?: number;
+  mourningUntil?: number;
+  // A thank-you greeting is due (after a rescue / a finished request).
+  thanks?: boolean;
+  // Relationships: [colonist id, bond -100..100] (friends at VILLAGE.FRIEND_AT+, rivals at RIVAL_AT-), at most
+  // VILLAGE.BOND_SLOTS; missing = none. friendNear: a friend was close at the last slow pass (colony happiness).
+  bonds?: [string, number][];
+  friendNear?: boolean;
+  // Romance (romance.ts): sweetheart's colonist id and since when; wedding day; the hero last spoke to them (a hero's
+  // spouse); dawns in a row a marriage has been at rivals' level; widowed on.
+  sweetheart?: string;
+  sweetSince?: number;
+  marriedDay?: number;
+  heroTalkDay?: number;
+  badDays?: number;
+  widowedDay?: number;
 }
 // Village life phase 3: a villager training at a unit building (becomes `kind` there when ticksLeft hits 0).
 export interface Training {
@@ -143,6 +176,15 @@ export interface Training {
 export interface Colonist {
   adventureOwner?:string;
   adventureRetreat?:boolean;
+  // Followers (followers.ts): the hero profile key this unit follows (saved; missing = not following), and a follower
+  // that fell back from a fight inside a building (not going in again until mended).
+  follow?: string;
+  followRest?: boolean;
+  // Companions section 2 (followers.ts): a follower knocked out at 0 HP (never killed): the hero profile it followed
+  // and the own Church it lies in (null: none yet). Such a unit is off the map, held in followers.ts (saved).
+  knockedOut?: { owner: string; church: { x: number; y: number } | null };
+  // A revived follower's reduced stats until cycleTick `until`: max HP `cap` (of `base`), damage x0.75 (party.ts).
+  recover?: { until: number; base: number; cap: number };
   id: string;
   kind: ColonistKind;
   person?: Person;
@@ -382,7 +424,12 @@ export interface Mob {
   // Forts phase G (warbands.ts): a member of a wandering warband on the move (warbands.ts drives it, not
   // updateMob, until the warband settles or turns to fight).
   warbandId?: string;
+  // Difficulty scaling (threat.ts): a raid / warband captain (tougher, bigger), and a roaming prowler / road
+  // ambusher (prowlers.ts; its siteId is the pack id "prowl:...", siteKind "ruin" for the leash).
+  captain?: true;
+  prowl?: ProwlKind;
 }
+export type ProwlKind = "wolves" | "bandits" | "ambush";
 // Ruins and encampments are the small scattered sites; "castleRuin" is the one Castle Ruin and
 // "miniBoss" a mini-boss pack (ROADMAP Phase 5). All share the dormant-until-provoked wake mechanic.
 // Forts phase B: "fort" = a stamped NPC fort (a SiteState in `sites`, keyed by the mobs' siteId).
@@ -1029,6 +1076,8 @@ export interface HeroLife {
   family?: HeroFamilyData;
   // Winter: the hero's worn garments (missing = none).
   wardrobe?: Wardrobe;
+  // Cooking (shared/src/cooking.ts): active meal buffs (missing = none).
+  meals?: MealBuffState[];
 }
 export interface HeroRecruit {
   id: string;

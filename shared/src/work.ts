@@ -3,6 +3,7 @@
 // best-priority job on offer (ties: nearest); station / building workers keep their post (an override) while its
 // work type is not off. Skills are the existing per-profession XP levels (progression.ts WORKER_XP_LEVELS).
 import type { Profession } from "./progression.js";
+import type { PersonCardView } from "./village.js";
 
 export const WORK_TYPES = [
   "building", "farming", "woodcutting", "mining", "hunting", "cooking", "crafting", "animals", "hauling", "fighting",
@@ -76,6 +77,8 @@ export interface WorkTabRow {
 export interface WorkTabSnapshot {
   manual: boolean;
   rows: WorkTabRow[];
+  // Village people: the person card's person (asked for with workTab.card): trait, opinion, family / friends / rivals.
+  card?: PersonCardView;
 }
 
 // ---- gap closure G3: hand-assigned workers (building panel "Assign worker", person card "Assign to...") ----

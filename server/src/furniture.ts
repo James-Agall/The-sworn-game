@@ -14,6 +14,7 @@ import {clearSight,interiorEnemiesNear,mineNodeHarvest,mineNodeLive} from './min
 import {sendTo} from './saves.js';
 import {gameDay} from './diplomacy.js';
 import {sendJournal} from './story.js';
+import {courtSeat,courtSeatRule} from './court.js';
 interface ObjectState {remaining?:number;off?:boolean;cleared?:boolean;goods?:Partial<Record<PackGood,number>>;itemTaken?:boolean}
 const objects=new Map<string,ObjectState>();
 export interface FurnitureContext {map:InteriorMap;own:boolean;hostile:boolean;siteId?:string;refresh:()=>void;work:()=>boolean}
@@ -79,6 +80,11 @@ export function useFurniture(p:Player,q:InteriorMap['props'][number],ctx:Furnitu
  }
  if(d.action==='rest'||d.action==='meal'){
   if(q.prop==='throne'&&!ctx.own&&!ctx.hostile){show('This is the lord’s seat. There are benches for visitors.');return true;}
+  // Holding court (court.ts): your own hall's high seat hears your people's disputes.
+  if(q.prop==='throne'&&ctx.own&&op!=='rest'){
+   const head=op==='rule'?courtSeatRule(p,arg)+'\n\n':'';if(op==='rule')sendJournal(p,true);
+   const v=courtSeat(p);show(head+v.text,[...v.choices.map(c=>({...choice(c.label,c.op,c.arg,c.disabled),...(c.hint?{hint:c.hint}:{})})),choice('Rest here','rest')]);return true;
+  }
   if(op==='rest'){withClan(clanOf(p),()=>handleHeroAction(p,'rest',undefined));return true;}
   if(op==='eat'){withClan(clanOf(p),()=>handleHeroAction(p,'eat',undefined));return true;}
   show(d.action==='meal'?'Set down your own provisions here. Eating uses the food you already carry or own.':'Take a quiet rest. Moving gets you back to work.',[choice(d.action==='meal'?'Eat your provisions':'Rest here',d.action==='meal'?'eat':'rest')]);return true;

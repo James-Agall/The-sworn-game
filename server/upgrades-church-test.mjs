@@ -29,6 +29,8 @@ const ABBEY_HALL = 46;
 // + 50/51 (Hunter's/Forager's Hut) and 54/55 (fruit tree, ripe/picked); berry bushes and mushrooms are walkable.
 const SOLID = new Set([...Array.from({ length: 49 }, (_, i) => i + 1).filter((t) => t !== 4), 50, 51, 54, 55]);
 const TILE = 32;
+// shared/src/trees.ts TREE_WOOD (sapling, tree, large): the wood a felled tree pays.
+const TREE_WOOD = [1, 3, 6];
 const REACH = TILE * 2.5;
 
 function connect() {
@@ -215,6 +217,15 @@ function findSite(c, avoid, minDist = 7) {
 }
 
 const usedSites = [];
+// Wild mobs (the W80 world's wanderers, POI guardians woken by the walk) near a site chip at the units whose hp the
+// (d) / (e) checks read exactly: clear the ones within r tiles first (they are not what those checks test).
+async function clearMobsNear(c, s, r = 16) {
+  for (const m of c.snap.mobs ?? []) {
+    if (Math.hypot(m.x / TILE - s.x, m.y / TILE - s.y) <= r) await c.hook("damageMob", { mobId: m.id, amount: 1e7 });
+  }
+  await sleep(100);
+}
+
 async function gotoNewSite(c, label) {
   const s = findSite(c, usedSites);
   if (!s) {
@@ -473,8 +484,10 @@ let ljSite = null;
       if (d !== 0) woodDeltas.push(d);
     }
     const runsL1 = gatheringRuns(preSnaps, ljId);
-    result(woodDeltas.length >= 2 && woodDeltas.every((d) => d === 3),
-      `(a) every wood change while only the lumberjack is working is exactly +3: ${JSON.stringify(woodDeltas)}`);
+    // Tree sizes + felling (52fb613 / 2026-11-19): a felled tree pays its TREE_WOOD (sapling 1, tree 3, large 6), so a
+    // lumberjack trip deposits one of those (LUMBERJACK_WOOD_PER_TRIP 3 only for a gather with no felled tree).
+    result(woodDeltas.length >= 2 && woodDeltas.every((d) => TREE_WOOD.includes(d)),
+      `(a) every wood change while only the lumberjack is working is one felled tree's wood (${TREE_WOOD.join("/")}): ${JSON.stringify(woodDeltas)}`);
 
     // (b) upgrade: Lumberjack Post placed ON the existing post. Re-position first (a night mob may have killed + respawned us).
     const atSite = await ensureAt(a, s);
@@ -644,15 +657,23 @@ let b = null;
     const C = { x: s.x, y: s.y - 2 };
     const pop0 = a.snap.population;
     const w0 = a.snap.wood;
+    a.snaps = [a.snap]; // the baseline w0 came from, so a change in the first recorded snapshot is seen
+    a.recordSnaps = true;
     const p = await placeExpectAt(a, C.x, C.y, T.Church, C.x, C.y);
     await sleep(150);
+    a.recordSnaps = false;
+    const churchDeltas = [];
+    for (let i = 1; i < a.snaps.length; i++) if (a.snaps[i].wood !== a.snaps[i - 1].wood) churchDeltas.push(a.snaps[i].wood - a.snaps[i - 1].wood);
     const bishop = kinds(a, "bishop")[0];
     result(p.hit.length === 1 && p.hit[0].tile === T.Church && kinds(a, "bishop").length === 1 && bishop.maxHp === 25 && bishop.hp === 25,
       `(e) Church at (${C.x},${C.y}) -> tile ${a.tileAt(C.x, C.y)}; bishops=${kinds(a, "bishop").length}, hp/maxHp=${bishop?.hp}/${bishop?.maxHp} (expected 25/25)`);
-    // A +3 lumberjack deposit can land inside the placement window, so allow w0 - 15 + 3k.
+    // A lumberjack deposit (one felled tree's wood) can land inside the placement window: the falls add up to the 15 wood
+    // cost and every rise is a deposit.
     const spent = w0 - a.snap.wood;
-    result(a.snap.population === pop0 + 1 && spent <= 15 && (15 - spent) % 3 === 0 && spent > 0,
-      `(e) Church cost 15 wood (${w0}->${a.snap.wood}) and bishop uses population (${pop0}->${a.snap.population})`);
+    const fell = -churchDeltas.filter((d) => d < 0).reduce((x, y) => x + y, 0);
+    const rose = churchDeltas.filter((d) => d > 0);
+    result(a.snap.population === pop0 + 1 && fell === 15 && rose.every((d) => TREE_WOOD.includes(d)) && spent === 15 - rose.reduce((x, y) => x + y, 0),
+      `(e) Church cost 15 wood (${w0}->${a.snap.wood}, wood changes ${JSON.stringify(churchDeltas)}) and bishop uses population (${pop0}->${a.snap.population})`);
     await sleep(1000);
     info(`(e) bishop with nobody injured: state=${byId(a, bishop.id)?.state}`);
 
@@ -665,16 +686,21 @@ let b = null;
     // Let the bishop top A up to full first (A may already be hurt by mobs), then wait for it to settle.
     const settle = Date.now();
     const mobNear = () => a.snap.mobs.some((m) => Math.hypot(m.x - a.me().x, m.y - a.me().y) < TILE * 8);
+    await clearMobsNear(a, s);
     while (Date.now() - settle < 30000) {
       const bs = byId(a, bishop.id)?.state;
       if (a.me().hp === 100 && bs === "idle" && !mobNear()) break;
       if (a.me().hp < 100 && bs === "idle") await ensureAt(a, { x: s.x, y: s.y - 1 }); // walk into heal range
       await sleep(200);
     }
-    await ensureAt(a, spot);
+    // A back on its spot and B beside it by test-hook teleport: walking there by the client tile model (SOLID = the
+    // older tile ids) sometimes sticks on the newer solid tiles / props near the map edge, leaving B ~14 tiles off and
+    // the hit never landing (flaky).
+    await a.hook("teleportPlayer", { x: spot.x * TILE + TILE / 2, y: spot.y * TILE + TILE / 2 });
+    await sleep(200);
     info(`(e) settled: A hp=${a.me().hp}, bishop state=${byId(a, bishop.id)?.state}, mobs within 8 tiles: ${mobNear()}`);
-    // B walks over; its tiles view is fresh from welcome + updates.
-    const okB = await ensureAt(b, spotB);
+    const okB = !!(await b.hook("teleportPlayer", { x: spotB.x * TILE + TILE / 2, y: spotB.y * TILE + TILE / 2 }));
+    await sleep(300);
     info(`(e) B at ${JSON.stringify(b.meTile())} (ok=${okB}), A at ${JSON.stringify(a.meTile())}; A hp=${a.me().hp}`);
     a.snaps = [];
     a.recordSnaps = true;
@@ -682,7 +708,11 @@ let b = null;
     b.send({ type: "attack" });
     await sleep(300);
     const hpHit = a.me().hp;
-    result(hpHit === hpBefore - 15, `(e) B's melee hit A (friendly fire): A hp ${hpBefore}->${hpHit}; mobs within 8 tiles: ${mobNear()}`);
+    // A player's hit is 15 x the hero's damageMult: since abb570c (2026-11-27) every player starts with a plain tier-1
+    // sword (+20%), so 18 for an unlevelled hero.
+    const heroB = await b.hook("heroState");
+    const hitWant = Math.round(15 * heroB.profile.stats.damageMult * 1000) / 1000;
+    result(Math.abs(hpBefore - hpHit - hitWant) < 0.01, `(e) B's melee hit A (friendly fire): A hp ${hpBefore}->${hpHit} (want -${hitWant}: 15 x damageMult ${heroB.profile.stats.damageMult}); mobs within 8 tiles: ${mobNear()}`);
     const since = Date.now();
     while (Date.now() - since < 15000 && a.me().hp < 100) await sleep(100);
     await sleep(1500);
@@ -774,6 +804,7 @@ let b = null;
   await waitForFreshDay(a, 20000, "(d)");
   const s = await gotoNewSite(a, "(d)");
   if (s) {
+    await clearMobsNear(a, s);
     const A = { x: s.x, y: s.y - 2 };
     const archers0 = new Set(kinds(a, "archer").map((k) => k.id));
     const w0 = a.snap.wood;

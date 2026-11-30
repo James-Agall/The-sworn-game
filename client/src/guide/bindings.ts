@@ -1,0 +1,108 @@
+// Every key and mouse binding the guide lists, in one table (the "All controls" page and each topic's Controls list
+// read it by id). Each row names the client source file and a code fragment that implements it: the guide test
+// (client/guide-test.ts) checks the fragment is still in that file, so a rebind that forgets the guide fails the test.
+// Build-tool letter / digit hotkeys are not listed here: the guide reads them live from TOOLS (client/src/tools.ts).
+// Numbers in the text come from the shared constants, so a retune shows up here by itself.
+import { COMBAT_CHARGE_TICKS, COMBAT_DODGE_COOLDOWN } from "@colony/shared/combatRules";
+import { TICK_RATE } from "@colony/shared/protocol";
+
+export type BindingContext =
+  | "general" | "camera" | "hero" | "fighting" | "hotbar" | "spells" | "building" | "army" | "interior";
+
+export const BINDING_CONTEXT_LABEL: Record<BindingContext, string> = {
+  general: "Everywhere",
+  camera: "Camera and views",
+  hero: "Hero, talking and adventure",
+  fighting: "Fighting",
+  hotbar: "Hotbar: tools and weapons",
+  spells: "Spells",
+  building: "Building and zones",
+  army: "Army and strategy view",
+  interior: "Inside buildings, caves, camps and mines",
+};
+
+export interface Binding {
+  id: string;
+  // Key chips, e.g. ["Shift", "Space"]; alternatives are separate bindings or written "F1-F4" in one chip.
+  keys: string[];
+  context: BindingContext;
+  action: string;
+  // Where the client binds it: a file under client/src and a fragment of the code that does it.
+  check: { file: string; has: string };
+}
+
+export const BINDINGS: Binding[] = [
+  // ---- everywhere ----
+  { id: "guide", keys: ["?"], context: "general", action: "Open / close this guide (Shift + / on most keyboards; also the Guide button in the top bar and on the main menu). Esc, the X or a click outside closes it", check: { file: "guide/guidePanel.ts", has: 'e.key === "?"' } },
+  { id: "esc", keys: ["Esc"], context: "general", action: "Close the top panel, menu, dialog or aim (one per press). With nothing open: put the hotbar tool and build tool away and ready a weapon", check: { file: "main.ts", has: "Esc = weapon ready" } },
+  { id: "pause", keys: ["Shift", "Space"], context: "general", action: "Pause / resume the game for everyone (also the Pause button)", check: { file: "game/timeControls.ts", has: 'e.code === "Space"' } },
+  { id: "speed", keys: ["Shift", "[ / ]"], context: "general", action: "Slower / faster game speed: 1/4, 1/2, 1x, 2x (also the speed buttons)", check: { file: "game/timeControls.ts", has: 'e.code === "BracketLeft"' } },
+  { id: "herosheet", keys: ["`"], context: "general", action: "Hero sheet: character, equipment stand, pack, armoury, family (also the Hero button, or click your hero)", check: { file: "game/heroSheet.ts", has: 'e.code === "Backquote"' } },
+  { id: "journal", keys: ["J"], context: "general", action: "Adventure journal: your adventures, objectives and notes", check: { file: "adventureJournal.ts", has: "e.key.toLowerCase()!=='j'" } },
+  { id: "craft", keys: ["Shift", "C"], context: "general", action: "Crafting panel: make tools and goods by hand (also the Craft button)", check: { file: "progressionPanel.ts", has: 'e.code !== "KeyC" || !e.shiftKey' } },
+  { id: "clickhero", keys: ["Left click", "your hero"], context: "general", action: "Open the hero sheet", check: { file: "main.ts", has: "Clicking your own hero (closer than any unit) opens the hero sheet" } },
+  { id: "perf", keys: ["P"], context: "general", action: "Show / hide the performance overlay (frame times, for reporting slowdowns)", check: { file: "perfOverlay.ts", has: "e.key==='p'" } },
+  // ---- camera ----
+  { id: "tab", keys: ["Tab"], context: "camera", action: "Toggle the bird's-eye strategy view and the close adventure view (also the Command button)", check: { file: "main.ts", has: 'e.key === "Tab"' } },
+  { id: "wheel", keys: ["Mouse wheel"], context: "camera", action: "Adventure view: nudge the close zoom. Strategy view: zoom about the cursor", check: { file: "main.ts", has: "advCam.zoomBy" } },
+  { id: "pan", keys: ["W A S D", "Arrows"], context: "camera", action: "Strategy view: pan the camera (the hero stands still). The mouse at a screen edge pans too", check: { file: "main.ts", has: "Strategy mode: WASD pans the camera" } },
+  { id: "middrag", keys: ["Middle drag"], context: "camera", action: "Strategy view: pan the camera", check: { file: "main.ts", has: "e.button === 1 && strategyCam.inStrategy" } },
+  { id: "home", keys: ["Home"], context: "camera", action: "Strategy view: centre on your hero", check: { file: "main.ts", has: 'e.key === "Home"' } },
+  { id: "minimap", keys: ["Left click", "minimap"], context: "camera", action: "Strategy view: jump the camera there (click or drag)", check: { file: "main.ts", has: "function minimapJump" } },
+  // ---- hero ----
+  { id: "move", keys: ["W A S D", "Arrows"], context: "hero", action: "Walk (adventure view). Your hero faces the way it moves, or the mouse", check: { file: "main.ts", has: 'keys.has("w")' } },
+  { id: "interact", keys: ["E"], context: "hero", action: "Interact: talk to someone near, enter / leave a building, cave, camp or mine, open a chest, pick up a stack, work a station. Hold E to gather (trees, rock, bushes)", check: { file: "herolife.ts", has: 'e.code !== "KeyE"' } },
+  { id: "enter", keys: ["Enter"], context: "hero", action: "Open the building next to you (also the Interact button on the hero bar)", check: { file: "main.ts", has: 'e.key === "Enter" && !e.shiftKey' } },
+  { id: "dialogue", keys: ["1-6"], context: "hero", action: "While talking: pick an answer. Esc says farewell and closes the talk", check: { file: "herolife.ts", has: "n <= current.choices.length" } },
+  { id: "talkclick", keys: ["Left click", "townsfolk"], context: "hero", action: "Talk to a farmer, miner, priest or herald of a town", check: { file: "main.ts", has: "sendMessage({type:'interact',npcId:person.id})" } },
+  { id: "pickup", keys: ["Left click", "ground stack"], context: "hero", action: "Pick up goods lying on the ground (when in reach)", check: { file: "main.ts", has: "type:'pickupGround'" } },
+  { id: "dismount", keys: ["X"], context: "hero", action: "Dismount while riding (otherwise X is a build hotkey, or the Normal stance with soldiers selected)", check: { file: "main.ts", has: 'action: "dismount"' } },
+  { id: "partyfollow", keys: ["Shift", "G"], context: "hero", action: "Adventure view, a small party of your soldiers / Keep heroes selected: Follow me (up to 6 follow you, even into buildings). Pressed again when they all follow: Stop following", check: { file: "main.ts", has: 'g: "followMe"' } },
+  { id: "partyhold", keys: ["Shift", "H"], context: "hero", action: "Adventure view, a small party selected: hold here", check: { file: "main.ts", has: 'h: "hold"' } },
+  { id: "partyshape", keys: ["Shift", "Q"], context: "hero", action: "Adventure view, a small party selected: change the formation shape", check: { file: "main.ts", has: 'q: "shape"' } },
+  // ---- fighting ----
+  { id: "aim", keys: ["Mouse"], context: "fighting", action: "Aim: strikes and the shield guard go the way the mouse points from your hero", check: { file: "playerCombat.ts", has: "angle=Math.atan2(dy,dx)" } },
+  { id: "light", keys: ["Space", "tap"], context: "fighting", action: "Light strike with the wielded weapon (no tool in hand)", check: { file: "playerCombat.ts", has: "e.code==='Space')release()" } },
+  { id: "heavy", keys: ["Space", "hold, release"], context: "fighting", action: `Heavy strike: hold until the ring turns gold (${COMBAT_CHARGE_TICKS / TICK_RATE} s), release to swing. Held too long, it swings by itself`, check: { file: "main.ts", has: "combatControls?.press()" } },
+  { id: "guard", keys: ["Right mouse", "hold"], context: "fighting", action: "With a shield in the off hand: guard your front (a blow from the front does 40% damage; a heavy blow breaks the guard). You walk slower while guarding. Without a shield it does nothing", check: { file: "playerCombat.ts", has: "send('guard',{on:true})" } },
+  { id: "parry", keys: ["Right mouse", "just in time"], context: "fighting", action: "Perfect block (needs a shield): raise the guard just before the blow lands. No damage, and your next strike soon after is a counterattack", check: { file: "playerCombat.ts", has: "Perfect block" } },
+  { id: "dodge", keys: ["Shift", "tap"], context: "fighting", action: `Sidestep: a short quick dash (then ${COMBAT_DODGE_COOLDOWN / TICK_RATE} s before the next). Not on horseback. Tap and release Shift without pressing another key`, check: { file: "playerCombat.ts", has: "send('dodge')" } },
+  { id: "attackbtn", keys: ["Attack button"], context: "fighting", action: "The hero bar's Attack button swings at the nearest enemy", check: { file: "../index.html", has: 'id="hb-attack"' } },
+  // ---- hotbar ----
+  { id: "tool", keys: ["1-9"], context: "hotbar", action: "Adventure view (Build panel closed): arm a tool: hoe, watering can, seed bag, scythe, axe, pickaxe, shears, milk pail, manure. The same key again puts it away; the seed bag's key switches the seed", check: { file: "herotools.ts", has: "/^Digit([1-9])$/" } },
+  { id: "usetool", keys: ["Space", "or Left click"], context: "hotbar", action: "Use the armed tool on the highlighted tile in front of you", check: { file: "main.ts", has: "heroToolsRef.ui?.useKey()" } },
+  { id: "wield", keys: ["Shift", "5-9"], context: "hotbar", action: "Wield one of your first five weapons", check: { file: "herotools.ts", has: "/^Digit([5-9])$/" } },
+  { id: "cycleweapon", keys: ["0"], context: "hotbar", action: "Cycle through your weapons", check: { file: "herotools.ts", has: 'e.code === "Digit0"' } },
+  { id: "toolwheel", keys: ["Shift", "Mouse wheel"], context: "hotbar", action: "Run through the tools, then the weapons", check: { file: "main.ts", has: "heroToolsRef.ui?.wheel(" } },
+  // ---- spells ----
+  { id: "spellkey", keys: ["Shift", "1-4"], context: "spells", action: "Cast / aim the spell in slot 1-4 (or click the slot)", check: { file: "game/spellBar.ts", has: "/^Digit([1-4])$/" } },
+  { id: "spellf", keys: ["F1-F4"], context: "spells", action: "Same as Shift+1-4", check: { file: "game/spellBar.ts", has: "/^F([1-4])$/" } },
+  { id: "spelltarget", keys: ["Left click"], context: "spells", action: "While aiming: cast on the enemy, ally or spot under the cursor. Ally spells: press the key twice to cast on yourself", check: { file: "main.ts", has: "spellAimClick(x, y)" } },
+  { id: "spellcancel", keys: ["Right click", "or Esc"], context: "spells", action: "Cancel the aim", check: { file: "game/spellBar.ts", has: 'e.key === "Escape" && spellAim' } },
+  // ---- building ----
+  { id: "place", keys: ["Right click"], context: "building", action: "Place the selected build tool (on your own building of the same kind: upgrade it)", check: { file: "main.ts", has: "const value = e.button === 2 ? currentTool : TileType.Empty" } },
+  { id: "drag", keys: ["Right drag"], context: "building", action: "Walls, windows: a line. Floors, rugs, zones: a rectangle. Rooms: a walled outline. Moat and fence: every tile you cross", check: { file: "main.ts", has: "function structDragPlan" } },
+  { id: "info", keys: ["Left click", "building"], context: "building", action: "Open its panel (workers, upgrade, repair, recipes, trade, training). A garrison building also selects its soldiers", check: { file: "main.ts", has: "openBuildingInfo(tile.tileX, tile.tileY)" } },
+  { id: "demolish", keys: ["9", "then Left click"], context: "building", action: "Demolish tool: left-click a tile you built to tear it down (asks to confirm)", check: { file: "main.ts", has: "requestDemolish([{ x: tile.tileX, y: tile.tileY }])" } },
+  { id: "rotate", keys: ["R"], context: "building", action: "Turn a 2-tile furniture piece (bed, long table, wardrobe) before placing it. Creative mode: also turns the armed blueprint", check: { file: "main.ts", has: 'e.key.toLowerCase() !== "r"' } },
+  { id: "mirror", keys: ["M"], context: "building", action: "Creative mode: mirror the armed blueprint", check: { file: "blueprints.ts", has: 'else if (k === "m")' } },
+  { id: "zoneerase", keys: ["Shift", "Right drag"], context: "building", action: "With a zone tool: erase zone tiles instead of painting", check: { file: "main.ts", has: '(plan.tile as number) === ZONE_TOOL_ERASE || e.shiftKey' } },
+  // ---- army ----
+  { id: "select", keys: ["Left click", "unit"], context: "army", action: "Select a soldier. Strategy view: its whole regiment (Alt+click: just that one, Shift+click: add)", check: { file: "main.ts", has: "wholeRegiments([unit.id])" } },
+  { id: "box", keys: ["Left drag"], context: "army", action: "Box select (strategy view: whole regiments; Alt: only the boxed units; Shift adds)", check: { file: "main.ts", has: "const picked = e.altKey ? boxed : wholeRegiments(boxed)" } },
+  { id: "order", keys: ["Right click"], context: "army", action: "With soldiers selected: move there, or attack the enemy / camp hearth / enemy banner under the cursor", check: { file: "main.ts", has: 'type: "commandMove"' } },
+  { id: "orderline", keys: ["Right drag"], context: "army", action: "Strategy view: lay the formation out along the drag, facing away from you (hold Alt on release to face the other way)", check: { file: "main.ts", has: "a drag lays out a line" } },
+  { id: "orderqueue", keys: ["Shift", "Right click"], context: "army", action: "Strategy view: queue waypoints (numbered pips)", check: { file: "main.ts", has: "queue: e.shiftKey" } },
+  { id: "ordermove", keys: ["Ctrl", "Right click"], context: "army", action: "Strategy view: attack-move (halts and fights what it meets)", check: { file: "main.ts", has: 'armed === "attackMove" || e.ctrlKey' } },
+  { id: "stance", keys: ["Z / X / E"], context: "army", action: "Soldiers selected: Defensive / Normal / Aggressive stance", check: { file: "unitVisuals.ts", has: 'z: "defensive", x: "normal", e: "aggressive"' } },
+  { id: "taskforce", keys: ["Ctrl", "1-9"], context: "army", action: "Make the selection Task Force N (nothing selected: disband it)", check: { file: "main.ts", has: 'type: "assignTaskForce"' } },
+  { id: "recall", keys: ["1-9", "or Alt + 1-9"], context: "army", action: "Strategy view: select Task Force N (tap twice to centre on it). Alt works in either view", check: { file: "main.ts", has: "recallControlGroup(slot)" } },
+  { id: "orders", keys: ["Shift", "F G H R C B"], context: "army", action: "Strategy view, soldiers selected: attack-move, follow, hold, retreat, charge, bombard (then right-click the target)", check: { file: "game/strategyView.ts", has: 'f: "attackMove", g: "follow", h: "hold", r: "retreat", c: "charge", b: "bombard"' } },
+  { id: "settings", keys: ["Shift", "T V Q"], context: "army", action: "Strategy view, soldiers selected: hold fire, skirmish, formation shape (Line / Block / Wedge / Loose)", check: { file: "game/strategyView.ts", has: 't: "holdFire", v: "skirmish", q: "shape"' } },
+  { id: "cycle", keys: ["Alt", "C"], context: "army", action: "Strategy view, cavalry selected: cycle charge (withdraw after the blow, charge again)", check: { file: "game/strategyView.ts", has: 'e.code === "KeyC" ? "cycleCharge"' } },
+  { id: "cards", keys: ["Left click", "card"], context: "army", action: "Strategy view card bar: select a regiment (Shift adds, double-click centres on it)", check: { file: "strategy/cards.ts", has: '"dblclick"' } },
+  // ---- interiors ----
+  { id: "exit", keys: ["Esc", "near the exit"], context: "interior", action: "Leave (or walk onto the mat / through the tunnel). In a mine, Esc at the tunnel goes up one level", check: { file: "interior.ts", has: "Esc near the exit mat leaves" } },
+];
+
+export const BINDING_BY_ID: ReadonlyMap<string, Binding> = new Map(BINDINGS.map((b) => [b.id, b]));

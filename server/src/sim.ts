@@ -1,4 +1,5 @@
 import {stepCompanions} from "./companions.js";
+import {stepFollowersInside} from "./followers.js";
 import { stepPlayerCombat, combatMotion } from "./playerCombat.js";
 import { updatePeacefulGuard } from "./townLife.js";
 // sim.ts: One simulation tick (stepSimulation: everything the pause freezes); index.ts's tick loop and the fastForward test hook run it.
@@ -46,6 +47,9 @@ import { updateQuests } from "./quests.js";
 import { updateWagons } from "./wagons.js";
 import { updateVassals, vassalsDawn } from "./vassals.js";
 import { spawnCampRaids, stepWarbandMobs, updateWarbands, warbandsDawn } from "./warbands.js";
+import { updateThreat } from "./threat.js";
+import { updateProwlers } from "./prowlers.js";
+import { updateCrier } from "./crier.js";
 import { updateFamily } from "./family.js";
 import { assignHomes, heirOrderNames, peopleDawn, updateAging, updateTraining, updateVillageLevy } from "./people.js";
 import { updateProspecting, updateWorkerXp } from "./progression.js";
@@ -58,6 +62,9 @@ import { stepInteriorMovement, tryEnterAtDoor, updateInteriors } from "./interio
 import { minesDawn, updateMines } from "./mines.js";
 import { updateWinter } from "./winter.js";
 import { updateGroundItems } from "./groundItems.js";
+import { updateVillage, villageDawn } from "./village.js";
+import { courtDawn, updateCourt } from "./court.js";
+import { festivalsDawn, updateFestivals } from "./festivals.js";
 
 // One simulation tick (everything the pause freezes). The testHook "fastForward" runs it in a loop.
 const HAPPINESS_EVERY_TICKS = 5;
@@ -81,6 +88,12 @@ export function stepSimulation() {
     });
     // Village life phase 2: homes, births, immigrants.
     peopleDawn();
+    // Village people: opinion drift, leaving, new requests.
+    villageDawn();
+    // Holding court: reputation fades, old moods and deaths are forgotten.
+    courtDawn();
+    // Festivals: old moods are forgotten.
+    festivalsDawn();
     // Forts phase D: settlement production / consumption and relation drift.
     settlementsDawn();
     // Forts phase F: fealty at relation 100, breakaways, tribute.
@@ -108,6 +121,16 @@ export function stepSimulation() {
 
   // Forts phase D2: settlement quests (expiry, defend results at dawn, the posting scan).
   updateQuests();
+  // Village people: greetings, avoiding / joining the hero, request progress (once a second).
+  updateVillage();
+  // Holding court: cases lapse, new cases arise every few days (once a second).
+  updateCourt();
+  // Festivals: running festivals end on time (once a second).
+  updateFestivals();
+  // Difficulty scaling: each clan's power re-read and its threat stepped (once a second).
+  updateThreat();
+  // Town crier: the dusk forecast + news digest, the dawn raid outcome, threat changes, the next waiting call.
+  updateCrier();
 
   // Clans: with several clans each clan's happiness is recomputed once a second (one map scan per clan).
   // Perf: a slow-moving score; 4 Hz is plenty (was every tick, a full map scan).
@@ -199,6 +222,8 @@ export function stepSimulation() {
   lap("brain");
   // Clans: each colonist works for (and pays from / delivers to) its own clan.
   stepCompanions();
+  // Companions: followers go in / come out with their hero, fight inside; knocked-out / recovering ones.
+  stepFollowersInside();
   for (const colonist of colonists.values()) {
     // World streaming phase 3: a far wagon convoy's units are moved by wagons.ts.
     if (colonist.ghost) continue;
@@ -226,6 +251,8 @@ export function stepSimulation() {
     updateRaidGroups(dt);
     // Forts phase G: warbands on the move (their members skip updateMob).
     stepWarbandMobs(dt);
+    // Difficulty scaling: roaming prowler packs (wander, wake, respawn) and road ambushes.
+    updateProwlers(dt);
     for (const mob of mobs.values()) {
       // World streaming phase 2: an idle free mob in a COLD chunk stands still (never on 160-512 maps).
       if (mobFrozenByStreaming(mob)) continue;

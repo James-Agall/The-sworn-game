@@ -1,4 +1,6 @@
 import {companionDowned} from "./companions.js";
+import { crierAnnounce, crierNoteLoss } from "./crier.js";
+import {followerKnockedOut} from "./followers.js";
 import { legacyMineAttackAim } from "./mines.js";
 import { queuePlayerAttack, defendPlayer, type CombatDamageSource } from "./playerCombat.js";
 import {advanceGroundApproach} from "./groundNavigation.js";
@@ -57,6 +59,7 @@ import { broadcastEvent, broadcastTileUpdate, recordFightHit } from "./net.js";
 import { clanIdAtIndex, enterClan, resetClan, townCentersOfClan } from "./clans.js";
 import { noteHostileKill } from "./diplomacy.js";
 import { noteQuestKill } from "./quests.js";
+import { noteVillageBuildingLost, noteVillageKill, noteVillagerDeath } from "./village.js";
 import { noteLevyDied } from "./vassals.js";
 import { noteRoomBlood } from "./structures.js";
 import { onHeroDeath, updateHeirChoices } from "./people.js";
@@ -245,6 +248,7 @@ export function damageMob(mob: Mob, amount: number, attackerKey?: string) {
     heroRewardsForKill(mob, attackerKey);
     noteHostileKill(mob, attackerKey);
     noteQuestKill(mob, attackerKey);
+    noteVillageKill(mob, attackerKey);
     if (mob.boss) onBossKilled(mob);
   }
 }
@@ -325,6 +329,8 @@ export function damageColonist(colonist: Colonist, amount: number) {
     return;
   }
   if(colonist.hp<=0&&companionDowned(colonist))return;
+  // Companions section 2: a party follower is knocked out (carried to a Church), never killed.
+  if(colonist.hp<=0&&followerKnockedOut(colonist))return;
   if (colonist.hp <= 0 && isSummoned(colonist)) {
     // A summoned skeleton crumbles: no grave, toast or respawn.
     summonedUntil.delete(colonist.id);
@@ -336,8 +342,14 @@ export function damageColonist(colonist: Colonist, amount: number) {
     noteRoomBlood(colonist.x, colonist.y);
     gravestones.push({ x: colonist.x, y: colonist.y, variant: Math.random() < 0.5 ? 0 : 1 });
     // Creative mode: spawned units die quietly and never respawn.
-    if (!colonist.creativeSpawned) broadcastEvent("death", colonistDeathText(colonist));
+    if (!colonist.creativeSpawned) {
+      broadcastEvent("death", colonistDeathText(colonist));
+      // Town crier: losses for the dawn raid outcome; a named villager is mourned in the dusk news.
+      crierNoteLoss(colonist.clan ?? 0);
+      if (colonist.person) crierAnnounce(colonist.clan ?? 0, "death", `${colonist.person.name} has died`, { subject: colonist.person.name, key: `death:${colonist.id}` });
+    }
     notePlayerCasualty(colonist);
+    noteVillagerDeath(colonist);
     releaseResourceReservation(colonist);
     // Siege engines are rebuilt at their workshop, never respawned.
     // Forts phase F: a vassal's levy never respawns (its garrison regrows; relation pays).
@@ -472,6 +484,8 @@ export function damageBuilding(tx: number, ty: number, amount: number) {
   // Destroyed: the same clean-up as a player demolishing it (posted workers, level, site, HP).
   const index = tileIndex(tx, ty);
   const owner = ownerAt(index);
+  // Village people: named villagers whose home / workplace / Church this was remember it.
+  if (owner === 0) noteVillageBuildingLost(tx, ty, t);
   demolishTile(tx, ty, t);
   if (owner !== 0) {
     // Forts phase A: an NPC site's wall / gate leaves walkable Rubble (a breach gap); whatever it was,

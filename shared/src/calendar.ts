@@ -45,6 +45,10 @@ export const CROP_SEASONS: Record<CropId, { from: number; to: number }> = {
   wheat: { from: 0, to: 2.5 }, // spring, summer, the first half of autumn
   hemp: { from: 1, to: 2 }, // summer
   hops: { from: 1, to: 3 }, // summer and autumn (agriculture extras)
+  // Hero's garden rare crops (FARMING-2026-11-30.md).
+  goldenBeet: { from: 0, to: 3 }, // spring to autumn
+  saffron: { from: 2, to: 3 }, // autumn
+  honeyMelon: { from: 1, to: 2 }, // summer
 };
 export const GREENHOUSE_GROWTH_MULT = 0.5;
 export function cropInSeason(crop: CropId, dayOfYear: number): boolean {

@@ -179,7 +179,13 @@ await check("strife: a COLD camp besieges a COLD settlement; 'help us' quest pos
   // settlement and one camp's keeps to the far corner (strife only reads keepX / keepY and the chunk state there).
   const sites = (await hook("sitesState")).sites;
   const town = sites.find((s) => s.faction === "human" && !s.cleared && !s.captured && !s.vassalOf);
-  const camp = sites.find((s) => (s.faction === "bandit" || s.faction === "orc") && !s.cleared && !s.captured);
+  let camp = sites.find((s) => (s.faction === "bandit" || s.faction === "orc") && !s.cleared && !s.captured);
+  // The region world (worldgen 12+; camps as overgrown landmarks from worldgen 22) generates no bandit / orc forts, so
+  // stamp one (the built-in bandit fort) on clear ground; its keep is moved to the corner below like a generated one's.
+  for (const [dx, dy] of [[60, 60], [-60, 60], [60, -60], [-60, -60], [100, 0], [0, 100], [-100, 0], [0, -100]]) {
+    if (camp) break;
+    camp = (await hook("stampSite", { template: "thornwick", dx, dy, search: 30, tier: 1 }))?.site;
+  }
   if (!town || !camp) return `no settlement (${!!town}) or camp (${!!camp}) in this world`;
   await hook("siteSet", { siteId: town.id, fields: { keepX: W - 12, keepY: W - 12 } });
   await hook("siteSet", { siteId: camp.id, fields: { keepX: W - 16, keepY: W - 16 } });

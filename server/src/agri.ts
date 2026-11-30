@@ -148,8 +148,9 @@ export function aleHappinessBonus(): number {
 
 // ---- sickness ----
 // The dawn meal of the active clan: `eaten` food units, `rawMeat` of them raw meat from the stock. Ticks the sick list,
-// makes new people sick by the day's risk and hurts every sick person. Off unless agriOn.
-export function foodSickness(eaten: number, rawMeat: number) {
+// makes new people sick by the day's risk and hurts every sick person. Off unless agriOn. `short`: the good food
+// (everything but raw meat) did not cover the meal; only then is spoiled food eaten (2026-11-29).
+export function foodSickness(eaten: number, rawMeat: number, short = true) {
   if (!agriOn()) return;
   const a = agriOf();
   const people = clanPeople(state.clan.id);
@@ -159,7 +160,7 @@ export function foodSickness(eaten: number, rawMeat: number) {
     if (left <= 0 || !alive.has(id)) delete a.sick[id];
     else a.sick[id] = left;
   }
-  const risk = foodRisk(eaten, rawMeat, a.spoiled);
+  const risk = foodRisk(eaten, rawMeat, short ? a.spoiled : 0);
   a.spoiled = 0;
   const target = Math.min(people.length, Math.round(people.length * risk));
   let sickNow = Object.keys(a.sick).length;

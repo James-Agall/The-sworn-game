@@ -1,0 +1,74 @@
+{
+ "when": "2026-11-29T10:50:51.093Z",
+ "results": [
+  {
+   "ok": true,
+   "what": "the Creative colony has a Town Center ({\"x\":80,\"y\":80,\"level\":1,\"hp\":1000})"
+  },
+  {
+   "ok": true,
+   "what": "named villagers: Piers (greedy), Quinn (devout), Una (greedy), Orla (gossip), Una (devout), Rowan (greedy), Yara (gossip), Jory (gossip), Cuthbert (devout), Cuthbert (brave), Dora (devout), Una (brave), Wat (gossip), Hal (brave), Ada (brave), Quinn (greedy)"
+  },
+  {
+   "ok": true,
+   "what": "two free villagers to work with"
+  },
+  {
+   "ok": true,
+   "what": "a hunt request is posted for Una"
+  },
+  {
+   "ok": true,
+   "what": "a greeting bubble came with the hero snapshot ([{\"id\":\"a62928e2-7f38-48bd-9b9e-b50f7f9eeb78\",\"text\":\"Well met.\"},{\"id\":\"1d994eed-d8ed-4239-b902-18c90b8e4b29\",\"text\":\"Busy, sorry.\"},{\"id\":\"bd5998c0-7ac8-4848-803a-d3d64f14ea50\",\"text\":\"Hm. Hello.\"},{\"id\":\"51a2879b-5993-4ca3-a34d-8f274a18f613\",\"text\":\"Busy, sorry.\"},{\"id\":\"a1ed3761-d3b0-4e6e-9e54-28818f61e841\",\"text\":\"Hm. Hello.\"},{\"id\":\"4a86c07c-9deb-4c18-a457-4da5b377af10\",\"text\":\"Busy, sorry.\"}])"
+  },
+  {
+   "ok": true,
+   "what": "the world draws the bubble and the \"!\" without page errors"
+  },
+  {
+   "ok": true,
+   "what": "a click on the villager opens its person card"
+  },
+  {
+   "ok": true,
+   "what": "card shows trait and opinion word: \"Quinn\\n×\\nFree villager\\nDoing now: Idle\\nNeeds warm clothes\\nWears: nothing warm\\nDevout\\nFriendly (+23)\\n+5 heard from Bram: you saved them from a wolf\\n+6 you gave them 10 gold\\n+12 you saved them from a wolf\\nSweetheart: Orla\\nFriends: Orla\\nRivals: Una\\n Building Farming Woodcutting Mining Hunting Cooking Crafting Animals\\nAssign to... Work tab\""
+  },
+  {
+   "ok": true,
+   "what": "card lists the last 3 reasons"
+  },
+  {
+   "ok": true,
+   "what": "card lists friends and rivals (Orla / Una)"
+  },
+  {
+   "ok": true,
+   "what": "card shows the sweetheart (Orla)"
+  },
+  {
+   "ok": true,
+   "what": "clicking a friend opens their card, which lists Quinn back"
+  },
+  {
+   "ok": true,
+   "what": "the request is a new lead with Accept / Decline"
+  },
+  {
+   "ok": true,
+   "what": "accepting from the journal makes it active"
+  },
+  {
+   "ok": true,
+   "what": "the active entry shows progress: \"Active\\nNew leads\\nCompleted\\nAll\\nUna: drive off the beasts and raiders\\nIn progress · 0/3 killed; 3 days left\\n\\n\\\"Things prowl too close to the village at night. Kill 3 of them near the Town Center and I'll sleep easier.\\\"\\n\\nKill 3 hostile beasts or raiders within 30 tiles of the Town Center.\\n\\nReward: 25 g\""
+  },
+  {
+   "ok": true,
+   "what": "the tracker shows the request: \"Una: drive off the beasts and raiders\\n0/3 killed; 3 days left\\n\\nKill 3 hostile beasts or raiders within 30 tiles of the Town Center.\\n\\n4 tiles N\\nJournal (J)Untrack\""
+  },
+  {
+   "ok": true,
+   "what": "no page errors ([])"
+  }
+ ],
+ "pageErrors": []
+}
