@@ -1825,3 +1825,12 @@ Automated browser check: `node client/interior-smoke.mjs --out <scratch>`.
 3. Inspect the enlarged sword grip: handle through the closed hand, fingers/knuckles in front, pommel behind and guard in front of the fist.
 4. Compare the game-size master with the hunter and militia in `master-idle-ingame.png`; judge head/body proportions, outline and readability.
 5. Approve or request changes to THIS complete idle drawing before animations or piece separation. Current previews have not been replaced with it.
+
+
+### Paper-doll hero — approved pixel finish, first motion draft (2026-11-30)
+
+1. Open `/paper-doll-master-animation.html` in an existing private preview, or exported `outputs/paper-doll/approved-master-animation/review.html` directly.
+2. Play Walk: compare body and head size against the approved idle; check opposite leg exchange, smooth looping and foot sliding.
+3. Play Attack: six distinct poses should prepare, raise, swing, contact, follow through and settle. Watch the wrist/handle and neck throughout; neither should detach.
+4. Play Hurt: brief crimson-marked recoil then return to approved idle. All poses retain sword and shield.
+5. Scrub 0–11 at 4x and game scale. Keep the approved coarse pixel finish; request targeted fixes to any specific pose before layers, armour or mounts.

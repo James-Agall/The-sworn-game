@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "approvedOn": "2026-11-30",
+  "userStatement": "this looks good i prefer how pixilated this is",
+  "scope": "Complete idle master and its displayed pixel density/finish. The new motion poses are not yet approved.",
+  "approvedReference": "art-sources/paper-doll/master/approved-pixel-finish.png",
+  "approvedMaster": "art-sources/paper-doll/master/idle-sword-shield-v1.png",
+  "logicalBodyHeight": 89,
+  "display": "nearest-neighbour at integer zoom; one initial normalization only",
+  "headAndBody": "Keep painted together until motion has been reviewed."
+}

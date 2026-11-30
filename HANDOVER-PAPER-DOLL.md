@@ -451,3 +451,19 @@ James also rejected v2. Pixel overlap and matching skin colours did not establis
 8. Next: James reviews the complete idle pose, especially the head/collar silhouette and knuckles/thumb/handle/guard relationship. Only after approval build four walk and six weapon-specific attack poses plus recoil, then author fitted layers against the locked template. Do not freeze the old H0 skull or generate armour/mounted batches now.
 
 No live deployment, renderer changes, other worktrees, saves, merge or push.
+
+
+## 17. Approved pixel finish and first motion draft — Codex, 2026-11-30
+
+James approved the complete idle and its coarse display: “this looks good i prefer how pixilated this is”. This approves the idle/style, not the rejected detached-head H0 or all future animation frames.
+
+1. Saved `art-sources/paper-doll/master/approved-pixel-finish.png` and `approval.json`; updated the master status and `docs/paper-doll/PIXEL-STYLE.md`. Native standing density is 89 logical pixels; after the first normalization, enlarged display uses nearest-neighbour pixels. Keep the simpler texture and modest head of this master.
+2. Built-in image generation made ONE 4x3 sheet of complete equipped poses: `sword-shield-12-v1.png`, exact prompt beside it. The canonical animation keeps the approved idle unchanged as pose 0; generated duplicate idle 0 is unused. Poses 1–4 walk, 5–10 sword attack, 11 crimson-marked recoil.
+3. `node scripts/paper-doll-master-animation.mjs` slices the sheet, applies one uniform scale based on median walking-body height (288 source pixels -> 89 logical pixels), translates by trouser-region centre and ground y163, and writes `client/public/paper-doll/master/animation/`. It does not individually stretch poses or separate any body/equipment pieces.
+4. Transparent atlas is 3072x240, twelve 256x240 cells; individual cells plus animation.json include indices/timing/measurements. Head, neck, gripping hand, blade and shield are still painted together. Physical crouch/step changes remain; source anatomy consistency is a human art gate.
+5. Private page `/paper-doll-master-animation.html` and the self-contained Windows export `outputs/paper-doll/approved-master-animation/review.html` show animation versus the unchanged approved idle, both enlarged with nearest-neighbour pixels, plus game scale.
+6. Contact sheet: `docs/paper-doll/sheets/approved-master-animation-contact.png`. Animated PNG: `approved-master-motion.png`, columns Walk / Attack / Hurt. Its 48 full replacement frames preserve colour and alpha; no GIF colour quantisation.
+7. Verification: approved idle cell is byte-identical; all twelve cells have genuine transparency and uncut margins; common scale and ground checked; all APNG chunk CRCs, sequence numbers, frame dimensions, timing and decompressed scanline lengths checked. Client type check passes. Codex inspected the contact sheet and a headless screenshot of the review page; James still reviews movement.
+8. Next gate: review gait, sliding, consistent body/head sizes and the six-phase sword motion before equipment separation or more weapons/armour/mounted batches. This is a motion draft, not a final production animation set or an approved template.
+
+No live deployment, runtime hero changes, saves, other worktree edits, merge or push. Old attachment demos remain rejected experiments.

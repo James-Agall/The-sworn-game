@@ -1,0 +1,346 @@
+{
+  "version": 1,
+  "status": "draft animation of approved complete master",
+  "cell": [
+    256,
+    240
+  ],
+  "ground": [
+    120,
+    163
+  ],
+  "logicalStandingHeight": 89,
+  "source": "art-sources/paper-doll/master/sword-shield-12-v1.png",
+  "approvedMaster": "../idle.png",
+  "approvedPixelFinish": "art-sources/paper-doll/master/approved-pixel-finish.png",
+  "pixelPolicy": "One source normalization at master density, then nearest-neighbour display; no added texture, tint or detached pieces.",
+  "registration": "One uniform scale for the eleven generated poses, based on median walking-body height. Translation only per pose. Frame zero remains the byte-identical approved master.",
+  "clips": {
+    "idle": {
+      "frames": [
+        0
+      ],
+      "ms": [
+        800
+      ]
+    },
+    "walk": {
+      "frames": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "ms": [
+        160,
+        160,
+        160,
+        160
+      ]
+    },
+    "attack": {
+      "frames": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        0
+      ],
+      "ms": [
+        110,
+        100,
+        70,
+        60,
+        90,
+        140,
+        230
+      ]
+    },
+    "hurt": {
+      "frames": [
+        0,
+        11,
+        0
+      ],
+      "ms": [
+        350,
+        250,
+        450
+      ]
+    }
+  },
+  "metrics": [
+    {
+      "frame": 0,
+      "approvedMaster": true,
+      "groundY": 163
+    },
+    {
+      "frame": 1,
+      "sourceBounds": {
+        "x": 106,
+        "y": 42,
+        "w": 172,
+        "h": 287,
+        "transparent": 92345
+      },
+      "trouserMedianX": 193,
+      "scale": 0.3090277777777778,
+      "translation": [
+        93,
+        75
+      ],
+      "registeredBounds": {
+        "x": 93,
+        "y": 75,
+        "w": 53,
+        "h": 89,
+        "transparent": 57861
+      },
+      "groundY": 163
+    },
+    {
+      "frame": 2,
+      "sourceBounds": {
+        "x": 112,
+        "y": 33,
+        "w": 159,
+        "h": 292,
+        "transparent": 97800
+      },
+      "trouserMedianX": 181,
+      "scale": 0.3090277777777778,
+      "translation": [
+        99,
+        74
+      ],
+      "registeredBounds": {
+        "x": 99,
+        "y": 74,
+        "w": 49,
+        "h": 90,
+        "transparent": 58400
+      },
+      "groundY": 163
+    },
+    {
+      "frame": 3,
+      "sourceBounds": {
+        "x": 106,
+        "y": 47,
+        "w": 179,
+        "h": 282,
+        "transparent": 95910
+      },
+      "trouserMedianX": 194,
+      "scale": 0.3090277777777778,
+      "translation": [
+        93,
+        77
+      ],
+      "registeredBounds": {
+        "x": 93,
+        "y": 77,
+        "w": 55,
+        "h": 87,
+        "transparent": 58186
+      },
+      "groundY": 163
+    },
+    {
+      "frame": 4,
+      "sourceBounds": {
+        "x": 122,
+        "y": 33,
+        "w": 153,
+        "h": 289,
+        "transparent": 96132
+      },
+      "trouserMedianX": 189,
+      "scale": 0.3090277777777778,
+      "translation": [
+        99,
+        75
+      ],
+      "registeredBounds": {
+        "x": 99,
+        "y": 75,
+        "w": 47,
+        "h": 89,
+        "transparent": 58362
+      },
+      "groundY": 163
+    },
+    {
+      "frame": 5,
+      "sourceBounds": {
+        "x": 90,
+        "y": 51,
+        "w": 181,
+        "h": 271,
+        "transparent": 91688
+      },
+      "trouserMedianX": 177,
+      "scale": 0.3090277777777778,
+      "translation": [
+        93,
+        80
+      ],
+      "registeredBounds": {
+        "x": 93,
+        "y": 80,
+        "w": 56,
+        "h": 84,
+        "transparent": 57846
+      },
+      "groundY": 163
+    },
+    {
+      "frame": 6,
+      "sourceBounds": {
+        "x": 62,
+        "y": 23,
+        "w": 208,
+        "h": 299,
+        "transparent": 87003
+      },
+      "trouserMedianX": 159,
+      "scale": 0.3090277777777778,
+      "translation": [
+        90,
+        72
+      ],
+      "registeredBounds": {
+        "x": 90,
+        "y": 72,
+        "w": 64,
+        "h": 92,
+        "transparent": 57327
+      },
+      "groundY": 163
+    },
+    {
+      "frame": 7,
+      "sourceBounds": {
+        "x": 68,
+        "y": 39,
+        "w": 215,
+        "h": 283,
+        "transparent": 91521
+      },
+      "trouserMedianX": 177,
+      "scale": 0.3090277777777778,
+      "translation": [
+        86,
+        77
+      ],
+      "registeredBounds": {
+        "x": 86,
+        "y": 77,
+        "w": 66,
+        "h": 87,
+        "transparent": 57787
+      },
+      "groundY": 163
+    },
+    {
+      "frame": 8,
+      "sourceBounds": {
+        "x": 78,
+        "y": 45,
+        "w": 244,
+        "h": 279,
+        "transparent": 91858
+      },
+      "trouserMedianX": 167,
+      "scale": 0.3090277777777778,
+      "translation": [
+        92,
+        78
+      ],
+      "registeredBounds": {
+        "x": 92,
+        "y": 78,
+        "w": 75,
+        "h": 86,
+        "transparent": 57908
+      },
+      "groundY": 163
+    },
+    {
+      "frame": 9,
+      "sourceBounds": {
+        "x": 74,
+        "y": 54,
+        "w": 219,
+        "h": 270,
+        "transparent": 93348
+      },
+      "trouserMedianX": 166,
+      "scale": 0.3090277777777778,
+      "translation": [
+        92,
+        81
+      ],
+      "registeredBounds": {
+        "x": 92,
+        "y": 81,
+        "w": 68,
+        "h": 83,
+        "transparent": 57932
+      },
+      "groundY": 163
+    },
+    {
+      "frame": 10,
+      "sourceBounds": {
+        "x": 103,
+        "y": 44,
+        "w": 166,
+        "h": 286,
+        "transparent": 91466
+      },
+      "trouserMedianX": 168,
+      "scale": 0.3090277777777778,
+      "translation": [
+        100,
+        76
+      ],
+      "registeredBounds": {
+        "x": 100,
+        "y": 76,
+        "w": 51,
+        "h": 88,
+        "transparent": 57907
+      },
+      "groundY": 163
+    },
+    {
+      "frame": 11,
+      "sourceBounds": {
+        "x": 86,
+        "y": 53,
+        "w": 182,
+        "h": 276,
+        "transparent": 89737
+      },
+      "trouserMedianX": 192,
+      "scale": 0.3090277777777778,
+      "translation": [
+        87,
+        79
+      ],
+      "registeredBounds": {
+        "x": 87,
+        "y": 79,
+        "w": 56,
+        "h": 85,
+        "transparent": 57718
+      },
+      "groundY": 163
+    }
+  ],
+  "notes": "Head, neck, sword grip and shield stay painted together. This is animation artwork for review; no separated equipment, no armour/mounted variants, no live integration."
+}

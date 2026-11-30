@@ -1,0 +1,8 @@
+# Approved hero pixel style
+
+1. James approved the complete idle master on 2026-11-30: “this looks good i prefer how pixilated this is”. Keep `art-sources/paper-doll/master/approved-pixel-finish.png` as the visual style reference, plus the transparent approved idle.
+2. The approved master is 89 logical pixels from hair to soles inside a 256x240 transparent cell. Display enlargements use nearest-neighbour sampling and integer zoom. Do not add finer armour/weapon texture just because a generated source is large.
+3. Normalize the whole drawing once. Head, neck, hand, sword and shield stay together. Do not return to the rejected detached-head overlays, broad skin snapping or circular finger patches.
+4. Match the warm outline, compact shading clusters, modest head size, plain linen/leather/iron and connected neck/collar and gripping hand of the approved master. No new tint, gold ornamentation or portrait-style face.
+5. Current animation draft has the approved idle unchanged, four walk poses, six sword-attack poses and a crimson-marked recoil. One common normalization scale is used for all eleven generated poses; translation centres the trousers and aligns ground y=163. Genuine crouch/step changes are retained rather than independently stretching poses.
+6. The motion draft still needs visual review for gait, sliding, grip, proportions and pixel consistency. Approval of the idle/style is not approval of every generated frame. No armour/mounted batches or piece separation until that review.
