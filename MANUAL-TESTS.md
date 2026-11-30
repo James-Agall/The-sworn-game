@@ -1843,3 +1843,12 @@ Automated browser check: `node client/interior-smoke.mjs --out <scratch>`.
 3. Play Walk and Attack; scrub 0–11. In pose 6 the raised sleeve must stay in front; in pose 8 the foreground arm hides most of the vest. No leather should paint over skin, shield or sword.
 4. Select Armour: None. The fitted panel must exactly return to the original drawing. Restore Leather jerkin; mirror left and compare both game-scale views.
 5. Play Hurt: crimson marks remain over the leather. Inspect the 4x and game-size contact sheets before accepting this draft. Mounted states and other gear remain later work.
+
+
+### Paper-doll hero — sword and axe only (2026-11-30)
+
+1. Open `/paper-doll-weapons.html` privately or `outputs/paper-doll/weapon-swap/review.html` directly. This supersedes the rejected armour fitting review.
+2. Inspect the default sword and axe before adjusting anything. The handle should pass through the closed fist, with pommel/butt to the left and guard/haft visible to the right.
+3. Use the 10x grip and game-size view. Toggle Fingers over handle to inspect the actual overlap. No head, body, shield or clothing should move between item changes.
+4. Select each weapon; adjust angle, size, left/right and up/down. Only that item's settings should change. Reset selected restores its default; Face left mirrors the whole composition.
+5. Save fit downloads the chosen settings. This is a single idle-pose experiment: judge the visual attachment before any animation or armour plan.

@@ -9,4 +9,4 @@
 
 7. James approved the reviewed sword-and-shield motion on 2026-11-30: “sure this is fine”. The exact approved atlas hash is recorded in approval.json; the build only retains approved status while that hash matches. Further equipment must preserve this reference.
 
-8. First fitted armour draft: one plain 21x19 leather chest piece, fitted to the approved twelve poses with collar/arm/gear occlusion. Keep shading broad and simple; review `/paper-doll-fitted.html` before expanding the set.
+8. James rejected the first fitted leather armour draft. Do not expand it into more armour. The next review is the smaller sword-and-axe attachment experiment, `/paper-doll-weapons.html`, on one intact weapon-ready idle drawing.

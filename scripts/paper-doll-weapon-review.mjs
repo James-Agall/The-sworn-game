@@ -1,0 +1,10 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+const root=fileURLToPath(new URL('..',import.meta.url)),dir=root+'client/public/paper-doll/weapon-swap/';
+const template=JSON.parse(readFileSync(dir+'template.json'));
+const image=name=>'data:image/png;base64,'+readFileSync(dir+name+'.png').toString('base64');
+const data={template,images:{body:image('body'),hand:image('hand-foreground'),sword:image('sword-piece'),axe:image('axe-piece')}};
+const compositor=readFileSync(root+'scripts/lib/paper-doll-weapon-swap.mjs','utf8').replace('export function','function');
+const html=readFileSync(root+'scripts/templates/paper-doll-weapons.html','utf8').replace('__COMPOSITOR__',compositor).replace('__DATA__',JSON.stringify(data));
+writeFileSync(root+'client/public/paper-doll-weapons.html',html);
+console.log('Built standalone sword and axe adjustment review.');

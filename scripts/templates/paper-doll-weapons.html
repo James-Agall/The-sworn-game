@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Sword and axe · attachment experiment</title>
+<style>
+  body{font:16px system-ui;margin:24px;background:#25291f;color:#f3ead5}
+  p{max-width:900px;line-height:1.5}button,select,input{font:inherit;margin:5px;padding:6px}
+  main,.controls{display:flex;gap:20px;flex-wrap:wrap}figure{margin:8px 0}
+  canvas{display:block;background:#6f8d4e;image-rendering:pixelated;max-width:100%;height:auto}
+  label{display:inline-block}figcaption{margin:7px 0}.sliders{max-width:920px;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+  .selected{outline:2px solid #e1c27a}output{display:block;margin:12px 0}
+</style>
+<h1>Sword and axe · one-pose test</h1>
+<p>Both weapons use the same complete hero and the same fist. Select a weapon to adjust its fit. The fingers sit in front of the handle. Judge the default fit first, then explore how far it can move before the wrist looks wrong.</p>
+<div class="controls">
+  <label>Adjust <select id="weapon"><option value="sword">Sword</option><option value="axe">Axe</option></select></label>
+  <label><input id="mirror" type="checkbox"> Face left</label>
+  <label><input id="guide" type="checkbox"> Show grip point</label>
+  <label><input id="fingers" type="checkbox" checked> Fingers over handle</label>
+  <button id="reset">Reset selected</button><button id="save">Save fit</button>
+</div>
+<div class="sliders">
+  <label>Angle <input id="angle" type="range" min="-10" max="40" step="1"><span id="angleValue"></span></label>
+  <label>Size <input id="scale" type="range" min="0.8" max="1.2" step="0.025"><span id="scaleValue"></span></label>
+  <label>Grip left / right <input id="x" type="range" min="102.5" max="106.5" step="0.25"><span id="xValue"></span></label>
+  <label>Grip up / down <input id="y" type="range" min="128" max="132" step="0.25"><span id="yValue"></span></label>
+</div>
+<output id="status">Loading artwork…</output>
+<main>
+  <figure><canvas id="sword" width="384" height="480"></canvas><figcaption>Sword · 4×</figcaption></figure>
+  <figure><canvas id="axe" width="384" height="480"></canvas><figcaption>Axe · 4×</figcaption></figure>
+  <figure><canvas id="grip" width="480" height="320"></canvas><figcaption>Selected hand and handle · 10×</figcaption><canvas id="tiny" width="216" height="204"></canvas><figcaption>Selected weapon · game scale enlarged 3×</figcaption></figure>
+</main>
+<p>This is one still pose. Turning the weapon does not turn the wrist or bend the elbow. Walk and attack would need their own fitted hand positions and weapon angles; larger perspective changes need different weapon views. No armour or head layers are involved here.</p>
+<script type="module">
+__COMPOSITOR__
+const data=__DATA__;
+const $=id=>document.getElementById(id),images={};
+let settings=structuredClone(data.template.settings),ready=false;
+function pixels(src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const ctx=c.getContext('2d');ctx.drawImage(im,0,0);const d=ctx.getImageData(0,0,c.width,c.height);resolve({w:c.width,h:c.height,data:d.data});};im.onerror=reject;im.src=src;});}
+function asCanvas(im){const c=document.createElement('canvas');c.width=im.w;c.height=im.h;c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(im.data),im.w,im.h),0,0);return c;}
+function display(id,source,rect,zoom) {
+  const c=$(id),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.imageSmoothingEnabled=false;
+  ctx.save();if($('mirror').checked){ctx.translate(c.width,0);ctx.scale(-1,1);}
+  ctx.drawImage(source,...rect,0,0,rect[2]*zoom,rect[3]*zoom);ctx.restore();
+}
+function render(){
+  if(!ready)return;
+  const selected=$('weapon').value;
+  for(const name of ['sword','axe']) {
+    const weapon={image:images[name],pivot:data.template.weapons[name].pivot};
+    const hand=$('fingers').checked?images.hand:{...images.hand,data:new Uint8Array(images.hand.data.length)};
+    const composed=placeWeapon(images.body,weapon,settings[name],hand),canvas=asCanvas(composed);
+    display(name,canvas,[72,44,96,120],4);$(name).classList.toggle('selected',name===selected);
+    if($('guide').checked){const ctx=$(name).getContext('2d'),s=settings[name];let x=(s.x-72)*4;if($('mirror').checked)x=384-x;const y=(s.y-44)*4;ctx.strokeStyle='#ffe259';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-7,y);ctx.lineTo(x+7,y);ctx.moveTo(x,y-7);ctx.lineTo(x,y+7);ctx.stroke();}
+    if(name===selected){display('grip',canvas,[92,118,48,32],10);const small=document.createElement('canvas');small.width=72;small.height=68;small.getContext('2d').drawImage(canvas,0,0,72,68);display('tiny',small,[0,0,72,68],3);}
+  }
+  for(const key of ['x','y','angle','scale'])$(key+'Value').textContent=key==='angle'?settings[selected][key]+'°':key==='scale'?Math.round(settings[selected][key]*100)+'%':(settings[selected][key]-data.template.settings[selected][key]).toFixed(2)+'px';
+  $('status').textContent=selected[0].toUpperCase()+selected.slice(1)+' selected · same body and fist · '+($('fingers').checked?'fingers cover handle':'weapon drawn over fingers');
+}
+function sync(){for(const key of ['x','y','angle','scale'])$(key).value=settings[$('weapon').value][key];render();}
+for(const key of ['x','y','angle','scale'])$(key).oninput=()=>{settings[$('weapon').value][key]=+$(key).value;render();};
+$('weapon').onchange=sync;
+for(const key of ['mirror','guide','fingers'])$(key).onchange=render;
+$('reset').onclick=()=>{const name=$('weapon').value;settings[name]=structuredClone(data.template.settings[name]);sync();};
+$('save').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify({version:1,draft:true,scope:'one idle pose',settings},null,2)],{type:'application/json'}));a.href=url;a.download='weapon-idle-fit.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+Promise.all(Object.entries(data.images).map(async([key,src])=>{images[key]=await pixels(src);})).then(()=>{ready=true;sync();}).catch(()=>{$('status').textContent='Could not load artwork. Rebuild this review.';});
+</script>
+</html>
