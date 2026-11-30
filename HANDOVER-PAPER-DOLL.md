@@ -35,7 +35,7 @@ belt line spread up to 8.5 px, head centre spread up to 14.1 px, worst body over
 | 2026-11-30 | Helmets are a SEPARATE layer, drawn without a head. All heads, hair and helmets fit ONE standard skull (R4) | James |
 | 2026-11-30 | Plan only for now. ChatGPT / Codex do most of the work: ChatGPT generates the sprites, Codex builds the code | James |
 | 2026-11-30 | Heads are drawn BALD; hair is its own piece and layer | this doc (fixes plan 4.2) |
-| 2026-11-30 | Heads, hair, helmets and chest pieces are painted ON a flat cyan #00FFFF mannequin (R4 skull, R6 torso) that the intake keys out. This gives exact registration for free. The finished helmet piece still has no head in it | this doc: James to confirm (open question 1) |
+| 2026-11-30 | Heads, hair, helmets and chest pieces are painted ON a flat cyan #00FFFF mannequin (R4 skull, R6 torso) that the intake keys out. This gives exact registration for free. The finished helmet piece still has no head in it | James 2026-11-30: confirmed (section 10) |
 
 ## 3. Current repo state
 
@@ -43,7 +43,7 @@ belt line spread up to 8.5 px, head centre spread up to 14.1 px, worst body over
 |---|---|
 | branch `paper-doll` | 1 commit on top of `81ea751` (which is in `play-build`): `ebe8f48` "WIP paper-doll step 1 (stopped by James)". `play-build` is 39 commits ahead; rebase or merge `play-build` in before P7 (runtime) |
 | other worktrees | `the-sworn-game` (play-build), `-village` (festivals: another agent is working there NOW), `-combat`, `-cull`, `-lab` (sprite-lab), `-spawn`, plus agent worktrees. Do not touch any of them |
-| Sprite Lab | lives on branch `sprite-lab` (`tools/sprite-lab/`, worktree `the-sworn-game-lab`), NOT merged into play-build or paper-doll. See open question 3 |
+| Sprite Lab | lives on branch `sprite-lab` (`tools/sprite-lab/`, worktree `the-sworn-game-lab`), NOT merged into play-build or paper-doll. Not used: Pieces view goes in paper-doll.html (section 10) |
 | runtime hero art | `client/public/sprites/hero-npc/armour-<0..3>-<foot|mounted>.png`, 10 cols x 7 rows of 256x240 cells. Loaded and drawn by `client/src/npcHero.ts` |
 
 ### What is in WIP commit ebe8f48
