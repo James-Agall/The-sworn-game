@@ -85,16 +85,26 @@ await hook("peopleState", { spawn: 20 });
 await hook("setCycleTick", { tick: TICK * 5 });
 
 let st = null;
-// World-gen forts / ruins crowd the map now: try a ring of spots 40-70 tiles out (nearest first) until one fits.
+// The trade partner: since the region world (worldgen 12+, 182c4ec) a 256 map is region cities (human settlements)
+// over most of its ground and no stamped human fort template fits anywhere (hearthmoor / ironhold / riverwatch need
+// 25-39 tiles: "on another fort's grounds" at every spot). So: the nearest standing world-gen human settlement 40+
+// tiles from the Town Center; failing that (an older generator), stamp a Hearthmoor on a ring 70-90 tiles out.
+{
+  const tc0 = c.snap.townCenters[0];
+  const towns = (await hook("sitesState")).sites
+    .filter((x) => x.faction === "human" && !x.cleared && !x.captured && !x.vassalOf && Math.hypot(x.keepX - tc0.x, x.keepY - tc0.y) >= 40)
+    .sort((a, b) => Math.hypot(a.keepX - tc0.x, a.keepY - tc0.y) - Math.hypot(b.keepX - tc0.x, b.keepY - tc0.y));
+  if (towns.length) st = { site: towns[0] };
+}
 const spots = [];
 for (let dx = -90; dx <= 90; dx += 10) for (let dy = -90; dy <= 90; dy += 10) if (Math.hypot(dx, dy) >= 70 && Math.hypot(dx, dy) <= 90) spots.push([dx, dy]);
 spots.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
-for (const [dx, dy] of spots) {
+for (const [dx, dy] of st?.site ? [] : spots) {
   st = await hook("stampSite", { template: "hearthmoor", dx, dy, search: 40 });
   if (st?.site) break;
 }
 const site = st?.site;
-result(!!site, `stamped ${site?.name ?? st?.problem}`);
+result(!!site, `trade partner ${site?.name ?? st?.problem}`);
 if (!site) process.exit(1);
 const sid = site.id;
 await tp(site.keepX, site.keepY + 2);
