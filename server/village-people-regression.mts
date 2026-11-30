@@ -147,6 +147,18 @@ hero.x = r1.x + TILE_SIZE; hero.y = r1.y;
 tickSecond();
 const thanks = V.villageBubblesFor(hero).find((b) => b.id === r1.id);
 ok(!!thanks && /thank|owe|bless|forget/i.test(thanks.text) && !r1.person!.village!.thanks, `C: passing by, they thank you: "${thanks?.text}"`);
+// Greeting timing (James 2026-11-30: keep 60 s cooldown / 4 s bubble; LOOSE-ENDS-2026-11-30.md). The client shows a
+// bubble only while the snapshot carries it, so the server's expiry is the bubble's length.
+ok(VILLAGE.GREET_COOLDOWN_SECONDS === 60 && VILLAGE.BUBBLE_SECONDS === 4, "C: greeting cooldown 60 s, bubble 4 s");
+const greetAt = state.cycleTick, bubbleOf = () => V.villageBubblesFor(hero).find((b) => b.id === r1.id);
+while (state.cycleTick < greetAt + (VILLAGE.BUBBLE_SECONDS - 1) * TICK_RATE) tickSecond();
+ok(!!bubbleOf(), `C: the bubble still shows after ${VILLAGE.BUBBLE_SECONDS - 1} s`);
+tickSecond();
+ok(!bubbleOf(), `C: the bubble is gone after ${VILLAGE.BUBBLE_SECONDS} s`);
+while (state.cycleTick < greetAt + (VILLAGE.GREET_COOLDOWN_SECONDS - 1) * TICK_RATE) tickSecond();
+ok(!bubbleOf(), `C: no new greeting before ${VILLAGE.GREET_COOLDOWN_SECONDS} s with the hero standing by`);
+tickSecond();
+ok(!!bubbleOf(), `C: greeted again at ${VILLAGE.GREET_COOLDOWN_SECONDS} s`);
 
 // ---- D: losses ----
 freshWorld();

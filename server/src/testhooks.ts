@@ -31,7 +31,7 @@ import {
   TileType, type WildlifeKind, WILDLIFE_KINDS, type MobKind, HungerMark, TILE_SIZE, SIEGE_KINDS, COLONIST_ROLE,
   MOB_ROLE, type ColonistKind, type Stance, type EquipSlot, HERO_CLASSES, type HeroClass, type GearItem,
 } from "@colony/shared/protocol";
-import type { Player, RaidGroup, ResourceKey, SiteTemplateId, TileCoord } from "./types.js";
+import type { Colonist, Player, RaidGroup, ResourceKey, SiteTemplateId, TileCoord } from "./types.js";
 import { adjustRelation, applySiteTier, catchUpCampGrowth, relationOf, siteFitProblem, stampSiteTemplate, templateSize } from "./sites.js";
 import { spawnCampRaids, spawnWarband, warbandsDebug } from "./warbands.js";
 import {
@@ -63,7 +63,7 @@ import {
   workshopEffectAt, chapelHealMultAt, chapelReviveMult, hallGatherShare, heroInfirmaryHealMult, infirmaryHealRateAt, infirmaryStats, raidTheft,
   setHallGathered, spoilFood, storeroomProtectionOf, usableBedIndices,
 } from "./structures.js";
-import { applyDailyFoodConsumption, colonyHappinessParts, computeColonyHappiness } from "./colonists.js";
+import { applyDailyFoodConsumption, colonyHappinessParts, computeColonyHappiness, isCivilianKind } from "./colonists.js";
 import { agriDawn, agriDebug, setOrchardPlanted, spoilFoodAgri } from "./agri.js";
 import { debugAddPile, debugSetCropAt, debugSetCrops, updateZones, zoneCarryOf, zonesDebug, zonesSnapshotFor } from "./zones.js";
 import { updateWorkAssignments, workDebug, workTabFor } from "./work.js";
@@ -107,7 +107,8 @@ import { enterInterior, exitInterior, handleInteriorExit, hostileInteriorScope, 
 import { mineDebug } from "./mines.js";
 import { becomeSweethearts } from "./romance.js";
 import { followersOf } from "./followers.js";
-import { addBond as addVillageBond, addOpinion as addVillageOpinion, ensureNamedVillagers, resetVillageGreetings, namedVillagers, postVillageRequest, villageRequests } from "./village.js";
+import { addBond as addVillageBond, addOpinion as addVillageOpinion, ensureNamedVillagers, joinHeroFight, leaveColony, resetVillageGreetings, namedVillagers, postVillageRequest, villageRequests } from "./village.js";
+import { crierPending } from "./crier.js";
 import type { VillageRequestKind } from "@colony/shared/village";
 
 export function handleTestHook(player: Player, msg: Record<string, unknown>) {
@@ -120,9 +121,43 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     return;
   }
   // Village people: `name` names villagers now; `greet` resets the greeting cooldowns; `bond` sets ties; `sweethearts` pairs two; `opinion` {id, d, text} moves one villager's opinion; `post`
-  // {id?, kind?} posts a request (in the player's clan); `place` moves one; then the named villagers and open requests.
+  // {id?, kind?} posts a request (in the player's clan); `place` moves one; `join` / `leave` (below) run the join-a-fight /
+  // leave-the-colony behaviour now; then the named villagers, open requests and the crier's waiting calls and news.
   if (msg.op === "village") {
     const clan = player.clan ?? 0;
+    // Loose ends (LOOSE-ENDS-2026-11-30.md): `join` {id?, name?, hero?} makes a villager take up a spear beside a hero
+    // now (village.ts joinHeroFight: militia with callUp, rallied on the hero, chronicle line), skipping the trait,
+    // opinion, once-a-day and "hero in a fight" checks. `leave` {id?, name?, hero?} makes one leave the colony now
+    // (village.ts leaveColony: post becomes a vacancy, gear back, chronicle, crier news for the dusk digest).
+    // The villager: `id`, else `name` (case-insensitive), else the named adult nearest the hero. The hero: `hero`
+    // (a player id; "other" = the first other living hero of the clan, e.g. the browser's hero when a helper script
+    // sends this), else the sender.
+    const pickHero = (h: unknown): Player | undefined =>
+      h === "other" ? Array.from(players.values()).find((q) => q !== player && (q.clan ?? 0) === clan && !q.dead)
+        : typeof h === "string" ? players.get(h) : player;
+    const pickVillager = (a: { id?: unknown; name?: unknown }, near: Player, free: boolean): Colonist | undefined => {
+      if (typeof a.id === "string") return colonists.get(a.id);
+      const named = namedVillagers(clan).filter((c) => !c.person!.child && (!free || (isCivilianKind(c.kind) && !c.callUp && !c.training)));
+      if (typeof a.name === "string") return named.find((c) => c.person!.name.toLowerCase() === (a.name as string).toLowerCase());
+      return named.sort((x, y) => Math.hypot(x.x - near.x, x.y - near.y) - Math.hypot(y.x - near.x, y.y - near.y))[0];
+    };
+    let joined: Record<string, unknown> | undefined, left: Record<string, unknown> | undefined;
+    const jn = msg.join as { id?: unknown; name?: unknown; hero?: unknown } | undefined;
+    if (jn && typeof jn === "object") {
+      const h = pickHero(jn.hero);
+      const c = h ? pickVillager(jn, h, true) : undefined;
+      const u = c && h ? joinHeroFight(c, h) : null;
+      joined = u ? { id: u.id, name: u.person!.name, kind: u.kind, callUp: u.callUp, rallyX: u.rallyX, rallyY: u.rallyY, hero: h!.id }
+        : { error: !h ? "No such hero" : !c ? "No villager free to join" : `${c.person?.name ?? c.id} cannot join (child, soldier, already called up, or no Town Center)` };
+    }
+    const lv = msg.leave as { id?: unknown; name?: unknown; hero?: unknown } | undefined;
+    if (lv && typeof lv === "object") {
+      const c = pickVillager(lv, pickHero(lv.hero) ?? player, false);
+      if (c && c.person?.village && (c.clan ?? 0) === clan) {
+        left = { id: c.id, name: c.person.name, kind: c.kind };
+        leaveColony(c);
+      } else left = { error: "No such villager in your clan" };
+    }
     if (msg.name === true) ensureNamedVillagers();
     if (msg.greet === true) resetVillageGreetings();
     // `bond` {a, b, d}: move the bond between two people.
@@ -146,6 +181,9 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
       named: namedVillagers(clan).map((c) => ({ id: c.id, name: c.person!.name, kind: c.kind, x: c.x, y: c.y, ...c.person!.village! })),
       requests: villageRequests.filter((r) => r.clan === clan),
       ...(posted !== undefined ? { posted } : {}),
+      ...(joined ? { joined } : {}),
+      ...(left ? { left } : {}),
+      crier: crierPending(clan),
     });
     return;
   }
