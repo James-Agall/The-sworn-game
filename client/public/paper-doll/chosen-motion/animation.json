@@ -1,0 +1,1829 @@
+{
+  "version": 1,
+  "status": "motion-review-draft",
+  "style": "chosen option 1, coarse flat cartoon pixels",
+  "scope": "on-foot sword and round shield",
+  "cell": [
+    64,
+    64
+  ],
+  "columns": 4,
+  "ground": [
+    30,
+    51
+  ],
+  "referenceHeight": 260.5,
+  "nativeScale": 0.1381957773512476,
+  "standingPixels": 36,
+  "completeBodyArtwork": true,
+  "labels": [
+    "Unarmoured",
+    "Mail shirt · no helmet",
+    "Reinforced mail",
+    "Full plate"
+  ],
+  "clips": {
+    "idle": {
+      "frames": [
+        0,
+        1
+      ],
+      "ms": [
+        600,
+        600
+      ]
+    },
+    "walk": {
+      "frames": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "ms": [
+        110,
+        95,
+        95,
+        110,
+        95,
+        95
+      ]
+    },
+    "attack": {
+      "frames": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        0
+      ],
+      "ms": [
+        140,
+        110,
+        90,
+        60,
+        100,
+        100,
+        200
+      ]
+    },
+    "hurt": {
+      "frames": [
+        0,
+        14,
+        15,
+        0
+      ],
+      "ms": [
+        300,
+        100,
+        200,
+        200
+      ]
+    }
+  },
+  "poseNames": [
+    "idle",
+    "breath",
+    "walk-contact-near",
+    "walk-pass-near",
+    "walk-extend-far",
+    "walk-contact-far",
+    "walk-pass-far",
+    "walk-extend-near",
+    "attack-ready",
+    "attack-drawback",
+    "attack-windup",
+    "attack-contact",
+    "attack-follow-through",
+    "attack-recover",
+    "hurt-impact",
+    "hurt-recover"
+  ],
+  "tiers": [
+    {
+      "tier": 0,
+      "label": "Unarmoured",
+      "atlas": "tier0.png",
+      "frames": 16,
+      "uniformScale": 0.1381957773512476,
+      "poses": [
+        {
+          "frame": 0,
+          "name": "idle",
+          "sourceBounds": {
+            "x": 58,
+            "y": 27,
+            "w": 220,
+            "h": 263,
+            "transparent": 61452
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            17,
+            16
+          ],
+          "sourceRoot": 152,
+          "groundY": 51,
+          "bounds": {
+            "x": 17,
+            "y": 16,
+            "w": 30,
+            "h": 36,
+            "transparent": 3361
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 1,
+          "name": "breath",
+          "sourceBounds": {
+            "x": 48,
+            "y": 26,
+            "w": 222,
+            "h": 265,
+            "transparent": 60897
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            17,
+            15
+          ],
+          "sourceRoot": 141,
+          "groundY": 51,
+          "bounds": {
+            "x": 17,
+            "y": 15,
+            "w": 31,
+            "h": 37,
+            "transparent": 3328
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 2,
+          "name": "walk-contact-near",
+          "sourceBounds": {
+            "x": 48,
+            "y": 30,
+            "w": 214,
+            "h": 261,
+            "transparent": 64623
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            15,
+            16
+          ],
+          "sourceRoot": 157,
+          "groundY": 51,
+          "bounds": {
+            "x": 15,
+            "y": 16,
+            "w": 30,
+            "h": 36,
+            "transparent": 3391
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 3,
+          "name": "walk-pass-near",
+          "sourceBounds": {
+            "x": 42,
+            "y": 28,
+            "w": 214,
+            "h": 263,
+            "transparent": 64349
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            16,
+            16
+          ],
+          "sourceRoot": 144,
+          "groundY": 51,
+          "bounds": {
+            "x": 16,
+            "y": 16,
+            "w": 30,
+            "h": 36,
+            "transparent": 3403
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 4,
+          "name": "walk-extend-far",
+          "sourceBounds": {
+            "x": 60,
+            "y": 28,
+            "w": 218,
+            "h": 257,
+            "transparent": 64045
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            14,
+            16
+          ],
+          "sourceRoot": 174,
+          "groundY": 51,
+          "bounds": {
+            "x": 14,
+            "y": 16,
+            "w": 30,
+            "h": 36,
+            "transparent": 3380
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 5,
+          "name": "walk-contact-far",
+          "sourceBounds": {
+            "x": 54,
+            "y": 27,
+            "w": 216,
+            "h": 260,
+            "transparent": 63946
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            16,
+            16
+          ],
+          "sourceRoot": 156,
+          "groundY": 51,
+          "bounds": {
+            "x": 16,
+            "y": 16,
+            "w": 30,
+            "h": 36,
+            "transparent": 3384
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 6,
+          "name": "walk-pass-far",
+          "sourceBounds": {
+            "x": 48,
+            "y": 27,
+            "w": 214,
+            "h": 260,
+            "transparent": 65087
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            17,
+            16
+          ],
+          "sourceRoot": 145,
+          "groundY": 51,
+          "bounds": {
+            "x": 17,
+            "y": 16,
+            "w": 30,
+            "h": 36,
+            "transparent": 3402
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 7,
+          "name": "walk-extend-near",
+          "sourceBounds": {
+            "x": 47,
+            "y": 28,
+            "w": 217,
+            "h": 259,
+            "transparent": 63091
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            15,
+            16
+          ],
+          "sourceRoot": 157,
+          "groundY": 51,
+          "bounds": {
+            "x": 15,
+            "y": 16,
+            "w": 30,
+            "h": 36,
+            "transparent": 3374
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 8,
+          "name": "attack-ready",
+          "sourceBounds": {
+            "x": 69,
+            "y": 36,
+            "w": 212,
+            "h": 250,
+            "transparent": 65770
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            13,
+            17
+          ],
+          "sourceRoot": 193,
+          "groundY": 51,
+          "bounds": {
+            "x": 13,
+            "y": 17,
+            "w": 29,
+            "h": 35,
+            "transparent": 3430
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 9,
+          "name": "attack-drawback",
+          "sourceBounds": {
+            "x": 35,
+            "y": 29,
+            "w": 241,
+            "h": 257,
+            "transparent": 61940
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            16,
+            16
+          ],
+          "sourceRoot": 139,
+          "groundY": 51,
+          "bounds": {
+            "x": 16,
+            "y": 16,
+            "w": 33,
+            "h": 36,
+            "transparent": 3364
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 10,
+          "name": "attack-windup",
+          "sourceBounds": {
+            "x": 35,
+            "y": 9,
+            "w": 232,
+            "h": 277,
+            "transparent": 62287
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            17,
+            14
+          ],
+          "sourceRoot": 126,
+          "groundY": 51,
+          "bounds": {
+            "x": 17,
+            "y": 15,
+            "w": 32,
+            "h": 37,
+            "transparent": 3376
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 11,
+          "name": "attack-contact",
+          "sourceBounds": {
+            "x": 38,
+            "y": 43,
+            "w": 252,
+            "h": 243,
+            "transparent": 67535
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            14,
+            18
+          ],
+          "sourceRoot": 154,
+          "groundY": 51,
+          "bounds": {
+            "x": 14,
+            "y": 18,
+            "w": 35,
+            "h": 34,
+            "transparent": 3463
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 12,
+          "name": "attack-follow-through",
+          "sourceBounds": {
+            "x": 48,
+            "y": 44,
+            "w": 250,
+            "h": 244,
+            "transparent": 67189
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            10,
+            18
+          ],
+          "sourceRoot": 190,
+          "groundY": 51,
+          "bounds": {
+            "x": 10,
+            "y": 18,
+            "w": 35,
+            "h": 34,
+            "transparent": 3445
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 13,
+          "name": "attack-recover",
+          "sourceBounds": {
+            "x": 61,
+            "y": 35,
+            "w": 214,
+            "h": 253,
+            "transparent": 64419
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            15,
+            17
+          ],
+          "sourceRoot": 167,
+          "groundY": 51,
+          "bounds": {
+            "x": 15,
+            "y": 17,
+            "w": 30,
+            "h": 35,
+            "transparent": 3389
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 14,
+          "name": "hurt-impact",
+          "sourceBounds": {
+            "x": 13,
+            "y": 33,
+            "w": 260,
+            "h": 255,
+            "transparent": 62347
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            14,
+            17
+          ],
+          "sourceRoot": 132,
+          "groundY": 51,
+          "bounds": {
+            "x": 15,
+            "y": 17,
+            "w": 35,
+            "h": 35,
+            "transparent": 3366
+          },
+          "crimsonPixels": 14
+        },
+        {
+          "frame": 15,
+          "name": "hurt-recover",
+          "sourceBounds": {
+            "x": 44,
+            "y": 36,
+            "w": 222,
+            "h": 252,
+            "transparent": 62738
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            15,
+            17
+          ],
+          "sourceRoot": 152,
+          "groundY": 51,
+          "bounds": {
+            "x": 16,
+            "y": 17,
+            "w": 30,
+            "h": 35,
+            "transparent": 3364
+          },
+          "crimsonPixels": 5
+        }
+      ],
+      "sourceSha256": "a1335cb09fe93d2e724929bc41de375df474fa28018e01d310d0cf06283bdade"
+    },
+    {
+      "tier": 1,
+      "label": "Mail shirt · no helmet",
+      "atlas": "tier1.png",
+      "frames": 16,
+      "uniformScale": 0.1381957773512476,
+      "poses": [
+        {
+          "frame": 0,
+          "name": "idle",
+          "sourceBounds": {
+            "x": 57,
+            "y": 26,
+            "w": 221,
+            "h": 264,
+            "transparent": 60946
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            17,
+            16
+          ],
+          "sourceRoot": 152,
+          "groundY": 51,
+          "bounds": {
+            "x": 17,
+            "y": 16,
+            "w": 31,
+            "h": 36,
+            "transparent": 3331
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 1,
+          "name": "breath",
+          "sourceBounds": {
+            "x": 47,
+            "y": 26,
+            "w": 222,
+            "h": 264,
+            "transparent": 60625
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            17,
+            16
+          ],
+          "sourceRoot": 141,
+          "groundY": 51,
+          "bounds": {
+            "x": 18,
+            "y": 16,
+            "w": 30,
+            "h": 36,
+            "transparent": 3336
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 2,
+          "name": "walk-contact-near",
+          "sourceBounds": {
+            "x": 47,
+            "y": 29,
+            "w": 215,
+            "h": 263,
+            "transparent": 63931
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            15,
+            16
+          ],
+          "sourceRoot": 157,
+          "groundY": 51,
+          "bounds": {
+            "x": 15,
+            "y": 16,
+            "w": 30,
+            "h": 36,
+            "transparent": 3388
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 3,
+          "name": "walk-pass-near",
+          "sourceBounds": {
+            "x": 42,
+            "y": 28,
+            "w": 215,
+            "h": 264,
+            "transparent": 63764
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            16,
+            16
+          ],
+          "sourceRoot": 144,
+          "groundY": 51,
+          "bounds": {
+            "x": 16,
+            "y": 16,
+            "w": 30,
+            "h": 36,
+            "transparent": 3395
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 4,
+          "name": "walk-extend-far",
+          "sourceBounds": {
+            "x": 58,
+            "y": 27,
+            "w": 221,
+            "h": 259,
+            "transparent": 62891
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            14,
+            16
+          ],
+          "sourceRoot": 174,
+          "groundY": 51,
+          "bounds": {
+            "x": 14,
+            "y": 16,
+            "w": 31,
+            "h": 36,
+            "transparent": 3350
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 5,
+          "name": "walk-contact-far",
+          "sourceBounds": {
+            "x": 52,
+            "y": 27,
+            "w": 220,
+            "h": 262,
+            "transparent": 62976
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            16,
+            16
+          ],
+          "sourceRoot": 156,
+          "groundY": 51,
+          "bounds": {
+            "x": 16,
+            "y": 16,
+            "w": 30,
+            "h": 36,
+            "transparent": 3394
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 6,
+          "name": "walk-pass-far",
+          "sourceBounds": {
+            "x": 47,
+            "y": 27,
+            "w": 217,
+            "h": 261,
+            "transparent": 64439
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            16,
+            16
+          ],
+          "sourceRoot": 145,
+          "groundY": 51,
+          "bounds": {
+            "x": 16,
+            "y": 16,
+            "w": 30,
+            "h": 36,
+            "transparent": 3401
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 7,
+          "name": "walk-extend-near",
+          "sourceBounds": {
+            "x": 45,
+            "y": 27,
+            "w": 221,
+            "h": 261,
+            "transparent": 61960
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            15,
+            16
+          ],
+          "sourceRoot": 157,
+          "groundY": 51,
+          "bounds": {
+            "x": 15,
+            "y": 16,
+            "w": 31,
+            "h": 36,
+            "transparent": 3346
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 8,
+          "name": "attack-ready",
+          "sourceBounds": {
+            "x": 69,
+            "y": 35,
+            "w": 214,
+            "h": 253,
+            "transparent": 64695
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            13,
+            17
+          ],
+          "sourceRoot": 193,
+          "groundY": 51,
+          "bounds": {
+            "x": 13,
+            "y": 17,
+            "w": 30,
+            "h": 35,
+            "transparent": 3411
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 9,
+          "name": "attack-drawback",
+          "sourceBounds": {
+            "x": 33,
+            "y": 31,
+            "w": 244,
+            "h": 257,
+            "transparent": 61146
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            15,
+            16
+          ],
+          "sourceRoot": 139,
+          "groundY": 51,
+          "bounds": {
+            "x": 15,
+            "y": 16,
+            "w": 34,
+            "h": 36,
+            "transparent": 3336
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 10,
+          "name": "attack-windup",
+          "sourceBounds": {
+            "x": 35,
+            "y": 7,
+            "w": 234,
+            "h": 281,
+            "transparent": 61068
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            17,
+            13
+          ],
+          "sourceRoot": 126,
+          "groundY": 51,
+          "bounds": {
+            "x": 17,
+            "y": 13,
+            "w": 32,
+            "h": 39,
+            "transparent": 3349
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 11,
+          "name": "attack-contact",
+          "sourceBounds": {
+            "x": 37,
+            "y": 43,
+            "w": 253,
+            "h": 245,
+            "transparent": 66779
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            14,
+            18
+          ],
+          "sourceRoot": 154,
+          "groundY": 51,
+          "bounds": {
+            "x": 14,
+            "y": 18,
+            "w": 35,
+            "h": 34,
+            "transparent": 3451
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 12,
+          "name": "attack-follow-through",
+          "sourceBounds": {
+            "x": 48,
+            "y": 44,
+            "w": 251,
+            "h": 245,
+            "transparent": 67038
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            10,
+            18
+          ],
+          "sourceRoot": 190,
+          "groundY": 51,
+          "bounds": {
+            "x": 11,
+            "y": 18,
+            "w": 34,
+            "h": 34,
+            "transparent": 3446
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 13,
+          "name": "attack-recover",
+          "sourceBounds": {
+            "x": 61,
+            "y": 35,
+            "w": 214,
+            "h": 254,
+            "transparent": 63557
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            15,
+            17
+          ],
+          "sourceRoot": 167,
+          "groundY": 51,
+          "bounds": {
+            "x": 15,
+            "y": 17,
+            "w": 30,
+            "h": 35,
+            "transparent": 3378
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 14,
+          "name": "hurt-impact",
+          "sourceBounds": {
+            "x": 14,
+            "y": 32,
+            "w": 260,
+            "h": 257,
+            "transparent": 61453
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            14,
+            16
+          ],
+          "sourceRoot": 133,
+          "groundY": 51,
+          "bounds": {
+            "x": 15,
+            "y": 16,
+            "w": 35,
+            "h": 36,
+            "transparent": 3327
+          },
+          "crimsonPixels": 13
+        },
+        {
+          "frame": 15,
+          "name": "hurt-recover",
+          "sourceBounds": {
+            "x": 43,
+            "y": 35,
+            "w": 224,
+            "h": 254,
+            "transparent": 62074
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            15,
+            17
+          ],
+          "sourceRoot": 152,
+          "groundY": 51,
+          "bounds": {
+            "x": 15,
+            "y": 17,
+            "w": 31,
+            "h": 35,
+            "transparent": 3364
+          },
+          "crimsonPixels": 5
+        }
+      ],
+      "sourceSha256": "a047f2a05b807bf245a2fc96f82496b13c636e6f07857b1673d6b9d0349e6a00"
+    },
+    {
+      "tier": 2,
+      "label": "Reinforced mail",
+      "atlas": "tier2.png",
+      "frames": 16,
+      "uniformScale": 0.1381957773512476,
+      "poses": [
+        {
+          "frame": 0,
+          "name": "idle",
+          "sourceBounds": {
+            "x": 56,
+            "y": 24,
+            "w": 224,
+            "h": 269,
+            "transparent": 59866
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            17,
+            15
+          ],
+          "sourceRoot": 152,
+          "groundY": 51,
+          "bounds": {
+            "x": 17,
+            "y": 15,
+            "w": 31,
+            "h": 37,
+            "transparent": 3327
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 1,
+          "name": "breath",
+          "sourceBounds": {
+            "x": 44,
+            "y": 25,
+            "w": 224,
+            "h": 268,
+            "transparent": 59848
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            17,
+            15
+          ],
+          "sourceRoot": 141,
+          "groundY": 51,
+          "bounds": {
+            "x": 17,
+            "y": 15,
+            "w": 31,
+            "h": 37,
+            "transparent": 3317
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 2,
+          "name": "walk-contact-near",
+          "sourceBounds": {
+            "x": 40,
+            "y": 25,
+            "w": 220,
+            "h": 268,
+            "transparent": 61975
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            14,
+            15
+          ],
+          "sourceRoot": 157,
+          "groundY": 51,
+          "bounds": {
+            "x": 15,
+            "y": 15,
+            "w": 29,
+            "h": 37,
+            "transparent": 3360
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 3,
+          "name": "walk-pass-near",
+          "sourceBounds": {
+            "x": 38,
+            "y": 25,
+            "w": 223,
+            "h": 269,
+            "transparent": 61928
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            15,
+            15
+          ],
+          "sourceRoot": 144,
+          "groundY": 51,
+          "bounds": {
+            "x": 15,
+            "y": 15,
+            "w": 31,
+            "h": 37,
+            "transparent": 3354
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 4,
+          "name": "walk-extend-far",
+          "sourceBounds": {
+            "x": 57,
+            "y": 26,
+            "w": 224,
+            "h": 261,
+            "transparent": 62056
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            14,
+            16
+          ],
+          "sourceRoot": 174,
+          "groundY": 51,
+          "bounds": {
+            "x": 14,
+            "y": 16,
+            "w": 31,
+            "h": 36,
+            "transparent": 3353
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 5,
+          "name": "walk-contact-far",
+          "sourceBounds": {
+            "x": 48,
+            "y": 26,
+            "w": 224,
+            "h": 263,
+            "transparent": 62156
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            15,
+            16
+          ],
+          "sourceRoot": 156,
+          "groundY": 51,
+          "bounds": {
+            "x": 15,
+            "y": 16,
+            "w": 31,
+            "h": 36,
+            "transparent": 3371
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 6,
+          "name": "walk-pass-far",
+          "sourceBounds": {
+            "x": 44,
+            "y": 25,
+            "w": 224,
+            "h": 267,
+            "transparent": 62354
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            16,
+            15
+          ],
+          "sourceRoot": 145,
+          "groundY": 51,
+          "bounds": {
+            "x": 16,
+            "y": 15,
+            "w": 31,
+            "h": 37,
+            "transparent": 3350
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 7,
+          "name": "walk-extend-near",
+          "sourceBounds": {
+            "x": 42,
+            "y": 26,
+            "w": 226,
+            "h": 266,
+            "transparent": 59831
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            14,
+            15
+          ],
+          "sourceRoot": 157,
+          "groundY": 51,
+          "bounds": {
+            "x": 14,
+            "y": 15,
+            "w": 31,
+            "h": 37,
+            "transparent": 3322
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 8,
+          "name": "attack-ready",
+          "sourceBounds": {
+            "x": 65,
+            "y": 35,
+            "w": 217,
+            "h": 255,
+            "transparent": 63633
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            12,
+            17
+          ],
+          "sourceRoot": 193,
+          "groundY": 51,
+          "bounds": {
+            "x": 12,
+            "y": 17,
+            "w": 30,
+            "h": 35,
+            "transparent": 3400
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 9,
+          "name": "attack-drawback",
+          "sourceBounds": {
+            "x": 32,
+            "y": 30,
+            "w": 246,
+            "h": 260,
+            "transparent": 59947
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            15,
+            16
+          ],
+          "sourceRoot": 139,
+          "groundY": 51,
+          "bounds": {
+            "x": 15,
+            "y": 16,
+            "w": 34,
+            "h": 36,
+            "transparent": 3338
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 10,
+          "name": "attack-windup",
+          "sourceBounds": {
+            "x": 30,
+            "y": 2,
+            "w": 238,
+            "h": 288,
+            "transparent": 59983
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            17,
+            12
+          ],
+          "sourceRoot": 126,
+          "groundY": 51,
+          "bounds": {
+            "x": 18,
+            "y": 12,
+            "w": 32,
+            "h": 40,
+            "transparent": 3315
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 11,
+          "name": "attack-contact",
+          "sourceBounds": {
+            "x": 32,
+            "y": 37,
+            "w": 260,
+            "h": 253,
+            "transparent": 65358
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            13,
+            17
+          ],
+          "sourceRoot": 154,
+          "groundY": 51,
+          "bounds": {
+            "x": 13,
+            "y": 17,
+            "w": 36,
+            "h": 35,
+            "transparent": 3426
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 12,
+          "name": "attack-follow-through",
+          "sourceBounds": {
+            "x": 45,
+            "y": 40,
+            "w": 256,
+            "h": 257,
+            "transparent": 64529
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            10,
+            16
+          ],
+          "sourceRoot": 190,
+          "groundY": 51,
+          "bounds": {
+            "x": 10,
+            "y": 16,
+            "w": 35,
+            "h": 36,
+            "transparent": 3401
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 13,
+          "name": "attack-recover",
+          "sourceBounds": {
+            "x": 59,
+            "y": 37,
+            "w": 219,
+            "h": 260,
+            "transparent": 61122
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            15,
+            16
+          ],
+          "sourceRoot": 167,
+          "groundY": 51,
+          "bounds": {
+            "x": 15,
+            "y": 16,
+            "w": 30,
+            "h": 36,
+            "transparent": 3345
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 14,
+          "name": "hurt-impact",
+          "sourceBounds": {
+            "x": 11,
+            "y": 29,
+            "w": 264,
+            "h": 268,
+            "transparent": 58075
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            13,
+            15
+          ],
+          "sourceRoot": 133,
+          "groundY": 51,
+          "bounds": {
+            "x": 14,
+            "y": 15,
+            "w": 35,
+            "h": 37,
+            "transparent": 3292
+          },
+          "crimsonPixels": 14
+        },
+        {
+          "frame": 15,
+          "name": "hurt-recover",
+          "sourceBounds": {
+            "x": 41,
+            "y": 38,
+            "w": 232,
+            "h": 259,
+            "transparent": 59844
+          },
+          "scale": 0.1381957773512476,
+          "translation": [
+            15,
+            16
+          ],
+          "sourceRoot": 152,
+          "groundY": 51,
+          "bounds": {
+            "x": 15,
+            "y": 16,
+            "w": 32,
+            "h": 36,
+            "transparent": 3313
+          },
+          "crimsonPixels": 2
+        }
+      ],
+      "sourceSha256": "25230ddc3b315319273e6db175f36d623a23863585cc93c12600befbd3c01b98"
+    },
+    {
+      "tier": 3,
+      "label": "Full plate",
+      "atlas": "tier3.png",
+      "frames": 16,
+      "uniformScale": 0.1379772860036567,
+      "poses": [
+        {
+          "frame": 0,
+          "name": "idle",
+          "sourceBounds": {
+            "x": 57,
+            "y": 31,
+            "w": 221,
+            "h": 262,
+            "transparent": 61890
+          },
+          "scale": 0.1379772860036567,
+          "translation": [
+            17,
+            16
+          ],
+          "sourceRoot": 152,
+          "groundY": 51,
+          "bounds": {
+            "x": 17,
+            "y": 16,
+            "w": 30,
+            "h": 36,
+            "transparent": 3394
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 1,
+          "name": "breath",
+          "sourceBounds": {
+            "x": 45,
+            "y": 31,
+            "w": 225,
+            "h": 263,
+            "transparent": 61527
+          },
+          "scale": 0.1379772860036567,
+          "translation": [
+            17,
+            16
+          ],
+          "sourceRoot": 141,
+          "groundY": 51,
+          "bounds": {
+            "x": 17,
+            "y": 16,
+            "w": 31,
+            "h": 36,
+            "transparent": 3366
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 2,
+          "name": "walk-contact-near",
+          "sourceBounds": {
+            "x": 45,
+            "y": 35,
+            "w": 218,
+            "h": 259,
+            "transparent": 64192
+          },
+          "scale": 0.1379772860036567,
+          "translation": [
+            15,
+            16
+          ],
+          "sourceRoot": 157,
+          "groundY": 51,
+          "bounds": {
+            "x": 15,
+            "y": 16,
+            "w": 30,
+            "h": 36,
+            "transparent": 3398
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 3,
+          "name": "walk-pass-near",
+          "sourceBounds": {
+            "x": 43,
+            "y": 35,
+            "w": 218,
+            "h": 260,
+            "transparent": 64983
+          },
+          "scale": 0.1379772860036567,
+          "translation": [
+            16,
+            16
+          ],
+          "sourceRoot": 144,
+          "groundY": 51,
+          "bounds": {
+            "x": 16,
+            "y": 16,
+            "w": 30,
+            "h": 36,
+            "transparent": 3427
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 4,
+          "name": "walk-extend-far",
+          "sourceBounds": {
+            "x": 57,
+            "y": 36,
+            "w": 220,
+            "h": 253,
+            "transparent": 64373
+          },
+          "scale": 0.1379772860036567,
+          "translation": [
+            14,
+            17
+          ],
+          "sourceRoot": 174,
+          "groundY": 51,
+          "bounds": {
+            "x": 14,
+            "y": 17,
+            "w": 30,
+            "h": 35,
+            "transparent": 3412
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 5,
+          "name": "walk-contact-far",
+          "sourceBounds": {
+            "x": 50,
+            "y": 35,
+            "w": 223,
+            "h": 255,
+            "transparent": 64147
+          },
+          "scale": 0.1379772860036567,
+          "translation": [
+            15,
+            17
+          ],
+          "sourceRoot": 156,
+          "groundY": 51,
+          "bounds": {
+            "x": 15,
+            "y": 17,
+            "w": 31,
+            "h": 35,
+            "transparent": 3395
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 6,
+          "name": "walk-pass-far",
+          "sourceBounds": {
+            "x": 44,
+            "y": 36,
+            "w": 219,
+            "h": 255,
+            "transparent": 65610
+          },
+          "scale": 0.1379772860036567,
+          "translation": [
+            16,
+            17
+          ],
+          "sourceRoot": 145,
+          "groundY": 51,
+          "bounds": {
+            "x": 16,
+            "y": 17,
+            "w": 30,
+            "h": 35,
+            "transparent": 3433
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 7,
+          "name": "walk-extend-near",
+          "sourceBounds": {
+            "x": 43,
+            "y": 37,
+            "w": 223,
+            "h": 254,
+            "transparent": 63457
+          },
+          "scale": 0.1379772860036567,
+          "translation": [
+            14,
+            17
+          ],
+          "sourceRoot": 157,
+          "groundY": 51,
+          "bounds": {
+            "x": 14,
+            "y": 17,
+            "w": 31,
+            "h": 35,
+            "transparent": 3380
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 8,
+          "name": "attack-ready",
+          "sourceBounds": {
+            "x": 62,
+            "y": 42,
+            "w": 218,
+            "h": 250,
+            "transparent": 65681
+          },
+          "scale": 0.1379772860036567,
+          "translation": [
+            12,
+            18
+          ],
+          "sourceRoot": 192,
+          "groundY": 51,
+          "bounds": {
+            "x": 12,
+            "y": 18,
+            "w": 30,
+            "h": 34,
+            "transparent": 3443
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 9,
+          "name": "attack-drawback",
+          "sourceBounds": {
+            "x": 31,
+            "y": 37,
+            "w": 246,
+            "h": 255,
+            "transparent": 61760
+          },
+          "scale": 0.1379772860036567,
+          "translation": [
+            15,
+            17
+          ],
+          "sourceRoot": 139,
+          "groundY": 51,
+          "bounds": {
+            "x": 16,
+            "y": 17,
+            "w": 33,
+            "h": 35,
+            "transparent": 3364
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 10,
+          "name": "attack-windup",
+          "sourceBounds": {
+            "x": 33,
+            "y": 10,
+            "w": 235,
+            "h": 282,
+            "transparent": 61714
+          },
+          "scale": 0.1379772860036567,
+          "translation": [
+            17,
+            13
+          ],
+          "sourceRoot": 126,
+          "groundY": 51,
+          "bounds": {
+            "x": 17,
+            "y": 13,
+            "w": 32,
+            "h": 39,
+            "transparent": 3372
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 11,
+          "name": "attack-contact",
+          "sourceBounds": {
+            "x": 39,
+            "y": 48,
+            "w": 256,
+            "h": 245,
+            "transparent": 67353
+          },
+          "scale": 0.1379772860036567,
+          "translation": [
+            14,
+            18
+          ],
+          "sourceRoot": 154,
+          "groundY": 51,
+          "bounds": {
+            "x": 14,
+            "y": 18,
+            "w": 35,
+            "h": 34,
+            "transparent": 3466
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 12,
+          "name": "attack-follow-through",
+          "sourceBounds": {
+            "x": 44,
+            "y": 46,
+            "w": 256,
+            "h": 247,
+            "transparent": 67071
+          },
+          "scale": 0.1379772860036567,
+          "translation": [
+            10,
+            18
+          ],
+          "sourceRoot": 189,
+          "groundY": 51,
+          "bounds": {
+            "x": 10,
+            "y": 18,
+            "w": 35,
+            "h": 34,
+            "transparent": 3469
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 13,
+          "name": "attack-recover",
+          "sourceBounds": {
+            "x": 54,
+            "y": 45,
+            "w": 220,
+            "h": 250,
+            "transparent": 63885
+          },
+          "scale": 0.1379772860036567,
+          "translation": [
+            14,
+            18
+          ],
+          "sourceRoot": 167,
+          "groundY": 51,
+          "bounds": {
+            "x": 14,
+            "y": 18,
+            "w": 30,
+            "h": 34,
+            "transparent": 3431
+          },
+          "crimsonPixels": 0
+        },
+        {
+          "frame": 14,
+          "name": "hurt-impact",
+          "sourceBounds": {
+            "x": 13,
+            "y": 42,
+            "w": 262,
+            "h": 253,
+            "transparent": 61359
+          },
+          "scale": 0.1379772860036567,
+          "translation": [
+            13,
+            17
+          ],
+          "sourceRoot": 134,
+          "groundY": 51,
+          "bounds": {
+            "x": 14,
+            "y": 17,
+            "w": 35,
+            "h": 35,
+            "transparent": 3350
+          },
+          "crimsonPixels": 13
+        },
+        {
+          "frame": 15,
+          "name": "hurt-recover",
+          "sourceBounds": {
+            "x": 42,
+            "y": 44,
+            "w": 226,
+            "h": 251,
+            "transparent": 62828
+          },
+          "scale": 0.1379772860036567,
+          "translation": [
+            15,
+            17
+          ],
+          "sourceRoot": 152,
+          "groundY": 51,
+          "bounds": {
+            "x": 15,
+            "y": 17,
+            "w": 31,
+            "h": 35,
+            "transparent": 3382
+          },
+          "crimsonPixels": 3
+        }
+      ],
+      "sourceSha256": "9deaebf1d589539dda027828b8878be252f37f143279bcb758dcc267dbfac2f3"
+    }
+  ],
+  "approval": {
+    "date": "2026-11-30",
+    "selectedBaseOption": 1,
+    "baseStatement": "ok top left is the best, show me the different armour levels as well",
+    "motionInstruction": "the first guy shouldnt have helmet give him a mail shirt aswell , you can start on the animations",
+    "level1": "plain mail shirt, brown hair visible, no helmet; bare hands",
+    "level2": "reinforced mail and closed helmet; brown gloves",
+    "level3": "full plate and closed helmet; steel gauntlets",
+    "scope": "first on-foot sword/shield animation batch; all other weapons/tools and mounted motion remain later work",
+    "baseSha256": "3a9492b9abc87bc0cef4dcb1de6f05ddbabb379b49b1c8918f73a0b8eec584f7",
+    "styleApproved": true,
+    "newMotionVisuallyApproved": false,
+    "framesPerOutfit": 16,
+    "referenceHeight": 36,
+    "runtimeChanged": false
+  }
+}

@@ -18,3 +18,6 @@
 
 
 11. Section 22's full library was rejected on 2026-11-30 as too polished/detailed. Current next gate is approval of FOUR still outfit samples, shown against the actual NPCs in `sheets/style-approval-v2-comparison.png`. Use simpler clusters/shading and bolder outlines. Proposed 64px drawing density is pending approval; do not treat it or the new complete outfits as accepted yet. Do not recreate animations before James confirms each outfit.
+
+
+12. Current choice is option1 from the ten fresh coarse cartoon heroes. User explicitly authorized motion after changing level1 to bareheaded mail. See `CHOSEN-HERO-MOTION.md` and handover24. Use bold outlines, broad flat clusters and ~36px standing density. Do not resume the rejected detailed library or 64px NPC-like approval proposals. The first64 new-style sword/shield poses retain complete heads/bodies; other equipment and mounted variants are still to be authored.

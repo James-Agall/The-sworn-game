@@ -1877,3 +1877,12 @@ Automated browser check: `node client/interior-smoke.mjs --out <scratch>`.
 1. Open `outputs/paper-doll/style-approval-v2/style-comparison.png`. Existing game NPCs are above; proposed hero outfits 0–3 are below at comparable display height.
 2. Approve or request changes for EACH: linen, leather, mail with gloves, plate with gauntlets. Compare pixel coarseness, simple shading, outlines, head size, armour bulk and sword/shield grip.
 3. Replacement animations wait for these style approvals. The previous full equipment library is rejected for style and must not be integrated as accepted art.
+
+
+### Chosen hero option 1 — first animations (2026-11-30)
+
+1. Open `/paper-doll-chosen-motion.html` privately or `outputs/paper-doll/hero-chosen-motion/review.html`. Walk starts automatically. Compare all four outfits at enlarged and game scale; level1 must show hair and a mail shirt, never a helmet.
+2. Play Sword attack at normal/half/quarter speed. Pause and inspect poses9–12: one connected near forearm/fist holds the handle; no extra hand, floating guard or cropped raised blade. The far arm keeps the round shield attached.
+3. Select Hurt. Only poses14–15 have crimson across the torso. Check brown gloves on level2 and steel gauntlets on level3 in idle, walk, wind-up, cut, recovery and recoil.
+4. Scrub0–15, previous/next and Face left; body/gear size and ground should stay consistent. Judge actual motion visually; automated overlap/file checks cannot establish believable animation.
+5. Current coverage is on-foot sword/shield. Other weapons, tools and mounted motion remain later batches; the live game is unchanged.
