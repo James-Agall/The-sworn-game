@@ -81,3 +81,8 @@ chronicle as the crier's line; errors). 17 checks.
    "I'm with you!" bubble and walks to you; the Chronicle has "took up a spear". Wait 45 s: back to their old job.
 3. `node village-hook.mjs leave`: toast "<name> has left the colony", they vanish, the Chronicle has the line; at dusk
    the crier calls it ("The crier calls: <name> has left the colony").
+
+## Test results (2026-11-30, branch loose-ends)
+
+tsc server + client clean. Pass: village-hooks (17 checks), village-people (120 checks, incl. the 5 new timing ones),
+romance, court, crier, festivals, followers, smoke, save-load.
