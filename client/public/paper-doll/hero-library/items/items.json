@@ -1,0 +1,408 @@
+{
+  "spear": {
+    "pivot": [
+      22,
+      7
+    ],
+    "size": [
+      109,
+      14
+    ],
+    "sourceBounds": {
+      "x": 166,
+      "y": 277,
+      "w": 1823,
+      "h": 173
+    },
+    "source": "item-spear.png",
+    "axis": "w"
+  },
+  "club": {
+    "pivot": [
+      11,
+      7
+    ],
+    "size": [
+      44,
+      14
+    ],
+    "sourceBounds": {
+      "x": 230,
+      "y": 153,
+      "w": 1727,
+      "h": 427
+    },
+    "source": "item-club.png",
+    "axis": "w"
+  },
+  "mace": {
+    "pivot": [
+      11,
+      7
+    ],
+    "size": [
+      46,
+      14
+    ],
+    "sourceBounds": {
+      "x": 401,
+      "y": 214,
+      "w": 1388,
+      "h": 339
+    },
+    "source": "item-mace.png",
+    "axis": "w"
+  },
+  "staff": {
+    "pivot": [
+      27,
+      5
+    ],
+    "size": [
+      89,
+      10
+    ],
+    "sourceBounds": {
+      "x": 147,
+      "y": 306,
+      "w": 1873,
+      "h": 125
+    },
+    "source": "item-staff.png",
+    "axis": "w"
+  },
+  "bow": {
+    "pivot": [
+      11.36,
+      32
+    ],
+    "size": [
+      16,
+      64
+    ],
+    "sourceBounds": {
+      "x": 398,
+      "y": 233,
+      "w": 220,
+      "h": 1069
+    },
+    "source": "item-bow-edit.png",
+    "axis": "h",
+    "nocks": [
+      [
+        3,
+        4
+      ],
+      [
+        3,
+        60
+      ]
+    ]
+  },
+  "arrow": {
+    "pivot": [
+      4,
+      7.5
+    ],
+    "size": [
+      60,
+      15
+    ],
+    "sourceBounds": {
+      "x": 185,
+      "y": 189,
+      "w": 1833,
+      "h": 366
+    },
+    "source": "item-arrow.png",
+    "axis": "w"
+  },
+  "hoe": {
+    "pivot": [
+      18,
+      4.66
+    ],
+    "size": [
+      67,
+      18
+    ],
+    "sourceBounds": {
+      "x": 91,
+      "y": 326,
+      "w": 1512,
+      "h": 334
+    },
+    "source": "item-hoe.png",
+    "axis": "w"
+  },
+  "pick": {
+    "pivot": [
+      18,
+      16
+    ],
+    "size": [
+      66,
+      32
+    ],
+    "sourceBounds": {
+      "x": 275,
+      "y": 164,
+      "w": 1032,
+      "h": 690
+    },
+    "source": "item-pick.png",
+    "axis": "w"
+  },
+  "toolAxe": {
+    "pivot": [
+      17,
+      8.120000000000001
+    ],
+    "size": [
+      59,
+      22
+    ],
+    "sourceBounds": {
+      "x": 209,
+      "y": 238,
+      "w": 1332,
+      "h": 439
+    },
+    "source": "item-toolAxe.png",
+    "axis": "w"
+  },
+  "scythe": {
+    "pivot": [
+      18,
+      9.68
+    ],
+    "size": [
+      74,
+      28
+    ],
+    "sourceBounds": {
+      "x": 87,
+      "y": 107,
+      "w": 1699,
+      "h": 593
+    },
+    "source": "item-scythe.png",
+    "axis": "w"
+  },
+  "wateringCan": {
+    "pivot": [
+      8,
+      2.66
+    ],
+    "size": [
+      29,
+      26
+    ],
+    "sourceBounds": {
+      "x": 301,
+      "y": 98,
+      "w": 958,
+      "h": 845
+    },
+    "source": "item-wateringCan.png",
+    "axis": "h"
+  },
+  "seeds": {
+    "pivot": [
+      5.42,
+      5.91
+    ],
+    "size": [
+      23,
+      27
+    ],
+    "sourceBounds": {
+      "x": 249,
+      "y": 392,
+      "w": 575,
+      "h": 713
+    },
+    "source": "item-seeds.png",
+    "axis": "h"
+  },
+  "milkPail": {
+    "pivot": [
+      10.5,
+      2.9450000000000003
+    ],
+    "size": [
+      21,
+      31
+    ],
+    "sourceBounds": {
+      "x": 175,
+      "y": 125,
+      "w": 719,
+      "h": 1163
+    },
+    "source": "item-milkPail.png",
+    "axis": "h"
+  },
+  "manure": {
+    "pivot": [
+      5.42,
+      6.32
+    ],
+    "size": [
+      23,
+      28
+    ],
+    "sourceBounds": {
+      "x": 324,
+      "y": 464,
+      "w": 457,
+      "h": 578
+    },
+    "source": "item-manure.png",
+    "axis": "h"
+  },
+  "shears0": {
+    "pivot": [
+      8,
+      7
+    ],
+    "size": [
+      34,
+      14
+    ],
+    "sourceBounds": {
+      "x": 81,
+      "y": 336,
+      "w": 723,
+      "h": 251
+    },
+    "source": "item-shears.png",
+    "axis": "w"
+  },
+  "shears1": {
+    "pivot": [
+      8,
+      7
+    ],
+    "size": [
+      34,
+      14
+    ],
+    "sourceBounds": {
+      "x": 81,
+      "y": 336,
+      "w": 727,
+      "h": 251
+    },
+    "source": "item-shears.png",
+    "axis": "w"
+  },
+  "shieldWood": {
+    "pivot": [
+      17,
+      22.5
+    ],
+    "size": [
+      34,
+      45
+    ],
+    "sourceBounds": {
+      "x": 324,
+      "y": 160,
+      "w": 666,
+      "h": 904
+    },
+    "source": "item-shieldWood.png",
+    "axis": "h"
+  },
+  "shieldIron": {
+    "pivot": [
+      17,
+      22.5
+    ],
+    "size": [
+      34,
+      45
+    ],
+    "sourceBounds": {
+      "x": 323,
+      "y": 164,
+      "w": 661,
+      "h": 890
+    },
+    "source": "item-shieldIron.png",
+    "axis": "h"
+  },
+  "shieldSteel": {
+    "pivot": [
+      17,
+      22.5
+    ],
+    "size": [
+      34,
+      45
+    ],
+    "sourceBounds": {
+      "x": 322,
+      "y": 163,
+      "w": 650,
+      "h": 891
+    },
+    "source": "item-shieldSteel.png",
+    "axis": "h"
+  },
+  "sword": {
+    "pivot": [
+      10.3,
+      5.5
+    ],
+    "size": [
+      58,
+      11
+    ],
+    "sourceBounds": {
+      "x": 144,
+      "y": 169,
+      "w": 1881,
+      "h": 394,
+      "transparent": 1200360
+    },
+    "source": "accepted weapon-swap/sword-piece.png"
+  },
+  "axe": {
+    "pivot": [
+      9.5,
+      3.8
+    ],
+    "size": [
+      38,
+      13
+    ],
+    "sourceBounds": {
+      "x": 395,
+      "y": 178,
+      "w": 1404,
+      "h": 463,
+      "transparent": 1290561
+    },
+    "source": "accepted weapon-swap/axe-piece.png"
+  },
+  "pike": {
+    "pivot": [
+      22,
+      7
+    ],
+    "size": [
+      139,
+      14
+    ],
+    "sourceBounds": {
+      "x": 166,
+      "y": 277,
+      "w": 1823,
+      "h": 173
+    },
+    "source": "spear: middle wood lengthened 30px",
+    "axis": "w"
+  }
+}

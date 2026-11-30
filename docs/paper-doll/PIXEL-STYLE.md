@@ -12,3 +12,6 @@
 8. James rejected the first fitted leather armour draft. Do not expand it into more armour. The next review is the smaller sword-and-axe attachment experiment, `/paper-doll-weapons.html`, on one intact weapon-ready idle drawing.
 
 9. James accepted the one-pose sword/axe fit. Its canonical weapons and idle are frozen by `weapon-swap/approval.json`. The walking/attack attachment proof at `/paper-doll-weapon-motion.html` uses these same pieces at scale 1, with explicit per-pose fists; new motion still needs review.
+
+
+10. James accepted the sword/axe motion and authorized all weapons/tools, four matched outfits and mounted artwork. The complete-body library at `/paper-doll-library.html` is the current review; it does not resume the rejected leather patch or detached-head approach. T2 gloves and T3 steel gauntlets are integral to every body family. Keep newly generated plain equipment at the same logical pixel density. Mounted tool work is intentionally absent; carry while riding and work on foot.

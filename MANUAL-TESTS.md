@@ -1861,3 +1861,12 @@ Automated browser check: `node client/interior-smoke.mjs --out <scratch>`.
 3. Scrub 0–11, toggle Face left and compare the game-size views. Idle pose 0 must keep the approved fit; Hurt shows the crimson recoil without dropping either item.
 4. Toggle Weapons off: both views show the exact same complete body. Toggle Fingers over handle to inspect the authored overlap. No detached head or replaced clothing is involved.
 5. Adjust a selected item on a paused pose; the other item stays unchanged. Reset pose fit restores that item. Save fit downloads the full draft; it does not modify the game. Review movement before accepting more equipment or mounted work.
+
+
+### Paper-doll hero — full equipment library (2026-11-30)
+
+1. Open `/paper-doll-library.html` privately or `outputs/paper-doll/hero-library/review.html`. Cycle all four matched outfits and the five horses. Check intact neck/collar, modest heads, T2 gloves, T3 gauntlets, saddle/boot contact and consistent game-scale proportions.
+2. Play Walk, Attack/work and Hurt. Pause/scrub and use half/quarter speed. Inspect sword/axe raised, impact and recovery grips; spear/staff with and without shield; pike with both hands; bow grip/string/arrow release. No duplicate hands, detached items or clipped pikes.
+3. Cycle all nine tools on foot: overhead strike, scythe sweep, pouring, scattering, shearing and milking. Mounted view must carry tools and travel, never swing/work from the saddle. Watering can/pail handles and sack lips should stay held naturally.
+4. Toggle a compatible round shield, mirror, hand anchors and equipment visibility. Adjust a paused equipment pose, reset, and download fit JSON. Changes stay local; the complete body never changes during an equipment-only adjustment.
+5. Judge actual movement and contact visually; numeric overlap does not prove believable art. This review does not change live gameplay. Runtime integration remains a separate phase after acceptance.
