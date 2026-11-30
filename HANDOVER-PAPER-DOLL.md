@@ -422,3 +422,16 @@ James: "alot of them are fucked, dont try cutting out the items, create new ones
 4. No production P4 intake/reject-rule suite or P7 compositor is claimed by this review builder. Mounted bodies remain later work, after foot acceptance.
 
 Rebuild: `node scripts/paper-doll-align-fresh.mjs`, then `node scripts/paper-doll-fresh-build.mjs`. Rebuilding replaces draft registration; preserve any manually edited JSON first. Review files deliberately remain outside the runtime atlas.
+
+
+## 15. Rejected attachment preview corrected — Codex, 2026-11-30
+
+James rejected the first assembly: detached head, thin sword, incorrect grip and weapon hidden behind the body. See `docs/paper-doll/ATTACHMENT-RULES.md` for the Stardew research, exact parameters, limitations and reproducible rebuild.
+
+1. `scripts/lib/paper-doll-attachment-parameters.mjs` has explicit fist/collar observations for all 70 poses. The old 14px skin search is superseded by a <=2.5px local correction.
+2. `scripts/lib/paper-doll-review-compose.mjs` is the reference compositor for both scripts and browser: front weapon, original fingers above grip, pose-specific shield order, head behind collar with actual neck-cut registration. No rig or live rendering changes.
+3. Newly generated `art-sources/paper-doll/generated/sword-arming-v2.png` plus exact prompt replace the thin review sword. Base body pixels are unchanged. New head normalization is 27px and remains unapproved; fitted hair/armour are not generated yet.
+4. `node scripts/paper-doll-attachments-test.mjs`: 70 hand contacts and 70 head joins pass; minimum collar overlap 17px, minimum sword visibility 93.78%, maximum fist RGB error 2; two deliberately broken fixtures reject. The archive check, fresh-frame check and client type check pass.
+5. A private headless screenshot confirmed rendering. One private control check confirmed head/weapon toggles, family/pose changes and mirroring update the canvas; not a browser suite or a replacement for James's visual review.
+6. Current entry `/paper-doll-fresh.html` is rebuilt by `node scripts/paper-doll-review-page.mjs`. Exports are in Windows workspace `outputs/paper-doll/attachment-v2/`; the first review's GIF is rejected historical evidence. Current contact sheets are `attachment-v2-*.png`.
+7. Head/hand placement is corrected; motion still uses the original four walk and three attack body poses. Do not claim six-frame Stardew animation quality, a frozen template, production P4 validation or P7 integration. No deployment, push, saves or other worktree edits.

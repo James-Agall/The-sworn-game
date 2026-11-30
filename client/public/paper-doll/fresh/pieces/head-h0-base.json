@@ -4,28 +4,21 @@
   "type": "head",
   "space": "skull",
   "size": [
-    25,
-    30
+    23,
+    27
   ],
   "anchor": [
-    11.25,
-    29.4
+    11.5,
+    27
   ],
-  "length": 30,
+  "length": 27,
   "flags": [],
   "variants": {},
   "source": "art-sources/paper-doll/generated/head-h0-base-v1.png",
   "intake": {
     "draft": true,
     "warnings": [
-      "Placement and visual acceptance pending."
-    ],
-    "alphaCutoff": 128,
-    "sourceBounds": [
-      485,
-      410,
-      320,
-      380
+      "Measured neck-cut centre; 2px overlap behind collar."
     ]
   }
 }

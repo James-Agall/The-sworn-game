@@ -4,28 +4,27 @@
   "type": "sword",
   "space": "grip",
   "size": [
-    42,
-    9
+    44,
+    12
   ],
   "anchor": [
-    5.96,
-    4.5
+    8,
+    6
   ],
-  "length": 42,
+  "length": 44,
   "flags": [],
   "variants": {},
-  "source": "art-sources/paper-doll/generated/sword-arming-v1.png",
+  "source": "art-sources/paper-doll/generated/sword-arming-v2.png",
   "intake": {
     "draft": true,
-    "warnings": [
-      "Placement and visual acceptance pending."
-    ],
-    "alphaCutoff": 128,
     "sourceBounds": [
-      316,
-      198,
-      1540,
-      331
+      126,
+      98,
+      1919,
+      529
+    ],
+    "warnings": [
+      "Broader v2 sword; grip set at leather handle centre."
     ]
   }
 }

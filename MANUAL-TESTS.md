@@ -1806,3 +1806,13 @@ Automated browser check: `node client/interior-smoke.mjs --out <scratch>`.
 5. Enable anchors, drag weaponHand/offHand to a fist and scroll to rotate. Equipment must follow the moved anchor. Save draft template downloads JSON; do not overwrite the canonical draft without review.
 6. Review the bald-head comparison below the player: left original, right new H0. Approve or correct head size/face before fitted hair and armour.
 7. Review contact-sheet pairs original / fresh. These are new drawings, so identical silhouettes are not expected. Acceptance still requires no broken limbs, holes, floating grips or distracting size jumps.
+
+
+### Paper-doll hero — corrected attachments v2 (2026-11-30)
+
+1. Open `/paper-doll-fresh.html` in the existing private preview, or the exported `outputs/paper-doll/attachment-v2/review.html` directly.
+2. With New head enabled, scrub all ten poses for each family; inspect the neck/collar join and check for old-hair fragments or clipped arms.
+3. Toggle Weapon: the blade must stay visible in front of the body and the closed fist must cover the handle centre. Walk poses 2–5 and attack 6–8 need a close look.
+4. Toggle Shield and inspect hands crossing in walk pose 4; sword grip must stay visible. Two-handed spear should cross both fists.
+5. Play idle/walk/attack/recoil with both original and new heads; toggle Face left. Check natural movement and head proportion, not only the numeric gates.
+6. Attachment points mark the neck and weapon grip. New head is bald; hair, armour and mounted versions remain later work.

@@ -1,0 +1,62 @@
+<div id="sworn-attachment-v2">
+  <style>
+    #sworn-attachment-v2 {display:grid;gap:calc(var(--font-size-base)*1)}
+    #sworn-attachment-v2 .hero-scene {display:block;width:100%;height:auto;background:var(--muted);image-rendering:pixelated}
+    #sworn-attachment-v2 .hero-parts {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(var(--font-size-base)*.5)}
+    #sworn-attachment-v2 figure {margin:0;min-width:0}
+    #sworn-attachment-v2 figure canvas {display:block;width:100%;height:auto;image-rendering:pixelated}
+    #sworn-attachment-v2 figcaption {text-align:center}
+    @media(max-width:450px){#sworn-attachment-v2 .hero-parts {grid-template-columns:repeat(2,minmax(0,1fr))}}
+  </style>
+  <h2>Corrected hero attachments · draft</h2>
+  <div class="viz-controls">
+    <label class="form-label">Equipment<select class="form-select" data-role="family"></select></label>
+    <label class="form-label">Movement<select class="form-select" data-role="clip"><option value="idle">Idle</option><option value="walk">Walk</option><option value="attack">Attack</option><option value="hurt">Recoil</option></select></label>
+    <button class="btn btn-primary" type="button" data-role="play">Play</button>
+  </div>
+  <div class="viz-row">
+    <label class="form-check"><input class="form-check-input" type="checkbox" data-role="weapon" checked><span class="form-check-label">Weapon</span></label>
+    <label class="form-check"><input class="form-check-input" type="checkbox" data-role="shield" checked><span class="form-check-label">Shield</span></label>
+    <label class="form-check"><input class="form-check-input" type="checkbox" data-role="head" checked><span class="form-check-label">New head</span></label>
+    <label class="form-check"><input class="form-check-input" type="checkbox" data-role="anchors"><span class="form-check-label">Attachment points</span></label>
+    <label class="form-check"><input class="form-check-input" type="checkbox" data-role="mirror"><span class="form-check-label">Face left</span></label>
+  </div>
+  <canvas class="hero-scene" width="880" height="528" data-role="stage" role="img" aria-label="Corrected hero: head fitted behind the collar, sword in front of the body, fingers covering its grip. All layers follow the selected animation pose."></canvas>
+  <label class="form-label">Pose <output class="tabular-nums" data-role="frame-label">1 / 10</output><input class="form-range" data-role="frame" type="range" min="0" max="9" value="0" aria-label="Animation pose"></label>
+  <div class="hero-parts">
+    <figure><canvas width="160" height="140" data-part="body" role="img" aria-label="Original fresh body pose"></canvas><figcaption class="text-small">Body pose</figcaption></figure>
+    <figure><canvas width="160" height="140" data-part="weapon" role="img" aria-label="Weapon piece"></canvas><figcaption class="text-small">Weapon</figcaption></figure>
+    <figure><canvas width="160" height="140" data-part="shield" role="img" aria-label="Round shield piece"></canvas><figcaption class="text-small">Shield</figcaption></figure>
+    <figure><canvas width="160" height="140" data-part="head" role="img" aria-label="Replacement bald head"></canvas><figcaption class="text-small">Head</figcaption></figure>
+  </div>
+  <div class="text-small" data-role="status" aria-live="polite">Loading corrected attachments</div>
+  <script>
+  (async()=>{
+    __COMPOSITOR_CODE__
+    const root=document.getElementById('sworn-attachment-v2'),q=id=>root.querySelector('[data-role="'+id+'"]'),D=__HERO_DATA__;
+    const images={},pieces={},bases={},stage=document.createElement('canvas');stage.width=256;stage.height=240;
+    const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src;});
+    function pixels(im,x=0,y=0,w=im.width,h=im.height){const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,x,y,w,h,0,0,w,h);return{w,h,data:ctx.getImageData(0,0,w,h).data};}
+    try{await Promise.all(D.families.map(async family=>{const im=await load(D.bodies[family]);images[family]=im;bases[family]=Array.from({length:10},(_,f)=>pixels(im,f*256,0,256,240));}));await Promise.all(Object.entries(D.pieces).map(async([id,p])=>{const im=await load(p.src);pieces[id]={image:pixels(im),meta:p.meta,im};}));}catch{q('status').textContent='Could not load character.';return;}
+    const labels={'sword':'Sword','sword-shield':'Sword and shield','spear':'Spear','spear-shield':'Spear and shield','axe':'Axe','axe-shield':'Axe and shield','bow':'Bow'};
+    for(const family of D.families)q('family').add(new Option(labels[family],family));q('family').value='sword-shield';
+    let current=0,playing=false,last=0,timer=0;
+    const sequence=()=>D.clips[q('clip').value],weaponId=family=>family.startsWith('sword')?'sword-arming':family.startsWith('spear')?'spear-ash':family.startsWith('axe')?'axe-wood':'bow-yew';
+    function stop(){playing=false;cancelAnimationFrame(timer);q('play').textContent='Play';}
+    function thumb(part,im,x,y,w,h){const canvas=root.querySelector('[data-part="'+part+'"]'),ctx=canvas.getContext('2d'),scale=Math.min(136/w,112/h,4);ctx.clearRect(0,0,160,140);ctx.imageSmoothingEnabled=false;ctx.drawImage(im,x,y,w,h,(160-w*scale)/2,(140-h*scale)/2,w*scale,h*scale);}
+    function draw(){const family=q('family').value,pose=D.frames[family][current],kit={weapon:pieces[weaponId(family)],head:pieces['head-h0-base'],shield:family.endsWith('-shield')?pieces['shield-round']:null},im=composeFrame(bases[family][current],pose,kit,{weapon:q('weapon').checked,shield:q('shield').checked,head:q('head').checked}),s=stage.getContext('2d'),data=s.createImageData(256,240);data.data.set(im.data);s.putImageData(data,0,0);
+      const canvas=q('stage'),ctx=canvas.getContext('2d');ctx.clearRect(0,0,880,528);ctx.imageSmoothingEnabled=false;ctx.save();if(q('mirror').checked){ctx.translate(880,0);ctx.scale(-1,1);}ctx.drawImage(stage,0,40,240,144,0,0,880,528);
+      if(q('anchors').checked){const theme=getComputedStyle(root),colour=theme.getPropertyValue('--foreground').trim()||theme.color;ctx.strokeStyle=colour;ctx.lineWidth=2;for(const p of [pose.weaponHand,pose.neck]){const x=p.x*880/240,y=(p.y-40)*528/144;ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.moveTo(x-10,y);ctx.lineTo(x+10,y);ctx.moveTo(x,y-10);ctx.lineTo(x,y+10);ctx.stroke();}}ctx.restore();
+      q('frame').value=current;q('frame-label').textContent=(current+1)+' / 10';q('shield').disabled=!kit.shield;thumb('body',images[family],current*256+80,64,96,112);for(const[part,id]of [['weapon',weaponId(family)],['shield','shield-round'],['head','head-h0-base']]){const im=pieces[id].im;thumb(part,im,0,0,im.width,im.height);}q('status').textContent=labels[family]+' · '+q('clip').selectedOptions[0].text+' · '+(q('head').checked?'head seated behind collar':'original head')+' · fingers over grip';
+    }
+    function save(){const state={attachmentVersion:2,family:q('family').value,clip:q('clip').value,weapon:q('weapon').checked,shield:q('shield').checked,head:q('head').checked,mirror:q('mirror').checked,anchors:q('anchors').checked};const p=window.openai?.setWidgetState?.({modelContent:state,privateContent:{frame:current}});p?.catch(()=>{});}
+    function restore(s,frame){if(s?.attachmentVersion!==2)return;stop();if(D.families.includes(s.family))q('family').value=s.family;if(D.clips[s.clip])q('clip').value=s.clip;for(const id of ['weapon','shield','head','mirror','anchors'])if(typeof s[id]==='boolean')q(id).checked=s[id];current=Number.isInteger(frame)&&frame>=0&&frame<10?frame:0;draw();}
+    function tick(now){if(!playing)return;const seq=sequence(),index=seq.indexOf(current),delay=(D.timings[q('clip').value]??[160])[Math.max(0,index)]??160;if(now-last>=delay){last=now;current=seq[(index+1)%seq.length];draw();}timer=requestAnimationFrame(tick);}
+    q('play').onclick=()=>{if(playing)stop();else{playing=true;last=performance.now();q('play').textContent='Pause';timer=requestAnimationFrame(tick);}save();};
+    for(const id of ['family','clip','weapon','shield','head','mirror','anchors'])q(id).onchange=()=>{if(id==='clip'||id==='family')current=sequence()[0];draw();save();};
+    q('frame').oninput=()=>{stop();current=+q('frame').value;draw();};q('frame').onchange=save;
+    window.addEventListener('openai:set_globals',event=>{const s=event.detail?.globals?.widgetState;if(s)restore(s.modelContent,s.privateContent?.frame);});new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['class','style','data-theme']});
+    draw();const saved=window.openai?.widgetState;restore(saved?.modelContent,saved?.privateContent?.frame);
+  })();
+  </script>
+</div>

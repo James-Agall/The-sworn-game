@@ -1,0 +1,45 @@
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {readPNG,writePNG} from './lib/png.mjs';
+import {parameters,limits} from './lib/paper-doll-attachment-parameters.mjs';
+import {composeFrame,emptyImage,alphaOver,handPatch,headlessBody,drawPiece} from './lib/paper-doll-review-compose.mjs';
+const root=fileURLToPath(new URL('..',import.meta.url)),dir=root+'client/public/paper-doll/fresh/',docs=root+'docs/paper-doll/sheets/';
+const T=JSON.parse(readFileSync(dir+'template.json')),P={},record=[];
+for(const id of T.pieces)P[id]={image:readPNG(dir+'pieces/'+id+'.png'),meta:JSON.parse(readFileSync(dir+'pieces/'+id+'.json'))};
+function resized(source,w,h){const out=emptyImage(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const sx=(x+.5)*source.w/w-.5,sy=(y+.5)*source.h/h-.5,ix=Math.floor(sx),iy=Math.floor(sy),fx=sx-ix,fy=sy-iy;let a=0,rgb=[0,0,0];for(const[dx,dy,wt]of [[0,0,(1-fx)*(1-fy)],[1,0,fx*(1-fy)],[0,1,(1-fx)*fy],[1,1,fx*fy]]){const xx=Math.max(0,Math.min(source.w-1,ix+dx)),yy=Math.max(0,Math.min(source.h-1,iy+dy)),k=(yy*source.w+xx)*4,al=source.data[k+3]*wt;a+=al;for(let c=0;c<3;c++)rgb[c]+=source.data[k+c]*al;}const k=(y*w+x)*4;if(a){for(let c=0;c<3;c++)out.data[k+c]=Math.round(rgb[c]/a);out.data[k+3]=Math.round(a);}}return out;}
+function cropped(im,box){const[x0,y0,w,h]=box,out=emptyImage(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=((y0+y)*im.w+x+x0)*4;out.data.set(im.data.subarray(k,k+4),(y*w+x)*4);}return out;}
+function bbox(im){let l=im.w,t=im.h,r=-1,b=-1;for(let y=0;y<im.h;y++)for(let x=0;x<im.w;x++)if(im.data[(y*im.w+x)*4+3]>127){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}return[l,t,r-l+1,b-t+1];}
+// Fresh broader sword; explicit grip midpoint in the normalized sprite.
+const source=readPNG(root+'art-sources/paper-doll/generated/sword-arming-v2.png');for(let k=3;k<source.data.length;k+=4)if(source.data[k]<128)source.data[k]=0;const bb=bbox(source),cut=cropped(source,bb),sword=resized(cut,44,12);P['sword-arming']={image:sword,meta:{...P['sword-arming'].meta,size:[44,12],length:44,anchor:[8,6],source:'art-sources/paper-doll/generated/sword-arming-v2.png',intake:{draft:true,sourceBounds:bb,warnings:['Broader v2 sword; grip set at leather handle centre.']}}};
+// Skull registration uses the actual opaque neck cut, not a percentage of image width.
+const oldHead=P['head-h0-base'].image,newHead=resized(oldHead,Math.round(oldHead.w*27/oldHead.h),27);let maxY=26;while(maxY>0&&!Array.from({length:newHead.w},(_,x)=>newHead.data[(maxY*newHead.w+x)*4+3]).some(a=>a>127))maxY--;const neckXs=[];for(let y=maxY-1;y<=maxY;y++)for(let x=0;x<newHead.w;x++)if(newHead.data[(y*newHead.w+x)*4+3]>127)neckXs.push(x);neckXs.sort((a,b)=>a-b);const nx=neckXs[Math.floor(neckXs.length/2)]+.5;
+P['head-h0-base']={image:newHead,meta:{...P['head-h0-base'].meta,size:[newHead.w,newHead.h],anchor:[nx,maxY+1],length:27,intake:{draft:true,warnings:['Measured neck-cut centre; 2px overlap behind collar.']}}};
+for(const id of ['sword-arming','head-h0-base']){writePNG(dir+'pieces/'+id+'.png',P[id].image);writeFileSync(dir+'pieces/'+id+'.json',JSON.stringify(P[id].meta,null,2)+'\n');}
+function skin(im,x,y){const k=(y*im.w+x)*4,[r,g,b,a]=im.data.subarray(k,k+4);return a>180&&r>155&&r-g>19&&g-b>12;}
+function localGrip(im,x,y){let best=null,score=Infinity;for(let yy=Math.floor(y-2);yy<=y+2;yy++)for(let xx=Math.floor(x-2);xx<=x+2;xx++){if(skin(im,xx,yy)){const dist=Math.hypot(xx+.5-x,yy+.5-y);if(dist<score){score=dist;best=[xx+.5,yy+.5];}}}if(!best){record.push({problem:'No skin within annotated fist',point:[x,y]});return{x,y};}return{x:best[0],y:best[1]};}
+function grass(w,h){const out=emptyImage(w,h);for(let k=0;k<out.data.length;k+=4)out.data.set([111,141,78,255],k);return out;}
+function zoom(im,factor=4){const out=emptyImage(im.w*factor,im.h*factor);for(let y=0;y<out.h;y++)for(let x=0;x<out.w;x++){const k=(Math.floor(y/factor)*im.w+Math.floor(x/factor))*4;out.data.set(im.data.subarray(k,k+4),(y*out.w+x)*4);}return out;}
+const contact=grass(10*320,7*440),headContact=grass(10*320,7*440),v2metrics=[],fitted={};
+for(let row=0;row<T.families.length;row++){const family=T.families[row],equipped=emptyImage(2560,240),heads=emptyImage(2560,240),hands=emptyImage(2560,240),headless=emptyImage(2560,240);fitted[family]=[];
+ for(let f=0;f<10;f++){const base=readPNG(dir+family+'-'+f+'.png'),a=parameters[family][f],p=T.frames[family][f],wh=localGrip(base,a[0],a[1]),oh=localGrip(base,a[3],a[4]);
+  p.weaponHand={...wh,rot:a[2],flip:false,behind:false};p.offHand={...oh,rot:0,flip:false,behind:false};p.neck={x:a[5],y:a[6]+limits.neckOverlap,rot:f===9?-5:0};p.headCut=[a[5]-19,70,a[5]+20,a[6]];if(f===6&&family.startsWith('axe'))p.headCut=[111,75,150,a[6]];p.twoHanded=family==='spear';p.shieldBehindWeapon=Math.abs(wh.x-oh.x)<14&&Math.abs(wh.y-oh.y)<19;p.chest={x:a[5],y:a[6]+1,rot:0,lean:f===9?'back':f===7?'forward':'upright'};
+  const nx=a[5],cy=a[6],left=f===9?nx-30:f===6&&family.startsWith('axe')?nx-14:nx-25;p.headCut=[left,68,nx+24,cy];p.headPolygon=[[left,68],[nx+24,68],[nx+24,98],[nx+11,102],[nx+6,cy],[nx-4,cy],...(f===9?[[nx-9,cy-1],[nx-14,cy+7],[left,102]]:[[nx-12,100],[left,98]])];
+  if(p.twoHanded)p.weaponHand.rot=Math.atan2(oh.y-wh.y,oh.x-wh.x)*180/Math.PI;
+  const weapon=P[family.startsWith('sword')?'sword-arming':family.startsWith('spear')?'spear-ash':family.startsWith('axe')?'axe-wood':'bow-yew'];let held=weapon;
+  if(p.twoHanded)held={...weapon,meta:{...weapon.meta,anchor:[11,weapon.meta.anchor[1]]}};
+  p.weaponPivot=held.meta.anchor;p.offHandPivot=P['shield-round'].meta.anchor;
+  const kit={weapon:held,shield:family.endsWith('-shield')?P['shield-round']:null,head:P['head-h0-base']},normal=composeFrame(base,p,kit),bald=composeFrame(base,p,kit,{head:true});fitted[family].push({base,normal,bald,kit,pose:p});
+  alphaOver(equipped,normal,f*256,0);alphaOver(heads,bald,f*256,0);alphaOver(hands,handPatch(base,p.weaponHand),f*256,0);if(p.twoHanded)alphaOver(hands,handPatch(base,p.offHand),f*256,0);alphaOver(headless,headlessBody(base,p),f*256,0);
+  alphaOver(contact,zoom(cropped(normal,[84,60,80,110])),f*320,row*440);alphaOver(headContact,zoom(cropped(bald,[84,60,80,110])),f*320,row*440);
+  const h=emptyImage();drawPiece(h,P['head-h0-base'],p.neck);let overlap=0;const body=headlessBody(base,p);for(let y=a[6];y<=a[6]+3;y++)for(let x=a[5]-8;x<=a[5]+8;x++){const k=(y*256+x)*4;if(h.data[k+3]>127&&body.data[k+3]>127)overlap++;}
+  const without=composeFrame(base,p,kit,{weapon:false}),weaponOnly=emptyImage();drawPiece(weaponOnly,held,{...p.weaponHand,pivot:p.weaponPivot});let visible=0,total=0;for(let k=0;k<weaponOnly.data.length;k+=4)if(weaponOnly.data[k+3]>127){total++;if(normal.data[k]!==without.data[k]||normal.data[k+1]!==without.data[k+1]||normal.data[k+2]!==without.data[k+2])visible++;}
+  const centre=(Math.floor(wh.y)*256+Math.floor(wh.x))*4,gripProof=composeFrame(base,p,kit,{shield:false}),fingerColourError=Math.max(...[0,1,2].map(c=>Math.abs(gripProof.data[centre+c]-base.data[centre+c])));v2metrics.push({family,frame:f,grip:[wh.x,wh.y],annotatedGrip:[a[0],a[1]],correction:Math.hypot(wh.x-a[0],wh.y-a[1]),gripHasSkin:skin(base,Math.floor(wh.x),Math.floor(wh.y)),fingersRestored:fingerColourError<=8,fingerColourError,neckOverlapPixels:overlap,weaponBehind:false,visibleWeaponFraction:visible/total,visibleWeaponPixels:visible});
+ }
+ for(const[suffix,im]of [['equipped',equipped],['bald-equipped',heads],['handcovers',hands],['headless',headless]])writePNG(dir+family+'-'+suffix+'.png',im);
+}
+T.attachmentVersion=2;T.attachmentLimits=limits;T.layerOrder=['body','headBehindCollar','weapon','weaponFingers','offItemFront','fx'];T.notes='v2: explicit fist/collar annotations, no broad skin snapping, weapon in front of body, original fingers restored above grip, measured skull neck-cut with 2px collar overlap. Still requires visual art approval.';T.timings=limits.clips;T.sizeClass.sword=44;
+writeFileSync(dir+'template.json',JSON.stringify(T,null,2)+'\n');writeFileSync(docs+'attachment-v2-metrics.json',JSON.stringify({limits,frames:v2metrics,problems:record},null,2)+'\n');writePNG(docs+'attachment-v2-equipped.png',contact);writePNG(docs+'attachment-v2-heads.png',headContact);
+const proof=grass(5*512,6*480);for(let r=0;r<6;r++){const family=r<3?'sword-shield':'spear',frames=[0,2,6,7,9];for(let c=0;c<5;c++){const item=fitted[family][frames[c]],im=r%3===0?item.base:r%3===1?item.normal:item.bald;alphaOver(proof,zoom(cropped(im,[72,52,128,120])),c*512,r*480);}}writePNG(docs+'attachment-v2-proof.png',proof);
+// Useful compact before/after idle proof for the new neck and weapon layering.
+const sample=fitted['sword-shield'][0],idle=grass(1200,500);alphaOver(idle,zoom(cropped(sample.normal,[88,68,72,100])),100,20);alphaOver(idle,zoom(cropped(sample.bald,[88,68,72,100])),650,20);writePNG(docs+'attachment-v2-idle.png',idle);
+console.log(JSON.stringify({frames:v2metrics.length,missingSkin:v2metrics.filter(m=>!m.gripHasSkin),neckFailures:v2metrics.filter(m=>m.neckOverlapPixels<4),problems:record},null,2));
