@@ -1156,3 +1156,41 @@ No live deployment and no push. Visual taste and prolonged multiplayer animation
 - Mineral nodes inside a Mine reuse the per-ore underground art (`/sprites/underground-v4/<ore>.png`: copperOre,
   tinOre, limestone, iron, coal, goldOre, leadOre), chosen by the ore each node currently holds; a depleted node is drawn
   faded. The Quarry's rock nodes reuse `underground-v2/rock-column.png`. No new art.
+
+## #117 Village run + farming queue — art wanted (2026-11-30)
+Painted style like the autumn pack / hero sheets (not pixel art). Everything below runs on stand-ins or text until
+delivered; each section's agent wires a missing file as optional (falls back to the stand-in). Existing art to reuse
+first: `icons/festival.png`, `icons/work_cooking.png`, `icons/item_bread.png`, `icons/seed_*.png`, `icons/tool_seedbag.png`,
+`crops/*`, `villager/cook_*`, `autumn/frames/human-tasks/cook-*`, throne, banner, campfire, archeryRange.
+
+### Shipped 2026-11-29 with no art (nice to have)
+- **Knocked-out follower**: a "downed" badge for the hero sheet Party box / Church panel (bandaged head or a cot
+  icon, 32 px), and a "Recovering" badge (sling / bandage, 32 px). Now: text only.
+- **Town crier**: a small bell / scroll icon for crier toasts and Chronicle lines (32 px). Now: the dawn icon.
+- **Holding court**: a gavel-and-scales "dispute" icon for the journal and a fair / harsh / generous reputation trio
+  (scales, mailed fist, open hand; 32 px). Now: text chips. The high seat reuses the throne.
+- **Difficulty**: prowlers and ambush bandits reuse wolf / bandit art; wanted an "ambush" marker (crossed blades over
+  grass) for the minimap and toasts (32 px).
+
+### Festivals + market days (queue item 1)
+- **Festival ground props** (32x32 tiles, placed around the Hall while a festival runs): bunting on poles, a maypole
+  with ribbons, trestle feast table with food, a big midwinter bonfire (3-4 frame flicker, 64x64), lanterns on posts,
+  market stalls (awning in 3 colours), an archery target butt, a strength stone / caber, a roped sparring ring corner.
+- **Festival icons** (32 px, journal / Hall panel / calendar): harvest feast (sheaf + loaf), midwinter fire (flame
+  in snow), market day (stall awning + coin), contest winner (laurel / ribbon), plus a season-bound "festival
+  called" marker (the existing `festival.png` covers the generic case).
+- **Villager poses** (optional, extends the villager task sets): cheering (2 frames), dancing (4 frames), eating at a
+  table (exists: reuse).
+
+### Hero's own garden (queue item 4a)
+- **Garden plot tile** (32x32): tilled bed edged with planks/stones, visibly nicer than a colony field; watered variant.
+- **Crop quality stars**: bronze / silver / gold star overlays (12-16 px) for crops and produce icons.
+- **Rare seeds** (32 px item icons): one seed-packet style per rare crop the section adds (e.g. golden wheat,
+  moon-pumpkin, herb mix, heirloom turnip, rare grape), plus their crop stages (seed, sprout, young, ripe, withered
+  — 5 x 32x32 each) and harvested produce icons.
+
+### Cooking with buffs (queue item 4b)
+- **Dish icons** (32 px): one per recipe (e.g. hearty stew, meat pie, porridge with honey, roast vegetables, warm
+  mulled ale, cheese pasty), each readable at hotbar size.
+- **Buff icons** (24-32 px, HUD buff strip): stamina max, stamina regen, warmth, work speed, plus a timer ring.
+- **Cooking station** if the section adds one for the hero: hearth with a hanging pot (32x32, lit 3-frame flicker).
