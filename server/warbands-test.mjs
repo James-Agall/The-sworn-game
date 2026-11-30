@@ -137,7 +137,13 @@ await tp(p.x, p.y);
 await ff(TICK * 2);
 b = (await bands()).find((x) => x.id === wb.id);
 const rosterN = b ? Object.values(b.roster).reduce((a, v) => a + v, 0) : 0;
-result(b && !b.materialised && b.members === 0 && rosterN === 6, `M far again: abstract (materialised ${b?.materialised}, roster ${rosterN})`);
+// Since the region world (182c4ec) streaming is on from 128 tiles: a materialised warband goes abstract exactly when its
+// chunk is COLD (WARBAND_SLEEP_TILES is the rule only on smaller maps). On this 256 map the Town Center (an anchor, at
+// the centre) keeps every chunk within CHUNK_WARM, so nothing goes COLD: the warband must keep its bodies. The COLD ->
+// abstract path itself is checked in streaming-abstract-test ("abstract again after").
+const cs = b ? await hook("chunkState", { x: b.tile.x * TILE + TILE / 2, y: b.tile.y * TILE + TILE / 2 }) : null;
+if (cs?.on && cs.at !== 0) result(b.materialised && b.members === 6, `M far again: its chunk is not COLD (state ${cs.at}, streaming), so it keeps its bodies (materialised ${b.materialised}, members ${b.members})`);
+else result(b && !b.materialised && b.members === 0 && rosterN === 6, `M far again: abstract (materialised ${b?.materialised}, roster ${rosterN}, chunk ${cs?.at})`);
 
 // ---- F: arrive and found a camp ----
 await tp(tc.x, tc.y + 2);
