@@ -170,7 +170,13 @@ await check("warband: abstract while COLD, bodies when its chunk is ACTIVE, abst
   if (!w0) return `spawn failed: ${sp?.problem}`;
   await ff(25);
   const a = (await hook("warbandsState")).warbands.find((w) => w.id === w0.id);
-  await tp(a.tile.x, a.tile.y);
+  // Stand 12 tiles from it, on the side away from its camp: its chunk is ACTIVE (within one chunk of the player) but
+  // the player is beyond WARBAND_ENGAGE_TILES (5), so it keeps its bodies as a warband. Standing ON it made it engage
+  // ("turns to fight": the warband record is dropped) on the next once-a-second update (flaky: "ACTIVE undefined").
+  await tp(a.tile.x + (a.tile.x >= w0.x0 ? 12 : -12), a.tile.y);
+  // Chunks are re-classified once a second on their own phase, warbands updated once a second on cycleTick % 20:
+  // without this, the one warband update in 25 ticks can run before the teleport's re-classification (flaky).
+  await hook("chunkState", { force: true });
   await ff(25);
   const b = (await hook("warbandsState")).warbands.find((w) => w.id === w0.id);
   await tp(home.x, home.y);
@@ -200,7 +206,8 @@ await check("camp raid mustering outside ACTIVE chunks is abstract, materialises
     const m0 = { x: Math.round(tc.x + dx - (dx / d0) * 14), y: Math.round(tc.y + dy - (dy / d0) * 14) };
     if (m0.x < 8 || m0.y < 8 || m0.x > W - 8 || m0.y > W - 8) continue;
     if ((await hook("chunkState", { x: m0.x * TILE, y: m0.y * TILE })).at === 2) continue;
-    const st = await hook("stampSite", { template: "thornwick", dx, dy, search: 4, tier: 1 });
+    // search 16: the region world (worldgen 12+) fills every region with roads / homesteads, so 4 tiles rarely fit.
+    const st = await hook("stampSite", { template: "thornwick", dx, dy, search: 16, tier: 1 });
     if (!st?.site) continue;
     const s = st.site;
     const dist = Math.hypot(tc.x - s.keepX, tc.y - s.keepY);
