@@ -347,20 +347,16 @@ Phase gates:
 11. Do not change `heroRig.ts` beyond what P7 needs (nothing, ideally).
 12. Keep docs plain: tables and numbered steps.
 
-## 10. Open questions for James
+## 10. Decisions on the open questions (James 2026-11-30: "go with yours")
 
-1. Mannequin method: heads, hair, helmets and chest pieces are painted ON a flat cyan mannequin (skull / torso) that the
-   intake removes. The stored helmet still has no head in it (your decision holds), but ChatGPT sees the skull while
-   drawing. OK? (The alternative, an empty helmet drawn blind, is much harder to register and more likely to be off.)
-2. Standard skull: made from the current hero's own head with the hair removed (SPEC step 7.0). OK, or a different
-   base face?
-3. Pieces view: in `paper-doll.html` on this branch (proposed), or in Sprite Lab (branch `sprite-lab`, not merged into
-   play-build)? If Sprite Lab, it must be merged first.
-4. Tiers 2 and 3 both use a great helm, tier 0 has none: the existing art gives only 2 distinct helmets to harvest, not
-   4 (plan P3 says 4). Fine?
-5. Female heroes: the base body is male. A female base body is a second base body (P8+), not a head swap. When?
-6. Cloaks: a single static image will look stiff in walk. Leave cloaks out until after P7?
-7. Before P7: merge `play-build` into `paper-doll`, or rebase `paper-doll` on it?
+1. Mannequin method: YES. Heads, hair, helmets and chest pieces are painted on the flat cyan mannequin (skull / torso);
+   the intake keys it out and uses it to register. Stored helmets still contain no head.
+2. Standard skull: the current hero's own head with the hair removed (SPEC step 7.0).
+3. Pieces view: in `paper-doll.html` on this branch. Do not depend on the unmerged `sprite-lab` branch.
+4. Harvested helmets: 2 distinct (tier 1 helmet + the great helm) are enough; ChatGPT makes the rest.
+5. Female base body: after the male base body works in game (after P7), as a second base body.
+6. Cloaks: left out until after P7.
+7. Before P7: merge `play-build` into `paper-doll` (no rebase; keeps the WIP history). Do it at the start of P7.
 
 ## 11. Start here (checklist)
 
