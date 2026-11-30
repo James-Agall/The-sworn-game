@@ -134,16 +134,39 @@ result(snap.isPaused, "world paused for the test");
 
 // ---- 3. Gunne targets the lowest-hp% guard; an unmarked mob takes the nearest ----
 {
+  // Stand in the middle of an open 9x9 patch first: the player ends section 2 on the road strip, where the 3x3 Halls
+  // rarely fit within reach (0-1 placed on most maps, so "1 knights stand").
+  let open = null;
+  for (let y = 6; y < W() - 15 && !open; y++) {
+    for (let x = 6; x < W() - 15 && !open; x++) {
+      let ok = true;
+      for (let dy = 0; dy < 9 && ok; dy++) for (let dx = 0; dx < 9 && ok; dx++) ok = tileAt(x + dx, y + dy) === T.Empty;
+      if (ok && snap.colonists.every((c2) => Math.hypot(c2.x / TILE - x - 4.5, c2.y / TILE - y - 4.5) > 16)) open = { x: x + 4, y: y + 4 };
+    }
+  }
+  if (open) {
+    await hook("teleportPlayer", { x: open.x * TILE + 16, y: open.y * TILE + 16 });
+    await freshSnap();
+    snap = await freshSnap();
+  }
   const p = me();
   const mx = Math.floor(p.x / TILE);
   const my = Math.floor(p.y / TILE);
   // Two Halls of the Sworn near the player (1 knight each at level 1).
   let placed = 0;
   // A Hall is a 3x3 block anchored at its top-left tile, so the anchors range wider than the reach box.
+  // Every tile of the block must be empty and the player may not stand on any of them (only the anchor was checked:
+  // most anchors near the Town Center overlap a building / prop, so 0-1 Halls were placed).
+  const blockClear = (x, y) => {
+    for (let by = 0; by < 3; by++) for (let bx = 0; bx < 3; bx++) {
+      if (tileAt(x + bx, y + by) !== T.Empty) return false;
+      if (Math.floor(p.x / TILE) === x + bx && Math.floor(p.y / TILE) === y + by) return false;
+    }
+    return true;
+  };
   for (let y = my - 4; y <= my + 2 && placed < 2; y++) {
     for (let x = mx - 4; x <= mx + 2 && placed < 2; x++) {
-      if (Math.hypot(x * TILE + 16 - p.x, y * TILE + 16 - p.y) > REACH || tileAt(x, y) !== T.Empty) continue;
-      if (Math.floor(p.x / TILE) === x && Math.floor(p.y / TILE) === y) continue;
+      if (Math.hypot(x * TILE + 16 - p.x, y * TILE + 16 - p.y) > REACH || !blockClear(x, y)) continue;
       send({ type: "setTile", tileX: x, tileY: y, tile: T.KnightPost });
       await freshSnap();
       await freshSnap();
