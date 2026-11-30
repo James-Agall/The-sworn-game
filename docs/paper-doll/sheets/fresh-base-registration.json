@@ -1,0 +1,1615 @@
+{
+  "frames": 70,
+  "metrics": [
+    {
+      "family": "sword",
+      "frame": 0,
+      "source": {
+        "left": 133,
+        "top": 67,
+        "right": 284,
+        "bottom": 352,
+        "crown": 68
+      },
+      "scaledSize": [
+        47,
+        89
+      ],
+      "placement": [
+        98,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "sword",
+      "frame": 1,
+      "source": {
+        "left": 529,
+        "top": 61,
+        "right": 674,
+        "bottom": 352,
+        "crown": 63
+      },
+      "scaledSize": [
+        44,
+        90
+      ],
+      "placement": [
+        99,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "sword",
+      "frame": 2,
+      "source": {
+        "left": 909,
+        "top": 67,
+        "right": 1079,
+        "bottom": 352,
+        "crown": 69
+      },
+      "scaledSize": [
+        53,
+        90
+      ],
+      "placement": [
+        95,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "sword",
+      "frame": 3,
+      "source": {
+        "left": 1315,
+        "top": 69,
+        "right": 1451,
+        "bottom": 352,
+        "crown": 71
+      },
+      "scaledSize": [
+        43,
+        90
+      ],
+      "placement": [
+        97,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "sword",
+      "frame": 4,
+      "source": {
+        "left": 1692,
+        "top": 68,
+        "right": 1864,
+        "bottom": 352,
+        "crown": 69
+      },
+      "scaledSize": [
+        54,
+        89
+      ],
+      "placement": [
+        93,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "sword",
+      "frame": 5,
+      "source": {
+        "left": 153,
+        "top": 463,
+        "right": 274,
+        "bottom": 746,
+        "crown": 464
+      },
+      "scaledSize": [
+        38,
+        89
+      ],
+      "placement": [
+        101,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "sword",
+      "frame": 6,
+      "source": {
+        "left": 506,
+        "top": 463,
+        "right": 697,
+        "bottom": 746,
+        "crown": 464
+      },
+      "scaledSize": [
+        60,
+        89
+      ],
+      "placement": [
+        99,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "sword",
+      "frame": 7,
+      "source": {
+        "left": 884,
+        "top": 468,
+        "right": 1120,
+        "bottom": 746,
+        "crown": 469
+      },
+      "scaledSize": [
+        75,
+        89
+      ],
+      "placement": [
+        95,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "sword",
+      "frame": 8,
+      "source": {
+        "left": 1292,
+        "top": 465,
+        "right": 1469,
+        "bottom": 746,
+        "crown": 467
+      },
+      "scaledSize": [
+        56,
+        90
+      ],
+      "placement": [
+        94,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "sword",
+      "frame": 9,
+      "source": {
+        "left": 1680,
+        "top": 463,
+        "right": 1866,
+        "bottom": 746,
+        "crown": 465
+      },
+      "scaledSize": [
+        59,
+        90
+      ],
+      "placement": [
+        92,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "sword-shield",
+      "frame": 0,
+      "source": {
+        "left": 132,
+        "top": 64,
+        "right": 282,
+        "bottom": 353,
+        "crown": 66
+      },
+      "scaledSize": [
+        46,
+        90
+      ],
+      "placement": [
+        99,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "sword-shield",
+      "frame": 1,
+      "source": {
+        "left": 530,
+        "top": 57,
+        "right": 673,
+        "bottom": 353,
+        "crown": 58
+      },
+      "scaledSize": [
+        43,
+        89
+      ],
+      "placement": [
+        101,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "sword-shield",
+      "frame": 2,
+      "source": {
+        "left": 908,
+        "top": 66,
+        "right": 1080,
+        "bottom": 355,
+        "crown": 67
+      },
+      "scaledSize": [
+        53,
+        89
+      ],
+      "placement": [
+        96,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "sword-shield",
+      "frame": 3,
+      "source": {
+        "left": 1324,
+        "top": 67,
+        "right": 1452,
+        "bottom": 353,
+        "crown": 68
+      },
+      "scaledSize": [
+        40,
+        89
+      ],
+      "placement": [
+        100,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "sword-shield",
+      "frame": 4,
+      "source": {
+        "left": 1686,
+        "top": 66,
+        "right": 1871,
+        "bottom": 356,
+        "crown": 67
+      },
+      "scaledSize": [
+        57,
+        89
+      ],
+      "placement": [
+        91,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "sword-shield",
+      "frame": 5,
+      "source": {
+        "left": 152,
+        "top": 461,
+        "right": 277,
+        "bottom": 746,
+        "crown": 463
+      },
+      "scaledSize": [
+        39,
+        90
+      ],
+      "placement": [
+        101,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "sword-shield",
+      "frame": 6,
+      "source": {
+        "left": 509,
+        "top": 461,
+        "right": 693,
+        "bottom": 747,
+        "crown": 462
+      },
+      "scaledSize": [
+        57,
+        89
+      ],
+      "placement": [
+        99,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "sword-shield",
+      "frame": 7,
+      "source": {
+        "left": 882,
+        "top": 466,
+        "right": 1107,
+        "bottom": 747,
+        "crown": 467
+      },
+      "scaledSize": [
+        71,
+        89
+      ],
+      "placement": [
+        86,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "sword-shield",
+      "frame": 8,
+      "source": {
+        "left": 1292,
+        "top": 463,
+        "right": 1475,
+        "bottom": 747,
+        "crown": 464
+      },
+      "scaledSize": [
+        57,
+        89
+      ],
+      "placement": [
+        95,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "sword-shield",
+      "frame": 9,
+      "source": {
+        "left": 1680,
+        "top": 462,
+        "right": 1872,
+        "bottom": 747,
+        "crown": 463
+      },
+      "scaledSize": [
+        60,
+        89
+      ],
+      "placement": [
+        93,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "spear",
+      "frame": 0,
+      "source": {
+        "left": 126,
+        "top": 64,
+        "right": 310,
+        "bottom": 354,
+        "crown": 66
+      },
+      "scaledSize": [
+        57,
+        90
+      ],
+      "placement": [
+        95,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "spear",
+      "frame": 1,
+      "source": {
+        "left": 516,
+        "top": 59,
+        "right": 703,
+        "bottom": 354,
+        "crown": 61
+      },
+      "scaledSize": [
+        56,
+        90
+      ],
+      "placement": [
+        95,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "spear",
+      "frame": 2,
+      "source": {
+        "left": 898,
+        "top": 65,
+        "right": 1094,
+        "bottom": 355,
+        "crown": 66
+      },
+      "scaledSize": [
+        60,
+        89
+      ],
+      "placement": [
+        93,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "spear",
+      "frame": 3,
+      "source": {
+        "left": 1316,
+        "top": 66,
+        "right": 1478,
+        "bottom": 354,
+        "crown": 67
+      },
+      "scaledSize": [
+        50,
+        89
+      ],
+      "placement": [
+        98,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "spear",
+      "frame": 4,
+      "source": {
+        "left": 1682,
+        "top": 66,
+        "right": 1874,
+        "bottom": 355,
+        "crown": 67
+      },
+      "scaledSize": [
+        59,
+        89
+      ],
+      "placement": [
+        89,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "spear",
+      "frame": 5,
+      "source": {
+        "left": 138,
+        "top": 459,
+        "right": 297,
+        "bottom": 746,
+        "crown": 460
+      },
+      "scaledSize": [
+        49,
+        89
+      ],
+      "placement": [
+        98,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "spear",
+      "frame": 6,
+      "source": {
+        "left": 471,
+        "top": 471,
+        "right": 694,
+        "bottom": 747,
+        "crown": 472
+      },
+      "scaledSize": [
+        72,
+        89
+      ],
+      "placement": [
+        90,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "spear",
+      "frame": 7,
+      "source": {
+        "left": 860,
+        "top": 476,
+        "right": 1143,
+        "bottom": 747,
+        "crown": 478
+      },
+      "scaledSize": [
+        93,
+        90
+      ],
+      "placement": [
+        84,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "spear",
+      "frame": 8,
+      "source": {
+        "left": 1282,
+        "top": 463,
+        "right": 1473,
+        "bottom": 748,
+        "crown": 465
+      },
+      "scaledSize": [
+        60,
+        90
+      ],
+      "placement": [
+        94,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "spear",
+      "frame": 9,
+      "source": {
+        "left": 1682,
+        "top": 461,
+        "right": 1883,
+        "bottom": 747,
+        "crown": 464
+      },
+      "scaledSize": [
+        63,
+        90
+      ],
+      "placement": [
+        91,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "spear-shield",
+      "frame": 0,
+      "source": {
+        "left": 132,
+        "top": 64,
+        "right": 281,
+        "bottom": 355,
+        "crown": 65
+      },
+      "scaledSize": [
+        46,
+        89
+      ],
+      "placement": [
+        99,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "spear-shield",
+      "frame": 1,
+      "source": {
+        "left": 529,
+        "top": 59,
+        "right": 673,
+        "bottom": 355,
+        "crown": 60
+      },
+      "scaledSize": [
+        43,
+        89
+      ],
+      "placement": [
+        101,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "spear-shield",
+      "frame": 2,
+      "source": {
+        "left": 900,
+        "top": 65,
+        "right": 1085,
+        "bottom": 355,
+        "crown": 66
+      },
+      "scaledSize": [
+        57,
+        89
+      ],
+      "placement": [
+        95,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "spear-shield",
+      "frame": 3,
+      "source": {
+        "left": 1321,
+        "top": 67,
+        "right": 1451,
+        "bottom": 355,
+        "crown": 68
+      },
+      "scaledSize": [
+        40,
+        89
+      ],
+      "placement": [
+        102,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "spear-shield",
+      "frame": 4,
+      "source": {
+        "left": 1689,
+        "top": 65,
+        "right": 1868,
+        "bottom": 356,
+        "crown": 66
+      },
+      "scaledSize": [
+        55,
+        89
+      ],
+      "placement": [
+        93,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "spear-shield",
+      "frame": 5,
+      "source": {
+        "left": 148,
+        "top": 461,
+        "right": 275,
+        "bottom": 746,
+        "crown": 462
+      },
+      "scaledSize": [
+        40,
+        89
+      ],
+      "placement": [
+        102,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "spear-shield",
+      "frame": 6,
+      "source": {
+        "left": 495,
+        "top": 463,
+        "right": 689,
+        "bottom": 746,
+        "crown": 464
+      },
+      "scaledSize": [
+        61,
+        89
+      ],
+      "placement": [
+        95,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "spear-shield",
+      "frame": 7,
+      "source": {
+        "left": 883,
+        "top": 467,
+        "right": 1123,
+        "bottom": 746,
+        "crown": 468
+      },
+      "scaledSize": [
+        76,
+        89
+      ],
+      "placement": [
+        94,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "spear-shield",
+      "frame": 8,
+      "source": {
+        "left": 1290,
+        "top": 463,
+        "right": 1472,
+        "bottom": 746,
+        "crown": 464
+      },
+      "scaledSize": [
+        57,
+        89
+      ],
+      "placement": [
+        98,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "spear-shield",
+      "frame": 9,
+      "source": {
+        "left": 1677,
+        "top": 460,
+        "right": 1877,
+        "bottom": 746,
+        "crown": 462
+      },
+      "scaledSize": [
+        62,
+        90
+      ],
+      "placement": [
+        93,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "axe",
+      "frame": 0,
+      "source": {
+        "left": 133,
+        "top": 64,
+        "right": 283,
+        "bottom": 352,
+        "crown": 65
+      },
+      "scaledSize": [
+        46,
+        89
+      ],
+      "placement": [
+        98,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "axe",
+      "frame": 1,
+      "source": {
+        "left": 526,
+        "top": 60,
+        "right": 676,
+        "bottom": 353,
+        "crown": 61
+      },
+      "scaledSize": [
+        46,
+        89
+      ],
+      "placement": [
+        98,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "axe",
+      "frame": 2,
+      "source": {
+        "left": 908,
+        "top": 66,
+        "right": 1081,
+        "bottom": 353,
+        "crown": 67
+      },
+      "scaledSize": [
+        54,
+        89
+      ],
+      "placement": [
+        94,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "axe",
+      "frame": 3,
+      "source": {
+        "left": 1312,
+        "top": 68,
+        "right": 1451,
+        "bottom": 353,
+        "crown": 69
+      },
+      "scaledSize": [
+        43,
+        89
+      ],
+      "placement": [
+        97,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "axe",
+      "frame": 4,
+      "source": {
+        "left": 1690,
+        "top": 67,
+        "right": 1865,
+        "bottom": 354,
+        "crown": 68
+      },
+      "scaledSize": [
+        54,
+        89
+      ],
+      "placement": [
+        92,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "axe",
+      "frame": 5,
+      "source": {
+        "left": 152,
+        "top": 461,
+        "right": 275,
+        "bottom": 748,
+        "crown": 463
+      },
+      "scaledSize": [
+        38,
+        90
+      ],
+      "placement": [
+        100,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "axe",
+      "frame": 6,
+      "source": {
+        "left": 505,
+        "top": 447,
+        "right": 718,
+        "bottom": 748,
+        "crown": 451
+      },
+      "scaledSize": [
+        63,
+        90
+      ],
+      "placement": [
+        89,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "axe",
+      "frame": 7,
+      "source": {
+        "left": 866,
+        "top": 473,
+        "right": 1083,
+        "bottom": 747,
+        "crown": 475
+      },
+      "scaledSize": [
+        71,
+        90
+      ],
+      "placement": [
+        79,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "axe",
+      "frame": 8,
+      "source": {
+        "left": 1279,
+        "top": 468,
+        "right": 1472,
+        "bottom": 748,
+        "crown": 469
+      },
+      "scaledSize": [
+        61,
+        89
+      ],
+      "placement": [
+        89,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "axe",
+      "frame": 9,
+      "source": {
+        "left": 1675,
+        "top": 467,
+        "right": 1871,
+        "bottom": 747,
+        "crown": 468
+      },
+      "scaledSize": [
+        62,
+        89
+      ],
+      "placement": [
+        89,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "axe-shield",
+      "frame": 0,
+      "source": {
+        "left": 132,
+        "top": 66,
+        "right": 281,
+        "bottom": 353,
+        "crown": 67
+      },
+      "scaledSize": [
+        46,
+        89
+      ],
+      "placement": [
+        100,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "axe-shield",
+      "frame": 1,
+      "source": {
+        "left": 526,
+        "top": 57,
+        "right": 673,
+        "bottom": 353,
+        "crown": 59
+      },
+      "scaledSize": [
+        44,
+        90
+      ],
+      "placement": [
+        101,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "axe-shield",
+      "frame": 2,
+      "source": {
+        "left": 907,
+        "top": 66,
+        "right": 1081,
+        "bottom": 353,
+        "crown": 68
+      },
+      "scaledSize": [
+        54,
+        90
+      ],
+      "placement": [
+        97,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "axe-shield",
+      "frame": 3,
+      "source": {
+        "left": 1313,
+        "top": 68,
+        "right": 1451,
+        "bottom": 353,
+        "crown": 69
+      },
+      "scaledSize": [
+        43,
+        89
+      ],
+      "placement": [
+        100,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "axe-shield",
+      "frame": 4,
+      "source": {
+        "left": 1690,
+        "top": 66,
+        "right": 1867,
+        "bottom": 353,
+        "crown": 68
+      },
+      "scaledSize": [
+        55,
+        90
+      ],
+      "placement": [
+        94,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "axe-shield",
+      "frame": 5,
+      "source": {
+        "left": 150,
+        "top": 463,
+        "right": 274,
+        "bottom": 746,
+        "crown": 465
+      },
+      "scaledSize": [
+        39,
+        90
+      ],
+      "placement": [
+        103,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "axe-shield",
+      "frame": 6,
+      "source": {
+        "left": 492,
+        "top": 460,
+        "right": 690,
+        "bottom": 746,
+        "crown": 462
+      },
+      "scaledSize": [
+        62,
+        90
+      ],
+      "placement": [
+        89,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "axe-shield",
+      "frame": 7,
+      "source": {
+        "left": 882,
+        "top": 471,
+        "right": 1080,
+        "bottom": 746,
+        "crown": 472
+      },
+      "scaledSize": [
+        64,
+        89
+      ],
+      "placement": [
+        87,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "axe-shield",
+      "frame": 8,
+      "source": {
+        "left": 1290,
+        "top": 466,
+        "right": 1469,
+        "bottom": 746,
+        "crown": 467
+      },
+      "scaledSize": [
+        57,
+        89
+      ],
+      "placement": [
+        96,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "axe-shield",
+      "frame": 9,
+      "source": {
+        "left": 1682,
+        "top": 462,
+        "right": 1870,
+        "bottom": 746,
+        "crown": 464
+      },
+      "scaledSize": [
+        59,
+        90
+      ],
+      "placement": [
+        94,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "bow",
+      "frame": 0,
+      "source": {
+        "left": 131,
+        "top": 66,
+        "right": 295,
+        "bottom": 352,
+        "crown": 67
+      },
+      "scaledSize": [
+        51,
+        89
+      ],
+      "placement": [
+        98,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "bow",
+      "frame": 1,
+      "source": {
+        "left": 526,
+        "top": 60,
+        "right": 682,
+        "bottom": 352,
+        "crown": 62
+      },
+      "scaledSize": [
+        48,
+        90
+      ],
+      "placement": [
+        99,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "bow",
+      "frame": 2,
+      "source": {
+        "left": 907,
+        "top": 67,
+        "right": 1084,
+        "bottom": 353,
+        "crown": 68
+      },
+      "scaledSize": [
+        55,
+        89
+      ],
+      "placement": [
+        98,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "bow",
+      "frame": 3,
+      "source": {
+        "left": 1313,
+        "top": 68,
+        "right": 1470,
+        "bottom": 353,
+        "crown": 70
+      },
+      "scaledSize": [
+        49,
+        90
+      ],
+      "placement": [
+        97,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "bow",
+      "frame": 4,
+      "source": {
+        "left": 1688,
+        "top": 67,
+        "right": 1873,
+        "bottom": 355,
+        "crown": 68
+      },
+      "scaledSize": [
+        57,
+        89
+      ],
+      "placement": [
+        94,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "bow",
+      "frame": 5,
+      "source": {
+        "left": 146,
+        "top": 462,
+        "right": 290,
+        "bottom": 746,
+        "crown": 463
+      },
+      "scaledSize": [
+        45,
+        89
+      ],
+      "placement": [
+        98,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "bow",
+      "frame": 6,
+      "source": {
+        "left": 491,
+        "top": 463,
+        "right": 713,
+        "bottom": 746,
+        "crown": 464
+      },
+      "scaledSize": [
+        70,
+        89
+      ],
+      "placement": [
+        90,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "bow",
+      "frame": 7,
+      "source": {
+        "left": 868,
+        "top": 467,
+        "right": 1123,
+        "bottom": 746,
+        "crown": 468
+      },
+      "scaledSize": [
+        81,
+        89
+      ],
+      "placement": [
+        88,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "bow",
+      "frame": 8,
+      "source": {
+        "left": 1263,
+        "top": 465,
+        "right": 1510,
+        "bottom": 746,
+        "crown": 467
+      },
+      "scaledSize": [
+        78,
+        90
+      ],
+      "placement": [
+        88,
+        74
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    },
+    {
+      "family": "bow",
+      "frame": 9,
+      "source": {
+        "left": 1682,
+        "top": 462,
+        "right": 1871,
+        "bottom": 746,
+        "crown": 463
+      },
+      "scaledSize": [
+        59,
+        89
+      ],
+      "placement": [
+        91,
+        75
+      ],
+      "crownY": 75,
+      "groundY": 163,
+      "hipX": 120,
+      "alphaBoundsWithinCell": true
+    }
+  ]
+}

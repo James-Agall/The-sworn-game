@@ -1,0 +1,31 @@
+{
+  "id": "head-h0-base",
+  "kind": "head",
+  "type": "head",
+  "space": "skull",
+  "size": [
+    25,
+    30
+  ],
+  "anchor": [
+    11.25,
+    29.4
+  ],
+  "length": 30,
+  "flags": [],
+  "variants": {},
+  "source": "art-sources/paper-doll/generated/head-h0-base-v1.png",
+  "intake": {
+    "draft": true,
+    "warnings": [
+      "Placement and visual acceptance pending."
+    ],
+    "alphaCutoff": 128,
+    "sourceBounds": [
+      485,
+      410,
+      320,
+      380
+    ]
+  }
+}

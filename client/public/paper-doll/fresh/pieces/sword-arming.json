@@ -1,0 +1,31 @@
+{
+  "id": "sword-arming",
+  "kind": "weapon",
+  "type": "sword",
+  "space": "grip",
+  "size": [
+    42,
+    9
+  ],
+  "anchor": [
+    5.96,
+    4.5
+  ],
+  "length": 42,
+  "flags": [],
+  "variants": {},
+  "source": "art-sources/paper-doll/generated/sword-arming-v1.png",
+  "intake": {
+    "draft": true,
+    "warnings": [
+      "Placement and visual acceptance pending."
+    ],
+    "alphaCutoff": 128,
+    "sourceBounds": [
+      316,
+      198,
+      1540,
+      331
+    ]
+  }
+}

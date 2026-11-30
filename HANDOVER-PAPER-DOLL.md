@@ -398,3 +398,27 @@ James: "alot of them are fucked, dont try cutting out the items, create new ones
 3. Draft sheet: five columns by two rows, row-major: idle 0–1, walk 2–5, melee wind-up / strike / recovery 6–8, recoil 9. Empty fists and fully painted bodies from the start; transparent alpha. This is a new base-body direction sample, not an approved final 70-frame atlas.
 4. Visually checked: ten separate figures, no weapons, no erased trouser holes, consistent outfit and facing. Exact scale / baseline registration, full animation playback and final game-size approval remain pending. Do not claim pixel-perfect alignment from generation alone.
 5. No runtime replacement, deployment, push, P2 template freeze or other worktree changes. The old cleanup audit remains evidence of why the method was abandoned.
+
+
+## 14. Fresh-art queue review delivery — Codex, 2026-11-30
+
+| Queue item | Result |
+|---|---|
+| Slice and register fresh bases | 70 transparent 256x240 cells, seven families; each family also has a 2560x240 atlas. Hair crown measured from the largest brown component, so raised fists do not determine body scale. All feet y=163; crown y=75 within 1px. No old equipment was cut out |
+| Animation review | `client/public/paper-doll-fresh.html`: idle, four-frame walk, three-frame attack, recoil; equipment toggle, left mirror, editable anchors, draft JSON download. Self-contained HTML and ZIP exported to the Windows workspace `outputs/paper-doll/` |
+| Remaining pose families | Fresh sword+shield, spear, spear+shield, axe, axe+shield and bow sources added beside the original fresh sword-family base; prompts beside every source |
+| Editable placement | `client/public/paper-doll/fresh/template.json`, version 2, draft true. Hand coordinates start from pose guides and snap to nearby skin. They are not a certified anatomical fit. Neck/chest/shoulder and weapon angles require visual approval |
+| Separate new pieces | Fresh sword, axe, spear, bow, round shield and H0 bald head. Draft PNG+JSON under `client/public/paper-doll/fresh/pieces/`; original sources and exact prompts under `art-sources/paper-doll/generated/`. Built-in image generator used; no harvesting from old equipped bodies |
+| Head fitting | `docs/paper-doll/sheets/fresh-head-review.png`: original versus fresh bald head on the idle body, detail and game size. Only this fitting sample removes the original head region. The 70 base frames still contain their original head/hair |
+| Review sheets | `fresh-base-compare-4x.png` and `fresh-base-compare-ingame.png`: pairs original / fresh, frames 0–9 left to right; rows match template family order. `fresh-animation-review.gif`: columns idle / walk / attack / recoil, same row order. `fresh-pieces.png` shows all six pieces |
+| Verification | `node scripts/paper-doll-fresh-test.mjs` passes 70-frame alpha/margin, atlas round-trip, ground/crown, hand-cover and anchor checks; six piece files, draft guard and page syntax. Legacy P1 archive check passes (1,285 byte-identical files). `npx tsc --noEmit -p client` passes. One headless screenshot confirms the self-contained review loads; James still performs motion/grip review |
+| Runtime status | No changes to hero rendering, heroRig.ts, live game, other worktrees or saves; nothing under runtime `sprites/paper-doll/`, no merge, deployment or push |
+
+### Open questions / next review gate
+
+1. James approves the new base motion and H0 head at detail and game size. SPEC 7.0 says: “James approves it at 4x and at game size on the body.” Do not freeze the skull, publish a final P2 template or generate fitted hair/helmets against an unapproved skull.
+2. After approval: make the R4 / R6 registered mannequins; generate fitted hair, armour and helmets; separate the head/hair from all base frames with clean collar seams; finalise per-frame grips/hand covers and independent crimson FX. The current hand covers are skin-mask drafts, not production-approved fists.
+3. Walk leg exchange, foot sliding and all weapon/arm contacts remain a human art gate. Draft scores prove registration and file integrity, not believable animation. The original outside-weapon-mask IoU gate is obsolete for freshly drawn bodies and is not claimed here.
+4. No production P4 intake/reject-rule suite or P7 compositor is claimed by this review builder. Mounted bodies remain later work, after foot acceptance.
+
+Rebuild: `node scripts/paper-doll-align-fresh.mjs`, then `node scripts/paper-doll-fresh-build.mjs`. Rebuilding replaces draft registration; preserve any manually edited JSON first. Review files deliberately remain outside the runtime atlas.

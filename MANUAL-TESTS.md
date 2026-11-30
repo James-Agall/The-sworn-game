@@ -1795,3 +1795,14 @@ Automated browser check: `node client/interior-smoke.mjs --out <scratch>`.
 4. On the existing private paper-doll preview, open `/paper-doll.html`; verify legacy layers load from `/paper-doll/legacy/`.
 5. Cycle sword idle / walk / attack / hurt. This remains the old mixed-tier proof, not an approved P1 base.
 6. Do not approve P1 until all seventy base frames, hand covers and crimson FX meet the handover gates. P2 is not started.
+
+
+### Paper-doll hero — fresh drawings (2026-11-30)
+
+1. Open the exported `outputs/paper-doll/fresh-review/review.html` directly; it needs no game server. With an existing private client preview, `/paper-doll-fresh.html` is the equivalent page.
+2. Select each of the seven families. Play walk: check alternating legs, attached elbows, foot sliding and constant body size.
+3. Play attack and recoil. Toggle Equipment; check sword/axe arcs, both spear hands, bow draw/release and shields staying on their arm. Frames 6–8 deserve particular attention.
+4. Pause and scrub all ten frames. Compare the detail view with the 25px-body view; toggle Face left.
+5. Enable anchors, drag weaponHand/offHand to a fist and scroll to rotate. Equipment must follow the moved anchor. Save draft template downloads JSON; do not overwrite the canonical draft without review.
+6. Review the bald-head comparison below the player: left original, right new H0. Approve or correct head size/face before fitted hair and armour.
+7. Review contact-sheet pairs original / fresh. These are new drawings, so identical silhouettes are not expected. Acceptance still requires no broken limbs, holes, floating grips or distracting size jumps.

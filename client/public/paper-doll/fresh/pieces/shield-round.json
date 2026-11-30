@@ -1,0 +1,31 @@
+{
+  "id": "shield-round",
+  "kind": "shield",
+  "type": "shield",
+  "space": "grip",
+  "size": [
+    20,
+    34
+  ],
+  "anchor": [
+    12,
+    17
+  ],
+  "length": 34,
+  "flags": [],
+  "variants": {},
+  "source": "art-sources/paper-doll/generated/shield-round-v1.png",
+  "intake": {
+    "draft": true,
+    "warnings": [
+      "Placement and visual acceptance pending."
+    ],
+    "alphaCutoff": 128,
+    "sourceBounds": [
+      334,
+      385,
+      409,
+      680
+    ]
+  }
+}

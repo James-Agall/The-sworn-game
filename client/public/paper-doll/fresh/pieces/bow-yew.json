@@ -1,0 +1,31 @@
+{
+  "id": "bow-yew",
+  "kind": "weapon",
+  "type": "bow",
+  "space": "grip",
+  "size": [
+    12,
+    60
+  ],
+  "anchor": [
+    9.12,
+    30.6
+  ],
+  "length": 60,
+  "flags": [],
+  "variants": {},
+  "source": "art-sources/paper-doll/generated/bow-yew-v1.png",
+  "intake": {
+    "draft": true,
+    "warnings": [
+      "Placement and visual acceptance pending."
+    ],
+    "alphaCutoff": 128,
+    "sourceBounds": [
+      398,
+      236,
+      220,
+      1068
+    ]
+  }
+}

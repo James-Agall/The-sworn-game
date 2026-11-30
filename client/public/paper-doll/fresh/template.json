@@ -1,0 +1,2759 @@
+{
+  "version": 2,
+  "draft": true,
+  "cell": [
+    256,
+    240
+  ],
+  "ground": [
+    120,
+    163
+  ],
+  "facing": "right",
+  "clips": {
+    "idle": [
+      0,
+      1
+    ],
+    "walk": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "attack": [
+      6,
+      7,
+      8
+    ],
+    "hurt": [
+      9
+    ]
+  },
+  "families": [
+    "sword",
+    "sword-shield",
+    "spear",
+    "spear-shield",
+    "axe",
+    "axe-shield",
+    "bow"
+  ],
+  "sizeClass": {
+    "skull": 26,
+    "chest": 22,
+    "sword": 42,
+    "axe": 44,
+    "spear": 92,
+    "bow": 60,
+    "shield": 34
+  },
+  "layerOrder": [
+    "cloak",
+    "offItemBack",
+    "body",
+    "chest",
+    "belt",
+    "pauldron",
+    "head",
+    "hair",
+    "helmet",
+    "hairBelowRim",
+    "weaponBack",
+    "weapon",
+    "handCover",
+    "offItemFront",
+    "fx"
+  ],
+  "frames": {
+    "sword": [
+      {
+        "frame": 0,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 107.65,
+          "y": 133.88,
+          "rot": 35,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 138.68,
+          "y": 128.42,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 1,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 107.8,
+          "y": 132.91,
+          "rot": 32,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 137.21,
+          "y": 128.43,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 2,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 103.13,
+          "y": 132.7,
+          "rot": 40,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 137.03,
+          "y": 123.49,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 3,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 117.09,
+          "y": 132.65,
+          "rot": 30,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 133.19,
+          "y": 125.63,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 4,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 126.24,
+          "y": 125.32,
+          "rot": 20,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 136.89,
+          "y": 123.78,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 5,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 116.83,
+          "y": 131.96,
+          "rot": 30,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 133.36,
+          "y": 125.68,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 6,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 148.34,
+          "y": 97.97,
+          "rot": -125,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 108.04,
+          "y": 128.57,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 7,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "forward"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 159.58,
+          "y": 106.46,
+          "rot": -15,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 110,
+          "y": 126.38,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 8,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 110.44,
+          "y": 129.6,
+          "rot": 35,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 137.63,
+          "y": 124.47,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 9,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": -8
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "back"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 105.1,
+          "y": 130,
+          "rot": 50,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 140.25,
+          "y": 124.06,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      }
+    ],
+    "sword-shield": [
+      {
+        "frame": 0,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 109.32,
+          "y": 133.16,
+          "rot": 35,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 136.68,
+          "y": 118.92,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 1,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 109.64,
+          "y": 132.32,
+          "rot": 35,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 135.34,
+          "y": 117.69,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 2,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 110.43,
+          "y": 132.04,
+          "rot": 40,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 134.74,
+          "y": 118.52,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 3,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 117.46,
+          "y": 132.38,
+          "rot": 30,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 132.31,
+          "y": 120.27,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 4,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 124.79,
+          "y": 124.25,
+          "rot": 20,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 133.87,
+          "y": 120,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 5,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 116.7,
+          "y": 132.25,
+          "rot": 30,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 133.21,
+          "y": 119.44,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 6,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 145.03,
+          "y": 97.91,
+          "rot": -125,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 109.5,
+          "y": 127.12,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 7,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "forward"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 152.26,
+          "y": 123.87,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 108.76,
+          "y": 125.32,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 8,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 110.05,
+          "y": 131.48,
+          "rot": 35,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 136.74,
+          "y": 118.7,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 9,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": -8
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "back"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 108.86,
+          "y": 131.45,
+          "rot": 50,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 140.05,
+          "y": 120.42,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      }
+    ],
+    "spear": [
+      {
+        "frame": 0,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 105.72,
+          "y": 127.44,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 142.28,
+          "y": 122.17,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 1,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 106.1,
+          "y": 127.24,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 141.9,
+          "y": 121.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 2,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 105.04,
+          "y": 126.07,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 139.13,
+          "y": 121.17,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 3,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 120.5,
+          "y": 130.21,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 137.56,
+          "y": 122.19,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 4,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 124.5,
+          "y": 129.5,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 140.29,
+          "y": 123.18,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 5,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 115.36,
+          "y": 129.48,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 138.82,
+          "y": 122.18,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 6,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 102.8,
+          "y": 123.76,
+          "rot": -8,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 143.28,
+          "y": 121.17,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 7,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "forward"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 157.7,
+          "y": 108.48,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 108.68,
+          "y": 123.52,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 8,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 110.61,
+          "y": 128.56,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 138.75,
+          "y": 120,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 9,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": -8
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "back"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 106,
+          "y": 128.5,
+          "rot": 12,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 134.89,
+          "y": 128,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      }
+    ],
+    "spear-shield": [
+      {
+        "frame": 0,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 109.29,
+          "y": 131.96,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 136,
+          "y": 116.68,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 1,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 110,
+          "y": 132.13,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 134.56,
+          "y": 115.6,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 2,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 110.26,
+          "y": 129.83,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 135.24,
+          "y": 116.67,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 3,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 116.52,
+          "y": 132.19,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 132.87,
+          "y": 116.65,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 4,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 125.87,
+          "y": 128.8,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 134,
+          "y": 116.59,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 5,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 116,
+          "y": 132.25,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 134.12,
+          "y": 116.88,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 6,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 102.83,
+          "y": 128.33,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 133.83,
+          "y": 118.56,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 7,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "forward"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 160.41,
+          "y": 108.23,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 110.64,
+          "y": 127.44,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 8,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 109.87,
+          "y": 131.57,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 136.14,
+          "y": 115.73,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 9,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": -8
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "back"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 111,
+          "y": 130.5,
+          "rot": 12,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 137.56,
+          "y": 116.11,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      }
+    ],
+    "axe": [
+      {
+        "frame": 0,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 107.35,
+          "y": 134.19,
+          "rot": 35,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 136.48,
+          "y": 126.59,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 1,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 107.66,
+          "y": 133.03,
+          "rot": 35,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 137.36,
+          "y": 126.77,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 2,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 102.25,
+          "y": 132.58,
+          "rot": 40,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 137.3,
+          "y": 124.55,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 3,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 115.75,
+          "y": 132.84,
+          "rot": 30,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 133.75,
+          "y": 126.05,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 4,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 126.25,
+          "y": 130.5,
+          "rot": 25,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 136.52,
+          "y": 124.7,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 5,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 114.95,
+          "y": 131.59,
+          "rot": 30,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 133.14,
+          "y": 125.33,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 6,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 104.19,
+          "y": 77.67,
+          "rot": -150,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 145,
+          "y": 119.62,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 7,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "forward"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 145.22,
+          "y": 133.13,
+          "rot": 10,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 104.23,
+          "y": 102.85,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 8,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 108.7,
+          "y": 130.9,
+          "rot": 35,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 139.19,
+          "y": 125.95,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 9,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": -8
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "back"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 104.41,
+          "y": 125.23,
+          "rot": 55,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 136.18,
+          "y": 127.55,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      }
+    ],
+    "axe-shield": [
+      {
+        "frame": 0,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 109.41,
+          "y": 132.91,
+          "rot": 35,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 131.78,
+          "y": 116.63,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 1,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 110.14,
+          "y": 131.67,
+          "rot": 35,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 133.48,
+          "y": 116.8,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 2,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 107.23,
+          "y": 130.77,
+          "rot": 40,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 134.61,
+          "y": 116.65,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 3,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 116.76,
+          "y": 132.72,
+          "rot": 30,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 133.24,
+          "y": 117.47,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 4,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 126.17,
+          "y": 127.83,
+          "rot": 20,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 133.83,
+          "y": 119.17,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 5,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 117.35,
+          "y": 131.65,
+          "rot": 30,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 134,
+          "y": 116.42,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 6,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 103.24,
+          "y": 84.76,
+          "rot": -145,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 135.75,
+          "y": 114.36,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 7,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "forward"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 139.49,
+          "y": 133.8,
+          "rot": 20,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 130.21,
+          "y": 121.14,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 8,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 110.81,
+          "y": 130.33,
+          "rot": 35,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 135.09,
+          "y": 116.74,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 9,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": -8
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "back"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 107.09,
+          "y": 131.59,
+          "rot": 55,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 138.9,
+          "y": 118,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      }
+    ],
+    "bow": [
+      {
+        "frame": 0,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 139.19,
+          "y": 121.33,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 108.21,
+          "y": 133.33,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 1,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 140.82,
+          "y": 120.53,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 109.41,
+          "y": 131.91,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 2,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 138,
+          "y": 119.5,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 104.81,
+          "y": 132.58,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 3,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 137.91,
+          "y": 120.82,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 116.79,
+          "y": 132.62,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 4,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 140.08,
+          "y": 120.25,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 126.68,
+          "y": 122.36,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 5,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 136.1,
+          "y": 121.83,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 118,
+          "y": 130.88,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 6,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 149.39,
+          "y": 101,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 108.86,
+          "y": 104.09,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 7,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "forward"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 160.63,
+          "y": 105.29,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 115.16,
+          "y": 110.23,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 8,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 157.4,
+          "y": 109.15,
+          "rot": 0,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 116.33,
+          "y": 104.04,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      },
+      {
+        "frame": 9,
+        "neck": {
+          "x": 127,
+          "y": 104,
+          "rot": -8
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "back"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 143.8,
+          "y": 124.2,
+          "rot": 12,
+          "flip": false,
+          "behind": true
+        },
+        "offHand": {
+          "x": 106.31,
+          "y": 131.11,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": []
+      }
+    ]
+  },
+  "mounted": {},
+  "notes": "Fresh bodies and separately drawn pieces. Baseline/crown measured; grips are skin-snapped first-pass guides. All art and anchors remain draft pending James review. Head is not yet removed from the base. No runtime integration.",
+  "pieces": [
+    "sword-arming",
+    "axe-wood",
+    "spear-ash",
+    "bow-yew",
+    "shield-round",
+    "head-h0-base"
+  ],
+  "review": {
+    "baseApproved": false,
+    "skullApproved": false,
+    "templateFrozen": false
+  }
+}
