@@ -1,0 +1,374 @@
+# The Sworn Game: paper-doll hero, handover for ChatGPT / Codex (2026-11-30)
+
+Owner: James. Repo `git@github.com:James-Agall/The-sworn-game.git`. This work lives ONLY in the worktree
+`/home/james/projects/the-sworn-game-paperdoll`, branch `paper-doll`.
+
+Read in this order: this file; `~/docs/colony2d/PLAN-paper-doll-stardew.md` (the plan, the measured drift numbers);
+`~/docs/colony2d/SPEC-paper-doll-chatgpt.md` (how the sprites are generated: references, prompts, file names);
+`HANDOVER-CODEX.md` in the repo root (general repo layout, tests, hard rules). Older idea, superseded:
+`~/docs/colony2d/SPEC-paper-doll-hero.md`.
+
+---
+
+## 1. Goal
+
+The hero is drawn like a Stardew Valley paper doll:
+- ONE base body holds every pose (the only per-frame art). It is made once, from the existing tier-0 hero frames with
+  the weapons cleaned out.
+- Everything else is a SINGLE image: bald heads, hair, helmets, chest overlays (3 leans), pauldrons, belts, cloaks,
+  weapons, shields, tools.
+- A template (`template.json`) says, for every frame of every pose family, where each piece goes (anchor point, angle,
+  lean, layer order). Code places, scales and rotates the pieces. Generated pieces can therefore never come out
+  offset, because their position in the generated image is thrown away.
+- Colour variants (armour tier, clan colours, skin, hair colour, trouser / tunic tint) are recolours, not new images.
+
+Why: ChatGPT cannot redraw the same pose twice in the same place. Measured on the 4 tiers of hero-npc (89 px body):
+belt line spread up to 8.5 px, head centre spread up to 14.1 px, worst body overlap IoU 0.35 (plan section 0).
+
+## 2. Decisions so far
+
+| date | decision | by |
+|---|---|---|
+| 2026-11-28 | No bone rig for the hero; `heroRig.ts` stays as it is (fallback), no rig work | James |
+| 2026-11-28 | Paper-doll WIP paused: "no solution decided yet" (WIP commit ebe8f48) | James |
+| 2026-11-30 | Approach = Stardew-style: one base body + single-image pieces placed by a template | James |
+| 2026-11-30 | Helmets are a SEPARATE layer, drawn without a head. All heads, hair and helmets fit ONE standard skull (R4) | James |
+| 2026-11-30 | Plan only for now. ChatGPT / Codex do most of the work: ChatGPT generates the sprites, Codex builds the code | James |
+| 2026-11-30 | Heads are drawn BALD; hair is its own piece and layer | this doc (fixes plan 4.2) |
+| 2026-11-30 | Heads, hair, helmets and chest pieces are painted ON a flat cyan #00FFFF mannequin (R4 skull, R6 torso) that the intake keys out. This gives exact registration for free. The finished helmet piece still has no head in it | this doc: James to confirm (open question 1) |
+
+## 3. Current repo state
+
+| thing | state |
+|---|---|
+| branch `paper-doll` | 1 commit on top of `81ea751` (which is in `play-build`): `ebe8f48` "WIP paper-doll step 1 (stopped by James)". `play-build` is 39 commits ahead; rebase or merge `play-build` in before P7 (runtime) |
+| other worktrees | `the-sworn-game` (play-build), `-village` (festivals: another agent is working there NOW), `-combat`, `-cull`, `-lab` (sprite-lab), `-spawn`, plus agent worktrees. Do not touch any of them |
+| Sprite Lab | lives on branch `sprite-lab` (`tools/sprite-lab/`, worktree `the-sworn-game-lab`), NOT merged into play-build or paper-doll. See open question 3 |
+| runtime hero art | `client/public/sprites/hero-npc/armour-<0..3>-<foot|mounted>.png`, 10 cols x 7 rows of 256x240 cells. Loaded and drawn by `client/src/npcHero.ts` |
+
+### What is in WIP commit ebe8f48
+
+| file | what | keep? |
+|---|---|---|
+| `scripts/slice-paper-doll.mjs` | slices hero-npc foot sheets into backarm / legs / torso / head per tier; harvests the sword; finds the sword per frame (brute-force pivot x angle x flip x length); cleans it out and repaints (onion-peel fill + rim) | REUSE the measuring and sword code (`torsoCx`, `belt`, `headCx`, `harvestSword`, `findSword`, `cleanSword`) for P1-P3. The per-tier slicing into legs / torso / head is throw-away |
+| `scripts/lib/place-tool.mjs` | draws a normalised tool image at pivot + angle (clockwise, y down), optional flip and scale, bilinear | REUSE as is (compositor for contact sheets and the intake preview) |
+| `scripts/paper-doll-report.mjs` | alignment numbers + contact sheets | REUSE its contact-sheet code; it reads `client/public/paper-doll/` which does not exist (see 3.1) |
+| `client/public/paper-doll.html` | preview page: mix tiers, play clips, overlays for cut lines / anchors | REUSE as the start of the anchor editor + Pieces view; fix its `BASE` path |
+| `client/public/sprites/paper-doll/<0..3>/...` | 1,280 sliced PNGs + `0..3/tool/sword.png` | THROW AWAY (git rm in P1). Keep `0/tool/sword.png` as the P3 reference until P3 replaces it |
+| `client/public/sprites/paper-doll/template.json` | step-1 template: per row / frame `waist`, `collar`, `legsCut`, `hip`, `neck`, `handFront`, `handAngle` (sword row only), per-tier measurements, `tools.sword` | THROW AWAY the format; the hip / collar numbers are a useful starting guess for P2 |
+| `docs/paper-doll/alignment.json` + `mix-*.png`, `sword-cleanout-*.png` | the measured drift and contact sheets | KEEP (evidence for the plan) |
+
+### 3.1 Problems found in the WIP (fix in P1)
+
+1. The slicer's own header says output must NOT be under `client/public/sprites/` because `scripts/pack-atlas.mjs`
+   packs every PNG there into the runtime atlas; but the commit put all 1,284 PNGs in `client/public/sprites/paper-doll/`.
+   They would bloat the game atlas. Rule from now on: work files and refs go to `art-sources/paper-doll/` or
+   `client/public/paper-doll/`; ONLY final runtime pieces (base body sheet, hand covers, accepted pieces,
+   `template.json`) go under `client/public/sprites/paper-doll/`.
+2. `paper-doll.html` loads `/paper-doll/template.json` and `paper-doll-report.mjs` reads `client/public/paper-doll/`,
+   but the files are at `/sprites/paper-doll/`. Both are broken as committed.
+3. The sword clean-out leaves visible smudges and stray rim pixels where the blade crossed the legs (see
+   `docs/paper-doll/sword-cleanout-t0.png`, middle row). P1 must fix these (better fill, or ChatGPT edit-in-place per
+   SPEC 6.0).
+4. The weapon hand in the sword row is at x 102-117 at idle / walk (BEHIND the torso centre x 120), not in front as the
+   plan's example (`handFront` x 138) shows. Name anchors by what they hold (`weaponHand`, `offHand`), not front / back.
+5. Measured sizes differ from the plan's example `sizeClass` (see 4.3).
+
+## 4. File map (to create or change)
+
+| path | phase | what |
+|---|---|---|
+| `scripts/paper-doll-base.mjs` | P1 | builds the base body from tier-0: cleans weapons out of all 7 rows, writes base sheet + hand covers |
+| `client/public/sprites/paper-doll/base-foot.png` | P1 | base body atlas, same layout as hero-npc (10 cols x 7 rows of 256x240) |
+| `client/public/sprites/paper-doll/handcover-foot.png` | P1 | the weapon-hand fist per frame, same layout, transparent elsewhere |
+| `client/public/sprites/paper-doll/base-masks-foot.png` | P1 / P6 | tint masks for trousers and tunic (one channel each), same layout |
+| `scripts/paper-doll-anchors.mjs` | P2 | auto-measures anchors, writes `template.json` draft |
+| `client/public/sprites/paper-doll/template.json` | P2 | the frozen template (section 5.1) |
+| `client/public/paper-doll.html` | P2, P4 | anchor editor (drag anchors, save JSON) + Pieces view |
+| `scripts/paper-doll-refs.mjs` | P2-P3 | writes reference images R0-R6 (SPEC section 3) to `art-sources/paper-doll/refs/` |
+| `scripts/paper-doll-harvest.mjs` | P3 | harvests sword, axe, spear, bow, shield, kettle hat, great helm, jerkin from hero-npc as pieces |
+| `scripts/paper-doll-intake.mjs` | P4 | normalise + validate ChatGPT PNGs (section 6) |
+| `scripts/lib/paper-doll-compose.mjs` | P3 | one compositor used by scripts, the preview page (as an ES module) and the runtime port |
+| `client/public/sprites/paper-doll/pieces/<kind>/<id>.png` + `<id>.json` | P3-P5 | accepted pieces |
+| `client/public/sprites/paper-doll/pieces/index.json` | P4 | list of pieces (the runtime and the preview load this) |
+| `art-sources/paper-doll/inbox/` | P5 | James drops ChatGPT PNGs here (SPEC section 8) |
+| `docs/paper-doll/sheets/` | all | contact sheets for James |
+| `client/src/paperDoll.ts` | P7 | runtime compositor (new) |
+| `client/src/npcHero.ts` | P7 | calls `paperDoll.ts` first, falls back to today's sheets |
+| `server/paper-doll-test.mjs` or `client/paper-doll-test.mjs` | P4, P7 | node test for intake rules and compositor maths (follow the `client/*-test.mjs` pattern) |
+| `MANUAL-TESTS.md` | each phase James checks | a short checklist section "Paper-doll hero" |
+
+## 5. The template (`client/public/sprites/paper-doll/template.json`)
+
+### 5.1 Schema
+
+Coordinates are cell px (256x240 cell, y down). Angles in degrees, clockwise positive (y down), 0 = the piece's
+canonical direction (+x for weapons and tools, i.e. blade / head pointing right; 0 = upright for heads and chests).
+Everything is authored facing RIGHT; left = mirror about x = 120, applied after composition (as `npcHero.ts` does now).
+
+```json
+{
+  "version": 2,
+  "cell": [256, 240], "ground": [120, 163], "groundMounted": [120, 211], "facing": "right",
+  "clips": { "idle": [0, 1], "walk": [2, 3, 4, 5], "attack": [6, 7, 8], "hurt": [9] },
+  "families": ["sword", "sword-shield", "spear", "spear-shield", "axe", "axe-shield", "bow"],
+  "skull": {
+    "ref": "art-sources/paper-doll/refs/R4-skull-mannequin.png",
+    "size": [0, 0],
+    "neckCut": [0, 0], "brow": [0, 0], "nape": [0, 0], "crown": [0, 0], "chin": [0, 0]
+  },
+  "torso": { "ref": "art-sources/paper-doll/refs/R6-torso-mannequin-upright.png", "collar": [0, 0], "belt": [0, 0] },
+  "sizeClass": { "skull": 0, "chest": 0, "sword": 0, "axe": 0, "spear": 0, "bow": 0, "shield": 0, "pick": 0, "hammer": 0, "hoe": 0 },
+  "layerOrder": ["cloak", "offItemBack", "body", "chest", "belt", "pauldron", "head", "hair", "helmet",
+                 "hairBelowRim", "weaponBack", "weapon", "handCover", "offItemFront", "fx"],
+  "frames": {
+    "sword": [
+      {
+        "frame": 0,
+        "neck":   { "x": 0, "y": 0, "rot": 0 },
+        "chest":  { "x": 0, "y": 0, "rot": 0, "lean": "upright" },
+        "hip":    { "x": 0, "y": 0 },
+        "shoulder": { "x": 0, "y": 0, "rot": 0 },
+        "weaponHand": { "x": 0, "y": 0, "rot": 0, "flip": false, "behind": false },
+        "offHand":    { "x": 0, "y": 0, "rot": 0, "flip": false, "behind": true },
+        "hide": []
+      }
+    ]
+  },
+  "mounted": {}
+}
+```
+
+Field rules:
+
+| field | meaning |
+|---|---|
+| `skull.*` | points on the R4 mannequin in R4 pixel space, measured once after SPEC step 7.0. Every head / hair / helmet piece is stored in this same space (the intake registers to R4), so placing one is: translate R4 `neckCut` to frame `neck`, scale by `sizeClass.skull / skull.size[1]`, rotate by `neck.rot` about `neckCut` |
+| `torso.*` | same idea for chest / belt / pauldron pieces (R6 space), anchored at `collar` -> frame `chest` |
+| `sizeClass.skull` | bald skull height crown to chin, in cell px, measured from head H0 placed on the base body (expected about 26: the plan's `head: 26` read as the bald skull; with hair the hero's head is 31 px) |
+| `sizeClass.chest` | collar cut to belt line in cell px (measured about 22; the plan's 30 is too big) |
+| `sizeClass.<weapon>` | full length in cell px INCLUDING the grip (the harvested sword is 35 px without grip, so a gripped sword is about 42; P3 measures each kind) |
+| `neck` | centre of the neck cut on the body = where the head's `neckCut` goes. Hurt frame uses `rot` (small tilt) |
+| `chest.lean` | `upright`, `forward` (about +15 deg) or `back` (about -10 deg): which of the 3 chest images; `rot` adds the remaining angle |
+| `weaponHand` / `offHand` | grip centre, angle, `flip` (mirror the piece across its own axis, e.g. edge down on a backswing), `behind` (draw in `weaponBack` / `offItemBack` instead of in front of the body) |
+| `hide` | layers to hide on this frame (rare; e.g. `["offItemFront"]` while the shield is fully behind the body) |
+| piece JSON `flags` | `hidesHair` (all helmets), `hidesFace` (closed helmets: also hide `head`), `belowRim` (hair: the part below the ear line goes to `hairBelowRim` and stays visible under a helmet) |
+| `mounted` | same `frames` structure for the mounted body; filled after foot works |
+
+Layer notes: the hurt frame's crimson splash is painted on the tier sheets' chest. In the base body it must be moved to
+the `fx` layer (cut out in P1), otherwise every chest overlay hides it.
+
+### 5.2 Piece JSON (`pieces/<kind>/<id>.json`, written by the intake)
+
+```json
+{ "id": "sword-arming", "kind": "weapon", "type": "sword", "space": "grip",
+  "size": [0, 0], "anchor": [0, 0], "length": 0, "flags": [], "variants": {},
+  "source": "art-sources/paper-doll/inbox/weapon-sword-arming.png", "intake": { "date": "", "warnings": [] } }
+```
+`space` is `skull` (head / hair / helmet: image is in R4 space, cropped, with `offset` of the crop), `torso` (chest,
+belt, pauldron), `grip` (weapons, tools, shield: anchor = grip centre, canonical angle 0), `collar` (cloak).
+A chest piece lists its three images in `variants: { "upright": "...png", "forward": "...png", "back": "...png" }`.
+
+### 5.3 Measured numbers (2026-11-30) to start from
+
+| thing | value |
+|---|---|
+| tier-0 body bbox, sword idle | x 96-150, y 75-163 (55 x 89) |
+| head layer (with hair), tier 0 idle | 34 w x 31 h, top y 75, collar about y 103-105 |
+| collar - belt | 22 px (slicer constant `NECK`), belt y 124-137 depending on frame and row |
+| torso centre x | 117.6-120.4 in all rows (the sheet slicer centred on it) |
+| sword weapon hand, sword row (WIP) | idle (109,130.5) 36 deg; walk x 108-117; attack f6 (148.5,98) -119.5 deg, f7 (128.5,117.5) -11 deg; hurt (102,136) |
+| harvested sword | 48x20 canvas, 35 px visible (guard 6 px + blade 29 px), pivot (8,10) inside the fist, no visible grip |
+| rim colour | #100808-#201810 at the edge (#191414 nominal) |
+
+## 6. Phases (one agent at a time; each ends with a commit and a contact sheet)
+
+### P1: base body
+Tasks:
+1. `git rm -r` the throw-away WIP slices under `client/public/sprites/paper-doll/` (keep `0/tool/sword.png` copied to
+   `art-sources/paper-doll/harvest/sword-wip.png`). Fix the `BASE` path in `paper-doll.html` and the input path in
+   `paper-doll-report.mjs` (3.1).
+2. `scripts/paper-doll-base.mjs`: for each of the 7 rows x 10 frames of `armour-0-foot.png`, find the weapon (and
+   shield / bow) with the `findSword`-style search generalised per kind, record grip position + angle + flip BEFORE
+   removing it (these are the P2 hand anchors), remove it, repaint. Where the repaint shows (smudge, broken rim, legs
+   behind the blade), use a ChatGPT edit-in-place (SPEC 6.0; James generates it) and register it back
+   (translation-only search, reject if > 2% of pixels outside the weapon mask changed).
+3. Cut `handCover` per frame: the fist pixels of the weapon hand (fingers that should wrap the grip), from the
+   original frame, so they can be drawn over the weapon.
+4. Move the hurt splash (frame 9, crimson pixels) to an `fx` image per row.
+5. Write `base-foot.png`, `handcover-foot.png`, `fx-foot.png` (layout as hero-npc).
+6. Contact sheet `docs/paper-doll/sheets/P1-base.png`: 70 frames, original | base, at 4x; and the same at in-game size.
+
+Done when: no weapon traces at 4x (no stray rim pixels, no blade-shaped smudges), every base frame's silhouette
+outside the weapon mask equals the original (IoU >= 0.98), James says OK.
+
+### P2: template
+Tasks:
+1. `scripts/paper-doll-anchors.mjs` writes a draft `template.json` (section 5.1): `neck` = centre of the top of the
+   shoulders / collar line; `chest` = collar centre; `hip` = belt line centre (reuse `belt()`); `weaponHand` /
+   `offHand` = grip centroid + angle from P1 step 2; `chest.lean` from torso axis angle (upright within +-7 deg,
+   forward > 7, back < -7); `shoulder` = top of the near shoulder.
+2. `paper-doll.html` anchor editor: overlay anchors on each frame; drag a point, rotate with the mouse wheel; "Save"
+   downloads the JSON (no server writes). James drags what is wrong. Freeze = commit the file.
+3. `scripts/paper-doll-refs.mjs`: writes R0, R1, R2, R3, R6 (+ R6a in P3). R4 / R4f are written after SPEC step 7.0.
+   Smooth upscaling (Lanczos or bicubic), magenta #FF00FF canvas 1024x1024, sizes and crops as SPEC section 3.
+
+Done when: on the overlay view, every anchor is visibly right on every frame (James clicks through 70 frames);
+template validates (a node check: every family has 10 frames, every required anchor present, numbers finite).
+
+### P3: pieces from the existing art (no ChatGPT)
+Tasks:
+1. `scripts/paper-doll-harvest.mjs`: harvest from hero-npc, one clean image per piece, in canonical position:
+   sword, axe, spear, bow, shield (from the `-shield` rows), kettle hat (tier 1), great helm (tier 3), tier-1 jerkin
+   torso (R6a). Helmets harvested from the art contain the face / hair under them: remove those pixels (keep only the
+   helmet's own colours inside its rim outline); closed helms carry the face anyway.
+2. Measure `sizeClass` per kind from them (length incl. a grip: for the harvested sword add the fist width as the grip).
+3. Compositor `scripts/lib/paper-doll-compose.mjs`: base frame + pieces by template, in `layerOrder`, including
+   `handCover` over the weapon.
+4. Contact sheet: sword row with the harvested sword vs the original frames, side by side, at 4x and in-game size.
+
+Done when: the recomposed sword row and axe row look the same as the originals at in-game size (James), and the grip
+sits under the fist on every frame (no visible gap or double hand at 4x).
+
+### P4: intake script + Pieces view
+Tasks:
+1. `scripts/paper-doll-intake.mjs <png...>` (or the whole inbox), steps per image:
+   key out the background (colour distance; magenta, or green when the file ends `-green`), 1 px despill on the
+   fringe; for mannequin kinds also key out cyan #00FFFF (tolerance for ChatGPT's slightly shaded cyan) and use the
+   cyan + piece union to REGISTER the image to R4 / R6 (similarity transform: scale + translation, rotation <= 5 deg;
+   the cyan must lie inside the mannequin and the mannequin inside cyan + piece); drop specks < 0.5% of the object
+   area; crop; for grip kinds rotate to the canonical angle (principal axis) and find the grip (narrowest uniform
+   section left of the guard / head; editable by one click in the Pieces view); scale to `sizeClass`; redraw the outer
+   rim: after scaling, pixels on the silhouette boundary darkened to #191414 at 2 px (like the rim pass in
+   `heroRig.ts`); write `pieces/<kind>/<id>.png` + `.json`; update `pieces/index.json`.
+2. Reject rules and their reason strings (section 7).
+3. Pieces view in `paper-doll.html`: load `pieces/index.json`, show each piece keyed / normalised / anchored, its
+   intake warnings, and the piece on all frames of 2 families (play walk + attack), at 4x and at in-game size.
+4. Node test: a deliberately bad image per reject rule (generated in the test) is rejected with the right reason; a
+   harvested P3 piece passes.
+
+Done when: the test passes; a bad image is rejected and a harvested one accepted.
+
+### P5: ChatGPT batch 1
+James generates SPEC section 7 (step 7.0 first, then 13 images) into `art-sources/paper-doll/inbox/`. The agent:
+runs the refs script for R4 / R4f after 7.0 is approved, runs the intake, fixes intake bugs (not the images), writes
+the contact sheets, and lists rejected images with the reason and the SPEC section 10 counter-instruction to use.
+
+Done when: all 14 pass section 7 and look right in walk + attack at in-game size (James).
+
+### P6: recolour
+Tasks: tier and clan tints for chest overlays (hue / value remap of the leather / metal / cloth ranges, palette tables
+in a JSON next to the piece), skin tone remap for heads (the 5 skin values of `HeroAppearance.skin`), hair colour remap
+(6 values of `hairColor`), trouser / tunic tint on the base body through `base-masks-foot.png`.
+Done when: 4 tiers x 2 clans from ONE chest set on one contact sheet; 5 skins x 6 hair colours on one sheet.
+
+### P7: runtime
+Tasks:
+1. Rebase / merge `play-build` into `paper-doll` first (ask James which).
+2. `client/src/paperDoll.ts`: load `template.json`, `pieces/index.json`, base / hand-cover / fx sheets (all optional:
+   any missing file = return undefined, never block `Assets.load`; see HANDOVER-CODEX rule 9). Compose a frame into a
+   256 x 192 (foot) / 256 x 240 (mounted) canvas with the same cache idea as `npcHeroFrame`: key = look + family +
+   frame + build + facing; same build scale (0.93 / 1 / 1.07 about the ground point) and mirror about x 120; texture
+   `scaleMode = 'nearest'`; `bodyHeight: 89`; cache cap like today (384).
+3. Hook: in `npcHeroFrame` (`client/src/npcHero.ts`), try `paperDollFrame(v, pose, mounted)` first; if it returns
+   undefined, keep today's sheet path. `heroFrame` in `heroRig.ts` stays unchanged (it already calls `npcHeroFrame`).
+   Mapping from `HeroVisual`: `armour` -> chest piece + tint, `helmet` / `helmTier` -> helmet piece, `weapon` ->
+   family (sword / club / mace -> sword; spear / pike / staff -> spear; axe; bow) + weapon piece, `shield` ->
+   `-shield` family + shield piece, `appearance.face / hair / hairColor / skin` -> head / hair / tints. Unarmed uses
+   the sword family with no weapon piece. Unlike today, helmet and armour tiers are independent.
+4. Character creator (`client/src/characterCreator.ts`) shows the paper-doll result (it already uses `heroFrame`).
+5. `npx tsc --noEmit -p client` clean.
+
+Done when: in-game hero matches the preview page frame for frame; no fps drop (perf overlay before / after, same
+scene); the creator shows face / hair / helmet changes.
+
+### P8: more pieces in bulk
+Same prompts (SPEC section 6), same intake. Work poses (chop / mine / hammer / till) are added to the base body first
+(from existing frames or edit-in-place), then all pieces work in them through the template. Mounted after foot.
+
+## 7. Numeric pass / fail gates (intake rejects; reason strings shown in the Pieces view)
+
+| rule | reject when | reason string |
+|---|---|---|
+| one object | > 1 connected object after removing specks < 0.5% of the object's area | `two objects` |
+| inside image | the object touches the image edge | `cropped by ChatGPT` |
+| key colour | > 0.5% of object pixels near the key colour (or near cyan, for non-mannequin kinds) | `magenta in the piece` |
+| proportions | aspect ratio > 12% off the reference piece of the same kind | `wrong proportions` |
+| outline | < 80% of boundary pixels have luma < 50 (before the rim redraw) | `no outline` |
+| clean cut | head neck cut / chest collar and belt cuts not straight within 2 px | `no clean cut` |
+| skull | registered skull outline > 4% off R4 (mean boundary distance / skull height) | `off-skull` |
+| torso | chest piece sticks out past the R6 torso by > 1/12 of its width | `too bulky` |
+| level | weapon axis > 8 deg off canonical before correction | `not horizontal` (accepted, flagged) |
+| seams | on any frame of a family, the piece pokes out past the base silhouette by > 3 px at the collar / waist seams | `seam gap` |
+| base edit (6.0) | > 2% of pixels outside the removed object's mask changed after registration | `edit changed the body` |
+
+Phase gates:
+
+| phase | gate |
+|---|---|
+| P1 | base silhouette IoU vs original outside the weapon mask >= 0.98 on all 70 frames; zero weapon-coloured pixels left (blade grey, guard leather) within 3 px of the old weapon mask |
+| P2 | every family has 10 frames; all anchors inside the body bbox + 40 px; James OK on the overlay |
+| P3 | recomposed sword row vs original: body IoU >= 0.95 per frame; weapon angle within 3 deg and grip within 2 px of the original |
+| P4 | each reject rule has a failing test image and gives its reason; harvested pieces pass |
+| P5 | 14 / 14 accepted (after regenerations); James OK at in-game size |
+| P7 | composed frame identical to the preview page (pixel diff 0 for the same inputs); frame time not worse than today by > 0.5 ms on the perf overlay |
+
+## 8. How to verify (every phase)
+
+- Contact sheets go in `docs/paper-doll/sheets/`: each frame drawn at 4x (nearest) AND at in-game size (the 89 px body
+  smooth-scaled to about 25 px, then x3 nearest so it can be seen), with the ORIGINAL hero-npc frame next to it.
+  Background the game's grass green (#6f8d4e, as the WIP report uses).
+- Nothing is shown to James before that sheet exists.
+- Look at the sheets yourself first (open the PNG). Check: seams at collar and waist, grip under the fist, nothing
+  floating, rim unbroken, no magenta / cyan fringe.
+- James does the visual and in-browser checks himself: add a SHORT checklist (5-10 lines, exact page / steps / what to
+  look for) to `MANUAL-TESTS.md` under "Paper-doll hero" and tell him. Do not build browser-automation suites for
+  this. A headless screenshot for your own check is fine.
+
+## 9. House rules (from James; keep them)
+
+1. No live deploy. Never run `scripts/live.sh`. Never touch port :8080, `~/colony2d-live`, `server/saves/` or the
+   user's live game. Never push unless James says "push".
+2. If you ever boot a server (you should not need to for P1-P6): set `COLONY_SAVE_DIR` to a fresh temp dir and
+   `COLONY_TEST_HOOKS=1`, use a private port (not 8080, 5173, 5175, 32400). An agent once overwrote James's autosave.
+3. Never kill processes by name (`pkill -f`, `killall`): kill by PID only. Other dev servers share this machine.
+4. Work only in `/home/james/projects/the-sworn-game-paperdoll`. Do not touch other worktrees (`-village` is in use by
+   another agent right now). Do not use the shared `git stash`.
+5. One agent at a time on this branch.
+6. Commits: explicit `git add <paths>` (never `git add -A` / `commit -a`); one phase (or one clear step) per commit;
+   plain message "Paper-doll P<n>: <what>"; your own attribution trailer (Claude agents use
+   `Co-Authored-By: Claude ... <noreply@anthropic.com>`; Codex uses its own).
+7. No TODO / FIXME stubs, no `test.skip` / `.only`, no unimplemented branches. If something cannot be done, stop and
+   write it under "Open questions" in this file instead.
+8. New art is optional at runtime: a missing file falls back, it never aborts `Assets.load`.
+9. Old-save compatibility is not needed (James starts new games).
+10. Targeted tests only: `npx tsc --noEmit -p client`, the paper-doll node test, `npm run smoke` only after P7. Never the
+    full `npm test`.
+11. Do not change `heroRig.ts` beyond what P7 needs (nothing, ideally).
+12. Keep docs plain: tables and numbered steps.
+
+## 10. Open questions for James
+
+1. Mannequin method: heads, hair, helmets and chest pieces are painted ON a flat cyan mannequin (skull / torso) that the
+   intake removes. The stored helmet still has no head in it (your decision holds), but ChatGPT sees the skull while
+   drawing. OK? (The alternative, an empty helmet drawn blind, is much harder to register and more likely to be off.)
+2. Standard skull: made from the current hero's own head with the hair removed (SPEC step 7.0). OK, or a different
+   base face?
+3. Pieces view: in `paper-doll.html` on this branch (proposed), or in Sprite Lab (branch `sprite-lab`, not merged into
+   play-build)? If Sprite Lab, it must be merged first.
+4. Tiers 2 and 3 both use a great helm, tier 0 has none: the existing art gives only 2 distinct helmets to harvest, not
+   4 (plan P3 says 4). Fine?
+5. Female heroes: the base body is male. A female base body is a second base body (P8+), not a head swap. When?
+6. Cloaks: a single static image will look stiff in walk. Leave cloaks out until after P7?
+7. Before P7: merge `play-build` into `paper-doll`, or rebase `paper-doll` on it?
+
+## 11. Start here (checklist)
+
+1. `cd /home/james/projects/the-sworn-game-paperdoll && git status --short --branch` -> must show `## paper-doll`.
+   If not, stop.
+2. Read this file, the plan, the SPEC, and `HANDOVER-CODEX.md` section 3 (hard rules).
+3. Open `docs/paper-doll/sword-cleanout-t0.png` and `mix-sword-idle-4x.png` to see the art and the WIP problem.
+4. Read `scripts/slice-paper-doll.mjs` (measuring + sword functions) and `scripts/lib/place-tool.mjs`.
+5. Check the "Open questions" above: if the phase you start depends on one that is unanswered, ask James first.
+6. Do the next unfinished phase only (P1 first). Commit. Make its contact sheet. Add the MANUAL-TESTS checklist.
+7. Report to James: what changed (paths), the contact sheet path, gate numbers, and what he should look at.
