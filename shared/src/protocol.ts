@@ -12,6 +12,7 @@ import type { CropId, StockCategory, ZoneKind, ZonesSnapshot } from "./zones.js"
 import type { BuildingPostsInfo, WorkPostOption, WorkTabSnapshot, WorkType } from "./work.js";
 import type { InteriorView } from "./interiors.js";
 import type { LoadStageId } from "./streaming.js";
+import type { FestivalPanelInfo, FestivalKind, FestivalSnapshot } from "./festivals.js";
 export const TICK_RATE = 20;
 export const TILE_SIZE = 32;
 // Server-side default; the live size is overridable (COLONY_WORLD_SIZE) and sent in `welcome`.
@@ -1310,6 +1311,9 @@ export interface BuildingInfo {
   // Village life phase 4: own Town Centers only: civilians ready to be levied, levies on the field, ticks until they
   // stand down, and why "Call to arms" is refused ("" = allowed).
   levy?: { ready: number; onField: number; ticksLeft: number; reason: string };
+  // Festivals (FESTIVALS-2026-11-30.md): own halls only (Town Center / Castle / Keep): the season, the running
+  // festival, a call option per kind (callFestival) and the last outcomes.
+  festival?: FestivalPanelInfo;
   // Progression tree: stations / workplaces: worker levels, effective tier, upgrade gates (display lines).
   progression?: string[];
   // Deep mines: own mines only: clear / infested / cleared, monsters inside, hazard lines, and the "Send soldiers
@@ -1347,6 +1351,8 @@ export interface BuildingInfo {
     canTrade: boolean;
     reason: string;
     goods: { good: TradeGood; buy: number; sell: number; stock: number; cap: number; buyLeft: number; sellLeft: number }[];
+    // Festivals: market day at the clan's own hall (visiting traders; no relation).
+    market?: true;
   };
   // Forts phase E: a Trading Post: its wagon, escort roster, trip status, auto-send and the destinations
   // (cached route length / danger band / expected gold; ok false -> reason).
@@ -1509,6 +1515,8 @@ export type ClientMessage =
   // Village life phase 4: call the Town Center's adult civilians to arms as militia for half a day (dismiss: stand
   // them down early).
   | { type: "callVillagers"; tileX: number; tileY: number; dismiss?: boolean }
+  // Festivals: call `kind` at the own hall (tileX, tileY); hero: the hero enters the contest.
+  | { type: "callFestival"; tileX: number; tileY: number; kind: FestivalKind; hero?: boolean }
   // Forge autocraft (2026-10-30, additive): turns the Blacksmith's autocraft on / off and optionally sets its
   // stock target (items of each slot at its tier, 1..FORGE_AUTO_TARGET_MAX); saved per Blacksmith.
   | { type: "setForgeAuto"; tileX: number; tileY: number; on: boolean; target?: number }
@@ -1744,6 +1752,9 @@ export type ServerMessage =
       // Inventory 2026-11-26: the ground stacks near this player (outdoors; per player, only when the list changed;
       // a full replacement; [] = none).
       ground?: GroundItemSnapshot[];
+      // Festivals: the clan's running festival and its props around the hall (per player, only when it changed;
+      // null = none now).
+      festival?: FestivalSnapshot | null;
       // Clans (only while there are 2+): this player's clan id, every clan, and the clan of every player
       // building (CLAN_TILE_SNAPSHOT_STRIDE; per player, only when changed). The economy / army / population
       // / goal fields of this snapshot are the receiving player's clan's.

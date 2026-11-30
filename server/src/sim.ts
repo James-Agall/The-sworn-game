@@ -64,6 +64,7 @@ import { updateWinter } from "./winter.js";
 import { updateGroundItems } from "./groundItems.js";
 import { updateVillage, villageDawn } from "./village.js";
 import { courtDawn, updateCourt } from "./court.js";
+import { festivalsDawn, updateFestivals } from "./festivals.js";
 
 // One simulation tick (everything the pause freezes). The testHook "fastForward" runs it in a loop.
 const HAPPINESS_EVERY_TICKS = 5;
@@ -91,6 +92,8 @@ export function stepSimulation() {
     villageDawn();
     // Holding court: reputation fades, old moods and deaths are forgotten.
     courtDawn();
+    // Festivals: old moods are forgotten.
+    festivalsDawn();
     // Forts phase D: settlement production / consumption and relation drift.
     settlementsDawn();
     // Forts phase F: fealty at relation 100, breakaways, tribute.
@@ -122,6 +125,8 @@ export function stepSimulation() {
   updateVillage();
   // Holding court: cases lapse, new cases arise every few days (once a second).
   updateCourt();
+  // Festivals: running festivals end on time (once a second).
+  updateFestivals();
   // Difficulty scaling: each clan's power re-read and its threat stepped (once a second).
   updateThreat();
   // Town crier: the dusk forecast + news digest, the dawn raid outcome, threat changes, the next waiting call.

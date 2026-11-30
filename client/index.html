@@ -1411,6 +1411,19 @@
       #bp-gate-row[hidden] { display: none; }
       #bp-gate-state { font-size: 12.5px; color: var(--ink-soft); }
       #bp-levy-row[hidden] { display: none; }
+      /* Festivals (FESTIVALS-2026-11-30.md): the hall's festival row. */
+      #bp-festival-row { margin-top: 8px; font-size: 12.5px; }
+      #bp-festival-row[hidden] { display: none; }
+      #bp-festival-head { display: flex; align-items: center; gap: 6px; }
+      #bp-festival-season { color: var(--ink-soft); }
+      #bp-festival-active { margin: 4px 0; padding: 4px 8px; border-left: 3px solid var(--mood-good); }
+      #bp-festival-active[hidden] { display: none; }
+      #bp-festival-options { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 6px 0 4px; }
+      #bp-festival-options .econ-btn { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; font-size: 12px; }
+      #bp-festival-options .fest-cost { color: var(--ink-soft); font-size: 11px; }
+      #bp-festival-hero { padding: 2px 7px; font-size: 12px; }
+      #bp-festival-recent { margin: 4px 0 0; padding-left: 16px; color: var(--ink-soft); }
+      #bp-festival-recent:empty { display: none; }
       #bp-mine-row[hidden] { display: none; }
       /* Mines: the next depth's nest risk, shown before the upgrade that digs it (bp-mine-risk). */
       #bp-mine-risk { margin-top: 6px; padding: 5px 8px; border-left: 3px solid var(--mood-warn); font-size: 12.5px; color: var(--ink-soft); }
@@ -1947,6 +1960,13 @@
       <div id="bp-levy-row" hidden>
         <button id="bp-levy" class="econ-btn">Call to arms</button>
         <span id="bp-levy-state"></span>
+      </div>
+      <div id="bp-festival-row" hidden>
+        <div id="bp-festival-head"><img id="bp-festival-icon" alt="" width="20" height="20" /><b>Festivals</b> <span id="bp-festival-season"></span></div>
+        <div id="bp-festival-active" hidden></div>
+        <div id="bp-festival-options"></div>
+        <button id="bp-festival-hero" class="econ-btn">Hero enters contests: no</button>
+        <ul id="bp-festival-recent"></ul>
       </div>
       <div id="bp-train-row" hidden>
         <button id="bp-train" class="econ-btn">Train unit</button>

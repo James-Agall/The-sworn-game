@@ -20,6 +20,7 @@ import type { SiegeKind } from "@colony/shared/protocol";
 import { SPELLS } from "@colony/shared/protocol";
 import { StrategyCamera } from "../strategy/camera";
 import type { GameEventCategory } from "@colony/shared/protocol";
+import type { FestivalKind, FestivalPanelInfo } from "@colony/shared/festivals";
 
 // Closure state from main.ts. Plain fields are fixed references (objects mutated in place, functions); the
 // readonly / settable ones are live getters (or setters) onto main's `let` variables.
@@ -160,6 +161,71 @@ export function createBuildingPanel(game: BuildingPanelContext) {
   const bpLevyRowEl = document.getElementById("bp-levy-row")!;
   const bpLevyBtn = document.getElementById("bp-levy") as HTMLButtonElement;
   const bpLevyStateEl = document.getElementById("bp-levy-state")!;
+  // Festivals: an own hall's festival row (callFestival): the season, the running festival, one button per kind, the
+  // hero-enters toggle (remembered per browser) and the last outcomes.
+  const bpFestRowEl = document.getElementById("bp-festival-row")!;
+  const bpFestSeasonEl = document.getElementById("bp-festival-season")!;
+  const bpFestActiveEl = document.getElementById("bp-festival-active")!;
+  const bpFestOptionsEl = document.getElementById("bp-festival-options")!;
+  const bpFestHeroBtn = document.getElementById("bp-festival-hero") as HTMLButtonElement;
+  const bpFestRecentEl = document.getElementById("bp-festival-recent")!;
+  festIcon(document.getElementById("bp-festival-icon") as HTMLImageElement, "called");
+  let festHero = false;
+  try { festHero = localStorage.getItem("sworn.festivalHero") === "1"; } catch { /* private mode: default off */ }
+  let festKey = "";
+  // Festival icons: painted ones when they exist (SPRITES.md #117), else the generic festival icon.
+  function festIcon(img: HTMLImageElement, kind: FestivalKind | "called") {
+    img.onerror = () => { img.onerror = null; img.src = "/sprites/icons/festival.png"; };
+    img.src = `/sprites/festival/icon_${kind}.png`;
+  }
+  function renderFestival(f: FestivalPanelInfo | undefined) {
+    bpFestRowEl.hidden = !f;
+    if (!f) return;
+    bpFestHeroBtn.textContent = `Hero enters contests: ${festHero ? "yes" : "no"}`;
+    bpFestHeroBtn.title = "When on, your hero competes in the archery, strength and sparring contests you call";
+    bpFestActiveEl.hidden = !f.active;
+    if (f.active) {
+      const a = f.active;
+      const m = Math.floor(a.secondsLeft / 60), s = a.secondsLeft % 60;
+      bpFestActiveEl.textContent = `${a.label} under way (${m}:${String(s).padStart(2, "0")} left). ${a.line}.${a.entrants ? ` Contestants: ${a.entrants.join(", ")}.` : ""}`;
+    }
+    // The buttons are rebuilt only when something but the countdown changed (keeps the hovered button).
+    const key = JSON.stringify({ ...f, active: f.active ? { ...f.active, secondsLeft: 0 } : null });
+    if (key === festKey) return;
+    festKey = key;
+    bpFestSeasonEl.textContent = f.season;
+    bpFestOptionsEl.replaceChildren(
+      ...f.options.map((o) => {
+        const b = document.createElement("button");
+        b.className = "econ-btn";
+        b.disabled = !o.enabled;
+        b.title = o.reason ? `${o.reason}. ${o.blurb}` : o.blurb;
+        const img = document.createElement("img");
+        img.width = 16;
+        img.height = 16;
+        img.alt = "";
+        festIcon(img, o.kind);
+        const cost = document.createElement("span");
+        cost.className = "fest-cost";
+        cost.textContent = `(${o.cost})`;
+        b.append(img, o.label, cost);
+        b.addEventListener("click", () => {
+          b.blur();
+          if (!infoTile) return;
+          sendMessage({ type: "callFestival", tileX: infoTile.tx, tileY: infoTile.ty, kind: o.kind, ...(o.contest && festHero ? { hero: true } : {}) });
+          window.setTimeout(requestBuildingInfo, 150);
+        });
+        return b;
+      })
+    );
+    bpFestRecentEl.replaceChildren(...f.recent.map((t) => Object.assign(document.createElement("li"), { textContent: t })));
+  }
+  bpFestHeroBtn.addEventListener("click", () => {
+    bpFestHeroBtn.blur();
+    festHero = !festHero;
+    try { localStorage.setItem("sworn.festivalHero", festHero ? "1" : "0"); } catch { /* not remembered */ }
+    bpFestHeroBtn.textContent = `Hero enters contests: ${festHero ? "yes" : "no"}`;
+  });
   // Deep mines: an own mine's status and the "Send soldiers in" button (mineAssault).
   const bpMineRowEl = document.getElementById("bp-mine-row")!;
   const bpMineBtn = document.getElementById("bp-mine-assault") as HTMLButtonElement;
@@ -343,9 +409,10 @@ export function createBuildingPanel(game: BuildingPanelContext) {
   function renderTrade(trade: BuildingInfo["trade"]) {
     tradePanelEl.hidden = !tradeOpen || !trade;
     if (!trade || !tradeOpen) return;
-    tpNameEl.textContent = `Trade: ${trade.siteName}`;
+    tpNameEl.textContent = trade.market ? "Market day: visiting traders" : `Trade: ${trade.siteName}`;
     const pct = Math.round((1 - trade.discount) * 100);
-    setIconText(tpRelationEl, relIcon(trade.tier), `${RELATION_TIER_NAMES[trade.tier]} (relation ${trade.relation})${pct > 0 ? ` · ${pct}% better prices` : ""} · their purse ${trade.gold} gold`);
+    if (trade.market) setIconText(tpRelationEl, "relation", `${pct}% better than neutral prices while the market runs · their purse ${trade.gold} gold`);
+    else setIconText(tpRelationEl, relIcon(trade.tier), `${RELATION_TIER_NAMES[trade.tier]} (relation ${trade.relation})${pct > 0 ? ` · ${pct}% better prices` : ""} · their purse ${trade.gold} gold`);
     tpReasonEl.textContent = trade.reason;
     tpReasonEl.hidden = trade.reason === "";
     // Rebuild the rows only when something changed (the panel refreshes every second; keeps clicks landing).
@@ -389,7 +456,9 @@ export function createBuildingPanel(game: BuildingPanelContext) {
         return tr;
       })
     );
-    tpFootEl.textContent = "Prices rise as you buy and fall as you sell the same good on one day. Each trade earns a little relation (up to 6 a day).";
+    tpFootEl.textContent = trade.market
+      ? "Prices rise as you buy and fall as you sell the same good. The traders leave when the market ends."
+      : "Prices rise as you buy and fall as you sell the same good on one day. Each trade earns a little relation (up to 6 a day).";
   }
   let questKey = "";
   const questPanelEl = document.getElementById("quest-panel")!;
@@ -651,7 +720,8 @@ export function createBuildingPanel(game: BuildingPanelContext) {
     bpTradeRowEl.hidden = !info.trade;
     if (info.trade) {
       bpTradeBtn.textContent = tradeOpen ? "Close trade" : "Trade";
-      setIconText(bpTradeStateEl, info.trade.canTrade ? relIcon(info.trade.tier) : "relation", info.trade.canTrade ? `${RELATION_TIER_NAMES[info.trade.tier]} prices` : info.trade.reason);
+      if (info.trade.market) setIconText(bpTradeStateEl, "relation", "Market day: visiting traders, better prices");
+      else setIconText(bpTradeStateEl, info.trade.canTrade ? relIcon(info.trade.tier) : "relation", info.trade.canTrade ? `${RELATION_TIER_NAMES[info.trade.tier]} prices` : info.trade.reason);
     } else tradeOpen = false;
     renderTrade(info.trade);
     renderRoom(info.room);
@@ -684,6 +754,7 @@ export function createBuildingPanel(game: BuildingPanelContext) {
       bpLevyBtn.title = l.onField > 0 ? "Send the levy back to work now" : l.reason || "Civilians fight as militia for half a day, then go back to work";
       bpLevyStateEl.textContent = l.onField > 0 ? `${l.onField} levies on the field, ${Math.ceil(l.ticksLeft / 20)} s left` : l.reason || `${l.ready} adult civilians would take up spears`;
     }
+    renderFestival(info.festival);
     bpTrainRowEl.hidden = !info.train;
     if (info.train) {
       const t = info.train;

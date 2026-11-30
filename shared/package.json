@@ -61,6 +61,7 @@
     "./interactables": "./src/interactables.ts",
     "./expeditions": "./src/expeditions.ts",
     "./village": "./src/village.ts",
-    "./court": "./src/court.ts"
+    "./court": "./src/court.ts",
+    "./festivals": "./src/festivals.ts"
   }
 }

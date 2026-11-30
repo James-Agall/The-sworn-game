@@ -1172,15 +1172,30 @@ first: `icons/festival.png`, `icons/work_cooking.png`, `icons/item_bread.png`, `
 - **Difficulty**: prowlers and ambush bandits reuse wolf / bandit art; wanted an "ambush" marker (crossed blades over
   grass) for the minimap and toasts (32 px).
 
-### Festivals + market days (queue item 1)
-- **Festival ground props** (32x32 tiles, placed around the Hall while a festival runs): bunting on poles, a maypole
-  with ribbons, trestle feast table with food, a big midwinter bonfire (3-4 frame flicker, 64x64), lanterns on posts,
-  market stalls (awning in 3 colours), an archery target butt, a strength stone / caber, a roped sparring ring corner.
-- **Festival icons** (32 px, journal / Hall panel / calendar): harvest feast (sheaf + loaf), midwinter fire (flame
-  in snow), market day (stall awning + coin), contest winner (laurel / ribbon), plus a season-bound "festival
-  called" marker (the existing `festival.png` covers the generic case).
-- **Villager poses** (optional, extends the villager task sets): cheering (2 frames), dancing (4 frames), eating at a
-  table (exists: reuse).
+### Festivals + market days (queue item 1) — WIRED 2026-11-30, running on stand-ins
+Wired as optional files under `client/public/sprites/festival/` (a missing file falls back to the stand-in; see
+`client/src/festivals.ts` FESTIVAL_PROP_ART and `client/src/game/buildingPanel.ts` festIcon). Painted style, transparent
+background, the object standing on the bottom edge of the canvas (drawn bottom-centre on its tile).
+- **Festival ground props** (placed on free ground around the Hall while a festival runs, cleared after):
+
+  | Wanted file | What | Drawn size | Stand-in now |
+  | --- | --- | --- | --- |
+  | `festival/bunting.png` | bunting on two poles | 1.5 tiles tall | `structure/extra/banner_red.png` / `banner_blue.png` (alternating) |
+  | `festival/maypole.png` | maypole with ribbons | 1.9 tiles tall | `structure/extra/banner_post_blue.png` |
+  | `festival/feast_table.png` | trestle feast table with food | 1.6 tiles wide | `structure/extra/table_long.png` |
+  | `festival/bonfire0.png` .. `bonfire3.png` | big midwinter bonfire, 4-frame flicker (64x64) | 1.7 tiles wide | `campfire0.png` .. `campfire3.png` |
+  | `festival/lantern_post.png` | lantern on a post | 1.4 tiles tall | `structure/extra/lantern.png` |
+  | `festival/stall_red.png`, `stall_blue.png`, `stall_green.png` | market stall, awning in 3 colours | 1.7 tiles tall | `structure/extra/stall_market_red.png` / `stall_market_blue.png` |
+  | `festival/market_goods.png` | crates / baskets of goods by the stalls | 1.1 tiles wide | `structure/extra/market_crates_small.png` |
+  | `festival/target_butt.png` | archery target butt on a stand | 1.3 tiles wide | `archeryRange.png` (the whole building, scaled down) |
+  | `festival/strength_stone.png` | lifting stone (or caber) | 0.75 tiles wide | `fx-boulder0.png` |
+  | `festival/sparring_ring.png` | roped sparring ring corner | 1.3 tiles tall | `structure/extra/armor_stand.png` |
+- **Festival icons** (32 px, the Hall panel's Festivals row and buttons): `festival/icon_harvestFeast.png` (sheaf +
+  loaf), `icon_midwinterFire.png` (flame in snow), `icon_marketDay.png` (stall awning + coin), `icon_archery.png`,
+  `icon_strength.png`, `icon_sparring.png` (contest: laurel / ribbon with the contest's tool), `icon_called.png`
+  (the row header). Stand-in for all: `icons/festival.png`.
+- **Villager poses** (optional, not wired: villagers keep working during a festival): cheering (2 frames), dancing (4
+  frames), eating at a table (exists: reuse).
 
 ### Hero's own garden (queue item 4a)
 - **Garden plot tile** (32x32): tilled bed edged with planks/stones, visibly nicer than a colony field; watered variant.
