@@ -14,7 +14,7 @@ import { readPNG, writePNG } from './lib/png.mjs';
 import { placeTool } from './lib/place-tool.mjs';
 
 const repo = fileURLToPath(new URL('..', import.meta.url));
-const PD = repo + 'client/public/paper-doll/', OUT = repo + 'docs/paper-doll/';
+const PD = repo + 'client/public/paper-doll/legacy/', OUT = repo + 'docs/paper-doll/';
 const T = JSON.parse(readFileSync(PD + 'template.json', 'utf8'));
 const CW = 256, CH = 240, TIERS = [0, 1, 2, 3], BG = [111, 141, 78], GAME = 25 / 89; // the game draws the 89 px body ~25 px tall
 const ROW_INDEX = { sword: 0, 'sword-shield': 1, spear: 2, 'spear-shield': 3, axe: 4, 'axe-shield': 5, bow: 6 };

@@ -368,3 +368,22 @@ Phase gates:
 5. Check the "Open questions" above: if the phase you start depends on one that is unanswered, ask James first.
 6. Do the next unfinished phase only (P1 first). Commit. Make its contact sheet. Add the MANUAL-TESTS checklist.
 7. Report to James: what changed (paths), the contact sheet path, gate numbers, and what he should look at.
+
+
+## 12. P1 progress and open questions — Codex, 2026-11-30
+
+| Step | Result |
+|---|---|
+| Branch / starting state | `paper-doll`, clean at start |
+| Atlas pollution | All 1,285 legacy files moved, byte-identically, to `client/public/paper-doll/legacy/`; archived sword at `art-sources/paper-doll/harvest/sword-wip.png` |
+| Legacy preview / report | Both now read the same `/paper-doll/legacy/` location. These remain explicitly legacy proofs, not the new base-body preview |
+| Measurement reuse | `scripts/lib/paper-doll-measure.mjs` contains the existing measurements, sword search and cleanup; the legacy slicer imports these helpers |
+| Reproducible audit | `node scripts/paper-doll-cleanout-audit.mjs`; ten tier-0 sword frames, original / candidate / measured mask under `art-sources/paper-doll/p1-audit/` |
+| Contact sheets | `docs/paper-doll/sheets/P1-sword-audit-4x.png` and `P1-sword-audit-ingame.png`; original on left, unapproved cleanup on right, frames 0–9 top to bottom |
+| Measured gate | Minimum silhouette IoU outside the measured sword mask **1.000**, 10/10 above 0.98. Unchanged blade-colour candidates near the old sword remain in **8/10** frames (33 pixels total). These are diagnostic candidates, not an independent manual mask certification |
+| Visual gate | **FAIL**: trousers have holes / streaks in frames 0–2 and 8–9; wrist / rim fragments remain on other frames. Even a good outside-mask score does not reconstruct the body hidden by the sword |
+| Acceptance | **P1 unfinished.** Sixty other frames, hand covers and separate crimson FX are not produced; no final base atlas or P2 template is published |
+
+Open question blocking the next P1 step: the existing clean-out cannot recover the occluded trousers and closed fist to the required visual standard. Follow SPEC 6.0 with the original cells in `art-sources/paper-doll/p1-audit/sword-<frame>-original.png`, not the damaged candidates; repaint only the removed sword area. Start with frames 0, 1, 2, 8 and 9. The candidate and mask files plus the contact sheets show the affected area. James's generated edits must be registered and checked for the <=2% outside-mask change limit before acceptance. This stops at the rule-7 blocker; it does not waive the art gate or mark P1 complete.
+
+Checks: `node scripts/paper-doll-p1-test.mjs` verifies the archive against the WIP Git blobs, atlas exclusion, preview/report paths and rejected-audit state. `npx tsc --noEmit -p client` is the only package check required for this preparation step. No server, browser-automation suite, live deployment, push or edits to other worktrees.

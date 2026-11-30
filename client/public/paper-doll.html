@@ -42,7 +42,7 @@ Other rows still have their weapon painted in (only the sword row was cleaned ou
 </div>
 <div id="info"></div>
 <script type="module">
-const BASE = '/paper-doll/', T = await fetch(BASE + 'template.json').then((r) => r.json());
+const BASE = '/paper-doll/legacy/', T = await fetch(BASE + 'template.json').then((r) => r.json());
 const $ = (id) => document.getElementById(id), BOX = [64, 52, 128, 116], GAME = 25 / 89;
 const ROWS = ['sword', 'sword-painted', 'sword-shield', 'spear', 'spear-shield', 'axe', 'axe-shield', 'bow'];
 const ROW_INDEX = { sword: 0, 'sword-painted': 0, 'sword-shield': 1, spear: 2, 'spear-shield': 3, axe: 4, 'axe-shield': 5, bow: 6 };

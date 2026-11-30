@@ -1785,3 +1785,13 @@ Automated: `npm test -- interior-drops`.
    count and exit hint at the top stay clear.
 
 Automated browser check: `node client/interior-smoke.mjs --out <scratch>`.
+
+
+## Paper-doll hero — P1 preparation (unapproved artwork)
+
+1. Open `docs/paper-doll/sheets/P1-sword-audit-4x.png`: original left, candidate right; ten rows = frames 0–9.
+2. Inspect the trousers and fist in rows 0, 1, 2, 8 and 9. Holes, streaks and rim fragments currently FAIL acceptance.
+3. Open `P1-sword-audit-ingame.png` beside it. Confirm that shrinking does not excuse the damaged silhouette.
+4. On the existing private paper-doll preview, open `/paper-doll.html`; verify legacy layers load from `/paper-doll/legacy/`.
+5. Cycle sword idle / walk / attack / hurt. This remains the old mixed-tier proof, not an approved P1 base.
+6. Do not approve P1 until all seventy base frames, hand covers and crimson FX meet the handover gates. P2 is not started.
