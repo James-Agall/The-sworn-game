@@ -1,0 +1,193 @@
+{
+  "version": 1,
+  "draft": true,
+  "cell": [
+    256,
+    240
+  ],
+  "referenceHeight": 291.5,
+  "uniformScale": 0.3053173241852487,
+  "records": [
+    {
+      "frame": 0,
+      "approvedIdle": true,
+      "groundY": 163
+    },
+    {
+      "frame": 1,
+      "sourceBounds": {
+        "x": 107,
+        "y": 40,
+        "w": 167,
+        "h": 290,
+        "transparent": 100492
+      },
+      "scale": 0.3053173241852487,
+      "translation": [
+        95,
+        75
+      ],
+      "groundY": 163
+    },
+    {
+      "frame": 2,
+      "sourceBounds": {
+        "x": 110,
+        "y": 31,
+        "w": 162,
+        "h": 295,
+        "transparent": 103742
+      },
+      "scale": 0.3053173241852487,
+      "translation": [
+        98,
+        74
+      ],
+      "groundY": 163
+    },
+    {
+      "frame": 3,
+      "sourceBounds": {
+        "x": 105,
+        "y": 45,
+        "w": 166,
+        "h": 285,
+        "transparent": 102683
+      },
+      "scale": 0.3053173241852487,
+      "translation": [
+        94,
+        77
+      ],
+      "groundY": 163
+    },
+    {
+      "frame": 4,
+      "sourceBounds": {
+        "x": 120,
+        "y": 30,
+        "w": 155,
+        "h": 293,
+        "transparent": 103281
+      },
+      "scale": 0.3053173241852487,
+      "translation": [
+        100,
+        75
+      ],
+      "groundY": 163
+    },
+    {
+      "frame": 5,
+      "sourceBounds": {
+        "x": 90,
+        "y": 46,
+        "w": 183,
+        "h": 277,
+        "transparent": 99854
+      },
+      "scale": 0.3053173241852487,
+      "translation": [
+        92,
+        79
+      ],
+      "groundY": 163
+    },
+    {
+      "frame": 6,
+      "sourceBounds": {
+        "x": 72,
+        "y": 45,
+        "w": 200,
+        "h": 278,
+        "transparent": 98854
+      },
+      "scale": 0.3053173241852487,
+      "translation": [
+        91,
+        79
+      ],
+      "groundY": 163
+    },
+    {
+      "frame": 7,
+      "sourceBounds": {
+        "x": 69,
+        "y": 43,
+        "w": 209,
+        "h": 280,
+        "transparent": 100780
+      },
+      "scale": 0.3053173241852487,
+      "translation": [
+        86,
+        79
+      ],
+      "groundY": 163
+    },
+    {
+      "frame": 8,
+      "sourceBounds": {
+        "x": 76,
+        "y": 43,
+        "w": 198,
+        "h": 284,
+        "transparent": 101658
+      },
+      "scale": 0.3053173241852487,
+      "translation": [
+        94,
+        77
+      ],
+      "groundY": 163
+    },
+    {
+      "frame": 9,
+      "sourceBounds": {
+        "x": 74,
+        "y": 50,
+        "w": 195,
+        "h": 277,
+        "transparent": 101099
+      },
+      "scale": 0.3053173241852487,
+      "translation": [
+        93,
+        79
+      ],
+      "groundY": 163
+    },
+    {
+      "frame": 10,
+      "sourceBounds": {
+        "x": 105,
+        "y": 41,
+        "w": 167,
+        "h": 291,
+        "transparent": 99949
+      },
+      "scale": 0.3053173241852487,
+      "translation": [
+        96,
+        75
+      ],
+      "groundY": 163
+    },
+    {
+      "frame": 11,
+      "sourceBounds": {
+        "x": 93,
+        "y": 52,
+        "w": 179,
+        "h": 278,
+        "transparent": 98109
+      },
+      "scale": 0.3053173241852487,
+      "translation": [
+        90,
+        79
+      ],
+      "groundY": 163
+    }
+  ]
+}

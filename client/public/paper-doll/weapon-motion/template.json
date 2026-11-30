@@ -1,0 +1,812 @@
+{
+  "version": 1,
+  "draft": true,
+  "scope": "sword and axe motion fitting proof",
+  "cell": [
+    256,
+    240
+  ],
+  "ground": [
+    120,
+    163
+  ],
+  "clips": {
+    "idle": {
+      "frames": [
+        0
+      ],
+      "ms": [
+        800
+      ]
+    },
+    "walk": {
+      "frames": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "ms": [
+        160,
+        160,
+        160,
+        160
+      ]
+    },
+    "attack": {
+      "frames": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        0
+      ],
+      "ms": [
+        110,
+        100,
+        70,
+        60,
+        90,
+        140,
+        230
+      ]
+    },
+    "hurt": {
+      "frames": [
+        0,
+        11,
+        0
+      ],
+      "ms": [
+        350,
+        250,
+        450
+      ]
+    }
+  },
+  "poses": [
+    {
+      "frame": 0,
+      "grip": [
+        104.5,
+        130
+      ],
+      "angle": 15,
+      "approvedIdle": true,
+      "settings": {
+        "sword": {
+          "x": 104.5,
+          "y": 130,
+          "angle": 15,
+          "scale": 1
+        },
+        "axe": {
+          "x": 104.5,
+          "y": 130,
+          "angle": 15,
+          "scale": 1
+        }
+      }
+    },
+    {
+      "frame": 1,
+      "grip": [
+        108.5,
+        132
+      ],
+      "angle": 17,
+      "hand": [
+        [
+          104,
+          126
+        ],
+        [
+          109,
+          126
+        ],
+        [
+          113,
+          129
+        ],
+        [
+          113,
+          134
+        ],
+        [
+          110,
+          136
+        ],
+        [
+          105,
+          136
+        ],
+        [
+          103,
+          132
+        ]
+      ],
+      "settings": {
+        "sword": {
+          "x": 108.5,
+          "y": 132,
+          "angle": 17,
+          "scale": 1
+        },
+        "axe": {
+          "x": 108.5,
+          "y": 132,
+          "angle": 17,
+          "scale": 1
+        }
+      }
+    },
+    {
+      "frame": 2,
+      "grip": [
+        108.5,
+        129.5
+      ],
+      "angle": 9,
+      "hand": [
+        [
+          104,
+          124
+        ],
+        [
+          109,
+          124
+        ],
+        [
+          113,
+          127
+        ],
+        [
+          113,
+          131
+        ],
+        [
+          110,
+          134
+        ],
+        [
+          105,
+          134
+        ],
+        [
+          103,
+          131
+        ]
+      ],
+      "settings": {
+        "sword": {
+          "x": 108.5,
+          "y": 129.5,
+          "angle": 9,
+          "scale": 1
+        },
+        "axe": {
+          "x": 108.5,
+          "y": 129.5,
+          "angle": 9,
+          "scale": 1
+        }
+      }
+    },
+    {
+      "frame": 3,
+      "grip": [
+        111.5,
+        132.5
+      ],
+      "angle": 17,
+      "hand": [
+        [
+          107,
+          127
+        ],
+        [
+          112,
+          127
+        ],
+        [
+          116,
+          130
+        ],
+        [
+          116,
+          135
+        ],
+        [
+          112,
+          137
+        ],
+        [
+          107,
+          135
+        ]
+      ],
+      "settings": {
+        "sword": {
+          "x": 111.5,
+          "y": 132.5,
+          "angle": 17,
+          "scale": 1
+        },
+        "axe": {
+          "x": 111.5,
+          "y": 132.5,
+          "angle": 17,
+          "scale": 1
+        }
+      }
+    },
+    {
+      "frame": 4,
+      "grip": [
+        110.5,
+        131
+      ],
+      "angle": 12,
+      "hand": [
+        [
+          106,
+          125
+        ],
+        [
+          111,
+          125
+        ],
+        [
+          115,
+          128
+        ],
+        [
+          115,
+          133
+        ],
+        [
+          112,
+          135
+        ],
+        [
+          107,
+          134
+        ]
+      ],
+      "settings": {
+        "sword": {
+          "x": 110.5,
+          "y": 131,
+          "angle": 12,
+          "scale": 1
+        },
+        "axe": {
+          "x": 110.5,
+          "y": 131,
+          "angle": 12,
+          "scale": 1
+        }
+      }
+    },
+    {
+      "frame": 5,
+      "grip": [
+        105,
+        123
+      ],
+      "angle": -32,
+      "hand": [
+        [
+          101,
+          118
+        ],
+        [
+          105,
+          117
+        ],
+        [
+          110,
+          120
+        ],
+        [
+          110,
+          124
+        ],
+        [
+          107,
+          127
+        ],
+        [
+          101,
+          127
+        ],
+        [
+          99,
+          123
+        ]
+      ],
+      "settings": {
+        "sword": {
+          "x": 105,
+          "y": 123,
+          "angle": -32,
+          "scale": 1
+        },
+        "axe": {
+          "x": 105,
+          "y": 123,
+          "angle": -32,
+          "scale": 1
+        }
+      }
+    },
+    {
+      "frame": 6,
+      "grip": [
+        97.5,
+        98
+      ],
+      "angle": -47,
+      "hand": [
+        [
+          96,
+          92
+        ],
+        [
+          100,
+          93
+        ],
+        [
+          103,
+          96
+        ],
+        [
+          102,
+          100
+        ],
+        [
+          98,
+          104
+        ],
+        [
+          94,
+          104
+        ],
+        [
+          91,
+          101
+        ],
+        [
+          92,
+          97
+        ]
+      ],
+      "settings": {
+        "sword": {
+          "x": 97.5,
+          "y": 98,
+          "angle": -47,
+          "scale": 1
+        },
+        "axe": {
+          "x": 97.5,
+          "y": 98,
+          "angle": -47,
+          "scale": 1
+        }
+      }
+    },
+    {
+      "frame": 7,
+      "grip": [
+        131,
+        106.5
+      ],
+      "angle": -60,
+      "hand": [
+        [
+          129,
+          102
+        ],
+        [
+          133,
+          102
+        ],
+        [
+          135,
+          105
+        ],
+        [
+          135,
+          109
+        ],
+        [
+          132,
+          112
+        ],
+        [
+          127,
+          112
+        ],
+        [
+          126,
+          108
+        ]
+      ],
+      "settings": {
+        "sword": {
+          "x": 131,
+          "y": 106.5,
+          "angle": -60,
+          "scale": 1
+        },
+        "axe": {
+          "x": 131,
+          "y": 106.5,
+          "angle": -60,
+          "scale": 1
+        }
+      }
+    },
+    {
+      "frame": 8,
+      "grip": [
+        134,
+        126
+      ],
+      "angle": 20,
+      "hand": [
+        [
+          131,
+          120
+        ],
+        [
+          136,
+          120
+        ],
+        [
+          139,
+          123
+        ],
+        [
+          139,
+          127
+        ],
+        [
+          135,
+          130
+        ],
+        [
+          131,
+          130
+        ],
+        [
+          129,
+          127
+        ]
+      ],
+      "settings": {
+        "sword": {
+          "x": 134,
+          "y": 126,
+          "angle": 20,
+          "scale": 1
+        },
+        "axe": {
+          "x": 134,
+          "y": 126,
+          "angle": 20,
+          "scale": 1
+        }
+      }
+    },
+    {
+      "frame": 9,
+      "grip": [
+        129,
+        134.5
+      ],
+      "angle": 35,
+      "hand": [
+        [
+          126,
+          130
+        ],
+        [
+          131,
+          130
+        ],
+        [
+          134,
+          133
+        ],
+        [
+          134,
+          137
+        ],
+        [
+          129,
+          139
+        ],
+        [
+          125,
+          137
+        ],
+        [
+          124,
+          134
+        ]
+      ],
+      "settings": {
+        "sword": {
+          "x": 129,
+          "y": 134.5,
+          "angle": 35,
+          "scale": 1
+        },
+        "axe": {
+          "x": 129,
+          "y": 134.5,
+          "angle": 35,
+          "scale": 1
+        }
+      }
+    },
+    {
+      "frame": 10,
+      "grip": [
+        105.5,
+        132.5
+      ],
+      "angle": 15,
+      "hand": [
+        [
+          102,
+          127
+        ],
+        [
+          107,
+          127
+        ],
+        [
+          111,
+          130
+        ],
+        [
+          111,
+          135
+        ],
+        [
+          108,
+          137
+        ],
+        [
+          102,
+          136
+        ],
+        [
+          100,
+          132
+        ]
+      ],
+      "settings": {
+        "sword": {
+          "x": 105.5,
+          "y": 132.5,
+          "angle": 15,
+          "scale": 1
+        },
+        "axe": {
+          "x": 105.5,
+          "y": 132.5,
+          "angle": 15,
+          "scale": 1
+        }
+      }
+    },
+    {
+      "frame": 11,
+      "grip": [
+        96.5,
+        134
+      ],
+      "angle": 25,
+      "hand": [
+        [
+          93,
+          129
+        ],
+        [
+          98,
+          129
+        ],
+        [
+          101,
+          132
+        ],
+        [
+          101,
+          136
+        ],
+        [
+          98,
+          138
+        ],
+        [
+          92,
+          137
+        ],
+        [
+          90,
+          133
+        ]
+      ],
+      "settings": {
+        "sword": {
+          "x": 96.5,
+          "y": 134,
+          "angle": 25,
+          "scale": 1
+        },
+        "axe": {
+          "x": 96.5,
+          "y": 134,
+          "angle": 25,
+          "scale": 1
+        }
+      }
+    }
+  ],
+  "weapons": {
+    "sword": {
+      "pivot": [
+        10.3,
+        5.5
+      ],
+      "size": [
+        58,
+        11
+      ],
+      "sourceBounds": {
+        "x": 144,
+        "y": 169,
+        "w": 1881,
+        "h": 394,
+        "transparent": 1200360
+      }
+    },
+    "axe": {
+      "pivot": [
+        9.5,
+        3.8
+      ],
+      "size": [
+        38,
+        13
+      ],
+      "sourceBounds": {
+        "x": 395,
+        "y": 178,
+        "w": 1404,
+        "h": 463,
+        "transparent": 1290561
+      }
+    }
+  },
+  "metrics": [
+    {
+      "frame": 0,
+      "opaqueFistPixelsPreserved": 75,
+      "grip": [
+        104.5,
+        130
+      ]
+    },
+    {
+      "frame": 1,
+      "opaqueFistPixelsPreserved": 78,
+      "grip": [
+        108.5,
+        132
+      ]
+    },
+    {
+      "frame": 2,
+      "opaqueFistPixelsPreserved": 71,
+      "grip": [
+        108.5,
+        129.5
+      ]
+    },
+    {
+      "frame": 3,
+      "opaqueFistPixelsPreserved": 67,
+      "grip": [
+        111.5,
+        132.5
+      ]
+    },
+    {
+      "frame": 4,
+      "opaqueFistPixelsPreserved": 69,
+      "grip": [
+        110.5,
+        131
+      ]
+    },
+    {
+      "frame": 5,
+      "opaqueFistPixelsPreserved": 79,
+      "grip": [
+        105,
+        123
+      ]
+    },
+    {
+      "frame": 6,
+      "opaqueFistPixelsPreserved": 74,
+      "grip": [
+        97.5,
+        98
+      ]
+    },
+    {
+      "frame": 7,
+      "opaqueFistPixelsPreserved": 67,
+      "grip": [
+        131,
+        106.5
+      ]
+    },
+    {
+      "frame": 8,
+      "opaqueFistPixelsPreserved": 78,
+      "grip": [
+        134,
+        126
+      ]
+    },
+    {
+      "frame": 9,
+      "opaqueFistPixelsPreserved": 68,
+      "grip": [
+        129,
+        134.5
+      ]
+    },
+    {
+      "frame": 10,
+      "opaqueFistPixelsPreserved": 79,
+      "grip": [
+        105.5,
+        132.5
+      ]
+    },
+    {
+      "frame": 11,
+      "opaqueFistPixelsPreserved": 57,
+      "grip": [
+        96.5,
+        134
+      ]
+    }
+  ],
+  "approvedIdle": {
+    "version": 1,
+    "date": "2026-11-30",
+    "statement": "ok this looks good, i like how it fits",
+    "scope": "idle sword and axe fit only; motion requires review",
+    "files": {
+      "body.png": "fcace046b68694833a18af982332fd45de84dfd9983750918c59a27fad322b9a",
+      "hand-foreground.png": "ce90a1071a19067576d54ac074e38f6ae00e9cc31df10a39a1921024ef938419",
+      "sword-piece.png": "c6c8ca1bf0fbd4f4e6c82e3ae7175718908940edf52cc951a0383efd678c5fe6",
+      "axe-piece.png": "4e492771cbaf164df44114f06bcca88478427e161d7a19034d0ad5360ae08ee6",
+      "sword.png": "20b7267139bf6c95d8b326065889ccfc8ede6db1bd6fb04e18dc9dafe223fe6b",
+      "axe.png": "a2c7ce9222d5ec34d995ba6a937bf92718c7ece57d534ae685b37da7c81a8c35",
+      "template.json": "32d637f8ebea9547070038a01a5f5df2f0a4574eb07f25eda0a7e0d4389b450d"
+    }
+  },
+  "notes": "Same complete body and authored fist foreground for both weapons. Approved pieces and idle remain unchanged. Six shared attack body poses test the attachments; no new weapon-specific body choreography or mounted/armour integration is claimed."
+}

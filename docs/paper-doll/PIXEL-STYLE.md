@@ -10,3 +10,5 @@
 7. James approved the reviewed sword-and-shield motion on 2026-11-30: “sure this is fine”. The exact approved atlas hash is recorded in approval.json; the build only retains approved status while that hash matches. Further equipment must preserve this reference.
 
 8. James rejected the first fitted leather armour draft. Do not expand it into more armour. The next review is the smaller sword-and-axe attachment experiment, `/paper-doll-weapons.html`, on one intact weapon-ready idle drawing.
+
+9. James accepted the one-pose sword/axe fit. Its canonical weapons and idle are frozen by `weapon-swap/approval.json`. The walking/attack attachment proof at `/paper-doll-weapon-motion.html` uses these same pieces at scale 1, with explicit per-pose fists; new motion still needs review.

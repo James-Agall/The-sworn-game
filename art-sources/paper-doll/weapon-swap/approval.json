@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "date": "2026-11-30",
+  "statement": "ok this looks good, i like how it fits",
+  "scope": "idle sword and axe fit only; motion requires review",
+  "files": {
+    "body.png": "fcace046b68694833a18af982332fd45de84dfd9983750918c59a27fad322b9a",
+    "hand-foreground.png": "ce90a1071a19067576d54ac074e38f6ae00e9cc31df10a39a1921024ef938419",
+    "sword-piece.png": "c6c8ca1bf0fbd4f4e6c82e3ae7175718908940edf52cc951a0383efd678c5fe6",
+    "axe-piece.png": "4e492771cbaf164df44114f06bcca88478427e161d7a19034d0ad5360ae08ee6",
+    "sword.png": "20b7267139bf6c95d8b326065889ccfc8ede6db1bd6fb04e18dc9dafe223fe6b",
+    "axe.png": "a2c7ce9222d5ec34d995ba6a937bf92718c7ece57d534ae685b37da7c81a8c35",
+    "template.json": "32d637f8ebea9547070038a01a5f5df2f0a4574eb07f25eda0a7e0d4389b450d"
+  }
+}

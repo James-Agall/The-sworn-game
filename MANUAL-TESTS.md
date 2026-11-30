@@ -1852,3 +1852,12 @@ Automated browser check: `node client/interior-smoke.mjs --out <scratch>`.
 3. Use the 10x grip and game-size view. Toggle Fingers over handle to inspect the actual overlap. No head, body, shield or clothing should move between item changes.
 4. Select each weapon; adjust angle, size, left/right and up/down. Only that item's settings should change. Reset selected restores its default; Face left mirrors the whole composition.
 5. Save fit downloads the chosen settings. This is a single idle-pose experiment: judge the visual attachment before any animation or armour plan.
+
+
+### Paper-doll hero — sword/axe walking and attacks (2026-11-30)
+
+1. Open `/paper-doll-weapon-motion.html` privately or `outputs/paper-doll/weapon-motion/review.html` directly. Walking starts automatically; compare sword and axe grips through all four steps.
+2. Select Attack. Watch normal, half and quarter speed; pause and step through poses 5–9. The fist should stay wrapped around the handle in raised, cross-body, contact and follow-through poses.
+3. Scrub 0–11, toggle Face left and compare the game-size views. Idle pose 0 must keep the approved fit; Hurt shows the crimson recoil without dropping either item.
+4. Toggle Weapons off: both views show the exact same complete body. Toggle Fingers over handle to inspect the authored overlap. No detached head or replaced clothing is involved.
+5. Adjust a selected item on a paused pose; the other item stays unchanged. Reset pose fit restores that item. Save fit downloads the full draft; it does not modify the game. Review movement before accepting more equipment or mounted work.
