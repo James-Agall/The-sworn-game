@@ -143,7 +143,29 @@ Panel icons: `/sprites/festival/icon_<kind>.png`, stand-in `icons/festival.png`.
 
 ## Tests (actual results, 2026-11-30)
 
-TEST_RESULTS_PLACEHOLDER
+- `npm test -- festivals`: **PASS, 88 checks** (`server/festivals-regression.mts` via `server/festivals-test.mjs`,
+  in-process, no server): A the Hall row (own Town Center only, through `buildingInfoFor`); B seasons (harvest feast
+  autumn only, midwinter fire winter only, one a season, the next season opens), not during a raid, one at a time;
+  C exact costs (food from the fullest first), refusal with the reason and nothing taken; D props on free ground (not
+  on a house, the hall or a field zone), 2 apart, round the compass, the snapshot sent once and cleared at the end;
+  E happiness +8 while the feast runs, crier call, toast, countdown; F the end: every villager +4 (greedy +2 more at
+  market), crier, outcome kept, the mood gone after its days, a settler with roll 0 and none with 0.99; G contests:
+  the right people enter, the hero when entered, a T3-geared knight beats a bare knight ~70% of 300 bouts, an archer
+  beats a farmer 100%, the hero with a bow wins 100% vs 55% without, sparring knockout rounds, the champion's +6 and
+  purse, the hero's win returns the purse and lifts everyone; H market: Trade at the hall, better than neutral prices,
+  buy / sell, stock, cap and purse, prices move, after the market the hall trades no more; I two clans; S save / load
+  (a running market and a contest field come back and end after the load; an older or malformed save loads clean).
+  Passed on 25 more seeds in a row (`FESTIVAL_SEED=101..125`).
+- Live wire check (scratch server on a private port, scratch save dir; not committed): `buildingInfo` on the Town
+  Center carries the row; `callFestival` marketDay gives the toast, the snapshot's `festival` with 8 props, the
+  market Trade block; `tradeWithSite` at the hall sold 5 tools to the traders; a second call is refused to the
+  sender; fast-forward to the end: the snapshot clears, the end toast and both crier calls arrive.
+- `server` and `client` `npx tsc --noEmit -p .`: clean.
+- Neighbours on this branch: court, crier, village-people, romance, guide, difficulty, smoke, save-load, clans,
+  followers, happiness-militia-tavern, named-roles, threat, trade, render-depth: **PASS**. crier-regression's count
+  of crier kinds was updated 9 -> 10 (the new `festival` kind).
+- ground-items: FAIL ("despawn: still there 60 ticks short of 33720"); **the same line fails on the base 085231e**
+  (checked in a temporary worktree): pre-existing, not touched.
 
 ## Assumptions
 
