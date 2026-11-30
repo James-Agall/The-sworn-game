@@ -1,0 +1,19 @@
+Create NEW artwork from scratch. The three attached images are STYLE AND CHARACTER REFERENCES ONLY, not editing targets. Do not erase, cut out, mask, inpaint, sample or splice body parts from them.
+
+Asset: a clean weapon-free male base-body animation sprite sheet for The Sworn Game paper-doll character system. One same young adult male adventurer repeated in exactly TEN distinct animation frames, arranged in a precise uniform FIVE COLUMNS by TWO ROWS grid, read left to right across the top row then bottom row. Wide landscape PNG, ideally 2560x960, equal cells. Real transparent alpha background throughout, including all spaces between legs and arms. No drawn checkerboard, no ground, no cast shadows, no text, labels, borders, grid lines, numbering or props.
+
+Match the references' existing medieval game art closely: softly painted chunky readable forms, dark brown-black contour, 2–3 broad tones per material, top-left light, side/three-quarter view facing RIGHT. Same face, short tousled brown hair, cream linen rolled-sleeve tunic, plain brown leather diagonal strap and waist belt with simple buckle, dark brown trousers and brown boots in every frame. No intricate detail, no photorealism, no additional armour or ornamentation. Keep the reference proportions and compact character silhouette. Hands must be properly drawn CLOSED EMPTY FISTS from the beginning. No swords, axes, spears, bows, shields, tools, weapons, weapons-shaped fragments or floating pixels anywhere. Draw complete solid trousers and anatomy behind both hands; clean unbroken silhouettes without missing chunks or smeared patches.
+
+Frame order:
+0: relaxed standing idle, empty weapon fist beside waist, other fist relaxed.
+1: subtle idle breathing variation with same stance.
+2: natural walk, right-facing leading leg reaches forward and trailing leg extends back, coordinated opposite arm swing.
+3: natural walk passing pose, rear foot lifts, knees bend, opposite arm swing.
+4: natural walk opposite contact pose, legs exchange lead; preserve same limb lengths.
+5: opposite passing pose completing the four-frame walk cycle.
+6: controlled one-handed melee wind-up: working arm raised forward and up, closed empty fist, anatomically connected elbow, shoulders turn slightly, other arm balances.
+7: the same arm makes a natural forward sweeping strike, closed empty fist extended toward the RIGHT, body weight shifts smoothly; no weapon or motion trail.
+8: recovery from that strike, elbow returning toward waist and balanced feet.
+9: subtle hurt/recoil pose, shoulders pulled back and knees slightly softened; both empty hands properly connected; NO blood or effects, the hurt effect will be a separate layer.
+
+Every character is fully contained in its own cell with generous padding on all sides. Uniform character size, same head size, same clothing construction, same lighting and line weight. Same foot-ground line within each cell, consistent hip position apart from small intentional walk bob. Clear separation between all ten figures. This is original usable sprite artwork, not a presentation mockup.

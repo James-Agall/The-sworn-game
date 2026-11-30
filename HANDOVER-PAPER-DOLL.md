@@ -387,3 +387,14 @@ Phase gates:
 Open question blocking the next P1 step: the existing clean-out cannot recover the occluded trousers and closed fist to the required visual standard. Follow SPEC 6.0 with the original cells in `art-sources/paper-doll/p1-audit/sword-<frame>-original.png`, not the damaged candidates; repaint only the removed sword area. Start with frames 0, 1, 2, 8 and 9. The candidate and mask files plus the contact sheets show the affected area. James's generated edits must be registered and checked for the <=2% outside-mask change limit before acceptance. This stops at the rule-7 blocker; it does not waive the art gate or mark P1 complete.
 
 Checks: `node scripts/paper-doll-p1-test.mjs` verifies the archive against the WIP Git blobs, atlas exclusion, preview/report paths and rejected-audit state. `npx tsc --noEmit -p client` is the only package check required for this preparation step. No server, browser-automation suite, live deployment, push or edits to other worktrees.
+
+
+## 13. User direction change — fresh bases (2026-11-30)
+
+James: "alot of them are fucked, dont try cutting out the items, create new ones".
+
+1. Supersedes the P1 weapon-removal / inpainting approach and the request for James to repair the old frames. Do not keep trying to clean equipment out of the old bodies.
+2. Built-in image generation created `art-sources/paper-doll/generated/base-foot-unarmed-v1.png` from scratch, using original hero frames only as style references. The exact prompt is beside it as `.prompt.txt`.
+3. Draft sheet: five columns by two rows, row-major: idle 0–1, walk 2–5, melee wind-up / strike / recovery 6–8, recoil 9. Empty fists and fully painted bodies from the start; transparent alpha. This is a new base-body direction sample, not an approved final 70-frame atlas.
+4. Visually checked: ten separate figures, no weapons, no erased trouser holes, consistent outfit and facing. Exact scale / baseline registration, full animation playback and final game-size approval remain pending. Do not claim pixel-perfect alignment from generation alone.
+5. No runtime replacement, deployment, push, P2 template freeze or other worktree changes. The old cleanup audit remains evidence of why the method was abandoned.
