@@ -23,9 +23,10 @@ import {
   type PackGood, type PersonalBuild, type ToolAct, gatherKindOf, skillSpeed, skillXpFor,
 } from "@colony/shared/herolife";
 import { TAVERN_DRINKS_PER_DAY, TAVERN_DRINK_CHEER_TICKS, TAVERN_DRINK_GOLD, TAVERN_DRINK_HAPPINESS, TAVERN_DRINK_REST, INN_REST_FOOD, INN_REST_GOLD, INN_RUMOUR_GOLD } from "@colony/shared/interiors";
-import { CROPS, CropStage, type CropId } from "@colony/shared/zones";
+import { CROP_ITEM, CROPS, CropStage, RARE_CROPS, type CropId } from "@colony/shared/zones";
+import { energyMaxOf, kitchenSnapshot, tickMeals } from "./cooking.js";
 import { heroCropStage, heroFarmApply, heroFarmCheck, heroFertilise, heroZoneCrop } from "./zones.js";
-import { type ItemId, type Recipe, PROGRESSION, PROFESSION_LABEL, levelForXp, outputCap, smithLevelForGearTier, stationRecipes, xpToNext } from "@colony/shared/progression";
+import { type ItemId, type Recipe, PROGRESSION, PROFESSION_LABEL, QUALITY_GRADES, levelForXp, outputCap, smithLevelForGearTier, stationRecipes, xpToNext } from "@colony/shared/progression";
 import { MINE_HERO_DIG_AMOUNT, MINE_HERO_DIG_SECONDS, isLayeredMine } from "@colony/shared/mines";
 import {storyOnMeet,storyOffers,storyDialogue,storyEvent,sendJournal} from './story.js';
 import {
@@ -119,7 +120,7 @@ export function needsOn(): boolean {
 export const energyOf = (life: HeroLife) => life.energy ?? ENERGY_MAX;
 const waterOf = (life: HeroLife) => life.water ?? WATER_CAN_CHARGES;
 function addEnergy(life: HeroLife, d: number) {
-  life.energy = Math.max(0, Math.min(ENERGY_MAX, energyOf(life) + d));
+  life.energy = Math.max(0, Math.min(energyMaxOf(life), energyOf(life) + d));
 }
 // Work speed from energy: half at 0 (never blocked; off with needs).
 const energySpeed = (life: HeroLife) => (needsOn() && energyOf(life) <= 0 ? ENERGY_EMPTY_SPEED : 1);
@@ -1274,7 +1275,7 @@ function useTool(p: Player, tool: HeroTool | null, tx: number, ty: number, cropA
   if (act === "water" && waterOf(life) <= 0) return "Your watering can is empty: fill it at water (river or lake)";
   if (act === "sow") {
     crop = heroZoneCrop(i, clan) ?? crop;
-    if (!heroZoneCrop(i, clan) && !gatesOpen() && itemCount(SEED_ITEM[crop]) <= 0) return `No ${crop} seeds in your stores (craft them by hand)`;
+    if (!heroZoneCrop(i, clan) && !gatesOpen() && itemCount(SEED_ITEM[crop]) <= 0) return `No ${PROGRESSION.items[SEED_ITEM[crop]].label.toLowerCase()} in your stores (${RARE_CROPS.includes(crop) ? "rare: found in caves, ruins and bandit camps, or bought from traders" : "craft them by hand"})`;
   }
   if (act === "harvest" && packWeight(life) + PACK_WEIGHT.grain * 6 > PACK_CAP) return "Your pack is full: deposit it at a Town Center or chest, or sell it";
   const secs = act === "harvest" && tool !== "scythe" ? HAND_HARVEST_SECONDS : TOOL_SECONDS[act];
@@ -1306,14 +1307,16 @@ function stepTool(p: Player, b: Busy, t: ToolJob) {
   if (why) return toast(p, why);
   if (t.act === "sow" && !heroZoneCrop(i, clan) && !gatesOpen() && !takeItem(SEED_ITEM[t.crop], 1)) return toast(p, `No ${t.crop} seeds left`);
   if (t.act === "water") life.water = Math.max(0, waterOf(life) - 1);
-  const got = heroFarmApply(t.act, i, clan, t.crop);
-  // Agriculture extras: hops went straight into the clan's stores.
-  if (got && got.res === "hops") toast(p, `+${got.n} hops (to your stores)`);
+  const got = heroFarmApply(t.act, i, clan, t.crop, skillLevel(life, "farming"));
+  // Hero's garden: the harvest's grade (own plots only; colony fields are Poor). Hops and rare crops went straight into
+  // the clan's stores; a Fine rare harvest gave a seed back.
+  const graded = got && got.grade > 1 ? `${QUALITY_GRADES[got.grade - 1].label.toLowerCase()} ` : "";
+  if (got && got.res === "hops") toast(p, `+${got.n} ${graded}${got.crop === "hops" ? "hops" : PROGRESSION.items[CROP_ITEM[got.crop]!].label.toLowerCase()} (to your stores)${got.seed ? ", and a seed saved" : ""}`);
   else if (got) {
     const g: PackGood = got.res === "grain" ? "grain" : "cotton";
     const n = Math.max(1, Math.round(got.n));
     life.pack[g] = (life.pack[g] ?? 0) + n;
-    toast(p, `+${n} ${PACK_LABEL[g].toLowerCase()}`);
+    toast(p, `+${n} ${graded}${PACK_LABEL[g].toLowerCase()}`);
   }
   // Stardew phase 5b: sown out of season (or in winter, outdoors): it waits.
   if (t.act === "sow") {
@@ -1726,7 +1729,12 @@ function stepPlayer(p: Player, b: Busy, second: boolean) {
   if (b.tool) stepTool(p, b, b.tool);
   if (b.work && isMounted(p)) b.work = undefined;
   if (b.work) stepWork(p, b, b.work);
-  if (second) stepNeeds(p, b);
+  if (second) {
+    // Cooking: meal buffs count down (also with needs off); a stamina meal regains energy.
+    const regen = tickMeals(lifeOf(p));
+    if (regen > 0) addEnergy(lifeOf(p), regen);
+    stepNeeds(p, b);
+  }
 }
 
 function stepGather(p: Player, b: Busy, g: GatherJob) {
@@ -1890,6 +1898,10 @@ function lifeSnapshot(p: Player): HeroLifeSnapshot {
     ...(b?.tool ? { gather: { label: TOOL_ACT_LABEL[b.tool.act], p: Math.round(100 * (1 - b.tool.left / b.tool.total)) / 100 } } : {}),
     energy: Math.round(energyOf(life)),
     water: waterOf(life),
+    // Cooking (cooking.ts): max stamina with a meal, the active meals and the Kitchen.
+    ...(energyMaxOf(life) !== ENERGY_MAX ? { energyMax: energyMaxOf(life) } : {}),
+    ...(life.meals?.length ? { meals: life.meals.map((m) => ({ ...m })) } : {}),
+    kitchen: kitchenSnapshot(p),
     ...(b?.work ? { work: { label: b.work.job ? b.work.job.recipe.label : `Idle: ${b.work.idle ?? "..."}`, p: b.work.job ? Math.round(100 * (1 - b.work.job.left / b.work.job.total)) / 100 : 0 } } : {}),
     ...(b?.resting ? { resting: true } : {}),
     ...(slow.length ? { slow } : {}),

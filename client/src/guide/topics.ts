@@ -4,6 +4,8 @@
 // by itself; the few numbers that only exist on the server are written out and named in a comment.
 //
 // A section body is a list of strings: a string starting with "- " is a bullet, anything else a paragraph.
+import { DISH_IDS, DISHES, GARDEN, dishCostText, mealEffectText } from "@colony/shared/cooking";
+import { CROP_LABEL, RARE_CROPS } from "@colony/shared/zones";
 import { SEASON_LABEL, SEASONS, DAYS_PER_SEASON } from "@colony/shared/calendar";
 import { COURT, COURT_AXES, COURT_AXIS_HELP, COURT_AXIS_LABEL } from "@colony/shared/court";
 import { FESTIVAL, FESTIVALS, FESTIVAL_KINDS, festivalCostText } from "@colony/shared/festivals";
@@ -406,6 +408,31 @@ export const TOPICS: GuideTopic[] = [
         body: [
           `Ask a tavern patron "Any trouble on the roads?" for news of the real world near you: a camp and how strong it is, camps within a day's walk, a settlement or one under siege, iron or gold in the rocks, a cavern with ore and loot, a trade wagon on the road, a prowling wolf pack or bandits, and the colony's own sweethearts and feuds. The place named is revealed on your minimap. The talk is fresh each day and again in the evening.`,
           `About ${Math.round(RUMOUR_WRONG_SHARE * 100)}% of tavern talk is wrong: stale or exaggerated (a weakened camp told as strong, iron told as gold, a cavern long picked clean). It only ever overstates, so going to look costs you the walk. The innkeeper's paid rumour (${INN_RUMOUR_GOLD} gold) is always true.`,
+        ],
+      },
+    ],
+  },
+  {
+    // FARMING-2026-11-30.md; shared/src/cooking.ts, server/src/cooking.ts.
+    id: "garden",
+    title: "Garden and kitchen",
+    blurb: "Your own garden plots, crop quality, rare seeds, and cooking dishes that give timed buffs.",
+    bindings: ["tool", "usetool", "herosheet"],
+    sections: [
+      {
+        heading: "Your garden",
+        body: [
+          "Till open ground outside your growing zones with the hoe: that tile is your own garden plot. Villagers never touch it. Sow, water and harvest it yourself with the hotbar tools.",
+          `Garden harvests have a quality: Poor, then Good if you manured the tile, and Fine if your farming skill is level ${GARDEN.fineSkill} or more as well. Colony fields always give Poor. Good or Fine wheat and hemp give more grain and cloth. Hops and rare crops go into your stores at their grade.`,
+          `Rare crops grow only in your garden: ${RARE_CROPS.map((c) => CROP_LABEL[c].replace(" (rare)", "")).join(", ")}. Their seeds are in chests and caches in caves, ruins and bandit camps, and traders sell them (in a town's Trade panel, or at your hall on market day, about ${GARDEN.seedPrice} gold each). A Fine rare harvest gives you one seed back. Press the seed bag's key again to switch which seed you sow.`,
+        ],
+      },
+      {
+        heading: "Cooking and meal buffs",
+        body: [
+          "Open the hero sheet (the Inventory button): the Kitchen under your pack lists the dishes. To cook, stand at a hearth: in your hall or a house, or next to your Town Center, Keep, a house, the Tavern, Bakery or Smokehouse. The dish takes the grade of the garden produce used (the best first). Eat a dish from the Kitchen to get its buff.",
+          ...DISH_IDS.map((id) => `- ${DISHES[id].label} (${dishCostText(DISHES[id])}): ${mealEffectText(DISHES[id].buff, 1)} (Poor), up to ${mealEffectText(DISHES[id].buff, 3)} (Fine).`),
+          "Buffs show under your health and stamina with the time left, and last across a save. Eating the same kind again starts its timer over and keeps the better grade.",
         ],
       },
     ],

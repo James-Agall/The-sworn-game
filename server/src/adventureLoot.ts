@@ -1,3 +1,4 @@
+import {RARE_SEED_ITEMS} from '@colony/shared/cooking';
 import {strikeContains,type CombatStrike} from '@colony/shared/combatRules';
 import {explorationPlan,adventureHash,EXPLORATION_REACH,BOSS_PROFILES,type ExplorationKind,type ExplorationPlan,type ExplorationObject,type ExplorationView} from '@colony/shared/adventure';
 import {interiorSolidGrid,type InteriorMap} from '@colony/shared/interiors';
@@ -72,8 +73,12 @@ function rollLoot(r:Room,o:ExplorationObject):Loot{
    if(treasure||cache){items[rare]=1+n%2;if(treasure&&n%5===0)items.gems=1;}
   }}
  else{goods[(['grain','meat','fruit','fish'] as const)[n%4]]=1+n%3;if(treasure||cache)items[n%2?'bones':'gems']=1+n%2;}
+ // Hero's garden: a chest / cache in a camp, cave or ruin (not a mine) may hold a rare seed (shared/src/cooking.ts).
+ if((treasure||cache)&&r.kind!=='mine'&&!r.plan.map.underground?.rockOnly&&Math.floor(n/7)%3!==2)items[RARE_SEED_ITEMS[Math.floor(n/21)%3]]=1;
  return{goods,items,gold:treasure?12+n%14:cache?5+n%7:n%4,relic:treasure&&!!o.locked};
 }
+// Test hook (farming-regression): the loot of one object in a room of `kind` (no room state touched).
+export function debugRollLoot(kind:ExplorationKind,key:string,id:string,objectKind:ExplorationObject['kind']):Loot{return rollLoot({key,li:0,kind,plan:{map:{}}} as unknown as Room,{id,kind:objectKind} as ExplorationObject);}
 function collect(p:Player,r:Room,o:ExplorationObject,s:ObjectState){
  const loot=s.loot??=rollLoot(r,o),life=lifeOf(p),got:string[]=[];
  withClan(clanOf(p),()=>{

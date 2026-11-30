@@ -38,7 +38,10 @@ export type ItemId =
   // The Mint (coins go to the treasury) and lead.
   | "coins" | "lead"
   // Layered mines (2026-11-19): the pickaxes that open the Mine's deeper layers (forged at the Blacksmith).
-  | "bronzePick" | "ironPick";
+  | "bronzePick" | "ironPick"
+  // Hero's garden + cooking (FARMING-2026-11-30.md, shared/src/cooking.ts): rare seeds, their graded produce, dishes.
+  | "goldenBeetSeeds" | "saffronBulbs" | "honeyMelonSeeds" | "goldenBeet" | "saffron" | "honeyMelon"
+  | "beetStew" | "saffronBroth" | "melonTart";
 
 export type StockKey = "wood" | "rock" | "iron" | "grain" | "meat" | "fruit" | "wool" | "cotton" | "clothes" | "tools";
 
@@ -203,6 +206,15 @@ export const PROGRESSION = {
     cheese: { label: "Cheese", desc: "Made from milk and rennet at the Dairy: keeps, filling, a happiness bonus.", group: "food" },
     ironPlow: { label: "Iron plow", desc: "Forged at the Blacksmith. In store: every farm field grows 25% faster and yields 25% more.", group: "tool" },
     hops: { label: "Hops", desc: "Harvested from a Growing zone set to Hops (summer to autumn). The Brewery brews ale with them.", group: "material" },
+    goldenBeetSeeds: { label: "Golden beet seeds", desc: "Rare. Found in caves, ruins and bandit camps, or bought from traders. The hero sows them in a garden plot (seed bag): spring to autumn.", group: "material" },
+    saffronBulbs: { label: "Saffron bulbs", desc: "Rare. Found in caves, ruins and bandit camps, or bought from traders. The hero plants them in a garden plot (seed bag): autumn.", group: "material" },
+    honeyMelonSeeds: { label: "Honey melon seeds", desc: "Rare. Found in caves, ruins and bandit camps, or bought from traders. The hero sows them in a garden plot (seed bag): summer.", group: "material" },
+    goldenBeet: { label: "Golden beet", desc: "From the hero's garden (Poor / Good / Fine by the care it got). Cooked into golden beet stew.", group: "food" },
+    saffron: { label: "Saffron", desc: "From the hero's garden (Poor / Good / Fine by the care it got). Cooked into saffron broth.", group: "food" },
+    honeyMelon: { label: "Honey melon", desc: "From the hero's garden (Poor / Good / Fine by the care it got). Baked into honey melon tart.", group: "food" },
+    beetStew: { label: "Golden beet stew", desc: "A dish (hero sheet, Kitchen): eaten, more stamina and faster stamina regain for a while. Better grade, stronger.", group: "food" },
+    saffronBroth: { label: "Saffron broth", desc: "A dish (hero sheet, Kitchen): eaten, the hero stays warm in winter cold for a while. Better grade, longer.", group: "food" },
+    melonTart: { label: "Honey melon tart", desc: "A dish (hero sheet, Kitchen): eaten, your villagers work faster for a while. Better grade, faster.", group: "food" },
     hopSeeds: { label: "Hop cuttings", desc: "The hero plants one per tilled tile (seed bag, press again for hops).", group: "material" },
     ale: { label: "Ale", desc: "Hopped ale from the Brewery (grain + hops). In store: a happiness bonus by its best grade; drunk at dawn.", group: "food" },
     bronze: { label: "Bronze", desc: "Smelted at the Bloomery from copper ore and tin with charcoal (or coal). The Bloomery casts the anvil, hammer & tongs and bronze tools from it; the Blacksmith forges the bronze pickaxe and all tier-1 weapons and armour from it.", group: "material" },

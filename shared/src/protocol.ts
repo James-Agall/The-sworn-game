@@ -13,6 +13,8 @@ import type { BuildingPostsInfo, WorkPostOption, WorkTabSnapshot, WorkType } fro
 import type { InteriorView } from "./interiors.js";
 import type { LoadStageId } from "./streaming.js";
 import type { FestivalPanelInfo, FestivalKind, FestivalSnapshot } from "./festivals.js";
+import type { ItemId } from "./progression.js";
+import type { DishId } from "./cooking.js";
 export const TICK_RATE = 20;
 export const TILE_SIZE = 32;
 // Server-side default; the live size is overridable (COLONY_WORLD_SIZE) and sent in `welcome`.
@@ -1353,6 +1355,8 @@ export interface BuildingInfo {
     goods: { good: TradeGood; buy: number; sell: number; stock: number; cap: number; buyLeft: number; sellLeft: number }[];
     // Festivals: market day at the clan's own hall (visiting traders; no relation).
     market?: true;
+    // Hero's garden (shared/src/cooking.ts): rare seeds the traders sell (gold each; message buySeed).
+    seeds?: { item: ItemId; label: string; price: number }[];
   };
   // Forts phase E: a Trading Post: its wagon, escort roster, trip status, auto-send and the destinations
   // (cached route length / danger band / expected gold; ok false -> reason).
@@ -1517,6 +1521,9 @@ export type ClientMessage =
   | { type: "callVillagers"; tileX: number; tileY: number; dismiss?: boolean }
   // Festivals: call `kind` at the own hall (tileX, tileY); hero: the hero enters the contest.
   | { type: "callFestival"; tileX: number; tileY: number; kind: FestivalKind; hero?: boolean }
+  // Cooking (server/src/cooking.ts): cook a dish at a hearth or eat one; buy a rare seed from traders.
+  | { type: "cook"; op: "cook" | "eat"; dish: DishId }
+  | { type: "buySeed"; tileX: number; tileY: number; item: ItemId }
   // Forge autocraft (2026-10-30, additive): turns the Blacksmith's autocraft on / off and optionally sets its
   // stock target (items of each slot at its tier, 1..FORGE_AUTO_TARGET_MAX); saved per Blacksmith.
   | { type: "setForgeAuto"; tileX: number; tileY: number; on: boolean; target?: number }

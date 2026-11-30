@@ -1,5 +1,6 @@
 // colonists.ts: Colonists: workers, builders, repair, farmers, housing/shelter, population, settlements, town centers, respawn windows, food, ward priest, the colonist tick.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
+import { mealWorkMult } from "./cooking.js";
 import { followStep } from "./followers.js";
 import { coupleEveningTarget, weddingStep } from "./romance.js";
 import { friendsHappiness } from "./village.js";
@@ -1313,7 +1314,7 @@ export function builderRate(c: Colonist): number {
   // Village life phase 4: a free villager lends a hand at reduced speed.
   if (c.kind === "villager") rate *= VILLAGER_BUILD_RATE;
   // Winter: out in the cold without warm clothes, or a cold home.
-  rate *= coldWorkMult(c);
+  rate *= coldWorkMult(c) * mealWorkMult(c.clan ?? 0);
   if (state.tiles[tileIndex(c.postX, c.postY)] === TileType.BuildersGuild) {
     rate *= (1 + levelBonus(getBuildingLevel(c.postX, c.postY))) * industrialSynergyMultiplier(c.postX, c.postY);
   }

@@ -1,6 +1,7 @@
 // Solo hero (docs/colony2d/PLAN-solo-hero.md; ROADMAP "Solo hero — landed"): the data the server and client share
 // for the playable hero: pack goods and carry weight, needs, skills by use, gather sources, personal builds and the
 // role dialogue trees. Server: server/src/herolife.ts. Client: client/src/herolife.ts.
+import { sanitizeMeals, type KitchenSnapshot, type MealBuffState } from "./cooking.js";
 import { sanitizeWardrobe, type Wardrobe } from "./winter.js";
 import { SPELL_COOLDOWN_SCALE, SPELLS, type SpellId, TileType, type RelationTier } from "./protocol.js";
 import { type ItemId, WORKER_XP_LEVELS } from "./progression.js";
@@ -151,7 +152,9 @@ export const HERO_TOOL_ITEM: Record<Exclude<HeroTool, "seeds">, ItemId> = {
   hoe: "hoe", wateringCan: "wateringCan", scythe: "scythe", axe: "stoneAxe", pick: "stonePick",
   shears: "shears", milkPail: "milkPail", manure: "manure",
 };
-export const SEED_ITEM: Record<CropId, ItemId> = { wheat: "wheatSeeds", hemp: "hempSeeds", hops: "hopSeeds" };
+export const SEED_ITEM: Record<CropId, ItemId> = {
+  wheat: "wheatSeeds", hemp: "hempSeeds", hops: "hopSeeds", goldenBeet: "goldenBeetSeeds", saffron: "saffronBulbs", honeyMelon: "honeyMelonSeeds",
+};
 // What a tool use does on a tile ("harvest" with no scythe = by hand, slower).
 export type ToolAct = "till" | "sow" | "water" | "refill" | "harvest";
 export const TOOL_ACT_LABEL: Record<ToolAct, string> = { till: "Tilling", sow: "Sowing", water: "Watering", refill: "Filling the can", harvest: "Harvesting" };
@@ -514,6 +517,10 @@ export interface HeroLifeSnapshot {
   // Stardew phase 5a: energy (stamina) and the watering can's charges.
   energy: number;
   water: number;
+  // Cooking (shared/src/cooking.ts): max energy with meal buffs (missing = ENERGY_MAX), active meals, the Kitchen.
+  energyMax?: number;
+  meals?: MealBuffState[];
+  kitchen?: KitchenSnapshot;
   work?: { label: string; p: number };
   resting?: boolean;
   // Why the hero is slow / not healing ("Hungry", "Tired", "Heavy load").
@@ -560,6 +567,8 @@ export interface HeroLifeData {
   family?: HeroFamilyData;
   // Winter (shared/src/winter.ts; optional: older saves have none).
   wardrobe?: Wardrobe;
+  // Cooking (shared/src/cooking.ts): active meal buffs.
+  meals?: MealBuffState[];
 }
 
 // ---- family, marriage and succession (docs/colony2d/PLAN-family-and-succession.md) ----
@@ -719,7 +728,8 @@ export function sanitizeHeroLife(raw: unknown): HeroLifeData | null {
   const energy = typeof r.energy === "number" ? { energy: num(r.energy, 0, ENERGY_MAX, ENERGY_MAX) } : {};
   const water = typeof r.water === "number" ? { water: Math.floor(num(r.water, 0, WATER_CAN_CHARGES, WATER_CAN_CHARGES)) } : {};
   const wardrobe = sanitizeWardrobe(r.wardrobe);
-  return { pack, food: num(r.food, 0, NEED_MAX, NEED_MAX), rest: num(r.rest, 0, NEED_MAX, NEED_MAX), ...energy, ...water, skills, flags, builds, ...(family ? { family } : {}), ...(wardrobe ? { wardrobe } : {}) };
+  const meals = sanitizeMeals(r.meals);
+  return { ...(meals ? { meals } : {}), pack, food: num(r.food, 0, NEED_MAX, NEED_MAX), rest: num(r.rest, 0, NEED_MAX, NEED_MAX), ...energy, ...water, skills, flags, builds, ...(family ? { family } : {}), ...(wardrobe ? { wardrobe } : {}) };
 }
 
 // Solo opening (2026-11-20): the Solo goal track's gather target and the lone bandit scout that gives a campless

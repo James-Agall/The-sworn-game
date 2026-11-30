@@ -2,6 +2,7 @@
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import type { VillagerTrait } from "@colony/shared/village";
 import type { Wardrobe } from "@colony/shared/winter";
+import type { MealBuffState } from "@colony/shared/cooking";
 import type { Profession } from "@colony/shared/progression";
 import type { WorkType } from "@colony/shared/work";
 import type { HeroFamilyData, HeroSkill, PackGood, PersonalBuild } from "@colony/shared/herolife";
@@ -1075,6 +1076,8 @@ export interface HeroLife {
   family?: HeroFamilyData;
   // Winter: the hero's worn garments (missing = none).
   wardrobe?: Wardrobe;
+  // Cooking (shared/src/cooking.ts): active meal buffs (missing = none).
+  meals?: MealBuffState[];
 }
 export interface HeroRecruit {
   id: string;

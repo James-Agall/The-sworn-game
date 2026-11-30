@@ -7,9 +7,11 @@
 // the nearest own Barn for food / cloth, else a Town Center) and it enters the clan's stock there (a stockpile keeps a
 // tally of what it received). Phase 4 (work.ts): free villagers take zone jobs by their farming / hauling priorities
 // (ZONE_PRIORITY_WORK_RATE), and every Barn farmer with no old field to tend works zones (ZONE_FARMER_WORK_RATE).
+import { RARE_SEED, gardenGrade } from "@colony/shared/cooking";
+import { QUALITY_GRADES } from "@colony/shared/progression";
 import { TileType } from "@colony/shared/protocol";
 import {
-  CROP_ITEM, CROP_RESOURCE, CROP_SOWN_FRACTION, CROPS, CropStage, PILE_RESOURCES, RESOURCE_CATEGORY, STOCK_CATEGORIES, ZONE_EDIT_MAX_TILES,
+  CROP_ITEM, CROP_RESOURCE, CROP_SOWN_FRACTION, CROPS, CropStage, isRareCrop, PILE_RESOURCES, RESOURCE_CATEGORY, STOCK_CATEGORIES, ZONE_EDIT_MAX_TILES,
   STOCKPILE_CAPACITY_PER_TILE, STOCKPILE_POT_BONUS_MAX, STOCKPILE_POT_BONUS_PER_POT, STOCKPILE_STOREROOM_CAPACITY_MULT, stockWeight,
   ZONE_EDIT_RANGE_TILES, ZONE_KIND_LABEL, ZONE_KINDS, rleDecode, rleEncode, type CropId, type StockCategory, type ZoneKind,
   type ZonesSnapshot,
@@ -209,7 +211,7 @@ export function handleZoneEdit(player: Player, m: Record<string, unknown>) {
       if (!z) {
         const kind = m.kind as ZoneKind;
         if (!ZONE_KINDS.includes(kind)) return;
-        const crop = CROPS.includes(m.crop as CropId) ? (m.crop as CropId) : undefined;
+        const crop = CROPS.includes(m.crop as CropId) && !isRareCrop(m.crop as CropId) ? (m.crop as CropId) : undefined;
         z = createZone(clan, kind, crop);
       }
       addZoneTiles(z, list);
@@ -227,7 +229,7 @@ export function handleZoneEdit(player: Player, m: Record<string, unknown>) {
       break;
     case "setCrop":
       // A new crop: the sown / growing tiles go back to tilled (ripe ones are harvested first by nobody: lost).
-      if (own?.kind === "growing" && CROPS.includes(m.crop as CropId) && own.crop !== m.crop) {
+      if (own?.kind === "growing" && CROPS.includes(m.crop as CropId) && !isRareCrop(m.crop as CropId) && own.crop !== m.crop) {
         own.crop = m.crop as CropId;
         for (const i of own.tiles) {
           const c = crops.get(i);
@@ -909,21 +911,30 @@ export function heroFarmCheck(act: HeroFarmAct, i: number, clan: number): string
 
 // Does it (heroFarmCheck first). Harvest returns the yield (the hero's pack takes it).
 // Agriculture extras: hops go straight into the clan's stores (res "hops"); grain / hemp into the hero's pack.
-export function heroFarmApply(act: HeroFarmAct, i: number, clan: number, crop: CropId): { res: "grain" | "cotton" | "hops"; crop: CropId; n: number } | null {
+// Hero's garden (shared/src/cooking.ts): a harvest from the hero's own plot has a grade (gardenGrade: fertilised, the
+// hero's farming level): items (hops, rare produce) go in at that grade, grain / hemp yield x the grade's value; a
+// Fine rare harvest also gives one seed back. Zone tiles stay grade 1.
+type FarmYield = { res: "grain" | "cotton" | "hops"; crop: CropId; n: number; grade: 1 | 2 | 3; seed?: boolean };
+export function heroFarmApply(act: HeroFarmAct, i: number, clan: number, crop: CropId, farmLevel = 0): FarmYield | null {
   const z = heroZoneAt(i);
   const c = crops.get(i);
-  let out: { res: "grain" | "cotton" | "hops"; crop: CropId; n: number } | null = null;
+  let out: FarmYield | null = null;
   if (act === "till") crops.set(i, { stage: CropStage.Tilled, progress: 0, tended: false, ...(z ? {} : { plot: clan }) });
   else if (c && act === "sow") Object.assign(c, { stage: CropStage.Sown, progress: 0, crop: z ? undefined : crop });
   else if (c && act === "water") c.tended = true;
   else if (c && act === "harvest") {
     const id = c.crop ?? z?.crop ?? "wheat";
     const item = CROP_ITEM[id];
+    const grade = !z && c.plot === clan ? gardenGrade(!!c.fert, farmLevel) : 1;
     if (item) {
-      const n = Math.round(ZONE_CROP_YIELD[id] * plowYieldMult(clan));
-      withClan(clanById(clan), () => addItem(item, n));
-      out = { res: "hops", crop: id, n };
-    } else out = { res: CROP_RESOURCE[id] ?? "grain", crop: id, n: ZONE_CROP_YIELD[id] * plowYieldMult(clan) };
+      const n = isRareCrop(id) ? ZONE_CROP_YIELD[id] : Math.round(ZONE_CROP_YIELD[id] * plowYieldMult(clan));
+      const seed = isRareCrop(id) && grade === 3;
+      withClan(clanById(clan), () => {
+        addItem(item, n, grade);
+        if (seed) addItem(RARE_SEED[id]!, 1);
+      });
+      out = { res: "hops", crop: id, n, grade, ...(seed ? { seed } : {}) };
+    } else out = { res: CROP_RESOURCE[id] ?? "grain", crop: id, n: ZONE_CROP_YIELD[id] * plowYieldMult(clan) * QUALITY_GRADES[grade - 1].value, grade };
     addHay(clan, id);
     Object.assign(c, { stage: CropStage.Tilled, progress: 0, tended: false, crop: undefined, fert: false });
   }
