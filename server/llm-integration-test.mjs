@@ -9,7 +9,16 @@ const proc=spawn(process.execPath,['--import','tsx','src/index.ts'],{cwd:import.
 let ws;const messages=[];let welcome,snap;let benchmark;
 const wait=async(pred,ms=10000)=>{const end=Date.now()+ms;while(!pred()){if(Date.now()>end)throw Error('Timed out: '+pred+'\n'+log.slice(-2000));await sleep(10);}return pred();};
 try{
- await wait(()=>log.includes('server listening'));ws=new WebSocket('ws://127.0.0.1:'+port);ws.on('message',raw=>{const m=JSON.parse(raw);messages.push(m);if(m.type==='welcome')welcome=m;if(m.type==='snapshot')snap=m;});await new Promise(r=>ws.on('open',r));await wait(()=>welcome&&snap);
+ await wait(()=>log.includes('server listening'));
+ // The startup log precedes the listen callback: wait for the actual private HTTP listener.
+ let ready=false;
+ for(let i=0;i<400;i++){
+  if(proc.exitCode!==null)throw Error('Private server exited during startup: '+log);
+  try{const response=await fetch('http://127.0.0.1:'+port+'/saves',{signal:AbortSignal.timeout(500)});if(response.ok){ready=true;break;}}catch{}
+  await sleep(25);
+ }
+ assert.ok(ready,'Private server never became ready: '+log);
+ ws=new WebSocket('ws://127.0.0.1:'+port);ws.on('message',raw=>{const m=JSON.parse(raw);messages.push(m);if(m.type==='welcome')welcome=m;if(m.type==='snapshot')snap=m;});await new Promise((resolve,reject)=>{ws.once('open',resolve);ws.once('error',reject);});await wait(()=>welcome&&snap);
  const send=m=>ws.send(JSON.stringify(m));const hook=async(op,args={})=>{const n=messages.length;send({type:'testHook',op,...args});return wait(()=>messages.slice(n).find(m=>m.type==='testHookResult'&&m.op===op));};
  await hook('setRaids',{enabled:false});await hook('homestead',{clearThreats:true});await hook('peopleState',{clear:true,spawn:1});const village=await hook('village',{name:true});const c=village.named[0];assert.ok(c);const tc=(await hook('constructionState')).townCenters[0];
  const x=(tc.x+4.5)*32,y=(tc.y+.5)*32;await hook('village',{place:{id:c.id,x,y}});await hook('teleportPlayer',{x,y:y+32});await hook('tickStats',{reset:true});await sleep(1200);const before=await hook('tickStats',{reset:true});assert.equal(calls,0,'OFF must never call Ollama');
