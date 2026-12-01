@@ -84,3 +84,5 @@ paper-doll (4) when James says.
 ### 8. Local LLM for NPC talk + commander strategy (added 2026-12-01)
 Plan: `~/docs/colony2d/PLAN-local-llm-npcs.md` (Ollama on Windows, qwen3:4b, 4 phases + optional 5). Do after items 1-3
 unless James says otherwise. Default OFF; the game must play identically with it disabled.
+Ollama 0.40.19 + qwen3:4b are INSTALLED on the Windows side (2026-12-01); WSL reaches http://localhost:11434. Measured
+timings are in the plan.

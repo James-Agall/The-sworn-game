@@ -112,6 +112,11 @@ snapshots, loading screen when it lands). Check `git log origin/main..HEAD`.
   `loadProgress` messages, cancel for 512+ new games), 2048 is on the menu as "Colossal".
 
 ## 6. Open work for Codex (priority order)
+
+> **UPDATE 2026-12-01: the current task list is `HANDOVER-CHATGPT-2026-12-01.md` (repo root); it supersedes the list
+> below.** It includes item 8, the local LLM for NPC talk + commander strategy: plan `PLAN-local-llm-npcs.md` (repo
+> root). Ollama 0.40.19 + `qwen3:4b` are already installed on James's Windows laptop and reachable from WSL at
+> `http://localhost:11434` (~1.6 s per warm line, ~25 s cold load).
 A. Browser verification of everything unseen. Nothing from phases 1-6, G1-G8, delta snapshots, templates or editors has been
    looked at by a human or in a browser. Work through `MANUAL-TESTS.md` (it ends with a 15-step new-game checklist) using
    headless screenshots where practical and fix what is broken. Likely trouble spots: roof alpha/banding, hotbar placement
