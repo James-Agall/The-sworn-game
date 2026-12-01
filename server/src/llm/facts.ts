@@ -1,0 +1,44 @@
+import type {Colonist,Mob,Player} from '../types.js';
+import {TileType} from '@colony/shared/protocol';
+import {colonists,sites,state} from '../state.js';
+import {calendarNow,weatherNow} from '../calendar.js';
+import {crierLog} from '../crier.js';
+import {villagerView} from '../village.js';
+import {GAME_DAY_TICKS} from '../constants.js';
+import {BUILDING_NAMES} from '../constants.js';
+import {templateIntent,type TalkIntent} from './talk.js';
+import {cleanTalkMemory,type TalkMemory} from '@colony/shared/llmTalk';
+export type Speaker=Colonist|Mob;
+export function memoryOf(s:Speaker):TalkMemory|undefined{return 'siteId' in s?s.llmTalk:s.person?.llmTalk;}
+function setMemory(s:Speaker,m:TalkMemory){if('siteId' in s)s.llmTalk=m;else if(s.person)s.person.llmTalk=m;}
+export function remember(s:Speaker,p:Player,act:string,line:string){
+ const m=cleanTalkMemory(memoryOf(s))??{exchanges:[],events:[]};
+ m.exchanges.push({hero:p.profileKey,day:Math.floor(state.cycleTick/GAME_DAY_TICKS),text:`Hero: ${act}. Reply: ${line}`.replace(/[\r\n]/g,' ').slice(0,120)});m.exchanges=m.exchanges.slice(-3);setMemory(s,m);
+}
+export function speakerIntent(s:Speaker,p:Player,name:string,role:string,template:string,act='greet'):TalkIntent {
+ const c='siteId' in s?undefined:s,m=c?.person?.village,v=c?villagerView(c):undefined;
+ const result=templateIntent(name,c?.kind??role,template,m?.opinion??0,m?[m.trait]:[]);result.act=act;
+ const cal=calendarNow(),site='siteId' in s&&s.siteId?sites.get(s.siteId):undefined;
+ const work=c?BUILDING_NAMES[state.tiles[c.postY*state.WORLD_TILES_X+c.postX] as TileType]??'the village':site?.name??'this settlement';
+ const local=[`You work as ${c?.kind??role} at ${work}.`,`The season is ${cal.season}; the weather is ${weatherNow()}.`];
+ const social:string[]=[];
+ if(v?.family?.length)social.push('Your family: '+v.family.slice(0,4).map(x=>`${x.name} (${x.rel??'kin'})`).join(', '));
+ if(v?.sweetheart)social.push('Your sweetheart is '+v.sweetheart.name+'.');
+ if(v?.request)social.push('Your request: '+v.request);
+ if(v?.friends?.length||v?.rivals?.length)social.push('Your friends: '+(v.friends??[]).map(x=>x.name).join(', ')+'; your rivals: '+(v.rivals??[]).map(x=>x.name).join(', ')+'.');
+ const memory=memoryOf(s),mem=(memory?.exchanges??[]).filter(x=>x.hero===p.profileKey).map(x=>`You remember on day ${x.day}: ${x.text}`).slice(-3);
+ const events=(memory?.events??[]).map(x=>`You witnessed on day ${x.day}: ${x.text}`);
+ const news=c?crierLog().filter(x=>x.clan===(c.clan??0)).slice(-2).map(x=>'Your colony heard: '+x.text.slice(0,150)):[];
+ const relevant=act==='rumour'?news:act==='family'?social.filter(x=>/family|sweetheart/.test(x)):act==='ask_help'?social.filter(x=>/request/.test(x)):[];
+ result.facts=[template.slice(0,220),...relevant,...local,...mem,...events,...social,...news].filter((x,i,a)=>a.indexOf(x)===i).slice(0,8);
+ return result;
+}
+export function rememberEvent(c:Colonist,day:number,text:string){
+ if(!c.person)return;const m=cleanTalkMemory(c.person.llmTalk)??{exchanges:[],events:[]};
+ m.events=[{day,text:text.slice(0,120)},...m.events].filter((x,i,a)=>a.findIndex(y=>y.day===x.day&&y.text===x.text)===i).slice(0,2);c.person.llmTalk=m;
+}
+export function noteOwnEvents(c:Colonist){
+ if(!c.person)return;const m=cleanTalkMemory(c.person.llmTalk)??{exchanges:[],events:[]};
+ const fresh=(c.person.village?.reasons??[]).filter(x=>Math.abs(x.d)>=4).slice(0,2).map(x=>({day:x.day,text:x.text.slice(0,120)}));
+ m.events=[...fresh,...m.events].filter((x,i,a)=>a.findIndex(y=>y.day===x.day&&y.text===x.text)===i).sort((a,b)=>b.day-a.day).slice(0,2);c.person.llmTalk=m;
+}

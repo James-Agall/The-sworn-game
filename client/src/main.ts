@@ -3722,6 +3722,9 @@ async function main() {
   if (DELTA_SNAPSHOTS) wsParams.set("delta", "1");
   const deltaState = newDeltaClientState();
   const socket = new WebSocket(wsParams.toString() ? `${SERVER_URL}/?${wsParams}` : SERVER_URL);
+  const llmSelect=document.getElementById("set-llm") as HTMLSelectElement;
+  llmSelect.onchange=()=>{if(socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type:"llmSetting",mode:llmSelect.value}));};
+  socket.addEventListener("message",e=>{const m=JSON.parse(e.data);if(m.type==="llmSetting"){llmSelect.disabled=false;llmSelect.value=m.mode;}});
   // Loading screen (loadingScreen.ts): big worlds being made / loaded / sent. Cancel asks the server to stop; the
   // menu is a page reload, as with the in-game Menu button.
   const loadingUi = createLoadingScreen({
@@ -4075,7 +4078,7 @@ async function main() {
       interiorRef.ui?.onNpcs(message.key, message.storey, message.npcs);
     } else if (message.type === "interiorMobs") {
       interiorRef.ui?.onMobs(message.key, message.mobs);
-    } else if (message.type === "dialogue" || message.type === "interactNone") {
+    } else if (message.type === "llmSetting" || message.type === "dialogue" || message.type === "interactNone") {
       heroLifeRef.ui?.onMessage(message);
     } else if (message.type === "buildingInfo") {
       if (!buildingPanelApi.infoTile || buildingPanelApi.infoTile.tx !== message.tileX || buildingPanelApi.infoTile.ty !== message.tileY) return;
