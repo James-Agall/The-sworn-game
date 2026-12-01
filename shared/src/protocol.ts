@@ -1585,6 +1585,7 @@ export type ClientMessage =
   | { type: "interact"; animalId?: number; npcId?: string; tool?: HeroTool; tx?: number; ty?: number; crop?: CropId }
   | { type: "heroTool"; tool: HeroTool; tx: number; ty: number; crop?: CropId }
   | { type: "gatherStop" }
+  | { type: "llmSetting"; mode: "off" | "talk" }
   | { type: "dialogueChoice"; choice: number }
   // Inventory 2026-11-26: `good` with action "deposit" deposits only that carried good.
   | { type: "heroAction"; action: HeroActionKind; build?: PersonalBuild; good?: PackGood }
@@ -1814,6 +1815,7 @@ export type ServerMessage =
   | { type: "blueprintList"; templates: import("./buildingTemplates.js").BuildingTemplate[] }
   | { type: "saveResult"; ok: boolean; error?: string; slot: SaveSlot; action: "save" | "load" }
   // Solo hero: a conversation node (close: the conversation ended; openTrade: open that settlement's trade panel).
+  | { type: "llmSetting"; mode: "off" | "talk" }
   | { type: "dialogue"; dialogue?: DialogueSnapshot; close?: boolean; openStockpile?: boolean; openTrade?: { tileX: number; tileY: number } }
   // Solo hero: E found nothing to talk to / gather / work (the client falls back to the building panel).
   | { type: "interactNone" }

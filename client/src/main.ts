@@ -3722,6 +3722,9 @@ async function main() {
   if (DELTA_SNAPSHOTS) wsParams.set("delta", "1");
   const deltaState = newDeltaClientState();
   const socket = new WebSocket(wsParams.toString() ? `${SERVER_URL}/?${wsParams}` : SERVER_URL);
+  const llmSelect=document.getElementById("set-llm") as HTMLSelectElement;
+  llmSelect.onchange=()=>{if(socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type:"llmSetting",mode:llmSelect.value}));};
+  socket.addEventListener("message",e=>{const m=JSON.parse(e.data);if(m.type==="llmSetting"){llmSelect.disabled=false;llmSelect.value=m.mode;}});
   // Loading screen (loadingScreen.ts): big worlds being made / loaded / sent. Cancel asks the server to stop; the
   // menu is a page reload, as with the in-game Menu button.
   const loadingUi = createLoadingScreen({
