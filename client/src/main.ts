@@ -4078,7 +4078,7 @@ async function main() {
       interiorRef.ui?.onNpcs(message.key, message.storey, message.npcs);
     } else if (message.type === "interiorMobs") {
       interiorRef.ui?.onMobs(message.key, message.mobs);
-    } else if (message.type === "dialogue" || message.type === "interactNone") {
+    } else if (message.type === "llmSetting" || message.type === "dialogue" || message.type === "interactNone") {
       heroLifeRef.ui?.onMessage(message);
     } else if (message.type === "buildingInfo") {
       if (!buildingPanelApi.infoTile || buildingPanelApi.infoTile.tx !== message.tileX || buildingPanelApi.infoTile.ty !== message.tileY) return;

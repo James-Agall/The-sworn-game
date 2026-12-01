@@ -5,6 +5,8 @@ interface Job { kind:JobKind; body:unknown; validate:(v:unknown)=>boolean; resol
 export interface LlmOptions { url?:string; model?:string; mode?:LlmMode; timeoutMs?:number; preloadMs?:number; maxQueue?:number; breakMs?:number; failures?:number }
 export class LlmClient {
   readonly url:string; readonly model:string;
+  private listeners=new Set<(mode:LlmMode)=>void>();
+  onModeChange(fn:(mode:LlmMode)=>void){this.listeners.add(fn);return ()=>this.listeners.delete(fn);}
   private mode:LlmMode; private queue:Job[]=[]; private active?:Job; private strikes=0; private until=0;
   private opts:Required<Omit<LlmOptions,'url'|'model'|'mode'>>;
   private counters={requested:0,started:0,succeeded:0,failed:0,timedOut:0,invalid:0,overflow:0,disabled:0,breaker:0,cancelled:0,guardRejected:0,cacheHit:0,totalMs:0,lastMs:0};
@@ -15,7 +17,7 @@ export class LlmClient {
   }
   getMode(){return this.mode;}
   setMode(mode:LlmMode){
-    if(mode!==this.mode){this.mode=mode;if(mode==='off'){for(const j of [...this.queue,...(this.active?[this.active]:[])]){this.counters.cancelled++;this.finish(j,null);j.controller.abort();}this.queue=[];}else{this.strikes=0;this.until=0;}}
+    if(mode!==this.mode){this.mode=mode;if(mode==='off'){for(const j of [...this.queue,...(this.active?[this.active]:[])]){this.counters.cancelled++;this.finish(j,null);j.controller.abort();}this.queue=[];}else{this.strikes=0;this.until=0;}for(const fn of this.listeners)fn(mode);}
   }
   stats(){return {...this.counters,mode:this.mode,model:this.model,active:this.active?.kind??null,queued:this.queue.length,breakerRemainingMs:Math.max(0,this.until-Date.now())};}
   rejectGuard(){this.counters.guardRejected++;}
@@ -48,8 +50,8 @@ export class LlmClient {
     try{
       const res=await fetch(this.url+(j.kind==='ping'?'/api/tags':j.kind==='preload'?'/api/generate':'/api/chat'),{method:j.kind==='ping'?'GET':'POST',headers:{'Content-Type':'application/json'},...(j.body?{body:JSON.stringify(j.body)}:{}),signal:j.controller.signal});
       if(!res.ok)throw Error('HTTP '+res.status);
-      const reader=res.body?.getReader();let raw='',bytes=0;if(!reader)throw Error('Missing body');
-      try{while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>8192)throw Error('Response too large');raw+=new TextDecoder().decode(value,{stream:true});}}finally{reader.releaseLock();}
+      const reader=res.body?.getReader(),decoder=new TextDecoder();let raw='',bytes=0;if(!reader)throw Error('Missing body');
+      try{while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>8192){await reader.cancel();throw Error('Response too large');}raw+=decoder.decode(value,{stream:true});}}finally{reader.releaseLock();}raw+=decoder.decode();
       let v:unknown;try{const envelope=JSON.parse(raw);v=j.kind==='talk'||j.kind==='classify'?JSON.parse(envelope.message.content):envelope;}catch{invalid=true;throw Error('Invalid JSON');}
       if(!j.validate(v)){invalid=true;throw Error('Invalid response schema');}
       if(j.settled||this.getMode()==='off'||Date.now()>j.deadline)return;

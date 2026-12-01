@@ -1,3 +1,4 @@
+import type {TalkMemory} from '@colony/shared/llmTalk';
 // types.ts: Shared interfaces and type aliases for the server simulation.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import type { VillagerTrait } from "@colony/shared/village";
@@ -100,6 +101,7 @@ export interface TileCoord {
 // game get a negative one); home = the house / Town Center / Keep tile they sleep in (-1 = none yet);
 // parents = colonist ids. Missing on non-people (heroes, engines, wagons, levies, clergy, summons).
 export interface Person {
+  llmTalk?:TalkMemory;
   name: string;
   born: number;
   homeX: number;
@@ -340,6 +342,7 @@ export interface TradingPostState {
 // (a wall is only targeted to breach it; see pickBuildingTarget).
 export type MobTargetType = "colonist" | "player" | "townCenter" | "building";
 export interface Mob {
+  llmTalk?:TalkMemory;
   id: string;
   kind: MobKind;
   x: number;
