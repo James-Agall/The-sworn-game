@@ -1,3 +1,5 @@
+> Deployed live: **3a052a6a**, NPC conversation holds and contextual follow-ups. See [RELEASE-NPC-CONVERSATIONS-2026-12-01.md](RELEASE-NPC-CONVERSATIONS-2026-12-01.md). Earlier deployment status and eight-line cutoff notes below are historical. Local dialogue still defaults Off.
+
 # Latest live release — conversations and performance, 1 December 2026
 
 James explicitly requested: “deploy all the work we have done and bring my version up to latest”. This authorizes merging the completed conversation/performance work into play-build and replacing live. Earlier no-deploy/no-main-change notes in the feature reports are historical. No Git push was requested or performed.

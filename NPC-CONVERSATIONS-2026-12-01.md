@@ -1,3 +1,5 @@
+> Deployed live: **3a052a6a**, NPC conversation holds and contextual follow-ups. See [RELEASE-NPC-CONVERSATIONS-2026-12-01.md](RELEASE-NPC-CONVERSATIONS-2026-12-01.md). Earlier deployment status and eight-line cutoff notes below are historical. Local dialogue still defaults Off.
+
 # NPC conversations — 1 December 2026
 
 Built on `npc-conversations`, based on play-build `87a761e8`. This branch is isolated from the live checkout. No push or deployment has been performed for this change.
