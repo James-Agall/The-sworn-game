@@ -159,7 +159,9 @@ async function step(name, fn) {
 
 const t0 = Date.now();
 await page.goto(`http://127.0.0.1:${WEB_PORT}/?mode=creative`);
-await page.getByRole("button", { name: "New Game (Creative)" }).or(page.locator("#menu-creative")).first().click();
+await page.locator("#menu-start").click();
+await page.locator("#menu-mode").selectOption("creative");
+await page.locator("#menu-new-go").click();
 await page.waitForFunction(() => window.__ws && window.__ws.readyState === 1, null, { timeout: 120000 });
 await page.waitForFunction(() => { const l = document.getElementById("loading-screen"); return (window.__recv.types.snapshot ?? 0) > 5 && (!l || l.hidden || getComputedStyle(l).display === "none"); }, null, { timeout: 180000 });
 await sleep(4000);

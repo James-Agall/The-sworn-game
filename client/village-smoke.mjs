@@ -128,7 +128,9 @@ const shot = (name) => page.screenshot({ path: path.join(OUT, `${name}.png`) });
 const visible = (sel) => page.evaluate((s) => { const e = document.querySelector(s); return !!e && e.checkVisibility(); }, sel);
 
 await page.goto(`http://127.0.0.1:${WEB_PORT}/?mode=creative`);
-await page.getByRole("button", { name: "New Game (Creative)" }).or(page.locator("#menu-creative")).first().click();
+await page.locator("#menu-start").click();
+await page.locator("#menu-mode").selectOption("creative");
+await page.locator("#menu-new-go").click();
 await page.waitForFunction(() => window.__ws && window.__ws.readyState === 1, null, { timeout: 120000 });
 await page.waitForFunction(() => { const l = document.getElementById("loading-screen"); const t = document.body.innerText; return (!l || l.hidden || getComputedStyle(l).display === "none") && !/Forging a new world/.test(t); }, null, { timeout: 180000 });
 await sleep(4000);

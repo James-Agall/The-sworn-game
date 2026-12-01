@@ -1050,6 +1050,10 @@
         border-radius: 3px;
         cursor: pointer;
       }
+      .menu-btn:disabled { opacity: .5; cursor: default; }
+      .menu-field[hidden] { display: none; }
+      .menu-field { display: grid; gap: 7px; margin-top: 14px; text-align: left; font-size: 15px; }
+      .menu-field input, .menu-field select { box-sizing: border-box; width: 100%; min-height: 40px; padding: 8px; font: inherit; color: var(--ink); background: var(--parch-light); border: 1px solid var(--wood-dark); border-radius: 3px; }
       .menu-btn:hover { filter: brightness(1.2); }
       .menu-btn.secondary { color: var(--ink); background: rgba(255, 236, 180, 0.35); }
       .menu-btn.secondary:hover { background: rgba(255, 236, 180, 0.7); filter: none; }
@@ -1761,22 +1765,49 @@
         <h1 class="menu-title">The Sworn Game</h1>
         <p class="menu-sub">A colony at the edge of the Hunger</p>
         <div id="menu-main" class="menu-panel">
-          <button id="menu-continue" class="menu-btn" hidden>Continue</button>
-          <div class="menu-setting" id="menu-clan">
-            <span>Clan<small class="set-note">Share the colony already here, or start your own elsewhere on the map</small></span>
-            <div id="set-clan" class="seg" role="radiogroup" aria-label="Clan">
-              <button type="button" role="radio" data-clan="join">Join existing clan</button>
-              <button type="button" role="radio" data-clan="new">Found my own clan</button>
-            </div>
-          </div>
+          <button id="menu-continue" class="menu-btn" disabled>Continue</button>
+          <p id="menu-continue-note" class="set-note" role="status">Looking for a saved game…</p>
           <button id="menu-start" class="menu-btn">New Game</button>
-          <button id="menu-solo" class="menu-btn secondary" title="Start as the hero alone with a few tools near a settlement: gather, trade, take work, and found a camp when you are ready">New Game (Solo)</button>
-          <button id="menu-creative" class="menu-btn secondary" title="Test environment: infinite resources, instant build, spawn anything (saves only to the Creative slot)">Creative</button>
-          <button id="menu-load" class="menu-btn secondary" hidden>Load Game</button>
+          <button id="menu-join" class="menu-btn">Join a Match</button>
+          <button id="menu-load" class="menu-btn secondary" hidden>Saved Games</button>
           <button id="menu-guide" class="menu-btn secondary" title="How the game works and every control (? in game)">Guide</button>
           <button id="menu-settings" class="menu-btn secondary">Settings</button>
           <button id="menu-exit" class="menu-btn secondary">Exit</button>
           <p id="menu-bye" class="menu-note" hidden>The game has stopped. Thanks for playing, you can close this tab now.</p>
+        </div>
+        <div id="menu-new-panel" class="menu-panel" hidden>
+          <div class="menu-section">New Game</div>
+          <p class="menu-note">Choose how your story begins.</p>
+          <label class="menu-field" for="menu-mode">Starting mode
+            <select id="menu-mode"><option value="colony">Colony — begin with a settlement</option><option value="solo">Solo adventure — begin alone</option><option value="creative">Creative — build and experiment</option></select>
+          </label>
+          <p id="menu-new-summary" class="set-note"></p>
+          <button id="menu-new-settings" class="menu-btn secondary">World Settings</button>
+          <p class="menu-note">Creates a fresh world on this host. Anyone already playing here will move to the new world.</p>
+          <button id="menu-new-go" class="menu-btn">Create World</button>
+          <button id="menu-new-back" class="menu-btn secondary">Back</button>
+        </div>
+        <div id="menu-join-panel" class="menu-panel" hidden>
+          <div class="menu-section">Join a Match</div>
+          <label class="menu-field" for="menu-match-address">Match address
+            <input id="menu-match-address" type="text" spellcheck="false" placeholder="localhost:8080" autocomplete="off" />
+          </label>
+          <small class="set-note">Use this host, or enter the address shared by another player.</small>
+          <button id="menu-match-refresh" class="menu-btn secondary">Find Match</button>
+          <p id="menu-match-status" class="menu-note" role="status" aria-live="polite"></p>
+          <div class="menu-setting" id="menu-clan">
+            <span>Clan</span>
+            <div id="set-clan" class="seg" role="radiogroup" aria-label="Clan">
+              <button type="button" role="radio" data-clan="join">Join a clan</button>
+              <button type="button" role="radio" data-clan="new">Start a new clan</button>
+            </div>
+          </div>
+          <label id="menu-clan-choice" class="menu-field" for="menu-clan-select">Choose a clan
+            <select id="menu-clan-select" disabled></select>
+          </label>
+          <p id="menu-clan-note" class="set-note">Share the chosen clan’s settlement and resources.</p>
+          <button id="menu-join-go" class="menu-btn" disabled>Join Match</button>
+          <button id="menu-join-back" class="menu-btn secondary">Back</button>
         </div>
         <div id="menu-load-panel" class="menu-panel" hidden>
           <div class="menu-section">Load Game</div>
