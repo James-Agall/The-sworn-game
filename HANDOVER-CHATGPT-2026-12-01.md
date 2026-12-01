@@ -86,3 +86,6 @@ Plan: `~/docs/colony2d/PLAN-local-llm-npcs.md` (Ollama on Windows, qwen3:4b, 4 p
 unless James says otherwise. Default OFF; the game must play identically with it disabled.
 Ollama 0.40.19 + qwen3:4b are INSTALLED on the Windows side (2026-12-01); WSL reaches http://localhost:11434. Measured
 timings are in the plan.
+Includes Phase 4b (James 2026-12-01): battle TACTICS for every AI-led group, enemy and friendly-but-not-player-controlled
+(flank, pincer, hold the choke, feigned retreat, ambush, harass, diversion, siege, night raid, rally, withdraw). The
+tactics are code and work with the LLM OFF; the LLM only picks. Build after the combat merge (item 3).

@@ -80,6 +80,71 @@ Start with the **raid leader picking a target** (raids.ts when a raid forms / re
 - Done when: raids pick sensible targets in a headless test against the stub (stub returns each option; each runs),
   and in play James sees raids hit weak points.
 
+## Phase 4b: battle TACTICS for AI-led groups, enemy AND friendly (James 2026-12-01)
+James: "units including friendly but not controllable units should have tactics, e.g. sending units to flank, or come
+up with strategies other than a pitched battle."
+
+**Who gets tactics:** every group the player does not command directly: raids, bandit / orc warbands, camp and fort
+garrisons, mini-boss retinues, AND friendly AI groups: the colony militia / guards, allied settlement troops, Keep
+heroes' own squads, festival-free villagers who join fights (as a loose group). Player-ordered troops obey the
+player; a friendly group the player hasn't ordered runs its own tactic.
+
+**Tactics are CODE, the model only picks.** A tactic library (`server/src/tactics/`) where each tactic is a small,
+testable state machine that turns into the EXISTING orders (orders.ts move / attack / follow / hold, formations,
+regiments). Tactics work with the LLM OFF: a utility-score picker in code chooses one (scores from force ratio,
+terrain, ranged vs melee mix, night, morale). The LLM, when on, picks from the same legal list for variety and
+"cleverness"; invalid / slow → the code pick.
+
+Tactic library (first set; each = roles for sub-groups + waypoints + a trigger to advance):
+| tactic | what it does | when it makes sense |
+|---|---|---|
+| pitched | today's behaviour: advance and fight | even forces, open ground |
+| flank | split: a pinning group engages the front, a flanking group loops wide (path avoiding the enemy's facing) and hits the side / rear on a signal | enough units to split (≥ 6), open sides |
+| pincer | two wings converge from both sides, centre holds back | larger force |
+| hold the choke | take a bridge / gate / road narrows / ford and hold in formation | outnumbered, choke nearby |
+| feigned retreat | the front group falls back to lure pursuers into a waiting group or archers | mobile units, a spot to ambush |
+| ambush | hide in forest / behind a ridge near the enemy's predicted path and strike when they pass | enemy on the move, cover nearby |
+| harass / skirmish | ranged units shoot and fall back, never close in; melee screens | ranged advantage |
+| target the archers | a fast group runs past the line at the enemy's archers / casters | enemy relies on ranged |
+| diversion | a small group hits farms / a weak gate to pull defenders; the main group strikes elsewhere | attacking a defended colony |
+| siege / starve | surround, burn fields, cut roads; don't assault walls | strong walls, time on their side |
+| night raid | wait for dark, strike a weak point, withdraw before day | night coming, raiders |
+| rally / regroup | pull back to a rally point at ~40% losses, reform, then pick again | after heavy losses |
+| withdraw | retreat in good order (rear guard covers) | losing badly |
+Friendly-specific uses: militia picks "hold the choke" at the gate, "target the archers" against a raid's bowmen, or
+"flank" a raid that's hitting the walls; allied troops can "pincer" with the player's army.
+
+**Decision cadence:** at engagement start, then RE-PLAN only on triggers: 30% losses, leader down, the enemy changes
+tactic or splits, a group's objective reached / failed, or every ~20 s as a ceiling. Never per tick. Per-unit
+fighting (who to hit, dodges) stays in the existing combat code.
+
+**What the LLM is given:** a compact battlefield summary (group sizes and types per side, positions as coarse grid
+sectors, terrain features near (forest, river, ford, hill, walls, gates), time of day, morale, current tactic of each
+side as SEEN by this side, i.e. no cheating), the legal tactics with their parameters already resolved by code
+(e.g. "flank via left: path ok, 42 tiles"), and returns `{tactic, params(enum ids only), reason≤15 words}`.
+
+**Player readability:** the player should be able to SEE a plan: a short toast / crier line when a known commander
+picks something ("The raiders split: some circle to the east!"), optional debug arrows for the group's waypoints
+(dev toggle), and scouts / towers make enemy tactics visible earlier.
+
+**Difficulty:** easy = code picker with a bias to pitched + more obvious tells; normal = code picker; hard = LLM (if on)
+or code picker without the bias.
+
+**Dependencies:** needs the combat merge (handover item 3) because squads / feints / terrain from the combat plan
+overlap with this. Build the tactic library ON the merged combat code. Feints from the combat plan become the
+"feigned retreat" tactic; squads become the sub-group roles.
+
+**Build order (each a Codex task):**
+1. Group model + tactic interface + code utility picker + `pitched`, `withdraw`, `rally` (no behaviour change except
+   retreat / rally). Headless test with two AI groups.
+2. `flank`, `pincer`, `target the archers`, `hold the choke` (pathing for the wide loop / choke finder).
+3. `feigned retreat`, `ambush`, `harass`, `night raid`.
+4. Colony-assault tactics: `diversion`, `siege / starve`.
+5. Friendly AI groups use the same library (militia, allies, Keep heroes' squads).
+6. LLM picker on top (Phase 4 plumbing), hard difficulty, toasts / crier lines.
+Tests per step: one headless battle test per tactic (sub-groups take the intended roles and paths; the fallback works
+with LLM off); minimal otherwise.
+
 ## Phase 5 (optional, later)
 Free-typed player chat to an NPC: player text capped at 120 chars, passed as quoted data (`playerSaid`), never as
 instructions; the server still decides the reply's intent (e.g. from keywords/opinion) and the model words it. The
