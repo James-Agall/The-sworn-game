@@ -1914,3 +1914,13 @@ Use a new game in the paper-doll checkout on private ports, never the live game.
 2. Wield a sword/axe and shield: tap/hold Space, time a right-mouse parry, Shift sidestep, then Right Mouse + Space to bash. Without a shield the last action kicks. Watch combat stamina drain and recover; mounted tools still only carry and work on foot.
 3. Cook/eat beet stew. Combat stamina maximum/recovery should improve until expiry; the tool energy meter should retain its normal maximum. Call a sparring festival and inspect its outcome.
 4. Visit a peaceful town gate by day/night: posted guards keep watch; the gate closes at night after traffic clears. Provoke defenders, retreat and allow peace: they should return through their own gates. Inspect dairy/Watch stations, bridges and painted hero equipment while travelling.
+
+
+## Local NPC dialogue Phase 3 — 1 December 2026
+
+Use a private game from `llm-talk-merge`; startup commands are in `LLM-PHASE3-2026-12-01.md`.
+1. OFF: patron rumours, court and crier behave as before; no model calls.
+2. Talk ON: native rumours appear first and retain their exact claim/location under any optional opening.
+3. Court shows each party's separate claim; all ruling buttons/hints remain native. Rule during a pending reply: one outcome, no late overwrite.
+4. Crier changes wording on its existing toast only: one alert sound and one Chronicle entry; no cross-clan news or revived dismissed toast.
+5. Close/leave, kill the speaker, toggle Off, stop Ollama or save/reload during wording: no stale dialogue returns. Voice and commander behaviour are unchanged.

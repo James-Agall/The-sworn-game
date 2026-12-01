@@ -1,3 +1,4 @@
+import type {Narration} from './llm/narration.js';
 import {FURNITURE,WORLD_LORE,type FurnitureLive} from '@colony/shared/interactables';
 import {interiorSolidGrid,type InteriorMap,type InteriorProp} from '@colony/shared/interiors';
 import {interiorAnimalWork} from './animals.js';
@@ -37,7 +38,7 @@ export function useFurniture(p:Player,q:InteriorMap['props'][number],ctx:Furnitu
  const id=key(p,q),s=objects.get(id)??{},at={key:I.key,x:(q.x+.5)*TILE_SIZE,y:(q.y+.5)*TILE_SIZE,anchor:{x:I.tx,y:I.ty}};
  const save=()=>{objects.set(id,s);furnitureVersion++;ctx.refresh();};
  const choice=(label:string,action:string,value='',disabled?:string):ChoiceRt=>({label,action:'interiorObject' as any,arg:JSON.stringify({x:q.x,y:q.y,op:action,arg:value}),disabled});
- const show=(text:string,choices:ChoiceRt[]=[])=>furnitureTalk(p,d.label,text,choices,at);
+ const show=(text:string,choices:ChoiceRt[]=[],narration?:Narration)=>furnitureTalk(p,d.label,text,choices,at,narration);
  const safe=()=>!ctx.hostile||!interiorEnemiesNear(p,q.x,q.y,4);
  const reveal=()=>{const lore=loreFor(p,q.prop);lifeOf(p).flags[`worldLore:${lore.id}`]=1;sendJournal(p);return `${lore.title}\n\n${lore.text}`;};
  if(ctx.own&&['workbench','clayTrough','cheeseRack'].includes(q.prop)&&interiorAnimalWork(p))return true;
@@ -90,7 +91,7 @@ export function useFurniture(p:Player,q:InteriorMap['props'][number],ctx:Furnitu
   // Holding court (court.ts): your own hall's high seat hears your people's disputes.
   if(q.prop==='throne'&&ctx.own&&op!=='rest'){
    const head=op==='rule'?courtSeatRule(p,arg)+'\n\n':'';if(op==='rule')sendJournal(p,true);
-   const v=courtSeat(p);show(head+v.text,[...v.choices.map(c=>({...choice(c.label,c.op,c.arg,c.disabled),...(c.hint?{hint:c.hint}:{})})),choice('Rest here','rest')]);return true;
+   const v=courtSeat(p);show(head+v.text,[...v.choices.map(c=>({...choice(c.label,c.op,c.arg,c.disabled),...(c.hint?{hint:c.hint}:{})})),choice('Rest here','rest')],v.narration);return true;
   }
   if(op==='rest'){withClan(clanOf(p),()=>handleHeroAction(p,'rest',undefined));return true;}
   if(op==='eat'){withClan(clanOf(p),()=>handleHeroAction(p,'eat',undefined));return true;}

@@ -3748,7 +3748,7 @@ async function main() {
     get lastGoalIndex() { return lastGoalIndex; }, set lastGoalIndex(v) { lastGoalIndex = v; },
     get myId() { return myId; }, get tileSize() { return tileSize; },
   });
-  const { pushEventToast, refreshEquipmentLine, refreshSettlementPanel, syncGoal, syncBossBar, syncPlayerBar } = hudPanelsApi;
+  const { pushEventToast, updateEventToast, refreshEquipmentLine, refreshSettlementPanel, syncGoal, syncBossBar, syncPlayerBar } = hudPanelsApi;
   const heroSheetApi = createHeroSheet({
     sendMessage, get renderSpellBar() { return renderSpellBar; }, heroToolsRef, get latestColonists() { return latestColonists; },
     get selectedIds() { return selectedIds; },
@@ -4045,8 +4045,9 @@ async function main() {
       setTileLocal(message.tileX, message.tileY, message.tile);
       paintMinimapTile(message.tileY * worldTilesX + message.tileX);
     } else if (message.type === "event") {
+      if(message.llmUpdate){if(message.category==='crier'&&message.llmId)updateEventToast(message.llmId,message.text);return;}
       adventureUi.onEvent(message.text);
-      pushEventToast(message.category, message.text);
+      pushEventToast(message.category, message.text,message.llmId);
       if (message.category === "upgrade") fxOnUpgradeEvent();
       soundOnEvent(message.category, message.text);
     } else if (message.type === "raidWarning") {

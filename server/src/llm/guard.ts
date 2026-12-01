@@ -13,3 +13,14 @@ export function guardLine(value:unknown,c:LineGuard):string|null {
   return line;
 }
 export function exactObject(v:unknown,keys:readonly string[]):v is Record<string,unknown>{return !!v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));}
+
+// Phase 3 adds a voiced framing line; material claims remain verbatim code-authored text.
+export const FRAMING_WORDS=('a about all an and are as ask at be before both but by can care careful comes dear do ears fair folk for friend friends from good grace gracious have hear heard hearing heart hearts heed here humbly i in is it its judgment judgement justice kind kindly let listen lord lady may me mercy mind my neighbours news of on our out peace plea please pray say seek sides so speak spoken take tale tales tell that the their them there these this tidings to troubling us voices we well what whisper whispers while will with word words would you your').split(' ');
+const framingWords=new Set(FRAMING_WORDS);
+export function guardFramingLine(line:string,act:string):string|null{
+ if(/[^A-Za-z\s.,!?'’–-]/.test(line))return null;
+ const words=line.toLowerCase().match(/[a-z]+/g)??[];
+ if(!words.length||words.some(w=>!framingWords.has(w)))return null;
+ if(act==='rumour'&&!words.some(w=>['hear','heard','whisper','whispers','word','tale','tales'].includes(w)))return null;
+ return line;
+}

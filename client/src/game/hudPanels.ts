@@ -115,9 +115,10 @@ export function createHudPanels(game: HudPanelsContext) {
   }
   // Newest on top. Past MAX_TOASTS the oldest still-live toast is dropped with a quick fade, so a
   // burst (a whole garrison dying at once) shows its latest few rather than flooding the screen.
-  function pushEventToast(category: GameEventCategory, text: string) {
+  function pushEventToast(category: GameEventCategory, text: string, llmId?:string) {
     const toast = document.createElement("div");
     toast.className = `event-toast event-${category}`;
+    if(llmId)toast.dataset.llmId=llmId;
     const icon = document.createElement("img");
     icon.className = "event-icon";
     // "raid" has no art of its own; it borrows the deserter icon (build/milestone the upgrade one, boss the death one,
@@ -132,6 +133,10 @@ export function createHudPanels(game: HudPanelsContext) {
     ) as HTMLElement[];
     for (const old of live.slice(MAX_TOASTS)) removeToast(old, "dropped", TOAST_DROP_MS);
     window.setTimeout(() => removeToast(toast, "fading", TOAST_FADE_MS), TOAST_SHOW_MS);
+  }
+  function updateEventToast(id:string,text:string){
+    const toast=Array.from(eventFeedEl.children).find(el=>(el as HTMLElement).dataset.llmId===id) as HTMLElement|undefined;
+    if(toast&&!toast.classList.contains('fading')&&!toast.classList.contains('dropped')&&toast.lastChild?.nodeType===Node.TEXT_NODE)toast.lastChild.textContent=text;
   }
   // ---- Goal tracker (top-right parchment card) and the Ogre Warlord's boss bar ----
   const goalTrackerEl = document.getElementById("goal-tracker")!;
@@ -192,5 +197,5 @@ export function createHudPanels(game: HudPanelsContext) {
     bossBarNameEl.textContent = bossTitle(warlord.kind, "warlord");
     bossBarFillEl.style.width = `${Math.max(0, Math.min(100, (warlord.hp / warlord.maxHp) * 100)).toFixed(1)}%`;
   }
-  return { pushEventToast, refreshEquipmentLine, refreshSettlementPanel, syncGoal, syncBossBar, syncPlayerBar, get latestGoal() { return latestGoal; } };
+  return { pushEventToast, updateEventToast, refreshEquipmentLine, refreshSettlementPanel, syncGoal, syncBossBar, syncPlayerBar, get latestGoal() { return latestGoal; } };
 }

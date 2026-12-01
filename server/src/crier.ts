@@ -1,3 +1,5 @@
+import {llm} from './llm/client.js';
+import {phraseNarration} from './llm/narration.js';
 // crier.ts: the town crier (CRIER-2026-11-29.md; tuning and text in shared/src/crier.ts). The colony's news called
 // out as a distinctive toast to the clan's players ("The crier calls: ...", event category "crier", mutable on the
 // client) plus a Chronicle line (kind "crier").
@@ -94,16 +96,21 @@ export function crierNoteLoss(clan: number) {
   if (c.raidPending) c.nightLosses++;
 }
 
+let narrationSeq=0;
 function deliver(clan: number, kind: CrierKind | "digest", text: string, at?: { x: number; y: number }) {
-  const msg: ServerMessage = { type: "event", category: "crier", text: CRIER_PREFIX + text };
+  const recipients=Array.from(players.values()).filter(p=>(p.clan??0)===clan&&p.socket.readyState===p.socket.OPEN);
+  const llmId=llm.getMode()==='talk'&&recipients.length?`crier:${++narrationSeq}`:undefined;
+  const msg: ServerMessage = { type: "event", category: "crier", text: CRIER_PREFIX + text,...(llmId?{llmId}:{}) };
   const payload = JSON.stringify(msg);
-  for (const p of players.values()) {
-    if ((p.clan ?? 0) !== clan) continue;
-    if (p.socket.readyState === p.socket.OPEN) p.socket.send(payload);
-  }
+  for (const p of recipients) p.socket.send(payload);
   chronicle("crier", text, at);
-  log.push({ clan, kind, text, tick: state.cycleTick });
+  const entry={ clan, kind, text, tick: state.cycleTick };log.push(entry);
   if (log.length > LOG_MAX) log.splice(0, log.length - LOG_MAX);
+  if(llmId)void phraseNarration(text,{rows:[{act:'crier_call',name:'Town crier',role:'crier',facts:[text,`Code has already selected and delivered this ${kind} event. Do not change the news or its outcome.`]}],current:()=>log.includes(entry)}).then(line=>{
+    if(!line||llm.getMode()!=='talk'||!log.includes(entry))return;
+    const update=JSON.stringify({type:'event',category:'crier',text:CRIER_PREFIX+line,llmId,llmUpdate:true});
+    for(const p of recipients)if(players.get(p.id)===p&&(p.clan??0)===clan&&p.socket.readyState===p.socket.OPEN)p.socket.send(update);
+  });
 }
 
 function forecastText(clan: number): string | null {

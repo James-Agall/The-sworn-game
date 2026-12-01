@@ -1789,7 +1789,7 @@ export type ServerMessage =
     }
   | { type: "tileUpdate"; tileX: number; tileY: number; tile: TileType }
   // One-off notification for the event feed (not continuous state).
-  | { type: "event"; category: GameEventCategory; text: string }
+  | { type: "event"; category: GameEventCategory; text: string; llmId?:string; llmUpdate?:boolean }
   // Raid warning (shared/src/raidWarning.ts): to the raid's owning clan when it spawns and every few seconds while it
   // marches (direction, distance, ETA); raidWarningCleared when it ends.
   | { type: "raidWarning"; warning: RaidWarning }
