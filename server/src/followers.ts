@@ -1,3 +1,5 @@
+import {conversationHeld} from './conversationHold.js';
+import {partyEvent} from './partyLife.js';
 // followers.ts: companions that follow the hero (COMPANIONS-2026-11-29.md). Up to FOLLOW_MAX of your fighters
 // (Keep heroes, soldiers, bishops) follow a hero (Colonist.follow = the hero's profile key, saved with the colonist):
 // a loose formation behind it at its pace (full speed only to catch up), stopping when it stops, fighting what
@@ -43,16 +45,16 @@ const ROW_BACK = 1.5, ROW_STEP = 1.1, COL_STEP = 1.1;
 
 // ---- owners and their pace ----
 const ownerOf = (c: Colonist): Player | undefined => {
-  if (!c.follow) return undefined;
-  for (const p of players.values()) if (p.profileKey === c.follow && !p.dead) return p;
+  if (!c.follow&&!c.adventureOwner) return undefined;
+  for (const p of players.values()) if (p.profileKey === (c.follow??c.adventureOwner) && !p.dead) return p;
   return undefined;
 };
-interface Pace { x: number; y: number; tick: number; speed: number; hx: number; hy: number }
-const pace = new Map<string, Pace>();
+interface Pace { x: number; y: number; tick: number; speed: number; hx: number; hy: number; trail:{x:number;y:number}[] }
+let pace = new WeakMap<Player, Pace>();
 // The hero's measured speed (px/s, smoothed) and heading (unit vector; kept while it stands still).
 function paceOf(p: Player): Pace {
-  let s = pace.get(p.id);
-  if (!s) pace.set(p.id, (s = { x: p.x, y: p.y, tick: state.cycleTick, speed: 0, hx: 0, hy: 1 }));
+  let s = pace.get(p);
+  if (!s) pace.set(p, (s = { x: p.x, y: p.y, tick: state.cycleTick, speed: 0, hx: 0, hy: 1,trail:[{x:p.x,y:p.y}] }));
   if (s.tick !== state.cycleTick) {
     const dt = Math.max(1, state.cycleTick - s.tick) / TICK_RATE;
     const dx = p.x - s.x, dy = p.y - s.y, d = Math.hypot(dx, dy);
@@ -60,6 +62,7 @@ function paceOf(p: Player): Pace {
     const v = d / dt > 1000 ? 0 : d / dt;
     s.speed = s.speed * 0.6 + v * 0.4;
     if (d > 0.5 && d < 64) (s.hx = dx / d), (s.hy = dy / d);
+    if(d>64)s.trail=[{x:p.x,y:p.y}];else if(Math.hypot(p.x-s.trail.at(-1)!.x,p.y-s.trail.at(-1)!.y)>=12){s.trail.push({x:p.x,y:p.y});if(s.trail.length>128)s.trail.shift();}
     s.x = p.x;
     s.y = p.y;
     s.tick = state.cycleTick;
@@ -71,11 +74,16 @@ export function followOwnerId(c: Colonist): { follow?: string } {
   const p = ownerOf(c);
   return p ? { follow: p.id } : {};
 }
+let followersVersion=0;
+const followerCache=new WeakMap<Player,{tick:number;version:number;size:number;world:Uint8Array;members:Colonist[]}>();
 export function followersOf(p: Player): Colonist[] {
+ const cached=followerCache.get(p),size=colonists.size+inside.size;
+ if(cached&&cached.tick===state.cycleTick&&cached.version===followersVersion&&cached.size===size&&cached.world===state.tiles&&cached.members.every(c=>c.follow===p.profileKey&&c.hp>0))return cached.members;
+
   const out: Colonist[] = [];
   for (const c of colonists.values()) if (c.follow === p.profileKey && c.hp > 0) out.push(c);
   for (const a of inside.values()) if (a.c.follow === p.profileKey && a.c.hp > 0) out.push(a.c);
-  return out.sort((a, b) => (a.id < b.id ? -1 : 1));
+  out.sort((a,b)=>a.id<b.id?-1:1);followerCache.set(p,{tick:state.cycleTick,version:followersVersion,size,world:state.tiles,members:out});return out;
 }
 // The follower's slot behind the hero: rows of 3, turned to the hero's heading.
 export function slotOf(p: Player, index: number): { x: number; y: number } {
@@ -91,6 +99,7 @@ export function canFollow(c: Colonist, p: Player): boolean {
 }
 // `follow { unitIds, on }`: the selected units follow this hero (up to FOLLOW_MAX) or stop. Returns the toast text.
 export function handleFollow(p: Player, unitIds: unknown, on: unknown): string {
+  followersVersion++;
   if (!Array.isArray(unitIds)) return "";
   const ids = unitIds.filter((x): x is string => typeof x === "string").slice(0, 64);
   let text: string;
@@ -134,8 +143,11 @@ export function handleFollow(p: Player, unitIds: unknown, on: unknown): string {
   return text;
 }
 export function stopFollowing(c: Colonist) {
+  followersVersion++;
   delete c.follow;
   delete c.followRest;
+  delete c.partyOrder;
+  c.holdFire=false;
   c.rallyX = c.x;
   c.rallyY = c.y;
   c.rallyTileX = Math.floor(c.x / TILE_SIZE);
@@ -160,9 +172,9 @@ function threatTo(p: Player): Mob | undefined {
 }
 // True when this tick's movement was handled here (the kind AI is skipped).
 export function followStep(c: Colonist, dt: number): boolean {
-  if (!c.follow) return false;
+  if (!c.follow&&!c.adventureOwner) return false;
   // Any other order (a regiment order group) ends following.
-  if (orderGroupOfUnit.has(c.id)) {
+  if (!c.adventureOwner&&orderGroupOfUnit.has(c.id)) {
     stopFollowing(c);
     return false;
   }
@@ -170,7 +182,11 @@ export function followStep(c: Colonist, dt: number): boolean {
   if (!p) return false;
   if (c.followRest && c.hp >= c.maxHp * FOLLOW_RETURN_HP) delete c.followRest;
   const list = followersOf(p);
-  const slot = slotOf(p, Math.max(0, list.indexOf(c)));
+  const index=c.adventureOwner?6:Math.max(0,list.indexOf(c));
+  let slot=slotOf(p,index);
+  if(c.partyOrder==='hold'){c.path=[];return false;}
+  if(!lineWalkable(c,slot)){const trail=paceOf(p).trail;let distance=(1.5+index*.8)*TILE_SIZE;for(let i=trail.length-1;i>0;i--){distance-=Math.hypot(trail[i].x-trail[i-1].x,trail[i].y-trail[i-1].y);if(distance<=0){slot=trail[i-1];break;}}}
+
   // The guard AI leashes to the rally: keep it on the slot beside the hero.
   const st = { x: Math.floor(slot.x / TILE_SIZE), y: Math.floor(slot.y / TILE_SIZE) };
   const tile = inBounds(st.x, st.y) && isWalkableTile(st.x, st.y) ? st : { x: Math.floor(p.x / TILE_SIZE), y: Math.floor(p.y / TILE_SIZE) };
@@ -264,7 +280,7 @@ interface Inside {
   y: number;
   path: { x: number; y: number }[];
   repath: number;
-  act: "idle" | "walk" | "work";
+  act: "idle" | "walk" | "work" | "sit";
 }
 // Followers inside a building with their hero (off the world map), by colonist id.
 const inside = new Map<string, Inside>();
@@ -278,17 +294,18 @@ function goIn(c: Colonist, p: Player, i: number) {
   colonists.delete(c.id);
   c.path = [];
   c.targetMobId = null;
+  c.state="idle";
   // The world body waits at the door (the hero's world position).
   c.x = p.x;
   c.y = p.y;
-  inside.set(c.id, { c, key: I.key, variant: I.variant, storey: I.storey, ...besideHero(p, i), path: [], repath: 0, act: "idle" });
+  inside.set(c.id, { c, key: I.key, variant: I.variant, storey: I.storey, ...partyRoomSlot(p, i), path: [], repath: 0, act: "idle" });
 }
-function besideHero(p: Player, i: number) {
+export function partyRoomSlot(p: Player, i: number) {
   const I = p.interior!;
-  const off = [[-1, 0], [1, 0], [0, 1], [-1, 1], [1, 1], [0, -1]][i % 6];
+  const off = [[-1,0],[0,1],[-1,1],[0,-1],[-1,-1],[1,-1],[1,1],[1,0]][i % 8];
   const grid = companionRoomGrid(p);
   const x = I.x / TILE_SIZE - 0.5 + off[0], y = I.y / TILE_SIZE - 0.5 + off[1];
-  if (grid && x >= 0 && y >= 0 && x < grid.map.w && y < grid.map.h && !grid.solid[Math.round(y) * grid.map.w + Math.round(x)]) return { x, y };
+  if (grid && x >= 0 && y >= 0 && x < grid.map.w && y < grid.map.h && !grid.solid[Math.round(y) * grid.map.w + Math.round(x)]&&clearSight(grid,{x:I.x/TILE_SIZE-.5,y:I.y/TILE_SIZE-.5},{x,y})) return { x, y };
   return { x: I.x / TILE_SIZE - 0.5, y: I.y / TILE_SIZE - 0.5 };
 }
 // Back on the world map beside the hero (or where its body waited).
@@ -335,7 +352,7 @@ export function stepFollowersInside() {
       }
       // Up / down the stairs or to another mine layer: along with the hero.
       if (`${a.key}:${a.variant}:${a.storey}` !== insideKey(p)) {
-        Object.assign(a, { key: I.key, variant: I.variant, storey: I.storey, path: [], ...besideHero(p, i) });
+        Object.assign(a, { key: I.key, variant: I.variant, storey: I.storey, path: [], ...partyRoomSlot(p, i) });
         dirtyRooms.add(I.key);
       }
       stepInside(a, p);
@@ -350,9 +367,13 @@ export function stepFollowersInside() {
 const dirtyRooms = new Set<string>();
 function stepInside(a: Inside, p: Player) {
   const c = a.c, I = p.interior!;
+  if(conversationHeld(c)){a.act='idle';return;}
   const grid = companionRoomGrid(p);
   a.act = "idle";
-  const goal = { x: I.x / TILE_SIZE - 0.5, y: I.y / TILE_SIZE - 0.5 };
+  const index=Math.max(0,followersOf(p).findIndex(q=>q.id===c.id));
+  let goal=hostileRoom(p)?{x:I.x/32-.5,y:I.y/32-.5}:partyRoomSlot(p,index);
+  if(grid&&!hostileRoom(p)&&!p.input.dx&&!p.input.dy){const props=grid.map.props.filter(q=>/^(bench|chair|campfire|table|shelf)$/.test(q.prop)&&Math.hypot(q.x-goal.x,q.y-goal.y)<3);const prop=props[index%Math.max(1,props.length)];if(prop){const off=[[-1,0],[1,0],[0,1],[-1,1],[1,1],[0,-1]][index%6],q={x:prop.x+off[0],y:prop.y+off[1]};if(q.x>0&&q.y>0&&q.x<grid.map.w-1&&q.y<grid.map.h-1&&!grid.solid[q.y*grid.map.w+q.x]&&Math.hypot(q.x-grid.map.exit.x,q.y-grid.map.exit.y)>1.5&&Math.hypot(q.x-(I.x/32-.5),q.y-(I.y/32-.5))<=1.4&&clearSight(grid,{x:I.x/32-.5,y:I.y/32-.5},q)&&!grid.map.props.some(p=>Math.hypot(p.x-q.x,p.y-q.y)<.8))goal=q;}}
+
   if (!grid) {
     a.x = goal.x;
     a.y = goal.y;
@@ -366,7 +387,7 @@ function stepInside(a: Inside, p: Player) {
     return;
   }
   const d = Math.hypot(a.x - goal.x, a.y - goal.y);
-  if (d > 1.5) {
+  if (d > (hostileRoom(p)?1.5:.55)&&c.partyOrder!=='hold') {
     if (state.cycleTick >= a.repath || !a.path.length) {
       a.path = roomPath(grid, a, goal);
       a.repath = state.cycleTick + 10;
@@ -383,6 +404,7 @@ function stepInside(a: Inside, p: Player) {
       } else a.path = [];
     }
   }
+  if(!hostileRoom(p)&&d<.6&&!p.input.dx&&!p.input.dy)a.act="sit";
   if (c.attackCooldownTicks > 0) c.attackCooldownTicks--;
   if (!hostileRoom(p) || c.holdFire || c.attackCooldownTicks > 0) return;
   const stats = unitStats(c); // its damage carries the recovering multiplier (units.ts)
@@ -409,7 +431,7 @@ export function followerSnapshots(p: Player): InteriorNpcSnapshot[] {
 export function followerLive(p: Player): InteriorNpcLive[] {
   return followerSnapshots(p).map((n) => {
     const a = inside.get(n.id.slice(5))!;
-    return { id: n.id, x: n.x, y: n.y, face: "d", pose: a.act === "work" ? "work" : a.act === "walk" ? "walk" : "idle" };
+    return { id: n.id, x: n.x, y: n.y, face: "d", pose: a.act === "work" ? "work" : a.act === "walk" ? "walk" : a.act === "sit" ? "sit" : "idle" };
   });
 }
 // mines.ts monster targets: a player proxy per follower inside with its hero (the companion's mechanism).
@@ -458,7 +480,8 @@ export function restoreFollowers() {
 }
 export function resetFollowers() {
   inside.clear();
-  pace.clear();
+  pace = new WeakMap<Player,Pace>();
+  followersVersion++;
   downed.clear();
   dirtyRooms.clear();
 }
@@ -609,6 +632,7 @@ export function handleReviveFollower(p: Player, id: unknown): string {
       const room = followersOf(p).length < FOLLOW_MAX && canFollow(c, p);
       if (room) c.follow = p.profileKey;
       else stopFollowing(c);
+      partyEvent(p,'recovery',c.id);
       text = `${nameOf(c)} is revived (${FOLLOW_REVIVE_GOLD} gold) and recovering for ${FOLLOW_RECOVER_DAYS} days at ${Math.round(FOLLOW_REVIVE_HP_MULT * 100)}% strength${room ? "" : "; your party is full, so they stay here"}`;
     }
   }

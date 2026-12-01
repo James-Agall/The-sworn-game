@@ -1,3 +1,5 @@
+import {loadSpecialArt,specialTexture,specialScale,specialAnchor} from './specialCastArt';
+import {setupPartyUi} from './party';
 import { ROLE_RULES } from "@colony/shared/enemyCombat";
 import { setupPlayerCombat, combatPose, drawPlayerCombat, drawDuelCue, combatFx } from "./playerCombat";
 import { createVillageMarks } from "./game/villageMarks";
@@ -2579,8 +2581,8 @@ async function main() {
       entry.load.position.set(c.x, c.y - 20);
       entry.load.visible = !hidden;
     } else if (entry.load) entry.load.visible = false;
-    if (c.kind === "hero") {
-      const text = `${c.heroName ?? "Hero"} · Lv ${c.heroLevel ?? 1}`;
+    if (c.kind === "hero"||c.partyCastId) {
+      const text = c.partyCastId?`${c.heroName??"Companion"} · Companion`:`${c.heroName ?? "Hero"} · Lv ${c.heroLevel ?? 1}`;
       if (!entry.heroLabel) {
         entry.heroLabel = new Text({
           text,
@@ -2640,6 +2642,8 @@ async function main() {
       if (ownFrame) showAnimFrame(entry.sprite, { ...set, scale: ownScale }, ownFrame);
       // Village life: a child villager is drawn smaller.
       if (c.child) entry.sprite.scale.set(ownScale * 0.65);
+      if(c.partyCastId){loadSpecialArt(c.partyCastId);const named=specialTexture(c.partyCastId,c.hp<c.maxHp*.3&&mode==='action'?'hurt':mode==='walk'?'walk':mode==='action'?'action':'idle',performance.now());if(named){entry.sprite.texture=named;entry.sprite.anchor.set(specialAnchor.x,specialAnchor.y);entry.sprite.scale.set(specialScale(c.partyCastId));}}
+
       if (charging && mode === "walk" && !hidden) spawnChargeDust(c.id, c.x, c.y + (set.refHeight * set.scale) / 2, stepX);
       const battered = BATTERED_TINT_KINDS.has(vk) && c.hp < c.maxHp * BATTERED_HP_FRACTION;
       const posed = battered && !frame && !tierSet && showBatteredPose(entry.sprite, set, vk, COLONIST_SPRITE_HEIGHT);
@@ -3769,12 +3773,14 @@ async function main() {
   // -1 until the first snapshot after a welcome, so a load / restart never flashes.
   let lastGoalIndex = -1;
 
+  const partyUi=setupPartyUi(sendMessage);
   let wasNight = false;
   socket.addEventListener("message", (event) => {
     const parseStart = performance.now();
     const message: ServerMessage = JSON.parse(event.data);
     const snapshotStart=message.type==="snapshot"?perf.now():0;
     try {
+    if(message.type==='partyState'){partyUi.update(message.party);return;}
     // Rebuild a delta snapshot into a full one before anything reads it; on a sequence gap ask for a keyframe
     // (meanwhile it carries the last known units).
     if(message.type==='homeDesigns'){const changed=new Set([...playerHomeDesigns.keys(),...message.homes.map(h=>h[0])]);playerHomeDesigns.clear();for(const [i,b]of message.homes)playerHomeDesigns.set(i,b);for(const i of changed)if(tiles[i]!==undefined)setTileSprite(i%worldTilesX,Math.floor(i/worldTilesX),tiles[i]);return;}
@@ -3786,6 +3792,7 @@ async function main() {
       perf.setScene(colonistSprites.size+mobSprites.size+playerSprites.size,tileSpriteLayer.children.length+decorSpriteLayer.children.length+floorChunks.size);
     }
     if (message.type === "welcome") {
+      partyUi.reset();
       clearRaidWarnings();
       groundUi.clear();
       festivalProps.clear();
@@ -4382,7 +4389,7 @@ async function main() {
   combatControls=setupPlayerCombat({send:sendMessage,swing:()=>sound.play("sword_swing"),shield:()=>heroSheetApi.heroProfile?.equipment.offhand?.kind==="shield",context:()=>{
     const me=latestPlayersForSpells.find(p=>p.id===myId),inside=!!interiorRef.ui?.active();
     const menu=document.getElementById("main-menu"),talk=document.getElementById("hl-dialogue");
-    return{me,inside,enabled:!!me&&!me.dead&&!strategyCam.inStrategy&&!timeControlsApi.currentPaused&&heroModal.hidden&&!!menu?.hidden&&(talk?.hidden??true)&&!spellBarApi.spellAim&&(inside||(buildPanel.classList.contains("collapsed")||currentTool===TOOL_NONE)&&selectedIds.size===0&&(heroToolsRef.ui?.combatReady()??true))};
+    return{me,inside,enabled:!!me&&!me.dead&&!strategyCam.inStrategy&&!timeControlsApi.currentPaused&&heroModal.hidden&&!!menu?.hidden&&(talk?.hidden??true)&&(document.getElementById('party-panel')?.hidden??true)&&!spellBarApi.spellAim&&(inside||(buildPanel.classList.contains("collapsed")||currentTool===TOOL_NONE)&&selectedIds.size===0&&(heroToolsRef.ui?.combatReady()??true))};
   }});
   const combatCues=new Graphics();combatCues.zIndex=1e7;worldLayer.addChild(combatCues);
   app.ticker.add(()=>{
@@ -4794,7 +4801,7 @@ async function main() {
   // Esc = weapon ready (2026-11-27): once Escape has nothing else to close, it puts the hotbar tool away, drops the
   // build tool (TOOL_NONE) and, with the weapon slot empty, wields a weapon from the pack. Capture phase, so the
   // layers are seen open before their own Escape handlers close them (one press closes one thing).
-  const ESCAPE_LAYER_IDS = ["main-menu", "settings-modal", "menu-dropdown-list", "hero-modal", "quest-panel", "work-panel", "person-card", "chronicle-panel", "progression-book", "trade-panel", "family-panel", "hl-dialogue", "demolish-confirm"];
+  const ESCAPE_LAYER_IDS = ["main-menu", "settings-modal", "menu-dropdown-list", "hero-modal", "quest-panel", "work-panel", "person-card", "chronicle-panel", "progression-book", "trade-panel", "family-panel", "hl-dialogue", "party-panel", "demolish-confirm"];
   function isAnyEscapeLayerOpen(): boolean {
     if (strategyCam.inStrategy || spellBarApi.spellAim || strategyApi.armedOrder || buildingPanelApi.infoTile) return true;
     if (document.getElementById("character-creator-modal")) return true;

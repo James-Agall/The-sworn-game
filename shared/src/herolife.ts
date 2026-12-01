@@ -1,3 +1,4 @@
+import {cleanPartyLife,type PartyLife} from './partyLife.js';
 import {cleanTalkMemory,type TalkMemory} from './llmTalk.js';
 // Solo hero (docs/colony2d/PLAN-solo-hero.md; ROADMAP "Solo hero — landed"): the data the server and client share
 // for the playable hero: pack goods and carry weight, needs, skills by use, gather sources, personal builds and the
@@ -559,6 +560,7 @@ export const FOUND_CAMP_COST: Partial<Record<PackGood, number>> = { wood: 20, ro
 // Save / load: a HeroLife from untrusted saved data (null: none / malformed). Kept here (pure) so heroes.ts restores
 // it without importing the server module.
 export interface HeroLifeData {
+  partyLife?:PartyLife;
   conversations?:{npc:string;memory:TalkMemory}[];
   pack: Partial<Record<PackGood, number>>;
   food: number;
@@ -738,7 +740,7 @@ export function sanitizeHeroLife(raw: unknown): HeroLifeData | null {
   });
   const wardrobe = sanitizeWardrobe(r.wardrobe);
   const meals = sanitizeMeals(r.meals);
-  return { ...(conversations.length?{conversations}:{}), ...(meals ? { meals } : {}), pack, food: num(r.food, 0, NEED_MAX, NEED_MAX), rest: num(r.rest, 0, NEED_MAX, NEED_MAX), ...energy, ...water, skills, flags, builds, ...(family ? { family } : {}), ...(wardrobe ? { wardrobe } : {}) };
+  return { ...(r.partyLife?{partyLife:cleanPartyLife(r.partyLife)}:{}), ...(conversations.length?{conversations}:{}), ...(meals ? { meals } : {}), pack, food: num(r.food, 0, NEED_MAX, NEED_MAX), rest: num(r.rest, 0, NEED_MAX, NEED_MAX), ...energy, ...water, skills, flags, builds, ...(family ? { family } : {}), ...(wardrobe ? { wardrobe } : {}) };
 }
 
 // Solo opening (2026-11-20): the Solo goal track's gather target and the lone bandit scout that gives a campless

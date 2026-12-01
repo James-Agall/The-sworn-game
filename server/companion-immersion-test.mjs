@@ -1,0 +1,2 @@
+import {spawnSync} from 'node:child_process';import {mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import path from 'node:path';
+const saves=mkdtempSync(path.join(tmpdir(),'sworn-party-immersion-'));try{const r=spawnSync(process.execPath,['--import','tsx','companion-immersion-regression.mts'],{cwd:import.meta.dirname,env:{...process.env,COLONY_SAVE_DIR:saves,COLONY_TEST_HOOKS:'1',SWORN_LLM_MODE:'off'},stdio:'inherit'});process.exitCode=r.status??1;}finally{rmSync(saves,{recursive:true,force:true});}

@@ -1,3 +1,4 @@
+import {partyActors,partyActor,partyTalk,partyFacts,partyHistoryFacts,openPartyTalk} from './partyLife.js';
 import {holdConversation,releaseConversation,touchConversation,conversationActive} from './conversationHold.js';
 import {phraseNarration,type Narration} from './llm/narration.js';
 import {ConversationLimit} from './llm/limits.js';
@@ -186,6 +187,7 @@ export interface TalkInside {
   tavern?: boolean;
 }
 interface Talk {
+  partyId?:string;
   entity?:Target['mob']|Target['colonist'];
   virtualSpeaker?:VirtualSpeaker;
   interiorNpcId?:string;
@@ -245,6 +247,7 @@ export const talkColorFor = (name: string) => [0xc9a227, 0x6aa84f, 0x8e7cc3, 0xe
 
 // ---- talk ----
 export interface Target {
+  partyId?:string;
   interiorNpcId?:string;
   interiorRoom?:string;
   specialId?: string;
@@ -288,6 +291,8 @@ function talkTargets(p: Player): Target[] {
     if (!c.person || c.person.child || (c.clan ?? 0) !== p.clan || c.hp <= 0) continue;
     offer({ role: "folk", name: c.person.name, d: Math.hypot(c.x - p.x, c.y - p.y) / TILE_SIZE, colonist: c });
   }
+  for(const c of partyActors(p))if(!out.some(t=>t.colonist===c)&&c.hp>0)offer({partyId:c.id,role:'villager',name:c.heroName??c.person?.name??c.kind,d:Math.hypot(c.x-p.x,c.y-p.y)/TILE_SIZE,colonist:c});
+  for(const target of out)if(target.colonist&&partyActor(p,target.colonist.id))target.partyId=target.colonist.id;
   return out.sort((a, b) => a.d - b.d);
 }
 
@@ -562,6 +567,8 @@ function renderSpecialTalk(p:Player,t:Talk,node:string,prefix=''){
 
 
 function renderTalk(p: Player, t: Talk, nodeId: string, prefix = "") {
+  if(t.partyId){const response=partyTalk(p,t.partyId,nodeId);if(!response)return closeTalk(p);t.choices=response.choices;sendTalk(p,t,response.text,true);return;}
+
   t.narration=undefined;t.typedQuestion=undefined;
   if(t.specialId&&renderSpecialTalk(p,t,nodeId,prefix))return;
   t.llmActs=nodeId==='start'&&!prefix;t.responseAct=undefined;
@@ -631,7 +638,7 @@ function villageTalk(p: Player, t: Talk, arg: string) {
   return sayThen(p, t, "");
 }
 
-function talkSpeaker(t:Talk):Speaker|undefined{return t.colonistId?colonists.get(t.colonistId):t.mobId?mobs.get(t.mobId):t.virtualSpeaker;}
+function talkSpeaker(t:Talk):Speaker|undefined{return t.partyId?(t.virtualSpeaker??t.entity): t.colonistId?colonists.get(t.colonistId):t.mobId?mobs.get(t.mobId):t.virtualSpeaker;}
 function canTypeTalk(p:Player,t:Talk){
  const speaker=talkSpeaker(t);
  return llm.getMode()==='talk'&&!(t.specialId&&SPECIAL_BY_ID.get(t.specialId)?.child)&&!t.picks&&t.role!=='furniture'&&!!speaker&&speaker.hp>0&&!p.dead
@@ -673,6 +680,7 @@ function sendTalk(p: Player, t: Talk, text: string, noModel=false, thinking=fals
   if(!t.typedQuestion&&(text.length>260||text.includes('\n'))){t.typedPending=false;t.typedWording=false;remember(speaker,p,t.responseAct??'reply',text);if(dialogue.thinking)sendTo(p,{type:'dialogue',dialogue:{...dialogue,thinking:false}});return;}
   if(!('siteId' in speaker))noteOwnEvents(speaker);
   const intent=speakerIntent(speaker,p,t.name,t.role,text,t.responseAct??(t.llmActs?'greet':'reply'));
+  if(t.partyId&&t.entity)intent.facts=[...partyFacts(p,t.entity as Colonist),...intent.facts].slice(0,8);
   const question=t.typedQuestion;
   if(question)intent.conversation={playerText:question,history:chatHistory(t,speaker,p)};
   const allowed:AllowedAct[]=[{id:'small_talk',template:text},{id:'complain',template:'There is always work to do.'}];
@@ -697,7 +705,7 @@ function sendTalk(p: Player, t: Talk, text: string, noModel=false, thinking=fals
   }));
 }
 
-function talkReplyLive(p:Player,t:Talk,revision:number){return llm.getMode()==='talk'&&players.get(p.id)===p&&busy.get(p.id)?.talk===t&&t.llmRevision===revision&&!p.dead&&(!t.entity&&!t.interiorNpcId||(!t.entity||talkSpeaker(t)===t.entity)&&conversationActive(p,t.entity))&&talkInRange(p,t);}
+function talkReplyLive(p:Player,t:Talk,revision:number){return llm.getMode()==='talk'&&players.get(p.id)===p&&busy.get(p.id)?.talk===t&&t.llmRevision===revision&&!p.dead&&(!t.entity&&!t.interiorNpcId||(!t.entity||(t.partyId?partyActor(p,t.partyId):talkSpeaker(t))===t.entity)&&conversationActive(p,t.entity))&&talkInRange(p,t);}
 function kindTalk(p:Player,c:Colonist){
  if((c.clan??0)!==(p.clan??0)||!c.person?.llmTalk||!c.person.village)return;
  const m=c.person.llmTalk,day=gameDay();if(m.kindDay===day)return;m.kindDay=day;addTalkOpinion(c,1,'a friendly conversation');
@@ -768,14 +776,14 @@ export function startTalk(p: Player, target: Target) {
   releaseConversation(p);
   if(target.mob||target.colonist||target.interiorNpcId)holdConversation(p,target.mob??target.colonist,target.inside&&target.interiorNpcId?{key:target.inside.key,room:target.interiorRoom!,id:target.interiorNpcId}:undefined);
   const t: Talk = {
-    interiorNpcId:target.interiorNpcId,interiorRoom:target.interiorRoom,entity:target.mob??target.colonist, specialId:target.specialId, role: target.role, name: target.name, siteId: target.site?.id, mobId: target.mob?.id, colonistId: target.colonist?.id,
+    partyId:target.partyId,interiorNpcId:target.interiorNpcId,interiorRoom:target.interiorRoom,entity:target.mob??target.colonist, specialId:target.specialId, role: target.role, name: target.name, siteId: target.site?.id, mobId: target.mob?.id, colonistId: target.colonist?.id,
     color: talkColorFor(target.name), choices: [], ...(target.inside ? { inside: target.inside } : {}),
   };
   const life=lifeOf(p);
-  if(!t.entity&&target.interiorNpcId){
-    const npc=target.specialId??target.interiorNpcId,record=life.conversations?.find(x=>x.npc===npc),cast=target.specialId?SPECIAL_BY_ID.get(target.specialId):undefined;
+  if(target.partyId||!t.entity&&target.interiorNpcId){
+    const npc=target.partyId?'party:'+(target.colonist?.partyCastId??target.partyId):target.specialId??target.interiorNpcId!,record=life.conversations?.find(x=>x.npc===npc),cast=target.specialId?SPECIAL_BY_ID.get(target.specialId):undefined;
     t.virtualSpeaker={virtual:true,id:npc,siteId:target.site?.id,hp:1,role:cast?.title??NPC_ROLE_LABEL[target.role],llmTalk:record?.memory,
-      publicFacts:cast?[`Your name is ${cast.name}; you are ${cast.title}.`,cast.bio]:[],
+      publicFacts:target.partyId&&target.colonist?partyFacts(p,target.colonist):cast?[`Your name is ${cast.name}; you are ${cast.title}.`,cast.bio,...partyHistoryFacts(p,cast.id)]:[],
       storeMemory(memory){life.conversations=[...(life.conversations??[]).filter(x=>x.npc!==npc),{npc,memory}].slice(-32);}};
   }
   busyOf(p).talk = t;

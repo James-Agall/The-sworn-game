@@ -179,6 +179,15 @@ ok(true,'interior named residents stop, answer exact questions with public biogr
 llm.setMode('off');assert(!dialogue().canType);llm.setMode('talk');assert(dialogue().canType);ok(true,'changing the dialogue setting refreshes an already open conversation');
 closeTalk(hero);assert(!interiorConversationHeld('house:0','resident'));
 const child=[...SPECIAL_BY_ID.values()].find(c=>c.child)!;assert(child);startTalk(hero,{role:'villager',name:child.name,specialId:child.id,d:0,interiorNpcId:'child',interiorRoom:'house:0',inside:{key:'house',x:80,y:80,anchor:{x:TCX,y:TCY}}});assert(!dialogue().canType);const childCalls=requests.length;await handleTypedTalk(hero,'Will you marry me?');await sleep(60);assert.equal(requests.length,childCalls);ok(true,'named children retain their authored interactions and cannot enter typed courtship');closeTalk(hero);llm.setMode('off');
+// A travelling companion uses the same guarded typed dialogue with shared party facts.
+const {heroProfileOf}=await import('./src/heroes.js');
+const {handlePartyCommand,partyEvent}=await import('./src/partyLife.js');
+const partyMessages:any[]=[],partyHero={...hero,id:'party-speaker',profileKey:'party-speaker',interior:undefined,x:patron.x-16,y:patron.y,socket:{OPEN:1,readyState:1,send:(raw:string)=>partyMessages.push(JSON.parse(raw))}} as any;
+players.set(partyHero.id,partyHero);const partyProf=heroProfileOf(partyHero);patron.hp=100;patron.state='idle';patron.targetMobId=null;patron.adventureOwner=partyHero.profileKey;patron.partyCastId='ser-alden';partyProf.companion={version:1,castId:'ser-alden',role:'guard',command:'follow',actor:patron};lifeOf(partyHero).flags['party:known:ser-alden']=1;
+partyEvent(partyHero,'rescue','shared-rescue');llm.setMode('talk');delay=25;handlePartyCommand(partyHero,patron.id,'talk');const partyStart=requests.length;
+await handleTypedTalk(partyHero,'What do you remember about the captives?');await until(()=>partyMessages.some(m=>m.dialogue&&!m.dialogue.thinking&&m.dialogue.text==='I work here.'));
+const partyRequest=requests.slice(partyStart).find(x=>x.data.conversation)?.data;assert.equal(partyRequest?.conversation.playerText,'What do you remember about the captives?');assert(partyRequest.facts.some((x:string)=>x.includes('freed people')));assert(lifeOf(partyHero).conversations?.some(x=>x.npc==='party:ser-alden'&&x.memory.exchanges.some(e=>e.question==='What do you remember about the captives?')));closeTalk(partyHero);players.delete(partyHero.id);delete patron.adventureOwner;delete patron.partyCastId;llm.setMode('off');
+ok(true,'travelling companion typed dialogue receives exact questions and shared memories and saves paired replies');
 stub.closeAllConnections();await new Promise<void>(resolve=>stub.close(()=>resolve()));
 console.log(`Phase 3: ${passed} checks passed; all requests used the fake HTTP service.`);
 process.exit(0);

@@ -1,6 +1,8 @@
 import type {Colonist,Mob,Player} from './types.js';
 import {colonists,mobs,players,sites,state} from './state.js';
 type Speaker=Colonist|Mob;
+let partyLookup:(p:Player,s:Speaker)=>boolean=()=>false;
+export function setConversationPartyLookup(fn:typeof partyLookup){partyLookup=fn;}
 interface Hold {player:Player;speaker?:Speaker;interior?:{key:string;room:string;id:string;storey:number;variant:number};world:Uint8Array;playerHp:number;speakerHp:number;at:number}
 const byPlayer=new Map<string,Hold>(),bySpeaker=new WeakMap<Speaker,Set<Hold>>(),byInterior=new Map<string,Set<Hold>>();
 const interiorKey=(room:string,id:string)=>room+'\0'+id;
@@ -25,7 +27,7 @@ function valid(h:Hold,now:number){
  if(players.get(p.id)!==p||p.dead||p.hp<=0||p.hp<h.playerHp||now-h.at>TALK_IDLE_MS)return false;
  if(!s)return !!h.interior;
  if(s.hp<=0||s.hp<h.speakerHp)return false;
- if(colonists.get(s.id)!==s&&mobs.get(s.id)!==s)return false;
+ if(colonists.get(s.id)!==s&&mobs.get(s.id)!==s&&!partyLookup(p,s))return false;
  // Conversation is never crowd control: damage, a real combat target or town hostility ends it.
  if(c.targetMobId||c.targetHearthId||c.creativeTarget||c.state==='attacking'||m.guardianActive||(m.targetType&&m.targetId)||m.tactic==='rout'||m.tactic==='leave')return false;
  if(m.siteId&&sites.get(m.siteId)?.provoked)return false;

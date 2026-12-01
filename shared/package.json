@@ -69,6 +69,7 @@
     "./watch": "./src/watch.ts",
     "./workplaces": "./src/workplaces.ts",
     "./banditInteriors": "./src/banditInteriors.ts",
-    "./bridgePieces": "./src/bridgePieces.ts"
+    "./bridgePieces": "./src/bridgePieces.ts",
+    "./partyLife": "./src/partyLife.ts"
   }
 }

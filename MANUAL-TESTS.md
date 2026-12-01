@@ -1953,3 +1953,13 @@ Review branch `start-menu`; details in START-MENU-2026-12-01.md.
 2. New Game: choose Colony / Solo / Creative, adjust World Settings, return to setup, then Create World. A fresh world should be created exactly once with the selected settings.
 3. Join a Match: find this or another host, choose an actual clan or Start a New Clan. Joining preserves world settings and the saved hero; founding uses a separate settlement/stockpile when space permits.
 4. Invalid/offline/edited addresses and Back during lookup must not leave a stale enabled Join button. Continue loads the most recently saved world once; other saves can be selected explicitly.
+
+
+## Companion immersion — 1 December 2026
+
+Review branch `companion-immersion`; implementation, limits and test evidence in COMPANION-IMMERSION-2026-12-01.md. Not deployed.
+1. Recruit one named companion and up to six native soldier followers; check the Party panel, names/portraits, health, Hold/Follow/Regroup/Retreat/Dismiss and native recovery. Another player's party must remain private.
+2. Walk forest paths, gates and stairs into safe/hostile interiors. Check slot spacing, door clearance, prop idles, native combat and injured recovery.
+3. Talk about condition, place, objectives, background and shared memories; check movement hold and release by Farewell, distance or combat. Optional local Talk must fall back when unavailable.
+4. Finish Alden, Neri and Aveline's personal stories through the journal, decisions and aftermath; verify original stories still work while the contact travels. Dismiss/recruit and save/load must keep memories.
+5. Reach Trusted through actual milestones, practise once per game day in a safe room, and verify mute survives save/load. Check performance overlay `?perf=1` with a full party; server microbenchmarks do not prove client FPS.

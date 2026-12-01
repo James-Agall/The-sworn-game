@@ -1,3 +1,4 @@
+import {handlePartyCommand} from './partyLife.js';
 import {releaseConversation,conversationHeld} from './conversationHold.js';
 import {handleTypedTalk,typedTalkFailed} from './herolife.js';
 import { llm } from './llm/client.js';
@@ -244,6 +245,7 @@ const TILE_ACTIONS = new Set(["mineAssault", "trainUnit", "callVillagers", "call
 
 function handleMessage(player: Player, message: ClientMessage) {
   if(message.type==='dialogueClose'){closeTalk(player);return;}
+  if(message.type==='partyCommand'){handlePartyCommand(player,message.id,message.command);return;}
   const socket = player.socket;
   if(message.type==="dialogueText"){void handleTypedTalk(player,message.text).catch(()=>typedTalkFailed(player));return;}
   if(message.type==="llmSetting"){
@@ -584,6 +586,7 @@ setInterval(() => {
     return {
       id: c.id,
       kind: c.kind,
+      ...(c.partyCastId?{partyCastId:c.partyCastId,heroName:c.heroName}:{}),
       x: q(c.x),
       y: q(c.y),
       state: conversationHeld(c)?'idle':c.state,
