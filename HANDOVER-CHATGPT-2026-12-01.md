@@ -1,3 +1,5 @@
+> Latest live release: **203312b2**, conversations + performance, deployed with James’s explicit authorization. See [RELEASE-LLM-PERF-2026-12-01.md](RELEASE-LLM-PERF-2026-12-01.md). AI dialogue defaults Off; test hooks are disabled. Earlier no-deploy notes below are historical.
+
 > 1 December 2026 integration: see [INTEGRATION-2026-12-01.md](INTEGRATION-2026-12-01.md). Combat branches, region content, failing-suite repairs and existing complete-sprite/art queue are integrated. Live deployment completed as 04465e98 after targeted checks, type checks, build and 35/35 smoke checks; see the integration note for backup and receipt. Older live/revision and no-deploy notes below are historical.
 
 # The Sworn Game: handover for ChatGPT/Codex (2026-12-01)

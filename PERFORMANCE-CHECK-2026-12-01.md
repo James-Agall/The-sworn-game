@@ -1,3 +1,5 @@
+> Latest live release: **203312b2**, conversations + performance, deployed with James’s explicit authorization. See [RELEASE-LLM-PERF-2026-12-01.md](RELEASE-LLM-PERF-2026-12-01.md). AI dialogue defaults Off; test hooks are disabled. Earlier no-deploy notes below are historical.
+
 # Performance check — 1 December 2026
 
 The crowded-view CPU bottleneck improved, but **100 FPS is still a target, not a verified standard**. The private Chrome session presented at 60 FPS / roughly 16.7 ms. Both valid crowded comparisons reduced ticker CPU p95 from 10.8–11.0 ms to 7.7–8.1 ms. Snapshot application remains a separate main-thread cost, so this does not prove a complete frame fits 10 ms on a high-refresh display.
