@@ -1,0 +1,39 @@
+PASS [2.4s] saveGame slot1 -> ok ({"type":"saveResult","ok":true,"slot":"slot1","action":"save"})
+PASS [2.4s] captured while paused
+PASS [2.4s] house placed before save
+FAIL [2.4s] construction site pending before save (0)
+PASS [2.4s] spawned mob 93c39da5-4fdd-42b7-9385-f41136b18b07 present before save
+PASS [2.4s] save metadata {"v":1,"size":80,"label":"Slot 1","day":0,"pop":10}
+PASS [3.2s] world mutated after save
+PASS [3.3s] loadGame slot1 -> ok ({"type":"saveResult","ok":true,"slot":"slot1","action":"load"})
+PASS [3.3s] fresh welcome broadcast after load
+PASS [3.3s] 'Game loaded' event toast
+PASS [3.3s] tiles restored (0 differ)
+PASS [3.3s] welcome carries biomes + explored
+PASS [3.3s] stock restored (wood 321->321, gold 42->42)
+PASS [3.3s] colonist count 13 -> 13
+PASS [3.3s] cycleTick 516 -> 517
+PASS [3.3s] building levels restored
+PASS [3.3s] construction sites restored
+PASS [3.3s] town centers restored [{"x":40,"y":40,"level":1,"hp":1000}]
+PASS [3.3s] mob restored (orc hp 41)
+PASS [3.3s] mob count 70 -> 70
+PASS [3.3s] difficulty restored, sim unpaused
+PASS [4.3s] sim ticks after load (517 -> 537)
+PASS [6.0s] server alive after 7100 ticks on the loaded world
+PASS [6.0s] version mismatch refused: Save version 999 is not supported (this server reads version 1)
+PASS [6.0s] unsupported world size refused: Save has an unsupported world size (9999)
+PASS [6.0s] GET /saves lists autosave-1,slot1,slot2,slot3
+PASS [6.0s] listSaves over websocket
+PASS [6.1s] no exceptions in server A log
+  B world: day 1, 13 colonists, 76 mobs, 1 raid groups
+PASS [11.4s] dawn autosave written (autosave-1.json)
+PASS [11.4s] 160x160 manual save ok
+  [save] slot1: 111.6 KiB (0 diff chunks), diff+snapshot+stringify 2.7 ms (blocks the tick), total 9.1 ms
+  slot1.json 111.6 KiB
+PASS [11.5s] 160x160 load ok
+  [load] slot1: day 1, 77.0 ms
+PASS [11.6s] SIGTERM autosave: [save] autosave on SIGTERM (autosave-2): 4.0 ms
+PASS [11.6s] no exceptions in server B log
+
+1 FAILED
