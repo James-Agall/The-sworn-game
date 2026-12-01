@@ -91,3 +91,5 @@ timings are in the plan.
 Includes Phase 4b (James 2026-12-01): battle TACTICS for every AI-led group, enemy and friendly-but-not-player-controlled
 (flank, pincer, hold the choke, feigned retreat, ambush, harass, diversion, siege, night raid, rally, withdraw). The
 tactics are code and work with the LLM OFF; the LLM only picks. Build after the combat merge (item 3).
+Also Phase 2b (James 2026-12-01): villager memory, more facts, FREE TYPING to NPCs (model classifies intent, code
+decides), and the model choosing among allowed acts. Optional 2c: speaking out loud (whisper.cpp + Piper, local).
