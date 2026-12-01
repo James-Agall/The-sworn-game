@@ -1,3 +1,4 @@
+import {phraseNarration,type Narration} from './llm/narration.js';
 import {ConversationLimit} from './llm/limits.js';
 import {VILLAGE} from '@colony/shared/village';
 import {llm} from './llm/client.js';
@@ -184,6 +185,7 @@ export interface TalkInside {
   tavern?: boolean;
 }
 interface Talk {
+  narration?:Narration;
   llmRevision?:number;
   llmActs?:boolean;
   typedWording?:boolean;
@@ -545,6 +547,7 @@ function renderSpecialTalk(p:Player,t:Talk,node:string,prefix=''){
 
 
 function renderTalk(p: Player, t: Talk, nodeId: string, prefix = "") {
+  t.narration=undefined;
   if(t.specialId&&renderSpecialTalk(p,t,nodeId,prefix))return;
   t.llmActs=nodeId==='start'&&!prefix;t.responseAct=undefined;
   const s = siteOf(t);
@@ -626,6 +629,15 @@ function sendTalk(p: Player, t: Talk, text: string, noModel=false, thinking=fals
     choices: t.choices.map((c) => ({ label: c.label, ...(c.disabled ? { disabled: c.disabled } : {}), ...(c.hint ? { hint: c.hint } : {}) })),
   };
   sendTo(p, { type: "dialogue", dialogue });
+  if(!noModel&&llm.getMode()==='talk'&&t.narration){
+    const narration=t.narration;
+    void phraseNarration(text,narration).then(line=>{
+      const speakerLive=!t.colonistId||(colonists.get(t.colonistId)===named&&(named?.hp??0)>0);
+      if(line&&speakerLive&&talkReplyLive(p,t,revision)&&narration.current())
+        sendTo(p,{type:'dialogue',dialogue:{...dialogue,text:line}});
+    });
+    return;
+  }
   if(noModel||llm.getMode()==='off'||!['folk','villager'].includes(t.role)||t.picks||t.specialId)return;
   const speaker=t.colonistId?colonists.get(t.colonistId):t.mobId?mobs.get(t.mobId):undefined;
   if(!speaker)return;
@@ -712,7 +724,8 @@ export function closeTalk(p: Player, extra: { openStockpile?: boolean; openTrade
 }
 
 // A node with a line of result and Back / Farewell.
-function sayThen(p: Player, t: Talk, text: string, more: ChoiceRt[] = []) {
+function sayThen(p: Player, t: Talk, text: string, more: ChoiceRt[] = [], narration?:Narration) {
+  t.narration=narration;
   t.choices = [...more, { label: "Back.", action: "back" }, { label: "Farewell.", action: "bye" }];
   sendTalk(p, t, text);
 }
@@ -732,10 +745,10 @@ export function startTalk(p: Player, target: Target) {
 }
 
 // Stardew phase 5c: a bed / chest inside an interior, spoken to like an NPC (choices built by interiors.ts).
-export function furnitureTalk(p: Player, name: string, text: string, choices: ChoiceRt[], inside: TalkInside) {
+export function furnitureTalk(p: Player, name: string, text: string, choices: ChoiceRt[], inside: TalkInside, narration?:Narration) {
   const b = busyOf(p);
   const t: Talk = b.talk?.role === "furniture" && b.talk.name === name ? b.talk : { role: "furniture", name, color: 0x8a5a2b, choices: [], inside };
-  t.inside=inside;
+  t.inside=inside;t.narration=narration;
   t.choices = [...choices, { label: "Close.", action: "bye" }];
   b.talk = t;
   sendTalk(p, t, text);
@@ -836,7 +849,7 @@ export function handleDialogueChoice(p: Player, idx: unknown) {
     case "patronRumour":
       if (life.flags[`prumour:${t.name}`] !== day) gainSkill(p, "speech", 2);
       life.flags[`prumour:${t.name}`] = day;
-      return sayThen(p, t, patronRumour(p, t.name));
+      {const r=patronRumour(p,t.name);return sayThen(p,t,r.text,[],r.narration);}
     case "drink": {
       if (life.flags.drinkDay !== day) life.flags.drinkN = 0;
       life.flags.drinkDay = day;
@@ -1098,10 +1111,11 @@ function rumourAbout(p: Player): string {
 // and their strength, settlements, sieges, ore, caverns, wagons, prowlers, the colony's gossip). One in five is wrong
 // (stale or exaggerated, never harmful). Fresh talk each day and again in the evening (dusk / night); the place named
 // is revealed on the minimap.
-function patronRumour(p: Player, who: string): string {
+function patronRumour(p: Player, who: string): {text:string;narration?:Narration} {
   const evening = isDuskNow() || isNightNow() ? "evening" : "day";
   const r = tellRumour(p.x / TILE_SIZE, p.y / TILE_SIZE, p.clan ?? 0, `${who}:${gameDay()}:${evening}`);
-  return r ? r.text : `"Quiet roads lately. I'd drink to that."`;
+  const text=r?r.text:`"Quiet roads lately. I'd drink to that."`;
+  return {text,...(r&&llm.getMode()==='talk'?{narration:{rows:[{act:'rumour' as const,name:who,role:'tavern patron',facts:[r.text,'This is a reported rumour; its selected claim must remain unchanged.'],report:{topic:r.topic,wrong:r.wrong}}],current:()=>true}}:{})};
 }
 
 // Innkeeper's paid rumour: every known place (camps, other towns, iron ore) nearest first; each purchase reveals the next
