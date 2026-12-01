@@ -1,3 +1,5 @@
+> Deployed live: **7b517bf4**, clearer start menu and explicit clan-based match joining. See [RELEASE-START-MENU-2026-12-01.md](RELEASE-START-MENU-2026-12-01.md). Earlier deployment status below is historical.
+
 # Start menu — 1 December 2026
 
 Built on `start-menu` from play-build `ec7f191f`. Isolated worktree: `/home/james/projects/the-sworn-game-llm`. Not deployed or pushed.

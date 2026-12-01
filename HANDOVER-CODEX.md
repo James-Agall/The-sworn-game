@@ -1,3 +1,5 @@
+> Deployed live: **7b517bf4**, clearer start menu and explicit clan-based match joining. See [RELEASE-START-MENU-2026-12-01.md](RELEASE-START-MENU-2026-12-01.md). Earlier deployment status below is historical.
+
 > Deployed live: **3a052a6a**, NPC conversation holds and contextual follow-ups. See [RELEASE-NPC-CONVERSATIONS-2026-12-01.md](RELEASE-NPC-CONVERSATIONS-2026-12-01.md). Earlier deployment status and eight-line cutoff notes below are historical. Local dialogue still defaults Off.
 
 > Latest live release: **203312b2**, conversations + performance, deployed with James’s explicit authorization. See [RELEASE-LLM-PERF-2026-12-01.md](RELEASE-LLM-PERF-2026-12-01.md). AI dialogue defaults Off; test hooks are disabled. Earlier no-deploy notes below are historical.
