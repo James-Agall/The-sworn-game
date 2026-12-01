@@ -80,3 +80,7 @@ unmerged), main.ts split (`main-split`), forts phase B leftovers (`wip-forts-pha
 
 Suggested order for Codex: combat merge (3) → region-world content (1) → remaining failing suites (2) → art (5) →
 paper-doll (4) when James says.
+
+### 8. Local LLM for NPC talk + commander strategy (added 2026-12-01)
+Plan: `~/docs/colony2d/PLAN-local-llm-npcs.md` (Ollama on Windows, qwen3:4b, 4 phases + optional 5). Do after items 1-3
+unless James says otherwise. Default OFF; the game must play identically with it disabled.

@@ -1,0 +1,94 @@
+# Local LLM for NPC talk + commander strategy: plan (2026-12-01)
+
+Status: PLAN. For ChatGPT/Codex to build after the items in HANDOVER-CHATGPT-2026-12-01.md, or when James says.
+Same house rules as that handover (temp COLONY_SAVE_DIR, no deploy/push unasked, one task at a time, short browser
+checklist for James at the end of each phase).
+
+## Principle (non-negotiable)
+**The model words things and picks from menus. Code decides everything that changes game state.**
+- Talk: the server decides WHAT is said (intent, mood, facts); the model only phrases it.
+- Strategy: the server lists legal options; the model picks one by id; the server validates and runs it.
+- Model off / slow / invalid → today's behaviour (template lines, current AI). The game must play identically with
+  the LLM disabled. Default: disabled.
+
+## Hardware + model (measured 2026-12-01)
+James's laptop: RTX 3050 Laptop, **4 GB VRAM**; WSL has only ~3 GB RAM. So:
+- Run **Ollama on Windows** (native, uses the GPU), not inside WSL. The game server (WSL) calls it over HTTP
+  (`http://<windows-host>:11434`; check WSL networking: mirrored mode → `localhost`, else the host IP from
+  `/etc/resolv.conf`). Config via env `SWORN_LLM_URL`, `SWORN_LLM_MODEL`.
+- **Model: `qwen3:4b` (Qwen3-4B-Instruct-2507, Q4_K_M, ~2.5 GB)**, thinking OFF, context 4096. Best of the three
+  at following a JSON schema (needed for strategy) and fine at 1-2 sentence lines. Fits in 4 GB with room for context.
+- Fallback if VRAM is tight or slow: `llama3.2:3b` (~2 GB; weaker at structure). `gemma3:4b` (~3.3 GB) writes nicer
+  prose but is tight on 4 GB beside the context; try it only for talk if Qwen's lines feel flat.
+- 8B models do NOT fit in 4 GB (they spill to CPU, several seconds per reply): not for this laptop.
+- One model for both jobs (two loaded models would not fit).
+- Expected: ~0.5-1.5 s for a 40-token line. One request at a time on this GPU → a queue.
+
+## Architecture
+`server/src/llm/` (new):
+- `client.ts`: POST `/api/chat` (Ollama) with `format: <JSON schema>`, `options: {temperature, num_predict, num_ctx}`,
+  `keep_alive` "30m"; hard timeout (talk 1500 ms, strategy 3000 ms); a single-flight QUEUE with max length (drop
+  oldest talk requests first; strategy has priority); circuit breaker (3 failures → off for 60 s); stats counters.
+- `talk.ts`: `phraseLine(intent): Promise<string | null>`. Never blocks the sim tick: the line is requested, and the
+  bubble/dialogue uses the template line now and swaps to the LLM line if it arrives within the timeout (or the
+  template is used and the LLM line is discarded).
+- `strategy.ts`: `chooseOption(situation, options): Promise<optionId | null>`, called at decision points only.
+- `guard.ts`: output checks (below).
+- Cache: key = intent hash → line (LRU 2,000), so repeated situations cost nothing and lines vary only a little.
+- Settings: server toggle (env + admin/dev command) `llm: off | talk | talk+strategy`; per-feature switches.
+
+## Phase 1: plumbing (no gameplay change)
+- client.ts + guard.ts + settings + a dev command `llm ping` / `llm stats`.
+- Test with a FAKE Ollama (a tiny local HTTP stub in the test) so tests never need a GPU: timeout, invalid JSON,
+  circuit breaker, queue overflow, disabled = no calls.
+- Done when: game behaves identically with llm off; stub tests pass.
+
+## Phase 2: villager talk (first visible win)
+Hook where villager-talk / greetings / bubbles pick a template line today (village.ts, villager talk options).
+- Intent the server sends (JSON): `{speaker:{name, role, traits[], mood}, listener:"hero"|name, opinion:-100..100,
+  act:"greet"|"refuse_request"|"thank"|"complain"|"rumour"|..., facts:[≤4 short strings from game state],
+  mustMention?: string, maxWords: 25, era:"medieval"}`.
+- Schema of the reply: `{line: string}`.
+- System prompt (fixed): medieval villager voice; 1-2 sentences; use ONLY the given facts; no modern words; no
+  promises, numbers, names or places not in the facts; never speak as narrator; English.
+- Guard: ≤ maxWords+5 words, no newline, no banned list (modern terms, profanity list, "as an AI"), every proper noun
+  must appear in the facts/speaker/listener, `mustMention` present. Fail → template line.
+- Done when: talk feels varied in play; template shown on any failure; no sim-tick slowdown (measure tick time).
+
+## Phase 3: rumours, court pleas, crier
+Same `phraseLine` with new acts: `rumour` (the facts carry true/false already, decided by crier code: ~1 in 5 wrong),
+`court_plea` (each side's case from the court module), `crier_call` (event facts). Outcomes and rulings stay in code.
+Rumour truth is NEVER left to the model.
+
+## Phase 4: commander strategy (one decision point first)
+Start with the **raid leader picking a target** (raids.ts when a raid forms / reaches the edge of the colony):
+- Server builds `situation`: own force summary, known defences per approach (walls/towers/gates HP, defenders),
+  weather/night, hero location, loot value per area; and `options`: `[{id:"north_gate", ...}, {id:"farms"},
+  {id:"wait_night"}, {id:"withdraw"}]` (only legal ones).
+- Schema: `{choice: <enum of option ids>, reason: string ≤ 15 words}`. `reason` goes to the debug log only (and
+  could feed a crier rumour later).
+- Validation: choice must be in the enum; else current AI choice. Called once per raid decision, never per tick.
+- Difficulty: on easy, 30% of the time use a random legal option instead; on hard always the model.
+- Then (each its own small step, same pattern): bandit camp raid / lie low, fort calls reinforcements, warband route.
+- Done when: raids pick sensible targets in a headless test against the stub (stub returns each option; each runs),
+  and in play James sees raids hit weak points.
+
+## Phase 5 (optional, later)
+Free-typed player chat to an NPC: player text capped at 120 chars, passed as quoted data (`playerSaid`), never as
+instructions; the server still decides the reply's intent (e.g. from keywords/opinion) and the model words it. The
+model can't change state, so prompt injection can only produce an odd sentence, which the guard filters.
+
+## Multiplayer + live
+- LLM calls only on the server; clients never talk to Ollama.
+- Live game: off by default; James turns it on. If Ollama isn't running, the game logs once and carries on.
+- The company DGX endpoint (DeepSeek, see memory "openworker"/skill `dgx`) is NOT used for the live game; at most for
+  a quality comparison with permission.
+
+## Effort estimate
+Phase 1: small. Phase 2: small-medium (finding the hook points + prompt tuning). Phase 3: small. Phase 4: medium
+(building the situation/options per decision point). Each phase one Codex task.
+
+## James's setup steps (once)
+1. Install Ollama for Windows (ollama.com), then in PowerShell: `ollama pull qwen3:4b`.
+2. Allow WSL to reach it: set `OLLAMA_HOST=0.0.0.0` in Windows env if WSL can't reach `localhost:11434`.
+3. Start the game with `SWORN_LLM_URL` set (the phase-1 task documents the exact line) and toggle `llm talk`.
