@@ -1,3 +1,4 @@
+import {conversationHeld} from './conversationHold.js';
 // colonists.ts: Colonists: workers, builders, repair, farmers, housing/shelter, population, settlements, town centers, respawn windows, food, ward priest, the colonist tick.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { mealWorkMult } from "./cooking.js";
@@ -2077,6 +2078,7 @@ export function updateColonist(c: Colonist, dt: number) {
     }
     if (!colonists.has(c.id)) return;
   }
+  if (conversationHeld(c)) return;
   // Creative mode: a dummy (Test clan worker / standing soldier) never acts.
   if (c.creativeDummy) {
     c.state = "idle";

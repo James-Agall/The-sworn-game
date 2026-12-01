@@ -1,12 +1,13 @@
+import {holdConversation,releaseConversation,touchConversation,conversationActive} from './conversationHold.js';
 import {phraseNarration,type Narration} from './llm/narration.js';
 import {ConversationLimit} from './llm/limits.js';
 import {VILLAGE} from '@colony/shared/village';
 import {llm} from './llm/client.js';
 import {phraseLine} from './llm/talk.js';
-import {speakerIntent,remember,noteOwnEvents,memoryOf,type Speaker} from './llm/facts.js';
+import {speakerIntent,remember,noteOwnEvents,memoryOf,type Speaker,type VirtualSpeaker} from './llm/facts.js';
 import {pickAct,classify,instructionAttempt,type AllowedAct} from './llm/acts.js';
 import type {TalkIntentId} from '@colony/shared/llmTalk';
-import { holdTownSpeaker, releaseTownSpeaker } from "./townLife.js";
+import { releaseTownSpeaker } from "./townLife.js";
 import { heroCourtBlock, heroCourtPoints, noteHeroTalk } from "./romance.js";
 import { treeAt } from "@colony/shared/trees";
 // herolife.ts: Solo hero phases 1-3 (docs PLAN-solo-hero.md; ROADMAP "Solo hero — landed"). The playable hero as a
@@ -40,7 +41,7 @@ import {storyOnMeet,storyOffers,storyDialogue,storyEvent,sendJournal} from './st
 import {
   acceptRequest as acceptVillageRequest, declineRequest as declineVillageRequest, deliverRequest as deliverVillageRequest, giftChoices as villageGiftChoices,
   giveGift as villageGiveGift, requestAskText as villageRequestAskText, requestById as villageRequestById, requestTitle as villageRequestTitle,
-  villageBubblesFor, villageMarksFor, villageTalkChoices, villageTalkOpening, addOpinion as addTalkOpinion, endLongConversation, canTalkJoin, joinHeroFight as talkJoin,
+  villageBubblesFor, villageMarksFor, villageTalkChoices, villageTalkOpening, addOpinion as addTalkOpinion, canTalkJoin, joinHeroFight as talkJoin,
 } from "./village.js";
 import { courtView } from "./court.js";
 import {STORY_RECIPES} from '@colony/shared/stories';
@@ -185,6 +186,14 @@ export interface TalkInside {
   tavern?: boolean;
 }
 interface Talk {
+  entity?:Target['mob']|Target['colonist'];
+  virtualSpeaker?:VirtualSpeaker;
+  interiorNpcId?:string;
+  interiorRoom?:string;
+  typedPending?:boolean;
+  typedQuestion?:string;
+  chatVisible?:boolean;
+  chat?:{history:{speaker:'player'|'npc';text:string}[];question:string;reply:string};
   narration?:Narration;
   llmRevision?:number;
   llmActs?:boolean;
@@ -216,6 +225,9 @@ interface Busy {
   sent: string;
 }
 const busy = new Map<string, Busy>();
+llm.onModeChange(()=>{
+ for(const [id,b]of busy){const p=players.get(id),t=b.talk;if(!p||!t)continue;t.typedPending=false;t.typedWording=false;t.typedQuestion=undefined;sendTalk(p,t,t.lastText??'',true);}
+});
 function busyOf(p: Player): Busy {
   let b = busy.get(p.id);
   if (!b) busy.set(p.id, (b = { hurtTick: -1e9, lastHp: p.hp, sent: "" }));
@@ -233,6 +245,8 @@ export const talkColorFor = (name: string) => [0xc9a227, 0x6aa84f, 0x8e7cc3, 0xe
 
 // ---- talk ----
 export interface Target {
+  interiorNpcId?:string;
+  interiorRoom?:string;
   specialId?: string;
   role: NpcRole;
   name: string;
@@ -279,6 +293,7 @@ function talkTargets(p: Player): Target[] {
 
 // Two or more people about equally near: ask which one (the choice opens a talk with that one).
 function startTalkChooser(p: Player, ts: Target[]) {
+  releaseConversation(p);
   const first = ts[0];
   const t: Talk = {
     role: first.role, name: first.name, siteId: first.site?.id, mobId: first.mob?.id, colonistId: first.colonist?.id,
@@ -547,7 +562,7 @@ function renderSpecialTalk(p:Player,t:Talk,node:string,prefix=''){
 
 
 function renderTalk(p: Player, t: Talk, nodeId: string, prefix = "") {
-  t.narration=undefined;
+  t.narration=undefined;t.typedQuestion=undefined;
   if(t.specialId&&renderSpecialTalk(p,t,nodeId,prefix))return;
   t.llmActs=nodeId==='start'&&!prefix;t.responseAct=undefined;
   const s = siteOf(t);
@@ -616,16 +631,28 @@ function villageTalk(p: Player, t: Talk, arg: string) {
   return sayThen(p, t, "");
 }
 
+function talkSpeaker(t:Talk):Speaker|undefined{return t.colonistId?colonists.get(t.colonistId):t.mobId?mobs.get(t.mobId):t.virtualSpeaker;}
+function canTypeTalk(p:Player,t:Talk){
+ const speaker=talkSpeaker(t);
+ return llm.getMode()==='talk'&&!(t.specialId&&SPECIAL_BY_ID.get(t.specialId)?.child)&&!t.picks&&t.role!=='furniture'&&!!speaker&&speaker.hp>0&&!p.dead
+  &&(!t.colonistId||(colonists.get(t.colonistId)?.person?.village?.opinion??0)>VILLAGE.AVOID_AT);
+}
+function chatHistory(t:Talk,speaker:Speaker,p:Player):{speaker:'player'|'npc';text:string}[]{
+ if(t.chat?.history.length)return t.chat.history.slice(-6);
+ return (memoryOf(speaker)?.exchanges??[]).filter(x=>x.hero===p.profileKey&&x.question&&x.reply).slice(-3)
+  .flatMap(x=>[{speaker:'player' as const,text:x.question!},{speaker:'npc' as const,text:x.reply!}]);
+}
 function sendTalk(p: Player, t: Talk, text: string, noModel=false, thinking=false) {
   t.lastText=text;
+  if(t.chatVisible&&t.chat&&!thinking&&t.typedPending)t.chat.reply=text.slice(0,400);
   const revision=t.llmRevision=(t.llmRevision??0)+1;
   const named=t.colonistId?colonists.get(t.colonistId):undefined;
-  const refuses=(named?.person?.village?.opinion??0)<=VILLAGE.AVOID_AT;
   const s = siteOf(t);
   const dialogue: DialogueSnapshot = {
     npc: { name: t.name, role: t.role, roleLabel: (t.specialId?SPECIAL_BY_ID.get(t.specialId)?.title:undefined)??NPC_ROLE_LABEL[t.role], ...(s ? { site: s.name, tier: tierOf(p.clan, s) } : {}), color: t.color },
     text,
-    ...(llm.getMode()==='talk'&&['folk','villager'].includes(t.role)&&!t.picks&&!t.specialId&&!refuses&&!!(t.colonistId||t.mobId)?{canType:true,thinking:thinking||!!t.typedWording}:{}),
+    ...(canTypeTalk(p,t)?{canType:true,thinking:thinking||!!t.typedWording}:{}),
+    ...(t.chatVisible&&t.chat?{history:[...t.chat.history.slice(-8),{speaker:'player' as const,text:t.chat.question}]}:{}),
     choices: t.choices.map((c) => ({ label: c.label, ...(c.disabled ? { disabled: c.disabled } : {}), ...(c.hint ? { hint: c.hint } : {}) })),
   };
   sendTo(p, { type: "dialogue", dialogue });
@@ -638,56 +665,62 @@ function sendTalk(p: Player, t: Talk, text: string, noModel=false, thinking=fals
     });
     return;
   }
-  if(noModel||llm.getMode()==='off'||!['folk','villager'].includes(t.role)||t.picks||t.specialId)return;
-  const speaker=t.colonistId?colonists.get(t.colonistId):t.mobId?mobs.get(t.mobId):undefined;
+  if(noModel)return;
+  if(llm.getMode()==='off'||(!['folk','villager'].includes(t.role)&&!t.typedQuestion)||t.picks||(t.specialId&&!t.typedQuestion)){t.typedPending=false;t.typedWording=false;if(dialogue.thinking)sendTo(p,{type:'dialogue',dialogue:{...dialogue,thinking:false}});return;}
+  const speaker=talkSpeaker(t);
   if(!speaker)return;
   // Objectives and long multi-line explanations retain their exact code-authored wording.
-  if(text.length>260||text.includes('\n')){t.typedWording=false;remember(speaker,p,t.responseAct??'reply',text);if(dialogue.thinking)sendTo(p,{type:'dialogue',dialogue:{...dialogue,thinking:false}});return;}
+  if(!t.typedQuestion&&(text.length>260||text.includes('\n'))){t.typedPending=false;t.typedWording=false;remember(speaker,p,t.responseAct??'reply',text);if(dialogue.thinking)sendTo(p,{type:'dialogue',dialogue:{...dialogue,thinking:false}});return;}
   if(!('siteId' in speaker))noteOwnEvents(speaker);
   const intent=speakerIntent(speaker,p,t.name,t.role,text,t.responseAct??(t.llmActs?'greet':'reply'));
+  const question=t.typedQuestion;
+  if(question)intent.conversation={playerText:question,history:chatHistory(t,speaker,p)};
   const allowed:AllowedAct[]=[{id:'small_talk',template:text},{id:'complain',template:'There is always work to do.'}];
   const favour=!('siteId' in speaker)?villageTalkChoices(p,speaker).find(c=>c.arg.startsWith('ask:')&&!c.disabled):undefined;
   if(favour)allowed.push({id:'ask_favour',template:favour.label});
   const result=t.llmActs?pickAct(intent,allowed):phraseLine(intent).then(line=>line?{act:undefined,line}:null);
   void result.then(reply=>withClan(clanOf(p),()=>{
     if(!talkReplyLive(p,t,revision))return;
-    const currentSpeaker=t.colonistId?colonists.get(t.colonistId):t.mobId?mobs.get(t.mobId):undefined;
+    const currentSpeaker=talkSpeaker(t);
     if(currentSpeaker!==speaker||speaker.hp<=0)return;
-    t.typedWording=false;
+    t.typedWording=false;t.typedPending=false;
     if(reply?.act==='ask_favour'&&favour&&!('siteId' in speaker)){
       const current=villageTalkChoices(p,speaker).find(c=>c.arg===favour.arg&&!c.disabled);
       if(current){t.llmActs=false;villageTalk(p,t,current.arg);return;}
     }
     if(reply?.act==='small_talk'&&!('siteId' in speaker))kindTalk(p,speaker);
     const footer=text.match(/\([^)]*(?:\d|opinion|courtship|experience|journal)[^)]*\)/gi)??[];
-    const line=reply?reply.line+(footer.length?'\n\n'+footer.join(' '):''):text;remember(speaker,p,intent.act,line);
+    const line=reply?reply.line+(footer.length?'\n\n'+footer.join(' '):''):text;remember(speaker,p,intent.act,line,question);
+    t.lastText=line;if(t.chatVisible&&t.chat)t.chat.reply=line.slice(0,400);
     // Send wording only; choices and all game effects remain code-owned.
     sendTo(p,{type:'dialogue',dialogue:{...dialogue,text:line,thinking:false}});
   }));
 }
 
-function talkReplyLive(p:Player,t:Talk,revision:number){return llm.getMode()==='talk'&&busy.get(p.id)?.talk===t&&t.llmRevision===revision&&!p.dead&&talkInRange(p,t);}
+function talkReplyLive(p:Player,t:Talk,revision:number){return llm.getMode()==='talk'&&players.get(p.id)===p&&busy.get(p.id)?.talk===t&&t.llmRevision===revision&&!p.dead&&(!t.entity&&!t.interiorNpcId||(!t.entity||talkSpeaker(t)===t.entity)&&conversationActive(p,t.entity))&&talkInRange(p,t);}
 function kindTalk(p:Player,c:Colonist){
  if((c.clan??0)!==(p.clan??0)||!c.person?.llmTalk||!c.person.village)return;
  const m=c.person.llmTalk,day=gameDay();if(m.kindDay===day)return;m.kindDay=day;addTalkOpinion(c,1,'a friendly conversation');
 }
 const typed=new ConversationLimit();
 export async function handleTypedTalk(p:Player,value:unknown){
- const t=busy.get(p.id)?.talk;if(llm.getMode()!=='talk'||!t||t.picks||t.specialId||!['folk','villager'].includes(t.role)||p.dead||!talkInRange(p,t))return;
+ const t=busy.get(p.id)?.talk;if(!t||!canTypeTalk(p,t)||!talkInRange(p,t))return;
+ if(t.typedPending){toast(p,'Wait for their reply before speaking again.');return;}
  if(typeof value!=='string'||!value.trim()||value.length>120||/[\x00-\x1f<>]/.test(value))return;
  const target=t.colonistId??t.mobId??'',limit=typed.take(p,target);
  if(limit==='rate'){toast(p,'Give them a moment before speaking again.');return;}
- if(limit==='walked'){closeTalk(p);toast(p,`${t.name} has work to get back to.`);return;}
- const speaker=t.colonistId?colonists.get(t.colonistId):t.mobId?mobs.get(t.mobId):undefined;if(!speaker)return;
- t.llmActs=false;t.typedWording=false;
- if(limit==='leave'){closeTalk(p);if(!('siteId' in speaker))endLongConversation(speaker,p);toast(p,`${t.name} has work to get back to.`);return;}
+ const speaker=talkSpeaker(t);if(!speaker)return;
+ t.llmActs=false;t.typedWording=false;t.narration=undefined;
  if(instructionAttempt(value)){sendTalk(p,t,'I cannot do that. Use the ordinary choices to ask about village matters.',true);return;}
- sendTalk(p,t,t.lastText??'What would you ask?',true,true);const revision=t.llmRevision!;
+ touchConversation(p);t.typedPending=true;t.typedQuestion=undefined;
+ const history=t.chat?[...t.chat.history,...(t.chat.reply?[{speaker:'player' as const,text:t.chat.question},{speaker:'npc' as const,text:t.chat.reply}]:[])].slice(-8):chatHistory(t,speaker,p);
+ t.chat={history,question:value.trim(),reply:''};t.chatVisible=true;
+ sendTalk(p,t,'',true,true);const revision=t.llmRevision!;
  const intent=await classify(value.trim(),llm,{name:t.name,role:t.role,opinion:!('siteId' in speaker)?speaker.person?.village?.opinion??0:0});if(!talkReplyLive(p,t,revision))return;
  if(!intent){typedTalkFailed(p);return;}
  return withClan(clanOf(p),()=>{
  t.responseAct=intent;
- const respond=(line:string)=>{t.typedWording=true;sendTalk(p,t,line);};
+ const respond=(line:string)=>{t.typedQuestion=value.trim();t.typedWording=true;sendTalk(p,t,line);};
  if(intent==='unclear')respond('What would you like to ask?');
  else if(intent==='goodbye'){closeTalk(p);return;}
  else if(intent==='ask_item')respond('I cannot give you goods or coin. Use the village shops and ordinary choices.');
@@ -706,17 +739,18 @@ export async function handleTypedTalk(p:Player,value:unknown){
    if(c&&m&&m.insultDay!==gameDay()){m.insultDay=gameDay();addTalkOpinion(c,-2,'an unkind word');}
    respond('Mind your tongue. We must still live as neighbours.');
  }else if(intent==='greet'||intent==='small_talk'){
-   if(!('siteId' in speaker))kindTalk(p,speaker);t.llmActs=true;respond('Good day. There is always something to do in the village.');
+   if(!('siteId' in speaker))kindTalk(p,speaker);t.llmActs=false;respond('Good day. There is always something to do in the village.');
  }else{
    const facts=speakerIntent(speaker,p,t.name,t.role,'',intent).facts.filter(Boolean);
    const matches=intent==='family'?facts.filter(x=>/family|sweetheart/.test(x)):intent==='job'?facts.filter(x=>/work as/.test(x)):intent==='rumour'?facts.filter(x=>/colony heard/.test(x)):facts.filter(x=>/work as|season/.test(x));
-   respond(matches.slice(0,2).join(' ')||'I only know what happens around my home. Ask the elder about other places.');
+   respond(matches.slice(0,2).join(' ').replace(/You work as/g,'I work as').replace(/Your family:/g,'My family:').replace(/Your sweetheart is/g,'My sweetheart is')||'I only know what happens around my home. Ask the elder about other places.');
  }
  });
 }
-export function typedTalkFailed(p:Player){const t=busy.get(p.id)?.talk;if(t){t.typedWording=false;sendTalk(p,t,t.lastText??'What would you like to ask?',true);}}
+export function typedTalkFailed(p:Player){const t=busy.get(p.id)?.talk;if(t){t.typedPending=false;t.typedWording=false;const line=t.lastText||'I lost my train of thought. Ask again, or use the choices.';if(t.chatVisible&&t.chat)t.chat.reply=line;sendTalk(p,t,line,true);}}
 
 export function closeTalk(p: Player, extra: { openStockpile?: boolean; openTrade?: { tileX: number; tileY: number } } = {}) {
+  releaseConversation(p);
   const previous=busyOf(p).talk?.mobId;
   if(previous){const speaker=mobs.get(previous);if(speaker)releaseTownSpeaker(speaker);}
   busyOf(p).talk = undefined;
@@ -731,13 +765,20 @@ function sayThen(p: Player, t: Talk, text: string, more: ChoiceRt[] = [], narrat
 }
 
 export function startTalk(p: Player, target: Target) {
-  if(target.mob)holdTownSpeaker(target.mob);
+  releaseConversation(p);
+  if(target.mob||target.colonist||target.interiorNpcId)holdConversation(p,target.mob??target.colonist,target.inside&&target.interiorNpcId?{key:target.inside.key,room:target.interiorRoom!,id:target.interiorNpcId}:undefined);
   const t: Talk = {
-    specialId:target.specialId, role: target.role, name: target.name, siteId: target.site?.id, mobId: target.mob?.id, colonistId: target.colonist?.id,
+    interiorNpcId:target.interiorNpcId,interiorRoom:target.interiorRoom,entity:target.mob??target.colonist, specialId:target.specialId, role: target.role, name: target.name, siteId: target.site?.id, mobId: target.mob?.id, colonistId: target.colonist?.id,
     color: talkColorFor(target.name), choices: [], ...(target.inside ? { inside: target.inside } : {}),
   };
+  const life=lifeOf(p);
+  if(!t.entity&&target.interiorNpcId){
+    const npc=target.specialId??target.interiorNpcId,record=life.conversations?.find(x=>x.npc===npc),cast=target.specialId?SPECIAL_BY_ID.get(target.specialId):undefined;
+    t.virtualSpeaker={virtual:true,id:npc,siteId:target.site?.id,hp:1,role:cast?.title??NPC_ROLE_LABEL[target.role],llmTalk:record?.memory,
+      publicFacts:cast?[`Your name is ${cast.name}; you are ${cast.title}.`,cast.bio]:[],
+      storeMemory(memory){life.conversations=[...(life.conversations??[]).filter(x=>x.npc!==npc),{npc,memory}].slice(-32);}};
+  }
   busyOf(p).talk = t;
-  const life = lifeOf(p);
   if (target.colonist) noteHeroTalk(target.colonist);
   const storyLine=target.specialId?storyOnMeet(p,target.specialId):'';
   if (target.site) life.flags[`met:${target.site.id}`] = gameDay();
@@ -746,6 +787,7 @@ export function startTalk(p: Player, target: Target) {
 
 // Stardew phase 5c: a bed / chest inside an interior, spoken to like an NPC (choices built by interiors.ts).
 export function furnitureTalk(p: Player, name: string, text: string, choices: ChoiceRt[], inside: TalkInside, narration?:Narration) {
+  releaseConversation(p);
   const b = busyOf(p);
   const t: Talk = b.talk?.role === "furniture" && b.talk.name === name ? b.talk : { role: "furniture", name, color: 0x8a5a2b, choices: [], inside };
   t.inside=inside;t.narration=narration;
@@ -789,6 +831,8 @@ export function handleDialogueChoice(p: Player, idx: unknown) {
     toast(p, c.disabled);
     return;
   }
+  t.llmRevision=(t.llmRevision??0)+1;
+  t.chatVisible=false;t.typedQuestion=undefined;t.typedPending=false;touchConversation(p);
   t.llmRevision=(t.llmRevision??0)+1;t.typedWording=false;
   if (c.next) return renderTalk(p, t, c.next);
   const s = siteOf(t);
@@ -1282,7 +1326,6 @@ export function handleInteract(p: Player, m: Record<string, unknown> = {}) {
   if(typeof m.npcId==='string'){
     const target=near.find(t=>t.mob?.id===m.npcId||t.colonist?.id===m.npcId);
     if(!target)return toast(p,'Walk closer to talk to them');
-    if(target.mob)holdTownSpeaker(target.mob);
     return startTalk(p,target);
   }
   if (near.length) {
@@ -1825,7 +1868,7 @@ export function updateHeroLife() {
     if (!b && !second) continue;
     withClan(clanOf(p), () => stepPlayer(p, busyOf(p), second));
   }
-  for (const id of busy.keys()) if (!players.has(id)) busy.delete(id);
+  for (const id of busy.keys()) if (!players.has(id)) {releaseConversation(id);busy.delete(id);}
 }
 
 function stepPlayer(p: Player, b: Busy, second: boolean) {
@@ -1837,7 +1880,7 @@ function stepPlayer(p: Player, b: Busy, second: boolean) {
     b.work = undefined;
     b.resting = false;
   }
-  if (b.talk && second && !talkInRange(p, b.talk)) closeTalk(p);
+  if (b.talk && (((b.talk.entity||b.talk.interiorNpcId)&&!conversationActive(p,b.talk.entity))||second&&!talkInRange(p,b.talk))) closeTalk(p);
   if (b.gather) stepGather(p, b, b.gather);
   if (b.tool) stepTool(p, b, b.tool);
   if (b.work && isMounted(p)) b.work = undefined;

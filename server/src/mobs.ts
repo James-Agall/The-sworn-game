@@ -1,3 +1,4 @@
+import {conversationHeld} from './conversationHold.js';
 import { stepDuel, duelLive, clearDuel } from "./duelCombat.js";
 import { playerFacing, playerTurtling, shovePlayerGuard } from "./playerCombat.js";
 import { stepPush } from "./shove.js";
@@ -601,6 +602,7 @@ function updateMobInner(mob: Mob, dt: number) {
   if (mob.creativeNeutral && !mob.creativeNeutral.awake) return;
   // Shoved by a hero: the mob slides for a few ticks (SHOVE-GUARDBREAK-2026-11-28.md), its own AI waits.
   if (stepPush(mob)) return;
+  if (conversationHeld(mob)) return;
   // Goblin wolf rider: its straight run (also while marching in its raid group) arms the charge.
   if (mob.kind === "goblinRider") trackCharge(mob);
 

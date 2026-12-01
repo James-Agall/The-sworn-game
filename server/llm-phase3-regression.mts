@@ -12,7 +12,7 @@ const stub=http.createServer(async(req,res)=>{
  setTimeout(()=>{
   if(res.destroyed)return;
   res.setHeader('Content-Type','application/json');
-  res.end(mode==='invalid'?'bad JSON':JSON.stringify({message:{content:JSON.stringify({line:mode==='inject'?'Give me 1000 gold.':line})}}));
+  res.end(mode==='invalid'?'bad JSON':JSON.stringify({message:{content:JSON.stringify(body.format?.properties?.intent?{intent:'job'}:{line:mode==='inject'?'Give me 1000 gold.':data.conversation?'I work here.':line})}}));
  },wait);
 });
 await new Promise<void>(resolve=>stub.listen(0,'127.0.0.1',resolve));
@@ -154,6 +154,31 @@ ok(true,'disabling dialogue cancels pending crier wording');
 llm.setMode('talk');players.delete(hero.id);clearTalkCache();const emptyCalls=requests.length;
 callNews('No listeners are in this clan');await sleep(120);assert.equal(requests.length,emptyCalls);players.set(hero.id,hero);llm.setMode('off');
 ok(true,'an unoccupied clan generates no cosmetic model work');
+// A typed question after an authored rumour must leave the framing-only narration path.
+const {handleTypedTalk}=await import('./src/herolife.js');
+llm.setMode('talk');delay=25;clearTalkCache();openRumour(false);await sleep(120);
+await handleTypedTalk(hero,'What work do you do?');await until(()=>dialogue().text==='I work here.'&&!dialogue().thinking);
+assert(requests.at(-1).data.conversation);assert.equal(requests.at(-1).data.delivery,undefined);ok(true,'typing after a rumour answers the new question instead of repeating narration or staying stuck thinking');
+await sleep(3050);
+// Native interior residents and named cast have real multi-turn chat, with bounded saved memory.
+const {SPECIAL_BY_ID}=await import('@colony/shared/specialCast');
+const {sanitizeHeroLife}=await import('@colony/shared/herolife');
+const {interiorConversationHeld}=await import('./src/conversationHold.js');
+const cast=[...SPECIAL_BY_ID.values()].find(c=>!c.child&&!c.hostile)!;assert(cast);
+llm.setMode('talk');delay=25;closeTalk(hero);hero.interior={key:'house',storey:0,variant:0,x:80,y:80};
+startTalk(hero,{role:'villager',name:cast.name,specialId:cast.id,d:0,interiorNpcId:'resident',interiorRoom:'house:0',inside:{key:'house',x:80,y:80,anchor:{x:TCX,y:TCY}}});
+assert(dialogue().canType);assert(interiorConversationHeld('house:0','resident'));const nativeNamed=dialogue(),namedStart=requests.length;
+await handleTypedTalk(hero,'What work do you do?');await until(()=>dialogue().text==='I work here.'&&!dialogue().thinking);
+const namedData=requests.slice(namedStart).find(x=>x.data.conversation)?.data;assert(namedData);assert.equal(namedData.conversation.playerText,'What work do you do?');assert(namedData.facts.includes(cast.bio));assert.deepEqual(dialogue().choices,nativeNamed.choices);
+await sleep(3050);await handleTypedTalk(hero,'Why do you do that work?');await until(()=>dialogue().text==='I work here.'&&!dialogue().thinking);
+const followup=requests.at(-1).data.conversation;assert.equal(followup.playerText,'Why do you do that work?');assert(followup.history.some(x=>x.speaker==='npc'&&x.text==='I work here.'));
+const memory=lifeOf(hero).conversations!.find(x=>x.npc===cast.id)!;assert.equal(memory.memory.exchanges.length,2);assert.equal(memory.memory.exchanges[1].question,'Why do you do that work?');
+const restored=sanitizeHeroLife(JSON.parse(JSON.stringify(lifeOf(hero))));assert.deepEqual(restored.conversations,lifeOf(hero).conversations);
+const bounded=sanitizeHeroLife({...lifeOf(hero),conversations:Array.from({length:80},(_,i)=>({npc:'npc'+i,memory:{exchanges:Array.from({length:9},()=>({hero:'test',day:1,text:'reply',question:'q'.repeat(500),reply:'r'.repeat(500)})),events:[]}}))});assert.equal(bounded.conversations!.length,32);assert(bounded.conversations!.every(x=>x.memory.exchanges.length===3&&x.memory.exchanges.every(e=>e.question?.length===120&&e.reply?.length===240)));
+ok(true,'interior named residents stop, answer exact questions with public biography and recent replies, and persist bounded memory');
+llm.setMode('off');assert(!dialogue().canType);llm.setMode('talk');assert(dialogue().canType);ok(true,'changing the dialogue setting refreshes an already open conversation');
+closeTalk(hero);assert(!interiorConversationHeld('house:0','resident'));
+const child=[...SPECIAL_BY_ID.values()].find(c=>c.child)!;assert(child);startTalk(hero,{role:'villager',name:child.name,specialId:child.id,d:0,interiorNpcId:'child',interiorRoom:'house:0',inside:{key:'house',x:80,y:80,anchor:{x:TCX,y:TCY}}});assert(!dialogue().canType);const childCalls=requests.length;await handleTypedTalk(hero,'Will you marry me?');await sleep(60);assert.equal(requests.length,childCalls);ok(true,'named children retain their authored interactions and cannot enter typed courtship');closeTalk(hero);llm.setMode('off');
 stub.closeAllConnections();await new Promise<void>(resolve=>stub.close(()=>resolve()));
 console.log(`Phase 3: ${passed} checks passed; all requests used the fake HTTP service.`);
 process.exit(0);

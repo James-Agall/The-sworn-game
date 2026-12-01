@@ -1,3 +1,4 @@
+import {interiorConversationHeld} from './conversationHold.js';
 import {buildWorkplaceMap,STATION_PROPS} from '@colony/shared/workplaces';
 import { combatMotion } from "./playerCombat.js";
 import { weddingGuestsAt } from "./romance.js";
@@ -432,12 +433,13 @@ function greetingFor(b: Binding, room: InteriorTemplateId): string {
 }
 
 // One tick of a room: walking, waiting, facing / stopping for heroes, greetings.
-function stepRoom(r: LiveRoom, heroes: { x: number; y: number }[]) {
+function stepRoom(r: LiveRoom, heroes: { x: number; y: number }[], roomKey:string) {
   const phase = dayPhase();
   const step = INTERIOR_NPC_SPEED_TILES * dt;
   for (const b of r.binds) {
     const n = r.npcs.get(b.snap.id);
     if (!n) continue;
+    if(interiorConversationHeld(roomKey,n.id)){n.pose='idle';continue;}
     const g = goalOf(b, phase);
     const cx = Math.round(n.x);
     const cy = Math.round(n.y);
@@ -587,7 +589,7 @@ export function handleInteriorTalk(p:Player,id:unknown){
  const b=v.npcs.find(b=>b.snap.id===id),n=rooms.get(roomKeyOf(p.interior))?.npcs.get(id);if(!b)return;
  const x=n?.x??b.snap.x,y=n?.y??b.snap.y,I=p.interior;if(Math.hypot(px(x)-I.x,px(y)-I.y)>TALK_RANGE_TILES*TILE_SIZE)return toast(p,'Walk closer to speak.');
  const map=v.view.map,solid=interiorSolidGrid(map),hx=I.x/TILE_SIZE-.5,hy=I.y/TILE_SIZE-.5,steps=Math.ceil(Math.hypot(x-hx,y-hy)*6);for(let i=1;i<steps;i++)if(solid[Math.round(hy+(y-hy)*i/steps)*map.w+Math.round(hx+(x-hx)*i/steps)])return toast(p,'Walk around the wall to speak.');
- startTalk(p,{role:b.role,specialId:b.specialId,name:b.name,d:0,site:b.site,colonist:b.colonistId?colonists.get(b.colonistId):undefined,inside:{key:I.key,x:px(x),y:px(y),anchor:{x:I.tx,y:I.ty},tavern:I.templateId==='tavern'}});
+ startTalk(p,{interiorNpcId:b.snap.id,interiorRoom:roomKeyOf(I),role:b.role,specialId:b.specialId,name:b.name,d:0,site:b.site,colonist:b.colonistId?colonists.get(b.colonistId):undefined,inside:{key:I.key,x:px(x),y:px(y),anchor:{x:I.tx,y:I.ty},tavern:I.templateId==='tavern'}});
 }
 // ---- enter / exit ----
 function exteriorDoor(tx:number,ty:number){const fp=placedFootprint(tx,ty);return{x:tx+Math.floor(fp.w/2),y:ty+fp.h};}
@@ -820,7 +822,7 @@ export function updateInteriors() {
     }
     if (r.tick === state.cycleTick) continue;
     r.tick = state.cycleTick;
-    stepRoom(r, ps.map((q) => ({ x: q.interior!.x / TILE_SIZE - 0.5, y: q.interior!.y / TILE_SIZE - 0.5 })));
+    stepRoom(r, ps.map((q) => ({ x: q.interior!.x / TILE_SIZE - 0.5, y: q.interior!.y / TILE_SIZE - 0.5 })),rk);
     if (state.cycleTick % INTERIOR_NPC_SEND_TICKS !== 0) continue;
     const npcs = [...liveOf(r),...companionLive(ps[0]),...followerLive(ps[0])];
     const json = JSON.stringify(npcs);
@@ -880,7 +882,7 @@ export function interiorInteract(p: Player) {
     const d = dist(nx, ny);
     if (d > TALK_RANGE_TILES) continue;
     const c = b.colonistId ? colonists.get(b.colonistId) : undefined;
-    offer(d - TALK_RANGE_TILES, () => startTalk(p, { role: b.role, specialId:b.specialId, name: b.name, d, site: b.site, colonist: c, inside: inside(nx, ny) }));
+    offer(d - TALK_RANGE_TILES, () => startTalk(p, { interiorNpcId:b.snap.id,interiorRoom:roomKeyOf(I),role: b.role, specialId:b.specialId, name: b.name, d, site: b.site, colonist: c, inside: inside(nx, ny) }));
   }
   for(const o of v.view.exploration?.objects??[]){const d=dist(o.x,o.y);if(o.available&&d<=1.65)offer(d,()=>encounterInteract(p,o.x,o.y));}
   for (const q of map.props) {

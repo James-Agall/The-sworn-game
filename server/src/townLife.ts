@@ -1,3 +1,4 @@
+import {conversationHeld} from './conversationHold.js';
 import { TileType, TILE_SIZE, isGateTile } from '@colony/shared/protocol';
 import type { Mob, SiteState } from './types.js';
 import { state, sites, mobs } from './state.js';
@@ -15,7 +16,7 @@ const postedGuards=new WeakSet<Mob>();
 // A sentry beside a gate is watching it, not asking to pass through it.
 export function townGuardAtPost(mob:Mob):boolean { return postedGuards.has(mob)&&!mob.guardianActive; }
 export function releaseTownSpeaker(mob:Mob) { holds.delete(mob); }
-export function townSpeakerHeld(mob:Mob) { return (holds.get(mob)??0)>state.cycleTick; }
+export function townSpeakerHeld(mob:Mob) { return conversationHeld(mob)||(holds.get(mob)??0)>state.cycleTick; }
 export function holdTownSpeaker(mob:Mob) { holds.set(mob,state.cycleTick+20*60); }
 function neighbours(i:number) {
  const x=i%state.WORLD_TILES_X,y=Math.floor(i/state.WORLD_TILES_X);
@@ -68,7 +69,7 @@ export function ensureTownGuardPosts(site:SiteState) {
  site.posts=[...new Set([...route.posts,...site.posts])];
 }
 function follow(mob:Mob,route:number[],dt:number,pause:boolean) {
- if(!route.length)return;
+ if(townSpeakerHeld(mob)||!route.length)return;
  let p=progress.get(mob);
  if(!p||p.route!==route){
   const start=nearest(route,mob.x/TILE_SIZE,mob.y/TILE_SIZE),index=route.indexOf(start);
@@ -76,7 +77,7 @@ function follow(mob:Mob,route:number[],dt:number,pause:boolean) {
   // Initial placement is onto a cached route, so no individual A* search is necessary.
   mob.x=(start%state.WORLD_TILES_X+.5)*TILE_SIZE;mob.y=(Math.floor(start/state.WORLD_TILES_X)+.5)*TILE_SIZE;
  }
- if((holds.get(mob)??0)>state.cycleTick||p.wait>state.cycleTick)return;
+ if(p.wait>state.cycleTick)return;
  const i=route[p.index],x=(i%state.WORLD_TILES_X+.5)*TILE_SIZE,y=(Math.floor(i/state.WORLD_TILES_X)+.5)*TILE_SIZE;
  if(!isWalkableTile(i%state.WORLD_TILES_X,Math.floor(i/state.WORLD_TILES_X)))return;
  const dx=x-mob.x,dy=y-mob.y,d=Math.hypot(dx,dy),step=Math.max(0,mob.speed*.65*dt);
@@ -93,6 +94,7 @@ export function updateTownResident(mob:Mob,dt:number):boolean {
  follow(mob,route,dt,true);return true;
 }
 export function updatePeacefulGuard(mob:Mob,dt:number):boolean {
+ if(conversationHeld(mob))return true;
  postedGuards.delete(mob);
  const s=mob.siteId?sites.get(mob.siteId):undefined;
  if(s?.provoked||mob.guardianActive)progress.delete(mob);

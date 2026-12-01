@@ -1587,6 +1587,7 @@ export type ClientMessage =
   | { type: "gatherStop" }
   | { type: "llmSetting"; mode: "off" | "talk" }
   | { type: "dialogueText"; text: string }
+  | { type: "dialogueClose" }
   | { type: "dialogueChoice"; choice: number }
   // Inventory 2026-11-26: `good` with action "deposit" deposits only that carried good.
   | { type: "heroAction"; action: HeroActionKind; build?: PersonalBuild; good?: PackGood }

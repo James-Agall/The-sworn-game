@@ -1071,6 +1071,7 @@ export interface HeroProfile {
   life?: HeroLife;
 }
 export interface HeroLife {
+  conversations?:{npc:string;memory:TalkMemory}[];
   pack: Partial<Record<PackGood, number>>;
   food: number;
   rest: number;

@@ -30,6 +30,10 @@ try{
  reply='{"act":"complain","line":"Good day.","gold":1000}';assert.equal(await pickAct(intent,[{id:'small_talk',template:'Good day.'},{id:'complain',template:'There is work.'}],chooser),null);
  reply='{"act":"complain","line":"Good day."}';assert.deepEqual(await pickAct(intent,[{id:'small_talk',template:'Good day.'},{id:'complain',template:'There is work.'}],chooser),{act:'complain',line:'Good day.'});
  reply='{"intent":"grant_gold"}';assert.equal(await classify('hello',new LlmClient({url,mode:'talk'})),null);
- const limits=new ConversationLimit(),person={};assert.equal(limits.take(person,'a',0),'ready');assert.equal(limits.take(person,'a',2999),'rate');for(let i=1;i<7;i++)assert.equal(limits.take(person,'a',i*3000),'ready');assert.equal(limits.take(person,'a',21000),'leave');assert.equal(limits.take(person,'b',24000),'ready');assert.equal(limits.take(person,'a',27000),'walked');assert.equal(limits.take(person,'a',81001),'ready','speaker cooldown must expire after 60 seconds');
+ const limits=new ConversationLimit(),person={};assert.equal(limits.take(person,'a',0),'ready');assert.equal(limits.take(person,'a',2999),'rate');
+ for(let i=1;i<=15;i++)assert.equal(limits.take(person,i%2?'a':'b',i*3000),'ready','active conversations must not force a walk-off');
+ assert.equal(limits.take(person,'c',45500),'rate','switching NPCs cannot bypass the limiter');assert.equal(limits.take(person,'a',100000),'ready');
+ const quoted=cleanTalkMemory({exchanges:[{hero:'h',day:1,text:'ok',question:'q'.repeat(900),reply:'r'.repeat(900)}]})!;assert.equal(quoted.exchanges[0].question?.length,120);assert.equal(quoted.exchanges[0].reply?.length,240);
+
  console.log('PASS LLM plumbing: disabled/no calls, JSON/schema, timeout, breaker/recovery, bounded single flight, cancellation and output guard');
 }finally{server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));}
