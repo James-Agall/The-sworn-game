@@ -1,4 +1,4 @@
-> 1 December 2026 integration: see [INTEGRATION-2026-12-01.md](INTEGRATION-2026-12-01.md). Combat branches, region content, failing-suite repairs and existing complete-sprite/art queue are integrated. James has explicitly authorized deployment after final checks. Older live/revision and no-deploy notes below are historical.
+> 1 December 2026 integration: see [INTEGRATION-2026-12-01.md](INTEGRATION-2026-12-01.md). Combat branches, region content, failing-suite repairs and existing complete-sprite/art queue are integrated. Live deployment completed as 04465e98 after targeted checks, type checks, build and 35/35 smoke checks; see the integration note for backup and receipt. Older live/revision and no-deploy notes below are historical.
 
 # The Sworn Game: handover for ChatGPT/Codex (2026-12-01)
 

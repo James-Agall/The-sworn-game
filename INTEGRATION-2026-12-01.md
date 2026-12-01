@@ -33,7 +33,11 @@ Two early concurrently started test runners collided while allocating private po
 
 ## Deployment and follow-up
 
-Deploy the committed tree through a prepared frozen release: build first, validate current live process IDs, gracefully stop, copy all disk saves, retain the old release, install the prepared release and verify both services and served art. Preserve save locations and keep test hooks disabled. No destructive live.sh rebuild. Record exact revision and backup path in the external deployment receipt.
+Deployed **04465e98** to http://localhost:5173/ on 1 December 2026. Previous live build and all 36 disk-save files are retained at `/home/james/colony2d-backups/20261201-04465e98-095723-retry`. Both services, all six atlas sheets and required assets respond successfully. Complete hero sprites remain selected; rigAllowed is false.
+
+Used a prepared frozen release: build first, validate current live process IDs, gracefully stop, copy all disk saves, retain the old release, install the prepared release and verify both services and served art. Preserve save locations and keep test hooks disabled. No destructive live.sh rebuild. Exact revision and backup path are recorded in `~/colony2d-live/deployment-result.json` and the desktop output `outputs/live-deployment.json`.
+
+The first installation attempt detected an older atlas copied from the main checkout and automatically rolled back. Rebuilt all 5,019 atlas entries, retained the initial save backup, and deployed successfully on retry. The six packed image hashes match the previously verified live artwork. Future prepared builds regenerate the atlas before building.
 
 Start a NEW game for the additional generated bosses/sites; this is not an old-save migration. Future farming chains, fervour, terrain modifiers, squads, feints and other parked work remain parked.
 
