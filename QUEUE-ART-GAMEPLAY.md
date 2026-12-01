@@ -1,6 +1,6 @@
 # Art and gameplay queue — completed 1 December 2026
 
-Completed in the isolated paper-doll checkout. No live deployment or push.
+Completed in the paper-doll checkout and subsequently deployed live with James’s explicit authorization on 1 December 2026. See DEPLOYMENT-2026-12-01.md. No Git push.
 
 - Hero remains complete painted sprites: 600 atlas sets, 7,584 frames; four matched outfits, 18 equipment choices, foot and five horse coats. Rig remains prohibited. See docs/paper-doll/HERO-SPRITES.md.
 - Delivered 176 new/replacement runtime PNGs, including 13 dedicated building exteriors, resource icons, workstations, bridges, crops, festival props, cave creatures and status art. Sources, built-in generation prompts and slicing maps: art-sources/world-completion/. Reproduction: node scripts/world-art-intake.mjs.
