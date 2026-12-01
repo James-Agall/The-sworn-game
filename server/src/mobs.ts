@@ -28,7 +28,7 @@ import {
   TROLL_REGEN_PER_TICK, VHORRUN_WITHDRAW_TARGET_HP, VHORRUN_WITHDRAW_TICKS, clampWorldSize,
 } from "./constants.js";
 import {
-  attackerSlots, colonists, gates, mobs, mobsAttackingThisTick, mobsWithoutRoute, players, state, tileOwner,
+  attackerSlots, colonists, gates, mobs, mobsAttackingThisTick, mobsWithoutRoute, players, state, tileOwner, sites,
 } from "./state.js";
 import { tileIndicesOfAny, tileTypesWhere } from "./chunks.js";
 import { inBounds, isHostileOwner, ownerAt, resourceKey, tileIndex, tileOfPixel, tileToPixelCenter, dayTicksFor } from "./tiles.js";
@@ -584,6 +584,17 @@ export function startVhorrunWithdraw(mob: Mob, from: { x: number; y: number }) {
 }
 
 export function updateMob(mob: Mob, dt: number) {
+  const previousHostile = state.hostileMover, previousOwner = state.moverOwner;
+  state.hostileMover = true;
+  state.moverOwner = mob.siteId ? (sites.get(mob.siteId)?.num ?? 0) : 0;
+  try {
+    return updateMobInner(mob, dt);
+  } finally {
+    state.hostileMover = previousHostile;
+    state.moverOwner = previousOwner;
+  }
+}
+function updateMobInner(mob: Mob, dt: number) {
   if (mob.isDeserter && !mob.deserterActive) return;
   if (isDormantGuardian(mob)) return;
   // Creative mode: a neutral unit stands until woken (hit, or "allow attacking neutrals" with fight back on).

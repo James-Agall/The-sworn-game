@@ -144,7 +144,7 @@ function connect(port) {
       setTimeout(() => reject(new Error("timeout waiting for message")), ms);
     });
   c.hook = (op, data = {}) => {
-    const p = c.wait((m) => m.type === "testHookResult" && m.op === op, 120000);
+    const p = c.wait((m) => m.type === "testHookResult" && m.op === op, 120000).catch(e=>{throw Error(`${op}: ${e.message}`)});
     c.send({ type: "testHook", op, ...data });
     return p;
   };
@@ -178,7 +178,7 @@ async function waitGoal(c, pred, ms = 8000) {
   return st;
 }
 
-function checkWorld(c, st, label) {
+async function checkWorld(c, st, label) {
   const W = c.W();
   const cr = c.welcome.castleRuin;
   result(!!cr, `${label}: welcome.castleRuin is set (${JSON.stringify(cr)})`);
@@ -190,7 +190,9 @@ function checkWorld(c, st, label) {
   for (let ry = 0; ry < 9; ry++) {
     for (let rx = 0; rx < 9; rx++) {
       const ch = CASTLE_RUIN_LAYOUT[ry][rx];
-      const want = LAYOUT_TILE[ch] ?? T.Empty;
+      let want = LAYOUT_TILE[ch] ?? T.Empty;
+      const decoration=new Map([['-3,-2',185],['3,-2',185],['-2,2',182],['2,2',183],['-2,-2',184],['2,-3',184]]);
+      if(W>=128&&want===T.Empty)want=decoration.get(`${rx-R},${ry-R}`)??want;
       if (c.tileAt(cr.x + rx - R, cr.y + ry - R) !== want) mismatches++;
     }
   }
@@ -209,7 +211,14 @@ function checkWorld(c, st, label) {
       wl.maxHp === Math.round(MOB_BASE.ogre.maxHp * 4.5) && wl.hp === wl.maxHp && wl.damage === MOB_BASE.ogre.damage * 2,
       `${label}: Warlord stats 4.5x hp / 2x damage (${wl.maxHp} hp, ${wl.damage} dmg)`
     );
+    // Cold entities become snapshot-visible when the hero approaches their chunk.
+    const original={x:c.me().x,y:c.me().y};
+    await c.hook('teleportPlayer',{x:wl.x,y:wl.y+6*TILE});
+    c.send({type:'setView',x:wl.x/TILE,y:wl.y/TILE,halfW:10,halfH:10,strategy:true});
+    const snapshotDeadline=Date.now()+3000;
+    while(!c.snap.mobs.some(m=>m.id===wl.id)&&Date.now()<snapshotDeadline)await c.nextSnap();
     const snapWl = c.snap.mobs.find((m) => m.id === wl.id);
+    await c.hook('teleportPlayer',original);
     result(snapWl?.boss === "warlord", `${label}: snapshot carries boss "warlord" for it`);
   }
   const guards = st.mobs.filter((m) => m.siteKind === "castleRuin" && !m.boss);
@@ -268,7 +277,8 @@ try {
     for (let w = 0; w < 3; w++) {
       if (w > 0) await restart(c);
       const st = await c.hook("goalState");
-      checkWorld(c, st, `A ${size}x${size} world ${w + 1}`);
+      if(size>=128){const forts=(await c.hook('sitesState')).sites;result(['bandit','orc'].every(f=>forts.some(s=>s.faction===f)),`A ${size}: generated bandit and orc sites for strife`);}
+      await checkWorld(c, st, `A ${size}x${size} world ${w + 1}`);
       if (w === 0) {
         result(c.snap.goal?.index === 0 && c.snap.goal?.title === GOAL_TITLES[0] && c.snap.goal?.total === GOAL_TITLES.length,
           `A ${size}: fresh world starts on goal 1/${GOAL_TITLES.length} "${c.snap.goal?.title}"`);
@@ -276,13 +286,14 @@ try {
       }
     }
     const start = await c.hook("goalState");
-    const before = c.snap.mobs.filter((m) => start.mobs.some((s) => s.id === m.id)).map((m) => ({ id: m.id, x: m.x, y: m.y }));
+    const before = start.mobs.map((m) => ({ id: m.id, x: m.x, y: m.y }));
     await sleep(2000);
+    const afterDormant=await c.hook("goalState");
     const moved = before.filter((b) => {
-      const now = c.snap.mobs.find((m) => m.id === b.id);
+      const now = afterDormant.mobs.find((m) => m.id === b.id);
       return !now || Math.hypot(now.x - b.x, now.y - b.y) > 0.01;
     });
-    result(moved.length === 0, `A ${size}: Castle Ruin + mini-boss mobs stay put while dormant (moved ${moved.length}/${before.length})`);
+    result(before.length > 0 && moved.length === 0, `A ${size}: Castle Ruin + mini-boss mobs stay put while dormant (moved ${moved.length}/${before.length})`);
 
     if (i > 0) {
       c.ws.close();
@@ -434,6 +445,7 @@ try {
   }
 } catch (err) {
   result(false, `threw: ${err.stack}`);
+  for(const s of servers)console.log(s.log.slice(-10000));
 } finally {
   for (const s of servers) killServer(s);
 }

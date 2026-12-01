@@ -111,6 +111,7 @@ for(const tile of [12,13,16,26,103]){
  send({type:'stockWithdraw',good:'wood',amount:-100});l=await sync();result(l.life.pack.wood===40,'Reject negative withdrawal');
  // Existing local chest transfer still works alongside shared storage.
  await life({pack:{wood:2}});send({type:'interiorUse',x:ch.x,y:ch.y});await sync();
+ const privateChoice=c.dialogue.dialogue.choices.findIndex(q=>q.label.startsWith('Use the hall chest'));if(privateChoice>=0){send({type:'dialogueChoice',choice:privateChoice});await sync();}
  const store=c.dialogue.dialogue.choices.findIndex(q=>q.label.startsWith('Store everything'));
  send({type:'dialogueChoice',choice:store});await sync();
  result((await ins()).chests.some(([k,v])=>v.wood>=2),'Local chest goods preserved separately');

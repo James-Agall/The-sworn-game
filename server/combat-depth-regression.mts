@@ -239,7 +239,7 @@ checked++;
 // ---------- 11. encounter composition mixes roles ----------
 {
   const rolesOf = (k: 'camp' | 'cave' | 'ruin') => new Set(encounterEnemies(k).map(x => ENEMY_ROLE[x]));
-  assert.equal(encounterEnemies('camp').length, 6); assert.equal(encounterEnemies('cave').length, 12); assert.equal(encounterEnemies('ruin').length, 12);
+  assert.equal(encounterEnemies('camp').length, 10); assert.equal(encounterEnemies('cave').length, 12); assert.equal(encounterEnemies('ruin').length, 12);
   for (const r of ['grunt', 'archer', 'brute']) assert(rolesOf('camp').has(r as any), 'camp has ' + r);
   for (const r of ['flanker', 'shielded']) assert(rolesOf('cave').has(r as any), 'cave has ' + r);
   for (const r of ['shielded', 'flanker', 'brute']) assert(rolesOf('ruin').has(r as any), 'ruin has ' + r);

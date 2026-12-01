@@ -1,3 +1,4 @@
+import {townGuardAtPost} from './townLife.js';
 import {watchInfoFor} from './watch.js';
 import {replenishHuntingGrounds} from './wildlife.js';
 import {watchLevel} from '@colony/shared/watch';
@@ -517,7 +518,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
           nearestUnit: [...Array.from(players.values(), (p) => ({ who: "player", x: p.x, y: p.y, dead: p.dead })), ...Array.from(colonists.values(), (u) => ({ who: u.kind, x: u.x, y: u.y, dead: u.hp <= 0 }))]
             .filter((u) => !u.dead).map((u) => ({ who: u.who, d: Math.round(Math.max(Math.abs(u.x / TILE_SIZE - st.keepX), Math.abs(u.y / TILE_SIZE - st.keepY))) }))
             .sort((a, b) => a.d - b.d)[0] ?? null,
-          alive: members.map((m) => ({ id: m.id, kind: m.kind, x: m.x, y: m.y, hp: m.hp, maxHp: m.maxHp, active: m.guardianActive, postX: m.postX, postY: m.postY, target: m.targetType })),
+          alive: members.map((m) => ({ id: m.id, kind: m.kind, x: m.x, y: m.y, hp: m.hp, maxHp: m.maxHp, active: m.guardianActive, holdingPost:townGuardAtPost(m), postX: m.postX, postY: m.postY, target: m.targetType })),
         };
       }),
       grounds: state.siteGrounds.reduce((n, v) => n + v, 0),
@@ -1073,7 +1074,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
       castleRuinCenter: state.castleRuinCenter,
       nightsSurvived: nightsSurvived(),
       stock: { ...state.stock },
-      mobs: Array.from(mobs.values())
+      mobs: [...mobs.values(),...parkedMobs.values()]
         .filter((m) => m.boss || m.siteKind === "castleRuin" || m.siteKind === "miniBoss")
         .map((m) => ({
           id: m.id, kind: m.kind, x: m.x, y: m.y, hp: m.hp, maxHp: m.maxHp, damage: m.damage, boss: m.boss ?? null,

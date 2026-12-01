@@ -5,7 +5,7 @@
 //     inside one of your own buildings): one garden produce (best grade first) + the dish's other goods -> one dish of
 //     the produce's grade, into the clan's stores.
 //   - eating: one dish (best grade first) -> the hero's meal buff of that kind and grade (replaces a weaker or older one).
-//   - buffs (HeroLife.meals, saved with the hero): stamina (max + regen, herolife.ts), warmth (no winter exposure,
+//   - buffs (HeroLife.meals, saved with the hero): combat stamina (max + regen, playerCombat.ts), warmth (no winter exposure,
 //     winter.ts), work (the clan's colonists work faster: progression.ts workSpeed, work.ts, colonists.ts builders).
 import { TileType, type BuildingInfo } from "@colony/shared/protocol";
 import { ENERGY_MAX } from "@colony/shared/herolife";
@@ -34,21 +34,16 @@ const HEARTH_TILES = new Map<TileType, string>([
 // ---- buffs ----
 const meal = (life: HeroLife | undefined, kind: MealBuffState["kind"]) => life?.meals?.find((m) => m.kind === kind);
 
-export function energyMaxOf(life: HeroLife): number {
-  const m = meal(life, "stamina");
-  return ENERGY_MAX + (m ? MEAL.staminaMax[m.grade - 1] : 0);
-}
-// Once a second (herolife.ts stepNeeds): counts the buffs down, drops the spent ones; returns the stamina regained.
+// Tool energy is separate from combat stamina. Meals no longer increase the tool meter.
+export function energyMaxOf(_life: HeroLife): number { return ENERGY_MAX; }
+// Once per second: expire buffs. Combat regeneration reads the active meal directly.
 export function tickMeals(life: HeroLife): number {
-  if (!life.meals?.length) return 0;
-  const m = meal(life, "stamina");
-  const regen = m ? MEAL.staminaRegen[m.grade - 1] : 0;
-  for (const b of life.meals) b.left--;
-  workTick = -1;
-  life.meals = life.meals.filter((b) => b.left > 0);
-  if (!life.meals.length) delete life.meals;
-  if (life.energy !== undefined) life.energy = Math.min(life.energy, energyMaxOf(life));
-  return regen;
+  if(!life.meals?.length)return 0;
+  for(const b of life.meals)b.left--;
+  workTick=-1;life.meals=life.meals.filter(b=>b.left>0);
+  if(!life.meals.length)delete life.meals;
+  if(life.energy!==undefined)life.energy=Math.min(life.energy,ENERGY_MAX);
+  return 0;
 }
 // Winter (winter.ts): a warmed hero is never out in the cold.
 export function heroMealWarm(p: Player): boolean {

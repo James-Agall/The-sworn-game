@@ -71,7 +71,7 @@ const center = (t) => ({ x: t.x * TILE + TILE / 2, y: t.y * TILE + TILE / 2 });
 const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
 const same = (p, q) => p.x === q.x && p.y === q.y;
 const adj8 = (p, q) => Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) <= 1;
-const setTile = (t, tile) => a.send({ type: "setTile", tileX: t.x, tileY: t.y, tile });
+const setTile = (t, tile) => {if(tile===T.ChurchPost)a.send({type:'testHook',op:'peopleState',spawn:2});a.send({ type: "setTile", tileX: t.x, tileY: t.y, tile });};
 const waitFor = async (pred, ms) => {
   const deadline = Date.now() + ms;
   while (!pred() && Date.now() < deadline) await sleep(50);
@@ -176,7 +176,8 @@ await a.nextSnap();
 result(priests().length === 0 && bishops().length === 0, `C: Church demolished after ~2s (< 10s tend) -> priest dismissed (${priests().length} priests, ${bishops().length} bishops)`);
 {
   const before = a.snap.tools;
-  setTile(s2, T.WardStone);
+  if(tileAt(s2.x,s2.y)===2)a.send({type:'testHook',op:'setTileRaw',tx:s2.x,ty:s2.y,tile:0});
+setTile(s2, T.WardStone);
   await sleep(500);
   result(tileAt(s2.x, s2.y) === T.Empty && a.snap.tools === before, `C: S2 refused while no Church stands`);
 }
@@ -199,6 +200,7 @@ await a.nextSnap();
   const ps = priests();
   result(ps.length === 1, `D: Church rebuilt -> ${ps.length} priest`);
 }
+if(tileAt(s2.x,s2.y)===2)a.send({type:'testHook',op:'setTileRaw',tx:s2.x,ty:s2.y,tile:0});
 setTile(s2, T.WardStone);
 await sleep(500);
 result(tileAt(s2.x, s2.y) === T.WardStone && priests().length === 1 && bishops().length === 2,

@@ -1,3 +1,4 @@
+import {MEAL} from '@colony/shared/cooking';
 // Combat depth Phase B (COMBAT-DEPTH-2026-11-27.md): stamina, exhaustion, miss recovery, weapon identity tables, the kite counter (rush)
 // and the death cost. In-process, like combat-depth-regression.mts.
 import assert from 'node:assert/strict';
@@ -8,7 +9,7 @@ import { state, players, mobs, wildlife, gates, colonists } from './src/state.js
 import { markTileRegistryStale } from './src/chunks.js';
 import { heroProfileOf, recomputeHeroProfile } from './src/heroes.js';
 import { createRaidMob } from './src/raids.js';
-import { handleCombatInput, stepPlayerCombat, playerCombatLive, defendPlayer, resetPlayerCombat, playerStamina, queuePlayerAttack, WOUNDED_TICKS } from './src/playerCombat.js';
+import { handleCombatInput, stepPlayerCombat, playerCombatLive, defendPlayer, resetPlayerCombat, playerStamina, spendPlayerStamina, queuePlayerAttack, WOUNDED_TICKS } from './src/playerCombat.js';
 import { stepDuel, duelLive, resetDuels, enemyGuardMultiplier } from './src/duelCombat.js';
 import { onHeroDeath, DEATH_PACK_LOSS } from './src/people.js';
 import { lifeOf } from './src/herolife.js';
@@ -145,4 +146,11 @@ checked++;
   reset(); defendPlayer(p, 5, { x: 540, y: 512 }); const { playerInCombat } = await import('./src/playerCombat.js'); assert(playerInCombat(p), 'struck hero is in combat'); tick(120); assert(!playerInCombat(p), 'and out of it a few seconds later');
 }
 checked++;
+// A Good meal increases combat breath and its regeneration, never tool energy.
+reset();const mealLife=lifeOf(p);mealLife.energy=37;mealLife.meals=[{kind:'stamina',grade:2,left:60}];
+tick(1);assert.equal(playerStamina(p)?.max,COMBAT_STAMINA.max+MEAL.staminaMax[1]);
+assert(spendPlayerStamina(p,60));const spent=stam();tick(COMBAT_STAMINA.regenDelay+20);
+const expected=spent+(COMBAT_STAMINA.regenPerTick+MEAL.staminaRegen[1]/20)*21;
+assert(Math.abs(stam()-expected)<.11,'meal regeneration is applied to combat stamina');assert.equal(mealLife.energy,37);
+mealLife.meals[0].left=0;tick(1);assert.equal(playerStamina(p)?.max??COMBAT_STAMINA.max,COMBAT_STAMINA.max);delete mealLife.meals;checked++;
 console.log(`PASS ${checked} stamina / weapon / kite-counter / death-cost scenarios`);

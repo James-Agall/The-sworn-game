@@ -200,6 +200,7 @@ result(p.state === "sown" && p.growTicksTotal === expectedTicks(K.FARM_GROW_TICK
 let tick = await ff(0);
 await ff(DAY - (tick % DAY));
 await hook("setStock", { stock: { meat: 0 } });
+await snaps(2);
 // Village life: free villagers idle about here; the 2x2 block must have nobody standing on it, so take the first
 // clear, unoccupied block near the player (the clock is paused: nobody moves meanwhile).
 {
@@ -215,6 +216,8 @@ await hook("setStock", { stock: { meat: 0 } });
         }
       }
 }
+// Finding a vacant 2x2 plot can put it beyond the old fixed hero position.
+await hook("teleportPlayer",{x:(pasture.x-.5)*TILE,y:(pasture.y+.5)*TILE});
 let pastureOk = await place(pasture.x, pasture.y, T.Pasture);
 for (let i = 0; i < 5 && !pastureOk; i++) {
   await ff(20);

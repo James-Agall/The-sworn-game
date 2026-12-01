@@ -50,12 +50,13 @@ try{
  hs=await a.act({type:'equipItem',itemId:axe.id,slot:'weapon'});assert.equal(hs.profile.equipment.weapon.kind,'axe');assert.equal(hs.cooldownTicks,Math.round(unarmed.cooldownTicks*1.25));
  await a.act({type:'equipItem',itemId:shield.id,slot:'offhand'});
  await until(()=>{const v=b.snap.players.find(p=>p.id===a.welcome.id)?.visual;return v?.weapon==='axe'&&v?.shieldTier===3&&v?.helmTier===1&&v?.armour===2;},'remote gear tiers');
- for(const [relicId,slot] of [['vhorrunStride','legs'],['abbeyEmberstaff','weapon']]){const item=(await a.hook('grantRelic',{relicId})).item;const before=JSON.stringify((await a.hook('heroState')).profile);hs=await a.act({type:'equipItem',itemId:item.id,slot});assert.equal(JSON.stringify(hs.profile),before);}
+ const greaves=(await a.hook('grantRelic',{relicId:'vhorrunStride'})).item;hs=await a.act({type:'equipItem',itemId:greaves.id,slot:'legs'});assert.equal(hs.profile.equipment.legs.id,greaves.id);await a.act({type:'unequipItem',slot:'legs'});
+ for(const [relicId,slot] of [['abbeyEmberstaff','weapon']]){const item=(await a.hook('grantRelic',{relicId})).item;const before=JSON.stringify((await a.hook('heroState')).profile);hs=await a.act({type:'equipItem',itemId:item.id,slot});assert.equal(JSON.stringify(hs.profile),before);}
  console.log('PASS armoury stock, four gear slots, bow/shield refusal in both orders, axe cooldown, remote gear');
  // Exercise actual combat damage, not just an item label.
  const tc=a.snap.townCenters[0],dummy=await a.hook('spawnMob',{kind:'troll',tx:tc.x-8,ty:tc.y+6});
  await until(()=>a.snap.mobs.some(m=>m.id===dummy.id),'dummy');const mob=a.snap.mobs.find(m=>m.id===dummy.id);
- await a.hook('teleportPlayer',{x:mob.x,y:mob.y});await a.act({type:'attack'});
+ await a.hook('teleportPlayer',{x:mob.x,y:mob.y});await a.hook('ignorePlayers',{value:true});await a.act({type:'attack'});await a.hook('fastForward',{ticks:30});
  hs=await a.hook('heroState');const hit=hs.events.filter(e=>e.type==='hit'&&e.detail===dummy.id).at(-1);
  assert.ok(hit);assert.ok(Math.abs(hit.amount-15*1.25*hs.profile.stats.damageMult)<1e-6);
  await a.hook('damageMob',{mobId:dummy.id,amount:1e7});

@@ -1,3 +1,4 @@
+import { townGuardAtPost } from './townLife.js';
 import {companionDowned} from "./companions.js";
 import { crierAnnounce, crierNoteLoss } from "./crier.js";
 import {followerKnockedOut} from "./followers.js";
@@ -642,7 +643,7 @@ export function friendlyNearGate(cx: number, cy: number, owner = 0): boolean {
   const grid = gateGrid;
   // Forts phase A: an NPC gate opens for its own site's awake mobs only.
   if (owner !== 0) {
-    const mobHit = (m: Mob) => (m.x - cx) ** 2 + (m.y - cy) ** 2 <= r2 && siteNumber(m.siteId) === owner;
+    const mobHit = (m: Mob) => (m.x - cx) ** 2 + (m.y - cy) ** 2 <= r2 && siteNumber(m.siteId) === owner && !townGuardAtPost(m);
     if (grid ? anyNear(grid.mobs, cx, cy, mobHit) : Array.from(mobs.values()).some(mobHit)) return true;
     // Forts phase C: a neutral settlement's gate also opens for players / colonists by day.
     if (!siteGateWelcomes(owner)) return false;

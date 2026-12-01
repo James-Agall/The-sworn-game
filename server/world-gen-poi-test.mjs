@@ -17,7 +17,8 @@
 // resets the world for every connected client. Select sections with ONLY=A,B,... (default all).
 import WebSocket from "ws";
 
-const PORT = process.env.PORT ?? 8080;
+const PORT = Number(process.env.PORT);
+if(!PORT||PORT===8080)throw Error('Run through the private-port test runner');
 const ONLY = new Set((process.env.ONLY ?? "A,B,C,D,E,F,G").split(","));
 const t0 = Date.now();
 const el = () => ((Date.now() - t0) / 1000).toFixed(1) + "s";
@@ -482,7 +483,7 @@ if (ONLY.has("E")) {
       if (tries) await sleep(1200);
       hpBefore = new Map(a.snap.mobs.map((m) => [m.id, m.hp]));
       a.send({ type: "attack" });
-      await a.nextSnap();
+      await a.hook("fastForward",{ticks:12});
       await a.nextSnap();
       hit = a.snap.mobs.filter((m) => (hpBefore.get(m.id) ?? m.hp) > m.hp);
       if (hasShaman) break;

@@ -11,6 +11,9 @@ const progress=new WeakMap<Mob,{route:number[];index:number;wait:number}>();
 const holds=new WeakMap<Mob,number>();
 const prepared=new WeakSet<SiteState>();
 const guardSlots=new WeakMap<Mob,{site:SiteState;index:number}>();
+const postedGuards=new WeakSet<Mob>();
+// A sentry beside a gate is watching it, not asking to pass through it.
+export function townGuardAtPost(mob:Mob):boolean { return postedGuards.has(mob)&&!mob.guardianActive; }
 export function releaseTownSpeaker(mob:Mob) { holds.delete(mob); }
 export function townSpeakerHeld(mob:Mob) { return (holds.get(mob)??0)>state.cycleTick; }
 export function holdTownSpeaker(mob:Mob) { holds.set(mob,state.cycleTick+20*60); }
@@ -90,6 +93,7 @@ export function updateTownResident(mob:Mob,dt:number):boolean {
  follow(mob,route,dt,true);return true;
 }
 export function updatePeacefulGuard(mob:Mob,dt:number):boolean {
+ postedGuards.delete(mob);
  const s=mob.siteId?sites.get(mob.siteId):undefined;
  if(s?.provoked||mob.guardianActive)progress.delete(mob);
  if(!s||s.faction!=='human'||s.captured||s.cleared||s.provoked||mob.guardianActive||mob.siteWorker)return false;
@@ -99,6 +103,7 @@ export function updatePeacefulGuard(mob:Mob,dt:number):boolean {
  if(index>=0&&(s!==cached?.site||index!==cached?.index))guardSlots.set(mob,{site:s,index});
  if(index<0)return false;
  if(index<r.posts.length){
+  postedGuards.add(mob);
   const i=r.posts[index];mob.x=(i%state.WORLD_TILES_X+.5)*TILE_SIZE;mob.y=(Math.floor(i/state.WORLD_TILES_X)+.5)*TILE_SIZE;
   mob.targetType=null;mob.targetId=null;mob.path.length=0;return true;
  }

@@ -168,6 +168,8 @@ body.interior-mode #colony-header {display:none;}
 body.adventure-mode #hero-bar {display:grid!important;}
 #hero-bar #hb-name {grid-column:1/-1;}
 #hero-bar > .hb-meter,#hero-bar .hl-needs,#hb-attack,#hb-interact {display:none!important;}
+/* Combat stamina stays visible below the illustrated needs. */
+#hero-bar > .hb-meter.stam {display:block!important;grid-column:1/-1;grid-row:4;height:8px;margin-top:4px;border:1px solid #715b36;background:#352c24;overflow:hidden;}
 #hero-vitals {grid-row:2;grid-column:1;gap:5px;}
 #hero-bar #hl-status {grid-row:3;grid-column:1/-1;}
 #hero-bar .hb-keys {grid-row:2;grid-column:2;display:block;align-self:center;}

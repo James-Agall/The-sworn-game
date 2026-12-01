@@ -104,7 +104,7 @@ export const TOPICS: GuideTopic[] = [
     id: "hero",
     title: "The hero",
     blurb: "Moving, fighting, the hotbar, spells, levels, gear, needs and skills.",
-    bindings: ["move", "interact", "enter", "dialogue", "aim", "light", "heavy", "guard", "parry", "dodge", "attackbtn", "tool", "usetool", "wield", "cycleweapon", "toolwheel", "spellkey", "spellf", "spelltarget", "spellcancel", "herosheet", "clickhero", "journal", "craft", "dismount", "pickup"],
+    bindings: ["move", "interact", "enter", "dialogue", "aim", "light", "heavy", "guard", "parry", "shove", "dodge", "attackbtn", "tool", "usetool", "wield", "cycleweapon", "toolwheel", "spellkey", "spellf", "spelltarget", "spellcancel", "herosheet", "clickhero", "journal", "craft", "dismount", "pickup"],
     sections: [
       {
         heading: "Fighting",

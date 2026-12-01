@@ -1,7 +1,8 @@
+import { MEAL } from '@colony/shared/cooking';
 import { attackSpec, combatWeapon, facingPoint, COMBAT_BUFFER_TICKS, COMBAT_CHARGE_TICKS, COMBAT_MAX_CHARGE_TICKS,
   COMBAT_DODGE_TICKS, COMBAT_DODGE_COOLDOWN, COMBAT_DODGE_IFRAME_TICKS, COMBAT_STAMINA, WEAPON_RULES, combatStaminaCost, type CombatLive, type CombatStrike, type ShoveKind, type ShoveResult } from '@colony/shared/combatRules';
 import { SHOVE_RULES, ENEMY_SHOVE_RULES } from '@colony/shared/enemyCombat';
-import { PLAYER_SPEED, TILE_SIZE, type ClientMessage } from '@colony/shared/protocol';
+import { PLAYER_SPEED, TILE_SIZE, TICK_RATE, type ClientMessage } from '@colony/shared/protocol';
 import type { Player } from './types.js';
 import { state } from './state.js';
 import { heroProfileOf } from './heroes.js';
@@ -33,12 +34,13 @@ const position=(p:Player)=>p.interior??p;
 const weaponId=(p:Player)=>heroProfileOf(p).equipment.weapon?.id??'unarmed';
 export const WOUNDED_TICKS=1800;
 const wounded=(p:Player)=>(p.woundedUntil??0)>state.cycleTick;
-const maxStam=(p:Player)=>COMBAT_STAMINA.max*(wounded(p)?COMBAT_STAMINA.woundedMaxMult:1);
+const staminaMeal=(p:Player)=>heroProfileOf(p).life?.meals?.find(m=>m.kind==='stamina'&&m.left>0);
+const maxStam=(p:Player,meal=staminaMeal(p))=>(COMBAT_STAMINA.max+(meal?MEAL.staminaMax[meal.grade-1]:0))*(wounded(p)?COMBAT_STAMINA.woundedMaxMult:1);
 function spend(p:Player,s:Runtime,n:number){s.stam=Math.max(0,Math.min(maxStam(p),s.stam)-n);s.stamPause=clock()+COMBAT_STAMINA.regenDelay;if(s.stam<=0)s.exhausted=true;}
 // Hero stamina for the snapshot (undefined when full and rested: the client treats missing as full).
 export function playerStamina(p:Player):{cur:number;max:number;exhausted?:boolean;wounded?:boolean}|undefined{
-  const s=runtime.get(p),max=maxStam(p);if(!s||p.dead)return;
-  if(s.stam>=max-.01&&!s.exhausted&&!wounded(p))return;
+  if(p.dead)return;const s=get(p),max=maxStam(p);
+  if(s.stam>=max-.01&&!s.exhausted&&!wounded(p)&&max===COMBAT_STAMINA.max)return;
   return{cur:Math.round(s.stam*10)/10,max:Math.round(max),...(s.exhausted?{exhausted:true}:{}),...(wounded(p)?{wounded:true}:{})};
 }
 // True while the hero was struck in the last few seconds (healing is weaker mid-fight).
@@ -144,11 +146,12 @@ export function stepPlayerCombat(p:Player){
   s.velocityX=(at.x-s.lastX)*20;s.velocityY=(at.y-s.lastY)*20;s.lastX=at.x;s.lastY=at.y;
   if(p.dead){s.attack=undefined;s.shove=undefined;s.guard=false;s.guardWanted=false;s.chargeAt=undefined;s.buffered=undefined;return;}
   if(s.aimAt<0&&Math.hypot(p.input.dx,p.input.dy)>.1)s.angle=Math.atan2(p.input.dy,p.input.dx);
+  const meal=staminaMeal(p),max=maxStam(p,meal);
   if(s.guard&&heroProfileOf(p).equipment.offhand?.kind!=='shield')s.guard=false;
   if(s.guard){spend(p,s,COMBAT_STAMINA.guardHoldPerTick);if(s.exhausted)s.guard=false;}
-  else if(now>=s.stamPause){s.stam=Math.min(maxStam(p),s.stam+COMBAT_STAMINA.regenPerTick*(s.exhausted?COMBAT_STAMINA.exhaustedRegenMult:1));}
+  else if(now>=s.stamPause){s.stam=Math.min(max,s.stam+(COMBAT_STAMINA.regenPerTick+(meal?MEAL.staminaRegen[meal.grade-1]/TICK_RATE:0))*(s.exhausted?COMBAT_STAMINA.exhaustedRegenMult:1));}
   if(s.exhausted&&s.stam>=COMBAT_STAMINA.exhaustedRecover)s.exhausted=false;
-  if(s.stam>maxStam(p))s.stam=maxStam(p);
+  if(s.stam>max)s.stam=max;
   const sh=s.shove;
   if(sh){
     if(!sh.done&&now>=sh.contact){sh.done=true;resolveShove(p,s,sh);}

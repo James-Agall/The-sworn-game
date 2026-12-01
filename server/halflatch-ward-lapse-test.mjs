@@ -37,9 +37,11 @@ const WARD_TEND_TICKS = 200;
 const WARD_GRACE_TICKS = 1200;
 
 function connect() {
-  const c = { ws: new WebSocket(`ws://localhost:${PORT}`), welcome: null, welcomes: 0, snap: null, tiles: null, listeners: [] };
+  const c = { ws: new WebSocket(`ws://localhost:${PORT}`), welcome: null, welcomes: 0, snap: null, tiles: null, listeners: [], hooks:new Map(), events:[] };
   c.ws.on("message", (raw) => {
     const m = JSON.parse(raw.toString());
+    if(m.type==='testHookResult')c.hooks.set(m.op,m);
+    if(m.type==='event')c.events.push(m.text);
     if (m.type === "welcome") {
       c.welcome = m;
       c.tiles = m.tiles.slice();
@@ -53,6 +55,7 @@ function connect() {
     }
   });
   c.send = (m) => c.ws.send(JSON.stringify(m));
+  c.hook=async(op,args={})=>{c.hooks.delete(op);c.send({type:'testHook',op,...args});for(let i=0;i<3000&&!c.hooks.has(op);i++)await sleep(10);if(!c.hooks.has(op))throw Error('Missing hook '+op);return c.hooks.get(op);};
   c.me = (s = c.snap) => s.players.find((p) => p.id === c.welcome.id);
   c.ready = async () => {
     await new Promise((r) => c.ws.on("open", r));
@@ -111,6 +114,8 @@ const reach = [];
 for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
   const t = { x: meT.x + dx, y: meT.y + dy };
   if ((dx === 0 && dy === 0) || !inB(t.x, t.y) || tileAt(t.x, t.y) !== T.Empty) continue;
+  // Leave space around the Hall and its villagers.
+  if(Math.max(Math.abs(t.x-Math.floor(W()/2)),Math.abs(t.y-Math.floor(H()/2)))<=1)continue;
   if (dist(center(t), mePx) > TILE * 2.5) continue;
   reach.push(t);
 }
@@ -140,14 +145,21 @@ await sleep(400);
 info(`A: tools=${a.snap.tools} wood=${a.snap.wood} food=${food()}; smiths demolished`);
 
 let halfLatchBeforeStone = [...firstSeen.values()].filter((e) => e.kind === "halfLatch").length;
+await a.hook('peopleState',{spawn:2});
+// Modern villagers wander around the Hall: construct on genuinely vacant tiles, not under a person.
+a.send({type:'pause',paused:true});await a.nextSnap();
+for(const c of a.snap.colonists)await a.hook('village',{place:{id:c.id,x:(Math.floor(W()/2)+5.5)*TILE,y:(Math.floor(H()/2)+.5)*TILE}});
 a.send({ type: "setTile", tileX: church.x, tileY: church.y, tile: T.ChurchPost });
-await sleep(300);
+await a.hook('peopleState');
 a.send({ type: "setTile", tileX: stone.x, tileY: stone.y, tile: T.WardStone });
+await a.hook('peopleState');a.send({type:'pause',paused:false});
 await sleep(600);
+const warderDeadline=Date.now()+3000;
+while(!a.snap.colonists.some(k=>k.postX===stone.x&&k.postY===stone.y)&&Date.now()<warderDeadline)await sleep(50);
 const warder = a.snap.colonists.find((k) => k.postX === stone.x && k.postY === stone.y);
 result(tileAt(church.x, church.y) === T.ChurchPost && tileAt(stone.x, stone.y) === T.WardStone && warder?.kind === "bishop",
   `A: Church at (${church.x},${church.y}), Ward Stone at (${stone.x},${stone.y}) with the Ward Priest (${warder?.kind}) bound for it (tools ${a.snap.tools}, wood ${a.snap.wood})`);
-if (!warder) process.exit(1);
+if (!warder) {info(JSON.stringify({churchTile:tileAt(church.x,church.y),stoneTile:tileAt(stone.x,stone.y),people:await a.hook('peopleState'),events:a.events.slice(-12)}));process.exit(1);}
 {
   const deadline = Date.now() + 15000;
   while (Date.now() < deadline && a.snap.colonists.find((k) => k.id === warder.id)?.state !== "warding") await sleep(50);
@@ -184,6 +196,15 @@ a.listeners.push((s, prev) => {
   death = { snapIndex, snap: s, prevWarderHp: lastWarderHp };
 });
 
+// Exercise a full long night in simulation, retaining the real-time 60-second lapse check below.
+const beforeNight=await a.hook('respawnState'),clockK=beforeNight.constants,clockC=clockK.DAY_TICKS+clockK.NIGHT_TICKS;
+await a.hook('fastForward',{ticks:Math.max(1,clockK.DAY_TICKS-beforeNight.cycleTick%clockC+2)});await a.nextSnap();
+// Spawn the real first-night wave after advancing the clock, so the immunity check observes live enemies.
+// Population scaling and blocked edge anchors can produce small/empty waves: seed until three are observed.
+for(let i=0;i<10&&nightMobsWhileWarded.size<3;i++){await a.hook('spawnRaidNow',{dayIndex:1});await a.nextSnap();}
+await sleep(3000);
+const beforeDawn=await a.hook('respawnState');await a.hook('fastForward',{ticks:Math.max(1,clockC-beforeDawn.cycleTick%clockC+2)});await a.nextSnap();
+await a.hook('setStock',{stock:{grain:0,meat:0,fruit:0}});
 const drainDeadline = Date.now() + 12 * 60000;
 let lastLog = 0;
 let hpCut = false;
@@ -262,7 +283,7 @@ a.listeners.push((s) => {
   const hls = s.mobs.filter((m) => m.kind === "halfLatch");
   maxHlInSnap = Math.max(maxHlInSnap, hls.length);
   const mine = hls.find((m) => m.id === hlId);
-  if (mine) hlTrack.push({ x: mine.x, y: mine.y, me: a.me(s) });
+  if (mine) hlTrack.push({ x: mine.x, y: mine.y, me: a.me(s), attacking:mine.duel?.phase==='windup'||mine.duel?.phase==='recovery' });
 });
 await sleep(15000);
 const allHlIds = [...firstSeen.entries()].filter(([, e]) => e.kind === "halfLatch").map(([id]) => id);
@@ -272,8 +293,8 @@ if (hlTrack.length > 1) {
   const first = hlTrack[0];
   const last = hlTrack[hlTrack.length - 1];
   // Active = it left its spawn point, or it is already on the player (who can stand within a tile of the stone).
-  result(dist(first, last) > TILE || (dist(first, last) > TILE / 4 && dist(last, last.me) < TILE),
-    `D: halfLatch is active, not dormant: moved ${(dist(first, last) / TILE).toFixed(1)} tiles off the stone (player ${(dist(last, last.me) / TILE).toFixed(1)} tiles from it now)`);
+  result(dist(first, last) > TILE || (dist(first, last) > TILE / 4 && dist(last, last.me) < TILE) || hlTrack.some(s=>s.attacking),
+    `D: halfLatch is active, not dormant: moved ${(dist(first, last) / TILE).toFixed(1)} tiles off the stone (player ${(dist(last, last.me) / TILE).toFixed(1)} tiles from it now); committed attack observed: ${hlTrack.some(s=>s.attacking)}`);
 } else {
   info(`D: halfLatch tracked for ${hlTrack.length} snapshots (killed?)`);
 }

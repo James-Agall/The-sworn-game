@@ -1906,3 +1906,11 @@ Use a new game in the paper-doll checkout on private ports, never the live game.
 7. Enter several bandit forts. Check ten enemies, distinct rooms/yards, usable cages/loot, meaningful flanks and cover; tent bases cannot be walked through.
 8. Cross horizontal/vertical and parallel bridges and a two-tile drawbridge. Check matching banks, no deck gaps, correct raised/lowered art.
 9. Inspect festivals, hops and rare crops at each phase, winter/sickness badges, meal quality, reputation and recovering companions. Art should have no opaque background rectangles.
+
+
+## 1 December 2026 — combat and region integration
+
+1. Start a new 128+ world. Visit the Castle Ruin and an enemy fort: the Warlord, guardians and mini-boss packs should appear as their chunks load. Complete the Castle objective and check the reward/next goal.
+2. Wield a sword/axe and shield: tap/hold Space, time a right-mouse parry, Shift sidestep, then Right Mouse + Space to bash. Without a shield the last action kicks. Watch combat stamina drain and recover; mounted tools still only carry and work on foot.
+3. Cook/eat beet stew. Combat stamina maximum/recovery should improve until expiry; the tool energy meter should retain its normal maximum. Call a sparring festival and inspect its outcome.
+4. Visit a peaceful town gate by day/night: posted guards keep watch; the gate closes at night after traffic clears. Provoke defenders, retreat and allow peace: they should return through their own gates. Inspect dairy/Watch stations, bridges and painted hero equipment while travelling.

@@ -73,6 +73,17 @@ if (process.env.DATA_GOLDEN_WRITE === "1") {
 }
 
 const golden = JSON.parse(readFileSync(GOLDEN, "utf8"));
+// Keep the original migration golden immutable. Later save schema and added workplace bindings have a separate fixture.
+const schemaPath=path.join(dir,'data-templates-schema-20261201.json');
+if(process.env.DATA_SCHEMA_RECORD==='1'){
+  const legacy=['counts','tiles','biomes','owners','sites','hearths','mobs','regionPlan','landmarks'];
+  for(let k=0;k<worlds.length;k++)for(const field of legacy)assert.deepEqual(worlds[k][field],golden.worlds[k][field],`Historical world changed: ${k}/${field}`);
+  for(const[group,values]of Object.entries(golden.content))for(const[name,value]of Object.entries(values))if(name!=='INTERIOR_TEMPLATE_BY_TILE')assert.deepEqual(content.content[group][name],value,`Historical table changed: ${group}/${name}`);
+  assert.deepEqual(content.maps,golden.maps,'Historical interior layouts changed');
+  writeFileSync(schemaPath,JSON.stringify({reason:'Current-format saves include newer village, livestock and combat fields; 26 workplace bindings were deliberately added. Original world geometry, random draws, template data and layout hashes remain checked against the immutable migration fixture.',save:worlds.map(w=>w.save),workplaceBindings:content.content.interiors.INTERIOR_TEMPLATE_BY_TILE},null,2)+'\n');
+}
+const schema=JSON.parse(readFileSync(schemaPath,'utf8'));
+
 let fails = 0;
 const check = (ok, msg) => {
   if (!ok) fails++;
@@ -84,7 +95,7 @@ const FIELDS = ["counts", "tiles", "biomes", "owners", "sites", "hearths", "mobs
 assert.equal(worlds.length, golden.worlds.length);
 for (let k = 0; k < worlds.length; k++) {
   const a = worlds[k];
-  const g = golden.worlds[k];
+  const g = {...golden.worlds[k],save:schema.save[k]};
   assert.deepEqual([a.size, a.seed, a.version], [g.size, g.seed, g.version]);
   const same = FIELDS.filter((f) => JSON.stringify(a[f]) === JSON.stringify(g[f]));
   const diff = FIELDS.filter((f) => !same.includes(f));
@@ -94,7 +105,8 @@ for (let k = 0; k < worlds.length; k++) {
 // 2. Content and interiors.
 for (const group of Object.keys(golden.content)) {
   for (const name of Object.keys(golden.content[group])) {
-    const ok = JSON.stringify(content.content[group]?.[name]) === JSON.stringify(golden.content[group][name]);
+    const expected=name==='INTERIOR_TEMPLATE_BY_TILE'?schema.workplaceBindings:golden.content[group][name];
+    const ok = JSON.stringify(content.content[group]?.[name]) === JSON.stringify(expected);
     check(ok, `content ${group}.${name} identical`);
   }
 }

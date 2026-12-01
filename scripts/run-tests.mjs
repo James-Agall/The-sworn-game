@@ -90,7 +90,7 @@ const SERVER_ENV = {
   "interior-drops": INSTANT,
   "gravestone-events": { ...INSTANT, ...LEGACY },
   "cavalry-siege": LEGACY,
-  "halflatch-ward-lapse": INSTANT,
+  "halflatch-ward-lapse": {...W80,...INSTANT},
   "happiness-militia-tavern": { ...W80, ...INSTANT, ...LEGACY },
   "houses-barns-castles": { ...W80, ...INSTANT, ...LEGACY },
   "hunger-roads": { ...W80, ...LEGACY },
@@ -115,8 +115,9 @@ const SERVER_ENV = {
   "towers-farms": { ...W80, ...LEGACY },
   "town-center": INSTANT,
   "upgrades-church": { ...W80, ...INSTANT, ...LEGACY },
-  "walls-regrow": INSTANT,
-  "ward-priest-patrol": INSTANT,
+  "walls-regrow": {...W80,...INSTANT,...LEGACY},
+  "keep-footprints":{...W80,...INSTANT},
+  "ward-priest-patrol": {...W80,...INSTANT},
   "world-gen-poi": W80,
   formation: LEGACY,
   hero: LEGACY,
@@ -245,7 +246,8 @@ for (const t of selected) {
   const logPath = path.join(LOG_DIR, `${t.label.replace("/", "__")}.log`);
   const log = createWriteStream(logPath);
   const src = readFileSync(t.file, "utf8");
-  const selfServer = /\bspawn\(/.test(src);
+  // In-process regression wrappers use spawnSync; do not boot a second server for them.
+  const selfServer = /\bspawn(?:Sync)?\(/.test(src);
   const isServerTest = t.dir === SERVER_DIR;
   const timeoutS = timeoutOverride ?? TIMEOUT_S[t.name] ?? DEFAULT_TIMEOUT_S;
   const saveDir = mkdtempSync(path.join(os.tmpdir(), "colony-test-save-"));
@@ -255,7 +257,7 @@ for (const t of selected) {
   let note = "";
   let tail = [];
   try {
-    const env = { ...process.env, PORT: String(base), PORT_A: String(base), PORT_B: String(base + 1), PORT_C: String(base + 2) };
+    const env = { ...process.env, COLONY_SAVE_DIR:saveDir, PORT: String(base), PORT_A: String(base), PORT_B: String(base + 1), PORT_C: String(base + 2) };
     // Self-booting tests that spread process.env into their server get SERVER_ENV that way (e.g. LEGACY).
     if (isServerTest) Object.assign(env, serverEnvFor(t.name));
     if (isServerTest && !selfServer) {

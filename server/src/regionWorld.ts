@@ -1,3 +1,4 @@
+import {generateForts} from './sites.js';
 import { ABBEY_GROUNDS_RADIUS } from './constants.js';
 import { CASTLE_RUIN_GROUNDS_RADIUS } from './poiTemplates.js';
 import {overgrownLandmark} from './overgrownLandmarks.js';
@@ -11,7 +12,7 @@ import { tileIndex, inBounds, ownerAt, setOwner } from './tiles.js';
 import { stampSettlement } from './settlementTemplates.js';
 import { campPool, stampCamp } from './camps.js';
 import { campRadius } from '@colony/shared/camps';
-import { placeAbbey, placeCastleRuin, isInAbbeyGrounds, isInCastleRuinGrounds, placePoiSite, spawnGuardian } from './worldgen.js';
+import { placeAbbey, placeCastleRuin, isInAbbeyGrounds, isInCastleRuinGrounds, placePoiSite, spawnGuardian, generateMiniBossSites, randInt } from './worldgen.js';
 import { TOWN_HOME_BASES } from '@colony/shared/organicTowns';
 import { seedHomeDesign } from './interiors.js';
 
@@ -33,11 +34,14 @@ export function generateRegionWorld(version = 23) {
  }
  placeAbbey(landmarks);placeCastleRuin(landmarks);
  if(version>=21&&state.castleRuinCenter){const c=state.castleRuinCenter;
-  for(const [id,m]of mobs)if(m.siteKind==='castleRuin')mobs.delete(id);
+  if(version<24)for(const [id,m]of mobs)if(m.siteKind==='castleRuin')mobs.delete(id);
   if(inBounds(c.x,c.y+5))setTile(tileIndex(c.x,c.y+5),TileType.RuinEntrance);if(inBounds(c.x,c.y+6))setTile(tileIndex(c.x,c.y+6),TileType.Empty);
   if(version>=22)for(const [dx,dy,t]of [[-3,-2,TileType.Overgrowth],[3,-2,TileType.Overgrowth],[-2,2,TileType.SkullBones],[2,2,TileType.FallenSkeleton],[-2,-2,TileType.Cobweb],[2,-3,TileType.Cobweb]])if(inBounds(c.x+dx,c.y+dy)&&state.tiles[tileIndex(c.x+dx,c.y+dy)]===TileType.Empty)setTile(tileIndex(c.x+dx,c.y+dy),t);
  }
 
+ // Reserve hostile sites before natural terrain and scenery can consume their footprints.
+ // City footprints are still blocked by the temporary reservation tiles here.
+ if(version>=24){generateForts();generateMiniBossSites(randInt(state.MINI_BOSS_SITE_COUNT_MIN,state.MINI_BOSS_SITE_COUNT_MAX),landmarks);}
  for(const i of reserved)if(state.tiles[i]===TileType.Water)setTile(i,TileType.Empty);
  const landmarkAt=(x:number,y:number)=>isInAbbeyGrounds(x,y)||isInCastleRuinGrounds(x,y);
  const centre=state.townCenters[0];
@@ -48,6 +52,10 @@ export function generateRegionWorld(version = 23) {
  for(const [point,radius]of [[state.abbeyCenter,ABBEY_GROUNDS_RADIUS],[state.castleRuinCenter,CASTLE_RUIN_GROUNDS_RADIUS]] as const){
   if(!point)continue;
   for(let y=Math.max(0,point.y-radius);y<=Math.min(height-1,point.y+radius);y++)for(let x=Math.max(0,point.x-radius);x<=Math.min(width-1,point.x+radius);x++)protectedTiles[y*width+x]=1;
+ }
+ if(version>=24){
+  for(let i=0;i<protectedTiles.length;i++)if(state.siteGrounds[i])protectedTiles[i]=1;
+  for(const m of mobs.values())if(m.siteKind==='miniBoss'){const x=Math.floor(m.x/TILE_SIZE),y=Math.floor(m.y/TILE_SIZE);for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)if(inBounds(x+dx,y+dy))protectedTiles[(y+dy)*width+x+dx]=1;}
  }
  const safe=(x:number,y:number)=>inBounds(x,y)?protectedTiles[y*width+x]===1:Math.hypot(x-centre.x,y-centre.y)<20||landmarkAt(x,y);
  const write=(x:number,y:number,tile:TileType)=>{if(inBounds(x,y)&&!safe(x,y))setTile(tileIndex(x,y),tile);};
