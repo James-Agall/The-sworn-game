@@ -15,6 +15,8 @@ import type {
 import type { snapshotWorld } from "./saves.js";
 
 export interface Player {
+  // Death cost (COMBAT-DEPTH doc): until this cycleTick the hero is battle-worn (smaller stamina pool).
+  woundedUntil?: number;
   // Clans: the clan this session plays for (state.ts `clans`; 0 = the default shared colony).
   clan: number;
   // Forts phase A: the ownerVersion of the last `siteTiles` this player was sent.
@@ -355,6 +357,9 @@ export interface Mob {
   melee: boolean;
   lastDamagedTick: number;
   healCooldownTicks: number;
+  // Caller role (darkShaman): ticks until its next summon; a summoned mob names the shaman that called it (it vanishes with it).
+  summonCooldownTicks?: number;
+  summonedBy?: string;
   isDeserter: boolean;
   deserterActive: boolean;
   deserterSinceTick: number;

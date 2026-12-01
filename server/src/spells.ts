@@ -1,4 +1,5 @@
-import { preparePlayerSpell } from "./playerCombat.js";
+import { COMBAT_STAMINA } from "@colony/shared/combatRules";
+import { preparePlayerSpell, playerInCombat, spendPlayerStamina } from "./playerCombat.js";
 // spells.ts: Hero spells: spell book, status effects, casting, auto-cast.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { randomUUID } from "node:crypto";
@@ -339,6 +340,7 @@ export function spellScaled(caster: SpellCaster, base: number): number {
   return base * caster.prof.stats.spellPowerMult;
 }
 
+export const HEAL_IN_COMBAT_MULT = 0.5;
 export function spellCooldownLeft(prof: HeroProfile, id: SpellId): number {
   return Math.max(0, (spellCooldowns.get(prof.key)?.[id] ?? 0) - state.spellTick);
 }
@@ -397,7 +399,8 @@ export function castSpellNow(caster: SpellCaster, id: SpellId, target: SpellTarg
     if(indoor){const grid=mineInteriorMap(indoor.tx,indoor.ty,indoor.level,indoor.variant);if(!clearSight(grid,{x:caster.x/TILE_SIZE-.5,y:caster.y/TILE_SIZE-.5},{x:pos.x/TILE_SIZE-.5,y:pos.y/TILE_SIZE-.5}))return 'A wall blocks your ally';}
     fx = pos;
     if (id === "heal") {
-      const amount = def.power * sp;
+      // Healing is weaker mid-fight (struck in the last 5 s): the heal is a recovery tool, not a free refill.
+      const amount = def.power * sp * (ally.type === "player" && playerInCombat(ally.p) ? HEAL_IN_COMBAT_MULT : 1);
       if (ally.type === "player") ally.p.hp = Math.min(playerMaxHp(ally.p), ally.p.hp + amount);
       else ally.c.hp = Math.min(ally.c.maxHp, ally.c.hp + amount);
     } else if (id === "ward") {
@@ -492,6 +495,7 @@ export function handleCastSpell(player: Player, msg: Record<string, unknown>) {
     y: typeof msg.y === "number" ? msg.y : undefined,
   });
   if (reason) refuseSpell(player, reason);
+  else if (!msg.heroId) spendPlayerStamina(player, COMBAT_STAMINA.spell);
 }
 
 // ---- Hero auto-cast: each slotted, ready spell whose condition holds (first match casts) ----

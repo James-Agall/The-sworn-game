@@ -1832,6 +1832,8 @@ export type ServerMessage =
 
 export interface PlayerSnapshot {
   combat?: CombatLive;
+  // Combat stamina; omitted when full and rested. `exhausted`: no heavy / sidestep / spells; `wounded`: battle-worn after a death (smaller pool).
+  stamina?: { cur: number; max: number; exhausted?: boolean; wounded?: boolean };
   visual?: HeroVisual;
   id: string;
   x: number;

@@ -9,7 +9,9 @@ export const encounterKind=(tile:number):EncounterKind|undefined=>(tile===TileTy
 export const encounterAnchor=(x:number,y:number,tile:number)=>tile===TileType.CampSideEntrance?{x:Math.floor(x/32)*32+16,y:Math.floor(y/32)*32+26}:tile===TileType.RuinSideEntrance?{x:Math.floor(x/32)*32+16,y:Math.floor(y/32)*32+27}:{x,y};
 export const encounterVariant=(x:number,y:number)=>Math.abs(x*7+y*11)%4;
 export const ENCOUNTER_LABEL:Record<EncounterKind,string>={camp:'Bandit camp',cave:'Cavern',ruin:'Ancient ruins'};
-export const encounterEnemies=(kind:EncounterKind):MobKind[]=>kind==='camp'?['banditClubman','banditArcher','banditClubman','banditArcher','banditClubman','banditArcher','banditClubman','banditArcher','banditElite','banditElite']:kind==='cave'?['caveSpider','caveBat','giantSpider','caveSpider','caveBat','caveSpider','caveBat','caveSpider','caveBat','caveSpider','caveBat','caveSpider']:['skeleton','skeleton','giantSpider','skeleton','skeleton','caveSpider','skeleton','skeleton','caveSpider','skeleton','skeleton','skeleton'];
+// Role mix (COMBAT-DEPTH-2026-11-27.md): camp = grunts + archers + two elites; cave = flankers + two shielded skeletons;
+// ruin = shielded skeletons + flankers + a shielded armoured orc and a troll brute. First 5 entries are the original early spawns.
+export const encounterEnemies=(kind:EncounterKind):MobKind[]=>kind==='camp'?['banditClubman','banditArcher','banditClubman','banditArcher','banditClubman','banditArcher','banditClubman','banditArcher','banditElite','banditElite']:kind==='cave'?['caveSpider','caveBat','giantSpider','caveSpider','caveBat','caveSpider','skeleton','caveSpider','caveBat','caveSpider','skeleton','caveSpider']:['skeleton','skeleton','giantSpider','skeleton','armoredOrc','caveSpider','skeleton','skeleton','caveSpider','skeleton','troll','skeleton'];
 const cache=new Map<string,{map:InteriorMap;solid:Uint8Array}>();
 // Separate maps use the proven mine interior wire format and combat, without creating overworld mobs.
 export function encounterMap(kind:EncounterKind,variant=0){

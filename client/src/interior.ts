@@ -1,4 +1,4 @@
-import { drawPlayerCombat, drawDuelCue } from "./playerCombat";
+import { drawPlayerCombat, drawDuelCue, combatFx } from "./playerCombat";
 import type { CombatLive } from "@colony/shared/combatRules";
 import {EXPLORATION_REACH} from "@colony/shared/adventure";
 import {loadSpecialArt,specialTexture,specialAnchor,specialScale} from './specialCastArt';
@@ -629,8 +629,8 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
   function animateMobs(now: number) {
     for (const mv of mobViews.values()) {
       const m = mv.live;
-      mv.sx += (m.x - mv.sx) * 0.3;
-      mv.sy += (m.y - mv.sy) * 0.3;
+      // shove hit-stop: the monsters hold still for a few frames
+      if (!combatFx.frozen()) { mv.sx += (m.x - mv.sx) * 0.3; mv.sy += (m.y - mv.sy) * 0.3; }
       const x = (mv.sx + 0.5) * T;
       const y = (mv.sy + 0.5) * T;
       const t = now + mv.phase;
@@ -661,7 +661,7 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
         if(tex){b.texture=tex;b.anchor.set(.5,120/128);const k=(creature==='skeletonMiner'?30:creature==='caveBat'?22:26)/112;b.scale.set(k*(m.face==='l'?-1:1),k);}
       }
       const cue=mv.cue;cue.clear();
-      drawDuelCue(cue,m.duel,T/2);
+      drawDuelCue(cue,m.duel,T/2,m.id);
       if(attack){const ax=(attack.x+.5)*T,ay=(attack.y+.5)*T,ox=(attack.fromX+.5)*T,oy=(attack.fromY+.5)*T,line=['archer','assassin','beast','swoop'].includes(attack.style),active=attack.phase==='windup',color=active?0xe8b24f:0xd05439;
         if(active||attack.progress<.2){if(line)cue.moveTo(ox,oy).lineTo(ax,ay).stroke({width:Math.max(3,attack.radius*2*T),color,alpha:active?.13:.3});else cue.circle(ax,ay,attack.radius*T).fill({color,alpha:active?.12:.28});cue.circle(ax,ay,(line?.35:attack.radius)*T).stroke({width:2,color,alpha:active?.7:1});}
         mv.label.text=(m.name??'')+' · '+attack.name;
@@ -682,7 +682,7 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
       mv.zzz.visible = m.act === "sleep";
       mv.zzz.position.set(x + 6, y - 14 - (Math.floor(t / 600) % 3));
     }
-    slash.visible = !!heroCombat;slash.clear();drawPlayerCombat(slash,shown,heroCombat);
+    slash.visible = true;slash.clear();drawPlayerCombat(slash,shown,heroCombat,true);
   }
   const keyOf = (v: InteriorView) => `${v.key}:${v.map.templateId}:${v.map.level}:${v.map.variant}:${v.map.storey}:${JSON.stringify(v.npcs)}:${JSON.stringify(v.map)}:${JSON.stringify(v.furniture)}:${JSON.stringify(v.exploration?.objects.filter(o=>o.kind==='lamp'))}`;
 
@@ -811,7 +811,7 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
     }
     // Ease toward the snapshot position (snapshots come at the tick rate).
     if (!Number.isFinite(shown.x) || Math.hypot(target.x - shown.x, target.y - shown.y) > T * 3) shown = { ...target };
-    else {
+    else if (!combatFx.frozen()) {
       shown.x += (target.x - shown.x) * 0.35;
       shown.y += (target.y - shown.y) * 0.35;
     }
@@ -842,7 +842,8 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
     const rh = m.h * T * zoom;
     const cx = rw <= viewportW ? (viewportW - rw) / 2 : Math.min(0, Math.max(viewportW - rw, viewportW / 2 - shown.x * zoom));
     const cy = rh <= scr.height ? (scr.height - rh) / 2 : Math.min(0, Math.max(scr.height - rh, scr.height / 2 - shown.y * zoom));
-    room.position.set(Math.round(cx), Math.round(cy));
+    const nudge = decorating ? { x: 0, y: 0 } : combatFx.nudge();
+    room.position.set(Math.round(cx - nudge.x * zoom), Math.round(cy - nudge.y * zoom));
     vignette.width = scr.width;
     vignette.height = scr.height;
     if(view.mine?.encounter==='ruin'&&m.ruin){const x=shown.x/T,y=shown.y/T,a=m.ruin.areas.find(a=>x>=a.x&&y>=a.y&&x<a.x+a.w&&y<a.y+a.h),title=RUIN_TITLES[m.variant%4]+' — '+(a?.label??'Passage');if(titleEl.textContent!==title)titleEl.textContent=title;}

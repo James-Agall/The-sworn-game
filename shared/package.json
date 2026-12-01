@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./combatRules": "./src/combatRules.ts",
+    "./enemyCombat": "./src/enemyCombat.ts",
     "./protocol": "./src/protocol.ts",
     "./crier": "./src/crier.ts",
     "./party": "./src/party.ts",
