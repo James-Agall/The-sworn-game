@@ -1914,3 +1914,12 @@ Use a new game in the paper-doll checkout on private ports, never the live game.
 2. Wield a sword/axe and shield: tap/hold Space, time a right-mouse parry, Shift sidestep, then Right Mouse + Space to bash. Without a shield the last action kicks. Watch combat stamina drain and recover; mounted tools still only carry and work on foot.
 3. Cook/eat beet stew. Combat stamina maximum/recovery should improve until expiry; the tool energy meter should retain its normal maximum. Call a sparring festival and inspect its outcome.
 4. Visit a peaceful town gate by day/night: posted guards keep watch; the gate closes at night after traffic clears. Provoke defenders, retreat and allow peace: they should return through their own gates. Inspect dairy/Watch stations, bridges and painted hero equipment while travelling.
+
+
+## Performance check — 1 December 2026
+
+On `perf-100fps`, use `?perf=1` on a high-refresh display. See `PERFORMANCE-CHECK-2026-12-01.md` for measurements and limitations.
+1. Compare warm normal/crowded frame p95 against 10 ms; watch snapshot-application time separately. This pass's 60 Hz browser did not prove 100 FPS.
+2. Check role/clan/armour/hero rings, armour changes, unit deaths, strategy-view toggling and world restart; shared geometry must not change appearance or leave stale rings.
+3. March through forest/gates, reorder and enter combat. Spacing, collision, path choice and responsiveness must stay the same.
+4. Travel behind trees/buildings and across chunks while fighting; check hidden-hero outlines, depth, animation and memory over a longer session.
