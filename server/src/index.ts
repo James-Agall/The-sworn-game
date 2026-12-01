@@ -1,3 +1,4 @@
+import {releaseConversation,conversationHeld} from './conversationHold.js';
 import {handleTypedTalk,typedTalkFailed} from './herolife.js';
 import { llm } from './llm/client.js';
 import { startLlm } from './llm/startup.js';
@@ -93,7 +94,7 @@ import { clanOf, clanTilesForSnapshot, clanTownCenters, forEachClan, foundClan, 
 import { handleCallVillagers, handleChooseHeir, handleTrainUnit, heirChoicesFor } from "./people.js";
 import { handleCraftItem, handleProspect, progressionSnapshot } from "./progression.js";
 import { handleMineAssault, mineHeroAttack } from "./mines.js";
-import { handleDepositGear, handleDialogueChoice, handleGatherStop, handleHeroAction, handleHeroTool, handleInteract, withPlayerLife } from "./herolife.js";
+import { closeTalk, handleDepositGear, handleDialogueChoice, handleGatherStop, handleHeroAction, handleHeroTool, handleInteract, withPlayerLife } from "./herolife.js";
 import { handleInteriorEdit,handleInteriorUse,handleInteriorExit, playerInside } from "./interiors.js";
 import { groundPayloadFor, handleDropGear, handleDropGood, handlePickupGround } from "./groundItems.js";
 import { callFestival, festivalPayloadFor, handleMarketTrade } from "./festivals.js";
@@ -214,6 +215,7 @@ function acceptConnection(socket: WebSocket, req: IncomingMessage) {
   });
 
   socket.on("close", () => {
+    releaseConversation(player);
     players.delete(id);
   });
 }
@@ -241,6 +243,7 @@ function clearCreativeTargets(player: Player, ids: unknown) {
 const TILE_ACTIONS = new Set(["mineAssault", "trainUnit", "callVillagers", "callFestival", "upgradeBuilding", "repairBuilding", "setGateLock", "queueSiege", "queueForge", "setForgeAuto", "recruitHero", "learnSpell", "wagonCommand"]);
 
 function handleMessage(player: Player, message: ClientMessage) {
+  if(message.type==='dialogueClose'){closeTalk(player);return;}
   const socket = player.socket;
   if(message.type==="dialogueText"){void handleTypedTalk(player,message.text).catch(()=>typedTalkFailed(player));return;}
   if(message.type==="llmSetting"){
@@ -583,7 +586,7 @@ setInterval(() => {
       kind: c.kind,
       x: q(c.x),
       y: q(c.y),
-      state: c.state,
+      state: conversationHeld(c)?'idle':c.state,
       hp: c.hp,
       maxHp: c.maxHp,
       postX: c.postX,

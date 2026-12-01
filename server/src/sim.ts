@@ -1,3 +1,4 @@
+import {conversationHeld,pruneConversations} from './conversationHold.js';
 import {stepCompanions} from "./companions.js";
 import {stepFollowersInside} from "./followers.js";
 import { stepPlayerCombat, combatMotion } from "./playerCombat.js";
@@ -72,6 +73,7 @@ const HAPPINESS_EVERY_TICKS = 5;
 export function stepSimulation() {
   lapReset();
   state.cycleTick++;
+  pruneConversations();
   // World streaming phase 2: ACTIVE / WARM / COLD chunks (re-classified once a second).
   updateChunkStates();
   // Phase 3: park / wake COLD chunks' mobs, animals and regrowth after each re-classification.
@@ -255,7 +257,7 @@ export function stepSimulation() {
     updateProwlers(dt);
     for (const mob of mobs.values()) {
       // World streaming phase 2: an idle free mob in a COLD chunk stands still (never on 160-512 maps).
-      if (mobFrozenByStreaming(mob)) continue;
+      if (conversationHeld(mob)||mobFrozenByStreaming(mob)) continue;
       // Phase 3: an idle free mob in a WARM chunk runs at a low rate (WARM_TICK_EVERY ticks of dt at once).
       const stride = warmMobStride(mob);
       if (stride === 0) continue;

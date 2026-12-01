@@ -1,3 +1,4 @@
+import {conversationHeld} from './conversationHold.js';
 import {compactObstacle,sceneryRadius} from "@colony/shared/sceneryCollision";
 import { FORT_BUILDABLE, FORT_GATES, isFortification, isFortPart, isLargeGate, isWideBridge, fortPartner, fortAnchor, rampartTransition } from "@colony/shared/fortifications";
 // pathfinding.ts: Walkability, breadth-first paths, path following, and body separation (spatial hash).
@@ -323,12 +324,12 @@ export function collectBodies() {
   for (const c of colonists.values()) {
     if (!isGuardOrMilitiaKind(c.kind) && !(c.kind === "bishop" && !isWardPriest(c))) continue;
     const still = c.state === "attacking" || c.state === "idle";
-    bodies.push({ e: c, r: COLONIST_BODY_RADIUS, w: still ? SEPARATION_WEIGHT_STILL : SEPARATION_WEIGHT_MOVING });
+    bodies.push({ e: c, r: COLONIST_BODY_RADIUS, w: conversationHeld(c) ? 0 : still ? SEPARATION_WEIGHT_STILL : SEPARATION_WEIGHT_MOVING });
   }
   for (const m of mobs.values()) {
     if (isDormantGuardian(m) || (m.isDeserter && !m.deserterActive) || m.passive) continue;
     const still = mobsAttackingThisTick.has(m.id);
-    bodies.push({ e: m, r: mobBodyRadius(m), w: still ? SEPARATION_WEIGHT_STILL : SEPARATION_WEIGHT_MOVING, mob: true });
+    bodies.push({ e: m, r: mobBodyRadius(m), w: conversationHeld(m) ? 0 : still ? SEPARATION_WEIGHT_STILL : SEPARATION_WEIGHT_MOVING, mob: true });
   }
 }
 
@@ -415,9 +416,10 @@ export function separateBodies() {
               d = 1;
             }
             const overlap = min - Math.sqrt(d2);
+            if (a.w + b.w === 0) continue;
             const share = overlap / (a.w + b.w);
-            nudgeBody(a, (-dx / d) * share * a.w, (-dy / d) * share * a.w);
-            nudgeBody(b, (dx / d) * share * b.w, (dy / d) * share * b.w);
+            if(a.w) nudgeBody(a, (-dx / d) * share * a.w, (-dy / d) * share * a.w);
+            if(b.w) nudgeBody(b, (dx / d) * share * b.w, (dy / d) * share * b.w);
           }
         }
       }

@@ -1,3 +1,4 @@
+import {cleanTalkMemory,type TalkMemory} from './llmTalk.js';
 // Solo hero (docs/colony2d/PLAN-solo-hero.md; ROADMAP "Solo hero — landed"): the data the server and client share
 // for the playable hero: pack goods and carry weight, needs, skills by use, gather sources, personal builds and the
 // role dialogue trees. Server: server/src/herolife.ts. Client: client/src/herolife.ts.
@@ -543,6 +544,7 @@ export interface HeroLifeSnapshot {
   atStore?: boolean;
 }
 export interface DialogueSnapshot {
+  history?:{speaker:'player'|'npc';text:string}[];
   canType?:boolean;
   thinking?:boolean;
   npc: { name: string; role: NpcRole; roleLabel: string; site?: string; tier?: RelationTier; color: number };
@@ -557,6 +559,7 @@ export const FOUND_CAMP_COST: Partial<Record<PackGood, number>> = { wood: 20, ro
 // Save / load: a HeroLife from untrusted saved data (null: none / malformed). Kept here (pure) so heroes.ts restores
 // it without importing the server module.
 export interface HeroLifeData {
+  conversations?:{npc:string;memory:TalkMemory}[];
   pack: Partial<Record<PackGood, number>>;
   food: number;
   rest: number;
@@ -729,9 +732,13 @@ export function sanitizeHeroLife(raw: unknown): HeroLifeData | null {
   const family = sanitizeFamily(r.family);
   const energy = typeof r.energy === "number" ? { energy: num(r.energy, 0, ENERGY_MAX, ENERGY_MAX) } : {};
   const water = typeof r.water === "number" ? { water: Math.floor(num(r.water, 0, WATER_CAN_CHARGES, WATER_CAN_CHARGES)) } : {};
+  const conversations=(Array.isArray(r.conversations)?r.conversations:[]).slice(-32).flatMap(raw=>{
+    if(!raw||typeof raw!=='object')return [];const row=raw as {npc?:unknown;memory?:unknown},memory=cleanTalkMemory(row.memory);
+    return typeof row.npc==='string'&&row.npc.length<=160&&memory?[{npc:row.npc,memory}]:[];
+  });
   const wardrobe = sanitizeWardrobe(r.wardrobe);
   const meals = sanitizeMeals(r.meals);
-  return { ...(meals ? { meals } : {}), pack, food: num(r.food, 0, NEED_MAX, NEED_MAX), rest: num(r.rest, 0, NEED_MAX, NEED_MAX), ...energy, ...water, skills, flags, builds, ...(family ? { family } : {}), ...(wardrobe ? { wardrobe } : {}) };
+  return { ...(conversations.length?{conversations}:{}), ...(meals ? { meals } : {}), pack, food: num(r.food, 0, NEED_MAX, NEED_MAX), rest: num(r.rest, 0, NEED_MAX, NEED_MAX), ...energy, ...water, skills, flags, builds, ...(family ? { family } : {}), ...(wardrobe ? { wardrobe } : {}) };
 }
 
 // Solo opening (2026-11-20): the Solo goal track's gather target and the lone bandit scout that gives a campless

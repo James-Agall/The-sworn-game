@@ -4116,6 +4116,8 @@ async function main() {
     sendMessage({ type: "heroAction", action: "dismount" });
   }, true);
   const keys = new Set<string>();
+  // A key released over the chat input must not leave the last movement key latched.
+  window.addEventListener('focusin',event=>{if(event.target instanceof HTMLElement&&event.target.closest('input, textarea, select'))keys.clear();});
   window.addEventListener("keydown", (e) => {
     const key = e.key.toLowerCase();
     keys.add(key);

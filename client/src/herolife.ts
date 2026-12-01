@@ -84,7 +84,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string,
 
 export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
   const style = el("style");
-  style.textContent = CSS;
+  style.textContent = CSS+`\n#hl-text{max-height:300px;overflow-y:auto;overscroll-behavior:contain}.hl-chat-line{margin:5px 0;padding:6px 8px;border-radius:5px;background:rgba(111,78,36,.08)}.hl-chat-player{background:rgba(52,84,96,.12);margin-left:20px}.hl-chat-npc{margin-right:20px}`;
   document.head.appendChild(style);
 
   // Dialogue panel.
@@ -98,12 +98,13 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
   const form=document.createElement('form');form.hidden=true;form.style.cssText='display:flex;gap:6px;margin-top:10px';
   const input=document.createElement('input');input.type='text';input.maxLength=120;input.setAttribute('aria-label','Talk');input.placeholder='What would you like to say?';input.style.cssText='flex:1;min-width:0;padding:8px';
   const speak=el('button',{type:'submit',class:'cmd-btn'},'Talk');form.append(input,speak);
-  form.addEventListener('submit',e=>{e.preventDefault();if(!current?.canType||current.thinking||!input.value.trim())return;deps.send({type:'dialogueText',text:input.value.slice(0,120)});input.value='';});
+  form.addEventListener('submit',e=>{e.preventDefault();if(!current?.canType||current.thinking||!input.value.trim())return;focusAfterReply=true;deps.send({type:'dialogueText',text:input.value.slice(0,120)});input.value='';});
   for(const event of ['keydown','keyup'] as const)input.addEventListener(event,e=>{if(e.key!=='Escape')e.stopPropagation();});
   body.append(who, text, thinking, choicesEl,form);
   dlg.append(portrait, body);
   document.body.appendChild(dlg);
   let current: DialogueSnapshot | null = null;
+  let focusAfterReply=false;
 
   // Progress ring.
   const ring = el("div", { id: "hl-ring", hidden: "" });
@@ -382,10 +383,18 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     who.textContent = d.npc.name;
     const sub = el("small", {}, [d.npc.roleLabel, d.npc.site, d.npc.tier].filter(Boolean).join(" · "));
     who.appendChild(sub);
-    text.textContent = d.text;
+    if(d.history?.length){
+      text.replaceChildren();
+      for(const line of [...d.history,...(d.text?[{speaker:'npc' as const,text:d.text}]:[])]){
+        const row=el('p',{class:'hl-chat-line hl-chat-'+line.speaker});
+        row.textContent=(line.speaker==='player'?'You':d.npc.name)+': '+line.text;text.appendChild(row);
+      }
+      text.scrollTop=text.scrollHeight;
+    }else text.textContent = d.text;
     form.hidden=!d.canType;form.style.display=d.canType?"flex":"none";
     input.disabled=!!d.thinking;speak.disabled=!!d.thinking;
     thinking.textContent=d.thinking?`${d.npc.name} is thinking...`:"";
+    if(focusAfterReply&&d.canType&&!d.thinking)input.focus({preventScroll:true});
     choicesEl.textContent = "";
     d.choices.forEach((c, i) => {
       const b = el("button", { class: "cmd-btn" }, `${i + 1}. ${c.label}`);
@@ -401,10 +410,12 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     });
   }
   function closeDialogue() {
+    focusAfterReply=false;
     current = null;
     dlg.hidden = true;
   }
   function choose(i: number) {
+    focusAfterReply=false;
     if (!current || !current.choices[i] || current.choices[i].disabled) return;
     deps.send({ type: "dialogueChoice", choice: i });
   }
@@ -415,7 +426,8 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     "keydown",
     (e) => {
       if (current && !e.ctrlKey && !e.altKey && !e.metaKey) {
-        const n = Number(e.key);
+        const typing=e.target instanceof HTMLElement&&!!e.target.closest("input, textarea, select");
+        const n = typing?NaN:Number(e.key);
         if (Number.isInteger(n) && n >= 1 && n <= current.choices.length && !e.shiftKey) {
           e.preventDefault();
           e.stopImmediatePropagation();
@@ -423,8 +435,7 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
           return;
         }
         if (e.key === "Escape") {
-          const bye = current.choices.findIndex((c) => /^Farewell/.test(c.label));
-          if (bye >= 0) choose(bye);
+          deps.send({type:'dialogueClose'});
           closeDialogue();
           e.stopImmediatePropagation();
           return;
