@@ -24,6 +24,13 @@ James's laptop: RTX 3050 Laptop, **4 GB VRAM**; WSL has only ~3 GB RAM. So:
 - One model for both jobs (two loaded models would not fit).
 - Expected: ~0.5-1.5 s for a 40-token line. One request at a time on this GPU → a queue.
 
+## Measured 2026-12-01 (Ollama 0.40.19 installed on Windows via winget; qwen3:4b pulled)
+- WSL reaches it at `http://localhost:11434` (no OLLAMA_HOST change needed).
+- Loads 3.2 GB at num_ctx 2048: ~28% CPU / 72% GPU (the display uses some VRAM). Use num_ctx 2048.
+- Cold load ~25 s (also on any num_ctx change) → PRELOAD at server start (an empty request, keep_alive "-1" or "2h").
+- Warm villager line with a JSON schema + think:false: **~1.6 s**, output good ("I'll not share bread. The mill's
+  gone, and I'm already short."). So the talk timeout should be ~2500 ms, and template-first-then-swap matters.
+
 ## Architecture
 `server/src/llm/` (new):
 - `client.ts`: POST `/api/chat` (Ollama) with `format: <JSON schema>`, `options: {temperature, num_predict, num_ctx}`,
