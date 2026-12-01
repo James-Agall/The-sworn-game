@@ -1,3 +1,4 @@
+import {stopWatch} from './watch.js';
 import {footprintHitPoint} from './tiles.js';
 // orders.ts: Strategy-mode commands: move/attack/stance, order groups and regiment orders, enemy regiment intel.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
@@ -54,6 +55,7 @@ export function handleCommandMove(unitIds: string[], x: number, y: number, squad
   for (const id of unitIds) {
     const c = colonists.get(id);
     if (!c || !isCommandable(c) || isRoutedUnit(c.id)) continue;
+    stopWatch(c);
     // A per-unit order takes the unit out of its regiment order group (strategy mode phase 3).
     leaveOrderGroup(c.id);
     // Companions: a move order ends following.
@@ -86,6 +88,7 @@ export function handleCommandAttack(unitIds: string[], mobId: string) {
     const c = colonists.get(id);
     if (!c || !isGuardOrMilitiaKind(c.kind) || isRoutedUnit(c.id)) continue;
     leaveOrderGroup(c.id);
+    stopWatch(c);
     c.targetMobId = mobId;
     c.targetHearthId = null;
     commandedTargets.set(c.id, mobId);
@@ -283,6 +286,7 @@ export function handleRegimentOrder(player: Player, msg: { regimentIds?: unknown
   const units = orderedUnits(msg.regimentIds, msg.unitIds).filter((c) => !isRoutedUnit(c.id));
   if (units.length === 0) return;
   const ids = new Set(units.map((c) => c.id));
+  for(const c of units)stopWatch(c);
   if ((order.kind === "attack" || order.kind === "charge") && !mobs.has(order.targetId!)) return;
   if (order.kind === "attackHearth" && !attackObjectiveAt(order.tileX!, order.tileY!)) return;
   if (order.kind === "follow" && (!followTargetPos(order.targetId!) || ids.has(order.targetId!))) return;

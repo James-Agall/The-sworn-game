@@ -1,4 +1,5 @@
 // World visuals: tile / building / site art, FX, wildlife, wounds, hunger marks, sprite sizes and the player recolour shader (split out of main.ts, no behaviour change).
+import {COMPLETED_BUILDING_ART} from './completedArt';
 import type { Container, Graphics, Sprite, Text } from "pixi.js";
 import {
   type ColonistKind, FarmStage, type HeroClass, HUNGER_MARK_NAMES, type MobKind, mobSizeScale, type MobSnapshot, type
@@ -8,6 +9,7 @@ import { artUrl, frameUrls } from "./unitVisuals";
 
 // Sprite art per tile type. Empty (bare floor) is deliberately absent.
 export const TILE_SPRITE_FILES: Partial<Record<TileType, string>> = {
+  [TileType.CityWatch]:"barracks",
   [TileType.BanditTent]: "regions-v2/tent",
   [TileType.BanditHall]: "regions-v2/tent",
   [TileType.CampSideEntrance]: "regions-v4/bandit-gate",
@@ -156,6 +158,8 @@ export const TILE_SPRITE_FILES: Partial<Record<TileType, string>> = {
 // Dedicated art per tile (SPRITES.md #30-#32), loaded optionally: a file that exists replaces the
 // TILE_SPRITE_FILES stand-in above and drops its tint; a missing one keeps the stand-in.
 export const TILE_OPTIONAL_ART: Partial<Record<TileType, string>> = {
+  ...COMPLETED_BUILDING_ART,
+  [TileType.CityWatch]:"industry-complete/city-watch",
   [TileType.HunterHut]: "hunterHut",
   [TileType.ForagerHut]: "foragerHut",
   [TileType.BerryBush]: "berryBushRipe",
@@ -167,10 +171,10 @@ export const TILE_OPTIONAL_ART: Partial<Record<TileType, string>> = {
   [TileType.Stables]: "stables",
   [TileType.Bakery]: "bakery",
   [TileType.SiegeWorkshop]: "siegeWorkshop",
-  [TileType.Tent]: "siteTent",
-  [TileType.SiteKeep]: "siteKeep",
-  [TileType.RuinedKeep]: "ruinedKeep",
-  [TileType.PigPasture]: "animals/building_pig_sty",
+  [TileType.Tent]: "regions-v2/tent",
+  [TileType.SiteKeep]: "castleKeep",
+  [TileType.RuinedKeep]: "industry-complete/ruined-keep",
+  [TileType.PigPasture]: "pigPasture",
   // Stardew phase 5d: the staged occupied-state animal buildings (SPRITES.md #96).
   [TileType.ChickenCoop]: "animals/building_chicken_coop",
   [TileType.LivestockBarn]: "animals/building_barn_cows",

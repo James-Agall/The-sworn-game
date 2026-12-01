@@ -1,0 +1,1544 @@
+{
+  "version": 1,
+  "source": "Built-in image generation",
+  "sources": {
+    "buildings": {
+      "sha256": "70257b2d10a52f93a95147f3bb5f726bc20ea2f10a83e5632e3416d0da071c8e",
+      "width": 1086,
+      "height": 1448
+    },
+    "resources-a": {
+      "sha256": "ac272e572dab6f7f3cb28c45ddc0fea2cc66d51fc71e8b6ff3296bc3783e750c",
+      "width": 1536,
+      "height": 1024
+    },
+    "resources-b": {
+      "sha256": "1b09e236ccf41f7e4f55d6177ee388a0ef3fb55afd1fdfe0604afb30e675c443",
+      "width": 1374,
+      "height": 1145
+    },
+    "workstations": {
+      "sha256": "a20f7f11360a75716c5695c4ef2aeaefbe86f093d30376a0ea42c3cb8b31a540",
+      "width": 1448,
+      "height": 1086
+    },
+    "crops": {
+      "sha256": "350ff4170d30c10c0f2b5515b7479c3f46487116b2a3dc8de50c637a3c718e6c",
+      "width": 1274,
+      "height": 1235
+    },
+    "bridges": {
+      "sha256": "e788cab41dd75280ea3fbc6dc49d40555b82680f4b94693ee5910b1914729398",
+      "width": 1774,
+      "height": 887
+    },
+    "ruined-keep": {
+      "sha256": "716a7ec7b631581e05df34cd103f677a8872cff19ee8d79a0c093f3803fb3810",
+      "width": 1536,
+      "height": 1024
+    },
+    "fish": {
+      "sha256": "43b970aba8c0be0d2cb69518d5be800e84602a26b9185166086321b7e2168e62",
+      "width": 1774,
+      "height": 887
+    },
+    "queued/props": {
+      "sha256": "3ea5a12f61ce4462ff7c72f29b5324d5d3dd7729b9f729098e2a9061adf08e75",
+      "width": 1281,
+      "height": 1228
+    },
+    "queued/icons": {
+      "sha256": "64d91a900079d12e1fb7f8d9cb07ffdde5d0a3a055ad1794a8963d0c480aef31",
+      "width": 1536,
+      "height": 1024
+    },
+    "queued/farm": {
+      "sha256": "a05db150fb1070e0d49d33a01f669d9c76dc4ffc3f446d608774cb2c865183f3",
+      "width": 1448,
+      "height": 1086
+    },
+    "queued/creatures": {
+      "sha256": "304d511dc651ced055bf320d51146ac4c2c534c170b9a57777020d5c9e474088",
+      "width": 2048,
+      "height": 768
+    }
+  },
+  "assets": [
+    {
+      "path": "/sprites/industry-complete/bloomery.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "1fe686a13fea9e9043a926a2dbb71f565543db45e9bd6f6b6382dcf21d3edb6a",
+      "sheet": "buildings",
+      "cell": 0
+    },
+    {
+      "path": "/sprites/industry-complete/clay-pit.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "1443ceb093a1480469e42e65ec20a1eae754aef4e0b0a27bc40b0e16a41df836",
+      "sheet": "buildings",
+      "cell": 1
+    },
+    {
+      "path": "/sprites/industry-complete/kiln.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "9ab406967cc8fdca4d31b0b3e8548d62daf78282baad5b906e8245f7392deea3",
+      "sheet": "buildings",
+      "cell": 2
+    },
+    {
+      "path": "/sprites/industry-complete/salt-works.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "ad4bb5681fd8465caf3109dd22ecec0671722d2bf109bd89e4bcea81ea0d2ba7",
+      "sheet": "buildings",
+      "cell": 3
+    },
+    {
+      "path": "/sprites/industry-complete/smokehouse.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "01e6ca3b1996ef4922f7758ac6045bdf506ff1473bcc86b0d73f327db34cba82",
+      "sheet": "buildings",
+      "cell": 4
+    },
+    {
+      "path": "/sprites/industry-complete/dairy.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "b31d99331508bcaa5deb474d1115ae88f7f27c3723566a52c70fa9f7b439cbc3",
+      "sheet": "buildings",
+      "cell": 5
+    },
+    {
+      "path": "/sprites/industry-complete/cellar.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "59e82a6d358f7f29e545d952447eb201c59281f544eab448a7f5ec461785edbe",
+      "sheet": "buildings",
+      "cell": 6
+    },
+    {
+      "path": "/sprites/industry-complete/stamp-mill.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "af7ccb5403b6517cd8233de56b5a2ca4daef213b0012722fcb186d2df591ec05",
+      "sheet": "buildings",
+      "cell": 7
+    },
+    {
+      "path": "/sprites/industry-complete/glassworks.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "4581091029e79669878de39ae045a95319df48c8ceaabb26705a681cbd055a12",
+      "sheet": "buildings",
+      "cell": 8
+    },
+    {
+      "path": "/sprites/industry-complete/mint.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "2d3dbf7bb07d5e349abd33a52167bd303d368ae04cbbf0eeec5990bd63381780",
+      "sheet": "buildings",
+      "cell": 9
+    },
+    {
+      "path": "/sprites/industry-complete/city-watch.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "8e3f76631597285332a107c2f03dcab4e377cdc1611b767f4bbf84e561878f3c",
+      "sheet": "buildings",
+      "cell": 10
+    },
+    {
+      "path": "/sprites/industry-complete/quarry-pit.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "bd55498241cab8a86d15d72c8989cfdddbdca63624b5ebd319a8a33040a1d4e7",
+      "sheet": "buildings",
+      "cell": 11
+    },
+    {
+      "path": "/sprites/resources-complete/woodenShovel.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "98dd1acc31826576d54c3fed699067923f207bb5c1679e68285c7fb572635356",
+      "sheet": "resources-a",
+      "cell": 0
+    },
+    {
+      "path": "/sprites/resources-complete/clay.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "4d881b35a7705edb82573a894ac0f989f5fe33928fe5a1e3d60853a92e8c9c67",
+      "sheet": "resources-a",
+      "cell": 1
+    },
+    {
+      "path": "/sprites/resources-complete/clayPot.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "abedf0e51206ddf4349945f46b358e414509adbc2abcbec143c0123d80143ff8",
+      "sheet": "resources-a",
+      "cell": 2
+    },
+    {
+      "path": "/sprites/resources-complete/bricks.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "37b8dc2a8079e41133200240f9a87d55da10eb5e328b5a831ec9d87b196f22e9",
+      "sheet": "resources-a",
+      "cell": 3
+    },
+    {
+      "path": "/sprites/resources-complete/roofTiles.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "cedf7a3067d480018e375a8e7663a9e69e9e43359fb7a74858a5aa3ed8d96658",
+      "sheet": "resources-a",
+      "cell": 4
+    },
+    {
+      "path": "/sprites/resources-complete/tableware.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "dca73c74f539c0079b31e109b5ce9024c250d2c7073315fcfc78fc9db857ba22",
+      "sheet": "resources-a",
+      "cell": 5
+    },
+    {
+      "path": "/sprites/resources-complete/crucible.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "d7ff58e6a509cc296f24e7ec333f2e5162231b7420a219a05b70483feefa8c02",
+      "sheet": "resources-a",
+      "cell": 6
+    },
+    {
+      "path": "/sprites/resources-complete/coal.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "a58bc09a12b95d7065d66d0d28524de3ad30979445aba59cafe5de8aadc6398a",
+      "sheet": "resources-a",
+      "cell": 7
+    },
+    {
+      "path": "/sprites/resources-complete/copperOre.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "5c4b81bc61d1266f002ebbd53f411654c43e9d8a6a9e825362d63aaff27ec841",
+      "sheet": "resources-a",
+      "cell": 8
+    },
+    {
+      "path": "/sprites/resources-complete/tinOre.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "95a69b01b16daf680acff7de6a23a5f4e746c81d0f3d912abf81a58badd1f100",
+      "sheet": "resources-a",
+      "cell": 9
+    },
+    {
+      "path": "/sprites/resources-complete/bones.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "ddc903bfc1c9208732bb5d20f7f7af8ab9397c48ba2565fc175c65416341ec7c",
+      "sheet": "resources-a",
+      "cell": 10
+    },
+    {
+      "path": "/sprites/resources-complete/gems.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "c3a58fe04df5685961e1f2a25fadb40be3c4bc9724c4628ca9a3b2c5f8711524",
+      "sheet": "resources-a",
+      "cell": 11
+    },
+    {
+      "path": "/sprites/resources-complete/mineLamps.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "fd628391f76beb792c4aad8b1613c12479584c5dd44a22e182c1863fd6aef3bc",
+      "sheet": "resources-a",
+      "cell": 12
+    },
+    {
+      "path": "/sprites/resources-complete/mineVent.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "bddcbc1c1d42990b4192f64d75009cee45fd63cb4d2c68dc147c43ed3b4e6528",
+      "sheet": "resources-a",
+      "cell": 13
+    },
+    {
+      "path": "/sprites/resources-complete/minePump.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "ae05a45b0b49113377a17ed515365b32c104e290a0af1fd7b702ba874591a52b",
+      "sheet": "resources-a",
+      "cell": 14
+    },
+    {
+      "path": "/sprites/resources-complete/tunic.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "96930ade2140470926461a91256a82e187fc757afbb54fb0af7d2c34ca5c2c30",
+      "sheet": "resources-a",
+      "cell": 15
+    },
+    {
+      "path": "/sprites/resources-complete/coat.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "a630e53043cf9669997f3e61e334edcac647310da7a5d5224c9bfb6fe0c58e2c",
+      "sheet": "resources-a",
+      "cell": 16
+    },
+    {
+      "path": "/sprites/resources-complete/boots.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "8b3f85048fb594597bba987b23391aae18c64af26bd934b2a64504b83821318d",
+      "sheet": "resources-a",
+      "cell": 17
+    },
+    {
+      "path": "/sprites/resources-complete/salt.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "45c1cbbf601eaef8ad991e1330d698d52126a78bbf847762554c617ab7916477",
+      "sheet": "resources-a",
+      "cell": 18
+    },
+    {
+      "path": "/sprites/resources-complete/smokedMeat.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "c2fb00204ac4140ffc73d7eba63acf92fc7384968d8837a3dcae5f025c50e406",
+      "sheet": "resources-a",
+      "cell": 19
+    },
+    {
+      "path": "/sprites/resources-complete/saltedMeat.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "14e78a07ea98b924954e1994869e1a3a7970bd8966740524295a16b8571b726b",
+      "sheet": "resources-a",
+      "cell": 20
+    },
+    {
+      "path": "/sprites/resources-complete/rennet.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "a823835ba59f9007b00417607107c87dd35f921a42cf1d5b6f583b163c30f757",
+      "sheet": "resources-a",
+      "cell": 21
+    },
+    {
+      "path": "/sprites/resources-complete/cheese.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "e43745432066cdba8a1c55fe3e7fff0d9a32919c4cadb9af1cf12dcc800afd5c",
+      "sheet": "resources-a",
+      "cell": 22
+    },
+    {
+      "path": "/sprites/resources-complete/ironPlow.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "b5daf84fde878f0d741d6bdc1a5811a6eb9ab76b9dd59e04c02f42a7cf378c83",
+      "sheet": "resources-a",
+      "cell": 23
+    },
+    {
+      "path": "/sprites/resources-complete/hops.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "235957f50c9933393d2f5230eb93adbf8f50f9efa540ddd69ca21592a50c9c53",
+      "sheet": "resources-b",
+      "cell": 0
+    },
+    {
+      "path": "/sprites/resources-complete/hopSeeds.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "edf2ead016089cb102fcf136c42fe678bebbf57386d832728de0f4cf5042602d",
+      "sheet": "resources-b",
+      "cell": 1
+    },
+    {
+      "path": "/sprites/resources-complete/ale.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "3d20d293bf63203aed399b83529e4e195b022c9d8021931505fdc4a45ad31e07",
+      "sheet": "resources-b",
+      "cell": 2
+    },
+    {
+      "path": "/sprites/resources-complete/bronze.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "48340421841143736f1b39640f059a1fd1cd479a93f4dc58098681de6371966b",
+      "sheet": "resources-b",
+      "cell": 3
+    },
+    {
+      "path": "/sprites/resources-complete/bronzeTools.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "82740a48723f8cb9d6772622e82bc8109ed178f7031fcc320211ae38a39c8fa2",
+      "sheet": "resources-b",
+      "cell": 4
+    },
+    {
+      "path": "/sprites/resources-complete/limestone.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "6ed36ee86abc7fb552e612441b88762b780030e6fbcac5af50c0b72ec2e59c3a",
+      "sheet": "resources-b",
+      "cell": 5
+    },
+    {
+      "path": "/sprites/resources-complete/goldOre.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "e9a897fe01aa7e9b0a1f7c1d9cca53c4c4a369622b545e42684622c376642b10",
+      "sheet": "resources-b",
+      "cell": 6
+    },
+    {
+      "path": "/sprites/resources-complete/leadOre.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "082c6036fe24c7389865eb074b26b1c72130048d83da9418fbd960d6418009fd",
+      "sheet": "resources-b",
+      "cell": 7
+    },
+    {
+      "path": "/sprites/resources-complete/washedTin.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "696fa9292889c21e21cf3437f740fa0d74ce95e29bf7be44fa824012c8d10837",
+      "sheet": "resources-b",
+      "cell": 8
+    },
+    {
+      "path": "/sprites/resources-complete/goldDust.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "3a37f5d73e07ab1dedd93506479c900111ea717fff5a7f06aaaea34592f03b57",
+      "sheet": "resources-b",
+      "cell": 9
+    },
+    {
+      "path": "/sprites/resources-complete/sand.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "a5f9513177989c62b4fa548de411fb2b4b9f9faef76ca8600957c858e16684d2",
+      "sheet": "resources-b",
+      "cell": 10
+    },
+    {
+      "path": "/sprites/resources-complete/crushedIron.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "801f675b74b43424710d3999a8515fa29eabc38da0f029c4a468c909e93677b4",
+      "sheet": "resources-b",
+      "cell": 11
+    },
+    {
+      "path": "/sprites/resources-complete/steel.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "ea2bffad5b86e16e97685b796fe3b506cbcdbcef9a630773b99d57019867d588",
+      "sheet": "resources-b",
+      "cell": 12
+    },
+    {
+      "path": "/sprites/resources-complete/glass.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "a937874a29620cc127ae68af231e8f771b9500969ac29465073e896c6013dbb8",
+      "sheet": "resources-b",
+      "cell": 13
+    },
+    {
+      "path": "/sprites/resources-complete/glassPanes.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "73055f2e7a1f318623587be21c2daf32f44d5ff9a20ed622101559c06c8606a0",
+      "sheet": "resources-b",
+      "cell": 14
+    },
+    {
+      "path": "/sprites/resources-complete/bottles.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "793730af480ab954f30175071b1e0a20a405db4902cc17b93e087a50eb63c8df",
+      "sheet": "resources-b",
+      "cell": 15
+    },
+    {
+      "path": "/sprites/resources-complete/coins.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "0ad5530f16905ed7f092213cac6b2579bcf9d9b79ba806748cb9985a2e45d8bc",
+      "sheet": "resources-b",
+      "cell": 16
+    },
+    {
+      "path": "/sprites/resources-complete/lead.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "11d3342f5c3b9803d896f4e443ffb8c89dfefde3b3930b22b944f9f01c9ceb25",
+      "sheet": "resources-b",
+      "cell": 17
+    },
+    {
+      "path": "/sprites/resources-complete/bronzePick.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "7315d7755e673eae4ea757d30c432b86d1c129101353b7d69060755286ebab80",
+      "sheet": "resources-b",
+      "cell": 18
+    },
+    {
+      "path": "/sprites/resources-complete/ironPick.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "0d8f5d8e720f3ce1287451388cdd21ff13b57bf88b9a172ef133d545da407089",
+      "sheet": "resources-b",
+      "cell": 19
+    },
+    {
+      "path": "/sprites/resources-complete/goldenBeetSeeds.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "775e5e9daaa48d7311baae7b9e964f4c111fd2c9eb8dd23b637e1c7ae656afce",
+      "sheet": "resources-b",
+      "cell": 20
+    },
+    {
+      "path": "/sprites/resources-complete/saffronBulbs.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "7438b933e627d0c6f7668f27414ca826bf6a7ed636e772d5c2ba08693b2cf639",
+      "sheet": "resources-b",
+      "cell": 21
+    },
+    {
+      "path": "/sprites/resources-complete/honeyMelonSeeds.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "a59c05150f74cecab222a040069ea92424865ce5ab70a4b1d95e4e287a31a157",
+      "sheet": "resources-b",
+      "cell": 22
+    },
+    {
+      "path": "/sprites/resources-complete/goldenBeet.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "a53e52919a1ebbfffed83c200804e994781e126fdc5f2012788d22827e069a72",
+      "sheet": "resources-b",
+      "cell": 23
+    },
+    {
+      "path": "/sprites/resources-complete/saffron.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "297148b6bb16087a12e7dd76fe08bbb0c3e68b242e83b27458d82f27c066e209",
+      "sheet": "resources-b",
+      "cell": 24
+    },
+    {
+      "path": "/sprites/resources-complete/honeyMelon.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "484ed29a599ffeb96a2d7352fe9211dc44285ba3537eeababd09c11f3e97be27",
+      "sheet": "resources-b",
+      "cell": 25
+    },
+    {
+      "path": "/sprites/resources-complete/beetStew.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "50c2074b90e724f602e034a5d7ec309b63c0dd19085b296ee5107f5715cccd28",
+      "sheet": "resources-b",
+      "cell": 26
+    },
+    {
+      "path": "/sprites/resources-complete/saffronBroth.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "f09c8caf05e7c2dae8ac647c55770c8a00d4101e4abcbd80a7f268d39a8db669",
+      "sheet": "resources-b",
+      "cell": 27
+    },
+    {
+      "path": "/sprites/resources-complete/melonTart.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "a5905aac715c1388138874feea87ae77d6dd0a4cb4cba4fb898c5cebbd5ea598",
+      "sheet": "resources-b",
+      "cell": 28
+    },
+    {
+      "path": "/sprites/resources-complete/city_watch.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "1c0af992e0591f7dc139af0bd39059495e9c2a250de375dda34bc2624d65a42e",
+      "sheet": "resources-b",
+      "cell": 29
+    },
+    {
+      "path": "/sprites/workstations/grainMill.png",
+      "width": 160,
+      "height": 160,
+      "sha256": "230b3f42123115e9f960439954fd79518f273158066c226e90bb280c06212e0a",
+      "sheet": "workstations",
+      "cell": 0
+    },
+    {
+      "path": "/sprites/workstations/potteryWheel.png",
+      "width": 160,
+      "height": 160,
+      "sha256": "bbd98a4daf772fe6f90d7c87234d8fdfa73f1a4c0e47f1ec4d9ec06fd46ea590",
+      "sheet": "workstations",
+      "cell": 1
+    },
+    {
+      "path": "/sprites/workstations/brinePan.png",
+      "width": 160,
+      "height": 160,
+      "sha256": "b4448ea56180c8e2e4991d171bc84388d7927ef4c0a450c439291e6e2e6791b8",
+      "sheet": "workstations",
+      "cell": 2
+    },
+    {
+      "path": "/sprites/workstations/cheeseRack.png",
+      "width": 160,
+      "height": 160,
+      "sha256": "8dc08b80bef7da0ba5ad56d90ba1a3bbf04d8e436bed976548fc21d77314c8d3",
+      "sheet": "workstations",
+      "cell": 3
+    },
+    {
+      "path": "/sprites/workstations/smokingRack.png",
+      "width": 160,
+      "height": 160,
+      "sha256": "d27865fa6d6cc8c2b73f97b57283f39b4bfe3d3277adecc526506f05475ad04e",
+      "sheet": "workstations",
+      "cell": 4
+    },
+    {
+      "path": "/sprites/workstations/oreStamp.png",
+      "width": 160,
+      "height": 160,
+      "sha256": "ef965ac91c16a17fbbc7b969fe689503673da2f007884bc7795a3292f7ac5f19",
+      "sheet": "workstations",
+      "cell": 5
+    },
+    {
+      "path": "/sprites/workstations/glassFurnace.png",
+      "width": 160,
+      "height": 160,
+      "sha256": "0e9759fdadda71ee93616b49f19380dee10be777163d028f16533603e03adbf3",
+      "sheet": "workstations",
+      "cell": 6
+    },
+    {
+      "path": "/sprites/workstations/coinPress.png",
+      "width": 160,
+      "height": 160,
+      "sha256": "e29ddd55839aaf340c31ce1c80c595e1b020580b665301f118d5445349d73753",
+      "sheet": "workstations",
+      "cell": 7
+    },
+    {
+      "path": "/sprites/workstations/coalBench.png",
+      "width": 160,
+      "height": 160,
+      "sha256": "31f3d554718c76a70689f7e5a0a48abd0ce78e0392a3713b50666662fc65cf0f",
+      "sheet": "workstations",
+      "cell": 8
+    },
+    {
+      "path": "/sprites/workstations/cellarRack.png",
+      "width": 160,
+      "height": 160,
+      "sha256": "e7ee486bac55f4fec037f82085a30ee2350623be6056c9034c6b0aace734a7a8",
+      "sheet": "workstations",
+      "cell": 9
+    },
+    {
+      "path": "/sprites/workstations/watchTable.png",
+      "width": 160,
+      "height": 160,
+      "sha256": "7e58c470a7d9f09cf9d30d65147acc87ff6502e4844750963bb359f23ed9960a",
+      "sheet": "workstations",
+      "cell": 10
+    },
+    {
+      "path": "/sprites/workstations/clayTrough.png",
+      "width": 160,
+      "height": 160,
+      "sha256": "2ecaafcb619072eb95bcaec6d1c9e61f146328663a579bf5aa65434273199ee7",
+      "sheet": "workstations",
+      "cell": 11
+    },
+    {
+      "path": "/sprites/crops/goldenBeet_sown.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "a48a15f8ab6de7520ce6ccb95531cc644cf3560e1ff94f9f1682473ed929128e",
+      "sheet": "crops",
+      "row": 0,
+      "column": 0,
+      "sharedScale": 0.1346153846153846
+    },
+    {
+      "path": "/sprites/crops/goldenBeet_growing.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "5094405e1e4c8c34d3dd7547d88ece5f84b5d9c228e1ce8b514ca2fb37162b80",
+      "sheet": "crops",
+      "row": 0,
+      "column": 1,
+      "sharedScale": 0.1346153846153846
+    },
+    {
+      "path": "/sprites/crops/goldenBeet_ripe.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "092986025dca925bd2e33835819f8e53f50ee1520197ddf9880bb4c59680c484",
+      "sheet": "crops",
+      "row": 0,
+      "column": 2,
+      "sharedScale": 0.1346153846153846
+    },
+    {
+      "path": "/sprites/crops/saffron_sown.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "925b9f172291f7d83a1f42973add191a7e88b37917361c2a23544ffc808cc01f",
+      "sheet": "crops",
+      "row": 1,
+      "column": 0,
+      "sharedScale": 0.16231884057971013
+    },
+    {
+      "path": "/sprites/crops/saffron_growing.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "8beb6c4dc310f1d1c7ddc9d2bec34fd6fd14803905fbba03cc63498fbc579b2f",
+      "sheet": "crops",
+      "row": 1,
+      "column": 1,
+      "sharedScale": 0.16231884057971013
+    },
+    {
+      "path": "/sprites/crops/saffron_ripe.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "90f406caf61c3521373d90edf484da6e380bc9eb5de8fa44ec11d4def5363830",
+      "sheet": "crops",
+      "row": 1,
+      "column": 2,
+      "sharedScale": 0.16231884057971013
+    },
+    {
+      "path": "/sprites/crops/honeyMelon_sown.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "a7662e76dcb2256345e6f537ec9f2c6731328cac30d6d8c18afd6151505934e0",
+      "sheet": "crops",
+      "row": 2,
+      "column": 0,
+      "sharedScale": 0.11642411642411643
+    },
+    {
+      "path": "/sprites/crops/honeyMelon_growing.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "9f4d166b28718bf7545b5fb89b925e9c1936ac3978f434d2b65366d4a2fb8e20",
+      "sheet": "crops",
+      "row": 2,
+      "column": 1,
+      "sharedScale": 0.11642411642411643
+    },
+    {
+      "path": "/sprites/crops/honeyMelon_ripe.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "e4670702da8d7809caa6e957e3f20e3a58995e69d6698b001962484aa7adcd43",
+      "sheet": "crops",
+      "row": 2,
+      "column": 2,
+      "sharedScale": 0.11642411642411643
+    },
+    {
+      "path": "/sprites/bridges-complete/h-middle.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "7909c1819898a7dd45b76afeecae91b97eb1b5830c4e012b1927127a6d7b6119",
+      "sheet": "bridges",
+      "cell": 0,
+      "edgeExtruded": true
+    },
+    {
+      "path": "/sprites/bridges-complete/v-middle.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "800903d33bd16a84184c0f4414b90191c9985784b6e743b66d8275d0e73c84ea",
+      "sheet": "bridges",
+      "cell": 1,
+      "edgeExtruded": true
+    },
+    {
+      "path": "/sprites/bridges-complete/h-bank.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "29e21b1e4bcfe9d18d90817b430926e0bf8fbe9023d26ae3b861597966eed31e",
+      "sheet": "bridges",
+      "cell": 2,
+      "continuousDeck": true
+    },
+    {
+      "path": "/sprites/bridges-complete/v-bank.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "623ac955928daa96a641c62d0a1c5652b9d3c270cc2ddb1b90cd526e3b870219",
+      "sheet": "bridges",
+      "cell": 3,
+      "continuousDeck": true
+    },
+    {
+      "path": "/sprites/bridges-complete/h-lowered.png",
+      "width": 128,
+      "height": 64,
+      "sha256": "ece9b4f1c5e7ae370b9ba92a8769b1e8bac32f04355c9e7624ef61d406edda01",
+      "sheet": "bridges",
+      "cell": 4
+    },
+    {
+      "path": "/sprites/bridges-complete/h-raised.png",
+      "width": 128,
+      "height": 64,
+      "sha256": "7ad84a7eede327f35f7a708c65df6c92bdc545afdaadcbaabc401ae65d7bb08f",
+      "sheet": "bridges",
+      "cell": 5
+    },
+    {
+      "path": "/sprites/bridges-complete/v-lowered.png",
+      "width": 64,
+      "height": 128,
+      "sha256": "d649004b84f5f855199c2a442e63fd5e6313a98bd12b0e77687776c36eb5d9c8",
+      "sheet": "bridges",
+      "cell": 6
+    },
+    {
+      "path": "/sprites/bridges-complete/v-raised.png",
+      "width": 64,
+      "height": 128,
+      "sha256": "7e5146dc99c2b23534a9d0ef34494d2f196450950272fa43cb8c20d0e4f7b97f",
+      "sheet": "bridges",
+      "cell": 7
+    },
+    {
+      "path": "/sprites/industry-complete/ruined-keep.png",
+      "width": 320,
+      "height": 256,
+      "sha256": "caf05340a2351d54354f69491c0a5540d68a3aa9c08855302eb985fdefe5293c",
+      "sheet": "ruined-keep"
+    },
+    {
+      "path": "/sprites/icon-fish.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "a2b67d4c8ca68e8f3aca00e192f906229f78ea1377638fab5f3c24c2e89f13cc",
+      "sheet": "fish"
+    },
+    {
+      "path": "/sprites/festival/bunting.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "7156fa4d36a6809133bc218ac99a9e97c64af31e677afa7e9944f827aba0a7e5",
+      "sheet": "queued/props",
+      "cell": 0
+    },
+    {
+      "path": "/sprites/festival/maypole.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "d44d5167403e637ca2ccb451dff4b386f21f63c538fe7ec436421570ca6e574f",
+      "sheet": "queued/props",
+      "cell": 1
+    },
+    {
+      "path": "/sprites/festival/feast_table.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "c16e61443a60d7bfa563bba39746ac21417b3ba7f3af486b67099d66c2a75fb3",
+      "sheet": "queued/props",
+      "cell": 2
+    },
+    {
+      "path": "/sprites/festival/lantern_post.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "2da6b397b08253a63126662016be0f8e8a9dfa561f627e22a6c04f2b635e41b5",
+      "sheet": "queued/props",
+      "cell": 3
+    },
+    {
+      "path": "/sprites/festival/stall_red.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "7193f1f2df202e33ad099fc5790eee44fa5263c0db84f4e8b6be5fa9af31bd5d",
+      "sheet": "queued/props",
+      "cell": 4
+    },
+    {
+      "path": "/sprites/festival/stall_blue.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "d9290b74e46bcd6665e600634f6f2cc0d66aa8269b4d7a7dcbfec32441ebf95e",
+      "sheet": "queued/props",
+      "cell": 5
+    },
+    {
+      "path": "/sprites/festival/stall_green.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "53fc022ad34f0ff4649518a73244a3ee3a6ff4738d9d6185c5191b23ee2654a2",
+      "sheet": "queued/props",
+      "cell": 6
+    },
+    {
+      "path": "/sprites/festival/market_goods.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "0a6e046d328e507658780f7595c7e46d9b09cee579c90019b9047aa2a9b2b045",
+      "sheet": "queued/props",
+      "cell": 7
+    },
+    {
+      "path": "/sprites/festival/target_butt.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "cbc7ea0ada4d0417875a274939c4d0f119499df7818f427da40cf42e79746521",
+      "sheet": "queued/props",
+      "cell": 8
+    },
+    {
+      "path": "/sprites/festival/strength_stone.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "bcf07fe639c1063b3bade403b0e5ec62bc37ec036a82d1b2ff1537fedf4b0d9a",
+      "sheet": "queued/props",
+      "cell": 9
+    },
+    {
+      "path": "/sprites/festival/sparring_ring.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "56c11c36990e1d4fb71d97240bd8a18e544e8fa78df9c4088884986398228c8a",
+      "sheet": "queued/props",
+      "cell": 10
+    },
+    {
+      "path": "/sprites/workstations/mineShaft.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "42cf82bff346bee20d57c40d1991f868c0bc81d2f9f5aaab1c87cb607ebbbdcb",
+      "sheet": "queued/props",
+      "cell": 11
+    },
+    {
+      "path": "/sprites/festival/bonfire0.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "96d0dfe58071b0bc4d1961998728a0ea1c1227b86a77d4b681d86e9f322d1fbc",
+      "sheet": "queued/props",
+      "cell": 12
+    },
+    {
+      "path": "/sprites/festival/bonfire1.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "4bd4291ed7a7baffc3fd2f41b1371866bd127a50fec8ddb34fa23eb1b62a9bc5",
+      "sheet": "queued/props",
+      "cell": 13
+    },
+    {
+      "path": "/sprites/festival/bonfire2.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "5c1b035c27ec66fc7176f167fddd1b1114fd982378ee61319ffe6fe03e51ecd4",
+      "sheet": "queued/props",
+      "cell": 14
+    },
+    {
+      "path": "/sprites/festival/bonfire3.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "31f85fe16939d17eca89782ea5c288eb812361fd481b40978da8406e7e5bac67",
+      "sheet": "queued/props",
+      "cell": 15
+    },
+    {
+      "path": "/sprites/festival/icon_harvestFeast.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "79214d75d740f94bb4a45d7872457c8eb0c754e1ded921037908ab4f9b764ebb",
+      "sheet": "queued/icons",
+      "cell": 0
+    },
+    {
+      "path": "/sprites/festival/icon_midwinterFire.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "12476ebb419e37d2ea39659dcbe1756aa5c677fe5d191c1e961a9409e84ceecf",
+      "sheet": "queued/icons",
+      "cell": 1
+    },
+    {
+      "path": "/sprites/festival/icon_marketDay.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "5aad262feca89a50b45e88a64bff3aa487800c92fa05614d0d588ff9e8bd65ae",
+      "sheet": "queued/icons",
+      "cell": 2
+    },
+    {
+      "path": "/sprites/festival/icon_archery.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "0dc6f9194de587018911edcb99cc93d872ce4ee6c50670979fd083a35c1d4978",
+      "sheet": "queued/icons",
+      "cell": 3
+    },
+    {
+      "path": "/sprites/festival/icon_strength.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "e9c896042e52e68eb73ce915484ca57ac756742217fc7292d76d2ef7f999ddf2",
+      "sheet": "queued/icons",
+      "cell": 4
+    },
+    {
+      "path": "/sprites/festival/icon_sparring.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "c8403a46272e0a0d0782402bdc3d77b63930706d166b30e552c2a9e99ebc706e",
+      "sheet": "queued/icons",
+      "cell": 5
+    },
+    {
+      "path": "/sprites/festival/icon_called.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "1a65c44628764030fd941ad9c0d4f647a959bb23ef051908696967e0152a4e71",
+      "sheet": "queued/icons",
+      "cell": 6
+    },
+    {
+      "path": "/sprites/icons/buff_stamina.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "ae23e05908153cf84f52d0d235095f07be891d80f90089f5982f2e0941a69d1b",
+      "sheet": "queued/icons",
+      "cell": 7
+    },
+    {
+      "path": "/sprites/icons/buff_warmth.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "d6e3b3f19d9817a632489b0a0a3956492f87536524db783e9799c22eb9b37cb3",
+      "sheet": "queued/icons",
+      "cell": 8
+    },
+    {
+      "path": "/sprites/icons/buff_work.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "2a6228409939ba718f86cd6d00ad79ac7a8d4c2446599376200bd7646cdb344c",
+      "sheet": "queued/icons",
+      "cell": 9
+    },
+    {
+      "path": "/sprites/icons/downed.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "dea19686f7f08e7cc1638e2b1e1a3717f4f4b574f84bef0b95b64f49a7d0d78b",
+      "sheet": "queued/icons",
+      "cell": 10
+    },
+    {
+      "path": "/sprites/icons/recovering.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "8007ac3a4fc1c0716b89775aacdaa7c0973ef75ec298a37e2fa859b7bd521909",
+      "sheet": "queued/icons",
+      "cell": 11
+    },
+    {
+      "path": "/sprites/icons/crier.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "15696fac68eb88505fd24c8702a9a13dd403f56782073a4adcd3c063b9738f3e",
+      "sheet": "queued/icons",
+      "cell": 12
+    },
+    {
+      "path": "/sprites/icons/dispute.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "071b607227a7fe22a5a4431536f81f9adb3d8d30804393053b3d95175e6dd85d",
+      "sheet": "queued/icons",
+      "cell": 13
+    },
+    {
+      "path": "/sprites/icons/fair.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "d80ed887340a611d62b2dda99375818a391d68bd22eaa611969c62e97d3a0086",
+      "sheet": "queued/icons",
+      "cell": 14
+    },
+    {
+      "path": "/sprites/icons/harsh.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "f7329a64295a4b46fc7bf9082b36fef3fd89bb082e7ed08f131e524a167dd3fe",
+      "sheet": "queued/icons",
+      "cell": 15
+    },
+    {
+      "path": "/sprites/icons/generous.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "fafda6795a89eb8e9f3f1bc762868bf465cde4b945eb5168a84e633fdbde4d68",
+      "sheet": "queued/icons",
+      "cell": 16
+    },
+    {
+      "path": "/sprites/icons/ambush.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "d7f2fe2fe6ce18434de2924bfd89bdb904ab12ed2315901bcb3b9f8eeb578f9b",
+      "sheet": "queued/icons",
+      "cell": 17
+    },
+    {
+      "path": "/sprites/icons/cold.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "6caa40a74725045edc9a013beec1d8a30c3f57fd867332fbecb74cc8a2a0fe13",
+      "sheet": "queued/icons",
+      "cell": 18
+    },
+    {
+      "path": "/sprites/icons/sick.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "8176b463e8fa457c161fb73157db787dfca8b6cda776f8986ea7ad980cacb6b0",
+      "sheet": "queued/icons",
+      "cell": 19
+    },
+    {
+      "path": "/sprites/icons/quality_bronze.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "16a5c4fc9b0c90d7e59b8a7c641c31f674e2fa5fa36795d8026769da56909d89",
+      "sheet": "queued/icons",
+      "cell": 20
+    },
+    {
+      "path": "/sprites/icons/quality_silver.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "96d62fe226fe3aa6f9c415beb60c754025dea0cd3384c144e1851cd14d3c6849",
+      "sheet": "queued/icons",
+      "cell": 21
+    },
+    {
+      "path": "/sprites/icons/quality_gold.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "86b0369c82e9f4427f7d263598bd3a19b594adc2b62ddc3279c3bd442b2650fc",
+      "sheet": "queued/icons",
+      "cell": 22
+    },
+    {
+      "path": "/sprites/townCenterMarker.png",
+      "width": 64,
+      "height": 64,
+      "sha256": "3778b7c02aea28aa94e248a64af8805e03d0fbc7a9cfd2f74b9bd27b6fb1c33d",
+      "sheet": "queued/icons",
+      "cell": 23
+    },
+    {
+      "path": "/sprites/crops/hops_sown.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "b80289f371dcf002db19c693bbaeb45520f5db44865b59a0c3279aa5d75c4a2d",
+      "sheet": "queued/farm",
+      "cell": 0
+    },
+    {
+      "path": "/sprites/crops/hops_growing.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "9e852ca76aeec7b744a8a3d01e59af5f013dd4d22bcd471a4da9417a0e323caa",
+      "sheet": "queued/farm",
+      "cell": 1
+    },
+    {
+      "path": "/sprites/crops/hops_ripe.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "3a7beb04be4acebe4faca63dd1855e01014e12f8124f1c93997b81695f663b00",
+      "sheet": "queued/farm",
+      "cell": 2
+    },
+    {
+      "path": "/sprites/crops/garden_dry.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "9ef1f0b1a6e8008516363b7ffd0c966b09d5c98c1e87766befcff38c40488927",
+      "sheet": "queued/farm",
+      "cell": 3
+    },
+    {
+      "path": "/sprites/crops/garden_watered.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "08dbd329f0f937e212010ef08891a5b02c2e8f19e72a77622fb3b6a20d29e0c3",
+      "sheet": "queued/farm",
+      "cell": 4
+    },
+    {
+      "path": "/sprites/pasture.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "54a682f3627247858e965e0108d41fdac524721f6e7b610a115b06bd018a45e7",
+      "sheet": "queued/farm",
+      "cell": 5
+    },
+    {
+      "path": "/sprites/pastureFat.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "36b157af0c8a1a70362731bf3d0e3efa48202823e315e214cda2a5c5db5b9d21",
+      "sheet": "queued/farm",
+      "cell": 6
+    },
+    {
+      "path": "/sprites/pigPasture.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "8dd7361f70e77f986f084e2a9c9fd236c899664bf536bf3d5d70a2629f2b2b72",
+      "sheet": "queued/farm",
+      "cell": 7
+    },
+    {
+      "path": "/sprites/pigPastureReady.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "c00188023af53f8fbdc9059b832e54d96f353c7aa466b2674d2a6f067f7154b0",
+      "sheet": "queued/farm",
+      "cell": 8
+    },
+    {
+      "path": "/sprites/sheepPastureWoolly.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "c7fe33a19515e9c8e99a863aab7788b4cf5fab6de5034b5a09bd8f72190d638d",
+      "sheet": "queued/farm",
+      "cell": 9
+    },
+    {
+      "path": "/sprites/sheepPastureSheared.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "822720b3e1c47b5966a68de4cc4845ec05bea6f7260341828603936dd43edac9",
+      "sheet": "queued/farm",
+      "cell": 10
+    },
+    {
+      "path": "/sprites/crops/garden_seedling.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "92057e71561b8e144d5b0b2c6b3065bed3c46054f54fc1358686a75bf5768946",
+      "sheet": "queued/farm",
+      "cell": 11
+    },
+    {
+      "path": "/sprites/pastureGrowing.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "54a682f3627247858e965e0108d41fdac524721f6e7b610a115b06bd018a45e7",
+      "sheet": "queued/farm",
+      "cell": 5
+    },
+    {
+      "path": "/sprites/sheepPasture.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "c7fe33a19515e9c8e99a863aab7788b4cf5fab6de5034b5a09bd8f72190d638d",
+      "sheet": "queued/farm",
+      "cell": 9
+    },
+    {
+      "path": "/sprites/sheepPastureReady.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "c7fe33a19515e9c8e99a863aab7788b4cf5fab6de5034b5a09bd8f72190d638d",
+      "sheet": "queued/farm",
+      "cell": 9
+    },
+    {
+      "path": "/sprites/creatures-complete/caveBatWalk0.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "731361c19d7dcee5a9c92644019825b8e9553167211b2bf0d88e2caf7115750e",
+      "sheet": "queued/creatures",
+      "row": 0,
+      "cell": 0,
+      "sharedScale": 0.4765957446808511
+    },
+    {
+      "path": "/sprites/creatures-complete/caveBatWalk1.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "a45d2d54f86de5a9a0b2dde3e707c490f214751184ed51ab424315c6b2833d8a",
+      "sheet": "queued/creatures",
+      "row": 0,
+      "cell": 1,
+      "sharedScale": 0.4765957446808511
+    },
+    {
+      "path": "/sprites/creatures-complete/caveBatWalk2.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "758d953382bd44062ee311e62b48cca69335441976e4309cb3de9b77f73e72ee",
+      "sheet": "queued/creatures",
+      "row": 0,
+      "cell": 2,
+      "sharedScale": 0.4765957446808511
+    },
+    {
+      "path": "/sprites/creatures-complete/caveBatWalk3.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "e8564b1a1dedd13ee65b40cf3b3909d5428e58757b88ad256ea838dd1c1a1987",
+      "sheet": "queued/creatures",
+      "row": 0,
+      "cell": 3,
+      "sharedScale": 0.4765957446808511
+    },
+    {
+      "path": "/sprites/creatures-complete/caveBatAttack0.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "40e921f4ad31956a1e18340cf77bb677dac0c201ecd40b709519df055b9716a6",
+      "sheet": "queued/creatures",
+      "row": 0,
+      "cell": 4,
+      "sharedScale": 0.4765957446808511
+    },
+    {
+      "path": "/sprites/creatures-complete/caveBatAttack1.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "a44e6825bf1863273a3b16a65323bcf437447f3edc285ba0ddae1ebc86601929",
+      "sheet": "queued/creatures",
+      "row": 0,
+      "cell": 5,
+      "sharedScale": 0.4765957446808511
+    },
+    {
+      "path": "/sprites/creatures-complete/caveBatAttack2.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "f676325ebb56d765e581a8a082edbaca021577bab35423b7343ef552d2f51d91",
+      "sheet": "queued/creatures",
+      "row": 0,
+      "cell": 6,
+      "sharedScale": 0.4765957446808511
+    },
+    {
+      "path": "/sprites/creatures-complete/caveBatHurt.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "2e03d8a705085d0be46c517efa311a0a5f55cc8d510acd570d5eef2609c07ffc",
+      "sheet": "queued/creatures",
+      "row": 0,
+      "cell": 7,
+      "sharedScale": 0.4765957446808511
+    },
+    {
+      "path": "/sprites/creatures-complete/caveSpiderWalk0.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "b6e9ca060aa87fdecfc6274694e9bcb4a16df7718e95773d8027b26a330785f6",
+      "sheet": "queued/creatures",
+      "row": 1,
+      "cell": 0,
+      "sharedScale": 0.48484848484848486
+    },
+    {
+      "path": "/sprites/creatures-complete/caveSpiderWalk1.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "684461926659e2b40c771eafc7346f3e34322724b81d7fc05d9ac5ea1c1d60eb",
+      "sheet": "queued/creatures",
+      "row": 1,
+      "cell": 1,
+      "sharedScale": 0.48484848484848486
+    },
+    {
+      "path": "/sprites/creatures-complete/caveSpiderWalk2.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "f2872673d39c4f1b20e837d4456960429bbbd18d0f49aff3836524a21bc5795f",
+      "sheet": "queued/creatures",
+      "row": 1,
+      "cell": 2,
+      "sharedScale": 0.48484848484848486
+    },
+    {
+      "path": "/sprites/creatures-complete/caveSpiderWalk3.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "39719da2adfd7b4f2813daf0b605bfbb42f0bc5b471167b7810b1ac096c338e9",
+      "sheet": "queued/creatures",
+      "row": 1,
+      "cell": 3,
+      "sharedScale": 0.48484848484848486
+    },
+    {
+      "path": "/sprites/creatures-complete/caveSpiderAttack0.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "ef37d42245a734d37c78505b90cd38828ab2ad6f30b0da230b3a40913f2f50a8",
+      "sheet": "queued/creatures",
+      "row": 1,
+      "cell": 4,
+      "sharedScale": 0.48484848484848486
+    },
+    {
+      "path": "/sprites/creatures-complete/caveSpiderAttack1.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "aaca0e68a3fb694d0b3bf20a9f71581e3870a98c80c93bde24700c48d9e57cc3",
+      "sheet": "queued/creatures",
+      "row": 1,
+      "cell": 5,
+      "sharedScale": 0.48484848484848486
+    },
+    {
+      "path": "/sprites/creatures-complete/caveSpiderAttack2.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "8e6792a1821f100cfd1790d656bec50c56a018748f01717ba0c52230c4feb208",
+      "sheet": "queued/creatures",
+      "row": 1,
+      "cell": 6,
+      "sharedScale": 0.48484848484848486
+    },
+    {
+      "path": "/sprites/creatures-complete/caveSpiderHurt.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "e47cc79dede49329d490c5409b2b1dcfe431b0afb8afe96261cd9230ada5418f",
+      "sheet": "queued/creatures",
+      "row": 1,
+      "cell": 7,
+      "sharedScale": 0.48484848484848486
+    },
+    {
+      "path": "/sprites/creatures-complete/skeletonMinerWalk0.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "905cedc528dc8ddf63bb7ddc17b2e56d1a7c53fb01476a75710b04af0db1345f",
+      "sheet": "queued/creatures",
+      "row": 2,
+      "cell": 0,
+      "sharedScale": 0.4375
+    },
+    {
+      "path": "/sprites/creatures-complete/skeletonMinerWalk1.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "bd679f71dbdf8fa5a8d35ded934c3941affb3834c196a14f4902f88630af9ec1",
+      "sheet": "queued/creatures",
+      "row": 2,
+      "cell": 1,
+      "sharedScale": 0.4375
+    },
+    {
+      "path": "/sprites/creatures-complete/skeletonMinerWalk2.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "0a0c2aadb0b0bbe99c2e44c7913b2d67f0555fc97ae6eaf71f00f987b6aecde7",
+      "sheet": "queued/creatures",
+      "row": 2,
+      "cell": 2,
+      "sharedScale": 0.4375
+    },
+    {
+      "path": "/sprites/creatures-complete/skeletonMinerWalk3.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "cf37bf2321b647b9b07eeea9c642022f850c646faab2e21445c779ccd3e298de",
+      "sheet": "queued/creatures",
+      "row": 2,
+      "cell": 3,
+      "sharedScale": 0.4375
+    },
+    {
+      "path": "/sprites/creatures-complete/skeletonMinerAttack0.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "2088dffb8f1b10ad9e415e1f255efc9bc2ff583726641314dca757236c5f831f",
+      "sheet": "queued/creatures",
+      "row": 2,
+      "cell": 4,
+      "sharedScale": 0.4375
+    },
+    {
+      "path": "/sprites/creatures-complete/skeletonMinerAttack1.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "406330e0e1210fe9ba515f31d425fa000187bcd8c4dd3a5d8823d72b73ea6fc3",
+      "sheet": "queued/creatures",
+      "row": 2,
+      "cell": 5,
+      "sharedScale": 0.4375
+    },
+    {
+      "path": "/sprites/creatures-complete/skeletonMinerAttack2.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "e342a84ca3be2e5e57e979ab4b751b249a00109642dddb798b9b41f9270108c0",
+      "sheet": "queued/creatures",
+      "row": 2,
+      "cell": 6,
+      "sharedScale": 0.4375
+    },
+    {
+      "path": "/sprites/creatures-complete/skeletonMinerHurt.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "e05294680c170eecfc9cb2d80b238c27b824ebc01b05dfd353137311a130393e",
+      "sheet": "queued/creatures",
+      "row": 2,
+      "cell": 7,
+      "sharedScale": 0.4375
+    }
+  ]
+}

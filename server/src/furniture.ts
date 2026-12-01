@@ -1,6 +1,8 @@
 import {FURNITURE,WORLD_LORE,type FurnitureLive} from '@colony/shared/interactables';
 import {interiorSolidGrid,type InteriorMap,type InteriorProp} from '@colony/shared/interiors';
-import {TILE_SIZE} from '@colony/shared/protocol';
+import {interiorAnimalWork} from './animals.js';
+import {STATION_SKILL} from '@colony/shared/herolife';
+import {TileType,TILE_SIZE} from '@colony/shared/protocol';
 import {PACK_CAP,PACK_WEIGHT,PACK_LABEL,type PackGood} from '@colony/shared/herolife';
 import {type ItemId} from '@colony/shared/progression';
 import {adventureHash} from '@colony/shared/adventure';
@@ -38,6 +40,11 @@ export function useFurniture(p:Player,q:InteriorMap['props'][number],ctx:Furnitu
  const show=(text:string,choices:ChoiceRt[]=[])=>furnitureTalk(p,d.label,text,choices,at);
  const safe=()=>!ctx.hostile||!interiorEnemiesNear(p,q.x,q.y,4);
  const reveal=()=>{const lore=loreFor(p,q.prop);lifeOf(p).flags[`worldLore:${lore.id}`]=1;sendJournal(p);return `${lore.title}\n\n${lore.text}`;};
+ if(ctx.own&&['workbench','clayTrough','cheeseRack'].includes(q.prop)&&interiorAnimalWork(p))return true;
+ if(ctx.own&&['workbench','anvil'].includes(q.prop)&&[TileType.SiegeWorkshop,TileType.ArcherPost].includes(I.tile)){closeTalk(p);sendTo(p,{type:'interiorPanel',panel:'building',tileX:I.tx,tileY:I.ty});return true;}
+ if(ctx.own&&!STATION_SKILL[I.tile as TileType]&&['workbench','counter'].includes(q.prop)){closeTalk(p);sendTo(p,{type:'interiorPanel',panel:'craft'});return true;}
+ if(q.prop==='watchTable'&&ctx.own){closeTalk(p);sendTo(p,{type:'interiorPanel',panel:'watch',tileX:I.tx,tileY:I.ty});return true;}
+ if(q.prop==='cellarRack'&&ctx.own){closeTalk(p);sendTo(p,{type:'interiorPanel',panel:'stockpile'});return true;}
  if(op==='inventory'){closeTalk(p);sendTo(p,{type:'interiorPanel',panel:'inventory'});return true;}
  if(op==='stockpile'){closeTalk(p);sendTo(p,{type:'interiorPanel',panel:'stockpile'});return true;}
  if(d.action==='equipment'){

@@ -1,0 +1,6347 @@
+{
+  "version": 2,
+  "draft": true,
+  "cell": [
+    256,
+    240
+  ],
+  "ground": [
+    120,
+    163
+  ],
+  "facing": "right",
+  "clips": {
+    "idle": [
+      0,
+      1
+    ],
+    "walk": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "attack": [
+      6,
+      7,
+      8
+    ],
+    "hurt": [
+      9
+    ]
+  },
+  "families": [
+    "sword",
+    "sword-shield",
+    "spear",
+    "spear-shield",
+    "axe",
+    "axe-shield",
+    "bow"
+  ],
+  "sizeClass": {
+    "skull": 26,
+    "chest": 22,
+    "sword": 44,
+    "axe": 44,
+    "spear": 92,
+    "bow": 60,
+    "shield": 34
+  },
+  "layerOrder": [
+    "body",
+    "headBehindCollar",
+    "weapon",
+    "weaponFingers",
+    "offItemFront",
+    "fx"
+  ],
+  "frames": {
+    "sword": [
+      {
+        "frame": 0,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 104.5,
+          "y": 134.5,
+          "rot": 55,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 137.5,
+          "y": 131.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          8,
+          6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 1,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 105.5,
+          "y": 133.5,
+          "rot": 55,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 138.5,
+          "y": 130.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          8,
+          6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 2,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 102.5,
+          "y": 131.5,
+          "rot": 55,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 139.5,
+          "y": 125.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          8,
+          6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 3,
+        "neck": {
+          "x": 123,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 123,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 112.5,
+          "y": 132.5,
+          "rot": 55,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 131.5,
+          "y": 126.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          98,
+          68,
+          147,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          8,
+          6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            98,
+            68
+          ],
+          [
+            147,
+            68
+          ],
+          [
+            147,
+            98
+          ],
+          [
+            134,
+            102
+          ],
+          [
+            129,
+            104
+          ],
+          [
+            119,
+            104
+          ],
+          [
+            111,
+            100
+          ],
+          [
+            98,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 4,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 133.5,
+          "y": 125.5,
+          "rot": 45,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 107.5,
+          "y": 128.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          8,
+          6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 5,
+        "neck": {
+          "x": 123,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 123,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 112.5,
+          "y": 132.5,
+          "rot": 55,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 131.5,
+          "y": 126.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          98,
+          68,
+          147,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          8,
+          6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            98,
+            68
+          ],
+          [
+            147,
+            68
+          ],
+          [
+            147,
+            98
+          ],
+          [
+            134,
+            102
+          ],
+          [
+            129,
+            104
+          ],
+          [
+            119,
+            104
+          ],
+          [
+            111,
+            100
+          ],
+          [
+            98,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 6,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 147.5,
+          "y": 95.5,
+          "rot": -120,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 104.5,
+          "y": 125.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          8,
+          6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 7,
+        "neck": {
+          "x": 125,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 125,
+          "y": 105,
+          "rot": 0,
+          "lean": "forward"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 160.5,
+          "y": 103.5,
+          "rot": 15,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 107.5,
+          "y": 125.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          100,
+          68,
+          149,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          8,
+          6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            100,
+            68
+          ],
+          [
+            149,
+            68
+          ],
+          [
+            149,
+            98
+          ],
+          [
+            136,
+            102
+          ],
+          [
+            131,
+            104
+          ],
+          [
+            121,
+            104
+          ],
+          [
+            113,
+            100
+          ],
+          [
+            100,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 8,
+        "neck": {
+          "x": 125,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 125,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 109.5,
+          "y": 127.5,
+          "rot": 65,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 141.5,
+          "y": 123.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          100,
+          68,
+          149,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          8,
+          6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            100,
+            68
+          ],
+          [
+            149,
+            68
+          ],
+          [
+            149,
+            98
+          ],
+          [
+            136,
+            102
+          ],
+          [
+            131,
+            104
+          ],
+          [
+            121,
+            104
+          ],
+          [
+            113,
+            100
+          ],
+          [
+            100,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 9,
+        "neck": {
+          "x": 124,
+          "y": 107,
+          "rot": -5
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "back"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 110.5,
+          "y": 127.5,
+          "rot": 60,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 143.5,
+          "y": 121.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          94,
+          68,
+          148,
+          105
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          8,
+          6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            94,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            105
+          ],
+          [
+            120,
+            105
+          ],
+          [
+            115,
+            104
+          ],
+          [
+            110,
+            112
+          ],
+          [
+            94,
+            102
+          ]
+        ]
+      }
+    ],
+    "sword-shield": [
+      {
+        "frame": 0,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 110.5,
+          "y": 131.5,
+          "rot": 55,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 135.5,
+          "y": 119.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          8,
+          6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 1,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 110.5,
+          "y": 131.5,
+          "rot": 55,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 134.5,
+          "y": 118.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          8,
+          6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 2,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 110.5,
+          "y": 130.5,
+          "rot": 55,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 133.5,
+          "y": 119.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          8,
+          6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 3,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 114.5,
+          "y": 131.5,
+          "rot": 55,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 136.5,
+          "y": 123.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          8,
+          6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 4,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 136.5,
+          "y": 122.5,
+          "rot": 45,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 132.5,
+          "y": 118.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": true,
+        "weaponPivot": [
+          8,
+          6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 5,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 114.5,
+          "y": 132.5,
+          "rot": 55,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 132.5,
+          "y": 120.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          8,
+          6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 6,
+        "neck": {
+          "x": 124,
+          "y": 107,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 144.5,
+          "y": 93.5,
+          "rot": -120,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 108.5,
+          "y": 125.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          105
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          8,
+          6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            105
+          ],
+          [
+            120,
+            105
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 7,
+        "neck": {
+          "x": 125,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 125,
+          "y": 105,
+          "rot": 0,
+          "lean": "forward"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 154.5,
+          "y": 125.5,
+          "rot": 15,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 108.5,
+          "y": 125.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          100,
+          68,
+          149,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          8,
+          6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            100,
+            68
+          ],
+          [
+            149,
+            68
+          ],
+          [
+            149,
+            98
+          ],
+          [
+            136,
+            102
+          ],
+          [
+            131,
+            104
+          ],
+          [
+            121,
+            104
+          ],
+          [
+            113,
+            100
+          ],
+          [
+            100,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 8,
+        "neck": {
+          "x": 125,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 125,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 109.5,
+          "y": 130.5,
+          "rot": 65,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 136.5,
+          "y": 121.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          100,
+          68,
+          149,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          8,
+          6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            100,
+            68
+          ],
+          [
+            149,
+            68
+          ],
+          [
+            149,
+            98
+          ],
+          [
+            136,
+            102
+          ],
+          [
+            131,
+            104
+          ],
+          [
+            121,
+            104
+          ],
+          [
+            113,
+            100
+          ],
+          [
+            100,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 9,
+        "neck": {
+          "x": 124,
+          "y": 108,
+          "rot": -5
+        },
+        "chest": {
+          "x": 124,
+          "y": 107,
+          "rot": 0,
+          "lean": "back"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 110.5,
+          "y": 130.5,
+          "rot": 60,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 138.5,
+          "y": 121.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          94,
+          68,
+          148,
+          106
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          8,
+          6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            94,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            106
+          ],
+          [
+            120,
+            106
+          ],
+          [
+            115,
+            105
+          ],
+          [
+            110,
+            113
+          ],
+          [
+            94,
+            102
+          ]
+        ]
+      }
+    ],
+    "spear": [
+      {
+        "frame": 0,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 106.5,
+          "y": 127.5,
+          "rot": -14.036243467926477,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 142.5,
+          "y": 118.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": true,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          11,
+          2.5
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 1,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 106.5,
+          "y": 127.5,
+          "rot": -12.200468727380786,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 143.5,
+          "y": 119.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": true,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          11,
+          2.5
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 2,
+        "neck": {
+          "x": 125,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 125,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 106.5,
+          "y": 127.5,
+          "rot": -12.200468727380786,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 143.5,
+          "y": 119.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          100,
+          68,
+          149,
+          104
+        ],
+        "twoHanded": true,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          11,
+          2.5
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            100,
+            68
+          ],
+          [
+            149,
+            68
+          ],
+          [
+            149,
+            98
+          ],
+          [
+            136,
+            102
+          ],
+          [
+            131,
+            104
+          ],
+          [
+            121,
+            104
+          ],
+          [
+            113,
+            100
+          ],
+          [
+            100,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 3,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 113.5,
+          "y": 128.5,
+          "rot": -12.994616791916506,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 139.5,
+          "y": 122.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": true,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          11,
+          2.5
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 4,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 126.5,
+          "y": 124.5,
+          "rot": -11.309932474020213,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 141.5,
+          "y": 121.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": true,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          11,
+          2.5
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 5,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 113.5,
+          "y": 128.5,
+          "rot": -15.642246457208728,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 138.5,
+          "y": 121.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": true,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          11,
+          2.5
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 6,
+        "neck": {
+          "x": 124,
+          "y": 107,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 103.5,
+          "y": 124.5,
+          "rot": -8.530765609948133,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 143.5,
+          "y": 118.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          105
+        ],
+        "twoHanded": true,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          11,
+          2.5
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            105
+          ],
+          [
+            120,
+            105
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 7,
+        "neck": {
+          "x": 125,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 125,
+          "y": 105,
+          "rot": 0,
+          "lean": "forward"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 107.5,
+          "y": 121.5,
+          "rot": -17.175903615746744,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 162.5,
+          "y": 104.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          100,
+          68,
+          149,
+          104
+        ],
+        "twoHanded": true,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          11,
+          2.5
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            100,
+            68
+          ],
+          [
+            149,
+            68
+          ],
+          [
+            149,
+            98
+          ],
+          [
+            136,
+            102
+          ],
+          [
+            131,
+            104
+          ],
+          [
+            121,
+            104
+          ],
+          [
+            113,
+            100
+          ],
+          [
+            100,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 8,
+        "neck": {
+          "x": 125,
+          "y": 107,
+          "rot": 0
+        },
+        "chest": {
+          "x": 125,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 110.5,
+          "y": 127.5,
+          "rot": -14.826479970355665,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 144.5,
+          "y": 118.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          100,
+          68,
+          149,
+          105
+        ],
+        "twoHanded": true,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          11,
+          2.5
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            100,
+            68
+          ],
+          [
+            149,
+            68
+          ],
+          [
+            149,
+            98
+          ],
+          [
+            136,
+            102
+          ],
+          [
+            131,
+            105
+          ],
+          [
+            121,
+            105
+          ],
+          [
+            113,
+            100
+          ],
+          [
+            100,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 9,
+        "neck": {
+          "x": 124,
+          "y": 107,
+          "rot": -5
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "back"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 110.5,
+          "y": 126.5,
+          "rot": -14.036243467926477,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 146.5,
+          "y": 117.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          94,
+          68,
+          148,
+          105
+        ],
+        "twoHanded": true,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          11,
+          2.5
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            94,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            105
+          ],
+          [
+            120,
+            105
+          ],
+          [
+            115,
+            104
+          ],
+          [
+            110,
+            112
+          ],
+          [
+            94,
+            102
+          ]
+        ]
+      }
+    ],
+    "spear-shield": [
+      {
+        "frame": 0,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 110.5,
+          "y": 126.5,
+          "rot": -10,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 133.5,
+          "y": 113.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          36.8,
+          2.5
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 1,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 111.5,
+          "y": 126.5,
+          "rot": -10,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 133.5,
+          "y": 114.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          36.8,
+          2.5
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 2,
+        "neck": {
+          "x": 125,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 125,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 111.5,
+          "y": 126.5,
+          "rot": -10,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 133.5,
+          "y": 114.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          100,
+          68,
+          149,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          36.8,
+          2.5
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            100,
+            68
+          ],
+          [
+            149,
+            68
+          ],
+          [
+            149,
+            98
+          ],
+          [
+            136,
+            102
+          ],
+          [
+            131,
+            104
+          ],
+          [
+            121,
+            104
+          ],
+          [
+            113,
+            100
+          ],
+          [
+            100,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 3,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 116.5,
+          "y": 127.5,
+          "rot": -10,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 136.5,
+          "y": 122.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          36.8,
+          2.5
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 4,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 128.5,
+          "y": 126.5,
+          "rot": -12,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 132.5,
+          "y": 113.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": true,
+        "weaponPivot": [
+          36.8,
+          2.5
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 5,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 113.5,
+          "y": 129.5,
+          "rot": -10,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 134.5,
+          "y": 118.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          36.8,
+          2.5
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 6,
+        "neck": {
+          "x": 124,
+          "y": 108,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 107,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 103.5,
+          "y": 130.5,
+          "rot": -25,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 135.5,
+          "y": 114.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          106
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          36.8,
+          2.5
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            106
+          ],
+          [
+            120,
+            106
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 7,
+        "neck": {
+          "x": 125,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 125,
+          "y": 105,
+          "rot": 0,
+          "lean": "forward"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 158.5,
+          "y": 109.5,
+          "rot": -8,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 107.5,
+          "y": 125.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          100,
+          68,
+          149,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          36.8,
+          2.5
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            100,
+            68
+          ],
+          [
+            149,
+            68
+          ],
+          [
+            149,
+            98
+          ],
+          [
+            136,
+            102
+          ],
+          [
+            131,
+            104
+          ],
+          [
+            121,
+            104
+          ],
+          [
+            113,
+            100
+          ],
+          [
+            100,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 8,
+        "neck": {
+          "x": 125,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 125,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 109.5,
+          "y": 128.5,
+          "rot": -10,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 137.5,
+          "y": 118.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          100,
+          68,
+          149,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          36.8,
+          2.5
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            100,
+            68
+          ],
+          [
+            149,
+            68
+          ],
+          [
+            149,
+            98
+          ],
+          [
+            136,
+            102
+          ],
+          [
+            131,
+            104
+          ],
+          [
+            121,
+            104
+          ],
+          [
+            113,
+            100
+          ],
+          [
+            100,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 9,
+        "neck": {
+          "x": 124,
+          "y": 108,
+          "rot": -5
+        },
+        "chest": {
+          "x": 124,
+          "y": 107,
+          "rot": 0,
+          "lean": "back"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 111.5,
+          "y": 126.5,
+          "rot": -15,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 139.5,
+          "y": 115.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          94,
+          68,
+          148,
+          106
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          36.8,
+          2.5
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            94,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            106
+          ],
+          [
+            120,
+            106
+          ],
+          [
+            115,
+            105
+          ],
+          [
+            110,
+            113
+          ],
+          [
+            94,
+            102
+          ]
+        ]
+      }
+    ],
+    "axe": [
+      {
+        "frame": 0,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 104.5,
+          "y": 134.5,
+          "rot": 60,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 137.5,
+          "y": 130.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          7.92,
+          3.78
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 1,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 104.5,
+          "y": 133.5,
+          "rot": 60,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 138.5,
+          "y": 132.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          7.92,
+          3.78
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 2,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 102.5,
+          "y": 131.5,
+          "rot": 60,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 140.5,
+          "y": 125.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          7.92,
+          3.78
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 3,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 113.5,
+          "y": 131.5,
+          "rot": 60,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 133.5,
+          "y": 126.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          7.92,
+          3.78
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 4,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 133.5,
+          "y": 124.5,
+          "rot": 50,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 106.5,
+          "y": 127.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          7.92,
+          3.78
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 5,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 113.5,
+          "y": 132.5,
+          "rot": 60,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 133.5,
+          "y": 126.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          7.92,
+          3.78
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 6,
+        "neck": {
+          "x": 124,
+          "y": 108,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 107,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 103.5,
+          "y": 79.5,
+          "rot": -125,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 147.5,
+          "y": 122.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          110,
+          68,
+          148,
+          106
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          7.92,
+          3.78
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            110,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            106
+          ],
+          [
+            120,
+            106
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            110,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 7,
+        "neck": {
+          "x": 125,
+          "y": 107,
+          "rot": 0
+        },
+        "chest": {
+          "x": 125,
+          "y": 106,
+          "rot": 0,
+          "lean": "forward"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 146.5,
+          "y": 135.5,
+          "rot": 20,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 100.5,
+          "y": 105.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          100,
+          68,
+          149,
+          105
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          7.92,
+          3.78
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            100,
+            68
+          ],
+          [
+            149,
+            68
+          ],
+          [
+            149,
+            98
+          ],
+          [
+            136,
+            102
+          ],
+          [
+            131,
+            105
+          ],
+          [
+            121,
+            105
+          ],
+          [
+            113,
+            100
+          ],
+          [
+            100,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 8,
+        "neck": {
+          "x": 125,
+          "y": 107,
+          "rot": 0
+        },
+        "chest": {
+          "x": 125,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 110.5,
+          "y": 129.5,
+          "rot": 65,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 143.5,
+          "y": 124.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          100,
+          68,
+          149,
+          105
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          7.92,
+          3.78
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            100,
+            68
+          ],
+          [
+            149,
+            68
+          ],
+          [
+            149,
+            98
+          ],
+          [
+            136,
+            102
+          ],
+          [
+            131,
+            105
+          ],
+          [
+            121,
+            105
+          ],
+          [
+            113,
+            100
+          ],
+          [
+            100,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 9,
+        "neck": {
+          "x": 124,
+          "y": 108,
+          "rot": -5
+        },
+        "chest": {
+          "x": 124,
+          "y": 107,
+          "rot": 0,
+          "lean": "back"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 110.5,
+          "y": 125.5,
+          "rot": 60,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 144.5,
+          "y": 119.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          94,
+          68,
+          148,
+          106
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          7.92,
+          3.78
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            94,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            106
+          ],
+          [
+            120,
+            106
+          ],
+          [
+            115,
+            105
+          ],
+          [
+            110,
+            113
+          ],
+          [
+            94,
+            102
+          ]
+        ]
+      }
+    ],
+    "axe-shield": [
+      {
+        "frame": 0,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 110.5,
+          "y": 128.5,
+          "rot": 60,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 134.5,
+          "y": 114.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          7.92,
+          3.78
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 1,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 110.5,
+          "y": 128.5,
+          "rot": 60,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 133.5,
+          "y": 114.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          7.92,
+          3.78
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 2,
+        "neck": {
+          "x": 125,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 125,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 110.5,
+          "y": 127.5,
+          "rot": 60,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 133.5,
+          "y": 114.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          100,
+          68,
+          149,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          7.92,
+          3.78
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            100,
+            68
+          ],
+          [
+            149,
+            68
+          ],
+          [
+            149,
+            98
+          ],
+          [
+            136,
+            102
+          ],
+          [
+            131,
+            104
+          ],
+          [
+            121,
+            104
+          ],
+          [
+            113,
+            100
+          ],
+          [
+            100,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 3,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 115.5,
+          "y": 128.5,
+          "rot": 60,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 135.5,
+          "y": 121.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          7.92,
+          3.78
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 4,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 135.5,
+          "y": 120.5,
+          "rot": 50,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 132.5,
+          "y": 114.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": true,
+        "weaponPivot": [
+          7.92,
+          3.78
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 5,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 113.5,
+          "y": 129.5,
+          "rot": 60,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 133.5,
+          "y": 118.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          7.92,
+          3.78
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 6,
+        "neck": {
+          "x": 124,
+          "y": 107,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 106,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 103.5,
+          "y": 82.5,
+          "rot": -130,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 134.5,
+          "y": 116.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          110,
+          68,
+          148,
+          105
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          7.92,
+          3.78
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            110,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            105
+          ],
+          [
+            120,
+            105
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            110,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 7,
+        "neck": {
+          "x": 125,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 125,
+          "y": 105,
+          "rot": 0,
+          "lean": "forward"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 134.5,
+          "y": 132.5,
+          "rot": 20,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 132.5,
+          "y": 116.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          100,
+          68,
+          149,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": true,
+        "weaponPivot": [
+          7.92,
+          3.78
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            100,
+            68
+          ],
+          [
+            149,
+            68
+          ],
+          [
+            149,
+            98
+          ],
+          [
+            136,
+            102
+          ],
+          [
+            131,
+            104
+          ],
+          [
+            121,
+            104
+          ],
+          [
+            113,
+            100
+          ],
+          [
+            100,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 8,
+        "neck": {
+          "x": 125,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 125,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 110.5,
+          "y": 128.5,
+          "rot": 65,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 134.5,
+          "y": 118.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          100,
+          68,
+          149,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          7.92,
+          3.78
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            100,
+            68
+          ],
+          [
+            149,
+            68
+          ],
+          [
+            149,
+            98
+          ],
+          [
+            136,
+            102
+          ],
+          [
+            131,
+            104
+          ],
+          [
+            121,
+            104
+          ],
+          [
+            113,
+            100
+          ],
+          [
+            100,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 9,
+        "neck": {
+          "x": 124,
+          "y": 108,
+          "rot": -5
+        },
+        "chest": {
+          "x": 124,
+          "y": 107,
+          "rot": 0,
+          "lean": "back"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 111.5,
+          "y": 126.5,
+          "rot": 60,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 140.5,
+          "y": 116.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          94,
+          68,
+          148,
+          106
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          7.92,
+          3.78
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            94,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            106
+          ],
+          [
+            120,
+            106
+          ],
+          [
+            115,
+            105
+          ],
+          [
+            110,
+            113
+          ],
+          [
+            94,
+            102
+          ]
+        ]
+      }
+    ],
+    "bow": [
+      {
+        "frame": 0,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 140.5,
+          "y": 119.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 109.5,
+          "y": 130.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          9.12,
+          30.6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 1,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 139.5,
+          "y": 117.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 109.5,
+          "y": 130.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          9.12,
+          30.6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 2,
+        "neck": {
+          "x": 125,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 125,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 139.5,
+          "y": 117.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 106.5,
+          "y": 129.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          100,
+          68,
+          149,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          9.12,
+          30.6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            100,
+            68
+          ],
+          [
+            149,
+            68
+          ],
+          [
+            149,
+            98
+          ],
+          [
+            136,
+            102
+          ],
+          [
+            131,
+            104
+          ],
+          [
+            121,
+            104
+          ],
+          [
+            113,
+            100
+          ],
+          [
+            100,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 3,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 136.5,
+          "y": 119.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 113.5,
+          "y": 130.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          9.12,
+          30.6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 4,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 142.5,
+          "y": 116.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 132.5,
+          "y": 121.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": true,
+        "weaponPivot": [
+          9.12,
+          30.6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 5,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 136.5,
+          "y": 121.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 113.5,
+          "y": 132.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          9.12,
+          30.6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 6,
+        "neck": {
+          "x": 124,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 124,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 148.5,
+          "y": 98.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 105.5,
+          "y": 102.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          99,
+          68,
+          148,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          9.12,
+          30.6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            99,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            104
+          ],
+          [
+            120,
+            104
+          ],
+          [
+            112,
+            100
+          ],
+          [
+            99,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 7,
+        "neck": {
+          "x": 125,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 125,
+          "y": 105,
+          "rot": 0,
+          "lean": "forward"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 160.5,
+          "y": 103.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 114.5,
+          "y": 102.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          100,
+          68,
+          149,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          9.12,
+          30.6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            100,
+            68
+          ],
+          [
+            149,
+            68
+          ],
+          [
+            149,
+            98
+          ],
+          [
+            136,
+            102
+          ],
+          [
+            131,
+            104
+          ],
+          [
+            121,
+            104
+          ],
+          [
+            113,
+            100
+          ],
+          [
+            100,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 8,
+        "neck": {
+          "x": 125,
+          "y": 106,
+          "rot": 0
+        },
+        "chest": {
+          "x": 125,
+          "y": 105,
+          "rot": 0,
+          "lean": "upright"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 163.5,
+          "y": 106.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 110.5,
+          "y": 101.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          100,
+          68,
+          149,
+          104
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          9.12,
+          30.6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            100,
+            68
+          ],
+          [
+            149,
+            68
+          ],
+          [
+            149,
+            98
+          ],
+          [
+            136,
+            102
+          ],
+          [
+            131,
+            104
+          ],
+          [
+            121,
+            104
+          ],
+          [
+            113,
+            100
+          ],
+          [
+            100,
+            98
+          ]
+        ]
+      },
+      {
+        "frame": 9,
+        "neck": {
+          "x": 124,
+          "y": 108,
+          "rot": -5
+        },
+        "chest": {
+          "x": 124,
+          "y": 107,
+          "rot": 0,
+          "lean": "back"
+        },
+        "hip": {
+          "x": 120,
+          "y": 126
+        },
+        "shoulder": {
+          "x": 115,
+          "y": 111,
+          "rot": 0
+        },
+        "weaponHand": {
+          "x": 143.5,
+          "y": 123.5,
+          "rot": 8,
+          "flip": false,
+          "behind": false
+        },
+        "offHand": {
+          "x": 110.5,
+          "y": 127.5,
+          "rot": 0,
+          "flip": false,
+          "behind": false
+        },
+        "hide": [],
+        "headCut": [
+          94,
+          68,
+          148,
+          106
+        ],
+        "twoHanded": false,
+        "shieldBehindWeapon": false,
+        "weaponPivot": [
+          9.12,
+          30.6
+        ],
+        "offHandPivot": [
+          12,
+          17
+        ],
+        "headPolygon": [
+          [
+            94,
+            68
+          ],
+          [
+            148,
+            68
+          ],
+          [
+            148,
+            98
+          ],
+          [
+            135,
+            102
+          ],
+          [
+            130,
+            106
+          ],
+          [
+            120,
+            106
+          ],
+          [
+            115,
+            105
+          ],
+          [
+            110,
+            113
+          ],
+          [
+            94,
+            102
+          ]
+        ]
+      }
+    ]
+  },
+  "mounted": {},
+  "notes": "v2: explicit fist/collar annotations, no broad skin snapping, weapon in front of body, original fingers restored above grip, measured skull neck-cut with 2px collar overlap. Still requires visual art approval.",
+  "pieces": [
+    "sword-arming",
+    "axe-wood",
+    "spear-ash",
+    "bow-yew",
+    "shield-round",
+    "head-h0-base"
+  ],
+  "review": {
+    "baseApproved": false,
+    "skullApproved": false,
+    "templateFrozen": false
+  },
+  "attachmentVersion": 2,
+  "attachmentLimits": {
+    "maxGripCorrection": 2.5,
+    "maxGripError": 0.5,
+    "neckOverlap": 2,
+    "headHeight": 27,
+    "swordLength": 44,
+    "minSwordBladeThickness": 3,
+    "minSwordVisibleFraction": 0.65,
+    "maxHeadSeamGap": 0,
+    "cell": [
+      256,
+      240
+    ],
+    "ground": [
+      120,
+      163
+    ],
+    "handRadius": [
+      3.3,
+      3.7
+    ],
+    "drawOrder": [
+      "body",
+      "weapon",
+      "weaponFingers",
+      "shield"
+    ],
+    "clips": {
+      "idle": [
+        180,
+        180
+      ],
+      "walk": [
+        160,
+        160,
+        160,
+        160
+      ],
+      "attack": [
+        110,
+        65,
+        180
+      ],
+      "hurt": [
+        230
+      ]
+    }
+  },
+  "timings": {
+    "idle": [
+      180,
+      180
+    ],
+    "walk": [
+      160,
+      160,
+      160,
+      160
+    ],
+    "attack": [
+      110,
+      65,
+      180
+    ],
+    "hurt": [
+      230
+    ]
+  }
+}

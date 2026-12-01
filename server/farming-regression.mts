@@ -1,3 +1,4 @@
+import {playerStamina} from './src/playerCombat.js';
 // In-process regression for the hero's garden and cooking (FARMING-2026-11-30.md; shared/src/cooking.ts,
 // server/src/cooking.ts, zones.ts heroFarmApply, adventureLoot.ts). No server, no sockets: a hand-built map (a Town
 // Center, a growing zone) and a stub hero.
@@ -135,10 +136,10 @@ freshWorld();
 {
   const life = lifeOf(hero);
   CK.handleCook(hero, "eat", "beetStew");
-  ok(CK.energyMaxOf(life) === ENERGY_MAX + MEAL.staminaMax[1] && life.meals!.find((m) => m.kind === "stamina")!.left === MEAL.seconds.stamina[1], "D1 Good stew: +35 max stamina for its time");
+  ok(CK.energyMaxOf(life) === ENERGY_MAX && playerStamina(hero)?.max === 100 + MEAL.staminaMax[1] && life.meals!.find((m) => m.kind === "stamina")!.left === MEAL.seconds.stamina[1], "D1 Good stew: +35 max stamina for its time");
   life.energy = 50;
   const regen = CK.tickMeals(life);
-  ok(regen === MEAL.staminaRegen[1], "D2 stamina regen while it lasts");
+  ok(regen === 0 && life.energy === 50, "D2 combat meal does not replenish tool energy");
   CK.handleCook(hero, "eat", "saffronBroth");
   ok(CK.heroMealWarm(hero), "D3 broth: warmed against the cold");
   ok(CK.mealWorkMult(0) === 1, "D4 no tart yet: colonists at normal speed");

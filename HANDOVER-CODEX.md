@@ -1,3 +1,5 @@
+> 1 December 2026 integration: see [INTEGRATION-2026-12-01.md](INTEGRATION-2026-12-01.md). Combat branches, region content, failing-suite repairs and existing complete-sprite/art queue are integrated. James has explicitly authorized deployment after final checks. Older live/revision and no-deploy notes below are historical.
+
 > Latest performance/depth update: [HANDOVER-RENDERING.md](HANDOVER-RENDERING.md) (25 November 2026).
 
 > Latest interaction and mining fixes: [HANDOVER-INTERACTIONS.md](HANDOVER-INTERACTIONS.md) (25 November 2026).

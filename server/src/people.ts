@@ -34,6 +34,8 @@ import { releaseResourceReservation } from "./economy.js";
 import { isSummoned } from "./spells.js";
 import { heroBirthsDawn, kinRelation, succeedFamily, writeEpitaph } from "./family.js";
 import { freeFighterCount, freeFighterFor, releaseVillagerForPost, workPriority } from "./work.js";
+import { lifeOf } from "./herolife.js";
+import { WOUNDED_TICKS } from "./playerCombat.js";
 import { FAMILY_HEIR_GOLD_SHARE, FAMILY_HEIR_SKILL_SHARE, KIN_LABEL, type HeroSkill, type KinRelation } from "@colony/shared/herolife";
 
 const isAdult = (c: Colonist) => !!c.person && !c.person.child;
@@ -650,7 +652,16 @@ export function heirChoicesFor(player: Player): HeirCandidateSnapshot[] {
 
 // The player's hero fell (combat.ts damagePlayer): dead, then a Church resurrection or an heir choice, or game over
 // with no Church / gold and nobody to take over.
+// Death cost (COMBAT-DEPTH doc, Phase B): on top of the heir / Church rules below, a fallen hero loses half of the goods it was carrying
+// and rises at DEATH_RISE_HP_FRAC of its health, battle-worn (smaller stamina pool) for WOUNDED_TICKS. Equipped gear, relics and the profile are never touched.
+export const DEATH_RISE_HP_FRAC = 0.6;
+export const DEATH_PACK_LOSS = 0.5;
+export function loseCarriedGoods(player: Player) {
+  const pack = lifeOf(player).pack;
+  for (const k of Object.keys(pack) as (keyof typeof pack)[]) pack[k] = Math.floor((pack[k] ?? 0) * (1 - DEATH_PACK_LOSS));
+}
 export function onHeroDeath(player: Player) {
+  loseCarriedGoods(player);
   player.hp = 0;
   player.dead = true;
   player.input = { dx: 0, dy: 0 };
@@ -709,7 +720,8 @@ export function handleChooseHeir(player: Player, id: unknown) {
     player.y = c.y;
     player.dead = false;
     player.heirPending = false;
-    player.hp = playerMaxHp(player);
+    player.hp = Math.ceil(playerMaxHp(player) * DEATH_RISE_HP_FRAC);
+    player.woundedUntil = state.cycleTick + WOUNDED_TICKS;
     player.attackCooldownTicks = 0;
     player.poisonTicksRemaining = 0;
     broadcastEvent("milestone", `${name} takes up the hero's mantle`);
@@ -734,7 +746,8 @@ function reviveAtChurch(player: Player) {
     player.y = at.y;
     player.dead = false;
     player.heirPending = false;
-    player.hp = playerMaxHp(player);
+    player.hp = Math.ceil(playerMaxHp(player) * DEATH_RISE_HP_FRAC);
+    player.woundedUntil = state.cycleTick + WOUNDED_TICKS;
     player.attackCooldownTicks = 0;
     player.poisonTicksRemaining = 0;
     broadcastEvent("milestone", `The hero is raised at the Church (${r.cost} gold; skills -${Math.round(r.loss * 100)}%)`);

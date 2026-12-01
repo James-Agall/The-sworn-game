@@ -1224,3 +1224,16 @@ Optional files are preloaded; a missing one falls back to the stand-in (`client/
   `icons/item_melonTart.png` (stand-in `icons/item_flatbread.png`).
 - No new cooking station: the hero cooks at existing hearths (own hall / house interiors, or next to the Town Center,
   Keep, a house, Tavern, Bakery, Smokehouse), so no station art is needed.
+
+## Current hero delivery — 30 November 2026
+
+The earlier #106–109 painted body-part rig request is **retired by the user's newer explicit instruction**. Do not generate or enable human rig parts to satisfy that historical queue. Complete selected detailed-style hero sprites are now wired in: four matched outfits, 18 weapon/tool choices, compatible shields, foot and five mounted horse coats, idle/walk/action/hurt (mounted tools carry only). See `docs/paper-doll/HERO-SPRITES.md` for source, exact prompts, 600 atlas sets / 7,584 frames and validation. No live deployment.
+
+
+## Active queue completion — 1 December 2026 (supersedes historical stand-in notes)
+
+The active art/gameplay queue is complete in the paper-doll checkout; no live deployment. `art-sources/world-completion/intake.json` maps 176 delivered runtime PNGs to retained built-in generation sources/hashes/cells. `validation.json` records the passing audit. All 84 progression items/eight carried resources and all registered base/optional building files resolve.
+
+#110–117 active gaps now have dedicated industrial buildings, mine shaft, cave bat/spider/miner animations, resource/clothing/food icons, three-stage hops/rare crops, festival props/icons, garden beds, quality/status icons, renewed pastures and a placement marker. The 26 workplace families have 78 furnished/usable interiors. Four populated tactical forts and continuous axis-aligned bridges are wired. Court, companion, crier, cold, sickness, ambush and meal icons use the new art. Existing autumn NPC/animal work animations remain reused.
+
+The obsolete human rig (#106–109), removed blueprint houses and retired mineral-deposit buildings are not active missing-art requests. Purely optional festival dancing/cheering is not enabled by the current mechanics and remains outside runtime requirements. Complete hero sprite coverage is documented in `docs/paper-doll/HERO-SPRITES.md`; no rig fallback is permitted.

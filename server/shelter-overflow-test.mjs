@@ -256,6 +256,8 @@ a.onSnap = (prev, m) => {
 
 async function waitNightSettled(maxMs) {
   lastNightfall = null;
+  const clock=await a.hook('respawnState');const K=clock.constants,C=K.DAY_TICKS+K.NIGHT_TICKS;
+  await a.hook('fastForward',{ticks:Math.max(1,K.DAY_TICKS-clock.cycleTick%C-2)});
   while (!lastNightfall) await sleep(50);
   const nightStart = lastNightfall;
   const since = Date.now();
@@ -273,6 +275,8 @@ async function waitNightSettled(maxMs) {
 
 async function checkDawn(label) {
   lastDawn = null;
+  const clock=await a.hook('respawnState');const K=clock.constants,C=K.DAY_TICKS+K.NIGHT_TICKS;
+  await a.hook('fastForward',{ticks:Math.max(1,C-clock.cycleTick%C-2)});
   while (!lastDawn) await sleep(50);
   // The snapshot of the first day tick (each civilian clears its sheltering state in that tick).
   const s = lastDawn;

@@ -1,0 +1,24 @@
+{
+  "id": "head-h0-base",
+  "kind": "head",
+  "type": "head",
+  "space": "skull",
+  "size": [
+    23,
+    27
+  ],
+  "anchor": [
+    11.5,
+    27
+  ],
+  "length": 27,
+  "flags": [],
+  "variants": {},
+  "source": "art-sources/paper-doll/generated/head-h0-base-v1.png",
+  "intake": {
+    "draft": true,
+    "warnings": [
+      "Measured neck-cut centre; 2px overlap behind collar."
+    ]
+  }
+}

@@ -862,13 +862,14 @@ export function createHeroSheet(game: HeroSheetContext) {
         b.blur();
         sendMessage({ type: "reviveFollower", id: d.id });
       });
-      row.append(txt, b);
+      const badge=document.createElement('img');badge.src='/sprites/icons/downed.png';badge.alt='Knocked out';badge.width=24;badge.height=24;row.append(badge,txt,b);
       hsParty.append(row);
     }
     for (const c of recovering) {
       const row = document.createElement("div");
       row.className = "hs-party-row";
       row.textContent = `${unitName(c)}: Recovering, ${daysText(c.recover!)} (${Math.round(FOLLOW_REVIVE_HP_MULT * 100)}% health and damage)`;
+      const badge=document.createElement('img');badge.src='/sprites/icons/recovering.png';badge.alt='Recovering';badge.width=24;badge.height=24;row.prepend(badge);
       hsParty.append(row);
     }
   }

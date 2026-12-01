@@ -3,6 +3,19 @@ export type FurnitureAction='equipment'|'supplies'|'light'|'fire'|'rest'|'meal'|
 // ore: a Mine's mineral node, the ore it holds now (its art); empty there = worked out until it regrows.
 export interface FurnitureLive {x:number;y:number;prop:InteriorProp;label:string;prompt:string;action:FurnitureAction;empty?:boolean;off?:boolean;cleared?:boolean;ore?:string}
 export const FURNITURE:Partial<Record<InteriorProp,{label:string;action:FurnitureAction;prompt:string}>>={
+
+ grainMill:{label:"Grain mill",action:"work",prompt:"Use workstation"},
+ potteryWheel:{label:"Potters wheel",action:"work",prompt:"Use workstation"},
+ brinePan:{label:"Brine pan",action:"work",prompt:"Use workstation"},
+ cheeseRack:{label:"Cheese rack",action:"work",prompt:"Use workstation"},
+ smokingRack:{label:"Smoking rack",action:"work",prompt:"Use workstation"},
+ oreStamp:{label:"Ore stamper",action:"work",prompt:"Use workstation"},
+ glassFurnace:{label:"Glass furnace",action:"work",prompt:"Use workstation"},
+ coinPress:{label:"Coin press",action:"work",prompt:"Use workstation"},
+ coalBench:{label:"Charcoal bench",action:"work",prompt:"Use workstation"},
+ cellarRack:{label:"Cellar stores",action:"work",prompt:"Use workstation"},
+ watchTable:{label:"Patrol desk",action:"work",prompt:"Use workstation"},
+ clayTrough:{label:"Clay trough",action:"work",prompt:"Use workstation"},
  weaponRack:{label:'Weapon rack',action:'equipment',prompt:'Browse weapons'},armourStand:{label:'Armour stand',action:'equipment',prompt:'Browse armour'},
  table:{label:'Table',action:'meal',prompt:'Eat provisions'},chair:{label:'Chair',action:'rest',prompt:'Rest here'},pew:{label:'Bench',action:'rest',prompt:'Rest here'},throne:{label:'High seat',action:'rest',prompt:'Sit in the high seat'},
  hearth:{label:'Hearth',action:'fire',prompt:'Tend fire'},lamp:{label:'Lamp',action:'light',prompt:'Tend light'},candelabra:{label:'Candles',action:'light',prompt:'Tend light'},

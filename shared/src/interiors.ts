@@ -91,6 +91,7 @@ export type InteriorTemplateId = "house" | "tavern" | "church" | "smithy" | "bak
   | "mine";
 export type InteriorFloor = "wood" | "stone" | "dirt";
 export type InteriorProp =
+  | "grainMill" | "potteryWheel" | "brinePan" | "cheeseRack" | "smokingRack" | "oreStamp" | "glassFurnace" | "coinPress" | "coalBench" | "cellarRack" | "watchTable" | "clayTrough"
   | "adventureNote" | "adventureKey" | "adventurePot" | "adventureCache" | "adventureGate"
   | "bed" | "bedFine" | "chest" | "table" | "chair" | "hearth" | "lamp" | "rug" | "shelf" | "wardrobe" | "counter"
   | "altar" | "pew" | "anvil" | "oven" | "barrel" | "crates" | "sacks" | "hay" | "weaponRack" | "armourStand" | "banner"
@@ -383,7 +384,9 @@ export function validateAllInteriorTemplates(): string[] {
 }
 
 // Which prefab buildings have an interior (and its level: the tile's own level, or fixed by the tile).
+import {WORKPLACES} from './workplaces.js';
 export const INTERIOR_TEMPLATE_BY_TILE: Partial<Record<TileType, InteriorTemplateId>> = {
+  ...Object.fromEntries(Object.entries(WORKPLACES).map(([tile,def])=>[tile,def!.id])),
   [TileType.House]: "house",
   [TileType.HouseLevel2]: "house",
   [TileType.BigHouse]: "house",
@@ -427,6 +430,7 @@ export const INTERIOR_SLEEP_TEMPLATES: ReadonlySet<InteriorTemplateId> = new Set
 // ---- the built map ----
 // cells: one char per tile, row-major ("#" wall, "." floor, "E" exit, " " nothing).
 export interface InteriorMap {
+  camp?:{version:1;surfaces:string;areas:{id:string;x:number;y:number;w:number;h:number}[];tactics:string[]};
   ruin?:RuinPlan;
   underground?:{version:2;kind:'mine'|'cave';seed:number;depth:number;rockOnly?:boolean;landmarks:{id:number;role:string;x:number;y:number}[];tracks:{x:number;y:number;mask:number}[]};
   templateId: InteriorTemplateId;

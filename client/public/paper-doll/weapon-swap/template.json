@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "draft": true,
+  "scope": "one fixed idle pose, sword and axe only",
+  "bodySource": "art-sources/paper-doll/weapon-swap/base-source.png",
+  "cell": [
+    256,
+    240
+  ],
+  "ground": [
+    120,
+    163
+  ],
+  "grip": [
+    104.5,
+    130
+  ],
+  "handSpans": {
+    "124": [
+      100,
+      105
+    ],
+    "125": [
+      100,
+      105
+    ],
+    "126": [
+      100,
+      106
+    ],
+    "127": [
+      100,
+      107
+    ],
+    "128": [
+      100,
+      108
+    ],
+    "129": [
+      100,
+      108
+    ],
+    "130": [
+      100,
+      108
+    ],
+    "131": [
+      100,
+      108
+    ],
+    "132": [
+      101,
+      107
+    ],
+    "133": [
+      101,
+      106
+    ]
+  },
+  "settings": {
+    "sword": {
+      "x": 104.5,
+      "y": 130,
+      "angle": 15,
+      "scale": 1
+    },
+    "axe": {
+      "x": 104.5,
+      "y": 130,
+      "angle": 15,
+      "scale": 1
+    }
+  },
+  "weapons": {
+    "sword": {
+      "pivot": [
+        10.3,
+        5.5
+      ],
+      "size": [
+        58,
+        11
+      ],
+      "sourceBounds": {
+        "x": 144,
+        "y": 169,
+        "w": 1881,
+        "h": 394,
+        "transparent": 1200360
+      }
+    },
+    "axe": {
+      "pivot": [
+        9.5,
+        3.8
+      ],
+      "size": [
+        38,
+        13
+      ],
+      "sourceBounds": {
+        "x": 395,
+        "y": 178,
+        "w": 1404,
+        "h": 463,
+        "transparent": 1290561
+      }
+    }
+  },
+  "limitations": [
+    "The weapon-ready body is a new image edit, not byte-identical to the approved complete sword pose.",
+    "Only one idle pose has been fitted; no attack, walk or mounted attachment is claimed.",
+    "Rotating an item does not animate the wrist or elbow.",
+    "Finger perspective and weapon foreshortening require additional pose-specific art."
+  ]
+}

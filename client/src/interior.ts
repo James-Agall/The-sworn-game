@@ -1,4 +1,4 @@
-import { drawPlayerCombat, drawDuelCue } from "./playerCombat";
+import { drawPlayerCombat, drawDuelCue, combatFx } from "./playerCombat";
 import type { CombatLive } from "@colony/shared/combatRules";
 import {EXPLORATION_REACH} from "@colony/shared/adventure";
 import {loadSpecialArt,specialTexture,specialAnchor,specialScale} from './specialCastArt';
@@ -32,7 +32,9 @@ import {
 } from "@colony/shared/interiors";
 import type { StructureTextures } from "./structureArt";
 import { MINE_STATUS_LABEL, type MineMobLive, type MineResource } from "@colony/shared/mines";
-import { rigTextureScale } from "./heroRig";
+import {campFloorUrl} from '@colony/shared/banditInteriors';
+import {WORKPLACE_ART} from '@colony/shared/workplaces';
+import {heroSpriteAnchor} from "./heroRenderer";
 import { directionalFrame, autumnFrame, loadAutumnSheet } from "./autumnAnimations";
 
 const T = INTERIOR_TILE_PX;
@@ -43,6 +45,7 @@ const PROP_TILE: Partial<Record<InteriorProp, TileType>> = {
   shelf: TileType.Shelf, statue: TileType.Statue, weaponRack: TileType.WeaponRack, workbench: TileType.Workbench,
 };
 const PROP_EXTRA: Partial<Record<InteriorProp, string>> = {
+  ...WORKPLACE_ART,
  adventureNote:"/sprites/adventure/note.png",adventureKey:"/sprites/adventure/keys.png",adventurePot:"/sprites/adventure/pot.png",adventureCache:"/sprites/regions-v4/brambles.png",adventureGate:"/sprites/structure/extra/door_wood_arched_closed.png",
  skullBones:'/sprites/regions-v4/skulls.png',fallenSkeleton:'/sprites/regions-v4/skeleton.png',cobweb:'/sprites/regions-v4/web.png',overgrowth:'/sprites/regions-v4/brambles.png',banditTower:'/sprites/regions-v4/watchtower.png',
  campTent:'/sprites/regions-v2/tent.png',prisonCage:'/sprites/regions-v2/cage.png',rockBlock:'/sprites/regions-v3/rock-block.png',ruinRubble:'/sprites/ruinRubble.png',
@@ -50,7 +53,7 @@ const PROP_EXTRA: Partial<Record<InteriorProp, string>> = {
   barrel: "barrel", crates: "crates_barrels_stack", sacks: "sacks_pile", hay: "hay_pile_crate", armourStand: "armor_stand",
   banner: "banner_red", forge: "forge", counter: "counter", anvil: "anvil", throne: "throne", stall: "stall_market_red", candelabra: "candelabra_b",
   // Layered mines: the way down to the next level is drawn with the Mine's own world sprite (stand-in, SPRITES.md).
-  mineShaft: "/sprites/ironMine.png",
+  mineShaft: "/sprites/workstations/mineShaft.png",
 };
 // Stand-in colours (counter, anvil, high seat and any art that fails to load).
 const PROP_COLOR: Partial<Record<InteriorProp, number>> = {
@@ -63,6 +66,7 @@ const PROP_COLOR: Partial<Record<InteriorProp, number>> = {
 // DRAWN pixels (transparent padding ignored) to these heights, so a chair comes up to a person's thigh, a table to the
 // waist, a wardrobe over their head; whatever the art's canvas size. Width is capped at about a tile (long pieces).
 const PROP_HEIGHT_PX: Partial<Record<InteriorProp, number>> = {
+  grainMill:20,potteryWheel:20,brinePan:22,cheeseRack:30,smokingRack:33,oreStamp:43,glassFurnace:32,coinPress:30,coalBench:20,cellarRack:31,watchTable:20,clayTrough:20,
  adventureNote:12,adventureKey:10,adventurePot:15,adventureCache:14,adventureGate:45,
   mineralNode:26,stalagmite:30,
   skullBones:14,fallenSkeleton:14,cobweb:22,overgrowth:22,banditTower:54,
@@ -407,7 +411,7 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
     }
     // Upright: the drawn piece at its real-world height (capped at a tile wide), bottom-centred on the tile.
     const box = opaqueBox(tex);
-    const k = Math.min((PROP_HEIGHT_PX[prop] ?? PROP_DEFAULT_HEIGHT_PX) / box.h, (T * 1.05) / box.w);
+    const k = Math.min((PROP_HEIGHT_PX[prop] ?? PROP_DEFAULT_HEIGHT_PX) / box.h, (T * (prop==='campTent'?2:prop==='banditTower'?1.5:1.05)) / box.w);
     s.anchor.set((box.x + box.w / 2) / tex.width, (box.y + box.h) / tex.height);
     s.scale.set(k);
     s.position.set((x + 0.5) * T, (y + 1) * T - 1);
@@ -431,8 +435,8 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
         const ch = m.cells[y * m.w + x];
         if (ch === " ") continue;
         if (ch === "#") continue;
-        const dirtTexture = stoneInterior?extraTexture(ruinInterior?ruinFloorUrl(m,x,y):undergroundFloorUrl(m)):m.floor === "dirt"?extraTexture("floor_dirt_1"):undefined;
-        const floorTile = stoneInterior?(dirtTexture?{texture:stoneFloorCell(dirtTexture,x,y)}:undefined):m.floor === "dirt" ? (dirtTexture ? { texture: dirtTexture } : undefined) : deps.structure.floor(m.floor === "stone" ? TileType.StoneFloor : TileType.WoodFloor, 0);
+        const dirtTexture = m.camp?extraTexture(campFloorUrl(m,x,y)):stoneInterior?extraTexture(ruinInterior?ruinFloorUrl(m,x,y):undergroundFloorUrl(m)):m.floor === "dirt"?extraTexture("floor_dirt_1"):undefined;
+        const floorTile = m.camp?(dirtTexture?{texture:dirtTexture}:undefined):stoneInterior?(dirtTexture?{texture:stoneFloorCell(dirtTexture,x,y)}:undefined):m.floor === "dirt" ? (dirtTexture ? { texture: dirtTexture } : undefined) : deps.structure.floor(m.floor === "stone" ? TileType.StoneFloor : TileType.WoodFloor, 0);
         if (floorTile) {
           const s = new Sprite(floorTile.texture);
           s.scale.set(T / floorTile.texture.width);
@@ -471,6 +475,12 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
       for (let x = 0; x < m.w; x++) {
         if (m.cells[y * m.w + x] !== "#") continue;
         if(stoneInterior)continue;
+        if(m.camp){
+          const solid=(xx:number,yy:number)=>xx>=0&&yy>=0&&xx<m.w&&yy<m.h&&m.cells[yy*m.w+xx]==='#';
+          const mask=(solid(x,y-1)?1:0)|(solid(x+1,y)?2:0)|(solid(x,y+1)?4:0)|(solid(x-1,y)?8:0),tex=extraTexture(`/sprites/woodWall_${String(mask).padStart(2,'0')}.png`);
+          if(tex){const sp=new Sprite(tex);sp.width=T;sp.height=T*1.15;sp.position.set(x*T,y*T-T*.15);sp.zIndex=-5;room.addChild(sp);}else walls.rect(x*T,y*T,T,T).fill(0x695039);
+          continue;
+        }
         {
           const south=!solidAt(x,y+1),north=!solidAt(x,y-1),east=!solidAt(x+1,y),west=!solidAt(x-1,y);
           const draw=(name:string,px:number,py:number,w:number,h:number)=>{const tex=extraTexture('/sprites/cozy-walls/'+(m.wall==='stone'?'stone-':'')+name+'.png');if(!tex)return false;const sp=new Sprite(tex);sp.position.set(px,py);sp.width=w;sp.height=h;sp.zIndex=-5;room.addChild(sp);return true;};
@@ -619,8 +629,8 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
   function animateMobs(now: number) {
     for (const mv of mobViews.values()) {
       const m = mv.live;
-      mv.sx += (m.x - mv.sx) * 0.3;
-      mv.sy += (m.y - mv.sy) * 0.3;
+      // shove hit-stop: the monsters hold still for a few frames
+      if (!combatFx.frozen()) { mv.sx += (m.x - mv.sx) * 0.3; mv.sy += (m.y - mv.sy) * 0.3; }
       const x = (mv.sx + 0.5) * T;
       const y = (mv.sy + 0.5) * T;
       const t = now + mv.phase;
@@ -643,8 +653,15 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
       }
       const attack=m.bossAttack,custom=m.specialId?specialTexture(m.specialId,now<mv.flashUntil?'hurt':attack?'action':m.act==='walk'?'walk':m.act==='attack'?'action':'idle',attack?(attack.phase==='windup'?0:attack.progress<.2?160:320):t):undefined;
       if(custom&&b instanceof Sprite){b.texture=custom;b.anchor.set(specialAnchor.x,specialAnchor.y);const k=specialScale(m.specialId!);b.scale.set(k*(m.face==='l'?-1:1),k);b.tint=0xffffff;}
+      // Mine skeletons have a dedicated miner costume; surface/ruin skeletons retain their own art.
+      const creature=m.kind==='skeleton'&&view?.mine?.encounter!=='ruin'&&view?.mine?.encounter!=='camp'?'skeletonMiner':['caveBat','caveSpider'].includes(m.kind)?m.kind:undefined;
+      if(creature&&b instanceof Sprite&&(creature==='skeletonMiner'||now<mv.flashUntil)){
+        const suffix=now<mv.flashUntil?'Hurt':m.act==='attack'?'Attack'+Math.floor(t/160)%3:'Walk'+(m.act==='walk'?Math.floor(t/140)%4:0);
+        const tex=extraTexture('/sprites/creatures-complete/'+creature+suffix+'.png');
+        if(tex){b.texture=tex;b.anchor.set(.5,120/128);const k=(creature==='skeletonMiner'?30:creature==='caveBat'?22:26)/112;b.scale.set(k*(m.face==='l'?-1:1),k);}
+      }
       const cue=mv.cue;cue.clear();
-      drawDuelCue(cue,m.duel,T/2);
+      drawDuelCue(cue,m.duel,T/2,m.id);
       if(attack){const ax=(attack.x+.5)*T,ay=(attack.y+.5)*T,ox=(attack.fromX+.5)*T,oy=(attack.fromY+.5)*T,line=['archer','assassin','beast','swoop'].includes(attack.style),active=attack.phase==='windup',color=active?0xe8b24f:0xd05439;
         if(active||attack.progress<.2){if(line)cue.moveTo(ox,oy).lineTo(ax,ay).stroke({width:Math.max(3,attack.radius*2*T),color,alpha:active?.13:.3});else cue.circle(ax,ay,attack.radius*T).fill({color,alpha:active?.12:.28});cue.circle(ax,ay,(line?.35:attack.radius)*T).stroke({width:2,color,alpha:active?.7:1});}
         mv.label.text=(m.name??'')+' · '+attack.name;
@@ -665,7 +682,7 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
       mv.zzz.visible = m.act === "sleep";
       mv.zzz.position.set(x + 6, y - 14 - (Math.floor(t / 600) % 3));
     }
-    slash.visible = !!heroCombat;slash.clear();drawPlayerCombat(slash,shown,heroCombat);
+    slash.visible = true;slash.clear();drawPlayerCombat(slash,shown,heroCombat,true);
   }
   const keyOf = (v: InteriorView) => `${v.key}:${v.map.templateId}:${v.map.level}:${v.map.variant}:${v.map.storey}:${JSON.stringify(v.npcs)}:${JSON.stringify(v.map)}:${JSON.stringify(v.furniture)}:${JSON.stringify(v.exploration?.objects.filter(o=>o.kind==='lamp'))}`;
 
@@ -794,13 +811,13 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
     }
     // Ease toward the snapshot position (snapshots come at the tick rate).
     if (!Number.isFinite(shown.x) || Math.hypot(target.x - shown.x, target.y - shown.y) > T * 3) shown = { ...target };
-    else {
+    else if (!combatFx.frozen()) {
       shown.x += (target.x - shown.x) * 0.35;
       shown.y += (target.y - shown.y) * 0.35;
     }
     const moving = Math.hypot(target.x-shown.x,target.y-shown.y)>.3;
     const heroArt=deps.heroTexture?.(deps.myId() ?? "",moving,Math.hypot(shown.x-hero.x,shown.y-hero.y));
-    if(heroArt) { hero.anchor.set(rigTextureScale(heroArt) ? 120/256 : .5,rigTextureScale(heroArt) ? 163/192 : .85); hero.texture=heroArt; const sign=heroCombat?(Math.cos(heroCombat.angle)>=0?1:-1):target.x<shown.x? -1:target.x>shown.x?1:Math.sign(hero.scale.x)||1; const k=heroK(heroArt); hero.scale.set(sign*k,k); }
+    if(heroArt) { hero.anchor.set(heroSpriteAnchor(heroArt)?.[0] ?? .5,heroSpriteAnchor(heroArt)?.[1] ?? .85); hero.texture=heroArt; const sign=heroCombat?(Math.cos(heroCombat.angle)>=0?1:-1):target.x<shown.x? -1:target.x>shown.x?1:Math.sign(hero.scale.x)||1; const k=heroK(heroArt); hero.scale.set(sign*k,k); }
     hero.position.set(shown.x, shown.y);
     hero.zIndex = shown.y;
     interactionOutline.clear();interactionHint.hidden=true;highlighted=undefined;
@@ -825,7 +842,8 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
     const rh = m.h * T * zoom;
     const cx = rw <= viewportW ? (viewportW - rw) / 2 : Math.min(0, Math.max(viewportW - rw, viewportW / 2 - shown.x * zoom));
     const cy = rh <= scr.height ? (scr.height - rh) / 2 : Math.min(0, Math.max(scr.height - rh, scr.height / 2 - shown.y * zoom));
-    room.position.set(Math.round(cx), Math.round(cy));
+    const nudge = decorating ? { x: 0, y: 0 } : combatFx.nudge();
+    room.position.set(Math.round(cx - nudge.x * zoom), Math.round(cy - nudge.y * zoom));
     vignette.width = scr.width;
     vignette.height = scr.height;
     if(view.mine?.encounter==='ruin'&&m.ruin){const x=shown.x/T,y=shown.y/T,a=m.ruin.areas.find(a=>x>=a.x&&y>=a.y&&x<a.x+a.w&&y<a.y+a.h),title=RUIN_TITLES[m.variant%4]+' — '+(a?.label??'Passage');if(titleEl.textContent!==title)titleEl.textContent=title;}
@@ -916,7 +934,7 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
           room.addChild(s);
         }
         const art=deps.heroTexture?.(p.id,Math.hypot(p.inside.x-s.x,p.inside.y-s.y)>.3,Math.hypot(p.inside.x-s.x,p.inside.y-s.y));
-        if(art) {s.anchor.set(rigTextureScale(art) ? 120/256 : .5,rigTextureScale(art) ? 163/192 : .85);s.texture=art;s.tint=0xffffff;const k=heroK(art);s.scale.set((p.combat?(Math.cos(p.combat.angle)>=0?1:-1):(p.inside.x<s.x?-1:1))*k,k);}
+        if(art) {s.anchor.set(heroSpriteAnchor(art)?.[0] ?? .5,heroSpriteAnchor(art)?.[1] ?? .85);s.texture=art;s.tint=0xffffff;const k=heroK(art);s.scale.set((p.combat?(Math.cos(p.combat.angle)>=0?1:-1):(p.inside.x<s.x?-1:1))*k,k);}
         s.position.set(p.inside.x, p.inside.y);
         s.zIndex = p.inside.y;
       }

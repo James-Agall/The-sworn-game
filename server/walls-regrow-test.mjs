@@ -9,7 +9,7 @@ const t0 = Date.now();
 const el = () => ((Date.now() - t0) / 1000).toFixed(1) + "s";
 let welcome = null;
 let snap = null;
-const tileUpdates = [];
+const tileUpdates = [];const placementEvents=[];
 const tiles = [];
 let fails = 0;
 const result = (ok, msg) => {
@@ -34,6 +34,7 @@ const ironHistory = [];
 
 ws.on("message", (raw) => {
   const m = JSON.parse(raw.toString());
+  if(m.type==="event")placementEvents.push(m.text);
   if (m.type === "welcome") {
     welcome = m;
     W = m.worldTilesX;
@@ -125,7 +126,7 @@ for (const [name, tile, on] of [["Lumberjack", T.Lumber, null], ["RockMine", T.R
   await sleep(300);
   const ok = updatesFor(c, since).some((u) => u.tile === tile);
   posts[name] = c;
-  result(ok, `${name} post placed at (${c.x},${c.y})`);
+  result(ok, `${name} post placed at (${c.x},${c.y})${ok?'':JSON.stringify(placementEvents)}`);
 }
 await tp(P0.x, P0.y);
 

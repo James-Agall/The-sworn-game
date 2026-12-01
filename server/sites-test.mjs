@@ -31,7 +31,7 @@ const TSX = [path.join(DIR, "node_modules/.bin/tsx"), path.join(DIR, "../node_mo
 const saveDir = mkdtempSync(path.join(tmpdir(), "sites-test-"));
 const server = spawn(TSX, ["src/index.ts"], {
   cwd: DIR,
-  env: { ...process.env, PORT: String(PORT), COLONY_WORLD_SIZE: "256", COLONY_TEST_HOOKS: "1", COLONY_SAVE_DIR: saveDir },
+  env: { ...process.env, PORT: String(PORT), COLONY_WORLD_SIZE: "512", COLONY_TEST_HOOKS: "1", COLONY_SAVE_DIR: saveDir },
   stdio: "ignore",
   detached: true,
 });
@@ -96,7 +96,7 @@ for (const kind of kinds) await hook("killColonists", { kind });
 // ---- D: dormancy ----
 let st = null;
 for (const [dx, dy] of [[110, 110], [-110, 110], [110, -110], [-110, -110], [112, 0], [-112, 0], [0, 112], [0, -112]]) {
-  st = await hook("stampSite", { template: "thornwick", dx, dy, search: 8 });
+  st = await hook("stampSite", { template: "thornwick", dx, dy, search: 60 });
   if (st?.site && Math.max(Math.abs(st.site.keepX - tc.x), Math.abs(st.site.keepY - tc.y)) >= 102) break;
 }
 const site0 = st?.site;

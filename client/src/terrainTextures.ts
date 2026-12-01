@@ -51,9 +51,9 @@ export function naturalRoad(mask:number,width=19,surface?:Texture,renderer?:Rend
 }
 
 const bridges=new Map<string,Texture>();
-export function riverBridgeTexture(deck:Texture,base:Texture,renderer:Renderer):Texture{
- const key=deck.uid+':'+base.uid,cached=bridges.get(key);if(cached)return cached;
+export function riverBridgeTexture(deck:Texture,base:Texture,renderer:Renderer,flipX=false,flipY=false):Texture{
+ const key=deck.uid+':'+base.uid+':'+flipX+':'+flipY,cached=bridges.get(key);if(cached)return cached;
  const c=canvas(),ctx=c.getContext('2d')!;
- for(const texture of [base,deck])ctx.drawImage(textureCanvas(texture,renderer),0,0,32,32);
+ ctx.drawImage(textureCanvas(base,renderer),0,0,32,32);ctx.save();ctx.translate(flipX?32:0,flipY?32:0);ctx.scale(flipX?-1:1,flipY?-1:1);ctx.drawImage(textureCanvas(deck,renderer),0,0,32,32);ctx.restore();
  const result=Texture.from(c);bridges.set(key,result);return result;
 }

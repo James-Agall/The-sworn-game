@@ -1,0 +1,31 @@
+{
+  "id": "axe-wood",
+  "kind": "weapon",
+  "type": "axe",
+  "space": "grip",
+  "size": [
+    44,
+    14
+  ],
+  "anchor": [
+    7.92,
+    3.78
+  ],
+  "length": 44,
+  "flags": [],
+  "variants": {},
+  "source": "art-sources/paper-doll/generated/axe-wood-v1.png",
+  "intake": {
+    "draft": true,
+    "warnings": [
+      "Placement and visual acceptance pending."
+    ],
+    "alphaCutoff": 128,
+    "sourceBounds": [
+      559,
+      248,
+      1005,
+      312
+    ]
+  }
+}

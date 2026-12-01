@@ -211,8 +211,9 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     famPanel.appendChild(el("h4", {}, "Reputation"));
     const r = el("div", { class: "hl-row", title: COURT_AXES.map((a) => `${COURT_AXIS_LABEL[a]}: ${COURT_AXIS_HELP[a]}`).join("\n") });
     r.append(el("span", {}, c.lead ? `Known as ${c.lead}` : "Not yet known"), el("span", {}, COURT_AXES.map((a) => `${COURT_AXIS_LABEL[a]} ${Math.round(c.rep[a])}`).join(" · ")));
+    for(const axis of COURT_AXES){const badge=el('img',{src:`/sprites/icons/${axis}.png`,alt:COURT_AXIS_LABEL[axis],title:`${COURT_AXIS_LABEL[axis]}: ${Math.round(c.rep[axis])}`});badge.style.width='24px';badge.style.height='24px';r.prepend(badge);}
     famPanel.appendChild(r);
-    famPanel.appendChild(el("div", { class: "hl-court-line" }, c.line));
+    const courtLine=el("div",{class:"hl-court-line"},c.line);if(c.pending){const badge=el('img',{src:'/sprites/icons/dispute.png',alt:'Pending dispute'});badge.style.width='24px';badge.style.height='24px';courtLine.prepend(badge);}famPanel.appendChild(courtLine);
     if (c.pending) famPanel.appendChild(el("div", { class: "hl-hint" }, `Waiting for your ruling: ${c.pending}. Press E at the high seat in your hall.`));
   }
   panel.addEventListener("click", (e) => {
@@ -264,6 +265,7 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
       const chip = el("span", { class: "hl-meal", title: `${MEAL_LABEL[m.kind]} (${QUALITY_GRADES[m.grade - 1].label}): ${mealEffectText(m.kind, m.grade)}` });
       const img = el("img", { alt: "", src: `/sprites/icons/buff_${m.kind}.png` });
       img.onerror = () => { img.onerror = null; img.src = MEAL_ICON_STANDIN[m.kind]; };
+      const star=el("img",{alt:QUALITY_GRADES[m.grade-1].label,src:`/sprites/icons/quality_${['bronze','silver','gold'][Math.max(0,Math.min(2,m.grade-1))]}.png`});star.style.width='16px';star.style.height='16px';chip.append(star);
       chip.append(img, `${MEAL_LABEL[m.kind]} ${"*".repeat(m.grade)} ${Math.floor(m.left / 60)}:${String(m.left % 60).padStart(2, "0")}`);
       return chip;
     }));

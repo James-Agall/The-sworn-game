@@ -1,0 +1,1453 @@
+{
+  "limits": {
+    "maxGripCorrection": 2.5,
+    "maxGripError": 0.5,
+    "neckOverlap": 2,
+    "headHeight": 27,
+    "swordLength": 44,
+    "minSwordBladeThickness": 3,
+    "minSwordVisibleFraction": 0.65,
+    "maxHeadSeamGap": 0,
+    "cell": [
+      256,
+      240
+    ],
+    "ground": [
+      120,
+      163
+    ],
+    "handRadius": [
+      3.3,
+      3.7
+    ],
+    "drawOrder": [
+      "body",
+      "weapon",
+      "weaponFingers",
+      "shield"
+    ],
+    "clips": {
+      "idle": [
+        180,
+        180
+      ],
+      "walk": [
+        160,
+        160,
+        160,
+        160
+      ],
+      "attack": [
+        110,
+        65,
+        180
+      ],
+      "hurt": [
+        230
+      ]
+    }
+  },
+  "frames": [
+    {
+      "family": "sword",
+      "frame": 0,
+      "grip": [
+        104.5,
+        134.5
+      ],
+      "annotatedGrip": [
+        105,
+        135
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 1,
+      "visibleWeaponPixels": 193
+    },
+    {
+      "family": "sword",
+      "frame": 1,
+      "grip": [
+        105.5,
+        133.5
+      ],
+      "annotatedGrip": [
+        106,
+        134
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 2,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9948186528497409,
+      "visibleWeaponPixels": 192
+    },
+    {
+      "family": "sword",
+      "frame": 2,
+      "grip": [
+        102.5,
+        131.5
+      ],
+      "annotatedGrip": [
+        103,
+        132
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 2,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 1,
+      "visibleWeaponPixels": 193
+    },
+    {
+      "family": "sword",
+      "frame": 3,
+      "grip": [
+        112.5,
+        132.5
+      ],
+      "annotatedGrip": [
+        113,
+        133
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9689119170984456,
+      "visibleWeaponPixels": 187
+    },
+    {
+      "family": "sword",
+      "frame": 4,
+      "grip": [
+        133.5,
+        125.5
+      ],
+      "annotatedGrip": [
+        134,
+        126
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 20,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 1,
+      "visibleWeaponPixels": 175
+    },
+    {
+      "family": "sword",
+      "frame": 5,
+      "grip": [
+        112.5,
+        132.5
+      ],
+      "annotatedGrip": [
+        113,
+        133
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 2,
+      "neckOverlapPixels": 19,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9689119170984456,
+      "visibleWeaponPixels": 187
+    },
+    {
+      "family": "sword",
+      "frame": 6,
+      "grip": [
+        147.5,
+        95.5
+      ],
+      "annotatedGrip": [
+        146,
+        95
+      ],
+      "correction": 1.5811388300841898,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 2,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9736842105263158,
+      "visibleWeaponPixels": 185
+    },
+    {
+      "family": "sword",
+      "frame": 7,
+      "grip": [
+        160.5,
+        103.5
+      ],
+      "annotatedGrip": [
+        161,
+        104
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 1,
+      "visibleWeaponPixels": 192
+    },
+    {
+      "family": "sword",
+      "frame": 8,
+      "grip": [
+        109.5,
+        127.5
+      ],
+      "annotatedGrip": [
+        110,
+        128
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 2,
+      "neckOverlapPixels": 21,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 1,
+      "visibleWeaponPixels": 188
+    },
+    {
+      "family": "sword",
+      "frame": 9,
+      "grip": [
+        110.5,
+        127.5
+      ],
+      "annotatedGrip": [
+        111,
+        128
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 21,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9526315789473684,
+      "visibleWeaponPixels": 181
+    },
+    {
+      "family": "sword-shield",
+      "frame": 0,
+      "grip": [
+        110.5,
+        131.5
+      ],
+      "annotatedGrip": [
+        111,
+        132
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 1,
+      "visibleWeaponPixels": 193
+    },
+    {
+      "family": "sword-shield",
+      "frame": 1,
+      "grip": [
+        110.5,
+        131.5
+      ],
+      "annotatedGrip": [
+        111,
+        132
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 1,
+      "visibleWeaponPixels": 193
+    },
+    {
+      "family": "sword-shield",
+      "frame": 2,
+      "grip": [
+        110.5,
+        130.5
+      ],
+      "annotatedGrip": [
+        111,
+        131
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 1,
+      "visibleWeaponPixels": 193
+    },
+    {
+      "family": "sword-shield",
+      "frame": 3,
+      "grip": [
+        114.5,
+        131.5
+      ],
+      "annotatedGrip": [
+        115,
+        132
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 20,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9637305699481865,
+      "visibleWeaponPixels": 186
+    },
+    {
+      "family": "sword-shield",
+      "frame": 4,
+      "grip": [
+        136.5,
+        122.5
+      ],
+      "annotatedGrip": [
+        137,
+        123
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 2,
+      "neckOverlapPixels": 19,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 1,
+      "visibleWeaponPixels": 175
+    },
+    {
+      "family": "sword-shield",
+      "frame": 5,
+      "grip": [
+        114.5,
+        132.5
+      ],
+      "annotatedGrip": [
+        113,
+        134
+      ],
+      "correction": 2.121320343559643,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 19,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9378238341968912,
+      "visibleWeaponPixels": 181
+    },
+    {
+      "family": "sword-shield",
+      "frame": 6,
+      "grip": [
+        144.5,
+        93.5
+      ],
+      "annotatedGrip": [
+        145,
+        94
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 2,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9894736842105263,
+      "visibleWeaponPixels": 188
+    },
+    {
+      "family": "sword-shield",
+      "frame": 7,
+      "grip": [
+        154.5,
+        125.5
+      ],
+      "annotatedGrip": [
+        155,
+        127
+      ],
+      "correction": 1.5811388300841898,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 17,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9895833333333334,
+      "visibleWeaponPixels": 190
+    },
+    {
+      "family": "sword-shield",
+      "frame": 8,
+      "grip": [
+        109.5,
+        130.5
+      ],
+      "annotatedGrip": [
+        110,
+        131
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 21,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9946808510638298,
+      "visibleWeaponPixels": 187
+    },
+    {
+      "family": "sword-shield",
+      "frame": 9,
+      "grip": [
+        110.5,
+        130.5
+      ],
+      "annotatedGrip": [
+        111,
+        131
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 21,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 1,
+      "visibleWeaponPixels": 190
+    },
+    {
+      "family": "spear",
+      "frame": 0,
+      "grip": [
+        106.5,
+        127.5
+      ],
+      "annotatedGrip": [
+        107,
+        128
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9863481228668942,
+      "visibleWeaponPixels": 289
+    },
+    {
+      "family": "spear",
+      "frame": 1,
+      "grip": [
+        106.5,
+        127.5
+      ],
+      "annotatedGrip": [
+        107,
+        128
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9857142857142858,
+      "visibleWeaponPixels": 276
+    },
+    {
+      "family": "spear",
+      "frame": 2,
+      "grip": [
+        106.5,
+        127.5
+      ],
+      "annotatedGrip": [
+        107,
+        128
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 0,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9928571428571429,
+      "visibleWeaponPixels": 278
+    },
+    {
+      "family": "spear",
+      "frame": 3,
+      "grip": [
+        113.5,
+        128.5
+      ],
+      "annotatedGrip": [
+        114,
+        129
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 21,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9853479853479854,
+      "visibleWeaponPixels": 269
+    },
+    {
+      "family": "spear",
+      "frame": 4,
+      "grip": [
+        126.5,
+        124.5
+      ],
+      "annotatedGrip": [
+        127,
+        124
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 0,
+      "neckOverlapPixels": 19,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9562043795620438,
+      "visibleWeaponPixels": 262
+    },
+    {
+      "family": "spear",
+      "frame": 5,
+      "grip": [
+        113.5,
+        128.5
+      ],
+      "annotatedGrip": [
+        114,
+        129
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 20,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.989247311827957,
+      "visibleWeaponPixels": 276
+    },
+    {
+      "family": "spear",
+      "frame": 6,
+      "grip": [
+        103.5,
+        124.5
+      ],
+      "annotatedGrip": [
+        104,
+        125
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9929328621908127,
+      "visibleWeaponPixels": 281
+    },
+    {
+      "family": "spear",
+      "frame": 7,
+      "grip": [
+        107.5,
+        121.5
+      ],
+      "annotatedGrip": [
+        108,
+        122
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9929078014184397,
+      "visibleWeaponPixels": 280
+    },
+    {
+      "family": "spear",
+      "frame": 8,
+      "grip": [
+        110.5,
+        127.5
+      ],
+      "annotatedGrip": [
+        111,
+        128
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.985663082437276,
+      "visibleWeaponPixels": 275
+    },
+    {
+      "family": "spear",
+      "frame": 9,
+      "grip": [
+        110.5,
+        126.5
+      ],
+      "annotatedGrip": [
+        111,
+        127
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 21,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9931740614334471,
+      "visibleWeaponPixels": 291
+    },
+    {
+      "family": "spear-shield",
+      "frame": 0,
+      "grip": [
+        110.5,
+        126.5
+      ],
+      "annotatedGrip": [
+        111,
+        127
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 0,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9311594202898551,
+      "visibleWeaponPixels": 257
+    },
+    {
+      "family": "spear-shield",
+      "frame": 1,
+      "grip": [
+        111.5,
+        126.5
+      ],
+      "annotatedGrip": [
+        112,
+        127
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9384057971014492,
+      "visibleWeaponPixels": 259
+    },
+    {
+      "family": "spear-shield",
+      "frame": 2,
+      "grip": [
+        111.5,
+        126.5
+      ],
+      "annotatedGrip": [
+        112,
+        127
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9456521739130435,
+      "visibleWeaponPixels": 261
+    },
+    {
+      "family": "spear-shield",
+      "frame": 3,
+      "grip": [
+        116.5,
+        127.5
+      ],
+      "annotatedGrip": [
+        117,
+        128
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9239130434782609,
+      "visibleWeaponPixels": 255
+    },
+    {
+      "family": "spear-shield",
+      "frame": 4,
+      "grip": [
+        128.5,
+        126.5
+      ],
+      "annotatedGrip": [
+        129,
+        127
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 0,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 1,
+      "visibleWeaponPixels": 280
+    },
+    {
+      "family": "spear-shield",
+      "frame": 5,
+      "grip": [
+        113.5,
+        129.5
+      ],
+      "annotatedGrip": [
+        114,
+        130
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9311594202898551,
+      "visibleWeaponPixels": 257
+    },
+    {
+      "family": "spear-shield",
+      "frame": 6,
+      "grip": [
+        103.5,
+        130.5
+      ],
+      "annotatedGrip": [
+        104,
+        132
+      ],
+      "correction": 1.5811388300841898,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 0,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9175627240143369,
+      "visibleWeaponPixels": 256
+    },
+    {
+      "family": "spear-shield",
+      "frame": 7,
+      "grip": [
+        158.5,
+        109.5
+      ],
+      "annotatedGrip": [
+        159,
+        111
+      ],
+      "correction": 1.5811388300841898,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 0,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9821428571428571,
+      "visibleWeaponPixels": 275
+    },
+    {
+      "family": "spear-shield",
+      "frame": 8,
+      "grip": [
+        109.5,
+        128.5
+      ],
+      "annotatedGrip": [
+        110,
+        129
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9130434782608695,
+      "visibleWeaponPixels": 252
+    },
+    {
+      "family": "spear-shield",
+      "frame": 9,
+      "grip": [
+        111.5,
+        126.5
+      ],
+      "annotatedGrip": [
+        112,
+        127
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 0,
+      "neckOverlapPixels": 21,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.921146953405018,
+      "visibleWeaponPixels": 257
+    },
+    {
+      "family": "axe",
+      "frame": 0,
+      "grip": [
+        104.5,
+        134.5
+      ],
+      "annotatedGrip": [
+        105,
+        135
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9963768115942029,
+      "visibleWeaponPixels": 275
+    },
+    {
+      "family": "axe",
+      "frame": 1,
+      "grip": [
+        104.5,
+        133.5
+      ],
+      "annotatedGrip": [
+        105,
+        134
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9963768115942029,
+      "visibleWeaponPixels": 275
+    },
+    {
+      "family": "axe",
+      "frame": 2,
+      "grip": [
+        102.5,
+        131.5
+      ],
+      "annotatedGrip": [
+        103,
+        132
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9891304347826086,
+      "visibleWeaponPixels": 273
+    },
+    {
+      "family": "axe",
+      "frame": 3,
+      "grip": [
+        113.5,
+        131.5
+      ],
+      "annotatedGrip": [
+        114,
+        132
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 21,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 1,
+      "visibleWeaponPixels": 276
+    },
+    {
+      "family": "axe",
+      "frame": 4,
+      "grip": [
+        133.5,
+        124.5
+      ],
+      "annotatedGrip": [
+        134,
+        125
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 19,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 1,
+      "visibleWeaponPixels": 276
+    },
+    {
+      "family": "axe",
+      "frame": 5,
+      "grip": [
+        113.5,
+        132.5
+      ],
+      "annotatedGrip": [
+        114,
+        133
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 17,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9782608695652174,
+      "visibleWeaponPixels": 270
+    },
+    {
+      "family": "axe",
+      "frame": 6,
+      "grip": [
+        103.5,
+        79.5
+      ],
+      "annotatedGrip": [
+        104,
+        80
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 2,
+      "neckOverlapPixels": 18,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9963636363636363,
+      "visibleWeaponPixels": 274
+    },
+    {
+      "family": "axe",
+      "frame": 7,
+      "grip": [
+        146.5,
+        135.5
+      ],
+      "annotatedGrip": [
+        147,
+        136
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 17,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.981549815498155,
+      "visibleWeaponPixels": 266
+    },
+    {
+      "family": "axe",
+      "frame": 8,
+      "grip": [
+        110.5,
+        129.5
+      ],
+      "annotatedGrip": [
+        111,
+        129
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 21,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9710144927536232,
+      "visibleWeaponPixels": 268
+    },
+    {
+      "family": "axe",
+      "frame": 9,
+      "grip": [
+        110.5,
+        125.5
+      ],
+      "annotatedGrip": [
+        111,
+        127
+      ],
+      "correction": 1.5811388300841898,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 21,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9782608695652174,
+      "visibleWeaponPixels": 270
+    },
+    {
+      "family": "axe-shield",
+      "frame": 0,
+      "grip": [
+        110.5,
+        128.5
+      ],
+      "annotatedGrip": [
+        111,
+        129
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 1,
+      "visibleWeaponPixels": 276
+    },
+    {
+      "family": "axe-shield",
+      "frame": 1,
+      "grip": [
+        110.5,
+        128.5
+      ],
+      "annotatedGrip": [
+        111,
+        129
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 1,
+      "visibleWeaponPixels": 276
+    },
+    {
+      "family": "axe-shield",
+      "frame": 2,
+      "grip": [
+        110.5,
+        127.5
+      ],
+      "annotatedGrip": [
+        111,
+        128
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 1,
+      "visibleWeaponPixels": 276
+    },
+    {
+      "family": "axe-shield",
+      "frame": 3,
+      "grip": [
+        115.5,
+        128.5
+      ],
+      "annotatedGrip": [
+        116,
+        129
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 1,
+      "visibleWeaponPixels": 276
+    },
+    {
+      "family": "axe-shield",
+      "frame": 4,
+      "grip": [
+        135.5,
+        120.5
+      ],
+      "annotatedGrip": [
+        137,
+        122
+      ],
+      "correction": 2.121320343559643,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 1,
+      "visibleWeaponPixels": 276
+    },
+    {
+      "family": "axe-shield",
+      "frame": 5,
+      "grip": [
+        113.5,
+        129.5
+      ],
+      "annotatedGrip": [
+        113,
+        130
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9637681159420289,
+      "visibleWeaponPixels": 266
+    },
+    {
+      "family": "axe-shield",
+      "frame": 6,
+      "grip": [
+        103.5,
+        82.5
+      ],
+      "annotatedGrip": [
+        104,
+        82
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9927536231884058,
+      "visibleWeaponPixels": 274
+    },
+    {
+      "family": "axe-shield",
+      "frame": 7,
+      "grip": [
+        134.5,
+        132.5
+      ],
+      "annotatedGrip": [
+        135,
+        133
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 1,
+      "visibleWeaponPixels": 271
+    },
+    {
+      "family": "axe-shield",
+      "frame": 8,
+      "grip": [
+        110.5,
+        128.5
+      ],
+      "annotatedGrip": [
+        111,
+        129
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9927536231884058,
+      "visibleWeaponPixels": 274
+    },
+    {
+      "family": "axe-shield",
+      "frame": 9,
+      "grip": [
+        111.5,
+        126.5
+      ],
+      "annotatedGrip": [
+        112,
+        127
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 2,
+      "neckOverlapPixels": 21,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9855072463768116,
+      "visibleWeaponPixels": 272
+    },
+    {
+      "family": "bow",
+      "frame": 0,
+      "grip": [
+        140.5,
+        119.5
+      ],
+      "annotatedGrip": [
+        141,
+        120
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 2,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.986046511627907,
+      "visibleWeaponPixels": 212
+    },
+    {
+      "family": "bow",
+      "frame": 1,
+      "grip": [
+        139.5,
+        117.5
+      ],
+      "annotatedGrip": [
+        140,
+        118
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.986046511627907,
+      "visibleWeaponPixels": 212
+    },
+    {
+      "family": "bow",
+      "frame": 2,
+      "grip": [
+        139.5,
+        117.5
+      ],
+      "annotatedGrip": [
+        140,
+        117
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 2,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.986046511627907,
+      "visibleWeaponPixels": 212
+    },
+    {
+      "family": "bow",
+      "frame": 3,
+      "grip": [
+        136.5,
+        119.5
+      ],
+      "annotatedGrip": [
+        137,
+        120
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9906976744186047,
+      "visibleWeaponPixels": 213
+    },
+    {
+      "family": "bow",
+      "frame": 4,
+      "grip": [
+        142.5,
+        116.5
+      ],
+      "annotatedGrip": [
+        143,
+        117
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 1,
+      "visibleWeaponPixels": 215
+    },
+    {
+      "family": "bow",
+      "frame": 5,
+      "grip": [
+        136.5,
+        121.5
+      ],
+      "annotatedGrip": [
+        136,
+        122
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 17,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.986046511627907,
+      "visibleWeaponPixels": 212
+    },
+    {
+      "family": "bow",
+      "frame": 6,
+      "grip": [
+        148.5,
+        98.5
+      ],
+      "annotatedGrip": [
+        149,
+        99
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 2,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9674418604651163,
+      "visibleWeaponPixels": 208
+    },
+    {
+      "family": "bow",
+      "frame": 7,
+      "grip": [
+        160.5,
+        103.5
+      ],
+      "annotatedGrip": [
+        161,
+        104
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9953488372093023,
+      "visibleWeaponPixels": 214
+    },
+    {
+      "family": "bow",
+      "frame": 8,
+      "grip": [
+        163.5,
+        106.5
+      ],
+      "annotatedGrip": [
+        164,
+        106
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 2,
+      "neckOverlapPixels": 22,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9953488372093023,
+      "visibleWeaponPixels": 214
+    },
+    {
+      "family": "bow",
+      "frame": 9,
+      "grip": [
+        143.5,
+        123.5
+      ],
+      "annotatedGrip": [
+        144,
+        124
+      ],
+      "correction": 0.7071067811865476,
+      "gripHasSkin": true,
+      "fingersRestored": true,
+      "fingerColourError": 1,
+      "neckOverlapPixels": 21,
+      "weaponBehind": false,
+      "visibleWeaponFraction": 0.9907407407407407,
+      "visibleWeaponPixels": 214
+    }
+  ],
+  "problems": []
+}

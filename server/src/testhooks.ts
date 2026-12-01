@@ -1,3 +1,7 @@
+import {townGuardAtPost} from './townLife.js';
+import {watchInfoFor} from './watch.js';
+import {replenishHuntingGrounds} from './wildlife.js';
+import {watchLevel} from '@colony/shared/watch';
 import {adventurePreview} from './adventurePreview.js';
 import {registerHearth} from './hearths.js';
 // testhooks.ts: COLONY_TEST_HOOKS handlers (scripted tests only).
@@ -187,7 +191,16 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     });
     return;
   }
-  if (msg.op === "setCycleTick" && typeof msg.tick === "number") {
+  if(msg.op==='homestead'){
+    if(msg.clearThreats===true){mobs.clear();parkedMobs.clear();wildlife.clear();}
+    const ground=msg.huntingFixture as {x:number;y:number}|undefined;
+    if(ground&&inBounds(ground.x,ground.y))for(let dy=-18;dy<=18;dy++)for(let dx=-18;dx<=18;dx++){const x=ground.x+dx,y=ground.y+dy;if(inBounds(x,y)){const i=tileIndex(x,y);state.biomes[i]=0;state.siteGrounds[i]=0;}}
+    const spawn=msg.spawn as {x:number;y:number;kind:Colonist['kind']}|undefined;
+    if(spawn&&inBounds(spawn.x,spawn.y)&&['knight','archer','militia','hunter','farmhand'].includes(spawn.kind)){const c=spawnColonistForPost(spawn.x,spawn.y,spawn.kind,1,true);c.person=newPerson('start');c.clan=player.clan;}
+    if(typeof msg.id==='string'){const c=colonists.get(msg.id);if(c&&typeof msg.clan==='number')c.clan=msg.clan;if(c&&typeof msg.watchXp==='number'&&Number.isFinite(msg.watchXp))c.watchXp=Math.max(0,Math.min(300,msg.watchXp));}
+    if(msg.replenish===true)replenishHuntingGrounds();
+    reply({clan:player.clan??0,units:[...colonists.values()].map(c=>({id:c.id,kind:c.kind,x:c.x,y:c.y,state:c.state,watch:c.watch,watchXp:c.watchXp??0,watchLevel:watchLevel(c.watchXp??0),xp:c.person?.xp,postX:c.postX,postY:c.postY,damage:isGuardOrMilitiaKind(c.kind)?unitStats(c).damage:0})),zones:zonesSnapshotFor(player.clan??0),watch:typeof msg.x==='number'&&typeof msg.y==='number'?watchInfoFor(player,msg.x,msg.y):undefined});
+  } else if (msg.op === "setCycleTick" && typeof msg.tick === "number") {
     state.cycleTick = Math.max(0, Math.floor(msg.tick));
     state.wasNight = isNightNow();
     reply({ cycleTick: state.cycleTick });
@@ -505,7 +518,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
           nearestUnit: [...Array.from(players.values(), (p) => ({ who: "player", x: p.x, y: p.y, dead: p.dead })), ...Array.from(colonists.values(), (u) => ({ who: u.kind, x: u.x, y: u.y, dead: u.hp <= 0 }))]
             .filter((u) => !u.dead).map((u) => ({ who: u.who, d: Math.round(Math.max(Math.abs(u.x / TILE_SIZE - st.keepX), Math.abs(u.y / TILE_SIZE - st.keepY))) }))
             .sort((a, b) => a.d - b.d)[0] ?? null,
-          alive: members.map((m) => ({ id: m.id, kind: m.kind, x: m.x, y: m.y, hp: m.hp, maxHp: m.maxHp, active: m.guardianActive, postX: m.postX, postY: m.postY, target: m.targetType })),
+          alive: members.map((m) => ({ id: m.id, kind: m.kind, x: m.x, y: m.y, hp: m.hp, maxHp: m.maxHp, active: m.guardianActive, holdingPost:townGuardAtPost(m), postX: m.postX, postY: m.postY, target: m.targetType })),
         };
       }),
       grounds: state.siteGrounds.reduce((n, v) => n + v, 0),
@@ -1061,7 +1074,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
       castleRuinCenter: state.castleRuinCenter,
       nightsSurvived: nightsSurvived(),
       stock: { ...state.stock },
-      mobs: Array.from(mobs.values())
+      mobs: [...mobs.values(),...parkedMobs.values()]
         .filter((m) => m.boss || m.siteKind === "castleRuin" || m.siteKind === "miniBoss")
         .map((m) => ({
           id: m.id, kind: m.kind, x: m.x, y: m.y, hp: m.hp, maxHp: m.maxHp, damage: m.damage, boss: m.boss ?? null,

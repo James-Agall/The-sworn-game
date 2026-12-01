@@ -1,7 +1,9 @@
+import {handleWatchAction} from './watch.js';
+import {watchLevel} from '@colony/shared/watch';
 import { handleBuySeed, handleCook } from "./cooking.js";
-import { handleCombatInput, playerCombatLive } from "./playerCombat.js";
 import { followOwnerId, handleFollow, handleReviveFollower, partySnapshot, recoverDaysLeft } from "./followers.js";
 import { weddingInside } from "./romance.js";
+import { handleCombatInput, playerCombatLive, playerStamina } from "./playerCombat.js";
 import { duelLive } from "./duelCombat.js";
 import { handlePersonalCraft, handleStockWithdraw } from "./herolife.js";
 import { handleHeroAppearance, playerVisual } from "./heroes.js";
@@ -357,6 +359,8 @@ function handleMessage(player: Player, message: ClientMessage) {
       info: buildingInfoFor(message.tileX, message.tileY, player),
     };
     socket.send(JSON.stringify(reply));
+  } else if(message.type==="watchAction"){
+    const text=handleWatchAction(player,message);if(text)sendTo(player,{type:"event",category:"build",text});
   } else if (message.type === "animalAction") {
     const text = handleAnimalAction(player, message as unknown as Record<string, unknown>);
     if (text) sendTo(player, { type: "event", category: "build", text });
@@ -543,6 +547,7 @@ setInterval(() => {
     maxHp: playerMaxHp(p),
     visual: playerVisual(p),
     ...(playerCombatLive(p)?{combat:playerCombatLive(p)}:{}),
+    ...(playerStamina(p)?{stamina:playerStamina(p)}:{}),
     dead: p.dead,
     ...(p.clan ? { clan: p.clan } : {}),
     ...(p.dead && p.heirPending ? { heirs: heirChoicesFor(p) } : {}),
@@ -569,6 +574,7 @@ setInterval(() => {
       postY: c.postY,
       stance: c.stance,
       ...(isAtShelter(c) || weddingInside(c) ? { sheltered: true } : big ? {} : { sheltered: false }),
+      ...(c.watchXp||c.watch?{watchLevel:watchLevel(c.watchXp??0),watchXp:c.watchXp??0,...(c.watch?{watchZone:c.watch.zoneId}:{})}:{}),
       ...(c.armourTier ? { armourTier: c.armourTier } : {}),
       ...(c.weaponTier ? { weaponTier: c.weaponTier } : {}),
       ...(c.kind === "hero" ? { heroName: c.heroName, heroClass: c.heroClass, heroLevel: heroProfileFor(heroKey(c.id)).level } : {}),

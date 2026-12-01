@@ -1,0 +1,16 @@
+{
+  "date": "2026-11-30",
+  "selectedBaseOption": 1,
+  "baseStatement": "ok top left is the best, show me the different armour levels as well",
+  "motionInstruction": "the first guy shouldnt have helmet give him a mail shirt aswell , you can start on the animations",
+  "level1": "plain mail shirt, brown hair visible, no helmet; bare hands",
+  "level2": "reinforced mail and closed helmet; brown gloves",
+  "level3": "full plate and closed helmet; steel gauntlets",
+  "scope": "first on-foot sword/shield animation batch; all other weapons/tools and mounted motion remain later work",
+  "baseSha256": "3a9492b9abc87bc0cef4dcb1de6f05ddbabb379b49b1c8918f73a0b8eec584f7",
+  "styleApproved": true,
+  "newMotionVisuallyApproved": false,
+  "framesPerOutfit": 16,
+  "referenceHeight": 36,
+  "runtimeChanged": false
+}

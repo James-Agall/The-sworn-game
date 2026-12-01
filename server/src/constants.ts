@@ -862,6 +862,7 @@ export const KEEP_GARRISON_PER_LEVEL = 10;
 // Modular building phase 1: windows are wall pieces (solid, breached like walls).
 export const WALL_TILES = [TileType.Rampart, TileType.Wall, TileType.StoneWall, TileType.WoodWindow, TileType.StoneWindow];
 export const NO_COLONIST_TILES = [
+  TileType.CityWatch,
   ...FORT_BUILDABLE, ...FORT_GATES,
   TileType.ConstructionSite,
   TileType.Wall,
@@ -1783,6 +1784,7 @@ export const REACH = TILE_SIZE * 2.5;
 // Layered mines (2026-11-19): the old Coal / Copper / Tin / Lime / Gold / Lead mines are no longer placeable (inert
 // legacy tiles; the Mine digs every ore by level).
 export const PLACEABLE_TILES = [
+  TileType.CityWatch,
   ...FORT_BUILDABLE, ...FORT_GATES,
   TileType.Wall,
   TileType.StoneWall,
@@ -1847,6 +1849,7 @@ export const PLACEABLE_TILES = [
   ...NEW_STRUCTURE_TILES,
 ];
 export const BREAKABLE_TILES = [
+  TileType.CityWatch,
   ...FORT_BUILDABLE, ...FORT_GATES,
   // Forts phase A: a fallen NPC wall's rubble can be cleared.
   TileType.Rubble,
@@ -2181,6 +2184,7 @@ export const SPELL_AUTO_SUMMON_SCAN_TILES = 6;
 export const RAM_GATE_SCAN_TILES = 25;
 export const SIEGE_RETARGET_TICKS = 2 * TICK_RATE;
 export const BUILDING_NAMES: Partial<Record<TileType, string>> = {
+  [TileType.CityWatch]:"City Watch",
   [TileType.Rampart]:"Rampart wall",[TileType.WallLadder]:"Wall ladder",
   [TileType.LargeGateH]:"Large gate",[TileType.LargeGateV]:"Large gate",
   [TileType.WideBridgeH]:"Wide drawbridge",[TileType.WideBridgeV]:"Wide drawbridge",

@@ -1,4 +1,5 @@
 import { followersInsideForSave } from "./followers.js";
+import { WEAPON_RULES, combatWeapon } from "@colony/shared/combatRules";
 import {restoreCompanion} from "./companions.js";
 import { PLAYER_GEAR_SLOTS, PLAYER_WEAPON_KINDS } from "@colony/shared/protocol";
 import { sanitizeHeroAppearance, HERO_WEAPON_KINDS, heroVisualFromEquipment } from "@colony/shared/protocol";
@@ -219,7 +220,7 @@ export function computeHeroStats(equipment: Equipment, level: number, baseHp = P
     damageTakenMult: Math.max(HERO_MIN_DAMAGE_TAKEN_MULT, 1 + sum.damageTakenPct / 100),
     moveSpeedMult: Math.max(HERO_MIN_SPEED_MULT, 1 + sum.moveSpeedPct / 100),
     attackSpeedMult: Math.max(HERO_MIN_SPEED_MULT, 1 + sum.attackSpeedPct / 100),
-    spellPowerMult: 1 + (sum.spellPowerPct + spellBasePct) / 100,
+    spellPowerMult: (1 + (sum.spellPowerPct + spellBasePct) / 100) * WEAPON_RULES[combatWeapon(equipment.weapon?.kind)].spellMult,
   };
 }
 

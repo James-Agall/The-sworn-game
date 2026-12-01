@@ -89,7 +89,7 @@ async function phaseA() {
   try {
     await waitForPort(PORT_A);
     const bootS = ((Date.now() - s.startedAt) / 1000).toFixed(1);
-    const gen = /generated 512x512 in (\d+) ms/.exec(s.log);
+    const gen = /(?:generated 512x512 in|region generation finished in) (\d+) ms/.exec(s.log);
     const genMs = gen ? Number(gen[1]) : Infinity;
     result(genMs < 15000, `512 world-gen ${genMs} ms (< 15000); process boot to listening ${bootS}s`);
     const c = connect(PORT_A);

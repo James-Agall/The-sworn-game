@@ -112,7 +112,7 @@ try {
   result(K.FARM_GROW_TICKS === 3 * (K.FOOD_TIME_MULT ?? 1) * (K.LEGACY_DAY_TICKS + K.LEGACY_NIGHT_TICKS), `A: farm grow stays ${K.FARM_GROW_TICKS / TICK_RATE} s of real time (x FOOD_TIME_MULT since 2026-11-06)`);
   const nightGoals = st.goalTitles.filter((t) => t.startsWith("Survive"));
   result(
-    JSON.stringify(nightGoals) === JSON.stringify(["Survive the first night", "Survive 2 nights", "Survive 4 nights", "Survive 7 nights", "Survive 10 nights"]),
+    JSON.stringify(nightGoals) === JSON.stringify(["Survive the first night", "Survive 2 nights", "Survive 4 nights", "Survive 7 nights", "Survive 10 nights", "Survive 15 nights"]),
     `A: night goals ${JSON.stringify(nightGoals)}`
   );
   await c.hook("setStock", { stock: { grain: 500 } });
@@ -153,6 +153,7 @@ try {
 
   // ---- D) no free villager: the vacancy waits across dusk and dawn, food or not
   await c.hook("killColonists", { kind: "villager" });
+  await c.hook("killColonists", { kind: "child" });
   await c.hook("killColonists", { kind: "builder" });
   tick = (await c.hook("respawnState")).cycleTick;
   await ff(CYCLE - (tick % CYCLE) + TICK_RATE * 2);

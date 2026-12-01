@@ -9,7 +9,7 @@ import {
 import { ROOM_TOOL_STONE, ROOM_TOOL_WOOD } from "@colony/shared/structures";
 import { BLUEPRINT_TOOL } from "@colony/shared/buildingTemplates";
 import {
-  CROP_LABEL, ZONE_TOOL_ANIMAL, ZONE_TOOL_ERASE, ZONE_TOOL_HEMP, ZONE_TOOL_HOME, ZONE_TOOL_STOCKPILE, ZONE_TOOL_WHEAT,
+  CROP_LABEL, ZONE_TOOL_WATCH, ZONE_TOOL_ANIMAL, ZONE_TOOL_ERASE, ZONE_TOOL_HEMP, ZONE_TOOL_HOME, ZONE_TOOL_STOCKPILE, ZONE_TOOL_WHEAT,
   STOCKPILE_CAPACITY_PER_TILE, STOCKPILE_POT_BONUS_MAX, STOCKPILE_POT_BONUS_PER_POT, STOCKPILE_STOREROOM_CAPACITY_MULT,
 } from "@colony/shared/zones";
 import { CLAY_PIT_WATER_RADIUS_TILES, TABLEWARE_HAPPINESS, TABLEWARE_MIN } from "@colony/shared/progression";
@@ -123,6 +123,7 @@ export const TOOLS: ToolDef[] = [
   { tile: ZONE_TOOL_STOCKPILE as TileType, label: "Stockpile", key: "", cost: `Storage zone, free: haulers bring loose goods (harvests) to the nearest stockpile whose filters take them and that has room (${STOCKPILE_CAPACITY_PER_TILE} per tile, x${STOCKPILE_STOREROOM_CAPACITY_MULT} inside a storeroom, +${Math.round(STOCKPILE_POT_BONUS_PER_POT * 100)}% per clay pot in store up to +${Math.round(STOCKPILE_POT_BONUS_MAX * 100)}%; full: the next one, else the Town Center). Set filters in the zone list`, category: "zones", drag: "rect" },
   { tile: ZONE_TOOL_HOME as TileType, label: "Home area", key: "", cost: "Idle villagers stroll here instead of round the Town Center", category: "zones", drag: "rect" },
   { tile: ZONE_TOOL_ANIMAL as TileType, label: "Animal area", key: "", cost: "Grazing for nearby coops, barns, sties, sheep pens and stables. Open, the animals wander out round it; closed in with Fences and a Fence Gate (Farming tab) it is a paddock: they stay inside and graze more", category: "zones", drag: "rect" },
+  {tile:ZONE_TOOL_WATCH as TileType,label:"Watch patrol",key:"",category:"zones",drag:"rect",cost:"Paint connected roads, gate approaches, building doors and accessible wall walks. The City Watch plans a fixed loop when painted. Assign soldiers from its panel; duty trains experience to level 3."},
   { tile: ZONE_TOOL_ERASE as TileType, label: "Erase zone", key: "", cost: "Right-drag removes zone tiles (any of your zones; the selected one only, if one is selected)", category: "zones", drag: "rect" },
   // Walls & gates (2026-10-23). Every letter is taken (and [ is the Tower), so the gate uses ].
   {
@@ -132,6 +133,7 @@ export const TOOLS: ToolDef[] = [
     cost: `${buildCostText(TileType.Gate)}. 450 HP. Opens for your units, closed to monsters (lock it from its info panel); anyone may pass while it's open`,
     category: "combat",
   },
+  {tile:TileType.CityWatch,label:"City Watch",key:"",category:"combat",cost:`${buildCostText(TileType.CityWatch)}. 2×2 watch house. Assign up to 12 soldiers to preset Watch patrol zones. Gate stops, road and wall rounds; experience up to level 3.`},
   {tile:TileType.Rampart,label:"Rampart wall",key:"",cost:`${buildCostText(TileType.Rampart)}. Full-tile walkable stone wall. Enter from a ladder or large gate.`,category:"combat"},
   {tile:TileType.WallLadder,label:"Wall ladder",key:"",cost:`${buildCostText(TileType.WallLadder)}. Place beside a rampart to climb onto or descend from its walkway.`,category:"combat"},
   {tile:TileType.LargeGateH,label:"Large gate · horizontal",key:"",cost:`${buildCostText(TileType.LargeGateH)}. Two connected tiles. Gate controls apply to both halves; connects wall-top walkways.`,category:"combat"},

@@ -1,0 +1,21 @@
+Use case: stylized-concept.
+Asset type: a transparent animation sprite sheet of the APPROVED male sword-and-shield hero.
+REFERENCE 1 is the approved pixelated appearance. REFERENCE 2 is its registered idle frame. Match this exact person, head size, neck/collar, outfit, shield and practical sword. This is an animation continuation, not a redesign.
+Draw exactly TWELVE complete equipped poses in a precise FOUR COLUMNS by THREE ROWS rectangular layout, row-major order. Every cell the same size, generous transparent padding; no parts cross cell boundaries. Landscape canvas, 4:3 aspect ratio. No labels, numbers, grid lines, background, floor or shadows. Genuine alpha transparency.
+STYLE LOCK: the same coarse pixel-painted finish and visible pixel density as reference 1. Compact readable colour clusters, dark warm outline, modest highlights, cream tunic with rolled sleeves, short brown hair, dark brown trousers, brown boots, plain round wooden shield with iron rim/boss. No smooth high-resolution illustration, no vector curves, no added fine detailing, no gold, no extra armour. Same modest head proportions. Think about 89 logical pixels from hair crown to soles, not a tiny head on a detailed illustration or an enlarged portrait.
+ANATOMY LOCK: draw head/neck/shoulders/collar TOGETHER as one connected body in every pose. The near sword hand visibly grips the handle: fingers in front, thumb closed, pommel behind the fist, guard just beyond the fist, blade beyond the guard. The wrist must connect to the forearm. The far arm holds the shield close to the body without blocking the sword grip. Exactly two hands and two arms; no detached fingers. All poses face RIGHT, same three-quarter camera as approved. Do not flip a character to face left.
+SCALE LOCK: identical skull, torso and limb sizes in every cell. Normal posture standing height the same. Raised swords may extend above the head, but the body must NOT become smaller to fit. Same foot baseline for all normal standing/contact frames. Only passing feet and genuine recoil may rise.
+POSE ORDER:
+0: approved relaxed sword-and-shield idle, sword low forward, the same pose as reference.
+1: walk CONTACT A: near leg forward, far leg back, both boots contacting ground; shoulders counter-rotate slightly.
+2: walk PASSING A: near leg planted under body, far knee moving forward with toe raised; small vertical body rise, sword and shield carried steadily.
+3: walk CONTACT B: far leg forward, near leg back, opposite leg exchange from frame 1, both boots contacting ground.
+4: walk PASSING B: far leg planted under body, near knee moving forward with toe raised, opposite from frame 2.
+5: sword attack PREPARATION: weight loads back leg, torso turns slightly, sword hand rises and blade begins moving up/back; shield remains braced.
+6: sword attack BACKSWING: elbow bent, sword held above/behind the near shoulder, blade up/back, wrist aligned; no arm detachment.
+7: sword attack EARLY SWING: weight transfers forward, shoulder and elbow drive the blade forward from above, arm still partly bent.
+8: sword attack CONTACT: controlled forward step, sword sweeps diagonally down-forward, arm extends with a slight bend; weapon held securely throughout.
+9: sword attack FOLLOW-THROUGH: blade continues below the contact angle, torso finishes rotation, arm remains attached, shield covers chest.
+10: sword attack RECOVERY: near hand returns toward the low-forward guard, weight settles, match frame 0 to close the action smoothly.
+11: HURT RECOIL: small backward flinch, bent knees, still holding both sword and shield; small crimson splash across tunic only on this frame.
+All eleven new poses retain the same intact neck/collar, credible closed grip, face, outfit and overall pixelated finish.

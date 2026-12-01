@@ -1,3 +1,5 @@
+> 1 December 2026 integration: see [INTEGRATION-2026-12-01.md](INTEGRATION-2026-12-01.md). Combat branches, region content, failing-suite repairs and existing complete-sprite/art queue are integrated. James has explicitly authorized deployment after final checks. Older live/revision and no-deploy notes below are historical.
+
 # The Sworn Game: handover for ChatGPT/Codex (2026-12-01)
 
 Read first: `HANDOVER-CODEX.md` (repo root, hard rules) and `~/docs/colony2d/QUEUE.md` (history, decisions).

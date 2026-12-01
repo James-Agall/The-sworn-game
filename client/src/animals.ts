@@ -7,7 +7,7 @@
 import { loadTexture } from "./atlas";
 import { Assets, Container, Sprite, Texture } from "pixi.js";
 import {
-  HF_FEED_LOW, HF_PRODUCTS, HF_WATER_LOW, HOUSE_STRIDE, LF_BABY, LF_HUNGRY, LF_MALE, LF_MOVING, LF_RIDDEN, LF_SICK, LF_THIRSTY,
+  HF_FEED_LOW, HF_PRODUCTS, HF_WATER_LOW, HOUSE_STRIDE, LF_NEUTRAL, LF_LED, LF_BABY, LF_HUNGRY, LF_MALE, LF_MOVING, LF_RIDDEN, LF_SICK, LF_THIRSTY,
   LIVESTOCK_STRIDE, SPECIES, type AnimalHouseInfo, type LivestockSnapshot,
 } from "@colony/shared/animals";
 import { LIVESTOCK_ART, NEED_ICON, iconImg, iconUrl } from "./spriteRegistry";
@@ -26,11 +26,12 @@ export interface LivestockDeps {
   tileSize: () => number;
   worldTilesX: () => number;
   zOf: (x: number, y: number) => number;
+  interact?:(id:number)=>void;
 }
 
 const tex = new Map<string, Texture>();
 async function loadAll() {
-  const urls = new Set<string>([...Object.values(NEED_ICON), iconUrl("item_egg")]);
+  const urls = new Set<string>(["/sprites/icons/need_heart.png",...Object.values(NEED_ICON), iconUrl("item_egg")]);
   for (const a of Object.values(LIVESTOCK_ART)) [a.adult, a.male, a.baby].forEach((u) => u && urls.add(u));
   for (const url of urls) {
     try {
@@ -56,6 +57,8 @@ export function createLivestock(deps: LivestockDeps) {
     return t ? { t, size, key: url } : { t: Texture.WHITE, size, key: "standin" };
   }
   function iconFor(flags: number): string | null {
+    if(flags&LF_NEUTRAL)return NEED_ICON.happy;
+    if(flags&LF_LED)return "/sprites/icons/need_heart.png";
     if (flags & LF_SICK) return NEED_ICON.sick;
     if (flags & LF_HUNGRY) return NEED_ICON.hungry;
     if (flags & LF_THIRSTY) return NEED_ICON.thirst;
@@ -82,6 +85,7 @@ export function createLivestock(deps: LivestockDeps) {
         const body = new Sprite(t);
         body.anchor.set(0.5, 1);
         if (key === "standin") body.tint = 0xffffff;
+        body.eventMode="static";body.cursor="pointer";body.on("pointertap",()=>deps.interact?.(id));
         deps.layer.addChild(body);
         e = { body, icon: null, lastX: x, lastY: y, facing: "e", phase: Math.random() * 1000, key };
         sprites.set(id, e);

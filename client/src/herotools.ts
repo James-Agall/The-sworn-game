@@ -75,6 +75,8 @@ export interface HeroToolsUi {
   refreshWeapons: () => void;
   // Esc (weapon ready, main.ts): put the hotbar tool away so Space attacks; true if one was in hand.
   disarm: () => boolean;
+  // The actual carried tool used by the complete-frame hero renderer.
+  selectedTool: () => HeroTool | null;
   // The weapon last seen wielded (this session), for Esc to wield it again when the weapon slot is empty.
   lastWeaponId: () => string | null;
   // The SPELLS group's place in the hotbar (main appends #spell-bar here).
@@ -585,6 +587,7 @@ export function setupHeroTools(deps: HeroToolsDeps): HeroToolsUi {
       refreshSlots();
       return true;
     },
+    selectedTool:()=>toolsOff?null:tool(),
     lastWeaponId: () => lastWeapon,
     spellHost,
     wheel(deltaY) {

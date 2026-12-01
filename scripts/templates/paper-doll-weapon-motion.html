@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Sword and axe · walking and attacks</title>
+<style>
+  body{font:16px system-ui;margin:24px;background:#25291f;color:#f3ead5}p{max-width:970px;line-height:1.5}
+  button,select,input{font:inherit;margin:4px;padding:6px}main,.controls{display:flex;flex-wrap:wrap;gap:18px;align-items:start}
+  figure{margin:8px 0}canvas{display:block;image-rendering:pixelated;background:#6f8d4e;max-width:100%;height:auto}figcaption{margin:7px 0}
+  output{display:block;margin:12px 0}.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));max-width:1100px}.selected{outline:2px solid #e1c27a}
+</style>
+<h1>Sword and axe · motion fit review</h1>
+<p>The approved weapons now follow each walking and attack pose. Watch both hands at normal speed, then use slow motion or pause and step through. Idle returns to the exact fit you approved.</p>
+<div class="controls">
+  <label>Animation <select id="clip"><option>walk</option><option>attack</option><option>hurt</option><option>idle</option></select></label>
+  <button id="play">Pause</button><button id="previous">Previous pose</button><button id="next">Next pose</button>
+  <label>Speed <select id="speed"><option value="1">Normal</option><option value="0.5">Half</option><option value="0.25">Quarter</option></select></label>
+  <label><input id="mirror" type="checkbox"> Face left</label>
+</div>
+<div class="controls">
+  <label>Pose <input id="pose" type="range" min="0" max="11" value="1"></label>
+  <label>Adjust <select id="weapon"><option value="sword">Sword</option><option value="axe">Axe</option></select></label>
+  <label><input id="guide" type="checkbox"> Grip point</label>
+  <label><input id="fingers" type="checkbox" checked> Fingers over handle</label>
+  <label><input id="weapons" type="checkbox" checked> Weapons</label>
+  <button id="reset">Reset pose fit</button><button id="save">Save fit</button>
+</div>
+<div class="sliders">
+  <label>Angle <input id="angle" type="range" min="-180" max="180" step="1"><span id="angleValue"></span></label>
+  <label>Size <input id="scale" type="range" min="0.8" max="1.2" step="0.025"><span id="scaleValue"></span></label>
+  <label>Grip left / right <input id="x" type="range" step="0.25"><span id="xValue"></span></label>
+  <label>Grip up / down <input id="y" type="range" step="0.25"><span id="yValue"></span></label>
+</div>
+<output id="status">Loading artwork…</output>
+<main>
+  <figure><canvas id="sword" width="512" height="512"></canvas><figcaption>Sword · 4×</figcaption></figure>
+  <figure><canvas id="axe" width="512" height="512"></canvas><figcaption>Axe · 4×</figcaption></figure>
+</main>
+<main>
+  <figure><canvas id="grip" width="480" height="360"></canvas><figcaption>Selected fist · 10×</figcaption></figure>
+  <figure><canvas id="tinySword" width="216" height="204"></canvas><figcaption>Sword · game scale enlarged 3×</figcaption></figure>
+  <figure><canvas id="tinyAxe" width="216" height="204"></canvas><figcaption>Axe · game scale enlarged 3×</figcaption></figure>
+</main>
+<p>The two weapons share these body poses. Each hand position and weapon angle has been fitted separately for this review. Adjusting a slider pauses playback; saved changes are a local review file. Armour and mounted variants are outside this test.</p>
+<script type="module">
+__COMPOSITOR__
+const data=__DATA__,$=id=>document.getElementById(id),images={},cache={};
+const defaults=data.template.poses.map(p=>p.settings);let settings=structuredClone(defaults);
+let frame=1,index=0,playing=true,ready=false,last=0,elapsed=0,request=0;
+function pixels(src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const ctx=c.getContext('2d');ctx.drawImage(im,0,0);resolve({w:c.width,h:c.height,data:ctx.getImageData(0,0,c.width,c.height).data});};im.onerror=reject;im.src=src;});}
+function cell(name,f){const key=name+f;if(cache[key])return cache[key];const im=images[name],out={w:256,h:240,data:new Uint8Array(256*240*4)};for(let y=0;y<240;y++)out.data.set(im.data.subarray((y*im.w+f*256)*4,(y*im.w+f*256+256)*4),y*256*4);return cache[key]=out;}
+function canvasOf(im){const c=document.createElement('canvas');c.width=im.w;c.height=im.h;c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(im.data),im.w,im.h),0,0);return c;}
+function display(id,c,rect,zoom){const target=$(id),ctx=target.getContext('2d');ctx.clearRect(0,0,target.width,target.height);ctx.imageSmoothingEnabled=false;ctx.save();if($('mirror').checked){ctx.translate(target.width,0);ctx.scale(-1,1);}ctx.drawImage(c,...rect,0,0,rect[2]*zoom,rect[3]*zoom);ctx.restore();}
+function sync(){const selected=$('weapon').value,p=data.template.poses[frame];for(const key of ['x','y']){$(key).min=p.settings[selected][key]-3;$(key).max=p.settings[selected][key]+3;}for(const key of ['x','y','angle','scale']){$(key).value=settings[frame][selected][key];const value=settings[frame][selected][key];$(key+'Value').textContent=key==='angle'?value+'°':key==='scale'?Math.round(value*100)+'%':(value-defaults[frame][selected][key]).toFixed(2)+'px';}$('pose').value=frame;}
+function draw(){if(!ready)return;sync();const body=cell('body',frame),foreground=cell('hand',frame),selected=$('weapon').value;
+  for(const name of ['sword','axe']){
+    const hand=$('fingers').checked?foreground:{...foreground,data:new Uint8Array(foreground.data.length)};
+    const im=$('weapons').checked?placeWeapon(body,{image:images[name],pivot:data.template.weapons[name].pivot},settings[frame][name],hand):body;
+    const c=canvasOf(im);display(name,c,[64,40,128,128],4);$(name).classList.toggle('selected',name===selected);
+    const small=document.createElement('canvas');small.width=72;small.height=68;small.getContext('2d').drawImage(c,0,0,72,68);display(name==='sword'?'tinySword':'tinyAxe',small,[0,0,72,68],3);
+    if(name===selected){const p=data.template.poses[frame].grip;display('grip',c,[Math.round(p[0]-20),Math.round(p[1]-18),48,36],10);}
+    if($('guide').checked){const s=settings[frame][name],ctx=$(name).getContext('2d');let x=(s.x-64)*4;if($('mirror').checked)x=512-x;const y=(s.y-40)*4;ctx.strokeStyle='#ffe259';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-7,y);ctx.lineTo(x+7,y);ctx.moveTo(x,y-7);ctx.lineTo(x,y+7);ctx.stroke();}
+  }
+  $('status').textContent=`Pose ${frame} · ${$('clip').value} · ${frame===0?'approved idle fit':'motion draft'} · ${playing?'playing':'paused'} · ${selected} selected`;
+}
+function pause(){playing=false;cancelAnimationFrame(request);$('play').textContent='Play';}
+function tick(now){if(!playing)return;elapsed+=Math.min(1000,now-last)*+$('speed').value;last=now;const clip=data.template.clips[$('clip').value];let changed=false;while(elapsed>=clip.ms[index]){elapsed-=clip.ms[index];index=(index+1)%clip.frames.length;frame=clip.frames[index];changed=true;}if(changed)draw();request=requestAnimationFrame(tick);}
+$('play').onclick=()=>{if(!ready)return;if(playing){pause();draw();return;}const c=data.template.clips[$('clip').value];index=c.frames.indexOf(frame);if(index<0){index=0;frame=c.frames[0];}elapsed=0;last=performance.now();playing=true;$('play').textContent='Pause';draw();request=requestAnimationFrame(tick);};
+$('clip').onchange=()=>{index=0;frame=data.template.clips[$('clip').value].frames[0];elapsed=0;last=performance.now();draw();};
+$('pose').oninput=()=>{pause();frame=+$('pose').value;draw();};
+for(const [id,direction]of [['previous',-1],['next',1]])$(id).onclick=()=>{pause();frame=(frame+direction+12)%12;draw();};
+for(const key of ['x','y','angle','scale'])$(key).oninput=()=>{pause();settings[frame][$('weapon').value][key]=+$(key).value;draw();};
+$('weapon').onchange=draw;for(const key of ['mirror','guide','fingers','weapons'])$(key).onchange=draw;
+$('reset').onclick=()=>{pause();const name=$('weapon').value;settings[frame][name]=structuredClone(defaults[frame][name]);draw();};
+$('save').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify({...data.template,poses:data.template.poses.map((p,f)=>({...p,settings:settings[f]}))},null,2)],{type:'application/json'}));a.href=url;a.download='weapon-motion-fit.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+Promise.all(Object.entries(data.images).map(async([name,src])=>{images[name]=await pixels(src);})).then(()=>{ready=true;draw();last=performance.now();request=requestAnimationFrame(tick);}).catch(()=>{$('status').textContent='Artwork could not load. Rebuild the motion review.';});
+</script>
+</html>

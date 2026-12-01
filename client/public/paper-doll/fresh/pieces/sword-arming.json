@@ -1,0 +1,30 @@
+{
+  "id": "sword-arming",
+  "kind": "weapon",
+  "type": "sword",
+  "space": "grip",
+  "size": [
+    44,
+    12
+  ],
+  "anchor": [
+    8,
+    6
+  ],
+  "length": 44,
+  "flags": [],
+  "variants": {},
+  "source": "art-sources/paper-doll/generated/sword-arming-v2.png",
+  "intake": {
+    "draft": true,
+    "sourceBounds": [
+      126,
+      98,
+      1919,
+      529
+    ],
+    "warnings": [
+      "Broader v2 sword; grip set at leather handle centre."
+    ]
+  }
+}

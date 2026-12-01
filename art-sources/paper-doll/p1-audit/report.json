@@ -1,0 +1,171 @@
+{
+  "phase": "P1",
+  "scope": "Ten sword frames only; the remaining sixty frames have not been cleaned.",
+  "source": "armour-0-foot.png",
+  "mask": "Measured WIP sword footprint expanded by 3px; requires visual confirmation.",
+  "minimumOutsideMaskIoU": 1,
+  "numericIoUPasses": 10,
+  "visualApproval": "NOT APPROVED; diagnostic only",
+  "frames": [
+    {
+      "family": "sword",
+      "frame": 0,
+      "weaponHand": {
+        "pivot": [
+          109,
+          130.5
+        ],
+        "angle": 36,
+        "flip": false
+      },
+      "outsideMaskIoU": 1,
+      "changedOutsideMask": 0,
+      "changedOutsideFraction": 0,
+      "residualBladeCandidates": 3
+    },
+    {
+      "family": "sword",
+      "frame": 1,
+      "weaponHand": {
+        "pivot": [
+          110,
+          130.5
+        ],
+        "angle": 34.5,
+        "flip": false
+      },
+      "outsideMaskIoU": 1,
+      "changedOutsideMask": 0,
+      "changedOutsideFraction": 0,
+      "residualBladeCandidates": 2
+    },
+    {
+      "family": "sword",
+      "frame": 2,
+      "weaponHand": {
+        "pivot": [
+          110,
+          130.5
+        ],
+        "angle": 33.5,
+        "flip": false
+      },
+      "outsideMaskIoU": 1,
+      "changedOutsideMask": 0,
+      "changedOutsideFraction": 0,
+      "residualBladeCandidates": 2
+    },
+    {
+      "family": "sword",
+      "frame": 3,
+      "weaponHand": {
+        "pivot": [
+          108.5,
+          122.5
+        ],
+        "angle": 31,
+        "flip": false
+      },
+      "outsideMaskIoU": 1,
+      "changedOutsideMask": 0,
+      "changedOutsideFraction": 0,
+      "residualBladeCandidates": 2
+    },
+    {
+      "family": "sword",
+      "frame": 4,
+      "weaponHand": {
+        "pivot": [
+          117,
+          126.5
+        ],
+        "angle": 34.5,
+        "flip": false
+      },
+      "outsideMaskIoU": 1,
+      "changedOutsideMask": 0,
+      "changedOutsideFraction": 0,
+      "residualBladeCandidates": 16
+    },
+    {
+      "family": "sword",
+      "frame": 5,
+      "weaponHand": {
+        "pivot": [
+          113,
+          129.5
+        ],
+        "angle": 36.5,
+        "flip": false
+      },
+      "outsideMaskIoU": 1,
+      "changedOutsideMask": 0,
+      "changedOutsideFraction": 0,
+      "residualBladeCandidates": 1
+    },
+    {
+      "family": "sword",
+      "frame": 6,
+      "weaponHand": {
+        "pivot": [
+          148.5,
+          98
+        ],
+        "angle": -119.5,
+        "flip": true
+      },
+      "outsideMaskIoU": 1,
+      "changedOutsideMask": 0,
+      "changedOutsideFraction": 0,
+      "residualBladeCandidates": 0
+    },
+    {
+      "family": "sword",
+      "frame": 7,
+      "weaponHand": {
+        "pivot": [
+          128.5,
+          117.5
+        ],
+        "angle": -11,
+        "flip": false
+      },
+      "outsideMaskIoU": 1,
+      "changedOutsideMask": 0,
+      "changedOutsideFraction": 0,
+      "residualBladeCandidates": 0
+    },
+    {
+      "family": "sword",
+      "frame": 8,
+      "weaponHand": {
+        "pivot": [
+          116,
+          134.5
+        ],
+        "angle": 33,
+        "flip": false
+      },
+      "outsideMaskIoU": 1,
+      "changedOutsideMask": 0,
+      "changedOutsideFraction": 0,
+      "residualBladeCandidates": 6
+    },
+    {
+      "family": "sword",
+      "frame": 9,
+      "weaponHand": {
+        "pivot": [
+          102,
+          136
+        ],
+        "angle": 33,
+        "flip": false
+      },
+      "outsideMaskIoU": 1,
+      "changedOutsideMask": 0,
+      "changedOutsideFraction": 0,
+      "residualBladeCandidates": 1
+    }
+  ]
+}

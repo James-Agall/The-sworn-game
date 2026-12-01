@@ -121,6 +121,7 @@ export function pickWildlifeSpawnTile(kind: WildlifeKind, avoidPlayers: boolean)
 }
 
 export function spawnInitialWildlife() {
+  localHuntSpawn.clear();
   wildlife.clear();
   state.nextWildlifeId = 1;
   state.wildlifeRespawnCooldown = WILDLIFE_RESPAWN_INTERVAL_TICKS;
@@ -133,6 +134,29 @@ export function spawnInitialWildlife() {
 }
 
 // One animal every WILDLIFE_RESPAWN_INTERVAL_TICKS, of the kind furthest below its cap (by ratio).
+const localHuntSpawn=new Map<string,number>();
+export function replenishHuntingGrounds(){
+ const hunters=Array.from(colonists.values()).filter(c=>c.kind==='hunter'&&!c.sheltering&&state.tiles[tileIndex(c.postX,c.postY)]===TileType.HunterHut);
+ const liveKeys=new Set(hunters.map(c=>c.postX+','+c.postY));for(const key of localHuntSpawn.keys())if(!liveKeys.has(key))localHuntSpawn.delete(key);
+ const cap=Object.values(WILDLIFE_CONFIG).reduce((n,c)=>n+c.cap,0)+Math.min(24,liveKeys.size*2);
+ const total=()=>wildlife.size+WILDLIFE_KINDS.reduce((n,k)=>n+parkedWildlifeCount(k),0);
+ for(const c of hunters){
+  const key=c.postX+','+c.postY;if(state.cycleTick<(localHuntSpawn.get(key)??0)||total()>=cap)continue;
+  if(Array.from(wildlife.values()).some(a=>hutDistanceTiles(c,a.x,a.y)<=HUNTER_WORK_RADIUS_TILES))continue;
+  // Visit distinct candidate tiles, so random repeats cannot starve an otherwise valid hunting ground.
+  const radius=HUNTER_WORK_RADIUS_TILES,side=radius*2+1,start=randInt(0,side*side-1);let paths=0;
+  localHuntSpawn.set(key,state.cycleTick+10*20);
+  for(let n=0;n<side*side;n++){
+   const i=(start+n)%(side*side),tx=c.postX+i%side-radius,ty=c.postY+Math.floor(i/side)-radius;
+   if(Math.hypot(tx-c.postX,ty-c.postY)<7||Math.hypot(tx-c.postX,ty-c.postY)>radius)continue;
+   const kind=WILDLIFE_KINDS.find(k=>wildlifeTileOk(k,tx,ty));if(!kind)continue;
+   if(Array.from(players.values()).some(p=>!p.dead&&Math.hypot(p.x/32-tx,p.y/32-ty)<WILDLIFE_PLAYER_CLEARANCE_TILES))continue;
+   if(paths++>=8)break;
+   if(!findPath(tileOfPixel(c.x,c.y),{x:tx,y:ty}))continue;
+   spawnWildlifeAt(kind,tx,ty);localHuntSpawn.set(key,state.cycleTick+90*20);break;
+  }
+ }
+}
 export function updateWildlifeRespawn() {
   if (state.testWildlifeRespawnDisabled) return;
   if (state.wildlifeRespawnCooldown > 0) {
@@ -140,6 +164,7 @@ export function updateWildlifeRespawn() {
     return;
   }
   state.wildlifeRespawnCooldown = WILDLIFE_RESPAWN_INTERVAL_TICKS;
+  replenishHuntingGrounds();
   const counts: Record<WildlifeKind, number> = { deer: 0, rabbit: 0, boar: 0, pheasant: 0 };
   for (const a of wildlife.values()) counts[a.kind]++;
   // World streaming phase 3: animals held as COLD chunk counts count toward the cap.
@@ -404,6 +429,14 @@ export function depositCarried(c: Colonist, resource: "meat" | "fruit") {
   c.state = "idle";
 }
 
+// Animals can stand in the open part of a tree tile. Walk to a firing position rather than requiring their exact tile.
+export function huntApproach(c:Colonist,a:Wildlife):TileCoord[]|null{
+ const start=tileOfPixel(c.x,c.y),at=tileOfPixel(a.x,a.y);
+ if(Math.hypot(c.x-a.x,c.y-a.y)<=HUNTER_BOW_RANGE)return [];
+ const targets:TileCoord[]=[at];for(const[dx,dy]of [[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0],[0,2],[0,-2]])targets.push({x:at.x+dx,y:at.y+dy});
+ targets.sort((a,b)=>Math.hypot(a.x-start.x,a.y-start.y)-Math.hypot(b.x-start.x,b.y-start.y));
+ for(const t of targets)if(isWalkableTile(t.x,t.y)){const route=findPath(start,t);if(route)return route;}return null;
+}
 export function planHunt(c: Colonist): { animal: Wildlife; path: TileCoord[] } | null {
   const candidates: { animal: Wildlife; d: number }[] = [];
   for (const a of wildlife.values()) {
@@ -414,7 +447,7 @@ export function planHunt(c: Colonist): { animal: Wildlife; path: TileCoord[] } |
   candidates.sort((p, q) => p.d - q.d);
   const start = tileOfPixel(c.x, c.y);
   for (const { animal } of candidates.slice(0, FOOD_WORKER_ROUTE_CANDIDATES)) {
-    const path = findPath(start, tileOfPixel(animal.x, animal.y));
+    const path = huntApproach(c,animal);
     if (path) return { animal, path };
   }
   return null;
@@ -441,7 +474,9 @@ export function updateHunter(c: Colonist, dt: number) {
         c.state = "stalking";
         if (c.repathCooldown > 0) c.repathCooldown--;
         if (c.path.length === 0 || c.repathCooldown <= 0) {
-          c.path = findPath(tileOfPixel(c.x, c.y), tileOfPixel(animal.x, animal.y)) ?? [];
+          const route=huntApproach(c,animal);
+          if(!route){releaseResourceReservation(c);c.state='idle';c.path=[];c.idleCooldown=FOOD_WORKER_IDLE_RETRY_TICKS;return;}
+          c.path=route;
           c.repathCooldown = HUNTER_REPATH_TICKS;
         }
         advanceAlongPath(c, dt, COLONIST_SPEED);

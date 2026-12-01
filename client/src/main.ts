@@ -1,4 +1,5 @@
-import { setupPlayerCombat, combatPose, drawPlayerCombat, drawDuelCue } from "./playerCombat";
+import { ROLE_RULES } from "@colony/shared/enemyCombat";
+import { setupPlayerCombat, combatPose, drawPlayerCombat, drawDuelCue, combatFx } from "./playerCombat";
 import { createVillageMarks } from "./game/villageMarks";
 import {ChunkInbox} from './chunkInbox';
 import {SceneryIndex,staticDepth,groundDepth,orderUnit,createHiddenHeroOutline} from './sceneDepth';
@@ -7,6 +8,8 @@ import {REGION_NATURE_URLS,treeSpeciesAt} from "@colony/shared/regionNature";
 import { createTownPets } from "./townPets";
 import { TOWN_INDUSTRY_URLS,townIndustryUrl } from "@colony/shared/townIndustry";
 import { TOWN_HOUSE_URLS, TOWN_ROAD_URLS } from "@colony/shared/organicTowns";
+import {COMPLETED_ART_URLS} from './completedArt';
+import {bridgePieceAt} from '@colony/shared/bridgePieces';
 import { naturalRoad, roundedWater,riverBridgeTexture } from "./terrainTextures";
 import { treeAt } from "@colony/shared/trees";
 import { updateVitals } from "./vitals";
@@ -16,7 +19,8 @@ import { FORT_BUILDABLE,FORT_GATES,isFortification,isFortPart,isLargeGate,isWide
 import { loadTexture, loadTextures } from "./atlas";
 import "./characterCreator.css";
 import { initPerfOverlay } from "./perfOverlay";
-import { heroFrame, loadHeroRig, rigTextureScale } from "./heroRig";
+import {heroFrame,loadHeroArt,heroSpriteScale,heroToolDuration} from "./heroRenderer";
+import type {HeroTool} from "@colony/shared/herolife";
 import { menuPrefs, setupMainMenu, setActiveDifficulty, saveSlotLabel, clanParam } from "./menu";
 import { setupGuide } from "./guide/guidePanel";
 import { setupEconomyPanel, type GoodKey } from "./economyPanel";
@@ -41,7 +45,7 @@ import { setupZones } from "./zones";
 import { setupBlueprints } from "./blueprints";
 import { BLUEPRINT_TOOL } from "@colony/shared/buildingTemplates";
 import {
-  ZONE_KIND_COLOR, ZONE_TOOL_ANIMAL, ZONE_TOOL_ERASE, ZONE_TOOL_HEMP, ZONE_TOOL_HOME, ZONE_TOOL_STOCKPILE, ZONE_TOOL_WHEAT, isZoneTool,
+  ZONE_KIND_COLOR, ZONE_TOOL_WATCH, ZONE_TOOL_ANIMAL, ZONE_TOOL_ERASE, ZONE_TOOL_HEMP, ZONE_TOOL_HOME, ZONE_TOOL_STOCKPILE, ZONE_TOOL_WHEAT, isZoneTool,
   type ZoneKind, RESOURCE_CATEGORY,
 } from "@colony/shared/zones";
 import {
@@ -261,7 +265,7 @@ async function main() {
     ...BOULDER_URLS,
     ...BOULDER_IMPACT_URLS,
     ...WALL_ART_URLS,
-    ...MOAT_ART_URLS,
+    ...MOAT_ART_URLS, ...COMPLETED_ART_URLS,
     ...STRUCTURE_ART_URLS,
     ...Array.from({length:16},(_,i)=>`/sprites/fortifications/rampart_${String(i).padStart(2,"0")}.png`),
     ...TOWN_HOUSE_URLS, ...TOWN_ROAD_URLS, ...TOWN_INDUSTRY_URLS, ...REGION_NATURE_URLS, ...LANDMARK_ART_URLS, ...['cave-entrance','ruin-entrance','rock-block','rock-ridge'].map(n=>`/sprites/regions-v3/${n}.png`),
@@ -292,7 +296,7 @@ async function main() {
     COLONIST_KINDS.map((kind, i) => [kind, loadedTextures[colonistUrls[i]]])
   ) as Record<ColonistKind, Texture>;
   const PLAYER_TEXTURE = loadedTextures["/sprites/player.png"];
-  await Promise.all([loadHeroAppearanceArt(), loadHeroRig()]);
+  await Promise.all([loadHeroAppearanceArt(), loadHeroArt()]);
   const MOB_TEXTURES = Object.fromEntries(
     MOB_KINDS.map((kind, i) => [kind, loadedTextures[mobUrls[i]]])
   ) as Partial<Record<MobKind, Texture>>;
@@ -479,7 +483,7 @@ async function main() {
   const mobFacing: FacingMap = new Map();
   const playerFacing: FacingMap = new Map();
   const autumnDirections = new Map<string, Cardinal>();
-  let heroToolPose: { row: number; facing: Cardinal; started: number } | null = null;
+  let heroToolPose: {tool:HeroTool;row?:number;facing:Cardinal;started:number;duration:number}|null=null;
   function getFacing(map: FacingMap, id: string, x: number): boolean {
     const prev = map.get(id);
     if (!prev) {
@@ -730,8 +734,8 @@ async function main() {
   const PLAYER_ATTACK_ANIM_TICKS = 3 * ANIM_TICKS_PER_FRAME;
   const playerAnim = new Map<string, AnimState & { attackTicks: number; attackDuration: number }>();
   const heroVisuals = new Map<string, HeroVisual>();
-  const rigTravel = new Map<string, number>();
-  const rigInteriorTravel = new Map<string, number>();
+  const heroTravel = new Map<string, number>();
+  const heroInteriorTravel = new Map<string, number>();
   function triggerPlayerAttackAnim(id: string) {
     const anim = playerAnim.get(id);
     // Local keypress and the server's hit effect both trigger it; don't restart a thrust that's
@@ -1419,6 +1423,7 @@ async function main() {
     // Animal paddocks: a fence runs east-west unless its only fence / gate / wall neighbours are north or south.
     else if(t===TileType.PropFence)name=fenceJoins(tileAt(x-1,y))||fenceJoins(tileAt(x+1,y))||!(fenceJoins(tileAt(x,y-1))||fenceJoins(tileAt(x,y+1)))?"fence_h":"fence_v";
     else if(isLargeGate(t)||isWideBridge(t)){const horizontal=t===TileType.LargeGateH||t===TileType.WideBridgeH;const open=((gateFlags.get(y*worldTilesX+x)??0)&(GATE_FLAG_OPEN|GATE_FLAG_OVERRUN))!==0;name=`${isLargeGate(t)?'gate':'bridge'}_${horizontal?'h':'v'}_${open?'open':'closed'}`;}
+    if(name&&isWideBridge(t)){const horizontal=t===TileType.WideBridgeH,open=((gateFlags.get(y*worldTilesX+x)??0)&(GATE_FLAG_OPEN|GATE_FLAG_OVERRUN))!==0;return optionalTextures[`/sprites/bridges-complete/${horizontal?'h':'v'}-${open?'lowered':'raised'}.png`]??optionalTextures[`/sprites/fortifications/${name}.png`];}
     return name?optionalTextures[`/sprites/fortifications/${name}.png`]:undefined;
   }
   function setTileSprite(tx:number,ty:number,tile:number){
@@ -1461,7 +1466,7 @@ async function main() {
     const landmarkTexture=scenery?optionalTextures[scenery.url]:landmarkName?optionalTextures[`/sprites/regions-v3/${landmarkName}.png`]:undefined;
     const natureName=artTile===TileType.CampEntrance?'tent':artTile===TileType.Tree?treeSpeciesAt(tx,ty,biomes[index]===Biome.Swamp):artTile===TileType.MarshGround?'marsh':artTile===TileType.MarshReeds?'reeds':artTile===TileType.PrisonCage?'cage':artTile===TileType.Tent?'tent':artTile===TileType.RiverBridge?riverBridgeDeck(tx,ty):undefined;
     let natureTexture=landmarkTexture??(!site&&natureName?optionalTextures[`/sprites/regions-v2/${natureName}.png`]:undefined);
-    if(artTile===TileType.RiverBridge&&natureTexture&&TILE_TEXTURES.get(TileType.Water))natureTexture=riverBridgeTexture(natureTexture,TILE_TEXTURES.get(TileType.Water)!,app.renderer);
+    if(artTile===TileType.RiverBridge){const piece=bridgePieceAt(tileAt,tx,ty),deck=optionalTextures[`/sprites/bridges-complete/${piece.axis}-${piece.bank?'bank':'middle'}.png`]??natureTexture;if(deck&&TILE_TEXTURES.get(TileType.Water))natureTexture=riverBridgeTexture(deck,TILE_TEXTURES.get(TileType.Water)!,app.renderer,piece.flipX,piece.flipY);}
     const texture = tile === TileType.BuildingPart || isFortPart(tile)
       ? undefined
       : natureTexture ? natureTexture
@@ -1667,7 +1672,7 @@ async function main() {
     const flags = gateFlags.get(index) ?? 0;
     const damaged = (damagedBuildings.get(index) ?? 1000) < WALL_DAMAGED_PERMILLE;
     const state: DrawbridgeArtState = flags & (GATE_FLAG_OPEN | GATE_FLAG_OVERRUN) ? "Lowered" : damaged ? "Damaged" : "Raised";
-    return optionalTextures[drawbridgeArtUrl(orient, state)];
+    return optionalTextures[`/sprites/bridges-complete/${orient.toLowerCase()}-${state==='Lowered'?'lowered':'raised'}.png`]??optionalTextures[drawbridgeArtUrl(orient, state)];
   }
 
   // Connector piece / oriented gate art (SPRITES.md #59-62) for a wall or gate at (tx, ty), or
@@ -1867,7 +1872,7 @@ async function main() {
     return null;
   }
   const critterZ = (x:number,y:number)=>groundDepth(x,y,worldTilesX,tileSize);
-  const livestock = createLivestock({ layer: tileSpriteLayer, tileSize: () => tileSize, worldTilesX: () => worldTilesX, zOf: critterZ });
+  const livestock = createLivestock({ layer: tileSpriteLayer, tileSize: () => tileSize, worldTilesX: () => worldTilesX, zOf: critterZ,interact:(animalId)=>sendMessage({type:"interact",animalId}) });
   function spawnWildlife() {
     for (const c of critters) c.sprite.destroy();
     critters.length = 0;
@@ -2299,6 +2304,8 @@ async function main() {
   // Before the camera ticker (which follows the rider's drawn sprite).
   app.ticker.add(() => {
     if (interpSnapAt === 0) return;
+    // shove hit-stop: hold every glide for a few frames (the actors freeze on the impact)
+    if (combatFx.frozen()) { interpSnapAt += app.ticker.deltaMS; return; }
     const t = Math.min(1, (performance.now() - interpSnapAt) / interpIntervalMs);
     for (const map of interpMaps) {
       for (const e of map.values()) {
@@ -2479,7 +2486,7 @@ async function main() {
       }
       const distance = Math.hypot(p.x - anim.lastX, p.y - anim.lastY);
       const moved = distance > 0.5;
-      rigTravel.set(p.id, (rigTravel.get(p.id) ?? 0) + Math.min(distance, 12) / (p.mounted ? 36 : 11));
+      heroTravel.set(p.id, (heroTravel.get(p.id) ?? 0) + Math.min(distance, 12) / (p.mounted ? 36 : 11));
       anim.lastX = p.x;
       anim.lastY = p.y;
       const combat= combatPose(p.combat);
@@ -2490,23 +2497,22 @@ async function main() {
       const baseFrame = stepAnim(anim, PLAYER_ANIM, mode) ?? PLAYER_ANIM.walk[0];
       const mountedFrame = p.mounted ? autumnFrame("mounted-units-v2", 3, mode === "action" ? 4 + anim.frame % 3 : mode === "walk" ? anim.frame % 4 : 0) : undefined;
       const visual = p.visual ?? heroVisuals.get(p.id);
-      const rig = visual ? heroFrame(visual, { state: (entry.hitSplashUntil ?? 0) > performance.now() ? "hurt" : mode === "action" ? "attack" : mode === "walk" ? "walk" : "idle", phase: (entry.hitSplashUntil ?? 0) > performance.now() ? 1 - ((entry.hitSplashUntil ?? 0) - performance.now()) / 220 : mode === "action" ? combat?.phase ?? (anim.attackDuration-anim.attackTicks-1)/Math.max(1,anim.attackDuration-1) : mode === "walk" ? rigTravel.get(p.id) ?? 0 : performance.now()/3000 }, !!p.mounted) : undefined;
-      const art = rig ?? (visual ? heroArt(visual, !!p.mounted, mode === "action" ? Math.floor((PLAYER_ATTACK_ANIM_TICKS - anim.attackTicks - 1) / ANIM_TICKS_PER_FRAME) : mode ? anim.frame : 0, mode === "action") : undefined);
+      const heroSprite = visual ? heroFrame(visual, { state: (entry.hitSplashUntil ?? 0) > performance.now() ? "hurt" : mode === "action" ? "attack" : mode === "walk" ? "walk" : "idle", phase: (entry.hitSplashUntil ?? 0) > performance.now() ? 1 - ((entry.hitSplashUntil ?? 0) - performance.now()) / 220 : mode === "action" ? combat?.phase ?? (anim.attackDuration-anim.attackTicks-1)/Math.max(1,anim.attackDuration-1) : mode === "walk" ? heroTravel.get(p.id) ?? 0 : performance.now()/3000, tool:p.id===myId?heroToolsRef.ui?.selectedTool()??undefined:undefined }, !!p.mounted) : undefined;
+      const art = heroSprite ?? (visual ? heroArt(visual, !!p.mounted, mode === "action" ? Math.floor((PLAYER_ATTACK_ANIM_TICKS - anim.attackTicks - 1) / ANIM_TICKS_PER_FRAME) : mode ? anim.frame : 0, mode === "action") : undefined);
       // One scale per look (measured on its standing walk frame), so swings and steps do not resize the hero.
-      const stand = art && !rig && !p.mounted ? heroArt(visual!, false, 0, false) : undefined;
-      if (art) { entry.sprite.anchor.set(rig ? 120/256 : .5, rig ? (p.mounted ? 211/240 : 163/192) : .5); if(rig) entry.sprite.position.set(p.x,p.y + PLAYER_SPRITE_HEIGHT*.4); entry.sprite.texture=art.texture; entry.sprite.scale.set(rig ? HUMAN_CHAR_PX / rig.bodyHeight : p.mounted ? 50 / art.texture.height : HUMAN_CHAR_PX / charHeightPx((stand ?? art).texture)); entry.sprite.filters=[]; }
+      const stand = art && !heroSprite && !p.mounted ? heroArt(visual!, false, 0, false) : undefined;
+      if (art) { entry.sprite.anchor.set(heroSprite ? heroSprite.anchorX : .5, heroSprite ? heroSprite.anchorY : .5); if(heroSprite) entry.sprite.position.set(p.x,p.y + PLAYER_SPRITE_HEIGHT*.4); entry.sprite.texture=art.texture; entry.sprite.scale.set(heroSprite ? HUMAN_CHAR_PX / heroSprite.bodyHeight : p.mounted ? 50 / art.texture.height : HUMAN_CHAR_PX / charHeightPx((stand ?? art).texture)); entry.sprite.filters=[]; }
       else showAnimFrame(entry.sprite, mountedFrame ? { ...PLAYER_ANIM, scale: 50 / 128 } : PLAYER_ANIM, mountedFrame ?? baseFrame);
     }
     applyFacing(entry.sprite, facingRight);
-    if (p.id === myId && heroToolPose && !p.mounted) {
-      const elapsed = performance.now() - heroToolPose.started;
-      if (elapsed >= 600) heroToolPose = null;
-      else {
-        const toolFrame = directionalFrame("hero-tool-actions", heroToolPose.row, heroToolPose.facing, Math.floor(elapsed / 150));
-        const visual=heroVisuals.get(p.id);
-        const toolRig=visual ? heroFrame({...visual, weapon:heroToolPose.row<2?"axe":"unarmed",weaponTier:1,shield:false}, {state:"attack",phase:elapsed/600}) : undefined;
-        if (toolRig) {entry.sprite.anchor.set(120/256,163/192);entry.sprite.position.set(p.x,p.y+PLAYER_SPRITE_HEIGHT*.4);entry.sprite.texture=toolRig.texture;entry.sprite.scale.set((heroToolPose.facing==="w"?-1:1)*HUMAN_CHAR_PX/toolRig.bodyHeight,HUMAN_CHAR_PX/toolRig.bodyHeight);}
-        else if (toolFrame) { entry.sprite.texture = toolFrame; { const ts = autumnHumanScale("hero-tool-actions", 4) ?? (PLAYER_ANIM ? PLAYER_ANIM.scale : PLAYER_SPRITE_HEIGHT / 128); entry.sprite.scale.set((heroToolPose.facing === "w" ? -1 : 1) * ts, ts); } }
+    if(p.id===myId&&heroToolPose&&!p.mounted){
+      const elapsed=performance.now()-heroToolPose.started;
+      if(elapsed>=heroToolPose.duration)heroToolPose=null;
+      else{
+        const visual=p.visual??heroVisuals.get(p.id);
+        const toolSprite=visual?heroFrame(visual,{state:"attack",phase:elapsed/heroToolPose.duration,tool:heroToolPose.tool}):undefined;
+        if(toolSprite){entry.sprite.anchor.set(toolSprite.anchorX,toolSprite.anchorY);entry.sprite.position.set(p.x,p.y+PLAYER_SPRITE_HEIGHT*.4);entry.sprite.texture=toolSprite.texture;const k=HUMAN_CHAR_PX/toolSprite.bodyHeight;entry.sprite.scale.set((heroToolPose.facing==="w"?-1:1)*k,k);}
+        else if(heroToolPose.row!==undefined){const frame=directionalFrame("hero-tool-actions",heroToolPose.row,heroToolPose.facing,Math.floor(elapsed/150)%4);if(frame){entry.sprite.texture=frame;const k=autumnHumanScale("hero-tool-actions",4)??(PLAYER_ANIM?PLAYER_ANIM.scale:PLAYER_SPRITE_HEIGHT/128);entry.sprite.scale.set((heroToolPose.facing==="w"?-1:1)*k,k);}}
       }
     }
     updateWound(entry, p.hp, p.maxHp, p.x, p.y - (p.mounted ? MOUNTED_LIFT_PX : 0),
@@ -2518,7 +2524,7 @@ async function main() {
   function syncPlayers(snapshot: PlayerSnapshot[]) {
     const seenIds = new Set(snapshot.map((p) => p.id));
     pruneMissing(playerSprites, seenIds);
-    for(const id of heroVisuals.keys()) if(!seenIds.has(id)) {heroVisuals.delete(id);rigTravel.delete(id);rigInteriorTravel.delete(id);}
+    for(const id of heroVisuals.keys()) if(!seenIds.has(id)) {heroVisuals.delete(id);heroTravel.delete(id);heroInteriorTravel.delete(id);}
     pruneFacing(playerFacing, seenIds);
     for (const id of Array.from(playerAnim.keys())) {
       if (!seenIds.has(id)) playerAnim.delete(id);
@@ -3380,8 +3386,9 @@ async function main() {
     camZoom = sv ? sv.zoom : homeZoom();
     weatherUi.setSuppressed(!!sv || !!interiorRef.ui?.active());
     worldLayer.scale.set(camZoom);
-    const camX = app.screen.width / 2 - focus.x * camZoom;
-    const camY = app.screen.height / 2 - focus.y * camZoom;
+    const shoveNudge = sv ? { x: 0, y: 0 } : combatFx.nudge();
+    const camX = app.screen.width / 2 - (focus.x + shoveNudge.x) * camZoom;
+    const camY = app.screen.height / 2 - (focus.y + shoveNudge.y) * camZoom;
     // Whole screen pixels at close zoom, so the pixel art doesn't shimmer while the camera glides.
     if (adventurePrefs.on && !sv) worldLayer.position.set(Math.round(camX), Math.round(camY));
     else worldLayer.position.set(camX, camY);
@@ -4061,7 +4068,7 @@ async function main() {
     } else if(message.type==='interiorSpell'){
       interiorRef.ui?.onSpell(message.effect);
     } else if(message.type==='interiorPanel'){
-      if(message.panel==='inventory')setHeroSheetOpen(true);else{document.body.classList.add('interior-stockpile');const panel=document.getElementById('economy-panel')!;if(panel.classList.contains('collapsed'))document.getElementById('economy-panel-toggle')?.click();}
+      if((message.panel==='watch'||message.panel==='building')&&message.tileX!==undefined&&message.tileY!==undefined)openBuildingInfo(message.tileX,message.tileY);else if(message.panel==='craft')progressionUi.setCraftPanelOpen(true);else if(message.panel==='inventory')setHeroSheetOpen(true);else{document.body.classList.add('interior-stockpile');const panel=document.getElementById('economy-panel')!;if(panel.classList.contains('collapsed'))document.getElementById('economy-panel-toggle')?.click();}
     } else if (message.type === "interior") {
       interiorRef.ui?.onMessage(message.view);
     } else if (message.type === "interiorNpcs") {
@@ -4242,6 +4249,7 @@ async function main() {
   const heroBarHp = document.getElementById("hb-hp")!;
   const heroBarHpText = document.getElementById("hb-hp-text")!;
   const heroBarXp = document.getElementById("hb-xp")!;
+  const heroBarStam = document.getElementById("hb-stam")!;
   const INTERACT_RANGE_TILES = 2;
   const followMeBtn = document.querySelector<HTMLButtonElement>('#command-bar [data-party="followMe"]');
   function partyCommandsOn(): boolean {
@@ -4262,6 +4270,9 @@ async function main() {
     const hpWidth=`${hpFrac * 100}%`;if(heroBarHp.style.width!==hpWidth)heroBarHp.style.width=hpWidth;
     updateVitals("health",hpFrac*100,me.dead?"Fallen":`${Math.ceil(me.hp)} / ${me.maxHp}`);
     const hpText=me.dead ? "Fallen" : `${Math.ceil(me.hp)} / ${me.maxHp}`;if(heroBarHpText.textContent!==hpText)heroBarHpText.textContent=hpText;
+    const st = me.stamina, stamWidth = `${st ? Math.max(0, Math.min(1, st.cur / st.max)) * 100 : 100}%`;
+    if (heroBarStam.style.width !== stamWidth) heroBarStam.style.width = stamWidth;
+    heroBarStam.classList.toggle("exhausted", !!st?.exhausted); heroBarStam.classList.toggle("wounded", !!st?.wounded);
     const prof = heroSheetApi.heroProfile;
     const next = prof?.nextLevelXp ?? null;
     const xpFrac = prof && next !== null && next > prof.levelXp ? (prof.xp - prof.levelXp) / (next - prof.levelXp) : 1;
@@ -4294,7 +4305,7 @@ async function main() {
     onUse: (tool, tx, ty) => {
       const row = ({ axe: 0, pick: 1, hoe: 2, scythe: 3, wateringCan: 4 } as Record<string, number>)[tool];
       const player = latestPlayersForSpells.find((p) => p.id === myId);
-      if (row !== undefined && player) heroToolPose = { row, facing: movementFacing((tx + 0.5) * tileSize - player.x, (ty + 0.5) * tileSize - player.y), started: performance.now() };
+      if(player&&!player.mounted)heroToolPose={tool,row,facing:movementFacing((tx+.5)*tileSize-player.x,(ty+.5)*tileSize-player.y),started:performance.now(),duration:heroToolDuration(player.visual??heroVisuals.get(player.id),tool)};
     },
     send: sendMessage,
     active: () => !strategyCam.inStrategy && !!myId && heroModal.hidden && !!latestPlayersForSpells.find((pl) => pl.id === myId && !pl.dead),
@@ -4335,12 +4346,12 @@ async function main() {
     playerTexture: PLAYER_TEXTURE,
     heroTexture: (id, moving, distance=0) => {
       const v=heroVisuals.get(id),now=performance.now(),c=combatPose(latestPlayersForSpells.find(p=>p.id===id)?.combat),hurt=playerSprites.get(id)?.hitSplashUntil??0;
-      rigInteriorTravel.set(id,(rigInteriorTravel.get(id)??0)+Math.min(distance,12)/11);
-      const pose=hurt>now?{state:"hurt" as const,phase:1-(hurt-now)/220}:c??{state:moving?"walk" as const:"idle" as const,phase:moving?rigInteriorTravel.get(id)!:now/3000};
+      heroInteriorTravel.set(id,(heroInteriorTravel.get(id)??0)+Math.min(distance,12)/11);
+      const pose=hurt>now?{state:"hurt" as const,phase:1-(hurt-now)/220}:c??{state:moving?"walk" as const:"idle" as const,phase:moving?heroInteriorTravel.get(id)!:now/3000};
       return v?(heroFrame(v,pose)??heroArt(v,false,moving?Math.floor(now/150)%4:0))?.texture:undefined;
     },
     playerHeight: PLAYER_SPRITE_HEIGHT,
-    humanScale: (tex) => rigTextureScale(tex) ?? HUMAN_CHAR_PX / charHeightPx(tex),
+    humanScale: (tex) => heroSpriteScale(tex) ?? HUMAN_CHAR_PX / charHeightPx(tex),
     npcTexture: (kind) => COLONIST_TEXTURES[kind as ColonistKind],
     npcAnim: (kind) => (COLONIST_TINT.has(kind) ? undefined : COLONIST_ANIMS[kind as ColonistKind]),
     npcHeight: COLONIST_SPRITE_HEIGHT,
@@ -4376,7 +4387,7 @@ async function main() {
     useInterior:()=>interiorRef.ui?.useHighlighted()??false,
   });
   heroToolsRef.ui = heroTools;
-  combatControls=setupPlayerCombat({send:sendMessage,swing:()=>sound.play("sword_swing"),context:()=>{
+  combatControls=setupPlayerCombat({send:sendMessage,swing:()=>sound.play("sword_swing"),shield:()=>heroSheetApi.heroProfile?.equipment.offhand?.kind==="shield",context:()=>{
     const me=latestPlayersForSpells.find(p=>p.id===myId),inside=!!interiorRef.ui?.active();
     const menu=document.getElementById("main-menu"),talk=document.getElementById("hl-dialogue");
     return{me,inside,enabled:!!me&&!me.dead&&!strategyCam.inStrategy&&!timeControlsApi.currentPaused&&heroModal.hidden&&!!menu?.hidden&&(talk?.hidden??true)&&!spellBarApi.spellAim&&(inside||(buildPanel.classList.contains("collapsed")||currentTool===TOOL_NONE)&&selectedIds.size===0&&(heroToolsRef.ui?.combatReady()??true))};
@@ -4384,8 +4395,9 @@ async function main() {
   const combatCues=new Graphics();combatCues.zIndex=1e7;worldLayer.addChild(combatCues);
   app.ticker.add(()=>{
     combatControls?.update();combatCues.clear();if(interiorRef.ui?.active()||strategyCam.inStrategy)return;
-    for(const p of latestPlayersForSpells)if(!p.dead&&!p.inside)drawPlayerCombat(combatCues,p,p.combat);
-    for(const m of latestMobs)if(m.duel)drawDuelCue(combatCues,m.duel);
+    for(const p of latestPlayersForSpells)if(!p.dead&&!p.inside){drawPlayerCombat(combatCues,p,p.combat,p.id===myId);
+      if(p.stamina&&p.id===myId){const f=Math.max(0,Math.min(1,p.stamina.cur/p.stamina.max));combatCues.rect(p.x-14,p.y+14,28,3).fill({color:0x000000,alpha:.5});combatCues.rect(p.x-14,p.y+14,28*f,3).fill({color:p.stamina.exhausted?0xc4503c:0xe0b43c,alpha:.9});}}
+    for(const m of latestMobs){if(m.duel)drawDuelCue(combatCues,m.duel,0,m.id);if(m.kind==='darkShaman')combatCues.circle(m.x,m.y,ROLE_RULES.caller.buffRangePx).stroke({width:1,color:0x9a6bd1,alpha:.28});}
   });
   function partyCommand(cmd: "followMe" | "hold" | "shape") {
     if (!partyCommandsOn() || !myId) return;
@@ -4758,6 +4770,7 @@ async function main() {
     [ZONE_TOOL_WHEAT]: { kind: "growing", crop: "wheat" }, [ZONE_TOOL_HEMP]: { kind: "growing", crop: "hemp" },
     [ZONE_TOOL_STOCKPILE]: { kind: "stockpile" }, [ZONE_TOOL_HOME]: { kind: "home" }, [ZONE_TOOL_ANIMAL]: { kind: "animal" },
     [ZONE_TOOL_ERASE]: { kind: "growing" },
+    [ZONE_TOOL_WATCH]:{kind:"watch"},
   };
   // Modular building phase 1: a structure tool's right press, until release.
   let structDrag: { pointerId: number; tool: TileType; x0: number; y0: number; x1: number; y1: number } | null = null;

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "date": "2026-11-30",
+  "statement": "ok thats good enough, do this for all weapons and tools, for all armour selections, both mounted and unmounted keep animation quality high and maintain the same art style",
+  "scope": "approved sword and axe motion reference; four matched armour outfits; tools carried mounted and used on foot",
+  "files": {
+    "body-foot.png": "299cc02d1d2eb81c6f0af205ff00ac455084d83f319b0a472e3d50db11fad3bd",
+    "hand-foot.png": "385e1bac0bfa7ce6e00796b1092047dbce3f2d13d0a11ebf4fdc2bbec3921527",
+    "sword-foot.png": "cbd939735f57da686255bf7611fce525110878deb2c91ddddfe36ae114c57fb4",
+    "axe-foot.png": "063747085dc83a731940a822bf7adf61a8aceab8d5924586b1a92d341e350538",
+    "template.json": "4a7f925084fbfba9b0f0bd0963b2f1b7c1e2bc65d1f66e7206bdfdc933da40d5"
+  }
+}

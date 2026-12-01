@@ -1785,3 +1785,132 @@ Automated: `npm test -- interior-drops`.
    count and exit hint at the top stay clear.
 
 Automated browser check: `node client/interior-smoke.mjs --out <scratch>`.
+
+
+## Paper-doll hero — P1 preparation (unapproved artwork)
+
+1. Open `docs/paper-doll/sheets/P1-sword-audit-4x.png`: original left, candidate right; ten rows = frames 0–9.
+2. Inspect the trousers and fist in rows 0, 1, 2, 8 and 9. Holes, streaks and rim fragments currently FAIL acceptance.
+3. Open `P1-sword-audit-ingame.png` beside it. Confirm that shrinking does not excuse the damaged silhouette.
+4. On the existing private paper-doll preview, open `/paper-doll.html`; verify legacy layers load from `/paper-doll/legacy/`.
+5. Cycle sword idle / walk / attack / hurt. This remains the old mixed-tier proof, not an approved P1 base.
+6. Do not approve P1 until all seventy base frames, hand covers and crimson FX meet the handover gates. P2 is not started.
+
+
+### Paper-doll hero — fresh drawings (2026-11-30)
+
+1. Open the exported `outputs/paper-doll/fresh-review/review.html` directly; it needs no game server. With an existing private client preview, `/paper-doll-fresh.html` is the equivalent page.
+2. Select each of the seven families. Play walk: check alternating legs, attached elbows, foot sliding and constant body size.
+3. Play attack and recoil. Toggle Equipment; check sword/axe arcs, both spear hands, bow draw/release and shields staying on their arm. Frames 6–8 deserve particular attention.
+4. Pause and scrub all ten frames. Compare the detail view with the 25px-body view; toggle Face left.
+5. Enable anchors, drag weaponHand/offHand to a fist and scroll to rotate. Equipment must follow the moved anchor. Save draft template downloads JSON; do not overwrite the canonical draft without review.
+6. Review the bald-head comparison below the player: left original, right new H0. Approve or correct head size/face before fitted hair and armour.
+7. Review contact-sheet pairs original / fresh. These are new drawings, so identical silhouettes are not expected. Acceptance still requires no broken limbs, holes, floating grips or distracting size jumps.
+
+
+### Paper-doll hero — corrected attachments v2 (2026-11-30)
+
+1. Open `/paper-doll-fresh.html` in the existing private preview, or the exported `outputs/paper-doll/attachment-v2/review.html` directly.
+2. With New head enabled, scrub all ten poses for each family; inspect the neck/collar join and check for old-hair fragments or clipped arms.
+3. Toggle Weapon: the blade must stay visible in front of the body and the closed fist must cover the handle centre. Walk poses 2–5 and attack 6–8 need a close look.
+4. Toggle Shield and inspect hands crossing in walk pose 4; sword grip must stay visible. Two-handed spear should cross both fists.
+5. Play idle/walk/attack/recoil with both original and new heads; toggle Face left. Check natural movement and head proportion, not only the numeric gates.
+6. Attachment points mark the neck and weapon grip. New head is bald; hair, armour and mounted versions remain later work.
+
+
+### Paper-doll hero — complete master pose (2026-11-30)
+
+1. Open `docs/paper-doll/sheets/master-idle-review.png`, or exported `outputs/paper-doll/master-idle/master-idle-review.png`.
+2. Inspect the enlarged neck/collar: continuous anatomy and a natural shoulder connection, without doubled edges or a floating portrait.
+3. Inspect the enlarged sword grip: handle through the closed hand, fingers/knuckles in front, pommel behind and guard in front of the fist.
+4. Compare the game-size master with the hunter and militia in `master-idle-ingame.png`; judge head/body proportions, outline and readability.
+5. Approve or request changes to THIS complete idle drawing before animations or piece separation. Current previews have not been replaced with it.
+
+
+### Paper-doll hero — approved pixel finish, first motion draft (2026-11-30)
+
+1. Open `/paper-doll-master-animation.html` in an existing private preview, or exported `outputs/paper-doll/approved-master-animation/review.html` directly.
+2. Play Walk: compare body and head size against the approved idle; check opposite leg exchange, smooth looping and foot sliding.
+3. Play Attack: six distinct poses should prepare, raise, swing, contact, follow through and settle. Watch the wrist/handle and neck throughout; neither should detach.
+4. Play Hurt: brief crimson-marked recoil then return to approved idle. All poses retain sword and shield.
+5. Scrub 0–11 at 4x and game scale. Keep the approved coarse pixel finish; request targeted fixes to any specific pose before layers, armour or mounts.
+
+
+### Paper-doll hero — first fitted leather jerkin (2026-11-30)
+
+1. Open `/paper-doll-fitted.html` in the private preview or exported `outputs/paper-doll/fitted-jerkin/review.html` directly.
+2. Compare original / fitted / visible layer. Inspect collar, shoulder and belt in idle; the vest should be continuous behind the linen collar and sleeve.
+3. Play Walk and Attack; scrub 0–11. In pose 6 the raised sleeve must stay in front; in pose 8 the foreground arm hides most of the vest. No leather should paint over skin, shield or sword.
+4. Select Armour: None. The fitted panel must exactly return to the original drawing. Restore Leather jerkin; mirror left and compare both game-scale views.
+5. Play Hurt: crimson marks remain over the leather. Inspect the 4x and game-size contact sheets before accepting this draft. Mounted states and other gear remain later work.
+
+
+### Paper-doll hero — sword and axe only (2026-11-30)
+
+1. Open `/paper-doll-weapons.html` privately or `outputs/paper-doll/weapon-swap/review.html` directly. This supersedes the rejected armour fitting review.
+2. Inspect the default sword and axe before adjusting anything. The handle should pass through the closed fist, with pommel/butt to the left and guard/haft visible to the right.
+3. Use the 10x grip and game-size view. Toggle Fingers over handle to inspect the actual overlap. No head, body, shield or clothing should move between item changes.
+4. Select each weapon; adjust angle, size, left/right and up/down. Only that item's settings should change. Reset selected restores its default; Face left mirrors the whole composition.
+5. Save fit downloads the chosen settings. This is a single idle-pose experiment: judge the visual attachment before any animation or armour plan.
+
+
+### Paper-doll hero — sword/axe walking and attacks (2026-11-30)
+
+1. Open `/paper-doll-weapon-motion.html` privately or `outputs/paper-doll/weapon-motion/review.html` directly. Walking starts automatically; compare sword and axe grips through all four steps.
+2. Select Attack. Watch normal, half and quarter speed; pause and step through poses 5–9. The fist should stay wrapped around the handle in raised, cross-body, contact and follow-through poses.
+3. Scrub 0–11, toggle Face left and compare the game-size views. Idle pose 0 must keep the approved fit; Hurt shows the crimson recoil without dropping either item.
+4. Toggle Weapons off: both views show the exact same complete body. Toggle Fingers over handle to inspect the authored overlap. No detached head or replaced clothing is involved.
+5. Adjust a selected item on a paused pose; the other item stays unchanged. Reset pose fit restores that item. Save fit downloads the full draft; it does not modify the game. Review movement before accepting more equipment or mounted work.
+
+
+### Paper-doll hero — full equipment library (2026-11-30)
+
+1. Open `/paper-doll-library.html` privately or `outputs/paper-doll/hero-library/review.html`. Cycle all four matched outfits and the five horses. Check intact neck/collar, modest heads, T2 gloves, T3 gauntlets, saddle/boot contact and consistent game-scale proportions.
+2. Play Walk, Attack/work and Hurt. Pause/scrub and use half/quarter speed. Inspect sword/axe raised, impact and recovery grips; spear/staff with and without shield; pike with both hands; bow grip/string/arrow release. No duplicate hands, detached items or clipped pikes.
+3. Cycle all nine tools on foot: overhead strike, scythe sweep, pouring, scattering, shearing and milking. Mounted view must carry tools and travel, never swing/work from the saddle. Watering can/pail handles and sack lips should stay held naturally.
+4. Toggle a compatible round shield, mirror, hand anchors and equipment visibility. Adjust a paused equipment pose, reset, and download fit JSON. Changes stay local; the complete body never changes during an equipment-only adjustment.
+5. Judge actual movement and contact visually; numeric overlap does not prove believable art. This review does not change live gameplay. Runtime integration remains a separate phase after acceptance.
+
+
+### Paper-doll hero — simpler style approval (2026-11-30)
+
+1. Open `outputs/paper-doll/style-approval-v2/style-comparison.png`. Existing game NPCs are above; proposed hero outfits 0–3 are below at comparable display height.
+2. Approve or request changes for EACH: linen, leather, mail with gloves, plate with gauntlets. Compare pixel coarseness, simple shading, outlines, head size, armour bulk and sword/shield grip.
+3. Replacement animations wait for these style approvals. The previous full equipment library is rejected for style and must not be integrated as accepted art.
+
+
+### Chosen hero option 1 — first animations (2026-11-30)
+
+1. Open `/paper-doll-chosen-motion.html` privately or `outputs/paper-doll/hero-chosen-motion/review.html`. Walk starts automatically. Compare all four outfits at enlarged and game scale; level1 must show hair and a mail shirt, never a helmet.
+2. Play Sword attack at normal/half/quarter speed. Pause and inspect poses9–12: one connected near forearm/fist holds the handle; no extra hand, floating guard or cropped raised blade. The far arm keeps the round shield attached.
+3. Select Hurt. Only poses14–15 have crimson across the torso. Check brown gloves on level2 and steel gauntlets on level3 in idle, walk, wind-up, cut, recovery and recoil.
+4. Scrub0–15, previous/next and Face left; body/gear size and ground should stay consistent. Judge actual motion visually; automated overlap/file checks cannot establish believable animation.
+5. Current coverage is on-foot sword/shield. Other weapons, tools and mounted motion remain later batches; the live game is unchanged.
+
+## Detailed complete hero sprites (30 November 2026)
+1. Start a private/local game: the linen unarmed hero matches the supplied reference. Walk, attack, take a hit; no detached head.
+2. Equip sword, axe, spear (+ round shield), pike, bow, club, mace and staff. Compare idle/walk/attack/hurt on all four matched armour outfits. T1 has hair and mail; T2 has gloves; T3 gauntlets.
+3. Ride each horse coat. Switch weapons and armour while mounted. Rider stays in the saddle; horse and rider are one complete frame.
+4. Use all nine tools on foot. Carry them mounted, then try working: dismount is required. Dismount and work; the tool action starts fresh.
+5. Enter a house and hostile location; walk and attack where allowed. Ground alignment and direction remain consistent. Try `?rig=1`: it must still show complete sprites.
+
+
+## Art, livestock and City Watch — 1 December 2026
+Use a new game in the paper-doll checkout on private ports, never the live game.
+1. Equip every hero outfit and representative sword/shield, spear, bow and tools; walk/attack/hurt on foot, then mount. Tools carry mounted; work dismounts. Confirm no rig.
+2. Click neutral cows/sheep/pigs/chickens/horses, lead them around an obstacle, toggle wait/follow, then deliver to a compatible house. A full or wrong-species house must leave them outside. Save/load while leading.
+3. Staff a livestock house: herder XP increases between chores. Feed/collect with E outdoors and enter after chores; use its indoor care bench.
+4. Staff a Hunter Hut by valid hunting terrain: after depletion, local prey returns within the bounded respawn interval, and hunting yields real meat/hides.
+5. Build City Watch, paint a connected watch zone across roads/gates/buildings/wall access, assign soldiers. Check loop, gate stops and level-3 cap. Give a move order, attack an enemy, remove the zone/Watch house; ensure no teleport and normal control is retained.
+6. Enter Dairy, Mint, Glassworks, Kiln, Mill and Watch. Check readable stations, chest access, crafting/material consumption and Watch roster. Cellar opens Stockpile.
+7. Enter several bandit forts. Check ten enemies, distinct rooms/yards, usable cages/loot, meaningful flanks and cover; tent bases cannot be walked through.
+8. Cross horizontal/vertical and parallel bridges and a two-tile drawbridge. Check matching banks, no deck gaps, correct raised/lowered art.
+9. Inspect festivals, hops and rare crops at each phase, winter/sickness badges, meal quality, reputation and recovering companions. Art should have no opaque background rectangles.
+
+
+## 1 December 2026 — combat and region integration
+
+1. Start a new 128+ world. Visit the Castle Ruin and an enemy fort: the Warlord, guardians and mini-boss packs should appear as their chunks load. Complete the Castle objective and check the reward/next goal.
+2. Wield a sword/axe and shield: tap/hold Space, time a right-mouse parry, Shift sidestep, then Right Mouse + Space to bash. Without a shield the last action kicks. Watch combat stamina drain and recover; mounted tools still only carry and work on foot.
+3. Cook/eat beet stew. Combat stamina maximum/recovery should improve until expiry; the tool energy meter should retain its normal maximum. Call a sparring festival and inspect its outcome.
+4. Visit a peaceful town gate by day/night: posted guards keep watch; the gate closes at night after traffic clears. Provoke defenders, retreat and allow peace: they should return through their own gates. Inspect dairy/Watch stations, bridges and painted hero equipment while travelling.

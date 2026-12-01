@@ -1,8 +1,9 @@
+import { townGuardAtPost } from './townLife.js';
 import {companionDowned} from "./companions.js";
 import { crierAnnounce, crierNoteLoss } from "./crier.js";
 import {followerKnockedOut} from "./followers.js";
 import { legacyMineAttackAim } from "./mines.js";
-import { queuePlayerAttack, defendPlayer, type CombatDamageSource } from "./playerCombat.js";
+import { queuePlayerAttack, defendPlayer, WOUNDED_TICKS, type CombatDamageSource } from "./playerCombat.js";
 import {advanceGroundApproach} from "./groundNavigation.js";
 import { FORT_BUILDABLE, FORT_GATES, isFortification, isFortPart, isLargeGate, isWideBridge, fortPartner, fortAnchor, rampartTransition } from "@colony/shared/fortifications";
 import { PADDOCK_FENCE_HP, PADDOCK_GATE_HP } from "@colony/shared/animals";
@@ -275,6 +276,7 @@ export function damagePlayer(player: Player, amount: number, indoors = false, so
     }
     if (townCentersOfClan(player.clan).length > 0) {
       player.hp = playerMaxHp(player);
+      player.woundedUntil = state.cycleTick + WOUNDED_TICKS;
       const spawn = spawnPointNearTownCenter(player);
       player.x = spawn.x;
       player.y = spawn.y;
@@ -641,7 +643,7 @@ export function friendlyNearGate(cx: number, cy: number, owner = 0): boolean {
   const grid = gateGrid;
   // Forts phase A: an NPC gate opens for its own site's awake mobs only.
   if (owner !== 0) {
-    const mobHit = (m: Mob) => (m.x - cx) ** 2 + (m.y - cy) ** 2 <= r2 && siteNumber(m.siteId) === owner;
+    const mobHit = (m: Mob) => (m.x - cx) ** 2 + (m.y - cy) ** 2 <= r2 && siteNumber(m.siteId) === owner && !townGuardAtPost(m);
     if (grid ? anyNear(grid.mobs, cx, cy, mobHit) : Array.from(mobs.values()).some(mobHit)) return true;
     // Forts phase C: a neutral settlement's gate also opens for players / colonists by day.
     if (!siteGateWelcomes(owner)) return false;

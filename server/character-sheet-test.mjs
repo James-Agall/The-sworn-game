@@ -124,7 +124,9 @@ try {
   await c.freshSnap();
   const m = c.snap.mobs.find((x) => x.id === dummy.id);
   if (m) await c.hookCall("teleportPlayer", { x: m.x, y: m.y });
+  await c.hookCall("ignorePlayers",{value:true});
   c.send({ type: "attack" });
+  await c.hookCall("fastForward",{ticks:30});
   await c.freshSnap();
   await c.freshSnap();
   hs = await c.hookCall("heroState");
@@ -141,7 +143,7 @@ try {
   let dp = await c.hookCall("damagePlayer", { amount: 10 });
   result(near(before - dp.hp, 6), `10 damage taken as ${(before - dp.hp).toFixed(2)} (x0.6)`);
   // Heal to the new max (a negative "damage" through the same x0.6), then unequip: HP clamps to 100.
-  await c.hookCall("damagePlayer", { amount: -(130 - dp.hp) / 0.6 });
+  await c.hookCall("heroDeath", { revive:true });
   hs = await c.hookCall("heroState");
   result(near(hs.hp, 130), `healed to the raised max ${hs.hp.toFixed(1)}/130`);
   await send({ type: "unequipItem", slot: "chest" });

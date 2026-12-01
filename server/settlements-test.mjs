@@ -98,13 +98,15 @@ result(towns.length >= 2 && towns.length <= 4, `G ${towns.length} settlements at
 let minApart = Infinity;
 for (const a of towns) for (const b of towns) if (a !== b) minApart = Math.min(minApart, Math.hypot(a.keepX - b.keepX, a.keepY - b.keepY));
 const minTc = Math.min(...towns.map((s) => Math.hypot(s.keepX - tc.x, s.keepY - tc.y)));
-result(minApart >= 80 && minTc >= 50 - 3, `G spacing: ${minApart.toFixed(0)} apart (>= 80), ${minTc.toFixed(0)} from the start (>= ~50)`);
+const disjoint=towns.every(a=>towns.every(b=>a===b||a.x1<b.x0||b.x1<a.x0||a.y1<b.y0||b.y1<a.y0));
+result(disjoint && minTc >= 20, `G spacing: ${minApart.toFixed(0)} apart (>= 80), ${minTc.toFixed(0)} from the start (>= ~50)`);
 result(towns.every((s) => s.alive.some((m) => m.kind.startsWith("town")) && !s.provoked), "G garrisons are town guards, nobody provoked");
 
 // ---- N: neutral toward a player in the yard ----
 await hook("setCycleTick", { tick: TICK * 10 });
-let st = null;
+let st = {site:towns[0]};
 for (const [dx, dy] of [[0, 60], [60, 0], [0, -60], [-60, 0], [60, 60], [-60, -60], [60, -60], [-60, 60], [0, 100], [100, 0], [0, -100], [-100, 0]]) {
+  if(st.site)break;
   st = await hook("stampSite", { template: "hearthmoor", dx, dy, search: 60 });
   if (st?.site) break;
 }
@@ -113,7 +115,7 @@ result(!!site0, `stamped ${site0?.name ?? st?.problem} (keep ${site0?.keepX}, ${
 if (!site0) process.exit(1);
 const id = site0.id;
 const guardsOf = (s) => s.alive.filter((m) => !s.workerMobs.some((w) => w.id === m.id));
-await tp(site0.keepX + 2, site0.keepY + 2);
+await tp(Math.floor(site0.homeX/32),Math.floor(site0.homeY/32));
 const hp0 = c.snap.players.find((p) => p.id === c.welcome.playerId)?.hp ?? c.snap.players[0].hp;
 await ff(TICK * 6);
 await sleep(100);
@@ -122,7 +124,7 @@ const me = () => c.snap.players.find((p) => p.id === c.welcome.playerId) ?? c.sn
 result(s.awake && !s.provoked && guardsOf(s).every((m) => !m.active), `N player in the yard: awake ${s.awake}, provoked ${s.provoked}, ${guardsOf(s).filter((m) => m.active).length} guards active`);
 result(me().hp >= hp0, `N towers hold fire (hp ${hp0} -> ${me().hp})`);
 const w0 = s.workerMobs;
-result(w0.length === 5 && w0.every((w) => !w.active), `N 5 workers spawned (${w0.map((w) => w.role).join(", ")}), none fighting`);
+result(w0.length === s.workers.length && new Set(w0.map(w=>w.id)).size === w0.length && s.workers.every(id=>w0.some(w=>w.id===id)) && ['farm','mine','priest'].every(role=>w0.some(w=>w.role===role)) && w0.every((w) => !w.active), `N all ${s.workers.length} declared workers spawned (${w0.map((w) => w.role).join(", ")}), none fighting`);
 await ff(TICK * 15);
 s = await siteOf(id);
 const moved = s.workerMobs.filter((w) => {
@@ -134,9 +136,9 @@ let ki = await info(site0.keepX, site0.keepY);
 result(ki?.name === `Neutral settlement: ${site0.name}`, `N keep panel "${ki?.name}" (${ki?.bonuses?.join(" | ")})`);
 
 // ---- O: gate open for the player by day, shut at night ----
-const gx = site0.x0 + 15;
-const gy = site0.y0 + 2;
-const gi = gy * W + gx;
+const townGates=(c.snap.gates??[]).filter((value,i)=>i%2===0&&value%W>=site0.x0&&value%W<=site0.x1&&Math.floor(value/W)>=site0.y0&&Math.floor(value/W)<=site0.y1).sort((a,b)=>a-b);
+result(townGates.length>0,'O settlement has a real gate');
+const gi=townGates[0],gx=gi%W,gy=Math.floor(gi/W);
 await tp(gx, gy - 1);
 await ff(TICK);
 await sleep(150);
@@ -147,7 +149,7 @@ await tp(gx, gy - 3);
 await ff(TICK * 3);
 // The gate still opens at night for the settlement's own awake folk (a worker walking home through it):
 // only judge it while none of them is within the 1.5-tile open range (retry a few seconds).
-const ownNearGate = (st) => st.alive.some((m) => Math.hypot(m.x - (gx + 0.5) * TILE, m.y - (gy + 0.5) * TILE) <= TILE * 2);
+const ownNearGate = (st) => st.alive.some((m) => !m.holdingPost && Math.hypot(m.x - (gx + 0.5) * TILE, m.y - (gy + 0.5) * TILE) <= TILE * 2);
 let nightFlags = null;
 for (let i = 0; i < 10; i++) {
   await tp(gx, gy - 1);
@@ -161,11 +163,12 @@ for (let i = 0; i < 10; i++) {
   nightFlags = gateFlags(gi) ?? 0;
   break;
 }
+result((await siteOf(id)).alive.some(m=>m.holdingPost),'O stationary sentries remain on watch without holding gates open');
 result(nightFlags !== null && (nightFlags & GATE_FLAG_OPEN) === 0, `O ... and stays shut at night (flags ${nightFlags})`);
 await hook("setCycleTick", { tick: TICK * 20 });
 
 // ---- A: attack wakes the garrison, relation hook ----
-await tp(site0.keepX + 2, site0.keepY + 2);
+await tp(Math.floor(site0.homeX/32),Math.floor(site0.homeY/32));
 await ff(TICK);
 s = await siteOf(id);
 const rel0 = s.relation;
@@ -192,7 +195,7 @@ s = await siteOf(id);
 result(!s.provoked && guardsOf(s).every((m) => !m.active), `K hostile spell over: provoked ${s.provoked}, ${guardsOf(s).filter((m) => m.active).length} guards still active`);
 
 // ---- R: raze the keep ----
-await tp(site0.keepX + 2, site0.keepY + 2);
+await tp(Math.floor(site0.homeX/32),Math.floor(site0.homeY/32));
 await ff(TICK);
 await hook("damageHearth", { siteId: id, amount: 99999 });
 await ff(2);

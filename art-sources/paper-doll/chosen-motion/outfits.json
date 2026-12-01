@@ -1,0 +1,50 @@
+[
+  {
+    "tier": 0,
+    "label": "Unarmoured",
+    "file": "tier0-idle.png",
+    "sourceBounds": {
+      "x": 42,
+      "y": 34,
+      "w": 307,
+      "h": 368,
+      "transparent": 81275
+    }
+  },
+  {
+    "tier": 1,
+    "label": "Mail shirt · no helmet",
+    "file": "tier1-idle.png",
+    "sourceBounds": {
+      "x": 240,
+      "y": 100,
+      "w": 889,
+      "h": 1077,
+      "transparent": 959003
+    }
+  },
+  {
+    "tier": 2,
+    "label": "Reinforced mail",
+    "file": "tier2-idle.png",
+    "sourceBounds": {
+      "x": 139,
+      "y": 57,
+      "w": 511,
+      "h": 622,
+      "transparent": 316830
+    }
+  },
+  {
+    "tier": 3,
+    "label": "Full plate",
+    "file": "tier3-idle.png",
+    "sourceBounds": {
+      "x": 140,
+      "y": 57,
+      "w": 510,
+      "h": 622,
+      "transparent": 317079
+    }
+  }
+]

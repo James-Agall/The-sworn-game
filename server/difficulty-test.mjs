@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 // Scripted test: world difficulty (Easy / Normal / Hard).
 //   a) welcome + snapshot echo the active difficulty; the first setDifficulty claims it, a second
 //      client's later one is ignored; restart{difficulty} claims it outright; a bare restart reopens
@@ -191,8 +192,12 @@ for (let i = 0; i < 150 && !firstDrop; i++) {
   lastHp = hp;
 }
 const gScale = a.snap.mobs.find((m) => m.id === g.id)?.scale ?? g.scale ?? 1;
-result(firstDrop > 0 && Math.abs(firstDrop - sizedDmg("goblin", gScale)) < 1e-6,
-  `goblin hit the player for ${firstDrop} (expected ${sizedDmg("goblin", gScale)} = round(${DAY0.goblin.damage} x ${HARD.mobDamage}) x size ${gScale})`);
+// Combat depth Phase B: every blow an enemy lands on a hero in a duel is also scaled by ENEMY_DUEL_DAMAGE_MULT (shared/src/enemyCombat.ts);
+// the difficulty and size scaling this test checks is unchanged and applies first. (Premise kept, expected value updated for the new global multiplier.)
+const duelMult = Number(/ENEMY_DUEL_DAMAGE_MULT = ([\d.]+)/.exec(readFileSync(import.meta.dirname + "/../shared/src/enemyCombat.ts", "utf8"))[1]);
+const expectedHit = sizedDmg("goblin", gScale) * duelMult;
+result(firstDrop > 0 && Math.abs(firstDrop - expectedHit) < 1e-6,
+  `goblin hit the player for ${firstDrop} (expected ${expectedHit} = round(${DAY0.goblin.damage} x ${HARD.mobDamage}) x size ${gScale} x duel multiplier ${duelMult})`);
 
 a.ws.close();
 console.log(fails === 0 ? "ALL PASS" : `${fails} FAIL(S)`);

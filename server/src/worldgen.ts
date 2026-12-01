@@ -38,7 +38,7 @@ import { registerHearth } from "./hearths.js";
 import { evaluateGoals, resetGoals } from "./goals.js";
 import { grantTieredEquipment } from "./heroes.js";
 import { broadcastEvent, broadcastToSockets, resetExplored } from "./net.js";
-import { withWorldSeed, yieldWorldgen } from "./worldbase.js";
+import { WORLDGEN_VERSION, withWorldSeed, yieldWorldgen } from "./worldbase.js";
 import { LOAD_STAGES, type LoadStageId } from "@colony/shared/streaming";
 import { campGroundClearable, campPool, pickCampTemplate, pickCampTransform, stampCamp } from "./camps.js";
 import { campRadius, type CampTemplate } from "@colony/shared/camps";
@@ -776,7 +776,7 @@ export async function worldgenProgress(stage: LoadStageId, frac: number) {
 
 // World streaming phase 4: seeded (worldbase.ts), so a streamed save can store the seed + tile diffs.
 // `wrap` runs each (synchronous) stage, e.g. under clan 0 (resetWorld): other code may run between stages.
-export async function generateWorld(seed?: number, wrap: (fn: () => void) => void = (fn) => fn(), version = 23) {
+export async function generateWorld(seed?: number, wrap: (fn: () => void) => void = (fn) => fn(), version = WORLDGEN_VERSION) {
   await withWorldSeed(seed, () => generateWorldInner(wrap, version), version);
 }
 

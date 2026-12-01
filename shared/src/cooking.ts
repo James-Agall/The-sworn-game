@@ -58,7 +58,7 @@ export function dishCostText(d: DishDef): string {
 export const MEAL = {
   // How long a meal buff lasts (real seconds).
   seconds: { stamina: [300, 360, 420], warmth: [240, 360, 480], work: [300, 360, 420] } as Record<MealBuff, number[]>,
-  // Stamina: extra max energy and energy regained per second.
+  // Combat stamina: extra maximum and regeneration per second; tool energy is unchanged.
   staminaMax: [20, 35, 50],
   staminaRegen: [0.3, 0.5, 0.8],
   // Work: the clan's colonists work this much faster (x 1 + value).

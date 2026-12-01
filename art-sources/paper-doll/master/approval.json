@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "approvedOn": "2026-11-30",
+  "userStatement": "this looks good i prefer how pixilated this is",
+  "scope": "Complete idle master, pixel density/finish, and the reviewed complete sword-and-shield motion set.",
+  "approvedReference": "art-sources/paper-doll/master/approved-pixel-finish.png",
+  "approvedMaster": "art-sources/paper-doll/master/idle-sword-shield-v1.png",
+  "logicalBodyHeight": 89,
+  "display": "nearest-neighbour at integer zoom; one initial normalization only",
+  "headAndBody": "Keep the approved anatomy intact while fitting future equipment layers.",
+  "motionApproval": {
+    "approvedOn": "2026-11-30",
+    "userStatement": "sure this is fine",
+    "atlas": "client/public/paper-doll/master/animation/sword-shield-foot.png",
+    "atlasSha256": "b2be3db9ab8ff5da2764e304771796c120c1ba753d044f6e666898aadaae4a3d",
+    "poseCount": 12,
+    "scope": "Idle, four walking poses, six sword-attack poses and hurt recoil. Armour, other weapons, mounted states and separated pieces are not approved by this acceptance."
+  }
+}
