@@ -1,3 +1,4 @@
+import {ConversationLimit} from './llm/limits.js';
 import {VILLAGE} from '@colony/shared/village';
 import {llm} from './llm/client.js';
 import {phraseLine} from './llm/talk.js';
@@ -658,18 +659,16 @@ function kindTalk(p:Player,c:Colonist){
  if((c.clan??0)!==(p.clan??0)||!c.person?.llmTalk||!c.person.village)return;
  const m=c.person.llmTalk,day=gameDay();if(m.kindDay===day)return;m.kindDay=day;addTalkOpinion(c,1,'a friendly conversation');
 }
-const typed=new WeakMap<Player,{last:number;target:string;count:number;walkedUntil:number}>();
+const typed=new ConversationLimit();
 export async function handleTypedTalk(p:Player,value:unknown){
  const t=busy.get(p.id)?.talk;if(llm.getMode()!=='talk'||!t||t.picks||t.specialId||!['folk','villager'].includes(t.role)||p.dead||!talkInRange(p,t))return;
  if(typeof value!=='string'||!value.trim()||value.length>120||/[\x00-\x1f<>]/.test(value))return;
- const target=t.colonistId??t.mobId??'',now=performance.now(),previous=typed.get(p);
- if(previous&&now-previous.last<3000){toast(p,'Give them a moment before speaking again.');return;}
- const progress=previous?.target===target?previous:{last:-Infinity,target,count:0,walkedUntil:0};
- if(now<progress.walkedUntil){closeTalk(p);toast(p,`${t.name} has work to get back to.`);return;}
- progress.last=now;progress.count++;typed.set(p,progress);
+ const target=t.colonistId??t.mobId??'',limit=typed.take(p,target);
+ if(limit==='rate'){toast(p,'Give them a moment before speaking again.');return;}
+ if(limit==='walked'){closeTalk(p);toast(p,`${t.name} has work to get back to.`);return;}
  const speaker=t.colonistId?colonists.get(t.colonistId):t.mobId?mobs.get(t.mobId):undefined;if(!speaker)return;
  t.llmActs=false;t.typedWording=false;
- if(progress.count>=8){progress.walkedUntil=now+60000;closeTalk(p);if(!('siteId' in speaker))endLongConversation(speaker,p);toast(p,`${t.name} has work to get back to.`);return;}
+ if(limit==='leave'){closeTalk(p);if(!('siteId' in speaker))endLongConversation(speaker,p);toast(p,`${t.name} has work to get back to.`);return;}
  if(instructionAttempt(value)){sendTalk(p,t,'I cannot do that. Use the ordinary choices to ask about village matters.',true);return;}
  sendTalk(p,t,t.lastText??'What would you ask?',true,true);const revision=t.llmRevision!;
  const intent=await classify(value.trim(),llm,{name:t.name,role:t.role,opinion:!('siteId' in speaker)?speaker.person?.village?.opinion??0:0});if(!talkReplyLive(p,t,revision))return;
