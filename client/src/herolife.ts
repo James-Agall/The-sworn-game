@@ -94,7 +94,13 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
   const who = el("div", { id: "hl-who" });
   const text = el("div", { id: "hl-text" });
   const choicesEl = el("div", { id: "hl-choices" });
-  body.append(who, text, choicesEl);
+  const thinking=el('div',{role:'status','aria-live':'polite'});
+  const form=document.createElement('form');form.hidden=true;form.style.cssText='display:flex;gap:6px;margin-top:10px';
+  const input=document.createElement('input');input.type='text';input.maxLength=120;input.setAttribute('aria-label','Talk');input.placeholder='What would you like to say?';input.style.cssText='flex:1;min-width:0;padding:8px';
+  const speak=el('button',{type:'submit',class:'cmd-btn'},'Talk');form.append(input,speak);
+  form.addEventListener('submit',e=>{e.preventDefault();if(!current?.canType||current.thinking||!input.value.trim())return;deps.send({type:'dialogueText',text:input.value.slice(0,120)});input.value='';});
+  for(const event of ['keydown','keyup'] as const)input.addEventListener(event,e=>{if(e.key!=='Escape')e.stopPropagation();});
+  body.append(who, text, thinking, choicesEl,form);
   dlg.append(portrait, body);
   document.body.appendChild(dlg);
   let current: DialogueSnapshot | null = null;
@@ -377,6 +383,9 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     const sub = el("small", {}, [d.npc.roleLabel, d.npc.site, d.npc.tier].filter(Boolean).join(" · "));
     who.appendChild(sub);
     text.textContent = d.text;
+    form.hidden=!d.canType;form.style.display=d.canType?"flex":"none";
+    input.disabled=!!d.thinking;speak.disabled=!!d.thinking;
+    thinking.textContent=d.thinking?`${d.npc.name} is thinking...`:"";
     choicesEl.textContent = "";
     d.choices.forEach((c, i) => {
       const b = el("button", { class: "cmd-btn" }, `${i + 1}. ${c.label}`);
@@ -445,6 +454,7 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
   let lastFamily = "";
   return {
     onMessage(m) {
+      if(m.type==='llmSetting'&&m.mode==='off'&&current)renderDialogue({...current,canType:false,thinking:false});
       if (m.type === "dialogue") {
         if (m.close) closeDialogue();
         else if (m.dialogue) renderDialogue(m.dialogue);

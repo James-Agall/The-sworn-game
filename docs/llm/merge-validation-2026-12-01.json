@@ -1,0 +1,63 @@
+{
+  "date": "2026-12-01",
+  "basePlayBuild": "6a09e3d16f59003e4ad86faabcc5bc1467c715e7",
+  "featureHead": "2671dbae69d09e80d8b92e405e57ab472315a3b9",
+  "validatedCodeMerge": "c771029a1e7f85c6ba89a2437747f376a639dde8",
+  "phaseCommits": {
+    "1": "4440b229",
+    "2": "d774acaf",
+    "2b": "326d20f6"
+  },
+  "followupFixes": [
+    "f2fb73fc",
+    "2671dbae"
+  ],
+  "checks": {
+    "typescript": [
+      "shared",
+      "server",
+      "client"
+    ],
+    "fakeOllamaSuites": 2,
+    "smoke": "ALL PASS (35 checks, 21.3s)",
+    "saveLoad": true
+  },
+  "logs": {
+    "llm-test.mjs": {
+      "sha256": "f251cacece70188e0f8d6316abfe83a9d935f5df6956f7acb1fefbddf7f70b7f",
+      "path": "/tmp/colony-test-logs/server__llm-test.mjs.log"
+    },
+    "llm-integration-test.mjs": {
+      "sha256": "ea4252bd06fea6379e0a81007936c21cd1970adc46ef9578ee25e4f40a53a168",
+      "path": "/tmp/colony-test-logs/server__llm-integration-test.mjs.log"
+    },
+    "save-load-test.mjs": {
+      "sha256": "d20cf8b6c4904b2eecdbf81ff900fc90c2abecf4d21a5dd4a5ae87c090f81318",
+      "path": "/tmp/colony-test-logs/server__save-load-test.mjs.log"
+    }
+  },
+  "tickBenchmark": {
+    "before": {
+      "avgMs": 1.7264168333333363,
+      "p95Ms": 3.1596880000000738,
+      "maxMs": 5.528308000000152
+    },
+    "after": {
+      "avgMs": 1.7124643214285535,
+      "p95Ms": 3.5847610000000714,
+      "maxMs": 5.715518999999858
+    },
+    "stubDelayMs": 180
+  },
+  "realSample": "latency-2026-12-01.json",
+  "playBuildUnchanged": true,
+  "deployed": false,
+  "pushed": false,
+  "defaultMode": "off",
+  "excludedPhases": [
+    "2c",
+    "3",
+    "4",
+    "4b"
+  ]
+}

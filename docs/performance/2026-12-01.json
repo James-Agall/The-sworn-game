@@ -1,0 +1,370 @@
+{
+  "date": "2026-12-01",
+  "base": "6a09e3d16f59003e4ad86faabcc5bc1467c715e7",
+  "branch": "perf-100fps",
+  "platform": {
+    "browser": "installed Windows Chrome, headless",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "gpu": {
+      "renderer": "WebKit WebGL",
+      "unmasked": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Laptop GPU (0x000025A2) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    "clientWorld": 1024,
+    "seed": 42,
+    "profilerSamplingMicroseconds": 1000,
+    "sampleSeconds": 8,
+    "metricWindow": "last rolling 240-frame overlay window; warm scene, chunk queue empty",
+    "fpsLimitedToObserved": 60,
+    "actual100FpsVerified": false
+  },
+  "client": {
+    "before": {
+      "town": {
+        "cpuAvgMs": 3.67,
+        "cpuP95Ms": 4.9,
+        "drawAvgMs": 3.41,
+        "gpuAvgMs": 0.8,
+        "snapshotApplyAvgMs": 1.15,
+        "snapshotApplyP95Ms": 2.1,
+        "unitRecords": 19,
+        "fps": 60,
+        "requestedSoldiers": 0,
+        "spawnedSoldiers": 0,
+        "consoleErrors": []
+      },
+      "crowd": {
+        "cpuAvgMs": 7.0,
+        "cpuP95Ms": 11.0,
+        "drawAvgMs": 6.22,
+        "gpuAvgMs": 0.88,
+        "snapshotApplyAvgMs": 4.26,
+        "snapshotApplyP95Ms": 6.1,
+        "unitRecords": 629,
+        "fps": 60,
+        "requestedSoldiers": 600,
+        "spawnedSoldiers": 598,
+        "consoleErrors": []
+      }
+    },
+    "after": {
+      "town": {
+        "cpuAvgMs": 4.09,
+        "cpuP95Ms": 5.5,
+        "drawAvgMs": 3.78,
+        "gpuAvgMs": 0.8,
+        "snapshotApplyAvgMs": 1.23,
+        "snapshotApplyP95Ms": 2.0,
+        "unitRecords": 19,
+        "fps": 60,
+        "requestedSoldiers": 0,
+        "spawnedSoldiers": 0,
+        "consoleErrors": []
+      },
+      "crowd": {
+        "cpuAvgMs": 6.08,
+        "cpuP95Ms": 8.1,
+        "drawAvgMs": 5.23,
+        "gpuAvgMs": 1.1,
+        "snapshotApplyAvgMs": 4.16,
+        "snapshotApplyP95Ms": 6.2,
+        "unitRecords": 629,
+        "fps": 60,
+        "requestedSoldiers": 600,
+        "spawnedSoldiers": 598,
+        "consoleErrors": []
+      }
+    },
+    "before-controlled": {
+      "town": {
+        "cpuAvgMs": 3.94,
+        "cpuP95Ms": 6.0,
+        "drawAvgMs": 3.65,
+        "gpuAvgMs": 1.17,
+        "snapshotApplyAvgMs": 1.24,
+        "snapshotApplyP95Ms": 2.1,
+        "unitRecords": 19,
+        "fps": 60,
+        "requestedSoldiers": 0,
+        "spawnedSoldiers": 0,
+        "consoleErrors": []
+      },
+      "crowd": {
+        "cpuAvgMs": 6.67,
+        "cpuP95Ms": 10.8,
+        "drawAvgMs": 5.71,
+        "gpuAvgMs": 1.14,
+        "snapshotApplyAvgMs": 4.65,
+        "snapshotApplyP95Ms": 7.2,
+        "unitRecords": 629,
+        "fps": 60,
+        "requestedSoldiers": 600,
+        "spawnedSoldiers": 598,
+        "consoleErrors": []
+      }
+    },
+    "after-controlled": {
+      "town": {
+        "cpuAvgMs": 4.11,
+        "cpuP95Ms": 5.6,
+        "drawAvgMs": 3.81,
+        "gpuAvgMs": 1.64,
+        "snapshotApplyAvgMs": 1.18,
+        "snapshotApplyP95Ms": 1.9,
+        "unitRecords": 19,
+        "fps": 60,
+        "requestedSoldiers": 0,
+        "spawnedSoldiers": 0,
+        "consoleErrors": []
+      },
+      "crowd": {
+        "cpuAvgMs": 5.86,
+        "cpuP95Ms": 7.7,
+        "drawAvgMs": 4.96,
+        "gpuAvgMs": 1.54,
+        "snapshotApplyAvgMs": 3.96,
+        "snapshotApplyP95Ms": 5.9,
+        "unitRecords": 629,
+        "fps": 60,
+        "requestedSoldiers": 600,
+        "spawnedSoldiers": 598,
+        "consoleErrors": []
+      }
+    }
+  },
+  "server": {
+    "before": {
+      "town-1024": {
+        "avgMs": 4.624835348837259,
+        "p95Ms": 8.047537000000375,
+        "maxMs": 26.809698000000026,
+        "samples": 129,
+        "systems": {
+          "misc": 1.93,
+          "orders": 0.03,
+          "brain": 0.19,
+          "colonists": 0.1,
+          "mobs": 0.31,
+          "separate": 0.14,
+          "snapshot": 1.91
+        },
+        "scenario": {
+          "name": "town-1024",
+          "size": 1024,
+          "requestedSoldiers": 0,
+          "spawnedSoldiers": 0,
+          "requestedEnemies": 0,
+          "spawnedEnemies": 0,
+          "profileWindowOnly": false,
+          "wallClockSampleSeconds": 6.5,
+          "headless": true
+        }
+      },
+      "march-300": {
+        "avgMs": 6.378457457364326,
+        "p95Ms": 10.891634999999951,
+        "maxMs": 14.98293300000023,
+        "samples": 129,
+        "systems": {
+          "misc": 1.29,
+          "orders": 1.38,
+          "brain": 0.28,
+          "colonists": 0.67,
+          "mobs": 0.14,
+          "separate": 0.58,
+          "snapshot": 2.01
+        },
+        "scenario": {
+          "name": "march-300",
+          "size": 256,
+          "requestedSoldiers": 300,
+          "spawnedSoldiers": 300,
+          "requestedEnemies": 0,
+          "spawnedEnemies": 0,
+          "profileWindowOnly": false,
+          "wallClockSampleSeconds": 6.5,
+          "headless": true
+        }
+      },
+      "march-1000": {
+        "avgMs": 14.694913937984435,
+        "p95Ms": 22.283298999998806,
+        "maxMs": 48.43527699999868,
+        "samples": 129,
+        "systems": {
+          "misc": 1.98,
+          "orders": 2.69,
+          "brain": 0.47,
+          "colonists": 2.5,
+          "mobs": 0.52,
+          "separate": 1.99,
+          "snapshot": 4.51
+        },
+        "scenario": {
+          "name": "march-1000",
+          "size": 256,
+          "requestedSoldiers": 1000,
+          "spawnedSoldiers": 1000,
+          "requestedEnemies": 0,
+          "spawnedEnemies": 0,
+          "profileWindowOnly": false,
+          "wallClockSampleSeconds": 6.5,
+          "headless": true
+        }
+      },
+      "battle-300": {
+        "avgMs": 11.249813666666704,
+        "p95Ms": 20.1726120000003,
+        "maxMs": 34.36981700000024,
+        "samples": 129,
+        "systems": {
+          "misc": 1.19,
+          "orders": 0.8,
+          "brain": 0.34,
+          "colonists": 1.96,
+          "mobs": 2.34,
+          "separate": 1.83,
+          "snapshot": 2.78
+        },
+        "scenario": {
+          "name": "battle-300",
+          "size": 256,
+          "requestedSoldiers": 300,
+          "spawnedSoldiers": 300,
+          "requestedEnemies": 300,
+          "spawnedEnemies": 300,
+          "profileWindowOnly": false,
+          "wallClockSampleSeconds": 6.5,
+          "headless": true
+        }
+      }
+    },
+    "after": {
+      "town-1024": {
+        "avgMs": 4.741595643410845,
+        "p95Ms": 8.341381000000183,
+        "maxMs": 20.59547300000031,
+        "samples": 129,
+        "systems": {
+          "misc": 2.01,
+          "orders": 0.03,
+          "brain": 0.21,
+          "colonists": 0.1,
+          "mobs": 0.31,
+          "separate": 0.17,
+          "snapshot": 1.9
+        },
+        "scenario": {
+          "name": "town-1024",
+          "size": 1024,
+          "requestedSoldiers": 0,
+          "spawnedSoldiers": 0,
+          "requestedEnemies": 0,
+          "spawnedEnemies": 0,
+          "profileWindowOnly": false,
+          "wallClockSampleSeconds": 6.5,
+          "headless": true
+        }
+      },
+      "march-300": {
+        "avgMs": 5.714680224806187,
+        "p95Ms": 9.916495999999825,
+        "maxMs": 15.638774000000012,
+        "samples": 129,
+        "systems": {
+          "misc": 1.1,
+          "orders": 1.03,
+          "brain": 0.25,
+          "colonists": 0.69,
+          "mobs": 0.12,
+          "separate": 0.53,
+          "snapshot": 1.98
+        },
+        "scenario": {
+          "name": "march-300",
+          "size": 256,
+          "requestedSoldiers": 300,
+          "spawnedSoldiers": 300,
+          "requestedEnemies": 0,
+          "spawnedEnemies": 0,
+          "profileWindowOnly": false,
+          "wallClockSampleSeconds": 6.5,
+          "headless": true
+        }
+      },
+      "march-1000": {
+        "avgMs": 14.056081093023305,
+        "p95Ms": 23.944170000000213,
+        "maxMs": 54.043125000000146,
+        "samples": 129,
+        "systems": {
+          "misc": 1.74,
+          "orders": 2.21,
+          "brain": 0.44,
+          "colonists": 2.52,
+          "mobs": 0.5,
+          "separate": 2.24,
+          "snapshot": 4.39
+        },
+        "scenario": {
+          "name": "march-1000",
+          "size": 256,
+          "requestedSoldiers": 1000,
+          "spawnedSoldiers": 1000,
+          "requestedEnemies": 0,
+          "spawnedEnemies": 0,
+          "profileWindowOnly": false,
+          "wallClockSampleSeconds": 6.5,
+          "headless": true
+        }
+      },
+      "battle-300": {
+        "avgMs": 11.031825093023334,
+        "p95Ms": 20.800390000000334,
+        "maxMs": 26.301602999999886,
+        "samples": 129,
+        "systems": {
+          "misc": 1.1,
+          "orders": 0.58,
+          "brain": 0.28,
+          "colonists": 1.96,
+          "mobs": 2.29,
+          "separate": 1.92,
+          "snapshot": 2.9
+        },
+        "scenario": {
+          "name": "battle-300",
+          "size": 256,
+          "requestedSoldiers": 300,
+          "spawnedSoldiers": 300,
+          "requestedEnemies": 300,
+          "spawnedEnemies": 300,
+          "profileWindowOnly": false,
+          "wallClockSampleSeconds": 6.5,
+          "headless": true
+        }
+      }
+    }
+  },
+  "excludedRuns": {
+    "before-repeat-browser.json": "World was not reset: 627 units in town, 1225 in crowd. Not a valid baseline comparison.",
+    "after-repeat-browser.json": "World was not reset: 1226 units in town, 1824 in crowd. Not a valid candidate comparison."
+  },
+  "validation": {
+    "typescript": [
+      "shared",
+      "server",
+      "client"
+    ],
+    "targetedSuites": "4/4",
+    "roleRingCombinations": 144,
+    "trailStatesCompared": 15000,
+    "smoke": "35/35, 21.3 seconds",
+    "saveLoad": true,
+    "validationWorldSeed": 13
+  },
+  "deployed": false,
+  "pushed": false
+}

@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-01",
+  "basePlayBuild": "6a09e3d16f59003e4ad86faabcc5bc1467c715e7",
+  "scope": [
+    "1",
+    "2",
+    "2b",
+    "3"
+  ],
+  "excludedPhases": [
+    "2c",
+    "4",
+    "4b"
+  ],
+  "featureChecks": {
+    "typescript": [
+      "shared",
+      "server",
+      "client"
+    ],
+    "targetedSuites": "5/5 passed",
+    "phase3Checks": 21,
+    "smoke": "ALL PASS (35 checks, 21.1s)",
+    "saveLoad": true
+  },
+  "featureLogs": {
+    "llm-test": {
+      "sha256": "f251cacece70188e0f8d6316abfe83a9d935f5df6956f7acb1fefbddf7f70b7f",
+      "path": "/tmp/colony-test-logs/server__llm-test.mjs.log"
+    },
+    "llm-integration-test": {
+      "sha256": "9baa55d684a84a1be65a81c6b44c4ff0c1297bb0d104e527a3c9e5cef24564b5",
+      "path": "/tmp/colony-test-logs/server__llm-integration-test.mjs.log"
+    },
+    "llm-phase3-test": {
+      "sha256": "aa9f4c0e43101a9f253d74131ddc28fb13455358e59ede5c5b6650c8229110a1",
+      "path": "/tmp/colony-test-logs/server__llm-phase3-test.mjs.log"
+    },
+    "crier-test": {
+      "sha256": "2b311a6feb7de0b27d8952715e1c8067a1d90ebc65c353ae8ee3a1e404b9d6e2",
+      "path": "/tmp/colony-test-logs/server__crier-test.mjs.log"
+    },
+    "court-test": {
+      "sha256": "b0089d245599c38a8da1fdbac65689ee0c1c466b764052ae50ce4e244aaa00d8",
+      "path": "/tmp/colony-test-logs/server__court-test.mjs.log"
+    },
+    "save-load-test": {
+      "sha256": "1a0fd0ed87698de6782999d58bb7b146aa1032c8e39dbfcc00673094258c6b8b",
+      "path": "/tmp/colony-test-logs/server__save-load-test.mjs.log"
+    }
+  },
+  "realPhase3Sample": false,
+  "previousRealSample": "latency-2026-12-01.json",
+  "defaultMode": "off",
+  "deployed": false,
+  "pushed": false,
+  "featureHead": "886b2cbaedfd12453b18e1f793268df2e1234bba",
+  "validatedCodeMerge": "27cfb31ae5f5148cab4e8f56c26b8a23e0bb2c95",
+  "codeMatchesFeature": true,
+  "playBuildUnchanged": true,
+  "mergeChecks": {
+    "typescript": [
+      "shared",
+      "server",
+      "client"
+    ],
+    "smoke": "ALL PASS (35 checks, 23.0s)",
+    "saveLoad": true,
+    "saveLoadWorldSeed": 13,
+    "saveLoadLogSha256": "15f85d4f627b713fc7fdec9d3b92da83b8c070a4c16c17136c3e5da4fd3a82fa",
+    "firstUnseededSaveLoad": "Failed setup: construction site pending before save (0); remaining save/load assertions passed. Unchanged fixed-seed rerun passed. Test was not edited or weakened.",
+    "firstFailureLog": "phase3-save-load-first-2026-12-01.txt"
+  }
+}

@@ -17,7 +17,10 @@ export function createTravelColumn(members:Colonist[],route:GroundPoint[]):Trave
 }
 export function rememberTrail(column:TravelColumn,c:Colonist){
  let points=column.trails.get(c.id);if(!points)column.trails.set(c.id,points=[{x:c.x,y:c.y}]);
- const last=points[points.length-1];if(Math.hypot(c.x-last.x,c.y-last.y)>=3)points.push({x:c.x,y:c.y});
+ const last=points[points.length-1];
+ // No recorded point changed below the sampling threshold, so the already-pruned trail is identical.
+ if(Math.hypot(c.x-last.x,c.y-last.y)<3)return;
+ points.push({x:c.x,y:c.y});
  let length=0;for(let k=points.length-1;k>0;k--){length+=Math.hypot(points[k].x-points[k-1].x,points[k].y-points[k-1].y);if(length>TRAIL_KEEP){points.splice(0,k-1);break;}}
 }
 export function followTrail(column:TravelColumn,previous:Colonist):GroundPoint {

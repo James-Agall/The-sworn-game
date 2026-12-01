@@ -1,3 +1,4 @@
+import {cleanTalkMemory} from '@colony/shared/llmTalk';
 import { followersInsideForSave, resetFollowers, restoreFollowers } from "./followers.js";
 import { resetPlayerCombat } from "./playerCombat.js";
 import { resetDuels } from "./duelCombat.js";
@@ -568,12 +569,14 @@ function applyWorldInner(s: WorldState) {
   // Saves from before settlements: attach every unit to the Town Center nearest its post (never rejects).
   for (const c of colonists.values()) {
     settlementOf(c);
+    if(c.person?.llmTalk)c.person.llmTalk=cleanTalkMemory(c.person.llmTalk);
     // Village life: saves from before people: every civilian / bishop / soldier becomes a person (an adult).
     if (!c.person && isPersonKind(c.kind) && !c.levyOf && !c.creativeSpawned && !summonedUntil.has(c.id) && !isAbbeyClergy(c)) {
       c.person = newPerson("migrated");
     }
   }
   refill(mobs, s.mobs.map((m): [string, Mob] => [m.id, m]));
+  for(const m of mobs.values())if(m.llmTalk)m.llmTalk=cleanTalkMemory(m.llmTalk);
   refill(wildlife, s.wildlife.map((a): [number, Wildlife] => [a.id, a]));
   respawnQueue.length = 0;
   respawnQueue.push(...s.respawnQueue);

@@ -1,3 +1,7 @@
+import {llm} from './llm/client.js';
+import {phraseLine,templateIntent} from './llm/talk.js';
+import {speakerIntent,rememberEvent} from './llm/facts.js';
+import {pickAct} from './llm/acts.js';
 // village.ts: villagers who remember you + villager requests (VILLAGE-PEOPLE-2026-11-29.md; tuning in
 // shared/src/village.ts VILLAGE). Every person of a clan has one trait, an opinion of the clan's hero and bonds with
 // up to BOND_SLOTS others (friends / rivals; family comes from Person.parents / partner / spouse) in Person.village,
@@ -157,6 +161,7 @@ export function addOpinion(c: Colonist, d: number, text: string, fromGossip = fa
   const before = m.opinion;
   m.opinion = clamp(m.opinion + delta);
   const applied = m.opinion - before;
+  if(llm.getMode()==='talk'&&Math.abs(applied)>=4)rememberEvent(c,gameDay(),text);
   m.reasons.unshift({ d: delta, text, day: gameDay() });
   m.reasons.length = Math.min(m.reasons.length, VILLAGE.REASONS_KEPT);
   if (!fromGossip && Math.abs(delta) >= VILLAGE.SPREAD_MIN) {
@@ -468,8 +473,15 @@ function greetingFor(c: Colonist): string {
   if (w === "Wary") return pick(["...", "What do you want?", "Hmph."]);
   return pick(["Leave me be.", "You've done enough.", "Don't."]);
 }
-export function say(c: Colonist, text: string) {
-  bubbles.set(c.id, { text, until: state.cycleTick + VILLAGE.BUBBLE_SECONDS * TICK_RATE, clan: c.clan ?? 0 });
+export function say(c: Colonist, text: string, listener?:Player) {
+  const bubble={ text, until: state.cycleTick + VILLAGE.BUBBLE_SECONDS * TICK_RATE, clan: c.clan ?? 0 };
+  bubbles.set(c.id,bubble);
+  if(llm.getMode()==='off')return;
+  const intent=listener?speakerIntent(c,listener,c.person?.name??c.kind,c.kind,text):templateIntent(c.person?.name??c.kind,c.kind,text,c.person?.village?.opinion??0,c.person?.village?[c.person.village.trait]:[]);
+  const wording=listener?pickAct(intent,[{id:'small_talk',template:text},{id:'complain',template:'There is always work to do.'}]).then(x=>x?.line??null):phraseLine(intent);
+  void wording.then(line=>{
+    if(line&&llm.getMode()==='talk'&&bubbles.get(c.id)===bubble&&bubble.until>state.cycleTick&&colonists.get(c.id)===c&&c.hp>0)bubble.text=line;
+  });
 }
 
 // The folk talk's opening line for a named villager (null = the normal greeting), and whether it refuses to talk.
@@ -496,7 +508,7 @@ export function updateVillage() {
       const d = distTiles(c, p);
       if (d <= VILLAGE.GREET_RANGE_TILES && !isAtShelter(c) && (lastGreet.get(c.id) ?? -1e9) + VILLAGE.GREET_COOLDOWN_SECONDS * TICK_RATE <= state.cycleTick) {
         lastGreet.set(c.id, state.cycleTick);
-        say(c, greetingFor(c));
+        say(c, greetingFor(c),p);
       }
       if (m.opinion <= VILLAGE.AVOID_AT && d <= VILLAGE.AVOID_RANGE_TILES) stepAway(c, p);
       if (m.trait === "brave" && m.opinion >= VILLAGE.JOIN_AT && m.joinDay !== day && d <= VILLAGE.JOIN_RANGE_TILES) {
@@ -534,6 +546,10 @@ function stepAway(c: Colonist, p: Player) {
     }
   }
 }
+
+export function canTalkJoin(c:Colonist,p:Player){const m=c.person?.village;return !!m&&(c.clan??0)===(p.clan??0)&&m.trait==='brave'&&m.opinion>=VILLAGE.JOIN_AT&&m.joinDay!==gameDay()&&isCivilianKind(c.kind)&&!c.callUp&&!c.training&&!c.person?.child&&heroInFight(p);}
+
+export function endLongConversation(c:Colonist,p:Player){if(isCivilianKind(c.kind))stepAway(c,p);say(c,'I must get back to my work.');}
 
 // A Devoted brave villager takes up a spear beside the hero: militia for JOIN_SECONDS (the levy's callUp brings it
 // back to its old job), rallied on the hero. Once a day.

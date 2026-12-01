@@ -1,6 +1,7 @@
 // Unit selection: commandable check, role / selection rings, the selection HUD and command bar, order stamps
 // and the formation marker / planned-move dispatch. Split out of main.ts (2026-11-27).
 import { Application, Graphics } from "pixi.js";
+import { RoleRingCache } from "./roleRingCache";
 import type { ColonistSnapshot, ColonistKind, MobSnapshot, Stance } from "@colony/shared/protocol";
 import { TileType } from "@colony/shared/protocol";
 import { MOB_ROLE, unitRole, HERO_CLASS_LABEL } from "@colony/shared/protocol";
@@ -52,30 +53,21 @@ export function createSelection(game: SelectionContext) {
   // Armour tier tint (T1 bronze, T2 silver, T3 gold).
   const ARMOUR_TIER_COLORS = [0xcd7f32, 0xc0c8d0, 0xf2c94c];
   // Regiments & roles: a thin role-tinted ring at the feet of every soldier and monster (ROLE_COLORS).
+  const ringCache = new RoleRingCache(roleRings);
   function drawRoleRings() {
-    roleRings.clear();
-    const ring = (x: number, y: number, role: CombatRole | undefined, r: number) => {
-      if (role) roleRings.ellipse(x, y + r * 0.8, r, r * 0.4).stroke({ width: 1.5, color: ROLE_COLORS[role], alpha: 0.65 });
-    };
+    ringCache.begin();
     for (const c of game.latestColonists) {
       const r = c.kind === "cavalry" || c.kind === "batteringRam" || c.kind === "catapult" ? 12 : 9;
-      ring(c.x, c.y, unitRole(c.kind, c.heroClass), r);
-      // Clans: another clan's unit wears a ring in its clan colour.
-      if ((c.clan ?? 0) !== game.myClan) {
-        roleRings.ellipse(c.x, c.y + r * 0.8, r + 2, (r + 2) * 0.4).stroke({ width: 2, color: game.clanColors.get(c.clan ?? 0) ?? 0xffffff, alpha: 0.9 });
-      }
-      // Armour & weapons: a thin bronze / silver / gold ring just inside the role ring shows the unit's
-      // armour tier, only where its tier art (COLONIST_TIER_ANIMS) is missing.
-      const tier = c.armourTier ?? 0;
-      if (tier > 0 && !colonistTierSet(c)) roleRings.ellipse(c.x, c.y + r * 0.8, r - 2.5, (r - 2.5) * 0.4).stroke({ width: 1.5, color: ARMOUR_TIER_COLORS[tier - 1], alpha: 0.85 });
-      // Hero phase 3: a gold ring outside the role ring with four pips on it.
-      if (c.kind === "hero") {
-        const hr = r + 3;
-        roleRings.ellipse(c.x, c.y + r * 0.8, hr, hr * 0.4).stroke({ width: 2, color: 0xf2c94c, alpha: 0.95 });
-        for (const [px, py] of [[hr, 0], [-hr, 0], [0, hr * 0.4], [0, -hr * 0.4]]) roleRings.circle(c.x + px, c.y + r * 0.8 + py, 1.8).fill(0xffe9a8);
-      }
+      const role = unitRole(c.kind, c.heroClass), tier = c.armourTier ?? 0;
+      ringCache.draw('c:' + c.id, c.x, c.y, r, role ? ROLE_COLORS[role] : undefined,
+        (c.clan ?? 0) !== game.myClan ? game.clanColors.get(c.clan ?? 0) ?? 0xffffff : undefined,
+        tier > 0 && !colonistTierSet(c) ? ARMOUR_TIER_COLORS[tier - 1] : undefined, c.kind === "hero");
     }
-    for (const m of game.latestMobs) if (game.strategySeesEnemy(m.x, m.y)) ring(m.x, m.y, MOB_ROLE[m.kind], 10);
+    for (const m of game.latestMobs) if (game.strategySeesEnemy(m.x, m.y)) {
+      const role = MOB_ROLE[m.kind];
+      ringCache.draw('m:' + m.id, m.x, m.y, 10, role ? ROLE_COLORS[role] : undefined);
+    }
+    ringCache.end();
   }
   function redrawSelectionRings() {
     selectionRings.clear();

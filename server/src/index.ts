@@ -1,3 +1,6 @@
+import {handleTypedTalk,typedTalkFailed} from './herolife.js';
+import { llm } from './llm/client.js';
+import { startLlm } from './llm/startup.js';
 import {handleWatchAction} from './watch.js';
 import {watchLevel} from '@colony/shared/watch';
 import { handleBuySeed, handleCook } from "./cooking.js";
@@ -117,6 +120,8 @@ function drainDeferred() {
   while (deferred.length && !worldBusy()) deferred.shift()!();
 }
 
+llm.onModeChange(mode=>{for(const p of players.values())if(p.socket.readyState===p.socket.OPEN)p.socket.send(JSON.stringify({type:'llmSetting',mode}));});
+
 wss.on("connection", (socket, req) => {
   if (!worldBusy() && !deferred.length) {
     acceptConnection(socket, req);
@@ -187,6 +192,7 @@ function acceptConnection(socket: WebSocket, req: IncomingMessage) {
   state.anyPlayerSinceBoot = true;
 
   sendWelcome(player);
+  socket.send(JSON.stringify({type:"llmSetting",mode:llm.getMode()}));
 
   socket.on("message", (raw) => {
     let message: ClientMessage;
@@ -236,6 +242,14 @@ const TILE_ACTIONS = new Set(["mineAssault", "trainUnit", "callVillagers", "call
 
 function handleMessage(player: Player, message: ClientMessage) {
   const socket = player.socket;
+  if(message.type==="dialogueText"){void handleTypedTalk(player,message.text).catch(()=>typedTalkFailed(player));return;}
+  if(message.type==="llmSetting"){
+    if(message.mode!=="off"&&message.mode!=="talk")return;
+    const changed=message.mode!==llm.getMode();llm.setMode(message.mode);
+    if(changed&&message.mode==="talk")void llm.preload();
+
+    return;
+  }
   // Multi-tile buildings: a message addressed to a part tile acts on its anchor (setTile does this itself,
   // after its reach check on the clicked tile).
   if (message.type !== "setTile") {
@@ -498,6 +512,8 @@ function handleMessage(player: Player, message: ClientMessage) {
     if (player.delta) player.delta.keyframe = true;
   }
 }
+
+startLlm();
 
 setInterval(() => {
   // Loading screen: no ticks while a world is being made or loaded; then the messages that waited.

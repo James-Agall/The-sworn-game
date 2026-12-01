@@ -1,3 +1,5 @@
+import {llm} from './llm/client.js';
+import type {Narration} from './llm/narration.js';
 // court.ts: holding court (COURT-2026-11-29.md; tuning and reputation words in shared/src/court.ts). Every
 // INTERVAL_MIN..INTERVAL_MAX game days a clan with a hero and a Town Center gets a dispute between two of its named
 // adults (village.ts people: trait, opinion of the hero, bonds), built from the colony's real state: its fields,
@@ -194,6 +196,7 @@ interface Template {
   theft?: boolean;
   bind: (clan: number, people: Colonist[], salt: string) => Binding | null;
   ask: (d: Dispute) => string;
+  pleas: (d: Dispute) => [string, string];
   rulings: (d: Dispute) => Ruling[];
 }
 const pick = <T,>(xs: T[], salt: string): T | undefined => (xs.length ? xs[hash(salt) % xs.length] : undefined);
@@ -224,6 +227,7 @@ const TEMPLATES: Template[] = [
       return b ? { a, b, place: field } : null;
     },
     ask: (d) => `${d.aName} says the marker stones by ${d.place!.label} were moved in the night; ${d.bName} has been ploughing a strip that was never theirs. ${d.bName} swears the stones were always there.`,
+    pleas: (d) => [`The marker stones by ${d.place!.label} were moved; ${d.bName} is ploughing a strip that was never theirs.`, 'The stones were always there.'],
     rulings: (d) => [
       { id: "split", label: "Split the disputed strip between them.", a: -2, b: -2, rep: { fair: 10 }, cry: `the strip by ${d.place!.label} is split between ${d.aName} and ${d.bName}` },
       { id: "stones", label: `The old stones stand: the strip is ${d.aName}'s.`, a: 8, b: -8, rep: { fair: 4, harsh: 4 }, firm: true, cry: `the strip by ${d.place!.label} belongs to ${d.aName}; ${d.bName} must keep to their own land` },
@@ -246,6 +250,7 @@ const TEMPLATES: Template[] = [
       return { a, b, place, data: { good, qty: 6 } };
     },
     ask: (d) => `${d.aName} caught ${d.bName} leaving ${d.place!.label} at dawn with ${n(d, "qty")} ${s(d, "good")} under a cloak. ${d.bName} says the family had nothing to eat.`,
+    pleas: (d) => [`I caught ${d.bName} leaving ${d.place!.label} at dawn with ${n(d, "qty")} ${s(d, "good")} under a cloak.`, 'My family had nothing to eat.'],
     rulings: (d) => [
       { id: "stocks", label: `Flog ${d.bName} and set them in the stocks.`, a: 6, b: -15, firm: true, mood: -2, rep: { harsh: 12 }, note: "the village is uneasy for a couple of days", cry: `${d.bName} is flogged and set in the stocks for stealing ${s(d, "good")} from ${d.place!.label}` },
       { id: "work", label: `${d.bName} works it off; what is left goes back (+3 ${s(d, "good")}).`, a: 4, b: -4, costB: true, goods: { [s(d, "good")]: 3 }, rep: { fair: 10 }, cry: `${d.bName} will work off the ${s(d, "good")} taken from ${d.place!.label}` },
@@ -264,6 +269,7 @@ const TEMPLATES: Template[] = [
       return b ? { a, b, place: smithy, data: { iron: stockOf(clan, "iron") } } : null;
     },
     ask: (d) => `${d.aName} wants first pick of every bar of iron for ${d.place!.label}: "Good tools need good iron." ${d.bName} says the workers who use the tools should choose, and they are tired of waiting.`,
+    pleas: (d) => [`I ask first pick of the iron for ${d.place!.label}. Good tools need good iron.`, 'We who use the tools should choose; we are tired of waiting.'],
     rulings: (d) => [
       { id: "smith", label: `The smith has first pick of the iron.`, a: 8, b: -6, rep: { fair: 4, harsh: 2 }, firm: true, cry: `${d.aName} of ${d.place!.label} has first pick of the colony's iron` },
       { id: "turns", label: "They take turns, week by week.", a: -3, b: 3, rep: { fair: 10 }, cry: `the iron is shared by turns between the smithy and the workers` },
@@ -290,6 +296,7 @@ const TEMPLATES: Template[] = [
       return null;
     },
     ask: (d) => `${s(d, "dead")} is dead, and ${d.aName} (their ${s(d, "aRel")}) and ${d.bName} (${s(d, "bRel") === "housemate" ? "who shared their roof" : `their ${s(d, "bRel")}`}) both claim what was left: the bed, the tools, the savings under the floor.`,
+    pleas: (d) => [`As ${s(d, "dead")}'s ${s(d, "aRel")}, I claim what was left.`, s(d, "bRel") === "housemate" ? `I shared ${s(d, "dead")}'s roof and claim what was left.` : `As ${s(d, "dead")}'s ${s(d, "bRel")}, I claim what was left.`],
     rulings: (d) => [
       { id: "heir", label: `${d.aName} inherits all of ${s(d, "dead")}'s things.`, a: 8, b: -6, costB: true, rep: { fair: 6 }, cry: `${d.aName} is ${s(d, "dead")}'s heir` },
       { id: "split", label: `Split ${s(d, "dead")}'s things evenly between them.`, a: 2, b: 4, rep: { fair: 10 }, cry: `${s(d, "dead")}'s things are shared evenly between ${d.aName} and ${d.bName}` },
@@ -310,6 +317,7 @@ const TEMPLATES: Template[] = [
       return { a, b, data: { objector } };
     },
     ask: (d) => `${s(d, "objector") ? `${s(d, "objector")}, ${d.bName}'s kin,` : `${d.bName}'s family`} want the match with ${d.aName} broken off. ${d.aName} asks the court to hold ${d.bName} to their promise; ${d.bName} wavers.`,
+    pleas: (d) => [`I ask the court to hold ${d.bName} to their promise.`, 'My family wants the match broken off, and I waver.'],
     rulings: (d) => [
       { id: "hold", label: "Hold them to their word: the match stands, blessed by the Church.", a: 8, b: 2, bond: 10, church: true, rep: { fair: 4, harsh: 4 }, cry: `the promise between ${d.aName} and ${d.bName} stands` },
       { id: "release", label: "Release them: the betrothal is broken.", a: -10, b: 2, rep: { fair: 8 }, note: "they are no longer sweethearts", cry: `${d.aName} and ${d.bName} are released from their promise`,
@@ -331,6 +339,7 @@ const TEMPLATES: Template[] = [
       return { a: pair[0], b: pair[1], place: tavern ? { ...tavern, label: "the Tavern" } : { ...homeOf(pair[0]), label: `${pair[0].person!.name}'s door` }, data: { food: foodFor(clan, 3, ["meat", "fruit", "grain"]) } };
     },
     ask: (d) => `${d.aName} and ${d.bName}, who never could stand each other, came to blows outside ${d.place!.label}. Each says the other struck first; both have the bruises to show for it.`,
+    pleas: (d) => [`${d.bName} struck first. These bruises show it.`, `${d.aName} struck first. These bruises show it.`],
     rulings: (d) => [
       { id: "stocks", label: "Both go in the stocks for a day.", a: -6, b: -6, firm: true, rep: { harsh: 10 }, cry: `${d.aName} and ${d.bName} are set in the stocks for brawling` },
       { id: "meal", label: `They shake hands over a shared meal (3 ${s(d, "food")}).`, a: 3, b: 3, bond: 20, goods: { [s(d, "food")]: -3 }, rep: { generous: 8 }, note: "they may yet make peace", cry: `${d.aName} and ${d.bName} are to share a meal and shake hands` },
@@ -348,6 +357,7 @@ const TEMPLATES: Template[] = [
       return { a, b, data: { good: tools ? "tools" : "grain", qty: tools ? 2 : 8 } };
     },
     ask: (d) => `${d.aName} lent ${d.bName} ${n(d, "qty")} ${s(d, "good")} before the last moon and has not seen them since. ${d.bName} says it was a gift between neighbours.`,
+    pleas: (d) => [`I lent ${d.bName} ${n(d, "qty")} ${s(d, "good")} before the last moon and have not seen them since.`, 'It was a gift between neighbours.'],
     rulings: (d) => [
       { id: "repay", label: `${d.bName} repays in full, out of their own share.`, a: 6, b: -6, costB: true, rep: { fair: 8 }, cry: `${d.bName} must repay ${d.aName} in full` },
       { id: "forgive", label: `Forgive the debt; the court repays ${d.aName} (${n(d, "qty")} ${s(d, "good")} from the stores).`, a: 6, b: 6, giftA: true, goods: { [s(d, "good")]: -n(d, "qty") }, rep: { generous: 10 }, cry: `${d.bName}'s debt is forgiven and ${d.aName} repaid from the stores` },
@@ -370,6 +380,7 @@ const TEMPLATES: Template[] = [
       return b ? { a, b, place: field, data: { herd: herd.label } } : null;
     },
     ask: (d) => `Beasts from ${s(d, "herd")} broke out and trampled ${d.place!.label}. ${d.aName} wants the loss made good; ${d.bName} says the fence was never theirs to mend.`,
+    pleas: (d) => [`Beasts from ${s(d, "herd")} trampled ${d.place!.label}; I ask that the loss be made good.`, 'That fence was never mine to mend.'],
     rulings: (d) => [
       { id: "pay", label: `${d.bName} makes good the loss from their own share.`, a: 6, b: -6, costB: true, rep: { fair: 8 }, cry: `${d.bName} must make good ${d.aName}'s trampled crop` },
       { id: "fence", label: "The court builds a proper fence (6 wood).", a: 4, b: 4, goods: { wood: -6 }, rep: { generous: 6, fair: 4 }, cry: `the court will fence ${s(d, "herd")} at the colony's cost` },
@@ -390,6 +401,7 @@ const TEMPLATES: Template[] = [
       return { a, b, ...(place ? { place } : {}), data: { game: pick(["a deer", "two hares", "a boar"], salt + ":game")! } };
     },
     ask: (d) => `${d.aName} found ${d.bName} with ${s(d, "game")} taken in the lord's woods without leave. ${d.bName} says the beasts were eating the crops and somebody had to.`,
+    pleas: (d) => [`I found ${d.bName} with ${s(d, "game")} taken in the lord's woods without leave.`, 'The beasts were eating the crops; somebody had to act.'],
     rulings: (d) => [
       { id: "fine", label: `Fine ${d.bName}: the game goes to the stores (+3 meat).`, a: 4, b: -8, costB: true, goods: { meat: 3 }, rep: { fair: 6, harsh: 4 }, cry: `${d.bName} is fined for poaching; the game goes to the colony's larder` },
       { id: "banish", label: `Banish ${d.bName} from the hunt and set them in the stocks.`, a: 4, b: -14, firm: true, mood: -1, rep: { harsh: 12 }, note: "the village is uneasy", cry: `${d.bName} is banished from the hunt and set in the stocks for poaching` },
@@ -413,6 +425,7 @@ const TEMPLATES: Template[] = [
       return { a, b, place: { ...homeOf(a), label: `${a.person!.name}'s house` } };
     },
     ask: (d) => `${d.aName} was widowed and now lives alone in a house built for a family. ${d.bName}, with children and no room, asks the court to give the house to those who need it.`,
+    pleas: () => ['I was widowed and now live alone in a house built for a family.', 'I have children and no room; I ask that the house go to those who need it.'],
     rulings: (d) => [
       { id: "keep", label: `${d.aName} keeps the house.`, a: 10, b: -6, rep: { fair: 6, generous: 2 }, cry: `${d.aName} the widow keeps their house` },
       { id: "give", label: `The house goes to ${d.bName}'s family; ${d.aName} lodges in the hall.`, a: -12, b: 8, costA: true, firm: true, rep: { harsh: 8 }, cry: `${d.aName}'s house is given to ${d.bName}'s family` },
@@ -431,6 +444,7 @@ const TEMPLATES: Template[] = [
       return b ? { a, b, place: church, data: { food: foodFor(clan, 6) } } : null;
     },
     ask: (d) => `${d.aName} says ${d.place!.label} is owed a tithe of the harvest, as in the old country. ${d.bName} says not one ${s(d, "food")} sack more leaves their hands.`,
+    pleas: (d) => [`${d.place!.label} is owed a tithe of the harvest, as in the old country.`, `Not one ${s(d, "food")} sack more leaves my hands.`],
     rulings: (d) => [
       { id: "tithe", label: `A tithe: 6 ${s(d, "food")} from the stores to the Church.`, a: 8, b: -6, costB: true, church: true, goods: { [s(d, "food")]: -6 }, rep: { harsh: 4, fair: 4 }, cry: `a tithe of the harvest is owed to ${d.place!.label}` },
       { id: "none", label: "No tithe: what is harvested stays with the colony.", a: -8, b: 6, rep: { fair: 6 }, cry: `no tithe is owed to the Church` },
@@ -691,7 +705,7 @@ function partyLine(c: Colonist | undefined, name: string, other: Colonist | unde
 const daysLeft = (d: Dispute) => d.day + COURT.LAPSE_DAYS - gameDay();
 export interface CourtSeatChoice { label: string; op: string; arg: string; disabled?: string; hint?: string }
 // The high seat's dialogue (furniture.ts): the waiting case with its parties and rulings, or the court's standing.
-export function courtSeat(p: Player): { text: string; choices: CourtSeatChoice[] } {
+export function courtSeat(p: Player): { text: string; choices: CourtSeatChoice[]; narration?:Narration } {
   const clan = p.clan ?? 0;
   const ct = courtOf(clan);
   const d = disputeOf(clan);
@@ -707,7 +721,16 @@ export function courtSeat(p: Player): { text: string; choices: CourtSeatChoice[]
     const why = rulingBlock(d, rulingEffects(d, r));
     return { label: r.label, op: "rule", arg: `${d.id}:${r.id}`, hint: rulingHint(d, r), ...(why ? { disabled: why } : {}) };
   });
-  return { text, choices };
+  if (llm.getMode() === 'off') return { text, choices };
+  const template = TEMPLATE_BY_KIND.get(d.kind)!;
+  const pleas = template.pleas(d);
+  return { text, choices, narration: {
+    rows: [d.aName, d.bName].map((name, i) => ({
+      act: 'court_plea', name, role: 'party before the court', label: true, claim: pleas[i],
+      facts: [template.ask(d), pleas[i], `You are ${name}, one of two parties asking to be heard. Neither guilt nor a ruling has been decided.`],
+    })),
+    current: () => disputeOf(clan) === d && (colonists.get(d.a)?.hp ?? 0) > 0 && (colonists.get(d.b)?.hp ?? 0) > 0,
+  } };
 }
 // The high seat's "rule" op: arg "<case id>:<ruling id>".
 export function courtSeatRule(p: Player, arg: string): string {
