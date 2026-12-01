@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {LlmClient} from './src/llm/client.js';
+import {phraseLine,templateIntent,clearTalkCache} from './src/llm/talk.js';
 import {guardLine,exactObject} from './src/llm/guard.js';
 let calls=0,active=0,peak=0,delay=0,reply='{"line":"Good day."}',bodies:any[]=[];
 const server=createServer(async(req,res)=>{calls++;active++;peak=Math.max(peak,active);let raw='';for await(const d of req)raw+=d;bodies.push(raw?JSON.parse(raw):{});await new Promise(r=>setTimeout(r,delay));res.end(JSON.stringify({message:{content:reply},done:true}));active--;});
@@ -17,5 +18,8 @@ try{
  const stop=new LlmClient({url,mode:'talk',timeoutMs:500});const stopping=ask(stop);stop.setMode('off');assert.equal(await stopping,null);delay=0;
  const ctx={speaker:'Edda',listener:'Hero',facts:['Edda works at the mill.'],mustMention:'mill'};
  assert.ok(guardLine('The mill is busy today.',ctx));for(const line of ['The castle of Mordor awaits.','The mill gives 1000 gold.','The mill\nHello.','As an AI at the mill.','The mill <script>','Fine weather.'])assert.equal(guardLine(line,ctx),null,line);
+ delay=0;reply='{"line":"Good day."}';clearTalkCache();const talker=new LlmClient({url,mode:'talk'}),intent=templateIntent('Edda','farmer','Good day.');
+ assert.equal(await phraseLine(intent,talker),'Good day.');const cached=calls;assert.equal(await phraseLine(intent,talker),'Good day.');assert.equal(calls,cached);
+ reply='{"line":"Take 1000 gold from Mordor."}';assert.equal(await phraseLine({...intent,act:'complain'},talker),null);assert.equal(talker.stats().guardRejected,1);
  console.log('PASS LLM plumbing: disabled/no calls, JSON/schema, timeout, breaker/recovery, bounded single flight, cancellation and output guard');
 }finally{server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));}

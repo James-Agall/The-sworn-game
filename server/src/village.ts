@@ -1,3 +1,5 @@
+import {llm} from './llm/client.js';
+import {phraseLine,templateIntent} from './llm/talk.js';
 // village.ts: villagers who remember you + villager requests (VILLAGE-PEOPLE-2026-11-29.md; tuning in
 // shared/src/village.ts VILLAGE). Every person of a clan has one trait, an opinion of the clan's hero and bonds with
 // up to BOND_SLOTS others (friends / rivals; family comes from Person.parents / partner / spouse) in Person.village,
@@ -469,7 +471,12 @@ function greetingFor(c: Colonist): string {
   return pick(["Leave me be.", "You've done enough.", "Don't."]);
 }
 export function say(c: Colonist, text: string) {
-  bubbles.set(c.id, { text, until: state.cycleTick + VILLAGE.BUBBLE_SECONDS * TICK_RATE, clan: c.clan ?? 0 });
+  const bubble={ text, until: state.cycleTick + VILLAGE.BUBBLE_SECONDS * TICK_RATE, clan: c.clan ?? 0 };
+  bubbles.set(c.id,bubble);
+  if(llm.getMode()==='off')return;
+  void phraseLine(templateIntent(c.person?.name??c.kind,c.kind,text,c.person?.village?.opinion??0,c.person?.village?[c.person.village.trait]:[])).then(line=>{
+    if(line&&llm.getMode()==='talk'&&bubbles.get(c.id)===bubble&&bubble.until>state.cycleTick&&colonists.get(c.id)===c&&c.hp>0)bubble.text=line;
+  });
 }
 
 // The folk talk's opening line for a named villager (null = the normal greeting), and whether it refuses to talk.

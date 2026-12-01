@@ -1,3 +1,5 @@
+import {llm} from './llm/client.js';
+import {phraseLine,templateIntent} from './llm/talk.js';
 import { holdTownSpeaker, releaseTownSpeaker } from "./townLife.js";
 import { heroCourtBlock, heroCourtPoints, noteHeroTalk } from "./romance.js";
 import { treeAt } from "@colony/shared/trees";
@@ -177,6 +179,7 @@ export interface TalkInside {
   tavern?: boolean;
 }
 interface Talk {
+  llmRevision?:number;
   specialId?: string;
   role: NpcRole;
   name: string;
@@ -599,6 +602,7 @@ function villageTalk(p: Player, t: Talk, arg: string) {
 }
 
 function sendTalk(p: Player, t: Talk, text: string) {
+  const revision=t.llmRevision=(t.llmRevision??0)+1;
   const s = siteOf(t);
   const dialogue: DialogueSnapshot = {
     npc: { name: t.name, role: t.role, roleLabel: (t.specialId?SPECIAL_BY_ID.get(t.specialId)?.title:undefined)??NPC_ROLE_LABEL[t.role], ...(s ? { site: s.name, tier: tierOf(p.clan, s) } : {}), color: t.color },
@@ -606,6 +610,11 @@ function sendTalk(p: Player, t: Talk, text: string) {
     choices: t.choices.map((c) => ({ label: c.label, ...(c.disabled ? { disabled: c.disabled } : {}), ...(c.hint ? { hint: c.hint } : {}) })),
   };
   sendTo(p, { type: "dialogue", dialogue });
+  if(llm.getMode()==='off'||!['folk','villager'].includes(t.role)||text.length>260)return;
+  const c=t.colonistId?colonists.get(t.colonistId):undefined;
+  void phraseLine(templateIntent(t.name,c?.kind??t.role,text,c?.person?.village?.opinion??0,c?.person?.village?[c.person.village.trait]:[])).then(line=>{
+    if(line&&llm.getMode()==='talk'&&busy.get(p.id)?.talk===t&&t.llmRevision===revision&&!p.dead&&talkInRange(p,t))sendTo(p,{type:'dialogue',dialogue:{...dialogue,text:line}});
+  });
 }
 
 export function closeTalk(p: Player, extra: { openStockpile?: boolean; openTrade?: { tileX: number; tileY: number } } = {}) {
