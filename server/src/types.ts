@@ -174,6 +174,8 @@ export interface Training {
   waiting?: boolean;
 }
 export interface Colonist {
+  watch?:{x:number;y:number;zoneId:number};
+  watchXp?:number;
   adventureOwner?:string;
   adventureRetreat?:boolean;
   // Followers (followers.ts): the hero profile key this unit follows (saved; missing = not following), and a follower

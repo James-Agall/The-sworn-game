@@ -19,6 +19,7 @@
 // panel's choice) lets its animals out at the paddock tile nearest the house; they wander only inside and go back in
 // from there; grazing there covers up to PADDOCK_GRAZE_FEED_SHARE of the feed by the paddock's grass; a mob outside the
 // fence cannot reach them. Houses without one keep the open-area behaviour above.
+import {interactStray,updateStrays,straysSnapshot,straysForSave,restoreStrays,straysDebug,type StraysSave,type StrayAnimal} from './strays.js';
 import {lifeOf} from "./herolife.js";
 import { TICK_RATE, TILE_SIZE, TileType } from "@colony/shared/protocol";
 import {
@@ -424,7 +425,21 @@ function dailyStep(day: number) {
 
 // Every tick (sim.ts): house sync once a second, the daily step at a new calendar day, riders, hostile-mob checks and
 // wandering in ACTIVE chunks.
+function adoptStray(a:StrayAnimal,p:Player){
+ ensureSynced();
+ for(const h of houses.values()){
+  if(h.clan!==(p.clan??0)||!HOUSE_SPECIES[h.kind].includes(a.species)||residents(h).length>=capacityOf(h))continue;
+  const x=(h.x+.5)*32,y=(h.y+.5)*32;
+  if(Math.hypot(a.x-x,a.y-y)>3*32||Math.hypot(p.x-x,p.y-y)>5*32)continue;
+  const door=findAdjacentWalkable(h.x,h.y);if(!door||!findPath(tileOfPixel(a.x,a.y),door))continue;
+  newAnimal(a.species,a.male,h.key,calendarDayNow()-ADULT_AGE_DAYS[a.species]);
+  sendText(p,`${SPECIES_LABEL[a.species]} is safely home at the ${HOUSE_LABEL[h.kind]}.`);return true;
+ }
+ return false;
+}
+export function keeperHasAnimals(c:Colonist){const h=houseAt(c.postX,c.postY);return !!h&&residents(h).length>0;}
 export function updateAnimals(dt: number) {
+  updateStrays(dt,adoptStray);
   if (state.cycleTick % TICK_RATE === 0) {
     ensureSynced();
     updateRiders();
@@ -966,9 +981,14 @@ export function heroHandProduct(p: Player, tool: "shears" | "milkPail"): string 
 // E: shears / pail in hand on a sheep / cow; mount an own adult horse outdoors next to the hero; tame a wild animal
 // next to the hero; else tend an own animal house within reach (or the house of an own animal next to the hero). True
 // when it did something (or said why not).
-export function heroAnimalInteract(p: Player, tool?: unknown): boolean {
+// Pending outdoor chores keep their established E priority; a second E may enter the tended house.
+export function nearbyAnimalChores(p:Player){ensureSynced();return Array.from(houses.values()).some(h=>h.clan===(p.clan??0)&&Math.hypot((h.x+.5)*32-p.x,(h.y+.5)*32-p.y)<=ANIMAL_HERO_RANGE_TILES*32&&choresIn(h).length>0);}
+export function interiorAnimalWork(p:Player){const I=p.interior;if(!I)return false;const h=houseAt(I.tx,I.ty);if(!h||h.clan!==(p.clan??0))return false;const done=doChores(h);sendText(p,done?`${HOUSE_LABEL[h.kind]}: ${done}`:`${HOUSE_LABEL[h.kind]}: feeder and trough are tended; no products ready.`);return true;}
+export function heroAnimalInteract(p: Player, tool?: unknown, animalId?:number): boolean {
   ensureSynced();
   const clan = p.clan ?? 0;
+  if (interactStray(p,animalId)) return true;
+  if(animalId!==undefined&&animalId<0)return false;
   if (tool === "shears" || tool === "milkPail") {
     const why = heroHandProduct(p, tool);
     if (why !== "-") {
@@ -1254,12 +1274,12 @@ let snapTick = -1;
 let snapAll: number[] = [];
 const snapHouses = new Map<number, number[]>();
 export function livestockPayloadFor(player: Player, near: ((x: number, y: number) => boolean) | null): string | null {
-  if (houses.size === 0 && animals.size === 0) return null;
+  if (houses.size === 0 && animals.size === 0 && !straysSnapshot().length) return null;
   if (snapTick !== state.cycleTick) {
     snapTick = state.cycleTick;
     snapHouses.clear();
     const day = calendarDayNow();
-    snapAll = [];
+    snapAll = straysSnapshot();
     for (const [id, p] of pos) {
       const a = animals.get(id);
       if (!a) continue;
@@ -1302,6 +1322,7 @@ export function livestockPayloadFor(player: Player, near: ((x: number, y: number
 
 // ---- saves ----
 export interface LivestockSave {
+  strays?:StraysSave;
   nextId: number;
   lastDay: number;
   // Animal paddocks: the panel's paddock choice (older saves: none = auto).
@@ -1309,14 +1330,15 @@ export interface LivestockSave {
   animals: AnimalRec[];
 }
 export function livestockForSave(): LivestockSave | undefined {
-  if (houses.size === 0 && animals.size === 0) return undefined;
+  if (houses.size === 0 && animals.size === 0 && !straysForSave().seeded) return undefined;
   return {
-    nextId, lastDay,
+    nextId, lastDay, strays:straysForSave(),
     houses: Array.from(houses.values(), (h) => [h.key, h.feed, h.water, h.waiting, h.paddockChoice, h.keep] as LivestockSave["houses"][number]),
     animals: Array.from(animals.values(), (a) => ({ ...a })),
   };
 }
 export function restoreLivestock(s: LivestockSave | undefined) {
+  restoreStrays(s?.strays); snapTick=-1;
   animals.clear();
   houses.clear();
   pos.clear();
@@ -1365,6 +1387,7 @@ export function livestockDebug(set?: Record<string, unknown>) {
     if (set.link === true) linkPaddocks();
   }
   return {
+    strays:straysDebug(set?.stray as Record<string,unknown>|undefined),
     lastDay, day: calendarDayNow(), winter: winterNow(),
     houses: Array.from(houses.values(), (h) => ({
       key: h.key, kind: h.kind, clan: h.clan, feed: h.feed, water: h.water, feedCap: feedCap(h), waterCap: waterCap(h), capacity: capacityOf(h),

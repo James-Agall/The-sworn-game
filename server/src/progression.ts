@@ -1,6 +1,8 @@
 // Progression tree (docs/colony2d/PLAN-progression-tree.md; ROADMAP "Progression tree — landed"): the server side
 // of shared/src/progression.ts. Clan items (per quality grade), the sticky unlocked set, placement / upgrade
 // gates, hand crafting, the `progression` snapshot and old-save grandfathering.
+import {KEEPER_XP_PER_SECOND} from '@colony/shared/animals';
+import {keeperHasAnimals} from './animals.js';
 import { mealWorkMult } from "./cooking.js";
 import { TICK_RATE, TileType, type ProgressionSnapshot } from "@colony/shared/protocol";
 import {
@@ -238,13 +240,13 @@ export function bronzeToolMult(prof: Profession | "hero" | undefined): number {
 export function updateWorkerXp() {
   if (isNightNow()) return;
   for (const c of colonists.values()) {
-    if (!c.person || c.person.child || c.training || c.callUp || c.sheltering || c.state === "idle") continue;
+    if (!c.person || c.person.child || c.training || c.callUp || c.sheltering) continue;
     // Modular building phase 4: a free villager farming a growing zone trains the farmer skill.
     const prof = professionOf(c) ?? villagerJobProfession(c);
-    if (!prof) continue;
+    if (!prof || (c.state === "idle" && !(prof === "herder" && keeperHasAnimals(c)))) continue;
     const xp = (c.person.xp ??= {});
     const before = levelForXp(xp[prof] ?? 0);
-    xp[prof] = (xp[prof] ?? 0) + 1;
+    xp[prof] = (xp[prof] ?? 0) + (prof === "herder" ? KEEPER_XP_PER_SECOND : 1);
     const after = levelForXp(xp[prof]!);
     if (after > before) {
       const name = c.person.name;

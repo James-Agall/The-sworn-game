@@ -32,6 +32,8 @@ import {
 } from "@colony/shared/interiors";
 import type { StructureTextures } from "./structureArt";
 import { MINE_STATUS_LABEL, type MineMobLive, type MineResource } from "@colony/shared/mines";
+import {campFloorUrl} from '@colony/shared/banditInteriors';
+import {WORKPLACE_ART} from '@colony/shared/workplaces';
 import {heroSpriteAnchor} from "./heroRenderer";
 import { directionalFrame, autumnFrame, loadAutumnSheet } from "./autumnAnimations";
 
@@ -43,6 +45,7 @@ const PROP_TILE: Partial<Record<InteriorProp, TileType>> = {
   shelf: TileType.Shelf, statue: TileType.Statue, weaponRack: TileType.WeaponRack, workbench: TileType.Workbench,
 };
 const PROP_EXTRA: Partial<Record<InteriorProp, string>> = {
+  ...WORKPLACE_ART,
  adventureNote:"/sprites/adventure/note.png",adventureKey:"/sprites/adventure/keys.png",adventurePot:"/sprites/adventure/pot.png",adventureCache:"/sprites/regions-v4/brambles.png",adventureGate:"/sprites/structure/extra/door_wood_arched_closed.png",
  skullBones:'/sprites/regions-v4/skulls.png',fallenSkeleton:'/sprites/regions-v4/skeleton.png',cobweb:'/sprites/regions-v4/web.png',overgrowth:'/sprites/regions-v4/brambles.png',banditTower:'/sprites/regions-v4/watchtower.png',
  campTent:'/sprites/regions-v2/tent.png',prisonCage:'/sprites/regions-v2/cage.png',rockBlock:'/sprites/regions-v3/rock-block.png',ruinRubble:'/sprites/ruinRubble.png',
@@ -50,7 +53,7 @@ const PROP_EXTRA: Partial<Record<InteriorProp, string>> = {
   barrel: "barrel", crates: "crates_barrels_stack", sacks: "sacks_pile", hay: "hay_pile_crate", armourStand: "armor_stand",
   banner: "banner_red", forge: "forge", counter: "counter", anvil: "anvil", throne: "throne", stall: "stall_market_red", candelabra: "candelabra_b",
   // Layered mines: the way down to the next level is drawn with the Mine's own world sprite (stand-in, SPRITES.md).
-  mineShaft: "/sprites/ironMine.png",
+  mineShaft: "/sprites/workstations/mineShaft.png",
 };
 // Stand-in colours (counter, anvil, high seat and any art that fails to load).
 const PROP_COLOR: Partial<Record<InteriorProp, number>> = {
@@ -63,6 +66,7 @@ const PROP_COLOR: Partial<Record<InteriorProp, number>> = {
 // DRAWN pixels (transparent padding ignored) to these heights, so a chair comes up to a person's thigh, a table to the
 // waist, a wardrobe over their head; whatever the art's canvas size. Width is capped at about a tile (long pieces).
 const PROP_HEIGHT_PX: Partial<Record<InteriorProp, number>> = {
+  grainMill:20,potteryWheel:20,brinePan:22,cheeseRack:30,smokingRack:33,oreStamp:43,glassFurnace:32,coinPress:30,coalBench:20,cellarRack:31,watchTable:20,clayTrough:20,
  adventureNote:12,adventureKey:10,adventurePot:15,adventureCache:14,adventureGate:45,
   mineralNode:26,stalagmite:30,
   skullBones:14,fallenSkeleton:14,cobweb:22,overgrowth:22,banditTower:54,
@@ -407,7 +411,7 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
     }
     // Upright: the drawn piece at its real-world height (capped at a tile wide), bottom-centred on the tile.
     const box = opaqueBox(tex);
-    const k = Math.min((PROP_HEIGHT_PX[prop] ?? PROP_DEFAULT_HEIGHT_PX) / box.h, (T * 1.05) / box.w);
+    const k = Math.min((PROP_HEIGHT_PX[prop] ?? PROP_DEFAULT_HEIGHT_PX) / box.h, (T * (prop==='campTent'?2:prop==='banditTower'?1.5:1.05)) / box.w);
     s.anchor.set((box.x + box.w / 2) / tex.width, (box.y + box.h) / tex.height);
     s.scale.set(k);
     s.position.set((x + 0.5) * T, (y + 1) * T - 1);
@@ -431,8 +435,8 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
         const ch = m.cells[y * m.w + x];
         if (ch === " ") continue;
         if (ch === "#") continue;
-        const dirtTexture = stoneInterior?extraTexture(ruinInterior?ruinFloorUrl(m,x,y):undergroundFloorUrl(m)):m.floor === "dirt"?extraTexture("floor_dirt_1"):undefined;
-        const floorTile = stoneInterior?(dirtTexture?{texture:stoneFloorCell(dirtTexture,x,y)}:undefined):m.floor === "dirt" ? (dirtTexture ? { texture: dirtTexture } : undefined) : deps.structure.floor(m.floor === "stone" ? TileType.StoneFloor : TileType.WoodFloor, 0);
+        const dirtTexture = m.camp?extraTexture(campFloorUrl(m,x,y)):stoneInterior?extraTexture(ruinInterior?ruinFloorUrl(m,x,y):undergroundFloorUrl(m)):m.floor === "dirt"?extraTexture("floor_dirt_1"):undefined;
+        const floorTile = m.camp?(dirtTexture?{texture:dirtTexture}:undefined):stoneInterior?(dirtTexture?{texture:stoneFloorCell(dirtTexture,x,y)}:undefined):m.floor === "dirt" ? (dirtTexture ? { texture: dirtTexture } : undefined) : deps.structure.floor(m.floor === "stone" ? TileType.StoneFloor : TileType.WoodFloor, 0);
         if (floorTile) {
           const s = new Sprite(floorTile.texture);
           s.scale.set(T / floorTile.texture.width);
@@ -471,6 +475,12 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
       for (let x = 0; x < m.w; x++) {
         if (m.cells[y * m.w + x] !== "#") continue;
         if(stoneInterior)continue;
+        if(m.camp){
+          const solid=(xx:number,yy:number)=>xx>=0&&yy>=0&&xx<m.w&&yy<m.h&&m.cells[yy*m.w+xx]==='#';
+          const mask=(solid(x,y-1)?1:0)|(solid(x+1,y)?2:0)|(solid(x,y+1)?4:0)|(solid(x-1,y)?8:0),tex=extraTexture(`/sprites/woodWall_${String(mask).padStart(2,'0')}.png`);
+          if(tex){const sp=new Sprite(tex);sp.width=T;sp.height=T*1.15;sp.position.set(x*T,y*T-T*.15);sp.zIndex=-5;room.addChild(sp);}else walls.rect(x*T,y*T,T,T).fill(0x695039);
+          continue;
+        }
         {
           const south=!solidAt(x,y+1),north=!solidAt(x,y-1),east=!solidAt(x+1,y),west=!solidAt(x-1,y);
           const draw=(name:string,px:number,py:number,w:number,h:number)=>{const tex=extraTexture('/sprites/cozy-walls/'+(m.wall==='stone'?'stone-':'')+name+'.png');if(!tex)return false;const sp=new Sprite(tex);sp.position.set(px,py);sp.width=w;sp.height=h;sp.zIndex=-5;room.addChild(sp);return true;};
@@ -643,6 +653,13 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
       }
       const attack=m.bossAttack,custom=m.specialId?specialTexture(m.specialId,now<mv.flashUntil?'hurt':attack?'action':m.act==='walk'?'walk':m.act==='attack'?'action':'idle',attack?(attack.phase==='windup'?0:attack.progress<.2?160:320):t):undefined;
       if(custom&&b instanceof Sprite){b.texture=custom;b.anchor.set(specialAnchor.x,specialAnchor.y);const k=specialScale(m.specialId!);b.scale.set(k*(m.face==='l'?-1:1),k);b.tint=0xffffff;}
+      // Mine skeletons have a dedicated miner costume; surface/ruin skeletons retain their own art.
+      const creature=m.kind==='skeleton'&&view?.mine?.encounter!=='ruin'&&view?.mine?.encounter!=='camp'?'skeletonMiner':['caveBat','caveSpider'].includes(m.kind)?m.kind:undefined;
+      if(creature&&b instanceof Sprite&&(creature==='skeletonMiner'||now<mv.flashUntil)){
+        const suffix=now<mv.flashUntil?'Hurt':m.act==='attack'?'Attack'+Math.floor(t/160)%3:'Walk'+(m.act==='walk'?Math.floor(t/140)%4:0);
+        const tex=extraTexture('/sprites/creatures-complete/'+creature+suffix+'.png');
+        if(tex){b.texture=tex;b.anchor.set(.5,120/128);const k=(creature==='skeletonMiner'?30:creature==='caveBat'?22:26)/112;b.scale.set(k*(m.face==='l'?-1:1),k);}
+      }
       const cue=mv.cue;cue.clear();
       drawDuelCue(cue,m.duel,T/2);
       if(attack){const ax=(attack.x+.5)*T,ay=(attack.y+.5)*T,ox=(attack.fromX+.5)*T,oy=(attack.fromY+.5)*T,line=['archer','assassin','beast','swoop'].includes(attack.style),active=attack.phase==='windup',color=active?0xe8b24f:0xd05439;

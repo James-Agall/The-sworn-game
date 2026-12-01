@@ -1,3 +1,5 @@
+import {updateWatchPatrol} from './watch.js';
+import {watchLevel} from '@colony/shared/watch';
 import { FOLLOW_REVIVE_DAMAGE_MULT } from "@colony/shared/party";
 // units.ts: Soldiers: unit stats, posts and garrisons, rally/return, guard AI, bishops, task forces, army regiment derivation.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
@@ -169,6 +171,7 @@ export function isSoldierKind(kind: ColonistKind): boolean {
 // Combat stats of a living soldier: heroes derive theirs from class + level + equipment (heroCombatStats).
 export function unitStats(c: Colonist) {
   let s = c.kind === "hero" ? heroCombatStats(c) : guardStats(c.kind, c.castleLevel);
+  if(c.watchXp&&isSoldierKind(c.kind))s={...s,damage:s.damage*(1+.05*(watchLevel(c.watchXp)-1))};
   // Companions section 2: a revived follower strikes at FOLLOW_REVIVE_DAMAGE_MULT while it recovers.
   if (c.recover) s = { ...s, damage: s.damage * FOLLOW_REVIVE_DAMAGE_MULT };
   // Hero phase 4: a Rally Banner buff speeds the unit up.
@@ -545,6 +548,7 @@ export function updateGuardColonist(c: Colonist, dt: number) {
       c.state = "idle";
       return;
     }
+    if(!retreating&&updateWatchPatrol(c,dt,stats.speed))return;
     returnToRally(c, dt, (squadMarchSpeed.get(c.id) ?? stats.speed) * (routed ? PLAYER_ROUT_SPEED_FACTOR : retreating ? RETREAT_SPEED_FACTOR : 1));
     return;
   }

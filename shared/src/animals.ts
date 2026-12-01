@@ -273,6 +273,10 @@ export const LF_HAPPY = 64;
 // G6: a horse under a rider (drawn at the rider), and an animal fleeing a hostile mob.
 export const LF_RIDDEN = 128;
 export const LF_FLEEING = 256;
+export const LF_NEUTRAL = 512;
+export const LF_LED = 1024;
+// Animal keeping includes the quiet tending between chores: 4 XP per staffed second.
+export const KEEPER_XP_PER_SECOND = 4;
 export const HOUSE_STRIDE = 2;
 export const HF_FEED_LOW = 1;
 export const HF_WATER_LOW = 2;

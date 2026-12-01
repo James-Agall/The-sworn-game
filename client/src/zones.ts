@@ -15,6 +15,7 @@ import {
 // at /sprites/crops/<crop>_<sown|growing|ripe>.png (optional, preloaded) replaces them untinted (SPRITES.md #117).
 const RARE_STAGES = ["sown", "growing", "ripe"];
 const RARE_CROP_ART: Record<string, { names: string[]; tint: number }> = {
+  hops:{names:['hemp_sown','hemp_growing','hemp_ripe'],tint:0xffffff},
   goldenBeet: { names: ["crop_seedling_green", "crop_veg_leafy", "crop_root_turnip"], tint: 0xffe070 },
   saffron: { names: ["crop_seedling_b", "crop_flax_young", "crop_flax_ready"], tint: 0xd8a8ff },
   honeyMelon: { names: ["crop_seedling_green", "crop_veg_leafy", "crop_berry_orange"], tint: 0xfff0b0 },
@@ -48,7 +49,7 @@ export function setupZones(opts: { tileSize: () => number; worldTilesX: () => nu
   const paddockG = new Graphics();
   ground.addChild(paddockG, cropG, pileG, spriteLayer);
   const art = new Map<string, Texture>();
-  const cropNames = ["soil_tilled", "soil_watered_dark", "crop_wheat_stage1", "crop_wheat_stage3", "crop_wheat_stage5", "hemp_sown", "hemp_growing", "hemp_ripe",
+  const cropNames = ["garden_dry","garden_watered","soil_tilled", "soil_watered_dark", "crop_wheat_stage1", "crop_wheat_stage3", "crop_wheat_stage5", "hemp_sown", "hemp_growing", "hemp_ripe",
     ...Object.entries(RARE_CROP_ART).flatMap(([crop, a]) => [...a.names, ...RARE_STAGES.map((st) => `${crop}_${st}`)])];
   const urls = [...cropNames.map(n => `/sprites/crops/${n}.png`), ...PILE_RESOURCES.map(n => `/sprites/icon-${n}.png`)];
   void Promise.all(urls.map(async url => { try { art.set(url, await loadTexture(url)); } catch { /* Keep the fallback. */ } })).then(() => draw());
@@ -105,7 +106,7 @@ export function setupZones(opts: { tileSize: () => number; worldTilesX: () => nu
       name.textContent = `${z.name}`;
       const size = document.createElement("span");
       size.style.opacity = "0.7";
-      size.textContent = `${ZONE_KIND_LABEL[z.kind]}, ${rleDecode(z.tiles).length} tiles`;
+      size.textContent = `${ZONE_KIND_LABEL[z.kind]}, ${rleDecode(z.tiles).length} tiles${z.patrol?` · ${z.patrol.route.length} route steps${z.patrol.unreachable?` · ${z.patrol.unreachable} disconnected`:""}`:""}`;
       const btn = (label: string, title: string, fn: () => void) => {
         const b = document.createElement("button");
         b.className = "econ-btn";
@@ -258,6 +259,7 @@ export function setupZones(opts: { tileSize: () => number; worldTilesX: () => nu
       // Agriculture extras: hops stand in with the hemp art tinted pale green (SPRITES.md #113).
       // Hero's garden rare crops run on existing crop art, tinted (SPRITES.md #117; RARE_CROP_ART).
       const rare = RARE_CROP_ART[species];
+      if(own&&stage<CropStage.Sown&&place(`/sprites/crops/garden_${watered?'watered':'dry'}.png`,x,y,ts))continue;
       const names = rare ? rare.names : species === "hemp" || species === "hops" ? ["hemp_sown", "hemp_growing", "hemp_ripe"] : ["crop_wheat_stage1", "crop_wheat_stage3", "crop_wheat_stage5"];
       const name = stage < CropStage.Sown ? (watered ? "soil_watered_dark" : "soil_tilled") : names[Math.min(2, stage - CropStage.Sown)];
       if (rare && stage >= CropStage.Sown && place(`/sprites/crops/${species}_${RARE_STAGES[Math.min(2, stage - CropStage.Sown)]}.png`, x, y, ts)) continue;
@@ -322,6 +324,11 @@ export function setupZones(opts: { tileSize: () => number; worldTilesX: () => nu
         edge(i - 1, tx > 0, tx * ts, ty * ts, 2, ts);
         edge(i + 1, tx < W - 1, (tx + 1) * ts - 2, ty * ts, 2, ts);
       }
+    }
+    if(active)for(const z of latest.zones)if(z.patrol?.route.length&&(selectedId===null||selectedId===z.id)){
+      z.patrol.route.forEach((i,n)=>{const x=(i%W+.5)*ts,y=(Math.floor(i/W)+.5)*ts;if(n===0)overlay.moveTo(x,y);else overlay.lineTo(x,y);});
+      const first=z.patrol.route[0];overlay.lineTo((first%W+.5)*ts,(Math.floor(first/W)+.5)*ts).stroke({color:0xffe4a0,width:2,alpha:.8});
+      for(const i of z.patrol.posts)overlay.circle((i%W+.5)*ts,(Math.floor(i/W)+.5)*ts,5).fill({color:0xffe4a0,alpha:.9});
     }
   }
 

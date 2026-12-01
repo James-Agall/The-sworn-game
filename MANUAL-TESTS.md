@@ -1893,3 +1893,16 @@ Automated browser check: `node client/interior-smoke.mjs --out <scratch>`.
 3. Ride each horse coat. Switch weapons and armour while mounted. Rider stays in the saddle; horse and rider are one complete frame.
 4. Use all nine tools on foot. Carry them mounted, then try working: dismount is required. Dismount and work; the tool action starts fresh.
 5. Enter a house and hostile location; walk and attack where allowed. Ground alignment and direction remain consistent. Try `?rig=1`: it must still show complete sprites.
+
+
+## Art, livestock and City Watch — 1 December 2026
+Use a new game in the paper-doll checkout on private ports, never the live game.
+1. Equip every hero outfit and representative sword/shield, spear, bow and tools; walk/attack/hurt on foot, then mount. Tools carry mounted; work dismounts. Confirm no rig.
+2. Click neutral cows/sheep/pigs/chickens/horses, lead them around an obstacle, toggle wait/follow, then deliver to a compatible house. A full or wrong-species house must leave them outside. Save/load while leading.
+3. Staff a livestock house: herder XP increases between chores. Feed/collect with E outdoors and enter after chores; use its indoor care bench.
+4. Staff a Hunter Hut by valid hunting terrain: after depletion, local prey returns within the bounded respawn interval, and hunting yields real meat/hides.
+5. Build City Watch, paint a connected watch zone across roads/gates/buildings/wall access, assign soldiers. Check loop, gate stops and level-3 cap. Give a move order, attack an enemy, remove the zone/Watch house; ensure no teleport and normal control is retained.
+6. Enter Dairy, Mint, Glassworks, Kiln, Mill and Watch. Check readable stations, chest access, crafting/material consumption and Watch roster. Cellar opens Stockpile.
+7. Enter several bandit forts. Check ten enemies, distinct rooms/yards, usable cages/loot, meaningful flanks and cover; tent bases cannot be walked through.
+8. Cross horizontal/vertical and parallel bridges and a two-tile drawbridge. Check matching banks, no deck gaps, correct raised/lowered art.
+9. Inspect festivals, hops and rare crops at each phase, winter/sickness badges, meal quality, reputation and recovering companions. Art should have no opaque background rectangles.

@@ -20,6 +20,7 @@ export interface ProgressionPanelDeps {
 }
 
 export interface ProgressionPanelUi {
+  setCraftPanelOpen(open:boolean):void;
   applyProgression(p: ProgressionSnapshot | undefined): void;
   itemTotal(p: ProgressionSnapshot | undefined, id: ItemId): number;
   // Live reads (never copies): the latest snapshot and the build tools it locks.
@@ -295,5 +296,5 @@ export function setupProgressionPanel(deps: ProgressionPanelDeps): ProgressionPa
     setProgressTreeOpen(progressionBook.hidden);
   });
   nextBarTextEl.addEventListener("click", () => setProgressTreeOpen(progressionBook.hidden));
-  return { applyProgression, itemTotal, latest: () => latestProgression, locked: () => progressionLocked, craftPanelEl, renderCraftPanel };
+  return { setCraftPanelOpen, applyProgression, itemTotal, latest: () => latestProgression, locked: () => progressionLocked, craftPanelEl, renderCraftPanel };
 }

@@ -82,6 +82,7 @@ const SERVER_ENV = {
   zones: W80,
   "work-priorities": W80,
   animals: { ...W80, ...INSTANT },
+  "homestead-watch": { ...W80, ...INSTANT, ...LEGACY, COLONY_WORLD_SEED:"13" },
   paddocks: { ...W80, ...INSTANT },
   "hero-tools": W80,
   calendar: W80,

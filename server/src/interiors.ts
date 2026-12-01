@@ -1,3 +1,4 @@
+import {buildWorkplaceMap,STATION_PROPS} from '@colony/shared/workplaces';
 import { combatMotion } from "./playerCombat.js";
 import { weddingGuestsAt } from "./romance.js";
 import {explorationView} from './adventureLoot.js';
@@ -76,6 +77,7 @@ function mapFor(id: InteriorTemplateId, level: number, variant = 0, storey = 0) 
 }
 function designedMap(key:string, id:InteriorTemplateId,level:number,variant:number,storey=0){
  const [ex,ey]=key.split(',').map(Number),kind=encounterKind(state.tiles[tileIndex(ex,ey)]);if(kind||id==='mine')return mineInteriorMap(ex,ey,level,variant);
+ const workplaceKey=`workplace:${state.tiles[tileIndex(ex,ey)]}:${level}:${variant}`;let workplace=maps.get(workplaceKey);if(!workplace){const map=buildWorkplaceMap(state.tiles[tileIndex(ex,ey)],level,variant);if(map){workplace={map,solid:interiorSolidGrid(map)};maps.set(workplaceKey,workplace);}}if(workplace)return workplace;
 
  const design=homeDesigns.get(key);if(!design&&id==='house'&&storey===0&&forcedVariant===null){const [x,y]=key.split(',').map(Number);const base=['cottage','farmhouse','townhouse','hill-burrow'][(x*7+y*11)%4];const cacheKey='home-default:'+base+':'+level;let hit=maps.get(cacheKey);if(!hit){const map=playerBaseMap({base},level);const solid=interiorSolidGrid(map);const free=[];for(let yy=2;yy<map.h-2;yy++)for(let xx=2;xx<map.w-2;xx++)if(!solid[yy*map.w+xx])free.push({x:xx,y:yy,slot:'v' as const});map.slots=free.slice(0,3);hit={map,solid};maps.set(cacheKey,hit);}return hit;}if(!design||storey>0||!['house','hall'].includes(id))return mapFor(id,level,variant,storey);
  let hit=homeCache.get(design);if(!hit||hit.map.level!==level){const map=playerBaseMap(design,level);hit={map,solid:interiorSolidGrid(map)};homeCache.set(design,hit);}return hit;
@@ -1170,7 +1172,7 @@ function worldChestTalk(p:Player,at:TalkInside){const c=chests.get(at.key)??{},l
 export function worldChestChoice(p:Player,at:TalkInside,action:string,arg:unknown){if(p.dead||p.interior||!ownWorldChest(p,at.anchor.x,at.anchor.y)||Math.hypot(at.x-p.x,at.y-p.y)>INTERIOR_USE_RANGE_TILES*TILE_SIZE)return closeTalk(p);const c=chests.get(at.key)??{},life=lifeOf(p);if(arg!=='all'&&!PACK_GOODS.includes(arg as PackGood))return;const good=arg as PackGood|'all';if(action==='worldChestPut')move(life.pack,c,good,INTERIOR_CHEST_CAP);else if(action==='worldChestTake')move(c,life.pack,good,PACK_CAP);chests.set(at.key,c);worldChestTalk(p,at);}
 
 // Deep mines: the ore face of a coal / copper / tin mine is its workstation (the hero digs there).
-const WORK_PROPS=new Set(['anvil','forge','oven','workbench','counter','barrel','oreFace']);
+const WORK_PROPS=new Set<string>([...STATION_PROPS,'anvil','forge','oven','workbench','counter','barrel','oreFace']);
 function ownInteriorNear(p:Player,props:Set<string>){
  const I=p.interior;if(!I||p.dead||encounterKind(I.tile)||state.tiles[tileIndex(I.tx,I.ty)]!==I.tile)return false;
  const acc=accessFor(p,I.tx,I.ty,I.tile as TileType);

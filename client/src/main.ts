@@ -7,6 +7,8 @@ import {REGION_NATURE_URLS,treeSpeciesAt} from "@colony/shared/regionNature";
 import { createTownPets } from "./townPets";
 import { TOWN_INDUSTRY_URLS,townIndustryUrl } from "@colony/shared/townIndustry";
 import { TOWN_HOUSE_URLS, TOWN_ROAD_URLS } from "@colony/shared/organicTowns";
+import {COMPLETED_ART_URLS} from './completedArt';
+import {bridgePieceAt} from '@colony/shared/bridgePieces';
 import { naturalRoad, roundedWater,riverBridgeTexture } from "./terrainTextures";
 import { treeAt } from "@colony/shared/trees";
 import { updateVitals } from "./vitals";
@@ -42,7 +44,7 @@ import { setupZones } from "./zones";
 import { setupBlueprints } from "./blueprints";
 import { BLUEPRINT_TOOL } from "@colony/shared/buildingTemplates";
 import {
-  ZONE_KIND_COLOR, ZONE_TOOL_ANIMAL, ZONE_TOOL_ERASE, ZONE_TOOL_HEMP, ZONE_TOOL_HOME, ZONE_TOOL_STOCKPILE, ZONE_TOOL_WHEAT, isZoneTool,
+  ZONE_KIND_COLOR, ZONE_TOOL_WATCH, ZONE_TOOL_ANIMAL, ZONE_TOOL_ERASE, ZONE_TOOL_HEMP, ZONE_TOOL_HOME, ZONE_TOOL_STOCKPILE, ZONE_TOOL_WHEAT, isZoneTool,
   type ZoneKind, RESOURCE_CATEGORY,
 } from "@colony/shared/zones";
 import {
@@ -262,7 +264,7 @@ async function main() {
     ...BOULDER_URLS,
     ...BOULDER_IMPACT_URLS,
     ...WALL_ART_URLS,
-    ...MOAT_ART_URLS,
+    ...MOAT_ART_URLS, ...COMPLETED_ART_URLS,
     ...STRUCTURE_ART_URLS,
     ...Array.from({length:16},(_,i)=>`/sprites/fortifications/rampart_${String(i).padStart(2,"0")}.png`),
     ...TOWN_HOUSE_URLS, ...TOWN_ROAD_URLS, ...TOWN_INDUSTRY_URLS, ...REGION_NATURE_URLS, ...LANDMARK_ART_URLS, ...['cave-entrance','ruin-entrance','rock-block','rock-ridge'].map(n=>`/sprites/regions-v3/${n}.png`),
@@ -1420,6 +1422,7 @@ async function main() {
     // Animal paddocks: a fence runs east-west unless its only fence / gate / wall neighbours are north or south.
     else if(t===TileType.PropFence)name=fenceJoins(tileAt(x-1,y))||fenceJoins(tileAt(x+1,y))||!(fenceJoins(tileAt(x,y-1))||fenceJoins(tileAt(x,y+1)))?"fence_h":"fence_v";
     else if(isLargeGate(t)||isWideBridge(t)){const horizontal=t===TileType.LargeGateH||t===TileType.WideBridgeH;const open=((gateFlags.get(y*worldTilesX+x)??0)&(GATE_FLAG_OPEN|GATE_FLAG_OVERRUN))!==0;name=`${isLargeGate(t)?'gate':'bridge'}_${horizontal?'h':'v'}_${open?'open':'closed'}`;}
+    if(name&&isWideBridge(t)){const horizontal=t===TileType.WideBridgeH,open=((gateFlags.get(y*worldTilesX+x)??0)&(GATE_FLAG_OPEN|GATE_FLAG_OVERRUN))!==0;return optionalTextures[`/sprites/bridges-complete/${horizontal?'h':'v'}-${open?'lowered':'raised'}.png`]??optionalTextures[`/sprites/fortifications/${name}.png`];}
     return name?optionalTextures[`/sprites/fortifications/${name}.png`]:undefined;
   }
   function setTileSprite(tx:number,ty:number,tile:number){
@@ -1462,7 +1465,7 @@ async function main() {
     const landmarkTexture=scenery?optionalTextures[scenery.url]:landmarkName?optionalTextures[`/sprites/regions-v3/${landmarkName}.png`]:undefined;
     const natureName=artTile===TileType.CampEntrance?'tent':artTile===TileType.Tree?treeSpeciesAt(tx,ty,biomes[index]===Biome.Swamp):artTile===TileType.MarshGround?'marsh':artTile===TileType.MarshReeds?'reeds':artTile===TileType.PrisonCage?'cage':artTile===TileType.Tent?'tent':artTile===TileType.RiverBridge?riverBridgeDeck(tx,ty):undefined;
     let natureTexture=landmarkTexture??(!site&&natureName?optionalTextures[`/sprites/regions-v2/${natureName}.png`]:undefined);
-    if(artTile===TileType.RiverBridge&&natureTexture&&TILE_TEXTURES.get(TileType.Water))natureTexture=riverBridgeTexture(natureTexture,TILE_TEXTURES.get(TileType.Water)!,app.renderer);
+    if(artTile===TileType.RiverBridge){const piece=bridgePieceAt(tileAt,tx,ty),deck=optionalTextures[`/sprites/bridges-complete/${piece.axis}-${piece.bank?'bank':'middle'}.png`]??natureTexture;if(deck&&TILE_TEXTURES.get(TileType.Water))natureTexture=riverBridgeTexture(deck,TILE_TEXTURES.get(TileType.Water)!,app.renderer,piece.flipX,piece.flipY);}
     const texture = tile === TileType.BuildingPart || isFortPart(tile)
       ? undefined
       : natureTexture ? natureTexture
@@ -1668,7 +1671,7 @@ async function main() {
     const flags = gateFlags.get(index) ?? 0;
     const damaged = (damagedBuildings.get(index) ?? 1000) < WALL_DAMAGED_PERMILLE;
     const state: DrawbridgeArtState = flags & (GATE_FLAG_OPEN | GATE_FLAG_OVERRUN) ? "Lowered" : damaged ? "Damaged" : "Raised";
-    return optionalTextures[drawbridgeArtUrl(orient, state)];
+    return optionalTextures[`/sprites/bridges-complete/${orient.toLowerCase()}-${state==='Lowered'?'lowered':'raised'}.png`]??optionalTextures[drawbridgeArtUrl(orient, state)];
   }
 
   // Connector piece / oriented gate art (SPRITES.md #59-62) for a wall or gate at (tx, ty), or
@@ -1868,7 +1871,7 @@ async function main() {
     return null;
   }
   const critterZ = (x:number,y:number)=>groundDepth(x,y,worldTilesX,tileSize);
-  const livestock = createLivestock({ layer: tileSpriteLayer, tileSize: () => tileSize, worldTilesX: () => worldTilesX, zOf: critterZ });
+  const livestock = createLivestock({ layer: tileSpriteLayer, tileSize: () => tileSize, worldTilesX: () => worldTilesX, zOf: critterZ,interact:(animalId)=>sendMessage({type:"interact",animalId}) });
   function spawnWildlife() {
     for (const c of critters) c.sprite.destroy();
     critters.length = 0;
@@ -4061,7 +4064,7 @@ async function main() {
     } else if(message.type==='interiorSpell'){
       interiorRef.ui?.onSpell(message.effect);
     } else if(message.type==='interiorPanel'){
-      if(message.panel==='inventory')setHeroSheetOpen(true);else{document.body.classList.add('interior-stockpile');const panel=document.getElementById('economy-panel')!;if(panel.classList.contains('collapsed'))document.getElementById('economy-panel-toggle')?.click();}
+      if((message.panel==='watch'||message.panel==='building')&&message.tileX!==undefined&&message.tileY!==undefined)openBuildingInfo(message.tileX,message.tileY);else if(message.panel==='craft')progressionUi.setCraftPanelOpen(true);else if(message.panel==='inventory')setHeroSheetOpen(true);else{document.body.classList.add('interior-stockpile');const panel=document.getElementById('economy-panel')!;if(panel.classList.contains('collapsed'))document.getElementById('economy-panel-toggle')?.click();}
     } else if (message.type === "interior") {
       interiorRef.ui?.onMessage(message.view);
     } else if (message.type === "interiorNpcs") {
@@ -4758,6 +4761,7 @@ async function main() {
     [ZONE_TOOL_WHEAT]: { kind: "growing", crop: "wheat" }, [ZONE_TOOL_HEMP]: { kind: "growing", crop: "hemp" },
     [ZONE_TOOL_STOCKPILE]: { kind: "stockpile" }, [ZONE_TOOL_HOME]: { kind: "home" }, [ZONE_TOOL_ANIMAL]: { kind: "animal" },
     [ZONE_TOOL_ERASE]: { kind: "growing" },
+    [ZONE_TOOL_WATCH]:{kind:"watch"},
   };
   // Modular building phase 1: a structure tool's right press, until release.
   let structDrag: { pointerId: number; tool: TileType; x0: number; y0: number; x1: number; y1: number } | null = null;

@@ -70,6 +70,7 @@ import { SITE_TEMPLATES } from "./siteTemplates.js";
 import { clanById, clanIdAt, clanTownCenters, enterClan, isForeignClanTile, resetClan, setTileClan, townCentersOfClan } from "./clans.js";
 import { trainInfo, villageLevyInfo } from "./people.js";
 import { festivalHallInfo, marketTradeInfo } from "./festivals.js";
+import {watchInfoFor} from './watch.js';
 import { buildingPostsInfo } from "./work.js";
 import { markUnlocked, progressionBlocker, progressionInfo } from "./progression.js";
 import { CLAY_PIT_WATER_RADIUS_TILES } from "@colony/shared/progression";
@@ -549,6 +550,7 @@ export function placementCost(tile: TileType, current: TileType, tx: number, ty:
   // One furnace: the Blacksmith costs no iron (shared BUILD_COSTS); the old craft-building cost for the older suites.
   if (tile === TileType.Blacksmith && !state.testUnlockAll) return { ...BUILD_COSTS[TileType.Blacksmith] };
   switch (tile) {
+    case TileType.CityWatch:return {...BUILD_COSTS[TileType.CityWatch]};
     case TileType.Wall:
       return { wood: WOOD_WALL_COST };
     case TileType.StoneWall:
@@ -1775,10 +1777,11 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
   return {
     ...(roomInfo ? { room: roomInfo } : {}),
     ...(posts ? { posts } : {}),
+    ...(forPlayer&&t===TileType.CityWatch?{watch:watchInfoFor(forPlayer,tx,ty)}:{}),
     name: tc?.name ?? name,
     tile: t,
     level,
-    maxLevel: t === TileType.Wall || t === TileType.StoneWall || isStructureTile(t) || isGateTile(t) || t === TileType.Moat || t === TileType.SiegeWorkshop || t === TileType.Market || t === TileType.WardStone || t === TileType.FarmPlot || t === TileType.CottonFarm || isRoadTile(t) ? 1 : 3,
+    maxLevel: t === TileType.CityWatch || t === TileType.Wall || t === TileType.StoneWall || isStructureTile(t) || isGateTile(t) || t === TileType.Moat || t === TileType.SiegeWorkshop || t === TileType.Market || t === TileType.WardStone || t === TileType.FarmPlot || t === TileType.CottonFarm || isRoadTile(t) ? 1 : 3,
     hp: hpState ? Math.ceil(hpState.hp) : null,
     maxHp: hpState ? hpState.max : null,
     staffing,

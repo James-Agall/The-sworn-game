@@ -55,7 +55,7 @@ export function explorationPlan(base:InteriorMap,kind:ExplorationKind,seed:numbe
   const reachable=new Set<number>(),queue=[map.spawn.y*map.w+map.spawn.x];reachable.add(queue[0]);for(let n=0;n<queue.length;n++){const i=queue[n],x=i%map.w,y=Math.floor(i/map.w);for(const[dx,dy]of [[1,0],[-1,0],[0,1],[0,-1]]){const xx=x+dx,yy=y+dy,j=yy*map.w+xx;if(xx<0||yy<0||xx>=map.w||yy>=map.h||grid[j]||reachable.has(j))continue;reachable.add(j);queue.push(j);}}
   const candidates=spots.filter(p=>reachable.has(p.y*map.w+p.x)&&!grid[p.y*map.w+p.x]&&Math.hypot(p.x-map.spawn.x,p.y-map.spawn.y)>5);
   const center={x:map.w/2,y:map.h/2};
-  if(candidates.length&&map.lairs?.length){const chosen:{x:number;y:number}[]=[];for(let i=0;i<map.lairs.length;i++){
+  if(!map.camp&&candidates.length&&map.lairs?.length){const chosen:{x:number;y:number}[]=[];for(let i=0;i<map.lairs.length;i++){
    const target=pattern===0?{x:map.spawn.x+(i%3-1)*(2+variant),y:map.spawn.y-6-variant-i}:pattern===1?{x:i%2?map.w-4-variant:3+variant,y:4+(i*5)%(map.h-8)}:pattern===2?(objects.find(o=>o.kind==='alarm')??center):{x:center.x+(i%3-1)*(3+variant),y:center.y+(Math.floor(i/3)%3-1)*4};
    const at=candidates.filter(p=>!chosen.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<2)).sort((a,b)=>Math.hypot(a.x-target.x,a.y-target.y)-Math.hypot(b.x-target.x,b.y-target.y))[0];if(at)chosen.push({x:at.x,y:at.y});
   }if(chosen.length)map.lairs=chosen;}

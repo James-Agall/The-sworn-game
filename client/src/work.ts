@@ -346,7 +346,7 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
       chip.className = "pc-cold";
       chip.style.background = "#7a6a2a";
       chip.title = "Sick from bad food: raw meat or spoiled stores. Hurt at each dawn for a couple of days; smoke or salt the meat, keep the stores (pots, a Cellar, a storeroom), cook in a kitchen.";
-      chip.append("Sick: bad food");
+      const badge=document.createElement('img');badge.src='/sprites/icons/sick.png';badge.alt='';badge.width=18;badge.height=18;chip.append(badge,'Sick: bad food');
       el.append(chip);
     }
     if (!r?.wardrobe) return;
@@ -355,7 +355,7 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
       chip.className = "pc-cold";
       chip.title = "Winter: a coat, or a tunic and boots, keeps a person warm outdoors (the Tailor Shop sews them; people take them from the stores). A cold home needs fuel: wood, coal or charcoal.";
       const icon = document.createElement("img");
-      icon.src = "/sprites/icons/weather_snow.png";
+      icon.src = "/sprites/icons/cold.png";
       icon.alt = "";
       chip.append(icon, flag);
       el.append(chip);

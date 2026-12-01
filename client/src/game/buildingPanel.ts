@@ -46,6 +46,7 @@ export function createBuildingPanel(game: BuildingPanelContext) {
   // ---- Building info panel (left-click a building; see the pointerup handler) ----
   // Buildings that open the panel. Walls, trees, rocks and forage keep the old left-click (break).
   const INFO_TILES = new Set<number>([
+    TileType.CityWatch,
     TileType.TownCenter, TileType.House, TileType.BigHouse, TileType.HouseLevel2, TileType.BarnPost,
     TileType.LumberjackPost, TileType.FarmPlot, TileType.KnightPost, TileType.CastleLevel2, TileType.CastleLevel3,
     TileType.ArcherPost, TileType.Tower, TileType.IronMinePost, TileType.RockMinePost, TileType.ChurchPost,
@@ -901,6 +902,19 @@ export function createBuildingPanel(game: BuildingPanelContext) {
           reviveEl.append(btn);
         }
       }
+    }
+    let watchPanel=document.getElementById('city-watch-panel');
+    if(!watchPanel){watchPanel=document.createElement('section');watchPanel.id='city-watch-panel';buildingPanelEl.append(watchPanel);}
+    watchPanel.replaceChildren();watchPanel.hidden=!info.watch;
+    if(info.watch){const w=info.watch,h=document.createElement('h4');h.textContent=`City Watch · ${w.members.length}/${w.capacity}`;watchPanel.append(h);
+      const help=document.createElement('p');help.textContent='Paint a Watch patrol zone in Zones. Duty follows its preset loop and trains soldiers to experience level 3 (+5% damage per level). Direct orders end watch duty.';watchPanel.append(help);
+      const zones=document.createElement('select');for(const z of w.zones){const o=document.createElement('option');o.value=String(z.id);o.textContent=`${z.name} (${z.steps} steps${z.unreachable?', '+z.unreachable+' disconnected tiles':''})`;o.disabled=z.steps<2;zones.append(o);}watchPanel.append(zones);
+      if(!w.zones.length)watchPanel.append(' No Watch zone yet.');
+      const send=(op:'assign'|'release',ids:string[])=>{if(!infoTile)return;sendMessage({type:'watchAction',tileX:infoTile.tx,tileY:infoTile.ty,op,ids,zoneId:Number(zones.value)});setTimeout(requestBuildingInfo,150);};
+      const button=(text:string,fn:()=>void)=>{const b=document.createElement('button');b.className='cmd-btn';b.textContent=text;b.onclick=fn;return b;};
+      for(const member of w.members){const row=document.createElement('div');row.textContent=`${member.name} · L${member.level} (${member.xp}/300 XP) · ${member.zone} `;row.append(button('Release',()=>send('release',[member.id])));watchPanel.append(row);}
+      const selected=[...game.selectedIds].filter(id=>w.candidates.some(c=>c.id===id));if(selected.length)watchPanel.append(button(`Assign selected (${selected.length})`,()=>send('assign',selected)));
+      const candidates=document.createElement('select');candidates.multiple=true;candidates.size=Math.min(6,Math.max(2,w.candidates.length));for(const c of w.candidates){const o=document.createElement('option');o.value=c.id;o.textContent=`${c.name} · ${c.kind} · L${c.level}`;candidates.append(o);}watchPanel.append(candidates,button('Assign to route',()=>send('assign',Array.from(candidates.selectedOptions).map(o=>o.value))));
     }
     animalPanel.render(info.animals);
     let stableLinks=document.getElementById('army-stables');

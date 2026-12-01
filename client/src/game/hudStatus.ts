@@ -110,6 +110,7 @@ export function createHudStatus(game: HudStatusContext) {
     if (!w) return;
     const days = w.days === null ? "no homes to heat" : `${w.days} day${w.days === 1 ? "" : "s"} (${w.burn}/day)`;
     fuelEl.textContent = `Fuel: ${days}${w.cold && w.coldHomes > 0 ? `, ${w.coldHomes} cold home${w.coldHomes === 1 ? "" : "s"}` : ""}`;
+    if(w.cold){const img=document.createElement('img');img.src='/sprites/icons/cold.png';img.alt='';img.width=18;img.height=18;fuelEl.prepend(img);}
     fuelEl.classList.toggle("low", (w.days !== null && w.days < FUEL_LOW_DAYS) || (w.cold && w.coldHomes > 0));
     fuelEl.title = `${w.heat} heat in store (wood 1, coal / charcoal 2 each); ${w.homes} home${w.homes === 1 ? "" : "s"} burn ${w.burn} a winter day`;
     clothesEl.textContent = w.needClothes > 0 ? `Need clothes: ${w.needClothes}` : "Dressed for winter";
@@ -205,6 +206,7 @@ export function createHudStatus(game: HudStatusContext) {
     const starter = a.starter === "none" ? "" : a.starter === "kept" ? "; sourdough starter kept" : `; starter untended ${a.starter} day${a.starter === 1 ? "" : "s"}`;
     sickEl.textContent = a.sick > 0 ? `Sick: ${a.sick}` : "Healthy";
     sickEl.classList.toggle("low", a.sick > 0 || typeof a.starter === "number");
+    if(a.sick>0){const img=document.createElement('img');img.src='/sprites/icons/sick.png';img.alt='';img.width=18;img.height=18;sickEl.prepend(img);}
     sickEl.title = `${a.sick} of ${a.people} sick from bad food${starter}`;
   }
   app.stage.addChild(pausedBanner);

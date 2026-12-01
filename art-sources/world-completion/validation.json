@@ -1,0 +1,12 @@
+{
+  "pass": true,
+  "resourceItems": 84,
+  "carriedResources": 8,
+  "newArt": 176,
+  "workplaceRooms": 78,
+  "campVariants": 4,
+  "campStrategySeeds": 48,
+  "parallelBridgeOrientations": true,
+  "seamlessBridgeDecks": true,
+  "rigAllowed": false
+}

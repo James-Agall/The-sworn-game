@@ -3,6 +3,7 @@
 // the structure art loads through loadOptionalTextures (a missing png keeps the procedural stand-in in
 // structureArt.ts), icons are <img>s that hide themselves if missing, and STAGED art is not loaded at all until a
 // later phase asks for it (loadStaged).
+import {COMPLETED_ITEM_ICONS} from './completedArt';
 import { loadTexture } from "./atlas";
 import { Assets, Texture } from "pixi.js";
 import { TileType } from "@colony/shared/protocol";
@@ -97,6 +98,7 @@ export const ITEM_ICON: Record<string, string> = {
   "item:shears": iconUrl("item_shears"),
   "item:milkPail": iconUrl("item_milk_pail"),
   "item:manure": iconUrl("item_manure"),
+  ...COMPLETED_ITEM_ICONS,
   ...Object.fromEntries([1, 2, 3].flatMap((t) => [[`gear:weapon:${t}`, iconUrl("stock_weapons")], [`gear:armour:${t}`, iconUrl("stock_armour")]])),
 };
 // An <img> for a small HUD icon that removes itself if the file is missing.

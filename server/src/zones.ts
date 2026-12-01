@@ -7,6 +7,7 @@
 // the nearest own Barn for food / cloth, else a Town Center) and it enters the clan's stock there (a stockpile keeps a
 // tally of what it received). Phase 4 (work.ts): free villagers take zone jobs by their farming / hauling priorities
 // (ZONE_PRIORITY_WORK_RATE), and every Barn farmer with no old field to tend works zones (ZONE_FARMER_WORK_RATE).
+import {makeWatchRoute} from './watchRoute.js';
 import { RARE_SEED, gardenGrade } from "@colony/shared/cooking";
 import { QUALITY_GRADES } from "@colony/shared/progression";
 import { TileType } from "@colony/shared/protocol";
@@ -35,6 +36,7 @@ import { ensurePaddocks, paddockGrassForSave, paddockSnapshot, restorePaddocks }
 import { plowGrowthMult, plowYieldMult } from "./agri.js";
 
 export interface ZoneRec {
+  patrol?:import('@colony/shared/watch').WatchRoute;
   id: number;
   siteNum?:number;
   ruralKey?:string;
@@ -98,6 +100,8 @@ const bump = () => {
   version++;
 };
 // Animal paddocks (paddocks.ts): the Animal area zones, and the snapshot version (paddock changes resend it).
+export const watchZoneById=(id:number,clan:number)=>{const z=zones.get(id);return z?.kind==='watch'&&z.clan===clan?z:undefined;};
+export const watchZones=(clan:number)=>Array.from(zones.values()).filter(z=>z.kind==='watch'&&z.clan===clan);
 export function animalZones(): ZoneRec[] {
   return Array.from(zones.values()).filter((z) => z.kind === "animal");
 }
@@ -187,6 +191,7 @@ export function addZoneTiles(z: ZoneRec, list: number[]): number {
     z.tiles.add(i);
     added++;
   }
+  if(z.kind==='watch')z.patrol=makeWatchRoute(z.tiles);
   bump();
   return added;
 }
@@ -205,6 +210,7 @@ export function handleZoneEdit(player: Player, m: Record<string, unknown>) {
     if (!Number.isInteger(x) || !Number.isInteger(y) || !inBounds(x, y) || !inEditRange(player, x, y)) continue;
     list.push(tileIndex(x, y));
   }
+  const changedZoneIds=new Set(list.map(i=>zoneOfTile.get(i)));
   switch (m.op) {
     case "paint": {
       let z = own;
@@ -247,6 +253,7 @@ export function handleZoneEdit(player: Player, m: Record<string, unknown>) {
     default:
       return;
   }
+  if(m.op==='erase')for(const z of zones.values())if(z.kind==='watch'&&changedZoneIds.has(z.id))z.patrol=makeWatchRoute(z.tiles);
   bump();
 }
 
@@ -754,7 +761,7 @@ export function zonesSnapshotFor(clan: number): ZonesSnapshot {
     const stored: Record<string, number> = {};
     for (const [k, v] of Object.entries(z.stored)) if ((v ?? 0) >= 1) stored[k] = Math.floor(Math.min(v ?? 0, stock[k] ?? 0));
     out.zones.push({
-      id: z.id, kind: z.kind, name: z.name, ...(z.crop ? { crop: z.crop } : {}), ...(z.filters ? { filters: z.filters } : {}),
+      id: z.id, kind: z.kind, name: z.name, ...(z.patrol?{patrol:z.patrol}:{}), ...(z.crop ? { crop: z.crop } : {}), ...(z.filters ? { filters: z.filters } : {}),
       tiles: rleEncode(Array.from(z.tiles).sort((a, b) => a - b)),
       ...(z.kind === "stockpile" ? { stored, capacity: Math.round(zoneCapacity(z)), used: Math.round(zoneUsed(z)) } : {}),
       ...(z.kind === "animal" ? { paddock: paddockSnapshot(z.id) } : {}),
@@ -839,6 +846,7 @@ export function restoreZones(s: ZonesSave | undefined) {
       rec.tiles.add(i);
       zoneOfTile.set(i, rec.id);
     }
+    if(rec.kind==='watch')rec.patrol=makeWatchRoute(rec.tiles);
     if (rec.tiles.size > 0) zones.set(rec.id, rec);
     nextZoneId = Math.max(nextZoneId, rec.id + 1);
   }

@@ -367,6 +367,8 @@ export const MOB_VARIANT_URLS: Partial<Record<MobKind, MobVariantUrls[]>> = {
 // kind's static, tinted stand-in (MOB_SPRITE_URL_OVERRIDES / MOB_TINT). The raiders' siege engines
 // (SPRITES.md #40/#41): the ram's move row has only two clean frames on the source sheet.
 export const MOB_OPTIONAL_VARIANT_URLS: Partial<Record<MobKind, { walk: string[]; action: string[] }>> = {
+  caveBat:{walk:frameUrls('creatures-complete/caveBatWalk',4),action:frameUrls('creatures-complete/caveBatAttack',3)},
+  caveSpider:{walk:frameUrls('creatures-complete/caveSpiderWalk',4),action:frameUrls('creatures-complete/caveSpiderAttack',3)},
   batteringRam: { walk: frameUrls("mobBatteringRamWalk", 2), action: frameUrls("mobBatteringRamAttack", 3) },
   catapult: { walk: frameUrls("mobCatapultWalk", 4), action: [...frameUrls("mobCatapultLoad", 3), ...frameUrls("mobCatapultFire", 3)] },
   // Goblin wolf rider (SPRITES.md #83).

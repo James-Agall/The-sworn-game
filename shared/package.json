@@ -63,6 +63,10 @@
     "./expeditions": "./src/expeditions.ts",
     "./village": "./src/village.ts",
     "./court": "./src/court.ts",
-    "./festivals": "./src/festivals.ts"
+    "./festivals": "./src/festivals.ts",
+    "./watch": "./src/watch.ts",
+    "./workplaces": "./src/workplaces.ts",
+    "./banditInteriors": "./src/banditInteriors.ts",
+    "./bridgePieces": "./src/bridgePieces.ts"
   }
 }

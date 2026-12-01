@@ -20,7 +20,7 @@ export function undergroundMineralUrl(m:InteriorMap,x:number,y:number){
 export function undergroundPropUrl(m:InteriorMap,prop:string,tile?:number,x=0,y=0){
  return prop==='crates'?'/sprites/structure/extra/crates_barrels_stack.png':prop==='barrel'?'/sprites/structure/extra/barrel.png':prop==='oreFace'||prop==='mineralNode'?(tile===TileType.RockMinePost?'/sprites/regions-v3/rock-block.png':undergroundMineralUrl(m,x,y))
  :prop==='stalagmite'?old+'stalagmites.png':prop==='rockBlock'?old+'rock-column.png'
- :prop==='timberProp'?'/sprites/autumn/frames/cave-props/supports-stairs-01.png':prop==='mineShaft'?'/sprites/autumn/frames/cave-props/supports-stairs-07.png':undefined;
+ :prop==='timberProp'?'/sprites/autumn/frames/cave-props/supports-stairs-01.png':prop==='mineShaft'?'/sprites/workstations/mineShaft.png':undefined;
 }
 export function undergroundPropSize(prop:string){return prop==='crates'?{w:1,h:.85}:prop==='barrel'?{w:.55,h:.65}:prop==='rockBlock'?{w:1.5,h:2.5}:prop==='stalagmite'?{w:1.6,h:1.9}:prop==='mineralNode'?{w:1.3,h:1.3}:prop==='timberProp'?{w:1.1,h:1.5}:prop==='mineShaft'?{w:1,h:1}:{w:1.2,h:1.3};}
 

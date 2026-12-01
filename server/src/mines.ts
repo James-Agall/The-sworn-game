@@ -229,7 +229,7 @@ function pickKind(r: MineRec, li: number): MobKind {
 }
 
 function newMob(kind: MobKind, mult: number, x: number, y: number, hp?: number): MineMob | null {
-  const st = MINE_MOB_STATS[kind]??(kind==='banditClubman'?{hp:30,damage:7,speed:2.1,cooldownTicks:24}:kind==='banditArcher'?{hp:25,damage:5,speed:1.8,cooldownTicks:32}:undefined);
+  const st = MINE_MOB_STATS[kind]??(kind==='banditClubman'?{hp:30,damage:7,speed:2.1,cooldownTicks:24}:kind==='banditArcher'?{hp:25,damage:5,speed:1.8,cooldownTicks:32}:kind==='banditElite'?{hp:55,damage:11,speed:1.55,cooldownTicks:32}:undefined);
   if (!st) return null;
   const maxHp = Math.round(st.hp * mult);
   return {

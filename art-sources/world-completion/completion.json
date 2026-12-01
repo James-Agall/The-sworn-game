@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-01",
+  "state": "complete in isolated checkout",
+  "liveDeployed": false,
+  "pushed": false,
+  "rigAllowed": false,
+  "runtimeArt": 176,
+  "heroAtlases": 600,
+  "heroFrames": 7584,
+  "smokeChecks": 35,
+  "targetedSuites": [
+    "animals",
+    "interiors",
+    "zones",
+    "work-priorities",
+    "homestead-watch"
+  ],
+  "typechecks": [
+    "client",
+    "server",
+    "shared"
+  ],
+  "productionBuild": true,
+  "browser": {
+    "dairyCrafting": true,
+    "watchRoster": true,
+    "campEnemies": 10,
+    "pageErrors": [],
+    "missingArt": []
+  }
+}

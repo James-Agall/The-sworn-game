@@ -51,9 +51,9 @@ export function paintedHeroFrame(v:HeroVisual,pose:HeroPose,mounted:boolean):Her
  const groundX=manifest.rootX+padX,groundY=(mounted?manifest.horseGround:manifest.footGround)+padY;
  g.imageSmoothingEnabled=false;g.translate(groundX,groundY);g.scale(facing*factor,factor);g.translate(-groundX,-groundY);
  g.drawImage(image,index%manifest.columns*w,Math.floor(index/manifest.columns)*h,w,h,padX,padY,w,h);
- const texture=Texture.from(canvas);texture.source.scaleMode='nearest';
+ const texture=Texture.from(canvas,true);texture.source.scaleMode='nearest';
  const frame:HeroSpriteFrame={canvas,texture,bodyHeight:manifest.bodyHeight,buildScale:factor,groundX,groundY,anchorX:groundX/w,anchorY:groundY/h,renderer:'painted-sprite',setId:key,frameIndex:index};
- frames.set(id,frame);if(frames.size>MAX_FRAMES)frames.delete(frames.keys().next().value!);lastSet=key;return frame;
+ frames.set(id,frame);if(frames.size>MAX_FRAMES){const victim=frames.keys().next().value!;frames.get(victim)!.texture.destroy(true);frames.delete(victim);}lastSet=key;return frame;
 }
 export function heroToolDuration(v:HeroVisual|undefined,tool:HeroTool){if(!manifest||!v)return 600;const choice=heroSpriteChoice(manifest,v,{state:'attack',phase:0,tool},false),clip=manifest.sets[choice.key]?.clips.action;return clip?.ms.reduce((a,b)=>a+b,0)??600;}
 export function heroSpriteDiagnostics(){return {renderer:'painted-sprite',rigAllowed:false,ready:heroSpritesReady(),finished,loadedAtlases:images.size,pending:Array.from(pending.keys()),failed:Array.from(failed),cachedFrames:frames.size,lastSet};}

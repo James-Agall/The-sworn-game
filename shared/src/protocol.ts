@@ -257,6 +257,7 @@ export enum TileType {
   BanditTent = 187,
   BanditHall = 188,
   CaveCliff = 189,
+  CityWatch = 190,
 
 }
 
@@ -390,6 +391,7 @@ export function isSolidTile(tile: TileType): boolean {
     tile === TileType.Rampart ||
     tile === TileType.Wall ||
     tile === TileType.Tree ||
+    tile === TileType.CityWatch ||
     tile === TileType.LumberjackPost ||
     tile === TileType.KnightPost ||
     tile === TileType.ArcherPost ||
@@ -653,6 +655,9 @@ export interface ArmyOrderGroupSnapshot {
 }
 
 export interface ColonistSnapshot {
+  watchLevel?:number;
+  watchXp?:number;
+  watchZone?:number;
   id: string;
   // Clans: the unit's clan (omitted = 0). Units of another clan are neutral and not commandable.
   clan?: number;
@@ -1267,6 +1272,7 @@ export interface RoomInfo {
   contents: string;
 }
 export interface BuildingInfo {
+  watch?:import('./watch.js').WatchInfo;
   name: string;
   tile: TileType;
   level: number;
@@ -1482,6 +1488,7 @@ export type ClientMessage =
   | { type: "buildingInfo"; tileX: number; tileY: number }
   // Stardew phase 5d (shared/src/animals.ts): an animal house's panel buttons.
   // Animal paddocks: op "paddock" sets the house's paddock (zoneId: a fenced Animal area, null = auto, -1 = none).
+  | { type:"watchAction"; tileX:number;tileY:number;ids:string[];zoneId?:number;op:"assign"|"release" }
   | { type: "animalAction"; tileX: number; tileY: number; op: "buy" | "slaughter" | "rename" | "paddock" | "keep"; species?: Species; male?: boolean; id?: number; name?: string; zoneId?: number | null; keep?: number | null }
   // Queues the in-place upgrade of the building at the tile (same rules as placing it on itself, no reach limit).
   | { type: "upgradeBuilding"; tileX: number; tileY: number }
@@ -1575,7 +1582,7 @@ export type ClientMessage =
   // (held: gatherStop on release), next to an own recipe station works it; dialogue choices by index; hero actions.
   // Stardew phase 5a: `tool` / `tx` / `ty` / `crop`: the hotbar tool in hand and the faced tile (the tool is used there
   // when no NPC is in range); heroTool uses it without talking (Space / left click).
-  | { type: "interact"; npcId?: string; tool?: HeroTool; tx?: number; ty?: number; crop?: CropId }
+  | { type: "interact"; animalId?: number; npcId?: string; tool?: HeroTool; tx?: number; ty?: number; crop?: CropId }
   | { type: "heroTool"; tool: HeroTool; tx: number; ty: number; crop?: CropId }
   | { type: "gatherStop" }
   | { type: "dialogueChoice"; choice: number }
@@ -1622,7 +1629,7 @@ export interface GroundItemSnapshot {
 
 export type ServerMessage =
   | {type:"interiorSpell";effect:InteriorSpellEffect}
-  | {type:"interiorPanel";panel:"inventory"|"stockpile"}
+  | {type:"interiorPanel";panel:"inventory"|"stockpile"|"watch"|"craft"|"building";tileX?:number;tileY?:number}
   | {type:"adventureJournal";journal:import("./adventure.js").JournalView}
   | { type:"homeDesigns"; homes:[number,string][] }
   | {
