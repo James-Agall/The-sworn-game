@@ -1896,6 +1896,12 @@ export function saveSlotLabel(slot: SaveSlot): string {
   return n !== null ? `Autosave ${n}` : FIXED_SLOT_LABELS[slot as FixedSaveSlot];
 }
 
+// Read-only pre-connection match summary. No hidden map, stock, profiles or save data.
+export interface MatchInfo {
+ worldSize:{width:number;height:number};difficulty:Difficulty;creative:boolean;players:number;
+ clans:{id:number;name:string;players:number}[];
+}
+
 // One existing save file's metadata. dayIndex is 0-based (day 1 = 0).
 export interface SaveInfo {
   slot: SaveSlot;

@@ -113,6 +113,10 @@ try {
   result(A.snap.clanId === undefined && A.snap.clans === undefined && !A.clanTiles, "single clan: no clan fields in the snapshot");
   const tc0 = A.snap.townCenters[0];
 
+  const initialMatch=await (await fetch(`http://localhost:${PORT}/match`)).json();
+  result(initialMatch.clans.length===1&&initialMatch.clans[0].id===0&&initialMatch.clans[0].players===2&&initialMatch.players===2,'read-only match discovery lists the actual clan and online players before joining');
+  result(Object.keys(initialMatch).sort().join(',')==='clans,creative,difficulty,players,worldSize'&&!JSON.stringify(initialMatch).includes('profile'),'match discovery exposes only public lobby metadata');
+
   // ---- B: founding a clan ----
   const C = client("?clan=new");
   await C.open();
@@ -129,6 +133,10 @@ try {
     `clan 0 unchanged: wood ${A.snap.wood}, ${A.snap.townCenters.length} Town Center, ${A.snap.clans?.length} clans listed`);
   const cp = C.me();
   result(Math.hypot(cp.x - px(tc1.x), cp.y - px(tc1.y)) < 3 * TILE, "the founder spawns at its new Town Center");
+
+  const matchResponse=await fetch(`http://localhost:${PORT}/match`),joinedMatch=await matchResponse.json();
+  result(joinedMatch.clans.length===2&&joinedMatch.clans[0].players===2&&joinedMatch.clans[1].id===1&&joinedMatch.clans[1].players===1&&joinedMatch.players===3,'match discovery lists every joinable clan with its own online count');
+  result(matchResponse.headers.get('cache-control')==='no-store'&&A.snap.wood===123&&C.snap.wood===80,'finding a match never founds a clan or mutates existing stock');
 
   // ---- C: separate stock ----
   await C.hookCall("setStock", { stock: { wood: 500, rock: 100 } });

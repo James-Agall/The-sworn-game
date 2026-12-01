@@ -1,57 +1,30 @@
 import { CRIER_MUTE_PREF } from "@colony/shared/crier";
 import { ADVENTURE_CAM_PREF, START_STRATEGY_PREF } from "./adventure";
 import { DEFAULT_HERO_APPEARANCE, autosaveNumber, saveSlotLabel } from "@colony/shared/protocol";
-import type { Difficulty, HeroAppearance, SaveInfo, SaveSlot } from "@colony/shared/protocol";
+import type { Difficulty, SaveInfo, SaveSlot } from "@colony/shared/protocol";
+import {matchAddress,matchHttpUrl,latestSave,isMatchInfo,type StartupPrefs} from "./startup";
 import { sound } from "./soundTriggers";
 
 // State the main menu sets and main() reads (one shared object, read live, never copied).
-export const menuPrefs: {
-  // The menu choice: sent as setDifficulty after every welcome, and with an in-game Restart.
-  preferredDifficulty: Difficulty;
-  // Vast (1024) unless the player picked another size before (remembered in localStorage). The server's own default
-  // (COLONY_WORLD_SIZE or 160) only applies to clients that send no size, such as the scripted tests.
-  preferredWorldSize: number | undefined;
-  // Main menu Continue / Load Game: the slot to load right after the first welcome (else null).
-  pendingLoadSlot: SaveSlot | null;
-  // Creative mode: the menu's game mode (Creative button / ?mode=creative), enforced on the first welcome after
-  // New Game / Creative (never after Continue / Load: a save brings its own mode).
-  preferredCreative: boolean;
-  // Solo hero phase 4: the menu's "New Game (Solo)" (or ?mode=solo): start as the hero alone, no settlement.
-  preferredSolo: boolean;
-  enforceGameMode: boolean;
-  pendingCreatorAppearance: HeroAppearance | null;
-} = {
-  preferredDifficulty: "normal",
-  preferredWorldSize: 1024,
-  pendingLoadSlot: null,
-  preferredCreative: new URLSearchParams(location.search).get("mode") === "creative",
-  preferredSolo: new URLSearchParams(location.search).get("mode") === "solo",
-  enforceGameMode: false,
-  pendingCreatorAppearance: null,
+export const menuPrefs:StartupPrefs={
+ entry:'join',joinClan:'0',preferredDifficulty:'normal',preferredWorldSize:1024,pendingLoadSlot:null,
+ preferredCreative:new URLSearchParams(location.search).get('mode')==='creative',
+ preferredSolo:new URLSearchParams(location.search).get('mode')==='solo',
+ enforceGameMode:false,pendingCreatorAppearance:null,
 };
 
-// Main menu: the game (and its server connection) only starts once Start is pressed. Settings are
-// client-only prefs kept in localStorage, plus the Difficulty choice that's sent to the server on
-// join. There is ONE settings panel: it lives in the main menu until Start, then moves into the
+// The game connection starts only after a confirmed New Game, Continue or Join choice. Settings
+// are client-only preferences until an explicit new-world action applies them. There is ONE settings panel: it lives in the main menu until Start, then moves into the
 // in-game #settings-modal (opened by the Settings control button). "Menu" in-game reloads back here.
 const DIFFICULTY_PREF_KEY = "sworn.difficulty";
 const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: "Easy", normal: "Normal", hard: "Hard" };
-// The menu choice: sent as setDifficulty after every welcome, and with an in-game Restart.
+// Difficulty and map size are applied when explicitly creating/restarting a world.
 // Map size (tiles per side) chosen in the menu; New Game / Restart regenerate the world at it.
 const MAP_SIZE_PREF_KEY = "sworn.mapSize";
-// Clans: the main menu's Clan choice (sent as the ws URL's `?clan=`): join the clan already playing (clan 0)
-// or found a new one. A page URL `?clan=new` / `?clan=<id>` overrides it (e.g. to join clan 2).
-let preferredClan: "join" | "new" = "join";
-export function clanParam(): string {
-  const fromPage = new URLSearchParams(location.search).get("clan");
-  if (fromPage && /^(new|\d{1,3})$/.test(fromPage)) return fromPage;
-  return preferredClan === "new" ? "new" : "";
-}
-function renderClanChoice() {
-  document.querySelectorAll<HTMLButtonElement>("#set-clan button").forEach((btn) => {
-    btn.setAttribute("aria-checked", String(btn.dataset.clan === preferredClan));
-  });
-}
+// Clan selection belongs only to joining an existing match, never Continue or New Game.
+let preferredClan:'join'|'new'=new URLSearchParams(location.search).get('clan')==='new'?'new':'join';
+export function clanParam():string{return menuPrefs.entry==='join'?menuPrefs.joinClan:'';}
+function renderClanChoice(){document.querySelectorAll<HTMLButtonElement>('#set-clan button').forEach(btn=>btn.setAttribute('aria-checked',String(btn.dataset.clan===preferredClan)));}
 const MAP_SIZES = [64, 96, 160, 256, 384, 512, 768, 1024, 2048];
 // Vast (1024) unless the player picked another size before (remembered in localStorage). The server's own default
 // (COLONY_WORLD_SIZE or 160) only applies to clients that send no size, such as the scripted tests.
@@ -242,13 +215,6 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
     /* default stays Vast */
   }
   renderMapSizeChoice(menuPrefs.preferredWorldSize);
-  renderClanChoice();
-  document.getElementById("set-clan")!.addEventListener("click", (e) => {
-    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-clan]");
-    if (btn?.dataset.clan !== "join" && btn?.dataset.clan !== "new") return;
-    preferredClan = btn.dataset.clan;
-    renderClanChoice();
-  });
   const mapSizeSeg = document.getElementById("set-mapsize")!;
   mapSizeSeg.addEventListener("click", (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-size]");
@@ -280,80 +246,86 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
   const closeModal = () => {
     settingsModal.hidden = true;
   };
-  let choosingCharacter = false;
-  const startGame = async (loadSlot: SaveSlot | null, creative = menuPrefs.preferredCreative, solo = false) => {
-    if (choosingCharacter) return;
-    if (loadSlot === null) {
-      // Appearance selection is intentionally disabled while only the fixed hero is supported.
-      menuPrefs.pendingCreatorAppearance = { ...DEFAULT_HERO_APPEARANCE };
-    }
-    menuPrefs.pendingLoadSlot = loadSlot;
-    menuPrefs.preferredCreative = creative;
-    menuPrefs.preferredSolo = solo && !creative;
-    menuPrefs.enforceGameMode = loadSlot === null;
-    sound.unlock();
-    menu.hidden = true;
-    gameStarted = true;
-    // Hand the one settings panel over to the in-game modal.
-    settingsModalScroll.appendChild(settingsPanel);
-    settingsPanel.hidden = false;
-    difficultySeg.classList.add("readonly");
-    difficultySeg.setAttribute("aria-disabled", "true");
-    difficultyNote.textContent = "Fixed for this world; a Restart uses your menu choice";
-    document.getElementById("menu-back")!.textContent = "Close";
-    if (activeDifficulty) renderDifficultyChoice(activeDifficulty);
-    deps.startGame();
+  const newPanel=document.getElementById('menu-new-panel')!,joinPanel=document.getElementById('menu-join-panel')!,loadPanel=document.getElementById('menu-load-panel')!;
+  const panels=[mainPanel,newPanel,joinPanel,loadPanel,settingsPanel];
+  let settingsReturn=mainPanel;
+  const newSummary=()=>{document.getElementById('menu-new-summary')!.textContent=`${DIFFICULTY_LABEL[menuPrefs.preferredDifficulty]} difficulty · ${menuPrefs.preferredWorldSize} × ${menuPrefs.preferredWorldSize} world`;};
+  const showPanel=(panel:HTMLElement)=>{for(const p of panels)p.hidden=p!==panel;newSummary();};
+  const startGame=(entry:StartupPrefs['entry'],loadSlot:SaveSlot|null=null)=>{
+    if(gameStarted)return;
+    menuPrefs.entry=entry;menuPrefs.pendingLoadSlot=loadSlot;menuPrefs.enforceGameMode=entry==='new';
+    menuPrefs.pendingCreatorAppearance=entry==='new'?{...DEFAULT_HERO_APPEARANCE}:null;
+    if(entry!=='join')menuPrefs.connectionServerUrl=deps.serverUrl;
+    sound.unlock();menu.hidden=true;gameStarted=true;
+    settingsModalScroll.appendChild(settingsPanel);settingsPanel.hidden=false;
+    difficultySeg.classList.add('readonly');difficultySeg.setAttribute('aria-disabled','true');
+    difficultyNote.textContent='Fixed for this world; a new game uses your chosen difficulty';
+    document.getElementById('menu-back')!.textContent='Close';
+    if(activeDifficulty)renderDifficultyChoice(activeDifficulty);deps.startGame();
   };
-  // New Game keeps the old Start behaviour (whatever world the server is running, menu difficulty).
-  document.getElementById("menu-start")!.addEventListener("click", () => startGame(null));
-  // Creative mode: a new creative world (infinite resources, instant build, the Creative panel).
-  document.getElementById("menu-creative")!.addEventListener("click", () => startGame(null, true));
-  document.getElementById("menu-solo")!.addEventListener("click", () => startGame(null, false, true));
-  if (menuPrefs.preferredCreative) document.getElementById("menu-start")!.textContent = "New Game (Creative)";
-  let continueSlot: SaveSlot | null = null;
-  document.getElementById("menu-continue")!.addEventListener("click", () => {
-    if (continueSlot) startGame(continueSlot);
-  });
-  const loadPanel = document.getElementById("menu-load-panel")!;
-  document.getElementById("menu-load")!.addEventListener("click", () => {
-    mainPanel.hidden = true;
-    loadPanel.hidden = false;
-  });
-  document.getElementById("menu-load-back")!.addEventListener("click", () => {
-    loadPanel.hidden = true;
-    mainPanel.hidden = false;
-  });
-  // Continue / Load Game only show once the server reports saves (silently absent if it's down).
-  fetch(SAVES_URL)
-    .then((res) => res.json() as Promise<{ saves: SaveInfo[] }>)
-    .then(({ saves }) => {
-      if (gameStarted) return;
-      continueSlot = newestAutosave(saves);
-      document.getElementById("menu-continue")!.hidden = continueSlot === null;
-      document.getElementById("menu-load")!.hidden = saves.length === 0;
-      renderSaveRows(
-        document.getElementById("menu-load-list")!,
-        saves.map((sv) => ({
-          slot: sv.slot,
-          info: sv,
-          buttons: [{ label: "Load", onClick: () => startGame(sv.slot) }],
-        }))
-      );
-    })
-    .catch(() => {
-      /* server unreachable: New Game only */
-    });
+  const mode=document.getElementById('menu-mode') as HTMLSelectElement;
+  mode.value=menuPrefs.preferredCreative?'creative':menuPrefs.preferredSolo?'solo':'colony';
+  document.getElementById('menu-start')!.addEventListener('click',()=>showPanel(newPanel));
+  document.getElementById('menu-new-back')!.addEventListener('click',()=>showPanel(mainPanel));
+  document.getElementById('menu-new-settings')!.addEventListener('click',()=>{settingsReturn=newPanel;showPanel(settingsPanel);});
+  document.getElementById('menu-new-go')!.addEventListener('click',()=>{menuPrefs.preferredCreative=mode.value==='creative';menuPrefs.preferredSolo=mode.value==='solo';startGame('new');});
+  let continueSlot:SaveSlot|null=null;
+  const continueBtn=document.getElementById('menu-continue') as HTMLButtonElement,continueNote=document.getElementById('menu-continue-note')!;
+  continueBtn.addEventListener('click',()=>{if(continueSlot)startGame('continue',continueSlot);});
+  document.getElementById('menu-load')!.addEventListener('click',()=>showPanel(loadPanel));
+  document.getElementById('menu-load-back')!.addEventListener('click',()=>showPanel(mainPanel));
+  fetch(SAVES_URL,{signal:AbortSignal.timeout(5000)}).then(res=>{if(!res.ok)throw Error();return res.json() as Promise<{saves:SaveInfo[]}>;}).then(({saves})=>{
+    if(gameStarted)return;
+    const recent=latestSave(saves);continueSlot=recent?.slot??null;continueBtn.disabled=!recent;
+    continueNote.textContent=recent?`${saveSlotLabel(recent.slot)} · ${describeSave(recent)}`:'No saved game yet. Start a new game or join a match.';
+    document.getElementById('menu-load')!.hidden=saves.length===0;
+    renderSaveRows(document.getElementById('menu-load-list')!,saves.map(sv=>({slot:sv.slot,info:sv,buttons:[{label:'Load',onClick:()=>startGame('continue',sv.slot)}]})));
+  }).catch(()=>{continueNote.textContent='Saved games are unavailable. Check that this host is running.';});
+
+  const address=document.getElementById('menu-match-address') as HTMLInputElement,clanSelect=document.getElementById('menu-clan-select') as HTMLSelectElement;
+  const joinGo=document.getElementById('menu-join-go') as HTMLButtonElement,status=document.getElementById('menu-match-status')!;
+  let checkedAddress='',requestId=0;
+  try{address.value=localStorage.getItem('sworn.matchAddress')??deps.serverUrl;}catch{address.value=deps.serverUrl;}
+  const clanFromPage=new URLSearchParams(location.search).get('clan');
+  const updateClan=()=>{
+    renderClanChoice();document.getElementById('menu-clan-choice')!.hidden=preferredClan==='new';
+    document.getElementById('menu-clan-note')!.textContent=preferredClan==='new'?'Found your own settlement in this world, with a separate stockpile. If there is no room, the match will tell you.':'Share the chosen clan’s settlement and resources.';
+    joinGo.textContent=preferredClan==='new'?'Join and Start a Clan':'Join Match';joinGo.disabled=!checkedAddress||(preferredClan==='join'&&!clanSelect.value);
+  };
+  const findMatch=async()=>{
+    const request=++requestId;checkedAddress='';clanSelect.replaceChildren();clanSelect.disabled=true;updateClan();status.textContent='Finding match…';
+    try{
+      const url=matchAddress(address.value);if(location.protocol==='https:'&&url.startsWith('ws:'))throw Error('Use a secure wss:// address from this page.');
+      const res=await fetch(matchHttpUrl(url,'/match'),{signal:AbortSignal.timeout(5000),cache:'no-store'});if(!res.ok)throw Error('Match not found.');
+      const info:unknown=await res.json();if(!isMatchInfo(info))throw Error('This host did not return a valid match.');
+      if(request!==requestId)return;checkedAddress=url;address.value=url;
+      for(const clan of info.clans){const option=document.createElement('option');option.value=String(clan.id);option.textContent=`${clan.name} · ${clan.players} ${clan.players===1?'player':'players'}`;clanSelect.appendChild(option);}
+      if(clanFromPage&&info.clans.some(c=>String(c.id)===clanFromPage))clanSelect.value=clanFromPage;
+      clanSelect.disabled=false;status.textContent=`${info.creative?'Creative':'Adventure'} · ${info.worldSize.width} × ${info.worldSize.height} · ${info.players} ${info.players===1?'player':'players'} online`;
+      updateClan();
+    }catch(err){if(request!==requestId)return;status.textContent=err instanceof Error&&err.message&&err.name!=='TimeoutError'?`${err.message} Check the address and that the host is running.`:'Could not reach the match. Check the address and try again.';updateClan();}
+  };
+  document.getElementById('menu-join')!.addEventListener('click',()=>{showPanel(joinPanel);void findMatch();});
+  document.getElementById('menu-join-back')!.addEventListener('click',()=>{requestId++;showPanel(mainPanel);});
+  document.getElementById('menu-match-refresh')!.addEventListener('click',()=>void findMatch());
+  address.addEventListener('input',()=>{requestId++;checkedAddress='';clanSelect.replaceChildren();clanSelect.disabled=true;status.textContent='Find this match to choose a clan.';updateClan();});
+  address.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void findMatch();}});
+  document.getElementById('set-clan')!.addEventListener('click',e=>{const btn=(e.target as HTMLElement).closest<HTMLButtonElement>('button[data-clan]');if(btn?.dataset.clan==='join'||btn?.dataset.clan==='new'){preferredClan=btn.dataset.clan;updateClan();}});
+  clanSelect.addEventListener('change',updateClan);
+  joinGo.addEventListener('click',()=>{
+    if(joinGo.disabled||!checkedAddress)return;
+    menuPrefs.connectionServerUrl=checkedAddress;menuPrefs.joinClan=preferredClan==='new'?'new':clanSelect.value;
+    try{localStorage.setItem('sworn.matchAddress',checkedAddress);}catch{}startGame('join');
+  });updateClan();
   document.getElementById("menu-settings")!.addEventListener("click", () => {
-    mainPanel.hidden = true;
-    settingsPanel.hidden = false;
+    settingsReturn=mainPanel;showPanel(settingsPanel);
   });
   document.getElementById("menu-back")!.addEventListener("click", () => {
     if (gameStarted) {
       closeModal();
       return;
     }
-    settingsPanel.hidden = true;
-    mainPanel.hidden = false;
+    showPanel(settingsReturn);
   });
   document.getElementById("settings-btn")!.addEventListener("click", (e) => {
     (e.currentTarget as HTMLButtonElement).blur();

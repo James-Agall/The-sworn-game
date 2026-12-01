@@ -21,6 +21,7 @@ import "./characterCreator.css";
 import { initPerfOverlay } from "./perfOverlay";
 import {heroFrame,loadHeroArt,heroSpriteScale,heroToolDuration} from "./heroRenderer";
 import type {HeroTool} from "@colony/shared/herolife";
+import {startupMessages} from "./startup";
 import { menuPrefs, setupMainMenu, setActiveDifficulty, saveSlotLabel, clanParam } from "./menu";
 import { setupGuide } from "./guide/guidePanel";
 import { setupEconomyPanel, type GoodKey } from "./economyPanel";
@@ -158,9 +159,7 @@ import { createToolbar } from "./game/toolbar";
 const SERVER_URL = import.meta.env.VITE_SERVER_URL || "ws://localhost:8080";
 // The same server answers plain HTTP: GET /saves lists the save slots (the menu has no socket yet).
 // Main menu Continue / Load Game: the slot to load right after the first welcome (else null).
-// Creative mode: the menu's game mode (Creative button / ?mode=creative), enforced on the first welcome after
-// New Game / Creative (never after Continue / Load: a save brings its own mode).
-// Solo hero phase 4: the menu's "New Game (Solo)" (or ?mode=solo): start as the hero alone, no settlement.
+// The startup choice separates a new world, saved-game loading and a side-effect-free match join.
 // Village life phase 5: the close adventure camera (on unless ?camera=classic / the setting) and whether a game
 // starts in strategy view (?view=strategy / the setting). Read once; the settings apply from the next page load.
 const adventurePrefs = readAdventurePrefs(location.search, (key) => {
@@ -3721,7 +3720,9 @@ async function main() {
   const DELTA_SNAPSHOTS = new URLSearchParams(location.search).get("delta") !== "0";
   if (DELTA_SNAPSHOTS) wsParams.set("delta", "1");
   const deltaState = newDeltaClientState();
-  const socket = new WebSocket(wsParams.toString() ? `${SERVER_URL}/?${wsParams}` : SERVER_URL);
+  const connectionUrl=new URL(menuPrefs.connectionServerUrl??SERVER_URL);
+  for(const [key,value] of wsParams)connectionUrl.searchParams.set(key,value);
+  const socket = new WebSocket(connectionUrl.toString());
   const llmSelect=document.getElementById("set-llm") as HTMLSelectElement;
   llmSelect.onchange=()=>{if(socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type:"llmSetting",mode:llmSelect.value}));};
   // Loading screen (loadingScreen.ts): big worlds being made / loaded / sent. Cancel asks the server to stop; the
@@ -3793,25 +3794,8 @@ async function main() {
       adventureUi.onWelcome();
       // A new / loaded world: everyone starts outside.
       interiorRef.ui?.reset();
-      if (menuPrefs.pendingLoadSlot) {
-        // Continue / Load Game: the save brings its own difficulty (no claim), then a fresh welcome.
-        sendMessage({ type: "loadGame", slot: menuPrefs.pendingLoadSlot });
-        menuPrefs.pendingLoadSlot = null;
-      } else if (menuPrefs.enforceGameMode && menuPrefs.preferredSolo) {
-        // Solo hero phase 4: a Solo New Game always starts a fresh Solo world (a restart for everyone).
-        sendMessage({ type: "restart", difficulty: menuPrefs.preferredDifficulty, worldSize: menuPrefs.preferredWorldSize, solo: true });
-      } else if (menuPrefs.enforceGameMode && !!message.creative !== menuPrefs.preferredCreative) {
-        // Creative mode: New Game / Creative from the menu start a world of that mode (a restart for everyone).
-        sendMessage({ type: "restart", difficulty: menuPrefs.preferredDifficulty, worldSize: menuPrefs.preferredWorldSize, creative: menuPrefs.preferredCreative });
-      } else {
-        // Claims the world's difficulty if nobody has yet (the server ignores it otherwise).
-        sendMessage({ type: "setDifficulty", difficulty: menuPrefs.preferredDifficulty, worldSize: menuPrefs.preferredWorldSize });
-      }
-      if (menuPrefs.pendingCreatorAppearance && !(menuPrefs.enforceGameMode && (menuPrefs.preferredSolo || !!message.creative !== menuPrefs.preferredCreative))) {
-        sendMessage({ type: "setHeroAppearance", appearance: menuPrefs.pendingCreatorAppearance });
-        menuPrefs.pendingCreatorAppearance = null;
-      }
-      menuPrefs.enforceGameMode = false;
+      // Joining is side-effect free; New Game and Continue each consume their explicit action once.
+      for(const action of startupMessages(menuPrefs))sendMessage(action);
       creativeUi.onWelcome(message.creative === true);
       creativeWorld = message.creative === true;
       refreshToolbarVisibility();
