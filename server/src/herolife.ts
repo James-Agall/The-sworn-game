@@ -767,7 +767,7 @@ const EFFECT_INTENTS=new Set<TalkIntentId>(['goodbye','ask_item','flirt','ask_he
 function nativeAnswer(speaker:Speaker,p:Player,t:Talk,intent:TalkIntentId){
  const facts=speakerIntent(speaker,p,t.name,t.role,'',intent).facts.filter(Boolean);
  const matches=intent==='family'?facts.filter(x=>/family|sweetheart/.test(x)):intent==='job'?facts.filter(x=>/work as/.test(x)):intent==='rumour'?facts.filter(x=>/colony heard/.test(x)):intent==='village'||intent==='place'?facts.filter(x=>/work as|season/.test(x)):[];
- return matches.slice(0,2).join(' ').replace(/You work as/g,'I work as').replace(/Your family:/g,'My family:').replace(/Your sweetheart is/g,'My sweetheart is').replace(/Your colony heard:/g,'I heard:')||'I am not sure what to say to that. Ask me another way.';
+ return matches.slice(0,2).join(' ').replace(/You work as/g,'I work as').replace(/Your family:/g,'My family:').replace(/Your sweetheart is/g,'My sweetheart is').replace(/Your colony heard:/g,'I heard:')||(intent==='greet'?'Good day to you.':'I am not sure what to say to that. Ask me another way.');
 }
 export function typedTalkFailed(p:Player){const t=busy.get(p.id)?.talk;if(t){t.typedPending=false;t.typedWording=false;const line=t.lastText||'I lost my train of thought. Ask again, or use the choices.';if(t.chatVisible&&t.chat)t.chat.reply=line;sendTalk(p,t,line,true);}}
 
