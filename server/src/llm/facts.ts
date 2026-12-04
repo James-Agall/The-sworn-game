@@ -14,7 +14,16 @@ export function memoryOf(s:Speaker):TalkMemory|undefined{return 'siteId' in s?s.
 function setMemory(s:Speaker,m:TalkMemory){if('virtual' in s){s.llmTalk=m;s.storeMemory(m);return;}if('siteId' in s)s.llmTalk=m;else if(s.person)s.person.llmTalk=m;}
 export function remember(s:Speaker,p:Player,act:string,line:string,question?:string){
  const m=cleanTalkMemory(memoryOf(s))??{exchanges:[],events:[]};
- m.exchanges.push({hero:p.profileKey,day:Math.floor(state.cycleTick/GAME_DAY_TICKS),text:`Hero: ${act}. Reply: ${line}`.replace(/[\r\n]/g,' ').slice(0,120),...(question?{question:question.slice(0,120),reply:line.slice(0,240)}:{})});m.exchanges=m.exchanges.slice(-3);setMemory(s,m);
+ m.exchanges.push({hero:p.profileKey,day:Math.floor(state.cycleTick/GAME_DAY_TICKS),text:`Hero: ${act}. Reply: ${line}`.replace(/[\r\n]/g,' ').slice(0,120),...(question?{question:question.slice(0,120),reply:line.slice(0,240)}:{})});setMemory(s,cleanTalkMemory(m)!);
+}
+// NPC talk v2: a typed exchange with what the NPC said about itself, what the hero told it and its open question.
+export function rememberTalk(s:Speaker,p:Player,intent:string,question:string,reply:string,o:{selfClaims:string[];heroFacts:string[];askBack?:string}){
+ remember(s,p,intent,reply,question);
+ const m=cleanTalkMemory(memoryOf(s))!;
+ m.selfClaims=[...(m.selfClaims??[]),...o.selfClaims];
+ m.heroFacts=[...(m.heroFacts??[]),...o.heroFacts.map(text=>({hero:p.profileKey,text}))];
+ m.askBack=[...(m.askBack??[]).filter(x=>x.hero!==p.profileKey),...(o.askBack?[{hero:p.profileKey,text:o.askBack}]:[])];
+ setMemory(s,cleanTalkMemory(m)!);
 }
 export function speakerIntent(s:Speaker,p:Player,name:string,role:string,template:string,act='greet'):TalkIntent {
  const c='siteId' in s?undefined:s,m=c?.person?.village,v=c?villagerView(c):undefined;

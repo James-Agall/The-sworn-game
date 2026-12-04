@@ -1,5 +1,5 @@
 import type {PartyLife} from '@colony/shared/partyLife';
-import type {TalkMemory} from '@colony/shared/llmTalk';
+import type {TalkMemory,Persona} from '@colony/shared/llmTalk';
 // types.ts: Shared interfaces and type aliases for the server simulation.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import type { VillagerTrait } from "@colony/shared/village";
@@ -103,6 +103,8 @@ export interface TileCoord {
 // parents = colonist ids. Missing on non-people (heroes, engines, wagons, levies, clergy, summons).
 export interface Person {
   llmTalk?:TalkMemory;
+  // NPC talk v2: stable personality (llm/persona.ts), created lazily on first typed talk; missing on old saves.
+  persona?:Persona;
   name: string;
   born: number;
   homeX: number;

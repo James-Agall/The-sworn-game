@@ -5,8 +5,10 @@ import {ConversationLimit} from './llm/limits.js';
 import {VILLAGE} from '@colony/shared/village';
 import {llm} from './llm/client.js';
 import {phraseLine} from './llm/talk.js';
-import {speakerIntent,remember,noteOwnEvents,memoryOf,type Speaker,type VirtualSpeaker} from './llm/facts.js';
-import {pickAct,classify,instructionAttempt,type AllowedAct} from './llm/acts.js';
+import {speakerIntent,remember,rememberTalk,noteOwnEvents,memoryOf,type Speaker,type VirtualSpeaker} from './llm/facts.js';
+import {buildKnowledge} from './llm/knowledge.js';
+import {converse} from './llm/converse.js';
+import {pickAct,instructionAttempt,type AllowedAct} from './llm/acts.js';
 import type {TalkIntentId} from '@colony/shared/llmTalk';
 import { releaseTownSpeaker } from "./townLife.js";
 import { heroCourtBlock, heroCourtPoints, noteHeroTalk } from "./romance.js";
@@ -724,13 +726,17 @@ export async function handleTypedTalk(p:Player,value:unknown){
  const history=t.chat?[...t.chat.history,...(t.chat.reply?[{speaker:'player' as const,text:t.chat.question},{speaker:'npc' as const,text:t.chat.reply}]:[])].slice(-8):chatHistory(t,speaker,p);
  t.chat={history,question:value.trim(),reply:''};t.chatVisible=true;
  sendTalk(p,t,'',true,true);const revision=t.llmRevision!;
- const intent=await classify(value.trim(),llm,{name:t.name,role:t.role,opinion:!('siteId' in speaker)?speaker.person?.village?.opinion??0:0});if(!talkReplyLive(p,t,revision))return;
- if(!intent){typedTalkFailed(p);return;}
+ // NPC talk v2: one model call classifies and answers; code keeps every effect path (goodbye, items, help, flirt, insult).
+ const question=value.trim(),extra=t.partyId&&t.entity?partyFacts(p,t.entity as Colonist):[];
+ const asked=performance.now();let reply=await converse(buildKnowledge(speaker,p,t.name,t.role,question,extra),question);if(!talkReplyLive(p,t,revision))return;
+ // A guard-rejected answer gets one more try when the first came back quickly; otherwise the native fallback.
+ if(reply&&!reply.line&&!EFFECT_INTENTS.has(reply.intent)&&performance.now()-asked<4000){reply=await converse(buildKnowledge(speaker,p,t.name,t.role,question,extra),question)??reply;if(!talkReplyLive(p,t,revision))return;}
+ if(!reply){typedTalkFailed(p);return;}
+ const intent=reply.intent,answer=reply;
  return withClan(clanOf(p),()=>{
  t.responseAct=intent;
  const respond=(line:string)=>{t.typedQuestion=value.trim();t.typedWording=true;sendTalk(p,t,line);};
- if(intent==='unclear')respond('What would you like to ask?');
- else if(intent==='goodbye'){closeTalk(p);return;}
+ if(intent==='goodbye'){closeTalk(p);return;}
  else if(intent==='ask_item')respond('I cannot give you goods or coin. Use the village shops and ordinary choices.');
  else if(intent==='flirt'){
    const choice=familyChoices(p,t).find(x=>x.action==='court'&&!x.disabled);
@@ -746,14 +752,22 @@ export async function handleTypedTalk(p:Player,value:unknown){
    const c=t.colonistId?colonists.get(t.colonistId):undefined,m=c?.person?.llmTalk;
    if(c&&m&&m.insultDay!==gameDay()){m.insultDay=gameDay();addTalkOpinion(c,-2,'an unkind word');}
    respond('Mind your tongue. We must still live as neighbours.');
- }else if(intent==='greet'||intent==='small_talk'){
-   if(!('siteId' in speaker))kindTalk(p,speaker);t.llmActs=false;respond('Good day. There is always something to do in the village.');
  }else{
-   const facts=speakerIntent(speaker,p,t.name,t.role,'',intent).facts.filter(Boolean);
-   const matches=intent==='family'?facts.filter(x=>/family|sweetheart/.test(x)):intent==='job'?facts.filter(x=>/work as/.test(x)):intent==='rumour'?facts.filter(x=>/colony heard/.test(x)):facts.filter(x=>/work as|season/.test(x));
-   respond(matches.slice(0,2).join(' ').replace(/You work as/g,'I work as').replace(/Your family:/g,'My family:').replace(/Your sweetheart is/g,'My sweetheart is')||'I only know what happens around my home. Ask the elder about other places.');
+   if((intent==='greet'||intent==='small_talk')&&!('siteId' in speaker))kindTalk(p,speaker);
+   const text=answer.line?answer.line+(answer.askBack?' '+answer.askBack:''):nativeAnswer(speaker,p,t,intent);
+   if(answer.line)rememberTalk(speaker,p,intent,question,text,{selfClaims:answer.selfClaims,heroFacts:answer.heroFacts,askBack:answer.askBack});
+   else remember(speaker,p,intent,text,question);
+   t.typedPending=false;t.typedWording=false;if(t.chat)t.chat.reply=text.slice(0,400);
+   sendTalk(p,t,text,true);
  }
  });
+}
+const EFFECT_INTENTS=new Set<TalkIntentId>(['goodbye','ask_item','flirt','ask_help','insult']);
+// Model unavailable or rejected twice: answer from the code-owned facts.
+function nativeAnswer(speaker:Speaker,p:Player,t:Talk,intent:TalkIntentId){
+ const facts=speakerIntent(speaker,p,t.name,t.role,'',intent).facts.filter(Boolean);
+ const matches=intent==='family'?facts.filter(x=>/family|sweetheart/.test(x)):intent==='job'?facts.filter(x=>/work as/.test(x)):intent==='rumour'?facts.filter(x=>/colony heard/.test(x)):intent==='village'||intent==='place'?facts.filter(x=>/work as|season/.test(x)):[];
+ return matches.slice(0,2).join(' ').replace(/You work as/g,'I work as').replace(/Your family:/g,'My family:').replace(/Your sweetheart is/g,'My sweetheart is').replace(/Your colony heard:/g,'I heard:')||'I am not sure what to say to that. Ask me another way.';
 }
 export function typedTalkFailed(p:Player){const t=busy.get(p.id)?.talk;if(t){t.typedPending=false;t.typedWording=false;const line=t.lastText||'I lost my train of thought. Ask again, or use the choices.';if(t.chatVisible&&t.chat)t.chat.reply=line;sendTalk(p,t,line,true);}}
 
