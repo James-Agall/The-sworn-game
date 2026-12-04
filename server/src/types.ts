@@ -348,6 +348,8 @@ export interface TradingPostState {
 export type MobTargetType = "colonist" | "player" | "townCenter" | "building";
 export interface Mob {
   llmTalk?:TalkMemory;
+  // Worker shops phase B: a visitor come to shop (visitors.ts drives it instead of updateMob).
+  visitor?: VisitorState;
   id: string;
   kind: MobKind;
   x: number;
@@ -547,6 +549,8 @@ export interface SiteState {
   layout?: string;
   // Gap closure G7: `quest` = the quest giver's slot (its own NPC, the "herald" worker).
   homes?: { trader?: number; priest?: number; quest?: number; villagers: number[] };
+  // Worker shops phase B: each keeper's own shelf (by name), refilled from the pool at the first look of a game day.
+  shelves?: Record<string, { day: number; goods: Partial<Record<ResourceKey, number>> }>;
 }
 export interface VassalState {
   tax: boolean;
@@ -596,6 +600,47 @@ export interface SiteDiplo {
   // each may ask this clan again.
   favour?: Partial<Record<"trader" | "priest" | "smith" | "captain", number>>;
   roleNext?: Partial<Record<"trader" | "priest" | "smith" | "captain", number>>;
+  // Worker shops (server/src/shops.ts): per keeper (by name) this clan's standing with that person.
+  shops?: Record<string, ShopTally>;
+}
+// One keeper's book with one clan: opinion 0-100 (kept), today's units bought / sold and opinion gained (reset on a new
+// day), the day each ware was last bought and the special period each special was bought in.
+export interface ShopTally {
+  opinion: number;
+  day: number;
+  bought: Partial<Record<ResourceKey, number>>;
+  sold: Partial<Record<ResourceKey, number>>;
+  gain: number;
+  wares: Record<string, number>;
+  specials: Record<string, number>;
+  // Phase B haggling: the day this clan last haggled with the keeper and the extra personal share won that day (0: lost).
+  haggleDay?: number;
+  haggle?: number;
+}
+// Worker shops phase B (visitors.ts): a visitor walking in to shop at a clan's stores (rides on the Mob; saved with it).
+export interface VisitorState {
+  clan: number;
+  from: string;
+  fromName: string;
+  trader: boolean;
+  budget: number;
+  spent: number;
+  // Store anchors ("x,y") still to visit, in order; the one being walked to / browsed is stores[0].
+  stores: string[];
+  leg: "in" | "browse" | "out" | "lodge";
+  untilTick: number;
+  // Pixel goal of the current walking leg; where it came in (and leaves).
+  goalX: number;
+  goalY: number;
+  exitX: number;
+  exitY: number;
+  // Wants a room for the night (far from home or late); the tavern ("x,y") it is walking to.
+  wantsRoom: boolean;
+  tavern?: string;
+  bornTick: number;
+  // Stuck before a gate that will not open for it (closed by the player): since this tick; gave up and went home.
+  blockedSince?: number;
+  gaveUp?: boolean;
 }
 export interface SiteDeeds {
   defended: number;

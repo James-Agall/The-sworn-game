@@ -1,4 +1,5 @@
 import { townGuardAtPost } from './townLife.js';
+import { visitorWelcome } from "./visitors.js";
 import {companionDowned} from "./companions.js";
 import { crierAnnounce, crierNoteLoss } from "./crier.js";
 import {followerKnockedOut} from "./followers.js";
@@ -650,6 +651,11 @@ export function friendlyNearGate(cx: number, cy: number, owner = 0): boolean {
   }
   for (const p of players.values()) {
     if (!p.dead && (p.x - cx) ** 2 + (p.y - cy) ** 2 <= r2) return true;
+  }
+  // Worker shops: a welcome visitor (Neutral+ settlement, or a travelling trader) at one of the clan's own gates.
+  if (owner === 0) {
+    const visHit = (m: Mob) => !!m.visitor && (m.x - cx) ** 2 + (m.y - cy) ** 2 <= r2 && visitorWelcome(m);
+    if (grid ? anyNear(grid.mobs, cx, cy, visHit) : Array.from(mobs.values()).some(visHit)) return true;
   }
   const colHit = (c: Colonist) => (c.x - cx) ** 2 + (c.y - cy) ** 2 <= r2;
   if (grid) return anyNear(grid.colonists, cx, cy, colHit);

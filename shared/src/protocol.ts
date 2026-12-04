@@ -1366,6 +1366,17 @@ export interface BuildingInfo {
     // Hero's garden (shared/src/cooking.ts): rare seeds the traders sell (gold each; message buySeed).
     seeds?: { item: ItemId; label: string; price: number }[];
   };
+  // Worker shops (shared/src/shops.ts): a clan workplace is its keeper's store (own: you manage its shelf; another clan's:
+  // you can buy there). shelf = what is for sale now (stock above the reserve); buyers = visitors who bought today.
+  store?: {
+    trade: string;
+    label: string;
+    keeper: string | null;
+    own: boolean;
+    shelf: { key: string; label: string; qty: number; price: number }[];
+    buyers: number;
+    earned: number;
+  };
   // Forts phase E: a Trading Post: its wagon, escort roster, trip status, auto-send and the destinations
   // (cached route length / danger band / expected gold; ok false -> reason).
   tradingPost?: {
@@ -1412,6 +1423,7 @@ export interface BuildingInfo {
 export type CreativeSpawnSide = "own" | "enemy" | "army" | "guardians" | "neutral" | "folk" | "wildlife";
 
 export type ClientMessage =
+  | { type: "storeAct"; store: string; act: "open" | "close" | "buy" | "sell" | "offer" | "haggle" | "config"; key?: string; qty?: number; forSale?: boolean; price?: StorePriceSetting; reserve?: number }
   | {type:"partyCommand";id:string;command:PartyCommand}
   | { type: "join"; name?: string }
   | { type: "input"; dx: number; dy: number }
@@ -1634,6 +1646,7 @@ export interface GroundItemSnapshot {
 }
 
 export type ServerMessage =
+  | { type: "store"; view?: StoreView; close?: true }
   | {type:"partyState";party:PartyView}
   | {type:"interiorSpell";effect:InteriorSpellEffect}
   | {type:"interiorPanel";panel:"inventory"|"stockpile"|"watch"|"craft"|"building";tileX?:number;tileY?:number}
@@ -2001,3 +2014,39 @@ export const HERO_WEAPON_KINDS = ["sword", "axe", "spear", "club", "bow", "staff
 
 export const PLAYER_WEAPON_KINDS = ["sword", "axe", "spear", "bow"] as const;
 export const PLAYER_GEAR_SLOTS: readonly GearSlot[] = ["head", "chest", "legs", "weapon", "offhand"];
+
+// Worker shops phase B (shared/src/shops.ts): the store panel. `id` "w" = the worker the hero is talking to, "c:<x>,<y>"
+// = a clan workplace's store (own: shelf settings; another clan's: buy). Rows: goods / items; buy = gold per unit you pay
+// (buyLeft how many now), sell = gold per unit you get (sellLeft), carried = in your pack. Own rows: forSale, reserve,
+// stock (the stockpile), price = what a visitor pays.
+export type StorePriceSetting = "cheap" | "fair" | "dear";
+export interface StoreRow {
+  key: string;
+  label: string;
+  kind: "good" | "item";
+  stock: number;
+  buy?: number;
+  sell?: number;
+  buyLeft: number;
+  sellLeft: number;
+  carried: number;
+  offer?: "ware" | "special";
+  disabled?: string;
+  forSale?: boolean;
+  reserve?: number;
+  price?: number;
+}
+export interface StoreView {
+  id: string;
+  title: string;
+  lines: string[];
+  own: boolean;
+  gold: number;
+  pack: { weight: number; cap: number };
+  rows: StoreRow[];
+  reason?: string;
+  price?: StorePriceSetting;
+  haggle?: { label: string; disabled?: string };
+  sales?: string[];
+  result?: string;
+}

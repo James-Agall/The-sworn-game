@@ -1,4 +1,6 @@
 import {cleanTalkMemory,cleanPersona} from '@colony/shared/llmTalk';
+import { restoreStoreConfigs, storeConfigsForSave } from "./shops.js";
+import { lodgersForSave, restoreVisitors } from "./visitors.js";
 import { followersInsideForSave, resetFollowers, restoreFollowers } from "./followers.js";
 import { resetPlayerCombat } from "./playerCombat.js";
 import { resetDuels } from "./duelCombat.js";
@@ -166,6 +168,8 @@ function resetWorldAfter() {
   state.taskForceMax.clear();
   clearOrderGroups();
   restoreWagons(undefined);
+  restoreStoreConfigs(undefined);
+  restoreVisitors(undefined);
   restoreWarbands(undefined);
   restoreProwlers(undefined);
   restoreThreat(undefined);
@@ -349,6 +353,8 @@ function snapshotWorldInner(diffLayer: boolean) {
     // Forts phase E: Trading Posts (auto-send, rebuild timers) and recent raid anchors (optional; the wagons
     // themselves are colonists).
     tradingPosts: wagonsForSave() as ReturnType<typeof wagonsForSave> | undefined,
+    // Worker shops phase B: own stores' shelf settings / ledgers and the lodgers at the taverns (optional).
+    shops: { configs: storeConfigsForSave(), lodgers: lodgersForSave() } as { configs: unknown; lodgers: unknown } | undefined,
     // Forts phase G: warbands on the move (abstract) and the spawn timer (optional: older saves have none).
     warbands: warbandsForSave() as ReturnType<typeof warbandsForSave> | undefined,
     // Difficulty scaling: each clan's smoothed threat and the prowler packs / ambush cooldowns (optional: older saves
@@ -504,6 +510,7 @@ export function applyWorld(s: WorldState) {
   // Forts phase D2: after the sites and clans (quests of missing ones are dropped).
   restoreQuests(s.quests);
   restoreWagons(s.tradingPosts);
+  restoreStoreConfigs(s.shops?.configs);
   // Progression tree: after the tiles and clan tiles (grandfathering looks at what each clan owns).
   resetProgressCache();
   resetWinterState();
@@ -631,6 +638,8 @@ function applyWorldInner(s: WorldState) {
   if(!s.regionPlan)expandKeepFootprints();
   // Forts phase G: after the mobs (warband bodies are dropped; warbands come back abstract).
   restoreWarbands(s.warbands);
+  // Worker shops phase B: after the mobs (visitors on the road ride on them).
+  restoreVisitors(s.shops?.lodgers);
   // Difficulty scaling: after the mobs (prowler members are saved mobs) and the clans.
   restoreProwlers(s.prowlers);
   restoreThreat(s.threat);

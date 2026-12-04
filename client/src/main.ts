@@ -1,4 +1,5 @@
 import {loadSpecialArt,specialTexture,specialScale,specialAnchor} from './specialCastArt';
+import { setupStorePanel } from "./storePanel";
 import {setupPartyUi} from './party';
 import { ROLE_RULES } from "@colony/shared/enemyCombat";
 import { setupPlayerCombat, combatPose, drawPlayerCombat, drawDuelCue, combatFx } from "./playerCombat";
@@ -833,6 +834,8 @@ async function main() {
   const decorSpriteLayer = new Container();
   worldLayer.addChild(decorSpriteLayer);
   // Modular building phase 3: growing-zone crops and loose goods (ground), then the zone overlay, under buildings.
+  // Worker shops phase B: the store panel.
+  const storeUi = setupStorePanel({ send: (m) => sendMessage(m) });
   const zonesUi = setupZones({ tileSize: () => tileSize, worldTilesX: () => worldTilesX, send: (m) => sendMessage(m) });
   worldLayer.addChild(zonesUi.ground);
   worldLayer.addChild(zonesUi.overlay);
@@ -4074,6 +4077,9 @@ async function main() {
       heroLifeRef.ui?.onMessage(message);
     } else if (message.type === "dialogue" || message.type === "interactNone") {
       heroLifeRef.ui?.onMessage(message);
+      if (message.type === "dialogue" && message.close) storeUi.closeWorker();
+    } else if (message.type === "store") {
+      storeUi.onStore(message);
     } else if (message.type === "buildingInfo") {
       if (!buildingPanelApi.infoTile || buildingPanelApi.infoTile.tx !== message.tileX || buildingPanelApi.infoTile.ty !== message.tileY) return;
       if (message.info) renderBuildingInfo(message.info);

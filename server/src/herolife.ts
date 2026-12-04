@@ -68,6 +68,7 @@ import { broadcastTileUpdate, circleOffsets, revealAround } from "./net.js";
 import { sendTo } from "./saves.js";
 import { clanIdAt, clanOf, clanTownCenters, townCentersOfClan, withClan } from "./clans.js";
 import { gameDay, handleTradeWithSite, standingTown, tierOf, tilesToWalls } from "./diplomacy.js";
+import { shopChoice, shopTradeOf } from "./shops.js";
 import { adjustRelation, relationOf } from "./sites.js";
 import { boardQuestsFor, campNear, forcePostQuest, handleQuestMessage, postRoleQuest, quests, questsForSnapshot } from "./quests.js";
 import {
@@ -596,6 +597,8 @@ function renderTalk(p: Player, t: Talk, nodeId: string, prefix = "") {
       extra.push({ label: `Buy a rumour (${INN_RUMOUR_GOLD} gold).`, action: "innRumour", disabled: actionBlock(p, t, "innRumour") || undefined });
       extra.push({ label: `Rest at the inn (${INN_REST_GOLD} gold).`, action: "innRest", disabled: actionBlock(p, t, "innRest") || undefined });
     }
+    // Worker shops (shops.ts): a settlement worker opens their own store.
+    if (shopTradeOf(t)) extra.push({ label: "Let me see your wares.", action: "shop" });
     if (extra.length) t.choices.splice(t.choices.length - 1, 0, ...extra);
   }
   // Village people: a named villager of yours greets you by its opinion (or turns away) and has gifts / requests.
@@ -840,6 +843,12 @@ export function furnitureTalk(p: Player, name: string, text: string, choices: Ch
   sendTalk(p, t, text);
 }
 
+// Worker shops (shops.ts): the talk the hero's store panel belongs to, while it is still in range.
+export function activeShopTalk(p: Player): Talk | undefined {
+  const t = busy.get(p.id)?.talk;
+  return t && !p.dead && talkInRange(p, t) ? t : undefined;
+}
+
 // Still in talking range of the NPC (it may walk off or die).
 function talkInRange(p: Player, t: Talk): boolean {
   // Stardew phase 5c: inside an interior the distance is measured there (the NPC's world body may be anywhere).
@@ -898,6 +907,15 @@ export function handleDialogueChoice(p: Player, idx: unknown) {
       return closeTalk(p, { openTrade: { tileX: s.keepX, tileY: s.keepY } });
     case "sellPack":
       return s ? sayThen(p, t, sellPack(p, s)) : closeTalk(p);
+    // Worker shops (shops.ts): open the store (panel + this page) or haggle; buying / selling is the panel's (storeAct).
+    case "shop":
+    case "shopBuy":
+    case "shopSell":
+    case "shopOffer":
+    case "shopHaggle": {
+      const page = shopChoice(p, t, c.action, c.arg);
+      return page ? sayThen(p, t, page.text, page.choices) : closeTalk(p);
+    }
     // Gap closure G6: the clan's animals (dearest first) at the panel's sell price; gold into the stores.
     case "sellAnimals":
     case "sellAnimal": {

@@ -1,4 +1,5 @@
 import { withSeeds } from "./cooking.js";
+import { colonyStoreAt, colonyStoreLine } from "./shops.js";
 import { churchReviveInfo } from "./followers.js";
 import { noteVillageChurchBuilt } from "./village.js";
 import { FORT_BUILDABLE, FORT_GATES, isFortification, isFortPart, isLargeGate, isWideBridge, fortPartner, fortAnchor, rampartTransition } from "@colony/shared/fortifications";
@@ -67,7 +68,7 @@ import { tierOf, tradeInfoFor } from "./diplomacy.js";
 import { clanPower, sitePower, vassalInfoFor } from "./vassals.js";
 import { captureSite, isInSiteGrounds, nearSiteGrounds, rebuildKeepBlocker, relationOf, siteAtKeep, siteByNum } from "./sites.js";
 import { SITE_TEMPLATES } from "./siteTemplates.js";
-import { clanById, clanIdAt, clanTownCenters, enterClan, isForeignClanTile, resetClan, setTileClan, townCentersOfClan } from "./clans.js";
+import { clanById, clanIdAt, clanTownCenters, enterClan, isForeignClanTile, resetClan, setTileClan, townCentersOfClan, withClan } from "./clans.js";
 import { trainInfo, villageLevyInfo } from "./people.js";
 import { festivalHallInfo, marketTradeInfo } from "./festivals.js";
 import {watchInfoFor} from './watch.js';
@@ -1764,7 +1765,10 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
 
   // Clans: another clan's building: labelled as theirs, no upgrade / repair / gate lock / shop.
   if (forPlayer && isForeignClanTile(tx, ty, forPlayer.clan)) {
+    // Worker shops phase B: their workplace's store (you may buy there).
+    const foreign = withClan(clanById(clanIdAt(tx, ty)), () => colonyStoreAt(tx, ty, false));
     return {
+      ...(foreign ? { store: foreign } : {}),
       name: `${clanById(clanIdAt(tx, ty)).name}: ${name}`, tile: t, level, maxLevel: level,
       hp: hpState ? Math.ceil(hpState.hp) : null, maxHp: hpState ? hpState.max : null,
       staffing: "", bonuses: ["Belongs to another clan (neutral)"],
@@ -1774,7 +1778,10 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
 
   // Gap closure G3: the building's work posts (assign / unassign workers by hand).
   const posts = forPlayer ? buildingPostsInfo(forPlayer.clan ?? 0, tx, ty) : undefined;
+  // Worker shops (shops.ts): a workplace is its keeper's store (no buyers until visitors come).
+  const store = colonyStoreAt(tx, ty);
   return {
+    ...(store ? { store } : {}),
     ...(roomInfo ? { room: roomInfo } : {}),
     ...(posts ? { posts } : {}),
     ...(forPlayer&&t===TileType.CityWatch?{watch:watchInfoFor(forPlayer,tx,ty)}:{}),
@@ -1785,7 +1792,7 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
     hp: hpState ? Math.ceil(hpState.hp) : null,
     maxHp: hpState ? hpState.max : null,
     staffing,
-    bonuses,
+    bonuses: store ? [...bonuses, colonyStoreLine(store)] : bonuses,
     upgrade,
     construction: site ? Math.min(1, site.progress / site.totalTicks) : null,
     repair,
