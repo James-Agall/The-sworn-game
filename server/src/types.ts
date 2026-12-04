@@ -638,6 +638,9 @@ export interface VisitorState {
   wantsRoom: boolean;
   tavern?: string;
   bornTick: number;
+  // Stuck before a gate that will not open for it (closed by the player): since this tick; gave up and went home.
+  blockedSince?: number;
+  gaveUp?: boolean;
 }
 export interface SiteDeeds {
   defended: number;

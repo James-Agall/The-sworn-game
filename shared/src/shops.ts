@@ -266,7 +266,7 @@ export function haggleChance(speechLevel: number, tradingLevel: number, opinion:
 
 // Visitors (server/src/visitors.ts). A decision every VISITOR_DECIDE_SECONDS per clan; at most visitorCap() on the map
 // per clan (hard cap VISITOR_HARD_CAP). Sources: standing settlements within VISITOR_RANGE_TILES of a Town Center at
-// Neutral or better, not up in arms or besieged. They appear VISITOR_ENTRY_TILES out on the road from their home, browse up
+// Neutral or better, not up in arms or besieged. They walk in from home, browse up
 // to VISITOR_STORES stores (VISITOR_BROWSE_SECONDS each), then walk out (or take a room at a tavern). None at night,
 // none while a raid is on; a visitor still out at dusk heads for a room or home.
 export const VISITOR_DECIDE_SECONDS = 10;
@@ -275,7 +275,17 @@ export const VISITOR_BASE_CAP = 1;
 export const VISITOR_TIER_WEIGHT = { neutral: 1, friendly: 1.5, allied: 2, vassal: 2.5 } as const;
 export const VISITOR_SPAWN_CHANCE = 0.35;
 export const VISITOR_RANGE_TILES = 120;
-export const VISITOR_ENTRY_TILES = 22;
+// Visitors walk from their home settlement (its yard post nearest the colony) and back; a gate that will not open
+// for them (closed by the player) is waited at for VISITOR_GATE_WAIT_SECONDS, then they give up and go home. A body is
+// only ever removed at home, inside the tavern, or (after a day and a half lost) out of every player's sight
+// (VISITOR_VIEW_TILES). Long legs are planned once and cached per day (VISITOR_ROUTE_CACHE_MAX entries).
+export const VISITOR_GATE_WAIT_SECONDS = 8;
+export const VISITOR_VIEW_TILES = 32;
+export const VISITOR_ROUTE_CACHE_MAX = 128;
+// Walking speed of a visitor (x its mob speed); an estimate of the trip (straight line x VISITOR_DETOUR) decides whether
+// it can go and come back by daylight; if not it books a room (none free: it does not set out).
+export const VISITOR_SPEED = 0.8;
+export const VISITOR_DETOUR = 1.3;
 export const VISITOR_STORES = 3;
 export const VISITOR_BROWSE_SECONDS = 4;
 // A visitor from further than this, or arriving after VISITOR_LATE_FRACTION of the day, wants a room for the night.

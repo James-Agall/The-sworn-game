@@ -101,11 +101,20 @@ per-worker stock, tavern lodging) is at the end; play-build d5fe055c (NPC talk v
   Friendly 1.5, Allied 2, Vassal 2.5, rounded down) + 1 for a road within 3 tiles of the Town Center + 2 during a
   festival / market day + 1 for a level 2+ tavern with food and ale; **hard cap 10**. Chance to send one per decision
   0.35. None at night, at dusk or while a raid is on. A visitor is an ordinary peaceful mob (villager art; a travelling
-  trader, 1 in 4, uses the herald's gold-tinted art and has a bigger purse: 60-120 gold vs 15-40) that appears 22 tiles
-  out on the line to its home, walks (normal `walkMobTo`, one path per leg) to up to 3 stores, browses 4 s at each
-  (each row on the shelf: 0.5 x the price setting's speed to buy 1-4, x3 for a trader, within its purse), then walks
-  out and vanishes; a toast says what it spent. At dusk anyone still shopping heads home (or to its room). It belongs
-  to its home settlement (killing one is an attack on that settlement).
+  trader, 1 in 4, uses the herald's gold-tinted art and has a bigger purse: 60-120 gold vs 15-40) that **sets out from
+  its home settlement** (the yard post nearest your colony, by its gates; traders come from their origin town too),
+  **walks all the way** on the native path search (the same BFS the wagons use: shortest walkable route, roads are not
+  weighted), visits up to 3 stores, browses 4 s at each (each row on the shelf: 0.5 x the price setting's speed to buy
+  1-4, x3 for a trader, within its purse), then **walks home** and only vanishes there; a toast says what it spent.
+  Long legs (home <-> colony) are planned once and cached for the day (128 entries at most); store-to-store legs use
+  the path cache; at most one replan a second. A trip too long for the daylight left (straight line x 1.3, both ways,
+  plus shopping) makes it book a tavern room; with no room free it does not set out. At dusk anyone still shopping
+  heads home (or to its room). A visitor lost for a day and a half vanishes only when no player is within 32 tiles. It
+  belongs to its home settlement (killing one is an attack on that settlement, unchanged).
+- **Gates**: visitors move as friendly movers. The clan's gates on **auto** open for a visitor from a settlement at
+  Neutral or better, or a travelling trader, exactly as for the clan's own people (`combat.ts friendlyNearGate`); gates
+  locked open stay open; a gate the player set to **closed** keeps them out: the visitor waits 8 s at it, then gives up
+  and walks home without buying.
 - **Other clans' heroes** buy at your stores (and you at theirs) from the building panel's Store: within 6 tiles, by
   day, keeper posted; their gold to your treasury, goods into their pack, items into their stores.
 - **Tavern lodging**: a visitor who comes from further than 70 tiles, or arrives after 55% of the day, books a room at
@@ -120,7 +129,7 @@ per-worker stock, tavern lodging) is at the end; play-build d5fe055c (NPC talk v
 ## Numbers measured
 
 - `server/shops-test.mjs` X: 10 visitors (the hard cap) walking and shopping for 1200 ticks (one game minute), plus the
-  per-clan decision loop: **about 28 µs per tick** in-process (one run; small 160 map; pathing is the real mob path
+  per-clan decision loop: **about 16-28 µs per tick** in-process (runs vary) (one run; small 160 map; pathing is the real mob path
   code). Decisions run once per 10 s per clan; lodgers cost nothing between dawns.
 
 ## Code map (phase B)
@@ -135,8 +144,9 @@ per-worker stock, tavern lodging) is at the end; play-build d5fe055c (NPC talk v
 
 ## Weak spots
 
-- Visitors appear 22 tiles out rather than walking all the way from their town (keeps paths short); a walled colony
-  with closed gates keeps them out.
+- Visitors take the shortest walkable route (BFS, like wagons): roads are used when they are the short way, not
+  sought out. Travelling traders start from a settlement, not the map edge.
+- Visitors entering the tavern for the night leave the map there (the lodger is a record until morning).
 - The store panel and visitors were not checked in a browser by me.
 - Visitors can be hit by a careless sword swing (they belong to their settlement: that is an attack on it).
 - Per-tick cost was measured in-process on an empty test map, not in a full live game.
@@ -154,8 +164,11 @@ per-worker stock, tavern lodging) is at the end; play-build d5fe055c (NPC talk v
 6. Come back at night: shut ("come back in the morning"); the tavern keeper still trades.
 7. Your colony: click a workplace with a worker posted (Blacksmith, Bakery, Tavern ...) -> **Store**: tick goods for sale,
    set keep-in-stock, choose Cheap / Fair / Dear. Make sure some stock is above the reserve.
-8. With a Neutral+ settlement within ~120 tiles, wait by day: blue villagers (gold-tinted traders) walk in, stop at your
-   stores and walk off; a toast "A visitor from ... spent N gold"; the Store panel's ledger lists the sales.
+8. With a Neutral+ settlement within ~120 tiles, wait by day: blue villagers (gold-tinted traders) come out of that
+   settlement's gate, walk all the way to your stores, then walk back and vanish only at their home; a toast "A visitor
+   from ... spent N gold"; the Store panel's ledger lists the sales.
+8b. Wall your colony with a gate on **auto**: it opens for them as they come and go. Set it to **closed**: an arriving
+   visitor stops at it, waits a few seconds and walks home.
 9. Build a Tavern, post a keeper, keep some ale, meat or grain above reserve. Late in the day a visitor heads into the
    tavern; next dawn the toast "Lodgers at your tavern paid N gold"; in the morning they come out, shop and leave.
 10. Untick everything for sale: no more visitors come.

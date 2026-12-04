@@ -336,6 +336,69 @@ async function inner() {
   SHS.configureStore(tx, ty, "tools", true);
   SHS.configureStore(vx, ty, "ale", true);
 
+  // ---- G ---- visitors really travel: from home, on foot, through the clan's gates.
+  {
+    const CB = await import("./src/combat.ts");
+    const DIP = await import("./src/diplomacy.ts");
+    const wallX = TC.x - 8;
+    for (let y = 0; y < state.WORLD_TILES_Y; y++) state.tiles[tileIndex(wallX, y)] = TileType.Wall;
+    const gi = tileIndex(wallX, TC.y);
+    state.tiles[gi] = TileType.Gate;
+    markTileRegistryStale();
+    state.gateTilesDirty = true;
+    CB.updateGates();
+    state.cycleTick = Math.floor(state.cycleTick / GAME_DAY_TICKS) * GAME_DAY_TICKS + 100;
+    const toolsBeforeG = state.stock.tools;
+    state.stock.tools = 200;
+    const go = (m, until, maxTicks = TICK_RATE * 300) => {
+      let t = 0, maxStep = 0, opened = false, crossed = false;
+      while (mobs.has(m.id) && t < maxTicks && !until(m)) {
+        const x0 = m.x, y0 = m.y;
+        VIS.updateVisitor(m, 1 / TICK_RATE);
+        CB.updateGates();
+        maxStep = Math.max(maxStep, Math.hypot(m.x - x0, m.y - y0));
+        opened ||= CB.gateAt(gi).open;
+        crossed ||= m.x / 32 > wallX + 0.5;
+        state.cycleTick++; t++;
+      }
+      return { t, maxStep, opened, crossed };
+    };
+    Math.random = () => 0.1;
+    const w1 = VIS.spawnVisitor(0, TC);
+    Math.random = rndReal;
+    const sx = Math.floor(w1.x / 32), sy = Math.floor(w1.y / 32);
+    const home = VIS.homeTile(s, TC);
+    result(DIP.tilesToWalls(s, sx, sy) <= 1 && sx === home.x && sy === home.y, `G a visitor sets out from its home settlement (${sx},${sy}, at ${s.name}'s yard post nearest you), ${Math.round(Math.hypot(sx - TC.x, sy - TC.y))} tiles from your Town Center`);
+    Math.random = () => 0.1;
+    const r1 = go(w1, (m) => m.visitor.leg === "browse");
+    Math.random = rndReal;
+    const walked = Math.hypot(w1.x / 32 - sx, w1.y / 32 - sy);
+    result(w1.visitor.leg === "browse" && r1.maxStep < 32 && walked > 40 && r1.crossed, `G it arrives on foot: ${walked.toFixed(0)} tiles in ${(r1.t / TICK_RATE).toFixed(0)} s, never more than ${r1.maxStep.toFixed(1)} px a tick`);
+    result(r1.opened, "G the clan's gate on auto opened for the welcome visitor");
+    mobs.delete(w1.id);
+    // A gate the player closes in front of it: it waits, gives up and walks home.
+    Math.random = () => 0.1;
+    const w2 = VIS.spawnVisitor(0, TC);
+    Math.random = rndReal;
+    const h2 = { x: w2.x, y: w2.y };
+    Math.random = () => 0.1;
+    go(w2, (m) => Math.hypot(m.x / 32 - wallX, m.y / 32 - TC.y) <= 4);
+    Math.random = rndReal;
+    CB.gateAt(gi).lock = "closed";
+    CB.gateAt(gi).open = false;
+    const r2 = go(w2, (m) => !!m.visitor.gaveUp);
+    result(!!w2.visitor.gaveUp && r2.t <= (SH.VISITOR_GATE_WAIT_SECONDS + 5) * TICK_RATE && !r2.crossed && w2.visitor.spent === 0 && !CB.gateAt(gi).open, `G a gate the player closed keeps it out: it reached the gate, waited and gave up after ${(r2.t / TICK_RATE).toFixed(0)} s (wait ${SH.VISITOR_GATE_WAIT_SECONDS} s)`);
+    let lastX = w2.x, lastY = w2.y;
+    let t3 = 0;
+    while (mobs.has(w2.id) && t3 < TICK_RATE * 300) { lastX = w2.x; lastY = w2.y; VIS.updateVisitor(w2, 1 / TICK_RATE); CB.updateGates(); state.cycleTick++; t3++; }
+    result(!mobs.has(w2.id) && Math.hypot(lastX - h2.x, lastY - h2.y) <= 48, `G it walked home and only vanished there (last seen ${(Math.hypot(lastX - h2.x, lastY - h2.y) / 32).toFixed(1)} tiles from home)`);
+    state.stock.tools = toolsBeforeG; // the test's own top-up for this section, not a sale
+    for (let y = 0; y < state.WORLD_TILES_Y; y++) state.tiles[tileIndex(wallX, y)] = TileType.Empty;
+    markTileRegistryStale();
+    state.gateTilesDirty = true;
+    CB.updateGates();
+  }
+
   // ---- T ---- the tavern: late visitors take a room, pay at dawn once per night.
   const dayT = Math.floor(state.cycleTick / GAME_DAY_TICKS) * GAME_DAY_TICKS;
   state.cycleTick = dayT + Math.floor(DAY_TICKS * 0.6);

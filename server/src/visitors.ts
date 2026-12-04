@@ -3,16 +3,18 @@
 // sellFromColonyStore: goods leave the stockpile, gold comes in), and walk home, or take a room at one of the clan's
 // taverns for the night (lodging pays gold at each dawn, meals and ale extra) and shop again in the morning.
 // Cheap by design: one decision per clan every VISITOR_DECIDE_SECONDS, a hard cap on visitors, ordinary mob movement
-// (mobs.ts walkMobTo: one path per leg), state changes only on arrival; lodgers are records, not bodies.
+// (one path per leg, the long home <-> colony legs cached per day), state changes only on arrival; lodgers are records.
+// Visitors walk from their home settlement and back as friendly movers: the clan's gates on "auto" open for them
+// (combat.ts friendlyNearGate), a gate the player closed keeps them out (they wait, then go home).
 import { TICK_RATE, TILE_SIZE, TileType, type MobKind } from "@colony/shared/protocol";
 import {
   LODGING_GOLD, LODGING_MAX_NIGHTS, LODGING_ROOMS_PER_LEVEL, MEAL_GOLD, SHOP_DEFAULT_RESERVE, SHOP_ITEM_RESERVE, SHOP_TRADE_BY_TILE,
-  VISITOR_BASE_CAP, VISITOR_BROWSE_SECONDS, VISITOR_BUDGET, VISITOR_BUY_CHANCE, VISITOR_DECIDE_SECONDS, VISITOR_ENTRY_TILES,
+  VISITOR_BASE_CAP, VISITOR_BROWSE_SECONDS, VISITOR_BUDGET, VISITOR_BUY_CHANCE, VISITOR_DECIDE_SECONDS, VISITOR_DETOUR, VISITOR_GATE_WAIT_SECONDS, VISITOR_ROUTE_CACHE_MAX, VISITOR_SPEED, VISITOR_VIEW_TILES,
   VISITOR_FAR_TILES, VISITOR_HARD_CAP, VISITOR_LATE_FRACTION, VISITOR_RANGE_TILES, VISITOR_SPAWN_CHANCE, VISITOR_STORES, VISITOR_TIER_WEIGHT,
   VISITOR_TRADER_CHANCE,
 } from "@colony/shared/shops";
-import type { Mob, SiteState, TownCenter, VisitorState } from "./types.js";
-import { mobs, raidGroups, sites, state } from "./state.js";
+import type { Mob, SiteState, TileCoord, TownCenter } from "./types.js";
+import { mobs, players, raidGroups, sites, state } from "./state.js";
 import { getBuildingLevel, inBounds, isNightNow, ownerAt, tileIndex, dayTicksAt } from "./tiles.js";
 import { tileIndicesOf } from "./chunks.js";
 import { findAdjacentWalkable, isWalkableTile } from "./pathfinding.js";
@@ -20,8 +22,10 @@ import { clanById, clanIdAtIndex, forEachClan, townCentersOfClan, withClan } fro
 import { gameDay, standingTown, tierOf } from "./diplomacy.js";
 import { isDuskNow } from "./structures.js";
 import { spawnGuardian } from "./worldgen.js";
-import { walkMobTo } from "./mobs.js";
 import { despawnMob } from "./tactics.js";
+import { advanceAlongPath, findPath } from "./pathfinding.js";
+import { tileOfPixel } from "./tiles.js";
+import { MOB_KIND_CONFIG } from "./constants.js";
 import { broadcastEvent } from "./net.js";
 import { itemCount, takeItem } from "./progression.js";
 import { noteStoreIncome, sellFromColonyStore, storeShelf } from "./shops.js";
@@ -155,7 +159,20 @@ function decide(clan: number) {
   spawnVisitor(clan, tc, sources);
 }
 
-// One visitor from a weighted source; null when nobody can come (no open store, no source, late without a room).
+// Where a visitor sets out from and comes home to: the home settlement's yard post nearest the colony (its gates sit
+// on the yard posts), else a walkable tile by its keep.
+export function homeTile(s: SiteState, tc: { x: number; y: number }): { x: number; y: number } | null {
+  let best: { x: number; y: number } | null = null;
+  let bd = Infinity;
+  for (const i of s.posts) {
+    const x = i % state.WORLD_TILES_X, y = Math.floor(i / state.WORLD_TILES_X);
+    const d = Math.hypot(x - tc.x, y - tc.y);
+    if (d < bd && isWalkableTile(x, y)) { bd = d; best = { x, y }; }
+  }
+  return best ?? findAdjacentWalkable(s.keepX, s.keepY);
+}
+
+// One visitor from a weighted source; null when nobody can come (no open store, no source, no room for one who needs it).
 export function spawnVisitor(clan: number, tc: TownCenter, sources = sourcesFor(clan, tc), opts: { trader?: boolean } = {}): Mob | null {
   if (!sources.length) return null;
   const stores = openStores(clan);
@@ -163,13 +180,14 @@ export function spawnVisitor(clan: number, tc: TownCenter, sources = sourcesFor(
   let r = Math.random() * sources.reduce((a, b) => a + b.w, 0);
   const src = sources.find((x) => (r -= x.w) < 0) ?? sources[0];
   const late = dayFraction() > VISITOR_LATE_FRACTION;
-  const wantsRoom = late || src.d > VISITOR_FAR_TILES;
-  if (late && !freeTavern(clan)) return null;
-  const len = Math.max(1, src.d);
-  const ex = Math.round(tc.x + ((src.s.keepX - tc.x) / len) * Math.min(VISITOR_ENTRY_TILES, src.d));
-  const ey = Math.round(tc.y + ((src.s.keepY - tc.y) / len) * Math.min(VISITOR_ENTRY_TILES, src.d));
-  const entry = inBounds(ex, ey) && isWalkableTile(ex, ey) ? { x: ex, y: ey } : inBounds(ex, ey) ? findAdjacentWalkable(ex, ey) : null;
-  if (!entry) return null;
+  const home = homeTile(src.s, tc);
+  if (!home) return null;
+  // Can it walk in, shop and walk home by daylight? If not it needs a room (none free: it does not set out).
+  const tripTicks = (2 * src.d * VISITOR_DETOUR * TILE_SIZE) / (MOB_KIND_CONFIG.townFarmer.speed * VISITOR_SPEED) * TICK_RATE + VISITOR_STORES * 15 * TICK_RATE;
+  const daylight = Math.max(0, dayTicksAt() - (state.cycleTick % GAME_DAY_TICKS));
+  const wantsRoom = late || src.d > VISITOR_FAR_TILES || tripTicks > daylight;
+  if (wantsRoom && (late || tripTicks > daylight) && !freeTavern(clan)) return null;
+  const entry = home;
   const trader = opts.trader ?? Math.random() < VISITOR_TRADER_CHANCE;
   const [b0, b1] = trader ? VISITOR_BUDGET.trader : VISITOR_BUDGET.villager;
   const budget = rnd(b0, b1);
@@ -211,11 +229,51 @@ function nextLeg(m: Mob) {
   Object.assign(v, { leg: "out", tavern: undefined, goalX: v.exitX, goalY: v.exitY });
 }
 
-// sim.ts: instead of updateMob for a visitor.
+// Long legs (home <-> the colony) are planned once and kept for the day; short ones (store to store) use the path cache.
+const routes = new Map<string, { day: number; path: TileCoord[] | null }>();
+function routeTo(from: TileCoord, to: TileCoord): TileCoord[] | null {
+  const k = `${tileIndex(from.x, from.y)}>${tileIndex(to.x, to.y)}`;
+  const day = gameDay();
+  const hit = routes.get(k);
+  if (hit && hit.day === day && hit.path) return hit.path.slice();
+  const prev = state.hostileMover;
+  state.hostileMover = false;
+  let path: TileCoord[] | null;
+  try { path = findPath(from, to); } finally { state.hostileMover = prev; }
+  if (path && path.length > 30) {
+    if (routes.size >= VISITOR_ROUTE_CACHE_MAX) routes.clear();
+    routes.set(k, { day, path: path.slice() });
+  }
+  return path;
+}
+
+// Out of every player's sight (a lost visitor may only vanish then).
+function unseen(m: Mob): boolean {
+  for (const p of players.values()) if (!p.dead && Math.hypot(p.x - m.x, p.y - m.y) <= VISITOR_VIEW_TILES * TILE_SIZE) return false;
+  return true;
+}
+
+// A gate that will not let it through (closed by the player): wait a little, then give up and go home.
+function blocked(m: Mob) {
+  const v = m.visitor!;
+  v.blockedSince ??= state.cycleTick;
+  if (state.cycleTick - v.blockedSince < VISITOR_GATE_WAIT_SECONDS * TICK_RATE || v.leg === "out") return;
+  v.blockedSince = undefined;
+  v.gaveUp = true;
+  v.stores = [];
+  v.wantsRoom = false;
+  v.tavern = undefined;
+  Object.assign(v, { leg: "out", goalX: v.exitX, goalY: v.exitY });
+  m.path = [];
+  m.repathCooldown = 0;
+}
+
+// sim.ts: instead of updateMob for a visitor (runs as a friendly mover: gates on "auto" let it through).
 export function updateVisitor(m: Mob, dt: number) {
   const v = m.visitor!;
   const now = state.cycleTick;
-  if (m.hp <= 0 || now - v.bornTick > GAME_DAY_TICKS * 1.5) return leave(m);
+  if (m.hp <= 0) return leave(m);
+  if (now - v.bornTick > GAME_DAY_TICKS * 1.5 && (now % TICK_RATE === 0) && unseen(m)) return leave(m);
   if (v.leg === "browse") {
     if (now < v.untilTick) return;
     shopAt(m, v.stores.shift()!);
@@ -231,8 +289,37 @@ export function updateVisitor(m: Mob, dt: number) {
   if (v.leg === "in" && now % (TICK_RATE / 2) === 0 && (isDuskNow() || isNightNow())) {
     v.stores = [];
     nextLeg(m);
+    m.path = [];
   }
-  walkMobTo(m, v.goalX, v.goalY, m.speed * 0.8, dt);
+  const prev = state.hostileMover;
+  state.hostileMover = false;
+  try {
+    if (m.path.length === 0) {
+      if (m.repathCooldown > 0) { m.repathCooldown--; return; }
+      m.repathCooldown = TICK_RATE;
+      const path = routeTo(tileOfPixel(m.x, m.y), tileOfPixel(v.goalX, v.goalY));
+      if (!path || path.length === 0) return blocked(m);
+      m.path = path;
+    }
+    advanceAlongPath(m, dt, m.speed * VISITOR_SPEED);
+    // The path was dropped in front of a gate that closed on it: wait there, replanning once a second.
+    if (m.path.length === 0 && Math.hypot(v.goalX - m.x, v.goalY - m.y) > TILE_SIZE * 0.9) blocked(m);
+    else v.blockedSince = undefined;
+  } finally {
+    state.hostileMover = prev;
+  }
+}
+
+// Gates (combat.ts friendlyNearGate): a visitor from a settlement at Neutral or better, or a travelling trader, is a
+// friend at the clan's gates.
+export function visitorWelcome(m: Mob): boolean {
+  const v = m.visitor;
+  if (!v || m.hp <= 0) return false;
+  if (v.trader) return true;
+  const s = sites.get(v.from);
+  if (!s || !standingTown(s)) return false;
+  const tier = tierOf(v.clan, s);
+  return tier !== "hostile" && tier !== "wary";
 }
 
 // Buys at one store (runs in the store's clan context): each row on the shelf, a chance by the price setting's speed.
