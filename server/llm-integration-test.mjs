@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';import {spawn} from 'node:child_process';import {mkdtempSync,readFileSync,writeFileSync} from 'node:fs';import {tmpdir} from 'node:os';import path from 'node:path';import WebSocket from 'ws';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));const port=Number(process.env.PORT??31981);assert.notEqual(port,8080);
 let calls=0,delay=180,valid=true,intent='family',requests=[],extra={};
-const stub=createServer(async(req,res)=>{calls++;let raw='';for await(const x of req)raw+=x;await sleep(req.url==='/api/chat'?delay:0);const b=raw?JSON.parse(raw):{};requests.push(b);if(b.stream){if(!valid){res.end('bad JSON\n');return;}for(const t of ['Good ','day.',...(extra.askBack?['\nASK: '+extra.askBack]:[])]){res.write(JSON.stringify({message:{content:t},done:false})+'\n');await sleep(15);}res.end(JSON.stringify({message:{content:''},done:true})+'\n');return;}
+const stub=createServer(async(req,res)=>{calls++;let raw='';for await(const x of req)raw+=x;await sleep(req.url==='/api/chat'?delay:0);const b=raw?JSON.parse(raw):{};requests.push(b);if(b.stream){if(!valid){res.end('bad JSON\n');return;}for(const t of JSON.stringify({line:'Good day.',ask:extra.askBack??''}).match(/.{1,6}/gs)){res.write(JSON.stringify({message:{content:t},done:false})+'\n');await sleep(15);}res.end(JSON.stringify({message:{content:''},done:true})+'\n');return;}
  const value=b.format?.properties?.selfClaims?{selfClaims:extra.selfClaims??[],heroFacts:extra.heroFacts??[]}:b.format?.properties?.intent?{intent}:b.format?.properties?.act?{act:'small_talk',line:'Good day.'}:{line:'Good day.'};res.end(JSON.stringify(req.url==='/api/chat'?{message:{content:valid?JSON.stringify(value):'bad JSON'}}:{done:true}));});
 await new Promise(r=>stub.listen(0,'127.0.0.1',r));const stubPort=stub.address().port;
 const saves=mkdtempSync(path.join(tmpdir(),'sworn-llm-test-'));let log='';
@@ -40,10 +40,10 @@ try{
  await sleep(3050);start=messages.length;send({type:'dialogueText',text:'Tell me about your family.'});
  await wait(()=>messages.slice(start).some(m=>m.dialogue?.thinking));await wait(()=>messages.slice(start).some(m=>m.dialogue&&!m.dialogue.thinking&&m.dialogue.text==='Good day.'));
  // NPC talk v2: one streamed plain-text reply (no classify, no wording pass); facts, persona and the question arrive as data.
- assert(messages.slice(start).some(m=>m.dialogue?.streaming&&m.dialogue.thinking&&/^Good/.test(m.dialogue.text)),'partial text must stream while thinking');
+ assert(messages.slice(start).some(m=>m.dialogue?.streaming&&m.dialogue.thinking&&m.dialogue.text.length>0&&'Good day.'.startsWith(m.dialogue.text)),'partial text must stream while thinking');
  const conv=requests.filter(b=>b.stream),context=JSON.parse(conv.at(-1).messages[1].content);assert.ok(requests.slice(requests.indexOf(conv.at(-1))+1).every(b=>b.format?.properties?.selfClaims),'a reply must not make a wording call; only bookkeeping may follow');
  assert.ok(context.facts.join(' ').length<=3800);assert.ok(context.facts.some(f=>f.includes('season')));assert.ok(context.facts.some(f=>f.includes('work as')));assert.equal(context.playerSaid,undefined);assert.equal(context.heroSays,'Tell me about your family.','converse must receive the actual question as quoted data');
- assert.equal(conv.at(-1).format,undefined);assert.equal(context.you.name,c.name);assert.ok(context.you.persona.favouriteAnimal);
+ assert.deepEqual(Object.keys(conv.at(-1).format.properties),['line','ask']);assert.equal(context.you.name,c.name);assert.ok(context.you.persona.favouriteAnimal);
  // Active conversation can continue past eight lines; keep the real 3-second rate limit.
  for(let i=0;i<8;i++){await sleep(3050);start=messages.length;intent='job';extra=i===5?{askBack:'Where are you from?'}:i===6?{heroFacts:['The hero comes from the coast.'],selfClaims:['I hum while I work.']}:{};send({type:'dialogueText',text:i===7?'Why is that work important?':'What work do you do?'});await wait(()=>messages.slice(start).some(m=>m.dialogue&&!m.dialogue.thinking));assert.ok(!messages.slice(start).some(m=>m.type==='dialogue'&&m.close),'active conversation walked off');}
  const asks=requests.filter(b=>b.stream).slice(-8).map(b=>JSON.parse(b.messages[1].content)),thread=asks.at(-1).memory;

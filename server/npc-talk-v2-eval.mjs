@@ -37,7 +37,7 @@ try{
   transcript.push({npc:npc.name,job:npc.kind,hero:text,reply:line,ms,firstMs,partials,note});console.log(`[first ${firstMs} ms, full ${ms} ms, ${partials} partials] ${npc.name}: ${text}\n   -> ${line}`);
   await sleep(Math.max(0,3100-(Date.now()-start)));
   // The NPC asked something: answer it (the next message is treated as the answer).
-  if(/\?\s*$/.test(line)&&!note.startsWith('answer')){const q=line.toLowerCase();await ask(npc,/where|from|home|grow/.test(q)?"I'm from the Saltway Coast; my mother still mends nets there.":/family|kin|mother|father|wife|children/.test(q)?'My mother and two sisters live by the sea.':/fight|battle|bandit|sword|scar/.test(q)?'I fought off three bandits on the north road last week.':'Mostly I wander the roads and help where I can.','answer to the NPC question');}
+  if(/\?\s*$/.test(line)&&!note.startsWith('answer')){const q=line.toLowerCase();await ask(npc,/favou?rite/.test(q)?'Autumn, for the harvest feasts, and roast apples.':/where|from|home|grow/.test(q)?"I'm from the Saltway Coast; my mother still mends nets there.":/family|kin|mother|father|wife|children/.test(q)?'My mother and two sisters live by the sea.':/fight|battle|bandit|sword|scar/.test(q)?'I fought off three bandits on the north road last week.':'Mostly I wander the roads and help where I can.','answer to the NPC question');}
   return line;
  };
  const ollamaWarm=Date.now()-t0;

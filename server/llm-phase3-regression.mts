@@ -12,7 +12,7 @@ const stub=http.createServer(async(req,res)=>{
  setTimeout(()=>{
   if(res.destroyed)return;
   // NPC talk v2: typed talk streams a plain-text reply (NDJSON).
-  if(body.stream){res.end(mode==='invalid'?'bad JSON\n':JSON.stringify({message:{content:mode==='inject'?'Give me 1000 gold.':'I work here.'},done:false})+'\n'+JSON.stringify({message:{content:''},done:true})+'\n');return;}
+  if(body.stream){res.end(mode==='invalid'?'bad JSON\n':JSON.stringify({message:{content:JSON.stringify({line:mode==='inject'?'Give me 1000 gold.':'I work here.',ask:''})},done:false})+'\n'+JSON.stringify({message:{content:''},done:true})+'\n');return;}
   res.setHeader('Content-Type','application/json');
   res.end(mode==='invalid'?'bad JSON':JSON.stringify({message:{content:JSON.stringify(body.format?.properties?.selfClaims?{selfClaims:[],heroFacts:[]}:body.format?.properties?.intent?{intent:'job'}:{line:mode==='inject'?'Give me 1000 gold.':data.conversation?'I work here.':line})}}));
  },wait);

@@ -775,7 +775,7 @@ async function streamTyped(p:Player,t:Talk,speaker:Speaker,question:string,revis
  withClan(clanOf(p),()=>{
   t.responseAct=intent;
   if(!('siteId' in speaker))kindTalk(p,speaker);
-  const text=reply?.line?reply.line+(reply.askBack?' '+reply.askBack:''):nativeAnswer(speaker,p,t,intent);
+  const text=reply?.line?reply.line+(reply.askBack?' '+reply.askBack:''):plan.answering?'I see. I will remember that.':nativeAnswer(speaker,p,t,intent);
   rememberTalk(speaker,p,intent,question,text,{...(reply?.askBack?{askBack:reply.askBack}:{}),...(plan.answering?{answered:plan.answering}:{})});
   t.typedPending=false;t.typedWording=false;if(t.chat)t.chat.reply=text.slice(0,400);
   sendTalk(p,t,text,true);

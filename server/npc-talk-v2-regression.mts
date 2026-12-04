@@ -17,24 +17,29 @@ const server=createServer(async(req,res)=>{calls++;let raw='';for await(const d 
 await new Promise<void>(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+(server.address() as any).port;
 const persona=makePersona('villager-1');
 const k:Knowledge={name:'Edda',role:'farmer',persona,facts:['Your name is Edda. You work as farmer at Farm Plot.','Hesta lives in this village and works as builder; a good friend of yours.','Rusk Hold is a bandit camp to the north, a short walk away.'],selfClaims:['I keep bees behind the cottage.'],heroFacts:[],recent:[],askedBefore:[],memory:undefined};
-const words=(s:string)=>s.match(/\S+\s*/g)!;
+// A streamed {"line","ask"} reply in small fragments, the way Ollama sends it.
+const words=(line:string,ask='')=>JSON.stringify({line,ask}).match(/.{1,5}/gs)!;
 try{
  // Off mode: no request at all.
  const off=new LlmClient({url,mode:'off'});tokens=words('The barn owl.');assert.equal(await streamReply(k,'Favourite animal?',askPlan(k),()=>{},off),null);assert.equal(calls,0,'Off mode must not call the model');
  // Streaming: partial spoken text arrives while generating; the ASK line is never shown as speech.
  const c=new LlmClient({url,mode:'talk',timeoutMs:50});
- tokens=[...words('The barn owl, I think. It keeps mice from the grain.'),'\n','ASK',': ','Where ','are ','you ','from?'];const partials:string[]=[];const t0=performance.now();let first=0;
+ tokens=words('The barn owl, I think. It keeps mice from the grain.','Where are you from?');const partials:string[]=[];const t0=performance.now();let first=0;
  const r=await streamReply(k,'What is your favourite animal?',{ask:true,asked:[]},s=>{if(!first)first=performance.now()-t0;partials.push(s);},c);
  assert.equal(calls,1);assert.ok(partials.length>=5,'partials streamed: '+partials.length);assert.ok(first<200,'first words before the reply completes ('+Math.round(first)+' ms)');
- assert.ok(partials.every(x=>!/ASK|Where/.test(x)),'the ask line never shows as speech');assert.ok(partials.every((x,i)=>i===0||x.length>=partials[i-1].length),'partials grow');
+ assert.ok(partials.every(x=>!/Where|"|ask/.test(x)),'only the decoded line shows as speech');assert.ok(partials.every((x,i)=>i===0||x.length>=partials[i-1].length),'partials grow');
  assert.equal(r!.line,'The barn owl, I think. It keeps mice from the grain.');assert.equal(r!.askBack,'Where are you from?');
- const body=bodies.at(-1);assert.equal(body.stream,true);assert.equal(body.format,undefined,'plain text, no JSON schema');assert.equal(body.options.num_ctx,NUM_CTX);assert.equal(body.options.num_ctx,4096);assert.equal(body.think,false);
+ const body=bodies.at(-1);assert.equal(body.stream,true);assert.deepEqual(Object.keys(body.format.properties),['line','ask'],'the line is the first field');assert.equal(body.options.num_ctx,NUM_CTX);assert.equal(body.options.num_ctx,4096);assert.equal(body.think,false);
  const data=JSON.parse(body.messages[1].content);assert.equal(data.heroSays,'What is your favourite animal?');assert.equal(data.you.persona.favouriteAnimal,persona.animal);assert.equal(data.askTheHero,true);
  await c.preload();assert.equal(bodies.at(-1).options.num_ctx,4096,'preload must use the same num_ctx');
- assert.equal(spokenPart('Aye, the owl.\nAS'),'Aye, the owl.');assert.equal(spokenPart('Aye, the owl. AS'),'Aye, the owl.');assert.equal(spokenPart('"Aye. ASK: why?'),'Aye.');
+ assert.equal(spokenPart('{"line":"Aye, the owl.","as'),'Aye, the owl.');assert.equal(spokenPart('{"line": "Aye \\'),'Aye');assert.equal(spokenPart('{"line":"Say \\"aye\\" t'),'Say "aye" t');assert.equal(spokenPart('{"li'),'');
  // Ask-back rules: only when allowed, never a repeat, never in the line when not allowed.
  tokens=words('Owls are lovely. Do you like owls?');assert.deepEqual(await streamReply(k,'Hi',{ask:false,asked:[]},()=>{},c),{line:'Owls are lovely.'},'a question is dropped when asking is not allowed');
- tokens=words('Owls are lovely.\nASK: Where did you grow up, friend?');assert.deepEqual(await streamReply(k,'Hi',{ask:true,asked:['Where did you grow up?']},()=>{},c),{line:'Owls are lovely.'},'a repeated question is dropped');
+ tokens=words('Owls are lovely.','Where did you grow up, friend?');assert.deepEqual(await streamReply(k,'Hi',{ask:true,asked:['Where did you grow up?']},()=>{},c),{line:'Owls are lovely.'},'a repeated question is dropped');
+ tokens=words("Hello, I'm Edda. What's your name? Well met.","What's your name?");assert.equal((await streamReply(k,'Hi',{ask:true,asked:[]},()=>{},c))!.askBack,undefined,'no second question when the line asks one');
+ tokens=words('Quiet, mostly.',"What's been happening with you lately?");assert.equal((await streamReply(k,"What's been happening lately?",{ask:true,asked:[]},()=>{},c))!.askBack,undefined,'the hero\'s question is not handed back');
+ tokens=words('Aye.','What did you think of the hero?');assert.equal((await streamReply(k,'Hm',{ask:true,asked:[]},()=>{},c))!.askBack,undefined,'no third-person hero question');
+ tokens=words('Aye.','Do you have any children?');assert.equal((await streamReply(k,'Hm',{ask:true,asked:['Where did you grow up?']},()=>{},c))!.askBack,'Do you have any children?');
  assert.ok(similarQuestion('Where did you grow up?','Where did you grow up, friend?'));assert.ok(!similarQuestion('Where did you grow up?','Do you have any children?'));
  const answering={...k,askedHero:'Where did you grow up?',askedBefore:['Where did you grow up?']};const ap=askPlan(answering);
  assert.equal(ap.ask,false,'the answering turn never asks');assert.equal(ap.answering,'Where did you grow up?');assert.equal(replyPayload(answering,'By the sea.',ap).heroIsAnswering,'Where did you grow up?');
@@ -44,7 +49,7 @@ try{
  for(const bad of ['Bertram the tanner told me so.','I heard it from old Bertram at the mill.','There are 40 bandits at the camp.','I will give you my sword for that.']){tokens=words(bad);let seen='';const g=await streamReply(k,'Tell me',{ask:false,asked:[]},s=>seen=s,c);assert.deepEqual(g,{line:null},bad);assert.ok(seen.length>0,'the rejected line had been streamed');}
  assert.ok(c.stats().guardRejected>=4);
  tokens=words('Honestly, Hesta is my dearest friend. Rusk Hold frightens us both.');assert.equal((await streamReply(k,'Do you know Hesta?',{ask:false,asked:[]},()=>{},c))!.line,'Honestly, Hesta is my dearest friend. Rusk Hold frightens us both.');
- tokens=Array.from({length:300},()=>'word ');assert.equal(await streamReply(k,'Talk',{ask:false,asked:[]},()=>{},c),null,'over-long stream is cut off');
+ tokens=words('word '.repeat(300));assert.equal(await streamReply(k,'Talk',{ask:false,asked:[]},()=>{},c),null,'over-long stream is cut off');
  const stop=new LlmClient({url,mode:'talk',timeoutMs:5000});tokens=words('One two three four five six seven eight nine ten.');gap=40;const stopping=streamReply(k,'x',{ask:false,asked:[]},()=>{},stop);await sleep(120);stop.setMode('off');assert.equal(await stopping,null,'Off mid-stream drops the reply');
  assert.equal(guardSpeech('Line one. Line two. Line three. Line four. Line five.','',{maxWords:60,maxChars:360,maxSentences:4}),null,'too many sentences');
  // Bookkeeping: guarded, low priority, cancelled by a new reply, skipped when superseded.
@@ -85,5 +90,5 @@ try{
  assert.ok(LORE.length>=50&&LORE.length<=90,'lore pack size '+LORE.length);assert.equal(new Set(LORE.map(l=>l.id)).size,LORE.length);
  for(const l of LORE){assert.ok(l.text.split(/\s+/).length<=60,l.id+' over 60 words');assert.ok(['all','devout','soldier','learned'].includes(l.knownBy));for(const n of l.names)assert.ok(l.text.includes(n.split(' ')[0].replace(/'s$/,'')),l.id+' name '+n+' not in text');}
  const secret=/Wystan|Edmund|Isolde|Haelred|Agnes|Cora\b|Deepmere|Wound That Answered|Aldemar|Black Ledger|Masked Taint|Long Fade|wedding|Grieve|Seed\b/;for(const l of LORE)assert.ok(!secret.test(l.text),l.id+' leaks Book One plot');
- console.log('PASS NPC talk v2: streamed partials (ask line hidden), plain-text reply, num_ctx parity, ask-back rules (allowed / answering / no repeat / 1 in 3), guards replace streamed text, stream size cap, Off mid-stream, bookkeeping guarded + cancelled by a reply + skipped when superseded, code intents, memory bounds, persona, lore pack');
+ console.log('PASS NPC talk v2: streamed partials (decoded line only), line-first JSON reply, num_ctx parity, ask-back rules (allowed / answering / no repeat / 1 in 3), guards replace streamed text, stream size cap, Off mid-stream, bookkeeping guarded + cancelled by a reply + skipped when superseded, code intents, memory bounds, persona, lore pack');
 }finally{server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));}

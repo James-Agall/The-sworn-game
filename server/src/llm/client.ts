@@ -1,6 +1,6 @@
 // Local language only: no model response is executable or allowed to mutate game state.
 export type LlmMode = 'off' | 'talk';
-// reply: NPC talk v2's streamed typed-talk line (plain text, first priority; it cancels a running talk / extract job).
+// reply: NPC talk v2's streamed typed-talk line (first priority; it cancels a running talk / extract job).
 // extract: the low-priority bookkeeping after a reply (skipped once `current` turns false).
 export type JobKind = 'talk' | 'classify' | 'reply' | 'extract' | 'preload' | 'ping';
 // Streamed replies: at most this much text, and this many bytes of NDJSON envelopes.
@@ -33,9 +33,10 @@ export class LlmClient {
   async json<T>(kind:'talk'|'classify'|'extract',system:string,data:unknown,schema:unknown,validate:(v:unknown)=>v is T,o:{timeoutMs?:number;numPredict?:number;temperature?:number;current?:()=>boolean}={}):Promise<T|null>{
     return this.enqueue(kind,{model:this.model,stream:false,think:false,keep_alive:'30m',format:schema,options:{num_ctx:NUM_CTX,num_predict:o.numPredict??120,temperature:o.temperature??(kind==='classify'?0:.55)},messages:[{role:'system',content:system},{role:'user',content:JSON.stringify(data)}]},validate,o.timeoutMs,{current:o.current});
   }
-  // Plain-text reply streamed as it generates: onDelta gets the whole text so far; resolves with the full text.
-  async streamText(system:string,data:unknown,onDelta:(text:string)=>void,o:{timeoutMs?:number;numPredict?:number;temperature?:number}={}):Promise<string|null>{
-    return this.enqueue('reply',{model:this.model,stream:true,think:false,keep_alive:'30m',options:{num_ctx:NUM_CTX,num_predict:o.numPredict??120,temperature:o.temperature??.6},messages:[{role:'system',content:system},{role:'user',content:JSON.stringify(data)}]},v=>typeof v==='string'&&v.trim().length>0,o.timeoutMs,{onDelta});
+  // A reply streamed as it generates: onDelta gets the whole raw text so far; resolves with the full raw text. With a
+  // JSON schema (`format`) qwen3 answers directly; as free text it writes its reasoning out loud even with think:false.
+  async streamText(system:string,data:unknown,onDelta:(text:string)=>void,o:{timeoutMs?:number;numPredict?:number;temperature?:number;format?:unknown}={}):Promise<string|null>{
+    return this.enqueue('reply',{model:this.model,stream:true,think:false,keep_alive:'30m',...(o.format?{format:o.format}:{}),options:{num_ctx:NUM_CTX,num_predict:o.numPredict??120,temperature:o.temperature??.6},messages:[{role:'system',content:system},{role:'user',content:JSON.stringify(data)}]},v=>typeof v==='string'&&v.trim().length>0,o.timeoutMs,{onDelta});
   }
   private cancel(j:Job){if(j.settled)return;j.cancelled=true;this.counters.cancelled++;this.finish(j,null);j.controller.abort();}
   private finish(j:Job,value:unknown){if(j.settled)return;j.settled=true;clearTimeout(j.timer);this.queue=this.queue.filter(x=>x!==j);j.resolve(value);}
