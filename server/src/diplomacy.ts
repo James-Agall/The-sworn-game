@@ -19,6 +19,7 @@ import { clanById, withClan } from "./clans.js";
 import { broadcastEvent } from "./net.js";
 import { endVassalage, tryVassalise } from "./vassals.js";
 import { kinBond } from "./family.js";
+import { settlementDawnOutput } from "./shops.js";
 
 export function gameDay(): number {
   return Math.floor(state.cycleTick / (DAY_TICKS + NIGHT_TICKS));
@@ -134,7 +135,8 @@ export function noteCampCleared(h: HearthState, attackerKey?: string) {
   }
 }
 
-// sim.ts at dawn: every standing settlement produces its daily goods and uses up some of the rest; every
+// sim.ts at dawn: every standing settlement produces its daily goods (worker shops: less after a raid, crops less in
+// winter, crafted goods only from inputs; shops.ts settlementDawnOutput) and uses up some of the rest; every
 // clan's relation drifts 1 toward neutral when it has gained nothing for RELATION_IDLE_DAYS.
 export function settlementsDawn() {
   const day = gameDay();
@@ -143,8 +145,9 @@ export function settlementsDawn() {
     const made = SETTLEMENT_PRODUCTION[s.template] ?? {};
     for (const good of TRADE_GOODS) {
       const have = s.stock[good] ?? 0;
-      const add = made[good] ?? 0;
-      s.stock[good] = add > 0 ? Math.min(SETTLEMENT_STOCK_CAP, have + add) : Math.floor(have * (1 - SETTLEMENT_CONSUME_FRACTION));
+      const planned = made[good] ?? 0;
+      const add = settlementDawnOutput(s, good, planned);
+      s.stock[good] = planned > 0 ? Math.min(SETTLEMENT_STOCK_CAP, (s.stock[good] ?? 0) + add) : Math.floor(have * (1 - SETTLEMENT_CONSUME_FRACTION));
     }
     s.stock.gold = Math.min(SETTLEMENT_GOLD_CAP, (s.stock.gold ?? 0) + (made.gold ?? 0));
     for (const clan of clans) {
@@ -159,12 +162,12 @@ export function settlementsDawn() {
 }
 
 // Family: kin by a diplomatic marriage (family.ts kinBond) trade at vassal (family) prices unless relations soured.
-function priceTierOf(clanId: number, s: SiteState): RelationTier {
+export function priceTierOf(clanId: number, s: SiteState): RelationTier {
   const t = tierOf(clanId, s);
   return t !== "hostile" && t !== "wary" && kinBond(s, clanId) ? "vassal" : t;
 }
 
-function discountOf(tier: RelationTier): number {
+export function discountOf(tier: RelationTier): number {
   return tier === "vassal" || tier === "allied" || tier === "friendly" ? TRADE_TIER_DISCOUNT[tier] : TRADE_TIER_DISCOUNT.neutral;
 }
 

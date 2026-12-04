@@ -1,4 +1,5 @@
 import { withSeeds } from "./cooking.js";
+import { colonyStoreAt, colonyStoreLine } from "./shops.js";
 import { churchReviveInfo } from "./followers.js";
 import { noteVillageChurchBuilt } from "./village.js";
 import { FORT_BUILDABLE, FORT_GATES, isFortification, isFortPart, isLargeGate, isWideBridge, fortPartner, fortAnchor, rampartTransition } from "@colony/shared/fortifications";
@@ -1774,7 +1775,10 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
 
   // Gap closure G3: the building's work posts (assign / unassign workers by hand).
   const posts = forPlayer ? buildingPostsInfo(forPlayer.clan ?? 0, tx, ty) : undefined;
+  // Worker shops (shops.ts): a workplace is its keeper's store (no buyers until visitors come).
+  const store = colonyStoreAt(tx, ty);
   return {
+    ...(store ? { store } : {}),
     ...(roomInfo ? { room: roomInfo } : {}),
     ...(posts ? { posts } : {}),
     ...(forPlayer&&t===TileType.CityWatch?{watch:watchInfoFor(forPlayer,tx,ty)}:{}),
@@ -1785,7 +1789,7 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
     hp: hpState ? Math.ceil(hpState.hp) : null,
     maxHp: hpState ? hpState.max : null,
     staffing,
-    bonuses,
+    bonuses: store ? [...bonuses, colonyStoreLine(store)] : bonuses,
     upgrade,
     construction: site ? Math.min(1, site.progress / site.totalTicks) : null,
     repair,

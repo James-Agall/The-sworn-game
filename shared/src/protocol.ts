@@ -1366,6 +1366,16 @@ export interface BuildingInfo {
     // Hero's garden (shared/src/cooking.ts): rare seeds the traders sell (gold each; message buySeed).
     seeds?: { item: ItemId; label: string; price: number }[];
   };
+  // Worker shops (shared/src/shops.ts): one of the clan's own workplaces is its keeper's store. The shelf is the
+  // stockpile above SHOP_OWN_RESERVE of the trade's goods; buyers = 0 until visitors come (phase B).
+  store?: {
+    trade: string;
+    label: string;
+    keeper: string | null;
+    shelf: { good: TradeGood; qty: number; price: number }[];
+    buys: TradeGood[];
+    buyers: number;
+  };
   // Forts phase E: a Trading Post: its wagon, escort roster, trip status, auto-send and the destinations
   // (cached route length / danger band / expected gold; ok false -> reason).
   tradingPost?: {

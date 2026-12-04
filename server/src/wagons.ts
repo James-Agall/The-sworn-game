@@ -6,6 +6,7 @@
 // with gold and goods. One route per trip (findPath + one detour round known hazards, scored by danger); the
 // escort follows it as one order group (orders.ts follow). Nights: it camps where it is. Loss: the cargo is
 // gone, the destination relation drops, a replacement is bought after a day at a dawn / dusk window.
+import { ownPeopleSale } from "./shops.js";
 import { TICK_RATE, TILE_SIZE, TRADE_GOODS, TileType, type BuildingInfo, type DangerBand, type TradeGood, type WagonSnapshot } from "@colony/shared/protocol";
 import type { Colonist, ResourceKey, SiteState, TileCoord, TradingPostState } from "./types.js";
 import {
@@ -403,9 +404,9 @@ function completeTrade(w: Colonist, post: TradingPostState) {
   let sold: Partial<Record<ResourceKey, number>> = {};
   let relation = 0;
   if (wg.dest.startsWith("t:")) {
-    gold = Math.floor(wg.value * WAGON_INTERNAL_VALUE * f);
+    // Worker shops decision 4: own people use the goods up and pay gold; nothing is stocked anywhere (shops.ts).
     sold = { ...wg.cargo };
-    wg.cargo = {};
+    gold = ownPeopleSale(wg.cargo, wg.value, f);
     internalDay.set(wg.dest, gameDay());
   } else {
     const s = sites.get(wg.dest.slice(2));

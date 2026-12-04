@@ -594,6 +594,19 @@ export interface SiteDiplo {
   // each may ask this clan again.
   favour?: Partial<Record<"trader" | "priest" | "smith" | "captain", number>>;
   roleNext?: Partial<Record<"trader" | "priest" | "smith" | "captain", number>>;
+  // Worker shops (server/src/shops.ts): per keeper (by name) this clan's standing with that person.
+  shops?: Record<string, ShopTally>;
+}
+// One keeper's book with one clan: opinion 0-100 (kept), today's units bought / sold and opinion gained (reset on a new
+// day), the day each ware was last bought and the special period each special was bought in.
+export interface ShopTally {
+  opinion: number;
+  day: number;
+  bought: Partial<Record<ResourceKey, number>>;
+  sold: Partial<Record<ResourceKey, number>>;
+  gain: number;
+  wares: Record<string, number>;
+  specials: Record<string, number>;
 }
 export interface SiteDeeds {
   defended: number;

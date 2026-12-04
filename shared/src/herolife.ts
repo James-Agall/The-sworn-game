@@ -15,12 +15,14 @@ import { ROLE_PERKS } from "./namedRoles.js";
 
 // ---- pack (carried goods) ----
 // cotton (Stardew phase 5a): hemp fibre the hero harvests (the stock's cotton when deposited).
-export type PackGood = "wood" | "rock" | "iron" | "grain" | "meat" | "fruit" | "fish" | "cotton";
-export const PACK_GOODS: PackGood[] = ["wood", "rock", "iron", "grain", "meat", "fruit", "fish", "cotton"];
+// Worker shops (shared/src/shops.ts): wool, cloth and tools bought from a worker ride in the pack too.
+export type PackGood = "wood" | "rock" | "iron" | "grain" | "meat" | "fruit" | "fish" | "cotton" | "wool" | "clothes" | "tools";
+export const PACK_GOODS: PackGood[] = ["wood", "rock", "iron", "grain", "meat", "fruit", "fish", "cotton", "wool", "clothes", "tools"];
 export const PACK_LABEL: Record<PackGood, string> = {
   wood: "Wood", rock: "Stone", iron: "Iron ore", grain: "Grain", meat: "Meat", fruit: "Fruit", fish: "Fish", cotton: "Hemp fibre",
+  wool: "Wool", clothes: "Cloth", tools: "Tools",
 };
-export const PACK_WEIGHT: Record<PackGood, number> = { wood: 1, rock: 2, iron: 2, grain: 0.5, meat: 0.5, fruit: 0.5, fish: 0.5, cotton: 0.5 };
+export const PACK_WEIGHT: Record<PackGood, number> = { wood: 1, rock: 2, iron: 2, grain: 0.5, meat: 0.5, fruit: 0.5, fish: 0.5, cotton: 0.5, wool: 0.5, clothes: 0.5, tools: 1 };
 // Carry capacity (weight units). Over half full the hero slows down, to x0.75 when full; full = no more gathering.
 export const PACK_CAP = 40;
 // Food value of one unit eaten from the pack (needs are 0-100).
@@ -210,7 +212,9 @@ export type DialogueAction =
   // Innkeeper: buy a rumour (gold, reveals a place) / rest at the inn (gold).
   | "innRumour" | "innRest"
   // Named roles: this person's own quests, their favour (once a day, after a service), the Elder's "who's who".
-  | "roleWork" | "rolePerk" | "whoswho";
+  | "roleWork" | "rolePerk" | "whoswho"
+  // Worker shops (shared/src/shops.ts): open a worker's store, buy / sell a good, buy a ware or special.
+  | "shop" | "shopBuy" | "shopSell" | "shopOffer";
 export interface DialogueChoiceDef {
   label: string;
   next?: string;
