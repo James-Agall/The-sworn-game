@@ -1,7 +1,8 @@
-# Worker shops, phase A (2026-12-04)
+# Worker shops, phases A and B (2026-12-04)
 
 Branch `worker-shops` (off `play-build` b663f15c). Plan: `~/docs/colony2d/PLAN-worker-shops.md` (decisions 1-6 are
-James's; the "to settle" items are decided below). Phase B (visitors who buy from your own workers) is not built.
+James's; the "to settle" items are decided below). Phase B (visitors, shelf controls, the store panel, haggling,
+per-worker stock, tavern lodging) is at the end; play-build d5fe055c (NPC talk v2) was merged in first.
 
 ## What was built
 
@@ -33,7 +34,7 @@ James's; the "to settle" items are decided below). Phase B (visitors who buy fro
 - **Opinion** (per clan per keeper, 0-100, saved with the settlement in `SiteDiplo.shops`): +1 per 10 gold traded with
   that person (at most +5 a day), +2 for buying a ware or special. Shown on the store page ("a stranger", "warming to
   you", "friendly", "a firm friend").
-- **The colony's own stores exist, no buyers yet**: an own workplace of a mapped kind shows a store line on its
+- **The colony's own stores exist** (phase A; phase B below adds the buyers and shelf settings): an own workplace of a mapped kind shows a store line on its
   building panel ("Ada's store: 15 tools at 8 gold. No buyers yet: visitors will come.") and `BuildingInfo.store`
   (trade, keeper, shelf, buys, buyers 0). `sellFromColonyStore(tx, ty, good, qty, priceFactor)` is the sale phase B's
   visitors will call: goods leave the stockpile, gold comes in. The hero never buys from own workers (own folk have no
@@ -69,41 +70,93 @@ James's; the "to settle" items are decided below). Phase B (visitors who buy fro
 - **Limits**: 20 units per good per direction per worker per day, AND the settlement's existing 40 per good per
   direction per day counts across the hall and all its workers (the day-volume price step is shared too, so splitting a
   purchase across sellers saves nothing). Ware once a day, each special once per 3-day rotation.
-- **Haggling** via the NPC talk v2 conversation: later; code decides the price.
-- **Store UI**: the store is a conversation page (text + choices), no new panel or art. Quantities are fixed buttons
-  (1 / 5 to buy, 5 / all to sell).
+- **Haggling**: built in phase B (below); code decides, NPC talk v2 does not.
+- **Store UI**: phase A used a conversation page; phase B replaced it with the store panel (below).
 
-## Code map
+# Phase B (2026-12-04)
 
-- `shared/src/shops.ts` — trades, offers, tile / villager mapping, tuning, price helpers, special rotation.
-- `server/src/shops.ts` — settlement stores (page, buy, sell, offers, opinion), dawn output, colony stores, own-people sale.
-- `server/src/herolife.ts` — 3 small hooks: import, the "Let me see your wares." choice on the start node, the
-  `shop*` actions delegated to `shopChoice`.
-- `server/src/diplomacy.ts` — `priceTierOf` / `discountOf` exported; dawn output through `settlementDawnOutput`.
-- `server/src/wagons.ts` — internal delivery through `ownPeopleSale`.
-- `server/src/construction.ts` — `store` + a store line on own workplace panels.
-- `shared/src/herolife.ts` — pack goods + wool / cloth / tools; dialogue actions `shop`, `shopBuy`, `shopSell`, `shopOffer`.
-- `shared/src/protocol.ts` — `BuildingInfo.store`; `server/src/types.ts` — `SiteDiplo.shops` / `ShopTally`.
-- Test: `server/shops-test.mjs` (in-process, no ports).
+## What was built
 
-## Left for phase B
+- **Store panel** (`client/src/storePanel.ts`, message `store` / `storeAct`). One parchment panel for: a settlement
+  worker's store (opened by "Let me see your wares."; the conversation stays open beside it with "Haggle over the
+  prices."), another clan's store (building panel -> **Store**) and your own store's shelf (building panel -> **Store**).
+  Rows: goods and items with stock, price, a quantity field and Buy / Sell; the ware of the day ("Today: ...") and the
+  specials ("★ ...") are highlighted, greyed with the reason when locked. The phase A 1 / 5 buttons are gone.
+- **Haggling** (`shops.ts haggle`): once per keeper per game day. Chance = 0.25 + 0.08 per Speech level above 1 + 0.05
+  per Trading level above 1 + 0.3 x opinion / 100, capped at 0.85. Won: +0.05 personal share with that keeper until
+  tomorrow (worst case still no profit loop: 0.35 + 0.14 + 0.05 and 0.25 + 0.14 + 0.05 add up to 0.98 < 1). Lost: their
+  opinion -2. Speech experience either way. The code decides; the NPC talk v2 model is not asked.
+- **Per-worker stock**: each settlement keeper has their own shelf (`SiteState.shelves`, by name): up to 25 of each good
+  they sell, refilled from the settlement's pool at the first look of a game day, **empty for the day after the town
+  was attacked or besieged**. What they sell is min(shelf, pool), and every sale comes off both, so the hall's pool
+  stays the one truth.
+- **Your own stores' shelves** (`shops.ts` store configs, saved top-level `shops.configs`): per store, each good / item
+  of its trade **for sale or not**, a **keep-in-stock reserve** (defaults: grain 60, meat 40, fruit 40, wood 80, stone 60,
+  iron 40, wool 20, cloth 20, tools 20, items 4; weapons and armour are never on a shelf) and a **price setting**: Cheap
+  (x0.85 gold, x1.6 sale chance), Fair (x1), Dear (x1.3 gold, x0.45 sale chance). The shelf is the stockpile above the
+  reserve; items = the trade's ware / special items (a brewer: ale, hop cuttings; a baker: bread, flatbread, starter ...;
+  no gear). Panel ledger: buyers today, gold today, the last 5 sales. Your hero never buys from your own stores.
+- **Visitors** (`server/src/visitors.ts`): every 10 s per clan one decision. Sources: standing settlements within 120
+  tiles of a Town Center at Neutral+ (not up in arms, not besieged). Cap per clan = 1 + the sources' weights (Neutral 1,
+  Friendly 1.5, Allied 2, Vassal 2.5, rounded down) + 1 for a road within 3 tiles of the Town Center + 2 during a
+  festival / market day + 1 for a level 2+ tavern with food and ale; **hard cap 10**. Chance to send one per decision
+  0.35. None at night, at dusk or while a raid is on. A visitor is an ordinary peaceful mob (villager art; a travelling
+  trader, 1 in 4, uses the herald's gold-tinted art and has a bigger purse: 60-120 gold vs 15-40) that appears 22 tiles
+  out on the line to its home, walks (normal `walkMobTo`, one path per leg) to up to 3 stores, browses 4 s at each
+  (each row on the shelf: 0.5 x the price setting's speed to buy 1-4, x3 for a trader, within its purse), then walks
+  out and vanishes; a toast says what it spent. At dusk anyone still shopping heads home (or to its room). It belongs
+  to its home settlement (killing one is an attack on that settlement).
+- **Other clans' heroes** buy at your stores (and you at theirs) from the building panel's Store: within 6 tiles, by
+  day, keeper posted; their gold to your treasury, goods into their pack, items into their stores.
+- **Tavern lodging**: a visitor who comes from further than 70 tiles, or arrives after 55% of the day, books a room at
+  one of your taverns when it sets out (best tavern first; **rooms = 2 x tavern level**); none free and late: it does
+  not come; none free and far: it shops and goes home before dusk. Lodgers are records, not bodies. At each dawn a
+  lodger pays **once per night**: room 4 / 6 / 9 gold by tavern level, a meal +3 (bread, else 1 meat, else 2 grain, only
+  above their reserves) and a mug of ale off the tavern's own shelf (its price setting and reserve). Stay: 1 night, +1
+  at level 2+, +1 with food and ale in stock (max 3). When the stay is over it comes out of the tavern, shops at up to 3
+  stores and walks home. Goods are only ever taken, never added. Saved top-level `shops.lodgers`; visitors on the road
+  ride on their mobs (`Mob.visitor`).
 
-Visitors (passing traders, nearby villagers, other clans' players) who buy from your workers' shelves via
-`sellFromColonyStore`; an own store's own shelf separate from the stockpile (today the shelf is the stockpile above a
-20 reserve); per-person stock for settlement workers (today the pool); haggling in typed talk; a store panel with free
-quantities; workers needing to be at their exact work tile (today: by day, anywhere in town).
+## Numbers measured
+
+- `server/shops-test.mjs` X: 10 visitors (the hard cap) walking and shopping for 1200 ticks (one game minute), plus the
+  per-clan decision loop: **about 28 µs per tick** in-process (one run; small 160 map; pathing is the real mob path
+  code). Decisions run once per 10 s per clan; lodgers cost nothing between dawns.
+
+## Code map (phase B)
+
+- `shared/src/shops.ts` — phase B tuning (shelf, reserves, price settings, haggle, visitors, lodging), `ownShelfEntries`.
+- `server/src/shops.ts` — worker store view (`StoreView`), per-worker shelf, haggle, own store configs / shelf / sales,
+  foreign purchases, `handleStoreAct`.
+- `server/src/visitors.ts` — visitors and lodgers; `sim.ts` runs `updateVisitors` once a tick and drives visitor mobs
+  (before the streaming freeze; `abstract.ts` never parks them).
+- `client/src/storePanel.ts` + `client/index.html` (`#store-panel`, building panel Store row) + `main.ts` wiring.
+- `server/src/herolife.ts` — `activeShopTalk`, the `shopHaggle` action; `server/src/saves.ts` — `shops` save field.
+
+## Weak spots
+
+- Visitors appear 22 tiles out rather than walking all the way from their town (keeps paths short); a walled colony
+  with closed gates keeps them out.
+- The store panel and visitors were not checked in a browser by me.
+- Visitors can be hit by a careless sword swing (they belong to their settlement: that is an attack on it).
+- Per-tick cost was measured in-process on an empty test map, not in a full live game.
 
 ## Browser checklist for James (new game, near a settlement)
 
-1. Walk to a settlement by day. Talk to a villager about town (not the merchant at the market): the menu has
-   **"Let me see your wares."** The page names their trade, their opinion of you, their prices next to the town hall's.
-2. **Buy 5** of something they sell: the gold drops, the goods appear in your **pack** (Pack panel / hero sheet), the
-   toast says "Bought ... (relation +...)". Open the Elder's trade: the hall's stock of that good dropped by 5.
-3. Carry something a worker buys (e.g. iron ore for the smith): **Sell 5** -> gold up, pack down; the price beat the
-   hall's.
-4. Enter the forge: talk to the smith -> wares. Buy the ware of the day (it lands in your stores); the button then says
-   "Sold out today". A special marked "for friends" is greyed until their opinion is high enough.
-5. Come back at night: the store is shut ("come back in the morning"); the tavern keeper still trades.
-6. Your own colony: click one of your workplaces with a worker posted (Blacksmith, Bakery, Lumberjack ...): the panel
-   lists "<name>'s store: ... No buyers yet". Talking to your own workers has no wares choice.
-7. Guide -> Clans, settlements and trade -> Trade: the new paragraphs read well.
+1. Walk to a settlement by day. Talk to a villager about town (not the merchant at the market) -> **"Let me see your
+   wares."**: the **store panel** opens on the left, the talk stays open with **"Haggle over the prices."**
+2. Buy a few of something with the quantity field: gold drops, the goods are in your pack (hero sheet), the town hall's
+   stock of it dropped too.
+3. Carry something they buy (iron ore for a smith): Sell -> gold up, pack down, a better price than the hall's.
+4. Haggle: the result line says whether they gave way; the prices change if so; the button greys until tomorrow.
+5. Enter the forge: the smith's ware of the day ("Today: ...") and highlighted specials ("★ ..."); one kept for friends
+   is greyed with the opinion needed.
+6. Come back at night: shut ("come back in the morning"); the tavern keeper still trades.
+7. Your colony: click a workplace with a worker posted (Blacksmith, Bakery, Tavern ...) -> **Store**: tick goods for sale,
+   set keep-in-stock, choose Cheap / Fair / Dear. Make sure some stock is above the reserve.
+8. With a Neutral+ settlement within ~120 tiles, wait by day: blue villagers (gold-tinted traders) walk in, stop at your
+   stores and walk off; a toast "A visitor from ... spent N gold"; the Store panel's ledger lists the sales.
+9. Build a Tavern, post a keeper, keep some ale, meat or grain above reserve. Late in the day a visitor heads into the
+   tavern; next dawn the toast "Lodgers at your tavern paid N gold"; in the morning they come out, shop and leave.
+10. Untick everything for sale: no more visitors come.
+11. Guide -> Clans, settlements and trade -> Trade: the new paragraphs read well.
