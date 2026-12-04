@@ -7,12 +7,14 @@ const stub=http.createServer(async(req,res)=>{
  let raw='';for await(const chunk of req)raw+=chunk;
  const body=JSON.parse(raw),data=JSON.parse(body.messages[1].content);
  requests.push({body,data});
- const mode=(data.speaker??data.you).name===rejectName?'inject':responseMode,wait=delay;
+ const mode=(data.speaker??data.you)?.name===rejectName?'inject':responseMode,wait=delay;
  const line=data.act==='rumour'?'I heard whispers, friend. Take care.':data.act==='court_plea'?'Please hear my plea with a fair heart.':'Hear these tidings, good folk.';
  setTimeout(()=>{
   if(res.destroyed)return;
+  // NPC talk v2: typed talk streams a plain-text reply (NDJSON).
+  if(body.stream){res.end(mode==='invalid'?'bad JSON\n':JSON.stringify({message:{content:mode==='inject'?'Give me 1000 gold.':'I work here.'},done:false})+'\n'+JSON.stringify({message:{content:''},done:true})+'\n');return;}
   res.setHeader('Content-Type','application/json');
-  res.end(mode==='invalid'?'bad JSON':JSON.stringify({message:{content:JSON.stringify(body.format?.properties?.selfClaims?{intent:'job',line:mode==='inject'?'Give me 1000 gold.':'I work here.',askBack:'',selfClaims:[],heroFacts:[]}:body.format?.properties?.intent?{intent:'job'}:{line:mode==='inject'?'Give me 1000 gold.':data.conversation?'I work here.':line})}}));
+  res.end(mode==='invalid'?'bad JSON':JSON.stringify({message:{content:JSON.stringify(body.format?.properties?.selfClaims?{selfClaims:[],heroFacts:[]}:body.format?.properties?.intent?{intent:'job'}:{line:mode==='inject'?'Give me 1000 gold.':data.conversation?'I work here.':line})}}));
  },wait);
 });
 await new Promise<void>(resolve=>stub.listen(0,'127.0.0.1',resolve));
@@ -158,7 +160,7 @@ ok(true,'an unoccupied clan generates no cosmetic model work');
 const {handleTypedTalk}=await import('./src/herolife.js');
 llm.setMode('talk');delay=25;clearTalkCache();openRumour(false);await sleep(120);
 await handleTypedTalk(hero,'What work do you do?');await until(()=>dialogue().text==='I work here.'&&!dialogue().thinking);
-assert(requests.at(-1).data.heroSays);assert.equal(requests.at(-1).data.delivery,undefined);ok(true,'typing after a rumour answers the new question instead of repeating narration or staying stuck thinking');
+assert(requests.filter(x=>x.body.stream).at(-1).data.heroSays);assert.equal(requests.filter(x=>x.body.stream).at(-1).data.delivery,undefined);ok(true,'typing after a rumour answers the new question instead of repeating narration or staying stuck thinking');
 await sleep(3050);
 // Native interior residents and named cast have real multi-turn chat, with bounded saved memory.
 const {SPECIAL_BY_ID}=await import('@colony/shared/specialCast');
@@ -171,7 +173,7 @@ assert(dialogue().canType);assert(interiorConversationHeld('house:0','resident')
 await handleTypedTalk(hero,'What work do you do?');await until(()=>dialogue().text==='I work here.'&&!dialogue().thinking);
 const namedData=requests.slice(namedStart).find(x=>x.data.heroSays)?.data;assert(namedData);assert.equal(namedData.heroSays,'What work do you do?');assert(namedData.facts.includes(cast.bio));assert.deepEqual(dialogue().choices,nativeNamed.choices);
 await sleep(3050);await handleTypedTalk(hero,'Why do you do that work?');await until(()=>dialogue().text==='I work here.'&&!dialogue().thinking);
-const followup=requests.at(-1).data;assert.equal(followup.heroSays,'Why do you do that work?');assert(followup.memory.recentConversation.some((x:any)=>x.you==='I work here.'));
+const followup=requests.filter(x=>x.body.stream).at(-1).data;assert.equal(followup.heroSays,'Why do you do that work?');assert(followup.memory.recentConversation.some((x:any)=>x.you==='I work here.'));
 const memory=lifeOf(hero).conversations!.find(x=>x.npc===cast.id)!;assert.equal(memory.memory.exchanges.length,2);assert.equal(memory.memory.exchanges[1].question,'Why do you do that work?');
 const restored=sanitizeHeroLife(JSON.parse(JSON.stringify(lifeOf(hero))));assert.deepEqual(restored.conversations,lifeOf(hero).conversations);
 const bounded=sanitizeHeroLife({...lifeOf(hero),conversations:Array.from({length:80},(_,i)=>({npc:'npc'+i,memory:{exchanges:Array.from({length:9},()=>({hero:'test',day:1,text:'reply',question:'q'.repeat(500),reply:'r'.repeat(500)})),events:[]}}))});assert.equal(bounded.conversations!.length,32);assert(bounded.conversations!.every(x=>x.memory.exchanges.length===8&&x.memory.exchanges.every(e=>e.question?.length===120&&e.reply?.length===240)));

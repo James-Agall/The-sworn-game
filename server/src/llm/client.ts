@@ -1,9 +1,13 @@
 // Local language only: no model response is executable or allowed to mutate game state.
 export type LlmMode = 'off' | 'talk';
-export type JobKind = 'talk' | 'classify' | 'converse' | 'preload' | 'ping';
+// reply: NPC talk v2's streamed typed-talk line (plain text, first priority; it cancels a running talk / extract job).
+// extract: the low-priority bookkeeping after a reply (skipped once `current` turns false).
+export type JobKind = 'talk' | 'classify' | 'reply' | 'extract' | 'preload' | 'ping';
+// Streamed replies: at most this much text, and this many bytes of NDJSON envelopes.
+export const STREAM_MAX_CHARS=1200,STREAM_MAX_BYTES=262144;
 // One context size for every request (and the preload): a different num_ctx makes Ollama reload the model.
 export const NUM_CTX=4096;
-interface Job { kind:JobKind; body:unknown; validate:(v:unknown)=>boolean; resolve:(v:any)=>void; deadline:number; timer:ReturnType<typeof setTimeout>; controller:AbortController; settled:boolean }
+interface Job { onDelta?:(text:string)=>void; current?:()=>boolean; cancelled?:boolean; kind:JobKind; body:unknown; validate:(v:unknown)=>boolean; resolve:(v:any)=>void; deadline:number; timer:ReturnType<typeof setTimeout>; controller:AbortController; settled:boolean }
 export interface LlmOptions { url?:string; model?:string; mode?:LlmMode; timeoutMs?:number; preloadMs?:number; maxQueue?:number; breakMs?:number; failures?:number }
 export class LlmClient {
   readonly url:string; readonly model:string;
@@ -26,41 +30,57 @@ export class LlmClient {
   cacheHit(){this.counters.cacheHit++;}
   async ping(){return this.enqueue('ping',undefined,v=>!!v&&typeof v==='object');}
   async preload(){return this.enqueue('preload',{model:this.model,prompt:'',stream:false,keep_alive:'30m',options:{num_ctx:NUM_CTX}},v=>!!v&&typeof v==='object');}
-  // converse (NPC talk v2, one call per typed message): longer reply budget and deadline; the client shows "thinking".
-  async json<T>(kind:'talk'|'classify'|'converse',system:string,data:unknown,schema:unknown,validate:(v:unknown)=>v is T,o:{timeoutMs?:number;numPredict?:number;temperature?:number}={}):Promise<T|null>{
-    return this.enqueue(kind,{model:this.model,stream:false,think:false,keep_alive:'30m',format:schema,options:{num_ctx:NUM_CTX,num_predict:o.numPredict??120,temperature:o.temperature??(kind==='classify'?0:.55)},messages:[{role:'system',content:system},{role:'user',content:JSON.stringify(data)}]},validate,o.timeoutMs);
+  async json<T>(kind:'talk'|'classify'|'extract',system:string,data:unknown,schema:unknown,validate:(v:unknown)=>v is T,o:{timeoutMs?:number;numPredict?:number;temperature?:number;current?:()=>boolean}={}):Promise<T|null>{
+    return this.enqueue(kind,{model:this.model,stream:false,think:false,keep_alive:'30m',format:schema,options:{num_ctx:NUM_CTX,num_predict:o.numPredict??120,temperature:o.temperature??(kind==='classify'?0:.55)},messages:[{role:'system',content:system},{role:'user',content:JSON.stringify(data)}]},validate,o.timeoutMs,{current:o.current});
   }
+  // Plain-text reply streamed as it generates: onDelta gets the whole text so far; resolves with the full text.
+  async streamText(system:string,data:unknown,onDelta:(text:string)=>void,o:{timeoutMs?:number;numPredict?:number;temperature?:number}={}):Promise<string|null>{
+    return this.enqueue('reply',{model:this.model,stream:true,think:false,keep_alive:'30m',options:{num_ctx:NUM_CTX,num_predict:o.numPredict??120,temperature:o.temperature??.6},messages:[{role:'system',content:system},{role:'user',content:JSON.stringify(data)}]},v=>typeof v==='string'&&v.trim().length>0,o.timeoutMs,{onDelta});
+  }
+  private cancel(j:Job){if(j.settled)return;j.cancelled=true;this.counters.cancelled++;this.finish(j,null);j.controller.abort();}
   private finish(j:Job,value:unknown){if(j.settled)return;j.settled=true;clearTimeout(j.timer);this.queue=this.queue.filter(x=>x!==j);j.resolve(value);}
-  private enqueue(kind:JobKind,body:unknown,validate:(v:unknown)=>boolean,timeoutMs?:number):Promise<any|null>{
+  private enqueue(kind:JobKind,body:unknown,validate:(v:unknown)=>boolean,timeoutMs?:number,extra:{onDelta?:(text:string)=>void;current?:()=>boolean}={}):Promise<any|null>{
     this.counters.requested++;
     if(this.mode==='off'){this.counters.disabled++;return Promise.resolve(null);}
     if(Date.now()<this.until){this.counters.breaker++;return Promise.resolve(null);}
+    // A typed reply never waits behind cosmetic wording or bookkeeping.
+    if(kind==='reply'&&this.active&&(this.active.kind==='talk'||this.active.kind==='extract'))this.cancel(this.active);
     if(this.active&&this.queue.length>=this.opts.maxQueue){
       const oldest=this.queue.find(j=>j.kind==='talk');this.counters.overflow++;
       if(!oldest)return Promise.resolve(null);this.finish(oldest,null);
     }
     return new Promise(resolve=>{
       const ms=kind==='preload'?this.opts.preloadMs:timeoutMs??this.opts.timeoutMs;
-      const j={} as Job;Object.assign(j,{kind,body,validate,resolve,deadline:Date.now()+ms,controller:new AbortController(),settled:false});
+      const j={} as Job;Object.assign(j,{...extra,kind,body,validate,resolve,deadline:Date.now()+ms,controller:new AbortController(),settled:false});
       j.timer=setTimeout(()=>{this.counters.timedOut++;this.finish(j,null);j.controller.abort();},ms);
-      if(kind==='classify'||kind==='converse')this.queue.unshift(j);else this.queue.push(j);void this.pump();
+      if(kind==='classify'||kind==='reply')this.queue.unshift(j);else this.queue.push(j);void this.pump();
     });
   }
   private async pump(){
     if(this.active)return;const j=this.queue.shift();if(!j)return;
-    if(j.settled||this.getMode()==='off'||Date.now()<this.until){this.finish(j,null);void this.pump();return;}
+    if(j.settled||this.getMode()==='off'||Date.now()<this.until||(j.current&&!j.current())){if(j.current&&!j.current()&&!j.settled)this.counters.cancelled++;this.finish(j,null);void this.pump();return;}
     this.active=j;this.counters.started++;const start=performance.now();let invalid=false;
     try{
       const res=await fetch(this.url+(j.kind==='ping'?'/api/tags':j.kind==='preload'?'/api/generate':'/api/chat'),{method:j.kind==='ping'?'GET':'POST',headers:{'Content-Type':'application/json'},...(j.body?{body:JSON.stringify(j.body)}:{}),signal:j.controller.signal});
       if(!res.ok)throw Error('HTTP '+res.status);
       const reader=res.body?.getReader(),decoder=new TextDecoder();let raw='',bytes=0;if(!reader)throw Error('Missing body');
-      try{while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>8192){await reader.cancel();throw Error('Response too large');}raw+=decoder.decode(value,{stream:true});}}finally{reader.releaseLock();}raw+=decoder.decode();
-      let v:unknown;try{const envelope=JSON.parse(raw);v=j.kind==='talk'||j.kind==='classify'||j.kind==='converse'?JSON.parse(envelope.message.content):envelope;}catch{invalid=true;throw Error('Invalid JSON');}
+      const streaming=j.kind==='reply';let text='',pending='';
+      try{while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>(streaming?STREAM_MAX_BYTES:8192)){await reader.cancel();throw Error('Response too large');}
+        const chunk=decoder.decode(value,{stream:true});if(!streaming){raw+=chunk;continue;}
+        // NDJSON: one {message:{content},done} object per line.
+        pending+=chunk;const lines=pending.split('\n');pending=lines.pop()!;
+        for(const line of lines){if(!line.trim())continue;let part:any;try{part=JSON.parse(line);}catch{invalid=true;throw Error('Invalid stream line');}
+          if(typeof part?.message?.content==='string')text+=part.message.content;
+          if(text.length>STREAM_MAX_CHARS){invalid=true;await reader.cancel();throw Error('Reply too long');}
+          if(!j.settled&&this.getMode()==='talk')j.onDelta?.(text);}
+      }}finally{reader.releaseLock();}raw+=decoder.decode();
+      if(streaming&&pending.trim()){try{const part=JSON.parse(pending);if(typeof part?.message?.content==='string')text+=part.message.content;}catch{invalid=true;throw Error('Invalid stream line');}}
+      let v:unknown;try{const envelope=streaming?null:JSON.parse(raw);v=streaming?text:j.kind==='talk'||j.kind==='classify'||j.kind==='extract'?JSON.parse(envelope.message.content):envelope;}catch{invalid=true;throw Error('Invalid JSON');}
       if(!j.validate(v)){invalid=true;throw Error('Invalid response schema');}
       if(j.settled||this.getMode()==='off'||Date.now()>j.deadline)return;
       this.strikes=0;this.counters.succeeded++;this.finish(j,v);
     }catch{
-      if(this.getMode()!=='off'){
+      if(this.getMode()!=='off'&&!j.cancelled){
         this.counters.failed++;if(invalid)this.counters.invalid++;
         if(++this.strikes>=this.opts.failures){this.until=Date.now()+this.opts.breakMs;for(const waiting of [...this.queue]){this.counters.breaker++;this.finish(waiting,null);}}
       }

@@ -29,11 +29,16 @@ try{
  };
  const close=async()=>{const d=messages.filter(m=>m.type==='dialogue'&&m.dialogue).at(-1)?.dialogue;const i=d?.choices.findIndex(x=>/Farewell/.test(x.label))??-1;if(i>=0)send({type:'dialogueChoice',choice:i});await sleep(400);};
  const ask=async(npc,text,note='')=>{
-  const n=messages.length,start=Date.now();send({type:'dialogueText',text});
+  const n=messages.length,start=Date.now();send({type:'dialogueText',text});let firstMs=null;
+  const firstWatch=setInterval(()=>{if(firstMs===null&&messages.slice(n).some(m=>m.dialogue?.text&&(m.dialogue.streaming||!m.dialogue.thinking)))firstMs=Date.now()-start;},5);
   let reply;try{reply=await wait(()=>messages.slice(n).find(m=>m.type==='dialogue'&&(m.close||m.dialogue&&!m.dialogue.thinking&&m.dialogue.text)),30000);}catch{reply=undefined;}
-  const ms=Date.now()-start,line=reply?.close?'(conversation closed)':reply?.dialogue?.text??'(no reply)';
-  transcript.push({npc:npc.name,job:npc.kind,hero:text,reply:line,ms,note});console.log(`[${ms} ms] ${npc.name}: ${text}\n   -> ${line}`);
-  await sleep(Math.max(0,3100-(Date.now()-start)));return line;
+  clearInterval(firstWatch);const ms=Date.now()-start,line=reply?.close?'(conversation closed)':reply?.dialogue?.text??'(no reply)';if(firstMs===null)firstMs=ms;
+  const partials=messages.slice(n).filter(m=>m.dialogue?.streaming).length;
+  transcript.push({npc:npc.name,job:npc.kind,hero:text,reply:line,ms,firstMs,partials,note});console.log(`[first ${firstMs} ms, full ${ms} ms, ${partials} partials] ${npc.name}: ${text}\n   -> ${line}`);
+  await sleep(Math.max(0,3100-(Date.now()-start)));
+  // The NPC asked something: answer it (the next message is treated as the answer).
+  if(/\?\s*$/.test(line)&&!note.startsWith('answer')){const q=line.toLowerCase();await ask(npc,/where|from|home|grow/.test(q)?"I'm from the Saltway Coast; my mother still mends nets there.":/family|kin|mother|father|wife|children/.test(q)?'My mother and two sisters live by the sea.':/fight|battle|bandit|sword|scar/.test(q)?'I fought off three bandits on the north road last week.':'Mostly I wander the roads and help where I can.','answer to the NPC question');}
+  return line;
  };
  const ollamaWarm=Date.now()-t0;
  // NPC A: tastes, consistency, directory, danger, lore, follow-up, news.
@@ -54,11 +59,10 @@ try{
  await ask(B,'What do you think of the Church?','persona/lore');
  await ask(B,'Tell me about demons. Have you ever seen one?','lore');
  await ask(B,'What is Half-Latch?','lore (game name)');
- await ask(B,'Ask me something about myself, if you like.','invite askBack');
- await ask(B,"I grew up on the Saltway Coast, and I've been hunting bandits on the roads this month.",'answer askBack');
+ await ask(B,'Tell me about yourself.','persona');
  await ask(B,`Do you know ${C.name}?`,'directory (rival)');
  await ask(B,'Can you give me a sword?','effect: ask_item');
- await ask(B,'Do you remember where I grew up?','heroFacts recall');
+ await ask(B,'Do you remember anything I told you about myself?','heroFacts recall');
  await close();
  // NPC C: history, danger with direction, unknown names, fear.
  await open(C);
@@ -74,6 +78,7 @@ try{
  // Back to A: same answer later, after talking to others.
  await open(A);
  await ask(A,'Good to see you again. What was your favourite animal, did you say?','consistency after break');
+ await ask(A,'What do you remember about me?','heroFacts recall after break');
  await close();
  writeFileSync(out,JSON.stringify({model:process.env.SWORN_LLM_MODEL??'qwen3:4b',ollamaWarmMs:ollamaWarm,transcript},null,1));console.log('wrote '+out);
 }finally{ws?.close();try{process.kill(-proc.pid,'SIGTERM');}catch{}await sleep(200);try{process.kill(-proc.pid,'SIGKILL');}catch{}rmSync(saves,{recursive:true,force:true});}

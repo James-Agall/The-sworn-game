@@ -12,7 +12,7 @@ import {personaOf} from './persona.js';
 // NPC talk v2: everything this speaker could know, scored against the question; the best fit fills a fact budget.
 export const FACT_BUDGET_CHARS=3600;// ~900 tokens
 interface Fact {text:string;keys:string[];names?:string[];base:number;always?:boolean;lore?:boolean}
-export interface Knowledge {name:string;role:string;persona:Persona;facts:string[];selfClaims:string[];heroFacts:string[];recent:{hero:string;you:string}[];askedHero?:string;memory:TalkMemory|undefined}
+export interface Knowledge {name:string;role:string;persona:Persona;facts:string[];selfClaims:string[];heroFacts:string[];recent:{hero:string;you:string}[];askedHero?:string;askedBefore:string[];memory:TalkMemory|undefined}
 const STOP=new Set('the a an and or but of to in on at for with from by is are was were be been am do does did have has had you your yours i me my mine we our us it its this that these those what who whom which where when why how there here about any some can could would should will shall not no yes so if then than too very just tell know think like much many more most also ever really please'.split(' '));
 export const words=(s:string)=>(s.toLowerCase().match(/[a-z]+(?:['’-][a-z]+)?/g)??[]).map(w=>w.replace(/['’]s$/,'').replace(/(?<=[a-z]{3})s$/,'')).filter(w=>w.length>2&&!STOP.has(w));
 const DANGER='danger dangerous afraid fear scared safe safety threat attack attacks raid raids raider bandit bandits outlaw orc orcs goblin goblins monster monsters beast beasts camp camps fort enemy enemies near nearby around war fight wolves'.split(' ');
@@ -87,5 +87,5 @@ export function buildKnowledge(s:Speaker,p:Player,name:string,role:string,questi
  const scored=facts.filter(f=>!f.always).map(f=>({f,sc:score(f)})).filter(x=>x.sc>0||(!x.f.lore&&x.f.base>0)).sort((a,b)=>(b.sc*3+b.f.base)-(a.sc*3+a.f.base));
  const out:string[]=facts.filter(f=>f.always).map(f=>f.text);let used=out.join(' ').length;
  for(const {f} of scored){if(used+f.text.length>FACT_BUDGET_CHARS)continue;out.push(f.text);used+=f.text.length+1;}
- return {name,role:occupation,persona,facts:out.filter((x,i,a)=>a.indexOf(x)===i),selfClaims:memory?.selfClaims??[],heroFacts:(memory?.heroFacts??[]).filter(x=>x.hero===hero).map(x=>x.text),recent:recentEx.map(x=>({hero:x.question!,you:x.reply!})),...(askedHero?{askedHero}:{}),memory};
+ return {name,role:occupation,persona,facts:out.filter((x,i,a)=>a.indexOf(x)===i),selfClaims:memory?.selfClaims??[],heroFacts:(memory?.heroFacts??[]).filter(x=>x.hero===hero).map(x=>x.text),recent:recentEx.map(x=>({hero:x.question!,you:x.reply!})),...(askedHero?{askedHero}:{}),askedBefore:(memory?.asked??[]).filter(x=>x.hero===hero).map(x=>x.text),memory};
 }
