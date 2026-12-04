@@ -1,4 +1,4 @@
-import {cleanTalkMemory} from '@colony/shared/llmTalk';
+import {cleanTalkMemory,cleanPersona} from '@colony/shared/llmTalk';
 import { followersInsideForSave, resetFollowers, restoreFollowers } from "./followers.js";
 import { resetPlayerCombat } from "./playerCombat.js";
 import { resetDuels } from "./duelCombat.js";
@@ -570,6 +570,7 @@ function applyWorldInner(s: WorldState) {
   for (const c of colonists.values()) {
     settlementOf(c);
     if(c.person?.llmTalk)c.person.llmTalk=cleanTalkMemory(c.person.llmTalk);
+    if(c.person?.persona){const persona=cleanPersona(c.person.persona);if(persona)c.person.persona=persona;else delete c.person.persona;}
     // Village life: saves from before people: every civilian / bishop / soldier becomes a person (an adult).
     if (!c.person && isPersonKind(c.kind) && !c.levyOf && !c.creativeSpawned && !summonedUntil.has(c.id) && !isAbbeyClergy(c)) {
       c.person = newPerson("migrated");
