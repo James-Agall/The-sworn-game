@@ -68,6 +68,7 @@ function soldier(x: number, y: number, kind: Colonist["kind"] = "knight"): Colon
 // One tick: the hero moves by (vx, vy) px/s, everyone through updateColonist.
 function tick(vx = 0, vy = 0) {
   state.cycleTick++;
+  state.spellTick++; // Native combat windups advance on the spell clock.
   hero.x += vx / TICK_RATE; hero.y += vy / TICK_RATE;
   for (const c of Array.from(colonists.values())) updateColonist(c, 1 / TICK_RATE);
   F.stepFollowersInside();
@@ -263,7 +264,8 @@ tickAll();
 ok(raiders.every((c) => inAt(c)), "I: the followers go in with it");
 // walk the hero (and its party) to the nearest bandit, then let them fight
 const near = foes().sort((a: any, b: any) => Math.hypot(a.x - goal().x, a.y - goal().y) - Math.hypot(b.x - goal().x, b.y - goal().y))[0];
-hero.interior!.x = (near.x + 1.5) * TILE_SIZE; hero.interior!.y = (near.y + 0.5) * TILE_SIZE;
+// Put the followers closer than the invulnerable hero, so enemies actually select them.
+hero.interior!.x = (near.x + 2.5) * TILE_SIZE; hero.interior!.y = (near.y + 0.5) * TILE_SIZE;
 for (const c of raiders) Object.assign(inAt(c)!, { x: near.x + 1, y: near.y + (raiders.indexOf(c) - 1) * 0.5 });
 const hp0 = raiders.map((c) => c.hp);
 let struck = false;
@@ -384,7 +386,7 @@ enterInterior(hero, 80, 30);
 tickAll();
 const camp2 = mineRecAt(80, 30)!;
 const foe2 = camp2.layers[0].mobs.find((m: any) => m.hp > 0)!;
-hero.interior!.x = (foe2.x + 1.5) * TILE_SIZE; hero.interior!.y = (foe2.y + 0.5) * TILE_SIZE;
+hero.interior!.x = (foe2.x + 2.5) * TILE_SIZE; hero.interior!.y = (foe2.y + 0.5) * TILE_SIZE;
 Object.assign(inAt(brave)!, { x: foe2.x + 1, y: foe2.y });
 // healthy (above the 25% retreat line), and the bandits hit hard enough to knock it out in one blow
 for (const m of camp2.layers[0].mobs as any[]) m.damage = brave.maxHp * 10;

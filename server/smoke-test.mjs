@@ -1019,10 +1019,13 @@ await check("family: succession order + inheritance, widowed, parting", async ()
     const u = c.snap.colonists.find((x) => x.id === cr3?.ids?.[0]);
     if (u) await hook("teleportPlayer", { x: u.x, y: u.y });
     await talkOpen(new RegExp(u?.name ?? cr3?.text ?? "."));
+    const partStart=c.dialogues.length;
     const d = await talkPick(/part ways/);
     relAfter = (await hook("diploSet", { siteId: sid })).relation;
     const ps = await hook("peopleState", {});
-    parted = /goes home/.test(d?.dialogue?.text ?? "") && relAfter <= 10 && !ps.persons.some((x) => x.id === cr3.ids[0]);
+    // The NPC leaves immediately; a subsequent close must not hide its successful response.
+    const partResponse=c.dialogues.slice(partStart).find(m=>/goes home/.test(m.dialogue?.text??""))??d;
+    parted = /goes home/.test(partResponse?.dialogue?.text ?? "") && relAfter <= 10 && !ps.persons.some((x) => x.id === cr3.ids[0]);
     await talkPick(/Farewell/);
   }
   await hook("peopleState", { creative: true });

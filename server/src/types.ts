@@ -1,3 +1,4 @@
+import type {PartyLife} from '@colony/shared/partyLife';
 import type {TalkMemory} from '@colony/shared/llmTalk';
 // types.ts: Shared interfaces and type aliases for the server simulation.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
@@ -178,6 +179,8 @@ export interface Training {
   waiting?: boolean;
 }
 export interface Colonist {
+  partyCastId?:string;
+  partyOrder?:'follow'|'hold'|'retreat';
   watch?:{x:number;y:number;zoneId:number};
   watchXp?:number;
   adventureOwner?:string;
@@ -1071,6 +1074,7 @@ export interface HeroProfile {
   life?: HeroLife;
 }
 export interface HeroLife {
+  partyLife?:PartyLife;
   conversations?:{npc:string;memory:TalkMemory}[];
   pack: Partial<Record<PackGood, number>>;
   food: number;

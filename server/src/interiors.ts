@@ -1,3 +1,4 @@
+import {partyActors,partyPosition,openPartyTalk} from './partyLife.js';
 import {interiorConversationHeld} from './conversationHold.js';
 import {buildWorkplaceMap,STATION_PROPS} from '@colony/shared/workplaces';
 import { combatMotion } from "./playerCombat.js";
@@ -875,6 +876,7 @@ export function interiorInteract(p: Player) {
   const offer = (d: number, run: () => void) => {
     if (!best || d < best.d) best = { d, run };
   };
+  for(const c of partyActors(p)){const pos=partyPosition(p,c);if(!pos||c.hp<=0)continue;const d=Math.hypot(pos.x-I.x,pos.y-I.y)/TILE_SIZE;if(d<=TALK_RANGE_TILES)offer(d-TALK_RANGE_TILES,()=>openPartyTalk(p,c));}
   for (const b of v.npcs) {
     const n = live?.npcs.get(b.snap.id);
     const nx = n?.x ?? b.snap.x;

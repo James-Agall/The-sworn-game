@@ -43,9 +43,10 @@ enter('king-rusk');let rallyRec=mineRecAt(p.interior!.tx,p.interior!.ty)!,rally=
 const rallyGrid=mineInteriorMap(rallyRec.tx,rallyRec.ty,1,0),area=[];for(let y=5;y<rallyGrid.map.h-5;y++)for(let x=5;x<rallyGrid.map.w-5;x++)if(!rallyGrid.solid[y*rallyGrid.map.w+x]&&[1,2,3,4].every(d=>!rallyGrid.solid[y*rallyGrid.map.w+x+d]&&!rallyGrid.solid[y*rallyGrid.map.w+x-d]))area.push({x,y});assert(area.length);const center=area[0];captain.x=center.x;captain.y=center.y;captain.hp=captain.maxHp*.45;captain.awake=true;at(center.x,center.y+1);state.cycleTick++;updateMines();assert(captain.rallyUsed);assert((rally.summonsSpawned??0)>0&&(rally.summonsSpawned??0)<=2);const count=rally.summonsSpawned;
 captain.bossState={phase:'windup',start:state.cycleTick,end:state.cycleTick+10,x:center.x,y:center.y+1,fromX:center.x,fromY:center.y};exitInterior(p);for(let n=0;n<60;n++){state.cycleTick++;updateMines();}enter('king-rusk');const hpBefore=p.hp;state.cycleTick++;updateMines();assert.equal(p.hp,hpBefore,'returning cannot trigger a stale wind-up');assert.equal(captain.bossState,undefined);const summonSave=JSON.parse(JSON.stringify(minesForSave()));restoreMines(summonSave);rallyRec=mineRecAt(p.interior!.tx,p.interior!.ty)!;rally=rallyRec.layers[0];captain=rally.mobs.find(m=>m.specialId==='king-rusk')!;assert(captain.rallyUsed);assert.equal(rally.summonsSpawned,count);state.cycleTick++;updateMines();assert.equal(rally.summonsSpawned,count,'reload cannot repeat the rally');
 const deadSave=JSON.stringify(minesForSave());p.dead=true;handleInteriorUse(p,key.x,key.y);assert.equal(JSON.stringify(minesForSave()),deadSave,'dead heroes cannot take exploration loot');p.dead=false;
-// Exact NPC targeting, individual stories, all ten full quest chains and rewards.
+// Exact NPC targeting, individual stories, all thirteen full quest chains and rewards.
 let stages=0;
 for(const story of STORIES){
+ if(story.companion)lifeOf(p).flags['party:known:'+story.companion]=1; // Recruitment prerequisite; live recruitment is covered separately.
  const giver=story.steps.find(s=>s.actor)!.actor!;visit(giver);choose('Story: '+story.title);choose('Take up this story');
  let guard=0;
  while(!lifeOf(p).flags[`story:${story.id}:done`]&&guard++<50){
@@ -73,7 +74,7 @@ for(const story of STORIES){
  assert(lifeOf(p).flags[`story:${story.id}:done`],story.id+' completes');assert(lifeOf(p).flags[`recipe:${story.recipe}`]);
  const rewardGold=state.stock.gold;storyDialogue(p,giver,`story:${story.id}:choice:authority`);assert.equal(state.stock.gold,rewardGold,'completed stories do not pay twice');
 }
-const journal=journalSnapshot(p);assert.equal(journal.entries.filter(e=>e.status==='complete'&&!e.id.startsWith('favor:')).length,10);assert(journal.clues.length>0&&journal.keys.length>0);assert(journal.characters.length>=80);
+const journal=journalSnapshot(p);assert.equal(journal.entries.filter(e=>e.status==='complete'&&!e.id.startsWith('favor:')).length,13);assert(journal.clues.length>0&&journal.keys.length>0);assert(journal.characters.length>=80);
 const lifeSave=sanitizeHeroLife(JSON.parse(JSON.stringify(lifeOf(p))))!;for(const s of STORIES){assert(lifeSave.flags[`story:${s.id}:done`]);assert(lifeSave.flags[`recipe:${s.recipe}`]);}
 const allSave=JSON.parse(JSON.stringify(minesForSave()));restoreMines(allSave);assert.deepEqual(JSON.parse(JSON.stringify(minesForSave())),allSave);for(const h of homes.filter(h=>h.hostile)){ensureEnteredEncounter(h.tx,h.ty);assert(specialCharacterDefeated(h.id),'named deaths remain saved: '+h.id);}
 // Every unlocked recipe runs through the real public workstation and native output path.

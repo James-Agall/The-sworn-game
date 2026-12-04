@@ -1,3 +1,4 @@
+import type {PartyCommand,PartyView} from './partyLife.js';
 import type { CombatLive, DuelLive } from './combatRules.js';
 import type { AnimalHouseInfo, LivestockSnapshot, Species } from "./animals.js";
 import type { CalendarSnapshot } from "./calendar.js";
@@ -655,6 +656,7 @@ export interface ArmyOrderGroupSnapshot {
 }
 
 export interface ColonistSnapshot {
+  partyCastId?:string;
   watchLevel?:number;
   watchXp?:number;
   watchZone?:number;
@@ -1410,6 +1412,7 @@ export interface BuildingInfo {
 export type CreativeSpawnSide = "own" | "enemy" | "army" | "guardians" | "neutral" | "folk" | "wildlife";
 
 export type ClientMessage =
+  | {type:"partyCommand";id:string;command:PartyCommand}
   | { type: "join"; name?: string }
   | { type: "input"; dx: number; dy: number }
   | { type: "setTile"; tileX: number; tileY: number; tile: TileType }
@@ -1631,6 +1634,7 @@ export interface GroundItemSnapshot {
 }
 
 export type ServerMessage =
+  | {type:"partyState";party:PartyView}
   | {type:"interiorSpell";effect:InteriorSpellEffect}
   | {type:"interiorPanel";panel:"inventory"|"stockpile"|"watch"|"craft"|"building";tileX?:number;tileY?:number}
   | {type:"adventureJournal";journal:import("./adventure.js").JournalView}

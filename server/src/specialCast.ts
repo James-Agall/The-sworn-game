@@ -23,7 +23,9 @@ export function specialResidences():SpecialResidence[]{
   venues.push({tx,ty,venue,place:`${venue==='church'?'Chapel':venue==='hall'?'Hall':venue[0].toUpperCase()+venue.slice(1)} in ${site?.name??'the abbey'} (${tx}, ${ty})`,load:0});
  }
  for(const c of SPECIAL_CAST){
-  const pool=venues.filter(v=>c.hostile?['camp','cave','ruin'].includes(v.venue)&&v.load<(v.venue==='camp'?6:12):!['camp','cave','ruin'].includes(v.venue));
+  let pool=venues.filter(v=>c.hostile?['camp','cave','ruin'].includes(v.venue)&&v.load<(v.venue==='camp'?6:12):!['camp','cave','ruin'].includes(v.venue));
+  // Companion recovery and Hesta's smithing quests need a real forge, not a charcoal layout.
+  if(c.id==='hesta-ironroot'){const forges=pool.filter(v=>state.tiles[tileIndex(v.tx,v.ty)]===TileType.Blacksmith);if(forges.length)pool=forges;}
   const prefs=c.venues.map(normalize);
   // Give scarce specialist venues priority, then share homes evenly.
   pool.sort((a,b)=>{

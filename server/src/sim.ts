@@ -1,3 +1,4 @@
+import {stepPartyLife} from './partyLife.js';
 import {conversationHeld,pruneConversations} from './conversationHold.js';
 import {stepCompanions} from "./companions.js";
 import {stepFollowersInside} from "./followers.js";
@@ -226,6 +227,7 @@ export function stepSimulation() {
   stepCompanions();
   // Companions: followers go in / come out with their hero, fight inside; knocked-out / recovering ones.
   stepFollowersInside();
+  stepPartyLife();
   for (const colonist of colonists.values()) {
     // World streaming phase 3: a far wagon convoy's units are moved by wagons.ts.
     if (colonist.ghost) continue;
