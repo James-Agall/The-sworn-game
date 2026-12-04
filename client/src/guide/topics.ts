@@ -459,7 +459,10 @@ export const TOPICS: GuideTopic[] = [
       {
         heading: "Trade, wagons and quests",
         body: [
-          "Trade with a settlement through its Elder or its trader. A Trading Post sends a trader wagon with an escort to sell your goods. The Quests button lists settlements' requests for help: defend them tonight, clear a camp, deliver goods.",
+          "Trade with a settlement through its Elder or its trader: they deal in every good, but ask about a quarter more and pay about a quarter less than the worker who makes it.",
+          "Every worker keeps a store. Talk to a smith at the forge, a baker, tailor or brewer at their counter, or a farmer, shepherd, hunter, miner or other villager about town, and choose \"Let me see your wares.\": they sell their own trade's goods, buy what their trade uses, have a ware of the day and a couple of specials that change every few days (the best only for someone they like). Their prices get better with your relation to the settlement, with their opinion of you (it grows as you trade with them) and with your Trading skill. What you buy goes into your pack; what you sell comes out of it. Workers trade by day; at night only the tavern keeper does.",
+          "A settlement's stores share its stock: after a raid or a siege, in winter (crops) or without iron and wool for the smith and tailor, there is less on every shelf, the town hall's too.",
+          "Your own workers keep stores as well (shown on their building's panel), but nobody buys from them yet: visitors will come. You never buy from your own people; take from your stockpile instead. A Trading Post sends a trader wagon with an escort to sell your goods; a wagon sent to one of your own Town Centers sells them to your own people for gold (the goods are used up there). The Quests button lists settlements' requests for help: defend them tonight, clear a camp, deliver goods.",
         ],
       },
       {
