@@ -843,6 +843,12 @@ export function furnitureTalk(p: Player, name: string, text: string, choices: Ch
   sendTalk(p, t, text);
 }
 
+// Worker shops (shops.ts): the talk the hero's store panel belongs to, while it is still in range.
+export function activeShopTalk(p: Player): Talk | undefined {
+  const t = busy.get(p.id)?.talk;
+  return t && !p.dead && talkInRange(p, t) ? t : undefined;
+}
+
 // Still in talking range of the NPC (it may walk off or die).
 function talkInRange(p: Player, t: Talk): boolean {
   // Stardew phase 5c: inside an interior the distance is measured there (the NPC's world body may be anywhere).
@@ -901,11 +907,12 @@ export function handleDialogueChoice(p: Player, idx: unknown) {
       return closeTalk(p, { openTrade: { tileX: s.keepX, tileY: s.keepY } });
     case "sellPack":
       return s ? sayThen(p, t, sellPack(p, s)) : closeTalk(p);
-    // Worker shops (shops.ts): the store page; buy / sell a good, buy a ware or special (the page again, result on top).
+    // Worker shops (shops.ts): open the store (panel + this page) or haggle; buying / selling is the panel's (storeAct).
     case "shop":
     case "shopBuy":
     case "shopSell":
-    case "shopOffer": {
+    case "shopOffer":
+    case "shopHaggle": {
       const page = shopChoice(p, t, c.action, c.arg);
       return page ? sayThen(p, t, page.text, page.choices) : closeTalk(p);
     }

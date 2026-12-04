@@ -214,7 +214,7 @@ export type DialogueAction =
   // Named roles: this person's own quests, their favour (once a day, after a service), the Elder's "who's who".
   | "roleWork" | "rolePerk" | "whoswho"
   // Worker shops (shared/src/shops.ts): open a worker's store, buy / sell a good, buy a ware or special.
-  | "shop" | "shopBuy" | "shopSell" | "shopOffer";
+  | "shop" | "shopBuy" | "shopSell" | "shopOffer" | "shopHaggle";
 export interface DialogueChoiceDef {
   label: string;
   next?: string;

@@ -68,7 +68,7 @@ import { tierOf, tradeInfoFor } from "./diplomacy.js";
 import { clanPower, sitePower, vassalInfoFor } from "./vassals.js";
 import { captureSite, isInSiteGrounds, nearSiteGrounds, rebuildKeepBlocker, relationOf, siteAtKeep, siteByNum } from "./sites.js";
 import { SITE_TEMPLATES } from "./siteTemplates.js";
-import { clanById, clanIdAt, clanTownCenters, enterClan, isForeignClanTile, resetClan, setTileClan, townCentersOfClan } from "./clans.js";
+import { clanById, clanIdAt, clanTownCenters, enterClan, isForeignClanTile, resetClan, setTileClan, townCentersOfClan, withClan } from "./clans.js";
 import { trainInfo, villageLevyInfo } from "./people.js";
 import { festivalHallInfo, marketTradeInfo } from "./festivals.js";
 import {watchInfoFor} from './watch.js';
@@ -1765,7 +1765,10 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
 
   // Clans: another clan's building: labelled as theirs, no upgrade / repair / gate lock / shop.
   if (forPlayer && isForeignClanTile(tx, ty, forPlayer.clan)) {
+    // Worker shops phase B: their workplace's store (you may buy there).
+    const foreign = withClan(clanById(clanIdAt(tx, ty)), () => colonyStoreAt(tx, ty, false));
     return {
+      ...(foreign ? { store: foreign } : {}),
       name: `${clanById(clanIdAt(tx, ty)).name}: ${name}`, tile: t, level, maxLevel: level,
       hp: hpState ? Math.ceil(hpState.hp) : null, maxHp: hpState ? hpState.max : null,
       staffing: "", bonuses: ["Belongs to another clan (neutral)"],

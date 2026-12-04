@@ -96,6 +96,10 @@ async function inner() {
     HL.handleDialogueChoice(player, i);
     return last();
   };
+  const SHS0 = await import("./src/shops.ts");
+  const sv = () => sent.filter((m) => m.type === "store").at(-1)?.view;
+  const storeAct = (act, key, qty) => { SHS0.handleStoreAct(player, { store: "w", act, key, qty }); return sv(); };
+  const rowOf = (v, key) => v?.rows.find((r) => r.key === key);
 
   // ---- P ---- prices (pure formula over the hall's own prices).
   const loops = [];
@@ -103,13 +107,14 @@ async function inner() {
   for (const tier of ["neutral", "friendly", "allied", "vassal"]) {
     for (const g of TRADE_GOODS) {
       const hb = DI.unitPrice(g, "buy", tier, 0), hs = DI.unitPrice(g, "sell", tier, 0);
-      const wbMin = SH.shopUnitFromHall(hb, hs, "buy", SH.SHOP_PERSONAL_MAX), wsMax = SH.shopUnitFromHall(hb, hs, "sell", SH.SHOP_PERSONAL_MAX);
+      const best = SH.SHOP_PERSONAL_MAX + SH.SHOP_HAGGLE_SHARE;
+      const wbMin = SH.shopUnitFromHall(hb, hs, "buy", best), wsMax = SH.shopUnitFromHall(hb, hs, "sell", best);
       const wb0 = SH.shopUnitFromHall(hb, hs, "buy", 0), ws0 = SH.shopUnitFromHall(hb, hs, "sell", 0);
       if (!(wbMin > wsMax && wbMin >= hs && hb >= wsMax && wb0 < hb && ws0 > hs)) loops.push(`${tier} ${g}: hall ${hb.toFixed(2)}/${hs.toFixed(2)} worker ${wbMin.toFixed(2)}/${wsMax.toFixed(2)}`);
       if (tier === "neutral") markup.push([hb / wb0, ws0 / hs]);
     }
   }
-  result(loops.length === 0, `P at every tier the worker sits inside the hall's spread, even at the best opinion and skill: no profit loop (${loops.slice(0, 3).join("; ")})`);
+  result(loops.length === 0, `P at every tier the worker sits inside the hall's spread, even at the best opinion, skill and a won haggle: no profit loop (${loops.slice(0, 3).join("; ")})`);
   result(markup.every(([b, sl]) => b > 1.2 && b < 1.3 && sl > 1.2 && sl < 1.35), `P at Neutral the hall asks ${markup[0][0].toFixed(2)}x the worker's price and pays ${(1 / markup[0][1]).toFixed(2)}x what the worker pays`);
   result(SH.personalShare(100, 4) === SH.SHOP_PERSONAL_MAX && SH.personalShare(0, 1) === 0 && SH.personalShare(50, 2) > 0, "P the personal share grows with opinion and Trading skill, capped");
 
@@ -129,13 +134,14 @@ async function inner() {
   let d = last();
   result(d?.choices.some((c) => c.label === "Let me see your wares."), `V a farmer offers his wares (${d?.choices.map((c) => c.label).join(" / ")})`);
   d = choose(d, /see your wares/);
-  result(/Sells grain/.test(d?.text ?? "") && /town hall/.test(d.text) && /Buys tools/.test(d.text), `V the store page: ${d?.text.split("\n").slice(0, 3).join(" | ")}`);
+  let v = sv();
+  result(v?.id === "w" && rowOf(v, "grain")?.buy < DI.unitPrice("grain", "buy", "neutral", 0) && rowOf(v, "tools")?.sell > 0 && /town hall/i.test(v.lines.join(" ")) && d.choices.some((c) => /Haggle/.test(c.label)), `V the store panel opens beside the talk: ${v?.rows.map((r) => `${r.label} ${r.buy ?? r.sell}`).join(", ")} (page: ${d?.choices.map((c) => c.label).join(" / ")})`);
   let expect = 0;
   for (let i = 0; i < 5; i++) expect += SHS.shopUnitPrice(s, 0, "grain", "buy", 0, i);
   expect = Math.ceil(expect);
   const hall = DI.unitPrice("grain", "buy", "neutral", 0);
   const rel0 = SI.relationOf(0, s.id);
-  d = choose(d, /Buy 5 grain/);
+  v = storeAct("buy", "grain", 5);
   const paid = 500 - state.stock.gold;
   result(life.pack.grain === 5 && s.stock.grain === 25 && state.stock.grain === 0 && paid === expect && paid < hall * 5, `V bought 5 grain into the pack for ${paid} gold (hall would be ${Math.ceil(hall * 5)}): pool ${s.stock.grain}, pack ${life.pack.grain}, stockpile ${state.stock.grain}`);
   const t1 = s.diplo[0].shops[farmerName];
@@ -143,15 +149,15 @@ async function inner() {
   life.pack.tools = 5;
   const gold1 = state.stock.gold;
   const sellUnit = SHS.shopUnitPrice(s, 0, "tools", "sell", SH.personalShare(t1.opinion, 1));
-  HL.startTalk(player, { role: "villager", name: farmerName, d: 0, site: s, mob: farmer });
-  d = choose(choose(last(), /see your wares/), /^Sell 5 tools/);
+  v = storeAct("sell", "tools", 5);
   const got = state.stock.gold - gold1;
-  result(!life.pack.tools && s.stock.tools >= 5 && got >= Math.floor(sellUnit * 5) - 1 && got > DI.unitPrice("tools", "sell", "neutral", 0) * 5, `V sold 5 tools from the pack for ${got} gold (hall would pay ${Math.floor(DI.unitPrice("tools", "sell", "neutral", 0) * 5)}): ${d?.text.split("\n")[0]}`);
+  result(!life.pack.tools && s.stock.tools >= 5 && got >= Math.floor(sellUnit * 5) - 1 && got > DI.unitPrice("tools", "sell", "neutral", 0) * 5, `V sold 5 tools from the pack for ${got} gold (hall would pay ${Math.floor(DI.unitPrice("tools", "sell", "neutral", 0) * 5)}): ${v?.result}`);
   s.stock.grain = 100;
   life.pack = {};
-  for (let i = 0; i < 6; i++) choose(last(), /Buy 5 grain/);
-  const capped = last().choices.find((c) => /Buy 5 grain/.test(c.label));
-  result(t1.bought.grain === SH.SHOP_DAILY_CAP_PER_GOOD && !!capped?.disabled, `V ${SH.SHOP_DAILY_CAP_PER_GOOD} a day per good from one worker (bought ${t1.bought.grain}; "${capped?.disabled}")`);
+  for (let i = 0; i < 6; i++) v = storeAct("buy", "grain", 5);
+  const capped = rowOf(v, "grain");
+  result(t1.bought.grain === SH.SHOP_DAILY_CAP_PER_GOOD && capped?.buyLeft === 0 && !!capped.disabled, `V ${SH.SHOP_DAILY_CAP_PER_GOOD} a day per good from one worker (bought ${t1.bought.grain}; "${capped?.disabled}")`);
+  result(s.shelves[farmerName].goods.grain <= SH.SHOP_SHELF_MAX && SHS0.workerShelf(s, farmerName, "farmer", "grain") <= s.stock.grain, `K his own shelf (${SHS0.workerShelf(s, farmerName, "farmer", "grain")} grain, at most ${SH.SHOP_SHELF_MAX}) never exceeds the town's pool (${s.stock.grain})`);
   result(t1.gain <= SH.SHOP_OPINION_DAILY_CAP + 1e-9, `V opinion gain capped at ${SH.SHOP_OPINION_DAILY_CAP} a day (${t1.gain})`);
 
   // ---- S ---- the smith indoors.
@@ -166,13 +172,13 @@ async function inner() {
     const inside = { key: player.interior.key, x: player.interior.x, y: player.interior.y, anchor: { x: forge.x, y: forge.y } };
     const smithTalk = () => { HL.startTalk(player, { role: "smith", name: smithName, d: 0, site: s, inside }); return choose(last(), /see your wares/); };
     d = smithTalk();
-    result(why === "" && /Sells tools/.test(d?.text ?? "") && /Buys iron ore/.test(d.text), `S the smith's store at the forge: ${d?.text.split("\n").slice(1, 3).join(" | ")}`);
+    result(why === "" && !!rowOf(sv(), "tools")?.buy && !!rowOf(sv(), "iron")?.sell, `S the smith's store at the forge: ${sv()?.title}: ${sv()?.rows.map((r) => r.label).join(", ")}`);
     state.stock.gold = 1000;
     const ware = SH.SHOP_TRADES.smith.offers[0];
     const n0 = itemCount(ware.item);
-    d = choose(d, new RegExp(`^Buy ${ware.label}`));
-    result(itemCount(ware.item) === n0 + 1 && /in your stores/.test(d?.text ?? ""), `S the ware of the day: ${ware.label} into the stores (${d?.text.split("\n")[0]})`);
-    const again = d.choices.find((c) => c.label.startsWith(`Buy ${ware.label}`));
+    v = storeAct("offer", ware.id);
+    result(itemCount(ware.item) === n0 + 1 && /in your stores/.test(v?.result ?? ""), `S the ware of the day: ${ware.label} into the stores (${v?.result})`);
+    const again = rowOf(v, ware.id);
     result(again?.disabled === "Sold out today", `S once a day (${again?.disabled})`);
     // A special kept for friends: find a rotation that shows one.
     const day0 = DI.gameDay();
@@ -182,7 +188,7 @@ async function inner() {
     const special = SH.specialsFor("smith", `${s.id}|${smithName}`, DI.gameDay()).find((o) => o.opinion > 0);
     s.diplo[0].shops[smithName].opinion = 0;
     d = smithTalk();
-    const locked = d?.choices.find((c) => c.label.startsWith(`Buy ${special?.label}`));
+    const locked = rowOf(sv(), special?.id);
     result(!!special && /Kept for friends/.test(locked?.disabled ?? ""), `S ${special?.label} is kept for friends (${locked?.disabled})`);
     s.diplo[0].shops[smithName].opinion = 100;
     d = smithTalk();
@@ -190,14 +196,14 @@ async function inner() {
     const items0 = special?.item ? itemCount(special.item) : 0;
     const gold0 = state.stock.gold;
     const full = SH.offerPrice(special, 1, 0);
-    d = choose(d, new RegExp(`^Buy ${special.label.replace(/[()]/g, ".")}`));
+    v = storeAct("offer", special.id);
     const ok = special.gear ? heroProfileOf(player).inventory.length === inv0 + 1 : itemCount(special.item) === items0 + (special.n ?? 1);
-    result(ok && gold0 - state.stock.gold < full, `S a friend buys ${special.label} for ${gold0 - state.stock.gold} gold (list ${full}): ${d?.text.split("\n")[0]}`);
+    result(ok && gold0 - state.stock.gold < full, `S a friend buys ${special.label} for ${gold0 - state.stock.gold} gold (list ${full}): ${v?.result}`);
     // Night: the forge is shut.
     const dayStart = Math.floor(state.cycleTick / GAME_DAY_TICKS) * GAME_DAY_TICKS;
     state.cycleTick = dayStart + DAY_TICKS + 50;
     d = smithTalk();
-    result(/Shut for the night/.test(d?.text ?? "") && !d.choices.some((c) => /^Buy/.test(c.label)), `S at night the forge is shut: ${d?.text.split("\n").at(-1)}`);
+    result(/Shut for the night/.test(d?.text ?? "") && sv()?.rows.every((r) => r.buyLeft === 0 && r.sellLeft === 0), `S at night the forge is shut: ${sv()?.reason}`);
     HL.closeTalk(player);
     IN.exitInterior(player);
     // ---- N ----
@@ -231,23 +237,176 @@ async function inner() {
   state.seasonsOff = seasonsOff0;
   result(winter === 10, `O crops in winter: grain 20 -> ${winter}`);
 
-  // ---- C ---- the colony's own store.
-  const tx = 120, ty = 120;
+  // ---- H ---- haggling (code decides; once per keeper per day).
+  {
+    state.cycleTick = Math.floor(state.cycleTick / GAME_DAY_TICKS) * GAME_DAY_TICKS + 100; // morning
+    player.x = farmer.x; player.y = farmer.y + 16;
+    HL.startTalk(player, { role: "villager", name: farmerName, d: 0, site: s, mob: farmer });
+    choose(last(), /see your wares/);
+    const tf = s.diplo[0].shops[farmerName];
+    const p0 = rowOf(sv(), "fruit")?.buy;
+    const rnd0 = Math.random;
+    Math.random = () => 0;
+    let hv = storeAct("haggle");
+    Math.random = rnd0;
+    const p1 = rowOf(hv, "fruit")?.buy;
+    result(tf.haggle === SH.SHOP_HAGGLE_SHARE && p1 < p0 && /gives way/.test(hv?.result ?? ""), `H a won haggle: fruit ${p0} -> ${p1} for the rest of the day (${hv?.result})`);
+    const op0 = tf.opinion;
+    hv = storeAct("haggle");
+    result(/Already agreed|Not again/.test(hv?.result ?? "") && tf.opinion === op0 && !!hv.haggle?.disabled, `H once a day per keeper: ${hv?.result}`);
+    state.cycleTick += GAME_DAY_TICKS;
+    tf.opinion = 10;
+    Math.random = () => 0.99;
+    hv = storeAct("haggle");
+    Math.random = rnd0;
+    result(tf.haggle === 0 && tf.opinion === 10 - SH.SHOP_HAGGLE_SOUR && /bristles/.test(hv?.result ?? ""), `H a lost haggle sours their opinion a little (10 -> ${tf.opinion})`);
+    result(SH.haggleChance(1, 1, 0) === SH.SHOP_HAGGLE_BASE && SH.haggleChance(9, 9, 100) === SH.SHOP_HAGGLE_MAX_CHANCE && SH.haggleChance(2, 1, 50) > SH.haggleChance(1, 1, 0), `H chance ${SH.SHOP_HAGGLE_BASE} for a stranger, up with Speech / Trading / opinion, capped at ${SH.SHOP_HAGGLE_MAX_CHANCE}`);
+    // Per-worker stock: after an attack the keeper's shelf is empty for the day, the pool is not.
+    state.cycleTick += GAME_DAY_TICKS;
+    s.hostileUntilTick = state.cycleTick;
+    s.stock.grain = 80;
+    result(SHS0.workerShelf(s, farmerName, "farmer", "grain") === 0 && s.stock.grain === 80, "K a raided keeper's shelf is empty the next day (the pool keeps its 80 grain)");
+    s.hostileUntilTick = undefined;
+    HL.closeTalk(player);
+  }
+
+  // ---- C ---- the colony's own store (shelf settings).
+  const rndReal = Math.random;
+  const TC = { x: s.keepX + 42, y: s.keepY + 42, level: 1, hp: 500, clan: 0 };
+  state.townCenters.length = 0;
+  state.townCenters.push(TC);
+  const tx = TC.x + 3, ty = TC.y;
+  const vx = TC.x - 3;
   state.tiles[tileIndex(tx, ty)] = TileType.Blacksmith;
+  state.tiles[tileIndex(vx, ty)] = TileType.Tavern;
+  markTileRegistryStale();
+  state.cycleTick = Math.floor(state.cycleTick / GAME_DAY_TICKS) * GAME_DAY_TICKS + 100;
   state.stock.tools = 35; state.stock.gold = 100;
   let st = SHS.colonyStoreAt(tx, ty);
   result(st?.trade === "smith" && st.keeper === null && st.buyers === 0, `C an own forge with nobody posted: a shut store (${SHS.colonyStoreLine(st)})`);
   colonists.set("sh-smith", { id: "sh-smith", kind: "villager", clan: 0, hp: 10, maxHp: 10, x: tx * 32, y: ty * 32, postX: tx, postY: ty, person: { name: "Ada", homeX: -1, homeY: -1 } });
+  colonists.set("sh-brewer", { id: "sh-brewer", kind: "villager", clan: 0, hp: 10, maxHp: 10, x: vx * 32, y: ty * 32, postX: vx, postY: ty, person: { name: "Hob", homeX: -1, homeY: -1 } });
   st = SHS.colonyStoreAt(tx, ty);
-  const row = st?.shelf.find((r) => r.good === "tools");
-  result(st?.keeper === "Ada" && row?.qty === 35 - SH.SHOP_OWN_RESERVE, `C Ada's store: ${SHS.colonyStoreLine(st)}`);
+  const row = st?.shelf.find((r) => r.key === "tools");
+  result(st?.keeper === "Ada" && row?.qty === 35 - SH.SHOP_DEFAULT_RESERVE.tools, `C Ada's store, default reserve ${SH.SHOP_DEFAULT_RESERVE.tools} tools: ${SHS.colonyStoreLine(st)}`);
+  SHS.configureStore(tx, ty, "tools", false);
+  result(SHS.sellFromColonyStore(tx, ty, "tools", 5).qty === 0 && state.stock.tools === 35, "C a good taken off sale: nobody can buy it");
+  SHS.configureStore(tx, ty, "tools", true, "dear", 30);
+  const dear = SHS.colonyStoreAt(tx, ty).shelf.find((r) => r.key === "tools");
+  result(dear.qty === 5 && dear.price === Math.round(8 * SH.STORE_PRICES.dear.gold * 100) / 100, `C reserve 30 and Dear prices: ${dear.qty} on the shelf at ${dear.price}`);
   const sale = SHS.sellFromColonyStore(tx, ty, "tools", 40);
-  result(sale.qty === 15 && state.stock.tools === 20 && state.stock.gold === 100 + sale.gold && sale.gold === Math.floor(15 * row.price), `C a buyer takes the shelf (${sale.qty} tools for ${sale.gold} gold): stockpile keeps its reserve (${state.stock.tools}), goods became gold`);
-  colonists.delete("sh-smith");
+  result(sale.qty === 5 && state.stock.tools === 30 && state.stock.gold === 100 + sale.gold && sale.gold === Math.floor(5 * dear.price), `C a buyer takes only what is above the reserve (${sale.qty} tools for ${sale.gold} gold): stockpile keeps ${state.stock.tools}`);
+  SHS.configureStore(tx, ty, "tools", true, "fair", 20);
+  {
+    const cv = SHS.colonyStoreView(player, tx, ty);
+    result(cv?.own === true && cv.rows.every((r) => r.buyLeft === 0) && cv.rows.some((r) => r.key === "tools" && r.reserve === 20 && r.forSale), `C your own store's panel manages the shelf, never sells to you (${cv?.rows.map((r) => r.label).join(", ")})`);
+  }
   const before = JSON.stringify(state.stock);
   const cargo = { wood: 30, grain: 20 };
   const g = SHS.ownPeopleSale(cargo, 70, 1.1);
   result(g === Math.floor(70 * 0.5 * 1.1) && Object.keys(cargo).length === 0 && JSON.stringify(state.stock) === before, `C own people buy a wagon's cargo: ${g} gold, the cargo used up, no stock added anywhere`);
+
+  // ---- B ---- visitors walk in, buy, walk home.
+  const VIS = await import("./src/visitors.ts");
+  const { addItem } = await import("./src/progression.ts");
+  const { TICK_RATE } = await import("@colony/shared/protocol");
+  setRel(30);
+  state.stock.tools = 60; state.stock.gold = 0; state.stock.meat = 50;
+  addItem("ale", 40);
+  const goods0 = { ...state.stock }, ale0 = itemCount("ale");
+  const walk = (m, maxTicks = TICK_RATE * 400) => {
+    let t = 0;
+    while (mobs.has(m.id) && t < maxTicks) { VIS.updateVisitor(m, 1 / TICK_RATE); state.cycleTick++; t++; }
+    return t;
+  };
+  Math.random = () => 0.1;
+  const v1 = VIS.spawnVisitor(0, TC, undefined, { trader: true });
+  Math.random = rndReal;
+  result(!!v1 && v1.passive && v1.visitor.stores.includes(`${tx},${ty}`), `B a travelling trader from ${v1?.visitor.fromName} comes for ${v1?.visitor.stores.join(" / ")} (budget ${v1?.visitor.budget})`);
+  Math.random = () => 0.1;
+  const took = walk(v1);
+  Math.random = rndReal;
+  result(!mobs.has(v1.id) && v1.visitor.spent > 0 && state.stock.gold === v1.visitor.spent && state.stock.tools < 60 && state.stock.tools >= SH.SHOP_DEFAULT_RESERVE.tools, `B walked in, bought and went home in ${(took / TICK_RATE).toFixed(0)} s: spent ${v1.visitor.spent} gold, tools 60 -> ${state.stock.tools}`);
+  SHS.configureStore(tx, ty, "tools", false);
+  SHS.configureStore(vx, ty, "ale", false);
+  Math.random = () => 0.1;
+  const none = VIS.spawnVisitor(0, TC);
+  Math.random = rndReal;
+  result(none === null && SHS.storeShelf(tx, ty).entries.length === 0, "B with nothing marked for sale (forge tools, tavern ale) nobody comes");
+  SHS.configureStore(tx, ty, "tools", true);
+  SHS.configureStore(vx, ty, "ale", true);
+
+  // ---- T ---- the tavern: late visitors take a room, pay at dawn once per night.
+  const dayT = Math.floor(state.cycleTick / GAME_DAY_TICKS) * GAME_DAY_TICKS;
+  state.cycleTick = dayT + Math.floor(DAY_TICKS * 0.6);
+  Math.random = () => 0.1;
+  const late = [VIS.spawnVisitor(0, TC), VIS.spawnVisitor(0, TC), VIS.spawnVisitor(0, TC)];
+  for (const m of late) if (m) walk(m);
+  Math.random = rndReal;
+  const lodged = VIS.lodgersOf(0);
+  result(late[0]?.visitor.wantsRoom && lodged.length === SH.LODGING_ROOMS_PER_LEVEL && late[2] === null, `T late visitors take the ${SH.LODGING_ROOMS_PER_LEVEL} rooms of a level-1 tavern; a third finds none and does not come (${lodged.length} lodged)`);
+  const goldL = state.stock.gold;
+  state.cycleTick = dayT + GAME_DAY_TICKS + 10;
+  VIS.lodgersDawn();
+  const paid1 = state.stock.gold - goldL;
+  const perNight = SH.LODGING_GOLD[0] + SH.MEAL_GOLD + 5;
+  VIS.lodgersDawn();
+  result(paid1 === lodged.length * perNight && state.stock.gold - goldL === paid1, `T dawn: ${lodged.length} lodgers pay ${paid1} gold (room ${SH.LODGING_GOLD[0]} + meal ${SH.MEAL_GOLD} + ale 5 each), and only once per night`);
+  const savedL = JSON.parse(JSON.stringify(VIS.lodgersForSave()));
+  VIS.restoreVisitors([]);
+  VIS.restoreVisitors(savedL);
+  result(VIS.lodgersOf(0).length === lodged.length && VIS.lodgersOf(0)[0].nights === savedL[0].nights, `T save / load mid-stay keeps ${VIS.lodgersOf(0).length} lodgers (${savedL[0].nights} night(s) left)`);
+  const gold2 = state.stock.gold;
+  state.cycleTick += GAME_DAY_TICKS;
+  VIS.lodgersDawn();
+  const woke = [...mobs.values()].filter((m) => m.visitor && m.visitor.clan === 0);
+  result(state.stock.gold - gold2 === lodged.length * perNight && VIS.lodgersOf(0).length === 0 && woke.length === lodged.length, `T after the loaded stay: the next night paid once more, ${woke.length} lodgers come out to shop`);
+  for (const m of woke) walk(m);
+  const added = Object.keys(goods0).filter((k) => k !== "gold" && (state.stock[k] ?? 0) > (goods0[k] ?? 0));
+  result(added.length === 0 && itemCount("ale") <= ale0 && state.stock.meat < 50, `T no stock was added anywhere (meals ate meat 50 -> ${state.stock.meat}, ale ${ale0} -> ${itemCount("ale")})`);
+
+  // ---- X ---- cost: visitors at the hard cap.
+  state.cycleTick = Math.floor(state.cycleTick / GAME_DAY_TICKS) * GAME_DAY_TICKS + 100;
+  state.stock.tools = 5000;
+  Math.random = () => 0.1;
+  const crowd = [];
+  for (let i = 0; i < SH.VISITOR_HARD_CAP; i++) { const m = VIS.spawnVisitor(0, TC); if (m) crowd.push(m); }
+  Math.random = rndReal;
+  const T = TICK_RATE * 60;
+  const t0 = performance.now();
+  for (let i = 0; i < T; i++) {
+    VIS.updateVisitors();
+    for (const m of crowd) if (mobs.has(m.id)) VIS.updateVisitor(m, 1 / TICK_RATE);
+    state.cycleTick++;
+  }
+  const perTick = ((performance.now() - t0) / T) * 1000;
+  result(crowd.length === SH.VISITOR_HARD_CAP && perTick < 500, `X ${crowd.length} visitors (the hard cap) for ${T} ticks: ${perTick.toFixed(1)} µs per tick (decisions every ${SH.VISITOR_DECIDE_SECONDS} s)`);
+  for (const m of crowd) mobs.delete(m.id);
+  VIS.restoreVisitors([]);
+
+  // ---- F ---- another clan's hero buys at your store.
+  {
+    const { clans, makeClan, tileClan } = await import("./src/state.ts");
+    const clanB = makeClan(1, "Clan B", 0x335577);
+    clans.push(clanB);
+    const bx = TC.x + 6;
+    state.tiles[tileIndex(bx, ty)] = TileType.Blacksmith;
+    tileClan.set(tileIndex(bx, ty), 1);
+    clanB.stock.tools = 50;
+    colonists.set("sh-b", { id: "sh-b", kind: "villager", clan: 1, hp: 10, maxHp: 10, x: bx * 32, y: ty * 32, postX: bx, postY: ty, person: { name: "Bera", homeX: -1, homeY: -1 } });
+    player.x = (bx + 0.5) * 32; player.y = (ty + 2.5) * 32;
+    life.pack = {};
+    state.stock.gold = 500;
+    const fv = SHS.colonyStoreView(player, bx, ty);
+    const txt = SHS.foreignStoreBuy(player, bx, ty, "tools", 5);
+    const cost = 500 - state.stock.gold;
+    result(fv?.own === false && (rowOf(fv, "tools")?.buyLeft ?? 0) > 0 && life.pack.tools === 5 && cost === 40 && clanB.stock.gold === 40 && clanB.stock.tools === 45, `F another clan's hero buys at Bera's forge: "${txt}" (their stock 50 -> ${clanB.stock.tools}, their gold +${clanB.stock.gold})`);
+    colonists.delete("sh-b");
+    tileClan.delete(tileIndex(bx, ty));
+    clans.pop();
+  }
+  colonists.delete("sh-smith");
+  colonists.delete("sh-brewer");
 
   // ---- L ---- save / load.
   const op = SHS.shopOpinion(s, 0, farmerName);

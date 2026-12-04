@@ -230,7 +230,7 @@ export function updateAbstractWorld() {
   }
   if (cold.size === 0) return;
   for (const m of mobs.values()) {
-    if (m.hp <= 0 || m.siteWorker || !mobFrozenByStreaming(m)) continue;
+    if (m.hp <= 0 || m.siteWorker || m.visitor || !mobFrozenByStreaming(m)) continue;
     const rec = cold.get(chunkAtPixel(m.x, m.y));
     if (!rec) continue;
     // Raid cap (RAIDS-2026-11-26.md): a raider walking off the map ("leave"), or an idle nightly raider, that

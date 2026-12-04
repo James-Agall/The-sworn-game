@@ -1,4 +1,5 @@
 import {stepPartyLife} from './partyLife.js';
+import { updateVisitor, updateVisitors } from "./visitors.js";
 import {conversationHeld,pruneConversations} from './conversationHold.js';
 import {stepCompanions} from "./companions.js";
 import {stepFollowersInside} from "./followers.js";
@@ -244,6 +245,8 @@ export function stepSimulation() {
   updateGearPickup();
   // Inventory 2026-11-26: dropped stacks rot away after 3 game days (checked once a second).
   updateGroundItems();
+  // Worker shops phase B: visitors come to shop, lodgers pay at dawn (one decision per clan every few seconds).
+  updateVisitors();
   updateHeroRecruits();
   updateSpellStatuses();
   for(const player of players.values())stepPlayerCombat(player);
@@ -258,6 +261,12 @@ export function stepSimulation() {
     // Difficulty scaling: roaming prowler packs (wander, wake, respawn) and road ambushes.
     updateProwlers(dt);
     for (const mob of mobs.values()) {
+      // Worker shops phase B: a visitor walks its own errands (visitors.ts), never frozen by streaming.
+      if (mob.visitor) {
+        state.moverOwner = 0;
+        updateVisitor(mob, dt);
+        continue;
+      }
       // World streaming phase 2: an idle free mob in a COLD chunk stands still (never on 160-512 maps).
       if (conversationHeld(mob)||mobFrozenByStreaming(mob)) continue;
       // Phase 3: an idle free mob in a WARM chunk runs at a low rate (WARM_TICK_EVERY ticks of dt at once).

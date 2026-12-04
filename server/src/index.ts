@@ -1,4 +1,5 @@
 import {handlePartyCommand} from './partyLife.js';
+import { handleStoreAct } from "./shops.js";
 import {releaseConversation,conversationHeld} from './conversationHold.js';
 import {handleTypedTalk,typedTalkFailed} from './herolife.js';
 import { llm } from './llm/client.js';
@@ -389,6 +390,9 @@ function handleMessage(player: Player, message: ClientMessage) {
   } else if (message.type === "repairBuilding") {
     if (!Number.isInteger(message.tileX) || !Number.isInteger(message.tileY)) return;
     handleRepairBuilding(player, message.tileX, message.tileY);
+  } else if (message.type === "storeAct") {
+    // Worker shops phase B: the store panel (a settlement worker's, or a clan workplace's).
+    handleStoreAct(player, message);
   } else if (message.type === "tradeWithSite") {
     if (!Number.isInteger(message.tileX) || !Number.isInteger(message.tileY) || !inBounds(message.tileX, message.tileY)) return;
     // Festivals: market day at the clan's own hall trades with the visiting traders.

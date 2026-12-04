@@ -348,6 +348,8 @@ export interface TradingPostState {
 export type MobTargetType = "colonist" | "player" | "townCenter" | "building";
 export interface Mob {
   llmTalk?:TalkMemory;
+  // Worker shops phase B: a visitor come to shop (visitors.ts drives it instead of updateMob).
+  visitor?: VisitorState;
   id: string;
   kind: MobKind;
   x: number;
@@ -547,6 +549,8 @@ export interface SiteState {
   layout?: string;
   // Gap closure G7: `quest` = the quest giver's slot (its own NPC, the "herald" worker).
   homes?: { trader?: number; priest?: number; quest?: number; villagers: number[] };
+  // Worker shops phase B: each keeper's own shelf (by name), refilled from the pool at the first look of a game day.
+  shelves?: Record<string, { day: number; goods: Partial<Record<ResourceKey, number>> }>;
 }
 export interface VassalState {
   tax: boolean;
@@ -609,6 +613,31 @@ export interface ShopTally {
   gain: number;
   wares: Record<string, number>;
   specials: Record<string, number>;
+  // Phase B haggling: the day this clan last haggled with the keeper and the extra personal share won that day (0: lost).
+  haggleDay?: number;
+  haggle?: number;
+}
+// Worker shops phase B (visitors.ts): a visitor walking in to shop at a clan's stores (rides on the Mob; saved with it).
+export interface VisitorState {
+  clan: number;
+  from: string;
+  fromName: string;
+  trader: boolean;
+  budget: number;
+  spent: number;
+  // Store anchors ("x,y") still to visit, in order; the one being walked to / browsed is stores[0].
+  stores: string[];
+  leg: "in" | "browse" | "out" | "lodge";
+  untilTick: number;
+  // Pixel goal of the current walking leg; where it came in (and leaves).
+  goalX: number;
+  goalY: number;
+  exitX: number;
+  exitY: number;
+  // Wants a room for the night (far from home or late); the tavern ("x,y") it is walking to.
+  wantsRoom: boolean;
+  tavern?: string;
+  bornTick: number;
 }
 export interface SiteDeeds {
   defended: number;

@@ -391,6 +391,13 @@ export function createBuildingPanel(game: BuildingPanelContext) {
   const bpTradeRowEl = document.getElementById("bp-trade-row")!;
   const bpTradeBtn = document.getElementById("bp-trade-open") as HTMLButtonElement;
   const bpTradeStateEl = document.getElementById("bp-trade-state")!;
+  // Worker shops phase B: a clan workplace's store (own: shelf settings; another clan's: buy there).
+  const bpStoreRowEl = document.getElementById("bp-store-row")!;
+  const bpStoreStateEl = document.getElementById("bp-store-state")!;
+  document.getElementById("bp-store-open")!.addEventListener("click", (e) => {
+    (e.currentTarget as HTMLButtonElement).blur();
+    if (infoTile) sendMessage({ type: "storeAct", store: `c:${infoTile.tx},${infoTile.ty}`, act: "open" });
+  });
   const tradePanelEl = document.getElementById("trade-panel")!;
   const tpNameEl = document.getElementById("tp-name")!;
   const tpRelationEl = document.getElementById("tp-relation")!;
@@ -734,6 +741,8 @@ export function createBuildingPanel(game: BuildingPanelContext) {
     }
     renderTradingPost(info.tradingPost);
     renderVassal(info.vassal);
+    bpStoreRowEl.hidden = !info.store;
+    if (info.store) bpStoreStateEl.textContent = !info.store.keeper ? "No keeper posted: shut" : info.store.own ? `${info.store.keeper}: ${info.store.buyers} buyer${info.store.buyers === 1 ? "" : "s"} today, ${info.store.earned} gold` : `Kept by ${info.store.keeper}`;
     bpTradeRowEl.hidden = !info.trade;
     if (info.trade) {
       bpTradeBtn.textContent = tradeOpen ? "Close trade" : "Trade";

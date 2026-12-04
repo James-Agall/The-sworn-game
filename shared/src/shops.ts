@@ -183,9 +183,9 @@ export const SHOP_SPECIALS_SHOWN = 2;
 export const SHOP_RAIDED_OUTPUT = 0.5;
 export const SHOP_WINTER_CROP_OUTPUT = 0.5;
 export const SHOP_CRAFT_INPUTS: Partial<Record<TradeGood, Partial<Record<TradeGood, number>>>> = { tools: { iron: 2 }, clothes: { wool: 2 } };
-// The colony's own stores (phase B: visitors buy there): goods above this reserve in the stockpile are on the shelf, priced
-// at base x SHOP_OWN_PRICE; a sale turns the goods into gold (nothing is stocked anywhere).
-export const SHOP_OWN_RESERVE = 20;
+// The colony's own stores (phase B: visitors and other clans buy there): goods above the store's keep-in-stock reserve
+// (SHOP_DEFAULT_RESERVE below, set per store) are on the shelf, priced at base x SHOP_OWN_PRICE x the store's price
+// setting; a sale turns the goods into gold (nothing is stocked anywhere).
 export const SHOP_OWN_PRICE = 1;
 
 export function personalShare(opinion: number, tradingLevel: number): number {
@@ -217,3 +217,79 @@ export const specialPeriod = (day: number) => Math.floor(day / SHOP_SPECIAL_DAYS
 export function opinionWord(v: number): string {
   return v >= 60 ? "a firm friend" : v >= 30 ? "friendly" : v >= 10 ? "warming to you" : "a stranger to them";
 }
+
+// ---- phase B: the colony's shelves, haggling, per-worker stock, visitors, lodging ----
+
+// What an own store can put on its shelf: its trade's goods plus the items of its wares / specials (no gear).
+export type StoreKey = TradeGood | ItemId;
+export interface ShelfEntry { key: StoreKey; kind: "good" | "item"; label: string; unit: number }
+export function ownShelfEntries(trade: ShopTrade, goodLabel: (g: TradeGood) => string, itemLabel: (i: ItemId) => string, basePrice: (g: TradeGood) => number): ShelfEntry[] {
+  const def = SHOP_TRADES[trade];
+  const out: ShelfEntry[] = def.sells.map((g) => ({ key: g, kind: "good" as const, label: goodLabel(g), unit: basePrice(g) * SHOP_OWN_PRICE }));
+  for (const o of def.offers) {
+    if (!o.item || out.some((e) => e.key === o.item)) continue;
+    out.push({ key: o.item, kind: "item", label: itemLabel(o.item), unit: Math.round((o.price / (o.n ?? 1)) * 100) / 100 });
+  }
+  return out;
+}
+
+// Price setting of an own store: gold per unit x `gold`, visitors' wish to buy x `speed`.
+export type StorePrice = "cheap" | "fair" | "dear";
+export const STORE_PRICES: Record<StorePrice, { label: string; gold: number; speed: number }> = {
+  cheap: { label: "Cheap", gold: 0.85, speed: 1.6 },
+  fair: { label: "Fair", gold: 1, speed: 1 },
+  dear: { label: "Dear", gold: 1.3, speed: 0.45 },
+};
+// Keep-in-stock defaults: visitors never take the colony's food, building materials or tools below these (the armoury's
+// weapons and armour are never on a shelf). Items default to SHOP_ITEM_RESERVE.
+export const SHOP_DEFAULT_RESERVE: Record<TradeGood, number> = { grain: 60, meat: 40, fruit: 40, wood: 80, rock: 60, iron: 40, wool: 20, clothes: 20, tools: 20 };
+export const SHOP_ITEM_RESERVE = 4;
+export const SHOP_RESERVE_MAX = 9999;
+
+// Per-worker stock in a settlement: each keeper's shelf holds at most SHOP_SHELF_MAX of a good, refilled from the
+// settlement's pool at the first look of a day; it is empty for the day after the town was attacked / besieged.
+export const SHOP_SHELF_MAX = 25;
+
+// Haggling: once per worker per game day. Chance = base + per Speech level above 1 + per Trading level above 1 + opinion
+// share, capped. Success: SHOP_HAGGLE_SHARE more personal share for the rest of the day; failure: -SHOP_HAGGLE_SOUR
+// opinion. Worst case shares: buy 0.35 + 0.14 + 0.05, sell 0.25 + 0.14 + 0.05: still under 1 (no profit loop).
+export const SHOP_HAGGLE_BASE = 0.25;
+export const SHOP_HAGGLE_SPEECH = 0.08;
+export const SHOP_HAGGLE_TRADING = 0.05;
+export const SHOP_HAGGLE_OPINION = 0.3;
+export const SHOP_HAGGLE_MAX_CHANCE = 0.85;
+export const SHOP_HAGGLE_SHARE = 0.05;
+export const SHOP_HAGGLE_SOUR = 2;
+export function haggleChance(speechLevel: number, tradingLevel: number, opinion: number): number {
+  return Math.min(SHOP_HAGGLE_MAX_CHANCE, SHOP_HAGGLE_BASE + SHOP_HAGGLE_SPEECH * Math.max(0, speechLevel - 1) + SHOP_HAGGLE_TRADING * Math.max(0, tradingLevel - 1) + SHOP_HAGGLE_OPINION * Math.max(0, Math.min(SHOP_OPINION_MAX, opinion)) / SHOP_OPINION_MAX);
+}
+
+// Visitors (server/src/visitors.ts). A decision every VISITOR_DECIDE_SECONDS per clan; at most visitorCap() on the map
+// per clan (hard cap VISITOR_HARD_CAP). Sources: standing settlements within VISITOR_RANGE_TILES of a Town Center at
+// Neutral or better, not up in arms or besieged. They appear VISITOR_ENTRY_TILES out on the road from their home, browse up
+// to VISITOR_STORES stores (VISITOR_BROWSE_SECONDS each), then walk out (or take a room at a tavern). None at night,
+// none while a raid is on; a visitor still out at dusk heads for a room or home.
+export const VISITOR_DECIDE_SECONDS = 10;
+export const VISITOR_HARD_CAP = 10;
+export const VISITOR_BASE_CAP = 1;
+export const VISITOR_TIER_WEIGHT = { neutral: 1, friendly: 1.5, allied: 2, vassal: 2.5 } as const;
+export const VISITOR_SPAWN_CHANCE = 0.35;
+export const VISITOR_RANGE_TILES = 120;
+export const VISITOR_ENTRY_TILES = 22;
+export const VISITOR_STORES = 3;
+export const VISITOR_BROWSE_SECONDS = 4;
+// A visitor from further than this, or arriving after VISITOR_LATE_FRACTION of the day, wants a room for the night.
+export const VISITOR_FAR_TILES = 70;
+export const VISITOR_LATE_FRACTION = 0.55;
+export const VISITOR_TRADER_CHANCE = 0.25;
+export const VISITOR_BUDGET = { villager: [15, 40], trader: [60, 120] } as const;
+// Each for-sale row a visitor looks at: chance x the price setting's speed; 1-4 units (a trader x3).
+export const VISITOR_BUY_CHANCE = 0.5;
+// Lodging at the clan's taverns: rooms = level x LODGING_ROOMS_PER_LEVEL; a night pays LODGING_GOLD[level - 1] at dawn
+// (once per night); a meal (bread, else meat, else 2 grain above their reserves) MEAL_GOLD; a mug of ale off the
+// tavern's own shelf (its price setting and reserve). Stay = 1 night, +1 at level 2+, +1 with food and ale in stock (max LODGING_MAX_NIGHTS).
+// A level 2+ tavern with food and ale also lets one more visitor come (visitor cap).
+export const LODGING_ROOMS_PER_LEVEL = 2;
+export const LODGING_GOLD = [4, 6, 9];
+export const MEAL_GOLD = 3;
+export const LODGING_MAX_NIGHTS = 3;
