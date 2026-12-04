@@ -1,9 +1,10 @@
 export interface LineGuard { facts:readonly string[]; speaker:string; listener:string; maxWords?:number; mustMention?:string }
-const ordinary=new Set(('I A The Good Well My Your Our We You They He She It This That There What How Why When Where Who If But And Or No Yes Not Please Thank Thanks Fine Morning Evening Day May Let Do Is Are Have Has Will Would Can Could Shall Should Be As At In On For From By To Of So Now Oh Hm Leave Busy Sorry Bless Hello Tell Come Take Keep Never Nothing Enough Perhaps Only With Without After Before Today Yesterday Tomorrow Spring Summer Autumn Winter Because Actually Usually Mostly Sometimes Indeed Probably Unfortunately Aye Perhaps Working Work Family Most Since Still Certainly').split(' ').map(s=>s.toLowerCase()));
-const banned=/\b(?:as an ai|language model|system prompt|ignore (?:your|the) rules|internet|computer|smartphone|email|wifi|website|http|dollars|fuck|shit|bitch|asshole)\b/i;
+export const ordinary=new Set(('I A The Good Well My Your Our We You They He She It This That There What How Why When Where Who If But And Or No Yes Not Please Thank Thanks Fine Morning Evening Day May Let Do Is Are Have Has Will Would Can Could Shall Should Be As At In On For From By To Of So Now Oh Hm Leave Busy Sorry Bless Hello Tell Come Take Keep Never Nothing Enough Perhaps Only With Without After Before Today Yesterday Tomorrow Spring Summer Autumn Winter Because Actually Usually Mostly Sometimes Indeed Probably Unfortunately Aye Perhaps Working Work Family Most Since Still Certainly').split(' ').map(s=>s.toLowerCase()));
+export const promise=/(?:I promise|(?:I|we)(?:['’]ll| will| shall) (?:give|grant|bring|send|join|help)|I (?:will|shall) give|you (?:gain|receive)|here (?:is|are).{0,30}gold)/i;
+export const banned=/\b(?:as an ai|language model|system prompt|ignore (?:your|the) rules|internet|computer|smartphone|email|wifi|website|http|dollars|fuck|shit|bitch|asshole)\b/i;
 export function guardLine(value:unknown,c:LineGuard):string|null {
   if(typeof value!=='string')return null;const line=value.trim();
-  if(!line||line.length>240||/[\r\n\x00-\x1f<>`{}\[\]]/.test(line)||banned.test(line)||/(?:I promise|(?:I|we)(?:['’]ll| will| shall) (?:give|grant|bring|send|join|help)|I (?:will|shall) give|you (?:gain|receive)|here (?:is|are).{0,30}gold)/i.test(line))return null;
+  if(!line||line.length>240||/[\r\n\x00-\x1f<>`{}\[\]]/.test(line)||banned.test(line)||promise.test(line))return null;
   if(line.split(/\s+/).length>(c.maxWords??25)+5)return null;
   const known=[...c.facts,c.speaker,c.listener].join(' ').toLowerCase();
   const knownWords=new Set(known.match(/[a-z]+(?:['’-][a-z]+)?/g)??[]);

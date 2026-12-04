@@ -14,7 +14,24 @@ export function memoryOf(s:Speaker):TalkMemory|undefined{return 'siteId' in s?s.
 function setMemory(s:Speaker,m:TalkMemory){if('virtual' in s){s.llmTalk=m;s.storeMemory(m);return;}if('siteId' in s)s.llmTalk=m;else if(s.person)s.person.llmTalk=m;}
 export function remember(s:Speaker,p:Player,act:string,line:string,question?:string){
  const m=cleanTalkMemory(memoryOf(s))??{exchanges:[],events:[]};
- m.exchanges.push({hero:p.profileKey,day:Math.floor(state.cycleTick/GAME_DAY_TICKS),text:`Hero: ${act}. Reply: ${line}`.replace(/[\r\n]/g,' ').slice(0,120),...(question?{question:question.slice(0,120),reply:line.slice(0,240)}:{})});m.exchanges=m.exchanges.slice(-3);setMemory(s,m);
+ m.exchanges.push({hero:p.profileKey,day:Math.floor(state.cycleTick/GAME_DAY_TICKS),text:`Hero: ${act}. Reply: ${line}`.replace(/[\r\n]/g,' ').slice(0,120),...(question?{question:question.slice(0,120),reply:line.slice(0,240)}:{})});setMemory(s,cleanTalkMemory(m)!);
+}
+// NPC talk v2: a typed exchange. The NPC's open question (askBack) is remembered per hero, with every question it has
+// asked that hero; the hero's next message answers it and is kept as a hero fact straight away.
+export function rememberTalk(s:Speaker,p:Player,intent:string,question:string,reply:string,o:{askBack?:string;answered?:string}){
+ remember(s,p,intent,reply,question);
+ const m=cleanTalkMemory(memoryOf(s))!,hero=p.profileKey;
+ if(o.answered)m.heroFacts=[...(m.heroFacts??[]),{hero,text:`Asked "${o.answered}", the hero said: ${question}`}];
+ m.askBack=[...(m.askBack??[]).filter(x=>x.hero!==hero),...(o.askBack?[{hero,text:o.askBack}]:[])];
+ if(o.askBack)m.asked=[...(m.asked??[]),{hero,text:o.askBack}];
+ setMemory(s,cleanTalkMemory(m)!);
+}
+// The low-priority bookkeeping result: what the NPC said about itself and what the hero said about themselves.
+export function addTalkFacts(s:Speaker,p:Player,o:{selfClaims:string[];heroFacts:string[]}){
+ const m=cleanTalkMemory(memoryOf(s))!;
+ m.selfClaims=[...(m.selfClaims??[]),...o.selfClaims];
+ m.heroFacts=[...(m.heroFacts??[]),...o.heroFacts.map(text=>({hero:p.profileKey,text}))];
+ setMemory(s,cleanTalkMemory(m)!);
 }
 export function speakerIntent(s:Speaker,p:Player,name:string,role:string,template:string,act='greet'):TalkIntent {
  const c='siteId' in s?undefined:s,m=c?.person?.village,v=c?villagerView(c):undefined;

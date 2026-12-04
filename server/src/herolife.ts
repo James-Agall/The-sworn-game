@@ -5,8 +5,11 @@ import {ConversationLimit} from './llm/limits.js';
 import {VILLAGE} from '@colony/shared/village';
 import {llm} from './llm/client.js';
 import {phraseLine} from './llm/talk.js';
-import {speakerIntent,remember,noteOwnEvents,memoryOf,type Speaker,type VirtualSpeaker} from './llm/facts.js';
-import {pickAct,classify,instructionAttempt,type AllowedAct} from './llm/acts.js';
+import {speakerIntent,remember,rememberTalk,addTalkFacts,noteOwnEvents,memoryOf,type Speaker,type VirtualSpeaker} from './llm/facts.js';
+import {buildKnowledge} from './llm/knowledge.js';
+import {streamReply,extractFacts,askPlan} from './llm/converse.js';
+import {effectIntent,topicIntent} from './llm/intents.js';
+import {pickAct,instructionAttempt,type AllowedAct} from './llm/acts.js';
 import type {TalkIntentId} from '@colony/shared/llmTalk';
 import { releaseTownSpeaker } from "./townLife.js";
 import { heroCourtBlock, heroCourtPoints, noteHeroTalk } from "./romance.js";
@@ -195,6 +198,8 @@ interface Talk {
   interiorRoom?:string;
   typedPending?:boolean;
   typedQuestion?:string;
+  // NPC talk v2: counts typed messages; bookkeeping for an older one is skipped.
+  typedSeq?:number;
   chatVisible?:boolean;
   chat?:{history:{speaker:'player'|'npc';text:string}[];question:string;reply:string};
   narration?:Narration;
@@ -652,19 +657,23 @@ function chatHistory(t:Talk,speaker:Speaker,p:Player):{speaker:'player'|'npc';te
  return (memoryOf(speaker)?.exchanges??[]).filter(x=>x.hero===p.profileKey&&x.question&&x.reply).slice(-3)
   .flatMap(x=>[{speaker:'player' as const,text:x.question!},{speaker:'npc' as const,text:x.reply!}]);
 }
+function dialogueSnapshot(p:Player,t:Talk,text:string,thinking:boolean,streaming=false):DialogueSnapshot{
+  const s = siteOf(t);
+  return {
+    npc: { name: t.name, role: t.role, roleLabel: (t.specialId?SPECIAL_BY_ID.get(t.specialId)?.title:undefined)??NPC_ROLE_LABEL[t.role], ...(s ? { site: s.name, tier: tierOf(p.clan, s) } : {}), color: t.color },
+    text,
+    ...(canTypeTalk(p,t)?{canType:true,thinking:thinking||!!t.typedWording}:{}),
+    ...(streaming?{streaming:true}:{}),
+    ...(t.chatVisible&&t.chat?{history:[...t.chat.history.slice(-8),{speaker:'player' as const,text:t.chat.question}]}:{}),
+    choices: t.choices.map((c) => ({ label: c.label, ...(c.disabled ? { disabled: c.disabled } : {}), ...(c.hint ? { hint: c.hint } : {}) })),
+  };
+}
 function sendTalk(p: Player, t: Talk, text: string, noModel=false, thinking=false) {
   t.lastText=text;
   if(t.chatVisible&&t.chat&&!thinking&&t.typedPending)t.chat.reply=text.slice(0,400);
   const revision=t.llmRevision=(t.llmRevision??0)+1;
   const named=t.colonistId?colonists.get(t.colonistId):undefined;
-  const s = siteOf(t);
-  const dialogue: DialogueSnapshot = {
-    npc: { name: t.name, role: t.role, roleLabel: (t.specialId?SPECIAL_BY_ID.get(t.specialId)?.title:undefined)??NPC_ROLE_LABEL[t.role], ...(s ? { site: s.name, tier: tierOf(p.clan, s) } : {}), color: t.color },
-    text,
-    ...(canTypeTalk(p,t)?{canType:true,thinking:thinking||!!t.typedWording}:{}),
-    ...(t.chatVisible&&t.chat?{history:[...t.chat.history.slice(-8),{speaker:'player' as const,text:t.chat.question}]}:{}),
-    choices: t.choices.map((c) => ({ label: c.label, ...(c.disabled ? { disabled: c.disabled } : {}), ...(c.hint ? { hint: c.hint } : {}) })),
-  };
+  const dialogue=dialogueSnapshot(p,t,text,thinking);
   sendTo(p, { type: "dialogue", dialogue });
   if(!noModel&&llm.getMode()==='talk'&&t.narration){
     const narration=t.narration;
@@ -727,13 +736,15 @@ export async function handleTypedTalk(p:Player,value:unknown){
  const history=t.chat?[...t.chat.history,...(t.chat.reply?[{speaker:'player' as const,text:t.chat.question},{speaker:'npc' as const,text:t.chat.reply}]:[])].slice(-8):chatHistory(t,speaker,p);
  t.chat={history,question:value.trim(),reply:''};t.chatVisible=true;
  sendTalk(p,t,'',true,true);const revision=t.llmRevision!;
- const intent=await classify(value.trim(),llm,{name:t.name,role:t.role,opinion:!('siteId' in speaker)?speaker.person?.village?.opinion??0:0});if(!talkReplyLive(p,t,revision))return;
- if(!intent){typedTalkFailed(p);return;}
+ // NPC talk v2: clear-cut effect intents are decided in code (llm/intents.ts) and keep their code-owned paths; every
+ // other message gets a reply streamed from the model.
+ const question=value.trim(),effect=effectIntent(question),seq=t.typedSeq=(t.typedSeq??0)+1;
+ if(!effect){void streamTyped(p,t,speaker,question,revision,seq).catch(()=>typedTalkFailed(p));return;}
+ const intent=effect;
  return withClan(clanOf(p),()=>{
  t.responseAct=intent;
  const respond=(line:string)=>{t.typedQuestion=value.trim();t.typedWording=true;sendTalk(p,t,line);};
- if(intent==='unclear')respond('What would you like to ask?');
- else if(intent==='goodbye'){closeTalk(p);return;}
+ if(intent==='goodbye'){closeTalk(p);return;}
  else if(intent==='ask_item')respond('I cannot give you goods or coin. Use the village shops and ordinary choices.');
  else if(intent==='flirt'){
    const choice=familyChoices(p,t).find(x=>x.action==='court'&&!x.disabled);
@@ -749,14 +760,39 @@ export async function handleTypedTalk(p:Player,value:unknown){
    const c=t.colonistId?colonists.get(t.colonistId):undefined,m=c?.person?.llmTalk;
    if(c&&m&&m.insultDay!==gameDay()){m.insultDay=gameDay();addTalkOpinion(c,-2,'an unkind word');}
    respond('Mind your tongue. We must still live as neighbours.');
- }else if(intent==='greet'||intent==='small_talk'){
-   if(!('siteId' in speaker))kindTalk(p,speaker);t.llmActs=false;respond('Good day. There is always something to do in the village.');
- }else{
-   const facts=speakerIntent(speaker,p,t.name,t.role,'',intent).facts.filter(Boolean);
-   const matches=intent==='family'?facts.filter(x=>/family|sweetheart/.test(x)):intent==='job'?facts.filter(x=>/work as/.test(x)):intent==='rumour'?facts.filter(x=>/colony heard/.test(x)):facts.filter(x=>/work as|season/.test(x));
-   respond(matches.slice(0,2).join(' ').replace(/You work as/g,'I work as').replace(/Your family:/g,'My family:').replace(/Your sweetheart is/g,'My sweetheart is')||'I only know what happens around my home. Ask the elder about other places.');
  }
  });
+}
+// A conversational reply: streamed to the dialogue box as it generates (throttled), guarded when complete (a rejected line
+// replaces the streamed text with the native answer), then low-priority bookkeeping that a newer message cancels.
+const STREAM_SEND_MS=150;
+async function streamTyped(p:Player,t:Talk,speaker:Speaker,question:string,revision:number,seq:number){
+ const intent=topicIntent(question),extra=t.partyId&&t.entity?partyFacts(p,t.entity as Colonist):[];
+ const k=buildKnowledge(speaker,p,t.name,t.role,question,extra),plan=askPlan(k);
+ let lastSent=0,shown='';
+ const reply=await streamReply(k,question,plan,spoken=>{
+  const now=performance.now();if(now-lastSent<STREAM_SEND_MS||spoken===shown||!talkReplyLive(p,t,revision))return;
+  lastSent=now;shown=spoken;sendTo(p,{type:'dialogue',dialogue:dialogueSnapshot(p,t,spoken,true,true)});
+ });
+ if(!talkReplyLive(p,t,revision)||talkSpeaker(t)!==speaker||speaker.hp<=0)return;
+ withClan(clanOf(p),()=>{
+  t.responseAct=intent;
+  if(!('siteId' in speaker))kindTalk(p,speaker);
+  const text=reply?.line?reply.line+(reply.askBack?' '+reply.askBack:''):plan.answering?'I see. I will remember that.':nativeAnswer(speaker,p,t,intent);
+  rememberTalk(speaker,p,intent,question,text,{...(reply?.askBack?{askBack:reply.askBack}:{}),...(plan.answering?{answered:plan.answering}:{})});
+  t.typedPending=false;t.typedWording=false;if(t.chat)t.chat.reply=text.slice(0,400);
+  sendTalk(p,t,text,true);
+  if(!reply?.line)return;
+  void extractFacts(k,question,reply.line,()=>t.typedSeq===seq&&llm.getMode()==='talk').then(found=>{
+   if(found&&t.typedSeq===seq&&(found.selfClaims.length||found.heroFacts.length))addTalkFacts(speaker,p,found);
+  });
+ });
+}
+// Model unavailable or rejected twice: answer from the code-owned facts.
+function nativeAnswer(speaker:Speaker,p:Player,t:Talk,intent:TalkIntentId){
+ const facts=speakerIntent(speaker,p,t.name,t.role,'',intent).facts.filter(Boolean);
+ const matches=intent==='family'?facts.filter(x=>/family|sweetheart/.test(x)):intent==='job'?facts.filter(x=>/work as/.test(x)):intent==='rumour'?facts.filter(x=>/colony heard/.test(x)):intent==='village'||intent==='place'?facts.filter(x=>/work as|season/.test(x)):[];
+ return matches.slice(0,2).join(' ').replace(/You work as/g,'I work as').replace(/Your family:/g,'My family:').replace(/Your sweetheart is/g,'My sweetheart is').replace(/Your colony heard:/g,'I heard:')||(intent==='greet'?'Good day to you.':'I am not sure what to say to that. Ask me another way.');
 }
 export function typedTalkFailed(p:Player){const t=busy.get(p.id)?.talk;if(t){t.typedPending=false;t.typedWording=false;const line=t.lastText||'I lost my train of thought. Ask again, or use the choices.';if(t.chatVisible&&t.chat)t.chat.reply=line;sendTalk(p,t,line,true);}}
 

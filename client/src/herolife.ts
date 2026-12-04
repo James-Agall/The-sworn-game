@@ -393,7 +393,7 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     }else text.textContent = d.text;
     form.hidden=!d.canType;form.style.display=d.canType?"flex":"none";
     input.disabled=!!d.thinking;speak.disabled=!!d.thinking;
-    thinking.textContent=d.thinking?`${d.npc.name} is thinking...`:"";
+    thinking.textContent=d.thinking?`${d.npc.name} is ${d.streaming?'speaking':'thinking'}...`:"";
     if(focusAfterReply&&d.canType&&!d.thinking)input.focus({preventScroll:true});
     choicesEl.textContent = "";
     d.choices.forEach((c, i) => {
