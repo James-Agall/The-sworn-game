@@ -1,0 +1,53 @@
+{
+  "name": "the-sworn-game",
+  "productName": "The Sworn Game",
+  "version": "0.1.0",
+  "description": "The Sworn Game",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "prepare-app": "node build.mjs",
+    "start": "node build.mjs && electron .",
+    "dist": "node build.mjs && electron-builder --win"
+  },
+  "build": {
+    "appId": "com.thesworn.game",
+    "productName": "The Sworn Game",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "package.json",
+      "build/icon.ico"
+    ],
+    "extraResources": [
+      {
+        "from": "app",
+        "to": "app"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "zip"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "The Sworn Game"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "allowScripts": {
+    "electron@45.6.1": true,
+    "electron-winstaller@5.4.0": true
+  }
+}

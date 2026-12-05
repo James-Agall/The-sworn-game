@@ -161,7 +161,8 @@ import { createStrategyView } from "./game/strategyView";
 import { createSelection } from "./game/selection";
 import { createToolbar } from "./game/toolbar";
 
-const SERVER_URL = import.meta.env.VITE_SERVER_URL || "ws://localhost:8080";
+// ?server=ws://127.0.0.1:<port> overrides the built-in address (the desktop app runs its server on a free port).
+const SERVER_URL = new URLSearchParams(location.search).get("server") || import.meta.env.VITE_SERVER_URL || "ws://localhost:8080";
 // The same server answers plain HTTP: GET /saves lists the save slots (the menu has no socket yet).
 // Main menu Continue / Load Game: the slot to load right after the first welcome (else null).
 // The startup choice separates a new world, saved-game loading and a side-effect-free match join.
