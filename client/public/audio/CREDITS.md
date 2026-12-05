@@ -1,7 +1,7 @@
 # Audio credits
 
 All files are re-encoded (Ogg Vorbis, trimmed, loudness/peak-normalised) from the sources below.
-Every source is CC0 / public domain, except where noted in "Attribution notes" at the bottom
+Every source is CC0 / public domain (2026-12-05 additions included: CC0 OpenGameArt packs and one public-domain Wikimedia Commons recording), except where noted in "Attribution notes" at the bottom
 (horse gallop clips are CC0-derived but hosted on a CC-BY 4.0 listing; credit is given to be safe).
 
 OGA = OpenGameArt.org. License text for CC0: https://creativecommons.org/publicdomain/zero/1.0/
@@ -31,6 +31,12 @@ OGA = OpenGameArt.org. License text for CC0: https://creativecommons.org/publicd
 | OGA-HORSE | Horse gallop on different surfaces | congusbongus (compiler); originals by D4XX, StephenSaldanha, MrFizzywig on freesound.org | https://opengameart.org/content/horse-gallop-on-different-surfaces | Used clips derive from CC0 originals; listing tagged CC-BY 4.0 (see notes) |
 | OGA-BARD | Medieval: The Bard's Tale | RandomMind | https://opengameart.org/content/medieval-the-bards-tale | CC0 |
 | OGA-PURSUIT | Determined Pursuit (epic orchestra loop) | Emma_MA | https://opengameart.org/content/determined-pursuit-epic-orchestra-loop | CC0 |
+| OGA-SFX2 | 100 CC0 SFX #2 | rubberduck | https://opengameart.org/content/100-cc0-sfx-2 | CC0 |
+| OGA-MAGIC | Magic Spell SFX | JaggedStone | https://opengameart.org/content/magic-spell-sfx | CC0 |
+| OGA-FREEZE | Freeze Spell | artisticdude | https://opengameart.org/content/freeze-spell-0 | CC0 |
+| OGA-ICE | Ice spells | bart | https://opengameart.org/content/ice-spells | CC0 |
+| OGA-HORNS | War Horns | Eldritch Grim | https://opengameart.org/content/war-horns | CC0 |
+| WC-NEIGH | Wiehern.ogg (neighing horse) | Hü (Wikimedia Commons) | https://commons.wikimedia.org/wiki/File:Wiehern.ogg | Public domain |
 
 ## Per-file origin
 
@@ -92,6 +98,21 @@ OGA = OpenGameArt.org. License text for CC0: https://creativecommons.org/publicd
 | sfx/fire_crackle_1.ogg | OGA-FIRE | fire.wav (9 s excerpt, cross-faded into a seamless loop) | CC0 |
 | music/day_bards_tale.ogg | OGA-BARD | Loop_The_Bards_Tale.wav (the author's loop version) | CC0 |
 | music/night_determined_pursuit.ogg | OGA-PURSUIT | determined_pursuit_loop.wav | CC0 |
+| sfx/horse_whinny_1.ogg | WC-NEIGH | Wiehern.ogg | Public domain |
+| sfx/spell_fire_1..3.ogg | OGA-RPG | spell_fire_03 / 04 / 06.ogg | CC0 |
+| sfx/spell_frost_1.ogg | OGA-FREEZE | freeze.wav (first 1.8 s) | CC0 |
+| sfx/spell_frost_2.ogg | OGA-ICE | ice.wav | CC0 |
+| sfx/spell_frost_3.ogg | OGA-ICE | coldsnap.wav (first 1.8 s) | CC0 |
+| sfx/spell_thunder_1.ogg | OGA-SFX2 | sfx100v2_thunder_01.ogg (first 2.6 s) | CC0 |
+| sfx/spell_ward_1..2.ogg | OGA-MAGIC | magical_1 / magical_4.ogg | CC0 |
+| sfx/spell_curse_1..2.ogg | OGA-MAGIC | magical_5 / magical_7.ogg (pitched down to 0.82x) | CC0 |
+| sfx/magic_bolt_1..2.ogg | OGA-RPG | spell_01 / spell_02.ogg | CC0 |
+| sfx/magic_bolt_3.ogg | OGA-MAGIC | magical_2.ogg (first 1 s) | CC0 |
+| sfx/boulder_impact_1..3.ogg | OGA-RPG | stones_01 / 02 / 03.ogg | CC0 |
+| sfx/raid_horn_1.ogg | OGA-HORNS | war_horns.wav (0.5 s to 5 s) | CC0 |
+| sfx/rally_horn_1.ogg | OGA-HORNS | war_horns.wav (0.5 s to 2.9 s) | CC0 |
+| sfx/boss_roar_1..3.ogg | OGA-RPG | creature_roar_01 / 02 / 03.ogg | CC0 |
+| sfx/door_1..3.ogg | OGA-SFX2 | sfx100v2_door_01 / 03 / 05.ogg | CC0 |
 
 ## Attribution notes
 

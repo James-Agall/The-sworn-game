@@ -68,6 +68,8 @@ const heroToolsRef: { ui: ReturnType<typeof setupHeroTools> | null } = { ui: nul
 let lifeAtStore = false;
 // Stardew phase 5c: the building interior view (interior.ts), set up after the world layer.
 const interiorRef: { ui: InteriorUi | null } = { ui: null };
+// The building the player is inside (interior view key), for the door sound; null outdoors.
+let lastInteriorKey: string | null = null;
 let combatControls: ReturnType<typeof setupPlayerCombat> | undefined;
 import type {
   SiteFaction, SiteSnapshot, SiteRelationSnapshot, QuestSnapshot, RelationTier, ServerMessage, PlayerSnapshot,
@@ -3226,14 +3228,17 @@ async function main() {
         (sp, t) => sp.position.set(e.fromX + (e.toX - e.fromX) * t, e.fromY + (e.toY - e.fromY) * t),
         () => spellPoof(e.toX, e.toY, tint, 30, 400));
       bolt.tint = tint;
+      sound.play("spell_fire", { x: e.fromX, y: e.fromY });
       return;
     }
     if (e.spell === "heal") {
       spawnFxAnim("heal", e.toX, e.toY + 10, 700);
+      sound.play("heal_chime", { x: e.toX, y: e.toY });
       return;
     }
     if (e.spell === "ward") {
       spawnFxAnim("wardPulse", e.toX, e.toY + 16, 900);
+      sound.play("spell_ward", { x: e.toX, y: e.toY });
       return;
     }
     if (e.spell === "thunder") {
@@ -3244,9 +3249,11 @@ async function main() {
         spark.tint = tint;
       }
       spellPoof(e.toX, e.toY, 0x8fa8ff, 80, 450);
-      sound.play("sword_hit", { x: e.toX, y: e.toY });
+      sound.play("spell_thunder", { x: e.toX, y: e.toY });
       return;
     }
+    const spellKey = e.spell === "frost" ? "spell_frost" : e.spell === "rallyBanner" ? "rally_horn" : e.spell === "curse" ? "spell_curse" : "spell_ward";
+    sound.play(spellKey, { x: e.toX, y: e.toY });
     const size = e.spell === "frost" ? 90 : e.spell === "rallyBanner" ? 70 : 44;
     spellPoof(e.toX, e.toY, tint, size, e.spell === "rallyBanner" ? 900 : 600);
     if (e.spell === "rallyBanner") spawnImpactSpark(e.toX, e.toY - 14, 0xf2c94c);
@@ -3274,7 +3281,7 @@ async function main() {
         sp.position.set(e.fromX + (e.toX - e.fromX) * t, e.fromY + (e.toY - e.fromY) * t - Math.sin(Math.PI * t) * arc);
         sp.rotation = t * 6;
       }, () => {
-        sound.play("sword_hit", { x: e.toX, y: e.toY });
+        sound.play("boulder_impact", { x: e.toX, y: e.toY });
         const frames = BOULDER_IMPACT_TEXTURES;
         if (frames) {
           const impact = addFx(frames[0], BOULDER_PUFF_SIZE, e.toX, e.toY + 6, 560, (sp, t) => {
@@ -3313,8 +3320,8 @@ async function main() {
     const distance = Math.hypot(e.toX - e.fromX, e.toY - e.fromY);
     const durationMs = Math.min(260, Math.max(60, distance / PROJECTILE_PX_PER_MS));
     const tint = isShaman ? SHAMAN_BOLT_TINT : 0xffffff;
-    // Shaman bolts are magic, not arrows: no bow sounds for them.
-    if (!isShaman) sound.play("arrow_shoot", { x: e.fromX, y: e.fromY });
+    // Shaman / mage bolts are magic, not arrows: a spell zip instead of the bow.
+    sound.play(isShaman ? "magic_bolt" : "arrow_shoot", { x: e.fromX, y: e.fromY });
     const projectile = addFx(
       isShaman ? FX_TEXTURES.spark : FX_TEXTURES.arrow,
       isShaman ? FX_SIZE.shamanBolt : FX_SIZE.arrow,
@@ -4067,6 +4074,10 @@ async function main() {
     } else if(message.type==='interiorPanel'){
       if((message.panel==='watch'||message.panel==='building')&&message.tileX!==undefined&&message.tileY!==undefined)openBuildingInfo(message.tileX,message.tileY);else if(message.panel==='craft')progressionUi.setCraftPanelOpen(true);else if(message.panel==='inventory')setHeroSheetOpen(true);else{document.body.classList.add('interior-stockpile');const panel=document.getElementById('economy-panel')!;if(panel.classList.contains('collapsed'))document.getElementById('economy-panel-toggle')?.click();}
     } else if (message.type === "interior") {
+      // Door creak on entering / leaving a building (or walking from one into another), not on storey changes.
+      const interiorKey = message.view?.key ?? null;
+      if (interiorKey !== lastInteriorKey) sound.play("door");
+      lastInteriorKey = interiorKey;
       interiorRef.ui?.onMessage(message.view);
     } else if (message.type === "interiorNpcs") {
       interiorRef.ui?.onNpcs(message.key, message.storey, message.npcs);

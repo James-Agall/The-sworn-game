@@ -134,6 +134,10 @@ export function createSoundHooks(game: SoundHooksContext) {
       sound.play("dawn_chime", { priority: true });
       sound.play("church_bell", { priority: true, delay: DAWN_BELL_DELAY_S });
     } else if (category === "upgrade" || category === "milestone") sound.play("build_upgrade", { priority: true });
+    // A boss or mini-boss: a roar when sighted, the triumphant chime when slain.
+    else if (category === "boss") sound.play(/slain|fallen|cleared|killed|defeated/i.test(text) ? "build_upgrade" : "boss_roar", { priority: true });
+    // A new season / the first frost: the village bell.
+    else if (category === "season") sound.play("church_bell", { priority: true });
   }
   function soundOnTileUpdate(tileX: number, tileY: number, tile: number) {
     const index = tileY * game.worldTilesX + tileX;

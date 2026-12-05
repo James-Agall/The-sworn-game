@@ -47,6 +47,18 @@ export const SFX_COOLDOWN_MS: Record<string, number> = {
   night_sting: 5000,
   dawn_chime: 5000,
   church_bell: 5000,
+  // 2026-12-05 audio refresh: spells, siege, raids, bosses, doors.
+  spell_fire: 150,
+  spell_frost: 300,
+  spell_thunder: 400,
+  spell_ward: 400,
+  spell_curse: 300,
+  magic_bolt: 120,
+  boulder_impact: 150,
+  raid_horn: 8000,
+  rally_horn: 3000,
+  boss_roar: 4000,
+  door: 250,
 };
 // Per-key base loudness (0-1) before the volume sliders. Unlisted keys play at 1.
 export const SFX_BASE_VOLUME: Record<string, number> = {
@@ -73,6 +85,17 @@ export const SFX_BASE_VOLUME: Record<string, number> = {
   church_bell: 0.55,
   water_ambient: 0.35,
   fire_crackle: 0.35,
+  spell_fire: 0.6,
+  spell_frost: 0.55,
+  spell_thunder: 0.7,
+  spell_ward: 0.5,
+  spell_curse: 0.55,
+  magic_bolt: 0.45,
+  boulder_impact: 0.75,
+  raid_horn: 0.7,
+  rally_horn: 0.6,
+  boss_roar: 0.75,
+  door: 0.5,
 };
 
 // ---- Pure helpers ----

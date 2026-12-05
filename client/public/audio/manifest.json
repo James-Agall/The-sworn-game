@@ -108,6 +108,56 @@
     ],
     "water_ambient": [
       "sfx/water_ambient_1.ogg"
+    ],
+    "horse_whinny": [
+      "sfx/horse_whinny_1.ogg"
+    ],
+    "spell_fire": [
+      "sfx/spell_fire_1.ogg",
+      "sfx/spell_fire_2.ogg",
+      "sfx/spell_fire_3.ogg"
+    ],
+    "spell_frost": [
+      "sfx/spell_frost_1.ogg",
+      "sfx/spell_frost_2.ogg",
+      "sfx/spell_frost_3.ogg"
+    ],
+    "spell_thunder": [
+      "sfx/spell_thunder_1.ogg"
+    ],
+    "spell_ward": [
+      "sfx/spell_ward_1.ogg",
+      "sfx/spell_ward_2.ogg"
+    ],
+    "spell_curse": [
+      "sfx/spell_curse_1.ogg",
+      "sfx/spell_curse_2.ogg"
+    ],
+    "magic_bolt": [
+      "sfx/magic_bolt_1.ogg",
+      "sfx/magic_bolt_2.ogg",
+      "sfx/magic_bolt_3.ogg"
+    ],
+    "boulder_impact": [
+      "sfx/boulder_impact_1.ogg",
+      "sfx/boulder_impact_2.ogg",
+      "sfx/boulder_impact_3.ogg"
+    ],
+    "raid_horn": [
+      "sfx/raid_horn_1.ogg"
+    ],
+    "rally_horn": [
+      "sfx/rally_horn_1.ogg"
+    ],
+    "boss_roar": [
+      "sfx/boss_roar_1.ogg",
+      "sfx/boss_roar_2.ogg",
+      "sfx/boss_roar_3.ogg"
+    ],
+    "door": [
+      "sfx/door_1.ogg",
+      "sfx/door_2.ogg",
+      "sfx/door_3.ogg"
     ]
   },
   "music": {

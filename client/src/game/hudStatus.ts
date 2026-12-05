@@ -6,6 +6,7 @@ import { SEASONS, WEATHER_LABEL, calendarLabel, type CalendarSnapshot } from "@c
 import { raidForecastText, type RaidForecast } from "@colony/shared/raidForecast";
 import { isRaidWarning, isRaidWarningCleared, raidClearedText, raidWarningText, type RaidWarning } from "@colony/shared/raidWarning";
 import { raidWarningsLive } from "./raidWarnings";
+import { sound } from "../soundTriggers";
 import { FUEL_LOW_DAYS, type WinterSnapshot } from "@colony/shared/winter";
 import { foodLevel, type FoodSnapshot } from "@colony/shared/food";
 import type { AgriSnapshot } from "@colony/shared/agri";
@@ -158,7 +159,10 @@ export function createHudStatus(game: HudStatusContext) {
     if (!isRaidWarning(w)) return;
     const first = !raidWarningsLive.has(w.id);
     raidWarningsLive.set(w.id, w);
-    if (first) game.pushEventToast("raid", raidWarningText(w));
+    if (first) {
+      game.pushEventToast("raid", raidWarningText(w));
+      sound.play("raid_horn", { priority: true });
+    }
     refreshRaidWarning();
   }
   function onRaidWarningCleared(c: unknown) {
