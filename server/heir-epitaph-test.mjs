@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import WebSocket from "ws";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
-const TSX = [path.join(DIR, "node_modules/.bin/tsx"), path.join(DIR, "../node_modules/.bin/tsx")].find((p) => existsSync(p));
+const TSX = [path.join(DIR, "node_modules/tsx/dist/cli.mjs"), path.join(DIR, "../node_modules/tsx/dist/cli.mjs")].find((p) => existsSync(p));
 const TILE = 32;
 const TICK = 20;
 const DAY = TICK * 450;
@@ -27,7 +27,7 @@ const portFree = (port) =>
 let PORT = 33000 + Math.floor(Math.random() * 4000);
 while (!(await portFree(PORT))) PORT++;
 const saveDir = mkdtempSync(path.join(tmpdir(), "colony-heir-"));
-const server = spawn(TSX, ["src/index.ts"], {
+const server = spawn(process.execPath, [TSX, "src/index.ts"], {
   cwd: DIR,
   // COLONY_UNLOCK_ALL: the checks below predate the progression tree (its own check switches the unlock off).
   // COLONY_WORLD_SEED: one fixed map layout (SMOKE_SEED=<n> tries another), so the checks never meet a random map.

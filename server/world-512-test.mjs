@@ -22,13 +22,13 @@ const result = (ok, msg) => {
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SERVER_DIR = path.dirname(fileURLToPath(import.meta.url));
-const TSX = [path.join(SERVER_DIR, "node_modules/.bin/tsx"), path.join(SERVER_DIR, "../node_modules/.bin/tsx")].find((p) => existsSync(p));
+const TSX = [path.join(SERVER_DIR, "node_modules/tsx/dist/cli.mjs"), path.join(SERVER_DIR, "../node_modules/tsx/dist/cli.mjs")].find((p) => existsSync(p));
 
 function startServer(port, size) {
   const env = { ...process.env, PORT: String(port), COLONY_TEST_HOOKS: "1", COLONY_SAVE_DIR: mkdtempSync(path.join(tmpdir(), "w512-")) };
   if (size) env.COLONY_WORLD_SIZE = String(size);
   else delete env.COLONY_WORLD_SIZE;
-  const proc = spawn(TSX, ["src/index.ts"], { cwd: SERVER_DIR, env, stdio: ["ignore", "pipe", "pipe"], detached: true });
+  const proc = spawn(process.execPath, [TSX, "src/index.ts"], { cwd: SERVER_DIR, env, stdio: ["ignore", "pipe", "pipe"], detached: true });
   const s = { proc, log: "", startedAt: Date.now() };
   proc.stdout.on("data", (d) => (s.log += d));
   proc.stderr.on("data", (d) => (s.log += d));

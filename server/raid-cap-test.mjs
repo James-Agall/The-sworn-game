@@ -25,11 +25,11 @@ const result = (ok, msg) => {
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SERVER_DIR = path.dirname(fileURLToPath(import.meta.url));
-const TSX = [path.join(SERVER_DIR, "node_modules/.bin/tsx"), path.join(SERVER_DIR, "../node_modules/.bin/tsx")].find((p) => existsSync(p));
+const TSX = [path.join(SERVER_DIR, "node_modules/tsx/dist/cli.mjs"), path.join(SERVER_DIR, "../node_modules/tsx/dist/cli.mjs")].find((p) => existsSync(p));
 const saveDir = mkdtempSync(path.join(tmpdir(), "colony-raid-cap-"));
 const GUARD_KINDS = ["knight", "archer", "cavalry", "hero", "militia", "spearman", "pikeman"];
 
-const proc = spawn(TSX, ["src/index.ts"], {
+const proc = spawn(process.execPath, [TSX, "src/index.ts"], {
   cwd: SERVER_DIR,
   env: { ...process.env, PORT: String(PORT), COLONY_WORLD_SIZE: "160", COLONY_WORLD_SEED: "7", COLONY_TEST_HOOKS: "1", COLONY_SAVE_DIR: saveDir },
   stdio: ["ignore", "pipe", "pipe"],

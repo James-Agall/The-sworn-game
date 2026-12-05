@@ -30,9 +30,9 @@ const TILE = 32;
 const REACH = TILE * 2.5;
 const SPACING = 24;
 const DIR = path.dirname(fileURLToPath(import.meta.url));
-const TSX = [path.join(DIR, "node_modules/.bin/tsx"), path.join(DIR, "../node_modules/.bin/tsx")].find((p) => existsSync(p));
+const TSX = [path.join(DIR, "node_modules/tsx/dist/cli.mjs"), path.join(DIR, "../node_modules/tsx/dist/cli.mjs")].find((p) => existsSync(p));
 const saveDir = mkdtempSync(path.join(tmpdir(), "camp-hearth-"));
-const server = spawn(TSX, ["src/index.ts"], {
+const server = spawn(process.execPath, [TSX, "src/index.ts"], {
   cwd: DIR,
   env: { ...process.env, PORT: String(PORT), COLONY_WORLD_SIZE: "80", COLONY_TEST_HOOKS: "1", COLONY_SAVE_DIR: saveDir },
   stdio: "ignore",

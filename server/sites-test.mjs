@@ -27,9 +27,9 @@ const TILE = 32;
 const TICK = 20;
 const T = { TownCenter: 12, Wall: 50, SiteKeep: 77, RuinedKeep: 78, ConstructionSite: 7 };
 const DIR = path.dirname(fileURLToPath(import.meta.url));
-const TSX = [path.join(DIR, "node_modules/.bin/tsx"), path.join(DIR, "../node_modules/.bin/tsx")].find((p) => existsSync(p));
+const TSX = [path.join(DIR, "node_modules/tsx/dist/cli.mjs"), path.join(DIR, "../node_modules/tsx/dist/cli.mjs")].find((p) => existsSync(p));
 const saveDir = mkdtempSync(path.join(tmpdir(), "sites-test-"));
-const server = spawn(TSX, ["src/index.ts"], {
+const server = spawn(process.execPath, [TSX, "src/index.ts"], {
   cwd: DIR,
   env: { ...process.env, PORT: String(PORT), COLONY_WORLD_SIZE: "512", COLONY_TEST_HOOKS: "1", COLONY_SAVE_DIR: saveDir },
   stdio: "ignore",

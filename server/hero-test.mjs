@@ -25,9 +25,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const TILE = 32;
 const T = { Empty: 0, HunterHut: 50, Keep: 73 };
 const DIR = path.dirname(fileURLToPath(import.meta.url));
-const TSX = [path.join(DIR, "node_modules/.bin/tsx"), path.join(DIR, "../node_modules/.bin/tsx")].find((p) => existsSync(p));
+const TSX = [path.join(DIR, "node_modules/tsx/dist/cli.mjs"), path.join(DIR, "../node_modules/tsx/dist/cli.mjs")].find((p) => existsSync(p));
 const saveDir = mkdtempSync(path.join(tmpdir(), "herotest-"));
-const server = spawn(TSX, ["src/index.ts"], {
+const server = spawn(process.execPath, [TSX, "src/index.ts"], {
   cwd: DIR,
   env: { ...process.env, PORT: String(PORT), COLONY_WORLD_SIZE: "160", COLONY_TEST_HOOKS: "1", COLONY_SAVE_DIR: saveDir },
   stdio: "ignore",

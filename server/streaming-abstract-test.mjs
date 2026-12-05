@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import WebSocket from "ws";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
-const TSX = [path.join(DIR, "node_modules/.bin/tsx"), path.join(DIR, "../node_modules/.bin/tsx")].find((p) => existsSync(p));
+const TSX = [path.join(DIR, "node_modules/tsx/dist/cli.mjs"), path.join(DIR, "../node_modules/tsx/dist/cli.mjs")].find((p) => existsSync(p));
 const TILE = 32;
 const DAY = 11240; // a whole game day (day + night)
 const SIZE = Number(process.env.STREAM_TEST_SIZE ?? 512);
@@ -24,7 +24,7 @@ const portFree = (port) => new Promise((res) => { const s = net.createServer(); 
 let PORT = 32400;
 while (!(await portFree(PORT))) PORT++;
 const saveDir = mkdtempSync(path.join(tmpdir(), "colony-stream-"));
-const server = spawn(TSX, ["src/index.ts"], {
+const server = spawn(process.execPath, [TSX, "src/index.ts"], {
   cwd: DIR,
   // COLONY_WORLD_SEED: a fixed map (STREAM_SEED=<n> tries another), so the camp / settlement spots below are the same every run.
   env: { ...process.env, PORT: String(PORT), COLONY_TEST_HOOKS: "1", COLONY_STREAMING: "1", COLONY_SAVE_DIR: saveDir, COLONY_WORLD_SIZE: String(SIZE), COLONY_TEST_MAX_WORLD_SIZE: "2048", COLONY_WORLD_SEED: process.env.STREAM_SEED ?? "21" },

@@ -28,9 +28,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const T = { Empty: 0, Wall: 1, BarnPost: 16, Pasture: 21, CottonFarm: 24, Blacksmith: 26, BuildingPart: 90 };
 const TILE = 32;
 const DIR = path.dirname(fileURLToPath(import.meta.url));
-const TSX = [path.join(DIR, "node_modules/.bin/tsx"), path.join(DIR, "../node_modules/.bin/tsx")].find((p) => existsSync(p));
+const TSX = [path.join(DIR, "node_modules/tsx/dist/cli.mjs"), path.join(DIR, "../node_modules/tsx/dist/cli.mjs")].find((p) => existsSync(p));
 const saveDir = mkdtempSync(path.join(tmpdir(), "farm-gear-"));
-const server = spawn(TSX, ["src/index.ts"], {
+const server = spawn(process.execPath, [TSX, "src/index.ts"], {
   cwd: DIR,
   env: { ...process.env, PORT: String(PORT), COLONY_WORLD_SIZE: "96", COLONY_TEST_HOOKS: "1", COLONY_SAVE_DIR: saveDir },
   stdio: "ignore",

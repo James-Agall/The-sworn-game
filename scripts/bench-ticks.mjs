@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SERVER_DIR = path.join(ROOT, "server");
-const TSX = [path.join(SERVER_DIR, "node_modules/.bin/tsx"), path.join(ROOT, "node_modules/.bin/tsx")].find((p) => existsSync(p));
+const TSX = [path.join(SERVER_DIR, "node_modules/tsx/dist/cli.mjs"), path.join(ROOT, "node_modules/tsx/dist/cli.mjs")].find((p) => existsSync(p));
 const PORT = Number(process.env.BENCH_PORT ?? 20777);
 if ([8080, 5173, 5175].includes(PORT)) throw new Error("refusing a reserved port");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -21,7 +21,7 @@ if (!sizes.length) sizes.push(250, 500, 1000);
 
 async function bench(N) {
   const env = { ...process.env, PORT: String(PORT), COLONY_TEST_HOOKS: "1", COLONY_WORLD_SIZE: "256", COLONY_SAVE_DIR: mkdtempSync(path.join(tmpdir(), "bench-ticks-")) };
-  const proc = spawn(TSX, ["src/index.ts"], { cwd: SERVER_DIR, env, stdio: "ignore", detached: true });
+  const proc = spawn(process.execPath, [TSX, "src/index.ts"], { cwd: SERVER_DIR, env, stdio: "ignore", detached: true });
   const kill = () => {
     try {
       process.kill(-proc.pid, "SIGKILL");

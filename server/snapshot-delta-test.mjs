@@ -28,7 +28,7 @@ const result = (ok, msg) => {
 const info = (msg) => console.log(`INFO [${el()}] ${msg}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SERVER_DIR = path.dirname(fileURLToPath(import.meta.url));
-const TSX = [path.join(SERVER_DIR, "node_modules/.bin/tsx"), path.join(SERVER_DIR, "../node_modules/.bin/tsx")].find((p) => existsSync(p));
+const TSX = [path.join(SERVER_DIR, "node_modules/tsx/dist/cli.mjs"), path.join(SERVER_DIR, "../node_modules/tsx/dist/cli.mjs")].find((p) => existsSync(p));
 const { applySnapshotDelta, newDeltaClientState } = await tsImport(
   pathToFileURL(path.join(SERVER_DIR, "../shared/src/snapshotDelta.ts")).href,
   import.meta.url,
@@ -36,7 +36,7 @@ const { applySnapshotDelta, newDeltaClientState } = await tsImport(
 const TILE = 32;
 
 const saveDir = mkdtempSync(path.join(tmpdir(), "delta-"));
-const proc = spawn(TSX, ["src/index.ts"], {
+const proc = spawn(process.execPath, [TSX, "src/index.ts"], {
   cwd: SERVER_DIR,
   env: { ...process.env, PORT: String(PORT), COLONY_TEST_HOOKS: "1", COLONY_SAVE_DIR: saveDir, COLONY_WORLD_SIZE: process.env.DELTA_WORLD ?? "256" },
   stdio: ["ignore", "pipe", "pipe"],

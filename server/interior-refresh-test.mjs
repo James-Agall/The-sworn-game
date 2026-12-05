@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';import {fileURLToPath} from 'node:url';import path from 'node:path';
 if(process.env.INTERIOR_REFRESH_INNER!=='1'){
  const root=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
- const r=spawnSync(path.join(root,'node_modules/.bin/tsx'),[fileURLToPath(import.meta.url)],{stdio:'inherit',env:{...process.env,INTERIOR_REFRESH_INNER:'1'}});process.exit(r.status??1);
+ const r=spawnSync(process.execPath,[path.join(root,'node_modules/tsx/dist/cli.mjs'),fileURLToPath(import.meta.url)],{stdio:'inherit',env:{...process.env,INTERIOR_REFRESH_INNER:'1'}});process.exit(r.status??1);
 }
 const {INTERIOR_TEMPLATES,INTERIOR_UPPER_TEMPLATES,buildInteriorMap,interiorLayoutAccessible}=await import('../shared/src/interiors.ts');
 let count=0;

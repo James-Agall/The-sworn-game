@@ -49,8 +49,8 @@ if (!SKIP_BUILD) {
 
 // --- private server -------------------------------------------------------------------------------------------
 const saveDir = mkdtempSync(path.join(os.tmpdir(), "combat-hud-smoke-saves-"));
-const tsx = [path.join(ROOT, "server/node_modules/.bin/tsx"), path.join(ROOT, "node_modules/.bin/tsx")].find((p) => existsSync(p));
-const server = spawn(tsx, [path.join(ROOT, "server/src/index.ts")], {
+const tsx = [path.join(ROOT, "server/node_modules/tsx/dist/cli.mjs"), path.join(ROOT, "node_modules/tsx/dist/cli.mjs")].find((p) => existsSync(p));
+const server = spawn(process.execPath, [tsx, path.join(ROOT, "server/src/index.ts")], {
   cwd: path.join(ROOT, "server"),
   env: { ...process.env, PORT: String(PORT), COLONY_SAVE_DIR: saveDir, COLONY_TEST_HOOKS: "1", COLONY_WORLD_SIZE: "160", COLONY_WORLD_SEED: "42", COLONY_HOST: "127.0.0.1" },
   stdio: ["ignore", "pipe", "pipe"], detached: true,

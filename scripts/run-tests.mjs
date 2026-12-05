@@ -23,7 +23,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SERVER_DIR = path.join(ROOT, "server");
 const CLIENT_DIR = path.join(ROOT, "client");
-const TSX = [path.join(SERVER_DIR, "node_modules/.bin/tsx"), path.join(ROOT, "node_modules/.bin/tsx")].find((p) =>
+const TSX = [path.join(SERVER_DIR, "node_modules/tsx/dist/cli.mjs"), path.join(ROOT, "node_modules/tsx/dist/cli.mjs")].find((p) =>
   existsSync(p),
 );
 const LOG_DIR = path.join(os.tmpdir(), "colony-test-logs");
@@ -219,7 +219,7 @@ process.on("SIGINT", () => { cleanupAll(); process.exit(130); });
 process.on("SIGTERM", () => { cleanupAll(); process.exit(143); });
 
 async function bootServer(port, env, log) {
-  const proc = spawn(TSX, ["src/index.ts"], {
+  const proc = spawn(process.execPath, [TSX, "src/index.ts"], {
     cwd: SERVER_DIR,
     env: { ...process.env, PORT: String(port), COLONY_TEST_HOOKS: "1", ...env },
     stdio: ["ignore", "pipe", "pipe"],

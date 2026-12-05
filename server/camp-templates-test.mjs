@@ -21,9 +21,9 @@ import { fileURLToPath } from "node:url";
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 
 if (process.env.CAMP_TEST_INNER !== "1") {
-  const TSX = [path.join(DIR, "node_modules/.bin/tsx"), path.join(DIR, "../node_modules/.bin/tsx")].find((p) => existsSync(p));
+  const TSX = [path.join(DIR, "node_modules/tsx/dist/cli.mjs"), path.join(DIR, "../node_modules/tsx/dist/cli.mjs")].find((p) => existsSync(p));
   const scratch = mkdtempSync(path.join(tmpdir(), "camp-templates-"));
-  const child = spawn(TSX, [fileURLToPath(import.meta.url)], {
+  const child = spawn(process.execPath, [TSX, fileURLToPath(import.meta.url)], {
     cwd: DIR,
     stdio: "inherit",
     env: { ...process.env, CAMP_TEST_INNER: "1", COLONY_SAVE_DIR: path.join(scratch, "saves"), COLONY_CAMP_USER_DIR: path.join(scratch, "camps-user"), COLONY_WORLD_SIZE: "160" },

@@ -29,7 +29,7 @@ const result = (ok, msg) => {
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SERVER_DIR = path.dirname(fileURLToPath(import.meta.url));
-const TSX = [path.join(SERVER_DIR, "node_modules/.bin/tsx"), path.join(SERVER_DIR, "../node_modules/.bin/tsx")].find((p) => existsSync(p));
+const TSX = [path.join(SERVER_DIR, "node_modules/tsx/dist/cli.mjs"), path.join(SERVER_DIR, "../node_modules/tsx/dist/cli.mjs")].find((p) => existsSync(p));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // ---------------- 1. the keep rule ----------------
@@ -78,7 +78,7 @@ function expectedKeep(n) {
 
 // ---------------- server helpers ----------------
 function startServer(dir) {
-  const proc = spawn(TSX, ["src/index.ts"], {
+  const proc = spawn(process.execPath, [TSX, "src/index.ts"], {
     cwd: SERVER_DIR,
     env: { ...process.env, PORT: String(PORT), COLONY_WORLD_SIZE: String(SIZE), COLONY_STREAMING: "1", COLONY_TEST_HOOKS: "1", COLONY_SAVE_DIR: dir },
     stdio: ["ignore", "pipe", "pipe"],

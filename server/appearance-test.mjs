@@ -9,7 +9,7 @@ import WebSocket from 'ws';
 const dir=fileURLToPath(new URL('.',import.meta.url));
 const port=Number(process.env.PORT)||await new Promise(r=>{const s=createServer();s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>r(p));});});
 assert.notEqual(port,8080);
-const child=spawn(dir+'../node_modules/.bin/tsx',['src/index.ts'],{cwd:dir,env:{...process.env,PORT:String(port),COLONY_SAVE_DIR:mkdtempSync(tmpdir()+'/appearance-'),COLONY_TEST_HOOKS:'1',COLONY_WORLD_SIZE:'80',COLONY_UNLOCK_ALL:'1'},stdio:['ignore','pipe','pipe']});
+const child=spawn(process.execPath,[dir+'../node_modules/tsx/dist/cli.mjs','src/index.ts'],{cwd:dir,env:{...process.env,PORT:String(port),COLONY_SAVE_DIR:mkdtempSync(tmpdir()+'/appearance-'),COLONY_TEST_HOOKS:'1',COLONY_WORLD_SIZE:'80',COLONY_UNLOCK_ALL:'1'},stdio:['ignore','pipe','pipe']});
 let logs='';child.stdout.on('data',b=>logs+=b);child.stderr.on('data',b=>logs+=b);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label){for(let i=0;i<500;i++){if(fn())return;await sleep(20);}throw Error('Timed out: '+label);}

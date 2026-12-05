@@ -23,9 +23,9 @@ import { fileURLToPath } from "node:url";
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 
 if (process.env.REACH_TEST_INNER !== "1") {
-  const TSX = [path.join(DIR, "node_modules/.bin/tsx"), path.join(DIR, "../node_modules/.bin/tsx")].find((p) => existsSync(p));
+  const TSX = [path.join(DIR, "node_modules/tsx/dist/cli.mjs"), path.join(DIR, "../node_modules/tsx/dist/cli.mjs")].find((p) => existsSync(p));
   const scratch = mkdtempSync(path.join(tmpdir(), "progression-reach-"));
-  const child = spawn(TSX, [fileURLToPath(import.meta.url)], {
+  const child = spawn(process.execPath, [TSX, fileURLToPath(import.meta.url)], {
     cwd: DIR,
     stdio: "inherit",
     env: { ...process.env, REACH_TEST_INNER: "1", COLONY_SAVE_DIR: path.join(scratch, "saves") },

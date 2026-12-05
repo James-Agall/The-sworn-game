@@ -27,9 +27,9 @@ const TICK = 20;
 const DAY = TICK * 450;
 const CYCLE = 11240;
 const DIR = path.dirname(fileURLToPath(import.meta.url));
-const TSX = [path.join(DIR, "node_modules/.bin/tsx"), path.join(DIR, "../node_modules/.bin/tsx")].find((p) => existsSync(p));
+const TSX = [path.join(DIR, "node_modules/tsx/dist/cli.mjs"), path.join(DIR, "../node_modules/tsx/dist/cli.mjs")].find((p) => existsSync(p));
 const saveDir = mkdtempSync(path.join(tmpdir(), "wagons-test-"));
-const server = spawn(TSX, ["src/index.ts"], {
+const server = spawn(process.execPath, [TSX, "src/index.ts"], {
   cwd: DIR,
   // COLONY_WORLD_SEED: a fixed map (world-gen forts / ruins crowd a random 256 map: the settlement stamp below failed
   // on 2 of 3 random maps); WAGONS_SEED=<n> tries another.
