@@ -65,3 +65,5 @@ James tests by hand; for every item with something visible, add a short numbered
 - 2026-12-07 Claude: queue reordered, handover written. Q0 (clay pit anywhere) and Q1 (population) are done and committed
   (`eefdbf32`, plus queue notes `cdef927c`). Q1 suites not yet run: village / people (births, immigrants).
   First task for Codex before Q2: run those suites (`npm test -- village`, `npm test -- people` if they exist) and report.
+
+- 2026-12-07 Codex — Q1 population verification on queue-2026-12, base a8b198fc. Ran npm test -- village people together to avoid running the same suite twice. village-hooks and village-people passed. villager-talk failed case T: the hostile settlement villager offered trade and Farewell instead of backing away. This is not a changed population-number assertion. No gameplay or tests edited, no balance assumptions, no Q2 work. Stopped before other release checks per section 3. Review Q1 requested: should this dialogue failure be investigated here or tracked separately before Q2?
