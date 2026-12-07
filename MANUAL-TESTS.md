@@ -1967,3 +1967,5 @@ Review branch `companion-immersion`; implementation, limits and test evidence in
 Q2 breeding: 1. House a fed adult pair at happiness 50 or above and watch for offspring over several days. 2. Repeat in winter and verify no offspring.
 
 Q3 orchard: 1. Place an Orchard Lodge and paint an orchard zone nearby. 2. Check alternating planting sites and summer/autumn fruit piles. 3. Save/load and confirm planting ages persist.
+
+Q4 church: 1. Check the build tooltip says 60 wood, 40 rock and 25 gold. 2. Try with 24 gold, then 25. 3. Confirm all three costs are deducted once on success.

@@ -83,3 +83,4 @@ James tests by hand; for every item with something visible, add a short numbered
 - Q1 unattended rerun: village-people passed, villager-talk reproduced the hostile trader failure, village-hooks stalled after the leaving checks and its private fixture was stopped by PID after 235 seconds. No assertions changed.
 
 - Q3 partial. Reused orchard building ID for Lodge, redirected its farmhand through zone pick jobs, saved per-tree planting and harvest days, checkerboard planting, summer/autumn rows, age-scaled fruit and overlay. Assumed range six tiles per lodge level and base four fruit. Type checks passed before final overlay change. Frost impact, orchard-specific tests and end-to-end verification outstanding. No tag.
+- Q4 partial. Church cost shared by client label and server placement is 60 wood, 40 rock and 25 gold. Updated church fixture and debit assertions. No verified passing end-to-end run or completion tag.
