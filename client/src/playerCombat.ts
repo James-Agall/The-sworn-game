@@ -140,6 +140,7 @@ interface CombatDeps {
   swing:()=>void;
   // the hero carries a shield (shove = shield bash; without one, right mouse is a brace and Space kicks)
   shield:()=>boolean;
+  armed:()=>boolean;
 }
 // First-use hints and words (client-side, best effort: storage may be unavailable)
 const store={get:(k:string)=>{try{return localStorage.getItem(k);}catch{return null;}},set:(k:string,v:string)=>{try{localStorage.setItem(k,v);}catch{/* private mode: hints just show again */}}};
@@ -176,11 +177,22 @@ export function setupPlayerCombat(deps:CombatDeps){
     if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&shiftAt&&performance.now()-shiftAt<450&&!shiftUsed&&deps.context().enabled){e.preventDefault();send('dodge');}
     if(e.code==='ShiftLeft'||e.code==='ShiftRight')shiftAt=0;
   });
-  window.addEventListener('pointerdown',e=>{
-    if(e.button!==2||!(e.target instanceof HTMLCanvasElement)||!deps.context().enabled)return;
-    e.preventDefault();e.stopImmediatePropagation();guarding=true;send('guard',{on:true});
+  const inStance=()=>deps.armed() && deps.context().enabled;
+  window.addEventListener('keydown',e=>{
+    if(!inStance() || e.code!=="Space" || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || (e.target instanceof HTMLElement && e.target.closest("input,textarea,select,button,[contenteditable=true]")))return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if(!e.repeat){if(guarding)press();else send("dodge");}
   },true);
-  window.addEventListener('pointerup',e=>{if(e.button===2&&guarding){guarding=false;send('guard',{on:false});}},true);
+  window.addEventListener('pointerdown',e=>{
+    if(!inStance() || !(e.target instanceof HTMLCanvasElement) || (e.button!==0 && e.button!==2))return;
+    e.preventDefault();e.stopImmediatePropagation();
+    if(e.button===0)press();else {guarding=true;send('guard',{on:true});}
+  },true);
+  window.addEventListener('pointerup',e=>{
+    if(e.button===0&&held){e.preventDefault();e.stopImmediatePropagation();release();}
+    if(e.button===2&&guarding){guarding=false;send('guard',{on:false});}
+  },true);
+  window.addEventListener('contextmenu',e=>{if(inStance()&&e.target instanceof HTMLCanvasElement){e.preventDefault();e.stopImmediatePropagation();}},true);
   window.addEventListener('blur',cancel);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();});
   let lastText='',lastPhase='',wordUntil=0;

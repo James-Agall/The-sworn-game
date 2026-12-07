@@ -94,7 +94,7 @@ export function stepDuel(e:Enemy,h:DuelHooks):boolean {
   const fleeing=(role==='archer'||role==='caller')&&distance<h.range*ROLE_RULES.archer.fleeFraction;
   if(d&&d.phase!=='guard'){
     e.path=[];
-    if(fleeing&&d.phase==='recovery')h.retreat?.();
+    if(fleeing && d.phase==='recovery' && now-d.start<4)h.retreat?.();
     if(d.phase==='windup'&&d.attack.id==='rush'&&d.end-now<=KITE_RULES.burstTicks&&d.tx!==undefined)h.moveTo?.(d.tx,d.ty!,KITE_RULES.burstSpeedMult);
     if(now<d.end)return true;
     if(d.phase==='windup'){
@@ -149,7 +149,7 @@ export function stepDuel(e:Enemy,h:DuelHooks):boolean {
       const prev=d&&d.phase==='guard'?d.angle:angle,turned=turnToward(prev,angle,GUARD_TURN_PER_TICK);
       duels.set(e,{style,phase:'guard',start:now,end:now+1,x:e.x*h.scale,y:e.y*h.scale,angle:turned,reach:h.range*h.scale,targetId:h.id,ready:0,scale:h.scale,attack:moves.light});
     }
-    if(fleeing||((style==='archer'||style==='keeper')&&distance<h.range*.55))h.retreat?.();
+    // Ranged enemies plant their feet between shots after their short recovery step.
     return true;
   }
   let attack:EnemyAttack;
