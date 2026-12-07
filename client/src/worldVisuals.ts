@@ -141,6 +141,7 @@ export const TILE_SPRITE_FILES: Partial<Record<TileType, string>> = {
   // the tavern for the mint, the barn (as for the Mill) for the stamp mill, the quarry / iron mine posts for the
   // (inert legacy) mines.
   [TileType.Foundry]: "blacksmith",
+  [TileType.CarpentersShop]: "barn", [TileType.MasonsYard]: "blacksmith",
   [TileType.StampMill]: "barn",
   [TileType.Glassworks]: "blacksmith",
   [TileType.Mint]: "tavern",
