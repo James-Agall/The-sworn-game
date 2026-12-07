@@ -17,8 +17,14 @@ queue file. Q7 (crafters) also has its own detailed plan: `HANDOVER-CRAFTING-202
 ## 2. Setup and branching (this overrides any branch name in the other handovers)
 - Base: branch `clay-pit-anywhere` (committed; includes the clay pit fix, Q1 population changes, queue, plans, audit script).
 - One integration branch and one worktree: `git worktree add ../tsg-queue -b queue-2026-12 clay-pit-anywhere`. Work only there.
-- One item at a time, in the build order. Commit per item (several commits are fine) with the message starting `Qn:`.
-  When an item is finished, append a status entry (section 6) and STOP for Claude's review before starting the next item.
+- One item at a time, in the build order. Commit per item (several commits are fine) with the message starting `Qn:`, then
+  tag the finished item (`git tag done-Qn`) so any item can be reviewed or reverted on its own.
+- **UNATTENDED RUN (James is away and cannot watch): do NOT stop between items.** Finish an item, append its status entry
+  (section 6), tag it, and go straight on to the next. Claude reviews everything once, at the very end, when you are done.
+  Blockers: if an item is blocked (a failing test you did not cause, a conflict with the code, a question only James can answer),
+  log it in section 6 with the exact error or question, leave that item's work committed on its own commit or abandoned cleanly
+  (no half-built feature enabled), and CONTINUE with the next item that does not depend on it. Never loop on the same failure
+  more than three attempts. Never use a destructive git command (no reset --hard, no force, no deleting branches or tags).
 - Do not push. Do not touch James's live game or `server/saves/`. Do not rebuild or release the installer; James decides that.
 
 ## 3. Rules for every item
@@ -53,12 +59,16 @@ queue file. Q7 (crafters) also has its own detailed plan: `HANDOVER-CRAFTING-202
 | 10 | Q10 | Home zone: villagers build their own houses along organic streets 4 tiles long with gaps; pay from the shared stockpile; uniform house look per level; upgrades only when the player clicks; roads after houses. Reuse `shared/src/organicTowns.ts`, `cityDistricts.ts`. Split into 10a lots/houses and 10b roads. |
 | 11 | Q11 | Blood Night: every 7th day, a big raid that grows each cycle, forecast and countdown, aftermath; never ends the game. Suites: `raid-forecast`, `raid-waves`, `raid-cap`, new `bloodnight`. |
 | 12 | Q12 | Villager stories drive play (rivalries, requests, romance, rumours). |
-For Q8-Q12 the queue entries are the starting spec: before building each, write a one-page design note in section 6 and wait for Claude's
-review of it (James may have changed his mind by then).
+For Q8-Q12 the queue entries are the starting spec: before building each, write a one-page design note in section 6 listing your
+assumptions, then build it on those assumptions without waiting (James is away). Keep each of these features switched off or
+harmless by default if you are unsure (a constant such as `QN_ENABLED`), so a wrong guess cannot break the existing game.
 
-## 5. Review protocol (Claude)
-After each item Claude: reads the diff, runs the audit, type-checks, the targeted suites and `npm run smoke`, and checks the rules in
-section 3. Findings are written in section 6 as "Review Qn:". Codex fixes them before starting the next item. Claude does not edit code.
+## 5. Review protocol (Claude), at the end only
+When Codex has finished (or is blocked everywhere), James brings Claude in once. Claude then goes through the `done-Qn` tags in
+order: reads each diff, runs the audit, type-checks, the targeted suites and `npm run smoke`, and checks the rules in section 3.
+Findings are written in section 6 as "Review Qn:". Claude does not edit code; James decides whether Codex fixes them.
+Because of this, Codex must leave a clean final entry in section 6: a table of every item with status (done / blocked / partly),
+the tag, the suites run and their result, and every assumption and guessed number.
 James tests by hand; for every item with something visible, add a short numbered checklist to `MANUAL-TESTS.md`.
 
 ## 6. Status log (append only; newest last)
