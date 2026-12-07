@@ -219,7 +219,7 @@ process.on("SIGINT", () => { cleanupAll(); process.exit(130); });
 process.on("SIGTERM", () => { cleanupAll(); process.exit(143); });
 
 async function bootServer(port, env, log) {
-  const proc = spawn(process.execPath, [TSX, "src/index.ts"], {
+  const proc = spawn(process.execPath, [TSX, "src/index.ts"], { windowsHide: true,
     cwd: SERVER_DIR,
     env: { ...process.env, PORT: String(port), COLONY_TEST_HOOKS: "1", ...env },
     stdio: ["ignore", "pipe", "pipe"],
@@ -263,7 +263,7 @@ for (const t of selected) {
     if (isServerTest && !selfServer) {
       server = await bootServer(base, { COLONY_SAVE_DIR: saveDir, ...serverEnvFor(t.name) }, log);
     }
-    const proc = spawn(process.execPath, [t.file], { cwd: t.dir, env, stdio: ["ignore", "pipe", "pipe"], detached: true });
+    const proc = spawn(process.execPath, [t.file], { windowsHide: true, cwd: t.dir, env, stdio: ["ignore", "pipe", "pipe"], detached: true });
     started.add(proc);
     let out = "";
     const onData = (d) => {
