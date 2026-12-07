@@ -816,8 +816,9 @@ await check("solo hero: gather, needs, deposit", async () => {
   const a = await hook("heroLife", { stop: true });
   const wood = a.life.pack.wood ?? 0;
   const xp = a.life.skills.woodcutting ?? 0;
-  await hook("heroLife", { needs: true, food: 10, rest: 80, pack: { meat: 1 } });
-  const slow = (await hook("heroLife", {})).speed;
+  // Capture hunger speed in the same hook response: a live tick can auto-eat before a second request.
+  const hungry = await hook("heroLife", { needs: true, food: 10, rest: 80, pack: { meat: 1 } });
+  const slow = hungry.speed;
   await ff(TICK + 1);
   const b = await hook("heroLife", {});
   const ate = b.life.food > 10 && !(b.life.pack.meat > 0);
