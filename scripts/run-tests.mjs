@@ -107,6 +107,7 @@ const SERVER_ENV = {
   "agri-extra": { ...W80, ...INSTANT },
   "industry-extra": { ...W80, ...INSTANT },
   "raid-waves": W80,
+  "bloodnight":{...W80,SWORN_BLOOD_NIGHT:"1",COLONY_WORLD_SEED:"13"},
   "raid-forecast": W80,
   "shelter-overflow": { ...W80, ...INSTANT, ...LEGACY },
   "slow-farming": W80,
@@ -185,7 +186,7 @@ async function allocBlock() {
 function killGroup(proc) {
   if (process.platform === "win32") {
     if (proc?.pid && proc.exitCode === null && proc.signalCode === null) {
-      try { execFileSync("taskkill", ["/PID",String(proc.pid),"/T","/F"], {stdio:"ignore",windowsHide:true}); } catch {}
+      try { execFileSync("taskkill", ["/PID",String(proc.pid),"/T","/F"], {stdio:"ignore",windowsHide:true}); } catch {try{proc.kill();}catch{}}
     }
     return;
   }
@@ -226,7 +227,7 @@ process.on("SIGINT", () => { cleanupAll(); process.exit(130); });
 process.on("SIGTERM", () => { cleanupAll(); process.exit(143); });
 
 async function bootServer(port, env, log) {
-  const proc = spawn(process.execPath, [TSX, "src/index.ts"], { windowsHide: true,
+  const proc = spawn(process.execPath, ["--import","tsx","src/index.ts"], { windowsHide: true,
     cwd: SERVER_DIR,
     env: { ...process.env, PORT: String(port), COLONY_TEST_HOOKS: "1", ...env },
     stdio: ["ignore", "pipe", "pipe"],

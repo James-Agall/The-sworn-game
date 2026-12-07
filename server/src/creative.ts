@@ -29,7 +29,7 @@ import { isGuardOrMilitiaKind, pickGuardTarget, unitStats } from "./units.js";
 import { approachGoal, damageColonist, damageMob, releaseSlot } from "./combat.js";
 import { applyHungerMark } from "./mobs.js";
 import { makeBoss, spawnGuardian } from "./worldgen.js";
-import { createRaidMob, spawnRaid } from "./raids.js";
+import { createRaidMob, nightlyRaidActive, spawnRaid } from "./raids.js";
 import { damageWildlife, spawnWildlifeAt } from "./wildlife.js";
 import { adjustRelation, applySiteTier, relationOf, siteFitProblem, stampSiteTemplate, templateSize } from "./sites.js";
 import { spawnWarband } from "./warbands.js";
@@ -580,10 +580,11 @@ export function handleCreativeSet(player: Player, msg: Record<string, unknown>, 
       })
     );
     reply(true, `${n} ${child ? (n === 1 ? "child" : "children") : n === 1 ? "immigrant" : "immigrants"} arrived`, { ids });
-  } else if (op === "raid") {
+  } else if (op === "raid" || op === "bloodRaid") {
     const day = Number.isFinite(Number(msg.day)) ? Math.max(0, Math.floor(Number(msg.day)) - 1) : Math.floor(state.cycleTick / GAME_DAY_TICKS);
     const before = new Set(raidGroups.keys());
-    spawnRaid(day);
+    if(op==="bloodRaid" && nightlyRaidActive(player.clan)){reply(false,"A raid is already active");return;}
+    spawnRaid(day,op==="bloodRaid");
     let n = 0;
     for (const [id, g] of raidGroups) if (!before.has(id)) (g.aggroTick = Math.min(g.aggroTick, state.cycleTick), n++);
     reply(n > 0, n > 0 ? `A day ${day + 1} raid (${n} group${n === 1 ? "" : "s"}) is on its way` : "No raid spawned", { groups: n });

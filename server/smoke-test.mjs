@@ -30,7 +30,7 @@ const portFree = (port) =>
 let PORT = 33000 + Math.floor(Math.random() * 4000);
 while (!(await portFree(PORT))) PORT++;
 const saveDir = mkdtempSync(path.join(tmpdir(), "colony-smoke-"));
-const server = spawn(process.execPath, [TSX, "src/index.ts"], {
+const server = spawn(process.execPath, ["--import","tsx","src/index.ts"], {
   cwd: DIR,
   // COLONY_UNLOCK_ALL: the checks below predate the progression tree (its own check switches the unlock off).
   // COLONY_WORLD_SEED: one fixed map layout (SMOKE_SEED=<n> tries another), so the checks never meet a random map.
@@ -42,7 +42,7 @@ const server = spawn(process.execPath, [TSX, "src/index.ts"], {
 const cleanup = () => {
   try {
     if(process.platform === "win32") {
-      if(server.exitCode === null && server.signalCode === null) execFileSync("taskkill",["/PID",String(server.pid),"/T","/F"],{stdio:"ignore",windowsHide:true});
+      if(server.exitCode === null && server.signalCode === null) server.kill();
     } else process.kill(-server.pid, "SIGKILL");
   } catch {}
   try { rmSync(saveDir, { recursive: true, force: true }); } catch {}

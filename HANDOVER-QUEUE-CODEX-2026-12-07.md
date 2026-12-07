@@ -146,3 +146,28 @@ The smoke suite passed 35 checks. Its intermittent hunger assertion sampled afte
 - Q7 verified: trade tool gates, iron upgrades, order priority, XP, station UI and optional art. Station-orders, agriculture, solo workstations, progression audit and smoke passed. Stock target partial batches pay full inputs. See crafting handover section 8.
 
 - Q10 verified. Home lots share cardinal road geometry with town generation, alternate street direction and respect worker reservations, walls, occupancy and zone ownership. Dawn integration check paid exactly 20 wood / 5 rock, placed an ordinary cottage, then a road without upgrading the house. Zones suite passed; home test covered pause, immigration capacity and a connecting road. Connectors search at most 256 positions per attempt.
+
+- Q11 verified. On every seventh day the optional event rotates through ram siege, arson and a marked warchief. Destroying the banner routes only its raid. Routed survivors count as a successful defence. A clean victory attempts two refugees if there is room. Surviving arsonists can leave a repairable cottage at half health. Creative refuses a duplicate raid and the normal game refuses the creative command.
+- Raid regression diagnosis: the test used the geometric map centre, damaged a group before measuring movement on random obstructed terrain, and reused a world whose parked survivors could suppress a later independent size case. The march check uses an open test arena and actual hall. The later sizing cases start fresh worlds. Neither the required movement nor the nightly raid cap was reduced.
+- Windows test maintenance: save/load now invokes the server's installed shutdown handler via private parent-child IPC on Windows. Unix still delivers a real SIGTERM. Save/load passed including rotation. Direct server children avoid orphaning a launcher. These changes affect only local test execution.
+
+### Final queue review
+
+| Item | Local tag | Verification |
+|---|---|---|
+| Q0 clay pit | Baseline | Already present before this queue. No independent Q0 assertion added. |
+| Q1 population | done-Q1 | Village hooks, people and dialogue passed. |
+| Q2 livestock | done-Q2 | Animals passed. |
+| Q3 orchards | done-Q3 | Agriculture, frost, save/restore, planting and staffed Lodge passed. |
+| Q4 Church | done-Q4 | Affordability rejection and exact three-resource debit passed. |
+| Q5 healing | done-Q5 | Field cap and real-bed healing passed. |
+| Q6 trophies | done-Q6 | Castle goals and loot persistence passed. |
+| Q13 combat | done-Q13 | Combat depth, line, player combat, stance and limited seeded simulation. Spear struggled in the raid sample. |
+| Q7 crafting | done-Q7 | Reachability, staffed Makes/Keeps, persistence, ownership, player workstations, agriculture, smoke and client build passed. |
+| Q8 permanent loss | done-Q8 | Village and romance suites passed. |
+| Q9 dawn council | done-Q9 | Fourth dawn, eligibility, duplicate prevention and persistence passed. |
+| Q10 home zones | done-Q10 | Paid cottage, subsequent road, no automatic upgrade, reservations, wall warning, connector, immigration and pause covered by implementation; zones and focused housing tests passed. |
+| Q11 Blood Night | done-Q11 | Calendar, actual three themes, ram, banner routing, dawn victory and failure, creative permissions and duplicate denial, raid forecast, waves and cap passed. |
+| Q12 character stories | done-Q12 | Named relationships and castle rumours verified. |
+
+Final shared, server and client type checks, scratch client build, smoke (35 checks) and save/load passed. Manual visual and combat-feel checks remain for James. See the preceding entries for individual tuning assumptions. No push, merge to live or deployment.

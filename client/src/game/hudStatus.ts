@@ -173,12 +173,13 @@ export function createHudStatus(game: HudStatusContext) {
   }
   function clearRaidWarnings() { raidWarningsLive.clear(); raidWarningDismissed.clear(); refreshRaidWarning(); }
   let shownRaidForecast = "";
-  function refreshRaidForecast(f: RaidForecast | undefined) {
-    const text = f ? raidForecastText(f) : "";
+  function refreshRaidForecast(f: RaidForecast | undefined,moon?:string) {
+    const text = f ? raidForecastText(f) : moon ? "Blood Night · "+moon : "";
+    raidForecastEl.style.backgroundColor=moon?"#452024":"";
     if (text === shownRaidForecast) return;
     if (text && !shownRaidForecast) game.pushEventToast("raid", text);
     shownRaidForecast = text;
-    raidForecastEl.textContent = f?.bloodNightSeconds !== undefined ? "☾ "+text : text;
+    raidForecastEl.textContent = moon || f?.bloodNightSeconds !== undefined ? "☾ "+text : text;
     raidForecastEl.style.borderColor = f?.bloodNightSeconds !== undefined ? "#db5146" : "#7a2a22";
     raidForecastEl.hidden = !text;
   }

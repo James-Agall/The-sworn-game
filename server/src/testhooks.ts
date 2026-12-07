@@ -204,6 +204,15 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     state.cycleTick = Math.max(0, Math.floor(msg.tick));
     state.wasNight = isNightNow();
     reply({ cycleTick: state.cycleTick });
+  } else if (msg.op === "raidMarchArena") {
+    // A clear approach for the nightfall movement assertion. Keep the real hall and raid AI.
+    const hall = state.townCenters[0];
+    if (!hall) { reply({ready:false}); return; }
+    for(let y=0;y<state.WORLD_TILES_Y;y++) for(let x=0;x<state.WORLD_TILES_X;x++) {
+      if(Math.abs(x-hall.x)<=2 && Math.abs(y-hall.y)<=2) continue;
+      const idx=tileIndex(x,y); if(state.tiles[idx]!==TileType.Empty)setTile(idx,TileType.Empty);
+    }
+    reply({ready:true});
   } else if (msg.op === "raidState") {
     reply({
       cycleTick: state.cycleTick,
@@ -225,6 +234,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
         offsets: Array.from(g.offsets),
         raidClan: g.raidClan ?? null,
       })),
+      bloodRaid:state.progress.bloodRaid,
       raidTargetExists: raidTargetExists(),
       parkedRaidMobs: Array.from(parkedMobs.values()).filter((m) => m.raidClan !== undefined || m.tactic === "leave").length,
       mobs: Array.from(mobs.values()).map((m) => ({

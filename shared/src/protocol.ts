@@ -1758,6 +1758,7 @@ export type ServerMessage =
       calendar?: CalendarSnapshot;
       // Dusk raid forecast (shared/src/raidForecast.ts): the committed raid, absent when none is pending.
       raidForecast?: RaidForecast;
+      bloodTheme?:string;bloodBanner?:string;
       // Difficulty scaling (shared/src/threat.ts): the clan's threat level and why (omitted by older servers).
       threat?: ThreatSnapshot;
       // Winter (shared/src/winter.ts): the clan's fuel, cold homes and clothes (seasons on only).

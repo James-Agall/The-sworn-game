@@ -1,3 +1,4 @@
+import {fallenBloodBanner} from "./raids.js";
 import { townGuardAtPost } from './townLife.js';
 import { visitorWelcome } from "./visitors.js";
 import {companionDowned} from "./companions.js";
@@ -244,7 +245,7 @@ export function damageMob(mob: Mob, amount: number, attackerKey?: string) {
     gravestones.push({ x: mob.x, y: mob.y, variant: Math.random() < 0.5 ? 0 : 1 });
     mobs.delete(mob.id);
     chargeRuns.delete(mob.id);
-    noteRegimentCasualty(mob);
+    fallenBloodBanner(mob);noteRegimentCasualty(mob);
     state.stock.gold += goldForKill(mob);
     dropEquipmentFor(mob);
     heroRewardsForKill(mob, attackerKey);

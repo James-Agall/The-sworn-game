@@ -181,6 +181,7 @@ const adventurePrefs = readAdventurePrefs(location.search, (key) => {
 
 
 async function main() {
+  let bloodBannerId:string|undefined;
   const app = new Application();
   await app.init({ background: "#1a1a1a", resizeTo: window });
   const perf = initPerfOverlay(app);
@@ -4001,7 +4002,7 @@ async function main() {
       refreshFood(message.foodDays);
       refreshWinter(message.winter);
       refreshAgri(message.agri);
-      refreshRaidForecast(message.raidForecast);
+      bloodBannerId=message.bloodBanner;refreshRaidForecast(message.raidForecast,message.isNight?message.bloodTheme:undefined);
       refreshThreat(message.threat);
       sundialEl.classList.toggle("night", message.isNight);
       sundialHandEl.setAttribute("transform", `rotate(${message.cycleProgress * 360})`);
@@ -4422,7 +4423,8 @@ async function main() {
     combatControls?.update();combatCues.clear();if(interiorRef.ui?.active()||strategyCam.inStrategy)return;
     for(const p of latestPlayersForSpells)if(!p.dead&&!p.inside){drawPlayerCombat(combatCues,p,p.combat,p.id===myId);
       if(p.stamina&&p.id===myId){const f=Math.max(0,Math.min(1,p.stamina.cur/p.stamina.max));combatCues.rect(p.x-14,p.y+14,28,3).fill({color:0x000000,alpha:.5});combatCues.rect(p.x-14,p.y+14,28*f,3).fill({color:p.stamina.exhausted?0xc4503c:0xe0b43c,alpha:.9});}}
-    for(const m of latestMobs){if(m.duel)drawDuelCue(combatCues,m.duel,0,m.id,()=>sound.play("sword_swing",{x:m.x,y:m.y}));if(m.kind==='darkShaman')combatCues.circle(m.x,m.y,ROLE_RULES.caller.buffRangePx).stroke({width:1,color:0x9a6bd1,alpha:.28});}
+    for(const m of latestMobs){if(m.id===bloodBannerId){combatCues.moveTo(m.x-4,m.y-8).lineTo(m.x-4,m.y-37).stroke({width:2,color:0xc69a61});combatCues.poly([m.x-4,m.y-37,m.x+10,m.y-34,m.x-4,m.y-29]).fill(0xba3038);}
+      if(m.duel)drawDuelCue(combatCues,m.duel,0,m.id,()=>sound.play("sword_swing",{x:m.x,y:m.y}));if(m.kind==='darkShaman')combatCues.circle(m.x,m.y,ROLE_RULES.caller.buffRangePx).stroke({width:1,color:0x9a6bd1,alpha:.28});}
   });
   const commands=document.createElement("div");commands.id="squad-hotbar";commands.style.cssText="position:fixed;bottom:66px;left:50%;transform:translateX(-50%);z-index:16";document.body.append(commands);
   for(const name of ["Focus","Hold","Rally"] as const){const b=document.createElement("button");b.textContent=name;b.onclick=()=>{

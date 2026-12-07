@@ -26,12 +26,17 @@ import {
 } from "@colony/shared/crier";
 import { RAID_FORECAST_FACTION_LABEL } from "@colony/shared/raidForecast";
 import { GAME_DAY_TICKS } from "./constants.js";
-import { players, state } from "./state.js";
+import {heroProfileOf,grantRelic} from "./heroes.js";
+import {welcomeImmigrant} from "./people.js";
+import {tileIndicesOf} from "./chunks.js";
+import {damageBuilding,structureHp} from "./combat.js";
+import {TileType} from "@colony/shared/protocol";
+import {players, state} from "./state.js";
 import { chronicle } from "./chronicle.js";
-import { forEachClan } from "./clans.js";
-import { isNightNow } from "./tiles.js";
+import { forEachClan,clanById,clanIdAtIndex } from "./clans.js";
+import { ownerAt,isNightNow } from "./tiles.js";
 import { isDuskNow } from "./structures.js";
-import { nightlyRaidActive, raidForecastNow } from "./raids.js";
+import { bloodRaidStillFighting,nightlyRaidActive,raidForecastNow } from "./raids.js";
 import { threatInfo, threatSnapshot } from "./threat.js";
 
 // kind "digest": the dusk digest of the day's village news.
@@ -93,6 +98,7 @@ export function crierAnnounce(clan: number, kind: CrierKind, text: string, opts:
 // combat.ts: any of the clan's units died (named or not): counted for the dawn raid outcome.
 export function crierNoteLoss(clan: number) {
   const c = crierOf(clan);
+  const raid=clanById(clan).progress.bloodRaid;if(raid)raid.losses++;
   if (c.raidPending) c.nightLosses++;
 }
 
@@ -181,6 +187,18 @@ export function updateCrier() {
     const c = crierOf(clan.id);
     if ((dusk || night) && c.eveningDay !== day) evening(clan.id, c, day);
     else if (!dusk && !night && c.raidPending && c.eveningDay !== day) dawn(clan.id, c, day);
+    const raid=clan.progress.bloodRaid;
+    if(raid && day>raid.day && !night){
+      delete clan.progress.bloodRaid;
+      if(!bloodRaidStillFighting(clan.id,raid)){
+        for(const p of players.values())if(p.clan===clan.id)grantRelic(heroProfileOf(p),"Blood Night");
+        if(!raid.losses)for(let i=0;i<2;i++)if(!welcomeImmigrant(undefined,"sheltered after Blood Night"))break;
+        chronicle("crier","Blood Night ended. The defenders claimed the spoils.");
+      }else{
+        for(const i of tileIndicesOf(TileType.House)){if(ownerAt(i)!==0 || clanIdAtIndex(i)!==clan.id)continue;const x=i%state.WORLD_TILES_X,y=Math.floor(i/state.WORLD_TILES_X),s=structureHp(x,y);
+          if(s && s.hp>1){damageBuilding(x,y,Math.min(s.hp-1,Math.ceil(s.max*(raid.theme==="arson"?.5:.2))));chronicle("crier","Raiders burned a cottage. Its residents can repair it.",{x,y});break;}}
+      }
+    }
     checkThreat(clan.id, c);
     flush(clan.id, c);
   });

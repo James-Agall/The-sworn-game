@@ -1,4 +1,4 @@
-import { bloodNightMultiplier } from "./bloodnight.js";
+import { bloodNightMultiplier,bloodTheme } from "./bloodnight.js";
 // raids.ts: Raid waves: sizing, factions, spawning, formations, marching.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { noteRaidAnchor } from "./wagons.js";
@@ -284,11 +284,11 @@ export function raidDepartureTick(from: TileCoord, group: RaidGroup, nightfallTi
   return Math.max(state.cycleTick, arrival - travel);
 }
 
-export function spawnRaid(dayIndex: number) {
+export function spawnRaid(dayIndex: number, forceBlood=false) {
   // Gap closure G4: nightfall of that day's seasonal daylight.
   const nightfallTick = dayIndex * GAME_DAY_TICKS + dayTicksFor(dayIndex);
   // Forts phase G: overgrown (tier 3+) founded camps near this clan swell its night raid.
-  const blood = bloodNightMultiplier(dayIndex, process.env.SWORN_BLOOD_NIGHT === "1");
+  const blood = forceBlood?1.5:bloodNightMultiplier(dayIndex, process.env.SWORN_BLOOD_NIGHT === "1");
   const total = Math.round(blood * raidSizeForDay(dayIndex) * (1 + campRaidBonus()));
   // Difficulty scaling: higher kinds (and Hunger marks) arrive earlier as threat grows; siege stays on the real day.
   const threat = threatInfo();
@@ -316,6 +316,7 @@ export function spawnRaid(dayIndex: number) {
   const siegeLeft: Partial<Record<SiegeKind, number>> = {};
   for (const k of SIEGE_KINDS) siegeLeft[k] = isRaidKindUnlocked(k, dayIndex) ? raidSiegeCap(dayIndex, k) : 0;
   const raidId = randomUUID();
+  const event=blood>1 ? {id:raidId,day:dayIndexAt(state.cycleTick),theme:bloodTheme(dayIndex),losses:0,groups:[] as string[],banner:undefined as string|undefined}:undefined;
   const markChance = hungerMarkChance(kindDay);
   let marksLeft = markChance > 0 ? Math.max(1, Math.floor(combined / HUNGER_MARK_RAIDERS_PER_MARK)) : 0;
   const marked: Mob[] = [];
@@ -357,10 +358,11 @@ export function spawnRaid(dayIndex: number) {
       noteRaidAnchor(anchor.tile.x, anchor.tile.y);
       let captains = Math.max(blood > 1 && isHorde ? 1 : 0, captainCount(freshCount, threat.level));
       for (const tile of clusterRaidTiles(anchor.tile, freshCount, occupied)) {
-        const mob = createRaidMob(pickRaidFactionKind(group.faction, kindDay, siegeLeft), tile, group.id);
+        const ram=event?.theme==="ram siege" && isHorde && group.memberIds.length===0;
+        const mob = createRaidMob(ram?"batteringRam":pickRaidFactionKind(group.faction, kindDay, siegeLeft), tile, group.id);
         mob.raidClan = state.clan.id;
         const captain = captains > 0 && !isSiegeKind(mob.kind);
-        if (captain) captains--;
+        if (captain) {captains--;if(event?.theme==="warchief banner" && !event.banner)event.banner=mob.id;}
         applyThreatToMob(mob, threat.excess, captain);
         if (marksLeft > 0 && Math.random() < markChance) {
           applyHungerMark(mob, randInt(HungerMark.Gorrath, HungerMark.Vhorrun) as HungerMark);
@@ -373,11 +375,13 @@ export function spawnRaid(dayIndex: number) {
       if (announceEdge === null) announceEdge = anchor.edge;
     }
     if (group.memberIds.length > 0) {
+      event?.groups.push(group.id);
       if (anchor && !state.testHoldRaidAggro) group.aggroTick = raidDepartureTick(anchor.tile, group, nightfallTick);
       raidGroups.set(group.id, group);
     }
   });
-  if (announceEdge) broadcastEvent("raid", `${blood > 1 ? "Blood Night approaches. " : ""}Raiders gather at the ${announceEdge} edge`);
+  if(announceEdge && event)state.progress.bloodRaid=event;
+  if (announceEdge) broadcastEvent("raid", `${blood > 1 ? ("Blood Night approaches: "+event?.theme+". ") : ""}Raiders gather at the ${announceEdge} edge`);
   if (announceEdge) openRaidWarning(raidId, state.clan.id);
   // One toast: the first marked elite by name, the rest as a count.
   if (marked.length > 0) {
@@ -936,7 +940,7 @@ export function raidForecastNow(clanId?: number): RaidForecast | undefined {
   // Difficulty scaling: from threat level 1 the forecast says how bold the world has grown.
   const t = threatSnapshot(clanId);
   const day = dayIndexAt(state.cycleTick);
-  const blood = bloodNightMultiplier(day,process.env.SWORN_BLOOD_NIGHT==="1")>1;
+  const blood = (clans.find(c=>c.id===(clanId??state.clan.id))?.progress.bloodRaid?.day===day);
   return { ...(blood ? {bloodNightSeconds:Math.max(0, Math.ceil((day*GAME_DAY_TICKS+dayTicksFor(day)-state.cycleTick)/TICK_RATE))} : {}), band: raidForecastBand(count), factions: [...factions], edges: [...edges], ...(t.level > 0 ? { threat: t.line } : {}) };
 }
 
@@ -995,6 +999,27 @@ export function isRaider(m: Mob): boolean {
 
 // Rule 2: a raider with nothing to attack walks to the nearest map edge (the same "leave" tactic a routed raid uses,
 // see mobTactic) and despawns there, or after RAID_LEAVE_MAX_TICKS, whichever comes first.
+export function bloodArsonMultiplier(m:Mob,t:TileType){
+ if(m.raidClan===undefined || (t!==TileType.House && t!==TileType.Bakery && t!==TileType.BarnPost))return 1;
+ const raid=clans.find(c=>c.id===m.raidClan)?.progress.bloodRaid;
+ return raid?.theme==="arson" && raid.groups?.includes(m.groupId??m.regimentId??"")?1.5:1;
+}
+export function bloodRaidStillFighting(clan:number,raid:NonNullable<typeof state.progress.bloodRaid>){
+ const ids=new Set(raid.groups??[]);
+ for(const g of raidGroups.values())if(g.raidId===raid.id && g.memberIds.length)return true;
+ for(const collection of [mobs,parkedMobs])for(const m of collection.values())if(m.raidClan===clan && m.hp>0 && m.tactic!=="leave" && ids.has(m.groupId??m.regimentId??""))return true;
+ return false;
+}
+export function fallenBloodBanner(m:Mob){
+  if(m.raidClan===undefined)return;
+  const raid=clans.find(c=>c.id===m.raidClan)?.progress.bloodRaid;
+  if(!raid || raid.banner!==m.id)return;
+  delete raid.banner;
+  const groups=new Set(raid.groups??[]);
+  for(const g of raidGroups.values())if(g.raidId===raid.id){groups.add(g.id);leaveRaidGroup(g);}
+  for(const collection of [mobs,parkedMobs])for(const other of collection.values())if(other.raidClan===m.raidClan && other.regimentId && groups.has(other.regimentId) && !other.groupId)startRaiderLeave(other);
+  broadcastEvent("raid","The warchief's banner falls. The raiders break ranks.");
+}
 export function startRaiderLeave(m: Mob) {
   clearMobTarget(m);
   m.tactic = "leave";

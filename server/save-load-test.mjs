@@ -26,17 +26,19 @@ const result = (ok, msg) => {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const TILE = 32;
 const SERVER_DIR = path.dirname(fileURLToPath(import.meta.url));
-// npm workspaces hoist tsx to the repo root.
-const TSX = [path.join(SERVER_DIR, "node_modules/tsx/dist/cli.mjs"), path.join(SERVER_DIR, "../node_modules/tsx/dist/cli.mjs")].find((p) => existsSync(p));
 const T = { Empty: 0, House: 13 };
 
 function startServer(port, size, saveDir) {
-  const proc = spawn(process.execPath, [TSX, "src/index.ts"], {
+  // Win32 terminates Node immediately on child.kill("SIGTERM"). Deliver that event to the
+  // same installed shutdown handler through private parent-child IPC on Windows only.
+  const win=process.platform==="win32";
+  const args=["--import","tsx",...(win?["--input-type=module","-e",`await import("./src/index.ts");process.on("message",m=>{if(m==="shutdown")process.emit("SIGTERM");});process.on("disconnect",()=>process.emit("SIGTERM"));`]:["src/index.ts"])];
+  const proc = spawn(process.execPath,args,{windowsHide:true,
     cwd: SERVER_DIR,
     env: { ...process.env, PORT: String(port), COLONY_WORLD_SIZE: String(size), COLONY_TEST_HOOKS: "1", COLONY_SAVE_DIR: saveDir },
-    stdio: ["ignore", "pipe", "pipe"],
+    stdio: win?["ignore","pipe","pipe","ipc"]:["ignore","pipe","pipe"],
   });
-  const s = { proc, log: "", exited: false };
+  const s = { proc, log: "", exited: false, stop:()=>{if(win){if(proc.connected)proc.send("shutdown");}else proc.kill("SIGTERM");} };
   proc.stdout.on("data", (d) => (s.log += d));
   proc.stderr.on("data", (d) => (s.log += d));
   proc.on("close", () => (s.exited = true));
@@ -237,8 +239,8 @@ try {
 } catch (err) {
   result(false, `A crashed: ${err.stack}`);
 } finally {
-  // SIGTERM, not SIGKILL: tsx relays it to its node child (a SIGKILLed tsx orphans the server).
-  A.proc.kill("SIGTERM");
+  // Shut down the actual server child before opening the next fixture.
+  A.stop();
   for (let i = 0; i < 100 && !A.exited; i++) await sleep(100);
 }
 const errLinesA = A.log.split("\n").filter((l) => /error|exception|TypeError/i.test(l) && !/\[save\]|\[load\]/.test(l));
@@ -268,7 +270,7 @@ try {
   c.send({ type: "loadGame", slot: "slot1" });
   result((await loadRes).ok, "160x160 load ok");
   console.log(`  ${B.log.split("\n").filter((l) => l.startsWith("[load]"))[0]}`);
-  B.proc.kill("SIGTERM");
+  B.stop();
   for (let i = 0; i < 100 && !B.exited; i++) await sleep(100);
   const shutdownLine = B.log.split("\n").find((l) => l.includes("autosave on SIGTERM"));
   // The shutdown save is the next of the series (2), and the rotation dropped autosave 1.
@@ -277,7 +279,7 @@ try {
 } catch (err) {
   result(false, `B crashed: ${err.stack}`);
 } finally {
-  if (!B.exited) B.proc.kill("SIGTERM");
+  if (!B.exited) B.stop();
   for (let i = 0; i < 100 && !B.exited; i++) await sleep(100);
 }
 const errLinesB = B.log.split("\n").filter((l) => /error|exception|TypeError/i.test(l) && !/\[save\]|\[load\]/.test(l));

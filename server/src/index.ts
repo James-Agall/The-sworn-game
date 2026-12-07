@@ -652,7 +652,7 @@ setInterval(() => {
   const clanSnapshot = (): ServerMessage => {
     const settlementStatsNow = statsByClan.get(state.clan.id) ?? [];
     const ownTownCenters = clanTownCenters();
-    const raidForecast = raidForecastNow();
+    const raidForecast = raidForecastNow(state.clan.id);
     return {
       type: "snapshot",
       players: playersNow,
@@ -682,6 +682,7 @@ setInterval(() => {
       foodDays: foodSnapshot(),
       ...(winterNow ? { winter: winterSnapshot(), agri: agriSnapshot() } : {}),
       ...(raidForecast ? { raidForecast } : {}),
+      ...(state.progress.bloodRaid?{bloodTheme:state.progress.bloodRaid.theme,bloodBanner:state.progress.bloodRaid.banner}:{}),
       threat: threatSnapshot(),
       isPaused: state.isPaused,
       ...(state.pausedBy ? { pausedBy: state.pausedBy } : {}),
