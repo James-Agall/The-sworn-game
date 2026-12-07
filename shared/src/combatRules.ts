@@ -1,6 +1,7 @@
 import { TILE_SIZE, type MobKind } from './protocol.js';
 import type { EnemyRole, TelegraphShape } from './enemyCombat.js';
 
+export const combatStanceActive=(armed:boolean,controlsEnabled:boolean)=>armed && controlsEnabled;
 export type CombatWeapon = 'unarmed' | 'sword' | 'axe' | 'spear' | 'bow' | 'staff';
 export interface CombatStrike {
   weapon: CombatWeapon; heavy: boolean; mounted: boolean; ranged: boolean;
@@ -12,6 +13,7 @@ export interface CombatStrike {
 export type ShoveResult = 'push' | 'slam' | 'bounce' | 'break' | 'interrupt' | 'miss';
 export type ShoveKind = 'bash' | 'kick';
 export interface CombatLive {
+  arrow?:{x:number;y:number;angle:number};
   // 'shove': a shield bash / kick in progress (see `shove`); 'brace': right mouse held without a shield (no protection, Space kicks).
   phase: 'charge' | 'windup' | 'recovery' | 'guard' | 'dodge' | 'ready' | 'shove' | 'brace';
   angle: number; progress: number; heavy: boolean; weapon: CombatWeapon;
@@ -40,7 +42,7 @@ export const COMBAT_CHARGE_TICKS = 8;
 export const COMBAT_MAX_CHARGE_TICKS = 22;
 export const COMBAT_BUFFER_TICKS = 3;
 export const COMBAT_DODGE_TICKS = 4;
-export const COMBAT_DODGE_COOLDOWN = 30;
+export const COMBAT_DODGE_COOLDOWN = 26;
 // Sidestep i-frames: the hero cannot be hurt by any enemy blow, bolt or slam from the moment the sidestep starts for this
 // many ticks (the sidestep itself moves for COMBAT_DODGE_TICKS). A dodge pressed up to this many ticks before an impact
 // negates it; pressed later, or earlier, it only helps by moving the hero out of the committed shape.

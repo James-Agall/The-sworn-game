@@ -140,3 +140,5 @@ James tests by hand; for every item with something visible, add a short numbered
 | Q12 stories | Done, done-Q12 | Real rival and sweetheart generated named truce/protection requests. Uncleared castle rumour returned the right location and stopped on clearance. Romance passed 57 checks. No live model or browser run. |
 
 The smoke suite passed 35 checks. Its intermittent hunger assertion sampled after auto-eating; the repaired check observes the hungry speed before another tick, independently of regeneration. Manual walkthroughs are in MANUAL-TESTS.md. All changes and tags are local to the repository. No live deployment or push.
+
+- Q13 verified locally. Travelling bow arrows, impact feedback, bounded aim and latency allowance, elite windup cue, and follower Focus/Hold/Rally controls. Combat-depth, player-combat, combat-line and the new stance check passed. Two seeded trials per cell: T1 skilled spear and bow both beat the ogre twice; spear lost one raid and timed out once. These balance samples are not win-rate estimates. Browser feel check remains for James.

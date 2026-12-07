@@ -2,7 +2,7 @@ import {loadSpecialArt,specialTexture,specialScale,specialAnchor} from './specia
 import { setupStorePanel } from "./storePanel";
 import {setupPartyUi} from './party';
 import { ROLE_RULES } from "@colony/shared/enemyCombat";
-import { setupPlayerCombat, combatPose, drawPlayerCombat, drawDuelCue, combatFx } from "./playerCombat";
+import { heroImpact, setupPlayerCombat, combatPose, drawPlayerCombat, drawDuelCue, combatFx } from "./playerCombat";
 import { createVillageMarks } from "./game/villageMarks";
 import {ChunkInbox} from './chunkInbox';
 import {SceneryIndex,staticDepth,groundDepth,orderUnit,createHiddenHeroOutline} from './sceneDepth';
@@ -3261,6 +3261,14 @@ async function main() {
   }
 
   function spawnEffect(e: AttackEffect) {
+    if(e.heroImpact){
+      spawnImpactSpark(e.toX,e.toY-8,0xf0cc88);
+      if(e.heroImpact.id===myId)heroImpact({x:e.fromX,y:e.fromY},{x:e.toX,y:e.toY});
+      const label=new Text({text:String(e.heroImpact.damage),style:{fontSize:12,fill:0xffefcb,stroke:{color:0x302019,width:2}}});
+      label.position.set(e.toX,e.toY-22);label.zIndex=1e7;worldLayer.addChild(label);
+      window.setTimeout(()=>label.destroy(),350);
+      if(!e.melee){sound.play("sword_hit",{x:e.toX,y:e.toY});return;}
+    }
     if (e.spell) {
       spawnSpellEffect(e as AttackEffect & { spell: SpellId });
       return;
@@ -4414,8 +4422,17 @@ async function main() {
     combatControls?.update();combatCues.clear();if(interiorRef.ui?.active()||strategyCam.inStrategy)return;
     for(const p of latestPlayersForSpells)if(!p.dead&&!p.inside){drawPlayerCombat(combatCues,p,p.combat,p.id===myId);
       if(p.stamina&&p.id===myId){const f=Math.max(0,Math.min(1,p.stamina.cur/p.stamina.max));combatCues.rect(p.x-14,p.y+14,28,3).fill({color:0x000000,alpha:.5});combatCues.rect(p.x-14,p.y+14,28*f,3).fill({color:p.stamina.exhausted?0xc4503c:0xe0b43c,alpha:.9});}}
-    for(const m of latestMobs){if(m.duel)drawDuelCue(combatCues,m.duel,0,m.id);if(m.kind==='darkShaman')combatCues.circle(m.x,m.y,ROLE_RULES.caller.buffRangePx).stroke({width:1,color:0x9a6bd1,alpha:.28});}
+    for(const m of latestMobs){if(m.duel)drawDuelCue(combatCues,m.duel,0,m.id,()=>sound.play("sword_swing",{x:m.x,y:m.y}));if(m.kind==='darkShaman')combatCues.circle(m.x,m.y,ROLE_RULES.caller.buffRangePx).stroke({width:1,color:0x9a6bd1,alpha:.28});}
   });
+  const commands=document.createElement("div");commands.id="squad-hotbar";commands.style.cssText="position:fixed;bottom:66px;left:50%;transform:translateX(-50%);z-index:16";document.body.append(commands);
+  for(const name of ["Focus","Hold","Rally"] as const){const b=document.createElement("button");b.textContent=name;b.onclick=()=>{
+    const me=latestPlayersForSpells.find(p=>p.id===myId);if(!me||me.dead||me.inside)return;
+    const unitIds=latestColonists.filter(c=>c.follow===myId).map(c=>c.id);if(!unitIds.length)return;
+    const target=name==="Focus"?latestMobs.filter(m=>m.hp>0&&!m.kind.startsWith("town") && Math.hypot(m.x-me.x,m.y-me.y)<240).sort((a,b)=>Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y))[0]:undefined;
+    if(name==="Focus"&&!target)return;
+    sendMessage({type:"regimentOrder",unitIds,order:target?{kind:"attack",targetId:target.id}:name==="Rally"?{kind:"move",x:me.x,y:me.y}:{kind:"hold"}});
+  };commands.append(b);}
+  let nextSquadCheck=0;app.ticker.add(()=>{const now=performance.now();if(now<nextSquadCheck)return;nextSquadCheck=now+250;commands.hidden=strategyCam.active||!!interiorRef.ui?.active()||!myId||!latestColonists.some(c=>c.follow===myId);});
   function partyCommand(cmd: "followMe" | "hold" | "shape") {
     if (!partyCommandsOn() || !myId) return;
     // Companions (server followers.ts): one click toggles following the hero (up to 6; they go indoors with it).

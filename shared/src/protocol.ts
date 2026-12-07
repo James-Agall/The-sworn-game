@@ -1138,6 +1138,7 @@ export interface GoalSnapshot {
 }
 
 export interface AttackEffect {
+  heroImpact?:{id:string;damage:number};
   fromX: number;
   fromY: number;
   toX: number;

@@ -190,6 +190,10 @@ function acceptConnection(socket: WebSocket, req: IncomingMessage) {
     player.x = at.x;
     player.y = at.y;
   }
+  let probeTime=0;
+  const probe=()=>{if(socket.readyState===socket.OPEN){probeTime=Date.now();socket.ping(String(probeTime));}};
+  socket.on("pong",buf=>{if(String(buf)===String(probeTime))player.combatRttMs=Math.min(300,Math.max(0,Date.now()-probeTime));});
+  probe();const probeTimer=setInterval(probe,15000);probeTimer.unref();socket.once("close",()=>clearInterval(probeTimer));
   players.set(id, player);
   player.hp = playerMaxHp(player);
   state.anyPlayerSinceBoot = true;
