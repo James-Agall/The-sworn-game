@@ -43,6 +43,7 @@ import { ensurePaddocks, paddockGrassForSave, paddockSnapshot, restorePaddocks }
 import { plowGrowthMult, plowYieldMult } from "./agri.js";
 
 export interface ZoneRec {
+  homePaused?: boolean;
   patrol?:import('@colony/shared/watch').WatchRoute;
   id: number;
   siteNum?:number;
@@ -250,6 +251,9 @@ export function handleZoneEdit(player: Player, m: Record<string, unknown>) {
           if (c && c.stage > CropStage.Tilled) Object.assign(c, { stage: CropStage.Tilled, progress: 0, tended: false, crop: undefined });
         }
       }
+      break;
+    case 'pauseHousing':
+      if(own?.kind==='home' && typeof m.homePaused==='boolean') own.homePaused=m.homePaused;
       break;
     case "setFilters":
       if (own?.kind === "stockpile" && Array.isArray(m.filters)) own.filters = STOCK_CATEGORIES.filter((c) => (m.filters as unknown[]).includes(c));
@@ -774,7 +778,7 @@ export function zonesSnapshotFor(clan: number): ZonesSnapshot {
     const stored: Record<string, number> = {};
     for (const [k, v] of Object.entries(z.stored)) if ((v ?? 0) >= 1) stored[k] = Math.floor(Math.min(v ?? 0, stock[k] ?? 0));
     out.zones.push({
-      id: z.id, kind: z.kind, name: z.name, ...(z.patrol?{patrol:z.patrol}:{}), ...(z.crop ? { crop: z.crop } : {}), ...(z.filters ? { filters: z.filters } : {}),
+      id: z.id, kind: z.kind, name: z.name, ...(z.homePaused ? {homePaused:true} : {}), ...(z.patrol?{patrol:z.patrol}:{}), ...(z.crop ? { crop: z.crop } : {}), ...(z.filters ? { filters: z.filters } : {}),
       tiles: rleEncode(Array.from(z.tiles).sort((a, b) => a - b)),
       ...(z.kind === "stockpile" ? { stored, capacity: Math.round(zoneCapacity(z)), used: Math.round(zoneUsed(z)) } : {}),
       ...(z.kind === "animal" ? { paddock: paddockSnapshot(z.id) } : {}),
@@ -824,7 +828,7 @@ export function zonesForSave() {
     orchardTrees:Array.from(orchardTrees.entries()),
     nextId: nextZoneId,
     zones: Array.from(zones.values()).map((z) => ({
-      id: z.id, clan: z.clan, ...(z.siteNum?{siteNum:z.siteNum}:{}),...(z.ruralKey?{ruralKey:z.ruralKey,worldAnchor:z.worldAnchor}:{}), kind: z.kind, name: z.name, crop: z.crop, filters: z.filters, stored: z.stored,
+      id: z.id, clan: z.clan, ...(z.siteNum?{siteNum:z.siteNum}:{}),...(z.ruralKey?{ruralKey:z.ruralKey,worldAnchor:z.worldAnchor}:{}), kind: z.kind, name: z.name, ...(z.homePaused ? {homePaused:true} : {}), crop: z.crop, filters: z.filters, stored: z.stored,
       tiles: rleEncode(Array.from(z.tiles).sort((a, b) => a - b)),
     })),
     // Hero plots add [plot clan, crop index or -1] (older saves: 4-tuples, zone tiles only).
@@ -853,7 +857,7 @@ export function restoreZones(s: ZonesSave | undefined) {
   deliveredSince.clear();
   nextZoneId = s?.nextId ?? 1;
   for (const z of s?.zones ?? []) {
-    const rec: ZoneRec = { id: z.id, clan: z.clan, ...(z.siteNum?{siteNum:z.siteNum}:{}),...(z.ruralKey?{ruralKey:z.ruralKey,worldAnchor:z.worldAnchor}:{}), kind: z.kind, name: z.name, tiles: new Set(), stored: { ...(z.stored ?? {}) } };
+    const rec: ZoneRec = { id: z.id, clan: z.clan, ...(z.siteNum?{siteNum:z.siteNum}:{}),...(z.ruralKey?{ruralKey:z.ruralKey,worldAnchor:z.worldAnchor}:{}), kind: z.kind, name: z.name, ...(z.homePaused ? {homePaused:true} : {}), tiles: new Set(), stored: { ...(z.stored ?? {}) } };
     if (z.crop) rec.crop = z.crop;
     if (z.filters) rec.filters = [...z.filters];
     for (const i of rleDecode(z.tiles)) {
@@ -1009,7 +1013,7 @@ export function zonesDebug() {
     tended,
     trees:Array.from(orchardTrees,([i,t])=>({x:i%W(),y:Math.floor(i/W()),...t})),
     zones: Array.from(zones.values()).map((z) => ({
-      id: z.id, clan: z.clan, kind: z.kind, name: z.name, crop: z.crop, filters: z.filters, size: z.tiles.size, stored: z.stored,
+      id: z.id, clan: z.clan, kind: z.kind, name: z.name, ...(z.homePaused ? {homePaused:true} : {}), crop: z.crop, filters: z.filters, size: z.tiles.size, stored: z.stored,
       ...(z.kind === "stockpile" ? { capacity: zoneCapacity(z), used: zoneUsed(z) } : {}),
     })),
     stages,
@@ -1052,7 +1056,7 @@ export function planHomeDawn() {
   if (!hero) return;
   const needsBed = [...colonists.values()].some(c => (c.clan ?? 0) === id && c.person && c.person.homeX < 0);
   for (const z of zones.values()) {
-    if (z.kind !== "home" || z.clan !== id || z.siteNum !== undefined || z.ruralKey !== undefined) continue;
+    if (z.homePaused || z.kind !== "home" || z.clan !== id || z.siteNum !== undefined || z.ruralKey !== undefined) continue;
     for (const i of z.tiles) {
       const x=i%W(), y=Math.floor(i/W());
       if ((y+z.id)%4 !== 0 || (x+z.id)%5 !== 0 || x+3>=W() || y+1>=state.WORLD_TILES_Y) continue;

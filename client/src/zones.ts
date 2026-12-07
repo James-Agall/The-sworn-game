@@ -128,6 +128,7 @@ export function setupZones(opts: { tileSize: () => number; worldTilesX: () => nu
         }),
         btn("Delete", "Remove the whole zone", () => opts.send({ type: "zoneEdit", op: "delete", zoneId: z.id }))
       );
+      if(z.kind==='home') top.append(btn(z.homePaused?'Resume housing':'Pause housing','Allow or suspend new cottage and street orders',()=>opts.send({type:'zoneEdit',op:'pauseHousing',zoneId:z.id,homePaused:!z.homePaused})));
       row.append(top, size);
       if (z.kind === "growing") {
         const sel = document.createElement("select");

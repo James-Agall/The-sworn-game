@@ -1450,8 +1450,8 @@ export type ClientMessage =
   // rename / setCrop / setFilters / delete: one zone. Tiles within ZONE_EDIT_RANGE_TILES of the hero or an own Town
   // Center, at most ZONE_EDIT_MAX_TILES per message.
   | {
-      type: "zoneEdit"; op: "paint" | "erase" | "rename" | "setCrop" | "setFilters" | "delete"; zoneId?: number; kind?: ZoneKind;
-      tiles?: number[]; name?: string; crop?: CropId; filters?: StockCategory[];
+      type: "zoneEdit"; op: "paint" | "erase" | "rename" | "pauseHousing" | "setCrop" | "setFilters" | "delete"; zoneId?: number; kind?: ZoneKind;
+      tiles?: number[]; name?: string; homePaused?: boolean; crop?: CropId; filters?: StockCategory[];
     }
   // Modular building phase 4 (shared/src/work.ts): the Work tab. workTab asks for the table (answered with a
   // workTab message); workSet sets one work type for these people (a cell, or a column's "all"): 0 = off, 1-4 in

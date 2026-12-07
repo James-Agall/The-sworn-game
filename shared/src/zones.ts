@@ -104,6 +104,7 @@ export function rleDecode(rle: readonly number[]): number[] {
 
 // Snapshot (`zones`, resent when the clan's zones / crops / piles change).
 export interface ZoneSnapshot {
+  homePaused?: boolean;
   patrol?:import('./watch.js').WatchRoute;
   id: number;
   kind: ZoneKind;
