@@ -1972,3 +1972,4 @@ Q4 church: 1. Check the build tooltip says 60 wood, 40 rock and 25 gold. 2. Try 
 Q5. Get hurt, eat, wait eight seconds, and check healing stops at 70%. Rest at a bedroom bed and check healing continues. Move away above 70% and check health does not drop.
 Q6. Complete the camp milestone with two clan members and an outsider. Check clan inventories for the bow and confirm the outsider receives nothing. Reload and check the milestone does not pay twice.
 Q13. Try an off-centre spear thrust, a missed thrust, a point-blank bow shot and an elite hit. Compare against the previous build.
+Q7. Knap the axe, build the carpenter, carve a mallet, then build the mason and make a replacement stone pick.

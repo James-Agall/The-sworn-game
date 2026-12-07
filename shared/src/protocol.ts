@@ -259,6 +259,8 @@ export enum TileType {
   BanditHall = 188,
   CaveCliff = 189,
   CityWatch = 190,
+  CarpentersShop = 191,
+  MasonsYard = 192,
 
 }
 
@@ -438,7 +440,7 @@ export function isSolidTile(tile: TileType): boolean {
     tile === TileType.Dairy ||
     tile === TileType.Cellar ||
     tile === TileType.Foundry ||
-    tile === TileType.StampMill ||
+    tile === TileType.CarpentersShop || tile === TileType.MasonsYard || tile === TileType.StampMill ||
     tile === TileType.Limestone ||
     tile === TileType.GoldOre ||
     tile === TileType.LimeQuarry ||

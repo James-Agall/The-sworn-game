@@ -274,6 +274,8 @@ export const TOOLS: ToolDef[] = [
   },
   // Industry extras (shared/src/industry.ts; no free key: button only). The Foundry is retired (the Bloomery smelts
   // every metal): no build-menu entry.
+  { tile: TileType.CarpentersShop, label: "Carpenter's Shop", key: "", cost: `${buildCostText(TileType.CarpentersShop)}. Keep a stone axe in store to carve a wooden mallet.`, category: "industry" },
+  { tile: TileType.MasonsYard, label: "Mason's Yard", key: "", cost: `${buildCostText(TileType.MasonsYard)}. Needs a wooden mallet from the Carpenter to work stone.`, category: "industry" },
   {
     tile: TileType.StampMill,
     label: "Stamp Mill",

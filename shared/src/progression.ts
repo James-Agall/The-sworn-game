@@ -8,7 +8,7 @@ import { MINE_IRON_RESERVE } from "./mines.js";
 import { LEAD_GLAZE_GRADE_BONUS, MINT_COINS_PER_BATCH } from "./industry.js";
 
 export type ItemId =
-  | "stoneAxe" | "stonePick" | "stoneKnife" | "timberProps" | "hide" | "bellows"
+  | "woodenMallet" | "stoneAxe" | "stonePick" | "stoneKnife" | "timberProps" | "hide" | "bellows"
   | "charcoal" | "ironBloom" | "anvil" | "smithTools"
   | "woodenPlow" | "millstone" | "clayOven" | "flour" | "gruel" | "flatbread" | "sourdoughStarter" | "bread"
   // Stardew phase 5a: the hero's farming tools (kept) and seed bags (one used per sown tile).
@@ -128,7 +128,7 @@ export function chainBuildingTiles(): TileType[] {
 export type Profession =
   | "woodcutter" | "miner" | "farmer" | "farmhand" | "tailor" | "smith" | "smelter" | "collier" | "miller" | "baker" | "jeweler"
   | "brewer" | "innkeeper" | "hunter" | "forager" | "herder" | "digger" | "potter" | "salter" | "smoker" | "dairyman"
-  | "founder" | "washer" | "glassblower" | "minter";
+  | "carpenter" | "mason" | "founder" | "washer" | "glassblower" | "minter";
 
 // Worker XP: one point per second at work. Level L needs WORKER_XP_LEVELS[L - 1] XP (level 1 at 0).
 export const WORKER_XP_LEVELS = [0, 100, 300, 700];
@@ -151,6 +151,7 @@ export function xpToNext(xp: number): number | null {
 export const PROGRESSION = {
   items: {
     stoneAxe: { label: "Stone axe", desc: "Knapped flint on a haft. Fells trees: Lumberjack, Wooden House, Charcoal Burner.", group: "tool" },
+    woodenMallet: { label: "Wooden mallet", desc: "Carved by the Carpenter. Keep one in store to operate the Mason’s Yard.", group: "tool" },
     stonePick: { label: "Stone pick", desc: "Opens surface outcrops: the Quarry (on grey rock) and a Mine's first level (on an ore outcrop), and lets the hero mine their outcrops by hand; with a knife, prospecting iron ore and rock.", group: "tool" },
     stoneKnife: { label: "Stone knife", desc: "Skins game: Hunter's Hut (hides). With a pick, prospecting.", group: "tool" },
     timberProps: { label: "Timber props", desc: "Pit supports: a mine can be sunk to level 2 (shaft). Shafts wear one out every few days (none in store: cave-ins); props in store also keep nests away.", group: "tool" },
@@ -236,8 +237,9 @@ export const PROGRESSION = {
     ironPick: { label: "Iron pickaxe", desc: "Forged at the Blacksmith (tier-2 anvil) from iron blooms. In store: a Mine can be dug to level 3 (gold, lead).", group: "tool" },
   } satisfies Record<ItemId, ItemDef>,
   recipes: [
+    { id: "woodenMallet", label: "Carve a wooden mallet", output: "woodenMallet", amount: 1, stock: { wood: 3 }, needs: { stoneAxe: 1 }, station: TileType.CarpentersShop, seconds: 20, cap: 1 },
     { id: "stoneAxe", label: "Knap a stone axe", output: "stoneAxe", amount: 1, stock: { wood: 2, rock: 3 }, station: "hand" },
-    { id: "stonePick", label: "Knap a stone pick", output: "stonePick", amount: 1, stock: { wood: 2, rock: 4 }, station: "hand" },
+    { id: "stonePick", label: "Knap a stone pick", output: "stonePick", amount: 1, stock: { wood: 2, rock: 4 }, needs: { woodenMallet: 1 }, station: TileType.MasonsYard, seconds: 20, cap: 1 },
     { id: "stoneKnife", label: "Knap a stone knife", output: "stoneKnife", amount: 1, stock: { wood: 1, rock: 2 }, station: "hand" },
     { id: "timberProps", label: "Cut timber props", output: "timberProps", amount: 1, stock: { wood: 8 }, station: "hand" },
     { id: "bellows", label: "Sew bellows", output: "bellows", amount: 1, stock: { wood: 4 }, items: { hide: 2 }, station: "hand" },
@@ -338,6 +340,8 @@ export const PROGRESSION = {
   ] as Recipe[],
   // What each building needs. Buildings not listed are open from the start.
   buildings: {
+    [TileType.CarpentersShop]: { requires: { items: { stoneAxe: 1 } } },
+    [TileType.MasonsYard]: { requires: { items: { woodenMallet: 1 } } },
     [TileType.LumberjackPost]: { requires: { items: { stoneAxe: 1 } } },
     [TileType.House]: { requires: { items: { stoneAxe: 1 } } },
     [TileType.HunterHut]: { requires: { items: { stoneKnife: 1 } } },
@@ -459,6 +463,8 @@ export const PROGRESSION = {
     [TileType.Dairy]: "dairyman",
     // Retired (an old Foundry's founder stands idle: it has no recipes).
     [TileType.Foundry]: "founder",
+    [TileType.CarpentersShop]: "carpenter",
+    [TileType.MasonsYard]: "mason",
     [TileType.StampMill]: "washer",
     [TileType.Glassworks]: "glassblower",
     [TileType.Mint]: "minter",
@@ -485,14 +491,14 @@ export const PROGRESSION = {
   ] as ProgressionChain[],
   // A new game's starting kit (plan open question: small kit, 1 stone axe + 1 pick). Stardew phase 5a: a hoe, a
   // watering can and a few wheat seeds, so a solo hero can farm from day one.
-  starterKit: { stoneAxe: 1, stonePick: 1, hoe: 1, wateringCan: 1, wheatSeeds: 8 } as Partial<Record<ItemId, number>>,
+  starterKit: { stoneKnife: 1, woodenShovel: 1, woodenPlow: 1, carpenterTools: 1, stoneAxe: 1, stonePick: 1, hoe: 1, wateringCan: 1, wheatSeeds: 8 } as Partial<Record<ItemId, number>>,
 };
 
 export const PROFESSION_LABEL: Record<Profession, string> = {
   woodcutter: "Woodcutter", miner: "Miner", farmer: "Farmer", farmhand: "Farmhand", tailor: "Tailor", smith: "Smith",
   smelter: "Smelter", collier: "Collier", miller: "Miller", baker: "Baker", jeweler: "Jeweler", brewer: "Brewer", innkeeper: "Innkeeper",
   hunter: "Hunter", forager: "Forager", herder: "Animal Keeper", digger: "Digger", potter: "Potter", salter: "Salter",
-  smoker: "Smoker", dairyman: "Dairy hand", founder: "Founder", washer: "Ore washer", glassblower: "Glassblower", minter: "Minter",
+  carpenter: "Carpenter", mason: "Mason", smoker: "Smoker", dairyman: "Dairy hand", founder: "Founder", washer: "Ore washer", glassblower: "Glassblower", minter: "Minter",
 };
 
 // Names for the buildings the table refers to (needs text).
@@ -525,6 +531,7 @@ export const PROGRESSION_BUILDING_LABEL: Partial<Record<TileType, string>> = {
   [TileType.Dairy]: "Dairy",
   [TileType.Cellar]: "Cellar",
   [TileType.Foundry]: "Foundry",
+  [TileType.CarpentersShop]: "Carpenter’s Shop", [TileType.MasonsYard]: "Mason’s Yard",
   [TileType.StampMill]: "Stamp Mill",
   [TileType.Glassworks]: "Glassworks",
   [TileType.Mint]: "Mint",

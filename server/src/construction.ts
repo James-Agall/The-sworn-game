@@ -593,6 +593,8 @@ export function placementCost(tile: TileType, current: TileType, tx: number, ty:
     case TileType.Cellar:
     // Industry extras: the same rule.
     case TileType.Foundry:
+    case TileType.CarpentersShop:
+    case TileType.MasonsYard:
     case TileType.StampMill:
     case TileType.Glassworks:
     case TileType.Mint:
