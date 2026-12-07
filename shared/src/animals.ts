@@ -142,8 +142,8 @@ export const SLAUGHTER_YIELD: Record<Species, { meat: number; hide: number }> = 
 // ---- breeding ----
 // Per house per species per day: an adult male and female, both with happiness >= BREED_MIN_HAPPINESS and fed >=
 // BREED_MIN_FED, room left: a baby with this chance.
-export const BREED_CHANCE: Record<Species, number> = { chicken: 0.35, cow: 0.12, pig: 0.25, sheep: 0.15, horse: 0.1 };
-export const BREED_MIN_HAPPINESS = 60;
+export const BREED_CHANCE: Record<Species, number> = { chicken: 0.60, cow: 0.25, pig: 0.45, sheep: 0.30, horse: 0.20 };
+export const BREED_MIN_HAPPINESS = 50;
 export const BREED_MIN_FED = 0.9;
 
 // ---- work (work type "animals") ----

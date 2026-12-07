@@ -1963,3 +1963,5 @@ Review branch `companion-immersion`; implementation, limits and test evidence in
 3. Talk about condition, place, objectives, background and shared memories; check movement hold and release by Farewell, distance or combat. Optional local Talk must fall back when unavailable.
 4. Finish Alden, Neri and Aveline's personal stories through the journal, decisions and aftermath; verify original stories still work while the contact travels. Dismiss/recruit and save/load must keep memories.
 5. Reach Trusted through actual milestones, practise once per game day in a safe room, and verify mute survives save/load. Check performance overlay `?perf=1` with a full party; server microbenchmarks do not prove client FPS.
+
+Q2 breeding: 1. House a fed adult pair at happiness 50 or above and watch for offspring over several days. 2. Repeat in winter and verify no offspring.
