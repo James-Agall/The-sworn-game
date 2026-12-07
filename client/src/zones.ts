@@ -314,6 +314,7 @@ export function setupZones(opts: { tileSize: () => number; worldTilesX: () => nu
       for (const i of rleDecode(z.tiles)) {
         const tx = i % W;
         const ty = Math.floor(i / W);
+        if(z.kind==="orchard" && (tx+ty)%2===0){overlay.rect((tx+.46)*ts,(ty+.48)*ts,ts*.12,ts*.35).fill(0x765234);overlay.circle((tx+.5)*ts,(ty+.38)*ts,ts*.24).fill(0x608743);overlay.circle((tx+.59)*ts,(ty+.4)*ts,ts*.055).fill(ty%2?0xcf5950:0xe1b25c);}
         overlay.rect(tx * ts, ty * ts, ts, ts).fill({ color, alpha: sel ? fillA + 0.12 : fillA });
         const edge = (j: number, ok: boolean, x0: number, y0: number, w: number, h: number) => {
           if (ok && zoneOf.get(j) === z.id) return;

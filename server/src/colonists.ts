@@ -2142,6 +2142,7 @@ export function updateColonist(c: Colonist, dt: number) {
       break;
     case "farmhand":
       if (isAnimalHouseTile(state.tiles[tileIndex(c.postX, c.postY)] as TileType)) updateAnimalKeeper(c);
+      else if(state.tiles[tileIndex(c.postX,c.postY)]===TileType.Orchard) updateZoneWorker(c,dt,workSpeed(c),{orchard:true,farm:false,haul:false});
       else updateFarmhand(c);
       break;
     case "artisan":

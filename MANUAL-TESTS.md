@@ -1965,3 +1965,5 @@ Review branch `companion-immersion`; implementation, limits and test evidence in
 5. Reach Trusted through actual milestones, practise once per game day in a safe room, and verify mute survives save/load. Check performance overlay `?perf=1` with a full party; server microbenchmarks do not prove client FPS.
 
 Q2 breeding: 1. House a fed adult pair at happiness 50 or above and watch for offspring over several days. 2. Repeat in winter and verify no offspring.
+
+Q3 orchard: 1. Place an Orchard Lodge and paint an orchard zone nearby. 2. Check alternating planting sites and summer/autumn fruit piles. 3. Save/load and confirm planting ages persist.

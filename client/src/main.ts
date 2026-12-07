@@ -49,7 +49,7 @@ import { setupZones } from "./zones";
 import { setupBlueprints } from "./blueprints";
 import { BLUEPRINT_TOOL } from "@colony/shared/buildingTemplates";
 import {
-  ZONE_KIND_COLOR, ZONE_TOOL_WATCH, ZONE_TOOL_ANIMAL, ZONE_TOOL_ERASE, ZONE_TOOL_HEMP, ZONE_TOOL_HOME, ZONE_TOOL_STOCKPILE, ZONE_TOOL_WHEAT, isZoneTool,
+  ZONE_KIND_COLOR, ZONE_TOOL_ORCHARD, ZONE_TOOL_WATCH, ZONE_TOOL_ANIMAL, ZONE_TOOL_ERASE, ZONE_TOOL_HEMP, ZONE_TOOL_HOME, ZONE_TOOL_STOCKPILE, ZONE_TOOL_WHEAT, isZoneTool,
   type ZoneKind, RESOURCE_CATEGORY,
 } from "@colony/shared/zones";
 import {
@@ -4787,6 +4787,7 @@ async function main() {
     [ZONE_TOOL_WHEAT]: { kind: "growing", crop: "wheat" }, [ZONE_TOOL_HEMP]: { kind: "growing", crop: "hemp" },
     [ZONE_TOOL_STOCKPILE]: { kind: "stockpile" }, [ZONE_TOOL_HOME]: { kind: "home" }, [ZONE_TOOL_ANIMAL]: { kind: "animal" },
     [ZONE_TOOL_ERASE]: { kind: "growing" },
+    [ZONE_TOOL_ORCHARD]:{kind:"orchard"},
     [ZONE_TOOL_WATCH]:{kind:"watch"},
   };
   // Modular building phase 1: a structure tool's right press, until release.

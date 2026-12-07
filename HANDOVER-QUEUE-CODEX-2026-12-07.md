@@ -81,3 +81,5 @@ James tests by hand; for every item with something visible, add a short numbered
 - Q2 partial. Applied the five specified breeding chances and 50 happiness threshold. Winter rule unchanged. Server/client type checks, client build and progression audit passed. Animals suite failed during setup (new pasture not refused, missing coop, undefined feed). Smoke 34/35, failure in population growth. No completion tag.
 
 - Q1 unattended rerun: village-people passed, villager-talk reproduced the hostile trader failure, village-hooks stalled after the leaving checks and its private fixture was stopped by PID after 235 seconds. No assertions changed.
+
+- Q3 partial. Reused orchard building ID for Lodge, redirected its farmhand through zone pick jobs, saved per-tree planting and harvest days, checkerboard planting, summer/autumn rows, age-scaled fruit and overlay. Assumed range six tiles per lodge level and base four fruit. Type checks passed before final overlay change. Frost impact, orchard-specific tests and end-to-end verification outstanding. No tag.

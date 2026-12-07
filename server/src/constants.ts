@@ -894,7 +894,7 @@ export const UPGRADE_NAMES: Partial<Record<TileType, string>> = {
   [TileType.ChurchPost]: "Church",
   [TileType.Pasture]: "Cow Pasture",
   [TileType.PigPasture]: "Pig Pasture",
-  [TileType.Orchard]: "Orchard",
+  [TileType.Orchard]: "Orchard Lodge",
   [TileType.WoolFarm]: "Sheep Pasture",
   [TileType.CottonFarm]: "Hemp Field",
   [TileType.TailorShop]: "Tailor Shop",

@@ -7,6 +7,12 @@
 // the nearest own Barn for food / cloth, else a Town Center) and it enters the clan's stock there (a stockpile keeps a
 // tally of what it received). Phase 4 (work.ts): free villagers take zone jobs by their farming / hauling priorities
 // (ZONE_PRIORITY_WORK_RATE), and every Barn farmer with no old field to tend works zones (ZONE_FARMER_WORK_RATE).
+import { DAYS_PER_YEAR } from "@colony/shared/calendar";
+import { ORCHARD_YIELD_BY_AGE } from "@colony/shared/agri";
+import { calendarNow, calendarDayNow } from "./calendar.js";
+import { getBuildingLevel } from "./tiles.js";
+const orchardTrees = new Map<number,{planted:number,last:number}>();
+const ORCHARD_RANGE_PER_LEVEL = 6, ORCHARD_BATCH = 4;
 import {makeWatchRoute} from './watchRoute.js';
 import { RARE_SEED, gardenGrade } from "@colony/shared/cooking";
 import { QUALITY_GRADES } from "@colony/shared/progression";
@@ -67,7 +73,7 @@ interface Pile {
   n: number;
   clan: number;
 }
-type JobKind = "till" | "sow" | "tend" | "harvest" | "haul";
+type JobKind = "pick" | "till" | "sow" | "tend" | "harvest" | "haul";
 interface ZoneJob {
   kind: JobKind;
   tile: number;
@@ -130,7 +136,8 @@ export function bumpZones() {
 // NPC animal zones stay separate from every player's clan and use the existing paddock records.
 export function createTownAnimalZone(siteNum:number,name:string,list:number[]){
  const z=createZone(-siteNum,'animal');z.siteNum=siteNum;z.name=name;
- for(const i of list)if(!zoneOfTile.has(i)&&state.tiles[i]===TileType.Empty){z.tiles.add(i);zoneOfTile.set(i,z.id);}
+ for(const i of list)if(!zoneOfTile.has(i)&&state.tiles[i]===TileType.Empty){z.tiles.add(i);
+    if(z.kind==="orchard" && (i%W()+Math.floor(i/W()))%2===0) orchardTrees.set(i,{planted:calendarDayNow(),last:-1});zoneOfTile.set(i,z.id);}
  bump();return z;
 }
 export function createRuralAnimalZone(key:string,name:string,list:number[]){
@@ -143,7 +150,7 @@ function tileOk(kind: ZoneKind, i: number, clan: number): boolean {
   const y = Math.floor(i / W());
   if (!inBounds(x, y) || ownerAt(i) !== 0 || isForeignClanTile(x, y, clan)) return false;
   // Growing: natural open ground only. Others: anything walkable.
-  if (kind === "growing") return state.tiles[i] === TileType.Empty;
+  if (kind === "growing" || kind === "orchard") return state.tiles[i] === TileType.Empty;
   return state.tiles[i] === TileType.Empty || isWalkableTile(x, y);
 }
 
@@ -157,7 +164,7 @@ function inEditRange(player: Player, x: number, y: number): boolean {
 function removeTile(i: number) {
   const id = zoneOfTile.get(i);
   if (id === undefined) return;
-  zoneOfTile.delete(i);
+  zoneOfTile.delete(i); orchardTrees.delete(i);
   // A hero plot outlives the zone painted over it.
   if (crops.get(i)?.plot === undefined) crops.delete(i);
   const z = zones.get(id);
@@ -470,6 +477,7 @@ function reservedByOther(i: number, id: string): boolean {
 }
 
 function jobFor(i: number, z: ZoneRec): JobKind | null {
+  if(z.kind==="orchard"){const t=orchardTrees.get(i),day=calendarDayNow();return t&&state.tiles[i]===TileType.Empty&&t.last!==day&&(state.seasonsOff||calendarNow().season===1+(Math.floor(i/W())%2))?"pick":null;}
   if (z.kind !== "growing" || state.tiles[i] !== TileType.Empty) return null;
   const c = crops.get(i);
   const stage = c?.stage ?? CropStage.Untilled;
@@ -480,11 +488,12 @@ function jobFor(i: number, z: ZoneRec): JobKind | null {
   if (!c!.tended && cropGrowthMult(c!.crop ?? z.crop ?? "wheat", roomAtIndex(i) !== null) > 0) return "tend";
   return null;
 }
-const JOB_ORDER: Record<JobKind, number> = { harvest: 0, haul: 1, sow: 2, till: 3, tend: 4 };
-const JOB_TICKS: Record<JobKind, number> = { harvest: ZONE_HARVEST_TICKS, haul: ZONE_HAUL_TICKS, sow: ZONE_SOW_TICKS, till: ZONE_TILL_TICKS, tend: ZONE_TEND_TICKS };
+const JOB_ORDER: Record<JobKind, number> = { pick:0, harvest: 0, haul: 1, sow: 2, till: 3, tend: 4 };
+const JOB_TICKS: Record<JobKind, number> = { pick:ZONE_HARVEST_TICKS, harvest: ZONE_HARVEST_TICKS, haul: ZONE_HAUL_TICKS, sow: ZONE_SOW_TICKS, till: ZONE_TILL_TICKS, tend: ZONE_TEND_TICKS };
 
 // Phase 4: which zone jobs a worker takes (farm = till / sow / tend / harvest; haul = carry piles).
 export interface ZoneWorkFilter {
+  orchard?: boolean;
   farm: boolean;
   haul: boolean;
 }
@@ -497,10 +506,10 @@ function planJob(c: Colonist, filter: ZoneWorkFilter): ZoneJob | null {
   const cands: { kind: JobKind; tile: number; d: number }[] = [];
   const dist = (i: number) => Math.max(Math.abs((i % W()) - t.x), Math.abs(Math.floor(i / W()) - t.y));
   for (const z of zones.values()) {
-    if (!filter.farm || z.clan !== clan || z.kind !== "growing") continue;
+    if(z.clan!==clan || (filter.orchard ? z.kind!=="orchard" : !filter.farm||z.kind!=="growing")) continue;
     for (const i of z.tiles) {
       const d = dist(i);
-      if (d > R) continue;
+      if(filter.orchard ? Math.max(Math.abs(i%W()-c.postX),Math.abs(Math.floor(i/W())-c.postY))>ORCHARD_RANGE_PER_LEVEL*getBuildingLevel(c.postX,c.postY) : d>R) continue;
       const kind = jobFor(i, z);
       if (!kind || reservedByOther(i, c.id)) continue;
       cands.push({ kind, tile: i, d });
@@ -596,7 +605,7 @@ export function clanHasZoneWork(clan: number, sort: "farm" | "haul"): boolean {
 export function updateZoneWorker(c: Colonist, dt: number, rate: number, filter: ZoneWorkFilter = ALL_ZONE_WORK): boolean {
   let job = jobs.get(c.id);
   if (!job) {
-    if (!filter.farm && !filter.haul) return false;
+    if (!filter.orchard && !filter.farm && !filter.haul) return false;
     if (zones.size === 0 && piles.size === 0) return false;
     const wait = retry.get(c.id) ?? 0;
     if (wait > 0) {
@@ -652,6 +661,7 @@ export function updateZoneWorker(c: Colonist, dt: number, rate: number, filter: 
   const crop = crops.get(i);
   const z = zones.get(zoneOfTile.get(i) ?? -1);
   switch (job.kind) {
+    case "pick": {const t=orchardTrees.get(i)!;t.last=calendarDayNow();const age=Math.max(0,Math.min(ORCHARD_YIELD_BY_AGE.length-1,Math.floor((t.last-t.planted)/DAYS_PER_YEAR)));addPile(i,"fruit",Math.max(1,Math.round(ORCHARD_BATCH*ORCHARD_YIELD_BY_AGE[age])),clan);break;}
     case "till":
       crops.set(i, { stage: CropStage.Tilled, progress: 0, tended: false });
       break;
@@ -808,6 +818,7 @@ export function zonesForSave() {
     }
   }
   return {
+    orchardTrees:Array.from(orchardTrees.entries()),
     nextId: nextZoneId,
     zones: Array.from(zones.values()).map((z) => ({
       id: z.id, clan: z.clan, ...(z.siteNum?{siteNum:z.siteNum}:{}),...(z.ruralKey?{ruralKey:z.ruralKey,worldAnchor:z.worldAnchor}:{}), kind: z.kind, name: z.name, crop: z.crop, filters: z.filters, stored: z.stored,
@@ -827,6 +838,7 @@ export function zonesForSave() {
 export type ZonesSave = ReturnType<typeof zonesForSave>;
 
 export function restoreZones(s: ZonesSave | undefined) {
+  orchardTrees.clear(); for(const [i,t] of s?.orchardTrees??[]) orchardTrees.set(i,t);
   zones.clear();
   zoneOfTile.clear();
   crops.clear();
