@@ -690,22 +690,22 @@ await check("save/load: round trip preserves the stamped site", async () => {
 
 // Progression tree: test unlock and creative "Unlock all" off = the tree's gates apply; a knapped knife opens the Hunter's Hut.
 await check("progression: locked needs, hand craft unlocks, sticky unlock", async () => {
-  const P = { HunterHut: 50, KnightPost: 5 };
+  const P = { Carpenter: 191, KnightPost: 5 };
   await clearBox(H.x, H.y, 4);
-  const r0 = await hook("progression", { unlockAll: false, creativeUnlockAll: false, reset: true });
+  const r0 = await hook("progression", { unlockAll: false, creativeUnlockAll: false, reset: true, items: { stoneAxe: -1 } });
   const s0 = r0.snapshot;
   // Phase 3: the Bloomery waits on charcoal and bricks (bellows: its level 2, 2026-11-19).
-  const needsKnife = (s0.locked[P.HunterHut] ?? []).includes("Stone knife") && (s0.locked[101] ?? []).includes("8 Bricks");
-  const axeOpen = !s0.locked[3] && !s0.open;
+  const needsAxe = (s0.locked[P.Carpenter] ?? []).includes("Stone axe") && (s0.locked[101] ?? []).includes("8 Bricks");
+  const gatesOn = !s0.open;
   const ev0 = c.events.length;
-  await place(H.x, H.y, P.HunterHut, P.HunterHut);
-  const refused = tileAt(H.x, H.y) === T.Empty && /needs: Stone knife/.test(events(ev0));
-  send({ type: "craftItem", recipe: "stoneKnife" });
-  await until(() => (c.snap.progression?.items?.stoneKnife?.[0] ?? 0) >= 1, 3000);
-  const crafted = (c.snap.progression?.items?.stoneKnife?.[0] ?? 0) >= 1;
-  await place(H.x, H.y, P.HunterHut);
+  await place(H.x, H.y, P.Carpenter, P.Carpenter);
+  const refused = tileAt(H.x, H.y) === T.Empty && /needs: Stone axe/.test(events(ev0));
+  send({ type: "craftItem", recipe: "stoneAxe" });
+  await until(() => (c.snap.progression?.items?.stoneAxe?.[0] ?? 0) >= 1, 3000);
+  const crafted = (c.snap.progression?.items?.stoneAxe?.[0] ?? 0) >= 1;
+  await place(H.x, H.y, P.Carpenter);
   // (Built at once, or a construction site if an earlier check switched instant build off.)
-  const built = [P.HunterHut, 59].includes(tileAt(H.x, H.y));
+  const built = [P.Carpenter, 59].includes(tileAt(H.x, H.y));
   const ev1 = c.events.length;
   await place(H.x + 2, H.y, P.KnightPost, P.KnightPost);
   // The building gate: the Hall of the Sworn is locked exactly while no Blacksmith (tile 26) stands.
@@ -714,11 +714,11 @@ await check("progression: locked needs, hand craft unlocks, sticky unlock", asyn
     ? !s0.locked[P.KnightPost]
     : tileAt(H.x + 2, H.y) === T.Empty && /needs: a Blacksmith/.test(events(ev1));
   const r1 = await hook("progression", {});
-  const sticky = r1.unlocked.includes(P.HunterHut) && !r1.snapshot.locked[P.HunterHut];
+  const sticky = r1.unlocked.includes(P.Carpenter) && !r1.snapshot.locked[P.Carpenter];
   await hook("progression", { unlockAll: true, creativeUnlockAll: true });
   await clearBox(H.x, H.y, 4);
-  return [needsKnife && axeOpen && refused && crafted && built && knightRefused && sticky,
-    `needsKnife ${needsKnife}, axe open ${axeOpen}, refused ${refused}, crafted ${crafted}, built ${built}, knight refused ${knightRefused}, sticky ${sticky}; next: ${s0.next.join(" / ")}`];
+  return [needsAxe && gatesOn && refused && crafted && built && knightRefused && sticky,
+    `needsAxe ${needsAxe}, gates on ${gatesOn}, refused ${refused}, crafted ${crafted}, built ${built}, knight refused ${knightRefused}, sticky ${sticky}; next: ${s0.next.join(" / ")}`];
 });
 
 // Village life phase 5: a fallen hero picks an heir (XP and gold halved, the heir leaves the village); with nobody to
