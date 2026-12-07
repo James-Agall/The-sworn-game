@@ -2302,7 +2302,7 @@ export const IMMIGRATION_MIN_HAPPINESS = 15;
 // Tuning 2026-11-06: [1, 3] -> [2, 4], plus the distance bonus (getting people was too hard).
 export const PRISONERS_PER_CAMP: [number, number] = [3, 6];
 export const PRISONER_DISTANCE_STEP_TILES = 35;
-export const PRISONER_DISTANCE_MAX_BONUS = 4;
+export const PRISONER_DISTANCE_MAX_BONUS = 6;
 // Freed prisoners may take beds the settlement does not have yet: up to this many people over the population cap
 // (2026-12-06). Nobody is evicted afterwards; births and immigrants simply wait until the cap catches up.
 export const REFUGEE_OVERFLOW = 6;

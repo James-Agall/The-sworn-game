@@ -1031,6 +1031,7 @@ export interface AttackObjective {
 // after the Warlord dies); when it's met the colony gets its reward, a "milestone" toast, and the next
 // goal becomes current (several can complete in one check, e.g. a night milestone already passed).
 export interface GoalDef {
+  trophy?: keyof typeof import("@colony/shared/endgame").ENDGAME_TROPHIES;
   title: string;
   progress: () => { progress: number; target: number };
   reward: Partial<Record<ResourceKey, number>>;

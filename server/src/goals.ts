@@ -2,7 +2,7 @@
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { TileType, isGateTile } from "@colony/shared/protocol";
 import {
-  ENDGAME_CAMPS_REWARD, ENDGAME_CAMPS_TARGET, ENDGAME_GOLD_REWARD, ENDGAME_GOLD_TARGET,
+  ENDGAME_TROPHIES, ENDGAME_CAMPS_REWARD, ENDGAME_CAMPS_TARGET, ENDGAME_GOLD_REWARD, ENDGAME_GOLD_TARGET,
   ENDGAME_NIGHTS_REWARD, ENDGAME_NIGHTS_TARGET, ENDGAME_VASSALS_REWARD, ENDGAME_VASSALS_TARGET,
 } from "@colony/shared/endgame";
 import type { GoalDef, ResourceKey } from "./types.js";
@@ -17,6 +17,8 @@ import { calendarNow } from "./calendar.js";
 import { winterPrepActive, winterPrepStatus } from "./winter.js";
 import { SOLO_GATHER_ROCK, SOLO_GATHER_WOOD } from "@colony/shared/herolife";
 import { players } from "./state.js";
+import { grantRelic, heroProfileOf } from "./heroes.js";
+import { grantTome } from "./spells.js";
 import { lifeOf } from "./herolife.js";
 import { clanIdAt, clanIdAtIndex, clanTownCenters, inClan } from "./clans.js";
 
@@ -104,7 +106,7 @@ export const GOALS: GoalDef[] = [
   {
     title: `Destroy ${ENDGAME_CAMPS_TARGET} enemy camps`,
     progress: () => ({ progress: Math.min(ENDGAME_CAMPS_TARGET, state.campsDestroyed), target: ENDGAME_CAMPS_TARGET }),
-    reward: ENDGAME_CAMPS_REWARD,
+    trophy: "camps", reward: ENDGAME_CAMPS_REWARD,
   },
   {
     title: ENDGAME_VASSALS_TARGET === 1 ? "Take a vassal" : `Take ${ENDGAME_VASSALS_TARGET} vassals`,
@@ -112,14 +114,14 @@ export const GOALS: GoalDef[] = [
       progress: Math.min(ENDGAME_VASSALS_TARGET, Array.from(sites.values()).filter((s) => s.vassalOf === state.clan.id).length),
       target: ENDGAME_VASSALS_TARGET,
     }),
-    reward: ENDGAME_VASSALS_REWARD,
+    trophy: "vassals", reward: ENDGAME_VASSALS_REWARD,
   },
   {
     title: `Hold ${ENDGAME_GOLD_TARGET} gold`,
     progress: () => ({ progress: Math.min(ENDGAME_GOLD_TARGET, Math.floor(state.stock.gold)), target: ENDGAME_GOLD_TARGET }),
-    reward: ENDGAME_GOLD_REWARD,
+    trophy: "treasury", reward: ENDGAME_GOLD_REWARD,
   },
-  nightsGoal(ENDGAME_NIGHTS_TARGET, ENDGAME_NIGHTS_REWARD),
+  { ...nightsGoal(ENDGAME_NIGHTS_TARGET, ENDGAME_NIGHTS_REWARD), trophy: "nights" },
 ];
 state.goalSnapshot = { index: 0, total: GOALS.length, title: GOALS[0].title, progress: 0, target: 1 };
 
@@ -147,6 +149,15 @@ export function evaluateGoals(silent = false) {
     state.goalIndex++;
     if (silent) continue;
     grantReward(goal.reward);
+    if (goal.trophy) {
+      const gift = ENDGAME_TROPHIES[goal.trophy];
+      for (const player of players.values()) {
+        if (!inClan(player)) continue;
+        const profile = heroProfileOf(player);
+        if ("relic" in gift) grantRelic(profile, goal.title, gift.relic);
+        else grantTome(profile, goal.title, gift.tome);
+      }
+    }
     const final = state.goalIndex === goals.length && goals === GOALS;
     broadcastEvent(
       "milestone",
