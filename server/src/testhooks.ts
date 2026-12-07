@@ -1240,7 +1240,6 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     // villager put there hurt; its HP is replied after any tickRooms).
     if (typeof msg.hallGathered === "number") setHallGathered(0, msg.hallGathered);
     if (typeof msg.herbs === "number") withClan(clanById(0), () => addItem("herbs", msg.herbs as number));
-    if (orch && typeof orch.x==="number" && typeof orch.y==="number") setOrchardTreeAge(orch.x,orch.y,Number(orch.daysAgo)||0);
     const spoiled = msg.spoil ? spoilFood(0) : undefined;
     const ta = msg.theftAt as { x: number; y: number } | undefined;
     const stolen = ta ? raidTheft(ta.x, ta.y) : undefined;
