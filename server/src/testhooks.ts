@@ -1068,6 +1068,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     reply({
       goalIndex: state.goalIndex,
       goal: state.goalSnapshot,
+      personalLoot: heroProfileOf(player).inventory.map(item=>item.relicId ?? item.spellId), counterBlueprint: !!lifeOf(player).flags["recipe:adventure-counter"],
       goalTitles: activeGoals().map((g) => g.title),
       castleCleared: state.castleCleared,
       campsDestroyed: state.campsDestroyed,
@@ -1501,6 +1502,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
         FOOD_PER_COLONIST_PER_DAY, FARM_GROW_TICKS, FARMHAND_CYCLE_TICKS, FORAGE_REGROW_TICKS,
         WILDLIFE_RESPAWN_INTERVAL_TICKS, DESERTER_ACTIVATION_TICKS, RESPAWN_FOOD_COST,
       },
+      personalLoot: heroProfileOf(player).inventory.map(item=>item.relicId ?? item.spellId), counterBlueprint: !!lifeOf(player).flags["recipe:adventure-counter"],
       goalTitles: activeGoals().map((g) => g.title),
       colonists: Array.from(colonists.values()).map((c) => ({ id: c.id, kind: c.kind, postX: c.postX, postY: c.postY })),
     });

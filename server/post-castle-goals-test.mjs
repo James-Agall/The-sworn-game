@@ -84,6 +84,7 @@ try {
   st = await waitGoal(c, (s) => s.goalIndex >= CASTLE + 2);
   result(st.goalIndex === CASTLE + 2 && st.stock.gold === REWARD.camps.gold && st.stock.iron === REWARD.camps.iron && milestones(c).some((t) => t.startsWith(`Goal complete: Destroy ${CAMPS} enemy camps`)), `B1: camps goal paid ${JSON.stringify(REWARD.camps)} + toast (gold ${st.stock.gold}, iron ${st.stock.iron})`);
 
+  result(st.personalLoot.includes("morvainWhisper"), "camp trophy in hero inventory");
   // B2: vassal
   const stamped = await c.hook("stampSite", { template: "hearthmoor", dx: 20, dy: 0, search: 40 });
   const sites = (await c.hook("sitesState")).sites;
@@ -118,11 +119,13 @@ try {
   result(st.goalIndex === CASTLE + 3 && st.campsDestroyed === CAMPS, `C: load restored goal ${st.goalIndex + 1} and campsDestroyed ${st.campsDestroyed}`);
 
   // B3: gold (index CASTLE+3 is "Hold gold", CASTLE+4 "Survive 15 nights")
+  result(st.personalLoot.includes("rallyBanner"), "vassal tome persists after reload");
   const iron0 = st.stock.iron;
   await c.hook("setStock", { stock: { gold: GOLD } });
   st = await waitGoal(c, (s) => s.goalIndex >= CASTLE + 4);
   result(st.goalIndex === CASTLE + 4 && st.stock.iron - iron0 === REWARD.gold.iron, `B3: ${GOLD} gold completes "Hold gold", iron +${st.stock.iron - iron0}`);
 
+  result(st.counterBlueprint, "treasury blueprint available to smith");
   // B4: nights, final goal
   let tick = 0, nights = 0;
   while (nights < NIGHTS - 1) { tick += 1500; await c.hook("setCycleTick", { tick }); nights = (await c.hook("goalState")).nightsSurvived; }
@@ -133,6 +136,7 @@ try {
   while (nights < NIGHTS) { tick += 500; await c.hook("setCycleTick", { tick }); nights = (await c.hook("goalState")).nightsSurvived; }
   st = await waitGoal(c, (s) => s.goalIndex >= CASTLE + 5);
   result(st.goalIndex === titles.length && st.goal.title === "Every goal complete" && st.stock.gold - g1 === REWARD.nights.gold, `B4: final goal complete, +${st.stock.gold - g1} gold`);
+  result(st.personalLoot.includes("swornOathblade"), "final relic in hero inventory");
   result(milestones(c).some((t) => t.startsWith("Final goal complete")), `B4: final toast: ${JSON.stringify(milestones(c))}`);
 } catch (e) {
   fails++;
