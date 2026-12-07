@@ -846,6 +846,7 @@ await check("solo hero: station work, master, personal build", async () => {
   await clearBox(mx, my, 2);
   await raw(mx, my, 102);
   await tp(mx + 1, my + 1);
+  await hook("progression",{items:{millstone:1}});
   const f0 = (await hook("progression", {})).ctx.items.flour ?? 0;
   // Player workstations (52fb613): E at an own station opens its recipe list ("Craft at workstation"); the hero works
   // the batch picked there (Grind flour: 2 grain -> 2 flour in 20 s).

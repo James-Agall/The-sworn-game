@@ -1978,3 +1978,6 @@ Q9. With SWORN_DAWN_DRAFT=1, reach fourth dawn with a hall, open Quests, save/re
 Q10. Enable home lots, paint a broad home area and leave a villager without a bed. At dawn check the cottage order, payment, and subsequent road construction. Check no house upgrades itself.
 Q11. Enable Blood Nights, compare days six, seven and fourteen, check the gathering warning and captain, and verify raids disabled still suppresses the wave.
 Q12. Accept a truce delivery or sweetheart protection request. Complete it and inspect the relationship. Ask tavern patrons about the uncleared castle, then check that rumour stops once cleared.
+
+1. Q13: equip bow, shoot a moving enemy past a tree, then use Focus, Hold and Rally with followers. Listen for a heavy windup.
+2. Q7: visit the Carpenter and Mason, assign a worker, choose Make one and Keep one, reorder the rows, and inspect the nine tool icons.

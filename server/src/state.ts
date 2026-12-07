@@ -372,6 +372,8 @@ export interface ClanFields {
   progress: ClanProgress;
 }
 export interface ClanProgress {
+  bloodRaid?:{day:number;theme:string;id:string;groups?:string[];banner?:string;losses:number};
+  orders?:Record<string,import("@colony/shared/protocol").StationOrder[]>;
   items: Partial<Record<ItemId, number[]>>;
   unlocked: number[];
   // Phase 3: surveyed circles [x, y, r, ...] (deposit richness known inside) and a survey under way.

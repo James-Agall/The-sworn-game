@@ -142,3 +142,5 @@ James tests by hand; for every item with something visible, add a short numbered
 The smoke suite passed 35 checks. Its intermittent hunger assertion sampled after auto-eating; the repaired check observes the hungry speed before another tick, independently of regeneration. Manual walkthroughs are in MANUAL-TESTS.md. All changes and tags are local to the repository. No live deployment or push.
 
 - Q13 verified locally. Travelling bow arrows, impact feedback, bounded aim and latency allowance, elite windup cue, and follower Focus/Hold/Rally controls. Combat-depth, player-combat, combat-line and the new stance check passed. Two seeded trials per cell: T1 skilled spear and bow both beat the ogre twice; spear lost one raid and timed out once. These balance samples are not win-rate estimates. Browser feel check remains for James.
+
+- Q7 verified: trade tool gates, iron upgrades, order priority, XP, station UI and optional art. Station-orders, agriculture, solo workstations, progression audit and smoke passed. Stock target partial batches pay full inputs. See crafting handover section 8.

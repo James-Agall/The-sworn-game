@@ -277,7 +277,9 @@ export function setupProgressionPanel(deps: ProgressionPanelDeps): ProgressionPa
         const b = document.createElement("b");
         b.textContent = s.label;
         const small = document.createElement("small");
-        small.textContent = s.note;
+        const opens=Object.entries(PROGRESSION.buildings).filter(([,rule])=>st.building!==undefined?rule?.requires?.buildings?.some(b=>b.tile===st.building):!!rule?.requires?.items?.[st.item]).map(([id])=>progressionBuildingLabel(Number(id)));
+        const makers=st.building!==undefined?[]:Array.from(new Set(PROGRESSION.recipes.filter(r=>r.output===st.item).map(r=>r.station==="hand"?"hand":progressionBuildingLabel(r.station))));
+        small.textContent=[s.note,makers.length?"Made by "+makers.join(", "):"",opens.length?"Next opens "+opens.join(", "):""].filter(Boolean).join(" · ");
         const art=st.building!==undefined?((TILE_OPTIONAL_ART[st.building]??TILE_SPRITE_FILES[st.building])?`/sprites/${TILE_OPTIONAL_ART[st.building]??TILE_SPRITE_FILES[st.building]}.png`:undefined):itemArt(st.item);
         if(art){const image=iconImg(art,36,s.label);image.className="pt-art";chip.append(image);}
         chip.append(b, small);

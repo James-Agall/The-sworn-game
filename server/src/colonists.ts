@@ -59,7 +59,7 @@ import { broadcastEvent } from "./net.js";
 import { clanById, clanIdAt, clanIdAtIndex, clanTownCenters, enterClan, inClan, resetClan, townCentersOfClan, withClan } from "./clans.js";
 import { mineBatch, minerFlees, mineWorkMult } from "./mines.js";
 import { aleHappinessBonus, drinkAle, eatPreservedFood, foodSickness, orchardYieldMult, sicknessPenalty } from "./agri.js";
-import { addItem, depositBonus, depositExtra, eatFoodItems, foodHappinessBonus, tablewareHappinessBonus, updateStationWork, workSpeed } from "./progression.js";
+import { missingTradeTool,addItem, depositBonus, depositExtra, eatFoodItems, foodHappinessBonus, tablewareHappinessBonus, updateStationWork, workSpeed } from "./progression.js";
 import { stationRecipes } from "@colony/shared/progression";
 import { FOOD_LOW_DAYS, foodDays, type FoodSnapshot } from "@colony/shared/food";
 import { PASTURE_YIELDS } from "@colony/shared/buildings";
@@ -2133,6 +2133,7 @@ export function updateColonist(c: Colonist, dt: number) {
     }
   }
 
+  if(c.postX>=0 && c.postY>=0 && isCivilianKind(c.kind) && missingTradeTool(state.tiles[tileIndex(c.postX,c.postY)] as TileType)){c.state="idle";return;}
   switch (c.kind) {
     case "lumberjack":
       updateGathererColonist(c, dt);

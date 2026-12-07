@@ -170,3 +170,7 @@ All earlier questions are answered (see sections 2 and 4b). Still open:
 ## 8. Status log (each agent appends; newest last)
 - 2026-12-07 Claude: plan and handover written. `scripts/progression-audit.mts` added and passing: every building and level is
   reachable from today's starter kit. Chokepoints untouched.
+
+- Package A: nine trade tools and iron upgrades have reachable makers. Hand axe starts the chain. The hero and workers check the tool in store. Good/Fine add 10/20 percentage points; iron gathering adds 35 points and combined gathering tools cap at 45%.
+- Package B: saved per-station Auto, Make and Keep orders, priority, batch XP and material/grade perks. The station-orders check passed ownership, persistence, output caps, actual production and fulfilled orders.
+- Package C: optional painted Carpenter and Mason workshops, nine tool icons and mallet, named staffing, XP, order controls and progression information. Agriculture and personal workstations passed with the new reusable tools. Progression reachability passed. Scratch client build and smoke (35 checks) passed. Manual visual review pending.

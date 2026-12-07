@@ -73,7 +73,7 @@ import { trainInfo, villageLevyInfo } from "./people.js";
 import { festivalHallInfo, marketTradeInfo } from "./festivals.js";
 import {watchInfoFor} from './watch.js';
 import { buildingPostsInfo } from "./work.js";
-import { markUnlocked, progressionBlocker, progressionInfo } from "./progression.js";
+import { stationOrdersAt, markUnlocked, progressionBlocker, progressionInfo } from "./progression.js";
 import { CLAY_PIT_DRY_SECONDS_MULT, CLAY_PIT_WATER_RADIUS_TILES } from "@colony/shared/progression";
 import { AGRI_BUILDING_TILES, SALT_WORKS_WATER_RADIUS_TILES } from "@colony/shared/agri";
 import { ANVIL_TIER_TEXT, INDUSTRY_STATION_TILES, STAMP_MILL_WATER_RADIUS_TILES } from "@colony/shared/industry";
@@ -1809,6 +1809,7 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
     ...(t === TileType.ChurchPost && churchReviveInfo(forPlayer).length ? { revive: churchReviveInfo(forPlayer) } : {}),
     ...(houseKindOfTile(t) && animalHouseInfo(tx, ty, forPlayer) ? { animals: animalHouseInfo(tx, ty, forPlayer)! } : {}),
     ...(t === TileType.GoldShop ? { tradingPost: tradingPostInfo(tx, ty) } : {}),
+    stationOrders:stationOrdersAt(tx,ty,t),
     ...(progressionInfo(tx, ty, t) ? { progression: progressionInfo(tx, ty, t)! } : {}),
     ...(mineInfo(tx, ty) ? { mine: mineInfo(tx, ty)! } : {}),
     // Festivals: an own hall's festival row, and the visiting traders on market day.

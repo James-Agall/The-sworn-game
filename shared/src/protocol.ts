@@ -1276,7 +1276,9 @@ export interface RoomInfo {
   // Furniture / stations inside, e.g. "2 Bed, 1 Lamp".
   contents: string;
 }
+export interface StationOrder {recipeId:string;mode:"auto"|"make"|"keep";amount:number}
 export interface BuildingInfo {
+  stationOrders?: (StationOrder & {label:string;status:string})[];
   watch?:import('./watch.js').WatchInfo;
   name: string;
   tile: TileType;
@@ -1591,6 +1593,7 @@ export type ClientMessage =
   // World streaming phase 5: the player has read the chronicle up to this entry id.
   | { type: "chronicleSeen"; id: number }
   // Progression tree: craft one hand recipe (PROGRESSION.recipes, station "hand") from the stock.
+  | ({type:"setStationOrder";tx:number;ty:number;first?:boolean} & StationOrder)
   | { type: "craftItem"; recipe: string }
   | { type: "heroCraft"; recipe?: string }
   | { type: "stockWithdraw"; good: string; amount: number }

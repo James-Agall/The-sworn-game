@@ -160,6 +160,7 @@ export const TILE_SPRITE_FILES: Partial<Record<TileType, string>> = {
 // TILE_SPRITE_FILES stand-in above and drops its tint; a missing one keeps the stand-in.
 export const TILE_OPTIONAL_ART: Partial<Record<TileType, string>> = {
   ...COMPLETED_BUILDING_ART,
+  [TileType.CarpentersShop]:"trades/carpenter", [TileType.MasonsYard]:"trades/mason",
   [TileType.CityWatch]:"industry-complete/city-watch",
   [TileType.HunterHut]: "hunterHut",
   [TileType.ForagerHut]: "foragerHut",

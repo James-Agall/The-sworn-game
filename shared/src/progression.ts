@@ -8,6 +8,8 @@ import { MINE_IRON_RESERVE } from "./mines.js";
 import { LEAD_GLAZE_GRADE_BONUS, MINT_COINS_PER_BATCH } from "./industry.js";
 
 export type ItemId =
+  | "ironAxe" | "ironShovel" | "ironScythe" | "ironShears"
+  | "pitchfork" | "smelterTools" | "potterTools" | "brewingVat" | "smokingRacks" | "foragingBasket" | "jewelerTools" | "blowpipe" | "coinDies"
   | "woodenMallet" | "stoneAxe" | "stonePick" | "stoneKnife" | "timberProps" | "hide" | "bellows"
   | "charcoal" | "ironBloom" | "anvil" | "smithTools"
   | "woodenPlow" | "millstone" | "clayOven" | "flour" | "gruel" | "flatbread" | "sourdoughStarter" | "bread"
@@ -150,6 +152,19 @@ export function xpToNext(xp: number): number | null {
 
 export const PROGRESSION = {
   items: {
+    pitchfork: {label:"Pitchfork", desc:"A reusable trade tool kept in store.", group:"tool"},
+    smelterTools: {label:"Smelter tools", desc:"A reusable trade tool kept in store.", group:"tool"},
+    potterTools: {label:"Potter tools", desc:"A reusable trade tool kept in store.", group:"tool"},
+    brewingVat: {label:"Brewing vat", desc:"A reusable trade tool kept in store.", group:"tool"},
+    smokingRacks: {label:"Smoking racks", desc:"A reusable trade tool kept in store.", group:"tool"},
+    foragingBasket: {label:"Foraging basket", desc:"A reusable trade tool kept in store.", group:"tool"},
+    ironAxe: {label:"Iron axe",desc:"A smith-forged tool kept in store.",group:"tool"},
+    ironShovel: {label:"Iron shovel",desc:"A smith-forged tool kept in store.",group:"tool"},
+    ironScythe: {label:"Iron scythe",desc:"A smith-forged tool kept in store.",group:"tool"},
+    ironShears: {label:"Iron shears",desc:"A smith-forged tool kept in store.",group:"tool"},
+    jewelerTools: {label:"Jeweler tools", desc:"A reusable trade tool kept in store.", group:"tool"},
+    blowpipe: {label:"Blowpipe", desc:"A reusable trade tool kept in store.", group:"tool"},
+    coinDies: {label:"Coin dies", desc:"A reusable trade tool kept in store.", group:"tool"},
     stoneAxe: { label: "Stone axe", desc: "Knapped flint on a haft. Fells trees: Lumberjack, Wooden House, Charcoal Burner.", group: "tool" },
     woodenMallet: { label: "Wooden mallet", desc: "Carved by the Carpenter. Keep one in store to operate the Mason’s Yard.", group: "tool" },
     stonePick: { label: "Stone pick", desc: "Opens surface outcrops: the Quarry (on grey rock) and a Mine's first level (on an ore outcrop), and lets the hero mine their outcrops by hand; with a knife, prospecting iron ore and rock.", group: "tool" },
@@ -237,6 +252,19 @@ export const PROGRESSION = {
     ironPick: { label: "Iron pickaxe", desc: "Forged at the Blacksmith (tier-2 anvil) from iron blooms. In store: a Mine can be dug to level 3 (gold, lead).", group: "tool" },
   } satisfies Record<ItemId, ItemDef>,
   recipes: [
+    {id:"pitchfork",label:"Make Pitchfork",output:"pitchfork",amount:1,station:TileType.CarpentersShop,stock:{wood:4,rock:1},seconds:25,cap:1},
+    {id:"smelterTools",label:"Make Smelter tools",output:"smelterTools",amount:1,station:TileType.CarpentersShop,stock:{wood:4,rock:1},seconds:25,cap:1},
+    {id:"potterTools",label:"Make Potter tools",output:"potterTools",amount:1,station:TileType.CarpentersShop,stock:{wood:4,rock:1},seconds:25,cap:1},
+    {id:"brewingVat",label:"Make Brewing vat",output:"brewingVat",amount:1,station:TileType.CarpentersShop,stock:{wood:4,rock:1},seconds:25,cap:1},
+    {id:"smokingRacks",label:"Make Smoking racks",output:"smokingRacks",amount:1,station:TileType.CarpentersShop,stock:{wood:4,rock:1},seconds:25,cap:1},
+    {id:"foragingBasket",label:"Make Foraging basket",output:"foragingBasket",amount:1,station:TileType.CarpentersShop,stock:{wood:4,rock:1},seconds:25,cap:1},
+    {id:"ironAxe",label:"Forge iron axe",output:"ironAxe",amount:1,station:TileType.Blacksmith,stock:{iron:3,wood:1},seconds:40,workerLevel:2,cap:1},
+    {id:"ironShovel",label:"Forge iron shovel",output:"ironShovel",amount:1,station:TileType.Blacksmith,stock:{iron:3,wood:1},seconds:40,workerLevel:2,cap:1},
+    {id:"ironScythe",label:"Forge iron scythe",output:"ironScythe",amount:1,station:TileType.Blacksmith,stock:{iron:3,wood:1},seconds:40,workerLevel:2,cap:1},
+    {id:"ironShears",label:"Forge iron shears",output:"ironShears",amount:1,station:TileType.Blacksmith,stock:{iron:3,wood:1},seconds:40,workerLevel:2,cap:1},
+    {id:"jewelerTools",label:"Make Jeweler tools",output:"jewelerTools",amount:1,station:TileType.Blacksmith,items:{bronze:1},seconds:25,cap:1},
+    {id:"blowpipe",label:"Make Blowpipe",output:"blowpipe",amount:1,station:TileType.Blacksmith,items:{bronze:1},seconds:25,cap:1},
+    {id:"coinDies",label:"Make Coin dies",output:"coinDies",amount:1,station:TileType.Blacksmith,items:{bronze:1},seconds:25,cap:1},
     { id: "woodenMallet", label: "Carve a wooden mallet", output: "woodenMallet", amount: 1, stock: { wood: 3 }, needs: { stoneAxe: 1 }, station: TileType.CarpentersShop, seconds: 20, cap: 1 },
     { id: "stoneAxe", label: "Knap a stone axe", output: "stoneAxe", amount: 1, stock: { wood: 2, rock: 3 }, station: "hand" },
     { id: "stonePick", label: "Knap a stone pick", output: "stonePick", amount: 1, stock: { wood: 2, rock: 4 }, needs: { woodenMallet: 1 }, station: TileType.MasonsYard, seconds: 20, cap: 1 },
@@ -575,6 +603,41 @@ export function unmetRequirements(req: Requires | undefined, ctx: ProgressContex
   return out;
 }
 
+export const TRADE_TOOLS:Partial<Record<TileType,Partial<Record<ItemId,number>>>>={
+ [TileType.CarpentersShop]:{stoneAxe:1},
+ [TileType.MasonsYard]:{woodenMallet:1},
+ [TileType.Blacksmith]:{anvil:1,smithTools:1},
+ [TileType.LumberjackPost]:{stoneAxe:1},
+ [TileType.CharcoalBurner]:{stoneAxe:1},
+ [TileType.RockMinePost]:{stonePick:1},
+ [TileType.IronMinePost]:{stonePick:1},
+ [TileType.HunterHut]:{stoneKnife:1},
+ [TileType.BarnPost]:{woodenPlow:1},
+ [TileType.ClayPit]:{woodenShovel:1},
+ [TileType.Mill]:{millstone:1},
+ [TileType.Bakery]:{clayOven:1},
+ [TileType.StampMill]:{carpenterTools:1},
+ [TileType.SaltWorks]:{clayPot:2},
+ [TileType.LivestockBarn]:{milkPail:1},
+ [TileType.Dairy]:{milkPail:1},
+ [TileType.SheepPen]:{shears:1},
+ [TileType.WoolFarm]:{shears:1},
+ [TileType.TailorShop]:{shears:1},
+ [TileType.CottonFarm]:{scythe:1},
+ [TileType.ChickenCoop]:{pitchfork:1},
+ [TileType.PigSty]:{pitchfork:1},
+ [TileType.Pasture]:{pitchfork:1},
+ [TileType.Bloomery]:{smelterTools:1},
+ [TileType.Kiln]:{potterTools:1},
+ [TileType.Brewery]:{brewingVat:1},
+ [TileType.Smokehouse]:{smokingRacks:1},
+ [TileType.ForagerHut]:{foragingBasket:1},
+ [TileType.LuxuryWorkshop]:{jewelerTools:1},
+ [TileType.Glassworks]:{blowpipe:1},
+ [TileType.Mint]:{coinDies:1},
+ [TileType.Tavern]:{tableware:4},
+};
+for(const r of PROGRESSION.recipes)if(r.station!=="hand")r.needs={...TRADE_TOOLS[r.station],...r.needs};
 export function recipeById(id: string): Recipe | undefined {
   return PROGRESSION.recipes.find((r) => r.id === id);
 }

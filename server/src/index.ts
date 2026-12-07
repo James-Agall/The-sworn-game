@@ -94,7 +94,7 @@ import { handleTestHook } from "./testhooks.js";
 import { handleCreativeSet, handleCreativeSpawn, topUpCreative } from "./creative.js";
 import { clanOf, clanTilesForSnapshot, clanTownCenters, forEachClan, foundClan, isForeignClanTile, withClan } from "./clans.js";
 import { handleCallVillagers, handleChooseHeir, handleTrainUnit, heirChoicesFor } from "./people.js";
-import { handleCraftItem, handleProspect, progressionSnapshot } from "./progression.js";
+import { setStationOrder, handleCraftItem, handleProspect, progressionSnapshot } from "./progression.js";
 import { handleMineAssault, mineHeroAttack } from "./mines.js";
 import { closeTalk, handleDepositGear, handleDialogueChoice, handleGatherStop, handleHeroAction, handleHeroTool, handleInteract, withPlayerLife } from "./herolife.js";
 import { handleInteriorEdit,handleInteriorUse,handleInteriorExit, playerInside } from "./interiors.js";
@@ -485,6 +485,7 @@ function handleMessage(player: Player, message: ClientMessage) {
     handlePersonalCraft(player,message.recipe);
   } else if(message.type === "stockWithdraw") {
     handleStockWithdraw(player,message.good,message.amount);
+  } else if(message.type==="setStationOrder"){setStationOrder(player,message);
   } else if (message.type === "craftItem") {
     handleCraftItem(player, message.recipe);
   } else if (message.type === "prospect") {
