@@ -1974,3 +1974,4 @@ Q6. Complete the camp milestone with two clan members and an outsider. Check cla
 Q13. Try an off-centre spear thrust, a missed thrust, a point-blank bow shot and an elite hit. Compare against the previous build.
 Q7. Knap the axe, build the carpenter, carve a mallet, then build the mason and make a replacement stone pick.
 Q8. Lose a named civilian who has kin. Check their Chronicle memorial, surviving family morale, and the next dusk warning. Confirm a new worker has a different identity.
+Q9. With SWORN_DAWN_DRAFT=1, reach fourth dawn with a hall, open Quests, save/reload, choose one edict and verify the clan pays and receives the displayed goods exactly once.

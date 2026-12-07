@@ -1,3 +1,4 @@
+import { draftForSave, restoreDraft } from "./draft.js";
 import {cleanTalkMemory,cleanPersona} from '@colony/shared/llmTalk';
 import { restoreStoreConfigs, storeConfigsForSave } from "./shops.js";
 import { lodgersForSave, restoreVisitors } from "./visitors.js";
@@ -176,6 +177,7 @@ function resetWorldAfter() {
   clearAbstractWorld();
   restoreChronicle(undefined);
   restoreVillage(undefined);
+  restoreDraft();
   restoreCourt(undefined);
   restoreFestivals(undefined);
   restoreRooms(undefined);
@@ -372,6 +374,7 @@ function snapshotWorldInner(diffLayer: boolean) {
     village: villageForSave() as ReturnType<typeof villageForSave> | undefined,
     // Holding court (COURT-2026-11-29.md): reputation, the waiting case, past cases, recent deaths (optional: older
     // saves start with an empty court).
+    draft: draftForSave() as ReturnType<typeof draftForSave> | undefined,
     court: courtForSave() as ReturnType<typeof courtForSave> | undefined,
     // Festivals (FESTIVALS-2026-11-30.md): the running festival (props, contestants, market), the season's call,
     // moods, past outcomes (optional: older saves have none).
@@ -648,6 +651,7 @@ function applyWorldInner(s: WorldState) {
   restoreAbstract(s.abstractWorld);
   restoreChronicle(s.chronicle);
   restoreVillage(s.village);
+  restoreDraft(s.draft);
   restoreCourt(s.court);
   restoreFestivals(s.festivals);
   // Modular building phase 2: room dirt by room id (optional: older saves have clean rooms).
