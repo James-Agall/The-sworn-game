@@ -115,3 +115,4 @@ James tests by hand; for every item with something visible, add a short numbered
 - Q12 targeted verification: a named rivalry generates a truce delivery and a sweetheart generates a protection quest. Both name the correct living resident. Castle rumour coordinates match the uncleared ruin and disappear after clearance.
 - Q10 follow-up: each home zone has its own pause/resume control, preserved on save/load. It suppresses new orders and leaves existing construction in place.
 - Q11 follow-up: committed raids on Blood Night display a moon marker and time until nightfall in the forecast. Normal-night forecast text is unchanged.
+- Q1/Q8 verification: village-hooks ALL PASS, villager-talk ALL PASS, village-people passed, romance 57 checks passed. A lethal hit removed the civilian ID, wrote their name to the Chronicle and lowered happiness for a surviving sweetheart. No reduction in raid strength.
