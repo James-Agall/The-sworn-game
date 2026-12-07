@@ -72,6 +72,7 @@ export interface VillageRequest {
   skill?: HeroSkill;
   // A friend of the asker named in the ask.
   friendName?: string;
+  story?: {kind:"truce"|"protection"; id:string; name:string};
 }
 export type VillageOutcome = "completed" | "failed" | "declined" | "ignored" | "abandoned" | "dropped";
 export interface VillageDone {
@@ -654,7 +655,9 @@ export function postVillageRequest(clan: number, colonistId?: string, kind?: Vil
   const c = askers[hash(`${day}:${clan}:${nextRequestId}`) % askers.length];
   const kinds = feasibleKinds(c, clan).filter((k) => !kind || k.kind === kind);
   if (!kinds.length) return "No such request is possible";
-  const k = kinds[hash(`${c.id}:${day}:${nextRequestId}`) % kinds.length];
+  const rival = rivalsOf(c)[0], partner = sweetheartOf(c);
+  const social = kind ? undefined : rival ? kinds.find(q=>q.kind==="fetch") : partner ? kinds.find(q=>q.kind==="clearCamp" || q.kind==="hunt") : undefined;
+  const k = social ?? kinds[hash(`${c.id}:${day}:${nextRequestId}`) % kinds.length];
   const id = nextRequestId++;
   const roll = hash(`reward:${id}:${c.id}`) % 4;
   const reward: VillageRewardKind = roll === 0 ? "skill" : roll === 1 ? "goods" : "gold";
@@ -663,6 +666,8 @@ export function postVillageRequest(clan: number, colonistId?: string, kind?: Vil
     reward, gold: REQUEST_GOLD[k.kind],
     ...(k.targetId ? { targetId: k.targetId } : {}),
   };
+  if (social && rival?.person) r.story={kind:"truce",id:rival.id,name:rival.person.name};
+  else if(social && partner?.person) r.story={kind:"protection",id:partner.id,name:partner.person.name};
   if (k.kind === "fetch") {
     const f = FETCH_GOODS[hash(`fetch:${id}:${c.id}`) % FETCH_GOODS.length];
     Object.assign(r, { good: f.good, qty: f.qty, from: f.from, label: f.label });
@@ -698,6 +703,8 @@ export function requestTitle(r: VillageRequest): string {
   }
 }
 function requestAsk(r: VillageRequest): string {
+  if(r.story?.kind==="truce") return "I want to make peace with "+r.story.name+". Bring me "+r.qty+" "+r.label+" to share with their household.";
+  if(r.story?.kind==="protection") return r.story.name+" fears the road home. Will you help? "+requestObjective(r);
   const f = r.friendName;
   switch (r.kind) {
     case "fetch": return f ? `"Could you bring me ${r.qty} ${r.label}? ${f} and I are both short, and we'd not ask if we weren't."` : `"Could you bring me ${r.qty} ${r.label}? I'm short, and I'd not ask if I weren't."`;
@@ -752,6 +759,8 @@ function completeRequest(r: VillageRequest, p?: Player) {
   if (c?.person?.village) {
     const brave = c.person.village.trait === "brave" && (r.kind === "hunt" || r.kind === "clearCamp");
     addOpinion(c, VILLAGE.REQUEST_DONE_OPINION + (brave ? VILLAGE.REQUEST_DONE_BRAVE_BONUS : 0), "you did what they asked");
+    const other=r.story && colonists.get(r.story.id);
+    if(other?.person?.village && (other.clan??0)===r.clan) addBond(c,other,VILLAGE.REQUEST_DONE_OPINION);
     c.person.village.thanks = true;
   }
   closeRequest(r, "completed");
