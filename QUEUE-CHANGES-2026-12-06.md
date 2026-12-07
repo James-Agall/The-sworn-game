@@ -6,6 +6,25 @@ and `npm run smoke` before it is called done. Numbers are starting points, untes
 
 Effort: XS under an hour, S a few hours, M about a day, L two or three days.
 
+## Build order (updated 2026-12-07; ids stay fixed, only the order changes)
+Rule: population and farming first, then cheapest first, then the big systems. Combat moved up because it is felt in every fight.
+All of it is built by Codex, one item at a time, on its own branch; Claude reviews each (see `HANDOVER-QUEUE-CODEX-2026-12-07.md`).
+
+| Step | Id | Change | Size |
+|---|---|---|---|
+| 1 | Q2 | Livestock breed faster | XS |
+| 2 | Q3 | Orchard zone + Orchard Lodge | M-L |
+| 3 | Q4 | Church costs more | XS |
+| 4 | Q5 | Hero heals to 70%, fully in a bed | S |
+| 5 | Q6 | Real rewards (goals, mini-bosses, ruins, camps) | S-M |
+| 6 | Q13 | Combat overhaul | L |
+| 7 | Q7 | Crafter spine, trade tools, work orders | M-L |
+| 8 | Q8 | Permanent villager death | M |
+| 9 | Q9 | Dawn draft | M |
+| 10 | Q10 | Home zone: self-built houses and streets | L |
+| 11 | Q11 | Blood Night | L |
+| 12 | Q12 | Villager stories | L |
+
 ## Done
 
 | # | Change | Notes |
@@ -14,7 +33,7 @@ Effort: XS under an hour, S a few hours, M about a day, L two or three days.
 
 ## Queue
 
-### Q1. Population: bigger caps, easier growth (S) - DONE 2026-12-06, uncommitted
+### Q1. Population: bigger caps, easier growth (S) - DONE 2026-12-06, committed (eefdbf32)
 Mostly constants in `server/src/constants.ts`. Starting values:
 - Town Center base population 12 -> 16 (`TOWN_CENTER_BASE_POPULATION`).
 - Settlement tier caps 20/30/40 -> 30/50/80 (`SETTLEMENT_POP_CAP_BY_TIER`); Keep +10 -> +15 per level.
@@ -141,11 +160,6 @@ Open questions:
 ### Q12. Villager stories drive play (L)
 - Rivalries, requests and romance trigger crises and quests; LLM talk gives rumours pointing at the next ruin or boss.
 
-## Open item
-- "Where are the prisoners in this camp" (interior camp): not yet answered for James's actual game. The code puts two
-  cages on the east side of the standard bandit interior (about x=26 and 29, y=6) and they only open once nearby guards are
-  dead. Needs a look at the running game (Chrome extension was not connected) or a screenshot.
-
 ### Q13. Combat overhaul: readable, fair, impactful (L) - planned 2026-12-07, nothing built
 James: combat is "shit and unintuitive". Wants deliberate / skill-based AND squad-based. Complaints: controls; no impact or
 feedback; heavy elites "mog" him while everything else is easy to dodge; the player's bow "plays like a spear" (cannot hit
@@ -171,3 +185,8 @@ Plan:
 6. Enemy archers: stop endless kiting (flee only briefly, then plant and shoot; telegraphed shot), restore the pre-combat-depth feel.
 7. Squad layer: the hero staggers or breaks an elite's guard, soldiers finish it; hotbar commands (focus, hold, rally); ties to Blood Night (Q11).
 Tests: `combat-depth`, `combat-line`, `combat-sim` suites, a new stance test, `npm run smoke`.
+
+## Open item
+- "Where are the prisoners in this camp" (interior camp): not yet answered for James's actual game. The code puts two
+  cages on the east side of the standard bandit interior (about x=26 and 29, y=6) and they only open once nearby guards are
+  dead. Needs a look at the running game (Chrome extension was not connected) or a screenshot.

@@ -1,0 +1,67 @@
+# Handover: the whole change queue, for Codex (2026-12-07)
+
+Owner: James. Codex builds EVERYTHING in `QUEUE-CHANGES-2026-12-06.md`, one item at a time, in the build order at the top of that
+file. Claude reviews each item and runs checks; Claude does not write game code in this work. Read this file first, then the
+queue file. Q7 (crafters) also has its own detailed plan: `HANDOVER-CRAFTING-2026-12-07.md`.
+
+## 1. Read first
+1. `HANDOVER-CODEX.md` section 3 (hard rules). They all apply: never touch :8080 / :5173 or James's live game; every test server
+   uses a private port, `COLONY_SAVE_DIR` scratch dir and `COLONY_TEST_HOOKS=1`; kill by PID only; explicit `git add <paths>`;
+   never push unless James says "push"; never stage the six old uncommitted test files; targeted tests only, never the whole
+   `npm test` in one go; no old-save migration (keep save/load of the CURRENT format working).
+2. `QUEUE-CHANGES-2026-12-06.md` (the items, the order, starting numbers, assumptions, open questions).
+3. For Q7: `HANDOVER-CRAFTING-2026-12-07.md`. For Q13: `COMBAT-DEPTH-2026-11-27.md`, `PLAYER-COMBAT-2026-11-25.md`,
+   `SHOVE-GUARDBREAK-2026-11-28.md`, `shared/src/combatRules.ts`, `shared/src/enemyCombat.ts`.
+4. `SPRITES.md`, `HANDOVER-ART-COMPLETION.md`, `MANUAL-TESTS.md` for art and checklists.
+
+## 2. Setup and branching (this overrides any branch name in the other handovers)
+- Base: branch `clay-pit-anywhere` (committed; includes the clay pit fix, Q1 population changes, queue, plans, audit script).
+- One integration branch and one worktree: `git worktree add ../tsg-queue -b queue-2026-12 clay-pit-anywhere`. Work only there.
+- One item at a time, in the build order. Commit per item (several commits are fine) with the message starting `Qn:`.
+  When an item is finished, append a status entry (section 6) and STOP for Claude's review before starting the next item.
+- Do not push. Do not touch James's live game or `server/saves/`. Do not rebuild or release the installer; James decides that.
+
+## 3. Rules for every item
+- **Definition of done:** server and client type-check clean (`npx tsc --noEmit` in `server`, the client build), the targeted suites for
+  what you touched pass, `npm run smoke` passes, `npx tsx scripts/progression-audit.mts` exits 0, constants are named and
+  explained, tests for new rules exist, and the status entry lists what changed, what was not done and any numbers that are guesses.
+- **No fake completion:** no `test.skip`, stubs, TODO-as-done, or unimplemented branches reported as finished. Say what is missing.
+- **No soft-locks:** a solo hero with no villagers must still be able to progress. Add to the audit when you add gates.
+- **Tests that fail only because a number changed on purpose:** update them and say so. A test that fails for another reason is a
+  bug: stop and report. `agri-extra-test.mjs` already fails on original code (null snapshot at start-up); not yours to fix.
+- **Test-runner gotcha:** timed-out runs leave stray servers on ports 31000-31050; later runs then say "Server is not fresh".
+  Kill those PIDs (`taskkill //PID <pid> //F //T`) and rerun suites one at a time.
+- **Ask, do not guess:** if a queue item conflicts with the code or a number looks wrong, write the question in section 6 and
+  stop that item. Open questions in the queue file are James's to answer; do not decide them silently (use the stated assumption
+  and log it).
+- **Art:** new art must be optional with a fallback (a missing required sprite aborts `Assets.load` in `client/src/main.ts`).
+  Use the `sprite-making` skill style. No skeletal hero rig, ever (see `AGENTS.md`).
+- **Files are CRLF** in this repo; keep line endings when editing.
+
+## 4. The items, in order (full detail is in the queue file)
+| Step | Id | Notes specific to the code |
+|---|---|---|
+| 1 | Q2 | `shared/src/animals.ts`: `BREED_CHANCE` roughly doubled (chicken 0.6, cow 0.25, pig 0.45, sheep 0.3, horse 0.2), `BREED_MIN_HAPPINESS` 60 -> 50; winter stays no-breed. Test: `npm test -- animals`. |
+| 2 | Q3 | New zone kind `orchard`, Orchard Lodge building, Orchardist workers; retire the old per-tile Orchard farm and its worker. Touch `shared/src/zones.ts`, `server/src/zones.ts`, `construction.ts`, `progression.ts`, client Zones tab and overlay, save/restore. Reuse `updateZoneWorker`; yield follows `ORCHARD_YIELD_BY_AGE`. |
+| 3 | Q4 | Church flat cost 60 wood + 40 rock + 25 gold: `shared/src/buildings.ts` (`ChurchPost`), `server/src/constants.ts` `CHURCH_WOOD_COST`, `server/src/construction.ts` (~638) and the client cost label. Gold needs adding to the cost path. Update `upgrades-church` test. |
+| 4 | Q5 | `server/src/herolife.ts`: natural regen (`REGEN_FRAC_PER_S`, `HURT_CALM_TICKS`, `stepNeeds`) is capped at 70% of max HP; in a real bed (a bedroom bed found via `shared/src/rooms.ts`, not the "sit down" toggle `b.resting`) heal to 100%. Calm timer stays. Test it. |
+| 5 | Q6 | Replace `[PLACEHOLDER]` goal rewards in `shared/src/endgame.ts` and flat per-kill gold with unique loot (relics, blueprints, spell tomes); bigger prisoner counts at camps worth clearing. Mostly data. Relic ids already exist (`constants.ts` Sworn Relics). |
+| 6 | Q13 | Combat overhaul. Findings and the 7-point plan are in the queue file. Decided: combat stance controls, impact pass, readable aim with soft aim assist, fair heavies (lower `ENEMY_DUEL_DAMAGE_MULT`, readable elite telegraph, latency-forgiving windows), visible-arrow bow, wider spear lane, stop endless enemy-archer kiting, squad layer. Suites: `combat-depth`, `combat-line`, `combat-sim`, new stance test. |
+| 7 | Q7 | Everything in `HANDOVER-CRAFTING-2026-12-07.md`: Packages A, B, C (use the branch in section 2 above, not `crafters-spine`). |
+| 8 | Q8 | Permanent villager death, Chronicle memorial, happiness hit, raid forecast effect. |
+| 9 | Q9 | Dawn draft: new `server/src/draft.ts`, saved, about 10 boons or edicts with drawbacks, parchment-style client picker. |
+| 10 | Q10 | Home zone: villagers build their own houses along organic streets 4 tiles long with gaps; pay from the shared stockpile; uniform house look per level; upgrades only when the player clicks; roads after houses. Reuse `shared/src/organicTowns.ts`, `cityDistricts.ts`. Split into 10a lots/houses and 10b roads. |
+| 11 | Q11 | Blood Night: every 7th day, a big raid that grows each cycle, forecast and countdown, aftermath; never ends the game. Suites: `raid-forecast`, `raid-waves`, `raid-cap`, new `bloodnight`. |
+| 12 | Q12 | Villager stories drive play (rivalries, requests, romance, rumours). |
+For Q8-Q12 the queue entries are the starting spec: before building each, write a one-page design note in section 6 and wait for Claude's
+review of it (James may have changed his mind by then).
+
+## 5. Review protocol (Claude)
+After each item Claude: reads the diff, runs the audit, type-checks, the targeted suites and `npm run smoke`, and checks the rules in
+section 3. Findings are written in section 6 as "Review Qn:". Codex fixes them before starting the next item. Claude does not edit code.
+James tests by hand; for every item with something visible, add a short numbered checklist to `MANUAL-TESTS.md`.
+
+## 6. Status log (append only; newest last)
+- 2026-12-07 Claude: queue reordered, handover written. Q0 (clay pit anywhere) and Q1 (population) are done and committed
+  (`eefdbf32`, plus queue notes `cdef927c`). Q1 suites not yet run: village / people (births, immigrants).
+  First task for Codex before Q2: run those suites (`npm test -- village`, `npm test -- people` if they exist) and report.

@@ -152,7 +152,7 @@ Stub until Package B lands (client-local only, do not put in shared): `type Stat
 - Fresh-eyes review of each package. Claude does not fix findings; Codex does.
 
 ## 6. Who does what (James decided 2026-12-07: Codex does everything)
-**Codex builds A, then B, then C, alone, on one branch in one worktree** (`git worktree add ../tsg-crafters -b crafters-spine`).
+**Codex builds A, then B, then C, alone.** Branch and worktree: use the queue-wide ones from `HANDOVER-QUEUE-CODEX-2026-12-07.md` section 2 (`queue-2026-12`, `../tsg-queue`); this is step 7 of the build order.
 Claude does NOT edit code in this work. Claude's role is review and checks only, so there is no merge risk:
 1. After each package Codex appends a status entry in section 8 and commits (explicit paths, no push).
 2. Claude then reviews that package (diff read, `npx tsx scripts/progression-audit.mts`, targeted suites, `npm run smoke`,
