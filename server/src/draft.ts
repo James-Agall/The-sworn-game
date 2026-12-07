@@ -17,7 +17,7 @@ const enabled = () => process.env.SWORN_DAWN_DRAFT === "1";
 const offers = new Map<number, number>();
 export function draftDawn() {
   const day = gameDay(), id = state.clan.id;
-  if (enabled() && day > 0 && day % PERIOD === 0 && clanTownCenters().length && !offers.has(id)) offers.set(id, day);
+  if (enabled() && day > 0 && day % PERIOD === 0 && clanTownCenters().length && (!offers.has(id) || (offers.get(id)! < 0 && -offers.get(id)! < day))) offers.set(id, day);
 }
 function options(clan: number, day: number) {
   const start = (day / PERIOD + clan) % edicts.length;
@@ -25,7 +25,7 @@ function options(clan: number, day: number) {
 }
 export function draftEntries(p: Player): JournalEntry[] {
   const day = offers.get(p.clan);
-  if (!enabled() || day === undefined) return [];
+  if (!enabled() || day === undefined || day <= 0) return [];
   return [{id:"dawn-draft",title:"Dawn council",status:"available",text:"Your stewards present three proposals.",objective:"Choose one for your clan.",reward:"Goods paid into the Stockpile",choices:options(p.clan,day).map(i=>{
     const [name,cost,n,gain,m]=edicts[i];
     return {id:"edict:"+day+":"+i,label:name+" (pay "+n+" "+cost+", gain "+m+" "+gain+")"};
@@ -34,14 +34,14 @@ export function draftEntries(p: Player): JournalEntry[] {
 export function chooseEdict(p: Player, id: string): boolean {
   if (!id.startsWith("edict:")) return false;
   const day=offers.get(p.clan);
-  if (!enabled() || day===undefined || p.dead) return true;
+  if (!enabled() || day===undefined || day<=0 || p.dead) return true;
   const i=options(p.clan,day).find(i=>id==="edict:"+day+":"+i);
   if (i===undefined) return true;
   const [,cost,n,gain,m]=edicts[i], stock=clanById(p.clan).stock;
   if(stock[cost]<n) return true;
-  offers.delete(p.clan); stock[cost]-=n; stock[gain]+=m; return true;
+  offers.set(p.clan,-day); stock[cost]-=n; stock[gain]+=m; return true;
 }
 export const draftForSave=()=>Array.from(offers.entries());
 export function restoreDraft(rows?: [number,number][]) {
-  offers.clear(); for(const [clan,day] of rows??[]) if(Number.isInteger(clan)&&clan>=0&&Number.isInteger(day)&&day>0&&day%PERIOD===0) offers.set(clan,day);
+  offers.clear(); for(const [clan,day] of rows??[]) if(Number.isInteger(clan)&&clan>=0&&Number.isInteger(day)&&day!==0&&day%PERIOD===0) offers.set(clan,day);
 }
