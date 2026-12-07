@@ -117,7 +117,7 @@ export const ROLE_RULES = {
 } as const;
 
 // Phase B tuning: damage of every blow an enemy lands on a hero in a duel (world and interior), on top of its own damageMult.
-export const ENEMY_DUEL_DAMAGE_MULT = 1.35;
+export const ENEMY_DUEL_DAMAGE_MULT = 1.10;
 // ---- Kite counter (Phase B) ----
 // A hero who holds a melee enemy at the end of its reach (the sword outreaches every melee range) is rushed: after `bandTicks` ticks spent
 // within `bandMaxMult` x the enemy's range without being in it, grunts and brutes commit a RUSH: a long, narrow, visible lunge (the enemy covers the

@@ -67,8 +67,8 @@ export const WEAPON_RULES: Record<CombatWeapon, WeaponRules> = {
   unarmed: { light: 6, heavy: 15, miss: 4, guardLight: .4, spellMult: 1 },
   sword: { light: 8, heavy: 22, miss: 6, guardLight: .4, spellMult: 1 },                                   // balanced
   axe: { light: 12, heavy: 32, miss: 10, guardLight: .6, spellMult: 1 },                                   // slow, hungry, splits guards
-  spear: { light: 9, heavy: 24, miss: 9, closeRange: 22, closeMult: .65, guardLight: .4, spellMult: 1 },   // reach and thrust, weak up close
-  bow: { light: 10, heavy: 24, miss: 6, closeRange: 70, closeMult: .6, guardLight: .4, spellMult: 1 },     // range, weak up close, heavy stamina
+  spear: { light: 9, heavy: 24, miss: 5, closeRange: 22, closeMult: .65, guardLight: .4, spellMult: 1 },   // reach and thrust, weak up close
+  bow: { light: 10, heavy: 24, miss: 6, closeRange: 70, closeMult: .8, guardLight: .4, spellMult: 1 },     // range, weak up close, heavy stamina
   staff: { light: 6, heavy: 15, miss: 5, guardLight: .4, spellMult: 1.3 },                                 // weak melee, stronger spells
 };
 export function combatStaminaCost(action: 'light' | 'heavy' | 'dodge' | 'spell', weapon: CombatWeapon = 'sword'): number {
@@ -82,7 +82,7 @@ export function attackSpec(weapon: CombatWeapon, heavy = false, mounted = false,
     unarmed: [heavy ? 34 : 30, .95, 10, 1, heavy ? 1.4 : 1, heavy ? 5 : 3, heavy ? 10 : 7],
     sword: [44, 1.95, 12, 3, heavy ? 1.5 : 1, heavy ? 6 : 3, heavy ? 11 : 7],
     axe: [42, 1.65, 12, heavy ? 3 : 2, heavy ? 1.75 : 1, heavy ? 10 : 5, heavy ? 16 : 10],
-    spear: [heavy ? 82 : 64, .6, heavy ? 9 : 7, heavy ? 2 : 1, heavy ? 1.5 : 1, heavy ? 7 : 4, heavy ? 12 : 8],
+    spear: [heavy ? 82 : 64, .6, heavy ? 13 : 11, heavy ? 2 : 1, heavy ? 1.5 : 1, heavy ? 7 : 4, heavy ? 12 : 8],
     bow: [TILE_SIZE * (heavy ? 7 : 5), .12, 6, 1, heavy ? 1.6 : 1, heavy ? 2 : 5, heavy ? 10 : 8],
     staff: [40, 1.2, 10, 1, heavy ? .8 : .55, heavy ? 6 : 4, heavy ? 12 : 9],
   }[weapon];
