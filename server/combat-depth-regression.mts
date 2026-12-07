@@ -173,7 +173,8 @@ reset();
 reset();
 {
   const m = mob('banditArcher', 520, 512), tgt = { x: 512, y: 512 }, r = rig(m, tgt, { range: 128 });
-  r.st.ready = false; r.run(1); assert(r.st.retreated >= 1, 'an archer closed on backs away even while its attack is cooling down');
+  r.st.ready = false; r.run(8); assert.equal(r.st.retreated,0,'archer holds its ground before shooting');
+  r.st.ready=true; r.step(); r.st.ready=false; r.run(48); assert(r.st.retreated>0 && r.st.retreated<=4,'one short backstep after the shot');
 }
 checked++;
 

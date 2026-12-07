@@ -117,3 +117,4 @@ James tests by hand; for every item with something visible, add a short numbered
 - Q11 follow-up: committed raids on Blood Night display a moon marker and time until nightfall in the forecast. Normal-night forecast text is unchanged.
 - Q1/Q8 verification: village-hooks ALL PASS, villager-talk ALL PASS, village-people passed, romance 57 checks passed. A lethal hit removed the civilian ID, wrote their name to the Chronicle and lowered happiness for a surviving sweetheart. No reduction in raid strength.
 - Q7 follow-up: completed recipe batches give the maker profession XP for output quantity times recipe tier. While a batch is active the same worker does not also earn timer XP. Level announcements use the existing level thresholds.
+- Q13 combat-depth now verifies holding ground before firing and one to four backsteps after firing. Passed, as did player-combat and combat-line. The full weapon and squad overhaul is not verified.
