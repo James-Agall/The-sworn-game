@@ -1049,6 +1049,23 @@ export function debugSetCrops(stage: number, tended: boolean, zoneId?: number) {
 }
 
 // Optional residential construction. Re-evaluate the painted area at dawn only.
+export function freeHomeLots(clan: number): Map<string,number> {
+  const counts=new Map<string,number>();
+  if(process.env.SWORN_HOME_LOTS!=="1") return counts;
+  const halls=townCentersOfClan(clan);
+  for(const z of zones.values()) {
+    if(z.kind!=="home" || z.clan!==clan || z.homePaused || z.siteNum!==undefined || z.ruralKey!==undefined) continue;
+    for(const i of z.tiles) {
+      const x=i%W(), y=Math.floor(i/W());
+      if((y+z.id)%4 || (x+z.id)%5 || x+3>=W() || y+1>=state.WORLD_TILES_Y || state.tiles[i]!==TileType.Empty || ownerAt(i)!==0 || constructionSites.has(x+","+y)) continue;
+      if(![0,1,2,3].every(dx=>{const j=tileIndex(x+dx,y+1);return z.tiles.has(j)&&(state.tiles[j]===TileType.Empty || state.tiles[j]===TileType.Road);})) continue;
+      let best:typeof halls[number]|undefined, d=Infinity;
+      for(const h of halls){const n=(h.x-x)**2+(h.y-y)**2;if(n<d){best=h;d=n;}}
+      if(best){const k=best.x+","+best.y;counts.set(k,(counts.get(k)??0)+1);}
+    }
+  }
+  return counts;
+}
 export function planHomeDawn() {
   if (process.env.SWORN_HOME_LOTS !== "1") return;
   const id = state.clan.id;

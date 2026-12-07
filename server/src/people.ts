@@ -13,6 +13,7 @@ import {
 } from "./constants.js";
 import { chargeRuns, colonists, hearths, players, respawnQueue, sites, state } from "./state.js";
 import { getBuildingLevel, inBounds, isNightNow, ownerAt, resourceKey, tileIndex, tileToPixelCenter } from "./tiles.js";
+import {freeHomeLots} from "./zones.js";
 import {setTile} from "./chunks.js";
 import {broadcastTileUpdate} from "./net.js";
 import { tileIndicesOfAny } from "./chunks.js";
@@ -192,7 +193,9 @@ export function peopleDawnForClan(force: { birth?: boolean; immigrant?: boolean;
 // One immigrant for the active clan in its least crowded settlement with a free bed (null: no room). `why` is told
 // after the arrival ("drawn by the harvest feast"). Festivals (festivals.ts) call it too.
 export function welcomeImmigrant(stats = settlementStats(), why = ""): Colonist | null {
-  const room = stats.filter((s) => s.used < s.cap).sort((x, y) => x.used / x.cap - y.used / y.cap)[0];
+  const lots=freeHomeLots(state.clan.id);
+  const capacity=(s:typeof stats[number])=>Math.min(s.tierCap,s.cap+(lots.get(s.tc.x+","+s.tc.y)??0));
+  const room = stats.filter(s=>s.used<capacity(s)).sort((x,y)=>x.used/capacity(x)-y.used/capacity(y))[0];
   if (!room) return null;
   const v = spawnVillager(room.tc, newPerson("immigrant"));
   const text = `${v.person!.name} arrives from afar${why ? `, ${why},` : ""} and settles in ${settlementLabel(room.tc)}`;
