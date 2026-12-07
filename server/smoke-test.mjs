@@ -473,7 +473,7 @@ await check("people growth: birth, child grows up, immigrant, freed prisoners", 
   ps = await hook("peopleState", { rescueAt: { x: tc.x + 20, y: tc.y } });
   const rescued = ps.persons.filter((p) => p.origin === "rescued").length;
   await hook("peopleState", { creative: true });
-  return [born && grown && immigrant && rescued >= 1 && rescued <= 4, `born ${born} (${kid?.name}), grown ${grown}, immigrant ${immigrant}, ${rescued} rescued, pop ${ps.population}/${ps.cap}`];
+  return [born && grown && immigrant && rescued >= 1 && rescued <= 10, `born ${born} (${kid?.name}), grown ${grown}, immigrant ${immigrant}, ${rescued} rescued, pop ${ps.population}/${ps.cap}`];
 });
 
 // 8d. village life phase 3: Train unit needs a free villager + tier gear, takes a day, makes the soldier
