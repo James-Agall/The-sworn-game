@@ -12,7 +12,7 @@ import { DAYS_PER_YEAR } from "@colony/shared/calendar";
 import { ORCHARD_YIELD_BY_AGE } from "@colony/shared/agri";
 import { calendarNow, calendarDayNow } from "./calendar.js";
 import { getBuildingLevel } from "./tiles.js";
-const orchardTrees = new Map<number,{planted:number,last:number}>();
+const orchardTrees = new Map<number,{planted:number,last:number,frostLoss?:boolean}>();
 const ORCHARD_RANGE_PER_LEVEL = 6, ORCHARD_BATCH = 4;
 import {makeWatchRoute} from './watchRoute.js';
 import { RARE_SEED, gardenGrade } from "@colony/shared/cooking";
@@ -137,8 +137,7 @@ export function bumpZones() {
 // NPC animal zones stay separate from every player's clan and use the existing paddock records.
 export function createTownAnimalZone(siteNum:number,name:string,list:number[]){
  const z=createZone(-siteNum,'animal');z.siteNum=siteNum;z.name=name;
- for(const i of list)if(!zoneOfTile.has(i)&&state.tiles[i]===TileType.Empty){z.tiles.add(i);
-    if(z.kind==="orchard" && (i%W()+Math.floor(i/W()))%2===0) orchardTrees.set(i,{planted:calendarDayNow(),last:-1});zoneOfTile.set(i,z.id);}
+ for(const i of list)if(!zoneOfTile.has(i)&&state.tiles[i]===TileType.Empty){z.tiles.add(i);zoneOfTile.set(i,z.id);}
  bump();return z;
 }
 export function createRuralAnimalZone(key:string,name:string,list:number[]){
@@ -197,6 +196,7 @@ export function addZoneTiles(z: ZoneRec, list: number[]): number {
     if (zoneOfTile.has(i) || !tileOk(z.kind, i, z.clan)) continue;
     zoneOfTile.set(i, z.id);
     z.tiles.add(i);
+    if(z.kind==="orchard" && (i%W()+Math.floor(i/W()))%2===0) orchardTrees.set(i,{planted:calendarDayNow(),last:-1});
     added++;
   }
   if(z.kind==='watch')z.patrol=makeWatchRoute(z.tiles);
@@ -317,6 +317,8 @@ export function resetCropWatering() {
 // The first day of winter: sown / growing crops outside a roofed room die back to tilled soil (a hero plot loses its
 // crop; ripe crops wait to be harvested). Returns how many died.
 export function frostCrops(): number {
+  // A quarter of exposed trees lose half their next harvest. The trunk survives.
+  for (const [i,t] of orchardTrees) if(roomAtIndex(i)===null && Math.random()<0.25) t.frostLoss=true;
   let n = 0;
   for (const [i, c] of crops) {
     if ((c.stage !== CropStage.Sown && c.stage !== CropStage.Growing) || roomAtIndex(i) !== null) continue;
@@ -662,7 +664,7 @@ export function updateZoneWorker(c: Colonist, dt: number, rate: number, filter: 
   const crop = crops.get(i);
   const z = zones.get(zoneOfTile.get(i) ?? -1);
   switch (job.kind) {
-    case "pick": {const t=orchardTrees.get(i)!;t.last=calendarDayNow();const age=Math.max(0,Math.min(ORCHARD_YIELD_BY_AGE.length-1,Math.floor((t.last-t.planted)/DAYS_PER_YEAR)));addPile(i,"fruit",Math.max(1,Math.round(ORCHARD_BATCH*ORCHARD_YIELD_BY_AGE[age])),clan);break;}
+    case "pick": {const t=orchardTrees.get(i)!;t.last=calendarDayNow();const age=Math.max(0,Math.min(ORCHARD_YIELD_BY_AGE.length-1,Math.floor((t.last-t.planted)/DAYS_PER_YEAR)));addPile(i,"fruit",Math.max(1,Math.round(ORCHARD_BATCH*ORCHARD_YIELD_BY_AGE[age]*(t.frostLoss?0.5:1))),clan);delete t.frostLoss;break;}
     case "till":
       crops.set(i, { stage: CropStage.Tilled, progress: 0, tended: false });
       break;
