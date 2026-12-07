@@ -87,7 +87,7 @@ import { villagerTokens } from "@colony/shared/villagerTalk";
 import type { BuildingType } from "@colony/shared/buildingTemplates";
 import { buildingTemplateById } from "./buildingTemplates.js";
 import { cropSeasonLabel, WINTER_COLD_REST_DECAY_MULT, WINTER_COLD_REST_GAIN_MULT, WINTER_WARM_ROOM_REST_MULT } from "@colony/shared/calendar";
-import {interiorWorkstation, ownInterior, sharedStockAccess, tryWorldChest,worldChestChoice,interiorFurnitureChoice, interiorInteract, interiorRestMult, tryEnterAtDoor } from "./interiors.js";
+import {atInteriorBed, interiorWorkstation, ownInterior, sharedStockAccess, tryWorldChest,worldChestChoice,interiorFurnitureChoice, interiorInteract, interiorRestMult, tryEnterAtDoor } from "./interiors.js";
 import { settlementTemplateById } from "./settlementTemplates.js";
 import { spawnMobAt } from "./creative.js";
 import { refreshGoalSnapshot } from "./goals.js";
@@ -1910,6 +1910,20 @@ function coldMult(p: Player): { gain: number; decay: number } {
 const FOOD_DECAY_PER_S = 100 / (1.5 * 375);
 const REST_DECAY_PER_S = 100 / 375;
 const REST_GAIN_PER_S = 1;
+const FIELD_REGEN_LIMIT = 0.70;
+function restingAtBed(p: Player): boolean {
+  if (p.interior) return atInteriorBed(p);
+  const tx = Math.floor(p.x / TILE_SIZE), ty = Math.floor(p.y / TILE_SIZE);
+  if (!inBounds(tx, ty)) return false;
+  const room = roomAtIndex(tileIndex(tx, ty));
+  if (room?.stats.role !== "bedroom" && room?.stats.role !== "infirmary") return false;
+  for (const [dx, dy] of [[0,0],[0,1],[0,-1],[1,0],[-1,0]]) {
+    if (!inBounds(tx+dx,ty+dy)) continue;
+    const i = tileIndex(tx+dx,ty+dy);
+    if (state.tiles[i] === TileType.Bed && roomAtIndex(i)?.id === room.id) return true;
+  }
+  return false;
+}
 const REGEN_FRAC_PER_S = 0.005;
 const HURT_CALM_TICKS = 8 * TICK_RATE;
 
@@ -2056,7 +2070,8 @@ function stepNeeds(p: Player, b: Busy) {
     const max = playerMaxHp(p);
     if (p.hp < max) {
       // Gap closure G1: resting in an infirmary heals faster still.
-      p.hp = Math.min(max, p.hp + max * REGEN_FRAC_PER_S * (b.resting ? 4 * heroInfirmaryHealMult(p.x, p.y) : 1));
+      const ceiling = b.resting && restingAtBed(p) ? max : max * FIELD_REGEN_LIMIT;
+      p.hp = Math.max(p.hp, Math.min(ceiling, p.hp + max * REGEN_FRAC_PER_S * (b.resting ? 4 * heroInfirmaryHealMult(p.x, p.y) : 1)));
       b.lastHp = p.hp;
     }
   }

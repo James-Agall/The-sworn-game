@@ -1969,3 +1969,4 @@ Q2 breeding: 1. House a fed adult pair at happiness 50 or above and watch for of
 Q3 orchard: 1. Place an Orchard Lodge and paint an orchard zone nearby. 2. Check alternating planting sites and summer/autumn fruit piles. 3. Save/load and confirm planting ages persist.
 
 Q4 church: 1. Check the build tooltip says 60 wood, 40 rock and 25 gold. 2. Try with 24 gold, then 25. 3. Confirm all three costs are deducted once on success.
+Q5. Get hurt, eat, wait eight seconds, and check healing stops at 70%. Rest at a bedroom bed and check healing continues. Move away above 70% and check health does not drop.

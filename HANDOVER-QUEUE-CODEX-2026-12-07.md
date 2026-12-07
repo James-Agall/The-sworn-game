@@ -84,3 +84,4 @@ James tests by hand; for every item with something visible, add a short numbered
 
 - Q3 partial. Reused orchard building ID for Lodge, redirected its farmhand through zone pick jobs, saved per-tree planting and harvest days, checkerboard planting, summer/autumn rows, age-scaled fruit and overlay. Assumed range six tiles per lodge level and base four fruit. Type checks passed before final overlay change. Frost impact, orchard-specific tests and end-to-end verification outstanding. No tag.
 - Q4 partial. Church cost shared by client label and server placement is 60 wood, 40 rock and 25 gold. Updated church fixture and debit assertions. No verified passing end-to-end run or completion tag.
+- Q5 partial. Field regeneration caps at 70%, preserves excess health and the calm timer. Resting at a bed in the same modular bedroom or infirmary, or near an owned interior bed, permits full regeneration. Server type-check exit 0. Gameplay tests outstanding.

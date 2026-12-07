@@ -1187,6 +1187,8 @@ export function ownInterior(p:Player):boolean{
  const I=p.interior;if(!I||p.dead||encounterKind(I.tile)||state.tiles[tileIndex(I.tx,I.ty)]!==I.tile)return false;
  const acc=accessFor(p,I.tx,I.ty,I.tile as TileType);return 'kind' in acc&&acc.kind==='own';
 }
+const SLEEP_PROPS = new Set(["bed", "bedFine"]);
+export function atInteriorBed(p: Player): boolean { return !!p.interior && INTERIOR_SLEEP_TEMPLATES.has(p.interior.templateId as InteriorTemplateId) && ownInteriorNear(p, SLEEP_PROPS); }
 export function sharedStockAccess(p:Player):boolean{return ownInteriorNear(p,new Set(['chest']));}
 export function interiorWorkstation(p:Player){
  const I=p.interior;
