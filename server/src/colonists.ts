@@ -676,7 +676,8 @@ export function spawnColonistForPost(
 ): Colonist {
   const isGuard = isGuardOrMilitiaKind(kind);
   const stationary = isStationaryMinerKind(kind) || kind === "farmhand";
-  const spawnTile = isStationaryWorkerKind(kind) ? { x: tx, y: ty } : findAdjacentWalkable(tx, ty) ?? { x: tx, y: ty };
+  const orchardist = kind === "farmhand" && state.tiles[tileIndex(tx,ty)] === TileType.Orchard;
+  const spawnTile = isStationaryWorkerKind(kind) && !orchardist ? { x: tx, y: ty } : findAdjacentWalkable(tx, ty) ?? { x: tx, y: ty };
   const center = tileToPixelCenter(spawnTile);
   const stats = isGuard ? guardStats(kind, castleLevel) : null;
   const maxHp = stats ? stats.maxHp : kind === "bishop" ? BISHOP_MAX_HP : CIVILIAN_MAX_HP;
@@ -2092,7 +2093,7 @@ export function updateColonist(c: Colonist, dt: number) {
   if (isCivilianKind(c.kind)) {
     // Deep mines: the miners of an infested mine flee to shelter by day too, until it is cleared.
     const night = isNightNow() || minerFlees(c);
-    const stationaryWorker = isStationaryWorkerKind(c.kind);
+    const stationaryWorker = isStationaryWorkerKind(c.kind) && !(c.kind === "farmhand" && state.tiles[tileIndex(c.postX,c.postY)] === TileType.Orchard);
     if (night && !c.sheltering) {
       c.sheltering = true;
       if (!stationaryWorker) {
