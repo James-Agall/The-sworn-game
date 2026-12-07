@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import { TileType } from "@colony/shared/protocol";
+import { buildCostText } from "@colony/shared/buildings";
+import { state } from "./src/state.js";
+import { placementCost, canAfford, spend } from "./src/construction.js";
+import { addZoneTiles, createZone, zonesForSave, restoreZones, frostCrops } from "./src/zones.js";
+import { draftEntries, chooseEdict, draftForSave, restoreDraft } from "./src/draft.js";
+import type { Player } from "./src/types.js";
+const w=32;
+Object.assign(state,{WORLD_TILES_X:w,WORLD_TILES_Y:w,worldWidth:w*32,worldHeight:w*32,tiles:new Uint8Array(w*w),biomes:new Uint8Array(w*w),siteGrounds:new Uint8Array(w*w)});
+const cost=placementCost(TileType.ChurchPost,TileType.Empty,8,8);
+assert.deepEqual(cost,{wood:60,rock:40,gold:25});
+assert.equal(buildCostText(TileType.ChurchPost),"60 wood + 40 rock + 25 gold");
+for(const k of ["wood","gold","rock"] as const){
+  Object.assign(state.stock,cost); state.stock[k]--; assert.equal(canAfford(cost),false);
+}
+Object.assign(state.stock,cost);assert.ok(canAfford(cost));spend(cost);
+assert.deepEqual([state.stock.wood,state.stock.rock,state.stock.gold],[0,0,0]);
+console.log("PASS church price, exact affordability and debit");
+restoreZones(undefined);
+const z=createZone(0,"orchard"),tiles=[66,67,68,98,99,100];
+assert.equal(addZoneTiles(z,tiles),6);
+assert.deepEqual(zonesForSave().orchardTrees.map(([i])=>i),[66,68,99]);
+const rng=Math.random;try{Math.random=()=>0;frostCrops();}finally{Math.random=rng;}
+const before=JSON.parse(JSON.stringify(zonesForSave()));assert.ok(before.orchardTrees.every(([,t]:[number,{frostLoss:boolean}])=>t.frostLoss));
+restoreZones(undefined);restoreZones(before);assert.deepEqual(zonesForSave().orchardTrees,before.orchardTrees);
+console.log("PASS orchard paint, checkerboard, frost and save round trip");
+process.env.SWORN_DAWN_DRAFT="1";restoreDraft([[0,4]]);
+const hero={clan:0,dead:false} as Player, choices=draftEntries(hero)[0].choices!;
+assert.equal(new Set(choices.map(q=>q.id)).size,3);
+assert.deepEqual(draftEntries({clan:1} as Player),[]);
+state.stock.grain=0;chooseEdict(hero,choices[0].id);assert.equal(draftForSave().length,1);
+state.stock.grain=5;state.stock.wood=0;chooseEdict(hero,"edict:8:1");assert.equal(state.stock.grain,5);
+chooseEdict(hero,choices[0].id);chooseEdict(hero,choices[0].id);
+assert.deepEqual([state.stock.grain,state.stock.wood,draftForSave().length],[0,14,0]);
+console.log("PASS edict cost, stale choice, clan isolation and replay prevention");

@@ -67,6 +67,7 @@ const serverEnvFor = (name) => ({
   ...HERO_RESPAWN, ...(SEASON_SUITES.has(name) ? {} : NO_SEASONS), ...(ROOM_SUITES.has(name) ? {} : LEGACY_BUILD), ...(TREE_SUITES.has(name) ? {} : UNLOCK), ...(SERVER_ENV[name] ?? {}),
 });
 const SERVER_ENV = {
+  "queue-buildings": { ...W80, ...INSTANT, COLONY_WORLD_SEED: "13" },
   "abbey-ward": INSTANT,
   "army-damage": { ...W80, ...INSTANT, ...LEGACY },
   "builders-farmers": W80,

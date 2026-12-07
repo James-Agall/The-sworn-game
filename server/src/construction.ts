@@ -325,7 +325,7 @@ export function resolvePigPasturePlacement(tx: number, ty: number) {
 
 export function resolveOrchardPlacement(tx: number, ty: number) {
   const upgraded = tryLevelUpInPlace(tx, ty, [TileType.Orchard]);
-  if (upgraded) return;
+  if (upgraded) { staffPost(tx, ty, "farmhand"); return; }
   setTile(tileIndex(tx, ty), TileType.Orchard);
   // Agriculture extras: a new orchard is a sapling (its age counts from today).
   noteOrchardPlanted(tx, ty);
@@ -1675,8 +1675,7 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
     }
   }
   if (t === TileType.Orchard) {
-    const fp = placedFootprint(tx, ty);
-    bonuses.push(fp.w > 1 ? `${fp.w}x${fp.h} orchard: x${footprintYieldMult(tx, ty)} produce per batch` : "Old 1x1 orchard: x1 produce (new orchards are 2x2, x4)");
+    bonuses.push(`${level} orchardist posts, ${level * 6}-tile picking radius. Summer plums and autumn apples go to the fruit stockpile.`);
   }
   if (t === TileType.BuildersGuild) bonuses.push(`${level} builder${level === 1 ? "" : "s"} (one per level)`);
   if (t === TileType.Stables) {
