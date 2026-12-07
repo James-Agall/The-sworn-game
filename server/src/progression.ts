@@ -243,7 +243,8 @@ export function updateWorkerXp() {
     if (!c.person || c.person.child || c.training || c.callUp || c.sheltering) continue;
     // Modular building phase 4: a free villager farming a growing zone trains the farmer skill.
     const prof = professionOf(c) ?? villagerJobProfession(c);
-    if (!prof || (c.state === "idle" && !(prof === "herder" && keeperHasAnimals(c)))) continue;
+    if (c.kind==="artisan" && stationJobs.has(c.id)) continue; // Recipe workers earn XP on completion.
+      if (!prof || (c.state === "idle" && !(prof === "herder" && keeperHasAnimals(c)))) continue;
     const xp = (c.person.xp ??= {});
     const before = levelForXp(xp[prof] ?? 0);
     xp[prof] = (xp[prof] ?? 0) + (prof === "herder" ? KEEPER_XP_PER_SECOND : 1);
@@ -318,6 +319,12 @@ export function updateStationWork(c: Colonist): boolean {
     // Output grade = the tier the station works at (a Blast furnace with a level-2 smelter makes Good blooms); a
     // good workshop room adds a grade (at most Fine).
     // Industry extras: lead glaze (gradeBonus); coins go to the treasury (produceItem).
+    const prof=professionOf(c);
+    if (prof && c.person) {
+      const xp=c.person.xp ??= {}, before=workerLevel(c);
+      xp[prof]=(xp[prof]??0)+job.recipe.amount*Math.max(job.recipe.workerLevel??1,job.recipe.stationLevel??1);
+      const after=workerLevel(c); if(after>before) broadcastEvent("build", c.person.name+" is now a level-"+after+" "+PROFESSION_LABEL[prof]);
+    }
     produceItem(job.recipe.output, job.recipe.amount + depositExtra(c), Math.min(3, effectiveTier(c) + room.grade + (job.recipe.gradeBonus ?? 0)));
   }
   return true;
