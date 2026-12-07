@@ -160,7 +160,7 @@ const portFree = (port) =>
   new Promise((resolve) => {
     const srv = net.createServer();
     srv.once("error", () => resolve(false));
-    srv.listen(port, () => srv.close(() => resolve(true)));
+    srv.listen(port, "0.0.0.0", () => srv.close(() => resolve(true)));
   });
 const portOpen = (port) =>
   new Promise((resolve) => {
@@ -182,6 +182,12 @@ async function allocBlock() {
 }
 
 function killGroup(proc) {
+  if (process.platform === "win32") {
+    if (proc?.pid && proc.exitCode === null && proc.signalCode === null) {
+      try { execFileSync("taskkill", ["/PID",String(proc.pid),"/T","/F"], {stdio:"ignore",windowsHide:true}); } catch {}
+    }
+    return;
+  }
   if (!proc || proc.exitCode !== null || proc.signalCode !== null) {
     // The leader may be gone while its group lives on; try the group anyway.
     if (proc?.pid) try { process.kill(-proc.pid, "SIGKILL"); } catch {}

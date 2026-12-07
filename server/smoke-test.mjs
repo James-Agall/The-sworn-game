@@ -2,7 +2,7 @@
 // independent check per system, run in sequence on that one world. Time is fast-forwarded with test hooks, never
 // waited for; checks assert on state. A check that throws FAILs on its own and the rest still run.
 // Exit code 0 only if every check passed.
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, openSync, rmSync } from "node:fs";
 import net from "node:net";
 import { tmpdir } from "node:os";
@@ -37,10 +37,14 @@ const server = spawn(process.execPath, [TSX, "src/index.ts"], {
   env: { ...process.env, PORT: String(PORT), COLONY_TEST_HOOKS: "1", COLONY_SAVE_DIR: saveDir, COLONY_UNLOCK_ALL: "1", COLONY_WORLD_SEED: process.env.SMOKE_SEED ?? "20261110" },
   // SMOKE_LOG=<file>: the server's stdout / stderr go there (debugging a failed run).
   stdio: process.env.SMOKE_LOG ? ["ignore", openSync(process.env.SMOKE_LOG, "w"), openSync(process.env.SMOKE_LOG, "a")] : "ignore",
-  detached: true,
+  windowsHide: true, detached: true,
 });
 const cleanup = () => {
-  try { process.kill(-server.pid, "SIGKILL"); } catch {}
+  try {
+    if(process.platform === "win32") {
+      if(server.exitCode === null && server.signalCode === null) execFileSync("taskkill",["/PID",String(server.pid),"/T","/F"],{stdio:"ignore",windowsHide:true});
+    } else process.kill(-server.pid, "SIGKILL");
+  } catch {}
   try { rmSync(saveDir, { recursive: true, force: true }); } catch {}
 };
 process.on("exit", cleanup);
