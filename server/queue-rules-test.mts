@@ -35,3 +35,19 @@ state.stock.grain=5;state.stock.wood=0;chooseEdict(hero,"edict:8:1");assert.equa
 chooseEdict(hero,choices[0].id);chooseEdict(hero,choices[0].id);
 assert.deepEqual([state.stock.grain,state.stock.wood],[0,14]); restoreDraft(draftForSave()); draftDawn(); assert.equal(draftEntries(hero).length,0); state.cycleTick*=2; draftDawn(); assert.equal(draftEntries(hero).length,1);
 console.log("PASS edict cost, stale choice, clan isolation and replay prevention");
+import { spawnVillager, newPerson } from "./src/colonists.js";
+import { addBond, ensureNamedVillagers, postVillageRequest, requestAskText } from "./src/village.js";
+import { rumourTopics } from "./src/rumours.js";
+const folk=["Ada","Bren","Cyra","Dale"].map(name=>spawnVillager({x:8,y:8},{...newPerson("start"),name}));
+ensureNamedVillagers();
+addBond(folk[0],folk[1],-100);
+folk[2].person!.village!.sweetheart=folk[3].id;
+for(const [index,kind,target] of [[0,"truce",1],[2,"protection",3]] as const){
+ const r=postVillageRequest(0,folk[index].id);
+ assert.ok(typeof r!=="string",String(r)); assert.equal(r.story?.kind,kind); assert.equal(r.story?.id,folk[target].id);
+ assert.ok(requestAskText(r).includes(folk[target].person!.name));
+}
+state.castleRuinCenter={x:24,y:16};state.castleCleared=false;
+assert.deepEqual(rumourTopics(8,8,0).find(t=>t.topic==="ruin")?.at,{x:24,y:16,r:3});
+state.castleCleared=true;assert.ok(!rumourTopics(8,8,0).some(t=>t.topic==="ruin"));
+console.log("PASS named truce, protection and uncleared castle rumour");
