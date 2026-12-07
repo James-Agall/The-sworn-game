@@ -1981,3 +1981,4 @@ Q12. Accept a truce delivery or sweetheart protection request. Complete it and i
 
 1. Q13: equip bow, shoot a moving enemy past a tree, then use Focus, Hold and Rally with followers. Listen for a heavy windup.
 2. Q7: visit the Carpenter and Mason, assign a worker, choose Make one and Keep one, reorder the rows, and inspect the nine tool icons.
+3. Q10: enable SWORN_HOME_LOTS=1 and paint a home zone near a road and wall. Check the exposure warning, pause and resume, and watch successive dawns. Upgrade a finished cottage manually.

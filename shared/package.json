@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./streetLine": "./src/streetLine.ts",
     ".": "./src/index.ts",
     "./combatRules": "./src/combatRules.ts",
     "./enemyCombat": "./src/enemyCombat.ts",

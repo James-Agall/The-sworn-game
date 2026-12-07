@@ -1,4 +1,4 @@
-import { handleSetTile } from "./construction.js";
+import { sendEvent,handleSetTile } from "./construction.js";
 // zones.ts: Modular building phase 3 (2026-11-09, shared/src/zones.ts): painted zones per clan, growing-zone crops,
 // loose goods (piles) and the zone jobs (till / sow / tend / harvest / haul) free villagers and idle Barn farmers do.
 //
@@ -14,10 +14,11 @@ import { calendarNow, calendarDayNow } from "./calendar.js";
 import { getBuildingLevel } from "./tiles.js";
 const orchardTrees = new Map<number,{planted:number,last:number,frostLoss?:boolean}>();
 const ORCHARD_RANGE_PER_LEVEL = 6, ORCHARD_BATCH = 4;
+import {streetLine} from "@colony/shared/streetLine";
 import {makeWatchRoute} from './watchRoute.js';
 import { RARE_SEED, gardenGrade } from "@colony/shared/cooking";
 import { QUALITY_GRADES } from "@colony/shared/progression";
-import { TileType } from "@colony/shared/protocol";
+import { TileType,isGateTile } from "@colony/shared/protocol";
 import {
   CROP_ITEM, CROP_RESOURCE, CROP_SOWN_FRACTION, CROPS, CropStage, isRareCrop, PILE_RESOURCES, RESOURCE_CATEGORY, STOCK_CATEGORIES, ZONE_EDIT_MAX_TILES,
   STOCKPILE_CAPACITY_PER_TILE, STOCKPILE_POT_BONUS_MAX, STOCKPILE_POT_BONUS_PER_POT, STOCKPILE_STOREROOM_CAPACITY_MULT, stockWeight,
@@ -230,6 +231,7 @@ export function handleZoneEdit(player: Player, m: Record<string, unknown>) {
         z = createZone(clan, kind, crop);
       }
       addZoneTiles(z, list);
+      if(z.kind==="home" && process.env.SWORN_HOME_LOTS==="1" && list.some(i=>homeExposed(i)))sendEvent(player,"build","Some home lots are outside a protective wall. Residents may still build there.");
       if (z.tiles.size === 0) zones.delete(z.id);
       break;
     }
@@ -1049,6 +1051,40 @@ export function debugSetCrops(stage: number, tended: boolean, zoneId?: number) {
 }
 
 // Optional residential construction. Re-evaluate the painted area at dawn only.
+// Stagger four-tile terraces and turn their lanes by row. Only painted, buildable ground is eligible.
+// A missing cardinal wall within a residential block is a warning, never a build veto.
+export function homeExposed(i:number){
+ const x=i%W(),y=Math.floor(i/W());
+ return [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>{
+  for(let d=1;d<=24 && inBounds(x+d*dx,y+d*dy);d++){
+   const t=state.tiles[tileIndex(x+d*dx,y+d*dy)];
+   if(t===TileType.Wall || t===TileType.StoneWall || t===TileType.Rampart || isGateTile(t))return false;
+  }return true;
+ });
+}
+export function homeLane(z:ZoneRec,i:number):number[]|undefined{
+ if(reserved.has(i))return;const x=i%W(),y=Math.floor(i/W()),row=Math.floor((y+z.id)/5);
+ if ((y+z.id)%5!==0 || (x+z.id+row*2)%6!==0)return;
+ const offsets:number[][]=[];streetLine(row%2?[1,0]:[0,1],row%2?[1,3]:[3,1],(x,y)=>offsets.push([x,y]));
+ const lane:number[]=[];
+ for(const [dx,dy] of offsets){if(!inBounds(x+dx,y+dy))return;const j=tileIndex(x+dx,y+dy);
+ if(reserved.has(j)||!z.tiles.has(j)||ownerAt(j)!==0||isForeignClanTile(x+dx,y+dy,z.clan)||![TileType.Empty,TileType.Road].includes(state.tiles[j]))return;lane.push(j);}
+ return lane;
+}
+// Find the next tile of a short connector after the cottage and lane are complete.
+export function nextHomeRoad(z:ZoneRec,lane:number[]):number|undefined {
+ const queue=[...lane],seen=new Set(queue),first=new Map<number,number>();
+ for(let h=0;h<queue.length && h<256;h++){
+  const i=queue[h],x=i%W(),y=Math.floor(i/W());
+  for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]]){
+   if(!inBounds(x+dx,y+dy))continue;const j=tileIndex(x+dx,y+dy);
+   if(seen.has(j)||reserved.has(j)||ownerAt(j)!==0||isForeignClanTile(x+dx,y+dy,z.clan))continue;seen.add(j);
+   if(state.tiles[j]===TileType.Road && !z.tiles.has(j))return first.get(i);
+   if(!z.tiles.has(j)||state.tiles[j]!==TileType.Empty && state.tiles[j]!==TileType.Road || homeLane(z,j) || constructionSites.has((x+dx)+","+(y+dy)))continue;
+   const start=first.get(i)??(state.tiles[j]===TileType.Empty?j:undefined);if(start!==undefined)first.set(j,start);queue.push(j);
+  }
+ }
+}
 export function freeHomeLots(clan: number): Map<string,number> {
   const counts=new Map<string,number>();
   if(process.env.SWORN_HOME_LOTS!=="1") return counts;
@@ -1057,8 +1093,8 @@ export function freeHomeLots(clan: number): Map<string,number> {
     if(z.kind!=="home" || z.clan!==clan || z.homePaused || z.siteNum!==undefined || z.ruralKey!==undefined) continue;
     for(const i of z.tiles) {
       const x=i%W(), y=Math.floor(i/W());
-      if((y+z.id)%4 || (x+z.id)%5 || x+3>=W() || y+1>=state.WORLD_TILES_Y || state.tiles[i]!==TileType.Empty || ownerAt(i)!==0 || constructionSites.has(x+","+y)) continue;
-      if(![0,1,2,3].every(dx=>{const j=tileIndex(x+dx,y+1);return z.tiles.has(j)&&(state.tiles[j]===TileType.Empty || state.tiles[j]===TileType.Road);})) continue;
+      if(!homeLane(z,i) || state.tiles[i]!==TileType.Empty || ownerAt(i)!==0 || constructionSites.has(x+","+y)) continue;
+
       let best:typeof halls[number]|undefined, d=Infinity;
       for(const h of halls){const n=(h.x-x)**2+(h.y-y)**2;if(n<d){best=h;d=n;}}
       if(best){const k=best.x+","+best.y;counts.set(k,(counts.get(k)??0)+1);}
@@ -1076,11 +1112,11 @@ export function planHomeDawn() {
     if (z.homePaused || z.kind !== "home" || z.clan !== id || z.siteNum !== undefined || z.ruralKey !== undefined) continue;
     for (const i of z.tiles) {
       const x=i%W(), y=Math.floor(i/W());
-      if ((y+z.id)%4 !== 0 || (x+z.id)%5 !== 0 || x+3>=W() || y+1>=state.WORLD_TILES_Y) continue;
-      const lane=[0,1,2,3].map(dx=>tileIndex(x+dx,y+1));
+      const lane=homeLane(z,i);if(!lane || ownerAt(i)!==0 || isForeignClanTile(x,y,id)) continue;
+
       if (!lane.every(j=>z.tiles.has(j) && (state.tiles[j]===TileType.Empty || state.tiles[j]===TileType.Road))) continue;
       if (state.tiles[i]===TileType.House || state.tiles[i]===TileType.BigHouse || state.tiles[i]===TileType.HouseLevel2) {
-        const j=lane.find(j=>state.tiles[j]===TileType.Empty);
+        const j=lane.find(j=>state.tiles[j]===TileType.Empty)??nextHomeRoad(z,lane);
         if(j===undefined) continue;
         handleSetTile(hero,j%W(),Math.floor(j/W()),TileType.Road,true);return;
       }
