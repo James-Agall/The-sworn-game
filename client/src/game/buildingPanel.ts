@@ -94,6 +94,7 @@ export function createBuildingPanel(game: BuildingPanelContext) {
   const bpRoomEl = document.createElement("div");
   bpRoomEl.style.cssText = "display: none; margin-top: 8px; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 6px;";
   bpBonusesEl.before(bpRoomEl);
+  const ordersEl=document.createElement("ul");bpBonusesEl.after(ordersEl);let lastOrders="";
   const ROOM_STAT_TIPS: Record<string, string> = {
     Size: "Tiles for its role (a bedroom wants 6 per bed, a kitchen / workshop 12, a hall 30)",
     Beauty: "Furniture (rugs, statues, lamps), wood / stone floors; bare ground is ugly",
@@ -706,9 +707,18 @@ export function createBuildingPanel(game: BuildingPanelContext) {
       ...items.map((text) => {
         const li = document.createElement("li");
         li.textContent = text;
+        const xp=text.match(/\((\d+) XP, (\d+) to next\)/);if(xp){const bar=document.createElement("progress");bar.value=Number(xp[1]);bar.max=bar.value+Number(xp[2]);bar.setAttribute("aria-label","Profession experience");li.append(bar);}
         return li;
       })
     );
+    const sig=JSON.stringify([infoTile?.tx,infoTile?.ty,info.stationOrders]);
+    if(lastOrders!==sig){lastOrders=sig;ordersEl.replaceChildren();for(const order of info.stationOrders??[]){
+      const row=document.createElement("li"),mode=document.createElement("select"),qty=document.createElement("input");
+      row.append(order.label+" · "+order.status+" ");for(const opt of ["auto","make","keep"] as const){mode.add(new Option(opt,opt,false,opt===order.mode));}
+      qty.type="number";qty.min="0";qty.max="999";qty.value=String(order.amount);qty.style.width="4em";
+      const apply=(first:boolean)=>{if(infoTile){sendMessage({type:"setStationOrder",tx:infoTile.tx,ty:infoTile.ty,recipeId:order.recipeId,mode:mode.value as typeof order.mode,amount:Number(qty.value),first});requestBuildingInfo();}};
+      const save=document.createElement("button"),up=document.createElement("button");save.textContent="Set";up.textContent="Move first";save.onclick=()=>apply(false);up.onclick=()=>apply(true);row.append(mode,qty,save,up);ordersEl.append(row);}
+    }
     bpUpgradeRowEl.hidden = info.upgrade === null;
     if (info.upgrade) {
       bpUpgradeBtn.disabled = !info.upgrade.enabled;

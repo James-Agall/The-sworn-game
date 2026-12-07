@@ -259,6 +259,8 @@ export enum TileType {
   BanditHall = 188,
   CaveCliff = 189,
   CityWatch = 190,
+  CarpentersShop = 191,
+  MasonsYard = 192,
 
 }
 
@@ -438,7 +440,7 @@ export function isSolidTile(tile: TileType): boolean {
     tile === TileType.Dairy ||
     tile === TileType.Cellar ||
     tile === TileType.Foundry ||
-    tile === TileType.StampMill ||
+    tile === TileType.CarpentersShop || tile === TileType.MasonsYard || tile === TileType.StampMill ||
     tile === TileType.Limestone ||
     tile === TileType.GoldOre ||
     tile === TileType.LimeQuarry ||
@@ -1136,6 +1138,7 @@ export interface GoalSnapshot {
 }
 
 export interface AttackEffect {
+  heroImpact?:{id:string;damage:number};
   fromX: number;
   fromY: number;
   toX: number;
@@ -1273,7 +1276,9 @@ export interface RoomInfo {
   // Furniture / stations inside, e.g. "2 Bed, 1 Lamp".
   contents: string;
 }
+export interface StationOrder {recipeId:string;mode:"auto"|"make"|"keep";amount:number}
 export interface BuildingInfo {
+  stationOrders?: (StationOrder & {label:string;status:string})[];
   watch?:import('./watch.js').WatchInfo;
   name: string;
   tile: TileType;
@@ -1448,8 +1453,8 @@ export type ClientMessage =
   // rename / setCrop / setFilters / delete: one zone. Tiles within ZONE_EDIT_RANGE_TILES of the hero or an own Town
   // Center, at most ZONE_EDIT_MAX_TILES per message.
   | {
-      type: "zoneEdit"; op: "paint" | "erase" | "rename" | "setCrop" | "setFilters" | "delete"; zoneId?: number; kind?: ZoneKind;
-      tiles?: number[]; name?: string; crop?: CropId; filters?: StockCategory[];
+      type: "zoneEdit"; op: "paint" | "erase" | "rename" | "pauseHousing" | "setCrop" | "setFilters" | "delete"; zoneId?: number; kind?: ZoneKind;
+      tiles?: number[]; name?: string; homePaused?: boolean; crop?: CropId; filters?: StockCategory[];
     }
   // Modular building phase 4 (shared/src/work.ts): the Work tab. workTab asks for the table (answered with a
   // workTab message); workSet sets one work type for these people (a cell, or a column's "all"): 0 = off, 1-4 in
@@ -1588,6 +1593,7 @@ export type ClientMessage =
   // World streaming phase 5: the player has read the chronicle up to this entry id.
   | { type: "chronicleSeen"; id: number }
   // Progression tree: craft one hand recipe (PROGRESSION.recipes, station "hand") from the stock.
+  | ({type:"setStationOrder";tx:number;ty:number;first?:boolean} & StationOrder)
   | { type: "craftItem"; recipe: string }
   | { type: "heroCraft"; recipe?: string }
   | { type: "stockWithdraw"; good: string; amount: number }
@@ -1752,6 +1758,7 @@ export type ServerMessage =
       calendar?: CalendarSnapshot;
       // Dusk raid forecast (shared/src/raidForecast.ts): the committed raid, absent when none is pending.
       raidForecast?: RaidForecast;
+      bloodTheme?:string;bloodBanner?:string;
       // Difficulty scaling (shared/src/threat.ts): the clan's threat level and why (omitted by older servers).
       threat?: ThreatSnapshot;
       // Winter (shared/src/winter.ts): the clan's fuel, cold homes and clothes (seasons on only).

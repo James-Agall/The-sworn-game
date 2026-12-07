@@ -75,7 +75,7 @@ import {
   CAPTAIN_SCOUT_RANGE_TILES, NAMED_ROLE_PLACE, ROLE_FAVOUR_NEEDED, ROLE_PERKS, ROLE_QUESTS, ROLE_REMEMBERS, SMITH_FAVOUR_TOOLS,
   TRADER_FAVOUR_GOODS, nameFor as sharedNameFor, nameHash, namedRoleName, type NamedRole, type QuestRole,
 } from "@colony/shared/namedRoles";
-import { addItem, bronzeToolMult, produceItem, gatesOpen, itemCount, professionOf, recipeReady, stationIdleReason, takeItem, workerLevel } from "./progression.js";
+import { tradeToolSpeed,missingTradeTool,addItem, bronzeToolMult, produceItem, gatesOpen, itemCount, professionOf, recipeReady, stationIdleReason, takeItem, workerLevel } from "./progression.js";
 import { equipEvent, forgeCost, forgedTier, forgeItems, heroProfileOf, playerMaxHp, recomputeHeroProfile, refuseGear } from "./heroes.js";
 import {
   bringKinHome, cachedFamilySnapshot, childrenOf, courtable, familyOf, familySnapshot, heroTaken, kinBond, kinRelation, marry, partWays, resetFamilyCache,
@@ -87,7 +87,7 @@ import { villagerTokens } from "@colony/shared/villagerTalk";
 import type { BuildingType } from "@colony/shared/buildingTemplates";
 import { buildingTemplateById } from "./buildingTemplates.js";
 import { cropSeasonLabel, WINTER_COLD_REST_DECAY_MULT, WINTER_COLD_REST_GAIN_MULT, WINTER_WARM_ROOM_REST_MULT } from "@colony/shared/calendar";
-import {interiorWorkstation, ownInterior, sharedStockAccess, tryWorldChest,worldChestChoice,interiorFurnitureChoice, interiorInteract, interiorRestMult, tryEnterAtDoor } from "./interiors.js";
+import {atInteriorBed, interiorWorkstation, ownInterior, sharedStockAccess, tryWorldChest,worldChestChoice,interiorFurnitureChoice, interiorInteract, interiorRestMult, tryEnterAtDoor } from "./interiors.js";
 import { settlementTemplateById } from "./settlementTemplates.js";
 import { spawnMobAt } from "./creative.js";
 import { refreshGoalSnapshot } from "./goals.js";
@@ -598,7 +598,7 @@ function renderTalk(p: Player, t: Talk, nodeId: string, prefix = "") {
       extra.push({ label: `Rest at the inn (${INN_REST_GOLD} gold).`, action: "innRest", disabled: actionBlock(p, t, "innRest") || undefined });
     }
     // Worker shops (shops.ts): a settlement worker opens their own store.
-    if (shopTradeOf(t)) extra.push({ label: "Let me see your wares.", action: "shop" });
+    if (tier !== "hostile" && shopTradeOf(t)) extra.push({ label: "Let me see your wares.", action: "shop" });
     if (extra.length) t.choices.splice(t.choices.length - 1, 0, ...extra);
   }
   // Village people: a named villager of yours greets you by its opinion (or turns away) and has gifts / requests.
@@ -1910,6 +1910,20 @@ function coldMult(p: Player): { gain: number; decay: number } {
 const FOOD_DECAY_PER_S = 100 / (1.5 * 375);
 const REST_DECAY_PER_S = 100 / 375;
 const REST_GAIN_PER_S = 1;
+const FIELD_REGEN_LIMIT = 0.70;
+function restingAtBed(p: Player): boolean {
+  if (p.interior) return atInteriorBed(p);
+  const tx = Math.floor(p.x / TILE_SIZE), ty = Math.floor(p.y / TILE_SIZE);
+  if (!inBounds(tx, ty)) return false;
+  const room = roomAtIndex(tileIndex(tx, ty));
+  if (room?.stats.role !== "bedroom" && room?.stats.role !== "infirmary") return false;
+  for (const [dx, dy] of [[0,0],[0,1],[0,-1],[1,0],[-1,0]]) {
+    if (!inBounds(tx+dx,ty+dy)) continue;
+    const i = tileIndex(tx+dx,ty+dy);
+    if (state.tiles[i] === TileType.Bed && roomAtIndex(i)?.id === room.id) return true;
+  }
+  return false;
+}
 const REGEN_FRAC_PER_S = 0.005;
 const HURT_CALM_TICKS = 8 * TICK_RATE;
 
@@ -1965,7 +1979,7 @@ function stepGather(p: Player, b: Busy, g: GatherJob) {
   const def = GATHER[g.kind];
   const life = lifeOf(p);
   // Industry extras: bronze tools in the stores (felling, quarrying, mining).
-  const bronze = g.kind === "chop" || g.kind === "quarry" || g.kind === "mine" ? bronzeToolMult("hero") : 1;
+  const bronze = g.kind === "chop" || g.kind === "quarry" || g.kind === "mine" ? bronzeToolMult(g.kind==="chop"?"woodcutter":"miner") : 1;
   g.left -= skillSpeed(skillLevel(life, def.skill)) * energySpeed(life) * heroColdWorkMult(p) * bronze;
   if (g.left > 0) return;
   // Felling (2026-11-19): a chop gives no wood; the tree falls after treeAt().chops chops and pays out then.
@@ -2008,7 +2022,7 @@ function stepWork(p: Player, b: Busy, w: WorkJob) {
   if(!w.job) { b.work=undefined; return; }
   const life=lifeOf(p), tier=Math.min(skillLevel(life,w.skill),Math.max(1,getBuildingLevel(w.tx,w.ty)));
   // Layered mines: bad air and bronze tools pace the hero's digging like the miners'.
-  w.job.left-=skillSpeed(tier)*energySpeed(life)*heroColdWorkMult(p)*(w.job.recipe.mineLayer?mineHeroDigSpeed(w.tx,w.ty,p):1);
+  w.job.left-=Math.min(1.6,skillSpeed(tier)+tradeToolSpeed(st.tile))*energySpeed(life)*heroColdWorkMult(p)*(w.job.recipe.mineLayer?mineHeroDigSpeed(w.tx,w.ty,p):1);
   if(w.job.left>0)return;
   const r=w.job.recipe,why=personalRecipeBlock(p,r,st);
   b.work=undefined;
@@ -2056,7 +2070,8 @@ function stepNeeds(p: Player, b: Busy) {
     const max = playerMaxHp(p);
     if (p.hp < max) {
       // Gap closure G1: resting in an infirmary heals faster still.
-      p.hp = Math.min(max, p.hp + max * REGEN_FRAC_PER_S * (b.resting ? 4 * heroInfirmaryHealMult(p.x, p.y) : 1));
+      const ceiling = b.resting && restingAtBed(p) ? max : max * FIELD_REGEN_LIMIT;
+      p.hp = Math.max(p.hp, Math.min(ceiling, p.hp + max * REGEN_FRAC_PER_S * (b.resting ? 4 * heroInfirmaryHealMult(p.x, p.y) : 1)));
       b.lastHp = p.hp;
     }
   }
@@ -2224,6 +2239,7 @@ export function playerStationRecipes(tile:TileType):PersonalRecipe[] {
  return rows;
 }
 function personalRecipeBlock(p:Player,r:PersonalRecipe,st:{tx:number;ty:number;tile:TileType}):string {
+ const missing=missingTradeTool(st.tile);if(missing)return "Needs "+PROGRESSION.items[missing].label+" in store";
  if((r.questGear||r.adventureGear)&&heroProfileOf(p).inventory.length>=40)return "Your equipment inventory is full; no materials have been taken";
  if(r.tier && getBuildingLevel(st.tx,st.ty)<r.tier)return `Upgrade the blacksmith to level ${r.tier}`;
  if(r.stationLevel && getBuildingLevel(st.tx,st.ty)<r.stationLevel)return `Upgrade the station to level ${r.stationLevel}`;

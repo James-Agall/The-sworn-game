@@ -59,7 +59,7 @@ import { broadcastEvent } from "./net.js";
 import { clanById, clanIdAt, clanIdAtIndex, clanTownCenters, enterClan, inClan, resetClan, townCentersOfClan, withClan } from "./clans.js";
 import { mineBatch, minerFlees, mineWorkMult } from "./mines.js";
 import { aleHappinessBonus, drinkAle, eatPreservedFood, foodSickness, orchardYieldMult, sicknessPenalty } from "./agri.js";
-import { addItem, depositBonus, depositExtra, eatFoodItems, foodHappinessBonus, tablewareHappinessBonus, updateStationWork, workSpeed } from "./progression.js";
+import { missingTradeTool,addItem, depositBonus, depositExtra, eatFoodItems, foodHappinessBonus, tablewareHappinessBonus, updateStationWork, workSpeed } from "./progression.js";
 import { stationRecipes } from "@colony/shared/progression";
 import { FOOD_LOW_DAYS, foodDays, type FoodSnapshot } from "@colony/shared/food";
 import { PASTURE_YIELDS } from "@colony/shared/buildings";
@@ -676,7 +676,8 @@ export function spawnColonistForPost(
 ): Colonist {
   const isGuard = isGuardOrMilitiaKind(kind);
   const stationary = isStationaryMinerKind(kind) || kind === "farmhand";
-  const spawnTile = isStationaryWorkerKind(kind) ? { x: tx, y: ty } : findAdjacentWalkable(tx, ty) ?? { x: tx, y: ty };
+  const orchardist = kind === "farmhand" && state.tiles[tileIndex(tx,ty)] === TileType.Orchard;
+  const spawnTile = isStationaryWorkerKind(kind) && !orchardist ? { x: tx, y: ty } : findAdjacentWalkable(tx, ty) ?? { x: tx, y: ty };
   const center = tileToPixelCenter(spawnTile);
   const stats = isGuard ? guardStats(kind, castleLevel) : null;
   const maxHp = stats ? stats.maxHp : kind === "bishop" ? BISHOP_MAX_HP : CIVILIAN_MAX_HP;
@@ -2092,7 +2093,7 @@ export function updateColonist(c: Colonist, dt: number) {
   if (isCivilianKind(c.kind)) {
     // Deep mines: the miners of an infested mine flee to shelter by day too, until it is cleared.
     const night = isNightNow() || minerFlees(c);
-    const stationaryWorker = isStationaryWorkerKind(c.kind);
+    const stationaryWorker = isStationaryWorkerKind(c.kind) && !(c.kind === "farmhand" && state.tiles[tileIndex(c.postX,c.postY)] === TileType.Orchard);
     if (night && !c.sheltering) {
       c.sheltering = true;
       if (!stationaryWorker) {
@@ -2132,6 +2133,7 @@ export function updateColonist(c: Colonist, dt: number) {
     }
   }
 
+  if(c.postX>=0 && c.postY>=0 && isCivilianKind(c.kind) && missingTradeTool(state.tiles[tileIndex(c.postX,c.postY)] as TileType)){c.state="idle";return;}
   switch (c.kind) {
     case "lumberjack":
       updateGathererColonist(c, dt);
@@ -2142,6 +2144,7 @@ export function updateColonist(c: Colonist, dt: number) {
       break;
     case "farmhand":
       if (isAnimalHouseTile(state.tiles[tileIndex(c.postX, c.postY)] as TileType)) updateAnimalKeeper(c);
+      else if(state.tiles[tileIndex(c.postX,c.postY)]===TileType.Orchard) updateZoneWorker(c,dt,workSpeed(c),{orchard:true,farm:false,haul:false});
       else updateFarmhand(c);
       break;
     case "artisan":

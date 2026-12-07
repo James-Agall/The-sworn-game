@@ -2,7 +2,7 @@ import {loadSpecialArt,specialTexture,specialScale,specialAnchor} from './specia
 import { setupStorePanel } from "./storePanel";
 import {setupPartyUi} from './party';
 import { ROLE_RULES } from "@colony/shared/enemyCombat";
-import { setupPlayerCombat, combatPose, drawPlayerCombat, drawDuelCue, combatFx } from "./playerCombat";
+import { heroImpact, setupPlayerCombat, combatPose, drawPlayerCombat, drawDuelCue, combatFx } from "./playerCombat";
 import { createVillageMarks } from "./game/villageMarks";
 import {ChunkInbox} from './chunkInbox';
 import {SceneryIndex,staticDepth,groundDepth,orderUnit,createHiddenHeroOutline} from './sceneDepth';
@@ -49,7 +49,7 @@ import { setupZones } from "./zones";
 import { setupBlueprints } from "./blueprints";
 import { BLUEPRINT_TOOL } from "@colony/shared/buildingTemplates";
 import {
-  ZONE_KIND_COLOR, ZONE_TOOL_WATCH, ZONE_TOOL_ANIMAL, ZONE_TOOL_ERASE, ZONE_TOOL_HEMP, ZONE_TOOL_HOME, ZONE_TOOL_STOCKPILE, ZONE_TOOL_WHEAT, isZoneTool,
+  ZONE_KIND_COLOR, ZONE_TOOL_ORCHARD, ZONE_TOOL_WATCH, ZONE_TOOL_ANIMAL, ZONE_TOOL_ERASE, ZONE_TOOL_HEMP, ZONE_TOOL_HOME, ZONE_TOOL_STOCKPILE, ZONE_TOOL_WHEAT, isZoneTool,
   type ZoneKind, RESOURCE_CATEGORY,
 } from "@colony/shared/zones";
 import {
@@ -181,6 +181,7 @@ const adventurePrefs = readAdventurePrefs(location.search, (key) => {
 
 
 async function main() {
+  let bloodBannerId:string|undefined;
   const app = new Application();
   await app.init({ background: "#1a1a1a", resizeTo: window });
   const perf = initPerfOverlay(app);
@@ -3261,6 +3262,14 @@ async function main() {
   }
 
   function spawnEffect(e: AttackEffect) {
+    if(e.heroImpact){
+      spawnImpactSpark(e.toX,e.toY-8,0xf0cc88);
+      if(e.heroImpact.id===myId)heroImpact({x:e.fromX,y:e.fromY},{x:e.toX,y:e.toY});
+      const label=new Text({text:String(e.heroImpact.damage),style:{fontSize:12,fill:0xffefcb,stroke:{color:0x302019,width:2}}});
+      label.position.set(e.toX,e.toY-22);label.zIndex=1e7;worldLayer.addChild(label);
+      window.setTimeout(()=>label.destroy(),350);
+      if(!e.melee){sound.play("sword_hit",{x:e.toX,y:e.toY});return;}
+    }
     if (e.spell) {
       spawnSpellEffect(e as AttackEffect & { spell: SpellId });
       return;
@@ -3993,7 +4002,7 @@ async function main() {
       refreshFood(message.foodDays);
       refreshWinter(message.winter);
       refreshAgri(message.agri);
-      refreshRaidForecast(message.raidForecast);
+      bloodBannerId=message.bloodBanner;refreshRaidForecast(message.raidForecast,message.isNight?message.bloodTheme:undefined);
       refreshThreat(message.threat);
       sundialEl.classList.toggle("night", message.isNight);
       sundialHandEl.setAttribute("transform", `rotate(${message.cycleProgress * 360})`);
@@ -4404,7 +4413,7 @@ async function main() {
     useInterior:()=>interiorRef.ui?.useHighlighted()??false,
   });
   heroToolsRef.ui = heroTools;
-  combatControls=setupPlayerCombat({send:sendMessage,swing:()=>sound.play("sword_swing"),shield:()=>heroSheetApi.heroProfile?.equipment.offhand?.kind==="shield",context:()=>{
+  combatControls=setupPlayerCombat({armed:()=>!!heroSheetApi.heroProfile?.equipment.weapon,send:sendMessage,swing:()=>sound.play("sword_swing"),shield:()=>heroSheetApi.heroProfile?.equipment.offhand?.kind==="shield",context:()=>{
     const me=latestPlayersForSpells.find(p=>p.id===myId),inside=!!interiorRef.ui?.active();
     const menu=document.getElementById("main-menu"),talk=document.getElementById("hl-dialogue");
     return{me,inside,enabled:!!me&&!me.dead&&!strategyCam.inStrategy&&!timeControlsApi.currentPaused&&heroModal.hidden&&!!menu?.hidden&&(talk?.hidden??true)&&(document.getElementById('party-panel')?.hidden??true)&&!spellBarApi.spellAim&&(inside||(buildPanel.classList.contains("collapsed")||currentTool===TOOL_NONE)&&selectedIds.size===0&&(heroToolsRef.ui?.combatReady()??true))};
@@ -4414,8 +4423,18 @@ async function main() {
     combatControls?.update();combatCues.clear();if(interiorRef.ui?.active()||strategyCam.inStrategy)return;
     for(const p of latestPlayersForSpells)if(!p.dead&&!p.inside){drawPlayerCombat(combatCues,p,p.combat,p.id===myId);
       if(p.stamina&&p.id===myId){const f=Math.max(0,Math.min(1,p.stamina.cur/p.stamina.max));combatCues.rect(p.x-14,p.y+14,28,3).fill({color:0x000000,alpha:.5});combatCues.rect(p.x-14,p.y+14,28*f,3).fill({color:p.stamina.exhausted?0xc4503c:0xe0b43c,alpha:.9});}}
-    for(const m of latestMobs){if(m.duel)drawDuelCue(combatCues,m.duel,0,m.id);if(m.kind==='darkShaman')combatCues.circle(m.x,m.y,ROLE_RULES.caller.buffRangePx).stroke({width:1,color:0x9a6bd1,alpha:.28});}
+    for(const m of latestMobs){if(m.id===bloodBannerId){combatCues.moveTo(m.x-4,m.y-8).lineTo(m.x-4,m.y-37).stroke({width:2,color:0xc69a61});combatCues.poly([m.x-4,m.y-37,m.x+10,m.y-34,m.x-4,m.y-29]).fill(0xba3038);}
+      if(m.duel)drawDuelCue(combatCues,m.duel,0,m.id,()=>sound.play("sword_swing",{x:m.x,y:m.y}));if(m.kind==='darkShaman')combatCues.circle(m.x,m.y,ROLE_RULES.caller.buffRangePx).stroke({width:1,color:0x9a6bd1,alpha:.28});}
   });
+  const commands=document.createElement("div");commands.id="squad-hotbar";commands.style.cssText="position:fixed;bottom:66px;left:50%;transform:translateX(-50%);z-index:16";document.body.append(commands);
+  for(const name of ["Focus","Hold","Rally"] as const){const b=document.createElement("button");b.textContent=name;b.onclick=()=>{
+    const me=latestPlayersForSpells.find(p=>p.id===myId);if(!me||me.dead||me.inside)return;
+    const unitIds=latestColonists.filter(c=>c.follow===myId).map(c=>c.id);if(!unitIds.length)return;
+    const target=name==="Focus"?latestMobs.filter(m=>m.hp>0&&!m.kind.startsWith("town") && Math.hypot(m.x-me.x,m.y-me.y)<240).sort((a,b)=>Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y))[0]:undefined;
+    if(name==="Focus"&&!target)return;
+    sendMessage({type:"regimentOrder",unitIds,order:target?{kind:"attack",targetId:target.id}:name==="Rally"?{kind:"move",x:me.x,y:me.y}:{kind:"hold"}});
+  };commands.append(b);}
+  let nextSquadCheck=0;app.ticker.add(()=>{const now=performance.now();if(now<nextSquadCheck)return;nextSquadCheck=now+250;commands.hidden=strategyCam.active||!!interiorRef.ui?.active()||!myId||!latestColonists.some(c=>c.follow===myId);});
   function partyCommand(cmd: "followMe" | "hold" | "shape") {
     if (!partyCommandsOn() || !myId) return;
     // Companions (server followers.ts): one click toggles following the hero (up to 6; they go indoors with it).
@@ -4787,6 +4806,7 @@ async function main() {
     [ZONE_TOOL_WHEAT]: { kind: "growing", crop: "wheat" }, [ZONE_TOOL_HEMP]: { kind: "growing", crop: "hemp" },
     [ZONE_TOOL_STOCKPILE]: { kind: "stockpile" }, [ZONE_TOOL_HOME]: { kind: "home" }, [ZONE_TOOL_ANIMAL]: { kind: "animal" },
     [ZONE_TOOL_ERASE]: { kind: "growing" },
+    [ZONE_TOOL_ORCHARD]:{kind:"orchard"},
     [ZONE_TOOL_WATCH]:{kind:"watch"},
   };
   // Modular building phase 1: a structure tool's right press, until release.

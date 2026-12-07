@@ -650,16 +650,21 @@ export function legacyMineAttackAim(p:Player):number|undefined {
 }
 // Whether the last mine strike connected with a monster (read by playerCombat for miss recovery).
 export const mineStrike = { hit: false };
-export function mineHeroAttack(p: Player, strike?:CombatStrike, damageMult=1): boolean {
+export function mineArrowClear(p:Player,at:{x:number;y:number}){
+ const I=p.interior;if(!I)return false;const r=mineRecAt(I.tx,I.ty);if(!r)return false;
+ const grid=layerMap(r,layerOfPlayer(r,p)),x=Math.floor(at.x/TILE_SIZE),y=Math.floor(at.y/TILE_SIZE);
+ return x>=0&&x<grid.map.w&&y>=0&&y<grid.map.h&&!grid.solid[y*grid.map.w+x];
+}
+export function mineHeroAttack(p: Player, strike?:CombatStrike, damageMult=1, flight?:{x:number;y:number}): boolean {
   const I=p.interior;if(!I||I.templateId!=="mine")return false;
   if(p.dead)return true;
   const r=mineRecAt(I.tx,I.ty);if(!r)return true;
   const li=layerOfPlayer(r,p),L=r.layers[li];if(!L)return true;
-  const h=heroTile(p),origin={x:I.x,y:I.y},spec=strike??attackSpec(combatWeapon(heroProfileOf(p).equipment.weapon?.kind));
+  const origin=flight??{x:I.x,y:I.y},h=flight?{x:flight.x/TILE_SIZE-.5,y:flight.y/TILE_SIZE-.5}:heroTile(p),spec=strike??attackSpec(combatWeapon(heroProfileOf(p).equipment.weapon?.kind));
   const hits=aliveIn(L).filter(m=>strikeContains(spec,origin,{x:(m.x+.5)*TILE_SIZE,y:(m.y+.5)*TILE_SIZE},9)&&clearSight(layerMap(r,li),h,m))
     .sort((a,b)=>Math.hypot(a.x-h.x,a.y-h.y)-Math.hypot(b.x-h.x,b.y-h.y)).slice(0,spec.maxTargets);
   mineStrike.hit=hits.length>0;
-  if(!hits.length){explorationAttack(p,spec.reach/TILE_SIZE,spec,damageMult);return true;}
+  if(!hits.length){mineStrike.hit=explorationAttack(p,spec.reach/TILE_SIZE,spec,damageMult,flight);return true;}
   for(const m of hits){m.hp-=bossHit(m,playerDamage(p)*damageMult,h)*interiorCurse(m)*enemyGuardMultiplier(m,{x:h.x*TILE_SIZE,y:h.y*TILE_SIZE},spec);wake(L,m);if(m.hp<=0)killMob(r,li,m,p);}
   return true;
 }

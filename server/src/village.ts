@@ -72,6 +72,7 @@ export interface VillageRequest {
   skill?: HeroSkill;
   // A friend of the asker named in the ask.
   friendName?: string;
+  story?: {kind:"truce"|"protection"; id:string; name:string};
 }
 export type VillageOutcome = "completed" | "failed" | "declined" | "ignored" | "abandoned" | "dropped";
 export interface VillageDone {
@@ -285,13 +286,15 @@ function relationsSecond() {
 // Colony happiness term (colonists.ts colonyHappinessParts, in the clan's context): the share of its people with a
 // friend nearby (as of their last pass) x FRIENDS_HAPPY_MAX.
 export function friendsHappiness(clan: number): number {
-  let n = 0, near = 0;
+  let n = 0, near = 0, mourners = 0;
+  const day = gameDay();
   for (const c of colonists.values()) {
     if ((c.clan ?? 0) !== clan || !c.person?.village) continue;
     n++;
     if (c.person.village.friendNear) near++;
+    if ((c.person.village.mourningUntil ?? -1) >= day) mourners++;
   }
-  return n ? (VILLAGE.FRIENDS_HAPPY_MAX * near) / n : 0;
+  return n ? VILLAGE.FRIENDS_HAPPY_MAX * (near - mourners) / n : 0;
 }
 // work.ts assignWorkerTo: `taker` was given the post of `loser` (a job competed for): rivals.
 export function noteJobTaken(loserId: string, takerId: string) {
@@ -381,6 +384,7 @@ export function noteVillagerDeath(dead: Colonist) {
   if (!dead.person) return;
   // Holding court: who they left behind (before the romance links are cleared below).
   noteCourtDeath(dead);
+  if (!dead.creativeSpawned) chronicle("village", "In memory of " + dead.person.name + ", " + workRoleLabel(dead) + ".", tileOf(dead));
   const clan = dead.clan ?? 0;
   const near = heroNear(clan, dead, VILLAGE.HERO_NEAR_TILES);
   const day = gameDay();
@@ -651,7 +655,9 @@ export function postVillageRequest(clan: number, colonistId?: string, kind?: Vil
   const c = askers[hash(`${day}:${clan}:${nextRequestId}`) % askers.length];
   const kinds = feasibleKinds(c, clan).filter((k) => !kind || k.kind === kind);
   if (!kinds.length) return "No such request is possible";
-  const k = kinds[hash(`${c.id}:${day}:${nextRequestId}`) % kinds.length];
+  const rival = rivalsOf(c)[0], partner = sweetheartOf(c);
+  const social = kind ? undefined : rival ? kinds.find(q=>q.kind==="fetch") : partner ? kinds.find(q=>q.kind==="clearCamp" || q.kind==="hunt") : undefined;
+  const k = social ?? kinds[hash(`${c.id}:${day}:${nextRequestId}`) % kinds.length];
   const id = nextRequestId++;
   const roll = hash(`reward:${id}:${c.id}`) % 4;
   const reward: VillageRewardKind = roll === 0 ? "skill" : roll === 1 ? "goods" : "gold";
@@ -660,6 +666,8 @@ export function postVillageRequest(clan: number, colonistId?: string, kind?: Vil
     reward, gold: REQUEST_GOLD[k.kind],
     ...(k.targetId ? { targetId: k.targetId } : {}),
   };
+  if (social && rival?.person) r.story={kind:"truce",id:rival.id,name:rival.person.name};
+  else if(social && partner?.person) r.story={kind:"protection",id:partner.id,name:partner.person.name};
   if (k.kind === "fetch") {
     const f = FETCH_GOODS[hash(`fetch:${id}:${c.id}`) % FETCH_GOODS.length];
     Object.assign(r, { good: f.good, qty: f.qty, from: f.from, label: f.label });
@@ -695,6 +703,8 @@ export function requestTitle(r: VillageRequest): string {
   }
 }
 function requestAsk(r: VillageRequest): string {
+  if(r.story?.kind==="truce") return "I want to make peace with "+r.story.name+". Bring me "+r.qty+" "+r.label+" to share with their household.";
+  if(r.story?.kind==="protection") return r.story.name+" fears the road home. Will you help? "+requestObjective(r);
   const f = r.friendName;
   switch (r.kind) {
     case "fetch": return f ? `"Could you bring me ${r.qty} ${r.label}? ${f} and I are both short, and we'd not ask if we weren't."` : `"Could you bring me ${r.qty} ${r.label}? I'm short, and I'd not ask if I weren't."`;
@@ -749,6 +759,8 @@ function completeRequest(r: VillageRequest, p?: Player) {
   if (c?.person?.village) {
     const brave = c.person.village.trait === "brave" && (r.kind === "hunt" || r.kind === "clearCamp");
     addOpinion(c, VILLAGE.REQUEST_DONE_OPINION + (brave ? VILLAGE.REQUEST_DONE_BRAVE_BONUS : 0), "you did what they asked");
+    const other=r.story && colonists.get(r.story.id);
+    if(other?.person?.village && (other.clan??0)===r.clan) addBond(c,other,VILLAGE.REQUEST_DONE_OPINION);
     c.person.village.thanks = true;
   }
   closeRequest(r, "completed");

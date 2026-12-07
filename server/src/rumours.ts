@@ -28,7 +28,7 @@ import { namedVillagers, rivalsOf, friendsOf } from "./village.js";
 import { sweetheartOf } from "./romance.js";
 import type { SiteState } from "./types.js";
 
-export type RumourTopic = "camp" | "camps" | "town" | "strife" | "ore" | "cave" | "wagon" | "prowlers" | "gossip";
+export type RumourTopic = "ruin" | "camp" | "camps" | "town" | "strife" | "ore" | "cave" | "wagon" | "prowlers" | "gossip";
 export interface Rumour { topic: RumourTopic; text: string; wrong: boolean; at?: { x: number; y: number; r: number } }
 interface Topic { topic: RumourTopic; at?: { x: number; y: number; r: number }; truth: () => string; lie: () => { text: string; at?: { x: number; y: number; r: number } } }
 
@@ -62,6 +62,11 @@ export function rumourTopics(px: number, py: number, clan: number): Topic[] {
   const out: Topic[] = [];
   const dist = (x: number, y: number) => Math.hypot(x - px, y - py);
   const where = (x: number, y: number) => `${Math.round(dist(x, y))} tiles ${bearing(x - px, y - py)}`;
+  const ruin = state.castleRuinCenter;
+  if (ruin && !state.castleCleared) {
+    const line = () => "The old castle still stands "+where(ruin.x,ruin.y)+". Its gates have yet to fall.";
+    out.push({topic:"ruin",at:{...ruin,r:3},truth:line,lie:()=>({text:line()})});
+  }
   // Camps.
   let camp: SiteState | null = null;
   let campsNear = 0;
@@ -199,7 +204,7 @@ export function drawRumour(px: number, py: number, clan: number, seed: string, w
   const topics = rumourTopics(px, py, clan);
   if (!topics.length) return null;
   const t = topics[nameHash(`${seed}:topic`) % topics.length];
-  const lie = wrong ?? rumourIsWrong(seed);
+  const lie = t.topic !== "ruin" && (wrong ?? rumourIsWrong(seed));
   if (!lie) return { topic: t.topic, text: t.truth(), wrong: false, ...(t.at ? { at: t.at } : {}) };
   const l = t.lie();
   return { topic: t.topic, text: l.text, wrong: true, ...(l.at ? { at: l.at } : {}) };

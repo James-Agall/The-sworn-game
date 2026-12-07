@@ -87,6 +87,7 @@ export const STATION_SKILL: Partial<Record<TileType, HeroSkill>> = {
   // Industry extras: casting bronze was smelting work (the Foundry is retired: the Bloomery smelts every metal).
   [TileType.Foundry]: "smelting",
   // Crushing / washing ore and the new mines are mining work.
+  [TileType.CarpentersShop]: "woodcutting", [TileType.MasonsYard]: "mining",
   [TileType.StampMill]: "mining",
   // Glassblowing is furnace craft like the Kiln.
   [TileType.Glassworks]: "pottery",

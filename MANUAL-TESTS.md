@@ -1963,3 +1963,23 @@ Review branch `companion-immersion`; implementation, limits and test evidence in
 3. Talk about condition, place, objectives, background and shared memories; check movement hold and release by Farewell, distance or combat. Optional local Talk must fall back when unavailable.
 4. Finish Alden, Neri and Aveline's personal stories through the journal, decisions and aftermath; verify original stories still work while the contact travels. Dismiss/recruit and save/load must keep memories.
 5. Reach Trusted through actual milestones, practise once per game day in a safe room, and verify mute survives save/load. Check performance overlay `?perf=1` with a full party; server microbenchmarks do not prove client FPS.
+
+Q2 breeding: 1. House a fed adult pair at happiness 50 or above and watch for offspring over several days. 2. Repeat in winter and verify no offspring.
+
+Q3 orchard: 1. Place an Orchard Lodge and paint an orchard zone nearby. 2. Check alternating planting sites and summer/autumn fruit piles. 3. Save/load and confirm planting ages persist.
+
+Q4 church: 1. Check the build tooltip says 60 wood, 40 rock and 25 gold. 2. Try with 24 gold, then 25. 3. Confirm all three costs are deducted once on success.
+Q5. Get hurt, eat, wait eight seconds, and check healing stops at 70%. Rest at a bedroom bed and check healing continues. Move away above 70% and check health does not drop.
+Q6. Complete the camp milestone with two clan members and an outsider. Check clan inventories for the bow and confirm the outsider receives nothing. Reload and check the milestone does not pay twice.
+Q13. Try an off-centre spear thrust, a missed thrust, a point-blank bow shot and an elite hit. Compare against the previous build.
+Q7. Knap the axe, build the carpenter, carve a mallet, then build the mason and make a replacement stone pick.
+Q8. Lose a named civilian who has kin. Check their Chronicle memorial, surviving family morale, and the next dusk warning. Confirm a new worker has a different identity.
+Q9. With SWORN_DAWN_DRAFT=1, reach fourth dawn with a hall, open Quests, save/reload, choose one edict and verify the clan pays and receives the displayed goods exactly once.
+Q10. Enable home lots, paint a broad home area and leave a villager without a bed. At dawn check the cottage order, payment, and subsequent road construction. Check no house upgrades itself.
+Q11. Enable Blood Nights, compare days six, seven and fourteen, check the gathering warning and captain, and verify raids disabled still suppresses the wave.
+Q12. Accept a truce delivery or sweetheart protection request. Complete it and inspect the relationship. Ask tavern patrons about the uncleared castle, then check that rumour stops once cleared.
+
+1. Q13: equip bow, shoot a moving enemy past a tree, then use Focus, Hold and Rally with followers. Listen for a heavy windup.
+2. Q7: visit the Carpenter and Mason, assign a worker, choose Make one and Keep one, reorder the rows, and inspect the nine tool icons.
+3. Q10: enable SWORN_HOME_LOTS=1 and paint a home zone near a road and wall. Check the exposure warning, pause and resume, and watch successive dawns. Upgrade a finished cottage manually.
+4. Q11: in Creative start Blood Night for days 7, 14 and 21 in separate fresh worlds. Check the ram, burning targets and marked captain respectively. Inspect the countdown and moon marker, break the banner and check the following dawn.

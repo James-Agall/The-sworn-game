@@ -90,7 +90,7 @@ const count=(it,id)=>Array.isArray(it[id])?it[id].reduce((a,b)=>a+b,0):(it[id]??
 const items=async()=>(await hook('progression')).items;
 const craft=async id=>{send({type:'heroCraft',recipe:id});return sync();};
 await hook('setStock',{stock:{wood:2000,rock:2000,iron:2000,grain:2000,wool:2000,cotton:2000,fruit:2000,alcohol:2000}});
-await hook('progression',{items:{flour:100,charcoal:100,ironBloom:100,sourdoughStarter:1}});
+await hook('progression',{items:{flour:100,charcoal:100,ironBloom:100,sourdoughStarter:1,clayOven:1,smelterTools:1,millstone:1,stoneAxe:1,smithTools:1,anvil:1,shears:1,jewelerTools:1,brewingVat:1,tableware:4}});
 // All requested building chests open the same stockpile; their private contents remain intact.
 for(const tile of [12,13,16,26,103]){
  await setTile(x,y,tile);await stand(x,y+1);

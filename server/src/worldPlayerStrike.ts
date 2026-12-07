@@ -1,4 +1,5 @@
 import { TileType, TILE_SIZE, isGateTile, isSolidTile } from '@colony/shared/protocol';
+import {canStepPixel} from "./pathfinding.js";
 import { fortAnchor } from '@colony/shared/fortifications';
 import { sceneryRadius } from '@colony/shared/sceneryCollision';
 import { strikeContains, WEAPON_RULES, type CombatStrike } from '@colony/shared/combatRules';
@@ -27,26 +28,37 @@ export function worldCombatSight(a:{x:number;y:number},b:{x:number;y:number}):bo
   }
   return true;
 }
-export function resolvePlayerStrike(p:Player,s:CombatStrike,mult:number):boolean{
+export function assistBow(p:Player,angle:number,reach:number){
+  let best=reach, aim=angle;
+  for(const m of mobs.values()){
+    if(m.hp<=0||m.kind.startsWith('town'))continue;
+    const dx=m.x-p.x,dy=m.y-p.y,d=Math.hypot(dx,dy);
+    if(d>=best)continue;
+    const a=Math.atan2(dy,dx),delta=Math.atan2(Math.sin(a-angle),Math.cos(a-angle));
+    if(Math.abs(delta)<=Math.PI/24 && worldCombatSight(p,m)){aim=a;best=d;}
+  }
+  return aim;
+}
+export function resolvePlayerStrike(p:Player,s:CombatStrike,mult:number,origin:{x:number;y:number}=p,launch=origin):boolean{
   if(p.dead||p.interior)return true;
   const rules=WEAPON_RULES[s.weapon],base=playerDamage(p)*mult,damage=base;
-  const near=(t:{x:number;y:number})=>rules.closeRange&&Math.hypot(t.x-p.x,t.y-p.y)<rules.closeRange?rules.closeMult!:1;
+  const near=(t:{x:number;y:number})=>rules.closeRange&&Math.hypot(t.x-launch.x,t.y-launch.y)<rules.closeRange?rules.closeMult!:1;
   const targets:{x:number;y:number;radius:number;hit:()=>void}[]=[];
-  const nearby=(e:{x:number;y:number})=>Math.abs(e.x-p.x)<=s.reach+24&&Math.abs(e.y-p.y)<=s.reach+24;
-  const effect=(at:{x:number;y:number})=>state.pendingEffects.push({fromX:p.x,fromY:p.y,toX:at.x,toY:at.y,melee:!s.ranged});
+  const nearby=(e:{x:number;y:number})=>Math.abs(e.x-origin.x)<=s.reach+24&&Math.abs(e.y-origin.y)<=s.reach+24;
+  const effect=(at:{x:number;y:number},amount=damage)=>state.pendingEffects.push({fromX:origin.x,fromY:origin.y,toX:at.x,toY:at.y,melee:!s.ranged,heroImpact:{id:p.id,damage:Math.round(amount)}});
   for(const other of players.values())if(other!==p&&!other.dead&&!other.interior&&nearby(other))targets.push({...other,radius:10,hit:()=>{effect(other);damagePlayer(other,damage,false,{x:p.x,y:p.y,heavy:s.guardBreak});}});
   for(const m of mobs.values()){
     if(m.hp<=0||!nearby(m)||['townFarmer','townMiner','townPriest','townHerald'].includes(m.kind))continue;
-    targets.push({x:m.x,y:m.y,radius:9,hit:()=>{effect(m);const guarded=enemyGuardMultiplier(m,p,s)*near(m);heroEvent({type:'hit',key:p.profileKey,amount:damage*guarded,detail:m.id});damageMob(m,damage*guarded,'p:'+p.id);}});
+    targets.push({x:m.x,y:m.y,radius:9,hit:()=>{const guarded=enemyGuardMultiplier(m,p,s)*near(m);effect(m,damage*guarded);heroEvent({type:'hit',key:p.profileKey,amount:damage*guarded,detail:m.id});damageMob(m,damage*guarded,'p:'+p.id);if(m.hp>0&&!s.ranged&&!m.boss&&guarded>=1){const step=s.heavy?5:2,x=m.x+Math.cos(s.angle)*step,y=m.y+Math.sin(s.angle)*step;if(canStepPixel(m.x,m.y,x,y)){m.x=x;m.y=y;}}}});
   }
   for(const a of wildlife.values())if(nearby(a))targets.push({x:a.x,y:a.y,radius:7,hit:()=>{effect(a);if(damageWildlife(a,damage,p.x,p.y,null)){state.stock.meat+=WILDLIFE_CONFIG[a.kind].meat;addItem('hide',1);noteHeroHunt(p);}}});
   const hostile=hostileColonistInReach(p,Infinity,s.reach);
   if(hostile)targets.push({x:hostile.x,y:hostile.y,radius:7,hit:()=>{effect(hostile);damageColonist(hostile,damage);}});
-  const hits=targets.filter(t=>strikeContains(s,p,t,t.radius)&&worldCombatSight(p,t)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y)).slice(0,s.maxTargets);
+  const hits=targets.filter(t=>strikeContains(s,origin,t,t.radius)&&worldCombatSight(origin,t)).sort((a,b)=>Math.hypot(a.x-origin.x,a.y-origin.y)-Math.hypot(b.x-origin.x,b.y-origin.y)).slice(0,s.maxTargets);
   if(hits.length){for(const t of hits)t.hit();return true;}
   for(const h of hearths.values()){
-    if(h.destroyed)continue;const at=footprintHitPoint(h.x,h.y,p.x,p.y);
-    if(strikeContains(s,p,at,8)&&worldCombatSight(p,at)){effect(at);damageHearth(h,damage,'p:'+p.id);return true;}
+    if(h.destroyed)continue;const at=footprintHitPoint(h.x,h.y,origin.x,origin.y);
+    if(strikeContains(s,origin,at,8)&&worldCombatSight(origin,at)){effect(at);damageHearth(h,damage,'p:'+p.id);return true;}
   }
   return false;
 }

@@ -1,3 +1,5 @@
+import { planHomeDawn } from "./zones.js";
+import { draftDawn } from "./draft.js";
 import {stepPartyLife} from './partyLife.js';
 import { updateVisitor, updateVisitors } from "./visitors.js";
 import {conversationHeld,pruneConversations} from './conversationHold.js';
@@ -87,6 +89,8 @@ export function stepSimulation() {
     broadcastEvent("dawn", "Dawn breaks — the colony survived the night");
     // Clans: each clan feeds its own colonists from its own stock, and its own soldiers may desert.
     forEachClan(() => {
+      planHomeDawn();
+      draftDawn();
       applyDailyFoodConsumption();
       applyMoraleCheck();
     });

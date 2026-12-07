@@ -1,3 +1,4 @@
+import {streetLine} from "./streetLine.js";
 import {farmBarnTown} from './farmBarns.js';
 import {compactTown} from './compactTowns.js';
 import type { SettlementTemplate, SettlementProfile } from './settlementTemplates.js';
@@ -42,8 +43,7 @@ export function organicTownTemplate(id:string):SettlementTemplate|undefined {
   const c=at(x,y);if(c==='G')return;if(c===wallChar)put(x,y,'G');else if(!blocked[y*w+x]||y===15&&x===14)put(x,y,paved?'=':'_');
  };
  const line=(a:[number,number],b:[number,number],paved=false)=>{
-  let [x,y]=a;road(x,y,paved);
-  while(x!==b[0]||y!==b[1]){if(x!==b[0]&&(y===b[1]||Math.abs(b[0]-x)>=Math.abs(b[1]-y)))x+=Math.sign(b[0]-x);else y+=Math.sign(b[1]-y);road(x,y,paved);}
+  streetLine(a,b,(x,y)=>road(x,y,paved));
  };
  const poly=(points:[number,number][],paved=false)=>{for(let i=1;i<points.length;i++)line(points[i-1],points[i],paved);};
  const bend=layout%5-2,market:[number,number]=[15+bend,19];

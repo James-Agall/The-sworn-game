@@ -9,7 +9,7 @@ import {
 import { ROOM_TOOL_STONE, ROOM_TOOL_WOOD } from "@colony/shared/structures";
 import { BLUEPRINT_TOOL } from "@colony/shared/buildingTemplates";
 import {
-  CROP_LABEL, ZONE_TOOL_WATCH, ZONE_TOOL_ANIMAL, ZONE_TOOL_ERASE, ZONE_TOOL_HEMP, ZONE_TOOL_HOME, ZONE_TOOL_STOCKPILE, ZONE_TOOL_WHEAT,
+  CROP_LABEL, ZONE_TOOL_ORCHARD, ZONE_TOOL_WATCH, ZONE_TOOL_ANIMAL, ZONE_TOOL_ERASE, ZONE_TOOL_HEMP, ZONE_TOOL_HOME, ZONE_TOOL_STOCKPILE, ZONE_TOOL_WHEAT,
   STOCKPILE_CAPACITY_PER_TILE, STOCKPILE_POT_BONUS_MAX, STOCKPILE_POT_BONUS_PER_POT, STOCKPILE_STOREROOM_CAPACITY_MULT,
 } from "@colony/shared/zones";
 import { CLAY_PIT_WATER_RADIUS_TILES, TABLEWARE_HAPPINESS, TABLEWARE_MIN } from "@colony/shared/progression";
@@ -123,6 +123,7 @@ export const TOOLS: ToolDef[] = [
   { tile: ZONE_TOOL_STOCKPILE as TileType, label: "Stockpile", key: "", cost: `Storage zone, free: haulers bring loose goods (harvests) to the nearest stockpile whose filters take them and that has room (${STOCKPILE_CAPACITY_PER_TILE} per tile, x${STOCKPILE_STOREROOM_CAPACITY_MULT} inside a storeroom, +${Math.round(STOCKPILE_POT_BONUS_PER_POT * 100)}% per clay pot in store up to +${Math.round(STOCKPILE_POT_BONUS_MAX * 100)}%; full: the next one, else the Town Center). Set filters in the zone list`, category: "zones", drag: "rect" },
   { tile: ZONE_TOOL_HOME as TileType, label: "Home area", key: "", cost: "Idle villagers stroll here instead of round the Town Center", category: "zones", drag: "rect" },
   { tile: ZONE_TOOL_ANIMAL as TileType, label: "Animal area", key: "", cost: "Grazing for nearby coops, barns, sties, sheep pens and stables. Open, the animals wander out round it; closed in with Fences and a Fence Gate (Farming tab) it is a paddock: they stay inside and graze more", category: "zones", drag: "rect" },
+  {tile:ZONE_TOOL_ORCHARD as TileType,label:"Orchard zone",key:"",category:"zones",drag:"rect",cost:"Plant alternating rows of fruit trees within reach of an Orchard Lodge."},
   {tile:ZONE_TOOL_WATCH as TileType,label:"Watch patrol",key:"",category:"zones",drag:"rect",cost:"Paint connected roads, gate approaches, building doors and accessible wall walks. The City Watch plans a fixed loop when painted. Assign soldiers from its panel; duty trains experience to level 3."},
   { tile: ZONE_TOOL_ERASE as TileType, label: "Erase zone", key: "", cost: "Right-drag removes zone tiles (any of your zones; the selected one only, if one is selected)", category: "zones", drag: "rect" },
   // Walls & gates (2026-10-23). Every letter is taken (and [ is the Tower), so the gate uses ].
@@ -201,7 +202,7 @@ export const TOOLS: ToolDef[] = [
   // Pasture animals (2026-11-06, shared PASTURE_YIELDS): the Pasture is the Cow pasture; pigs have no free hotkey.
   { tile: TileType.Pasture, label: "Cow pasture", key: "p", cost: `${buildCostText(TileType.Pasture)}, 2x2 (the tile you place on is its top-left corner; upgradeable). ${pastureYieldText(TileType.Pasture)}`, category: "farming", legacy: true },
   { tile: TileType.PigPasture, label: "Pig pasture", key: "", cost: `${buildCostText(TileType.PigPasture)}, 2x2 (the tile you place on is its top-left corner; upgradeable). ${pastureYieldText(TileType.PigPasture)}`, category: "farming", legacy: true },
-  { tile: TileType.Orchard, label: "Orchard (Fruit)", key: "o", cost: `${buildCostText(TileType.Orchard)}, 2x2 (the tile you place on is its top-left corner; upgradeable). Saplings mature over the years: fruit x${ORCHARD_YIELD_BY_AGE.join(" / x")} in years 1 / 2 / 3 / 4+`, category: "farming" },
+  { tile: TileType.Orchard, label: "Orchard Lodge", key: "o", cost: `${buildCostText(TileType.Orchard)}, 2x2 (the tile you place on is its top-left corner; upgradeable). Saplings mature over the years: fruit x${ORCHARD_YIELD_BY_AGE.join(" / x")} in years 1 / 2 / 3 / 4+`, category: "farming" },
   { tile: TileType.WoolFarm, label: "Sheep Pasture", key: "f", cost: `${buildCostText(TileType.WoolFarm)}, 2x2 (the tile you place on is its top-left corner; upgradeable). ${pastureYieldText(TileType.WoolFarm)}`, category: "farming", legacy: true },
   { tile: TileType.CottonFarm, label: "Hemp Field", key: "n", cost: `Free; walkable like a Farm Plot. Needs: a Barn nearby (tended by its farmers within ${BARN_FIELD_RADIUS_TILES} tiles). Retired: creative mode only (paint a Growing zone)`, category: "farming", legacy: true },
   // Stardew phase 5d: animals live in buildings (shared/src/animals.ts); pastures are retired (creative only).
@@ -273,6 +274,8 @@ export const TOOLS: ToolDef[] = [
   },
   // Industry extras (shared/src/industry.ts; no free key: button only). The Foundry is retired (the Bloomery smelts
   // every metal): no build-menu entry.
+  { tile: TileType.CarpentersShop, label: "Carpenter's Shop", key: "", cost: `${buildCostText(TileType.CarpentersShop)}. Keep a stone axe in store to carve a wooden mallet.`, category: "industry" },
+  { tile: TileType.MasonsYard, label: "Mason's Yard", key: "", cost: `${buildCostText(TileType.MasonsYard)}. Needs a wooden mallet from the Carpenter to work stone.`, category: "industry" },
   {
     tile: TileType.StampMill,
     label: "Stamp Mill",

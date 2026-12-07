@@ -5,11 +5,11 @@
 // STOCKPILE (storage with filters: haulers bring loose goods to it), HOME (idle villagers wander there) and ANIMAL (a
 // placeholder for phase 5d, no logic yet). A tile is in at most one zone. Zones are not tiles: they live beside the
 // tile layer (no setTile, no chunk versions, no diff log), saved as run-length tile lists.
-export type ZoneKind = "growing" | "stockpile" | "home" | "animal" | "watch";
-export const ZONE_KINDS: readonly ZoneKind[] = ["growing", "stockpile", "home", "animal", "watch"];
-export const ZONE_KIND_LABEL: Record<ZoneKind, string> = { growing: "Growing zone", stockpile: "Stockpile", home: "Home area", animal: "Animal area", watch: "Watch patrol" };
+export type ZoneKind = "growing" | "stockpile" | "home" | "animal" | "watch" | "orchard";
+export const ZONE_KINDS: readonly ZoneKind[] = ["growing", "stockpile", "home", "animal", "watch", "orchard"];
+export const ZONE_KIND_LABEL: Record<ZoneKind, string> = { growing: "Growing zone", stockpile: "Stockpile", home: "Home area", animal: "Animal area", orchard: "Orchard", watch: "Watch patrol" };
 // Overlay colours (0xRRGGBB).
-export const ZONE_KIND_COLOR: Record<ZoneKind, number> = { growing: 0x6fcf4f, stockpile: 0xe0b040, home: 0x4fa8e0, animal: 0xc070d0, watch: 0x849aae };
+export const ZONE_KIND_COLOR: Record<ZoneKind, number> = { growing: 0x6fcf4f, stockpile: 0xe0b040, home: 0x4fa8e0, animal: 0xc070d0, orchard: 0xb4ab42, watch: 0x849aae };
 
 // ---- crops (yields / times: server/src/constants.ts ZONE_* from the Farm Plot / Hemp Field numbers) ----
 // Agriculture extras: hops (shared/src/agri.ts HOPS_PER_TILE) go straight into the stores as an item (no loose pile).
@@ -78,10 +78,11 @@ export const ZONE_TOOL_STOCKPILE = 212;
 export const ZONE_TOOL_HOME = 213;
 export const ZONE_TOOL_ANIMAL = 214;
 export const ZONE_TOOL_ERASE = 215;
+export const ZONE_TOOL_ORCHARD = 217;
 export const ZONE_TOOL_WATCH = 216;
-export const ZONE_TOOLS: readonly number[] = [ZONE_TOOL_WHEAT, ZONE_TOOL_HEMP, ZONE_TOOL_STOCKPILE, ZONE_TOOL_HOME, ZONE_TOOL_ANIMAL, ZONE_TOOL_ERASE, ZONE_TOOL_WATCH];
+export const ZONE_TOOLS: readonly number[] = [ZONE_TOOL_WHEAT, ZONE_TOOL_HEMP, ZONE_TOOL_STOCKPILE, ZONE_TOOL_HOME, ZONE_TOOL_ANIMAL, ZONE_TOOL_ERASE, ZONE_TOOL_WATCH, ZONE_TOOL_ORCHARD];
 export function isZoneTool(t: number): boolean {
-  return t >= ZONE_TOOL_WHEAT && t <= ZONE_TOOL_WATCH;
+  return t >= ZONE_TOOL_WHEAT && t <= ZONE_TOOL_ORCHARD;
 }
 
 // Run-length tile lists: [start, length, start, length, ...] over ascending tile indices.
@@ -103,6 +104,7 @@ export function rleDecode(rle: readonly number[]): number[] {
 
 // Snapshot (`zones`, resent when the clan's zones / crops / piles change).
 export interface ZoneSnapshot {
+  homePaused?: boolean;
   patrol?:import('./watch.js').WatchRoute;
   id: number;
   kind: ZoneKind;

@@ -94,7 +94,7 @@ import { handleTestHook } from "./testhooks.js";
 import { handleCreativeSet, handleCreativeSpawn, topUpCreative } from "./creative.js";
 import { clanOf, clanTilesForSnapshot, clanTownCenters, forEachClan, foundClan, isForeignClanTile, withClan } from "./clans.js";
 import { handleCallVillagers, handleChooseHeir, handleTrainUnit, heirChoicesFor } from "./people.js";
-import { handleCraftItem, handleProspect, progressionSnapshot } from "./progression.js";
+import { setStationOrder, handleCraftItem, handleProspect, progressionSnapshot } from "./progression.js";
 import { handleMineAssault, mineHeroAttack } from "./mines.js";
 import { closeTalk, handleDepositGear, handleDialogueChoice, handleGatherStop, handleHeroAction, handleHeroTool, handleInteract, withPlayerLife } from "./herolife.js";
 import { handleInteriorEdit,handleInteriorUse,handleInteriorExit, playerInside } from "./interiors.js";
@@ -190,6 +190,10 @@ function acceptConnection(socket: WebSocket, req: IncomingMessage) {
     player.x = at.x;
     player.y = at.y;
   }
+  let probeTime=0;
+  const probe=()=>{if(socket.readyState===socket.OPEN){probeTime=Date.now();socket.ping(String(probeTime));}};
+  socket.on("pong",buf=>{if(String(buf)===String(probeTime))player.combatRttMs=Math.min(300,Math.max(0,Date.now()-probeTime));});
+  probe();const probeTimer=setInterval(probe,15000);probeTimer.unref();socket.once("close",()=>clearInterval(probeTimer));
   players.set(id, player);
   player.hp = playerMaxHp(player);
   state.anyPlayerSinceBoot = true;
@@ -481,6 +485,7 @@ function handleMessage(player: Player, message: ClientMessage) {
     handlePersonalCraft(player,message.recipe);
   } else if(message.type === "stockWithdraw") {
     handleStockWithdraw(player,message.good,message.amount);
+  } else if(message.type==="setStationOrder"){setStationOrder(player,message);
   } else if (message.type === "craftItem") {
     handleCraftItem(player, message.recipe);
   } else if (message.type === "prospect") {
@@ -647,7 +652,7 @@ setInterval(() => {
   const clanSnapshot = (): ServerMessage => {
     const settlementStatsNow = statsByClan.get(state.clan.id) ?? [];
     const ownTownCenters = clanTownCenters();
-    const raidForecast = raidForecastNow();
+    const raidForecast = raidForecastNow(state.clan.id);
     return {
       type: "snapshot",
       players: playersNow,
@@ -677,6 +682,7 @@ setInterval(() => {
       foodDays: foodSnapshot(),
       ...(winterNow ? { winter: winterSnapshot(), agri: agriSnapshot() } : {}),
       ...(raidForecast ? { raidForecast } : {}),
+      ...(state.progress.bloodRaid?{bloodTheme:state.progress.bloodRaid.theme,bloodBanner:state.progress.bloodRaid.banner}:{}),
       threat: threatSnapshot(),
       isPaused: state.isPaused,
       ...(state.pausedBy ? { pausedBy: state.pausedBy } : {}),

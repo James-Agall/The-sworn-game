@@ -17,6 +17,7 @@ import type {
 import type { snapshotWorld } from "./saves.js";
 
 export interface Player {
+  combatRttMs?:number;
   // Death cost (COMBAT-DEPTH doc): until this cycleTick the hero is battle-worn (smaller stamina pool).
   woundedUntil?: number;
   // Clans: the clan this session plays for (state.ts `clans`; 0 = the default shared colony).
@@ -1031,6 +1032,7 @@ export interface AttackObjective {
 // after the Warlord dies); when it's met the colony gets its reward, a "milestone" toast, and the next
 // goal becomes current (several can complete in one check, e.g. a night milestone already passed).
 export interface GoalDef {
+  trophy?: keyof typeof import("@colony/shared/endgame").ENDGAME_TROPHIES;
   title: string;
   progress: () => { progress: number; target: number };
   reward: Partial<Record<ResourceKey, number>>;

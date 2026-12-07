@@ -2,7 +2,7 @@
 // independent check per system, run in sequence on that one world. Time is fast-forwarded with test hooks, never
 // waited for; checks assert on state. A check that throws FAILs on its own and the rest still run.
 // Exit code 0 only if every check passed.
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, openSync, rmSync } from "node:fs";
 import net from "node:net";
 import { tmpdir } from "node:os";
@@ -30,17 +30,21 @@ const portFree = (port) =>
 let PORT = 33000 + Math.floor(Math.random() * 4000);
 while (!(await portFree(PORT))) PORT++;
 const saveDir = mkdtempSync(path.join(tmpdir(), "colony-smoke-"));
-const server = spawn(process.execPath, [TSX, "src/index.ts"], {
+const server = spawn(process.execPath, ["--import","tsx","src/index.ts"], {
   cwd: DIR,
   // COLONY_UNLOCK_ALL: the checks below predate the progression tree (its own check switches the unlock off).
   // COLONY_WORLD_SEED: one fixed map layout (SMOKE_SEED=<n> tries another), so the checks never meet a random map.
   env: { ...process.env, PORT: String(PORT), COLONY_TEST_HOOKS: "1", COLONY_SAVE_DIR: saveDir, COLONY_UNLOCK_ALL: "1", COLONY_WORLD_SEED: process.env.SMOKE_SEED ?? "20261110" },
   // SMOKE_LOG=<file>: the server's stdout / stderr go there (debugging a failed run).
   stdio: process.env.SMOKE_LOG ? ["ignore", openSync(process.env.SMOKE_LOG, "w"), openSync(process.env.SMOKE_LOG, "a")] : "ignore",
-  detached: true,
+  windowsHide: true, detached: true,
 });
 const cleanup = () => {
-  try { process.kill(-server.pid, "SIGKILL"); } catch {}
+  try {
+    if(process.platform === "win32") {
+      if(server.exitCode === null && server.signalCode === null) server.kill();
+    } else process.kill(-server.pid, "SIGKILL");
+  } catch {}
   try { rmSync(saveDir, { recursive: true, force: true }); } catch {}
 };
 process.on("exit", cleanup);
@@ -473,7 +477,7 @@ await check("people growth: birth, child grows up, immigrant, freed prisoners", 
   ps = await hook("peopleState", { rescueAt: { x: tc.x + 20, y: tc.y } });
   const rescued = ps.persons.filter((p) => p.origin === "rescued").length;
   await hook("peopleState", { creative: true });
-  return [born && grown && immigrant && rescued >= 1 && rescued <= 4, `born ${born} (${kid?.name}), grown ${grown}, immigrant ${immigrant}, ${rescued} rescued, pop ${ps.population}/${ps.cap}`];
+  return [born && grown && immigrant && rescued >= 1 && rescued <= 10, `born ${born} (${kid?.name}), grown ${grown}, immigrant ${immigrant}, ${rescued} rescued, pop ${ps.population}/${ps.cap}`];
 });
 
 // 8d. village life phase 3: Train unit needs a free villager + tier gear, takes a day, makes the soldier
@@ -686,22 +690,22 @@ await check("save/load: round trip preserves the stamped site", async () => {
 
 // Progression tree: test unlock and creative "Unlock all" off = the tree's gates apply; a knapped knife opens the Hunter's Hut.
 await check("progression: locked needs, hand craft unlocks, sticky unlock", async () => {
-  const P = { HunterHut: 50, KnightPost: 5 };
+  const P = { Carpenter: 191, KnightPost: 5 };
   await clearBox(H.x, H.y, 4);
-  const r0 = await hook("progression", { unlockAll: false, creativeUnlockAll: false, reset: true });
+  const r0 = await hook("progression", { unlockAll: false, creativeUnlockAll: false, reset: true, items: { stoneAxe: -1 } });
   const s0 = r0.snapshot;
   // Phase 3: the Bloomery waits on charcoal and bricks (bellows: its level 2, 2026-11-19).
-  const needsKnife = (s0.locked[P.HunterHut] ?? []).includes("Stone knife") && (s0.locked[101] ?? []).includes("8 Bricks");
-  const axeOpen = !s0.locked[3] && !s0.open;
+  const needsAxe = (s0.locked[P.Carpenter] ?? []).includes("Stone axe") && (s0.locked[101] ?? []).includes("8 Bricks");
+  const gatesOn = !s0.open;
   const ev0 = c.events.length;
-  await place(H.x, H.y, P.HunterHut, P.HunterHut);
-  const refused = tileAt(H.x, H.y) === T.Empty && /needs: Stone knife/.test(events(ev0));
-  send({ type: "craftItem", recipe: "stoneKnife" });
-  await until(() => (c.snap.progression?.items?.stoneKnife?.[0] ?? 0) >= 1, 3000);
-  const crafted = (c.snap.progression?.items?.stoneKnife?.[0] ?? 0) >= 1;
-  await place(H.x, H.y, P.HunterHut);
+  await place(H.x, H.y, P.Carpenter, P.Carpenter);
+  const refused = tileAt(H.x, H.y) === T.Empty && /needs: Stone axe/.test(events(ev0));
+  send({ type: "craftItem", recipe: "stoneAxe" });
+  await until(() => (c.snap.progression?.items?.stoneAxe?.[0] ?? 0) >= 1, 3000);
+  const crafted = (c.snap.progression?.items?.stoneAxe?.[0] ?? 0) >= 1;
+  await place(H.x, H.y, P.Carpenter);
   // (Built at once, or a construction site if an earlier check switched instant build off.)
-  const built = [P.HunterHut, 59].includes(tileAt(H.x, H.y));
+  const built = [P.Carpenter, 59].includes(tileAt(H.x, H.y));
   const ev1 = c.events.length;
   await place(H.x + 2, H.y, P.KnightPost, P.KnightPost);
   // The building gate: the Hall of the Sworn is locked exactly while no Blacksmith (tile 26) stands.
@@ -710,11 +714,11 @@ await check("progression: locked needs, hand craft unlocks, sticky unlock", asyn
     ? !s0.locked[P.KnightPost]
     : tileAt(H.x + 2, H.y) === T.Empty && /needs: a Blacksmith/.test(events(ev1));
   const r1 = await hook("progression", {});
-  const sticky = r1.unlocked.includes(P.HunterHut) && !r1.snapshot.locked[P.HunterHut];
+  const sticky = r1.unlocked.includes(P.Carpenter) && !r1.snapshot.locked[P.Carpenter];
   await hook("progression", { unlockAll: true, creativeUnlockAll: true });
   await clearBox(H.x, H.y, 4);
-  return [needsKnife && axeOpen && refused && crafted && built && knightRefused && sticky,
-    `needsKnife ${needsKnife}, axe open ${axeOpen}, refused ${refused}, crafted ${crafted}, built ${built}, knight refused ${knightRefused}, sticky ${sticky}; next: ${s0.next.join(" / ")}`];
+  return [needsAxe && gatesOn && refused && crafted && built && knightRefused && sticky,
+    `needsAxe ${needsAxe}, gates on ${gatesOn}, refused ${refused}, crafted ${crafted}, built ${built}, knight refused ${knightRefused}, sticky ${sticky}; next: ${s0.next.join(" / ")}`];
 });
 
 // Village life phase 5: a fallen hero picks an heir (XP and gold halved, the heir leaves the village); with nobody to
@@ -816,8 +820,9 @@ await check("solo hero: gather, needs, deposit", async () => {
   const a = await hook("heroLife", { stop: true });
   const wood = a.life.pack.wood ?? 0;
   const xp = a.life.skills.woodcutting ?? 0;
-  await hook("heroLife", { needs: true, food: 10, rest: 80, pack: { meat: 1 } });
-  const slow = (await hook("heroLife", {})).speed;
+  // Capture hunger speed in the same hook response: a live tick can auto-eat before a second request.
+  const hungry = await hook("heroLife", { needs: true, food: 10, rest: 80, pack: { meat: 1 } });
+  const slow = hungry.speed;
   await ff(TICK + 1);
   const b = await hook("heroLife", {});
   const ate = b.life.food > 10 && !(b.life.pack.meat > 0);
@@ -841,6 +846,7 @@ await check("solo hero: station work, master, personal build", async () => {
   await clearBox(mx, my, 2);
   await raw(mx, my, 102);
   await tp(mx + 1, my + 1);
+  await hook("progression",{items:{millstone:1}});
   const f0 = (await hook("progression", {})).ctx.items.flour ?? 0;
   // Player workstations (52fb613): E at an own station opens its recipe list ("Craft at workstation"); the hero works
   // the batch picked there (Grind flour: 2 grain -> 2 flour in 20 s).

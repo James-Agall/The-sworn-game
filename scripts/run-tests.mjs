@@ -67,6 +67,7 @@ const serverEnvFor = (name) => ({
   ...HERO_RESPAWN, ...(SEASON_SUITES.has(name) ? {} : NO_SEASONS), ...(ROOM_SUITES.has(name) ? {} : LEGACY_BUILD), ...(TREE_SUITES.has(name) ? {} : UNLOCK), ...(SERVER_ENV[name] ?? {}),
 });
 const SERVER_ENV = {
+  "queue-buildings": { ...W80, ...INSTANT, COLONY_WORLD_SEED: "13" },
   "abbey-ward": INSTANT,
   "army-damage": { ...W80, ...INSTANT, ...LEGACY },
   "builders-farmers": W80,
@@ -106,6 +107,7 @@ const SERVER_ENV = {
   "agri-extra": { ...W80, ...INSTANT },
   "industry-extra": { ...W80, ...INSTANT },
   "raid-waves": W80,
+  "bloodnight":{...W80,SWORN_BLOOD_NIGHT:"1",COLONY_WORLD_SEED:"13"},
   "raid-forecast": W80,
   "shelter-overflow": { ...W80, ...INSTANT, ...LEGACY },
   "slow-farming": W80,
@@ -160,7 +162,7 @@ const portFree = (port) =>
   new Promise((resolve) => {
     const srv = net.createServer();
     srv.once("error", () => resolve(false));
-    srv.listen(port, () => srv.close(() => resolve(true)));
+    srv.listen(port, "0.0.0.0", () => srv.close(() => resolve(true)));
   });
 const portOpen = (port) =>
   new Promise((resolve) => {
@@ -182,6 +184,12 @@ async function allocBlock() {
 }
 
 function killGroup(proc) {
+  if (process.platform === "win32") {
+    if (proc?.pid && proc.exitCode === null && proc.signalCode === null) {
+      try { execFileSync("taskkill", ["/PID",String(proc.pid),"/T","/F"], {stdio:"ignore",windowsHide:true}); } catch {try{proc.kill();}catch{}}
+    }
+    return;
+  }
   if (!proc || proc.exitCode !== null || proc.signalCode !== null) {
     // The leader may be gone while its group lives on; try the group anyway.
     if (proc?.pid) try { process.kill(-proc.pid, "SIGKILL"); } catch {}
@@ -219,7 +227,7 @@ process.on("SIGINT", () => { cleanupAll(); process.exit(130); });
 process.on("SIGTERM", () => { cleanupAll(); process.exit(143); });
 
 async function bootServer(port, env, log) {
-  const proc = spawn(process.execPath, [TSX, "src/index.ts"], {
+  const proc = spawn(process.execPath, ["--import","tsx","src/index.ts"], { windowsHide: true,
     cwd: SERVER_DIR,
     env: { ...process.env, PORT: String(port), COLONY_TEST_HOOKS: "1", ...env },
     stdio: ["ignore", "pipe", "pipe"],
@@ -263,7 +271,7 @@ for (const t of selected) {
     if (isServerTest && !selfServer) {
       server = await bootServer(base, { COLONY_SAVE_DIR: saveDir, ...serverEnvFor(t.name) }, log);
     }
-    const proc = spawn(process.execPath, [t.file], { cwd: t.dir, env, stdio: ["ignore", "pipe", "pipe"], detached: true });
+    const proc = spawn(process.execPath, [t.file], { windowsHide: true, cwd: t.dir, env, stdio: ["ignore", "pipe", "pipe"], detached: true });
     started.add(proc);
     let out = "";
     const onData = (d) => {

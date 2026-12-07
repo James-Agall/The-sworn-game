@@ -11,7 +11,7 @@ import { TileType } from "./protocol.js";
 // One furnace (2026-11-19): the Bloomery smelts every metal (bronze, iron, lead, gold) and casts the bronze anvil, the
 // smith's hammer & tongs and bronze tools. The Foundry is retired: its tile id stays (an old one stands inert, its
 // founder idle) but it can no longer be built (server/src/construction.ts refuses it; no build-menu entry).
-export const INDUSTRY_STATION_TILES: readonly TileType[] = [TileType.Foundry, TileType.StampMill, TileType.Glassworks, TileType.Mint];
+export const INDUSTRY_STATION_TILES: readonly TileType[] = [TileType.CarpentersShop, TileType.MasonsYard, TileType.Foundry, TileType.StampMill, TileType.Glassworks, TileType.Mint];
 // A new Stamp Mill washes its ore: water (a pond / river Water tile or a dug Moat) within this many tiles.
 export const STAMP_MILL_WATER_RADIUS_TILES = 3;
 

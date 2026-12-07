@@ -386,10 +386,11 @@ if (a.snap.players.length !== 1 || a.firstSnap.populationCap > 16 || a.firstSnap
     const full = a.snap.population === a.snap.populationCap && a.snap.population > 0;
     await ensureAt(a, s);
     const w0 = a.snap.wood;
+    await a.hook("setStock", {stock:{wood:120,rock:100,gold:50}});
     const r = await act(a, C.x, C.y, T.Church, 700);
     // Village life (2026-11-03): placement is never population-gated any more, so the Church is placed (with its
     // bishop) even at a full cap. Break it again so the later sections start from no Church.
-    result(full && w0 >= 15 && r.some((u) => u.tileX === C.x && u.tileY === C.y && u.tile === T.Church) && kinds(a, "bishop").length === 1,
+    result(full && r.some((u) => u.tileX === C.x && u.tileY === C.y && u.tile === T.Church) && kinds(a, "bishop").length === 1,
       `(f) Church at full pop ${a.snap.population}/${a.snap.populationCap} is placed (no population gate), bishops=${kinds(a, "bishop").length}`);
     await act(a, C.x, C.y, T.Empty, 700);
     await clearFillers(a, fillers);
@@ -650,7 +651,7 @@ let ljSite = null;
 let churchSite = null;
 let b = null;
 {
-  await waitForWood(a, 15, "(e)");
+  await a.hook("setStock", {stock:{wood:120,rock:100,gold:50}});
   churchSite = await gotoNewSite(a, "(e)");
   const s = churchSite;
   if (s) {
@@ -667,13 +668,13 @@ let b = null;
     const bishop = kinds(a, "bishop")[0];
     result(p.hit.length === 1 && p.hit[0].tile === T.Church && kinds(a, "bishop").length === 1 && bishop.maxHp === 25 && bishop.hp === 25,
       `(e) Church at (${C.x},${C.y}) -> tile ${a.tileAt(C.x, C.y)}; bishops=${kinds(a, "bishop").length}, hp/maxHp=${bishop?.hp}/${bishop?.maxHp} (expected 25/25)`);
-    // A lumberjack deposit (one felled tree's wood) can land inside the placement window: the falls add up to the 15 wood
+    // A lumberjack deposit (one felled tree's wood) can land inside the placement window: the falls add up to the 60 wood
     // cost and every rise is a deposit.
     const spent = w0 - a.snap.wood;
     const fell = -churchDeltas.filter((d) => d < 0).reduce((x, y) => x + y, 0);
     const rose = churchDeltas.filter((d) => d > 0);
-    result(a.snap.population === pop0 + 1 && fell === 15 && rose.every((d) => TREE_WOOD.includes(d)) && spent === 15 - rose.reduce((x, y) => x + y, 0),
-      `(e) Church cost 15 wood (${w0}->${a.snap.wood}, wood changes ${JSON.stringify(churchDeltas)}) and bishop uses population (${pop0}->${a.snap.population})`);
+    result(a.snap.rock === 60 && a.snap.gold === 25 && a.snap.population === pop0 + 1 && fell === 60 && rose.every((d) => TREE_WOOD.includes(d)) && spent === 60 - rose.reduce((x, y) => x + y, 0),
+      `(e) Church cost 60 wood (${w0}->${a.snap.wood}, wood changes ${JSON.stringify(churchDeltas)}) and bishop uses population (${pop0}->${a.snap.population})`);
     await sleep(1000);
     info(`(e) bishop with nobody injured: state=${byId(a, bishop.id)?.state}`);
 

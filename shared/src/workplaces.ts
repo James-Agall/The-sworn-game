@@ -13,6 +13,8 @@ export const WORKPLACES:Partial<Record<TileType,Workplace>>={
  [TileType.Smokehouse]:{label:'Smokehouse',id:'bakery',floor:'stone',station:'smokingRack',props:['smokingRack','hearth','barrel','counter','sacks']},
  [TileType.Dairy]:{label:'Dairy',id:'bakery',floor:'stone',station:'cheeseRack',props:['cheeseRack','counter','barrel','shelf','cheeseRack']},
  [TileType.Cellar]:{label:'Stores cellar',id:'barn',floor:'stone',station:'cellarRack',props:['cellarRack','barrel','sacks','cellarRack','barrel']},
+ [TileType.CarpentersShop]:{label:'Carpentry shop',id:'shop',floor:'wood',station:'workbench',props:['workbench','timberProp','shelf','crates','barrel']},
+ [TileType.MasonsYard]:{label:'Masonry yard',id:'shop',floor:'stone',station:'workbench',props:['workbench','clayTrough','shelf','crates','barrel']},
  [TileType.StampMill]:{label:'Ore crushing mill',id:'smithy',floor:'stone',station:'oreStamp',props:['oreStamp','clayTrough','crates','barrel','workbench']},
  [TileType.Glassworks]:{label:'Glassworks',id:'smithy',floor:'stone',station:'glassFurnace',props:['glassFurnace','shelf','sacks','workbench','barrel']},
  [TileType.Mint]:{label:'Mint',id:'shop',floor:'stone',station:'coinPress',props:['coinPress','anvil','shelf','armourStand','counter']},

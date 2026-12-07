@@ -8,7 +8,9 @@ import { MINE_IRON_RESERVE } from "./mines.js";
 import { LEAD_GLAZE_GRADE_BONUS, MINT_COINS_PER_BATCH } from "./industry.js";
 
 export type ItemId =
-  | "stoneAxe" | "stonePick" | "stoneKnife" | "timberProps" | "hide" | "bellows"
+  | "ironAxe" | "ironShovel" | "ironScythe" | "ironShears"
+  | "pitchfork" | "smelterTools" | "potterTools" | "brewingVat" | "smokingRacks" | "foragingBasket" | "jewelerTools" | "blowpipe" | "coinDies"
+  | "woodenMallet" | "stoneAxe" | "stonePick" | "stoneKnife" | "timberProps" | "hide" | "bellows"
   | "charcoal" | "ironBloom" | "anvil" | "smithTools"
   | "woodenPlow" | "millstone" | "clayOven" | "flour" | "gruel" | "flatbread" | "sourdoughStarter" | "bread"
   // Stardew phase 5a: the hero's farming tools (kept) and seed bags (one used per sown tile).
@@ -128,7 +130,7 @@ export function chainBuildingTiles(): TileType[] {
 export type Profession =
   | "woodcutter" | "miner" | "farmer" | "farmhand" | "tailor" | "smith" | "smelter" | "collier" | "miller" | "baker" | "jeweler"
   | "brewer" | "innkeeper" | "hunter" | "forager" | "herder" | "digger" | "potter" | "salter" | "smoker" | "dairyman"
-  | "founder" | "washer" | "glassblower" | "minter";
+  | "carpenter" | "mason" | "founder" | "washer" | "glassblower" | "minter";
 
 // Worker XP: one point per second at work. Level L needs WORKER_XP_LEVELS[L - 1] XP (level 1 at 0).
 export const WORKER_XP_LEVELS = [0, 100, 300, 700];
@@ -150,7 +152,21 @@ export function xpToNext(xp: number): number | null {
 
 export const PROGRESSION = {
   items: {
+    pitchfork: {label:"Pitchfork", desc:"A reusable trade tool kept in store.", group:"tool"},
+    smelterTools: {label:"Smelter tools", desc:"A reusable trade tool kept in store.", group:"tool"},
+    potterTools: {label:"Potter tools", desc:"A reusable trade tool kept in store.", group:"tool"},
+    brewingVat: {label:"Brewing vat", desc:"A reusable trade tool kept in store.", group:"tool"},
+    smokingRacks: {label:"Smoking racks", desc:"A reusable trade tool kept in store.", group:"tool"},
+    foragingBasket: {label:"Foraging basket", desc:"A reusable trade tool kept in store.", group:"tool"},
+    ironAxe: {label:"Iron axe",desc:"A smith-forged tool kept in store.",group:"tool"},
+    ironShovel: {label:"Iron shovel",desc:"A smith-forged tool kept in store.",group:"tool"},
+    ironScythe: {label:"Iron scythe",desc:"A smith-forged tool kept in store.",group:"tool"},
+    ironShears: {label:"Iron shears",desc:"A smith-forged tool kept in store.",group:"tool"},
+    jewelerTools: {label:"Jeweler tools", desc:"A reusable trade tool kept in store.", group:"tool"},
+    blowpipe: {label:"Blowpipe", desc:"A reusable trade tool kept in store.", group:"tool"},
+    coinDies: {label:"Coin dies", desc:"A reusable trade tool kept in store.", group:"tool"},
     stoneAxe: { label: "Stone axe", desc: "Knapped flint on a haft. Fells trees: Lumberjack, Wooden House, Charcoal Burner.", group: "tool" },
+    woodenMallet: { label: "Wooden mallet", desc: "Carved by the Carpenter. Keep one in store to operate the Mason’s Yard.", group: "tool" },
     stonePick: { label: "Stone pick", desc: "Opens surface outcrops: the Quarry (on grey rock) and a Mine's first level (on an ore outcrop), and lets the hero mine their outcrops by hand; with a knife, prospecting iron ore and rock.", group: "tool" },
     stoneKnife: { label: "Stone knife", desc: "Skins game: Hunter's Hut (hides). With a pick, prospecting.", group: "tool" },
     timberProps: { label: "Timber props", desc: "Pit supports: a mine can be sunk to level 2 (shaft). Shafts wear one out every few days (none in store: cave-ins); props in store also keep nests away.", group: "tool" },
@@ -236,31 +252,44 @@ export const PROGRESSION = {
     ironPick: { label: "Iron pickaxe", desc: "Forged at the Blacksmith (tier-2 anvil) from iron blooms. In store: a Mine can be dug to level 3 (gold, lead).", group: "tool" },
   } satisfies Record<ItemId, ItemDef>,
   recipes: [
+    {id:"pitchfork",label:"Make Pitchfork",output:"pitchfork",amount:1,station:TileType.CarpentersShop,stock:{wood:4,rock:1},seconds:25,cap:1},
+    {id:"smelterTools",label:"Make Smelter tools",output:"smelterTools",amount:1,station:TileType.CarpentersShop,stock:{wood:4,rock:1},seconds:25,cap:1},
+    {id:"potterTools",label:"Make Potter tools",output:"potterTools",amount:1,station:TileType.CarpentersShop,stock:{wood:4,rock:1},seconds:25,cap:1},
+    {id:"brewingVat",label:"Make Brewing vat",output:"brewingVat",amount:1,station:TileType.CarpentersShop,stock:{wood:4,rock:1},seconds:25,cap:1},
+    {id:"smokingRacks",label:"Make Smoking racks",output:"smokingRacks",amount:1,station:TileType.CarpentersShop,stock:{wood:4,rock:1},seconds:25,cap:1},
+    {id:"foragingBasket",label:"Make Foraging basket",output:"foragingBasket",amount:1,station:TileType.CarpentersShop,stock:{wood:4,rock:1},seconds:25,cap:1},
+    {id:"ironAxe",label:"Forge iron axe",output:"ironAxe",amount:1,station:TileType.Blacksmith,stock:{iron:3,wood:1},seconds:40,workerLevel:2,cap:1},
+    {id:"ironShovel",label:"Forge iron shovel",output:"ironShovel",amount:1,station:TileType.Blacksmith,stock:{iron:3,wood:1},seconds:40,workerLevel:2,cap:1},
+    {id:"ironScythe",label:"Forge iron scythe",output:"ironScythe",amount:1,station:TileType.Blacksmith,stock:{iron:3,wood:1},seconds:40,workerLevel:2,cap:1},
+    {id:"ironShears",label:"Forge iron shears",output:"ironShears",amount:1,station:TileType.Blacksmith,stock:{iron:3,wood:1},seconds:40,workerLevel:2,cap:1},
+    {id:"jewelerTools",label:"Make Jeweler tools",output:"jewelerTools",amount:1,station:TileType.Blacksmith,items:{bronze:1},seconds:25,cap:1},
+    {id:"blowpipe",label:"Make Blowpipe",output:"blowpipe",amount:1,station:TileType.Blacksmith,items:{bronze:1},seconds:25,cap:1},
+    {id:"coinDies",label:"Make Coin dies",output:"coinDies",amount:1,station:TileType.Blacksmith,items:{bronze:1},seconds:25,cap:1},
+    { id: "woodenMallet", label: "Carve a wooden mallet", output: "woodenMallet", amount: 1, stock: { wood: 3 }, needs: { stoneAxe: 1 }, station: TileType.CarpentersShop, seconds: 20, cap: 1 },
     { id: "stoneAxe", label: "Knap a stone axe", output: "stoneAxe", amount: 1, stock: { wood: 2, rock: 3 }, station: "hand" },
-    { id: "stonePick", label: "Knap a stone pick", output: "stonePick", amount: 1, stock: { wood: 2, rock: 4 }, station: "hand" },
-    { id: "stoneKnife", label: "Knap a stone knife", output: "stoneKnife", amount: 1, stock: { wood: 1, rock: 2 }, station: "hand" },
-    { id: "timberProps", label: "Cut timber props", output: "timberProps", amount: 1, stock: { wood: 8 }, station: "hand" },
-    { id: "bellows", label: "Sew bellows", output: "bellows", amount: 1, stock: { wood: 4 }, items: { hide: 2 }, station: "hand" },
-    { id: "woodenPlow", label: "Carve a wooden plow", output: "woodenPlow", amount: 1, stock: { wood: 6, rock: 2 }, station: "hand" },
-    { id: "millstone", label: "Dress a millstone", output: "millstone", amount: 1, stock: { rock: 12 }, station: "hand" },
+    { id: "stonePick", label: "Knap a stone pick", output: "stonePick", amount: 1, stock: { wood: 2, rock: 4 }, needs: { woodenMallet: 1 }, station: TileType.MasonsYard, seconds: 20, cap: 1 },
+    { id: "stoneKnife", label: "Knap a stone knife", output: "stoneKnife", amount: 1, stock: { wood: 1, rock: 2 }, needs: { woodenMallet: 1 }, station: TileType.MasonsYard, seconds: 30, cap: 1 },
+    { id: "timberProps", label: "Cut timber props", output: "timberProps", amount: 1, stock: { wood: 8 }, needs: { stoneAxe: 1 }, station: TileType.CarpentersShop, seconds: 30, cap: 20 },
+    { id: "bellows", label: "Sew bellows", output: "bellows", amount: 1, stock: { wood: 4 }, items: { hide: 2 }, station: TileType.TailorShop, seconds: 30, cap: 1 },
+    { id: "woodenPlow", label: "Carve a wooden plow", output: "woodenPlow", amount: 1, stock: { wood: 6, rock: 2 }, needs: { stoneAxe: 1 }, station: TileType.CarpentersShop, seconds: 30, cap: 1 },
+    { id: "millstone", label: "Dress a millstone", output: "millstone", amount: 1, stock: { rock: 12 }, needs: { woodenMallet: 1 }, station: TileType.MasonsYard, seconds: 30, cap: 1 },
     // Clay pit and pottery: bricks (and a little clay) replace the oven's stone placeholder.
-    { id: "clayOven", label: "Build a clay oven", output: "clayOven", amount: 1, stock: { wood: 4 }, items: { bricks: 6, clay: 2 }, station: "hand" },
-    { id: "woodenShovel", label: "Make a wooden shovel", output: "woodenShovel", amount: 1, stock: { wood: 3, rock: 1 }, station: "hand" },
-    { id: "hoe", label: "Make a hoe", output: "hoe", amount: 1, stock: { wood: 2, rock: 2 }, station: "hand" },
-    { id: "wateringCan", label: "Make a watering can", output: "wateringCan", amount: 1, stock: { wood: 4 }, station: "hand" },
-    { id: "scythe", label: "Knap a scythe", output: "scythe", amount: 1, stock: { wood: 2, rock: 3 }, station: "hand" },
-    { id: "wheatSeeds", label: "Sort wheat seed", output: "wheatSeeds", amount: 4, stock: { grain: 2 }, station: "hand" },
-    { id: "hempSeeds", label: "Save hemp seed", output: "hempSeeds", amount: 4, stock: { cotton: 2 }, station: "hand" },
-    { id: "carpenterTools", label: "Make carpenter's tools", output: "carpenterTools", amount: 1, stock: { wood: 6, rock: 4 }, station: "hand" },
-    { id: "shears", label: "Knap shears", output: "shears", amount: 1, stock: { rock: 2, wood: 1 }, needs: { stoneKnife: 1 }, station: "hand" },
-    { id: "milkPail", label: "Make a milk pail", output: "milkPail", amount: 1, stock: { wood: 3 }, needs: { carpenterTools: 1 }, station: "hand" },
-    { id: "herbs", label: "Dry healing herbs", output: "herbs", amount: 2, stock: { fruit: 3 }, station: "hand" },
-    { id: "hopSeeds", label: "Take hop cuttings", output: "hopSeeds", amount: 4, items: { hops: 2 }, station: "hand" },
-    { id: "gruel", label: "Boil wheat gruel", output: "gruel", amount: 3, stock: { grain: 3, wood: 1 }, station: "hand" },
+    { id: "clayOven", label: "Build a clay oven", output: "clayOven", amount: 1, stock: { wood: 4 }, items: { bricks: 6, clay: 2 }, station: TileType.Kiln, seconds: 30, cap: 1 },
+    { id: "woodenShovel", label: "Make a wooden shovel", output: "woodenShovel", amount: 1, stock: { wood: 3, rock: 1 }, needs: { stoneAxe: 1 }, station: TileType.CarpentersShop, seconds: 30, cap: 1 },
+    { id: "hoe", label: "Make a hoe", output: "hoe", amount: 1, stock: { wood: 2, rock: 2 }, needs: { stoneAxe: 1 }, station: TileType.CarpentersShop, seconds: 30, cap: 1 },
+    { id: "wateringCan", label: "Make a watering can", output: "wateringCan", amount: 1, stock: { wood: 4 }, needs: { stoneAxe: 1 }, station: TileType.CarpentersShop, seconds: 30, cap: 1 },
+    { id: "scythe", label: "Knap a scythe", output: "scythe", amount: 1, stock: { wood: 2, rock: 3 }, needs: { woodenMallet: 1 }, station: TileType.MasonsYard, seconds: 30, cap: 1 },
+    { id: "wheatSeeds", label: "Sort wheat seed", output: "wheatSeeds", amount: 4, stock: { grain: 2 }, station: TileType.Mill, seconds: 30, cap: 20 },
+    { id: "hempSeeds", label: "Save hemp seed", output: "hempSeeds", amount: 4, stock: { cotton: 2 }, station: TileType.Mill, seconds: 30, cap: 20 },
+    { id: "carpenterTools", label: "Make carpenter's tools", output: "carpenterTools", amount: 1, stock: { wood: 6, rock: 4 }, station: TileType.Blacksmith, seconds: 30, cap: 1 },
+    { id: "shears", label: "Knap shears", output: "shears", amount: 1, stock: { rock: 2, wood: 1 }, needs: { woodenMallet: 1, stoneKnife: 1 }, station: TileType.MasonsYard, seconds: 30, cap: 1 },
+    { id: "milkPail", label: "Make a milk pail", output: "milkPail", amount: 1, stock: { wood: 3 }, needs: { stoneAxe: 1, carpenterTools: 1 }, station: TileType.CarpentersShop, seconds: 30, cap: 1 },
+    { id: "herbs", label: "Dry healing herbs", output: "herbs", amount: 2, stock: { fruit: 3 }, station: TileType.ForagerHut, seconds: 30, cap: 20 },
+    { id: "gruel", label: "Boil wheat gruel", output: "gruel", amount: 3, stock: { grain: 3, wood: 1 }, station: TileType.Mill, seconds: 30, cap: 20 },
     // Deep mines: the fittings.
-    { id: "mineLamps", label: "Make miner's lamps", output: "mineLamps", amount: 1, stock: { iron: 2, wood: 2 }, station: "hand" },
-    { id: "mineVent", label: "Build an air vent", output: "mineVent", amount: 1, stock: { wood: 6, rock: 6 }, station: "hand" },
-    { id: "minePump", label: "Build a bucket pump", output: "minePump", amount: 1, stock: { wood: 8, iron: 4 }, needs: { carpenterTools: 1 }, station: "hand" },
+    { id: "mineLamps", label: "Make miner's lamps", output: "mineLamps", amount: 1, stock: { iron: 2, wood: 2 }, station: TileType.Blacksmith, seconds: 30, cap: 1 },
+    { id: "mineVent", label: "Build an air vent", output: "mineVent", amount: 1, stock: { wood: 6, rock: 6 }, needs: { stoneAxe: 1 }, station: TileType.CarpentersShop, seconds: 30, cap: 1 },
+    { id: "minePump", label: "Build a bucket pump", output: "minePump", amount: 1, stock: { wood: 8, iron: 4 }, needs: { stoneAxe: 1, carpenterTools: 1 }, station: TileType.CarpentersShop, seconds: 30, cap: 1 },
     { id: "charcoal", label: "Burn charcoal", output: "charcoal", amount: 3, stock: { wood: 6 }, station: TileType.CharcoalBurner, seconds: 90, cap: 40 },
     // The Glassworks: panes first, then bottles, while there is glass; else it melts glass.
     { id: "glassPanes", label: "Blow window glass", output: "glassPanes", amount: 2, stock: { wood: 1 }, items: { glass: 2 }, station: TileType.Glassworks, seconds: 30, cap: 20 },
@@ -311,6 +340,7 @@ export const PROGRESSION = {
     { id: "ironPick", label: "Forge an iron pickaxe", output: "ironPick", amount: 1, stock: { wood: 2 }, items: { ironBloom: 3 }, station: TileType.Blacksmith, seconds: 50, cap: 1, stationLevel: 2 },
     { id: "ironPlow", label: "Forge an iron plow", output: "ironPlow", amount: 1, stock: { wood: 4 }, items: { ironBloom: 2 }, station: TileType.Blacksmith, seconds: 60, cap: 1, stationLevel: 2 },
     { id: "ale", label: "Brew hopped ale", output: "ale", amount: 2, stock: { grain: 2 }, items: { hops: 1 }, station: TileType.Brewery, seconds: 40, cap: 30 },
+    { id: "hopSeeds", label: "Take hop cuttings", output: "hopSeeds", amount: 4, items: { hops: 2 }, station: TileType.Brewery, seconds: 30, cap: 20 },
     // One furnace (2026-11-19, shared/src/industry.ts): the Bloomery smelts every metal. Its smelter casts the bronze
     // anvil and the smith's hammer & tongs first (one each: the Blacksmith needs no iron), then bronze tools (one set),
     // then steel (Blast furnace: level 2+, a level-2 smelter, blooms + limestone flux), then bronze (copper + tin), iron
@@ -338,6 +368,8 @@ export const PROGRESSION = {
   ] as Recipe[],
   // What each building needs. Buildings not listed are open from the start.
   buildings: {
+    [TileType.CarpentersShop]: { requires: { items: { stoneAxe: 1 } } },
+    [TileType.MasonsYard]: { requires: { items: { woodenMallet: 1 } } },
     [TileType.LumberjackPost]: { requires: { items: { stoneAxe: 1 } } },
     [TileType.House]: { requires: { items: { stoneAxe: 1 } } },
     [TileType.HunterHut]: { requires: { items: { stoneKnife: 1 } } },
@@ -459,6 +491,8 @@ export const PROGRESSION = {
     [TileType.Dairy]: "dairyman",
     // Retired (an old Foundry's founder stands idle: it has no recipes).
     [TileType.Foundry]: "founder",
+    [TileType.CarpentersShop]: "carpenter",
+    [TileType.MasonsYard]: "mason",
     [TileType.StampMill]: "washer",
     [TileType.Glassworks]: "glassblower",
     [TileType.Mint]: "minter",
@@ -485,14 +519,14 @@ export const PROGRESSION = {
   ] as ProgressionChain[],
   // A new game's starting kit (plan open question: small kit, 1 stone axe + 1 pick). Stardew phase 5a: a hoe, a
   // watering can and a few wheat seeds, so a solo hero can farm from day one.
-  starterKit: { stoneAxe: 1, stonePick: 1, hoe: 1, wateringCan: 1, wheatSeeds: 8 } as Partial<Record<ItemId, number>>,
+  starterKit: { stoneKnife: 1, woodenShovel: 1, woodenPlow: 1, carpenterTools: 1, stoneAxe: 1, stonePick: 1, hoe: 1, wateringCan: 1, wheatSeeds: 8 } as Partial<Record<ItemId, number>>,
 };
 
 export const PROFESSION_LABEL: Record<Profession, string> = {
   woodcutter: "Woodcutter", miner: "Miner", farmer: "Farmer", farmhand: "Farmhand", tailor: "Tailor", smith: "Smith",
   smelter: "Smelter", collier: "Collier", miller: "Miller", baker: "Baker", jeweler: "Jeweler", brewer: "Brewer", innkeeper: "Innkeeper",
   hunter: "Hunter", forager: "Forager", herder: "Animal Keeper", digger: "Digger", potter: "Potter", salter: "Salter",
-  smoker: "Smoker", dairyman: "Dairy hand", founder: "Founder", washer: "Ore washer", glassblower: "Glassblower", minter: "Minter",
+  carpenter: "Carpenter", mason: "Mason", smoker: "Smoker", dairyman: "Dairy hand", founder: "Founder", washer: "Ore washer", glassblower: "Glassblower", minter: "Minter",
 };
 
 // Names for the buildings the table refers to (needs text).
@@ -525,6 +559,7 @@ export const PROGRESSION_BUILDING_LABEL: Partial<Record<TileType, string>> = {
   [TileType.Dairy]: "Dairy",
   [TileType.Cellar]: "Cellar",
   [TileType.Foundry]: "Foundry",
+  [TileType.CarpentersShop]: "Carpenter’s Shop", [TileType.MasonsYard]: "Mason’s Yard",
   [TileType.StampMill]: "Stamp Mill",
   [TileType.Glassworks]: "Glassworks",
   [TileType.Mint]: "Mint",
@@ -568,6 +603,41 @@ export function unmetRequirements(req: Requires | undefined, ctx: ProgressContex
   return out;
 }
 
+export const TRADE_TOOLS:Partial<Record<TileType,Partial<Record<ItemId,number>>>>={
+ [TileType.CarpentersShop]:{stoneAxe:1},
+ [TileType.MasonsYard]:{woodenMallet:1},
+ [TileType.Blacksmith]:{anvil:1,smithTools:1},
+ [TileType.LumberjackPost]:{stoneAxe:1},
+ [TileType.CharcoalBurner]:{stoneAxe:1},
+ [TileType.RockMinePost]:{stonePick:1},
+ [TileType.IronMinePost]:{stonePick:1},
+ [TileType.HunterHut]:{stoneKnife:1},
+ [TileType.BarnPost]:{woodenPlow:1},
+ [TileType.ClayPit]:{woodenShovel:1},
+ [TileType.Mill]:{millstone:1},
+ [TileType.Bakery]:{clayOven:1},
+ [TileType.StampMill]:{carpenterTools:1},
+ [TileType.SaltWorks]:{clayPot:2},
+ [TileType.LivestockBarn]:{milkPail:1},
+ [TileType.Dairy]:{milkPail:1},
+ [TileType.SheepPen]:{shears:1},
+ [TileType.WoolFarm]:{shears:1},
+ [TileType.TailorShop]:{shears:1},
+ [TileType.CottonFarm]:{scythe:1},
+ [TileType.ChickenCoop]:{pitchfork:1},
+ [TileType.PigSty]:{pitchfork:1},
+ [TileType.Pasture]:{pitchfork:1},
+ [TileType.Bloomery]:{smelterTools:1},
+ [TileType.Kiln]:{potterTools:1},
+ [TileType.Brewery]:{brewingVat:1},
+ [TileType.Smokehouse]:{smokingRacks:1},
+ [TileType.ForagerHut]:{foragingBasket:1},
+ [TileType.LuxuryWorkshop]:{jewelerTools:1},
+ [TileType.Glassworks]:{blowpipe:1},
+ [TileType.Mint]:{coinDies:1},
+ [TileType.Tavern]:{tableware:4},
+};
+for(const r of PROGRESSION.recipes)if(r.station!=="hand")r.needs={...TRADE_TOOLS[r.station],...r.needs};
 export function recipeById(id: string): Recipe | undefined {
   return PROGRESSION.recipes.find((r) => r.id === id);
 }

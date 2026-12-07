@@ -69,7 +69,7 @@ import {
 } from "./structures.js";
 import { applyDailyFoodConsumption, colonyHappinessParts, computeColonyHappiness, isCivilianKind } from "./colonists.js";
 import { agriDawn, agriDebug, setOrchardPlanted, spoilFoodAgri } from "./agri.js";
-import { debugAddPile, debugSetCropAt, debugSetCrops, updateZones, zoneCarryOf, zonesDebug, zonesSnapshotFor } from "./zones.js";
+import { setOrchardTreeAge, debugAddPile, debugSetCropAt, debugSetCrops, updateZones, zoneCarryOf, zonesDebug, zonesSnapshotFor } from "./zones.js";
 import { updateWorkAssignments, workDebug, workTabFor } from "./work.js";
 import { farmPlotProgress, farmhandProgress, releaseResourceReservation } from "./economy.js";
 import { makeBoss } from "./worldgen.js";
@@ -204,6 +204,15 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     state.cycleTick = Math.max(0, Math.floor(msg.tick));
     state.wasNight = isNightNow();
     reply({ cycleTick: state.cycleTick });
+  } else if (msg.op === "raidMarchArena") {
+    // A clear approach for the nightfall movement assertion. Keep the real hall and raid AI.
+    const hall = state.townCenters[0];
+    if (!hall) { reply({ready:false}); return; }
+    for(let y=0;y<state.WORLD_TILES_Y;y++) for(let x=0;x<state.WORLD_TILES_X;x++) {
+      if(Math.abs(x-hall.x)<=2 && Math.abs(y-hall.y)<=2) continue;
+      const idx=tileIndex(x,y); if(state.tiles[idx]!==TileType.Empty)setTile(idx,TileType.Empty);
+    }
+    reply({ready:true});
   } else if (msg.op === "raidState") {
     reply({
       cycleTick: state.cycleTick,
@@ -225,6 +234,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
         offsets: Array.from(g.offsets),
         raidClan: g.raidClan ?? null,
       })),
+      bloodRaid:state.progress.bloodRaid,
       raidTargetExists: raidTargetExists(),
       parkedRaidMobs: Array.from(parkedMobs.values()).filter((m) => m.raidClan !== undefined || m.tactic === "leave").length,
       mobs: Array.from(mobs.values()).map((m) => ({
@@ -1068,6 +1078,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     reply({
       goalIndex: state.goalIndex,
       goal: state.goalSnapshot,
+      personalLoot: heroProfileOf(player).inventory.map(item=>item.relicId ?? item.spellId), counterBlueprint: !!lifeOf(player).flags["recipe:adventure-counter"],
       goalTitles: activeGoals().map((g) => g.title),
       castleCleared: state.castleCleared,
       campsDestroyed: state.campsDestroyed,
@@ -1472,6 +1483,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     }
     const orch = msg.orchard as { x?: unknown; y?: unknown; daysAgo?: unknown } | undefined;
     if (orch && typeof orch.x === "number" && typeof orch.y === "number") setOrchardPlanted(orch.x, orch.y, Number(orch.daysAgo) || 0);
+    if (orch && typeof orch.x==="number" && typeof orch.y==="number") setOrchardTreeAge(orch.x,orch.y,Number(orch.daysAgo)||0);
     const spoiled = msg.spoil === true ? spoilFoodAgri(pc.id) : undefined;
     if (msg.eat === true) withClan(pc, applyDailyFoodConsumption);
     if (msg.dawn === true) withClan(pc, agriDawn);
@@ -1499,6 +1511,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
         FOOD_PER_COLONIST_PER_DAY, FARM_GROW_TICKS, FARMHAND_CYCLE_TICKS, FORAGE_REGROW_TICKS,
         WILDLIFE_RESPAWN_INTERVAL_TICKS, DESERTER_ACTIVATION_TICKS, RESPAWN_FOOD_COST,
       },
+      personalLoot: heroProfileOf(player).inventory.map(item=>item.relicId ?? item.spellId), counterBlueprint: !!lifeOf(player).flags["recipe:adventure-counter"],
       goalTitles: activeGoals().map((g) => g.title),
       colonists: Array.from(colonists.values()).map((c) => ({ id: c.id, kind: c.kind, postX: c.postX, postY: c.postY })),
     });

@@ -5,7 +5,7 @@
 // Town Center levels) are still server-only, in constants.ts.
 import { TileType } from "./protocol.js";
 
-export type BuildCost = Partial<Record<"wood" | "rock" | "iron" | "tools" | "wool", number>>;
+export type BuildCost = Partial<Record<"wood" | "rock" | "iron" | "tools" | "wool" | "gold", number>>;
 
 const CRAFT_BUILDING: BuildCost = { wood: 10, iron: 5 };
 const FOOD_HUT: BuildCost = { wood: 15 };
@@ -74,7 +74,7 @@ export const BUILD_COSTS = {
   // Pig Pasture and the 2x2 Orchard (2026-11-06): the same fencing as the 2x2 pastures.
   [TileType.PigPasture]: { wood: 10 },
   [TileType.Orchard]: { wood: 10 },
-  [TileType.ChurchPost]: { wood: 15 },
+  [TileType.ChurchPost]: { wood: 60, rock: 40, gold: 25 },
   [TileType.WardStone]: { wood: 20, tools: 10 },
   [TileType.BuildersGuild]: { wood: 15 },
   [TileType.HunterHut]: FOOD_HUT,
@@ -109,6 +109,7 @@ export const BUILD_COSTS = {
   [TileType.Cellar]: { wood: 10, rock: 20 },
   // Industry extras (shared/src/industry.ts; an upgrade costs the build cost again x the new level).
   [TileType.Foundry]: { wood: 15, rock: 15 },
+  [TileType.CarpentersShop]: { wood: 20 }, [TileType.MasonsYard]: { wood: 20, rock: 10 },
   [TileType.StampMill]: { wood: 25, rock: 10, iron: 4 },
   [TileType.Glassworks]: { wood: 15, rock: 20 },
   [TileType.Mint]: { wood: 10, rock: 25, iron: 6 },

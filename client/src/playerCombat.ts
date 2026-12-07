@@ -1,5 +1,5 @@
 import { Graphics } from 'pixi.js';
-import { attackSpec, type CombatLive, type DuelLive, type ShoveKind } from '@colony/shared/combatRules';
+import { combatStanceActive,attackSpec, type CombatLive, type DuelLive, type ShoveKind } from '@colony/shared/combatRules';
 import { SHOVE_RULES } from '@colony/shared/enemyCombat';
 import type { PlayerSnapshot } from '@colony/shared/protocol';
 
@@ -21,6 +21,7 @@ function hitStop(frames: number, from: { x: number; y: number }, to: { x: number
   stopFrames = Math.max(stopFrames, frames);
   const d = Math.hypot(to.x - from.x, to.y - from.y) || 1; nudgeX = (to.x - from.x) / d * px; nudgeY = (to.y - from.y) / d * px; nudgeT0 = performance.now();
 }
+export function heroImpact(from:{x:number;y:number},to:{x:number;y:number}){hitStop(2,from,to,1.5);}
 const shardsAt = (x: number, y: number, angle: number, color = 0xd24a3a) => bursts.push({ kind: 'shards', x, y, angle, t0: performance.now(), ms: 420, color });
 function drawBursts(g: Graphics) {
   const now = performance.now();
@@ -67,6 +68,7 @@ export function drawPlayerCombat(g:Graphics,at:{x:number;y:number},c?:CombatLive
     if(predicted&&c?.phase!=='shove'){const p=(performance.now()-predicted.t0)/((SHOVE_RULES.windup+SHOVE_RULES.recovery)*TICK_MS);if(p<1)drawShove(g,at.x,at.y-6,predicted.angle,predicted.kind,p);else predicted=undefined;}
   }
   if(!c)return;const x=at.x,y=at.y-6,angle=c.angle;
+  if(c.arrow){const {x,y,angle:a}=c.arrow;g.moveTo(x-Math.cos(a)*12,y-6-Math.sin(a)*12).lineTo(x,y-6).stroke({width:2,color:0xe7cea4});}
   if(c.phase==='shove'){drawShove(g,x,y,angle,c.shove??'bash',c.progress);return;}
   if(c.phase==='guard'||c.feedback){
     const color=c.feedback==='parry'?0xffe5a0:c.feedback==='guardBreak'?0xc95742:c.feedback==='dodge'?0x9fd6ff:0xbdbeb5;
@@ -86,14 +88,15 @@ export function drawPlayerCombat(g:Graphics,at:{x:number;y:number},c?:CombatLive
 // Ground telegraph of an enemy attack (server data: shared/src/enemyCombat.ts). A thin outline marks the committed shape for the
 // whole wind-up and a translucent fill grows across it; the blow lands when the fill is full. Heavy attacks are red and bigger,
 // light ones amber. After a heavy blow a pale ring marks the punishable recovery; shots in flight are drawn as small bolts.
-const guardSeen=new Map<string,{angle:number;broken:boolean;at:number}>();
-export function drawDuelCue(g:Graphics,d?:DuelLive,offset=0,key?:string){
+const guardSeen=new Map<string,{angle:number;broken:boolean;heavy:boolean;at:number}>();
+export function drawDuelCue(g:Graphics,d?:DuelLive,offset=0,key?:string,onHeavy?:()=>void){
   if(!d)return;const x=d.x+offset,y=d.y+offset;
   if(key){
     // the guard arc shatters into red shards the moment it is broken
     const seen=guardSeen.get(key),now=performance.now();
     if(d.broken&&seen&&!seen.broken)shardsAt(x,y,seen.angle);
-    guardSeen.set(key,{angle:d.phase==='guard'?d.angle:seen?.angle??d.angle,broken:!!d.broken,at:now});
+    const heavy=d.phase==="windup" && !!d.attack?.heavy;if(heavy&&!seen?.heavy)onHeavy?.();
+    guardSeen.set(key,{heavy,angle:d.phase==='guard'?d.angle:seen?.angle??d.angle,broken:!!d.broken,at:now});
     if(guardSeen.size>400)for(const [k,v] of guardSeen)if(now-v.at>5000)guardSeen.delete(k);
   }
   if(d.broken){ // broken guard: a red pulsing outline, fading out over its last half second
@@ -140,6 +143,7 @@ interface CombatDeps {
   swing:()=>void;
   // the hero carries a shield (shove = shield bash; without one, right mouse is a brace and Space kicks)
   shield:()=>boolean;
+  armed:()=>boolean;
 }
 // First-use hints and words (client-side, best effort: storage may be unavailable)
 const store={get:(k:string)=>{try{return localStorage.getItem(k);}catch{return null;}},set:(k:string,v:string)=>{try{localStorage.setItem(k,v);}catch{/* private mode: hints just show again */}}};
@@ -176,11 +180,22 @@ export function setupPlayerCombat(deps:CombatDeps){
     if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&shiftAt&&performance.now()-shiftAt<450&&!shiftUsed&&deps.context().enabled){e.preventDefault();send('dodge');}
     if(e.code==='ShiftLeft'||e.code==='ShiftRight')shiftAt=0;
   });
-  window.addEventListener('pointerdown',e=>{
-    if(e.button!==2||!(e.target instanceof HTMLCanvasElement)||!deps.context().enabled)return;
-    e.preventDefault();e.stopImmediatePropagation();guarding=true;send('guard',{on:true});
+  const inStance=()=>combatStanceActive(deps.armed(),deps.context().enabled);
+  window.addEventListener('keydown',e=>{
+    if(!inStance() || e.code!=="Space" || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || (e.target instanceof HTMLElement && e.target.closest("input,textarea,select,button,[contenteditable=true]")))return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if(!e.repeat){if(guarding)press();else send("dodge");}
   },true);
-  window.addEventListener('pointerup',e=>{if(e.button===2&&guarding){guarding=false;send('guard',{on:false});}},true);
+  window.addEventListener('pointerdown',e=>{
+    if(!inStance() || !(e.target instanceof HTMLCanvasElement) || (e.button!==0 && e.button!==2))return;
+    e.preventDefault();e.stopImmediatePropagation();
+    if(e.button===0)press();else {guarding=true;send('guard',{on:true});}
+  },true);
+  window.addEventListener('pointerup',e=>{
+    if(e.button===0&&held){e.preventDefault();e.stopImmediatePropagation();release();}
+    if(e.button===2&&guarding){guarding=false;send('guard',{on:false});}
+  },true);
+  window.addEventListener('contextmenu',e=>{if(inStance()&&e.target instanceof HTMLCanvasElement){e.preventDefault();e.stopImmediatePropagation();}},true);
   window.addEventListener('blur',cancel);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();});
   let lastText='',lastPhase='',wordUntil=0;
@@ -209,7 +224,7 @@ export function setupPlayerCombat(deps:CombatDeps){
     const shoveHint=shoveUses>=SHOVE_HINT_USES||c.me?.mounted||s?.phase==='brace'?'':deps.shield()?'Shield up + Space: shove':'Hold right mouse + Space: kick';
     const action=s?.phase==='shove'?(s.shove==='kick'?'Kick!':'Shield bash!'):s?.phase==='brace'?'Bracing · Space: kick':s?.feedback==='parry'?'Perfect block — counterattack!':s?.feedback==='guardBreak'?'Guard broken':s?.phase==='charge'?(s.heavy?'Heavy ready — release Space':'Preparing strike…'):s?.phase==='guard'?'Guarding — protect your front':s?.phase==='windup'?'Striking…':s?.phase==='recovery'?'Recovering…':s?.counter?'Counterattack ready':'';
     const dodge=c.me?.mounted?'Mounted · keep moving':s?.dodgeCooldown?`Sidestep ${(s.dodgeCooldown/20).toFixed(1)}s`:'Tap Shift · sidestep';
-    const text=[action,'Space · strike / hold for heavy','RMB · shield',dodge,shoveHint].filter(Boolean).join('   ·   ');
+    const text=[action,deps.armed()?'LMB · strike / hold for heavy · Space dodge':'Space · strike / hold for heavy','RMB · shield',dodge,shoveHint].filter(Boolean).join('   ·   ');
     if(text!==lastText){guide.textContent=text;lastText=text;}
   }
   return{press,release,aim,update,cancel};

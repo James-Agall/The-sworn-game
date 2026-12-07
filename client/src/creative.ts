@@ -305,6 +305,7 @@ export function setupCreative(deps: CreativeDeps) {
     // Family: marry the hero at once (a new adult) / newborn children of the hero couple.
     p.append(row("Family", button("Spouse", () => deps.send({ type: "creativeSet", op: "family", spouse: true })), button("Hero child", () => deps.send({ type: "creativeSet", op: "family", count: 1 }))));
     const raidDay = el("input", "", { type: "number", min: "1", value: "10" });
+    p.append(row("Blood Night",button("Start Blood Night",()=>deps.send({type:"creativeSet",op:"bloodRaid",day:Number(raidDay.value)||7}))));
     p.append(row("Raid", el("span", "day"), raidDay, button("Raid now", () => deps.send({ type: "creativeSet", op: "raid", day: Number(raidDay.value) || 1 }))));
     const tpl = select(TEMPLATES);
     const tier = select(["1", "2", "3"], (o) => `Tier ${o}`);

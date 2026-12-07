@@ -19,7 +19,7 @@ import {
   BREAKABLE_TILES, BUILDERS_GUILD_WOOD_COST, BUILDER_MAX_PER_SITE, BUILDING_NAMES, BUILD_SECONDS_BIG,
   BUILD_SECONDS_COBBLE_ROAD, BUILD_SECONDS_DEFAULT, BUILD_SECONDS_DRAWBRIDGE, BUILD_SECONDS_GATE, BUILD_SECONDS_MOAT, BUILD_SECONDS_HOUSE, BUILD_SECONDS_ROAD,
   BUILD_SECONDS_TOWN_CENTER, BUILD_SECONDS_WALL, BUILD_SECONDS_BED, BUILD_SECONDS_FURNITURE, BUILD_SECONDS_DOOR, BUILD_SECONDS_FLOOR, BUILD_SECONDS_WINDOW, CATAPULT_RANGE, CAVALRY_CHARGE_MULT, CAVALRY_CHARGE_TILES,
-  CHURCH_WOOD_COST, COBBLE_ROAD_ROCK_COST, CRAFT_BUILDING_IRON_COST, CRAFT_BUILDING_TILES, CRAFT_BUILDING_WOOD_COST,
+  COBBLE_ROAD_ROCK_COST, CRAFT_BUILDING_IRON_COST, CRAFT_BUILDING_TILES, CRAFT_BUILDING_WOOD_COST,
   FOOD_HUT_WOOD_COST, GATE_ROCK_COST, GATE_WOOD_COST, HERO_POPULATION_COST, HOUSE_ROCK_COST, HOUSE_UPGRADE_COSTS,
   HOUSE_WOOD_COST,
   INDUSTRIAL_TILES, IN_PLACE_UPGRADE_TILES, KEEP_COSTS, KEEP_GARRISON_PER_LEVEL, KEEP_MIN_TOWN_CENTER_LEVEL,
@@ -73,7 +73,7 @@ import { trainInfo, villageLevyInfo } from "./people.js";
 import { festivalHallInfo, marketTradeInfo } from "./festivals.js";
 import {watchInfoFor} from './watch.js';
 import { buildingPostsInfo } from "./work.js";
-import { markUnlocked, progressionBlocker, progressionInfo } from "./progression.js";
+import { stationOrdersAt, markUnlocked, progressionBlocker, progressionInfo } from "./progression.js";
 import { CLAY_PIT_DRY_SECONDS_MULT, CLAY_PIT_WATER_RADIUS_TILES } from "@colony/shared/progression";
 import { AGRI_BUILDING_TILES, SALT_WORKS_WATER_RADIUS_TILES } from "@colony/shared/agri";
 import { ANVIL_TIER_TEXT, INDUSTRY_STATION_TILES, STAMP_MILL_WATER_RADIUS_TILES } from "@colony/shared/industry";
@@ -325,7 +325,7 @@ export function resolvePigPasturePlacement(tx: number, ty: number) {
 
 export function resolveOrchardPlacement(tx: number, ty: number) {
   const upgraded = tryLevelUpInPlace(tx, ty, [TileType.Orchard]);
-  if (upgraded) return;
+  if (upgraded) { staffPost(tx, ty, "farmhand"); return; }
   setTile(tileIndex(tx, ty), TileType.Orchard);
   // Agriculture extras: a new orchard is a sapling (its age counts from today).
   noteOrchardPlanted(tx, ty);
@@ -593,6 +593,8 @@ export function placementCost(tile: TileType, current: TileType, tx: number, ty:
     case TileType.Cellar:
     // Industry extras: the same rule.
     case TileType.Foundry:
+    case TileType.CarpentersShop:
+    case TileType.MasonsYard:
     case TileType.StampMill:
     case TileType.Glassworks:
     case TileType.Mint:
@@ -638,7 +640,7 @@ export function placementCost(tile: TileType, current: TileType, tx: number, ty:
     case TileType.Orchard:
       return current === tile ? {} : { wood: ORCHARD_WOOD_COST };
     case TileType.ChurchPost:
-      return { wood: CHURCH_WOOD_COST };
+      return { ...BUILD_COSTS[TileType.ChurchPost] };
     case TileType.WardStone:
       return { wood: WARD_STONE_WOOD_COST, tools: WARD_STONE_TOOLS_COST };
     case TileType.Market:
@@ -1673,8 +1675,7 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
     }
   }
   if (t === TileType.Orchard) {
-    const fp = placedFootprint(tx, ty);
-    bonuses.push(fp.w > 1 ? `${fp.w}x${fp.h} orchard: x${footprintYieldMult(tx, ty)} produce per batch` : "Old 1x1 orchard: x1 produce (new orchards are 2x2, x4)");
+    bonuses.push(`${level} orchardist posts, ${level * 6}-tile picking radius. Summer plums and autumn apples go to the fruit stockpile.`);
   }
   if (t === TileType.BuildersGuild) bonuses.push(`${level} builder${level === 1 ? "" : "s"} (one per level)`);
   if (t === TileType.Stables) {
@@ -1808,6 +1809,7 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
     ...(t === TileType.ChurchPost && churchReviveInfo(forPlayer).length ? { revive: churchReviveInfo(forPlayer) } : {}),
     ...(houseKindOfTile(t) && animalHouseInfo(tx, ty, forPlayer) ? { animals: animalHouseInfo(tx, ty, forPlayer)! } : {}),
     ...(t === TileType.GoldShop ? { tradingPost: tradingPostInfo(tx, ty) } : {}),
+    stationOrders:stationOrdersAt(tx,ty,t),
     ...(progressionInfo(tx, ty, t) ? { progression: progressionInfo(tx, ty, t)! } : {}),
     ...(mineInfo(tx, ty) ? { mine: mineInfo(tx, ty)! } : {}),
     // Festivals: an own hall's festival row, and the visiting traders on market day.

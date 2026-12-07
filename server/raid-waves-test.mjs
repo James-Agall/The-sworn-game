@@ -67,6 +67,7 @@ const restart = async () => {
 await new Promise((r) => c.ws.on("open", r));
 while (!c.snap) await sleep(10);
 await restart();
+if(!(await hook("raidMarchArena")).ready) throw Error("missing hall in raid arena");
 await hook("forceDeserterRoll", { value: false });
 // Day-0 and deserter raids hold their aggro until nightfall so passive state can be inspected without
 // racing a random early aggro; the day 1/20/50 raids use the real random aggro times.
@@ -77,7 +78,8 @@ const DAY = st.dayTicks;
 const CYCLE = st.dayTicks + st.nightTicks;
 const MID = Math.floor(DAY / 2);
 const W = st.worldTiles;
-const TC = { x: Math.floor(W / 2) * TILE + TILE / 2, y: Math.floor(W / 2) * TILE + TILE / 2 };
+const hall=c.snap.townCenters?.[0]; if(!hall)throw Error("Raid fixture needs a founded Town Center");
+const TC = { x:(hall.x+.5)*TILE, y:(hall.y+.5)*TILE };
 const tileOf = (m) => ({ x: Math.floor(m.x / TILE), y: Math.floor(m.y / TILE) });
 const onEdge = (m) => {
   const t = tileOf(m);
@@ -190,9 +192,9 @@ else result(!!marchEvent, `"The horde marches on the colony" announced (events s
 // ---- Days 1 / 20 / 50: population-scaled size, no cap ----
 await hook("holdRaidAggro", { value: false });
 for (const day of [1, 20, 50]) {
-  // Raid cap (RAIDS-2026-11-26.md): no new nightly raid forms while the previous one is still on the map, so the
-  // previous raid's survivors are killed first (this sizing check used to rely on raids piling up).
-  for (const m of (await hook("raidState")).mobs.filter((x) => x.raidClan !== null)) await hook("damageMob", { mobId: m.id, amount: 1e9 });
+  // Separate worlds keep parked survivors from correctly suppressing the next independent size case.
+  await restart();
+  await hook("forceDeserterRoll",{value:false});
   const r = await raidAtDay(day);
   const groupsNow = r.state.groups.filter((g) => r.fresh.some((m) => m.groupId === g.id));
   const lo = day * CYCLE + MID;
@@ -212,6 +214,7 @@ for (const day of [1, 20, 50]) {
 // ---- Deserter nights ----
 await hook("holdRaidAggro", { value: true });
 await restart();
+if(!(await hook("raidMarchArena")).ready) throw Error("missing hall in raid arena");
 await hook("forceDeserterRoll", { value: true });
 let added = (await hook("addDeserters", { count: 3 })).ids;
 // A group whose uniform aggro time lands in the few ticks before we look is already released, so
@@ -245,6 +248,7 @@ result(st.mobs.filter((m) => added.includes(m.id)).every((m) => m.deserterActive
   "deserters active and on per-mob targeting after nightfall");
 
 await restart();
+if(!(await hook("raidMarchArena")).ready) throw Error("missing hall in raid arena");
 await hook("forceDeserterRoll", { value: true });
 added = (await hook("addDeserters", { count: 8 })).ids;
 r = await raidAtDay(0);

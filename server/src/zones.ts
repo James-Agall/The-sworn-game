@@ -1,3 +1,4 @@
+import { sendEvent,handleSetTile } from "./construction.js";
 // zones.ts: Modular building phase 3 (2026-11-09, shared/src/zones.ts): painted zones per clan, growing-zone crops,
 // loose goods (piles) and the zone jobs (till / sow / tend / harvest / haul) free villagers and idle Barn farmers do.
 //
@@ -7,10 +8,17 @@
 // the nearest own Barn for food / cloth, else a Town Center) and it enters the clan's stock there (a stockpile keeps a
 // tally of what it received). Phase 4 (work.ts): free villagers take zone jobs by their farming / hauling priorities
 // (ZONE_PRIORITY_WORK_RATE), and every Barn farmer with no old field to tend works zones (ZONE_FARMER_WORK_RATE).
+import { DAYS_PER_YEAR } from "@colony/shared/calendar";
+import { ORCHARD_YIELD_BY_AGE } from "@colony/shared/agri";
+import { calendarNow, calendarDayNow } from "./calendar.js";
+import { getBuildingLevel } from "./tiles.js";
+const orchardTrees = new Map<number,{planted:number,last:number,frostLoss?:boolean}>();
+const ORCHARD_RANGE_PER_LEVEL = 6, ORCHARD_BATCH = 4;
+import {streetLine} from "@colony/shared/streetLine";
 import {makeWatchRoute} from './watchRoute.js';
 import { RARE_SEED, gardenGrade } from "@colony/shared/cooking";
 import { QUALITY_GRADES } from "@colony/shared/progression";
-import { TileType } from "@colony/shared/protocol";
+import { TileType,isGateTile } from "@colony/shared/protocol";
 import {
   CROP_ITEM, CROP_RESOURCE, CROP_SOWN_FRACTION, CROPS, CropStage, isRareCrop, PILE_RESOURCES, RESOURCE_CATEGORY, STOCK_CATEGORIES, ZONE_EDIT_MAX_TILES,
   STOCKPILE_CAPACITY_PER_TILE, STOCKPILE_POT_BONUS_MAX, STOCKPILE_POT_BONUS_PER_POT, STOCKPILE_STOREROOM_CAPACITY_MULT, stockWeight,
@@ -18,7 +26,7 @@ import {
   type ZonesSnapshot,
 } from "@colony/shared/zones";
 import type { Colonist, Player, ResourceKey, TileCoord } from "./types.js";
-import { clans, colonists, sites, state } from "./state.js";
+import { players, constructionSites, clans, colonists, sites, state } from "./state.js";
 import {
   COLONIST_SPEED, ZONE_CROP_GROW_TICKS, ZONE_CROP_YIELD, ZONE_HARVEST_TICKS, ZONE_HAUL_CARRY, ZONE_HAUL_TICKS, ZONE_JOB_RANGE_TILES,
   ZONE_JOB_RETRY_TICKS, ZONE_JOB_ROUTE_CANDIDATES, ZONE_SOW_TICKS, ZONE_TEND_TICKS, ZONE_TILL_TICKS, ZONE_UNTENDED_GROWTH,
@@ -36,6 +44,7 @@ import { ensurePaddocks, paddockGrassForSave, paddockSnapshot, restorePaddocks }
 import { plowGrowthMult, plowYieldMult } from "./agri.js";
 
 export interface ZoneRec {
+  homePaused?: boolean;
   patrol?:import('@colony/shared/watch').WatchRoute;
   id: number;
   siteNum?:number;
@@ -67,7 +76,7 @@ interface Pile {
   n: number;
   clan: number;
 }
-type JobKind = "till" | "sow" | "tend" | "harvest" | "haul";
+type JobKind = "pick" | "till" | "sow" | "tend" | "harvest" | "haul";
 interface ZoneJob {
   kind: JobKind;
   tile: number;
@@ -143,7 +152,7 @@ function tileOk(kind: ZoneKind, i: number, clan: number): boolean {
   const y = Math.floor(i / W());
   if (!inBounds(x, y) || ownerAt(i) !== 0 || isForeignClanTile(x, y, clan)) return false;
   // Growing: natural open ground only. Others: anything walkable.
-  if (kind === "growing") return state.tiles[i] === TileType.Empty;
+  if (kind === "growing" || kind === "orchard") return state.tiles[i] === TileType.Empty;
   return state.tiles[i] === TileType.Empty || isWalkableTile(x, y);
 }
 
@@ -157,7 +166,7 @@ function inEditRange(player: Player, x: number, y: number): boolean {
 function removeTile(i: number) {
   const id = zoneOfTile.get(i);
   if (id === undefined) return;
-  zoneOfTile.delete(i);
+  zoneOfTile.delete(i); orchardTrees.delete(i);
   // A hero plot outlives the zone painted over it.
   if (crops.get(i)?.plot === undefined) crops.delete(i);
   const z = zones.get(id);
@@ -189,6 +198,7 @@ export function addZoneTiles(z: ZoneRec, list: number[]): number {
     if (zoneOfTile.has(i) || !tileOk(z.kind, i, z.clan)) continue;
     zoneOfTile.set(i, z.id);
     z.tiles.add(i);
+    if(z.kind==="orchard" && (i%W()+Math.floor(i/W()))%2===0) orchardTrees.set(i,{planted:calendarDayNow(),last:-1});
     added++;
   }
   if(z.kind==='watch')z.patrol=makeWatchRoute(z.tiles);
@@ -221,6 +231,7 @@ export function handleZoneEdit(player: Player, m: Record<string, unknown>) {
         z = createZone(clan, kind, crop);
       }
       addZoneTiles(z, list);
+      if(z.kind==="home" && process.env.SWORN_HOME_LOTS==="1" && list.some(i=>homeExposed(i)))sendEvent(player,"build","Some home lots are outside a protective wall. Residents may still build there.");
       if (z.tiles.size === 0) zones.delete(z.id);
       break;
     }
@@ -242,6 +253,9 @@ export function handleZoneEdit(player: Player, m: Record<string, unknown>) {
           if (c && c.stage > CropStage.Tilled) Object.assign(c, { stage: CropStage.Tilled, progress: 0, tended: false, crop: undefined });
         }
       }
+      break;
+    case 'pauseHousing':
+      if(own?.kind==='home' && typeof m.homePaused==='boolean') own.homePaused=m.homePaused;
       break;
     case "setFilters":
       if (own?.kind === "stockpile" && Array.isArray(m.filters)) own.filters = STOCK_CATEGORIES.filter((c) => (m.filters as unknown[]).includes(c));
@@ -309,6 +323,8 @@ export function resetCropWatering() {
 // The first day of winter: sown / growing crops outside a roofed room die back to tilled soil (a hero plot loses its
 // crop; ripe crops wait to be harvested). Returns how many died.
 export function frostCrops(): number {
+  // A quarter of exposed trees lose half their next harvest. The trunk survives.
+  for (const [i,t] of orchardTrees) if(roomAtIndex(i)===null && Math.random()<0.25) t.frostLoss=true;
   let n = 0;
   for (const [i, c] of crops) {
     if ((c.stage !== CropStage.Sown && c.stage !== CropStage.Growing) || roomAtIndex(i) !== null) continue;
@@ -470,6 +486,7 @@ function reservedByOther(i: number, id: string): boolean {
 }
 
 function jobFor(i: number, z: ZoneRec): JobKind | null {
+  if(z.kind==="orchard"){const t=orchardTrees.get(i),day=calendarDayNow();return t&&state.tiles[i]===TileType.Empty&&t.last!==day&&(state.seasonsOff||calendarNow().season===1+(Math.floor(i/W())%2))?"pick":null;}
   if (z.kind !== "growing" || state.tiles[i] !== TileType.Empty) return null;
   const c = crops.get(i);
   const stage = c?.stage ?? CropStage.Untilled;
@@ -480,11 +497,12 @@ function jobFor(i: number, z: ZoneRec): JobKind | null {
   if (!c!.tended && cropGrowthMult(c!.crop ?? z.crop ?? "wheat", roomAtIndex(i) !== null) > 0) return "tend";
   return null;
 }
-const JOB_ORDER: Record<JobKind, number> = { harvest: 0, haul: 1, sow: 2, till: 3, tend: 4 };
-const JOB_TICKS: Record<JobKind, number> = { harvest: ZONE_HARVEST_TICKS, haul: ZONE_HAUL_TICKS, sow: ZONE_SOW_TICKS, till: ZONE_TILL_TICKS, tend: ZONE_TEND_TICKS };
+const JOB_ORDER: Record<JobKind, number> = { pick:0, harvest: 0, haul: 1, sow: 2, till: 3, tend: 4 };
+const JOB_TICKS: Record<JobKind, number> = { pick:ZONE_HARVEST_TICKS, harvest: ZONE_HARVEST_TICKS, haul: ZONE_HAUL_TICKS, sow: ZONE_SOW_TICKS, till: ZONE_TILL_TICKS, tend: ZONE_TEND_TICKS };
 
 // Phase 4: which zone jobs a worker takes (farm = till / sow / tend / harvest; haul = carry piles).
 export interface ZoneWorkFilter {
+  orchard?: boolean;
   farm: boolean;
   haul: boolean;
 }
@@ -497,10 +515,10 @@ function planJob(c: Colonist, filter: ZoneWorkFilter): ZoneJob | null {
   const cands: { kind: JobKind; tile: number; d: number }[] = [];
   const dist = (i: number) => Math.max(Math.abs((i % W()) - t.x), Math.abs(Math.floor(i / W()) - t.y));
   for (const z of zones.values()) {
-    if (!filter.farm || z.clan !== clan || z.kind !== "growing") continue;
+    if(z.clan!==clan || (filter.orchard ? z.kind!=="orchard" : !filter.farm||z.kind!=="growing")) continue;
     for (const i of z.tiles) {
       const d = dist(i);
-      if (d > R) continue;
+      if(filter.orchard ? Math.max(Math.abs(i%W()-c.postX),Math.abs(Math.floor(i/W())-c.postY))>ORCHARD_RANGE_PER_LEVEL*getBuildingLevel(c.postX,c.postY) : d>R) continue;
       const kind = jobFor(i, z);
       if (!kind || reservedByOther(i, c.id)) continue;
       cands.push({ kind, tile: i, d });
@@ -596,7 +614,7 @@ export function clanHasZoneWork(clan: number, sort: "farm" | "haul"): boolean {
 export function updateZoneWorker(c: Colonist, dt: number, rate: number, filter: ZoneWorkFilter = ALL_ZONE_WORK): boolean {
   let job = jobs.get(c.id);
   if (!job) {
-    if (!filter.farm && !filter.haul) return false;
+    if (!filter.orchard && !filter.farm && !filter.haul) return false;
     if (zones.size === 0 && piles.size === 0) return false;
     const wait = retry.get(c.id) ?? 0;
     if (wait > 0) {
@@ -652,6 +670,7 @@ export function updateZoneWorker(c: Colonist, dt: number, rate: number, filter: 
   const crop = crops.get(i);
   const z = zones.get(zoneOfTile.get(i) ?? -1);
   switch (job.kind) {
+    case "pick": {const t=orchardTrees.get(i)!;t.last=calendarDayNow();const age=Math.max(0,Math.min(ORCHARD_YIELD_BY_AGE.length-1,Math.floor((t.last-t.planted)/DAYS_PER_YEAR)));addPile(i,"fruit",Math.max(1,Math.round(ORCHARD_BATCH*ORCHARD_YIELD_BY_AGE[age]*(t.frostLoss?0.5:1))),clan);delete t.frostLoss;break;}
     case "till":
       crops.set(i, { stage: CropStage.Tilled, progress: 0, tended: false });
       break;
@@ -761,7 +780,7 @@ export function zonesSnapshotFor(clan: number): ZonesSnapshot {
     const stored: Record<string, number> = {};
     for (const [k, v] of Object.entries(z.stored)) if ((v ?? 0) >= 1) stored[k] = Math.floor(Math.min(v ?? 0, stock[k] ?? 0));
     out.zones.push({
-      id: z.id, kind: z.kind, name: z.name, ...(z.patrol?{patrol:z.patrol}:{}), ...(z.crop ? { crop: z.crop } : {}), ...(z.filters ? { filters: z.filters } : {}),
+      id: z.id, kind: z.kind, name: z.name, ...(z.homePaused ? {homePaused:true} : {}), ...(z.patrol?{patrol:z.patrol}:{}), ...(z.crop ? { crop: z.crop } : {}), ...(z.filters ? { filters: z.filters } : {}),
       tiles: rleEncode(Array.from(z.tiles).sort((a, b) => a - b)),
       ...(z.kind === "stockpile" ? { stored, capacity: Math.round(zoneCapacity(z)), used: Math.round(zoneUsed(z)) } : {}),
       ...(z.kind === "animal" ? { paddock: paddockSnapshot(z.id) } : {}),
@@ -808,9 +827,10 @@ export function zonesForSave() {
     }
   }
   return {
+    orchardTrees:Array.from(orchardTrees.entries()),
     nextId: nextZoneId,
     zones: Array.from(zones.values()).map((z) => ({
-      id: z.id, clan: z.clan, ...(z.siteNum?{siteNum:z.siteNum}:{}),...(z.ruralKey?{ruralKey:z.ruralKey,worldAnchor:z.worldAnchor}:{}), kind: z.kind, name: z.name, crop: z.crop, filters: z.filters, stored: z.stored,
+      id: z.id, clan: z.clan, ...(z.siteNum?{siteNum:z.siteNum}:{}),...(z.ruralKey?{ruralKey:z.ruralKey,worldAnchor:z.worldAnchor}:{}), kind: z.kind, name: z.name, ...(z.homePaused ? {homePaused:true} : {}), crop: z.crop, filters: z.filters, stored: z.stored,
       tiles: rleEncode(Array.from(z.tiles).sort((a, b) => a - b)),
     })),
     // Hero plots add [plot clan, crop index or -1] (older saves: 4-tuples, zone tiles only).
@@ -827,6 +847,7 @@ export function zonesForSave() {
 export type ZonesSave = ReturnType<typeof zonesForSave>;
 
 export function restoreZones(s: ZonesSave | undefined) {
+  orchardTrees.clear(); for(const [i,t] of s?.orchardTrees??[]) orchardTrees.set(i,t);
   zones.clear();
   zoneOfTile.clear();
   crops.clear();
@@ -838,7 +859,7 @@ export function restoreZones(s: ZonesSave | undefined) {
   deliveredSince.clear();
   nextZoneId = s?.nextId ?? 1;
   for (const z of s?.zones ?? []) {
-    const rec: ZoneRec = { id: z.id, clan: z.clan, ...(z.siteNum?{siteNum:z.siteNum}:{}),...(z.ruralKey?{ruralKey:z.ruralKey,worldAnchor:z.worldAnchor}:{}), kind: z.kind, name: z.name, tiles: new Set(), stored: { ...(z.stored ?? {}) } };
+    const rec: ZoneRec = { id: z.id, clan: z.clan, ...(z.siteNum?{siteNum:z.siteNum}:{}),...(z.ruralKey?{ruralKey:z.ruralKey,worldAnchor:z.worldAnchor}:{}), kind: z.kind, name: z.name, ...(z.homePaused ? {homePaused:true} : {}), tiles: new Set(), stored: { ...(z.stored ?? {}) } };
     if (z.crop) rec.crop = z.crop;
     if (z.filters) rec.filters = [...z.filters];
     for (const i of rleDecode(z.tiles)) {
@@ -976,6 +997,10 @@ export function zoneCarryOf(c: Colonist): string | undefined {
 export function debugAddPile(i: number, res: string, n: number, clan: number) {
   addPile(i, res, n, clan);
 }
+export function setOrchardTreeAge(x:number,y:number,days:number) {
+  const tree=orchardTrees.get(tileIndex(x,y));
+  if(tree){tree.planted=calendarDayNow()-Math.max(0,days);tree.last=-1;}
+}
 export function zonesDebug() {
   const stages = [0, 0, 0, 0, 0];
   let tended = 0;
@@ -988,8 +1013,9 @@ export function zonesDebug() {
   }
   return {
     tended,
+    trees:Array.from(orchardTrees,([i,t])=>({x:i%W(),y:Math.floor(i/W()),...t})),
     zones: Array.from(zones.values()).map((z) => ({
-      id: z.id, clan: z.clan, kind: z.kind, name: z.name, crop: z.crop, filters: z.filters, size: z.tiles.size, stored: z.stored,
+      id: z.id, clan: z.clan, kind: z.kind, name: z.name, ...(z.homePaused ? {homePaused:true} : {}), crop: z.crop, filters: z.filters, size: z.tiles.size, stored: z.stored,
       ...(z.kind === "stockpile" ? { capacity: zoneCapacity(z), used: zoneUsed(z) } : {}),
     })),
     stages,
@@ -1022,4 +1048,81 @@ export function debugSetCrops(stage: number, tended: boolean, zoneId?: number) {
     }
   }
   bump();
+}
+
+// Optional residential construction. Re-evaluate the painted area at dawn only.
+// Stagger four-tile terraces and turn their lanes by row. Only painted, buildable ground is eligible.
+// A missing cardinal wall within a residential block is a warning, never a build veto.
+export function homeExposed(i:number){
+ const x=i%W(),y=Math.floor(i/W());
+ return [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>{
+  for(let d=1;d<=24 && inBounds(x+d*dx,y+d*dy);d++){
+   const t=state.tiles[tileIndex(x+d*dx,y+d*dy)];
+   if(t===TileType.Wall || t===TileType.StoneWall || t===TileType.Rampart || isGateTile(t))return false;
+  }return true;
+ });
+}
+export function homeLane(z:ZoneRec,i:number):number[]|undefined{
+ if(reserved.has(i))return;const x=i%W(),y=Math.floor(i/W()),row=Math.floor((y+z.id)/5);
+ if ((y+z.id)%5!==0 || (x+z.id+row*2)%6!==0)return;
+ const offsets:number[][]=[];streetLine(row%2?[1,0]:[0,1],row%2?[1,3]:[3,1],(x,y)=>offsets.push([x,y]));
+ const lane:number[]=[];
+ for(const [dx,dy] of offsets){if(!inBounds(x+dx,y+dy))return;const j=tileIndex(x+dx,y+dy);
+ if(reserved.has(j)||!z.tiles.has(j)||ownerAt(j)!==0||isForeignClanTile(x+dx,y+dy,z.clan)||![TileType.Empty,TileType.Road].includes(state.tiles[j]))return;lane.push(j);}
+ return lane;
+}
+// Find the next tile of a short connector after the cottage and lane are complete.
+export function nextHomeRoad(z:ZoneRec,lane:number[]):number|undefined {
+ const queue=[...lane],seen=new Set(queue),first=new Map<number,number>();
+ for(let h=0;h<queue.length && h<256;h++){
+  const i=queue[h],x=i%W(),y=Math.floor(i/W());
+  for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]]){
+   if(!inBounds(x+dx,y+dy))continue;const j=tileIndex(x+dx,y+dy);
+   if(seen.has(j)||reserved.has(j)||ownerAt(j)!==0||isForeignClanTile(x+dx,y+dy,z.clan))continue;seen.add(j);
+   if(state.tiles[j]===TileType.Road && !z.tiles.has(j))return first.get(i);
+   if(!z.tiles.has(j)||state.tiles[j]!==TileType.Empty && state.tiles[j]!==TileType.Road || homeLane(z,j) || constructionSites.has((x+dx)+","+(y+dy)))continue;
+   const start=first.get(i)??(state.tiles[j]===TileType.Empty?j:undefined);if(start!==undefined)first.set(j,start);queue.push(j);
+  }
+ }
+}
+export function freeHomeLots(clan: number): Map<string,number> {
+  const counts=new Map<string,number>();
+  if(process.env.SWORN_HOME_LOTS!=="1") return counts;
+  const halls=townCentersOfClan(clan);
+  for(const z of zones.values()) {
+    if(z.kind!=="home" || z.clan!==clan || z.homePaused || z.siteNum!==undefined || z.ruralKey!==undefined) continue;
+    for(const i of z.tiles) {
+      const x=i%W(), y=Math.floor(i/W());
+      if(!homeLane(z,i) || state.tiles[i]!==TileType.Empty || ownerAt(i)!==0 || constructionSites.has(x+","+y)) continue;
+
+      let best:typeof halls[number]|undefined, d=Infinity;
+      for(const h of halls){const n=(h.x-x)**2+(h.y-y)**2;if(n<d){best=h;d=n;}}
+      if(best){const k=best.x+","+best.y;counts.set(k,(counts.get(k)??0)+1);}
+    }
+  }
+  return counts;
+}
+export function planHomeDawn() {
+  if (process.env.SWORN_HOME_LOTS !== "1") return;
+  const id = state.clan.id;
+  const hero = [...players.values()].find(p => p.clan === id && !p.dead && !p.interior);
+  if (!hero) return;
+  const needsBed = [...colonists.values()].some(c => (c.clan ?? 0) === id && c.person && c.person.homeX < 0);
+  for (const z of zones.values()) {
+    if (z.homePaused || z.kind !== "home" || z.clan !== id || z.siteNum !== undefined || z.ruralKey !== undefined) continue;
+    for (const i of z.tiles) {
+      const x=i%W(), y=Math.floor(i/W());
+      const lane=homeLane(z,i);if(!lane || ownerAt(i)!==0 || isForeignClanTile(x,y,id)) continue;
+
+      if (!lane.every(j=>z.tiles.has(j) && (state.tiles[j]===TileType.Empty || state.tiles[j]===TileType.Road))) continue;
+      if (state.tiles[i]===TileType.House || state.tiles[i]===TileType.BigHouse || state.tiles[i]===TileType.HouseLevel2) {
+        const j=lane.find(j=>state.tiles[j]===TileType.Empty)??nextHomeRoad(z,lane);
+        if(j===undefined) continue;
+        handleSetTile(hero,j%W(),Math.floor(j/W()),TileType.Road,true);return;
+      }
+      if(needsBed && state.tiles[i]===TileType.Empty && !constructionSites.has(x+","+y)) {
+        handleSetTile(hero,x,y,TileType.House,true);return;
+      }
+    }
+  }
 }
