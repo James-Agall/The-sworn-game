@@ -119,3 +119,24 @@ James tests by hand; for every item with something visible, add a short numbered
 - Q7 follow-up: completed recipe batches give the maker profession XP for output quantity times recipe tier. While a batch is active the same worker does not also earn timer XP. Level announcements use the existing level thresholds.
 - Q13 combat-depth now verifies holding ground before firing and one to four backsteps after firing. Passed, as did player-combat and combat-line. The full weapon and squad overhaul is not verified.
 - Q10 immigration counts one prospective bed per unclaimed active lot in the nearest clan settlement. Tier caps still apply; paused areas and occupied plots provide no room. Counting runs at immigration, outside the simulation hot path.
+
+### Queue review, 2026-12-07
+
+| Item | Status and local tag | Checks, assumptions and outstanding work |
+|---|---|---|
+| Q0 clay pit | Done before queue | Existing population baseline includes this change. No independent Q0 run here. |
+| Q1 population | Done, done-Q1 | Village hooks, people and dialogue passed. Fixed hostile villagers offering trade. |
+| Q2 livestock | Done, done-Q2 | Unmodified animals suite passed. Five requested rates and happiness floor 50. Winter unchanged. |
+| Q3 orchard | Done, done-Q3 | Agriculture, zones, planting/frost/save checks and real staffed Lodge passed. Six tiles per level, four base fruit, exposed frost chance 25% for a half harvest. Summer plums and autumn apples share stock. |
+| Q4 Church | Done, done-Q4 | Exact placement cost, refusal at 24 gold and full upgrades-church passed. Cost 60 wood, 40 rock, 25 gold. |
+| Q5 healing | Done, done-Q5 | Real server held field regeneration at 70%, then reached full health using a bed in an owned house. Hunger smoke passed. |
+| Q6 trophies | Done, done-Q6 | Post-castle-goals checked actual personal loot, reload and treasury blueprint. Existing pack limits apply; grants target present clan heroes. Up to ten prisoners. |
+| Q13 combat | Partly, no tag | Combat-depth, player-combat, combat-line and limited ogre simulations passed. Spear widths 11/13, miss surcharge 5 ticks, close bow 0.8, duel damage 1.10, four retreat ticks. Player arrow flight, aim assistance, stance verification, squad commands and remaining impact work outstanding. |
+| Q7 crafting | Partly, no tag | Reachability audit and progression smoke passed. Hand axe bootstraps the carpenter, whose mallet enables the mason. Batch XP scales with quantity and tier. Orders, station staffing UI, trade perks and dedicated art unfinished. |
+| Q8 permanent loss | Done, done-Q8 | Civilian ID removed, named memorial recorded and sweetheart happiness lowered after lethal damage. Village and romance regression suites passed. Existing companion exemptions and mourning duration retained. |
+| Q9 dawn council | Done, done-Q9 | Every fourth dawn, three of ten edicts. Actual dawn creation, clan separation, insufficient funds, persistence, duplicate refusal and next offer passed. Uses parchment journal. Opt-in. |
+| Q10 home lots | Partly, no tag | Cottage orders, streets, immigration capacity and per-zone pause are implemented. Four tiles per street segment and a gap. Wall warnings, organic connectors, reservation behaviour and end-to-end housing tests outstanding. Opt-in. |
+| Q11 Blood Night | Partly, no tag | Calendar, raid forecast and raid-cap passed. Every seventh day, multiplier 1.5 rising by 0.25 to 2.5. HUD countdown added. Raid-waves failed twice on movement toward the Town Center. Themes, aftermath, creative trigger and visual verification outstanding. Opt-in. |
+| Q12 stories | Done, done-Q12 | Real rival and sweetheart generated named truce/protection requests. Uncleared castle rumour returned the right location and stopped on clearance. Romance passed 57 checks. No live model or browser run. |
+
+The smoke suite passed 35 checks. Its intermittent hunger assertion sampled after auto-eating; the repaired check observes the hungry speed before another tick, independently of regeneration. Manual walkthroughs are in MANUAL-TESTS.md. All changes and tags are local to the repository. No live deployment or push.
