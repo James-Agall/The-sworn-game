@@ -285,13 +285,15 @@ function relationsSecond() {
 // Colony happiness term (colonists.ts colonyHappinessParts, in the clan's context): the share of its people with a
 // friend nearby (as of their last pass) x FRIENDS_HAPPY_MAX.
 export function friendsHappiness(clan: number): number {
-  let n = 0, near = 0;
+  let n = 0, near = 0, mourners = 0;
+  const day = gameDay();
   for (const c of colonists.values()) {
     if ((c.clan ?? 0) !== clan || !c.person?.village) continue;
     n++;
     if (c.person.village.friendNear) near++;
+    if ((c.person.village.mourningUntil ?? -1) >= day) mourners++;
   }
-  return n ? (VILLAGE.FRIENDS_HAPPY_MAX * near) / n : 0;
+  return n ? VILLAGE.FRIENDS_HAPPY_MAX * (near - mourners) / n : 0;
 }
 // work.ts assignWorkerTo: `taker` was given the post of `loser` (a job competed for): rivals.
 export function noteJobTaken(loserId: string, takerId: string) {
@@ -381,6 +383,7 @@ export function noteVillagerDeath(dead: Colonist) {
   if (!dead.person) return;
   // Holding court: who they left behind (before the romance links are cleared below).
   noteCourtDeath(dead);
+  if (!dead.creativeSpawned) chronicle("village", "In memory of " + dead.person.name + ", " + workRoleLabel(dead) + ".", tileOf(dead));
   const clan = dead.clan ?? 0;
   const near = heroNear(clan, dead, VILLAGE.HERO_NEAR_TILES);
   const day = gameDay();

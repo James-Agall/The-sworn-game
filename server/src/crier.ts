@@ -124,7 +124,7 @@ function forecastText(clan: number): string | null {
 function evening(clan: number, c: ClanCrier, day: number) {
   c.eveningDay = day;
   const f = forecastText(clan);
-  if (f && crierAnnounce(clan, "raidForecast", f, { key: `raidForecast:${day}` })) {
+  if (f && crierAnnounce(clan, "raidForecast", f + (c.news.some(n => n.kind === "death") ? " Recent losses have thinned our ranks." : ""), { key: `raidForecast:${day}` })) {
     c.raidPending = true;
     c.nightDead = [];
     c.nightLosses = 0;

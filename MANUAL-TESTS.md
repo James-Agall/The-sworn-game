@@ -1973,3 +1973,4 @@ Q5. Get hurt, eat, wait eight seconds, and check healing stops at 70%. Rest at a
 Q6. Complete the camp milestone with two clan members and an outsider. Check clan inventories for the bow and confirm the outsider receives nothing. Reload and check the milestone does not pay twice.
 Q13. Try an off-centre spear thrust, a missed thrust, a point-blank bow shot and an elite hit. Compare against the previous build.
 Q7. Knap the axe, build the carpenter, carve a mallet, then build the mason and make a replacement stone pick.
+Q8. Lose a named civilian who has kin. Check their Chronicle memorial, surviving family morale, and the next dusk warning. Confirm a new worker has a different identity.
