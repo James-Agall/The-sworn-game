@@ -1,3 +1,4 @@
+import { handleSetTile } from "./construction.js";
 // zones.ts: Modular building phase 3 (2026-11-09, shared/src/zones.ts): painted zones per clan, growing-zone crops,
 // loose goods (piles) and the zone jobs (till / sow / tend / harvest / haul) free villagers and idle Barn farmers do.
 //
@@ -24,7 +25,7 @@ import {
   type ZonesSnapshot,
 } from "@colony/shared/zones";
 import type { Colonist, Player, ResourceKey, TileCoord } from "./types.js";
-import { clans, colonists, sites, state } from "./state.js";
+import { players, constructionSites, clans, colonists, sites, state } from "./state.js";
 import {
   COLONIST_SPEED, ZONE_CROP_GROW_TICKS, ZONE_CROP_YIELD, ZONE_HARVEST_TICKS, ZONE_HAUL_CARRY, ZONE_HAUL_TICKS, ZONE_JOB_RANGE_TILES,
   ZONE_JOB_RETRY_TICKS, ZONE_JOB_ROUTE_CANDIDATES, ZONE_SOW_TICKS, ZONE_TEND_TICKS, ZONE_TILL_TICKS, ZONE_UNTENDED_GROWTH,
@@ -1034,4 +1035,30 @@ export function debugSetCrops(stage: number, tended: boolean, zoneId?: number) {
     }
   }
   bump();
+}
+
+// Optional residential construction. Re-evaluate the painted area at dawn only.
+export function planHomeDawn() {
+  if (process.env.SWORN_HOME_LOTS !== "1") return;
+  const id = state.clan.id;
+  const hero = [...players.values()].find(p => p.clan === id && !p.dead && !p.interior);
+  if (!hero) return;
+  const needsBed = [...colonists.values()].some(c => (c.clan ?? 0) === id && c.person && c.person.homeX < 0);
+  for (const z of zones.values()) {
+    if (z.kind !== "home" || z.clan !== id || z.siteNum !== undefined || z.ruralKey !== undefined) continue;
+    for (const i of z.tiles) {
+      const x=i%W(), y=Math.floor(i/W());
+      if ((y+z.id)%4 !== 0 || (x+z.id)%5 !== 0 || x+3>=W() || y+1>=state.WORLD_TILES_Y) continue;
+      const lane=[0,1,2,3].map(dx=>tileIndex(x+dx,y+1));
+      if (!lane.every(j=>z.tiles.has(j) && (state.tiles[j]===TileType.Empty || state.tiles[j]===TileType.Road))) continue;
+      if (state.tiles[i]===TileType.House || state.tiles[i]===TileType.BigHouse || state.tiles[i]===TileType.HouseLevel2) {
+        const j=lane.find(j=>state.tiles[j]===TileType.Empty);
+        if(j===undefined) continue;
+        handleSetTile(hero,j%W(),Math.floor(j/W()),TileType.Road,true);return;
+      }
+      if(needsBed && state.tiles[i]===TileType.Empty && !constructionSites.has(x+","+y)) {
+        handleSetTile(hero,x,y,TileType.House,true);return;
+      }
+    }
+  }
 }
