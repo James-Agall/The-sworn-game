@@ -12,6 +12,6 @@ export const ENDGAME_NIGHTS_REWARD = { gold: 250, iron: 100, wood: 100, rock: 10
 export const ENDGAME_TROPHIES = {
   camps: { relic: "morvainWhisper" },
   vassals: { tome: "rallyBanner" },
-  treasury: { relic: "wardStoneAegis" },
+  treasury: { blueprint: "counter" },
   nights: { relic: "swornOathblade" },
 } as const;

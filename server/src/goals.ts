@@ -155,7 +155,7 @@ export function evaluateGoals(silent = false) {
         if (!inClan(player)) continue;
         const profile = heroProfileOf(player);
         if ("relic" in gift) grantRelic(profile, goal.title, gift.relic);
-        else grantTome(profile, goal.title, gift.tome);
+        else if ("tome" in gift) grantTome(profile, goal.title, gift.tome); else lifeOf(player).flags["recipe:adventure-"+gift.blueprint]=1;
       }
     }
     const final = state.goalIndex === goals.length && goals === GOALS;
