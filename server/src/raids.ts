@@ -1,3 +1,4 @@
+import { bloodNightMultiplier } from "./bloodnight.js";
 // raids.ts: Raid waves: sizing, factions, spawning, formations, marching.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { noteRaidAnchor } from "./wagons.js";
@@ -287,7 +288,8 @@ export function spawnRaid(dayIndex: number) {
   // Gap closure G4: nightfall of that day's seasonal daylight.
   const nightfallTick = dayIndex * GAME_DAY_TICKS + dayTicksFor(dayIndex);
   // Forts phase G: overgrown (tier 3+) founded camps near this clan swell its night raid.
-  const total = Math.round(raidSizeForDay(dayIndex) * (1 + campRaidBonus()));
+  const blood = bloodNightMultiplier(dayIndex, process.env.SWORN_BLOOD_NIGHT === "1");
+  const total = Math.round(blood * raidSizeForDay(dayIndex) * (1 + campRaidBonus()));
   // Difficulty scaling: higher kinds (and Hunger marks) arrive earlier as threat grows; siege stays on the real day.
   const threat = threatInfo();
   const kindDay = dayIndex + threatUnlockShiftDays(threat.level);
@@ -353,7 +355,7 @@ export function spawnRaid(dayIndex: number) {
     if (anchor) {
       group.edge = anchor.edge;
       noteRaidAnchor(anchor.tile.x, anchor.tile.y);
-      let captains = captainCount(freshCount, threat.level);
+      let captains = Math.max(blood > 1 && isHorde ? 1 : 0, captainCount(freshCount, threat.level));
       for (const tile of clusterRaidTiles(anchor.tile, freshCount, occupied)) {
         const mob = createRaidMob(pickRaidFactionKind(group.faction, kindDay, siegeLeft), tile, group.id);
         mob.raidClan = state.clan.id;
@@ -375,7 +377,7 @@ export function spawnRaid(dayIndex: number) {
       raidGroups.set(group.id, group);
     }
   });
-  if (announceEdge) broadcastEvent("raid", `Raiders gather at the ${announceEdge} edge`);
+  if (announceEdge) broadcastEvent("raid", `${blood > 1 ? "Blood Night approaches. " : ""}Raiders gather at the ${announceEdge} edge`);
   if (announceEdge) openRaidWarning(raidId, state.clan.id);
   // One toast: the first marked elite by name, the rest as a count.
   if (marked.length > 0) {
