@@ -114,3 +114,4 @@ James tests by hand; for every item with something visible, add a short numbered
 - Q6 verified: post-castle-goals passed including the bow in inventory, Rally Banner tome surviving reload, smith blueprint flag, final Oathblade, stock debits and progression. Loot uses existing pack capacity; present clan heroes receive it.
 - Q12 targeted verification: a named rivalry generates a truce delivery and a sweetheart generates a protection quest. Both name the correct living resident. Castle rumour coordinates match the uncleared ruin and disappear after clearance.
 - Q10 follow-up: each home zone has its own pause/resume control, preserved on save/load. It suppresses new orders and leaves existing construction in place.
+- Q11 follow-up: committed raids on Blood Night display a moon marker and time until nightfall in the forecast. Normal-night forecast text is unchanged.

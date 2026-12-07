@@ -935,7 +935,9 @@ export function raidForecastNow(clanId?: number): RaidForecast | undefined {
   if (count === 0) return undefined;
   // Difficulty scaling: from threat level 1 the forecast says how bold the world has grown.
   const t = threatSnapshot(clanId);
-  return { band: raidForecastBand(count), factions: [...factions], edges: [...edges], ...(t.level > 0 ? { threat: t.line } : {}) };
+  const day = dayIndexAt(state.cycleTick);
+  const blood = bloodNightMultiplier(day,process.env.SWORN_BLOOD_NIGHT==="1")>1;
+  return { ...(blood ? {bloodNightSeconds:Math.max(0, Math.ceil((day*GAME_DAY_TICKS+dayTicksFor(day)-state.cycleTick)/TICK_RATE))} : {}), band: raidForecastBand(count), factions: [...factions], edges: [...edges], ...(t.level > 0 ? { threat: t.line } : {}) };
 }
 
 // ---- Raid cap and target-less raiders (RAIDS-2026-11-26.md) ----

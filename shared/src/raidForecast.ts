@@ -11,6 +11,7 @@ export interface RaidForecast {
   edges: RaidForecastEdge[];
   // Difficulty scaling (shared/src/threat.ts): the threat level's line, from level 1 (absent below).
   threat?: string;
+  bloodNightSeconds?: number;
 }
 // Inclusive upper bound of each band, by raider count; anything above the last is "huge".
 export const RAID_FORECAST_BAND_MAX: Record<Exclude<RaidForecastBand, "huge">, number> = { small: 6, medium: 14, large: 30 };
@@ -30,5 +31,6 @@ export function raidForecastBand(count: number): RaidForecastBand {
 export function raidForecastText(f: RaidForecast): string {
   const who = f.factions.map((id) => RAID_FORECAST_FACTION_LABEL[id] ?? id).join(", ");
   const from = f.edges.length > 0 ? ` from the ${f.edges.join(" and ")}` : "";
-  return `Tonight: a ${f.band} raid (${who})${from}${f.threat ? ` - ${f.threat}` : ""}`;
+  const when = f.bloodNightSeconds === undefined ? "Tonight" : f.bloodNightSeconds > 0 ? "Blood Night in "+Math.floor(f.bloodNightSeconds/60)+"m "+f.bloodNightSeconds%60+"s" : "Blood Night";
+  return `${when}: a ${f.band} raid (${who})${from}${f.threat ? ` - ${f.threat}` : ""}`;
 }

@@ -178,7 +178,8 @@ export function createHudStatus(game: HudStatusContext) {
     if (text === shownRaidForecast) return;
     if (text && !shownRaidForecast) game.pushEventToast("raid", text);
     shownRaidForecast = text;
-    raidForecastEl.textContent = text;
+    raidForecastEl.textContent = f?.bloodNightSeconds !== undefined ? "☾ "+text : text;
+    raidForecastEl.style.borderColor = f?.bloodNightSeconds !== undefined ? "#db5146" : "#7a2a22";
     raidForecastEl.hidden = !text;
   }
   // Difficulty scaling (shared/src/threat.ts): the threat level in the economy panel; the tooltip gives the reasons.
