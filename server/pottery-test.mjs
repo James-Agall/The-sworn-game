@@ -112,22 +112,18 @@ result(!!ovenCraft && /6 Bricks/.test(ovenCraft.cost) && /2 Clay/.test(ovenCraft
   `clay oven is built from bricks + clay now: ${ovenCraft?.cost} (${ovenCraft?.why})`);
 result(s0.crafts.some((r) => r.id === "woodenShovel" && r.ok), "wooden shovel is a hand recipe you can make at once");
 
-// 2. Clay Pit gates: water first (a dug Moat counts), then the shovel
+// 2. Clay Pit gates: only the shovel (a pit can go on dry ground; water just makes it faster)
 const PIT = { x: B.x + 1, y: B.y + 1 };
 let ev = c.events.length;
 await tryPlace(PIT.x, PIT.y, T.ClayPit);
-result(tileAt(PIT.x, PIT.y) === T.Empty && /Clay Pit needs water within 3 tiles/.test(evSince(ev)), `dry ground refused: ${evSince(ev)}`);
-await raw(PIT.x, PIT.y + 3, T.Moat);
-ev = c.events.length;
-await tryPlace(PIT.x, PIT.y, T.ClayPit);
-result(tileAt(PIT.x, PIT.y) === T.Empty && /Clay Pit needs: Wooden shovel/.test(evSince(ev)), `with a moat near, the shovel gate: ${evSince(ev)}`);
+result(tileAt(PIT.x, PIT.y) === T.Empty && /Clay Pit needs: Wooden shovel/.test(evSince(ev)) && !/needs water/.test(evSince(ev)), `dry ground is not refused for water, only the shovel gate: ${evSince(ev)}`);
 const woodBefore = (await stock()).wood;
 send({ type: "craftItem", recipe: "woodenShovel" });
 await sleep(200);
 const woodAfter = (await stock()).wood;
 result((await total("woodenShovel")) === 1 && woodAfter === woodBefore - 3, `shovel crafted (wood ${woodBefore} -> ${woodAfter})`);
 await place(PIT.x, PIT.y, T.ClayPit);
-result(tileAt(PIT.x, PIT.y) === T.ClayPit, "Clay Pit built beside a dug Moat once the shovel is in stock");
+result(tileAt(PIT.x, PIT.y) === T.ClayPit, "Clay Pit built on dry ground once the shovel is in stock");
 // A pond / river tile counts too.
 const PIT2 = { x: B.x + 18, y: B.y + 10 };
 await raw(PIT2.x + 2, PIT2.y + 2, T.Water);

@@ -74,7 +74,7 @@ import { festivalHallInfo, marketTradeInfo } from "./festivals.js";
 import {watchInfoFor} from './watch.js';
 import { buildingPostsInfo } from "./work.js";
 import { markUnlocked, progressionBlocker, progressionInfo } from "./progression.js";
-import { CLAY_PIT_WATER_RADIUS_TILES } from "@colony/shared/progression";
+import { CLAY_PIT_DRY_SECONDS_MULT, CLAY_PIT_WATER_RADIUS_TILES } from "@colony/shared/progression";
 import { AGRI_BUILDING_TILES, SALT_WORKS_WATER_RADIUS_TILES } from "@colony/shared/agri";
 import { ANVIL_TIER_TEXT, INDUSTRY_STATION_TILES, STAMP_MILL_WATER_RADIUS_TILES } from "@colony/shared/industry";
 import { noteOrchardPlanted } from "./agri.js";
@@ -171,11 +171,9 @@ export function tryLevelUpInPlace(tx: number, ty: number, matchTypes: TileType[]
 
 export function canAffordHouseUpgrade(current: TileType): boolean {
   if (current === TileType.BigHouse) {
-    return (
-      state.stock.grain >= 2 && state.stock.meat >= 2 && state.stock.fruit >= 2 && state.stock.clothes >= 3 && state.stock.tools >= 2 && state.stock.luxuryItems >= 1
-    );
+    return state.stock.wood >= HOUSE_UPGRADE_COSTS[1].wood! && state.stock.rock >= HOUSE_UPGRADE_COSTS[1].rock! && state.stock.clothes >= HOUSE_UPGRADE_COSTS[1].clothes!;
   }
-  return state.stock.grain >= 1 && state.stock.meat >= 1 && state.stock.fruit >= 1 && state.stock.clothes >= 2;
+  return state.stock.wood >= HOUSE_UPGRADE_COSTS[0].wood! && state.stock.rock >= HOUSE_UPGRADE_COSTS[0].rock!;
 }
 
 // The upgrade goods are charged at placement (placementCost), so a queued upgrade can't overdraw later.
@@ -386,6 +384,11 @@ export function resolveBreweryPlacement(tx: number, ty: number) {
 }
 
 // Progression tree phase 3: the metal chain's artisan stations (Charcoal Burner, Bloomery).
+// Seconds multiplier for a station's batch: a Clay Pit away from water digs slower (1 beside water).
+export function clayDigSecondsMult(tile: TileType, tx: number, ty: number): number {
+  return tile === TileType.ClayPit && !clayPitWaterNear(tx, ty) ? CLAY_PIT_DRY_SECONDS_MULT : 1;
+}
+
 export function clayPitWaterNear(tx: number, ty: number, r = CLAY_PIT_WATER_RADIUS_TILES): boolean {
   for (let y = ty - r; y <= ty + r; y++) {
     for (let x = tx - r; x <= tx + r; x++) {
@@ -1141,11 +1144,8 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
     return;
   }
 
-  // Clay pit and pottery: a new Clay Pit needs water (a pond / river or a dug Moat) within CLAY_PIT_WATER_RADIUS_TILES.
-  if (!upgradeInPlace && tile === TileType.ClayPit && !state.creative && !clayPitWaterNear(tx, ty)) {
-    sendEvent(player, "build", `A Clay Pit needs water within ${CLAY_PIT_WATER_RADIUS_TILES} tiles: a pond, a river or a dug Moat`);
-    return;
-  }
+  // Clay pit and pottery: a Clay Pit can go anywhere (the Bloomery chain must never soft-lock on a dry map); water within
+  // CLAY_PIT_WATER_RADIUS_TILES only makes it faster (see clayDigSecondsMult).
   // Agriculture extras: a new Salt Works boils brine: water within SALT_WORKS_WATER_RADIUS_TILES.
   if (!upgradeInPlace && tile === TileType.SaltWorks && !state.creative && !clayPitWaterNear(tx, ty, SALT_WORKS_WATER_RADIUS_TILES)) {
     sendEvent(player, "build", `A Salt Works needs water within ${SALT_WORKS_WATER_RADIUS_TILES} tiles: a pond, a river or a dug Moat (brine)`);

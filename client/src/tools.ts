@@ -261,7 +261,7 @@ export const TOOLS: ToolDef[] = [
     tile: TileType.ClayPit,
     label: "Clay Pit",
     key: "",
-    cost: `${buildCostText(TileType.ClayPit)} (upgradeable). Needs a wooden shovel and water within ${CLAY_PIT_WATER_RADIUS_TILES} tiles (a pond, river or dug Moat). A digger digs 2 Clay a batch`,
+    cost: `${buildCostText(TileType.ClayPit)} (upgradeable). Needs a wooden shovel. Can go anywhere, but digs much faster with water within ${CLAY_PIT_WATER_RADIUS_TILES} tiles (a pond, river or dug Moat). A digger digs 2 Clay a batch`,
     category: "industry",
   },
   {

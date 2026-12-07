@@ -367,12 +367,12 @@ async function clearFillers(c, posts) {
   if (left) info(`clearFillers: ${left} filler post(s) could not be reached and remain`);
 }
 
-// populationCap(): Town Center base 12 + 1/3/5 per House/BigHouse/HouseLevel2 + neighbourhood bonus (+1 per
+// populationCap(): Town Center base 16 + 1/3/5 per House/BigHouse/HouseLevel2 + neighbourhood bonus (+1 per
 // 8-neighbour pair of house/house, counted once, or house/workplace-or-unit building).
 const HOUSE_CAP = { 13: 1, 14: 3, 15: 5 };
 const SYNERGY_BUILDINGS = new Set([3, 16, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31, 49, 5, 17, 18, 6, 19, 32, 33, 34]);
 function expectedCap(c) {
-  let cap = 12;
+  let cap = 16;
   for (let y = 0; y < c.H(); y++)
     for (let x = 0; x < c.W(); x++) {
       const t = c.tileAt(x, y);
@@ -446,9 +446,9 @@ await restartAndCheck(a, "(A0)");
     await placeExpectAt(a, H3.x, H3.y, T.House);
     await placeExpectAt(a, H4.x, H4.y, T.House);
     await sleep(150);
-    // Cap = Town Center base 12 + 4 houses + neighbourhood pairs (H1/H2 and H3/H4 touch); 4 x (20 wood + 5 rock).
-    result(a.snap.populationCap === expectedCap(a) && a.snap.populationCap === 18 && a.snap.wood === 80 - 80 && a.snap.rock === 60 - 20,
-      `(A) 4 houses: popCap=${a.snap.populationCap} (expected ${expectedCap(a)} = 12 + 4 + 2 house pairs) wood=${a.snap.wood} (expected 0) rock=${a.snap.rock} (expected 40)`);
+    // Cap = Town Center base 16 + 4 houses + neighbourhood pairs (H1/H2 and H3/H4 touch); 4 x (20 wood + 5 rock).
+    result(a.snap.populationCap === expectedCap(a) && a.snap.populationCap === 22 && a.snap.wood === 80 - 80 && a.snap.rock === 60 - 20,
+      `(A) 4 houses: popCap=${a.snap.populationCap} (expected ${expectedCap(a)} = 16 + 4 + 2 house pairs) wood=${a.snap.wood} (expected 0) rock=${a.snap.rock} (expected 40)`);
     // The 2x2 paddocks cost 10 wood each; the houses took it all. No meat / fruit (the new game's starting stores) so the
     // first batches below are measured from 0.
     await a.hook("setStock", { stock: { wood: 40, meat: 0, fruit: 0 } });
@@ -784,9 +784,9 @@ await restartAndCheck(a, "(D0)");
     const nAfter = a.snap;
     result(!!up && up.tileX === H1.x && up.tileY === H1.y && !ups.some((u) => u.tile === T.House),
       `(d-after) House placed ON H1 with goods -> H1 (${H1.x},${H1.y}) upgraded to BigHouse in place; no new House tile written`);
-    // HOUSE_UPGRADE_COSTS[0]: 20 wood + 10 rock + 1 grain / meat / fruit + 2 clothes.
-    result(nAfter.grain === b.grain - 1 && nAfter.meat === b.meat - 1 && nAfter.fruit === b.fruit - 1 && nAfter.clothes === b.clothes - 2 && nAfter.wood === b.wood - 20 && nAfter.rock === b.rock - 10,
-      `(d-after) deductions: grain ${b.grain}->${nAfter.grain} (-1), meat ${b.meat}->${nAfter.meat} (-1), fruit ${b.fruit}->${nAfter.fruit} (-1), clothes ${b.clothes}->${nAfter.clothes} (-2), wood ${b.wood}->${nAfter.wood} (-20), rock ${b.rock}->${nAfter.rock} (-10)`);
+    // HOUSE_UPGRADE_COSTS[0] (2026-12-06): 25 wood + 10 rock, no goods.
+    result(nAfter.grain === b.grain && nAfter.meat === b.meat && nAfter.fruit === b.fruit && nAfter.clothes === b.clothes && nAfter.wood === b.wood - 25 && nAfter.rock === b.rock - 10,
+      `(d-after) deductions: only wood ${b.wood}->${nAfter.wood} (-25) and rock ${b.rock}->${nAfter.rock} (-10); grain ${b.grain}->${nAfter.grain}, meat ${b.meat}->${nAfter.meat}, fruit ${b.fruit}->${nAfter.fruit}, clothes ${b.clothes}->${nAfter.clothes} unchanged`);
     a.send({ type: "pause" });
     await waitFor(a, (sn) => !sn.isPaused, 2000);
     raidsWanted = true;

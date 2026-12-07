@@ -60,7 +60,7 @@ import { CRAFT_RECIPES, FORGE_TICKS, FORAGE_RIPE_TO_PICKED, FORAGE_REGROW_TICKS,
 import { colonists, forageRegrow, hearths, mobs, players, sites, state } from "./state.js";
 import { anchorOfTile, getBuildingLevel, inBounds, isNightNow, ownerAt, tileIndex } from "./tiles.js";
 import { isWalkableTile } from "./pathfinding.js";
-import { resolveTownCenterPlacement } from "./construction.js";
+import { clayDigSecondsMult, resolveTownCenterPlacement } from "./construction.js";
 import { newPerson, spawnVillager } from "./colonists.js";
 import { setTile, tileIndicesOf } from "./chunks.js";
 import { chopTree, treeChopsDone } from "./economy.js";
@@ -2246,7 +2246,7 @@ export function handlePersonalCraft(p:Player,id?:string,target?:{tx:number;ty:nu
   const r=recipes.find(r=>r.id===id);if(!r)return toast(p,'This recipe needs a different workstation');
   const why=personalRecipeBlock(p,r,st);if(why)return toast(p,why);
   const b=busyOf(p);if(b.work?.job)return toast(p,'Finish this batch, or move to cancel it first');
-  const total=Math.max(1,Math.round(r.seconds*TICK_RATE));
+  const total=Math.max(1,Math.round(r.seconds*clayDigSecondsMult(st.tile,st.tx,st.ty)*TICK_RATE));
   b.work={...st,insideKey:p.interior?.key,skill:STATION_SKILL[st.tile]!,job:{recipe:r,left:total,total}};
   b.gather=undefined;b.tool=undefined;b.resting=false;closeTalk(p);
   return toast(p,`${r.label}: working (move to cancel). Inputs and output use your stockpile.`);

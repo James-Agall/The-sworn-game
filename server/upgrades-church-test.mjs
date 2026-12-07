@@ -369,8 +369,8 @@ const a = connect();
 await a.ready();
 const TC = { x: Math.floor(a.W() / 2), y: Math.floor(a.H() / 2) };
 info(`connected; players=${a.snap.players.length}; stock wood=${a.firstSnap.wood} grain=${a.firstSnap.grain} iron=${a.firstSnap.iron} rock=${a.firstSnap.rock} pop=${a.firstSnap.population}/${a.firstSnap.populationCap} night=${a.firstSnap.isNight}`);
-// A fresh colony: TOWN_CENTER_BASE_POPULATION 12 and the starting builder.
-if (a.snap.players.length !== 1 || a.firstSnap.populationCap > 12 || a.firstSnap.population > 1) {
+// A fresh colony: TOWN_CENTER_BASE_POPULATION 16 and the starting builder.
+if (a.snap.players.length !== 1 || a.firstSnap.populationCap > 16 || a.firstSnap.population > 1) {
   console.log("Server is not fresh (other players or structures present) — restart it first.");
   process.exit(2);
 }
@@ -438,15 +438,15 @@ if (a.snap.players.length !== 1 || a.firstSnap.populationCap > 12 || a.firstSnap
     await placeExpectAt(a, H1.x, H1.y, T.House, H1.x, H1.y);
     const cap1 = a.snap.populationCap;
     const w1 = a.snap.wood;
-    // House on House needs goods (grain/meat/fruit/clothes); a fresh server has none, so the click is rejected.
+    // House on House upgrades it in place for raw materials (HOUSE_UPGRADE_COSTS[0]: 25 wood + 10 rock; 2026-12-06).
     // Only updates at H1 matter: trees grow (and get chopped) elsewhere at any time.
     const rej = (await act(a, H1.x, H1.y, T.House, 600)).filter((u) => u.tileX === H1.x && u.tileY === H1.y);
     // A House next to a House is a new standalone House (+1 cap), not an upgrade.
     const nb = await placeExpectAt(a, H2.x, H2.y, T.House, H2.x, H2.y);
     await sleep(100);
-    result(rej.length === 0 && a.tileAt(H1.x, H1.y) === T.House && nb.hit.length === 1 && a.tileAt(H2.x, H2.y) === T.House &&
-      a.snap.populationCap === cap1 + 2 && a.snap.wood === w1 - 20,
-      `(houses) House on House w/o goods rejected (H1 stays ${a.tileAt(H1.x, H1.y)}, updates=${rej.length}); adjacent House is standalone (tile ${a.tileAt(H2.x, H2.y)}); cap ${cap1}->${a.snap.populationCap} (expected +2: house + adjacency pair), wood ${w1}->${a.snap.wood} (expected -20: a Cottage is 20 wood + 5 rock)`);
+    result(rej.length === 1 && a.tileAt(H1.x, H1.y) === T.BigHouse && nb.hit.length === 1 && a.tileAt(H2.x, H2.y) === T.House &&
+      a.snap.populationCap === cap1 + 4 && a.snap.wood === w1 - 45,
+      `(houses) House on House upgrades in place (H1 is ${a.tileAt(H1.x, H1.y)}, updates=${rej.length}); adjacent House is standalone (tile ${a.tileAt(H2.x, H2.y)}); cap ${cap1}->${a.snap.populationCap} (expected +4: upgrade +2, house +1, adjacency pair +1), wood ${w1}->${a.snap.wood} (expected -45: 25 upgrade + 20 Cottage)`);
   }
 }
 

@@ -6,7 +6,7 @@ import type { HeirCandidateSnapshot } from "@colony/shared/protocol";
 import type { Colonist, HearthState, Player, TownCenter } from "./types.js";
 import {
   BIRTH_CHANCE_PER_COUPLE, BIRTH_MIN_FOOD, BIRTH_MIN_FOOD_DAYS, FOOD_PER_COLONIST_PER_DAY, COUPLE_BIRTH_COOLDOWN_DAYS, HEIR_GOLD_SHARE, HEIR_SKILL_SHARE, CHILD_MATURE_DAYS, DAY_TICKS, GAME_DAY_TICKS,
-  IMMIGRANTS_PER_WEEK, IMMIGRATION_MIN_HAPPINESS, KEEP_POPULATION_PER_LEVEL, PRISONERS_PER_CAMP,
+  IMMIGRANTS_PER_WEEK, IMMIGRATION_MIN_HAPPINESS, KEEP_POPULATION_PER_LEVEL, PRISONERS_PER_CAMP, REFUGEE_OVERFLOW,
   PRISONER_DISTANCE_MAX_BONUS, PRISONER_DISTANCE_STEP_TILES,
   TOWN_CENTER_BASE_POPULATION, TOWN_CENTER_LEVEL_POPULATION_BONUS, TRAIN_BATCH_MAX, TRAIN_DAYS_BY_LEVEL, TRAIN_SLOTS_PER_LEVEL, VILLAGE_LEVY_COOLDOWN_TICKS,
   VILLAGE_LEVY_TICKS,
@@ -226,7 +226,7 @@ export function rollPrisoners(at: { x: number; y: number }): number {
 function admitPrisoners(n: number, px: number, py: number): { names: string[]; where: TownCenter | null } {
   const names: string[] = [];
   let where: TownCenter | null = null;
-  const stats = settlementStats().map((st) => ({ tc: st.tc, room: state.creative ? n : Math.max(0, st.cap - st.used) }));
+  const stats = settlementStats().map((st) => ({ tc: st.tc, room: state.creative ? n : Math.max(0, st.cap + REFUGEE_OVERFLOW - st.used) }));
   stats.sort((a, b) => {
     const ca = tileToPixelCenter(a.tc);
     const cb = tileToPixelCenter(b.tc);

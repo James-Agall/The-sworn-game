@@ -4,9 +4,9 @@
 //   two Town Centers; village life: worker posts are never refused for population (an unstaffed one is a vacancy),
 //   unit buildings start empty; upgrading TC 1 raises its cap; the Keep adds +10 beds and garrison per level;
 //   per-settlement counts add up to the total; save/load keeps the assignments.
-//   tier caps 20/30/40; the Keep (separate building): refused at Town Center level 1, allowed at 2,
+//   tier caps 30/50/80; the Keep (separate building): refused at Town Center level 1, allowed at 2,
 //   levels 1..3 add +10/+20/+30 to the soldier garrison cap (not the civilian cap), demolishing removes it, save/load keeps it.
-//   barracks housing (2026-10-29): Town Center base 12; soldiers don't use settlement population, each unit
+//   barracks housing (2026-10-29): Town Center base 16; soldiers don't use settlement population, each unit
 //   building houses its own (tier headcount + 1 per adjacent house: troops/troopCap), and unit buildings are
 //   gated by the settlement's garrison ceiling (12 base soldiers at Town Center level 1).
 import WebSocket from "ws";
@@ -165,8 +165,8 @@ try {
 
   const state = () => c.snap.townCenters.map((t) => ({ pop: t.population, cap: t.populationCap, tier: t.populationTierCap }));
   console.log("initial", JSON.stringify(state()));
-  result(state()[0].tier === 20 && state()[1].tier === 20, "both Town Centers report tier cap 20 at level 1");
-  result(state()[0].cap === 12, `Town Center base housing is 12 (cap ${state()[0].cap})`);
+  result(state()[0].tier === 30 && state()[1].tier === 30, "both Town Centers report tier cap 30 at level 1");
+  result(state()[0].cap === 16, `Town Center base housing is 16 (cap ${state()[0].cap})`);
 
   // Barracks housing, in settlement 2 (level 1: garrison ceiling 12 = six 2-man Militia Camps).
   {
@@ -234,14 +234,14 @@ try {
   await c.freshSnap();
   await c.freshSnap();
   const up = state()[0];
-  result(c.snap.townCenters[0].level === 2 && up.cap > s1.cap && up.tier === 30, `upgrading TC 1 raised its cap ${s1.cap} -> ${up.cap} (tier ceiling ${up.tier})`);
+  result(c.snap.townCenters[0].level === 2 && up.cap > s1.cap && up.tier === 50, `upgrading TC 1 raised its cap ${s1.cap} -> ${up.cap} (tier ceiling ${up.tier})`);
 
   // Tier 3 ceiling is 40.
   await tele(c, tc1.x + 1, tc1.y);
   c.send({ type: "setTile", tileX: tc1.x, tileY: tc1.y, tile: T.TownCenter });
   await c.freshSnap();
   await c.freshSnap();
-  result(c.snap.townCenters[0].level === 3 && state()[0].tier === 40, `Town Center 1 at level 3 has tier ceiling ${state()[0].tier}`);
+  result(c.snap.townCenters[0].level === 3 && state()[0].tier === 80, `Town Center 1 at level 3 has tier ceiling ${state()[0].tier}`);
 
   // Keep: refused at Town Center level 1 (settlement 2), allowed at level 2 (settlement 1 here is level 3).
   // The Keep is a 5x5 block anchored at its top-left tile: find a clear block near the Town Center, stand on the free
@@ -278,7 +278,7 @@ try {
   await c.freshSnap();
   await c.freshSnap();
   const base2 = state()[1];
-  result(c.snap.townCenters[1].level === 2 && base2.tier === 30, `Town Center 2 at level 2 (tier ${base2.tier})`);
+  result(c.snap.townCenters[1].level === 2 && base2.tier === 50, `Town Center 2 at level 2 (tier ${base2.tier})`);
   const garr0 = c.snap.townCenters[1].garrisonCap;
   const k1 = await keepAt(tc2);
   await c.freshSnap();
@@ -293,7 +293,7 @@ try {
   // Village life: the Keep is housing again (+10 beds and tier ceiling per level) and adds +10 per level to the
   // soldier garrison.
   const garrNow = () => c.snap.townCenters[1].garrisonCap;
-  result(capNow() === base2.cap + 10 && garrNow() === garr0 + 10, `Keep Lv1 civilian cap ${base2.cap} -> ${capNow()} (+10), garrison ${garr0} -> ${garrNow()} (+10)`);
+  result(capNow() === base2.cap + 15 && garrNow() === garr0 + 10, `Keep Lv1 civilian cap ${base2.cap} -> ${capNow()} (+15), garrison ${garr0} -> ${garrNow()} (+10)`);
   // A second Keep in the same settlement is refused.
   const k2 = await keepAt(tc2);
   result(k2 && !k2.placed && /already has a Keep/.test(k2.text), `second Keep refused: "${k2?.text}"`);
@@ -303,7 +303,7 @@ try {
     c.send({ type: "upgradeBuilding", tileX: keepSpot.x, tileY: keepSpot.y });
     await c.freshSnap();
     await c.freshSnap();
-    result(capNow() === base2.cap + 10 * n && garrNow() === garr0 + 10 * n && lvl(keepSpot.x, keepSpot.y) === n, `Keep Lv${n} civilian cap ${capNow()} (+${capNow() - base2.cap}), garrison +${garrNow() - garr0}, level ${lvl(keepSpot.x, keepSpot.y)}`);
+    result(capNow() === base2.cap + 15 * n && garrNow() === garr0 + 10 * n && lvl(keepSpot.x, keepSpot.y) === n, `Keep Lv${n} civilian cap ${capNow()} (+${capNow() - base2.cap}), garrison +${garrNow() - garr0}, level ${lvl(keepSpot.x, keepSpot.y)}`);
   }
 
   // Save / load round trip keeps assignments (and the Keep).
@@ -320,7 +320,7 @@ try {
   await sleep(500);
   await c.freshSnap();
   result(c.saves[1]?.ok === true && JSON.stringify(state()) === snapState, `load restored per-settlement counts ${snapState} -> ${JSON.stringify(state())}`);
-  result(c.tileAt(keepSpot.x, keepSpot.y) === T.Keep && lvl(keepSpot.x, keepSpot.y) === 3 && capNow() === base2.cap + 30 && garrNow() === garr0 + 30, `load kept the Keep at level 3 (cap ${capNow()})`);
+  result(c.tileAt(keepSpot.x, keepSpot.y) === T.Keep && lvl(keepSpot.x, keepSpot.y) === 3 && capNow() === base2.cap + 45 && garrNow() === garr0 + 30, `load kept the Keep at level 3 (cap ${capNow()})`);
 
   // Demolishing the Keep removes its bonus.
   await tele(c, keepSpot.x - 1, keepSpot.y + 2);

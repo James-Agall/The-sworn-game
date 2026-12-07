@@ -182,7 +182,7 @@ export const PROGRESSION = {
     milkPail: { label: "Milk pail", desc: "The hero milks a cow (hotbar 8) for x1.25 milk; Livestock Barn chores go faster.", group: "tool" },
     manure: { label: "Manure", desc: "Made daily by animals (collected at their houses). Fertiliser: a tilled / sown tile grows 25% faster (hotbar 9; villagers sowing use it too).", group: "material" },
     woodenShovel: { label: "Wooden shovel", desc: "A fire-hardened blade with a stone edge: a Clay Pit can be dug.", group: "tool" },
-    clay: { label: "Clay", desc: "Dug at a Clay Pit (near water). The Kiln fires it; a clay oven needs some.", group: "material" },
+    clay: { label: "Clay", desc: "Dug at a Clay Pit (faster near water). The Kiln fires it; a clay oven needs some.", group: "material" },
     clayPot: { label: "Clay pots", desc: "Storage jars from the Kiln. Kept in store: every stockpile holds 1% more per pot (up to +25%).", group: "tool" },
     bricks: { label: "Bricks", desc: "Fired at the Kiln. The Bloomery needs 8 in store; a clay oven is built from them.", group: "material" },
     roofTiles: { label: "Roof tiles", desc: "Fired at the Kiln. A house's top tier needs 4 in store (a tiled roof).", group: "material" },
@@ -608,8 +608,10 @@ export const FOOD_ITEMS: { id: ItemId; food: number; happiness: number; preserve
 ];
 
 // ---- Clay pit and pottery (PLAN-agri-industry-winter-mines.md phase 2) ----
-// A Clay Pit needs water (a pond / river Water tile or a dug Moat) within this many tiles (Chebyshev).
+// A Clay Pit can be dug anywhere, but it works best with water (a pond / river Water tile or a dug Moat) within this
+// many tiles (Chebyshev); away from water each batch of clay takes CLAY_PIT_DRY_SECONDS_MULT times as long.
 export const CLAY_PIT_WATER_RADIUS_TILES = 3;
+export const CLAY_PIT_DRY_SECONDS_MULT = 1.75;
 // Tableware in store: with at least TABLEWARE_MIN pieces, +TABLEWARE_HAPPINESS colony happiness, +1 per grade above
 // Poor of the best tableware in store.
 export const TABLEWARE_MIN = 4;

@@ -680,8 +680,8 @@ export const HOUSE_WOOD_COST = BUILD_COSTS[TileType.House].wood;
 export const HOUSE_ROCK_COST = BUILD_COSTS[TileType.House].rock;
 // Upgrades: [House -> BigHouse (Lv2), BigHouse -> Lv3 house].
 export const HOUSE_UPGRADE_COSTS: Cost[] = [
-  { wood: HOUSE_WOOD_COST, rock: 10, grain: 1, meat: 1, fruit: 1, clothes: 2 },
-  { wood: 30, rock: 15, grain: 2, meat: 2, fruit: 2, clothes: 3, tools: 2, luxuryItems: 1 },
+  { wood: 25, rock: 10 },
+  { wood: 40, rock: 20, clothes: 2 },
 ];
 export const BARN_WOOD_COST = BUILD_COSTS[TileType.BarnPost].wood;
 export const CHURCH_WOOD_COST = BUILD_COSTS[TileType.ChurchPost].wood;
@@ -834,15 +834,15 @@ export const CRAFT_RECIPES: Partial<Record<TileType, CraftRecipe>> = {
   [TileType.Brewery]: { inputs: { grain: 2 }, output: "alcohol" },
   [TileType.Tavern]: { inputs: { alcohol: 1 }, output: "gold", outputAmount: 10 },
 };
-// 10 -> 12 on 2026-10-29 with costlier houses, so the opening settlement isn't housing-starved.
-export const TOWN_CENTER_BASE_POPULATION = 12;
+// 10 -> 12 on 2026-10-29 with costlier houses, so the opening settlement isn't housing-starved; 12 -> 16 on 2026-12-06 (scaling was too hard).
+export const TOWN_CENTER_BASE_POPULATION = 16;
 // Every Town Center after the first adds this much to the base.
 export const TOWN_CENTER_EXTRA_POPULATION = 5;
 // Settlement population ceiling per Town Center tier (index = level - 1). Tune here.
-export const SETTLEMENT_POP_CAP_BY_TIER = [20, 30, 40];
+export const SETTLEMENT_POP_CAP_BY_TIER = [30, 50, 80];
 // Village life (2026-11-03): soldiers are people again and the Keep houses them: +10 population per Keep level
 // (it was 0 from 2026-10-30, when soldiers lived in their unit buildings). Also raises the tier ceiling.
-export const KEEP_POPULATION_PER_LEVEL = 10;
+export const KEEP_POPULATION_PER_LEVEL = 15;
 export const KEEP_MIN_TOWN_CENTER_LEVEL = 2;
 // Synergy bonuses count all eight surrounding tiles (diagonals too), so buildings can be packed
 // into solid blocks. Spawn-space checks still use the four orthogonal tiles units actually spawn on.
@@ -2276,15 +2276,15 @@ export const dt = 1 / TICK_RATE;
 // demand: a new or emptied post is a vacancy (respawnQueue) filled by a free villager; the dead stay dead.
 export const STARTING_PEOPLE = 10;
 // A person is a child for this many game days after birth (children don't work or train).
-export const CHILD_MATURE_DAYS = 6;
+export const CHILD_MATURE_DAYS = 4;
 // Vacancies are matched to free villagers this often (ticks).
 export const VACANCY_FILL_INTERVAL_TICKS = TICK_RATE;
 // Phase 2: births (couples since 2026-11-06; was one 50% roll per settlement, 2 days apart). At each dawn a
 // settlement's adults pair up into couples (people.ts settlementCouples, stable Person.partner); each couple rolls
 // BIRTH_CHANCE_PER_COUPLE for a child, at most once per COUPLE_BIRTH_COOLDOWN_DAYS, while the settlement has a free
 // bed (several births a dawn, stopping at the cap) and the colony holds BIRTH_MIN_FOOD food.
-export const BIRTH_CHANCE_PER_COUPLE = 0.3;
-export const COUPLE_BIRTH_COOLDOWN_DAYS = 5;
+export const BIRTH_CHANCE_PER_COUPLE = 0.45;
+export const COUPLE_BIRTH_COOLDOWN_DAYS = 3;
 export const BIRTH_MIN_FOOD = 20;
 // Phase 6 balance (2026-11-10): and at least this many days of the colony's upkeep (people x FOOD_PER_COLONIST_PER_DAY):
 // a 10-person start no longer has 2-4 babies in its first days while its 80 grain runs out.
@@ -2292,17 +2292,20 @@ export const BIRTH_MIN_FOOD_DAYS = 2;
 // Immigrants: ~IMMIGRANTS_PER_WEEK at happiness 100, none below IMMIGRATION_MIN_HAPPINESS (linear in between),
 // accumulated at each dawn and only arriving where a settlement has a free bed.
 // Tuning 2026-11-03: 2 -> 3 (10-day probes: 0-1 immigrant at the fresh colony's 43-57 % happiness).
-export const IMMIGRANTS_PER_WEEK = 3;
+export const IMMIGRANTS_PER_WEEK = 5;
 // Tuning 2026-11-03: 40 -> 25 (a fresh colony sits at 43-57 %, which gave almost no immigrants).
-export const IMMIGRATION_MIN_HAPPINESS = 25;
+export const IMMIGRATION_MIN_HAPPINESS = 15;
 // Prisoners held at a bandit / monster camp or fort hearth (rolled when the hearth is registered, saved with it):
 // PRISONERS_PER_CAMP, +1 per PRISONER_DISTANCE_STEP_TILES from the start (at most +PRISONER_DISTANCE_MAX_BONUS).
 // Freed when it falls; they join only where there is room (houses + Town Centers + Keeps), the rest wait at the
 // burnt-out camp (HearthState.prisonersWaiting) and come in at dawn as beds open up.
 // Tuning 2026-11-06: [1, 3] -> [2, 4], plus the distance bonus (getting people was too hard).
-export const PRISONERS_PER_CAMP: [number, number] = [2, 4];
+export const PRISONERS_PER_CAMP: [number, number] = [3, 6];
 export const PRISONER_DISTANCE_STEP_TILES = 35;
-export const PRISONER_DISTANCE_MAX_BONUS = 3;
+export const PRISONER_DISTANCE_MAX_BONUS = 4;
+// Freed prisoners may take beds the settlement does not have yet: up to this many people over the population cap
+// (2026-12-06). Nobody is evicted afterwards; births and immigrants simply wait until the cap catches up.
+export const REFUGEE_OVERFLOW = 6;
 // A few small camps (with prisoners) a short march from the start: NEAR_START_CAMPS of them, NEAR_START_CAMP_RING
 // tiles from the first Town Center (not scaled with the map).
 export const NEAR_START_CAMPS: [number, number] = [2, 3];

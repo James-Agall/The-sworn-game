@@ -299,12 +299,12 @@ async function clearFillers(c, posts) {
   if (left) info(`clearFillers: ${left} filler post(s) could not be reached and remain`);
 }
 
-// populationCap(): Town Center base 12 + 1/3/5 per House/BigHouse/HouseLevel2 + neighbourhood bonus (+1 per
+// populationCap(): Town Center base 16 + 1/3/5 per House/BigHouse/HouseLevel2 + neighbourhood bonus (+1 per
 // 8-neighbour pair of house/house, counted once, or house/workplace-or-unit building).
 const HOUSE_CAP = { 13: 1, 14: 3, 15: 5 };
 const SYNERGY_BUILDINGS = new Set([3, 16, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31, 49, 5, 17, 18, 6, 19, 32, 33, 34]);
 function expectedCap(c) {
-  let cap = 12; // TOWN_CENTER_BASE_POPULATION
+  let cap = 16; // TOWN_CENTER_BASE_POPULATION
   for (let y = 0; y < c.H(); y++)
     for (let x = 0; x < c.W(); x++) {
       const t = c.tileAt(x, y);
@@ -349,10 +349,10 @@ const lumberjackPosts = [];
     }
   }
   result(!!moved, `(a) player moved immediately after spawn: ${moved ? `dir (${moved.dx},${moved.dy}) moved ${moved.d.toFixed(1)}px` : "STUCK in every direction"}`);
-  // The Town Center alone houses 12 (TOWN_CENTER_BASE_POPULATION); the starting builder is its only
+  // The Town Center alone houses 16 (TOWN_CENTER_BASE_POPULATION); the starting builder is its only
   // resident; the Abbey clergy don't count.
-  result(a.snap.population === 1 && a.snap.populationCap === 12,
-    `(a) fresh server reports population=${a.snap.population} populationCap=${a.snap.populationCap} (expected 1/12: the starting builder, Town Center base)`);
+  result(a.snap.population === 1 && a.snap.populationCap === 16,
+    `(a) fresh server reports population=${a.snap.population} populationCap=${a.snap.populationCap} (expected 1/16: the starting builder, Town Center base)`);
 }
 
 // ---------------- (f) castle leveling ----------------
@@ -443,17 +443,17 @@ const H1 = {}, H2 = {};
     await sleep(100);
     result(p1.hit.length === 1 && p1.hit[0].tile === T.House && a.snap.populationCap === cap0 + 1,
       `(b) House at (${H1.x},${H1.y}) -> ${JSON.stringify(p1.hit.map((u) => u.tile))} (expected [13]); populationCap=${a.snap.populationCap} (expected ${cap0 + 1}); wood ${w0}->${a.snap.wood}`);
-    // Upgrading needs goods in stock; the test server starts without them, so a House on a House is rejected.
+    // A House on a House upgrades it in place for raw materials (25 wood + 10 rock; 2026-12-06).
     // Only updates at H1 matter: trees grow (and get chopped) elsewhere at any time.
     const rejU = (await act(a, H1.x, H1.y, T.House, 600)).filter((u) => u.tileX === H1.x && u.tileY === H1.y);
     // A Cottage costs 20 wood + 5 rock (ROADMAP "Pop cap rework": was 10 wood).
-    result(rejU.length === 0 && a.tileAt(H1.x, H1.y) === T.House && a.snap.wood === w0 - 20,
-      `(b) House on House with no goods is rejected: tile=${a.tileAt(H1.x, H1.y)} (expected 13), updates=${rejU.length}, wood ${w0}->${a.snap.wood} (expected -20 only)`);
+    result(rejU.length === 1 && a.tileAt(H1.x, H1.y) === T.BigHouse && a.snap.wood === w0 - 45,
+      `(b) House on House upgrades in place: tile=${a.tileAt(H1.x, H1.y)} (expected 14), updates=${rejU.length}, wood ${w0}->${a.snap.wood} (expected -45: 20 Cottage + 25 upgrade)`);
     const p2 = await placeExpectAt(a, H2.x, H2.y, T.House, H2.x, H2.y, T.House);
     await sleep(100);
-    result(p2.hit.length === 1 && p2.hit[0].tile === T.House && a.tileAt(H1.x, H1.y) === T.House && a.snap.populationCap === cap0 + 3,
-      `(b) adjacent House at (${H2.x},${H2.y}) is a new standalone House: first tile ${a.tileAt(H1.x, H1.y)} (expected 13), cap=${a.snap.populationCap} (expected ${cap0 + 3}: 2 houses + 1 adjacency pair)`);
-    result(a.snap.wood === w0 - 40, `(b) each House placement cost a flat 20 wood: wood ${w0}->${a.snap.wood} (expected -40)`);
+    result(p2.hit.length === 1 && p2.hit[0].tile === T.House && a.tileAt(H1.x, H1.y) === T.BigHouse && a.snap.populationCap === cap0 + 5,
+      `(b) adjacent House at (${H2.x},${H2.y}) is a new standalone House: first tile ${a.tileAt(H1.x, H1.y)} (expected 14), cap=${a.snap.populationCap} (expected ${cap0 + 5}: Big House 3 + house 1 + 1 adjacency pair)`);
+    result(a.snap.wood === w0 - 65, `(b) two Cottages (20 each) + one upgrade (25) cost: wood ${w0}->${a.snap.wood} (expected -65)`);
     // The in-place success path is only exercised if the stock happens to hold the goods.
     if (a.snap.grain >= 3 && a.snap.meat >= 3 && a.snap.fruit >= 3 && a.snap.clothes >= 5 && a.snap.tools >= 2 && a.snap.luxuryItems >= 1) {
       const u1 = await placeExpectAt(a, H1.x, H1.y, T.House, H1.x, H1.y, T.BigHouse);

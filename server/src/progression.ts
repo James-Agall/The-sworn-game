@@ -17,7 +17,7 @@ import { tileIndicesOf } from "./chunks.js";
 import { clanById, clanIdAtIndex, forEachClan, townCentersOfClan, withClan } from "./clans.js";
 import { broadcastEvent } from "./net.js";
 import { GAME_DAY_TICKS, UPGRADE_NAMES } from "./constants.js";
-import { currentBuildingLevel, sendEvent } from "./construction.js";
+import { clayDigSecondsMult, currentBuildingLevel, sendEvent } from "./construction.js";
 import { workshopEffectAt } from "./structures.js";
 import { villagerJobProfession } from "./work.js";
 import { mineWorkMult } from "./mines.js";
@@ -300,7 +300,7 @@ export function updateStationWork(c: Colonist): boolean {
     // Inputs are taken when the batch starts.
     if (!state.creative) for (const [k, n] of Object.entries(r.stock ?? {})) state.stock[k as ResourceKey] -= n ?? 0;
     for (const [id, n] of Object.entries(r.items ?? {}) as [ItemId, number][]) takeItem(id, n);
-    const total = state.instantBuild ? 1 : Math.max(1, Math.round((r.seconds ?? 30) * TICK_RATE));
+    const total = state.instantBuild ? 1 : Math.max(1, Math.round((r.seconds ?? 30) * clayDigSecondsMult(state.tiles[tileIndex(c.postX, c.postY)] as TileType, c.postX, c.postY) * TICK_RATE));
     job = { recipe: r, left: total, total };
     stationJobs.set(c.id, job);
   }
