@@ -257,7 +257,6 @@ export const PROGRESSION = {
     { id: "shears", label: "Knap shears", output: "shears", amount: 1, stock: { rock: 2, wood: 1 }, needs: { woodenMallet: 1, stoneKnife: 1 }, station: TileType.MasonsYard, seconds: 30, cap: 1 },
     { id: "milkPail", label: "Make a milk pail", output: "milkPail", amount: 1, stock: { wood: 3 }, needs: { stoneAxe: 1, carpenterTools: 1 }, station: TileType.CarpentersShop, seconds: 30, cap: 1 },
     { id: "herbs", label: "Dry healing herbs", output: "herbs", amount: 2, stock: { fruit: 3 }, station: TileType.ForagerHut, seconds: 30, cap: 20 },
-    { id: "hopSeeds", label: "Take hop cuttings", output: "hopSeeds", amount: 4, items: { hops: 2 }, station: TileType.Brewery, seconds: 30, cap: 20 },
     { id: "gruel", label: "Boil wheat gruel", output: "gruel", amount: 3, stock: { grain: 3, wood: 1 }, station: TileType.Mill, seconds: 30, cap: 20 },
     // Deep mines: the fittings.
     { id: "mineLamps", label: "Make miner's lamps", output: "mineLamps", amount: 1, stock: { iron: 2, wood: 2 }, station: TileType.Blacksmith, seconds: 30, cap: 1 },
@@ -313,6 +312,7 @@ export const PROGRESSION = {
     { id: "ironPick", label: "Forge an iron pickaxe", output: "ironPick", amount: 1, stock: { wood: 2 }, items: { ironBloom: 3 }, station: TileType.Blacksmith, seconds: 50, cap: 1, stationLevel: 2 },
     { id: "ironPlow", label: "Forge an iron plow", output: "ironPlow", amount: 1, stock: { wood: 4 }, items: { ironBloom: 2 }, station: TileType.Blacksmith, seconds: 60, cap: 1, stationLevel: 2 },
     { id: "ale", label: "Brew hopped ale", output: "ale", amount: 2, stock: { grain: 2 }, items: { hops: 1 }, station: TileType.Brewery, seconds: 40, cap: 30 },
+    { id: "hopSeeds", label: "Take hop cuttings", output: "hopSeeds", amount: 4, items: { hops: 2 }, station: TileType.Brewery, seconds: 30, cap: 20 },
     // One furnace (2026-11-19, shared/src/industry.ts): the Bloomery smelts every metal. Its smelter casts the bronze
     // anvil and the smith's hammer & tongs first (one each: the Blacksmith needs no iron), then bronze tools (one set),
     // then steel (Blast furnace: level 2+, a level-2 smelter, blooms + limestone flux), then bronze (copper + tin), iron

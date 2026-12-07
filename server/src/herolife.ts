@@ -598,7 +598,7 @@ function renderTalk(p: Player, t: Talk, nodeId: string, prefix = "") {
       extra.push({ label: `Rest at the inn (${INN_REST_GOLD} gold).`, action: "innRest", disabled: actionBlock(p, t, "innRest") || undefined });
     }
     // Worker shops (shops.ts): a settlement worker opens their own store.
-    if (shopTradeOf(t)) extra.push({ label: "Let me see your wares.", action: "shop" });
+    if (tier !== "hostile" && shopTradeOf(t)) extra.push({ label: "Let me see your wares.", action: "shop" });
     if (extra.length) t.choices.splice(t.choices.length - 1, 0, ...extra);
   }
   // Village people: a named villager of yours greets you by its opinion (or turns away) and has gifts / requests.

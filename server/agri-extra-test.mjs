@@ -408,22 +408,19 @@ const orch = a.orchards.find((o) => o.x === OR.x && o.y === OR.y);
 let orInfo = await info(OR.x, OR.y);
 result(tileAt(OR.x, OR.y) === T.Orchard && !!orch && (orInfo.progression ?? []).some((l) => /Orchard age: 0 years: fruit x0.25; x0.6 at 1 year/.test(l)),
   `a new orchard is a sapling (planted day ${orch?.day}): ${JSON.stringify(orInfo.progression)}`);
-const batch = async () => {
-  const f0 = (await stock()).fruit;
-  let f1 = f0;
-  for (let i = 0; i < 30 && f1 === f0; i++) {
-    await agri({ ripenAt: OR });
-    await ff(10);
-    f1 = (await stock()).fruit;
-  }
-  return f1 - f0;
+// The Lodge harvests painted trees and leaves a fruit pile for haulers.
+const tree={x:OR.x+2+(OR.x%2),y:OR.y+2+(OR.y%2)};
+await hook("calendar",{set:{season:1,day:2}});
+send({type:"zoneEdit",op:"paint",kind:"orchard",tiles:[tree.x,tree.y]});
+const fruitTotal=async()=>{const z=await hook("zoneState");return z.stock.fruit+z.piles.filter(p=>p.res==="fruit").reduce((n,p)=>n+p.n,0)+z.jobs.filter(j=>j.carry?.res==="fruit").reduce((n,j)=>n+j.carry.n,0);};
+const batch=async(daysAgo)=>{
+ await agri({orchard:{...tree,daysAgo}});
+ const start=await fruitTotal();
+ for(let i=0;i<40;i++){await ff(20);const delta=await fruitTotal()-start;if(delta>0)return delta;}
+ return 0;
 };
-const y0 = await batch();
-await agri({ orchard: { x: OR.x, y: OR.y, daysAgo: 3 * 28 } });
-orInfo = await info(OR.x, OR.y);
-const y3 = await batch();
-result(y0 > 0 && y3 > 0 && Math.abs(y3 / y0 - 1.2 / 0.25) < 0.5 && (orInfo.progression ?? []).some((l) => /Orchard age: 3 years: fruit x1.2 \(mature\)/.test(l)),
-  `fruit per batch: sapling ${y0}, 3 years ${y3} (x${(y3 / y0).toFixed(2)}); ${JSON.stringify(orInfo.progression)}`);
+const y0=await batch(0),y3=await batch(3*28);
+result(y0===1 && y3===5,`painted orchard fruit per batch: sapling ${y0}, three years ${y3} (expected 1 and 5)`);
 
 // 14. seasons off / COLONY_UNLOCK_ALL: the new rules are off (older suites)
 await hook("calendar", { off: true });

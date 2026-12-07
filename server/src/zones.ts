@@ -991,6 +991,10 @@ export function zoneCarryOf(c: Colonist): string | undefined {
 export function debugAddPile(i: number, res: string, n: number, clan: number) {
   addPile(i, res, n, clan);
 }
+export function setOrchardTreeAge(x:number,y:number,days:number) {
+  const tree=orchardTrees.get(tileIndex(x,y));
+  if(tree){tree.planted=calendarDayNow()-Math.max(0,days);tree.last=-1;}
+}
 export function zonesDebug() {
   const stages = [0, 0, 0, 0, 0];
   let tended = 0;
@@ -1003,6 +1007,7 @@ export function zonesDebug() {
   }
   return {
     tended,
+    trees:Array.from(orchardTrees,([i,t])=>({x:i%W(),y:Math.floor(i/W()),...t})),
     zones: Array.from(zones.values()).map((z) => ({
       id: z.id, clan: z.clan, kind: z.kind, name: z.name, crop: z.crop, filters: z.filters, size: z.tiles.size, stored: z.stored,
       ...(z.kind === "stockpile" ? { capacity: zoneCapacity(z), used: zoneUsed(z) } : {}),

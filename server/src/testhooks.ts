@@ -69,7 +69,7 @@ import {
 } from "./structures.js";
 import { applyDailyFoodConsumption, colonyHappinessParts, computeColonyHappiness, isCivilianKind } from "./colonists.js";
 import { agriDawn, agriDebug, setOrchardPlanted, spoilFoodAgri } from "./agri.js";
-import { debugAddPile, debugSetCropAt, debugSetCrops, updateZones, zoneCarryOf, zonesDebug, zonesSnapshotFor } from "./zones.js";
+import { setOrchardTreeAge, debugAddPile, debugSetCropAt, debugSetCrops, updateZones, zoneCarryOf, zonesDebug, zonesSnapshotFor } from "./zones.js";
 import { updateWorkAssignments, workDebug, workTabFor } from "./work.js";
 import { farmPlotProgress, farmhandProgress, releaseResourceReservation } from "./economy.js";
 import { makeBoss } from "./worldgen.js";
@@ -1239,6 +1239,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     // villager put there hurt; its HP is replied after any tickRooms).
     if (typeof msg.hallGathered === "number") setHallGathered(0, msg.hallGathered);
     if (typeof msg.herbs === "number") withClan(clanById(0), () => addItem("herbs", msg.herbs as number));
+    if (orch && typeof orch.x==="number" && typeof orch.y==="number") setOrchardTreeAge(orch.x,orch.y,Number(orch.daysAgo)||0);
     const spoiled = msg.spoil ? spoilFood(0) : undefined;
     const ta = msg.theftAt as { x: number; y: number } | undefined;
     const stolen = ta ? raidTheft(ta.x, ta.y) : undefined;
@@ -1472,6 +1473,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     }
     const orch = msg.orchard as { x?: unknown; y?: unknown; daysAgo?: unknown } | undefined;
     if (orch && typeof orch.x === "number" && typeof orch.y === "number") setOrchardPlanted(orch.x, orch.y, Number(orch.daysAgo) || 0);
+    if (orch && typeof orch.x==="number" && typeof orch.y==="number") setOrchardTreeAge(orch.x,orch.y,Number(orch.daysAgo)||0);
     const spoiled = msg.spoil === true ? spoilFoodAgri(pc.id) : undefined;
     if (msg.eat === true) withClan(pc, applyDailyFoodConsumption);
     if (msg.dawn === true) withClan(pc, agriDawn);
