@@ -145,3 +145,29 @@ Open questions:
 - "Where are the prisoners in this camp" (interior camp): not yet answered for James's actual game. The code puts two
   cages on the east side of the standard bandit interior (about x=26 and 29, y=6) and they only open once nearby guards are
   dead. Needs a look at the running game (Chrome extension was not connected) or a screenshot.
+
+### Q13. Combat overhaul: readable, fair, impactful (L) - planned 2026-12-07, nothing built
+James: combat is "shit and unintuitive". Wants deliberate / skill-based AND squad-based. Complaints: controls; no impact or
+feedback; heavy elites "mog" him while everything else is easy to dodge; the player's bow "plays like a spear" (cannot hit
+anything); enemy archers are stupid and "worked better before"; spears are finicky. Controls decision: **combat stance**.
+Findings (from `shared/src/combatRules.ts`, `shared/src/enemyCombat.ts`, `server/src/duelCombat.ts`, `client/src/playerCombat.ts`):
+- Every enemy blow on a hero is multiplied by `ENEMY_DUEL_DAMAGE_MULT` 1.35 (Phase B), and the elite's heavy cleave is a ~115 degree
+  cone, 0.8 s wind-up, 1.7x damage, every 2nd attack, not blockable (a parry window of 0.2 s or a 0.25 s i-frame sidestep that
+  costs 16 stamina). Light attacks are narrow and easy to walk out of: a difficulty cliff, not a curve.
+- Bow is an instant hit-scan line (arc .12, nearest target on the line), no visible projectile: it plays like a spear.
+  Spear lane is a thin line (half width 7 px), a miss adds 9 recovery ticks, and the sprite only faces left or right.
+- Enemy archers flee when the hero is inside 50% of their range and retreat under 55%: they kite forever. Introduced by the
+  combat-depth commits a6fd5b36 and 23fb4e1a (after e77830a7 where James says they worked better).
+- Hit-stop exists only for shove results; no hit stop, sparks, knockback or damage numbers found for normal weapon hits (client
+  `playerCombat.ts`; other client files not fully searched). Right mouse is also the RTS order button.
+Plan:
+1. Combat stance: wield a weapon -> left click attacks (hold = heavy), right click guards, Space / Shift dodge; weapon away ->
+   build and order controls return. On-screen strip shows the keys. No right-click clash.
+2. Impact pass: hit stop and sparks on every hit, small knockback, enemy hit flash, damage numbers, weapon sounds, light shake.
+3. Readable aim: aim arc / line on the hero, soft aim assist toward the nearest enemy in a cone.
+4. Fair heavies: stronger, coloured elite telegraph with a sound cue; lower ENEMY_DUEL_DAMAGE_MULT; shorter dodge cooldown or cost;
+   widen parry and sidestep windows by the connection's round trip (latency forgiveness).
+5. Bow: a visible arrow with travel time and a drawn aim line; fewer penalties up close. Spear: wider lane, smaller miss penalty.
+6. Enemy archers: stop endless kiting (flee only briefly, then plant and shoot; telegraphed shot), restore the pre-combat-depth feel.
+7. Squad layer: the hero staggers or breaks an elite's guard, soldiers finish it; hotbar commands (focus, hold, rally); ties to Blood Night (Q11).
+Tests: `combat-depth`, `combat-line`, `combat-sim` suites, a new stance test, `npm run smoke`.
