@@ -57,7 +57,7 @@ export function newsStep(c: Colonist, dt: number): boolean {
   const r = runs.get(c.id);
   if (!r) return false;
   const p = [...players.values()].find((x) => x.profileKey === r.hero), t = tidingById(r.tidingId);
-  if (!p || p.dead || p.interior || !t || t.told.includes(r.hero) || !free(c) || isNightNow()) { runs.delete(c.id); return false; }
+  if (!p || p.dead || p.interior || !t || t.told.includes(r.hero) || !free(c) || isNightNow()) { runs.delete(c.id); c.path = []; return false; }
   if (dist(c, p) <= ARRIVE_TILES) {
     runs.delete(c.id);
     c.path = [];

@@ -662,6 +662,8 @@ function applyWorldInner(s: WorldState) {
   restoreChronicle(s.chronicle);
   restoreVillage(s.village);
   restoreTidings(s.tidings);
+  resetThreads();
+  resetRunners();
   restoreDraft(s.draft);
   restoreRecruit((s as { recruit?: unknown }).recruit);
   restoreCourt(s.court);

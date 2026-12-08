@@ -1,5 +1,5 @@
 import {partyActors,partyActor,partyTalk,partyFacts,partyHistoryFacts,openPartyTalk} from './partyLife.js';
-import { converse, endThread } from "./conversation.js";
+import { awaitingWord, converse, endThread, understand } from "./conversation.js";
 import { revoice } from "./llm/revoice.js";
 import {holdConversation,releaseConversation,touchConversation,conversationActive} from './conversationHold.js';
 import {phraseNarration,type Narration} from './llm/narration.js';
@@ -662,7 +662,7 @@ function villageTalk(p: Player, t: Talk, arg: string) {
   if (op === "gifts") return sayThen(p, t, "What will you give?", asChoices(villageGiftChoices(p, c)));
   if (op === "gift") return sayThen(p, t, villageGiveGift(p, c, raw ?? ""));
   if (op === "meal") return sayThen(p, t, villageShareMeal(p, c));
-  if (op === "say") return speak(p, t, c, arg.slice(4));
+  if (op === "say") return t.typedPending ? undefined : speak(p, t, c, arg.slice(4)); // one reply at a time
   if (op === "help") return sayThen(p, t, villageLendHand(p, c));
   if(op==='join'){if(llm.getMode()!=='talk'||!canTalkJoin(c,p))return sayThen(p,t,'I cannot join you now.');const unit=talkJoin(c,p);if(!unit)return sayThen(p,t,'I cannot join you now.');t.colonistId=unit.id;return sayThen(p,t,'I am with you.');}
   if (!r || r.colonistId !== c.id || r.clan !== (p.clan ?? 0)) return sayThen(p, t, `"Never mind, it's sorted now."`);
@@ -780,7 +780,7 @@ export async function handleTypedTalk(p:Player,value:unknown){
  // NPC talk v2: clear-cut effect intents are decided in code (llm/intents.ts) and keep their code-owned paths; every
  // other message gets a reply streamed from the model.
  const question=value.trim(),effect=effectIntent(question),seq=t.typedSeq=(t.typedSeq??0)+1;
- if(!effect&&'person' in speaker&&ownVillager(p,speaker))return withClan(clanOf(p),()=>speak(p,t,speaker,question));
+ if(!effect&&!t.partyId&&'person' in speaker&&ownVillager(p,speaker)&&!(llm.getMode()==='talk'&&understand(question,{})==='other'&&!awaitingWord(speaker,p)))return withClan(clanOf(p),()=>speak(p,t,speaker,question));
  if(!effect){void streamTyped(p,t,speaker,question,revision,seq).catch(()=>typedTalkFailed(p));return;}
  const intent=effect;
  return withClan(clanOf(p),()=>{

@@ -108,7 +108,8 @@ export function stepSimulation() {
     // Village life phase 2: homes, births, immigrants.
     peopleDawn();
     roundsDawn();
-    for (const t of tidingsDawn(clans.map((c) => c.id))) crierAnnounce(t.clan, "threat", t.what, { key: t.key });
+    // One camp call per clan per dawn, so a first dawn near several camps is not a stream of them.
+    for (const t of tidingsDawn(clans.map((c) => c.id)).filter((t, i, all) => all.findIndex((o) => o.clan === t.clan) === i)) crierAnnounce(t.clan, "threat", t.what, { key: t.key });
     promisesDue(settlePromise);
     // Village people: opinion drift, leaving, new requests.
     villageDawn();

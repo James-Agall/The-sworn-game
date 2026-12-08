@@ -159,7 +159,7 @@ ok(true,'an unoccupied clan generates no cosmetic model work');
 // A typed question after an authored rumour must leave the framing-only narration path.
 const {handleTypedTalk}=await import('./src/herolife.js');
 llm.setMode('talk');delay=25;clearTalkCache();openRumour(false);await sleep(120);
-await handleTypedTalk(hero,'What work do you do?');await until(()=>dialogue().text==='I work here.'&&!dialogue().thinking);
+await handleTypedTalk(hero,'Is that sky always so red?');await until(()=>dialogue().text==='I work here.'&&!dialogue().thinking);
 assert(requests.filter(x=>x.body.stream).at(-1).data.heroSays);assert.equal(requests.filter(x=>x.body.stream).at(-1).data.delivery,undefined);ok(true,'typing after a rumour answers the new question instead of repeating narration or staying stuck thinking');
 await sleep(3050);
 // Native interior residents and named cast have real multi-turn chat, with bounded saved memory.
@@ -170,11 +170,11 @@ const cast=[...SPECIAL_BY_ID.values()].find(c=>!c.child&&!c.hostile)!;assert(cas
 llm.setMode('talk');delay=25;closeTalk(hero);hero.interior={key:'house',storey:0,variant:0,x:80,y:80};
 startTalk(hero,{role:'villager',name:cast.name,specialId:cast.id,d:0,interiorNpcId:'resident',interiorRoom:'house:0',inside:{key:'house',x:80,y:80,anchor:{x:TCX,y:TCY}}});
 assert(dialogue().canType);assert(interiorConversationHeld('house:0','resident'));const nativeNamed=dialogue(),namedStart=requests.length;
-await handleTypedTalk(hero,'What work do you do?');await until(()=>dialogue().text==='I work here.'&&!dialogue().thinking);
-const namedData=requests.slice(namedStart).find(x=>x.data.heroSays)?.data;assert(namedData);assert.equal(namedData.heroSays,'What work do you do?');assert(namedData.facts.includes(cast.bio));assert.deepEqual(dialogue().choices,nativeNamed.choices);
-await sleep(3050);await handleTypedTalk(hero,'Why do you do that work?');await until(()=>dialogue().text==='I work here.'&&!dialogue().thinking);
-const followup=requests.filter(x=>x.body.stream).at(-1).data;assert.equal(followup.heroSays,'Why do you do that work?');assert(followup.memory.recentConversation.some((x:any)=>x.you==='I work here.'));
-const memory=lifeOf(hero).conversations!.find(x=>x.npc===cast.id)!;assert.equal(memory.memory.exchanges.length,2);assert.equal(memory.memory.exchanges[1].question,'Why do you do that work?');
+await handleTypedTalk(hero,'Is that sky always so red?');await until(()=>dialogue().text==='I work here.'&&!dialogue().thinking);
+const namedData=requests.slice(namedStart).find(x=>x.data.heroSays)?.data;assert(namedData);assert.equal(namedData.heroSays,'Is that sky always so red?');assert(namedData.facts.includes(cast.bio));assert.deepEqual(dialogue().choices,nativeNamed.choices);
+await sleep(3050);await handleTypedTalk(hero,'Does the river ever freeze over?');await until(()=>dialogue().text==='I work here.'&&!dialogue().thinking);
+const followup=requests.filter(x=>x.body.stream).at(-1).data;assert.equal(followup.heroSays,'Does the river ever freeze over?');assert(followup.memory.recentConversation.some((x:any)=>x.you==='I work here.'));
+const memory=lifeOf(hero).conversations!.find(x=>x.npc===cast.id)!;assert.equal(memory.memory.exchanges.length,2);assert.equal(memory.memory.exchanges[1].question,'Does the river ever freeze over?');
 const restored=sanitizeHeroLife(JSON.parse(JSON.stringify(lifeOf(hero))));assert.deepEqual(restored.conversations,lifeOf(hero).conversations);
 const bounded=sanitizeHeroLife({...lifeOf(hero),conversations:Array.from({length:80},(_,i)=>({npc:'npc'+i,memory:{exchanges:Array.from({length:9},()=>({hero:'test',day:1,text:'reply',question:'q'.repeat(500),reply:'r'.repeat(500)})),events:[]}}))});assert.equal(bounded.conversations!.length,32);assert(bounded.conversations!.every(x=>x.memory.exchanges.length===8&&x.memory.exchanges.every(e=>e.question?.length===120&&e.reply?.length===240)));
 ok(true,'interior named residents stop, answer exact questions with public biography and recent replies, and persist bounded memory');

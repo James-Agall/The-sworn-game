@@ -1,5 +1,5 @@
 import {llm} from './llm/client.js';
-import { addTiding, newsFor } from "./tidings.js";
+import { addTiding, knowsHow, newsFor, tellingLine, tidingsKnownBy } from "./tidings.js";
 import {phraseLine,templateIntent} from './llm/talk.js';
 import {speakerIntent,rememberEvent} from './llm/facts.js';
 import {pickAct} from './llm/acts.js';
@@ -741,6 +741,9 @@ function walkStory(c: Colonist): string {
     `"This spot reminds me of where I started: ${p.origin}."`,
     `"Nobody bothers me here. Give me ${p.season} and an hour of ${p.pastime}, and I am content."`,
   ];
+  // What they themselves saw weighs on them more than anything else.
+  const seen = tidingsKnownBy(c).find((t) => t.kind !== "word" && knowsHow(t, c) === "saw");
+  if (seen) stories.splice(0, stories.length, `"I wanted to say this away from the others. ${tellingLine(seen, c)}"`);
   return stories[hash(`story:${c.id}:${gameDay()}`) % stories.length];
 }
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

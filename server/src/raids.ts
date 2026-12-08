@@ -603,8 +603,9 @@ export function loiterRaidMob(group: RaidGroup, m: Mob, members: Mob[], dt: numb
 export function raidMarchGoal(leader: Mob): { x: number; y: number } | null {
   const aim = leader.groupId ? raidGroups.get(leader.groupId)?.objective : undefined;
   if (aim && state.tiles[tileIndex(aim.x, aim.y)] === aim.tile) {
-    const at = tileToPixelCenter({ x: aim.x, y: aim.y });
-    if (!isWarded(at.x, at.y, activeWardSources())) return at;
+    // The spot beside it: the building's own tile is solid, so no route ends there.
+    const at = resolveTargetPosition("building", resourceKey(aim.x, aim.y));
+    if (at && !isWarded(at.x, at.y, activeWardSources())) return at;
   }
   const nearest = nearestTownCenter(leader.x, leader.y);
   const tc = nearest ? resolveTargetPosition("townCenter", resourceKey(nearest.x, nearest.y)) : null;

@@ -8,6 +8,7 @@ import { llm, type LlmClient } from "./llm/client.js";
 import { chooseOption, type Decision } from "./llm/strategy.js";
 import { clanIdAtIndex, clanTownCenters, townCentersOfClan } from "./clans.js";
 import { tileIndicesOf } from "./chunks.js";
+import { findAdjacentWalkable, findPath } from "./pathfinding.js";
 import { isGuardOrMilitiaKind } from "./units.js";
 import { WALL_TILES } from "./constants.js";
 
@@ -91,6 +92,8 @@ export async function adviseRaidTarget(group: RaidGroup, from: { x: number; y: n
     targets.map((t) => ({ id: t.id, label: t.label })), weakest.id, client, Math.random, state.difficulty === "easy" ? 0.3 : 0,
   );
   const pick = targets.find((t) => t.id === decision.id);
-  if (pick && pick.id !== "towncenter") group.objective = { x: pick.x, y: pick.y, tile: state.tiles[pick.y * state.WORLD_TILES_X + pick.x] };
+  // Only a building the raiders can actually walk to; otherwise they keep to the Town Center.
+  const beside = pick && findAdjacentWalkable(pick.x, pick.y);
+  if (pick && pick.id !== "towncenter" && beside && findPath(from, beside)) group.objective = { x: pick.x, y: pick.y, tile: state.tiles[pick.y * state.WORLD_TILES_X + pick.x] };
   return decision;
 }

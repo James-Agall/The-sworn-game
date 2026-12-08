@@ -140,7 +140,7 @@ export function tidingJournalEntries(p: Player): JournalEntry[] {
     title: t.kind === "raid" ? "News of a raid" : t.kind === "death" ? "News of a death" : t.kind === "word" ? "Your word" : "A camp nearby",
     status: t.ended ? "complete" : "active",
     text: t.ended ? `${t.what} ${t.ended.how}` : t.what,
-    objective: t.ended || t.kind === "word" ? "Nothing more to do." : t.kind === "camp" ? (t.promise?.hero === p.profileKey ? "You gave your word: deal with the camp." : "Deal with the camp.") : t.kind === "raid" ? "See to the walls and the wounded." : "Pay your respects.",
+    objective: t.ended || t.kind === "word" ? "Nothing more to do." : t.kind === "camp" ? (t.promise?.hero === p.profileKey && !t.promise.settled ? "You gave your word: deal with the camp." : "Deal with the camp.") : t.kind === "raid" ? "See to the walls and the wounded." : "Pay your respects.",
     reward: "What you have been told.",
     ...(t.ended ? {} : { marker: { x: t.x, y: t.y, label: t.kind === "camp" ? "Camp" : "Where it happened" } }),
   }));

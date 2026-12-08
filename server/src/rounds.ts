@@ -272,7 +272,7 @@ export const roundRoleLabel = (c: Colonist): string | undefined => (c.person?.ro
 
 // Stations of the same field, in range, that this worker could be given by hand: open ones, or ones another worker
 // covers as part of a longer round.
-export function addableStops(c: Colonist): RoundStop[] {
+export function addableStops(c: Colonist, others: Colonist[] = roundWorkers(c.clan ?? 0)): RoundStop[] {
   const field = fieldOf(tileAt(c.postX, c.postY)), mine = roundOf(c);
   if (!field || mine.length >= ROUND_MAX) return [];
   const clan = c.clan ?? 0, found: RoundStop[] = [];
@@ -283,12 +283,15 @@ export function addableStops(c: Colonist): RoundStop[] {
     found.push({ x, y, k, seen: 0 });
   };
   for (const q of respawnQueue) if (!q.hero && (q.clan ?? clanIdAt(q.tx, q.ty)) === clan) offer(q.tx, q.ty, q.kind);
-  for (const o of roundWorkers(clan)) if (o !== c) for (const s of o.person!.round!) offer(s.x, s.y, s.k);
+  for (const o of others) if (o !== c) for (const s of o.person!.round!) offer(s.x, s.y, s.k);
   return found;
 }
+// Never take a station from someone half way through a batch or carrying a load from it.
+const busyAt = (c: Colonist, x: number, y: number) => c.postX === x && c.postY === y && (hasStationJob(c.id) || c.carryAmount > 0 || c.timberLoad !== undefined);
 export function addStop(c: Colonist, x: number, y: number): string {
   const stop = addableStops(c).find((s) => s.x === x && s.y === y);
   if (!stop) return "They cannot take that station on.";
+  if (roundWorkers(c.clan ?? 0).some((o) => o !== c && busyAt(o, x, y))) return "Someone is in the middle of work there. Try again shortly.";
   for (const o of roundWorkers(c.clan ?? 0)) if (o !== c && onRound(o, x, y)) giveUpStation(o, x, y);
   const open = respawnQueue.findIndex((q) => !q.hero && q.tx === x && q.ty === y && q.kind === stop.k);
   if (open >= 0) respawnQueue.splice(open, 1);
@@ -299,6 +302,7 @@ export function addStop(c: Colonist, x: number, y: number): string {
 // Take one station off a round by hand: it opens for someone else, and this worker is not put straight back on it.
 export function dropStop(c: Colonist, x: number, y: number): string {
   const stop = roundOf(c).find((s) => s.x === x && s.y === y);
+  if (busyAt(c, x, y)) return "They are in the middle of work there. Try again shortly.";
   if (!stop || !giveUpStation(c, x, y)) return "That is their only station.";
   const worker = colonists.get(c.id)!;
   worker.person!.solo = true;
@@ -308,14 +312,16 @@ export function dropStop(c: Colonist, x: number, y: number): string {
 
 export function roundJournalEntries(p: Player): JournalEntry[] {
   if (!roundsOn()) return [];
-  const clan = p.clan ?? 0, out: JournalEntry[] = [];
+  const clan = p.clan ?? 0, out: JournalEntry[] = [], others = roundWorkers(clan);
   for (const c of colonists.values()) {
     if ((c.clan ?? 0) !== clan || !isWorker(c)) continue;
     const swamped = (c.person!.swamped ?? 0) >= STREAK_DAYS;
     const partner = (c.person!.quiet ?? 0) >= STREAK_DAYS ? mergePartner(c) : undefined;
     const round = (c.person!.round?.length ?? 0) > 1;
-    const addable = addableStops(c);
-    if (!round && !partner && !addable.length) continue;
+    const addable = addableStops(c, others);
+    // A single-station worker is listed only while a station nearby has nobody.
+    const vacant = addable.some((s) => respawnQueue.some((q) => q.tx === s.x && q.ty === s.y));
+    if (!round && !partner && !vacant) continue;
     const choices: NonNullable<JournalEntry["choices"]> = [];
     if (round && swamped) choices.push({ id: `rounds:split:${c.id}`, label: "Give them a helper" });
     if (partner) choices.push({ id: `rounds:merge:${c.id}`, label: `Let them take over ${partner.person!.name}'s work` });
@@ -324,7 +330,7 @@ export function roundJournalEntries(p: Player): JournalEntry[] {
     if (round) choices.push({ id: `rounds:solo:${c.id}`, label: `Keep them to the ${label(c.postX, c.postY)} only` });
     out.push({
       id: `rounds:${c.id}`, title: `${c.person!.name}, ${title(c).toLowerCase()}`, status: "active",
-      text: round ? `Covers the ${roundStationNames(c).join(", ")}.` : `Has little to do at the ${label(c.postX, c.postY)}.`,
+      text: round ? `Covers the ${roundStationNames(c).join(", ")}.` : partner ? `Has little to do at the ${label(c.postX, c.postY)}.` : `Works the ${label(c.postX, c.postY)}.`,
       objective: swamped ? "They cannot keep up: give them a helper." : partner ? "There is not enough work for two." : "Nothing needed.",
       reward: "Every station looked after.", choices,
     });
@@ -336,6 +342,7 @@ export function roundJournalEntries(p: Player): JournalEntry[] {
 export function roundJournalAction(p: Player, id: string, release: (c: Colonist) => void): boolean {
   const m = /^rounds:(split|merge|solo|add|drop):([^:]+)(?::(\d+):(\d+))?$/.exec(id);
   if (!m) return false;
+  if (!roundsOn()) return true;
   const c = colonists.get(m[2]);
   if (!c || (c.clan ?? 0) !== (p.clan ?? 0) || !isWorker(c)) return true;
   let why = "";

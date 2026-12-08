@@ -19,6 +19,7 @@ const threads = new Map<string, Thread>();
 const threadKey = (c: Colonist, p: Player) => `${p.profileKey}:${c.id}`;
 export function endThread(c: Colonist, p: Player) { threads.delete(threadKey(c, p)); }
 export function resetThreads() { threads.clear(); }
+export const awaitingWord = (c: Colonist, p: Player) => !!threads.get(threadKey(c, p))?.awaitingWord;
 
 const COLD = -10, WARM = 20;
 const PROMISE = /\b(i(?:'|’)?ll (?:see|deal|handle|take care|look|sort|put|clear|go)|i will (?:see|deal|handle|take care|clear)|leave it (?:to|with) me|you have my word|i promise|i swear)\b/i;
@@ -170,7 +171,7 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
     return done(move === "friends" ? `${list(people.map((x) => x.name))}. Good company.` : `${list(people.map((x) => x.name))}. We do not see eye to eye.`);
   }
   if (move === "person") {
-    const named = [...colonists.values()].find((o) => o.person && o !== c && (o.clan ?? 0) === (c.clan ?? 0) && new RegExp(`\\b${o.person.name}\\b`, "i").test(said));
+    const named = [...colonists.values()].find((o) => o.person && o !== c && (o.clan ?? 0) === (c.clan ?? 0) && new RegExp(`\\b${o.person.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(said));
     const name = named?.person!.name ?? (/\b(her|him|them)\b/i.test(said) ? th.person : undefined);
     if (!name) return done("I do not know anyone by that name.");
     const again = th.person === name && /think of/i.test(said);
