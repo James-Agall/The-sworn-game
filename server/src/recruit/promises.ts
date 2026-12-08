@@ -6,7 +6,7 @@ import { state } from "../state.js";
 import { MAX_UPFRONT_GOLD, MAX_WEEKLY_WAGE, WAGE_MISSES_BEFORE_LEAVING, WAGE_PERIOD_DAYS, parseOffer, type Offer } from "@colony/shared/recruit";
 
 export type DealStatus = "pending" | "escrowed" | "active" | "ended" | "refunded";
-export interface Deal { id: number; owner: string; candidateId: string; offer: Offer; escrow: number; status: DealStatus; missed: number; lastWageDay: number; endedReason?: string }
+export interface Deal { id: number; owner: string; clan: number; candidateId: string; offer: Offer; escrow: number; status: DealStatus; missed: number; lastWageDay: number; endedReason?: string }
 export type DealResult = { ok: true; deal: Deal; message: string } | { ok: false; reason: string };
 
 let deals: Deal[] = [];
@@ -20,7 +20,7 @@ export const dealById = (id: number) => deals.find((d) => d.id === id);
 export const dealFor = (owner: string, candidateId: string) => deals.find((d) => d.owner === owner && d.candidateId === candidateId && (d.status === "pending" || d.status === "escrowed" || d.status === "active"));
 
 // Step 1: record what the player offered. No gold moves. Replaces an unconfirmed offer for the same person.
-export function proposeOffer(owner: string, candidateId: string, offer: Offer | string): DealResult {
+export function proposeOffer(owner: string, candidateId: string, offer: Offer | string, clan = 0): DealResult {
   const parsed = typeof offer === "string" ? parseOffer(offer) : { ok: true as const, offer };
   if (!parsed.ok) return { ok: false, reason: parsed.reason };
   const o = parsed.offer;
@@ -28,7 +28,7 @@ export function proposeOffer(owner: string, candidateId: string, offer: Offer | 
   const open = dealFor(owner, candidateId);
   if (open && open.status !== "pending") return { ok: false, reason: "You already have a deal with them." };
   if (open) deals = deals.filter((d) => d !== open);
-  const deal: Deal = { id: nextId++, owner, candidateId, offer: { upfront: o.upfront, wage: o.wage }, escrow: 0, status: "pending", missed: 0, lastWageDay: 0 };
+  const deal: Deal = { id: nextId++, owner, clan, candidateId, offer: { upfront: o.upfront, wage: o.wage }, escrow: 0, status: "pending", missed: 0, lastWageDay: 0 };
   deals.push(deal);
   return { ok: true, deal, message: "Offer ready: confirm to promise it." };
 }
@@ -76,10 +76,10 @@ export function cancelDeal(owner: string, dealId: number): DealResult {
 }
 
 // Weekly wages, called once per dawn with the game day. Returns the candidate ids that quit this call.
-export function chargeWages(today: number): string[] {
+export function chargeWages(today: number, clan = 0): string[] {
   const left: string[] = [];
   for (const d of deals) {
-    if (d.status !== "active" || today - d.lastWageDay < WAGE_PERIOD_DAYS) continue;
+    if (d.status !== "active" || d.clan !== clan || today - d.lastWageDay < WAGE_PERIOD_DAYS) continue;
     d.lastWageDay = today;
     const cost = { gold: d.offer.wage };
     if (canAfford(cost)) { spend(cost); d.missed = 0; continue; }
@@ -98,7 +98,7 @@ export function restoreDeals(raw: unknown) {
   for (const d of r.deals as Deal[]) {
     if (!d || typeof d.id !== "number" || typeof d.owner !== "string" || typeof d.candidateId !== "string" || !d.offer) continue;
     if (!validInt(d.offer.upfront, MAX_UPFRONT_GOLD) || !validInt(d.offer.wage, MAX_WEEKLY_WAGE) || !validInt(d.escrow, MAX_UPFRONT_GOLD)) continue;
-    deals.push({ id: d.id, owner: d.owner, candidateId: d.candidateId, offer: { upfront: d.offer.upfront, wage: d.offer.wage }, escrow: d.escrow, status: d.status, missed: Math.max(0, Number(d.missed) || 0), lastWageDay: Number(d.lastWageDay) || 0, endedReason: d.endedReason });
+    deals.push({ id: d.id, owner: d.owner, clan: Number(d.clan) || 0, candidateId: d.candidateId, offer: { upfront: d.offer.upfront, wage: d.offer.wage }, escrow: d.escrow, status: d.status, missed: Math.max(0, Number(d.missed) || 0), lastWageDay: Number(d.lastWageDay) || 0, endedReason: d.endedReason });
   }
   nextId = Math.max(Number(r.nextId) || 1, ...deals.map((d) => d.id + 1), 1);
 }

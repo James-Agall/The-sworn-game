@@ -94,6 +94,8 @@ import { refreshGoalSnapshot } from "./goals.js";
 import { SOLO_SCOUT_DIST_TILES, SOLO_SCOUT_FIRST_DAY, SOLO_SCOUT_KIND } from "@colony/shared/herolife";
 import { heroCold, heroColdRestGain, heroColdSpeedMult, heroColdWorkMult } from "./winter.js";
 import { tryPickupNearest } from "./groundItems.js";
+import { recruitAction } from "./recruit/talk.js";
+import { hireRecruit } from "./recruit/hire.js";
 
 // ---- profile state ----
 export function lifeOf(player: Player): HeroLife {
@@ -176,7 +178,7 @@ export interface ChoiceRt {
   // A plain-words line shown under the choice (court rulings).
   hint?: string;
   next?: string;
-  action?: DialogueAction | "accept" | "deliver" | "learn" | "back" | "pick" | "sellAnimal" | "worldChestPut" | "worldChestTake" | "village";
+  action?: DialogueAction | "accept" | "deliver" | "learn" | "back" | "pick" | "sellAnimal" | "worldChestPut" | "worldChestTake" | "village" | "recruit";
   arg?: number | string;
 }
 // Stardew phase 5c: a talk inside a building interior (the NPC / bed / chest stands at interior px x / y of the
@@ -596,6 +598,7 @@ function renderTalk(p: Player, t: Talk, nodeId: string, prefix = "") {
       extra.push({ label: `Buy a drink (${TAVERN_DRINK_GOLD} gold).`, action: "drink", disabled: actionBlock(p, t, "drink") || undefined });
       extra.push({ label: `Buy a rumour (${INN_RUMOUR_GOLD} gold).`, action: "innRumour", disabled: actionBlock(p, t, "innRumour") || undefined });
       extra.push({ label: `Rest at the inn (${INN_REST_GOLD} gold).`, action: "innRest", disabled: actionBlock(p, t, "innRest") || undefined });
+      extra.push({ label: "Speak with the travellers at the tables.", action: "recruit", arg: "list" });
     }
     // Worker shops (shops.ts): a settlement worker opens their own store.
     if (tier !== "hostile" && shopTradeOf(t)) extra.push({ label: "Let me see your wares.", action: "shop" });
@@ -1055,6 +1058,10 @@ export function handleDialogueChoice(p: Player, idx: unknown) {
       return interiorFurnitureChoice(p, c.action, c.arg);
     case "village":
       return villageTalk(p, t, String(c.arg ?? ""));
+    case "recruit": {
+      const page = recruitAction({ owner: p.profileKey, clan: p.clan ?? 0, tavernKey: t.inside?.key ?? t.siteId ?? "tavern", day, opinion: 0, hire: (cand) => hireRecruit(p, cand) }, String(c.arg ?? "list"));
+      return page ? sayThen(p, t, page.text, page.choices) : closeTalk(p);
+    }
     case "kinLevy": {
       if (!s) return closeTalk(p);
       const why = handleCallToArms(p, s, {});

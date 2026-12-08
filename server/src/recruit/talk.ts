@@ -1,0 +1,139 @@
+// Tavern wanderers: the dialogue pages and button handlers for recruiting by persuasion. Everything here is decided by
+// code (negotiate.ts, promises.ts). It works with the language model off; a model may only reword the lines later.
+import { ARGUMENTS, ARGUMENT_LABEL, offerText, offerValue, type ArgumentId, type Candidate, type Negotiation, type Offer } from "@colony/shared/recruit";
+import { state } from "../state.js";
+import { canAfford } from "../construction.js";
+import { tavernCandidates } from "./candidates.js";
+import { startNegotiation, takeTurn, willingnessWords, type Response } from "./negotiate.js";
+import { cancelDeal, chargeWages, completeJoin, confirmDeal, dealFor, dealsForSave, proposeOffer, restoreDeals, type Deal } from "./promises.js";
+
+export interface Choice { label: string; action: "recruit"; arg: string; disabled?: string }
+export interface Page { text: string; choices: Choice[] }
+export interface Ctx {
+  owner: string; clan: number; tavernKey: string; day: number; opinion?: number;
+  hire: (c: Candidate) => string | null; // spawns the recruit; returns an error text, or null on success
+}
+
+let seed = 0;
+const negotiations = new Map<string, Negotiation>();   // key: owner|candidateId
+const hired = new Map<string, string>();                // candidateId -> colonist id
+const key = (owner: string, id: string) => `${owner}|${id}`;
+const worldSeed = () => seed || (seed = 1 + Math.floor(Math.random() * 2 ** 30));
+
+const poolFor = (c: Ctx) => tavernCandidates(worldSeed(), c.tavernKey, c.day, new Set(hired.keys()));
+const find = (c: Ctx, id: string) => poolFor(c).find((x) => x.id === id);
+const back: Choice = { label: "Leave them be.", action: "recruit", arg: "list" };
+
+const LINES: Record<Response, string[]> = {
+  accept: ["\"Aye. You have my sword, and my word.\"", "\"You have convinced me. Lead on.\""],
+  counter: ["\"I like what I hear, but the purse is too light for me.\"", "\"We are close. Sweeten it and I am yours.\""],
+  ask_for_proof: ["\"Fine words. Show me they are more than words.\"", "\"Talk is cheap. What are you really offering?\""],
+  refuse: ["\"No. That does not move me.\"", "\"You will have to do better than that.\""],
+  walk_away: ["\"We are done here.\" They turn their back on you.", "\"Enough. Do not waste my time again today.\""],
+  stall: ["\"Hm. Keep talking, I am listening.\"", "\"I have not made up my mind.\""],
+  tired: ["\"My head spins. Let us speak again tomorrow.\""],
+};
+const pick = (xs: string[], n: number) => xs[Math.abs(n) % xs.length];
+
+export function wanderersList(c: Ctx): Page {
+  const pool = poolFor(c);
+  if (!pool.length) return { text: "No wanderers sit at the tables just now. New faces come through every few days.", choices: [] };
+  return {
+    text: "A few travellers sit apart from the regulars, weighing who might be worth following.",
+    choices: pool.map((x) => ({ label: `${x.name} (${x.cls}, level ${x.level})`, action: "recruit" as const, arg: `meet|${x.id}` })),
+  };
+}
+
+function meetPage(c: Ctx, cand: Candidate, said?: string, deal?: Deal): Page {
+  const n = negotiations.get(key(c.owner, cand.id)) ?? startNegotiation(cand, c.owner, c.day, c.opinion ?? 0);
+  negotiations.set(key(c.owner, cand.id), n);
+  const open = deal ?? dealFor(c.owner, cand.id);
+  const head = `${cand.name}: ${cand.backstory}\nThey seem ${willingnessWords(n.willingness)}.`;
+  const held = open && open.status === "escrowed" ? `\nPromised and held: ${offerText(open.offer)}.` : "";
+  const pend = open && open.status === "pending" ? `\nOffer ready: ${offerText(open.offer)}. Confirm to promise it.` : "";
+  const text = (said ? said + "\n\n" : "") + head + held + pend;
+  const choices: Choice[] = [];
+  if (open && open.status === "pending") {
+    const need = open.offer.upfront;
+    choices.push({ label: `Confirm: promise ${offerText(open.offer)}.`, action: "recruit", arg: `confirm|${cand.id}|${open.id}`, disabled: need && !canAfford({ gold: need }) ? `Needs ${need} gold` : undefined });
+    choices.push({ label: "Withdraw the offer.", action: "recruit", arg: `withdraw|${cand.id}|${open.id}` });
+  } else {
+    const a = cand.asking;
+    const opts: Offer[] = [{ upfront: Math.max(5, Math.round(a * 0.5)), wage: 0 }, { upfront: Math.max(5, a), wage: 0 }, { upfront: Math.max(5, Math.round(a * 0.3)), wage: Math.max(1, Math.round(a / 8)) }];
+    for (const o of opts) choices.push({ label: `Promise ${offerText(o)}.`, action: "recruit", arg: `offer|${cand.id}|${o.upfront}|${o.wage}` });
+    for (const g of ARGUMENTS.filter((x) => x !== "pay")) choices.push({ label: ARGUMENT_LABEL[g] + ".", action: "recruit", arg: `arg|${cand.id}|${g}` });
+  }
+  choices.push(back);
+  return { text, choices };
+}
+
+// Runs one turn and builds the reply page. Joining pays the escrow and recruits the person.
+function turn(c: Ctx, cand: Candidate, arg: ArgumentId, offer: Offer | null): Page {
+  const n = negotiations.get(key(c.owner, cand.id)) ?? startNegotiation(cand, c.owner, c.day, c.opinion ?? 0);
+  negotiations.set(key(c.owner, cand.id), n);
+  const t = takeTurn(cand, n, arg, offer, c.day);
+  const deal = dealFor(c.owner, cand.id);
+  let line = pick(LINES[t.response], n.exchanges + n.willingness);
+  if (t.response === "counter" && t.minPrice > n.bestOfferValue) line += ` (They want about ${t.minPrice - n.bestOfferValue} gold more in value.)`;
+  if (t.response === "accept") {
+    if (deal && deal.status === "escrowed") {
+      const err = c.hire(cand);
+      if (err) return { text: line + "\n\n" + err, choices: [back] };
+      completeJoin(deal.id, c.day);
+      n.outcome = "joined";
+      hired.set(cand.id, "");
+      return { text: `${line}\n\n${cand.name} joins you.${deal.offer.upfront ? ` ${deal.offer.upfront} gold paid.` : ""}${deal.offer.wage ? ` They will expect ${deal.offer.wage} gold a week.` : ""}`, choices: [] };
+    }
+    // Won over by words alone, nothing owed.
+    const err = c.hire(cand);
+    if (err) return { text: line + "\n\n" + err, choices: [back] };
+    n.outcome = "joined";
+    hired.set(cand.id, "");
+    return { text: `${line}\n\n${cand.name} joins you, asking nothing.`, choices: [] };
+  }
+  if (t.response === "walk_away" && deal && deal.status === "escrowed") {
+    const r = cancelDeal(c.owner, deal.id);
+    line += r.ok ? `\n${r.message}` : "";
+  }
+  return meetPage(c, cand, line);
+}
+
+export function recruitAction(c: Ctx, arg: string): Page | null {
+  const [op, id, a, b] = arg.split("|");
+  if (op === "list") return wanderersList(c);
+  const cand = id ? find(c, id) : undefined;
+  if (!cand) return { text: "That traveller has moved on.", choices: [back] };
+  if (op === "meet") return meetPage(c, cand);
+  if (op === "arg") return ARGUMENTS.includes(a as ArgumentId) && a !== "pay" ? turn(c, cand, a as ArgumentId, null) : meetPage(c, cand);
+  if (op === "offer") {
+    const existing = dealFor(c.owner, cand.id);
+    if (existing && existing.status === "escrowed") cancelDeal(c.owner, existing.id);        // raising the offer: the held gold comes back first
+    const r = proposeOffer(c.owner, cand.id, { upfront: Number(a), wage: Number(b) }, c.clan);
+    return r.ok ? meetPage(c, cand, undefined, r.deal) : meetPage(c, cand, r.reason);
+  }
+  if (op === "confirm") {
+    const r = confirmDeal(c.owner, Number(a));
+    if (!r.ok) return meetPage(c, cand, r.reason);
+    return turn(c, cand, "pay", r.deal.offer);
+  }
+  if (op === "withdraw") { const r = cancelDeal(c.owner, Number(a)); return meetPage(c, cand, r.ok ? r.message : r.reason); }
+  return meetPage(c, cand);
+}
+
+// Dawn: weekly wages for this clan; anyone left unpaid leaves. Returns the colonist ids that quit.
+export function recruitDawn(clan: number, day: number): string[] {
+  const quit = chargeWages(day, clan);
+  return quit.map((cid) => hired.get(cid) ?? "").filter(Boolean);
+}
+export function noteHired(candidateId: string, colonistId: string) { hired.set(candidateId, colonistId); }
+export const recruitForSave = () => ({ seed, hired: [...hired], negotiations: [...negotiations.values()], deals: dealsForSave() });
+export function restoreRecruit(raw: unknown) {
+  negotiations.clear(); hired.clear(); seed = 0;
+  const r = raw as { seed?: unknown; hired?: unknown; negotiations?: unknown; deals?: unknown } | undefined;
+  restoreDeals(r?.deals);
+  if (!r) return;
+  seed = Number.isSafeInteger(r.seed) ? (r.seed as number) : 0;
+  if (Array.isArray(r.hired)) for (const h of r.hired) if (Array.isArray(h) && typeof h[0] === "string" && typeof h[1] === "string") hired.set(h[0], h[1]);
+  if (Array.isArray(r.negotiations)) for (const n of r.negotiations as Negotiation[]) if (n && typeof n.owner === "string" && typeof n.candidateId === "string" && Number.isFinite(n.willingness)) negotiations.set(key(n.owner, n.candidateId), { ...n, usedArgs: Array.isArray(n.usedArgs) ? n.usedArgs : [] });
+}
+void state; void offerValue;
