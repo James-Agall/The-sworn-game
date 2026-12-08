@@ -18,7 +18,13 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+// Every test process (and the servers they spawn) preloads this so no console windows pop up on Windows.
+if (process.platform === "win32" && !/hide-console-windows/.test(process.env.NODE_OPTIONS ?? "")) {
+  const hide = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), "hide-console-windows.mjs")).href;
+  process.env.NODE_OPTIONS = `${process.env.NODE_OPTIONS ?? ""} --import ${hide}`.trim();
+}
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SERVER_DIR = path.join(ROOT, "server");
