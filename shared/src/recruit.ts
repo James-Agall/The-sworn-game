@@ -5,7 +5,14 @@ export const MAX_WEEKLY_WAGE = 200;
 export const WAGE_PERIOD_DAYS = 7;
 export const WAGE_MISSES_BEFORE_LEAVING = 3;
 
-export interface Offer { upfront: number; wage: number } // gold paid when they join, and gold paid every week after
+// gold paid when they join and every week after; a house or a sergeant's rank is owed within a week of joining
+export interface Offer { upfront: number; wage: number; house?: boolean; rank?: boolean }
+export type PledgeKind = "house" | "rank";
+export const PLEDGE_VALUE: Record<PledgeKind, number> = { house: 40, rank: 30 };
+export const pledgesOf = (o: Offer): PledgeKind[] => [...(o.house ? ["house" as const] : []), ...(o.rank ? ["rank" as const] : [])];
+// Only a clear pledge counts; talk of "home" or "rank" in passing is an argument, not a promise.
+const HOUSE_PLEDGE = /\b(?:house of your own|home of your own|(?:i(?:'ll| will)|i) (?:give|build|promise) you (?:a |your own )?(?:house|home))\b/i;
+const RANK_PLEDGE = /\b(?:i(?:'ll| will) (?:make|name) you (?:a |my )?(?:sergeant|captain|officer)|(?:i )?promise you (?:a )?(?:rank|sergeant's rank|captaincy))\b/i;
 export type OfferResult = { ok: true; offer: Offer } | { ok: false; reason: string };
 
 const NUM = String.raw`(?<![\d.\-])(\d{1,6})(?![\d.])`;
@@ -21,14 +28,15 @@ export function parseOffer(text: string): OfferResult {
   if (w) { wage = Number(w[1] ?? w[2] ?? w[3]); rest = s.replace(w[0], " "); }
   const g = GOLD.exec(rest);
   const upfront = g ? Number(g[1]) : 0;
-  if (!w && !g) return { ok: false, reason: "No gold amount found." };
+  const house = HOUSE_PLEDGE.test(s), rank = RANK_PLEDGE.test(s);
+  if (!w && !g && !house && !rank) return { ok: false, reason: "No gold amount found." };
   if (!Number.isSafeInteger(upfront) || !Number.isSafeInteger(wage) || upfront < 0 || wage < 0) return { ok: false, reason: "Offers are whole numbers of gold." };
   if (upfront > MAX_UPFRONT_GOLD) return { ok: false, reason: `Too large: at most ${MAX_UPFRONT_GOLD} gold up front.` };
   if (wage > MAX_WEEKLY_WAGE) return { ok: false, reason: `Too large: at most ${MAX_WEEKLY_WAGE} gold a week.` };
-  if (upfront === 0 && wage === 0) return { ok: false, reason: "An offer needs some gold." };
-  return { ok: true, offer: { upfront, wage } };
+  if (upfront === 0 && wage === 0 && !house && !rank) return { ok: false, reason: "An offer needs some gold." };
+  return { ok: true, offer: { upfront, wage, ...(house ? { house } : {}), ...(rank ? { rank } : {}) } };
 }
-export const offerText = (o: Offer) => [o.upfront ? `${o.upfront} gold when they join` : "", o.wage ? `${o.wage} gold a week` : ""].filter(Boolean).join(" and ");
+export const offerText = (o: Offer) => [o.upfront ? `${o.upfront} gold when they join` : "", o.wage ? `${o.wage} gold a week` : "", o.house ? "a house within a week" : "", o.rank ? "a sergeant's rank within a week" : ""].filter(Boolean).join(" and ");
 
 // ---- Arguments the player can make (buttons send the id directly; typed text is sorted by classifyArgument) ----
 export const ARGUMENTS = ["pay", "safety", "glory", "faith", "kin", "shared_enemy", "home", "threat", "honest_story"] as const;
@@ -73,4 +81,4 @@ export interface Negotiation {
 export const SOURCE_LABEL: Record<RecruitSource, string> = { tavern: "traveller", mercenary: "sellsword", bandit: "former bandit", settlement: "villager" };
 export const MAX_EXCHANGES_PER_DAY = 8;
 export const JOIN_WILLINGNESS = 70;
-export const offerValue = (o: Offer) => o.upfront + o.wage * 4;
+export const offerValue = (o: Offer) => o.upfront + o.wage * 4 + pledgesOf(o).reduce((n, k) => n + PLEDGE_VALUE[k], 0);

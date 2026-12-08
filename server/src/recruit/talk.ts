@@ -1,12 +1,13 @@
 // Tavern wanderers: the dialogue pages and button handlers for recruiting by persuasion. Everything here is decided by
 // code (negotiate.ts, promises.ts). It works with the language model off; a model may only reword the lines later.
-import { ARGUMENTS, ARGUMENT_LABEL, SOURCE_LABEL, classifyArgument, offerText, offerValue, parseOffer, type ArgumentId, type Candidate, type Negotiation, type Offer } from "@colony/shared/recruit";
+import { ARGUMENTS, ARGUMENT_LABEL, SOURCE_LABEL, classifyArgument, offerText, parseOffer, pledgesOf, type ArgumentId, type Candidate, type Negotiation, type Offer } from "@colony/shared/recruit";
 import { state } from "../state.js";
+import { LOYALTY, addRecruit, brokenPenalty, changeLoyalty, loyaltyDawn, loyaltyForSave, noteDeath, recruitByColonist, removeRecruit, restoreLoyalty } from "./loyalty.js";
 import { canAfford } from "../construction.js";
 import { banditCandidates, mercenaryCandidates, settlementCandidates, tavernCandidates, SETTLEMENT_PERIOD_DAYS } from "./candidates.js";
 import { poached } from "./departed.js";
 import { startNegotiation, takeTurn, willingnessWords, type Response } from "./negotiate.js";
-import { cancelDeal, chargeWages, completeJoin, confirmDeal, dealFor, dealsForSave, proposeOffer, restoreDeals, type Deal } from "./promises.js";
+import { cancelDeal, chargeWages, completeJoin, confirmDeal, dealFor, dealsForSave, endDeal, proposeOffer, restoreDeals, type Deal } from "./promises.js";
 
 export interface Choice { label: string; action: "recruit"; arg: string; disabled?: string }
 // `line` is the candidate's spoken quote inside `text`; `reword` describes it so a model may rephrase it (never the facts).
@@ -57,9 +58,14 @@ export function wanderersList(c: Ctx): Page {
   };
 }
 
-function meetPage(c: Ctx, cand: Candidate, said?: string, deal?: Deal, quote?: { base: string; act: string }): Page {
-  const n = negotiations.get(key(c.owner, cand.id)) ?? startNegotiation(cand, c.owner, c.day, c.site?.relation ?? c.opinion ?? 0);
+function negotiationFor(c: Ctx, cand: Candidate): Negotiation {
+  const n = negotiations.get(key(c.owner, cand.id)) ?? startNegotiation(cand, c.owner, c.day, (c.site?.relation ?? c.opinion ?? 0) - brokenPenalty(c.clan, c.day));
   negotiations.set(key(c.owner, cand.id), n);
+  return n;
+}
+
+function meetPage(c: Ctx, cand: Candidate, said?: string, deal?: Deal, quote?: { base: string; act: string }): Page {
+  const n = negotiationFor(c, cand);
   const open = deal ?? dealFor(c.owner, cand.id);
   const head = `${cand.name}: ${cand.backstory}\nThey seem ${willingnessWords(n.willingness)}.`;
   const held = open && open.status === "escrowed" ? `\nPromised and held: ${offerText(open.offer)}.` : "";
@@ -74,6 +80,9 @@ function meetPage(c: Ctx, cand: Candidate, said?: string, deal?: Deal, quote?: {
     const a = cand.asking;
     const opts: Offer[] = [{ upfront: Math.max(5, Math.round(a * 0.5)), wage: 0 }, { upfront: Math.max(5, a), wage: 0 }, { upfront: Math.max(5, Math.round(a * 0.3)), wage: Math.max(1, Math.round(a / 8)) }];
     for (const o of opts) choices.push({ label: `Promise ${offerText(o)}.`, action: "recruit", arg: `offer|${cand.id}|${o.upfront}|${o.wage}` });
+    const some = Math.max(5, Math.round(a * 0.3));
+    choices.push({ label: `Promise ${offerText({ upfront: some, wage: 0, house: true })}.`, action: "recruit", arg: `pledge|${cand.id}|${some}|house` });
+    choices.push({ label: `Promise ${offerText({ upfront: some, wage: 0, rank: true })}.`, action: "recruit", arg: `pledge|${cand.id}|${some}|rank` });
     for (const g of ARGUMENTS.filter((x) => x !== "pay")) choices.push({ label: ARGUMENT_LABEL[g] + ".", action: "recruit", arg: `arg|${cand.id}|${g}` });
   }
   choices.push(back);
@@ -106,7 +115,9 @@ export function recruitTyped(c: Ctx, text: string): Page | null {
 
 // Runs one turn and builds the reply page. Joining pays the escrow and recruits the person.
 // Poaching from another settlement costs it goodwill and is capped per week.
-function afterHire(c: Ctx, cand: Candidate) {
+function afterHire(c: Ctx, cand: Candidate, offer?: Offer) {
+  const colonistId = hired.get(cand.id);
+  if (colonistId) addRecruit({ colonistId, candidateId: cand.id, name: cand.name, owner: c.owner, clan: c.clan, source: cand.source, traitLoyalty: cand.traits.loyalty, day: c.day, pledges: offer ? pledgesOf(offer) : [] });
   if (cand.source !== "settlement" || !c.site) return;
   poached.push({ site: c.site.id, day: c.day });
   c.site.adjustRelation(-POACH_RELATION_COST);
@@ -114,8 +125,7 @@ function afterHire(c: Ctx, cand: Candidate) {
   c.site.announce(`${cand.name} left ${c.site.name} to follow you. Its people are bitter about it.`);
 }
 function turn(c: Ctx, cand: Candidate, arg: ArgumentId, offer: Offer | null): Page {
-  const n = negotiations.get(key(c.owner, cand.id)) ?? startNegotiation(cand, c.owner, c.day, c.site?.relation ?? c.opinion ?? 0);
-  negotiations.set(key(c.owner, cand.id), n);
+  const n = negotiationFor(c, cand);
   const t = takeTurn(cand, n, arg, offer, c.day);
   const deal = dealFor(c.owner, cand.id);
   let line = pick(LINES[t.response], n.exchanges + n.willingness);
@@ -125,7 +135,7 @@ function turn(c: Ctx, cand: Candidate, arg: ArgumentId, offer: Offer | null): Pa
       const err = c.hire(cand);
       if (err) return { text: line + "\n\n" + err, choices: [back] };
       completeJoin(deal.id, c.day);
-      afterHire(c, cand);
+      afterHire(c, cand, deal.offer);
       n.outcome = "joined";
       if (!hired.has(cand.id)) hired.set(cand.id, "");
       active.delete(c.owner);
@@ -154,6 +164,12 @@ export function recruitAction(c: Ctx, arg: string): Page | null {
   if (!cand) return { text: "That traveller has moved on.", choices: [back] };
   if (op === "meet") return meetPage(c, cand);
   if (op === "arg") return ARGUMENTS.includes(a as ArgumentId) && a !== "pay" ? turn(c, cand, a as ArgumentId, null) : meetPage(c, cand);
+  if (op === "pledge" && (b === "house" || b === "rank")) {
+    const existing = dealFor(c.owner, cand.id);
+    if (existing && existing.status === "escrowed") cancelDeal(c.owner, existing.id);
+    const r = proposeOffer(c.owner, cand.id, { upfront: Number(a), wage: 0, [b]: true }, c.clan, cand.missLimit);
+    return r.ok ? meetPage(c, cand, undefined, r.deal) : meetPage(c, cand, r.reason);
+  }
   if (op === "offer") {
     const existing = dealFor(c.owner, cand.id);
     if (existing && existing.status === "escrowed") cancelDeal(c.owner, existing.id);        // raising the offer: the held gold comes back first
@@ -169,22 +185,39 @@ export function recruitAction(c: Ctx, arg: string): Page | null {
   return meetPage(c, cand);
 }
 
-// Dawn: weekly wages for this clan; anyone left unpaid leaves. Returns the colonist ids that quit.
-export function recruitDawn(clan: number, day: number): string[] {
-  const quit = chargeWages(day, clan);
-  return quit.map((cid) => hired.get(cid) ?? "").filter(Boolean);
+const endDealOf = (owner: string, candidateId: string, why: string) => { const d = dealFor(owner, candidateId); if (d) endDeal(d.id, why); };
+
+// Dawn: weekly wages, then loyalty. Anyone left unpaid or too unhappy leaves. Returns the colonist ids that quit.
+export function recruitDawn(clan: number, day: number, notify: (text: string) => void = () => {}): string[] {
+  const unpaid = chargeWages(day, clan, (d, paid) => {
+    const r = recruitByColonist(hired.get(d.candidateId) ?? "");
+    if (r) changeLoyalty(r, paid ? LOYALTY.paid : LOYALTY.missed);
+  });
+  const quit = unpaid.map((cid) => hired.get(cid) ?? "").filter(Boolean);
+  for (const id of quit) { const r = removeRecruit(id); if (r) notify(`${r.name} has left your service, unpaid.`); }
+  const mood = loyaltyDawn(clan, day);
+  for (const [cid, colonistId] of hired) if (mood.quit.includes(colonistId)) for (const n of negotiations.values()) if (n.candidateId === cid) endDealOf(n.owner, cid, "left");
+  mood.notices.forEach(notify);
+  return [...quit, ...mood.quit];
+}
+
+// A recruit has died or deserted: their wage stops. Returns false when the colonist was never a recruit.
+export function recruitGone(colonistId: string, died: boolean): boolean {
+  const r = died ? noteDeath(colonistId) : removeRecruit(colonistId);
+  if (r) endDealOf(r.owner, r.candidateId, died ? "died" : "left");
+  return !!r;
 }
 export function noteHired(candidateId: string, colonistId: string) { hired.set(candidateId, colonistId); }
-export const recruitForSave = () => ({ seed, poached: [...poached], hired: [...hired], negotiations: [...negotiations.values()], deals: dealsForSave() });
+export const recruitForSave = () => ({ seed, poached: [...poached], hired: [...hired], negotiations: [...negotiations.values()], deals: dealsForSave(), loyalty: loyaltyForSave() });
 export function restoreRecruit(raw: unknown) {
   negotiations.clear(); hired.clear(); poached.length = 0; seed = 0;
   const pz = (raw as { poached?: unknown } | undefined)?.poached;
   if (Array.isArray(pz)) for (const x of pz as { site?: unknown; day?: unknown }[]) if (x && typeof x.site === "string" && Number.isFinite(x.day)) poached.push({ site: x.site, day: x.day as number });
   const r = raw as { seed?: unknown; hired?: unknown; negotiations?: unknown; deals?: unknown } | undefined;
   restoreDeals(r?.deals);
+  restoreLoyalty((raw as { loyalty?: unknown } | undefined)?.loyalty);
   if (!r) return;
   seed = Number.isSafeInteger(r.seed) ? (r.seed as number) : 0;
   if (Array.isArray(r.hired)) for (const h of r.hired) if (Array.isArray(h) && typeof h[0] === "string" && typeof h[1] === "string") hired.set(h[0], h[1]);
   if (Array.isArray(r.negotiations)) for (const n of r.negotiations as Negotiation[]) if (n && typeof n.owner === "string" && typeof n.candidateId === "string" && Number.isFinite(n.willingness)) negotiations.set(key(n.owner, n.candidateId), { ...n, usedArgs: Array.isArray(n.usedArgs) ? n.usedArgs : [] });
 }
-void state; void offerValue;

@@ -94,7 +94,7 @@ export function stepSimulation() {
       planHomeDawn();
       draftDawn();
       void adviseRaidEdge(Math.floor(state.cycleTick / GAME_DAY_TICKS)).catch(() => {});
-      for (const id of recruitDawn(state.clan.id, Math.floor(state.cycleTick / GAME_DAY_TICKS))) { colonists.delete(id); }
+      for (const id of recruitDawn(state.clan.id, Math.floor(state.cycleTick / GAME_DAY_TICKS), (text) => broadcastEvent("build", text))) { colonists.delete(id); }
       applyDailyFoodConsumption();
       applyMoraleCheck();
     });

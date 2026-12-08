@@ -27,6 +27,7 @@ import {companionAction} from "./companions.js";
 import {trainAdventureHorse} from "./animals.js";
 import {expeditionEvent,expeditionEntries,expeditionAction,expeditionRoomMap} from "./expeditions.js";
 import {villageJournalEntries,villageJournalAction} from "./village.js";
+import {recruitJournalAction} from "./recruit/journal.js";
 import {courtJournalEntries} from "./court.js";
 const masterSkills:Record<string,HeroSkill>={'hesta-ironroot':'smithing','osmund-bell':'smithing','liora-thread':'building','perrin-ash':'building','maeve-clay':'pottery','viggo-coal':'charcoal','una-stone':'mining','rob-copper':'smithing','nia-flint':'speech','wystan-gear':'milling'};
 const stepKey=(s:StoryDefinition)=>`story:${s.id}:step`,doneKey=(s:StoryDefinition)=>`story:${s.id}:done`;
@@ -127,7 +128,7 @@ export function journalSnapshot(p:Player):JournalView{
 }
 const lastSent=new WeakMap<Player,string>();
 export function sendJournal(p:Player,force=false){const journal=journalSnapshot(p),json=JSON.stringify(journal);if(!force&&lastSent.get(p)===json)return;lastSent.set(p,json);sendTo(p,{type:'adventureJournal',journal});}
-export function handleJournal(p:Player,op:string,id?:string){if(p.dead&&op!=='get')return;if(op==='act'&&typeof id==='string'&&id.length<150){if(!chooseEdict(p,id)&&!villageJournalAction(p,id)&&!companionAction(p,id)&&!trainAdventureHorse(p,id))expeditionAction(p,id);}if(op==='track'){const entry=journalSnapshot(p).entries.find(e=>e.id===id);if(id&&!entry)return;const f=lifeOf(p).flags;for(const k of Object.keys(f))if(k.startsWith('journal:track:'))delete f[k];if(entry)f[`journal:track:${entry.id}`]=1;}sendJournal(p,true);}
+export function handleJournal(p:Player,op:string,id?:string){if(p.dead&&op!=='get')return;if(op==='act'&&typeof id==='string'&&id.length<150){if(!chooseEdict(p,id)&&!villageJournalAction(p,id)&&!recruitJournalAction(p,id)&&!companionAction(p,id)&&!trainAdventureHorse(p,id))expeditionAction(p,id);}if(op==='track'){const entry=journalSnapshot(p).entries.find(e=>e.id===id);if(id&&!entry)return;const f=lifeOf(p).flags;for(const k of Object.keys(f))if(k.startsWith('journal:track:'))delete f[k];if(entry)f[`journal:track:${entry.id}`]=1;}sendJournal(p,true);}
 // Visible, persistent room improvements are derived from saved completed stories.
 const roomCache=new WeakMap<InteriorMap,Map<string,InteriorMap>>();
 function occupiedImprovement(tx:number,ty:number,base:InteriorMap,next:InteriorMap){

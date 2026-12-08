@@ -1,3 +1,6 @@
+import { gameDay } from "./diplomacy.js";
+import { recruitGone } from "./recruit/talk.js";
+import { noteVictory } from "./recruit/loyalty.js";
 import {fallenBloodBanner} from "./raids.js";
 import { townGuardAtPost } from './townLife.js';
 import { visitorWelcome } from "./visitors.js";
@@ -252,6 +255,7 @@ export function damageMob(mob: Mob, amount: number, attackerKey?: string) {
     noteHostileKill(mob, attackerKey);
     noteQuestKill(mob, attackerKey);
     noteVillageKill(mob, attackerKey);
+    if (attackerKey?.startsWith("c:")) noteVictory(attackerKey.slice(2), gameDay());
     if (mob.boss) onBossKilled(mob);
   }
 }
@@ -343,6 +347,8 @@ export function damageColonist(colonist: Colonist, amount: number) {
     return;
   }
   if (colonist.hp <= 0) {
+    // A dead recruit is owed no more wages and leaves no post to refill.
+    const wasRecruit = recruitGone(colonist.id, true);
     noteRoomBlood(colonist.x, colonist.y);
     gravestones.push({ x: colonist.x, y: colonist.y, variant: Math.random() < 0.5 ? 0 : 1 });
     // Creative mode: spawned units die quietly and never respawn.
@@ -358,7 +364,7 @@ export function damageColonist(colonist: Colonist, amount: number) {
     // Siege engines are rebuilt at their workshop, never respawned.
     // Forts phase F: a vassal's levy never respawns (its garrison regrows; relation pays).
     if (colonist.levyOf) noteLevyDied(colonist);
-    else if (!colonist.creativeSpawned && !isWardPriest(colonist) && !isSiegeKind(colonist.kind)) queueRespawn(colonist);
+    else if (!wasRecruit && !colonist.creativeSpawned && !isWardPriest(colonist) && !isSiegeKind(colonist.kind)) queueRespawn(colonist);
     colonists.delete(colonist.id);
     chargeRuns.delete(colonist.id);
     if (colonist.kind === "hero") state.heroRosterVersion++;
