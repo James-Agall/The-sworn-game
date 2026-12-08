@@ -1,6 +1,7 @@
 # Plan: village engagement, smarter Ollama talk, and persuasion recruiting (2026-12-08)
 
-Status: PLAN, nothing built. Written by Claude for James. Build by Codex in phases; Claude reviews at the end of each phase.
+Status: built on branch recruit-2026-12, not yet play-tested. See QUEUE-RECRUIT-2026-12-08.md for what was done and where
+it differs from this plan. Written by Claude for James.
 
 ## What exists today (checked in code, not assumed)
 - `server/src/llm/`: Ollama client (qwen3:4b, 4096 ctx, queue, circuit breaker, default OFF via `SWORN_LLM_MODE=talk`).

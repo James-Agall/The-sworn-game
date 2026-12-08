@@ -634,9 +634,10 @@ export function siteIdNeutral(siteId: string): boolean {
 // A neutral settlement's gates: open to players / colonists by day, shut at night (phase F: a vassal's stay
 // open at night too, so its levy can march out / home).
 export function siteGateWelcomes(num: number): boolean {
-  // A town any clan has wronged badly enough to be hostile keeps its gate shut.
-  if (clans.some((c) => (c.relations[num] ?? RELATION_NEUTRAL) < RELATION_WARY_MIN)) return false;
-  return siteNumNeutral(num) && (!isNightNow() || siteByNum(num)?.vassalOf != null);
+  if (!siteNumNeutral(num) || (isNightNow() && siteByNum(num)?.vassalOf == null)) return false;
+  // Shut only when every clan is hostile to the town: a gate cannot tell whose people are walking up to it, so one
+  // clan's quarrel must not lock out its allies.
+  return !clans.every((c) => (c.relations[num] ?? RELATION_NEUTRAL) < RELATION_WARY_MIN);
 }
 
 // Relations hook (phase D builds bands / trade / quests on it): one score per clan per settlement, kept in

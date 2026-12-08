@@ -7,15 +7,22 @@ export type JobKind = 'talk' | 'classify' | 'reply' | 'extract' | 'preload' | 'p
 export const STREAM_MAX_CHARS=1200,STREAM_MAX_BYTES=262144;
 // One context size for every request (and the preload): a different num_ctx makes Ollama reload the model.
 export const NUM_CTX=4096;
-interface Job { onDelta?:(text:string)=>void; current?:()=>boolean; cancelled?:boolean; kind:JobKind; body:unknown; validate:(v:unknown)=>boolean; resolve:(v:any)=>void; deadline:number; timer:ReturnType<typeof setTimeout>; controller:AbortController; settled:boolean }
+// A typed reply's first words: over the budget is logged; over the cut-off the player gets the template instead.
+// (Measured on the 4 GB laptop: median 1.4 s, so cutting at the budget itself would drop many good lines.)
+export const FIRST_TOKEN_BUDGET_MS=Number(process.env.SWORN_LLM_FIRST_TOKEN_BUDGET_MS)||1500;
+export const FIRST_TOKEN_CUTOFF_MS=Number(process.env.SWORN_LLM_FIRST_TOKEN_CUTOFF_MS)||3000;
+// Past this long without an answer the model may have unloaded (keep_alive 30m): wait for it to load instead.
+const WARM_FOR_MS=25*60_000;
+interface Job { firstTokenMs?:number; onDelta?:(text:string)=>void; current?:()=>boolean; cancelled?:boolean; kind:JobKind; body:unknown; validate:(v:unknown)=>boolean; resolve:(v:any)=>void; deadline:number; timer:ReturnType<typeof setTimeout>; controller:AbortController; settled:boolean }
 export interface LlmOptions { url?:string; model?:string; mode?:LlmMode; timeoutMs?:number; preloadMs?:number; maxQueue?:number; breakMs?:number; failures?:number }
 export class LlmClient {
   readonly url:string; readonly model:string;
   private listeners=new Set<(mode:LlmMode)=>void>();
   onModeChange(fn:(mode:LlmMode)=>void){this.listeners.add(fn);return ()=>this.listeners.delete(fn);}
+  private lastOkAt=0;
   private mode:LlmMode; private queue:Job[]=[]; private active?:Job; private strikes=0; private until=0;
   private opts:Required<Omit<LlmOptions,'url'|'model'|'mode'>>;
-  private counters={requested:0,started:0,succeeded:0,failed:0,timedOut:0,invalid:0,overflow:0,disabled:0,breaker:0,cancelled:0,guardRejected:0,cacheHit:0,totalMs:0,lastMs:0};
+  private counters={requested:0,started:0,succeeded:0,failed:0,timedOut:0,invalid:0,overflow:0,disabled:0,breaker:0,cancelled:0,guardRejected:0,cacheHit:0,totalMs:0,lastMs:0,overBudget:0,slowStart:0,lastFirstTokenMs:0};
   constructor(o:LlmOptions={}) {
     this.url=(o.url??process.env.SWORN_LLM_URL??'http://localhost:11434').replace(/\/$/,'');
     this.model=o.model??process.env.SWORN_LLM_MODEL??'qwen3:4b';this.mode=o.mode??(process.env.SWORN_LLM_MODE==='talk'?'talk':'off');
@@ -35,12 +42,12 @@ export class LlmClient {
   }
   // A reply streamed as it generates: onDelta gets the whole raw text so far; resolves with the full raw text. With a
   // JSON schema (`format`) qwen3 answers directly; as free text it writes its reasoning out loud even with think:false.
-  async streamText(system:string,data:unknown,onDelta:(text:string)=>void,o:{timeoutMs?:number;numPredict?:number;temperature?:number;format?:unknown}={}):Promise<string|null>{
-    return this.enqueue('reply',{model:this.model,stream:true,think:false,keep_alive:'30m',...(o.format?{format:o.format}:{}),options:{num_ctx:NUM_CTX,num_predict:o.numPredict??120,temperature:o.temperature??.6},messages:[{role:'system',content:system},{role:'user',content:JSON.stringify(data)}]},v=>typeof v==='string'&&v.trim().length>0,o.timeoutMs,{onDelta});
+  async streamText(system:string,data:unknown,onDelta:(text:string)=>void,o:{timeoutMs?:number;numPredict?:number;temperature?:number;format?:unknown;firstTokenMs?:number}={}):Promise<string|null>{
+    return this.enqueue('reply',{model:this.model,stream:true,think:false,keep_alive:'30m',...(o.format?{format:o.format}:{}),options:{num_ctx:NUM_CTX,num_predict:o.numPredict??120,temperature:o.temperature??.6},messages:[{role:'system',content:system},{role:'user',content:JSON.stringify(data)}]},v=>typeof v==='string'&&v.trim().length>0,o.timeoutMs,{onDelta,firstTokenMs:o.firstTokenMs??FIRST_TOKEN_CUTOFF_MS});
   }
   private cancel(j:Job){if(j.settled)return;j.cancelled=true;this.counters.cancelled++;this.finish(j,null);j.controller.abort();}
   private finish(j:Job,value:unknown){if(j.settled)return;j.settled=true;clearTimeout(j.timer);this.queue=this.queue.filter(x=>x!==j);j.resolve(value);}
-  private enqueue(kind:JobKind,body:unknown,validate:(v:unknown)=>boolean,timeoutMs?:number,extra:{onDelta?:(text:string)=>void;current?:()=>boolean}={}):Promise<any|null>{
+  private enqueue(kind:JobKind,body:unknown,validate:(v:unknown)=>boolean,timeoutMs?:number,extra:{onDelta?:(text:string)=>void;current?:()=>boolean;firstTokenMs?:number}={}):Promise<any|null>{
     this.counters.requested++;
     if(this.mode==='off'){this.counters.disabled++;return Promise.resolve(null);}
     if(Date.now()<this.until){this.counters.breaker++;return Promise.resolve(null);}
@@ -61,6 +68,8 @@ export class LlmClient {
     if(this.active)return;const j=this.queue.shift();if(!j)return;
     if(j.settled||this.getMode()==='off'||Date.now()<this.until||(j.current&&!j.current())){if(j.current&&!j.current()&&!j.settled)this.counters.cancelled++;this.finish(j,null);void this.pump();return;}
     this.active=j;this.counters.started++;const start=performance.now();let invalid=false;
+    let first=false;const slow=j.firstTokenMs&&Date.now()-this.lastOkAt<WARM_FOR_MS?setTimeout(()=>{if(first||j.settled)return;this.counters.slowStart++;console.log(`[llm] no first words after ${j.firstTokenMs} ms: using the template`);this.cancel(j);},j.firstTokenMs):undefined;
+    const arrived=(t:string)=>{if(first||!t||j.kind!=='reply')return;first=true;clearTimeout(slow);const ms=Math.round(performance.now()-start);this.counters.lastFirstTokenMs=ms;if(ms>FIRST_TOKEN_BUDGET_MS){this.counters.overBudget++;console.log(`[llm] first words took ${ms} ms (budget ${FIRST_TOKEN_BUDGET_MS} ms)`);}};
     try{
       const res=await fetch(this.url+(j.kind==='ping'?'/api/tags':j.kind==='preload'?'/api/generate':'/api/chat'),{method:j.kind==='ping'?'GET':'POST',headers:{'Content-Type':'application/json'},...(j.body?{body:JSON.stringify(j.body)}:{}),signal:j.controller.signal});
       if(!res.ok)throw Error('HTTP '+res.status);
@@ -73,13 +82,13 @@ export class LlmClient {
         for(const line of lines){if(!line.trim())continue;let part:any;try{part=JSON.parse(line);}catch{invalid=true;throw Error('Invalid stream line');}
           if(typeof part?.message?.content==='string')text+=part.message.content;
           if(text.length>STREAM_MAX_CHARS){invalid=true;await reader.cancel();throw Error('Reply too long');}
-          if(!j.settled&&this.getMode()==='talk')j.onDelta?.(text);}
+          arrived(text);if(!j.settled&&this.getMode()==='talk')j.onDelta?.(text);}
       }}finally{reader.releaseLock();}raw+=decoder.decode();
       if(streaming&&pending.trim()){try{const part=JSON.parse(pending);if(typeof part?.message?.content==='string')text+=part.message.content;}catch{invalid=true;throw Error('Invalid stream line');}}
       let v:unknown;try{const envelope=streaming?null:JSON.parse(raw);v=streaming?text:j.kind==='talk'||j.kind==='classify'||j.kind==='extract'?JSON.parse(envelope.message.content):envelope;}catch{invalid=true;throw Error('Invalid JSON');}
       if(!j.validate(v)){invalid=true;throw Error('Invalid response schema');}
       if(j.settled||this.getMode()==='off'||Date.now()>j.deadline)return;
-      this.strikes=0;this.counters.succeeded++;this.finish(j,v);
+      this.strikes=0;this.counters.succeeded++;if(j.kind!=='ping')this.lastOkAt=Date.now();this.finish(j,v);
     }catch{
       if(this.getMode()!=='off'&&!j.cancelled){
         this.counters.failed++;if(invalid)this.counters.invalid++;
@@ -87,6 +96,7 @@ export class LlmClient {
       }
       this.finish(j,null);
     }finally{
+      clearTimeout(slow);
       this.counters.lastMs=Math.round(performance.now()-start);this.counters.totalMs+=this.counters.lastMs;
       this.active=undefined;void this.pump();
     }

@@ -61,7 +61,7 @@ export async function reinforceDawn(): Promise<number> {
   if (llm.getMode() === "off") recordDecision(situation, options, { id: "call", reason: "model off", by: "code" });
   else if ((await chooseOption(situation, options, "call")).id === "hold") return 0;
   // The answer may take a moment: both forts must still be standing.
-  if (!hostileFort(weak) || !hostileFort(donor)) return 0;
+  if (sites.get(weak.id) !== weak || sites.get(donor.id) !== donor || !hostileFort(weak) || !hostileFort(donor)) return 0;
   return moveGuardians(donor, weak, REINFORCE_MAX);
 }
 

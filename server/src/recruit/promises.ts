@@ -78,11 +78,12 @@ export function cancelDeal(owner: string, dealId: number): DealResult {
 }
 
 // Weekly wages, called once per dawn with the game day. Returns the candidate ids that quit this call.
-export function chargeWages(today: number, clan = 0, onWage?: (deal: Deal, paid: boolean) => void): string[] {
+export function chargeWages(today: number, clan = 0, onWage?: (deal: Deal, paid: boolean) => void, laidUp: (candidateId: string) => boolean = () => false): string[] {
   const left: string[] = [];
   for (const d of deals) {
     if (d.status !== "active" || d.clan !== clan || today - d.lastWageDay < WAGE_PERIOD_DAYS) continue;
     d.lastWageDay = today;
+    if (laidUp(d.candidateId)) continue;
     const cost = { gold: d.offer.wage };
     if (canAfford(cost)) { spend(cost); d.missed = 0; onWage?.(d, true); continue; }
     d.missed++;

@@ -201,14 +201,14 @@ export function recruitAction(c: Ctx, arg: string): Page | null {
 const endDealOf = (owner: string, candidateId: string, why: string) => { const d = dealFor(owner, candidateId); if (d) endDeal(d.id, why); };
 
 // Dawn: weekly wages, then loyalty. Anyone left unpaid or too unhappy leaves. Returns the colonist ids that quit.
-export function recruitDawn(clan: number, day: number, notify: (text: string) => void = () => {}): string[] {
+export function recruitDawn(clan: number, day: number, notify: (text: string) => void = () => {}, laidUp: (colonistId: string) => boolean = () => false): string[] {
   const unpaid = chargeWages(day, clan, (d, paid) => {
     const r = recruitByColonist(hired.get(d.candidateId) ?? "");
     if (r) changeLoyalty(r, paid ? LOYALTY.paid : LOYALTY.missed);
-  });
+  }, (cid) => laidUp(hired.get(cid) ?? ""));
   const quit = unpaid.map((cid) => hired.get(cid) ?? "").filter(Boolean);
   for (const id of quit) { const r = removeRecruit(id); if (r) notify(`${r.name} has left your service, unpaid.`); }
-  const mood = loyaltyDawn(clan, day);
+  const mood = loyaltyDawn(clan, day, laidUp);
   for (const [cid, colonistId] of hired) if (mood.quit.includes(colonistId)) for (const n of negotiations.values()) if (n.candidateId === cid) endDealOf(n.owner, cid, "left");
   mood.notices.forEach(notify);
   return [...quit, ...mood.quit];
@@ -217,8 +217,11 @@ export function recruitDawn(clan: number, day: number, notify: (text: string) =>
 // A recruit has died or deserted: their wage stops. Returns false when the colonist was never a recruit.
 export function recruitGone(colonistId: string, died: boolean): boolean {
   const r = died ? noteDeath(colonistId) : removeRecruit(colonistId);
-  if (r) endDealOf(r.owner, r.candidateId, died ? "died" : "left");
-  return !!r;
+  // Recruits hired before loyalty records existed are known only by who was hired.
+  const candidateId = r?.candidateId ?? [...hired].find(([, id]) => id === colonistId)?.[0];
+  if (!candidateId) return false;
+  for (const d of dealsForSave().deals) if (d.candidateId === candidateId && d.status === "active") endDeal(d.id, died ? "died" : "left");
+  return true;
 }
 export function noteHired(candidateId: string, colonistId: string) { hired.set(candidateId, colonistId); }
 export const recruitForSave = () => ({ seed, poached: [...poached], hired: [...hired], negotiations: [...negotiations.values()], deals: dealsForSave(), loyalty: loyaltyForSave() });

@@ -11,10 +11,14 @@ Do not push, touch the live game (ports 5173/8080) or saves. Status is updated i
 | R3 | Mercenaries and bandit defectors/prisoners as recruit sources (loyalty stat, desertion on broken wage) | done |
 | R4 | Poach villagers from other town centers (weekly cap, victim reacts, rumour) | done |
 | R5 | Village engagement: daily board, reputation view with reasons, consequences | done (scoped) |
-| R6 | Walk-and-talk and hands-on village chores (gardens, crafted requests, shared meals) | deferred |
+| R6 | Walk-and-talk and hands-on village chores (gardens, crafted requests, shared meals) | done (not played) |
 | R7 | Raid leader target pick + bandit camp decision via strategy engine | done (raid edge) |
 | R8 | Q9/Q10/Q11 on by default (flags become opt-out) and fix tests that assumed off | done |
-| R9 | Tidy: stale water comment (`shared/src/progression.ts`), full test-suite run, review notes | todo |
+| R9 | Tidy: stale water comment (`shared/src/progression.ts`), full test-suite run, review notes | done |
+| R10 | Loyalty per recruit; house and rank promises; dead recruits stop drawing wages | done |
+| R11 | Negotiation card, model picks the manner of a reply, strategy debug panel | done |
+| R12 | Village consequences (traders, settlers, shut gates) and fort reinforcements | done |
+| R13 | Talk quality: 30-message set, persona refusals, memory facts, first-word cut-off | done |
 
 ## Item notes
 - R1: in a recruit conversation (Talk.recruitId) the typing box goes to `classifyArgument` + `parseOffer`; offers still need the
@@ -39,3 +43,8 @@ Do not push, touch the live game (ports 5173/8080) or saves. Status is updated i
 - R6 done 2026-12-08: walk-and-talk favour (village.ts walkStep); "Share a meal" and "Lend a hand" talk choices (once a day each, no penalty for skipping). Tests: village-walk, village-chores. Not played.
 - R4 follow-up 2026-12-08: a poached resident now really leaves their town; the place is refilled after 28 days (recruit/departed.ts). Test: recruit-departed (not checked in a live town).
 - R9 2026-12-08: full run on Windows 137/169. Of the 32 failures, 29 also fail on clay-pit-anywhere and 3 are flaky.
+- R10: loyalty from pay, promises, victories and losses; warning dawn before desertion. A house needs a spare bed, a rank a Keep or level 2 Town Center, both within 7 days. Test: recruit-loyalty.
+- R11: model may swap between replies that differ only in manner; never accept / walk away. Debug panel: server SWORN_STRATEGY_DEBUG=1, client ?strategyDebug=1. Test: recruit-panel.
+- R12: friendly towns within 150 tiles send a trader every 5 days and a settler every 14; a town hostile to any clan shuts its gate; one thinned hostile fort a day draws 2 fighters from a neighbour (also with the model off). No new price rise: wary towns already refuse trade. Test: recruit-consequence.
+- R13: first words over 1.5 s are logged; the template is used only after 3 s (measured median was 1.4 s). Test: talk-quality; real model: npx tsx server/talk-quality-eval.mts.
+- Still not built: raid leader picking targets other than the approach edge, battle tactics (Phase 4b), A4 stories beyond the walk favour.

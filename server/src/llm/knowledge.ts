@@ -44,12 +44,15 @@ export function buildKnowledge(s:Speaker,p:Player,name:string,role:string,questi
  if(v){
   add(`You feel ${v.word} towards the hero (opinion ${v.opinion}). People know you as ${v.trait}.`,['hero','opinion','think','trust'],0,{always:true});
   if(v.mourning)add('You are in mourning for someone who died recently.',['sad','grief','mourning','dead','died','feel'],2);
-  if(v.family?.length)add('Your family: '+v.family.slice(0,6).map(x=>`${x.name} (${x.rel??'kin'})`).join(', ')+'.',['family','wife','husband','children','child','son','daughter','mother','father','brother','sister','kin','parent'],1,{names:v.family.map(x=>x.name)});
+  if(v.family?.length)add('Your family: '+v.family.slice(0,6).map(x=>`${x.name} is your ${x.rel??'kin'}`).join(', ')+'.',['family','wife','husband','children','child','son','daughter','mother','father','brother','sister','kin','parent'],1,{names:v.family.map(x=>x.name)});
   if(v.sweetheart)add('Your sweetheart is '+v.sweetheart.name+'.',['sweetheart','love','marry','courting','heart'],1,{names:[v.sweetheart.name]});
   if(v.friends?.length)add('Your friends: '+v.friends.map(x=>x.name).join(', ')+'.',['friend','friends','know','close'],1,{names:v.friends.map(x=>x.name)});
   if(v.rivals?.length)add('People you do not get on with: '+v.rivals.map(x=>x.name).join(', ')+'.',['rival','enemy','dislike','hate','quarrel'],0,{names:v.rivals.map(x=>x.name)});
   if(v.request)add('You need help with something. '+v.request,['help','need','favour','task','errand','problem','want'],1);
  }
+ // Why they feel as they do: the latest things that moved their opinion (their own memory, not gossip).
+ const why=(c?.person?.village?.reasons??[]).filter(x=>!x.text.startsWith('heard')).slice(0,3);
+ if(why.length)add('You remember lately: '+why.map(x=>`${x.text} (${x.d>0?'it pleased you':'it upset you'})`).join('; ')+'.',['remember','did','done','hero','help','helped','last','before','promise','think','trust','why'],2);
  // Village directory: named people of the same settlement and the speaker's view of each.
  if(c?.person){
   const fam=new Map((v?.family??[]).map(x=>[x.name,x.rel??'kin'])),friend=new Set((v?.friends??[]).map(x=>x.name)),rival=new Set((v?.rivals??[]).map(x=>x.name));

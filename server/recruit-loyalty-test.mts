@@ -76,4 +76,26 @@ recruitDawn(0, 14);
 assert.equal(state.stock.gold, 95, "no wage for the dead");
 assert.equal(recruitGone("nobody", true), false);
 console.log("PASS wages, death and save");
+// A knocked-out recruit draws no wage and does not stew.
+restoreRecruit(undefined);
+state.stock.gold = 100;
+const o2 = proposeOffer("p1", "cand-k", { upfront: 0, wage: 5 });
+assert.ok(o2.ok);
+confirmDeal("p1", o2.deal.id); completeJoin(o2.deal.id, 0);
+noteHired("cand-k", "k");
+const k = join("k", { pledges: ["house"] });
+assert.deepEqual(recruitDawn(0, 30, () => {}, (id) => id === "k"), []);
+assert.equal(state.stock.gold, 100);
+assert.equal(k.loyalty, 60);
+console.log("PASS laid up costs nothing");
+
+// A recruit from before loyalty records: death still ends the wage.
+restoreRecruit(undefined);
+const o3 = proposeOffer("p1", "cand-old", { upfront: 0, wage: 5 });
+assert.ok(o3.ok);
+confirmDeal("p1", o3.deal.id); completeJoin(o3.deal.id, 0);
+noteHired("cand-old", "old");
+assert.equal(recruitGone("old", true), true);
+assert.equal(dealFor("p1", "cand-old"), undefined);
+console.log("PASS old-save recruit");
 console.log("ALL PASS");

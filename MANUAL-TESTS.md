@@ -2001,3 +2001,13 @@ Q12. Accept a truce delivery or sweetheart protection request. Complete it and i
 - [ ] Hire a resident from another town: one fewer worker there, also after leaving and returning, and after save/load.
 - [ ] Do something a villager likes or dislikes: a notice names them, the reason and the number. Check it is not too noisy after a raid or festival.
 - [ ] Kill more than 40% of an overgrown (tier 3+) camp's guards without destroying it: the next night raids are no longer swollen by that camp.
+
+## Loyalty, promises, consequences and talk (2026-12-08, branch recruit-2026-12)
+- [ ] At the tavern, promise a traveller a house. After they join, the journal shows what you owe; "Give them a house" works only with a spare bed.
+- [ ] Leave a promise unmet for over a week: a notice appears, and the next traveller starts colder.
+- [ ] While talking to a traveller, a card shows their mood, your offer and how many more tries they will hear today.
+- [ ] A friendly town nearby sends a trader within a few days.
+- [ ] A town that is hostile to you keeps its gate shut by day.
+- [ ] Ask a villager who dislikes you for help, then one who likes you: the answers differ.
+- [ ] With Ollama on, type to a villager after helping them and ask "Do you remember what I did for you?".
+- [ ] Optional: start the server with SWORN_STRATEGY_DEBUG=1 and open the game with ?strategyDebug=1.

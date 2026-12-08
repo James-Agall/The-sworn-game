@@ -6,7 +6,7 @@ import {stepPartyLife} from './partyLife.js';
 import { updateVisitor, updateVisitors } from "./visitors.js";
 import {conversationHeld,pruneConversations} from './conversationHold.js';
 import {stepCompanions} from "./companions.js";
-import {stepFollowersInside} from "./followers.js";
+import {stepFollowersInside,removeFollower,knockedOutFollowers} from "./followers.js";
 import { stepPlayerCombat, combatMotion } from "./playerCombat.js";
 import { updatePeacefulGuard } from "./townLife.js";
 // sim.ts: One simulation tick (stepSimulation: everything the pause freezes); index.ts's tick loop and the fastForward test hook run it.
@@ -95,7 +95,8 @@ export function stepSimulation() {
       planHomeDawn();
       draftDawn();
       void adviseRaidEdge(Math.floor(state.cycleTick / GAME_DAY_TICKS)).catch(() => {});
-      for (const id of recruitDawn(state.clan.id, Math.floor(state.cycleTick / GAME_DAY_TICKS), (text) => broadcastEvent("build", text))) { colonists.delete(id); }
+      const laidUp = new Set(knockedOutFollowers().map((c) => c.id));
+      for (const id of recruitDawn(state.clan.id, Math.floor(state.cycleTick / GAME_DAY_TICKS), (text) => broadcastEvent("build", text), (id) => laidUp.has(id))) removeFollower(id);
       applyDailyFoodConsumption();
       applyMoraleCheck();
     });

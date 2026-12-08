@@ -457,6 +457,16 @@ export function hurtFollowerProxy(p: Player, amount: number): boolean {
   if (a.c.hp <= 0) inside.delete(a.c.id);
   return true;
 }
+// Someone leaving your service goes from wherever they are: the map, a room, or the knocked-out list.
+export function removeFollower(id: string) {
+  const a = inside.get(id);
+  if (a) dirtyRooms.add(a.key);
+  inside.delete(id);
+  downed.delete(id);
+  colonists.delete(id);
+  followersVersion++;
+}
+
 // saves.ts: followers inside (their world body at the door) and knocked-out ones (`knockedOut` set) are saved with
 // the colonists.
 export function followersInsideForSave(): Colonist[] {

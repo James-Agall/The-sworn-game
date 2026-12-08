@@ -6,6 +6,7 @@ import {VILLAGE} from '@colony/shared/village';
 import {llm} from './llm/client.js';
 import {phraseLine} from './llm/talk.js';
 import {chooseOption} from './llm/strategy.js';
+import {stanceLine} from './llm/stance.js';
 import {speakerIntent,remember,rememberTalk,addTalkFacts,noteOwnEvents,memoryOf,type Speaker,type VirtualSpeaker} from './llm/facts.js';
 import {buildKnowledge} from './llm/knowledge.js';
 import {streamReply,extractFacts,askPlan} from './llm/converse.js';
@@ -757,22 +758,23 @@ export async function handleTypedTalk(p:Player,value:unknown){
  return withClan(clanOf(p),()=>{
  t.responseAct=intent;
  const respond=(line:string)=>{t.typedQuestion=value.trim();t.typedWording=true;sendTalk(p,t,line);};
+ const mind=('siteId' in speaker?undefined:speaker.person?.village),temper={opinion:mind?.opinion??0,...(mind?{trait:mind.trait}:{})};
  if(intent==='goodbye'){closeTalk(p);return;}
- else if(intent==='ask_item')respond('I cannot give you goods or coin. Use the village shops and ordinary choices.');
+ else if(intent==='ask_item')respond(stanceLine('ask_item',temper));
  else if(intent==='flirt'){
    const choice=familyChoices(p,t).find(x=>x.action==='court'&&!x.disabled);
    if(choice){t.typedWording=true;courtAction(p,t,'court',String(choice.arg??''));}
-   else respond('We should speak of other matters.');
+   else respond(stanceLine('flirt',temper));
  }else if(intent==='ask_help'){
    const c=t.colonistId?colonists.get(t.colonistId):undefined;
    const request=c?villageTalkChoices(p,c).find(x=>x.arg.startsWith('ask:')&&!x.disabled):undefined;
    if(request){t.typedWording=true;villageTalk(p,t,request.arg);}
    else if(c&&canTalkJoin(c,p)){t.typedWording=true;sayThen(p,t,'I can take up a spear beside you for this fight.',[{label:`Ask ${t.name} to join the fight.`,action:'village',arg:'join'}]);}
-   else respond('Ask through the ordinary choices if you need help. I have no favour to offer now.');
+   else respond(stanceLine('ask_help',temper));
  }else if(intent==='insult'){
    const c=t.colonistId?colonists.get(t.colonistId):undefined,m=c?.person?.llmTalk;
    if(c&&m&&m.insultDay!==gameDay()){m.insultDay=gameDay();addTalkOpinion(c,-2,'an unkind word');}
-   respond('Mind your tongue. We must still live as neighbours.');
+   respond(stanceLine('insult',temper));
  }
  });
 }
@@ -781,6 +783,7 @@ export async function handleTypedTalk(p:Player,value:unknown){
 const STREAM_SEND_MS=150;
 async function streamTyped(p:Player,t:Talk,speaker:Speaker,question:string,revision:number,seq:number){
  const intent=topicIntent(question),extra=t.partyId&&t.entity?partyFacts(p,t.entity as Colonist):[];
+ if(!('siteId' in speaker))noteOwnEvents(speaker);
  const k=buildKnowledge(speaker,p,t.name,t.role,question,extra),plan=askPlan(k);
  let lastSent=0,shown='';
  const reply=await streamReply(k,question,plan,spoken=>{

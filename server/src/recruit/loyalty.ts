@@ -64,9 +64,10 @@ export function noteDeath(colonistId: string): Recruit | undefined {
 export const brokenPenalty = (clan: number, day: number) => Math.min(60, 40 * broken.filter((b) => b.clan === clan && day - b.day < REMEMBER_BROKEN_DAYS).length);
 
 // Once per dawn, after wages. Overdue promises break; the unhappy grumble, warn, then leave.
-export function loyaltyDawn(clan: number, day: number): { quit: string[]; notices: string[] } {
+export function loyaltyDawn(clan: number, day: number, laidUp: (colonistId: string) => boolean = () => false): { quit: string[]; notices: string[] } {
   const quit: string[] = [], notices: string[] = [];
   for (const r of recruitsOf(clan)) {
+    if (laidUp(r.colonistId)) continue;
     for (const p of r.pledges) {
       if (p.status !== "open" || day <= p.due) continue;
       p.status = "broken";
