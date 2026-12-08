@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { TileType } from "@colony/shared/protocol";
 import { colonists, respawnQueue, state } from "./src/state.js";
 import { queueRespawn, releaseToVillage, removeColonistForPost, spawnColonistForPost, staffPost } from "./src/colonists.js";
-import { MIN_STAY_TICKS, MAX_STAY_TICKS, STREAK_DAYS, pickStop, roundsDawn, roundOf, roundRoleLabel, tryJoinRound, coveredBy, switchStation, giveUpStation } from "./src/rounds.js";
+import { MIN_STAY_TICKS, MAX_STAY_TICKS, STREAK_DAYS, pickStop, roundsDawn, roundOf, roundRoleLabel, tryJoinRound, coveredBy, switchStation, giveUpStation, addStop, dropStop, addableStops } from "./src/rounds.js";
 import { newPerson } from "./src/colonists.js";
 
 delete process.env.SWORN_ROUNDS;
@@ -81,4 +81,19 @@ moved.callUp = { kind: "artisan", postX: moved.postX, postY: moved.postY } as ty
 removeColonistForPost(18, 10);
 assert.deepEqual([moved.callUp!.postX, moved.person!.round], [22, undefined]);
 console.log("PASS levied home");
+// Hand-picking stations.
+respawnQueue.length = 0;
+colonists.clear();
+put(10, 10, TileType.CharcoalBurner); put(14, 10, TileType.Bloomery); put(18, 10, TileType.Blacksmith);
+const hand = spawnColonistForPost(10, 10, "artisan");
+hand.person = newPerson("start");
+respawnQueue.push({ tx: 14, ty: 10, kind: "artisan", ticksRemaining: 0 });
+assert.deepEqual(addableStops(hand).map((s) => s.x), [14]);
+assert.equal(addStop(hand, 14, 10), "");
+assert.deepEqual([roundOf(hand).length, respawnQueue.length], [2, 0]);
+assert.equal(dropStop(hand, 14, 10), "");
+const after = colonists.get(hand.id)!;
+assert.deepEqual([roundOf(after).length, respawnQueue.map((q) => q.tx)], [1, [14]]);
+assert.match(dropStop(after, 10, 10), /only station/);
+console.log("PASS hand-picking stations");
 console.log("ALL PASS");
