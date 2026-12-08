@@ -3,7 +3,7 @@
 import { ARGUMENTS, ARGUMENT_LABEL, SOURCE_LABEL, classifyArgument, offerText, offerValue, parseOffer, type ArgumentId, type Candidate, type Negotiation, type Offer } from "@colony/shared/recruit";
 import { state } from "../state.js";
 import { canAfford } from "../construction.js";
-import { banditCandidates, mercenaryCandidates, tavernCandidates } from "./candidates.js";
+import { banditCandidates, mercenaryCandidates, settlementCandidates, tavernCandidates, SETTLEMENT_PERIOD_DAYS } from "./candidates.js";
 import { startNegotiation, takeTurn, willingnessWords, type Response } from "./negotiate.js";
 import { cancelDeal, chargeWages, completeJoin, confirmDeal, dealFor, dealsForSave, proposeOffer, restoreDeals, type Deal } from "./promises.js";
 
@@ -13,7 +13,12 @@ export interface Page { text: string; choices: Choice[]; line?: string; reword?:
 export interface Ctx {
   owner: string; clan: number; tavernKey: string; day: number; opinion?: number;
   hire: (c: Candidate) => string | null; // spawns the recruit; returns an error text, or null on success
+  // Set when talking to another settlement's leader or captain: its residents are the candidates, and poaching has a price.
+  site?: { id: string; name: string; relation: number; adjustRelation: (delta: number) => void; announce: (text: string) => void };
 }
+export const POACH_RELATION_COST = 6, POACH_PER_SITE_PER_WEEK = 2, POACH_PER_WEEK = 3;
+const poached: { site: string; day: number }[] = [];
+const poachCount = (day: number, site?: string) => poached.filter((p) => day - p.day < SETTLEMENT_PERIOD_DAYS && (!site || p.site === site)).length;
 
 let seed = 0;
 const negotiations = new Map<string, Negotiation>();   // key: owner|candidateId
@@ -26,6 +31,7 @@ const worldSeed = () => seed || (seed = 1 + Math.floor(Math.random() * 2 ** 30))
 
 const poolFor = (c: Ctx) => {
   const taken = new Set(hired.keys()), s = worldSeed();
+  if (c.site) return poachCount(c.day, c.site.id) >= POACH_PER_SITE_PER_WEEK || poachCount(c.day) >= POACH_PER_WEEK ? [] : settlementCandidates(s, c.site.id, c.day, taken);
   return [...tavernCandidates(s, c.tavernKey, c.day, taken), ...mercenaryCandidates(s, c.tavernKey, c.day, taken), ...banditCandidates(s, c.tavernKey, c.day, state.campsDestroyed ?? 0, taken)];
 };
 const find = (c: Ctx, id: string) => poolFor(c).find((x) => x.id === id);
@@ -44,15 +50,15 @@ const pick = (xs: string[], n: number) => xs[Math.abs(n) % xs.length];
 
 export function wanderersList(c: Ctx): Page {
   const pool = poolFor(c);
-  if (!pool.length) return { text: "No wanderers sit at the tables just now. New faces come through every few days.", choices: [] };
+  if (!pool.length) return { text: c.site ? `${c.site.name}'s people are watching you closely. No one else will leave this week.` : "No wanderers sit at the tables just now. New faces come through every few days.", choices: [] };
   return {
-    text: "A few travellers sit apart from the regulars, weighing who might be worth following.",
+    text: c.site ? `A few of ${c.site.name}'s people look restless. Each one who leaves is a loss to the town, and the town will not forget it.` : "A few travellers sit apart from the regulars, weighing who might be worth following.",
     choices: pool.map((x) => ({ label: `${x.name} (${SOURCE_LABEL[x.source]}, ${x.cls}, level ${x.level})`, action: "recruit" as const, arg: `meet|${x.id}` })),
   };
 }
 
 function meetPage(c: Ctx, cand: Candidate, said?: string, deal?: Deal, quote?: { base: string; act: string }): Page {
-  const n = negotiations.get(key(c.owner, cand.id)) ?? startNegotiation(cand, c.owner, c.day, c.opinion ?? 0);
+  const n = negotiations.get(key(c.owner, cand.id)) ?? startNegotiation(cand, c.owner, c.day, c.site?.relation ?? c.opinion ?? 0);
   negotiations.set(key(c.owner, cand.id), n);
   const open = deal ?? dealFor(c.owner, cand.id);
   const head = `${cand.name}: ${cand.backstory}\nThey seem ${willingnessWords(n.willingness)}.`;
@@ -99,8 +105,15 @@ export function recruitTyped(c: Ctx, text: string): Page | null {
 }
 
 // Runs one turn and builds the reply page. Joining pays the escrow and recruits the person.
+// Poaching from another settlement costs it goodwill and is capped per week.
+function afterHire(c: Ctx, cand: Candidate) {
+  if (cand.source !== "settlement" || !c.site) return;
+  poached.push({ site: c.site.id, day: c.day });
+  c.site.adjustRelation(-POACH_RELATION_COST);
+  c.site.announce(`${cand.name} left ${c.site.name} to follow you. Its people are bitter about it.`);
+}
 function turn(c: Ctx, cand: Candidate, arg: ArgumentId, offer: Offer | null): Page {
-  const n = negotiations.get(key(c.owner, cand.id)) ?? startNegotiation(cand, c.owner, c.day, c.opinion ?? 0);
+  const n = negotiations.get(key(c.owner, cand.id)) ?? startNegotiation(cand, c.owner, c.day, c.site?.relation ?? c.opinion ?? 0);
   negotiations.set(key(c.owner, cand.id), n);
   const t = takeTurn(cand, n, arg, offer, c.day);
   const deal = dealFor(c.owner, cand.id);
@@ -111,6 +124,7 @@ function turn(c: Ctx, cand: Candidate, arg: ArgumentId, offer: Offer | null): Pa
       const err = c.hire(cand);
       if (err) return { text: line + "\n\n" + err, choices: [back] };
       completeJoin(deal.id, c.day);
+      afterHire(c, cand);
       n.outcome = "joined";
       if (!hired.has(cand.id)) hired.set(cand.id, "");
       active.delete(c.owner);
@@ -119,6 +133,7 @@ function turn(c: Ctx, cand: Candidate, arg: ArgumentId, offer: Offer | null): Pa
     // Won over by words alone, nothing owed.
     const err = c.hire(cand);
     if (err) return { text: line + "\n\n" + err, choices: [back] };
+    afterHire(c, cand);
     n.outcome = "joined";
     if (!hired.has(cand.id)) hired.set(cand.id, "");
     active.delete(c.owner);
@@ -159,9 +174,11 @@ export function recruitDawn(clan: number, day: number): string[] {
   return quit.map((cid) => hired.get(cid) ?? "").filter(Boolean);
 }
 export function noteHired(candidateId: string, colonistId: string) { hired.set(candidateId, colonistId); }
-export const recruitForSave = () => ({ seed, hired: [...hired], negotiations: [...negotiations.values()], deals: dealsForSave() });
+export const recruitForSave = () => ({ seed, poached: [...poached], hired: [...hired], negotiations: [...negotiations.values()], deals: dealsForSave() });
 export function restoreRecruit(raw: unknown) {
-  negotiations.clear(); hired.clear(); seed = 0;
+  negotiations.clear(); hired.clear(); poached.length = 0; seed = 0;
+  const pz = (raw as { poached?: unknown } | undefined)?.poached;
+  if (Array.isArray(pz)) for (const x of pz as { site?: unknown; day?: unknown }[]) if (x && typeof x.site === "string" && Number.isFinite(x.day)) poached.push({ site: x.site, day: x.day as number });
   const r = raw as { seed?: unknown; hired?: unknown; negotiations?: unknown; deals?: unknown } | undefined;
   restoreDeals(r?.deals);
   if (!r) return;

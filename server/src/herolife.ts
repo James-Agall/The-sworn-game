@@ -604,6 +604,8 @@ function renderTalk(p: Player, t: Talk, nodeId: string, prefix = "") {
     }
     // Worker shops (shops.ts): a settlement worker opens their own store.
     if (tier !== "hostile" && shopTradeOf(t)) extra.push({ label: "Let me see your wares.", action: "shop" });
+    // Recruiting: ask a settlement's leader or captain whether any of their people would leave with you.
+    if (s && !t.inside?.tavern && (t.role === "leader" || t.role === "captain") && tier && tier !== "hostile" && tier !== "wary") extra.push({ label: "Would any of your people leave with me?", action: "recruit", arg: "list" });
     if (extra.length) t.choices.splice(t.choices.length - 1, 0, ...extra);
   }
   // Village people: a named villager of yours greets you by its opinion (or turns away) and has gifts / requests.
@@ -812,7 +814,11 @@ export function closeTalk(p: Player, extra: { openStockpile?: boolean; openTrade
 }
 
 // A node with a line of result and Back / Farewell.
-const recruitCtx = (p: Player, t: Talk): RecruitCtx => ({ owner: p.profileKey, clan: p.clan ?? 0, tavernKey: t.inside?.key ?? t.siteId ?? "tavern", day: gameDay(), opinion: 0, hire: (cand) => hireRecruit(p, cand) });
+const recruitCtx = (p: Player, t: Talk): RecruitCtx => {
+  const s = siteOf(t), clan = p.clan ?? 0;
+  const site = s && !t.inside?.tavern && (t.role === "leader" || t.role === "captain") ? { id: s.id, name: s.name, relation: relationOf(clan, s.id), adjustRelation: (d: number) => { adjustRelation(clan, s.id, d); }, announce: (text: string) => toast(p, text) } : undefined;
+  return { owner: p.profileKey, clan, tavernKey: t.inside?.key ?? t.siteId ?? "tavern", day: gameDay(), opinion: 0, hire: (cand) => hireRecruit(p, cand), ...(site ? { site } : {}) };
+};
 // Shows a recruiting page now (fixed words), then, if the model is on, swaps in a reworded version of the traveller's line.
 function showRecruitPage(p: Player, t: Talk, page: RecruitPage) {
   t.recruitId = page.recruitId;

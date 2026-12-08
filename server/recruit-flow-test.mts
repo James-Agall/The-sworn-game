@@ -143,3 +143,30 @@ console.log("ALL PASS 3");
   console.log("PASS sellswords and former bandits");
 }
 console.log("ALL PASS 4");
+
+// Poaching from another settlement: its residents are the candidates; each hire costs goodwill; capped per week.
+{
+  restoreRecruit({ seed: 4242 }); state.stock.gold = 5000;
+  const log: { rel: number[]; said: string[] } = { rel: [], said: [] };
+  let hires = 0;
+  const sx = (day: number): Ctx => ({ ...ctx(day, { hire: () => { hires++; return null; } }), site: { id: "town-a", name: "Ashford", relation: 80, adjustRelation: (d) => log.rel.push(d), announce: (t) => log.said.push(t) } });
+  const winOver = (day: number) => {
+    const first = recruitAction(sx(day), "list")!; if (!first.choices.length) return false;
+    const cid = first.choices[0].arg.split("|")[1]; const before = hires;
+    for (let d = day; d < day + 6 && hires === before; d++) {
+      for (const g of ["glory", "faith", "kin", "home", "safety", "shared_enemy", "honest_story"]) { recruitAction(sx(d), `arg|${cid}|${g}`); if (hires > before) break; }
+      if (hires > before) break;
+      const o = recruitAction(sx(d), `meet|${cid}`)!.choices.find((c) => c.arg.startsWith("offer|") && c.arg.endsWith("|0"));
+      if (o) { const cf = recruitAction(sx(d), o.arg)!.choices.find((c) => c.arg.startsWith("confirm|")); if (cf) recruitAction(sx(d), cf.arg); }
+    }
+    return hires > before;
+  };
+  assert.ok(winOver(50), "first resident can be won over"); assert.ok(winOver(50), "second too");
+  assert.deepEqual(log.rel, [-6, -6], "each poached resident costs the town's goodwill"); assert.equal(log.said.length, 2);
+  const capped = recruitAction(sx(50), "list")!; assert.equal(capped.choices.length, 0, "weekly cap per settlement"); assert.ok(capped.text.includes("watching you"));
+  assert.ok(recruitAction(sx(58), "list")!.choices.length > 0, "a week later new people are restless");
+  const saved = JSON.parse(JSON.stringify(recruitForSave())); restoreRecruit(saved);
+  assert.equal(recruitAction(sx(50), "list")!.choices.length, 0, "cap survives reload");
+  console.log("PASS poaching from settlements");
+}
+console.log("ALL PASS 5");

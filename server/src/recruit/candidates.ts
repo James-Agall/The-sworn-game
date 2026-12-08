@@ -77,3 +77,19 @@ export function banditCandidates(worldSeed: number, tavernKey: string, day: numb
   }
   return out;
 }
+
+export const SETTLEMENT_PERIOD_DAYS = 7;
+// Residents of another settlement who might leave with you. Two per settlement per week; the site's own name seeds them.
+export function settlementCandidates(worldSeed: number, siteId: string, day: number, taken: ReadonlySet<string> = new Set()): Candidate[] {
+  const period = Math.floor(Math.max(0, day) / SETTLEMENT_PERIOD_DAYS), out: Candidate[] = [];
+  for (let i = 0; i < 2; i++) {
+    const id = `set:${siteId}:${period}:${i}`;
+    if (taken.has(id)) continue;
+    const r = rng(hash(`${worldSeed}|${id}`)), t = () => Math.floor(r() * 101);
+    const traits: Traits = { greed: t(), loyalty: t(), faith: t(), fear: t(), ambition: t(), kinship: t() };
+    const level = hi(r, 1, 3), cls = CLASSES[Math.floor(r() * CLASSES.length)], want = wantFrom(traits, r);
+    out.push({ id, name: `${FIRST[Math.floor(r() * FIRST.length)]} ${BY[Math.floor(r() * BY.length)]}`, source: "settlement", cls, level, traits, want,
+      asking: Math.round((25 + level * 15) * (0.7 + traits.greed / 150)), missLimit: 3, backstory: STORY[want][Math.floor(r() * 2)] });
+  }
+  return out;
+}
