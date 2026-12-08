@@ -60,6 +60,7 @@ for (let i = 0; i < 80 && v.requests.some((r) => r.id === posted.id); i++) {
 }
 result(!v.requests.some((r) => r.id === posted.id), `the walk is completed at the spot (${dist(c).toFixed(1)} tiles)`);
 result(c.opinion > opinion0, `their opinion rose (${opinion0} -> ${c.opinion})`);
+result(events.some((e) => String(e.text).startsWith(`${posted.name} thinks better of you: you did what they asked`)), "a notice says why their opinion rose");
 const story = events.find((e) => String(e.text).startsWith(`${posted.name}: "`));
 result(!!story, `they told their story: ${story?.text ?? "(none)"}`);
 ws.close();

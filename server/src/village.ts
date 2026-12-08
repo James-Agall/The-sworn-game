@@ -153,6 +153,16 @@ export function ensureNamedVillagers() {
 }
 
 // ---- opinion ----
+const OPINION_NOTICE_MIN = 4;
+// One notice per clan and reason each game second, so a deed that touches the whole village is announced once.
+const noticed = new Map<string, number>();
+function noticeOpinion(c: Colonist, applied: number, text: string) {
+  const key = `${c.clan ?? 0}:${text}`;
+  if (Math.abs(state.cycleTick - (noticed.get(key) ?? -Infinity)) < TICK_RATE) return;
+  noticed.set(key, state.cycleTick);
+  if (noticed.size > 200) noticed.delete(noticed.keys().next().value!);
+  toClan(c.clan ?? 0, `${c.person!.name} thinks ${applied > 0 ? "better" : "less"} of you: ${text} (${applied > 0 ? "+" : ""}${applied})`);
+}
 // Moves c's opinion by d (rounded) with a reason. A deed of SPREAD_MIN+ reaches c's friends (FRIEND_SHARE; a gossip
 // tells them more and its nearest neighbours too) and, inverted, its rivals; spread is never passed on again.
 // Returns the applied change.
@@ -167,6 +177,8 @@ export function addOpinion(c: Colonist, d: number, text: string, fromGossip = fa
   if(llm.getMode()==='talk'&&Math.abs(applied)>=4)rememberEvent(c,gameDay(),text);
   m.reasons.unshift({ d: delta, text, day: gameDay() });
   m.reasons.length = Math.min(m.reasons.length, VILLAGE.REASONS_KEPT);
+  // Say so when someone's view of you clearly moves, with the reason (not for second-hand talk).
+  if (!fromGossip && Math.abs(applied) >= OPINION_NOTICE_MIN) noticeOpinion(c, applied, text);
   if (!fromGossip && Math.abs(delta) >= VILLAGE.SPREAD_MIN) {
     const name = c.person!.name;
     const gossip = m.trait === "gossip";

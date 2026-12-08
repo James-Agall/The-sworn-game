@@ -1999,3 +1999,5 @@ Q12. Accept a truce delivery or sweetheart protection request. Complete it and i
 - [ ] Talk to your own villager: "Share a meal" takes 2 food (pack first) and works once a day.
 - [ ] "Lend a hand" gives a little experience and opinion once a day; it is greyed out at night.
 - [ ] Hire a resident from another town: one fewer worker there, also after leaving and returning, and after save/load.
+- [ ] Do something a villager likes or dislikes: a notice names them, the reason and the number. Check it is not too noisy after a raid or festival.
+- [ ] Kill more than 40% of an overgrown (tier 3+) camp's guards without destroying it: the next night raids are no longer swollen by that camp.

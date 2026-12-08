@@ -912,13 +912,22 @@ export function overgrownCampNear(town: SiteState): SiteState | undefined {
   return undefined;
 }
 
+// A bloodied camp lies low: with too few of its garrison left it sends nobody along until its numbers recover
+// (catchUpSite refills it). Decided by code, so it works with the language model off.
+export const CAMP_LIE_LOW_FRAC = 0.6;
+export function campLiesLow(s: SiteState): boolean {
+  if (s.garrisonMax <= 0) return false;
+  const living = s.garrison.filter((id) => mobs.has(id) || parkedMobs.has(id)).length;
+  return living < s.garrisonMax * CAMP_LIE_LOW_FRAC;
+}
+
 // raids.ts spawnRaid: the active clan's night raid grows CAMP_RAID_BONUS_PER_CAMP per tier 3+ founded camp within
 // CAMP_RAID_BONUS_RANGE_TILES of one of its Town Centers (cap CAMP_RAID_BONUS_MAX).
 export function campRaidBonus(): number {
   const tcs = clanTownCenters();
   let n = 0;
   for (const s of sites.values()) {
-    if (isOvergrown(s) && tcs.some((tc) => Math.hypot(tc.x - s.keepX, tc.y - s.keepY) <= CAMP_RAID_BONUS_RANGE_TILES)) n++;
+    if (isOvergrown(s) && !campLiesLow(s) && tcs.some((tc) => Math.hypot(tc.x - s.keepX, tc.y - s.keepY) <= CAMP_RAID_BONUS_RANGE_TILES)) n++;
   }
   return Math.min(CAMP_RAID_BONUS_MAX, n * CAMP_RAID_BONUS_PER_CAMP);
 }
