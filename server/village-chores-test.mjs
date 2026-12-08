@@ -53,5 +53,12 @@ let d = await choose(/^Share a meal/);
 result(/sit down together/.test(d?.text ?? ""), `meal: ${d?.text}`);
 const after = (await call("village")).named.find((n) => n.id === c.id);
 result(after.opinion > before && typeof after.mealDay === "number", `opinion ${before} -> ${after.opinion}, meal day stored`);
+// The choices stay open after a reply; if not, speak to them again.
+if (!labels().includes("Lend a hand with their work.")) { await call("heroLife", { interact: true }); await sleep(500); }
+const o1 = (await call("village")).named.find((n) => n.id === c.id).opinion;
+d = await choose(/^Lend a hand/);
+result(/work beside them/.test(d?.text ?? ""), `help: ${d?.text}`);
+const helped = (await call("village")).named.find((n) => n.id === c.id);
+result(helped.opinion > o1 && typeof helped.helpDay === "number", `opinion ${o1} -> ${helped.opinion}, help day stored`);
 ws.close();
 process.exit(fails ? 1 : 0);

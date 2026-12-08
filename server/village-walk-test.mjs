@@ -49,8 +49,8 @@ c = await where();
 result(Math.abs(dist(c) - far0) < 1, `waits while the hero is far away (${far0.toFixed(1)} -> ${dist(c).toFixed(1)} tiles from the spot)`);
 
 await call("teleportPlayer", { x: c.x, y: c.y });
-await sleep(1000);
-c = await where();
+// Movement speed varies with terrain, so wait for progress rather than for a fixed time.
+for (let i = 0; i < 20 && dist((c = await where())) >= far0 - 0.5; i++) await sleep(250);
 result(dist(c) < far0 - 0.5, `sets off with the hero beside them (${far0.toFixed(1)} -> ${dist(c).toFixed(1)})`);
 
 for (let i = 0; i < 80 && v.requests.some((r) => r.id === posted.id); i++) {
