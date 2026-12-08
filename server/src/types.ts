@@ -989,6 +989,28 @@ export interface RegimentState {
   ratio: number;
   // Strategy mode phase 6: the last evaluation that found it outflanked (enemy banner "Outflanked!").
   outflankedTick?: number;
+  // Battle tactics (server/src/groupTactics/): the tactic the group runs now (none: today's behaviour), and
+  // whether it has already rallied once. Memory only, like the rest of the regiment.
+  plan?: GroupPlan;
+  rallied?: boolean;
+}
+// Battle tactics (PLAN-local-llm-npcs.md Phase 4b step 1): the tactics a mob regiment can run.
+export type GroupTacticId = "pitched" | "withdraw" | "rally";
+export interface GroupPlan {
+  id: GroupTacticId;
+  // Tick picked, members then (the 30%-losses re-plan trigger), leader already lost then, why (debug).
+  since: number;
+  startCount: number;
+  leaderLost: boolean;
+  reason: string;
+  // The members the plan moves (withdraw / rally), the rear guard that covers a withdrawal until rearUntilTick,
+  // the rally point / a garrison's home, each raider's way off the map, and when the plan gives up.
+  ids: Set<string>;
+  rearGuard?: Set<string>;
+  rearUntilTick?: number;
+  point?: { x: number; y: number };
+  dests?: Map<string, { x: number; y: number }>;
+  untilTick?: number;
 }
 export interface EnemyUnit {
   type: "colonist" | "player";

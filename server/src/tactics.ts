@@ -45,6 +45,7 @@ import { raidGroupMembers, releaseRaidMob, stepRaidMobToward } from "./raids.js"
 import { playerDamage } from "./heroes.js";
 import { centroidOf, formGroupAt, leaveOrderGroup, rallyUnit, startArmyOrder } from "./orders.js";
 import { broadcastEvent } from "./net.js";
+import { endPlan, planGroupTactic, stepGroupTactic } from "./groupTactics/index.js";
 
 export function regimentKey(m: Mob): string | null {
   return m.groupId ?? m.regimentId ?? m.siteId ?? null;
@@ -266,6 +267,7 @@ export function startRout(reg: RegimentState, members: Mob[], ex: number, ey: nu
   reg.routed = true;
   reg.sheltering = false;
   reg.flankIds = [];
+  reg.plan = undefined;
   tacticsEvent(reg.id, "rout", `morale ${reg.morale.toFixed(0)}`);
   shakeMobRegiments(reg.id, ROUT_CASCADE_MORALE, false);
   // A raid group still (partly) in formation breaks up at once; the raid's bookkeeping drops it.
@@ -470,7 +472,10 @@ export function evaluateRegiment(reg: RegimentState, members: Mob[]) {
     }
   }
 
-  if (!reg.routed && !reg.sheltering && contact) tryFlank(reg, members, enemy.units, cx, cy);
+  // Battle tactics (groupTactics/): a routed / sheltering group runs none; flanking is part of a pitched fight.
+  if (reg.routed || reg.sheltering) endPlan(reg, members);
+  else planGroupTactic(reg, members, { cx, cy, ex, ey }, contact);
+  if (!reg.routed && !reg.sheltering && contact && (!reg.plan || reg.plan.id === "pitched")) tryFlank(reg, members, enemy.units, cx, cy);
 }
 
 export function updateRegiments() {
@@ -768,7 +773,7 @@ export function updatePlayerMorale() {
 const FLEE_PATHS_PER_TICK = 4;
 let fleePathTick = -1;
 let fleePaths = 0;
-function fleeStep(mob: Mob, gx: number, gy: number, speed: number, dt: number): boolean {
+export function fleeStep(mob: Mob, gx: number, gy: number, speed: number, dt: number): boolean {
   if (mob.path.length === 0) {
     if (stepRaidMobToward(mob, gx, gy, speed, dt)) return true;
     const dx = gx - mob.x, dy = gy - mob.y;
@@ -891,6 +896,10 @@ export function mobTactic(mob: Mob, dt: number): "handled" | "hold" | null {
       mob.repathCooldown = 0;
     }
     return "handled";
+  }
+  if (reg?.plan) {
+    const step = stepGroupTactic(reg, mob, dt);
+    if (step) return step;
   }
   if (reg?.sheltering) {
     const post = reg.posts.get(mob.id);

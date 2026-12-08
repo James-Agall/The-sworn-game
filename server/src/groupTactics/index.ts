@@ -1,0 +1,84 @@
+// Battle tactics for AI-led groups (PLAN-local-llm-npcs.md Phase 4b, step 1): the group model is the mob regiment
+// of tactics.ts (RegimentState + its members); each one runs a tactic from the library below, picked in code by the
+// utility picker (pickTactic). Decision cadence: at engagement start, then again only on a trigger (30% of the
+// group lost since the pick, its leader down, the tactic done, or every RE_PLAN_TICKS in contact). Never per tick:
+// planGroupTactic runs once per regiment evaluation (TACTICS_EVAL_TICKS), stepGroupTactic per plan member per tick.
+import { TICK_RATE, TILE_SIZE } from "@colony/shared/protocol";
+import { state } from "../state.js";
+import { tacticsEvent } from "../tactics.js";
+import { isNightNow } from "../tiles.js";
+import type { GroupPlan, GroupTacticId, Mob, RegimentState } from "../types.js";
+import { pickTactic } from "./picker.js";
+import { pitched } from "./pitched.js";
+import { rally } from "./rally.js";
+import { withdraw } from "./withdraw.js";
+import type { BattleSense, GroupTactic, TacticView } from "./types.js";
+
+export const TACTIC_LIBRARY: readonly GroupTactic[] = [pitched, withdraw, rally];
+const BY_ID = new Map<GroupTacticId, GroupTactic>(TACTIC_LIBRARY.map((t) => [t.id, t]));
+export const RE_PLAN_TICKS = 20 * TICK_RATE;
+export const RE_PLAN_LOSSES = 0.3;
+// Smaller groups (a lone wolf, a pair of bandits) just fight.
+export const TACTIC_MIN_GROUP = 3;
+
+export function tacticView(reg: RegimentState, members: Mob[], at: BattleSense, contact: boolean): TacticView {
+  return {
+    size: members.length,
+    peak: reg.peak,
+    losses: reg.peak > 0 ? Math.max(0, 1 - members.length / reg.peak) : 0,
+    ratio: reg.ratio,
+    contact,
+    morale: reg.morale,
+    raid: reg.raid,
+    night: isNightNow(),
+    rallied: !!reg.rallied,
+    homeTiles: Math.hypot(at.cx - reg.homeX, at.cy - reg.homeY) / TILE_SIZE,
+    difficulty: state.difficulty,
+  };
+}
+
+// Ends the group's plan (also from tactics.ts when it routs or takes cover).
+export function endPlan(reg: RegimentState, members: Mob[]) {
+  const plan = reg.plan;
+  reg.plan = undefined;
+  if (!plan) return;
+  // Members it was moving drop the route it gave them.
+  for (const m of members) if (plan.ids.has(m.id)) m.path = [];
+}
+
+// From evaluateRegiment (not routed, not sheltering).
+export function planGroupTactic(reg: RegimentState, members: Mob[], at: BattleSense, contact: boolean) {
+  const plan = reg.plan;
+  if (plan && BY_ID.get(plan.id)!.check(plan, reg, members) === "done") {
+    tacticsEvent(reg.id, "tacticDone", plan.id);
+    endPlan(reg, members);
+  }
+  if (!contact) {
+    if (reg.plan?.id === "pitched") reg.plan = undefined;
+    return;
+  }
+  if (reg.peak < TACTIC_MIN_GROUP) return;
+  const cur = reg.plan;
+  const trigger = !cur || members.length <= cur.startCount * (1 - RE_PLAN_LOSSES) || !!reg.leaderLost !== cur.leaderLost ||
+    state.cycleTick - cur.since >= RE_PLAN_TICKS;
+  if (!trigger) return;
+  const pick = pickTactic(tacticView(reg, members, at, contact), TACTIC_LIBRARY);
+  if (cur && pick.id === cur.id) {
+    cur.since = state.cycleTick;
+    cur.startCount = members.length;
+    cur.leaderLost = !!reg.leaderLost;
+    return;
+  }
+  endPlan(reg, members);
+  const next: GroupPlan = { id: pick.id, since: state.cycleTick, startCount: members.length, leaderLost: !!reg.leaderLost, reason: pick.reason, ids: new Set() };
+  BY_ID.get(pick.id)!.start(next, reg, members, at);
+  reg.plan = next;
+  tacticsEvent(reg.id, "tactic", `${pick.id} (${pick.reason}; legal ${pick.legal.join(",")})`);
+}
+
+// From mobTactic, for a mob whose regiment runs a plan: "handled" it moved; null: ordinary behaviour.
+export function stepGroupTactic(reg: RegimentState, mob: Mob, dt: number): "handled" | null {
+  const plan = reg.plan;
+  if (!plan || !plan.ids.has(mob.id)) return null;
+  return BY_ID.get(plan.id)!.step(plan, reg, mob, dt);
+}

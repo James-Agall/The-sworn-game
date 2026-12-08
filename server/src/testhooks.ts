@@ -670,6 +670,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
       regiments: Array.from(regiments.values()).map((r) => ({
         id: r.id, morale: r.morale, routed: r.routed, raid: r.raid, sheltering: r.sheltering, ratio: Number.isFinite(r.ratio) ? r.ratio : null,
         flankIds: r.flankIds, homeX: r.homeX, homeY: r.homeY,
+        tactic: r.plan?.id ?? null, rallied: !!r.rallied, planIds: r.plan ? [...r.plan.ids] : [], rearGuard: r.plan?.rearGuard ? [...r.plan.rearGuard] : [], point: r.plan?.point ?? null,
       })),
       events: tacticsEvents,
       groups: Array.from(raidGroups.keys()),
