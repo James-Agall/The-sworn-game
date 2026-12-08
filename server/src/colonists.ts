@@ -67,6 +67,7 @@ import { bestHallOf, infirmaryBedNear, isDuskNow, isUsableBed, roomHappinessBonu
 import { ROOM_HALL_GATHER_CHANCE, ROOM_HALL_GATHER_RANGE_TILES, ROOM_INFIRMARY_SEEK_HP_FRAC, ROOM_INFIRMARY_SEEK_RANGE_TILES } from "@colony/shared/rooms";
 import { cancelZoneJob, hasZoneJob, homeAreaTileNear, updateZoneWorker } from "./zones.js";
 import { chooseWorkerFor, releaseVillagerForPost, skillSpeed, startPriorityShift, updateVillagerWork, workPriority } from "./work.js";
+import { dropRound, stationRemoved, tryJoinRound } from "./rounds.js";
 import { orchardFruitsNow, winterNow } from "./calendar.js";
 import { tavernCheerHappiness } from "./herolife.js";
 import { WINTER_COLD_HAPPINESS } from "@colony/shared/calendar";
@@ -339,6 +340,9 @@ export function staffPost(tx: number, ty: number, kind: ColonistKind, castleLeve
   // Creative mode fills every other post for free, but soldiers always come from training (a vacancy waits for "Train unit").
   if (state.legacyStaff || (state.creative && !isSoldierKind(kind)) || !isPersonKind(kind) || kind === "villager") return spawnColonistForPost(tx, ty, kind, castleLevel);
   const clan = clanIdAt(tx, ty);
+  // Rounds: a worker of the same field with room takes the station on before anyone new is taken on.
+  const covering = tryJoinRound(tx, ty, kind);
+  if (covering) return covering;
   // Phase 3: a soldier post is never staffed for free; it waits for "Train unit" (people.ts).
   // Modular building phase 4: the free villager with the best priority (then skill, then distance) for its work type.
   const v = isSoldierKind(kind) ? undefined : chooseWorkerFor(clan, tx, ty, kind);
@@ -356,6 +360,7 @@ export function staffPost(tx: number, ty: number, kind: ColonistKind, castleLeve
 // A person whose post is gone goes back to the village (a free villager at the nearest Town Center of its clan),
 // handing equipped gear back to the stock; with no Town Center left they leave.
 export function releaseToVillage(c: Colonist) {
+  dropRound(c);
   const tc = nearestTownCenter(c.x, c.y, townCentersOfClan(c.clan ?? 0));
   if (c.armourTier || c.weaponTier) {
     withClan(clanById(c.clan ?? 0), () => {
@@ -736,10 +741,13 @@ export function spawnColonistForPost(
 }
 
 export function queueRespawn(c: Colonist) {
+  // Rounds: the other stations they looked after need someone too.
+  if (!c.callUp) dropRound(c);
   // Village life: a dead villager leaves no vacancy; a dead worker / soldier leaves one (filled by another person).
   if (c.kind === "villager") return;
   // Phase 4: a levied civilian killed in the fight leaves its old job open (none if it was a free villager).
   if (c.callUp) {
+    dropRound(c, c.callUp);
     if (c.callUp.kind !== "villager") respawnQueue.push({ tx: c.callUp.postX, ty: c.callUp.postY, kind: c.callUp.kind, ticksRemaining: 0, ...(c.clan ? { clan: c.clan } : {}) });
     return;
   }
@@ -751,7 +759,9 @@ export function queueRespawn(c: Colonist) {
 }
 
 export function removeColonistForPost(tx: number, ty: number) {
+  const movedOn = stationRemoved(tx, ty);
   for (const [id, c] of colonists) {
+    if (movedOn.has(id)) continue;
     // Heroes never despawn: a lost Keep leaves them posted at its tile (they respawn there too).
     if (c.postX === tx && c.postY === ty && c.kind !== "hero") {
       // Village life: its people go back to the village (a villager posted at this Town Center stays put).
@@ -906,6 +916,10 @@ export function processRespawnQueue() {
     }
     // Village life: a vacancy is filled by a free villager of its clan (checked once a second), never respawned.
     if (state.cycleTick % VACANCY_FILL_INTERVAL_TICKS !== 0) continue;
+    if (tryJoinRound(req.tx, req.ty, req.kind)) {
+      respawnQueue.splice(i, 1);
+      continue;
+    }
     // Phase 3: soldier posts are filled by training only (people.ts), not by a passing villager.
     const free = state.legacyStaff || (state.creative && !isSoldierKind(req.kind));
     if (!free && isSoldierKind(req.kind)) continue;
@@ -1023,6 +1037,8 @@ export function applyDailyFoodConsumption() {
 }
 
 export function desertColonist(c: Colonist) {
+  // Rounds: a levied worker who deserts leaves their other stations open.
+  if (c.callUp) dropRound(c, c.callUp);
   releaseResourceReservation(c);
   const mob: Mob = {
     id: randomUUID(),

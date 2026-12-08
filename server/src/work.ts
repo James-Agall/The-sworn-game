@@ -17,6 +17,7 @@
 //    and stays until Unassign (unassignWorker: back to the village, not refilled onto that post by priorities for
 //    WORK_UNASSIGN_HOLD_TICKS) or its work type is set off. Sleep, meals and shelter are unchanged.
 // Runtime job state is not saved (a load re-decides); priorities and the mode are.
+import { giveUpStation, roundOf, roundRoleLabel } from "./rounds.js";
 import { mealWorkMult } from "./cooking.js";
 import { noteJobTaken, personCard } from "./village.js";
 import { coldWorkMult, personWinterInfo } from "./winter.js";
@@ -356,6 +357,8 @@ export function workRoleLabel(c: Colonist): string {
   if (c.callUp) return "Levied (militia)";
   if (c.training) return "In training";
   if (c.kind === "villager") return "Free villager";
+  const round = roundRoleLabel(c);
+  if (round) return `${round}${c.person?.pinned ? " (assigned)" : ""}`;
   const prof = PROGRESSION.stations[inBounds(c.postX, c.postY) ? (state.tiles[tileIndex(c.postX, c.postY)] as TileType) : TileType.Empty];
   const what = c.kind === "builder" ? "Builder" : prof ? PROFESSION_LABEL[prof] : c.kind;
   return `${what} at ${postLabel(c)}${c.person?.pinned ? " (assigned)" : ""}`;
@@ -469,10 +472,10 @@ export function handleWorkMode(player: Player, manual: unknown) {
 
 // ---- gap closure G3: hand-assigned posts ----
 // Runtime: people sent back with Unassign, kept off that post by the priorities until `until`.
-const heldOff = new Map<string, { tx: number; ty: number; until: number }>();
+const heldOff = new Map<string, { posts: Set<string>; until: number }>();
 function heldOffPost(id: string, tx: number, ty: number): boolean {
   const h = heldOff.get(id);
-  return !!h && h.tx === tx && h.ty === ty && h.until > state.cycleTick;
+  return !!h && h.posts.has(`${tx},${ty}`) && h.until > state.cycleTick;
 }
 
 interface PostSlots {
@@ -506,7 +509,7 @@ function clanPosts(clan: number, only?: { tx: number; ty: number }): Map<string,
   }
   for (const c of colonists.values()) {
     if ((c.clan ?? 0) !== clan || !isPostWorker(c)) continue;
-    slot(c.postX, c.postY, c.kind)?.workers.push(c);
+    for (const s of roundOf(c)) slot(s.x, s.y, s.k)?.workers.push(c);
   }
   return out;
 }
@@ -560,7 +563,9 @@ export function assignWorkerTo(clan: number, id: string, tx: number, ty: number)
     if (!bump) return `No free slot at ${postName(p)}: every worker there is assigned by hand`;
     // Village people: a job taken from someone makes rivals of the two.
     noteJobTaken(bump.id, v.id);
-    leavePost(bump, `gives the post at ${postName(p)} to ${name}`);
+    // Rounds: someone with other stations only gives this one up.
+    if (giveUpStation(bump, tx, ty)) respawnQueue.push({ tx, ty, kind: p.kind, ticksRemaining: 0, ...(clan ? { clan } : {}) });
+    else leavePost(bump, `gives the post at ${postName(p)} to ${name}`);
   }
   const qi = respawnQueue.findIndex((q) => !q.hero && q.tx === tx && q.ty === ty && q.kind === p.kind);
   if (qi < 0) return `No free slot at ${postName(p)}`;
@@ -582,7 +587,7 @@ export function unassignWorker(clan: number, id: string): string {
   const c = colonists.get(id);
   if (!c || (c.clan ?? 0) !== clan || !c.person) return "Not one of your people";
   if (!isPostWorker(c) || !assignedWorkType(c)) return `${c.person.name} has no post to leave`;
-  heldOff.set(c.id, { tx: c.postX, ty: c.postY, until: state.cycleTick + WORK_UNASSIGN_HOLD_TICKS });
+  heldOff.set(c.id, { posts: new Set(roundOf(c).map((q) => `${q.x},${q.y}`)), until: state.cycleTick + WORK_UNASSIGN_HOLD_TICKS });
   leavePost(c, `unassigned from ${postLabel(c)}`);
   return "";
 }

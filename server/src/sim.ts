@@ -65,6 +65,7 @@ import { updateRooms } from "./structures.js";
 import { updateZones } from "./zones.js";
 import { updateCalendar } from "./calendar.js";
 import { updateWorkAssignments } from "./work.js";
+import { roundsDawn, updateRounds } from "./rounds.js";
 import { heroSpeedMult, spawnSoloScout, updateHeroLife } from "./herolife.js";
 import { stepInteriorMovement, tryEnterAtDoor, updateInteriors } from "./interiors.js";
 import { minesDawn, updateMines } from "./mines.js";
@@ -102,6 +103,7 @@ export function stepSimulation() {
     });
     // Village life phase 2: homes, births, immigrants.
     peopleDawn();
+    roundsDawn();
     // Village people: opinion drift, leaving, new requests.
     villageDawn();
     // Holding court: reputation fades, old moods and deaths are forgotten.
@@ -323,6 +325,7 @@ export function stepSimulation() {
     updateWorkerXp();
     // Modular building phase 4: posts whose work type is off are left; priority-placed workers move to better jobs.
     updateWorkAssignments();
+    updateRounds();
     updateProspecting();
     updatePrisonerWalkUp();
   }

@@ -1,6 +1,8 @@
 // Progression tree (docs/colony2d/PLAN-progression-tree.md; ROADMAP "Progression tree — landed"): the server side
 // of shared/src/progression.ts. Clan items (per quality grade), the sticky unlocked set, placement / upgrade
 // gates, hand crafting, the `progression` snapshot and old-save grandfathering.
+import { houseHasChores, isAnimalHouseTile } from "./animals.js";
+import { roundInfoLines } from "./rounds.js";
 import {KEEPER_XP_PER_SECOND} from '@colony/shared/animals';
 import {keeperHasAnimals} from './animals.js';
 import { mealWorkMult } from "./cooking.js";
@@ -170,11 +172,12 @@ export function progressionInfo(tx: number, ty: number, t: TileType): string[] |
       lines.push(`${c.person!.name}: ${PROFESSION_LABEL[prof]} L${levelForXp(xp)} (${xp} XP${toNext === null ? ", master" : `, ${toNext} to next`})`);
     }
     const tier = Math.min(level, workerLevelAt(tx, ty));
+    lines.push(...roundInfoLines(tx, ty));
     for (const c of workers) {
-      const job = stationJobs.get(c.id);
+      const job = c.postX === tx && c.postY === ty ? stationJobs.get(c.id) : undefined;
       if (job) lines.push(`Making: ${PROGRESSION.items[job.recipe.output].label} (${Math.round(100 * (1 - job.left / job.total))}%)`);
     }
-    if (workers.length > 0 && stationRecipes(t).length > 0 && ![...workers].some((c) => stationJobs.has(c.id))) lines.push(`${CRAFT_RECIPES[t] ? CRAFT_MEANWHILE[CRAFT_RECIPES[t]!.output] ?? "Meanwhile" : "Idle"}: ${stationIdleReason(t, level)}`);
+    if (workers.length > 0 && stationRecipes(t).length > 0 && ![...workers].some((c) => c.postX === tx && c.postY === ty && stationJobs.has(c.id))) lines.push(`${CRAFT_RECIPES[t] ? CRAFT_MEANWHILE[CRAFT_RECIPES[t]!.output] ?? "Meanwhile" : "Idle"}: ${stationIdleReason(t, level)}`);
     if (t === TileType.IronMinePost || t === TileType.RockMinePost) lines.push(depositLine(tx, ty));
     const tool=missingTradeTool(t);if(tool)lines.push("Waiting for "+PROGRESSION.items[tool].label);
     if(t===TileType.CarpentersShop) lines.push("Level 2: one in five batches saves one wood.");
@@ -193,7 +196,8 @@ export function progressionInfo(tx: number, ty: number, t: TileType): string[] |
 // ---- workers (phase 2): XP per profession, levels, the tier a station works at ----
 function workersAt(tx: number, ty: number): Colonist[] {
   const out: Colonist[] = [];
-  for (const c of colonists.values()) if (c.postX === tx && c.postY === ty && c.person && !c.training && !c.callUp) out.push(c);
+  // Rounds: a worker covering this station from another one counts as its worker.
+  for (const c of colonists.values()) if ((c.postX === tx && c.postY === ty || c.person?.round?.some((s) => s.x === tx && s.y === ty)) && c.person && !c.training && !c.callUp) out.push(c);
   return out;
 }
 
@@ -207,10 +211,16 @@ export function workerLevel(c: Colonist): number {
   return prof ? levelForXp(c.person?.xp?.[prof] ?? 0) : 1;
 }
 
+// This person's level in the trade of the station type `t` (rounds: not necessarily their current post).
+export function workerLevelFor(c: Colonist, t: TileType): number {
+  const prof = PROGRESSION.stations[t];
+  return prof ? levelForXp(c.person?.xp?.[prof] ?? 0) : 1;
+}
+
 // The best level among the station's workers (0: nobody posted).
 export function workerLevelAt(tx: number, ty: number): number {
   let best = 0;
-  for (const c of workersAt(tx, ty)) best = Math.max(best, workerLevel(c));
+  for (const c of workersAt(tx, ty)) best = Math.max(best, workerLevelFor(c, state.tiles[tileIndex(tx, ty)] as TileType));
   return best;
 }
 
@@ -309,6 +319,40 @@ export function stationIdleReason(t: TileType, level = 1): string {
     return short.length > 0 ? `${name}: short of ${short.join(", ")}` : `${name}: ready`;
   });
   return parts.join("; ");
+}
+
+export const hasStationJob = (id: string) => stationJobs.has(id);
+// Rounds: an unfinished batch is abandoned and its materials go back into store.
+export function dropStationJob(id: string) {
+  const job = stationJobs.get(id);
+  if (!job) return;
+  stationJobs.delete(id);
+  if (!state.creative) for (const [k, n] of Object.entries(job.recipe.stock ?? {})) state.stock[k as ResourceKey] += n ?? 0;
+  for (const [item, n] of Object.entries(job.recipe.items ?? {}) as [ItemId, number][]) produceItem(item, n, 1);
+}
+// Rounds: what a station has waiting for a worker of `level`. `outputs` are what it could make now; `missing` are
+// the items its blocked recipes are short of. Felling and open pasture always have work; an animal house only with chores waiting.
+export function stationDemand(x: number, y: number, level: number): { kind: "none" | "work" | "make" | "keep"; outputs?: string[]; missing?: string[] } {
+  const t = state.tiles[tileIndex(x, y)] as TileType;
+  if (missingTradeTool(t)) return { kind: "none" };
+  const recipes = stationRecipes(t);
+  if (recipes.length === 0) return { kind: isAnimalHouseTile(t) && !houseHasChores(x, y) ? "none" : "work" };
+  const orders = state.progress.orders?.[x + "," + y] ?? [];
+  const allowed = recipes.filter((r) => (r.workerLevel ?? 1) <= level && (r.stationLevel ?? 1) <= getBuildingLevel(x, y));
+  const wanted = (id: string) => {
+    const o = orders.find((q) => q.recipeId === id);
+    if (!o || o.mode === "auto") return "work" as const;
+    const r = recipes.find((q) => q.id === id)!;
+    return o.mode === "make" ? (o.amount > 0 ? "make" as const : null) : itemCount(r.output) < o.amount ? "keep" as const : null;
+  };
+  const missing = allowed.filter((r) => wanted(r.id) && !recipeReady(r)).flatMap((r) => Object.keys(r.items ?? {}));
+  const ready = allowed.filter((r) => wanted(r.id) && recipeReady(r));
+  // The older craft (tools, clothes, luxuries) fills the gaps, when it has its materials and room in store.
+  const old = CRAFT_RECIPES[t];
+  const oldReady = !!old && Object.entries(old.inputs).every(([k, n]) => state.stock[k as ResourceKey] >= (n ?? 0)) && (old.stockCap === undefined || state.stock[old.output] < old.stockCap);
+  if (!ready.length) return { kind: oldReady ? "work" : "none", missing };
+  const kinds = ready.map((r) => wanted(r.id));
+  return { kind: kinds.includes("make") ? "make" : kinds.includes("keep") ? "keep" : "work", outputs: ready.map((r) => r.output), missing };
 }
 
 // Called by updateArtisan; false when the post is not a tree station (the old CRAFT_RECIPES path runs).

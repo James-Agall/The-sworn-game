@@ -738,6 +738,13 @@ const keeperWork = new Map<string, number>();
 export function isAnimalHouseTile(t: TileType): boolean {
   return houseKindOfTile(t) !== undefined;
 }
+// Rounds: chore progress does not travel to the next house.
+export const clearKeeperWork = (id: string) => { keeperWork.delete(id); };
+// Rounds: whether the house at (x, y) has anything for a keeper to do.
+export function houseHasChores(x: number, y: number): boolean {
+  const h = houseAt(x, y);
+  return !!h && choresIn(h).length > 0;
+}
 export function updateAnimalKeeper(c: Colonist) {
   const h = houseAt(c.postX, c.postY);
   if (!h || choresIn(h).length === 0) {

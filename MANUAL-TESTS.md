@@ -2011,3 +2011,13 @@ Q12. Accept a truce delivery or sweetheart protection request. Complete it and i
 - [ ] Ask a villager who dislikes you for help, then one who likes you: the answers differ.
 - [ ] With Ollama on, type to a villager after helping them and ask "Do you remember what I did for you?".
 - [ ] Optional: start the server with SWORN_STRATEGY_DEBUG=1 and open the game with ?strategyDebug=1.
+
+## Work rounds (2026-12-08)
+
+1. With one charcoal burner worker, build a Bloomery then a Blacksmith nearby: no new person is taken; the same
+   worker's name shows on all three station panels.
+2. Watch them for a day: they finish a batch, then walk to the station with the most needed work.
+3. Queue "Make 5" at the Blacksmith: they go there once they have spent a short while where they are.
+4. Keep every station busy for two days: a notice says they cannot keep up; the journal offers a helper.
+5. Demolish the station they stand at: they walk to another of their stations.
+6. Save and load: the round is still there.

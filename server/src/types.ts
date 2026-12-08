@@ -102,7 +102,19 @@ export interface TileCoord {
 // Village life phase 1: the person behind a colony unit. Born = cycleTick of birth (adults from before the
 // game get a negative one); home = the house / Town Center / Keep tile they sleep in (-1 = none yet);
 // parents = colonist ids. Missing on non-people (heroes, engines, wagons, levies, clergy, summons).
+// One station on a worker's round (server/src/rounds.ts); `left` keeps part-done timed work, `seen` the last visit.
+export interface RoundStop { x: number; y: number; k: import("@colony/shared/protocol").ColonistKind; seen: number; left?: number }
 export interface Person {
+  // Rounds: the stations covered (including the current post), when they arrived, kept-to-one-station, and the
+  // day's workload tallies with how many days running they were swamped / quiet.
+  round?: RoundStop[];
+  since?: number;
+  solo?: boolean;
+  samples?: number;
+  pressed?: number;
+  slack?: number;
+  swamped?: number;
+  quiet?: number;
   llmTalk?:TalkMemory;
   // NPC talk v2: stable personality (llm/persona.ts), created lazily on first typed talk; missing on old saves.
   persona?:Persona;
