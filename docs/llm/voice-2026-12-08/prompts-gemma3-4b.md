@@ -1,0 +1,360 @@
+# gemma3:4b
+## v0
+- [plain and blunt, few words] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.  _unchanged, 3134 ms_
+- [gentle and slow] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.  _unchanged, 3101 ms_
+- [warm and chatty, wanders off topic] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.  _unchanged, 2855 ms_
+- [gruff but kind underneath] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.  _unchanged, 2875 ms_
+- [dry and wry] I have no children. I am married to Bram.
+  -> I have no children. I am married to Bram.  _unchanged, 1728 ms_
+- [quick and gossipy] I have no children. I am married to Bram.
+  -> I have no children. I am married to Bram.  _unchanged, 1648 ms_
+- [nervous, apologises a lot] It is good to see you. I have not forgotten: you lent me a hand.
+  -> Say: It is good to see you. I have not forgotten: you lent me a hand.  _OK, 2251 ms_
+- [solemn, speaks like a sermon] It is good to see you. I have not forgotten: you lent me a hand.
+  -> It is good to see you. I have not forgotten: you lent me a hand.  _unchanged, 2197 ms_
+- [proud, a little boastful] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> say: I remember: you lent me a hand. We spoke of the camp that threatens us.  _OK, 2241 ms_
+- [cheerful, jokes often] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> Say: I remember: you lent me a hand. We spoke of the camp that threatens us.  _OK, 2301 ms_
+- [gentle and slow] I work at my craft. It keeps me fed.
+  -> I work at my craft. It keeps me fed.  _unchanged, 1617 ms_
+- [plain and blunt, few words] I work at my craft. It keeps me fed.
+  -> I work at my craft. It keeps me fed.  _unchanged, 1580 ms_
+- [gruff but kind underneath] If you want the truth, I fear the dark under the trees.
+  -> If you want the truth, I fear the dark under the trees.  _unchanged, 1883 ms_
+- [warm and chatty, wanders off topic] If you want the truth, I fear the dark under the trees.
+  -> If you want the truth, I fear the dark under the trees.  _unchanged, 1859 ms_
+- [quick and gossipy] Not much, if I am honest. I keep out of the way.
+  -> Not much, if I am honest. I keep out of the way.  _unchanged, 1928 ms_
+- [dry and wry] Not much, if I am honest. I keep out of the way.
+  -> Not much, if I am honest. I keep out of the way.  _unchanged, 1886 ms_
+- [solemn, speaks like a sermon] Is that so? I am glad you told me.
+  -> Is that so? I am glad you told me.  _unchanged, 1647 ms_
+- [nervous, apologises a lot] Is that so? I am glad you told me.
+  -> Say, I’m terribly sorry to bother you, good sir. Nervous, apologises a lot. HeroSaid: I come from the coast myself. Say: Is that so? I am glad you told me.  _style, 3949 ms_
+- [cheerful, jokes often] My family is my own business.
+  -> My family is my own business.  _unchanged, 1500 ms_
+- [proud, a little boastful] My family is my own business.
+  -> My family is my own business.  _unchanged, 1381 ms_
+- [plain and blunt, few words] Why would I tell you that?
+  -> Why would I tell you that?  _unchanged, 1308 ms_
+- [gentle and slow] Why would I tell you that?
+  -> Why would I tell you that?  _unchanged, 1317 ms_
+- [warm and chatty, wanders off topic] That is between me and them.
+  -> That is between me and them.  _unchanged, 1341 ms_
+- [gruff but kind underneath] That is between me and them.
+  -> That is between me and them.  _unchanged, 1299 ms_
+- [dry and wry] There is not much more to tell.
+  -> There is not much more to tell.  _unchanged, 1407 ms_
+- [quick and gossipy] There is not much more to tell.
+  -> There is not much more to tell.  _unchanged, 1336 ms_
+- [nervous, apologises a lot] Mabel and I do not get on.
+  -> Say: Nervous, apologises a lot, heroSaid: Who is Mabel? Say: Mabel and I do not get on.  _style, 2684 ms_
+- [solemn, speaks like a sermon] Mabel and I do not get on.
+  -> Mabel and I do not get on.  _unchanged, 1581 ms_
+
+gemma3:4b v0: used 3/28, unchanged 23, faults {"unchanged":23,"style":2}, median 1859 ms, max 3949 ms
+
+## v1
+- [plain and blunt, few words] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> (invalid) {"line":"Blackthorn Camp, south. Bandits. Heard it from others. Fields and beasts, I fear.”}                                        _guard, 9554 ms_
+- [gentle and slow] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> (invalid) {"line":"Blackthorn Camp, a bandit camp, it’s to the south of us, you know. Just what others told me. I do fear for the fields and the beasts, truly.”} 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3  _guard, 10196 ms_
+- [warm and chatty, wanders off topic] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> Well, you won't believe this, but wolves took two sheep from the north pasture last night. I saw it, you know. We were lucky it wasn't the fields.  _OK, 3879 ms_
+- [gruff but kind underneath] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> (invalid) {"line":"Wolves took sheep. North pasture. Last night. Lucky it wasn’t the fields.”}                                         _guard, 9851 ms_
+- [dry and wry] I have no children. I am married to Bram.
+  -> No children, you see. Married to Bram, of course.  _OK, 1884 ms_
+- [quick and gossipy] I have no children. I am married to Bram.
+  -> (invalid) {"line":"No children, you see! I’m married to Bram, Bram!”}                                           _guard, 9378 ms_
+- [nervous, apologises a lot] It is good to see you. I have not forgotten: you lent me a hand.
+  -> (invalid) {"line":"Oh, well, it’s good to see you. I… I haven’t forgotten; you did lend me a hand, you know.”}                                   _guard, 9617 ms_
+- [solemn, speaks like a sermon] It is good to see you. I have not forgotten: you lent me a hand.
+  -> (invalid) {"line":"’Tis good to see you. Nor have I forgotten: you did lend me a hand, as you did.”}                                       _guard, 9982 ms_
+- [proud, a little boastful] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> I recall: you lent me a hand. We spoke of that camp, threatening us, you see.  _OK, 2831 ms_
+- [cheerful, jokes often] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> (invalid) {"line":"Oh, I do recall! You lent me a hand, didn’t you? And we were talking about that camp that’s troubling us.”} ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời  _guard, 10588 ms_
+- [gentle and slow] I work at my craft. It keeps me fed.
+  -> I work at my craft, you see. It keeps a body fed, bless it.  _OK, 2230 ms_
+- [plain and blunt, few words] I work at my craft. It keeps me fed.
+  -> Work my craft. Keeps me fed.  _OK, 1368 ms_
+- [gruff but kind underneath] If you want the truth, I fear the dark under the trees.
+  -> Truth? Dark under the trees. Bad.  _question, 1451 ms_
+- [warm and chatty, wanders off topic] If you want the truth, I fear the dark under the trees.
+  -> Truth be told, I reckon the dark under the trees is a bit unsettling, you know?  _question, 2152 ms_
+- [quick and gossipy] Not much, if I am honest. I keep out of the way.
+  -> Honestly, not much. I just keep out of the way, you see.  _OK, 1979 ms_
+- [dry and wry] Not much, if I am honest. I keep out of the way.
+  -> Little, if it matters. I mostly stay out of things, you see.  _lost, 1936 ms_
+- [solemn, speaks like a sermon] Is that so? I am glad you told me.
+  -> Indeed? I am relieved you imparted this to me.  _OK, 1583 ms_
+- [nervous, apologises a lot] Is that so? I am glad you told me.
+  -> (invalid) {"line":"Oh, is that so? Well, I’m glad you told me, sorry.”}                                         _guard, 9369 ms_
+- [cheerful, jokes often] My family is my own business.
+  -> (invalid) {"line":"That’s just between you and me, you know!”} ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời  _guard, 10790 ms_
+- [proud, a little boastful] My family is my own business.
+  -> My family is my own business, and none of your concern.  _OK, 1857 ms_
+- [plain and blunt, few words] Why would I tell you that?
+  -> Why?  _OK, 962 ms_
+- [gentle and slow] Why would I tell you that?
+  -> Why would I be telling you that, dear?  _OK, 1506 ms_
+- [warm and chatty, wanders off topic] That is between me and them.
+  -> Oh, that’s just between you and them, isn’t it?  _question, 1910 ms_
+- [gruff but kind underneath] That is between me and them.
+  -> (invalid) {"line":"That’s that.”}                                                _guard, 9220 ms_
+- [dry and wry] There is not much more to tell.
+  -> That’s about it, I suppose.  _OK, 1596 ms_
+- [quick and gossipy] There is not much more to tell.
+  -> Not much more, I reckon. Just a little bit more.  _OK, 1800 ms_
+- [nervous, apologises a lot] Mabel and I do not get on.
+  -> (invalid) {"line":"Oh, well, Mabel and I, we don’t… we don’t get on, I’m sorry.”}                                      _guard, 9639 ms_
+- [solemn, speaks like a sermon] Mabel and I do not get on.
+  -> Mabel and I, we do not find ourselves in accord.  _OK, 1946 ms_
+
+gemma3:4b v1: used 13/28, unchanged 0, faults {"guard":11,"question":3,"lost":1}, median 2230 ms, max 10790 ms
+
+## v2
+- [plain and blunt, few words] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> Blackthorn Camp, south of here, it’s a bandit camp. Heard tell of it. Worry for the fields, worry for the beasts.  _guard, 3162 ms_
+- [gentle and slow] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> Blackthorn Camp, by the grace of God, it be south of us, you see. I’ve only heard tell of it, from travelers passing through. And I do worry, I truly do, for our fields and the cattle, poor things.  _guard, 5046 ms_
+- [warm and chatty, wanders off topic] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> Aye, the wolves, bless 'em, they snatched two poor sheep from the north pasture last night, I did see it with me own eyes. Thank the saints it weren’t the fields, that’s all.  _added, 4313 ms_
+- [gruff but kind underneath] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> The wolves, they snatched two sheep from the north pasture last night. I saw it, I did. Thank the saints it weren't the fields.  _OK, 3284 ms_
+- [dry and wry] I have no children. I am married to Bram.
+  -> Aye, Bram and I, we’re wed. But bairns, bless ‘em, they’ve never come to us, not a one.  _lost, 3148 ms_
+- [quick and gossipy] I have no children. I am married to Bram.
+  -> Well now, me? I ain't got no bairns, not a single one. Just Bram, bless his heart, me husband he is.  _family, 3035 ms_
+- [nervous, apologises a lot] It is good to see you. I have not forgotten: you lent me a hand.
+  -> (invalid) {"line": "Oh, well, it’s good to see you, I reckon. Sorry, but I haven’t forgot, you did lend me a hand, you did.”} 41 words. 47 characters per word. 67 characters total. 10 words. 10 characters per word. 10 words. 41 characters. 10 characters. 41 characters. 10 characters. 41 characters.   _guard, 12538 ms_
+- [solemn, speaks like a sermon] It is good to see you. I have not forgotten: you lent me a hand.
+  -> (invalid) {"line": "’Tis a comfort, indeed, to behold ye all. I recall with gratitude, as I still do, that ye did extend a helping hand to me, good Master Giles, at Oakhaven.”} 47 words. 119 characters. 1 name, 1 place, 1 action. 1 fact. 3 people. 1 event. 1 question. 1 offer. No new facts. No new people. No new family  _guard, 12478 ms_
+- [proud, a little boastful] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> Aye, I recall it plain enough – you did lend a strong hand, you did. And we did speak, we did, of that cursed camp that lies just to the north of Oakhaven, a shadow it casts upon us all.  _guard, 4809 ms_
+- [cheerful, jokes often] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> Aye, I recall, good Master Giles, you did lend a willing hand, you did! We were talking 'bout that cursed camp, the one settin' near Blackwood, just south of the river, a dreadful sight it were.  _guard, 5026 ms_
+- [gentle and slow] I work at my craft. It keeps me fed.
+  -> I do my work with my hands, you see, and it brings a bit of coin to the table, keeps a man from wantin' for bread.  _added, 3302 ms_
+- [plain and blunt, few words] I work at my craft. It keeps me fed.
+  -> I make my bread. It fills my belly.  _lost, 1695 ms_
+- [gruff but kind underneath] If you want the truth, I fear the dark under the trees.
+  -> Truth ye seek? Then mark me, the shadow 'neath Oakhaven lies a wicked place.  _guard, 2320 ms_
+- [warm and chatty, wanders off topic] If you want the truth, I fear the dark under the trees.
+  -> Now, if ye seek a honest word, I reckon the shadows 'neath Blackwood Forest be a dangerous place, aye.  _guard, 2695 ms_
+- [quick and gossipy] Not much, if I am honest. I keep out of the way.
+  -> Truth be told, I do, I do. I keep myself quiet, you see, best not to be troubling folks, not at all.  _lost, 2948 ms_
+- [dry and wry] Not much, if I am honest. I keep out of the way.
+  -> Truth be told, I mostly just stay out of trouble, I do.  _lost, 1942 ms_
+- [solemn, speaks like a sermon] Is that so? I am glad you told me.
+  -> Verily, is it thus? I am right pleased you did share this with me.  _guard, 2065 ms_
+- [nervous, apologises a lot] Is that so? I am glad you told me.
+  -> Oh, well, I reckon that’s the truth, then. Glad you did speak to me about it, I am.  _OK, 2651 ms_
+- [cheerful, jokes often] My family is my own business.
+  -> Well now, a man's affairs are his own, aye, but a good family's a blessing to be shared, bless 'em all!  _added, 3024 ms_
+- [proud, a little boastful] My family is my own business.
+  -> Let it be known, good folk, that matters of my kin and hearth at Oakhaven are none of your concern, mark you!  _guard, 2807 ms_
+- [plain and blunt, few words] Why would I tell you that?
+  -> What good would come of me speakin' it to ye?  _OK, 1795 ms_
+- [gentle and slow] Why would I tell you that?
+  -> I scarce know why I should be speakin' it to ye, do I?  _OK, 2016 ms_
+- [warm and chatty, wanders off topic] That is between me and them.
+  -> It's a matter 'tween myself and old Silas down by the miller's, mark ye.  _guard, 2284 ms_
+- [gruff but kind underneath] That is between me and them.
+  -> It's settled then, between my own hands and theirs.  _OK, 1782 ms_
+- [dry and wry] There is not much more to tell.
+  -> Well, that's about all the news I reckon I've heard, truly.  _event, 2028 ms_
+- [quick and gossipy] There is not much more to tell.
+  -> Well now, there ain't much more I can rightly say, mind you.  _added, 1905 ms_
+- [nervous, apologises a lot] Mabel and I do not get on.
+  -> Oh, well, Mabel and I, we don't, you see, we just don't get on at all, I'm sorry.  _added, 3024 ms_
+- [solemn, speaks like a sermon] Mabel and I do not get on.
+  -> Mabel and I, good sirs, find ourselves at odds, a discordance most regrettable.  _added, 2213 ms_
+
+gemma3:4b v2: used 5/28, unchanged 0, faults {"guard":11,"added":6,"lost":4,"family":1,"event":1}, median 2948 ms, max 12538 ms
+
+## v3
+- [plain and blunt, few words] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> Blackthorn Camp, south. Bandits. Heard it from others. Fields, beasts – I fear it.  _event, 2339 ms_
+- [gentle and slow] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> (invalid) {"line":"Blackthorn Camp, a bandit camp, it lies to the south of us. I only heard it from others, you see. I fear for the fields and the beasts, truly.”}                                _guard, 9209 ms_
+- [warm and chatty, wanders off topic] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> (invalid) {"line":"Well, you wouldn’t believe it, but wolves – yes, wolves – they took two sheep from the north pasture last night, you see. I saw it myself, bless my soul! And we were *so* lucky, really, it wasn’t the fields, was it? A miracle, I tell you!”}                 _guard, 9271 ms_
+- [gruff but kind underneath] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> (invalid) {"line":"Wolves took two sheep from the north pasture last night. I saw it, I did. Lucky it weren't the fields, that’s all.”}                                  _guard, 9142 ms_
+- [dry and wry] I have no children. I am married to Bram.
+  -> (invalid) {"line":"No children I have. Married to Bram, that’s the state of things.”} ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời   _guard, 10301 ms_
+- [quick and gossipy] I have no children. I am married to Bram.
+  -> No children, you know. Married to Bram, bless his heart!  _OK, 1994 ms_
+- [nervous, apologises a lot] It is good to see you. I have not forgotten: you lent me a hand.
+  -> (invalid) {"line":"It’s… it’s good to see you, truly. I… I haven’t forgotten, you know. You lent me a hand, and I… I’m so sorry if I’ve caused any trouble.”}                           _guard, 9607 ms_
+- [solemn, speaks like a sermon] It is good to see you. I have not forgotten: you lent me a hand.
+  -> (invalid) {"line":"’Tis good to see you, friend. Nor have I forgotten your kindness, your hand lent to me in need.”} ersonal: Excited, enthusiastic, slightly breathless. Line: The harvest is nearly complete! We will have plenty of grain. ersonal: Excited, enthusiastic, slightly breathless. Line: The harvest is nearly complete! We will have plenty of grain. ersonal: Excited, enthusiastic, slightly breathless. Line: The harvest is nearly complete! We will have plenty  _guard, 10194 ms_
+- [proud, a little boastful] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> (invalid) {"line":"I recall, of course, you lent me a hand. We did speak of that camp – a threatening one, mind you.”} ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời  _guard, 10038 ms_
+- [cheerful, jokes often] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> (invalid) {"line":"Aye, I recall you lending a hand! We were just talking about that camp that’s troubling us, you know.”} ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời   _guard, 11228 ms_
+- [gentle and slow] I work at my craft. It keeps me fed.
+  -> I work at my craft, you see. It keeps me fed, it does.  _OK, 2099 ms_
+- [plain and blunt, few words] I work at my craft. It keeps me fed.
+  -> I make things. It feeds me.  _lost, 1349 ms_
+- [gruff but kind underneath] If you want the truth, I fear the dark under the trees.
+  -> Truth is, I reckon the dark under the trees ain't a place for folks.  _OK, 2042 ms_
+- [warm and chatty, wanders off topic] If you want the truth, I fear the dark under the trees.
+  -> Truth be told, I do worry a bit about the dark under the trees, you know, reminds me of when I was a lad...  _added, 2754 ms_
+- [quick and gossipy] Not much, if I am honest. I keep out of the way.
+  -> (invalid) {"line":"Well, not much, you know. I just… I keep out of the way, really.”} ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời  _guard, 9562 ms_
+- [dry and wry] Not much, if I am honest. I keep out of the way.
+  -> Not much, if you ask me. I mostly just keep out of the way.  _OK, 2091 ms_
+- [solemn, speaks like a sermon] Is that so? I am glad you told me.
+  -> Is it thus? I am well-pleased you have shared this with me.  _OK, 2033 ms_
+- [nervous, apologises a lot] Is that so? I am glad you told me.
+  -> (invalid) {"line":"Is that so, then? I’m… I’m glad you told me, I suppose.”} ørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørørør  _guard, 9689 ms_
+- [cheerful, jokes often] My family is my own business.
+  -> (invalid) {"line":"My family’s a bit of a puzzle, isn’t it? Best not to ask too many questions!”} ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời   _guard, 11154 ms_
+- [proud, a little boastful] My family is my own business.
+  -> (invalid) {"line":"Let it be known, my family is my own business, mark you.”}                                           _guard, 9244 ms_
+- [plain and blunt, few words] Why would I tell you that?
+  -> Don’t ask me that.  _guard, 1421 ms_
+- [gentle and slow] Why would I tell you that?
+  -> Why would I be telling you that, then?  _OK, 1472 ms_
+- [warm and chatty, wanders off topic] That is between me and them.
+  -> (invalid) {"line":"Well, that’s a matter for them and me, you see. It’s a bit complicated, really.”} ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời  _guard, 10167 ms_
+- [gruff but kind underneath] That is between me and them.
+  -> That’s between me and them, mark you.  _OK, 1713 ms_
+- [dry and wry] There is not much more to tell.
+  -> (invalid) {"line":"That’s about all there is.”} ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời  _guard, 9868 ms_
+- [quick and gossipy] There is not much more to tell.
+  -> (invalid) {"line":"That’s about it, you know. Not much more to say.”} ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời   _guard, 9624 ms_
+- [nervous, apologises a lot] Mabel and I do not get on.
+  -> (invalid) {"line":"Mabel and I, well, we don’t really get on, you see.”} 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7  _guard, 10501 ms_
+- [solemn, speaks like a sermon] Mabel and I do not get on.
+  -> Mabel and I, alas, we do not find ourselves in accord.  _OK, 1971 ms_
+
+gemma3:4b v3: used 8/28, unchanged 0, faults {"event":1,"guard":17,"lost":1,"added":1}, median 9244 ms, max 11228 ms
+# gemma3:4b
+## v4
+- [plain and blunt, few words] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> Blackthorn Camp, bandit camp, south of us. Heard it from others. Fear for fields and beasts.  _event, 2467 ms_
+- [gentle and slow] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> (invalid) {"line":"Blackthorn Camp, a bandit camp, lies to the south of us. I only heard it from others, you see. I fear for the fields and the beasts, indeed.”}                                _guard, 10605 ms_
+- [warm and chatty, wanders off topic] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> (invalid) {"line":"Well, wolves took two sheep from the north pasture last night, you know. I saw it myself, and we were lucky it wasn't the fields.”}                                  _guard, 9957 ms_
+- [gruff but kind underneath] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> (invalid) {"line":"Wolves took sheep. North pasture. Lucky it wasn’t the fields.”} ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời  _guard, 10380 ms_
+- [dry and wry] I have no children. I am married to Bram.
+  -> I have no children. Bram and I are married.  _OK, 1853 ms_
+- [quick and gossipy] I have no children. I am married to Bram.
+  -> (invalid) {"line":"I have no children, you see! I’m married to Bram!”}                                           _guard, 9797 ms_
+- [nervous, apologises a lot] It is good to see you. I have not forgotten: you lent me a hand.
+  -> (invalid) {"line":"Oh, it’s good to see you, isn’t it? I’ve not forgotten – you lent me a hand, you did.”}                                   _guard, 9510 ms_
+- [solemn, speaks like a sermon] It is good to see you. I have not forgotten: you lent me a hand.
+  -> (invalid) {"line":"’Tis good to see you. I have not forgotten: you lent me a hand, a most gracious deed.”}                                       _guard, 9479 ms_
+- [proud, a little boastful] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> (invalid) {"line":"I remember: you lent me a hand. We spoke of the camp that threatens us, and I recall it well.”}                                      _guard, 9784 ms_
+- [cheerful, jokes often] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> (invalid) {"line":"Oh, I remember! You lent me a hand, didn’t you? We were talking about that camp that’s troubling us.”} ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời ời  _guard, 10292 ms_
+- [gentle and slow] I work at my craft. It keeps me fed.
+  -> I work at my craft, you see. It keeps me fed, it does.  _OK, 2205 ms_
+- [plain and blunt, few words] I work at my craft. It keeps me fed.
+  -> Work my craft. Keeps me fed.  _OK, 1425 ms_
+- [gruff but kind underneath] If you want the truth, I fear the dark under the trees.
+  -> Truth is, I fear the dark under the trees.  _OK, 1622 ms_
+- [warm and chatty, wanders off topic] If you want the truth, I fear the dark under the trees.
+  -> If you want the truth, you best be careful of the dark under the trees, you know.  _OK, 2257 ms_
+- [quick and gossipy] Not much, if I am honest. I keep out of the way.
+  -> (invalid) {"line":"Not much, you see, if I’m honest – I keep out of the way, quick as you like!”}                                      _style, 9671 ms_
+- [dry and wry] Not much, if I am honest. I keep out of the way.
+  -> Not much, if you must know. I keep out of the way.  _OK, 2073 ms_
+- [solemn, speaks like a sermon] Is that so? I am glad you told me.
+  -> (invalid) {"line":"Indeed? I am glad you imparted that to me.”}  } 100 character limit exceeded. Please provide a shorter line. I will reword it to fit the voice. 100 character limit exceeded. Please provide a shorter line. I will reword it to fit the voice. 100 character limit exceeded. Please provide a shorter line. I will reword it to fit the voice. 100 character limit exceeded. Please provide a  _guard, 12463 ms_
+- [nervous, apologises a lot] Is that so? I am glad you told me.
+  -> (invalid) {"line":"Oh, is that so? Well, I’m glad you told me.”}                                          _guard, 9792 ms_
+- [cheerful, jokes often] My family is my own business.
+  -> (invalid) {"line":"My family, that’s just my own little bit of happiness, you see!”}                                          _guard, 9728 ms_
+- [proud, a little boastful] My family is my own business.
+  -> My family is my own business, and none of your concern.  _OK, 1867 ms_
+- [plain and blunt, few words] Why would I tell you that?
+  -> Why tell you that?  _OK, 1222 ms_
+- [gentle and slow] Why would I tell you that?
+  -> Why would I tell you that, dear?  _OK, 1541 ms_
+- [warm and chatty, wanders off topic] That is between me and them.
+  -> (invalid) {"line":"That’s just between you and them, then.”}  // or “That’s between me and them, you know.” (slightly more natural)  I chose the first for strict adherence to the voice.  It’s a simple, friendly statement.  The second option would be a little more conversational.  I'm keeping the JSON format.  It's the closest I can get to the requested voice.  I considered “That’s their business  _guard, 11771 ms_
+- [gruff but kind underneath] That is between me and them.
+  -> That’s between me and them.  _OK, 1535 ms_
+- [dry and wry] There is not much more to tell.
+  -> There isn't much more to say, I reckon.  _OK, 1708 ms_
+- [quick and gossipy] There is not much more to tell.
+  -> (invalid) {"line":"Not much more, I’m afraid. Just a little.”}                                            _guard, 9481 ms_
+- [nervous, apologises a lot] Mabel and I do not get on.
+  -> (invalid) {"line":"Oh, well, Mabel and I, we don’t get on, you see.”}                                         _guard, 9574 ms_
+- [solemn, speaks like a sermon] Mabel and I do not get on.
+  -> Mabel and I, we do not find ourselves in accord.  _OK, 1992 ms_
+
+gemma3:4b v4: used 12/28, unchanged 0, faults {"event":1,"guard":14,"style":1}, median 9481 ms, max 12463 ms
+
+## v5
+- [plain and blunt, few words] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> Blackthorn Camp, bandit camp, south of us. Heard it from others. Fear for the fields and the beasts.  _event, 2323 ms_
+- [gentle and slow] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> Blackthorn Camp, a bandit camp, lies to the south of us, you know. I only had it from others, and I fear for the fields and the beasts, truly.  _OK, 3303 ms_
+- [warm and chatty, wanders off topic] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> Well, wolves took two sheep from the north pasture last night, you know. I saw it myself, and we were lucky it wasn’t the fields.  _OK, 2985 ms_
+- [gruff but kind underneath] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> Wolves took sheep from the north pasture last night. Lucky it wasn’t the fields.  _OK, 2029 ms_
+- [dry and wry] I have no children. I am married to Bram.
+  -> I have no children. Bram and I are married.  _OK, 1372 ms_
+- [quick and gossipy] I have no children. I am married to Bram.
+  -> I have no children, you see. I’m married to Bram.  _OK, 1646 ms_
+- [nervous, apologises a lot] It is good to see you. I have not forgotten: you lent me a hand.
+  -> Oh, it is good to see you, I suppose. I have not forgotten – you lent me a hand, you did.  _OK, 2415 ms_
+- [solemn, speaks like a sermon] It is good to see you. I have not forgotten: you lent me a hand.
+  -> ’Tis good to see you, indeed. I have not forgotten: you lent me a hand.  _guard, 2067 ms_
+- [proud, a little boastful] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> I recall: you lent me a hand. We spoke of the camp that threatens us, and I remember it well.  _OK, 2315 ms_
+- [cheerful, jokes often] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> I recall, you lent me a hand, didn’t you? We spoke of that camp, you know, threatening us.  _question, 2503 ms_
+- [gentle and slow] I work at my craft. It keeps me fed.
+  -> I work at my craft, you see. It keeps me fed, bless it.  _OK, 1831 ms_
+- [plain and blunt, few words] I work at my craft. It keeps me fed.
+  -> I work my craft. Keeps me fed.  _OK, 1231 ms_
+- [gruff but kind underneath] If you want the truth, I fear the dark under the trees.
+  -> Truth is, I fear the dark under the trees.  _OK, 1367 ms_
+- [warm and chatty, wanders off topic] If you want the truth, I fear the dark under the trees.
+  -> If you want the truth, you best be wary of the dark under the trees, you know.  _OK, 2020 ms_
+- [quick and gossipy] Not much, if I am honest. I keep out of the way.
+  -> Not much, you see, if I am honest – I keep out of the way, quick as you like.  _style, 2170 ms_
+- [dry and wry] Not much, if I am honest. I keep out of the way.
+  -> Not much, if one is honest, I keep out of the way.  _OK, 1668 ms_
+- [solemn, speaks like a sermon] Is that so? I am glad you told me.
+  -> Indeed? I am glad you told me, sir.  _OK, 1354 ms_
+- [nervous, apologises a lot] Is that so? I am glad you told me.
+  -> Oh, is that so? Well, I am glad you told me, I suppose.  _OK, 1829 ms_
+- [cheerful, jokes often] My family is my own business.
+  -> My family’s my own business, you see.  _OK, 1384 ms_
+- [proud, a little boastful] My family is my own business.
+  -> My family is my own business, mark you.  _OK, 1320 ms_
+- [plain and blunt, few words] Why would I tell you that?
+  -> Why would I tell you that?  _unchanged, 1085 ms_
+- [gentle and slow] Why would I tell you that?
+  -> Why would I tell you that, dear?  _OK, 1257 ms_
+- [warm and chatty, wanders off topic] That is between me and them.
+  -> Well, that’s between me and them, you see.  _OK, 1474 ms_
+- [gruff but kind underneath] That is between me and them.
+  -> That’s between me and them.  _OK, 1143 ms_
+- [dry and wry] There is not much more to tell.
+  -> There isn’t much more to tell, I reckon.  _OK, 1431 ms_
+- [quick and gossipy] There is not much more to tell.
+  -> There isn’t much more to tell, you see.  _OK, 1440 ms_
+- [nervous, apologises a lot] Mabel and I do not get on.
+  -> Oh, well, Mabel and I don’t get on, you see.  _OK, 1790 ms_
+- [solemn, speaks like a sermon] Mabel and I do not get on.
+  -> Mabel and I, we do not find ourselves in accord.  _OK, 1484 ms_
+
+gemma3:4b v5: used 23/28, unchanged 1, faults {"event":1,"guard":1,"question":1,"style":1,"unchanged":1}, median 1668 ms, max 3303 ms

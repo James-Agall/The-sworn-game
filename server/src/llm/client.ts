@@ -13,7 +13,7 @@ export const FIRST_TOKEN_BUDGET_MS=Number(process.env.SWORN_LLM_FIRST_TOKEN_BUDG
 export const FIRST_TOKEN_CUTOFF_MS=Number(process.env.SWORN_LLM_FIRST_TOKEN_CUTOFF_MS)||3000;
 // Past this long without an answer the model may have unloaded (keep_alive 30m): wait for it to load instead.
 const WARM_FOR_MS=25*60_000;
-interface Job { firstTokenMs?:number; onDelta?:(text:string)=>void; current?:()=>boolean; cancelled?:boolean; kind:JobKind; body:unknown; validate:(v:unknown)=>boolean; resolve:(v:any)=>void; deadline:number; timer:ReturnType<typeof setTimeout>; controller:AbortController; settled:boolean }
+interface Job { text?:boolean; firstTokenMs?:number; onDelta?:(text:string)=>void; current?:()=>boolean; cancelled?:boolean; kind:JobKind; body:unknown; validate:(v:unknown)=>boolean; resolve:(v:any)=>void; deadline:number; timer:ReturnType<typeof setTimeout>; controller:AbortController; settled:boolean }
 export interface LlmOptions { url?:string; model?:string; mode?:LlmMode; timeoutMs?:number; preloadMs?:number; maxQueue?:number; breakMs?:number; failures?:number }
 export class LlmClient {
   readonly url:string; readonly model:string;
@@ -40,6 +40,11 @@ export class LlmClient {
   async json<T>(kind:'talk'|'classify'|'extract',system:string,data:unknown,schema:unknown,validate:(v:unknown)=>v is T,o:{timeoutMs?:number;numPredict?:number;temperature?:number;current?:()=>boolean}={}):Promise<T|null>{
     return this.enqueue(kind,{model:this.model,stream:false,think:false,keep_alive:'30m',format:schema,options:{num_ctx:NUM_CTX,num_predict:o.numPredict??120,temperature:o.temperature??(kind==='classify'?0:.55)},messages:[{role:'system',content:system},{role:'user',content:JSON.stringify(data)}]},validate,o.timeoutMs,{current:o.current});
   }
+  // Low-priority wording with a written conversation (system, example turns, the real one): resolves with the reply's
+  // text. With `format` that text is JSON for the caller to parse; without, plain words up to the first `stop`.
+  async chat(messages:{role:'system'|'user'|'assistant';content:string}[],o:{format?:unknown;stop?:string[];timeoutMs?:number;numPredict?:number;temperature?:number}={}):Promise<string|null>{
+    return this.enqueue('talk',{model:this.model,stream:false,think:false,keep_alive:'30m',...(o.format?{format:o.format}:{}),options:{num_ctx:NUM_CTX,num_predict:o.numPredict??120,temperature:o.temperature??.55,...(o.stop?{stop:o.stop}:{})},messages},v=>typeof v==='string'&&v.trim().length>0,o.timeoutMs,{text:true});
+  }
   // A reply streamed as it generates: onDelta gets the whole raw text so far; resolves with the full raw text. With a
   // JSON schema (`format`) qwen3 answers directly; as free text it writes its reasoning out loud even with think:false.
   async streamText(system:string,data:unknown,onDelta:(text:string)=>void,o:{timeoutMs?:number;numPredict?:number;temperature?:number;format?:unknown;firstTokenMs?:number}={}):Promise<string|null>{
@@ -47,7 +52,7 @@ export class LlmClient {
   }
   private cancel(j:Job){if(j.settled)return;j.cancelled=true;this.counters.cancelled++;this.finish(j,null);j.controller.abort();}
   private finish(j:Job,value:unknown){if(j.settled)return;j.settled=true;clearTimeout(j.timer);this.queue=this.queue.filter(x=>x!==j);j.resolve(value);}
-  private enqueue(kind:JobKind,body:unknown,validate:(v:unknown)=>boolean,timeoutMs?:number,extra:{onDelta?:(text:string)=>void;current?:()=>boolean;firstTokenMs?:number}={}):Promise<any|null>{
+  private enqueue(kind:JobKind,body:unknown,validate:(v:unknown)=>boolean,timeoutMs?:number,extra:{onDelta?:(text:string)=>void;current?:()=>boolean;firstTokenMs?:number;text?:boolean}={}):Promise<any|null>{
     this.counters.requested++;
     if(this.mode==='off'){this.counters.disabled++;return Promise.resolve(null);}
     if(Date.now()<this.until){this.counters.breaker++;return Promise.resolve(null);}
@@ -85,7 +90,7 @@ export class LlmClient {
           arrived(text);if(!j.settled&&this.getMode()==='talk')j.onDelta?.(text);}
       }}finally{reader.releaseLock();}raw+=decoder.decode();
       if(streaming&&pending.trim()){try{const part=JSON.parse(pending);if(typeof part?.message?.content==='string')text+=part.message.content;}catch{invalid=true;throw Error('Invalid stream line');}}
-      let v:unknown;try{const envelope=streaming?null:JSON.parse(raw);v=streaming?text:j.kind==='talk'||j.kind==='classify'||j.kind==='extract'?JSON.parse(envelope.message.content):envelope;}catch{invalid=true;throw Error('Invalid JSON');}
+      let v:unknown;try{const envelope=streaming?null:JSON.parse(raw);v=streaming?text:j.text?envelope.message.content:j.kind==='talk'||j.kind==='classify'||j.kind==='extract'?JSON.parse(envelope.message.content):envelope;}catch{invalid=true;throw Error('Invalid JSON');}
       if(!j.validate(v)){invalid=true;throw Error('Invalid response schema');}
       if(j.settled||this.getMode()==='off'||Date.now()>j.deadline)return;
       this.strikes=0;this.counters.succeeded++;if(j.kind!=='ping')this.lastOkAt=Date.now();this.finish(j,v);

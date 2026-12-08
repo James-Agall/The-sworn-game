@@ -4,7 +4,8 @@ import { state } from "./src/state.js";
 import { GAME_DAY_TICKS } from "./src/constants.js";
 import type { Player } from "./src/types.js";
 import { converse, resetThreads, settlePromise, understand } from "./src/conversation.js";
-import { revoiceFault } from "./src/llm/revoice.js";
+import { REVOICE_EXAMPLES, VOICE, revoiceFault } from "./src/llm/revoice.js";
+import { makePersona } from "./src/llm/persona.js";
 import { PROMISE_TICKS, SPREAD_TICKS, addTiding, endTiding, promisesDue, restoreTidings, tidingJournalEntries, tidingsKnownBy } from "./src/tidings.js";
 import { TALKS, makeVillage } from "./talk-multi-lib.mjs";
 
@@ -82,5 +83,15 @@ assert.ok(revoiceFault(src, "I am married to Bram. I saw Mabel steal two sheep t
 assert.ok(revoiceFault(src, "Lovely weather for it."));
 assert.ok(revoiceFault(src, "I am married to Bram. Wolves took two sheep to the north. Where are you from?"));
 assert.equal(revoiceFault("I fear the dark under the trees.", "I fear the gossipy dark under the trees.", "", "quick and gossipy"), "style");
+assert.equal(revoiceFault("I fear the dark under the trees.", "I do not fear the dark under the trees."), "negation");
+assert.equal(revoiceFault("Mabel and I do not get on.", "Mabel and I get on fine."), "negation");
+assert.equal(revoiceFault("It is good to see you. I have not forgotten: you lent me a hand.", "Good to see you! I haven't forgotten, I lent you a hand, you know."), "swapped");
+assert.equal(revoiceFault("It is good to see you. I have not forgotten: you lent me a hand.", "Good to see you! I haven't forgotten—lent you a hand, you know."), "swapped");
+assert.equal(revoiceFault("It is good to see you. I have not forgotten: you lent me a hand.", "It's good to see you, it is! And I haven't forgotten, you lent me a hand, you did."), null);
+assert.equal(revoiceFault("Mabel and I do not get on.", "Oh, well, Mabel and I don't get on, you see."), null);
+assert.equal(revoiceFault("Blackthorn Camp lies to the south of us. I only had it from others.", "Blackthorn Camp, south of us. Heard it from others."), "event");
+// The worked examples the model is shown pass the check themselves, and every speech style has directions.
+for (const [, line, said] of REVOICE_EXAMPLES) assert.equal(revoiceFault(line, said), null, said);
+for (let i = 0; i < 300; i++) { const { speech } = makePersona("v" + i); assert.ok(VOICE[speech], speech); }
 console.log("PASS re-voiced lines are checked");
 console.log("ALL PASS");
