@@ -5,10 +5,10 @@
 // model anywhere (the picker is code).
 //
 //   Two AI groups fight at the same time: A, a band of 8 orcs (a regiment of free mobs), and B, a raid group of 8 orcs.
-//   A vs 3 knights (winning): picks "pitched" at contact. Then 4 of its orcs are killed (50%, still not losing
+//   A vs 3 knights (winning): picks "pitched" (or, since step 2, "flank") at contact. Then 4 of its orcs are killed (50%, still not losing
 //     badly): it re-plans to "rally" - its members break off to a rally point behind them (further from the
 //     knights), gather ("tacticDone rally") and pick again (not rally: once only).
-//   B vs 8 knights (a fight it loses): "pitched" at contact. Then 4 are killed (50%, ratio far under 0.5):
+//   B vs 8 knights (a fight it loses): "pitched" / "flank" at contact. Then 4 are killed (50%, ratio far under 0.5):
 //     "withdraw" - a rear guard (1 orc) keeps fighting while the other 3 walk away; no rout event, no toast; the
 //     withdrawing raiders leave by the map edge (despawn).
 import WebSocket from "ws";
@@ -86,8 +86,9 @@ for (let i = 0; i < 40 && (reg(ts, gA)?.ratio == null || reg(ts, gB)?.ratio == n
 }
 ts = await tactics();
 info(`contact: A ${JSON.stringify(reg(ts, gA))}; B ${JSON.stringify(reg(ts, gB))}`);
-result(reg(ts, gA)?.tactic === "pitched" && evs(ts, gA, "tactic").some((e) => /^pitched/.test(e.detail)), `A (8 orcs vs 3 knights): pitched at contact (${evs(ts, gA, "tactic").map((e) => e.detail).join(" | ")})`);
-result(reg(ts, gB)?.tactic === "pitched", `B (8 orcs vs 8 knights): pitched at contact (${reg(ts, gB)?.tactic})`);
+// Step 2: a band of 6+ against a line may pick "flank" (a pitched fight with a flank group) instead.
+result(["pitched", "flank"].includes(reg(ts, gA)?.tactic) && evs(ts, gA, "tactic").some((e) => /^(pitched|flank)/.test(e.detail)), `A (8 orcs vs 3 knights): a straight fight (pitched / flank) at contact (${evs(ts, gA, "tactic").map((e) => e.detail).join(" | ")})`);
+result(["pitched", "flank"].includes(reg(ts, gB)?.tactic), `B (8 orcs vs 8 knights): a straight fight (pitched / flank) at contact (${reg(ts, gB)?.tactic})`);
 
 // ---- A: kill 4 now (its rally is checked below), B: withdraw, cut down to 4 of 8 at once (some may still be in formation: the withdrawal takes them too).
 const startD = meanDist(alive(ts, gA).slice(-4), A);

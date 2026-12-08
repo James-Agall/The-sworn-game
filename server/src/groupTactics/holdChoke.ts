@@ -1,0 +1,133 @@
+// hold the choke: an outnumbered group (ratio under 1) with a real narrows within CHOKE_SEARCH_TILES of it - a
+// passage at most CHOKE_MAX_WIDTH tiles wide and CHOKE_MIN_LENGTH long (a bridge, a road between rocks, a ford), or
+// a gap in a wall (a gate) - nearer to it than to the enemy, and a bounded route there, takes it: melee on the
+// narrows and just in front of it, ranged / casters behind, each holding its post and fighting what comes within
+// reach. Once per group; it ends when the odds turn (ratio over MORALE_WINNING_RATIO) or after CHOKE_HOLD_TICKS,
+// and the group picks again. The search is a fixed window (at most (2 x CHOKE_SEARCH_TILES + 1)^2 tiles, a few
+// lookups each) and runs only at pick time.
+import { TICK_RATE, TileType, isGateTile } from "@colony/shared/protocol";
+import { MORALE_WINNING_RATIO } from "../constants.js";
+import { state } from "../state.js";
+import { isMoraleAnchor } from "../tactics.js";
+import { isWallTile } from "../combat.js";
+import { isWalkableTile } from "../pathfinding.js";
+import { inBounds, tileIndex, tileOfPixel, tileToPixelCenter } from "../tiles.js";
+import type { Mob, TileCoord } from "../types.js";
+import { holdPost } from "./hold.js";
+import { routeOpen } from "./routes.js";
+import type { GroupTactic } from "./types.js";
+
+export const CHOKE_SEARCH_TILES = 8;
+export const CHOKE_MAX_WIDTH = 2;
+export const CHOKE_MIN_LENGTH = 3;
+export const CHOKE_HOLD_TICKS = 30 * TICK_RATE;
+
+export interface Choke { tile: TileCoord; along: TileCoord; across: TileCoord; enemySide: number }
+
+const walk = (x: number, y: number) => isWalkableTile(x, y);
+const wallAt = (x: number, y: number) => {
+  if (!inBounds(x, y)) return false;
+  const t = state.tiles[tileIndex(x, y)] as TileType;
+  return isWallTile(t) || isGateTile(t);
+};
+// Walkable tiles across the passage through (x, y) (itself included), counting at most cap + 1.
+function widthAt(x: number, y: number, c: TileCoord, cap: number): number {
+  let w = 1;
+  for (const s of [1, -1]) for (let k = 1; k <= cap && walk(x + c.x * k * s, y + c.y * k * s); k++) w++;
+  return w;
+}
+
+// The narrows nearest the group (tile coordinates), or null.
+export function findChoke(g: TileCoord, e: TileCoord): Choke | null {
+  let best: Choke | null = null;
+  let bestD = Infinity;
+  for (let dy = -CHOKE_SEARCH_TILES; dy <= CHOKE_SEARCH_TILES; dy++) {
+    for (let dx = -CHOKE_SEARCH_TILES; dx <= CHOKE_SEARCH_TILES; dx++) {
+      const x = g.x + dx, y = g.y + dy;
+      const d = Math.max(Math.abs(dx), Math.abs(dy));
+      if (d >= bestD || !walk(x, y)) continue;
+      // On our side of the fight: nearer the group than the enemy.
+      if (Math.max(Math.abs(x - e.x), Math.abs(y - e.y)) <= d) continue;
+      for (const along of [{ x: 0, y: 1 }, { x: 1, y: 0 }]) {
+        const across = { x: along.y, y: along.x };
+        if (widthAt(x, y, across, CHOKE_MAX_WIDTH) > CHOKE_MAX_WIDTH) continue;
+        // A passage, not a dead end: open two tiles on along both ways.
+        if (!walk(x + along.x * 2, y + along.y * 2) || !walk(x - along.x * 2, y - along.y * 2)) continue;
+        const half = Math.floor(CHOKE_MIN_LENGTH / 2);
+        let long = true;
+        for (let k = -half; k <= half && long; k++) {
+          const px = x + along.x * k, py = y + along.y * k;
+          long = walk(px, py) && widthAt(px, py, across, CHOKE_MAX_WIDTH) <= CHOKE_MAX_WIDTH;
+        }
+        // A gate / gap in a wall is a choke however thin the wall.
+        const gap = wallAt(x + across.x, y + across.y) || wallAt(x - across.x, y - across.y);
+        if (!long && !gap) continue;
+        const toEnemy = (e.x - x) * along.x + (e.y - y) * along.y;
+        best = { tile: { x, y }, along, across, enemySide: toEnemy >= 0 ? 1 : -1 };
+        bestD = d;
+        break;
+      }
+    }
+  }
+  return best;
+}
+
+// Posts: melee on the narrows and the tile in front of it first, ranged behind; every corridor tile once.
+export function chokePosts(c: Choke, members: Mob[]): Map<string, { x: number; y: number }> {
+  const posts = new Map<string, { x: number; y: number }>();
+  const used = new Set<number>();
+  const tilesAt = (k: number) => {
+    const out: TileCoord[] = [];
+    const bx = c.tile.x + c.along.x * k * c.enemySide, by = c.tile.y + c.along.y * k * c.enemySide;
+    for (const j of [0, 1, -1]) {
+      const x = bx + c.across.x * j, y = by + c.across.y * j;
+      if (walk(x, y) && !used.has(tileIndex(x, y))) out.push({ x, y });
+    }
+    return out;
+  };
+  const take = (m: Mob, ks: number[]) => {
+    for (const k of ks) {
+      const t = tilesAt(k)[0];
+      if (!t) continue;
+      used.add(tileIndex(t.x, t.y));
+      posts.set(m.id, tileToPixelCenter(t));
+      return;
+    }
+  };
+  const movers = members.filter((m) => m.groupId === null && !isMoraleAnchor(m));
+  for (const m of movers) if (m.melee) take(m, [0, 1, -1, 2, -2]);
+  for (const m of movers) if (!m.melee) take(m, [-2, -3, -4, -1, -5]);
+  return posts;
+}
+
+export const holdChoke: GroupTactic = {
+  id: "hold_choke",
+  legal: (v) => v.contact && v.size >= 3 && v.ratio < 1 && !v.heldChoke,
+  score: (v) => 0.55 + 0.3 * (1 - v.ratio),
+  resolve(_reg, _members, at) {
+    const c = findChoke(tileOfPixel(at.cx, at.cy), tileOfPixel(at.ex, at.ey));
+    if (!c) return null;
+    return routeOpen({ x: at.cx, y: at.cy }, [tileToPixelCenter(c.tile)], at.units.filter((u) => u.type === "colonist")) ? c : null;
+  },
+  start(plan, reg, members, _at, params) {
+    const c = params as Choke;
+    reg.heldChoke = true;
+    reg.flankIds = [];
+    plan.choke = tileToPixelCenter(c.tile);
+    plan.untilTick = state.cycleTick + CHOKE_HOLD_TICKS;
+    plan.posts = chokePosts(c, members);
+    for (const m of members) {
+      if (!plan.posts.has(m.id)) continue;
+      plan.ids.add(m.id);
+      if (m.tactic === "flank") m.tactic = null;
+    }
+  },
+  check(plan, reg) {
+    return state.cycleTick >= (plan.untilTick ?? 0) || reg.ratio > MORALE_WINNING_RATIO ? "done" : "running";
+  },
+  step(plan, _reg, mob, dt) {
+    const post = plan.posts?.get(mob.id);
+    return post ? holdPost(mob, post, dt) : null;
+  },
+};
+

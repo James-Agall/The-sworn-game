@@ -46,6 +46,7 @@ import { playerDamage } from "./heroes.js";
 import { centroidOf, formGroupAt, leaveOrderGroup, rallyUnit, startArmyOrder } from "./orders.js";
 import { broadcastEvent } from "./net.js";
 import { endPlan, planGroupTactic, stepGroupTactic } from "./groupTactics/index.js";
+import { centroid, lineFrame, routeOpen, walkableAt } from "./groupTactics/routes.js";
 
 export function regimentKey(m: Mob): string | null {
   return m.groupId ?? m.regimentId ?? m.siteId ?? null;
@@ -295,12 +296,15 @@ export function startRout(reg: RegimentState, members: Mob[], ex: number, ey: nu
 }
 
 // Flank group: the regiment's fast units (or a detachment of its front line's wing) go round the end of
-// an enemy line that is wider than the fight, to its archers (else the line's end unit).
-export function tryFlank(reg: RegimentState, members: Mob[], units: EnemyUnit[], cx: number, cy: number) {
-  reg.flankIds = reg.flankIds.filter((id) => mobs.get(id)?.tactic === "flank");
-  if (reg.flankIds.length > 0) return;
+// an enemy line that is wider than the fight, to its archers (else the line's end unit). flankRoute finds the
+// group and its arc (null: no line, no open side, a blocked route or nobody to send); engagedOnly is the signal
+// to go: the front is trading blows and the line is wider than the fight (without it, at a plan's pick, only
+// whether a flank is possible at all). Battle tactics: only a group running the "flank" tactic flanks (tryFlank
+// from groupTactics/flank.ts once a second), so there is one flanking system.
+export interface FlankRoute { side: number; flankers: Mob[]; waypoints: { x: number; y: number }[]; target: EnemyUnit }
+export function flankRoute(members: Mob[], units: EnemyUnit[], cx: number, cy: number, engagedOnly: boolean): FlankRoute | null {
   const soldiers = units.filter((u) => u.type === "colonist");
-  if (soldiers.length < 2) return;
+  if (soldiers.length < 2) return null;
   // A mob that already flanked once stays in the fight it was delivered to.
   const free = members.filter((m) => m.groupId === null && !m.tactic && !m.flanker);
   const engaged = free.filter((m) => {
@@ -309,18 +313,8 @@ export function tryFlank(reg: RegimentState, members: Mob[], units: EnemyUnit[],
     return !!c && Math.hypot(c.x - m.x, c.y - m.y) <= m.range + FLANK_CONTACT_TILES * TILE_SIZE;
   });
   // Someone has to hold the front while the flank goes round (a pure wolf pack doesn't flank).
-  if (engaged.length === 0 || !members.some((m) => !isRearMob(m) && mobRole(m) !== "fast")) return;
-  const ex = soldiers.reduce((s, u) => s + u.x, 0) / soldiers.length;
-  const ey = soldiers.reduce((s, u) => s + u.y, 0) / soldiers.length;
-  const dl = Math.hypot(ex - cx, ey - cy) || 1;
-  const dx = (ex - cx) / dl;
-  const dy = (ey - cy) / dl;
-  const lx = -dy;
-  const ly = dx;
-  const lat = (p: { x: number; y: number }) => (p.x - ex) * lx + (p.y - ey) * ly;
-  const dep = (p: { x: number; y: number }) => (p.x - ex) * dx + (p.y - ey) * dy;
-  const lo = Math.min(...soldiers.map(lat));
-  const hi = Math.max(...soldiers.map(lat));
+  if ((engagedOnly && engaged.length === 0) || !members.some((m) => !isRearMob(m) && mobRole(m) !== "fast")) return null;
+  const { ex, ey, dl, dx, dy, lx, ly, lo, hi, back, lat, dep } = lineFrame(soldiers, cx, cy);
   // The fight's width: the front-rank members already trading blows (none yet: 0).
   const inMelee = engaged.filter((m) => {
     const c = colonists.get(m.targetId!);
@@ -329,9 +323,8 @@ export function tryFlank(reg: RegimentState, members: Mob[], units: EnemyUnit[],
   const elo = inMelee.length > 0 ? Math.min(...inMelee.map(lat)) : 0;
   const ehi = inMelee.length > 0 ? Math.max(...inMelee.map(lat)) : 0;
   // The line must be a line, and wider than the fight; a regiment already past it is surrounding it.
-  if (hi - lo < 2 * TILE_SIZE || hi - lo <= ehi - elo) return;
-  if (members.some((m) => dep(m) > TILE_SIZE)) return;
-  const back = Math.max(...soldiers.map(dep));
+  if (hi - lo < 2 * TILE_SIZE || hi - lo <= ehi - elo) return null;
+  if (members.some((m) => dep(m) > TILE_SIZE)) return null;
   const fast = free.filter((m) => mobRole(m) === "fast" && !isMoraleAnchor(m));
   // Siege engines never go round a flank.
   const front = free.filter((m) => !isRearMob(m) && mobRole(m) !== "fast" && mobRole(m) !== "siege" && !isMoraleAnchor(m));
@@ -348,30 +341,45 @@ export function tryFlank(reg: RegimentState, members: Mob[], units: EnemyUnit[],
     const w2 = { x: ex + lx * along + dx * behind, y: ey + ly * along + dy * behind };
     // Open flank: the arc's points and the ground between them are walkable and on the map.
     const probes = [w0, w1, w2, { x: (w1.x + w2.x) / 2, y: (w1.y + w2.y) / 2 }, { x: ex + lx * (end + s * TILE_SIZE * 3), y: ey + ly * (end + s * TILE_SIZE * 3) }];
-    if (!probes.every((p) => { const t = tileOfPixel(p.x, p.y); return isWalkableTile(t.x, t.y); })) continue;
+    if (!probes.every(walkableAt)) continue;
     let flankers = fast;
     if (flankers.length === 0) {
-      if (front.length < FLANK_MIN_FRONT_FOR_DETACH) return;
+      if (front.length < FLANK_MIN_FRONT_FOR_DETACH) return null;
       const n = Math.max(1, Math.round(front.length * FLANK_DETACH_FRACTION));
       flankers = front.slice().sort((a, b) => s * lat(b) - s * lat(a)).slice(0, n);
     }
+    // ...and a walkable way round (bounded search, clear of the enemy line).
+    if (!routeOpen(centroid(flankers), [w0, w1, w2], soldiers)) continue;
     const rear = soldiers.filter((u) => u.rear);
     const pool = rear.length > 0 ? rear : soldiers;
     const target = rear.length > 0
       ? pool.reduce((b, u) => (Math.hypot(u.x - w2.x, u.y - w2.y) < Math.hypot(b.x - w2.x, b.y - w2.y) ? u : b))
       : pool.reduce((b, u) => (s * lat(u) > s * lat(b) ? u : b));
-    for (const m of flankers) {
-      clearMobTarget(m);
-      m.tactic = "flank";
-      m.flankWaypoints = [w0, w1, w2];
-      m.flankTargetId = target.id;
-      m.flankUntilTick = state.cycleTick + FLANK_MAX_TICKS;
-      m.repathCooldown = 0;
-      reg.flankIds.push(m.id);
-    }
-    tacticsEvent(reg.id, "flank", `${flankers.length} (${flankers.map((m) => m.kind).join(",")}) side ${s}`);
-    return;
+    return { side: s, flankers, waypoints: [w0, w1, w2], target };
   }
+  return null;
+}
+
+// Sends mobs along waypoints to strike a soldier (the per-mob "flank" tactic in mobTactic); also the pincer's wings
+// and the run at the archers.
+export function sendFlankers(reg: RegimentState, flankers: Mob[], waypoints: { x: number; y: number }[], targetId: string, event: string, detail: string) {
+  for (const m of flankers) {
+    clearMobTarget(m);
+    m.tactic = "flank";
+    m.flankWaypoints = waypoints.slice();
+    m.flankTargetId = targetId;
+    m.flankUntilTick = state.cycleTick + FLANK_MAX_TICKS;
+    m.repathCooldown = 0;
+    reg.flankIds.push(m.id);
+  }
+  tacticsEvent(reg.id, event, `${flankers.length} (${flankers.map((m) => m.kind).join(",")}) ${detail}`);
+}
+
+export function tryFlank(reg: RegimentState, members: Mob[], units: EnemyUnit[], cx: number, cy: number) {
+  reg.flankIds = reg.flankIds.filter((id) => mobs.get(id)?.tactic === "flank");
+  if (reg.flankIds.length > 0) return;
+  const r = flankRoute(members, units, cx, cy, true);
+  if (r) sendFlankers(reg, r.flankers, r.waypoints, r.target.id, "flank", `side ${r.side}`);
 }
 
 export function evaluateRegiment(reg: RegimentState, members: Mob[]) {
@@ -472,10 +480,9 @@ export function evaluateRegiment(reg: RegimentState, members: Mob[]) {
     }
   }
 
-  // Battle tactics (groupTactics/): a routed / sheltering group runs none; flanking is part of a pitched fight.
+  // Battle tactics (groupTactics/): a routed / sheltering group runs none; flanking is the "flank" tactic's.
   if (reg.routed || reg.sheltering) endPlan(reg, members);
-  else planGroupTactic(reg, members, { cx, cy, ex, ey }, contact);
-  if (!reg.routed && !reg.sheltering && contact && (!reg.plan || reg.plan.id === "pitched")) tryFlank(reg, members, enemy.units, cx, cy);
+  else planGroupTactic(reg, members, { cx, cy, ex, ey, units: enemy.units }, contact);
 }
 
 export function updateRegiments() {

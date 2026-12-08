@@ -993,9 +993,10 @@ export interface RegimentState {
   // whether it has already rallied once. Memory only, like the rest of the regiment.
   plan?: GroupPlan;
   rallied?: boolean;
+  heldChoke?: boolean;
 }
-// Battle tactics (PLAN-local-llm-npcs.md Phase 4b step 1): the tactics a mob regiment can run.
-export type GroupTacticId = "pitched" | "withdraw" | "rally";
+// Battle tactics (PLAN-local-llm-npcs.md Phase 4b steps 1-2): the tactics a mob regiment can run.
+export type GroupTacticId = "pitched" | "withdraw" | "rally" | "flank" | "pincer" | "target_archers" | "hold_choke";
 export interface GroupPlan {
   id: GroupTacticId;
   // Tick picked, members then (the 30%-losses re-plan trigger), leader already lost then, why (debug).
@@ -1011,6 +1012,11 @@ export interface GroupPlan {
   point?: { x: number; y: number };
   dests?: Map<string, { x: number; y: number }>;
   untilTick?: number;
+  // pincer: the centre that holds back until its wings strike; hold the choke / pincer centre: each member's post.
+  hold?: Set<string>;
+  wingIds?: string[];
+  posts?: Map<string, { x: number; y: number }>;
+  choke?: { x: number; y: number };
 }
 export interface EnemyUnit {
   type: "colonist" | "player";
