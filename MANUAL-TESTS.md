@@ -2021,3 +2021,10 @@ Q12. Accept a truce delivery or sweetheart protection request. Complete it and i
 4. Keep every station busy for two days: a notice says they cannot keep up; the journal offers a helper.
 5. Demolish the station they stand at: they walk to another of their stations.
 6. Save and load: the round is still there.
+
+## Conversations and news (2026-12-08, none of this seen on screen)
+- [ ] After a raid or a death, a villager runs up and tells you; the journal keeps it.
+- [ ] Talk to a villager: the suggested replies work; "Tell me more", "Where is that?" and "Why?" stay on the subject.
+- [ ] Promise to deal with a camp, then clear it (or leave it four days): the villager's opinion changes.
+- [ ] Companions and followers still chat freely with AI dialogue on.
+- [ ] Journal: add a nearby station to a worker's round, then take it off.
