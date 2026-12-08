@@ -88,6 +88,7 @@ import { raidSiegeCap } from "./siege.js";
 import { applyHungerMark, buildingTargetCandidates, mobBodyRadius, rollMobSize } from "./mobs.js";
 import { placementCost, resolveTownCenterPlacement } from "./construction.js";
 import { regimentKey } from "./tactics.js";
+import { friendlyTacticsState } from "./groupTactics/friendly.js";
 import { createRaidMob, raidSizeForDay, raidTargetExists, spawnRaid } from "./raids.js";
 import { damageHearth } from "./hearths.js";
 import { activeGoals, nightsSurvived, refreshGoalSnapshot } from "./goals.js";
@@ -673,6 +674,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
         tactic: r.plan?.id ?? null, rallied: !!r.rallied, planIds: r.plan ? [...r.plan.ids] : [], rearGuard: r.plan?.rearGuard ? [...r.plan.rearGuard] : [], point: r.plan?.point ?? null,
       })),
       events: tacticsEvents,
+      friendly: friendlyTacticsState(),
       groups: Array.from(raidGroups.keys()),
       mobs: Array.from(mobs.values())
         .filter((m) => regimentKey(m))

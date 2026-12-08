@@ -52,7 +52,7 @@ export function centroid(list: readonly P[]): P {
 }
 
 // Whether a walker at `from` can get through every waypoint in turn, keeping clear of the enemy soldiers.
-export function routeOpen(from: P, waypoints: readonly P[], soldiers: readonly EnemyUnit[]): boolean {
+export function routeOpen(from: P, waypoints: readonly P[], soldiers: readonly P[]): boolean {
   const near = new Set<number>();
   for (const u of soldiers) {
     const t = tileOfPixel(u.x, u.y);

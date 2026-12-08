@@ -47,6 +47,7 @@ import { centroidOf, formGroupAt, leaveOrderGroup, rallyUnit, startArmyOrder } f
 import { broadcastEvent } from "./net.js";
 import { endPlan, planGroupTactic, stepGroupTactic } from "./groupTactics/index.js";
 import { centroid, lineFrame, routeOpen, walkableAt } from "./groupTactics/routes.js";
+import { clearFriendlyTactics, planFriendlyGroup, pruneFriendlyGroups } from "./groupTactics/friendly.js";
 
 export function regimentKey(m: Mob): string | null {
   return m.groupId ?? m.regimentId ?? m.siteId ?? null;
@@ -526,6 +527,7 @@ export function isRoutedUnit(id: string): boolean {
 }
 
 export function clearPlayerMorale() {
+  clearFriendlyTactics();
   playerMorale.clear();
   moraleRegimentOfUnit.clear();
   routedUnits.clear();
@@ -726,6 +728,22 @@ export function evaluatePlayerRegiment(reg: PlayerMoraleState, members: Colonist
   }
 }
 
+// Battle tactics step 5: the regiment's un-ordered members run a friendly tactic (groupTactics/friendly.ts), judged
+// on the colony's whole force near them against the mobs near them (as morale counts it).
+function friendlyTactics(id: string, members: Colonist[], reg: PlayerMoraleState) {
+  const c0 = centroidOf(members);
+  let spread = 0;
+  for (const c of members) spread = Math.max(spread, Math.hypot(c.x - c0.x, c.y - c0.y));
+  const radius = PLAYER_MORALE_SCAN_TILES * TILE_SIZE + Math.min(TACTICS_SPREAD_CAP_TILES * TILE_SIZE, spread);
+  const enemy = mobForceNear(c0.x, c0.y, radius);
+  let ratio = Infinity;
+  if (enemy.units.length > 0) {
+    const friend = playerForceNear(c0.x, c0.y, radius);
+    ratio = (friend.hp * friend.dmg) / Math.max(1e-9, enemy.hp * enemy.dmg);
+  }
+  planFriendlyGroup(id, members, reg.morale, enemy.units, ratio, reg.routed);
+}
+
 export function updatePlayerMorale() {
   if (state.cycleTick % TACTICS_EVAL_TICKS !== 0) return;
   moraleRegimentOfUnit.clear();
@@ -755,6 +773,7 @@ export function updatePlayerMorale() {
     reg.name = r.name;
     for (const c of members) moraleRegimentOfUnit.set(c.id, r.id);
     reg.active = members.length >= PLAYER_MORALE_MIN_UNITS || reg.routed;
+    friendlyTactics(r.id, members, reg);
     if (!reg.active) {
       // Too small to break: morale only recovers.
       reg.pendingLoss = 0;
@@ -766,6 +785,7 @@ export function updatePlayerMorale() {
     evaluatePlayerRegiment(reg, members);
   }
   for (const id of playerMorale.keys()) if (!seen.has(id)) playerMorale.delete(id);
+  pruneFriendlyGroups(seen);
   // Routed units whose regiment is gone / rallied (or who are dead) are released.
   for (const [id, r] of routedUnits) {
     const c = colonists.get(id);

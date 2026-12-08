@@ -54,6 +54,7 @@ import { clanIdAt, clanTownCenters, inClan, moraleKey } from "./clans.js";
 import { levyRegimentName } from "./vassals.js";
 import { siteIdNeutral } from "./sites.js";
 import { creativeFightStep, isSleepingNeutral } from "./creative.js";
+import { tacticPostOf } from "./groupTactics/friendly.js";
 
 export function pruneTaskForces() {
   for (const [slot, unitIds] of state.taskForces) {
@@ -483,7 +484,30 @@ export function returnToRally(c: Colonist, dt: number, speed: number) {
   c.state = "returning";
 }
 
+// Battle tactics step 5 (groupTactics/friendly.ts): a friendly tactic's temporary post (a choke, a hunted archer)
+// stands in for the unit's rally point for its own tick only; the real one (and what is saved) never changes. A
+// player order or a new rally point drops the temporary post first (tacticPostOf).
 export function updateGuardColonist(c: Colonist, dt: number) {
+  const post = tacticPostOf(c);
+  if (!post) {
+    guardColonistStep(c, dt);
+    return;
+  }
+  const t = tileOfPixel(post.x, post.y);
+  const real = [c.rallyX, c.rallyY, c.rallyTileX, c.rallyTileY];
+  c.rallyX = post.x;
+  c.rallyY = post.y;
+  c.rallyTileX = t.x;
+  c.rallyTileY = t.y;
+  try {
+    guardColonistStep(c, dt);
+  } finally {
+    // Unless the step itself moved the rally point (then that stands, and the post is dropped next tick).
+    if (c.rallyX === post.x && c.rallyY === post.y) [c.rallyX, c.rallyY, c.rallyTileX, c.rallyTileY] = real;
+  }
+}
+
+function guardColonistStep(c: Colonist, dt: number) {
   // Hero phase 4: heroes auto-cast their slotted spells (when Auto is on).
   if (c.kind === "hero") heroAutoCast(c);
   // Creative mode: forced / clan-vs-clan targets (creative.ts).

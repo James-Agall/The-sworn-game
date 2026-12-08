@@ -38,16 +38,18 @@ function widthAt(x: number, y: number, c: TileCoord, cap: number): number {
 }
 
 // The narrows nearest the group (tile coordinates), or null.
-export function findChoke(g: TileCoord, e: TileCoord): Choke | null {
+// ourSide: the choke must be nearer g than the enemy (a group taking ground it can reach first); off (friendly
+// groups, g = their posts) it only must not have the enemy on it (within 1 tile).
+export function findChoke(g: TileCoord, e: TileCoord, radius = CHOKE_SEARCH_TILES, ourSide = true): Choke | null {
   let best: Choke | null = null;
   let bestD = Infinity;
-  for (let dy = -CHOKE_SEARCH_TILES; dy <= CHOKE_SEARCH_TILES; dy++) {
-    for (let dx = -CHOKE_SEARCH_TILES; dx <= CHOKE_SEARCH_TILES; dx++) {
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
       const x = g.x + dx, y = g.y + dy;
       const d = Math.max(Math.abs(dx), Math.abs(dy));
       if (d >= bestD || !walk(x, y)) continue;
       // On our side of the fight: nearer the group than the enemy.
-      if (Math.max(Math.abs(x - e.x), Math.abs(y - e.y)) <= d) continue;
+      if (Math.max(Math.abs(x - e.x), Math.abs(y - e.y)) <= (ourSide ? d : 1)) continue;
       for (const along of [{ x: 0, y: 1 }, { x: 1, y: 0 }]) {
         const across = { x: along.y, y: along.x };
         if (widthAt(x, y, across, CHOKE_MAX_WIDTH) > CHOKE_MAX_WIDTH) continue;
@@ -73,7 +75,7 @@ export function findChoke(g: TileCoord, e: TileCoord): Choke | null {
 }
 
 // Posts: melee on the narrows and the tile in front of it first, ranged behind; every corridor tile once.
-export function chokePosts(c: Choke, members: Mob[]): Map<string, { x: number; y: number }> {
+export function chokePosts(c: Choke, members: readonly { id: string; melee: boolean }[]): Map<string, { x: number; y: number }> {
   const posts = new Map<string, { x: number; y: number }>();
   const used = new Set<number>();
   const tilesAt = (k: number) => {
@@ -85,7 +87,7 @@ export function chokePosts(c: Choke, members: Mob[]): Map<string, { x: number; y
     }
     return out;
   };
-  const take = (m: Mob, ks: number[]) => {
+  const take = (m: { id: string }, ks: number[]) => {
     for (const k of ks) {
       const t = tilesAt(k)[0];
       if (!t) continue;
@@ -94,9 +96,8 @@ export function chokePosts(c: Choke, members: Mob[]): Map<string, { x: number; y
       return;
     }
   };
-  const movers = members.filter((m) => m.groupId === null && !isMoraleAnchor(m));
-  for (const m of movers) if (m.melee) take(m, [0, 1, -1, 2, -2]);
-  for (const m of movers) if (!m.melee) take(m, [-2, -3, -4, -1, -5]);
+  for (const m of members) if (m.melee) take(m, [0, 1, -1, 2, -2]);
+  for (const m of members) if (!m.melee) take(m, [-2, -3, -4, -1, -5]);
   return posts;
 }
 
@@ -115,7 +116,7 @@ export const holdChoke: GroupTactic = {
     reg.flankIds = [];
     plan.choke = tileToPixelCenter(c.tile);
     plan.untilTick = state.cycleTick + CHOKE_HOLD_TICKS;
-    plan.posts = chokePosts(c, members);
+    plan.posts = chokePosts(c, members.filter((m) => m.groupId === null && !isMoraleAnchor(m)));
     for (const m of members) {
       if (!plan.posts.has(m.id)) continue;
       plan.ids.add(m.id);
