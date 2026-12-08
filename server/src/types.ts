@@ -921,6 +921,8 @@ export type RaidEdge = "north" | "south" | "east" | "west";
 export type RaidGroupState = "passive" | "marching";
 export interface RaidGroup {
   id: string;
+  // The building this raid marches on instead of the Town Center (raidStrategy.ts); `tile` is what stood there.
+  objective?: { x: number; y: number; tile: number };
   faction: RaidFactionId;
   isHorde: boolean;
   // Edge its fresh mobs spawned on; null for a group of deserters only (they are never edge-spawned).

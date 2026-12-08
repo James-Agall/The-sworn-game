@@ -1,6 +1,7 @@
 import { bloodNightMultiplier,bloodTheme } from "./bloodnight.js";
 // raids.ts: Raid waves: sizing, factions, spawning, formations, marching.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
+import { adviseRaidTarget } from "./raidStrategy.js";
 import { noteRaidAnchor } from "./wagons.js";
 import { randomUUID } from "node:crypto";
 import { type MobKind, type SiegeKind, TILE_SIZE, TICK_RATE, SIEGE_KINDS, HungerMark, TileType, isGateTile } from "@colony/shared/protocol";
@@ -380,6 +381,7 @@ export function spawnRaid(dayIndex: number, forceBlood=false) {
       event?.groups.push(group.id);
       if (anchor && !state.testHoldRaidAggro) group.aggroTick = raidDepartureTick(anchor.tile, group, nightfallTick);
       raidGroups.set(group.id, group);
+      if (anchor) void adviseRaidTarget(group, anchor.tile, state.clan.id).catch(() => {});
     }
   });
   if(announceEdge && event)state.progress.bloodRaid=event;
@@ -599,6 +601,11 @@ export function loiterRaidMob(group: RaidGroup, m: Mob, members: Mob[], dt: numb
 // Where a marching group heads: the Town Center while it stands unwarded, otherwise whatever the
 // leader would target on its own. null (nothing targetable, e.g. all warded) means hold position.
 export function raidMarchGoal(leader: Mob): { x: number; y: number } | null {
+  const aim = leader.groupId ? raidGroups.get(leader.groupId)?.objective : undefined;
+  if (aim && state.tiles[tileIndex(aim.x, aim.y)] === aim.tile) {
+    const at = tileToPixelCenter({ x: aim.x, y: aim.y });
+    if (!isWarded(at.x, at.y, activeWardSources())) return at;
+  }
   const nearest = nearestTownCenter(leader.x, leader.y);
   const tc = nearest ? resolveTargetPosition("townCenter", resourceKey(nearest.x, nearest.y)) : null;
   if (tc && !isWarded(tc.x, tc.y, activeWardSources())) return tc;
