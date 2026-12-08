@@ -9,6 +9,7 @@ import {villagerView,bondOf} from '../village.js';
 import {BUILDING_NAMES} from '../constants.js';
 import {memoryOf,type Speaker} from './facts.js';
 import {personaOf} from './persona.js';
+import {tidingFacts} from '../tidings.js';
 // NPC talk v2: everything this speaker could know, scored against the question; the best fit fills a fact budget.
 export const FACT_BUDGET_CHARS=3600;// ~900 tokens
 interface Fact {text:string;keys:string[];names?:string[];base:number;always?:boolean;lore?:boolean}
@@ -72,6 +73,8 @@ export function buildKnowledge(s:Speaker,p:Player,name:string,role:string,questi
  }
  const bosses=[...mobs.values()].filter(m=>m.boss&&m.hp>0).map(m=>({m,d:Math.hypot(m.x/TILE_SIZE-px,m.y/TILE_SIZE-py)})).sort((a,b)=>a.d-b.d).slice(0,2);
  for(const {m,d} of bosses)add(`Folk say a ${bossTitle(m.kind,m.boss!)} lurks ${compass(m.x/TILE_SIZE-px,m.y/TILE_SIZE-py)}, ${distance(d)}.`,[...DANGER,'ogre','warlord','ruin','castle','boss','chief','beast'],1);
+ // Tidings: what they saw or heard of what has happened (server/src/tidings.ts).
+ if(c)for(const f of tidingFacts(c))add(f,[...NEWS,...DANGER,...words(f)],2);
  const memory=memoryOf(s);
  for(const x of memory?.events??[])add(`You witnessed: ${x.text}`,[...NEWS,...words(x.text)],1);
  if(c){

@@ -1,4 +1,5 @@
 import {llm} from './llm/client.js';
+import { addTiding, newsFor } from "./tidings.js";
 import {phraseLine,templateIntent} from './llm/talk.js';
 import {speakerIntent,rememberEvent} from './llm/facts.js';
 import {pickAct} from './llm/acts.js';
@@ -402,6 +403,7 @@ export function noteVillagerDeath(dead: Colonist) {
   const clan = dead.clan ?? 0;
   const near = heroNear(clan, dead, VILLAGE.HERO_NEAR_TILES);
   const day = gameDay();
+  if (!dead.creativeSpawned) addTiding(clan, "death", `death:${dead.id}`, `${dead.person.name} was killed.`, tileOf(dead), dead.id);
   const friends = new Set(friendsOf(dead).map((f) => f.id));
   for (const c of namedVillagers(clan)) {
     if (c.id === dead.id) continue;
@@ -994,6 +996,8 @@ export function villageTalkChoices(p: Player, c: Colonist): VillageChoice[] {
     const why = choreBlock(p, c, what);
     if (why !== "Only your own villagers") out.push({ label, arg: what, ...(why ? { disabled: why } : {}) });
   }
+  if ((c.clan ?? 0) === (p.clan ?? 0) && newsFor(c, p.profileKey)) out.push({ label: '"What news?"', arg: "say:Any news?" });
+  if ((c.clan ?? 0) === (p.clan ?? 0)) out.push({ label: `"What's on your mind?"`, arg: "say:What's on your mind?" });
   out.push({ label: "Give a gift...", arg: "gifts" });
   return out;
 }

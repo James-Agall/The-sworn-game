@@ -48,6 +48,9 @@ import {
 import { LOADING_SCREEN_MIN_WORLD_TILES } from "@colony/shared/streaming";
 import { chronicleForSave, restoreChronicle } from "./chronicle.js";
 import { restoreVillage, villageForSave } from "./village.js";
+import { restoreTidings, tidingsForSave } from "./tidings.js";
+import { resetThreads } from "./conversation.js";
+import { resetRunners } from "./runners.js";
 import { courtForSave, restoreCourt } from "./court.js";
 import { festivalsForSave, restoreFestivals } from "./festivals.js";
 import { restoreRooms, roomsForSave } from "./structures.js";
@@ -178,6 +181,9 @@ function resetWorldAfter() {
   clearAbstractWorld();
   restoreChronicle(undefined);
   restoreVillage(undefined);
+  restoreTidings();
+  resetThreads();
+  resetRunners();
   restoreDraft();
   restoreRecruit(undefined);
   restoreCourt(undefined);
@@ -374,6 +380,7 @@ function snapshotWorldInner(diffLayer: boolean) {
     chronicle: chronicleForSave() as ReturnType<typeof chronicleForSave> | undefined,
     // Village people: open villager requests and the last finished ones (optional; named villagers are Person.village).
     village: villageForSave() as ReturnType<typeof villageForSave> | undefined,
+    tidings: tidingsForSave() as ReturnType<typeof tidingsForSave> | undefined,
     // Holding court (COURT-2026-11-29.md): reputation, the waiting case, past cases, recent deaths (optional: older
     // saves start with an empty court).
     draft: draftForSave() as ReturnType<typeof draftForSave> | undefined,
@@ -654,6 +661,7 @@ function applyWorldInner(s: WorldState) {
   restoreAbstract(s.abstractWorld);
   restoreChronicle(s.chronicle);
   restoreVillage(s.village);
+  restoreTidings(s.tidings);
   restoreDraft(s.draft);
   restoreRecruit((s as { recruit?: unknown }).recruit);
   restoreCourt(s.court);

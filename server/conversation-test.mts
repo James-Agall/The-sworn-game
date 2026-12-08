@@ -1,0 +1,86 @@
+// Conversations with a shape, model off (server/src/conversation.ts), on the made-up village of the multi-turn test.
+import assert from "node:assert/strict";
+import { state } from "./src/state.js";
+import { GAME_DAY_TICKS } from "./src/constants.js";
+import type { Player } from "./src/types.js";
+import { converse, resetThreads, settlePromise, understand } from "./src/conversation.js";
+import { revoiceFault } from "./src/llm/revoice.js";
+import { PROMISE_TICKS, SPREAD_TICKS, addTiding, endTiding, promisesDue, restoreTidings, tidingJournalEntries, tidingsKnownBy } from "./src/tidings.js";
+import { TALKS, makeVillage } from "./talk-multi-lib.mjs";
+
+const village = makeVillage();
+const edda = village.get("Edda")!, oswin = village.get("Oswin")!, mabel = village.get("Mabel")!;
+const hero = { id: "hero", profileKey: "hero", x: 12 * 32, y: 20 * 32 } as unknown as Player;
+restoreTidings(); resetThreads();
+state.cycleTick = 100;
+const camp = addTiding(0, "camp", "camp:camp", "Blackthorn Camp, a bandit camp, lies to the south of us.", { x: 16, y: 72 })!;
+state.cycleTick += SPREAD_TICKS;
+const say = (c: typeof edda, text: string) => converse(c, hero, text);
+
+for (const [text, move] of [["Good morning.", "greet"], ["What's troubling you?", "mind"], ["Tell me more.", "more"], ["Where is that?", "where"], ["Why?", "why"], ["Have you any children?", "family"], ["And your friends?", "friends"], ["Is there anyone you don't get on with?", "rivals"], ["Who is Mabel?", "person"], ["I come from the coast.", "react"], ["What did I just tell you?", "memory"], ["I'll deal with it.", "promiseAsk"], ["Why do the ward stones matter?", "lore"], ["Any news lately?", "news"]] as const) assert.equal(understand(text, {}), move, text);
+console.log("PASS what you typed is understood");
+
+let r = say(edda, "Good morning, Edda.");
+assert.match(r.line, /It is good to see you\. I have not forgotten: you lent me a hand\./);
+r = say(edda, "What's on your mind?");
+assert.match(r.line, /Blackthorn Camp/);
+assert.ok(r.suggest.includes("Where is that?") && r.suggest.includes("I'll deal with it."), r.suggest.join());
+assert.match(say(edda, "Where is that?").line, /south, a short walk away/);
+const why = say(edda, "Why does it matter?");
+assert.ok(why.loreId, "lore explains it");
+assert.equal(say(edda, "Have you any children?").line, "I have no children. I am married to Bram.");
+say(edda, "I come from the coast.");
+assert.match(say(edda, "What did I just tell you?").line, /I come from the coast/);
+assert.equal(tidingJournalEntries(hero).length, 1);
+console.log("PASS a talk holds its thread");
+
+assert.equal(say(mabel, "Tell me about your family.").line, "My family is my own business.", "no trust, no confidences");
+assert.match(say(oswin, "Who is Mabel?").line, /Mabel and I do not get on\./);
+assert.match(say(oswin, "What do you think of her?").line, /Not much/);
+console.log("PASS trust and people");
+
+// Every scripted conversation, model off: no line is repeated word for word within a talk, except "I could not tell you".
+resetThreads();
+for (const talk of TALKS) {
+  const lines = talk.turns.filter((t) => !/farewell|going|goodbye|help me/i.test(t)).map((t) => say(village.get(talk.who)!, t).line);
+  const real = lines.filter((l) => !/could not tell you|already heard|all I know/.test(l));
+  assert.equal(new Set(real).size, real.length, `${talk.who} repeats: ${lines.join(" | ")}`);
+}
+console.log("PASS no repeats");
+
+// A promise: asked, confirmed, remembered, then kept.
+resetThreads();
+say(edda, "What's on your mind?");
+assert.match(say(edda, "I'll deal with it.").line, /do I have your word/);
+assert.match(say(edda, "You have my word.").line, /hold you to it/);
+assert.ok(camp.promise);
+assert.match(say(edda, "Good day.").line, /You gave me your word/);
+const before = edda.person!.village!.opinion;
+endTiding(0, "camp:camp", "It has been cleared out.");
+promisesDue(settlePromise);
+assert.equal(camp.promise!.settled, "kept");
+assert.ok(edda.person!.village!.opinion > before);
+state.cycleTick += SPREAD_TICKS;
+assert.ok(tidingsKnownBy(oswin).some((t) => /kept their word to Edda/.test(t.what)), "the village hears of it");
+// And broken.
+const second = addTiding(0, "camp", "camp:two", "Red Camp, an orc camp, lies to the east of us.", { x: 60, y: 20 })!;
+state.cycleTick += SPREAD_TICKS;
+resetThreads();
+say(oswin, "What's on your mind?"); say(oswin, "I'll deal with it."); say(oswin, "You have my word.");
+state.cycleTick += PROMISE_TICKS + GAME_DAY_TICKS;
+const o = oswin.person!.village!.opinion;
+promisesDue(settlePromise);
+assert.equal(second.promise!.settled, "broken");
+assert.ok(oswin.person!.village!.opinion < o);
+console.log("PASS promises kept and broken");
+
+// The re-voicing check.
+const src = "I am married to Bram. Wolves took two sheep to the north.";
+assert.equal(revoiceFault(src, "Bram and I are married, and the wolves took two sheep up north."), null);
+assert.ok(revoiceFault(src, "Bram is my son. Wolves took two sheep to the north."));
+assert.ok(revoiceFault(src, "I am married to Bram. I saw Mabel steal two sheep to the north."));
+assert.ok(revoiceFault(src, "Lovely weather for it."));
+assert.ok(revoiceFault(src, "I am married to Bram. Wolves took two sheep to the north. Where are you from?"));
+assert.equal(revoiceFault("I fear the dark under the trees.", "I fear the gossipy dark under the trees.", "", "quick and gossipy"), "style");
+console.log("PASS re-voiced lines are checked");
+console.log("ALL PASS");

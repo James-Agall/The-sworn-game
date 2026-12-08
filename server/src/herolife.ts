@@ -1,4 +1,6 @@
 import {partyActors,partyActor,partyTalk,partyFacts,partyHistoryFacts,openPartyTalk} from './partyLife.js';
+import { converse, endThread } from "./conversation.js";
+import { revoice } from "./llm/revoice.js";
 import {holdConversation,releaseConversation,touchConversation,conversationActive} from './conversationHold.js';
 import {phraseNarration,type Narration} from './llm/narration.js';
 import {ConversationLimit} from './llm/limits.js';
@@ -626,6 +628,30 @@ function renderTalk(p: Player, t: Talk, nodeId: string, prefix = "") {
   sendTalk(p, t, (prefix ? prefix + "\n\n" : "") + fill(raw, t, tier, p.clan, p));
 }
 
+// A turn of conversation with one of your own villagers (server/src/conversation.ts): code picks what is said and
+// writes it; with the model on it is re-voiced, and the written line stands if that fails the check.
+const ownVillager = (p: Player, c: Colonist | undefined): c is Colonist => !!c?.person?.village && (c.clan ?? 0) === (p.clan ?? 0);
+function speak(p: Player, t: Talk, c: Colonist, said: string) {
+  const r = converse(c, p, said);
+  kindTalk(p, c);
+  sendJournal(p);
+  const more: ChoiceRt[] = r.suggest.map((x) => ({ label: `"${x}"`, action: "village", arg: `say:${x}` }));
+  const show = (line: string) => {
+    remember(c, p, r.move, line, said);
+    if (t.chat) t.chat.reply = line.slice(0, 400);
+    t.typedPending = false; t.typedWording = false; t.llmActs = false;
+    t.narration = undefined;
+    t.choices = [...more, { label: "Back.", action: "back" }, { label: "Farewell.", action: "bye" }];
+    sendTalk(p, t, line, true);
+  };
+  if (llm.getMode() !== "talk") return show(r.line);
+  const speaker = c.id, revision = t.llmRevision = (t.llmRevision ?? 0) + 1;
+  t.typedPending = true;
+  void revoice(c, said, r.line, r.move, llm, !!r.loreId).then((line) => {
+    if (talkReplyLive(p, t, revision) && t.colonistId === speaker) withClan(clanOf(p), () => show(line));
+  }).catch(() => typedTalkFailed(p));
+}
+
 // Village people: the folk talk's gift / request choices (server/src/village.ts holds the rules).
 function villageTalk(p: Player, t: Talk, arg: string) {
   const c = t.colonistId ? colonists.get(t.colonistId) : undefined;
@@ -636,6 +662,7 @@ function villageTalk(p: Player, t: Talk, arg: string) {
   if (op === "gifts") return sayThen(p, t, "What will you give?", asChoices(villageGiftChoices(p, c)));
   if (op === "gift") return sayThen(p, t, villageGiveGift(p, c, raw ?? ""));
   if (op === "meal") return sayThen(p, t, villageShareMeal(p, c));
+  if (op === "say") return speak(p, t, c, arg.slice(4));
   if (op === "help") return sayThen(p, t, villageLendHand(p, c));
   if(op==='join'){if(llm.getMode()!=='talk'||!canTalkJoin(c,p))return sayThen(p,t,'I cannot join you now.');const unit=talkJoin(c,p);if(!unit)return sayThen(p,t,'I cannot join you now.');t.colonistId=unit.id;return sayThen(p,t,'I am with you.');}
   if (!r || r.colonistId !== c.id || r.clan !== (p.clan ?? 0)) return sayThen(p, t, `"Never mind, it's sorted now."`);
@@ -753,6 +780,7 @@ export async function handleTypedTalk(p:Player,value:unknown){
  // NPC talk v2: clear-cut effect intents are decided in code (llm/intents.ts) and keep their code-owned paths; every
  // other message gets a reply streamed from the model.
  const question=value.trim(),effect=effectIntent(question),seq=t.typedSeq=(t.typedSeq??0)+1;
+ if(!effect&&'person' in speaker&&ownVillager(p,speaker))return withClan(clanOf(p),()=>speak(p,t,speaker,question));
  if(!effect){void streamTyped(p,t,speaker,question,revision,seq).catch(()=>typedTalkFailed(p));return;}
  const intent=effect;
  return withClan(clanOf(p),()=>{
@@ -815,6 +843,8 @@ export function typedTalkFailed(p:Player){const t=busy.get(p.id)?.talk;if(t){t.t
 export function closeTalk(p: Player, extra: { openStockpile?: boolean; openTrade?: { tileX: number; tileY: number } } = {}) {
   releaseConversation(p);
   recruitEnd(p.profileKey);
+  const spoken=busy.get(p.id)?.talk?.colonistId,talker=spoken?colonists.get(spoken):undefined;
+  if(talker)endThread(talker,p);
   const previous=busyOf(p).talk?.mobId;
   if(previous){const speaker=mobs.get(previous);if(speaker)releaseTownSpeaker(speaker);}
   busyOf(p).talk = undefined;

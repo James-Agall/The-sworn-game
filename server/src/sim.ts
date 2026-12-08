@@ -66,6 +66,10 @@ import { updateZones } from "./zones.js";
 import { updateCalendar } from "./calendar.js";
 import { updateWorkAssignments } from "./work.js";
 import { roundsDawn, updateRounds } from "./rounds.js";
+import { promisesDue, tidingsDawn } from "./tidings.js";
+import { updateRunners } from "./runners.js";
+import { crierAnnounce } from "./crier.js";
+import { settlePromise } from "./conversation.js";
 import { heroSpeedMult, spawnSoloScout, updateHeroLife } from "./herolife.js";
 import { stepInteriorMovement, tryEnterAtDoor, updateInteriors } from "./interiors.js";
 import { minesDawn, updateMines } from "./mines.js";
@@ -104,6 +108,8 @@ export function stepSimulation() {
     // Village life phase 2: homes, births, immigrants.
     peopleDawn();
     roundsDawn();
+    for (const t of tidingsDawn(clans.map((c) => c.id))) crierAnnounce(t.clan, "threat", t.what, { key: t.key });
+    promisesDue(settlePromise);
     // Village people: opinion drift, leaving, new requests.
     villageDawn();
     // Holding court: reputation fades, old moods and deaths are forgotten.
@@ -326,6 +332,7 @@ export function stepSimulation() {
     // Modular building phase 4: posts whose work type is off are left; priority-placed workers move to better jobs.
     updateWorkAssignments();
     updateRounds();
+    updateRunners();
     updateProspecting();
     updatePrisonerWalkUp();
   }

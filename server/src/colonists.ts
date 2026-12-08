@@ -5,6 +5,7 @@ import { mealWorkMult } from "./cooking.js";
 import { followStep } from "./followers.js";
 import { coupleEveningTarget, weddingStep } from "./romance.js";
 import { friendsHappiness, walkStep } from "./village.js";
+import { newsStep } from "./runners.js";
 import { courtDesertionMult, courtHappiness } from "./court.js";
 import { festivalHappiness } from "./festivals.js";
 import { NEW_ANIMAL_HOUSE_TILES } from "@colony/shared/animals";
@@ -2107,6 +2108,8 @@ export function updateColonist(c: Colonist, dt: number) {
   if (followStep(c, dt)) return;
   // Village favour: walking somewhere with the hero.
   if (walkStep(c, dt)) return;
+  // News: running up to the hero with it.
+  if (newsStep(c, dt)) return;
 
   if (isCivilianKind(c.kind)) {
     // Deep mines: the miners of an infested mine flee to shelter by day too, until it is cleared.

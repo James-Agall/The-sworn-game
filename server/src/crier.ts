@@ -1,4 +1,6 @@
 import {llm} from './llm/client.js';
+import { addTiding } from "./tidings.js";
+import { townCentersOfClan } from "./clans.js";
 import {phraseNarration} from './llm/narration.js';
 // crier.ts: the town crier (CRIER-2026-11-29.md; tuning and text in shared/src/crier.ts). The colony's news called
 // out as a distinctive toast to the clan's players ("The crier calls: ...", event category "crier", mutable on the
@@ -151,6 +153,8 @@ function dawn(clan: number, c: ClanCrier, day: number) {
     ? `Dawn, and raiders still lurk near the walls${lost}. Stay watchful!`
     : `The night's raiders are beaten back${lost}. Dawn breaks over the colony!`;
   crierAnnounce(clan, "raidOutcome", text, { key: `raidOutcome:${day}` });
+  const home = townCentersOfClan(clan)[0];
+  if (home) addTiding(clan, "raid", `raid:${day}`, `Raiders came at us in the night${lost.replace(/[.!]+$/, "")}.`, home);
   c.nightDead = [];
   c.nightLosses = 0;
 }
