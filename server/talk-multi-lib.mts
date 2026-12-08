@@ -127,7 +127,7 @@ export function summarise(turns: Turn[]) {
     turns: turns.length, byCode: turns.filter((t) => t.source === "code").length, replies: said.length,
     revoicedByModel: said.filter((t) => t.source === "model").length, writtenLineUsed: said.filter((t) => t.source === "written").length,
     modelUnchangedOrRejected: said.filter((t) => t.source === "fallback").length,
-    familyMistakes: count("family"), strayPersona: count("persona"), repeats: count("repeat"), askedBack: count("asks"), claimsToCheck: count("claim"),
+    familyMistakes: count("family"), tagEndings: said.filter((t) => t.source === "model" && /,?\s*you (?:see|know)[.!]?$/i.test(t.reply)).length, strayPersona: count("persona"), repeats: count("repeat"), askedBack: count("asks"), claimsToCheck: count("claim"),
     medianReplyMs: times[times.length >> 1] ?? 0, slowestReplyMs: times[times.length - 1] ?? 0,
     ...Object.fromEntries([...new Set(said.flatMap((t) => (t.fault ? [t.fault] : [])))].sort().map((f) => [`fault ${f}`, said.filter((t) => t.fault === f).length])),
   };

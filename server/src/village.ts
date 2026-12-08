@@ -1,7 +1,7 @@
 import {llm} from './llm/client.js';
 import { addTiding, knowsHow, newsFor, tellingLine, tidingsKnownBy } from "./tidings.js";
 import {phraseLine,templateIntent} from './llm/talk.js';
-import {speakerIntent,rememberEvent} from './llm/facts.js';
+import {speakerIntent,rememberEvent,heroDid} from './llm/facts.js';
 import {pickAct} from './llm/acts.js';
 // village.ts: villagers who remember you + villager requests (VILLAGE-PEOPLE-2026-11-29.md; tuning in
 // shared/src/village.ts VILLAGE). Every person of a clan has one trait, an opinion of the clan's hero and bonds with
@@ -175,7 +175,7 @@ export function addOpinion(c: Colonist, d: number, text: string, fromGossip = fa
   const before = m.opinion;
   m.opinion = clamp(m.opinion + delta);
   const applied = m.opinion - before;
-  if(llm.getMode()==='talk'&&Math.abs(applied)>=4)rememberEvent(c,gameDay(),text);
+  if(llm.getMode()==='talk'&&Math.abs(applied)>=4)rememberEvent(c,gameDay(),heroDid(text));
   m.reasons.unshift({ d: delta, text, day: gameDay() });
   m.reasons.length = Math.min(m.reasons.length, VILLAGE.REASONS_KEPT);
   // Say so when someone's view of you clearly moves, with the reason (not for second-hand talk).

@@ -56,8 +56,11 @@ export function rememberEvent(c:Colonist,day:number,text:string){
  if(!c.person)return;const m=cleanTalkMemory(c.person.llmTalk)??{exchanges:[],events:[]};
  m.events=[{day,text:text.slice(0,120)},...m.events].filter((x,i,a)=>a.findIndex(y=>y.day===x.day&&y.text===x.text)===i).slice(0,2);c.person.llmTalk=m;
 }
+// Opinion reasons are written to the player ("you lent them a hand"); in the villager's own facts they are said to the
+// villager ("the hero lent you a hand"), or the model takes the deed for its own.
+export const heroDid=(t:string)=>/^you\b/i.test(t)?t.replace(/\b(you|your|them|their|they)\b/gi,w=>({you:'the hero',your:'their',them:'you',their:'your',they:'you'} as Record<string,string>)[w.toLowerCase()]):t;
 export function noteOwnEvents(c:Colonist){
  if(!c.person)return;const m=cleanTalkMemory(c.person.llmTalk)??{exchanges:[],events:[]};
- const fresh=(c.person.village?.reasons??[]).filter(x=>Math.abs(x.d)>=4).slice(0,2).map(x=>({day:x.day,text:x.text.slice(0,120)}));
+ const fresh=(c.person.village?.reasons??[]).filter(x=>Math.abs(x.d)>=4).slice(0,2).map(x=>({day:x.day,text:heroDid(x.text).slice(0,120)}));
  m.events=[...fresh,...m.events].filter((x,i,a)=>a.findIndex(y=>y.day===x.day&&y.text===x.text)===i).sort((a,b)=>b.day-a.day).slice(0,2);c.person.llmTalk=m;
 }

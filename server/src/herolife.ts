@@ -1,5 +1,5 @@
 import {partyActors,partyActor,partyTalk,partyFacts,partyHistoryFacts,openPartyTalk} from './partyLife.js';
-import { awaitingWord, converse, endThread, understand } from "./conversation.js";
+import { awaitingWord, converse, endThread, peopleNames, understand } from "./conversation.js";
 import { revoice } from "./llm/revoice.js";
 import {holdConversation,releaseConversation,touchConversation,conversationActive} from './conversationHold.js';
 import {phraseNarration,type Narration} from './llm/narration.js';
@@ -780,7 +780,7 @@ export async function handleTypedTalk(p:Player,value:unknown){
  // NPC talk v2: clear-cut effect intents are decided in code (llm/intents.ts) and keep their code-owned paths; every
  // other message gets a reply streamed from the model.
  const question=value.trim(),effect=effectIntent(question),seq=t.typedSeq=(t.typedSeq??0)+1;
- if(!effect&&!t.partyId&&'person' in speaker&&ownVillager(p,speaker)&&!(llm.getMode()==='talk'&&understand(question,{})==='other'&&!awaitingWord(speaker,p)))return withClan(clanOf(p),()=>speak(p,t,speaker,question));
+ if(!effect&&!t.partyId&&'person' in speaker&&ownVillager(p,speaker)&&!(llm.getMode()==='talk'&&understand(question,{names:peopleNames(speaker)})==='other'&&!awaitingWord(speaker,p)))return withClan(clanOf(p),()=>speak(p,t,speaker,question));
  if(!effect){void streamTyped(p,t,speaker,question,revision,seq).catch(()=>typedTalkFailed(p));return;}
  const intent=effect;
  return withClan(clanOf(p),()=>{

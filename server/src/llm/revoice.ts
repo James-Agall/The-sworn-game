@@ -10,7 +10,7 @@ import { personaOf } from "./persona.js";
 // A small model told only "say this in your voice" hands the line back unchanged or pastes the manner into it
 // (OLLAMA-VOICE-2026-12-08.md). What works: worked examples as earlier turns of the chat, and the manner put as plain
 // directions written here for each of the persona's speech styles, not the persona's own words.
-export const REVOICE_PROMPT = `You reword one line of a villager's speech in a medieval village so it sounds like that person. Change the wording and rhythm to fit the voice, but the meaning stays the same: keep every name, place, direction, number and fact, and who did what. Do not add new facts, people, family, places, events or offers. Do not turn a statement into a question. Do not describe the voice. About the same length.`;
+export const REVOICE_PROMPT = `You reword one line of a villager's speech in a medieval village so it sounds like that person. Change the wording and rhythm to fit the voice, but the meaning stays the same: keep every name, place, direction, number and fact, and who did what. Do not add new facts, people, family, places, events or offers. Do not turn a statement into a question. Every "I" stays the speaker. Say every sentence. Do not describe the voice, and do not tack "you see" or "you know" on the end. About the same length.`;
 const AS_JSON = ` Return JSON: {"line": "..."}.`, AS_TEXT = " Answer with the reworded line only, on one line, nothing else.";
 // Directions for each speech style in persona.ts (an unknown one is passed as it is).
 export const VOICE: Record<string, string> = {
@@ -59,14 +59,35 @@ const hits = (s: string, re: RegExp) => new Set((s.match(re) ?? []).map((x) => x
 // Who did what to whom turned round: "you lent me a hand" said back as "lent you a hand". A word kept from the line
 // with a different person just before it (I, you, we...) or just after it (me, you, us...) than in the line.
 const SUBJECT = new Set(["i", "you", "we", "they", "he", "she"]), OBJECT = new Set(["me", "you", "us", "them", "him", "her"]);
+// The subject is found looking back past "should", "do", "still"...: "I fear" must not become "you should fear".
+const LEADS = new Set(["should", "would", "will", "shall", "must", "can", "could", "may", "might", "do", "did", "does", "still", "really", "always", "truly", "only", "just", "also", "ll", "d", "ve", "m"]);
+const subjectOf = (xs: string[], i: number) => { for (let j = i - 1; j >= Math.max(0, i - 4); j--) if (!LEADS.has(xs[j])) return SUBJECT.has(xs[j]) ? xs[j] : undefined; return undefined; };
 function swapped(source: string, out: string): boolean {
   const a = source.toLowerCase().match(/[a-z]+/g) ?? [], b = out.toLowerCase().match(/[a-z]+/g) ?? [];
-  const around = (xs: string[], w: string) => xs.flatMap((x, i) => (x === w ? [[xs[i - 1], xs[i + 1]] as const] : []));
   for (const [i, w] of a.entries()) {
-    if (w.length < 3 || SUBJECT.has(w) || OBJECT.has(w)) continue;
-    const before = SUBJECT.has(a[i - 1]) ? a[i - 1] : undefined, after = OBJECT.has(a[i + 1]) ? a[i + 1] : undefined;
+    if (w.length < 3 || SUBJECT.has(w) || OBJECT.has(w) || LEADS.has(w)) continue;
+    const before = subjectOf(a, i), after = OBJECT.has(a[i + 1]) ? a[i + 1] : undefined;
     if (!before && !after) continue;
-    for (const [p, n] of around(b, w)) if ((before && SUBJECT.has(p) && p !== before) || (after && OBJECT.has(n) && n !== after)) return true;
+    for (const [j, x] of b.entries()) {
+      if (x !== w) continue;
+      const p = subjectOf(b, j), n = b[j + 1];
+      if ((before && p && p !== before) || (after && OBJECT.has(n) && n !== after)) return true;
+    }
+  }
+  return false;
+}
+// A whole sentence of the line left out ("I saw it myself." gone from the wolves news).
+function dropped(source: string, out: string): boolean {
+  const to = new Set(words(out));
+  return source.split(/(?<=[.!?])\s+/).some((s) => { const w = words(s); return w.length >= 2 && !w.some((x) => to.has(x)); });
+}
+// "I fear for the fields" said as "I fear the fields": a verb of feeling kept without the word that went with it.
+const LINKED = /\b(fear|fears|feared|care|cares|hope|hopes|wait|waits|look|looks|ask|asks|speak|spoke|think|thinks|worry|worries|pray|prays|mourn|mourns)\s+(for|of|to|from|with|about|at|on|after)\b/gi;
+function unlinked(source: string, out: string): boolean {
+  const o = out.toLowerCase();
+  for (const [, verb, prep] of source.toLowerCase().matchAll(LINKED)) {
+    const stem = verb.replace(/(?:ies|s|ed)$/, "");
+    if (new RegExp(`\\b${stem}\\w*\\b`).test(o) && !new RegExp(`\\b${stem}\\w*\\s+${prep}\\b`).test(o)) return true;
   }
   return false;
 }
@@ -85,6 +106,8 @@ export function revoiceFault(source: string, out: string, known = "", style = ""
   // "I fear the dark" must not come back as "I do not fear the dark", nor the other way round.
   if (NEGATION.test(source) !== NEGATION.test(out)) return "negation";
   if (swapped(source, out)) return "swapped";
+  if (dropped(source, out)) return "dropped";
+  if (unlinked(source, out)) return "changed";
   const from = new Set(words(source)), to = new Set(words(out));
   const kept = [...from].filter((w) => to.has(w)).length, added = [...to].filter((w) => !from.has(w)).length;
   if (from.size >= 3 && kept / from.size < 0.5) return "lost";

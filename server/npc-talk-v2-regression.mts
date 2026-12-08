@@ -46,7 +46,7 @@ try{
  assert.equal(askPlan({...k,recent:[{hero:'Hi',you:'Hello. Where are you from?'},{hero:'The coast.',you:'Lovely.'}]}).ask,false,'never twice within three replies');
  assert.equal(askPlan({...k,recent:[{hero:'a',you:'b.'},{hero:'c',you:'d.'}]}).ask,true);
  // Guards on the finished line: the caller replaces the streamed text with the native answer.
- for(const bad of ['Bertram the tanner told me so.','I heard it from old Bertram at the mill.','There are 40 bandits at the camp.','I will give you my sword for that.']){tokens=words(bad);let seen='';const g=await streamReply(k,'Tell me',{ask:false,asked:[]},s=>seen=s,c);assert.deepEqual(g,{line:null},bad);assert.ok(seen.length>0,'the rejected line had been streamed');}
+ for(const bad of ['Bertram the tanner told me so.','I heard it from old Bertram at the mill.','There are 40 bandits at the camp.','I will give you my sword for that.']){tokens=words(bad);let seen='';const g=await streamReply(k,'Tell me',{ask:false,asked:[]},s=>seen=s,c);assert.equal(g?.line,null,bad);assert.equal(g?.rejected?.said,bad);assert.ok(seen.length>0,'the rejected line had been streamed');}
  assert.ok(c.stats().guardRejected>=4);
  tokens=words('Honestly, Hesta is my dearest friend. Rusk Hold frightens us both.');assert.equal((await streamReply(k,'Do you know Hesta?',{ask:false,asked:[]},()=>{},c))!.line,'Honestly, Hesta is my dearest friend. Rusk Hold frightens us both.');
  tokens=words('word '.repeat(300));assert.equal(await streamReply(k,'Talk',{ask:false,asked:[]},()=>{},c),null,'over-long stream is cut off');

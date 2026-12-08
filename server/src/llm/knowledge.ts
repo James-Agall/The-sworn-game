@@ -7,7 +7,7 @@ import {calendarNow,weatherNow} from '../calendar.js';
 import {crierLog} from '../crier.js';
 import {villagerView,bondOf} from '../village.js';
 import {BUILDING_NAMES} from '../constants.js';
-import {memoryOf,type Speaker} from './facts.js';
+import {memoryOf,heroDid,type Speaker} from './facts.js';
 import {personaOf} from './persona.js';
 import {tidingFacts} from '../tidings.js';
 // NPC talk v2: everything this speaker could know, scored against the question; the best fit fills a fact budget.
@@ -45,6 +45,7 @@ export function buildKnowledge(s:Speaker,p:Player,name:string,role:string,questi
  if(v){
   add(`You feel ${v.word} towards the hero (opinion ${v.opinion}). People know you as ${v.trait}.`,['hero','opinion','think','trust'],0,{always:true});
   if(v.mourning)add('You are in mourning for someone who died recently.',['sad','grief','mourning','dead','died','feel'],2);
+  if(!v.family?.length)add('You have no family here.',['family','wife','husband','children','child','son','daughter','mother','father','brother','sister','kin','parent'],1);
   if(v.family?.length)add('Your family: '+v.family.slice(0,6).map(x=>`${x.name} is your ${x.rel??'kin'}`).join(', ')+'.',['family','wife','husband','children','child','son','daughter','mother','father','brother','sister','kin','parent'],1,{names:v.family.map(x=>x.name)});
   if(v.sweetheart)add('Your sweetheart is '+v.sweetheart.name+'.',['sweetheart','love','marry','courting','heart'],1,{names:[v.sweetheart.name]});
   if(v.friends?.length)add('Your friends: '+v.friends.map(x=>x.name).join(', ')+'.',['friend','friends','know','close'],1,{names:v.friends.map(x=>x.name)});
@@ -53,7 +54,7 @@ export function buildKnowledge(s:Speaker,p:Player,name:string,role:string,questi
  }
  // Why they feel as they do: the latest things that moved their opinion (their own memory, not gossip).
  const why=(c?.person?.village?.reasons??[]).filter(x=>!x.text.startsWith('heard')).slice(0,3);
- if(why.length)add('You remember lately: '+why.map(x=>`${x.text} (${x.d>0?'it pleased you':'it upset you'})`).join('; ')+'.',['remember','did','done','hero','help','helped','last','before','promise','think','trust','why'],2);
+ if(why.length)add('You remember lately: '+why.map(x=>`${heroDid(x.text)} (${x.d>0?'it pleased you':'it upset you'})`).join('; ')+'.',['remember','did','done','hero','help','helped','last','before','promise','think','trust','why'],2);
  // Village directory: named people of the same settlement and the speaker's view of each.
  if(c?.person){
   const fam=new Map((v?.family??[]).map(x=>[x.name,x.rel??'kin'])),friend=new Set((v?.friends??[]).map(x=>x.name)),rival=new Set((v?.rivals??[]).map(x=>x.name));
@@ -61,7 +62,7 @@ export function buildKnowledge(s:Speaker,p:Player,name:string,role:string,questi
    if(o===c||!o.person||o.hp<=0||(o.clan??0)!==(c.clan??0)||n>=80)continue;n++;
    const nm=o.person.name,b=bondOf(c,o.id);
    const rel=fam.has(nm)?'your '+fam.get(nm):v?.sweetheart?.name===nm?'your sweetheart':friend.has(nm)?'a good friend of yours':rival.has(nm)?'you do not get on':b>=10?'you get on well':b<=-10?'you find them hard to like':'you know them to nod to';
-   add(`${nm} lives in this village and works as ${o.person.child?'a child, too young to work':o.kind}; ${rel}.`,['know','neighbour','neighbours','village','who','people','someone','anyone',o.kind],0,{names:[nm]});
+   add(`${nm} lives in this village and works as ${o.person.child?'a child, too young to work':o.kind+(BUILDING_NAMES[state.tiles[o.postY*state.WORLD_TILES_X+o.postX] as TileType]?' at '+BUILDING_NAMES[state.tiles[o.postY*state.WORLD_TILES_X+o.postX] as TileType]:'')}; ${rel}.`,['know','neighbour','neighbours','village','who','people','someone','anyone',o.kind],0,{names:[nm]});
   }
  }
  // Danger and current events near the speaker.
