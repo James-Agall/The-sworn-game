@@ -1,6 +1,6 @@
 // Tavern wanderers: the dialogue pages and button handlers for recruiting by persuasion. Everything here is decided by
 // code (negotiate.ts, promises.ts). It works with the language model off; a model may only reword the lines later.
-import { ARGUMENTS, ARGUMENT_LABEL, offerText, offerValue, type ArgumentId, type Candidate, type Negotiation, type Offer } from "@colony/shared/recruit";
+import { ARGUMENTS, ARGUMENT_LABEL, classifyArgument, offerText, offerValue, parseOffer, type ArgumentId, type Candidate, type Negotiation, type Offer } from "@colony/shared/recruit";
 import { state } from "../state.js";
 import { canAfford } from "../construction.js";
 import { tavernCandidates } from "./candidates.js";
@@ -8,7 +8,8 @@ import { startNegotiation, takeTurn, willingnessWords, type Response } from "./n
 import { cancelDeal, chargeWages, completeJoin, confirmDeal, dealFor, dealsForSave, proposeOffer, restoreDeals, type Deal } from "./promises.js";
 
 export interface Choice { label: string; action: "recruit"; arg: string; disabled?: string }
-export interface Page { text: string; choices: Choice[] }
+// `line` is the candidate's spoken quote inside `text`; `reword` describes it so a model may rephrase it (never the facts).
+export interface Page { text: string; choices: Choice[]; line?: string; reword?: { name: string; mood: string; traits: string[]; act: string; facts: string[] }; recruitId?: string }
 export interface Ctx {
   owner: string; clan: number; tavernKey: string; day: number; opinion?: number;
   hire: (c: Candidate) => string | null; // spawns the recruit; returns an error text, or null on success
@@ -17,6 +18,9 @@ export interface Ctx {
 let seed = 0;
 const negotiations = new Map<string, Negotiation>();   // key: owner|candidateId
 const hired = new Map<string, string>();                // candidateId -> colonist id
+const active = new Map<string, string>();               // owner -> the traveller they are speaking with (typing box)
+export const recruitActive = (owner: string) => active.get(owner);
+export const recruitEnd = (owner: string) => { active.delete(owner); };
 const key = (owner: string, id: string) => `${owner}|${id}`;
 const worldSeed = () => seed || (seed = 1 + Math.floor(Math.random() * 2 ** 30));
 
@@ -44,7 +48,7 @@ export function wanderersList(c: Ctx): Page {
   };
 }
 
-function meetPage(c: Ctx, cand: Candidate, said?: string, deal?: Deal): Page {
+function meetPage(c: Ctx, cand: Candidate, said?: string, deal?: Deal, quote?: { base: string; act: string }): Page {
   const n = negotiations.get(key(c.owner, cand.id)) ?? startNegotiation(cand, c.owner, c.day, c.opinion ?? 0);
   negotiations.set(key(c.owner, cand.id), n);
   const open = deal ?? dealFor(c.owner, cand.id);
@@ -64,7 +68,31 @@ function meetPage(c: Ctx, cand: Candidate, said?: string, deal?: Deal): Page {
     for (const g of ARGUMENTS.filter((x) => x !== "pay")) choices.push({ label: ARGUMENT_LABEL[g] + ".", action: "recruit", arg: `arg|${cand.id}|${g}` });
   }
   choices.push(back);
-  return { text, choices };
+  active.set(c.owner, cand.id);
+  const page: Page = { text, choices, recruitId: cand.id };
+  if (quote) {
+    page.line = quote.base;
+    page.reword = { name: cand.name, mood: willingnessWords(n.willingness), traits: [cand.cls, cand.backstory.slice(0, 80)], act: quote.act, facts: [`${cand.name} is a ${cand.cls}`, cand.backstory, `they are ${willingnessWords(n.willingness)}`] };
+  }
+  return page;
+}
+
+// Free text typed to the traveller. Code reads it: an amount of gold becomes an offer that still needs Confirm; anything
+// that fits an argument type takes a turn; nothing else changes anything. A model is never asked what it means.
+export function recruitTyped(c: Ctx, text: string): Page | null {
+  const id = active.get(c.owner);
+  const cand = id ? find(c, id) : undefined;
+  if (!cand) return null;
+  const offer = parseOffer(text);
+  if (offer.ok) {
+    const existing = dealFor(c.owner, cand.id);
+    if (existing && existing.status === "escrowed") cancelDeal(c.owner, existing.id);
+    const r = proposeOffer(c.owner, cand.id, offer.offer, c.clan);
+    return r.ok ? meetPage(c, cand, undefined, r.deal) : meetPage(c, cand, r.reason);
+  }
+  const arg = classifyArgument(text);
+  if (!arg || arg === "pay") return meetPage(c, cand, "They wait for something they can weigh: a promise, a reason, a name.");
+  return turn(c, cand, arg, null);
 }
 
 // Runs one turn and builds the reply page. Joining pays the escrow and recruits the person.
@@ -82,6 +110,7 @@ function turn(c: Ctx, cand: Candidate, arg: ArgumentId, offer: Offer | null): Pa
       completeJoin(deal.id, c.day);
       n.outcome = "joined";
       if (!hired.has(cand.id)) hired.set(cand.id, "");
+      active.delete(c.owner);
       return { text: `${line}\n\n${cand.name} joins you.${deal.offer.upfront ? ` ${deal.offer.upfront} gold paid.` : ""}${deal.offer.wage ? ` They will expect ${deal.offer.wage} gold a week.` : ""}`, choices: [] };
     }
     // Won over by words alone, nothing owed.
@@ -89,18 +118,19 @@ function turn(c: Ctx, cand: Candidate, arg: ArgumentId, offer: Offer | null): Pa
     if (err) return { text: line + "\n\n" + err, choices: [back] };
     n.outcome = "joined";
     if (!hired.has(cand.id)) hired.set(cand.id, "");
+    active.delete(c.owner);
     return { text: `${line}\n\n${cand.name} joins you, asking nothing.`, choices: [] };
   }
   if (t.response === "walk_away" && deal && deal.status === "escrowed") {
     const r = cancelDeal(c.owner, deal.id);
     line += r.ok ? `\n${r.message}` : "";
   }
-  return meetPage(c, cand, line);
+  return meetPage(c, cand, line, undefined, { base: pick(LINES[t.response], n.exchanges + n.willingness), act: t.response });
 }
 
 export function recruitAction(c: Ctx, arg: string): Page | null {
   const [op, id, a, b] = arg.split("|");
-  if (op === "list") return wanderersList(c);
+  if (op === "list") { active.delete(c.owner); return wanderersList(c); }
   const cand = id ? find(c, id) : undefined;
   if (!cand) return { text: "That traveller has moved on.", choices: [back] };
   if (op === "meet") return meetPage(c, cand);

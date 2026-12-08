@@ -94,7 +94,7 @@ import { refreshGoalSnapshot } from "./goals.js";
 import { SOLO_SCOUT_DIST_TILES, SOLO_SCOUT_FIRST_DAY, SOLO_SCOUT_KIND } from "@colony/shared/herolife";
 import { heroCold, heroColdRestGain, heroColdSpeedMult, heroColdWorkMult } from "./winter.js";
 import { tryPickupNearest } from "./groundItems.js";
-import { recruitAction } from "./recruit/talk.js";
+import { recruitAction, recruitTyped, recruitActive, recruitEnd, type Ctx as RecruitCtx, type Page as RecruitPage } from "./recruit/talk.js";
 import { hireRecruit } from "./recruit/hire.js";
 
 // ---- profile state ----
@@ -193,6 +193,7 @@ export interface TalkInside {
   tavern?: boolean;
 }
 interface Talk {
+  recruitId?:string;
   partyId?:string;
   entity?:Target['mob']|Target['colonist'];
   virtualSpeaker?:VirtualSpeaker;
@@ -579,6 +580,7 @@ function renderTalk(p: Player, t: Talk, nodeId: string, prefix = "") {
 
   t.narration=undefined;t.typedQuestion=undefined;
   if(t.specialId&&renderSpecialTalk(p,t,nodeId,prefix))return;
+  t.recruitId=undefined;recruitEnd(p.profileKey);
   t.llmActs=nodeId==='start'&&!prefix;t.responseAct=undefined;
   const s = siteOf(t);
   const tier = s ? tierOf(p.clan, s) : undefined;
@@ -652,7 +654,7 @@ function villageTalk(p: Player, t: Talk, arg: string) {
 function talkSpeaker(t:Talk):Speaker|undefined{return t.partyId?(t.virtualSpeaker??t.entity): t.colonistId?colonists.get(t.colonistId):t.mobId?mobs.get(t.mobId):t.virtualSpeaker;}
 function canTypeTalk(p:Player,t:Talk){
  const speaker=talkSpeaker(t);
- return llm.getMode()==='talk'&&!(t.specialId&&SPECIAL_BY_ID.get(t.specialId)?.child)&&!t.picks&&t.role!=='furniture'&&!!speaker&&speaker.hp>0&&!p.dead
+ return (!!t.recruitId||llm.getMode()==='talk')&&!(t.specialId&&SPECIAL_BY_ID.get(t.specialId)?.child)&&!t.picks&&t.role!=='furniture'&&!!speaker&&speaker.hp>0&&!p.dead
   &&(!t.colonistId||(colonists.get(t.colonistId)?.person?.village?.opinion??0)>VILLAGE.AVOID_AT);
 }
 function chatHistory(t:Talk,speaker:Speaker,p:Player):{speaker:'player'|'npc';text:string}[]{
@@ -735,6 +737,7 @@ export async function handleTypedTalk(p:Player,value:unknown){
  const speaker=talkSpeaker(t);if(!speaker)return;
  t.llmActs=false;t.typedWording=false;t.narration=undefined;
  if(instructionAttempt(value)){sendTalk(p,t,'I cannot do that. Use the ordinary choices to ask about village matters.',true);return;}
+ if(t.recruitId&&recruitActive(p.profileKey)){const page=recruitTyped(recruitCtx(p,t),value.trim());if(page)return showRecruitPage(p,t,page);}
  touchConversation(p);t.typedPending=true;t.typedQuestion=undefined;
  const history=t.chat?[...t.chat.history,...(t.chat.reply?[{speaker:'player' as const,text:t.chat.question},{speaker:'npc' as const,text:t.chat.reply}]:[])].slice(-8):chatHistory(t,speaker,p);
  t.chat={history,question:value.trim(),reply:''};t.chatVisible=true;
@@ -801,6 +804,7 @@ export function typedTalkFailed(p:Player){const t=busy.get(p.id)?.talk;if(t){t.t
 
 export function closeTalk(p: Player, extra: { openStockpile?: boolean; openTrade?: { tileX: number; tileY: number } } = {}) {
   releaseConversation(p);
+  recruitEnd(p.profileKey);
   const previous=busyOf(p).talk?.mobId;
   if(previous){const speaker=mobs.get(previous);if(speaker)releaseTownSpeaker(speaker);}
   busyOf(p).talk = undefined;
@@ -808,6 +812,19 @@ export function closeTalk(p: Player, extra: { openStockpile?: boolean; openTrade
 }
 
 // A node with a line of result and Back / Farewell.
+const recruitCtx = (p: Player, t: Talk): RecruitCtx => ({ owner: p.profileKey, clan: p.clan ?? 0, tavernKey: t.inside?.key ?? t.siteId ?? "tavern", day: gameDay(), opinion: 0, hire: (cand) => hireRecruit(p, cand) });
+// Shows a recruiting page now (fixed words), then, if the model is on, swaps in a reworded version of the traveller's line.
+function showRecruitPage(p: Player, t: Talk, page: RecruitPage) {
+  t.recruitId = page.recruitId;
+  sayThen(p, t, page.text, page.choices);
+  const r = page.reword, line = page.line;
+  if (!r || !line || llm.getMode() !== "talk") return;
+  const revision = t.llmRevision;
+  void phraseLine({ speaker: { name: r.name, role: "wanderer", traits: r.traits, mood: r.mood }, listener: "hero", opinion: 0, act: r.act, facts: r.facts, maxWords: 25, era: "medieval" }).then((said) => {
+    if (!said || busyOf(p).talk !== t || t.llmRevision !== revision || !page.text.includes(line)) return;
+    sendTalk(p, t, page.text.replace(line, '"' + said.replace(/"/g, "") + '"'));
+  }).catch(() => {});
+}
 function sayThen(p: Player, t: Talk, text: string, more: ChoiceRt[] = [], narration?:Narration) {
   t.narration=narration;
   t.choices = [...more, { label: "Back.", action: "back" }, { label: "Farewell.", action: "bye" }];
@@ -1059,8 +1076,8 @@ export function handleDialogueChoice(p: Player, idx: unknown) {
     case "village":
       return villageTalk(p, t, String(c.arg ?? ""));
     case "recruit": {
-      const page = recruitAction({ owner: p.profileKey, clan: p.clan ?? 0, tavernKey: t.inside?.key ?? t.siteId ?? "tavern", day, opinion: 0, hire: (cand) => hireRecruit(p, cand) }, String(c.arg ?? "list"));
-      return page ? sayThen(p, t, page.text, page.choices) : closeTalk(p);
+      const page = recruitAction(recruitCtx(p, t), String(c.arg ?? "list"));
+      return page ? showRecruitPage(p, t, page) : closeTalk(p);
     }
     case "kinLevy": {
       if (!s) return closeTalk(p);

@@ -6,7 +6,7 @@ Do not push, touch the live game (ports 5173/8080) or saves. Status is updated i
 
 | # | Item | Status |
 |---|---|---|
-| R1 | Typed persuasion in tavern talk (offers + arguments read by code; Ollama only rewords replies) | todo |
+| R1 | Typed persuasion in tavern talk (offers + arguments read by code; Ollama only rewords replies) | done |
 | R2 | Strategy engine core (`llm/strategy.ts`): pick-from-menu, validation, fallback; used by negotiation tie-breaks | todo |
 | R3 | Mercenaries and bandit defectors/prisoners as recruit sources (loyalty stat, desertion on broken wage) | todo |
 | R4 | Poach villagers from other town centers (weekly cap, victim reacts, rumour) | todo |
@@ -28,3 +28,4 @@ Do not push, touch the live game (ports 5173/8080) or saves. Status is updated i
 - R8: `SWORN_DAWN_DRAFT`, `SWORN_HOME_LOTS`, `SWORN_BLOOD_NIGHT` become `=== "0"` to disable.
 
 ## Log
+- R1 done: typed offers/arguments read by code (Confirm still required), injection ignored, reply quote rewordable by Ollama when on (guarded), typing box allowed in recruit talk even with Ollama off. Tests: recruit-flow (seeded), llm and talk suites pass.
