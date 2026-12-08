@@ -436,7 +436,7 @@ export const PROGRESSION = {
     [TileType.LivestockBarn]: { requires: { items: { carpenterTools: 1 }, buildings: [{ tile: TileType.LumberjackPost }] } },
     [TileType.PigSty]: { requires: { items: { carpenterTools: 1 }, buildings: [{ tile: TileType.LumberjackPost }] } },
     [TileType.SheepPen]: { requires: { items: { carpenterTools: 1 }, buildings: [{ tile: TileType.LumberjackPost }] } },
-    // Clay pit and pottery: the pit needs a shovel (and water near: CLAY_PIT_WATER_RADIUS_TILES), the Kiln a Clay Pit.
+    // Clay pit and pottery: the pit needs a shovel and can go anywhere (faster with water within CLAY_PIT_WATER_RADIUS_TILES), the Kiln a Clay Pit.
     [TileType.ClayPit]: { requires: { items: { woodenShovel: 1 } } },
     [TileType.Kiln]: { requires: { buildings: [{ tile: TileType.ClayPit }] } },
     // A house's top tier (Cottage level 3) needs a tiled roof (the level-2 row is the BigHouse's: upgrades read the
