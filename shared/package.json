@@ -15,6 +15,7 @@
     "./progression": "./src/progression.ts",
     "./herolife": "./src/herolife.ts",
     "./llmTalk": "./src/llmTalk.ts",
+    "./recruit": "./src/recruit.ts",
     "./lore": "./src/lore.ts",
     "./townIndustry": "./src/townIndustry.ts",
     "./organicTowns": "./src/organicTowns.ts",
