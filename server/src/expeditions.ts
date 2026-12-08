@@ -1,4 +1,5 @@
 import {companionEntries,companionAction} from "./companions.js";
+import {villageBoardEntries} from "./villageBoard.js";
 import {horseAdventureEntries,trainAdventureHorse} from "./animals.js";
 import {randomUUID} from 'node:crypto';
 import {TileType,TILE_SIZE,type GearItem} from '@colony/shared/protocol';
@@ -54,7 +55,7 @@ export function expeditionEvent(p:Player,type:string,key:string,id=''){
 function retrospective(p:Player,c:ContractDefinition,at:{x:number;y:number}){const k=`${at.x},${at.y}`,f=lifeOf(p).flags,main=c.family==='rescue'?'rescue':c.family==='recovery'?'loot':c.family==='sabotage'?'sabotage':c.family==='investigation'?'clue':'clear';if(fact(`adv:evidence:${main}:${k}`)||c.family==='recovery'&&Object.entries(explorationSave(k,0)?.objects??{}).some(([id,s])=>id.startsWith('chest:')&&s.opened))f[prefix(c.id)+'main']=1;}
 export function expeditionEntries(p:Player):JournalEntry[]{
  const entries:JournalEntry[]=p.interior?.templateId==='mine'?[{id:'exp:stealth',title:'A quiet approach',status:'active',text:'Sneaking slows movement. Walls and darkness hide you from sleeping enemies; attacking reveals you. Lamps can be extinguished. Alert enemies do not immediately forget you.',objective:p.adventureSneak?'Sneaking':'Visible',reward:'Avoid unnecessary fights',choices:[{id:'exp:sneak',label:p.adventureSneak?'Stand up':'Sneak'}]}]:[],f=lifeOf(p).flags,origin=issuer();if(!origin)return entries;
- entries.push(...companionEntries(p),...horseAdventureEntries(p));
+ entries.push(...companionEntries(p),...horseAdventureEntries(p),...villageBoardEntries(p));
  for(const c of CONTRACTS){
   const accepted=!!flag(p,c.id,'accepted'),done=!!flag(p,c.id,'done');
   // Each family's variations unlock in order. No endless stream of identical jobs.

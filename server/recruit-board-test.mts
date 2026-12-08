@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import { colonists, state } from "./src/state.js";
+import { villageBoardEntries, opinionBand } from "./src/villageBoard.js";
+import type { Player } from "./src/types.js";
+const p = { clan: 0 } as Player;
+assert.deepEqual(villageBoardEntries(p), [], "no villagers, no entry");
+const mk = (id: string, opinion: number, reasons: { d: number; text: string; day: number }[]) => colonists.set(id, { id, clan: 0, hp: 10, person: { name: id, village: { opinion, reasons } } } as never);
+state.cycleTick = 0;
+mk("a", 50, [{ d: 8, text: "you helped with the harvest", day: 0 }]); mk("b", -45, [{ d: -6, text: "you broke a promise", day: 0 }, { d: 3, text: "heard from a friend: x", day: 0 }]); mk("c", 0, []);
+const [e] = villageBoardEntries(p);
+assert.equal(e.id, "village:mood"); assert.ok(e.text.includes("1 warm") && e.text.includes("1 hostile") && e.text.includes("1 neutral"), e.text);
+assert.ok(e.text.includes("+8 you helped with the harvest") && e.text.includes("-6 you broke a promise") && !e.text.includes("heard from"), e.text);
+assert.equal(opinionBand(10), "friendly"); assert.equal(opinionBand(-9), "neutral");
+console.log("PASS village mood entry"); console.log("ALL PASS");
