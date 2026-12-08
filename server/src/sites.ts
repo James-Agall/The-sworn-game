@@ -31,7 +31,8 @@ import { isInAbbeyGrounds, isInCastleRuinGrounds, shuffled, spawnGuardian } from
 import { registerHearth } from "./hearths.js";
 import { broadcastEvent, broadcastTileUpdate } from "./net.js";
 import { activateGuardianSite, hashString01, walkMobTo } from "./mobs.js";
-import { noteDeed, onRelationChanged } from "./diplomacy.js";
+import { gameDay, noteDeed, onRelationChanged } from "./diplomacy.js";
+import { awayFrom } from "./recruit/departed.js";
 import { noteLiegeHit } from "./vassals.js";
 
 // Ground the test-hook stamper may clear (world-gen only ever stamps onto Empty).
@@ -725,7 +726,16 @@ export function spawnSiteWorkers(s: SiteState) {
   if (!roles || s.cleared || s.captured || s.posts.length === 0) return;
   const spots = workSpots(s);
   const quest = s.homes?.quest;
-  for (const [role, n] of Object.entries(roles) as [SiteWorkerRole, number][]) {
+  // Places left empty by residents who went off with a hero.
+  let away = awayFrom(s.id, gameDay());
+  for (const [role, total] of Object.entries(roles) as [SiteWorkerRole, number][]) {
+    let n = total;
+    if (role === "farm" || role === "mine") {
+      // The first resident of the town is its trader, who never leaves.
+      const gone = Math.max(0, Math.min(away, n - (s.workers.length === 0 ? 1 : 0)));
+      n -= gone;
+      away -= gone;
+    }
     for (let k = 0; k < n; k++) {
       const h = s.homes;
       const home = (h && (s.workers.length === 0 ? h.trader : role === "priest" ? h.priest : undefined)) ?? pick(h?.villagers.length ? h.villagers : s.posts)!;
@@ -751,6 +761,16 @@ export function spawnSiteWorkers(s: SiteState) {
     m.workLeg = 1;
     s.workers.push(m.id);
   }
+}
+
+// One resident leaves now (a hero talked them into it). The trader, priest and herald stay.
+export function removeResident(siteId: string) {
+  const s = sites.get(siteId);
+  if (!s) return;
+  const id = [...s.workers].reverse().find((w) => w !== s.workers[0] && ["farm", "mine"].includes(mobs.get(w)?.siteWorker ?? ""));
+  if (!id) return;
+  mobs.delete(id);
+  s.workers = s.workers.filter((w) => w !== id);
 }
 
 // Falling asleep (and before a respawn): the workers go away (they are only there while someone watches).

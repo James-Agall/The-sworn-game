@@ -69,7 +69,7 @@ import { sendTo } from "./saves.js";
 import { clanIdAt, clanOf, clanTownCenters, townCentersOfClan, withClan } from "./clans.js";
 import { gameDay, handleTradeWithSite, standingTown, tierOf, tilesToWalls } from "./diplomacy.js";
 import { shopChoice, shopTradeOf } from "./shops.js";
-import { adjustRelation, relationOf } from "./sites.js";
+import { adjustRelation, relationOf, removeResident } from "./sites.js";
 import { boardQuestsFor, campNear, forcePostQuest, handleQuestMessage, postRoleQuest, quests, questsForSnapshot } from "./quests.js";
 import {
   CAPTAIN_SCOUT_RANGE_TILES, NAMED_ROLE_PLACE, ROLE_FAVOUR_NEEDED, ROLE_PERKS, ROLE_QUESTS, ROLE_REMEMBERS, SMITH_FAVOUR_TOOLS,
@@ -816,7 +816,7 @@ export function closeTalk(p: Player, extra: { openStockpile?: boolean; openTrade
 // A node with a line of result and Back / Farewell.
 const recruitCtx = (p: Player, t: Talk): RecruitCtx => {
   const s = siteOf(t), clan = p.clan ?? 0;
-  const site = s && !t.inside?.tavern && (t.role === "leader" || t.role === "captain") ? { id: s.id, name: s.name, relation: relationOf(clan, s.id), adjustRelation: (d: number) => { adjustRelation(clan, s.id, d); }, announce: (text: string) => toast(p, text) } : undefined;
+  const site = s && !t.inside?.tavern && (t.role === "leader" || t.role === "captain") ? { id: s.id, name: s.name, relation: relationOf(clan, s.id), adjustRelation: (d: number) => { adjustRelation(clan, s.id, d); }, announce: (text: string) => toast(p, text), depart: () => removeResident(s.id) } : undefined;
   return { owner: p.profileKey, clan, tavernKey: t.inside?.key ?? t.siteId ?? "tavern", day: gameDay(), opinion: 0, hire: (cand) => hireRecruit(p, cand), ...(site ? { site } : {}) };
 };
 // Shows a recruiting page now (fixed words), then, if the model is on, swaps in a reworded version of the traveller's line.

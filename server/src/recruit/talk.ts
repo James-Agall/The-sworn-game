@@ -4,6 +4,7 @@ import { ARGUMENTS, ARGUMENT_LABEL, SOURCE_LABEL, classifyArgument, offerText, o
 import { state } from "../state.js";
 import { canAfford } from "../construction.js";
 import { banditCandidates, mercenaryCandidates, settlementCandidates, tavernCandidates, SETTLEMENT_PERIOD_DAYS } from "./candidates.js";
+import { poached } from "./departed.js";
 import { startNegotiation, takeTurn, willingnessWords, type Response } from "./negotiate.js";
 import { cancelDeal, chargeWages, completeJoin, confirmDeal, dealFor, dealsForSave, proposeOffer, restoreDeals, type Deal } from "./promises.js";
 
@@ -14,10 +15,9 @@ export interface Ctx {
   owner: string; clan: number; tavernKey: string; day: number; opinion?: number;
   hire: (c: Candidate) => string | null; // spawns the recruit; returns an error text, or null on success
   // Set when talking to another settlement's leader or captain: its residents are the candidates, and poaching has a price.
-  site?: { id: string; name: string; relation: number; adjustRelation: (delta: number) => void; announce: (text: string) => void };
+  site?: { id: string; name: string; relation: number; adjustRelation: (delta: number) => void; announce: (text: string) => void; depart?: () => void };
 }
 export const POACH_RELATION_COST = 6, POACH_PER_SITE_PER_WEEK = 2, POACH_PER_WEEK = 3;
-const poached: { site: string; day: number }[] = [];
 const poachCount = (day: number, site?: string) => poached.filter((p) => day - p.day < SETTLEMENT_PERIOD_DAYS && (!site || p.site === site)).length;
 
 let seed = 0;
@@ -110,6 +110,7 @@ function afterHire(c: Ctx, cand: Candidate) {
   if (cand.source !== "settlement" || !c.site) return;
   poached.push({ site: c.site.id, day: c.day });
   c.site.adjustRelation(-POACH_RELATION_COST);
+  c.site.depart?.();
   c.site.announce(`${cand.name} left ${c.site.name} to follow you. Its people are bitter about it.`);
 }
 function turn(c: Ctx, cand: Candidate, arg: ArgumentId, offer: Offer | null): Page {
