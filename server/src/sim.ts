@@ -49,6 +49,7 @@ import { updateBattleBrains, updateFormationMarch } from "./battle.js";
 import { broadcastEvent, scanFights } from "./net.js";
 import { clanTownCenters, enterClan, forEachClan, resetClan } from "./clans.js";
 import { settlementsDawn } from "./diplomacy.js";
+import { favourDawn, reinforceDawn } from "./consequences.js";
 import { strifeDawn } from "./strife.js";
 import { updateQuests } from "./quests.js";
 import { updateWagons } from "./wagons.js";
@@ -108,6 +109,9 @@ export function stepSimulation() {
     festivalsDawn();
     // Forts phase D: settlement production / consumption and relation drift.
     settlementsDawn();
+    // Towns you treated well send traders and settlers; thinned hostile forts call for help.
+    forEachClan(() => favourDawn(Math.floor(state.cycleTick / GAME_DAY_TICKS)));
+    void reinforceDawn().catch(() => {});
     // Forts phase F: fealty at relation 100, breakaways, tribute.
     vassalsDawn();
     // Forts phase G: a wandering warband now and then.

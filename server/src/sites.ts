@@ -13,7 +13,7 @@ import {
   SITE_APRON_TILES, SITE_FORT_COUNT_AT_512, SITE_FORT_COUNT_EXP, SITE_FORT_LANDMARK_CLEARANCE_TILES,
   SITE_FORT_MIN_WORLD_TILES, SITE_FORT_PLACE_ATTEMPTS, SITE_FORT_SPACING_TILES, SITE_FORT_START_CLEARANCE_TILES,
   SITE_KEEP_HP_BY_TIER, SITE_ORC_RING_FRACTION,
-  RELATION_ATTACK_PENALTY, RELATION_CONQUEROR_PENALTY, RELATION_MAX, RELATION_MIN, RELATION_NEUTRAL, RELATION_RAZE_PENALTY,
+  RELATION_ATTACK_PENALTY, RELATION_CONQUEROR_PENALTY, RELATION_MAX, RELATION_MIN, RELATION_NEUTRAL, RELATION_RAZE_PENALTY, RELATION_WARY_MIN,
   SETTLEMENT_HOSTILE_TICKS, SETTLEMENT_WORKER_PAUSE_TICKS, SETTLEMENT_WORKER_SPEED_MULT,
   CAMP_GARRISON_BY_TIER, CAMP_GROWTH_DAYS, CAMP_RAID_BONUS_MAX, CAMP_RAID_BONUS_PER_CAMP, CAMP_RAID_BONUS_RANGE_TILES,
   CAMP_RAID_MIN_TIER, GAME_DAY_TICKS, QUEST_CAMP_RANGE_TILES,
@@ -21,7 +21,7 @@ import {
 } from "./constants.js";
 import { SITE_TEMPLATES } from "./siteTemplates.js";
 import { SITE_TEMPLATE_TILES } from "@colony/shared/siteTemplates";
-import { buildingHp, buildingLevel, colonists, constructionSites, farmPlots, gates, hearths, mobs, parkedMobs, players, sites, state, tileOwner } from "./state.js";
+import { buildingHp, buildingLevel, clans, colonists, constructionSites, farmPlots, gates, hearths, mobs, parkedMobs, players, sites, state, tileOwner } from "./state.js";
 import { isColdAtPixel, setTile as setTileRaw } from "./chunks.js";
 import { inBounds, isNightNow, resourceKey, setOwner, siteNumber, tileIndex, tileToPixelCenter } from "./tiles.js";
 import { clanById, clanTownCenters, setTileClan } from "./clans.js";
@@ -455,6 +455,23 @@ export function catchUpSite(s: SiteState, now: number) {
   }
 }
 
+// Reinforcements: up to `n` resting fighters leave `from` and take posts at `to` (moved, never conjured).
+export function moveGuardians(from: SiteState, to: SiteState, n: number): number {
+  let moved = 0;
+  for (const id of [...from.garrison]) {
+    if (moved >= n || to.garrison.length >= to.garrisonMax) break;
+    const m = mobs.get(id);
+    if (!m || m.guardianActive || m.boss) continue;
+    const post = to.posts[to.garrison.length % Math.max(1, to.posts.length)];
+    const tile = post === undefined ? { x: to.keepX, y: to.keepY + 1 } : { x: post % state.WORLD_TILES_X, y: Math.floor(post / state.WORLD_TILES_X) };
+    mobs.delete(id);
+    from.garrison = from.garrison.filter((x) => x !== id);
+    to.garrison.push(spawnGuardian(m.kind, tile, to.id, "fort").id);
+    moved++;
+  }
+  return moved;
+}
+
 // True when `num` is a fort's owner-map number and that fort is asleep (its towers / gates do not tick).
 export function siteNumAsleep(num: number): boolean {
   if (num === 0) return false;
@@ -617,6 +634,8 @@ export function siteIdNeutral(siteId: string): boolean {
 // A neutral settlement's gates: open to players / colonists by day, shut at night (phase F: a vassal's stay
 // open at night too, so its levy can march out / home).
 export function siteGateWelcomes(num: number): boolean {
+  // A town any clan has wronged badly enough to be hostile keeps its gate shut.
+  if (clans.some((c) => (c.relations[num] ?? RELATION_NEUTRAL) < RELATION_WARY_MIN)) return false;
   return siteNumNeutral(num) && (!isNightNow() || siteByNum(num)?.vassalOf != null);
 }
 
