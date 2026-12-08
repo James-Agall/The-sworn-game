@@ -13,7 +13,8 @@ const edicts: readonly Edict[] = [
   ["Buy orchard windfalls", "gold", 3, "fruit", 10], ["Commission coats", "wool", 3, "clothes", 2],
   ["Trade for iron", "rock", 7, "iron", 5], ["Supply the fair", "fruit", 6, "gold", 5],
 ];
-const enabled = () => process.env.SWORN_DAWN_DRAFT === "1";
+// On by default; SWORN_DAWN_DRAFT=0 switches the dawn council off.
+const enabled = () => process.env.SWORN_DAWN_DRAFT !== "0";
 const offers = new Map<number, number>();
 export function draftDawn() {
   const day = gameDay(), id = state.clan.id;

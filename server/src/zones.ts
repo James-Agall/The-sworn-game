@@ -231,7 +231,7 @@ export function handleZoneEdit(player: Player, m: Record<string, unknown>) {
         z = createZone(clan, kind, crop);
       }
       addZoneTiles(z, list);
-      if(z.kind==="home" && process.env.SWORN_HOME_LOTS==="1" && list.some(i=>homeExposed(i)))sendEvent(player,"build","Some home lots are outside a protective wall. Residents may still build there.");
+      if(z.kind==="home" && process.env.SWORN_HOME_LOTS!=="0" && list.some(i=>homeExposed(i)))sendEvent(player,"build","Some home lots are outside a protective wall. Residents may still build there.");
       if (z.tiles.size === 0) zones.delete(z.id);
       break;
     }
@@ -1087,7 +1087,7 @@ export function nextHomeRoad(z:ZoneRec,lane:number[]):number|undefined {
 }
 export function freeHomeLots(clan: number): Map<string,number> {
   const counts=new Map<string,number>();
-  if(process.env.SWORN_HOME_LOTS!=="1") return counts;
+  if(process.env.SWORN_HOME_LOTS==="0") return counts;
   const halls=townCentersOfClan(clan);
   for(const z of zones.values()) {
     if(z.kind!=="home" || z.clan!==clan || z.homePaused || z.siteNum!==undefined || z.ruralKey!==undefined) continue;
@@ -1103,7 +1103,7 @@ export function freeHomeLots(clan: number): Map<string,number> {
   return counts;
 }
 export function planHomeDawn() {
-  if (process.env.SWORN_HOME_LOTS !== "1") return;
+  if (process.env.SWORN_HOME_LOTS === "0") return;
   const id = state.clan.id;
   const hero = [...players.values()].find(p => p.clan === id && !p.dead && !p.interior);
   if (!hero) return;

@@ -290,7 +290,7 @@ export function spawnRaid(dayIndex: number, forceBlood=false) {
   // Gap closure G4: nightfall of that day's seasonal daylight.
   const nightfallTick = dayIndex * GAME_DAY_TICKS + dayTicksFor(dayIndex);
   // Forts phase G: overgrown (tier 3+) founded camps near this clan swell its night raid.
-  const blood = forceBlood?1.5:bloodNightMultiplier(dayIndex, process.env.SWORN_BLOOD_NIGHT === "1");
+  const blood = forceBlood?1.5:bloodNightMultiplier(dayIndex, process.env.SWORN_BLOOD_NIGHT !== "0");
   const total = Math.round(blood * raidSizeForDay(dayIndex) * (1 + campRaidBonus()));
   // Difficulty scaling: higher kinds (and Hunger marks) arrive earlier as threat grows; siege stays on the real day.
   const threat = threatInfo();

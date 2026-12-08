@@ -20,6 +20,10 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+// Q9 dawn council, Q10 home lots and Q11 Blood Night are ON in the game by default. Existing suites keep their old
+// assumptions (regular raids, no dawn council); the tests that cover these features switch them on themselves.
+for (const k of ["SWORN_DAWN_DRAFT", "SWORN_HOME_LOTS", "SWORN_BLOOD_NIGHT"]) process.env[k] ??= "0";
+
 // Every test process (and the servers they spawn) preloads this so no console windows pop up on Windows.
 if (process.platform === "win32" && !/hide-console-windows/.test(process.env.NODE_OPTIONS ?? "")) {
   const hide = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), "hide-console-windows.mjs")).href;

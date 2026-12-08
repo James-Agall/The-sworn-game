@@ -13,7 +13,7 @@ Do not push, touch the live game (ports 5173/8080) or saves. Status is updated i
 | R5 | Village engagement: daily board, reputation view with reasons, consequences | done (scoped) |
 | R6 | Walk-and-talk and hands-on village chores (gardens, crafted requests, shared meals) | deferred |
 | R7 | Raid leader target pick + bandit camp decision via strategy engine | done (raid edge) |
-| R8 | Q9/Q10/Q11 on by default (flags become opt-out) and fix tests that assumed off | todo |
+| R8 | Q9/Q10/Q11 on by default (flags become opt-out) and fix tests that assumed off | done |
 | R9 | Tidy: stale water comment (`shared/src/progression.ts`), full test-suite run, review notes | todo |
 
 ## Item notes
@@ -35,3 +35,4 @@ Do not push, touch the live game (ports 5173/8080) or saves. Status is updated i
 - R5 done (scoped): the village already had daily requests (max 3, with journal entries and map markers), per-villager reasons and gossip. Added the missing piece: journal entry 'How the village sees you' (opinion bands and the top recent reasons). Consequences: kept to existing relation/price effects; no new balance changes made without play-testing.
 - R6 deferred: gardens (hoe, watering can, frost) and crafted fetch requests already exist; a genuinely new walk-and-talk needs a new request kind through ~10 switch sites in village.ts plus villager movement orders, which cannot be validated without playing. Proposal for James: add kind 'walk' (villager asks you to come to a marked spot; arrival + talk completes it; reward = opinion + a story line) in a play-tested pass.
 - R7 done (raid edge only): at each dawn, if Ollama is on, the model picks which edge tonight's raid approaches from (options: 4 edges with wall/tower/gate counts per side; fallback = least defended; easy difficulty 30% random). Model OFF = random edge exactly as before. Bandit-camp lie-low and fort reinforcements not done. Tests: recruit-raidedge, raid-cap, raid-march.
+- R8 done: dawn council, home lots and Blood Night are on by default (=0 turns each off). run-tests.mjs sets all three to 0 for every suite so existing suites keep their assumptions; tests for the features set them on. Smoke 35/35. Found: homestead-watch-test fails ('Prey replenished near a staffed hut') on clay-pit-anywhere too, not caused by this branch.

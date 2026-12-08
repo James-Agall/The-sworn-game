@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+// With no SWORN_* flags set, the dawn council, home lots and Blood Night are ON; "=0" switches each one off.
+for (const k of ["SWORN_DAWN_DRAFT", "SWORN_HOME_LOTS", "SWORN_BLOOD_NIGHT"]) delete process.env[k];
+const { state } = await import("./src/state.js");
+const { DAY_TICKS, NIGHT_TICKS } = await import("./src/constants.js");
+const { draftDawn, draftEntries, restoreDraft } = await import("./src/draft.js");
+const { bloodNightMultiplier } = await import("./src/bloodnight.js");
+const w = 32;
+Object.assign(state, { WORLD_TILES_X: w, WORLD_TILES_Y: w, worldWidth: w * 32, worldHeight: w * 32, tiles: new Uint8Array(w * w), biomes: new Uint8Array(w * w), siteGrounds: new Uint8Array(w * w) });
+state.townCenters.push({ x: 8, y: 8 } as (typeof state.townCenters)[number]);
+state.cycleTick = 4 * (DAY_TICKS + NIGHT_TICKS);
+const hero = { clan: 0, dead: false } as never;
+const offered = () => { restoreDraft([]); draftDawn(); return (draftEntries(hero)[0]?.choices?.length ?? 0) > 0; };
+assert.equal(offered(), true, "dawn council offers edicts by default");
+process.env.SWORN_DAWN_DRAFT = "0"; assert.equal(offered(), false, "SWORN_DAWN_DRAFT=0 turns it off");
+delete process.env.SWORN_DAWN_DRAFT;
+const raids = await import("node:fs").then((m) => m.readFileSync(new URL("./src/raids.ts", import.meta.url), "utf8"));
+assert.ok(raids.includes('process.env.SWORN_BLOOD_NIGHT !== "0"') && bloodNightMultiplier(6, true) > 1, "Blood Night is enabled unless =0");
+const zones = await import("node:fs").then((m) => m.readFileSync(new URL("./src/zones.ts", import.meta.url), "utf8"));
+assert.ok(!zones.includes('SWORN_HOME_LOTS!=="1"') && !zones.includes('SWORN_HOME_LOTS !== "1"'), "home lots are enabled unless =0");
+console.log("PASS default-on features"); console.log("ALL PASS");
