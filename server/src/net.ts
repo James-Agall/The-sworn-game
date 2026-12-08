@@ -2,6 +2,7 @@
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { WebSocketServer } from "ws";
 import { createServer } from "node:http";
+import { strategyLog } from "./llm/strategy.js";
 import {
   VISION_RADIUS_PLAYER, VISION_RADIUS_COLONIST, VISION_RADIUS_BUILDING, VISION_RADIUS_START, TILE_SIZE,
   type ServerMessage, type MatchInfo, type TileType, type GameEventCategory, type FightKind, bossTitle, FIGHT_CLUSTER_TILES,
@@ -151,6 +152,10 @@ export const httpServer = createServer((req, res) => {
     console.log("[quit] Exit pressed on the main menu");
     setTimeout(() => saveOnShutdown("quit"), 150);
     return;
+  }
+  // Developer panel: the strategy engine's last decisions. Only with SWORN_STRATEGY_DEBUG=1.
+  if(req.method==='GET'&&req.url?.split('?')[0]==='/debug/strategy'&&process.env.SWORN_STRATEGY_DEBUG==='1'){
+    res.writeHead(200,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Cache-Control':'no-store'});res.end(JSON.stringify(strategyLog));return;
   }
   if(req.method==='GET'&&req.url?.split('?')[0]==='/match'){
     const counts=new Map<number,number>();for(const p of players.values())counts.set(p.clan??0,(counts.get(p.clan??0)??0)+1);

@@ -47,6 +47,8 @@ const CSS = `
 #hl-who small { font-weight: normal; opacity: .75; margin-left: 6px; }
 #hl-text { white-space: pre-wrap; line-height: 1.35; }
 #hl-choices { display: flex; flex-direction: column; gap: 3px; }
+#hl-recruit { border: 1px solid currentColor; border-radius: 4px; padding: 4px 8px; margin: 4px 0; font-size: 12px; opacity: .9; }
+#hl-recruit[hidden] { display: none; }
 #hl-choices button { text-align: left; font-size: 12px; padding: 3px 6px; }
 #hl-choices button[disabled] { opacity: .5; }
 #hl-choices .hl-hint-line { display: block; font-size: 11px; opacity: .8; margin-top: 1px; font-style: italic; white-space: normal; }
@@ -100,7 +102,8 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
   const speak=el('button',{type:'submit',class:'cmd-btn'},'Talk');form.append(input,speak);
   form.addEventListener('submit',e=>{e.preventDefault();if(!current?.canType||current.thinking||!input.value.trim())return;focusAfterReply=true;deps.send({type:'dialogueText',text:input.value.slice(0,120)});input.value='';});
   for(const event of ['keydown','keyup'] as const)input.addEventListener(event,e=>{if(e.key!=='Escape')e.stopPropagation();});
-  body.append(who, text, thinking, choicesEl,form);
+  const deal=el('div',{id:'hl-recruit',hidden:''});
+  body.append(who, deal, text, thinking, choicesEl,form);
   dlg.append(portrait, body);
   document.body.appendChild(dlg);
   let current: DialogueSnapshot | null = null;
@@ -383,6 +386,11 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     who.textContent = d.npc.name;
     const sub = el("small", {}, [d.npc.roleLabel, d.npc.site, d.npc.tier].filter(Boolean).join(" · "));
     who.appendChild(sub);
+    const r=d.recruit;deal.hidden=!r;
+    if(r){
+      const rows=[`${r.name}, level ${r.level} ${r.kind}`,`Mood: ${r.mood}`,r.offer?`Offer waiting for your word: ${r.offer}`:'',r.held?`Promised and held: ${r.held}`:'',r.promisesLeft?`They will hear ${r.promisesLeft} more today`:'They are done talking for today'];
+      deal.replaceChildren(...rows.filter(Boolean).map(row=>el('div',{},row)));
+    }
     if(d.history?.length){
       text.replaceChildren();
       for(const line of [...d.history,...(d.text?[{speaker:'npc' as const,text:d.text}]:[])]){

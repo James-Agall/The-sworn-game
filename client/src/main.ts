@@ -1,3 +1,4 @@
+import { showStrategyDebug } from "./strategyDebug";
 import {loadSpecialArt,specialTexture,specialScale,specialAnchor} from './specialCastArt';
 import { setupStorePanel } from "./storePanel";
 import {setupPartyUi} from './party';
@@ -5169,5 +5170,7 @@ async function main() {
 
 // The in-game guide (? / the Guide buttons): set up first, so it also opens from the main menu and its Esc wins.
 setupGuide();
+// Developer panel for the NPC strategy engine: ?strategyDebug=1 (the server also needs SWORN_STRATEGY_DEBUG=1).
+if (new URLSearchParams(location.search).get("strategyDebug") === "1") showStrategyDebug(SERVER_URL);
 setupMainMenu({ serverUrl: SERVER_URL, startGame: () => void main() });
 setupHudLayout();

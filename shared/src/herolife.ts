@@ -550,6 +550,8 @@ export interface HeroLifeSnapshot {
   atStore?: boolean;
 }
 export interface DialogueSnapshot {
+  // Recruiting by persuasion: the negotiation panel.
+  recruit?:import("./recruit.js").RecruitCard;
   history?:{speaker:'player'|'npc';text:string}[];
   canType?:boolean;
   thinking?:boolean;

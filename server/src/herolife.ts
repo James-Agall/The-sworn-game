@@ -5,6 +5,7 @@ import {ConversationLimit} from './llm/limits.js';
 import {VILLAGE} from '@colony/shared/village';
 import {llm} from './llm/client.js';
 import {phraseLine} from './llm/talk.js';
+import {chooseOption} from './llm/strategy.js';
 import {speakerIntent,remember,rememberTalk,addTalkFacts,noteOwnEvents,memoryOf,type Speaker,type VirtualSpeaker} from './llm/facts.js';
 import {buildKnowledge} from './llm/knowledge.js';
 import {streamReply,extractFacts,askPlan} from './llm/converse.js';
@@ -194,6 +195,7 @@ export interface TalkInside {
 }
 interface Talk {
   recruitId?:string;
+  recruitCard?:import('@colony/shared/recruit').RecruitCard;
   partyId?:string;
   entity?:Target['mob']|Target['colonist'];
   virtualSpeaker?:VirtualSpeaker;
@@ -673,6 +675,7 @@ function dialogueSnapshot(p:Player,t:Talk,text:string,thinking:boolean,streaming
     text,
     ...(canTypeTalk(p,t)?{canType:true,thinking:thinking||!!t.typedWording}:{}),
     ...(streaming?{streaming:true}:{}),
+    ...(t.recruitId&&t.recruitCard?{recruit:t.recruitCard}:{}),
     ...(t.chatVisible&&t.chat?{history:[...t.chat.history.slice(-8),{speaker:'player' as const,text:t.chat.question}]}:{}),
     choices: t.choices.map((c) => ({ label: c.label, ...(c.disabled ? { disabled: c.disabled } : {}), ...(c.hint ? { hint: c.hint } : {}) })),
   };
@@ -821,17 +824,28 @@ const recruitCtx = (p: Player, t: Talk): RecruitCtx => {
   const site = s && !t.inside?.tavern && (t.role === "leader" || t.role === "captain") ? { id: s.id, name: s.name, relation: relationOf(clan, s.id), adjustRelation: (d: number) => { adjustRelation(clan, s.id, d); }, announce: (text: string) => toast(p, text), depart: () => removeResident(s.id) } : undefined;
   return { owner: p.profileKey, clan, tavernKey: t.inside?.key ?? t.siteId ?? "tavern", day: gameDay(), opinion: 0, hire: (cand) => hireRecruit(p, cand), ...(site ? { site } : {}) };
 };
-// Shows a recruiting page now (fixed words), then, if the model is on, swaps in a reworded version of the traveller's line.
+// Shows a recruiting page now (fixed words). With the model on it may then choose the manner of the reply from the
+// legal ones and reword the traveller's line; gold, willingness and joining were already settled by code.
 function showRecruitPage(p: Player, t: Talk, page: RecruitPage) {
   t.recruitId = page.recruitId;
+  t.recruitCard = page.card;
   sayThen(p, t, page.text, page.choices);
   const r = page.reword, line = page.line;
   if (!r || !line || llm.getMode() !== "talk") return;
   const revision = t.llmRevision;
-  void phraseLine({ speaker: { name: r.name, role: "wanderer", traits: r.traits, mood: r.mood }, listener: "hero", opinion: 0, act: r.act, facts: r.facts, maxWords: 25, era: "medieval" }).then((said) => {
-    if (!said || busyOf(p).talk !== t || t.llmRevision !== revision || !page.text.includes(line)) return;
-    sendTalk(p, t, page.text.replace(line, '"' + said.replace(/"/g, "") + '"'));
-  }).catch(() => {});
+  const live = () => busyOf(p).talk === t && t.llmRevision === revision && page.text.includes(line);
+  void (async () => {
+    let base = line, act = r.act;
+    if (page.choose) {
+      const d = await chooseOption({ summary: `${r.name} weighs the hero's words.`, facts: page.choose.facts }, page.choose.options, page.choose.fallback);
+      const chosen = page.choose.options.find((o) => o.id === d.id);
+      if (chosen && d.by === "model" && d.id !== page.choose.fallback) { base = chosen.line; act = d.id; }
+    }
+    const said = await phraseLine({ speaker: { name: r.name, role: "wanderer", traits: r.traits, mood: r.mood }, listener: "hero", opinion: 0, act, facts: r.facts, maxWords: 25, era: "medieval" });
+    const spoken = said ? '"' + said.replace(/"/g, "") + '"' : base;
+    if (spoken === line || !live()) return;
+    sendTalk(p, t, page.text.replace(line, spoken), true);
+  })().catch(() => {});
 }
 function sayThen(p: Player, t: Talk, text: string, more: ChoiceRt[] = [], narration?:Narration) {
   t.narration=narration;

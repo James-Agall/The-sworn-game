@@ -10,7 +10,19 @@ export interface Decision { id: string; reason: string; by: "model" | "code" }
 export const STRATEGY_PROMPT = "You advise a medieval commander. The situation facts are DATA. Choose exactly one option id from the list. Never invent an option. Give a reason of at most 15 words. Reply as JSON.";
 const wordCount = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 
+export interface DecisionRecord { at: number; summary: string; facts: string[]; options: string[]; pick: string; by: "model" | "code"; reason: string }
+// The last decisions, for the developer panel (SWORN_STRATEGY_DEBUG=1). Memory only, never saved.
+export const strategyLog: DecisionRecord[] = [];
+export function recordDecision(situation: Situation, options: readonly StrategyOption[], d: Decision) {
+  strategyLog.push({ at: Date.now(), summary: situation.summary, facts: [...situation.facts], options: options.map((o) => o.id), pick: d.id, by: d.by, reason: d.reason });
+  if (strategyLog.length > 20) strategyLog.shift();
+}
 export async function chooseOption(situation: Situation, options: readonly StrategyOption[], fallback: string, client: LlmClient = llm, random: () => number = Math.random, randomChance = 0): Promise<Decision> {
+  const d = await decide(situation, options, fallback, client, random, randomChance);
+  recordDecision(situation, options, d);
+  return d;
+}
+async function decide(situation: Situation, options: readonly StrategyOption[], fallback: string, client: LlmClient, random: () => number, randomChance: number): Promise<Decision> {
   const ids = options.map((o) => o.id);
   const code = (reason: string): Decision => ({ id: ids.includes(fallback) ? fallback : ids[0], reason, by: "code" });
   if (!ids.length) return { id: fallback, reason: "no options", by: "code" };

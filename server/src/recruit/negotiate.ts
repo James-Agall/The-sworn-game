@@ -2,7 +2,14 @@
 import { ARGUMENTS, JOIN_WILLINGNESS, MAX_EXCHANGES_PER_DAY, offerValue, type ArgumentId, type Candidate, type Negotiation, type Offer } from "@colony/shared/recruit";
 
 export type Response = "accept" | "counter" | "ask_for_proof" | "refuse" | "walk_away" | "stall" | "tired";
-export interface Turn { response: Response; willingness: number; delta: number; minPrice: number; note: string }
+export interface Turn { response: Response; willingness: number; delta: number; minPrice: number; note: string; legal?: Response[] }
+// Replies that only differ in manner. Accepting, walking away and being talked out are never up for choice.
+export function legalReplies(response: Response, willingness: number, offered: boolean): Response[] {
+  if (response === "counter") return ["counter", "ask_for_proof"];
+  if ((response === "stall" || response === "ask_for_proof") && willingness >= 45) return offered ? ["ask_for_proof", "stall"] : ["stall", "ask_for_proof"];
+  if (response === "refuse" && willingness >= 35) return ["refuse", "stall"];
+  return [response];
+}
 
 export function startNegotiation(c: Candidate, owner: string, day: number, opinion = 0): Negotiation {
   return { candidateId: c.id, owner, willingness: Math.max(5, Math.min(45, 20 + Math.round(opinion / 4))), exchanges: 0, day, usedArgs: [], bestOfferValue: 0, blockedUntilDay: 0 };
@@ -57,6 +64,7 @@ export function takeTurn(c: Candidate, n: Negotiation, arg: ArgumentId, offer: O
   else if (n.exchanges >= 3 && n.willingness < 25) { response = "walk_away"; n.blockedUntilDay = day + 2; }
   else if (n.willingness >= 45) response = n.bestOfferValue ? "ask_for_proof" : "stall";
   else response = "refuse";
-  return { response, willingness: n.willingness, delta, minPrice: need, note: repeat ? "repeated argument" : arg === c.want ? "struck a nerve" : "" };
+  const legal = arg === "threat" ? [response] : legalReplies(response, n.willingness, n.bestOfferValue > 0);
+  return { response, legal, willingness: n.willingness, delta, minPrice: need, note: repeat ? "repeated argument" : arg === c.want ? "struck a nerve" : "" };
 }
 export const willingnessWords = (w: number) => w >= 70 ? "ready to join" : w >= 45 ? "leaning your way" : w >= 25 ? "unconvinced" : "cold";

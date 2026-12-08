@@ -78,6 +78,8 @@ export interface Negotiation {
   candidateId: string; owner: string; willingness: number; exchanges: number; day: number; usedArgs: ArgumentId[];
   bestOfferValue: number; blockedUntilDay: number; outcome?: "joined" | "walked" ;
 }
+// What the negotiation panel shows. Willingness is words, never the number.
+export interface RecruitCard { name: string; kind: string; level: number; mood: string; offer?: string; held?: string; promisesLeft: number }
 export const SOURCE_LABEL: Record<RecruitSource, string> = { tavern: "traveller", mercenary: "sellsword", bandit: "former bandit", settlement: "villager" };
 export const MAX_EXCHANGES_PER_DAY = 8;
 export const JOIN_WILLINGNESS = 70;

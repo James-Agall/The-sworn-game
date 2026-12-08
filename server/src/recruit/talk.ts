@@ -1,6 +1,6 @@
 // Tavern wanderers: the dialogue pages and button handlers for recruiting by persuasion. Everything here is decided by
 // code (negotiate.ts, promises.ts). It works with the language model off; a model may only reword the lines later.
-import { ARGUMENTS, ARGUMENT_LABEL, SOURCE_LABEL, classifyArgument, offerText, parseOffer, pledgesOf, type ArgumentId, type Candidate, type Negotiation, type Offer } from "@colony/shared/recruit";
+import { ARGUMENTS, ARGUMENT_LABEL, MAX_EXCHANGES_PER_DAY, SOURCE_LABEL, classifyArgument, offerText, parseOffer, pledgesOf, type ArgumentId, type Candidate, type Negotiation, type Offer, type RecruitCard } from "@colony/shared/recruit";
 import { state } from "../state.js";
 import { LOYALTY, addRecruit, brokenPenalty, changeLoyalty, loyaltyDawn, loyaltyForSave, noteDeath, recruitByColonist, removeRecruit, restoreLoyalty } from "./loyalty.js";
 import { canAfford } from "../construction.js";
@@ -11,7 +11,7 @@ import { cancelDeal, chargeWages, completeJoin, confirmDeal, dealFor, dealsForSa
 
 export interface Choice { label: string; action: "recruit"; arg: string; disabled?: string }
 // `line` is the candidate's spoken quote inside `text`; `reword` describes it so a model may rephrase it (never the facts).
-export interface Page { text: string; choices: Choice[]; line?: string; reword?: { name: string; mood: string; traits: string[]; act: string; facts: string[] }; recruitId?: string }
+export interface Page { text: string; choices: Choice[]; line?: string; reword?: { name: string; mood: string; traits: string[]; act: string; facts: string[] }; recruitId?: string; card?: RecruitCard; choose?: { options: { id: string; label: string; line: string }[]; fallback: string; facts: string[] } }
 export interface Ctx {
   owner: string; clan: number; tavernKey: string; day: number; opinion?: number;
   hire: (c: Candidate) => string | null; // spawns the recruit; returns an error text, or null on success
@@ -47,6 +47,7 @@ const LINES: Record<Response, string[]> = {
   stall: ["\"Hm. Keep talking, I am listening.\"", "\"I have not made up my mind.\""],
   tired: ["\"My head spins. Let us speak again tomorrow.\""],
 };
+const REPLY_LABEL: Record<Response, string> = { accept: "agree", counter: "ask for more", ask_for_proof: "ask for proof", refuse: "refuse", walk_away: "walk away", stall: "hear more", tired: "rest" };
 const pick = (xs: string[], n: number) => xs[Math.abs(n) % xs.length];
 
 export function wanderersList(c: Ctx): Page {
@@ -87,7 +88,12 @@ function meetPage(c: Ctx, cand: Candidate, said?: string, deal?: Deal, quote?: {
   }
   choices.push(back);
   active.set(c.owner, cand.id);
-  const page: Page = { text, choices, recruitId: cand.id };
+  const card: RecruitCard = {
+    name: cand.name, kind: `${SOURCE_LABEL[cand.source]}, ${cand.cls}`, level: cand.level, mood: willingnessWords(n.willingness),
+    ...(open?.status === "pending" ? { offer: offerText(open.offer) } : {}), ...(open?.status === "escrowed" ? { held: offerText(open.offer) } : {}),
+    promisesLeft: Math.max(0, MAX_EXCHANGES_PER_DAY - (c.day > n.day ? 0 : n.exchanges)),
+  };
+  const page: Page = { text, choices, recruitId: cand.id, card };
   if (quote) {
     page.line = quote.base;
     page.reword = { name: cand.name, mood: willingnessWords(n.willingness), traits: [cand.cls, cand.backstory.slice(0, 80)], act: quote.act, facts: [`${cand.name} is a ${cand.cls}`, cand.backstory, `they are ${willingnessWords(n.willingness)}`] };
@@ -154,7 +160,14 @@ function turn(c: Ctx, cand: Candidate, arg: ArgumentId, offer: Offer | null): Pa
     const r = cancelDeal(c.owner, deal.id);
     line += r.ok ? `\n${r.message}` : "";
   }
-  return meetPage(c, cand, line, undefined, { base: pick(LINES[t.response], n.exchanges + n.willingness), act: t.response });
+  const base = pick(LINES[t.response], n.exchanges + n.willingness);
+  const page = meetPage(c, cand, line, undefined, { base, act: t.response });
+  const legal = t.legal ?? [];
+  if (legal.length > 1) page.choose = {
+    fallback: t.response, facts: [cand.backstory, `They are ${willingnessWords(n.willingness)}.`, `They care most about ${ARGUMENT_LABEL[cand.want].toLowerCase()}.`],
+    options: legal.map((id) => ({ id, label: REPLY_LABEL[id], line: pick(LINES[id], n.exchanges + n.willingness) })),
+  };
+  return page;
 }
 
 export function recruitAction(c: Ctx, arg: string): Page | null {
