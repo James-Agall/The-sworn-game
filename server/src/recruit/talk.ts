@@ -1,9 +1,9 @@
 // Tavern wanderers: the dialogue pages and button handlers for recruiting by persuasion. Everything here is decided by
 // code (negotiate.ts, promises.ts). It works with the language model off; a model may only reword the lines later.
-import { ARGUMENTS, ARGUMENT_LABEL, classifyArgument, offerText, offerValue, parseOffer, type ArgumentId, type Candidate, type Negotiation, type Offer } from "@colony/shared/recruit";
+import { ARGUMENTS, ARGUMENT_LABEL, SOURCE_LABEL, classifyArgument, offerText, offerValue, parseOffer, type ArgumentId, type Candidate, type Negotiation, type Offer } from "@colony/shared/recruit";
 import { state } from "../state.js";
 import { canAfford } from "../construction.js";
-import { tavernCandidates } from "./candidates.js";
+import { banditCandidates, mercenaryCandidates, tavernCandidates } from "./candidates.js";
 import { startNegotiation, takeTurn, willingnessWords, type Response } from "./negotiate.js";
 import { cancelDeal, chargeWages, completeJoin, confirmDeal, dealFor, dealsForSave, proposeOffer, restoreDeals, type Deal } from "./promises.js";
 
@@ -24,7 +24,10 @@ export const recruitEnd = (owner: string) => { active.delete(owner); };
 const key = (owner: string, id: string) => `${owner}|${id}`;
 const worldSeed = () => seed || (seed = 1 + Math.floor(Math.random() * 2 ** 30));
 
-const poolFor = (c: Ctx) => tavernCandidates(worldSeed(), c.tavernKey, c.day, new Set(hired.keys()));
+const poolFor = (c: Ctx) => {
+  const taken = new Set(hired.keys()), s = worldSeed();
+  return [...tavernCandidates(s, c.tavernKey, c.day, taken), ...mercenaryCandidates(s, c.tavernKey, c.day, taken), ...banditCandidates(s, c.tavernKey, c.day, state.campsDestroyed ?? 0, taken)];
+};
 const find = (c: Ctx, id: string) => poolFor(c).find((x) => x.id === id);
 const back: Choice = { label: "Leave them be.", action: "recruit", arg: "list" };
 
@@ -44,7 +47,7 @@ export function wanderersList(c: Ctx): Page {
   if (!pool.length) return { text: "No wanderers sit at the tables just now. New faces come through every few days.", choices: [] };
   return {
     text: "A few travellers sit apart from the regulars, weighing who might be worth following.",
-    choices: pool.map((x) => ({ label: `${x.name} (${x.cls}, level ${x.level})`, action: "recruit" as const, arg: `meet|${x.id}` })),
+    choices: pool.map((x) => ({ label: `${x.name} (${SOURCE_LABEL[x.source]}, ${x.cls}, level ${x.level})`, action: "recruit" as const, arg: `meet|${x.id}` })),
   };
 }
 
@@ -87,7 +90,7 @@ export function recruitTyped(c: Ctx, text: string): Page | null {
   if (offer.ok) {
     const existing = dealFor(c.owner, cand.id);
     if (existing && existing.status === "escrowed") cancelDeal(c.owner, existing.id);
-    const r = proposeOffer(c.owner, cand.id, offer.offer, c.clan);
+    const r = proposeOffer(c.owner, cand.id, offer.offer, c.clan, cand.missLimit);
     return r.ok ? meetPage(c, cand, undefined, r.deal) : meetPage(c, cand, r.reason);
   }
   const arg = classifyArgument(text);
@@ -138,7 +141,7 @@ export function recruitAction(c: Ctx, arg: string): Page | null {
   if (op === "offer") {
     const existing = dealFor(c.owner, cand.id);
     if (existing && existing.status === "escrowed") cancelDeal(c.owner, existing.id);        // raising the offer: the held gold comes back first
-    const r = proposeOffer(c.owner, cand.id, { upfront: Number(a), wage: Number(b) }, c.clan);
+    const r = proposeOffer(c.owner, cand.id, { upfront: Number(a), wage: Number(b) }, c.clan, cand.missLimit);
     return r.ok ? meetPage(c, cand, undefined, r.deal) : meetPage(c, cand, r.reason);
   }
   if (op === "confirm") {

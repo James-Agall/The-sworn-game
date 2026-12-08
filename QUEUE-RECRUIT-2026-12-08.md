@@ -7,8 +7,8 @@ Do not push, touch the live game (ports 5173/8080) or saves. Status is updated i
 | # | Item | Status |
 |---|---|---|
 | R1 | Typed persuasion in tavern talk (offers + arguments read by code; Ollama only rewords replies) | done |
-| R2 | Strategy engine core (`llm/strategy.ts`): pick-from-menu, validation, fallback; used by negotiation tie-breaks | todo |
-| R3 | Mercenaries and bandit defectors/prisoners as recruit sources (loyalty stat, desertion on broken wage) | todo |
+| R2 | Strategy engine core (`llm/strategy.ts`): pick-from-menu, validation, fallback; used by negotiation tie-breaks | done |
+| R3 | Mercenaries and bandit defectors/prisoners as recruit sources (loyalty stat, desertion on broken wage) | done |
 | R4 | Poach villagers from other town centers (weekly cap, victim reacts, rumour) | todo |
 | R5 | Village engagement: daily board, reputation view with reasons, consequences | todo |
 | R6 | Walk-and-talk and hands-on village chores (gardens, crafted requests, shared meals) | todo |
@@ -29,3 +29,5 @@ Do not push, touch the live game (ports 5173/8080) or saves. Status is updated i
 
 ## Log
 - R1 done: typed offers/arguments read by code (Confirm still required), injection ignored, reply quote rewordable by Ollama when on (guarded), typing box allowed in recruit talk even with Ollama off. Tests: recruit-flow (seeded), llm and talk suites pass.
+- R2 done: llm/strategy.ts chooseOption (legal ids only, validation, code fallback, easy-difficulty random share). Negotiation stays code-decided on purpose (fair, sync); engine is used by R7.
+- R3 done: sellswords (2 per tavern, greedy, quit after 2 unpaid weeks) and former bandits (only after a camp is broken, cheap, quit after 1 unpaid week) join the tavern list. Deal.missLimit saved.

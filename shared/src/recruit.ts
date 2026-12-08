@@ -63,12 +63,14 @@ export interface Candidate {
   id: string; name: string; source: RecruitSource; cls: RecruitClass; level: number; traits: Traits;
   want: ArgumentId;      // what moves them most
   asking: number;        // gold value they hope for (up front + 4 weeks of wage)
+  missLimit: number;     // unpaid weeks before they leave: tavern heroes 3, sellswords 2, former bandits 1
   backstory: string;
 }
 export interface Negotiation {
   candidateId: string; owner: string; willingness: number; exchanges: number; day: number; usedArgs: ArgumentId[];
   bestOfferValue: number; blockedUntilDay: number; outcome?: "joined" | "walked" ;
 }
+export const SOURCE_LABEL: Record<RecruitSource, string> = { tavern: "traveller", mercenary: "sellsword", bandit: "former bandit", settlement: "villager" };
 export const MAX_EXCHANGES_PER_DAY = 8;
 export const JOIN_WILLINGNESS = 70;
 export const offerValue = (o: Offer) => o.upfront + o.wage * 4;

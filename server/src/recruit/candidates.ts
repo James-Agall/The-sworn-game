@@ -42,8 +42,38 @@ export function tavernCandidates(worldSeed: number, tavernKey: string, day: numb
     const want = wantFrom(traits, r);
     out.push({
       id, name: `${FIRST[Math.floor(r() * FIRST.length)]} ${BY[Math.floor(r() * BY.length)]}`, source: "tavern", cls, level, traits, want,
-      asking: Math.round((40 + level * 25) * (0.7 + traits.greed / 150)), backstory: STORY[want][Math.floor(r() * 2)],
+      asking: Math.round((40 + level * 25) * (0.7 + traits.greed / 150)), missLimit: 3, backstory: STORY[want][Math.floor(r() * 2)],
     });
+  }
+  return out;
+}
+
+const hi = (r: () => number, lo: number, hiV: number) => Math.floor(lo + r() * (hiV - lo + 1));
+// Sellswords: skilled, greedy, want pay, and quit after two unpaid weeks. Two sit in each tavern per refresh period.
+export function mercenaryCandidates(worldSeed: number, tavernKey: string, day: number, taken: ReadonlySet<string> = new Set()): Candidate[] {
+  const period = Math.floor(Math.max(0, day) / REFRESH_DAYS), out: Candidate[] = [];
+  for (let i = 0; i < 2; i++) {
+    const id = `mer:${tavernKey}:${period}:${i}`;
+    if (taken.has(id)) continue;
+    const r = rng(hash(`${worldSeed}|${id}`));
+    const traits: Traits = { greed: hi(r, 70, 100), loyalty: hi(r, 5, 45), faith: hi(r, 0, 60), fear: hi(r, 0, 40), ambition: hi(r, 30, 80), kinship: hi(r, 0, 40) };
+    const level = hi(r, 2, 4), cls = CLASSES[Math.floor(r() * 3)];
+    out.push({ id, name: `${FIRST[Math.floor(r() * FIRST.length)]} ${BY[Math.floor(r() * BY.length)]}`, source: "mercenary", cls, level, traits, want: "pay",
+      asking: Math.round((60 + level * 30) * 1.3), missLimit: 2, backstory: "A sell-sword who follows the best purse and says so openly." });
+  }
+  return out;
+}
+// Former bandits: only after you have broken at least one camp. Cheap, frightened, and gone after a single unpaid week.
+export function banditCandidates(worldSeed: number, tavernKey: string, day: number, camps: number, taken: ReadonlySet<string> = new Set()): Candidate[] {
+  const period = Math.floor(Math.max(0, day) / REFRESH_DAYS), out: Candidate[] = [], n = Math.min(2, Math.max(0, camps));
+  for (let i = 0; i < n; i++) {
+    const id = `ban:${tavernKey}:${period}:${i}`;
+    if (taken.has(id)) continue;
+    const r = rng(hash(`${worldSeed}|${id}`));
+    const traits: Traits = { greed: hi(r, 30, 80), loyalty: hi(r, 0, 25), faith: hi(r, 0, 40), fear: hi(r, 60, 100), ambition: hi(r, 10, 60), kinship: hi(r, 10, 60) };
+    const level = hi(r, 1, 3), want: ArgumentId = r() < 0.5 ? "safety" : "home";
+    out.push({ id, name: `${FIRST[Math.floor(r() * FIRST.length)]} ${BY[Math.floor(r() * BY.length)]}`, source: "bandit", cls: CLASSES[Math.floor(r() * 3)], level, traits, want,
+      asking: Math.round((30 + level * 15) * 0.7), missLimit: 1, backstory: "Ran with the bandits you broke. Wants out before someone else hangs them." });
   }
   return out;
 }

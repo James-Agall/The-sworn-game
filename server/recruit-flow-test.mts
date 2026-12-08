@@ -9,7 +9,7 @@ const args = (page: { choices: { arg: string }[] } | null) => page!.choices.map(
 restoreRecruit({ seed: 4242 });
 
 const list = recruitAction(ctx(1), "list")!;
-assert.equal(list.choices.length, 3, "three travellers at the tables");
+assert.equal(list.choices.length, 5, "three travellers and two sellswords at the tables");
 const id = list.choices[0].arg.split("|")[1];
 let meet = recruitAction(ctx(1), `meet|${id}`)!;
 const offers = meet.choices.filter((c) => c.arg.startsWith("offer|"));
@@ -71,9 +71,9 @@ console.log("PASS tavern flow: gold only on confirm, once");
   recruitAction(ctx(2), o.arg);
   const saved = JSON.parse(JSON.stringify(recruitForSave()));
   restoreRecruit({ seed: 4242 }); restoreRecruit(saved);
-  assert.equal(recruitAction(ctx(2), "list")!.choices.length, 3, "same people after reload (seed saved)");
+  assert.equal(recruitAction(ctx(2), "list")!.choices.length, 5, "same people after reload (seed saved)");
   assert.equal(dealFor("p1", cid)?.status, "pending", "open offer survives reload");
-  noteHired(cid, "col-1"); assert.equal(recruitAction(ctx(2), "list")!.choices.length, 2, "a hired person leaves the tables");
+  noteHired(cid, "col-1"); assert.equal(recruitAction(ctx(2), "list")!.choices.length, 4, "a hired person leaves the tables");
   console.log("PASS save round trip");
 }
 // Wages: an active recruit that is not paid leaves at dawn.
@@ -123,3 +123,23 @@ console.log("ALL PASS 2");
   console.log("PASS typed persuasion");
 }
 console.log("ALL PASS 3");
+
+// Sellswords and former bandits: separate pools, tougher wage terms.
+{
+  const { mercenaryCandidates, banditCandidates } = await import("./src/recruit/candidates.js");
+  const { proposeOffer, confirmDeal, completeJoin, chargeWages, dealFor } = await import("./src/recruit/promises.js");
+  const m = mercenaryCandidates(4242, "inn", 1), b0 = banditCandidates(4242, "inn", 1, 0), b2 = banditCandidates(4242, "inn", 1, 5);
+  assert.equal(m.length, 2); assert.ok(m.every((x) => x.source === "mercenary" && x.traits.greed >= 70 && x.missLimit === 2));
+  assert.equal(b0.length, 0, "no former bandits until a camp is broken"); assert.equal(b2.length, 2);
+  assert.ok(b2.every((x) => x.source === "bandit" && x.traits.loyalty <= 25 && x.missLimit === 1));
+  for (const [cand, weeks] of [[m[0], 2], [b2[0], 1]] as const) {
+    state.stock.gold = 500;
+    const o = proposeOffer("p9", cand.id, { upfront: 0, wage: 5 }, 0, cand.missLimit); assert.ok(o.ok);
+    const id = o.ok ? o.deal.id : 0; confirmDeal("p9", id); completeJoin(id, 0);
+    state.stock.gold = 0;
+    const quits: string[] = []; for (let w = 1; w <= weeks; w++) quits.push(...chargeWages(7 * w, 0));
+    assert.deepEqual(quits, [cand.id], `${cand.source} leaves after ${weeks} unpaid week(s)`); assert.equal(dealFor("p9", cand.id), undefined);
+  }
+  console.log("PASS sellswords and former bandits");
+}
+console.log("ALL PASS 4");
