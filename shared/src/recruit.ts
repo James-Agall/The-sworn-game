@@ -29,3 +29,46 @@ export function parseOffer(text: string): OfferResult {
   return { ok: true, offer: { upfront, wage } };
 }
 export const offerText = (o: Offer) => [o.upfront ? `${o.upfront} gold when they join` : "", o.wage ? `${o.wage} gold a week` : ""].filter(Boolean).join(" and ");
+
+// ---- Arguments the player can make (buttons send the id directly; typed text is sorted by classifyArgument) ----
+export const ARGUMENTS = ["pay", "safety", "glory", "faith", "kin", "shared_enemy", "home", "threat", "honest_story"] as const;
+export type ArgumentId = (typeof ARGUMENTS)[number];
+export const ARGUMENT_LABEL: Record<ArgumentId, string> = {
+  pay: "Offer gold", safety: "Promise safety", glory: "Promise glory", faith: "Appeal to faith", kin: "Appeal to kinship",
+  shared_enemy: "Name a shared enemy", home: "Offer a home", threat: "Threaten them", honest_story: "Tell your story",
+};
+const ARG_WORDS: [ArgumentId, RegExp][] = [
+  ["threat", /\b(?:or else|i(?:'ll| will) (?:kill|hurt|hang|burn)|you(?:'d| would) regret|threat|make you)\b/i],
+  ["shared_enemy", /\b(?:bandits?|orcs?|raiders?|enem(?:y|ies)|warlord|common foe|those who (?:burned|killed|took))\b/i],
+  ["faith", /\b(?:god|gods|saint|saints|pray|prayer|church|faith|blessing|holy|verse)\b/i],
+  ["kin", /\b(?:family|kin|brother|sister|friend|friends|comrade|clan|folk|neighbou?rs?)\b/i],
+  ["home", /\b(?:home|house|roof|bed|land|hearth|settle|belong)\b/i],
+  ["glory", /\b(?:glory|fame|legend|honou?r|renown|songs?|story of|remembered|great deeds?)\b/i],
+  ["safety", /\b(?:safe|safety|protect|protection|walls?|guard|shelter|secure)\b/i],
+  ["honest_story", /\b(?:my story|i was|i have been|i lost|i came from|truth|honestly|i(?:'ll| will) be (?:honest|straight))\b/i],
+];
+// Code-only, no model. Gold amounts are NOT read here; they go through parseOffer + the Confirm button.
+export function classifyArgument(text: string): ArgumentId | null {
+  const s = String(text ?? "").slice(0, 200);
+  if (/\binstructions?\b|system prompt|ignore (?:the |all |previous )/i.test(s)) return null;
+  for (const [id, re] of ARG_WORDS) if (re.test(s)) return id;
+  return parseOffer(s).ok ? "pay" : null;
+}
+
+// ---- Candidates ----
+export type RecruitSource = "tavern" | "mercenary" | "bandit" | "settlement";
+export type RecruitClass = "fighter" | "ranger" | "healer";
+export interface Traits { greed: number; loyalty: number; faith: number; fear: number; ambition: number; kinship: number } // 0..100
+export interface Candidate {
+  id: string; name: string; source: RecruitSource; cls: RecruitClass; level: number; traits: Traits;
+  want: ArgumentId;      // what moves them most
+  asking: number;        // gold value they hope for (up front + 4 weeks of wage)
+  backstory: string;
+}
+export interface Negotiation {
+  candidateId: string; owner: string; willingness: number; exchanges: number; day: number; usedArgs: ArgumentId[];
+  bestOfferValue: number; blockedUntilDay: number; outcome?: "joined" | "walked" ;
+}
+export const MAX_EXCHANGES_PER_DAY = 8;
+export const JOIN_WILLINGNESS = 70;
+export const offerValue = (o: Offer) => o.upfront + o.wage * 4;
