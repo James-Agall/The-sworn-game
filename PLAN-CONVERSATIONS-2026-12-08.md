@@ -1,6 +1,6 @@
 # Plan: conversations that flow and mean something (2026-12-08)
 
-Status: plan only, nothing built.
+Status: plan only, nothing built. Work order: `QUEUE-ALL-2026-12-08.md`.
 
 ## What James wants
 Talk should give: useful leads, quests and promises, relationships, a living village, an explanation of the lore of
@@ -39,19 +39,17 @@ or three facts. Offer two or three suggested replies beside the typing box.
   the journal.
 - **Village:** people mention each other and what happened between them.
 
-## 4. Events without popups
-- Someone tells you: a villager with urgent news walks up or calls out; the crier calls it in the square.
-- Away from the village, a messenger finds you.
+## 4. Events that feel real
+- Someone tells you: a villager with news runs up to you; the crier calls it in the square.
 - The world shows it: damaged fence, tracks, people gathering, a bubble over those with news.
-- Keep a short on-screen line ONLY where missing it would cost the player (raid arriving, someone dying). Routine
-  build and work notices can stay as a quiet log.
+- The existing popups stay as they are (James: they are fine).
 
 ## Build order
 1. Story record, fed by two or three real events (raid, death, wolves / camp nearby). Journal shows what you heard.
 2. Talk shape and moves, with suggested replies. A test that holds multi-turn conversations.
-3. Tellers: villagers seek you out, bubbles, crier; remove the popups those stories replace.
+3. Tellers: villagers run up to you, bubbles, crier. Popups stay.
 4. Promises and relationship depth.
-5. Lore tied to stories; write the missing lore (the lore book is thin for this).
+5. Lore tied to stories, drawn from the novel lorebook.
 6. Tune the model wording last.
 
 A good first slice is one event end to end: something takes sheep, a villager comes to tell you, you ask where, it
@@ -59,14 +57,16 @@ goes in the journal, you promise, you deal with it (or not), and the village tal
 
 ## Assumptions
 - Single player's own village first; other towns later.
-- Lore comes from the existing lore book plus new entries James approves; the model never invents lore.
+- Lore comes from the novel lorebook (`projects\my_novel\lore`, read only). The game has 72 entries from it in
+  `shared/src/lore.ts`; more come from the same source. Book One secrets stay out (`LORE-PACK.md`). The model never
+  invents lore.
 - Written lines for every move, so it reads well with the model off.
 - Existing saves keep working.
 
-## Open questions
-- Which popups matter most to replace?
-- Should urgent news interrupt you (villager runs up) or wait for you to come by?
-- Who writes new lore: James, or drafts from Claude for James to approve?
+## Answered (James, 2026-12-08)
+- Villagers may run up to you with news.
+- Popups are fine; leave them.
+- Lore is in the novel lorebook.
 
 ## The Ollama changes
 Today each reply call sends the whole persona (14 traits), up to 3600 characters of facts, memory and one long prompt
