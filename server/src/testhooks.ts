@@ -111,7 +111,7 @@ import { enterInterior, exitInterior, handleInteriorExit, hostileInteriorScope, 
 import { mineDebug } from "./mines.js";
 import { becomeSweethearts } from "./romance.js";
 import { followersOf } from "./followers.js";
-import { addBond as addVillageBond, addOpinion as addVillageOpinion, ensureNamedVillagers, joinHeroFight, leaveColony, resetVillageGreetings, namedVillagers, postVillageRequest, villageRequests } from "./village.js";
+import { acceptRequest as acceptVillageRequest, addBond as addVillageBond, addOpinion as addVillageOpinion, ensureNamedVillagers, joinHeroFight, leaveColony, resetVillageGreetings, namedVillagers, postVillageRequest, villageRequests } from "./village.js";
 import { crierPending } from "./crier.js";
 import type { VillageRequestKind } from "@colony/shared/village";
 
@@ -179,6 +179,8 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     const pl = msg.place as { id?: unknown; x?: unknown; y?: unknown } | undefined;
     const pc0 = pl && typeof pl.id === "string" ? colonists.get(pl.id) : undefined;
     if (pc0 && typeof pl!.x === "number" && typeof pl!.y === "number") Object.assign(pc0, { x: pl!.x, y: pl!.y, path: [], idleCooldown: 9999 });
+    const toAccept = typeof msg.accept === "number" ? villageRequests.find((r) => r.id === msg.accept) : undefined;
+    if (toAccept) acceptVillageRequest(toAccept);
     const post = msg.post as { id?: unknown; kind?: unknown } | undefined;
     const posted = post ? postVillageRequest(clan, typeof post.id === "string" ? post.id : undefined, typeof post.kind === "string" ? (post.kind as VillageRequestKind) : undefined) : undefined;
     reply({

@@ -13,7 +13,7 @@ export const TRAIT_HELP: Record<VillagerTrait, string> = {
   gossip: "Tells the neighbours what you did, good or bad.",
 };
 
-export type VillageRequestKind = "fetch" | "hunt" | "clearCamp" | "repair";
+export type VillageRequestKind = "fetch" | "hunt" | "clearCamp" | "repair" | "walk";
 export type VillageRewardKind = "gold" | "goods" | "skill";
 
 // ---- tuning (one block) ----
@@ -168,8 +168,8 @@ export const VILLAGE = {
 // Romance compatibility from the traits (0..1): pairFactor clamped (greedy + greedy never fall for each other).
 export const romanceCompat = (a: VillagerTrait, b: VillagerTrait) => Math.max(0, Math.min(1, pairFactor(a, b)));
 
-export const REQUEST_DAYS: Record<VillageRequestKind, number> = { fetch: 3, hunt: 3, clearCamp: 5, repair: 3 };
-export const REQUEST_GOLD: Record<VillageRequestKind, number> = { fetch: 15, hunt: 25, clearCamp: 40, repair: 10 };
+export const REQUEST_DAYS: Record<VillageRequestKind, number> = { fetch: 3, hunt: 3, clearCamp: 5, repair: 3, walk: 2 };
+export const REQUEST_GOLD: Record<VillageRequestKind, number> = { fetch: 15, hunt: 25, clearCamp: 40, repair: 10, walk: 0 };
 // Fetch errands: what is asked for and how much ("stock" goods come from the hero's pack first, then the stores;
 // "item" goods are crafted items in the stores).
 export const FETCH_GOODS: { good: string; qty: number; label: string; from: "stock" | "item" }[] = [

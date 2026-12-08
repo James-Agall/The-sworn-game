@@ -24,8 +24,10 @@ import { colonists, hearths, mobs, players, sites, state } from "./state.js";
 import { gameDay } from "./diplomacy.js";
 import { chronicle } from "./chronicle.js";
 import { clanById, clanIdAt, townCentersOfClan, withClan } from "./clans.js";
-import { inBounds, tileIndex, tileToPixelCenter } from "./tiles.js";
-import { isWalkableTile, findPath } from "./pathfinding.js";
+import { inBounds, isNightNow, tileIndex, tileToPixelCenter } from "./tiles.js";
+import { advanceAlongPath, isWalkableTile, findPath } from "./pathfinding.js";
+import { COLONIST_SPEED } from "./constants.js";
+import { personaOf } from "./llm/persona.js";
 import { isAtShelter, isCivilianKind, nearestTownCenter, queueRespawn, spawnColonistForPost, transplantPerson } from "./colonists.js";
 import { releaseResourceReservation } from "./economy.js";
 import { leaveOrderGroup, rallyUnit } from "./orders.js";
@@ -627,6 +629,8 @@ function feasibleKinds(c: Colonist, clan: number): { kind: VillageRequestKind; t
     const s = structureHp(p.homeX, p.homeY);
     if (s && s.hp < s.max && !openFor(clan).some((r) => r.kind === "repair" && r.tx === p.homeX && r.ty === p.homeY)) out.push({ kind: "repair", tx: p.homeX, ty: p.homeY });
   }
+  const spot = walkSpot(c, tc);
+  if (spot) out.push({ kind: "walk", tx: spot.x, ty: spot.y });
   let best: { x: number; y: number; id: string } | undefined;
   let bestD = Infinity;
   for (const h of hearths.values()) {
@@ -636,6 +640,62 @@ function feasibleKinds(c: Colonist, clan: number): { kind: VillageRequestKind; t
   }
   if (best) out.push({ kind: "clearCamp", tx: best.x, ty: best.y, targetId: best.id });
   return out;
+}
+// A quiet place a short walk from the Town Center that the villager can actually reach.
+function walkSpot(c: Colonist, tc: { x: number; y: number }): { x: number; y: number } | undefined {
+  if (!isCivilianKind(c.kind) || c.training || c.callUp) return undefined;
+  const start = hash(`walk:${c.id}`) % 16;
+  for (let i = 0; i < 16; i++) {
+    const a = ((start + i) % 16) * (Math.PI / 8);
+    const x = Math.round(tc.x + Math.cos(a) * WALK_TILES), y = Math.round(tc.y + Math.sin(a) * WALK_TILES);
+    if (inBounds(x, y) && isWalkableTile(x, y) && findPath(tileOf(c), { x, y })) return { x, y };
+  }
+  return undefined;
+}
+const WALK_TILES = 11, WALK_ARRIVE_TILES = 3, WALK_WAIT_TILES = 6;
+// colonists.ts, per tick: a villager on an accepted walk heads for the spot, waiting whenever the hero falls behind.
+// The favour is done when both are there. Returns false (normal life) at night or without a walk.
+export function walkStep(c: Colonist, dt: number): boolean {
+  const r = villageRequests.find((x) => x.kind === "walk" && x.status === "active" && x.colonistId === c.id);
+  if (!r || isNightNow() || c.training || c.callUp) return false;
+  const hero = heroesOf(r.clan).sort((a, b) => distTiles(c, a) - distTiles(c, b))[0];
+  if (!hero) return false;
+  const spot = { x: r.tx, y: r.ty }, at = tileToPixelCenter(spot);
+  if (distTiles(c, at) <= WALK_ARRIVE_TILES && distTiles(hero, at) <= WALK_ARRIVE_TILES) {
+    c.path = [];
+    c.state = "idle";
+    finishWalk(r, c, hero);
+    return true;
+  }
+  if (distTiles(c, hero) > WALK_WAIT_TILES || distTiles(c, at) <= 1) {
+    c.state = "idle";
+    return true;
+  }
+  const end = c.path[c.path.length - 1];
+  if (!end || end.x !== spot.x || end.y !== spot.y) c.path = findPath(tileOf(c), spot) ?? [];
+  if (!c.path.length) return false;
+  advanceAlongPath(c, dt, COLONIST_SPEED * 0.8);
+  c.state = "returning";
+  return true;
+}
+// What they tell you there, from their own persona.
+function walkStory(c: Colonist): string {
+  const p = personaOf(c.id, c.person, c.person?.village?.trait === "devout");
+  const stories = [
+    `"I come here when I need to think. What I hope for? ${capital(p.hope)}."`,
+    `"I have not told many this. What keeps me awake is ${p.fear}."`,
+    `"This spot reminds me of where I started: ${p.origin}."`,
+    `"Nobody bothers me here. Give me ${p.season} and an hour of ${p.pastime}, and I am content."`,
+  ];
+  return stories[hash(`story:${c.id}:${gameDay()}`) % stories.length];
+}
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+function finishWalk(r: VillageRequest, c: Colonist, p: Player) {
+  const story = walkStory(c);
+  completeRequest(r, p);
+  sendEvent(p, "milestone", `${r.name}: ${story}`);
+  say(c, "Thank you for walking with me.");
+  rememberEvent(c, gameDay(), "You walked with the hero and told them something private.");
 }
 function skillFor(c: Colonist): HeroSkill {
   const role = workRoleLabel(c);
@@ -660,7 +720,7 @@ export function postVillageRequest(clan: number, colonistId?: string, kind?: Vil
   const k = social ?? kinds[hash(`${c.id}:${day}:${nextRequestId}`) % kinds.length];
   const id = nextRequestId++;
   const roll = hash(`reward:${id}:${c.id}`) % 4;
-  const reward: VillageRewardKind = roll === 0 ? "skill" : roll === 1 ? "goods" : "gold";
+  const reward: VillageRewardKind = k.kind === "walk" ? "gold" : roll === 0 ? "skill" : roll === 1 ? "goods" : "gold";
   const r: VillageRequest = {
     id, clan, colonistId: c.id, name: c.person!.name, kind: k.kind, status: "offered", postedDay: day, tx: k.tx, ty: k.ty,
     reward, gold: REQUEST_GOLD[k.kind],
@@ -700,6 +760,7 @@ export function requestTitle(r: VillageRequest): string {
     case "hunt": return `${r.name}: drive off the beasts and raiders`;
     case "clearCamp": return `${r.name}: the camp nearby`;
     case "repair": return `${r.name}: mend my house`;
+    case "walk": return `${r.name}: walk with me`;
   }
 }
 function requestAsk(r: VillageRequest): string {
@@ -710,6 +771,7 @@ function requestAsk(r: VillageRequest): string {
     case "fetch": return f ? `"Could you bring me ${r.qty} ${r.label}? ${f} and I are both short, and we'd not ask if we weren't."` : `"Could you bring me ${r.qty} ${r.label}? I'm short, and I'd not ask if I weren't."`;
     case "hunt": return `"Things prowl too close to the village at night${f ? `; ${f} saw one by the well` : ""}. Kill ${r.need} of them near the Town Center and I'll sleep easier."`;
     case "clearCamp": return `"That camp out there worries me sick${f ? `, and ${f} too` : ""}. Put out its fire and I'll be in your debt."`;
+    case "walk": return `"Would you walk with me${f ? `? ${f} is busy, and` : "? There is"} something I would rather say away from the others."`;
     case "repair": return `"My house took a beating${f ? `; ${f} has been putting me up` : ""}. Would you see it mended? The roof won't last the winter like this."`;
   }
 }
@@ -718,10 +780,12 @@ function requestObjective(r: VillageRequest): string {
     case "fetch": return `Bring ${r.qty} ${r.label} to ${r.name} (from your pack or the stores) and talk to them.`;
     case "hunt": return `Kill ${r.need} hostile beasts or raiders within ${VILLAGE.HUNT_RANGE_TILES} tiles of the Town Center.`;
     case "clearCamp": return `Destroy the camp's hearth.`;
+    case "walk": return `Walk with ${r.name} to the marked spot, by day. Stay close or they will stop and wait.`;
     case "repair": return `Repair ${r.name}'s house to full strength (its building panel: Repair).`;
   }
 }
 export function rewardText(r: VillageRequest): string {
+  if (r.kind === "walk") return `their story; ${r.name}'s good opinion (+${VILLAGE.REQUEST_DONE_OPINION})`;
   const goods = r.reward === "gold" ? `${r.gold} gold` : r.reward === "goods" ? `${r.rewardQty} ${r.rewardGood} for the stores` : `a lesson (+${VILLAGE.SKILL_REWARD_XP} ${r.skill} experience)`;
   return `${goods}; ${r.name}'s good opinion (+${VILLAGE.REQUEST_DONE_OPINION})`;
 }
