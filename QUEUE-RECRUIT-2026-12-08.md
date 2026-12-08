@@ -11,8 +11,8 @@ Do not push, touch the live game (ports 5173/8080) or saves. Status is updated i
 | R3 | Mercenaries and bandit defectors/prisoners as recruit sources (loyalty stat, desertion on broken wage) | done |
 | R4 | Poach villagers from other town centers (weekly cap, victim reacts, rumour) | done |
 | R5 | Village engagement: daily board, reputation view with reasons, consequences | done (scoped) |
-| R6 | Walk-and-talk and hands-on village chores (gardens, crafted requests, shared meals) | todo |
-| R7 | Raid leader target pick + bandit camp decision via strategy engine | todo |
+| R6 | Walk-and-talk and hands-on village chores (gardens, crafted requests, shared meals) | deferred |
+| R7 | Raid leader target pick + bandit camp decision via strategy engine | done (raid edge) |
 | R8 | Q9/Q10/Q11 on by default (flags become opt-out) and fix tests that assumed off | todo |
 | R9 | Tidy: stale water comment (`shared/src/progression.ts`), full test-suite run, review notes | todo |
 
@@ -33,3 +33,5 @@ Do not push, touch the live game (ports 5173/8080) or saves. Status is updated i
 - R3 done: sellswords (2 per tavern, greedy, quit after 2 unpaid weeks) and former bandits (only after a camp is broken, cheap, quit after 1 unpaid week) join the tavern list. Deal.missLimit saved.
 - R4 done: leaders/captains of standing towns (not hostile/wary) offer 2 restless residents per week; each hire costs 6 relation and a toast, cap 2 per town and 3 total per week, saved. Talk-only (no real villager entity removed; the town is not depopulated).
 - R5 done (scoped): the village already had daily requests (max 3, with journal entries and map markers), per-villager reasons and gossip. Added the missing piece: journal entry 'How the village sees you' (opinion bands and the top recent reasons). Consequences: kept to existing relation/price effects; no new balance changes made without play-testing.
+- R6 deferred: gardens (hoe, watering can, frost) and crafted fetch requests already exist; a genuinely new walk-and-talk needs a new request kind through ~10 switch sites in village.ts plus villager movement orders, which cannot be validated without playing. Proposal for James: add kind 'walk' (villager asks you to come to a marked spot; arrival + talk completes it; reward = opinion + a story line) in a play-tested pass.
+- R7 done (raid edge only): at each dawn, if Ollama is on, the model picks which edge tonight's raid approaches from (options: 4 edges with wall/tower/gate counts per side; fallback = least defended; easy difficulty 30% random). Model OFF = random edge exactly as before. Bandit-camp lie-low and fort reinforcements not done. Tests: recruit-raidedge, raid-cap, raid-march.

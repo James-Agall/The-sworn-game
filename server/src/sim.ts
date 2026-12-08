@@ -1,6 +1,7 @@
 import { planHomeDawn } from "./zones.js";
 import { draftDawn } from "./draft.js";
 import { recruitDawn } from "./recruit/talk.js";
+import { adviseRaidEdge } from "./raidStrategy.js";
 import {stepPartyLife} from './partyLife.js';
 import { updateVisitor, updateVisitors } from "./visitors.js";
 import {conversationHeld,pruneConversations} from './conversationHold.js';
@@ -92,6 +93,7 @@ export function stepSimulation() {
     forEachClan(() => {
       planHomeDawn();
       draftDawn();
+      void adviseRaidEdge(Math.floor(state.cycleTick / GAME_DAY_TICKS)).catch(() => {});
       for (const id of recruitDawn(state.clan.id, Math.floor(state.cycleTick / GAME_DAY_TICKS))) { colonists.delete(id); }
       applyDailyFoodConsumption();
       applyMoraleCheck();

@@ -37,6 +37,7 @@ import { clanTownCenters, townCentersOfClan } from "./clans.js";
 import { compassDirection, type RaidWarning, type RaidWarningClearReason } from "@colony/shared/raidWarning";
 import type { ServerMessage } from "@colony/shared/protocol";
 import { campRaidBonus } from "./sites.js";
+import { takeRaidEdgePreference } from "./raidStrategy.js";
 import { applyThreatToMob, threatInfo, threatSnapshot } from "./threat.js";
 import { captainCount, raidThreatSizeMult, threatUnlockShiftDays } from "@colony/shared/threat";
 
@@ -121,7 +122,8 @@ export function randomRaidAnchor(): { tile: TileCoord; edge: RaidEdge } | null {
 
 export function randomRaidAnchorInBox(requireBudget: boolean): { tile: TileCoord; edge: RaidEdge } | null {
   for (let attempt = 0; attempt < (requireBudget ? 16 : 40); attempt++) {
-    const side = Math.floor(Math.random() * 4);
+    const advised = takeRaidEdgePreference();
+    const side = advised !== null && attempt < 10 ? ["north", "south", "west", "east"].indexOf(advised) : Math.floor(Math.random() * 4);
     const b = raidBox();
     const along = side < 2 ? randInt(b.x0, b.x1) : randInt(b.y0, b.y1);
     const tile =
