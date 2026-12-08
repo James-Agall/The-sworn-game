@@ -1,0 +1,30 @@
+# Queue: persuasion recruiting, engagement, strategy engine (2026-12-08)
+
+Branch `recruit-2026-12` (worktree `../tsg-recruit`). Worked by Claude, one item at a time, one commit per item, tests per item.
+Rules: the model only words things / picks from menus; code moves gold and state. Every feature works with Ollama OFF.
+Do not push, touch the live game (ports 5173/8080) or saves. Status is updated in the table as items finish.
+
+| # | Item | Status |
+|---|---|---|
+| R1 | Typed persuasion in tavern talk (offers + arguments read by code; Ollama only rewords replies) | todo |
+| R2 | Strategy engine core (`llm/strategy.ts`): pick-from-menu, validation, fallback; used by negotiation tie-breaks | todo |
+| R3 | Mercenaries and bandit defectors/prisoners as recruit sources (loyalty stat, desertion on broken wage) | todo |
+| R4 | Poach villagers from other town centers (weekly cap, victim reacts, rumour) | todo |
+| R5 | Village engagement: daily board, reputation view with reasons, consequences | todo |
+| R6 | Walk-and-talk and hands-on village chores (gardens, crafted requests, shared meals) | todo |
+| R7 | Raid leader target pick + bandit camp decision via strategy engine | todo |
+| R8 | Q9/Q10/Q11 on by default (flags become opt-out) and fix tests that assumed off | todo |
+| R9 | Tidy: stale water comment (`shared/src/progression.ts`), full test-suite run, review notes | todo |
+
+## Item notes
+- R1: in a recruit conversation (Talk.recruitId) the typing box goes to `classifyArgument` + `parseOffer`; offers still need the
+  Confirm button. `instructionAttempt` blocks injections. If Ollama is on, the reply is reworded by `phraseLine` (guarded); off = fixed lines.
+- R2: `chooseOption(situation, options)` returns an option id or null; code validates and falls back to the code-scored choice.
+- R3: new candidate sources reuse negotiate/promises; bandits start with low loyalty and may betray if wages go unpaid.
+- R4: candidates come from rival settlements' real villagers; hiring removes the villager and lowers that town's opinion of you.
+- R5: village board uses the existing village request system; reputation toasts always name the reason.
+- R6: chores optional; neglect only lowers output, never punishes.
+- R7: Phase 4 of PLAN-local-llm-npcs.md, legal options only, easy difficulty uses random 30% of the time.
+- R8: `SWORN_DAWN_DRAFT`, `SWORN_HOME_LOTS`, `SWORN_BLOOD_NIGHT` become `=== "0"` to disable.
+
+## Log
