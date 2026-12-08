@@ -151,6 +151,9 @@ export interface VillagerMemory {
   braveDay?: number;
   braveGain?: number;
   joinDay?: number;
+  // The last day the hero shared a meal with them / helped with their work (once a day each).
+  mealDay?: number;
+  helpDay?: number;
   askedDay?: number;
   mourningUntil?: number;
   // A thank-you greeting is due (after a rescue / a finished request).

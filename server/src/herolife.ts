@@ -44,7 +44,7 @@ import { MINE_HERO_DIG_AMOUNT, MINE_HERO_DIG_SECONDS, isLayeredMine } from "@col
 import {storyOnMeet,storyOffers,storyDialogue,storyEvent,sendJournal} from './story.js';
 import {
   acceptRequest as acceptVillageRequest, declineRequest as declineVillageRequest, deliverRequest as deliverVillageRequest, giftChoices as villageGiftChoices,
-  giveGift as villageGiveGift, requestAskText as villageRequestAskText, requestById as villageRequestById, requestTitle as villageRequestTitle,
+  giveGift as villageGiveGift, lendHand as villageLendHand, shareMeal as villageShareMeal, requestAskText as villageRequestAskText, requestById as villageRequestById, requestTitle as villageRequestTitle,
   villageBubblesFor, villageMarksFor, villageTalkChoices, villageTalkOpening, addOpinion as addTalkOpinion, canTalkJoin, joinHeroFight as talkJoin,
 } from "./village.js";
 import { courtView } from "./court.js";
@@ -632,6 +632,8 @@ function villageTalk(p: Player, t: Talk, arg: string) {
   const asChoices = (xs: { label: string; arg: string; disabled?: string }[]): ChoiceRt[] => xs.map((x) => ({ label: x.label, action: "village", arg: x.arg, ...(x.disabled ? { disabled: x.disabled } : {}) }));
   if (op === "gifts") return sayThen(p, t, "What will you give?", asChoices(villageGiftChoices(p, c)));
   if (op === "gift") return sayThen(p, t, villageGiveGift(p, c, raw ?? ""));
+  if (op === "meal") return sayThen(p, t, villageShareMeal(p, c));
+  if (op === "help") return sayThen(p, t, villageLendHand(p, c));
   if(op==='join'){if(llm.getMode()!=='talk'||!canTalkJoin(c,p))return sayThen(p,t,'I cannot join you now.');const unit=talkJoin(c,p);if(!unit)return sayThen(p,t,'I cannot join you now.');t.colonistId=unit.id;return sayThen(p,t,'I am with you.');}
   if (!r || r.colonistId !== c.id || r.clan !== (p.clan ?? 0)) return sayThen(p, t, `"Never mind, it's sorted now."`);
   if (op === "ask") return sayThen(p, t, villageRequestAskText(r), asChoices([{ label: "I'll do it.", arg: `accept:${r.id}` }, { label: "Sorry, I can't right now.", arg: `decline:${r.id}` }]));

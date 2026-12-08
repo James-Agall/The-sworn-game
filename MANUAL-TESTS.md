@@ -1992,3 +1992,10 @@ Q12. Accept a truce delivery or sweetheart protection request. Complete it and i
 5. If you promised a weekly wage, check the gold drops each week. Let your gold run out for three weeks: they leave.
 6. Save, reload: the same three travellers are at the tables, an unconfirmed offer is still there, a hired person is gone from the tables.
 7. Leave the tavern, return after four days: new faces.
+
+## Village life and poaching (2026-12-08)
+- [ ] Accept a "walk with me" favour. The villager leads, stops when you fall behind, and tells a story at the marker.
+- [ ] Walk favour at dusk: the villager goes home as usual and resumes by day (it expires after 2 days).
+- [ ] Talk to your own villager: "Share a meal" takes 2 food (pack first) and works once a day.
+- [ ] "Lend a hand" gives a little experience and opinion once a day; it is greyed out at night.
+- [ ] Hire a resident from another town: one fewer worker there, also after leaving and returning, and after save/load.

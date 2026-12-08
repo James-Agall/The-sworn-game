@@ -462,6 +462,46 @@ export function giveGift(p: Player, c: Colonist, what: string): string {
   return `${line} (${TRAIT_LABEL[m.trait].toLowerCase()}: opinion ${fmt(applied)}, now ${opinionWord(m.opinion)})`;
 }
 
+// ---- everyday chores (folk dialogue): optional, once a day each, never a penalty for skipping ----
+const MEAL_FOODS = ["grain", "fruit", "meat"] as const;
+const MEAL_QTY = 2, MEAL_OPINION = 4, HELP_OPINION = 3, HELP_XP = 5;
+// Where the food for a shared meal comes from: the hero's pack first, then the stores.
+function mealSource(p: Player): { food: (typeof MEAL_FOODS)[number]; from: "pack" | "stores" } | undefined {
+  const pack = lifeOf(p).pack as Record<string, number>;
+  const own = MEAL_FOODS.find((f) => (pack[f] ?? 0) >= MEAL_QTY);
+  if (own) return { food: own, from: "pack" };
+  const stored = withClan(clanById(p.clan ?? 0), () => MEAL_FOODS.find((f) => state.stock[f] >= MEAL_QTY));
+  return stored ? { food: stored, from: "stores" } : undefined;
+}
+export function choreBlock(p: Player, c: Colonist, what: "meal" | "help"): string {
+  const m = memoryOf(c);
+  if (!m || (c.clan ?? 0) !== (p.clan ?? 0)) return "Only your own villagers";
+  if (what === "meal") return m.mealDay === gameDay() ? "You have already eaten together today" : mealSource(p) ? "" : `Needs ${MEAL_QTY} grain, fruit or meat`;
+  if (c.person!.child || !isCivilianKind(c.kind)) return "They have no work you can share";
+  return m.helpDay === gameDay() ? "You have already helped them today" : isNightNow() ? "Their work is done for the day" : "";
+}
+export function shareMeal(p: Player, c: Colonist): string {
+  const why = choreBlock(p, c, "meal");
+  if (why) return why + ".";
+  const { food, from } = mealSource(p)!;
+  if (from === "pack") (lifeOf(p).pack as Record<string, number>)[food] -= MEAL_QTY;
+  else withClan(clanById(p.clan ?? 0), () => (state.stock[food] -= MEAL_QTY));
+  c.person!.village!.mealDay = gameDay();
+  const applied = addOpinion(c, MEAL_OPINION, "you shared a meal with them");
+  rememberEvent(c, gameDay(), "The hero sat and ate with you.");
+  return `You sit down together over ${food} from your ${from}. "It tastes better with company." (opinion ${fmt(applied)})`;
+}
+export function lendHand(p: Player, c: Colonist): string {
+  const why = choreBlock(p, c, "help");
+  if (why) return why + ".";
+  c.person!.village!.helpDay = gameDay();
+  const skill = skillFor(c);
+  gainSkill(p, skill, HELP_XP);
+  const applied = addOpinion(c, HELP_OPINION, "you lent them a hand");
+  rememberEvent(c, gameDay(), "The hero helped you with your work.");
+  return `You work beside them for a while and pick up a thing or two (+${HELP_XP} ${skill} experience). "Many hands, eh?" (opinion ${fmt(applied)})`;
+}
+
 // ---- greetings ----
 function greetingFor(c: Colonist): string {
   const m = c.person!.village!;
@@ -937,6 +977,10 @@ export function villageTalkChoices(p: Player, c: Colonist): VillageChoice[] {
       const why = haveFetch(r, p) < (r.qty ?? 0) ? `You need ${r.qty} ${r.label} (pack or stores)` : undefined;
       out.push({ label: `Hand over ${r.qty} ${r.label}.`, arg: `deliver:${r.id}`, ...(why ? { disabled: why } : {}) });
     }
+  }
+  for (const [what, label] of [["meal", "Share a meal."], ["help", "Lend a hand with their work."]] as const) {
+    const why = choreBlock(p, c, what);
+    if (why !== "Only your own villagers") out.push({ label, arg: what, ...(why ? { disabled: why } : {}) });
   }
   out.push({ label: "Give a gift...", arg: "gifts" });
   return out;
