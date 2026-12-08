@@ -266,7 +266,9 @@ for (const t of selected) {
   const src = readFileSync(t.file, "utf8");
   // In-process regression wrappers use spawnSync; do not boot a second server for them.
   const isTs = t.file.endsWith(".mts"); // in-process TypeScript tests (run through tsx) never need a booted server
-  const selfServer = isTs || /\bspawn(?:Sync)?\(/.test(src);
+  // A test that spawns only a helper script and then connects to PORT still needs the runner's server.
+  const helperOnly = /new WebSocket\(/.test(src) && !src.includes("index.ts");
+  const selfServer = isTs || (/\bspawn(?:Sync)?\(/.test(src) && !helperOnly);
   const isServerTest = t.dir === SERVER_DIR;
   const timeoutS = timeoutOverride ?? TIMEOUT_S[t.name] ?? DEFAULT_TIMEOUT_S;
   const saveDir = mkdtempSync(path.join(os.tmpdir(), "colony-test-save-"));
