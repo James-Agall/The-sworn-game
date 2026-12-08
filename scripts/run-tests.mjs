@@ -152,9 +152,9 @@ for (let i = 0; i < args.length; i++) {
 
 const collect = (dir, label) =>
   readdirSync(dir)
-    .filter((f) => f.endsWith("-test.mjs"))
+    .filter((f) => f.endsWith("-test.mjs") || f.endsWith("-test.mts"))
     .sort()
-    .map((f) => ({ file: path.join(dir, f), dir, label: `${label}/${f}`, name: f.replace(/-test\.mjs$/, "") }));
+    .map((f) => ({ file: path.join(dir, f), dir, label: `${label}/${f}`, name: f.replace(/-test\.m[jt]s$/, "") }));
 const all = [...collect(SERVER_DIR, "server"), ...collect(CLIENT_DIR, "client")];
 const selected = filters.length ? all.filter((t) => filters.some((f) => t.label.includes(f))) : all;
 if (listOnly || !selected.length) {
@@ -261,7 +261,8 @@ for (const t of selected) {
   const log = createWriteStream(logPath);
   const src = readFileSync(t.file, "utf8");
   // In-process regression wrappers use spawnSync; do not boot a second server for them.
-  const selfServer = /\bspawn(?:Sync)?\(/.test(src);
+  const isTs = t.file.endsWith(".mts"); // in-process TypeScript tests (run through tsx) never need a booted server
+  const selfServer = isTs || /\bspawn(?:Sync)?\(/.test(src);
   const isServerTest = t.dir === SERVER_DIR;
   const timeoutS = timeoutOverride ?? TIMEOUT_S[t.name] ?? DEFAULT_TIMEOUT_S;
   const saveDir = mkdtempSync(path.join(os.tmpdir(), "colony-test-save-"));
@@ -277,7 +278,7 @@ for (const t of selected) {
     if (isServerTest && !selfServer) {
       server = await bootServer(base, { COLONY_SAVE_DIR: saveDir, ...serverEnvFor(t.name) }, log);
     }
-    const proc = spawn(process.execPath, [t.file], { windowsHide: true, cwd: t.dir, env, stdio: ["ignore", "pipe", "pipe"], detached: true });
+    const proc = spawn(process.execPath, isTs ? ["--import", "tsx", t.file] : [t.file], { windowsHide: true, cwd: t.dir, env, stdio: ["ignore", "pipe", "pipe"], detached: true });
     started.add(proc);
     let out = "";
     const onData = (d) => {

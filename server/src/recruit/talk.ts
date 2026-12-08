@@ -81,14 +81,14 @@ function turn(c: Ctx, cand: Candidate, arg: ArgumentId, offer: Offer | null): Pa
       if (err) return { text: line + "\n\n" + err, choices: [back] };
       completeJoin(deal.id, c.day);
       n.outcome = "joined";
-      hired.set(cand.id, "");
+      if (!hired.has(cand.id)) hired.set(cand.id, "");
       return { text: `${line}\n\n${cand.name} joins you.${deal.offer.upfront ? ` ${deal.offer.upfront} gold paid.` : ""}${deal.offer.wage ? ` They will expect ${deal.offer.wage} gold a week.` : ""}`, choices: [] };
     }
     // Won over by words alone, nothing owed.
     const err = c.hire(cand);
     if (err) return { text: line + "\n\n" + err, choices: [back] };
     n.outcome = "joined";
-    hired.set(cand.id, "");
+    if (!hired.has(cand.id)) hired.set(cand.id, "");
     return { text: `${line}\n\n${cand.name} joins you, asking nothing.`, choices: [] };
   }
   if (t.response === "walk_away" && deal && deal.status === "escrowed") {

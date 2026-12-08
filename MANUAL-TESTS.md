@@ -1983,3 +1983,12 @@ Q12. Accept a truce delivery or sweetheart protection request. Complete it and i
 2. Q7: visit the Carpenter and Mason, assign a worker, choose Make one and Keep one, reorder the rows, and inspect the nine tool icons.
 3. Q10: enable SWORN_HOME_LOTS=1 and paint a home zone near a road and wall. Check the exposure warning, pause and resume, and watch successive dawns. Upgrade a finished cottage manually.
 4. Q11: in Creative start Blood Night for days 7, 14 and 21 in separate fresh worlds. Check the ram, burning targets and marked captain respectively. Inspect the countdown and moon marker, break the banner and check the following dawn.
+
+## Recruiting by persuasion (tavern wanderers) - branch recruit-2026-12
+1. Build or find a Tavern, go inside and talk to the keeper. Choose "Speak with the travellers at the tables." Three named wanderers are listed.
+2. Pick one. Read the backstory and the "they seem ..." line. Try the argument buttons (glory, faith, kinship ...). Repeating the same one should make them colder.
+3. Press a "Promise ... gold" button: nothing is taken yet. Press "Confirm": the up-front gold leaves your stock once. Press Withdraw or raise the offer and check the held gold returns first.
+4. Win them over: they join and stand beside you as a follower. Any up-front gold is paid out for good.
+5. If you promised a weekly wage, check the gold drops each week. Let your gold run out for three weeks: they leave.
+6. Save, reload: the same three travellers are at the tables, an unconfirmed offer is still there, a hired person is gone from the tables.
+7. Leave the tavern, return after four days: new faces.

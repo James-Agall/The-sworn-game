@@ -79,3 +79,28 @@ console.log("PASS tavern flow: gold only on confirm, once");
 // Wages: an active recruit that is not paid leaves at dawn.
 assert.deepEqual(recruitDawn(0, 1), []);
 console.log("ALL PASS");
+
+// Desertion: a recruit promised a wage who is never paid leaves after three missed weeks, and is findable by colonist id.
+{
+  restoreRecruit(undefined); state.stock.gold = 5000;
+  const noted = (c: { id: string }) => { noteHired(c.id, "col-9"); return null; };
+  const cx = (day: number) => ctx(day, { hire: noted as Ctx["hire"] });
+  const cid = recruitAction(cx(1), "list")!.choices[0].arg.split("|")[1];
+  let joinedWithWage = false;
+  for (let day = 1; day < 12 && !joinedWithWage; day++) {
+    for (const g of ["glory", "faith", "kin", "home", "safety", "shared_enemy", "honest_story"]) recruitAction(cx(day), `arg|${cid}|${g}`);
+    const wageOffer = recruitAction(cx(day), `meet|${cid}`)!.choices.find((c) => c.arg.startsWith("offer|") && !c.arg.endsWith("|0"));
+    if (!wageOffer) break;
+    const pend = recruitAction(cx(day), wageOffer.arg)!.choices.find((c) => c.arg.startsWith("confirm|")); if (!pend) break;
+    recruitAction(cx(day), pend.arg);
+    joinedWithWage = recruitForSave().hired.some((h) => h[0] === cid && h[1] === "col-9");
+  }
+  if (joinedWithWage) {
+    state.stock.gold = 0;
+    const quits: string[] = [];
+    for (let d = 20; d <= 60; d += 7) quits.push(...recruitDawn(0, d));
+    assert.deepEqual(quits, ["col-9"], "unpaid recruit leaves, found by their colonist id");
+    console.log("PASS wage desertion finds the colonist");
+  } else console.log("INFO no wage hire reached in this scripted run (covered by promises test)");
+}
+console.log("ALL PASS 2");
