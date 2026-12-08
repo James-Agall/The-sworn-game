@@ -168,6 +168,9 @@ or code picker without the bias.
 overlap with this. Build the tactic library ON the merged combat code. Feints from the combat plan become the
 "feigned retreat" tactic; squads become the sub-group roles.
 
+**James 2026-12-08:** holding a choke is a tactic every NPC group should be able to use: enemy raids and garrisons
+(as built in step 2) and friendly AI groups (militia, allies, Keep heroes' squads: step 5, not built yet).
+
 **Build order (each a Codex task):**
 1. Group model + tactic interface + code utility picker + `pitched`, `withdraw`, `rally` (no behaviour change except
    retreat / rally). Headless test with two AI groups.
