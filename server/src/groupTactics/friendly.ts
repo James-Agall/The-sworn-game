@@ -7,14 +7,16 @@
 // very next tick (tacticPostOf), and a player-moved rally point wins too.
 // Safety: a friendly tactic only ever gives a unit a temporary post (FriendlyPost), held in memory here and swapped
 // in for the unit's own tick by units.ts updateGuardColonist - the unit's real post / rally point (and the save) never
-// change, nothing despawns or leaves the map, and the posts stay near home: a choke within FRIENDLY_CHOKE_TILES of
+// change, nothing despawns or leaves the map, a unit posted on the walls / at a gate keeps its post, a task force is
+// the player's, and the posts stay near home: a choke within FRIENDLY_CHOKE_TILES of
 // the group's own posts and on the enemy's side of them; archers hunted only within FRIENDLY_REACH_TILES of those
 // posts, by at most half the group (its fast riders). Tactics: pitched (today's guard behaviour), hold the choke,
 // target the archers. Flank / pincer (colonists have no waypoint walk) and withdraw / rally (player morale's rout
 // already pulls a broken regiment back to the Town Center) are not friendly tactics yet.
-import { TICK_RATE, TILE_SIZE } from "@colony/shared/protocol";
+import { TICK_RATE, TILE_SIZE, TileType, isGateTile } from "@colony/shared/protocol";
 import { colonists, commandedTargets, mobs, orderGroupOfUnit, routedUnits, state, tacticsEvents } from "../state.js";
-import { isNightNow, tileOfPixel, tileToPixelCenter } from "../tiles.js";
+import { inBounds, isNightNow, tileIndex, tileOfPixel, tileToPixelCenter } from "../tiles.js";
+import { isWallTile } from "../combat.js";
 import { colonistRole, isRearMob, unitStats } from "../units.js";
 import type { Colonist, GroupTacticId, Mob } from "../types.js";
 import { pickTactic } from "./picker.js";
@@ -44,7 +46,38 @@ export function clearFriendlyTactics() {
 }
 
 export function isPlayerDirected(c: Colonist): boolean {
-  return orderGroupOfUnit.has(c.id) || commandedTargets.has(c.id) || routedUnits.has(c.id) || !!c.follow || !!c.adventureOwner;
+  return orderGroupOfUnit.has(c.id) || commandedTargets.has(c.id) || routedUnits.has(c.id) || !!c.follow || !!c.adventureOwner || inTaskForce(c.id);
+}
+// A unit the player put in a task force (assignTaskForce) is the player's to command.
+function inTaskForce(id: string): boolean {
+  for (const ids of state.taskForces.values()) if (ids.includes(id)) return true;
+  return false;
+}
+
+// A unit posted on / beside the colony's walls or a gate (within WALL_POST_TILES) already holds a choke: it never
+// leaves that post for a tactic (the town is not left open behind it).
+const WALL_POST_TILES = 2;
+function postedAtWall(c: Colonist): boolean {
+  for (let dy = -WALL_POST_TILES; dy <= WALL_POST_TILES; dy++) {
+    for (let dx = -WALL_POST_TILES; dx <= WALL_POST_TILES; dx++) {
+      const x = c.rallyTileX + dx, y = c.rallyTileY + dy;
+      if (!inBounds(x, y)) continue;
+      const t = state.tiles[tileIndex(x, y)] as TileType;
+      if (isWallTile(t) || isGateTile(t)) return true;
+    }
+  }
+  return false;
+}
+// A wall or gate on the straight way from the posts to a point (its last tile not counted): the point is outside
+// the walls the group stands behind.
+function wallBetween(a: { x: number; y: number }, b: { x: number; y: number }): boolean {
+  const d = Math.hypot(b.x - a.x, b.y - a.y);
+  for (let s = TILE_SIZE; s < d - TILE_SIZE; s += TILE_SIZE / 4) {
+    const t = tileOfPixel(a.x + ((b.x - a.x) * s) / d, a.y + ((b.y - a.y) * s) / d);
+    const tile = state.tiles[tileIndex(t.x, t.y)] as TileType;
+    if (isWallTile(tile) || isGateTile(tile)) return true;
+  }
+  return false;
 }
 
 // The temporary post a friendly tactic gave this unit, or undefined. A player order / a moved rally point drops it
@@ -86,10 +119,13 @@ const friendlyChoke = {
     if (!c) return null;
     const p = tileToPixelCenter(c.tile);
     if (Math.hypot(p.x - ctx.ex, p.y - ctx.ey) >= Math.hypot(ctx.postAt.x - ctx.ex, ctx.postAt.y - ctx.ey)) return null;
+    // Never out beyond the walls, and someone free to go (not all posted on the walls).
+    if (wallBetween(ctx.postAt, p) || ctx.members.filter((m) => !postedAtWall(m)).length < FRIENDLY_MIN_GROUP) return null;
     return routeOpen(ctx.at, [p], ctx.enemy) ? c : null;
   },
   start(g: FriendlyGroup, ctx: Ctx, params: unknown) {
-    const at = chokePosts(params as Parameters<typeof chokePosts>[0], ctx.members.map((c) => ({ id: c.id, melee: unitStats(c).melee })));
+    const free = ctx.members.filter((c) => !postedAtWall(c));
+    const at = chokePosts(params as Parameters<typeof chokePosts>[0], free.map((c) => ({ id: c.id, melee: unitStats(c).melee })));
     for (const c of ctx.members) {
       const p = at.get(c.id);
       if (p) setPost(c, g.id, p);
@@ -104,7 +140,7 @@ const friendlyArchers = {
   score: targetArchers.score,
   resolve(ctx: Ctx) {
     const targets = huntable(ctx);
-    const riders = ctx.members.filter((c) => colonistRole(c) === "fast");
+    const riders = ctx.members.filter((c) => colonistRole(c) === "fast" && !postedAtWall(c));
     return targets.length > 0 && riders.length > 0 ? riders.slice(0, Math.max(1, Math.floor(ctx.members.length / 2))) : null;
   },
   start(g: FriendlyGroup, ctx: Ctx, params: unknown) {
