@@ -62,7 +62,7 @@ export function speakInput(c: Colonist, p: Player, heroSaid: string, r: Reply): 
   if (c.person?.child) facts.push("You are a child, too young to work.");
   // News only when the talk is about it, and tastes only when asked about yourself or chatting: given every fact,
   // the model drags the wolves into a greeting and its hopes into a flirt.
-  const asked = new Set(words(heroSaid + " " + r.line));
+  const asked = new Set(words(heroSaid + (r.move === "other" ? "" : " " + r.line)));
   facts.push(...tidingFacts(c).filter((f) => NEWSY.has(r.move) || words(f).some((w) => asked.has(w))));
   if (r.loreId) { const l = LORE.find((x) => x.id === r.loreId); if (l) facts.push("What everyone knows: " + l.text); }
   // A villager without children may still have the made-up hope "to see my children grow up safe": not given then.
