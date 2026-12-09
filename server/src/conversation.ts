@@ -11,9 +11,9 @@ import { campLoreFor, markTold, newsFor, openPromise, promiseOn, tellingLine, ti
 
 export type MoveKind =
   | "greet" | "mind" | "news" | "more" | "where" | "why" | "family" | "friends" | "rivals" | "person" | "job" | "taste"
-  | "memory" | "lore" | "react" | "promiseAsk" | "promise" | "noPromise" | "opinion" | "other";
+  | "memory" | "lore" | "react" | "promiseAsk" | "promise" | "noPromise" | "opinion" | "self" | "meta" | "other";
 export interface Reply { move: MoveKind; line: string; suggest: string[]; loreId?: string; tidingId?: number }
-interface Thread { tidingId?: number; person?: string; loreId?: string; told?: string; awaitingWord?: boolean; mourned?: boolean; turns: number; last?: MoveKind; asked?: MoveKind[] }
+interface Thread { tidingId?: number; person?: string; loreId?: string; told?: string; awaitingWord?: boolean; mourned?: boolean; turns: number; last?: MoveKind; asked?: MoveKind[]; loreTold?: string[] }
 
 const threads = new Map<string, Thread>();
 const threadKey = (c: Colonist, p: Player) => `${p.profileKey}:${c.id}`;
@@ -48,12 +48,17 @@ export function understand(text: string, thread: { awaitingWord?: boolean; names
     s = rest;
   }
   const named = names.some((n) => new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(s));
+  // Questions about the model, the game or the machine: a short in-world deflection.
+  if (/\b(?:ai|a\.i\.|llm|chatbot|chat ?gpt|language model|my model|the model|ollama|qwen|gemma|npc|video ?game|this game|robot|computer|program(?:med)?|are you (?:real|human|a bot))\b/.test(s)) return "meta";
+  // "Sure.", "Yes, go on": take up what the villager was telling.
+  if (/^(?:sure|yes|yeah|yep|aye|ok(?:ay)?|please|do tell|go ahead|i'?d like that|i would)\b[\s,.!]*(?:go on|tell me|please)?[.!]*$/.test(s)) return "more";
+  if (/\bwho are you[?!.]*$|\btell me about (?:yourself|you)\b|\bwhat(?:'s| is) your name\b|\bintroduce yourself\b/.test(s)) return "self";
   if (/\bthink (?:of|about) me\b|\bmake of me\b|\bfeel about me\b|\bdo you (?:like|trust|hate|mind) me\b|\bwhat am i to you\b|\bare we friends\b|\bhow do (?:we|i) stand\b/.test(s)) return "opinion";
   if (WORLD.test(s)) return "lore";
   if (/\b(remember|what did (?:i|we)|did i (?:just )?(?:tell|say)|talk(?:ed)? about|what do you know (?:about|of) me|do you know me)\b/.test(s)) return "memory";
   if (/^(tell me more|go on|keep going|continue|and( then)?\??$|say more|what else|anything else|what happened|more\??$)/.test(s) || /\bmore about\b/.test(s)) return "more";
   if (/^where\b|\bwhich (?:way|direction)\b|\bwhere (?:is|are|was|can)\b|\bhow far\b|\bhow (?:do|can|would) i (?:get|find)\b/.test(s)) return "where";
-  if (/\bward ?stones?\b|\bsaints?\b|\bgods?\b|\bdemons?\b|\bcrusade\b|\bchurch\b|\bvigil\b|\bking\b|\bwardens?\b|\babbey\b/.test(s)) return "lore";
+  if (/\bward ?stones?\b|\bsaints?\b|\bgods?\b|\bdemons?\b|\bcrusade\b|\bchurch\b|\bvigil\b|\bkings?\b|\bwardens?\b|\babbey\b/.test(s)) return "lore";
   if (/^why\b|\bwhy (?:is|are|do|does|would|should)\b|^how come\b|\bwhat'?s so (?:bad|wrong|important|special)\b/.test(s)) return "why";
   if (/\bfavou?rite\b|\bafraid\b|\bfears?\b|\bscares?\b|\bhope\b|\bwish\b|\bdream\b|\bwork is done\b|\bspare time\b|\bfor fun\b|\bpray\b|\blike to eat\b/.test(s)) return "taste";
   if (KIN_WORDS.test(s)) return "family";
@@ -107,7 +112,8 @@ function loreFor(c: Colonist, ids: string[], question = "", told?: string): Lore
   for (const l of LORE) {
     if (!knows(l)) continue;
     const n = l.keywords.filter((k) => q.has(k) || q.has(k + "s")).length;
-    if (n > score) { best = l; score = n; }
+    // On a tie the narrower entry wins: "the king" is lore 'king', not the whole kingdom.
+    if (n > score || (n && n === score && best && l.keywords.length < best.keywords.length)) { best = l; score = n; }
   }
   return best;
 }
@@ -139,12 +145,19 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
   let move = understand(said, { awaitingWord: th.awaitingWord, names: peopleNames(c) });
   th.awaitingWord = false;
   th.turns++;
-  const last = th.last;
+  const last = th.last, told = (th.loreTold ??= []);
   th.asked = [...(th.asked ?? []), move];
   const topic = () => (th.tidingId ? tidingById(th.tidingId) : undefined);
   const done = (line: string, more: Partial<Reply> = {}): Reply => (th.last = move, { move, line, suggest: suggestions(c, p, th, move), ...(th.tidingId ? { tidingId: th.tidingId } : {}), ...more });
   const tell = (t: Tiding) => { th.tidingId = t.id; markTold(t, hero); return tellingLine(t, c); };
-  const loreReply = (l: LoreEntry) => { th.loreId = l.id; return done(l.text, { loreId: l.id }); };
+  // Lore as an answer: its first two sentences, with "Met the king? Never" for a question about the villager, and only
+  // a reminder when it was told already in this talk. The model gets the whole entry as background.
+  const loreReply = (l: LoreEntry) => {
+    const parts = l.text.match(/[^.!?]+[.!?]+/g) ?? [l.text], again = told.includes(l.id);
+    const personal = /\b(?:have|did) you (?:ever )?(?:met|seen|been|visited|fought|gone)\b/i.test(said) ? "Not me, never. " : "";
+    th.loreId = l.id; told.push(l.id);
+    return done(personal + (again ? `As I said: ${parts[0].trim()}` : parts.slice(0, 2).join("").trim()), { loreId: l.id });
+  };
 
   if (move === "promise") {
     const t = topic();
@@ -183,6 +196,8 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
     if (topic() && t && t.id !== th.tidingId) return done("There is more. " + tell(t));
     const cur = topic();
     if (cur) { const l = loreFor(c, campLoreFor(cur), "", th.loreId); if (l) return loreReply(l); return done("That is all I know of it."); }
+    const fresh = newsFor(c, hero);
+    if (fresh) return done(tell(fresh));
     return done("There is not much more to tell.");
   }
   if (move === "where") {
@@ -210,8 +225,10 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
     if (opinion <= COLD) return done("My family is my own business.");
     if (!kin.length) return done(v?.sweetheart ? `No family to speak of yet, but there is ${v.sweetheart.name}.` : "I have no family here.");
     const known = kin.slice(0, 4).map((k) => `${KIN[k.rel ?? ""] ?? "There is also"} ${k.name}.`).join(" ");
-    const askedChild = /child|son|daughter/i.test(said) && !kin.some((k) => k.rel === "child");
-    return done((askedChild ? "I have no children. " : "") + known);
+    const askedChild = /child|son|daughter|kids?\b/i.test(said) && !kin.some((k) => k.rel === "child");
+    const plans = askedChild && /\b(?:plan\w*|want\w*|hop\w*|think\w*|ever|one day|someday)\b/i.test(said);
+    const askedParent = /\b(?:parents?|mother|father|mum|mom|dad)\b/i.test(said) && !kin.some((k) => k.rel === "parent");
+    return done((plans ? "No children yet. I have not thought that far ahead. " : askedChild ? "I have no children. " : askedParent ? "My parents are not here; I do not talk of them much. " : "") + known);
   }
   if (move === "friends" || move === "rivals") {
     if (opinion <= COLD) return done(move === "friends" ? "Why would I tell you that?" : "That is between me and them.");
@@ -267,6 +284,12 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
     if (reason && /for you|i done|did i do/i.test(said)) bits.unshift(`I remember: ${recall(reason.text)}.`);
     return done(bits.join(" ") || "We have not spoken of much yet.");
   }
+  if (move === "self") {
+    const work = c.person?.child ? "I am too young for proper work" : WORK[c.kind] ?? "I do what needs doing";
+    const spouse = v?.family?.find((k) => k.rel === "spouse");
+    return done(`I am ${c.person?.name ?? "nobody much"}. ${work}${spouse ? `, and ${spouse.name} and I are married` : ""}.`);
+  }
+  if (move === "meta") return done("I do not follow you. That is talk from somewhere far off.");
   if (move === "opinion") {
     const r = (c.person?.village?.reasons ?? []).filter((x) => !x.text.startsWith("heard"));
     const good = r.find((x) => x.d > 0), bad = r.find((x) => x.d < 0), cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
