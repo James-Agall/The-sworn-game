@@ -10,8 +10,16 @@ const base: SpeakInput = { name: "Aldo", role: "miller", voice: "", speech: "war
 const ex: SpeakInput[] = [
   { ...base, facts: ["News you saw yourself: Bandits stopped a cart on the east road."], talk: [{ hero: "Good morning, Aldo.", you: "Good morning to you, friend." }], heroSaid: "How are things?", substance: "Bandits stopped a cart on the east road. I saw it myself." },
   { ...base, name: "Wenna", role: "weaver", speech: "gruff but kind underneath", facts: ["Your family: Piers is your spouse."], family: "Your family: Piers is your spouse.", heroSaid: "Tell me about your family.", substance: "My family is my own business." },
-  { ...base, name: "Gil", role: "farmhand", speech: "cheerful, jokes often", facts: ["You like: roast apples; your pastime: whittling."], heroSaid: "Have you ever seen a dragon?" },
+  { ...base, name: "Gil", role: "farmhand", speech: "cheerful, jokes often", facts: ["You like: roast apples; your pastime: whittling."], heroSaid: "Have you ever seen a dragon?", tone: "warm" },
+  { ...base, name: "Mora", role: "farmer", speech: "gentle and slow", facts: ["Your family: Tam is your spouse."], family: "Your family: Tam is your spouse. married wed", tone: "warm", heroSaid: "Who were your parents?", substance: "My parents are not here; I do not talk of them much. I am married to Tam." },
 ];
+// A warm villager does not turn the hero away, offer "more" or drag in her stew; a cold one may be curt.
+const warm: SpeakInput = { ...base, tone: "warm", tastes: ["stew", "whittling"], heroSaid: "Any children?" };
+assert.equal(speakFault("I don't need to talk about that with you right now.", warm), "tone");
+assert.equal(speakFault("Not yet. I'll tell you more if you want to hear.", warm), "filler");
+assert.equal(speakFault("Not yet, friend. I've got a new stew on the fire.", warm), "persona");
+assert.equal(speakFault("Not yet, friend. I haven't thought that far ahead.", warm), null);
+assert.equal(speakFault("That's none of your business.", { ...warm, tone: "cold" }), null);
 SPEAK_EXAMPLES.forEach((x, i) => assert.equal(speakFault(x.reply, ex[i]), null, x.reply));
 console.log("PASS the worked examples pass the check");
 
