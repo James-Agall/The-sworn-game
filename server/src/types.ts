@@ -994,6 +994,8 @@ export interface RegimentState {
   plan?: GroupPlan;
   rallied?: boolean;
   heldChoke?: boolean;
+  // Battle tactics: no flank route round the enemy found; flankRoute's bounded searches wait until this tick.
+  flankFailUntil?: number;
 }
 // Battle tactics (PLAN-local-llm-npcs.md Phase 4b steps 1-2): the tactics a mob regiment can run.
 export type GroupTacticId = "pitched" | "withdraw" | "rally" | "flank" | "pincer" | "target_archers" | "hold_choke";
@@ -1017,6 +1019,8 @@ export interface GroupPlan {
   wingIds?: string[];
   posts?: Map<string, { x: number; y: number }>;
   choke?: { x: number; y: number };
+  // Picked while members were still in raid formation (groupId set): picked again once they are all free.
+  formed?: boolean;
 }
 export interface EnemyUnit {
   type: "colonist" | "player";

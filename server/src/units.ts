@@ -44,7 +44,7 @@ import {
 import { catapultImpact, siegeEvent, takeChargeBonus, trackCharge } from "./siege.js";
 import { isDormantGuardian, mobBodyRadius, mobHitBonus } from "./mobs.js";
 import { adjacentHouseCount, cavalryCountForLevel } from "./construction.js";
-import { isRoutedUnit, moraleDamageMult } from "./tactics.js";
+import { isRoutedUnit, isWithdrawingMob, moraleDamageMult } from "./tactics.js";
 import { stepRaidMobToward } from "./raids.js";
 import { hearthStep } from "./hearths.js";
 import { equipEvent, heroBaseStats, heroCombatStats, heroTestEvent, playerMaxHp, weaponDamageMult } from "./heroes.js";
@@ -870,7 +870,7 @@ export function pickGuardTarget(c: Colonist, stats: { range: number; melee: bool
     if (du > (m.mark === HungerMark.Morvain ? alertPx * MORVAIN_DETECTION_FACTOR : alertPx)) return null;
     // Monster tactics, pursuit safety: a routed / leaving mob is only fought within attack range, never
     // chased, so a broken enemy doesn't pull the line apart.
-    if ((m.tactic === "rout" || m.tactic === "leave") && du > stats.range) return null;
+    if ((m.tactic === "rout" || m.tactic === "leave" || isWithdrawingMob(m)) && du > stats.range) return null;
     const ds = Math.hypot(m.x - c.rallyX, m.y - c.rallyY);
     if (ds > reachPx) return null;
     // Forts phase F: never a neutral settlement's own folk (a vassal's levy marches out among them).

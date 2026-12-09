@@ -32,7 +32,7 @@ import {
   applyHungerMark, applyMobSize, buildingNearby, buildingTargetCandidates, nearestBuildingWithin, hungerMarkChance, hungerMarkLabel, mobBodyRadius, mobKindLabel,
   pickMobTarget, resolveTargetPosition,
 } from "./mobs.js";
-import { clearMobTarget, fleeEdgePoint } from "./tactics.js";
+import { clearMobTarget, fleeEdgePoint, isWithdrawingMob } from "./tactics.js";
 import { broadcastEvent } from "./net.js";
 import { clanTownCenters, townCentersOfClan } from "./clans.js";
 import { compassDirection, type RaidWarning, type RaidWarningClearReason } from "@colony/shared/raidWarning";
@@ -1017,7 +1017,7 @@ export function bloodArsonMultiplier(m:Mob,t:TileType){
 export function bloodRaidStillFighting(clan:number,raid:NonNullable<typeof state.progress.bloodRaid>){
  const ids=new Set(raid.groups??[]);
  for(const g of raidGroups.values())if(g.raidId===raid.id && g.memberIds.length)return true;
- for(const collection of [mobs,parkedMobs])for(const m of collection.values())if(m.raidClan===clan && m.hp>0 && m.tactic!=="leave" && ids.has(m.groupId??m.regimentId??""))return true;
+ for(const collection of [mobs,parkedMobs])for(const m of collection.values())if(m.raidClan===clan && m.hp>0 && m.tactic!=="leave" && !isWithdrawingMob(m) && ids.has(m.groupId??m.regimentId??""))return true;
  return false;
 }
 export function fallenBloodBanner(m:Mob){

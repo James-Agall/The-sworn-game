@@ -1,7 +1,7 @@
 // tactics.ts: Monster tactics (regiments, flanking, cover, morale, routs) and player regiment morale.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { barracksMoraleMult } from "./structures.js";
-import { HungerMark, TILE_SIZE, TileType, isGateTile } from "@colony/shared/protocol";
+import { HungerMark, TICK_RATE, TILE_SIZE, TileType, isGateTile } from "@colony/shared/protocol";
 import type {
   Colonist, EnemyUnit, Mob, MobTargetType, OrderGroup, PlayerMoraleState, RegimentState, TileCoord,
 } from "./types.js";
@@ -25,7 +25,7 @@ import {
   TACTICS_EVAL_TICKS, TACTICS_OUTNUMBERED_RATIO, TACTICS_SCAN_TILES, TACTICS_SPREAD_CAP_TILES,
 } from "./constants.js";
 import {
-  battleRegiments, colonists, mobs, mobsWithoutRoute, moraleRegimentOfUnit, orderGroupOfUnit, orderGroups, playerMorale, players,
+  battleRegiments, clans, colonists, mobs, mobsWithoutRoute, moraleRegimentOfUnit, orderGroupOfUnit, orderGroups, playerMorale, players,
   raidGroups, regiments, routedUnits, state, tacticsEvents, walledSites,
 } from "./state.js";
 import { inBounds, resourceKey, tileIndex, tileOfPixel, tileToPixelCenter } from "./tiles.js";
@@ -41,7 +41,7 @@ import {
   isWallTile, livingTowersNear, releaseSlot, structureHp, towerCooldownTicks, towerStatsForLevel,
 } from "./combat.js";
 import { isDormantGuardian } from "./mobs.js";
-import { raidGroupMembers, releaseRaidMob, stepRaidMobToward } from "./raids.js";
+import { raidGroupMembers, releaseRaidMob, sideRaids, stepRaidMobToward } from "./raids.js";
 import { playerDamage } from "./heroes.js";
 import { centroidOf, formGroupAt, leaveOrderGroup, rallyUnit, startArmyOrder } from "./orders.js";
 import { broadcastEvent } from "./net.js";
@@ -210,9 +210,21 @@ export function fleeEdgePoint(m: Mob, ax: number, ay: number): { x: number; y: n
 }
 
 export function despawnMob(m: Mob) {
+  // A Blood Night captain leaving the map takes its banner with it (the raid no longer has one).
+  if (m.raidClan !== undefined) for (const c of clans) if (c.progress.bloodRaid?.banner === m.id) delete c.progress.bloodRaid.banner;
   mobs.delete(m.id);
   releaseSlot(m.id);
   mobsWithoutRoute.delete(m.id);
+}
+
+// Battle tactics: a mob walking away in a withdrawal (not its rear guard while that fights) - treated as leaving:
+// not chased, not paired, not "still fighting" at a Blood Night dawn. raidOnly: only a raid's (it leaves the map).
+// A rally is not leaving: the group is back in the fight within RALLY_MAX_TICKS, so it is fought as before.
+export function isWithdrawingMob(m: Mob, raidOnly = false): boolean {
+  const key = regimentKey(m);
+  const reg = key ? regiments.get(key) : undefined;
+  const plan = reg?.plan;
+  return !!plan && plan.id === "withdraw" && plan.ids.has(m.id) && !plan.rearGuard?.has(m.id) && (!raidOnly || reg!.raid);
 }
 
 export function clearMobTarget(m: Mob) {
@@ -278,6 +290,8 @@ export function startRout(reg: RegimentState, members: Mob[], ex: number, ey: nu
     for (const m of raidGroupMembers(group)) releaseRaidMob(m);
     raidGroups.delete(group.id);
   }
+  // A group off on a side target is never re-formed into a march (updateSideRaids).
+  sideRaids.delete(reg.id);
   for (const m of members) {
     if (isMoraleAnchor(m)) continue;
     clearMobTarget(m);
@@ -303,6 +317,18 @@ export function startRout(reg: RegimentState, members: Mob[], ex: number, ey: nu
 // whether a flank is possible at all). Battle tactics: only a group running the "flank" tactic flanks (tryFlank
 // from groupTactics/flank.ts once a second), so there is one flanking system.
 export interface FlankRoute { side: number; flankers: Mob[]; waypoints: { x: number; y: number }[]; target: EnemyUnit }
+// Set by flankRoute when a bounded route search failed (the caller backs off FLANK_FAIL_BACKOFF_TICKS).
+let flankRouteFailed = false;
+const FLANK_FAIL_BACKOFF_TICKS = 5 * TICK_RATE;
+
+export function flankRouteCached(reg: RegimentState, members: Mob[], units: EnemyUnit[], cx: number, cy: number, engagedOnly: boolean): FlankRoute | null {
+  if (state.cycleTick < (reg.flankFailUntil ?? -Infinity)) return null;
+  flankRouteFailed = false;
+  const r = flankRoute(members, units, cx, cy, engagedOnly);
+  if (!r && flankRouteFailed) reg.flankFailUntil = state.cycleTick + FLANK_FAIL_BACKOFF_TICKS;
+  return r;
+}
+
 export function flankRoute(members: Mob[], units: EnemyUnit[], cx: number, cy: number, engagedOnly: boolean): FlankRoute | null {
   const soldiers = units.filter((u) => u.type === "colonist");
   if (soldiers.length < 2) return null;
@@ -350,7 +376,10 @@ export function flankRoute(members: Mob[], units: EnemyUnit[], cx: number, cy: n
       flankers = front.slice().sort((a, b) => s * lat(b) - s * lat(a)).slice(0, n);
     }
     // ...and a walkable way round (bounded search, clear of the enemy line).
-    if (!routeOpen(centroid(flankers), [w0, w1, w2], soldiers)) continue;
+    if (!routeOpen(centroid(flankers), [w0, w1, w2], soldiers)) {
+      flankRouteFailed = true;
+      continue;
+    }
     const rear = soldiers.filter((u) => u.rear);
     const pool = rear.length > 0 ? rear : soldiers;
     const target = rear.length > 0
@@ -379,7 +408,7 @@ export function sendFlankers(reg: RegimentState, flankers: Mob[], waypoints: { x
 export function tryFlank(reg: RegimentState, members: Mob[], units: EnemyUnit[], cx: number, cy: number) {
   reg.flankIds = reg.flankIds.filter((id) => mobs.get(id)?.tactic === "flank");
   if (reg.flankIds.length > 0) return;
-  const r = flankRoute(members, units, cx, cy, true);
+  const r = flankRouteCached(reg, members, units, cx, cy, true);
   if (r) sendFlankers(reg, r.flankers, r.waypoints, r.target.id, "flank", `side ${r.side}`);
 }
 
@@ -481,9 +510,13 @@ export function evaluateRegiment(reg: RegimentState, members: Mob[]) {
     }
   }
 
-  // Battle tactics (groupTactics/): a routed / sheltering group runs none; flanking is the "flank" tactic's.
+  // Battle tactics (groupTactics/): a routed / sheltering group runs none. Pitched (and no plan: a small group) is
+  // today's fight, which flanks whenever it can; the "flank" tactic is that, picked on purpose.
   if (reg.routed || reg.sheltering) endPlan(reg, members);
-  else planGroupTactic(reg, members, { cx, cy, ex, ey, units: enemy.units }, contact);
+  else {
+    planGroupTactic(reg, members, { cx, cy, ex, ey, units: enemy.units }, contact);
+    if (contact && (!reg.plan || reg.plan.id === "pitched" || reg.plan.id === "flank")) tryFlank(reg, members, enemy.units, cx, cy);
+  }
 }
 
 export function updateRegiments() {
@@ -497,7 +530,7 @@ export function updateRegiments() {
     let reg = regiments.get(key);
     if (!reg) {
       reg = {
-        id: key, morale: MORALE_MAX, peak: 0, routed: false, raid: !m.siteId, homeX: m.x, homeY: m.y,
+        id: key, morale: MORALE_MAX, peak: 0, routed: false, raid: !m.siteId && !(state.creative && m.raidClan === undefined), homeX: m.x, homeY: m.y,
         lastContactTick: -Infinity, firstContactTick: -Infinity, hadAnchor: false, pendingLoss: 0, hadFront: false, sheltering: false, posts: new Map(), flankIds: [], ratio: Infinity,
       };
       regiments.set(key, reg);

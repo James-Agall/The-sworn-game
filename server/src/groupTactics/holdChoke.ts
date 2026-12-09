@@ -9,7 +9,8 @@ import { TICK_RATE, TileType, isGateTile } from "@colony/shared/protocol";
 import { MORALE_WINNING_RATIO } from "../constants.js";
 import { state } from "../state.js";
 import { isMoraleAnchor } from "../tactics.js";
-import { isWallTile } from "../combat.js";
+import { isDamageableBuilding, isWallTile, livingTowersNear } from "../combat.js";
+import { GATE_TOWER_RANGE_TILES } from "../constants.js";
 import { isWalkableTile } from "../pathfinding.js";
 import { inBounds, tileIndex, tileOfPixel, tileToPixelCenter } from "../tiles.js";
 import type { Mob, TileCoord } from "../types.js";
@@ -21,6 +22,7 @@ export const CHOKE_SEARCH_TILES = 8;
 export const CHOKE_MAX_WIDTH = 2;
 export const CHOKE_MIN_LENGTH = 3;
 export const CHOKE_HOLD_TICKS = 30 * TICK_RATE;
+export const CHOKE_RAID_MAX_RATIO = 0.6;
 
 export interface Choke { tile: TileCoord; along: TileCoord; across: TileCoord; enemySide: number }
 
@@ -30,6 +32,18 @@ const wallAt = (x: number, y: number) => {
   const t = state.tiles[tileIndex(x, y)] as TileType;
   return isWallTile(t) || isGateTile(t);
 };
+// A building (not a wall or gate) on either side of the passage along its length: a lane between buildings.
+function builtNear(x: number, y: number, along: TileCoord, across: TileCoord): boolean {
+  for (let k = -1; k <= 1; k++) for (const s of [1, -1]) for (let j = 1; j <= CHOKE_MAX_WIDTH; j++) {
+    const tx = x + along.x * k + across.x * j * s, ty = y + along.y * k + across.y * j * s;
+    if (!inBounds(tx, ty) || walk(tx, ty)) continue;
+    const t = state.tiles[tileIndex(tx, ty)] as TileType;
+    if (!wallAt(tx, ty) && isDamageableBuilding(t)) return true;
+    break;
+  }
+  return false;
+}
+
 // Walkable tiles across the passage through (x, y) (itself included), counting at most cap + 1.
 function widthAt(x: number, y: number, c: TileCoord, cap: number): number {
   let w = 1;
@@ -40,7 +54,9 @@ function widthAt(x: number, y: number, c: TileCoord, cap: number): number {
 // The narrows nearest the group (tile coordinates), or null.
 // ourSide: the choke must be nearer g than the enemy (a group taking ground it can reach first); off (friendly
 // groups, g = their posts) it only must not have the enemy on it (within 1 tile).
-export function findChoke(g: TileCoord, e: TileCoord, radius = CHOKE_SEARCH_TILES, ourSide = true): Choke | null {
+// natural (attacking raids): narrows of the land, or a gate / gap in a wall - never a lane between buildings (the
+// colony's own streets).
+export function findChoke(g: TileCoord, e: TileCoord, radius = CHOKE_SEARCH_TILES, ourSide = true, natural = false): Choke | null {
   let best: Choke | null = null;
   let bestD = Infinity;
   for (let dy = -radius; dy <= radius; dy++) {
@@ -64,6 +80,7 @@ export function findChoke(g: TileCoord, e: TileCoord, radius = CHOKE_SEARCH_TILE
         // A gate / gap in a wall is a choke however thin the wall.
         const gap = wallAt(x + across.x, y + across.y) || wallAt(x - across.x, y - across.y);
         if (!long && !gap) continue;
+        if (natural && builtNear(x, y, along, across)) continue;
         const toEnemy = (e.x - x) * along.x + (e.y - y) * along.y;
         best = { tile: { x, y }, along, across, enemySide: toEnemy >= 0 ? 1 : -1 };
         bestD = d;
@@ -103,11 +120,16 @@ export function chokePosts(c: Choke, members: readonly { id: string; melee: bool
 
 export const holdChoke: GroupTactic = {
   id: "hold_choke",
-  legal: (v) => v.contact && v.size >= 3 && v.ratio < 1 && !v.heldChoke,
+  // A raid (the attacker) only when clearly outmatched, never in a lane between buildings or under towers (resolve).
+  legal: (v) => v.contact && v.size >= 3 && v.ratio < (v.raid ? CHOKE_RAID_MAX_RATIO : 1) && !v.heldChoke,
   score: (v) => 0.55 + 0.3 * (1 - v.ratio),
-  resolve(_reg, _members, at) {
-    const c = findChoke(tileOfPixel(at.cx, at.cy), tileOfPixel(at.ex, at.ey));
+  resolve(reg, members, at) {
+    // Someone free to post (not all still in formation / leaders).
+    if (!members.some((m) => m.groupId === null && !isMoraleAnchor(m))) return null;
+    const c = findChoke(tileOfPixel(at.cx, at.cy), tileOfPixel(at.ex, at.ey), CHOKE_SEARCH_TILES, true, reg.raid);
     if (!c) return null;
+    // A raid never stands at a choke under the colony's towers (it would just be shot).
+    if (reg.raid && livingTowersNear(c.tile.x, c.tile.y, GATE_TOWER_RANGE_TILES).length > 0) return null;
     return routeOpen({ x: at.cx, y: at.cy }, [tileToPixelCenter(c.tile)], at.units.filter((u) => u.type === "colonist")) ? c : null;
   },
   start(plan, reg, members, _at, params) {

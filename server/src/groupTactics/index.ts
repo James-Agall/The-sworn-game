@@ -69,6 +69,11 @@ export function planGroupTactic(reg: RegimentState, members: Mob[], at: BattleSe
     tacticsEvent(reg.id, "tacticDone", plan.id);
     endPlan(reg, members);
   }
+  // A member back in a raid formation (re-formed after a side target) ends the plan: the march has it again.
+  if (reg.plan && members.some((m) => m.groupId !== null && reg.plan!.ids.has(m.id))) {
+    tacticsEvent(reg.id, "tacticDone", `${reg.plan.id} (re-formed)`);
+    endPlan(reg, members);
+  }
   // Out of contact a fight plan ends (the next contact is a new engagement); a withdrawal / rally carries on.
   if (!contact) {
     if (reg.plan && reg.plan.id !== "withdraw" && reg.plan.id !== "rally") endPlan(reg, members);
@@ -76,18 +81,20 @@ export function planGroupTactic(reg: RegimentState, members: Mob[], at: BattleSe
   }
   if (reg.peak < TACTIC_MIN_GROUP) return;
   const cur = reg.plan;
+  const formed = members.some((m) => m.groupId !== null);
   const trigger = !cur || members.length <= cur.startCount * (1 - RE_PLAN_LOSSES) || !!reg.leaderLost !== cur.leaderLost ||
-    state.cycleTick - cur.since >= RE_PLAN_TICKS;
+    state.cycleTick - cur.since >= RE_PLAN_TICKS || (!!cur.formed && !formed);
   if (!trigger) return;
   const pick = pickTactic(tacticView(reg, members, at, contact), TACTIC_LIBRARY, (t) => t.resolve?.(reg, members, at));
   if (cur && pick.id === cur.id) {
     cur.since = state.cycleTick;
     cur.startCount = members.length;
     cur.leaderLost = !!reg.leaderLost;
+    cur.formed = formed;
     return;
   }
   endPlan(reg, members);
-  const next: GroupPlan = { id: pick.id, since: state.cycleTick, startCount: members.length, leaderLost: !!reg.leaderLost, reason: pick.reason, ids: new Set() };
+  const next: GroupPlan = { id: pick.id, since: state.cycleTick, startCount: members.length, leaderLost: !!reg.leaderLost, reason: pick.reason, ids: new Set(), formed };
   BY_ID.get(pick.id)!.start(next, reg, members, at, pick.params);
   reg.plan = next;
   tacticsEvent(reg.id, "tactic", `${pick.id} (${pick.reason}; legal ${pick.legal.join(",")})`);

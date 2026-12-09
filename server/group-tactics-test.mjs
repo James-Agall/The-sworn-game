@@ -13,7 +13,13 @@
 //     withdrawing raiders leave by the map edge (despawn).
 import WebSocket from "ws";
 
-const PORT = process.env.PORT ?? 8080;
+// This test clears tiles and kills units: never against a live game. Default: a private port; 8080 / 5173 / 5175
+// (the live game and its clients) are refused.
+const PORT = Number(process.env.PORT ?? 31900);
+if ([8080, 5173, 5175].includes(PORT)) {
+  console.error(`Refusing PORT ${PORT}: this test wipes ground and kills units; run it on a private server (npm test).`);
+  process.exit(2);
+}
 const t0 = Date.now();
 const el = () => ((Date.now() - t0) / 1000).toFixed(1) + "s";
 let fails = 0;

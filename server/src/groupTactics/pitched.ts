@@ -1,4 +1,4 @@
-// pitched: today's behaviour, advance and fight (flanking, wall cover and morale stay in tactics.ts). The default:
+// pitched: today's behaviour, advance and fight (flanking when it can, wall cover and morale stay in tactics.ts). The default:
 // always legal; easy difficulty leans to it, and raiders are a little bolder at night.
 import type { GroupTactic } from "./types.js";
 
