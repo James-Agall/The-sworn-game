@@ -65,7 +65,7 @@ export function makeVillage(): Map<string, Colonist> {
   return by;
 }
 
-const hero = { id: "hero", profileKey: "hero", x: 12 * 32, y: 20 * 32 } as unknown as Player;
+export const hero = { id: "hero", profileKey: "hero", x: 12 * 32, y: 20 * 32 } as unknown as Player;
 
 export interface Turn { who: string; hero: string; reply: string; source: "model" | "code" | "fallback" | "written"; firstMs?: number; facts: string[]; flags: string[]; written?: string; model?: string; fault?: string }
 
