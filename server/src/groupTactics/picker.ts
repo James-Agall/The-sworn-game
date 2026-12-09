@@ -15,12 +15,12 @@ export interface TacticPick {
 }
 
 // resolve: the world checks for a tactic (null = not possible); without it (tests of the scores) every legal
-// tactic counts as possible.
-export function pickTactic(v: TacticView, library: readonly GroupTactic[], resolve?: (t: GroupTactic) => unknown): TacticPick {
+// tactic counts as possible. prefer (the model's choice, step 6): taken first when it is legal and possible.
+export function pickTactic(v: TacticView, library: readonly GroupTactic[], resolve?: (t: GroupTactic) => unknown, prefer?: GroupTacticId): TacticPick {
   const ranked = library
     .filter((t) => t.legal(v))
     .map((t, i) => ({ t, i, s: t.score(v) }))
-    .sort((a, b) => b.s - a.s || a.i - b.i);
+    .sort((a, b) => (prefer ? +(b.t.id === prefer) - +(a.t.id === prefer) : 0) || b.s - a.s || a.i - b.i);
   let best: { t: GroupTactic; s: number } | null = null;
   let params: unknown = undefined;
   for (const r of ranked) {

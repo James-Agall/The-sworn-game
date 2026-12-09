@@ -22,6 +22,7 @@ import { feignedRetreat } from "./feignedRetreat.js";
 import { ambush } from "./ambush.js";
 import { harass } from "./harass.js";
 import { nightRaid } from "./nightRaid.js";
+import { askModel, hasModelChoice, modelOn, possibleTactics, takeModelChoice, tellPlan } from "./modelPick.js";
 import type { BattleSense, GroupTactic, TacticView } from "./types.js";
 
 export const TACTIC_LIBRARY: readonly GroupTactic[] = [
@@ -108,7 +109,7 @@ export function planGroupTactic(reg: RegimentState, members: Mob[], at: BattleSe
   const cur = reg.plan;
   const formed = members.some((m) => m.groupId !== null);
   const trigger = !cur || members.length <= cur.startCount * (1 - RE_PLAN_LOSSES) || !!reg.leaderLost !== cur.leaderLost ||
-    state.cycleTick - cur.since >= RE_PLAN_TICKS || (!!cur.formed && !formed);
+    state.cycleTick - cur.since >= RE_PLAN_TICKS || (!!cur.formed && !formed) || hasModelChoice(reg);
   // An ambush needs the enemy seen coming on, which the first pick cannot: in the first seconds of a pitched fight
   // it is considered once (as soon as it is legal).
   let view: TacticView | undefined;
@@ -119,7 +120,12 @@ export function planGroupTactic(reg: RegimentState, members: Mob[], at: BattleSe
     if (!ambush.legal(view)) return;
     ambushCheck = true;
   }
-  const pick = pickTactic(view ?? tacticView(reg, members, at, contact), TACTIC_LIBRARY, (t) => t.resolve?.(reg, members, at));
+  view ??= tacticView(reg, members, at, contact);
+  const resolve = (t: GroupTactic) => t.resolve?.(reg, members, at);
+  const model = takeModelChoice(reg);
+  const pick = pickTactic(view, TACTIC_LIBRARY, resolve, model?.id);
+  // Step 6: a code pick on hard with the model on: the model may choose otherwise (applied at a later evaluation).
+  if (!model && !ambushCheck && modelOn()) void askModel(reg, view, possibleTactics(pick.legal, BY_ID, resolve), pick.id);
   if (ambushCheck && pick.id !== "ambush") {
     (reg.usedOnce ??= []).push("ambush");
     return;
@@ -135,7 +141,8 @@ export function planGroupTactic(reg: RegimentState, members: Mob[], at: BattleSe
   const next: GroupPlan = { id: pick.id, since: state.cycleTick, startCount: members.length, leaderLost: !!reg.leaderLost, reason: pick.reason, ids: new Set(), formed };
   BY_ID.get(pick.id)!.start(next, reg, members, at, pick.params);
   reg.plan = next;
-  tacticsEvent(reg.id, "tactic", `${pick.id} (${pick.reason}; legal ${pick.legal.join(",")})`);
+  tacticsEvent(reg.id, "tactic", `${pick.id} (${model?.id === pick.id ? `model: ${model.reason}` : pick.reason}; legal ${pick.legal.join(",")})`);
+  tellPlan(reg, members, next);
 }
 
 // From mobTactic, for a mob whose regiment runs a plan: "handled" it moved; null: ordinary behaviour.
