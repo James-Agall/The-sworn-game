@@ -4,6 +4,7 @@
 // "off" (default) = the game's own lines only. "talk" = also asks local Ollama (start `ollama serve` first).
 // Type "/who Mabel" to switch person, "/people" to list them, "/quit" to leave.
 import { createInterface } from "node:readline";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { LlmClient } from "./src/llm/client.js";
 import { instructionAttempt } from "./src/llm/acts.js";
 import { effectIntent } from "./src/llm/intents.js";
@@ -46,7 +47,22 @@ async function turn(said: string): Promise<boolean> {
 }
 
 console.log(`Talking to ${who.person!.name}. Model: ${mode}. People: ${people}.\n"/who <name>" switches, "/people" lists, "/quit" leaves.`);
-if (mode === "talk") { console.log("(Loading the model...)"); await client.preload(); }
+// Model on: make sure Ollama is running (start it here if not, and stop it again on exit), then load the model.
+let started: ChildProcess | undefined;
+const up = async () => { try { return (await fetch("http://127.0.0.1:11434/api/tags", { signal: AbortSignal.timeout(1500) })).ok; } catch { return false; } };
+const stopOllama = () => { if (started?.pid) spawnSync("taskkill", ["/PID", String(started.pid), "/T", "/F"], { stdio: "ignore" }); };
+if (mode === "talk") {
+  if (!(await up())) {
+    console.log("(Ollama is not running: starting it...)");
+    started = spawn("ollama", ["serve"], { stdio: "ignore", windowsHide: true });
+    started.on("error", () => {});
+    for (let i = 0; i < 40 && !(await up()); i++) await new Promise((r) => setTimeout(r, 500));
+    if (!(await up())) { console.log("Could not start Ollama. Install it, or run `ollama serve` yourself, then try again."); stopOllama(); process.exit(1); }
+  }
+  console.log("(Loading the model, about 10 seconds the first time...)");
+  if (!(await client.preload())) { console.log("The model did not load. Is qwen3:4b pulled? Run `ollama pull qwen3:4b`."); stopOllama(); process.exit(1); }
+}
+process.on("exit", stopOllama);
 prompt();
 for await (const line of createInterface({ input: process.stdin })) {
   const said = line.trim();
