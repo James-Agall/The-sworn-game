@@ -34,6 +34,7 @@ export const RE_PLAN_LOSSES = 0.3;
 // Smaller groups (a lone wolf, a pair of bandits) just fight.
 export const TACTIC_MIN_GROUP = 3;
 const AMBUSH_WINDOW_TICKS = 4 * TICK_RATE;
+const KEEPS_OUT_OF_CONTACT = new Set<GroupTacticId>(["withdraw", "rally", "night_raid", "feigned_retreat", "ambush"]);
 
 export function tacticView(reg: RegimentState, members: Mob[], at: BattleSense, contact: boolean): TacticView {
   let fast = 0, ranged = 0, enemySoldiers = 0, enemyRear = 0;
@@ -100,13 +101,18 @@ export function planGroupTactic(reg: RegimentState, members: Mob[], at: BattleSe
     tacticsEvent(reg.id, "tacticDone", `${reg.plan.id} (re-formed)`);
     endPlan(reg, members);
   }
-  // Out of contact a fight plan ends (the next contact is a new engagement); a withdrawal / rally carries on.
+  // Out of contact a fight plan ends (the next contact is a new engagement); a plan that moves the group away from
+  // the enemy or waits for it (withdraw, rally, night raid, feigned retreat, ambush) carries on until its own check
+  // ends it.
   if (!contact) {
-    if (reg.plan && reg.plan.id !== "withdraw" && reg.plan.id !== "rally") endPlan(reg, members);
+    if (reg.plan && !KEEPS_OUT_OF_CONTACT.has(reg.plan.id)) endPlan(reg, members);
     return;
   }
   if (reg.peak < TACTIC_MIN_GROUP) return;
   const cur = reg.plan;
+  // A withdrawal (or a night raid leaving before dawn) is never called off by a re-pick: only a rout, the group's
+  // death or its own check ends it (else a rising ratio after the losses turned the raiders round).
+  if (cur && (cur.id === "withdraw" || (cur.id === "night_raid" && cur.mode === "leave"))) return;
   const formed = members.some((m) => m.groupId !== null);
   const trigger = !cur || members.length <= cur.startCount * (1 - RE_PLAN_LOSSES) || !!reg.leaderLost !== cur.leaderLost ||
     state.cycleTick - cur.since >= RE_PLAN_TICKS || (!!cur.formed && !formed) || hasModelChoice(reg);

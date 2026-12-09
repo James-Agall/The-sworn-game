@@ -44,6 +44,16 @@ function builtNear(x: number, y: number, along: TileCoord, across: TileCoord): b
   return false;
 }
 
+// A wall or gate on / within 1 tile of the passage through (x, y), along its length (CHOKE_MIN_LENGTH + 2).
+function wallNear(x: number, y: number, along: TileCoord): boolean {
+  const reach = Math.floor(CHOKE_MIN_LENGTH / 2) + 2;
+  for (let k = -reach; k <= reach; k++) for (let j = -1; j <= 1; j++) {
+    const tx = x + along.x * k + along.y * j, ty = y + along.y * k + along.x * j;
+    if (wallAt(tx, ty)) return true;
+  }
+  return false;
+}
+
 // Walkable tiles across the passage through (x, y) (itself included), counting at most cap + 1.
 function widthAt(x: number, y: number, c: TileCoord, cap: number): number {
   let w = 1;
@@ -56,7 +66,9 @@ function widthAt(x: number, y: number, c: TileCoord, cap: number): number {
 // groups, g = their posts) it only must not have the enemy on it (within 1 tile).
 // natural (attacking raids): narrows of the land, or a gate / gap in a wall - never a lane between buildings (the
 // colony's own streets).
-export function findChoke(g: TileCoord, e: TileCoord, radius = CHOKE_SEARCH_TILES, ourSide = true, natural = false): Choke | null {
+// noWalls (friendly groups): never a gate or a gap in a wall, nor a narrows with a wall / gate tile within 1 (posts
+// there would stand in or just outside the gate and keep it open; the walls are held by their own posts).
+export function findChoke(g: TileCoord, e: TileCoord, radius = CHOKE_SEARCH_TILES, ourSide = true, natural = false, noWalls = false): Choke | null {
   let best: Choke | null = null;
   let bestD = Infinity;
   for (let dy = -radius; dy <= radius; dy++) {
@@ -81,6 +93,7 @@ export function findChoke(g: TileCoord, e: TileCoord, radius = CHOKE_SEARCH_TILE
         const gap = wallAt(x + across.x, y + across.y) || wallAt(x - across.x, y - across.y);
         if (!long && !gap) continue;
         if (natural && builtNear(x, y, along, across)) continue;
+        if (noWalls && (gap || wallNear(x, y, along))) continue;
         const toEnemy = (e.x - x) * along.x + (e.y - y) * along.y;
         best = { tile: { x, y }, along, across, enemySide: toEnemy >= 0 ? 1 : -1 };
         bestD = d;

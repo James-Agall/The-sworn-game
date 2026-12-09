@@ -17,6 +17,7 @@ import { TICK_RATE, TILE_SIZE, TileType, isGateTile } from "@colony/shared/proto
 import { colonists, commandedTargets, mobs, orderGroupOfUnit, routedUnits, state, tacticsEvents } from "../state.js";
 import { inBounds, isNightNow, tileIndex, tileOfPixel, tileToPixelCenter } from "../tiles.js";
 import { isWallTile } from "../combat.js";
+import { clanById } from "../clans.js";
 import { colonistRole, isRearMob, unitStats } from "../units.js";
 import type { Colonist, GroupTacticId, Mob } from "../types.js";
 import { pickTactic } from "./picker.js";
@@ -46,11 +47,12 @@ export function clearFriendlyTactics() {
 }
 
 export function isPlayerDirected(c: Colonist): boolean {
-  return orderGroupOfUnit.has(c.id) || commandedTargets.has(c.id) || routedUnits.has(c.id) || !!c.follow || !!c.adventureOwner || inTaskForce(c.id);
+  return orderGroupOfUnit.has(c.id) || commandedTargets.has(c.id) || routedUnits.has(c.id) || !!c.follow || !!c.adventureOwner || inTaskForce(c);
 }
-// A unit the player put in a task force (assignTaskForce) is the player's to command.
-function inTaskForce(id: string): boolean {
-  for (const ids of state.taskForces.values()) if (ids.includes(id)) return true;
+// A unit the player put in a task force (assignTaskForce) is the player's to command. Its OWN clan's task forces
+// (state.taskForces is the active clan's, whichever that is when this runs).
+function inTaskForce(c: Colonist): boolean {
+  for (const ids of clanById(c.clan).taskForces.values()) if (ids.includes(c.id)) return true;
   return false;
 }
 
@@ -115,7 +117,7 @@ const friendlyChoke = {
   score: holdChoke.score,
   resolve(ctx: Ctx) {
     // Around the group's own posts, on the enemy's side of them; a route there from where it stands.
-    const c = findChoke(tileOfPixel(ctx.postAt.x, ctx.postAt.y), tileOfPixel(ctx.ex, ctx.ey), FRIENDLY_CHOKE_TILES, false);
+    const c = findChoke(tileOfPixel(ctx.postAt.x, ctx.postAt.y), tileOfPixel(ctx.ex, ctx.ey), FRIENDLY_CHOKE_TILES, false, false, true);
     if (!c) return null;
     const p = tileToPixelCenter(c.tile);
     if (Math.hypot(p.x - ctx.ex, p.y - ctx.ey) >= Math.hypot(ctx.postAt.x - ctx.ex, ctx.postAt.y - ctx.ey)) return null;
@@ -128,7 +130,8 @@ const friendlyChoke = {
     const at = chokePosts(params as Parameters<typeof chokePosts>[0], free.map((c) => ({ id: c.id, melee: unitStats(c).melee })));
     for (const c of ctx.members) {
       const p = at.get(c.id);
-      if (p) setPost(c, g.id, p);
+      // Every post on the unit's own side of any wall (none beyond a wall or gate from its real post).
+      if (p && !wallBetween({ x: c.rallyX, y: c.rallyY }, p)) setPost(c, g.id, p);
     }
   },
   check: () => "running" as const,

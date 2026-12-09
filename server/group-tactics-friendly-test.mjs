@@ -3,9 +3,11 @@
 // COLONY_TEST_HOOKS=1 COLONY_SAVE_DIR=<scratch dir>, default world size. Mob morale frozen; no language model.
 //   FW the walls are manned: 4 militia posted right behind the wall (within 2 tiles of it), the same orcs outside:
 //      nobody leaves the wall for a choke (no posts given); a militia put in a task force is never in a plan.
+//   FG a real gate: the same 3-thick wall with a Gate in the gap, 6 militia 4 tiles behind it (not on the wall): a gate
+//      is never a friendly choke - no post in, beside or beyond the gate (posts there kept it open), none past the wall.
 // ONLY=FC,FA,FW picks scenarios.
 //
-//   FC hold the choke: 6 militia posted west of a 3-thick wall with a 1-tile gap, 10 orcs coming from the east
+//   FC hold the choke: 6 militia posted west of a 3-thick ridge of rock with a 1-tile gap, 10 orcs coming from the east
 //      (outnumbered): the militia's regiment picks "hold_choke"; they stand in / behind the gap while their real
 //      rally points (what is saved) stay where they were. Then the player orders 2 of them away: those 2 leave the
 //      plan at once and walk to the order's point; the other 2 keep holding. Nobody is despawned.
@@ -21,7 +23,7 @@ if ([8080, 5173, 5175].includes(PORT)) {
   console.error(`Refusing PORT ${PORT}: this test wipes ground and kills units; run it on a private server (npm test).`);
   process.exit(2);
 }
-const ONLY = new Set((process.env.ONLY ?? "FC,FA,FW").split(","));
+const ONLY = new Set((process.env.ONLY ?? "FC,FA,FW,FG").split(","));
 const t0 = Date.now();
 const el = () => ((Date.now() - t0) / 1000).toFixed(1) + "s";
 let fails = 0;
@@ -89,7 +91,7 @@ async function until(pred, max = 60) {
 // ---------------------------------------------------------------- FC: hold the choke, then a player order
 if (ONLY.has("FC")) {
   await clearArena();
-  for (let dy = -14; dy <= 14; dy++) for (let dx = -1; dx <= 1; dx++) if (dy !== 0) send({ type: "testHook", op: "setTileRaw", tx: A.x + dx, ty: A.y + dy, tile: 1 });
+  for (let dy = -14; dy <= 14; dy++) for (let dx = -1; dx <= 1; dx++) if (dy !== 0) send({ type: "testHook", op: "setTileRaw", tx: A.x + dx, ty: A.y + dy, tile: 8 });
   await hook("setTileRaw", { tx: A.x, ty: A.y, tile: 0 });
   const ids = [];
   // 6 (not 4): with 4, deaths in the fight sometimes ended the plan (under 3) before the order part.
@@ -101,7 +103,7 @@ if (ONLY.has("FC")) {
   const g = groupOf(ts, ids);
   info(`FC: group ${JSON.stringify(g)}; events ${JSON.stringify(ts.events.filter((e) => e.regiment === g?.id))}`);
   result(g?.tactic === "hold_choke" && g.posts.length === 6, `FC: 6 militia outnumbered by 10 orcs beside a gap: hold the choke (${g?.tactic}, ${g?.posts.length} posts)`);
-  result(!!g && g.posts.every((p) => Math.abs(p.x / TILE - (A.x + 0.5)) <= 4 && Math.abs(p.y / TILE - (A.y + 0.5)) <= 1.5), `FC: every post is in / just behind the gap (${g?.posts.map((p) => `${(p.x / TILE - A.x).toFixed(1)},${(p.y / TILE - A.y).toFixed(1)}`).join(" ")})`);
+  result(!!g && g.posts.every((p) => p.x / TILE - (A.x + 0.5) >= -4 && p.x / TILE - (A.x + 0.5) <= 2 && Math.abs(p.y / TILE - (A.y + 0.5)) <= 1.5), `FC: every post is in / just behind the gap (${g?.posts.map((p) => `${(p.x / TILE - A.x).toFixed(1)},${(p.y / TILE - A.y).toFixed(1)}`).join(" ")})`);
   await ff(80);
   let bs = await body();
   const mine = bs.colonists.filter((u) => ids.includes(u.id));
@@ -153,6 +155,31 @@ if (ONLY.has("FW")) {
   result(posted === 0, `FW: militia posted on the wall get no choke post (${posted} posts seen)`);
   result(!tf, "FW: a unit in a task force is never in a friendly plan");
   result(farthest <= 8, `FW: nobody wandered off the wall (${farthest.toFixed(1)} tiles at most)`);
+}
+
+// ---------------------------------------------------------------- FG: a real gate is never a friendly choke
+if (ONLY.has("FG")) {
+  await clearArena();
+  for (let dy = -14; dy <= 14; dy++) for (let dx = -1; dx <= 1; dx++) if (dy !== 0) send({ type: "testHook", op: "setTileRaw", tx: A.x + dx, ty: A.y + dy, tile: 1 });
+  // The gap: open, a Gate in the middle of the wall's thickness, open.
+  for (let dx = -1; dx <= 1; dx++) await hook("setTileRaw", { tx: A.x + dx, ty: A.y, tile: dx === 0 ? 70 : 0 });
+  const ids = [];
+  for (let i = 0; i < 6; i++) ids.push(await soldier("militia", A.x - 5, A.y - 3 + i));
+  await ff(2);
+  for (let i = 0; i < 10; i++) await mob("orc", A.x + 3 + (i % 2), A.y - 5 + i, "rFG");
+  let bad = [];
+  let posts = 0;
+  for (let i = 0; i < 12; i++) {
+    await ff(5);
+    const ts = await tactics();
+    for (const g of ts.friendly) for (const p of g.posts) if (ids.includes(p.id)) {
+      posts++;
+      // In / beside the gate (x within 1 of the wall's west face) or beyond it.
+      if (p.x / TILE >= A.x - 2) bad.push(`${(p.x / TILE - A.x).toFixed(1)},${(p.y / TILE - A.y).toFixed(1)}`);
+    }
+  }
+  info(`FG: ${posts} posts seen; bad ${bad.join(" ")}; events ${JSON.stringify((await tactics()).events.filter((e) => e.regiment.startsWith("a:")).slice(-4))}`);
+  result(bad.length === 0, `FG: no friendly post in, beside or beyond the gate (${bad.length} bad of ${posts})`);
 }
 
 // ---------------------------------------------------------------- FA: target the archers
