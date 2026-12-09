@@ -62,6 +62,7 @@ export function understand(text: string, thread: { awaitingWord?: boolean; names
   if (/\bhow are (?:you|things)\b|\bhow have you been\b|\bhow (?:do you )?fare|\bfaring\b|\btroubl|\bon your mind\b|\bworr|\b(?:all ?right|alright)\b|\bok(?:ay)?\b|\bare you well\b|\bwhat'?s (?:wrong|the matter)\b|\bsomething (?:wrong|the matter)\b|\bbother|\bails? you\b|\bhow goes it\b|\bhow(?:'s| is) (?:it|life)\b/.test(s)) return "mind";
   if (/\bwork\b|\btrade\b|\bjob\b|\bdo you do\b|\bfor a living\b/.test(s) || new RegExp(`^are you an? (?:${TRADES})\\b`).test(s)) return "job";
   if (/^(i|i'm|im|i've|i'd|my)\b/.test(s)) return "react";
+  if (/^(?:what|who) (?:is|are|was|were) (?!you\b|your\b|that\b|this\b|it\b|there\b)|^(?:tell me|what do you know) about (?!you\b|your\b)|^explain\b/.test(s)) return "lore";
   return "other";
 }
 // The people a villager could be asked about: everyone of their clan.
@@ -77,6 +78,17 @@ export const recall = (reason: string) => SAID[reason] ?? reason.replace(/\bthem
 // The latest thing that moved them enough to bring up.
 const lastDeed = (c: Colonist) => (c.person?.village?.reasons ?? []).find((r) => !r.text.startsWith("heard") && Math.abs(r.d) >= 4);
 
+// The news this person knows that the question is about ("where are the bandits": the camp, not the wolves).
+const SUBJECT: [RegExp, string][] = [[/\b(?:bandits?|camps?|outlaws?)\b/, "camp"], [/\b(?:raid\w*|orcs?|attack\w*|wolves|wolf)\b/, "raid"], [/\b(?:dead|died|death|killed|murder\w*|funeral)\b/, "death"]];
+const GENERIC = new Set(["where", "there", "here", "about", "around", "which", "their", "these", "those", "north", "south", "east", "west", "from", "that", "this", "what", "have", "does", "with", "near", "close"]);
+function aboutTiding(c: Colonist, said: string): Tiding | undefined {
+  const known = tidingsKnownBy(c), s = said.toLowerCase();
+  const kind = SUBJECT.find(([re]) => re.test(s))?.[1];
+  const byKind = kind ? known.find((t) => t.kind === kind) : undefined;
+  if (byKind) return byKind;
+  const q = (s.match(/[a-z]{4,}/g) ?? []).filter((w) => !GENERIC.has(w)).map((w) => w.replace(/s$/, ""));
+  return known.find((t) => q.some((w) => t.what.toLowerCase().includes(w)));
+}
 // A piece of lore this person would know, matched to what was asked.
 // `told`: lore already given in this talk is not given again (asked "more", then "why", it was said twice).
 function loreFor(c: Colonist, ids: string[], question = "", told?: string): LoreEntry | undefined {
@@ -165,7 +177,7 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
     return done("There is not much more to tell.");
   }
   if (move === "where") {
-    const t = topic() ?? tidingsKnownBy(c)[0];
+    const t = aboutTiding(c, said) ?? topic() ?? tidingsKnownBy(c)[0];
     if (!t) return done("Where is what? Ask me what is on my mind first.");
     th.tidingId = t.id; markTold(t, hero);
     return done(`${tidingPlace(t, c)} It is marked in your journal.`);
