@@ -1,5 +1,90 @@
 # Re-voicing villager lines with a local model (2026-12-08)
 
+## Update 2026-12-09: with AI dialogue on, the model does the talking
+
+The owner's verdict on the earlier chat was that it read like fact cards. Now, with the model on, an own villager's
+reply is **spoken by the model** (`server/src/llm/speak.ts`). Each turn is one call.
+- **conversation.ts still decides.** It picks the move, moves the state and writes the line. That written line is
+  what the model must get across, and it is also the fallback.
+- **What the model gets:** true facts only (family, friends, rivals, mourning, news with how it is known, lore,
+  tastes), the opinion with its reasons, the last 6 turns, and the hero's words.
+  - News is given only when the talk is about news.
+  - Tastes are given only when the hero asks about the villager or is chatting.
+- **What it writes:** 1 to 3 sentences that react, connect to earlier turns and sometimes ask back.
+- **The check (`speakFault`) refuses:**
+  - invented names, places and numbers;
+  - kin not on record;
+  - things the villager saw, unless the villager saw them first hand;
+  - "others saw it";
+  - a lost name, direction or "not";
+  - a swapped subject;
+  - a repeat;
+  - more than 3 sentences.
+- **On a refusal or a timeout (12 s), the written line is said.**
+- **Free chat (`other`) for own villagers goes through the same step.** Companions keep the streamed free chat.
+- **Reply buttons:** with the model on, none are shown unless the villager is waiting for the hero's word.
+- **Model off:** nothing changes apart from better written lines.
+- **Rollback:** `SWORN_LLM_SPEAK=0` brings back the earlier behaviour (re-voicing plus streamed free chat).
+
+The owner's model-off failures are fixed in the written lines. These answers are now from true facts:
+- "what does bram do" gives Bram's work.
+- "where are we" and "what country" give the realm (lore), not the news place.
+- "what do you think of me" gives the villager's opinion and its reasons.
+
+Other written-line fixes:
+- The dead end now offers the news, or asks about the village.
+- Suggestions skip questions already asked.
+- "Who don't you like?" after friends answers "Nobody. As I said, I get on with most."
+
+**Scripted varied talks**: cold, warm, gossip, child, promise, off-topic, rude, flirty, and the owner's questions.
+That is 47 turns per run, 3 runs per model. Each model was preloaded first. Tool: `server/talk-speak-eval.mts`.
+
+|                          | qwen3:4b | gemma3:4b |
+|--------------------------|---------:|----------:|
+| replies spoken by model  | 90 / 147 | 77 / 147  |
+| refused → written line   | 39       | 70 (33 lost substance, 20 guard, 6 no answer) |
+| median / p90 latency     | 2.1 s / 2.9 s | 3.0 s / 4.6 s |
+| invented content that got through (read by hand) | about 6 | about 5 |
+
+Both models were measured before the last fix (c76e3d40). Until then, free chat was also given the news, so
+"Get lost." and "Would you walk with me?" were often answered with the wolves.
+
+After that fix, one more qwen run: 31 of 49 replies spoken, median 1.8 s, and no news in the small talk. Rude and
+flirty talk is still weak:
+- Hew answers "Get lost." with "Get lost."
+- Edda answers "Would you walk with me tonight?" with her hobbies: "I have to tell the children stories first."
+
+What still gets through is invented detail on top of true facts:
+- "It's a short walk south, near the river." (qwen)
+- "just past the old oak. Bram and I keep a watchful eye on it" (gemma)
+- "Hew's been causing trouble lately" (qwen, Mabel)
+- "Not many saw it. The night was dark" (qwen)
+
+**Recommendation: qwen3:4b.** It is about 1 s faster and gets more replies through. gemma has the livelier voice, but
+it loses the substance more often and is slow on this 4 GB card.
+
+Sample, qwen3:4b, model on (the written line is in brackets when the model's version was used):
+
+    Hero: what does bram do
+    Edda: Bram works the fields, and he's got a good handle on the soil. I'm glad you helped him out.   [Bram works the fields.]
+    Hero: where are we
+    Edda: We're in the Kingdom of Ashwick, where farms and minor lords keep things running with law, coin, and the crusade tithe.
+    Hero: Do you have friends?
+    Edda: I get on with most folks, but I wouldn't call anyone close — not even you, I guess.
+    Hero: Tell me a joke.
+    Edda: Why did the scarecrow win an award? Because he was outstanding in his field!
+    Hero: What did I just tell you?
+    Edda: Oh, right! You said you're from the coast. I'm glad you told me.
+
+Honest misses from the same run:
+- "I'm glad you helped him out" is an embellishment. The hero lent *Edda* a hand.
+- "How is Bram?" was refused because the model invented "just got his boots fixed". The written line was said instead.
+
+**Try it:** start `ollama serve`, then from `server/` run `node --import tsx talk-chat.mts Edda talk`.
+- Each turn has a tag showing whether the model spoke the reply, or why its version was refused.
+- `/who Mabel` switches person.
+- Tests: `speak-test.mts`, `understand-test.mts`, `conversation-test.mts`.
+
 Branch `ollama-voice-2026-12`. Laptop RTX 3050 with 4 GB, Ollama 0.40.19, models `qwen3:4b` and `gemma3:4b` (nothing new pulled).
 
 ## In short
