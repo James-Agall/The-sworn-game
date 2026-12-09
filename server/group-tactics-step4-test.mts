@@ -1,0 +1,79 @@
+// Battle tactics step 4 (PLAN-local-llm-npcs.md Phase 4b): colony-assault tactics (diversion, siege / starve), picked in
+// code when a nightly raid spawns; in-process on a hand-built map (no server, no language model).
+import assert from "node:assert/strict";
+import { TileType as T, TILE_SIZE } from "@colony/shared/protocol";
+import { colonists, mobs, players, raidGroups, state } from "./src/state.js";
+import { markTileRegistryStale, setTile } from "./src/chunks.js";
+import { pickRaidAssault } from "./src/groupTactics/assault.js";
+import type { Colonist, RaidGroup } from "./src/types.js";
+
+const W = 90, H = 70, TCX = 60, TCY = 30, BX = 60, BY = 55;
+let passed = 0;
+const ok = (cond: unknown, msg: string) => { assert(cond, msg); passed++; console.log(`PASS ${msg}`); };
+
+function freshWorld(walls: boolean) {
+  state.WORLD_TILES_X = W; state.WORLD_TILES_Y = H; state.worldWidth = W * TILE_SIZE; state.worldHeight = H * TILE_SIZE;
+  state.tiles = new Uint8Array(W * H); state.biomes = new Uint8Array(W * H);
+  state.cellHead = new Int32Array(W * H).fill(-1); state.cellNext = new Int32Array(64);
+  state.siteGrounds = new Uint8Array(W * H); state.hostileMover = false; state.seasonsOff = true;
+  state.routeCost = new Float64Array(W * H);
+  colonists.clear(); mobs.clear(); players.clear(); raidGroups.clear();
+  markTileRegistryStale();
+  state.townCenters = [{ x: TCX, y: TCY, level: 1, hp: 1000 } as any];
+  setTile(TCY * W + TCX, T.TownCenter);
+  setTile(BY * W + BX, T.BarnPost);
+  if (walls) {
+    // A ring of walls 6 tiles round the Town Center, a gate on the west side.
+    for (let d = -6; d <= 6; d++) for (const [x, y] of [[TCX + d, TCY - 6], [TCX + d, TCY + 6], [TCX - 6, TCY + d], [TCX + 6, TCY + d]]) setTile(y * W + x, T.Wall);
+    setTile(TCY * W + TCX - 6, T.Gate);
+  }
+  state.buildingTargetsDirty = true;
+  // Two knights at the Town Center: it is guarded, the barn is not.
+  for (const id of ["k1", "k2"]) colonists.set(id, { id, kind: "knight", x: (TCX + 1.5) * TILE_SIZE, y: (TCY + 1.5) * TILE_SIZE, hp: 100 } as unknown as Colonist);
+  state.difficulty = "normal";
+}
+function group(id: string, n: number, horde: boolean): RaidGroup {
+  const g = { id, faction: "banditBand", isHorde: horde, edge: "west", memberIds: Array.from({ length: n }, (_, i) => `${id}${i}`), homes: new Map([[`${id}0`, { x: 3, y: 30 }]]),
+    aggroTick: 0, state: "passive", leaderId: null, offsets: new Map(), repathCooldown: 0, raidId: "r", clan: 0 } as unknown as RaidGroup;
+  raidGroups.set(id, g);
+  return g;
+}
+
+freshWorld(false);
+{
+  const horde = group("h", 8, true), small = group("s", 3, false);
+  const pick = pickRaidAssault([horde, small], 0, "r");
+  ok(pick.id === "diversion", `diversion: a guarded Town Center and an unguarded barn (${pick.id} ${pick.reason})`);
+  ok(small.objective?.x === BX && small.objective.y === BY && !horde.objective, "diversion: the small group goes for the barn, the horde for the Town Center");
+}
+freshWorld(false);
+{
+  const horde = group("h", 8, true);
+  ok(pickRaidAssault([horde], 0, "r").id === "pitched" && !horde.objective, "one group: no diversion (Town Center as before)");
+}
+freshWorld(false);
+{
+  state.difficulty = "easy";
+  const horde = group("h", 8, true), small = group("s", 3, false);
+  ok(pickRaidAssault([horde, small], 0, "r").id === "pitched" && !small.objective, "easy: no colony-assault tactics");
+}
+freshWorld(true);
+{
+  const horde = group("h", 8, true), small = group("s", 3, false);
+  const pick = pickRaidAssault([horde, small], 0, "r");
+  ok(pick.id === "siege", `siege: a walled Town Center, the barn outside the walls (${pick.id} ${pick.reason})`);
+  ok([horde, small].every((g) => g.objective?.x === BX && g.objective.y === BY), "siege: no group assaults the walls: all go for the barn");
+}
+freshWorld(true);
+{
+  // The barn inside the walls: nothing outside to starve.
+  setTile(BY * W + BX, T.Empty ?? 0);
+  setTile((TCY + 3) * W + TCX + 3, T.BarnPost);
+  state.buildingTargetsDirty = true;
+  const horde = group("h", 8, true), small = group("s", 3, false);
+  const pick = pickRaidAssault([horde, small], 0, "r");
+  ok(pick.id !== "siege", `siege: not when every building is inside the walls (${pick.id})`);
+}
+
+console.log(`\nALL PASS (${passed})`);
+process.exit(0);

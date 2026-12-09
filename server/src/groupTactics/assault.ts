@@ -1,0 +1,95 @@
+// Battle tactics step 4 (PLAN-local-llm-npcs.md Phase 4b): colony-assault tactics, picked once per nightly raid
+// when it spawns (raids.ts spawnRaid), in code. They only set the raid groups' march objective (RaidGroup.objective,
+// the same lever the model's target choice uses, raidStrategy.ts); everything after contact is the ordinary fight.
+//   diversion: 2+ groups and an outlying building (barn, market, smithy) guarded less than the Town Center: the
+//     smallest group marches on it to pull the defenders out; the main group (the horde) still goes for the Town Center.
+//   siege / starve: the Town Center is walled (SIEGE_MIN_WALLS wall / gate tiles within SIEGE_WALL_TILES) and an
+//     outlying building stands outside those walls: no group assaults the walls; they all go for the outside
+//     buildings (the farms first), to starve the colony.
+//   pitched (none of these, or easy difficulty): every group on the Town Center, as before.
+// Only a building the raiders can walk to; a Blood Night keeps its own theme.
+import { TileType, isGateTile } from "@colony/shared/protocol";
+import { state } from "../state.js";
+import { isWallTile } from "../combat.js";
+import { findAdjacentWalkable, findPath } from "../pathfinding.js";
+import { raidTargets, type RaidTarget } from "../raidStrategy.js";
+import { townCentersOfClan } from "../clans.js";
+import { inBounds, tileIndex } from "../tiles.js";
+import type { RaidGroup, TileCoord } from "../types.js";
+
+export const SIEGE_WALL_TILES = 12;
+export const SIEGE_MIN_WALLS = 24;
+export type AssaultPick = { id: "pitched" | "diversion" | "siege"; reason: string };
+// Every raid's pick (tests and the debug log read it).
+export const assaultLog: { tick: number; raidId: string; pick: AssaultPick }[] = [];
+
+const wallish = (x: number, y: number) => {
+  if (!inBounds(x, y)) return false;
+  const t = state.tiles[tileIndex(x, y)] as TileType;
+  return isWallTile(t) || isGateTile(t);
+};
+function wallsAround(c: TileCoord): number {
+  let n = 0;
+  for (let dy = -SIEGE_WALL_TILES; dy <= SIEGE_WALL_TILES; dy++) for (let dx = -SIEGE_WALL_TILES; dx <= SIEGE_WALL_TILES; dx++) if (wallish(c.x + dx, c.y + dy)) n++;
+  return n;
+}
+// A wall or gate on the straight line between two tiles (ends excluded): b is outside the walls round a.
+function wallBetween(a: TileCoord, b: TileCoord): boolean {
+  const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2);
+  for (let i = 1; i < n; i++) {
+    const x = Math.round(a.x + ((b.x - a.x) * i) / n), y = Math.round(a.y + ((b.y - a.y) * i) / n);
+    if ((x !== b.x || y !== b.y) && wallish(x, y)) return true;
+  }
+  return false;
+}
+const homeOf = (g: RaidGroup) => g.homes.values().next().value as TileCoord | undefined;
+function reachable(g: RaidGroup, t: RaidTarget): boolean {
+  const from = homeOf(g);
+  const beside = findAdjacentWalkable(t.x, t.y);
+  return !!from && !!beside && !!findPath(from, beside);
+}
+function aim(g: RaidGroup, t: RaidTarget) {
+  g.objective = { x: t.x, y: t.y, tile: state.tiles[tileIndex(t.x, t.y)] };
+}
+
+export function pickRaidAssault(groups: RaidGroup[], clan: number, raidId: string): AssaultPick {
+  const pick = choose(groups, clan);
+  assaultLog.push({ tick: state.cycleTick, raidId, pick });
+  if (assaultLog.length > 50) assaultLog.shift();
+  return pick;
+}
+
+function choose(groups: RaidGroup[], clan: number): AssaultPick {
+  const none: AssaultPick = { id: "pitched", reason: "" };
+  if (state.difficulty === "easy" || groups.length === 0) return none;
+  const lead = groups.find((g) => g.isHorde) ?? groups[0];
+  const from = homeOf(lead);
+  const tc = townCentersOfClan(clan)[0];
+  if (!from || !tc) return none;
+  const targets = raidTargets(from, clan);
+  const home = targets.find((t) => t.id === "towncenter");
+  const outlying = targets.filter((t) => t.id !== "towncenter");
+  if (!home || outlying.length === 0) return none;
+  // Siege / starve: walls round the Town Center, buildings outside them.
+  if (wallsAround(tc) >= SIEGE_MIN_WALLS) {
+    const outside = outlying.filter((t) => wallBetween(tc, t) && reachable(lead, t)).sort((a, b) => (a.id === "farms" ? -1 : b.id === "farms" ? 1 : a.guard - b.guard));
+    if (outside.length > 0) {
+      // Each group on an outside building it can reach (a group that can reach none keeps the Town Center).
+      groups.forEach((g, i) => {
+        const t = [...outside.slice(i % outside.length), ...outside].find((o) => g === lead || reachable(g, o));
+        if (t) aim(g, t);
+      });
+      return { id: "siege", reason: `walled town: ${outside.map((t) => t.id).join(",")}` };
+    }
+  }
+  // Diversion: a weaker spot for the smallest group.
+  if (groups.length >= 2) {
+    const small = groups.filter((g) => g !== lead).sort((a, b) => a.memberIds.length - b.memberIds.length)[0];
+    const decoy = outlying.filter((t) => t.guard < home.guard && reachable(small, t)).sort((a, b) => a.guard - b.guard)[0];
+    if (decoy) {
+      aim(small, decoy);
+      return { id: "diversion", reason: `${decoy.id} (guard ${decoy.guard} < ${home.guard})` };
+    }
+  }
+  return none;
+}
