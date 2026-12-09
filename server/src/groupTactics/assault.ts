@@ -19,6 +19,9 @@ import type { RaidGroup, TileCoord } from "../types.js";
 
 export const SIEGE_WALL_TILES = 12;
 export const SIEGE_MIN_WALLS = 24;
+// One night in three (James 2026-12-09), only against a building guarded less than the Town Center, and only part of
+// the raid goes: the horde keeps testing the walls.
+export const SIEGE_CHANCE = 1 / 3;
 export type AssaultPick = { id: "pitched" | "diversion" | "siege"; reason: string };
 // Every raid's pick (tests and the debug log read it).
 export const assaultLog: { tick: number; raidId: string; pick: AssaultPick }[] = [];
@@ -52,14 +55,14 @@ function aim(g: RaidGroup, t: RaidTarget) {
   g.objective = { x: t.x, y: t.y, tile: state.tiles[tileIndex(t.x, t.y)] };
 }
 
-export function pickRaidAssault(groups: RaidGroup[], clan: number, raidId: string): AssaultPick {
-  const pick = choose(groups, clan);
+export function pickRaidAssault(groups: RaidGroup[], clan: number, raidId: string, random: () => number = Math.random): AssaultPick {
+  const pick = choose(groups, clan, random);
   assaultLog.push({ tick: state.cycleTick, raidId, pick });
   if (assaultLog.length > 50) assaultLog.shift();
   return pick;
 }
 
-function choose(groups: RaidGroup[], clan: number): AssaultPick {
+function choose(groups: RaidGroup[], clan: number, random: () => number): AssaultPick {
   const none: AssaultPick = { id: "pitched", reason: "" };
   if (state.difficulty === "easy" || groups.length === 0) return none;
   const lead = groups.find((g) => g.isHorde) ?? groups[0];
@@ -70,16 +73,18 @@ function choose(groups: RaidGroup[], clan: number): AssaultPick {
   const home = targets.find((t) => t.id === "towncenter");
   const outlying = targets.filter((t) => t.id !== "towncenter");
   if (!home || outlying.length === 0) return none;
-  // Siege / starve: walls round the Town Center, buildings outside them.
-  if (wallsAround(tc) >= SIEGE_MIN_WALLS) {
-    const outside = outlying.filter((t) => wallBetween(tc, t) && reachable(lead, t)).sort((a, b) => (a.id === "farms" ? -1 : b.id === "farms" ? 1 : a.guard - b.guard));
-    if (outside.length > 0) {
-      // Each group on an outside building it can reach (a group that can reach none keeps the Town Center).
-      groups.forEach((g, i) => {
-        const t = [...outside.slice(i % outside.length), ...outside].find((o) => g === lead || reachable(g, o));
-        if (t) aim(g, t);
-      });
-      return { id: "siege", reason: `walled town: ${outside.map((t) => t.id).join(",")}` };
+  // Siege / starve: walls round the Town Center, a weakly guarded building outside them, two or more groups, and a
+  // one-in-three roll. The smaller half of the groups go for the outside buildings; the horde keeps the Town Center.
+  if (groups.length >= 2 && wallsAround(tc) >= SIEGE_MIN_WALLS) {
+    const outside = outlying.filter((t) => t.guard < home.guard && wallBetween(tc, t)).sort((a, b) => (a.id === "farms" ? -1 : b.id === "farms" ? 1 : a.guard - b.guard));
+    const raiders = groups.filter((g) => g !== lead).sort((a, b) => a.memberIds.length - b.memberIds.length).slice(0, Math.max(1, Math.floor(groups.length / 2)));
+    const plan = raiders.flatMap((g, i) => {
+      const t = [...outside.slice(i % Math.max(1, outside.length)), ...outside].find((o) => reachable(g, o));
+      return t ? [[g, t] as const] : [];
+    });
+    if (plan.length > 0 && random() < SIEGE_CHANCE) {
+      for (const [g, t] of plan) aim(g, t);
+      return { id: "siege", reason: `walled town: ${[...new Set(plan.map(([, t]) => t.id))].join(",")}` };
     }
   }
   // Diversion: a weaker spot for the smallest group.

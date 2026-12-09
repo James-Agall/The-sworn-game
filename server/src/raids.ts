@@ -34,6 +34,7 @@ import {
 } from "./mobs.js";
 import { clearMobTarget, fleeEdgePoint, isWithdrawingMob } from "./tactics.js";
 import { pickRaidAssault } from "./groupTactics/assault.js";
+import { crierAnnounce } from "./crier.js";
 import { broadcastEvent } from "./net.js";
 import { clanTownCenters, townCentersOfClan } from "./clans.js";
 import { compassDirection, type RaidWarning, type RaidWarningClearReason } from "@colony/shared/raidWarning";
@@ -386,7 +387,11 @@ export function spawnRaid(dayIndex: number, forceBlood=false) {
     }
   });
   // Battle tactics step 4: a diversion / siege picks the groups' objectives (a Blood Night keeps its own theme).
-  if (announceEdge && !event) pickRaidAssault(Array.from(raidGroups.values()).filter((g) => g.raidId === raidId), state.clan.id, raidId);
+  if (announceEdge && !event) {
+    const assault = pickRaidAssault(Array.from(raidGroups.values()).filter((g) => g.raidId === raidId), state.clan.id, raidId);
+    // A siege is warned of at dawn, the day before it bites.
+    if (assault.id === "siege") crierAnnounce(state.clan.id, "threat", "Scouts say part of the raid will bypass the walls tonight and go for what stands outside them.", { key: `siege:${raidId}` });
+  }
   if(announceEdge && event)state.progress.bloodRaid=event;
   if (announceEdge) broadcastEvent("raid", `${blood > 1 ? ("Blood Night approaches: "+event?.theme+". ") : ""}Raiders gather at the ${announceEdge} edge`);
   if (announceEdge) openRaidWarning(raidId, state.clan.id);

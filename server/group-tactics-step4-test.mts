@@ -60,9 +60,34 @@ freshWorld(false);
 freshWorld(true);
 {
   const horde = group("h", 8, true), small = group("s", 3, false);
-  const pick = pickRaidAssault([horde, small], 0, "r");
+  const pick = pickRaidAssault([horde, small], 0, "r", () => 0);
   ok(pick.id === "siege", `siege: a walled Town Center, the barn outside the walls (${pick.id} ${pick.reason})`);
-  ok([horde, small].every((g) => g.objective?.x === BX && g.objective.y === BY), "siege: no group assaults the walls: all go for the barn");
+  ok(small.objective?.x === BX && small.objective.y === BY && !horde.objective, "siege: only the smaller group bypasses the walls; the horde keeps the Town Center");
+}
+freshWorld(true);
+{
+  const horde = group("h", 8, true), small = group("s", 3, false);
+  let siege = 0;
+  for (let i = 0; i < 300; i++) { for (const g of [horde, small]) g.objective = undefined; if (pickRaidAssault([horde, small], 0, "r", () => i / 300).id === "siege") siege++; }
+  ok(siege === 100, `siege: one night in three (${siege} of 300 evenly spread rolls)`);
+}
+freshWorld(true);
+{
+  const horde = group("h", 8, true);
+  ok(pickRaidAssault([horde], 0, "r", () => 0).id !== "siege", "siege: not for a lone group (nothing left to test the walls)");
+}
+freshWorld(true);
+{
+  // A well guarded barn is not worth a siege.
+  for (const id of ["g1", "g2", "g3"]) colonists.set(id, { id, kind: "knight", x: (BX + 1) * TILE_SIZE, y: (BY + 1) * TILE_SIZE, hp: 100 } as unknown as Colonist);
+  const horde = group("h", 8, true), small = group("s", 3, false);
+  ok(pickRaidAssault([horde, small], 0, "r", () => 0).id !== "siege", "siege: not against a building guarded as well as the Town Center");
+}
+freshWorld(true);
+{
+  const a = group("a", 8, true), b = group("b", 4, false), c = group("c", 3, false), d = group("d", 2, false);
+  pickRaidAssault([a, b, c, d], 0, "r", () => 0);
+  ok([a, b, c, d].filter((g) => g.objective).length === 2 && !a.objective, "siege: with four groups, half go round the walls and the horde does not");
 }
 freshWorld(true);
 {
