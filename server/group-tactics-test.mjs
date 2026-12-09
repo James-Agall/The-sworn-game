@@ -17,7 +17,7 @@ import WebSocket from "ws";
 // (the live game and its clients) are refused.
 const PORT = Number(process.env.PORT ?? 31900);
 if ([8080, 5173, 5175].includes(PORT)) {
-  console.error(`Refusing PORT ${PORT}: this test wipes ground and kills units; run it on a private server (npm test).`);
+  console.error(`Refusing PORT ${PORT}: this test wipes ground and kills units; run it from the repo root with 'npm test -- group-tactics' (a private server).`);
   process.exit(2);
 }
 const t0 = Date.now();
@@ -135,7 +135,9 @@ for (let i = 0; i < 80 && doneAt === null; i++) {
   }
 }
 info(`A after rally: ${JSON.stringify(reg(ts, gA))}, orcs ${alive(ts, gA).map((m) => `${(m.x / TILE - A.x).toFixed(1)},${(m.y / TILE - A.y).toFixed(1)} ${m.targetType}`).join(" ")}`);
-result(doneAt !== null && gatheredD > startD + 2, `A: the orcs pulled back and gathered (${startD.toFixed(1)} -> up to ${gatheredD?.toFixed(1)} tiles from the knights; done at tick ${doneAt})`);
+// Gathered = most of them within 2.5 tiles of the point (rally.ts), so their mean distance from the knights reaches
+// the point's less that tolerance: the old fixed "+2 tiles" sat ~0.1 tile from what the rally guarantees (flaky).
+result(doneAt !== null && gatheredD > startD + 1 && gatheredD >= pointD - 2.5 - 1, `A: the orcs pulled back to the rally point and gathered (point ${pointD.toFixed(1)}; ${startD.toFixed(1)} -> up to ${gatheredD?.toFixed(1)} tiles from the knights; done at tick ${doneAt})`);
 await ff(25);
 ts = await tactics();
 result(reg(ts, gA)?.rallied === true && reg(ts, gA)?.tactic !== "rally", `A: after regrouping it picks again, not rally (${reg(ts, gA)?.tactic ?? "none: out of contact"})`);
