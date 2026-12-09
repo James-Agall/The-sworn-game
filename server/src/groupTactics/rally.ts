@@ -6,9 +6,8 @@ import { TICK_RATE, TILE_SIZE } from "@colony/shared/protocol";
 import { MORALE_WINNING_RATIO } from "../constants.js";
 import { state } from "../state.js";
 import { clearMobTarget, fleeStep, isMoraleAnchor } from "../tactics.js";
-import { isWalkableTile } from "../pathfinding.js";
 import { nearestMeleeSoldier } from "../units.js";
-import { tileOfPixel, tileToPixelCenter } from "../tiles.js";
+import { pointBehind } from "./routes.js";
 import { HOME_NEAR_TILES } from "./withdraw.js";
 import type { GroupTactic } from "./types.js";
 
@@ -28,23 +27,7 @@ export const rally: GroupTactic = {
     reg.rallied = true;
     reg.flankIds = [];
     plan.untilTick = state.cycleTick + RALLY_MAX_TICKS;
-    if (reg.raid) {
-      const dl = Math.hypot(at.cx - at.ex, at.cy - at.ey) || 1;
-      const back = RALLY_BACK_TILES * TILE_SIZE;
-      const t = tileOfPixel(at.cx + ((at.cx - at.ex) / dl) * back, at.cy + ((at.cy - at.ey) / dl) * back);
-      // The nearest walkable tile within 3 of it (else the group's own centroid).
-      let point = { x: at.cx, y: at.cy };
-      search: for (let r = 0; r <= 3; r++) {
-        for (let dy = -r; dy <= r; dy++) {
-          for (let dx = -r; dx <= r; dx++) {
-            if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !isWalkableTile(t.x + dx, t.y + dy)) continue;
-            point = tileToPixelCenter({ x: t.x + dx, y: t.y + dy });
-            break search;
-          }
-        }
-      }
-      plan.point = point;
-    } else plan.point = { x: reg.homeX, y: reg.homeY };
+    plan.point = reg.raid ? pointBehind(at.cx, at.cy, at.ex, at.ey, RALLY_BACK_TILES) : { x: reg.homeX, y: reg.homeY };
     for (const m of members) {
       if (isMoraleAnchor(m) || m.groupId !== null) continue;
       plan.ids.add(m.id);

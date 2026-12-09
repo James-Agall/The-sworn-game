@@ -213,6 +213,9 @@ export function planFriendlyGroup(id: string, all: Colonist[], morale: number, e
     size: members.length, peak: g.peak, losses: g.peak > 0 ? 1 - members.length / g.peak : 0, ratio, contact, morale, raid: false,
     night: isNightNow(), rallied: true, homeTiles: 0, difficulty: state.difficulty,
     fast: members.filter((c) => colonistRole(c) === "fast").length, enemySoldiers: enemy.length, enemyRear: enemy.filter(isRearMob).length, heldChoke: false,
+    // Step 3 fields (no friendly step 3 tactic yet).
+    ranged: members.filter((c) => !unitStats(c).melee).length, gapTiles: Math.hypot(e.x - at.x, e.y - at.y) / TILE_SIZE, closing: 0,
+    toDawn: Infinity, toDusk: Infinity, used: [],
   };
   const pick = pickTactic(v, FRIENDLY_LIBRARY as unknown as GroupTactic[], (t) => BY_ID.get(t.id)?.resolve?.(ctx));
   if (cur && cur.id === pick.id) {

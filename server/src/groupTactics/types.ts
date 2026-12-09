@@ -27,6 +27,14 @@ export interface TacticView {
   enemySoldiers: number;
   enemyRear: number;
   heldChoke: boolean;
+  // Step 3: free ranged members; the gap to the enemy (tiles, centroids) and how fast it closes (tiles/s, + = the
+  // enemy coming on); seconds to dawn (at night) / to dusk (by day); tactics already used once.
+  ranged: number;
+  gapTiles: number;
+  closing: number;
+  toDawn: number;
+  toDusk: number;
+  used: readonly GroupTacticId[];
 }
 
 // Where the group and the enemy stand (pixels): centroids from evaluateRegiment.

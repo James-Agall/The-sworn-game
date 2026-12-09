@@ -224,7 +224,7 @@ export function isWithdrawingMob(m: Mob, raidOnly = false): boolean {
   const key = regimentKey(m);
   const reg = key ? regiments.get(key) : undefined;
   const plan = reg?.plan;
-  return !!plan && plan.id === "withdraw" && plan.ids.has(m.id) && !plan.rearGuard?.has(m.id) && (!raidOnly || reg!.raid);
+  return !!plan && (plan.id === "withdraw" || (plan.id === "night_raid" && plan.mode === "leave")) && plan.ids.has(m.id) && !plan.rearGuard?.has(m.id) && (!raidOnly || reg!.raid);
 }
 
 export function clearMobTarget(m: Mob) {

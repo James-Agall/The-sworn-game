@@ -7,7 +7,8 @@ import { TICK_RATE, TILE_SIZE } from "@colony/shared/protocol";
 import { state } from "../state.js";
 import { isMoraleAnchor, tacticsEvent } from "../tactics.js";
 import { mobRole } from "../units.js";
-import { isNightNow } from "../tiles.js";
+import { dayTicksAt, isNightNow } from "../tiles.js";
+import { GAME_DAY_TICKS } from "../constants.js";
 import type { GroupPlan, GroupTacticId, Mob, RegimentState } from "../types.js";
 import { pickTactic } from "./picker.js";
 import { pitched } from "./pitched.js";
@@ -17,18 +18,31 @@ import { flank } from "./flank.js";
 import { pincer } from "./pincer.js";
 import { targetArchers } from "./targetArchers.js";
 import { holdChoke } from "./holdChoke.js";
+import { feignedRetreat } from "./feignedRetreat.js";
+import { ambush } from "./ambush.js";
+import { harass } from "./harass.js";
+import { nightRaid } from "./nightRaid.js";
 import type { BattleSense, GroupTactic, TacticView } from "./types.js";
 
-export const TACTIC_LIBRARY: readonly GroupTactic[] = [pitched, withdraw, rally, flank, pincer, targetArchers, holdChoke];
+export const TACTIC_LIBRARY: readonly GroupTactic[] = [
+  pitched, withdraw, rally, flank, pincer, targetArchers, holdChoke, feignedRetreat, ambush, harass, nightRaid,
+];
 const BY_ID = new Map<GroupTacticId, GroupTactic>(TACTIC_LIBRARY.map((t) => [t.id, t]));
 export const RE_PLAN_TICKS = 20 * TICK_RATE;
 export const RE_PLAN_LOSSES = 0.3;
 // Smaller groups (a lone wolf, a pair of bandits) just fight.
 export const TACTIC_MIN_GROUP = 3;
+const AMBUSH_WINDOW_TICKS = 4 * TICK_RATE;
 
 export function tacticView(reg: RegimentState, members: Mob[], at: BattleSense, contact: boolean): TacticView {
-  let fast = 0, enemySoldiers = 0, enemyRear = 0;
-  for (const m of members) if (m.groupId === null && !isMoraleAnchor(m) && mobRole(m) === "fast") fast++;
+  let fast = 0, ranged = 0, enemySoldiers = 0, enemyRear = 0;
+  for (const m of members) {
+    if (m.groupId !== null || isMoraleAnchor(m)) continue;
+    if (mobRole(m) === "fast") fast++;
+    if (!m.melee) ranged++;
+  }
+  const inDay = state.cycleTick % GAME_DAY_TICKS;
+  const dayLen = dayTicksAt();
   for (const u of at.units) {
     if (u.type !== "colonist") continue;
     enemySoldiers++;
@@ -50,6 +64,12 @@ export function tacticView(reg: RegimentState, members: Mob[], at: BattleSense, 
     enemySoldiers,
     enemyRear,
     heldChoke: !!reg.heldChoke,
+    ranged,
+    gapTiles: Math.hypot(at.ex - at.cx, at.ey - at.cy) / TILE_SIZE,
+    closing: reg.closing ?? 0,
+    toDawn: inDay >= dayLen ? (GAME_DAY_TICKS - inDay) / TICK_RATE : Infinity,
+    toDusk: inDay < dayLen ? (dayLen - inDay) / TICK_RATE : Infinity,
+    used: reg.usedOnce ?? [],
   };
 }
 
@@ -64,6 +84,11 @@ export function endPlan(reg: RegimentState, members: Mob[]) {
 
 // From evaluateRegiment (not routed, not sheltering).
 export function planGroupTactic(reg: RegimentState, members: Mob[], at: BattleSense, contact: boolean) {
+  // How fast the ENEMY comes on (its centroid's move toward the group, tiles per evaluation), for the ambush.
+  const prev = reg.enemyAt;
+  const gapPx = Math.hypot(at.cx - at.ex, at.cy - at.ey) || 1;
+  reg.closing = contact && prev ? ((at.ex - prev.x) * (at.cx - at.ex) + (at.ey - prev.y) * (at.cy - at.ey)) / gapPx / TILE_SIZE : 0;
+  reg.enemyAt = contact ? { x: at.ex, y: at.ey } : undefined;
   const plan = reg.plan;
   if (plan && BY_ID.get(plan.id)!.check(plan, reg, members, at) === "done") {
     tacticsEvent(reg.id, "tacticDone", plan.id);
@@ -84,8 +109,21 @@ export function planGroupTactic(reg: RegimentState, members: Mob[], at: BattleSe
   const formed = members.some((m) => m.groupId !== null);
   const trigger = !cur || members.length <= cur.startCount * (1 - RE_PLAN_LOSSES) || !!reg.leaderLost !== cur.leaderLost ||
     state.cycleTick - cur.since >= RE_PLAN_TICKS || (!!cur.formed && !formed);
-  if (!trigger) return;
-  const pick = pickTactic(tacticView(reg, members, at, contact), TACTIC_LIBRARY, (t) => t.resolve?.(reg, members, at));
+  // An ambush needs the enemy seen coming on, which the first pick cannot: in the first seconds of a pitched fight
+  // it is considered once (as soon as it is legal).
+  let view: TacticView | undefined;
+  let ambushCheck = false;
+  if (!trigger) {
+    if (cur.id !== "pitched" || state.cycleTick - cur.since >= AMBUSH_WINDOW_TICKS || reg.usedOnce?.includes("ambush")) return;
+    view = tacticView(reg, members, at, contact);
+    if (!ambush.legal(view)) return;
+    ambushCheck = true;
+  }
+  const pick = pickTactic(view ?? tacticView(reg, members, at, contact), TACTIC_LIBRARY, (t) => t.resolve?.(reg, members, at));
+  if (ambushCheck && pick.id !== "ambush") {
+    (reg.usedOnce ??= []).push("ambush");
+    return;
+  }
   if (cur && pick.id === cur.id) {
     cur.since = state.cycleTick;
     cur.startCount = members.length;

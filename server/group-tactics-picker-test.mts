@@ -7,11 +7,11 @@ import type { TacticView } from "./src/groupTactics/types.js";
 
 const view = (o: Partial<TacticView>): TacticView => ({
   size: 5, peak: 5, losses: 0, ratio: 1, contact: true, morale: 80, raid: true, night: false, rallied: false, homeTiles: 20, difficulty: "normal",
-  fast: 0, enemySoldiers: 4, enemyRear: 0, heldChoke: false, ...o,
+  fast: 0, enemySoldiers: 4, enemyRear: 0, heldChoke: false, ranged: 0, gapTiles: 3, closing: 0, toDawn: Infinity, toDusk: Infinity, used: [], ...o,
 });
 const pick = (o: Partial<TacticView>) => pickTactic(view(o), TACTIC_LIBRARY);
 
-assert.deepEqual(TACTIC_LIBRARY.map((t) => t.id), ["pitched", "withdraw", "rally", "flank", "pincer", "target_archers", "hold_choke"]);
+assert.deepEqual(TACTIC_LIBRARY.map((t) => t.id), ["pitched", "withdraw", "rally", "flank", "pincer", "target_archers", "hold_choke", "feigned_retreat", "ambush", "harass", "night_raid"]);
 assert.equal(pick({}).id, "pitched", "even fight, no losses: pitched");
 assert.deepEqual(pick({}).legal, ["pitched"]);
 assert.equal(pick({ ratio: 3, losses: 0.45 }).id, "pitched", "winning clearly: no rally despite losses");
@@ -54,7 +54,9 @@ assert.equal(pick({ ratio: 1.2 }).id, "pitched", "not outnumbered: no choke");
 assert.equal(pick({ ratio: 0.2, losses: 0.5, size: 4 }).id, "withdraw", "losing badly: withdraw beats the choke");
 // A tactic whose world check fails is passed over for the next best.
 const noRoute = pickTactic(view({ size: 12 }), TACTIC_LIBRARY, (t) => (t.id === "pincer" || t.id === "flank" ? null : {}));
-assert.equal(noRoute.id, "pitched", "no route for the wings or a flank: pitched");
+// Step 3: an even fight with no way round: the feigned retreat (once), then pitched.
+assert.equal(noRoute.id, "feigned_retreat", "no route for the wings or a flank: a feigned retreat");
+assert.equal(pickTactic(view({ size: 12, used: ["feigned_retreat"] }), TACTIC_LIBRARY, (t) => (t.id === "pincer" || t.id === "flank" ? null : {})).id, "pitched", "...and after it: pitched");
 const flankOnly = pickTactic(view({ size: 12 }), TACTIC_LIBRARY, (t) => (t.id === "pincer" ? null : { ok: true }));
 assert.deepEqual([flankOnly.id, flankOnly.params], ["flank", { ok: true }], "pincer blocked: flank, with its parameters");
 console.log("PASS step 2: flank, pincer, target the archers, hold the choke");

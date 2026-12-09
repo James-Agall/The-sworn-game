@@ -1,8 +1,9 @@
 // Route helpers for the manoeuvre tactics (flank, pincer, target the archers, hold the choke): the enemy line's frame
 // and a BOUNDED path check. Only run when a tactic is picked or a flank is sent, never per tick: each leg is a
 // tile search confined to a box round its two ends (ROUTE_BOX_MARGIN_TILES), so it cannot flood the map.
+import { TILE_SIZE } from "@colony/shared/protocol";
 import { findPath, isWalkableTile } from "../pathfinding.js";
-import { tileOfPixel } from "../tiles.js";
+import { tileOfPixel, tileToPixelCenter } from "../tiles.js";
 import type { EnemyUnit } from "../types.js";
 
 export const ROUTE_BOX_MARGIN_TILES = 6;
@@ -78,3 +79,37 @@ export function routeOpen(from: P, waypoints: readonly P[], soldiers: readonly P
   return true;
 }
 
+
+// The walkable tile nearest (within `search` tiles of) `tiles` tiles back from (cx, cy), away from (ex, ey); else
+// the group's own centre. Rally points, a feigned retreat's trap, a band waiting for dark.
+export function pointBehind(cx: number, cy: number, ex: number, ey: number, tiles: number, search = 3): P {
+  const dl = Math.hypot(cx - ex, cy - ey) || 1;
+  const back = tiles * TILE_SIZE;
+  const t = tileOfPixel(cx + ((cx - ex) / dl) * back, cy + ((cy - ey) / dl) * back);
+  for (let r = 0; r <= search; r++) {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !isWalkableTile(t.x + dx, t.y + dy)) continue;
+        return tileToPixelCenter({ x: t.x + dx, y: t.y + dy });
+      }
+    }
+  }
+  return { x: cx, y: cy };
+}
+
+// One walkable tile each round `at` (nearest first, every tile once), for members holding a spot together.
+export function spreadPosts(at: P, ids: readonly string[], maxRing = 4): Map<string, P> {
+  const out = new Map<string, P>();
+  const c = tileOfPixel(at.x, at.y);
+  let i = 0;
+  for (let r = 0; r <= maxRing && i < ids.length; r++) {
+    for (let dy = -r; dy <= r && i < ids.length; dy++) {
+      for (let dx = -r; dx <= r && i < ids.length; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !isWalkableTile(c.x + dx, c.y + dy)) continue;
+        out.set(ids[i++], tileToPixelCenter({ x: c.x + dx, y: c.y + dy }));
+      }
+    }
+  }
+  for (; i < ids.length; i++) out.set(ids[i], at);
+  return out;
+}
