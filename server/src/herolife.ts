@@ -1,6 +1,7 @@
 import {partyActors,partyActor,partyTalk,partyFacts,partyHistoryFacts,openPartyTalk} from './partyLife.js';
-import { awaitingWord, converse, endThread } from "./conversation.js";
+import { awaitingWord, converse, endThread, peopleNames, understand } from "./conversation.js";
 import { speak as speakLine } from "./llm/speak.js";
+import { revoice } from "./llm/revoice.js";
 import {holdConversation,releaseConversation,touchConversation,conversationActive} from './conversationHold.js';
 import {phraseNarration,type Narration} from './llm/narration.js';
 import {ConversationLimit} from './llm/limits.js';
@@ -631,12 +632,14 @@ function renderTalk(p: Player, t: Talk, nodeId: string, prefix = "") {
 // A turn of conversation with one of your own villagers (server/src/conversation.ts): code picks what is said and
 // writes it; with the model on the model speaks the reply in character from true facts (llm/speak.ts), and the written
 // line stands if that fails the check. With the model on, typed talk leads: no menu of replies unless one is needed.
+// SWORN_LLM_SPEAK=0 goes back to the earlier way: the written line re-voiced, free chat streamed (llm/converse.ts).
+const speakOff = () => process.env.SWORN_LLM_SPEAK === "0";
 const ownVillager = (p: Player, c: Colonist | undefined): c is Colonist => !!c?.person?.village && (c.clan ?? 0) === (p.clan ?? 0);
 function speak(p: Player, t: Talk, c: Colonist, said: string) {
   const r = converse(c, p, said);
   kindTalk(p, c);
   sendJournal(p);
-  const more: ChoiceRt[] = (llm.getMode() === "talk" && !awaitingWord(c, p) ? [] : r.suggest).map((x) => ({ label: `"${x}"`, action: "village", arg: `say:${x}` }));
+  const more: ChoiceRt[] = (llm.getMode() === "talk" && !speakOff() && !awaitingWord(c, p) ? [] : r.suggest).map((x) => ({ label: `"${x}"`, action: "village", arg: `say:${x}` }));
   const show = (line: string) => {
     remember(c, p, r.move, line, said);
     if (t.chat) t.chat.reply = line.slice(0, 400);
@@ -648,7 +651,7 @@ function speak(p: Player, t: Talk, c: Colonist, said: string) {
   if (llm.getMode() !== "talk") return show(r.line);
   const speaker = c.id, revision = t.llmRevision = (t.llmRevision ?? 0) + 1;
   t.typedPending = true;
-  void speakLine(c, p, said, r, llm).then(({ line }) => {
+  void (speakOff() ? revoice(c, said, r.line, r.move, llm, !!r.loreId) : speakLine(c, p, said, r, llm).then((x) => x.line)).then((line) => {
     if (talkReplyLive(p, t, revision) && t.colonistId === speaker) withClan(clanOf(p), () => show(line));
   }).catch(() => typedTalkFailed(p));
 }
@@ -781,7 +784,7 @@ export async function handleTypedTalk(p:Player,value:unknown){
  // NPC talk v2: clear-cut effect intents are decided in code (llm/intents.ts) and keep their code-owned paths; every
  // other message gets a reply streamed from the model.
  const question=value.trim(),effect=effectIntent(question),seq=t.typedSeq=(t.typedSeq??0)+1;
- if(!effect&&!t.partyId&&'person' in speaker&&ownVillager(p,speaker))return withClan(clanOf(p),()=>speak(p,t,speaker,question));
+ if(!effect&&!t.partyId&&'person' in speaker&&ownVillager(p,speaker)&&!(speakOff()&&llm.getMode()==='talk'&&understand(question,{names:peopleNames(speaker)})==='other'&&!awaitingWord(speaker,p)))return withClan(clanOf(p),()=>speak(p,t,speaker,question));
  if(!effect){void streamTyped(p,t,speaker,question,revision,seq).catch(()=>typedTalkFailed(p));return;}
  const intent=effect;
  return withClan(clanOf(p),()=>{

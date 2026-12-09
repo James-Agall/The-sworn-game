@@ -6,7 +6,8 @@ const stub=createServer(async(req,res)=>{calls++;let raw='';for await(const x of
  const value=b.format?.properties?.selfClaims?{selfClaims:extra.selfClaims??[],heroFacts:extra.heroFacts??[]}:b.format?.properties?.intent?{intent}:b.format?.properties?.act?{act:'small_talk',line:'Good day.'}:{line:'Good day.'};res.end(JSON.stringify(req.url==='/api/chat'?{message:{content:valid?JSON.stringify(value):'bad JSON'}}:{done:true}));});
 await new Promise(r=>stub.listen(0,'127.0.0.1',r));const stubPort=stub.address().port;
 const saves=mkdtempSync(path.join(tmpdir(),'sworn-llm-test-'));let log='';
-const proc=spawn(process.execPath,['--import','tsx','src/index.ts'],{cwd:import.meta.dirname,env:{...process.env,PORT:String(port),COLONY_SAVE_DIR:saves,COLONY_TEST_HOOKS:'1',COLONY_WORLD_SIZE:'80',COLONY_WORLD_SEED:'13',SWORN_LLM_MODE:'off',SWORN_LLM_URL:'http://127.0.0.1:'+stubPort},stdio:['pipe','pipe','pipe'],detached:true});for(const out of[proc.stdout,proc.stderr])out.on('data',x=>log+=x);
+// SWORN_LLM_SPEAK=0: the typed-talk checks below cover the streamed free chat (companions, and the fallback switch); speak-test.mts covers the speaking step.
+const proc=spawn(process.execPath,['--import','tsx','src/index.ts'],{cwd:import.meta.dirname,env:{...process.env,PORT:String(port),COLONY_SAVE_DIR:saves,COLONY_TEST_HOOKS:'1',COLONY_WORLD_SIZE:'80',COLONY_WORLD_SEED:'13',SWORN_LLM_MODE:'off',SWORN_LLM_SPEAK:'0',SWORN_LLM_URL:'http://127.0.0.1:'+stubPort},stdio:['pipe','pipe','pipe'],detached:true});for(const out of[proc.stdout,proc.stderr])out.on('data',x=>log+=x);
 let ws;const messages=[];let welcome,snap;let benchmark;
 const wait=async(pred,ms=10000)=>{const end=Date.now()+ms;while(!pred()){if(Date.now()>end)throw Error('Timed out: '+pred+'\n'+log.slice(-2000));await sleep(10);}return pred();};
 try{

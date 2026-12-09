@@ -122,7 +122,7 @@ export function namesIn(s: string): string[] {
   return [...s.matchAll(/\b[A-Z][a-z]+(?:\s[A-Z][a-z]+)*/g)].filter((m) => {
     const before = s.slice(0, m.index).trimEnd();
     return (before && !/[.!?:"“]$/.test(before)) || people.has(m[0].split(" ")[0]) || /\b(?:Camp|Fort|Hold|Abbey|Saint)\b/.test(m[0]);
-  }).map((m) => m[0]);
+  }).map((m) => m[0]).filter((n) => !/^(?:Kingdom|Church|Crown|King|Duke|Duchy|Crusade|Saints?)$/.test(n));
 }
 
 const schema = { type: "object", properties: { line: { type: "string" } }, required: ["line"], additionalProperties: false };
