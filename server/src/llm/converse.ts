@@ -64,15 +64,16 @@ export const REPLY_OPTIONS={timeoutMs:10000,numPredict:120,temperature:.6};
 // Free chat made up relatives ("Mabel's my sister-in-law", "my oldest son's in the church") and things seen or done
 // ("I heard the wind howling near the north pasture last night"). A relative must be in the speaker's own family facts
 // or the hero's words; a witness or crime word must be somewhere in what the speaker knows.
-const KIN=/\b(?:husband|wife|sons?|daughters?|child(?:ren)?|kids?|mother|father|parents?|brothers?|sisters?|siblings?|widow(?:er)?|grand\w+|cousins?|aunts?|uncles?|nephews?|nieces?|in-laws?|married|wed)\b/gi;
-const WITNESS=/\b(?:heard|saw|seen|stole|stolen|steal|thief|killed|died|dead|murder\w*|attacked|burn(?:ed|t)|fought|yesterday|last night|last week|rumou?rs?)\b/gi;
-const missing=(line:string,re:RegExp,known:string)=>{const k=known.toLowerCase();return (line.match(re)??[]).some(w=>!new RegExp(`\\b${w.toLowerCase()}\\b`).test(k));};
+export const KIN=/\b(?:husband|wife|sons?|daughters?|child(?:ren)?|kids?|mother|father|parents?|brothers?|sisters?|siblings?|widow(?:er)?|grand\w+|cousins?|aunts?|uncles?|nephews?|nieces?|in-laws?|married|wed)\b/gi;
+export const WITNESS=/\b(?:heard|saw|seen|stole|stolen|steal|thief|killed|died|dead|murder\w*|attacked|burn(?:ed|t)|fought|yesterday|last night|last week|rumou?rs?)\b/gi;
+// "I have not heard of it", "no children" and "nobody saw" claim nothing.
+export const unclaimed=(line:string)=>line.replace(/\b(?:no|not|never|nobody|no one|nothing|haven['’]?t|hasn['’]?t|didn['’]?t|nor)\b[^.!?,;]{0,24}/gi,'');
+export const missing=(line:string,re:RegExp,known:string)=>{const k=known.toLowerCase();return (line.match(re)??[]).some(w=>!new RegExp(`\\b${w.toLowerCase()}\\b`).test(k));};
 export function invents(line:string,k:Knowledge,heroSays:string,known=knownText(k,heroSays)):boolean{
  // Villagers have no recorded sex, so "husband", "son" or "sister" can never be checked: only the plain words are.
  let family=[...k.facts.filter(f=>/^Your family:|sweetheart|no family/i.test(f)),...k.selfClaims,...k.heroFacts,...k.recent.map(x=>x.hero),heroSays].join(' ');
  for(const [rel,also] of [['spouse','married wed'],['partner','partner'],['child','children kids kid'],['parent','parents'],['sibling','siblings']])if(new RegExp(`is your ${rel}\\b`).test(family))family+=' '+also;
- // "I have not heard of it", "no children" and "nobody saw" claim nothing.
- const claimed=line.replace(/\b(?:no|not|never|nobody|no one|nothing|haven['’]?t|hasn['’]?t|didn['’]?t|nor)\b[^.!?,;]{0,24}/gi,'');
+ const claimed=unclaimed(line);
  return missing(claimed,KIN,family)||missing(claimed,WITNESS,known);
 }
 export async function streamReply(k:Knowledge,heroSays:string,plan:ReplyPlan,onPartial:(spoken:string)=>void,client:LlmClient=llm):Promise<StreamedReply|null>{

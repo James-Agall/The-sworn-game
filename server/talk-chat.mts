@@ -1,5 +1,5 @@
 // Talk to the made-up village in a terminal, no game needed. Same steps as the game's typed talk
-// (conversation.ts decides and writes; with the model on, revoice.ts may reword).
+// (conversation.ts decides and writes; with the model on, llm/speak.ts speaks the reply in character from true facts).
 //   from server/:   node --import tsx talk-chat.mts [Edda|Bram|Oswin|Mabel|Tom|Hew] [off|talk]
 // "off" (default) = the game's own lines only. "talk" = also asks local Ollama (start `ollama serve` first).
 // Type "/who Mabel" to switch person, "/people" to list them, "/quit" to leave.
@@ -9,8 +9,8 @@ import { instructionAttempt } from "./src/llm/acts.js";
 import { effectIntent } from "./src/llm/intents.js";
 import { rememberTalk } from "./src/llm/facts.js";
 import { stanceLine } from "./src/llm/stance.js";
-import { converse } from "./src/conversation.js";
-import { revoiceDetail } from "./src/llm/revoice.js";
+import { awaitingWord, converse } from "./src/conversation.js";
+import { speak } from "./src/llm/speak.js";
 import type { TalkIntentId } from "@colony/shared/llmTalk";
 import { hero, makeVillage } from "./talk-multi-lib.mjs";
 
@@ -37,16 +37,16 @@ async function turn(said: string): Promise<boolean> {
     return true;
   }
   const r = converse(who, hero, said);
-  const d = await revoiceDetail(who, said, r.line, r.move, client, !!r.loreId);
+  const d = await speak(who, hero, said, r, client);
   console.log(`${who.person!.name}: ${d.line}`);
-  console.log(`   [${r.move}${d.line !== r.line ? ", reworded by the model" : ""}${d.fault ? `, model not used: ${d.fault}` : ""}]`);
-  if (r.suggest.length) console.log(`   You could say: ${r.suggest.map((s) => `"${s}"`).join("  ")}`);
+  console.log(`   [${r.move}${d.line !== r.line ? `, spoken by the model in ${d.ms} ms` : ""}${d.fault ? `, model not used (${d.fault}): ${d.model ?? ""}` : ""}]`);
+  if (r.suggest.length && (mode === "off" || awaitingWord(who, hero))) console.log(`   You could say: ${r.suggest.map((s) => `"${s}"`).join("  ")}`);
   rememberTalk(who, hero, r.move, said, d.line, {});
   return true;
 }
 
 console.log(`Talking to ${who.person!.name}. Model: ${mode}. People: ${people}.\n"/who <name>" switches, "/people" lists, "/quit" leaves.`);
-if (mode === "talk") console.log("(The first reply can be slow while the model loads.)");
+if (mode === "talk") { console.log("(Loading the model...)"); await client.preload(); }
 prompt();
 for await (const line of createInterface({ input: process.stdin })) {
   const said = line.trim();

@@ -62,7 +62,7 @@ const SUBJECT = new Set(["i", "you", "we", "they", "he", "she"]), OBJECT = new S
 // The subject is found looking back past "should", "do", "still"...: "I fear" must not become "you should fear".
 const LEADS = new Set(["should", "would", "will", "shall", "must", "can", "could", "may", "might", "do", "did", "does", "still", "really", "always", "truly", "only", "just", "also", "ll", "d", "ve", "m"]);
 const subjectOf = (xs: string[], i: number) => { for (let j = i - 1; j >= Math.max(0, i - 4); j--) if (!LEADS.has(xs[j])) return SUBJECT.has(xs[j]) ? xs[j] : undefined; return undefined; };
-function swapped(source: string, out: string): boolean {
+export function swapped(source: string, out: string): boolean {
   const a = source.toLowerCase().match(/[a-z]+/g) ?? [], b = out.toLowerCase().match(/[a-z]+/g) ?? [];
   for (const [i, w] of a.entries()) {
     if (w.length < 3 || SUBJECT.has(w) || OBJECT.has(w) || LEADS.has(w)) continue;
