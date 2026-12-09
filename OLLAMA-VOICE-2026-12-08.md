@@ -80,6 +80,60 @@ Honest misses from the same run:
 - "I'm glad you helped him out" is an embellishment. The hero lent *Edda* a hand.
 - "How is Bram?" was refused because the model invented "just got his boots fixed". The written line was said instead.
 
+### Second round (owner's talk with Edda)
+
+Fixes for what the owner saw:
+- **Stew in every reply:** food, pastimes, hopes and fears are now given only for questions about them, and refused
+  when dragged in.
+- **"Who are you" nonsense:** it is now its own move: name, work and spouse.
+- **Hostility from a warm Edda:** every request now carries a Tone line (warm / neutral / cold) taken from the opinion.
+  Turning the hero away or being coy is refused unless the Tone is cold.
+- **"A story for another day":** parents and plans for children not on record are now said plainly.
+- **Meta questions:** "my model", "are you an AI" and the like get a short in-world deflection.
+- **"sure" fell to a dead end:** a bare yes now takes up the news.
+- **Offers to "tell you more":** these and "I've been waiting for you to ask" are refused.
+- **Lore pasted twice:** lore now gives two sentences, "Not me, never." for "have you met", and only a reminder the
+  second time. "The king" finds King Aldwin, not the kingdom.
+- **Repeats:** a reply refused only for repeat, tone, filler or tastes is asked for once more. The content checks
+  are not loosened.
+
+Same Edda talks (the owner's questions, warm, flirty), qwen3:4b, 2 runs, 38 turns:
+
+|                                                  | before | after |
+|--------------------------------------------------|-------:|------:|
+| replies spoken by the model                      | 24     | 32    |
+| tastes mentioned when not asked                  | 3      | 0     |
+| hostile, coy or "tell you more" lines            | 1      | 0     |
+| median latency                                   | 2.1 s  | 1.9 s |
+
+Before → after, from one run:
+
+    who are you            I'm Edda, the farmer who's got Bram as my spouse. You're a good friend, so I'll tell you everything.
+                        →  I'm Edda. I work the fields with Bram, and we've got a good life here.
+    who were your parents  My parents? I don't know who they are. I was raised by Bram and me.
+                        →  My parents? They're not here, and I don't talk about them much. I'm with Bram, and that's where I'm at.
+    why are you not using my model
+                           Every settlement of any size has a warded boundary stone. It is the plain reason demons ...
+                        →  I don't follow your model—this is talk from somewhere far off.
+    have you ever met the king
+                           This is the Kingdom of Ashwick: farms, minor lords in small keeps, ...
+                        →  Not me, never. King Aldwin the Second sits the throne, far away—ordinary folk know him by his laws, his coin, and his taxes, not his face.
+    whats the kings name   I don't know the king's name—this is the Kingdom of Ashwick, and we don't have one.
+                        →  King Aldwin the Second—there's the name, and he sits the throne far away.
+    sure                   I could not tell you. But there is news here, if you want it.
+                        →  Sure? Well, the wolves took two sheep last night, and I heard Blackthorn Camp is south of here.
+
+On the whole scripted set (all 10 talks, 2 runs, qwen3:4b), the model's reply was used for 85 of 118 turns (72 %),
+with a median of 1.7 s. Before this round it was 90 of 147 (61 %, 9 talks, 3 runs), with a median of 2.1 s. Rude
+Hew now answers flatly instead of listing his hobbies ("Get lost." → "I'll take my leave.").
+
+Still weak:
+- **One invention got through:** after "sure", Edda said Blackthorn Camp "took two sheep last night". That joins
+  the bandits to the wolves' raid.
+- Small embellishments still get through, e.g. "I've been keeping the garden tidy all day" (flirty).
+- Meta deflections can echo the hero's words ("I don't follow your model").
+- The guard treats a capitalised contraction starting a sentence ("Haven't …") as a name and refuses the line.
+
 **Try it:** start `ollama serve`, then from `server/` run `node --import tsx talk-chat.mts Edda talk`.
 - Each turn has a tag showing whether the model spoke the reply, or why its version was refused.
 - `/who Mabel` switches person.
