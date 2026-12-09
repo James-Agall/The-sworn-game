@@ -48,6 +48,7 @@ import { broadcastEvent } from "./net.js";
 import { endPlan, planGroupTactic, stepGroupTactic } from "./groupTactics/index.js";
 import { centroid, lineFrame, routeOpen, walkableAt } from "./groupTactics/routes.js";
 import { clearFriendlyTactics, planFriendlyGroup, pruneFriendlyGroups } from "./groupTactics/friendly.js";
+import { resetTells } from "./groupTactics/modelPick.js";
 
 export function regimentKey(m: Mob): string | null {
   return m.groupId ?? m.regimentId ?? m.siteId ?? null;
@@ -514,8 +515,15 @@ export function evaluateRegiment(reg: RegimentState, members: Mob[]) {
   // today's fight, which flanks whenever it can; the "flank" tactic is that, picked on purpose.
   if (reg.routed || reg.sheltering) endPlan(reg, members);
   else {
-    planGroupTactic(reg, members, { cx, cy, ex, ey, units: enemy.units }, contact);
-    if (contact && (!reg.plan || reg.plan.id === "pitched" || reg.plan.id === "flank")) tryFlank(reg, members, enemy.units, cx, cy);
+    // The route / choke checks are the mobs': the colony's gates are shut to them (hostileMover).
+    const prevMover = state.hostileMover;
+    state.hostileMover = true;
+    try {
+      planGroupTactic(reg, members, { cx, cy, ex, ey, units: enemy.units }, contact);
+      if (contact && (!reg.plan || reg.plan.id === "pitched" || reg.plan.id === "flank")) tryFlank(reg, members, enemy.units, cx, cy);
+    } finally {
+      state.hostileMover = prevMover;
+    }
   }
 }
 
@@ -561,6 +569,7 @@ export function isRoutedUnit(id: string): boolean {
 
 export function clearPlayerMorale() {
   clearFriendlyTactics();
+  resetTells();
   playerMorale.clear();
   moraleRegimentOfUnit.clear();
   routedUnits.clear();

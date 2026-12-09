@@ -20,7 +20,7 @@ import WebSocket from "ws";
 // (the live game and its clients) are refused.
 const PORT = Number(process.env.PORT ?? 31900);
 if ([8080, 5173, 5175].includes(PORT)) {
-  console.error(`Refusing PORT ${PORT}: this test wipes ground and kills units; run it on a private server (npm test).`);
+  console.error(`Refusing PORT ${PORT}: this test wipes ground and kills units; run it from the repo root with 'npm test -- group-tactics' (a private server).`);
   process.exit(2);
 }
 const ONLY = new Set((process.env.ONLY ?? "FC,FA,FW,FG").split(","));

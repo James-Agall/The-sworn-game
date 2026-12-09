@@ -46,17 +46,39 @@ function wallBetween(a: TileCoord, b: TileCoord): boolean {
   return false;
 }
 const homeOf = (g: RaidGroup) => g.homes.values().next().value as TileCoord | undefined;
+// Bounded: the search stays in the box round the two ends (REACH_BOX_TILES margin), each (home, target) once per pick.
+const REACH_BOX_TILES = 24;
+const reachCache = new Map<string, boolean>();
 function reachable(g: RaidGroup, t: RaidTarget): boolean {
   const from = homeOf(g);
   const beside = findAdjacentWalkable(t.x, t.y);
-  return !!from && !!beside && !!findPath(from, beside);
+  if (!from || !beside) return false;
+  const key = `${from.x},${from.y}>${beside.x},${beside.y}`;
+  let ok = reachCache.get(key);
+  if (ok === undefined) {
+    const x0 = Math.min(from.x, beside.x) - REACH_BOX_TILES, x1 = Math.max(from.x, beside.x) + REACH_BOX_TILES;
+    const y0 = Math.min(from.y, beside.y) - REACH_BOX_TILES, y1 = Math.max(from.y, beside.y) + REACH_BOX_TILES;
+    ok = !!findPath(from, beside, (x, y) => x < x0 || x > x1 || y < y0 || y > y1);
+    reachCache.set(key, ok);
+  }
+  return ok;
 }
 function aim(g: RaidGroup, t: RaidTarget) {
   g.objective = { x: t.x, y: t.y, tile: state.tiles[tileIndex(t.x, t.y)] };
 }
 
 export function pickRaidAssault(groups: RaidGroup[], clan: number, raidId: string, random: () => number = Math.random): AssaultPick {
-  const pick = choose(groups, clan, random);
+  // Raiders' routes: the colony's gates are shut to them (hostileMover).
+  const prevMover = state.hostileMover;
+  state.hostileMover = true;
+  reachCache.clear();
+  let pick: AssaultPick;
+  try {
+    pick = choose(groups, clan, random);
+  } finally {
+    state.hostileMover = prevMover;
+    reachCache.clear();
+  }
   assaultLog.push({ tick: state.cycleTick, raidId, pick });
   if (assaultLog.length > 50) assaultLog.shift();
   return pick;

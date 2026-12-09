@@ -105,7 +105,8 @@ export function findChoke(g: TileCoord, e: TileCoord, radius = CHOKE_SEARCH_TILE
 }
 
 // Posts: melee on the narrows and the tile in front of it first, ranged behind; every corridor tile once.
-export function chokePosts(c: Choke, members: readonly { id: string; melee: boolean }[]): Map<string, { x: number; y: number }> {
+// ownSide (friendly groups): nobody past the narrows on the enemy's side.
+export function chokePosts(c: Choke, members: readonly { id: string; melee: boolean }[], ownSide = false): Map<string, { x: number; y: number }> {
   const posts = new Map<string, { x: number; y: number }>();
   const used = new Set<number>();
   const tilesAt = (k: number) => {
@@ -126,8 +127,8 @@ export function chokePosts(c: Choke, members: readonly { id: string; melee: bool
       return;
     }
   };
-  for (const m of members) if (m.melee) take(m, [0, 1, -1, 2, -2]);
-  for (const m of members) if (!m.melee) take(m, [-2, -3, -4, -1, -5]);
+  for (const m of members) if (m.melee) take(m, ownSide ? [0, -1, -2, -3] : [0, 1, -1, 2, -2]);
+  for (const m of members) if (!m.melee) take(m, ownSide ? [-2, -3, -4, -1, -5, -6] : [-2, -3, -4, -1, -5]);
   return posts;
 }
 

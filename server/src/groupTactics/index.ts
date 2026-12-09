@@ -131,7 +131,13 @@ export function planGroupTactic(reg: RegimentState, members: Mob[], at: BattleSe
   const model = takeModelChoice(reg);
   const pick = pickTactic(view, TACTIC_LIBRARY, resolve, model?.id);
   // Step 6: a code pick on hard with the model on: the model may choose otherwise (applied at a later evaluation).
-  if (!model && !ambushCheck && modelOn()) void askModel(reg, view, possibleTactics(pick.legal, BY_ID, resolve), pick.id);
+  if (!model && !ambushCheck && modelOn(reg)) {
+    // Listing the possible tactics must not start a flank back-off (flankRouteCached) as a side effect.
+    const failUntil = reg.flankFailUntil;
+    const possible = possibleTactics(pick.legal, BY_ID, resolve);
+    reg.flankFailUntil = failUntil;
+    void askModel(reg, view, possible, pick.id);
+  }
   if (ambushCheck && pick.id !== "ambush") {
     (reg.usedOnce ??= []).push("ambush");
     return;

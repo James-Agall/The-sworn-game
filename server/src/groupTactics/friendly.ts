@@ -18,6 +18,7 @@ import { colonists, commandedTargets, mobs, orderGroupOfUnit, routedUnits, state
 import { inBounds, isNightNow, tileIndex, tileOfPixel, tileToPixelCenter } from "../tiles.js";
 import { isWallTile } from "../combat.js";
 import { clanById } from "../clans.js";
+import { isWithdrawingMob } from "../tactics.js";
 import { colonistRole, isRearMob, unitStats } from "../units.js";
 import type { Colonist, GroupTacticId, Mob } from "../types.js";
 import { pickTactic } from "./picker.js";
@@ -47,7 +48,9 @@ export function clearFriendlyTactics() {
 }
 
 export function isPlayerDirected(c: Colonist): boolean {
-  return orderGroupOfUnit.has(c.id) || commandedTargets.has(c.id) || routedUnits.has(c.id) || !!c.follow || !!c.adventureOwner || inTaskForce(c);
+  return orderGroupOfUnit.has(c.id) || commandedTargets.has(c.id) || routedUnits.has(c.id) || !!c.follow || !!c.adventureOwner || inTaskForce(c) ||
+    // A player-set defensive stance: the unit holds where the player put it.
+    c.stance === "defensive";
 }
 // A unit the player put in a task force (assignTaskForce) is the player's to command. Its OWN clan's task forces
 // (state.taskForces is the active clan's, whichever that is when this runs).
@@ -94,13 +97,22 @@ export function tacticPostOf(c: Colonist): FriendlyPost | undefined {
   return p;
 }
 
+// A new or dropped temporary post: the unit plans its way afresh (not along the old route).
 function setPost(c: Colonist, group: string, at: { x: number; y: number }) {
   posts.set(c.id, { x: at.x, y: at.y, realX: c.rallyX, realY: c.rallyY, group });
+  c.path = [];
+}
+function dropPost(c: Colonist) {
+  if (posts.delete(c.id)) c.path = [];
 }
 
 function endPlan(g: FriendlyGroup) {
   g.plan = undefined;
-  for (const [id, p] of posts) if (p.group === g.id) posts.delete(id);
+  for (const [id, p] of posts) if (p.group === g.id) {
+    posts.delete(id);
+    const c = colonists.get(id);
+    if (c) c.path = [];
+  }
 }
 
 function event(group: string, type: string, detail?: string) {
@@ -127,7 +139,7 @@ const friendlyChoke = {
   },
   start(g: FriendlyGroup, ctx: Ctx, params: unknown) {
     const free = ctx.members.filter((c) => !postedAtWall(c));
-    const at = chokePosts(params as Parameters<typeof chokePosts>[0], free.map((c) => ({ id: c.id, melee: unitStats(c).melee })));
+    const at = chokePosts(params as Parameters<typeof chokePosts>[0], free.map((c) => ({ id: c.id, melee: unitStats(c).melee })), true);
     for (const c of ctx.members) {
       const p = at.get(c.id);
       // Every post on the unit's own side of any wall (none beyond a wall or gate from its real post).
@@ -159,7 +171,8 @@ const friendlyArchers = {
 
 // Enemy archers / casters within reach of the group's own posts.
 function huntable(ctx: Ctx): Mob[] {
-  return ctx.enemy.filter((m) => isRearMob(m) && Math.hypot(m.x - ctx.postAt.x, m.y - ctx.postAt.y) <= FRIENDLY_REACH_TILES * TILE_SIZE);
+  return ctx.enemy.filter((m) => isRearMob(m) && m.tactic !== "rout" && m.tactic !== "leave" && !isWithdrawingMob(m) &&
+    Math.hypot(m.x - ctx.postAt.x, m.y - ctx.postAt.y) <= FRIENDLY_REACH_TILES * TILE_SIZE);
 }
 
 // Each rider still in the plan goes for the nearest huntable archer (its post follows it); none left: home.
@@ -169,14 +182,20 @@ function assignRiders(g: FriendlyGroup, ctx: Ctx): number {
   for (const c of ctx.members) {
     if (!g.plan?.runners?.has(c.id)) continue;
     if (targets.length === 0) {
-      posts.delete(c.id);
+      dropPost(c);
       continue;
     }
+    // Never beyond a wall from its own post.
+    const mine = targets.filter((m) => !wallBetween({ x: c.rallyX, y: c.rallyY }, m));
+    if (mine.length === 0) {
+      dropPost(c);
+      continue;
+    }
+    // Only its post moves onto the archer: who it actually fights is the unit's own choice (pickGuardTarget rules).
     const cur = c.targetMobId ? mobs.get(c.targetMobId) : undefined;
-    const t = cur && targets.includes(cur) ? cur : targets.reduce((b, m) => (Math.hypot(m.x - c.x, m.y - c.y) < Math.hypot(b.x - c.x, b.y - c.y) ? m : b));
-    c.targetMobId = t.id;
-    c.repathCooldown = 0;
+    const t = cur && mine.includes(cur) ? cur : mine.reduce((b, m) => (Math.hypot(m.x - c.x, m.y - c.y) < Math.hypot(b.x - c.x, b.y - c.y) ? m : b));
     const real = posts.get(c.id);
+    if (!real) c.path = [];
     posts.set(c.id, { x: t.x, y: t.y, realX: real?.realX ?? c.rallyX, realY: real?.realY ?? c.rallyY, group: g.id });
     n++;
   }
@@ -214,7 +233,8 @@ export function planFriendlyGroup(id: string, all: Colonist[], morale: number, e
   if (cur && members.length > cur.startCount * (1 - RE_PLAN_LOSSES) && state.cycleTick - cur.since < RE_PLAN_TICKS) return;
   const v: TacticView = {
     size: members.length, peak: g.peak, losses: g.peak > 0 ? 1 - members.length / g.peak : 0, ratio, contact, morale, raid: false,
-    night: isNightNow(), rallied: true, homeTiles: 0, difficulty: state.difficulty,
+    // "normal": the easy-difficulty lean to pitched is for the enemy, not the player's own soldiers.
+    night: isNightNow(), rallied: true, homeTiles: 0, difficulty: "normal",
     fast: members.filter((c) => colonistRole(c) === "fast").length, enemySoldiers: enemy.length, enemyRear: enemy.filter(isRearMob).length, heldChoke: false,
     // Step 3 fields (no friendly step 3 tactic yet).
     ranged: members.filter((c) => !unitStats(c).melee).length, gapTiles: Math.hypot(e.x - at.x, e.y - at.y) / TILE_SIZE, closing: 0,

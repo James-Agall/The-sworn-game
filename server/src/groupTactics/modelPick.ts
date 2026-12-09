@@ -56,12 +56,20 @@ export function takeModelChoice(reg: RegimentState): { id: GroupTacticId; reason
   answers.delete(reg.id);
   return state.cycleTick <= a.until ? a : undefined;
 }
+// A fresh answer waits (an expired one is dropped: it neither re-picks nor asks again).
 export function hasModelChoice(reg: RegimentState): boolean {
+  const a = answers.get(reg.id);
+  if (a && state.cycleTick > a.until) answers.delete(reg.id);
   return answers.has(reg.id);
 }
 
-export function modelOn(): boolean {
-  return state.difficulty === "hard" && client.getMode() !== "off";
+// Worth asking for this group now: hard, model on, no question of its own in flight, at most MODEL_IN_FLIGHT
+// questions in all, and the client's queue empty (talk and other decisions come first).
+export const MODEL_IN_FLIGHT = 2;
+export function modelOn(reg: RegimentState): boolean {
+  if (state.difficulty !== "hard" || client.getMode() === "off" || asking.has(reg.id) || asking.size >= MODEL_IN_FLIGHT) return false;
+  const stats = (client as { stats?: () => { queued: number; active: string | null } }).stats?.();
+  return !stats || stats.queued === 0;
 }
 
 // After a code pick: ask the model (hard, model on). `possible`: the tactics legal and possible now, best first.
@@ -74,6 +82,8 @@ export function askModel(reg: RegimentState, v: TacticView, possible: GroupTacti
   }
   if (ids.length < 2) return undefined;
   asking.add(reg.id);
+  // Answers for groups that never came back to read them.
+  for (const [id, a] of answers) if (state.cycleTick > a.until) answers.delete(id);
   const options: StrategyOption[] = ids.map((id) => ({ id, label: LABEL[id] }));
   const facts = [
     `we are ${v.size} (lost ${Math.round(v.losses * 100)}%), morale ${Math.round(v.morale)}`,
@@ -117,7 +127,9 @@ export function tellPlan(reg: RegimentState, members: Mob[], plan: GroupPlan) {
   lastTell = state.cycleTick;
   broadcastEvent("raid", plan.id === "night_raid" && plan.mode === "leave" ? "The raiders slip away before dawn." : text);
 }
+// A new world / a load (clearPlayerMorale) and tests.
 export function resetTells() {
   lastTell = -Infinity;
   answers.clear();
+  asking.clear();
 }

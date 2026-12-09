@@ -389,7 +389,7 @@ export function spawnRaid(dayIndex: number, forceBlood=false) {
   // Battle tactics step 4: a diversion / siege picks the groups' objectives (a Blood Night keeps its own theme).
   if (announceEdge && !event) {
     const assault = pickRaidAssault(Array.from(raidGroups.values()).filter((g) => g.raidId === raidId), state.clan.id, raidId);
-    // A siege is warned of at dawn, the day before it bites.
+    // A siege is called out by the crier when the raid gathers (midday), hours before it bites at night.
     if (assault.id === "siege") crierAnnounce(state.clan.id, "threat", "Scouts say part of the raid will bypass the walls tonight and go for what stands outside them.", { key: `siege:${raidId}` });
   }
   if(announceEdge && event)state.progress.bloodRaid=event;

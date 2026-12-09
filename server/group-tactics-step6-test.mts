@@ -129,5 +129,39 @@ resetTells();
   ok(toasts.length === 1, `easy: an obvious tell, at most one per 15 s (${toasts.length})`);
 }
 
+// ---- an expired answer: no re-pick, no new question (L2); at most 2 questions in flight (M6) ----
+{
+  mode = "talk";
+  state.difficulty = "hard";
+  resetTells();
+  calls = 0;
+  answer = { choice: "pitched", reason: "late" };
+  const { reg, ms, at } = scene("e1", false);
+  planGroupTactic(reg, ms, at, true);
+  await new Promise((r) => setTimeout(r, 20));
+  ok(calls === 1 && reg.plan?.id === "harass", "asked once after the code pick");
+  tick(6 * TICK_RATE);
+  const since = reg.plan!.since;
+  planGroupTactic(reg, ms, at, true);
+  ok(reg.plan?.id === "harass" && reg.plan.since === since && calls === 1, "an expired answer: no re-pick and no new question");
+
+  resetTells();
+  calls = 0;
+  let release = () => {};
+  const hold = new Promise<void>((r) => (release = r));
+  (stub as unknown as { json: () => Promise<unknown> }).json = async () => {
+    calls++;
+    await hold;
+    return null;
+  };
+  for (const id of ["c1", "c2", "c3"]) {
+    const sc = scene(id, false);
+    planGroupTactic(sc.reg, sc.ms, sc.at, true);
+  }
+  await new Promise((r) => setTimeout(r, 20));
+  ok(calls === 2, `at most 2 model questions in flight (${calls} asked for 3 groups)`);
+  release();
+}
+
 console.log(`\nALL PASS (${passed})`);
 process.exit(0);
