@@ -23,6 +23,7 @@ const TALKS: { kind: string; who: string; turns: string[] }[] = [
   { kind: "rude", who: "Hew", turns: ["You look useless.", "What do you even do?", "Your work is rubbish.", "Why should I care about you?", "Get lost."] },
   { kind: "flirty", who: "Edda", turns: ["You look lovely today.", "Would you walk with me tonight?", "Do you ever think about me?", "I like your smile.", "Goodbye, Edda."] },
   { kind: "owner", who: "Edda", turns: ["what does bram do", "where are we", "what country are we in", "what do you think of me", "Do you have friends?", "Who don't you like?", "Tell me a joke."] },
+  { kind: "owner2", who: "Edda", turns: ["who are you", "What's on your mind?", "sure", "who were your parents", "are you planning on having kids", "why are you not using my model", "have you ever met the king", "whats the kings name", "What do you do for fun?", "Do you like me?"] },
 ];
 
 const model = process.argv[2] ?? "qwen3:4b", runs = Number(process.argv[3] ?? 3), out = process.argv[4] ?? `speak-${model.replace(/\W/g, "")}.txt`;
@@ -30,7 +31,8 @@ const client = new LlmClient({ mode: "talk", model, timeoutMs: 60000, failures: 
 const lines: string[] = [`Model ${model}, ${runs} runs`];
 const t0 = performance.now(); await client.preload(); lines.push(`preload ${Math.round(performance.now() - t0)} ms`);
 const tally = { turns: 0, spoken: 0, faults: {} as Record<string, number>, kin: 0, witness: 0, persona: 0, repeats: 0, ms: [] as number[] };
-for (let run = 1; run <= runs; run++) for (const talk of TALKS) {
+const only = process.env.TALKS?.split(",");
+for (let run = 1; run <= runs; run++) for (const talk of TALKS.filter((t) => !only || only.includes(t.kind))) {
   const village = makeLongVillage(), c = village.get(talk.who)!;
   resetThreads();
   const p = personaOf(c.id, c.person, c.person?.village?.trait === "devout"), pw = [p.food, p.pastime, p.fear, p.hope].flatMap((x) => x.toLowerCase().match(/[a-z]{5,}/g) ?? []);
