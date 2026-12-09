@@ -14,14 +14,15 @@ const SAYS: Record<MoveKind, string[]> = {
   family: ["Do you have kids?", "Are you married?", "Who's your husband?", "Tell me about your family.", "Any brothers or sisters?", "Have you got a wife?", "Do you have children", "What about your parents?", "Got any family?", "Have you any children?", "What about your husband?", "Is Tom your son?"],
   friends: ["Who are your friends?", "Do you have friends?", "Who are you close to?", "Who's your best friend?", "Who do you get on with?", "And your friends?"],
   rivals: ["Who don't you like?", "Anyone you can't stand?", "Do you have enemies?", "Who do you dislike?", "Anyone you don't get along with?", "Do you quarrel with anyone?", "Is there anyone you don't get on with?", "Who do you hate?"],
-  person: ["Who is Mabel?", "What about Oswin?", "Tell me about Tom.", "Do you know Hew?", "What do you think of Mabel?", "What's Mabel like?", "who is mabel", "What do you think of her?", "Tell me about him.", "How is Bram?"],
+  person: ["what does bram do", "Who is Mabel?", "What about Oswin?", "Tell me about Tom.", "Do you know Hew?", "What do you think of Mabel?", "What's Mabel like?", "who is mabel", "What do you think of her?", "Tell me about him.", "How is Bram?"],
   job: ["What do you do?", "What's your job?", "What is your trade?", "What work do you do", "What do you do for a living?", "How's work?", "Are you a farmer?", "What do you do here?", "Do you like your work?"],
   taste: ["What's your favourite food?", "What do you fear?", "What do you hope for?", "What do you do for fun?", "What scares you?", "Do you pray?", "What do you like to eat?", "Favourite season?", "What do you dream of?", "What do you do in your spare time?", "Are you afraid?", "What are you afraid of?", "What do you wish for?"],
   memory: ["Do you remember me?", "What did I tell you?", "What did we talk about?", "Remember what I did for you?", "What do you know about me?", "What did I just tell you?", "Do you remember what I did for you?"],
-  lore: ["Tell me about the ward stones.", "Who are the saints?", "What is the vigil?", "Tell me about the king.", "What are the demons?", "Why do the ward stones matter?"],
+  lore: ["where are we", "Where in the world is the village?", "what country are we in", "Which kingdom is this?", "Tell me about the ward stones.", "Who are the saints?", "What is the vigil?", "Tell me about the king.", "What are the demons?", "Why do the ward stones matter?"],
   react: ["I'm from the coast.", "I've been travelling for weeks.", "My name is Aldric.", "I am a knight.", "I come from the coast myself.", "I grew up on a farm."],
   promiseAsk: ["I'll deal with it.", "Leave it to me.", "I'll take care of it.", "I'll sort it out.", "I will handle the bandits.", "Consider it done.", "I'll clear them out.", "I'll see what I can do."],
   promise: [], noPromise: [],
+  opinion: ["What do you think of me?", "what do you think of me", "Do you like me?", "Do you trust me?", "How do you feel about me?", "What do you make of me?", "Are we friends?"],
   other: ["What's the best thing about living here?", "Tell me a story.", "Can you read?", "What's for supper tonight?", "Have you ever seen a dragon?", "What would you do with a bag of gold?", "Do you ever get lonely?", "What do you think of the lord?", "Do you like it here?", "Is the smithy busy?"],
 };
 const wrong: string[] = [];
