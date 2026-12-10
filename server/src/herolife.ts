@@ -54,6 +54,7 @@ import {
 } from "./village.js";
 import { courtView } from "./court.js";
 import {STORY_RECIPES} from '@colony/shared/stories';
+import {craftBlockLabel,craftWhere} from '@colony/shared/workplaces';
 import {handleInteriorObjectChoice} from "./interiors.js";
 import {grantStoryShield} from './heroes.js';
 import {specialCharacterDefeated} from "./mines.js";
@@ -1120,7 +1121,12 @@ export function handleDialogueChoice(p: Player, idx: unknown) {
     case "interiorObject":
       return handleInteriorObjectChoice(p,String(c.arg??""));
     case "craftRecipe":
-      return handlePersonalCraft(p, String(c.arg ?? ""), t.inside ? { tx: t.inside.anchor.x, ty: t.inside.anchor.y } : undefined);
+      return handlePersonalCraft(p, String(c.arg ?? ""));
+    // Crafting plan step 5: from the crafting block, the crafting window on this workshop's tab ("Make it myself" works here).
+    case "openCraftWindow":
+      closeTalk(p);
+      if (t.inside && !t.inside.world) sendTo(p, { type: "interiorPanel", panel: "craft", tileX: t.inside.anchor.x, tileY: t.inside.anchor.y });
+      return;
     case "openStockpile":
       if(sharedStockAccess(p)) return closeTalk(p,{openStockpile:true});
       return closeTalk(p);
@@ -2105,7 +2111,7 @@ function stepGather(p: Player, b: Busy, g: GatherJob) {
 // The hero as a station's worker: the first ready recipe at the hero's skill level, inputs from the stores, output
 // grade = min(station level, skill level), speed by that tier; 1 XP per second of the batch, granted on completion once the inputs are paid.
 function stepWork(p: Player, b: Busy, w: WorkJob) {
-  const st = personalStation(p,w);
+  const st = personalStation(p);
   if(!st || st.tx!==w.tx || st.ty!==w.ty || st.tile!==w.tile || p.interior?.key!==w.insideKey) { b.work=undefined; return; }
   if(!w.job) { b.work=undefined; return; }
   const life=lifeOf(p), tier=Math.min(skillLevel(life,w.skill),Math.max(1,getBuildingLevel(w.tx,w.ty)));
@@ -2314,10 +2320,18 @@ function personalRecipes(p:Player,st:{tx:number;ty:number;tile:TileType}):Person
  return p.interior?mineDigRows(st.tx,st.ty,layer).map(d=>({id:`mine:${layer}:${d.res}`,label:`Dig ${d.label}`,amount:MINE_HERO_DIG_AMOUNT,seconds:MINE_HERO_DIG_SECONDS,
   needs:gatesOpen()?undefined:{[d.pick]:1},item:d.res==='iron'?undefined:d.res,stockOutput:d.res==='iron'?'iron':undefined,cap:d.cap,mineLayer:layer})):[];
 }
-function personalStation(p:Player,target?:{tx:number;ty:number}) {
- if(p.interior)return interiorWorkstation(p);
- const st=findOwnStation(p,target);
- return st && ownerAt(tileIndex(st.tx,st.ty))===0 && clanIdAt(st.tx,st.ty)===(p.clan??0) && tileCenterDist(p,st.tx,st.ty)<=3 ? st:null;
+// Crafting plan step 5: the hero crafts only inside a workshop, at its crafting block (the stone axe by hand anywhere:
+// progression.ts handleCraftItem). Outside, beside the building, is no longer enough.
+function personalStation(p:Player) {
+ return p.interior?interiorWorkstation(p):null;
+}
+// Where to go for recipe `id` (or the workshop the hero is in / beside), for the refusal toast.
+function craftRefusal(p:Player,id?:string):string {
+ const I=p.interior,here=I&&STATION_SKILL[I.tile as TileType]?I.tile as TileType:undefined;
+ const tile=id?(Object.keys(STATION_SKILL).map(Number) as TileType[]).find(t=>playerStationRecipes(t).some(r=>r.id===id)||STORY_RECIPES.some(r=>r.id===id&&r.station===t)||(t===TileType.Blacksmith&&id.startsWith('adventure-'))||(t===TileType.IronMinePost&&id.startsWith('mine:'))):here??(I?undefined:findOwnStation(p)?.tile);
+ if(tile!==undefined&&tile===here)return `Walk up to the ${craftBlockLabel(tile)} to craft here.`;
+ if(tile!==undefined)return `To make this yourself, ${craftWhere(tile)}.`;
+ return 'To craft yourself, go inside a workshop and use its crafting block (a workbench, anvil, oven ...). The stone axe you can knap by hand anywhere.';
 }
 export function playerStationRecipes(tile:TileType):PersonalRecipe[] {
  const rows:PersonalRecipe[]=stationRecipes(tile).map(r=>({id:r.id,label:r.label,amount:r.amount,seconds:r.seconds??30,level:r.workerLevel,stationLevel:r.stationLevel,gradeBonus:r.gradeBonus,stock:r.stock,stockReserve:r.stockReserve,items:r.items,needs:r.needs,item:r.output,cap:r.cap??outputCap(r.output)}));
@@ -2342,13 +2356,13 @@ function personalRecipeBlock(p:Player,r:PersonalRecipe,st:{tx:number;ty:number;t
  for(const id of new Set([...Object.keys(r.items??{}),...Object.keys(r.needs??{})]) as Set<ItemId>)if(itemCount(id)<Math.max(r.items?.[id]??0,r.needs?.[id]??0))return `Needs ${PROGRESSION.items[id].label}`;
  return '';
 }
-export function handlePersonalCraft(p:Player,id?:string,target?:{tx:number;ty:number}) {
+export function handlePersonalCraft(p:Player,id?:string) {
  if(p.dead||isMounted(p))return;
- const st=personalStation(p,target);
- if(!st)return toast(p,'Walk up to your workstation: an anvil, oven or workbench inside, or the workshop outside.');
+ const st=personalStation(p);
+ if(!st)return toast(p,craftRefusal(p,id));
  const recipes=personalRecipes(p,st);
  if(id){
-  const r=recipes.find(r=>r.id===id);if(!r)return toast(p,'This recipe needs a different workstation');
+  const r=recipes.find(r=>r.id===id);if(!r)return toast(p,craftRefusal(p,id));
   const why=personalRecipeBlock(p,r,st);if(why)return toast(p,why);
   const b=busyOf(p);if(b.work?.job)return toast(p,'Finish this batch, or move to cancel it first');
   const total=Math.max(1,Math.round(r.seconds*clayDigSecondsMult(st.tile,st.tx,st.ty)*TICK_RATE));
@@ -2358,7 +2372,7 @@ export function handlePersonalCraft(p:Player,id?:string,target?:{tx:number;ty:nu
  }
  const I=p.interior;
  const at:TalkInside=I?{key:I.key,x:I.x,y:I.y,anchor:{x:st.tx,y:st.ty}}:{world:true,key:`${st.tx},${st.ty}`,x:(st.tx+.5)*TILE_SIZE,y:(st.ty+.5)*TILE_SIZE,anchor:{x:st.tx,y:st.ty}};
- const panel:ChoiceRt[]=I?[]:[{label:'Building panel',action:'openBuilding'}];
+ const panel:ChoiceRt[]=I?[{label:'Crafting window (recipes and orders)',action:'openCraftWindow'}]:[{label:'Building panel',action:'openBuilding'}];
  furnitureTalk(p,'Craft at workstation','Choose a batch to make yourself. Stay at the station while you work. Inputs are taken only when the batch completes; output goes to your stockpile.',([...recipes.map(r=>({label:`${r.label} ×${r.amount} — ${r.seconds}s; ${[...Object.entries(r.stock??{}),...Object.entries(r.items??{})].map(([k,n])=>`${n} ${k}`).join(' + ')}`,action:'craftRecipe' as const,arg:r.id,disabled:personalRecipeBlock(p,r,st)||undefined})),...panel] as ChoiceRt[]),at);
 }
 export function handleStockWithdraw(p:Player,good:unknown,amount:unknown){

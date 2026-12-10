@@ -94,7 +94,7 @@ let es = await hook("equipState");
 result(JSON.stringify(es.mults.weapon) === "[1,1.1,1.2,1.4,1.7]" && JSON.stringify(es.mults.armour) === "[1,0.9,0.85,0.7,0.55]", `tier multipliers ${JSON.stringify(es.mults)}`);
 result(es.equipment.weapon.length === 4 && es.equipment.armour.length === 4, `four stock tiers (${JSON.stringify(es.equipment)})`);
 
-// 2. The hero makes the tier-1 pieces at the workshops (outside, in reach): spear from wood, leather from hides.
+// 2. The hero makes the tier-1 pieces at the workshops (inside, at the crafting block): spear from wood, leather from hides.
 const S = { x: tc.x + 10, y: tc.y + 6 };
 for (let y = S.y - 2; y <= S.y + 3; y++) for (let x = S.x - 2; x <= S.x + 2; x++) await hook("setTileRaw", { tx: x, ty: y, tile: T.Empty });
 await hook("setStock", { stock: { wood: 500, rock: 500 } });
@@ -104,6 +104,7 @@ await hook("setEquipment", { armour: [0, 0, 0, 0], weapon: [0, 0, 0, 0] });
 for (const [tile, id, slot, secs] of [[T.CarpentersShop, "woodenSpear", "weapon", 30], [T.TailorShop, "leatherArmour", "armour", 40]]) {
   await hook("setTileRaw", { tx: S.x, ty: S.y, tile });
   await hook("teleportPlayer", { x: px(S.x), y: px(S.y + 1) });
+  await hook("interior", { enter: { tx: S.x, ty: S.y }, atBlock: true });
   send({ type: "heroCraft", recipe: id });
   let l = await life();
   result(!!l.snap.work, `${id}: the hero starts a batch at the workshop (${JSON.stringify(l.snap.work ?? c.events.slice(-1))})`);
@@ -113,6 +114,7 @@ for (const [tile, id, slot, secs] of [[T.CarpentersShop, "woodenSpear", "weapon"
   result(!l.snap.work && eq[slot][0] === 1, `${id}: goes into the armoury as tier 1 (${slot} ${JSON.stringify(eq[slot])})`);
   const it = await items();
   result(count(it, id) === 1, `${id}: counted as its item (${count(it, id)}) for caps and orders`);
+  await hook("interior", { exit: true });
   await hook("setTileRaw", { tx: S.x, ty: S.y, tile: T.Empty });
 }
 result(count(await items(), "hide") === 3, `leather armour used 3 hides (${count(await items(), "hide")} left)`);

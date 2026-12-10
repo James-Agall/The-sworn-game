@@ -2067,3 +2067,15 @@ Q12. Accept a truce delivery or sweetheart protection request. Complete it and i
 - [ ] Leave a builder working for about an hour of play: a notice says they have grown (Strength +1); their card shows the new number.
 - [ ] Hero sheet: Intelligence, Strength and Spirit rows (5 each on a new hero); after lots of skill use or fighting one goes up, with a notice.
 - [ ] Save and load: the numbers, traits, passions and growth are unchanged; an old save loads with everyone rolled once.
+
+## Craft at the blocks (2026-12-10, crafting plan step 5, branch craft-step5-2026-12)
+- [ ] Stand outside your Carpenter's Shop and press E, or press "Make it myself" in the crafting window: nothing starts and
+  the message says "go inside your Carpenter's Shop and use its workbench".
+- [ ] Shift+C anywhere outside: "Make it myself" is greyed, with a line saying which workshop and block to use.
+- [ ] Go inside the Carpenter's Shop and press E at the workbench: the batch list opens; its last row "Crafting window
+  (recipes and orders)" opens the window on the Carpenter tab, where "Make it myself" now works.
+- [ ] Inside but by the door, "Make it myself" says to walk up to the workbench.
+- [ ] Blacksmith (anvil), Bakery (oven), Tailor Shop (counter), Mill (grain mill), Kiln (pottery wheel), Forager's Hut
+  (workbench: drying herbs is new for the hero): each works from inside, at its block.
+- [ ] Knap a stone axe by hand in the open: still works.
+- [ ] Cooking: outside the hall it is refused ("go inside your hall ... hearth or oven"); inside, at the hearth, it works.

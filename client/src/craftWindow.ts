@@ -9,6 +9,7 @@ import {
 } from "@colony/shared/progression";
 import { TileType } from "@colony/shared/protocol";
 import type { ClientMessage, ProgressionSnapshot, StationOrder, TradeInfo } from "@colony/shared/protocol";
+import { craftWhere } from "@colony/shared/workplaces";
 import { ITEM_ICON, iconUrl } from "./spriteRegistry";
 import { TOOLS } from "./tools";
 import "./craftWindow.css";
@@ -43,6 +44,14 @@ let instance: CraftWindowUi | undefined;
 // Opens the window (on the trade of workshop tile type `tile`, if given). No-op before setup.
 export function openCraftWindow(tile?: number) {
   instance?.open(tile);
+}
+// Crafting plan step 5: the workshop type the hero is inside (main.ts, from the interior view); "Make it myself" works
+// only there (the server checks the hero stands at its crafting block).
+let heroInside: number | null = null;
+export function setCraftHeroInside(tile: number | null) {
+  if (tile === heroInside) return;
+  heroInside = tile;
+  instance?.refresh();
 }
 export function isTradeTile(tile: number): boolean {
   return stationRecipes(tile).length > 0;
@@ -284,9 +293,12 @@ export function setupCraftWindow(deps: CraftWindowDeps): CraftWindowUi {
     keepRow.append(keepBtn, stepper(Math.min(keepQty, cap ?? MAX_QTY), (n) => { keepQty = Math.min(n, cap ?? MAX_QTY); sig = ""; refresh(); }), el("span", "cw-muted", "in store"));
     acts.append(makeRow, keepRow);
     const self = el("button", "cw-btn cw-self", "Make it myself");
-    self.title = `Stand at (or inside) a ${tradeLabel(trade)} to make one batch yourself`;
+    const here = heroInside === trade;
+    self.disabled = !here;
+    self.title = here ? "Make one batch yourself (stand at the crafting block)" : `To make it yourself, ${craftWhere(trade as TileType)}`;
     self.addEventListener("click", () => deps.send({ type: "heroCraft", recipe: r.id }));
     acts.append(self);
+    if (!here) acts.append(el("div", "cw-muted cw-where", `Make it yourself: ${craftWhere(trade as TileType)}.`));
     cardEl.append(acts);
   }
 
@@ -365,7 +377,7 @@ export function setupCraftWindow(deps: CraftWindowDeps): CraftWindowUi {
     const recipe = recipes.find((r) => r.id === selected.get(trade)) ?? recipes[0];
     if (recipe) selected.set(trade, recipe.id);
     const stock = deps.stock();
-    const s = JSON.stringify([p?.trades, p?.items, p?.locked, p?.open, stock, trade, view, recipe?.id, makeQty, keepQty, search.value]);
+    const s = JSON.stringify([p?.trades, p?.items, p?.locked, p?.open, stock, trade, view, recipe?.id, makeQty, keepQty, search.value, heroInside]);
     if (s === sig) return;
     sig = s;
     title.textContent = `${tradeLabel(trade)} Crafting Orders`;

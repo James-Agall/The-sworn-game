@@ -1,6 +1,6 @@
 import {partyActors,partyPosition,openPartyTalk} from './partyLife.js';
 import {interiorConversationHeld} from './conversationHold.js';
-import {buildWorkplaceMap,STATION_PROPS} from '@colony/shared/workplaces';
+import {buildWorkplaceMap,STATION_PROPS,craftBlockOf} from '@colony/shared/workplaces';
 import { combatMotion } from "./playerCombat.js";
 import { weddingGuestsAt } from "./romance.js";
 import {explorationView} from './adventureLoot.js';
@@ -33,7 +33,7 @@ import {
   INTERIOR_NPC_SEND_TICKS, INTERIOR_NPC_SPEED_TILES, INTERIOR_NPC_STOP_TILES, INTERIOR_NPC_WAIT_MAX_TICKS, INTERIOR_NPC_WAIT_MIN_TICKS,
   INTERIOR_NPC_WANDER_TILES, INTERIOR_PATRONS_DAY, INTERIOR_PATRONS_DUSK, INTERIOR_PATRONS_NIGHT, INTERIOR_REFRESH_TICKS, INTERIOR_SAY_TICKS,
   INTERIOR_SLEEP_TEMPLATES, INTERIOR_SPEED_MULT, INTERIOR_TEMPLATE_BY_TILE, INTERIOR_THREAT_ALERT_TILES, INTERIOR_UPPER_TEMPLATES,
-  INTERIOR_USE_RANGE_TILES, INTERIOR_VARIANTS, buildInteriorMap, interiorSeats, interiorSolidGrid, interiorVariantFor,
+  INTERIOR_USE_RANGE_TILES, INTERIOR_VARIANTS, buildInteriorMap, interiorLayoutAccessible, interiorSeats, interiorSolidGrid, interiorVariantFor,
   validateAllInteriorTemplates, type InteriorFacing, type InteriorMap, type InteriorNpcAct, type InteriorNpcLive,
   type InteriorNpcPose, type InteriorNpcSnapshot, type InteriorTemplateId, type InteriorView, type InteriorProp,
 } from "@colony/shared/interiors";
@@ -84,7 +84,23 @@ function designedMap(key:string, id:InteriorTemplateId,level:number,variant:numb
  const design=homeDesigns.get(key);if(!design&&id==='house'&&storey===0&&forcedVariant===null){const [x,y]=key.split(',').map(Number);const base=['cottage','farmhouse','townhouse','hill-burrow'][(x*7+y*11)%4];const cacheKey='home-default:'+base+':'+level;let hit=maps.get(cacheKey);if(!hit){const map=playerBaseMap({base},level);const solid=interiorSolidGrid(map);const free=[];for(let yy=2;yy<map.h-2;yy++)for(let xx=2;xx<map.w-2;xx++)if(!solid[yy*map.w+xx])free.push({x:xx,y:yy,slot:'v' as const});map.slots=free.slice(0,3);hit={map,solid};maps.set(cacheKey,hit);}return hit;}if(!design||storey>0||!['house','hall'].includes(id))return mapFor(id,level,variant,storey);
  let hit=homeCache.get(design);if(!hit||hit.map.level!==level){const map=playerBaseMap(design,level);hit={map,solid:interiorSolidGrid(map)};homeCache.set(design,hit);}return hit;
 }
-const mapOf=(I:NonNullable<Player['interior']>)=>{const base=withUpgradeFurniture(I.key,I.tile,I.storey,designedMap(I.key,I.templateId as InteriorTemplateId,I.level,I.variant,I.storey));const map=storyRoomMap(I.tx,I.ty,base.map);return furnitureRoomMap(I.key,I.variant,I.storey,map===base.map?base:{map,solid:interiorSolidGrid(map)});};
+const mapOf=(I:NonNullable<Player['interior']>)=>{const base=withUpgradeFurniture(I.key,I.tile,I.storey,designedMap(I.key,I.templateId as InteriorTemplateId,I.level,I.variant,I.storey));const map=storyRoomMap(I.tx,I.ty,base.map);const out=furnitureRoomMap(I.key,I.variant,I.storey,map===base.map?base:{map,solid:interiorSolidGrid(map)});return I.templateId==='mine'||I.storey!==0?out:withCraftBlock(I.tile as TileType,out);};
+// Crafting plan step 5: a workshop's ground floor always has a usable crafting block (the hero crafts only there). A layout
+// left without one (an edit, a cleared prop) gets the workshop's block back on the first free floor that keeps the room
+// walkable and the block reachable.
+const blockFixed=new WeakMap<InteriorMap,{map:InteriorMap;solid:Uint8Array}>();
+export function withCraftBlock(tile:TileType,base:{map:InteriorMap;solid:Uint8Array}){
+ const block=craftBlockOf(tile),m=base.map;
+ if(!STATION_SKILL[tile]||!block||m.props.some(q=>q.prop===block))return base;
+ const hit=blockFixed.get(m);if(hit)return hit;
+ let out=base;
+ outer:for(let y=1;y<m.h-1;y++)for(let x=1;x<m.w-1;x++){
+  if(m.cells[y*m.w+x]!=='.'||base.solid[y*m.w+x]||m.props.some(q=>q.x===x&&q.y===y)||m.slots.some(s=>s.x===x&&s.y===y)||Math.hypot(x-m.spawn.x,y-m.spawn.y)<2||Math.hypot(x-m.exit.x,y-m.exit.y)<2)continue;
+  const map:InteriorMap={...m,props:[...m.props,{prop:block,x,y,facing:'s'}]};
+  if(interiorLayoutAccessible(map)){out={map,solid:interiorSolidGrid(map)};break outer;}
+ }
+ blockFixed.set(m,out);return out;
+}
 
 // Crafting plan step 4: the furniture a house's upgrades used up (state houseFurniture) stands in it, set along the walls
 // from the top left on free floor (never on an NPC slot or the route to the door; each piece must keep the home
@@ -1202,8 +1218,8 @@ function worldChestTalk(p:Player,at:TalkInside){const c=chests.get(at.key)??{},l
 export function worldChestChoice(p:Player,at:TalkInside,action:string,arg:unknown){if(p.dead||p.interior||!ownWorldChest(p,at.anchor.x,at.anchor.y)||Math.hypot(at.x-p.x,at.y-p.y)>INTERIOR_USE_RANGE_TILES*TILE_SIZE)return closeTalk(p);const c=chests.get(at.key)??{},life=lifeOf(p);if(arg!=='all'&&!PACK_GOODS.includes(arg as PackGood))return;const good=arg as PackGood|'all';if(action==='worldChestPut')move(life.pack,c,good,INTERIOR_CHEST_CAP);else if(action==='worldChestTake')move(c,life.pack,good,PACK_CAP);chests.set(at.key,c);worldChestTalk(p,at);}
 
 // Deep mines: the ore face of a coal / copper / tin mine is its workstation (the hero digs there).
-const WORK_PROPS=new Set<string>([...STATION_PROPS,'anvil','forge','oven','workbench','counter','barrel','oreFace']);
-function ownInteriorNear(p:Player,props:Set<string>){
+export const WORK_PROPS=new Set<string>([...STATION_PROPS,'anvil','forge','oven','workbench','counter','barrel','oreFace']);
+export function ownInteriorNear(p:Player,props:Set<string>){
  const I=p.interior;if(!I||p.dead||encounterKind(I.tile)||state.tiles[tileIndex(I.tx,I.ty)]!==I.tile)return false;
  const acc=accessFor(p,I.tx,I.ty,I.tile as TileType);
  if(!('kind' in acc)||acc.kind!=='own')return false;
@@ -1216,6 +1232,15 @@ export function ownInterior(p:Player):boolean{
 const SLEEP_PROPS = new Set(["bed", "bedFine"]);
 export function atInteriorBed(p: Player): boolean { return !!p.interior && INTERIOR_SLEEP_TEMPLATES.has(p.interior.templateId as InteriorTemplateId) && ownInteriorNear(p, SLEEP_PROPS); }
 export function sharedStockAccess(p:Player):boolean{return ownInteriorNear(p,new Set(['chest']));}
+// Test hook (crafting plan step 5): stand the hero on the walkable floor nearest the door within reach of the workshop's
+// crafting block.
+export function standAtCraftBlock(p:Player):boolean{
+ const I=p.interior;if(!I)return false;const block=craftBlockOf(I.tile as TileType),{map:m,solid}=mapOf(I),start=m.spawn.y*m.w+m.spawn.x,seen=new Set([start]),queue=[start];
+ for(let k=0;k<queue.length;k++){const i=queue[k],x=i%m.w,y=Math.floor(i/m.w);
+  if(m.props.some(q=>(block?q.prop===block:WORK_PROPS.has(q.prop))&&Math.hypot(q.x-x,q.y-y)<=INTERIOR_USE_RANGE_TILES-0.1)){I.x=px(x);I.y=px(y);return true;}
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,j=ny*m.w+nx;if(nx<0||ny<0||nx>=m.w||ny>=m.h||solid[j]||seen.has(j))continue;seen.add(j);queue.push(j);}}
+ return false;
+}
 export function interiorWorkstation(p:Player){
  const I=p.interior;
  if(!I||p.dead||encounterKind(I.tile)||!STATION_SKILL[I.tile as TileType]||state.tiles[tileIndex(I.tx,I.ty)]!==I.tile)return null;const acc=accessFor(p,I.tx,I.ty,I.tile as TileType);if(!('kind'in acc))return null;return mapOf(I).map.props.some(q=>WORK_PROPS.has(q.prop)&&Math.hypot(px(q.x)-I.x,px(q.y)-I.y)<=INTERIOR_USE_RANGE_TILES*TILE_SIZE)?{tx:I.tx,ty:I.ty,tile:I.tile as TileType}:null;

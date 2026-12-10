@@ -849,8 +849,9 @@ await check("solo hero: station work, master, personal build", async () => {
   await tp(mx + 1, my + 1);
   await hook("progression",{items:{millstone:1}});
   const f0 = (await hook("progression", {})).ctx.items.flour ?? 0;
-  // Player workstations (52fb613): E at an own station opens its recipe list ("Craft at workstation"); the hero works
-  // the batch picked there (Grind flour: 2 grain -> 2 flour in 20 s).
+  // Player workstations (52fb613): E at an own station's crafting block (inside it since crafting plan step 5) opens its
+  // recipe list ("Craft at workstation"); the hero works the batch picked there (Grind flour: 2 grain -> 2 flour in 20 s).
+  await hook("interior", { enter: { tx: mx, ty: my }, atBlock: true });
   const nw = c.dialogues.length;
   await hook("heroLife", { interact: true, skills: {} });
   const dw = await lastDialogue(nw);
@@ -861,6 +862,7 @@ await check("solo hero: station work, master, personal build", async () => {
   const f1 = (await hook("progression", {})).ctx.items.flour ?? 0;
   const worked = f1 > f0 && (r.life.skills.milling ?? 0) >= 15;
   await hook("heroLife", { action: "stopWork" });
+  await hook("interior", { exit: true });
   await hook("heroLife", { pack: { wood: 5, rock: 2 } });
   await hook("peopleState", { creative: false });
   await hook("heroLife", { action: "build", build: "campfire" });

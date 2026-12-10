@@ -109,7 +109,7 @@ import { BARN_FIELD_SHARES_BY_LEVEL, BARN_FIELD_RADIUS_TILES, FIELDS_PER_FARMER,
 import { assignHomes, handleCallVillagers, heirSnapshot, peopleDawnForClan, rescuePrisoners, trainInfo, villageLevyInfo } from "./people.js";
 import { calendarDayNow, calendarNow, calendarSnapshot, rainingNow, setCalendar, setWeatherOverride, updateCalendar, winterNow, snowSlowNow, forageRegrowTicksBetween } from "./calendar.js";
 import { weatherForDay } from "@colony/shared/calendar";
-import { enterInterior, exitInterior, handleInteriorExit, hostileInteriorScope, interiorDebug, setForcedInteriorVariant } from "./interiors.js";
+import { enterInterior, exitInterior, handleInteriorExit, hostileInteriorScope, interiorDebug, setForcedInteriorVariant, standAtCraftBlock } from "./interiors.js";
 import { mineDebug } from "./mines.js";
 import { becomeSweethearts } from "./romance.js";
 import { followersOf } from "./followers.js";
@@ -1401,6 +1401,8 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
         const a = msg.at as { x?: unknown; y?: unknown };
         if (typeof a.x === "number" && typeof a.y === "number") Object.assign(player.interior, { x: a.x, y: a.y });
       }
+      // Crafting plan step 5: `atBlock` true stands the hero within reach of the workshop's crafting block.
+      if (msg.atBlock === true && player.interior) standAtCraftBlock(player);
       if (msg.escExit === true) handleInteriorExit(player);
       if (msg.exit === true) exitInterior(player);
     });

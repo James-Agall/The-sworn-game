@@ -1,5 +1,6 @@
 import {TileType} from './protocol.js';
 import type {InteriorMap,InteriorProp,InteriorTemplateId} from './interiors.js';
+import {PROGRESSION_BUILDING_LABEL} from './progression.js';
 export const STATION_PROPS=['grainMill','potteryWheel','brinePan','cheeseRack','smokingRack','oreStamp','glassFurnace','coinPress','coalBench','cellarRack','watchTable','clayTrough'] as const;
 export const WORKPLACE_ART=Object.fromEntries(STATION_PROPS.map(p=>[p,`/sprites/workstations/${p}.png`])) as Record<(typeof STATION_PROPS)[number],string>;
 interface Workplace {label:string;id:InteriorTemplateId;floor:'wood'|'stone'|'dirt';station:InteriorProp;props:InteriorProp[]}
@@ -33,6 +34,14 @@ export const WORKPLACES:Partial<Record<TileType,Workplace>>={
  [TileType.PigSty]:{label:'Pig house',id:'barn',floor:'dirt',station:'clayTrough',props:['clayTrough','hay','sacks','barrel','hay']},
  [TileType.SheepPen]:{label:'Shearing shed',id:'barn',floor:'wood',station:'workbench',props:['workbench','hay','sacks','shelf','barrel']},
 };
+// Crafting plan step 5: the hero makes a workshop's recipes only inside it, at its crafting block (stone axe by hand).
+const OTHER_BLOCKS:Partial<Record<TileType,InteriorProp>>={[TileType.Blacksmith]:'anvil',[TileType.Bakery]:'oven',[TileType.TailorShop]:'counter',[TileType.Tavern]:'counter',[TileType.IronMinePost]:'oreFace'};
+const OTHER_NAMES:Partial<Record<TileType,string>>={[TileType.TailorShop]:'Tailor Shop',[TileType.Tavern]:'Tavern'};
+export const craftBlockOf=(tile:TileType):InteriorProp|undefined=>WORKPLACES[tile]?.station??OTHER_BLOCKS[tile];
+export const craftBlockLabel=(tile:TileType)=>(craftBlockOf(tile)??'workbench').replace(/([A-Z])/g,' $1').toLowerCase();
+export const craftWorkshopLabel=(tile:TileType)=>PROGRESSION_BUILDING_LABEL[tile]??OTHER_NAMES[tile]??WORKPLACES[tile]?.label??'workshop';
+// "go inside your Blacksmith and use its anvil" (the refusal toast and the crafting window).
+export const craftWhere=(tile:TileType)=>`go inside your ${craftWorkshopLabel(tile)} and use its ${craftBlockLabel(tile)}`;
 export function buildWorkplaceMap(tile:TileType,level:number,variant=0):InteriorMap|undefined{
  const def=WORKPLACES[tile];if(!def)return;const w=14,h=11,cells=Array<string>(w*h).fill('.'),props:InteriorMap['props']=[];
  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(x===0||y===0||x===w-1||y===h-1)cells[y*w+x]='#';

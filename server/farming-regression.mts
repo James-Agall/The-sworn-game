@@ -21,6 +21,8 @@ import * as P from "./src/progression.js";
 import { lifeOf } from "./src/herolife.js";
 import { debugRollLoot } from "./src/adventureLoot.js";
 import * as CK from "./src/cooking.js";
+import { enterInterior, exitInterior, interiorDebug } from "./src/interiors.js";
+import { interiorSolidGrid } from "@colony/shared/interiors";
 import type { Player } from "./src/types.js";
 
 const W = 120, H = 100, TCX = 60, TCY = 50;
@@ -111,13 +113,21 @@ freshWorld();
 
 // ---- C: cooking ----
 {
-  ok(CK.cookingStationNear(hero) !== "", "C1 two tiles from the Town Center: at a hearth");
+  // Crafting plan step 5: cooking only inside the hall, at its hearth.
+  ok(CK.cookingStationNear(hero) === "", "C0 outside the Town Center: no hearth");
+  assert.equal(enterInterior(hero, TCX, TCY), "");
+  const hall = interiorDebug(hero).view!.map, hearth = hall.props.find((q) => q.prop === "hearth")!, solid = interiorSolidGrid(hall);
+  const spot = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1]].map(([dx, dy]) => ({ x: hearth.x + dx, y: hearth.y + dy })).find((c) => !solid[c.y * hall.w + c.x])!;
+  hero.interior!.x = (spot.x + 0.5) * TILE_SIZE; hero.interior!.y = (spot.y + 0.5) * TILE_SIZE;
+  const atHearth = { ...hero.interior! };
+  ok(CK.cookingStationNear(hero) !== "", "C1 inside the hall, beside its hearth");
   ok(/milk/i.test(CK.handleCook(hero, "cook", "saffronBroth")), "C2 no milk: refused with the reason");
   P.addItem("milk", 2);
   const before = { s1: state.progress.items.saffron![0], milk: P.itemCount("milk") };
-  hero.x = 5 * TILE_SIZE;
+  exitInterior(hero);
   ok(/hearth/.test(CK.handleCook(hero, "cook", "saffronBroth")) && P.itemCount("milk") === 2, "C3 away from a hearth: refused, nothing taken");
-  hero.x = (TCX + 0.5) * TILE_SIZE;
+  assert.equal(enterInterior(hero, TCX, TCY), "");
+  Object.assign(hero.interior!, { x: atHearth.x, y: atHearth.y });
   P.addItem("saffron", 1, 3);
   CK.handleCook(hero, "cook", "saffronBroth");
   ok((state.progress.items.saffronBroth ?? [])[2] === 1 && P.itemCount("milk") === before.milk - 1 && state.progress.items.saffron![2] === 0 && state.progress.items.saffron![0] === before.s1,

@@ -158,7 +158,7 @@ import { createSpellBar } from "./game/spellBar";
 import { createHudPanels } from "./game/hudPanels";
 import { createTimeControls } from "./game/timeControls";
 import { createBuildingPanel } from "./game/buildingPanel";
-import { isTradeTile, openCraftWindow } from "./craftWindow";
+import { isTradeTile, openCraftWindow, setCraftHeroInside } from "./craftWindow";
 import { createStrategyView } from "./game/strategyView";
 import { createSelection } from "./game/selection";
 import { createToolbar } from "./game/toolbar";
@@ -4086,12 +4086,13 @@ async function main() {
     } else if(message.type==='interiorSpell'){
       interiorRef.ui?.onSpell(message.effect);
     } else if(message.type==='interiorPanel'){
-      if((message.panel==='watch'||message.panel==='building')&&message.tileX!==undefined&&message.tileY!==undefined)openBuildingInfo(message.tileX,message.tileY);else if(message.panel==='craft')progressionUi.setCraftPanelOpen(true);else if(message.panel==='inventory')setHeroSheetOpen(true);else{document.body.classList.add('interior-stockpile');const panel=document.getElementById('economy-panel')!;if(panel.classList.contains('collapsed'))document.getElementById('economy-panel-toggle')?.click();}
+      if((message.panel==='watch'||message.panel==='building')&&message.tileX!==undefined&&message.tileY!==undefined)openBuildingInfo(message.tileX,message.tileY);else if(message.panel==='craft'&&message.tileX!==undefined&&message.tileY!==undefined)openCraftWindow(tileAt(message.tileX,message.tileY));else if(message.panel==='craft')progressionUi.setCraftPanelOpen(true);else if(message.panel==='inventory')setHeroSheetOpen(true);else{document.body.classList.add('interior-stockpile');const panel=document.getElementById('economy-panel')!;if(panel.classList.contains('collapsed'))document.getElementById('economy-panel-toggle')?.click();}
     } else if (message.type === "interior") {
       // Door creak on entering / leaving a building (or walking from one into another), not on storey changes.
       const interiorKey = message.view?.key ?? null;
       if (interiorKey !== lastInteriorKey) sound.play("door");
       lastInteriorKey = interiorKey;
+      setCraftHeroInside(message.view ? tileAt(message.view.tx, message.view.ty) : null);
       interiorRef.ui?.onMessage(message.view);
     } else if (message.type === "interiorNpcs") {
       interiorRef.ui?.onNpcs(message.key, message.storey, message.npcs);

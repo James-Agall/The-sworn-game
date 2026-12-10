@@ -50,6 +50,18 @@ Ask James before updating the live game.
 
 ## Status
 (append per step)
+- 2026-12-10 step 5 (branch craft-step5-2026-12): the hero crafts only inside a workshop, beside its crafting block
+  (server: herolife.ts personalStation is the interior workstation only; outside, beside the building, is refused with
+  "go inside your <workshop> and use its <block>", shared/src/workplaces.ts craftWhere / craftBlockOf). The stone axe is
+  the only hand recipe and stays knappable anywhere. Cooking too: inside an own hall / house / tavern / bakery /
+  smokehouse, at its hearth or oven (cooking.ts). Forager's Hut joins STATION_SKILL (foraging) so the hero can dry herbs:
+  every recipe now has a hero workshop. A workshop's ground floor without its block (an edit, a cleared prop: no path
+  does this today) gets it back on free reachable floor (interiors.ts withCraftBlock). The block's batch list gains
+  "Crafting window (recipes and orders)"; the window's "Make it myself" is enabled only while inside that trade's
+  workshop, else greyed with where to go. The batch list stays the full list (forge tiers, artisan, story rows are not in
+  the window). Test hook `interior {atBlock}`. Tests: craft-blocks (new: every recipe at every workshop / level /
+  layout, removed block, refusals, stone axe, cooking); gear-tiers, player-workstations, smoke, farming-regression moved
+  the hero inside.
 - 2026-12-10 step 4 (branch furniture-2026-12): Carpenter recipes bed / table / chair / chest / shelf (wood only; new
   `Recipe.orderOnly`: made only for a Make / Keep order, never auto-crafted; crafting window group "Furniture", icons are
   the interior sprites). `HOUSE_UPGRADE_FURNITURE` (shared progression.ts): level 2 takes 2 beds, a table, 2 chairs
