@@ -144,9 +144,11 @@ await hook("setStock", { stock: { wood: 3000, rock: 3000, iron: 200, grain: 800,
 await hook("peopleState", { spawn: 14 });
 
 // 1. gates: the Mine needs a Quarry; the old deposit mines are not buildable
+// Since Q7 (2026-12-07) the fittings are workshop recipes (lamps at the Blacksmith, vent and pump at the Carpenter's),
+// no longer hand crafts.
 const s0 = (await prog()).snapshot;
-result((s0.locked[T.Mine] ?? []).includes("a Quarry") && ["mineLamps", "mineVent", "minePump"].every((id) => s0.crafts.some((r) => r.id === id)),
-  `Mine locked behind a Quarry: ${JSON.stringify(s0.locked[T.Mine])}; fitting recipes by hand`);
+result((s0.locked[T.Mine] ?? []).includes("a Quarry") && ["mineLamps", "mineVent", "minePump"].every((id) => !s0.crafts.some((r) => r.id === id)),
+  `Mine locked behind a Quarry: ${JSON.stringify(s0.locked[T.Mine])}; fitting recipes at the workshops, not by hand`);
 const OLD = { x: B.x + 1, y: B.y + 10 };
 await raw(OLD.x, OLD.y, T.CoalSeam);
 await place(OLD.x, OLD.y, T.CoalMine, T.CoalMine, 1);
@@ -234,7 +236,8 @@ const FO = { x: B.x + 8, y: B.y + 1 };
 await place(FO.x, FO.y, T.Bloomery);
 await prog({ unlockAll: false });
 await staffed(FO, "artisan");
-await setItems({ bronze: 6 });
+// Since Q7 (2026-12-07) the Bloomery works only with its trade tools (smelter's tools) in store.
+await setItems({ bronze: 6, smelterTools: 1 });
 await runUntil(async () => (await total("anvil")) >= 1 && (await total("smithTools")) >= 1, 40, 40);
 result((await total("anvil")) === 1 && (await total("smithTools")) === 1, `the Bloomery cast a bronze anvil and hammer & tongs: anvil ${await total("anvil")}, tools ${await total("smithTools")}`);
 const BS = { x: B.x + 12, y: B.y + 1 };
@@ -246,7 +249,9 @@ result(!sl.some((l) => /Iron|Foundry/.test(l)) && tileAt(BS.x, BS.y) === T.Black
 await staffed(BS, "artisan");
 // (The Bloomery's own casts are at their caps, so the bronze waits for the smith.)
 await setExact("bronzeTools", 1);
-await setExact("bronze", 3);
+// Since the gear tiers (2026-12-10) the smith also forges tier-2 (bronze) weapons and armour from the same bronze:
+// enough for those and the pickaxe.
+await setExact("bronze", 30);
 const bsInfo0 = await info(BS.x, BS.y);
 await setExact("ironBloom", 5);
 await runUntil(async () => (await total("bronzePick")) >= 1, 40, 40);
