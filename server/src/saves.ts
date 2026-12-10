@@ -31,7 +31,7 @@ import {
   MAX_WORLD_SIZE, MIN_WORLD_SIZE, NIGHT_TICKS, clampWorldSize, SAVE_DIR, SAVE_VERSION, TREE_RESPAWN_INTERVAL_TICKS,
 } from "./constants.js";
 import {
-  type Clan, buildingHp, buildingLevel, clans, colonists, makeClan, tileClan, constructionSites, farmPlots, forageRegrow, treeChops, forgeAuto, gates, gravestones,
+  type Clan, buildingHp, buildingLevel, houseFurniture, clans, colonists, makeClan, tileClan, constructionSites, farmPlots, forageRegrow, treeChops, forgeAuto, gates, gravestones,
   hearths, heroProfiles, heroRecruits, minesPlacedOnOre, mobs, parkedMobs, mobsWithoutRoute, ownerSiteIds, players, raidGroups,
   regiments, repairPaid, repairQueue, reservedResourceTiles, respawnQueue, state, summonedUntil, tileOwner, towerCooldowns, walledSites, wardStoneLastTended, wardStonesActiveLastTick, wildlife,
   type ClanProgress, newClanProgress,
@@ -163,6 +163,7 @@ function resetWorldAfter() {
   farmPlots.clear();
   minesPlacedOnOre.clear();
   buildingLevel.clear();
+  houseFurniture.clear();
   towerCooldowns.clear();
   buildingHp.clear();
   repairPaid.clear();
@@ -452,6 +453,8 @@ function snapshotWorldInner(diffLayer: boolean) {
     treeChops: Array.from(treeChops) as [number, [number, number]][] | undefined,
     minesPlacedOnOre: Array.from(minesPlacedOnOre),
     buildingLevel: Array.from(buildingLevel),
+    // Crafting plan step 4: [house key, furniture item ids] (optional: older saves' houses have none).
+    houseFurniture: Array.from(houseFurniture) as [string, string[]][] | undefined,
     buildingHp: Array.from(buildingHp),
     repairPaid: Array.from(repairPaid),
     repairQueue,
@@ -607,6 +610,10 @@ function applyWorldInner(s: WorldState) {
   minesPlacedOnOre.clear();
   for (const key of s.minesPlacedOnOre) minesPlacedOnOre.add(key);
   refill(buildingLevel, s.buildingLevel);
+  houseFurniture.clear();
+  for (const row of Array.isArray(s.houseFurniture) ? s.houseFurniture : []) {
+    if (Array.isArray(row) && typeof row[0] === "string" && Array.isArray(row[1])) houseFurniture.set(row[0], row[1].filter((id) => typeof id === "string").slice(0, 20));
+  }
   // `?? []`: saves from before building HP load with every building at full HP.
   refill(buildingHp, s.buildingHp ?? []);
   refill(repairPaid, s.repairPaid ?? []);

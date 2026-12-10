@@ -34,7 +34,7 @@ import {
 } from "./constants.js";
 import {
   buildingHp, buildingLevel, colonists, constructionSites, farmPlots, gates, minesPlacedOnOre, players, repairPaid,
-  repairQueue, respawnQueue, siegeWorkshops, state, towerCooldowns, hearths, mobs, parkedMobs,
+  repairQueue, respawnQueue, siegeWorkshops, state, towerCooldowns, hearths, mobs, parkedMobs, houseFurniture,
 } from "./state.js";
 import { setTile } from "./chunks.js";
 import {
@@ -73,8 +73,8 @@ import { trainInfo, villageLevyInfo } from "./people.js";
 import { festivalHallInfo, marketTradeInfo } from "./festivals.js";
 import {watchInfoFor} from './watch.js';
 import { buildingPostsInfo } from "./work.js";
-import { stationOrdersAt, markUnlocked, progressionBlocker, progressionInfo } from "./progression.js";
-import { CLAY_PIT_DRY_SECONDS_MULT, CLAY_PIT_WATER_RADIUS_TILES } from "@colony/shared/progression";
+import { stationOrdersAt, markUnlocked, progressionBlocker, progressionInfo, gatesOpen, houseFurnitureRows, itemCount, takeItem } from "./progression.js";
+import { CLAY_PIT_DRY_SECONDS_MULT, CLAY_PIT_WATER_RADIUS_TILES, HOUSE_UPGRADE_FURNITURE, PROGRESSION, type ItemId } from "@colony/shared/progression";
 import { AGRI_BUILDING_TILES, SALT_WORKS_WATER_RADIUS_TILES } from "@colony/shared/agri";
 import { ANVIL_TIER_TEXT, INDUSTRY_STATION_TILES, STAMP_MILL_WATER_RADIUS_TILES } from "@colony/shared/industry";
 import { noteOrchardPlanted } from "./agri.js";
@@ -176,9 +176,25 @@ export function canAffordHouseUpgrade(current: TileType): boolean {
   return state.stock.wood >= HOUSE_UPGRADE_COSTS[0].wood! && state.stock.rock >= HOUSE_UPGRADE_COSTS[0].rock!;
 }
 
-// The upgrade goods are charged at placement (placementCost), so a queued upgrade can't overdraw later.
+// Crafting plan step 4: the furniture upgrading the house `current` uses up (undefined: not a house upgrade).
+function houseUpgradeFurniture(current: TileType): Partial<Record<ItemId, number>> | undefined {
+  return current === TileType.House ? HOUSE_UPGRADE_FURNITURE[0] : current === TileType.BigHouse ? HOUSE_UPGRADE_FURNITURE[1] : undefined;
+}
+// "2 Bed, 1 Table" still missing from the store for upgrading `current` ("" = none; creative and unlock-all need none).
+export function missingHouseFurniture(current: TileType): string {
+  const need = houseUpgradeFurniture(current);
+  if (!need || state.creative || gatesOpen()) return "";
+  return (Object.entries(need) as [ItemId, number][]).filter(([id, n]) => itemCount(id) < n)
+    .map(([id, n]) => `${n - itemCount(id)} ${PROGRESSION.items[id].label}`).join(", ");
+}
+
+// The upgrade goods are charged at placement (placementCost), so a queued upgrade can't overdraw later. The furniture
+// used up then is set into the house now (houseFurniture: drawn inside, interiors.ts); a new house starts bare.
 export function resolveHousePlacement(tx: number, ty: number) {
   const current = state.tiles[tileIndex(tx, ty)] as TileType;
+  const key = resourceKey(tx, ty), pieces = houseUpgradeFurniture(current);
+  if (pieces) houseFurniture.set(key, [...(houseFurniture.get(key) ?? []), ...Object.entries(pieces).flatMap(([id, n]) => Array<string>(n ?? 0).fill(id))]);
+  else houseFurniture.delete(key);
   if (current === TileType.BigHouse) {
     setTile(tileIndex(tx, ty), TileType.HouseLevel2);
     broadcastTileUpdate(tx, ty, TileType.HouseLevel2);
@@ -1166,6 +1182,12 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
     sendEvent(player, "build", locked);
     return;
   }
+  // Crafting plan step 4: a house upgrade uses up furniture from the Carpenter.
+  const furnitureShort = upgradeInPlace && tile === TileType.House ? missingHouseFurniture(current) : "";
+  if (furnitureShort) {
+    sendEvent(player, "build", `Level ${currentBuildingLevel(tx, ty, current) + 1} house needs furniture: ${furnitureShort}. Click the house to order it from the Carpenter`);
+    return;
+  }
 
   const partner=fortPartner(tile);
   if(partner){const x=tx+partner.dx,y=ty+partner.dy,expected=isWideBridge(tile)?TileType.Moat:TileType.Empty;
@@ -1224,6 +1246,9 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
   }
 
   spend(cost);
+  if (upgradeInPlace && tile === TileType.House && !state.creative && !gatesOpen()) {
+    for (const [id, n] of Object.entries(houseUpgradeFurniture(current) ?? {}) as [ItemId, number][]) takeItem(id, n);
+  }
   markUnlocked(tile);
   // A new building (e.g. a house over a cleared, damaged tile) starts at full HP.
   if (!upgradeInPlace) {
@@ -1726,10 +1751,14 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
       const cost = placementCost(placeTile, t, tx, ty);
       let reason = "";
       const treeBlock = isInPlaceUpgrade(placeTile, t, tx, ty) ? progressionBlocker(placeTile, t, tx, ty, true) : "";
+      // Crafting plan step 4: a house's furniture, listed with what is in store and on order.
+      const furnitureNeed = placeTile === TileType.House && !state.creative && !gatesOpen() ? houseUpgradeFurniture(t) : undefined;
+      const furniture = furnitureNeed ? houseFurnitureRows(furnitureNeed) : undefined;
       if (site) reason = "Upgrade under way";
       else if (treeBlock) reason = treeBlock;
       else if (!canAfford(cost)) reason = "Not enough resources";
       else if (!isInPlaceUpgrade(placeTile, t, tx, ty)) reason = "Can't upgrade yet";
+      else if (furniture?.rows.some((r) => r.have < r.need)) reason = "Missing furniture: order it below";
       else if (garrisonGain(placeTile, t, tx, ty) > 0 && garrisonBlocker(tx, ty, garrisonGain(placeTile, t, tx, ty)))
         reason = garrisonBlocker(tx, ty, garrisonGain(placeTile, t, tx, ty));
       else if (!state.instantBuild && !anyBuilderAlive() && placeTile !== TileType.TownCenter) reason = "No builders available";
@@ -1739,7 +1768,11 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
           : t === TileType.Keep
             ? ` (+${KEEP_GARRISON_PER_LEVEL * (level + 1)} soldier garrison)`
             : "";
-      upgrade = { cost: `Lv${level + 1}: ${formatCost(cost)}${tierNote}`, enabled: reason === "", reason };
+      const furnitureText = furniture ? " + " + furniture.rows.map((r) => `${r.need} ${r.label}`).join(", ") : "";
+      upgrade = {
+        cost: `Lv${level + 1}: ${formatCost(cost)}${furnitureText}${tierNote}`, enabled: reason === "", reason,
+        ...(furniture ? { furniture: furniture.rows, furnitureNote: furniture.note } : {}),
+      };
     }
   }
 

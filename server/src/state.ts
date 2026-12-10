@@ -692,6 +692,9 @@ export const minesPlacedOnOre = new Set<string>();
 
 // -- buildings --
 export const buildingLevel = new Map<string, number>();
+// Crafting plan step 4: the furniture a house's upgrades used up (resourceKey -> item ids, e.g. ["bed","bed","table"]);
+// it stands inside the house (interiors.ts). Houses upgraded before this have no entry and keep their old interior.
+export const houseFurniture = new Map<string, string[]>();
 // Current HP of damaged buildings (resourceKey); a building missing here is at full HP.
 export const buildingHp = new Map<string, number>();
 

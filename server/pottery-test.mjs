@@ -208,13 +208,15 @@ result(it6.clayOven === 1 && it6.bricks === 2 && !it6.clay && rock2 === rock1, `
 // 7. the top house tier needs roof tiles
 const H = { x: B.x + 10, y: B.y + 6 };
 await place(H.x, H.y, T.House);
+// Crafting plan step 4: each house level also uses up furniture from the Carpenter.
+await setItems({ bed: 2, table: 1, chair: 2 });
 await place(H.x, H.y, T.House, T.BigHouse, 4);
 await setExact("roofTiles", 0);
 ev = c.events.length;
 await tryPlace(H.x, H.y, T.House);
 const refusedHouse = tileAt(H.x, H.y) === T.BigHouse && /needs: 4 Roof tiles/.test(evSince(ev));
 const houseEv = evSince(ev);
-await setItems({ roofTiles: 4 });
+await setItems({ roofTiles: 4, bed: 1, chest: 1, shelf: 1 });
 await place(H.x, H.y, T.House, T.HouseLevel2, 4);
 result(refusedHouse && tileAt(H.x, H.y) === T.HouseLevel2, `house level 3 waits on roof tiles (${houseEv}), then goes up: tile ${tileAt(H.x, H.y)}`);
 

@@ -443,17 +443,17 @@ const H1 = {}, H2 = {};
     await sleep(100);
     result(p1.hit.length === 1 && p1.hit[0].tile === T.House && a.snap.populationCap === cap0 + 1,
       `(b) House at (${H1.x},${H1.y}) -> ${JSON.stringify(p1.hit.map((u) => u.tile))} (expected [13]); populationCap=${a.snap.populationCap} (expected ${cap0 + 1}); wood ${w0}->${a.snap.wood}`);
-    // A House on a House upgrades it in place for raw materials (25 wood + 10 rock; 2026-12-06).
+    // A House on a House upgrades it in place for raw materials (10 wood + 10 rock; crafting plan step 4).
     // Only updates at H1 matter: trees grow (and get chopped) elsewhere at any time.
     const rejU = (await act(a, H1.x, H1.y, T.House, 600)).filter((u) => u.tileX === H1.x && u.tileY === H1.y);
     // A Cottage costs 20 wood + 5 rock (ROADMAP "Pop cap rework": was 10 wood).
-    result(rejU.length === 1 && a.tileAt(H1.x, H1.y) === T.BigHouse && a.snap.wood === w0 - 45,
-      `(b) House on House upgrades in place: tile=${a.tileAt(H1.x, H1.y)} (expected 14), updates=${rejU.length}, wood ${w0}->${a.snap.wood} (expected -45: 20 Cottage + 25 upgrade)`);
+    result(rejU.length === 1 && a.tileAt(H1.x, H1.y) === T.BigHouse && a.snap.wood === w0 - 30,
+      `(b) House on House upgrades in place: tile=${a.tileAt(H1.x, H1.y)} (expected 14), updates=${rejU.length}, wood ${w0}->${a.snap.wood} (expected -30: 20 Cottage + 10 upgrade)`);
     const p2 = await placeExpectAt(a, H2.x, H2.y, T.House, H2.x, H2.y, T.House);
     await sleep(100);
     result(p2.hit.length === 1 && p2.hit[0].tile === T.House && a.tileAt(H1.x, H1.y) === T.BigHouse && a.snap.populationCap === cap0 + 5,
       `(b) adjacent House at (${H2.x},${H2.y}) is a new standalone House: first tile ${a.tileAt(H1.x, H1.y)} (expected 14), cap=${a.snap.populationCap} (expected ${cap0 + 5}: Big House 3 + house 1 + 1 adjacency pair)`);
-    result(a.snap.wood === w0 - 65, `(b) two Cottages (20 each) + one upgrade (25) cost: wood ${w0}->${a.snap.wood} (expected -65)`);
+    result(a.snap.wood === w0 - 50, `(b) two Cottages (20 each) + one upgrade (10) cost: wood ${w0}->${a.snap.wood} (expected -50)`);
     // The in-place success path is only exercised if the stock happens to hold the goods.
     if (a.snap.grain >= 3 && a.snap.meat >= 3 && a.snap.fruit >= 3 && a.snap.clothes >= 5 && a.snap.tools >= 2 && a.snap.luxuryItems >= 1) {
       const u1 = await placeExpectAt(a, H1.x, H1.y, T.House, H1.x, H1.y, T.BigHouse);

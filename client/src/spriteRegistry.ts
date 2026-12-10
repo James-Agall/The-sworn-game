@@ -100,6 +100,8 @@ export const ITEM_ICON: Record<string, string> = {
   "item:manure": iconUrl("item_manure"),
   ...COMPLETED_ITEM_ICONS,
   ...Object.fromEntries(["pitchfork","smelterTools","potterTools","brewingVat","smokingRacks","foragingBasket","jewelerTools","blowpipe","coinDies","woodenMallet"].map(id=>["item:"+id,"/sprites/trades/"+id+".png"])),
+  // Furniture (crafting plan step 4): the house interior's own furniture art, front view.
+  ...Object.fromEntries(["bed","table","chair","chest","shelf"].map(id=>["item:"+id,`/sprites/interiors-v2/${id}_s.png`])),
   ...Object.fromEntries([1, 2, 3].flatMap((t) => [[`gear:weapon:${t}`, iconUrl("stock_weapons")], [`gear:armour:${t}`, iconUrl("stock_armour")]])),
 };
 // An <img> for a small HUD icon that removes itself if the file is missing.

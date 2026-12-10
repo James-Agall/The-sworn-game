@@ -35,13 +35,13 @@ import {
   INTERIOR_SLEEP_TEMPLATES, INTERIOR_SPEED_MULT, INTERIOR_TEMPLATE_BY_TILE, INTERIOR_THREAT_ALERT_TILES, INTERIOR_UPPER_TEMPLATES,
   INTERIOR_USE_RANGE_TILES, INTERIOR_VARIANTS, buildInteriorMap, interiorSeats, interiorSolidGrid, interiorVariantFor,
   validateAllInteriorTemplates, type InteriorFacing, type InteriorMap, type InteriorNpcAct, type InteriorNpcLive,
-  type InteriorNpcPose, type InteriorNpcSnapshot, type InteriorTemplateId, type InteriorView,
+  type InteriorNpcPose, type InteriorNpcSnapshot, type InteriorTemplateId, type InteriorView, type InteriorProp,
 } from "@colony/shared/interiors";
 import { STATION_SKILL, NPC_ROLE_LABEL, PACK_CAP, PACK_GOODS, PACK_LABEL, PACK_WEIGHT, TALK_RANGE_TILES, type NpcRole, type PackGood } from "@colony/shared/herolife";
 import { PLAYER_HALF_SIZE, PLAYER_SPEED, TILE_SIZE, TileType, armouryDepositLabel, armouryDepositOf, isSolidTile, type ArmouryDeposit, type GearItem } from "@colony/shared/protocol";
 import type { Mob, Player, SiteState } from "./types.js";
 import { GAME_DAY_TICKS, dt } from "./constants.js";
-import { colonists, mobs, players, state } from "./state.js";
+import { colonists, houseFurniture, mobs, players, state } from "./state.js";
 import { anchorOfTile, placedFootprint, collidesAt, getBuildingLevel, inBounds, isNightNow, ownerAt, tileIndex } from "./tiles.js";
 import { clanIdAt, clanOf, withClan } from "./clans.js";
 import { siteByNum } from "./sites.js";
@@ -84,7 +84,33 @@ function designedMap(key:string, id:InteriorTemplateId,level:number,variant:numb
  const design=homeDesigns.get(key);if(!design&&id==='house'&&storey===0&&forcedVariant===null){const [x,y]=key.split(',').map(Number);const base=['cottage','farmhouse','townhouse','hill-burrow'][(x*7+y*11)%4];const cacheKey='home-default:'+base+':'+level;let hit=maps.get(cacheKey);if(!hit){const map=playerBaseMap({base},level);const solid=interiorSolidGrid(map);const free=[];for(let yy=2;yy<map.h-2;yy++)for(let xx=2;xx<map.w-2;xx++)if(!solid[yy*map.w+xx])free.push({x:xx,y:yy,slot:'v' as const});map.slots=free.slice(0,3);hit={map,solid};maps.set(cacheKey,hit);}return hit;}if(!design||storey>0||!['house','hall'].includes(id))return mapFor(id,level,variant,storey);
  let hit=homeCache.get(design);if(!hit||hit.map.level!==level){const map=playerBaseMap(design,level);hit={map,solid:interiorSolidGrid(map)};homeCache.set(design,hit);}return hit;
 }
-const mapOf=(I:NonNullable<Player['interior']>)=>{const base=designedMap(I.key,I.templateId as InteriorTemplateId,I.level,I.variant,I.storey);const map=storyRoomMap(I.tx,I.ty,base.map);return furnitureRoomMap(I.key,I.variant,I.storey,map===base.map?base:{map,solid:interiorSolidGrid(map)});};
+const mapOf=(I:NonNullable<Player['interior']>)=>{const base=withUpgradeFurniture(I.key,I.tile,I.storey,designedMap(I.key,I.templateId as InteriorTemplateId,I.level,I.variant,I.storey));const map=storyRoomMap(I.tx,I.ty,base.map);return furnitureRoomMap(I.key,I.variant,I.storey,map===base.map?base:{map,solid:interiorSolidGrid(map)});};
+
+// Crafting plan step 4: the furniture a house's upgrades used up (state houseFurniture) stands in it, set along the walls
+// from the top left on free floor (never on an NPC slot or the route to the door; each piece must keep the home
+// walkable). Houses upgraded before this have none: their interior is unchanged.
+const furnishedHomes=new Map<string,{base:InteriorMap;sig:string;hit:{map:InteriorMap;solid:Uint8Array}}>();
+function withUpgradeFurniture(key:string,tile:number,storey:number,base:{map:InteriorMap;solid:Uint8Array}){
+ const items=storey===0&&(tile===TileType.BigHouse||tile===TileType.HouseLevel2)?houseFurniture.get(key):undefined;
+ if(!items?.length)return base;
+ const sig=items.join(','),cached=furnishedHomes.get(key);if(cached&&cached.base===base.map&&cached.sig===sig)return cached.hit;
+ const m=base.map,props=[...m.props],map:InteriorMap={...m,props};
+ const free=(x:number,y:number)=>m.cells[y*m.w+x]==='.'&&x!==m.exit.x&&!props.some(p=>p.x===x&&p.y===y)&&!m.slots.some(s=>s.x===x&&s.y===y);
+ for(const id of items){
+  let placed=false;
+  for(let y=1;y<m.h-1&&!placed;y++)for(let x=1;x<m.w-1&&!placed;x++){
+   if(!free(x,y))continue;
+   props.push({prop:id as InteriorProp,x,y,facing:x===1?'e':x===m.w-2?'w':'s'});
+   if(validHomeMap(map))placed=true;else props.pop();
+  }
+ }
+ const hit={map,solid:interiorSolidGrid(map)};furnishedHomes.set(key,{base:m,sig,hit});return hit;
+}
+// Test hook / tests: the furniture props inside the house anchored at (tx, ty) beyond its plain layout.
+export function upgradeFurnitureProps(tx:number,ty:number):InteriorProp[]{
+ const t=interiorTemplateAt(tx,ty);if(!t)return [];const key=`${tx},${ty}`,base=designedMap(key,t.id,t.level,t.variant,0);
+ const map=withUpgradeFurniture(key,t.tile,0,base).map;return map===base.map?[]:map.props.slice(base.map.props.length).map(p=>p.prop);
+}
 
 // Test hook `interior {variant}`: every building uses this layout (null: the deterministic pick).
 let forcedVariant: number | null = null;

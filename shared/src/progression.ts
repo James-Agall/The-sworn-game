@@ -43,7 +43,9 @@ export type ItemId =
   | "bronzePick" | "ironPick"
   // Hero's garden + cooking (FARMING-2026-11-30.md, shared/src/cooking.ts): rare seeds, their graded produce, dishes.
   | "goldenBeetSeeds" | "saffronBulbs" | "honeyMelonSeeds" | "goldenBeet" | "saffron" | "honeyMelon"
-  | "beetStew" | "saffronBroth" | "melonTart";
+  | "beetStew" | "saffronBroth" | "melonTart"
+  // Furniture (PLAN-CRAFTING-2026-12-10 step 4): made to order by the Carpenter, used up by house upgrades.
+  | "bed" | "table" | "chair" | "chest" | "shelf";
 
 export type StockKey = "wood" | "rock" | "iron" | "grain" | "meat" | "fruit" | "wool" | "cotton" | "clothes" | "tools";
 
@@ -109,14 +111,16 @@ export interface Recipe {
   stationLevel?: number;
   // Industry extras: the output comes out this many grades better (lead glaze), at most Fine.
   gradeBonus?: number;
+  // Made only for a player order (Make N / Keep N), never auto-crafted (furniture: no wood spent on stock nobody asked for).
+  orderOnly?: boolean;
   // Crafting window grid group. Filled in below from RECIPE_CATEGORY_BY_OUTPUT, else the output's item group.
   category?: RecipeCategory;
 }
 
-export type RecipeCategory = "tools" | "gear" | "materials" | "goods" | "clothing" | "food" | "seeds";
+export type RecipeCategory = "tools" | "gear" | "materials" | "goods" | "furniture" | "clothing" | "food" | "seeds";
 // Grid order and headings in the crafting window.
 export const RECIPE_CATEGORY_LABEL: Record<RecipeCategory, string> = {
-  tools: "Tools", gear: "Workshop gear", materials: "Materials", goods: "Goods", clothing: "Clothing", food: "Food", seeds: "Seeds",
+  tools: "Tools", gear: "Workshop gear", materials: "Materials", goods: "Goods", furniture: "Furniture", clothing: "Clothing", food: "Food", seeds: "Seeds",
 };
 
 // One step of a Progression panel chain: a building type or an item.
@@ -258,6 +262,11 @@ export const PROGRESSION = {
     sand: { label: "Sand", desc: "Stone crushed at the Stamp Mill. Glass is melted from it.", group: "material" },
     bronzePick: { label: "Bronze pickaxe", desc: "Forged at the Blacksmith (tier-1 anvil) from bronze. In store: a Mine can be dug to level 2 (iron ore, coal).", group: "tool" },
     ironPick: { label: "Iron pickaxe", desc: "Forged at the Blacksmith (tier-2 anvil) from iron blooms. In store: a Mine can be dug to level 3 (gold, lead).", group: "tool" },
+    bed: { label: "Bed", desc: "Made to order by the Carpenter. A house upgrade uses beds up: level 2 takes 2, level 3 one more.", group: "material" },
+    table: { label: "Table", desc: "Made to order by the Carpenter. A house's level 2 needs one.", group: "material" },
+    chair: { label: "Chair", desc: "Made to order by the Carpenter. A house's level 2 needs two.", group: "material" },
+    chest: { label: "Chest", desc: "Made to order by the Carpenter. A house's level 3 needs one.", group: "material" },
+    shelf: { label: "Shelf", desc: "Made to order by the Carpenter. A house's level 3 needs one.", group: "material" },
   } satisfies Record<ItemId, ItemDef>,
   recipes: [
     {id:"pitchfork",label:"Make Pitchfork",output:"pitchfork",amount:1,station:TileType.CarpentersShop,stock:{wood:4,rock:1},seconds:25,cap:1},
@@ -300,6 +309,12 @@ export const PROGRESSION = {
     { id: "mineLamps", label: "Make miner's lamps", output: "mineLamps", amount: 1, stock: { iron: 2, wood: 2 }, station: TileType.Blacksmith, seconds: 30, cap: 1 },
     { id: "mineVent", label: "Build an air vent", output: "mineVent", amount: 1, stock: { wood: 6, rock: 6 }, needs: { stoneAxe: 1 }, station: TileType.CarpentersShop, seconds: 30, cap: 1 },
     { id: "minePump", label: "Build a bucket pump", output: "minePump", amount: 1, stock: { wood: 8, iron: 4 }, needs: { stoneAxe: 1, carpenterTools: 1 }, station: TileType.CarpentersShop, seconds: 30, cap: 1 },
+    // Furniture (crafting plan step 4): only to order (house upgrades use it up: HOUSE_UPGRADE_FURNITURE).
+    { id: "bed", label: "Make a bed", output: "bed", amount: 1, stock: { wood: 6 }, station: TileType.CarpentersShop, seconds: 40, orderOnly: true },
+    { id: "table", label: "Make a table", output: "table", amount: 1, stock: { wood: 5 }, station: TileType.CarpentersShop, seconds: 30, orderOnly: true },
+    { id: "chair", label: "Make a chair", output: "chair", amount: 1, stock: { wood: 3 }, station: TileType.CarpentersShop, seconds: 20, orderOnly: true },
+    { id: "chest", label: "Make a chest", output: "chest", amount: 1, stock: { wood: 5 }, station: TileType.CarpentersShop, seconds: 30, orderOnly: true },
+    { id: "shelf", label: "Make a shelf", output: "shelf", amount: 1, stock: { wood: 4 }, station: TileType.CarpentersShop, seconds: 25, orderOnly: true },
     { id: "charcoal", label: "Burn charcoal", output: "charcoal", amount: 3, stock: { wood: 6 }, station: TileType.CharcoalBurner, seconds: 90, cap: 40 },
     // The Glassworks: panes first, then bottles, while there is glass; else it melts glass.
     { id: "glassPanes", label: "Blow window glass", output: "glassPanes", amount: 2, stock: { wood: 1 }, items: { glass: 2 }, station: TileType.Glassworks, seconds: 30, cap: 20 },
@@ -655,7 +670,14 @@ const RECIPE_CATEGORY_BY_OUTPUT: Partial<Record<ItemId, RecipeCategory>> = {
   timberProps: "gear", bellows: "gear", anvil: "gear", smithTools: "gear", millstone: "gear", clayOven: "gear", crucible: "gear",
   mineLamps: "gear", mineVent: "gear", minePump: "gear", brewingVat: "gear", smokingRacks: "gear",
   tableware: "goods", clayPot: "goods", glassPanes: "goods", bottles: "goods", coins: "goods", roofTiles: "goods", bricks: "goods",
+  bed: "furniture", table: "furniture", chair: "furniture", chest: "furniture", shelf: "furniture",
 };
+// Crafting plan step 4: the furniture a house upgrade uses up ([House -> level 2, level 2 -> 3]); it then stands in the
+// house (server interiors.ts). The wood / rock / clothes are HOUSE_UPGRADE_COSTS (server constants.ts).
+export const HOUSE_UPGRADE_FURNITURE: Partial<Record<ItemId, number>>[] = [
+  { bed: 2, table: 1, chair: 2 },
+  { bed: 1, chest: 1, shelf: 1 },
+];
 for (const r of PROGRESSION.recipes) {
   const group = PROGRESSION.items[r.output].group;
   r.category ??= RECIPE_CATEGORY_BY_OUTPUT[r.output] ?? (group === "tool" ? "tools" : group === "food" ? "food" : "materials");
