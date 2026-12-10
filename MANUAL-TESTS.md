@@ -2037,3 +2037,14 @@ Q12. Accept a truce delivery or sweetheart protection request. Complete it and i
 - [ ] Promise to deal with a camp, then clear it (or leave it four days): the villager's opinion changes.
 - [ ] Companions and followers still chat freely with AI dialogue on.
 - [ ] Journal: add a nearby station to a worker's round, then take it off.
+
+## Furniture upgrades houses (2026-12-10, crafting plan step 4, branch furniture-2026-12)
+- [ ] Click a level-1 house: the upgrade row reads "Lv2: 10 wood, 10 rock + 2 Bed, 1 Table, 2 Chair" and below it each piece shows have / need with an Order button.
+- [ ] With no Carpenter's Shop, the note says to build one; with a shop but nobody posted, it says to assign a villager.
+- [ ] Press Order on the beds: the Crafting window's Carpenter tab shows a Make 2 bed order; the button turns into "2 on order".
+- [ ] A posted carpenter makes only the ordered furniture (no beds / tables / chairs appear without an order).
+- [ ] Upgrade with the pieces in store: they are used up; go inside: the 2 beds, the table and the 2 chairs stand along the walls, nothing blocks the way to the door, NPCs still find their spots.
+- [ ] Level 3 (bed, chest, shelf + 40 wood, 20 rock, 2 clothes, 4 roof tiles kept): three more pieces inside.
+- [ ] Save and load: the furniture is still inside. A house upgraded in an older save looks as before.
+- [ ] Trying to upgrade without the furniture (build menu, House on a house) gives a message naming the missing pieces.
+- [ ] Look at the furniture icons in the crafting window (Furniture group) and the Goods panel.

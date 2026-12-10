@@ -50,6 +50,17 @@ Ask James before updating the live game.
 
 ## Status
 (append per step)
+- 2026-12-10 step 4 (branch furniture-2026-12): Carpenter recipes bed / table / chair / chest / shelf (wood only; new
+  `Recipe.orderOnly`: made only for a Make / Keep order, never auto-crafted; crafting window group "Furniture", icons are
+  the interior sprites). `HOUSE_UPGRADE_FURNITURE` (shared progression.ts): level 2 takes 2 beds, a table, 2 chairs
+  (HOUSE_UPGRADE_COSTS[0] now 10 wood + 10 rock), level 3 a bed, a chest, a shelf (40 wood, 20 rock, 2 clothes; the 4
+  roof tiles are still only kept). Taken at placement; missing pieces refuse the upgrade with a message. Building panel:
+  each piece with have / need / on order and an Order button (a Make order on the Carpenter's list via `setTradeOrder`),
+  plus a note when there is no Carpenter's Shop, no tool or nobody posted. The pieces used up are kept per house
+  (`houseFurniture`, saved) and set inside it along the walls (interiors.ts); houses upgraded earlier have none and look
+  as before. Not required under unlock-all / creative (the older suites). Nothing AI-driven upgrades houses (checked: only
+  the player's Upgrade button / House-on-House placement; home lots build new houses only). Test `house-furniture`
+  (new); pottery / economy-goods / upgrades-church / houses-barns-castles updated for the new cost.
 - 2026-12-10 step 2 (branch craft-window-2026-12): crafting window `client/src/craftWindow.ts` (+ `.css`): Craft button /
   Shift+C / workbench / clicking a workshop (and a "Crafting orders" button in its building panel) open it; tab per trade
   grouped Craft / Metal / Food with crafter count and best level (unbuilt greyed, tooltip says what building one needs);

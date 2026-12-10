@@ -98,6 +98,48 @@ export function createBuildingPanel(game: BuildingPanelContext) {
   // Crafting window: a workshop's orders are its trade's, shared by every workshop of the type.
   const ordersBtn=document.createElement("button");ordersBtn.className="econ-btn";ordersBtn.textContent="Crafting orders";ordersBtn.hidden=true;bpBonusesEl.after(ordersBtn);
   let ordersTile=0;ordersBtn.addEventListener("click",()=>{ordersBtn.blur();openCraftWindow(ordersTile);});
+  // House upgrades (crafting plan step 4): the furniture the next level uses up, each missing piece with a button that
+  // orders it from the Carpenter (the Carpenter's Shop trade order list).
+  const bpFurnitureEl = document.createElement("div");
+  bpFurnitureEl.id = "bp-furniture";
+  bpFurnitureEl.style.cssText = "margin-top: 6px; font-size: 12.5px;";
+  bpFurnitureEl.hidden = true;
+  bpUpgradeRowEl.after(bpFurnitureEl);
+  function renderHouseFurniture(up: BuildingInfo["upgrade"]) {
+    const rows = up?.furniture;
+    bpFurnitureEl.hidden = !rows?.length;
+    if (!rows?.length) return bpFurnitureEl.replaceChildren();
+    const head = document.createElement("div");
+    head.textContent = "Furniture for the upgrade (used up, then it stands in the house):";
+    const list = rows.map((r) => {
+      const row = document.createElement("div");
+      row.style.cssText = "display: flex; align-items: center; gap: 8px; margin-top: 3px;";
+      const missing = Math.max(0, r.need - r.have);
+      const text = document.createElement("span");
+      text.textContent = `${r.label}: ${Math.min(r.have, r.need)}/${r.need}${r.ordered > 0 ? `, ${r.ordered} on order` : ""}`;
+      row.append(text);
+      if (missing > r.ordered) {
+        const btn = document.createElement("button");
+        btn.className = "econ-btn";
+        btn.textContent = r.ordered > 0 ? `Order ${missing - r.ordered} more` : `Order ${missing}`;
+        btn.title = "Adds a Make order to the Carpenter's list (Crafting window, Carpenter's Shop tab)";
+        btn.addEventListener("click", () => {
+          btn.blur();
+          btn.disabled = true;
+          btn.textContent = "Ordered";
+          sendMessage({ type: "setTradeOrder", tile: TileType.CarpentersShop, recipeId: r.recipeId, mode: "make", amount: missing });
+          window.setTimeout(requestBuildingInfo, 150);
+        });
+        row.append(btn);
+      }
+      return row;
+    });
+    const note = document.createElement("div");
+    note.style.cssText = "margin-top: 4px; font-style: italic; color: var(--mood-warn);";
+    note.textContent = up?.furnitureNote ?? "";
+    note.hidden = !up?.furnitureNote;
+    bpFurnitureEl.replaceChildren(head, ...list, note);
+  }
   const ROOM_STAT_TIPS: Record<string, string> = {
     Size: "Tiles for its role (a bedroom wants 6 per bed, a kitchen / workshop 12, a hall 30)",
     Beauty: "Furniture (rugs, statues, lamps), wood / stone floors; bare ground is ugly",
@@ -720,6 +762,7 @@ export function createBuildingPanel(game: BuildingPanelContext) {
       bpUpgradeBtn.disabled = !info.upgrade.enabled;
       bpUpgradeCostEl.textContent = info.upgrade.reason ? `${info.upgrade.cost} (${info.upgrade.reason})` : info.upgrade.cost;
     }
+    renderHouseFurniture(info.upgrade);
     const pv = info.upgrade ? info.mine?.preview : undefined;
     mineDigPreview = pv ? { level: pv.level, chance: pv.chance, risk: pv.risk } : null;
     bpMineRiskEl.hidden = !pv;

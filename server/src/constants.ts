@@ -678,9 +678,10 @@ export const GATE_ROCK_COST = BUILD_COSTS[TileType.Gate].rock;
 // upgrades' wood doubled and they take rock too (placementCost).
 export const HOUSE_WOOD_COST = BUILD_COSTS[TileType.House].wood;
 export const HOUSE_ROCK_COST = BUILD_COSTS[TileType.House].rock;
-// Upgrades: [House -> BigHouse (Lv2), BigHouse -> Lv3 house].
+// Upgrades: [House -> BigHouse (Lv2), BigHouse -> Lv3 house]. Crafting plan step 4: plus the furniture in
+// HOUSE_UPGRADE_FURNITURE (shared progression.ts); level 2's wood 25 -> 10.
 export const HOUSE_UPGRADE_COSTS: Cost[] = [
-  { wood: 25, rock: 10 },
+  { wood: 10, rock: 10 },
   { wood: 40, rock: 20, clothes: 2 },
 ];
 export const BARN_WOOD_COST = BUILD_COSTS[TileType.BarnPost].wood;

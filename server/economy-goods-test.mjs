@@ -784,9 +784,9 @@ await restartAndCheck(a, "(D0)");
     const nAfter = a.snap;
     result(!!up && up.tileX === H1.x && up.tileY === H1.y && !ups.some((u) => u.tile === T.House),
       `(d-after) House placed ON H1 with goods -> H1 (${H1.x},${H1.y}) upgraded to BigHouse in place; no new House tile written`);
-    // HOUSE_UPGRADE_COSTS[0] (2026-12-06): 25 wood + 10 rock, no goods.
-    result(nAfter.grain === b.grain && nAfter.meat === b.meat && nAfter.fruit === b.fruit && nAfter.clothes === b.clothes && nAfter.wood === b.wood - 25 && nAfter.rock === b.rock - 10,
-      `(d-after) deductions: only wood ${b.wood}->${nAfter.wood} (-25) and rock ${b.rock}->${nAfter.rock} (-10); grain ${b.grain}->${nAfter.grain}, meat ${b.meat}->${nAfter.meat}, fruit ${b.fruit}->${nAfter.fruit}, clothes ${b.clothes}->${nAfter.clothes} unchanged`);
+    // HOUSE_UPGRADE_COSTS[0] (crafting plan step 4): 10 wood + 10 rock, no goods (its furniture is off under unlock-all).
+    result(nAfter.grain === b.grain && nAfter.meat === b.meat && nAfter.fruit === b.fruit && nAfter.clothes === b.clothes && nAfter.wood === b.wood - 10 && nAfter.rock === b.rock - 10,
+      `(d-after) deductions: only wood ${b.wood}->${nAfter.wood} (-10) and rock ${b.rock}->${nAfter.rock} (-10); grain ${b.grain}->${nAfter.grain}, meat ${b.meat}->${nAfter.meat}, fruit ${b.fruit}->${nAfter.fruit}, clothes ${b.clothes}->${nAfter.clothes} unchanged`);
     a.send({ type: "pause" });
     await waitFor(a, (sn) => !sn.isPaused, 2000);
     raidsWanted = true;

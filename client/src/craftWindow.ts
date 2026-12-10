@@ -333,7 +333,7 @@ export function setupCraftWindow(deps: CraftWindowDeps): CraftWindowUi {
       list.append(li);
     });
     ordersView.append(list);
-    const auto = recipes.filter((r) => !orders.some((o) => o.recipeId === r.id));
+    const auto = recipes.filter((r) => !r.orderOnly && !orders.some((o) => o.recipeId === r.id));
     if (auto.length) ordersView.append(el("p", "cw-muted cw-auto", `After the orders, auto-crafting: ${auto.map((r) => PROGRESSION.items[r.output].label).join(", ")}.`));
   }
 

@@ -313,7 +313,7 @@ function tradeQueue(t: TileType): { recipe: Recipe; order?: Order }[] {
     const r = recipes.find((q) => q.id === o.recipeId);
     if (r && orderWants(t, o, r) > 0) out.push({ recipe: r, order: o });
   }
-  for (const r of recipes) if (!orders.some((o) => o.recipeId === r.id)) out.push({ recipe: r });
+  for (const r of recipes) if (!r.orderOnly && !orders.some((o) => o.recipeId === r.id)) out.push({ recipe: r });
   return out;
 }
 // Adds, changes, moves (at) or cancels (mode "auto" / amount 0) the order for recipe `r` of the trade `t`.
@@ -405,7 +405,22 @@ function tradeInfos(): import("@colony/shared/protocol").TradeInfo[] {
 export function stationOrdersAt(x:number,y:number,t:TileType){
   const recipes=stationRecipes(t), orders=tradeOrders(t);
   const info={built:1,level:getBuildingLevel(x,y),crafters:Math.max(1,workersAt(x,y).length),crafterLevel:workerLevelAt(x,y)};
-  return [...orders.filter(o=>recipes.some(r=>r.id===o.recipeId)),...recipes.filter(r=>!orders.some(o=>o.recipeId===r.id)).map(r=>({recipeId:r.id,mode:"auto" as const,amount:0}))].map(o=>{const r=recipes.find(q=>q.id===o.recipeId)!;return {...o,label:r.label,status:o.mode==="auto"?tradeRecipeBlocker(r,info)||"Ready":orderStatus(t,o,r,info)};});
+  return [...orders.filter(o=>recipes.some(r=>r.id===o.recipeId)),...recipes.filter(r=>!orders.some(o=>o.recipeId===r.id)).map(r=>({recipeId:r.id,mode:"auto" as const,amount:0}))].map(o=>{const r=recipes.find(q=>q.id===o.recipeId)!;return {...o,label:r.label,status:o.mode==="auto"?(r.orderOnly?"Made to order":tradeRecipeBlocker(r,info)||"Ready"):orderStatus(t,o,r,info)};});
+}
+// House upgrades (crafting plan step 4): each furniture piece the next level uses up, what is in store and what the
+// Carpenter has on order; `note` says why the Carpenter can't make it yet ("" when it can).
+export function houseFurnitureRows(need: Partial<Record<ItemId, number>>): { rows: import("@colony/shared/protocol").HouseFurnitureRow[]; note: string } {
+  const t = TileType.CarpentersShop, orders = tradeOrders(t);
+  const rows = (Object.entries(need) as [ItemId, number][]).map(([id, n]) => {
+    const r = stationRecipes(t).find((q) => q.output === id)!, o = orders.find((q) => q.recipeId === r.id), have = itemCount(id);
+    const ordered = o?.mode === "make" ? o.amount : o?.mode === "keep" ? Math.max(0, o.amount - have) : 0;
+    return { item: id, label: PROGRESSION.items[id].label, need: n, have, ordered, recipeId: r.id };
+  });
+  const info = tradeInfos().find((q) => q.tile === t)!;
+  const note = info.built === 0 ? "No Carpenter's Shop yet: build one (it needs a stone axe), then order the furniture here"
+    : info.tool ? `The Carpenter waits for a ${info.tool}`
+      : info.crafters === 0 ? "No Carpenter posted at the Carpenter's Shop yet: assign a villager there" : "";
+  return { rows, note };
 }
 // Old per-building message: sets the order of that building's trade.
 export function setStationOrder(p:Player,m:Extract<import("@colony/shared/protocol").ClientMessage,{type:"setStationOrder"}>){
@@ -434,7 +449,7 @@ export function recipeReady(r: Recipe): boolean {
 // "Iron bloom: short of Charcoal; Anvil: 1 in store (enough)".
 // `level`: the station's (industry extras: recipes that need a higher one say so).
 export function stationIdleReason(t: TileType, level = 1): string {
-  const parts = stationRecipes(t).map((r) => {
+  const parts = stationRecipes(t).filter((r) => !r.orderOnly || tradeOrders(t).some((o) => o.recipeId === r.id && o.mode !== "auto")).map((r) => {
     const name = PROGRESSION.items[r.output].label;
     if (r.seasonsOnly && state.seasonsOff) return `${name}: not needed (no winters)`;
     if ((r.stationLevel ?? 1) > 1 && level < r.stationLevel!) return `${name}: needs a level-${r.stationLevel} ${buildingLabel(t)}`;
@@ -466,7 +481,7 @@ export function stationDemand(x: number, y: number, level: number): { kind: "non
   const allowed = recipes.filter((r) => (r.workerLevel ?? 1) <= level && (r.stationLevel ?? 1) <= getBuildingLevel(x, y));
   const wanted = (id: string) => {
     const o = orders.find((q) => q.recipeId === id);
-    if (!o || o.mode === "auto") return "work" as const;
+    if (!o || o.mode === "auto") return recipes.find((q) => q.id === id)!.orderOnly ? null : "work" as const;
     const r = recipes.find((q) => q.id === id)!;
     return orderWants(t, o, r) > 0 ? o.mode : null;
   };

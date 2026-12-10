@@ -1296,6 +1296,7 @@ export interface TradeInfo {
   // Labels of what its crafters are making now.
   making: string[];
 }
+export interface HouseFurnitureRow { item: string; label: string; need: number; have: number; ordered: number; recipeId: string }
 export interface BuildingInfo {
   stationOrders?: (StationOrder & {label:string;status:string})[];
   watch?:import('./watch.js').WatchInfo;
@@ -1310,7 +1311,10 @@ export interface BuildingInfo {
   staffing: string;
   bonuses: string[];
   // In-place upgrade (or null when the building can't be upgraded at all).
-  upgrade: { cost: string; enabled: boolean; reason: string } | null;
+  // furniture (house upgrades, crafting plan step 4): every piece the next level uses up, with what is in store and on
+  // order at the Carpenter (recipeId: the Carpenter's Shop recipe to order); furnitureNote: why the Carpenter can't
+  // make it yet ("" when it can).
+  upgrade: { cost: string; enabled: boolean; reason: string; furniture?: HouseFurnitureRow[]; furnitureNote?: string } | null;
   // 0-1 when a construction / upgrade is queued here, else null.
   construction: number | null;
   // Manual repair (null while the building is at full HP): the materials it costs now ("Free" when

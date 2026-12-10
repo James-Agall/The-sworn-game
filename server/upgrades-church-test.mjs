@@ -439,15 +439,15 @@ if (a.snap.players.length !== 1 || a.firstSnap.populationCap > 16 || a.firstSnap
     await placeExpectAt(a, H1.x, H1.y, T.House, H1.x, H1.y);
     const cap1 = a.snap.populationCap;
     const w1 = a.snap.wood;
-    // House on House upgrades it in place for raw materials (HOUSE_UPGRADE_COSTS[0]: 25 wood + 10 rock; 2026-12-06).
+    // House on House upgrades it in place for raw materials (HOUSE_UPGRADE_COSTS[0]: 10 wood + 10 rock; crafting plan step 4).
     // Only updates at H1 matter: trees grow (and get chopped) elsewhere at any time.
     const rej = (await act(a, H1.x, H1.y, T.House, 600)).filter((u) => u.tileX === H1.x && u.tileY === H1.y);
     // A House next to a House is a new standalone House (+1 cap), not an upgrade.
     const nb = await placeExpectAt(a, H2.x, H2.y, T.House, H2.x, H2.y);
     await sleep(100);
     result(rej.length === 1 && a.tileAt(H1.x, H1.y) === T.BigHouse && nb.hit.length === 1 && a.tileAt(H2.x, H2.y) === T.House &&
-      a.snap.populationCap === cap1 + 4 && a.snap.wood === w1 - 45,
-      `(houses) House on House upgrades in place (H1 is ${a.tileAt(H1.x, H1.y)}, updates=${rej.length}); adjacent House is standalone (tile ${a.tileAt(H2.x, H2.y)}); cap ${cap1}->${a.snap.populationCap} (expected +4: upgrade +2, house +1, adjacency pair +1), wood ${w1}->${a.snap.wood} (expected -45: 25 upgrade + 20 Cottage)`);
+      a.snap.populationCap === cap1 + 4 && a.snap.wood === w1 - 30,
+      `(houses) House on House upgrades in place (H1 is ${a.tileAt(H1.x, H1.y)}, updates=${rej.length}); adjacent House is standalone (tile ${a.tileAt(H2.x, H2.y)}); cap ${cap1}->${a.snap.populationCap} (expected +4: upgrade +2, house +1, adjacency pair +1), wood ${w1}->${a.snap.wood} (expected -30: 10 upgrade + 20 Cottage)`);
   }
 }
 
