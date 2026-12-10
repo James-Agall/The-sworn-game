@@ -373,7 +373,10 @@ export interface ClanFields {
 }
 export interface ClanProgress {
   bloodRaid?:{day:number;theme:string;id:string;groups?:string[];banner?:string;losses:number};
+  // Old saves only: per-building orders ("x,y"), carried into tradeOrders on load (progression.ts restoreProgress).
   orders?:Record<string,import("@colony/shared/protocol").StationOrder[]>;
+  // Crafting window: one order list per trade (workshop tile type), shared by every workshop of that type.
+  tradeOrders?:Record<string,import("@colony/shared/protocol").StationOrder[]>;
   items: Partial<Record<ItemId, number[]>>;
   unlocked: number[];
   // Phase 3: surveyed circles [x, y, r, ...] (deposit richness known inside) and a survey under way.
