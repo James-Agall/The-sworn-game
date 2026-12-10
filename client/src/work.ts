@@ -10,6 +10,7 @@ import type { ClientMessage } from "@colony/shared/protocol";
 import { WORK_HELP, WORK_LABEL, WORK_PRIORITY_MAX, WORK_SHORT, WORK_TYPES, type WorkPostOption, type WorkTabRow, type WorkTabSnapshot } from "@colony/shared/work";
 import { WORK_ICON, iconImg, priorityIconUrl } from "./spriteRegistry";
 import { TRAIT_HELP, TRAIT_LABEL } from "@colony/shared/village";
+import { STAT_HELP, STAT_KEYS, STAT_LABEL, modText, statEffectLines } from "@colony/shared/npcStats";
 
 export interface WorkUi {
   onTab(tab: WorkTabSnapshot): void;
@@ -233,6 +234,7 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
     const job = document.getElementById("pc-job")!;
     const pri = document.getElementById("pc-pri")!;
     title.textContent = r?.name ?? cardFallback.name;
+    renderStats();
     if (!r) {
       renderWinter(undefined);
       renderVillage();
@@ -263,6 +265,65 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
       chip.append(iconImg(priorityIconUrl(tab!.manual ? p : 0), 14), iconImg(WORK_ICON[t], 14), ` ${WORK_LABEL[t]}${r.xp[ti] > 0 ? ` (skill ${r.skill[ti]})` : ""}`);
       if (!tab!.manual) chip.firstChild?.remove();
       pri.append(chip);
+    }
+  }
+
+  // NPC stats: the exact scores (bar; growth by practice as a small +N and a green line under the bar), the traits
+  // (hover: what each moves), the passion. Shown for anyone of the clan (soldiers and children too).
+  function renderStats() {
+    const el = document.getElementById("pc-stats")!;
+    el.replaceChildren();
+    const s = tab?.card && tab.card.id === cardId ? tab.card.stats : undefined;
+    el.hidden = !s;
+    if (!s) return;
+    const vals = [s.int, s.str, s.spi];
+    STAT_KEYS.forEach((k, i) => {
+      const row = document.createElement("div");
+      row.className = "pcs-row";
+      const label = document.createElement("span");
+      label.textContent = STAT_LABEL[k];
+      const num = document.createElement("b");
+      num.textContent = String(vals[i]);
+      const grown = vals[i] - s.start[i];
+      if (grown > 0) {
+        const up = document.createElement("span");
+        up.className = "pcs-up";
+        up.textContent = `+${grown}`;
+        num.append(up);
+      }
+      const bar = document.createElement("span");
+      bar.className = "pcs-bar";
+      const fill = document.createElement("span");
+      fill.style.width = `${vals[i] * 10}%`;
+      bar.append(fill);
+      if (s.practice?.[i]) {
+        const p = document.createElement("i");
+        p.style.width = `${Math.round(s.practice[i] * 100)}%`;
+        bar.append(p);
+      }
+      const effect = statEffectLines({ int: k === "int" ? vals[i] : 5, str: k === "str" ? vals[i] : 5, spi: k === "spi" ? vals[i] : 5 })[0];
+      row.title = `${STAT_LABEL[k]} ${vals[i]} of 10 (5 = average): ${STAT_HELP[k]}${effect ? `\n${effect}` : ""}${grown > 0 ? `\n+${grown} from practice` : ""}${s.practice?.[i] ? `\nPractice towards the next point: ${Math.round(s.practice[i] * 100)}%` : ""}`;
+      row.append(label, num, bar);
+      el.append(row);
+    });
+    if (s.traits.length) {
+      const line = document.createElement("div");
+      line.className = "pcs-traits";
+      for (const t of s.traits) {
+        const chip = document.createElement("span");
+        chip.className = "pcs-trait";
+        chip.textContent = t.label;
+        chip.title = `${t.label}: ${modText(t.mods)} (for life)`;
+        line.append(chip);
+      }
+      el.append(line);
+    }
+    if (s.passion) {
+      const line = document.createElement("div");
+      line.className = "pcs-passion";
+      line.textContent = `♥ Loves the work of a ${s.passion}`;
+      line.title = "Passion: +50% XP in that work, happier while doing it, picked first for that job";
+      el.append(line);
     }
   }
 
@@ -403,7 +464,7 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
         const line = document.createElement("div");
         line.className = "bpw-line";
         const span = document.createElement("span");
-        span.append(iconImg(WORK_ICON[p.work], 14), ` ${p.name} · ${p.dist} tiles${p.skill > 0 ? ` · skill ${p.skill}` : ""}`);
+        span.append(iconImg(WORK_ICON[p.work], 14), ` ${p.name} · ${p.dist} tiles${p.skill > 0 ? ` · skill ${p.skill}` : ""}${p.fit ? ` · ${p.fit}` : ""}`);
         span.title = p.bump ? "Full: a worker placed by priorities gives way" : `${p.open} open`;
         const b = document.createElement("button");
         b.className = "econ-btn";

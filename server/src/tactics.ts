@@ -1,6 +1,7 @@
 // tactics.ts: Monster tactics (regiments, flanking, cover, morale, routs) and player regiment morale.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { barracksMoraleMult } from "./structures.js";
+import { regimentNerveMult } from "./personStats.js";
 import { HungerMark, TICK_RATE, TILE_SIZE, TileType, isGateTile } from "@colony/shared/protocol";
 import type {
   Colonist, EnemyUnit, Mob, MobTargetType, OrderGroup, PlayerMoraleState, RegimentState, TileCoord,
@@ -643,6 +644,8 @@ export function playerMoraleResist(members: Colonist[], cx: number, cy: number):
   }
   if (walls) k *= PLAYER_MORALE_WALL_RESIST;
   if (nearTownCenter(cx, cy)) k *= PLAYER_MORALE_TC_RESIST;
+  // NPC stats: the members' Spirit (nerve) and the best one's (who leads them); 1 when all are 5.
+  k *= regimentNerveMult(members);
   return Math.max(PLAYER_MORALE_RESIST_FLOOR, k);
 }
 

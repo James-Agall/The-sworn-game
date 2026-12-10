@@ -41,7 +41,7 @@ import { itemCount, takeItem } from "./progression.js";
 import { gainSkill, lifeOf } from "./herolife.js";
 import { workRoleLabel } from "./work.js";
 import { isSummoned } from "./spells.js";
-import { onPersonality } from "./personStats.js";
+import { onPersonality, personStatsCard, swayMult } from "./personStats.js";
 import {
   coupleBonus, heroSpouseDawn, isHeroSpouse, noteRomanceDeath, restoreRomance, romanceDawn, romanceForSave, sweetheartOf, updateRomance,
 } from "./romance.js";
@@ -187,12 +187,14 @@ export function addOpinion(c: Colonist, d: number, text: string, fromGossip = fa
     const name = c.person!.name;
     const gossip = m.trait === "gossip";
     const told = new Set<string>();
+    // NPC stats: Spirit is sway (1 at 5).
+    const sway = swayMult(c);
     for (const f of friendsOf(c)) {
       told.add(f.id);
-      addOpinion(f, delta * (gossip ? VILLAGE.GOSSIP_SHARE : VILLAGE.FRIEND_SHARE), `heard from their friend ${name}: ${text}`, true);
+      addOpinion(f, delta * (gossip ? VILLAGE.GOSSIP_SHARE : VILLAGE.FRIEND_SHARE) * sway, `heard from their friend ${name}: ${text}`, true);
     }
-    if (gossip) for (const f of gossipFriends(c)) if (!told.has(f.id)) (told.add(f.id), addOpinion(f, delta * VILLAGE.GOSSIP_SHARE, `heard from ${name}: ${text}`, true));
-    for (const r of rivalsOf(c)) if (!told.has(r.id)) addOpinion(r, -delta * VILLAGE.RIVAL_SHARE, `their rival ${name} ${delta > 0 ? "likes" : "resents"} you`, true);
+    if (gossip) for (const f of gossipFriends(c)) if (!told.has(f.id)) (told.add(f.id), addOpinion(f, delta * VILLAGE.GOSSIP_SHARE * sway, `heard from ${name}: ${text}`, true));
+    for (const r of rivalsOf(c)) if (!told.has(r.id)) addOpinion(r, -delta * VILLAGE.RIVAL_SHARE * sway, `their rival ${name} ${delta > 0 ? "likes" : "resents"} you`, true);
   }
   return applied;
 }
@@ -1099,7 +1101,8 @@ export function personCard(clan: number, id: unknown): PersonCardView | undefine
   const c = typeof id === "string" ? colonists.get(id) : undefined;
   if (!c?.person || (c.clan ?? 0) !== clan) return undefined;
   const village = villagerView(c);
-  return { id: c.id, name: c.person.name, ...(village ? { village } : {}) };
+  const stats = personStatsCard(c);
+  return { id: c.id, name: c.person.name, ...(village ? { village } : {}), ...(stats ? { stats } : {}) };
 }
 export const traitHelp = (t: VillagerTrait) => TRAIT_HELP[t];
 

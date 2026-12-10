@@ -22,6 +22,7 @@ import { mealWorkMult } from "./cooking.js";
 import { noteJobTaken, personCard } from "./village.js";
 import { coldWorkMult, personWinterInfo } from "./winter.js";
 import { isSick } from "./agri.js";
+import { jobFit, jobOfPost, labourMult } from "./personStats.js";
 import { animalJobDistance, animalJobLabel, cancelAnimalJob, clanHasAnimalWork, hasAnimalJob, updateAnimalJob } from "./animals.js";
 import { TileType, type ColonistKind } from "@colony/shared/protocol";
 import { PROFESSION_LABEL, PROGRESSION, PROGRESSION_BUILDING_LABEL, TIER_SPEED_BONUS, levelForXp, type Profession } from "@colony/shared/progression";
@@ -194,7 +195,8 @@ function runJob(c: Colonist, job: VillagerJob, dt: number): boolean {
   // Stardew phase 5d: animal chores (feeders, troughs, collecting) at the clan's animal houses.
   if (job.type === "animals") return updateAnimalJob(c, dt, skillSpeed(c, "animals"));
   const farm = job.type === "farming";
-  const rate = ZONE_PRIORITY_WORK_RATE * (farm ? skillSpeed(c, "farming") : 1);
+  // NPC stats: Strength speeds farming and hauling.
+  const rate = ZONE_PRIORITY_WORK_RATE * (farm ? skillSpeed(c, "farming") : 1) * labourMult(c);
   return updateZoneWorker(c, dt, rate, { farm, haul: !farm }) && hasZoneJob(c);
 }
 
@@ -285,31 +287,41 @@ export function villagerJobProfession(c: Colonist): Profession | undefined {
 export function chooseWorkerFor(clanId: number, tx: number, ty: number, kind: ColonistKind): Colonist | undefined {
   const t = workTypeOfPost(kind, tx, ty);
   if (!t) return freeVillagerFor(clanId, tx, ty);
+  // NPC stats: after the priority, who loves the trade, then skill level, then who suits it best (personStats.ts jobFit);
+  // with everyone at 5 and no passion this is the older order (priority, XP, distance).
+  const job = jobOfPost(kind, tx, ty);
   let best: Colonist | undefined;
-  let bestKey: [number, number, number] | null = null;
+  let bestKey: number[] | null = null;
   for (const c of colonists.values()) {
     if ((c.clan ?? 0) !== clanId || !isFreeVillager(c) || heldOffPost(c.id, tx, ty)) continue;
     const p = workPriority(c, t);
     if (p === 0 || currentJobPriority(c) < p) continue;
-    const key: [number, number, number] = [p, -typeXp(c.person!, t), (c.postX - tx) ** 2 + (c.postY - ty) ** 2];
-    if (!bestKey || key[0] < bestKey[0] || (key[0] === bestKey[0] && (key[1] < bestKey[1] || (key[1] === bestKey[1] && key[2] < bestKey[2])))) {
+    const fit = jobFit(c, job), xp = typeXp(c.person!, t);
+    const key = [p, -fit.love, -levelForXp(xp), -fit.suit, -xp, (c.postX - tx) ** 2 + (c.postY - ty) ** 2];
+    if (!bestKey || keyBefore(key, bestKey)) {
       best = c;
       bestKey = key;
     }
   }
   return best;
 }
+function keyBefore(a: number[], b: number[]): boolean {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i];
+  return false;
+}
 
 // Soldier training and the levy (never forced): the free villager with fighting on, best priority, then nearest.
 export function freeFighterFor(clanId: number, tx: number, ty: number): Colonist | undefined {
   let best: Colonist | undefined;
-  let bestKey: [number, number] | null = null;
+  let bestKey: number[] | null = null;
   for (const c of colonists.values()) {
     if ((c.clan ?? 0) !== clanId || !isFreeVillager(c)) continue;
     const p = workPriority(c, "fighting");
     if (p === 0) continue;
-    const key: [number, number] = [p, (c.postX - tx) ** 2 + (c.postY - ty) ** 2];
-    if (!bestKey || key[0] < bestKey[0] || (key[0] === bestKey[0] && key[1] < bestKey[1])) {
+    // NPC stats: who loves soldiering, then the strongest / steadiest (ties at 5: nearest, as before).
+    const fit = jobFit(c, "soldier");
+    const key = [p, -fit.love, -fit.suit, (c.postX - tx) ** 2 + (c.postY - ty) ** 2];
+    if (!bestKey || keyBefore(key, bestKey)) {
       best = c;
       bestKey = key;
     }
@@ -575,12 +587,14 @@ export function buildingPostsInfo(clan: number, tx: number, ty: number): Buildin
   const p = clanPosts(clan, { tx, ty }).get(`${tx},${ty}`);
   if (!p) return undefined;
   const t = p.work;
+  // NPC stats: best suited first (loves it, skill level, stats; then XP and distance as before).
+  const job = jobOfPost(p.kind, tx, ty);
   const candidates = Array.from(colonists.values())
     .filter((c) => (c.clan ?? 0) === clan && isFreeVillager(c) && !!c.person && workPriority(c, t) > 0)
-    .map((c) => ({ c, skill: workSkill(c.person!, t), xp: typeXp(c.person!, t), d: dist2(c, tx, ty) }))
-    .sort((a, b) => b.xp - a.xp || a.d - b.d)
+    .map((c) => ({ c, skill: workSkill(c.person!, t), xp: typeXp(c.person!, t), d: dist2(c, tx, ty), fit: jobFit(c, job) }))
+    .sort((a, b) => b.fit.love - a.fit.love || b.skill - a.skill || b.fit.suit - a.fit.suit || b.xp - a.xp || a.d - b.d)
     .slice(0, WORK_POST_CANDIDATES_MAX)
-    .map(({ c, skill }) => ({ id: c.id, name: c.person!.name, skill, job: workJobLabel(c) }));
+    .map(({ c, skill, fit }) => ({ id: c.id, name: c.person!.name, skill, job: workJobLabel(c), ...(fit.text ? { fit: fit.text } : {}) }));
   return {
     work: t, role: postRole(p), open: p.open,
     workers: p.workers.map((w) => ({ id: w.id, name: w.person!.name, skill: workSkill(w.person!, t), pinned: !!w.person!.pinned })),
@@ -640,16 +654,19 @@ export function unassignWorker(clan: number, id: string): string {
 export function workPostsFor(clan: number, id: string): WorkPostOption[] {
   const v = colonists.get(id);
   if (!v || (v.clan ?? 0) !== clan || !v.person || !isFreeVillager(v)) return [];
-  const out: WorkPostOption[] = [];
+  const out: (WorkPostOption & { love: number; suit: number })[] = [];
   for (const p of clanPosts(clan).values()) {
     const bump = p.open === 0 && p.workers.some((w) => w.person!.byPriority && !w.person!.pinned);
     if ((p.open === 0 && !bump) || workPriority(v, p.work) === 0) continue;
+    const fit = jobFit(v, jobOfPost(p.kind, p.tx, p.ty));
     out.push({
       tx: p.tx, ty: p.ty, name: `${postRole(p)} at ${postName(p)}`, work: p.work, open: p.open, bump,
-      dist: Math.round(Math.sqrt(dist2(v, p.tx, p.ty))), skill: workSkill(v.person, p.work),
+      dist: Math.round(Math.sqrt(dist2(v, p.tx, p.ty))), skill: workSkill(v.person, p.work), ...(fit.text ? { fit: fit.text } : {}),
+      love: fit.love, suit: fit.suit,
     });
   }
-  return out.sort((a, b) => a.dist - b.dist).slice(0, WORK_POST_OPTIONS_MAX);
+  // NPC stats: the work this person suits best first (loves it, then stats), then nearest as before.
+  return out.sort((a, b) => b.love - a.love || b.suit - a.suit || a.dist - b.dist).slice(0, WORK_POST_OPTIONS_MAX).map(({ love: _l, suit: _s, ...o }) => o);
 }
 
 export function handleAssignWorker(player: Player, m: { id?: unknown; tileX?: unknown; tileY?: unknown }) {

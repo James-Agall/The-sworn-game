@@ -10,6 +10,7 @@ import {followerKnockedOut} from "./followers.js";
 import { legacyMineAttackAim } from "./mines.js";
 import { queuePlayerAttack, defendPlayer, WOUNDED_TICKS, type CombatDamageSource } from "./playerCombat.js";
 import {advanceGroundApproach} from "./groundNavigation.js";
+import { healthTakenMult } from "./personStats.js";
 import { FORT_BUILDABLE, FORT_GATES, isFortification, isFortPart, isLargeGate, isWideBridge, fortPartner, fortAnchor, rampartTransition } from "@colony/shared/fortifications";
 import { PADDOCK_FENCE_HP, PADDOCK_GATE_HP } from "@colony/shared/animals";
 // combat.ts: Damage (mobs, players, colonists, buildings), engagement slots, attack effects, player attacks, walls & gates, towers.
@@ -325,6 +326,8 @@ export function damageColonist(colonist: Colonist, amount: number) {
   }
   // Hero phase 3: a hero's own gear + level (the same HeroStats as the player).
   if (colonist.kind === "hero") amount *= heroProfileFor(heroKey(colonist.id)).stats.damageTakenMult;
+  // NPC stats: Strength is health (blows taken shrink; 1 at Strength 5).
+  amount *= healthTakenMult(colonist);
   // Hero phase 4: a ward shield soaks it first.
   colonist.hp -= absorbWithWard("c:" + colonist.id, amount);
   // Forts phase E: a trader wagon is wrecked (no grave, no respawn: its post replaces it, wagons.ts).

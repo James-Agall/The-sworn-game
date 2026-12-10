@@ -15,7 +15,18 @@ import { GAME_DAY_TICKS } from "./src/constants.js";
 import { buildingHp, colonists, hearths, mobs, players, respawnQueue, state } from "./src/state.js";
 import { markTileRegistryStale, setTile } from "./src/chunks.js";
 import { newPerson, spawnColonistForPost } from "./src/colonists.js";
-import { ensurePersonStats, newPersonStats, onPersonality, statsConfig } from "./src/personStats.js";
+import {
+  atPassion, complexWorkMult, jobFit, jobOfPost, ensurePersonStats, healthTakenMult, labourMult, newPersonStats, onPersonality, passionHappiness, qualityShift,
+  regimentNerveMult, statsConfig, strengthDamageMult, swayMult, xpGainMult,
+} from "./src/personStats.js";
+import { PROGRESSION } from "@colony/shared/progression";
+import { VILLAGE } from "@colony/shared/village";
+import { damageColonist } from "./src/combat.js";
+import { workSpeed } from "./src/progression.js";
+import { builderRate } from "./src/colonists.js";
+import { playerMoraleResist } from "./src/tactics.js";
+import { chooseWorkerFor, freeFighterFor } from "./src/work.js";
+import { statEffectLines } from "@colony/shared/npcStats";
 import * as V from "./src/village.js";
 import type { Colonist } from "./src/types.js";
 
@@ -154,6 +165,130 @@ freshWorld();
   const b2 = bent.person!.stats!;
   ok(b2.b.join() === "10,1,5" && b2.t!.join() === "genius,oxStrong" && b2.g!.join() === "3,0,1" && !b2.p, `D: out-of-range values clamped, unknown traits / passion dropped (${JSON.stringify(b2)})`);
   ok(JSON.stringify(sanitizeStats(flatStats())) === JSON.stringify(flatStats()), "D: flat stats round-trip unchanged");
+}
+
+// ---- E: effects ----
+freshWorld();
+{
+  const at = (c: Colonist, int: number, str: number, spi: number, p?: PersonStats["p"]) => {
+    c.person!.stats = refreshStats({ b: [int, str, spi], int: 0, str: 0, spi: 0, ...(p ? { p } : {}) });
+    return c;
+  };
+  const five = at(person(), 5, 5, 5), smart = at(person(), 7, 5, 5, "jeweler"), dull = at(person(), 1, 5, 5), strong = at(person(), 5, 9, 5), weak = at(person(), 5, 1, 5);
+  const recipe = PROGRESSION.recipes.find((r) => (r.workerLevel ?? 1) >= 2)!, simple = PROGRESSION.recipes.find((r) => (r.workerLevel ?? 1) < 2 && (r.stationLevel ?? 1) < 2)!;
+  // A score of 5 (and non-people, and enemies) changes nothing, and throws no dice.
+  let dice = 0;
+  const real = Math.random;
+  Math.random = () => (dice++, real());
+  const mobLike = { id: "m", kind: "villager" } as unknown as Colonist;
+  const fiveAll = [xpGainMult(five, "miner"), complexWorkMult(five, recipe), labourMult(five), healthTakenMult(five), strengthDamageMult(five), swayMult(five), regimentNerveMult([five, five]),
+    xpGainMult(mobLike, "miner"), labourMult(mobLike), healthTakenMult(mobLike), strengthDamageMult(mobLike), regimentNerveMult([mobLike])];
+  const q5 = qualityShift(five) + qualityShift(mobLike);
+  Math.random = real;
+  ok(fiveAll.every((m) => m === 1) && q5 === 0 && dice === 0, `E: a score of 5 (or no stats) is x1 everywhere, no dice (${fiveAll.join(",")})`);
+  // Intelligence.
+  ok(Math.abs(xpGainMult(smart, "miner") - 1.16) < 1e-9 && Math.abs(xpGainMult(dull, "miner") - 0.68) < 1e-9, "E: Intelligence: XP +8% a point (7: x1.16, 1: x0.68)");
+  ok(Math.abs(xpGainMult(smart, "jeweler") - 1.16 * 1.5) < 1e-9, "E: passion: +50% XP in the trade they love");
+  ok(Math.abs(complexWorkMult(smart, recipe) - 1.08) < 1e-9 && complexWorkMult(smart, simple) === 1, "E: Intelligence speeds complex recipes only (+4% a point)");
+  Math.random = () => 0;
+  const up = qualityShift(smart), down = qualityShift(dull);
+  Math.random = () => 0.999;
+  const none = qualityShift(smart);
+  Math.random = real;
+  ok(up === 1 && down === -1 && none === 0, "E: Intelligence: now and then a grade better (above 5) or worse (below 5)");
+  let ups = 0;
+  for (let i = 0; i < 20000; i++) ups += qualityShift(smart);
+  ok(Math.abs(ups / 20000 - 0.08) < 0.01, `E: ... about 4% a point (Int 7: ${((ups / 20000) * 100).toFixed(1)}% of batches)`);
+  // Strength.
+  ok(Math.abs(labourMult(strong) - 1.18) < 1e-9 && Math.abs(labourMult(weak) - 0.82) < 1e-9, "E: Strength: labour +4.5% a point");
+  ok(Math.abs(strengthDamageMult(strong) - 1.16) < 1e-9 && Math.abs(strengthDamageMult(weak) - 0.84) < 1e-9, "E: Strength: damage +4% a point");
+  for (const c of [five, strong, weak]) { c.hp = c.maxHp = 100; damageColonist(c, 12); }
+  ok(five.hp === 88 && Math.abs(strong.hp - (100 - 12 / 1.2)) < 1e-9 && Math.abs(weak.hp - (100 - 12 / 0.8)) < 1e-9, `E: Strength: health (+5% a point): a 12 blow costs ${100 - five.hp} / ${(100 - strong.hp).toFixed(1)} / ${(100 - weak.hp).toFixed(1)} at 5 / 9 / 1`);
+  state.testUnlockAll = true;
+  for (const c of [five, strong]) { c.kind = "lumberjack"; c.postX = 10; c.postY = 10; }
+  setTile(10 * W + 10, T.LumberjackPost);
+  const ws5 = workSpeed(five), ws9 = workSpeed(strong);
+  ok(Math.abs(ws9 / ws5 - 1.18) < 1e-9, `E: a woodcutter's work speed follows Strength (${ws5.toFixed(3)} -> ${ws9.toFixed(3)})`);
+  setTile(10 * W + 10, T.Bakery);
+  ok(workSpeed(strong) === workSpeed(five), "E: ... a baker's does not");
+  state.testUnlockAll = false;
+  for (const c of [five, strong]) c.kind = "villager";
+  const b5 = builderRate(five), b9 = builderRate(strong);
+  ok(Math.abs(b9 / b5 - 1.18) < 1e-9, "E: building speed follows Strength");
+  // Spirit: nerve and leading.
+  const brave = [0, 1, 2].map(() => at(person("militia"), 5, 5, 8)), shaky = [0, 1, 2].map(() => at(person("militia"), 5, 5, 2));
+  const led = [at(person("militia"), 5, 5, 9), ...[0, 1].map(() => at(person("militia"), 5, 5, 5))];
+  ok(regimentNerveMult(brave) < 0.85 && regimentNerveMult(shaky) > 1.15, `E: Spirit: a steady regiment loses morale slower (${regimentNerveMult(brave).toFixed(2)}), a shaky one faster (${regimentNerveMult(shaky).toFixed(2)})`);
+  ok(regimentNerveMult(led) < 1, `E: a good leader steadies the rest (${regimentNerveMult(led).toFixed(2)})`);
+  for (const c of [...brave, ...shaky]) { c.x = (TCX + 0.5) * TILE_SIZE; c.y = (TCY + 20.5) * TILE_SIZE; }
+  const far = { x: (TCX + 0.5) * TILE_SIZE, y: (TCY + 20.5) * TILE_SIZE };
+  state.testPlayersIgnored = true;
+  const r5 = playerMoraleResist([five], far.x, far.y), r8 = playerMoraleResist(brave, far.x, far.y);
+  ok(Math.abs(r8 / r5 - regimentNerveMult(brave)) < 1e-9, `E: the regiment's morale drain takes it (${r5.toFixed(3)} -> ${r8.toFixed(3)})`);
+  // Spirit: sway.
+  const teller = person(), plain = person(), f1 = person(), f2 = person();
+  // Named first (the brave would be made Courageous), then the scores under test.
+  V.ensureNamedVillagers();
+  at(teller, 5, 5, 9);
+  at(plain, 5, 5, 5);
+  for (const c of [teller, plain, f1, f2]) { const m = c.person!.village!; m.trait = "devout"; m.opinion = 0; m.reasons = []; delete m.bonds; }
+  V.addBond(teller, f1, 100);
+  V.addBond(plain, f2, 100);
+  V.addOpinion(teller, 30, "test deed");
+  V.addOpinion(plain, 30, "test deed");
+  const heard1 = f1.person!.village!.opinion, heard2 = f2.person!.village!.opinion;
+  ok(heard1 > heard2 && heard2 === Math.round(30 * VILLAGE.FRIEND_SHARE), `E: Spirit: a villager's word carries further (friend hears ${heard1} vs ${heard2})`);
+  // Passion: happiness at the work they love.
+  colonists.clear();
+  const soldier = at(person("militia"), 5, 7, 5, "soldier");
+  person("villager");
+  ok(atPassion(soldier) && Math.abs(passionHappiness(0) - NPC_STATS.PASSION_HAPPY_MAX / 2) < 1e-9, `E: passion: a happiness lift while doing it (${passionHappiness(0)})`);
+  soldier.person!.stats!.p = "baker";
+  ok(!atPassion(soldier) && passionHappiness(0) === 0, "E: ... none away from it");
+}
+
+// ---- F: the person card and best-suited-first ----
+freshWorld();
+{
+  const at = (c: Colonist, int: number, str: number, spi: number, p?: PersonStats["p"], t?: string[]) => {
+    c.person!.stats = refreshStats({ b: [int, str, spi], int: 0, str: 0, spi: 0, ...(p ? { p } : {}), ...(t ? { t } : {}) });
+    return c;
+  };
+  const a = at(person(), 6, 4, 5, "miner", ["clever"]);
+  a.person!.stats!.g = [1, 0, 0];
+  refreshStats(a.person!.stats!);
+  const card = V.personCard(0, a.id)!;
+  ok(card.stats!.int === 9 && card.stats!.str === 4 && card.stats!.spi === 5 && card.stats!.start.join() === "8,4,5", `F: the card shows exact scores and growth (${JSON.stringify(card.stats)})`);
+  ok(card.stats!.traits.length === 1 && card.stats!.traits[0].label === "Clever" && card.stats!.traits[0].mods.join() === "2,0,0" && card.stats!.passion === "Miner", "F: ... traits and passion");
+  ok(statEffectLines({ int: 9, str: 4, spi: 5 }).length === 2 && statEffectLines({ int: 5, str: 5, spi: 5 }).length === 0, "F: effect lines only for scores that are not 5");
+  // A soldier's card too.
+  const sol = at(person("militia"), 5, 7, 5);
+  ok(V.personCard(0, sol.id)?.stats?.str === 7, "F: soldiers have a card with stats");
+  // Assignment: a Quarry post (mason, strength work).
+  colonists.clear();
+  setTile(12 * W + 12, T.RockMinePost);
+  const job = jobOfPost("rockMiner", 12, 12);
+  const weakNear = at(person(), 5, 3, 5), strongFar = at(person(), 5, 8, 5), lover = at(person(), 5, 6, 5, job);
+  weakNear.postX = 12; weakNear.postY = 13;
+  for (const c of [strongFar, lover]) { c.postX = 40; c.postY = 50; }
+  ok(job !== undefined && jobFit(lover, job).love === 1 && jobFit(strongFar, job).suit === 8, `F: a post's trade (${job}) and how people suit it`);
+  ok(jobFit(lover, job).text === "♥ loves it" && jobFit(strongFar, job).text === "Str 8" && jobFit(at(person(), 5, 5, 5), job).text === "", "F: fit text for lists");
+  let pick = chooseWorkerFor(0, 12, 12, "rockMiner");
+  ok(pick === lover, `F: auto-assign prefers who loves the trade (${pick?.person?.name})`);
+  delete lover.person!.stats!.p;
+  pick = chooseWorkerFor(0, 12, 12, "rockMiner");
+  ok(pick === strongFar, "F: ... then the best suited (Strength for quarrying), before the nearest");
+  for (const c of [...colonists.values()]) at(c, 5, 5, 5);
+  pick = chooseWorkerFor(0, 12, 12, "rockMiner");
+  ok(pick === weakNear, "F: all at 5: the nearest, as before");
+  strongFar.person!.xp = { miner: 120 };
+  at(lover, 5, 9, 5);
+  pick = chooseWorkerFor(0, 12, 12, "rockMiner");
+  ok(pick === strongFar, "F: a higher skill level still beats better stats");
+  // Soldiering: love, then Str / Spirit.
+  for (const c of [...colonists.values()]) at(c, 5, 5, 5);
+  at(strongFar, 5, 5, 8);
+  ok(freeFighterFor(0, 12, 12) === strongFar, "F: soldier training takes the steadiest first");
 }
 
 console.log(`\n${passed} checks passed`);

@@ -10,6 +10,7 @@ import {
   SIEGE_BUILDING_MULT, SITE_KIND_HAS_HEARTH, STRUCTURE_TARGET_PREFIX, TACTICS_SCAN_TILES,
 } from "./constants.js";
 import { ENCAMPMENT_EXTRAS } from "./poiTemplates.js";
+import { strengthDamageMult } from "./personStats.js";
 import {
   colonists, commandedTargets, hearthEvents, hearths, mobs, ownerSiteIds, players, regiments, state, structureBreach,
   tileOwner,
@@ -399,6 +400,8 @@ export function hearthStep(c: Colonist, stats: { damage: number; cooldown: numbe
     let damage = stats.damage * armyDamageMultiplier(c.postX, c.postY) * weaponDamageMult(c) * spellBuffDamageMult("c:" + c.id) * moraleDamageMult(c);
     if (c.kind === "batteringRam") damage *= SIEGE_BUILDING_MULT;
     else if (c.kind === "catapult") damage *= CATAPULT_BUILDING_MULT;
+    // NPC stats: Strength (1 at 5).
+    damage *= strengthDamageMult(c);
     c.attackCooldownTicks = stats.cooldown;
     state.pendingEffects.push({ fromX: c.x, fromY: c.y, toX: p.x, toY: p.y, melee: stats.melee, ...(c.kind === "catapult" ? { boulder: true } : {}) });
     damageHearth(h, damage, "c:" + c.id);
@@ -455,6 +458,8 @@ export function structureStep(c: Colonist, stats: { damage: number; cooldown: nu
     let damage = stats.damage * armyDamageMultiplier(c.postX, c.postY) * weaponDamageMult(c) * spellBuffDamageMult("c:" + c.id) * moraleDamageMult(c);
     if (c.kind === "batteringRam") damage *= SIEGE_BUILDING_MULT;
     else if (c.kind === "catapult") damage *= CATAPULT_BUILDING_MULT;
+    // NPC stats: Strength (1 at 5).
+    damage *= strengthDamageMult(c);
     c.attackCooldownTicks = stats.cooldown;
     state.pendingEffects.push({ fromX: c.x, fromY: c.y, toX: p.x, toY: p.y, melee: stats.melee, ...(c.kind === "catapult" ? { boulder: true } : {}) });
     // Hitting a site's building wakes its guardians (they defend it).

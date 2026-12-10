@@ -27,6 +27,7 @@ import { coldWorkMult } from "./winter.js";
 import { CRAFT_RECIPES } from "./constants.js";
 import { agriForSave, agriInfo, sanitizeAgri } from "./agri.js";
 import { BRONZE_TOOL_SPEED, MINT_GOLD_PER_COIN } from "@colony/shared/industry";
+import { complexWorkMult, professionLabourMult, qualityShift, xpGainMult } from "./personStats.js";
 
 // A station with old CRAFT_RECIPES work too (Tailor, Blacksmith, Brewery) does that while no tree recipe is ready.
 const CRAFT_MEANWHILE: Record<string, string> = { clothes: "Weaving cloth meanwhile", tools: "Forging tools meanwhile", alcohol: "Brewing plain ale meanwhile" };
@@ -245,9 +246,10 @@ export function missingTradeTool(t:TileType){
 export function tradeToolSpeed(t:TileType){
  let grade=0;for(const [id] of tradeTools.get(t)??[]){const grades=state.progress.items[id];if(grades)grade=Math.max(grade,grades[2]>0?2:grades[1]>0?1:0);}return Math.max(TOOL_GRADE_SPEED[grade], ((t===TileType.SheepPen || t===TileType.WoolFarm || t===TileType.TailorShop)&&itemCount("ironShears")>0 || t===TileType.CottonFarm && itemCount("ironScythe")>0) ? .2:0);
 }
+// NPC stats: x Strength for labour trades (personStats.ts; 1 at Strength 5).
 export function workSpeed(c: Colonist): number {
-  if (state.testUnlockAll || !c.person) return coldWorkMult(c) * mealWorkMult(c.clan ?? 0);
-  return Math.min(1.6,tierSpeed(effectiveTier(c)) + tradeToolSpeed(state.tiles[tileIndex(c.postX,c.postY)] as TileType)) * coldWorkMult(c) * mealWorkMult(c.clan ?? 0) * bronzeToolMult(professionOf(c));
+  if (state.testUnlockAll || !c.person) return coldWorkMult(c) * mealWorkMult(c.clan ?? 0) * professionLabourMult(c, professionOf(c));
+  return Math.min(1.6,tierSpeed(effectiveTier(c)) + tradeToolSpeed(state.tiles[tileIndex(c.postX,c.postY)] as TileType)) * coldWorkMult(c) * mealWorkMult(c.clan ?? 0) * bronzeToolMult(professionOf(c)) * professionLabourMult(c, professionOf(c));
 }
 
 // Industry extras: x BRONZE_TOOL_SPEED for tool work (felling, mining, digging) while bronze tools are in store.
@@ -270,7 +272,7 @@ export function updateWorkerXp() {
       if (!prof || (c.state === "idle" && !(prof === "herder" && keeperHasAnimals(c)))) continue;
     const xp = (c.person.xp ??= {});
     const before = levelForXp(xp[prof] ?? 0);
-    xp[prof] = (xp[prof] ?? 0) + (prof === "herder" ? KEEPER_XP_PER_SECOND : 1);
+    xp[prof] = (xp[prof] ?? 0) + (prof === "herder" ? KEEPER_XP_PER_SECOND : 1) * xpGainMult(c, prof);
     const after = levelForXp(xp[prof]!);
     if (after > before) {
       const name = c.person.name;
@@ -515,7 +517,7 @@ export function updateStationWork(c: Colonist): boolean {
     c.state = "idle";
     return true;
   }
-  job.left -= workSpeed(c) * room.speed * mine;
+  job.left -= workSpeed(c) * room.speed * mine * complexWorkMult(c, job.recipe);
   if (job.left <= 0) {
     stationJobs.delete(c.id);
     // Output grade = the tier the station works at (a Blast furnace with a level-2 smelter makes Good blooms); a
@@ -527,10 +529,11 @@ export function updateStationWork(c: Colonist): boolean {
     const prof=professionOf(c);
     if (prof && c.person) {
       const xp=c.person.xp ??= {}, before=workerLevel(c);
-      xp[prof]=(xp[prof]??0)+job.units*Math.max(job.recipe.workerLevel??1,job.recipe.stationLevel??1);
+      xp[prof]=(xp[prof]??0)+job.units*Math.max(job.recipe.workerLevel??1,job.recipe.stationLevel??1)*xpGainMult(c,prof);
       const after=workerLevel(c); if(after>before) broadcastEvent("build", c.person.name+" is now a level-"+after+" "+PROFESSION_LABEL[prof]);
     }
-    produceItem(job.recipe.output, job.units + depositExtra(c), Math.min(3, effectiveTier(c) + room.grade + (job.recipe.gradeBonus ?? 0) + (prof==="smith" && workerLevel(c)>=3 && Math.random()<.15?1:0)));
+    // NPC stats: Intelligence now and then lifts (or, below 5, drops) the grade (personStats.ts qualityShift).
+    produceItem(job.recipe.output, job.units + depositExtra(c), Math.min(3, effectiveTier(c) + room.grade + (job.recipe.gradeBonus ?? 0) + (prof==="smith" && workerLevel(c)>=3 && Math.random()<.15?1:0) + qualityShift(c)));
   }
   return true;
 }

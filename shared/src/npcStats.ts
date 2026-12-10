@@ -10,6 +10,11 @@ import { PROFESSION_LABEL, type Profession } from "./progression.js";
 export type StatKey = "int" | "str" | "spi";
 export const STAT_KEYS: readonly StatKey[] = ["int", "str", "spi"];
 export const STAT_LABEL: Record<StatKey, string> = { int: "Intelligence", str: "Strength", spi: "Spirit" };
+export const STAT_HELP: Record<StatKey, string> = {
+  int: "XP gain, quality of work, speed on complex recipes",
+  str: "health, damage, labour speed (farming, mining, chopping, building, hauling)",
+  spi: "nerve before routing, leading a group, sway over other villagers",
+};
 export const STAT_MIN = 1;
 export const STAT_MAX = 10;
 export const STAT_MID = 5;
@@ -131,6 +136,14 @@ export function jobSuitability(p: PassionId, s: StatValues): number {
     case "wild": return (s.str + s.int) / 2;
     case "soldier": return Math.max(s.str, s.spi);
   }
+}
+
+// A short "how they suit it" for job lists ("♥ loves it", "Str 7"); "" for an average fit (5) with no passion.
+const SUIT_WORD: Record<PassionRule, string> = { str: "Str", craft: "Str·Int", mind: "Int", spirit: "Spi", wild: "Str·Int", soldier: "Str/Spi" };
+export function jobFitText(p: PassionId, s: StatValues & { p?: PassionId }): string {
+  if (s.p === p) return "♥ loves it";
+  const v = jobSuitability(p, s);
+  return v === STAT_MID ? "" : `${SUIT_WORD[PASSION_RULE[p]]} ${Number.isInteger(v) ? v : v.toFixed(1)}`;
 }
 
 // ---- a person's stats (saved with the person) ----

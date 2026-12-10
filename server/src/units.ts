@@ -45,6 +45,7 @@ import { catapultImpact, siegeEvent, takeChargeBonus, trackCharge } from "./sieg
 import { isDormantGuardian, mobBodyRadius, mobHitBonus } from "./mobs.js";
 import { adjacentHouseCount, cavalryCountForLevel } from "./construction.js";
 import { isRoutedUnit, isWithdrawingMob, moraleDamageMult } from "./tactics.js";
+import { strengthDamageMult } from "./personStats.js";
 import { stepRaidMobToward } from "./raids.js";
 import { hearthStep } from "./hearths.js";
 import { equipEvent, heroBaseStats, heroCombatStats, heroTestEvent, playerMaxHp, weaponDamageMult } from "./heroes.js";
@@ -700,6 +701,8 @@ export function guardStrike(c: Colonist, target: Mob, stats: { damage: number; c
   // Armour & weapons: the weapon tier multiplies every blow (charge x2 etc. stack on top).
   // Battle engine phase 3: x1.25 / x1.5 on a formed mob regiment's flank / rear.
   let damage = stats.damage * armyDamageMultiplier(c.postX, c.postY) * weaponDamageMult(c) * spellBuffDamageMult("c:" + c.id) * moraleDamageMult(c) * directionMultOnMob(c.x, c.y, target) * fatigueDamageMultOnColonist(c) * mult;
+  // NPC stats: Strength (1 at 5).
+  damage *= strengthDamageMult(c);
   if ((c.weaponTier ?? 0) > 0) equipEvent({ type: "hit", id: c.id, tier: c.weaponTier, amount: damage, detail: String(damage / weaponDamageMult(c)) });
   // Cavalry & siege: the catapult lobs a splashing boulder (never inside its minimum range), the ram
   // barely scratches units, a rider's charge doubles its first blow.

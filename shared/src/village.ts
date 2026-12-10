@@ -240,6 +240,8 @@ export interface PersonCardView {
   id: string;
   name: string;
   village?: VillagerView;
+  // NPC stats (shared/src/npcStats.ts): exact scores, traits, passion.
+  stats?: import("./npcStats.js").PersonStatsView;
 }
 
 // Greeting bubbles over your villagers (HeroLifeSnapshot.villageBubbles).
