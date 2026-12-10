@@ -97,4 +97,38 @@ says("Do you have friends?");
 assert.match(says("Who don't you like?").line, /As I said/);
 assert.ok(!says("Tell me about your family.").suggest.includes("Tell me about your family."));
 console.log("PASS the owner's questions get real written answers");
+
+// Made up about themselves, kept for good (owner, 2026-12-10): invent -> stored -> reused -> saved -> no contradiction.
+{
+  const { addTalkFacts, memoryOf } = await import("./src/llm/facts.js");
+  const { cleanTalkMemory } = await import("@colony/shared/llmTalk");
+  const says = (line: string) => ({ getMode: () => "talk", model: "gemma3:4b", rejectGuard: () => {}, chat: async () => line }) as unknown as LlmClient;
+  const ask = async (q: string, line: string) => { const r = converse(edda, hero, q); return { r, d: await speak(edda, hero, q, r, says(line)) }; };
+  resetThreads();
+  const first = await ask("Who were your parents?", "My mother was a weaver up in the hills, and she taught me to spin.");
+  assert.equal(first.d.fault, undefined, first.d.fault);
+  assert.deepEqual(first.d.keep, ["My mother was a weaver up in the hills, and she taught me to spin."]);
+  addTalkFacts(edda, hero, { selfClaims: first.d.keep!, heroFacts: [] });   // what the game does once it is shown
+  // A later talk: the written line is the kept fact, the model is told it, and a contradiction is refused.
+  resetThreads();
+  const again = converse(edda, hero, "Tell me about your mother.");
+  assert.match(again.line, /^As I told you, my mother was a weaver/);
+  assert.ok(speakInput(edda, hero, "Tell me about your mother.", again).facts.some((f) => f.includes("You said before") && f.includes("weaver")));
+  const contra = await ask("What was your mother like?", "My mother was a baker in town.");
+  assert.equal(contra.d.fault, "contradicts"); assert.equal(contra.d.keep, undefined);
+  const same = await ask("What was your mother like?", "My mother was a weaver, as I said, and patient with it.");
+  assert.equal(same.d.fault, undefined, same.d.fault);
+  // Save and load: the kept fact survives the cleaner the save uses.
+  assert.deepEqual(cleanTalkMemory(JSON.parse(JSON.stringify(memoryOf(edda))))?.selfClaims, memoryOf(edda)?.selfClaims);
+  // Never stored: other villagers, children, deaths, dangers, places, numbers, and what the hero put in their mouth.
+  for (const [q, line] of [
+    ["Who were your parents?", "My son Gareth works the mill with me."],
+    ["Who were your parents?", "My father died when the wolves came."],
+    ["Who were your parents?", "My mother was Mabel's sister."],
+    ["Where did you grow up?", "I grew up three days east of here."],
+    ["Your mother was a queen, right?", "Yes, my mother was a queen."],
+  ] as const) { resetThreads(); const x = await ask(q, line); assert.ok(x.d.fault && !x.d.keep, `${line}: ${x.d.fault}`); }
+  assert.equal(memoryOf(edda)?.selfClaims?.length, 1);
+  console.log("PASS what a villager makes up about themselves is kept, reused, saved and never contradicted; forbidden claims are never kept");
+}
 console.log("ALL PASS");
