@@ -6,14 +6,20 @@
 // Tests: COLONY_FLAT_STATS=1 (scripts/run-tests.mjs gives it to every suite but the stats suite) makes every new
 // person 5 / 5 / 5 with no trait or passion, so the older suites keep today's numbers (and no extra dice are thrown).
 import {
-  NPC_STATS, STAT_MID, complexSpeedFor, damageMultFor, flatStats, healthMultFor, jobFitText, jobSuitability, labourMultFor, makeCourageous,
+  NPC_STATS, STAT_MAX, STAT_MID, refreshStats, complexSpeedFor, damageMultFor, flatStats, healthMultFor, jobFitText, jobSuitability, labourMultFor, makeCourageous,
   nerveMultFor, personStatsView, rollPersonStats, sanitizeStats, swayMultFor, xpMultFor, type PassionId, type PersonStats, type PersonStatsView,
   type StatValues,
 } from "@colony/shared/npcStats";
 import { PROGRESSION, type Profession, type Recipe } from "@colony/shared/progression";
 import type { ColonistKind, TileType } from "@colony/shared/protocol";
-import type { Colonist, Person, Player } from "./types.js";
-import { colonists, state } from "./state.js";
+import type { HeroSkill } from "@colony/shared/herolife";
+import type { Colonist, HeroProfile, Person, Player } from "./types.js";
+import { colonists, players, state } from "./state.js";
+import { heroProfileOf, recomputeHeroProfile } from "./heroes.js";
+import { sendTo } from "./saves.js";
+import { broadcastEvent } from "./net.js";
+import { clanById, withClan } from "./clans.js";
+import { heroInFight } from "./village.js";
 import { tileIndex } from "./tiles.js";
 import { isSoldierKind } from "./units.js";
 import { professionOf } from "./progression.js";
@@ -27,9 +33,91 @@ export function newPersonStats(parents: (StatValues | undefined)[] = []): Person
   return rollPersonStats(Math.random, parents.filter((s): s is StatValues => !!s));
 }
 
+// ---- the hero (PLAN: starts 5 / 5 / 5 with no traits, on top of its class stats; grows by practice like anyone) ----
+export function heroStatsOf(prof: HeroProfile): PersonStats {
+  return (prof.npcStats ??= flatStats());
+}
 // The hero's stats as a parent.
-export function heroStatValues(_p: Player): StatValues {
-  return { int: STAT_MID, str: STAT_MID, spi: STAT_MID };
+export function heroStatValues(p: Player): StatValues {
+  return heroStatsOf(heroProfileOf(p));
+}
+// heroes.ts recomputeHeroProfile / restoreHeroProfiles: Strength into the freshly computed HeroStats (health, damage).
+export function applyHeroStatEffects(prof: HeroProfile) {
+  const str = prof.npcStats?.str ?? STAT_MID;
+  if (str === STAT_MID) return;
+  prof.stats.maxHp = Math.round(prof.stats.maxHp * healthMultFor(str));
+  prof.stats.damageMult *= damageMultFor(str);
+}
+// herolife.ts gainSkill: Intelligence scales the hero's skill XP; the work is practice for a stat.
+const HERO_SKILL_STAT: Record<HeroSkill, 0 | 1 | 2> = {
+  woodcutting: 1, mining: 1, farming: 1, building: 1, charcoal: 1, foraging: 1, fishing: 1, hunting: 1,
+  smithing: 0, smelting: 0, milling: 0, baking: 0, trading: 0, spellcasting: 0, pottery: 0,
+  speech: 2,
+};
+export function heroSkillXp(p: Player, s: HeroSkill, xp: number): number {
+  const prof = heroProfileOf(p);
+  if (!statsConfig.flat) practise(heroStatsOf(prof), HERO_SKILL_STAT[s], xp * PRACTICE.heroXp, () => heroGrew(p, prof));
+  const int = prof.npcStats?.int ?? STAT_MID;
+  return int === STAT_MID ? xp : xp * xpMultFor(int);
+}
+function heroGrew(p: Player, prof: HeroProfile) {
+  recomputeHeroProfile(prof);
+  const st = heroStatsOf(prof);
+  sendTo(p, { type: "event", category: "milestone", text: `Practice pays: Intelligence ${st.int}, Strength ${st.str}, Spirit ${st.spi}` });
+}
+
+// ---- growth by practice (PLAN: heavy labour and training raise Strength, skilled work Intelligence, fighting,
+// leading and company Spirit; about +1 per 10 days of it, at most GROW_MAX above the start, never above 10, no decay) ----
+// Practice seconds per second of each activity. Fights are short, so a second of one counts for more.
+// heroXp: practice seconds per point of hero skill XP (a chop or a sale is a few XP for a few seconds' work).
+const PRACTICE = { work: 1, train: 1, fight: 4, lead: 2, company: 0.25, heroXp: 5 };
+// Adds `secs` of practice to stat `k` (0 Int, 1 Str, 2 Spi); a full GROW_SECONDS is a point (onGrow is told).
+export function practise(st: PersonStats, k: 0 | 1 | 2, secs: number, onGrow?: () => void) {
+  const g = st.g ?? [0, 0, 0];
+  const now = k === 0 ? st.int : k === 1 ? st.str : st.spi;
+  if (g[k] >= NPC_STATS.GROW_MAX || now >= STAT_MAX) {
+    if (st.x?.[k]) st.x[k] = 0;
+    return;
+  }
+  const x = (st.x ??= [0, 0, 0]);
+  x[k] += secs;
+  if (x[k] < NPC_STATS.GROW_SECONDS) return;
+  x[k] = 0;
+  g[k]++;
+  st.g = g;
+  refreshStats(st);
+  onGrow?.();
+}
+const STAT_NAME = ["Intelligence", "Strength", "Spirit"];
+// Once a second (sim.ts): what each person is doing counts towards a stat; the hero's fights count for its Spirit.
+export function updateStatPractice() {
+  if (statsConfig.flat) return;
+  for (const c of colonists.values()) {
+    const p = c.person, st = p?.stats;
+    if (!st || p!.child || c.sheltering) continue;
+    const grew = (k: 0 | 1 | 2) => () => withClan(clanById(c.clan ?? 0), () => broadcastEvent("build", `${p!.name} has grown: ${STAT_NAME[k]} ${[st.int, st.str, st.spi][k]}`));
+    if (c.training) {
+      if (!c.training.waiting) practise(st, 1, PRACTICE.train, grew(1));
+      continue;
+    }
+    if (c.state === "attacking") {
+      practise(st, 2, PRACTICE.fight + (c.kind === "knight" ? PRACTICE.lead : 0), grew(2));
+      continue;
+    }
+    if (p!.village?.friendNear) practise(st, 2, PRACTICE.company, grew(2));
+    if (c.state === "idle" || isSoldierKind(c.kind)) continue;
+    if (c.kind === "builder" || c.state === "building" || c.state === "repairing") {
+      practise(st, 1, PRACTICE.work, grew(1));
+      continue;
+    }
+    const prof = professionOf(c) ?? villagerJobProfession(c);
+    if (prof) practise(st, LABOUR_PROFESSIONS.has(prof) ? 1 : 0, PRACTICE.work, grew(LABOUR_PROFESSIONS.has(prof) ? 1 : 0));
+  }
+  for (const pl of players.values()) {
+    if (pl.dead || !heroInFight(pl)) continue;
+    const prof = heroProfileOf(pl);
+    practise(heroStatsOf(prof), 2, PRACTICE.fight + PRACTICE.lead, () => heroGrew(pl, prof));
+  }
 }
 
 // Village people: a person just given its personality (village.ts ensureNamedVillagers). The brave are Courageous.

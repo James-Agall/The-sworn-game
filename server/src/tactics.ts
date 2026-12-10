@@ -1,7 +1,7 @@
 // tactics.ts: Monster tactics (regiments, flanking, cover, morale, routs) and player regiment morale.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { barracksMoraleMult } from "./structures.js";
-import { regimentNerveMult } from "./personStats.js";
+import { heroStatValues, regimentNerveMult } from "./personStats.js";
 import { HungerMark, TICK_RATE, TILE_SIZE, TileType, isGateTile } from "@colony/shared/protocol";
 import type {
   Colonist, EnemyUnit, Mob, MobTargetType, OrderGroup, PlayerMoraleState, RegimentState, TileCoord,
@@ -615,8 +615,13 @@ export function playerMoraleResist(members: Colonist[], cx: number, cy: number):
   let k = 1;
   const anchorPx = PLAYER_MORALE_ANCHOR_TILES * TILE_SIZE;
   let anchored = members.some((c) => c.kind === "knight");
-  if (!anchored && !state.testPlayersIgnored) {
-    for (const p of players.values()) if (!p.dead && Math.hypot(p.x - cx, p.y - cy) <= anchorPx) anchored = true;
+  let heroSpi = -Infinity; // NPC stats: a hero near the regiment leads it with its Spirit
+  if (!state.testPlayersIgnored) {
+    for (const p of players.values()) {
+      if (p.dead || Math.hypot(p.x - cx, p.y - cy) > anchorPx) continue;
+      anchored = true;
+      heroSpi = Math.max(heroSpi, heroStatValues(p).spi);
+    }
   }
   if (!anchored) {
     for (const c of colonists.values()) {
@@ -645,7 +650,7 @@ export function playerMoraleResist(members: Colonist[], cx: number, cy: number):
   if (walls) k *= PLAYER_MORALE_WALL_RESIST;
   if (nearTownCenter(cx, cy)) k *= PLAYER_MORALE_TC_RESIST;
   // NPC stats: the members' Spirit (nerve) and the best one's (who leads them); 1 when all are 5.
-  k *= regimentNerveMult(members);
+  k *= regimentNerveMult(members, heroSpi);
   return Math.max(PLAYER_MORALE_RESIST_FLOOR, k);
 }
 

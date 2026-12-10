@@ -2037,3 +2037,12 @@ Q12. Accept a truce delivery or sweetheart protection request. Complete it and i
 - [ ] Promise to deal with a camp, then clear it (or leave it four days): the villager's opinion changes.
 - [ ] Companions and followers still chat freely with AI dialogue on.
 - [ ] Journal: add a nearby station to a worker's round, then take it off.
+
+## NPC stats, traits and passions (2026-12-10, branch stats-core-2026-12, none of this seen on screen)
+- [ ] Click a villager: the person card shows Intelligence / Strength / Spirit as numbers, their traits (with what each adds) and a passion if they have one.
+- [ ] A brave villager shows the Courageous trait (+2 Spirit).
+- [ ] Open a work post's candidate list: those who love the trade (heart) come first, then the best suited (e.g. "Str 8" for a quarry), then the nearest.
+- [ ] Auto-assign a new post: the villager who loves the trade or is best suited takes it, unless someone has a higher skill level.
+- [ ] Leave a builder working for about an hour of play: a notice says they have grown (Strength +1); their card shows the new number.
+- [ ] Hero sheet: Intelligence, Strength and Spirit rows (5 each on a new hero); after lots of skill use or fighting one goes up, with a notice.
+- [ ] Save and load: the numbers, traits, passions and growth are unchanged; an old save loads with everyone rolled once.

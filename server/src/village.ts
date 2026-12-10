@@ -588,7 +588,7 @@ export function updateVillage() {
 }
 
 // The hero is fighting: an active hostile within JOIN_FIGHT_RANGE tiles of it.
-function heroInFight(p: Player): boolean {
+export function heroInFight(p: Player): boolean {
   for (const m of mobs.values()) if (isActiveHostile(m) && distTiles(m, p) <= VILLAGE.JOIN_FIGHT_RANGE_TILES) return true;
   return false;
 }

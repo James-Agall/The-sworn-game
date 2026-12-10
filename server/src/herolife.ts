@@ -101,6 +101,7 @@ import { heroCold, heroColdRestGain, heroColdSpeedMult, heroColdWorkMult } from 
 import { tryPickupNearest } from "./groundItems.js";
 import { recruitAction, recruitTyped, recruitActive, recruitEnd, type Ctx as RecruitCtx, type Page as RecruitPage } from "./recruit/talk.js";
 import { hireRecruit } from "./recruit/hire.js";
+import { heroSkillXp } from "./personStats.js";
 
 // ---- profile state ----
 export function lifeOf(player: Player): HeroLife {
@@ -115,6 +116,8 @@ export function skillLevel(life: HeroLife, s: HeroSkill): number {
 // XP by use (one point a second of work, the worker pace); a level-up toasts.
 export function gainSkill(player: Player, s: HeroSkill, xp: number) {
   if (xp <= 0) return;
+  // NPC stats: Intelligence scales the XP; the work is practice for a stat.
+  xp = heroSkillXp(player, s, xp);
   const life = lifeOf(player);
   const before = skillLevel(life, s);
   life.skills[s] = (life.skills[s] ?? 0) + xp;

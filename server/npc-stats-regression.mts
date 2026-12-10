@@ -28,7 +28,10 @@ import { playerMoraleResist } from "./src/tactics.js";
 import { chooseWorkerFor, freeFighterFor } from "./src/work.js";
 import { statEffectLines } from "@colony/shared/npcStats";
 import * as V from "./src/village.js";
-import type { Colonist } from "./src/types.js";
+import type { Colonist, Player } from "./src/types.js";
+import { heroProfileOf, recomputeHeroProfile, restoreHeroProfiles, serializeHeroProfiles } from "./src/heroes.js";
+import { gainSkill, lifeOf } from "./src/herolife.js";
+import { heroStatValues, practise, updateStatPractice } from "./src/personStats.js";
 
 const W = 80, H = 60, TCX = 40, TCY = 30;
 let passed = 0;
@@ -289,6 +292,60 @@ freshWorld();
   for (const c of [...colonists.values()]) at(c, 5, 5, 5);
   at(strongFar, 5, 5, 8);
   ok(freeFighterFor(0, 12, 12) === strongFar, "F: soldier training takes the steadiest first");
+}
+
+// ---- G: growth by practice, the hero ----
+{
+  freshWorld();
+  const st = flatStats();
+  let grew = 0;
+  practise(st, 1, NPC_STATS.GROW_SECONDS - 1, () => grew++);
+  ok(st.str === 5 && grew === 0, "G: no point before a full stint of practice");
+  practise(st, 1, 1, () => grew++);
+  ok(st.str === 6 && grew === 1 && st.g![1] === 1 && st.x![1] === 0, "G: +1 Strength after GROW_SECONDS of it");
+  for (let i = 0; i < 5; i++) practise(st, 1, NPC_STATS.GROW_SECONDS);
+  ok(st.str === 5 + NPC_STATS.GROW_MAX && st.g![1] === NPC_STATS.GROW_MAX, `G: growth stops at +${NPC_STATS.GROW_MAX}`);
+  const hi = flatStats(); hi.b = [10, 5, 5]; refreshStats(hi);
+  practise(hi, 0, NPC_STATS.GROW_SECONDS);
+  ok(hi.int === 10 && !hi.g?.[0], "G: never above 10");
+  ok(sanitizeStats(JSON.parse(JSON.stringify(st)))!.str === st.str, "G: growth survives a save");
+
+  // A day's practice through the once-a-second update: a builder grows Strength, a fighter Spirit.
+  const b = person("builder"), f = person("soldier");
+  for (const c of [b, f]) c.person!.stats = flatStats();
+  b.state = "building"; f.state = "attacking";
+  for (let i = 0; i < NPC_STATS.GROW_SECONDS; i++) updateStatPractice();
+  ok(b.person!.stats!.str === 6 && b.person!.stats!.int === 5, `G: building is Strength practice (${b.person!.stats!.str})`);
+  ok(f.person!.stats!.spi === 5 + NPC_STATS.GROW_MAX && f.person!.stats!.str === 5, `G: fighting is Spirit practice, faster (${f.person!.stats!.spi})`);
+  statsConfig.flat = true;
+  const before = JSON.stringify(b.person!.stats);
+  for (let i = 0; i < NPC_STATS.GROW_SECONDS; i++) updateStatPractice();
+  ok(JSON.stringify(b.person!.stats) === before, "G: no growth with flat stats (tests)");
+  statsConfig.flat = false;
+
+  // The hero: 5 / 5 / 5, no traits; Strength into health and damage; Intelligence into skill XP; saved.
+  const p = { id: "statsHero", profileKey: "statsHero", clan: 0, x: TCX * TILE_SIZE, y: TCY * TILE_SIZE, hp: 100, dead: false, input: { dx: 0, dy: 0 },
+    socket: { OPEN: 1, readyState: 1, send: () => {} } } as unknown as Player;
+  players.set(p.id, p);
+  const prof = heroProfileOf(p);
+  const v = heroStatValues(p);
+  ok(v.int === 5 && v.str === 5 && v.spi === 5 && !prof.npcStats!.t, "G: the hero starts 5 / 5 / 5 with no traits");
+  const hp5 = prof.stats.maxHp, dmg5 = prof.stats.damageMult;
+  const skillXp = () => lifeOf(p).skills.trading ?? 0;
+  const x0 = skillXp();
+  gainSkill(p, "trading", 10);
+  const x1 = skillXp();
+  prof.npcStats!.b = [8, 8, 5]; refreshStats(prof.npcStats!);
+  recomputeHeroProfile(prof);
+  ok(prof.stats.maxHp > hp5 && prof.stats.damageMult > dmg5, `G: hero Strength 8: more health (${hp5} -> ${prof.stats.maxHp}) and damage`);
+  gainSkill(p, "trading", 10);
+  const x2 = skillXp();
+  ok(x2 - x1 > x1 - x0 && x1 - x0 === 10, `G: hero Intelligence 8 learns faster (${x1 - x0} -> ${x2 - x1})`);
+  restoreHeroProfiles(JSON.parse(JSON.stringify(serializeHeroProfiles())));
+  const back = heroProfileOf(p);
+  ok(back.npcStats?.int === 8 && back.stats.maxHp === prof.stats.maxHp, "G: hero stats survive a save (and still count)");
+  ok(regimentNerveMult([person("soldier")].map((c) => ((c.person!.stats = flatStats()), c)), 9) < 1, "G: a high-Spirit hero leading steadies a regiment (less morale drain)");
+  players.delete(p.id);
 }
 
 console.log(`\n${passed} checks passed`);

@@ -617,6 +617,17 @@ export function createHeroSheet(game: HeroSheetContext) {
       ["Spell power", mult(s.spellPowerMult)],
       ["Spellcasting", castText(prof.spells?.castLevel ?? 1)],
     ];
+    // NPC stats: Intelligence / Strength / Spirit (5 is average; grows by practice).
+    const ns = prof.npcStats;
+    if (ns) {
+      const statText = (v: number, start: number) => {
+        const el = document.createElement("span");
+        el.textContent = v > start ? `${v} (+${v - start} practice)` : `${v}`;
+        if (v !== 5) el.className = v > 5 ? "up" : "down";
+        return el;
+      };
+      rows.push(["Intelligence", statText(ns.int, ns.start[0])], ["Strength", statText(ns.str, ns.start[1])], ["Spirit", statText(ns.spi, ns.start[2])]);
+    }
     function castText(lv: number): HTMLElement {
       const el = document.createElement("span");
       el.textContent = lv > 1 ? `L${lv} (+${Math.round((spellcastingEffectMult(lv) - 1) * 100)}% effect, -${Math.round((1 - spellcastingCooldownMult(lv)) * 100)}% cooldown)` : "L1";

@@ -880,6 +880,8 @@ export interface HeroProfileSnapshot {
   stats: HeroStats;
   // Hero phase 4 (additive): learned spells, the 4 spell slots, auto-cast and cooldowns.
   spells?: SpellBookSnapshot;
+  // NPC stats (npcStats.ts): the hero's Intelligence / Strength / Spirit (additive).
+  npcStats?: import("./npcStats.js").PersonStatsView;
 }
 
 // ---- Hero phase 4: spells (ROADMAP "Hero phase 4: spells", 2026-10-28) ----

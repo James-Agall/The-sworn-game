@@ -41,6 +41,8 @@ import {
   grantLevelSpells, grantTome, restoreSpellBook, spellBasePctFor, spellBookSnapshot, spellBuffDamageMult,
 } from "./spells.js";
 import { sendTo } from "./saves.js";
+import { applyHeroStatEffects, heroStatsOf } from "./personStats.js";
+import { personStatsView, sanitizeStats } from "@colony/shared/npcStats";
 import { broadcastEvent } from "./net.js";
 import { clanIdAt, clanOf, enterClan, forEachClan, resetClan, withClan } from "./clans.js";
 
@@ -271,6 +273,8 @@ export function ensureStarterWeapon(prof: HeroProfile) {
 export function recomputeHeroProfile(prof: HeroProfile) {
   prof.level = heroLevelFor(prof.xp);
   prof.stats = computeHeroStats(prof.equipment, prof.level, prof.heroClass ? HERO_CLASS_STATS[prof.heroClass].maxHp : PLAYER_MAX_HP, spellBasePctFor(prof.heroClass));
+  // NPC stats: the hero's Strength (health, damage).
+  applyHeroStatEffects(prof);
   prof.version = ++state.heroProfileVersionCounter;
   for (const p of players.values()) {
     if (p.profileKey === prof.key && !p.dead) p.hp = Math.min(p.hp, prof.stats.maxHp);
@@ -312,6 +316,7 @@ export function heroProfileSnapshot(prof: HeroProfile): HeroProfileSnapshot {
     nextLevelXp: prof.level < HERO_MAX_LEVEL ? HERO_LEVEL_XP[prof.level] : null,
     stats: prof.stats,
     spells: spellBookSnapshot(prof),
+    npcStats: personStatsView(heroStatsOf(prof)),
   };
 }
 
@@ -508,6 +513,8 @@ export function serializeHeroProfiles() {
     spells: p.spells, spellSlots: p.spellSlots, spellAuto: p.spellAuto, spellGrants: p.spellGrants,
     // Solo hero (herolife.ts; old saves: none).
     ...(p.life ? { life: p.life } : {}),
+    // NPC stats (personStats.ts; old saves: none, 5 / 5 / 5).
+    ...(p.npcStats ? { npcStats: p.npcStats } : {}),
   }));
 }
 
@@ -534,6 +541,9 @@ export function restoreHeroProfiles(saved: unknown) {
     const life = sanitizeHeroLife(raw.life);
     if (life) prof.life = life;
     restoreCompanion(raw.companion,prof);
+    // NPC stats: the hero's own (missing on old saves: 5 / 5 / 5 when first needed).
+    const npc = sanitizeStats(raw.npcStats);
+    if (npc) (prof.npcStats = npc), recomputeHeroProfile(prof);
     heroProfiles.set(raw.key, prof);
   }
 }
