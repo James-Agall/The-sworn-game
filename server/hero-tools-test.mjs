@@ -137,10 +137,14 @@ ev = c.events.length;
 await life({ use: { tool: "scythe", tx: B.x, ty: B.y } });
 await ff(2);
 result(/need a scythe/.test(eventsSince(ev)), `no scythe: ${eventsSince(ev)}`);
+// Since Q7 (2026-12-07) the scythe is knapped at the Mason's Yard, not by hand: it is no hand recipe any more, and
+// one is put in store for the tool checks below.
 send({ type: "craftItem", recipe: "scythe" });
 await ff(2);
+const handScythe = count(await items(), "scythe");
+await hook("progression", { items: { scythe: 1 } });
 it = await items();
-result(count(it, "scythe") === 1, `scythe crafted by hand`);
+result(handScythe === 0 && count(it, "scythe") === 1, `no scythe by hand (${handScythe}); one in store`);
 const grain0 = (await life()).life.pack.grain ?? 0;
 await life({ use: { tool: "scythe", tx: B.x, ty: B.y } });
 L = await life();

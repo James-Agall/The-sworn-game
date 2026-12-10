@@ -399,8 +399,13 @@ let killed = false;
 let mobId = null;
 let others = [];
 if (prey) {
+  // The threat check runs every ANIMAL_THREAT_CHECK_TICKS (5): step to the tick before one, so the wolf is judged one
+  // tick after it appears, not after up to 5 ticks of wolf and prey walking apart (flaky).
+  const t = (await ff(0)).cycleTick;
+  await ff((4 - (t % 5) + 5) % 5);
+  prey = (await ls()).animals.find((a) => a.id === prey.id && a.outdoors) ?? prey;
   n = c.events.length;
-  mobId = (await hook("spawnMob", { kind: "wolf", tx: Math.floor(prey.x / TILE), ty: Math.floor(prey.y / TILE) })).id;
+  mobId =(await hook("spawnMob", { kind: "wolf", tx: Math.floor(prey.x / TILE), ty: Math.floor(prey.y / TILE) })).id;
   await ff(6);
   await waitEvent(n);
   L = await ls();

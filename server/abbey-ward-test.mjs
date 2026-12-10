@@ -331,6 +331,9 @@ if (ONLY.has("C")) {
   if (!stone || !church) {
     result(false, `C: not enough free tiles in reach (stone=${!!stone}, church=${!!church})`);
   } else {
+    // Since Q4 (2026-12-07) a Church costs wood 60, rock 40 and gold 25 (shared BUILD_COSTS): fund the rock and gold.
+    await a.hook("setStock", { stock: { rock: 40, gold: 25 } });
+    await a.nextSnap();
     for (let i = 0; i < 5 && tileAt(church.x, church.y) !== T.ChurchPost; i++) {
       a.send({ type: "setTile", tileX: church.x, tileY: church.y, tile: T.ChurchPost });
       await sleep(400);

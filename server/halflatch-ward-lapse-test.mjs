@@ -149,6 +149,8 @@ await a.hook('peopleState',{spawn:2});
 // Modern villagers wander around the Hall: construct on genuinely vacant tiles, not under a person.
 a.send({type:'pause',paused:true});await a.nextSnap();
 for(const c of a.snap.colonists)await a.hook('village',{place:{id:c.id,x:(Math.floor(W()/2)+5.5)*TILE,y:(Math.floor(H()/2)+.5)*TILE}});
+// Since Q4 (2026-12-07) a Church costs wood 60, rock 40 and gold 25 (shared BUILD_COSTS): fund it on top of the stock.
+a.send({ type: "testHook", op: "setStock", stock: { wood: a.snap.wood + 60, rock: a.snap.rock + 40, gold: (a.snap.gold ?? 0) + 25 } });
 a.send({ type: "setTile", tileX: church.x, tileY: church.y, tile: T.ChurchPost });
 await a.hook('peopleState');
 a.send({ type: "setTile", tileX: stone.x, tileY: stone.y, tile: T.WardStone });

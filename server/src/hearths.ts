@@ -147,11 +147,13 @@ export function backfillHearths() {
 
 // True while a living guard of the hearth's site stands within HEARTH_GUARD_RADIUS_TILES of it (the hearth can't be
 // damaged until they are beaten). A COLD camp's guards are parked, but nobody is there to strike it either.
+// A routed (or leaving) guard is beaten: it no longer shields the hearth. Soldiers never target routed mobs
+// (orders.ts), so a routed guard resting at its camp would otherwise keep the hearth unattackable for good.
 export function hearthGuarded(h: HearthState): boolean {
   const c = tileToPixelCenter(h);
   const r = HEARTH_GUARD_RADIUS_TILES * TILE_SIZE;
   for (const m of mobs.values()) {
-    if (m.siteId === h.siteId && m.hp > 0 && Math.abs(m.x - c.x) <= r && Math.abs(m.y - c.y) <= r && Math.hypot(m.x - c.x, m.y - c.y) <= r) return true;
+    if (m.siteId === h.siteId && m.hp > 0 && m.tactic !== "rout" && m.tactic !== "leave" && Math.abs(m.x - c.x) <= r && Math.abs(m.y - c.y) <= r && Math.hypot(m.x - c.x, m.y - c.y) <= r) return true;
   }
   return false;
 }

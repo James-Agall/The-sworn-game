@@ -48,6 +48,7 @@ async function inner() {
   const { PROGRESSION, PROGRESSION_BUILDING_LABEL } = await import("@colony/shared/progression");
   const { MINE_LAYER_YIELDS, MINE_LAYERS } = await import("@colony/shared/mines");
   const { BUILD_COSTS } = await import("@colony/shared/buildings");
+  const { RARE_SEED, DISHES } = await import("@colony/shared/cooking");
   const T = TileType;
   const MAX_LEVEL = 3;
   const RETIRED = new Set([T.Foundry]);
@@ -81,6 +82,16 @@ async function inner() {
       pending = new Set();
       // Base sources: hand gathering and the hero's farming (hoe, can and seeds in the kit).
       for (const k of ["stock:wood", "stock:rock", "stock:grain", "stock:cotton", "item:hay", "item:hops"]) add(k);
+      // Gold from day one: quest rewards and selling goods to a settlement trader. Traders sell the rare seeds
+      // (shops.ts); the hero grows them in a garden plot (cooking.ts RARE_SEED) and cooks the dishes at any hearth
+      // (the Town Center's from the start; cooking.ts DISHES).
+      add("stock:gold");
+      if (has("stock:gold")) for (const seed of Object.values(RARE_SEED)) add(`item:${seed}`);
+      for (const [crop, seed] of Object.entries(RARE_SEED)) if (has(`item:${seed}`)) add(`item:${crop}`);
+      for (const [id, d] of Object.entries(DISHES)) {
+        const ins = [`item:${d.produce}`, ...Object.keys(d.items ?? {}).map((k) => `item:${k}`), ...Object.keys(d.stock ?? {}).map((k) => `stock:${k}`)];
+        if (ins.every(has)) add(`item:${id}`);
+      }
       // Buildings: ungated ones (every tile any gate / chain / recipe names) are open; gated ones by their rows.
       const tiles = new Set();
       for (const t of Object.keys(PROGRESSION.buildings)) tiles.add(Number(t));
@@ -216,7 +227,9 @@ async function inner() {
     `N the Bloomery's level 1 needs ${JSON.stringify(bl)} (no Blacksmith, iron or bellows); level 2 ${JSON.stringify(bl2)}`);
   // Hides are an early source: a Hunter's Hut on a stone knife (hand-knapped), with no Quarry or Mine at all.
   const noMines = walk(new Set([`b:${T.RockMinePost}:1`, `b:${T.IronMinePost}:1`]));
-  result(noMines.round.has("item:hide") && noMines.round.has("item:bellows") && round.get("item:bellows") < round.get(`b:${T.Bloomery}:2`),
+  // Since Q7 (2026-12-07) the bellows are sewn at the Tailor's (a craft building: its build cost has iron), so only the
+  // hides need no mine; the bellows must still come before the Blast furnace.
+  result(noMines.round.has("item:hide") && round.has("item:bellows") && round.get("item:bellows") < round.get(`b:${T.Bloomery}:2`),
     `N hides early (round ${round.get("item:hide")}, needing no mine): bellows @${round.get("item:bellows")}, Blast furnace @${round.get(`b:${T.Bloomery}:2`)}`);
 
   // ---- F ----
