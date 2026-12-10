@@ -17,6 +17,7 @@ import {journalSnapshot,storyDialogue} from './src/story.js';
 import {lifeOf,handleDialogueChoice,playerStationRecipes,handlePersonalCraft,updateHeroLife,heroLifeDebug} from './src/herolife.js';
 import {heroProfileOf,handleEquipItem} from './src/heroes.js';
 import {addItem,itemCount} from './src/progression.js';
+import {TRADE_TOOLS} from '../shared/src/progression.js';
 import type {Player} from './src/types.js';
 loadBuildingTemplates();loadSettlementTemplates();loadCampTemplates();await generateWorld(42);resetSpecialResidences();
 const messages:any[]=[],p={id:'adventure-test',profileKey:'adventure-test',clan:0,nickname:'Adventurer',x:0,y:0,hp:100,dead:false,attackCooldownTicks:0,input:{dx:0,dy:0},socket:{OPEN:1,readyState:1,send:(s:string)=>messages.push(JSON.parse(s))}} as unknown as Player;players.set(p.id,p);
@@ -81,6 +82,8 @@ const allSave=JSON.parse(JSON.stringify(minesForSave()));restoreMines(allSave);a
 for(const recipe of STORY_RECIPES){
  if(p.interior)exitInterior(p);const i=state.tiles.indexOf(recipe.station);assert(i>=0,recipe.label+' station exists');const tx=i%state.WORLD_TILES_X,ty=Math.floor(i/state.WORLD_TILES_X);p.x=(tx+.5)*32;p.y=(ty+1.5)*32;p.input={dx:0,dy:0};assert.equal(enterInterior(p,tx,ty),'',recipe.id+' station entry');const station=view().map.props.find((q:any)=>['anvil','forge','oven','workbench','counter','barrel'].includes(q.prop));assert(station);at(station.x,station.y);
  for(const [good,count]of Object.entries(recipe.stock??{}))(state.stock as any)[good]=Math.max(100,count!);
+ // Since Q7 (2026-12-07) a workstation needs its trade tools in store (an anvil and hammer & tongs at the Blacksmith).
+ for(const [tool,n]of Object.entries(TRADE_TOOLS[recipe.station]??{}))if(itemCount(tool as any)<n!)addItem(tool as any,n!-itemCount(tool as any));
  lifeOf(p).food=lifeOf(p).rest=lifeOf(p).energy=100;
  const beforeStock={...state.stock},beforeItem=recipe.item?itemCount(recipe.item):0,beforeGear=prof.inventory.length;
  handlePersonalCraft(p,recipe.id);assert(heroLifeDebug(p).snap.work,'recipe starts: '+recipe.id);
