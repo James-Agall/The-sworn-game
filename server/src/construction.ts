@@ -1771,7 +1771,8 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
       const furnitureText = furniture ? " + " + furniture.rows.map((r) => `${r.need} ${r.label}`).join(", ") : "";
       upgrade = {
         cost: `Lv${level + 1}: ${formatCost(cost)}${furnitureText}${tierNote}`, enabled: reason === "", reason,
-        ...(furniture ? { furniture: furniture.rows, furnitureNote: furniture.note } : {}),
+        // Under way: the pieces are already used up, so no have / need rows or Order buttons.
+        ...(furniture && !site ? { furniture: furniture.rows, furnitureNote: furniture.note } : {}),
       };
     }
   }
