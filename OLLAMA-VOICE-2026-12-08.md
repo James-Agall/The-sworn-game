@@ -282,3 +282,36 @@ npx tsc --noEmit -p .
 ```
 
 The eval loads, warms up and then times. If one model is already loaded, Ollama unloads it to load the other (4 GB).
+
+### Code review fixes (2026-12-10)
+
+The check is now stricter:
+- Only code-written text (the facts and the line to get across) can license a claim. The hero's words and earlier
+  model lines license nothing.
+- Questions count as claims; only denials are exempt.
+- A death, harm, theft or sickness said of a named person needs a fact that names them with it.
+- These are refused:
+  - danger, directions and distances not in the facts;
+  - tasks and gifts;
+  - the worked examples' names;
+  - "I saw" for news the villager did not see.
+- A line that asks for the hero's word must still ask.
+
+Other fixes:
+- "ok/alright" no longer counts as "how are you" unless said alone or as "are you / is everything ok".
+- The retry gets only what is left of the 12 s.
+- A talk timeout is no breaker strike.
+- A failed turn says the written line.
+
+Every reviewer example is now a refusal case in `speak-test.mts`, next to good lines that must pass.
+
+Scripted set, qwen3:4b, 2 runs, 118 turns: **78 replies spoken** (66 %), against 85 (72 %) before. Median 2.1 s.
+Of the 13 extra event, place and family refusals, most were real:
+- "I saw it marked in your journal"
+- "I saw the tracks"
+- "I've known her since we were kids"
+- "My mother is Mabel"
+
+Some were harmless lines refused:
+- "I've heard stories" about the sea
+- "bandits" against "a bandit camp" (fixed after the run: plurals now match)

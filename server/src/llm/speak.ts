@@ -142,7 +142,9 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   for (const line of sentencesOf(claimed)) if (SAW.test(line) && !/\bI saw\b/.test(i.substance ?? "") && !words(line).some((w) => w.length >= 4 && seen.includes(w))) return "event";
   // Someone else seeing it ("a few villagers saw it"): only when the line to get across says so.
   if (OTHERS_SAW.test(claimed) && !OTHERS_SAW.test(i.substance ?? "")) return "event";
-  if (missing(claimed, DANGER, evidence)) return "event";
+  // One wolf or many: "bandits" is given by "a bandit camp".
+  const lowerEvidence = evidence.toLowerCase();
+  if ((claimed.match(DANGER) ?? []).some((w) => !lowerEvidence.includes(w.toLowerCase().replace(/(?:ves|f|s)$/, "")))) return "event";
   if (missing(claimed, PLACE, evidence) || missing(claimed, DIST, evidence)) return "place";
   if ((QUEST.test(out) && !QUEST.test(i.substance ?? "")) || (GIFT.test(out) && !GIFT.test(i.substance ?? ""))) return "offer";
   if (i.tone && i.tone !== "cold" && HOSTILE.test(out) && !HOSTILE.test(i.substance ?? "")) return "tone";
