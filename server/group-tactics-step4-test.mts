@@ -62,6 +62,7 @@ freshWorld(true);
   const horde = group("h", 8, true), small = group("s", 3, false);
   const pick = pickRaidAssault([horde, small], 0, "r", () => 0);
   ok(pick.id === "siege", `siege: a walled Town Center, the barn outside the walls (${pick.id} ${pick.reason})`);
+  ok(horde.assaultPlanned && small.assaultPlanned, "siege: every group is marked, so the model's target is not applied to the horde");
   ok(small.objective?.x === BX && small.objective.y === BY && !horde.objective, "siege: only the smaller group bypasses the walls; the horde keeps the Town Center");
 }
 freshWorld(true);
