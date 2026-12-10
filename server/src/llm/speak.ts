@@ -73,8 +73,11 @@ export function speakInput(c: Colonist, p: Player, heroSaid: string, r: Reply): 
   if (v?.mourning) facts.push("You are in mourning for someone who died recently.");
   if (c.person?.child) facts.push("You are a child, too young to work.");
   // What this villager made up about themselves before, kept for good (OLLAMA-VOICE-2026-12-08.md, "remembered").
-  const said = memoryOf(c)?.selfClaims ?? [];
-  if (said.length) facts.push("You said before about yourself (keep to it): " + said.map((x) => `"${x}"`).join(" "));
+  // Only when the talk is about them or touches it: given every turn, the model brings its mother's bread into an apology.
+  const said = memoryOf(c)?.selfClaims ?? [], heard = new Set(words(heroSaid).filter((w) => w.length >= 4));
+  const aboutSelf = OWN_PAST.test(heroSaid) || ["self", "family", "taste", "job", "memory"].includes(r.move);
+  const recalled = said.filter((x) => aboutSelf || words(x).some((w) => heard.has(w)));
+  if (recalled.length) facts.push("You said before about yourself (keep to it): " + recalled.map((x) => `"${x}"`).join(" "));
   // The neighbours they may remark on, with the work of any now spoken of, and what they said of them before.
   const people: Neighbour[] = [...colonists.values()].filter((o) => o !== c && o.person && o.hp > 0 && (o.clan ?? 0) === (c.clan ?? 0))
     .map((o) => ({ name: o.person!.name, work: o.person!.child ? "child" : `${o.kind} ${BUILDING_NAMES[state.tiles[o.postY * state.WORLD_TILES_X + o.postX] as TileType] ?? ""}`.trim() }));
@@ -83,7 +86,9 @@ export function speakInput(c: Colonist, p: Player, heroSaid: string, r: Reply): 
   const remarks = memoryOf(c)?.remarks ?? [];
   // Only remarks about neighbours who are still here: the dead and departed are not brought up as if they were.
   const live = remarks.filter((x) => namedIn(x, people).length > 0);
-  const recall = [...new Set([...live.filter((x) => namedIn(x, spokenOf).length > 0).slice(-4), ...live.slice(-3)])];
+  // Remarks about others: those about whoever is spoken of, and the latest only when the talk is about people here.
+  const aboutPeople = ["person", "friends", "rivals"].includes(r.move) || /\b(?:village|neighbou?rs?|folk|people|everyone|anyone|someone|who)\b/i.test(heroSaid);
+  const recall = [...new Set([...live.filter((x) => namedIn(x, spokenOf).length > 0).slice(-4), ...(aboutPeople ? live.slice(-3) : [])])];
   if (recall.length) facts.push("You said before about others (keep to it): " + recall.map((x) => `"${x}"`).join(" "));
   // News only when the talk is about it, and tastes only when asked about yourself or chatting: given every fact,
   // the model drags the wolves into a greeting and its hopes into a flirt.
@@ -122,7 +127,7 @@ const TOPIC_WORDS = new Set(["mother", "father", "parents", "parent", "grew", "g
 const firstPerson = (t: string) => /\b(?:I|my|me|I['’]m|I['’]ve)\b/i.test(t) && !/\?\s*$/.test(t);
 // The sentences of an accepted reply that say something new about the speaker: what gets remembered.
 export function selfFacts(out: string, i: SpeakInput): string[] {
-  const known = new Set(words([...i.facts, i.substance ?? ""].join(" ")));
+  const known = new Set(words([...i.facts, i.substance ?? "", ...(i.said ?? [])].join(" ")));
   // "My parents? They're long gone.": a sentence that goes on about what the one before named is kept with it.
   const parts = sentencesOf(out).map((t, n, all) => (n && /^(?:They|He|She)\b/.test(t) && topicOf(all[n - 1]) && !topicOf(t) ? `${all[n - 1]} ${t}` : t));
   return parts.filter((t) => firstPerson(t) && topicOf(t) && words(t).some((w) => w.length >= 4 && !known.has(w) && !TOPIC_WORDS.has(w)) && t.length <= 100)
@@ -201,7 +206,8 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   if (aside) return aside;
   if (i.tone && i.tone !== "cold" && HOSTILE.test(out) && !HOSTILE.test(i.substance ?? "")) return "tone";
   if (FILLER.test(out)) return "filler";
-  const given = new Set(words(i.heroSaid + " " + (i.substance ?? "") + " " + i.facts.join(" ")));
+  // Tastes already brought up in this talk may come up again ("Who cooks it best?" after the oatcakes).
+  const given = new Set(words(i.heroSaid + " " + (i.substance ?? "") + " " + i.facts.join(" ") + " " + i.talk.map((x) => x.you).join(" ")));
   if (i.tastes?.some((w) => !given.has(w) && words(out).includes(w))) return "persona";
   // Said before in this talk, near enough word for word.
   const toks = (t: string) => new Set(t.toLowerCase().match(/[a-z']+/g) ?? []), same = (a: string, b: string) => { const x = toks(a), y = toks(b); let n = 0; for (const w of x) if (y.has(w)) n++; return x.size >= 3 && n / Math.max(x.size, y.size) >= 0.7; };

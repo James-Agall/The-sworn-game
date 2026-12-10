@@ -93,7 +93,7 @@ export function remarkFault(out: string, i: RemarkInput): "other" | "led" | "con
 }
 // The sentences of an accepted reply that say something new about a neighbour: what gets remembered.
 export function remarksOf(out: string, i: RemarkInput): string[] {
-  const known = new Set(words([...i.facts, i.substance ?? ""].join(" ")));
+  const known = new Set(words([...i.facts, i.substance ?? "", ...(i.remarks ?? [])].join(" ")));
   return about(out, i).filter(({ t, who }) => who.length === 1 && !/\?\s*$/.test(t) && !FORBIDDEN.some((re) => t.search(re) >= 0) && topical(t, i).some((w) => !known.has(w)))
     .map(({ t, who }) => {
       // Kept with the name in it: "She hums" is no use later.

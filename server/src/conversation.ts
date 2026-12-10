@@ -321,6 +321,11 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
   }
   move = "other";
   // In character, and offering something true rather than a dead end.
+  // Something said rather than asked ("Nice weather today.") is taken in, not answered with "I could not tell you".
+  if (!/\?\s*$/.test(said.trim()) && !/^(?:what|who|where|when|why|how|do|does|did|is|are|can|could|would|will|have|has)\b/i.test(said.trim()))
+    return done(opinion <= COLD ? "Hm." : opinion >= WARM ? ["Is that so? Well, well.", "Hm, I suppose so.", "Well, there it is."][th.turns % 3] : "Hm. Maybe so.");
+  // A question about the news just talked about ("Is it dangerous?"): no more than was told.
+  if (topic() && !topic()!.ended && (["mind", "news", "more", "where", "why", "promise", "promiseAsk", "noPromise"].includes(last ?? "") || /\b(?:it|that|they|them|there|bandits?|wolf|wolves|camp|raid\w*|danger\w*)\b/i.test(said))) return done("I could not say. I have told you all I know of it.");
   return done(newsFor(c, hero) ? "I could not tell you. But there is news here, if you want it." : `I could not tell you. I am only ${c.person?.child ? "a child" : /^[aeiou]/.test(String(c.kind)) ? `an ${c.kind}` : `a ${c.kind}`}; ask me about the village, or about me.`);
 }
 
