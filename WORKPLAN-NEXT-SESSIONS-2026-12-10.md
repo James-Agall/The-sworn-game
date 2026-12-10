@@ -46,3 +46,4 @@ saves first, ff `the-sworn-game`, `live.ps1 update`, record deployed-revision).
 ## Update
 - Step 1 merged into integrate; tsc + smoke pass; trade-orders, militia-gear, stone-axe pass. farm-crew is flaky ("the Barn's farmer works the zone too": failed once, passed on rerun): make it reliable in session B. Session B starts at item 2.
 - CHECK BEFORE DEPLOY (session B): builders-farmers fails now and then since step 1 (about 3 runs in 24; 0 in 4 without it): in the plot scenario the new Barn never gets its farmer all day ("visited", 0 grain, no farmer found). Possibly a real vacancy-filling bug with 1 farmer per Barn. Log peopleState vacancies on a failing run.
+- 2026-12-10 later: unstaffed-Barn failure NOT reproduced in 14 more runs. Path to check: construction.ts topUpBarnFarmers -> staffPost (vacancy queue) -> work.ts chooseWorkerFor; with one slot, a vacancy nobody takes leaves the Barn idle (two slots hid this).
