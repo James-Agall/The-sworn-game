@@ -1255,6 +1255,8 @@ export interface ProgressionSnapshot {
   built?: number[];
   // Phase 3: the Send a prospector button (reason: why it is refused, "" = allowed).
   prospect?: { label: string; ok: boolean; reason: string };
+  // Crafting window: every trade with recipes.
+  trades?: TradeInfo[];
 }
 
 // Reply to a `buildingInfo` request; every number is computed by the server's own formulas.
@@ -1276,7 +1278,24 @@ export interface RoomInfo {
   // Furniture / stations inside, e.g. "2 Bed, 1 Lamp".
   contents: string;
 }
-export interface StationOrder {recipeId:string;mode:"auto"|"make"|"keep";amount:number}
+// done: units a Make N order has made so far (its progress).
+export interface StationOrder {recipeId:string;mode:"auto"|"make"|"keep";amount:number;done?:number}
+// Crafting window: one trade (workshop type) of the clan: its workshops, crafters and shared order list.
+export interface TradeInfo {
+  tile: number;
+  // Workshops of this type standing in the clan's lands, and the best one's level.
+  built: number;
+  level: number;
+  // Workers posted at them, and the best one's level in the trade.
+  crafters: number;
+  crafterLevel: number;
+  // The trade tool missing from the store (label), if any.
+  tool?: string;
+  // Player orders, worked top to bottom before auto-crafting; status says why one is stuck.
+  orders: (StationOrder & { status: string })[];
+  // Labels of what its crafters are making now.
+  making: string[];
+}
 export interface BuildingInfo {
   stationOrders?: (StationOrder & {label:string;status:string})[];
   watch?:import('./watch.js').WatchInfo;
@@ -1594,6 +1613,9 @@ export type ClientMessage =
   | { type: "chronicleSeen"; id: number }
   // Progression tree: craft one hand recipe (PROGRESSION.recipes, station "hand") from the stock.
   | ({type:"setStationOrder";tx:number;ty:number;first?:boolean} & StationOrder)
+  // Crafting window: set the trade's (workshop type's) order for a recipe. Mode "auto" or amount 0 cancels it (back to
+  // auto-crafting); `at` moves it to that place in the list (0 = first).
+  | ({ type: "setTradeOrder"; tile: number; at?: number } & StationOrder)
   | { type: "craftItem"; recipe: string }
   | { type: "heroCraft"; recipe?: string }
   | { type: "stockWithdraw"; good: string; amount: number }

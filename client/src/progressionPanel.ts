@@ -7,6 +7,7 @@ import { ITEM_ICON, iconImg } from "./spriteRegistry";
 import { TILE_OPTIONAL_ART, TILE_SPRITE_FILES } from "./worldVisuals";
 import { TOOLS } from "./tools";
 import type { GoodKey } from "./economyPanel";
+import { setupCraftWindow } from "./craftWindow";
 
 export interface ProgressionPanelDeps {
   send: (msg: ClientMessage) => void;
@@ -20,7 +21,9 @@ export interface ProgressionPanelDeps {
 }
 
 export interface ProgressionPanelUi {
+  // The crafting window (craftWindow.ts): Craft button, Shift+C, a workbench.
   setCraftPanelOpen(open:boolean):void;
+  craftWindowOpen(): boolean;
   applyProgression(p: ProgressionSnapshot | undefined): void;
   itemTotal(p: ProgressionSnapshot | undefined, id: ItemId): number;
   // Live reads (never copies): the latest snapshot and the build tools it locks.
@@ -82,6 +85,12 @@ export function setupProgressionPanel(deps: ProgressionPanelDeps): ProgressionPa
 
   const itemTotal = (p: ProgressionSnapshot | undefined, id: ItemId) => (p?.items[id] ?? []).reduce((a, b) => a + b, 0);
   const STOCK_LABEL: Record<string, string> = Object.fromEntries(GOODS_GROUPS.flatMap((g) => g.goods.map((good) => [good.key, good.label])));
+  const craftWindow = setupCraftWindow({
+    send: sendMessage,
+    latest: () => latestProgression,
+    stock: () => latestStock,
+    stockLabel: (k) => STOCK_LABEL[k] ?? k,
+  });
   const progressionBuildingLabel = (t: TileType) => PROGRESSION_BUILDING_LABEL[t] ?? TOOLS.find((tool) => tool.tile === t)?.label ?? "a building";
 
   function applyProgression(p: ProgressionSnapshot | undefined) {
@@ -120,12 +129,15 @@ export function setupProgressionPanel(deps: ProgressionPanelDeps): ProgressionPa
       progressCraftsEl.append(b);
     }
     if (!craftPanelEl.hidden) renderCraftPanel();
+    craftWindow.refresh();
     if (!progressTreeEl.hidden) renderProgressTree();
   }
 
   // Crafting panel: every hand recipe with each input's have / need, a Craft button, and "needs: X" when it can't.
   let craftSig = "";
   function renderCraftPanel(force = false) {
+    craftWindow.refresh();
+    if (craftPanelEl.hidden) return;
     const p = latestProgression;
     const sig = `${progressionSig}|${JSON.stringify(latestStock)}`;
     if (!force && sig === craftSig) return;
@@ -197,11 +209,12 @@ export function setupProgressionPanel(deps: ProgressionPanelDeps): ProgressionPa
     craftItemsEl.textContent = owned.length > 0 ? `Items in store: ${owned.join(", ")}` : "Items in store: none";
   }
   function setCraftPanelOpen(open: boolean) {
-    openProgressionBook(open, true);
+    if (open) craftWindow.open();
+    else craftWindow.close();
   }
   craftBtn.addEventListener("click", () => {
     craftBtn.blur();
-    setCraftPanelOpen(craftPanelEl.hidden);
+    craftWindow.toggle();
   });
   document.getElementById("craft-close")!.addEventListener("click", () => setCraftPanelOpen(false));
   window.addEventListener("keydown", (e) => {
@@ -212,7 +225,7 @@ export function setupProgressionPanel(deps: ProgressionPanelDeps): ProgressionPa
     // Strategy mode with soldiers selected: Shift+C is Charge.
     if (strategyOrderKey(e)) return;
     e.preventDefault();
-    setCraftPanelOpen(craftPanelEl.hidden);
+    craftWindow.toggle();
   });
 
   // Progression dropdown: every chain of PROGRESSION.chains, each step done / available / locked with its needs.
@@ -298,5 +311,5 @@ export function setupProgressionPanel(deps: ProgressionPanelDeps): ProgressionPa
     setProgressTreeOpen(progressionBook.hidden);
   });
   nextBarTextEl.addEventListener("click", () => setProgressTreeOpen(progressionBook.hidden));
-  return { setCraftPanelOpen, applyProgression, itemTotal, latest: () => latestProgression, locked: () => progressionLocked, craftPanelEl, renderCraftPanel };
+  return { setCraftPanelOpen, craftWindowOpen: () => craftWindow.isOpen(), applyProgression, itemTotal, latest: () => latestProgression, locked: () => progressionLocked, craftPanelEl, renderCraftPanel };
 }

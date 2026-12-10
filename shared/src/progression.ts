@@ -109,7 +109,15 @@ export interface Recipe {
   stationLevel?: number;
   // Industry extras: the output comes out this many grades better (lead glaze), at most Fine.
   gradeBonus?: number;
+  // Crafting window grid group. Filled in below from RECIPE_CATEGORY_BY_OUTPUT, else the output's item group.
+  category?: RecipeCategory;
 }
+
+export type RecipeCategory = "tools" | "gear" | "materials" | "goods" | "clothing" | "food" | "seeds";
+// Grid order and headings in the crafting window.
+export const RECIPE_CATEGORY_LABEL: Record<RecipeCategory, string> = {
+  tools: "Tools", gear: "Workshop gear", materials: "Materials", goods: "Goods", clothing: "Clothing", food: "Food", seeds: "Seeds",
+};
 
 // One step of a Progression panel chain: a building type or an item.
 export type ChainStep = { building: TileType; item?: undefined } | { item: ItemId; building?: undefined };
@@ -638,6 +646,22 @@ export const TRADE_TOOLS:Partial<Record<TileType,Partial<Record<ItemId,number>>>
  [TileType.Tavern]:{tableware:4},
 };
 for(const r of PROGRESSION.recipes)if(r.station!=="hand")r.needs={...TRADE_TOOLS[r.station],...r.needs};
+// Recipe categories that differ from the output's item group (tool -> tools, material -> materials, food -> food).
+const RECIPE_CATEGORY_BY_OUTPUT: Partial<Record<ItemId, RecipeCategory>> = {
+  tunic: "clothing", coat: "clothing", boots: "clothing",
+  wheatSeeds: "seeds", hempSeeds: "seeds", hopSeeds: "seeds",
+  timberProps: "gear", bellows: "gear", anvil: "gear", smithTools: "gear", millstone: "gear", clayOven: "gear", crucible: "gear",
+  mineLamps: "gear", mineVent: "gear", minePump: "gear", brewingVat: "gear", smokingRacks: "gear",
+  tableware: "goods", clayPot: "goods", glassPanes: "goods", bottles: "goods", coins: "goods", roofTiles: "goods", bricks: "goods",
+};
+for (const r of PROGRESSION.recipes) {
+  const group = PROGRESSION.items[r.output].group;
+  r.category ??= RECIPE_CATEGORY_BY_OUTPUT[r.output] ?? (group === "tool" ? "tools" : group === "food" ? "food" : "materials");
+}
+// Workshop types that have recipes (one crafting-window tab each, one shared order list each).
+export function tradeTiles(): TileType[] {
+  return [...new Set(PROGRESSION.recipes.flatMap((r) => (r.station === "hand" ? [] : [r.station])))];
+}
 export function recipeById(id: string): Recipe | undefined {
   return PROGRESSION.recipes.find((r) => r.id === id);
 }
