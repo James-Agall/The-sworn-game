@@ -158,6 +158,7 @@ import { createSpellBar } from "./game/spellBar";
 import { createHudPanels } from "./game/hudPanels";
 import { createTimeControls } from "./game/timeControls";
 import { createBuildingPanel } from "./game/buildingPanel";
+import { isTradeTile, openCraftWindow } from "./craftWindow";
 import { createStrategyView } from "./game/strategyView";
 import { createSelection } from "./game/selection";
 import { createToolbar } from "./game/toolbar";
@@ -3601,7 +3602,7 @@ async function main() {
   const { GOODS_GROUPS, latestStock, setGoodCount, refreshWorkerCounts, refreshEconomyPanel } = setupEconomyPanel({
     send: (m) => sendMessage(m),
     tileAt,
-    craftPanelHidden: () => progressionUi.craftPanelEl.hidden,
+    craftPanelHidden: () => progressionUi.craftPanelEl.hidden && !progressionUi.craftWindowOpen(),
     renderCraftPanel: () => progressionUi.renderCraftPanel(),
   });
 
@@ -5015,6 +5016,8 @@ async function main() {
     // Forts phase B: any tile of an NPC fort opens its info ("Grakkar Stockade: Wall").
     const showInfo = tile !== null && currentTool !== TileType.Empty && (INFO_TILES.has(tileValue) || siteOwners.has(tile.tileY * worldTilesX + tile.tileX));
     if (showInfo) openBuildingInfo(tile.tileX, tile.tileY);
+    // Crafting window: clicking one of your workshops opens its trade's tab.
+    if (showInfo && isTradeTile(tileValue) && !siteOwners.has(tile.tileY * worldTilesX + tile.tileX)) openCraftWindow(tileValue);
     if (tile && GARRISON_TILES.has(tileValue)) {
       setSelection(
         latestColonists
