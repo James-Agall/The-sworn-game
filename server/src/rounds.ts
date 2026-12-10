@@ -13,7 +13,7 @@ import { tileIndex, isNightNow } from "./tiles.js";
 import { isCivilianKind, spawnColonistForPost, transplantPerson } from "./colonists.js";
 import { dropStationJob, hasStationJob, stationDemand, workerLevelFor } from "./progression.js";
 import { clearKeeperWork } from "./animals.js";
-import { chooseWorkerFor, releaseVillagerForPost, startPriorityShift, workPriority, workTypeOfPost } from "./work.js";
+import { chooseWorkerFor, handleUnassignWorker, releaseVillagerForPost, sendWorkTab, startPriorityShift, workPriority, workTypeOfPost } from "./work.js";
 import { broadcastEvent } from "./net.js";
 import { sendEvent } from "./construction.js";
 
@@ -308,6 +308,18 @@ export function dropStop(c: Colonist, x: number, y: number): string {
   worker.person!.solo = true;
   openStation(worker, stop);
   return "";
+}
+
+// A building panel's Unassign: someone covering several stations leaves only that one; otherwise their only post.
+export function handleUnassignAt(player: Player, m: { id?: unknown; tx?: unknown; ty?: unknown }) {
+  const c = typeof m.id === "string" ? colonists.get(m.id) : undefined;
+  if (c?.person && (c.clan ?? 0) === (player.clan ?? 0) && typeof m.tx === "number" && typeof m.ty === "number" && (c.person.round?.length ?? 0) > 1 && c.person.round!.some((s) => s.x === m.tx && s.y === m.ty)) {
+    const why = dropStop(c, m.tx, m.ty);
+    if (why) sendEvent(player, "build", why);
+    sendWorkTab(player);
+    return;
+  }
+  handleUnassignWorker(player, m);
 }
 
 export function roundJournalEntries(p: Player): JournalEntry[] {

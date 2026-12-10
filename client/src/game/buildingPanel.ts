@@ -667,7 +667,7 @@ export function createBuildingPanel(game: BuildingPanelContext) {
         line(
           `${w.pinned ? "⚑ " : ""}${w.name}: ${posts.role}, ${skillText(w.skill)}${w.pinned ? " (assigned)" : ""}`,
           w.pinned ? "Assigned by hand: stays until unassigned or its work type is set off" : "Placed by work priorities (gives way to a hand-assigned worker)",
-          ["Unassign", () => workAction({ type: "unassignWorker", id: w.id })]
+          ["Unassign", () => workAction({ type: "unassignWorker", id: w.id, tx, ty })]
         )
       ),
       ...(posts.open > 0 ? [line(`${posts.open} open post${posts.open === 1 ? "" : "s"} (${posts.role})`, "Filled by work priorities, or assign someone by hand")] : [])

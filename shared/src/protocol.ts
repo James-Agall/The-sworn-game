@@ -1484,7 +1484,7 @@ export type ClientMessage =
   // Gap closure G3: hand-assign a free villager to the post at a building (pinned until unassigned / work type off),
   // send a post worker back to the village, or ask for the open posts near a person (answered with workPosts).
   | { type: "assignWorker"; id: string; tileX: number; tileY: number }
-  | { type: "unassignWorker"; id: string }
+  | { type: "unassignWorker"; id: string; tx?: number; ty?: number }
   | { type: "workPosts"; id: string }
   | { type: "attack" }
   | { type: "combat"; action: "press" | "release" | "guard" | "dodge" | "aim" | "cancel"; angle?: number; on?: boolean }

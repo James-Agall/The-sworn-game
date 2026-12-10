@@ -68,7 +68,8 @@ import {handleJournal} from './story.js';
 import {handleInteriorTalk} from './interiors.js';
 import { handleQuestMessage, hasQuestsFor, questsForSnapshot, questsVersion } from "./quests.js";
 import { handleZoneEdit, zoneCarryOf, zonesPayloadFor } from "./zones.js";
-import { handleAssignWorker, handleUnassignWorker, handleWorkMode, handleWorkPosts, handleWorkSet, sendWorkTab } from "./work.js";
+import { handleUnassignAt } from "./rounds.js";
+import { handleAssignWorker, handleWorkMode, handleWorkPosts, handleWorkSet, sendWorkTab } from "./work.js";
 import "./goals.js";
 import {
   forgeBusyForSnapshot, handleEquipItem, handleQueueForge, handleSetForgeAuto, handleRecruitHero, handleTakeFromArmoury,
@@ -315,7 +316,7 @@ function handleMessage(player: Player, message: ClientMessage) {
   } else if (message.type === "assignWorker") {
     handleAssignWorker(player, message);
   } else if (message.type === "unassignWorker") {
-    handleUnassignWorker(player, message);
+    handleUnassignAt(player, message);
   } else if (message.type === "workPosts") {
     handleWorkPosts(player, message);
   } else if (message.type === "attack") {
