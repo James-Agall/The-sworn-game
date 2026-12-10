@@ -317,7 +317,12 @@ export function tradeOrders(t: TileType, store: ClanProgress = state.progress): 
 // Units of `recipeId` the active clan's trade `t` has in progress for its order.
 function orderedPending(t: TileType, recipeId: string): number {
   let n = 0;
-  for (const j of stationJobs.values()) if (j.ordered && j.clan === state.clan.id && j.trade === t && j.recipe.id === recipeId) n += j.units;
+  for (const [id, j] of stationJobs) {
+    if (!j.ordered || j.clan !== state.clan.id || j.trade !== t || j.recipe.id !== recipeId) continue;
+    // A batch whose worker died or left the trade's posts is never finished: it must not hold the order back.
+    const w = colonists.get(id);
+    if (w && w.postX >= 0 && w.postY >= 0 && w.postX < state.WORLD_TILES_X && w.postY < state.WORLD_TILES_Y && state.tiles[tileIndex(w.postX, w.postY)] === t) n += j.units;
+  }
   return n;
 }
 // Units the order still wants started (<= 0: nothing more to start now).

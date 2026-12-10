@@ -104,7 +104,20 @@ const plots = [{ x: B.x - 1, y: B.y }, { x: B.x + 1, y: B.y }];
 await hook("teleportPlayer", { x: B.x * TILE + 16, y: (B.y + 1) * TILE + 16 });
 await snaps(2);
 for (const t of [B, ...plots]) await hook("setTileRaw", { tx: t.x, ty: t.y, tile: T.Empty });
-await place(B.x, B.y, T.BarnPost);
+// A building is refused while someone stands on its tile: a villager strolling across the Barn's spot made this test
+// fail now and then (no Barn, so no farmer and no grain). Shown with a soldier standing there, then placed for real,
+// retrying while the villagers move on.
+const blocker = (await hook("spawnSoldier", { kind: "militia", x: B.x * TILE + 16, y: B.y * TILE + 16 })).id;
+result(!!blocker && !(await place(B.x, B.y, T.BarnPost)), "no Barn while someone stands on its tile");
+// Far more than any armour soaks: the soldier must be gone, or it keeps standing on the spot.
+await hook("damageColonist", { id: blocker ?? "", amount: 1e9 });
+result((await hook("damageColonist", { id: blocker ?? "", amount: 0 })).found === false, "the soldier on the spot is gone");
+let barnPlaced = false;
+for (let i = 0; i < 20 && !barnPlaced; i++) {
+  barnPlaced = await place(B.x, B.y, T.BarnPost);
+  if (!barnPlaced) await ff(10);
+}
+result(barnPlaced, "Barn placed");
 for (const p of plots) await place(p.x, p.y, T.FarmPlot);
 await ff(5);
 const fs = await hook("farmState");
