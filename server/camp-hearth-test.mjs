@@ -168,12 +168,15 @@ try {
   }
 
   // ---- S: Town Center spacing ----
-  const tcSpot = (minD, maxD) => {
+  // `avoid`: spots already refused. The server also refuses (silently) near the Abbey grounds and a fort's grounds,
+  // which this scan does not know: the next try then looks at least 10 tiles away from every refused one.
+  const tcSpot = (minD, maxD, avoid = []) => {
     const W = c.W();
     for (let y = 6; y < W - 6; y++)
       for (let x = 6; x < W - 6; x++) {
         const d = Math.hypot(tc1.x - x, tc1.y - y);
         if (d < minD || d > maxD || c.tileAt(x, y) !== T.Empty || c.tileAt(x + 1, y) !== T.Empty) continue;
+        if (avoid.some((q) => Math.hypot(q.x - x, q.y - y) < 10)) continue;
         let poi = false;
         for (let dy = -7; dy <= 7 && !poi; dy++) for (let dx = -7; dx <= 7; dx++) if (POI.has(c.tileAt(x + dx, y + dy))) poi = true;
         if (!poi) return { x, y };
@@ -191,16 +194,20 @@ try {
     result(c.tileAt(near.x, near.y) !== T.TownCenter && new RegExp(`at least ${SPACING} tiles`).test(text), `Town Center ${Math.hypot(near.x - tc1.x, near.y - tc1.y).toFixed(1)} tiles away refused: "${text}"`);
   }
   let tc2 = null;
+  let tcEv = c.events.length;
+  const tcTried = [];
   for (let tries = 0; tries < 30 && !tc2; tries++) {
-    const spot = tcSpot(SPACING + 1 + tries, SPACING + 4 + tries);
-    if (!spot) break;
+    const spot = tcSpot(SPACING + 1 + tries, SPACING + 4 + tries, tcTried);
+    if (!spot) continue;
+    tcTried.push(spot);
     await tele(c, spot.x + 1, spot.y);
+    tcEv = c.events.length;
     c.send({ type: "setTile", tileX: spot.x, tileY: spot.y, tile: T.TownCenter });
     await c.freshSnap();
     await c.freshSnap();
     if (c.tileAt(spot.x, spot.y) === T.TownCenter) tc2 = spot;
   }
-  result(!!tc2 && c.snap.townCenters.length === 2, `second Town Center accepted ${tc2 ? Math.hypot(tc2.x - tc1.x, tc2.y - tc1.y).toFixed(1) : "?"} tiles away`);
+  result(!!tc2 && c.snap.townCenters.length === 2, `second Town Center accepted ${tc2 ? Math.hypot(tc2.x - tc1.x, tc2.y - tc1.y).toFixed(1) : "?"} tiles away${tc2 ? "" : ` (last try: "${c.events.slice(tcEv).join("|")}")`}`);
 
   // ---- H: camp hearth ----
   let hs = await c.hookCall("hearthState");
@@ -233,13 +240,15 @@ try {
   }
   c.send({ type: "commandAttackHearth", unitIds: ids, tileX: camp.x, tileY: camp.y });
   let hit = null;
+  let last = null;
   for (let i = 0; i < 600 && !hit; i++) {
     await sleep(100);
     const st = await c.hookCall("hearthState");
     const h = st.hearths.find((x) => x.siteId === camp.siteId);
+    last = { hp: h.hp, guardians: h.guardians.map((g) => [g.kind, g.active, g.tactic, Math.round(g.hp), +(Math.hypot(g.x / TILE - camp.x - 0.5, g.y / TILE - camp.y - 0.5)).toFixed(1)]), knights: c.snap.colonists.filter((k) => ids.includes(k.id)).map((k) => [k.state, +(Math.hypot(k.x / TILE - camp.x - 0.5, k.y / TILE - camp.y - 0.5)).toFixed(1)]), events: st.events.filter((e) => e.siteId === camp.siteId).slice(-3) };
     if (h.hp < h.maxHp && st.events.some((e) => e.siteId === camp.siteId && / c:/.test(e.detail ?? ""))) hit = h;
   }
-  result(!!hit, `knights damaged the hearth: hp ${hit?.hp}/${hit?.maxHp}`);
+  result(!!hit, `knights damaged the hearth: hp ${hit?.hp}/${hit?.maxHp}${hit ? "" : ` (last: ${JSON.stringify(last)})`}`);
   result(!!hit && hit.guardians.every((g) => g.active), "hitting the hearth woke its guardians");
   const dmgSnap = await c.freshSnap();
   const dmgFlat = dmgSnap.damagedBuildings;
@@ -264,8 +273,9 @@ try {
   result(d.destroyed === true && dead.destroyed && dead.tile === T.RuinRubble && c.tileAt(camp.x, camp.y) === T.RuinRubble, "hearth destroyed, campfire burnt to rubble");
   result(dead.guardians.length > 0 && dead.guardians.every((g) => g.tactic === "leave"), `all ${dead.guardians.length} guardians rout (leave): ${dead.guardians.map((g) => g.tactic).join(",")}`);
   result(tactics.events.some((e) => e.regiment === camp.siteId && e.type === "rout"), "rout went through startRout (tactics event)");
-  const loot = 15 * camp.garrison;
-  result(goal.stock.gold - goldBefore === loot, `loot ${goal.stock.gold - goldBefore} gold (= 15 x garrison ${camp.garrison})`);
+  // Camp templates: each loot chest in the camp adds CAMP_CHEST_LOOT (25 gold) on top of 15 per guardian.
+  const loot = 15 * camp.garrison + 25 * (camp.campChests ?? 0);
+  result(goal.stock.gold - goldBefore === loot, `loot ${goal.stock.gold - goldBefore} gold (= 15 x garrison ${camp.garrison} + 25 x ${camp.campChests ?? 0} chest(s))`);
   result(/^The bandit camp breaks and scatters!/.test(toast), `toast: "${toast}"`);
   result(hs.campsDestroyed === 1 && goal.campsDestroyed === 1, `campsDestroyed ${hs.campsDestroyed}`);
   result(!standingIn(c.snap.hearths ?? []).has(camp.y * c.W() + camp.x), "snapshot `hearths` drops it");

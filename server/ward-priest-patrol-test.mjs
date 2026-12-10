@@ -71,7 +71,10 @@ const center = (t) => ({ x: t.x * TILE + TILE / 2, y: t.y * TILE + TILE / 2 });
 const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
 const same = (p, q) => p.x === q.x && p.y === q.y;
 const adj8 = (p, q) => Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) <= 1;
-const setTile = (t, tile) => {if(tile===T.ChurchPost)a.send({type:'testHook',op:'peopleState',spawn:2});a.send({ type: "setTile", tileX: t.x, tileY: t.y, tile });};
+// Since Q4 (2026-12-07) a Church costs wood 60, rock 40 and gold 25 (shared BUILD_COSTS): each Church placement is
+// funded on top of the stock, so the wood the test tracks for the Ward Stones is unchanged.
+const fundChurch = () => a.send({ type: "testHook", op: "setStock", stock: { wood: a.snap.wood + 60, rock: a.snap.rock + 40, gold: (a.snap.gold ?? 0) + 25 } });
+const setTile = (t, tile) => {if(tile===T.ChurchPost){a.send({type:'testHook',op:'peopleState',spawn:2});fundChurch();}a.send({ type: "setTile", tileX: t.x, tileY: t.y, tile });};
 const waitFor = async (pred, ms) => {
   const deadline = Date.now() + ms;
   while (!pred() && Date.now() < deadline) await sleep(50);
@@ -159,6 +162,8 @@ const churchBishop0 = bishops().find((k) => same({ x: k.postX, y: k.postY }, chu
 setTile(s1, T.WardStone);
 await a.nextSnap();
 await a.nextSnap();
+// Village life: a free villager takes the post, which can take a few ticks after the placement.
+await waitFor(() => priests().length > 0, 5000);
 {
   const ps = priests();
   const p = ps[0];
@@ -196,6 +201,7 @@ setTile(s2, T.WardStone);
 setTile(church, T.ChurchPost);
 await a.nextSnap();
 await a.nextSnap();
+await waitFor(() => priests().length > 0, 5000);
 {
   const ps = priests();
   result(ps.length === 1, `D: Church rebuilt -> ${ps.length} priest`);
