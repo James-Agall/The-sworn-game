@@ -39,11 +39,41 @@ for (const [out, why] of [
 ] as const) assert.equal(speakFault(out, news), why, out);
 assert.equal(speakFault("A few villagers saw it, but I don't know who.", { ...news, substance: undefined, heroSaid: "Did anyone see who did it?" }), "event");
 assert.equal(speakFault("The north pasture, last night: wolves took two sheep. I saw it myself, and I was the one who found them.", news), null);
-assert.equal(speakFault("Oh, the wolves! They took two sheep from the north pasture last night, I saw it myself. Have you seen them about?", news), null);
+assert.equal(speakFault("Oh, the wolves! They took two sheep from the north pasture last night, I saw it myself. Are your own flocks safe?", news), null);
 assert.equal(speakFault("I'm married to Bram, as you know.", { ...i, substance: "I have no children. I am married to Bram.", heroSaid: "Any children?" }), "negation");
 assert.equal(speakFault("No little ones for us. It's just me and Bram, married these many years.", { ...i, substance: "I have no children. I am married to Bram.", heroSaid: "Any children?" }), null);
 assert.equal(speakFault("A dragon? Not that I know of.", { ...i, heroSaid: "Seen a dragon?", substance: undefined, talk: [{ hero: "Seen any?", you: "A dragon? Not that I know of." }] }), "repeat");
 console.log("PASS the check refuses invented content and keeps a voiced reply");
+
+// Code review of 2026-12-10: each of these must be refused (Edda: married to Bram, no children, warm).
+const free = { ...i, substance: undefined };
+const mourning = { ...free, facts: [...i.facts, "You are in mourning for someone who died recently."] };
+for (const [out, inp] of [
+  ["Did you hear Bram was killed by wolves last night?", free],                       // a question still claims
+  ["Have you seen my son?", free],
+  ["Aye, Bram was killed.", { ...free, heroSaid: "Is it true Bram was killed?" }],    // the hero's words license nothing
+  ["Bram is dead, sad to say.", { ...free, heroSaid: `say: "Bram is dead"` }],
+  ["My son is well, thank you.", { ...free, heroSaid: "How is your son?" }],
+  ["Bram died recently. I miss him.", mourning],                                     // mourning names no one
+  ["Wolves are prowling by the mill.", free],                                         // danger not in the facts
+  ["The camp is to the east of here.", { ...free, heroSaid: "Where is it?" }],         // a direction not given
+  ["Could you fetch me some herbs from the woods?", free],                            // a task
+  ["Here, take this loaf for the road.", free],                                       // a gift
+  ["Aldo the miller sends his regards.", free],                                       // an example's person
+  ["Mabel was attacked on the road.", free],                                          // harm to a named person
+] as const) assert.ok(speakFault(out, inp as SpeakInput), out);
+// Must still pass: plain voiced replies that claim nothing new.
+const askWord = { ...i, substance: "You mean it? Then do I have your word?", heroSaid: "I'll deal with it." };
+for (const [out, inp] of [
+  ["Good morning to you! It's a fine day for it.", { ...free, heroSaid: "Good morning." }],
+  ["No children, no. Just Bram and me, and that suits us.", { ...i, substance: "I have no children. I am married to Bram.", heroSaid: "Any children?" }],
+  ["Bram? He's doing well enough, as far as I know.", { ...i, substance: "Bram is well enough, as far as I know.", heroSaid: "How is Bram?" }],
+  ["You mean it? Then I'll have your word on it, will I?", askWord],
+  ["I'm sorry, I couldn't say. Nobody here was hurt that I know of.", { ...free, heroSaid: "Was anyone hurt?" }],
+] as const) assert.equal(speakFault(out, inp as SpeakInput), null, out);
+assert.equal(speakFault("You mean it? Then I will hold you to it.", askWord), null);
+assert.equal(speakFault("You mean it. Then I will hold you to it.", askWord), "question");
+console.log("PASS review cases: questions, hero words, named deaths, danger, directions, tasks and gifts are refused");
 
 // Off: the written line, no call. On with a model that invents: the written line.
 const off = { getMode: () => "off", model: "qwen3:4b" } as unknown as LlmClient;
