@@ -4,7 +4,7 @@
 //   from server/:  node --import tsx talk-speak-eval.mts [model] [runs] [out.txt]      (start `ollama serve` first)
 import { writeFileSync } from "node:fs";
 import { LlmClient } from "./src/llm/client.js";
-import { rememberTalk } from "./src/llm/facts.js";
+import { addTalkFacts, rememberTalk } from "./src/llm/facts.js";
 import { converse, resetThreads } from "./src/conversation.js";
 import { speak } from "./src/llm/speak.js";
 import { KIN, WITNESS } from "./src/llm/converse.js";
@@ -57,6 +57,7 @@ for (let run = 1; run <= runs; run++) for (const talk of TALKS.filter((t) => !on
     said.push(d.line);
     lines.push(`Hero: ${heroSaid}`, `${talk.who}: ${d.line}`, `   [${r.move}; ${d.line !== r.line ? "spoken" : "written"}${d.ms ? `; ${d.ms} ms` : ""}${flags.length ? "; READ: " + flags.join(",") : ""}${d.fault ? `; refused (${d.fault}): ${d.model}` : ""}${d.line !== r.line ? `; written: ${r.line}` : ""}]`);
     rememberTalk(c, hero, r.move, heroSaid, d.line, {});
+    if (d.keep?.length || d.remarks?.length) addTalkFacts(c, hero, { selfClaims: d.keep ?? [], heroFacts: [], remarks: d.remarks });
   }
 }
 const ms = [...tally.ms].sort((a, b) => a - b), med = ms[Math.floor(ms.length / 2)] ?? 0, p90 = ms[Math.floor(ms.length * 0.9)] ?? 0;
