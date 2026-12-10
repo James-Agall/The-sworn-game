@@ -282,7 +282,7 @@ export function resolveLumberjackPlacement(tx: number, ty: number) {
   staffPost(tx, ty, "lumberjack");
 }
 
-// Farm labour (2026-11-06): a Barn employs BARN_FARMERS_BY_LEVEL farmers (a level-up adds the difference).
+// Farm labour (2026-11-06): a Barn employs BARN_FIELD_SHARES_BY_LEVEL farmers (a level-up adds the difference).
 export function resolveBarnPlacement(tx: number, ty: number) {
   const upgraded = tryLevelUpInPlace(tx, ty, [TileType.BarnPost]);
   if (!upgraded) {

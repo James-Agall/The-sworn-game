@@ -104,7 +104,7 @@ import { noteDeed, tierOf } from "./diplomacy.js";
 import { endVassalage, forceTribute, updateVassals, vassalDebugState, vassalsDawn } from "./vassals.js";
 import { forceVassal, placeTradingPost, spawnMobAt, spawnRaidGroupAt, spawnSoldierAt, stampSiteSearch } from "./creative.js";
 import { forcePostQuest, quests, questsForSnapshot, scanQuests } from "./quests.js";
-import { BARN_FARMERS_BY_LEVEL, BARN_FIELD_RADIUS_TILES, FIELDS_PER_FARMER, FOOD_OUTPUT_MULT, FOOD_TIME_MULT, PASTURE_YIELDS } from "@colony/shared/buildings";
+import { BARN_FIELD_SHARES_BY_LEVEL, BARN_FIELD_RADIUS_TILES, FIELDS_PER_FARMER, FOOD_OUTPUT_MULT, FOOD_TIME_MULT, PASTURE_YIELDS } from "@colony/shared/buildings";
 import { assignHomes, handleCallVillagers, heirSnapshot, peopleDawnForClan, rescuePrisoners, trainInfo, villageLevyInfo } from "./people.js";
 import { calendarDayNow, calendarNow, calendarSnapshot, rainingNow, setCalendar, setWeatherOverride, updateCalendar, winterNow, snowSlowNow, forageRegrowTicksBetween } from "./calendar.js";
 import { weatherForDay } from "@colony/shared/calendar";
@@ -341,7 +341,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
         FARMHAND_YIELD_PER_CYCLE,
         PASTURE_YIELDS,
         BARN_FIELD_RADIUS_TILES,
-        BARN_FARMERS_BY_LEVEL,
+        BARN_FIELD_SHARES_BY_LEVEL,
         FIELDS_PER_FARMER,
         HEMP_GROW_TICKS,
         HEMP_YIELD_PER_HARVEST,

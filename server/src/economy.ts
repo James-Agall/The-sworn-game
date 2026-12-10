@@ -3,7 +3,7 @@
 import { TICK_RATE, TILE_SIZE, TileType, type ColonistKind, FarmStage } from "@colony/shared/protocol";
 import type { Colonist, FarmPlotState, ResourceKey, TileCoord } from "./types.js";
 import {
-  ARMY_SYNERGY_PER_NEIGHBOUR, BARN_FARMERS_BY_LEVEL, BARN_FULLTIME_FARMERS, BARN_FARM_RADIUS_TILES, CHOP_TICKS, FIELDS_PER_FARMER, HEMP_GROW_TICKS, HEMP_YIELD_PER_HARVEST, CRAFT_TICKS, EXCHANGE_RATES,
+  ARMY_SYNERGY_PER_NEIGHBOUR, BARN_FIELD_SHARES_BY_LEVEL, BARN_FULLTIME_FARMERS, BARN_FARM_RADIUS_TILES, CHOP_TICKS, FIELDS_PER_FARMER, HEMP_GROW_TICKS, HEMP_YIELD_PER_HARVEST, CRAFT_TICKS, EXCHANGE_RATES,
   FARMHAND_CYCLE_TICKS, FOOD_FARM_TILES, FOOD_TIME_MULT, FARM_FALLOW_TICKS, FARM_GROW_TICKS, FARM_HARVESTED_SHOW_TICKS, FARM_HARVESTS_BEFORE_FALLOW,
   FARM_HARVEST_TICKS, FARM_SOWN_FRACTION, FARM_SPROUTING_FRACTION, FARM_YIELD_PER_HARVEST, GOLD_SHOP_PRICES,
   HEMP_GROWING_FROM, HEMP_RIPE_FROM, INDUSTRIAL_SYNERGY_PER_BUILDING, INDUSTRIAL_SYNERGY_RADIUS, INDUSTRIAL_TILES,
@@ -259,11 +259,11 @@ export function barnFarmerCap(_bx: number, _by: number): number {
   return BARN_FULLTIME_FARMERS;
 }
 
-// Old fields a staffed Barn keeps growing: its level's BARN_FARMERS_BY_LEVEL x FIELDS_PER_FARMER (0 unstaffed).
+// Old fields a staffed Barn keeps growing: its level's BARN_FIELD_SHARES_BY_LEVEL x FIELDS_PER_FARMER (0 unstaffed).
 export function barnFieldRoom(bx: number, by: number): number {
   if (barnFarmerCount(bx, by) === 0) return 0;
-  const level = Math.min(Math.max(getBuildingLevel(bx, by), 1), BARN_FARMERS_BY_LEVEL.length);
-  return BARN_FARMERS_BY_LEVEL[level - 1] * FIELDS_PER_FARMER;
+  const level = Math.min(Math.max(getBuildingLevel(bx, by), 1), BARN_FIELD_SHARES_BY_LEVEL.length);
+  return BARN_FIELD_SHARES_BY_LEVEL[level - 1] * FIELDS_PER_FARMER;
 }
 
 export function farmPlotCountForBarn(bx: number, by: number): number {

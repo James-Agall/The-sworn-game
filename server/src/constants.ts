@@ -9,10 +9,10 @@ import {
   type CombatRole, type ItemSlotKind, type ItemStats, type SpellId, FIGHT_WINDOW_SECONDS,
 } from "@colony/shared/protocol";
 import {
-  BARN_FARMERS_BY_LEVEL, BARN_FULLTIME_FARMERS, BARN_FIELD_RADIUS_TILES, BLACKSMITH_TOOLS_STOCK_CAP as SHARED_BLACKSMITH_TOOLS_STOCK_CAP, BUILD_COSTS, FIELDS_PER_FARMER,
+  BARN_FIELD_SHARES_BY_LEVEL, BARN_FULLTIME_FARMERS, BARN_FIELD_RADIUS_TILES, BLACKSMITH_TOOLS_STOCK_CAP as SHARED_BLACKSMITH_TOOLS_STOCK_CAP, BUILD_COSTS, FIELDS_PER_FARMER,
   FOOD_OUTPUT_MULT, FOOD_TIME_MULT,
 } from "@colony/shared/buildings";
-export { BARN_FARMERS_BY_LEVEL, BARN_FULLTIME_FARMERS, FIELDS_PER_FARMER, FOOD_OUTPUT_MULT, FOOD_TIME_MULT };
+export { BARN_FIELD_SHARES_BY_LEVEL, BARN_FULLTIME_FARMERS, FIELDS_PER_FARMER, FOOD_OUTPUT_MULT, FOOD_TIME_MULT };
 import { NEW_STRUCTURE_TILES } from "@colony/shared/structures";
 import { MINE_MOB_STATS } from "@colony/shared/mines";
 import { HOPS_PER_TILE } from "@colony/shared/agri";
@@ -626,12 +626,12 @@ export const FARM_FALLOW_TICKS = FARM_FALLOW_DAYS * LEGACY_GAME_DAY_TICKS;
 // 5 * 24 / 18 = 6.67 grain per plot per legacy day (was 10), so a full Barn yields ~53 instead of 40.
 // Food balance (2026-11-06): x FOOD_OUTPUT_MULT, 24 -> 12.
 export const FARM_YIELD_PER_HARVEST = Math.round(24 * FOOD_OUTPUT_MULT);
-// Farm labour (2026-11-06, shared BARN_FIELD_RADIUS_TILES / BARN_FARMERS_BY_LEVEL / FIELDS_PER_FARMER): a field
+// Farm labour (2026-11-06, shared BARN_FIELD_RADIUS_TILES / BARN_FIELD_SHARES_BY_LEVEL / FIELDS_PER_FARMER): a field
 // (Farm Plot or Hemp Field) can go anywhere; each second economy.ts assignFieldsToBarns gives it to the nearest
 // staffed Barn of its clan within the radius that still has farmer capacity (was: placed within 2 tiles of a Barn
 // with fewer than 8 plots, which owned it for good). BARN_MAX_FARM_PLOTS is the level-1 capacity, for reference.
 export const BARN_FARM_RADIUS_TILES = BARN_FIELD_RADIUS_TILES;
-export const BARN_MAX_FARM_PLOTS = BARN_FARMERS_BY_LEVEL[0] * FIELDS_PER_FARMER;
+export const BARN_MAX_FARM_PLOTS = BARN_FIELD_SHARES_BY_LEVEL[0] * FIELDS_PER_FARMER;
 // Pasture / Orchard / Sheep Pasture / Hemp Field: the farmhand tends all day as before (works only by
 // day, shelters at night), but the produce lands once per cycle of FARMHAND_CYCLE_DAYS days of tending.
 // The old rate was 1 unit per CHOP_TICKS (2 s) of tending = DAY_TICKS / CHOP_TICKS = 30 a day, so a
