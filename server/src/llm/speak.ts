@@ -109,7 +109,8 @@ export function selfFacts(out: string, i: SpeakInput): string[] {
   const known = new Set(words([...i.facts, i.substance ?? ""].join(" ")));
   // "My parents? They're long gone.": a sentence that goes on about what the one before named is kept with it.
   const parts = sentencesOf(out).map((t, n, all) => (n && /^(?:They|He|She)\b/.test(t) && topicOf(all[n - 1]) && !topicOf(t) ? `${all[n - 1]} ${t}` : t));
-  return parts.filter((t) => firstPerson(t) && topicOf(t) && words(t).some((w) => w.length >= 4 && !known.has(w) && !TOPIC_WORDS.has(w)) && t.length <= 100).slice(0, 2);
+  return parts.filter((t) => firstPerson(t) && topicOf(t) && words(t).some((w) => w.length >= 4 && !known.has(w) && !TOPIC_WORDS.has(w)) && t.length <= 100)
+    .map((t) => t.replace(/^(?:well|oh|ah|aye|yes|hm+),?\s+/i, "").replace(/^./, (x) => x.toUpperCase())).slice(0, 2);
 }
 const NEWSY = new Set(["mind", "news", "more", "where", "why", "lore", "react", "promiseAsk", "promise", "noPromise", "memory"]);
 const TONE: Record<Tone, string> = {
