@@ -438,7 +438,7 @@ export function houseFurnitureRows(need: Partial<Record<ItemId, number>>): { row
   const rows = (Object.entries(need) as [ItemId, number][]).map(([id, n]) => {
     const r = stationRecipes(t).find((q) => q.output === id)!, o = orders.find((q) => q.recipeId === r.id), have = itemCount(id);
     const ordered = o?.mode === "make" ? o.amount : o?.mode === "keep" ? Math.max(0, o.amount - have) : 0;
-    return { item: id, label: PROGRESSION.items[id].label, need: n, have, ordered, recipeId: r.id };
+    return { item: id, label: PROGRESSION.items[id].label, need: n, have, ordered, recipeId: r.id, ...(o && o.mode !== "auto" ? { orderMode: o.mode } : {}) };
   });
   const info = tradeInfos().find((q) => q.tile === t)!;
   const note = info.built === 0 ? "No Carpenter's Shop yet: build one (it needs a stone axe), then order the furniture here"

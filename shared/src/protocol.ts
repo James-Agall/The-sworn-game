@@ -1300,7 +1300,8 @@ export interface TradeInfo {
   // Labels of what its crafters are making now.
   making: string[];
 }
-export interface HouseFurnitureRow { item: string; label: string; need: number; have: number; ordered: number; recipeId: string }
+// orderMode: the Carpenter's current order for the piece ("make" / "keep"), when there is one.
+export interface HouseFurnitureRow { item: string; label: string; need: number; have: number; ordered: number; recipeId: string; orderMode?: "make" | "keep" }
 export interface BuildingInfo {
   stationOrders?: (StationOrder & {label:string;status:string})[];
   watch?:import('./watch.js').WatchInfo;
