@@ -42,3 +42,6 @@ only related tests until the end-of-session full run. Commit per item so a cut-o
 ## Rules
 No push. Explicit paths. Never touch ports 8080/5173, ~/colony2d-live, ~/sworn-saves (except an approved deploy: back up
 saves first, ff `the-sworn-game`, `live.ps1 update`, record deployed-revision).
+
+## Update
+- Step 1 merged into integrate; tsc + smoke pass; trade-orders, militia-gear, stone-axe pass. farm-crew is flaky ("the Barn's farmer works the zone too": failed once, passed on rerun): make it reliable in session B. Session B starts at item 2.
