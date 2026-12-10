@@ -200,7 +200,7 @@ function colonistScore(c: Colonist, kind: ContestKind): number {
   if (c.kind === "hero") return profileScore(heroProfileFor(heroKey(c.id)), kind);
   const soldier = isGuardOrMilitaryUnit(c);
   if (kind === "archery") {
-    if (c.kind === "archer") return 8 + (Math.max(1, c.castleLevel) - 1) * 2 + (c.weaponTier ?? 0);
+    if (c.kind === "archer") return 8 + (Math.max(1, c.castleLevel) - 1) * 2 + Math.max(0, (c.weaponTier ?? 0) - 1);
     if (c.kind === "hunter") return 6 + workerLevel(c) * 2;
     return 2 + (soldier ? 1 : 0);
   }

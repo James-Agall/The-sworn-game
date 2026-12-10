@@ -593,7 +593,7 @@ export const PROGRESSION_BUILDING_LABEL: Partial<Record<TileType, string>> = {
   [TileType.Dairy]: "Dairy",
   [TileType.Cellar]: "Cellar",
   [TileType.Foundry]: "Foundry",
-  [TileType.CarpentersShop]: "Carpenter’s Shop", [TileType.MasonsYard]: "Mason’s Yard",
+  [TileType.CarpentersShop]: "Carpenter’s Shop", [TileType.MasonsYard]: "Mason’s Yard", [TileType.TailorShop]: "Tailor Shop",
   [TileType.StampMill]: "Stamp Mill",
   [TileType.Glassworks]: "Glassworks",
   [TileType.Mint]: "Mint",

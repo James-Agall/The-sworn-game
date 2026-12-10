@@ -122,12 +122,15 @@ export function createBuildingPanel(game: BuildingPanelContext) {
         const btn = document.createElement("button");
         btn.className = "econ-btn";
         btn.textContent = r.ordered > 0 ? `Order ${missing - r.ordered} more` : `Order ${missing}`;
-        btn.title = "Adds a Make order to the Carpenter's list (Crafting window, Carpenter's Shop tab)";
+        // A Keep order stays Keep (its target rises to the need); a Make order (amount = still to make, r.ordered) grows by
+        // the shortfall missing - r.ordered, to missing.
+        const keep = r.orderMode === "keep";
+        btn.title = keep ? "Raises the Carpenter's Keep order to cover the upgrade (Crafting window, Carpenter's Shop tab)" : "Adds to the Carpenter's Make order (Crafting window, Carpenter's Shop tab)";
         btn.addEventListener("click", () => {
           btn.blur();
           btn.disabled = true;
           btn.textContent = "Ordered";
-          sendMessage({ type: "setTradeOrder", tile: TileType.CarpentersShop, recipeId: r.recipeId, mode: "make", amount: missing });
+          sendMessage({ type: "setTradeOrder", tile: TileType.CarpentersShop, recipeId: r.recipeId, mode: keep ? "keep" : "make", amount: keep ? r.need : missing });
           window.setTimeout(requestBuildingInfo, 150);
         });
         row.append(btn);

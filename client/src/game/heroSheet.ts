@@ -3,7 +3,7 @@
 import { ADVENTURE_GEAR, adventureTrait } from "@colony/shared/expeditions";
 import { PLAYER_GEAR_SLOTS, PLAYER_WEAPON_KINDS, armouryDepositLabel, armouryDepositOf, type ArmouryDeposit } from "@colony/shared/protocol";
 import { gearIconUrl } from "../heroAppearance";
-import { HERO_WEAPON_KINDS } from "@colony/shared/protocol";
+import { EQUIP_TIERS, HERO_WEAPON_KINDS } from "@colony/shared/protocol";
 import { setupHeroTools } from "../herotools";
 import type { PlayerSnapshot, ColonistSnapshot, EquipSlot, EquipmentStock, GearItem, GearSlot, HeroProfileSnapshot, HeroSheetSnapshot, ItemStats } from "@colony/shared/protocol";
 import { spellCooldownSeconds, spellcastingCooldownMult, spellcastingEffectMult } from "@colony/shared/herolife";
@@ -794,10 +794,11 @@ export function createHeroSheet(game: HeroSheetContext) {
     partSelect.value=armouryPart;partSelect.onchange=()=>{armouryPart=partSelect.value as typeof armouryPart;renderHeroSheet(true);};partLabel.append(partSelect);hsArmoury.append(partLabel);
     const full = prof.inventory.length >= prof.inventoryCap;
     for (const slot of ["armour", "weapon"] as EquipSlot[]) {
-      for (let tier = 1; tier <= 3; tier++) {
+      // Tier 1 (wood / leather) is not withdrawable (the server refuses it): bronze, iron, steel only.
+      for (let tier = 2; tier <= EQUIP_TIERS; tier++) {
         const n = heroStock?.[slot][tier - 1] ?? 0;
         const btn = document.createElement("button");
-        btn.textContent = `${slot === "armour" ? armouryPart === "head" ? "Helmet" : armouryPart === "offhand" ? "Shield" : "Body armour" : "Weapon"} T${tier} (${n})`;
+        btn.textContent = `${["Bronze", "Iron", "Steel"][tier - 2]} ${slot === "armour" ? armouryPart === "head" ? "helmet" : armouryPart === "offhand" ? "shield" : "body armour" : "weapon"} (${n})`;
         btn.disabled = n <= 0 || full;
         btn.title = full ? "Your pack is full" : n <= 0 ? "None in the colony's stock (forge at a Blacksmith)" : "Takes it from the stock soldiers muster with";
         btn.addEventListener("click", () => sendMessage({ type: "takeFromArmoury", slot, tier, ...(slot === "weapon" ? {weaponKind:armouryWeapon} : {armourPart:armouryPart}), ...heroArg }));
