@@ -120,16 +120,59 @@ console.log("PASS the owner's questions get real written answers");
   assert.equal(same.d.fault, undefined, same.d.fault);
   // Save and load: the kept fact survives the cleaner the save uses.
   assert.deepEqual(cleanTalkMemory(JSON.parse(JSON.stringify(memoryOf(edda))))?.selfClaims, memoryOf(edda)?.selfClaims);
-  // Never stored: other villagers, children, deaths, dangers, places, numbers, and what the hero put in their mouth.
+  // Never stored: weighty claims about other villagers, children, deaths, dangers, places, numbers, and what the hero put in their mouth.
   for (const [q, line] of [
     ["Who were your parents?", "My son Gareth works the mill with me."],
     ["Who were your parents?", "My father died when the wolves came."],
     ["Who were your parents?", "My mother was Mabel's sister."],
-    ["Who were your parents?", "My father was a baker. Bram's got the cows."],
+    ["Who were your parents?", "My father was a baker. Bram's got a fever."],
     ["Where did you grow up?", "I grew up three days east of here."],
     ["Your mother was a queen, right?", "Yes, my mother was a queen."],
   ] as const) { resetThreads(); const x = await ask(q, line); assert.ok(x.d.fault && !x.d.keep, `${line}: ${x.d.fault}`); }
   assert.equal(memoryOf(edda)?.selfClaims?.length, 1);
   console.log("PASS what a villager makes up about themselves is kept, reused, saved and never contradicted; forbidden claims are never kept");
+}
+// Small everyday remarks about neighbours (owner, 2026-12-10): allowed -> stored -> fed back -> saved -> not contradicted.
+{
+  const { addTalkFacts, memoryOf } = await import("./src/llm/facts.js");
+  const { cleanTalkMemory } = await import("@colony/shared/llmTalk");
+  const model = (line: string) => ({ getMode: () => "talk", model: "gemma3:4b", rejectGuard: () => {}, chat: async () => line }) as unknown as LlmClient;
+  const ask = async (q: string, line: string) => { resetThreads(); const r = converse(edda, hero, q); return { r, d: await speak(edda, hero, q, r, model(line)) }; };
+  const keep = (d: { remarks?: string[] }) => addTalkFacts(edda, hero, { selfClaims: [], heroFacts: [], remarks: d.remarks });
+  for (const [q, line, kept] of [
+    ["Is the sky always so red?", "Well enough. Bram's been busy with the barley.", "Bram's been busy with the barley."],
+    ["Is the sky always so red?", "Fine, thank you. Mabel's kind, always helps with chores.", "Mabel's kind, always helps with chores."],
+    ["Is the sky always so red?", "Fine. Hew whistles while he works.", "Hew whistles while he works."],   // not in the facts, but a neighbour
+  ] as const) { const x = await ask(q, line); assert.equal(x.d.fault, undefined, `${line}: ${x.d.fault}`); assert.deepEqual(x.d.remarks, [kept]); keep(x.d); keep(x.d); }
+  assert.equal(memoryOf(edda)?.remarks?.length, 3, "deduped");
+  assert.deepEqual(cleanTalkMemory(JSON.parse(JSON.stringify(memoryOf(edda))))?.remarks, memoryOf(edda)?.remarks);
+  assert.equal(cleanTalkMemory({ exchanges: [], events: [], remarks: Array.from({ length: 40 }, (_, n) => "r" + n) })?.remarks?.length, 24);
+  // Fed back when the hero asks about that person, and the written line answers from it with the model off.
+  resetThreads();
+  const q = "Tell me about Mabel.", r2 = converse(edda, hero, q), i2 = speakInput(edda, hero, q, r2);
+  assert.match(r2.line, /As I said: Mabel's kind/);
+  assert.ok(i2.facts.some((f) => f.startsWith("You said before about others") && f.includes("Mabel's kind")));
+  // A neighbour who has died or left is not brought up again as if still here.
+  { const { colonists } = await import("./src/state.js"); const [id, mabel] = [...colonists.entries()].find(([, o]) => o.person?.name === "Mabel")!; colonists.delete(id);
+    resetThreads(); const r3 = converse(edda, hero, q), i3 = speakInput(edda, hero, q, r3);
+    assert.doesNotMatch(r3.line, /Mabel's kind/); assert.ok(!i3.facts.some((f) => f.startsWith("You said before about others") && f.includes("Mabel"))); colonists.set(id, mabel); }
+  assert.ok(i2.facts.includes("Mabel lives in this village and works as artisan at Bakery."), i2.facts.join("|"));
+  // Refused and never stored, one of each class.
+  const open: SpeakInput = { ...speakInput(edda, hero, "Is the sky always so red?", converse(edda, hero, "Is the sky always so red?")), substance: undefined, talk: [] };
+  for (const line of [
+    "Mabel died in the night.", "Bram cut his hand and it's bleeding.", "Mabel's been poorly.", "Mabel isn't well.",
+    "Hew steals apples.", "Mabel was a thief.", "Bram's in danger out there.", "Hew has gone off somewhere.", "Hew hasn't been seen.",
+    "Mabel fancies Hew.", "Mabel's expecting.", "Hew is getting married.", "Tom is Hew's boy, his son.", "Mabel's husband snores.",
+    "Mabel and Hew had a quarrel.", "Hew is a liar.", "Mabel needs your help.", "Mabel gave me a loaf.", "Hew is down by the river.",
+    "Bram has three cows.", "Hew is a blacksmith.", "Bram bakes at the bakery.", "Mabel's kind. She stole a hen.", "Mabel? She's been sick.",
+  ]) assert.ok(speakFault(line, open), line);
+  for (const line of ["Mabel's unkind, if you ask me.", "Bram can be lazy.", "Mabel never helps with chores."]) assert.equal(speakFault(line, open), "contradicts", line);
+  assert.equal(speakFault("Gwen is a steady soul.", { ...open, heroSaid: "How is Gwen?" }), "other", "an unknown name");
+  assert.ok(speakFault("Garrick hums at his work.", open), "an unknown name");
+  assert.equal(speakFault("Aye, Hew is a bit of a witch.", { ...open, heroSaid: "Is Hew a witch?" }), "led");
+  const bad = await ask("Is the sky always so red?", "Fine. Hew steals apples.");
+  assert.ok(bad.d.fault && !bad.d.remarks);
+  assert.equal(memoryOf(edda)?.remarks?.length, 3);
+  console.log("PASS small remarks about neighbours are kept, fed back and not contradicted; weighty ones are refused");
 }
 console.log("ALL PASS");

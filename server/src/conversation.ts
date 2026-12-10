@@ -247,7 +247,12 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
     if (!name) return done("I do not know anyone by that name.");
     const again = th.person === name && /think of/i.test(said);
     th.person = name;
+    // What they once remarked about this neighbour (llm/remarks.ts) comes up again, model on or off.
+    // Not for someone who has since died or left ("her" can still mean them).
+    const remark = [...colonists.values()].some((o) => o !== c && (o.clan ?? 0) === (c.clan ?? 0) && o.person?.name === name) && opinion > COLD && !/\b(?:well|how|all right|alright|work|job|trade|living)\b/i.test(said) ? memoryOf(c)?.remarks?.filter((x) => new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(x)).at(-1) : undefined;
+    const aside = remark ? ` As I said: ${remark}` : "";
     if (again) {
+      if (remark) return done(`As I said: ${remark}`);
       if (v?.rivals?.some((x) => x.name === name)) return done("Not much, if I am honest. I keep out of the way.");
       if (v?.friends?.some((x) => x.name === name) || v?.family?.some((x) => x.name === name)) return done("The world is better with them in it.");
       return done("I have no strong feeling either way.");
@@ -258,10 +263,10 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
     const kin = v?.family?.find((x) => x.name === name);
     // "Is Bram well?" / "How is Bram?": the answer says how they are, as far as this villager can tell.
     const how = /\b(?:well|how is|how's|all right|alright)\b/i.test(said) ? ` ${name} is ${(named?.hp ?? 1) < (named?.maxHp ?? 1) * 0.5 ? "badly hurt, I fear" : "well enough, as far as I know"}.` : "";
-    if (kin) return done((kin.rel === "spouse" ? `${name} and I are married.` : `${name} is my ${kin.rel ?? "kin"}.`) + how);
-    if (v?.friends?.some((x) => x.name === name)) return done(`${name} is a good friend to me.` + how);
+    if (kin) return done((kin.rel === "spouse" ? `${name} and I are married.` : `${name} is my ${kin.rel ?? "kin"}.`) + how + aside);
+    if (v?.friends?.some((x) => x.name === name)) return done(`${name} is a good friend to me.` + how + aside);
     if (v?.rivals?.some((x) => x.name === name)) return done(opinion <= COLD ? `${name}? Ask someone else.` : `${name} and I do not get on.`);
-    return done(`${name} lives here. I know them well enough to nod to.` + how);
+    return done(`${name} lives here. I know them well enough to nod to.` + how + aside);
   }
   if (move === "job" && c.person?.child) return done("I am too young for proper work. I help where I am let.");
   if (move === "job") return done(`${WORK[c.kind] ?? "I do what needs doing"}. ${v?.trait === "greedy" ? "It would pay better if I had my way." : "It keeps me fed."}`);

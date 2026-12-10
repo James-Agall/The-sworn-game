@@ -361,3 +361,22 @@ Most of the extra refusals are the new rule doing its job. These are made-up doi
 - "Bram's been busy with the new barley crop"
 
 The written line is said instead, so the talk stays true but drier there.
+
+## Remarks about neighbours
+
+The owner's rule (2026-12-10): villagers may make small everyday remarks about other villagers (doings, habits,
+temper), and keep to them. The rules are in `server/src/llm/remarks.ts`.
+
+- **Who:** living villagers of their own clan. Their work is given to the model when they are spoken of.
+- **Kept:** up to two sentences of a shown reply, in talk memory `remarks` (saved, deduped, capped at 24).
+- **Fed back:** "You said before about others (keep to it): …". "Tell me about Mabel" is also answered from the
+  kept remark, model on or off ("As I said: …").
+- **Refused and never kept:** death, injury, illness, crime, danger, leaving, romance, family and marriage, quarrels,
+  tasks, gifts, places, numbers, a trade that is not theirs, unknown names, what the hero put in their mouth, and
+  the opposite of a kept remark.
+
+Limits: these are word lists, not understanding. A weighty claim in words they lack would pass, and only the plain
+opposites (kind/unkind, busy/lazy, a "not" on the same words) are seen as contradictions.
+
+Scripted set (qwen3:4b, 2 runs, 118 turns): the model's reply was used on **67 of 118** turns, against 64 before.
+Median 1.8 s. One run, so a change this small may be noise.

@@ -27,9 +27,10 @@ export function rememberTalk(s:Speaker,p:Player,intent:string,question:string,re
  setMemory(s,cleanTalkMemory(m)!);
 }
 // The low-priority bookkeeping result: what the NPC said about itself and what the hero said about themselves.
-export function addTalkFacts(s:Speaker,p:Player,o:{selfClaims:string[];heroFacts:string[]}){
+export function addTalkFacts(s:Speaker,p:Player,o:{selfClaims:string[];heroFacts:string[];remarks?:string[]}){
  const m=cleanTalkMemory(memoryOf(s))??{exchanges:[],events:[]};
  m.selfClaims=[...(m.selfClaims??[]),...o.selfClaims];
+ m.remarks=[...(m.remarks??[]),...(o.remarks??[])];
  m.heroFacts=[...(m.heroFacts??[]),...o.heroFacts.map(text=>({hero:p.profileKey,text}))];
  setMemory(s,cleanTalkMemory(m)!);
 }

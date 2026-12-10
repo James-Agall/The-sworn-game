@@ -28,6 +28,7 @@ async function turn(said: string): Promise<boolean> {
   if (said === "/memory") {
     const m = memoryOf(who);
     console.log(`${who.person!.name} remembers saying about themselves:` + ((m?.selfClaims ?? []).map((x) => `\n  - ${x}`).join("") || " nothing yet."));
+    console.log("About neighbours:" + ((m?.remarks ?? []).map((x) => `\n  - ${x}`).join("") || " nothing yet."));
     return true;
   }
   if (said.startsWith("/who ")) {
@@ -48,7 +49,8 @@ async function turn(said: string): Promise<boolean> {
   console.log(`   [${r.move}${d.line !== r.line ? `, spoken by the model in ${d.ms} ms` : ""}${d.fault ? `, model not used (${d.fault}): ${d.model ?? ""}` : ""}]`);
   if (r.suggest.length && (mode === "off" || awaitingWord(who, hero))) console.log(`   You could say: ${r.suggest.map((s) => `"${s}"`).join("  ")}`);
   rememberTalk(who, hero, r.move, said, d.line, {});
-  if (d.keep?.length) { addTalkFacts(who, hero, { selfClaims: d.keep, heroFacts: [] }); console.log(`   [remembered: ${d.keep.join(" | ")}]`); }
+  const kept = [...(d.keep ?? []), ...(d.remarks ?? [])];
+  if (kept.length) { addTalkFacts(who, hero, { selfClaims: d.keep ?? [], heroFacts: [], remarks: d.remarks }); console.log(`   [remembered: ${kept.join(" | ")}]`); }
   return true;
 }
 
