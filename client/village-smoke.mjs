@@ -194,7 +194,7 @@ outer: for (const dy of [-8, 0, -16, 8, -24]) for (const dx of [154, 146, 162]) 
 check(opened, "a click on the villager opens its person card");
 await page.waitForFunction(() => { const e = document.getElementById("pc-village"); return e && !e.hidden; }, null, { timeout: 8000 }).catch(() => {});
 const card = await page.evaluate(() => document.getElementById("person-card")?.innerText ?? "");
-check(/Brave|Greedy|Devout|Gossip/.test(card) && /Friendly \(\+23\)|Friendly \(\+2[0-9]\)/.test(card), `card shows trait and opinion word: ${JSON.stringify(card)}`);
+check(/Courageous|Brave|Greedy|Devout|Gossip/.test(card) && /Friendly \(\+23\)|Friendly \(\+2[0-9]\)/.test(card), `card shows trait and opinion word: ${JSON.stringify(card)}`);
 check(/\+12 you saved them from a wolf/.test(card) && /\+6 you gave them 10 gold/.test(card) && /heard from Bram/.test(card), "card lists the last 3 reasons");
 check(card.includes(`Friends: ${fr.name}`) && card.includes(`Rivals: ${rv.name}`), `card lists friends and rivals (${fr.name} / ${rv.name})`);
 check(card.includes(`Sweetheart: ${fr.name}`), `card shows the sweetheart (${fr.name})`);

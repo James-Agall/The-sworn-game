@@ -60,7 +60,8 @@ import { broadcastEvent } from "./net.js";
 import { clanById, clanIdAt, clanIdAtIndex, clanTownCenters, enterClan, inClan, resetClan, townCentersOfClan, withClan } from "./clans.js";
 import { mineBatch, minerFlees, mineWorkMult } from "./mines.js";
 import { aleHappinessBonus, drinkAle, eatPreservedFood, foodSickness, orchardYieldMult, sicknessPenalty } from "./agri.js";
-import { missingTradeTool,addItem, depositBonus, depositExtra, eatFoodItems, foodHappinessBonus, tablewareHappinessBonus, updateStationWork, workSpeed } from "./progression.js";
+import { newPersonStats } from "./personStats.js";
+import { missingTradeTool,addItem,depositBonus, depositExtra, eatFoodItems, foodHappinessBonus, tablewareHappinessBonus, updateStationWork, workSpeed } from "./progression.js";
 import { stationRecipes } from "@colony/shared/progression";
 import { FOOD_LOW_DAYS, foodDays, type FoodSnapshot } from "@colony/shared/food";
 import { PASTURE_YIELDS } from "@colony/shared/buildings";
@@ -301,7 +302,7 @@ export function freeVillagerFor(clanId: number, tx: number, ty: number): Colonis
 
 export function newPerson(origin: Person["origin"], born = state.cycleTick - (CHILD_MATURE_DAYS + Math.floor(Math.random() * 30)) * GAME_DAY_TICKS): Person {
   const name = PERSON_NAMES[Math.floor(Math.random() * PERSON_NAMES.length)];
-  return { name, born, homeX: -1, homeY: -1, origin };
+  return { name, born, homeX: -1, homeY: -1, origin, stats: newPersonStats() };
 }
 
 export function personAgeDays(p: Person): number {

@@ -73,7 +73,13 @@ const ROOM_SUITES = new Set(["rooms", "zones", "work-priorities", "animals", "pa
 // calendar, winter and agri-extra suites (SEASON_SUITES). The smoke test (its own server) runs with seasons on.
 const NO_SEASONS = { COLONY_NO_SEASONS: "1" };
 const SEASON_SUITES = new Set(["calendar", "winter", "agri-extra", "winter-prep-goal"]);
+// FLAT_STATS: suites written before NPC stats (2026-12-10) expect every person to work, fight and learn alike:
+// COLONY_FLAT_STATS=1 makes every new person 5 / 5 / 5 with no trait or passion (server/src/personStats.ts). Every suite
+// gets it (client suites too) except the stats suites (STATS_SUITES), which test the rolled stats themselves.
+const FLAT_STATS = { COLONY_FLAT_STATS: "1" };
+const STATS_SUITES = new Set(["npc-stats"]);
 const serverEnvFor = (name) => ({
+  ...(STATS_SUITES.has(name) ? {} : FLAT_STATS),
   ...HERO_RESPAWN, ...(SEASON_SUITES.has(name) ? {} : NO_SEASONS), ...(ROOM_SUITES.has(name) ? {} : LEGACY_BUILD), ...(TREE_SUITES.has(name) ? {} : UNLOCK), ...(SERVER_ENV[name] ?? {}),
 });
 const SERVER_ENV = {
@@ -281,6 +287,7 @@ for (const t of selected) {
     const env = { ...process.env, COLONY_SAVE_DIR:saveDir, PORT: String(base), PORT_A: String(base), PORT_B: String(base + 1), PORT_C: String(base + 2) };
     // Self-booting tests that spread process.env into their server get SERVER_ENV that way (e.g. LEGACY).
     if (isServerTest) Object.assign(env, serverEnvFor(t.name));
+    else if (!STATS_SUITES.has(t.name)) Object.assign(env, FLAT_STATS);
     if (isServerTest && !selfServer) {
       server = await bootServer(base, { COLONY_SAVE_DIR: saveDir, ...serverEnvFor(t.name) }, log);
     }

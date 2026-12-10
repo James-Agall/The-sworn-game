@@ -60,6 +60,7 @@ import {
   type TileDiffs, deflateBase64, diffTilesForSave, prepareDiffSave, ensureBaseCacheFile, expandTiles, forgetWorldSeed, inflateBase64, loadBase, pruneBaseFiles, regeneratedBaseMatches, baseFileNameOf,
 } from "./worldbase.js";
 import { civilianPopulationUsed, getColonistsAtPost, releaseToVillage, isAbbeyClergy, isPersonKind, newPerson, settlementOf, spawnPointNearTownCenter } from "./colonists.js";
+import { ensurePersonStats } from "./personStats.js";
 import { guardStats } from "./units.js";
 import { isDifficulty } from "./mobs.js";
 import { clearPlayerMorale } from "./tactics.js";
@@ -596,6 +597,8 @@ function applyWorldInner(s: WorldState) {
       c.person = newPerson("migrated");
     }
   }
+  // NPC stats: saved ones made safe, people from before them rolled once.
+  ensurePersonStats();
   refill(mobs, s.mobs.map((m): [string, Mob] => [m.id, m]));
   for(const m of mobs.values())if(m.llmTalk)m.llmTalk=cleanTalkMemory(m.llmTalk);
   refill(wildlife, s.wildlife.map((a): [number, Wildlife] => [a.id, a]));

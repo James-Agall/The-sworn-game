@@ -41,6 +41,7 @@ import { itemCount, takeItem } from "./progression.js";
 import { gainSkill, lifeOf } from "./herolife.js";
 import { workRoleLabel } from "./work.js";
 import { isSummoned } from "./spells.js";
+import { onPersonality } from "./personStats.js";
 import {
   coupleBonus, heroSpouseDawn, isHeroSpouse, noteRomanceDeath, restoreRomance, romanceDawn, romanceForSave, sweetheartOf, updateRomance,
 } from "./romance.js";
@@ -150,6 +151,8 @@ export function ensureNamedVillagers() {
     const trait = pool[hash(c.id) % pool.length];
     u.set(trait, least + 1);
     c.person!.village = { trait, opinion: 0, reasons: [] };
+    // NPC stats: the brave are Courageous.
+    onPersonality(c.person!);
   }
 }
 

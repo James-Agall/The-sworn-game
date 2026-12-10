@@ -17,6 +17,7 @@ import { adjustRelation, relationOf } from "./sites.js";
 import { broadcastEvent } from "./net.js";
 import { crierAnnounce } from "./crier.js";
 import { chronicle } from "./chronicle.js";
+import { heroStatValues, newPersonStats } from "./personStats.js";
 
 export function familyOf(p: Player): HeroFamilyData {
   const prof = heroProfileOf(p);
@@ -272,6 +273,8 @@ export function heroChild(p: Player, sp: Colonist): Colonist | null {
   const person = newPerson("born", state.cycleTick);
   person.child = true;
   person.parents = [f.selfId, sp.id];
+  // NPC stats: the child takes after the hero and the spouse.
+  person.stats = newPersonStats([heroStatValues(p), sp.person?.stats]);
   const talent: Record<string, number> = {};
   for (const [k, v] of Object.entries(heroProfileOf(p).life?.skills ?? {})) if (v && v > 0) talent[k] = Math.floor(v * CHILD_TALENT_SHARE);
   if (Object.keys(talent).length) person.talent = talent;

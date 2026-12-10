@@ -5,9 +5,10 @@ import type { HeroSkill } from "./herolife.js";
 
 export type VillagerTrait = "brave" | "greedy" | "devout" | "gossip";
 export const VILLAGER_TRAITS: VillagerTrait[] = ["brave", "greedy", "devout", "gossip"];
-export const TRAIT_LABEL: Record<VillagerTrait, string> = { brave: "Brave", greedy: "Greedy", devout: "Devout", gossip: "Gossip" };
+// NPC stats (shared/src/npcStats.ts): the brave personality shows as the Courageous trait (+2 Spirit).
+export const TRAIT_LABEL: Record<VillagerTrait, string> = { brave: "Courageous", greedy: "Greedy", devout: "Devout", gossip: "Gossip" };
 export const TRAIT_HELP: Record<VillagerTrait, string> = {
-  brave: "Respects a hero who fights. Joins your fights nearby once Devoted.",
+  brave: "Respects a hero who fights. Joins your fights nearby once Devoted. +2 Spirit.",
   greedy: "Gold moves them more than goods. Holds a failed errand against you.",
   devout: "Cares for the Church: glad when one is built, hurt when one falls.",
   gossip: "Tells the neighbours what you did, good or bad.",
