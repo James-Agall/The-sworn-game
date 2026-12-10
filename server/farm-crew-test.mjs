@@ -106,7 +106,7 @@ const farming = villagerJobs(s, "farming").length;
 result(building === KEEP && farming >= 3, `planting rush: ${building} villagers keep building (want ${KEEP}), ${farming} called to the zone`);
 // Hold it a while: the split stays while the rush lasts, and the farming-off villager never farms.
 let farmerAway = false;
-for (let i = 0; i < 10; i++) {
+for (let i = 0; i < 30; i++) {
   await hook("fastForward", { ticks: 20 });
   const q = await ws();
   if (q.jobs[noFarm] === "farming") sawNoFarm = true;
