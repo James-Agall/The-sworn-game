@@ -18,7 +18,7 @@ import {
 } from "@colony/shared/protocol";
 import type { Colonist, Cost, HeroProfile, Mob, Player } from "./types.js";
 import {
-  ARMOUR_DAMAGE_TAKEN_MULT, EQUIPPED_KINDS, EQUIP_ARMOURED_KINDS, EQUIP_DROP_CHANCE, EQUIP_LOOT_TIER_WEIGHTS,
+  ARMOUR_DAMAGE_TAKEN_MULT, BLACKSMITH_GEAR_TIER_OFFSET, EQUIPPED_KINDS, EQUIP_ARMOURED_KINDS, EQUIP_DROP_CHANCE, EQUIP_DROP_TIER, EQUIP_LOOT_TIER_WEIGHTS,
   EQUIP_SLOT_LABEL, EQUIP_TIERS, EQUIP_TOAST_THROTTLE_TICKS, FORGE_ARMOUR_IRON, FORGE_AUTO_CHECK_TICKS,
   FORGE_AUTO_RESERVE, FORGE_AUTO_TARGET_DEFAULT, FORGE_AUTO_TARGET_MAX, FORGE_QUEUE_CAP, FORGE_TICKS,
   GEAR_PICKUP_INTERVAL_TICKS, GEAR_PICKUP_PRIORITY,
@@ -51,8 +51,8 @@ export function equipEvent(e: Omit<(typeof equipEvents)[number], "tick">) {
 }
 
 export function resetEquipment() {
-  state.equipment.armour = [0, 0, 0];
-  state.equipment.weapon = [0, 0, 0];
+  state.equipment.armour = new Array(EQUIP_TIERS).fill(0);
+  state.equipment.weapon = new Array(EQUIP_TIERS).fill(0);
   forgeQueues.clear();
   forgeAuto.clear();
   state.lastUnequippedToastTick = -Infinity;
@@ -150,7 +150,7 @@ export function rollLootTier(): number {
     r -= EQUIP_LOOT_TIER_WEIGHTS[i];
     if (r < 0) return i + 1;
   }
-  return 1;
+  return EQUIP_DROP_TIER;
 }
 
 // `count` pieces (armour or weapon at random) of a weighted random tier, straight into the stock.
@@ -170,7 +170,7 @@ export function grantTieredEquipment(count: number, source: string): string {
     .join(", ");
 }
 
-// From damageMob on a kill: armoured kinds drop a tier-1 piece EQUIP_DROP_CHANCE of the time, bosses /
+// From damageMob on a kill: armoured kinds drop a bronze piece (EQUIP_DROP_TIER) EQUIP_DROP_CHANCE of the time, bosses /
 // mini-boss elites / Hunger-marked mobs always. Deserters (former colonists) drop nothing.
 export function dropEquipmentFor(mob: Mob) {
   if (mob.isDeserter) return;
@@ -178,8 +178,8 @@ export function dropEquipmentFor(mob: Mob) {
   if (!guaranteed && !EQUIP_ARMOURED_KINDS.includes(mob.kind)) return;
   if (!guaranteed && Math.random() >= (state.testEquipDropChance ?? EQUIP_DROP_CHANCE)) return;
   const slot: EquipSlot = Math.random() < 0.5 ? "armour" : "weapon";
-  state.equipment[slot][0]++;
-  equipEvent({ type: "drop", id: mob.id, slot, tier: 1, detail: mob.kind });
+  state.equipment[slot][EQUIP_DROP_TIER - 1]++;
+  equipEvent({ type: "drop", id: mob.id, slot, tier: EQUIP_DROP_TIER, detail: mob.kind });
   const first = !state.equipDropToasted;
   if (!first && state.cycleTick - state.lastEquipDropToastTick < EQUIP_TOAST_THROTTLE_TICKS) return;
   state.equipDropToasted = true;
@@ -187,7 +187,7 @@ export function dropEquipmentFor(mob: Mob) {
   const name = mob.kind.replace(/[A-Z]/g, (ch) => " " + ch.toLowerCase());
   broadcastEvent(
     first ? "milestone" : "build",
-    `Salvaged a tier-1 ${EQUIP_SLOT_LABEL[slot]} from a fallen ${name}${first ? " — it goes to the colony's stock" : ""}`
+    `Salvaged a tier-${EQUIP_DROP_TIER} ${EQUIP_SLOT_LABEL[slot]} from a fallen ${name}${first ? " — it goes to the colony's stock" : ""}`
   );
 }
 export function heroEvent(e: Omit<(typeof heroEvents)[number], "tick">) {
@@ -463,7 +463,8 @@ export function handleUnequipItem(player: Player, slot: unknown, heroId?: unknow
   heroEvent({ type: "unequip", key: prof.key, detail: `${slot} ${item.name}` });
 }
 
-// One plain tiered piece out of the colony stock into the player's pack (it no longer arms a soldier).
+// One plain tiered piece out of the colony stock into the player's pack (it no longer arms a soldier). Stock tier
+// 2-4 becomes a pack item of tier 1-3 (bronze / iron / steel, PLAIN_GEAR); tier-1 wood / leather stays for soldiers.
 export function handleTakeFromArmoury(player: Player, slot: unknown, tier: unknown, heroId?: unknown, weaponKind?: unknown, armourPart?: unknown) {
   if (slot !== "armour" && slot !== "weapon") return;
   if (typeof tier !== "number" || !Number.isInteger(tier) || tier < 1 || tier > EQUIP_TIERS) return;
@@ -472,20 +473,22 @@ export function handleTakeFromArmoury(player: Player, slot: unknown, tier: unkno
   if (!heroId && slot === "weapon" && weaponKind !== undefined && !PLAYER_WEAPON_KINDS.includes(weaponKind as any)) return refuseGear(player, "Choose a sword, axe, spear or bow");
   if (heroId && !gearTarget(player, heroId)) return refuseGear(player, "No such hero");
   const prof = heroProfileOf(player);
+  if (tier < 2) return refuseGear(player, `Tier-1 ${slot === "weapon" ? "wooden spears" : "leather armour"} stay in the armoury for the soldiers`);
   if (state.equipment[slot][tier - 1] <= 0) return refuseGear(player, `No tier-${tier} ${EQUIP_SLOT_LABEL[slot]} in the colony's stock`);
   if (prof.inventory.length >= HERO_INVENTORY_CAP) return refuseGear(player, "Your pack is full (40 items)");
   state.equipment[slot][tier - 1]--;
   const def = PLAIN_GEAR[slot];
-  const item: GearItem = { id: randomUUID(), slot: def.slot, name: def.names[tier - 1], tier: tier as 1 | 2 | 3, stats: def.stats(tier), kind: def.kind, icon: `icon-${slot}T${tier}` };
+  const it = (tier - 1) as 1 | 2 | 3;
+  const item: GearItem = { id: randomUUID(), slot: def.slot, name: def.names[it - 1], tier: it, stats: def.stats(it), kind: def.kind, icon: `icon-${slot}T${it}` };
   if (slot === "weapon" && typeof weaponKind === "string") {
     item.kind = weaponKind;
-    item.name = `${["Iron", "Steel", "Tempered Steel"][tier - 1]} ${weaponKind[0].toUpperCase() + weaponKind.slice(1)}`;
-    item.icon = weaponKind === "sword" ? `icon-weaponT${tier}` : weaponKind === "club" ? "icon-weaponT1" : `relic${weaponKind[0].toUpperCase()+weaponKind.slice(1)}`;
+    item.name = `${["Iron", "Steel", "Tempered Steel"][it - 1]} ${weaponKind[0].toUpperCase() + weaponKind.slice(1)}`;
+    item.icon = weaponKind === "sword" ? `icon-weaponT${it}` : weaponKind === "club" ? "icon-weaponT1" : `relic${weaponKind[0].toUpperCase()+weaponKind.slice(1)}`;
   }
   if (slot === "armour" && (armourPart === "head" || armourPart === "offhand")) {
     item.slot = armourPart;
     item.kind = armourPart === "head" ? "helm" : "shield";
-    item.name = `${["Bronze", "Steel", "Tempered Steel"][tier-1]} ${armourPart === "head" ? "Helm" : "Shield"}`;
+    item.name = `${["Bronze", "Steel", "Tempered Steel"][it - 1]} ${armourPart === "head" ? "Helm" : "Shield"}`;
     item.stats = { damageTakenPct: Math.round((item.stats.damageTakenPct ?? 0) * .4) };
   }
   prof.inventory.push(item);
@@ -719,19 +722,25 @@ export function withPlayerHeroes(payload: string, player: Player): string {
 // ---- Blacksmith forging: one item at a time per Blacksmith, FORGE_QUEUE_CAP queued (the first is in
 // progress). Cost is paid when queued (no refund). Not saved: a load starts every forge empty.
 
+// The gear tier the Blacksmith at (tx, ty) forges: its anvil level + 1 (level 1 bronze = tier 2 ... level 3 steel = 4).
+export function blacksmithGearTier(tx: number, ty: number): number {
+  return Math.min(EQUIP_TIERS, Math.max(1, getBuildingLevel(tx, ty)) + BLACKSMITH_GEAR_TIER_OFFSET);
+}
+
+// `tier`: the gear tier forged (2-4).
 export function forgeCost(slot: EquipSlot, tier: number): Cost {
-  const i = Math.min(Math.max(tier, 1), EQUIP_TIERS) - 1;
+  const i = Math.min(Math.max(tier, 2), EQUIP_TIERS) - 1;
   if (slot === "weapon") return bronzeGearTier(tier) ? { wood: FORGE_WEAPON_WOOD } : { iron: FORGE_WEAPON_IRON[i], wood: FORGE_WEAPON_WOOD };
-  const extra = tier - 1;
+  const extra = tier - 2;
   if (extra <= 0) return bronzeGearTier(tier) ? {} : { iron: FORGE_ARMOUR_IRON[i] };
   return state.stock.tools >= extra ? { iron: FORGE_ARMOUR_IRON[i], tools: extra } : { iron: FORGE_ARMOUR_IRON[i], wood: extra };
 }
 
-// Tier-1 gear is bronze (2026-11-19): armour BRONZE_ARMOUR_FORGE_BRONZE and weapons BRONZE_WEAPON_FORGE_BRONZE bronze
-// (smelted at the Bloomery) instead of iron, so a tier-1 anvil forges all its gear with no iron; iron from tier 2. The
+// Tier-2 gear is bronze (2026-11-19): armour BRONZE_ARMOUR_FORGE_BRONZE and weapons BRONZE_WEAPON_FORGE_BRONZE bronze
+// (smelted at the Bloomery) instead of iron, so a level-1 anvil forges all its gear with no iron; iron from tier 3. The
 // old iron costs under COLONY_UNLOCK_ALL (the older suites).
 function bronzeGearTier(tier: number): boolean {
-  return tier <= 1 && !state.testUnlockAll;
+  return tier <= 2 && !state.testUnlockAll;
 }
 // The clan items (from its stores) forging one `slot` piece of `tier` takes besides forgeCost.
 export function forgeItems(slot: EquipSlot, tier: number): Partial<Record<ItemId, number>> {
@@ -752,11 +761,11 @@ export function blacksmithStaffed(tx: number, ty: number): boolean {
   return false;
 }
 
-// Progression tree phase 2 (smith training): a level-1 smith makes tools only; tier-1/2 gear needs a level-2 smith,
-// tier 3 a level-3 one ("" = the posted smith may forge this Blacksmith's tier).
+// Progression tree phase 2 (smith training): a level-1 smith makes tools only; bronze / iron gear needs a level-2 smith,
+// steel a level-3 one ("" = the posted smith may forge this Blacksmith's tier).
 function smithLevelBlocker(tx: number, ty: number): string {
   if (gatesOpen()) return "";
-  const need = smithLevelForGearTier(getBuildingLevel(tx, ty));
+  const need = smithLevelForGearTier(blacksmithGearTier(tx, ty));
   return workerLevelAt(tx, ty) < need ? `Needs a level-${need} Smith (train one here: tools give XP)` : "";
 }
 
@@ -766,14 +775,14 @@ export function forgeQueueBlocker(tx: number, ty: number, slot: EquipSlot): stri
   const smithBlock = smithLevelBlocker(tx, ty);
   if (smithBlock) return smithBlock;
   if ((forgeQueues.get(resourceKey(tx, ty))?.queue.length ?? 0) >= FORGE_QUEUE_CAP) return `Queue full (${FORGE_QUEUE_CAP})`;
-  if (!canAfford(forgeCost(slot, getBuildingLevel(tx, ty)))) return "Not enough resources";
-  if (!canAffordForgeItems(slot, getBuildingLevel(tx, ty))) return "Not enough bronze (smelt it at a Bloomery)";
+  if (!canAfford(forgeCost(slot, blacksmithGearTier(tx, ty)))) return "Not enough resources";
+  if (!canAffordForgeItems(slot, blacksmithGearTier(tx, ty))) return "Not enough bronze (smelt it at a Bloomery)";
   return "";
 }
 
 export function blacksmithForgeInfo(tx: number, ty: number): NonNullable<BuildingInfo["forge"]> {
   const state = forgeQueues.get(resourceKey(tx, ty));
-  const tier = getBuildingLevel(tx, ty);
+  const tier = blacksmithGearTier(tx, ty);
   const head = state?.queue[0];
   return {
     tier,
@@ -806,7 +815,7 @@ export function handleQueueForge(tx: number, ty: number, slot: unknown) {
   queueForgeItem(tx, ty, slot);
 }
 
-// Industry extras: the tier a piece of `tier` comes out at. Below tier 3 with Fine (grade-3) steel in the active clan's
+// Industry extras: the tier a piece of `tier` comes out at. Below the top tier with Fine (grade-3) steel in the active clan's
 // stores, one Fine steel is used and the piece is STEEL_FINE_TIER_BONUS better. Off under COLONY_UNLOCK_ALL.
 export function forgedTier(tier: number): number {
   if (state.testUnlockAll || tier >= EQUIP_TIERS || !takeItemOfGrade("steel", 3)) return tier;
@@ -819,7 +828,7 @@ function fineSteelInStore(): boolean {
 // Pays for and queues one `slot` item of the Blacksmith's tier (callers have checked forgeQueueBlocker); Fine steel
 // in store makes it a tier better (forgedTier).
 function queueForgeItem(tx: number, ty: number, slot: EquipSlot) {
-  const base = getBuildingLevel(tx, ty);
+  const base = blacksmithGearTier(tx, ty);
   spend(forgeCost(slot, base));
   if (!state.creative) for (const [id, n] of Object.entries(forgeItems(slot, base))) takeItem(id as ItemId, n ?? 0);
   const tier = forgedTier(base);
@@ -875,12 +884,12 @@ export function autoForgePlan(tx: number, ty: number, target: number): { slot: E
   if (smithBlock) return { slot: null, status: smithBlock };
   const queued = forgeQueues.get(resourceKey(tx, ty))?.queue.length ?? 0;
   if (queued > 0) return { slot: null, status: `Busy (queue ${queued})` };
-  const tier = getBuildingLevel(tx, ty);
+  const tier = blacksmithGearTier(tx, ty);
   const have = (slot: EquipSlot) => state.equipment[slot][tier - 1] + queuedForClan(slot, tier);
   const short = (["armour", "weapon"] as EquipSlot[]).filter((slot) => have(slot) < target).sort((a, b) => have(a) - have(b));
   if (short.length === 0) return { slot: null, status: `Stock at target (${target} armour + ${target} weapons T${tier})` };
   for (const slot of short) if (affordableAboveReserve(forgeCost(slot, tier)) && canAffordForgeItems(slot, tier)) return { slot, status: `Forging to target ${target} (T${tier})` };
-  return { slot: null, status: `Paused: iron / wood at the ${FORGE_AUTO_RESERVE} reserve${short.some((slot) => !canAffordForgeItems(slot, tier)) ? " or no bronze for tier-1 gear" : ""}` };
+  return { slot: null, status: `Paused: iron / wood at the ${FORGE_AUTO_RESERVE} reserve${short.some((slot) => !canAffordForgeItems(slot, tier)) ? " or no bronze for tier-2 gear" : ""}` };
 }
 
 function updateForgeAuto() {
@@ -894,7 +903,7 @@ function updateForgeAuto() {
     const plan = autoForgePlan(tile.x, tile.y, target);
     if (plan.slot) {
       queueForgeItem(tile.x, tile.y, plan.slot);
-      equipEvent({ type: "autoForge", slot: plan.slot, tier: getBuildingLevel(tile.x, tile.y), detail: key });
+      equipEvent({ type: "autoForge", slot: plan.slot, tier: blacksmithGearTier(tile.x, tile.y), detail: key });
     }
     resetClan();
   }

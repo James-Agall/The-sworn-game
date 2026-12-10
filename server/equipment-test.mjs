@@ -1,12 +1,13 @@
 // Scripted test: Armour & weapons (ROADMAP "Armour & weapons — landed 2026-10-28").
 // Self-contained: boots its OWN 160x160 server with COLONY_TEST_HOOKS=1 on PORT (default 21710) and a
 // temp COLONY_SAVE_DIR, kills its process group after. Run from server/: `node equipment-test.mjs`.
-//   F a staffed Blacksmith Lv1 forges tier-1 armour (3 iron) and a weapon (2 iron + 1 wood); at Lv2 tier-2
+// Four gear tiers (2026-12-10): tier 1 is the Carpenter's / Tailor's, the Blacksmith forges level + 1.
+//   F a staffed Blacksmith Lv1 forges tier-2 armour (3 iron) and a weapon (2 iron + 1 wood); at Lv2 tier-3
 //     armour (5 iron + 1 tool, or + 1 wood without tools) and a weapon (4 iron + 1 wood).
 //   E a knight spawned with stock takes the highest tier of each slot (stock decremented, tiers recorded);
 //     with an empty stock it spawns unequipped (tier 0) and a toast says so.
-//   D a weapon-T3 knight deals x1.7 its base blow; an armour-T3 knight takes x0.55 of a hit.
-//   L an armoured mob kill drops one tier-1 piece (drop chance forced to 1); a goblin drops nothing; a
+//   D a weapon-T4 knight deals x1.7 its base blow; an armour-T4 knight takes x0.55 of a hit.
+//   L an armoured mob kill drops one tier-2 (bronze) piece (drop chance forced to 1); a goblin drops nothing; a
 //     Hunger-marked goblin always drops; a destroyed hearth pays 1 + floor(garrison / 2) tiered pieces.
 //   S save/load keeps the stock and every unit's tiers.
 import WebSocket from "ws";
@@ -136,7 +137,7 @@ try {
   result(!!bs, `Blacksmith placed at ${JSON.stringify(bs)}`);
   await c.hookCall("fastForward", { ticks: 5 });
   let info = await c.buildingInfo(bs.x, bs.y);
-  result(info?.forge?.tier === 1 && info.forge.options.every((o) => o.enabled), `Lv1 forge info ${JSON.stringify(info?.forge)}`);
+  result(info?.forge?.tier === 2 && info.forge.options.every((o) => o.enabled), `Lv1 forge info ${JSON.stringify(info?.forge)}`);
 
   const forge = async (slot) => {
     const before = (await c.hookCall("equipState")).stock;
@@ -148,23 +149,23 @@ try {
     return { iron: d("iron"), wood: d("wood"), tools: d("tools"), eq: after.equipment };
   };
   let r = await forge("armour");
-  result(r.iron === 3 && r.wood === 0 && r.eq.armour[0] === 1, `Lv1 armour: -${r.iron} iron -${r.wood} wood, stock ${JSON.stringify(r.eq)}`);
+  result(r.iron === 3 && r.wood === 0 && r.eq.armour[1] === 1, `Lv1 armour: -${r.iron} iron -${r.wood} wood, stock ${JSON.stringify(r.eq)}`);
   r = await forge("weapon");
-  result(r.iron === 2 && r.wood === 1 && r.eq.weapon[0] === 1, `Lv1 weapon: -${r.iron} iron -${r.wood} wood, stock ${JSON.stringify(r.eq)}`);
+  result(r.iron === 2 && r.wood === 1 && r.eq.weapon[1] === 1, `Lv1 weapon: -${r.iron} iron -${r.wood} wood, stock ${JSON.stringify(r.eq)}`);
 
   c.send({ type: "upgradeBuilding", tileX: bs.x, tileY: bs.y });
   await c.freshSnap();
   await c.hookCall("fastForward", { ticks: 10 });
   info = await c.buildingInfo(bs.x, bs.y);
-  result(info?.level === 2 && info.forge?.tier === 2, `Blacksmith upgraded: level ${info?.level}, forge tier ${info?.forge?.tier}`);
+  result(info?.level === 2 && info.forge?.tier === 3, `Blacksmith upgraded: level ${info?.level}, forge tier ${info?.forge?.tier}`);
   await c.hookCall("setStock", { stock: { tools: 0 } });
   r = await forge("armour");
-  result(r.iron === 5 && r.wood === 1 && r.tools === 0 && r.eq.armour[1] === 1, `Lv2 armour, no tools: -${r.iron} iron -${r.wood} wood -${r.tools} tools`);
+  result(r.iron === 5 && r.wood === 1 && r.tools === 0 && r.eq.armour[2] === 1, `Lv2 armour, no tools: -${r.iron} iron -${r.wood} wood -${r.tools} tools`);
   await c.hookCall("setStock", { stock: { tools: 5 } });
   r = await forge("armour");
-  result(r.iron === 5 && r.wood === 0 && r.tools === 1 && r.eq.armour[1] === 2, `Lv2 armour with tools: -${r.iron} iron -${r.tools} tool`);
+  result(r.iron === 5 && r.wood === 0 && r.tools === 1 && r.eq.armour[2] === 2, `Lv2 armour with tools: -${r.iron} iron -${r.tools} tool`);
   r = await forge("weapon");
-  result(r.iron === 4 && r.wood === 1 && r.eq.weapon[1] === 1, `Lv2 weapon: -${r.iron} iron -${r.wood} wood, stock ${JSON.stringify(r.eq)}`);
+  result(r.iron === 4 && r.wood === 1 && r.eq.weapon[2] === 1, `Lv2 weapon: -${r.iron} iron -${r.wood} wood, stock ${JSON.stringify(r.eq)}`);
   // Queue cap (20 since 2026-10-30) without instant progress: no smith ticks happen between sends.
   await c.hookCall("setStock", { stock: { iron: 1000 } });
   const cap = (await c.buildingInfo(bs.x, bs.y))?.forge?.cap ?? 20;
@@ -175,7 +176,7 @@ try {
   result(q <= cap, `queue capped at ${cap} (saw ${q})`);
   await c.hookCall("fastForward", { ticks: cap * 4 });
   es = await c.hookCall("equipState");
-  await c.hookCall("setEquipment", { armour: [1, 2, 0], weapon: [1, 1, 0] });
+  await c.hookCall("setEquipment", { armour: [0, 1, 2, 0], weapon: [0, 1, 1, 0] });
 
   // ---- E: spawning takes the best tier ----
   // Random worlds: the nominal spots can be water / trees (spawnSoldier then refuses); take the nearest run
@@ -196,12 +197,12 @@ try {
   es = await c.hookCall("equipState");
   let u = es.units.find((x) => x.id === k1);
   result(
-    u?.armourTier === 2 && u.weaponTier === 2 && es.equipment.armour.join() === "1,1,0" && es.equipment.weapon.join() === "1,0,0",
+    u?.armourTier === 3 && u.weaponTier === 3 && es.equipment.armour.join() === "0,1,1,0" && es.equipment.weapon.join() === "0,1,0,0",
     `knight takes armour T${u?.armourTier} weapon T${u?.weaponTier}; stock left ${JSON.stringify(es.equipment)}`
   );
   snap = await c.freshSnap();
   const ks = snap.colonists.find((x) => x.id === k1);
-  result(ks?.armourTier === 2 && ks?.weaponTier === 2, `snapshot carries armourTier/weaponTier ${ks?.armourTier}/${ks?.weaponTier}`);
+  result(ks?.armourTier === 3 && ks?.weaponTier === 3, `snapshot carries armourTier/weaponTier ${ks?.armourTier}/${ks?.weaponTier}`);
   await c.hookCall("setEquipment", { armour: [0, 0, 0], weapon: [0, 0, 0] });
   const ev0 = c.events.length;
   const k2 = (await c.hookCall("spawnSoldier", { kind: "knight", x: spot.x + TILE, y: spot.y })).id;
@@ -215,12 +216,12 @@ try {
   result(!es.units.some((x) => x.id === a1), `archers are not equipped kinds`);
 
   // ---- D: damage multipliers ----
-  await c.hookCall("setEquipment", { armour: [0, 0, 1], weapon: [0, 0, 1] });
+  await c.hookCall("setEquipment", { armour: [0, 0, 0, 1], weapon: [0, 0, 0, 1] });
   const far = emptyRowNear(tc.x - 12, tc.y + 8, 2);
   const k3 = (await c.hookCall("spawnSoldier", { kind: "knight", x: far.x, y: far.y, stance: "aggressive" })).id;
   es = await c.hookCall("equipState");
   u = es.units.find((x) => x.id === k3);
-  result(u?.armourTier === 3 && u.weaponTier === 3, `T3 knight equipped ${u?.armourTier}/${u?.weaponTier}`);
+  result(u?.armourTier === 4 && u.weaponTier === 4, `T4 knight equipped ${u?.armourTier}/${u?.weaponTier}`);
   const dummy = await c.hookCall("spawnMob", { kind: "troll", tx: Math.floor(far.x / TILE) + 1, ty: Math.floor(far.y / TILE) });
   let hit = null;
   for (let i = 0; i < 40 && !hit; i++) {
@@ -229,11 +230,11 @@ try {
     hit = es.events.find((e) => e.type === "hit" && e.id === k3);
   }
   const base = hit ? Number(hit.detail) : NaN;
-  result(!!hit && base >= 12 && near(hit.amount, base * 1.7), `weapon T3 blow ${hit?.amount?.toFixed(2)} = base ${base.toFixed(2)} x1.7`);
+  result(!!hit && base >= 12 && near(hit.amount, base * 1.7), `weapon T4 blow ${hit?.amount?.toFixed(2)} = base ${base.toFixed(2)} x1.7`);
   await c.hookCall("damageMob", { mobId: dummy.id, amount: 100000 });
   await c.hookCall("setColonistHp", { id: k3, hp: 60 });
   const dmg = await c.hookCall("damageColonist", { id: k3, amount: 20 });
-  result(dmg.found && near(dmg.before - dmg.after, 11), `armour T3 takes ${dmg.before - dmg.after} of 20 (x0.55)`);
+  result(dmg.found && near(dmg.before - dmg.after, 11), `armour T4 takes ${dmg.before - dmg.after} of 20 (x0.55)`);
   const dmg2 = await c.hookCall("damageColonist", { id: k2, amount: 20 });
   result(near(dmg2.before - dmg2.after, 20), `unequipped knight takes the full 20 (${dmg2.before - dmg2.after})`);
 
@@ -246,9 +247,9 @@ try {
   const orc = await c.hookCall("spawnMob", { kind: "armoredOrc", ...mt });
   await c.hookCall("damageMob", { mobId: orc.id, amount: 100000 });
   es = await c.hookCall("equipState");
-  result(es.equipment.armour[0] + es.equipment.weapon[0] === 1 && sum(es.equipment) === 1, `armoured orc kill drops one tier-1 piece ${JSON.stringify(es.equipment)}`);
+  result(es.equipment.armour[1] + es.equipment.weapon[1] === 1 && sum(es.equipment) === 1, `armoured orc kill drops one tier-2 piece ${JSON.stringify(es.equipment)}`);
   await c.freshSnap();
-  result(c.events.slice(ev1).some((t) => /Salvaged a tier-1/.test(t)), `drop toast: ${c.events.slice(ev1).find((t) => /Salvaged/.test(t))}`);
+  result(c.events.slice(ev1).some((t) => /Salvaged a tier-2/.test(t)), `drop toast: ${c.events.slice(ev1).find((t) => /Salvaged/.test(t))}`);
   const gob = await c.hookCall("spawnMob", { kind: "goblin", ...mt });
   await c.hookCall("damageMob", { mobId: gob.id, amount: 100000 });
   es = await c.hookCall("equipState");
@@ -270,12 +271,12 @@ try {
   const gained = sum(es.equipment) - beforeLoot;
   const want = 1 + Math.floor(Math.max(1, camp.garrison) / 2);
   const loots = es.events.filter((e) => e.type === "loot" && e.detail === "hearth");
-  result(gained === want && loots.length === want && loots.every((e) => e.tier >= 1 && e.tier <= 3), `hearth (garrison ${camp.garrison}) pays ${gained}/${want} pieces, tiers ${loots.map((e) => e.tier)}`);
+  result(gained === want && loots.length === want && loots.every((e) => e.tier >= 2 && e.tier <= 4), `hearth (garrison ${camp.garrison}) pays ${gained}/${want} pieces, tiers ${loots.map((e) => e.tier)}`);
   await c.freshSnap();
-  result(c.events.slice(ev2).some((t) => /Plundered .*\(T[123]/.test(t)), `plunder toast: ${c.events.slice(ev2).find((t) => /Plundered/.test(t))}`);
+  result(c.events.slice(ev2).some((t) => /Plundered .*\(T[234]/.test(t)), `plunder toast: ${c.events.slice(ev2).find((t) => /Plundered/.test(t))}`);
 
   // ---- S: save / load ----
-  await c.hookCall("setEquipment", { armour: [2, 0, 1], weapon: [0, 3, 0] });
+  await c.hookCall("setEquipment", { armour: [0, 2, 0, 1], weapon: [0, 0, 3, 0] });
   const saved = await c.hookCall("equipState");
   c.send({ type: "saveGame", slot: "slot1" });
   for (let i = 0; i < 300 && c.saves.length < 1; i++) await sleep(20);
@@ -287,7 +288,7 @@ try {
   const tiersOf = (s) => s.units.map((x) => `${x.id}:${x.armourTier}/${x.weaponTier}`).sort().join();
   result(
     c.saves[0]?.ok && c.saves[1]?.ok && JSON.stringify(loaded.equipment) === JSON.stringify(saved.equipment) && tiersOf(loaded) === tiersOf(saved) &&
-      loaded.units.some((x) => x.id === k1 && x.armourTier === 2),
+      loaded.units.some((x) => x.id === k1 && x.armourTier === 3),
     `save/load keeps stock ${JSON.stringify(loaded.equipment)} and ${loaded.units.length} units' tiers`
   );
 } finally {

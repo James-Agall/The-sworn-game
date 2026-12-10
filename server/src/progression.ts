@@ -6,7 +6,7 @@ import { roundInfoLines } from "./rounds.js";
 import {KEEPER_XP_PER_SECOND} from '@colony/shared/animals';
 import {keeperHasAnimals} from './animals.js';
 import { mealWorkMult } from "./cooking.js";
-import { TICK_RATE, TileType, type ProgressionSnapshot } from "@colony/shared/protocol";
+import { TICK_RATE, TileType, type EquipSlot, type ProgressionSnapshot } from "@colony/shared/protocol";
 import {
   TRADE_TOOLS, type ItemId, type Profession, type ProgressContext, type Recipe, type StockKey, MAX_QUALITY, PROFESSION_LABEL, PROGRESSION,
   PROGRESSION_BUILDING_LABEL, QUALITY_GRADES, TIER_SPEED_BONUS, WORKER_XP_LEVELS, levelForXp, recipeById, recipeCostText,
@@ -37,11 +37,23 @@ export function gatesOpen(): boolean {
 }
 
 // ---- items ----
+// Gear tiers 2026-12-10: the Carpenter's wooden spear and the Tailor's leather armour are not kept as items. Making
+// one adds it to the armoury stock (tier 1, no grade), and its item count IS that stock (caps, orders, the window).
+export const GEAR_ITEMS: Partial<Record<ItemId, EquipSlot>> = { woodenSpear: "weapon", leatherArmour: "armour" };
+
 export function itemCount(id: ItemId): number {
+  const slot = GEAR_ITEMS[id];
+  if (slot) return state.equipment[slot][0] ?? 0;
   return (state.progress.items[id] ?? []).reduce((a, b) => a + b, 0);
 }
 
 export function addItem(id: ItemId, n: number, quality = 1) {
+  const slot = GEAR_ITEMS[id];
+  if (slot) {
+    state.equipment[slot][0] += n;
+    snapshotDirty.add(state.clan.id);
+    return;
+  }
   const q = Math.min(Math.max(Math.round(quality), 1), MAX_QUALITY);
   const grades = (state.progress.items[id] ??= [0, 0, 0]);
   grades[q - 1] += n;
@@ -51,6 +63,12 @@ export function addItem(id: ItemId, n: number, quality = 1) {
 // Takes n of `id`, poorest grade first. False (nothing taken) when the stock is short.
 export function takeItem(id: ItemId, n: number): boolean {
   if (itemCount(id) < n) return false;
+  const slot = GEAR_ITEMS[id];
+  if (slot) {
+    state.equipment[slot][0] -= n;
+    snapshotDirty.add(state.clan.id);
+    return true;
+  }
   const grades = state.progress.items[id]!;
   for (let q = 0; q < grades.length && n > 0; q++) {
     const take = Math.min(grades[q], n);
@@ -94,6 +112,7 @@ export function takeBestItem(id: ItemId): number {
 function itemTotals(): Partial<Record<ItemId, number>> {
   const out: Partial<Record<ItemId, number>> = {};
   for (const id of Object.keys(state.progress.items) as ItemId[]) out[id] = itemCount(id);
+  for (const id of Object.keys(GEAR_ITEMS) as ItemId[]) out[id] = itemCount(id);
   return out;
 }
 
@@ -720,6 +739,7 @@ function buildSnapshot(): ProgressionSnapshot {
   const open = gatesOpen();
   const items: Record<string, number[]> = {};
   for (const [k, v] of Object.entries(state.progress.items)) if (v && v.some((n) => n > 0)) items[k] = [...v];
+  for (const id of Object.keys(GEAR_ITEMS) as ItemId[]) if (itemCount(id) > 0) items[id] = [itemCount(id), 0, 0];
   const locked: Record<number, string[]> = {};
   const next: string[] = [];
   if (!open) {

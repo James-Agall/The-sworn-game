@@ -731,10 +731,13 @@ export interface WagonSnapshot {
   route?: number[];
 }
 
-// Armour & weapons: the two equipment slots; the colony's stock counts each by tier 1..3.
+// Armour & weapons: the two equipment slots; the colony's stock counts each by tier 1..EQUIP_TIERS.
 export type EquipSlot = "armour" | "weapon";
+// Gear tiers 2026-12-10: 1 wooden spear / leather (Carpenter / Tailor), 2 bronze, 3 iron, 4 steel (Blacksmith anvil 1-3).
+// Saves from before have 3 tiers (bronze / iron / steel): they load shifted up one (saves.ts, SAVE gearTiers).
+export const EQUIP_TIERS = 4;
 export interface EquipmentStock {
-  // Index 0 = tier 1, 1 = tier 2, 2 = tier 3.
+  // Index tier - 1 (0 = tier 1 ... 3 = tier 4).
   armour: number[];
   weapon: number[];
 }
@@ -816,8 +819,9 @@ export function plainArmourTierFor(score: number): 1 | 2 | 3 {
 }
 export interface ArmouryDeposit {
   stock: "weapon" | "armour";
-  // The tier it goes in as (the counter it moves: state.equipment[stock][tier - 1]).
-  tier: 1 | 2 | 3;
+  // The STOCK tier it goes in as (the counter it moves: state.equipment[stock][tier - 1]). Pack items keep their own
+  // tier 1-3 (bronze / iron / steel), which is stock tier 2-4 since the four gear tiers (2026-12-10): stock = item + 1.
+  tier: number;
   // Special weapon: +1 tier (also when capped at 3). baseTier = before the boost.
   boosted: boolean;
   baseTier: 1 | 2 | 3;
@@ -831,10 +835,10 @@ export function armouryDepositOf(item: GearItem): ArmouryDeposit | { refuse: str
     const score = gearPowerScore(item.stats);
     const own = validTier(item.tier) ? item.tier : null;
     const special = !own || item.tier === "relic" || !!item.relicId || !!item.adventureTrait || score > PLAIN_WEAPON_POWER[own - 1];
-    if (!special) return { stock: "weapon", tier: own!, boosted: false, baseTier: own!, why: `tier ${own}` };
+    if (!special) return { stock: "weapon", tier: own! + 1, boosted: false, baseTier: own!, why: `tier ${own! + 1}` };
     const baseTier = own ?? plainWeaponTierFor(score);
-    const tier = Math.min(3, baseTier + 1) as 1 | 2 | 3;
-    return { stock: "weapon", tier, boosted: true, baseTier, why: `tier ${baseTier} +1 (special)${baseTier === 3 ? ", capped at tier 3" : ""}` };
+    const tier = Math.min(EQUIP_TIERS, baseTier + 2);
+    return { stock: "weapon", tier, boosted: true, baseTier, why: `tier ${baseTier + 1} +1 (special)${baseTier === 3 ? ", capped at tier 4" : ""}` };
   }
   // Armour deposit 2026-11-27: head, body (chest), legs and shield each count as one full armour piece of their tier.
   // Same rule as weapons: a plain piece keeps its tier; a special one (relic, adventure gear, no valid 1-3 tier, or
@@ -843,17 +847,17 @@ export function armouryDepositOf(item: GearItem): ArmouryDeposit | { refuse: str
     const score = gearPowerScore(item.stats);
     const own = validTier(item.tier) ? item.tier : null;
     const special = !own || item.tier === "relic" || !!item.relicId || !!item.adventureTrait || score > PLAIN_ARMOUR_POWER[own - 1];
-    if (!special) return { stock: "armour", tier: own!, boosted: false, baseTier: own!, why: `tier ${own}` };
+    if (!special) return { stock: "armour", tier: own! + 1, boosted: false, baseTier: own!, why: `tier ${own! + 1}` };
     const baseTier = own ?? plainArmourTierFor(score);
-    const tier = Math.min(3, baseTier + 1) as 1 | 2 | 3;
-    return { stock: "armour", tier, boosted: true, baseTier, why: `tier ${baseTier} +1 (special)${baseTier === 3 ? ", capped at tier 3" : ""}` };
+    const tier = Math.min(EQUIP_TIERS, baseTier + 2);
+    return { stock: "armour", tier, boosted: true, baseTier, why: `tier ${baseTier + 1} +1 (special)${baseTier === 3 ? ", capped at tier 4" : ""}` };
   }
   return { refuse: "Trinkets and spell items can't go into the armoury: keep or drop them" };
 }
 // "a tier 3 weapon (special: +1 tier)" / "a tier 2 weapon" / "tier 1 armour": what it goes in as (toasts, menus, chest).
 export function armouryDepositLabel(to: ArmouryDeposit): string {
   if (to.stock === "armour") return `tier ${to.tier} armour`;
-  return `a tier ${to.tier} weapon${to.boosted ? ` (special: +1 tier${to.baseTier === 3 ? ", capped at 3" : ""})` : ""}`;
+  return `a tier ${to.tier} weapon${to.boosted ? ` (special: +1 tier${to.baseTier === 3 ? ", capped at 4" : ""})` : ""}`;
 }
 export type Equipment = Record<GearSlot, GearItem | null>;
 // Derived (server-computed) modifiers of the player's gear + level.
@@ -1338,8 +1342,9 @@ export interface BuildingInfo {
   // progress 0-1), the queue cap, and a button per slot (see queueForge).
   // Village life phase 3: unit buildings only: the soldier it trains, troops / trainees / capacity, training
   // days, and why "Train unit" is refused ("" = allowed).
-  // gearOptional: basic militia train without gear (weaker, unarmed) and take a T1 weapon + armour if in stock.
-  train?: { kind: ColonistKind; level: number; troops: number; training: number; cap: number; days: number; reason: string; gearOptional?: boolean; geared?: boolean; hasWeapon?: boolean; hasArmour?: boolean;
+  // gearOptional: basic militia train without gear (weaker, unarmed) and take a T1 or T2 weapon + armour if in stock.
+  // gearTier: the gear tier this level needs (level 1 bronze T2, 2 iron T3, 3 steel T4; basic militia also T1).
+  train?: { kind: ColonistKind; level: number; gearTier?: number; troops: number; training: number; cap: number; days: number; reason: string; gearOptional?: boolean; geared?: boolean; hasWeapon?: boolean; hasArmour?: boolean;
     // Batch training: places training at once, how many wait, what "Max" would queue, each trainee's progress.
     slots?: number; waiting?: number; max?: number; queue?: { name: string; progress: number; waiting: boolean }[] };
   // Village life phase 4: own Town Centers only: civilians ready to be levied, levies on the field, ticks until they

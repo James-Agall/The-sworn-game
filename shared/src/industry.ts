@@ -19,12 +19,13 @@ export const STAMP_MILL_WATER_RADIUS_TILES = 3;
 // Bronze tools in store: the hero chops / quarries / mines this much faster, and the clan's woodcutters, quarrymen,
 // miners and diggers work this much faster (the stone tools are still needed: bronze is an edge, not a gate).
 export const BRONZE_TOOL_SPEED = 1.2;
-// Tier-1 gear is bronze (2026-11-19): the Blacksmith (a tier-1 anvil) forges tier-1 armour and weapons (the soldiers'
-// armoury stock, and the hero's pieces taken from it) from bronze instead of iron; tier 2+ stays iron. Armour: damage
-// taken x0.85, weapons: damage x1.2 (ARMOUR_DAMAGE_TAKEN_MULT[1] / WEAPON_DAMAGE_MULT[1]). There is no separate
-// bronze weapon item any more: the tier-1 weapon IS the bronze one. The old iron costs under COLONY_UNLOCK_ALL.
+// Bronze gear (2026-11-19; tier 2 since the four gear tiers 2026-12-10): the Blacksmith (a level-1 anvil) forges
+// tier-2 armour and weapons (the soldiers' armoury stock, and the hero's pieces taken from it) from bronze instead of
+// iron; tier 3+ stays iron. Armour: damage taken x0.85, weapons: damage x1.2 (ARMOUR_DAMAGE_TAKEN_MULT[2] /
+// WEAPON_DAMAGE_MULT[2]). There is no separate bronze weapon item: the tier-2 weapon IS the bronze one. The old iron
+// costs under COLONY_UNLOCK_ALL.
 export const BRONZE_ARMOUR_FORGE_BRONZE = 3;
-// A tier-1 weapon: this much bronze (+ FORGE_WEAPON_WOOD wood, as every weapon).
+// A tier-2 (bronze) weapon: this much bronze (+ FORGE_WEAPON_WOOD wood, as every weapon).
 export const BRONZE_WEAPON_FORGE_BRONZE = 2;
 
 // ---- steel ----
@@ -58,11 +59,11 @@ export const MINT_GOLD_PER_COIN = 4;
 export const LEAD_GLAZE_GRADE_BONUS = 1;
 
 // ---- anvil tiers (layered mines, 2026-11-19) ----
-// A Blacksmith's anvil tier is its level: 1 bronze work (the bronze pickaxe, tier-1 gear), 2 iron (the iron pickaxe,
-// the iron plow, tier-2 gear; upgrading needs an iron bloom in store), 3 steel (tier-3 gear; upgrading needs steel in store).
-// Recipes gate on it with Recipe.stationLevel, gear by forge tier (= level).
+// A Blacksmith's anvil tier is its level: 1 bronze work (the bronze pickaxe, tier-2 gear), 2 iron (the iron pickaxe,
+// the iron plow, tier-3 gear; upgrading needs an iron bloom in store), 3 steel (tier-4 gear; upgrading needs steel in store).
+// Recipes gate on it with Recipe.stationLevel, gear by forge tier (= level + 1: tier 1 is the Carpenter's / Tailor's).
 export const ANVIL_TIER_TEXT = [
-  "bronze: bronze pickaxe, tier-1 (bronze) weapons and armour",
-  "iron: iron pickaxe, iron plow, tier-2 gear",
-  "steel: tier-3 gear",
+  "bronze: bronze pickaxe, tier-2 (bronze) weapons and armour",
+  "iron: iron pickaxe, iron plow, tier-3 gear",
+  "steel: tier-4 gear",
 ];

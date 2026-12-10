@@ -221,22 +221,22 @@ try {
   let g = await tiers();
   result(g.k && g.p && g.s && [g.k, g.p, g.s].every((u) => u.armourTier === 0 && u.weaponTier === 0), `(G) three soldiers muster unequipped (empty stock)`);
   const ev3 = c.events.length;
-  await c.hookCall("setEquipment", { armour: [1, 0, 0], weapon: [0, 0, 0] });
+  await c.hookCall("setEquipment", { armour: [1, 0, 0, 0], weapon: [0, 0, 0, 0] });
   await c.hookCall("gearPickupConfig", { enabled: true });
   await c.hookCall("fastForward", { ticks: 61 });
   g = await tiers();
-  result(g.k.armourTier === 1 && g.p.armourTier === 0 && g.s.armourTier === 0 && g.es.equipment.armour.join() === "0,0,0",
+  result(g.k.armourTier === 1 && g.p.armourTier === 0 && g.s.armourTier === 0 && g.es.equipment.armour.join() === "0,0,0,0",
     `(G) one T1 armour goes to the knight first (k/p/s ${g.k.armourTier}/${g.p.armourTier}/${g.s.armourTier})`);
-  await c.hookCall("setEquipment", { armour: [0, 1, 0], weapon: [0, 0, 1] });
+  await c.hookCall("setEquipment", { armour: [0, 1, 0, 0], weapon: [0, 0, 1, 0] });
   await c.hookCall("fastForward", { ticks: 61 });
   g = await tiers();
-  result(g.k.armourTier === 2 && g.p.armourTier === 1 && g.s.armourTier === 0 && g.es.equipment.armour.join() === "0,0,0",
+  result(g.k.armourTier === 2 && g.p.armourTier === 1 && g.s.armourTier === 0 && g.es.equipment.armour.join() === "0,0,0,0",
     `(G) a T2 upgrades the knight, his old T1 goes to the pikeman (k/p/s ${g.k.armourTier}/${g.p.armourTier}/${g.s.armourTier}, stock ${g.es.equipment.armour})`);
   result(g.k.weaponTier === 3 && g.p.weaponTier === 0, `(G) the one T3 weapon goes to the knight (k/p ${g.k.weaponTier}/${g.p.weaponTier})`);
-  await c.hookCall("setEquipment", { armour: [2, 0, 0], weapon: [0, 0, 0] });
+  await c.hookCall("setEquipment", { armour: [2, 0, 0, 0], weapon: [0, 0, 0, 0] });
   await c.hookCall("fastForward", { ticks: 61 });
   g = await tiers();
-  result(g.k.armourTier === 2 && g.p.armourTier === 1 && g.s.armourTier === 1 && g.es.equipment.armour.join() === "1,0,0",
+  result(g.k.armourTier === 2 && g.p.armourTier === 1 && g.s.armourTier === 1 && g.es.equipment.armour.join() === "1,0,0,0",
     `(G) never a downgrade or a sideways swap: only the spearman takes a T1 (k/p/s ${g.k.armourTier}/${g.p.armourTier}/${g.s.armourTier}, stock ${g.es.equipment.armour})`);
   const sSnap = (await c.freshSnap()).colonists.find((x) => x.id === ids.spearman);
   result(sSnap?.armourTier === 1, `(G) snapshot carries the spearman's new armourTier ${sSnap?.armourTier}`);
@@ -261,17 +261,17 @@ try {
   c.send({ type: "pause", paused: false });
   await c.hookCall("fastForward", { ticks: 100 });
 
-  // ---- A: autocraft ----
+  // ---- A: autocraft (a level-1 Blacksmith forges tier 2, bronze, since the four gear tiers 2026-12-10) ----
   await c.hookCall("setEquipment", { armour: [0, 0, 0], weapon: [0, 0, 0] });
   await c.hookCall("setStock", { stock: { iron: 1000, wood: 1000, tools: 0 } });
   c.send({ type: "setForgeAuto", tileX: bsSpot.x, tileY: bsSpot.y, on: true, target: 3 });
   await c.freshSnap();
   await c.hookCall("fastForward", { ticks: 400 });
   es = await c.hookCall("equipState");
-  result(es.equipment.armour.join() === "3,0,0" && es.equipment.weapon.join() === "3,0,0", `(A) autocraft fills the stock to target 3 of each (T1): ${JSON.stringify(es.equipment)}`);
+  result(es.equipment.armour.join() === "0,3,0,0" && es.equipment.weapon.join() === "0,3,0,0", `(A) autocraft fills the stock to target 3 of each (T2): ${JSON.stringify(es.equipment)}`);
   await c.hookCall("fastForward", { ticks: 400 });
   es = await c.hookCall("equipState");
-  result(es.equipment.armour[0] === 3 && es.equipment.weapon[0] === 3 && (es.forges.find((f) => f.key === `${bsSpot.x},${bsSpot.y}`)?.queue.length ?? 0) === 0,
+  result(es.equipment.armour[1] === 3 && es.equipment.weapon[1] === 3 && (es.forges.find((f) => f.key === `${bsSpot.x},${bsSpot.y}`)?.queue.length ?? 0) === 0,
     `(A) and stops there: ${JSON.stringify(es.equipment)}`);
   info = await c.buildingInfo(bsSpot.x, bsSpot.y);
   result(info?.forge?.auto?.on === true && info.forge.auto.target === 3 && /at target/.test(info.forge.auto.status), `(A) info: ${JSON.stringify(info?.forge?.auto)}`);
@@ -285,7 +285,7 @@ try {
   await c.hookCall("fastForward", { ticks: 400 });
   es = await c.hookCall("equipState");
   info = await c.buildingInfo(bsSpot.x, bsSpot.y);
-  result(es.stock.iron === 20 && es.equipment.armour[0] === 1 && es.equipment.weapon[0] === 1 && /reserve/.test(info?.forge?.auto?.status ?? ""),
+  result(es.stock.iron === 20 && es.equipment.armour[1] === 1 && es.equipment.weapon[1] === 1 && /reserve/.test(info?.forge?.auto?.status ?? ""),
     `(A) stops at the iron reserve: iron ${es.stock.iron}, ${JSON.stringify(es.equipment)}, status "${info?.forge?.auto?.status}"`);
   // Save / load keeps the toggle.
   c.send({ type: "saveGame", slot: "slot1" });

@@ -495,8 +495,9 @@ await check("training: gear + villager required, 1-day timer, trainee becomes th
   await hook("peopleState", { spawn: 1 });
   await hook("setEquipment", { armour: [0, 0, 0], weapon: [0, 0, 0] });
   ps = await hook("peopleState", { trainAt: K });
-  const noGear = /T1 weapon/.test(ps.trainInfo?.reason ?? "");
-  await hook("setEquipment", { armour: [1, 0, 0], weapon: [1, 0, 0] });
+  // A level-1 knight needs bronze: tier 2 since the four gear tiers (2026-12-10).
+  const noGear = /T2 weapon/.test(ps.trainInfo?.reason ?? "");
+  await hook("setEquipment", { armour: [0, 1, 0, 0], weapon: [0, 1, 0, 0] });
   await hook("setInstantBuild", { enabled: false });
   send({ type: "trainUnit", tileX: K.x, tileY: K.y });
   await sleep(150);
@@ -504,7 +505,7 @@ await check("training: gear + villager required, 1-day timer, trainee becomes th
   const trainee = ps.persons.find((p) => p.training);
   const timer = trainee?.training?.ticksTotal === DAY && ps.people.training === 1;
   const eq = await hook("setEquipment", {});
-  const paid = eq.equipment.armour[0] === 0 && eq.equipment.weapon[0] === 0;
+  const paid = eq.equipment.armour[1] === 0 && eq.equipment.weapon[1] === 0;
   await hook("peopleState", { finishTraining: true });
   await ff(2);
   ps = await hook("peopleState");

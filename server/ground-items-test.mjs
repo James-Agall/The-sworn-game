@@ -170,9 +170,10 @@ result(!(await ground()).some((i) => i.id === forB.id) && (LB.pack[forB.good] ??
 await A.call("groundItems", { clear: true });
 
 // 6. Gear: drop from the pack; an equipped piece and another hero's item are refused.
-await A.call("setEquipment", { armour: [50, 50, 50], weapon: [50, 50, 50] });
-for (const tier of [1, 2, 3]) A.send({ type: "takeFromArmoury", slot: "weapon", tier, weaponKind: "sword" });
-A.send({ type: "takeFromArmoury", slot: "armour", tier: 2, armourPart: "head" });
+// Four gear tiers (2026-12-10): bronze / iron / steel are armoury stock tiers 2-4 (pack items tier 1-3).
+await A.call("setEquipment", { armour: [0, 50, 50, 50], weapon: [0, 50, 50, 50] });
+for (const tier of [2, 3, 4]) A.send({ type: "takeFromArmoury", slot: "weapon", tier, weaponKind: "sword" });
+A.send({ type: "takeFromArmoury", slot: "armour", tier: 3, armourPart: "head" });
 await sleep(150);
 let inv = await invOf(A);
 result(inv.length === 4, `A holds 4 gear items (${inv.map((i) => i.name).join(", ")})`);
@@ -200,7 +201,7 @@ await nextSnap(A);
 result(A.ground?.some((s) => s.k === "e" && s.name === sword1.name && s.tier === sword1.tier && s.slot === "weapon"), `snapshot shows the gear stack (${JSON.stringify(A.ground)})`);
 
 // 7. Gear pickup: B's full 40-item pack refuses; A (room) takes it back after the delay.
-for (let i = 0; i < 40; i++) B.send({ type: "takeFromArmoury", slot: "armour", tier: 1 });
+for (let i = 0; i < 40; i++) B.send({ type: "takeFromArmoury", slot: "armour", tier: 2 });
 await sleep(300);
 result((await invOf(B)).length === 40, `B's pack is full (${(await invOf(B)).length} items)`);
 evB = B.events.length;

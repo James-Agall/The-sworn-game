@@ -100,7 +100,7 @@ export const ITEM_ICON: Record<string, string> = {
   "item:manure": iconUrl("item_manure"),
   ...COMPLETED_ITEM_ICONS,
   ...Object.fromEntries(["pitchfork","smelterTools","potterTools","brewingVat","smokingRacks","foragingBasket","jewelerTools","blowpipe","coinDies","woodenMallet"].map(id=>["item:"+id,"/sprites/trades/"+id+".png"])),
-  ...Object.fromEntries([1, 2, 3].flatMap((t) => [[`gear:weapon:${t}`, iconUrl("stock_weapons")], [`gear:armour:${t}`, iconUrl("stock_armour")]])),
+  ...Object.fromEntries([1, 2, 3, 4].flatMap((t) => [[`gear:weapon:${t}`, iconUrl("stock_weapons")], [`gear:armour:${t}`, iconUrl("stock_armour")]])),
 };
 // An <img> for a small HUD icon that removes itself if the file is missing.
 // Work tab (modular building phase 4): a column icon per work type (WorkType), priority badges 1-4 / off.

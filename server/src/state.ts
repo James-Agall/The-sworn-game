@@ -1,7 +1,7 @@
 // state.ts: The mutable world state: the `state` object (every module-level value that is reassigned after init) and the in-place-mutated containers (Maps / Sets / arrays). Imports only constants at runtime.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import {
-  DEFAULT_WORLD_TILES, TILE_SIZE, TileType, Biome, type AttackEffect, type EquipmentStock, type Difficulty,
+  DEFAULT_WORLD_TILES, EQUIP_TIERS, TILE_SIZE, TileType, Biome, type AttackEffect, type EquipmentStock, type Difficulty,
   type GravestoneSnapshot, type GoalSnapshot, type EquipSlot, type SpellId,
 } from "@colony/shared/protocol";
 import { type ItemId, PROGRESSION } from "@colony/shared/progression";
@@ -433,7 +433,7 @@ export function makeClan(id: number, name: string, color: number, foundedDay = 0
       wood: 0, iron: 0, rock: 0, grain: 0, meat: 0, fruit: 0, wool: 0, cotton: 0, clothes: 0, tools: 0,
       luxuryItems: 0, gold: 0, alcohol: 0,
     } as Record<ResourceKey, number>,
-    equipment: { armour: [0, 0, 0], weapon: [0, 0, 0] },
+    equipment: { armour: new Array(EQUIP_TIERS).fill(0), weapon: new Array(EQUIP_TIERS).fill(0) },
     marketBuilt: false,
     goldShopBuilt: false,
     colonyHappiness: 100,

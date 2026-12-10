@@ -25,13 +25,13 @@ export function createHudPanels(game: HudPanelsContext) {
     toast.classList.add(cls);
     window.setTimeout(() => toast.remove(), fadeMs);
   }
-  // ---- Armour & weapons: "Armour T1/T2/T3: 2/0/1 · Weapons: 3/1/0" (amber when a slot is empty) ----
+  // ---- Armour & weapons: "Armour T1-T4: 2/0/1/0 · Weapons: 3/1/0/0" (amber when a slot is empty) ----
   const statEquipmentEl = document.getElementById("stat-equipment")!;
   let equipmentLineKey = "";
   function refreshEquipmentLine(eq: EquipmentStock | undefined) {
     statEquipmentEl.hidden = !eq;
     if (!eq) return;
-    for (let t = 1; t <= 3; t++) {
+    for (let t = 1; t <= eq.weapon.length; t++) {
       setGoodCount(`gear:weapon:${t}`, eq.weapon[t - 1] ?? 0);
       setGoodCount(`gear:armour:${t}`, eq.armour[t - 1] ?? 0);
     }
@@ -47,7 +47,7 @@ export function createHudPanels(game: HudPanelsContext) {
       }
       return span;
     };
-    statEquipmentEl.replaceChildren(part("Armour T1/T2/T3", eq.armour), " · ", part("Weapons", eq.weapon));
+    statEquipmentEl.replaceChildren(part(`Armour T1-T${eq.armour.length}`, eq.armour), " · ", part("Weapons", eq.weapon));
   }
   // ---- Settlement population (ROADMAP "Settlement population caps"): one Colony panel row per Town
   // Center ("Settlement 1: 9/12"), amber when full, red when over its cap; a toast (throttled per

@@ -640,8 +640,10 @@ async function main() {
       ];
     })
   );
+  // Gear tiers 2026-12-10: the art sets are bronze / iron / steel = armour tiers 2-4; tier-1 leather keeps the base set
+  // (and the armour-tier ring).
   const colonistTierSet = (c: ColonistSnapshot): AnimSet | undefined =>
-    c.kind === "hero" || !c.armourTier ? undefined : COLONIST_TIER_ANIMS.get(c.kind)?.[c.armourTier - 1];
+    c.kind === "hero" || !c.armourTier || c.armourTier < 2 ? undefined : COLONIST_TIER_ANIMS.get(c.kind)?.[c.armourTier - 2];
   const BLACKSMITH_FORGE_TEXTURES = BLACKSMITH_FORGE_URLS.every((u) => optionalTextures[u])
     ? BLACKSMITH_FORGE_URLS.map((u) => optionalTextures[u])
     : undefined;

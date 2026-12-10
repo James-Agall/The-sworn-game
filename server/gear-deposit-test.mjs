@@ -71,7 +71,7 @@ await hook("heroLife", { needs: false, pack: {} });
 const tc = (await hook("constructionState")).townCenters[0];
 const W = c.welcome.worldTilesX;
 await hook("teleportPlayer", { x: px(tc.x), y: px(tc.y + 2) });
-await hook("setEquipment", { armour: [0, 0, 0], weapon: [0, 0, 0] });
+await hook("setEquipment", { armour: [0, 0, 0, 0], weapon: [0, 0, 0, 0] });
 for (let i = 0; i < 40 && !c.life?.atStore; i++) await sleep(20);
 result(c.life?.atStore === true, `next to the Town Center the life snapshot says atStore (${c.life?.atStore})`);
 
@@ -81,8 +81,8 @@ await put(spear);
 let ev = await deposit({ itemId: spear.id });
 let E = await eq();
 let inv = await pack();
-result(E.weapon.join() === "0,1,0" && !inv.some((i) => i.id === spear.id) && /Deposited Test weapon T2 to the armoury as a tier 2 weapon \(tier 2 weapons: 1\)/.test(ev), `tier-2 weapon -> weapon stock [${E.weapon}], gone from the pack; "${ev}"`);
-for (const [slot, tier, want] of [["head", 1, "1,0,0"], ["chest", 3, "1,0,1"], ["offhand", 1, "2,0,1"]]) {
+result(E.weapon.join() === "0,0,1,0" && !inv.some((i) => i.id === spear.id) && /Deposited Test weapon T2 to the armoury as a tier 3 weapon \(tier 3 weapons: 1\)/.test(ev), `tier-2 weapon -> weapon stock [${E.weapon}], gone from the pack; "${ev}"`);
+for (const [slot, tier, want] of [["head", 1, "0,1,0,0"], ["chest", 3, "0,1,0,1"], ["offhand", 1, "0,2,0,1"]]) {
   const it = plain(slot, tier);
   await put(it);
   ev = await deposit({ itemId: it.id });
@@ -145,38 +145,39 @@ E = await eq();
 inv = await pack();
 const left = inv.map((i) => i.id).sort().join();
 const keep = [tome.id, trinket.id, advW.id].sort().join();
-result(E.weapon.join() === "1,1,0" && E.armour.join() === "2,1,1" && left === keep && /Deposited 2 items to the armoury \(tier 1 weapons: 1, tier 2 armour: 1\)$/.test(ev), `deposit all: weapons [${E.weapon}], armour [${E.armour}], pack keeps only the special pieces (${inv.map((i) => i.name).join(", ")}); "${ev}"`);
+result(E.weapon.join() === "0,1,1,0" && E.armour.join() === "0,2,1,1" && left === keep && /Deposited 2 items to the armoury \(tier 2 weapons: 1, tier 3 armour: 1\)$/.test(ev), `deposit all: weapons [${E.weapon}], armour [${E.armour}], pack keeps only the special pieces (${inv.map((i) => i.name).join(", ")}); "${ev}"`);
 ev = await deposit({ all: true });
 result(/No plain weapons or armour in your pack/.test(ev), `deposit all with nothing eligible: "${ev}"`);
 
-// 6. Round trip: the armoury Take gives a plain piece of that tier back (the kind is picked on Take).
-send({ type: "takeFromArmoury", slot: "weapon", tier: 2, weaponKind: "spear" });
-send({ type: "takeFromArmoury", slot: "armour", tier: 3, armourPart: "head" });
+// 6. Round trip: the armoury Take gives a plain piece of that tier back (the kind is picked on Take). Four gear tiers
+// (2026-12-10): stock tier = the pack item's tier + 1.
+send({ type: "takeFromArmoury", slot: "weapon", tier: 3, weaponKind: "spear" });
+send({ type: "takeFromArmoury", slot: "armour", tier: 4, armourPart: "head" });
 await sleep(150);
 inv = await pack();
 E = await eq();
 const back = inv.find((i) => i.slot === "weapon" && i.tier === 2 && !i.relicId && !i.adventureTrait);
 const helm = inv.find((i) => i.slot === "head" && i.tier === 3);
-result(back?.kind === "spear" && helm?.kind === "helm" && E.weapon.join() === "1,0,0" && E.armour.join() === "2,1,0", `round trip: took ${back?.name} and ${helm?.name}; stock weapons [${E.weapon}], armour [${E.armour}]`);
+result(back?.kind === "spear" && helm?.kind === "helm" && E.weapon.join() === "0,1,0,0" && E.armour.join() === "0,2,1,0", `round trip: took ${back?.name} and ${helm?.name}; stock weapons [${E.weapon}], armour [${E.armour}]`);
 ev = await deposit({ itemId: back.id });
-result(/tier 2 weapons: 1/.test(ev) && (await eq()).weapon.join() === "1,1,0", `the taken spear deposits again: "${ev}"`);
+result(/tier 3 weapons: 1/.test(ev) && (await eq()).weapon.join() === "0,1,1,0", `the taken spear deposits again: "${ev}"`);
 ev = await deposit({ itemId: helm.id });
-result(/tier 3 armour: 1/.test(ev) && (await eq()).armour.join() === "2,1,1", `the taken helm deposits again: "${ev}"`);
+result(/tier 4 armour: 1/.test(ev) && (await eq()).armour.join() === "0,2,1,1", `the taken helm deposits again: "${ev}"`);
 
 // 6b. Special weapons: boosted a tier (cap 3), the stock counter at that tier moves by exactly 1; a deposited relic
 // is no longer owned, so it can drop again (grantRelic offers it again).
-const delta = (a, b) => [0, 1, 2].map((k) => b.weapon[k] - a.weapon[k]).join() + "|" + [0, 1, 2].map((k) => b.armour[k] - a.armour[k]).join();
+const delta = (a, b) => [0, 1, 2, 3].map((k) => b.weapon[k] - a.weapon[k]).join() + "|" + [0, 1, 2, 3].map((k) => b.armour[k] - a.armour[k]).join();
 let s0 = await eq();
 ev = await deposit({ itemId: advW.id });
 let s1 = await eq();
-result(delta(s0, s1) === "0,1,0|0,0,0" && !(await pack()).some((i) => i.id === advW.id) && /Deposited Breaching axe to the armoury as a tier 2 weapon \(tier 2 weapons: \d+\)/.test(ev),
-  `adventure axe (tier 1, special) -> tier 2: delta ${delta(s0, s1)}; "${ev}"`);
+result(delta(s0, s1) === "0,0,1,0|0,0,0,0" && !(await pack()).some((i) => i.id === advW.id) && /Deposited Breaching axe to the armoury as a tier 3 weapon \(tier 3 weapons: \d+\)/.test(ev),
+  `adventure axe (tier 1, special) -> stock tier 3: delta ${delta(s0, s1)}; "${ev}"`);
 const blade = (await hook("grantRelic", { relicId: "swornOathblade" })).item;
 result(!!blade && blade.tier === "relic", `granted ${blade?.name}`);
 s0 = await eq();
 ev = await deposit({ itemId: blade.id });
 s1 = await eq();
-result(delta(s0, s1) === "0,0,1|0,0,0" && !(await pack()).some((i) => i.id === blade.id) && /Deposited The Sworn Oathblade to the armoury as a tier 3 weapon \(tier 3 weapons: \d+\)/.test(ev),
+result(delta(s0, s1) === "0,0,0,1|0,0,0,0" && !(await pack()).some((i) => i.id === blade.id) && /Deposited The Sworn Oathblade to the armoury as a tier 4 weapon \(tier 4 weapons: \d+\)/.test(ev),
   `relic Oathblade (power 70 -> base 3, capped) -> tier 3: delta ${delta(s0, s1)}; "${ev}"`);
 const again = (await hook("grantRelic", { relicId: "swornOathblade" })).item;
 result(!!again && again.relicId === "swornOathblade" && again.id !== blade.id, `after the deposit the Oathblade can be found again (${again?.id})`);
@@ -184,14 +185,14 @@ const tooth = (await hook("grantRelic", { relicId: "gunneTooth" })).item;
 s0 = await eq();
 ev = await deposit({ itemId: tooth.id });
 s1 = await eq();
-result(delta(s0, s1) === "0,0,1|0,0,0" && /as a tier 3 weapon/.test(ev), `relic Gunne's Tooth (power 65 -> base 2) +1 -> tier 3: delta ${delta(s0, s1)}; "${ev}"`);
+result(delta(s0, s1) === "0,0,0,1|0,0,0,0" && /as a tier 4 weapon/.test(ev), `relic Gunne's Tooth (power 65 -> base 2) +1 -> tier 3: delta ${delta(s0, s1)}; "${ev}"`);
 // The boosted weapon comes back plain: Take tier 3 gives an ordinary tier-3 weapon.
-send({ type: "takeFromArmoury", slot: "weapon", tier: 3, weaponKind: "axe" });
+send({ type: "takeFromArmoury", slot: "weapon", tier: 4, weaponKind: "axe" });
 await sleep(150);
 const plain3 = (await pack()).find((i) => i.slot === "weapon" && i.tier === 3 && i.kind === "axe");
 result(!!plain3 && !plain3.relicId && !plain3.adventureTrait && plain3.stats.damagePct === 70 && Object.keys(plain3.stats).length === 1, `Take tier 3 after a relic deposit: plain ${plain3?.name} ${JSON.stringify(plain3?.stats)}`);
 ev = await deposit({ itemId: plain3.id });
-result(/as a tier 3 weapon/.test(ev), `the plain tier-3 axe goes back in as tier 3 (not boosted): "${ev}"`);
+result(/as a tier 4 weapon/.test(ev), `the plain tier-3 axe goes back in as tier 3 (not boosted): "${ev}"`);
 
 // 6c. Multi-select `itemIds`: mixed valid / invalid / duplicate / equipped / another player's ids, partial success,
 // one aggregated toast; rate-limited per MESSAGE (a 10-item message is one).
@@ -211,9 +212,9 @@ s0 = await eq();
 ev = await deposit({ itemIds: [mA.id, mB.id, mA.id, mC.id, mD.id, mRelic.id, "no-such", theirs.id, worn.id, mB.id] });
 s1 = await eq();
 inv = await pack();
-result(delta(s0, s1) === "1,1,1|2,0,0" && ![mA, mB, mC, mD, mRelic].some((x) => inv.some((i) => i.id === x.id)) && inv.some((i) => i.id === tome.id),
+result(delta(s0, s1) === "0,1,1,1|0,2,0,0" && ![mA, mB, mC, mD, mRelic].some((x) => inv.some((i) => i.id === x.id)) && inv.some((i) => i.id === tome.id),
   `mixed itemIds: 5 deposited (duplicates once; legs count as armour), delta ${delta(s0, s1)}`);
-result(new RegExp(`^Deposited 5 items to the armoury \\(tier 1 weapons: ${s1.weapon[0]}, tier 2 weapons: ${s1.weapon[1]}, tier 3 weapons: ${s1.weapon[2]}, tier 1 armour: ${s1.armour[0]}\\)\\. Skipped 3: an item is not in your pack`).test(ev), `aggregated toast: "${ev}"`);
+result(new RegExp(`^Deposited 5 items to the armoury \\(tier 2 weapons: ${s1.weapon[1]}, tier 3 weapons: ${s1.weapon[2]}, tier 4 weapons: ${s1.weapon[3]}, tier 2 armour: ${s1.armour[1]}\\)\\. Skipped 3: an item is not in your pack`).test(ev), `aggregated toast: "${ev}"`);
 oHook.delete("packGear");
 other.send(JSON.stringify({ type: "testHook", op: "packGear" }));
 for (let i = 0; i < 300 && !oHook.has("packGear"); i++) await sleep(10);
@@ -242,7 +243,7 @@ for (const it of ten) await put(it);
 s0 = await eq();
 ev = await deposit({ itemIds: ten.map((x) => x.id) });
 s1 = await eq();
-const moved = [0, 1, 2].reduce((n, k) => n + s1.weapon[k] - s0.weapon[k] + s1.armour[k] - s0.armour[k], 0);
+const moved = [0, 1, 2, 3].reduce((n, k) => n + s1.weapon[k] - s0.weapon[k] + s1.armour[k] - s0.armour[k], 0);
 result(moved === 10 && /^Deposited 10 items to the armoury/.test(ev) && !/Slow down/.test(ev), `one 10-item message deposits all 10 (moved ${moved}); "${ev}"`);
 // Away from a store: the multi-select is refused, nothing moves.
 await hook("teleportPlayer", { x: px(far.x), y: px(far.y) });
@@ -254,7 +255,7 @@ result(/Stand next to your Town Center/.test(ev) && (await pack()).some((i) => i
 await hook("teleportPlayer", { x: px(tc.x), y: px(tc.y + 2) });
 for (let i = 0; i < 40 && !c.life?.atStore; i++) await sleep(20);
 ev = await deposit({ itemIds: [awayIt.id] });
-result(/^Deposited Test weapon T\d+ to the armoury as a tier 2 weapon/.test(ev), `back at the store, a 1-item itemIds uses the single toast: "${ev}"`);
+result(/^Deposited Test weapon T\d+ to the armoury as a tier 3 weapon/.test(ev), `back at the store, a 1-item itemIds uses the single toast: "${ev}"`);
 
 // 7. Save / load keeps the stock (current format).
 const savedEq = JSON.stringify(await eq());
@@ -262,7 +263,7 @@ c.saves.length = 0;
 send({ type: "saveGame", slot: "slot1" });
 for (let i = 0; i < 1000 && !c.saves.length; i++) await sleep(20);
 const sres = c.saves[0];
-await hook("setEquipment", { armour: [9, 9, 9], weapon: [9, 9, 9] });
+await hook("setEquipment", { armour: [9, 9, 9, 9], weapon: [9, 9, 9, 9] });
 c.saves.length = 0;
 const w0 = c.welcomes;
 send({ type: "loadGame", slot: "slot1" });
@@ -285,7 +286,7 @@ const e1 = await eq();
 const inHall = plain("weapon", 3);
 await put(inHall);
 ev = await deposit({ itemId: inHall.id });
-result(/as a tier 3 weapon \(tier 3 weapons: \d+\)/.test(ev) && (await eq()).weapon[2] === e1.weapon[2] + 1, `depositGear inside the hall: "${ev}"`);
+result(/as a tier 4 weapon \(tier 4 weapons: \d+\)/.test(ev) && (await eq()).weapon[3] === e1.weapon[3] + 1, `depositGear inside the hall: "${ev}"`);
 const hallA = plain("offhand", 2), hallB = plain("weapon", 1);
 await put(hallA);
 await put(hallB);
@@ -294,27 +295,27 @@ send({ type: "interact" });
 for (let i = 0; i < 100 && !c.dialogue; i++) await sleep(10);
 const dlg = () => c.dialogue?.dialogue;
 const idx = (re) => dlg()?.choices.findIndex((x) => re.test(x.label)) ?? -1;
-result(dlg()?.npc?.name === "Hall chest" && idx(/Deposit all plain gear \(2\) into the armoury/) >= 0 && idx(/Deposit Test weapon T1 \(goes in as a tier 1 weapon; you pick the kind when you take one\)/) >= 0,
+result(dlg()?.npc?.name === "Hall chest" && idx(/Deposit all plain gear \(2\) into the armoury/) >= 0 && idx(/Deposit Test weapon T1 \(goes in as a tier 2 weapon; you pick the kind when you take one\)/) >= 0,
   `hall chest panel offers gear: [${dlg()?.choices?.map((x) => x.label).join(" | ")}]`);
 const e2 = await eq();
 await hook("heroLife", { choice: idx(/Deposit all plain gear/) });
 await sleep(100);
 const e3 = await eq();
 inv = await pack();
-result(e3.weapon[0] === e2.weapon[0] + 1 && e3.armour[1] === e2.armour[1] + 1 && !inv.some((i) => i.id === hallA.id || i.id === hallB.id) && dlg()?.npc?.name === "Hall chest" && idx(/Deposit all plain gear/) < 0,
+result(e3.weapon[1] === e2.weapon[1] + 1 && e3.armour[2] === e2.armour[2] + 1 && !inv.some((i) => i.id === hallA.id || i.id === hallB.id) && dlg()?.npc?.name === "Hall chest" && idx(/Deposit all plain gear/) < 0,
   `hall chest "Deposit all plain gear": weapons [${e2.weapon}] -> [${e3.weapon}], armour [${e2.armour}] -> [${e3.armour}]; panel refreshed without the gear rows`);
 // 8b. The hall chest lists a special weapon at its boosted tier and asks before depositing it.
 const hallRelic = (await hook("grantRelic", { relicId: "abbeyEmberstaff" })).item;
 c.dialogue = null;
 send({ type: "interact" });
 for (let i = 0; i < 100 && !c.dialogue; i++) await sleep(10);
-const relicRow = idx(/Deposit Abbey Emberstaff \(goes in as a tier 3 weapon \(special: \+1 tier\); it comes back as plain weapon\)/);
+const relicRow = idx(/Deposit Abbey Emberstaff \(goes in as a tier 4 weapon \(special: \+1 tier\); it comes back as plain weapon\)/);
 result(relicRow >= 0, `hall chest lists the relic staff at its boosted tier: [${dlg()?.choices?.map((x) => x.label).join(" | ")}]`);
 const e4 = await eq();
 c.dialogue = null;
 await hook("heroLife", { choice: relicRow });
 for (let i = 0; i < 100 && !c.dialogue; i++) await sleep(10);
-result(/comes back as plain tier-3 weapon: its unique stats and relic status are lost/.test(c.dialogue?.dialogue?.text ?? "") && idx(/^Yes: deposit Abbey Emberstaff/) >= 0 && idx(/^No, keep it/) >= 0 && JSON.stringify(await eq()) === JSON.stringify(e4) && (await pack()).some((i) => i.id === hallRelic.id),
+result(/comes back as plain tier-4 weapon: its unique stats and relic status are lost/.test(c.dialogue?.dialogue?.text ?? "") && idx(/^Yes: deposit Abbey Emberstaff/) >= 0 && idx(/^No, keep it/) >= 0 && JSON.stringify(await eq()) === JSON.stringify(e4) && (await pack()).some((i) => i.id === hallRelic.id),
   `a special row asks first (nothing moved): "${c.dialogue?.dialogue?.text}" [${dlg()?.choices?.map((x) => x.label).join(" | ")}]`);
 let pick = idx(/^No, keep it/);
 c.dialogue = null;
@@ -331,7 +332,7 @@ c.dialogue = null;
 await hook("heroLife", { choice: pick });
 for (let i = 0; i < 100 && !c.dialogue; i++) await sleep(10);
 const e5 = await eq();
-result(delta(e4, e5) === "0,0,1|0,0,0" && !(await pack()).some((i) => i.id === hallRelic.id) && idx(/Deposit Abbey Emberstaff/) < 0, `Yes: the relic staff goes in as tier 3 (delta ${delta(e4, e5)})`);
+result(delta(e4, e5) === "0,0,0,1|0,0,0,0" && !(await pack()).some((i) => i.id === hallRelic.id) && idx(/Deposit Abbey Emberstaff/) < 0, `Yes: the relic staff goes in as tier 4 (delta ${delta(e4, e5)})`);
 await ins({ exit: true });
 
 c.ws.close();

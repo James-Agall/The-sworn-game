@@ -233,7 +233,7 @@ export function setupEconomyPanel(deps: EconomyPanelDeps): EconomyPanelUi {
   groupRows.push({
     heading: "Gear",
     label: "Armoury",
-    rows: [1, 2, 3].flatMap((t) => [
+    rows: [1, 2, 3, 4].flatMap((t) => [
       { key: `gear:weapon:${t}`, label: `Weapons T${t}`, icon: ITEM_ICON[`gear:weapon:${t}`] },
       { key: `gear:armour:${t}`, label: `Armour T${t}`, icon: ITEM_ICON[`gear:armour:${t}`] },
     ]),

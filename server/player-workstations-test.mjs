@@ -118,7 +118,7 @@ for(const tile of [12,13,16,26,103]){
  await ins({exit:true});
 }
 // Interior anvil / oven recipes work without an NPC worker.
-for(const [tile,prop,id,output,seconds] of [[103,'oven','flatbread','flatbread',20],[103,'oven','bread','bread',40],[26,'anvil','forge:weapon:1',null,10],[26,'anvil','forge:armour:1',null,15]]){
+for(const [tile,prop,id,output,seconds] of [[103,'oven','flatbread','flatbread',20],[103,'oven','bread','bread',40],[26,'anvil','forge:weapon:2',null,10],[26,'anvil','forge:armour:2',null,15]]){
  await setTile(x,y,tile);await stand(x,y+1);await ins({enter:{tx:x,ty:y},variant:0});
  const q=lastView().map.props.find(q=>q.prop===prop);await ins({at:{x:px(q.x),y:px(q.y+1)}});
  send({type:'interiorUse',x:q.x,y:q.y});await sync();result(c.dialogue?.dialogue?.name==='Craft at workstation'||c.dialogue?.dialogue?.choices?.some(q=>q.label.includes('Forge'))||c.dialogue?.dialogue?.choices?.some(q=>q.label.includes('Bake')),`${prop} opens recipe chooser`);
@@ -126,7 +126,7 @@ for(const [tile,prop,id,output,seconds] of [[103,'oven','flatbread','flatbread',
  let l=await craft(id);result(!!l.snap.work,`${id} starts a personal batch`);
  await ff(seconds*20+30);l=await sync();result(!l.snap.work,`${id} finishes`);
  if(output)result(count(await items(),output)===before+2,`${id} produces exact output`);
- else result(c.events.some(e=>e.includes(id.includes('weapon')?'Forge tier 1 weapons complete':'Forge tier 1 armour complete')),`${id} produces equipment`);
+ else result(c.events.some(e=>e.includes(id.includes('weapon')?'Forge tier 2 weapons complete':'Forge tier 2 armour complete')),`${id} produces equipment`);
  await ins({exit:true});
 }
 // Every remaining existing artisan/progression workshop is accessible personally (outputs below their station caps:
@@ -203,20 +203,20 @@ result(found.size===3,'All three tree sizes covered');
  result(!l.snap.work&&count(await items(),'flatbread')===before+2,'Job at the nearer station completes');
  await setTile(x,y,0);await setTile(x+2,y,0);
 }
-// Forge tiers need a smith level with the gates closed (tier 1 gear: level 2); open gates ignore it.
+// Forge tiers need a smith level with the gates closed (bronze, tier 2 since the four gear tiers: level 2); open gates ignore it.
 {
  await hook('progression',{unlockAll:false});
  await setTile(x,y,26);await stand(x,y+1);
  await life({skills:{smithing:0}});
- let l=await craft('forge:weapon:1');result(!l.snap.work,'Forge refused below smith level with gates closed');
+ let l=await craft('forge:weapon:2');result(!l.snap.work,'Forge refused below smith level with gates closed');
  await life({skills:{smithing:400}});
- // Tier-1 weapons are forged from bronze with the gates closed (2026-11-19).
+ // Tier-2 weapons are forged from bronze with the gates closed (2026-11-19).
  await hook('progression',{items:{bronze:4}});
- l=await craft('forge:weapon:1');result(!!l.snap.work,'Forge allowed at smith level 2+');
+ l=await craft('forge:weapon:2');result(!!l.snap.work,'Forge allowed at smith level 2+');
  send({type:'heroAction',action:'stopWork'});await sync();
  await hook('progression',{unlockAll:true});
  await life({skills:{smithing:0}});
- l=await craft('forge:weapon:1');result(!!l.snap.work,'Open gates ignore the smith-level gate');
+ l=await craft('forge:weapon:2');result(!!l.snap.work,'Open gates ignore the smith-level gate');
  send({type:'heroAction',action:'stopWork'});await sync();
  await setTile(x,y,0);
 }

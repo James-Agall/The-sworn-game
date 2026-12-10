@@ -50,6 +50,18 @@ Ask James before updating the live game.
 
 ## Status
 (append per step)
+- 2026-12-10 step 3 (branch gear-tiers-2026-12): EQUIP_TIERS 3 -> 4 (shared/src/protocol.ts). Tier 1 wooden spear
+  (Carpenter's Shop: 3 wood, stone axe kept, cap 8) and leather armour (Tailor Shop: 3 hides, cap 6), new ItemIds whose
+  output goes straight into the armoury stock tier 1 (server/src/progression.ts GEAR_ITEMS: their item count IS that
+  stock, so caps, orders and the window work); crafting-window group "Weapons and armour" (Recipe.category "arms").
+  Multipliers +10/20/40/70% and -10/15/30/45%. Blacksmith forges level + 1 (bronze 2, iron 3, steel 4), same costs, same
+  smith levels. Troops need the same metals (TROOP_LEVEL_GEAR_TIER [2,3,4]); basic militia take T2 then T1 per slot.
+  Loot / drops stay bronze-steel (weights [0, .5, .35, .15], drops tier 2); companions and recruits start at T2.
+  Saves write `gearTiers: 4`; older saves load with stock, worn, in-training and companion gear shifted up one, once
+  (forge queues are not saved, so nothing ordered needed converting). Hero pack items keep their own tier 1-3 (bronze /
+  iron / steel) = stock tier + 1 (deposit / take); the hero cannot withdraw tier 1. Tier-1 leather units show the base
+  sprite with a brown ring (the tier art is bronze / iron / steel). Test: gear-tiers (new); updated older suites that
+  assumed bronze = tier 1.
 - 2026-12-10 step 2 (branch craft-window-2026-12): crafting window `client/src/craftWindow.ts` (+ `.css`): Craft button /
   Shift+C / workbench / clicking a workshop (and a "Crafting orders" button in its building panel) open it; tab per trade
   grouped Craft / Metal / Food with crafter count and best level (unbuilt greyed, tooltip says what building one needs);

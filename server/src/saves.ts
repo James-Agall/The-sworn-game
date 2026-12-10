@@ -28,7 +28,7 @@ import type {
 } from "./types.js";
 import {
   AUTOSAVE_ENABLED, DAY_TICKS, GAME_DAY_TICKS, LEGACY_DAY_TICKS, LEGACY_NIGHT_TICKS, LUMBERJACK_TREE_INTERVAL_TICKS,
-  MAX_WORLD_SIZE, MIN_WORLD_SIZE, NIGHT_TICKS, clampWorldSize, SAVE_DIR, SAVE_VERSION, TREE_RESPAWN_INTERVAL_TICKS,
+  MAX_WORLD_SIZE, MIN_WORLD_SIZE, NIGHT_TICKS, clampWorldSize, SAVE_DIR, SAVE_VERSION, TREE_RESPAWN_INTERVAL_TICKS, EQUIP_TIERS,
 } from "./constants.js";
 import {
   type Clan, buildingHp, buildingLevel, clans, colonists, makeClan, tileClan, constructionSites, farmPlots, forageRegrow, treeChops, forgeAuto, gates, gravestones,
@@ -412,6 +412,9 @@ function snapshotWorldInner(diffLayer: boolean) {
     stock: { ...state.stock },
     // Armour & weapons (forge queues are not saved: a load starts every Blacksmith idle).
     equipment: { armour: [...state.equipment.armour], weapon: [...state.equipment.weapon] },
+    // Gear tiers 2026-12-10: how many gear tiers this save counts in (missing: an older save with 3 tiers, bronze / iron /
+    // steel, which loads shifted up one: gearTierShift).
+    gearTiers: EQUIP_TIERS as number | undefined,
     // Forge autocraft (2026-10-30): [Blacksmith key, target] per Blacksmith with autocraft on (optional).
     forgeAuto: Array.from(forgeAuto) as [string, number][] | undefined,
     // Hero phases 1-2: every player profile (gear, inventory, XP).
@@ -494,6 +497,25 @@ export function refill<K, V>(map: Map<K, V>, entries: [K, V][]) {
   for (const [k, v] of entries) map.set(k, v);
 }
 
+// Gear tiers 2026-12-10: a save from before the four gear tiers counts bronze / iron / steel as tiers 1-3; they are 2-4
+// now. Its stock, every unit's worn tiers, the trainees' taken gear and the companions' kit move up one, once: the
+// world saves `gearTiers` from then on.
+function gearTierShift(s: WorldState): number {
+  return s.gearTiers === undefined || s.gearTiers < EQUIP_TIERS ? EQUIP_TIERS - (s.gearTiers ?? 3) : 0;
+}
+function loadGearStock(v: number[] | undefined, shift: number): number[] {
+  return Array.from({ length: EQUIP_TIERS }, (_, i) => (i - shift >= 0 ? v?.[i - shift] ?? 0 : 0));
+}
+function shiftWornGear(c: { armourTier?: number; weaponTier?: number; training?: { armourTier?: number; weaponTier?: number } }, shift: number) {
+  const up = (t: number | undefined) => (t && t > 0 ? Math.min(EQUIP_TIERS, t + shift) : t);
+  c.armourTier = up(c.armourTier);
+  c.weaponTier = up(c.weaponTier);
+  if (c.training) {
+    c.training.armourTier = up(c.training.armourTier);
+    c.training.weaponTier = up(c.training.weaponTier);
+  }
+}
+
 export function applyWorld(s: WorldState) {
   resetPlayerCombat();resetDuels();
   resetClans();
@@ -504,8 +526,8 @@ export function applyWorld(s: WorldState) {
     c.relations = sc.relations ?? {};
     state.relationsVersion++;
     Object.assign(c.stock, sc.stock);
-    c.equipment.armour = [0, 1, 2].map((i) => sc.equipment?.armour?.[i] ?? 0);
-    c.equipment.weapon = [0, 1, 2].map((i) => sc.equipment?.weapon?.[i] ?? 0);
+    c.equipment.armour = loadGearStock(sc.equipment?.armour, gearTierShift(s));
+    c.equipment.weapon = loadGearStock(sc.equipment?.weapon, gearTierShift(s));
     c.goalIndex = sc.goals?.goalIndex ?? 0;
     c.castleCleared = sc.goals?.castleCleared ?? false;
     c.campsDestroyed = sc.goals?.campsDestroyed ?? 0;
@@ -552,8 +574,9 @@ function applyWorldInner(s: WorldState) {
   Object.assign(state.stock, s.stock);
   // `?? zeros`: saves from before Armour & weapons have an empty stock (units without tiers fight as tier 0).
   resetEquipment();
-  state.equipment.armour = [0, 1, 2].map((i) => s.equipment?.armour?.[i] ?? 0);
-  state.equipment.weapon = [0, 1, 2].map((i) => s.equipment?.weapon?.[i] ?? 0);
+  const gearShift = gearTierShift(s);
+  state.equipment.armour = loadGearStock(s.equipment?.armour, gearShift);
+  state.equipment.weapon = loadGearStock(s.equipment?.weapon, gearShift);
   // Saves from before forge autocraft: every Blacksmith's autocraft off.
   refill(forgeAuto, s.forgeAuto ?? []);
   // Saves from before Hero phases 1-2: no profiles (everyone starts with an empty pack, level 1).
@@ -584,6 +607,15 @@ function applyWorldInner(s: WorldState) {
   state.wardPriestRespawnTicks = s.wardPriestRespawnTicks;
   state.townCenters = s.townCenters;
   refill(colonists, s.colonists.map((c): [string, Colonist] => [c.id, c]));
+  if (gearShift) {
+    // Units (knocked-out followers included) and the companions kept on hero profiles (a separate copy when saved).
+    const seen = new Set<object>();
+    for (const c of [...colonists.values(), ...[...heroProfiles.values()].map((p) => p.companion?.actor)]) {
+      if (!c || seen.has(c)) continue;
+      seen.add(c);
+      shiftWornGear(c, gearShift);
+    }
+  }
   // Companions section 2: knocked-out followers back off the map into their list.
   restoreFollowers();
   // Saves from before settlements: attach every unit to the Town Center nearest its post (never rejects).

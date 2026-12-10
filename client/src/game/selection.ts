@@ -50,8 +50,8 @@ export function createSelection(game: SelectionContext) {
     if ((c.clan ?? 0) !== game.myClan) return false;
     return c.kind !== "bishop" || game.tiles[c.postY * game.worldTilesX + c.postX] === TileType.ChurchPost;
   }
-  // Armour tier tint (T1 bronze, T2 silver, T3 gold).
-  const ARMOUR_TIER_COLORS = [0xcd7f32, 0xc0c8d0, 0xf2c94c];
+  // Armour tier tint (T1 leather brown, T2 bronze, T3 silver, T4 gold).
+  const ARMOUR_TIER_COLORS = [0x8b5a2b, 0xcd7f32, 0xc0c8d0, 0xf2c94c];
   // Regiments & roles: a thin role-tinted ring at the feet of every soldier and monster (ROLE_COLORS).
   const ringCache = new RoleRingCache(roleRings);
   function drawRoleRings() {
