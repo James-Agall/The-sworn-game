@@ -53,7 +53,7 @@ export function understand(text: string, thread: { awaitingWord?: boolean; names
   if (/\b(?:ai|a\.i\.|llm|chatbot|chat ?gpt|language model|my model|the model|ollama|qwen|gemma|npc|video ?game|this game|robot|computer|program(?:med)?|are you (?:real|human|a bot))\b/.test(s)) return "meta";
   // "Sure.", "Yes, go on": take up what the villager was telling.
   if (/^(?:sure|yes|yeah|yep|aye|ok(?:ay)?|please|do tell|go ahead|i'?d like that|i would)\b[\s,.!]*(?:go on|tell me|please)?[.!]*$/.test(s)) return "more";
-  if (/\bwho are you[?!.]*$|\btell me about (?:yourself|you)\b|\bwhat(?:'s| is) your name\b|\bintroduce yourself\b/.test(s)) return "self";
+  if (/\bwhere (?:did you grow up|were you (?:born|raised)|are you from|do you come from)\b|\bwhat was your childhood\b|\bwho are you[?!.]*$|\btell me about (?:yourself|you)\b|\bwhat(?:'s| is) your name\b|\bintroduce yourself\b/.test(s)) return "self";
   if (/\bthink (?:of|about) me\b|\bmake of me\b|\bfeel about me\b|\bdo you (?:like|trust|hate|mind) me\b|\bwhat am i to you\b|\bare we friends\b|\bhow do (?:we|i) stand\b/.test(s)) return "opinion";
   if (WORLD.test(s)) return "lore";
   if (/\b(remember|what did (?:i|we)|did i (?:just )?(?:tell|say)|talk(?:ed)? about|what do you know (?:about|of) me|do you know me)\b/.test(s)) return "memory";

@@ -48,8 +48,7 @@ The hero now says: "Have you ever seen a dragon?"`, reply: "A dragon? Not in all
 Facts:
 - Your family: Tam is your spouse.
 Tone: warm.
-The hero now says: "Who were your parents?"
-Get across: "My parents are not here; I do not talk of them much. I am married to Tam."`, reply: "My parents? They're not here, and I don't talk of them much. It's Tam and me now, and that suits me." },
+The hero now says: "Who were your parents?"`, reply: "My mother kept bees, and my father cut peat, long ago and far from here. It's Tam and me now." },
 ];
 
 export interface SpeakInput { said?: string[]; name: string; role: string; voice: string; speech: string; feeling: string; tone?: Tone; tastes?: string[]; facts: string[]; family: string; talk: { hero: string; you: string }[]; heroSaid: string; substance?: string }
@@ -102,6 +101,7 @@ const TOPICS: [string, RegExp][] = [["parents", /\b(?:mother|father|parents?|mum
   ["upbringing", /\b(?:grew up|grow(?:ing)? up|born|raised|childhood|as a (?:child|girl|boy|lass|lad))\b/i],
   ["past work", /\b(?:used to|before (?:I|this)|years ago|apprentice\w*|once worked)\b/i]];
 export const topicOf = (t: string) => TOPICS.find(([, re]) => re.test(t))?.[0];
+const SMALL_WORDS = new Set(["doing", "fine", "good", "well", "just", "know", "think", "much", "very", "really", "always", "enough", "glad", "sure", "though", "these", "days", "with", "them", "they", "their", "that", "this", "there", "then"]);
 const TOPIC_WORDS = new Set(["mother", "father", "parents", "parent", "grew", "grow", "growing", "born", "raised", "childhood", "child", "young", "used", "years", "work", "worked", "life", "family", "girl", "lass", "lad", "boy", "where", "were", "your", "what", "tell", "about", "when"]);
 const firstPerson = (t: string) => /\b(?:I|my|me|I['’]m|I['’]ve)\b/i.test(t) && !/\?\s*$/.test(t);
 // The sentences of an accepted reply that say something new about the speaker: what gets remembered.
@@ -150,7 +150,7 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   const people = new Set([...colonists.values()].flatMap((c) => (c.person ? [c.person.name] : [])));
   // "My mother was a weaver": kin from long ago may be made up, about the speaker's own past, naming no villager and
   // not living here. A spouse, children or brothers in the village are the game's.
-  const own = (t: string) => /\bmy\b/i.test(t) && !/\b(?:here|in the village|lives|living|still)\b/i.test(t) && !(t.match(/\b[A-Z][a-z]+\b/g) ?? []).some((n) => people.has(n));
+  const own = (t: string) => /\bmy\b/i.test(t) && !/\b(?:lives? (?:here|nearby|with)|living (?:here|nearby|with)|in the village|still (?:here|alive|lives?|with))\b/i.test(t) && !(t.match(/\b[A-Z][a-z]+\b/g) ?? []).some((n) => people.has(n));
   const kinClaims = sentencesOf(claimed).map((t) => (own(t) ? t.replace(ANCESTRAL, "") : t)).join(" ");
   if (missing(kinClaims.replace(/\bthe (?:children|kids)\b/gi, ""), KIN, i.family + " " + (i.substance ?? "") + " " + (i.said ?? []).join(" "))) return "family";
   // What the hero puts in the villager's mouth is not made up by the villager: "your mother was a queen, right?"
@@ -178,6 +178,13 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   if ((claimed.match(DANGER) ?? []).some((w) => !lowerEvidence.includes(w.toLowerCase().replace(/(?:ves|f|s)$/, "")))) return "event";
   if (missing(claimed, PLACE, evidence) || missing(claimed, DIST, evidence)) return "place";
   if ((QUEST.test(out) && !QUEST.test(i.substance ?? "")) || (GIFT.test(out) && !GIFT.test(i.substance ?? ""))) return "offer";
+  // Only their own life may be made up: what follows another villager's name, to the end of the clause, says what the
+  // facts say ("Bram's got the cows", "with Bram in this little farmstead" are refused; "just Bram and me" is not).
+  for (const m of claimed.matchAll(/\b([A-Z][a-z]+)(?:['’]s)?\b([^,.;!?—]*)/g)) {
+    if (m[1] === i.name || !people.has(m[1])) continue;
+    const content = words(m[2]).filter((w) => w.length >= 3 && !people.has(w.charAt(0).toUpperCase() + w.slice(1)) && !SMALL_WORDS.has(w));
+    if (content.some((w) => !evWords.has(w))) return "other";
+  }
   if (i.tone && i.tone !== "cold" && HOSTILE.test(out) && !HOSTILE.test(i.substance ?? "")) return "tone";
   if (FILLER.test(out)) return "filler";
   const given = new Set(words(i.heroSaid + " " + (i.substance ?? "") + " " + i.facts.join(" ")));

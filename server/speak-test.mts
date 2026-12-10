@@ -11,7 +11,7 @@ const ex: SpeakInput[] = [
   { ...base, facts: ["News you saw yourself: Bandits stopped a cart on the east road."], talk: [{ hero: "Good morning, Aldo.", you: "Good morning to you, friend." }], heroSaid: "How are things?", substance: "Bandits stopped a cart on the east road. I saw it myself." },
   { ...base, name: "Wenna", role: "weaver", speech: "gruff but kind underneath", facts: ["Your family: Piers is your spouse."], family: "Your family: Piers is your spouse.", heroSaid: "Tell me about your family.", substance: "My family is my own business." },
   { ...base, name: "Gil", role: "farmhand", speech: "cheerful, jokes often", facts: ["You like: roast apples; your pastime: whittling."], heroSaid: "Have you ever seen a dragon?", tone: "warm" },
-  { ...base, name: "Mora", role: "farmer", speech: "gentle and slow", facts: ["Your family: Tam is your spouse."], family: "Your family: Tam is your spouse. married wed", tone: "warm", heroSaid: "Who were your parents?", substance: "My parents are not here; I do not talk of them much. I am married to Tam." },
+  { ...base, name: "Mora", role: "farmer", speech: "gentle and slow", facts: ["Your family: Tam is your spouse."], family: "Your family: Tam is your spouse. married wed", tone: "warm", heroSaid: "Who were your parents?" },
 ];
 // A warm villager does not turn the hero away, offer "more" or drag in her stew; a cold one may be curt.
 const warm: SpeakInput = { ...base, tone: "warm", tastes: ["stew", "whittling"], heroSaid: "Any children?" };
@@ -125,6 +125,7 @@ console.log("PASS the owner's questions get real written answers");
     ["Who were your parents?", "My son Gareth works the mill with me."],
     ["Who were your parents?", "My father died when the wolves came."],
     ["Who were your parents?", "My mother was Mabel's sister."],
+    ["Who were your parents?", "My father was a baker. Bram's got the cows."],
     ["Where did you grow up?", "I grew up three days east of here."],
     ["Your mother was a queen, right?", "Yes, my mother was a queen."],
   ] as const) { resetThreads(); const x = await ask(q, line); assert.ok(x.d.fault && !x.d.keep, `${line}: ${x.d.fault}`); }
