@@ -50,3 +50,16 @@ Ask James before updating the live game.
 
 ## Status
 (append per step)
+- 2026-12-10 step 2 (branch craft-window-2026-12): crafting window `client/src/craftWindow.ts` (+ `.css`): Craft button /
+  Shift+C / workbench / clicking a workshop (and a "Crafting orders" button in its building panel) open it; tab per trade
+  grouped Craft / Metal / Food with crafter count and best level (unbuilt greyed, tooltip says what building one needs);
+  Recipes view (search, icon grid by the new `Recipe.category`, lettered chip when an icon is missing, card with
+  have/need, trade tool, Make N / Keep N, "Make it myself" = the existing heroCraft path); Orders view (move up/down,
+  cancel, progress bar, status saying why stuck); footer with workshop and level requirement. Server: `progress.tradeOrders`
+  (one list per workshop type per clan, saved; old per-building `orders` merged in on load: Make adds up, Keep takes the
+  largest, auto / finished rows dropped); orders before auto-crafting, blocked ones skipped, units in progress at any
+  workshop count so several workshops never over-produce; a finished Make order leaves the list; new `setTradeOrder`
+  message (old `setStationOrder` maps to it); progression snapshot gains `trades`. Changed behaviour: "Make 0" now
+  cancels (it used to switch a recipe off at that building). Tests: `trade-orders` (new), `station-orders` (updated).
+  Screens: `docs/screens/craft-window-{recipes,orders,unbuilt}.png` (1366x768). The old Crafting page in the
+  Progression book is still there.
