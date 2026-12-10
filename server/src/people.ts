@@ -478,7 +478,8 @@ export function updateTraining() {
     withClan(clanById(c.clan ?? 0), () => {
       const name = c.person?.name ?? "A recruit";
       const kind = slots!.kind;
-      finishTraining(c, t.tx, t.ty, kind, t.level, kind === "militia" ? trainingGear(t) : undefined);
+      // The militia line wears exactly what it took, even when the building levelled up to spearmen meanwhile.
+      finishTraining(c, t.tx, t.ty, kind, t.level, MILITIA_LINE.has(kind) ? trainingGear(t) : undefined);
       broadcastEvent("build", `${name} finished training: a new ${kind.replace(/[A-Z]/g, (ch) => " " + ch.toLowerCase())}`);
     });
   }

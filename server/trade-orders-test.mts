@@ -116,3 +116,18 @@ assert.deepEqual(tradeOrders(T.CarpentersShop).map((o) => [o.recipeId, o.mode, o
 assert.equal(state.clan.progress.orders, undefined);
 assert.equal(progressForSave(state.clan).orders, undefined);
 console.log("PASS old per-building orders are carried over into the trade's list");
+
+// A batch left unfinished by a worker who died (or left the trade's post) does not hold the order back for good.
+restoreProgress(state.clan, { items: {}, unlocked: [], tradeOrders: { [T.CarpentersShop]: [{ recipeId: "timberProps", mode: "make", amount: 1 }] } });
+addItem("stoneAxe", 1);
+state.stock.wood = 400;
+state.instantBuild = false;
+updateStationWork(a);
+assert.ok(hasStationJob(a.id));
+colonists.delete(a.id);
+assert.match(making().orders[0].status, /^Ready/);
+updateStationWork(b);
+finish(b);
+assert.equal(itemCount("timberProps"), 1);
+assert.deepEqual(tradeOrders(T.CarpentersShop), []);
+console.log("PASS a dead worker's unfinished batch does not stall the order");

@@ -119,6 +119,27 @@ await ff(2);
 eq = await stock();
 result(eq.armour[0] === 1 && eq.weapon[0] === 0, `disband returns the armour only: armour ${eq.armour[0]} weapon ${eq.weapon[0]}`);
 
+// 6. the camp levels up (spearmen) while a weapon-only trainee trains: he finishes with the weapon he took and no
+// armour (no armour is minted for him).
+await place(M.x, M.y, T.MilitiaPost);
+await ff(2);
+await hook("setInstantBuild", { enabled: false });
+await hook("peopleState", { spawn: 1 });
+await hook("setEquipment", { armour: [0, 0, 0], weapon: [1, 0, 0] });
+ps = await train(M);
+tr = trainees(ps).map((p) => p.training);
+await hook("setInstantBuild", { enabled: true });
+await place(M.x, M.y, T.MilitiaPost);
+await ff(2);
+ps = await hook("peopleState", { trainAt: M });
+const upLevel = ps.trainInfo?.level;
+await hook("peopleState", { finishTraining: true });
+await ff(2);
+ps = await hook("peopleState");
+const up = ps.persons.filter((p) => p.postX === M.x && p.postY === M.y && !p.training && p.kind !== "villager");
+result(tr.length === 1 && tr[0].weaponTier === 1 && tr[0].armourTier === 0 && upLevel === 2 && up.length === 1 && up[0].weaponTier === 1 && up[0].armourTier === 0,
+  `levelled-up camp: trainee ${JSON.stringify(tr[0])}, level ${upLevel}, unit ${JSON.stringify(up.map((p) => [p.kind, p.armourTier, p.weaponTier]))}`);
+
 c.ws.close();
 console.log(fails ? `${fails} FAILED` : "ALL PASSED");
 process.exit(fails ? 1 : 0);
