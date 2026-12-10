@@ -1,4 +1,5 @@
 import {townGuardAtPost} from './townLife.js';
+import { healthTakenMult } from "./personStats.js";
 import {watchInfoFor} from './watch.js';
 import {replenishHuntingGrounds} from './wildlife.js';
 import {watchLevel} from '@colony/shared/watch';
@@ -804,7 +805,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     let killed = 0;
     for (const c of Array.from(colonists.values())) {
       if (c.kind !== msg.kind) continue;
-      damageColonist(c, c.hp + 1);
+      damageColonist(c, (c.hp + 1) / healthTakenMult(c)); // NPC stats: a strong one takes less from a blow
       killed++;
     }
     reply({ killed });

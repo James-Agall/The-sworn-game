@@ -724,7 +724,7 @@ export function createBuildingPanel(game: BuildingPanelContext) {
     bpWorkCandsEl.hidden = !bpWorkCandsOpen || bpWorkAssignBtn.disabled;
     bpWorkCandsEl.replaceChildren(
       ...posts.candidates.map((c) =>
-        line(`${c.name}: ${WORK_LABEL[posts.work]} ${skillText(c.skill)} · ${c.job}`, "Free villager", [
+        line(`${c.name}: ${WORK_LABEL[posts.work]} ${skillText(c.skill)}${c.fit ? ` · ${c.fit}` : ""} · ${c.job}`, "Free villager", [
           "Assign",
           () => {
             bpWorkCandsOpen = false;

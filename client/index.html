@@ -1383,6 +1383,18 @@
       /* Village people: a named villager's trait, opinion bar and last reasons. */
       #pc-village { margin: 6px 0 4px; padding-top: 5px; border-top: 1px dashed var(--wood-dark); font-size: 12px; }
       #pc-village[hidden] { display: none; }
+      /* NPC stats: Intelligence / Strength / Spirit (exact scores), traits and passion. */
+      #pc-stats { margin: 5px 0 4px; font-size: 12px; }
+      #pc-stats[hidden] { display: none; }
+      .pcs-row { display: grid; grid-template-columns: 74px 22px 1fr; align-items: center; gap: 4px; line-height: 1.5; }
+      .pcs-row b { text-align: right; }
+      .pcs-bar { position: relative; height: 6px; background: #d8c8a4; border: 1px solid var(--wood-dark); border-radius: 2px; }
+      .pcs-bar span { position: absolute; left: 0; top: 0; bottom: 0; background: #7a5a2a; }
+      .pcs-bar i { position: absolute; left: 0; bottom: -2px; height: 2px; background: #5a8a3a; }
+      .pcs-up { color: #3a6a20; font-size: 10px; margin-left: 2px; }
+      .pcs-traits { margin-top: 2px; font-size: 11.5px; }
+      .pcs-trait { display: inline-block; margin: 1px 4px 1px 0; padding: 0 4px; border: 1px solid var(--wood-dark); border-radius: 3px; white-space: nowrap; }
+      .pcs-passion { margin-top: 2px; font-weight: 600; color: #8a3a2a; }
       .pcv-head { display: flex; justify-content: space-between; gap: 6px; }
       .pcv-trait { font-weight: 600; }
       .pcv-bar { position: relative; height: 7px; margin: 4px 0; background: #d8c8a4; border: 1px solid var(--wood-dark); border-radius: 2px; }
@@ -2121,6 +2133,7 @@
       <div class="bp-head"><span id="pc-name"></span><button id="pc-close" aria-label="Close">×</button></div>
       <div id="pc-role"></div>
       <div id="pc-job"></div>
+      <div id="pc-stats" hidden></div>
       <div id="pc-winter" hidden></div>
       <div id="pc-village" hidden></div>
       <div id="pc-pri"></div>

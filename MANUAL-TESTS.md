@@ -2058,3 +2058,12 @@ Q12. Accept a truce delivery or sweetheart protection request. Complete it and i
 - [ ] Save and load: the furniture is still inside. A house upgraded in an older save looks as before.
 - [ ] Trying to upgrade without the furniture (build menu, House on a house) gives a message naming the missing pieces.
 - [ ] Look at the furniture icons in the crafting window (Furniture group) and the Goods panel.
+
+## NPC stats, traits and passions (2026-12-10, branch stats-core-2026-12, none of this seen on screen)
+- [ ] Click a villager: the person card shows Intelligence / Strength / Spirit as numbers, their traits (with what each adds) and a passion if they have one.
+- [ ] A brave villager shows the Courageous trait (+2 Spirit).
+- [ ] Open a work post's candidate list: those who love the trade (heart) come first, then the best suited (e.g. "Str 8" for a quarry), then the nearest.
+- [ ] Auto-assign a new post: the villager who loves the trade or is best suited takes it, unless someone has a higher skill level.
+- [ ] Leave a builder working for about an hour of play: a notice says they have grown (Strength +1); their card shows the new number.
+- [ ] Hero sheet: Intelligence, Strength and Spirit rows (5 each on a new hero); after lots of skill use or fighting one goes up, with a notice.
+- [ ] Save and load: the numbers, traits, passions and growth are unchanged; an old save loads with everyone rolled once.

@@ -24,6 +24,7 @@ import {
   TOWN_CENTER_TILE, transplantPerson,
 } from "./colonists.js";
 import { leaveOrderGroup } from "./orders.js";
+import { newPersonStats } from "./personStats.js";
 import { isSoldierKind, troopsAtPost, unitBuildingSlots } from "./units.js";
 import { clanIdAt, clanTownCenters, forEachClan, inClan, townCentersOfClan, withClan, clanById } from "./clans.js";
 import { broadcastEvent } from "./net.js";
@@ -112,6 +113,8 @@ function bornChild(tc: TownCenter, parents: Colonist[]): Colonist {
   const p = newPerson("born", state.cycleTick);
   p.child = true;
   p.parents = parents.map((c) => c.id);
+  // NPC stats: a child takes after its parents.
+  p.stats = newPersonStats(parents.map((c) => c.person?.stats));
   return spawnVillager(tc, p);
 }
 

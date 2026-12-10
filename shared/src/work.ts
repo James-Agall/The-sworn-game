@@ -98,6 +98,8 @@ export interface PostCandidateInfo {
   skill: number;
   // What it is doing now ("Idle", "Hauling", ...).
   job: string;
+  // NPC stats: how the person suits the job ("♥ loves it", "Str 7"; missing = an average fit).
+  fit?: string;
 }
 // BuildingInfo.posts: the building's work posts (stations, camps, huts, barns, Town Center builders).
 export interface BuildingPostsInfo {
@@ -122,6 +124,8 @@ export interface WorkPostOption {
   bump: boolean;
   dist: number;
   skill: number;
+  // NPC stats: how the person suits the job (see PostCandidateInfo.fit).
+  fit?: string;
 }
 export const WORK_POST_OPTIONS_MAX = 12;
 export const WORK_POST_CANDIDATES_MAX = 12;

@@ -60,7 +60,8 @@ import { broadcastEvent } from "./net.js";
 import { clanById, clanIdAt, clanIdAtIndex, clanTownCenters, enterClan, inClan, resetClan, townCentersOfClan, withClan } from "./clans.js";
 import { mineBatch, minerFlees, mineWorkMult } from "./mines.js";
 import { aleHappinessBonus, drinkAle, eatPreservedFood, foodSickness, orchardYieldMult, sicknessPenalty } from "./agri.js";
-import { missingTradeTool,addItem, depositBonus, depositExtra, eatFoodItems, foodHappinessBonus, tablewareHappinessBonus, updateStationWork, workSpeed } from "./progression.js";
+import { labourMult, newPersonStats, passionHappiness } from "./personStats.js";
+import { missingTradeTool,addItem,depositBonus, depositExtra, eatFoodItems, foodHappinessBonus, tablewareHappinessBonus, updateStationWork, workSpeed } from "./progression.js";
 import { stationRecipes } from "@colony/shared/progression";
 import { FOOD_LOW_DAYS, foodDays, type FoodSnapshot } from "@colony/shared/food";
 import { PASTURE_YIELDS } from "@colony/shared/buildings";
@@ -131,7 +132,7 @@ export function countTilesOfType(tileType: TileType): number {
 
 export function computeColonyHappiness(): number {
   const h = colonyHappinessParts();
-  const happiness = h.foodVariety + h.scenery + h.tavern + h.food + h.tableware + h.rooms + h.drink + h.ale + h.friends + h.court + h.festival - h.winterCold - h.coldHomes - h.sickness;
+  const happiness = h.foodVariety + h.scenery + h.tavern + h.food + h.tableware + h.rooms + h.drink + h.ale + h.friends + h.court + h.festival + h.passion - h.winterCold - h.coldHomes - h.sickness;
   return Math.max(0, Math.min(100, Math.round(happiness)));
 }
 
@@ -183,6 +184,8 @@ export function colonyHappinessParts() {
     court: courtHappiness(state.clan.id),
     // Festivals (festivals.ts): a festival's cheer for a few days after it is called.
     festival: festivalHappiness(state.clan.id),
+    // NPC stats (personStats.ts): people at the work they love.
+    passion: passionHappiness(state.clan.id),
   };
 }
 
@@ -301,7 +304,7 @@ export function freeVillagerFor(clanId: number, tx: number, ty: number): Colonis
 
 export function newPerson(origin: Person["origin"], born = state.cycleTick - (CHILD_MATURE_DAYS + Math.floor(Math.random() * 30)) * GAME_DAY_TICKS): Person {
   const name = PERSON_NAMES[Math.floor(Math.random() * PERSON_NAMES.length)];
-  return { name, born, homeX: -1, homeY: -1, origin };
+  return { name, born, homeX: -1, homeY: -1, origin, stats: newPersonStats() };
 }
 
 export function personAgeDays(p: Person): number {
@@ -1135,7 +1138,7 @@ export function updateFarmer(c: Colonist, dt: number) {
   // Modular building phase 3: a farmer busy with a growing-zone job finishes it (away from the Barn meanwhile).
   // Phase 4: farm jobs always (it is a farmer), hauling only with hauling on; skill speeds farm work.
   const zoneFilter = { farm: true, haul: workPriority(c, "hauling") > 0 };
-  const zoneRate = ZONE_FARMER_WORK_RATE * skillSpeed(c, "farming");
+  const zoneRate = ZONE_FARMER_WORK_RATE * skillSpeed(c, "farming") * labourMult(c);
   if (hasZoneJob(c)) {
     c.farmTouring = updateZoneWorker(c, dt, zoneRate, zoneFilter) && hasZoneJob(c);
     return;
@@ -1356,6 +1359,8 @@ export function builderRate(c: Colonist): number {
   if (c.kind === "villager") rate *= VILLAGER_BUILD_RATE;
   // Winter: out in the cold without warm clothes, or a cold home.
   rate *= coldWorkMult(c) * mealWorkMult(c.clan ?? 0);
+  // NPC stats: Strength.
+  rate *= labourMult(c);
   if (state.tiles[tileIndex(c.postX, c.postY)] === TileType.BuildersGuild) {
     rate *= (1 + levelBonus(getBuildingLevel(c.postX, c.postY))) * industrialSynergyMultiplier(c.postX, c.postY);
   }

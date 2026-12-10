@@ -36,6 +36,7 @@
     "./zones": "./src/zones.ts",
     "./cooking": "./src/cooking.ts",
     "./work": "./src/work.ts",
+    "./npcStats": "./src/npcStats.ts",
     "./calendar": "./src/calendar.ts",
     "./raidForecast": "./src/raidForecast.ts",
     "./threat": "./src/threat.ts",

@@ -150,6 +150,9 @@ export interface Person {
   wardrobe?: Wardrobe;
   // Village people (server/src/village.ts): a named villager's trait and memory of the hero (missing = not named).
   village?: VillagerMemory;
+  // NPC stats (server/src/personStats.ts): Intelligence / Strength / Spirit, traits, passion, growth. Missing on old
+  // saves until the load rolls them.
+  stats?: import("@colony/shared/npcStats").PersonStats;
 }
 // Village people: one named villager's opinion of its clan's hero and what moved it. Day fields are game days.
 export interface VillagerMemory {
@@ -1184,6 +1187,8 @@ export interface HeroProfile {
   spellGrants: number;
   // Solo hero (herolife.ts): pack, needs, skills, NPC flags, personal builds. Created on first use; saved.
   life?: HeroLife;
+  // NPC stats (personStats.ts): the hero's Intelligence / Strength / Spirit (5 / 5 / 5, no traits, grows by practice).
+  npcStats?: import("@colony/shared/npcStats").PersonStats;
 }
 export interface HeroLife {
   partyLife?:PartyLife;
