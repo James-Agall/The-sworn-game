@@ -180,6 +180,10 @@ export const FOOD_TIME_MULT = 2;
 export const BARN_FIELD_RADIUS_TILES = 8;
 export const BARN_FARMERS_BY_LEVEL = [2, 3, 4];
 export const FIELDS_PER_FARMER = 4;
+// Crafting plan step 1 (2026-12-10): a Barn employs this many full-time farmers at any level; free villagers are
+// called in to the growing zones at planting and harvest (server work.ts). Old fields keep their capacity
+// (BARN_FARMERS_BY_LEVEL x FIELDS_PER_FARMER while the Barn is staffed).
+export const BARN_FULLTIME_FARMERS = 1;
 
 export interface PastureYield {
   meat: number;

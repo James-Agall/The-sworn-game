@@ -63,3 +63,16 @@ Ask James before updating the live game.
   cancels (it used to switch a recipe off at that building). Tests: `trade-orders` (new), `station-orders` (updated).
   Screens: `docs/screens/craft-window-{recipes,orders,unbuilt}.png` (1366x768). The old Crafting page in the
   Progression book is still there.
+- 2026-12-10 step 1 built (branch craft-step1-2026-12, not merged). Militia: tier 1 trainees take a T1 weapon and / or
+  T1 armour on their own; Training stores the tiers taken; cancel, death in training and disbanding hand back exactly
+  those (test militia-gear). Stone axe: hand recipe kept, plus a Mason's Yard recipe (needs the wooden mallet, cap 1,
+  so the hand recipe also stops at 1 in store) (test stone-axe-mason). Farms: BARN_FULLTIME_FARMERS = 1 at every Barn
+  level; old fields keep their level's room (BARN_FARMERS_BY_LEVEL x FIELDS_PER_FARMER) while staffed; while a clan
+  has CROP_RUSH_MIN_JOBS (4) open till / sow / harvest zone jobs, free villagers with farming on are called in and
+  builders beyond HARVEST_KEEP_BUILDERS (2) leave their sites; an idle farmer walks to its house, else the Barn
+  (test farm-crew). Existing saves keep any extra farmers they already have.
+  Findings: before this, a Barn staffed 2 / 3 / 4 farmers by level. Free villagers could already farm zones, but every
+  untrained villager has priority 3 for every job, so the nearest job won, and a builder kept its site until the build
+  was done. Old Farm Plot / Hemp Field plots have no planting or harvest jobs: they sow and harvest on timers
+  (economy.ts updateFarmPlots) once a staffed Barn in range takes them, and the farmer's visit is only for show. No
+  new farming system was added for them.

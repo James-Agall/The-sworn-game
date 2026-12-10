@@ -1170,7 +1170,12 @@ export function updateFarmer(c: Colonist, dt: number) {
   if (keys.length === 0) {
     c.farmTouring = false;
     // Modular building phase 3: no old field to tend: the Barn's farmer works the clan's growing zones (and hauls).
-    if (updateZoneWorker(c, dt, zoneRate, zoneFilter)) c.farmTouring = hasZoneJob(c);
+    if (updateZoneWorker(c, dt, zoneRate, zoneFilter)) {
+      c.farmTouring = hasZoneJob(c);
+      return;
+    }
+    // Crafting plan step 1: nothing to do: walk home (its house, else the Barn) and wait there until work appears.
+    waitAtHome(c, dt);
     return;
   }
   keys.sort();
@@ -1189,6 +1194,23 @@ export function updateFarmer(c: Colonist, dt: number) {
   }
   c.farmTouring = false;
   c.idleCooldown = BUILDER_IDLE_RETRY_TICKS * 5; // none reachable: stay at the barn, retry later
+}
+
+// An idle farmer's way home: its own house while it stands, else its Barn; walks there and stands by.
+function waitAtHome(c: Colonist, dt: number) {
+  if (c.path.length > 0) {
+    advanceAlongPath(c, dt, COLONIST_SPEED);
+    return;
+  }
+  const p = c.person;
+  const ownHouse = !!p && p.homeX >= 0 && inBounds(p.homeX, p.homeY) && clanIdAt(p.homeX, p.homeY) === (c.clan ?? 0) && houseCapacity(state.tiles[tileIndex(p.homeX, p.homeY)] as TileType) > 0;
+  const home = ownHouse ? { x: p!.homeX, y: p!.homeY } : { x: c.postX, y: c.postY };
+  const at = tileOfPixel(c.x, c.y);
+  if (Math.max(Math.abs(at.x - home.x), Math.abs(at.y - home.y)) <= 1) return;
+  const approach = findAdjacentWalkable(home.x, home.y);
+  const path = approach ? findPath(at, approach) : null;
+  if (path && path.length > 0) c.path = path;
+  else c.idleCooldown = BUILDER_IDLE_RETRY_TICKS * 5; // no way home: stay put, try again later
 }
 
 // chopTicksRemaining counts down the current FARMHAND_CYCLE_TICKS cycle, one tick per tick of tending

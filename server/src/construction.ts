@@ -15,7 +15,7 @@ import {
 import { BUILD_COSTS, FOOD_OUTPUT_MULT, footprintOf, footprintPartOffsets, PASTURE_YIELDS } from "@colony/shared/buildings";
 import type { ConstructionSiteState, Cost, Player, ResourceKey, TileCoord, TownCenter } from "./types.js";
 import {
-  ABBEY_GROUNDS_RADIUS, ARCHER_WOOD_COST, BARN_FARM_RADIUS_TILES, BARN_WOOD_COST, FIELDS_PER_FARMER, BIG_BUILD_TILES, BLACKSMITH_TOOLS_STOCK_CAP,
+  ABBEY_GROUNDS_RADIUS, ARCHER_WOOD_COST, BARN_FARM_RADIUS_TILES, BARN_WOOD_COST, BIG_BUILD_TILES, BLACKSMITH_TOOLS_STOCK_CAP,
   BREAKABLE_TILES, BUILDERS_GUILD_WOOD_COST, BUILDER_MAX_PER_SITE, BUILDING_NAMES, BUILD_SECONDS_BIG,
   BUILD_SECONDS_COBBLE_ROAD, BUILD_SECONDS_DEFAULT, BUILD_SECONDS_DRAWBRIDGE, BUILD_SECONDS_GATE, BUILD_SECONDS_MOAT, BUILD_SECONDS_HOUSE, BUILD_SECONDS_ROAD,
   BUILD_SECONDS_TOWN_CENTER, BUILD_SECONDS_WALL, BUILD_SECONDS_BED, BUILD_SECONDS_FURNITURE, BUILD_SECONDS_DOOR, BUILD_SECONDS_FLOOR, BUILD_SECONDS_WINDOW, CATAPULT_RANGE, CAVALRY_CHARGE_MULT, CAVALRY_CHARGE_TILES,
@@ -43,7 +43,7 @@ import {
 } from "./tiles.js";
 import { findAdjacentWalkable, isWalkableTile } from "./pathfinding.js";
 import {
-  armyDamageMultiplier, barnFarmerCap, barnFarmerCount, farmPlotCountForBarn, fieldStatus, industrialSynergyMultiplier, markFarmFieldsDirty, newFarmPlot, } from "./economy.js";
+  armyDamageMultiplier, barnFarmerCap, barnFarmerCount, barnFieldRoom, farmPlotCountForBarn, fieldStatus, industrialSynergyMultiplier, markFarmFieldsDirty, newFarmPlot, } from "./economy.js";
 import {
   anyBuilderAlive, findTownCenterAt, garrisonBlocker, getColonistsAtPost, happinessSpeedMultiplier,
   highestTownCenterLevel, houseCapacity, houseOccupancy, isAbbeyClergy, isHouseTile, isMilitaryTile,
@@ -1655,7 +1655,7 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
   if (t === TileType.BarnPost) {
     const farmers = barnFarmerCount(tx, ty);
     staffing = `Farmers ${farmers}/${barnFarmerCap(tx, ty)}`;
-    bonuses.push(`Tends Farm Plots and Hemp Fields within ${BARN_FARM_RADIUS_TILES} tiles: ${farmPlotCountForBarn(tx, ty)}/${farmers * FIELDS_PER_FARMER} fields (${FIELDS_PER_FARMER} per farmer)`);
+    bonuses.push(`Tends Farm Plots and Hemp Fields within ${BARN_FARM_RADIUS_TILES} tiles: ${farmPlotCountForBarn(tx, ty)}/${barnFieldRoom(tx, ty)} fields`);
   }
   if (t === TileType.FarmPlot || t === TileType.CottonFarm) {
     const plot = farmPlots.get(resourceKey(tx, ty));

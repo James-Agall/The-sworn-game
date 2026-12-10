@@ -1,6 +1,6 @@
 // Build tool definitions: categories and the toolbar list (split out of main.ts, no behaviour change).
 import {
-  BARN_FARMERS_BY_LEVEL, BARN_FIELD_RADIUS_TILES, BLACKSMITH_TOOLS_STOCK_CAP, buildCostText, FIELDS_PER_FARMER, FOOD_OUTPUT_MULT, PASTURE_YIELDS,
+  BARN_FARMERS_BY_LEVEL, BARN_FULLTIME_FARMERS, BARN_FIELD_RADIUS_TILES, BLACKSMITH_TOOLS_STOCK_CAP, buildCostText, FIELDS_PER_FARMER, FOOD_OUTPUT_MULT, PASTURE_YIELDS,
 } from "@colony/shared/buildings";
 import { TileType } from "@colony/shared/protocol";
 import {
@@ -196,7 +196,7 @@ export const TOOLS: ToolDef[] = [
   { tile: TileType.RockMinePost, label: "Quarry", key: "8", cost: "Free. Needs a stone pickaxe in Stockpile. Only on plain grey stone (a rock outcrop): not an ore outcrop (that takes a Mine) and not cave rock. Walk within 2 tiles and right-click the rock’s ground tile. Place on your Quarry again to upgrade; E at the entrance to go inside, where rock outcrops give stone by hand", category: "industry" },
   { tile: TileType.Empty, label: "Demolish", key: "9", cost: "", category: "farming" },
   { tile: TileType.House, label: "Cottage", key: "h", cost: `${buildCostText(TileType.House)} (+1 pop per adjacent house or workplace; +1 troop slot to each adjacent unit building; upgrade by placing on it)`, category: "civic" },
-  { tile: TileType.BarnPost, label: "Barn", key: "b", cost: `${buildCostText(TileType.BarnPost)} (upgradeable). ${BARN_FARMERS_BY_LEVEL.join(" / ")} farmers by level: they tend old Farm / Hemp fields within ${BARN_FIELD_RADIUS_TILES} tiles, else work Growing zones (full speed). Food and cloth are hauled here when no stockpile takes them`, category: "farming" },
+  { tile: TileType.BarnPost, label: "Barn", key: "b", cost: `${buildCostText(TileType.BarnPost)} (upgradeable). ${BARN_FULLTIME_FARMERS} full-time farmer${BARN_FULLTIME_FARMERS === 1 ? "" : "s"} (free villagers help at planting and harvest): they tend old Farm / Hemp fields within ${BARN_FIELD_RADIUS_TILES} tiles (${BARN_FARMERS_BY_LEVEL.map((n) => n * FIELDS_PER_FARMER).join(" / ")} by level), else work Growing zones (full speed). Food and cloth are hauled here when no stockpile takes them`, category: "farming" },
   { tile: TileType.ChurchPost, label: "Church", key: "c", cost: `${buildCostText(TileType.ChurchPost)} (upgradeable)`, category: "civic" },
   // w/a/s/d are movement keys, so the farm hotkeys avoid them.
   // Pasture animals (2026-11-06, shared PASTURE_YIELDS): the Pasture is the Cow pasture; pigs have no free hotkey.

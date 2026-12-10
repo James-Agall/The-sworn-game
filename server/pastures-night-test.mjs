@@ -223,8 +223,11 @@ try {
     const mine = fs.plots.filter((q) => q.barnX === bs.x && q.barnY === bs.y);
     const hemp = fs.plots.filter((q) => q.crop === "hemp" && q.barnX === bs.x);
     const hempPlaced = fields.filter((f) => f.hemp).length;
-    result(farmers >= 1 && mine.length === Math.min(fields.length, farmers * PER) && hempPlaced >= 1 && hemp.length === hempPlaced,
-      `(F) a Barn with ${farmers} farmer(s) tends ${mine.length} of ${fields.length} fields (cap ${farmers} x ${PER}); hemp tended ${hemp.length}/${hempPlaced} (the nearest fields first)`);
+    // Crafting plan step 1: a staffed Barn keeps its level's field room (BARN_FARMERS_BY_LEVEL x FIELDS_PER_FARMER)
+    // with its one full-time farmer.
+    const room = (K.BARN_FARMERS_BY_LEVEL?.[0] ?? 2) * PER;
+    result(farmers >= 1 && mine.length === Math.min(fields.length, room) && hempPlaced >= 1 && hemp.length === hempPlaced,
+      `(F) a Barn with ${farmers} farmer(s) tends ${mine.length} of ${fields.length} fields (cap ${room}); hemp tended ${hemp.length}/${hempPlaced} (the nearest fields first)`);
     const idle = fields.find((f) => !mine.some((q) => q.key === `${f.x},${f.y}`));
     if (idle) {
       const why = (await c.buildingInfo(idle.x, idle.y))?.staffing ?? "";

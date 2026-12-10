@@ -275,6 +275,8 @@ export const PROGRESSION = {
     {id:"coinDies",label:"Make Coin dies",output:"coinDies",amount:1,station:TileType.Blacksmith,items:{bronze:1},seconds:25,cap:1},
     { id: "woodenMallet", label: "Carve a wooden mallet", output: "woodenMallet", amount: 1, stock: { wood: 3 }, needs: { stoneAxe: 1 }, station: TileType.CarpentersShop, seconds: 20, cap: 1 },
     { id: "stoneAxe", label: "Knap a stone axe", output: "stoneAxe", amount: 1, stock: { wood: 2, rock: 3 }, station: "hand" },
+    // The same axe from a Mason's Yard, so villagers can replace it (the hand recipe stays for the hero).
+    { id: "stoneAxeMason", label: "Knap a stone axe", output: "stoneAxe", amount: 1, stock: { wood: 2, rock: 3 }, needs: { woodenMallet: 1 }, station: TileType.MasonsYard, seconds: 30, cap: 1 },
     { id: "stonePick", label: "Knap a stone pick", output: "stonePick", amount: 1, stock: { wood: 2, rock: 4 }, needs: { woodenMallet: 1 }, station: TileType.MasonsYard, seconds: 20, cap: 1 },
     { id: "stoneKnife", label: "Knap a stone knife", output: "stoneKnife", amount: 1, stock: { wood: 1, rock: 2 }, needs: { woodenMallet: 1 }, station: TileType.MasonsYard, seconds: 30, cap: 1 },
     { id: "timberProps", label: "Cut timber props", output: "timberProps", amount: 1, stock: { wood: 8 }, needs: { stoneAxe: 1 }, station: TileType.CarpentersShop, seconds: 30, cap: 20 },

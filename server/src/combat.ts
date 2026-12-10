@@ -68,7 +68,7 @@ import { noteQuestKill } from "./quests.js";
 import { noteVillageBuildingLost, noteVillageKill, noteVillagerDeath } from "./village.js";
 import { noteLevyDied } from "./vassals.js";
 import { noteRoomBlood } from "./structures.js";
-import { onHeroDeath, updateHeirChoices } from "./people.js";
+import { cancelTraining, onHeroDeath, updateHeirChoices } from "./people.js";
 import { bakeryBurned } from "./agri.js";
 
 export function getMobById(id: string): Mob | undefined {
@@ -349,6 +349,8 @@ export function damageColonist(colonist: Colonist, amount: number) {
   if (colonist.hp <= 0) {
     // A dead recruit is owed no more wages and leaves no post to refill.
     const wasRecruit = recruitGone(colonist.id, true);
+    // A trainee killed mid-training: the gear taken for it goes back to the stock.
+    if (colonist.training) cancelTraining(colonist);
     noteRoomBlood(colonist.x, colonist.y);
     gravestones.push({ x: colonist.x, y: colonist.y, variant: Math.random() < 0.5 ? 0 : 1 });
     // Creative mode: spawned units die quietly and never respawn.

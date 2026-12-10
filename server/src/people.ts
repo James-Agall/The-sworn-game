@@ -3,7 +3,7 @@
 // The person model itself (Colonist.person, free villagers, staffPost / vacancies) lives in colonists.ts.
 import { TICK_RATE, TileType, type ColonistKind } from "@colony/shared/protocol";
 import type { HeirCandidateSnapshot } from "@colony/shared/protocol";
-import type { Colonist, HearthState, Player, TownCenter } from "./types.js";
+import type { Colonist, HearthState, Player, TownCenter, Training } from "./types.js";
 import {
   BIRTH_CHANCE_PER_COUPLE, BIRTH_MIN_FOOD, BIRTH_MIN_FOOD_DAYS, FOOD_PER_COLONIST_PER_DAY, COUPLE_BIRTH_COOLDOWN_DAYS, HEIR_GOLD_SHARE, HEIR_SKILL_SHARE, CHILD_MATURE_DAYS, DAY_TICKS, GAME_DAY_TICKS,
   IMMIGRANTS_PER_WEEK, IMMIGRATION_MIN_HAPPINESS, KEEP_POPULATION_PER_LEVEL, PRISONERS_PER_CAMP, REFUGEE_OVERFLOW,
@@ -307,6 +307,9 @@ export interface TrainInfo {
   // Basic militia (level 1): gear is optional; geared = a T1 weapon + armour are in stock and will be taken.
   gearOptional: boolean;
   geared: boolean;
+  // Basic militia take each piece on its own: a T1 weapon / T1 armour in stock now.
+  hasWeapon: boolean;
+  hasArmour: boolean;
   // Batch training: places training at once, trainees waiting for one, how many one "Max" click would queue, and
   // each trainee (progress 0-1, waiting).
   slots: number;
@@ -335,6 +338,7 @@ export function trainInfo(tx: number, ty: number): TrainInfo | null {
   const room = Math.max(0, slots.cap - troops - training);
   const info: TrainInfo = {
     kind: slots.kind, level, troops, training, cap: slots.cap, days: TRAIN_DAYS_BY_LEVEL[level - 1], reason: "", gearOptional, geared: hasGear,
+    hasWeapon: state.equipment.weapon[level - 1] >= 1, hasArmour: state.equipment.armour[level - 1] >= 1,
     slots: TRAIN_SLOTS_PER_LEVEL * level,
     waiting: list.filter((c) => c.training!.waiting).length,
     max: state.creative ? Math.min(room, TRAIN_BATCH_MAX) : Math.min(room, freeFighterCount(state.clan.id), gearOptional ? TRAIN_BATCH_MAX : gearSets, TRAIN_BATCH_MAX),
@@ -350,10 +354,20 @@ export function trainInfo(tx: number, ty: number): TrainInfo | null {
   return info;
 }
 
-function finishTraining(c: Colonist | null, tx: number, ty: number, kind: ColonistKind, level: number, unarmed = false) {
+// The gear a trainee took from the stock (tiers, 0 = none). Older saves have no tiers: `unarmed` = neither, else both.
+function trainingGear(t: Training): { weapon: number; armour: number } {
+  if (t.weaponTier !== undefined || t.armourTier !== undefined) return { weapon: t.weaponTier ?? 0, armour: t.armourTier ?? 0 };
+  return t.unarmed ? { weapon: 0, armour: 0 } : { weapon: t.level, armour: t.level };
+}
+
+// `gear`: a basic militiaman wears exactly what he took (no weapon = unarmed); without it a soldier gets the full set.
+function finishTraining(c: Colonist | null, tx: number, ty: number, kind: ColonistKind, level: number, gear?: { weapon: number; armour: number }) {
   const unit = spawnColonistForPost(tx, ty, kind, level, true);
-  if (unarmed) unit.unarmed = true;
-  else if (EQUIPPED.has(kind) || kind === "militia") {
+  if (gear) {
+    if (gear.weapon) unit.weaponTier = gear.weapon;
+    else unit.unarmed = true;
+    if (gear.armour) unit.armourTier = gear.armour;
+  } else if (EQUIPPED.has(kind) || kind === "militia") {
     unit.armourTier = level;
     unit.weaponTier = level;
   }
@@ -404,29 +418,36 @@ export function handleTrainUnit(player: Player, tx: unknown, ty: unknown, count?
     }
     const ticks = Math.round(info.days * DAY_TICKS * (state.instantBuild ? 0 : 1)) || 1;
     let active = traineesListAt(tx, ty).filter((c) => !c.training!.waiting).length;
-    let unarmedN = 0;
+    let noWeaponN = 0;
+    let noArmourN = 0;
     const names: string[] = [];
     for (let i = 0; i < want; i++) {
       const v = freeFighterFor(state.clan.id, tx, ty);
       if (!v) break;
       releaseVillagerForPost(v);
-      // Basic militia take a T1 weapon + armour while the stock has them, else they train unarmed.
-      const unarmed = !(state.equipment.weapon[info.level - 1] >= 1 && state.equipment.armour[info.level - 1] >= 1);
-      if (!unarmed) {
-        state.equipment.weapon[info.level - 1]--;
-        state.equipment.armour[info.level - 1]--;
-      } else unarmedN++;
+      // Basic militia take whatever T1 gear the stock has (weapon only, armour only, both or neither); other soldiers
+      // take the full set (trainInfo refuses them without it).
+      const lv = info.level - 1;
+      const both = state.equipment.weapon[lv] >= 1 && state.equipment.armour[lv] >= 1;
+      const weaponTier = (info.gearOptional ? state.equipment.weapon[lv] >= 1 : both) ? info.level : 0;
+      const armourTier = (info.gearOptional ? state.equipment.armour[lv] >= 1 : both) ? info.level : 0;
+      if (weaponTier) state.equipment.weapon[lv]--;
+      else noWeaponN++;
+      if (armourTier) state.equipment.armour[lv]--;
+      else noArmourN++;
+      const unarmed = !weaponTier && !armourTier;
       const waiting = active >= info.slots;
       if (!waiting) active++;
-      v.training = { tx, ty, kind: info.kind, level: info.level, ticksLeft: ticks, ticksTotal: ticks, ...(unarmed ? { unarmed } : {}), ...(waiting ? { waiting } : {}) };
+      v.training = { tx, ty, kind: info.kind, level: info.level, ticksLeft: ticks, ticksTotal: ticks, weaponTier, armourTier, ...(unarmed ? { unarmed } : {}), ...(waiting ? { waiting } : {}) };
       v.postX = tx;
       v.postY = ty;
       v.path = [];
       names.push(v.person?.name ?? "A villager");
     }
+    const short = [...(noWeaponN > 0 ? [`${noWeaponN} without a weapon`] : []), ...(noArmourN > 0 ? [`${noArmourN} without armour`] : [])];
     const who = names.length === 1 ? names[0] : `${names.length} recruits`;
     const waitN = traineesListAt(tx, ty).filter((c) => c.training!.waiting).length;
-    sendEvent(player, "build", `${who} begin${names.length === 1 ? "s" : ""} training${unarmedN > 0 ? ` (${unarmedN} unarmed: no weapon or armour in stock)` : ""} (${info.days} day${info.days === 1 ? "" : "s"} each${waitN > 0 ? `, ${waitN} waiting for a place` : ""})`);
+    sendEvent(player, "build", `${who} begin${names.length === 1 ? "s" : ""} training${short.length ? ` (${short.join(", ")}: none in stock)` : ""} (${info.days} day${info.days === 1 ? "" : "s"} each${waitN > 0 ? `, ${waitN} waiting for a place` : ""})`);
   });
 }
 
@@ -457,7 +478,7 @@ export function updateTraining() {
     withClan(clanById(c.clan ?? 0), () => {
       const name = c.person?.name ?? "A recruit";
       const kind = slots!.kind;
-      finishTraining(c, t.tx, t.ty, kind, t.level, t.unarmed === true && kind === "militia");
+      finishTraining(c, t.tx, t.ty, kind, t.level, kind === "militia" ? trainingGear(t) : undefined);
       broadcastEvent("build", `${name} finished training: a new ${kind.replace(/[A-Z]/g, (ch) => " " + ch.toLowerCase())}`);
     });
   }
@@ -468,14 +489,14 @@ function sameLine(a: ColonistKind, b: ColonistKind): boolean {
   return a === b || (MILITIA_LINE.has(a) && MILITIA_LINE.has(b));
 }
 
-function cancelTraining(c: Colonist) {
+// A trainee who leaves training (cancel, building gone, death) hands back exactly the gear taken.
+export function cancelTraining(c: Colonist) {
   const t = c.training!;
-  if (!t.unarmed) {
-    withClan(clanById(c.clan ?? 0), () => {
-      state.equipment.weapon[t.level - 1]++;
-      state.equipment.armour[t.level - 1]++;
-    });
-  }
+  const gear = trainingGear(t);
+  withClan(clanById(c.clan ?? 0), () => {
+    if (gear.weapon) state.equipment.weapon[gear.weapon - 1]++;
+    if (gear.armour) state.equipment.armour[gear.armour - 1]++;
+  });
   c.training = undefined;
   const tc = nearestTownCenter(c.x, c.y, townCentersOfClan(c.clan ?? 0));
   if (tc) {

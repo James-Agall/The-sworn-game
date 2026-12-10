@@ -193,6 +193,10 @@ export interface Training {
   ticksTotal: number;
   // Basic militia trained without gear (none was taken from the stock: nothing to refund).
   unarmed?: boolean;
+  // Basic militia take whatever T1 gear is in stock: the tiers actually taken (0 = none). Missing on older saves:
+  // then `unarmed` means neither and its absence means both.
+  weaponTier?: number;
+  armourTier?: number;
   // Queued past the building's training places (TRAIN_SLOTS_PER_LEVEL x level): the clock waits (missing = training).
   waiting?: boolean;
 }

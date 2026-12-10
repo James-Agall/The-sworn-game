@@ -569,9 +569,12 @@ export function zoneJobKind(c: Colonist): JobKind | undefined {
   return jobs.get(c.id)?.kind;
 }
 
+// Busy farm times (crafting plan step 1): planting and harvest jobs.
+const RUSH_JOBS = new Set<JobKind>(["till", "sow", "harvest"]);
+
 // Phase 4 (work.ts): the distance in tiles (Chebyshev) to the nearest free zone job of that sort within
-// ZONE_JOB_RANGE_TILES of c, or null. No path check (the job itself plans the route).
-export function zoneJobDistance(c: Colonist, sort: "farm" | "haul"): number | null {
+// ZONE_JOB_RANGE_TILES of c, or null. No path check (the job itself plans the route). `rush`: till / sow / harvest only.
+export function zoneJobDistance(c: Colonist, sort: "farm" | "haul", rush = false): number | null {
   const clan = c.clan ?? 0;
   const t = tileOfPixel(c.x, c.y);
   const R = ZONE_JOB_RANGE_TILES;
@@ -590,7 +593,8 @@ export function zoneJobDistance(c: Colonist, sort: "farm" | "haul"): number | nu
     for (const i of z.tiles) {
       const d = dist(i);
       if (d > R || (best !== null && d >= best)) continue;
-      if (jobFor(i, z) && !reservedByOther(i, c.id)) best = d;
+      const kind = jobFor(i, z);
+      if (kind && (!rush || RUSH_JOBS.has(kind)) && !reservedByOther(i, c.id)) best = d;
     }
   }
   return best;
@@ -606,6 +610,19 @@ export function clanHasZoneWork(clan: number, sort: "farm" | "haul"): boolean {
   for (const z of zones.values()) {
     if (z.clan !== clan || z.kind !== "growing") continue;
     for (const i of z.tiles) if (jobFor(i, z) && !reservedByOther(i, "")) return true;
+  }
+  return false;
+}
+
+// Busy farm times (crafting plan step 1): does the clan have at least `min` open till / sow / harvest jobs?
+export function clanHasCropRush(clan: number, min: number): boolean {
+  let n = 0;
+  for (const z of zones.values()) {
+    if (z.clan !== clan || z.kind !== "growing") continue;
+    for (const i of z.tiles) {
+      const kind = jobFor(i, z);
+      if (kind && RUSH_JOBS.has(kind) && !reservedByOther(i, "") && ++n >= min) return true;
+    }
   }
   return false;
 }
