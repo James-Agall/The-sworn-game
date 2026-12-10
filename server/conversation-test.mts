@@ -128,4 +128,15 @@ assert.equal(invents("Tom is my child.", { ...k, facts: ["Your family: Bram is y
 assert.equal(heroDid("you lent them a hand"), "the hero lent you a hand");
 assert.equal(heroDid("you kept your word to them"), "the hero kept their word to you");
 console.log("PASS free chat does not invent kin or deeds");
+// A pronoun takes up the one just spoken of; "Ok." after personal talk only takes it in; "an artisan".
+resetThreads();
+say(edda, "What do you think of Mabel?");
+assert.equal(say(edda, "What does she do?").line, "Mabel works at their craft.");
+say(edda, "What do you do?");
+assert.equal(say(edda, "Ok.").move, "other");
+assert.equal(say(edda, "What's on your mind?").move, "mind");
+assert.equal(say(edda, "Okay.").move, "more");
+assert.match(say(oswin, "Can you juggle?").line, /an artisan|news here/);
+assert.equal(say(oswin, "Nice weather today.").line, "Hm. Maybe so.");
+console.log("PASS pronouns, acknowledgments");
 console.log("ALL PASS");

@@ -1,7 +1,7 @@
 // The speaking step (src/llm/speak.ts) without a model: the check, the worked examples, the fallback.
 import assert from "node:assert/strict";
 import type { LlmClient } from "./src/llm/client.js";
-import { SPEAK_EXAMPLES, speak, speakFault, speakInput, type SpeakInput } from "./src/llm/speak.js";
+import { SPEAK_EXAMPLES, selfFacts, speak, speakFault, speakInput, type SpeakInput } from "./src/llm/speak.js";
 import { converse, resetThreads } from "./src/conversation.js";
 import { hero, makeVillage } from "./talk-multi-lib.mjs";
 
@@ -22,6 +22,8 @@ assert.equal(speakFault("Not yet, friend. I haven't thought that far ahead.", wa
 assert.equal(speakFault("That's none of your business.", { ...warm, tone: "cold" }), null);
 SPEAK_EXAMPLES.forEach((x, i) => assert.equal(speakFault(x.reply, ex[i]), null, x.reply));
 console.log("PASS the worked examples pass the check");
+assert.equal(speakFault("asdfgh", { ...base, heroSaid: "asdfgh" }), "parrot");
+assert.deepEqual(selfFacts("She was quick with words and kept bees.", { ...base, heroSaid: "What was your mother like?" }), ["My mother was quick with words and kept bees."]);
 
 const village = makeVillage(), edda = village.get("Edda")!;
 resetThreads();

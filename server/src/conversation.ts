@@ -53,7 +53,7 @@ export function understand(text: string, thread: { awaitingWord?: boolean; names
   if (/\b(?:ai|a\.i\.|llm|chatbot|chat ?gpt|language model|my model|the model|ollama|qwen|gemma|npc|video ?game|this game|robot|computer|program(?:med)?|are you (?:real|human|a bot))\b/.test(s)) return "meta";
   // "Sure.", "Yes, go on": take up what the villager was telling.
   if (/^(?:sure|yes|yeah|yep|aye|ok(?:ay)?|please|do tell|go ahead|i'?d like that|i would)\b[\s,.!]*(?:go on|tell me|please)?[.!]*$/.test(s)) return "more";
-  if (/\bwhere (?:did you grow up|were you (?:born|raised)|are you from|do you come from)\b|\bwhat was your childhood\b|\bwho are you[?!.]*$|\btell me about (?:yourself|you)\b|\bwhat(?:'s| is) your name\b|\bintroduce yourself\b/.test(s)) return "self";
+  if (/\bwhere (?:did you (?:say you )?grow up|did you say you (?:grew up|were born|were raised|are from|came from)|were you (?:born|raised)|are you from|do you come from)\b|\bwhat was your childhood\b|\bwho are you[?!.]*$|\btell me (?:(?:something|a bit|a little|more) )?about (?:yourself|you)\b|\bwhat(?:'s| is) your name\b|\bintroduce yourself\b/.test(s)) return "self";
   if (/\bthink (?:of|about) me\b|\bmake of me\b|\bfeel about me\b|\bdo you (?:like|trust|hate|mind) me\b|\bwhat am i to you\b|\bare we friends\b|\bhow do (?:we|i) stand\b/.test(s)) return "opinion";
   if (WORLD.test(s)) return "lore";
   if (/\b(remember|what did (?:i|we)|did i (?:just )?(?:tell|say)|talk(?:ed)? about|what do you know (?:about|of) me|do you know me)\b/.test(s)) return "memory";
@@ -63,7 +63,8 @@ export function understand(text: string, thread: { awaitingWord?: boolean; names
   if (/^why\b|\bwhy (?:is|are|do|does|would|should)\b|^how come\b|\bwhat'?s so (?:bad|wrong|important|special)\b/.test(s)) return "why";
   if (/\bfavou?rite\b|\bafraid\b|\bfears?\b|\bscares?\b|\bhope\b|\bwish\b|\bdream\b|\bwork is done\b|\bspare time\b|\bfor fun\b|\bpray\b|\blike to eat\b/.test(s)) return "taste";
   if (KIN_WORDS.test(s)) return "family";
-  if (thread.names ? named || (ABOUT.test(s) && /\b(her|him|them|she|he|they)\b/.test(s)) : ABOUT.test(s)) return "person";
+  // "What does she do?", "Is he kind?": a question about the one just spoken of.
+  if (thread.names ? named || ((ABOUT.test(s) || /^(?:what|how|is|does|did|was|where)\b.*\b(?:she|he|her|him)\b.*\?\s*$|^(?:and )?(?:she|he)\b.*\?\s*$/.test(s)) && /\b(her|him|them|she|he|they)\b/.test(s)) : ABOUT.test(s)) return "person";
   if (/\b(?:don'?t|do not|can'?t|cannot)\b.*\b(?:get on|get along|like|stand|trust)\b|\b(?:rivals?|quarrel\w*|dislike|hate|enem(?:y|ies))\b/.test(s)) return "rivals";
   if (/\bfriends?\b|\bclose to\b|\bget (?:on|along) with\b/.test(s)) return "friends";
   if (/\bnews\b|\bhappen|\bheard\b|\brumou?r|\bgossip\b|\blately\b|\bwhat'?s new\b|\bwhat'?s going on\b|\bthe latest\b|\bword (?:from|of)\b|\banything (?:interesting|new)\b/.test(s)) return "news";
@@ -144,6 +145,8 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
   const v = villagerView(c), opinion = v?.opinion ?? 0, hero = p.profileKey;
   const persona = personaOf(c.id, c.person, v?.trait === "devout");
   let move = understand(said, { awaitingWord: th.awaitingWord, names: peopleNames(c) });
+  // "Ok." / "Alright." after talk about themselves only takes it in: it does not ask for the news or the lore.
+  if (move === "more" && /^(?:ok(?:ay)?|alright|all right|right|i see|fair enough|hm+)[.!]*$/i.test(said.trim()) && th.last && !["greet", "mind", "news", "more", "where", "why", "lore"].includes(th.last)) move = "other";
   th.awaitingWord = false;
   th.turns++;
   const last = th.last, told = (th.loreTold ??= []);
@@ -215,7 +218,11 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
     }
     const t = topic(), l = t ? loreFor(c, campLoreFor(t), "", th.loreId) : th.loreId ? undefined : loreFor(c, [], said);
     if (l) return loreReply(l);
-    return done(t && th.loreId ? "I have told you all I know of why it matters." : "Why? I could not tell you. That is how things are.");
+    if (t && th.loreId) return done("I have told you all I know of why it matters.");
+    // "Why not?" after talk of a neighbour or a liking: their own reasons, free talk with the model on.
+    if (last === "person" || last === "rivals" || last === "friends") { move = "other"; return done(last === "friends" ? "We just get on, that is all." : "Some people rub each other the wrong way. That is all."); }
+    if (last === "taste") return done("I could not say why. I just like it.");
+    return done("Why? I could not tell you. That is how things are.");
   }
   if (move === "lore") {
     const l = WORLD.test(said.toLowerCase()) ? LORE.find((x) => x.id === "ashwick") : loreFor(c, [], said);
@@ -227,6 +234,7 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
   if (move === "family") {
     const kin = v?.family ?? [];
     if (opinion <= COLD) return done("My family is my own business.");
+    if (!kin.length && /\b(?:parents?|mother|father|mum|mom|dad)\b/i.test(said)) return done("My parents are long gone. I do not talk of them much.");
     if (!kin.length) return done(v?.sweetheart ? `No family to speak of yet, but there is ${v.sweetheart.name}.` : "I have no family here.");
     const known = kin.slice(0, 4).map((k) => `${KIN[k.rel ?? ""] ?? "There is also"} ${k.name}.`).join(" ");
     const askedChild = /child|son|daughter|kids?\b/i.test(said) && !kin.some((k) => k.rel === "child");
@@ -243,8 +251,12 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
   }
   if (move === "person") {
     const named = [...colonists.values()].find((o) => o.person && o !== c && (o.clan ?? 0) === (c.clan ?? 0) && new RegExp(`\\b${o.person.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(said));
-    const name = named?.person!.name ?? (/\b(her|him|them|she|he|they)\b/i.test(said) ? th.person : undefined);
-    if (!name) return done("I do not know anyone by that name.");
+    // "Was he strict?" right after talk of their father is not about the neighbour spoken of three turns back.
+    const name = named?.person!.name ?? (/\b(her|him|them|she|he|they)\b/i.test(said) && ["person", "friends", "rivals"].includes(last ?? "") ? th.person : undefined);
+    // "What does she do?" with nobody spoken of yet: free chat, not a puzzled "by that name".
+    if (!name && !named && (!/\bwho is\b|\btell me about\b|\bdo you know\b/i.test(said) || th.person)) move = "other";
+    else if (!name) return done("I do not know anyone by that name.");
+    else {
     const again = th.person === name && /think of/i.test(said);
     th.person = name;
     // What they once remarked about this neighbour (llm/remarks.ts) comes up again, model on or off.
@@ -257,16 +269,20 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
       if (v?.friends?.some((x) => x.name === name) || v?.family?.some((x) => x.name === name)) return done("The world is better with them in it.");
       return done("I have no strong feeling either way.");
     }
-    // "What does Bram do?": their work, as this villager would put it.
-    if (named && /\bwhat (?:does|do) \w+ do\b|\b(?:work|job|trade)\b|\bfor a living\b/i.test(said))
-      return done(named.person!.child ? `${name} is too young for proper work.` : `${name} ${theirWork(named.kind)}.`);
+    // "What does Bram do?" / "What does she do?": their work, as this villager would put it.
+    const them = named ?? [...colonists.values()].find((o) => o !== c && (o.clan ?? 0) === (c.clan ?? 0) && o.person?.name === name);
+    if (them && /\bwhat (?:does|do) \w+ do\b|\b(?:work|job|trade)\b|\bfor a living\b/i.test(said))
+      return done(them.person!.child ? `${name} is too young for proper work.` : `${name} ${theirWork(them.kind)}.`);
     const kin = v?.family?.find((x) => x.name === name);
     // "Is Bram well?" / "How is Bram?": the answer says how they are, as far as this villager can tell.
     const how = /\b(?:well|how is|how's|all right|alright)\b/i.test(said) ? ` ${name} is ${(named?.hp ?? 1) < (named?.maxHp ?? 1) * 0.5 ? "badly hurt, I fear" : "well enough, as far as I know"}.` : "";
     if (kin) return done((kin.rel === "spouse" ? `${name} and I are married.` : `${name} is my ${kin.rel ?? "kin"}.`) + how + aside);
     if (v?.friends?.some((x) => x.name === name)) return done(`${name} is a good friend to me.` + how + aside);
     if (v?.rivals?.some((x) => x.name === name)) return done(opinion <= COLD ? `${name}? Ask someone else.` : `${name} and I do not get on.`);
-    return done(`${name} lives here. I know them well enough to nod to.` + how + aside);
+    // "Is he a hard worker?": nothing on record, so free talk about them with the model on.
+    if (!named && !how && !aside) { move = "other"; return done(`${name}? I could not say, I hardly know them.`); }
+    return done(`${name}? We nod in passing; I hardly know them.` + how + aside);
+    }
   }
   if (move === "job" && c.person?.child) return done("I am too young for proper work. I help where I am let.");
   if (move === "job") return done(`${WORK[c.kind] ?? "I do what needs doing"}. ${v?.trait === "greedy" ? "It would pay better if I had my way." : "It keeps me fed."}`);
@@ -313,7 +329,12 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
   }
   move = "other";
   // In character, and offering something true rather than a dead end.
-  return done(newsFor(c, hero) ? "I could not tell you. But there is news here, if you want it." : `I could not tell you. I am only a ${c.person?.child ? "child" : String(c.kind)}; ask me about the village, or about me.`);
+  // Something said rather than asked ("Nice weather today.") is taken in, not answered with "I could not tell you".
+  if (!/\?\s*$/.test(said.trim()) && !/^(?:what|who|where|when|why|how|do|does|did|is|are|can|could|would|will|have|has)\b/i.test(said.trim()))
+    return done(opinion <= COLD ? "Hm." : opinion >= WARM ? ["Is that so? Well, well.", "Hm, I suppose so.", "Well, there it is."][th.turns % 3] : "Hm. Maybe so.");
+  // A question about the news just talked about ("Is it dangerous?"): no more than was told.
+  if (topic() && !topic()!.ended && (["mind", "news", "more", "where", "why", "promise", "promiseAsk", "noPromise"].includes(last ?? "") || /\b(?:it|that|they|them|there|bandits?|wolf|wolves|camp|raid\w*|danger\w*)\b/i.test(said))) return done("I could not say. I have told you all I know of it.");
+  return done(newsFor(c, hero) ? "I could not tell you. But there is news here, if you want it." : `I could not tell you. I am only ${c.person?.child ? "a child" : /^[aeiou]/.test(String(c.kind)) ? `an ${c.kind}` : `a ${c.kind}`}; ask me about the village, or about me.`);
 }
 
 // Promises come due at dawn (tidings.ts calls this): keeping or breaking your word moves the one you gave it to.

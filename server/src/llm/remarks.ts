@@ -68,8 +68,8 @@ const topical = (t: string, i: RemarkInput) => words(t).filter((w) => w.length >
 function contradicts(t: string, before: string, i: RemarkInput): boolean {
   const side = (s: string, [a, b]: [RegExp, RegExp]) => (a.test(s) ? 1 : b.test(s) ? -1 : 0) * (NOT.test(s) ? -1 : 1);
   if (OPPOSITES.some((p) => side(t, p) * side(before, p) < 0)) return true;
-  const was = topical(before, i);
-  return NOT.test(t) !== NOT.test(before) && topical(t, i).some((w) => was.includes(w));
+  const was = topical(before, i), plain = (s: string) => s.replace(/\b(?:do|does|did)(?: not|n['’]t) (?:get on|get along|see eye to eye)\b/gi, "");
+  return NOT.test(plain(t)) !== NOT.test(plain(before)) && topical(t, i).some((w) => was.includes(w));
 }
 
 // Why what a reply says of other villagers cannot be used, or null.
@@ -93,7 +93,7 @@ export function remarkFault(out: string, i: RemarkInput): "other" | "led" | "con
 }
 // The sentences of an accepted reply that say something new about a neighbour: what gets remembered.
 export function remarksOf(out: string, i: RemarkInput): string[] {
-  const known = new Set(words([...i.facts, i.substance ?? ""].join(" ")));
+  const known = new Set(words([...i.facts, i.substance ?? "", ...(i.remarks ?? [])].join(" ")));
   return about(out, i).filter(({ t, who }) => who.length === 1 && !/\?\s*$/.test(t) && !FORBIDDEN.some((re) => t.search(re) >= 0) && topical(t, i).some((w) => !known.has(w)))
     .map(({ t, who }) => {
       // Kept with the name in it: "She hums" is no use later.
