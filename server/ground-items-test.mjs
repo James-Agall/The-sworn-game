@@ -236,7 +236,11 @@ A.send({ type: "dropGear", itemId: sword1.id });
 await sleep(100);
 const deadInv = (await invOf(A)).length;
 await A.call("heroDeath", { revive: true, legacy: true });
-result(hit?.dead === true && (await ground()).length === 0 && (await lifeOf(A)).pack.wood === 5 && deadInv === 3, `dead: nothing dropped (dead ${hit?.dead}, pack wood ${(await lifeOf(A)).pack.wood}, ${deadInv} items)`);
+// Death cost (COMBAT-DEPTH Phase B, people.ts DEATH_PACK_LOSS): the fallen hero loses half of the carried goods
+// (5 -> 2 wood); nothing lands on the ground and the gear stays.
+result(hit?.dead === true && (await ground()).length === 0 && (await lifeOf(A)).pack.wood === 2 && deadInv === 3, `dead: nothing dropped (dead ${hit?.dead}, pack wood ${(await lifeOf(A)).pack.wood}, ${deadInv} items)`);
+// Back to 5 wood for the drops below (the despawn check drops the last one).
+await A.call("heroLife", { pack: { wood: 5 } });
 await stand(A, px(S.x), px(S.y));
 for (let y = S.y - 1; y <= S.y + 1; y++) for (let x = S.x - 1; x <= S.x + 1; x++) await A.call("setTileRaw", { tx: x, ty: y, tile: T.Water });
 ev = A.events.length;
