@@ -218,7 +218,11 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
     }
     const t = topic(), l = t ? loreFor(c, campLoreFor(t), "", th.loreId) : th.loreId ? undefined : loreFor(c, [], said);
     if (l) return loreReply(l);
-    return done(t && th.loreId ? "I have told you all I know of why it matters." : "Why? I could not tell you. That is how things are.");
+    if (t && th.loreId) return done("I have told you all I know of why it matters.");
+    // "Why not?" after talk of a neighbour or a liking: their own reasons, free talk with the model on.
+    if (last === "person" || last === "rivals" || last === "friends") { move = "other"; return done(last === "friends" ? "We just get on, that is all." : "Some people rub each other the wrong way. That is all."); }
+    if (last === "taste") return done("I could not say why. I just like it.");
+    return done("Why? I could not tell you. That is how things are.");
   }
   if (move === "lore") {
     const l = WORLD.test(said.toLowerCase()) ? LORE.find((x) => x.id === "ashwick") : loreFor(c, [], said);
@@ -230,6 +234,7 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
   if (move === "family") {
     const kin = v?.family ?? [];
     if (opinion <= COLD) return done("My family is my own business.");
+    if (!kin.length && /\b(?:parents?|mother|father|mum|mom|dad)\b/i.test(said)) return done("My parents are long gone. I do not talk of them much.");
     if (!kin.length) return done(v?.sweetheart ? `No family to speak of yet, but there is ${v.sweetheart.name}.` : "I have no family here.");
     const known = kin.slice(0, 4).map((k) => `${KIN[k.rel ?? ""] ?? "There is also"} ${k.name}.`).join(" ");
     const askedChild = /child|son|daughter|kids?\b/i.test(said) && !kin.some((k) => k.rel === "child");
@@ -246,9 +251,10 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
   }
   if (move === "person") {
     const named = [...colonists.values()].find((o) => o.person && o !== c && (o.clan ?? 0) === (c.clan ?? 0) && new RegExp(`\\b${o.person.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(said));
-    const name = named?.person!.name ?? (/\b(her|him|them|she|he|they)\b/i.test(said) ? th.person : undefined);
+    // "Was he strict?" right after talk of their father is not about the neighbour spoken of three turns back.
+    const name = named?.person!.name ?? (/\b(her|him|them|she|he|they)\b/i.test(said) && ["person", "friends", "rivals"].includes(last ?? "") ? th.person : undefined);
     // "What does she do?" with nobody spoken of yet: free chat, not a puzzled "by that name".
-    if (!name && !named && !/\bwho is\b|\btell me about\b|\bdo you know\b/i.test(said)) move = "other";
+    if (!name && !named && (!/\bwho is\b|\btell me about\b|\bdo you know\b/i.test(said) || th.person)) move = "other";
     else if (!name) return done("I do not know anyone by that name.");
     else {
     const again = th.person === name && /think of/i.test(said);
@@ -273,7 +279,9 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
     if (kin) return done((kin.rel === "spouse" ? `${name} and I are married.` : `${name} is my ${kin.rel ?? "kin"}.`) + how + aside);
     if (v?.friends?.some((x) => x.name === name)) return done(`${name} is a good friend to me.` + how + aside);
     if (v?.rivals?.some((x) => x.name === name)) return done(opinion <= COLD ? `${name}? Ask someone else.` : `${name} and I do not get on.`);
-    return done(`${name}? We nod to each other, no more than that.` + how + aside);
+    // "Is he a hard worker?": nothing on record, so free talk about them with the model on.
+    if (!named && !how && !aside) { move = "other"; return done(`${name}? I could not say, I hardly know them.`); }
+    return done(`${name}? We nod in passing; I hardly know them.` + how + aside);
     }
   }
   if (move === "job" && c.person?.child) return done("I am too young for proper work. I help where I am let.");

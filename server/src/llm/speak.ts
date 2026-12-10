@@ -81,7 +81,7 @@ export function speakInput(c: Colonist, p: Player, heroSaid: string, r: Reply): 
   // The neighbours they may remark on, with the work of any now spoken of, and what they said of them before.
   const people: Neighbour[] = [...colonists.values()].filter((o) => o !== c && o.person && o.hp > 0 && (o.clan ?? 0) === (c.clan ?? 0))
     .map((o) => ({ name: o.person!.name, work: o.person!.child ? "child" : `${o.kind} ${BUILDING_NAMES[state.tiles[o.postY * state.WORLD_TILES_X + o.postX] as TileType] ?? ""}`.trim() }));
-  const spokenOf = namedIn(`${heroSaid} ${r.move === "other" ? "" : r.line}`, people).slice(0, 3);
+  const spokenOf = namedIn(`${heroSaid} ${r.line}`, people).slice(0, 3);
   for (const n of spokenOf) facts.push(`${n.name} lives in this village and ${n.work === "child" ? "is a child" : "works as " + n.work.replace(/ (.+)/, " at $1")}.`);
   const remarks = memoryOf(c)?.remarks ?? [];
   // Only remarks about neighbours who are still here: the dead and departed are not brought up as if they were.
@@ -214,6 +214,12 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   // Said before in this talk, near enough word for word.
   const toks = (t: string) => new Set(t.toLowerCase().match(/[a-z']+/g) ?? []), same = (a: string, b: string) => { const x = toks(a), y = toks(b); let n = 0; for (const w of x) if (y.has(w)) n++; return x.size >= 3 && n / Math.max(x.size, y.size) >= 0.7; };
   if (i.talk.some((x) => same(out, x.you))) return "repeat";
+  // The hero's own words said back ("asdfgh" -> "asdfgh").
+  if (words(out).length && words(out).every((w) => words(i.heroSaid).includes(w))) return "parrot";
+  // A stock phrase said again ("Mabel's been nipping at my heels again", four turns running): five words in a row.
+  const run = (t: string) => { const w = t.toLowerCase().match(/[a-z']+/g) ?? []; return new Set(w.slice(4).map((_, n) => w.slice(n, n + 5).join(" "))); };
+  const mine = run(out), allowed = run(i.substance ?? "");
+  if (i.talk.some((x) => [...run(x.you)].some((g) => mine.has(g) && !allowed.has(g)))) return "repeat";
   const s = i.substance;
   if (!s) return null;
   // A line that asks (for the hero's word) must still ask.
@@ -252,6 +258,7 @@ const RETRY: Record<string, string> = {
   filler: "Do not offer to tell more or say you were waiting. Just answer. Same facts only.",
   persona: "Leave out your food and pastimes; the hero did not ask. Same facts only.",
   contradicts: "That does not match what you said before. Keep to it. Same facts only.",
+  parrot: "Do not just repeat the hero's words. Answer as yourself.",
   echo: "Say that in your own words, as you would to a neighbour, and answer what the hero just said. Same facts only.",
 };
 // Free talk that made something up gets one more try: most first tries are good talk with one invented detail.

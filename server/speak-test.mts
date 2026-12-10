@@ -22,6 +22,7 @@ assert.equal(speakFault("Not yet, friend. I haven't thought that far ahead.", wa
 assert.equal(speakFault("That's none of your business.", { ...warm, tone: "cold" }), null);
 SPEAK_EXAMPLES.forEach((x, i) => assert.equal(speakFault(x.reply, ex[i]), null, x.reply));
 console.log("PASS the worked examples pass the check");
+assert.equal(speakFault("asdfgh", { ...base, heroSaid: "asdfgh" }), "parrot");
 assert.deepEqual(selfFacts("She was quick with words and kept bees.", { ...base, heroSaid: "What was your mother like?" }), ["My mother was quick with words and kept bees."]);
 
 const village = makeVillage(), edda = village.get("Edda")!;
