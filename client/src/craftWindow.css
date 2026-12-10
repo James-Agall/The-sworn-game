@@ -25,7 +25,7 @@
 .cw-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .cw-views { display: flex; gap: 4px; margin-bottom: 6px; }
 .cw-views button { background: #f4e3b9; border: 1px solid #9b794e; border-radius: 3px; padding: 4px 14px; }
-.cw-views button[aria-pressed="true"] { background: #6e5436; color: #fff1cf; }
+.cw-views button[aria-pressed="true"] { background: #6e5436; color: #fff1cf !important; }
 .cw-recipes { flex: 1; min-height: 0; display: flex; gap: 12px; }
 .cw-recipes[hidden], .cw-orders[hidden] { display: none; }
 .cw-left { flex: 1; min-width: 0; display: flex; flex-direction: column; }
