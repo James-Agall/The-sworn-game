@@ -461,7 +461,9 @@ await restartAndCheck(a, "(A0)");
     // pastures deliver meat, so the first meat batch is the cows', the sheep's or both.
     const farms = [
       { name: "Pasture", tile: T.Pasture, pos: P(1, 1), res: "meat", tiles: 4, perTile: [60, 50, 110] },
-      { name: "Orchard", tile: T.Orchard, pos: P(-1, -2), res: "fruit", tiles: 4, perTile: [45] },
+      // Q3 (2026-12-07): the Orchard tile is the Orchard Lodge. Its orchardist walks out from it to pick painted
+      // orchard zones (agri-extra covers that harvest); with no zone painted here it yields no fruit.
+      { name: "Orchard", tile: T.Orchard, pos: P(-1, -2), res: "fruit", tiles: 4, lodge: true },
       { name: "WoolFarm", tile: T.WoolFarm, pos: P(-2, 1), res: "wool", tiles: 4, perTile: [45] },
       // The Hemp Field has no farmhand since the farm-labour change (2026-11-06): a Barn's farmers tend it.
     ];
@@ -483,7 +485,7 @@ await restartAndCheck(a, "(A0)");
       await sleep(100);
       const fh = atPost(a, "farmhand", f.pos);
       const onPost = fh[0] && Math.floor(fh[0].x / TILE) === f.pos.x && Math.floor(fh[0].y / TILE) === f.pos.y;
-      result(rr.hit[0]?.tile === f.tile && fh.length === 1 && onPost,
+      result(rr.hit[0]?.tile === f.tile && fh.length === 1 && (onPost || f.lodge),
         `(a/b) ${f.name} placed -> ${fh.length} farmhand at its post, standing on post tile=${!!onPost}, state=${fh[0]?.state}`);
     }
     // Nothing lands early: the produce comes as one batch at the end of each 3-day tending cycle.
@@ -492,15 +494,17 @@ await restartAndCheck(a, "(A0)");
       `(a/b) no produce in the first seconds (slow farming: ${farms.map((f) => `${f.res}=${a.snap[f.res]}`).join(" ")})`);
     a.onSnap = null;
     const firstBatch = {};
-    const ff = await fastForwardUntil(a, (st) => farms.every((f) => st[f.res] >= 1), 20 * 2000, (st) => {
+    const tended = farms.filter((f) => !f.lodge);
+    const ff = await fastForwardUntil(a, (st) => tended.every((f) => st[f.res] >= 1), 20 * 2000, (st) => {
       for (const f of farms) if (firstBatch[f.res] === undefined && st[f.res] > 0) firstBatch[f.res] = st[f.res];
     });
     info(`(a/b) fast-forwarded ${ff.ran} ticks (${(ff.ran / 2000).toFixed(1)} days) to the first batches: ${JSON.stringify(firstBatch)}`);
-    for (const f of farms) {
+    result(a.snap.fruit === 0 && firstBatch.fruit === undefined, `(a/b) Orchard Lodge with no orchard zone: no fruit (fruit=${a.snap.fruit})`);
+    for (const f of tended) {
       const per = f.perTile ?? [90];
       result(per.some((n) => firstBatch[f.res] === n * f.tiles), `(a/b) ${f.name} -> ${f.res} first delivery 0 -> ${firstBatch[f.res]} in one batch (${per.join(" / ")} x ${f.tiles} footprint tile(s))`);
     }
-    result(ff.ok, `(a/b) all three farm resources produced: ${farms.map((f) => `${f.res}=${a.snap[f.res]}`).join(" ")}`);
+    result(ff.ok, `(a/b) both tended farm resources produced: ${tended.map((f) => `${f.res}=${a.snap[f.res]}`).join(" ")}`);
     // If that ended at night, skip to the next dawn; the farmhands then walk back from their shelter.
     if (a.snap.isNight) {
       await a.setPaused(true);
@@ -509,9 +513,11 @@ await restartAndCheck(a, "(A0)");
       await a.hook("fastForward", { ticks: cycle - (rs.cycleTick % cycle) + 1 });
       await a.setPaused(false);
     }
-    await waitFor(a, () => kinds(a, "farmhand").every((k) => k.state === "farming"), 15000);
-    const states = kinds(a, "farmhand").map((k) => k.state);
-    result(states.length === 3 && states.every((st) => st === "farming"), `(a/b) farmhand states: ${states.join(",")}`);
+    // The pasture farmhands tend their posts; the Lodge's orchardist (no orchard zone to pick) does not count here.
+    const lodgeHand = (k) => farms.some((f) => f.lodge && k.postX === f.pos.x && k.postY === f.pos.y);
+    await waitFor(a, () => kinds(a, "farmhand").filter((k) => !lodgeHand(k)).every((k) => k.state === "farming"), 15000);
+    const states = kinds(a, "farmhand").map((k) => `${k.state}${lodgeHand(k) ? " (lodge)" : ""}`);
+    result(states.length === 3 && kinds(a, "farmhand").filter((k) => !lodgeHand(k)).every((k) => k.state === "farming"), `(a/b) farmhand states: ${states.join(",")}`);
     result(a.snap.population === 4 && a.snap.populationCap === expectedCap(a),
       `(A) population ${a.snap.population}/${a.snap.populationCap} (expected 4 = 3 farmhands + the builder / ${expectedCap(a)}: farms beside houses add neighbourhood pairs)`);
 
