@@ -7,7 +7,7 @@
 // person 5 / 5 / 5 with no trait or passion, so the older suites keep today's numbers (and no extra dice are thrown).
 import {
   NPC_STATS, STAT_MAX, STAT_MID, refreshStats, complexSpeedFor, damageMultFor, flatStats, healthMultFor, jobFitText, jobSuitability, labourMultFor, makeCourageous,
-  nerveMultFor, personStatsView, rollPersonStats, sanitizeStats, swayMultFor, xpMultFor, type PassionId, type PersonStats, type PersonStatsView,
+  nerveMultFor, personStatsView, rollPersonStats, sanitizeStats, startValues, swayMultFor, xpMultFor, type PassionId, type PersonStats, type PersonStatsView,
   type StatValues,
 } from "@colony/shared/npcStats";
 import { PROGRESSION, type Profession, type Recipe } from "@colony/shared/progression";
@@ -20,7 +20,8 @@ import { sendTo } from "./saves.js";
 import { broadcastEvent } from "./net.js";
 import { clanById, withClan } from "./clans.js";
 import { heroInFight } from "./village.js";
-import { tileIndex } from "./tiles.js";
+import { isNightNow, tileIndex } from "./tiles.js";
+import { knockedOutFollowers } from "./followers.js";
 import { isSoldierKind } from "./units.js";
 import { professionOf } from "./progression.js";
 import { villagerJobProfession } from "./work.js";
@@ -30,7 +31,14 @@ export const statsConfig = { flat: process.env.COLONY_FLAT_STATS === "1" };
 // A new person's stats (parents: the stats a newborn takes after; unknown ones are left out).
 export function newPersonStats(parents: (StatValues | undefined)[] = []): PersonStats {
   if (statsConfig.flat) return flatStats();
-  return rollPersonStats(Math.random, parents.filter((s): s is StatValues => !!s));
+  // Children take after what their parents started with, not what practice added, so the town average does not climb.
+  const born = parents.filter((s): s is StatValues => !!s).map((s) => {
+    const st = s as Partial<PersonStats>;
+    if (!st.b) return s;
+    const [int, str, spi] = startValues({ b: st.b, t: st.t });
+    return { int, str, spi };
+  });
+  return rollPersonStats(Math.random, born);
 }
 
 // ---- the hero (PLAN: starts 5 / 5 / 5 with no traits, on top of its class stats; grows by practice like anyone) ----
@@ -105,7 +113,7 @@ export function updateStatPractice() {
       continue;
     }
     if (p!.village?.friendNear) practise(st, 2, PRACTICE.company, grew(2));
-    if (c.state === "idle" || isSoldierKind(c.kind)) continue;
+    if (c.state === "idle" || isSoldierKind(c.kind) || isNightNow()) continue; // no work practice at night (as worker XP)
     if (c.kind === "builder" || c.state === "building" || c.state === "repairing") {
       practise(st, 1, PRACTICE.work, grew(1));
       continue;
@@ -229,7 +237,7 @@ export function passionHappiness(clan: number): number {
 
 // After a load: saved stats are made safe; people from before stats are rolled once (the brave made Courageous).
 export function ensurePersonStats() {
-  for (const c of colonists.values()) {
+  for (const c of [...colonists.values(), ...knockedOutFollowers()]) { // the knocked-out are off the map
     const p = c.person;
     if (!p) continue;
     const st = sanitizeStats(p.stats);
