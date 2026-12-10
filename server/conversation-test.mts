@@ -4,7 +4,10 @@ import { state } from "./src/state.js";
 import { GAME_DAY_TICKS } from "./src/constants.js";
 import type { Player } from "./src/types.js";
 import { converse, resetThreads, settlePromise, understand } from "./src/conversation.js";
-import { revoiceFault } from "./src/llm/revoice.js";
+import { REVOICE_EXAMPLES, VOICE, revoiceFault } from "./src/llm/revoice.js";
+import { makePersona } from "./src/llm/persona.js";
+import { invents } from "./src/llm/converse.js";
+import { heroDid } from "./src/llm/facts.js";
 import { PROMISE_TICKS, SPREAD_TICKS, addTiding, endTiding, promisesDue, restoreTidings, tidingJournalEntries, tidingsKnownBy } from "./src/tidings.js";
 import { TALKS, makeVillage } from "./talk-multi-lib.mjs";
 
@@ -82,5 +85,47 @@ assert.ok(revoiceFault(src, "I am married to Bram. I saw Mabel steal two sheep t
 assert.ok(revoiceFault(src, "Lovely weather for it."));
 assert.ok(revoiceFault(src, "I am married to Bram. Wolves took two sheep to the north. Where are you from?"));
 assert.equal(revoiceFault("I fear the dark under the trees.", "I fear the gossipy dark under the trees.", "", "quick and gossipy"), "style");
+assert.equal(revoiceFault("I fear the dark under the trees.", "I do not fear the dark under the trees."), "negation");
+assert.equal(revoiceFault("Mabel and I do not get on.", "Mabel and I get on fine."), "negation");
+assert.equal(revoiceFault("It is good to see you. I have not forgotten: you lent me a hand.", "Good to see you! I haven't forgotten, I lent you a hand, you know."), "swapped");
+assert.equal(revoiceFault("It is good to see you. I have not forgotten: you lent me a hand.", "Good to see you! I haven't forgotten—lent you a hand, you know."), "swapped");
+assert.equal(revoiceFault("It is good to see you. I have not forgotten: you lent me a hand.", "It's good to see you, it is! And I haven't forgotten, you lent me a hand, you did."), null);
+assert.equal(revoiceFault("Mabel and I do not get on.", "Oh, well, Mabel and I don't get on, you see."), null);
+assert.equal(revoiceFault("Blackthorn Camp lies to the south of us. I only had it from others.", "Blackthorn Camp, south of us. Heard it from others."), "event");
+// Drift the first re-voicing let through (OLLAMA-VOICE-2026-12-08.md), and good lines from the same runs that must pass.
+const fear = "If you want the truth, I fear the dark under the trees.", campLine = "Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.";
+const wolves = "Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.";
+assert.equal(revoiceFault(fear, "If you want the truth, you should fear the dark under the trees, you know!"), "swapped");
+assert.equal(revoiceFault(campLine, "Blackthorn Camp, that bandit place, lies south of us. I only got it from others, but I fear the fields and beasts."), "changed");
+assert.equal(revoiceFault(wolves, "Well, wolves took two sheep from the north pasture last night, you see! We were lucky it wasn't the fields, bless us."), "dropped");
+for (const [src, out] of [
+  [fear, "Truth is, I fear the dark under the trees."],
+  [fear, "If you want the truth, I fear the dark under the trees, you know."],
+  [campLine, "Blackthorn Camp, a bandit camp, lies south of us. I only had it from others. Fear for the fields and beasts."],
+  [wolves, "Wolves took two sheep from north pasture last night. Saw it myself. Lucky it wasn't fields."],
+  ["I have no children. I am married to Bram.", "I've got no kids, but I'm married to Bram!"],
+  ["I remember: you lent me a hand. We spoke of the camp that threatens us.", "I do recall: you lent me a hand. We spoke of that camp that threatens us, you know."],
+  ["Not much, if I am honest. I keep out of the way.", "Not much, you see, if I'm honest – I keep out of the way."],
+  ["Mabel and I do not get on.", "Mabel and I, we don't get on at all, you see."],
+]) assert.equal(revoiceFault(src, out), null, out);
+// The worked examples the model is shown pass the check themselves, and every speech style has directions.
+for (const [, line, said] of REVOICE_EXAMPLES) assert.equal(revoiceFault(line, said), null, said);
+for (let i = 0; i < 300; i++) { const { speech } = makePersona("v" + i); assert.ok(VOICE[speech], speech); }
 console.log("PASS re-voiced lines are checked");
+
+// Free chat: made-up relatives and witnessed deeds are refused; denials and family from the facts are not.
+const k = { name: "Hew", role: "farmhand", persona: {} as never, facts: ["Your name is Hew.", "You have no family here.", "Mabel lives in this village and works as artisan at Bakery; you find them hard to like."], selfClaims: [], heroFacts: [], recent: [], askedBefore: [], memory: undefined };
+assert.ok(invents("Mabel's my sister-in-law, and she keeps the water clean.", k, "Who is Mabel?"));
+assert.ok(invents("My oldest son's in the church.", k, "Tell me about your family."));
+assert.ok(invents("I heard the wind howling near the north pasture last night.", k, "Who burned down the mill?"));
+assert.ok(invents("I saw her with the sheep.", k, "Is it true Mabel stole from you?"));
+assert.equal(invents("I have no family here, just the road.", k, "Tell me about your family."), false);
+assert.equal(invents("Stole? I have not heard of it, and I know nothing of any theft.", k, "Is it true Mabel stole from you?"), false);
+assert.equal(invents("Bram is my husband.", { ...k, facts: ["Your family: Bram is your spouse, Tom is your child."] }, "Who is Bram?"), true, "villagers have no recorded sex: husband cannot be checked");
+assert.equal(invents("I am married to Bram, and Tom is one of our kids.", { ...k, facts: ["Your family: Bram is your spouse, Tom is your child."] }, "Tell me about your family."), false);
+assert.equal(invents("I have no children, the gods never sent any.", k, "Have you any children?"), false);
+assert.equal(invents("Tom is my child.", { ...k, facts: ["Your family: Bram is your spouse, Tom is your child."] }, "Who is Tom?"), false);
+assert.equal(heroDid("you lent them a hand"), "the hero lent you a hand");
+assert.equal(heroDid("you kept your word to them"), "the hero kept their word to you");
+console.log("PASS free chat does not invent kin or deeds");
 console.log("ALL PASS");

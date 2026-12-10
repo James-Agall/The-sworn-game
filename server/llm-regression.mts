@@ -15,6 +15,8 @@ const ask=(c:LlmClient)=>c.json('talk','Speak only facts',{},schema,valid);
 try{
  const off=new LlmClient({url,mode:'off'});assert.equal(await ask(off),null);assert.equal(await off.ping(),null);assert.equal(await off.preload(),null);assert.equal(calls,0);
  const c=new LlmClient({url,mode:'talk',timeoutMs:100});assert.deepEqual(await ask(c),{line:'Good day.'});assert.equal(bodies[0].think,false);assert.equal(bodies[0].options.num_ctx,4096);assert.ok(bodies[0].format);assert.equal(bodies[0].keep_alive,'30m');
+ // chat(): the reply's text as it came, plain words or JSON for the caller; stop words and examples are sent through.
+ reply='Aye, a fine day.';bodies=[];assert.equal(await c.chat([{role:'system',content:'Reword'},{role:'user',content:'Line: Good day.'}],{stop:['\n']}),'Aye, a fine day.');assert.deepEqual(bodies[0].options.stop,['\n']);assert.equal(bodies[0].format,undefined);assert.equal(bodies[0].messages.length,2);reply='{"line":"Good day."}';
  delay=70;const slow=new LlmClient({url,mode:'talk',timeoutMs:15});assert.equal(await ask(slow),null);assert.equal(slow.stats().timedOut,1);await new Promise(r=>setTimeout(r,80));delay=0;
  reply='not json';const breaker=new LlmClient({url,mode:'talk',breakMs:30});for(let i=0;i<3;i++)assert.equal(await ask(breaker),null);const before=calls;assert.equal(await ask(breaker),null);assert.equal(calls,before);assert.equal(breaker.stats().invalid,3);await new Promise(r=>setTimeout(r,40));reply='{"line":"Good day."}';assert.ok(await ask(breaker));
  delay=45;peak=0;const queued=new LlmClient({url,mode:'talk',maxQueue:1,timeoutMs:500});const a=ask(queued),b=ask(queued),d=ask(queued);assert.equal(await b,null);assert.ok(await a);assert.ok(await d);assert.equal(peak,1);assert.equal(queued.stats().overflow,1);

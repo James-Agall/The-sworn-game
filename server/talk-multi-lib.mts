@@ -11,7 +11,7 @@ import { personaOf } from "./src/llm/persona.js";
 import { rememberTalk } from "./src/llm/facts.js";
 import { stanceLine } from "./src/llm/stance.js";
 import { converse, endThread, resetThreads } from "./src/conversation.js";
-import { revoice } from "./src/llm/revoice.js";
+import { revoiceDetail } from "./src/llm/revoice.js";
 import { SPREAD_TICKS, addTiding, restoreTidings } from "./src/tidings.js";
 import type { LlmClient } from "./src/llm/client.js";
 import type { TalkIntentId } from "@colony/shared/llmTalk";
@@ -65,9 +65,9 @@ export function makeVillage(): Map<string, Colonist> {
   return by;
 }
 
-const hero = { id: "hero", profileKey: "hero", x: 12 * 32, y: 20 * 32 } as unknown as Player;
+export const hero = { id: "hero", profileKey: "hero", x: 12 * 32, y: 20 * 32 } as unknown as Player;
 
-export interface Turn { who: string; hero: string; reply: string; source: "model" | "code" | "fallback" | "written"; firstMs?: number; facts: string[]; flags: string[] }
+export interface Turn { who: string; hero: string; reply: string; source: "model" | "code" | "fallback" | "written"; firstMs?: number; facts: string[]; flags: string[]; written?: string; model?: string; fault?: string }
 
 const FAMILY_WORDS: Record<string, string[]> = { spouse: ["husband", "wife", "spouse"], partner: ["partner"], child: ["child", "son", "daughter", "boy", "girl"], parent: ["mother", "father", "parent"], sibling: ["brother", "sister", "sibling"] };
 const ALL_FAMILY = Object.values(FAMILY_WORDS).flat();
@@ -107,12 +107,14 @@ export async function runTalk(talk: Talk, speaker: Colonist, client: LlmClient):
       turn(effect === "goodbye" ? "(conversation closes)" : stanceLine(effect, { opinion: m.opinion, trait: m.trait }), "code");
       continue;
     }
-    const r = converse(speaker, hero, heroSays), start = performance.now(), asked = client.stats().succeeded;
-    const reply = await revoice(speaker, heroSays, r.line, r.move, client, !!r.loreId);
-    const called = client.stats().succeeded > asked, ms = Math.round(performance.now() - start);
+    const r = converse(speaker, hero, heroSays), start = performance.now(), before = client.stats();
+    const d = await revoiceDetail(speaker, heroSays, r.line, r.move, client, !!r.loreId), reply = d.line;
+    const after = client.stats(), ms = Math.round(performance.now() - start);
+    // Why there was no answer: the client only says null, so read its counters.
+    const fault = d.fault === "no answer" ? (after.timedOut > before.timedOut ? "timed out" : after.invalid > before.invalid ? "invalid" : after.breaker > before.breaker ? "breaker" : "no answer") : d.fault;
     const earlier = out.filter((t) => t.source !== "code").map((t) => t.reply);
     const persona = personaOf(speaker.id, speaker.person) as unknown as Record<string, string>;
-    turn(reply, reply !== r.line ? "model" : called ? "fallback" : "written", { facts: [r.line], ...(called ? { firstMs: ms } : {}), flags: flagsFor(reply, heroSays, [r.line], persona, earlier) });
+    turn(reply, reply !== r.line ? "model" : d.asked ? "fallback" : "written", { facts: [r.line], written: r.line, ...(d.asked ? { firstMs: ms } : {}), ...(d.model ? { model: d.model } : {}), ...(fault ? { fault } : {}), flags: flagsFor(reply, heroSays, [r.line], persona, earlier) });
     rememberTalk(speaker, hero, r.move, heroSays, reply, {});
   }
   return out;
@@ -125,7 +127,8 @@ export function summarise(turns: Turn[]) {
     turns: turns.length, byCode: turns.filter((t) => t.source === "code").length, replies: said.length,
     revoicedByModel: said.filter((t) => t.source === "model").length, writtenLineUsed: said.filter((t) => t.source === "written").length,
     modelUnchangedOrRejected: said.filter((t) => t.source === "fallback").length,
-    familyMistakes: count("family"), strayPersona: count("persona"), repeats: count("repeat"), askedBack: count("asks"), claimsToCheck: count("claim"),
+    familyMistakes: count("family"), tagEndings: said.filter((t) => t.source === "model" && /,?\s*you (?:see|know)[.!]?$/i.test(t.reply)).length, strayPersona: count("persona"), repeats: count("repeat"), askedBack: count("asks"), claimsToCheck: count("claim"),
     medianReplyMs: times[times.length >> 1] ?? 0, slowestReplyMs: times[times.length - 1] ?? 0,
+    ...Object.fromEntries([...new Set(said.flatMap((t) => (t.fault ? [t.fault] : [])))].sort().map((f) => [`fault ${f}`, said.filter((t) => t.fault === f).length])),
   };
 }

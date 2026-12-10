@@ -1,0 +1,360 @@
+# qwen3:4b
+## v0
+- [plain and blunt, few words] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> Blackth: a bandit camp lies to the south of us. I only had it from others. I fear for the fields and the beasts.  _guard, 2197 ms_
+- [gentle and slow] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> Gentle and slow, Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.  _style, 2557 ms_
+- [warm and chatty, wanders off topic] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.  _unchanged, 1941 ms_
+- [gruff but kind underneath] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.  _unchanged, 1893 ms_
+- [dry and wry] I have no children. I am married to Bram.
+  -> I have no children. I am married to Bram.  _unchanged, 1159 ms_
+- [quick and gossipy] I have no children. I am married to Bram.
+  -> I have no children. I am married to Bram.  _unchanged, 1156 ms_
+- [nervous, apologises a lot] It is good to see you. I have not forgotten: you lent me a hand.
+  -> nervous, apologises a lot, It is good to see you. I have not forgotten: you lent me a hand.  _style, 1990 ms_
+- [solemn, speaks like a sermon] It is good to see you. I have not forgotten: you lent me a hand.
+  -> It is good to see you. I have not forgotten: you lent me a hand.  _unchanged, 1526 ms_
+- [proud, a little boastful] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> I remember: you lent me a hand. We spoke of the camp that threatens us.  _unchanged, 1535 ms_
+- [cheerful, jokes often] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> I remember: you lent me a hand. We spoke of the camp that threatens us.  _unchanged, 1490 ms_
+- [gentle and slow] I work at my craft. It keeps me fed.
+  -> I work at my craft. It keeps me fed.  _unchanged, 1181 ms_
+- [plain and blunt, few words] I work at my craft. It keeps me fed.
+  -> I work at my craft. It keeps me fed.  _unchanged, 1160 ms_
+- [gruff but kind underneath] If you want the truth, I fear the dark under the trees.
+  -> If you want the truth, I fear the dark under the trees.  _unchanged, 1310 ms_
+- [warm and chatty, wanders off topic] If you want the truth, I fear the dark under the trees.
+  -> If you want the truth, I fear the dark under the trees.  _unchanged, 1282 ms_
+- [quick and gossipy] Not much, if I am honest. I keep out of the way.
+  -> Not much, if I am honest. I keep out of the way.  _unchanged, 1374 ms_
+- [dry and wry] Not much, if I am honest. I keep out of the way.
+  -> dry and wry / What do you think of her? / Not much, if I am honest. I keep out of the way.  _style, 1996 ms_
+- [solemn, speaks like a sermon] Is that so? I am glad you told me.
+  -> Solemnly, with the tone of a sermon, I say, 'Is that so? I am glad you told me.'  _style, 2163 ms_
+- [nervous, apologises a lot] Is that so? I am glad you told me.
+  -> nervous, apologises a lot, I come from the coast myself. Is that so? I am glad you told me.  _style, 1972 ms_
+- [cheerful, jokes often] My family is my own business.
+  -> My family is my own business.  _unchanged, 966 ms_
+- [proud, a little boastful] My family is my own business.
+  -> My family is my own business.  _unchanged, 980 ms_
+- [plain and blunt, few words] Why would I tell you that?
+  -> Why would I tell you that?  _unchanged, 954 ms_
+- [gentle and slow] Why would I tell you that?
+  -> Why would I tell you that?  _unchanged, 1003 ms_
+- [warm and chatty, wanders off topic] That is between me and them.
+  -> That is between me and them.  _unchanged, 987 ms_
+- [gruff but kind underneath] That is between me and them.
+  -> That is between me and them.  _unchanged, 930 ms_
+- [dry and wry] There is not much more to tell.
+  -> There is not much more to tell.  _unchanged, 1070 ms_
+- [quick and gossipy] There is not much more to tell.
+  -> There's not much more to tell, but I do have a few things to say if you're interested.  _added, 1687 ms_
+- [nervous, apologises a lot] Mabel and I do not get on.
+  -> Mabel and I do not get on.  _unchanged, 1026 ms_
+- [solemn, speaks like a sermon] Mabel and I do not get on.
+  -> Mabel and I do not get on.  _unchanged, 1023 ms_
+
+qwen3:4b v0: used 0/28, unchanged 21, faults {"guard":1,"style":5,"unchanged":21,"added":1}, median 1310 ms, max 2557 ms
+
+## v1
+- [plain and blunt, few words] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> Blackthorn Camp, bandit camp, south of us. Got it from others. Fear fields and beasts.  _guard, 1904 ms_
+- [gentle and slow] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.  _unchanged, 2383 ms_
+- [warm and chatty, wanders off topic] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> Wolves took two sheep from north pasture last night. Saw it myself—lucky it wasn't the fields.  _OK, 1958 ms_
+- [gruff but kind underneath] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> Wolves took two sheep from north pasture last night. Saw it myself. Lucky it wasn't fields.  _OK, 1715 ms_
+- [dry and wry] I have no children. I am married to Bram.
+  -> No children. Married to Bram. Simple.  _guard, 1218 ms_
+- [quick and gossipy] I have no children. I am married to Bram.
+  -> I've got no kids—just married to Bram!  _OK, 1473 ms_
+- [nervous, apologises a lot] It is good to see you. I have not forgotten: you lent me a hand.
+  -> Oh... it's good to see you. I haven't forgotten: you lent me a hand.  _OK, 1713 ms_
+- [solemn, speaks like a sermon] It is good to see you. I have not forgotten: you lent me a hand.
+  -> It is good to see you. I have not forgotten: you lent me a hand.  _unchanged, 1620 ms_
+- [proud, a little boastful] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> I recall: you lent a hand. We spoke of the camp that threatens us.  _OK, 1540 ms_
+- [cheerful, jokes often] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> Oh! Remember when you lent me a hand? We talked about the camp that threatens us!  _question, 1539 ms_
+- [gentle and slow] I work at my craft. It keeps me fed.
+  -> I work at my craft, and it keeps me fed.  _OK, 1297 ms_
+- [plain and blunt, few words] I work at my craft. It keeps me fed.
+  -> Craft keeps me fed.  _OK, 952 ms_
+- [gruff but kind underneath] If you want the truth, I fear the dark under the trees.
+  -> Truth's in the dark under the trees, I fear.  _OK, 1295 ms_
+- [warm and chatty, wanders off topic] If you want the truth, I fear the dark under the trees.
+  -> If you want the truth, I fear the dark under the trees.  _unchanged, 1333 ms_
+- [quick and gossipy] Not much, if I am honest. I keep out of the way.
+  -> Not much, honest. I keep out of the way.  _OK, 1172 ms_
+- [dry and wry] Not much, if I am honest. I keep out of the way.
+  -> Not much, if I'm honest. I keep out of the way.  _OK, 1365 ms_
+- [solemn, speaks like a sermon] Is that so? I am glad you told me.
+  -> So be it? I am glad you told me.  _OK, 1358 ms_
+- [nervous, apologises a lot] Is that so? I am glad you told me.
+  -> Oh, I'm glad you told me. That's so?  _OK, 1306 ms_
+- [cheerful, jokes often] My family is my own business.
+  -> My family? That's all mine, you see!  _question, 1325 ms_
+- [proud, a little boastful] My family is my own business.
+  -> My family's my own business, no question.  _OK, 1336 ms_
+- [plain and blunt, few words] Why would I tell you that?
+  -> Why tell you that?  _OK, 1109 ms_
+- [gentle and slow] Why would I tell you that?
+  -> Why would I tell you that, dear?  _OK, 1405 ms_
+- [warm and chatty, wanders off topic] That is between me and them.
+  -> That's between me and them, neighbor.  _OK, 1113 ms_
+- [gruff but kind underneath] That is between me and them.
+  -> That's between me and 'em.  _OK, 1091 ms_
+- [dry and wry] There is not much more to tell.
+  -> There's not much more to say.  _OK, 1178 ms_
+- [quick and gossipy] There is not much more to tell.
+  -> Not much more to tell, I'm afraid.  _OK, 1354 ms_
+- [nervous, apologises a lot] Mabel and I do not get on.
+  -> Oh, Mabel and I... don't get on.  _OK, 1299 ms_
+- [solemn, speaks like a sermon] Mabel and I do not get on.
+  -> Mabel and I do not get on.  _unchanged, 1224 ms_
+
+qwen3:4b v1: used 20/28, unchanged 4, faults {"guard":2,"unchanged":4,"question":2}, median 1336 ms, max 2383 ms
+
+## v2
+- [plain and blunt, few words] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> Blackthorn Camp, a bandit camp, lies south of us. I got it from others. I fear the fields and beasts.  _OK, 2048 ms_
+- [gentle and slow] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> The Blackthorn Camp, a bandit's lair, sits south of us. I learned it from others. I worry for the fields and the beasts.  _OK, 2324 ms_
+- [warm and chatty, wanders off topic] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> Last night, the wolves took two sheep from the north pasture—just me and the fields were spared.  _OK, 1685 ms_
+- [gruff but kind underneath] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.  _unchanged, 1906 ms_
+- [dry and wry] I have no children. I am married to Bram.
+  -> I've got no kids. Bram's my husband.  _family, 1291 ms_
+- [quick and gossipy] I have no children. I am married to Bram.
+  -> Nay, I've no lads. Bram's my wedded one.  _lost, 1647 ms_
+- [nervous, apologises a lot] It is good to see you. I have not forgotten: you lent me a hand.
+  -> Oh, I did not forget— you helped me when I was in trouble.  _lost, 1446 ms_
+- [solemn, speaks like a sermon] It is good to see you. I have not forgotten: you lent me a hand.
+  -> It is good to see you. I have not forgotten: you lent me a hand.  _unchanged, 1503 ms_
+- [proud, a little boastful] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> I recall: you aided me. We discussed the camp that endangers us.  _lost, 1404 ms_
+- [cheerful, jokes often] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> I recall: you gave me a hand. We talked 'bout the camp that nips at us.  _lost, 1743 ms_
+- [gentle and slow] I work at my craft. It keeps me fed.
+  -> My craft feeds me, as it does my soul.  _lost, 1244 ms_
+- [plain and blunt, few words] I work at my craft. It keeps me fed.
+  -> My craft feeds me. I work at it.  _OK, 1138 ms_
+- [gruff but kind underneath] If you want the truth, I fear the dark under the trees.
+  -> Truth? I fear the dark beneath the trees.  _question, 1211 ms_
+- [warm and chatty, wanders off topic] If you want the truth, I fear the dark under the trees.
+  -> If you want the truth, I fear the dark under the trees.  _unchanged, 1290 ms_
+- [quick and gossipy] Not much, if I am honest. I keep out of the way.
+  -> Not much, honest. I stay clear of the crowd.  _lost, 1226 ms_
+- [dry and wry] Not much, if I am honest. I keep out of the way.
+  -> Not much, if I'm honest. I stay clear of the crowd.  _lost, 1346 ms_
+- [solemn, speaks like a sermon] Is that so? I am glad you told me.
+  -> So be it. I am pleased you have made this disclosure.  _OK, 1340 ms_
+- [nervous, apologises a lot] Is that so? I am glad you told me.
+  -> Oh, I'm glad you told me that.  _OK, 1207 ms_
+- [cheerful, jokes often] My family is my own business.
+  -> My kin's matters are all mine to handle.  _lost, 1173 ms_
+- [proud, a little boastful] My family is my own business.
+  -> This family's mine, no question.  _lost, 1106 ms_
+- [plain and blunt, few words] Why would I tell you that?
+  -> What would I say to you?  _OK, 1101 ms_
+- [gentle and slow] Why would I tell you that?
+  -> Why would I tell you that?  _unchanged, 1139 ms_
+- [warm and chatty, wanders off topic] That is between me and them.
+  -> That's just me and 'em.  _OK, 1020 ms_
+- [gruff but kind underneath] That is between me and them.
+  -> That's mine and theirs.  _OK, 951 ms_
+- [dry and wry] There is not much more to tell.
+  -> There's not much more to say.  _OK, 1087 ms_
+- [quick and gossipy] There is not much more to tell.
+  -> There's not much more to say.  _OK, 1173 ms_
+- [nervous, apologises a lot] Mabel and I do not get on.
+  -> Oh, Mabel and I... we don't see eye to eye.  _OK, 1332 ms_
+- [solemn, speaks like a sermon] Mabel and I do not get on.
+  -> Mabel and I are not of one mind.  _OK, 1141 ms_
+
+qwen3:4b v2: used 13/28, unchanged 4, faults {"unchanged":4,"family":1,"lost":9,"question":1}, median 1290 ms, max 2324 ms
+
+## v3
+- [plain and blunt, few words] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> Blackthorn Camp, a bandit camp, lies south of us. Got it from others. Fear the fields and beasts.  _guard, 1951 ms_
+- [gentle and slow] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> Blackthorn Camp, a bandit camp, lies south of us. I only got it from others. I fear the fields and the beasts.  _OK, 2094 ms_
+- [warm and chatty, wanders off topic] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it wasn't the fields.  _OK, 2043 ms_
+- [gruff but kind underneath] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.  _unchanged, 2042 ms_
+- [dry and wry] I have no children. I am married to Bram.
+  -> No children. Married to Bram. Dry as dust.  _style, 1294 ms_
+- [quick and gossipy] I have no children. I am married to Bram.
+  -> No kids. Married to Bram. Gotta keep it that way.  _guard, 1520 ms_
+- [nervous, apologises a lot] It is good to see you. I have not forgotten: you lent me a hand.
+  -> It's good to see you, truly. I have not forgotten: you lent me a hand.  _OK, 1666 ms_
+- [solemn, speaks like a sermon] It is good to see you. I have not forgotten: you lent me a hand.
+  -> It is good to see you. I have not forgotten: you lent me a hand.  _unchanged, 1674 ms_
+- [proud, a little boastful] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> I recall: you lent me a hand. We spoke of the camp that threatens us.  _OK, 1671 ms_
+- [cheerful, jokes often] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> Ah, yes! You lent me a hand, and we talked 'bout the camp that's threatenin' us!  _OK, 1983 ms_
+- [gentle and slow] I work at my craft. It keeps me fed.
+  -> I work at my craft, and it keeps me fed.  _OK, 1331 ms_
+- [plain and blunt, few words] I work at my craft. It keeps me fed.
+  -> I craft. It feeds me.  _lost, 1178 ms_
+- [gruff but kind underneath] If you want the truth, I fear the dark under the trees.
+  -> If you want the truth, I fear the dark under the trees.  _unchanged, 1659 ms_
+- [warm and chatty, wanders off topic] If you want the truth, I fear the dark under the trees.
+  -> If you want the truth, I fear the dark under the trees... well, that's what I'd say, but really, the moon's out tonight, so I'm not sure.  _added, 2733 ms_
+- [quick and gossipy] Not much, if I am honest. I keep out of the way.
+  -> Not much, honest. I keep out of the way.  _OK, 1499 ms_
+- [dry and wry] Not much, if I am honest. I keep out of the way.
+  -> Not much, honest. I keep out of the way.  _OK, 1593 ms_
+- [solemn, speaks like a sermon] Is that so? I am glad you told me.
+  -> So it is? Glad you spoke of it.  _OK, 1474 ms_
+- [nervous, apologises a lot] Is that so? I am glad you told me.
+  -> Oh, so that's it? I'm sorry, I'm glad you told me.  _OK, 2220 ms_
+- [cheerful, jokes often] My family is my own business.
+  -> My family? That's my own business, you see!  _question, 1646 ms_
+- [proud, a little boastful] My family is my own business.
+  -> My family? That's my own business, all right.  _question, 1629 ms_
+- [plain and blunt, few words] Why would I tell you that?
+  -> Why tell you that?  _OK, 1184 ms_
+- [gentle and slow] Why would I tell you that?
+  -> Why would I tell you that?  _unchanged, 1263 ms_
+- [warm and chatty, wanders off topic] That is between me and them.
+  -> Hmm, that's between me and them, you know? I've been thinking about it all week.  _question, 2198 ms_
+- [gruff but kind underneath] That is between me and them.
+  -> That's between me and them.  _OK, 1223 ms_
+- [dry and wry] There is not much more to tell.
+  -> There's not much more to say.  _OK, 1378 ms_
+- [quick and gossipy] There is not much more to tell.
+  -> Not much more to tell, eh?  _question, 1404 ms_
+- [nervous, apologises a lot] Mabel and I do not get on.
+  -> Mabel and I... we don't get on. I'm sorry.  _OK, 1887 ms_
+- [solemn, speaks like a sermon] Mabel and I do not get on.
+  -> Mabel and I do not get on.  _unchanged, 1445 ms_
+
+qwen3:4b v3: used 14/28, unchanged 5, faults {"guard":2,"unchanged":5,"style":1,"lost":1,"added":1,"question":4}, median 1646 ms, max 2733 ms
+# qwen3:4b
+## v4
+- [plain and blunt, few words] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> Blackthorn Camp, a bandit camp, lies south of us. I only had it from others. Fear for the fields and beasts.  _OK, 2346 ms_
+- [gentle and slow] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> Ah, Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.  _OK, 2472 ms_
+- [warm and chatty, wanders off topic] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it wasn't the fields.  _OK, 2035 ms_
+- [gruff but kind underneath] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> Wolves took two sheep from north pasture last night. Saw it myself. Lucky it wasn't fields.  _OK, 1664 ms_
+- [dry and wry] I have no children. I am married to Bram.
+  -> No children. Married to Bram.  _OK, 1062 ms_
+- [quick and gossipy] I have no children. I am married to Bram.
+  -> I have no children—married to Bram, you see.  _OK, 1386 ms_
+- [nervous, apologises a lot] It is good to see you. I have not forgotten: you lent me a hand.
+  -> Oh, it's good to see you. Sorry, I haven't forgotten: you lent me a hand.  _OK, 1749 ms_
+- [solemn, speaks like a sermon] It is good to see you. I have not forgotten: you lent me a hand.
+  -> It is good to see you. I have not forgotten: you lent me a hand.  _unchanged, 1606 ms_
+- [proud, a little boastful] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> I remember: you lent me a hand. We spoke of the camp that threatens us.  _unchanged, 1600 ms_
+- [cheerful, jokes often] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> I remember: you lent me a hand! We spoke of the camp that threatens us.  _OK, 1579 ms_
+- [gentle and slow] I work at my craft. It keeps me fed.
+  -> I work at my craft, it keeps me fed.  _OK, 1256 ms_
+- [plain and blunt, few words] I work at my craft. It keeps me fed.
+  -> I work my craft. Keeps me fed.  _OK, 1068 ms_
+- [gruff but kind underneath] If you want the truth, I fear the dark under the trees.
+  -> Truth is, I fear the dark under the trees.  _OK, 1264 ms_
+- [warm and chatty, wanders off topic] If you want the truth, I fear the dark under the trees.
+  -> Truth's, I fear the dark under the trees.  _OK, 1126 ms_
+- [quick and gossipy] Not much, if I am honest. I keep out of the way.
+  -> Honest? Not much. I keep out of the way.  _question, 1228 ms_
+- [dry and wry] Not much, if I am honest. I keep out of the way.
+  -> Not much, if I'm honest. I keep out of the way.  _OK, 1356 ms_
+- [solemn, speaks like a sermon] Is that so? I am glad you told me.
+  -> Is that so? I am glad you told me.  _unchanged, 1240 ms_
+- [nervous, apologises a lot] Is that so? I am glad you told me.
+  -> Oh, is that so? I'm glad you told me.  _OK, 1205 ms_
+- [cheerful, jokes often] My family is my own business.
+  -> My family's my own business, you see!  _OK, 1211 ms_
+- [proud, a little boastful] My family is my own business.
+  -> My family's my own business. No question.  _OK, 1259 ms_
+- [plain and blunt, few words] Why would I tell you that?
+  -> Why tell you that?  _OK, 1026 ms_
+- [gentle and slow] Why would I tell you that?
+  -> Why would I tell you that?  _unchanged, 1193 ms_
+- [warm and chatty, wanders off topic] That is between me and them.
+  -> That's between me and them, neighbor.  _OK, 1133 ms_
+- [gruff but kind underneath] That is between me and them.
+  -> That's between me and them.  _OK, 1078 ms_
+- [dry and wry] There is not much more to tell.
+  -> Not much more to say.  _OK, 1137 ms_
+- [quick and gossipy] There is not much more to tell.
+  -> There's not much more to tell.  _OK, 1258 ms_
+- [nervous, apologises a lot] Mabel and I do not get on.
+  -> Oh, Mabel and I do not get on.  _OK, 1256 ms_
+- [solemn, speaks like a sermon] Mabel and I do not get on.
+  -> Mabel and I do not get on.  _unchanged, 1181 ms_
+
+qwen3:4b v4: used 22/28, unchanged 5, faults {"unchanged":5,"question":1}, median 1256 ms, max 2472 ms
+
+## v5
+- [plain and blunt, few words] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> Okay, the user wants me to reword a villager's line to match a specific voice style. Let me break this down carefully.  _guard, 1591 ms_
+- [gentle and slow] Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+  -> Okay, the user wants me to reword a villager's speech in a medieval village context. They've given specific guidelines: keep every name, place, direction, number and fact unchanged, maintain the meaning, don't add new elements, don't turn statements into questions, and match the voice description.  _guard, 3287 ms_
+- [warm and chatty, wanders off topic] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> First, the user wants me to reword one line of a villager's speech to sound like that person. The voice is described as "Friendly and easy, a warm word or two, like talking to a neighbour." I need to change the wording and rhythm to fit this voice, but keep every name, place, direction, number, and fact the same. No new facts, people, family, places, events, or offers. Don't turn a statement into a question. Don't  _style, 5493 ms_
+- [gruff but kind underneath] Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+  -> First, I need to reword one line of a villager's speech to sound like that person. The voice is "Curt and rough, few words." That means it should be short, direct, no fluff. I have to keep the meaning the same: Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.  _guard, 4239 ms_
+- [dry and wry] I have no children. I am married to Bram.
+  -> Okay, the user wants me to reword a villager's line to match a specific voice. Let me check the pattern from previous examples.  _guard, 1854 ms_
+- [quick and gossipy] I have no children. I am married to Bram.
+  -> Okay, the user wants me to reword a villager's speech to fit a specific voice. Let me check the pattern from previous examples.  _guard, 1972 ms_
+- [nervous, apologises a lot] It is good to see you. I have not forgotten: you lent me a hand.
+  -> First, the user wants me to reword one line of a villager's speech to sound like that person. The voice is described as "Hesitant. May start with 'Oh' or 'Well,' or say sorry once." The line to reword is: "It is good to see you. I have not forgotten: you lent me a hand.  _guard, 3996 ms_
+- [solemn, speaks like a sermon] It is good to see you. I have not forgotten: you lent me a hand.
+  -> Okay, let me tackle this problem step by step. The user wants me to reword a villager's line to match a specific voice description while keeping all the original facts intact.  _guard, 2007 ms_
+- [proud, a little boastful] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> Okay, the user wants me to reword a villager's line to match a specific voice while keeping all the original facts intact. Let me look at the pattern from previous examples to understand what they need.  _guard, 2227 ms_
+- [cheerful, jokes often] I remember: you lent me a hand. We spoke of the camp that threatens us.
+  -> Okay, the user wants me to reword a villager's speech to match a specific voice. Let me check the requirements again. The voice is "Bright and light-hearted," and the line is: "I remember: you lent me a hand. We spoke of the camp that threatens us.  _guard, 3168 ms_
+- [gentle and slow] I work at my craft. It keeps me fed.
+  -> Okay, the user wants me to reword a villager's speech to match a specific voice. Let me check the pattern from previous examples.  _guard, 1863 ms_
+- [plain and blunt, few words] I work at my craft. It keeps me fed.
+  -> First, I need to reword one line of a villager's speech to sound like that person. The voice is described as "Short and flat. Drop soft words. No flourishes." That means the speech should be concise, direct, with soft words removed (like "the", "a", "is" if it's soft), and no fancy language.  _style, 3986 ms_
+- [gruff but kind underneath] If you want the truth, I fear the dark under the trees.
+  -> Okay, the user wants me to reword a villager's line to match a specific voice. Let me see what they need.  _guard, 1869 ms_
+- [warm and chatty, wanders off topic] If you want the truth, I fear the dark under the trees.
+  -> Okay, the user wants me to reword a villager's speech to match a specific voice. Let me look at the history first.  _guard, 1584 ms_
+- [quick and gossipy] Not much, if I am honest. I keep out of the way.
+  -> First, the user wants me to reword one line of a villager's speech to sound like that person. The voice is described as "Eager and quick, leaning in to share." So, I need to make the line sound eager and quick, like the person is leaning in to share something.  _style, 3223 ms_
+- [dry and wry] Not much, if I am honest. I keep out of the way.
+  -> Okay, the user wants me to reword a villager's speech to match a specific voice while keeping all the original facts and meaning. Let me analyze this carefully.  _guard, 1793 ms_
+- [solemn, speaks like a sermon] Is that so? I am glad you told me.
+  -> Okay, the user wants me to reword a villager's speech to match a specific voice. Let me check the requirements again. The voice here is "Grave and formal, old-fashioned words." The original line is "Is that so? I am glad you told me.  _guard, 3245 ms_
+- [nervous, apologises a lot] Is that so? I am glad you told me.
+  -> First, the user wants me to reword one line of a villager's speech to sound like that person. The voice description is: "Hesitant. May start with 'Oh' or 'Well,' or say sorry once." The line to reword is: "Is that so? I am glad you told me.  _guard, 3513 ms_
+- [cheerful, jokes often] My family is my own business.
+  -> Okay, the user wants me to reword a villager's line to match a specific voice. Let me check the pattern from previous examples.  _guard, 1851 ms_
+- [proud, a little boastful] My family is my own business.
+  -> Okay, the user wants me to reword a villager's line to match a specific voice. Let me check the pattern from previous examples.  _guard, 1993 ms_
+- [plain and blunt, few words] Why would I tell you that?
+  -> Okay, the user wants me to reword a villager's line to match a specific voice. Let me check the requirements again. The voice is "Short and flat. Drop soft words. No flourishes." The original line is "Why would I tell you that?  _style, 3687 ms_
+- [gentle and slow] Why would I tell you that?
+  -> Okay, the user wants me to reword a villager's speech line to match a specific voice. Let me check the requirements again. The voice here is "Soft and unhurried, kind words." The original line is "Why would I tell you that?  _guard, 3846 ms_
+- [warm and chatty, wanders off topic] That is between me and them.
+  -> Okay, the user wants me to reword a villager's line to match a specific voice description. Let me break this down carefully.  _guard, 1600 ms_
+- [gruff but kind underneath] That is between me and them.
+  -> Okay, the user wants me to reword a villager's line to match a specific voice. Let me check the pattern from previous examples.  _guard, 1782 ms_
+- [dry and wry] There is not much more to tell.
+  -> Okay, the user wants me to reword a villager's line to match a specific voice style. Let me check the requirements again. The voice here is "Understated and a little ironic." The original line is "There is not much more to tell.  _guard, 3738 ms_
+- [quick and gossipy] There is not much more to tell.
+  -> Okay, the user wants me to reword a villager's line to fit a specific voice. Let me check the requirements again. The voice here is "Eager and quick, leaning in to share." The original line is "There is not much more to tell.  _style, 3918 ms_
+- [nervous, apologises a lot] Mabel and I do not get on.
+  -> First, the user wants me to reword one line of a villager's speech to sound like that person. The voice is described as "Hesitant. May start with 'Oh' or 'Well,' or say sorry once." The line is: "Mabel and I do not get on.  _guard, 3527 ms_
+- [solemn, speaks like a sermon] Mabel and I do not get on.
+  -> Okay, the user wants me to reword a villager's speech line to match a specific voice. Let me check the requirements again.  _guard, 2008 ms_
+
+qwen3:4b v5: used 0/28, unchanged 0, faults {"guard":23,"style":5}, median 3168 ms, max 5493 ms
