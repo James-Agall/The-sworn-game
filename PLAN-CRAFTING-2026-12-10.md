@@ -1,0 +1,52 @@
+# Crafting rework (agreed with James, 2026-12-10)
+
+Reference: Stonehearth "Carpenter Crafting Orders" window. Keep the game's own parchment style, not Stonehearth's.
+
+## Step 1: militia gear, farm crews, stone axe
+- Tier 1 militia take whatever is in stock: weapon only, armour only, both or neither (today both are required, else
+  unarmed). Cancel / death / disband return exactly what was taken. Higher levels and other soldiers still need the full set.
+- Each barn keeps a small full-time crew (start: 1 farmer per barn, named constant). At planting and harvest, free
+  villagers are called in automatically to growing zones. Building carries on during harvest: 1-2 free villagers stay on
+  building sites when there are any. Respect work priorities a player set to off.
+- A farmer with nothing to do walks home (their house; else the barn) and waits there, returning when work appears.
+- Stone axe: still knappable by hand, and also a Mason's Yard recipe so villagers can make it.
+
+## Step 2: crafting window and shared orders
+- The Craft button (Shift+C) opens one window with a tab per crafter (every workshop type with recipes), grouped Craft /
+  Metal / Food. Unbuilt workshops: greyed, saying what building them needs. Clicking a workshop in the world opens its tab.
+- Left: search box and an item icon grid grouped by category (greyed = cannot make yet). Right: card with description,
+  ingredients have / need, the trade tool needed, Make N and Keep N buttons. Bottom: workshop and level requirement.
+  Views: Recipes and Orders (reorder, cancel, progress, why stuck). Show crafter count and level per tab. Game keeps running.
+- Orders are ONE list per trade, shared by all workshops of that type; carry existing per-building orders over.
+- Crafters keep auto-crafting; player orders take priority. An order blocked on materials does not stop other work.
+
+## Step 3: four gear tiers, carpenter weapons, tailor armour
+| Tier | Material | Made by | Damage dealt | Damage taken |
+|---|---|---|---|---|
+| 1 | wooden spear / leather (from hides) | Carpenter / Tailor | +10% | -10% |
+| 2 | bronze | Blacksmith (anvil 1) | +20% | -15% |
+| 3 | iron | Blacksmith (anvil 2) | +40% | -30% |
+| 4 | steel (best forge) | Blacksmith (anvil 3) | +70% | -45% |
+Metal gear keeps today's strength and today's forge requirement. Troop levels still need the same METALS as today
+(militia level 1: any tier 1 or 2; level 2: iron; level 3: steel). Convert stored and worn gear in existing saves
+(old 1 -> 2, 2 -> 3, 3 -> 4). First weapons deliberately no longer need Kiln -> Bloomery -> Blacksmith; nothing else
+about that chain changes. `scripts/progression-audit.mts` must stay green.
+
+## Step 4: furniture upgrades houses
+- Carpenters make bed, table, chair, chest, shelf. Upgrading consumes them and they appear inside the house.
+- House -> level 2: 2 beds, 1 table, 2 chairs, 10 wood, 10 rock. Level 2 -> 3: 1 bed, 1 chest, 1 shelf, 40 wood,
+  20 rock, 2 clothes. Missing pieces are listed with a button that orders them from the carpenters.
+- Already-upgraded houses stay as they are.
+
+## Step 5: craft at the blocks
+- The hero crafts only by going inside a workshop and using its crafting block (the window then offers "Make it myself").
+  Every workshop type with recipes needs a usable block. Exception: the stone axe by hand anywhere.
+- Rule: a solo hero must still be able to make every recipe.
+
+## Rules
+One branch per work stream; explicit paths when staging; no push; never touch ports 8080/5173, ~/colony2d-live or
+~/sworn-saves. Tests: `npm test -- <name>` from the repo root, `npm run smoke`, tsc in server/ and client/.
+Ask James before updating the live game.
+
+## Status
+(append per step)
