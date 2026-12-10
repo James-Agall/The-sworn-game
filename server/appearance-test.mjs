@@ -35,10 +35,11 @@ try{
  hs=await a.act({type:'setHeroAppearance',appearance});assert.deepEqual(hs.profile.appearance,appearance);
  await until(()=>b.snap.players.find(p=>p.id===a.welcome.id)?.visual?.appearance.name===appearance.name,'remote appearance');
  console.log('PASS validated fields, defaults and multiplayer appearance');
- await a.hook('setEquipment',{armour:[10,10,10],weapon:[10,10,10]});
- const take=async(slot,tier,extra={})=>{hs=await a.act({type:'takeFromArmoury',slot,tier,...extra});return hs.profile.inventory.at(-1);};
+ await a.hook('setEquipment',{armour:[0,10,10,10],weapon:[0,10,10,10]});
+ // Four gear tiers (2026-12-10): pack item tier t (bronze / iron / steel) comes from armoury stock tier t + 1.
+ const take=async(slot,tier,extra={})=>{hs=await a.act({type:'takeFromArmoury',slot,tier:tier+1,...extra});return hs.profile.inventory.at(-1);};
  const helm=await take('armour',1,{armourPart:'head'}),body=await take('armour',2,{armourPart:'chest'}),shield=await take('armour',3,{armourPart:'offhand'});
- assert.deepEqual((await a.hook('equipState')).equipment.armour,[9,9,9]);assert.equal(helm.kind,'helm');assert.equal(shield.kind,'shield');
+ assert.deepEqual((await a.hook('equipState')).equipment.armour,[0,9,9,9]);assert.equal(helm.kind,'helm');assert.equal(shield.kind,'shield');
  const bow=await take('weapon',1,{weaponKind:'bow'}),axe=await take('weapon',2,{weaponKind:'axe'});
  await a.act({type:'equipItem',itemId:helm.id,slot:'head'});await a.act({type:'equipItem',itemId:body.id,slot:'chest'});
  hs=await a.act({type:'equipItem',itemId:shield.id,slot:'offhand'});const before=JSON.stringify(hs.profile);

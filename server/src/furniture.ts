@@ -29,7 +29,7 @@ export function furnitureView(p:Player,map:InteriorMap,own:boolean,excluded:{x:n
  return map.props.filter(q=>FURNITURE[q.prop]&&!excluded.some(o=>o.x===q.x&&o.y===q.y)).map(q=>{const d=FURNITURE[q.prop]!,s=objects.get(key(p,q));
   // Mining rework: a mineral / rock node of your own Mine or Quarry (mines.ts): its ore, worked out or not.
   const node=d.action==='mine'?mineNodeLive(p,q.x,q.y,q.prop):undefined;if(node)return{...q,label:node.label,action:d.action,prompt:node.prompt,empty:node.empty,...(node.ore?{ore:node.ore}:{})};
-  const empty=d.action==='equipment'?(own?withClan(clanOf(p),()=>state.equipment[q.prop==='weaponRack'?'weapon':'armour'].every(n=>n<=0)):count(s,q.prop)<=0):s?.itemTaken===true;return{...q,label:d.label,action:d.action,prompt:empty?'Examine empty storage':d.prompt,empty,off:!!s?.off,cleared:!!s?.cleared};});
+  const empty=d.action==='equipment'?(own?withClan(clanOf(p),()=>state.equipment[q.prop==='weaponRack'?'weapon':'armour'].slice(1).every(n=>n<=0)):count(s,q.prop)<=0):s?.itemTaken===true;return{...q,label:d.label,action:d.action,prompt:empty?'Examine empty storage':d.prompt,empty,off:!!s?.off,cleared:!!s?.cleared};});
 }
 export function useFurniture(p:Player,q:InteriorMap['props'][number],ctx:FurnitureContext,op='',arg=''){
  const I=p.interior,d=FURNITURE[q.prop];if(!I||p.dead||!d)return false;
@@ -53,7 +53,7 @@ export function useFurniture(p:Player,q:InteriorMap['props'][number],ctx:Furnitu
   if(op==='take'){
    if(!safe()){toast(p,'Drive the nearby enemies away before taking equipment.');return true;}
    const parts=arg.split(':'),kind=parts[0],chosenTier=Number(parts[1]);
-   if(!['sword','spear','axe','bow','head','chest','offhand'].includes(kind)||!Number.isInteger(chosenTier)||chosenTier<1||chosenTier>3||weapon!==['sword','spear','axe','bow'].includes(kind))return true;
+   if(!['sword','spear','axe','bow','head','chest','offhand'].includes(kind)||!Number.isInteger(chosenTier)||chosenTier<(ctx.own?2:1)||chosenTier>(ctx.own?4:3)||weapon!==['sword','spear','axe','bow'].includes(kind))return true;
    if(heroProfileOf(p).inventory.length>=40){toast(p,'Your equipment inventory is full. The equipment stays here.');return true;}
    if(ctx.own){withClan(clanOf(p),()=>handleTakeFromArmoury(p,slot,chosenTier,undefined,weapon?kind:undefined,weapon?undefined:kind));ctx.refresh();}
    else{
@@ -67,8 +67,9 @@ export function useFurniture(p:Player,q:InteriorMap['props'][number],ctx:Furnitu
     s.remaining=count(s,q.prop)-1;save();toast(p,`${paid?'Bought':'Collected'} ${item.name}. Added to your inventory.`);
    }
   }
-  const left=ctx.own?withClan(clanOf(p),()=>state.equipment[slot].reduce((a,b)=>a+b,0)):count(s,q.prop),rows:ChoiceRt[]=[];
-  for(const t of ctx.own?[1,2,3]:[tier])for(const part of weapon?['sword','spear','axe','bow']:['chest','head','offhand']){
+  // Own stand: armoury stock tiers 2-4 (tier-1 wood / leather stays for the soldiers); a found stand: its item tier 1-3.
+  const left=ctx.own?withClan(clanOf(p),()=>state.equipment[slot].slice(1).reduce((a,b)=>a+b,0)):count(s,q.prop),rows:ChoiceRt[]=[];
+  for(const t of ctx.own?[2,3,4]:[tier])for(const part of weapon?['sword','spear','axe','bow']:['chest','head','offhand']){
    const name=part==='chest'?'body armour':part==='head'?'helmet':part==='offhand'?'shield':part;
    rows.push(choice(`${ctx.own?'Withdraw':ctx.hostile?'Take':'Buy'} tier ${t} ${name}${!ctx.own&&!ctx.hostile?` (${price} gold)`:''}`,'take',`${part}:${t}`,left<=0?'Empty':ctx.own&&withClan(clanOf(p),()=>state.equipment[slot][t-1])<=0?'None in your armoury':undefined));
   }

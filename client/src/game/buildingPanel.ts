@@ -835,15 +835,16 @@ export function createBuildingPanel(game: BuildingPanelContext) {
       const t = info.train;
       const name = t.kind.replace(/[A-Z]/g, (ch) => " " + ch.toLowerCase());
       bpTrainBtn.disabled = t.reason !== "";
-      // Basic militia need no gear: each takes the T1 weapon and / or armour in stock (no weapon = unarmed, weaker).
+      // Basic militia need no gear: each takes a T2 or T1 weapon and / or armour in stock (no weapon = unarmed, weaker).
       const t1 = [t.hasWeapon ? "weapon" : "", t.hasArmour ? "armour" : ""].filter(Boolean).join(" + ");
-      const gear = t.gearOptional ? (t1 ? `takes T1 ${t1}` : "unarmed: no gear in stock") : `T${t.level} weapon + armour`;
+      const tier = t.gearTier ?? t.level;
+      const gear = t.gearOptional ? (t1 ? `takes T1-T2 ${t1}` : "unarmed: no gear in stock") : `T${tier} weapon + armour`;
       bpTrainBtn.textContent = `Train ${name} (${gear}, ${t.days} day${t.days === 1 ? "" : "s"})`;
       bpTrainBtn.title =
         t.reason ||
         (t.gearOptional
-          ? "Takes one free adult civilian. Basic militia train without gear; they take a T1 weapon and / or T1 armour if in stock (without a weapon they hit softer, without armour they take more damage)"
-          : `Takes one free adult civilian and a T${t.level} weapon + armour`);
+          ? "Takes one free adult civilian. Basic militia train without gear; they take a T2 (bronze) or T1 (wooden spear / leather) weapon and / or armour if in stock, best first (without a weapon they hit softer, without armour they take more damage)"
+          : `Takes one free adult civilian and a T${tier} weapon + armour`);
       // Batch training: x5 / x10 / Max queue several at once (each a free adult + gear up front); Cancel sends the
       // last-queued trainee home with a refund.
       const max = t.max ?? (t.reason ? 0 : 1);

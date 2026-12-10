@@ -7,7 +7,7 @@ import { fillHeroPack, setHeroSkills } from "./herolife.js";
 import { randomUUID } from "node:crypto";
 import {
   type ColonistKind, type HeroClass, HERO_CLASSES, HungerMark, type MobKind, type Stance, TILE_SIZE, TileType,
-  type WildlifeKind, WILDLIFE_KINDS, TICK_RATE,
+  type WildlifeKind, WILDLIFE_KINDS, TICK_RATE, EQUIP_TIERS,
 } from "@colony/shared/protocol";
 import type { Colonist, Mob, Player, RaidFactionId, RaidGroup, SiteState, SiteTemplateId, TileCoord } from "./types.js";
 import {
@@ -59,8 +59,8 @@ export const TEST_CLAN_NAME = "Test clan";
 export function topUpCreative() {
   for (const c of clans) {
     for (const k of Object.keys(c.stock) as (keyof Clan["stock"])[]) c.stock[k] = CREATIVE_STOCK;
-    c.equipment.armour = [CREATIVE_EQUIPMENT, CREATIVE_EQUIPMENT, CREATIVE_EQUIPMENT];
-    c.equipment.weapon = [CREATIVE_EQUIPMENT, CREATIVE_EQUIPMENT, CREATIVE_EQUIPMENT];
+    c.equipment.armour = new Array(EQUIP_TIERS).fill(CREATIVE_EQUIPMENT);
+    c.equipment.weapon = new Array(EQUIP_TIERS).fill(CREATIVE_EQUIPMENT);
   }
 }
 
@@ -82,7 +82,7 @@ export function spawnSoldierAt(
   Object.assign(c, { x, y, rallyTileX: tile.x, rallyTileY: tile.y, rallyX: x, rallyY: y });
   if (clanId) Object.assign(c, { clan: clanId, settlementId: settlementKeyNear(tile.x, tile.y, clanId) });
   if (typeof opts.stance === "string" && STANCES.includes(opts.stance as Stance)) c.stance = opts.stance as Stance;
-  const gear = Math.max(0, Math.min(3, Math.round(Number(opts.gear) || 0)));
+  const gear = Math.max(0, Math.min(EQUIP_TIERS, Math.round(Number(opts.gear) || 0)));
   if (gear > 0 && kind !== "hero") {
     c.armourTier = gear;
     c.weaponTier = gear;

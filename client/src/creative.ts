@@ -196,7 +196,7 @@ export function setupCreative(deps: CreativeDeps) {
     const p = page("Yours");
     const kind = select(OWN_KINDS);
     const level = select(["1", "2", "3"], (o) => `Level ${o}`);
-    const gear = select(["0", "1", "2", "3"], (o) => `Gear T${o}`);
+    const gear = select(["0", "1", "2", "3", "4"], (o) => `Gear T${o}`);
     const stance = select(["normal", "defensive", "aggressive"]);
     const form = select(["line", "block", "column", "none"]);
     const countRow = row("Count");
@@ -238,7 +238,7 @@ export function setupCreative(deps: CreativeDeps) {
     group.addEventListener("change", () => {
       kind.replaceChildren(...groups[group.value].map((o) => el("option", o, { value: o })));
     });
-    const gear = select(["0", "1", "2", "3"], (o) => `Gear T${o}`);
+    const gear = select(["0", "1", "2", "3", "4"], (o) => `Gear T${o}`);
     const level = select(["1", "2", "3"], (o) => `Level ${o}`);
     const mode = select(["dummy", "aggressive"], (o) => (o === "dummy" ? "Dummy (stands still)" : "Aggressive (fights back)"));
     const form = select(["line", "block", "column", "none"]);

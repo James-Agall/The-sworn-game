@@ -155,20 +155,23 @@ try {
   await send({ type: "unequipItem", slot: "weapon" });
   result(near(stats().damageMult, 1) && hs.profile.equipment.weapon === null, `unequip weapon: damage x${stats().damageMult}`);
 
-  // ---- T: take from armoury ----
-  await c.hookCall("setEquipment", { armour: [0, 0, 2], weapon: [1, 0, 0] });
+  // ---- T: take from armoury (four gear tiers 2026-12-10: stock tier 4 steel -> a tier-3 pack item; tier 1 refused) ----
+  await c.hookCall("setEquipment", { armour: [0, 0, 0, 2], weapon: [1, 1, 0, 0] });
   const invBefore = hs.profile.inventory.length;
-  await send({ type: "takeFromArmoury", slot: "armour", tier: 3 });
+  await send({ type: "takeFromArmoury", slot: "armour", tier: 4 });
   let eq = (await c.hookCall("equipState")).equipment;
   const plate = hs.profile.inventory.find((i) => i.tier === 3 && i.slot === "chest");
-  result(eq.armour[2] === 1 && hs.profile.inventory.length === invBefore + 1 && plate?.stats.damageTakenPct === -45,
+  result(eq.armour[3] === 1 && hs.profile.inventory.length === invBefore + 1 && plate?.stats.damageTakenPct === -45,
     `take T3 armour: stock ${JSON.stringify(eq.armour)}, pack +1 "${plate?.name}" ${JSON.stringify(plate?.stats)}`);
-  await send({ type: "takeFromArmoury", slot: "weapon", tier: 2 });
+  await send({ type: "takeFromArmoury", slot: "weapon", tier: 3 });
   eq = (await c.hookCall("equipState")).equipment;
-  result(hs.profile.inventory.length === invBefore + 1 && eq.weapon[0] === 1, `take T2 weapon refused (none in stock)`);
+  result(hs.profile.inventory.length === invBefore + 1 && eq.weapon[1] === 1, `take T3 weapon refused (none in stock)`);
   await send({ type: "takeFromArmoury", slot: "weapon", tier: 1 });
+  eq = (await c.hookCall("equipState")).equipment;
+  result(hs.profile.inventory.length === invBefore + 1 && eq.weapon[0] === 1, `take T1 (wooden spear) refused: it stays for the soldiers`);
+  await send({ type: "takeFromArmoury", slot: "weapon", tier: 2 });
   const sword = hs.profile.inventory.find((i) => i.tier === 1 && i.slot === "weapon");
-  result(sword?.stats.damagePct === 20, `take T1 weapon: "${sword?.name}" ${JSON.stringify(sword?.stats)}`);
+  result(sword?.stats.damagePct === 20, `take T2 (bronze) weapon: "${sword?.name}" ${JSON.stringify(sword?.stats)}`);
   await send({ type: "equipItem", itemId: plate.id, slot: "chest" });
   await send({ type: "equipItem", itemId: hide.id, slot: "chest" });
   result(hs.profile.equipment.chest?.id === hide.id && hs.profile.inventory.some((i) => i.id === plate.id), `equipping onto an occupied slot swaps the old item back to the pack`);

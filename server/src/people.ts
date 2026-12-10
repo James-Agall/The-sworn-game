@@ -1,7 +1,7 @@
 // people.ts: Village life (docs/colony2d/PLAN-village-life.md). Phase 2: homes, children, aging, immigrants and
 // rescued prisoners; phase 3: training soldiers at unit buildings from a free villager + tier-matched gear.
 // The person model itself (Colonist.person, free villagers, staffPost / vacancies) lives in colonists.ts.
-import { TICK_RATE, TileType, type ColonistKind } from "@colony/shared/protocol";
+import { TICK_RATE, TileType, type ColonistKind, type EquipSlot } from "@colony/shared/protocol";
 import type { HeirCandidateSnapshot } from "@colony/shared/protocol";
 import type { Colonist, HearthState, Player, TownCenter, Training } from "./types.js";
 import {
@@ -9,7 +9,7 @@ import {
   IMMIGRANTS_PER_WEEK, IMMIGRATION_MIN_HAPPINESS, KEEP_POPULATION_PER_LEVEL, PRISONERS_PER_CAMP, REFUGEE_OVERFLOW,
   PRISONER_DISTANCE_MAX_BONUS, PRISONER_DISTANCE_STEP_TILES,
   TOWN_CENTER_BASE_POPULATION, TOWN_CENTER_LEVEL_POPULATION_BONUS, TRAIN_BATCH_MAX, TRAIN_DAYS_BY_LEVEL, TRAIN_SLOTS_PER_LEVEL, VILLAGE_LEVY_COOLDOWN_TICKS,
-  VILLAGE_LEVY_TICKS,
+  VILLAGE_LEVY_TICKS, MILITIA_BASIC_GEAR_TIERS, TROOP_LEVEL_GEAR_TIER,
 } from "./constants.js";
 import { chargeRuns, colonists, hearths, players, respawnQueue, sites, state } from "./state.js";
 import { getBuildingLevel, inBounds, isNightNow, ownerAt, resourceKey, tileIndex, tileToPixelCenter } from "./tiles.js";
@@ -299,15 +299,17 @@ function traineesAt(tx: number, ty: number): number {
 export interface TrainInfo {
   kind: ColonistKind;
   level: number;
+  // The gear tier this level needs (TROOP_LEVEL_GEAR_TIER: bronze 2 / iron 3 / steel 4).
+  gearTier: number;
   troops: number;
   training: number;
   cap: number;
   days: number;
   reason: string;
-  // Basic militia (level 1): gear is optional; geared = a T1 weapon + armour are in stock and will be taken.
+  // Basic militia (level 1): gear is optional; geared = a T2 or T1 weapon + armour are in stock and will be taken.
   gearOptional: boolean;
   geared: boolean;
-  // Basic militia take each piece on its own: a T1 weapon / T1 armour in stock now.
+  // Basic militia take each piece on its own: a T2 / T1 weapon / armour in stock now.
   hasWeapon: boolean;
   hasArmour: boolean;
   // Batch training: places training at once, trainees waiting for one, how many one "Max" click would queue, and
@@ -323,6 +325,20 @@ function traineesListAt(tx: number, ty: number): Colonist[] {
   return Array.from(colonists.values()).filter((c) => c.training && c.training.tx === tx && c.training.ty === ty);
 }
 
+// Gear tiers 2026-12-10: the tiers a trainee may take, best first. Basic militia take tier 2 or 1 (bronze, else a
+// wooden spear / leather), every other troop level exactly TROOP_LEVEL_GEAR_TIER (bronze / iron / steel, as before).
+function trainGearTiers(level: number, basicMilitia: boolean): number[] {
+  return basicMilitia ? MILITIA_BASIC_GEAR_TIERS : [TROOP_LEVEL_GEAR_TIER[level - 1]];
+}
+function trainGearInStock(slot: EquipSlot, tiers: number[]): number {
+  return tiers.reduce((n, t) => n + (state.equipment[slot][t - 1] ?? 0), 0);
+}
+// Takes the best of `tiers` in stock (its tier; 0 = none).
+function takeTrainGear(slot: EquipSlot, tiers: number[]): number {
+  for (const t of tiers) if ((state.equipment[slot][t - 1] ?? 0) >= 1) { state.equipment[slot][t - 1]--; return t; }
+  return 0;
+}
+
 // What "Train unit" at the unit building (tx, ty) would do for the active clan, and why it can't ("" = it can).
 export function trainInfo(tx: number, ty: number): TrainInfo | null {
   if (!inBounds(tx, ty)) return null;
@@ -331,14 +347,18 @@ export function trainInfo(tx: number, ty: number): TrainInfo | null {
   const level = Math.min(Math.max(slots.level, 1), 3);
   const troops = troopsAtPost(tx, ty, slots.kind);
   const training = traineesAt(tx, ty);
-  const hasGear = state.equipment.weapon[level - 1] >= 1 && state.equipment.armour[level - 1] >= 1;
   const gearOptional = slots.kind === "militia";
+  const gearTier = TROOP_LEVEL_GEAR_TIER[level - 1];
+  const tiers = trainGearTiers(level, gearOptional);
+  const weapons = trainGearInStock("weapon", tiers);
+  const armour = trainGearInStock("armour", tiers);
+  const hasGear = weapons >= 1 && armour >= 1;
   const list = traineesListAt(tx, ty);
-  const gearSets = Math.min(state.equipment.weapon[level - 1], state.equipment.armour[level - 1]);
+  const gearSets = Math.min(weapons, armour);
   const room = Math.max(0, slots.cap - troops - training);
   const info: TrainInfo = {
-    kind: slots.kind, level, troops, training, cap: slots.cap, days: TRAIN_DAYS_BY_LEVEL[level - 1], reason: "", gearOptional, geared: hasGear,
-    hasWeapon: state.equipment.weapon[level - 1] >= 1, hasArmour: state.equipment.armour[level - 1] >= 1,
+    kind: slots.kind, level, gearTier, troops, training, cap: slots.cap, days: TRAIN_DAYS_BY_LEVEL[level - 1], reason: "", gearOptional, geared: hasGear,
+    hasWeapon: weapons >= 1, hasArmour: armour >= 1,
     slots: TRAIN_SLOTS_PER_LEVEL * level,
     waiting: list.filter((c) => c.training!.waiting).length,
     max: state.creative ? Math.min(room, TRAIN_BATCH_MAX) : Math.min(room, freeFighterCount(state.clan.id), gearOptional ? TRAIN_BATCH_MAX : gearSets, TRAIN_BATCH_MAX),
@@ -350,14 +370,16 @@ export function trainInfo(tx: number, ty: number): TrainInfo | null {
   else if (state.creative) info.reason = "";
   // Modular building phase 4: only villagers with fighting on (Work tab) train.
   else if (!freeFighterFor(state.clan.id, tx, ty)) info.reason = freeVillagerFor(state.clan.id, tx, ty) ? "No free villager with Fighting on (Work tab)" : "No free villager";
-  else if (!gearOptional && !hasGear) info.reason = `Needs a T${level} weapon and T${level} armour (forge them at a Blacksmith)`;
+  else if (!gearOptional && !hasGear) info.reason = `Needs a T${gearTier} weapon and T${gearTier} armour (forge them at a Blacksmith)`;
   return info;
 }
 
-// The gear a trainee took from the stock (tiers, 0 = none). Older saves have no tiers: `unarmed` = neither, else both.
+// The gear a trainee took from the stock (tiers, 0 = none). Older saves have no tiers: `unarmed` = neither, else both
+// of the level's tier.
 function trainingGear(t: Training): { weapon: number; armour: number } {
   if (t.weaponTier !== undefined || t.armourTier !== undefined) return { weapon: t.weaponTier ?? 0, armour: t.armourTier ?? 0 };
-  return t.unarmed ? { weapon: 0, armour: 0 } : { weapon: t.level, armour: t.level };
+  const tier = TROOP_LEVEL_GEAR_TIER[Math.min(Math.max(t.level, 1), 3) - 1];
+  return t.unarmed ? { weapon: 0, armour: 0 } : { weapon: tier, armour: tier };
 }
 
 // `gear`: a basic militiaman wears exactly what he took (no weapon = unarmed); without it a soldier gets the full set.
@@ -368,8 +390,8 @@ function finishTraining(c: Colonist | null, tx: number, ty: number, kind: Coloni
     else unit.unarmed = true;
     if (gear.armour) unit.armourTier = gear.armour;
   } else if (EQUIPPED.has(kind) || kind === "militia") {
-    unit.armourTier = level;
-    unit.weaponTier = level;
+    unit.armourTier = TROOP_LEVEL_GEAR_TIER[Math.min(Math.max(level, 1), 3) - 1];
+    unit.weaponTier = unit.armourTier;
   }
   if (c) {
     transplantPerson(c, unit);
@@ -406,9 +428,10 @@ export function handleTrainUnit(player: Player, tx: unknown, ty: unknown, count?
     }
     if (want > info.max) {
       const free = freeFighterCount(state.clan.id);
-      const gear = Math.min(state.equipment.weapon[info.level - 1], state.equipment.armour[info.level - 1]);
+      const tiers = trainGearTiers(info.level, !!info.gearOptional);
+      const gear = Math.min(trainGearInStock("weapon", tiers), trainGearInStock("armour", tiers));
       const room = info.cap - info.troops - info.training;
-      sendEvent(player, "build", `Cannot train ${want}: room for ${room}, ${free} free adult${free === 1 ? "" : "s"}${info.gearOptional ? "" : `, ${gear} T${info.level} gear set${gear === 1 ? "" : "s"}`} (Max trains ${info.max})`);
+      sendEvent(player, "build", `Cannot train ${want}: room for ${room}, ${free} free adult${free === 1 ? "" : "s"}${info.gearOptional ? "" : `, ${gear} T${info.gearTier} gear set${gear === 1 ? "" : "s"}`} (Max trains ${info.max})`);
       return;
     }
     // Creative mode: instant, free, no villager needed.
@@ -425,16 +448,14 @@ export function handleTrainUnit(player: Player, tx: unknown, ty: unknown, count?
       const v = freeFighterFor(state.clan.id, tx, ty);
       if (!v) break;
       releaseVillagerForPost(v);
-      // Basic militia take whatever T1 gear the stock has (weapon only, armour only, both or neither); other soldiers
-      // take the full set (trainInfo refuses them without it).
-      const lv = info.level - 1;
-      const both = state.equipment.weapon[lv] >= 1 && state.equipment.armour[lv] >= 1;
-      const weaponTier = (info.gearOptional ? state.equipment.weapon[lv] >= 1 : both) ? info.level : 0;
-      const armourTier = (info.gearOptional ? state.equipment.armour[lv] >= 1 : both) ? info.level : 0;
-      if (weaponTier) state.equipment.weapon[lv]--;
-      else noWeaponN++;
-      if (armourTier) state.equipment.armour[lv]--;
-      else noArmourN++;
+      // Basic militia take whatever T2 / T1 gear the stock has, best first (weapon only, armour only, both or neither);
+      // other soldiers take the full set of their level's tier (trainInfo refuses them without it).
+      const tiers = trainGearTiers(info.level, !!info.gearOptional);
+      const both = trainGearInStock("weapon", tiers) >= 1 && trainGearInStock("armour", tiers) >= 1;
+      const weaponTier = info.gearOptional || both ? takeTrainGear("weapon", tiers) : 0;
+      const armourTier = info.gearOptional || both ? takeTrainGear("armour", tiers) : 0;
+      if (!weaponTier) noWeaponN++;
+      if (!armourTier) noArmourN++;
       const unarmed = !weaponTier && !armourTier;
       const waiting = active >= info.slots;
       if (!waiting) active++;

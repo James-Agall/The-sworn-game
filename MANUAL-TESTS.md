@@ -13,6 +13,16 @@ code) or `npm run dev`. Open http://localhost:5173. Detailed step-by-step checkl
   two builders stay on building sites. A farmer with nothing to do walks home.
 - Mason's Yard: a villager can make a stone axe; you can still knap one by hand.
 
+## Four gear tiers (2026-12-10, branch gear-tiers-2026-12, not in the live game until you approve an update)
+- Load an older save: the armoury line now reads T1-T4, with your old bronze / iron / steel counts under T2 / T3 / T4 and
+  0 under T1. Select a knight: his tiers went up by one (T1 bronze is now T2). Save, load again: nothing moves.
+- Shift+C, Carpenter's Shop: "Carve a wooden spear" under Weapons and armour (a lettered chip, no icon yet). Tailor Shop:
+  "Sew leather armour" (3 hides). Make 1 of each: they show up in the armoury as T1.
+- Hunt a deer (or let a Hunter's Hut work) to get hides for the leather.
+- Train basic militia with bronze and wooden spears in stock: the first takes bronze, the next a spear.
+- A level-1 Blacksmith now says "Forges tier 2"; level 2 tier 3, level 3 tier 4. Costs are as before.
+- Armoury stand at home: you can withdraw tiers 2-4 only (spears and leather stay for the soldiers).
+
 ## Hotbar: weapons and spells (2026-11-27)
 The hotbar (bottom of the screen in adventure view) now has two rows. Top row: your WEAPONS, a divider, then your
 SPELLS. Bottom row: the nine TOOLS (1-9) with the Energy meter under it.

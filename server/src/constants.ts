@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import {
   HungerMark, TICK_RATE, type Stance, TILE_SIZE, type MobKind, type HeroClass, type SiegeKind, type ColonistKind,
   type EquipSlot, type BossTier, type Difficulty, TileType, WildlifeState, type RegimentClass, type ArmyOrderKind,
-  type CombatRole, type ItemSlotKind, type ItemStats, type SpellId, FIGHT_WINDOW_SECONDS,
+  type CombatRole, type ItemSlotKind, type ItemStats, type SpellId, FIGHT_WINDOW_SECONDS, EQUIP_TIERS as SHARED_EQUIP_TIERS,
 } from "@colony/shared/protocol";
 import {
   BARN_FIELD_SHARES_BY_LEVEL, BARN_FULLTIME_FARMERS, BARN_FIELD_RADIUS_TILES, BLACKSMITH_TOOLS_STOCK_CAP as SHARED_BLACKSMITH_TOOLS_STOCK_CAP, BUILD_COSTS, FIELDS_PER_FARMER,
@@ -318,22 +318,30 @@ export const SIEGE_WORKSHOP_COST = { ...BUILD_COSTS[TileType.SiegeWorkshop] };
 // Siege mobs pay this much more gold.
 export const SIEGE_GOLD_MULT = 2;
 // ---- Armour & weapons (ROADMAP "Armour & weapons — landed 2026-10-28") ----
-// A colony-wide stock of armour and weapons by tier 1..3 (index tier - 1). Each EQUIPPED_KINDS unit takes
+// A colony-wide stock of armour and weapons by tier 1..EQUIP_TIERS (index tier - 1). Each EQUIPPED_KINDS unit takes
 // the highest tier in stock of each slot (independently) when it spawns; with none it spawns unequipped
 // (tier 0). Weapons scale damage dealt, armour damage taken; max HP is unchanged by either.
-export const EQUIP_TIERS = 3;
+// Four gear tiers (2026-12-10): 1 wooden spear / leather (Carpenter / Tailor), 2 bronze, 3 iron, 4 steel (Blacksmith
+// anvil 1 / 2 / 3). Bronze, iron and steel keep the strength of the old tiers 1-3.
+export const EQUIP_TIERS = SHARED_EQUIP_TIERS;
 export const EQUIPPED_KINDS: ColonistKind[] = ["knight", "spearman", "pikeman", "cavalry"];
-// Indexed by tier 0..3 (0 = unequipped).
-export const WEAPON_DAMAGE_MULT = [1, 1.2, 1.4, 1.7];
-export const ARMOUR_DAMAGE_TAKEN_MULT = [1, 0.85, 0.7, 0.55];
+// Indexed by tier 0..4 (0 = unequipped).
+export const WEAPON_DAMAGE_MULT = [1, 1.1, 1.2, 1.4, 1.7];
+export const ARMOUR_DAMAGE_TAKEN_MULT = [1, 0.9, 0.85, 0.7, 0.55];
+// The gear tier a troop level needs (index level - 1): the same metals as before the four tiers, bronze / iron /
+// steel. Basic militia (level 1) also take tier 1 (MILITIA_BASIC_GEAR_TIERS, best first).
+export const TROOP_LEVEL_GEAR_TIER = [2, 3, 4];
+export const MILITIA_BASIC_GEAR_TIERS = [2, 1];
 // Basic militia trained with no gear (Colonist.unarmed) hit this much softer (fists and clubs).
 export const UNARMED_MILITIA_DAMAGE_MULT = 0.6;
-// Blacksmith forging: the tier forged = the Blacksmith's level. Indexed by tier - 1. Tier-1 armour is bronze
-// (shared/src/industry.ts BRONZE_ARMOUR_FORGE_BRONZE); its iron cost here applies only under COLONY_UNLOCK_ALL.
-export const FORGE_ARMOUR_IRON = [3, 5, 8];
-export const FORGE_WEAPON_IRON = [2, 4, 6];
+// Blacksmith forging: the tier forged = the Blacksmith's level + 1 (BLACKSMITH_GEAR_TIER_OFFSET). Indexed by tier - 1
+// (tier 1 is not forged: 0). Tier-2 armour is bronze (shared/src/industry.ts BRONZE_ARMOUR_FORGE_BRONZE); its iron cost
+// here applies only under COLONY_UNLOCK_ALL.
+export const BLACKSMITH_GEAR_TIER_OFFSET = 1;
+export const FORGE_ARMOUR_IRON = [0, 3, 5, 8];
+export const FORGE_WEAPON_IRON = [0, 2, 4, 6];
 export const FORGE_WEAPON_WOOD = 1;
-// Armour above tier 1 also takes (tier - 1) tools, or that much wood when the stock has too few tools.
+// Armour above tier 2 also takes (tier - 2) tools, or that much wood when the stock has too few tools.
 export const FORGE_TICKS: Record<EquipSlot, number> = { armour: 15 * TICK_RATE, weapon: 10 * TICK_RATE };
 // 5 -> 20 on 2026-10-30 (the queue line in the info panel summarises it per slot / tier).
 export const FORGE_QUEUE_CAP = 20;
@@ -354,13 +362,15 @@ export const FORGE_AUTO_CHECK_TICKS = TICK_RATE;
 export const GEAR_PICKUP_INTERVAL_TICKS = 3 * TICK_RATE;
 export const GEAR_PICKUP_PRIORITY: ColonistKind[] = ["knight", "cavalry", "pikeman", "spearman"];
 // Drops: an armoured enemy (EQUIP_ARMOURED_KINDS, any boss / mini-boss elite, any Hunger-marked mob) killed
-// by the colony's side drops one tier-1 piece (armour / weapon 50/50) with EQUIP_DROP_CHANCE; bosses and
+// by the colony's side drops one bronze (tier-2) piece (armour / weapon 50/50) with EQUIP_DROP_CHANCE; bosses and
 // marked mobs always drop one.
 export const EQUIP_ARMOURED_KINDS: MobKind[] = ["armoredOrc", "banditElite"];
 export const EQUIP_DROP_CHANCE = 0.35;
-// Camp / boss loot: pieces of a random tier 1..3, weighted EQUIP_LOOT_TIER_WEIGHTS.
-export const EQUIP_LOOT_TIER_WEIGHTS = [0.5, 0.35, 0.15];
-// Extra tiered pieces for the Ogre Warlord / a mini-boss elite (on top of their guaranteed tier-1 drop).
+// Camp / boss loot: pieces of a random tier 1..4 (index tier - 1), weighted EQUIP_LOOT_TIER_WEIGHTS: bronze / iron /
+// steel as before the four tiers, never wood / leather.
+export const EQUIP_DROP_TIER = 2;
+export const EQUIP_LOOT_TIER_WEIGHTS = [0, 0.5, 0.35, 0.15];
+// Extra tiered pieces for the Ogre Warlord / a mini-boss elite (on top of their guaranteed bronze drop).
 export const BOSS_EQUIP_LOOT: Record<BossTier, number> = { warlord: 4, elite: 2 };
 export const EQUIP_TOAST_THROTTLE_TICKS = 60 * TICK_RATE;
 export const EQUIP_SLOT_LABEL: Record<EquipSlot, string> = { armour: "armour", weapon: "weapon" };
@@ -2113,15 +2123,16 @@ export const HERO_MIN_SPEED_MULT = 0.5;
 export const RELIC_HEARTH_CHANCE = 0.15;
 export const RELIC_ELITE_MOB_CHANCE = 0.08;
 // Plain tiered pieces pulled from the colony stock: same strength as the soldiers' tier multipliers
-// (WEAPON_DAMAGE_MULT x1.2 / 1.4 / 1.7 = +20 / 40 / 70%; ARMOUR_DAMAGE_TAKEN_MULT x0.85 / 0.7 / 0.55).
+// (WEAPON_DAMAGE_MULT x1.2 / 1.4 / 1.7 = +20 / 40 / 70%; ARMOUR_DAMAGE_TAKEN_MULT x0.85 / 0.7 / 0.55). `t` is the
+// pack item's tier 1-3 (bronze / iron / steel) = armoury stock tier t + 1 (the hero takes no tier-1 wood / leather).
 export const PLAIN_GEAR: Record<EquipSlot, { slot: ItemSlotKind; kind: string; names: string[]; stats: (tier: number) => ItemStats }> = {
   weapon: {
     slot: "weapon", kind: "sword", names: ["Iron Arming Sword", "Steel Arming Sword", "Tempered Steel Arming Sword"],
-    stats: (t) => ({ damagePct: Math.round((WEAPON_DAMAGE_MULT[t] - 1) * 100) }),
+    stats: (t) => ({ damagePct: Math.round((WEAPON_DAMAGE_MULT[t + 1] - 1) * 100) }),
   },
   armour: {
     slot: "chest", kind: "cuirass", names: ["Bronze Cuirass", "Steel Breastplate", "Tempered Steel Breastplate"],
-    stats: (t) => ({ damageTakenPct: Math.round((ARMOUR_DAMAGE_TAKEN_MULT[t] - 1) * 100) }),
+    stats: (t) => ({ damageTakenPct: Math.round((ARMOUR_DAMAGE_TAKEN_MULT[t + 1] - 1) * 100) }),
   },
 };
 // The Sworn Relics: unique named pieces, at most one of each per profile (owned or equipped).

@@ -26,6 +26,9 @@ export type ItemId =
   | "coal" | "copperOre" | "tinOre" | "bones" | "gems" | "mineLamps" | "mineVent" | "minePump"
   // Winter (phase 4, shared/src/winter.ts): the Tailor's garments, worn by people (wardrobes) against the cold.
   | "tunic" | "coat" | "boots"
+  // Gear tiers 2026-12-10: tier-1 soldier gear. Not kept as items: making one adds it to the armoury stock
+  // (state.equipment tier 1), and its count is that stock (server/src/progression.ts GEAR_ITEMS).
+  | "woodenSpear" | "leatherArmour"
   // Agriculture extras (phase 5, shared/src/agri.ts): preserved foods and their inputs, the iron plow, hops and ale.
   | "salt" | "smokedMeat" | "saltedMeat" | "rennet" | "cheese" | "ironPlow" | "hops" | "hopSeeds" | "ale"
   // Industry extras (phase 6, shared/src/industry.ts): bronze and the tools the Bloomery casts from it (tier-1 weapons
@@ -117,10 +120,10 @@ export interface Recipe {
   category?: RecipeCategory;
 }
 
-export type RecipeCategory = "tools" | "gear" | "materials" | "goods" | "furniture" | "clothing" | "food" | "seeds";
+export type RecipeCategory = "arms" | "tools" | "gear" | "materials" | "goods" | "furniture" | "clothing" | "food" | "seeds";
 // Grid order and headings in the crafting window.
 export const RECIPE_CATEGORY_LABEL: Record<RecipeCategory, string> = {
-  tools: "Tools", gear: "Workshop gear", materials: "Materials", goods: "Goods", furniture: "Furniture", clothing: "Clothing", food: "Food", seeds: "Seeds",
+  arms: "Weapons and armour", tools: "Tools", gear: "Workshop gear", materials: "Materials", goods: "Goods", furniture: "Furniture", clothing: "Clothing", food: "Food", seeds: "Seeds",
 };
 
 // One step of a Progression panel chain: a building type or an item.
@@ -227,6 +230,8 @@ export const PROGRESSION = {
     tunic: { label: "Wool tunic", desc: "Sewn at the Tailor Shop. Warmth 1: with boots, dressed for winter. People take one from the stores themselves.", group: "tool" },
     coat: { label: "Winter coat", desc: "Sewn at the Tailor Shop. Warmth 2: dressed for winter on its own. Outdoors in winter without warm clothes: x0.6 work, slower, slowly hurt.", group: "tool" },
     boots: { label: "Boots", desc: "Hide boots from the Tailor Shop. Warmth 1: with a tunic, dressed for winter. Better grades wear out slower.", group: "tool" },
+    woodenSpear: { label: "Wooden spear", desc: "Carved by the Carpenter: a tier-1 weapon (+10% damage) for the armoury. Basic militia and soldiers take it.", group: "tool" },
+    leatherArmour: { label: "Leather armour", desc: "Sewn from hides at the Tailor Shop: tier-1 armour (-10% damage taken) for the armoury.", group: "tool" },
     salt: { label: "Salt", desc: "Boiled from brine at the Salt Works. The Smokehouse cures meat with it (salted meat keeps).", group: "material" },
     smokedMeat: { label: "Smoked meat", desc: "Smoked at the Smokehouse: keeps (no spoilage), safe to eat. Eaten after the fresh food runs out.", group: "food" },
     saltedMeat: { label: "Salted meat", desc: "Cured with salt at the Smokehouse: keeps (no spoilage), safe to eat. The winter reserve.", group: "food" },
@@ -350,6 +355,10 @@ export const PROGRESSION = {
     { id: "coat", label: "Sew a winter coat", output: "coat", amount: 1, stock: { clothes: 2, wool: 2 }, station: TileType.TailorShop, seconds: 45, cap: 20, seasonsOnly: true },
     { id: "boots", label: "Sew boots", output: "boots", amount: 1, items: { hide: 2 }, station: TileType.TailorShop, seconds: 30, cap: 20, seasonsOnly: true },
     { id: "tunic", label: "Sew a wool tunic", output: "tunic", amount: 1, stock: { clothes: 1, wool: 1 }, station: TileType.TailorShop, seconds: 30, cap: 20, seasonsOnly: true },
+    // Gear tiers 2026-12-10: tier-1 weapons and armour without the Kiln -> Bloomery -> Blacksmith chain. The output goes
+    // into the armoury stock (tier 1); the cap counts that stock. After the station's other work in order (bellows first).
+    { id: "woodenSpear", label: "Carve a wooden spear", output: "woodenSpear", amount: 1, stock: { wood: 3 }, needs: { stoneAxe: 1 }, station: TileType.CarpentersShop, seconds: 30, cap: 8 },
+    { id: "leatherArmour", label: "Sew leather armour", output: "leatherArmour", amount: 1, items: { hide: 3 }, station: TileType.TailorShop, seconds: 40, cap: 6 },
     // Agriculture extras (shared/src/agri.ts). The Salt Works boils brine with wood; the Smokehouse cures meat with salt
     // when there is some, else smokes it; the Dairy prepares rennet from hides, then sets milk into cheese.
     { id: "salt", label: "Boil salt", output: "salt", amount: 2, stock: { wood: 1 }, station: TileType.SaltWorks, seconds: 30, cap: 40 },
@@ -593,9 +602,10 @@ export const PROGRESSION_BUILDING_LABEL: Partial<Record<TileType, string>> = {
   [TileType.LeadMine]: "Lead Mine",
 };
 
-// Smith training (plan §2): a level-1 smith makes tools only; forging tier-1/2 gear needs level 2, tier 3 level 3.
+// Smith training (plan §2): a level-1 smith makes tools only; forging bronze / iron gear (tier 2 / 3) needs level 2,
+// steel (tier 4) level 3.
 export function smithLevelForGearTier(tier: number): number {
-  return Math.max(2, tier);
+  return Math.max(2, tier - 1);
 }
 
 export interface ProgressContext {
@@ -665,7 +675,7 @@ export const TRADE_TOOLS:Partial<Record<TileType,Partial<Record<ItemId,number>>>
 for(const r of PROGRESSION.recipes)if(r.station!=="hand")r.needs={...TRADE_TOOLS[r.station],...r.needs};
 // Recipe categories that differ from the output's item group (tool -> tools, material -> materials, food -> food).
 const RECIPE_CATEGORY_BY_OUTPUT: Partial<Record<ItemId, RecipeCategory>> = {
-  tunic: "clothing", coat: "clothing", boots: "clothing",
+  tunic: "clothing", coat: "clothing", boots: "clothing", woodenSpear: "arms", leatherArmour: "arms",
   wheatSeeds: "seeds", hempSeeds: "seeds", hopSeeds: "seeds",
   timberProps: "gear", bellows: "gear", anvil: "gear", smithTools: "gear", millstone: "gear", clayOven: "gear", crucible: "gear",
   mineLamps: "gear", mineVent: "gear", minePump: "gear", brewingVat: "gear", smokingRacks: "gear",

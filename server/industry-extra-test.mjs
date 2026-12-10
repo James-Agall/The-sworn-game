@@ -176,7 +176,8 @@ result(ind.tools.hero === 1 && ind.tools.miner === 1, `no bronze tools: ${JSON.s
 await setExact("bronzeTools", 1);
 await demolish(FO.x, FO.y);
 
-// 5. tier-1 gear IS bronze: soldiers muster unarmed with an empty armoury, then take the tier-1 (bronze) weapon and
+// 5. bronze gear is tier 2 (tier 1 since the four gear tiers 2026-12-10 is wood / leather): soldiers muster unarmed
+// with an empty armoury, then take the tier-2 (bronze) weapon and
 // cuirass from the armoury stock. No monsters about (the knights would go hunting them).
 for (const m of c.snap.mobs ?? []) send({ type: "testHook", op: "damageMob", mobId: m.id, amount: 100000 });
 await ff(5);
@@ -186,13 +187,13 @@ const knightId = (await hook("spawnSoldier", { kind: "knight", x: SP.x * TILE + 
 const knight2 = (await hook("spawnSoldier", { kind: "knight", x: (SP.x + 2) * TILE + 16, y: SP.y * TILE + 16, stance: "defensive" })).id;
 ind = await industry({ unit: knightId });
 result(ind.unit?.weapon === 1 && ind.unit.armour === 1 && ind.unit.bronzeWeapon === undefined, `a knight musters with an empty armoury: ${JSON.stringify(ind.unit)}`);
-await hook("setEquipment", { armour: [2, 0, 0], weapon: [2, 0, 0] });
-await runUntil(async () => (await hook("equipState")).equipment.weapon[0] === 0, 6, 20 * 3);
+await hook("setEquipment", { armour: [0, 2, 0, 0], weapon: [0, 2, 0, 0] });
+await runUntil(async () => (await hook("equipState")).equipment.weapon[1] === 0, 6, 20 * 3);
 const eq = await hook("equipState");
 const k1 = eq.units.find((u) => u.id === knightId);
 ind = await industry({ unit: knight2 });
-result(k1?.armourTier === 1 && k1.weaponTier === 1 && ind.unit?.weaponTier === 1 && ind.unit.weapon === 1.2 && ind.unit.armour === 0.85,
-  `idle knights take the tier-1 (bronze) weapon and cuirass from the armoury stock: ${JSON.stringify(k1)}, ${JSON.stringify(ind.unit)}`);
+result(k1?.armourTier === 2 && k1.weaponTier === 2 && ind.unit?.weaponTier === 2 && ind.unit.weapon === 1.2 && ind.unit.armour === 0.85,
+  `idle knights take the tier-2 (bronze) weapon and cuirass from the armoury stock: ${JSON.stringify(k1)}, ${JSON.stringify(ind.unit)}`);
 
 // 6. the old deposit mines are no longer buildable (a Mine digs limestone, gold and lead ore by level)
 const LQ = { x: B.x + 4, y: B.y + 4 };
@@ -304,17 +305,17 @@ result(/2 bronze/.test(wOpt?.cost ?? "") && !/iron/.test(wOpt?.cost ?? "") && wO
 await setExact("bronze", 4);
 const ironW = (await stock()).iron;
 wOpt = (await info(BS.x, BS.y)).forge?.options.find((o) => o.slot === "weapon");
-result(/Bronze Weapon T1 \(T2 with Fine steel\)/.test(wOpt?.label ?? ""), `forge label: ${wOpt?.label} (${wOpt?.reason || "ok"})`);
+result(/Bronze Weapon T2 \(T3 with Fine steel\)/.test(wOpt?.label ?? ""), `forge label: ${wOpt?.label} (${wOpt?.reason || "ok"})`);
 send({ type: "queueForge", tileX: BS.x, tileY: BS.y, slot: "weapon" });
-await runUntil(async () => { const e = (await hook("equipState")).equipment; return e.weapon[0] + e.weapon[1] > 0; }, 20, 20);
+await runUntil(async () => { const e = (await hook("equipState")).equipment; return e.weapon[1] + e.weapon[2] > 0; }, 20, 20);
 let eqs = (await hook("equipState")).equipment;
 let sg = await grades("steel");
-result(eqs.weapon[1] === 1 && eqs.weapon[0] === 0 && sg[2] === 0 && sg[1] === 1, `a level-1 forge with Fine steel made a T2 weapon: weapons ${JSON.stringify(eqs.weapon)}, steel ${JSON.stringify(sg)}`);
+result(eqs.weapon[2] === 1 && eqs.weapon[1] === 0 && sg[2] === 0 && sg[1] === 1, `a level-1 forge with Fine steel made a T3 weapon: weapons ${JSON.stringify(eqs.weapon)}, steel ${JSON.stringify(sg)}`);
 send({ type: "queueForge", tileX: BS.x, tileY: BS.y, slot: "weapon" });
-await runUntil(async () => (await hook("equipState")).equipment.weapon[0] > 0, 20, 20);
+await runUntil(async () => (await hook("equipState")).equipment.weapon[1] > 0, 20, 20);
 eqs = (await hook("equipState")).equipment;
 sg = await grades("steel");
-result(eqs.weapon[0] === 1 && eqs.weapon[1] === 1 && sg[1] === 1, `no Fine steel left: a plain T1 weapon, the Good steel kept: weapons ${JSON.stringify(eqs.weapon)}, steel ${JSON.stringify(sg)}`);
+result(eqs.weapon[1] === 1 && eqs.weapon[2] === 1 && sg[1] === 1, `no Fine steel left: a plain T2 weapon, the Good steel kept: weapons ${JSON.stringify(eqs.weapon)}, steel ${JSON.stringify(sg)}`);
 result((await total("bronze")) === 0 && (await stock()).iron === ironW, `two T1 weapons took 4 bronze and no iron (iron ${ironW} -> ${(await stock()).iron})`);
 // Tier-1 armour is bronze (2026-11-19): 3 bronze and no iron; refused with no bronze in store
 await setExact("bronze", 0);
@@ -324,22 +325,22 @@ result(/3 bronze/.test(aOpt?.cost ?? "") && !/iron/.test(aOpt?.cost ?? "") && aO
 await setExact("bronze", 3);
 const ironBefore = (await stock()).iron;
 send({ type: "queueForge", tileX: BS.x, tileY: BS.y, slot: "armour" });
-await runUntil(async () => (await hook("equipState")).equipment.armour[0] > 0, 20, 20);
+await runUntil(async () => (await hook("equipState")).equipment.armour[1] > 0, 20, 20);
 eqs = (await hook("equipState")).equipment;
-result(eqs.armour[0] === 1 && (await total("bronze")) === 0 && (await stock()).iron === ironBefore,
+result(eqs.armour[1] === 1 && (await total("bronze")) === 0 && (await stock()).iron === ironBefore,
   `a T1 (bronze) cuirass forged from 3 bronze, no iron: armour ${JSON.stringify(eqs.armour)}, iron ${ironBefore} -> ${(await stock()).iron}`);
 // The hero wears it: taken from the armoury it is a Bronze Cuirass (and a Bronze Helm as head armour), equipped.
-send({ type: "takeFromArmoury", slot: "armour", tier: 1 });
+send({ type: "takeFromArmoury", slot: "armour", tier: 2 });
 await sleep(300);
 let hs = await hook("heroState");
 const cuirass = hs.profile.inventory.find((i) => i.tier === 1 && i.slot === "chest");
 send({ type: "equipItem", itemId: cuirass?.id, slot: "chest" });
 await sleep(300);
 hs = await hook("heroState");
-result(cuirass?.name === "Bronze Cuirass" && hs.profile.equipment.chest?.name === "Bronze Cuirass" && cuirass.stats.damageTakenPct === -15 && (await hook("equipState")).equipment.armour[0] === 0,
+result(cuirass?.name === "Bronze Cuirass" && hs.profile.equipment.chest?.name === "Bronze Cuirass" && cuirass.stats.damageTakenPct === -15 && (await hook("equipState")).equipment.armour[1] === 0,
   `the hero wears the tier-1 bronze armour: ${JSON.stringify(cuirass)}; equipped ${hs.profile.equipment.chest?.name}`);
-await hook("setEquipment", { armour: [1, 0, 0], weapon: [0, 0, 0] });
-send({ type: "takeFromArmoury", slot: "armour", tier: 1, armourPart: "head" });
+await hook("setEquipment", { armour: [0, 1, 0, 0], weapon: [0, 0, 0, 0] });
+send({ type: "takeFromArmoury", slot: "armour", tier: 2, armourPart: "head" });
 await sleep(300);
 hs = await hook("heroState");
 result(hs.profile.inventory.some((i) => i.name === "Bronze Helm" && i.slot === "head"), `tier-1 head armour is a Bronze Helm: ${JSON.stringify(hs.profile.inventory.map((i) => i.name))}`);
@@ -479,7 +480,7 @@ const after = await prog();
 ind = await industry({ unit: knight2 });
 result(["bronze", "bronzeTools", "copperOre", "crucible", "limestone", "goldDust", "washedTin", "sand", "steel", "glass", "glassPanes", "bottles", "lead", "tableware"].every((id) => after.items[id] === before[id]) && after.unlocked.includes(T.Bloomery) && !after.unlocked.includes(T.Foundry) && after.unlocked.includes(T.StampMill) && after.unlocked.includes(T.Glassworks) && after.unlocked.includes(T.Mint),
   `items and unlocks survive: ${JSON.stringify(after.items)}`);
-result(ind.unit?.weaponTier === 1 && ind.unit.weapon === 1.2, `a knight's tier-1 (bronze) weapon survives: ${JSON.stringify(ind.unit)}`);
+result(ind.unit?.weaponTier === 2 && ind.unit.weapon === 1.2, `a knight's tier-2 (bronze) weapon survives: ${JSON.stringify(ind.unit)}`);
 
 console.log(fails === 0 ? "ALL PASS" : `${fails} FAILED`);
 ws.close();

@@ -2320,13 +2320,14 @@ export function playerStationRecipes(tile:TileType):PersonalRecipe[] {
  const rows:PersonalRecipe[]=stationRecipes(tile).map(r=>({id:r.id,label:r.label,amount:r.amount,seconds:r.seconds??30,level:r.workerLevel,stationLevel:r.stationLevel,gradeBonus:r.gradeBonus,stock:r.stock,stockReserve:r.stockReserve,items:r.items,needs:r.needs,item:r.output,cap:r.cap??outputCap(r.output)}));
  const r=CRAFT_RECIPES[tile];
  if(r)rows.push({id:'artisan:'+tile,label:({clothes:'Sew clothes',tools:'Forge tools',luxuryItems:'Craft luxury goods',alcohol:'Brew ale',gold:'Serve drinks'} as Record<string,string>)[r.output]??r.output,amount:r.outputAmount??1,seconds:30,stock:r.inputs,stockOutput:r.output,cap:r.stockCap});
- if(tile===TileType.Blacksmith)for(const tier of [1,2,3])for(const gear of ['weapon','armour'] as const)rows.push({id:`forge:${gear}:${tier}`,label:`Forge tier ${tier} ${forgeItems(gear,tier).bronze?'bronze ':''}${gear==='weapon'?'weapons':'armour'}`,level:gatesOpen()?undefined:smithLevelForGearTier(tier),amount:1,seconds:FORGE_TICKS[gear]/TICK_RATE,tier,stock:forgeCost(gear,tier),items:forgeItems(gear,tier),gear});
+ // Gear tiers 2026-12-10: the anvil forges tiers 2-4 (bronze / iron / steel) at level tier - 1.
+ if(tile===TileType.Blacksmith)for(const tier of [2,3,4])for(const gear of ['weapon','armour'] as const)rows.push({id:`forge:${gear}:${tier}`,label:`Forge tier ${tier} ${forgeItems(gear,tier).bronze?'bronze ':''}${gear==='weapon'?'weapons':'armour'}`,level:gatesOpen()?undefined:smithLevelForGearTier(tier),amount:1,seconds:FORGE_TICKS[gear]/TICK_RATE,tier,stock:forgeCost(gear,tier),items:forgeItems(gear,tier),gear});
  return rows;
 }
 function personalRecipeBlock(p:Player,r:PersonalRecipe,st:{tx:number;ty:number;tile:TileType}):string {
  const missing=missingTradeTool(st.tile);if(missing)return "Needs "+PROGRESSION.items[missing].label+" in store";
  if((r.questGear||r.adventureGear)&&heroProfileOf(p).inventory.length>=40)return "Your equipment inventory is full; no materials have been taken";
- if(r.tier && getBuildingLevel(st.tx,st.ty)<r.tier)return `Upgrade the blacksmith to level ${r.tier}`;
+ if(r.tier && getBuildingLevel(st.tx,st.ty)<r.tier-1)return `Upgrade the blacksmith to level ${r.tier-1}`;
  if(r.stationLevel && getBuildingLevel(st.tx,st.ty)<r.stationLevel)return `Upgrade the station to level ${r.stationLevel}`;
  if(skillLevel(lifeOf(p),STATION_SKILL[st.tile]!)<(r.level??1))return `Needs skill level ${r.level}`;
  if(r.mineLayer){const why=mineDigBlock(st.tx,st.ty,r.mineLayer);if(why)return why;}

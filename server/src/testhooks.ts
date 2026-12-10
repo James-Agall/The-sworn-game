@@ -45,7 +45,7 @@ import {
   FARM_YIELD_PER_HARVEST, FOOD_PER_COLONIST_PER_DAY, FORAGE_FRUIT_YIELD, FORAGE_PICKED_TO_RIPE, FORAGE_REGROW_TICKS,
   FORAGE_RIPE_TO_PICKED, GAME_DAY_TICKS, HERO_KEY_PREFIX, LEGACY_DAY_TICKS, LEGACY_GAME_DAY_TICKS,
   LEGACY_NIGHT_TICKS, MOB_KIND_CONFIG, MORALE_MAX, NIGHT_TICKS, RAID_FACTIONS, RESPAWN_FOOD_COST, STANCES,
-  TOWER_COSTS, TOWER_STATS, WEAPON_DAMAGE_MULT,
+  TOWER_COSTS, TOWER_STATS, WEAPON_DAMAGE_MULT, EQUIP_TIERS,
   SAVE_DIR,
 } from "./constants.js";
 import { SITE_TEMPLATES } from "./siteTemplates.js";
@@ -955,7 +955,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
   } else if (msg.op === "setEquipment") {
     for (const slot of ["armour", "weapon"] as EquipSlot[]) {
       const v = (msg as Record<string, unknown>)[slot];
-      if (Array.isArray(v)) state.equipment[slot] = [0, 1, 2].map((i) => (typeof v[i] === "number" ? v[i] : 0));
+      if (Array.isArray(v)) state.equipment[slot] = Array.from({ length: EQUIP_TIERS }, (_, i) => (typeof v[i] === "number" ? v[i] : 0));
     }
     reply({ equipment: { armour: [...state.equipment.armour], weapon: [...state.equipment.weapon] } });
   } else if (msg.op === "heroState") {
