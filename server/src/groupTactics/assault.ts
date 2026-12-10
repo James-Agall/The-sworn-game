@@ -79,6 +79,7 @@ export function pickRaidAssault(groups: RaidGroup[], clan: number, raidId: strin
     state.hostileMover = prevMover;
     reachCache.clear();
   }
+  if (pick.id !== "pitched") for (const g of groups) g.assaultPlanned = true;
   assaultLog.push({ tick: state.cycleTick, raidId, pick });
   if (assaultLog.length > 50) assaultLog.shift();
   return pick;

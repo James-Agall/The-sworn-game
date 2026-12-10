@@ -82,6 +82,13 @@ export function raidTargets(from: { x: number; y: number }, clan: number): RaidT
   return out;
 }
 
+// A route as the raiders walk it: the colony's gates are shut to them.
+function raiderPath(from: { x: number; y: number }, to: { x: number; y: number }): boolean {
+  const prev = state.hostileMover;
+  state.hostileMover = true;
+  try { return !!findPath(from, to); } finally { state.hostileMover = prev; }
+}
+
 export async function adviseRaidTarget(group: RaidGroup, from: { x: number; y: number }, clan: number, client: LlmClient = llm): Promise<Decision | null> {
   if (client.getMode() === "off") return null;
   const targets = raidTargets(from, clan);
@@ -94,7 +101,8 @@ export async function adviseRaidTarget(group: RaidGroup, from: { x: number; y: n
   const pick = targets.find((t) => t.id === decision.id);
   // Only a building the raiders can actually walk to; otherwise they keep to the Town Center.
   const beside = pick && findAdjacentWalkable(pick.x, pick.y);
-  // Never over an objective the code's assault pick (diversion / siege, groupTactics/assault.ts) already set.
-  if (pick && pick.id !== "towncenter" && !group.objective && beside && findPath(from, beside)) group.objective = { x: pick.x, y: pick.y, tile: state.tiles[pick.y * state.WORLD_TILES_X + pick.x] };
+  // Never in a raid the code's assault pick (diversion / siege, groupTactics/assault.ts) arranged: there the horde
+  // keeping to the Town Center is part of the plan.
+  if (pick && pick.id !== "towncenter" && !group.objective && !group.assaultPlanned && beside && raiderPath(from, beside)) group.objective = { x: pick.x, y: pick.y, tile: state.tiles[pick.y * state.WORLD_TILES_X + pick.x] };
   return decision;
 }
