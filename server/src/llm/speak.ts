@@ -129,7 +129,9 @@ const firstPerson = (t: string) => /\b(?:I|my|me|I['’]m|I['’]ve)\b/i.test(t)
 export function selfFacts(out: string, i: SpeakInput): string[] {
   const known = new Set(words([...i.facts, i.substance ?? "", ...(i.said ?? [])].join(" ")));
   // "My parents? They're long gone.": a sentence that goes on about what the one before named is kept with it.
-  const parts = sentencesOf(out).map((t, n, all) => (n && /^(?:They|He|She)\b/.test(t) && topicOf(all[n - 1]) && !topicOf(t) ? `${all[n - 1]} ${t}` : t));
+  // "What was your mother like?" "She was quick with words.": kept as "My mother was quick with words."
+  const kin = /\b(mother|father|mum|mam|dad|parents)\b/i.exec(i.heroSaid)?.[1].toLowerCase(), pro = kin === "parents" ? /^They\b/ : kin === "mother" || kin === "mum" || kin === "mam" ? /^She\b/ : /^He\b/;
+  const parts = sentencesOf(out).map((t, n, all) => (n && /^(?:They|He|She)\b/.test(t) && topicOf(all[n - 1]) && !topicOf(t) ? `${all[n - 1]} ${t}` : !n && kin && pro.test(t) ? t.replace(pro, `My ${kin}`) : t));
   return parts.filter((t) => firstPerson(t) && topicOf(t) && words(t).some((w) => w.length >= 4 && !known.has(w) && !TOPIC_WORDS.has(w)) && t.length <= 100)
     .map((t) => t.replace(/^(?:well|oh|ah|aye|yes|hm+),?\s+/i, "").replace(/^./, (x) => x.toUpperCase())).slice(0, 2);
 }
@@ -255,6 +257,9 @@ const RETRY: Record<string, string> = {
 // Free talk that made something up gets one more try: most first tries are good talk with one invented detail.
 const INVENTED = "You added something that is not in the facts (a person, relative, place, event or danger). Answer the hero again using only the facts and the talk so far; where they do not cover it, say so simply, or talk about yourself.";
 const RETRY_FREE = new Set(["event", "family", "guard", "place", "other", "offer", "led"]);
+// A reply with a line to get across that added to it or left part of it out: told again what it must say.
+const retryLine = (fault: string, s: string) => RETRY_FREE.has(fault) ? `You added something that is not in the facts. Say only this, in your own words, adding nothing: "${s}"`
+  : ["lost", "negation", "question", "swapped"].includes(fault) ? `That left out or changed part of it. Your reply must say all of this, in your own words, keeping every name, place and "not": "${s}"` : undefined;
 export interface Spoken { keep?: string[]; remarks?: string[]; line: string; asked: boolean; model?: string; fault?: string; ms?: number }
 // The villager's reply: spoken by the model when it is on and the reply passes, else the written line.
 export async function speak(c: Colonist, p: Player, heroSaid: string, r: Reply, client: LlmClient = llm): Promise<Spoken> {
@@ -275,7 +280,7 @@ export async function speak(c: Colonist, p: Player, heroSaid: string, r: Reply, 
   // A reply that only failed on manner gets one more try, told what to change.
   // The retry gets only what is left of the turn's time.
   const left = SPEAK_OPTIONS.timeoutMs - (performance.now() - start);
-  const fix = fault && (RETRY[fault] ?? (!i.substance && RETRY_FREE.has(fault) ? INVENTED : undefined));
+  const fix = fault && (RETRY[fault] ?? (!i.substance ? (RETRY_FREE.has(fault) ? INVENTED : undefined) : retryLine(fault, i.substance)));
   if (line && fix && left > 2000 && client.getMode() !== "off") {
     const again = await ask([{ role: "assistant", content: said(line) }, { role: "user", content: fix }], Math.round(left));
     const before = line, was = fault;

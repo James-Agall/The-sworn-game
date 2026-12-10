@@ -273,7 +273,7 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
     if (kin) return done((kin.rel === "spouse" ? `${name} and I are married.` : `${name} is my ${kin.rel ?? "kin"}.`) + how + aside);
     if (v?.friends?.some((x) => x.name === name)) return done(`${name} is a good friend to me.` + how + aside);
     if (v?.rivals?.some((x) => x.name === name)) return done(opinion <= COLD ? `${name}? Ask someone else.` : `${name} and I do not get on.`);
-    return done(`${name} lives here. I know them well enough to nod to.` + how + aside);
+    return done(`${name}? We nod to each other, no more than that.` + how + aside);
     }
   }
   if (move === "job" && c.person?.child) return done("I am too young for proper work. I help where I am let.");
