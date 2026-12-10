@@ -81,7 +81,9 @@ export function speakInput(c: Colonist, p: Player, heroSaid: string, r: Reply): 
   const spokenOf = namedIn(`${heroSaid} ${r.move === "other" ? "" : r.line}`, people).slice(0, 3);
   for (const n of spokenOf) facts.push(`${n.name} lives in this village and ${n.work === "child" ? "is a child" : "works as " + n.work.replace(/ (.+)/, " at $1")}.`);
   const remarks = memoryOf(c)?.remarks ?? [];
-  const recall = [...new Set([...remarks.filter((x) => spokenOf.some((n) => x.includes(n.name))).slice(-4), ...remarks.slice(-3)])];
+  // Only remarks about neighbours who are still here: the dead and departed are not brought up as if they were.
+  const live = remarks.filter((x) => namedIn(x, people).length > 0);
+  const recall = [...new Set([...live.filter((x) => namedIn(x, spokenOf).length > 0).slice(-4), ...live.slice(-3)])];
   if (recall.length) facts.push("You said before about others (keep to it): " + recall.map((x) => `"${x}"`).join(" "));
   // News only when the talk is about it, and tastes only when asked about yourself or chatting: given every fact,
   // the model drags the wolves into a greeting and its hopes into a flirt.

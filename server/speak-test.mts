@@ -152,6 +152,10 @@ console.log("PASS the owner's questions get real written answers");
   const q = "Tell me about Mabel.", r2 = converse(edda, hero, q), i2 = speakInput(edda, hero, q, r2);
   assert.match(r2.line, /As I said: Mabel's kind/);
   assert.ok(i2.facts.some((f) => f.startsWith("You said before about others") && f.includes("Mabel's kind")));
+  // A neighbour who has died or left is not brought up again as if still here.
+  { const { colonists } = await import("./src/state.js"); const [id, mabel] = [...colonists.entries()].find(([, o]) => o.person?.name === "Mabel")!; colonists.delete(id);
+    resetThreads(); const r3 = converse(edda, hero, q), i3 = speakInput(edda, hero, q, r3);
+    assert.doesNotMatch(r3.line, /Mabel's kind/); assert.ok(!i3.facts.some((f) => f.startsWith("You said before about others") && f.includes("Mabel"))); colonists.set(id, mabel); }
   assert.ok(i2.facts.includes("Mabel lives in this village and works as artisan at Bakery."), i2.facts.join("|"));
   // Refused and never stored, one of each class.
   const open: SpeakInput = { ...speakInput(edda, hero, "Is the sky always so red?", converse(edda, hero, "Is the sky always so red?")), substance: undefined, talk: [] };

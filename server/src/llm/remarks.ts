@@ -48,7 +48,7 @@ const SMALL_WORDS = new Set(["doing", "fine", "good", "well", "just", "know", "t
 const PRONOUN = /\b(?:he|she|him|her|his|hers)\b/i, THEY = /\b(?:they|them|their)\b/i;
 
 export const sentencesOf = (t: string) => t.split(/(?<=[.!?])\s+/).filter(Boolean);
-const has = (t: string, name: string) => new RegExp(`\\b${name}\\b`, "i").test(t);
+export const has = (t: string, name: string) => new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(t);
 export const namedIn = (t: string, people: Neighbour[]) => people.filter((p) => has(t, p.name));
 // Each sentence with the neighbours it is about: named in it, or "she" after one was named or asked about.
 function about(out: string, i: RemarkInput): { t: string; who: Neighbour[] }[] {

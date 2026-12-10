@@ -248,7 +248,8 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
     const again = th.person === name && /think of/i.test(said);
     th.person = name;
     // What they once remarked about this neighbour (llm/remarks.ts) comes up again, model on or off.
-    const remark = opinion > COLD && !/\b(?:well|how|all right|alright|work|job|trade|living)\b/i.test(said) ? memoryOf(c)?.remarks?.filter((x) => x.includes(name)).at(-1) : undefined;
+    // Not for someone who has since died or left ("her" can still mean them).
+    const remark = [...colonists.values()].some((o) => o !== c && (o.clan ?? 0) === (c.clan ?? 0) && o.person?.name === name) && opinion > COLD && !/\b(?:well|how|all right|alright|work|job|trade|living)\b/i.test(said) ? memoryOf(c)?.remarks?.filter((x) => new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(x)).at(-1) : undefined;
     const aside = remark ? ` As I said: ${remark}` : "";
     if (again) {
       if (remark) return done(`As I said: ${remark}`);
