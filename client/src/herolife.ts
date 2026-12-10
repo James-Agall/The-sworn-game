@@ -284,7 +284,7 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     const k = life?.kitchen;
     if (!k) return;
     const box = el("div", { class: "hl-kitchen" });
-    box.append(el("h4", {}, "Kitchen"), el("div", { class: "hl-hint" }, k.station ? `Cooking at ${k.station}. Garden produce sets the dish's grade (best first).` : "Stand at a hearth to cook: your hall, a house, the tavern, bakery or smokehouse."));
+    box.append(el("h4", {}, "Kitchen"), el("div", { class: "hl-hint" }, k.station ? `Cooking at ${k.station}. Garden produce sets the dish's grade (best first).` : "To cook, go inside your hall, a house, the tavern, bakery or smokehouse and stand at its hearth or oven."));
     for (const d of k.dishes) {
       const row = el("div", { class: "hl-dish" });
       const have = d.stock.map((n, i) => (n > 0 ? `${n} ${QUALITY_GRADES[i].label}` : "")).filter(Boolean).join(", ") || "none";

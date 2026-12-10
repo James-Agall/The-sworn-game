@@ -143,7 +143,7 @@ export function setupProgressionPanel(deps: ProgressionPanelDeps): ProgressionPa
     if (!force && sig === craftSig) return;
     craftSig = sig;
     craftListEl.replaceChildren();
-    const nearby=document.createElement("button");nearby.className="cmd-btn";nearby.textContent="Use nearby workstation (all recipes)";nearby.onclick=()=>{sendMessage({type:"heroCraft"});setCraftPanelOpen(false);};craftListEl.append(nearby);
+    const nearby=document.createElement("button");nearby.className="cmd-btn";nearby.textContent="Use this workshop's crafting block (all recipes)";nearby.title="Inside a workshop, beside its crafting block";nearby.onclick=()=>{sendMessage({type:"heroCraft"});setCraftPanelOpen(false);};craftListEl.append(nearby);
     if (!p) {
       craftListEl.textContent = "Nothing to craft yet.";
       return;

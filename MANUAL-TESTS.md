@@ -2058,3 +2058,15 @@ Q12. Accept a truce delivery or sweetheart protection request. Complete it and i
 - [ ] Save and load: the furniture is still inside. A house upgraded in an older save looks as before.
 - [ ] Trying to upgrade without the furniture (build menu, House on a house) gives a message naming the missing pieces.
 - [ ] Look at the furniture icons in the crafting window (Furniture group) and the Goods panel.
+
+## Craft at the blocks (2026-12-10, crafting plan step 5, branch craft-step5-2026-12)
+- [ ] Stand outside your Carpenter's Shop and press E, or press "Make it myself" in the crafting window: nothing starts and
+  the message says "go inside your Carpenter's Shop and use its workbench".
+- [ ] Shift+C anywhere outside: "Make it myself" is greyed, with a line saying which workshop and block to use.
+- [ ] Go inside the Carpenter's Shop and press E at the workbench: the batch list opens; its last row "Crafting window
+  (recipes and orders)" opens the window on the Carpenter tab, where "Make it myself" now works.
+- [ ] Inside but by the door, "Make it myself" says to walk up to the workbench.
+- [ ] Blacksmith (anvil), Bakery (oven), Tailor Shop (counter), Mill (grain mill), Kiln (pottery wheel), Forager's Hut
+  (workbench: drying herbs is new for the hero): each works from inside, at its block.
+- [ ] Knap a stone axe by hand in the open: still works.
+- [ ] Cooking: outside the hall it is refused ("go inside your hall ... hearth or oven"); inside, at the hearth, it works.

@@ -89,6 +89,9 @@ const stock=async()=>(await hook('setStock',{stock:{}})).stock;
 const count=(it,id)=>Array.isArray(it[id])?it[id].reduce((a,b)=>a+b,0):(it[id]??0);
 const items=async()=>(await hook('progression')).items;
 const craft=async id=>{send({type:'heroCraft',recipe:id});return sync();};
+// Crafting plan step 5: the hero crafts only inside the workshop, beside its crafting block.
+const bench=async tile=>{await setTile(x,y,tile);await stand(x,y+1);await ins({enter:{tx:x,ty:y},variant:0,atBlock:true});};
+const out=()=>ins({exit:true});
 await hook('setStock',{stock:{wood:2000,rock:2000,iron:2000,grain:2000,wool:2000,cotton:2000,fruit:2000,alcohol:2000}});
 await hook('progression',{items:{flour:100,charcoal:100,ironBloom:100,sourdoughStarter:1,clayOven:1,smelterTools:1,millstone:1,stoneAxe:1,smithTools:1,anvil:1,shears:1,jewelerTools:1,brewingVat:1,tableware:4}});
 // All requested building chests open the same stockpile; their private contents remain intact.
@@ -129,27 +132,30 @@ for(const [tile,prop,id,output,seconds] of [[103,'oven','flatbread','flatbread',
  else result(c.events.some(e=>e.includes(id.includes('weapon')?'Forge tier 2 weapons complete':'Forge tier 2 armour complete')),`${id} produces equipment`);
  await ins({exit:true});
 }
-// Every remaining existing artisan/progression workshop is accessible personally (outputs below their station caps:
+// Every remaining existing artisan/progression workshop is accessible personally (inside, at its block) (outputs below their station caps:
 // the hero's batches stop at the same cap as a worker's, 2026-11-20).
 const setExact=async(id,n)=>hook('progression',{items:{[id]:n-count(await items(),id)}});
 await setExact('charcoal',10);await setExact('ironBloom',5);await setExact('flour',10);
 for(const [tile,id,out,amount,seconds,isItem] of [[100,'charcoal','charcoal',3,90,true],[101,'ironBloom','ironBloom',1,40,true],[102,'flour','flour',2,20,true],[25,'artisan:25','clothes',1,30,false],[27,'artisan:27','luxuryItems',1,30,false],[30,'artisan:30','alcohol',1,30,false],[31,'artisan:31','gold',10,30,false]]){
- await setTile(x,y,tile);await stand(x,y+1);
+ await bench(tile);
  const before=isItem?count(await items(),out):(await stock())[out];
  const l=await craft(id);result(!!l.snap.work,`Station ${tile} accepts ${id}`);
  await ff(seconds*20+10);result(!(await sync()).snap.work,`${id} batch finishes`);
  const after=isItem?count(await items(),out):(await stock())[out];result(after===before+amount,`${id} delivers its output`);
+ await ins({exit:true});
 }
 // No remote crafting/withdrawal, and an interrupted batch never produces output.
-await setTile(x,y,103);await stand(x,y+1);
+await bench(103);
 await craft('flatbread');const before=count(await items(),'flatbread');
-await stand(x+6,y+6);await ff(1);result(!(await sync()).snap.work,'Moving away cancels crafting');
+await out();await ff(1);result(!(await sync()).snap.work,'Leaving the workshop cancels crafting');
+await stand(x,y+1);result(!(await craft('flatbread')).snap.work&&/go inside your Bakery and use its oven/.test(c.events.at(-1)),`Outside beside the workshop refused, saying where to go (${c.events.at(-1)})`);
+await stand(x+6,y+6);
 result(!(await craft('flatbread')).snap.work,'Remote crafting refused');
 await life({pack:{}});send({type:'stockWithdraw',good:'wood',amount:10});result(!(await sync()).life.pack.wood,'Remote withdrawal refused');
 // Caps (2026-11-20): the hero's own batch stops at the station's cap, like its worker: refused at the cap, and a
 // batch that reaches it meanwhile is refused on completion (no output, no inputs taken). Stock outputs too.
 {
- await setTile(x,y,101);await stand(x,y+1);
+ await bench(101);
  await setExact('ironBloom',20);
  let l=await craft('ironBloom');
  result(!l.snap.work,'At the cap (20 iron blooms) the hero cannot start a bloom');
@@ -158,7 +164,7 @@ await life({pack:{}});send({type:'stockWithdraw',good:'wood',amount:10});result(
  await setExact('ironBloom',20);const iron0=(await stock()).iron;
  await ff(40*20+30);l=await sync();
  result(!l.snap.work&&count(await items(),'ironBloom')===20&&(await stock()).iron===iron0,`Cap reached mid-batch: refused on completion (blooms ${count(await items(),'ironBloom')}, iron ${iron0} -> ${(await stock()).iron})`);
- await setTile(x,y,26);await stand(x,y+1);
+ await out();await bench(26);
  const toolsCap=(await stock()).tools;
  await hook('setStock',{stock:{tools:200}});
  l=await craft('artisan:26');result(!l.snap.work,'Blacksmith tools: refused at the stock cap');
@@ -166,7 +172,7 @@ await life({pack:{}});send({type:'stockWithdraw',good:'wood',amount:10});result(
  l=await craft('artisan:26');result(!!l.snap.work,'Blacksmith tools: allowed below the stock cap');
  send({type:'heroAction',action:'stopWork'});await sync();
  await hook('setStock',{stock:{tools:toolsCap}});
- await setTile(x,y,0);
+ await out();await setTile(x,y,0);
 }
 // Three tree classes yield 1, 3 and 6 wood when felled (2, 5, 10 chops); capacity rechecked on completion.
 const found=new Set();
@@ -184,29 +190,30 @@ result(found.size===3,'All three tree sizes covered');
 // Skill XP is paid at completion, after the inputs: cancelling a batch (moving away) earns nothing and costs nothing.
 {
  await life({skills:{baking:0}});await hook('progression',{items:{flour:100}});
- await setTile(x,y,103);await stand(x,y+1);
+ await bench(103);
  const flour0=count(await items(),'flour');
- await craft('bread');await ff(60);await stand(x+6,y+6);await ff(1);
+ await craft('bread');await ff(60);await out();await ff(1);
  let l=await sync();
  result(!l.snap.work&&(l.life.skills.baking??0)===0,`Cancelled batch grants no XP (baking ${l.life.skills.baking??0})`);
  result(count(await items(),'flour')===flour0,'Cancelled batch spends no inputs');
- await stand(x,y+1);await craft('flatbread');await ff(20*20+30);l=await sync();
+ await ins({enter:{tx:x,ty:y},variant:0,atBlock:true});await craft('flatbread');await ff(20*20+30);l=await sync();
  result(!l.snap.work&&l.life.skills.baking===20,`Completed 20s batch grants 20 XP (baking ${l.life.skills.baking})`);
+ await out();
 }
-// Two stations in reach: the one the hero stands beside (the nearest) is worked, and the job keeps its own station.
+// Two stations side by side: the one the hero is inside is worked, and the job keeps its own station.
 {
  await life({skills:{baking:0}});
- await setTile(x,y,102);await setTile(x+2,y,103);await stand(x+2,y+1);
+ await setTile(x+2,y,102);await bench(103);
  const before=count(await items(),'flatbread');
- let l=await craft('flatbread');result(!!l.snap.work,'Nearest of two stations is picked (oven, not mill)');
+ let l=await craft('flatbread');result(!!l.snap.work,'The workshop the hero is in is worked (oven, not the mill next door)');
  await ff(20*20+30);l=await sync();
- result(!l.snap.work&&count(await items(),'flatbread')===before+2,'Job at the nearer station completes');
- await setTile(x,y,0);await setTile(x+2,y,0);
+ result(!l.snap.work&&count(await items(),'flatbread')===before+2,'Job at that station completes');
+ await out();await setTile(x,y,0);await setTile(x+2,y,0);
 }
 // Forge tiers need a smith level with the gates closed (bronze, tier 2 since the four gear tiers: level 2); open gates ignore it.
 {
  await hook('progression',{unlockAll:false});
- await setTile(x,y,26);await stand(x,y+1);
+ await bench(26);
  await life({skills:{smithing:0}});
  let l=await craft('forge:weapon:2');result(!l.snap.work,'Forge refused below smith level with gates closed');
  await life({skills:{smithing:400}});
@@ -218,7 +225,7 @@ result(found.size===3,'All three tree sizes covered');
  await life({skills:{smithing:0}});
  l=await craft('forge:weapon:2');result(!!l.snap.work,'Open gates ignore the smith-level gate');
  send({type:'heroAction',action:'stopWork'});await sync();
- await setTile(x,y,0);
+ await out();await setTile(x,y,0);
 }
 // A settlement's smithy offers no personal crafting at its anvil.
 {

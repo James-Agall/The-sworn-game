@@ -1,8 +1,8 @@
 // cooking.ts: the hero's kitchen and meal buffs, and rare seeds from traders (FARMING-2026-11-30.md; numbers and
 // dishes in shared/src/cooking.ts). The garden itself (graded harvests from the hero's own plots) is zones.ts
 // heroFarmApply; rare seed loot is adventureLoot.ts rollLoot.
-//   - cooking: at a hearth (own Town Center / Keep / House / Tavern / Bakery / Smokehouse within COOK_REACH tiles, or
-//     inside one of your own buildings): one garden produce (best grade first) + the dish's other goods -> one dish of
+//   - cooking: inside one of your own Town Center / Keep / House / Tavern / Bakery / Smokehouse, at its hearth or oven
+//     (crafting plan step 5: no cooking from outside the building): one garden produce (best grade first) + the dish's other goods -> one dish of
 //     the produce's grade, into the clan's stores.
 //   - eating: one dish (best grade first) -> the hero's meal buff of that kind and grade (replaces a weaker or older one).
 //   - buffs (HeroLife.meals, saved with the hero): combat stamina (max + regen, playerCombat.ts), warmth (no winter exposure,
@@ -18,14 +18,12 @@ import type { HeroLife, Player } from "./types.js";
 import { players, state } from "./state.js";
 import { heroProfileOf } from "./heroes.js";
 import { addItem, gatesOpen, itemCount, takeBestItem, takeItem } from "./progression.js";
-import { clanIdAt } from "./clans.js";
 import { inBounds, ownerAt, tileIndex } from "./tiles.js";
-import { ownInterior } from "./interiors.js";
+import { ownInteriorNear } from "./interiors.js";
 import { siteByNum } from "./sites.js";
 import { tradeInfoFor } from "./diplomacy.js";
 import { marketTradeInfo } from "./festivals.js";
 
-const COOK_REACH = 3;
 const HEARTH_TILES = new Map<TileType, string>([
   [TileType.TownCenter, "the hall's hearth"], [TileType.Keep, "the keep's hearth"], [TileType.House, "a house hearth"],
   [TileType.Tavern, "the tavern kitchen"], [TileType.Bakery, "the bakery oven"], [TileType.Smokehouse, "the smokehouse fire"],
@@ -65,20 +63,11 @@ export function mealWorkMult(clan: number): number {
 }
 
 // ---- kitchen ----
-// The cooking station the hero stands at ("" = none).
+// The cooking station the hero stands at ("" = none): inside an own hearth building, beside its hearth or oven.
+const COOK_PROPS = new Set(["hearth", "oven"]);
+export const COOK_WHERE = "Go inside your hall, a house, the tavern, bakery or smokehouse and stand at its hearth or oven to cook";
 export function cookingStationNear(p: Player): string {
-  if (ownInterior(p)) return "your hearth";
-  const clan = p.clan ?? 0;
-  const cx = Math.floor(p.x / 32), cy = Math.floor(p.y / 32);
-  for (let dy = -COOK_REACH; dy <= COOK_REACH; dy++) {
-    for (let dx = -COOK_REACH; dx <= COOK_REACH; dx++) {
-      const x = cx + dx, y = cy + dy;
-      if (!inBounds(x, y)) continue;
-      const label = HEARTH_TILES.get(state.tiles[tileIndex(x, y)] as TileType);
-      if (label && ownerAt(tileIndex(x, y)) === 0 && clanIdAt(x, y) === clan) return label;
-    }
-  }
-  return "";
+  return p.interior && ownInteriorNear(p, COOK_PROPS) ? HEARTH_TILES.get(p.interior.tile as TileType) ?? "" : "";
 }
 
 // Why a dish cannot be cooked from the stores ("" = it can). Runs in the hero's clan context.
@@ -97,7 +86,7 @@ export function kitchenSnapshot(p: Player): KitchenSnapshot {
     station,
     dishes: DISH_IDS.map((id) => ({
       id, label: DISHES[id].label, cost: dishCostText(DISHES[id]), effect: mealEffectText(DISHES[id].buff, 1),
-      cook: station ? missing(id) : "Stand at a hearth: your hall, a house, the tavern, bakery or smokehouse",
+      cook: station ? missing(id) : COOK_WHERE,
       stock: [...(state.progress.items[id] ?? [0, 0, 0])],
     })),
   };
@@ -108,7 +97,7 @@ export function handleCook(p: Player, op: unknown, dish: unknown): string {
   if (p.dead || !DISH_IDS.includes(dish as DishId)) return "Nothing to cook";
   const id = dish as DishId, d = DISHES[id];
   if (op === "cook") {
-    if (!cookingStationNear(p)) return "Stand at a hearth to cook: your hall, a house, the tavern, bakery or smokehouse";
+    if (!cookingStationNear(p)) return COOK_WHERE;
     const why = missing(id);
     if (why) return why;
     const grade = takeBestItem(d.produce) || 1;
