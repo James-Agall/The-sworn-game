@@ -4,6 +4,15 @@ Start the game with `scripts/live.sh` (frozen copy that keeps running while code
 code) or `npm run dev`. Open http://localhost:5173. Detailed step-by-step checklists live at the end of each
 "landed" section in `ROADMAP.md`; this is the short version, in the order I would try them.
 
+## Crafting window, militia gear and farm crews (2026-12-10, not in the live game until you approve an update)
+- Press Shift+C: one tab per crafter, unbuilt ones greyed. Pick Carpenter's Shop, search, click an item.
+- With a carpenter posted, set Make 2 of something: it jumps ahead of their own work. Reorder and cancel in Orders.
+- With two Carpenter's Shops, Make 2 makes 2 in total, not 2 each.
+- Train tier 1 militia with only a weapon in the armoury: they take it and are not unarmed.
+- A new Barn takes one farmer. With a large growing zone ready to plant or harvest, free villagers join in and about
+  two builders stay on building sites. A farmer with nothing to do walks home.
+- Mason's Yard: a villager can make a stone axe; you can still knap one by hand.
+
 ## Hotbar: weapons and spells (2026-11-27)
 The hotbar (bottom of the screen in adventure view) now has two rows. Top row: your WEAPONS, a divider, then your
 SPELLS. Bottom row: the nine TOOLS (1-9) with the Energy meter under it.
