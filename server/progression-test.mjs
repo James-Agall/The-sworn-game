@@ -73,17 +73,28 @@ await hook("setStock", { stock: { wood: 500, rock: 500, iron: 500, grain: 500 } 
 const r0 = await hook("progression", {});
 const s0 = c.snap.progression;
 result(!r0.open && r0.items.stoneAxe === 1 && r0.items.stonePick === 1, `new game: gates on, starter kit ${JSON.stringify(r0.items)}`);
-result(!!s0 && (s0.locked[T.Hunter] ?? []).includes("Stone knife") && !s0.locked[T.Lumberjack], `snapshot locks: ${JSON.stringify(s0?.locked)}`);
-result(s0.next.length > 0 && s0.crafts.some((r) => r.id === "stoneKnife" && r.ok), `next steps "${s0.next[0]}", ${s0.crafts.length} hand recipes`);
+// Since Q7 (2026-12-07) the starter kit holds a stone knife (so the Hunter's Hut is open) and the knife is knapped at
+// the Mason's Yard; the stone axe is the hand recipe.
+result(r0.items.stoneKnife === 1 && !!s0 && !s0.locked[T.Hunter] && !s0.locked[T.Lumberjack] && (s0.locked[T.Blacksmith] ?? []).includes("Anvil"),
+  `snapshot locks: ${JSON.stringify(s0?.locked)}`);
+result(s0.next.length > 0 && s0.crafts.some((r) => r.id === "stoneAxe"), `next steps "${s0.next[0]}", hand recipes ${JSON.stringify(s0.crafts)}`);
 
-// 2. locked placement, craft, unlock
+// 2. locked placement, craft, unlock: without its knife (taken from the store) the Hunter's Hut is refused.
+await hook("progression", { items: { stoneKnife: -1 } });
 let ev = c.events.length;
 await place(B.x, B.y, T.Hunter, T.Hunter);
 result(tileAt(B.x, B.y) === T.Empty && c.events.slice(ev).some((e) => /Hunter's Hut needs: Stone knife/.test(e)), `locked Hunter's Hut refused: ${c.events.slice(ev).join(" | ")}`);
 const woodBefore = c.snap.wood;
-send({ type: "craftItem", recipe: "stoneKnife" });
+// The kit's axe is at the cap (1): take it out, then knap one by hand.
+await hook("progression", { items: { stoneAxe: -1 } });
+await until(() => (c.snap.progression?.items?.stoneAxe?.[0] ?? 0) === 0, 3000);
+const axesBefore = c.snap.progression.items.stoneAxe?.[0] ?? 0;
+send({ type: "craftItem", recipe: "stoneAxe" });
+await until(() => (c.snap.progression?.items?.stoneAxe?.[0] ?? 0) === axesBefore + 1, 3000);
+result(c.snap.progression.items.stoneAxe?.[0] === axesBefore + 1 && c.snap.wood === woodBefore - 2, `stone axe knapped by hand (axes ${axesBefore} -> ${c.snap.progression.items.stoneAxe?.[0]}, wood ${woodBefore} -> ${c.snap.wood})`);
+// The knife back in store (the Mason's Yard knaps them: its own suites) unlocks the Hut.
+await hook("progression", { items: { stoneKnife: 1 } });
 await until(() => (c.snap.progression?.items?.stoneKnife?.[0] ?? 0) === 1, 3000);
-result(c.snap.progression.items.stoneKnife?.[0] === 1 && c.snap.wood === woodBefore - 1, `knife crafted (wood ${woodBefore} -> ${c.snap.wood})`);
 await place(B.x, B.y, T.Hunter);
 result(tileAt(B.x, B.y) === T.Hunter, `Hunter's Hut built once the knife is in stock`);
 
@@ -124,7 +135,8 @@ ev = c.events.length;
 await place(BL.x, BL.y, T.Bloomery, T.Bloomery);
 result(tileAt(BL.x, BL.y) === T.Empty && c.events.slice(ev).some((e) => /Bloomery needs: 8 Bricks/.test(e) && !/Bellows/.test(e)), `Bloomery locked without bricks (not bellows): ${c.events.slice(ev).join(" | ")}`);
 // Clay pit and pottery: the Bloomery also needs 8 bricks in store (the Kiln's; pottery-test.mjs fires them).
-await hook("progression", { items: { bricks: 8 } });
+// Since Q7 (2026-12-07) the Bloomery also needs its trade tools (smelter's tools) in store to work.
+await hook("progression", { items: { bricks: 8, smelterTools: 1 } });
 await place(BL.x, BL.y, T.Bloomery);
 await until(() => c.snap.colonists.some((u) => u.kind === "artisan" && u.postX === BL.x && u.postY === BL.y), 5000);
 for (let i = 0; i < 20 && (items().ironBloom?.[0] ?? 0) < 1; i++) await hook("fastForward", { ticks: 100 }), await sleep(100);
@@ -154,8 +166,8 @@ ev = c.events.length;
 send({ type: "upgradeBuilding", tileX: BL.x, tileY: BL.y });
 await sleep(400);
 result((await info(BL.x, BL.y)).level === 1 && c.events.slice(ev).some((e) => /Bellows/.test(e)), `Blast furnace refused without bellows: ${c.events.slice(ev).join(" | ")}`);
-await hook("progression", { items: { hide: 2 } });
-send({ type: "craftItem", recipe: "bellows" });
+// Since Q7 (2026-12-07) the bellows are sewn at the Tailor's (progression-reach covers that chain): put a pair in store.
+await hook("progression", { items: { bellows: 1 } });
 await until(() => (items().bellows?.[0] ?? 0) === 1, 3000);
 ev = c.events.length;
 send({ type: "upgradeBuilding", tileX: BL.x, tileY: BL.y });
@@ -180,17 +192,18 @@ result(c.events.slice(ev).some((e) => /Prospector's report: \d+ rich/.test(e)) &
 const BA = { x: B.x, y: B.y + 6 };
 const MI = { x: B.x + 3, y: B.y + 6 };
 const BK = { x: B.x + 6, y: B.y + 6 };
+// Since Q7 (2026-12-07) the wooden plow is in the starter kit and the millstone / clay oven are workshop recipes (not
+// by hand): take the plow out to see the Barn's gate, then put the plow, a millstone and a clay oven in store.
+await hook("progression", { items: { woodenPlow: -(items().woodenPlow?.[0] ?? 0) } });
+await until(() => (items().woodenPlow?.[0] ?? 0) === 0, 3000);
 ev = c.events.length;
 await place(BA.x, BA.y, T.Barn, T.Barn);
 const barnLocked = tileAt(BA.x, BA.y) === T.Empty && c.events.slice(ev).some((e) => /Barn needs: Wooden plow/.test(e));
-send({ type: "craftItem", recipe: "woodenPlow" });
+await hook("progression", { items: { woodenPlow: 1 } });
 await until(() => (items().woodenPlow?.[0] ?? 0) === 1, 3000);
 await place(BA.x, BA.y, T.Barn);
-result(barnLocked && tileAt(BA.x, BA.y) === T.Barn, `Barn needs a wooden plow (craft by hand), then builds`);
-// Clay pit and pottery: the clay oven is 6 bricks + 2 clay (+ 4 wood) now.
-await hook("progression", { items: { bricks: 6, clay: 2 } });
-send({ type: "craftItem", recipe: "millstone" });
-send({ type: "craftItem", recipe: "clayOven" });
+result(barnLocked && tileAt(BA.x, BA.y) === T.Barn, `Barn needs a wooden plow, then builds (refused: ${c.events.slice(ev).join(" | ")})`);
+await hook("progression", { items: { millstone: 1, clayOven: 1 } });
 await until(() => (items().millstone?.[0] ?? 0) === 1 && (items().clayOven?.[0] ?? 0) === 1, 3000);
 await place(MI.x, MI.y, T.Mill);
 await place(BK.x, BK.y, T.Bakery);
