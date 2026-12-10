@@ -1320,7 +1320,7 @@ export interface BuildingInfo {
   // Village life phase 3: unit buildings only: the soldier it trains, troops / trainees / capacity, training
   // days, and why "Train unit" is refused ("" = allowed).
   // gearOptional: basic militia train without gear (weaker, unarmed) and take a T1 weapon + armour if in stock.
-  train?: { kind: ColonistKind; level: number; troops: number; training: number; cap: number; days: number; reason: string; gearOptional?: boolean; geared?: boolean;
+  train?: { kind: ColonistKind; level: number; troops: number; training: number; cap: number; days: number; reason: string; gearOptional?: boolean; geared?: boolean; hasWeapon?: boolean; hasArmour?: boolean;
     // Batch training: places training at once, how many wait, what "Max" would queue, each trainee's progress.
     slots?: number; waiting?: number; max?: number; queue?: { name: string; progress: number; waiting: boolean }[] };
   // Village life phase 4: own Town Centers only: civilians ready to be levied, levies on the field, ticks until they
