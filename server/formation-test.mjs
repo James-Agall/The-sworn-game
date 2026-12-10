@@ -349,6 +349,10 @@ const builds = [
   [s.x + 1, s.y, T.ArcherPost, "Archery Range #1"],
   [s.x + 1, s.y - 1, T.ArcherPost, "Archery Range #2"],
 ];
+// Since Q4 (2026-12-07) a Church costs wood 60, rock 40 and gold 25 (shared BUILD_COSTS); the starting stock has no
+// gold, so fund the five buildings.
+a.send({ type: "testHook", op: "setStock", stock: { wood: 1000, rock: 1000, iron: 1000, gold: 100 } });
+await sleep(100);
 for (const [x, y, tile, name] of builds) result(await placeExpectAt(a, x, y, tile), `placed ${name} at (${x},${y})`);
 await sleep(500);
 // Client isCommandable mirror: a bishop only takes orders when posted at a Church.
