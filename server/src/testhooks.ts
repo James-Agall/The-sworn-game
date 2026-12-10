@@ -237,6 +237,8 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
         engagedTick: g.engagedTick ?? null,
         offsets: Array.from(g.offsets),
         raidClan: g.raidClan ?? null,
+        objective: g.objective ? { x: g.objective.x, y: g.objective.y } : null,
+        assaultPlanned: !!g.assaultPlanned,
       })),
       bloodRaid:state.progress.bloodRaid,
       raidTargetExists: raidTargetExists(),
