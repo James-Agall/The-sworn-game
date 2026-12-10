@@ -66,7 +66,7 @@ export function understand(text: string, thread: { awaitingWord?: boolean; names
   if (/\b(?:don'?t|do not|can'?t|cannot)\b.*\b(?:get on|get along|like|stand|trust)\b|\b(?:rivals?|quarrel\w*|dislike|hate|enem(?:y|ies))\b/.test(s)) return "rivals";
   if (/\bfriends?\b|\bclose to\b|\bget (?:on|along) with\b/.test(s)) return "friends";
   if (/\bnews\b|\bhappen|\bheard\b|\brumou?r|\bgossip\b|\blately\b|\bwhat'?s new\b|\bwhat'?s going on\b|\bthe latest\b|\bword (?:from|of)\b|\banything (?:interesting|new)\b/.test(s)) return "news";
-  if (/\bhow are (?:you|things)\b|\bhow have you been\b|\bhow (?:do you )?fare|\bfaring\b|\btroubl|\bon your mind\b|\bworr|\b(?:all ?right|alright)\b|\bok(?:ay)?\b|\bare you well\b|\bwhat'?s (?:wrong|the matter)\b|\bsomething (?:wrong|the matter)\b|\bbother|\bails? you\b|\bhow goes it\b|\bhow(?:'s| is) (?:it|life)\b/.test(s)) return "mind";
+  if (/\bhow are (?:you|things)\b|\bhow have you been\b|\bhow (?:do you )?fare|\bfaring\b|\btroubl|\bon your mind\b|\bworr|^(?:are you |you )?(?:ok(?:ay)?|all ?right|alright)[?!.]*$|\bare you (?:ok(?:ay)?|all ?right|alright)\b|\beverything (?:ok(?:ay)?|all ?right|alright)\b|\bare you well\b|\bwhat'?s (?:wrong|the matter)\b|\bsomething (?:wrong|the matter)\b|\bbother|\bails? you\b|\bhow goes it\b|\bhow(?:'s| is) (?:it|life)\b/.test(s)) return "mind";
   if (/\bwork\b|\btrade\b|\bjob\b|\bdo you do\b|\bfor a living\b/.test(s) || new RegExp(`^are you an? (?:${TRADES})\\b`).test(s)) return "job";
   if (/^(i|i'm|im|i've|i'd|my)\b/.test(s)) return "react";
   if (/^(?:what|who) (?:is|are|was|were) (?!you\b|your\b|that\b|this\b|it\b|there\b)|^(?:tell me|what do you know) about (?!you\b|your\b)|^explain\b/.test(s)) return "lore";
@@ -146,7 +146,7 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
   th.awaitingWord = false;
   th.turns++;
   const last = th.last, told = (th.loreTold ??= []);
-  th.asked = [...(th.asked ?? []), move];
+  th.asked = [...(th.asked ?? []), move].slice(-20);
   const topic = () => (th.tidingId ? tidingById(th.tidingId) : undefined);
   const done = (line: string, more: Partial<Reply> = {}): Reply => (th.last = move, { move, line, suggest: suggestions(c, p, th, move), ...(th.tidingId ? { tidingId: th.tidingId } : {}), ...more });
   const tell = (t: Tiding) => { th.tidingId = t.id; markTold(t, hero); return tellingLine(t, c); };
@@ -155,7 +155,7 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
   const loreReply = (l: LoreEntry) => {
     const parts = l.text.match(/[^.!?]+[.!?]+/g) ?? [l.text], again = told.includes(l.id);
     const personal = /\b(?:have|did) you (?:ever )?(?:met|seen|been|visited|fought|gone)\b/i.test(said) ? "Not me, never. " : "";
-    th.loreId = l.id; told.push(l.id);
+    th.loreId = l.id; told.push(l.id); if (told.length > 20) told.shift();
     return done(personal + (again ? `As I said: ${parts[0].trim()}` : parts.slice(0, 2).join("").trim()), { loreId: l.id });
   };
 

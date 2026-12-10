@@ -653,7 +653,7 @@ function speak(p: Player, t: Talk, c: Colonist, said: string) {
   t.typedPending = true;
   void (speakOff() ? revoice(c, said, r.line, r.move, llm, !!r.loreId) : speakLine(c, p, said, r, llm).then((x) => x.line)).then((line) => {
     if (talkReplyLive(p, t, revision) && t.colonistId === speaker) withClan(clanOf(p), () => show(line));
-  }).catch(() => typedTalkFailed(p));
+  }).catch(() => { if (talkReplyLive(p, t, revision) && t.colonistId === speaker) withClan(clanOf(p), () => show(r.line)); else typedTalkFailed(p); });
 }
 
 // Village people: the folk talk's gift / request choices (server/src/village.ts holds the rules).

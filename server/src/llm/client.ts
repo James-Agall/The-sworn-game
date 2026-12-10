@@ -13,7 +13,7 @@ export const FIRST_TOKEN_BUDGET_MS=Number(process.env.SWORN_LLM_FIRST_TOKEN_BUDG
 export const FIRST_TOKEN_CUTOFF_MS=Number(process.env.SWORN_LLM_FIRST_TOKEN_CUTOFF_MS)||3000;
 // Past this long without an answer the model may have unloaded (keep_alive 30m): wait for it to load instead.
 const WARM_FOR_MS=25*60_000;
-interface Job { text?:boolean; firstTokenMs?:number; onDelta?:(text:string)=>void; current?:()=>boolean; cancelled?:boolean; kind:JobKind; body:unknown; validate:(v:unknown)=>boolean; resolve:(v:any)=>void; deadline:number; timer:ReturnType<typeof setTimeout>; controller:AbortController; settled:boolean }
+interface Job { timedOut?:boolean; text?:boolean; firstTokenMs?:number; onDelta?:(text:string)=>void; current?:()=>boolean; cancelled?:boolean; kind:JobKind; body:unknown; validate:(v:unknown)=>boolean; resolve:(v:any)=>void; deadline:number; timer:ReturnType<typeof setTimeout>; controller:AbortController; settled:boolean }
 export interface LlmOptions { url?:string; model?:string; mode?:LlmMode; timeoutMs?:number; preloadMs?:number; maxQueue?:number; breakMs?:number; failures?:number }
 export class LlmClient {
   readonly url:string; readonly model:string;
@@ -65,7 +65,7 @@ export class LlmClient {
     return new Promise(resolve=>{
       const ms=kind==='preload'?this.opts.preloadMs:timeoutMs??this.opts.timeoutMs;
       const j={} as Job;Object.assign(j,{...extra,kind,body,validate,resolve,deadline:Date.now()+ms,controller:new AbortController(),settled:false});
-      j.timer=setTimeout(()=>{this.counters.timedOut++;this.finish(j,null);j.controller.abort();},ms);
+      j.timer=setTimeout(()=>{this.counters.timedOut++;j.timedOut=true;this.finish(j,null);j.controller.abort();},ms);
       if(kind==='classify'||kind==='reply')this.queue.unshift(j);else this.queue.push(j);void this.pump();
     });
   }
@@ -95,7 +95,8 @@ export class LlmClient {
       if(j.settled||this.getMode()==='off'||Date.now()>j.deadline)return;
       this.strikes=0;this.counters.succeeded++;if(j.kind!=='ping')this.lastOkAt=Date.now();this.finish(j,v);
     }catch{
-      if(this.getMode()!=='off'&&!j.cancelled){
+      // A talk job that ran out of time (the speaking step, 12 s) is a slow model, not a broken one: no strike.
+      if(this.getMode()!=='off'&&!j.cancelled&&!(j.timedOut&&j.kind==='talk')){
         this.counters.failed++;if(invalid)this.counters.invalid++;
         if(++this.strikes>=this.opts.failures){this.until=Date.now()+this.opts.breakMs;for(const waiting of [...this.queue]){this.counters.breaker++;this.finish(waiting,null);}}
       }
