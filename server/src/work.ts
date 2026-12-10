@@ -32,13 +32,13 @@ import {
 } from "@colony/shared/work";
 import type { Colonist, Person, Player } from "./types.js";
 import { colonists, constructionSites, respawnQueue, state } from "./state.js";
-import { BUILDER_MAX_PER_SITE, WORK_DECIDE_TICKS, WORK_MIN_SHIFT_TICKS, WORK_RECHECK_TICKS, WORK_UNASSIGN_HOLD_TICKS, ZONE_PRIORITY_WORK_RATE } from "./constants.js";
+import { BUILDER_MAX_PER_SITE, CROP_RUSH_MIN_JOBS, HARVEST_KEEP_BUILDERS, WORK_DECIDE_TICKS, WORK_MIN_SHIFT_TICKS, WORK_RECHECK_TICKS, WORK_UNASSIGN_HOLD_TICKS, ZONE_PRIORITY_WORK_RATE } from "./constants.js";
 import { clanById, clanIdAt, withClan } from "./clans.js";
 import { anchorOfTile, inBounds, tileIndex, tileOfPixel } from "./tiles.js";
 import {
   freeVillagerFor, isCivilianKind, isFreeVillager, queueRespawn, releaseToVillage, spawnColonistForPost, transplantPerson, updateBuilder,
 } from "./colonists.js";
-import { cancelZoneJob, clanHasZoneWork, hasZoneJob, updateZoneWorker, zoneJobDistance, zoneJobKind } from "./zones.js";
+import { cancelZoneJob, clanHasCropRush, clanHasZoneWork, hasZoneJob, updateZoneWorker, zoneJobDistance, zoneJobKind } from "./zones.js";
 
 // ---- mode (saved: the clans in manual mode) ----
 const manualClans = new Set<number>();
@@ -96,12 +96,27 @@ export function workPriority(c: Colonist, t: WorkType): number {
 let cacheTick = -1;
 let siteCounts = new Map<string, number>();
 const clanWork = new Map<number, Map<WorkType, boolean>>();
+// Busy farm times: clans with a crop rush on, and free villagers on building jobs per clan (this tick).
+const cropRush = new Map<number, boolean>();
+const villagerBuilders = new Map<number, number>();
 function freshCaches() {
   if (cacheTick === state.cycleTick) return;
   cacheTick = state.cycleTick;
   siteCounts = new Map();
   for (const c of colonists.values()) if (c.buildSiteKey) siteCounts.set(c.buildSiteKey, (siteCounts.get(c.buildSiteKey) ?? 0) + 1);
   clanWork.clear();
+  cropRush.clear();
+  villagerBuilders.clear();
+  for (const [id, job] of villagerJobs) {
+    const v = job.type === "building" ? colonists.get(id) : undefined;
+    if (v) villagerBuilders.set(v.clan ?? 0, (villagerBuilders.get(v.clan ?? 0) ?? 0) + 1);
+  }
+}
+function cropRushOn(clan: number): boolean {
+  freshCaches();
+  let v = cropRush.get(clan);
+  if (v === undefined) cropRush.set(clan, (v = clanHasCropRush(clan, CROP_RUSH_MIN_JOBS)));
+  return v;
 }
 // Distance in tiles (Chebyshev) to the nearest own construction site with room for another builder, or null.
 function siteDistance(c: Colonist): number | null {
@@ -185,6 +200,17 @@ function runJob(c: Colonist, job: VillagerJob, dt: number): boolean {
 
 // The best-priority job on offer to c right now (ties: nearest), among the ones a free villager walks to.
 function decideJob(c: Colonist): VillagerJob | null {
+  // Busy farm times (planting / harvest): villagers with farming on go to the growing zones first, but the first
+  // HARVEST_KEEP_BUILDERS whose building priority is on and no worse than farming keep the building sites going.
+  const clan = c.clan ?? 0;
+  const farmP = workPriority(c, "farming");
+  if (farmP > 0 && cropRushOn(clan) && zoneJobDistance(c, "farm", true) !== null) {
+    const builders = villagerBuilders.get(clan) ?? 0;
+    const buildP = workPriority(c, "building");
+    if (builders >= HARVEST_KEEP_BUILDERS || buildP === 0 || buildP > farmP || siteDistance(c) === null) return { type: "farming" };
+    villagerBuilders.set(clan, builders + 1);
+    return { type: "building" };
+  }
   for (let p = 1; p <= WORK_PRIORITY_MAX; p++) {
     let best: { type: WorkType; d: number } | null = null;
     for (const t of WORK_TYPES) {
@@ -201,6 +227,14 @@ function decideJob(c: Colonist): VillagerJob | null {
 export function updateVillagerWork(c: Colonist, dt: number): boolean {
   const job = villagerJobs.get(c.id);
   if (job) {
+    // Busy farm times: builders beyond HARVEST_KEEP_BUILDERS with farming on leave the site for the growing zones.
+    if (job.type === "building" && state.cycleTick % WORK_DECIDE_TICKS === 0 && recallToCrops(c)) {
+      stopVillagerJob(c);
+      villagerJobs.set(c.id, { type: "farming" });
+      if (runJob(c, { type: "farming" }, dt)) return true;
+      villagerJobs.delete(c.id);
+      return false;
+    }
     if (workPriority(c, job.type) > 0 && runJob(c, job, dt)) return true;
     // Finished (or set off): look for the next job straight away.
     stopVillagerJob(c);
@@ -225,6 +259,16 @@ export function updateVillagerWork(c: Colonist, dt: number): boolean {
   if (runJob(c, next, dt)) return true;
   villagerJobs.delete(c.id);
   return false;
+}
+
+function recallToCrops(c: Colonist): boolean {
+  freshCaches();
+  const clan = c.clan ?? 0;
+  const builders = villagerBuilders.get(clan) ?? 0;
+  if (!cropRushOn(clan) || builders <= HARVEST_KEEP_BUILDERS || workPriority(c, "farming") === 0) return false;
+  if (zoneJobDistance(c, "farm", true) === null) return false;
+  villagerBuilders.set(clan, builders - 1);
+  return true;
 }
 
 // The profession a free villager's job trains (zone farming trains the farmer skill), or undefined.

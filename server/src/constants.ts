@@ -9,10 +9,10 @@ import {
   type CombatRole, type ItemSlotKind, type ItemStats, type SpellId, FIGHT_WINDOW_SECONDS,
 } from "@colony/shared/protocol";
 import {
-  BARN_FARMERS_BY_LEVEL, BARN_FIELD_RADIUS_TILES, BLACKSMITH_TOOLS_STOCK_CAP as SHARED_BLACKSMITH_TOOLS_STOCK_CAP, BUILD_COSTS, FIELDS_PER_FARMER,
+  BARN_FARMERS_BY_LEVEL, BARN_FULLTIME_FARMERS, BARN_FIELD_RADIUS_TILES, BLACKSMITH_TOOLS_STOCK_CAP as SHARED_BLACKSMITH_TOOLS_STOCK_CAP, BUILD_COSTS, FIELDS_PER_FARMER,
   FOOD_OUTPUT_MULT, FOOD_TIME_MULT,
 } from "@colony/shared/buildings";
-export { BARN_FARMERS_BY_LEVEL, FIELDS_PER_FARMER, FOOD_OUTPUT_MULT, FOOD_TIME_MULT };
+export { BARN_FARMERS_BY_LEVEL, BARN_FULLTIME_FARMERS, FIELDS_PER_FARMER, FOOD_OUTPUT_MULT, FOOD_TIME_MULT };
 import { NEW_STRUCTURE_TILES } from "@colony/shared/structures";
 import { MINE_MOB_STATS } from "@colony/shared/mines";
 import { HOPS_PER_TILE } from "@colony/shared/agri";
@@ -979,6 +979,11 @@ export const ZONE_UNTENDED_GROWTH = 0.5;
 // rate (was a flat 0.5 for every idle villager in phase 3), farm jobs x (1 + TIER_SPEED_BONUS per farmer skill level
 // above 1); Barn farmers with no old field to tend work zones at full rate (+ the same skill bonus).
 export const ZONE_PRIORITY_WORK_RATE = 1;
+// Crafting plan step 1 (2026-12-10), busy farm times: while a clan's growing zones have at least CROP_RUSH_MIN_JOBS
+// open till / sow / harvest jobs, free villagers with farming on are called in to them (work.ts) ahead of their other
+// priorities, except that HARVEST_KEEP_BUILDERS free villagers stay on (or go to) the building sites when there are any.
+export const CROP_RUSH_MIN_JOBS = 4;
+export const HARVEST_KEEP_BUILDERS = 2;
 export const ZONE_FARMER_WORK_RATE = 1;
 // Phase 4: a free villager with no job looks for one this often; a worker put on a post by its priorities (not an
 // old / manual assignment) stays at least WORK_MIN_SHIFT_TICKS, then leaves the post for a strictly better-priority

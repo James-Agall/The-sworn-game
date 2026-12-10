@@ -613,7 +613,7 @@ let sixth = null;
       `(d) Farm Plot with no Barn yet: placed (untended until a Barn is in range)`);
     const pb = await placeExpectAt(a, B.x, B.y, T.Barn, B.x, B.y, T.Barn);
     await sleep(150);
-    // A Barn employs 2 farmers at level 1 (BARN_FARMERS_BY_LEVEL; fewer when no free villager is left).
+    // A Barn employs BARN_FULLTIME_FARMERS (1) farmer (none when no free villager is left).
     result(pb.hit.length === 1 && pb.hit[0].tile === T.Barn && kinds(a, "farmer").length >= farmers0 + 1 && a.snap.population >= pop0 + 1,
       `(d) Barn at (${B.x},${B.y}) -> ${JSON.stringify(pb.hit.map((u) => u.tile))} (expected [16]); farmers=${kinds(a, "farmer").length}; pop ${pop0}->${a.snap.population}; wood ${w0}->${a.snap.wood} (expected -15)`);
     await a.hook("fastForward", { ticks: 40 });
