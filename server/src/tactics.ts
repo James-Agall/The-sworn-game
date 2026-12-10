@@ -1,7 +1,7 @@
 // tactics.ts: Monster tactics (regiments, flanking, cover, morale, routs) and player regiment morale.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { barracksMoraleMult } from "./structures.js";
-import { HungerMark, TILE_SIZE, TileType, isGateTile } from "@colony/shared/protocol";
+import { HungerMark, TICK_RATE, TILE_SIZE, TileType, isGateTile } from "@colony/shared/protocol";
 import type {
   Colonist, EnemyUnit, Mob, MobTargetType, OrderGroup, PlayerMoraleState, RegimentState, TileCoord,
 } from "./types.js";
@@ -25,7 +25,7 @@ import {
   TACTICS_EVAL_TICKS, TACTICS_OUTNUMBERED_RATIO, TACTICS_SCAN_TILES, TACTICS_SPREAD_CAP_TILES,
 } from "./constants.js";
 import {
-  battleRegiments, colonists, mobs, mobsWithoutRoute, moraleRegimentOfUnit, orderGroupOfUnit, orderGroups, playerMorale, players,
+  battleRegiments, clans, colonists, mobs, mobsWithoutRoute, moraleRegimentOfUnit, orderGroupOfUnit, orderGroups, playerMorale, players,
   raidGroups, regiments, routedUnits, state, tacticsEvents, walledSites,
 } from "./state.js";
 import { inBounds, resourceKey, tileIndex, tileOfPixel, tileToPixelCenter } from "./tiles.js";
@@ -41,10 +41,14 @@ import {
   isWallTile, livingTowersNear, releaseSlot, structureHp, towerCooldownTicks, towerStatsForLevel,
 } from "./combat.js";
 import { isDormantGuardian } from "./mobs.js";
-import { raidGroupMembers, releaseRaidMob, stepRaidMobToward } from "./raids.js";
+import { raidGroupMembers, releaseRaidMob, sideRaids, stepRaidMobToward } from "./raids.js";
 import { playerDamage } from "./heroes.js";
 import { centroidOf, formGroupAt, leaveOrderGroup, rallyUnit, startArmyOrder } from "./orders.js";
 import { broadcastEvent } from "./net.js";
+import { endPlan, planGroupTactic, stepGroupTactic } from "./groupTactics/index.js";
+import { centroid, lineFrame, routeOpen, walkableAt } from "./groupTactics/routes.js";
+import { clearFriendlyTactics, planFriendlyGroup, pruneFriendlyGroups } from "./groupTactics/friendly.js";
+import { resetTells } from "./groupTactics/modelPick.js";
 
 export function regimentKey(m: Mob): string | null {
   return m.groupId ?? m.regimentId ?? m.siteId ?? null;
@@ -207,9 +211,21 @@ export function fleeEdgePoint(m: Mob, ax: number, ay: number): { x: number; y: n
 }
 
 export function despawnMob(m: Mob) {
+  // A Blood Night captain leaving the map takes its banner with it (the raid no longer has one).
+  if (m.raidClan !== undefined) for (const c of clans) if (c.progress.bloodRaid?.banner === m.id) delete c.progress.bloodRaid.banner;
   mobs.delete(m.id);
   releaseSlot(m.id);
   mobsWithoutRoute.delete(m.id);
+}
+
+// Battle tactics: a mob walking away in a withdrawal (not its rear guard while that fights) - treated as leaving:
+// not chased, not paired, not "still fighting" at a Blood Night dawn. raidOnly: only a raid's (it leaves the map).
+// A rally is not leaving: the group is back in the fight within RALLY_MAX_TICKS, so it is fought as before.
+export function isWithdrawingMob(m: Mob, raidOnly = false): boolean {
+  const key = regimentKey(m);
+  const reg = key ? regiments.get(key) : undefined;
+  const plan = reg?.plan;
+  return !!plan && (plan.id === "withdraw" || (plan.id === "night_raid" && plan.mode === "leave")) && plan.ids.has(m.id) && !plan.rearGuard?.has(m.id) && (!raidOnly || reg!.raid);
 }
 
 export function clearMobTarget(m: Mob) {
@@ -266,6 +282,7 @@ export function startRout(reg: RegimentState, members: Mob[], ex: number, ey: nu
   reg.routed = true;
   reg.sheltering = false;
   reg.flankIds = [];
+  reg.plan = undefined;
   tacticsEvent(reg.id, "rout", `morale ${reg.morale.toFixed(0)}`);
   shakeMobRegiments(reg.id, ROUT_CASCADE_MORALE, false);
   // A raid group still (partly) in formation breaks up at once; the raid's bookkeeping drops it.
@@ -274,6 +291,8 @@ export function startRout(reg: RegimentState, members: Mob[], ex: number, ey: nu
     for (const m of raidGroupMembers(group)) releaseRaidMob(m);
     raidGroups.delete(group.id);
   }
+  // A group off on a side target is never re-formed into a march (updateSideRaids).
+  sideRaids.delete(reg.id);
   for (const m of members) {
     if (isMoraleAnchor(m)) continue;
     clearMobTarget(m);
@@ -293,12 +312,27 @@ export function startRout(reg: RegimentState, members: Mob[], ex: number, ey: nu
 }
 
 // Flank group: the regiment's fast units (or a detachment of its front line's wing) go round the end of
-// an enemy line that is wider than the fight, to its archers (else the line's end unit).
-export function tryFlank(reg: RegimentState, members: Mob[], units: EnemyUnit[], cx: number, cy: number) {
-  reg.flankIds = reg.flankIds.filter((id) => mobs.get(id)?.tactic === "flank");
-  if (reg.flankIds.length > 0) return;
+// an enemy line that is wider than the fight, to its archers (else the line's end unit). flankRoute finds the
+// group and its arc (null: no line, no open side, a blocked route or nobody to send); engagedOnly is the signal
+// to go: the front is trading blows and the line is wider than the fight (without it, at a plan's pick, only
+// whether a flank is possible at all). Battle tactics: only a group running the "flank" tactic flanks (tryFlank
+// from groupTactics/flank.ts once a second), so there is one flanking system.
+export interface FlankRoute { side: number; flankers: Mob[]; waypoints: { x: number; y: number }[]; target: EnemyUnit }
+// Set by flankRoute when a bounded route search failed (the caller backs off FLANK_FAIL_BACKOFF_TICKS).
+let flankRouteFailed = false;
+const FLANK_FAIL_BACKOFF_TICKS = 5 * TICK_RATE;
+
+export function flankRouteCached(reg: RegimentState, members: Mob[], units: EnemyUnit[], cx: number, cy: number, engagedOnly: boolean): FlankRoute | null {
+  if (state.cycleTick < (reg.flankFailUntil ?? -Infinity)) return null;
+  flankRouteFailed = false;
+  const r = flankRoute(members, units, cx, cy, engagedOnly);
+  if (!r && flankRouteFailed) reg.flankFailUntil = state.cycleTick + FLANK_FAIL_BACKOFF_TICKS;
+  return r;
+}
+
+export function flankRoute(members: Mob[], units: EnemyUnit[], cx: number, cy: number, engagedOnly: boolean): FlankRoute | null {
   const soldiers = units.filter((u) => u.type === "colonist");
-  if (soldiers.length < 2) return;
+  if (soldiers.length < 2) return null;
   // A mob that already flanked once stays in the fight it was delivered to.
   const free = members.filter((m) => m.groupId === null && !m.tactic && !m.flanker);
   const engaged = free.filter((m) => {
@@ -307,18 +341,8 @@ export function tryFlank(reg: RegimentState, members: Mob[], units: EnemyUnit[],
     return !!c && Math.hypot(c.x - m.x, c.y - m.y) <= m.range + FLANK_CONTACT_TILES * TILE_SIZE;
   });
   // Someone has to hold the front while the flank goes round (a pure wolf pack doesn't flank).
-  if (engaged.length === 0 || !members.some((m) => !isRearMob(m) && mobRole(m) !== "fast")) return;
-  const ex = soldiers.reduce((s, u) => s + u.x, 0) / soldiers.length;
-  const ey = soldiers.reduce((s, u) => s + u.y, 0) / soldiers.length;
-  const dl = Math.hypot(ex - cx, ey - cy) || 1;
-  const dx = (ex - cx) / dl;
-  const dy = (ey - cy) / dl;
-  const lx = -dy;
-  const ly = dx;
-  const lat = (p: { x: number; y: number }) => (p.x - ex) * lx + (p.y - ey) * ly;
-  const dep = (p: { x: number; y: number }) => (p.x - ex) * dx + (p.y - ey) * dy;
-  const lo = Math.min(...soldiers.map(lat));
-  const hi = Math.max(...soldiers.map(lat));
+  if ((engagedOnly && engaged.length === 0) || !members.some((m) => !isRearMob(m) && mobRole(m) !== "fast")) return null;
+  const { ex, ey, dl, dx, dy, lx, ly, lo, hi, back, lat, dep } = lineFrame(soldiers, cx, cy);
   // The fight's width: the front-rank members already trading blows (none yet: 0).
   const inMelee = engaged.filter((m) => {
     const c = colonists.get(m.targetId!);
@@ -327,9 +351,8 @@ export function tryFlank(reg: RegimentState, members: Mob[], units: EnemyUnit[],
   const elo = inMelee.length > 0 ? Math.min(...inMelee.map(lat)) : 0;
   const ehi = inMelee.length > 0 ? Math.max(...inMelee.map(lat)) : 0;
   // The line must be a line, and wider than the fight; a regiment already past it is surrounding it.
-  if (hi - lo < 2 * TILE_SIZE || hi - lo <= ehi - elo) return;
-  if (members.some((m) => dep(m) > TILE_SIZE)) return;
-  const back = Math.max(...soldiers.map(dep));
+  if (hi - lo < 2 * TILE_SIZE || hi - lo <= ehi - elo) return null;
+  if (members.some((m) => dep(m) > TILE_SIZE)) return null;
   const fast = free.filter((m) => mobRole(m) === "fast" && !isMoraleAnchor(m));
   // Siege engines never go round a flank.
   const front = free.filter((m) => !isRearMob(m) && mobRole(m) !== "fast" && mobRole(m) !== "siege" && !isMoraleAnchor(m));
@@ -346,30 +369,48 @@ export function tryFlank(reg: RegimentState, members: Mob[], units: EnemyUnit[],
     const w2 = { x: ex + lx * along + dx * behind, y: ey + ly * along + dy * behind };
     // Open flank: the arc's points and the ground between them are walkable and on the map.
     const probes = [w0, w1, w2, { x: (w1.x + w2.x) / 2, y: (w1.y + w2.y) / 2 }, { x: ex + lx * (end + s * TILE_SIZE * 3), y: ey + ly * (end + s * TILE_SIZE * 3) }];
-    if (!probes.every((p) => { const t = tileOfPixel(p.x, p.y); return isWalkableTile(t.x, t.y); })) continue;
+    if (!probes.every(walkableAt)) continue;
     let flankers = fast;
     if (flankers.length === 0) {
-      if (front.length < FLANK_MIN_FRONT_FOR_DETACH) return;
+      if (front.length < FLANK_MIN_FRONT_FOR_DETACH) return null;
       const n = Math.max(1, Math.round(front.length * FLANK_DETACH_FRACTION));
       flankers = front.slice().sort((a, b) => s * lat(b) - s * lat(a)).slice(0, n);
+    }
+    // ...and a walkable way round (bounded search, clear of the enemy line).
+    if (!routeOpen(centroid(flankers), [w0, w1, w2], soldiers)) {
+      flankRouteFailed = true;
+      continue;
     }
     const rear = soldiers.filter((u) => u.rear);
     const pool = rear.length > 0 ? rear : soldiers;
     const target = rear.length > 0
       ? pool.reduce((b, u) => (Math.hypot(u.x - w2.x, u.y - w2.y) < Math.hypot(b.x - w2.x, b.y - w2.y) ? u : b))
       : pool.reduce((b, u) => (s * lat(u) > s * lat(b) ? u : b));
-    for (const m of flankers) {
-      clearMobTarget(m);
-      m.tactic = "flank";
-      m.flankWaypoints = [w0, w1, w2];
-      m.flankTargetId = target.id;
-      m.flankUntilTick = state.cycleTick + FLANK_MAX_TICKS;
-      m.repathCooldown = 0;
-      reg.flankIds.push(m.id);
-    }
-    tacticsEvent(reg.id, "flank", `${flankers.length} (${flankers.map((m) => m.kind).join(",")}) side ${s}`);
-    return;
+    return { side: s, flankers, waypoints: [w0, w1, w2], target };
   }
+  return null;
+}
+
+// Sends mobs along waypoints to strike a soldier (the per-mob "flank" tactic in mobTactic); also the pincer's wings
+// and the run at the archers.
+export function sendFlankers(reg: RegimentState, flankers: Mob[], waypoints: { x: number; y: number }[], targetId: string, event: string, detail: string) {
+  for (const m of flankers) {
+    clearMobTarget(m);
+    m.tactic = "flank";
+    m.flankWaypoints = waypoints.slice();
+    m.flankTargetId = targetId;
+    m.flankUntilTick = state.cycleTick + FLANK_MAX_TICKS;
+    m.repathCooldown = 0;
+    reg.flankIds.push(m.id);
+  }
+  tacticsEvent(reg.id, event, `${flankers.length} (${flankers.map((m) => m.kind).join(",")}) ${detail}`);
+}
+
+export function tryFlank(reg: RegimentState, members: Mob[], units: EnemyUnit[], cx: number, cy: number) {
+  reg.flankIds = reg.flankIds.filter((id) => mobs.get(id)?.tactic === "flank");
+  if (reg.flankIds.length > 0) return;
+  const r = flankRouteCached(reg, members, units, cx, cy, true);
+  if (r) sendFlankers(reg, r.flankers, r.waypoints, r.target.id, "flank", `side ${r.side}`);
 }
 
 export function evaluateRegiment(reg: RegimentState, members: Mob[]) {
@@ -470,7 +511,20 @@ export function evaluateRegiment(reg: RegimentState, members: Mob[]) {
     }
   }
 
-  if (!reg.routed && !reg.sheltering && contact) tryFlank(reg, members, enemy.units, cx, cy);
+  // Battle tactics (groupTactics/): a routed / sheltering group runs none. Pitched (and no plan: a small group) is
+  // today's fight, which flanks whenever it can; the "flank" tactic is that, picked on purpose.
+  if (reg.routed || reg.sheltering) endPlan(reg, members);
+  else {
+    // The route / choke checks are the mobs': the colony's gates are shut to them (hostileMover).
+    const prevMover = state.hostileMover;
+    state.hostileMover = true;
+    try {
+      planGroupTactic(reg, members, { cx, cy, ex, ey, units: enemy.units }, contact);
+      if (contact && (!reg.plan || reg.plan.id === "pitched" || reg.plan.id === "flank")) tryFlank(reg, members, enemy.units, cx, cy);
+    } finally {
+      state.hostileMover = prevMover;
+    }
+  }
 }
 
 export function updateRegiments() {
@@ -484,7 +538,7 @@ export function updateRegiments() {
     let reg = regiments.get(key);
     if (!reg) {
       reg = {
-        id: key, morale: MORALE_MAX, peak: 0, routed: false, raid: !m.siteId, homeX: m.x, homeY: m.y,
+        id: key, morale: MORALE_MAX, peak: 0, routed: false, raid: !m.siteId && !(state.creative && m.raidClan === undefined), homeX: m.x, homeY: m.y,
         lastContactTick: -Infinity, firstContactTick: -Infinity, hadAnchor: false, pendingLoss: 0, hadFront: false, sheltering: false, posts: new Map(), flankIds: [], ratio: Infinity,
       };
       regiments.set(key, reg);
@@ -514,6 +568,8 @@ export function isRoutedUnit(id: string): boolean {
 }
 
 export function clearPlayerMorale() {
+  clearFriendlyTactics();
+  resetTells();
   playerMorale.clear();
   moraleRegimentOfUnit.clear();
   routedUnits.clear();
@@ -714,6 +770,22 @@ export function evaluatePlayerRegiment(reg: PlayerMoraleState, members: Colonist
   }
 }
 
+// Battle tactics step 5: the regiment's un-ordered members run a friendly tactic (groupTactics/friendly.ts), judged
+// on the colony's whole force near them against the mobs near them (as morale counts it).
+function friendlyTactics(id: string, members: Colonist[], reg: PlayerMoraleState) {
+  const c0 = centroidOf(members);
+  let spread = 0;
+  for (const c of members) spread = Math.max(spread, Math.hypot(c.x - c0.x, c.y - c0.y));
+  const radius = PLAYER_MORALE_SCAN_TILES * TILE_SIZE + Math.min(TACTICS_SPREAD_CAP_TILES * TILE_SIZE, spread);
+  const enemy = mobForceNear(c0.x, c0.y, radius);
+  let ratio = Infinity;
+  if (enemy.units.length > 0) {
+    const friend = playerForceNear(c0.x, c0.y, radius);
+    ratio = (friend.hp * friend.dmg) / Math.max(1e-9, enemy.hp * enemy.dmg);
+  }
+  planFriendlyGroup(id, members, reg.morale, enemy.units, ratio, reg.routed);
+}
+
 export function updatePlayerMorale() {
   if (state.cycleTick % TACTICS_EVAL_TICKS !== 0) return;
   moraleRegimentOfUnit.clear();
@@ -743,6 +815,7 @@ export function updatePlayerMorale() {
     reg.name = r.name;
     for (const c of members) moraleRegimentOfUnit.set(c.id, r.id);
     reg.active = members.length >= PLAYER_MORALE_MIN_UNITS || reg.routed;
+    friendlyTactics(r.id, members, reg);
     if (!reg.active) {
       // Too small to break: morale only recovers.
       reg.pendingLoss = 0;
@@ -754,6 +827,7 @@ export function updatePlayerMorale() {
     evaluatePlayerRegiment(reg, members);
   }
   for (const id of playerMorale.keys()) if (!seen.has(id)) playerMorale.delete(id);
+  pruneFriendlyGroups(seen);
   // Routed units whose regiment is gone / rallied (or who are dead) are released.
   for (const [id, r] of routedUnits) {
     const c = colonists.get(id);
@@ -768,7 +842,7 @@ export function updatePlayerMorale() {
 const FLEE_PATHS_PER_TICK = 4;
 let fleePathTick = -1;
 let fleePaths = 0;
-function fleeStep(mob: Mob, gx: number, gy: number, speed: number, dt: number): boolean {
+export function fleeStep(mob: Mob, gx: number, gy: number, speed: number, dt: number): boolean {
   if (mob.path.length === 0) {
     if (stepRaidMobToward(mob, gx, gy, speed, dt)) return true;
     const dx = gx - mob.x, dy = gy - mob.y;
@@ -891,6 +965,10 @@ export function mobTactic(mob: Mob, dt: number): "handled" | "hold" | null {
       mob.repathCooldown = 0;
     }
     return "handled";
+  }
+  if (reg?.plan) {
+    const step = stepGroupTactic(reg, mob, dt);
+    if (step) return step;
   }
   if (reg?.sheltering) {
     const post = reg.posts.get(mob.id);

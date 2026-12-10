@@ -989,6 +989,47 @@ export interface RegimentState {
   ratio: number;
   // Strategy mode phase 6: the last evaluation that found it outflanked (enemy banner "Outflanked!").
   outflankedTick?: number;
+  // Battle tactics (server/src/groupTactics/): the tactic the group runs now (none: today's behaviour), and
+  // whether it has already rallied once. Memory only, like the rest of the regiment.
+  plan?: GroupPlan;
+  rallied?: boolean;
+  heldChoke?: boolean;
+  // Battle tactics: no flank route round the enemy found; flankRoute's bounded searches wait until this tick.
+  flankFailUntil?: number;
+  // Battle tactics step 3: tactics used once per group (feigned retreat, ambush, waiting for dark), and the enemy's
+  // centroid at the last evaluation / how fast it came on since (tiles per evaluation), for the ambush.
+  usedOnce?: GroupTacticId[];
+  enemyAt?: { x: number; y: number };
+  closing?: number;
+}
+// Battle tactics (PLAN-local-llm-npcs.md Phase 4b steps 1-2): the tactics a mob regiment can run.
+export type GroupTacticId = "pitched" | "withdraw" | "rally" | "flank" | "pincer" | "target_archers" | "hold_choke"
+  | "feigned_retreat" | "ambush" | "harass" | "night_raid";
+export interface GroupPlan {
+  id: GroupTacticId;
+  // Tick picked, members then (the 30%-losses re-plan trigger), leader already lost then, why (debug).
+  since: number;
+  startCount: number;
+  leaderLost: boolean;
+  reason: string;
+  // The members the plan moves (withdraw / rally), the rear guard that covers a withdrawal until rearUntilTick,
+  // the rally point / a garrison's home, each raider's way off the map, and when the plan gives up.
+  ids: Set<string>;
+  rearGuard?: Set<string>;
+  rearUntilTick?: number;
+  point?: { x: number; y: number };
+  dests?: Map<string, { x: number; y: number }>;
+  untilTick?: number;
+  // pincer: the centre that holds back until its wings strike; hold the choke / pincer centre: each member's post.
+  hold?: Set<string>;
+  wingIds?: string[];
+  posts?: Map<string, { x: number; y: number }>;
+  choke?: { x: number; y: number };
+  // Picked while members were still in raid formation (groupId set): picked again once they are all free.
+  formed?: boolean;
+  // Step 3: a feigned retreat's lure (the rest wait at plan.point); a night raid's mode.
+  lure?: Set<string>;
+  mode?: "wait" | "leave";
 }
 export interface EnemyUnit {
   type: "colonist" | "player";

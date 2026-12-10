@@ -32,7 +32,9 @@ import {
   applyHungerMark, applyMobSize, buildingNearby, buildingTargetCandidates, nearestBuildingWithin, hungerMarkChance, hungerMarkLabel, mobBodyRadius, mobKindLabel,
   pickMobTarget, resolveTargetPosition,
 } from "./mobs.js";
-import { clearMobTarget, fleeEdgePoint } from "./tactics.js";
+import { clearMobTarget, fleeEdgePoint, isWithdrawingMob } from "./tactics.js";
+import { pickRaidAssault } from "./groupTactics/assault.js";
+import { crierAnnounce } from "./crier.js";
 import { broadcastEvent } from "./net.js";
 import { clanTownCenters, townCentersOfClan } from "./clans.js";
 import { compassDirection, type RaidWarning, type RaidWarningClearReason } from "@colony/shared/raidWarning";
@@ -384,6 +386,12 @@ export function spawnRaid(dayIndex: number, forceBlood=false) {
       if (anchor) void adviseRaidTarget(group, anchor.tile, state.clan.id).catch(() => {});
     }
   });
+  // Battle tactics step 4: a diversion / siege picks the groups' objectives (a Blood Night keeps its own theme).
+  if (announceEdge && !event) {
+    const assault = pickRaidAssault(Array.from(raidGroups.values()).filter((g) => g.raidId === raidId), state.clan.id, raidId);
+    // A siege is called out by the crier when the raid gathers (midday), hours before it bites at night.
+    if (assault.id === "siege") crierAnnounce(state.clan.id, "threat", "Scouts say part of the raid will bypass the walls tonight and go for what stands outside them.", { key: `siege:${raidId}` });
+  }
   if(announceEdge && event)state.progress.bloodRaid=event;
   if (announceEdge) broadcastEvent("raid", `${blood > 1 ? ("Blood Night approaches: "+event?.theme+". ") : ""}Raiders gather at the ${announceEdge} edge`);
   if (announceEdge) openRaidWarning(raidId, state.clan.id);
@@ -1017,7 +1025,7 @@ export function bloodArsonMultiplier(m:Mob,t:TileType){
 export function bloodRaidStillFighting(clan:number,raid:NonNullable<typeof state.progress.bloodRaid>){
  const ids=new Set(raid.groups??[]);
  for(const g of raidGroups.values())if(g.raidId===raid.id && g.memberIds.length)return true;
- for(const collection of [mobs,parkedMobs])for(const m of collection.values())if(m.raidClan===clan && m.hp>0 && m.tactic!=="leave" && ids.has(m.groupId??m.regimentId??""))return true;
+ for(const collection of [mobs,parkedMobs])for(const m of collection.values())if(m.raidClan===clan && m.hp>0 && m.tactic!=="leave" && !isWithdrawingMob(m) && ids.has(m.groupId??m.regimentId??""))return true;
  return false;
 }
 export function fallenBloodBanner(m:Mob){

@@ -15,7 +15,7 @@ import {
   battleRegiments, colonists, commandedTargets, mobs, moraleRegimentOfUnit, orderGroupOfUnit, orderGroups, playerMorale,
   raidGroups, regiments, routedUnits, squadMarchSpeed, state,
 } from "./state.js";
-import { regimentKey, startRout, tacticsEvent } from "./tactics.js";
+import { isWithdrawingMob, regimentKey, startRout, tacticsEvent } from "./tactics.js";
 import { engageRaidGroup } from "./raids.js";
 import { bodyFitsPixel, canStepPixel, advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
 import { clamp, tileOfPixel, tileToPixelCenter } from "./tiles.js";
@@ -828,7 +828,7 @@ function clanEdge(r: BattleRegiment, members: Colonist[]) {
   const foes = r.targetRegimentId ? (npcMembers.get(r.targetRegimentId) ?? []).filter((m) => mobs.has(m.id) && m.hp > 0) : [];
   updateEdge(r, members, foes,
     (c) => unitStats(c).melee && !routedUnits.has(c.id) && !commandedTargets.has(c.id),
-    (m) => !m.passive && m.tactic !== "rout" && m.tactic !== "leave",
+    (m) => !m.passive && m.tactic !== "rout" && m.tactic !== "leave" && !isWithdrawingMob(m),
     (c) => {
       const st = unitStats(c);
       return st.melee || c.holdFire || c.kind === "catapult" || routedUnits.has(c.id) || commandedTargets.has(c.id) ? 0 : st.range;
@@ -896,7 +896,7 @@ function skirmishFallBack(r: BattleRegiment, g: OrderGroup, members: Colonist[])
   let threat: Mob | null = null;
   let best = radius + SKIRMISH_KITE_TILES * TILE_SIZE;
   for (const m of foes) {
-    if (!m.melee || m.passive || m.hp <= 0 || m.tactic === "rout" || m.tactic === "leave") continue;
+    if (!m.melee || m.passive || m.hp <= 0 || m.tactic === "rout" || m.tactic === "leave" || isWithdrawingMob(m)) continue;
     const d = Math.hypot(m.x - r.anchorX, m.y - r.anchorY);
     if (d < best) {
       best = d;

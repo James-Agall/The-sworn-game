@@ -28,7 +28,7 @@ import {
   resetChunkStates, streamingOn,
 } from "./chunks.js";
 import { WILDLIFE_CONFIG, spawnWildlifeAt, wildlifeTileOk } from "./wildlife.js";
-import { despawnMob } from "./tactics.js";
+import { despawnMob, isWithdrawingMob } from "./tactics.js";
 
 // ---- deterministic dice ----
 export function hashId(id: string): number {
@@ -235,7 +235,7 @@ export function updateAbstractWorld() {
     if (!rec) continue;
     // Raid cap (RAIDS-2026-11-26.md): a raider walking off the map ("leave"), or an idle nightly raider, that
     // drifts out of sight has left: it is removed instead of parked (a parked one would never finish leaving).
-    if (m.tactic === "leave" || m.raidClan !== undefined) {
+    if (m.tactic === "leave" || m.raidClan !== undefined || isWithdrawingMob(m, true)) {
       despawnMob(m);
       continue;
     }
