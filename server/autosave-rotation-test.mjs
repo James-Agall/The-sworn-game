@@ -90,7 +90,17 @@ function startServer(dir) {
   return s;
 }
 async function stopServer(s) {
-  // SIGTERM, not SIGKILL: tsx relays it to its node child (which writes the shutdown autosave).
+  // SIGTERM, not SIGKILL: tsx relays it to its node child (which writes the shutdown autosave). On Windows a signal
+  // is a hard kill (no handler runs), so there the server is stopped the way the game's Exit button does it: POST /quit
+  // (same saveOnShutdown, logged "autosave on quit").
+  if (!s.exited && process.platform === "win32") {
+    try {
+      await fetch(`http://localhost:${PORT}/quit`, { method: "POST", headers: { "X-Colony-Quit": "1" } });
+    } catch {
+      /* already down */
+    }
+    for (let i = 0; i < 200 && !s.exited; i++) await sleep(100);
+  }
   if (!s.exited) s.proc.kill("SIGTERM");
   for (let i = 0; i < 200 && !s.exited; i++) await sleep(100);
 }
@@ -270,7 +280,7 @@ try {
 } finally {
   await stopServer(S);
 }
-const shutdown1 = S.log.split("\n").find((l) => l.includes("autosave on SIGTERM"));
+const shutdown1 = S.log.split("\n").find((l) => /autosave on (SIGTERM|quit)/.test(l));
 // 7. The shutdown save is autosave 63 (62 goes).
 result(/autosave-63/.test(shutdown1 ?? "") && same(autosavesOnDisk(dir), [10, 20, 30, 40, 50, 60, 63]), `SIGTERM save joins the series: ${shutdown1}; disk ${autosavesOnDisk(dir)}`);
 const errs1 = S.log.split("\n").filter((l) => /error|exception|TypeError/i.test(l) && !/\[save\]|\[load\]/.test(l));
