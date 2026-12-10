@@ -107,7 +107,9 @@ const firstPerson = (t: string) => /\b(?:I|my|me|I['’]m|I['’]ve)\b/i.test(t)
 // The sentences of an accepted reply that say something new about the speaker: what gets remembered.
 export function selfFacts(out: string, i: SpeakInput): string[] {
   const known = new Set(words([...i.facts, i.substance ?? ""].join(" ")));
-  return sentencesOf(out).filter((t) => firstPerson(t) && topicOf(t) && words(t).some((w) => w.length >= 4 && !known.has(w) && !TOPIC_WORDS.has(w)) && t.length <= 100).slice(0, 2);
+  // "My parents? They're long gone.": a sentence that goes on about what the one before named is kept with it.
+  const parts = sentencesOf(out).map((t, n, all) => (n && /^(?:They|He|She)\b/.test(t) && topicOf(all[n - 1]) && !topicOf(t) ? `${all[n - 1]} ${t}` : t));
+  return parts.filter((t) => firstPerson(t) && topicOf(t) && words(t).some((w) => w.length >= 4 && !known.has(w) && !TOPIC_WORDS.has(w)) && t.length <= 100).slice(0, 2);
 }
 const NEWSY = new Set(["mind", "news", "more", "where", "why", "lore", "react", "promiseAsk", "promise", "noPromise", "memory"]);
 const TONE: Record<Tone, string> = {
@@ -178,9 +180,9 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   if ((claimed.match(DANGER) ?? []).some((w) => !lowerEvidence.includes(w.toLowerCase().replace(/(?:ves|f|s)$/, "")))) return "event";
   if (missing(claimed, PLACE, evidence) || missing(claimed, DIST, evidence)) return "place";
   if ((QUEST.test(out) && !QUEST.test(i.substance ?? "")) || (GIFT.test(out) && !GIFT.test(i.substance ?? ""))) return "offer";
-  // Only their own life may be made up: what follows another villager's name, to the end of the clause, says what the
-  // facts say ("Bram's got the cows", "with Bram in this little farmstead" are refused; "just Bram and me" is not).
-  for (const m of claimed.matchAll(/\b([A-Z][a-z]+)(?:['’]s)?\b([^,.;!?—]*)/g)) {
+  // Only their own life may be made up: what another villager is, has or does, said with their name as the subject, is
+  // what the facts say ("Bram's got the cows", "Mabel was a thief" are refused; "Bram and I matter now" is not).
+  for (const m of claimed.matchAll(/\b([A-Z][a-z]+)(?:['’]s|\s+(?:is|was|has|had|got|gets|does|did|went|goes|keeps|kept|works|worked|says|said|knows|knew|likes|liked|loves|hates|wants|thinks|told|makes|made|takes|took|brought|lost|found))\b([^,.;!?—]*)/g)) {
     if (m[1] === i.name || !people.has(m[1])) continue;
     const content = words(m[2]).filter((w) => w.length >= 3 && !people.has(w.charAt(0).toUpperCase() + w.slice(1)) && !SMALL_WORDS.has(w));
     if (content.some((w) => !evWords.has(w))) return "other";
