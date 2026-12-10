@@ -67,7 +67,7 @@ export const REPLY_OPTIONS={timeoutMs:10000,numPredict:120,temperature:.6};
 export const KIN=/\b(?:husband|wife|sons?|daughters?|child(?:ren)?|kids?|mother|father|parents?|brothers?|sisters?|siblings?|widow(?:er)?|grand\w+|cousins?|aunts?|uncles?|nephews?|nieces?|in-laws?|married|wed)\b/gi;
 export const WITNESS=/\b(?:heard|saw|seen|stole|stolen|steal|thief|killed|died|dead|murder\w*|attacked|burn(?:ed|t)|fought|yesterday|last night|last week|rumou?rs?)\b/gi;
 // "I have not heard of it", "no children" and "nobody saw" claim nothing.
-export const unclaimed=(line:string)=>line.replace(/\b(?:no|not|never|nobody|no one|nothing|haven['’]?t|hasn['’]?t|didn['’]?t|nor)\b[^.!?,;]{0,24}/gi,'');
+export const unclaimed=(line:string)=>line.replace(/\b(?:no|not|never|nobody|no one|nothing|haven['’]?t|hasn['’]?t|hadn['’]?t|didn['’]?t|wasn['’]?t|weren['’]?t|isn['’]?t|aren['’]?t|don['’]?t|doesn['’]?t|won['’]?t|can['’]?t|couldn['’]?t|nor)\b[^.!?,;]{0,24}/gi,'');
 export const missing=(line:string,re:RegExp,known:string)=>{const k=known.toLowerCase();return (line.match(re)??[]).some(w=>!new RegExp(`\\b${w.toLowerCase()}\\b`).test(k));};
 export function invents(line:string,k:Knowledge,heroSays:string,known=knownText(k,heroSays)):boolean{
  // Villagers have no recorded sex, so "husband", "son" or "sister" can never be checked: only the plain words are.

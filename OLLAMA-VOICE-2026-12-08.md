@@ -282,3 +282,82 @@ npx tsc --noEmit -p .
 ```
 
 The eval loads, warms up and then times. If one model is already loaded, Ollama unloads it to load the other (4 GB).
+
+### Code review fixes (2026-12-10)
+
+The check is now stricter:
+- Only code-written text (the facts and the line to get across) can license a claim. The hero's words and earlier
+  model lines license nothing.
+- Questions count as claims; only denials are exempt.
+- A death, harm, theft or sickness said of a named person needs a fact that names them with it.
+- These are refused:
+  - danger, directions and distances not in the facts;
+  - tasks and gifts;
+  - the worked examples' names;
+  - "I saw" for news the villager did not see.
+- A line that asks for the hero's word must still ask.
+
+Other fixes:
+- "ok/alright" no longer counts as "how are you" unless said alone or as "are you / is everything ok".
+- The retry gets only what is left of the 12 s.
+- A talk timeout is no breaker strike.
+- A failed turn says the written line.
+
+Every reviewer example is now a refusal case in `speak-test.mts`, next to good lines that must pass.
+
+Scripted set, qwen3:4b, 2 runs, 118 turns: **78 replies spoken** (66 %), against 85 (72 %) before. Median 2.1 s.
+Of the 13 extra event, place and family refusals, most were real:
+- "I saw it marked in your journal"
+- "I saw the tracks"
+- "I've known her since we were kids"
+- "My mother is Mabel"
+
+Some were harmless lines refused:
+- "I've heard stories" about the sea
+- "bandits" against "a bandit camp" (fixed after the run: plurals now match)
+
+### Made up, then remembered (2026-12-10)
+
+The owner's rule: the model may invent, as long as it remembers. A villager may now make up their own past:
+parents long ago, upbringing, past work.
+
+How it works:
+- **What is kept:** first-person sentences of a shown reply that say something new about their parents, upbringing
+  or past work (`selfFacts`, llm/speak.ts).
+- **Where:** in the villager's talk memory (`selfClaims`). This is saved with the game, deduped and capped at 16.
+- **When:** only once the player has seen the line.
+- **Fed back:** every later request says "You said before about yourself (keep to it): …".
+- **Without the model:** the same question gets the kept sentence, model on or off ("As I told you, …").
+
+Refused, as before:
+- other villagers' doings (with their name as the subject: "Bram's got the cows");
+- a spouse, children or living kin in the village;
+- deaths, dangers, places and directions, numbers, tasks and gifts.
+
+Also refused, and never stored:
+- a claim on the same topic that shares nothing with the kept one ("contradicts"; one retry told to keep to it);
+- anything the hero put in their mouth ("Your mother was a queen, right?" → "Yes, my mother was a queen." is "led").
+
+In talk-chat, `/memory` shows what a villager keeps, and each kept sentence is shown as it is stored. A stub-model
+test in speak-test.mts covers each step: invent → stored → reused next talk → survives the save cleaner →
+contradiction refused → forbidden claims never stored.
+
+Real model (qwen3:4b), Edda, two separate talks with a save/load round trip of her memory in between:
+
+    talk 1  Who were your parents?
+            My parents? Well, my mother was a baker from the old town, and my father grew barley in the valley.
+            Bram and I are the ones who keep the farm running now.          [kept]
+    talk 2  Tell me about your parents.
+            As I told you, my mother was a baker from the old town, and my father grew barley in the valley.
+            Where did you grow up?
+            I grew up near the old town, where my mother baked bread and my father grew barley. Now I'm here with Bram,
+            and the fields are my home.                                     [kept, consistent]
+
+Scripted set (qwen3:4b, 2 runs, 118 turns): the model's reply was used on **64 of 118** turns (54 %), against 78
+before this change. Median 2.3 s.
+
+Most of the extra refusals are the new rule doing its job. These are made-up doings of other villagers:
+- "Mabel's kind, always helps with the chores, and she's the one who brings the best bread"
+- "Bram's been busy with the new barley crop"
+
+The written line is said instead, so the talk stays true but drier there.

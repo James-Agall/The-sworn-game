@@ -640,8 +640,10 @@ function speak(p: Player, t: Talk, c: Colonist, said: string) {
   kindTalk(p, c);
   sendJournal(p);
   const more: ChoiceRt[] = (llm.getMode() === "talk" && !speakOff() && !awaitingWord(c, p) ? [] : r.suggest).map((x) => ({ label: `"${x}"`, action: "village", arg: `say:${x}` }));
-  const show = (line: string) => {
+  // What the villager made up about themselves is kept only once the player has seen it (llm/speak.ts selfFacts).
+  const show = (line: string, keep: string[] = []) => {
     remember(c, p, r.move, line, said);
+    if (keep.length) addTalkFacts(c, p, { selfClaims: keep, heroFacts: [] });
     if (t.chat) t.chat.reply = line.slice(0, 400);
     t.typedPending = false; t.typedWording = false; t.llmActs = false;
     t.narration = undefined;
@@ -651,9 +653,9 @@ function speak(p: Player, t: Talk, c: Colonist, said: string) {
   if (llm.getMode() !== "talk") return show(r.line);
   const speaker = c.id, revision = t.llmRevision = (t.llmRevision ?? 0) + 1;
   t.typedPending = true;
-  void (speakOff() ? revoice(c, said, r.line, r.move, llm, !!r.loreId) : speakLine(c, p, said, r, llm).then((x) => x.line)).then((line) => {
-    if (talkReplyLive(p, t, revision) && t.colonistId === speaker) withClan(clanOf(p), () => show(line));
-  }).catch(() => typedTalkFailed(p));
+  void (speakOff() ? revoice(c, said, r.line, r.move, llm, !!r.loreId).then((line) => ({ line, keep: [] as string[] })) : speakLine(c, p, said, r, llm)).then(({ line, keep }) => {
+    if (talkReplyLive(p, t, revision) && t.colonistId === speaker) withClan(clanOf(p), () => show(line, keep));
+  }).catch(() => { if (talkReplyLive(p, t, revision) && t.colonistId === speaker) withClan(clanOf(p), () => show(r.line)); else typedTalkFailed(p); });
 }
 
 // Village people: the folk talk's gift / request choices (server/src/village.ts holds the rules).

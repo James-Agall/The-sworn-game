@@ -8,7 +8,7 @@ import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { LlmClient } from "./src/llm/client.js";
 import { instructionAttempt } from "./src/llm/acts.js";
 import { effectIntent } from "./src/llm/intents.js";
-import { rememberTalk } from "./src/llm/facts.js";
+import { addTalkFacts, memoryOf, rememberTalk } from "./src/llm/facts.js";
 import { stanceLine } from "./src/llm/stance.js";
 import { awaitingWord, converse } from "./src/conversation.js";
 import { speak } from "./src/llm/speak.js";
@@ -25,6 +25,11 @@ const prompt = () => process.stdout.write(`\nYou -> ${who.person!.name}: `);
 async function turn(said: string): Promise<boolean> {
   if (said === "/quit") return false;
   if (said === "/people") { console.log(people); return true; }
+  if (said === "/memory") {
+    const m = memoryOf(who);
+    console.log(`${who.person!.name} remembers saying about themselves:` + ((m?.selfClaims ?? []).map((x) => `\n  - ${x}`).join("") || " nothing yet."));
+    return true;
+  }
   if (said.startsWith("/who ")) {
     const n = village.get(said.slice(5).trim());
     if (n) { who = n; console.log(`Now talking to ${n.person!.name}.`); } else console.log("No such person. " + people);
@@ -43,10 +48,11 @@ async function turn(said: string): Promise<boolean> {
   console.log(`   [${r.move}${d.line !== r.line ? `, spoken by the model in ${d.ms} ms` : ""}${d.fault ? `, model not used (${d.fault}): ${d.model ?? ""}` : ""}]`);
   if (r.suggest.length && (mode === "off" || awaitingWord(who, hero))) console.log(`   You could say: ${r.suggest.map((s) => `"${s}"`).join("  ")}`);
   rememberTalk(who, hero, r.move, said, d.line, {});
+  if (d.keep?.length) { addTalkFacts(who, hero, { selfClaims: d.keep, heroFacts: [] }); console.log(`   [remembered: ${d.keep.join(" | ")}]`); }
   return true;
 }
 
-console.log(`Talking to ${who.person!.name}. Model: ${mode}. People: ${people}.\n"/who <name>" switches, "/people" lists, "/quit" leaves.`);
+console.log(`Talking to ${who.person!.name}. Model: ${mode}. People: ${people}.\n"/who <name>" switches, "/people" lists, "/memory" shows what they made up and keep, "/quit" leaves.`);
 // Model on: make sure Ollama is running (start it here if not, and stop it again on exit), then load the model.
 let started: ChildProcess | undefined;
 const up = async () => { try { return (await fetch("http://127.0.0.1:11434/api/tags", { signal: AbortSignal.timeout(1500) })).ok; } catch { return false; } };
