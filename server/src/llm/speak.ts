@@ -176,7 +176,7 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   const said = new Set(words(known));
   // The voice described aloud ("I'm gruff but kind"): two of its words, as one ("the weather's been kind") is everyday talk.
   if (words(i.speech).filter((w) => !said.has(w) && words(out).includes(w)).length >= 2) return "style";
-  if (!guardSpeech(out, [known, ...(i.people ?? []).map((x) => x.name)].join(" "), { maxWords: 70, maxChars: 420, maxSentences: 4 }) || sentences(out) > 3) return "guard";
+  if (!guardSpeech(out, [known, ...(i.people ?? []).map((x) => x.name)].join(" "), { maxWords: 70, maxChars: 420, maxSentences: 5 }) || sentences(out) > Math.max(3, sentences(i.substance ?? ""))) return "guard";
   if (missing(out, EXAMPLE_NAMES, evidence)) return "guard";
   // The whole reply counts, questions too ("Have you seen my son?"); only denials ("no children") claim nothing.
   const claimed = unclaimed(out);
@@ -211,7 +211,9 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   // One wolf or many: "bandits" is given by "a bandit camp".
   const lowerEvidence = evidence.toLowerCase();
   if ((claimed.match(DANGER) ?? []).some((w) => !lowerEvidence.includes(w.toLowerCase().replace(/(?:ves|f|s)$/, "")))) return "event";
-  if (missing(claimed, PLACE, evidence) || missing(claimed, DIST, evidence)) return "place";
+  // "Close by" for "very close": the same distance in other words.
+  const near = /\b(?:very close|right here|few steps|short walk|nearby|close by)\b/i.test(evidence) ? " nearby close by very close right here " : "";
+  if (missing(claimed, PLACE, evidence) || missing(claimed, DIST, evidence + near)) return "place";
   if ((QUEST.test(out) && !QUEST.test(i.substance ?? "")) || (GIFT.test(out) && !GIFT.test(i.substance ?? ""))) return "offer";
   // Other villagers: small everyday remarks only (remarks.ts).
   const aside = remarkFault(out, i);
@@ -223,7 +225,8 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   if (i.tastes?.some((w) => !given.has(w) && words(out).includes(w))) return "persona";
   // Said before in this talk, near enough word for word.
   const toks = (t: string) => new Set(t.toLowerCase().match(/[a-z']+/g) ?? []), same = (a: string, b: string) => { const x = toks(a), y = toks(b); let n = 0; for (const w of x) if (y.has(w)) n++; return x.size >= 3 && n / Math.max(x.size, y.size) >= 0.7; };
-  if (i.talk.some((x) => same(out, x.you))) return "repeat";
+  // Unless the line to get across says it again itself ("I do the heavy work", asked twice about their work).
+  if (i.talk.some((x) => same(out, x.you) && !same(i.substance ?? "", x.you))) return "repeat";
   // The hero's own words said back ("asdfgh" -> "asdfgh").
   // Not a greeting returned ("Good morning." "Good morning."), nor the line to get across that happens to use their words.
   const line = new Set(words(i.substance ?? ""));
@@ -247,7 +250,8 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   // The substance gets across: its names, directions, distances and "not" kept, who did what not turned round, most of its words.
   const lower = out.toLowerCase();
   for (const n of namesIn(s)) if (!lower.includes(n.toLowerCase())) return "lost";
-  for (const d of [...(s.match(PLACE) ?? []), ...(s.match(DIST) ?? [])]) if (!lower.includes(d.toLowerCase())) return "lost";
+  const NEAR = /\b(?:very close|right here|few steps|nearby|close by|close)\b/i;
+  for (const d of [...(s.match(PLACE) ?? []), ...(s.match(DIST) ?? [])]) if (!lower.includes(d.toLowerCase()) && !(NEAR.test(d) && NEAR.test(lower))) return "lost";
   if (NEG.test(s) && !NEG.test(out)) return "negation";
   if (swapped(s, out)) return "swapped";
   const from = new Set(words(s)), to = new Set(words(out));
