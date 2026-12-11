@@ -684,7 +684,7 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
     }
     slash.visible = true;slash.clear();drawPlayerCombat(slash,shown,heroCombat,true);
   }
-  const keyOf = (v: InteriorView) => `${v.key}:${v.map.templateId}:${v.map.level}:${v.map.variant}:${v.map.storey}:${JSON.stringify(v.npcs)}:${JSON.stringify(v.map)}:${JSON.stringify(v.furniture)}:${JSON.stringify(v.exploration?.objects.filter(o=>o.kind==='lamp'))}`;
+  const keyOf = (v: InteriorView) => `${v.key}:${v.map.templateId}:${v.map.level}:${v.map.variant}:${v.map.storey}:${JSON.stringify(v.npcs)}:${JSON.stringify(v.map)}:${JSON.stringify(v.furniture)}:${JSON.stringify(v.exploration?.objects.filter(o=>o.kind==='lamp'||o.kind==='key'))}`;
 
   function applyLive(npcs: InteriorNpcLive[]) {
     for (const n of npcs) {
