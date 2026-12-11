@@ -2079,3 +2079,11 @@ Q12. Accept a truce delivery or sweetheart protection request. Complete it and i
   (workbench: drying herbs is new for the hero): each works from inside, at its block.
 - [ ] Knap a stone axe by hand in the open: still works.
 - [ ] Cooking: outside the hall it is refused ("go inside your hall ... hearth or oven"); inside, at the hearth, it works.
+
+## Destroying bandit camp buildings (camp-destroy-2026-12)
+
+- [ ] Hero: swing at a bandit camp tent, palisade, crate or watch post: it takes damage (HP bar, flames) and is destroyed, leaving walkable ground.
+- [ ] Select soldiers, right-click a camp tent: they go and destroy it; the camp is not cleared and pays no loot until its hearth falls.
+- [ ] Soldiers on aggressive near a camp attack its buildings by themselves.
+- [ ] Destroying the hearth still clears the camp (loot once, quest, prisoners). Save/load: destroyed tents stay gone, damaged ones keep their HP.
+- [ ] Swinging next to a neutral / friendly village or your own walls near a camp damages nothing; builders do not repair camp tents.

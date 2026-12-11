@@ -76,6 +76,8 @@ export const BUILDING_HP_STONE_WINDOW = 500;
 export const BUILDING_HP_SMALL = 120;
 export const BUILDING_HP_WORKPLACE = 180;
 export const BUILDING_HP_BIG = 250;
+// A bandit camp's crate / barrel / cart / watch post / prisoner cage (its tents and palisades use the building HP).
+export const CAMP_PROP_HP = 60;
 export const BUILDING_HP_LEVEL_MULT = [1, 1.4, 1.8];
 // A mob with no guard / player to fight goes for the nearest building; it breaks through a wall only
 // when no route exists, or the route is longer than BREACH_DETOUR_FACTOR x the straight distance (and

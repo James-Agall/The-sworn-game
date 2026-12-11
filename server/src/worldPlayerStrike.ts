@@ -5,12 +5,14 @@ import { sceneryRadius } from '@colony/shared/sceneryCollision';
 import { strikeContains, WEAPON_RULES, type CombatStrike } from '@colony/shared/combatRules';
 import { players, mobs, wildlife, hearths, gates, state } from './state.js';
 import type { Player } from './types.js';
-import { damagePlayer, damageMob, damageColonist } from './combat.js';
+import { damagePlayer, damageMob, damageColonist, damageBuilding } from './combat.js';
 import { playerDamage, heroEvent } from './heroes.js';
 import { damageWildlife } from './wildlife.js';
 import { WILDLIFE_CONFIG } from './wildlife.js';
-import { damageHearth } from './hearths.js';
-import { footprintHitPoint, inBounds, tileIndex } from './tiles.js';
+import { campStructureHearth, damageHearth, hostileStructureAt } from './hearths.js';
+import { activateGuardianSite } from './mobs.js';
+import { isNeutralSite, siteByNum } from './sites.js';
+import { anchorOfTile, footprintHitPoint, inBounds, ownerAt, placedFootprint, tileIndex } from './tiles.js';
 import { hostileColonistInReach } from './creative.js';
 import { addItem } from './progression.js';
 import { noteHeroHunt } from './herolife.js';
@@ -60,5 +62,18 @@ export function resolvePlayerStrike(p:Player,s:CombatStrike,mult:number,origin:{
     if(h.destroyed)continue;const at=footprintHitPoint(h.x,h.y,origin.x,origin.y);
     if(strikeContains(s,origin,at,8)&&worldCombatSight(origin,at)){effect(at);damageHearth(h,damage,'p:'+p.id);return true;}
   }
+  // A building of a standing bandit camp, or of a hostile fort / settlement (never a neutral, cleared or captured one):
+  // the nearest one the swing reaches. Aimed at the footprint's edge nearest the hero, so the building itself never blocks the sight line.
+  let best:{x:number;y:number;tx:number;ty:number;siteId?:string}|null=null,bestD=Infinity;
+  const T=TILE_SIZE,x0=Math.floor((origin.x-s.reach-T)/T),x1=Math.floor((origin.x+s.reach+T)/T),y0=Math.floor((origin.y-s.reach-T)/T),y1=Math.floor((origin.y+s.reach+T)/T);
+  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){
+    if(!inBounds(tx,ty)||!hostileStructureAt(tileIndex(tx,ty)))continue;
+    const own=ownerAt(tileIndex(tx,ty)),site=own?siteByNum(own):undefined,siteId=own?site?.id:campStructureHearth(tx,ty)?.siteId;
+    if(own&&(!site||isNeutralSite(site)||site.cleared||site.captured))continue;
+    const a=anchorOfTile(tx,ty),fp=placedFootprint(a.x,a.y),at={x:Math.max(a.x*T,Math.min((a.x+fp.w)*T,origin.x)),y:Math.max(a.y*T,Math.min((a.y+fp.h)*T,origin.y))};
+    const d=Math.hypot(at.x-origin.x,at.y-origin.y);
+    if(d<bestD&&strikeContains(s,origin,at,8)&&worldCombatSight(origin,at)){bestD=d;best={...at,tx:a.x,ty:a.y,siteId};}
+  }
+  if(best){effect(best);if(best.siteId)activateGuardianSite(best.siteId);damageBuilding(best.tx,best.ty,damage);return true;}
   return false;
 }

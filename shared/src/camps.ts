@@ -59,8 +59,17 @@ export const CAMP_LEGEND: Record<string, CampSymbol> = {
   p: { label: "Prisoner", slot: "prisoner", color: "#40a070" },
 };
 
+// What a standing camp stamped that the colony can attack and destroy (hero strikes, soldiers): tents, palisades,
+// camp walls, watch posts, the prisoner cage and props. Not its hearth (attacked as the hearth), rubble or graves.
+export const CAMP_STRUCTURE_TILES: ReadonlySet<number> = new Set<number>([
+  TileType.Tent, TileType.PropFence, TileType.Wall, TileType.PropLanternPost, TileType.PrisonCage,
+  TileType.PropCrate, TileType.PropBarrel, TileType.PropCart,
+]);
+
 export const CAMP_SIZE_MIN = 5;
 export const CAMP_SIZE_MAX = 31;
+// The furthest a camp's tile stands from its hearth (Chebyshev tiles).
+export const CAMP_REACH_TILES = Math.floor(CAMP_SIZE_MAX / 2);
 export const CAMP_GUARDS_MAX = 24;
 export const CAMP_PRISONER_SLOTS_MAX = 12;
 export const CAMP_LOOT_SLOTS_MAX = 8;
