@@ -65,7 +65,7 @@ for (let i = 0; i < 600; i++) {
 
 // Sections that are per player (only when changed / differ between the two clients) or keep-last on the client.
 const NOT_COMPARED = new Set(["type", "ud", "fights", "profile", "heroes", "life", "siteTiles", "sites", "relations", "quests",
-  "zones", "livestock", "clanTiles", "enemyRegiments"]);
+  "zones", "livestock", "clanTiles", "enemyRegiments", "enemyDots"]);
 // Sent only when changed (and every 10th tick to full clients): compared on ticks both clients got them.
 const KEEP_LAST = new Set(["armyRegiments", "orderGroups"]);
 const sortById = (list) => list.slice().sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));

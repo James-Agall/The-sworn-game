@@ -1750,6 +1750,10 @@ export type ServerMessage =
       // Strategy mode phase 5: enemy regiment summaries in live vision (strategy-mode players only; sent
       // every ENEMY_REGIMENT_REFRESH_TICKS, omitted in between: keep the last one).
       enemyRegiments?: EnemyRegimentSnapshot[];
+      // Minimap: tile indices (y * worldTilesX + x) of the enemy units this snapshot leaves out (culled by distance,
+      // parked in a cold chunk, a far raid / warband not yet on the ground). About once a second, omitted in between
+      // and while unchanged: keep the last one.
+      enemyDots?: number[];
       effects: AttackEffect[];
       townCenterHp: number;
       townCenterMaxHp: number;

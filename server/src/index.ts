@@ -26,14 +26,16 @@ import {
   type ColonistSnapshot, type MobSnapshot, HungerMark, type TownCenterSnapshot, ENEMY_REGIMENT_REFRESH_TICKS,
   TILE_SIZE, WILDLIFE_SNAPSHOT_STRIDE, TICK_RATE,
 } from "@colony/shared/protocol";
-import type { Player } from "./types.js";
+import type { Mob, Player } from "./types.js";
+import { abstractRaids } from "./abstract.js";
+import { warbands } from "./warbands.js";
 import {
   PLAYER_COLORS, PORT, SNAPSHOT_CULL_MIN_WORLD, SNAPSHOT_VIEW_TILES, TEST_HOOKS,
   TICK_DURATION_SAMPLES,
   BIG_BATTLE_SNAPSHOT_UNITS, GAME_DAY_TICKS,
 } from "./constants.js";
 import {
-  clans, colonists, gravestones, lap, lapReset, mobs, players, state, summonedUntil, tickDurationsMs, tileOwner,
+  clans, colonists, gravestones, lap, lapReset, mobs, parkedMobs, players, sites, state, summonedUntil, tickDurationsMs, tileOwner,
 } from "./state.js";
 import { setTile } from "./chunks.js";
 import { anchorOfTile, clamp, inBounds, isNightNow, ownerAt, tileIndex, dayTicksAt } from "./tiles.js";
@@ -92,7 +94,7 @@ import {
 import { markChronicleSeen } from "./chronicle.js";
 import { broadcastEvent, flushExplored, handleSetView, httpServer, sendChunks, sendWelcome, updateVision, withPlayerFights, wss } from "./net.js";
 import { handleTestHook } from "./testhooks.js";
-import { handleCreativeSet, handleCreativeSpawn, topUpCreative } from "./creative.js";
+import { handleCreativeSet, handleCreativeSpawn, isSleepingNeutral, topUpCreative } from "./creative.js";
 import { clanOf, clanTilesForSnapshot, clanTownCenters, forEachClan, foundClan, isForeignClanTile, withClan } from "./clans.js";
 import { handleCallVillagers, handleChooseHeir, handleTrainUnit, heirChoicesFor } from "./people.js";
 import { setStationOrder, setTradeOrder, handleCraftItem, handleProspect, progressionSnapshot } from "./progression.js";
@@ -529,6 +531,36 @@ function handleMessage(player: Player, message: ClientMessage) {
   }
 }
 
+// Minimap enemy dots: every enemy unit the player's snapshot leaves out (big worlds cull mobs to near the player /
+// camera; COLD chunks park garrisons; far raids and warbands have no bodies yet) as unique tile indices, at most once
+// a second and only when changed (resent every 5 s). Neutral settlement guards, site workers and sleeping creative
+// neutrals are not enemies; wildlife is never a mob.
+const minimapDotsSent = new WeakMap<Player, { at: number; key: string; sentAt: number }>();
+function minimapEnemy(m: Mob): boolean {
+  if (m.hp <= 0 || m.siteWorker || isSleepingNeutral(m) || (m.isDeserter && !m.deserterActive)) return false;
+  if (m.kind === "townGuard" || m.kind === "townArcher" || m.kind === "townKnight") return !!(m.siteId && sites.get(m.siteId)?.provoked);
+  return !m.kind.startsWith("town");
+}
+function minimapDotsFor(player: Player, inSnapshot: ((x: number, y: number) => boolean) | null): string | null {
+  const now = Date.now();
+  const last = minimapDotsSent.get(player);
+  if (last && now - last.at < 1000) return null;
+  const W = state.WORLD_TILES_X;
+  const out = new Set<number>();
+  const add = (tx: number, ty: number) => { if (inBounds(tx, ty)) out.add(ty * W + tx); };
+  if (inSnapshot) for (const m of mobs.values()) if (!inSnapshot(m.x, m.y) && minimapEnemy(m)) add(Math.floor(m.x / TILE_SIZE), Math.floor(m.y / TILE_SIZE));
+  for (const m of parkedMobs.values()) if (minimapEnemy(m)) add(Math.floor(m.x / TILE_SIZE), Math.floor(m.y / TILE_SIZE));
+  for (const r of abstractRaids.values()) add(Math.floor(r.x), Math.floor(r.y));
+  for (const w of warbands.values()) {
+    const at = w.materialised ? undefined : w.route[Math.min(w.route.length - 1, Math.floor(w.idx))];
+    if (at) add(at.x, at.y);
+  }
+  const key = JSON.stringify(Array.from(out));
+  const resend = !last || key !== last.key || now - last.sentAt >= 5000;
+  minimapDotsSent.set(player, { at: now, key, sentAt: resend ? now : last.sentAt });
+  return resend ? key : null;
+}
+
 startLlm();
 
 setInterval(() => {
@@ -814,6 +846,8 @@ setInterval(() => {
           : null;
         const lj = livestockPayloadFor(player, nearFn);
         if (lj !== null) payload = payload.slice(0, -1) + ',"livestock":' + lj + "}";
+        const dots = minimapDotsFor(player, nearFn);
+        if (dots !== null) payload = payload.slice(0, -1) + ',"enemyDots":' + dots + "}";
         // Inventory 2026-11-26: dropped stacks near the player, only when that list changed.
         const gj = groundPayloadFor(player);
         if (gj !== null) payload = payload.slice(0, -1) + ',"ground":' + gj + "}";
