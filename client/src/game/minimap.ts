@@ -56,6 +56,8 @@ export function createMinimap(game: MinimapContext) {
   let minimapImage: ImageData | null = null;
   let minimapStaticDirty = false;
   let explored = new Uint8Array(0);
+  // The server's enemyDots (tile indices of enemies the snapshot leaves out), kept until the next list.
+  let enemyDots: number[] = [];
   const MINIMAP_TARGET_CSS_PX = 180;
   // Both integers, so tile -> pixel stays exact: CSS px per tile, and backing px per CSS px.
   let minimapCssPerTile = 1;
@@ -240,6 +242,7 @@ export function createMinimap(game: MinimapContext) {
   // `welcome` (join or restart): unpack the bitset and rebuild the whole static layer once.
   function resetMinimap(packedExplored: string) {
     const count = game.worldTilesX * game.worldTilesY;
+    enemyDots = [];
     if (game.streamed) {
       explored = decodeMaskRuns(packedExplored, count);
     } else {
@@ -444,10 +447,6 @@ export function createMinimap(game: MinimapContext) {
       ctx.fillRect(cx - keep / 2, cy - keep / 2, keep, keep);
     }
 
-    // Live view right now: players and the colony's own colonists (not the Abbey's clergy), with
-    // the server's vision radii. Mobs outside it aren't drawn, even on explored ground.
-    const sources = liveVisionSources(players, colonists).map((v) => ({ x: v.x, y: v.y, r2: v.r * v.r }));
-
     ctx.fillStyle = "#f3da98";
     for (const c of colonists) {
       if (!explored[tileOf(c.y) * game.worldTilesX + tileOf(c.x)]) continue;
@@ -464,18 +463,35 @@ export function createMinimap(game: MinimapContext) {
     }
     ctx.fillStyle = "#f3da98";
 
-    for (const m of mobs) {
-      const mx = tileOf(m.x);
-      const my = tileOf(m.y);
-      const seen = sources.some((src) => (src.x - mx) ** 2 + (src.y - my) ** 2 <= src.r2);
-      if (!seen) continue;
-      const x = Math.round(toMap(m.x) - 1.5 * u);
-      const y = Math.round(toMap(m.y) - 1.5 * u);
+    // Every enemy unit the minimap shows (2026-12: no fog / vision filter): the snapshot's mobs at their live position
+    // (not townsfolk; a settlement's guards only while it is up in arms) and, from the server's enemyDots, the ones the
+    // snapshot leaves out (far off on a big map, parked garrisons, raids and warbands still on the march). Only the
+    // visible window is drawn. Wildlife is not a mob.
+    const viewMinX = mmOx / s - 1, viewMinY = mmOy / s - 1;
+    const viewMaxX = (mmOx + minimapEl.width) / s + 1, viewMaxY = (mmOy + minimapEl.height) / s + 1;
+    let hostileKeeps: SiteSnapshot[] | null = null;
+    const enemyDot = (tx: number, ty: number) => {
+      if (tx < viewMinX || ty < viewMinY || tx > viewMaxX || ty > viewMaxY) return;
+      const x = Math.round(tx * s - 1.5 * u);
+      const y = Math.round(ty * s - 1.5 * u);
       ctx.fillStyle = "#1a0505";
       ctx.fillRect(x - u, y - u, 5 * u, 5 * u);
       ctx.fillStyle = "#ff3b2a";
       ctx.fillRect(x, y, 3 * u, 3 * u);
+    };
+    for (const m of mobs) {
+      if (m.hp <= 0) continue;
+      if (m.kind.startsWith("town")) {
+        if (m.kind !== "townGuard" && m.kind !== "townArcher" && m.kind !== "townKnight") continue;
+        hostileKeeps ??= game.fortMarkers.filter((f) => f.hostile);
+        if (hostileKeeps.length === 0) continue;
+        const num = game.siteOwners.get(tileOf(m.y) * game.worldTilesX + tileOf(m.x));
+        const mx = m.x / game.tileSize, my = m.y / game.tileSize;
+        if (!hostileKeeps.some((f) => (num !== undefined ? f.num === num : (f.keepX - mx) ** 2 + (f.keepY - my) ** 2 < 40 * 40))) continue;
+      }
+      enemyDot(m.x / game.tileSize, m.y / game.tileSize);
     }
+    for (const i of enemyDots) enemyDot((i % game.worldTilesX) + 0.5, Math.floor(i / game.worldTilesX) + 0.5);
 
     for (const p of players) {
       if (p.id === game.myId) continue;
@@ -511,5 +527,5 @@ export function createMinimap(game: MinimapContext) {
     game.drawFightPings(ctx, s, u);
     ctx.restore();
   }
-  return { paintMinimapTile, resetMinimap, drawMinimap, markExplored, liveVisionSources, minimapTileAt, minimapEl, get explored() { return explored; }, get minimapCssPerTile() { return minimapCssPerTile; } };
+  return { paintMinimapTile, resetMinimap, drawMinimap, markExplored, liveVisionSources, minimapTileAt, minimapEl, setEnemyDots(dots: number[]) { enemyDots = dots; }, get explored() { return explored; }, get minimapCssPerTile() { return minimapCssPerTile; } };
 }

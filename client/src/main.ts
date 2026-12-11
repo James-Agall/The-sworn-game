@@ -4034,6 +4034,7 @@ async function main() {
       refreshBuilderCount(message.colonists, message.isNight);
       for (const effect of message.effects) spawnEffect(effect);
       syncFights(message.fights);
+      if (message.enemyDots) minimapApi.setEnemyDots(message.enemyDots);
       drawMinimap(message.players, message.colonists, message.mobs);
       const journalMe=message.players.find(p=>p.id===myId);if(journalMe)adventureUi.onPlayer(journalMe.x,journalMe.y,tileSize);
       strategyOnSnapshot(message.players, message.armyRegiments, message.orderGroups, message.enemyRegiments);
