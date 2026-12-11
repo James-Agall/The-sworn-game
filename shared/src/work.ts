@@ -110,8 +110,10 @@ export interface BuildingPostsInfo {
   workers: PostWorkerInfo[];
   // Free adult villagers of the clan with this work type on (best skill first, then nearest; capped).
   candidates: PostCandidateInfo[];
-  // A free slot can be made: an open one, or a worker placed by priorities who gives way.
+  // A free slot can be made: an open one, a place below `cap`, or a worker placed by priorities who gives way.
   canAssign: boolean;
+  // Work buildings: how many workers it takes at its level (WORK_PLACES_BY_LEVEL); missing for other posts.
+  cap?: number;
 }
 // Reply to `workPosts` {id}: the posts near that person it could be assigned to (nearest first; capped).
 export interface WorkPostOption {

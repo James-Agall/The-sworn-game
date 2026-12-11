@@ -154,6 +154,11 @@ export const WORKER_XP_LEVELS = [0, 100, 300, 700];
 export const WORKER_MAX_LEVEL = WORKER_XP_LEVELS.length;
 // A station's effective tier = min(station level, worker level): +25% speed per tier above 1.
 export const TIER_SPEED_BONUS = 0.25;
+// Several workers per work building (2026-12-11): every worker at a level-2 building works +15% faster, level 3 +30%
+// (on top of the tier speed above), and the building has WORK_PLACES_BY_LEVEL places (one filled by the village, the
+// rest by the player).
+export const BUILDING_LEVEL_WORK_BONUS = 0.15;
+export const WORK_PLACES_BY_LEVEL = [4, 6, 8] as const;
 
 export function levelForXp(xp: number): number {
   let level = 1;

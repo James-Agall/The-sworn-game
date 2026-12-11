@@ -284,14 +284,15 @@ function newAnimal(species: Species, male: boolean, house: string, born: number)
   return a;
 }
 
-// The keeper's (the farmhand posted at the house) animals skill level, or 1.
+// The keeper (a farmhand posted at the house; the first of several), and the best animals skill level among them, or 1.
 function keeperOf(h: HouseRec): Colonist | undefined {
   for (const c of colonists.values()) if (c.kind === "farmhand" && c.postX === h.x && c.postY === h.y) return c;
   return undefined;
 }
 function keeperSkill(h: HouseRec): number {
-  const k = keeperOf(h);
-  return k?.person ? Math.max(1, workSkill(k.person, "animals")) : 1;
+  let best = 1;
+  for (const c of colonists.values()) if (c.kind === "farmhand" && c.postX === h.x && c.postY === h.y && c.person) best = Math.max(best, workSkill(c.person, "animals"));
+  return best;
 }
 
 // ---- the daily step ----

@@ -664,6 +664,7 @@ export function createBuildingPanel(game: BuildingPanelContext) {
   // Gap closure G3: the building's workers (Unassign) and an "Assign worker" list of free villagers.
   const bpWorkRowEl = document.getElementById("bp-work-row")!;
   const bpWorkListEl = document.getElementById("bp-work-list")!;
+  const bpWorkTitleEl = document.getElementById("bp-work-title")!;
   const bpWorkAssignBtn = document.getElementById("bp-work-assign") as HTMLButtonElement;
   const bpWorkCandsEl = document.getElementById("bp-work-cands")!;
   let bpWorkCandsOpen = false;
@@ -691,6 +692,9 @@ export function createBuildingPanel(game: BuildingPanelContext) {
     if (sig === bpWorkSig) return;
     bpWorkSig = sig;
     const { tx, ty } = infoTile;
+    // Several workers per work building: "Workers 2/6"; the first place is filled by the village, the rest by you.
+    const cap = posts.cap;
+    bpWorkTitleEl.textContent = cap !== undefined ? `Workers ${posts.workers.length}/${cap}` : "Workers";
     const line = (text: string, title: string, btn?: [string, () => void]) => {
       const div = document.createElement("div");
       div.className = "bpw-line";
@@ -712,20 +716,31 @@ export function createBuildingPanel(game: BuildingPanelContext) {
         line(
           `${w.pinned ? "⚑ " : ""}${w.name}: ${posts.role}, ${skillText(w.skill)}${w.pinned ? " (assigned)" : ""}`,
           w.pinned ? "Assigned by hand: stays until unassigned or its work type is set off" : "Placed by work priorities (gives way to a hand-assigned worker)",
-          ["Unassign", () => workAction({ type: "unassignWorker", id: w.id, tx, ty })]
+          [cap !== undefined ? "Remove" : "Unassign", () => workAction({ type: "unassignWorker", id: w.id, tx, ty })]
         )
       ),
       ...(posts.open > 0 ? [line(`${posts.open} open post${posts.open === 1 ? "" : "s"} (${posts.role})`, "Filled by work priorities, or assign someone by hand")] : [])
     );
     bpWorkAssignBtn.disabled = !posts.canAssign || posts.candidates.length === 0;
     bpWorkAssignBtn.title = !posts.canAssign
-      ? "Every worker here is assigned by hand: unassign one first"
+      ? cap !== undefined ? `All ${cap} places are taken by hand-assigned workers: remove one first (or upgrade the building)` : "Every worker here is assigned by hand: unassign one first"
       : posts.candidates.length === 0
         ? `No free adult villager with ${WORK_LABEL[posts.work]} on`
         : "Pick a free villager: pinned to this post until unassigned (beats work priorities)";
-    bpWorkAssignBtn.textContent = bpWorkCandsOpen ? "Assign worker ▴" : "Assign worker ▾";
+    const verb = cap !== undefined ? "Add worker" : "Assign worker";
+    bpWorkAssignBtn.textContent = bpWorkCandsOpen ? `${verb} ▴` : `${verb} ▾`;
     bpWorkCandsEl.hidden = !bpWorkCandsOpen || bpWorkAssignBtn.disabled;
+    const best = posts.candidates[0];
     bpWorkCandsEl.replaceChildren(
+      ...(best
+        ? [line(`Best suited: ${best.name}`, "The free villager who suits this work best (loves it, skill, stats)", [
+            "Add",
+            () => {
+              bpWorkCandsOpen = false;
+              workAction({ type: "assignWorker", id: best.id, tileX: tx, tileY: ty });
+            },
+          ])]
+        : []),
       ...posts.candidates.map((c) =>
         line(`${c.name}: ${WORK_LABEL[posts.work]} ${skillText(c.skill)}${c.fit ? ` · ${c.fit}` : ""} · ${c.job}`, "Free villager", [
           "Assign",

@@ -21,7 +21,7 @@ import { broadcastEvent } from "./net.js";
 import { GAME_DAY_TICKS, UPGRADE_NAMES } from "./constants.js";
 import { clayDigSecondsMult, currentBuildingLevel, sendEvent } from "./construction.js";
 import { workshopEffectAt } from "./structures.js";
-import { villagerJobProfession } from "./work.js";
+import { buildingLevelWorkMult, villagerJobProfession } from "./work.js";
 import { mineWorkMult } from "./mines.js";
 import { coldWorkMult } from "./winter.js";
 import { CRAFT_RECIPES } from "./constants.js";
@@ -266,9 +266,11 @@ export function tradeToolSpeed(t:TileType){
  let grade=0;for(const [id] of tradeTools.get(t)??[]){const grades=state.progress.items[id];if(grades)grade=Math.max(grade,grades[2]>0?2:grades[1]>0?1:0);}return Math.max(TOOL_GRADE_SPEED[grade], ((t===TileType.SheepPen || t===TileType.WoolFarm || t===TileType.TailorShop)&&itemCount("ironShears")>0 || t===TileType.CottonFarm && itemCount("ironScythe")>0) ? .2:0);
 }
 // NPC stats: x Strength for labour trades (personStats.ts; 1 at Strength 5).
+// Several workers per work building: x buildingLevelWorkMult (+15% per building level above 1), outside the 1.6 clamp
+// on tier + tool speed so a level-2 / level-3 building always adds its bonus.
 export function workSpeed(c: Colonist): number {
   if (state.testUnlockAll || !c.person) return coldWorkMult(c) * mealWorkMult(c.clan ?? 0) * professionLabourMult(c, professionOf(c));
-  return Math.min(1.6,tierSpeed(effectiveTier(c)) + tradeToolSpeed(state.tiles[tileIndex(c.postX,c.postY)] as TileType)) * coldWorkMult(c) * mealWorkMult(c.clan ?? 0) * bronzeToolMult(professionOf(c)) * professionLabourMult(c, professionOf(c));
+  return Math.min(1.6,tierSpeed(effectiveTier(c)) + tradeToolSpeed(state.tiles[tileIndex(c.postX,c.postY)] as TileType)) * buildingLevelWorkMult(c) * coldWorkMult(c) * mealWorkMult(c.clan ?? 0) * bronzeToolMult(professionOf(c)) * professionLabourMult(c, professionOf(c));
 }
 
 // Industry extras: x BRONZE_TOOL_SPEED for tool work (felling, mining, digging) while bronze tools are in store.
