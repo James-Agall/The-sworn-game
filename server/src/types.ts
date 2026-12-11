@@ -187,6 +187,7 @@ export interface VillagerMemory {
   widowedDay?: number;
 }
 // Village life phase 3: a villager training at a unit building (becomes `kind` there when ticksLeft hits 0).
+// Old saves only (training is instant since 2026-12-11): a trainee still in training finishes on the next tick.
 export interface Training {
   tx: number;
   ty: number;
@@ -289,6 +290,9 @@ export interface Colonist {
   weaponTier?: number;
   // A basic militiaman trained with no weapon or armour: fists and clubs (UNARMED_MILITIA_DAMAGE_MULT), no armour.
   unarmed?: boolean;
+  // Soldier levels (soldierLevels.ts, SOLDIER_XP_LEVELS): total soldier XP. Missing (old saves, non-soldiers) = the
+  // start of the post's troop level; set on the first drill pass.
+  soldierXp?: number;
   // Hero phase 3: heroes only (kind "hero"). The colonist id is the hero's stable id (profile "hero:<id>",
   // which holds its XP / level / equipment). Missing on every other unit and in old saves.
   heroClass?: HeroClass;

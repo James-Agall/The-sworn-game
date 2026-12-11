@@ -1,3 +1,4 @@
+import { soldierBlockChance } from "./soldierLevels.js";
 import {conversationHeld} from './conversationHold.js';
 import { stepDuel, duelLive, clearDuel } from "./duelCombat.js";
 import { playerFacing, playerTurtling, shovePlayerGuard } from "./playerCombat.js";
@@ -10,7 +11,7 @@ import {isWideBridge} from "@colony/shared/fortifications";
 import { bracedAgainst, regimentFoeFor, colonistsNear, directionMultOnColonist, fatigueDamageMultOnMob, pairedTargetOf } from "./battle.js";
 import {
   mobSizeScale, HungerMark, HUNGER_MARK_NAMES, type MobKind, type Difficulty, MOB_SIZE_RANGE, TILE_SIZE, TileType,
-  TICK_RATE, isGateTile, isSolidTile,
+  TICK_RATE, isGateTile, isSolidTile, type AttackEffect,
 } from "@colony/shared/protocol";
 import type { Colonist, Mob, MobTargetType, PickedTarget, Player, TileCoord } from "./types.js";
 import {
@@ -823,7 +824,8 @@ function updateMobInner(mob: Mob, dt: number) {
       // Building hits land on the building itself, not the tile the mob attacks it from.
       const struck = (mob.targetType === "building" || mob.targetType === "townCenter") && mob.targetId ? keyToTile(mob.targetId) : null;
       const hit = struck ? tileToPixelCenter(struck) : targetPos;
-      state.pendingEffects.push({ fromX: mob.x, fromY: mob.y, toX: hit.x, toY: hit.y, melee: mob.melee });
+      const fx: AttackEffect = { fromX: mob.x, fromY: mob.y, toX: hit.x, toY: hit.y, melee: mob.melee };
+      state.pendingEffects.push(fx);
       if (mob.targetId) recordMobStrike(mob, hit.x, hit.y);
       // Goblin wolf rider: a charge (a straight run of CAVALRY_CHARGE_TILES) doubles its first blow on a
       // unit, and it then withdraws for GOBLIN_RIDER_WITHDRAW_TICKS before riding in again.
@@ -849,12 +851,15 @@ function updateMobInner(mob: Mob, dt: number) {
           if (mob.flanker && isRearColonist(c)) {
             tacticsEvent(regimentKey(mob) ?? "", "flankStrike", `${mob.kind}->${c.kind}`);
           }
-          if (mob.kind === "giantSpider") {
+          // Soldier levels: a veteran (level 4+) may block the blow outright (no damage, no poison; a steel spark).
+          const blockP = c.soldierXp !== undefined ? soldierBlockChance(c) : 0;
+          if (blockP > 0 && Math.random() < blockP) fx.blocked = true;
+          else if (mob.kind === "giantSpider") {
             c.poisonTicksRemaining = POISON_DURATION_TICKS;
             c.poisonDamagePerTick = POISON_DAMAGE_PER_TICK;
           }
           // Battle engine phase 3: x1.25 / x1.5 on a formed regiment's flank / rear.
-          damageColonist(c, blow * directionMultOnColonist(mob.x, mob.y, c) * (c.kind === "cavalry" ? MOB_ANTI_CAVALRY_MULT[mob.kind] ?? 1 : 1));
+          if (!fx.blocked) damageColonist(c, blow * directionMultOnColonist(mob.x, mob.y, c) * (c.kind === "cavalry" ? MOB_ANTI_CAVALRY_MULT[mob.kind] ?? 1 : 1));
           if (mob.mark === HungerMark.Vhorrun && c.hp > 0 && c.hp < c.maxHp * VHORRUN_WITHDRAW_TARGET_HP) {
             startVhorrunWithdraw(mob, targetPos);
           }

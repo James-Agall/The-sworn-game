@@ -5,14 +5,14 @@ import { TICK_RATE, TileType, type ColonistKind, type EquipSlot } from "@colony/
 import type { HeirCandidateSnapshot } from "@colony/shared/protocol";
 import type { Colonist, HearthState, Player, TownCenter, Training } from "./types.js";
 import {
-  BIRTH_CHANCE_PER_COUPLE, BIRTH_MIN_FOOD, BIRTH_MIN_FOOD_DAYS, FOOD_PER_COLONIST_PER_DAY, COUPLE_BIRTH_COOLDOWN_DAYS, HEIR_GOLD_SHARE, HEIR_SKILL_SHARE, CHILD_MATURE_DAYS, DAY_TICKS, GAME_DAY_TICKS,
+  BIRTH_CHANCE_PER_COUPLE, BIRTH_MIN_FOOD, BIRTH_MIN_FOOD_DAYS, FOOD_PER_COLONIST_PER_DAY, COUPLE_BIRTH_COOLDOWN_DAYS, HEIR_GOLD_SHARE, HEIR_SKILL_SHARE, CHILD_MATURE_DAYS, GAME_DAY_TICKS,
   IMMIGRANTS_PER_WEEK, IMMIGRATION_MIN_HAPPINESS, KEEP_POPULATION_PER_LEVEL, PRISONERS_PER_CAMP, REFUGEE_OVERFLOW,
   PRISONER_DISTANCE_MAX_BONUS, PRISONER_DISTANCE_STEP_TILES,
-  TOWN_CENTER_BASE_POPULATION, TOWN_CENTER_LEVEL_POPULATION_BONUS, TRAIN_BATCH_MAX, TRAIN_DAYS_BY_LEVEL, TRAIN_SLOTS_PER_LEVEL, VILLAGE_LEVY_COOLDOWN_TICKS,
+  TOWN_CENTER_BASE_POPULATION, TOWN_CENTER_LEVEL_POPULATION_BONUS, TRAIN_BATCH_MAX, VILLAGE_LEVY_COOLDOWN_TICKS,
   VILLAGE_LEVY_TICKS, MILITIA_BASIC_GEAR_TIERS, TROOP_LEVEL_GEAR_TIER,
 } from "./constants.js";
 import { chargeRuns, colonists, hearths, players, respawnQueue, sites, state } from "./state.js";
-import { getBuildingLevel, inBounds, isNightNow, ownerAt, resourceKey, tileIndex, tileToPixelCenter } from "./tiles.js";
+import { getBuildingLevel, inBounds, ownerAt, resourceKey, tileIndex, tileToPixelCenter } from "./tiles.js";
 import {freeHomeLots} from "./zones.js";
 import {setTile} from "./chunks.js";
 import {broadcastTileUpdate} from "./net.js";
@@ -26,6 +26,7 @@ import {
 import { leaveOrderGroup } from "./orders.js";
 import { newPersonStats } from "./personStats.js";
 import { isSoldierKind, troopsAtPost, unitBuildingSlots } from "./units.js";
+import { setSoldierLevel } from "./soldierLevels.js";
 import { clanIdAt, clanTownCenters, forEachClan, inClan, townCentersOfClan, withClan, clanById } from "./clans.js";
 import { broadcastEvent } from "./net.js";
 import { crierAnnounce } from "./crier.js";
@@ -305,9 +306,9 @@ export interface TrainInfo {
   // The gear tier this level needs (TROOP_LEVEL_GEAR_TIER: bronze 2 / iron 3 / steel 4).
   gearTier: number;
   troops: number;
+  // Old-save trainees still in training (finished on the next tick: training is instant since 2026-12-11).
   training: number;
   cap: number;
-  days: number;
   reason: string;
   // Basic militia (level 1): gear is optional; geared = a T2 or T1 weapon + armour are in stock and will be taken.
   gearOptional: boolean;
@@ -315,12 +316,8 @@ export interface TrainInfo {
   // Basic militia take each piece on its own: a T2 / T1 weapon / armour in stock now.
   hasWeapon: boolean;
   hasArmour: boolean;
-  // Batch training: places training at once, trainees waiting for one, how many one "Max" click would queue, and
-  // each trainee (progress 0-1, waiting).
-  slots: number;
-  waiting: number;
+  // How many one "Max" click would train.
   max: number;
-  queue: { name: string; progress: number; waiting: boolean }[];
 }
 
 
@@ -356,16 +353,12 @@ export function trainInfo(tx: number, ty: number): TrainInfo | null {
   const weapons = trainGearInStock("weapon", tiers);
   const armour = trainGearInStock("armour", tiers);
   const hasGear = weapons >= 1 && armour >= 1;
-  const list = traineesListAt(tx, ty);
   const gearSets = Math.min(weapons, armour);
   const room = Math.max(0, slots.cap - troops - training);
   const info: TrainInfo = {
-    kind: slots.kind, level, gearTier, troops, training, cap: slots.cap, days: TRAIN_DAYS_BY_LEVEL[level - 1], reason: "", gearOptional, geared: hasGear,
+    kind: slots.kind, level, gearTier, troops, training, cap: slots.cap, reason: "", gearOptional, geared: hasGear,
     hasWeapon: weapons >= 1, hasArmour: armour >= 1,
-    slots: TRAIN_SLOTS_PER_LEVEL * level,
-    waiting: list.filter((c) => c.training!.waiting).length,
     max: state.creative ? Math.min(room, TRAIN_BATCH_MAX) : Math.min(room, freeFighterCount(state.clan.id), gearOptional ? TRAIN_BATCH_MAX : gearSets, TRAIN_BATCH_MAX),
-    queue: list.map((c) => ({ name: c.person?.name ?? "Recruit", progress: 1 - c.training!.ticksLeft / Math.max(1, c.training!.ticksTotal), waiting: !!c.training!.waiting })),
   };
   if (clanIdAt(tx, ty) !== state.clan.id) info.max = 0;
   if (clanIdAt(tx, ty) !== state.clan.id) info.reason = "Not your building";
@@ -400,6 +393,8 @@ function finishTraining(c: Colonist | null, tx: number, ty: number, kind: Coloni
     transplantPerson(c, unit);
     unit.training = undefined;
   } else unit.person = newPerson("immigrant");
+  // Soldier levels: out of training at the building's troop level (1-3).
+  setSoldierLevel(unit, level);
   // One open soldier post at this building is now filled.
   const i = respawnQueue.findIndex((q) => q.tx === tx && q.ty === ty && !q.hero && isSoldierKind(q.kind));
   if (i >= 0) respawnQueue.splice(i, 1);
@@ -407,16 +402,17 @@ function finishTraining(c: Colonist | null, tx: number, ty: number, kind: Coloni
 }
 const EQUIPPED = new Set<ColonistKind>(["knight", "spearman", "pikeman", "cavalry"]);
 
-// `trainUnit` {count?: number | "max", cancel?: true}: queue `count` trainees (default 1) at once, each taking a free
-// adult and (but basic militia) a tier weapon + armour up front, or refuse naming what's short; "max" queues as many
-// as can be paid. `cancel` sends the last-queued trainee (waiting ones first) home with a refund.
+// `trainUnit` {count?: number | "max", cancel?: true}: train `count` soldiers (default 1) at once, each taking a free
+// adult and (but basic militia) a tier weapon + armour, or refuse naming what's short; "max" trains as many as can be
+// paid. Soldier levels (2026-12-11): training is instant: each comes out at once at the building's troop level (1-3).
+// `cancel` (old clients) sends an old-save trainee still in training home with a refund.
 export function handleTrainUnit(player: Player, tx: unknown, ty: unknown, count?: unknown, cancel?: unknown) {
   if (typeof tx !== "number" || typeof ty !== "number" || !Number.isInteger(tx) || !Number.isInteger(ty)) return;
   withClan(clanById(player.clan ?? 0), () => {
     if (cancel === true) {
       if (clanIdAt(tx, ty) !== state.clan.id) return;
       const list = traineesListAt(tx, ty);
-      const c = [...list].reverse().find((x) => x.training!.waiting) ?? list[list.length - 1];
+      const c = list[list.length - 1];
       if (!c) return;
       cancelTraining(c);
       sendEvent(player, "build", `${c.person?.name ?? "A recruit"} leaves training (gear back in the armoury)`);
@@ -437,13 +433,11 @@ export function handleTrainUnit(player: Player, tx: unknown, ty: unknown, count?
       sendEvent(player, "build", `Cannot train ${want}: room for ${room}, ${free} free adult${free === 1 ? "" : "s"}${info.gearOptional ? "" : `, ${gear} T${info.gearTier} gear set${gear === 1 ? "" : "s"}`} (Max trains ${info.max})`);
       return;
     }
-    // Creative mode: instant, free, no villager needed.
+    // Creative mode: free, no villager needed.
     if (state.creative) {
       for (let i = 0; i < want; i++) finishTraining(null, tx, ty, info.kind, info.level);
       return;
     }
-    const ticks = Math.round(info.days * DAY_TICKS * (state.instantBuild ? 0 : 1)) || 1;
-    let active = traineesListAt(tx, ty).filter((c) => !c.training!.waiting).length;
     let noWeaponN = 0;
     let noArmourN = 0;
     const names: string[] = [];
@@ -459,49 +453,33 @@ export function handleTrainUnit(player: Player, tx: unknown, ty: unknown, count?
       const armourTier = info.gearOptional || both ? takeTrainGear("armour", tiers) : 0;
       if (!weaponTier) noWeaponN++;
       if (!armourTier) noArmourN++;
-      const unarmed = !weaponTier && !armourTier;
-      const waiting = active >= info.slots;
-      if (!waiting) active++;
-      v.training = { tx, ty, kind: info.kind, level: info.level, ticksLeft: ticks, ticksTotal: ticks, weaponTier, armourTier, ...(unarmed ? { unarmed } : {}), ...(waiting ? { waiting } : {}) };
-      v.postX = tx;
-      v.postY = ty;
-      v.path = [];
       names.push(v.person?.name ?? "A villager");
+      // The militia line wears exactly what it took; the others wear their level's set (as taken above).
+      finishTraining(v, tx, ty, info.kind, info.level, MILITIA_LINE.has(info.kind) ? { weapon: weaponTier, armour: armourTier } : undefined);
     }
     const short = [...(noWeaponN > 0 ? [`${noWeaponN} without a weapon`] : []), ...(noArmourN > 0 ? [`${noArmourN} without armour`] : [])];
     const who = names.length === 1 ? names[0] : `${names.length} recruits`;
-    const waitN = traineesListAt(tx, ty).filter((c) => c.training!.waiting).length;
-    sendEvent(player, "build", `${who} begin${names.length === 1 ? "s" : ""} training${short.length ? ` (${short.join(", ")}: none in stock)` : ""} (${info.days} day${info.days === 1 ? "" : "s"} each${waitN > 0 ? `, ${waitN} waiting for a place` : ""})`);
+    const kind = info.kind.replace(/[A-Z]/g, (ch) => " " + ch.toLowerCase());
+    sendEvent(player, "build", `${who} trained: ${names.length === 1 ? `a level-${info.level} ${kind}` : `level-${info.level} ${kind}s`}${short.length ? ` (${short.join(", ")}: none in stock)` : ""}`);
   });
 }
 
-// Every tick: trainees count down by day; a finished one becomes the soldier. A trainee whose building is gone (or
-// changed line) goes back to the village and the gear returns to the stock.
+// Every tick: old-save trainees (training used to take game days) finish at once with exactly the gear they took. A
+// trainee whose building is gone (or changed line) goes back to the village and the gear returns to the stock.
 export function updateTraining() {
-  const night = isNightNow();
-  // Batch training: trainees in training per building (waiting ones step up, in queue order, as places open).
-  const active = new Map<number, number>();
-  for (const c of colonists.values()) if (c.training && !c.training.waiting) active.set(tileIndex(c.training.tx, c.training.ty), (active.get(tileIndex(c.training.tx, c.training.ty)) ?? 0) + 1);
-  for (const c of Array.from(colonists.values())) {
-    const t = c.training;
-    if (!t) continue;
+  let list: Colonist[] | null = null;
+  for (const c of colonists.values()) if (c.training) (list ??= []).push(c);
+  if (!list) return;
+  for (const c of list) {
+    const t = c.training!;
     const slots = unitBuildingSlots(t.tx, t.ty);
     if (!slots || !sameLine(slots.kind, t.kind)) {
       cancelTraining(c);
       continue;
     }
-    if (t.waiting) {
-      const key = tileIndex(t.tx, t.ty);
-      const n = active.get(key) ?? 0;
-      if (n >= TRAIN_SLOTS_PER_LEVEL * Math.min(Math.max(slots.level, 1), 3)) continue;
-      t.waiting = undefined;
-      active.set(key, n + 1);
-    }
-    if (!night) t.ticksLeft--;
-    if (t.ticksLeft > 0) continue;
     withClan(clanById(c.clan ?? 0), () => {
       const name = c.person?.name ?? "A recruit";
-      const kind = slots!.kind;
+      const kind = slots.kind;
       // The militia line wears exactly what it took, even when the building levelled up to spearmen meanwhile.
       finishTraining(c, t.tx, t.ty, kind, t.level, MILITIA_LINE.has(kind) ? trainingGear(t) : undefined);
       broadcastEvent("build", `${name} finished training: a new ${kind.replace(/[A-Z]/g, (ch) => " " + ch.toLowerCase())}`);

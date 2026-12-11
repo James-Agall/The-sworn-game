@@ -2079,3 +2079,11 @@ Q12. Accept a truce delivery or sweetheart protection request. Complete it and i
   (workbench: drying herbs is new for the hero): each works from inside, at its block.
 - [ ] Knap a stone axe by hand in the open: still works.
 - [ ] Cooking: outside the hall it is refused ("go inside your hall ... hearth or oven"); inside, at the hearth, it works.
+
+## Soldier levels (2026-12-11)
+1. Militia Camp: Train: the villager becomes a militiaman at once (no days, no queue); button says "Train level-1 militia".
+2. Select one soldier: HUD shows "Level N (x% to N+1)"; ticks under the selection ring (gold from level 4).
+3. Leave soldiers idle at their camp for a few game days: they drill up to level 3 (toast), never past it.
+4. Fight raids: hits/kills give XP; level-ups toast "reached level N in battle". Level 4+ soldiers sometimes block: steel spark, no blood, no damage.
+5. Level-2/3 soldiers idle at camp swap to iron/steel when it is in the armoury; the old piece returns to the stock.
+6. Load an old save with trainees mid-training: they finish on the first tick with the gear they took.

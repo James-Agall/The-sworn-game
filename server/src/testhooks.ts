@@ -1,3 +1,4 @@
+import { soldierBlockChance, soldierLevelOf } from "./soldierLevels.js";
 import {townGuardAtPost} from './townLife.js';
 import { healthTakenMult } from "./personStats.js";
 import {watchInfoFor} from './watch.js';
@@ -903,8 +904,13 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
   } else if (msg.op === "spawnSoldier" && typeof msg.kind === "string" && typeof msg.x === "number" && typeof msg.y === "number") {
     // A soldier standing at pixel (x, y) with its rally slot there (post = that tile; no building).
     // Clans: the soldier is the requesting player's clan's. Heroes: the spawnHero hook.
-    const c = msg.kind === "hero" ? null : spawnSoldierAt(msg.kind as ColonistKind, msg.x, msg.y, player.clan, { stance: msg.stance });
+    const c = msg.kind === "hero" ? null : spawnSoldierAt(msg.kind as ColonistKind, msg.x, msg.y, player.clan, { stance: msg.stance, level: typeof msg.level === "number" ? msg.level : undefined });
     reply({ id: c?.id ?? null });
+  } else if (msg.op === "soldierLevel" && typeof msg.id === "string") {
+    // Soldier levels: a unit's level / XP (optional `xp` sets it first), its damage, block chance and gear.
+    const c = colonists.get(msg.id);
+    if (c && typeof msg.xp === "number" && Number.isFinite(msg.xp)) c.soldierXp = Math.max(0, msg.xp);
+    reply(c ? { kind: c.kind, level: soldierLevelOf(c), xp: c.soldierXp ?? null, damage: unitStats(c).damage, block: soldierBlockChance(c), armourTier: c.armourTier ?? 0, weaponTier: c.weaponTier ?? 0, unarmed: !!c.unarmed, hp: c.hp, castleLevel: c.castleLevel } : { missing: true });
   } else if (msg.op === "bodyState") {
     // Positions, targets and engagement slots of soldiers and mobs (combat-line-test).
     reply({

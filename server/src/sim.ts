@@ -1,3 +1,4 @@
+import { updateSoldierDrill } from "./soldierLevels.js";
 import { planHomeDawn } from "./zones.js";
 import { draftDawn } from "./draft.js";
 import { recruitDawn } from "./recruit/talk.js";
@@ -266,6 +267,8 @@ export function stepSimulation() {
   updateSiegeWorkshops();
   updateForges();
   updateGearPickup();
+  // Soldier levels: drilling at camp, old saves' soldiers start at their troop level.
+  updateSoldierDrill();
   // Inventory 2026-11-26: dropped stacks rot away after 3 game days (checked once a second).
   updateGroundItems();
   // Worker shops phase B: visitors come to shop, lodgers pay at dawn (one decision per clan every few seconds).

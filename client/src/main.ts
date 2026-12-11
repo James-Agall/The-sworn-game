@@ -3319,8 +3319,10 @@ async function main() {
       if (!rock) boulder.tint = BOULDER_TINT;
       return;
     }
+    // Soldier levels: a veteran blocked the blow: a steel spark, no blood.
+    if (e.blocked) spawnImpactSpark(e.toX, e.toY - 10, 0xdfe9ff);
     if (e.melee) {
-      if (Math.random() < BLOOD_HIT_CHANCE) stampBlood(e.toX, e.toY, BLOOD_HIT_VARIANTS, BLOOD_HIT_SIZE);
+      if (!e.blocked && Math.random() < BLOOD_HIT_CHANCE) stampBlood(e.toX, e.toY, BLOOD_HIT_VARIANTS, BLOOD_HIT_SIZE);
       sound.play("sword_hit", { x: e.toX, y: e.toY });
       const slash = addFx(FX_TEXTURES.slash, FX_SIZE.slash, e.toX, e.toY, 160, fadeOut);
       slash.rotation = angle;

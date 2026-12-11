@@ -211,7 +211,7 @@ try {
   const gy = (tc.y + 6) * TILE + 16;
   const ids = {};
   for (const [i, kind] of ["spearman", "pikeman", "knight"].entries()) {
-    ids[kind] = (await c.hookCall("spawnSoldier", { kind, x: gx + i * TILE, y: gy })).id;
+    ids[kind] = (await c.hookCall("spawnSoldier", { kind, x: gx + i * TILE, y: gy, level: 3 })).id // level 3: steel allowed (soldier levels);
   }
   const tiers = async () => {
     const es = await c.hookCall("equipState");
