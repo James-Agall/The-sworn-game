@@ -4737,6 +4737,8 @@ async function main() {
         else socket.send(JSON.stringify({ type: "commandAttack", unitIds, mobId: mob.id }));
       } else if (clicked && (latestHearths.has(hearthIndex) || siteOwners.has(hearthIndex) ||
         // A bandit camp's tent / palisade / prop near a standing hearth (the server checks it is the camp's).
+        // A walled camp (no hearth): its entrance stands at (16, 26) of its 32-tile region.
+        (CAMP_STRUCTURE_TILES.has(tiles[hearthIndex]) && tiles[(Math.floor(clicked.tileY / 32) * 32 + 26) * worldTilesX + Math.floor(clicked.tileX / 32) * 32 + 16] === TileType.CampEntrance) ||
         (CAMP_STRUCTURE_TILES.has(tiles[hearthIndex]) && [...latestHearths].some((h) => Math.max(Math.abs((h % worldTilesX) - clicked.tileX), Math.abs(Math.floor(h / worldTilesX) - clicked.tileY)) <= CAMP_REACH_TILES)))) {
         // Camp hearths: right-click a standing hearth to send the selection against it (strategy mode: as
         // a regiment order, so the group keeps its queue / settings).

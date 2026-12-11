@@ -16,7 +16,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const TILE = 32;
 // CAMP_STRUCTURE_TILES (shared/src/camps.ts): Tent, PropFence, Wall, PropLanternPost, PrisonCage, PropCrate, PropBarrel, PropCart.
 const STRUCT = new Set([79, 45, 1, 48, 173, 44, 43, 42]);
-const TileType = { Empty: 0, Tent: 79 };
+const TileType = { Empty: 0, Tent: 79, CampEntrance: 174, BanditTent: 187, Wall: 1, PropCrate: 44 };
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const TSX = [path.join(DIR, "node_modules/tsx/dist/cli.mjs"), path.join(DIR, "../node_modules/tsx/dist/cli.mjs")].find((p) => existsSync(p));
 const server = spawn(process.execPath, [TSX, "src/index.ts"], {
@@ -97,6 +97,19 @@ try {
   result(ids.length > 0 && gone, `${ids.length} knights destroyed camp tile ${b.t} at (${b.x},${b.y}); now ${at(b.x, b.y)}`);
   const after = (await c.hookCall("hearthState")).hearths.find((h) => h.siteId === camp.siteId);
   result(after && !after.destroyed, "the camp is not cleared by losing a tent (hearth still standing)");
+
+  // W: a walled camp has no hearth; its entrance at (16,26) of the 32-tile region marks it.
+  const x0 = 32, y0 = 32; // the one whole region clear of the small test world's edges
+  for (const [x, y, t] of [[16, 26, TileType.CampEntrance], [10, 14, TileType.BanditTent], [9, 5, TileType.Wall], [12, 11, TileType.PropCrate], [3, 3, TileType.Wall]]) {
+    await c.hookCall("setTileRaw", { tx: x0 + x, ty: y0 + y, tile: t });
+  }
+  const hit = async (x, y) => (await c.hookCall("damageBuilding", { tx: x0 + x, ty: y0 + y, amount: 5 })).structure;
+  for (const [x, y, name] of [[10, 14, "tent"], [9, 5, "palisade"], [12, 11, "crate"]]) {
+    const s = await hit(x, y);
+    result(!!s && s.hp < s.max, `walled camp ${name} takes damage: ${JSON.stringify(s)}`);
+  }
+  const gate = await hit(16, 26);
+  result(!gate || gate.hp === gate.max, `the camp entrance cannot be destroyed: ${JSON.stringify(gate)}`);
 } finally {
   killServer();
 }

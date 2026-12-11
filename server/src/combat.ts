@@ -57,7 +57,7 @@ import {
 } from "./construction.js";
 import { notePlayerCasualty, noteRegimentCasualty } from "./tactics.js";
 import { engageRaidGroup, stepRaidMobToward } from "./raids.js";
-import { campStructureHearth, damageHearth } from "./hearths.js";
+import { damageHearth, isCampStructure } from "./hearths.js";
 import {
   armourDamageTakenMult, dropEquipmentFor, equipEvent, heroEvent, heroKey, heroProfileFor, heroProfileOf,
   heroRespawnFee, heroRewardsForKill, playerAttackCooldownTicks, playerDamage, playerMaxHp,
@@ -462,7 +462,7 @@ export function structureHp(tx: number, ty: number): { hp: number; max: number }
     return tc ? { hp: Math.max(0, tc.hp), max: townCenterMaxHp(tc.level) } : null;
   }
   // A bandit camp's props (crates, carts, its cage, watch posts) only count inside a standing camp.
-  if (!isDamageableBuilding(t) && !campStructureHearth(tx, ty)) return null;
+  if (!isDamageableBuilding(t) && !isCampStructure(tx, ty)) return null;
   const max = buildingMaxHp(tx, ty, t);
   return { hp: Math.min(max, buildingHp.get(resourceKey(tx, ty)) ?? max), max };
 }

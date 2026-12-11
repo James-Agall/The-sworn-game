@@ -2105,3 +2105,5 @@ Q12. Accept a truce delivery or sweetheart protection request. Complete it and i
 4. Fight raids: hits/kills give XP; level-ups toast "reached level N in battle". Level 4+ soldiers sometimes block: steel spark, no blood, no damage.
 5. Level-2/3 soldiers idle at camp swap to iron/steel when it is in the armoury; the old piece returns to the stock.
 6. Load an old save with trainees mid-training: they finish on the first tick with the gear they took.
+
+- Walled bandit camps (palisade): hit a tent, wall or crate with your sword, or right-click it with soldiers selected; it takes damage and can be destroyed. The cave-in entrance stays.

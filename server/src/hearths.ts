@@ -12,6 +12,7 @@ import {
 import { ENCAMPMENT_EXTRAS } from "./poiTemplates.js";
 import { CAMP_LEGEND, CAMP_REACH_TILES, CAMP_STRUCTURE_TILES, campCells } from "@colony/shared/camps";
 import { campTemplateById } from "./camps.js";
+import { isWalledCampPiece } from "./overgrownLandmarks.js";
 import { strengthDamageMult } from "./personStats.js";
 import {
   colonists, commandedTargets, hearthEvents, hearths, mobs, ownerSiteIds, players, regiments, state, structureBreach,
@@ -132,9 +133,15 @@ export function campStructureHearth(tx: number, ty: number, fallen = false): Hea
   return undefined;
 }
 
+// A bandit camp's own tile: a hearth camp's structures, or a walled camp's walls, tents and props.
+export function isCampStructure(tx: number, ty: number, fallen = false): boolean {
+  if (!inBounds(tx, ty)) return false;
+  return !!campStructureHearth(tx, ty, fallen) || (ownerAt(tileIndex(tx, ty)) === 0 && isWalledCampPiece(tx, ty));
+}
+
 export function hostileStructureAt(index: number): boolean {
   // A standing bandit camp's tents, palisades and props (unowned ground, but the camp's).
-  if (ownerAt(index) === 0) return !!campStructureHearth(index % state.WORLD_TILES_X, Math.floor(index / state.WORLD_TILES_X));
+  if (ownerAt(index) === 0) return isCampStructure(index % state.WORLD_TILES_X, Math.floor(index / state.WORLD_TILES_X));
   if (!isHostileOwner(ownerAt(index))) return false;
   // Phase H: a fort's moat is a barrier, not something to attack.
   if (state.tiles[index] === TileType.Moat) return false;

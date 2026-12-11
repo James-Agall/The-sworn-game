@@ -5,6 +5,26 @@ import {state} from './state.js';
 import {setTile} from './chunks.js';
 import {tileIndex} from './tiles.js';
 
+// The walled bandit camp's walls, towers, tents and props (region-local), in stamping order.
+function walledCampPieces(put:(x:number,y:number,t:TileType)=>void){
+ // A closed, stepped palisade with corner lookouts, rather than an open tent field.
+ const outline=[[9,5],[23,5],[23,6],[25,6],[25,8],[27,8],[27,23],[26,23],[26,25],[23,25],[23,26],[9,26],[9,25],[6,25],[6,23],[5,23],[5,9],[6,9],[6,7],[9,7],[9,5]];
+ for(let n=1;n<outline.length;n++){const [ax,ay]=outline[n-1],[bx,by]=outline[n];for(let x=Math.min(ax,bx);x<=Math.max(ax,bx);x++)for(let y=Math.min(ay,by);y<=Math.max(ay,by);y++)put(x,y,TileType.Wall);}
+ for(const [x,y]of [[8,8],[25,9],[7,23],[25,23]])put(x,y,TileType.BanditTower);
+ for(const [x,y]of [[16,10],[10,14],[23,14],[10,22],[22,22]])put(x,y,x===16?TileType.BanditHall:TileType.BanditTent);
+ for(const [x,y,t]of [[12,11,TileType.PropCrate],[13,12,TileType.PropBarrel],[25,17,TileType.PropBarrel],[24,18,TileType.PropCrate],[11,24,TileType.PropCart],[18,23,TileType.PropCrate],[20,12,TileType.SkullBones]])put(x,y,t);
+ put(21,18,TileType.PrisonCage);put(15,18,TileType.PropCampfire);put(10,18,TileType.PropCart);
+ for(const [x,y,t]of [[8,11,TileType.PropCrate],[23,11,TileType.PropBarrel],[24,20,TileType.PropCrate],[8,20,TileType.PropBarrel],[19,12,TileType.PropLanternPost],[13,22,TileType.PropLanternPost]])put(x,y,t);
+}
+let campPieces:Map<number,TileType>|null=null;
+// A piece of a walled camp still standing where it was built (it has no hearth: its entrance marks it).
+export function isWalledCampPiece(tx:number,ty:number){
+ const x0=Math.floor(tx/32)*32,y0=Math.floor(ty/32)*32;
+ if(!campPieces){const m=new Map<number,TileType>();walledCampPieces((x,y,t)=>m.set(y*32+x,t));m.delete(18*32+15);m.delete(12*32+20);campPieces=m;}
+ const t=campPieces.get((ty-y0)*32+tx-x0);
+ return t!==undefined&&state.tiles[tileIndex(tx,ty)]===t&&state.tiles[tileIndex(x0+16,y0+26)]===TileType.CampEntrance;
+}
+
 // Only scenery and entrance anchors are stamped. Combat still lives in the lazy entered encounter.
 export function overgrownLandmark(r:Region,kind:EncounterKind,roads:Set<number>,road:(x:number,y:number)=>void,safe:(x:number,y:number)=>boolean){
  const x0=r.x*32,y0=r.y*32,idx=(x:number,y:number)=>tileIndex(x0+x,y0+y);
@@ -16,14 +36,7 @@ export function overgrownLandmark(r:Region,kind:EncounterKind,roads:Set<number>,
  const put=(x:number,y:number,t:TileType)=>setTile(idx(x,y),t);
  const entrances:{x:number;y:number}[]=[];
  if(kind==='camp'){
-  // A closed, stepped palisade with corner lookouts, rather than an open tent field.
-  const outline=[[9,5],[23,5],[23,6],[25,6],[25,8],[27,8],[27,23],[26,23],[26,25],[23,25],[23,26],[9,26],[9,25],[6,25],[6,23],[5,23],[5,9],[6,9],[6,7],[9,7],[9,5]];
-  for(let n=1;n<outline.length;n++){const [ax,ay]=outline[n-1],[bx,by]=outline[n];for(let x=Math.min(ax,bx);x<=Math.max(ax,bx);x++)for(let y=Math.min(ay,by);y<=Math.max(ay,by);y++)put(x,y,TileType.Wall);}
-  for(const [x,y]of [[8,8],[25,9],[7,23],[25,23]])put(x,y,TileType.BanditTower);
-  for(const [x,y]of [[16,10],[10,14],[23,14],[10,22],[22,22]])put(x,y,x===16?TileType.BanditHall:TileType.BanditTent);
-  for(const [x,y,t]of [[12,11,TileType.PropCrate],[13,12,TileType.PropBarrel],[25,17,TileType.PropBarrel],[24,18,TileType.PropCrate],[11,24,TileType.PropCart],[18,23,TileType.PropCrate],[20,12,TileType.SkullBones]])put(x,y,t);
-  put(21,18,TileType.PrisonCage);put(15,18,TileType.PropCampfire);put(10,18,TileType.PropCart);
-  for(const [x,y,t]of [[8,11,TileType.PropCrate],[23,11,TileType.PropBarrel],[24,20,TileType.PropCrate],[8,20,TileType.PropBarrel],[19,12,TileType.PropLanternPost],[13,22,TileType.PropLanternPost]])put(x,y,t);
+  walledCampPieces(put);
   put(16,26,TileType.CampEntrance);entrances.push({x:16,y:26});
   if(r.variant%2){put(22,26,TileType.CampSideEntrance);entrances.push({x:22,y:26});}
   // A few worn paths within the camp, with no road circuit outside its walls.
