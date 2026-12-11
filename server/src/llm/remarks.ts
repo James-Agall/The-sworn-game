@@ -11,10 +11,10 @@ export interface RemarkInput { name: string; facts: string[]; family: string; su
 const FORBIDDEN: RegExp[] = [
   /\b(?:die[sd]?|dying|dead|death|kill\w*|murder\w*|slain|drown\w*|buried|grave(?:s|yard)?|funeral|passed (?:away|on)|mourn\w*)\b/gi,
   /\b(?:hurt\w*|wound\w*|injur\w*|bleed\w*|bled|blood\w*|bruis\w*|bit(?:es?|ten)|attack\w*|beaten|limp\w*|broken?)\b/gi,
-  /\b(?:sick\w*|ill|illness|unwell|poorly|ail\w*|fever\w*|plague|pox|cough\w*|abed|healer)\b|\ba cold\b|(?:\bnot|n['’]t)(?: \w+)? (?:well|himself|herself)\b/gi,
+  /\b(?:sick\w*|ill|illness|unwell|poorly|ail\w*|fever\w*|plague|pox|cough\w*|abed|healer)\b|\ba cold\b|(?:\bnot|n['’]t)(?: \w+)? (?:well|himself|herself)\b|(?<=(?:['’]s|\bis|\bbe|\bbeen|\bkeeps?)(?: \w+)? )well\b/gi,
   /\b(?:stol\w*|steal\w*|thie\w*|theft|rob(?:s|bed|ber\w*)?|poach\w*|cheat\w*|swindl\w*|smuggl\w*|crime\w*|arrest\w*|jail\w*)\b/gi,
-  /\b(?:danger\w*|trouble\w*|fire|flood\w*|wol(?:f|ves)|bandits?|raid\w*|demons?|bears?|outlaws?|monsters?|soldiers?|army)\b/gi,
-  /\b(?:left|leaves?|leaving|gone|goes off|went|away|missing|vanish\w*|disappear\w*|r[au]n off|moved|moving|travel\w*)\b|(?:\bnot|n['’]t) been (?:seen|about|around)\b/gi,
+  /\b(?:danger\w*|trouble\w*|problem\w*|fire|flood\w*|wol(?:f|ves)|bandits?|raid\w*|demons?|bears?|outlaws?|monsters?|soldiers?|army)\b/gi,
+  /\b(?:left|leaves?|leaving|gone|goes off|went|away|missing|vanish\w*|disappear\w*|r[au]n off|moved|moving|travel\w*)\b|(?:\bnot|n['’]t) been (?:seen|about|around)\b|\bstill (?:here|around|about|alive)\b/gi,
   /\b(?:sweetheart\w*|court(?:s|ing|ed)?|kiss\w*|affairs?|romance|fanc(?:y|ies|ied)|sweet on|lovers?|flirt\w*|in love|secret\w*|heart set on|bed)\b/gi,
   KIN,
   /\b(?:pregnan\w*|expecting|bab(?:y|ies)|twins|wedding|marr\w+|betroth\w*|famil(?:y|ies)|kin|spouse|bride|groom|widow\w*)\b/gi,
@@ -98,10 +98,16 @@ export function remarkFault(out: string, i: RemarkInput): "other" | "led" | "con
 // The sentences of an accepted reply that say something new about a neighbour: what gets remembered.
 export function remarksOf(out: string, i: RemarkInput): string[] {
   const known = new Set(words([...i.facts, i.substance ?? "", ...(i.remarks ?? [])].join(" ")));
-  return about(out, i).filter(({ t, who }) => who.length === 1 && !/\?\s*$/.test(t) && !FORBIDDEN.some((re) => t.search(re) >= 0) && topical(t, i).some((w) => !known.has(w)))
-    .map(({ t, who }) => {
-      // Kept with the name in it: "She hums" is no use later.
-      const bare = t.replace(/^(?:well|oh|ah|aye|yes|hm+),?\s+/i, "").replace(/^(?:he|she)\b/i, who[0].name).replace(/^./, (x) => x.toUpperCase());
-      return has(bare, who[0].name) ? bare : `${who[0].name}: ${bare}`;
-    }).filter((t) => t.length <= 100).slice(0, 2);
+  // Only what is said OF them, as its own clause: "I've been at the forge, but Mabel's been grumpy" keeps "Mabel's been
+  // grumpy."; "I'd rather be with Bram than a pig" and "As I said, he mends fences" are not remarks about Bram or Hew.
+  return about(out, i).flatMap(({ t, who }) => {
+    if (who.length !== 1 || /\?\s*$/.test(t)) return [];
+    const name = who[0].name, re = new RegExp(`^(?:${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}|he|she)\\b`, "i");
+    const clause = t.split(/,\s*(?:but|and|though|while|so)\s+|;\s*|\s*[—–]\s*|\s+-\s+/).map((x) => x.replace(LEAD, "").trim()).find((x) => re.test(x));
+    if (!clause) return [];
+    // Kept with the name in it: "She hums" is no use later.
+    const bare = clause.replace(/^(?:he|she)\b/i, name).replace(/[\s,.!]*$/, ".").replace(/^./, (x) => x.toUpperCase());
+    return !FORBIDDEN.some((re) => bare.search(re) >= 0) && topical(bare, i).some((w) => !known.has(w)) && bare.length <= 100 ? [bare] : [];
+  }).slice(0, 2);
 }
+const LEAD = /^(?:(?:well|oh|ah|aye|yes|hm+|but|and|so|still|though|mind you),?\s+)+/i;

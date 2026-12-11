@@ -184,6 +184,18 @@ console.log("PASS the owner's questions get real written answers");
   assert.equal(speakFault("Mabel? She's grumpy, as I said.", { ...gate, heroSaid: "Why is Mabel grumpy?" }), null);
   assert.equal(speakFault("I keep thinking of the wolves.", { ...open, facts: [...open.facts, "News you saw yourself: Wolves took two sheep."], talk: [{ hero: "Hi", you: "Wolves took two sheep." }], heroSaid: "Nice weather today." }), "harp");
   assert.equal(speakFault("We're growing barley and oats; the weather's been kind.", { ...open, speech: "gruff but kind underneath", heroSaid: "What are you growing?" }), null);
+  // What is kept is only what is said of them, as its own clause; junk is not kept.
+  const { remarksOf } = await import("./src/llm/remarks.js");
+  for (const [line, kept] of [
+    ["I've been at the forge since dawn, but Mabel's been grumpy lately.", ["Mabel's been grumpy lately."]],
+    ["Hew does the heavy work — mending fences, hauling wood.", ["Hew does the heavy work."]],
+    ["I'd rather be with Bram than a pig.", []],
+    ["As I said, he mends fences.", []],
+    ["The crops are fair, and Edda's well.", []],
+    ["I heard Edda makes the best, but I don't know if she's still here.", []],
+  ] as const) assert.deepEqual(remarksOf(line, { ...open, heroSaid: "Tell me about Hew." }), kept, line);
+  assert.deepEqual(selfFacts("You're welcome, but my name is Oswin, and I've never met my father.", { ...open, heroSaid: "Thanks." }), []);
+  assert.deepEqual(selfFacts("My mother was kind, like the river. She taught me to mend nets.", { ...open, heroSaid: "What was your mother like?" }), ["My mother was kind, like the river. She taught me to mend nets."]);
   const bad = await ask("Is the sky always so red?", "Fine. Hew steals apples.");
   assert.ok(bad.d.fault && !bad.d.remarks);
   assert.equal(memoryOf(edda)?.remarks?.length, 3);

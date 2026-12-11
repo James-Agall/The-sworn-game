@@ -136,7 +136,10 @@ export function selfFacts(out: string, i: SpeakInput): string[] {
   // "What was your mother like?" "She was quick with words.": kept as "My mother was quick with words."
   const kin = /\b(mother|father|mum|mam|dad|parents)\b/i.exec(i.heroSaid)?.[1].toLowerCase(), pro = kin === "parents" ? /^They\b/ : kin === "mother" || kin === "mum" || kin === "mam" ? /^She\b/ : /^He\b/;
   const parts = sentencesOf(out).map((t, n, all) => (n && /^(?:They|He|She)\b/.test(t) && topicOf(all[n - 1]) && !topicOf(t) ? `${all[n - 1]} ${t}` : !n && kin && pro.test(t) ? t.replace(pro, `My ${kin}`) : t));
-  return parts.filter((t) => firstPerson(t) && topicOf(t) && words(t).some((w) => w.length >= 4 && !known.has(w) && !TOPIC_WORDS.has(w)) && t.length <= 100)
+  // Not words to the hero ("You're welcome, but... my name is Oswin, and I've never met my father"), and a sentence
+  // kept with the next one is not kept twice.
+  return parts.filter((t, n) => firstPerson(t) && topicOf(t) && !/\byou(?:r|['’]re)?\b|\bmy name\b/i.test(t) && !parts.slice(n + 1).some((x) => x.startsWith(t + " "))
+    && words(t).some((w) => w.length >= 4 && !known.has(w) && !TOPIC_WORDS.has(w)) && t.length <= 100)
     .map((t) => t.replace(/^(?:well|oh|ah|aye|yes|hm+),?\s+/i, "").replace(/^./, (x) => x.toUpperCase())).slice(0, 2);
 }
 const NEWSY = new Set(["mind", "news", "more", "where", "why", "lore", "react", "promiseAsk", "promise", "noPromise", "memory"]);
