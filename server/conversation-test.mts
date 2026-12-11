@@ -45,6 +45,11 @@ assert.match(say(oswin, "What do you think of her?").line, /Not much/);
 assert.match(say(oswin, "Why don't you like her?").line, /rub each other the wrong way/, "a neighbour, not the news");
 assert.match(say(oswin, "Can you whistle?").line, /news here|ask me about/);
 assert.doesNotMatch(say(oswin, "Can you sing?").line, /news here|ask me about/, "offered once a talk");
+// Insults are not agreed with, nonsense is not understood, "where did you grow up" is not answered with a trade.
+assert.equal(say(oswin, "You smell like a pig.").line, "That is uncalled for.");
+assert.equal(say(oswin, "Purple monkey dishwasher.").line, "I do not follow you.");
+assert.match(say(oswin, "Nice weather today.").line, /Hm|so|there it is/);
+assert.equal(say(oswin, "Where did you grow up?").line, "Oh, here and there. It was a long time ago.");
 console.log("PASS trust and people");
 
 // Every scripted conversation, model off: no line is repeated word for word within a talk, except "I could not tell you".

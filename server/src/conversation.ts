@@ -89,6 +89,10 @@ export const recall = (reason: string) => SAID[reason] ?? reason.replace(/\bthem
 // The latest thing that moved them enough to bring up.
 const lastDeed = (c: Colonist) => (c.person?.village?.reasons ?? []).find((r) => !r.text.startsWith("heard") && Math.abs(r.d) >= 4);
 
+const INSULT = /\b(?:you(?:['’]re| are)?|you old|what an?)\b[^.!?]{0,20}\b(?:idiot|fool|stupid|dumb|ugly|miserable|pig|cow|hag|liar|useless|lazy|worthless|coward|rat|wretch|smell\w*|stink\w*)\b|\bshut up\b|\bgo away\b|\bnobody (?:likes|cares about) you\b/i;
+// A line with no word anyone would use in talk ("purple monkey dishwasher", "asdfgh").
+const PLAIN = /\b(?:i|me|my|you|your|we|it|is|are|was|the|a|an|to|of|and|in|on|that|this|not|no|yes|ok|okay|so|well|oh|ah|hm+|thanks?|sorry|bye|nice|good|fine|great|lovely|weather|day|morning|night|evening|sure|right|whatever|really|indeed|maybe|cold|warm|hot|rain|wow|ha|cool)\b/i;
+const nonsense = (t: string) => !PLAIN.test(t) && !GREETING.test(t.toLowerCase());
 // "Where are we?", "What country is this?": the realm (lore 'ashwick'), not the news.
 const WORLD = /\bwhere (?:are we|am i|is (?:this|here|the village|this village))\b|\bwhere in the world\b|\b(?:what|which) (?:country|kingdom|realm|land)\b|\bwhat (?:is )?this place\b|\bwhere do you live\b/;
 // The news this person knows that the question is about ("where are the bandits": the camp, not the wolves).
@@ -316,6 +320,8 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
     return done(bits.join(" ") || "We have not spoken of much yet.");
   }
   if (move === "self") {
+    // "Where did you grow up?" with nothing made up yet: no answer is a name and a trade.
+    if (/\b(?:grow up|grew up|born|raised|from|childhood)\b/i.test(said)) return done("Oh, here and there. It was a long time ago.");
     const work = c.person?.child ? "I am too young for proper work" : WORK[c.kind] ?? "I do what needs doing";
     const spouse = v?.family?.find((k) => k.rel === "spouse");
     return done(`I am ${c.person?.name ?? "nobody much"}. ${work}${spouse ? `, and ${spouse.name} and I are married` : ""}.`);
@@ -336,8 +342,12 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
   move = "other";
   // In character, and offering something true rather than a dead end.
   // Something said rather than asked ("Nice weather today.") is taken in, not answered with "I could not tell you".
-  if (!/\?\s*$/.test(said.trim()) && !/^(?:what|who|where|when|why|how|do|does|did|is|are|can|could|would|will|have|has)\b/i.test(said.trim()))
+  if (!/\?\s*$/.test(said.trim()) && !/^(?:what|who|where|when|why|how|do|does|did|is|are|can|could|would|will|have|has)\b/i.test(said.trim())) {
+    // An insult is not agreed with ("Hm. Maybe so." to "You smell like a pig"), and nonsense is not understood.
+    if (INSULT.test(said)) return done(opinion <= COLD ? "Mind your tongue." : opinion >= WARM ? "That was unkind." : "That is uncalled for.");
+    if (nonsense(said)) return done("I do not follow you.");
     return done(opinion <= COLD ? "Hm." : opinion >= WARM ? ["Is that so? Well, well.", "Hm, I suppose so.", "Well, there it is."][th.turns % 3] : "Hm. Maybe so.");
+  }
   // A question about the news just talked about ("Is it dangerous?"): no more than was told.
   if (topic() && !topic()!.ended && (["mind", "news", "more", "where", "why", "promise", "promiseAsk", "noPromise"].includes(last ?? "") || /\b(?:it|that|they|them|there|bandits?|wolf|wolves|camp|raid\w*|danger\w*)\b/i.test(said))) return done("I could not say. I have told you all I know of it.");
   // The news or "ask me about the village" offered once in a talk; after that, a plain "hard to say".
