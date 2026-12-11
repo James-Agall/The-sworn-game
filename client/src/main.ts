@@ -3,6 +3,7 @@ import {loadSpecialArt,specialTexture,specialScale,specialAnchor} from './specia
 import { setupStorePanel } from "./storePanel";
 import {setupPartyUi} from './party';
 import { ROLE_RULES } from "@colony/shared/enemyCombat";
+import { attackSpec, combatWeapon } from "@colony/shared/combatRules";
 import { heroImpact, setupPlayerCombat, combatPose, drawPlayerCombat, drawDuelCue, combatFx } from "./playerCombat";
 import { createVillageMarks } from "./game/villageMarks";
 import {ChunkInbox} from './chunkInbox';
@@ -4422,6 +4423,18 @@ async function main() {
     const me=latestPlayersForSpells.find(p=>p.id===myId),inside=!!interiorRef.ui?.active();
     const menu=document.getElementById("main-menu"),talk=document.getElementById("hl-dialogue");
     return{me,inside,enabled:!!me&&!me.dead&&!strategyCam.inStrategy&&!timeControlsApi.currentPaused&&heroModal.hidden&&!!menu?.hidden&&(talk?.hidden??true)&&(document.getElementById('party-panel')?.hidden??true)&&!spellBarApi.spellAim&&(inside||(buildPanel.classList.contains("collapsed")||currentTool===TOOL_NONE)&&selectedIds.size===0&&(heroToolsRef.ui?.combatReady()??true))};
+  },clickThrough:(e)=>{
+    // A left click on one of your buildings opens it (main pointerup) instead of striking, unless something the
+    // strike could hit (server resolvePlayerStrike: mobs but townsfolk, wildlife) is in the swing's reach or under the cursor.
+    const me=latestPlayersForSpells.find(p=>p.id===myId);if(!me||me.dead||interiorRef.ui?.active())return false;
+    const rect=app.canvas.getBoundingClientRect(),x=(e.clientX-rect.left-worldLayer.position.x)/camZoom,y=(e.clientY-rect.top-worldLayer.position.y)/camZoom;
+    const tile=buildingTileAt(x,y),index=tile?tile.tileY*worldTilesX+tile.tileX:-1;
+    if(!tile||!INFO_TILES.has(tiles[index])||siteOwners.has(index))return false;
+    const reach=attackSpec(combatWeapon(heroSheetApi.heroProfile?.equipment.weapon?.kind),true,!!me.mounted).reach+24;
+    const threat=(t:{x:number;y:number},r:number)=>Math.hypot(t.x-me.x,t.y-me.y)<=reach||Math.hypot(t.x-x,t.y-y)<=r;
+    for(const m of latestMobs)if(m.hp>0&&!['townFarmer','townMiner','townPriest','townHerald'].includes(m.kind)&&threat(m,Math.max(24,mobHitRadius(m.kind,mobRenderScale(m)))))return false;
+    for(const w of wildlifeSprites.values())if(threat(w.sprite.position,24))return false;
+    buildingPressId=e.pointerId;return true;
   }});
   const combatCues=new Graphics();combatCues.zIndex=1e7;worldLayer.addChild(combatCues);
   app.ticker.add(()=>{
@@ -4598,6 +4611,10 @@ async function main() {
   app.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
   let leftPress: LeftPress | null = null;
+  // Adventure view with a weapon drawn: the press the combat controls let through onto your building (clickThrough)
+  // only opens that building (no drag box, no unit / garrison selection that would turn the combat controls off).
+  let leftPressBuilding = false;
+  let buildingPressId = -1;
   let orderPress: OrderPress | null = null;
   const lineGuide = new Graphics();
   function cancelOrderPress() {
@@ -4617,6 +4634,8 @@ async function main() {
   }
 
   app.canvas.addEventListener("pointerdown", (e) => {
+    const viaBuilding = buildingPressId === e.pointerId;
+    buildingPressId = -1;
     // Stardew phase 5c: the world is hidden while inside a building (no world clicks).
     if (interiorRef.ui?.active()) return;
     const rect = app.canvas.getBoundingClientRect();
@@ -4661,6 +4680,7 @@ async function main() {
         worldY: y,
         dragging: false,
       };
+      leftPressBuilding = viaBuilding;
       app.canvas.setPointerCapture(e.pointerId);
       return;
     }
@@ -4931,6 +4951,16 @@ async function main() {
     const x = (e.clientX - rect.left - worldLayer.position.x) / camZoom;
     const y = (e.clientY - rect.top - worldLayer.position.y) / camZoom;
 
+    if (leftPressBuilding) {
+      leftPressBuilding = false;
+      const at = buildingTileAt(press.worldX, press.worldY);
+      const atIndex = at ? at.tileY * worldTilesX + at.tileX : -1;
+      if (!at || !INFO_TILES.has(tiles[atIndex])) return;
+      openBuildingInfo(at.tileX, at.tileY);
+      if (isTradeTile(tiles[atIndex]) && !siteOwners.has(atIndex)) openCraftWindow(tiles[atIndex]);
+      return;
+    }
+
     if (press.dragging) {
       const minX = Math.min(press.worldX, x);
       const maxX = Math.max(press.worldX, x);
@@ -5100,7 +5130,7 @@ async function main() {
     }
     if (leftPress && e.pointerId === leftPress.pointerId) {
       if (
-        !leftPress.dragging &&
+        !leftPress.dragging && !leftPressBuilding &&
         Math.hypot(e.clientX - leftPress.screenX, e.clientY - leftPress.screenY) > DRAG_THRESHOLD_PX
       ) {
         leftPress.dragging = true;

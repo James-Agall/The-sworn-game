@@ -144,6 +144,8 @@ interface CombatDeps {
   // the hero carries a shield (shove = shield bash; without one, right mouse is a brace and Space kicks)
   shield:()=>boolean;
   armed:()=>boolean;
+  // a left click the world should take instead of a strike (your building under the cursor, no foe in reach)
+  clickThrough?:(e:PointerEvent)=>boolean;
 }
 // First-use hints and words (client-side, best effort: storage may be unavailable)
 const store={get:(k:string)=>{try{return localStorage.getItem(k);}catch{return null;}},set:(k:string,v:string)=>{try{localStorage.setItem(k,v);}catch{/* private mode: hints just show again */}}};
@@ -188,6 +190,7 @@ export function setupPlayerCombat(deps:CombatDeps){
   },true);
   window.addEventListener('pointerdown',e=>{
     if(!inStance() || !(e.target instanceof HTMLCanvasElement) || (e.button!==0 && e.button!==2))return;
+    if(e.button===0&&deps.clickThrough?.(e))return;
     e.preventDefault();e.stopImmediatePropagation();
     if(e.button===0)press();else {guarding=true;send('guard',{on:true});}
   },true);
@@ -224,7 +227,7 @@ export function setupPlayerCombat(deps:CombatDeps){
     const shoveHint=shoveUses>=SHOVE_HINT_USES||c.me?.mounted||s?.phase==='brace'?'':deps.shield()?'Shield up + Space: shove':'Hold right mouse + Space: kick';
     const action=s?.phase==='shove'?(s.shove==='kick'?'Kick!':'Shield bash!'):s?.phase==='brace'?'Bracing · Space: kick':s?.feedback==='parry'?'Perfect block — counterattack!':s?.feedback==='guardBreak'?'Guard broken':s?.phase==='charge'?(s.heavy?'Heavy ready — release Space':'Preparing strike…'):s?.phase==='guard'?'Guarding — protect your front':s?.phase==='windup'?'Striking…':s?.phase==='recovery'?'Recovering…':s?.counter?'Counterattack ready':'';
     const dodge=c.me?.mounted?'Mounted · keep moving':s?.dodgeCooldown?`Sidestep ${(s.dodgeCooldown/20).toFixed(1)}s`:'Tap Shift · sidestep';
-    const text=[action,deps.armed()?'LMB · strike / hold for heavy · Space dodge':'Space · strike / hold for heavy','RMB · shield',dodge,shoveHint].filter(Boolean).join('   ·   ');
+    const text=[action,deps.armed()?'LMB · strike / hold for heavy (on your building, no foe near: open it) · Space dodge':'Space · strike / hold for heavy','RMB · shield',dodge,shoveHint].filter(Boolean).join('   ·   ');
     if(text!==lastText){guide.textContent=text;lastText=text;}
   }
   return{press,release,aim,update,cancel};
