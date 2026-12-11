@@ -23,6 +23,15 @@ assert.equal(speakFault("That's none of your business.", { ...warm, tone: "cold"
 SPEAK_EXAMPLES.forEach((x, i) => assert.equal(speakFault(x.reply, ex[i]), null, x.reply));
 console.log("PASS the worked examples pass the check");
 assert.equal(speakFault("asdfgh", { ...base, heroSaid: "asdfgh" }), "parrot");
+// Their past: more about it is no contradiction, another answer to the same thing is; a river in it is no invented place.
+const past = { ...base, heroSaid: "Tell me about your father.", said: ["When I was little, I wanted to be a farmer like my father.", "I grew up near the river."] };
+assert.equal(speakFault("My father worked iron, long ago.", past), null);
+assert.equal(speakFault("I grew up by the river, as I said.", { ...past, heroSaid: "Where did you grow up?" }), null);
+assert.equal(speakFault("I grew up near the old mill.", { ...past, heroSaid: "Where did you grow up?" }), "contradicts");
+assert.equal(speakFault("My mother was a baker.", { ...past, said: ["My mother was a weaver up in the hills."], heroSaid: "What was your mother like?" }), "contradicts");
+assert.equal(speakFault("My mother was a good woman, and patient.", { ...past, said: ["My mother was a weaver up in the hills."], heroSaid: "What was your mother like?" }), null);
+// A place from the news brought back into talk about their work.
+assert.equal(speakFault("I like it, but Blackthorn Camp's south.", { ...base, facts: ["News you heard from others: Blackthorn Camp, a bandit camp, lies to the south of us."], talk: [{ hero: "Is it dangerous?", you: "Blackthorn Camp's south. Not yet." }, { hero: "What do you do?", you: "Heavy work." }], heroSaid: "Do you like it?" }), "harp");
 assert.deepEqual(selfFacts("She was quick with words and kept bees.", { ...base, heroSaid: "What was your mother like?" }), ["My mother was quick with words and kept bees."]);
 
 const village = makeVillage(), edda = village.get("Edda")!;

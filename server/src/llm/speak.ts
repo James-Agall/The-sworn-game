@@ -112,7 +112,7 @@ export function speakInput(c: Colonist, p: Player, heroSaid: string, r: Reply): 
   // Kin words the villager may use: the plain words for the relations on record (no sex is recorded, so no "husband").
   let family = [facts[0], v?.sweetheart ? `sweetheart ${v.sweetheart.name}` : ""].join(" ");
   for (const [rel, also] of [["spouse", "married wed"], ["child", "children kids kid"], ["parent", "parents"], ["sibling", "siblings"]]) if (family.includes(`is your ${rel}`)) family += " " + also;
-  return { name: c.person?.name ?? "villager", role: c.person?.child ? "child" : c.kind, voice: VOICE[persona.speech] ?? persona.speech, speech: persona.speech, feeling, tone: mood, tastes, facts, family, talk, heroSaid, said, people, remarks, ...(FREE.has(r.move) || (OWN_PAST.test(heroSaid) && ["family", "self", "taste", "job"].includes(r.move) && !said.some((x) => sameTopic(x, heroSaid))) ? {} : { substance: r.line }) };
+  return { name: c.person?.name ?? "villager", role: c.person?.child ? "child" : c.kind, voice: VOICE[persona.speech] ?? persona.speech, speech: persona.speech, feeling, tone: mood, tastes, facts, family, talk, heroSaid, said, people, remarks, ...(FREE.has(r.move) || (OWN_PAST.test(heroSaid) && ["family", "self", "taste", "job"].includes(r.move) && !said.some((x) => sameTopic(x, heroSaid))) ? {} : { substance: r.line.replace(/\s*It is marked in your journal\.$/, "") }) };
 }
 
 // Moves whose written line is only a stand-in: the model answers the hero freely ("I'm thinking of building a mill").
@@ -129,6 +129,14 @@ export const topicOf = (t: string) => TOPICS.find(([, re]) => re.test(t))?.[0];
 const parent = (s: string) => /\b(?:mother|mum|mam|ma)\b/i.test(s) ? "m" : /\b(?:father|dad|pa)\b/i.test(s) ? "f" : "";
 export const sameTopic = (a: string, b: string) => !!topicOf(a) && topicOf(a) === topicOf(b) && (!parent(a) || !parent(b) || parent(a) === parent(b));
 const TOPIC_WORDS = new Set(["mother", "father", "parents", "parent", "grew", "grow", "growing", "born", "raised", "childhood", "child", "young", "used", "years", "work", "worked", "life", "family", "girl", "lass", "lad", "boy", "where", "were", "your", "what", "tell", "about", "when"]);
+// The answer a sentence gives: where they grew up, or what a parent was ("My mother was a weaver").
+const SLOTS = [/\b(?:grew up|born|raised)\b[^.,;]*?\b(?:in|near|by|on|at|among|beside|under)\s+(?:the |a |an |my |our )?([a-z'-]+(?: [a-z'-]+)?)/i,
+  /\b(?:mother|father|mum|mam|dad|parents?)\b[^.,;]{0,15}?\b(?:was|were)\s+(?:a|an)\s+((?:[a-z'-]+ ){0,2}[a-z'-]+)/i];
+const GENERIC_NOUN = /\b(?:woman|man|soul|person|one|sort|kind|type|lot|bit)\b/i;
+function otherAnswer(a: string, b: string): boolean {
+  return SLOTS.some((re) => { const x = re.exec(a)?.[1], y = re.exec(b)?.[1];
+    return !!x && !!y && !GENERIC_NOUN.test(x) && !GENERIC_NOUN.test(y) && !words(x).some((w) => words(y).includes(w)); });
+}
 const firstPerson = (t: string) => /\b(?:I|my|me|I['’]m|I['’]ve)\b/i.test(t) && !/\?\s*$/.test(t);
 // The sentences of an accepted reply that say something new about the speaker: what gets remembered.
 export function selfFacts(out: string, i: SpeakInput): string[] {
@@ -157,7 +165,7 @@ const SAW = /\bI(?:['’]ve| have)?\s+(?:\w+\s+)?(?:saw|seen|witnessed)\b|\bmy o
 const OTHERS_SAW = /\b(?!(?:I|we|you|have|has|had|also|just|once|ever|never|both)\b)[A-Za-z]+(?:\s+(?:had|has|have))?\s+(?:saw|seen|witnessed|spotted)\b/;
 const PLACE = /\b(?:north|south|east|west|north-east|north-west|south-east|south-west)\b/gi;
 const NEG = /\b(?:not|no|never|nothing|none|nobody|nor|cannot)\b|n['’]t\b/i;
-const SAYING = /\b(?:I['’]ve |I have )?seen (?:enough|worse|it all|better days|a lot|plenty|much|more than (?:enough|that)|many a \w+)\b/gi;
+const SAYING = /\b(?:I['’]ve |I have )?seen (?:enough|worse|it all|better days|a lot|plenty|much|more than (?:enough|that|you|most)|many a \w+)\b/gi;
 const GREETED = /^(?:hi|hello|hey|greetings|good (?:morning|day|evening|afternoon)|morning|evening|well met)\b/i;
 const sentences = (s: string) => (s.match(/[.!?]+(?=\s|$)/g) ?? []).length;
 // Death, harm, crime, sickness and loss: said of a named person only when a fact or the line says it of them.
@@ -194,12 +202,9 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   // Everyday words may be taken up ("Did your father work iron too?" "He did."); rank, magic and names may not.
   const evWords = new Set(words(evidence)), heroOnly = words(i.heroSaid).filter((w) => w.length >= 4 && !evWords.has(w) && !TOPIC_WORDS.has(w) && loaded(w, i.heroSaid));
   for (const t of sentencesOf(out)) if (firstPerson(t) && topicOf(t) && words(t).some((w) => heroOnly.includes(w))) return "led";
-  // Nothing new about themselves may contradict what they said before: same topic, nothing in common.
-  for (const t of sentencesOf(out)) {
-    const topic = firstPerson(t) && topicOf(t), before = topic ? (i.said ?? []).filter((x) => sameTopic(x, t)) : [];
-    const mine = words(t).filter((w) => w.length >= 4 && !TOPIC_WORDS.has(w));
-    if (before.length && !before.some((x) => words(x).some((w) => mine.includes(w)))) return "contradicts";
-  }
+  // Nothing new about themselves may contradict what they said before: a different answer to the same thing (where they
+  // grew up, what their mother was). More about it ("My father worked iron" after "I wanted to farm like my father") is not.
+  for (const t of sentencesOf(out)) if (firstPerson(t) && topicOf(t) && (i.said ?? []).some((x) => sameTopic(x, t) && otherAnswer(t, x))) return "contradicts";
   // "I saw it" or "I've seen it": one word for the news they saw.
   if (missing(claimed, WITNESS, evidence + (/\b(?:saw|seen)\b/i.test(evidence) ? " saw seen" : ""))) return "event";
   const proof = sentencesOf([...i.facts, i.substance ?? ""].join(" "));
@@ -217,7 +222,9 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   if ((claimed.match(DANGER) ?? []).some((w) => !lowerEvidence.includes(w.toLowerCase().replace(/(?:ves|f|s)$/, "")))) return "event";
   // "Close by" for "very close": the same distance in other words.
   const near = /\b(?:very close|right here|few steps|short walk|nearby|close by)\b/i.test(evidence) ? " nearby close by very close right here " : "";
-  if (missing(claimed, PLACE, evidence) || missing(claimed, DIST, evidence + near)) return "place";
+  // Their own made-up past may have a river or a mill in it ("I grew up by the river").
+  const notOwnPast = sentencesOf(claimed).filter((t) => !(firstPerson(t) && topicOf(t))).join(" ");
+  if (missing(claimed, PLACE, evidence) || missing(notOwnPast, DIST, evidence + near)) return "place";
   if ((QUEST.test(out) && !QUEST.test(i.substance ?? "")) || (GIFT.test(out) && !GIFT.test(i.substance ?? ""))) return "offer";
   // Other villagers: small everyday remarks only (remarks.ts).
   const aside = remarkFault(out, i);
@@ -226,7 +233,8 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   if (FILLER.test(out)) return "filler";
   // Tastes already brought up in this talk may come up again ("Who cooks it best?" after the oatcakes).
   const given = new Set(words(i.heroSaid + " " + (i.substance ?? "") + " " + i.facts.join(" ") + " " + i.talk.map((x) => x.you).join(" ")));
-  if (i.tastes?.some((w) => !given.has(w) && words(out).includes(w))) return "persona";
+  const loose = sentencesOf(out).filter((t) => !(firstPerson(t) && topicOf(t))).join(" ");
+  if (i.tastes?.some((w) => !given.has(w) && words(loose).includes(w))) return "persona";
   // Said before in this talk, near enough word for word.
   const toks = (t: string) => new Set(t.toLowerCase().match(/[a-z']+/g) ?? []), same = (a: string, b: string) => { const x = toks(a), y = toks(b); let n = 0; for (const w of x) if (y.has(w)) n++; return x.size >= 3 && n / Math.max(x.size, y.size) >= 0.7; };
   // Unless the line to get across says it again itself ("I do the heavy work", asked twice about their work).
@@ -244,8 +252,9 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   // ("Busy day at the forge?" "...but Mabel's been grumpy lately", three turns running).
   // "Is she kind?" three questions into talk of Mabel still asks about Mabel.
   const asked = [i.heroSaid, i.substance ?? "", ...i.talk.slice(/\b(?:he|she|him|her)\b/i.test(i.heroSaid) ? -3 : -1).map((x) => x.hero)].join(" "), before = i.talk.slice(-4).map((x) => x.you).join(" ");
-  const backTo = /\b(?:it|that|this|they|them|there|danger\w*|safe\w*|news|scared|afraid|worr\w*)\b/i.test(i.heroSaid);
-  const harp = [...namedIn(out, i.people ?? []).map((p) => p.name), ...(backTo ? [] : out.match(DANGER) ?? [])].find((w) => has(before, w) && !has(asked, w) && !has(i.family, w));
+  // "Is it dangerous?" goes back to the news; "Do you like it?" about their work does not.
+  const backTo = /\b(?:there|danger\w*|safe\w*|news|scared|afraid|fear\w*|worr\w*|bandits?|camp|wol(?:f|ves)|raid\w*|threat\w*)\b/i.test(i.heroSaid);
+  const harp = [...namedIn(out, i.people ?? []).map((p) => p.name), ...(backTo ? [] : [...(out.match(DANGER) ?? []), ...namesIn(out).filter((n) => !(i.people ?? []).some((p) => p.name === n))])].find((w) => has(before, w) && !has(asked, w) && !has(i.family, w));
   if (harp) return "harp";
   const s = i.substance;
   if (!s) return null;
@@ -313,11 +322,12 @@ export async function speak(c: Colonist, p: Player, heroSaid: string, r: Reply, 
     return line?.trim().replace(/^["“]+|["”]+$/g, "").trim() || null;
   };
   let line = await ask([]), fault = line ? speakFault(line, i) : "no answer";
-  // A reply that only failed on manner gets one more try, told what to change.
-  // The retry gets only what is left of the turn's time.
-  const left = SPEAK_OPTIONS.timeoutMs - (performance.now() - start);
-  const fix = fault && (RETRY[fault] ?? (!i.substance ? (RETRY_FREE.has(fault) ? INVENTED : undefined) : retryLine(fault, i.substance)));
-  if (line && fix && left > 2000 && client.getMode() !== "off") {
+  // A refused reply gets up to two more tries, each told what to change: a genuine reply is worth a few seconds more
+  // than the written line. The tries get only what is left of the turn's time.
+  for (let n = 0; n < 2; n++) {
+    const left = SPEAK_OPTIONS.timeoutMs - (performance.now() - start);
+    const fix = fault && (RETRY[fault] ?? (!i.substance ? (RETRY_FREE.has(fault) ? INVENTED : undefined) : retryLine(fault, i.substance)));
+    if (!line || !fix || left <= 2000 || client.getMode() === "off") break;
     const again = await ask([{ role: "assistant", content: said(line) }, { role: "user", content: fix }], Math.round(left));
     const before = line, was = fault;
     if (again) { line = again; fault = speakFault(again, i); }
