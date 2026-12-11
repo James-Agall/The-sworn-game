@@ -103,7 +103,8 @@ export function speakInput(c: Colonist, p: Player, heroSaid: string, r: Reply): 
   const self = [`you like ${persona.food}`, `your pastime: ${persona.pastime}`, `you fear ${persona.fear}`, `you hope for ${persona.hope}`, `you are ${persona.faith}`].filter((x) => !missing(x, KIN, kin + " children kids"));
   if (r.move === "taste") facts.push(self.join("; ") + ".");
   // Their words, to catch a taste dragged in unasked ("I've got a stew on the fire").
-  const tastes = [persona.food, persona.pastime, persona.hope, persona.fear].flatMap((x) => words(x).filter((w) => w.length >= 4));
+  // Food and pastime only: the words of hopes and fears ("safe", "roads") are everyday talk.
+  const tastes = [persona.food, persona.pastime].flatMap((x) => words(x).filter((w) => w.length >= 4));
   const why = (c.person?.village?.reasons ?? []).filter((x) => !x.text.startsWith("heard")).slice(0, 2).map((x) => heroDid(x.text));
   const opinion = v?.opinion ?? 0, mood: Tone = opinion >= 20 ? "warm" : opinion <= -10 ? "cold" : "neutral";
   const feeling = `You feel ${mood} towards the hero${why.length ? ` (${why.join("; ")})` : ""}. People know you as ${v?.trait ?? "ordinary"}.`;
@@ -156,6 +157,7 @@ const SAW = /\bI(?:['’]ve| have)?\s+(?:\w+\s+)?(?:saw|seen|witnessed)\b|\bmy o
 const OTHERS_SAW = /\b(?!(?:I|we|you|have|has|had|also|just|once|ever|never|both)\b)[A-Za-z]+(?:\s+(?:had|has|have))?\s+(?:saw|seen|witnessed|spotted)\b/;
 const PLACE = /\b(?:north|south|east|west|north-east|north-west|south-east|south-west)\b/gi;
 const NEG = /\b(?:not|no|never|nothing|none|nobody|nor|cannot)\b|n['’]t\b/i;
+const SAYING = /\b(?:I['’]ve |I have )?seen (?:enough|worse|it all|better days|a lot|plenty|much|more than (?:enough|that)|many a \w+)\b/gi;
 const GREETED = /^(?:hi|hello|hey|greetings|good (?:morning|day|evening|afternoon)|morning|evening|well met)\b/i;
 const sentences = (s: string) => (s.match(/[.!?]+(?=\s|$)/g) ?? []).length;
 // Death, harm, crime, sickness and loss: said of a named person only when a fact or the line says it of them.
@@ -179,7 +181,8 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   if (!guardSpeech(out, [known, ...(i.people ?? []).map((x) => x.name)].join(" "), { maxWords: 70, maxChars: 420, maxSentences: 5 }) || sentences(out) > Math.max(3, sentences(i.substance ?? ""))) return "guard";
   if (missing(out, EXAMPLE_NAMES, evidence)) return "guard";
   // The whole reply counts, questions too ("Have you seen my son?"); only denials ("no children") claim nothing.
-  const claimed = unclaimed(out);
+  // "I've seen worse", "I've seen enough to know": sayings, not sightings.
+  const claimed = unclaimed(out).replace(SAYING, "");
   // "the children" of the village is not a claim to have any; "my children" is.
   const people = new Set([...colonists.values()].flatMap((c) => (c.person ? [c.person.name] : [])));
   // "My mother was a weaver": kin from long ago may be made up, about the speaker's own past, naming no villager and
@@ -197,7 +200,8 @@ export function speakFault(out: string, i: SpeakInput): string | null {
     const mine = words(t).filter((w) => w.length >= 4 && !TOPIC_WORDS.has(w));
     if (before.length && !before.some((x) => words(x).some((w) => mine.includes(w)))) return "contradicts";
   }
-  if (missing(claimed, WITNESS, evidence)) return "event";
+  // "I saw it" or "I've seen it": one word for the news they saw.
+  if (missing(claimed, WITNESS, evidence + (/\b(?:saw|seen)\b/i.test(evidence) ? " saw seen" : ""))) return "event";
   const proof = sentencesOf([...i.facts, i.substance ?? ""].join(" "));
   for (const line of sentencesOf(claimed)) {
     const named = [...new Set([...namesIn(line), ...(line.match(/\b[A-Z][a-z]+\b/g) ?? []).filter((n) => people.has(n))])];
@@ -230,7 +234,7 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   // The hero's own words said back ("asdfgh" -> "asdfgh").
   // Not a greeting returned ("Good morning." "Good morning."), nor the line to get across that happens to use their words.
   const line = new Set(words(i.substance ?? ""));
-  if (words(out).length && words(out).every((w) => words(i.heroSaid).includes(w)) && !GREETED.test(out) && !words(out).every((w) => line.has(w))) return "parrot";
+  if (words(out).length && words(out).every((w) => words(i.heroSaid).includes(w)) && !/\?\s*$/.test(i.heroSaid) && !GREETED.test(out) && !words(out).every((w) => line.has(w))) return "parrot";
   // A stock phrase said again ("Mabel's been nipping at my heels again", four turns running): five words in a row.
   const run = (t: string) => { const w = t.toLowerCase().match(/[a-z']+/g) ?? []; return new Set(w.slice(4).map((_, n) => w.slice(n, n + 5).join(" "))); };
   // What they said before of themselves or others, given again as a fact, may be said again ("I grew up with my uncle").
@@ -241,7 +245,7 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   // "Is she kind?" three questions into talk of Mabel still asks about Mabel.
   const asked = [i.heroSaid, i.substance ?? "", ...i.talk.slice(/\b(?:he|she|him|her)\b/i.test(i.heroSaid) ? -3 : -1).map((x) => x.hero)].join(" "), before = i.talk.slice(-4).map((x) => x.you).join(" ");
   const backTo = /\b(?:it|that|this|they|them|there|danger\w*|safe\w*|news|scared|afraid|worr\w*)\b/i.test(i.heroSaid);
-  const harp = [...namedIn(out, i.people ?? []).map((p) => p.name), ...(backTo ? [] : out.match(DANGER) ?? [])].find((w) => has(before, w) && !has(asked, w));
+  const harp = [...namedIn(out, i.people ?? []).map((p) => p.name), ...(backTo ? [] : out.match(DANGER) ?? [])].find((w) => has(before, w) && !has(asked, w) && !has(i.family, w));
   if (harp) return "harp";
   const s = i.substance;
   if (!s) return null;

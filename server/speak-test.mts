@@ -74,6 +74,10 @@ for (const [out, inp] of [
   ["I'm sorry, I couldn't say. Nobody here was hurt that I know of.", { ...free, heroSaid: "Was anyone hurt?" }],
 ] as const) assert.equal(speakFault(out, inp as SpeakInput), null, out);
 assert.equal(speakFault("You mean it? Then I will hold you to it.", askWord), null);
+// Sayings are not sightings; an answer may use the question's words.
+assert.equal(speakFault("Dangerous? I've seen worse, and I've seen enough to know.", { ...free, heroSaid: "Is it dangerous?" }), null);
+assert.equal(speakFault("It's hard, but I do what I have to.", { ...free, heroSaid: "Is it hard?" }), null);
+assert.equal(speakFault("I've seen bandits by the fence.", { ...free, heroSaid: "Is it dangerous?" }), "event");
 // "Close by" for "very close"; a four-sentence line may be said in four sentences.
 assert.equal(speakFault("It's north-west, close by. Marked in your journal.", { ...i, substance: "It is to the north-west, very close. It is marked in your journal.", heroSaid: "Where is it?" }), null);
 assert.equal(speakFault("You mean it. Then I will hold you to it.", askWord), "question");
