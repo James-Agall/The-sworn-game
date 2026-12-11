@@ -6,7 +6,7 @@ import type { Colonist, Player } from "./types.js";
 import { colonists } from "./state.js";
 import { villagerView, addOpinion } from "./village.js";
 import { addTalkFacts, memoryOf } from "./llm/facts.js";
-import { topicOf } from "./llm/speak.js";
+import { sameTopic } from "./llm/speak.js";
 import { personaOf } from "./llm/persona.js";
 import { campLoreFor, markTold, newsFor, openPromise, promiseOn, tellingLine, tidingById, tidingPlace, tidingTopic, tidingsKnownBy, type Tiding } from "./tidings.js";
 
@@ -229,7 +229,7 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
     return l ? loreReply(l) : done("That is a question for a priest, not for me.");
   }
   // What they once made up about their own past (llm/speak.ts) is their answer from then on, model on or off.
-  const kept = topicOf(said) && ["family", "self", "taste", "job", "other"].includes(move) ? memoryOf(c)?.selfClaims?.find((x) => topicOf(x) === topicOf(said)) : undefined;
+  const kept = ["family", "self", "taste", "job", "other"].includes(move) ? memoryOf(c)?.selfClaims?.find((x) => sameTopic(x, said)) : undefined;
   if (kept) return done(`As I told you, ${kept.replace(/^(?!I\b)./, (x) => x.toLowerCase())}`);
   if (move === "family") {
     const kin = v?.family ?? [];

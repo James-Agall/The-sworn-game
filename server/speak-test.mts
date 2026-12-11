@@ -172,6 +172,12 @@ console.log("PASS the owner's questions get real written answers");
   assert.equal(speakFault("Gwen is a steady soul.", { ...open, heroSaid: "How is Gwen?" }), "other", "an unknown name");
   assert.ok(speakFault("Garrick hums at his work.", open), "an unknown name");
   assert.equal(speakFault("Aye, Hew is a bit of a witch.", { ...open, heroSaid: "Is Hew a witch?" }), "led");
+  // Everyday words the hero used may be taken up, about a neighbour or their own past; a greeting may be returned.
+  assert.equal(speakFault("Aye, Hew's a hard worker, up before the rest of us.", { ...open, heroSaid: "Is he a hard worker?" }), null);
+  assert.equal(speakFault("My father worked iron too, long ago, far from here.", { ...open, heroSaid: "Did your father work iron too?" }), null);
+  assert.equal(speakFault("My father was a lord of Riverdale.", { ...open, heroSaid: "Was your father from Riverdale?" }), "led");
+  assert.equal(speakFault("Good morning.", { ...open, heroSaid: "Good morning." }), null);
+  assert.equal(speakFault("We're growing barley and oats; the weather's been kind.", { ...open, speech: "gruff but kind underneath", heroSaid: "What are you growing?" }), null);
   const bad = await ask("Is the sky always so red?", "Fine. Hew steals apples.");
   assert.ok(bad.d.fault && !bad.d.remarks);
   assert.equal(memoryOf(edda)?.remarks?.length, 3);

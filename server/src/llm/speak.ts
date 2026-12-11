@@ -14,7 +14,7 @@ import { VOICE, revoiceAsText, swapped } from "./revoice.js";
 import { villagerView } from "../village.js";
 import { BUILDING_NAMES } from "../constants.js";
 import type { TileType } from "@colony/shared/protocol";
-import { namedIn, remarkFault, remarksOf, sentencesOf, type Neighbour } from "./remarks.js";
+import { loaded, namedIn, remarkFault, remarksOf, sentencesOf, type Neighbour } from "./remarks.js";
 import { tidingById, tidingFacts } from "../tidings.js";
 import { colonists, state } from "../state.js";
 import type { Reply } from "../conversation.js";
@@ -110,7 +110,7 @@ export function speakInput(c: Colonist, p: Player, heroSaid: string, r: Reply): 
   // Kin words the villager may use: the plain words for the relations on record (no sex is recorded, so no "husband").
   let family = [facts[0], v?.sweetheart ? `sweetheart ${v.sweetheart.name}` : ""].join(" ");
   for (const [rel, also] of [["spouse", "married wed"], ["child", "children kids kid"], ["parent", "parents"], ["sibling", "siblings"]]) if (family.includes(`is your ${rel}`)) family += " " + also;
-  return { name: c.person?.name ?? "villager", role: c.person?.child ? "child" : c.kind, voice: VOICE[persona.speech] ?? persona.speech, speech: persona.speech, feeling, tone: mood, tastes, facts, family, talk, heroSaid, said, people, remarks, ...(FREE.has(r.move) || (OWN_PAST.test(heroSaid) && ["family", "self", "taste", "job"].includes(r.move) && !said.some((x) => topicOf(x) && topicOf(x) === topicOf(heroSaid))) ? {} : { substance: r.line }) };
+  return { name: c.person?.name ?? "villager", role: c.person?.child ? "child" : c.kind, voice: VOICE[persona.speech] ?? persona.speech, speech: persona.speech, feeling, tone: mood, tastes, facts, family, talk, heroSaid, said, people, remarks, ...(FREE.has(r.move) || (OWN_PAST.test(heroSaid) && ["family", "self", "taste", "job"].includes(r.move) && !said.some((x) => sameTopic(x, heroSaid))) ? {} : { substance: r.line }) };
 }
 
 // Moves whose written line is only a stand-in: the model answers the hero freely ("I'm thinking of building a mill").
@@ -123,6 +123,9 @@ const TOPICS: [string, RegExp][] = [["parents", /\b(?:mother|father|parents?|mum
   ["upbringing", /\b(?:grew up|grow(?:ing)? up|born|raised|childhood|as a (?:child|girl|boy|lass|lad))\b/i],
   ["past work", /\b(?:used to|before (?:I|this)|years ago|apprentice\w*|once worked)\b/i]];
 export const topicOf = (t: string) => TOPICS.find(([, re]) => re.test(t))?.[0];
+// The same part of their past: their father is not their mother, so what was said of one neither answers nor binds the other.
+const parent = (s: string) => /\b(?:mother|mum|mam|ma)\b/i.test(s) ? "m" : /\b(?:father|dad|pa)\b/i.test(s) ? "f" : "";
+export const sameTopic = (a: string, b: string) => !!topicOf(a) && topicOf(a) === topicOf(b) && (!parent(a) || !parent(b) || parent(a) === parent(b));
 const TOPIC_WORDS = new Set(["mother", "father", "parents", "parent", "grew", "grow", "growing", "born", "raised", "childhood", "child", "young", "used", "years", "work", "worked", "life", "family", "girl", "lass", "lad", "boy", "where", "were", "your", "what", "tell", "about", "when"]);
 const firstPerson = (t: string) => /\b(?:I|my|me|I['’]m|I['’]ve)\b/i.test(t) && !/\?\s*$/.test(t);
 // The sentences of an accepted reply that say something new about the speaker: what gets remembered.
@@ -149,6 +152,7 @@ const SAW = /\bI(?:['’]ve| have)?\s+(?:\w+\s+)?(?:saw|seen|witnessed)\b|\bmy o
 const OTHERS_SAW = /\b(?!(?:I|we|you|have|has|had|also|just|once|ever|never|both)\b)[A-Za-z]+(?:\s+(?:had|has|have))?\s+(?:saw|seen|witnessed|spotted)\b/;
 const PLACE = /\b(?:north|south|east|west|north-east|north-west|south-east|south-west)\b/gi;
 const NEG = /\b(?:not|no|never|nothing|none|nobody|nor|cannot)\b|n['’]t\b/i;
+const GREETED = /^(?:hi|hello|hey|greetings|good (?:morning|day|evening|afternoon)|morning|evening|well met)\b/i;
 const sentences = (s: string) => (s.match(/[.!?]+(?=\s|$)/g) ?? []).length;
 // Death, harm, crime, sickness and loss: said of a named person only when a fact or the line says it of them.
 const HARM = [/\b(?:kill\w*|died|dies|dead|death|murder\w*|slain|drowned)\b/i, /\b(?:hurt|wounded|injured|attacked|beaten|bitten)\b/i,
@@ -166,7 +170,8 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   const evidence = [i.name, i.role, ...i.facts, i.substance ?? ""].join(" ");
   const known = evidence + " " + i.heroSaid;
   const said = new Set(words(known));
-  if (words(i.speech).some((w) => !said.has(w) && words(out).includes(w))) return "style";
+  // The voice described aloud ("I'm gruff but kind"): two of its words, as one ("the weather's been kind") is everyday talk.
+  if (words(i.speech).filter((w) => !said.has(w) && words(out).includes(w)).length >= 2) return "style";
   if (!guardSpeech(out, [known, ...(i.people ?? []).map((x) => x.name)].join(" "), { maxWords: 70, maxChars: 420, maxSentences: 4 }) || sentences(out) > 3) return "guard";
   if (missing(out, EXAMPLE_NAMES, evidence)) return "guard";
   // The whole reply counts, questions too ("Have you seen my son?"); only denials ("no children") claim nothing.
@@ -179,11 +184,12 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   const kinClaims = sentencesOf(claimed).map((t) => (own(t) ? t.replace(ANCESTRAL, "") : t)).join(" ");
   if (missing(kinClaims.replace(/\bthe (?:children|kids)\b/gi, ""), KIN, i.family + " " + (i.substance ?? "") + " " + (i.said ?? []).join(" "))) return "family";
   // What the hero puts in the villager's mouth is not made up by the villager: "your mother was a queen, right?"
-  const evWords = new Set(words(evidence)), heroOnly = words(i.heroSaid).filter((w) => w.length >= 4 && !evWords.has(w) && !TOPIC_WORDS.has(w));
+  // Everyday words may be taken up ("Did your father work iron too?" "He did."); rank, magic and names may not.
+  const evWords = new Set(words(evidence)), heroOnly = words(i.heroSaid).filter((w) => w.length >= 4 && !evWords.has(w) && !TOPIC_WORDS.has(w) && loaded(w, i.heroSaid));
   for (const t of sentencesOf(out)) if (firstPerson(t) && topicOf(t) && words(t).some((w) => heroOnly.includes(w))) return "led";
   // Nothing new about themselves may contradict what they said before: same topic, nothing in common.
   for (const t of sentencesOf(out)) {
-    const topic = firstPerson(t) && topicOf(t), before = topic ? (i.said ?? []).filter((x) => topicOf(x) === topic) : [];
+    const topic = firstPerson(t) && topicOf(t), before = topic ? (i.said ?? []).filter((x) => sameTopic(x, t)) : [];
     const mine = words(t).filter((w) => w.length >= 4 && !TOPIC_WORDS.has(w));
     if (before.length && !before.some((x) => words(x).some((w) => mine.includes(w)))) return "contradicts";
   }
@@ -215,7 +221,9 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   const toks = (t: string) => new Set(t.toLowerCase().match(/[a-z']+/g) ?? []), same = (a: string, b: string) => { const x = toks(a), y = toks(b); let n = 0; for (const w of x) if (y.has(w)) n++; return x.size >= 3 && n / Math.max(x.size, y.size) >= 0.7; };
   if (i.talk.some((x) => same(out, x.you))) return "repeat";
   // The hero's own words said back ("asdfgh" -> "asdfgh").
-  if (words(out).length && words(out).every((w) => words(i.heroSaid).includes(w))) return "parrot";
+  // Not a greeting returned ("Good morning." "Good morning."), nor the line to get across that happens to use their words.
+  const line = new Set(words(i.substance ?? ""));
+  if (words(out).length && words(out).every((w) => words(i.heroSaid).includes(w)) && !GREETED.test(out) && !words(out).every((w) => line.has(w))) return "parrot";
   // A stock phrase said again ("Mabel's been nipping at my heels again", four turns running): five words in a row.
   const run = (t: string) => { const w = t.toLowerCase().match(/[a-z']+/g) ?? []; return new Set(w.slice(4).map((_, n) => w.slice(n, n + 5).join(" "))); };
   const mine = run(out), allowed = run(i.substance ?? "");

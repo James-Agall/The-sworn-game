@@ -44,6 +44,10 @@ const OPPOSITES: [RegExp, RegExp][] = [
   [/\b(?:tidy|neat|careful)\b/i, /\b(?:messy|careless|clumsy)\b/i],
 ];
 const NOT = /\b(?:not|never|no|nothing|dislikes?)\b|n['’]t\b/i;
+// What the hero puts in a villager's mouth that it may not simply agree to: rank, magic, the uncanny, a name or a place.
+// Everyday words ("Is he a hard worker?" "Aye, Hew's a hard worker") may be taken up and kept like any small remark.
+const LOADED = /^(?:witch\w*|queen|king|prince\w*|lord|lady|noble\w*|knight|duke|baron|earl|royal\w*|wizard|mage|sorcer\w*|magic\w*|spell|curse\w*|cursed|possess\w*|heretic\w*|spy|spie|traitor|outlaw|criminal|pirate|rich|wealthy|gold|treasure|saint|demon|devil|monster|dragon|elf|elve|dwarf|giant|ghost|vampire|werewol\w*|orc|goblin|undead)$/;
+export const loaded = (w: string, heroSaid: string) => LOADED.test(w) || new RegExp(`(?<![.!?]\\s*|^)\\b${w.replace(/^./, (x) => x.toUpperCase())}\\b`).test(heroSaid.trim());
 const SMALL_WORDS = new Set(["doing", "fine", "good", "well", "just", "know", "think", "much", "very", "really", "always", "alway", "never", "enough", "glad", "sure", "though", "these", "days", "with", "them", "they", "their", "that", "this", "there", "then", "lately", "been", "folk", "sort", "one"]);
 const PRONOUN = /\b(?:he|she|him|her|his|hers)\b/i, THEY = /\b(?:they|them|their)\b/i;
 
@@ -86,7 +90,7 @@ export function remarkFault(out: string, i: RemarkInput): "other" | "led" | "con
     const proof = [i.substance ?? "", ...proofs.filter((f) => who.some((p) => has(f, p.name))), who.some((p) => has(i.family, p.name)) ? i.family : ""].join(" ");
     for (const re of FORBIDDEN) if ((t.match(re) ?? []).some((w) => !has(proof, w))) return "other";
     if (TRADES.some(([said, job]) => said.test(t) && !said.test(proof) && !/\bmy\b/i.test(t) && !who.some((p) => job.test(p.work)))) return "other";
-    if (topical(t, i).some((w) => !known.has(w) && heroWords.has(w))) return "led";
+    if (topical(t, i).some((w) => !known.has(w) && heroWords.has(w) && loaded(w, i.heroSaid))) return "led";
     if ((i.remarks ?? []).some((x) => who.some((p) => has(x, p.name)) && contradicts(t, x, i))) return "contradicts";
   }
   return null;
