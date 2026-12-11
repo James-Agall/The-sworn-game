@@ -14,7 +14,7 @@ export type MoveKind =
   | "greet" | "mind" | "news" | "more" | "where" | "why" | "family" | "friends" | "rivals" | "person" | "job" | "taste"
   | "memory" | "lore" | "react" | "promiseAsk" | "promise" | "noPromise" | "opinion" | "self" | "meta" | "other";
 export interface Reply { move: MoveKind; line: string; suggest: string[]; loreId?: string; tidingId?: number }
-interface Thread { tidingId?: number; person?: string; loreId?: string; told?: string; awaitingWord?: boolean; mourned?: boolean; turns: number; last?: MoveKind; asked?: MoveKind[]; loreTold?: string[] }
+interface Thread { tidingId?: number; person?: string; loreId?: string; told?: string; awaitingWord?: boolean; mourned?: boolean; turns: number; last?: MoveKind; asked?: MoveKind[]; loreTold?: string[]; remarked?: string[] }
 
 const threads = new Map<string, Thread>();
 const threadKey = (c: Colonist, p: Player) => `${p.profileKey}:${c.id}`;
@@ -262,7 +262,9 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
     // What they once remarked about this neighbour (llm/remarks.ts) comes up again, model on or off.
     // Not for someone who has since died or left ("her" can still mean them).
     const remark = [...colonists.values()].some((o) => o !== c && (o.clan ?? 0) === (c.clan ?? 0) && o.person?.name === name) && opinion > COLD && !/\b(?:well|how|all right|alright|work|job|trade|living)\b/i.test(said) ? memoryOf(c)?.remarks?.filter((x) => new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(x)).at(-1) : undefined;
-    const aside = remark ? ` As I said: ${remark}` : "";
+    // Said once in a talk, not tacked on to every answer about them.
+    const aside = remark && !th.remarked?.includes(remark) ? ` As I said: ${remark}` : "";
+    if (aside) (th.remarked ??= []).push(remark!);
     if (again) {
       if (remark) return done(`As I said: ${remark}`);
       if (v?.rivals?.some((x) => x.name === name)) return done("Not much, if I am honest. I keep out of the way.");

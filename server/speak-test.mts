@@ -153,6 +153,7 @@ console.log("PASS the owner's questions get real written answers");
   resetThreads();
   const q = "Tell me about Mabel.", r2 = converse(edda, hero, q), i2 = speakInput(edda, hero, q, r2);
   assert.match(r2.line, /As I said: Mabel's kind/);
+  assert.doesNotMatch(converse(edda, hero, "And Mabel?").line, /As I said/, "once in a talk");
   assert.ok(i2.facts.some((f) => f.startsWith("You said before about others") && f.includes("Mabel's kind")));
   // A neighbour who has died or left is not brought up again as if still here.
   { const { colonists } = await import("./src/state.js"); const [id, mabel] = [...colonists.entries()].find(([, o]) => o.person?.name === "Mabel")!; colonists.delete(id);
@@ -177,6 +178,11 @@ console.log("PASS the owner's questions get real written answers");
   assert.equal(speakFault("My father worked iron too, long ago, far from here.", { ...open, heroSaid: "Did your father work iron too?" }), null);
   assert.equal(speakFault("My father was a lord of Riverdale.", { ...open, heroSaid: "Was your father from Riverdale?" }), "led");
   assert.equal(speakFault("Good morning.", { ...open, heroSaid: "Good morning." }), null);
+  // Harping on a neighbour or a danger already spoken of, when the hero has moved on; not when they ask after them.
+  const gate = { ...open, talk: [{ hero: "Busy day?", you: "Busy, and Mabel's been grumpy about her gate." }] };
+  assert.equal(speakFault("A gate for the barn. Mabel won't like it.", { ...gate, heroSaid: "What are you making?" }), "harp");
+  assert.equal(speakFault("Mabel? She's grumpy, as I said.", { ...gate, heroSaid: "Why is Mabel grumpy?" }), null);
+  assert.equal(speakFault("I keep thinking of the wolves.", { ...open, facts: [...open.facts, "News you saw yourself: Wolves took two sheep."], talk: [{ hero: "Hi", you: "Wolves took two sheep." }], heroSaid: "Nice weather today." }), "harp");
   assert.equal(speakFault("We're growing barley and oats; the weather's been kind.", { ...open, speech: "gruff but kind underneath", heroSaid: "What are you growing?" }), null);
   const bad = await ask("Is the sky always so red?", "Fine. Hew steals apples.");
   assert.ok(bad.d.fault && !bad.d.remarks);
