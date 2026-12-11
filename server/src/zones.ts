@@ -1,4 +1,4 @@
-import { sendEvent,handleSetTile } from "./construction.js";
+import { sendEvent,handleSetTile,someoneStandsOn } from "./construction.js";
 // zones.ts: Modular building phase 3 (2026-11-09, shared/src/zones.ts): painted zones per clan, growing-zone crops,
 // loose goods (piles) and the zone jobs (till / sow / tend / harvest / haul) free villagers and idle Barn farmers do.
 //
@@ -1135,10 +1135,10 @@ export function planHomeDawn() {
       if (state.tiles[i]===TileType.House || state.tiles[i]===TileType.BigHouse || state.tiles[i]===TileType.HouseLevel2) {
         const j=lane.find(j=>state.tiles[j]===TileType.Empty)??nextHomeRoad(z,lane);
         if(j===undefined) continue;
-        handleSetTile(hero,j%W(),Math.floor(j/W()),TileType.Road,true);return;
+        if(!someoneStandsOn(j%W(),Math.floor(j/W())))handleSetTile(hero,j%W(),Math.floor(j/W()),TileType.Road,true);return; // quiet: nobody asked
       }
       if(needsBed && state.tiles[i]===TileType.Empty && !constructionSites.has(x+","+y)) {
-        handleSetTile(hero,x,y,TileType.House,true);return;
+        if(!someoneStandsOn(x,y))handleSetTile(hero,x,y,TileType.House,true);return;
       }
     }
   }

@@ -964,7 +964,7 @@ export function footprintBlocker(tile: TileType, tx: number, ty: number): string
 
 const toldStanding = new WeakMap<Player, number>();
 
-function someoneStandsOn(x: number, y: number): boolean {
+export function someoneStandsOn(x: number, y: number): boolean {
   for (const other of players.values()) {
     const t = tileOfPixel(other.x, other.y);
     if (t.x === x && t.y === y) return true;
