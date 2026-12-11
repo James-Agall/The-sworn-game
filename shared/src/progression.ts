@@ -108,6 +108,8 @@ export interface Recipe {
   seconds?: number;
   // A station stops making this while the stock holds this many (all grades).
   cap?: number;
+  // Crafters making it on their own stop here (lower than `cap`, which still bounds player orders).
+  autoCap?: number;
   // Station recipes: the worker level needed (default 1).
   workerLevel?: number;
   // Station recipes: the station level needed (default 1; industry extras: steel only in a Blast furnace, Bloomery 2+).
@@ -293,7 +295,7 @@ export const PROGRESSION = {
     { id: "stoneAxeMason", label: "Knap a stone axe", output: "stoneAxe", amount: 1, stock: { wood: 2, rock: 3 }, needs: { woodenMallet: 1 }, station: TileType.MasonsYard, seconds: 30, cap: 1 },
     { id: "stonePick", label: "Knap a stone pick", output: "stonePick", amount: 1, stock: { wood: 2, rock: 4 }, needs: { woodenMallet: 1 }, station: TileType.MasonsYard, seconds: 20, cap: 1 },
     { id: "stoneKnife", label: "Knap a stone knife", output: "stoneKnife", amount: 1, stock: { wood: 1, rock: 2 }, needs: { woodenMallet: 1 }, station: TileType.MasonsYard, seconds: 30, cap: 1 },
-    { id: "timberProps", label: "Cut timber props", output: "timberProps", amount: 1, stock: { wood: 8 }, needs: { stoneAxe: 1 }, station: TileType.CarpentersShop, seconds: 30, cap: 20 },
+    { id: "timberProps", label: "Cut timber props", output: "timberProps", amount: 1, stock: { wood: 8 }, needs: { stoneAxe: 1 }, station: TileType.CarpentersShop, seconds: 30, cap: 20, autoCap: 5 },
     { id: "bellows", label: "Sew bellows", output: "bellows", amount: 1, stock: { wood: 4 }, items: { hide: 2 }, station: TileType.TailorShop, seconds: 30, cap: 1 },
     { id: "woodenPlow", label: "Carve a wooden plow", output: "woodenPlow", amount: 1, stock: { wood: 6, rock: 2 }, needs: { stoneAxe: 1 }, station: TileType.CarpentersShop, seconds: 30, cap: 1 },
     { id: "millstone", label: "Dress a millstone", output: "millstone", amount: 1, stock: { rock: 12 }, needs: { woodenMallet: 1 }, station: TileType.MasonsYard, seconds: 30, cap: 1 },
@@ -320,9 +322,9 @@ export const PROGRESSION = {
     { id: "chair", label: "Make a chair", output: "chair", amount: 1, stock: { wood: 3 }, station: TileType.CarpentersShop, seconds: 20, orderOnly: true },
     { id: "chest", label: "Make a chest", output: "chest", amount: 1, stock: { wood: 5 }, station: TileType.CarpentersShop, seconds: 30, orderOnly: true },
     { id: "shelf", label: "Make a shelf", output: "shelf", amount: 1, stock: { wood: 4 }, station: TileType.CarpentersShop, seconds: 25, orderOnly: true },
-    { id: "charcoal", label: "Burn charcoal", output: "charcoal", amount: 3, stock: { wood: 6 }, station: TileType.CharcoalBurner, seconds: 90, cap: 40 },
+    { id: "charcoal", label: "Burn charcoal", output: "charcoal", amount: 3, stock: { wood: 6 }, station: TileType.CharcoalBurner, seconds: 90, cap: 40, autoCap: 9 },
     // The Glassworks: panes first, then bottles, while there is glass; else it melts glass.
-    { id: "glassPanes", label: "Blow window glass", output: "glassPanes", amount: 2, stock: { wood: 1 }, items: { glass: 2 }, station: TileType.Glassworks, seconds: 30, cap: 20 },
+    { id: "glassPanes", label: "Blow window glass", output: "glassPanes", amount: 2, stock: { wood: 1 }, items: { glass: 2 }, station: TileType.Glassworks, seconds: 30, cap: 20, autoCap: 6 },
     { id: "bottles", label: "Blow bottles", output: "bottles", amount: 2, items: { glass: 1 }, station: TileType.Glassworks, seconds: 25, cap: 20 },
     { id: "glass", label: "Melt glass", output: "glass", amount: 2, items: { sand: 2, limestone: 1, charcoal: 1 }, station: TileType.Glassworks, seconds: 40, cap: 30 },
     { id: "glassCoal", label: "Melt glass with coal", output: "glass", amount: 2, items: { sand: 2, limestone: 1, coal: 1 }, station: TileType.Glassworks, seconds: 40, cap: 30 },
@@ -344,9 +346,9 @@ export const PROGRESSION = {
     // crucible hot, with charcoal, by a level-2 potter), the first ready recipe under its cap in this order.
     { id: "clay", label: "Dig clay", output: "clay", amount: 2, station: TileType.ClayPit, seconds: 20, cap: 60 },
     { id: "crucible", label: "Fire a crucible", output: "crucible", amount: 1, items: { clay: 3, charcoal: 2 }, station: TileType.Kiln, seconds: 40, cap: 2, workerLevel: 2 },
-    { id: "bricks", label: "Fire bricks", output: "bricks", amount: 4, stock: { wood: 1 }, items: { clay: 2 }, station: TileType.Kiln, seconds: 30, cap: 20 },
-    { id: "clayPot", label: "Fire clay pots", output: "clayPot", amount: 2, stock: { wood: 1 }, items: { clay: 3 }, station: TileType.Kiln, seconds: 30, cap: 25 },
-    { id: "roofTiles", label: "Fire roof tiles", output: "roofTiles", amount: 3, stock: { wood: 1 }, items: { clay: 2 }, station: TileType.Kiln, seconds: 30, cap: 8 },
+    { id: "bricks", label: "Fire bricks", output: "bricks", amount: 4, stock: { wood: 1 }, items: { clay: 2 }, station: TileType.Kiln, seconds: 30, cap: 20, autoCap: 8 },
+    { id: "clayPot", label: "Fire clay pots", output: "clayPot", amount: 2, stock: { wood: 1 }, items: { clay: 3 }, station: TileType.Kiln, seconds: 30, cap: 25, autoCap: 8 },
+    { id: "roofTiles", label: "Fire roof tiles", output: "roofTiles", amount: 3, stock: { wood: 1 }, items: { clay: 2 }, station: TileType.Kiln, seconds: 30, cap: 8, autoCap: 4 },
     // Industry extras: lead-glazed tableware, a grade better, while there is lead.
     { id: "glazedTableware", label: "Fire glazed tableware", output: "tableware", amount: 2, stock: { wood: 1 }, items: { clay: 2, lead: 1 }, station: TileType.Kiln, seconds: 30, cap: 12, gradeBonus: LEAD_GLAZE_GRADE_BONUS },
     { id: "tableware", label: "Fire tableware", output: "tableware", amount: 2, stock: { wood: 1 }, items: { clay: 2 }, station: TileType.Kiln, seconds: 25, cap: 12 },
@@ -357,7 +359,7 @@ export const PROGRESSION = {
     { id: "tunic", label: "Sew a wool tunic", output: "tunic", amount: 1, stock: { clothes: 1, wool: 1 }, station: TileType.TailorShop, seconds: 30, cap: 20, seasonsOnly: true },
     // Gear tiers 2026-12-10: tier-1 weapons and armour without the Kiln -> Bloomery -> Blacksmith chain. The output goes
     // into the armoury stock (tier 1); the cap counts that stock. After the station's other work in order (bellows first).
-    { id: "woodenSpear", label: "Carve a wooden spear", output: "woodenSpear", amount: 1, stock: { wood: 3 }, needs: { stoneAxe: 1 }, station: TileType.CarpentersShop, seconds: 30, cap: 8 },
+    { id: "woodenSpear", label: "Carve a wooden spear", output: "woodenSpear", amount: 1, stock: { wood: 3 }, needs: { stoneAxe: 1 }, station: TileType.CarpentersShop, seconds: 30, cap: 8, autoCap: 2 },
     { id: "leatherArmour", label: "Sew leather armour", output: "leatherArmour", amount: 1, items: { hide: 3 }, station: TileType.TailorShop, seconds: 40, cap: 6 },
     // Agriculture extras (shared/src/agri.ts). The Salt Works boils brine with wood; the Smokehouse cures meat with salt
     // when there is some, else smokes it; the Dairy prepares rennet from hides, then sets milk into cheese.

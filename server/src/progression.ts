@@ -332,6 +332,8 @@ function orderWants(t: TileType, o: Order, r: Recipe): number {
   const left = o.mode === "make" ? o.amount : o.mode === "keep" ? o.amount - itemCount(r.output) : 0;
   return left - orderedPending(t, r.id);
 }
+// Enough made already for nobody's order (autoCap).
+const autoFull = (r: Recipe) => r.autoCap !== undefined && itemCount(r.output) >= r.autoCap;
 // What a worker of the trade `t` considers, in order: the open player orders, then auto-crafting.
 function tradeQueue(t: TileType): { recipe: Recipe; order?: Order }[] {
   const recipes = stationRecipes(t), orders = tradeOrders(t), out: { recipe: Recipe; order?: Order }[] = [];
@@ -339,7 +341,7 @@ function tradeQueue(t: TileType): { recipe: Recipe; order?: Order }[] {
     const r = recipes.find((q) => q.id === o.recipeId);
     if (r && orderWants(t, o, r) > 0) out.push({ recipe: r, order: o });
   }
-  for (const r of recipes) if (!r.orderOnly && !orders.some((o) => o.recipeId === r.id)) out.push({ recipe: r });
+  for (const r of recipes) if (!r.orderOnly && !autoFull(r) && !orders.some((o) => o.recipeId === r.id)) out.push({ recipe: r });
   return out;
 }
 // Adds, changes, moves (at) or cancels (mode "auto" / amount 0) the order for recipe `r` of the trade `t`.
@@ -430,8 +432,8 @@ function tradeInfos(): import("@colony/shared/protocol").TradeInfo[] {
 // Building info: the trade's orders, then its auto-crafted recipes, each with its state.
 export function stationOrdersAt(x:number,y:number,t:TileType){
   const recipes=stationRecipes(t), orders=tradeOrders(t);
-  const info={built:1,level:getBuildingLevel(x,y),crafters:Math.max(1,workersAt(x,y).length),crafterLevel:workerLevelAt(x,y)};
-  return [...orders.filter(o=>recipes.some(r=>r.id===o.recipeId)),...recipes.filter(r=>!orders.some(o=>o.recipeId===r.id)).map(r=>({recipeId:r.id,mode:"auto" as const,amount:0}))].map(o=>{const r=recipes.find(q=>q.id===o.recipeId)!;return {...o,label:r.label,status:o.mode==="auto"?(r.orderOnly?"Made to order":tradeRecipeBlocker(r,info)||"Ready"):orderStatus(t,o,r,info)};});
+  const info={built:1,level:getBuildingLevel(x,y),crafters:Math.max(1,workersAt(x,y).length),crafterLevel:Math.max(1,workerLevelAt(x,y))};
+  return [...orders.filter(o=>recipes.some(r=>r.id===o.recipeId)),...recipes.filter(r=>!orders.some(o=>o.recipeId===r.id)).map(r=>({recipeId:r.id,mode:"auto" as const,amount:0}))].map(o=>{const r=recipes.find(q=>q.id===o.recipeId)!;return {...o,label:r.label,status:o.mode==="auto"?(r.orderOnly?"Made to order":tradeRecipeBlocker(r,info)||(autoFull(r)?`Enough (${itemCount(r.output)}/${r.autoCap} made unasked; order more)`:"Ready")):orderStatus(t,o,r,info)};});
 }
 // House upgrades (crafting plan step 4): each furniture piece the next level uses up, what is in store and what the
 // Carpenter has on order; `note` says why the Carpenter can't make it yet ("" when it can).
@@ -479,7 +481,7 @@ export function stationIdleReason(t: TileType, level = 1): string {
     const name = PROGRESSION.items[r.output].label;
     if (r.seasonsOnly && state.seasonsOff) return `${name}: not needed (no winters)`;
     if ((r.stationLevel ?? 1) > 1 && level < r.stationLevel!) return `${name}: needs a level-${r.stationLevel} ${buildingLabel(t)}`;
-    if (r.cap !== undefined && itemCount(r.output) >= r.cap) return `${name}: ${itemCount(r.output)} in store (enough)`;
+    if ((r.cap !== undefined && itemCount(r.output) >= r.cap) || (autoFull(r) && !tradeOrders(t).some((o) => o.recipeId === r.id && o.mode !== "auto"))) return `${name}: ${itemCount(r.output)} in store (enough)`;
     const short = Object.entries(r.stock ?? {}).filter(([k, n]) => !state.creative && state.stock[k as ResourceKey] < (n ?? 0) + (r.stockReserve?.[k as StockKey] ?? 0)).map(([k]) => k);
     for (const [id, n] of Object.entries({ ...(r.items ?? {}), ...(r.needs ?? {}) }) as [ItemId, number][]) if (itemCount(id) < n) short.push(PROGRESSION.items[id].label);
     return short.length > 0 ? `${name}: short of ${short.join(", ")}` : `${name}: ready`;
@@ -507,7 +509,7 @@ export function stationDemand(x: number, y: number, level: number): { kind: "non
   const allowed = recipes.filter((r) => (r.workerLevel ?? 1) <= level && (r.stationLevel ?? 1) <= getBuildingLevel(x, y));
   const wanted = (id: string) => {
     const o = orders.find((q) => q.recipeId === id);
-    if (!o || o.mode === "auto") return recipes.find((q) => q.id === id)!.orderOnly ? null : "work" as const;
+    if (!o || o.mode === "auto") { const q = recipes.find((x) => x.id === id)!; return q.orderOnly || autoFull(q) ? null : "work" as const; }
     const r = recipes.find((q) => q.id === id)!;
     return orderWants(t, o, r) > 0 ? o.mode : null;
   };

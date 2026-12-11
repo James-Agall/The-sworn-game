@@ -235,7 +235,7 @@ export function setupCraftWindow(deps: CraftWindowDeps): CraftWindowUi {
     top.append(itemIcon(r.output, "cw-icon big"), names);
     const stats = el("div", "cw-stats");
     stats.append(el("span", "", `${itemCount(r.output)} in store`));
-    if (r.cap !== undefined) stats.append(el("span", "", `cap ${r.cap}`));
+    if (r.cap !== undefined) stats.append(el("span", "", r.autoCap !== undefined ? `made unasked up to ${r.autoCap}, orders up to ${r.cap}` : `cap ${r.cap}`));
     cardEl.append(top, stats, el("p", "cw-desc", item.desc));
 
     cardEl.append(el("div", "cw-h", "Ingredients"));

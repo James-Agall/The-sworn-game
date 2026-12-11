@@ -101,7 +101,7 @@ select,input[type=text],input[type=number] { background:#fbf5e5;color:var(--ink)
 #control-buttons {width:calc(45vw - 24px);max-width:670px;box-sizing:border-box;display:flex;right:12px;top:12px;padding:8px 10px;gap:4px;border:4px ridge #929083;border-radius:8px;background:repeating-linear-gradient(172deg,#fff1 0px,#fff1 1px,transparent 1px,transparent 13px),linear-gradient(130deg,#77786f,#444941 48%,#63675c);box-shadow:inset 0 2px 3px #fff5,inset 0 -3px 5px #0007,0 5px 14px #0008;}
 #control-buttons .control-btn {font:12px Georgia;color:#fff2d0;text-shadow:0 1px 2px #161b15;border:1px solid #a7aa9666;background:#232b2244;padding:6px 9px;}
 #control-buttons .control-btn:hover {background:#a6aa8666;}
-#control-buttons #hero-btn,#control-buttons #craft-btn {display:none!important;}
+#control-buttons #hero-btn {display:none!important;}
 #control-buttons #next-bar {position:static!important;transform:none!important;display:flex;flex:1 0 100%;width:100%;max-width:none;box-sizing:border-box;margin-top:3px;padding:5px 0 0;border:0;border-top:1px solid #c6c7ad66;background:none;box-shadow:none;color:#f6e5bd;font-size:11px;}
 #control-buttons #next-bar .nb-label {color:#e9d5a5;}
 #next-bar-toggle {background:#d7c398;color:#34291e;border:1px solid #a59269;padding:5px 8px;}

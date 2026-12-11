@@ -131,3 +131,17 @@ finish(b);
 assert.equal(itemCount("timberProps"), 1);
 assert.deepEqual(tradeOrders(T.CarpentersShop), []);
 console.log("PASS a dead worker's unfinished batch does not stall the order");
+
+// Automatic crafting stops at the lower autoCap; a player order still goes past it.
+{
+  const props = (await import("@colony/shared/progression")).PROGRESSION.recipes.find((r) => r.id === "timberProps")!;
+  assert.ok(props.autoCap! < props.cap!);
+  for (const o of [...tradeOrders(T.CarpentersShop)]) order(o.recipeId, "auto", 0);
+  addItem("timberProps", props.autoCap! - itemCount("timberProps"));
+  const { stationOrdersAt } = await import("./src/progression.js");
+  const status = () => stationOrdersAt(4, 4, T.CarpentersShop)!.find((r) => r.recipeId === "timberProps")?.status ?? "";
+  assert.match(status(), /^Enough/);
+  order("timberProps", "keep", props.autoCap! + 3);
+  assert.equal(tradeOrders(T.CarpentersShop)[0].amount, props.autoCap! + 3);
+  console.log("PASS automatic crafting stops early; orders go higher");
+}
