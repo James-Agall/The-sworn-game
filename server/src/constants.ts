@@ -334,6 +334,27 @@ export const ARMOUR_DAMAGE_TAKEN_MULT = [1, 0.9, 0.85, 0.7, 0.55];
 // steel. Basic militia (level 1) also take tier 1 (MILITIA_BASIC_GEAR_TIERS, best first).
 export const TROOP_LEVEL_GEAR_TIER = [2, 3, 4];
 export const MILITIA_BASIC_GEAR_TIERS = [2, 1];
+// ---- Soldier levels (2026-12-11, soldierLevels.ts) ----
+// Every soldier (militia line, archers, knights, cavalry; not siege engines, bishops or heroes) has its own level
+// 1..SOLDIER_MAX_LEVEL from Colonist.soldierXp: SOLDIER_XP_LEVELS[n - 1] = the XP level n starts at. It comes out of
+// training at its building's troop level (1-3) and never falls below it (castleLevel). XP: SOLDIER_XP_PER_HIT for
+// every blow / arrow that lands on an enemy, SOLDIER_XP_PER_KILL more for a kill; soldiers standing idle at their own
+// unit building (within SOLDIER_DRILL_RANGE_TILES) drill SOLDIER_DRILL_XP every SOLDIER_DRILL_INTERVAL_TICKS, but
+// drilling stops at SOLDIER_DRILL_MAX_LEVEL: higher levels come only from fighting. A soldier's level also caps the
+// armoury gear it may take (TROOP_LEVEL_GEAR_TIER[min(level, 3) - 1], heroes.ts gear pickup). From
+// SOLDIER_BONUS_FROM_LEVEL on, every level adds SOLDIER_DAMAGE_PER_LEVEL damage and SOLDIER_BLOCK_PER_LEVEL chance to
+// block an enemy's blow outright (level 10: +35% damage, 21% block).
+export const SOLDIER_MAX_LEVEL = 10;
+export const SOLDIER_XP_LEVELS = [0, 60, 160, 320, 560, 880, 1300, 1820, 2460, 3240];
+export const SOLDIER_XP_PER_HIT = 1;
+export const SOLDIER_XP_PER_KILL = 10;
+export const SOLDIER_DRILL_XP = 1;
+export const SOLDIER_DRILL_INTERVAL_TICKS = 15 * TICK_RATE;
+export const SOLDIER_DRILL_RANGE_TILES = 6;
+export const SOLDIER_DRILL_MAX_LEVEL = 3;
+export const SOLDIER_BONUS_FROM_LEVEL = 4;
+export const SOLDIER_DAMAGE_PER_LEVEL = 0.05;
+export const SOLDIER_BLOCK_PER_LEVEL = 0.03;
 // Basic militia trained with no gear (Colonist.unarmed) hit this much softer (fists and clubs).
 export const UNARMED_MILITIA_DAMAGE_MULT = 0.6;
 // Blacksmith forging: the tier forged = the Blacksmith's level + 1 (BLACKSMITH_GEAR_TIER_OFFSET). Indexed by tier - 1
@@ -2331,12 +2352,9 @@ export const REFUGEE_OVERFLOW = 6;
 export const NEAR_START_CAMPS: [number, number] = [2, 3];
 export const NEAR_START_CAMP_RING: [number, number] = [20, 34];
 // Phase 3: training a soldier at a unit building takes one free adult villager + one weapon and one armour of the
-// building's tier, and TRAIN_DAYS_BY_LEVEL[level - 1] game days.
-export const TRAIN_DAYS_BY_LEVEL = [1, 1.25, 1.5];
-// Batch training (2026-11-06): a unit building trains TRAIN_SLOTS_PER_LEVEL x its level at once (2 / 4 / 6); more
-// queued trainees wait (their clock stands still) and step up as places open. One click queues at most
-// TRAIN_BATCH_MAX ("Max" = as many as room, free adults and gear allow).
-export const TRAIN_SLOTS_PER_LEVEL = 2;
+// building's tier. Soldier levels (2026-12-11): training is instant; the soldier comes out at the building's troop
+// level (SOLDIER_XP_LEVELS). One click trains at most TRAIN_BATCH_MAX ("Max" = as many as room, free adults and gear
+// allow).
 export const TRAIN_BATCH_MAX = 50;
 // Phase 4: free villagers help on construction sites at this fraction of a builder's rate.
 export const VILLAGER_BUILD_RATE = 0.5;

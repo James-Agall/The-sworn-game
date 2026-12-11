@@ -1,3 +1,4 @@
+import { soldierGearTierCap, soldierLevelOf } from "./soldierLevels.js";
 import { followersInsideForSave } from "./followers.js";
 import { WEAPON_RULES, combatWeapon } from "@colony/shared/combatRules";
 import {restoreCompanion} from "./companions.js";
@@ -99,10 +100,12 @@ export function equipNewUnit(c: Colonist) {
 // the piece it wore back in the stock. Idle = state "idle" with no target (at its post / rally point, not
 // fighting or marching). Spawns still equip in equipNewUnit; both draw on the one stock, so nothing is
 // counted twice. Cost: one pass over the colonists every 3 s, only while the stock is non-empty.
+// Soldier levels (2026-12-11): a soldier takes nothing above its level's tier (soldierGearTierCap: level 1 bronze,
+// 2 iron, 3+ steel), and basic militia join (last) once they reach level 2.
 const GEAR_TIER_KEY: Record<EquipSlot, "armourTier" | "weaponTier"> = { armour: "armourTier", weapon: "weaponTier" };
 
-function bestTierInStock(slot: EquipSlot): number {
-  for (let tier = EQUIP_TIERS; tier >= 1; tier--) if (state.equipment[slot][tier - 1] > 0) return tier;
+function bestTierInStock(slot: EquipSlot, cap = EQUIP_TIERS): number {
+  for (let tier = Math.min(cap, EQUIP_TIERS); tier >= 1; tier--) if (state.equipment[slot][tier - 1] > 0) return tier;
   return 0;
 }
 
@@ -113,20 +116,24 @@ export function updateGearPickup() {
     const idle: Colonist[] = [];
     for (const c of colonists.values()) {
       if ((c.clan ?? 0) !== clan.id || c.state !== "idle" || c.targetMobId !== null || c.hp <= 0 || c.levyOf || c.creativeSpawned) continue;
-      if (GEAR_PICKUP_PRIORITY.includes(c.kind)) idle.push(c);
+      // Soldier levels: a basic militiaman joins once he reaches level 2 (gear of his level, below).
+      if (GEAR_PICKUP_PRIORITY.includes(c.kind) || (c.kind === "militia" && soldierLevelOf(c) >= 2)) idle.push(c);
     }
     if (idle.length === 0) return;
     const equipped = new Set<string>();
     for (const slot of ["armour", "weapon"] as EquipSlot[]) {
       const key = GEAR_TIER_KEY[slot];
-      idle.sort((a, b) => GEAR_PICKUP_PRIORITY.indexOf(a.kind) - GEAR_PICKUP_PRIORITY.indexOf(b.kind) || (a[key] ?? 0) - (b[key] ?? 0));
+      const rank = (k: ColonistKind) => (k === "militia" ? GEAR_PICKUP_PRIORITY.length : GEAR_PICKUP_PRIORITY.indexOf(k));
+      idle.sort((a, b) => rank(a.kind) - rank(b.kind) || (a[key] ?? 0) - (b[key] ?? 0));
       for (const c of idle) {
         const cur = c[key] ?? 0;
-        const best = bestTierInStock(slot);
+        // Soldier levels: never above the soldier's level tier (TROOP_LEVEL_GEAR_TIER); the old piece goes back.
+        const best = bestTierInStock(slot, soldierGearTierCap(c));
         if (best <= cur) continue;
         state.equipment[slot][best - 1]--;
         if (cur > 0) state.equipment[slot][cur - 1]++;
         c[key] = best;
+        if (slot === "weapon") c.unarmed = undefined;
         equipped.add(c.id);
         equipEvent({ type: "pickup", id: c.id, slot, tier: best, detail: `${c.kind} ${cur}->${best}` });
       }

@@ -74,8 +74,16 @@ export function createSelection(game: SelectionContext) {
     for (const c of game.latestColonists) {
       if (!game.selectedIds.has(c.id)) continue;
       selectionRings.circle(c.x, c.y, 12).stroke({ width: 2, color: 0x6fbf5a, alpha: 0.4 });
+      // Soldier levels: one small tick per level under a selected soldier (silver 1-3, gold for veterans 4-10).
+      const lv = c.soldierLevel ?? 0;
+      if (lv > 0) {
+        const x0 = c.x - (lv * 3 - 1) / 2;
+        for (let i = 0; i < lv; i++) selectionRings.rect(x0 + i * 3, c.y + 14, 2, 4);
+        selectionRings.fill({ color: lv >= SOLDIER_VETERAN_LEVEL ? 0xf2c94c : 0xd8dde3, alpha: 0.95 });
+      }
     }
   }
+  const SOLDIER_VETERAN_LEVEL = 4;
   // Stance is only meaningful for guard-tier units, so bishops are left out of the readout (and of
   // the formation-spacing vote in groupStance).
   function refreshSelectionHud() {
@@ -107,6 +115,12 @@ export function createSelection(game: SelectionContext) {
         const t = (n: number | undefined) => (n ? `T${n}` : "none");
         count = `${EQUIPPED_KIND_LABEL[u.kind]} (armour ${t(u.armourTier)}, weapon ${t(u.weaponTier)})`;
       }
+      // Soldier levels: the level and the way to the next one.
+      if (u?.soldierLevel) count += ` · Level ${u.soldierLevel}${u.soldierXpPct !== undefined ? ` (${u.soldierXpPct}% to ${u.soldierLevel + 1})` : " (max)"}`;
+    } else if (game.selectedIds.size > 1) {
+      let lo = Infinity, hi = 0;
+      for (const c of game.latestColonists) if (c.soldierLevel && game.selectedIds.has(c.id)) { lo = Math.min(lo, c.soldierLevel); hi = Math.max(hi, c.soldierLevel); }
+      if (hi > 0) count += lo === hi ? ` · Level ${hi}` : ` · Levels ${lo}-${hi}`;
     }
     const text = stance ? `Selected: ${count} · ${stance} (Z/X/E)` : `Selected: ${count}`;
     // Called every snapshot; only touch the DOM when the line actually changes.

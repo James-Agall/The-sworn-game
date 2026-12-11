@@ -1,3 +1,4 @@
+import { soldierSnapshot } from "./soldierLevels.js";
 import {handlePartyCommand} from './partyLife.js';
 import { handleStoreAct } from "./shops.js";
 import {releaseConversation,conversationHeld} from './conversationHold.js';
@@ -52,7 +53,7 @@ import {
   TOWN_CENTER_TILE, civilianPopulationUsed, handleRepairBuilding, isAtShelter, peopleSnapshot, respawnWindowSnapshot,
   settlementStatsAll, spawnPointNearTownCenter, townCenterMaxHp,
 } from "./colonists.js";
-import { armyRegimentsForSnapshot, pruneTaskForces, taskForcesForSnapshot } from "./units.js";
+import { armyRegimentsForSnapshot, isSoldierKind, pruneTaskForces, taskForcesForSnapshot } from "./units.js";
 import { damagedBuildingsForSnapshot, gatesForSnapshot, handlePlayerAttack, handleSetGateLock } from "./combat.js";
 import { handleQueueSiege } from "./siege.js";
 import { handleSetDifficulty } from "./mobs.js";
@@ -642,6 +643,7 @@ setInterval(() => {
       ...(c.watchXp||c.watch?{watchLevel:watchLevel(c.watchXp??0),watchXp:c.watchXp??0,...(c.watch?{watchZone:c.watch.zoneId}:{})}:{}),
       ...(c.armourTier ? { armourTier: c.armourTier } : {}),
       ...(c.weaponTier ? { weaponTier: c.weaponTier } : {}),
+      ...(c.soldierXp !== undefined && isSoldierKind(c.kind) ? soldierSnapshot(c) : {}),
       ...(c.kind === "hero" ? { heroName: c.heroName, heroClass: c.heroClass, heroLevel: heroProfileFor(heroKey(c.id)).level } : {}),
       ...(summonedUntil.has(c.id) ? { summoned: true } : {}),
       ...(c.holdFire ? { holdFire: true } : {}),

@@ -1,3 +1,4 @@
+import { noteSoldierHit } from "./soldierLevels.js";
 import { gameDay } from "./diplomacy.js";
 import { recruitGone } from "./recruit/talk.js";
 import { noteVictory } from "./recruit/loyalty.js";
@@ -219,6 +220,7 @@ export function approachGoal(
 // attackerKey ("p:<playerId>" / "c:<colonistId>") marks a blow for the fight notifiers; blows without
 // one (test hooks, untracked sources) aren't counted as fighting.
 export function damageMob(mob: Mob, amount: number, attackerKey?: string) {
+  const wasAlive = mob.hp > 0;
   if (attackerKey) recordFightHit(mob, mob.x, mob.y, attackerKey, amount);
   // Forts phase C: hurting a human settlement's guard / worker turns the settlement hostile.
   if (mob.siteKind === "fort" && !mob.siteWorker) noteSettlementAttacked(mob.siteId, attackerKey);
@@ -259,6 +261,8 @@ export function damageMob(mob: Mob, amount: number, attackerKey?: string) {
     if (attackerKey?.startsWith("c:")) noteVictory(attackerKey.slice(2), gameDay());
     if (mob.boss) onBossKilled(mob);
   }
+  // Soldier levels: XP for the blow (and the kill).
+  if (wasAlive) noteSoldierHit(attackerKey, mob.hp <= 0);
 }
 
 // A killed player respawns at the standing Town Center nearest where they fell. With none standing

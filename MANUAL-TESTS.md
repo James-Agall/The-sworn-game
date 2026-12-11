@@ -2098,3 +2098,10 @@ Q12. Accept a truce delivery or sweetheart protection request. Complete it and i
 - [ ] Soldiers on aggressive near a camp attack its buildings by themselves.
 - [ ] Destroying the hearth still clears the camp (loot once, quest, prisoners). Save/load: destroyed tents stay gone, damaged ones keep their HP.
 - [ ] Swinging next to a neutral / friendly village or your own walls near a camp damages nothing; builders do not repair camp tents.
+## Soldier levels (2026-12-11)
+1. Militia Camp: Train: the villager becomes a militiaman at once (no days, no queue); button says "Train level-1 militia".
+2. Select one soldier: HUD shows "Level N (x% to N+1)"; ticks under the selection ring (gold from level 4).
+3. Leave soldiers idle at their camp for a few game days: they drill up to level 3 (toast), never past it.
+4. Fight raids: hits/kills give XP; level-ups toast "reached level N in battle". Level 4+ soldiers sometimes block: steel spark, no blood, no damage.
+5. Level-2/3 soldiers idle at camp swap to iron/steel when it is in the armoury; the old piece returns to the stock.
+6. Load an old save with trainees mid-training: they finish on the first tick with the gear they took.

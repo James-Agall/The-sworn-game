@@ -659,6 +659,10 @@ export interface ArmyOrderGroupSnapshot {
 
 export interface ColonistSnapshot {
   partyCastId?:string;
+  // Soldier levels (server soldierLevels.ts): soldiers only: level 1-10 and the percent of the way to the next
+  // level (omitted at the top level).
+  soldierLevel?: number;
+  soldierXpPct?: number;
   watchLevel?:number;
   watchXp?:number;
   watchZone?:number;
@@ -1153,6 +1157,8 @@ export interface AttackEffect {
   melee?: boolean;
   // A catapult's boulder (arcing flight, impact puff at the target); omitted otherwise.
   boulder?: boolean;
+  // Soldier levels: a veteran soldier blocked this blow (no damage: a steel spark, no blood); omitted otherwise.
+  blocked?: boolean;
   // Hero phase 4: a spell's cast (from caster to target / ground point); omitted otherwise.
   spell?: SpellId;
 }
@@ -1347,13 +1353,13 @@ export interface BuildingInfo {
   };
   // Blacksmiths only (Armour & weapons): the tier it forges (= its level), its queue (first = in progress,
   // progress 0-1), the queue cap, and a button per slot (see queueForge).
-  // Village life phase 3: unit buildings only: the soldier it trains, troops / trainees / capacity, training
-  // days, and why "Train unit" is refused ("" = allowed).
+  // Village life phase 3: unit buildings only: the soldier it trains, troops / old-save trainees / capacity, and why
+  // "Train unit" is refused ("" = allowed). Soldier levels (2026-12-11): training is instant, at the troop level.
   // gearOptional: basic militia train without gear (weaker, unarmed) and take a T1 or T2 weapon + armour if in stock.
   // gearTier: the gear tier this level needs (level 1 bronze T2, 2 iron T3, 3 steel T4; basic militia also T1).
-  train?: { kind: ColonistKind; level: number; gearTier?: number; troops: number; training: number; cap: number; days: number; reason: string; gearOptional?: boolean; geared?: boolean; hasWeapon?: boolean; hasArmour?: boolean;
-    // Batch training: places training at once, how many wait, what "Max" would queue, each trainee's progress.
-    slots?: number; waiting?: number; max?: number; queue?: { name: string; progress: number; waiting: boolean }[] };
+  train?: { kind: ColonistKind; level: number; gearTier?: number; troops: number; training: number; cap: number; reason: string; gearOptional?: boolean; geared?: boolean; hasWeapon?: boolean; hasArmour?: boolean;
+    // Batch training: how many one "Max" click would train.
+    max?: number };
   // Village life phase 4: own Town Centers only: civilians ready to be levied, levies on the field, ticks until they
   // stand down, and why "Call to arms" is refused ("" = allowed).
   levy?: { ready: number; onField: number; ticksLeft: number; reason: string };

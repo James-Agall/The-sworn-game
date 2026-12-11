@@ -857,28 +857,26 @@ export function createBuildingPanel(game: BuildingPanelContext) {
       const t1 = [t.hasWeapon ? "weapon" : "", t.hasArmour ? "armour" : ""].filter(Boolean).join(" + ");
       const tier = t.gearTier ?? t.level;
       const gear = t.gearOptional ? (t1 ? `takes T1-T2 ${t1}` : "unarmed: no gear in stock") : `T${tier} weapon + armour`;
-      bpTrainBtn.textContent = `Train ${name} (${gear}, ${t.days} day${t.days === 1 ? "" : "s"})`;
+      // Soldier levels: training is instant; the soldier comes out at the building's troop level.
+      bpTrainBtn.textContent = `Train level-${t.level} ${name} (${gear})`;
       bpTrainBtn.title =
         t.reason ||
         (t.gearOptional
           ? "Takes one free adult civilian. Basic militia train without gear; they take a T2 (bronze) or T1 (wooden spear / leather) weapon and / or armour if in stock, best first (without a weapon they hit softer, without armour they take more damage)"
-          : `Takes one free adult civilian and a T${tier} weapon + armour`);
-      // Batch training: x5 / x10 / Max queue several at once (each a free adult + gear up front); Cancel sends the
-      // last-queued trainee home with a refund.
+          : `Takes one free adult civilian and a T${tier} weapon + armour`) +
+          `. Ready at once, at level ${t.level}; soldiers level up by fighting (drilling here up to level 3)`;
+      // Batch training: x5 / x10 / Max train several at once (each a free adult + gear). Cancel only shows while an
+      // old-save trainee is still in training.
       const max = t.max ?? (t.reason ? 0 : 1);
       for (const [n, b] of game.bpTrainBatchBtns) {
         b.disabled = t.reason !== "" || (n === "max" ? max < 1 : max < n);
         b.textContent = n === "max" ? `Max (${max})` : `x${n}`;
         b.title = t.reason || (n === "max" ? `Train ${max} now (as many as room, free adults and gear allow)` : `Train ${n} at once`);
       }
-      game.bpTrainCancelBtn.disabled = t.training === 0;
-      const queue = t.queue ?? [];
-      const busy = queue.filter((q) => !q.waiting).map((q) => `${q.name} ${Math.round(q.progress * 100)}%`);
-      const waiting = t.waiting ?? 0;
+      game.bpTrainCancelBtn.hidden = t.training === 0;
       bpTrainStateEl.textContent =
         `Troops ${t.troops}/${t.cap}` +
-        (t.training ? ` · ${t.training - waiting} training${t.slots ? ` (${t.slots} at a time)` : ""}${waiting ? `, ${waiting} waiting` : ""}` : "") +
-        (busy.length ? ` · ${busy.slice(0, 6).join(", ")}${busy.length > 6 ? ", ..." : ""}` : "") +
+        (t.training ? ` · ${t.training} finishing training` : "") +
         (t.reason ? ` · ${t.reason}` : "");
     }
     bpSiegeRowEl.hidden = !info.siege;

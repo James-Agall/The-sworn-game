@@ -480,8 +480,9 @@ await check("people growth: birth, child grows up, immigrant, freed prisoners", 
   return [born && grown && immigrant && rescued >= 1 && rescued <= 10, `born ${born} (${kid?.name}), grown ${grown}, immigrant ${immigrant}, ${rescued} rescued, pop ${ps.population}/${ps.cap}`];
 });
 
-// 8d. village life phase 3: Train unit needs a free villager + tier gear, takes a day, makes the soldier
-await check("training: gear + villager required, 1-day timer, trainee becomes the knight", async () => {
+// 8d. village life phase 3: Train unit needs a free villager + tier gear and makes the soldier at once (soldier
+// levels 2026-12-11: no training days), at the building's troop level.
+await check("training: gear + villager required, instant, the villager becomes a level-1 knight", async () => {
   await hook("peopleState", { creative: false });
   for (const k of ["villager", "knight"]) await hook("killColonists", { kind: k });
   await hook("setInstantBuild", { enabled: true });
@@ -499,22 +500,20 @@ await check("training: gear + villager required, 1-day timer, trainee becomes th
   const noGear = /T2 weapon/.test(ps.trainInfo?.reason ?? "");
   await hook("setEquipment", { armour: [0, 1, 0, 0], weapon: [0, 1, 0, 0] });
   await hook("setInstantBuild", { enabled: false });
+  const recruit = ps.persons.find((p) => p.kind === "villager" && !p.child);
   send({ type: "trainUnit", tileX: K.x, tileY: K.y });
   await sleep(150);
   ps = await hook("peopleState", { trainAt: K });
-  const trainee = ps.persons.find((p) => p.training);
-  const timer = trainee?.training?.ticksTotal === DAY && ps.people.training === 1;
+  const instant = !ps.persons.some((p) => p.training) && ps.people.training === 0;
   const eq = await hook("setEquipment", {});
   const paid = eq.equipment.armour[1] === 0 && eq.equipment.weapon[1] === 0;
-  await hook("peopleState", { finishTraining: true });
-  await ff(2);
-  ps = await hook("peopleState");
-  const knight = ps.persons.find((p) => p.id === trainee?.id);
-  const done = knight?.kind === "knight" && knight.postX === K.x && !ps.vacancies.some((q) => q.tx === K.x && q.ty === K.y);
+  const knight = ps.persons.find((p) => p.id === recruit?.id);
+  const done = knight?.kind === "knight" && knight.postX === K.x && knight.armourTier === 2 && knight.weaponTier === 2 && !ps.vacancies.some((q) => q.tx === K.x && q.ty === K.y);
+  const lv = knight ? await hook("soldierLevel", { id: knight.id }) : null;
   await place(K.x, K.y, T.Empty);
   await hook("peopleState", { creative: true });
-  return [noFreeKnight && noVillager && noGear && timer && paid && done,
-    `post left open ${noFreeKnight}, refused w/o villager ${noVillager}, w/o gear ${noGear}, 1-day timer ${timer}, gear paid ${paid}, became knight ${done}`];
+  return [noFreeKnight && noVillager && noGear && instant && paid && done && lv?.level === 1,
+    `post left open ${noFreeKnight}, refused w/o villager ${noVillager}, w/o gear ${noGear}, no training days ${instant}, gear paid ${paid}, became knight wearing bronze ${done}, level ${lv?.level}`];
 });
 
 // 8d2. basic militia train with no gear (unarmed, nothing taken); with T1 gear in stock they take it.
@@ -534,7 +533,7 @@ await check("training: basic militia need no gear (unarmed), take T1 gear when s
   send({ type: "trainUnit", tileX: M.x, tileY: M.y });
   await sleep(150);
   ps = await hook("peopleState", { trainAt: M });
-  const unarmed = ps.persons.find((p) => p.training)?.training?.unarmed === true;
+  const unarmed = ps.persons.some((p) => p.kind === "militia" && p.postX === M.x && p.unarmed && !p.armourTier && !p.weaponTier);
   await hook("setEquipment", { armour: [1, 0, 0], weapon: [1, 0, 0] });
   ps = await hook("peopleState", { trainAt: M });
   const geared = ps.trainInfo?.geared === true;
@@ -542,8 +541,6 @@ await check("training: basic militia need no gear (unarmed), take T1 gear when s
   await sleep(150);
   const eq = await hook("setEquipment", {});
   const took = eq.equipment.armour[0] === 0 && eq.equipment.weapon[0] === 0;
-  await hook("peopleState", { finishTraining: true });
-  await ff(2);
   ps = await hook("peopleState");
   const militia = ps.persons.filter((p) => p.kind === "militia" && p.postX === M.x).length;
   await place(M.x, M.y, T.Empty);
@@ -551,9 +548,9 @@ await check("training: basic militia need no gear (unarmed), take T1 gear when s
   return [open && unarmed && geared && took && militia === 2, `no-gear ok ${open}, unarmed trainee ${unarmed}, geared offer ${geared}, gear taken ${took}, militia ${militia}`];
 });
 
-// 8d2b. batch training: a level-1 Militia Camp trains 2 at a time (TRAIN_SLOTS_PER_LEVEL x level), more wait; a
-// batch it can't pay is refused, "max" queues what it can, Cancel sends the last-queued home.
-await check("training: batch queue (x N / max), 2 at a time, waiting + cancel", async () => {
+// 8d2b. batch training: a batch the camp can't hold is refused; "max" trains what it can, all at once (soldier levels
+// 2026-12-11: no queue, no waiting); Cancel has nobody in training to send home.
+await check("training: batch (x N / max) trains at once, refused past room, cancel finds no trainee", async () => {
   await hook("peopleState", { creative: false });
   for (const k of ["villager", "militia"]) await hook("killColonists", { kind: k });
   await hook("setInstantBuild", { enabled: true });
@@ -567,7 +564,7 @@ await check("training: batch queue (x N / max), 2 at a time, waiting + cancel", 
   await hook("peopleState", { spawn: 3 });
   await hook("setEquipment", { armour: [0, 0, 0], weapon: [0, 0, 0] });
   let ps = await hook("peopleState", { trainAt: M });
-  const capOk = ps.trainInfo?.cap === 4 && ps.trainInfo?.slots === 2 && ps.trainInfo?.max === 3;
+  const capOk = ps.trainInfo?.cap === 4 && ps.trainInfo?.max === 3;
   const ev0 = c.events.length;
   send({ type: "trainUnit", tileX: M.x, tileY: M.y, count: 4 });
   await sleep(150);
@@ -577,20 +574,17 @@ await check("training: batch queue (x N / max), 2 at a time, waiting + cancel", 
   await sleep(150);
   await ff(2);
   ps = await hook("peopleState", { trainAt: M });
-  const queued = ps.trainInfo.training === 3 && ps.trainInfo.waiting === 1 && ps.people.free === 0;
+  const trained = ps.trainInfo.training === 0 && ps.trainInfo.troops === 3 && ps.people.free === 0;
   send({ type: "trainUnit", tileX: M.x, tileY: M.y, cancel: true });
   await sleep(150);
   ps = await hook("peopleState", { trainAt: M });
-  const cancelled = ps.trainInfo.training === 2 && ps.trainInfo.waiting === 0 && ps.people.free === 1;
-  await hook("peopleState", { finishTraining: true });
-  await ff(2);
-  ps = await hook("peopleState");
+  const cancelled = ps.trainInfo.troops === 3 && ps.people.free === 0;
   const militia = ps.persons.filter((p) => p.kind === "militia" && p.postX === M.x).length;
   for (const [x, y] of [[M.x - 1, M.y], [M.x + 1, M.y]]) await raw(x, y, T.Empty);
   await place(M.x, M.y, T.Empty);
   await hook("peopleState", { creative: true });
-  return [capOk && refused && queued && cancelled && militia === 2,
-    `cap 4 / 2 at a time / max 3 ${capOk}, x4 refused ${refused}, max queued 3 (1 waiting) ${queued}, cancel ${cancelled}, militia ${militia}`];
+  return [capOk && refused && trained && cancelled && militia === 3,
+    `cap 4 / max 3 ${capOk}, x4 refused ${refused}, max trained 3 at once ${trained}, cancel changes nothing ${cancelled}, militia ${militia}`];
 });
 
 // 8d3. camp hearths: protected while guards stand ("Defeat the guards first"); once they are dead the hearth can be
