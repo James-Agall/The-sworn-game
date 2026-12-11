@@ -1,5 +1,5 @@
 // Scripted test: crafting plan step 1, tier 1 militia take whatever T1 gear is in stock (weapon only, armour only,
-// both or neither); cancel, death in training and disbanding (the camp removed) hand back exactly what was taken.
+// both or neither) and come out at once; disbanding (the camp removed) hands back exactly what was taken.
 // Needs a private server with test hooks: `npm test -- militia-gear` (the runner boots one and sets PORT).
 import WebSocket from "ws";
 
@@ -71,74 +71,58 @@ await ff(2);
 await hook("setInstantBuild", { enabled: false });
 await hook("peopleState", { creative: false });
 
-// 1. weapon only in stock: the first trainee takes the weapon, the second gets nothing; the offer names the weapon.
+const campSoldiers = (ps) => ps.persons.filter((p) => p.postX === M.x && p.postY === M.y && !p.training && p.kind !== "villager");
+const worn = (list) => JSON.stringify(list.map((p) => [p.kind, p.armourTier, p.weaponTier, p.unarmed]));
+// Removes the camp (its soldiers go home and hand their gear back), returns the armoury stock, rebuilds the camp.
+const disband = async () => {
+  await hook("setEquipment", { armour: [0, 0, 0], weapon: [0, 0, 0] });
+  await hook("setInstantBuild", { enabled: true });
+  await place(M.x, M.y, T.Empty);
+  await ff(2);
+  const left = await stock();
+  await place(M.x, M.y, T.MilitiaPost);
+  await ff(2);
+  await hook("setInstantBuild", { enabled: false });
+  return left;
+};
+
+// 1. weapon only in stock: two soldiers come out at once, one with the weapon, one with nothing.
 await hook("peopleState", { spawn: 2 });
 await hook("setEquipment", { armour: [0, 0, 0], weapon: [1, 0, 0] });
 let ps = await hook("peopleState", { trainAt: M });
 result(ps.trainInfo?.reason === "" && ps.trainInfo.hasWeapon === true && ps.trainInfo.hasArmour === false, `offer: weapon in stock, no armour (${JSON.stringify(ps.trainInfo)})`);
 ps = await train(M, { count: 2 });
-let tr = trainees(ps).map((p) => p.training);
 let eq = await stock();
-const withW = tr.filter((t) => t.weaponTier === 1 && t.armourTier === 0).length;
-const none = tr.filter((t) => t.weaponTier === 0 && t.armourTier === 0 && t.unarmed).length;
-result(tr.length === 2 && withW === 1 && none === 1 && eq.weapon[0] === 0, `weapon only: 2 trainees, 1 with the weapon, 1 with nothing, stock weapon ${eq.weapon[0]}`);
+let mil = campSoldiers(ps);
+const withW = mil.filter((p) => p.weaponTier === 1 && p.armourTier === 0).length;
+const none = mil.filter((p) => !p.weaponTier && !p.armourTier && p.unarmed).length;
+result(trainees(ps).length === 0 && mil.length === 2 && withW === 1 && none === 1 && eq.weapon[0] === 0, `instant, weapon only: ${worn(mil)}, stock weapon ${eq.weapon[0]}`);
 
-// 2. cancel both: exactly the one weapon comes back (no armour minted).
-await train(M, { cancel: true });
-await train(M, { cancel: true });
-eq = await stock();
-ps = await hook("peopleState");
-result(trainees(ps).length === 0 && eq.weapon[0] === 1 && eq.armour[0] === 0, `cancel refunds what was taken: weapon ${eq.weapon[0]} armour ${eq.armour[0]}`);
+// 2. disband: exactly the one weapon comes back (no armour minted).
+eq = await disband();
+result(eq.weapon[0] === 1 && eq.armour[0] === 0, `disband returns what was taken: weapon ${eq.weapon[0]} armour ${eq.armour[0]}`);
 
-// 3. armour only: the militiaman finishes wearing armour, unarmed (no weapon).
+// 3. armour only: the militiaman wears the armour, unarmed.
+await hook("peopleState", { spawn: 1 });
 await hook("setEquipment", { armour: [1, 0, 0], weapon: [0, 0, 0] });
 ps = await train(M);
-tr = trainees(ps).map((p) => p.training);
-result(tr.length === 1 && tr[0].armourTier === 1 && tr[0].weaponTier === 0 && !tr[0].unarmed, `armour only trainee: ${JSON.stringify(tr[0])}`);
-await hook("peopleState", { finishTraining: true });
-await ff(2);
-ps = await hook("peopleState");
-const mil = ps.persons.filter((p) => p.kind === "militia" && p.postX === M.x && p.postY === M.y);
-result(mil.length === 1 && mil[0].armourTier === 1 && mil[0].weaponTier === 0 && mil[0].unarmed === true, `armour-only militiaman: ${JSON.stringify(mil.map((p) => [p.armourTier, p.weaponTier, p.unarmed]))}`);
-
-// 4. death in training: both pieces taken, the trainee is killed, both come back.
-await hook("setEquipment", { armour: [1, 0, 0], weapon: [1, 0, 0] });
-ps = await train(M);
-const victim = trainees(ps)[0];
-eq = await stock();
-const took = eq.armour[0] === 0 && eq.weapon[0] === 0 && victim?.training.weaponTier === 1 && victim?.training.armourTier === 1;
-await hook("damageColonist", { id: victim?.id ?? "", amount: 100000 });
-eq = await stock();
-result(took && eq.armour[0] === 1 && eq.weapon[0] === 1, `death in training refunds both: took ${took}, now armour ${eq.armour[0]} weapon ${eq.weapon[0]}`);
-
-// 5. disband: the camp is removed; the armour-only militiaman goes home and hands back his armour only.
-await hook("setEquipment", { armour: [0, 0, 0], weapon: [0, 0, 0] });
-await hook("setInstantBuild", { enabled: true });
-await place(M.x, M.y, T.Empty);
-await ff(2);
-eq = await stock();
+mil = campSoldiers(ps);
+result(mil.length === 1 && mil[0].armourTier === 1 && !mil[0].weaponTier && mil[0].unarmed === true, `armour-only militiaman: ${worn(mil)}`);
+eq = await disband();
 result(eq.armour[0] === 1 && eq.weapon[0] === 0, `disband returns the armour only: armour ${eq.armour[0]} weapon ${eq.weapon[0]}`);
 
-// 6. the camp levels up (spearmen) while a weapon-only trainee trains: he finishes with the weapon he took and no
-// armour (no armour is minted for him).
-await place(M.x, M.y, T.MilitiaPost);
-await ff(2);
-await hook("setInstantBuild", { enabled: false });
+// 4. the camp levels up after a weapon-only recruit: he keeps the weapon he took, no armour is minted for him.
 await hook("peopleState", { spawn: 1 });
 await hook("setEquipment", { armour: [0, 0, 0], weapon: [1, 0, 0] });
-ps = await train(M);
-tr = trainees(ps).map((p) => p.training);
+await train(M);
 await hook("setInstantBuild", { enabled: true });
 await place(M.x, M.y, T.MilitiaPost);
 await ff(2);
 ps = await hook("peopleState", { trainAt: M });
-const upLevel = ps.trainInfo?.level;
-await hook("peopleState", { finishTraining: true });
-await ff(2);
-ps = await hook("peopleState");
-const up = ps.persons.filter((p) => p.postX === M.x && p.postY === M.y && !p.training && p.kind !== "villager");
-result(tr.length === 1 && tr[0].weaponTier === 1 && tr[0].armourTier === 0 && upLevel === 2 && up.length === 1 && up[0].weaponTier === 1 && up[0].armourTier === 0,
-  `levelled-up camp: trainee ${JSON.stringify(tr[0])}, level ${upLevel}, unit ${JSON.stringify(up.map((p) => [p.kind, p.armourTier, p.weaponTier]))}`);
+mil = campSoldiers(ps);
+result(ps.trainInfo?.level === 2 && mil.length === 1 && mil[0].weaponTier === 1 && !mil[0].armourTier, `levelled-up camp: level ${ps.trainInfo?.level}, unit ${worn(mil)}`);
+eq = await disband();
+result(eq.weapon[0] === 1 && eq.armour[0] === 0, `then disband: weapon ${eq.weapon[0]} armour ${eq.armour[0]}`);
 
 c.ws.close();
 console.log(fails ? `${fails} FAILED` : "ALL PASSED");

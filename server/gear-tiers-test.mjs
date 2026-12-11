@@ -2,7 +2,7 @@
 // - the tier multipliers (+10/20/40/70% damage, -10/15/30/45% damage taken);
 // - the hero carves a wooden spear at a Carpenter's Shop and sews leather armour (hides) at a Tailor Shop: both go
 //   into the armoury stock as tier 1, and the recipes sit in the crafting window's "arms" group;
-// - basic militia take tier 2 first, then tier 1; cancel hands back exactly those;
+// - basic militia take tier 2 first, then tier 1; disbanding hands back exactly those;
 // - an old-format save (3 tiers, no `gearTiers`) loads shifted up one (stock, worn, in training), and saving and
 //   loading again does not shift a second time.
 // Needs a private server with test hooks: `npm test -- gear-tiers` (the runner boots one and sets PORT / COLONY_SAVE_DIR).
@@ -119,7 +119,7 @@ for (const [tile, id, slot, secs] of [[T.CarpentersShop, "woodenSpear", "weapon"
 }
 result(count(await items(), "hide") === 3, `leather armour used 3 hides (${count(await items(), "hide")} left)`);
 
-// 3. Basic militia (a camp trains 2): tier 2 first, then tier 1, each slot on its own; cancel hands back exactly that.
+// 3. Basic militia (a camp trains 2): tier 2 first, then tier 1, each slot on its own; disbanding hands back exactly that.
 const M = { x: tc.x + 6, y: tc.y + 9 };
 for (let y = M.y - 2; y <= M.y + 2; y++) for (let x = M.x - 2; x <= M.x + 2; x++) await hook("setTileRaw", { tx: x, ty: y, tile: T.Empty });
 await hook("setInstantBuild", { enabled: true });
@@ -133,17 +133,19 @@ result(ps.trainInfo?.reason === "" && ps.trainInfo.hasWeapon && ps.trainInfo.has
 send({ type: "trainUnit", tileX: M.x, tileY: M.y, count: 2 });
 await sleep(150);
 ps = await hook("peopleState", { trainAt: M });
-let tr = trainees(ps).map((p) => p.training);
-const tiers = tr.map((t) => `${t.weaponTier}/${t.armourTier}`).sort().join(" ");
-result(tiers === "1/0 2/2", `two trainees (weapon / armour): bronze first, then the wooden spear and no armour: ${tiers}`);
-for (let i = 0; i < 2; i++) {
-  send({ type: "trainUnit", tileX: M.x, tileY: M.y, cancel: true });
-  await sleep(100);
-}
+const campSoldiers = ps.persons.filter((p) => p.postX === M.x && p.postY === M.y && !p.training && p.kind !== "villager");
+const tiers = campSoldiers.map((p) => `${p.weaponTier ?? 0}/${p.armourTier ?? 0}`).sort().join(" ");
+result(tiers === "1/0 2/2", `two soldiers (weapon / armour): bronze first, then the wooden spear and no armour: ${tiers}`);
+await hook("setInstantBuild", { enabled: true });
+await place(M.x, M.y, T.Empty);
+await ff(2);
 let eq = await stock();
-result(JSON.stringify(eq.weapon) === "[1,1,0,0]" && JSON.stringify(eq.armour) === "[0,1,0,0]", `cancel refunds the exact tiers: ${JSON.stringify(eq)}`);
+result(JSON.stringify(eq.weapon) === "[1,1,0,0]" && JSON.stringify(eq.armour) === "[0,1,0,0]", `disband hands back the exact tiers: ${JSON.stringify(eq)}`);
+await place(M.x, M.y, T.MilitiaPost);
+await ff(2);
+await hook("setInstantBuild", { enabled: false });
 
-// 4. Old-format save: a knight wearing iron armour / a steel weapon, a trainee with bronze, stock of every metal.
+// 4. Old-format save: a knight wearing iron armour / a steel weapon, a trainee with bronze (injected), stock of every metal.
 await hook("setEquipment", { armour: [0, 0, 1, 0], weapon: [0, 0, 0, 1] });
 const K = { x: tc.x - 6, y: tc.y + 9 };
 for (let y = K.y - 2; y <= K.y + 2; y++) for (let x = K.x - 2; x <= K.x + 2; x++) await hook("setTileRaw", { tx: x, ty: y, tile: T.Empty });
@@ -151,14 +153,12 @@ await hook("spawnSoldier", { kind: "knight", x: px(K.x), y: px(K.y) });
 es = await hook("equipState");
 const knight = es.units.find((u) => u.kind === "knight");
 result(knight?.armourTier === 3 && knight?.weaponTier === 4, `knight takes iron armour and a steel weapon (${JSON.stringify(knight)})`);
-await hook("setEquipment", { armour: [0, 1, 0, 0], weapon: [0, 1, 0, 0] });
-send({ type: "trainUnit", tileX: M.x, tileY: M.y });
-await sleep(150);
+await hook("peopleState", { spawn: 1 });
 ps = await hook("peopleState");
-const trainee = trainees(ps)[0];
-result(trainee?.training.weaponTier === 2 && trainee?.training.armourTier === 2, `trainee holds bronze (${JSON.stringify(trainee?.training)})`);
+const recruit = ps.persons.find((p) => p.kind === "villager" && !p.training);
+result(!!recruit, "a villager to put in training in the old save");
 await hook("setEquipment", { armour: [0, 5, 4, 3], weapon: [0, 2, 1, 7] });
-const before = { eq: await stock(), knight, trainee: trainee?.training };
+const before = { eq: await stock(), knight };
 // Turn the save into the 3-tier format: drop the tier-1 counter, every tier down one, no gearTiers flag.
 const old = (st) => {
   delete st.gearTiers;
@@ -168,6 +168,12 @@ const old = (st) => {
     e.weapon = e.weapon.slice(1);
   }
   for (const u of st.colonists) {
+    // Mid-training when saved (training took days then): holding bronze.
+    if (u.id === recruit?.id) {
+      u.training = { tx: M.x, ty: M.y, kind: "militia", level: 1, ticksLeft: 500, ticksTotal: 500, weaponTier: 2, armourTier: 2 };
+      u.postX = M.x;
+      u.postY = M.y;
+    }
     if (u.armourTier !== undefined) u.armourTier = down(u.armourTier);
     if (u.weaponTier !== undefined) u.weaponTier = down(u.weaponTier);
     if (u.training) {
@@ -180,10 +186,12 @@ let sv = await saveLoad("slot1", old);
 const check = async (label) => {
   const e = await hook("equipState");
   const k = e.units.find((u) => u.id === before.knight?.id);
-  const t = trainees(await hook("peopleState")).find((p) => p.id === trainee?.id)?.training;
+  await ff(2);
+  const people = (await hook("peopleState")).persons;
+  const t = people.find((p) => p.postX === M.x && p.postY === M.y && p.kind === "militia");
   result(JSON.stringify(e.equipment) === JSON.stringify(before.eq), `${label}: stock ${JSON.stringify(e.equipment)} (expected ${JSON.stringify(before.eq)})`);
   result(k?.armourTier === 3 && k?.weaponTier === 4, `${label}: knight wears ${k?.armourTier}/${k?.weaponTier} (expected 3/4)`);
-  result(t?.weaponTier === 2 && t?.armourTier === 2, `${label}: trainee holds ${t?.weaponTier}/${t?.armourTier} (expected 2/2)`);
+  result(t?.weaponTier === 2 && t?.armourTier === 2 && !people.some((p) => p.training), `${label}: the trainee finished, wearing ${t?.weaponTier}/${t?.armourTier} (expected 2/2)`);
 };
 result(sv?.ok !== false, `old-format save loads (${JSON.stringify(sv)})`);
 await check("old save");
