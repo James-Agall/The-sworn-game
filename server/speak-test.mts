@@ -74,6 +74,8 @@ for (const [out, inp] of [
   ["I'm sorry, I couldn't say. Nobody here was hurt that I know of.", { ...free, heroSaid: "Was anyone hurt?" }],
 ] as const) assert.equal(speakFault(out, inp as SpeakInput), null, out);
 assert.equal(speakFault("You mean it? Then I will hold you to it.", askWord), null);
+// "Close by" for "very close"; a four-sentence line may be said in four sentences.
+assert.equal(speakFault("It's north-west, close by. Marked in your journal.", { ...i, substance: "It is to the north-west, very close. It is marked in your journal.", heroSaid: "Where is it?" }), null);
 assert.equal(speakFault("You mean it. Then I will hold you to it.", askWord), "question");
 console.log("PASS review cases: questions, hero words, named deaths, danger, directions, tasks and gifts are refused");
 

@@ -14,7 +14,7 @@ export type MoveKind =
   | "greet" | "mind" | "news" | "more" | "where" | "why" | "family" | "friends" | "rivals" | "person" | "job" | "taste"
   | "memory" | "lore" | "react" | "promiseAsk" | "promise" | "noPromise" | "opinion" | "self" | "meta" | "other";
 export interface Reply { move: MoveKind; line: string; suggest: string[]; loreId?: string; tidingId?: number }
-interface Thread { tidingId?: number; person?: string; loreId?: string; told?: string; awaitingWord?: boolean; mourned?: boolean; turns: number; last?: MoveKind; asked?: MoveKind[]; loreTold?: string[]; remarked?: string[] }
+interface Thread { tidingId?: number; person?: string; loreId?: string; told?: string; awaitingWord?: boolean; mourned?: boolean; turns: number; last?: MoveKind; asked?: MoveKind[]; loreTold?: string[]; remarked?: string[]; offered?: boolean }
 
 const threads = new Map<string, Thread>();
 const threadKey = (c: Colonist, p: Player) => `${p.profileKey}:${c.id}`;
@@ -216,11 +216,15 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
       const hurt = (c.person?.village?.reasons ?? []).find((r) => !r.text.startsWith("heard") && r.d < 0);
       return done(hurt ? `You know why: ${recall(hurt.text)}.` : opinion <= COLD ? "You have done nothing yet to earn better." : "I bear you no ill will.");
     }
-    const t = topic(), l = t ? loreFor(c, campLoreFor(t), "", th.loreId) : th.loreId ? undefined : loreFor(c, [], said);
+    // "Why not?" / "Why don't you like him?" after talk of a neighbour: their own reasons, free talk with the model on,
+    // not the news still open from before.
+    if ((last === "person" || last === "rivals" || last === "friends") && !/\b(?:matter|news|bandits?|camp|wol(?:f|ves)|raid\w*|sheep|danger\w*)\b/i.test(said)) { move = "other"; return done(last === "friends" ? "We just get on, that is all." : "Some people rub each other the wrong way. That is all."); }
+    const t = topic();
+    // Why a bandit camp matters is plain to anyone, before any lore: "the Crusade" is no answer to that.
+    if (t && t.kind === "camp" && !t.ended && !told.includes("camp-why")) { told.push("camp-why"); return done("Bandits that close rob whoever is on the road, and they could come for our stores."); }
+    const l = t ? loreFor(c, campLoreFor(t), "", th.loreId) : th.loreId ? undefined : loreFor(c, [], said);
     if (l) return loreReply(l);
     if (t && th.loreId) return done("I have told you all I know of why it matters.");
-    // "Why not?" after talk of a neighbour or a liking: their own reasons, free talk with the model on.
-    if (last === "person" || last === "rivals" || last === "friends") { move = "other"; return done(last === "friends" ? "We just get on, that is all." : "Some people rub each other the wrong way. That is all."); }
     if (last === "taste") return done("I could not say why. I just like it.");
     return done("Why? I could not tell you. That is how things are.");
   }
@@ -283,7 +287,7 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
     if (v?.rivals?.some((x) => x.name === name)) return done(opinion <= COLD ? `${name}? Ask someone else.` : `${name} and I do not get on.`);
     // "Is he a hard worker?": nothing on record, so free talk about them with the model on.
     if (!named && !how && !aside) { move = "other"; return done(`${name}? I could not say, I hardly know them.`); }
-    return done(`${name}? We nod in passing; I hardly know them.` + how + aside);
+    return done(`${name}? ${["We nod in passing; I hardly know them.", "Only to say good day to.", "Not well. Our paths seldom cross."][th.turns % 3]}` + how + aside);
     }
   }
   if (move === "job" && c.person?.child) return done("I am too young for proper work. I help where I am let.");
@@ -336,6 +340,9 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
     return done(opinion <= COLD ? "Hm." : opinion >= WARM ? ["Is that so? Well, well.", "Hm, I suppose so.", "Well, there it is."][th.turns % 3] : "Hm. Maybe so.");
   // A question about the news just talked about ("Is it dangerous?"): no more than was told.
   if (topic() && !topic()!.ended && (["mind", "news", "more", "where", "why", "promise", "promiseAsk", "noPromise"].includes(last ?? "") || /\b(?:it|that|they|them|there|bandits?|wolf|wolves|camp|raid\w*|danger\w*)\b/i.test(said))) return done("I could not say. I have told you all I know of it.");
+  // The news or "ask me about the village" offered once in a talk; after that, a plain "hard to say".
+  if (th.offered) return done(["Hard to say.", "I could not tell you.", "Now there you have me."][th.turns % 3]);
+  th.offered = true;
   return done(newsFor(c, hero) ? "I could not tell you. But there is news here, if you want it." : `I could not tell you. I am only ${c.person?.child ? "a child" : /^[aeiou]/.test(String(c.kind)) ? `an ${c.kind}` : `a ${c.kind}`}; ask me about the village, or about me.`);
 }
 

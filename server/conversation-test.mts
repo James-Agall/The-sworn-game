@@ -29,7 +29,9 @@ r = say(edda, "What's on your mind?");
 assert.match(r.line, /Blackthorn Camp/);
 assert.ok(r.suggest.includes("Where is that?") && r.suggest.includes("I'll deal with it."), r.suggest.join());
 assert.match(say(edda, "Where is that?").line, /south, a short walk away/);
-const why = say(edda, "Why does it matter?");
+// A bandit camp matters for plain reasons first (not Crusade lore); asked again, the lore explains the rest.
+assert.match(say(edda, "Why does it matter?").line, /rob whoever is on the road/);
+const why = say(edda, "Why?");
 assert.ok(why.loreId, "lore explains it");
 assert.equal(say(edda, "Have you any children?").line, "I have no children. I am married to Bram.");
 say(edda, "I come from the coast.");
@@ -40,6 +42,9 @@ console.log("PASS a talk holds its thread");
 assert.equal(say(mabel, "Tell me about your family.").line, "My family is my own business.", "no trust, no confidences");
 assert.match(say(oswin, "Who is Mabel?").line, /Mabel and I do not get on\./);
 assert.match(say(oswin, "What do you think of her?").line, /Not much/);
+assert.match(say(oswin, "Why don't you like her?").line, /rub each other the wrong way/, "a neighbour, not the news");
+assert.match(say(oswin, "Can you whistle?").line, /news here|ask me about/);
+assert.doesNotMatch(say(oswin, "Can you sing?").line, /news here|ask me about/, "offered once a talk");
 console.log("PASS trust and people");
 
 // Every scripted conversation, model off: no line is repeated word for word within a talk, except "I could not tell you".
