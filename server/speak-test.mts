@@ -23,6 +23,15 @@ assert.equal(speakFault("That's none of your business.", { ...warm, tone: "cold"
 SPEAK_EXAMPLES.forEach((x, i) => assert.equal(speakFault(x.reply, ex[i]), null, x.reply));
 console.log("PASS the worked examples pass the check");
 assert.equal(speakFault("asdfgh", { ...base, heroSaid: "asdfgh" }), "parrot");
+// Their past: more about it is no contradiction, another answer to the same thing is; a river in it is no invented place.
+const past = { ...base, heroSaid: "Tell me about your father.", said: ["When I was little, I wanted to be a farmer like my father.", "I grew up near the river."] };
+assert.equal(speakFault("My father worked iron, long ago.", past), null);
+assert.equal(speakFault("I grew up by the river, as I said.", { ...past, heroSaid: "Where did you grow up?" }), null);
+assert.equal(speakFault("I grew up near the old mill.", { ...past, heroSaid: "Where did you grow up?" }), "contradicts");
+assert.equal(speakFault("My mother was a baker.", { ...past, said: ["My mother was a weaver up in the hills."], heroSaid: "What was your mother like?" }), "contradicts");
+assert.equal(speakFault("My mother was a good woman, and patient.", { ...past, said: ["My mother was a weaver up in the hills."], heroSaid: "What was your mother like?" }), null);
+// A place from the news brought back into talk about their work.
+assert.equal(speakFault("I like it, but Blackthorn Camp's south.", { ...base, facts: ["News you heard from others: Blackthorn Camp, a bandit camp, lies to the south of us."], talk: [{ hero: "Is it dangerous?", you: "Blackthorn Camp's south. Not yet." }, { hero: "What do you do?", you: "Heavy work." }], heroSaid: "Do you like it?" }), "harp");
 assert.deepEqual(selfFacts("She was quick with words and kept bees.", { ...base, heroSaid: "What was your mother like?" }), ["My mother was quick with words and kept bees."]);
 
 const village = makeVillage(), edda = village.get("Edda")!;
@@ -74,6 +83,20 @@ for (const [out, inp] of [
   ["I'm sorry, I couldn't say. Nobody here was hurt that I know of.", { ...free, heroSaid: "Was anyone hurt?" }],
 ] as const) assert.equal(speakFault(out, inp as SpeakInput), null, out);
 assert.equal(speakFault("You mean it? Then I will hold you to it.", askWord), null);
+// Sayings are not sightings; an answer may use the question's words.
+assert.equal(speakFault("Dangerous? I've seen worse, and I've seen enough to know.", { ...free, heroSaid: "Is it dangerous?" }), null);
+assert.equal(speakFault("It's hard, but I do what I have to.", { ...free, heroSaid: "Is it hard?" }), null);
+assert.equal(speakFault("I've seen bandits by the fence.", { ...free, heroSaid: "Is it dangerous?" }), "event");
+// Their own name is not the hero's; their own work is a fact; a parent who lives here is not a made-up past.
+assert.equal(speakFault("Good day to you, Edda.", { ...free, heroSaid: "Morning." }), "name");
+assert.ok(i.facts.includes("You work as farmer at the barn."), i.facts.join("|"));
+{ const tom = village.get("Tom")!, q = "Does your mother work you hard?", ti = speakInput(tom, hero, q, converse(tom, hero, q));
+  assert.deepEqual(selfFacts("My mother works me hard, but she's a baker, not a taskmaster.", ti), []); }
+resetThreads();
+assert.match(converse(edda, hero, "What do you do?").line, /^I work the fields/);
+assert.match(converse(edda, hero, "Tell me about your work.").line, /^As I said, I work the fields/);
+// "Close by" for "very close"; a four-sentence line may be said in four sentences.
+assert.equal(speakFault("It's north-west, close by. Marked in your journal.", { ...i, substance: "It is to the north-west, very close. It is marked in your journal.", heroSaid: "Where is it?" }), null);
 assert.equal(speakFault("You mean it. Then I will hold you to it.", askWord), "question");
 console.log("PASS review cases: questions, hero words, named deaths, danger, directions, tasks and gifts are refused");
 
@@ -153,6 +176,7 @@ console.log("PASS the owner's questions get real written answers");
   resetThreads();
   const q = "Tell me about Mabel.", r2 = converse(edda, hero, q), i2 = speakInput(edda, hero, q, r2);
   assert.match(r2.line, /As I said: Mabel's kind/);
+  assert.doesNotMatch(converse(edda, hero, "And Mabel?").line, /As I said/, "once in a talk");
   assert.ok(i2.facts.some((f) => f.startsWith("You said before about others") && f.includes("Mabel's kind")));
   // A neighbour who has died or left is not brought up again as if still here.
   { const { colonists } = await import("./src/state.js"); const [id, mabel] = [...colonists.entries()].find(([, o]) => o.person?.name === "Mabel")!; colonists.delete(id);
@@ -172,6 +196,29 @@ console.log("PASS the owner's questions get real written answers");
   assert.equal(speakFault("Gwen is a steady soul.", { ...open, heroSaid: "How is Gwen?" }), "other", "an unknown name");
   assert.ok(speakFault("Garrick hums at his work.", open), "an unknown name");
   assert.equal(speakFault("Aye, Hew is a bit of a witch.", { ...open, heroSaid: "Is Hew a witch?" }), "led");
+  // Everyday words the hero used may be taken up, about a neighbour or their own past; a greeting may be returned.
+  assert.equal(speakFault("Aye, Hew's a hard worker, up before the rest of us.", { ...open, heroSaid: "Is he a hard worker?" }), null);
+  assert.equal(speakFault("My father worked iron too, long ago, far from here.", { ...open, heroSaid: "Did your father work iron too?" }), null);
+  assert.equal(speakFault("My father was a lord of Riverdale.", { ...open, heroSaid: "Was your father from Riverdale?" }), "led");
+  assert.equal(speakFault("Good morning.", { ...open, heroSaid: "Good morning." }), null);
+  // Harping on a neighbour or a danger already spoken of, when the hero has moved on; not when they ask after them.
+  const gate = { ...open, talk: [{ hero: "Busy day?", you: "Busy, and Mabel's been grumpy about her gate." }] };
+  assert.equal(speakFault("A gate for the barn. Mabel won't like it.", { ...gate, heroSaid: "What are you making?" }), "harp");
+  assert.equal(speakFault("Mabel? She's grumpy, as I said.", { ...gate, heroSaid: "Why is Mabel grumpy?" }), null);
+  assert.equal(speakFault("I keep thinking of the wolves.", { ...open, facts: [...open.facts, "News you saw yourself: Wolves took two sheep."], talk: [{ hero: "Hi", you: "Wolves took two sheep." }], heroSaid: "Nice weather today." }), "harp");
+  assert.equal(speakFault("We're growing barley and oats; the weather's been kind.", { ...open, speech: "gruff but kind underneath", heroSaid: "What are you growing?" }), null);
+  // What is kept is only what is said of them, as its own clause; junk is not kept.
+  const { remarksOf } = await import("./src/llm/remarks.js");
+  for (const [line, kept] of [
+    ["I've been at the forge since dawn, but Mabel's been grumpy lately.", ["Mabel's been grumpy lately."]],
+    ["Hew does the heavy work — mending fences, hauling wood.", ["Hew does the heavy work."]],
+    ["I'd rather be with Bram than a pig.", []],
+    ["As I said, he mends fences.", []],
+    ["The crops are fair, and Edda's well.", []],
+    ["I heard Edda makes the best, but I don't know if she's still here.", []],
+  ] as const) assert.deepEqual(remarksOf(line, { ...open, heroSaid: "Tell me about Hew." }), kept, line);
+  assert.deepEqual(selfFacts("You're welcome, but my name is Oswin, and I've never met my father.", { ...open, heroSaid: "Thanks." }), []);
+  assert.deepEqual(selfFacts("My mother was kind, like the river. She taught me to mend nets.", { ...open, heroSaid: "What was your mother like?" }), ["My mother was kind, like the river. She taught me to mend nets."]);
   const bad = await ask("Is the sky always so red?", "Fine. Hew steals apples.");
   assert.ok(bad.d.fault && !bad.d.remarks);
   assert.equal(memoryOf(edda)?.remarks?.length, 3);
