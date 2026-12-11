@@ -16,6 +16,8 @@ export interface RaidWarning {
   ty: number;
   homeX: number;
   homeY: number;
+  // The raiders have halted short of the colony until dark (a raid that arrives by day does not attack yet).
+  waiting?: boolean;
 }
 export type RaidWarningClearReason = "contact" | "defeated" | "expired";
 export interface RaidWarningCleared {
@@ -47,6 +49,7 @@ export function isRaidWarningCleared(v: unknown): v is RaidWarningCleared {
 export function raidWarningText(w: RaidWarning, tickRate = 20): string {
   const secs = Math.max(0, Math.round(w.etaTicks / tickRate));
   const eta = secs >= 90 ? `${Math.round(secs / 60)} min` : `${secs} s`;
+  if (w.waiting) return `Raiders to the ${w.dir}, ${Math.round(w.distanceTiles)} tiles away, are waiting for nightfall`;
   return `Raiders approaching from the ${w.dir}: ${Math.round(w.distanceTiles)} tiles away, about ${eta}`;
 }
 export function raidClearedText(c: RaidWarningCleared): string {

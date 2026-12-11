@@ -770,6 +770,8 @@ export function raidWarningFor(raidId: string, clan: number): RaidWarning | null
     ty: from.y,
     homeX: tc.x,
     homeY: tc.y,
+    // holdRaidGroup keeps a group that has set out passive until night.
+    ...(lead.g.state !== "passive" && !isNightNow() && (lead.g.leaderId ? mobs.get(lead.g.leaderId)?.passive : false) ? { waiting: true } : {}),
   };
 }
 

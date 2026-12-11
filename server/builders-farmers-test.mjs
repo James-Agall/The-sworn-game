@@ -24,6 +24,7 @@ c.ws.on("message", (raw) => {
     c.snapCount++;
   } else if (m.type === "tileUpdate") c.tiles[m.tileY * c.W + m.tileX] = m.tile;
   else if (m.type === "testHookResult") c.hooks.push(m);
+  else if (m.type === "event") (c.events ??= []).push(m.text);
 });
 const send = (m) => c.ws.send(JSON.stringify(m));
 const snaps = async (n) => {
@@ -109,6 +110,7 @@ for (const t of [B, ...plots]) await hook("setTileRaw", { tx: t.x, ty: t.y, tile
 // retrying while the villagers move on.
 const blocker = (await hook("spawnSoldier", { kind: "militia", x: B.x * TILE + 16, y: B.y * TILE + 16 })).id;
 result(!!blocker && !(await place(B.x, B.y, T.BarnPost)), "no Barn while someone stands on its tile");
+result((c.events ?? []).some((t) => /standing there/.test(t)), "and the player is told why");
 // Far more than any armour soaks: the soldier must be gone, or it keeps standing on the spot.
 await hook("damageColonist", { id: blocker ?? "", amount: 1e9 });
 result((await hook("damageColonist", { id: blocker ?? "", amount: 0 })).found === false, "the soldier on the spot is gone");

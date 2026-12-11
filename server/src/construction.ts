@@ -962,6 +962,8 @@ export function footprintBlocker(tile: TileType, tx: number, ty: number): string
   return "";
 }
 
+const toldStanding = new WeakMap<Player, number>();
+
 function someoneStandsOn(x: number, y: number): boolean {
   for (const other of players.values()) {
     const t = tileOfPixel(other.x, other.y);
@@ -1223,15 +1225,13 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
     }
   }
 
-  if (tile !== TileType.FarmPlot && !upgradeInPlace) {
-    for (const other of players.values()) {
-      const otherTile = tileOfPixel(other.x, other.y);
-      if (otherTile.x === tx && otherTile.y === ty) return;
+  if (tile !== TileType.FarmPlot && !upgradeInPlace && someoneStandsOn(tx, ty)) {
+    // Once every couple of seconds: dragging a wall can ask for many tiles at once.
+    if (Date.now() - (toldStanding.get(player) ?? 0) > 2000) {
+      toldStanding.set(player, Date.now());
+      sendEvent(player, "build", "Someone is standing there. Try again once they move");
     }
-    for (const c of colonists.values()) {
-      const ct = tileOfPixel(c.x, c.y);
-      if (ct.x === tx && ct.y === ty) return;
-    }
+    return;
   }
 
   // A Town Center goes up at once when none stands or no builder is left, so a colony that lost both

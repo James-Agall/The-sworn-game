@@ -15,7 +15,7 @@ import {
   biomeSpeedMultiplier, inBounds, roadSpeedMultiplier, siteNumber, tileIndex, tileToPixelCenter,
 } from "./tiles.js";
 import { isWalkablePixel } from "./wildlife.js";
-import { cachedPath, pathCacheKey, pathCacheStats, storePathChunks, pathDependencyChunks, CHUNK_TILES } from "./chunks.js";
+import { tileRegistryEpoch, cachedPath, pathCacheKey, pathCacheStats, storePathChunks, pathDependencyChunks, CHUNK_TILES } from "./chunks.js";
 
 const VERIFY_PATH_CACHE = process.env.COLONY_TEST_HOOKS === "1" && process.env.COLONY_PATH_CACHE_VERIFY === "1";
 import { isWardPriest } from "./colonists.js";
@@ -95,6 +95,10 @@ export function canStepPixel(fx:number,fy:number,tx:number,ty:number,radius=0,bo
 
 // Set when isWalkableTile looked at a gate: findPath does not cache that search.
 let sawGate = false;
+// A search that ran out of node budget floods PATH_NODE_BUDGET tiles (large maps only), and a unit with an out of reach
+// post asked again every tick: ten of them made a tick take 150 ms. Remember such a failure for a while, gates or not.
+const OVER_BUDGET_RETRY_TICKS = 200;
+const overBudget = new Map<number, { epoch: number; until: number }>();
 
 export function findAdjacentWalkable(tx: number, ty: number): TileCoord | null {
   const neighbors = [
@@ -141,9 +145,21 @@ export function findPath(start: TileCoord, goal: TileCoord, blocked?: (x: number
       return hit;
     }
   }
+  if (cacheable) {
+    const failed = overBudget.get(ck);
+    if (failed) {
+      const left = failed.until - state.cycleTick;
+      if (failed.epoch === tileRegistryEpoch() && left > 0 && left <= OVER_BUDGET_RETRY_TICKS) return null;
+      overBudget.delete(ck);
+    }
+  }
   const prevSawGate = sawGate;
   sawGate = false;
   const result = searchPath(start, goal, blocked);
+  if (cacheable && result.over) {
+    overBudget.set(ck, { epoch: tileRegistryEpoch(), until: state.cycleTick + OVER_BUDGET_RETRY_TICKS });
+    if (overBudget.size > 2000) overBudget.delete(overBudget.keys().next().value!);
+  }
   if (cacheable && !sawGate) storePathChunks(ck, result.path, result.chunks);
   sawGate = prevSawGate || sawGate;
   return result.path;
@@ -174,7 +190,7 @@ function searchDependencies(w: SearchWorkspace, x: number, y: number) {
   if ((y & 31) === 0 && y > 0) searchChunk(w, c - w.columns);
   if ((y & 31) === 31 && y < w.height - 1) searchChunk(w, c + w.columns);
 }
-function searchPath(start: TileCoord, goal: TileCoord, blocked?: (x: number, y: number) => boolean): { path: TileCoord[] | null; chunks: Int32Array } {
+function searchPath(start: TileCoord, goal: TileCoord, blocked?: (x: number, y: number) => boolean): { path: TileCoord[] | null; chunks: Int32Array; over?: boolean } {
   const width = state.WORLD_TILES_X, height = state.WORLD_TILES_Y, size = width * height;
   // Normal game coordinates are integral. Retain the old behaviour for unusual diagnostic callers.
   if (!Number.isInteger(start.x) || !Number.isInteger(start.y) || !Number.isInteger(goal.x) || !Number.isInteger(goal.y)) {
@@ -197,9 +213,10 @@ function searchPath(start: TileCoord, goal: TileCoord, blocked?: (x: number, y: 
   const first = start.y * width + start.x, target = goal.y * width + goal.x;
   w.queue[0] = first; w.seen[first] = w.generation;
   searchDependencies(w, start.x, start.y);
+  let over = false;
   try {
     for (let head = 0; head < tail; head++) {
-      if (head > PATH_NODE_BUDGET) { if (PROFILE_PATHS) pathSearchStats.budgetExceeded++; break; }
+      if (head > PATH_NODE_BUDGET) { over = true; if (PROFILE_PATHS) pathSearchStats.budgetExceeded++; break; }
       const current = w.queue[head], x = current % width, y = (current - x) / width;
       // East, west, south, north: preserve the original BFS's exact tie-breaking and node budget.
       for (let direction = 0; direction < 4; direction++) {
@@ -220,7 +237,7 @@ function searchPath(start: TileCoord, goal: TileCoord, blocked?: (x: number, y: 
         }
       }
     }
-    return { path: null, chunks: w.chunks.subarray(0, w.chunkCount) };
+    return { path: null, chunks: w.chunks.subarray(0, w.chunkCount), over };
   } finally {
     searchDepth--;
     if (PROFILE_PATHS) {

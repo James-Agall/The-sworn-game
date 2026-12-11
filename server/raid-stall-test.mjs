@@ -20,6 +20,7 @@ c.ws.on("message", (raw) => {
     c.snap = m;
     c.snapCount++;
   } else if (m.type === "testHookResult") c.hooks.push(m);
+  else if (m.type === "raidWarning") (c.warnings ??= []).push(m.warning);
 });
 const send = (m) => c.ws.send(JSON.stringify(m));
 const snaps = async (n) => {
@@ -47,6 +48,7 @@ await new Promise((r) => c.ws.on("open", r));
 while (!c.snap) await sleep(10);
 
 async function trial(label, { night, walls }) {
+  c.warnings = [];
   await restart();
   await hook("forceDeserterRoll", { value: false });
   let st = await hook("raidState");
@@ -104,6 +106,8 @@ async function trial(label, { night, walls }) {
   const near = live.map((m) => Math.hypot(m.x / TILE - tcx, m.y / TILE - tcy)).sort((a, b) => a - b)[0];
   console.log(`  ${label}: tick ${st.cycleTick}, contact ${contactTick}, alive ${live.length}, nearest ${near?.toFixed(1)} tiles, targets ${live.filter((m) => m.targetType).length}, grouped ${live.filter((m) => m.groupId).length}, maxStill ${maxStill}`);
   result(contactTick !== null, `${label}: the raid made contact`);
+  if (!night && !walls) result(c.warnings.some((w) => w.waiting), `${label}: the banner says the raid is waiting for nightfall`);
+  if (night) result(!c.warnings.some((w) => w.waiting), `${label}: no waiting banner at night`);
   result(maxStill < 400, `${label}: never stood still at night without fighting for 400+ ticks (max ${maxStill})`);
 }
 
