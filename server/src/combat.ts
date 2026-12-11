@@ -26,7 +26,7 @@ import {
 import type { Colonist, Cost, GateState, Mob, Player, TileCoord, TownCenter, Wildlife } from "./types.js";
 import {
   BIG_BUILD_TILES, BREACH_HP_PER_TILE, BREACH_TOWER_PENALTY_TILES, BREAKABLE_TILES, BUILDING_HP_BIG,
-  BUILDING_HP_GATE, BUILDING_HP_LEVEL_MULT, BUILDING_HP_SMALL, BUILDING_HP_STONE_WALL, BUILDING_HP_WALL,
+  BUILDING_HP_GATE, BUILDING_HP_LEVEL_MULT, CAMP_PROP_HP, BUILDING_HP_SMALL, BUILDING_HP_STONE_WALL, BUILDING_HP_WALL,
   BUILDING_HP_WORKPLACE, BUILDING_HP_STONE_DOOR, BUILDING_HP_STONE_WINDOW, BUILDING_HP_WOOD_DOOR, BUILDING_HP_WOOD_WINDOW, BUILDING_NAMES, FORAGE_TILES, GATE_CLOSE_DELAY_TICKS, GATE_OPEN_RANGE_PX,
   GATE_OVERRUN_RANGE_TILES, GATE_TOWER_RANGE_TILES, GOBLIN_RIDER_DAMAGE_TAKEN, GORRATH_FURY_DAMAGE_TAKEN,
   GORRATH_FURY_HP_FRACTION, GORRATH_FURY_TICKS, MOAT_FILL_HP, MOB_REPATH_TICKS, PLAYER_ATTACK_RANGE, RING_8, TOWER_COSTS,
@@ -56,7 +56,7 @@ import {
 } from "./construction.js";
 import { notePlayerCasualty, noteRegimentCasualty } from "./tactics.js";
 import { engageRaidGroup, stepRaidMobToward } from "./raids.js";
-import { damageHearth } from "./hearths.js";
+import { campStructureHearth, damageHearth } from "./hearths.js";
 import {
   armourDamageTakenMult, dropEquipmentFor, equipEvent, heroEvent, heroKey, heroProfileFor, heroProfileOf,
   heroRespawnFee, heroRewardsForKill, playerAttackCooldownTicks, playerDamage, playerMaxHp,
@@ -438,6 +438,7 @@ export function buildingBaseHp(t: TileType): number {
     isTowerTile(t) || t === TileType.MilitiaCamp3
   )
     return BUILDING_HP_BIG;
+  if (t === TileType.PropCrate || t === TileType.PropBarrel || t === TileType.PropCart || t === TileType.PropLanternPost || t === TileType.PrisonCage) return CAMP_PROP_HP;
   if (isHouseTile(t) || t === TileType.HunterHut || t === TileType.ForagerHut || t === TileType.ArcherPost) return BUILDING_HP_SMALL;
   return BUILDING_HP_WORKPLACE;
 }
@@ -456,7 +457,8 @@ export function structureHp(tx: number, ty: number): { hp: number; max: number }
     const tc = findTownCenterAt(tx, ty);
     return tc ? { hp: Math.max(0, tc.hp), max: townCenterMaxHp(tc.level) } : null;
   }
-  if (!isDamageableBuilding(t)) return null;
+  // A bandit camp's props (crates, carts, its cage, watch posts) only count inside a standing camp.
+  if (!isDamageableBuilding(t) && !campStructureHearth(tx, ty)) return null;
   const max = buildingMaxHp(tx, ty, t);
   return { hp: Math.min(max, buildingHp.get(resourceKey(tx, ty)) ?? max), max };
 }

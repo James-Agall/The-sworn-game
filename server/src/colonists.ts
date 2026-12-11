@@ -40,6 +40,7 @@ import {
   biomeSpeedMultiplier, getBuildingLevel, inBounds, isNightNow, levelBonus, ownerAt, resourceKey,
   roadSpeedMultiplier, tileIndex, tileOfPixel, tileToPixelCenter, dayTicksAt,
 } from "./tiles.js";
+import { campStructureHearth } from "./hearths.js";
 import { advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
 import {
   chopTree, depositGatheredResource, effectiveChopTicks, effectiveCraftTicks, effectiveFarmhandCycleTicks,
@@ -1544,6 +1545,8 @@ export function planRepair(c: Colonist): { key: string; path: TileCoord[] } | nu
     if (tile && clanIdAt(tile.x, tile.y) !== (c.clan ?? 0)) continue;
     // Forts phase A: builders never repair an NPC site's buildings.
     if (tile && ownerAt(tileIndex(tile.x, tile.y)) !== 0) continue;
+    // Nor a bandit camp's tents / palisades (standing or fallen): they are the camp's, not the colony's.
+    if (tile && campStructureHearth(tile.x, tile.y, true)) continue;
     const s = tile ? structureHp(tile.x, tile.y) : null;
     if (tile && s && s.hp < s.max) jobs.push({ key, tile, rank: s.hp / s.max, n: 0 });
   }

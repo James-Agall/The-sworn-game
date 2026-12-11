@@ -82,6 +82,7 @@ import { TICK_RATE } from "@colony/shared/protocol"; // long days: respawn-windo
 import { PLAYER_WEAPON_KINDS } from "@colony/shared/protocol";
 import { applySnapshotDelta, newDeltaClientState } from "@colony/shared/snapshotDelta";
 import { RELATION_TIER_NAMES } from "@colony/shared/protocol"; // forts phase D: relation tier labels
+import { CAMP_REACH_TILES, CAMP_STRUCTURE_TILES } from "@colony/shared/camps";
 import {
   BARN_FIELD_RADIUS_TILES, BLACKSMITH_TOOLS_STOCK_CAP, buildCostText, FOOTPRINT_MAX_SIDE, FOOTPRINT_BY_TILE, footprintAnchorOf, footprintOf, footprintPartOffsets,
   placedFootprintAt,
@@ -4732,7 +4733,9 @@ async function main() {
       } else if (mob) {
         if (strategic) sendRegimentOrder({ kind: "attack", targetId: mob.id }, e.shiftKey);
         else socket.send(JSON.stringify({ type: "commandAttack", unitIds, mobId: mob.id }));
-      } else if (clicked && (latestHearths.has(hearthIndex) || siteOwners.has(hearthIndex))) {
+      } else if (clicked && (latestHearths.has(hearthIndex) || siteOwners.has(hearthIndex) ||
+        // A bandit camp's tent / palisade / prop near a standing hearth (the server checks it is the camp's).
+        (CAMP_STRUCTURE_TILES.has(tiles[hearthIndex]) && [...latestHearths].some((h) => Math.max(Math.abs((h % worldTilesX) - clicked.tileX), Math.abs(Math.floor(h / worldTilesX) - clicked.tileY)) <= CAMP_REACH_TILES)))) {
         // Camp hearths: right-click a standing hearth to send the selection against it (strategy mode: as
         // a regiment order, so the group keeps its queue / settings).
         if (strategic) sendRegimentOrder({ kind: "attackHearth", tileX: clicked.tileX, tileY: clicked.tileY }, e.shiftKey);

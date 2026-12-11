@@ -10,6 +10,8 @@ import {
   SIEGE_BUILDING_MULT, SITE_KIND_HAS_HEARTH, STRUCTURE_TARGET_PREFIX, TACTICS_SCAN_TILES,
 } from "./constants.js";
 import { ENCAMPMENT_EXTRAS } from "./poiTemplates.js";
+import { CAMP_LEGEND, CAMP_REACH_TILES, CAMP_STRUCTURE_TILES, campCells } from "@colony/shared/camps";
+import { campTemplateById } from "./camps.js";
 import { strengthDamageMult } from "./personStats.js";
 import {
   colonists, commandedTargets, hearthEvents, hearths, mobs, ownerSiteIds, players, regiments, state, structureBreach,
@@ -72,7 +74,67 @@ export function standingHearthAt(tx: number, ty: number): HearthState | undefine
   return undefined;
 }
 
+// A camp's attackable tiles (CAMP_STRUCTURE_TILES) as offset from the hearth -> tile. A templated camp: the template's
+// cells under the turn that best matches the ground (the turn isn't saved); an old-style camp: its props on the 8
+// neighbours. Cached per hearth record (a load makes new records).
+const campCellCache = new WeakMap<HearthState, Map<number, number>>();
+const campCellKey = (dx: number, dy: number) => (dy + 64) * 128 + dx + 64;
+function campStructureCells(h: HearthState): Map<number, number> {
+  let cells = campCellCache.get(h);
+  if (cells) return cells;
+  cells = new Map();
+  const t = h.campTemplate ? campTemplateById(h.campTemplate) : undefined;
+  if (t) {
+    let best = -1;
+    for (let turn = 0; turn < 8; turn++) {
+      const map = new Map<number, number>();
+      let matched = 0;
+      for (const c of campCells(t, turn)) {
+        const tile = CAMP_LEGEND[c.ch]?.tile;
+        if (tile === undefined || !CAMP_STRUCTURE_TILES.has(tile)) continue;
+        map.set(campCellKey(c.dx, c.dy), tile);
+        if (inBounds(h.x + c.dx, h.y + c.dy) && state.tiles[tileIndex(h.x + c.dx, h.y + c.dy)] === tile) matched++;
+      }
+      if (matched > best) {
+        best = matched;
+        cells = map;
+      }
+    }
+  } else {
+    // Old-style camp (or a template since deleted): what stands in its burn radius now.
+    const r = h.campRadius ?? 1;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      const x = h.x + dx;
+      const y = h.y + dy;
+      if (!inBounds(x, y)) continue;
+      const tile = state.tiles[tileIndex(x, y)];
+      if (h.campRadius ? CAMP_STRUCTURE_TILES.has(tile) : ENCAMPMENT_EXTRAS.includes(tile as TileType)) cells.set(campCellKey(dx, dy), tile);
+    }
+  }
+  campCellCache.set(h, cells);
+  return cells;
+}
+
+// The bandit camp (not a fort: its tiles are site-owned) whose own structure stands at (tx, ty): standing camps only,
+// unless `fallen` (a cleared camp's leftover walls are nobody's to repair either).
+export function campStructureHearth(tx: number, ty: number, fallen = false): HearthState | undefined {
+  if (!inBounds(tx, ty)) return undefined;
+  const i = tileIndex(tx, ty);
+  const tile = state.tiles[i];
+  if (!CAMP_STRUCTURE_TILES.has(tile) || ownerAt(i) !== 0) return undefined;
+  for (const h of hearths.values()) {
+    if ((h.destroyed && !fallen) || h.siteKind !== "encampment") continue;
+    const dx = tx - h.x;
+    const dy = ty - h.y;
+    if (Math.abs(dx) > CAMP_REACH_TILES || Math.abs(dy) > CAMP_REACH_TILES) continue;
+    if (campStructureCells(h).get(campCellKey(dx, dy)) === tile) return h;
+  }
+  return undefined;
+}
+
 export function hostileStructureAt(index: number): boolean {
+  // A standing bandit camp's tents, palisades and props (unowned ground, but the camp's).
+  if (ownerAt(index) === 0) return !!campStructureHearth(index % state.WORLD_TILES_X, Math.floor(index / state.WORLD_TILES_X));
   if (!isHostileOwner(ownerAt(index))) return false;
   // Phase H: a fort's moat is a barrier, not something to attack.
   if (state.tiles[index] === TileType.Moat) return false;
@@ -91,17 +153,29 @@ export function attackObjectiveAt(tx: number, ty: number): AttackObjective | nul
 export function nearestHostileStructure(px: number, py: number, maxPx: number, zx = px, zy = py, zonePx = Infinity): AttackObjective | null {
   let best: AttackObjective | null = null;
   let bestD = maxPx;
-  for (const index of tileOwner.keys()) {
+  const consider = (index: number) => {
     const x = index % state.WORLD_TILES_X;
     const y = Math.floor(index / state.WORLD_TILES_X);
     const c = tileToPixelCenter({ x, y });
-    if (Math.abs(c.x - px) > bestD || Math.abs(c.y - py) > bestD) continue;
+    if (Math.abs(c.x - px) > bestD || Math.abs(c.y - py) > bestD) return;
     const d = Math.hypot(c.x - px, c.y - py);
-    if (d > bestD || Math.hypot(c.x - zx, c.y - zy) > zonePx || !hostileStructureAt(index)) continue;
+    if (d > bestD || Math.hypot(c.x - zx, c.y - zy) > zonePx || !hostileStructureAt(index)) return;
     // Forts phase C: a neutral settlement is never an automatic target (only an explicit order).
-    if (siteNumNeutral(ownerAt(index))) continue;
+    if (siteNumNeutral(ownerAt(index))) return;
     bestD = d;
     best = { id: STRUCTURE_TARGET_PREFIX + index, x, y };
+  };
+  for (const index of tileOwner.keys()) consider(index);
+  // Standing bandit camps' tents, palisades and props.
+  for (const h of hearths.values()) {
+    if (h.destroyed || h.siteKind !== "encampment") continue;
+    const c = tileToPixelCenter(h);
+    if (Math.abs(c.x - px) > bestD + CAMP_REACH_TILES * TILE_SIZE || Math.abs(c.y - py) > bestD + CAMP_REACH_TILES * TILE_SIZE) continue;
+    for (const key of campStructureCells(h).keys()) {
+      const x = h.x + (key % 128) - 64;
+      const y = h.y + Math.floor(key / 128) - 64;
+      if (inBounds(x, y)) consider(tileIndex(x, y));
+    }
   }
   return best;
 }
@@ -380,7 +454,7 @@ export function hearthStep(c: Colonist, stats: { damage: number; cooldown: numbe
     }
     if (h) c.targetHearthId = h.siteId;
     // Forts phase A: else a hostile site's structure in the same reach (scanned a few times a second).
-    if (!h && tileOwner.size > 0 && state.cycleTick % 5 === 0) {
+    if (!h && (tileOwner.size > 0 || hearths.size > 0) && state.cycleTick % 5 === 0) {
       const s = nearestHostileStructure(c.x, c.y, HEARTH_AUTO_TARGET_TILES * TILE_SIZE, c.rallyX, c.rallyY, zone);
       if (s) {
         c.targetHearthId = s.id;
@@ -465,7 +539,7 @@ export function structureStep(c: Colonist, stats: { damage: number; cooldown: nu
     c.attackCooldownTicks = stats.cooldown;
     state.pendingEffects.push({ fromX: c.x, fromY: c.y, toX: p.x, toY: p.y, melee: stats.melee, ...(c.kind === "catapult" ? { boulder: true } : {}) });
     // Hitting a site's building wakes its guardians (they defend it).
-    const siteId = ownerSiteIds[ownerAt(at) - 1];
+    const siteId = ownerSiteIds[ownerAt(at) - 1] ?? campStructureHearth(tx, ty)?.siteId;
     if (siteId) activateGuardianSite(siteId);
     damageBuilding(tx, ty, damage);
     if (!hostileStructureAt(at)) {
