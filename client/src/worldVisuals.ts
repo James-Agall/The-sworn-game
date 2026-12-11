@@ -299,10 +299,13 @@ export const TILE_ANIM: Partial<Record<TileType, { urls: string[]; frameMs: numb
   [TileType.PropLanternPost]: { urls: frameUrls("lanternPost", 4), frameMs: 200, phased: true },
   [TileType.Water]: { urls: frameUrls("waterTile", 4), frameMs: 450, phased: false },
 };
-// Damaged buildings (client, cosmetic): flame width (px) per fire tier 1-3 (campfire0-3 frames),
+// Damaged buildings (client, cosmetic): flames alone (the campfire frames carry their logs and stones).
+export const BUILDING_FLAME_URLS = [1, 2, 3, 4].map((n) => `/sprites/autumn/frames/magic-world-effects/fire-smoke-0${n}.png`);
+export const BUILDING_FLAME_MS = 130;
+// Flame width (px) per fire tier 1-3,
 // the soot tint on the building art, a smoke puff (fx-poof) every FIRE_SMOKE_MS per building from tier
 // 2, and a cap on simultaneous overlays.
-export const FIRE_FLAME_WIDTH = [0, 12, 18, 26];
+export const FIRE_FLAME_WIDTH = [0, 16, 24, 34];
 export const SOOT_TINT = 0x8c7c6c;
 export const FIRE_SMOKE_MS = 1600;
 export const MAX_FIRE_OVERLAYS = 80;

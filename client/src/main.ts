@@ -123,7 +123,7 @@ import {
   TILE_SPRITE_FILES, TILE_OPTIONAL_ART, SITE_KEEP_RUIN_ART, SITE_TENT_ART, SITE_RUBBLE_ART, KEEP_SCAFFOLD_ART,
   SITE_VARIANT_ART_NAMES, TILE_OPTIONAL_ALT_ART, WALL_PIECE_SETS, type WallPieceSet, wallPieceUrl, type GateArtState,
   gateArtUrl, moatPieceUrl, MOAT_DIGGING_URL, type DrawbridgeArtState, drawbridgeArtUrl, MOAT_ART_URLS,
-  WALL_ART_URLS, WALL_DAMAGED_PERMILLE, WALL_ART_PX_PER_TILE, TILE_STANDIN_TINT, TILE_ANIM, FIRE_FLAME_WIDTH,
+  WALL_ART_URLS, WALL_DAMAGED_PERMILLE, WALL_ART_PX_PER_TILE, TILE_STANDIN_TINT, TILE_ANIM, FIRE_FLAME_WIDTH, BUILDING_FLAME_URLS, BUILDING_FLAME_MS,
   SOOT_TINT, FIRE_SMOKE_MS, MAX_FIRE_OVERLAYS, FARM_STAGE_ART, TILE_LEVEL_ART, WAGON_ART_URLS, WAGON_STANDIN_TINT,
   WAGON_HEIGHT, WAGON_DANGER_COLORS, BLACKSMITH_FORGE_URLS, BLACKSMITH_FORGE_FRAME_MS, TOWN_CENTER_LEVEL_FIT,
   TOWN_CENTER_MARKER_URL, CONSTRUCTION_ALPHA, CONSTRUCTION_TINT, DEER_FALLEN_URL, DEER_FALLEN_MS, GRAVESTONE_URLS,
@@ -212,6 +212,7 @@ async function main() {
     ...WILDLIFE.crow.frames,
     ...WILDLIFE.frog.frames,
     ...Object.values(FX_URLS),
+    ...BUILDING_FLAME_URLS,
     ...Object.values(FX_ANIM_URLS).flat(),
     ...WOUND_URLS,
     ...WOUND_LARGE_URLS,
@@ -420,8 +421,8 @@ async function main() {
       { frames: a!.urls.map((u) => loadedTextures[u]), frameMs: a!.frameMs, phased: a!.phased },
     ])
   );
-  const FIRE_FRAMES = TILE_ANIM_TEXTURES.get(TileType.PropCampfire)!.frames;
-  const FIRE_FRAME_MS = TILE_ANIM_TEXTURES.get(TileType.PropCampfire)!.frameMs;
+  const FIRE_FRAMES = BUILDING_FLAME_URLS.map((url) => loadedTextures[url]);
+  const FIRE_FRAME_MS = BUILDING_FLAME_MS;
   const GRAVESTONE_TEXTURES = GRAVESTONE_URLS.map((url) => loadedTextures[url]);
   const BLOOD_TEXTURES = BLOOD_URLS.map((url) => loadedTextures[url]);
   const FX_TEXTURES = {
@@ -1217,6 +1218,9 @@ async function main() {
         o.flame.zIndex = staticDepth(index + 0.5,worldTilesX);
         // Soot tint on (or off) the building art.
         setTileSprite(tx, ty, tiles[index]);
+        // In front of the building: large art is sorted by its front row, which hid the flame behind it.
+        const art = tileSprites.get(index);
+        if (art) o.flame.zIndex = Math.max(o.flame.zIndex, art.zIndex + 0.1);
       }
       // Town Centers keep their own always-on bar (syncTownCenterBars).
       o.bar.visible = tiles[index] !== TileType.TownCenter;
