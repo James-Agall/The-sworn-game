@@ -74,7 +74,7 @@ import { festivalHallInfo, marketTradeInfo } from "./festivals.js";
 import {watchInfoFor} from './watch.js';
 import { buildingPostsInfo } from "./work.js";
 import { stationOrdersAt, markUnlocked, progressionBlocker, progressionInfo, gatesOpen, houseFurnitureRows, itemCount, takeItem } from "./progression.js";
-import { CLAY_PIT_DRY_SECONDS_MULT, CLAY_PIT_WATER_RADIUS_TILES, HOUSE_UPGRADE_FURNITURE, PROGRESSION, type ItemId } from "@colony/shared/progression";
+import { BUILDING_LEVEL_WORK_BONUS, CLAY_PIT_DRY_SECONDS_MULT, CLAY_PIT_WATER_RADIUS_TILES, HOUSE_UPGRADE_FURNITURE, PROGRESSION, type ItemId } from "@colony/shared/progression";
 import { AGRI_BUILDING_TILES, SALT_WORKS_WATER_RADIUS_TILES } from "@colony/shared/agri";
 import { ANVIL_TIER_TEXT, INDUSTRY_STATION_TILES, STAMP_MILL_WATER_RADIUS_TILES } from "@colony/shared/industry";
 import { noteOrchardPlanted } from "./agri.js";
@@ -280,7 +280,9 @@ export function resolveMinePlacement(
     const currentLevel = getBuildingLevel(tx, ty);
     buildingLevel.set(resourceKey(tx, ty), currentLevel + 1);
     announceUpgrade(mineType, currentLevel + 1);
-    staffPost(tx, ty, minerKind);
+    // Several workers per work building (2026-12-11): a level-up speeds every worker up and adds places the player
+    // fills (work.ts); nobody new comes by themselves (the older one-post suites, legacyStaff, keep +1 per level).
+    if (state.legacyStaff) staffPost(tx, ty, minerKind);
     return;
   }
   setTile(tileIndex(tx, ty), mineType);
@@ -341,7 +343,8 @@ export function resolvePigPasturePlacement(tx: number, ty: number) {
 
 export function resolveOrchardPlacement(tx: number, ty: number) {
   const upgraded = tryLevelUpInPlace(tx, ty, [TileType.Orchard]);
-  if (upgraded) { staffPost(tx, ty, "farmhand"); return; }
+  // Several workers per work building: no new orchardist by itself (see resolveMinePlacement).
+  if (upgraded) { if (state.legacyStaff) staffPost(tx, ty, "farmhand"); return; }
   setTile(tileIndex(tx, ty), TileType.Orchard);
   // Agriculture extras: a new orchard is a sapling (its age counts from today).
   noteOrchardPlanted(tx, ty);
@@ -432,16 +435,15 @@ export function resolveTavernPlacement(tx: number, ty: number) {
   staffPost(tx, ty, "artisan");
 }
 
-// Hunter's Hut / Forager's Hut: like a mine, every level adds one more worker (so each placement,
-// upgrades included, needs a free population slot).
-// The Builders' Guild works the same way (one builder per level).
+// Hunter's Hut / Forager's Hut: a level-up speeds its workers and adds places the player fills (like a mine).
+// The Builders' Guild adds one builder per level.
 export function resolveFoodHutPlacement(tx: number, ty: number, hutType: TileType, kind: "hunter" | "forager" | "builder") {
   const current = state.tiles[tileIndex(tx, ty)] as TileType;
   if (current === hutType) {
     const currentLevel = getBuildingLevel(tx, ty);
     buildingLevel.set(resourceKey(tx, ty), currentLevel + 1);
     announceUpgrade(hutType, currentLevel + 1);
-    staffPost(tx, ty, kind);
+    if (kind === "builder" || state.legacyStaff) staffPost(tx, ty, kind);
     return;
   }
   setTile(tileIndex(tx, ty), hutType);
@@ -1700,7 +1702,7 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
     }
   }
   if (t === TileType.Orchard) {
-    bonuses.push(`${level} orchardist posts, ${level * 6}-tile picking radius. Summer plums and autumn apples go to the fruit stockpile.`);
+    bonuses.push(`${level * 6}-tile picking radius. Summer plums and autumn apples go to the fruit stockpile.`);
   }
   if (t === TileType.BuildersGuild) bonuses.push(`${level} builder${level === 1 ? "" : "s"} (one per level)`);
   if (t === TileType.Stables) {
@@ -1813,6 +1815,11 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
 
   // Gap closure G3: the building's work posts (assign / unassign workers by hand).
   const posts = forPlayer ? buildingPostsInfo(forPlayer.clan ?? 0, tx, ty) : undefined;
+  // Several workers per work building: "Workers 2/6" (places at this level), and what the level adds.
+  if (posts?.cap !== undefined) {
+    staffing = `${t === TileType.BarnPost ? "Farmers" : "Workers"} ${posts.workers.length}/${posts.cap}`;
+    if (!state.testUnlockAll) bonuses.push(level > 1 ? `Lv${level}: every worker ${pct(BUILDING_LEVEL_WORK_BONUS * (level - 1))} faster; up to ${posts.cap} workers` : `Up to ${posts.cap} workers (add them here); each level makes every worker ${pct(BUILDING_LEVEL_WORK_BONUS)} faster`);
+  }
   // Worker shops (shops.ts): a workplace is its keeper's store (no buyers until visitors come).
   const store = colonyStoreAt(tx, ty);
   return {

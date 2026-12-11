@@ -13,7 +13,8 @@ import { tileIndex, isNightNow } from "./tiles.js";
 import { isCivilianKind, spawnColonistForPost, transplantPerson } from "./colonists.js";
 import { dropStationJob, hasStationJob, stationDemand, workerLevelFor } from "./progression.js";
 import { clearKeeperWork } from "./animals.js";
-import { chooseWorkerFor, handleUnassignWorker, releaseVillagerForPost, sendWorkTab, startPriorityShift, workPriority, workTypeOfPost } from "./work.js";
+import { chooseWorkerFor, handleUnassignWorker, isWorkBuilding, releaseVillagerForPost, sendWorkTab, startPriorityShift, workPriority, workTypeOfPost } from "./work.js";
+import { barnFarmerCap } from "./economy.js";
 import { broadcastEvent } from "./net.js";
 import { sendEvent } from "./construction.js";
 
@@ -64,7 +65,25 @@ export function tryJoinRound(x: number, y: number, kind: ColonistKind): Colonist
   return best;
 }
 
-export const openStation = (c: Colonist, s: RoundStop) => { respawnQueue.push({ tx: s.x, ty: s.y, kind: s.k, ticksRemaining: 0, ...(c.clan ? { clan: c.clan } : {}) }); };
+// Several workers per work building: the village keeps only its first place filled (a Barn: its full-time farmers).
+// A worker leaving (`except`) opens a vacancy only when nobody else works or is awaited there; places the player added
+// are never refilled by themselves. Other posts (soldiers, builders, the church) always open one.
+export function wantsVacancy(x: number, y: number, except?: string): boolean {
+  if (state.legacyStaff || !isWorkBuilding(x, y)) return true;
+  const auto = tileAt(x, y) === TileType.BarnPost ? barnFarmerCap(x, y) : 1;
+  let n = 0;
+  for (const q of respawnQueue) if (!q.hero && q.tx === x && q.ty === y) n++;
+  for (const c of colonists.values()) {
+    if (c.id === except) continue;
+    // A levied worker comes back to their post.
+    if (isWorker(c) ? roundOf(c).some((s) => s.x === x && s.y === y) : c.callUp?.postX === x && c.callUp.postY === y && c.callUp.kind !== "villager") n++;
+  }
+  return n < auto;
+}
+
+export const openStation = (c: Colonist, s: RoundStop) => {
+  if (wantsVacancy(s.x, s.y, c.id)) respawnQueue.push({ tx: s.x, ty: s.y, kind: s.k, ticksRemaining: 0, ...(c.clan ? { clan: c.clan } : {}) });
+};
 
 // The worker stops covering their other stations (death, leaving, release): each one needs someone again.
 export function dropRound(c: Colonist, post: { postX: number; postY: number } = c) {

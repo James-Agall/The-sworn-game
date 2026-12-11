@@ -211,14 +211,14 @@ export const TOOLS: ToolDef[] = [
     tile: TileType.HunterHut,
     label: "Hunter's Hut",
     key: "q",
-    cost: `${buildCostText(TileType.HunterHut)} (place on it to upgrade: +1 hunter per level). Hunts wild game for meat by day`,
+    cost: `${buildCostText(TileType.HunterHut)} (place on it to upgrade: hunters work faster, more of them can be added). Hunts wild game for meat by day`,
     category: "farming",
   },
   {
     tile: TileType.ForagerHut,
     label: "Forager's Hut",
     key: "y",
-    cost: `${buildCostText(TileType.ForagerHut)} (place on it to upgrade: +1 forager per level). Picks wild berries, fruit and mushrooms by day`,
+    cost: `${buildCostText(TileType.ForagerHut)} (place on it to upgrade: foragers work faster, more of them can be added). Picks wild berries, fruit and mushrooms by day`,
     category: "farming",
   },
   {

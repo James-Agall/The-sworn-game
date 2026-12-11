@@ -25,7 +25,9 @@ import { isSick } from "./agri.js";
 import { jobFit, jobOfPost, labourMult } from "./personStats.js";
 import { animalJobDistance, animalJobLabel, cancelAnimalJob, clanHasAnimalWork, hasAnimalJob, updateAnimalJob } from "./animals.js";
 import { TileType, type ColonistKind } from "@colony/shared/protocol";
-import { PROFESSION_LABEL, PROGRESSION, PROGRESSION_BUILDING_LABEL, TIER_SPEED_BONUS, levelForXp, type Profession } from "@colony/shared/progression";
+import {
+  BUILDING_LEVEL_WORK_BONUS, PROFESSION_LABEL, PROGRESSION, PROGRESSION_BUILDING_LABEL, TIER_SPEED_BONUS, WORK_PLACES_BY_LEVEL, levelForXp, type Profession,
+} from "@colony/shared/progression";
 import {
   WORK_POST_CANDIDATES_MAX, WORK_POST_OPTIONS_MAX, type BuildingPostsInfo, type WorkPostOption,
   PROFESSION_WORK, WORK_DEFAULT, WORK_DEFAULT_ASSIGNED, WORK_DEFAULT_LEVEL_SKILLED, WORK_DEFAULT_SKILLED, WORK_LABEL,
@@ -35,9 +37,9 @@ import type { Colonist, Person, Player } from "./types.js";
 import { colonists, constructionSites, respawnQueue, state } from "./state.js";
 import { BUILDER_MAX_PER_SITE, CROP_RUSH_MIN_JOBS, HARVEST_KEEP_BUILDERS, WORK_DECIDE_TICKS, WORK_MIN_SHIFT_TICKS, WORK_RECHECK_TICKS, WORK_UNASSIGN_HOLD_TICKS, ZONE_PRIORITY_WORK_RATE } from "./constants.js";
 import { clanById, clanIdAt, withClan } from "./clans.js";
-import { anchorOfTile, inBounds, tileIndex, tileOfPixel } from "./tiles.js";
+import { anchorOfTile, getBuildingLevel, inBounds, tileIndex, tileOfPixel } from "./tiles.js";
 import {
-  freeVillagerFor, isCivilianKind, isFreeVillager, queueRespawn, releaseToVillage, spawnColonistForPost, transplantPerson, updateBuilder,
+  freeVillagerFor, isCivilianKind, isFreeVillager, isValidPostTile, queueRespawn, releaseToVillage, spawnColonistForPost, transplantPerson, updateBuilder,
 } from "./colonists.js";
 import { cancelZoneJob, clanHasCropRush, clanHasZoneWork, hasZoneJob, updateZoneWorker, zoneJobDistance, zoneJobKind } from "./zones.js";
 
@@ -74,7 +76,33 @@ export function workSkill(p: Person, t: WorkType): number {
 export function skillSpeed(c: Colonist, t: WorkType): number {
   const level = c.person ? workSkill(c.person, t) : 0;
   // Winter: out in the cold without warm clothes, or a cold home (winter.ts; 1 with seasons off).
-  return (1 + TIER_SPEED_BONUS * Math.max(0, level - 1)) * coldWorkMult(c) * mealWorkMult(c.clan ?? 0);
+  return (1 + TIER_SPEED_BONUS * Math.max(0, level - 1)) * coldWorkMult(c) * mealWorkMult(c.clan ?? 0) * buildingLevelWorkMult(c);
+}
+
+// ---- several workers per work building (2026-12-11) ----
+// A work building: a station of the tree (camps, mines, huts, farms, animal houses, workshops). Not the Hemp Field
+// (tended by a Barn's farmers), soldier posts, houses or churches.
+export function isWorkBuilding(tx: number, ty: number): boolean {
+  if (!inBounds(tx, ty)) return false;
+  const t = state.tiles[tileIndex(tx, ty)] as TileType;
+  return !!PROGRESSION.stations[t] && t !== TileType.CottonFarm;
+}
+// How many workers the work building at (tx, ty) takes at its level (undefined: not a work building).
+export function workPlacesAt(tx: number, ty: number): number | undefined {
+  if (!isWorkBuilding(tx, ty)) return undefined;
+  return WORK_PLACES_BY_LEVEL[Math.min(Math.max(getBuildingLevel(tx, ty), 1), WORK_PLACES_BY_LEVEL.length) - 1];
+}
+// Every worker at a level-2 work building is BUILDING_LEVEL_WORK_BONUS faster, level 3 twice that. Off with
+// COLONY_UNLOCK_ALL (like the tier speed); free villagers (posted at a Town Center) get none.
+export function buildingLevelWorkMult(c: Colonist): number {
+  if (state.testUnlockAll || c.kind === "villager" || !isWorkBuilding(c.postX, c.postY)) return 1;
+  return 1 + BUILDING_LEVEL_WORK_BONUS * (Math.min(Math.max(getBuildingLevel(c.postX, c.postY), 1), 3) - 1);
+}
+// The kind of worker a work building takes (for a building with nobody on it and no vacancy queued).
+const POST_KINDS: ColonistKind[] = ["lumberjack", "farmer", "ironMiner", "rockMiner", "hunter", "forager", "farmhand", "artisan"];
+function workPostKind(tx: number, ty: number): ColonistKind | undefined {
+  const t = state.tiles[tileIndex(tx, ty)] as TileType;
+  return POST_KINDS.find((k) => isValidPostTile(k, t));
 }
 
 export function defaultWorkPriority(c: Colonist, t: WorkType): number {
@@ -541,7 +569,11 @@ interface PostSlots {
   work: WorkType;
   open: number;
   workers: Colonist[];
+  // Work buildings: places at its level (workPlacesAt).
+  cap?: number;
 }
+// A place below the building's cap that nobody holds or waits for: only the player fills these (assignWorkerTo).
+const hasRoom = (p: PostSlots) => p.cap !== undefined && p.workers.length + p.open < p.cap;
 // A worker that holds a post slot (not levied, training or a creative dummy).
 function isPostWorker(c: Colonist): boolean {
   return !!c.person && !c.person.child && c.kind !== "villager" && isCivilianKind(c.kind) && !c.callUp && !c.training && !c.levyOf && !c.creativeDummy;
@@ -555,7 +587,7 @@ function clanPosts(clan: number, only?: { tx: number; ty: number }): Map<string,
     if (!work) return undefined;
     const key = `${tx},${ty}`;
     let p = out.get(key);
-    if (!p) out.set(key, (p = { tx, ty, kind, work, open: 0, workers: [] }));
+    if (!p) out.set(key, (p = { tx, ty, kind, work, open: 0, workers: [], cap: workPlacesAt(tx, ty) }));
     return p;
   };
   for (const q of respawnQueue) {
@@ -568,6 +600,15 @@ function clanPosts(clan: number, only?: { tx: number; ty: number }): Map<string,
     for (const s of roundOf(c)) slot(s.x, s.y, s.k)?.workers.push(c);
   }
   return out;
+}
+// The posts of the clan's building at the anchor (tx, ty); a work building with nobody on it and no vacancy queued
+// (its worker levied, say) still has its places.
+function postsAt(clan: number, tx: number, ty: number): PostSlots | undefined {
+  const p = clanPosts(clan, { tx, ty }).get(`${tx},${ty}`);
+  if (p || !isWorkBuilding(tx, ty) || clanIdAt(tx, ty) !== clan) return p;
+  const kind = workPostKind(tx, ty);
+  const work = kind && workTypeOfPost(kind, tx, ty);
+  return kind && work ? { tx, ty, kind, work, open: 0, workers: [], cap: workPlacesAt(tx, ty) } : undefined;
 }
 function postRole(p: PostSlots): string {
   if (p.kind === "builder") return "Builder";
@@ -584,7 +625,7 @@ const dist2 = (c: Colonist, tx: number, ty: number) => {
 
 // BuildingInfo.posts for the building at (tx, ty) (an anchor), or undefined when it has no work posts.
 export function buildingPostsInfo(clan: number, tx: number, ty: number): BuildingPostsInfo | undefined {
-  const p = clanPosts(clan, { tx, ty }).get(`${tx},${ty}`);
+  const p = postsAt(clan, tx, ty);
   if (!p) return undefined;
   const t = p.work;
   // NPC stats: best suited first (loves it, skill level, stats; then XP and distance as before).
@@ -599,7 +640,8 @@ export function buildingPostsInfo(clan: number, tx: number, ty: number): Buildin
     work: t, role: postRole(p), open: p.open,
     workers: p.workers.map((w) => ({ id: w.id, name: w.person!.name, skill: workSkill(w.person!, t), pinned: !!w.person!.pinned })),
     candidates,
-    canAssign: p.open > 0 || p.workers.some((w) => w.person!.byPriority && !w.person!.pinned),
+    canAssign: p.open > 0 || hasRoom(p) || p.workers.some((w) => w.person!.byPriority && !w.person!.pinned),
+    ...(p.cap !== undefined ? { cap: p.cap } : {}),
   };
 }
 
@@ -613,21 +655,24 @@ export function assignWorkerTo(clan: number, id: string, tx: number, ty: number)
   const name = v.person.name;
   if (v.person.child) return `${name} is too young to work`;
   if (!isFreeVillager(v)) return `${name} is not a free villager (already working a post, training, levied or a soldier)`;
-  const p = clanPosts(clan, { tx, ty }).get(`${tx},${ty}`);
+  const p = postsAt(clan, tx, ty);
   if (!p) return "This building has no work posts";
   if (workPriority(v, p.work) === 0) return `${WORK_LABEL[p.work]} is off for ${name}`;
-  if (p.open === 0) {
+  // Several workers per work building: a place below its cap is taken at once; at the cap a priority-placed worker
+  // gives way.
+  if (p.open === 0 && !hasRoom(p)) {
     const bump = p.workers.find((w) => w.person!.byPriority && !w.person!.pinned);
-    if (!bump) return `No free slot at ${postName(p)}: every worker there is assigned by hand`;
+    if (!bump) return `No free place at ${postName(p)}: ${p.cap !== undefined ? `${p.workers.length}/${p.cap} workers, all` : "every worker there is"} assigned by hand`;
     // Village people: a job taken from someone makes rivals of the two.
     noteJobTaken(bump.id, v.id);
     // Rounds: someone with other stations only gives this one up.
     if (giveUpStation(bump, tx, ty)) respawnQueue.push({ tx, ty, kind: p.kind, ticksRemaining: 0, ...(clan ? { clan } : {}) });
     else leavePost(bump, `gives the post at ${postName(p)} to ${name}`);
   }
+  // The open vacancy if there is one (the bumped worker may have left one); else a place below the cap.
   const qi = respawnQueue.findIndex((q) => !q.hero && q.tx === tx && q.ty === ty && q.kind === p.kind);
-  if (qi < 0) return `No free slot at ${postName(p)}`;
-  respawnQueue.splice(qi, 1);
+  if (qi >= 0) respawnQueue.splice(qi, 1);
+  else if (p.cap === undefined) return `No free slot at ${postName(p)}`;
   stopVillagerJob(v);
   decideWait.delete(v.id);
   heldOff.delete(v.id);
@@ -656,11 +701,12 @@ export function workPostsFor(clan: number, id: string): WorkPostOption[] {
   if (!v || (v.clan ?? 0) !== clan || !v.person || !isFreeVillager(v)) return [];
   const out: (WorkPostOption & { love: number; suit: number })[] = [];
   for (const p of clanPosts(clan).values()) {
-    const bump = p.open === 0 && p.workers.some((w) => w.person!.byPriority && !w.person!.pinned);
-    if ((p.open === 0 && !bump) || workPriority(v, p.work) === 0) continue;
+    const room = hasRoom(p);
+    const bump = p.open === 0 && !room && p.workers.some((w) => w.person!.byPriority && !w.person!.pinned);
+    if ((p.open === 0 && !room && !bump) || workPriority(v, p.work) === 0) continue;
     const fit = jobFit(v, jobOfPost(p.kind, p.tx, p.ty));
     out.push({
-      tx: p.tx, ty: p.ty, name: `${postRole(p)} at ${postName(p)}`, work: p.work, open: p.open, bump,
+      tx: p.tx, ty: p.ty, name: `${postRole(p)} at ${postName(p)}`, work: p.work, open: room ? p.cap! - p.workers.length : p.open, bump,
       dist: Math.round(Math.sqrt(dist2(v, p.tx, p.ty))), skill: workSkill(v.person, p.work), ...(fit.text ? { fit: fit.text } : {}),
       love: fit.love, suit: fit.suit,
     });

@@ -4,6 +4,17 @@ Start the game with `scripts/live.sh` (frozen copy that keeps running while code
 code) or `npm run dev`. Open http://localhost:5173. Detailed step-by-step checklists live at the end of each
 "landed" section in `ROADMAP.md`; this is the short version, in the order I would try them.
 
+## Several workers per building (2026-12-11, branch multi-worker-2026-12, not in the live game until you approve an update)
+- Build a second Lumber Camp while a villager is free: a new person takes it (nobody adds it to a round). With nobody
+  free, an existing woodcutter adds it to their round as before.
+- Click a work building: "Workers 1/4" (level 1; 6 at level 2, 8 at level 3). "Add worker" lists free villagers, best
+  suited first; "Best suited" adds the top one. Fill it to 4/4: no more fit until you upgrade.
+- Remove a worker you added, or let one die: nobody replaces them. Remove the last one: the building waits for a
+  worker and the village sends one as before.
+- Upgrade a Hunter's Hut or a Mine: nobody new arrives; the panel says every worker is 15% faster (30% at level 3).
+- A Barn still takes one farmer by itself; add more by hand. Old saves: barns, mines and huts keep the workers they had.
+- Demolish a building with three workers: all three go back to the village.
+
 ## Crafting window, militia gear and farm crews (2026-12-10, not in the live game until you approve an update)
 - Press Shift+C: one tab per crafter, unbuilt ones greyed. Pick Carpenter's Shop, search, click an item.
 - With a carpenter posted, set Make 2 of something: it jumps ahead of their own work. Reorder and cancel in Orders.

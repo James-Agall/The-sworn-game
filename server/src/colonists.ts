@@ -69,7 +69,7 @@ import { bestHallOf, infirmaryBedNear, isDuskNow, isUsableBed, roomHappinessBonu
 import { ROOM_HALL_GATHER_CHANCE, ROOM_HALL_GATHER_RANGE_TILES, ROOM_INFIRMARY_SEEK_HP_FRAC, ROOM_INFIRMARY_SEEK_RANGE_TILES } from "@colony/shared/rooms";
 import { cancelZoneJob, hasZoneJob, homeAreaTileNear, updateZoneWorker } from "./zones.js";
 import { chooseWorkerFor, releaseVillagerForPost, skillSpeed, startPriorityShift, updateVillagerWork, workPriority } from "./work.js";
-import { dropRound, stationRemoved, tryJoinRound } from "./rounds.js";
+import { coveredBy, dropRound, roundsOn, stationRemoved, tryJoinRound, wantsVacancy } from "./rounds.js";
 import { orchardFruitsNow, winterNow } from "./calendar.js";
 import { tavernCheerHappiness } from "./herolife.js";
 import { WINTER_COLD_HAPPINESS } from "@colony/shared/calendar";
@@ -344,13 +344,15 @@ export function staffPost(tx: number, ty: number, kind: ColonistKind, castleLeve
   // Creative mode fills every other post for free, but soldiers always come from training (a vacancy waits for "Train unit").
   if (state.legacyStaff || (state.creative && !isSoldierKind(kind)) || !isPersonKind(kind) || kind === "villager") return spawnColonistForPost(tx, ty, kind, castleLevel);
   const clan = clanIdAt(tx, ty);
-  // Rounds: a worker of the same field with room takes the station on before anyone new is taken on.
-  const covering = tryJoinRound(tx, ty, kind);
-  if (covering) return covering;
+  const already = roundsOn() ? coveredBy(tx, ty) : undefined;
+  if (already) return already;
   // Phase 3: a soldier post is never staffed for free; it waits for "Train unit" (people.ts).
   // Modular building phase 4: the free villager with the best priority (then skill, then distance) for its work type.
   const v = isSoldierKind(kind) ? undefined : chooseWorkerFor(clan, tx, ty, kind);
   if (!v) {
+    // Rounds: with nobody free, a worker of the same field with room takes the station on.
+    const covering = tryJoinRound(tx, ty, kind);
+    if (covering) return covering;
     respawnQueue.push({ tx, ty, kind, ticksRemaining: 0, ...(clan ? { clan } : {}) });
     return null;
   }
@@ -752,9 +754,11 @@ export function queueRespawn(c: Colonist) {
   // Phase 4: a levied civilian killed in the fight leaves its old job open (none if it was a free villager).
   if (c.callUp) {
     dropRound(c, c.callUp);
-    if (c.callUp.kind !== "villager") respawnQueue.push({ tx: c.callUp.postX, ty: c.callUp.postY, kind: c.callUp.kind, ticksRemaining: 0, ...(c.clan ? { clan: c.clan } : {}) });
+    if (c.callUp.kind !== "villager" && wantsVacancy(c.callUp.postX, c.callUp.postY, c.id)) respawnQueue.push({ tx: c.callUp.postX, ty: c.callUp.postY, kind: c.callUp.kind, ticksRemaining: 0, ...(c.clan ? { clan: c.clan } : {}) });
     return;
   }
+  // Several workers per work building: a place the player added is not refilled by itself (wantsVacancy).
+  if (c.kind !== "hero" && !wantsVacancy(c.postX, c.postY, c.id)) return;
   // ticksRemaining is unused since dawn/dusk respawn windows (kept so old and new saves share a shape).
   respawnQueue.push({
     tx: c.postX, ty: c.postY, kind: c.kind, ticksRemaining: 0, ...(c.clan ? { clan: c.clan } : {}),
@@ -920,7 +924,8 @@ export function processRespawnQueue() {
     }
     // Village life: a vacancy is filled by a free villager of its clan (checked once a second), never respawned.
     if (state.cycleTick % VACANCY_FILL_INTERVAL_TICKS !== 0) continue;
-    if (tryJoinRound(req.tx, req.ty, req.kind)) {
+    // Rounds: a station someone already covers needs nobody new.
+    if (roundsOn() && coveredBy(req.tx, req.ty)) {
       respawnQueue.splice(i, 1);
       continue;
     }
@@ -929,6 +934,11 @@ export function processRespawnQueue() {
     if (!free && isSoldierKind(req.kind)) continue;
     // Modular building phase 4: by work priority (chooseWorkerFor), not just the nearest free villager.
     const villager = free ? undefined : chooseWorkerFor(req.clan ?? clanIdAt(req.tx, req.ty), req.tx, req.ty, req.kind);
+    // Rounds: a free villager first; with nobody free, a worker of the same field with room takes the station on.
+    if (!free && !villager && tryJoinRound(req.tx, req.ty, req.kind)) {
+      respawnQueue.splice(i, 1);
+      continue;
+    }
     if (free || villager) {
       const castleLevel =
         req.kind === "knight"
