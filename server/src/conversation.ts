@@ -291,11 +291,12 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
     if (v?.rivals?.some((x) => x.name === name)) return done(opinion <= COLD ? `${name}? Ask someone else.` : `${name} and I do not get on.`);
     // "Is he a hard worker?": nothing on record, so free talk about them with the model on.
     if (!named && !how && !aside) { move = "other"; return done(`${name}? I could not say, I hardly know them.`); }
-    return done(`${name}? ${["We nod in passing; I hardly know them.", "Only to say good day to.", "Not well. Our paths seldom cross."][th.turns % 3]}` + how + aside);
+    return done(`${name}? ${["We nod in passing; I hardly know them.", "Only to say good day to.", "Not closely. Our paths seldom cross."][th.turns % 3]}` + how + aside);
     }
   }
   if (move === "job" && c.person?.child) return done("I am too young for proper work. I help where I am let.");
-  if (move === "job") return done(`${WORK[c.kind] ?? "I do what needs doing"}. ${v?.trait === "greedy" ? "It would pay better if I had my way." : "It keeps me fed."}`);
+  // Asked again in the same talk: said as said before, not as news.
+  if (move === "job") return done(`${th.asked.slice(0, -1).includes("job") ? "As I said, I" : "I"}${(WORK[c.kind] ?? "I do what needs doing").slice(1)}. ${v?.trait === "greedy" ? "It would pay better if I had my way." : "It keeps me fed."}`);
   if (move === "taste") {
     const s = said.toLowerCase();
     if (/afraid|fear/.test(s)) return done(opinion <= COLD ? "Nothing I will share with you." : `If you want the truth, I fear ${persona.fear}.`);

@@ -87,6 +87,14 @@ assert.equal(speakFault("You mean it? Then I will hold you to it.", askWord), nu
 assert.equal(speakFault("Dangerous? I've seen worse, and I've seen enough to know.", { ...free, heroSaid: "Is it dangerous?" }), null);
 assert.equal(speakFault("It's hard, but I do what I have to.", { ...free, heroSaid: "Is it hard?" }), null);
 assert.equal(speakFault("I've seen bandits by the fence.", { ...free, heroSaid: "Is it dangerous?" }), "event");
+// Their own name is not the hero's; their own work is a fact; a parent who lives here is not a made-up past.
+assert.equal(speakFault("Good day to you, Edda.", { ...free, heroSaid: "Morning." }), "name");
+assert.ok(i.facts.includes("You work as farmer at the barn."), i.facts.join("|"));
+{ const tom = village.get("Tom")!, q = "Does your mother work you hard?", ti = speakInput(tom, hero, q, converse(tom, hero, q));
+  assert.deepEqual(selfFacts("My mother works me hard, but she's a baker, not a taskmaster.", ti), []); }
+resetThreads();
+assert.match(converse(edda, hero, "What do you do?").line, /^I work the fields/);
+assert.match(converse(edda, hero, "Tell me about your work.").line, /^As I said, I work the fields/);
 // "Close by" for "very close"; a four-sentence line may be said in four sentences.
 assert.equal(speakFault("It's north-west, close by. Marked in your journal.", { ...i, substance: "It is to the north-west, very close. It is marked in your journal.", heroSaid: "Where is it?" }), null);
 assert.equal(speakFault("You mean it. Then I will hold you to it.", askWord), "question");

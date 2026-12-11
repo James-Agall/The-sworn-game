@@ -72,6 +72,8 @@ export function speakInput(c: Colonist, p: Player, heroSaid: string, r: Reply): 
   if (v?.rivals?.length) facts.push("You do not get on with: " + v.rivals.map((x) => x.name).join(", ") + ".");
   if (v?.mourning) facts.push("You are in mourning for someone who died recently.");
   if (c.person?.child) facts.push("You are a child, too young to work.");
+  // Their own work, always: asked "How's the baking?", a baker does not say she has never baked.
+  else { const at = BUILDING_NAMES[state.tiles[c.postY * state.WORLD_TILES_X + c.postX] as TileType]; facts.push(`You work as ${c.kind}${at ? ` at the ${at.toLowerCase()}` : ""}.`); }
   // What this villager made up about themselves before, kept for good (OLLAMA-VOICE-2026-12-08.md, "remembered").
   // Only when the talk is about them or touches it: given every turn, the model brings its mother's bread into an apology.
   const said = memoryOf(c)?.selfClaims ?? [], heard = new Set(words(heroSaid).filter((w) => w.length >= 4));
@@ -147,7 +149,9 @@ export function selfFacts(out: string, i: SpeakInput): string[] {
   const parts = sentencesOf(out).map((t, n, all) => (n && /^(?:They|He|She)\b/.test(t) && topicOf(all[n - 1]) && !topicOf(t) ? `${all[n - 1]} ${t}` : !n && kin && pro.test(t) ? t.replace(pro, `My ${kin}`) : t));
   // Not words to the hero ("You're welcome, but... my name is Oswin, and I've never met my father"), and a sentence
   // kept with the next one is not kept twice.
-  return parts.filter((t, n) => firstPerson(t) && topicOf(t) && !/\byou(?:r|['’]re)?\b|\bmy name\b/i.test(t) && !parts.slice(n + 1).some((x) => x.startsWith(t + " "))
+  // A parent who lives in the village is the game's, not a made-up past: "My mother works me hard" is not kept.
+  const parentHere = /is your parent/.test(i.family);
+  return parts.filter((t, n) => firstPerson(t) && topicOf(t) && !(parentHere && /\b(?:mother|father|mum|mam|dad|parents?)\b/i.test(t)) && !/\byou(?:r|['’]re)?\b|\bmy name\b/i.test(t) && !parts.slice(n + 1).some((x) => x.startsWith(t + " "))
     && words(t).some((w) => w.length >= 4 && !known.has(w) && !TOPIC_WORDS.has(w)) && t.length <= 100)
     .map((t) => t.replace(/^(?:well|oh|ah|aye|yes|hm+),?\s+/i, "").replace(/^./, (x) => x.toUpperCase())).slice(0, 2);
 }
@@ -165,7 +169,7 @@ const SAW = /\bI(?:['’]ve| have)?\s+(?:\w+\s+)?(?:saw|seen|witnessed)\b|\bmy o
 const OTHERS_SAW = /\b(?!(?:I|we|you|have|has|had|also|just|once|ever|never|both)\b)[A-Za-z]+(?:\s+(?:had|has|have))?\s+(?:saw|seen|witnessed|spotted)\b/;
 const PLACE = /\b(?:north|south|east|west|north-east|north-west|south-east|south-west)\b/gi;
 const NEG = /\b(?:not|no|never|nothing|none|nobody|nor|cannot)\b|n['’]t\b/i;
-const SAYING = /\b(?:I['’]ve |I have )?seen (?:enough|worse|it all|better days|a lot|plenty|much|more than (?:enough|that|you|most)|many a \w+)\b/gi;
+const SAYING = /\b(?:I['’]ve |I have )?seen (?:enough|worse|it all|better days|a lot|plenty|much|more than (?:enough|that|you|most)|many a \w+|(?:it|that|this) happen\w* before|what happens)\b/gi;
 const GREETED = /^(?:hi|hello|hey|greetings|good (?:morning|day|evening|afternoon)|morning|evening|well met)\b/i;
 const sentences = (s: string) => (s.match(/[.!?]+(?=\s|$)/g) ?? []).length;
 // Death, harm, crime, sickness and loss: said of a named person only when a fact or the line says it of them.
@@ -188,6 +192,8 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   if (words(i.speech).filter((w) => !said.has(w) && words(out).includes(w)).length >= 2) return "style";
   if (!guardSpeech(out, [known, ...(i.people ?? []).map((x) => x.name)].join(" "), { maxWords: 70, maxChars: 420, maxSentences: 5 }) || sentences(out) > Math.max(3, sentences(i.substance ?? ""))) return "guard";
   if (missing(out, EXAMPLE_NAMES, evidence)) return "guard";
+  // Calling the hero by their own name ("Good day to you, Tom.").
+  if (new RegExp(`(?:^|[,—–-]\\s*)${i.name}[.!?]*$|^${i.name},`).test(out.trim())) return "name";
   // The whole reply counts, questions too ("Have you seen my son?"); only denials ("no children") claim nothing.
   // "I've seen worse", "I've seen enough to know": sayings, not sightings.
   const claimed = unclaimed(out).replace(SAYING, "");
@@ -253,7 +259,7 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   // "Is she kind?" three questions into talk of Mabel still asks about Mabel.
   const asked = [i.heroSaid, i.substance ?? "", ...i.talk.slice(/\b(?:he|she|him|her)\b/i.test(i.heroSaid) ? -3 : -1).map((x) => x.hero)].join(" "), before = i.talk.slice(-4).map((x) => x.you).join(" ");
   // "Is it dangerous?" goes back to the news; "Do you like it?" about their work does not.
-  const backTo = /\b(?:there|danger\w*|safe\w*|news|scared|afraid|fear\w*|worr\w*|bandits?|camp|wol(?:f|ves)|raid\w*|threat\w*)\b/i.test(i.heroSaid);
+  const backTo = !!i.substance || /\b(?:there|matter\w*|danger\w*|safe\w*|news|scared|afraid|fear\w*|worr\w*|bandits?|camp|wol(?:f|ves)|raid\w*|threat\w*)\b/i.test(i.heroSaid);
   const harp = [...namedIn(out, i.people ?? []).map((p) => p.name), ...(backTo ? [] : [...(out.match(DANGER) ?? []), ...namesIn(out).filter((n) => !(i.people ?? []).some((p) => p.name === n))])].find((w) => has(before, w) && !has(asked, w) && !has(i.family, w));
   if (harp) return "harp";
   const s = i.substance;
@@ -291,6 +297,7 @@ export const SPEAK_OPTIONS = { timeoutMs: 12000, numPredict: 120, temperature: 0
 
 const RETRY: Record<string, string> = {
   repeat: "You said that already. Say it differently, or move the talk on. Same facts only.",
+  name: "You are the one speaking: do not call the hero by your own name. Same facts only.",
   harp: "You already spoke of that. Leave it out now and answer only what the hero just said. Same facts only.",
   tone: "That was unfriendly. Follow the Tone line and answer the hero kindly. Same facts only.",
   filler: "Do not offer to tell more or say you were waiting. Just answer. Same facts only.",
