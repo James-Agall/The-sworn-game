@@ -6,7 +6,7 @@
 // browser or screen caps the rate (see the blank-page figure), read busyMsPerFrame: main-thread time used per frame.
 import WebSocket from "ws";
 import { spawn, spawnSync } from "node:child_process";
-import { createReadStream, existsSync, mkdtempSync, statSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -20,7 +20,10 @@ if ([SERVER_PORT, PAGE_PORT, DEBUG_PORT].some((p) => [8080, 5173, 5175].includes
 const CHROME = process.env.CHROME ?? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 const modules = [path.join(ROOT, "node_modules"), path.join(HERE, "node_modules")].find((p) => existsSync(path.join(p, "vite")));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const temp = (name) => mkdtempSync(path.join(tmpdir(), name));
+// The client build, saves and browser profile are removed on exit; screenshots are kept.
+const made = [];
+const temp = (name) => { const dir = mkdtempSync(path.join(tmpdir(), name)); if (!name.includes("shot")) made.push(dir); return dir; };
+process.on("exit", () => { for (const dir of made) try { rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); } catch {} });
 
 const dist = temp("perf-dist-");
 const build = spawnSync(process.execPath, [path.join(modules, "vite/bin/vite.js"), "build", "--outDir", dist, "--emptyOutDir"], { cwd: path.join(ROOT, "client"), encoding: "utf8" });

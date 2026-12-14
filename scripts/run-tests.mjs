@@ -14,7 +14,7 @@
 // Cleanup after each file: the test's and the server's process groups are killed, then anything still listening
 // on the block's ports (servers a test spawned detached) is killed by PID. Logs: <tmp>/colony-test-logs/<name>.log.
 import { spawn, execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, createWriteStream } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, createWriteStream } from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -262,6 +262,18 @@ async function bootServer(port, env, log) {
 }
 
 mkdirSync(LOG_DIR, { recursive: true });
+// Tests and their servers make temp folders (saves, builds, browser profiles) and do not all remove them: each test
+// file gets a private temp folder as its TEMP / TMPDIR, deleted after it. Logs stay in LOG_DIR.
+const RM = { recursive: true, force: true, maxRetries: 5, retryDelay: 300 };
+const remove = (dir) => { try { rmSync(dir, RM); } catch (e) { console.log(`    could not remove ${dir}: ${e.code ?? e.message}`); } };
+// A run that was killed outright could not tidy up: drop run folders left more than a day ago.
+for (const f of readdirSync(os.tmpdir())) {
+  if (!f.startsWith("colony-run-")) continue;
+  const dir = path.join(os.tmpdir(), f);
+  try { if (Date.now() - statSync(dir).mtimeMs > 24 * 3600 * 1000) remove(dir); } catch {}
+}
+const RUN_TMP = mkdtempSync(path.join(os.tmpdir(), "colony-run-"));
+process.on("exit", () => remove(RUN_TMP));
 const results = [];
 const tAll = Date.now();
 console.log(`Running ${selected.length} test file(s); logs in ${LOG_DIR}`);
@@ -277,19 +289,21 @@ for (const t of selected) {
   const selfServer = isTs || (/\bspawn(?:Sync)?\(/.test(src) && !helperOnly);
   const isServerTest = t.dir === SERVER_DIR;
   const timeoutS = timeoutOverride ?? TIMEOUT_S[t.name] ?? DEFAULT_TIMEOUT_S;
-  const saveDir = mkdtempSync(path.join(os.tmpdir(), "colony-test-save-"));
+  const tmp = mkdtempSync(path.join(RUN_TMP, "t-"));
+  const tmpEnv = { TEMP: tmp, TMP: tmp, TMPDIR: tmp };
+  const saveDir = mkdtempSync(path.join(tmp, "save-"));
   const t0 = Date.now();
   let server = null;
   let status = "FAIL";
   let note = "";
   let tail = [];
   try {
-    const env = { ...process.env, COLONY_SAVE_DIR:saveDir, PORT: String(base), PORT_A: String(base), PORT_B: String(base + 1), PORT_C: String(base + 2) };
+    const env = { ...process.env, ...tmpEnv, COLONY_SAVE_DIR:saveDir, PORT: String(base), PORT_A: String(base), PORT_B: String(base + 1), PORT_C: String(base + 2) };
     // Self-booting tests that spread process.env into their server get SERVER_ENV that way (e.g. LEGACY).
     if (isServerTest) Object.assign(env, serverEnvFor(t.name));
     else if (!STATS_SUITES.has(t.name)) Object.assign(env, FLAT_STATS);
     if (isServerTest && !selfServer) {
-      server = await bootServer(base, { COLONY_SAVE_DIR: saveDir, ...serverEnvFor(t.name) }, log);
+      server = await bootServer(base, { ...tmpEnv, COLONY_SAVE_DIR: saveDir, ...serverEnvFor(t.name) }, log);
     }
     const proc = spawn(process.execPath, isTs ? ["--import", "tsx", t.file] : [t.file], { windowsHide: true, cwd: t.dir, env, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" });
     started.add(proc);
@@ -319,7 +333,7 @@ for (const t of selected) {
     if (server) { killGroup(server); started.delete(server); }
     await sweepBlock(base);
     log.end();
-    rmSync(saveDir, { recursive: true, force: true });
+    remove(tmp);
   }
   const secs = ((Date.now() - t0) / 1000).toFixed(0);
   results.push({ label: t.label, status, note, secs });
