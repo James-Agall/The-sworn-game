@@ -138,7 +138,9 @@ body.interior-mode #colony-header {display:none;}
 
 @media(min-width:1201px) {body.stockpile-open #hero-hotbar {left:calc(50% + 140px)!important;}}
 #player-bar {top:calc(max(var(--toolbar-bottom,100px),var(--colony-header-bottom,100px)) + 8px)!important;}
-#event-feed {top:calc(max(var(--toolbar-bottom,100px),var(--colony-header-bottom,100px)) + 48px)!important;}
+#raid-banners {position:fixed;top:calc(max(var(--toolbar-bottom,100px),var(--colony-header-bottom,100px)) + 48px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;width:max-content;max-width:calc(100vw - 16px);z-index:20;pointer-events:none;}
+body:has(#boss-bar:not([hidden])) #raid-banners {top:calc(max(var(--toolbar-bottom,100px),var(--colony-header-bottom,100px)) + 120px);}
+#event-feed {top:calc(max(var(--toolbar-bottom,100px),var(--colony-header-bottom,100px)) + 52px + var(--raid-banners-height,0px))!important;}
 
 #progression-book :is(.craft-name,.pt-name) {color:#392b1d;}
 #progression-book :is(.craft-station,.pt-step small,.pt-legend,.pt-arrow) {color:#685332;}

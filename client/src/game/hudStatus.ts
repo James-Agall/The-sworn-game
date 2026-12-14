@@ -127,16 +127,21 @@ export function createHudStatus(game: HudStatusContext) {
   // Dusk raid forecast: one HUD line under the clock, and a toast the first time a given raid is announced.
   const raidForecastEl = document.createElement("div");
   raidForecastEl.id = "raid-forecast";
-  raidForecastEl.style.cssText = "position:fixed;top:44px;left:50%;transform:translateX(-50%);padding:2px 10px;background:rgba(40,12,12,.8);color:#f3c9a8;border:1px solid #7a2a22;border-radius:4px;font:12px sans-serif;z-index:20;pointer-events:none";
+  raidForecastEl.style.cssText = "padding:2px 10px;background:rgba(40,12,12,.8);color:#f3c9a8;border:1px solid #7a2a22;border-radius:4px;font:12px sans-serif";
   raidForecastEl.hidden = true;
-  document.body.appendChild(raidForecastEl);
+  // Both raid banners share one stack under the top HUD (placed in menuSkin.css); its height pushes the toasts down.
+  const raidBanners = document.createElement("div");
+  raidBanners.id = "raid-banners";
+  raidBanners.appendChild(raidForecastEl);
+  document.body.appendChild(raidBanners);
+  new ResizeObserver(() => document.documentElement.style.setProperty("--raid-banners-height", `${raidBanners.offsetHeight}px`)).observe(raidBanners);
   // Raid warning (shared/src/raidWarning.ts): a small dismissible banner under the forecast line with direction,
   // distance and ETA (refreshed by the server every few seconds), a toast when the raid is over, and a pulsing red
   // marker on the minimap at the raiders' position. Dismissing hides the banner for that raid only.
   const raidWarningDismissed = new Set<string>();
   const raidWarnEl = document.createElement("div");
   raidWarnEl.id = "raid-warning";
-  raidWarnEl.style.cssText = "position:fixed;top:66px;left:50%;transform:translateX(-50%);padding:3px 6px 3px 10px;background:rgba(60,14,10,.88);color:#ffd9c2;border:1px solid #b33a2a;border-radius:4px;font:12px sans-serif;z-index:20;display:flex;gap:8px;align-items:center";
+  raidWarnEl.style.cssText = "pointer-events:auto;padding:3px 6px 3px 10px;background:rgba(60,14,10,.88);color:#ffd9c2;border:1px solid #b33a2a;border-radius:4px;font:12px sans-serif;display:flex;gap:8px;align-items:center";
   raidWarnEl.hidden = true;
   const raidWarnText = document.createElement("span");
   const raidWarnClose = document.createElement("button");
@@ -148,7 +153,7 @@ export function createHudStatus(game: HudStatusContext) {
     refreshRaidWarning();
   });
   raidWarnEl.append(raidWarnText, raidWarnClose);
-  document.body.appendChild(raidWarnEl);
+  raidBanners.appendChild(raidWarnEl);
   function refreshRaidWarning() {
     let shown: RaidWarning | null = null;
     for (const w of raidWarningsLive.values()) if (!raidWarningDismissed.has(w.id) && (!shown || w.etaTicks < shown.etaTicks)) shown = w;
@@ -175,7 +180,7 @@ export function createHudStatus(game: HudStatusContext) {
   let shownRaidForecast = "";
   function refreshRaidForecast(f: RaidForecast | undefined,moon?:string) {
     const text = f ? raidForecastText(f) : moon ? "Blood Night · "+moon : "";
-    raidForecastEl.style.backgroundColor=moon?"#452024":"";
+    raidForecastEl.style.backgroundColor=moon?"#452024":"rgba(40,12,12,.88)";
     if (text === shownRaidForecast) return;
     if (text && !shownRaidForecast) game.pushEventToast("raid", text);
     shownRaidForecast = text;
