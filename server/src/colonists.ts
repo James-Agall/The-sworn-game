@@ -1099,30 +1099,40 @@ export function applyMoraleCheck() {
   }
 }
 
+const RESOURCE_RING_TILES = 16;
 export function planRouteToNearestResource(
   c: Colonist,
   resourceTile: TileType
 ): { path: TileCoord[]; resX: number; resY: number } | null {
-  const spots: TileCoord[] = [];
-  for (const i of byColumn(tileIndicesOf(resourceTile))) {
-    const tx = i % state.WORLD_TILES_X;
-    const ty = Math.floor(i / state.WORLD_TILES_X);
-    if (!reservedResourceTiles.has(resourceKey(tx, ty))) spots.push({ x: tx, y: ty });
-  }
-  spots.sort((a, b) => {
-    const da = (a.x - c.x / TILE_SIZE) ** 2 + (a.y - c.y / TILE_SIZE) ** 2;
-    const db = (b.x - c.x / TILE_SIZE) ** 2 + (b.y - c.y / TILE_SIZE) ** 2;
-    return da - db;
-  });
-
+  // Nearest first (ties: column, then row), ring by ring: a big map has tens of thousands of trees and the first few
+  // are nearly always enough, so the whole list is only sorted when nothing nearer can be reached.
+  const W = state.WORLD_TILES_X;
+  const px = c.x / TILE_SIZE;
+  const py = c.y / TILE_SIZE;
+  const indices = tileIndicesOf(resourceTile);
   const start = tileOfPixel(c.x, c.y);
-  for (const spot of spots) {
-    const approach = findAdjacentWalkable(spot.x, spot.y);
-    if (!approach) continue;
-    const path = findPath(start, approach);
-    if (path) return { path, resX: spot.x, resY: spot.y };
+  let beyond = -1;
+  for (let radius = RESOURCE_RING_TILES; ; radius *= 4) {
+    const last = radius > W + state.WORLD_TILES_Y;
+    const within = last ? Infinity : radius * radius;
+    const ring: { x: number; y: number; d: number }[] = [];
+    for (const i of indices) {
+      const x = i % W;
+      const y = (i - x) / W;
+      const d = (x - px) ** 2 + (y - py) ** 2;
+      if (d > beyond && d <= within) ring.push({ x, y, d });
+    }
+    ring.sort((a, b) => a.d - b.d || a.x - b.x || a.y - b.y);
+    for (const spot of ring) {
+      if (reservedResourceTiles.has(resourceKey(spot.x, spot.y))) continue;
+      const approach = findAdjacentWalkable(spot.x, spot.y);
+      if (!approach) continue;
+      const path = findPath(start, approach);
+      if (path) return { path, resX: spot.x, resY: spot.y };
+    }
+    if (last) return null;
+    beyond = within;
   }
-  return null;
 }
 
 export function updateStationaryMiner(c: Colonist, dt: number) {

@@ -711,6 +711,8 @@ export function evaluateGateOverrun(index: number, g: GateState) {
       if (isGuardOrMilitiaKind(col.kind) && Math.hypot(col.x - c.x, col.y - c.y) <= range) attackers += Math.max(0, col.hp);
     }
     for (const p of players.values()) if (!p.dead && Math.hypot(p.x - c.x, p.y - c.y) <= range) attackers += Math.max(0, p.hp);
+    // Nobody at the gate (nearly every gate in the world): no need to count its defenders.
+    if (attackers === 0) { g.overrun = false; return; }
     for (const m of mobs.values()) {
       if (siteNumber(m.siteId) === owner && Math.hypot(m.x - c.x, m.y - c.y) <= range) defenders += Math.max(0, m.hp);
     }
@@ -723,6 +725,7 @@ export function evaluateGateOverrun(index: number, g: GateState) {
     if (m.passive || isDormantGuardian(m) || (m.isDeserter && !m.deserterActive)) continue;
     if (Math.hypot(m.x - c.x, m.y - c.y) <= range) hostile += Math.max(0, m.hp);
   }
+  if (hostile === 0) { g.overrun = false; return; }
   let defence = 0;
   for (const col of colonists.values()) {
     if (isGuardOrMilitiaKind(col.kind) && Math.hypot(col.x - c.x, col.y - c.y) <= range) defence += Math.max(0, col.hp);

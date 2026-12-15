@@ -1468,7 +1468,8 @@ export type ClientMessage =
   | { type: "storeAct"; store: string; act: "open" | "close" | "buy" | "sell" | "offer" | "haggle" | "config"; key?: string; qty?: number; forSale?: boolean; price?: StorePriceSetting; reserve?: number }
   | {type:"partyCommand";id:string;command:PartyCommand}
   | { type: "join"; name?: string }
-  | { type: "input"; dx: number; dy: number }
+  // seq: the client's input counter, echoed back as PlayerSnapshot.seq (client-side prediction).
+  | { type: "input"; dx: number; dy: number; seq?: number }
   | { type: "setTile"; tileX: number; tileY: number; tile: TileType }
   // Modular building phase 1: blueprints for a structure piece (shared/src/structures.ts STRUCTURE_TILES, or
   // Empty to cancel blueprints) on many tiles at once, flattened [x, y, ...] (a painted wall line, a room
@@ -1723,6 +1724,9 @@ export type ServerMessage =
     }
   | {
       type: "snapshot";
+      // The server's network tick (one per 1000 / TICK_RATE ms of wall time, counted even when no snapshot is sent in
+      // slow motion): the client's interpolation buffer orders and times snapshots by it, not by arrival.
+      tick?: number;
       players: PlayerSnapshot[];
       colonists: ColonistSnapshot[];
       mobs: MobSnapshot[];
@@ -1903,6 +1907,12 @@ export type ServerMessage =
   | { type: "workPosts"; id: string; posts: WorkPostOption[] };
 
 export interface PlayerSnapshot {
+  // Client-side prediction (the receiving player's own entry only): the last input `seq` the server has applied, and
+  // the walking speed it used (px / s, every multiplier included; 0 when it did not move).
+  seq?: number;
+  // Ms from receiving input `seq` to the moment this tick was due (negative: it came in between that and a late tick).
+  sa?: number;
+  spd?: number;
   combat?: CombatLive;
   // Combat stamina; omitted when full and rested. `exhausted`: no heavy / sidestep / spells; `wounded`: battle-worn after a death (smaller pool).
   stamina?: { cur: number; max: number; exhausted?: boolean; wounded?: boolean };

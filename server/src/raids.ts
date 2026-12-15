@@ -731,6 +731,16 @@ export function openRaidWarning(raidId: string, clan: number) {
   updateRaidWarnings();
 }
 
+// Whether raidWarningFor would find anyone, without working out their route.
+function raidHasLiveGroup(raidId: string): boolean {
+  for (const g of raidGroups.values()) if (g.raidId === raidId && g.engagedTick === undefined && raidGroupMembers(g).length > 0) return true;
+  for (const g of sideRaids.values()) {
+    if (g.raidId !== raidId) continue;
+    for (const m of mobs.values()) if (m.regimentId === g.id && m.groupId === null) return true;
+  }
+  return false;
+}
+
 // The warning for one raid read off its live groups, or null when none of it is left to warn about.
 export function raidWarningFor(raidId: string, clan: number): RaidWarning | null {
   const live: RaidGroup[] = [];
@@ -777,8 +787,10 @@ export function raidWarningFor(raidId: string, clan: number): RaidWarning | null
 
 export function updateRaidWarnings() {
   for (const [raidId, rec] of Array.from(raidWarnings)) {
-    const w = raidWarningFor(raidId, rec.clan);
     const expired = state.cycleTick - rec.startTick > RAID_WARNING_MAX_TICKS;
+    // The route home is searched only when a warning is due, not every tick.
+    if (!expired && state.cycleTick - rec.lastSent < RAID_WARNING_REFRESH_TICKS && raidHasLiveGroup(raidId)) continue;
+    const w = raidWarningFor(raidId, rec.clan);
     if (!w || expired) {
       const reason: RaidWarningClearReason = expired && w ? "expired" : rec.contact ? "contact" : "defeated";
       raidWarnings.delete(raidId);

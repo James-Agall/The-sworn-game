@@ -298,6 +298,10 @@ function handleMessage(player: Player, message: ClientMessage) {
     const dx = clamp(message.dx, -1, 1);
     const dy = clamp(message.dy, -1, 1);
     player.input = { dx, dy };
+    if (typeof message.seq === "number" && Number.isFinite(message.seq)) {
+      player.inputSeq = message.seq;
+      player.inputRecvAt = performance.now();
+    }
   } else if (message.type === "setTile") {
     handleSetTile(player, message.tileX, message.tileY, message.tile);
   } else if (message.type === "placeStructure") {
@@ -564,7 +568,37 @@ function minimapDotsFor(player: Player, inSnapshot: ((x: number, y: number) => b
 
 startLlm();
 
-setInterval(() => {
+// One tick per 1000 / TICK_RATE ms of real time. setInterval cannot do that on Windows: it rounds 50 ms up to the 15.6 ms
+// system timer (62.5 ms, 16 ticks a second), so the loop works out how many ticks are due and catches up a late one.
+// netTick numbers them on the wall clock, so the client can place each snapshot on a timeline (interpolation buffer)
+// however late it arrived.
+const NET_TICK_MS = 1000 / TICK_RATE;
+// Further behind than this (a world load, a suspended laptop): the missed ticks are skipped, not run in a burst.
+const MAX_CATCH_UP_TICKS = 4;
+const netTickT0 = performance.now();
+let netTick = 0;
+function tickLoop() {
+  const due = Math.floor((performance.now() - netTickT0) / NET_TICK_MS);
+  if (due > netTick) {
+    netTick = due - netTick > MAX_CATCH_UP_TICKS ? due : netTick + 1;
+    try {
+      serverTick();
+    } finally {
+      scheduleTick();
+    }
+    return;
+  }
+  scheduleTick();
+}
+function scheduleTick() {
+  const wait = netTickT0 + (netTick + 1) * NET_TICK_MS - performance.now();
+  // Already due: after the waiting messages, not before them.
+  if (wait <= 0) setImmediate(tickLoop);
+  else setTimeout(tickLoop, Math.ceil(wait));
+}
+scheduleTick();
+
+function serverTick() {
   // Loading screen: no ticks while a world is being made or loaded; then the messages that waited.
   if (worldBusy()) return;
   if (deferred.length) drainDeferred();
@@ -618,6 +652,9 @@ setInterval(() => {
     ...(p.dead && p.heirPending ? { heirs: heirChoicesFor(p) } : {}),
     ...(p.interior ? { inside: playerInside(p) } : {}),
     ...(isMounted(p) ? { mounted: true } : {}),
+    ...(p.inputSeq !== undefined ? { seq: p.inputSeq, sa: Math.max(-150, Math.min(150, Math.round(netTickT0 + netTick * NET_TICK_MS - (p.inputRecvAt ?? 0)))) } : {}),
+    // Prediction speed only while walking in the open world (interior movement has its own rules).
+    ...(p.moveSpeed && !p.interior && !p.dead ? { spd: Math.round(p.moveSpeed * 10) / 10 } : {}),
     ...partySnapshot(p),
   }));
   // Battle engine phase 7 (snapshot LOD): with more than BIG_BATTLE_SNAPSHOT_UNITS soldiers / mobs on the map,
@@ -691,6 +728,7 @@ setInterval(() => {
     const raidForecast = raidForecastNow(state.clan.id);
     return {
       type: "snapshot",
+      tick: netTick,
       players: playersNow,
       colonists: colonistsNow,
       mobs: mobsNow,
@@ -871,4 +909,4 @@ setInterval(() => {
     tickDurationsMs.push(performance.now() - tickStart);
     if (tickDurationsMs.length > TICK_DURATION_SAMPLES) tickDurationsMs.shift();
   }
-}, 1000 / TICK_RATE);
+}

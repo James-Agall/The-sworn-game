@@ -4,9 +4,11 @@
 // wheel nudges the zoom inside [ADVENTURE_MIN_ZOOM, ADVENTURE_MAX_ZOOM]. Off (?camera=classic or the setting):
 // the old tactical camera (TACTICAL_ZOOM, hard-locked).
 
-export const ADVENTURE_ZOOM = 2.4;
-export const ADVENTURE_MIN_ZOOM = 1.6;
-export const ADVENTURE_MAX_ZOOM = 3.2;
+// Whole-number zoom levels only: a fractional zoom (it was 2.4) resamples the pixel art unevenly, so it shimmers
+// while the camera pans. The wheel steps between whole levels.
+export const ADVENTURE_ZOOM = 2;
+export const ADVENTURE_MIN_ZOOM = 2;
+export const ADVENTURE_MAX_ZOOM = 4;
 // Exponential follow rate per second (about 0.1 s to close two thirds of the gap).
 const FOLLOW_RATE = 10;
 // A focus jump farther than this (world px: teleport, heir, load) snaps instead of gliding.
@@ -42,8 +44,16 @@ export class AdventureCamera {
   private y = NaN;
   private at = 0;
 
+  // Wheel input accumulates (a smooth wheel sends many small steps); one whole level changes per full notch.
+  private wheelAcc = 0;
   zoomBy(factor: number) {
-    this.zoom = Math.max(ADVENTURE_MIN_ZOOM, Math.min(ADVENTURE_MAX_ZOOM, this.zoom * factor));
+    this.wheelAcc += Math.log(factor);
+    const notch = Math.log(1.15);
+    while (Math.abs(this.wheelAcc) >= notch) {
+      const dir = this.wheelAcc > 0 ? 1 : -1;
+      this.wheelAcc -= dir * notch;
+      this.zoom = Math.max(ADVENTURE_MIN_ZOOM, Math.min(ADVENTURE_MAX_ZOOM, Math.round(this.zoom) + dir));
+    }
   }
 
   // Puts the camera where the view is drawn now (while the strategy camera drives it), so the hand-back glides.

@@ -21,10 +21,20 @@ export function ownerAt(index: number): number {
 }
 
 // The site number of a siteId (registered on first use), 0 for null.
+// Asked for every mob near every gate, so the list is indexed (rebuilt when it was cleared or refilled by a load).
+const siteNums = new Map<string, number>();
+let siteNumsCount = 0;
+let siteNumsLast: string | undefined;
 export function siteNumber(siteId: string | null | undefined, register = false): number {
   if (!siteId) return 0;
-  const i = ownerSiteIds.indexOf(siteId);
-  if (i >= 0) return i + 1;
+  if (siteNumsCount !== ownerSiteIds.length || siteNumsLast !== ownerSiteIds[siteNumsCount - 1]) {
+    siteNums.clear();
+    ownerSiteIds.forEach((id, i) => { if (!siteNums.has(id)) siteNums.set(id, i + 1); });
+    siteNumsCount = ownerSiteIds.length;
+    siteNumsLast = ownerSiteIds[siteNumsCount - 1];
+  }
+  const known = siteNums.get(siteId);
+  if (known) return known;
   if (!register) return 0;
   ownerSiteIds.push(siteId);
   return ownerSiteIds.length;
@@ -33,6 +43,7 @@ export function siteNumber(siteId: string | null | undefined, register = false):
 export function clearOwners() {
   tileOwner.clear();
   ownerSiteIds.length = 0;
+  siteNumsCount = -1;
   structureBreach.clear();
   state.ownerVersion++;
   state.buildingTargetsDirty = true;

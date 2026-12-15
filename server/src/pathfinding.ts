@@ -98,7 +98,10 @@ let sawGate = false;
 // A search that ran out of node budget floods PATH_NODE_BUDGET tiles (large maps only), and a unit with an out of reach
 // post asked again every tick: ten of them made a tick take 150 ms. Remember such a failure for a while, gates or not.
 const OVER_BUDGET_RETRY_TICKS = 200;
-const overBudget = new Map<number, { epoch: number; until: number }>();
+let retryTick = -1;
+// Asked again and still over budget (a post right across a huge map): wait twice as long each time, up to this.
+const OVER_BUDGET_RETRY_MAX_TICKS = 1600;
+const overBudget = new Map<number, { epoch: number; until: number; wait: number }>();
 
 export function findAdjacentWalkable(tx: number, ty: number): TileCoord | null {
   const neighbors = [
@@ -145,11 +148,16 @@ export function findPath(start: TileCoord, goal: TileCoord, blocked?: (x: number
       return hit;
     }
   }
+  let wait = OVER_BUDGET_RETRY_TICKS;
   if (cacheable) {
     const failed = overBudget.get(ck);
     if (failed) {
       const left = failed.until - state.cycleTick;
-      if (failed.epoch === tileRegistryEpoch() && left > 0 && left <= OVER_BUDGET_RETRY_TICKS) return null;
+      if (failed.epoch === tileRegistryEpoch() && left > 0 && left <= failed.wait) return null;
+      // Units that failed in the same tick would all search again in the same tick too: one retry a tick, the rest wait.
+      if (failed.epoch === tileRegistryEpoch() && retryTick === state.cycleTick) return null;
+      retryTick = state.cycleTick;
+      if (failed.epoch === tileRegistryEpoch()) wait = Math.min(OVER_BUDGET_RETRY_MAX_TICKS, failed.wait * 2);
       overBudget.delete(ck);
     }
   }
@@ -157,10 +165,14 @@ export function findPath(start: TileCoord, goal: TileCoord, blocked?: (x: number
   sawGate = false;
   const result = searchPath(start, goal, blocked);
   if (cacheable && result.over) {
-    overBudget.set(ck, { epoch: tileRegistryEpoch(), until: state.cycleTick + OVER_BUDGET_RETRY_TICKS });
+    // A sealed-off goal is cheap to check again, and may open any time (a gate): no longer wait for that.
+    if (result.sealed) wait = OVER_BUDGET_RETRY_TICKS;
+    overBudget.set(ck, { epoch: tileRegistryEpoch(), until: state.cycleTick + wait, wait });
     if (overBudget.size > 2000) overBudget.delete(overBudget.keys().next().value!);
   }
-  if (cacheable && !sawGate) storePathChunks(ck, result.path, result.chunks);
+  // A sealed goal's chunks cover only the start's side, not the walls round the goal: the cache would not notice them
+  // coming down. The retry wait above remembers it instead.
+  if (cacheable && !sawGate && !result.sealed) storePathChunks(ck, result.path, result.chunks);
   sawGate = prevSawGate || sawGate;
   return result.path;
 }
@@ -190,7 +202,27 @@ function searchDependencies(w: SearchWorkspace, x: number, y: number) {
   if ((y & 31) === 0 && y > 0) searchChunk(w, c - w.columns);
   if ((y & 31) === 31 && y < w.height - 1) searchChunk(w, c + w.columns);
 }
-function searchPath(start: TileCoord, goal: TileCoord, blocked?: (x: number, y: number) => boolean): { path: TileCoord[] | null; chunks: Int32Array; over?: boolean } {
+// A goal inside a closed compound is found out from its own side: the few tiles that lead to it run out long before the
+// search from the start has flooded its whole budget. Asked once a search has already looked at SEALED_CHECK_AT tiles.
+const SEALED_CHECK_AT = 2000;
+const SEALED_MAX_TILES = 1500;
+function goalSealedOff(start: TileCoord, goal: TileCoord): boolean {
+  const W = state.WORLD_TILES_X, from = start.y * W + start.x;
+  const queue = [goal.y * W + goal.x], seen = new Set(queue);
+  for (let head = 0; head < queue.length; head++) {
+    if (queue[head] === from || queue.length > SEALED_MAX_TILES) return false;
+    const x = queue[head] % W, y = Math.floor(queue[head] / W);
+    for (let d = 0; d < 4; d++) {
+      const px = x + (d === 0 ? 1 : d === 1 ? -1 : 0), py = y + (d === 2 ? 1 : d === 3 ? -1 : 0), i = py * W + px;
+      // The step INTO (x, y): gates and ramparts are not the same both ways.
+      if (seen.has(i) || !canStepTile(px, py, x, y)) continue;
+      seen.add(i);
+      queue.push(i);
+    }
+  }
+  return true;
+}
+function searchPath(start: TileCoord, goal: TileCoord, blocked?: (x: number, y: number) => boolean): { path: TileCoord[] | null; chunks: Int32Array; over?: boolean; sealed?: boolean } {
   const width = state.WORLD_TILES_X, height = state.WORLD_TILES_Y, size = width * height;
   // Normal game coordinates are integral. Retain the old behaviour for unusual diagnostic callers.
   if (!Number.isInteger(start.x) || !Number.isInteger(start.y) || !Number.isInteger(goal.x) || !Number.isInteger(goal.y)) {
@@ -217,6 +249,7 @@ function searchPath(start: TileCoord, goal: TileCoord, blocked?: (x: number, y: 
   try {
     for (let head = 0; head < tail; head++) {
       if (head > PATH_NODE_BUDGET) { over = true; if (PROFILE_PATHS) pathSearchStats.budgetExceeded++; break; }
+      if (head === SEALED_CHECK_AT && !blocked && goalSealedOff(start, goal)) return { path: null, chunks: w.chunks.subarray(0, w.chunkCount), over: true, sealed: true };
       const current = w.queue[head], x = current % width, y = (current - x) / width;
       // East, west, south, north: preserve the original BFS's exact tie-breaking and node budget.
       for (let direction = 0; direction < 4; direction++) {

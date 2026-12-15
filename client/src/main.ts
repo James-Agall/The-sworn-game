@@ -78,6 +78,7 @@ import type {
   ColonistSnapshot, ColonistKind, MobSnapshot, MobKind, AttackEffect, GravestoneSnapshot, Difficulty, WildlifeKind,
   TownCenterSnapshot, GearItem,
 } from "@colony/shared/protocol";
+import { HeroPredictor, NET_TICK_MS, ServerClock, pushSample, sampleAt } from "./netSmoothing";
 import { TICK_RATE } from "@colony/shared/protocol"; // long days: respawn-window ETA
 import { PLAYER_WEAPON_KINDS } from "@colony/shared/protocol";
 import { applySnapshotDelta, newDeltaClientState } from "@colony/shared/snapshotDelta";
@@ -187,7 +188,8 @@ const adventurePrefs = readAdventurePrefs(location.search, (key) => {
 async function main() {
   let bloodBannerId:string|undefined;
   const app = new Application();
-  await app.init({ background: "#1a1a1a", resizeTo: window });
+  // roundPixels: sprites land on whole screen pixels (no shimmer while panning); the adventure zoom is whole-number too.
+  await app.init({ background: "#1a1a1a", resizeTo: window, roundPixels: true });
   const perf = initPerfOverlay(app);
   document.getElementById("app")!.appendChild(app.canvas);
 
@@ -2228,15 +2230,20 @@ async function main() {
     }
   }
 
-  // ---- Strategy mode phase 5: snapshot interpolation (players, colonists, mobs) ----
-  // Each part of a visual is placed by the snapshot syncs at the snapshot position; between snapshots it is
-  // drawn shifted back along the move, so it glides from where it was drawn to the new position over the
-  // measured snapshot interval (50 ms at 1x, 100 / 200 ms in slow motion, when the server only sends
-  // stepped ticks). Undo the shift before the syncs, re-arm after them, shift every frame.
+  // ---- Snapshot interpolation (players, colonists, mobs) and own-hero prediction (netSmoothing.ts) ----
+  // Each part of a visual is placed by the snapshot syncs at the newest snapshot position; between syncs it is drawn
+  // shifted back along the unit's path to where it was INTERP_DELAY_MS ago on the server's timeline (the buffer), so
+  // a late snapshot does not stop it. The player's own hero is instead drawn at its predicted position. Undo the
+  // shift before the syncs, re-arm after them, shift every frame.
   const INTERP_SNAP_TILES = 3;
-  let interpSnapAt = 0;
-  let interpIntervalMs = 1000 / TICK_RATE;
+  const serverClock = new ServerClock();
+  const heroPredictor = new HeroPredictor();
+  let lastSnapshotTick = -1;
+  let hitStopExtraMs = 0;
+  let interpArmed = false;
+  let predictionOn = false;
   const interpMaps = [playerSprites, colonistSprites, mobSprites];
+  const interpOut = { x: 0, y: 0 };
 
   // Show the carried resource sprite, with a simple category fallback if an asset fails to load.
   function drawHaulLoad(g: Graphics, res: string) {
@@ -2284,19 +2291,15 @@ async function main() {
   // unit's offset is unchanged, so it catches up in one step when it comes back into view.
   const culledUnits = new WeakSet<EntityVisual>();
 
-  function interpBeforeSnapshot() {
+  function interpBeforeSnapshot(tick: number | undefined) {
+    // Snapshots without a tick (an old server) are placed on the timeline by arrival.
     const now = performance.now();
-    if (interpSnapAt > 0) {
-      const gap = Math.min(400, Math.max(20, now - interpSnapAt));
-      interpIntervalMs += (gap - interpIntervalMs) * 0.3;
-    }
-    interpSnapAt = now;
+    if (tick !== undefined && tick < lastSnapshotTick) { serverClock.reset(); for (const map of interpMaps) for (const e of map.values()) if (e.ip) e.ip.s.length = 0; }
+    if (tick !== undefined) { serverClock.observe(tick, now); lastSnapshotTick = tick; }
     for (const map of interpMaps) {
       for (const e of map.values()) {
         if (!e.ip) continue;
-        // Remember where it is drawn now (the next glide starts there), then put it back on the snapshot.
-        e.ip.fx = e.ip.tx + e.ip.ox;
-        e.ip.fy = e.ip.ty + e.ip.oy;
+        // Put the parts back on the snapshot position the syncs expect.
         shiftVisual(e, -e.ip.ox, -e.ip.oy);
         e.ip.ox = 0;
         e.ip.oy = 0;
@@ -2304,33 +2307,49 @@ async function main() {
     }
   }
 
-  function interpAfterSnapshot() {
+  function interpAfterSnapshot(tick: number | undefined) {
     const snap = tileSize * INTERP_SNAP_TILES;
+    const now = performance.now();
+    const t = tick !== undefined ? tick * NET_TICK_MS : serverClock.serverTime(now);
+    if (tick === undefined && !serverClock.ready) serverClock.observe(Math.round(now / NET_TICK_MS), now);
     for (const map of interpMaps) {
       for (const e of map.values()) {
         const tx = e.sprite.position.x;
         const ty = e.sprite.position.y;
-        if (!e.ip || Math.abs(e.ip.fx - tx) > snap || Math.abs(e.ip.fy - ty) > snap) e.ip = { fx: tx, fy: ty, tx, ty, ox: 0, oy: 0 };
-        else {
-          e.ip.tx = tx;
-          e.ip.ty = ty;
-        }
+        if (!e.ip) e.ip = { tx, ty, ox: 0, oy: 0, s: [] };
+        e.ip.tx = tx;
+        e.ip.ty = ty;
+        pushSample(e.ip.s, t, tx, ty, snap);
       }
     }
+    interpArmed = true;
   }
 
   // Before the camera ticker (which follows the rider's drawn sprite).
   app.ticker.add(() => {
-    if (interpSnapAt === 0) return;
-    // shove hit-stop: hold every glide for a few frames (the actors freeze on the impact)
-    if (combatFx.frozen()) { interpSnapAt += app.ticker.deltaMS; return; }
-    const t = Math.min(1, (performance.now() - interpSnapAt) / interpIntervalMs);
+    if (!interpArmed || !serverClock.ready) return;
+    // shove hit-stop: hold every glide for a few frames (the actors freeze on the impact); the timeline then
+    // resumes a little later, eased back to the normal delay.
+    if (combatFx.frozen()) { hitStopExtraMs = Math.min(200, hitStopExtraMs + app.ticker.deltaMS); return; }
+    if (hitStopExtraMs > 0) hitStopExtraMs = Math.max(0, hitStopExtraMs - app.ticker.deltaMS * 0.5);
+    const now = performance.now();
+    const rt = serverClock.renderTime(now, hitStopExtraMs);
+    const mine = myId ? playerSprites.get(myId) : undefined;
     for (const map of interpMaps) {
       for (const e of map.values()) {
         const ip = e.ip;
         if (!ip || culledUnits.has(e)) continue;
-        const ox = (ip.fx - ip.tx) * (1 - t);
-        const oy = (ip.fy - ip.ty) * (1 - t);
+        let px: number, py: number;
+        if (e === mine && predictionOn) {
+          const p = heroPredictor.predicted(now, app.ticker.deltaMS, tileSize * INTERP_SNAP_TILES);
+          if (!p) { if (!sampleAt(ip.s, rt, interpOut)) continue; px = interpOut.x; py = interpOut.y; }
+          else { px = p.x; py = p.y; }
+        } else {
+          if (!sampleAt(ip.s, rt, interpOut)) continue;
+          px = interpOut.x; py = interpOut.y;
+        }
+        const ox = px - ip.tx;
+        const oy = py - ip.ty;
         shiftVisual(e, ox - ip.ox, oy - ip.oy);
         ip.ox = ox;
         ip.oy = oy;
@@ -3824,6 +3843,7 @@ async function main() {
       perf.setScene(colonistSprites.size+mobSprites.size+playerSprites.size,tileSpriteLayer.children.length+decorSpriteLayer.children.length+floorChunks.size);
     }
     if (message.type === "welcome") {
+      heroPredictor.reset(); serverClock.reset(); lastSnapshotTick = -1; predictionOn = false;
       partyUi.reset();
       clearRaidWarnings();
       groundUi.clear();
@@ -3899,7 +3919,7 @@ async function main() {
       loadingSnapshotSeen = true;
       creativeUi.onSnapshot(message);
       applyProgression(message.progression);
-      interpBeforeSnapshot();
+      interpBeforeSnapshot(message.tick);
       syncPlayers(message.players);
       interiorRef.ui?.onPlayers(message.players);
       latestPlayersForSpells = message.players;
@@ -3912,7 +3932,10 @@ async function main() {
       }
       syncColonists(message.colonists, message.isNight);
       syncMobs(message.mobs);
-      interpAfterSnapshot();
+      const meSnap = myId ? message.players.find((pl) => pl.id === myId) : undefined;
+      predictionOn = !!meSnap && !meSnap.dead && !meSnap.inside && meSnap.seq !== undefined;
+      if (meSnap) heroPredictor.onServer(meSnap.x, meSnap.y, predictionOn ? meSnap.seq : undefined, meSnap.sa, meSnap.spd, performance.now());
+      interpAfterSnapshot(message.tick);
       suppressDeathPoofs = false;
       syncBuildingLevels(message.buildingLevels);
       syncForgeBusy(message.forgeBusy);
@@ -4250,12 +4273,23 @@ async function main() {
     return { dx, dy };
   }
 
-  setInterval(() => {
+  // Sent every 50 ms and at once when the direction changes (the server and the predictor then see the same walk).
+  let lastSentDx = 0;
+  let lastSentDy = 0;
+  function sendInput() {
     if (socket.readyState !== socket.OPEN) return;
     // Strategy mode: WASD pans the camera, the rider stops.
     const { dx, dy } = strategyCam.inStrategy ? { dx: 0, dy: 0 } : currentInput();
-    socket.send(JSON.stringify({ type: "input", dx, dy }));
-  }, 50);
+    lastSentDx = dx;
+    lastSentDy = dy;
+    const seq = heroPredictor.record(dx, dy, performance.now());
+    socket.send(JSON.stringify({ type: "input", dx, dy, seq }));
+  }
+  setInterval(sendInput, 50);
+  app.ticker.add(() => {
+    const { dx, dy } = strategyCam.inStrategy ? { dx: 0, dy: 0 } : currentInput();
+    if (dx !== lastSentDx || dy !== lastSentDy) sendInput();
+  });
   const strategyApi = createStrategyView({
     setSelection, app, commandBarEl, sendMessage, computeLineFormationTargets, findNearest, strategyCam,
     isCommandable, pushEventToast, worldLayer, cancelLeftPress, cancelOrderPress, placementGhost, cursorHighlight,

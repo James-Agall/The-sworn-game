@@ -37,6 +37,10 @@ export interface Player {
   color: number;
   hp: number;
   input: { dx: number; dy: number };
+  // Client-side prediction: the last input sequence number received, and the speed (px / s) the sim last moved by.
+  inputSeq?: number;
+  inputRecvAt?: number;
+  moveSpeed?: number;
   socket: WebSocket;
   attackCooldownTicks: number;
   poisonTicksRemaining: number;

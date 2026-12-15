@@ -87,8 +87,11 @@ export function cellAtTier(t: SiteTemplate, x: number, y: number, tier: number):
   return ".";
 }
 
+const siteByNumCache = new Map<number, SiteState>();
 export function siteByNum(num: number): SiteState | undefined {
-  for (const s of sites.values()) if (s.num === num) return s;
+  const known = siteByNumCache.get(num);
+  if (known && known.num === num && sites.get(known.id) === known) return known;
+  for (const s of sites.values()) if (s.num === num) { siteByNumCache.set(num, s); return s; }
   return undefined;
 }
 

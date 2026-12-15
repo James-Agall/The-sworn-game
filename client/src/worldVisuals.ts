@@ -1,4 +1,5 @@
 // World visuals: tile / building / site art, FX, wildlife, wounds, hunger marks, sprite sizes and the player recolour shader (split out of main.ts, no behaviour change).
+import type { Sample } from "./netSmoothing";
 import {COMPLETED_BUILDING_ART} from './completedArt';
 import type { Container, Graphics, Sprite, Text } from "pixi.js";
 import {
@@ -594,7 +595,9 @@ export interface EntityVisual {
   loadKind?: string;
   // Strategy mode phase 5: snapshot interpolation, from (fx, fy) to the snapshot position (tx, ty); every
   // part is drawn offset by (ox, oy) from where the snapshot sync put it (see interpBeforeSnapshot).
-  ip?: { fx: number; fy: number; tx: number; ty: number; ox: number; oy: number };
+  // Buffered interpolation (netSmoothing.ts): tx / ty = where the snapshot sync placed the parts, ox / oy = how far they
+  // are drawn from there now, s = the recent snapshot positions on the server timeline.
+  ip?: { tx: number; ty: number; ox: number; oy: number; s: Sample[] };
 }
 
 export const COLONIST_KINDS: ColonistKind[] = [

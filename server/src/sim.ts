@@ -221,6 +221,7 @@ export function stepSimulation() {
     const normDy = dy / length;
     const playerSpeed = PLAYER_SPEED * heroProfileOf(player).stats.moveSpeedMult * spellBuffSpeedMult("p:" + player.id) * biomeSpeedMultiplier(player.x, player.y) * roadSpeedMultiplier(player.x, player.y) * heroSpeedMult(player) * combatSpeed;
 
+    player.moveSpeed = dx || dy ? playerSpeed : 0;
     const nextX = clamp(
       player.x + normDx * playerSpeed * dt,
       PLAYER_HALF_SIZE,
