@@ -36,7 +36,7 @@ async function turn(said: string): Promise<boolean> {
     if (n) { who = n; console.log(`Now talking to ${n.person!.name}.`); } else console.log("No such person. " + people);
     return true;
   }
-  if (instructionAttempt(said)) { console.log("I cannot do that. Use the ordinary choices to ask about village matters."); return true; }
+  if (instructionAttempt(said)) { console.log("That is not mine to give, nor to change."); return true; }
   const effect = effectIntent(said) as TalkIntentId | null;
   if (effect) {
     const m = who.person!.village!;

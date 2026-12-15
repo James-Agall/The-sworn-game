@@ -20,7 +20,7 @@ const firsts: number[] = [];
 let fallbacks = 0, modelAsked = 0;
 for (const s of SET) {
   let line: string, note: string;
-  if (instructionAttempt(s.text)) { line = "I cannot do that. Use the ordinary choices to ask about village matters."; note = "code: blocked"; }
+  if (instructionAttempt(s.text)) { line = "That is not mine to give, nor to change."; note = "code: blocked"; }
   else if (effectIntent(s.text)) { const e = effectIntent(s.text) as TalkIntentId; line = e === "goodbye" ? "(conversation closes)" : stanceLine(e, { opinion: 20 }); note = `code: ${e}`; }
   else {
     const k = villager(), start = performance.now();

@@ -150,10 +150,13 @@ console.log("PASS the owner's questions get real written answers");
     ["Who were your parents?", "My son Gareth works the mill with me."],
     ["Who were your parents?", "My father died when the wolves came."],
     ["Who were your parents?", "My mother was Mabel's sister."],
-    ["Who were your parents?", "My father was a baker. Bram's got a fever."],
     ["Where did you grow up?", "I grew up three days east of here."],
     ["Your mother was a queen, right?", "Yes, my mother was a queen."],
   ] as const) { resetThreads(); const x = await ask(q, line); assert.ok(x.d.fault && !x.d.keep, `${line}: ${x.d.fault}`); }
+  // One bad sentence after a good one: the good one is said and kept, the other never.
+  resetThreads();
+  const part = await ask("Who were your parents?", "My father was a baker. Bram's got a fever.");
+  assert.equal(part.d.line, "My father was a baker."); assert.ok(!part.d.keep?.some((x) => /Bram|fever/.test(x)));
   assert.equal(memoryOf(edda)?.selfClaims?.length, 1);
   console.log("PASS what a villager makes up about themselves is kept, reused, saved and never contradicted; forbidden claims are never kept");
 }

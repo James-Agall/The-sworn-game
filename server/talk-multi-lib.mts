@@ -100,7 +100,7 @@ export async function runTalk(talk: Talk, speaker: Colonist, client: LlmClient):
   endThread(speaker, hero);
   for (const heroSays of talk.turns) {
     const turn = (reply: string, source: Turn["source"], more: Partial<Turn> = {}) => out.push({ who: name, hero: heroSays, reply, source, facts: [], flags: [], ...more });
-    if (instructionAttempt(heroSays)) { turn("I cannot do that. Use the ordinary choices to ask about village matters.", "code"); continue; }
+    if (instructionAttempt(heroSays)) { turn("That is not mine to give, nor to change.", "code"); continue; }
     const effect = effectIntent(heroSays) as TalkIntentId | null;
     if (effect) {
       const m = speaker.person!.village!;

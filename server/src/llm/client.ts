@@ -7,6 +7,10 @@ export type JobKind = 'talk' | 'classify' | 'reply' | 'extract' | 'preload' | 'p
 export const STREAM_MAX_CHARS=1200,STREAM_MAX_BYTES=262144;
 // One context size for every request (and the preload): a different num_ctx makes Ollama reload the model.
 export const NUM_CTX=4096;
+// CPU threads for the part of the model that does not fit the graphics card. Left to itself Ollama takes every core and
+// the game drops from 60 to about 50 fps while a villager thinks (measured 2026-12-15, 6 cores); 3 keeps the game smooth.
+export const NUM_THREAD=Math.max(1,Math.floor(Number(process.env.SWORN_LLM_THREADS)||3));
+const RUNNER={num_ctx:NUM_CTX,num_thread:NUM_THREAD};   // the same in every request, for the same reason
 // A typed reply's first words: over the budget is logged; over the cut-off the player gets the template instead.
 // (Measured on the 4 GB laptop: median 1.4 s, so cutting at the budget itself would drop many good lines.)
 export const FIRST_TOKEN_BUDGET_MS=Number(process.env.SWORN_LLM_FIRST_TOKEN_BUDGET_MS)||1500;
@@ -36,19 +40,19 @@ export class LlmClient {
   rejectGuard(){this.counters.guardRejected++;}
   cacheHit(){this.counters.cacheHit++;}
   async ping(){return this.enqueue('ping',undefined,v=>!!v&&typeof v==='object');}
-  async preload(){return this.enqueue('preload',{model:this.model,prompt:'',stream:false,keep_alive:'30m',options:{num_ctx:NUM_CTX}},v=>!!v&&typeof v==='object');}
+  async preload(){return this.enqueue('preload',{model:this.model,prompt:'',stream:false,keep_alive:'30m',options:{...RUNNER}},v=>!!v&&typeof v==='object');}
   async json<T>(kind:'talk'|'classify'|'extract',system:string,data:unknown,schema:unknown,validate:(v:unknown)=>v is T,o:{timeoutMs?:number;numPredict?:number;temperature?:number;current?:()=>boolean}={}):Promise<T|null>{
-    return this.enqueue(kind,{model:this.model,stream:false,think:false,keep_alive:'30m',format:schema,options:{num_ctx:NUM_CTX,num_predict:o.numPredict??120,temperature:o.temperature??(kind==='classify'?0:.55)},messages:[{role:'system',content:system},{role:'user',content:JSON.stringify(data)}]},validate,o.timeoutMs,{current:o.current});
+    return this.enqueue(kind,{model:this.model,stream:false,think:false,keep_alive:'30m',format:schema,options:{...RUNNER,num_predict:o.numPredict??120,temperature:o.temperature??(kind==='classify'?0:.55)},messages:[{role:'system',content:system},{role:'user',content:JSON.stringify(data)}]},validate,o.timeoutMs,{current:o.current});
   }
   // Low-priority wording with a written conversation (system, example turns, the real one): resolves with the reply's
   // text. With `format` that text is JSON for the caller to parse; without, plain words up to the first `stop`.
   async chat(messages:{role:'system'|'user'|'assistant';content:string}[],o:{format?:unknown;stop?:string[];timeoutMs?:number;numPredict?:number;temperature?:number}={}):Promise<string|null>{
-    return this.enqueue('talk',{model:this.model,stream:false,think:false,keep_alive:'30m',...(o.format?{format:o.format}:{}),options:{num_ctx:NUM_CTX,num_predict:o.numPredict??120,temperature:o.temperature??.55,...(o.stop?{stop:o.stop}:{})},messages},v=>typeof v==='string'&&v.trim().length>0,o.timeoutMs,{text:true});
+    return this.enqueue('talk',{model:this.model,stream:false,think:false,keep_alive:'30m',...(o.format?{format:o.format}:{}),options:{...RUNNER,num_predict:o.numPredict??120,temperature:o.temperature??.55,...(o.stop?{stop:o.stop}:{})},messages},v=>typeof v==='string'&&v.trim().length>0,o.timeoutMs,{text:true});
   }
   // A reply streamed as it generates: onDelta gets the whole raw text so far; resolves with the full raw text. With a
   // JSON schema (`format`) qwen3 answers directly; as free text it writes its reasoning out loud even with think:false.
   async streamText(system:string,data:unknown,onDelta:(text:string)=>void,o:{timeoutMs?:number;numPredict?:number;temperature?:number;format?:unknown;firstTokenMs?:number}={}):Promise<string|null>{
-    return this.enqueue('reply',{model:this.model,stream:true,think:false,keep_alive:'30m',...(o.format?{format:o.format}:{}),options:{num_ctx:NUM_CTX,num_predict:o.numPredict??120,temperature:o.temperature??.6},messages:[{role:'system',content:system},{role:'user',content:JSON.stringify(data)}]},v=>typeof v==='string'&&v.trim().length>0,o.timeoutMs,{onDelta,firstTokenMs:o.firstTokenMs??FIRST_TOKEN_CUTOFF_MS});
+    return this.enqueue('reply',{model:this.model,stream:true,think:false,keep_alive:'30m',...(o.format?{format:o.format}:{}),options:{...RUNNER,num_predict:o.numPredict??120,temperature:o.temperature??.6},messages:[{role:'system',content:system},{role:'user',content:JSON.stringify(data)}]},v=>typeof v==='string'&&v.trim().length>0,o.timeoutMs,{onDelta,firstTokenMs:o.firstTokenMs??FIRST_TOKEN_CUTOFF_MS});
   }
   private cancel(j:Job){if(j.settled)return;j.cancelled=true;this.counters.cancelled++;this.finish(j,null);j.controller.abort();}
   private finish(j:Job,value:unknown){if(j.settled)return;j.settled=true;clearTimeout(j.timer);this.queue=this.queue.filter(x=>x!==j);j.resolve(value);}

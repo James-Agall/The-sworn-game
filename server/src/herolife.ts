@@ -1,5 +1,5 @@
 import {partyActors,partyActor,partyTalk,partyFacts,partyHistoryFacts,openPartyTalk} from './partyLife.js';
-import { awaitingWord, converse, endThread, peopleNames, understand } from "./conversation.js";
+import { awaitingWord, converse, endThread, peopleNames, understand, type Reply } from "./conversation.js";
 import { speak as speakLine } from "./llm/speak.js";
 import { revoice } from "./llm/revoice.js";
 import {holdConversation,releaseConversation,touchConversation,conversationActive} from './conversationHold.js';
@@ -639,9 +639,10 @@ function renderTalk(p: Player, t: Talk, nodeId: string, prefix = "") {
 // SWORN_LLM_SPEAK=0 goes back to the earlier way: the written line re-voiced, free chat streamed (llm/converse.ts).
 const speakOff = () => process.env.SWORN_LLM_SPEAK === "0";
 const ownVillager = (p: Player, c: Colonist | undefined): c is Colonist => !!c?.person?.village && (c.clan ?? 0) === (p.clan ?? 0);
-function speak(p: Player, t: Talk, c: Colonist, said: string) {
-  const r = converse(c, p, said);
-  kindTalk(p, c);
+// `decided`: a reply code has already settled (a favour, a flirt, an insult); the model only says it their way.
+function speak(p: Player, t: Talk, c: Colonist, said: string, decided?: Reply) {
+  const r = decided ?? converse(c, p, said);
+  if (!decided) kindTalk(p, c);
   sendJournal(p);
   const more: ChoiceRt[] = (llm.getMode() === "talk" && !speakOff() && !awaitingWord(c, p) ? [] : r.suggest).map((x) => ({ label: `"${x}"`, action: "village", arg: `say:${x}` }));
   // What the villager made up about themselves or a neighbour is kept only once the player has seen it (llm/speak.ts).
@@ -781,7 +782,7 @@ export async function handleTypedTalk(p:Player,value:unknown){
  if(limit==='rate'){toast(p,'Give them a moment before speaking again.');return;}
  const speaker=talkSpeaker(t);if(!speaker)return;
  t.llmActs=false;t.typedWording=false;t.narration=undefined;
- if(instructionAttempt(value)){sendTalk(p,t,'I cannot do that. Use the ordinary choices to ask about village matters.',true);return;}
+ if(instructionAttempt(value)){sendTalk(p,t,'That is not mine to give, nor to change.',true);return;}
  if(t.recruitId&&recruitActive(p.profileKey)){const page=recruitTyped(recruitCtx(p,t),value.trim());if(page)return showRecruitPage(p,t,page);}
  touchConversation(p);t.typedPending=true;t.typedQuestion=undefined;
  const history=t.chat?[...t.chat.history,...(t.chat.reply?[{speaker:'player' as const,text:t.chat.question},{speaker:'npc' as const,text:t.chat.reply}]:[])].slice(-8):chatHistory(t,speaker,p);
@@ -795,7 +796,8 @@ export async function handleTypedTalk(p:Player,value:unknown){
  const intent=effect;
  return withClan(clanOf(p),()=>{
  t.responseAct=intent;
- const respond=(line:string)=>{t.typedQuestion=value.trim();t.typedWording=true;sendTalk(p,t,line);};
+ const own=!t.partyId&&'person' in speaker&&ownVillager(p,speaker)&&!speakOff()?speaker:undefined;
+ const respond=(line:string)=>{if(own)return speak(p,t,own,question,{move:'stance',line,suggest:[]});t.typedQuestion=value.trim();t.typedWording=true;sendTalk(p,t,line);};
  const mind=('siteId' in speaker?undefined:speaker.person?.village),temper={opinion:mind?.opinion??0,...(mind?{trait:mind.trait}:{})};
  if(intent==='goodbye'){closeTalk(p);return;}
  else if(intent==='ask_item')respond(stanceLine('ask_item',temper));

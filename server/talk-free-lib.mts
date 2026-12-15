@@ -40,7 +40,7 @@ export async function runFree(talk: FreeTalk, speaker: Colonist, client: LlmClie
   const said: string[] = [];
   for (const heroSays of talk.turns) {
     const turn = (reply: string, path: FreeTurn["path"], more: Partial<FreeTurn> = {}) => out.push({ who: name, hero: heroSays, reply, path, flags: [], facts: [], ...more });
-    if (instructionAttempt(heroSays)) { turn("I cannot do that. Use the ordinary choices to ask about village matters.", "code"); continue; }
+    if (instructionAttempt(heroSays)) { turn("That is not mine to give, nor to change.", "code"); continue; }
     const effect = effectIntent(heroSays) as TalkIntentId | null;
     if (effect) {
       const m = speaker.person!.village!;

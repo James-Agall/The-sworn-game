@@ -11,6 +11,7 @@ import { KIN, WITNESS } from "./src/llm/converse.js";
 import { personaOf } from "./src/llm/persona.js";
 import { hero } from "./talk-multi-lib.mjs";
 import { effectIntent } from "./src/llm/intents.js";
+import { stanceLine } from "./src/llm/stance.js";
 import { makeLongVillage } from "./talk-long-lib.mjs";
 
 const TALKS: { kind: string; who: string; turns: string[] }[] = [
@@ -39,8 +40,9 @@ for (let run = 1; run <= runs; run++) for (const talk of TALKS.filter((t) => !on
   const said: string[] = [];
   lines.push("", `== run ${run}: ${talk.kind} (${talk.who})`);
   for (const heroSaid of talk.turns) {
-    if (effectIntent(heroSaid)) { lines.push(`Hero: ${heroSaid}`, "   [closes or changes mood: not a spoken turn]"); continue; }
-    const r = converse(c, hero, heroSaid), d = await speak(c, hero, heroSaid, r, client);
+    const effect = effectIntent(heroSaid), mind = c.person!.village!;
+    if (effect === "goodbye") { lines.push(`Hero: ${heroSaid}`, "   [closes the talk: not a spoken turn]"); continue; }
+    const r = effect ? { move: "stance" as const, line: stanceLine(effect, { opinion: mind.opinion, trait: mind.trait }), suggest: [] } : converse(c, hero, heroSaid), d = await speak(c, hero, heroSaid, r, client);
     tally.turns++;
     if (d.ms) tally.ms.push(d.ms);
     const flags: string[] = [];

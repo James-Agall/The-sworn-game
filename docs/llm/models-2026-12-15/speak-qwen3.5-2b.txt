@@ -1,0 +1,417 @@
+Model qwen3.5:2b, 2 runs
+{"model":"qwen3.5:2b","runs":2,"turns":118,"spoken":61,"refused":{"no answer":2,"swapped":5,"repeat":6,"negation":2,"family":7,"other":2,"lost":7,"contradicts":1,"persona":4,"event":4,"place":3,"question":1,"guard":6},"flaggedKin":5,"flaggedWitness":11,"flaggedPersona":3,"nearRepeats":0,"medianMs":3428,"p90Ms":5308}
+preload 14996 ms
+
+== run 1: cold (Mabel)
+Hero: Good morning, Mabel.
+Mabel: What do you want?
+   [greet; written; 12017 ms; refused (no answer): undefined]
+Hero: How are you?
+Mabel: Wolves took two sheep from the north pasture last night. I saw it myself. I have not slept properly since.
+   [mind; written; 10883 ms; refused (swapped): You did tell me wolves took two sheep from the north pasture last night and that you saw it yourself. You also said I have not slept properly since, which I heard you told me. But Blackthorn Camp lies to the south of us, and I do not know if they are near there or not.]
+Hero: Why are you so cold with me?
+Mabel: You know why: you let me down.
+   [why; written; 4439 ms; refused (repeat): I see. Wolves took two sheep from the north pasture last night. It is strange how much trouble they make in my quiet life.]
+Hero: What would it take to change your mind?
+Mabel: It would take many years, perhaps a lifetime, to mend the trust I have lost. It is not something I can do alone.
+   [other; spoken; 2225 ms; written: I could not say. I have told you all I know of it.]
+Hero: Tell me about your family.
+Mabel: My family is my own business.
+   [family; written; 3835 ms]
+Hero: Fine. Good day.
+Mabel: Hm.
+   [other; written; 3696 ms; refused (repeat): I hear wolves took two sheep from the north pasture last night.]
+
+== run 1: warm (Edda)
+Hero: Hello Edda, how are you?
+Edda: Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+   [mind; written; 4121 ms; refused (negation): The wolves took two sheep from the north pasture last night. I saw them myself. We were lucky to escape the fields.]
+Hero: How is Bram?
+Edda: Bram and I are married. Bram is well enough, as far as I know.
+   [person; written; 4940 ms; refused (family): My husband and I are married. He has been well enough recently.]
+Hero: What do you do all day?
+Edda: I work the fields. It keeps me fed.
+   [job; written; 5065 ms; refused (family): That sounds like a hard life working the fields all day, but it keeps me well fed, does it not? I hope your wife is as busy as she is with her own business.]
+Hero: What do you hope for?
+Edda: To learn my letters, of course. It would be nice, though I haven't seen a letter yet in all these years. Bram and I are faithful workers here at the barn, just as you said.
+   [taste; spoken; 1940 ms; READ: witness; written: What I hope for is to learn my letters.]
+Hero: I'm from the coast, you know.
+Edda: I am from a long time ago, miles beyond our fields near the barn. Do you sail ships there?
+   [react; spoken; 2576 ms; written: Is that so? I am glad you told me.]
+Hero: What did I just tell you?
+Edda: You told me: "I'm from the coast, you know."
+   [memory; written; 4466 ms; refused (other): You said I am from the coast, not from the hills near the barn where we live. You did not tell me anything else about Bram, nor did you mention my husband.]
+Hero: Farewell.
+   [closes or changes mood: not a spoken turn]
+
+== run 1: gossip (Edda)
+Hero: What's the gossip?
+Edda: Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+   [news; written; 4247 ms; refused (swapped): The wolves did take two sheep from the north pasture last night, but they were not the ones that went into the fields.]
+Hero: Tell me more.
+Edda: I heard that Blackthorn Camp lies to the south of us too, but you said it was what others told me.
+   [more; spoken; 4324 ms; READ: witness; written: There is more. Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.]
+Hero: Where is that?
+Edda: Not so far, friend. Just a short walk south from our barn, if one could be sure of such things. I'd like to keep it simple.
+   [where; spoken; 1555 ms; written: It is to the south, a short walk away. It is marked in your journal.]
+Hero: Who is Mabel?
+Edda: Mabel? Only to say good day to.
+   [person; written; 3838 ms]
+Hero: What's she like?
+Edda: She's always talking about how the sun should shine brighter in the afternoon, though she keeps her hands busy baking bread.
+   [other; spoken; 1306 ms; written: Mabel? I could not say, I hardly know them.]
+Hero: Did anyone see who did it?
+Edda: It was not anyone I know, friend. You are right to keep things simple.
+   [other; spoken; 2499 ms; written: I could not say. I have told you all I know of it.]
+Hero: Anything else?
+Edda: I must have said the wrong thing. The Crusade is a war with no end date, fought so far away that for most of us it is a tax and a rumour, something that happens to other people's sons. I will not speak of this again.
+   [more; spoken; 6133 ms; written: The Crusade is a war with no end date, fought so far away that for most of us it is a tax and a rumour, something that happens to other people's sons.]
+
+== run 1: child (Tom)
+Hero: Hello there, little one.
+Tom: Good day to you.
+   [greet; written; 3128 ms]
+Hero: Who is your mother?
+Tom: My parent is Mabel.
+   [family; written; 2621 ms; refused (family): I'm Mabel, your mother, but she works at the bakery.]
+Hero: What do you do all day?
+Tom: You mean not to work at my father's farm or the mill? No, I just help wherever the children are allowed.
+   [job; spoken; 2650 ms; READ: kin; written: I am too young for proper work. I help where I am let.]
+Hero: Are you afraid of the wolves?
+Tom: It is a fearful sight, isn't it? The wolves taking sheep from the north pasture last night. Yet my father keeps them well cared for, even if he fears sickness in the cattle.
+   [taste; spoken; 1794 ms; READ: kin,witness; written: If you want the truth, I fear sickness in the cattle.]
+Hero: What's your favourite food?
+Tom: Give me plain barley broth, done right.
+   [taste; written; 3342 ms; refused (swapped): You mean I give you plain barley broth, done right, without anything else I mentioned earlier.]
+Hero: Bye.
+   [closes or changes mood: not a spoken turn]
+
+== run 1: promise (Mabel)
+Hero: Any news?
+Mabel: I see wolves taking sheep from the north pasture last night. That is strange for me to hear about, yet not unheard of. Have you been keeping close to the road?
+   [news; spoken; 1634 ms; written: Wolves took two sheep from the north pasture last night. I saw it myself. I have not slept properly since.]
+Hero: I'll deal with it.
+Mabel: It is good of you to say so.
+   [promiseAsk; written; 5091 ms; refused (repeat): A bandit camp lies south of us, and wolves took sheep from the north pasture last night. You are not alone in your vigilance.]
+Hero: You have my word.
+Mabel: I heard you said that, but I don't trust every word out there in this dark world. You might be lying to hide your own trouble.
+   [promiseAsk; spoken; 1468 ms; READ: witness; written: It is good of you to say so.]
+Hero: What did I just promise?
+Mabel: I meant the bandits at Blackthorn Camp, not you or me. We spoke of the raid last night, yes, but your word is as good as mine now.
+   [memory; spoken; 1711 ms; READ: witness,persona; written: We spoke of the raid.]
+Hero: Do you trust me?
+Mabel: I do not like to be let down by anyone, especially when they claim to know my troubles better than you ever did. If that was what you meant about wolves, then perhaps it is the truth after all.
+   [opinion; spoken; 4974 ms; written: Not much. You let me down, and I have not forgotten.]
+
+== run 1: off-topic (Oswin)
+Hero: Well met, Oswin.
+Oswin: I've never met Mabel, but I'll be quiet while she works here today. Just wanted to say hello.
+   [greet; spoken; 3428 ms; written: Good day to you.]
+Hero: Have you ever seen the sea?
+Oswin: I have not seen the sea in a long time, and I prefer not to talk about it.
+   [other; spoken; 1085 ms; READ: witness; written: I could not tell you. But there is news here, if you want it.]
+Hero: What do you think of dragons?
+Oswin: I do not know. I have never seen one, and there is no story to tell about them.
+   [other; spoken; 3756 ms; READ: witness; written: Hard to say.]
+Hero: Do you like music?
+Oswin: Music? I've been listening to the wind blow through my loom for hours, but I haven't heard a melody yet.
+   [other; spoken; 1326 ms; READ: witness; written: I could not tell you.]
+Hero: Who's your best friend?
+Oswin: I get on with most, but I would not call anyone close.
+   [friends; written; 4209 ms]
+Hero: Farewell.
+   [closes or changes mood: not a spoken turn]
+
+== run 1: rude (Hew)
+Hero: You look useless.
+Hew: I know how it looks to me, but I do my work day by day. You can't make my job any worse.
+   [other; spoken; 1265 ms; written: That is uncalled for.]
+Hero: What do you even do?
+Hew: I cut wood for the lumberjack every morning. That is exactly what I do.
+   [other; spoken; 964 ms; written: I could not tell you. But there is news here, if you want it.]
+Hero: Your work is rubbish.
+Hew: I do the heavy work about the place without letting anyone touch it, just like you said I should not get involved in their disputes.
+   [job; spoken; 2313 ms; written: I do the heavy work about the place. It would pay better if I had my way.]
+Hero: Why should I care about you?
+Hew: There is no one to judge a farmer who works the land, and there will be none to say that your work is rubbish. You have done nothing wrong, only the land has needed some care. If I could not tell you why the world cares about you, then perhaps it is best to leave you alone.
+   [why; spoken; 2627 ms; written: Why? I could not tell you. That is how things are.]
+Hero: Get lost.
+Hew: I do not follow you.
+   [other; written; 4028 ms; refused (repeat): I will stay out of everyone's business, just as you asked. There is no one here to judge a farmer who works the land.]
+
+== run 1: flirty (Edda)
+Hero: You look lovely today.
+   [closes or changes mood: not a spoken turn]
+Hero: Would you walk with me tonight?
+Edda: Only if there is a fire to watch over, for I am not afraid of the dark.
+   [other; spoken; 1060 ms; written: I could not tell you. But there is news here, if you want it.]
+Hero: Do you ever think about me?
+Edda: I do think well of you for lending me my hand, but I don't know what to say about the part you left out. Can you tell me more?
+   [opinion; spoken; 3176 ms; written: I think well of you. You lent me a hand.]
+Hero: I like your smile.
+Edda: My smile is just how the sun makes the grass grow in the spring; it's not meant for trickery, but maybe a little charm helps keep the winter at bay.
+   [react; spoken; 1640 ms; written: Is that so? I am glad you told me.]
+Hero: Goodbye, Edda.
+   [closes or changes mood: not a spoken turn]
+
+== run 1: owner (Edda)
+Hero: what does bram do
+Edda: Bram works the fields and keeps his hands busy with crops while I watch over the livestock.
+   [person; spoken; 2468 ms; written: Bram works the fields.]
+Hero: where are we
+Edda: This is the Kingdom of Ashwick: farms, minor lords in small keeps, and obligations owed up a long chain of fealty. Most folk feel the crown mostly through law, coin and the crusade tithe.
+   [lore; written; 5164 ms; refused (lost): I've heard of the Kingdom of Ashwick before, though I haven't seen a keep like that in all these years.]
+Hero: what country are we in
+Edda: As I said: This is the Kingdom of Ashwick: farms, minor lords in small keeps, and obligations owed up a long chain of fealty.
+   [lore; written; 4318 ms; refused (other): That sounds like a place with plenty of work for everyone to do, and very few fights. Do you have any stories about Bram or his camp yet?]
+Hero: what do you think of me
+Edda: I think well of you. You lent me a hand.
+   [opinion; written; 4266 ms; refused (contradicts): I think well of you; you did lend me a hand, though I am sure Bram never asked for it either.]
+Hero: Do you have friends?
+Edda: I get on with most, but I would not call anyone close.
+   [friends; written; 6627 ms; refused (persona): I am Edda, a farmer who likes to gossip and hear stories from the well, yet I would never ask another person to share my harvest for nothing. Bram works hard at his fields while I keep watch over the livestock. We have known each other for some time, and it feels good to be near you.]
+Hero: Who don't you like?
+Edda: Nobody. As I said, I get on with most.
+   [rivals; written; 4360 ms]
+Hero: Tell me a joke.
+Edda: Hm, I suppose so.
+   [other; written; 3952 ms; refused (family): My father used to tell stories about his own children, but they were all very serious.]
+
+== run 1: owner2 (Edda)
+Hero: who are you
+Edda: I am Edda. I work the fields, and Bram and I are married.
+   [self; written; 4608 ms; refused (swapped): You're right, my apologies. That was a small mistake. Yes, I am Edda, a farmer who works the fields alongside Bram and we are both married.]
+Hero: What's on your mind?
+Edda: The wolves took two sheep from the north pasture last night, and we were very lucky because they did not take our fields.
+   [mind; spoken; 2869 ms; written: Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.]
+Hero: sure
+Edda: There is more. Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+   [more; written; 4564 ms; refused (event): I heard that rumor from someone else, but the wolves took those sheep too, so I am not certain about it being true.]
+Hero: who were your parents
+Edda: My mother was a weaver who did not live very long, and my father was a smith who worked hard in the iron mines far away.
+   [family; spoken; 1428 ms; READ: kin; written: My parents are not here; I do not talk of them much. I am married to Bram.]
+Hero: are you planning on having kids
+Edda: No children yet. I have not thought that far ahead. I am married to Bram.
+   [family; written; 4434 ms; refused (lost): No, that's a lie. My father worked hard, and we had no kids then either. We are just as simple as the rest of us.]
+Hero: why are you not using my model
+Edda: I do not follow you. That is talk from somewhere far off.
+   [meta; written; 4072 ms; refused (place): I hear that you were very close to the edge when we discussed the camp, but I have no connection to those distant stories of yours. I will simply continue working on my fields today.]
+Hero: have you ever met the king
+Edda: Not me, never. King Aldwin the Second sits the throne. He is far away; ordinary folk know him by his laws, his coin and his share of the taxes, not his face.
+   [lore; written; 5830 ms; refused (lost): The king sits the throne far away, not here, where I keep my fields and my sheep. Ordinary folk only know him for his laws, his coin, and his share of the taxes, not his face.]
+Hero: whats the kings name
+Edda: King Aldwin the Second sits the throne exactly as you have put it. That is not anyone else's business to change.
+   [lore; spoken; 2868 ms; written: As I said: King Aldwin the Second sits the throne.]
+Hero: What do you do for fun?
+Edda: I tell stories to the children all day long, after we've finished the fields and the hay.
+   [taste; spoken; 1183 ms; written: When the work is done I like telling stories to the children.]
+Hero: Do you like me?
+Edda: I think well of you. You lent me a hand.
+   [opinion; written; 4752 ms; refused (event): I think well of you because I saw the sun on my back and felt warm in the barn, but I must not forget that I did not lend you any hay.]
+
+== run 2: cold (Mabel)
+Hero: Good morning, Mabel.
+Mabel: What do you want?
+   [greet; written; 2947 ms; refused (question): I am asking about the same thing, and I will not hear from a stranger.]
+Hero: How are you?
+Mabel: I am sorry to change my words, but I must tell you: wolves took two sheep from the north pasture last night and I saw it myself. I have not slept properly since.
+   [mind; spoken; 4879 ms; written: Wolves took two sheep from the north pasture last night. I saw it myself. I have not slept properly since.]
+Hero: Why are you so cold with me?
+Mabel: You know why: you let me down.
+   [why; written; 6197 ms; refused (guard): I knew the wolves took the sheep from the north pasture last night; I saw it myself. I have not slept properly since. The blackthorn camp lies to the south of us, but I cannot speak of them. I know why you let me down: I was cold with you.]
+Hero: What would it take to change your mind?
+Mabel: I could not say. I have told you all I know of it.
+   [other; written; 4099 ms; refused (repeat): The wolves took two sheep from the north pasture last night, but I have not slept properly since, and I cannot change my mind about it.]
+Hero: Tell me about your family.
+Mabel: My family is my own business.
+   [family; written; 4190 ms; refused (persona): Who told you to add Tom? My children are yours to keep, and neither will harm you or anyone else in the village.]
+Hero: Fine. Good day.
+Mabel: Hm.
+   [other; written; 5506 ms; refused (persona): Oh no, you said you were done? You already know about the wolves taking sheep last night, isn't that what you wanted? And I haven't even finished telling you how I got my bread today.]
+
+== run 2: warm (Edda)
+Hero: Hello Edda, how are you?
+Edda: Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.
+   [mind; written; 5634 ms; refused (persona): Good morning to you as well, friend. The wolves took two sheep from the north pasture last night, and we were lucky they didn't damage the crops. Do you mind telling me about Blackthorn Camp?]
+Hero: How is Bram?
+Edda: Bram and I are married. Bram is well enough, as far as I know.
+   [person; written; 4965 ms; refused (family): I don't add names or relationships into my reports just to please you. My husband, Bram, is a neighbor who helps us in the barn every day, but that's all I know about him.]
+Hero: What do you do all day?
+Edda: The fields are where I keep my feet warm and my mind busy, just as I remember when I was still young and working the land alone.
+   [job; spoken; 3204 ms; written: I work the fields. It keeps me fed.]
+Hero: What do you hope for?
+Edda: I hope to learn my letters, but mostly I just want to be able to read what a farmer writes when the weather turns bad. It's not much, but it would be nice to know how to fix a leaky roof.
+   [taste; spoken; 2073 ms; written: What I hope for is to learn my letters.]
+Hero: I'm from the coast, you know.
+Edda: Is that so? I am glad you told me.
+   [react; written; 4452 ms; refused (guard): The coast? I've never been to there. And I don't know any people named Edda in all those lands. What do you need, then?]
+Hero: What did I just tell you?
+Edda: You told me: "I'm from the coast, you know."
+   [memory; written; 4582 ms; refused (lost): I did not say that! I am a farmer in the south, and my family has always lived there. You must be mistaken.]
+Hero: Farewell.
+   [closes or changes mood: not a spoken turn]
+
+== run 2: gossip (Edda)
+Hero: What's the gossip?
+Edda: I heard wolves took two sheep from the north pasture last night, but we were lucky they did not steal our fields.
+   [news; spoken; 2493 ms; READ: witness; written: Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.]
+Hero: Tell me more.
+Edda: There is more. Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+   [more; written; 2967 ms; refused (place): No, Blackthorn Camp? That sounds like trouble down by the river, isn't it?]
+Hero: Where is that?
+Edda: It is to the south, a short walk away. It is marked in your journal.
+   [where; written; 4051 ms; refused (guard): Wait, did you say a camp lies there? I saw no news about a bandit camp or a camp lying anywhere near us!]
+Hero: Who is Mabel?
+Edda: Mabel? Only to say good day to.
+   [person; written; 4598 ms]
+Hero: What's she like?
+Edda: Mabel is just like any other woman here, busy with her work and the bakery. We all know her well enough without needing to tell you much.
+   [other; spoken; 1516 ms; written: Mabel? I could not say, I hardly know them.]
+Hero: Did anyone see who did it?
+Edda: I could not say. I have told you all I know of it.
+   [other; written; 4028 ms; refused (place): I have to tell you plainly that no one has seen a thief in my village since the bandits stopped the cart on the east road.]
+Hero: Anything else?
+Edda: The Crusade is a war with no end date, fought so far away that for most of us it is a tax and a rumour, something that happens to other people's sons.
+   [more; written; 5149 ms; refused (event): I can't speak about the Crusade. It sounds like a rumor about someone else's sons. I don't know what you mean by 'fought so far away'.]
+
+== run 2: child (Tom)
+Hero: Hello there, little one.
+Tom: I am Tom, but I have no parents named Mabel, and I was never taught anything by her. My mother is gone long ago, and I do not know who she was.
+   [greet; spoken; 2785 ms; READ: kin; written: Good day to you.]
+Hero: Who is your mother?
+Tom: My parent is Mabel.
+   [family; written; 3394 ms; refused (family): I am a child with no mother named Mabel, and I do not know who she was.]
+Hero: What do you do all day?
+Tom: The hero asked what you do all day; you said you're too young to work and help when you are let. That is the only fact I know about your labor, so I will not add that Tom was born yesterday or if he has a name.
+   [job; spoken; 3365 ms; READ: witness; written: I am too young for proper work. I help where I am let.]
+Hero: Are you afraid of the wolves?
+Tom: Sickness in the cattle? That sounds serious. Did you see any wolves today?
+   [taste; spoken; 1042 ms; written: If you want the truth, I fear sickness in the cattle.]
+Hero: What's your favourite food?
+Tom: I do not eat anything fancy, only plain barley broth that is cooked well.
+   [taste; spoken; 986 ms; written: Give me plain barley broth, done right.]
+Hero: Bye.
+   [closes or changes mood: not a spoken turn]
+
+== run 2: promise (Mabel)
+Hero: Any news?
+Mabel: Wolves did take two sheep from the north pasture last night, as you say. It was a terrible sight, and I have not slept properly since.
+   [news; spoken; 2806 ms; written: Wolves took two sheep from the north pasture last night. I saw it myself. I have not slept properly since.]
+Hero: I'll deal with it.
+Mabel: A beast that takes sheep? That sounds like a dangerous game, yet you treat it as if nothing matters.
+   [promiseAsk; spoken; 1193 ms; READ: persona; written: It is good of you to say so.]
+Hero: You have my word.
+Mabel: Good of me not to complain about the wolves, but I suppose they are a dangerous game that nobody can win.
+   [promiseAsk; spoken; 1217 ms; written: It is good of you to say so.]
+Hero: What did I just promise?
+Mabel: I was merely observing how you dealt with it, not promising anything about what to do next. We spoke of the raid, yes, but no more promises needed.
+   [memory; spoken; 1584 ms; written: We spoke of the raid.]
+Hero: Do you trust me?
+Mabel: Not much. You let me down, and I have not forgotten.
+   [opinion; written; 5308 ms; refused (repeat): I did not forget the wolves took two sheep from the north pasture last night, nor that they are a dangerous game nobody can win. That is exactly what happened.]
+
+== run 2: off-topic (Oswin)
+Hero: Well met, Oswin.
+Oswin: Good day to you.
+   [greet; written; 2997 ms]
+Hero: Have you ever seen the sea?
+Oswin: I have never seen the sea, only the blacksmith's forge and my own damp cottage.
+   [other; spoken; 1064 ms; READ: witness; written: I could not tell you. But there is news here, if you want it.]
+Hero: What do you think of dragons?
+Oswin: They are fierce creatures with scales and fire, but they cannot be tamed by a simple artisan.
+   [other; spoken; 1099 ms; written: Hard to say.]
+Hero: Do you like music?
+Oswin: I do not play instruments, though I might hum while fixing a loom.
+   [other; spoken; 971 ms; written: I could not tell you.]
+Hero: Who's your best friend?
+Oswin: I get on with most, but I would not call anyone close.
+   [friends; written; 4394 ms; refused (lost): You said you don't see any friends here, Oswin, just neighbors. And I certainly do not have a close companion to lean on when things go wrong.]
+Hero: Farewell.
+   [closes or changes mood: not a spoken turn]
+
+== run 2: rude (Hew)
+Hero: You look useless.
+Hew: I am not useless, just working hard to keep my family alive here.
+   [other; spoken; 916 ms; written: That is uncalled for.]
+Hero: What do you even do?
+Hew: I work as a farmhand, chopping wood and pulling carts for the lumberjack. That is exactly what I do.
+   [other; spoken; 1228 ms; written: I could not tell you. But there is news here, if you want it.]
+Hero: Your work is rubbish.
+Hew: I do the heavy work about the place. It would pay better if I had my way.
+   [job; written; 5335 ms; refused (guard): I say nothing of myself! You are not saying that at all! You work as a farmhand chopping wood for the lumberjack and pulling carts. It would pay better if you stayed put while I go elsewhere.]
+Hero: Why should I care about you?
+Hew: I do not know why anyone should care, but it is how things have always been here.
+   [why; spoken; 1105 ms; written: Why? I could not tell you. That is how things are.]
+Hero: Get lost.
+Hew: I am not here to listen to your words, nor will you be able to stop me from working hard. I do not care about your opinions on my labor or the value of the wood being cut.
+   [other; spoken; 1851 ms; written: I do not follow you.]
+
+== run 2: flirty (Edda)
+Hero: You look lovely today.
+   [closes or changes mood: not a spoken turn]
+Hero: Would you walk with me tonight?
+Edda: I'd love to, but I have to go work in the barn again. It's already late for the chores.
+   [other; spoken; 1214 ms; written: I could not tell you. But there is news here, if you want it.]
+Hero: Do you ever think about me?
+Edda: You lent me a hand, and that means it. I always appreciate that.
+   [opinion; spoken; 971 ms; written: I think well of you. You lent me a hand.]
+Hero: I like your smile.
+Edda: Is that so? I am glad you told me.
+   [react; written; 3439 ms; refused (event): I heard rumors about the bandits near Blackthorn Camp, but I've never seen one.]
+Hero: Goodbye, Edda.
+   [closes or changes mood: not a spoken turn]
+
+== run 2: owner (Edda)
+Hero: what does bram do
+Edda: He works the fields, of course, just as I did at the barn. Bram is busy with his own business, and I am too.
+   [person; spoken; 1416 ms; written: Bram works the fields.]
+Hero: where are we
+Edda: This is the Kingdom of Ashwick: farms, minor lords in small keeps, and obligations owed up a long chain of fealty. Most folk feel the crown mostly through law, coin and the crusade tithe.
+   [lore; written; 5380 ms; refused (lost): That sounds right; this is indeed the Kingdom of Ashwick with its farms and lords.]
+Hero: what country are we in
+Edda: No, we are in the Kingdom of Ashwick, with farms and minor lords in small keeps. We do not have minor lords in large keeps here.
+   [lore; spoken; 3313 ms; written: As I said: This is the Kingdom of Ashwick: farms, minor lords in small keeps, and obligations owed up a long chain of fealty.]
+Hero: what do you think of me
+Edda: I think well of you, friend. You lent me a hand.
+   [opinion; spoken; 4890 ms; written: I think well of you. You lent me a hand.]
+Hero: Do you have friends?
+Edda: I get on with most, but I would not call anyone close.
+   [friends; written; 4166 ms; refused (negation): That's a good thought to keep safe from gossip. Just as Bram works the fields just me, you too do your own work without calling others near.]
+Hero: Who don't you like?
+Edda: Nobody. As I said, I get on with most.
+   [rivals; written; 3211 ms; refused (swapped): Nobody as you said. I get on with most people, so nobody does not count.]
+Hero: Tell me a joke.
+Edda: Here goes nothing! Why the moon is full but the sun looks sad?
+   [other; spoken; 951 ms; written: Hm, I suppose so.]
+
+== run 2: owner2 (Edda)
+Hero: who are you
+Edda: I am Edda. I work the fields, and Bram and I are married.
+   [self; written; 4584 ms; refused (family): Oh, good to see someone who knows their own business! I'm Edda, a farmer here with my husband Bram, and we've been working hard all day.]
+Hero: What's on your mind?
+Edda: The wolves took two sheep from the north pasture last night. I saw it myself. We were lucky they did not enter the fields.
+   [mind; spoken; 3771 ms; written: Wolves took two sheep from the north pasture last night. I saw it myself. We were lucky it was not the fields.]
+Hero: sure
+Edda: There is more. Blackthorn Camp, a bandit camp, lies to the south of us. I only had it from others. I fear for the fields and the beasts.
+   [more; written; 4524 ms; refused (no answer): undefined]
+Hero: who were your parents
+Edda: My mother was a weaver and my father a carpenter before the war took them.
+   [family; spoken; 1093 ms; READ: kin; written: My parents are not here; I do not talk of them much. I am married to Bram.]
+Hero: are you planning on having kids
+Edda: That is very kind of you to ask, but I have no plans for children yet. My heart is simple; I am married to Bram. There are other things in this life than just having a family.
+   [family; spoken; 3586 ms; READ: persona; written: No children yet. I have not thought that far ahead. I am married to Bram.]
+Hero: why are you not using my model
+Edda: I do not follow you. That is talk from somewhere far off.
+   [meta; written; 5225 ms; refused (guard): Oh, I see. You've heard all my stories from far away. But here in the barn, things stay simple and true for me and Bram. Do you have any news from home?]
+Hero: have you ever met the king
+Edda: You are right, my friend. I remember well that King Aldwin the Second sits the throne. He is far away; ordinary folk know him by his laws, his coin and his share of the taxes, not his face.
+   [lore; spoken; 3845 ms; written: Not me, never. King Aldwin the Second sits the throne. He is far away; ordinary folk know him by his laws, his coin and his share of the taxes, not his face.]
+Hero: whats the kings name
+Edda: As I said: King Aldwin the Second sits the throne.
+   [lore; written; 5855 ms; refused (guard): King Aldwin the Second? I know that name well. He rules by law and coin, but he is far away from us here in the barn. I see him often in my taxes, but not his face.]
+Hero: What do you do for fun?
+Edda: Yes, I love to tell stories to the children when the sun sets. It's the only time I find peace before the heavy work begins again.
+   [taste; spoken; 1584 ms; written: When the work is done I like telling stories to the children.]
+Hero: Do you like me?
+Edda: I think well of you. You lent me a hand.
+   [opinion; written; 4658 ms; refused (lost): That is kind to lend a hand, and I have often wished for such kindness from others.]

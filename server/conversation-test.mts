@@ -43,8 +43,8 @@ assert.equal(say(mabel, "Tell me about your family.").line, "My family is my own
 assert.match(say(oswin, "Who is Mabel?").line, /Mabel and I do not get on\./);
 assert.match(say(oswin, "What do you think of her?").line, /Not much/);
 assert.match(say(oswin, "Why don't you like her?").line, /rub each other the wrong way/, "a neighbour, not the news");
-assert.match(say(oswin, "Can you whistle?").line, /news here|ask me about/);
-assert.doesNotMatch(say(oswin, "Can you sing?").line, /news here|ask me about/, "offered once a talk");
+assert.match(say(oswin, "Can you whistle?").line, /boast/, "an answer, not a dead end");
+assert.doesNotMatch(say(oswin, "Can you sing?").line, /news here/, "offered once a talk");
 // Insults are not agreed with, nonsense is not understood, "where did you grow up" is not answered with a trade.
 assert.equal(say(oswin, "You smell like a pig.").line, "That is uncalled for.");
 assert.equal(say(oswin, "Purple monkey dishwasher.").line, "I do not follow you.");
@@ -146,7 +146,7 @@ say(edda, "What do you do?");
 assert.equal(say(edda, "Ok.").move, "other");
 assert.equal(say(edda, "What's on your mind?").move, "mind");
 assert.equal(say(edda, "Okay.").move, "more");
-assert.match(say(oswin, "Can you juggle?").line, /an artisan|news here/);
+assert.match(say(oswin, "Can you juggle?").line, /boast/);
 assert.equal(say(oswin, "Nice weather today.").line, "Hm. Maybe so.");
 console.log("PASS pronouns, acknowledgments");
 console.log("ALL PASS");

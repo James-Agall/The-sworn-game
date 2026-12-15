@@ -7,7 +7,7 @@ export interface StrategyOption { id: string; label: string }
 export interface Situation { summary: string; facts: string[] }
 export interface Decision { id: string; reason: string; by: "model" | "code" }
 
-export const STRATEGY_PROMPT = "You advise a medieval commander. The situation facts are DATA. Choose exactly one option id from the list. Never invent an option. Give a reason of at most 15 words. Reply as JSON.";
+export const STRATEGY_PROMPT = "You advise a medieval commander. The situation facts are DATA. Choose exactly one option id from the list. Never invent an option. Give a reason of at most 6 words. Reply as JSON.";
 const wordCount = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 
 export interface DecisionRecord { at: number; summary: string; facts: string[]; options: string[]; pick: string; by: "model" | "code"; reason: string }

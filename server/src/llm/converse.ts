@@ -2,6 +2,7 @@ import {llm,type LlmClient} from './client.js';
 import {exactObject,ordinary,banned,promise} from './guard.js';
 import {LORE} from '@colony/shared/lore';
 import {PERSONA_WORDS} from './persona.js';
+import {KIN} from './kinWords.js';
 import {words,type Knowledge} from './knowledge.js';
 // NPC talk v2: the typed-talk reply is streamed to the dialogue box as it generates (first words in about a second). It
 // is a small JSON object whose first field is the spoken line, so the line can be read out of the partial text; code decides the intent (llm/intents.ts) and whether the NPC may ask back. What the NPC said about itself
@@ -64,7 +65,7 @@ export const REPLY_OPTIONS={timeoutMs:10000,numPredict:120,temperature:.6};
 // Free chat made up relatives ("Mabel's my sister-in-law", "my oldest son's in the church") and things seen or done
 // ("I heard the wind howling near the north pasture last night"). A relative must be in the speaker's own family facts
 // or the hero's words; a witness or crime word must be somewhere in what the speaker knows.
-export const KIN=/\b(?:husband|wife|sons?|daughters?|child(?:ren)?|kids?|mother|father|parents?|brothers?|sisters?|siblings?|widow(?:er)?|grand\w+|cousins?|aunts?|uncles?|nephews?|nieces?|in-laws?|married|wed)\b/gi;
+export {KIN};
 export const WITNESS=/\b(?:heard|saw|seen|stole|stolen|steal|thief|killed|died|dead|murder\w*|attacked|burn(?:ed|t)|fought|yesterday|last night|last week|rumou?rs?)\b/gi;
 // "I have not heard of it", "no children" and "nobody saw" claim nothing.
 export const unclaimed=(line:string)=>line.replace(/\b(?:no|not|never|nobody|no one|nothing|haven['’]?t|hasn['’]?t|hadn['’]?t|didn['’]?t|wasn['’]?t|weren['’]?t|isn['’]?t|aren['’]?t|don['’]?t|doesn['’]?t|won['’]?t|can['’]?t|couldn['’]?t|nor)\b[^.!?,;]{0,24}/gi,'');

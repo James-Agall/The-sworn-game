@@ -8,11 +8,12 @@ import { villagerView, addOpinion } from "./village.js";
 import { addTalkFacts, memoryOf } from "./llm/facts.js";
 import { sameTopic } from "./llm/speak.js";
 import { personaOf } from "./llm/persona.js";
+import { heroFact, knownAnswer, openAnswer, toldAs, type Answerer } from "./openAnswers.js";
 import { campLoreFor, markTold, newsFor, openPromise, promiseOn, tellingLine, tidingById, tidingPlace, tidingTopic, tidingsKnownBy, type Tiding } from "./tidings.js";
 
 export type MoveKind =
   | "greet" | "mind" | "news" | "more" | "where" | "why" | "family" | "friends" | "rivals" | "person" | "job" | "taste"
-  | "memory" | "lore" | "react" | "promiseAsk" | "promise" | "noPromise" | "opinion" | "self" | "meta" | "other";
+  | "memory" | "lore" | "react" | "promiseAsk" | "promise" | "noPromise" | "opinion" | "self" | "meta" | "stance" | "other";
 export interface Reply { move: MoveKind; line: string; suggest: string[]; loreId?: string; tidingId?: number }
 interface Thread { tidingId?: number; person?: string; loreId?: string; told?: string; awaitingWord?: boolean; mourned?: boolean; turns: number; last?: MoveKind; asked?: MoveKind[]; loreTold?: string[]; remarked?: string[]; offered?: boolean }
 
@@ -20,6 +21,8 @@ const threads = new Map<string, Thread>();
 const threadKey = (c: Colonist, p: Player) => `${p.profileKey}:${c.id}`;
 export function endThread(c: Colonist, p: Player) { threads.delete(threadKey(c, p)); }
 export function resetThreads() { threads.clear(); }
+// What a villager has already brought up to the hero of what the hero told them. Not saved: at worst said once more.
+const broughtUp = new Set<string>();
 export const awaitingWord = (c: Colonist, p: Player) => !!threads.get(threadKey(c, p))?.awaitingWord;
 
 const COLD = -10, WARM = 20;
@@ -155,6 +158,10 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
   th.turns++;
   const last = th.last, told = (th.loreTold ??= []);
   th.asked = [...(th.asked ?? []), move].slice(-20);
+  // Anything lasting the hero says about themselves is kept, whatever else the line was ("Hello! I'm from the coast.").
+  const before = (memoryOf(c)?.heroFacts ?? []).filter((x) => x.hero === hero).map((x) => toldAs(x.text)).filter((x): x is string => !!x);
+  const about = move === "react" ? undefined : heroFact(said);
+  if (about && c.person) addTalkFacts(c, p, { selfClaims: [], heroFacts: [`The hero said: ${about}`] });
   const topic = () => (th.tidingId ? tidingById(th.tidingId) : undefined);
   const done = (line: string, more: Partial<Reply> = {}): Reply => (th.last = move, { move, line, suggest: suggestions(c, p, th, move), ...(th.tidingId ? { tidingId: th.tidingId } : {}), ...more });
   const tell = (t: Tiding) => { th.tidingId = t.id; markTold(t, hero); return tellingLine(t, c); };
@@ -183,6 +190,12 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
     if (owed) { th.tidingId = owed.id; return done(`You gave me your word about this: ${owed.what} I have not forgotten.`); }
     if (opinion <= COLD) return done("What do you want?");
     const recent = lastDeed(c);
+    // Something the hero told them in an earlier talk comes up again, once.
+    const back = before.filter((x) => !broughtUp.has(`${key}:${x}`)).at(-1);
+    if (th.turns === 1 && back && !(recent && Math.abs(recent.d) >= 10)) {
+      broughtUp.add(`${key}:${back}`);
+      return done(`${opinion >= WARM ? "It is good to see you." : "Good day to you."} I remember you told me ${back}.`);
+    }
     const warm = th.turns === 1 && recent ? (recent.d > 0 ? ` I have not forgotten: ${recall(recent.text)}.` : ` I am still sore: ${recall(recent.text)}.`) : "";
     return done((opinion >= WARM ? "It is good to see you." : "Good day to you.") + warm);
   }
@@ -230,7 +243,7 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
     if (l) return loreReply(l);
     if (t && th.loreId) return done("I have told you all I know of why it matters.");
     if (last === "taste") return done("I could not say why. I just like it.");
-    return done("Why? I could not tell you. That is how things are.");
+    return done(/\b(?:care|bother)\b/i.test(said) ? openAnswer(said, { persona, trait: v?.trait, opinion, kind: String(c.kind), child: c.person?.child, turn: th.turns }) : "Why? That is how things are. I never found the reason for it.");
   }
   if (move === "lore") {
     const l = WORLD.test(said.toLowerCase()) ? LORE.find((x) => x.id === "ashwick") : loreFor(c, [], said);
@@ -315,7 +328,8 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
     if (th.told && !deeds) bits.push(`You told me: "${th.told}"`);
     const t = topic(); if (t && !th.told) bits.push(`We spoke of ${tidingTopic(t)}.`); else if (t && /talk/i.test(said)) bits.push(`And we spoke of ${tidingTopic(t)}.`);
     const heard = memoryOf(c)?.heroFacts?.filter((x) => x.hero === hero).at(-1)?.text;
-    if (!bits.length && heard) bits.push(heard.replace(/^The hero/, "You"));
+    if (!bits.length && before.length) bits.push(`You told me ${before.slice(-2).join(", and ")}.`);
+    else if (!bits.length && heard) bits.push(heard.replace(/^The hero/, "You"));
     const reason = lastDeed(c);
     if (reason && /for you|i done|did i do/i.test(said)) bits.unshift(`I remember: ${recall(reason.text)}.`);
     return done(bits.join(" ") || "We have not spoken of much yet.");
@@ -337,24 +351,28 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
   }
   if (move === "react") {
     th.told = said.trim().slice(0, 100);
-    if (c.person) addTalkFacts(c, p, { selfClaims: [], heroFacts: [`The hero said: ${th.told}`] });
+    // Passing remarks ("I'm off to the mill") are remembered for this talk only.
+    const lasting = heroFact(said);
+    if (c.person && lasting) addTalkFacts(c, p, { selfClaims: [], heroFacts: [`The hero said: ${lasting}`] });
     return done(opinion >= WARM ? "Is that so? I am glad you told me." : "Is that so.");
   }
   move = "other";
+  const me: Answerer = { persona, trait: v?.trait, opinion, kind: String(c.kind), child: c.person?.child, turn: th.turns };
   // In character, and offering something true rather than a dead end.
-  // Something said rather than asked ("Nice weather today.") is taken in, not answered with "I could not tell you".
-  if (!/\?\s*$/.test(said.trim()) && !/^(?:what|who|where|when|why|how|do|does|did|is|are|can|could|would|will|have|has)\b/i.test(said.trim())) {
+  // Something said rather than asked ("Nice weather today.") is taken in; "Tell me a joke." asks.
+  if (!/\?\s*$/.test(said.trim()) && !/^(?:tell|sing|show|give|say|let|teach|what|who|where|when|why|how|do|does|did|is|are|can|could|would|will|have|has)\b/i.test(said.trim())) {
     // An insult is not agreed with ("Hm. Maybe so." to "You smell like a pig"), and nonsense is not understood.
     if (INSULT.test(said)) return done(opinion <= COLD ? "Mind your tongue." : opinion >= WARM ? "That was unkind." : "That is uncalled for.");
     if (nonsense(said)) return done("I do not follow you.");
     return done(opinion <= COLD ? "Hm." : opinion >= WARM ? ["Is that so? Well, well.", "Hm, I suppose so.", "Well, there it is."][th.turns % 3] : "Hm. Maybe so.");
   }
   // A question about the news just talked about ("Is it dangerous?"): no more than was told.
-  if (topic() && !topic()!.ended && (["mind", "news", "more", "where", "why", "promise", "promiseAsk", "noPromise"].includes(last ?? "") || /\b(?:it|that|they|them|there|bandits?|wolf|wolves|camp|raid\w*|danger\w*)\b/i.test(said))) return done("I could not say. I have told you all I know of it.");
-  // The news or "ask me about the village" offered once in a talk; after that, a plain "hard to say".
-  if (th.offered) return done(["Hard to say.", "I could not tell you.", "Now there you have me."][th.turns % 3]);
-  th.offered = true;
-  return done(newsFor(c, hero) ? "I could not tell you. But there is news here, if you want it." : `I could not tell you. I am only ${c.person?.child ? "a child" : /^[aeiou]/.test(String(c.kind)) ? `an ${c.kind}` : `a ${c.kind}`}; ask me about the village, or about me.`);
+  if (topic() && !topic()!.ended && !knownAnswer(said, me) && (["mind", "news", "more", "where", "promise", "promiseAsk", "noPromise"].includes(last ?? "") || /\b(?:it|that|they|them|there|bandits?|wolf|wolves|camp|raid\w*|danger\w*)\b/i.test(said))) return done("That is all I know of it. If I hear more, I will tell you.");
+  // An open question: an answer of their own (openAnswers.ts), and the news offered once in a talk if there is any.
+  const answer = openAnswer(said, me);
+  const offer = !th.offered && opinion > COLD && !!newsFor(c, hero);
+  if (offer) th.offered = true;
+  return done(answer + (offer ? " There is news here, though, if you want it." : ""));
 }
 
 // Promises come due at dawn (tidings.ts calls this): keeping or breaking your word moves the one you gave it to.

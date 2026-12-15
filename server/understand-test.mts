@@ -1,5 +1,5 @@
 // What a player might really type to a villager, and the move conversation.ts should take (understand()). `other`
-// goes to free chat with the model on, and to "I could not tell you" with it off.
+// goes to free chat with the model on, and to a written answer (openAnswers.ts) with it off.
 import assert from "node:assert/strict";
 import { understand, type MoveKind } from "./src/conversation.js";
 
@@ -25,6 +25,7 @@ const SAYS: Record<MoveKind, string[]> = {
   self: ["Where did you grow up?", "where are you from", "who are you", "Who are you?", "Tell me about yourself.", "What is your name?", "Where did you say you grew up?", "Tell me something about yourself.", "Tell me a bit about you."],
   meta: ["why are you not using my model", "Are you an AI?", "is this a video game", "Are you real?"],
   opinion: ["What do you think of me?", "what do you think of me", "Do you like me?", "Do you trust me?", "How do you feel about me?", "What do you make of me?", "Are we friends?"],
+  stance: [],
   other: ["What's the best thing about living here?", "Tell me a story.", "Can you read?", "What's for supper tonight?", "Have you ever seen a dragon?", "What would you do with a bag of gold?", "Do you ever get lonely?", "What do you think of the lord?", "Do you like it here?", "Is the smithy busy?"],
 };
 const wrong: string[] = [];

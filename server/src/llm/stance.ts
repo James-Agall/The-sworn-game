@@ -24,10 +24,10 @@ const LINES: Partial<Record<TalkIntentId, Record<Stance, string>>> = {
     refuse: 'I cannot give you goods or coin, and I would not if I could.',
   },
   ask_help: {
-    agree: 'Ask through the ordinary choices and I will hear you.',
-    ask_more: 'Ask through the ordinary choices and tell me what you need. I have no favour to offer just now.',
-    hedge: 'Ask through the ordinary choices if you need help. I have no favour to offer now.',
-    refuse: 'Ask someone else. I have no favour to offer you.',
+    agree: 'I would help you if I could, but my own work will not wait.',
+    ask_more: 'I would help you if I could, friend, but my own work will not wait. Is it something you can do without me?',
+    hedge: 'I have my own work to see to. If it is a fight, you want a soldier, not me.',
+    refuse: 'Ask someone else. I have no help to offer you.',
   },
   flirt: {
     agree: 'We should speak of other matters.',

@@ -12,6 +12,7 @@ import { personaOf } from "./persona.js";
 import { memoryOf, heroDid } from "./facts.js";
 import { VOICE, revoiceAsText, swapped } from "./revoice.js";
 import { villagerView } from "../village.js";
+import { toldAs } from "../openAnswers.js";
 import { BUILDING_NAMES } from "../constants.js";
 import type { TileType } from "@colony/shared/protocol";
 import { has, loaded, namedIn, remarkFault, remarksOf, sentencesOf, type Neighbour } from "./remarks.js";
@@ -54,10 +55,10 @@ Tone: warm.
 The hero now says: "Who were your parents?"`, reply: "My mother kept bees, and my father cut peat, long ago and far from here. It's Tam and me now." },
 ];
 
-export interface SpeakInput { people?: Neighbour[]; remarks?: string[]; said?: string[]; name: string; role: string; voice: string; speech: string; feeling: string; tone?: Tone; tastes?: string[]; facts: string[]; family: string; talk: { hero: string; you: string }[]; heroSaid: string; substance?: string }
+export interface SpeakInput { people?: Neighbour[]; remarks?: string[]; said?: string[]; name: string; role: string; voice: string; speech: string; feeling: string; tone?: Tone; tastes?: string[]; facts: string[]; family: string; talk: { hero: string; you: string }[]; heroSaid: string; substance?: string; told?: string }   // told: what the hero has said about themselves; never evidence of anything else
 export type Tone = "warm" | "neutral" | "cold";
 export function speakRequest(i: SpeakInput): string {
-  return [`You are ${i.name}, a ${i.role}. Voice: ${i.voice} ${i.feeling}`, "Facts:", ...i.facts.map((f) => "- " + f), ...(i.tone ? [`Tone: ${TONE[i.tone]}`] : []),
+  return [`You are ${i.name}, a ${i.role}. Voice: ${i.voice} ${i.feeling}`, "Facts:", ...i.facts.map((f) => "- " + f), ...(i.told ? ["- " + i.told] : []), ...(i.tone ? [`Tone: ${TONE[i.tone]}`] : []),
     ...(i.talk.length ? ["Talk so far:", ...i.talk.flatMap((x) => [`Hero: ${x.hero}`, `You: ${x.you}`])] : []),
     `The hero now says: "${i.heroSaid}"`, ...(i.substance ? [`Get across: "${i.substance}"`] : [])].join("\n");
 }
@@ -93,6 +94,11 @@ export function speakInput(c: Colonist, p: Player, heroSaid: string, r: Reply): 
   const aboutPeople = ["person", "friends", "rivals"].includes(r.move) || /\b(?:neighbou?rs?|folk|people|everyone|anyone|someone|who)\b/i.test(heroSaid);
   const recall = [...new Set([...live.filter((x) => namedIn(x, spokenOf).length > 0).slice(-4), ...(aboutPeople ? live.slice(-3) : [])])];
   if (recall.length) facts.push("You said before about others (keep to it): " + recall.map((x) => `"${x}"`).join(" "));
+  // What the hero told them about themselves in any talk: when the hero asks, or touches on it again.
+  const told = (memoryOf(c)?.heroFacts ?? []).filter((x) => x.hero === p.profileKey).map((x) => toldAs(x.text)).filter((x): x is string => !!x);
+  const aboutHero = r.move === "memory" || r.move === "opinion" || /\b(?:about|know|remember) me\b/i.test(heroSaid);
+  const toldNow = told.filter((x) => aboutHero || r.line.includes(x) || words(x).some((w) => w.length >= 4 && heard.has(w))).slice(-3);
+  const toldLine = !toldNow.length ? undefined : "The hero told you about themselves: " + toldNow.map((x) => `"${x.replace(/\byou are\b/g, "I am").replace(/\byou were\b/g, "I was").replace(/\byour\b/g, "my").replace(/\byou\b/g, "I")}"`).join(" ");
   // News only when the talk is about it, and tastes only when asked about yourself or chatting: given every fact,
   // the model drags the wolves into a greeting and its hopes into a flirt.
   const asked = new Set(words(heroSaid + (r.move === "other" ? "" : " " + r.line)));
@@ -114,7 +120,7 @@ export function speakInput(c: Colonist, p: Player, heroSaid: string, r: Reply): 
   // Kin words the villager may use: the plain words for the relations on record (no sex is recorded, so no "husband").
   let family = [facts[0], v?.sweetheart ? `sweetheart ${v.sweetheart.name}` : ""].join(" ");
   for (const [rel, also] of [["spouse", "married wed"], ["child", "children kids kid"], ["parent", "parents"], ["sibling", "siblings"]]) if (family.includes(`is your ${rel}`)) family += " " + also;
-  return { name: c.person?.name ?? "villager", role: c.person?.child ? "child" : c.kind, voice: VOICE[persona.speech] ?? persona.speech, speech: persona.speech, feeling, tone: mood, tastes, facts, family, talk, heroSaid, said, people, remarks, ...(FREE.has(r.move) || (OWN_PAST.test(heroSaid) && ["family", "self", "taste", "job"].includes(r.move) && !said.some((x) => sameTopic(x, heroSaid))) ? {} : { substance: r.line.replace(/\s*It is marked in your journal\.$/, "") }) };
+  return { told: toldLine, name: c.person?.name ?? "villager", role: c.person?.child ? "child" : c.kind, voice: VOICE[persona.speech] ?? persona.speech, speech: persona.speech, feeling, tone: mood, tastes, facts, family, talk, heroSaid, said, people, remarks, ...(FREE.has(r.move) || (OWN_PAST.test(heroSaid) && ["family", "self", "taste", "job"].includes(r.move) && !said.some((x) => sameTopic(x, heroSaid))) ? {} : { substance: r.line.replace(/\s*It is marked in your journal\.$/, "") }) };
 }
 
 // Moves whose written line is only a stand-in: the model answers the hero freely ("I'm thinking of building a mill").
@@ -186,7 +192,7 @@ const EXAMPLE_NAMES = /\b(?:Aldo|Wenna|Piers|Gil|Mora|Tam)\b/g;
 // and the line to get across. The hero's words and earlier spoken replies license nothing but echoed names.
 export function speakFault(out: string, i: SpeakInput): string | null {
   const evidence = [i.name, i.role, ...i.facts, i.substance ?? ""].join(" ");
-  const known = evidence + " " + i.heroSaid;
+  const known = [evidence, i.heroSaid, i.told ?? ""].join(" ");
   const said = new Set(words(known));
   // The voice described aloud ("I'm gruff but kind"): two of its words, as one ("the weather's been kind") is everyday talk.
   if (words(i.speech).filter((w) => !said.has(w) && words(out).includes(w)).length >= 2) return "style";
@@ -203,7 +209,9 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   // not living here. A spouse, children or brothers in the village are the game's.
   const own = (t: string) => /\bmy\b/i.test(t) && !/\b(?:lives? (?:here|nearby|with)|living (?:here|nearby|with)|in the village|still (?:here|alive|lives?|with))\b/i.test(t) && !(t.match(/\b[A-Z][a-z]+\b/g) ?? []).some((n) => people.has(n));
   const kinClaims = sentencesOf(claimed).map((t) => (own(t) ? t.replace(ANCESTRAL, "") : t)).join(" ");
-  if (missing(kinClaims.replace(/\bthe (?:children|kids)\b/gi, ""), KIN, i.family + " " + (i.substance ?? "") + " " + (i.said ?? []).join(" "))) return "family";
+  // "Your mother was a weaver": the hero's own kin, as the hero told it.
+  const heroKin = (t: string) => t.replace(/\byour (\w+)/gi, (all, w: string) => (new RegExp(`\\bmy ${w}\\b`, "i").test(i.told ?? "") ? "" : all));
+  if (missing(heroKin(kinClaims).replace(/\bthe (?:children|kids)\b/gi, ""), KIN, i.family + " " + (i.substance ?? "") + " " + (i.said ?? []).join(" "))) return "family";
   // What the hero puts in the villager's mouth is not made up by the villager: "your mother was a queen, right?"
   // Everyday words may be taken up ("Did your father work iron too?" "He did."); rank, magic and names may not.
   const evWords = new Set(words(evidence)), heroOnly = words(i.heroSaid).filter((w) => w.length >= 4 && !evWords.has(w) && !TOPIC_WORDS.has(w) && loaded(w, i.heroSaid));
@@ -293,7 +301,8 @@ export function namesIn(s: string): string[] {
 
 const schema = { type: "object", properties: { line: { type: "string" } }, required: ["line"], additionalProperties: false };
 const valid = (v: unknown): v is { line: string } => exactObject(v, ["line"]) && typeof v.line === "string";
-export const SPEAK_OPTIONS = { timeoutMs: 12000, numPredict: 120, temperature: 0.7 };
+// The whole turn, retry included: past this the written line is the better answer.
+export const SPEAK_OPTIONS = { timeoutMs: 6000, numPredict: 120, temperature: 0.7 };
 
 const RETRY: Record<string, string> = {
   repeat: "You said that already. Say it differently, or move the talk on. Same facts only.",
@@ -312,6 +321,19 @@ const RETRY_FREE = new Set(["event", "family", "guard", "place", "other", "offer
 // A reply with a line to get across that added to it or left part of it out: told again what it must say.
 const retryLine = (fault: string, s: string) => RETRY_FREE.has(fault) ? `You added something that is not in the facts. Say only this, in your own words, adding nothing: "${s}"`
   : ["lost", "negation", "question", "swapped"].includes(fault) ? `That left out or changed part of it. Your reply must say all of this, in your own words, keeping every name, place and "not": "${s}"` : undefined;
+// A refused reply with one sentence left out, if what remains passes the check and still stands on its own.
+export function withoutFault(out: string, i: SpeakInput): string | null {
+  const parts = sentencesOf(out);
+  if (parts.length < 2) return null;
+  for (let n = parts.length - 1; n >= 0; n--) {
+    const rest = parts.filter((_, k) => k !== n);
+    // What follows the dropped sentence must not lean on it ("He was strict.", "And then...").
+    if (n < parts.length - 1 && /^(?:and|but|so|or|then|because|which)\b|\b(?:he|she|they|them|him|it|that|this|those|these|though|either|too|her|his|their)\b/i.test(parts[n + 1])) continue;
+    const kept = rest.join(" ").trim(), fault = speakFault(kept, i);
+    if (words(kept).length >= 1 && kept.length >= 12 && (!fault || fault === "echo")) return kept;
+  }
+  return null;
+}
 export interface Spoken { keep?: string[]; remarks?: string[]; line: string; asked: boolean; model?: string; fault?: string; ms?: number }
 // The villager's reply: spoken by the model when it is on and the reply passes, else the written line.
 export async function speak(c: Colonist, p: Player, heroSaid: string, r: Reply, client: LlmClient = llm): Promise<Spoken> {
@@ -329,15 +351,17 @@ export async function speak(c: Colonist, p: Player, heroSaid: string, r: Reply, 
     return line?.trim().replace(/^["“]+|["”]+$/g, "").trim() || null;
   };
   let line = await ask([]), fault = line ? speakFault(line, i) : "no answer";
-  // A refused reply gets up to two more tries, each told what to change: a genuine reply is worth a few seconds more
-  // than the written line. The tries get only what is left of the turn's time.
-  for (let n = 0; n < 2; n++) {
+  // Most refused replies are good talk with one bad sentence: without it, the rest can be said at once.
+  const salvage = () => { const kept = line && fault && fault !== "echo" ? withoutFault(line, i) : null; if (kept) { line = kept; fault = null; } };
+  salvage();
+  // Else one more try, told what to change, in what is left of the turn's time.
+  for (let n = 0; n < 1; n++) {
     const left = SPEAK_OPTIONS.timeoutMs - (performance.now() - start);
     const fix = fault && (RETRY[fault] ?? (!i.substance ? (RETRY_FREE.has(fault) ? INVENTED : undefined) : retryLine(fault, i.substance)));
     if (!line || !fix || left <= 2000 || client.getMode() === "off") break;
     const again = await ask([{ role: "assistant", content: said(line) }, { role: "user", content: fix }], Math.round(left));
     const before = line, was = fault;
-    if (again) { line = again; fault = speakFault(again, i); }
+    if (again) { line = again; fault = speakFault(again, i); salvage(); }
     // A said-back line is still right: if the new try fails, the first one stands.
     if (was === "echo" && fault) { line = before; fault = null; }
   }
