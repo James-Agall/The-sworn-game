@@ -23,7 +23,7 @@ the live game (ports 5173 / 8080) or the real saves. Nothing deletes an existing
 | E13 | Import loop: 117 of 158 server files in one loop | A check blocks new loops; the count goes down with each area touched | to do |
 | E14 | Split `client/src/main.ts` further (5,258 lines) | Continues `SPLIT-PLAN-2026-11-26.md` | to do |
 | E15 | Repeatable battles: one seeded random source, recorded inputs | Same seed and inputs give the same result twice | to do |
-| E16 | Asset weight: 331 MB, review pages included | Review pages out of the player build, files compressed and cached | to do |
+| E16 | Asset weight: 331 MB, review pages included | Review pages out of the player build, files compressed and cached | done (build 200 MB without the packed sprite sheets, hero sheets 145 -> 78 MB with every visible pixel the same; `scripts/serve-dist.mjs` sends unchanged files once) |
 | E17 | Playtest checklist for raids, work rounds, talk, movement | James has played it; findings added here | James |
 | E18 | Gamepad | Only if James wants it | ask James |
 
@@ -37,3 +37,4 @@ AI model: stays `qwen3:4b` with the written replies as fallback; nothing to do.
   first (`gzip -d`). The old uncompressed autosaves (133 files, 454 MB on 2026-12-16) stay until James says otherwise.
 - E2: `live.ps1` sets no `COLONY_HOST`, so the live server will answer this computer only. `serve-dist.mjs` in
   `colony2d-live` still listens on the whole network (it only serves the client files): change `0.0.0.0` to `127.0.0.1`.
+- Deploy: use the repo's `scripts/serve-dist.mjs` in place of `colony2d-live\serve-dist.mjs` (this PC only, browsers keep files). The first build after this converts 600 hero sheets, about 7 minutes; later builds reuse them.

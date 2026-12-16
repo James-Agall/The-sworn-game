@@ -12,7 +12,7 @@ function getImage(path:string){const image=images.get(path);if(image){images.del
 function request(path:string){
  if(images.has(path)||failed.has(path))return Promise.resolve();
  const existing=pending.get(path);if(existing)return existing;
- if(!/^atlases\/[a-zA-Z0-9-]+\.png$/.test(path)){failed.add(path);return Promise.resolve();}
+ if(!/^atlases\/[a-zA-Z0-9-]+\.(png|webp)$/.test(path)){failed.add(path);return Promise.resolve();}
  const task=new Promise<void>(resolve=>{const image=new Image();image.onload=()=>{
   images.set(path,image);
   while(images.size>MAX_IMAGES){const victim=Array.from(images.keys()).find(key=>!pinned.has(key));if(!victim)break;images.delete(victim);}
