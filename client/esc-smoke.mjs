@@ -39,7 +39,7 @@ for (const p of [PORT, WEB_PORT]) if (!(await portFree(p))) throw new Error(`por
 
 const DIST = path.join(OUT, "dist");
 if (!SKIP_BUILD) {
-  execFileSync(path.join(ROOT, "node_modules/.bin/vite"), ["build", "--outDir", DIST, "--emptyOutDir", "--logLevel", "warn"], {
+  execFileSync(process.execPath, [path.join(ROOT, "node_modules/vite/bin/vite.js"), "build", "--outDir", DIST, "--emptyOutDir", "--logLevel", "warn"], {
     cwd: path.join(ROOT, "client"), stdio: "inherit", env: { ...process.env, VITE_SERVER_URL: `ws://localhost:${PORT}` },
   });
 }
@@ -70,7 +70,10 @@ const web = http.createServer((req, res) => {
 });
 await new Promise((r) => web.listen(WEB_PORT, "127.0.0.1", r));
 const cleanup = () => {
-  try { process.kill(-server.pid, "SIGKILL"); } catch {}
+  try {
+    if (process.platform === "win32") execFileSync("taskkill", ["/PID", String(server.pid), "/T", "/F"], { stdio: "ignore" });
+    else process.kill(-server.pid, "SIGKILL");
+  } catch {}
   try { web.close(); } catch {}
 };
 process.on("exit", cleanup);

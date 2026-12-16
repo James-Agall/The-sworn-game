@@ -1,26 +1,21 @@
 import { showStrategyDebug } from "./strategyDebug";
-import {loadSpecialArt,specialTexture,specialScale,specialAnchor} from './specialCastArt';
 import { setupStorePanel } from "./storePanel";
 import {setupPartyUi} from './party';
 import { ROLE_RULES } from "@colony/shared/enemyCombat";
 import { attackSpec, combatWeapon } from "@colony/shared/combatRules";
-import { heroImpact, setupPlayerCombat, combatPose, drawPlayerCombat, drawDuelCue, combatFx } from "./playerCombat";
+import { setupPlayerCombat, combatPose, drawPlayerCombat, drawDuelCue, combatFx } from "./playerCombat";
 import { createVillageMarks } from "./game/villageMarks";
 import {ChunkInbox} from './chunkInbox';
-import {SceneryIndex,staticDepth,groundDepth,orderUnit,setDepth,depthOf,createDepthOrder,createHiddenHeroOutline} from './sceneDepth';
-import {LANDMARK_ART,LANDMARK_ART_URLS} from '@colony/shared/landmarkArt';
-import {REGION_NATURE_URLS,treeSpeciesAt} from "@colony/shared/regionNature";
+import {SceneryIndex,staticDepth,groundDepth,orderUnit,depthOf,createDepthOrder,createHiddenHeroOutline} from './sceneDepth';
+import {LANDMARK_ART_URLS} from '@colony/shared/landmarkArt';
+import {REGION_NATURE_URLS} from "@colony/shared/regionNature";
 import { createTownPets } from "./townPets";
-import { TOWN_INDUSTRY_URLS,townIndustryUrl } from "@colony/shared/townIndustry";
+import { TOWN_INDUSTRY_URLS } from "@colony/shared/townIndustry";
 import { TOWN_HOUSE_URLS, TOWN_ROAD_URLS } from "@colony/shared/organicTowns";
 import {COMPLETED_ART_URLS} from './completedArt';
-import {bridgePieceAt} from '@colony/shared/bridgePieces';
-import { naturalRoad, roundedWater,riverBridgeTexture } from "./terrainTextures";
-import { treeAt } from "@colony/shared/trees";
 import { updateVitals } from "./vitals";
-import {npcVariantFrame} from "./npcVariants";
 import {PLAYER_BASES} from "@colony/shared/playerBases";
-import { FORT_BUILDABLE,FORT_GATES,isFortification,isFortPart,isLargeGate,isWideBridge,fortAnchor,fortPartner,wallConnects,moatConnects,connectionMask,wallWalkLift } from "@colony/shared/fortifications";
+import { isLargeGate,isWideBridge,fortPartner } from "@colony/shared/fortifications";
 import { loadTexture, loadTextures } from "./atlas";
 import "./characterCreator.css";
 import { initPerfOverlay } from "./perfOverlay";
@@ -29,25 +24,24 @@ import type {HeroTool} from "@colony/shared/herolife";
 import {startupMessages} from "./startup";
 import { menuPrefs, setupMainMenu, setActiveDifficulty, saveSlotLabel, clanParam } from "./menu";
 import { setupGuide } from "./guide/guidePanel";
-import { setupEconomyPanel, type GoodKey } from "./economyPanel";
+import { setupEconomyPanel } from "./economyPanel";
 import "./economySkin.css";
 import "./menuSkin.css";
 import { heroArt, loadHeroAppearanceArt } from "./heroAppearance";
 import { type HeroVisual } from "@colony/shared/protocol";
-import { autumnFrame, directionalFrame, loadAutumnPeople, movementFacing, type Cardinal } from "./autumnAnimations";
-import { autumnBuildingDamage, loadAutumnBuildings, syncAutumnHouses } from "./autumnWorld";
+import { autumnFrame, loadAutumnPeople, movementFacing, type Cardinal } from "./autumnAnimations";
+import { loadAutumnBuildings, syncAutumnHouses } from "./autumnWorld";
 import {
-  Application, Assets, Container, defaultFilterVert, Filter, GlProgram, Graphics, Sprite, Text, Texture,
+  Application, Container, defaultFilterVert, GlProgram, Graphics, Sprite, Texture,
   TilingSprite,
 } from "pixi.js";
-import { createLivestock } from "./animals";
 import { createGroundItems } from "./groundItems";
 import { createFestivalProps } from "./festivals";
 import { setupCreative } from "./creative";
 import { createLoadingScreen } from "./loadingScreen";
 import { GameConnection, createConnectionNotice } from "./connection";
-import { makeStructureTextures, type StructureArt } from "./structureArt";
-import { ITEM_ICON, STRUCTURE_ART_PX_PER_TILE, STRUCTURE_ART_URLS } from "./spriteRegistry";
+import { makeStructureTextures } from "./structureArt";
+import { STRUCTURE_ART_URLS } from "./spriteRegistry";
 import { setupZones } from "./zones";
 import { setupBlueprints } from "./blueprints";
 import { BLUEPRINT_TOOL } from "@colony/shared/buildingTemplates";
@@ -56,14 +50,12 @@ import {
   type ZoneKind, RESOURCE_CATEGORY,
 } from "@colony/shared/zones";
 import {
-  NEW_STRUCTURE_TILES, ROOM_TOOL_STONE, ROOM_TOOL_WOOD, findRooms, isDoorTile, isFloorTile, isFurnitureTile, isRoomBoundaryTile, isStructureTile,
-  isWindowTile, isStoneStructure, rectOutline, rectTiles, wallLineTiles, type Room, FURNITURE_FOOTPRINT, furnitureFootprint,
-  furniturePieceAt,
+  NEW_STRUCTURE_TILES, ROOM_TOOL_STONE, ROOM_TOOL_WOOD, findRooms, isDoorTile, isFloorTile, isRoomBoundaryTile, isStructureTile,
+  rectOutline, rectTiles, wallLineTiles, type Room, FURNITURE_FOOTPRINT, furnitureFootprint,
 } from "@colony/shared/structures";
 import { type HeroLifeUi, setupHeroLife } from "./herolife";
 import { setupHeroTools } from "./herotools";
-import { opaqueBox, type InteriorUi, setupInterior } from "./interior";
-import { SEASONS, SEASON_GROUND_TINT, SEASON_TREE_TINT } from "@colony/shared/calendar";
+import { type InteriorUi, setupInterior } from "./interior";
 // Solo hero (herolife.ts): set once the hero bar exists; the socket handler forwards dialogue / life to it.
 const heroLifeRef: { ui: HeroLifeUi | null } = { ui: null };
 const heroToolsRef: { ui: ReturnType<typeof setupHeroTools> | null } = { ui: null };
@@ -76,8 +68,7 @@ let lastInteriorKey: string | null = null;
 let combatControls: ReturnType<typeof setupPlayerCombat> | undefined;
 import type {
   SiteFaction, SiteSnapshot, SiteRelationSnapshot, QuestSnapshot, RelationTier, ServerMessage, PlayerSnapshot,
-  ColonistSnapshot, ColonistKind, MobSnapshot, MobKind, AttackEffect, GravestoneSnapshot, Difficulty, WildlifeKind,
-  TownCenterSnapshot, GearItem,
+  ColonistSnapshot, ColonistKind, MobSnapshot, MobKind, GravestoneSnapshot, TownCenterSnapshot, GearItem,
 } from "@colony/shared/protocol";
 import { HeroPredictor, NET_TICK_MS, ServerClock, pushSample, sampleAt } from "./netSmoothing";
 import { TICK_RATE } from "@colony/shared/protocol"; // long days: respawn-window ETA
@@ -86,26 +77,20 @@ import { applySnapshotDelta, newDeltaClientState } from "@colony/shared/snapshot
 import { RELATION_TIER_NAMES } from "@colony/shared/protocol"; // forts phase D: relation tier labels
 import { CAMP_REACH_TILES, CAMP_STRUCTURE_TILES } from "@colony/shared/camps";
 import {
-  BARN_FIELD_RADIUS_TILES, BLACKSMITH_TOOLS_STOCK_CAP, buildCostText, FOOTPRINT_MAX_SIDE, FOOTPRINT_BY_TILE, footprintAnchorOf, footprintOf, footprintPartOffsets,
-  placedFootprintAt,
+  BARN_FIELD_RADIUS_TILES, FOOTPRINT_MAX_SIDE, footprintOf, footprintPartOffsets,
 } from "@colony/shared/buildings";
-import type { Footprint } from "@colony/shared/buildings";
-import { type ChainStep, type ItemId, PROGRESSION, PROGRESSION_BUILDING_LABEL, QUALITY_GRADES } from "@colony/shared/progression"; // Spellcasting skill
-import type { ProgressionSnapshot } from "@colony/shared/protocol";
+ // Spellcasting skill
 import {
-  Biome, BOSS_RENDER_SCALE, mobSizeScale, bossTitle, BUILDING_LEVEL_SNAPSHOT_STRIDE, CONSTRUCTION_SNAPSHOT_STRIDE,
+  Biome, BUILDING_LEVEL_SNAPSHOT_STRIDE, CONSTRUCTION_SNAPSHOT_STRIDE,
   DAMAGED_BUILDING_SNAPSHOT_STRIDE, HEARTH_SNAPSHOT_STRIDE, FARM_STAGE_SNAPSHOT_STRIDE, FarmStage, GATE_FLAG_OPEN,
-  GATE_FLAG_OVERRUN, SITE_TILE_SNAPSHOT_STRIDE, CLAN_TILE_SNAPSHOT_STRIDE, GATE_SNAPSHOT_STRIDE, HUNGER_MARK_NAMES,
-  HungerMark, isRoadTile, TILE_SIZE, TileType, WILDLIFE_KINDS, WILDLIFE_SNAPSHOT_STRIDE, WildlifeState,
+  GATE_FLAG_OVERRUN, SITE_TILE_SNAPSHOT_STRIDE, CLAN_TILE_SNAPSHOT_STRIDE, GATE_SNAPSHOT_STRIDE, isRoadTile, TileType,
 } from "@colony/shared/protocol";
-import { isRearRole, unitRole } from "@colony/shared/protocol";
+import { unitRole } from "@colony/shared/protocol";
 import { planOrderFormation } from "@colony/shared/formation";
-import type { SpellId } from "@colony/shared/protocol";
 import { StrategyCamera, TACTICAL_ZOOM, WHEEL_ZOOM_STEP } from "./strategy/camera";
-import { ADVENTURE_CAM_PREF, AdventureCamera, PARTY_COMMAND_MAX, START_STRATEGY_PREF, readAdventurePrefs } from "./adventure";
+import { AdventureCamera, PARTY_COMMAND_MAX, readAdventurePrefs } from "./adventure";
 import { StrategyBanners, StrategyFog } from "./strategy/lod";
 import type { LodBand } from "./strategy/lod";
-import type { RegimentClass } from "@colony/shared/protocol";
 import { ORDER_COLORS } from "./strategy/orders";
 import {
   MAX_CHUNKS_PER_REQUEST, decodeByteRuns,
@@ -113,42 +98,32 @@ import {
 
 import { type ToolCategory, TOOL_CATEGORIES, TOOLS, TOOL_NONE } from "./tools";
 import {
-  COLONIST_COLORS, WORKER_KINDS, HIDE_AT_POST_KINDS, AT_POST_HIDE_RADIUS_PX, GARRISON_TILES, SELECTION_COLOR,
+  WORKER_KINDS, GARRISON_TILES, SELECTION_COLOR,
   DRAG_THRESHOLD_PX, UNIT_HIT_RADIUS, STANCE_HOTKEYS, MOB_VISUALS, MOB_KINDS, MOB_SPRITE_URL_OVERRIDES, MOB_TINT,
   artUrl, COLONIST_ANIM_URLS, COLONIST_OPTIONAL_ANIM_URLS, TIER_ART_KINDS, COLONIST_TIER_ANIM_URLS,
-  CAVALRY_CHARGE_URL, CAVALRY_CHARGE_TILES, CHARGE_DUST_URL, CHARGE_DUST_MS, SIEGE_WRECK_URLS, SIEGE_WRECK_MS,
-  COLONIST_STANDIN_TINT, COLONIST_KIND_HEIGHT, COLONIST_STATIC_URL_OVERRIDES, PLAYER_ANIM_URLS,
-  COLONIST_ACTION_STATES, COLONIST_WALK_STATES, FOOD_WORKER_BUSY_STATES, MOB_VARIANT_URLS, MOB_OPTIONAL_VARIANT_URLS,
-  GOBLIN_RIDER_VET_URLS, WARLORD_URLS, WARLORD_ANIM_SIZE, WARLORD_ROAR_FRAME_MS, WARLORD_ROAR_EVERY_MS,
-  MOB_ANIM_FIT_LONGER_SIDE, MOB_ATTACK_ANIM_RANGE_PX, MOB_ATTACK_ANIM_RANGE_OVERRIDES_PX, stableHash,
+  CAVALRY_CHARGE_URL, CHARGE_DUST_URL, SIEGE_WRECK_URLS, COLONIST_STANDIN_TINT, COLONIST_KIND_HEIGHT, COLONIST_STATIC_URL_OVERRIDES, PLAYER_ANIM_URLS,
+  MOB_VARIANT_URLS, MOB_OPTIONAL_VARIANT_URLS,
+  GOBLIN_RIDER_VET_URLS, WARLORD_URLS, WARLORD_ANIM_SIZE, MOB_ANIM_FIT_LONGER_SIDE, stableHash,
   MOB_SPRITE_SIZE_PER_RADIUS, mobHitRadius,
 } from "./unitVisuals";
 import {
-  TILE_SPRITE_FILES, TILE_OPTIONAL_ART, SITE_KEEP_RUIN_ART, SITE_TENT_ART, SITE_RUBBLE_ART, KEEP_SCAFFOLD_ART,
-  SITE_VARIANT_ART_NAMES, TILE_OPTIONAL_ALT_ART, WALL_PIECE_SETS, type WallPieceSet, wallPieceUrl, type GateArtState,
-  gateArtUrl, moatPieceUrl, MOAT_DIGGING_URL, type DrawbridgeArtState, drawbridgeArtUrl, MOAT_ART_URLS,
-  WALL_ART_URLS, WALL_DAMAGED_PERMILLE, WALL_ART_PX_PER_TILE, TILE_STANDIN_TINT, TILE_ANIM, FIRE_FLAME_WIDTH, BUILDING_FLAME_URLS, BUILDING_FLAME_MS,
-  SOOT_TINT, FIRE_SMOKE_MS, MAX_FIRE_OVERLAYS, FARM_STAGE_ART, TILE_LEVEL_ART, WAGON_ART_URLS, WAGON_STANDIN_TINT,
-  WAGON_HEIGHT, WAGON_DANGER_COLORS, BLACKSMITH_FORGE_URLS, BLACKSMITH_FORGE_FRAME_MS, TOWN_CENTER_LEVEL_FIT,
-  TOWN_CENTER_MARKER_URL, CONSTRUCTION_ALPHA, CONSTRUCTION_TINT, DEER_FALLEN_URL, DEER_FALLEN_MS, GRAVESTONE_URLS,
-  GRAVESTONE_HEIGHT, WILDLIFE, DEER_WALK_URLS, DEER_GRAZE_URLS, WILDLIFE_ART, WILDLIFE_OPTIONAL_URLS,
-  WILDLIFE_FRAME_MS, WILDLIFE_RUN_FRAME_MS, BLOOD_URLS, BLOOD_HIT_VARIANTS, BLOOD_DEATH_VARIANTS, BLOOD_HIT_SIZE,
-  BLOOD_DEATH_SIZE, BLOOD_HIT_CHANCE, BLOOD_ALPHA, BLOOD_MAX, FX_URLS, FX_ANIM_URLS, BOULDER_URLS,
-  BOULDER_IMPACT_URLS, WOUND_URLS, WOUND_LARGE_URLS, WOUND_THRESHOLDS, COLONIST_WOUND_SIZE, MOB_WOUND_SIZE_FACTOR,
-  WOUND_LARGE_KINDS, TILE_SPRITE_FILL_TILE, ROAD_AUTOTILE, COBBLE_STRAIGHT, COBBLE_FILL, ROAD_ART_URLS,
-  HUNGER_SIGIL_URLS, HUNGER_AURA_URLS, HUNGER_LABEL_COLORS, HUNGER_SIGIL_SIZE, HUNGER_AURA_WIDTH, MARKED_MOB_SCALE,
-  mobRenderScale, BOSS_LABEL_COLORS, BOSS_HP_BAR_SCALE, BATTERED_HP_FRACTION, BATTERED_TINT, BATTERED_POSE_URLS,
-  BATTERED_TINT_KINDS, HERO_VISUAL_KIND, HERO_TINT, SUMMON_TINT, TILE_SPRITE_SIZE_FACTOR, BUILDING_VISUAL_SCALE,
-  TILE_SPRITE_MAX_WIDTH_TILES, TILE_SPRITE_MAX_HEIGHT_TILES, TOWN_CENTER_WIDTH_TILES, TOWN_CENTER_ANCHOR,
-  type EntityVisual, COLONIST_KINDS, COLONIST_SPRITE_HEIGHT, PLAYER_SPRITE_HEIGHT, HUMAN_CHAR_PX,
-  NATURE_DECOR_ONE_IN, NATURE_DECOR, tileHash01, PLAYER_RECOLOR_FRAG, hexToHue,
+  TILE_SPRITE_FILES, TILE_OPTIONAL_ART, SITE_VARIANT_ART_NAMES, TILE_OPTIONAL_ALT_ART, WALL_PIECE_SETS, type WallPieceSet, wallPieceUrl, moatPieceUrl, MOAT_ART_URLS,
+  WALL_ART_URLS, TILE_STANDIN_TINT, TILE_ANIM, FIRE_FLAME_WIDTH, BUILDING_FLAME_URLS, BUILDING_FLAME_MS,
+  MAX_FIRE_OVERLAYS, FARM_STAGE_ART, TILE_LEVEL_ART, WAGON_ART_URLS, BLACKSMITH_FORGE_URLS, BLACKSMITH_FORGE_FRAME_MS, TOWN_CENTER_LEVEL_FIT,
+  TOWN_CENTER_MARKER_URL, DEER_FALLEN_URL, GRAVESTONE_URLS,
+  GRAVESTONE_HEIGHT, WILDLIFE, DEER_WALK_URLS, DEER_GRAZE_URLS, WILDLIFE_OPTIONAL_URLS,
+  BLOOD_URLS, BLOOD_DEATH_VARIANTS, BLOOD_DEATH_SIZE, BLOOD_ALPHA, BLOOD_MAX, FX_URLS, FX_ANIM_URLS, BOULDER_URLS,
+  BOULDER_IMPACT_URLS, WOUND_URLS, WOUND_LARGE_URLS, COBBLE_FILL, ROAD_ART_URLS,
+  HUNGER_SIGIL_URLS, HUNGER_AURA_URLS, mobRenderScale, BATTERED_POSE_URLS,
+  BUILDING_VISUAL_SCALE,
+  TILE_SPRITE_MAX_WIDTH_TILES, TILE_SPRITE_MAX_HEIGHT_TILES, type EntityVisual, COLONIST_KINDS, COLONIST_SPRITE_HEIGHT, PLAYER_SPRITE_HEIGHT, HUMAN_CHAR_PX,
+  NATURE_DECOR, PLAYER_RECOLOR_FRAG,
 } from "./worldVisuals";
 import {
   sound,
 } from "./soundTriggers";
 import type {
-  AnimSet, FacingMap, MobVariant, AnimMode, AnimState, SiteView, FireOverlay, CritterKind, Critter, WildlifeSet,
-  ActiveEffect, LeftPress, OrderPress,
+  AnimSet, FacingMap, MobVariant, AnimMode, AnimState, SiteView, FireOverlay, CritterKind, LeftPress, OrderPress,
 } from "./game/types";
 import { setupHudLayout } from "./game/hudLayout";
 import { createSavePanel } from "./game/savePanel";
@@ -166,6 +141,10 @@ import { isTradeTile, openCraftWindow, setCraftHeroInside } from "./craftWindow"
 import { createStrategyView } from "./game/strategyView";
 import { createSelection } from "./game/selection";
 import { createToolbar } from "./game/toolbar";
+import { createEffects } from "./game/effects";
+import { createUnitSprites } from "./game/unitSprites";
+import { createWildlife } from "./game/wildlife";
+import { createTileSprites } from "./game/tileSprites";
 
 // ?server=ws://127.0.0.1:<port> overrides the built-in address (the desktop app runs its server on a free port).
 const SERVER_URL = new URLSearchParams(location.search).get("server") || import.meta.env.VITE_SERVER_URL || "ws://localhost:8080";
@@ -1374,518 +1353,26 @@ async function main() {
   const wagonRoutes = new Graphics();
   const dragBox = new Graphics();
 
-  // Multi-tile footprints (shared FOOTPRINT_BY_TILE): derived from the tiles alone. The anchor (top-left)
-  // draws the art across the block; BuildingPart tiles draw nothing and stand for their anchor in clicks.
-  function footTile(x: number, y: number): number {
-    return x < 0 || y < 0 || x >= worldTilesX || y >= worldTilesY ? -1 : (tiles[y * worldTilesX + x] ?? TileType.Empty);
-  }
-  function footSize(x: number, y: number): Footprint | null {
-    const t = footTile(x, y);
-    const target = t === TileType.ConstructionSite ? constructionSites.get(y * worldTilesX + x)?.target : t;
-    return target === undefined ? null : (FOOTPRINT_BY_TILE[target as TileType] ?? null);
-  }
-  function placedFootprintClient(x: number, y: number): Footprint {
-    return placedFootprintAt(footTile, footSize, x, y);
-  }
-  // A part tile's anchor (any other tile is its own).
-  function anchorOfClient(x: number, y: number): { x: number; y: number } {
-    if(isFortPart(footTile(x,y)))return fortAnchor(footTile,x,y);
-    if (footTile(x, y) !== TileType.BuildingPart) return { x, y };
-    return footprintAnchorOf(footTile, footSize, x, y) ?? { x, y };
-  }
-
-  // Single source of truth for tileSpriteLayer: shows `tile`'s art at (tx, ty), or clears the
-  // slot back to bare floor if it has none (Empty, anything unmapped). A construction site draws the
-  // building it will become, faded; leveled buildings and farms pick their tier / stage art.
-  // The faction of the fort / settlement that owns this tile (or whose keep stands on it), if known.
-  function siteFactionAt(index: number, tx: number, ty: number): SiteFaction | undefined {
-    const num = siteOwners.get(index);
-    return fortMarkers.find((f) => (num !== undefined && f.num === num) || (f.keepX === tx && f.keepY === ty))?.faction;
-  }
-  // Batch 2 per-faction fort art (SITE_KEEP_RUIN_ART etc.), or undefined for the usual tile art.
-  function siteVariantTexture(index: number, tx: number, ty: number, tile: number): Texture | undefined {
-    const hash = tx * 7 + ty * 13;
-    if (tile === TileType.RuinedKeep || tile === TileType.Tent || tile === TileType.Rubble) {
-      const faction = siteFactionAt(index, tx, ty);
-      const name =
-        tile === TileType.RuinedKeep
-          ? SITE_KEEP_RUIN_ART[faction ?? "bandit"]
-          : tile === TileType.Tent
-            ? SITE_TENT_ART[faction ?? "bandit"][hash % 2]
-            : SITE_RUBBLE_ART[faction === "human" || faction === undefined ? "stone" : "wood"][hash % 3];
-      return optionalTextures[artUrl(name)];
-    }
-    return undefined;
-  }
-  // Stardew phase 5b: season tints (ground layers: their container tint; trees: per sprite in setTileSprite).
-  const SEASON_TREE_TILES = new Set<number>([TileType.Tree, TileType.FruitTree, TileType.FruitTreePicked]);
-  let seasonTreeTint = 0xffffff;
-  let shownSeason = -1;
-  const mulTint = (a: number, b: number) =>
-    (Math.round((((a >> 16) & 255) * ((b >> 16) & 255)) / 255) << 16) |
-    (Math.round((((a >> 8) & 255) * ((b >> 8) & 255)) / 255) << 8) |
-    Math.round(((a & 255) * (b & 255)) / 255);
-  function applySeason(season: number) {
-    if (season === shownSeason) return;
-    shownSeason = season;
-    const name = SEASONS[season] ?? "summer";
-    floorSpriteLayer.tint = 0xffffff;
-    decorSpriteLayer.tint = 0xffffff;
-    seasonTreeTint = SEASON_TREE_TINT[name];
-    for (const index of tileSprites.keys()) {
-      const t = tiles[index];
-      if (SEASON_TREE_TILES.has(t)) setTileSprite(index % worldTilesX, Math.floor(index / worldTilesX), t);
-    }
-  }
-  const playerHomeDesigns=new Map<number,string>();
-  // Animal paddocks: what a fence piece / fence gate lines up with.
-  const fenceJoins=(t:number)=>t===TileType.PropFence||t===TileType.FenceGate||wallConnects(t);
-  function fortArtFor(x:number,y:number,t:number):Texture|undefined {
-    if(isFortPart(t))return;
-    let name:string|undefined;
-    if(t===TileType.Rampart){const mask=connectionMask(tileAt,x,y,wallConnects);name=`rampart_${String(mask).padStart(2,"0")}`;}
-    else if(t===TileType.WallLadder)name=tileAt(x-1,y)===TileType.Rampart||tileAt(x+1,y)===TileType.Rampart?"ladder_h":"ladder_v";
-    // Animal paddocks: a fence runs east-west unless its only fence / gate / wall neighbours are north or south.
-    else if(t===TileType.PropFence)name=fenceJoins(tileAt(x-1,y))||fenceJoins(tileAt(x+1,y))||!(fenceJoins(tileAt(x,y-1))||fenceJoins(tileAt(x,y+1)))?"fence_h":"fence_v";
-    else if(isLargeGate(t)||isWideBridge(t)){const horizontal=t===TileType.LargeGateH||t===TileType.WideBridgeH;const open=((gateFlags.get(y*worldTilesX+x)??0)&(GATE_FLAG_OPEN|GATE_FLAG_OVERRUN))!==0;name=`${isLargeGate(t)?'gate':'bridge'}_${horizontal?'h':'v'}_${open?'open':'closed'}`;}
-    if(name&&isWideBridge(t)){const horizontal=t===TileType.WideBridgeH,open=((gateFlags.get(y*worldTilesX+x)??0)&(GATE_FLAG_OPEN|GATE_FLAG_OVERRUN))!==0;return optionalTextures[`/sprites/bridges-complete/${horizontal?'h':'v'}-${open?'lowered':'raised'}.png`]??optionalTextures[`/sprites/fortifications/${name}.png`];}
-    return name?optionalTextures[`/sprites/fortifications/${name}.png`]:undefined;
-  }
-  function setTileSprite(tx:number,ty:number,tile:number){
-    fitTileSprite(tx,ty,tile);const index=ty*worldTilesX+tx,sprite=tileSprites.get(index);
-    if(!sprite){scenery.remove('t:'+index);return;}
-    sprite.zIndex=staticDepth(sprite.zIndex,worldTilesX);
-    scenery.track('t:'+index,sprite,tileSpriteLayer,sprite.zIndex>=0);
-  }
-  function fitTileSprite(tx: number, ty: number, tile: number) {
-    const index = ty * worldTilesX + tx;
-    const site = tile === TileType.ConstructionSite ? constructionSites.get(index) : undefined;
-    // Rebuilding a razed fort keep (rebuildKeep: a Town Center site on the keep tile) shows the scaffold.
-    const scaffold =
-      site && site.target === TileType.TownCenter && fortMarkers.some((f) => f.keepX === tx && f.keepY === ty)
-        ? optionalTextures[artUrl(KEEP_SCAFFOLD_ART)]
-        : undefined;
-    const siteArt = scaffold ?? (site ? undefined : siteVariantTexture(index, tx, ty, tile));
-    const artTile = site ? site.target : tile;
-    const level = site ? 1 : (buildingLevels.get(index) ?? 1);
-    const stage = farmStages.get(index);
-    const stageTexture = !site && stage !== undefined ? FARM_STAGE_TEXTURES.get(tile)?.get(stage) : undefined;
-    const levelTexture = TILE_LEVEL_TEXTURES.get(artTile)?.[level - 1];
-    const forging =
-      tile === TileType.Blacksmith && BLACKSMITH_FORGE_TEXTURES !== undefined && forgeBusy.has(index) && (level === 1 || !levelTexture) && (damagedBuildings.get(index) ?? 1000) >= 750;
-    const gateOpen = (tile === TileType.Gate || tile === TileType.FenceGate) && ((gateFlags.get(index) ?? 0) & (GATE_FLAG_OPEN | GATE_FLAG_OVERRUN)) !== 0;
-    const wallArt = wallArtFor(tx, ty, artTile, !!site);
-    const moatArt = moatArtFor(tx, ty, artTile, !!site);
-    const structArt = structureArtFor(tx, ty, artTile, !!site);
-    const autumnDamage = autumnBuildingDamage(artTile, level, damagedBuildings.get(index) ?? 1000, !!site, index);
-    const homeStyle=playerHomeDesigns.get(index)??([TileType.House,TileType.BigHouse,TileType.HouseLevel2].includes(artTile)?['cottage','farmhouse','townhouse','hill-burrow'][(tx*7+ty*11)%4]:undefined);
-    const townStyle=townArtStyles.get(siteOwners.get(index)??0);
-    const townHome=townStyle&&[TileType.House,TileType.BigHouse,TileType.HouseLevel2].includes(artTile)&&!site&&(damagedBuildings.get(index)??1000)>=750?optionalTextures[`/sprites/towns-v2/${townStyle}-${Math.abs(tx*7+ty*11)%4}.png`]:undefined;
-    const homeTexture=townHome??(homeStyle&&!site&&(damagedBuildings.get(index)??1000)>=750?optionalTextures[`/sprites/player-bases/${homeStyle}.png`]:undefined);
-    const fortTexture=fortArtFor(tx,ty,artTile);
-    const civicName=artTile===TileType.Blacksmith?'blacksmith-v3':artTile===TileType.CharcoalBurner?'charcoal-v3':artTile===TileType.TownQuestBoard?'quest-board':undefined;
-    const industryUrl=townIndustryUrl(artTile,townStyle);
-    const civicTexture=!site?((industryUrl?optionalTextures[industryUrl]:undefined)??(civicName?optionalTextures[`/sprites/towns-v2/${civicName}.png`]:undefined)):undefined;
-    const scenery=LANDMARK_ART[artTile as TileType];
-    const landmarkName=artTile===TileType.CaveEntrance?'cave-entrance':(artTile===TileType.RuinEntrance||artTile===TileType.RuinSideEntrance)?'ruin-entrance':artTile===TileType.CaveRock?((tx+ty)%2?'rock-block':'rock-ridge'):undefined;
-    const landmarkTexture=scenery?optionalTextures[scenery.url]:landmarkName?optionalTextures[`/sprites/regions-v3/${landmarkName}.png`]:undefined;
-    const natureName=artTile===TileType.CampEntrance?'tent':artTile===TileType.Tree?treeSpeciesAt(tx,ty,biomes[index]===Biome.Swamp):artTile===TileType.MarshGround?'marsh':artTile===TileType.MarshReeds?'reeds':artTile===TileType.PrisonCage?'cage':artTile===TileType.Tent?'tent':artTile===TileType.RiverBridge?riverBridgeDeck(tx,ty):undefined;
-    let natureTexture=landmarkTexture??(!site&&natureName?optionalTextures[`/sprites/regions-v2/${natureName}.png`]:undefined);
-    if(artTile===TileType.RiverBridge){const piece=bridgePieceAt(tileAt,tx,ty),deck=optionalTextures[`/sprites/bridges-complete/${piece.axis}-${piece.bank?'bank':'middle'}.png`]??natureTexture;if(deck&&TILE_TEXTURES.get(TileType.Water))natureTexture=riverBridgeTexture(deck,TILE_TEXTURES.get(TileType.Water)!,app.renderer,piece.flipX,piece.flipY);}
-    const texture = tile === TileType.BuildingPart || isFortPart(tile)
-      ? undefined
-      : natureTexture ? natureTexture
-      : civicTexture ? civicTexture
-      : homeTexture ? homeTexture
-      : fortTexture ? fortTexture
-      : structArt
-      ? structArt.texture
-      : moatArt
-      ? moatArt
-      : wallArt
-      ? wallArt
-      : autumnDamage
-      ? autumnDamage
-      : gateOpen
-      ? GATE_OPEN_TEXTURE
-      : tile === TileType.ConstructionSite && !site
-        ? TILE_TEXTURES.get(TileType.Wall) // until the snapshot names the target
-        : tile === TileType.IronOre
-          ? IRON_ORE_VARIANTS[(tx * 7 + ty * 13) % IRON_ORE_VARIANTS.length]
-          : forging
-            ? tileAnimTexture(index, tile, performance.now())
-            : (siteArt ??
-            stageTexture ??
-            levelTexture ??
-            (TILE_ALT_TEXTURES.has(tile) && (tx * 7 + ty * 13) % 2 === 1
-              ? TILE_ALT_TEXTURES.get(tile)
-              : (tileAnimTexture(index, tile, performance.now()) ?? TILE_TEXTURES.get(artTile))));
-    if (TILE_ANIM_TEXTURES.has(tile) || forging) animatedTiles.set(index, tile);
-    else animatedTiles.delete(index);
-    let sprite = tileSprites.get(index);
-    if (!texture) {
-      if (sprite) {
-        sprite.destroy();
-        tileSprites.delete(index);
-      }
-      return;
-    }
-    if (sprite) {
-      sprite.texture = texture;
-    } else {
-      sprite = new Sprite(texture);
-      tileSpriteLayer.addChild(sprite);
-      tileSprites.set(index, sprite);
-    }
-    sprite.rotation = 0;
-    sprite.alpha = tile === TileType.ConstructionSite && !scaffold && !moatArt ? CONSTRUCTION_ALPHA : 1;
-    sprite.tint = 0xffffff;
-
-    if([TileType.Keep,TileType.SiteKeep,TileType.RuinedKeep,TileType.KnightPost,TileType.CastleLevel2,TileType.CastleLevel3].includes(artTile)){
-      const fp=placedFootprintClient(tx,ty),box=opaqueBox(texture);
-      const width=tileSize*(fp.w>=5?4.5:fp.w===3?3:1.9);
-      sprite.anchor.set((box.x+box.w/2)/texture.width,(box.y+box.h)/texture.height);
-      sprite.scale.set(width/box.w);sprite.rotation=0;
-      sprite.position.set((tx+fp.w/2)*tileSize,(ty+fp.h)*tileSize);
-      sprite.zIndex=(ty+fp.h-1)*worldTilesX+tx+fp.w-1;return;
-    }
-    if(natureTexture){
-      if(artTile===TileType.MarshGround||artTile===TileType.RiverBridge){sprite.anchor.set(0,0);sprite.scale.set(tileSize/natureTexture.width,tileSize/natureTexture.height);sprite.position.set(tx*tileSize,ty*tileSize);sprite.zIndex=-1;return;}
-      const box=opaqueBox(natureTexture),width=tileSize*(scenery?scenery.w:landmarkName?2.5:artTile===TileType.Tree?1.4:artTile===TileType.MarshReeds?.75:artTile===TileType.PrisonCage?1.8:1.85),scale=Math.min(width/box.w,tileSize*(scenery?scenery.h:landmarkName?3:artTile===TileType.Tree?2:1.85)/box.h)*(artTile===TileType.Tree?treeAt(tx,ty).scale:1);
-      sprite.anchor.set((box.x+box.w/2)/natureTexture.width,(box.y+box.h)/natureTexture.height);sprite.scale.set(scale);sprite.position.set((tx+.5)*tileSize,(ty+1)*tileSize);sprite.zIndex=index;return;
-    }
-    if(civicTexture){const box=opaqueBox(civicTexture),width=tileSize*(industryUrl?([TileType.Bloomery,TileType.BuildersGuild].includes(artTile)?1.55:townStyle==='hearthmoor'?2:2.35):artTile===TileType.Blacksmith?2.35:artTile===TileType.CharcoalBurner?1.25:1);sprite.anchor.set((box.x+box.w/2)/civicTexture.width,(box.y+box.h)/civicTexture.height);sprite.scale.set(Math.min(width/box.w,tileSize*2.7/box.h));sprite.position.set((tx+.5)*tileSize,(ty+1)*tileSize);sprite.zIndex=index;return;}
-    if(townHome){const box=opaqueBox(townHome),width=tileSize*(townStyle==='hearthmoor'?2:2.35);sprite.anchor.set((box.x+box.w/2)/townHome.width,(box.y+box.h)/townHome.height);sprite.scale.set(Math.min(width/box.w,tileSize*2.7/box.h));sprite.position.set((tx+.5)*tileSize,(ty+1)*tileSize);sprite.zIndex=index;return;}
-    if(homeTexture){sprite.anchor.set(.5,1);sprite.scale.set(tileSize*2/homeTexture.width);sprite.position.set((tx+.5)*tileSize,(ty+1)*tileSize);sprite.zIndex=index;return;}
-    if(fortTexture){
-      const p=fortPartner(artTile),w=p?.dx===1?2:1,h=p?.dy===1?2:1;
-      sprite.anchor.set(.5,1);sprite.rotation=0;sprite.scale.set(tileSize/64);
-      if(artTile===TileType.Rampart)sprite.height=tileSize*1.5;
-      sprite.position.set((tx+w/2)*tileSize,(ty+h)*tileSize);sprite.zIndex=(ty+h-1)*worldTilesX+tx+w-1;
-      sprite.tint=0xffffff;
-      return;
-    }
-    if (structArt) {
-      sprite.zIndex = index;
-      // Gap closure G1: a 2-tile furniture piece: its art stretched over both tiles (turned when the piece is turned),
-      // sorted with its bottom-right tile.
-      const piece = FURNITURE_FOOTPRINT[artTile as TileType] ? furniturePieceAt(tileAt, tx, ty) : null;
-      if (piece && piece.w * piece.h > 1) {
-        const def = FURNITURE_FOOTPRINT[artTile as TileType]!;
-        const turned = (piece.w > piece.h) !== (def.w > def.h);
-        const tex = structArt.texture;
-        if(artTile===TileType.Bed||artTile===TileType.Wardrobe){const box=opaqueBox(tex),k=Math.min(piece.w*tileSize/box.w,piece.h*tileSize/box.h)*.92;sprite.anchor.set((box.x+box.w/2)/tex.width,(box.y+box.h/2)/tex.height);sprite.rotation=0;sprite.scale.set(k);sprite.position.set((tx+piece.w/2)*tileSize,(ty+piece.h/2)*tileSize);sprite.zIndex=(ty+piece.h-1)*worldTilesX+tx;return;}
-        sprite.anchor.set(0.5, 0.5);
-        sprite.rotation = turned ? Math.PI / 2 : 0;
-        const bw = (turned ? piece.h : piece.w) * tileSize;
-        const bh = (turned ? piece.w : piece.h) * tileSize;
-        sprite.scale.set(bw / tex.width, bh / tex.height);
-        sprite.position.set((tx + piece.w / 2) * tileSize, (ty + piece.h / 2) * tileSize);
-        sprite.zIndex = (ty + piece.h - 1) * worldTilesX + tx + piece.w - 1;
-        return;
-      }
-      if (structArt.place === "flat") {
-        // Tile-aligned: floors under everything, rugs just over them, stand-in pieces sorted with their row.
-        sprite.anchor.set(0, 0);
-        sprite.scale.set(tileSize / structArt.texture.width);
-        sprite.position.set(tx * tileSize, ty * tileSize);
-        if (isFloorTile(artTile)) sprite.zIndex = -1;
-        else if (artTile === TileType.Rug) sprite.zIndex = -0.5;
-        return;
-      }
-      // Upright art, bottom-centred like the walls: doors / windows on the wall pieces' scale, furniture at 64 px/tile.
-      sprite.anchor.set(0.5, 1);
-      sprite.scale.set(tileSize / (structArt.place === "wall" ? WALL_ART_PX_PER_TILE : STRUCTURE_ART_PX_PER_TILE));
-      sprite.position.set(tx * tileSize + tileSize / 2, (ty + 1) * tileSize - (structArt.place === "upright" ? tileSize * 0.06 : 0));
-      return;
-    }
-    if (artTile === TileType.TownCenter && !scaffold) {
-      const fit = levelTexture ? TOWN_CENTER_LEVEL_FIT[level - 1] : { widthTiles: TOWN_CENTER_WIDTH_TILES, anchor: TOWN_CENTER_ANCHOR };
-      sprite.anchor.set(fit.anchor.x, fit.anchor.y);
-      sprite.scale.set((tileSize * fit.widthTiles) / texture.width);
-      sprite.position.set(tx * tileSize + tileSize / 2, ty * tileSize + tileSize / 2);
-      sprite.zIndex = index;
-      return;
-    }
-    if (isRoadTile(tile)) {
-      // Autotiled ground: centered so it can rotate, flush on its tile, under all other tile art.
-      const [roadArt, turns] = roadArtFor(tx, ty, tile);
-      sprite.texture = roadArt;
-      sprite.anchor.set(0.5);
-      sprite.rotation = (turns * Math.PI) / 2;
-      sprite.scale.set(tileSize / roadArt.width, tileSize / roadArt.height);
-      sprite.position.set(tx * tileSize + tileSize / 2, ty * tileSize + tileSize / 2);
-      sprite.zIndex = -1;
-      return;
-    }
-    if(tile === TileType.Water) {
-      const joins=(x:number,y:number)=>tileAt(x,y)===TileType.Water||tileAt(x,y)===TileType.Drawbridge||tileAt(x,y)===TileType.RiverBridge;
-      const mask=(joins(tx,ty-1)?1:0)|(joins(tx+1,ty)?2:0)|(joins(tx,ty+1)?4:0)|(joins(tx-1,ty)?8:0);
-      sprite.texture=roundedWater(texture,mask,app.renderer);
-      sprite.anchor.set(0,0);sprite.scale.set(tileSize/32);sprite.position.set(tx*tileSize,ty*tileSize);sprite.zIndex=-1;return;
-    }
-    sprite.anchor.set(0.5, 1);
-    const fitTile = scaffold ? TileType.RuinedKeep : artTile;
-    const fillTile = TILE_SPRITE_FILL_TILE.has(fitTile);
-    const naturalScale = fillTile
-      ? Math.max(tileSize / texture.width, tileSize / texture.height)
-      : Math.min(
-          (tileSize * TILE_SPRITE_MAX_WIDTH_TILES) / texture.width,
-          (tileSize * TILE_SPRITE_MAX_HEIGHT_TILES) / texture.height
-        ) * (TILE_SPRITE_SIZE_FACTOR[fitTile as TileType] ?? 1) * (BUILDING_VISUAL_SCALE[fitTile as TileType] ?? 1);
-    const minHeight = scaffold ? undefined : levelTexture ? TILE_LEVEL_MIN_HEIGHT.get(`${artTile}:${level}`) : TILE_MIN_RENDER_HEIGHT.get(artTile);
-    const scale = wallArt
-      ? tileSize / WALL_ART_PX_PER_TILE
-      : minHeight
-        ? Math.max(naturalScale, minHeight / texture.height)
-        : naturalScale;
-    sprite.scale.set(scale * (artTile === TileType.Tree ? treeAt(tx, ty).scale : 1));
-    sprite.position.set(tx * tileSize + tileSize / 2, (ty + 1) * tileSize);
-    // Row-major index: lower rows draw in front of the rows above them; x breaks ties. Flush
-    // ground-like tiles (water) go under all other tile art.
-    sprite.zIndex = fillTile ? -1 : index;
-    // A complete multi-tile block: the same art scaled up to span it, bottom-centred on the block and
-    // sorted with its bottom-right tile. Legacy 1x1 pastures (no parts) draw as before.
-    const fp = placedFootprintClient(tx, ty);
-    if (fp.w > 1 || fp.h > 1) {
-      sprite.scale.set(scale * Math.min(fp.w, fp.h));
-      sprite.position.set(tx * tileSize + (fp.w * tileSize) / 2, (ty + fp.h) * tileSize);
-      sprite.zIndex = (ty + fp.h - 1) * worldTilesX + tx + fp.w - 1;
-    }
-  }
-
-  // Modular building phase 1: doors and windows join the wall runs.
-  const isWallTile = wallConnects;
-
-  // Modular building: the art for a door / window / floor / bed / furniture piece at (tx, ty), else undefined.
-  // Doors and windows run along the wall they sit in (east-west unless walls are only north / south).
-  function structureArtFor(tx: number, ty: number, artTile: number, site: boolean): StructureArt | undefined {
-    if (isFloorTile(artTile)) return STRUCTURE_TEXTURES.floor(artTile, ((tx * 73856093) ^ (ty * 19349663)) >>> 0);
-    if (artTile === TileType.Bed || isFurnitureTile(artTile)) {
-      const props:Record<number,string>={[TileType.Bed]:'bed',[TileType.Chair]:'chair',[TileType.Chest]:'chest',[TileType.Table]:'table',[TileType.Hearth]:'hearth',[TileType.Shelf]:'shelf',[TileType.Wardrobe]:'wardrobe'};
-      const prop=props[artTile];if(prop){const ds=[[0,-1,'n','s'],[1,0,'e','w'],[0,1,'s','n'],[-1,0,'w','e']] as const;
-        const toward=artTile===TileType.Chair?ds.find(([x,y])=>tileAt(tx+x,ty+y)===TileType.Table):undefined;
-        const wall=ds.find(([x,y])=>wallConnects(tileAt(tx+x,ty+y)));
-        const piece=furniturePieceAt(tileAt,tx,ty);const bedWide=artTile===TileType.Bed&&piece&&piece.w>piece.h;
-        const facing=bedWide?(tileAt(tx+piece.w,ty)===TileType.Wall||tileAt(tx+piece.w,ty)===TileType.StoneWall?'e':'w'):toward?.[2]??(artTile===TileType.Bed?(wall?.[2]??'n'):(wall?.[3]??'s'));
-        const texture=optionalTextures[`/sprites/interiors-v2/${prop}_${facing}.png`];if(texture)return{texture,place:'upright'};
-      }return STRUCTURE_TEXTURES.furniture(artTile);
-    }
-    if (!isDoorTile(artTile) && !isWindowTile(artTile)) return undefined;
-    const horizontal = isWallTile(tileAt(tx - 1, ty)) || isWallTile(tileAt(tx + 1, ty)) || !(isWallTile(tileAt(tx, ty - 1)) || isWallTile(tileAt(tx, ty + 1)));
-    const stone = isStoneStructure(artTile);
-    if (isWindowTile(artTile)) return STRUCTURE_TEXTURES.window(stone, horizontal);
-    const flags = site ? 0 : (gateFlags.get(ty * worldTilesX + tx) ?? 0);
-    return STRUCTURE_TEXTURES.door(stone, horizontal, (flags & (GATE_FLAG_OPEN | GATE_FLAG_OVERRUN)) !== 0);
-  }
-  const isMoatTile = moatConnects;
-
-  // Moat piece / drawbridge art (SPRITES.md #72-73) for (tx, ty), or undefined for the stand-in. A moat
-  // being dug shows the dig site; a drawbridge is lowered while its gate is open (or overrun).
-  function moatArtFor(tx: number, ty: number, artTile: number, site: boolean): Texture | undefined {
-    if (!isMoatTile(artTile)) return undefined;
-    if (site) return artTile === TileType.Moat ? optionalTextures[MOAT_DIGGING_URL] : undefined;
-    const n = tileAt(tx, ty - 1);
-    const e = tileAt(tx + 1, ty);
-    const s = tileAt(tx, ty + 1);
-    const w = tileAt(tx - 1, ty);
-    if (artTile === TileType.Moat) {
-      return MOAT_PIECE_TEXTURES?.[(isMoatTile(n) ? 1 : 0) | (isMoatTile(e) ? 2 : 0) | (isMoatTile(s) ? 4 : 0) | (isMoatTile(w) ? 8 : 0)];
-    }
-    const index = ty * worldTilesX + tx;
-    const orient = isMoatTile(n) || isMoatTile(s) ? "H" : "V";
-    const flags = gateFlags.get(index) ?? 0;
-    const damaged = (damagedBuildings.get(index) ?? 1000) < WALL_DAMAGED_PERMILLE;
-    const state: DrawbridgeArtState = flags & (GATE_FLAG_OPEN | GATE_FLAG_OVERRUN) ? "Lowered" : damaged ? "Damaged" : "Raised";
-    return optionalTextures[`/sprites/bridges-complete/${orient.toLowerCase()}-${state==='Lowered'?'lowered':'raised'}.png`]??optionalTextures[drawbridgeArtUrl(orient, state)];
-  }
-
-  // Connector piece / oriented gate art (SPRITES.md #59-62) for a wall or gate at (tx, ty), or
-  // undefined to use the single-sprite fallback. Sites draw undamaged.
-  function wallArtFor(tx: number, ty: number, artTile: number, site: boolean): Texture | undefined {
-    if ((!isWallTile(artTile) && artTile !== TileType.FenceGate) || isDoorTile(artTile) || isWindowTile(artTile)) return undefined;
-    const index = ty * worldTilesX + tx;
-    const damaged = !site && (damagedBuildings.get(index) ?? 1000) < WALL_DAMAGED_PERMILLE;
-    const n = tileAt(tx, ty - 1);
-    const e = tileAt(tx + 1, ty);
-    const s = tileAt(tx, ty + 1);
-    const w = tileAt(tx - 1, ty);
-    if (artTile === TileType.Gate || artTile === TileType.FenceGate) {
-      // E/W walls make a horizontal gate, N/S (only) a vertical one; stone when stone walls outnumber wood. Animal
-      // paddocks: a fence gate lines up with fences too (always wood).
-      const joins = artTile === TileType.FenceGate ? fenceJoins : isWallTile;
-      const orient = joins(e) || joins(w) ? "H" : joins(n) || joins(s) ? "V" : "H";
-      const around = [n, e, s, w];
-      const stone = artTile === TileType.Gate && around.filter((t) => t === TileType.StoneWall).length > around.filter((t) => t === TileType.Wall).length;
-      const flags = site ? 0 : (gateFlags.get(index) ?? 0);
-      const state: GateArtState =
-        flags & GATE_FLAG_OVERRUN ? "Overrun" : flags & GATE_FLAG_OPEN ? "Open" : damaged ? "Damaged" : "Closed";
-      return optionalTextures[gateArtUrl(stone ? "Stone" : "Wood", orient, state)];
-    }
-    const wood = artTile === TileType.Wall;
-    const pieces =
-      (damaged ? WALL_PIECE_TEXTURES.get(wood ? "woodWallDmg" : "stoneWallDmg") : undefined) ??
-      WALL_PIECE_TEXTURES.get(wood ? "woodWall" : "stoneWall");
-    if (!pieces) return undefined;
-    const joins = wallConnects;
-    return pieces[(joins(n) ? 1 : 0) | (joins(e) ? 2 : 0) | (joins(s) ? 4 : 0) | (joins(w) ? 8 : 0)];
-  }
-
-  // A bridge deck runs along the axis with more road / bridge neighbours (two parallel bridges across a pond stay
-  // north-south); a tie keeps the old rule: east-west when a road joins from either side.
-  function riverBridgeDeck(tx: number, ty: number): 'bridge-h' | 'bridge-v' {
-    const lr = +isRoadAt(tx - 1, ty) + +isRoadAt(tx + 1, ty), ud = +isRoadAt(tx, ty - 1) + +isRoadAt(tx, ty + 1);
-    return lr > 0 && lr >= ud ? 'bridge-h' : 'bridge-v';
-  }
-  function isRoadAt(tx: number, ty: number): boolean {
-    if (tx < 0 || ty < 0 || tx >= worldTilesX || ty >= worldTilesY) return false;
-    const t=tiles[ty * worldTilesX + tx] as TileType;
-    return isRoadTile(t)||t===TileType.Gate||t===TileType.Drawbridge||t===TileType.FenceGate;
-  }
-
-  // [texture, clockwise quarter turns] for the road at (tx, ty) from its orthogonal road neighbours.
-  function roadArtFor(tx: number, ty: number, tile: number): [Texture, number] {
-    const mask =
-      (isRoadAt(tx, ty - 1) ? 1 : 0) | (isRoadAt(tx + 1, ty) ? 2 : 0) | (isRoadAt(tx, ty + 1) ? 4 : 0) | (isRoadAt(tx - 1, ty) ? 8 : 0);
-    const style=townArtStyles.get(siteOwners.get(ty*worldTilesX+tx)??0);
-    const material=tile===TileType.CobbleRoad?(style==='riverwatch'?'setts':'cobble'):(style==='ironhold'?'gravel':'earth');
-    const surface=optionalTextures[`/sprites/towns-v2/road-${material}.png`];
-    if(surface)return [naturalRoad(mask,tile===TileType.CobbleRoad?24:19,surface,app.renderer,(Math.floor(tx/5)+Math.floor(ty/5))%3),0];
-    if(tile === TileType.Road) return [naturalRoad(mask),0];
-    const autumnRoad = autumnFrame("terrain-connections", (tile === TileType.CobbleRoad ? 2 : 0) + Math.floor(mask / 8), mask % 8);
-    if (autumnRoad) return [autumnRoad, 0];
-    if (tile === TileType.CobbleRoad) {
-      if (mask === 5 || mask === 1 || mask === 4) return [roadTexture(COBBLE_STRAIGHT), 0];
-      if (mask === 10 || mask === 2 || mask === 8) return [roadTexture(COBBLE_STRAIGHT), 1];
-      return [roadTexture(COBBLE_FILL), 0];
-    }
-    const [name, turns] = ROAD_AUTOTILE[mask];
-    return [roadTexture(name), turns];
-  }
-
-  // Pixels from a Town Center's tile center up to the top of its art (for its HP bar).
-  function townCenterArtAbove(level: number): number {
-    const levelTexture = TILE_LEVEL_TEXTURES.get(TileType.TownCenter)?.[level - 1];
-    const texture = levelTexture ?? TILE_TEXTURES.get(TileType.TownCenter)!;
-    const fit = levelTexture ? TOWN_CENTER_LEVEL_FIT[level - 1] : { widthTiles: TOWN_CENTER_WIDTH_TILES, anchor: TOWN_CENTER_ANCHOR };
-    return ((tileSize * fit.widthTiles) / texture.width) * texture.height * fit.anchor.y;
-  }
-
-  // Floor never changes per-tile, so this only needs to run on a full map (re)load, not per edit.
-  // A 512 map has 262k floor tiles, so sprites are built per 16x16-tile chunk, lazily the first time
-  // the camera sees it (updateFloorChunks, every frame), and chunks off screen are hidden.
-  const FLOOR_CHUNK_TILES = 16;
-  const FLOOR_CHUNK_KEEP = 64;
-  const floorChunks = new Map<number, Sprite>();
-  function setFloorSprites() {
-    for (const s of floorSprites) s.destroy();
-    floorSprites.length = 0;
-    for (const c of floorChunks.values()){c.texture.source.unload();c.destroy({texture:true,textureSource:true});}
-    floorChunks.clear();
-  }
-  function buildFloorChunk(cx: number, cy: number): Sprite {
-    const chunk = new Container();
-    const x0 = cx * FLOOR_CHUNK_TILES;
-    const y0 = cy * FLOOR_CHUNK_TILES;
-    for (let x = x0; x < Math.min(worldTilesX, x0 + FLOOR_CHUNK_TILES); x++) {
-      for (let y = y0; y < Math.min(worldTilesY, y0 + FLOOR_CHUNK_TILES); y++) {
-        const biome = biomes[y * worldTilesX + x] ?? Biome.Plains;
-        const texture =
-          biome === Biome.Hills
-            ? HILLS_FLOOR_TEXTURE
-            : biome === Biome.Swamp
-            ? SWAMP_FLOOR_TEXTURE
-            : GRASS_FLOOR_VARIANTS[(x + y) % GRASS_FLOOR_VARIANTS.length];
-        const sprite = new Sprite(texture);
-        sprite.anchor.set(0, 0);
-        sprite.width = tileSize;
-        sprite.height = tileSize;
-        sprite.position.set(x * tileSize, y * tileSize);
-        chunk.addChild(sprite);
-      }
-    }
-    // Bake the unchanged 16x16 floor once. Shared atlas textures stay owned by the atlas.
-    const texture=app.renderer.generateTexture({target:chunk,resolution:1});
-    texture.source.scaleMode='nearest';chunk.destroy({children:true});
-    const baked=new Sprite(texture);baked.position.set(x0*tileSize,y0*tileSize);floorSpriteLayer.addChild(baked);return baked;
-  }
-  function updateFloorChunks() {
-    // Map band: the strategic map sprite replaces the floor (building every chunk of a 512 map would
-    // make ~262k sprites).
-    floorSpriteLayer.visible = strategyBand !== "map";
-    if (!floorSpriteLayer.visible) return;
-    const span = FLOOR_CHUNK_TILES * tileSize;
-    const left = Math.floor(-worldLayer.position.x / camZoom / span) - 1;
-    const right = Math.floor((app.screen.width - worldLayer.position.x) / camZoom / span) + 1;
-    const top = Math.floor(-worldLayer.position.y / camZoom / span) - 1;
-    const bottom = Math.floor((app.screen.height - worldLayer.position.y) / camZoom / span) + 1;
-    const chunksX = Math.ceil(worldTilesX / FLOOR_CHUNK_TILES);
-    const chunksY = Math.ceil(worldTilesY / FLOOR_CHUNK_TILES);
-    // Visit the camera's bounded chunk range, not every possible chunk of a 1024-square world.
-    for(const [key,chunk]of floorChunks){const cx=key%chunksX,cy=Math.floor(key/chunksX),visible=cx>=left&&cx<=right&&cy>=top&&cy<=bottom;
-      chunk.visible=visible;if(!visible&&floorChunks.size>FLOOR_CHUNK_KEEP){chunk.texture.source.unload();chunk.destroy({texture:true,textureSource:true});floorChunks.delete(key);}}
-    let built=0;const deadline=performance.now()+2;
-    for(let cy=Math.max(0,top);cy<=Math.min(chunksY-1,bottom);cy++)for(let cx=Math.max(0,left);cx<=Math.min(chunksX-1,right);cx++){
-      const key=cy*chunksX+cx;if(floorChunks.has(key))continue;
-      if(streamed&&!chunkLoaded[chunkOfTile(cx*FLOOR_CHUNK_TILES,cy*FLOOR_CHUNK_TILES)])continue;
-      // Budget new GPU textures while travelling. Prefer the actual viewport before its one-chunk apron.
-      const inside=cx>left&&cx<right&&cy>top&&cy<bottom;if(built>=2&&!inside)continue;
-      if(built>=4||(built>0&&performance.now()>=deadline))continue;floorChunks.set(key,buildFloorChunk(cx,cy));built++;
-    }
-  }
-
-  // Like the floor, only rebuilt on a full map (re)load; per-tile edits just toggle visibility
-  // (setTileLocal) so a decoration never shows through a building, water, ruin or prop.
-  function setDecorSprites() {
-    for (const [index,s] of decorSprites){scenery.remove("d:"+index);s.destroy();}
-    decorSprites.clear();
-    // World streaming phase 4: chunked worlds add decor per arriving chunk (addDecorIn).
-    if (!streamed) addDecorIn(0, 0, worldTilesX, worldTilesY);
-  }
-  function addDecorIn(x0: number, y0: number, w: number, h: number) {
-    for (let x = x0; x < x0 + w; x++) {
-      for (let y = y0; y < y0 + h; y++) {
-        const index = y * worldTilesX + x;
-        if (decorSprites.has(index)) continue;
-        if ((biomes[index] ?? Biome.Plains) !== Biome.Plains) continue;
-        if (tileHash01(x, y, 1) * NATURE_DECOR_ONE_IN >= 1) continue;
-        const variant = NATURE_DECOR_TEXTURES[Math.floor(tileHash01(x, y, 2) * NATURE_DECOR_TEXTURES.length)];
-        const sprite = new Sprite(variant.texture);
-        sprite.anchor.set(0.5, 1);
-        sprite.scale.set(variant.height / variant.texture.height);
-        // Small stable offset inside the tile so the scatter doesn't sit on a visible grid.
-        const offsetX = (tileHash01(x, y, 3) - 0.5) * tileSize * 0.4;
-        const offsetY = (tileHash01(x, y, 4) - 0.5) * tileSize * 0.3;
-        sprite.position.set(x * tileSize + tileSize / 2 + offsetX, (y + 0.85) * tileSize + offsetY);
-        sprite.visible = (tiles[index] ?? TileType.Empty) === TileType.Empty;
-        decorSpriteLayer.addChild(sprite);
-        decorSprites.set(index, sprite);scenery.track("d:"+index,sprite,decorSpriteLayer,false);
-      }
-    }
-  }
-
-  // ---- Ambient critters (see WILDLIFE) ----
-  // Frogs sit and hop around swamp and water edges; crows perch anywhere and flap off to a new perch. Each critter only ever targets a tile
-  // that's Empty right now, so it doesn't stroll into a building that already exists; one ticker
-  // moves all of them and one shared clock picks their animation frames.
-  const WILDLIFE_TEXTURES = {
-    crow: WILDLIFE.crow.frames.map((u) => loadedTextures[u]),
-    frog: WILDLIFE.frog.frames.map((u) => loadedTextures[u]),
-  };
-  const critters: Critter[] = [];
-  const tileAt = (tx: number, ty: number) =>
-    tx < 0 || ty < 0 || tx >= worldTilesX || ty >= worldTilesY ? -1 : (tiles[ty * worldTilesX + tx] ?? TileType.Empty);
-  function nearWater(tx: number, ty: number): boolean {
-    for (let dy = -1; dy <= 1; dy++)
-      for (let dx = -1; dx <= 1; dx++) if (tileAt(tx + dx, ty + dy) === TileType.Water) return true;
-    return false;
-  }
-  function critterTileOk(kind: CritterKind, tx: number, ty: number): boolean {
-    if (tileAt(tx, ty) !== TileType.Empty) return false;
-    const biome = biomes[ty * worldTilesX + tx] ?? Biome.Plains;
-    if (kind === "frog") return biome === Biome.Swamp || nearWater(tx, ty);
-    return true;
-  }
+  const {
+    setTileSprite, townCenterArtAbove, footTile, footSize, anchorOfClient, applySeason, playerHomeDesigns,
+    fenceJoins, tileAt, isMoatTile, isRoadAt, FLOOR_CHUNK_TILES, floorChunks, setFloorSprites, updateFloorChunks,
+    setDecorSprites, addDecorIn, WILDLIFE_TEXTURES, critters, critterTileOk,
+  } = createTileSprites({
+    app, loadedTextures, optionalTextures, TILE_TEXTURES, TILE_ALT_TEXTURES, TILE_MIN_RENDER_HEIGHT,
+    IRON_ORE_VARIANTS, GRASS_FLOOR_VARIANTS, HILLS_FLOOR_TEXTURE, GATE_OPEN_TEXTURE, STRUCTURE_TEXTURES,
+    WALL_PIECE_TEXTURES, MOAT_PIECE_TEXTURES, SWAMP_FLOOR_TEXTURE, NATURE_DECOR_TEXTURES, FARM_STAGE_TEXTURES,
+    TILE_LEVEL_TEXTURES, TILE_LEVEL_MIN_HEIGHT, TILE_ANIM_TEXTURES, roadTexture, BLACKSMITH_FORGE_TEXTURES,
+    worldLayer, chunkOfTile, floorSpriteLayer, floorSprites, decorSpriteLayer, decorSprites, tileSpriteLayer,
+    tileSprites, scenery, animatedTiles, tileAnimTexture, townArtStyles, get camZoom() { return camZoom; },
+    get strategyBand() { return strategyBand; }, get tileSize() { return tileSize; },
+    get worldTilesX() { return worldTilesX; }, get worldTilesY() { return worldTilesY; },
+    get tiles() { return tiles; }, get biomes() { return biomes; }, get streamed() { return streamed; },
+    get chunkLoaded() { return chunkLoaded; }, get forgeBusy() { return forgeBusy; },
+    get farmStages() { return farmStages; }, get buildingLevels() { return buildingLevels; },
+    get constructionSites() { return constructionSites; }, get damagedBuildings() { return damagedBuildings; },
+    get gateFlags() { return gateFlags; }, get siteOwners() { return siteOwners; },
+    get fortMarkers() { return fortMarkers; },
+  });
   // A random eligible tile within `radius` tiles of (cx, cy), or null after a few misses.
   function pickCritterSpot(kind: CritterKind, cx: number, cy: number, radius: number): { x: number; y: number } | null {
     for (let attempt = 0; attempt < 8; attempt++) {
@@ -1896,246 +1383,16 @@ async function main() {
     }
     return null;
   }
-  const critterZ = (x:number,y:number)=>groundDepth(x,y,worldTilesX,tileSize);
-  const livestock = createLivestock({ layer: tileSpriteLayer, tileSize: () => tileSize, worldTilesX: () => worldTilesX, zOf: critterZ,interact:(animalId)=>sendMessage({type:"interact",animalId}) });
-  function spawnWildlife() {
-    for (const c of critters) c.sprite.destroy();
-    critters.length = 0;
-    const eligible: Record<CritterKind, number[]> = { crow: [], frog: [] };
-    for (let ty = 0; ty < worldTilesY; ty++) {
-      for (let tx = 0; tx < worldTilesX; tx++) {
-        for (const kind of ["crow", "frog"] as CritterKind[]) {
-          if (critterTileOk(kind, tx, ty)) eligible[kind].push(ty * worldTilesX + tx);
-        }
-      }
-    }
-    for (const kind of ["crow", "frog"] as CritterKind[]) {
-      const spots = eligible[kind];
-      const def = WILDLIFE[kind];
-      const count = Math.min(def.max, Math.floor(spots.length / def.tilesPer));
-      const textures = WILDLIFE_TEXTURES[kind];
-      if (!textures.every(Boolean)) continue;
-      for (let i = 0; i < count; i++) {
-        const index = spots[Math.floor(Math.random() * spots.length)];
-        const x = ((index % worldTilesX) + 0.5) * tileSize;
-        const y = (Math.floor(index / worldTilesX) + 0.7) * tileSize;
-        const sprite = new Sprite(textures[0]);
-        sprite.anchor.set(0.5, 1);
-        sprite.scale.set(def.size / textures[0].width);
-        sprite.position.set(x, y);
-        // Depth-sorted among the tile art like a prop on the tile it stands on (see setTileSprite's
-        // row-major zIndex), so a frog behind a cottage is hidden by it. Updated only on a tile change.
-        sprite.zIndex = critterZ(x, y);
-        tileSpriteLayer.addChild(sprite);
-        critters.push({
-          kind, sprite, homeX: x, homeY: y, x, y, fromX: x, fromY: y, toX: x, toY: y,
-          moving: false, moveMs: 0, elapsedMs: 0, restMs: Math.random() * 6000, phase: Math.floor(Math.random() * 4),
-        });
-      }
-    }
-  }
-  // Wander radius (tiles) around home, travel speed (px/s) and rest range (ms) per kind.
-  const CRITTER_MOVE = {
-    crow: { radius: 7, speed: 70, restMin: 4000, restMax: 14000 },
-    frog: { radius: 2, speed: 40, restMin: 1500, restMax: 6000 },
-  };
-  const CRITTER_FRAME_MS = 160;
-  app.ticker.add((ticker) => {
-    if (critters.length === 0) return;
-    const dt = ticker.deltaMS;
-    const clock = Math.floor(performance.now() / CRITTER_FRAME_MS);
-    for (const c of critters) {
-      const move = CRITTER_MOVE[c.kind];
-      if (!c.moving) {
-        c.restMs -= dt;
-        if (c.restMs <= 0) {
-          const spot = pickCritterSpot(c.kind, c.homeX, c.homeY, move.radius);
-          if (spot) {
-            c.fromX = c.x;
-            c.fromY = c.y;
-            c.toX = spot.x;
-            c.toY = spot.y;
-            c.moveMs = Math.max(250, (Math.hypot(spot.x - c.x, spot.y - c.y) / move.speed) * 1000);
-            c.elapsedMs = 0;
-            c.moving = true;
-          } else {
-            c.restMs = move.restMin;
-          }
-        }
-      } else {
-        c.elapsedMs += dt;
-        const t = Math.min(1, c.elapsedMs / c.moveMs);
-        c.x = c.fromX + (c.toX - c.fromX) * t;
-        c.y = c.fromY + (c.toY - c.fromY) * t;
-        if (Math.abs(c.toX - c.fromX) > 0.5) {
-          c.sprite.scale.x = Math.abs(c.sprite.scale.x) * (c.toX > c.fromX ? 1 : -1);
-        }
-        if (t >= 1) {
-          c.moving = false;
-          c.restMs = move.restMin + Math.random() * (move.restMax - move.restMin);
-        }
-      }
-      // Crows fly and frogs hop: lift the sprite along an arc while moving (purely visual).
-      const t = c.moving ? Math.min(1, c.elapsedMs / c.moveMs) : 0;
-      const lift = c.kind === "crow" ? Math.sin(Math.PI * t) * 14 : c.kind === "frog" ? Math.sin(Math.PI * t) * 5 : 0;
-      c.sprite.position.set(c.x, c.y - lift);
-      // A crow in flight passes over everything on the ground.
-      const z = c.kind === "crow" && c.moving ? Number.MAX_SAFE_INTEGER : critterZ(c.x, c.y);
-      setDepth(c.sprite, z);
-      const f = clock + c.phase;
-      if (c.kind === "crow") {
-        // Perched: frame 0. Flying: flap through frames 1-3.
-        c.sprite.texture = c.moving ? WILDLIFE_TEXTURES.crow[1 + (f % 3)] : WILDLIFE_TEXTURES.crow[0];
-      } else {
-        // Sit (0), leap (1) mid-hop, land (2) at the very end.
-        c.sprite.texture = WILDLIFE_TEXTURES.frog[!c.moving ? 0 : t < 0.85 ? 1 : 2];
-      }
-    }
+
+  const {
+    livestock, spawnWildlife, wildlifeSprites, syncCaptives, syncWildlife, clearWildlifeSprites,
+  } = createWildlife({
+    app, loadedTextures, optionalTextures, COLONIST_TEXTURES, DEER_FALLEN_TEXTURE, worldLayer, decorSpriteLayer,
+    sendMessage, stampBlood, tileSpriteLayer, WILDLIFE_TEXTURES, critters, critterTileOk, pickCritterSpot,
+    get camZoom() { return camZoom; }, get tileSize() { return tileSize; },
+    get worldTilesX() { return worldTilesX; }, get worldTilesY() { return worldTilesY; },
+    get activeEffects() { return activeEffects; },
   });
-
-  // ---- Server wildlife (huntable game; see WILDLIFE_ART) ----
-  const deerWalkTextures = DEER_WALK_URLS.map((u) => loadedTextures[u]);
-  const deerGrazeTextures = DEER_GRAZE_URLS.map((u) => loadedTextures[u]);
-  const loadedAll = (urls: string[]) => urls.length > 0 && urls.every((u) => optionalTextures[u]);
-  const WILDLIFE_SETS = Object.fromEntries(
-    WILDLIFE_KINDS.map((kind) => {
-      const opt = WILDLIFE_OPTIONAL_URLS[kind];
-      const ownWalk = loadedAll(opt.walk);
-      const walk = ownWalk ? opt.walk.map((u) => optionalTextures[u]) : deerWalkTextures;
-      const idle = loadedAll(opt.idle)
-        ? opt.idle.map((u) => optionalTextures[u])
-        : ownWalk
-          ? [walk[0]]
-          : deerGrazeTextures;
-      const run = loadedAll(opt.run) ? opt.run.map((u) => optionalTextures[u]) : walk;
-      // Stand-in deer frames are tinted per kind; a kind's own art is drawn as is.
-      const tint = ownWalk || kind === "deer" ? 0xffffff : WILDLIFE_ART[kind].tint;
-      return [kind, { walk, idle, run, tint }];
-    })
-  ) as Record<WildlifeKind, WildlifeSet>;
-  const wildlifeSprites = new Map<number, { sprite: Sprite; kind: WildlifeKind; lastX: number; phase: number }>();
-  // `flat` is the snapshot's flattened list (WILDLIFE_SNAPSHOT_STRIDE numbers per animal). An animal
-  // that disappears was killed (nothing else removes one), so it leaves a small blood stain.
-  // Prisoners (snapshot `hearths`: [index, permille, prisoners, guarded]): stand-in captives at camp hearths, the
-  // villager art tinted grey with a rope loop at the wrists (SPRITES.md "Prisoner / captive" is pending). At most
-  // CAPTIVES_SHOWN per camp; a fallen camp (permille -1) shows the freed ones still waiting for beds, untied.
-  const CAPTIVES_SHOWN = 6;
-  const CAPTIVE_TINT = 0x9aa0ac;
-  let minimapTurn = false;
-  const captiveSprites = new Map<string, Container>();
-  function syncCaptives(flat: number[]) {
-    const seen = new Set<string>();
-    const margin = 320, left = -worldLayer.position.x / camZoom - margin, top = -worldLayer.position.y / camZoom - margin;
-    const right = left + app.screen.width / camZoom + 2 * margin, bottom = top + app.screen.height / camZoom + 2 * margin;
-    for (let i = 0; i + HEARTH_SNAPSHOT_STRIDE <= flat.length; i += HEARTH_SNAPSHOT_STRIDE) {
-      const index = flat[i];
-      const waiting = flat[i + 1] < 0;
-      const n = Math.min(CAPTIVES_SHOWN, flat[i + 2] ?? 0);
-      const hx = (index % worldTilesX) + 0.5;
-      const hy = Math.floor(index / worldTilesX) + 0.5;
-      // Only those near the view: a big world holds hundreds of prisoners, and each one shown costs every frame.
-      if (hx * tileSize < left || hx * tileSize > right || hy * tileSize < top || hy * tileSize > bottom) continue;
-      for (let k = 0; k < n; k++) {
-        const key = `${index}:${k}:${waiting ? "w" : "c"}`;
-        seen.add(key);
-        if (captiveSprites.has(key)) continue;
-        // A ring around the fire, 1.3 tiles out, evenly spaced from a per-camp start angle.
-        const a = (index % 7) * 0.9 + (k / Math.max(n, 1)) * Math.PI * 2;
-        const x = (hx + Math.cos(a) * 1.3) * tileSize;
-        const y = (hy + Math.sin(a) * 1.3) * tileSize;
-        const box = new Container();
-        const tex = COLONIST_TEXTURES.villager;
-        const body = new Sprite(tex);
-        body.anchor.set(0.5, 1);
-        body.scale.set(COLONIST_SPRITE_HEIGHT / tex.height);
-        body.tint = 0xffffff;
-        box.addChild(body);
-        if (!waiting) {
-          const rope = new Graphics();
-          rope.ellipse(0, -COLONIST_SPRITE_HEIGHT * 0.42, 5, 2.5).stroke({ width: 1.5, color: 0x5a3a1a });
-          box.addChild(rope);
-        }
-        box.position.set(x, y + tileSize * 0.2);
-        box.zIndex = critterZ(x, y);
-        tileSpriteLayer.addChild(box);
-        captiveSprites.set(key, box);
-      }
-    }
-    for (const [key, box] of captiveSprites) {
-      if (seen.has(key)) continue;
-      box.destroy({ children: true });
-      captiveSprites.delete(key);
-    }
-  }
-
-  function syncWildlife(flat: number[]) {
-    const seen = new Set<number>();
-    const now = performance.now();
-    for (let i = 0; i + WILDLIFE_SNAPSHOT_STRIDE <= flat.length; i += WILDLIFE_SNAPSHOT_STRIDE) {
-      const id = flat[i];
-      const kind = WILDLIFE_KINDS[flat[i + 1]] ?? "deer";
-      const x = flat[i + 2];
-      const y = flat[i + 3];
-      const state = flat[i + 4] as WildlifeState;
-      seen.add(id);
-      const set = WILDLIFE_SETS[kind];
-      let entry = wildlifeSprites.get(id);
-      if (!entry) {
-        const sprite = new Sprite(set.walk[0]);
-        sprite.anchor.set(0.5, 1);
-        sprite.scale.set(WILDLIFE_ART[kind].size / set.walk[0].width);
-        sprite.tint = 0xffffff;
-        tileSpriteLayer.addChild(sprite);
-        entry = { sprite, kind, lastX: x, phase: Math.floor(Math.random() * 4) };
-        wildlifeSprites.set(id, entry);
-      }
-      const { sprite } = entry;
-      // Feet a little below the server position (the tile-centre point), like the old critters.
-      sprite.position.set(x, y + tileSize * 0.2);
-      const z = critterZ(x, y);
-      setDepth(sprite, z);
-      const running = state === WildlifeState.Flee || state === WildlifeState.Charge;
-      const frames = running ? set.run : state === WildlifeState.Walk ? set.walk : set.idle;
-      const frameMs = running ? WILDLIFE_RUN_FRAME_MS : state === WildlifeState.Walk ? WILDLIFE_FRAME_MS : WILDLIFE_FRAME_MS * 4;
-      sprite.texture = frames[(Math.floor(now / frameMs) + entry.phase) % frames.length];
-      const scale = WILDLIFE_ART[kind].size / set.walk[0].width;
-      if (Math.abs(x - entry.lastX) > 0.5) sprite.scale.x = x > entry.lastX ? scale : -scale;
-      entry.lastX = x;
-    }
-    for (const [id, entry] of Array.from(wildlifeSprites)) {
-      if (seen.has(id)) continue;
-      const x = entry.sprite.position.x;
-      const y = entry.sprite.position.y;
-      const stain = () => stampBlood(x, y - tileSize * 0.2, BLOOD_HIT_VARIANTS, BLOOD_HIT_SIZE);
-      // A killed deer lies where it fell for a moment, then leaves its stain (other game: just the stain).
-      if (entry.kind === "deer" && DEER_FALLEN_TEXTURE) spawnFallenDeer(x, y, entry.sprite.scale.x < 0, stain);
-      else stain();
-      entry.sprite.destroy();
-      wildlifeSprites.delete(id);
-    }
-  }
-  function spawnFallenDeer(x: number, y: number, facingLeft: boolean, onEnd: () => void) {
-    const texture = DEER_FALLEN_TEXTURE!;
-    const sprite = new Sprite(texture);
-    sprite.anchor.set(0.5, 1);
-    const scale = (WILDLIFE_ART.deer.size * 1.15) / texture.width;
-    sprite.scale.set(facingLeft ? -scale : scale, scale);
-    sprite.position.set(x, y);
-    decorSpriteLayer.addChild(sprite);
-    activeEffects.push({
-      sprite,
-      startedAt: performance.now(),
-      durationMs: DEER_FALLEN_MS,
-      update: (s, t) => {
-        s.alpha = t < 0.75 ? 1 : (1 - t) * 4;
-      },
-      onEnd,
-    });
-  }
-  function clearWildlifeSprites() {
-    for (const entry of wildlifeSprites.values()) entry.sprite.destroy();
-    wildlifeSprites.clear();
-  }
 
   // Full-map path (welcome, incl. restart).
   function redrawGrid() {
@@ -2425,1022 +1682,40 @@ async function main() {
     }
   });
 
-  // Health-based wound decal over a unit (light < 66% hp, bleeding < 40%, heavy < 20%). The sprite is
-  // created once, on the unit's first damaged snapshot, then only repositioned/retextured; healthy or
-  // hidden units just hide it.
-  function updateWound(
-    entry: EntityVisual,
-    hp: number,
-    maxHp: number,
-    x: number,
-    y: number,
-    size: number,
-    large: boolean,
-    hidden: boolean
-  ) {
-    const ratio = maxHp > 0 ? hp / maxHp : 1;
-    const now = performance.now();
-    if (!hidden && hp > 0 && entry.lastWoundHp !== undefined && hp < entry.lastWoundHp) {
-      entry.hitSplashUntil = now + 220;
-    }
-    entry.lastWoundHp = hp;
-    if (hidden || hp <= 0) entry.hitSplashUntil = 0;
-    const hitSplash = (entry.hitSplashUntil ?? 0) > now;
-    let tier = -1;
-    for (let i = 0; i < WOUND_THRESHOLDS.length; i++) if (ratio < WOUND_THRESHOLDS[i]) tier = i;
-    if (hitSplash) tier = Math.max(tier, 1);
-    if (tier < 0 || hidden || hp <= 0) {
-      if (entry.wound) entry.wound.visible = false;
-      return;
-    }
-    const texture = (large ? WOUND_LARGE_TEXTURES : WOUND_TEXTURES)[tier];
-    let wound = entry.wound;
-    if (!wound) {
-      wound = new Sprite(texture);
-      wound.anchor.set(0.5);
-      wound.alpha = 0.9;
-      worldLayer.addChild(wound);
-      entry.wound = wound;
-    }
-    if (wound.texture !== texture) wound.texture = texture;
-    wound.scale.set(size / Math.max(texture.width, texture.height));
-    wound.tint = hitSplash ? 0xb52d46 : 0xffffff;
-    wound.alpha = hitSplash ? 1 : 0.9;
-    wound.position.set(x, y);
-    wound.visible = true;
-  }
-
-  function pruneMissing(
-    map: Map<string, EntityVisual>,
-    seenIds: Set<string>,
-    poofOnRemove = false,
-    deathSound?: string
-  ) {
-    for (const [id, entry] of Array.from(map)) {
-      if (seenIds.has(id)) continue;
-      if (poofOnRemove && !suppressDeathPoofs && entry.sprite.visible) {
-        spawnDeathPoof(entry.sprite.position.x, entry.sprite.position.y);
-        if (deathSound) sound.play(deathSound, { x: entry.sprite.position.x, y: entry.sprite.position.y });
-      }
-      destroyVisual(map, id);
-    }
-  }
-
-  function upsertPlayer(p: PlayerSnapshot) {
-    if(p.visual) heroVisuals.set(p.id,p.visual);
-    const entry = ensureVisual(playerSprites, p.id, () => {
-      const sprite = new Sprite(PLAYER_TEXTURE);
-      sprite.anchor.set(0.5);
-      sprite.scale.set(PLAYER_SPRITE_HEIGHT / PLAYER_TEXTURE.height);
-      // One Filter per sprite: uniforms live on the Filter instance, so sharing one would
-      // force every player to the same hue.
-      sprite.filters = [
-        new Filter({
-          glProgram: playerRecolorProgram,
-          resources: {
-            recolorUniforms: { uTargetHue: { value: hexToHue(p.color), type: "f32" } },
-          },
-        }),
-      ];
-      return sprite;
-    });
-    if (p.id === myId && !entry.marker) {
-      const marker = new Graphics().ellipse(0, 0, 14, 5).stroke({ width: 2, color: 0xffffff });
-      // Under the sprite so it reads as a ground ring.
-      tileSpriteLayer.addChild(marker);
-      entry.marker = marker;
-    }
-    // Gap closure G6: a mounted hero sits up on its horse (livestock draws the horse under it).
-    entry.sprite.position.set(p.x, p.y - (p.mounted ? MOUNTED_LIFT_PX : 0));
-    if (p.id === myId) myMounted = !!p.mounted;
-    // A rider with no Town Center to respawn at is gone until one is built (game over overlay). Stardew phase 5c: a
-    // hero inside a building interior is hidden on the world map (its body waits at the door).
-    entry.sprite.visible = !p.dead && !p.inside;
-    entry.hpBar.visible = !p.dead && !p.inside;
-    if (entry.marker) entry.marker.visible = !p.dead && !p.inside;
-    entry.marker?.position.set(p.x, p.y + PLAYER_SPRITE_HEIGHT * 0.4);
-    // Just above the (taller) sprite's top edge instead of the old fixed -20.
-    entry.hpBar.position.set(p.x, p.y - (p.mounted ? 50 / 2 + MOUNTED_LIFT_PX : PLAYER_SPRITE_HEIGHT / 2) - 4);
-    if (!(entry.sprite instanceof Sprite)) return;
-    let facingRight=getFacing(playerFacing,p.id,p.x);
-    const lastPose=playerAnim.get(p.id),riderMoving=p.mounted&&lastPose&&Math.hypot(p.x-lastPose.lastX,p.y-lastPose.lastY)>.5;
-    if(p.combat&&!riderMoving){facingRight=Math.cos(p.combat.angle)>=0;playerFacing.set(p.id,{lastX:p.x,facingRight});}
-    if (PLAYER_ANIM) {
-      let anim = playerAnim.get(p.id);
-      if (!anim) {
-        anim = { mode: null, frame: 0, ticksInFrame: 0, lastX: p.x, lastY: p.y, attackTicks: 0, attackDuration: PLAYER_ATTACK_ANIM_TICKS };
-        playerAnim.set(p.id, anim);
-      }
-      const distance = Math.hypot(p.x - anim.lastX, p.y - anim.lastY);
-      const moved = distance > 0.5;
-      heroTravel.set(p.id, (heroTravel.get(p.id) ?? 0) + Math.min(distance, 12) / (p.mounted ? 36 : 11));
-      anim.lastX = p.x;
-      anim.lastY = p.y;
-      const combat= combatPose(p.combat);
-      if(p.combat)anim.attackTicks=0;
-      const mode = combat?.state==="attack" || anim.attackTicks > 0 ? "action" : moved ? "walk" : null;
-      if (anim.attackTicks > 0) anim.attackTicks--;
-      // The recolor Filter stays on the sprite; swapping its texture keeps the per-player hue.
-      const baseFrame = stepAnim(anim, PLAYER_ANIM, mode) ?? PLAYER_ANIM.walk[0];
-      const mountedFrame = p.mounted ? autumnFrame("mounted-units-v2", 3, mode === "action" ? 4 + anim.frame % 3 : mode === "walk" ? anim.frame % 4 : 0) : undefined;
-      const visual = p.visual ?? heroVisuals.get(p.id);
-      const heroSprite = visual ? heroFrame(visual, { state: (entry.hitSplashUntil ?? 0) > performance.now() ? "hurt" : mode === "action" ? "attack" : mode === "walk" ? "walk" : "idle", phase: (entry.hitSplashUntil ?? 0) > performance.now() ? 1 - ((entry.hitSplashUntil ?? 0) - performance.now()) / 220 : mode === "action" ? combat?.phase ?? (anim.attackDuration-anim.attackTicks-1)/Math.max(1,anim.attackDuration-1) : mode === "walk" ? heroTravel.get(p.id) ?? 0 : performance.now()/3000, tool:p.id===myId?heroToolsRef.ui?.selectedTool()??undefined:undefined }, !!p.mounted) : undefined;
-      const art = heroSprite ?? (visual ? heroArt(visual, !!p.mounted, mode === "action" ? Math.floor((PLAYER_ATTACK_ANIM_TICKS - anim.attackTicks - 1) / ANIM_TICKS_PER_FRAME) : mode ? anim.frame : 0, mode === "action") : undefined);
-      // One scale per look (measured on its standing walk frame), so swings and steps do not resize the hero.
-      const stand = art && !heroSprite && !p.mounted ? heroArt(visual!, false, 0, false) : undefined;
-      if (art) { entry.sprite.anchor.set(heroSprite ? heroSprite.anchorX : .5, heroSprite ? heroSprite.anchorY : .5); if(heroSprite) entry.sprite.position.set(p.x,p.y + PLAYER_SPRITE_HEIGHT*.4); entry.sprite.texture=art.texture; entry.sprite.scale.set(heroSprite ? HUMAN_CHAR_PX / heroSprite.bodyHeight : p.mounted ? 50 / art.texture.height : HUMAN_CHAR_PX / charHeightPx((stand ?? art).texture)); entry.sprite.filters=[]; }
-      else showAnimFrame(entry.sprite, mountedFrame ? { ...PLAYER_ANIM, scale: 50 / 128 } : PLAYER_ANIM, mountedFrame ?? baseFrame);
-    }
-    applyFacing(entry.sprite, facingRight);
-    if(p.id===myId&&heroToolPose&&!p.mounted){
-      const elapsed=performance.now()-heroToolPose.started;
-      if(elapsed>=heroToolPose.duration)heroToolPose=null;
-      else{
-        const visual=p.visual??heroVisuals.get(p.id);
-        const toolSprite=visual?heroFrame(visual,{state:"attack",phase:elapsed/heroToolPose.duration,tool:heroToolPose.tool}):undefined;
-        if(toolSprite){entry.sprite.anchor.set(toolSprite.anchorX,toolSprite.anchorY);entry.sprite.position.set(p.x,p.y+PLAYER_SPRITE_HEIGHT*.4);entry.sprite.texture=toolSprite.texture;const k=HUMAN_CHAR_PX/toolSprite.bodyHeight;entry.sprite.scale.set((heroToolPose.facing==="w"?-1:1)*k,k);}
-        else if(heroToolPose.row!==undefined){const frame=directionalFrame("hero-tool-actions",heroToolPose.row,heroToolPose.facing,Math.floor(elapsed/150)%4);if(frame){entry.sprite.texture=frame;const k=autumnHumanScale("hero-tool-actions",4)??(PLAYER_ANIM?PLAYER_ANIM.scale:PLAYER_SPRITE_HEIGHT/128);entry.sprite.scale.set((heroToolPose.facing==="w"?-1:1)*k,k);}}
-      }
-    }
-    updateWound(entry, p.hp, p.maxHp, p.x, p.y - (p.mounted ? MOUNTED_LIFT_PX : 0),
-      COLONIST_WOUND_SIZE * (p.mounted ? 1.4 : 1), false, !entry.sprite.visible);
-    const deckLift=wallWalkLift(tileAt(Math.floor(p.x/TILE_SIZE),Math.floor(p.y/TILE_SIZE)));
-    entry.sprite.y-=deckLift;entry.hpBar.y-=deckLift;if(entry.marker)entry.marker.y-=deckLift;
-  }
-
-  function syncPlayers(snapshot: PlayerSnapshot[]) {
-    const seenIds = new Set(snapshot.map((p) => p.id));
-    pruneMissing(playerSprites, seenIds);
-    for(const id of heroVisuals.keys()) if(!seenIds.has(id)) {heroVisuals.delete(id);heroTravel.delete(id);heroInteriorTravel.delete(id);}
-    pruneFacing(playerFacing, seenIds);
-    for (const id of Array.from(playerAnim.keys())) {
-      if (!seenIds.has(id)) playerAnim.delete(id);
-    }
-    for (const p of snapshot){upsertPlayer(p);const e=playerSprites.get(p.id)!;e.groundX=p.x;e.groundY=wallWalkLift(tileAt(Math.floor(p.x/tileSize),Math.floor(p.y/tileSize)))>0?(Math.floor(p.y/tileSize)+1)*tileSize+.1:p.y+PLAYER_SPRITE_HEIGHT*.4;}
-  }
-
-  function upsertColonist(c: ColonistSnapshot, isNight: boolean) {
-    // Hero phase 3 (PLACEHOLDER art): a hero borrows its class's soldier art (champion = knight, marksman =
-    // archer, mage = bishop), tinted gold-ish, with a name + level label and a gold ring (drawRoleRings).
-    const vk: ColonistKind = c.kind === "hero" ? HERO_VISUAL_KIND[c.heroClass ?? "champion"] : c.kind;
-    const entry = ensureVisual(colonistSprites, c.id, () => {
-      const texture = COLONIST_TEXTURES[vk];
-      if (!texture) return new Graphics().circle(0, 0, 8).fill(COLONIST_COLORS[c.kind] ?? 0xffffff);
-      const sprite = new Sprite(texture);
-      sprite.anchor.set(0.5);
-      sprite.scale.set(COLONIST_SPRITE_HEIGHT / texture.height);
-      return sprite;
-    });
-    entry.sprite.position.set(c.x,c.y-wallWalkLift(tileAt(Math.floor(c.x/TILE_SIZE),Math.floor(c.y/TILE_SIZE))));
-    entry.hpBar.position.set(c.x, c.y - 18);
-
-    if (c.kind === "wagon") {
-      showWagon(c, entry);
-      return;
-    }
-    let hidden = false;
-    if (HIDE_AT_POST_KINDS.has(c.kind)) {
-      const postCenterX = c.postX * tileSize + tileSize / 2;
-      const postCenterY = c.postY * tileSize + tileSize / 2;
-      const hideRadius = AT_POST_HIDE_RADIUS_PX;
-      if (Math.hypot(c.x - postCenterX, c.y - postCenterY) <= hideRadius) hidden = true;
-    }
-    // Civilians shelter in a house (or the Town Center) at night; the server sets `sheltered` once
-    // they've arrived (updateShelteringCivilian, TILE_SIZE*1.5 radius) - once they've actually arrived, they should read as having
-    // gone inside it, the same way a worker disappears into its own post above, not stand
-    // visibly idling next to the flag all night.
-    // Free villagers and children too (2026-11-06): every person indoors at night, none left standing outside.
-    if ((WORKER_KINDS.has(c.kind) || c.kind === "villager") && isNight && c.sheltered) hidden = true;
-    entry.sprite.visible = !hidden;
-    entry.hpBar.visible = !hidden;
-    updateWound(entry, c.hp, c.maxHp, c.x, c.y - 2, COLONIST_WOUND_SIZE, false, hidden);
-    // Gap closure G2: a zone hauler carries its load visibly (a small sack / log / stone / crate above its head).
-    if (c.haul) {
-      if (!entry.load) {
-        entry.load = new Graphics();
-        worldLayer.addChild(entry.load);
-      }
-      if (entry.loadKind !== c.haul) {
-        entry.loadKind = c.haul;
-        drawHaulLoad(entry.load.clear(), c.haul);
-      }
-      entry.load.position.set(c.x, c.y - 20);
-      entry.load.visible = !hidden;
-    } else if (entry.load) entry.load.visible = false;
-    if (c.kind === "hero"||c.partyCastId) {
-      const text = c.partyCastId?`${c.heroName??"Companion"} · Companion`:`${c.heroName ?? "Hero"} · Lv ${c.heroLevel ?? 1}`;
-      if (!entry.heroLabel) {
-        entry.heroLabel = new Text({
-          text,
-          style: { fontFamily: "Palatino Linotype, Palatino, Georgia, serif", fontSize: 10, fontWeight: "bold", fill: 0xf2c94c, stroke: { color: 0x000000, width: 3 } },
-        });
-        entry.heroLabel.anchor.set(0.5, 1);
-        worldLayer.addChild(entry.heroLabel);
-      } else if (entry.heroLabel.text !== text) entry.heroLabel.text = text;
-      entry.heroLabel.position.set(c.x, c.y - 21);
-      entry.heroLabel.visible = !hidden;
-    }
-
-    const tierSet = colonistTierSet(c);
-    const set = tierSet ?? COLONIST_ANIMS[vk];
-    if (set && entry.sprite instanceof Sprite) {
-      let anim = colonistAnim.get(c.id);
-      if (!anim) {
-        anim = { mode: null, frame: 0, ticksInFrame: 0, lastX: c.x, lastY: c.y };
-        colonistAnim.set(c.id, anim);
-      }
-      const stepX = c.x - anim.lastX;
-      const stepY = c.y - anim.lastY;
-      const direction = movementFacing(stepX, stepY, autumnDirections.get(c.id));
-      autumnDirections.set(c.id, direction);
-      const moved = Math.hypot(stepX, stepY) > 0.5;
-      anim.lastX = c.x;
-      anim.lastY = c.y;
-      const charging = vk === "cavalry" && CAVALRY_CHARGE_TEXTURE !== undefined && cavalryChargeRun(c.id, stepX, stepY);
-      const mode = COLONIST_ACTION_STATES.has(c.state)
-        ? "action"
-        : c.state === "carrying" && set.carry
-          ? "carry"
-          : COLONIST_WALK_STATES.has(c.state) || moved
-          ? "walk"
-          : null;
-      const frame = stepAnim(anim, set, mode);
-      // Idle pose = the walk cycle's own first frame, not the kind's separate static PNG: that
-      // image was extracted independently and doesn't share the walk sheet's body-to-canvas
-      // ratio, so using it here made units visibly pop in size on every idle<->walk/action
-      // transition (i.e. every time they started or stopped moving).
-      // The couched-lance pose and the battered pose are base-set art, so a tier set keeps its own frames.
-      showAnimFrame(entry.sprite, set, charging && mode === "walk" && !tierSet ? CAVALRY_CHARGE_TEXTURE! : (frame ?? set.walk[0]));
-      let ownFrame: Texture | undefined;
-      let ownSheet = "", ownRow = 0;
-      if (c.kind === "hero") { ownSheet = "heroes"; ownRow = c.heroClass === "mage" ? 3 : c.heroClass === "marksman" ? 2 : 1; ownFrame = autumnFrame(ownSheet, ownRow, mode === "action" ? 4 + anim.frame % 3 : mode === "walk" ? anim.frame % 4 : 0); }
-      else if (c.kind === "villager") { ownSheet = "village-life"; ownRow = c.child ? 2 : 0; ownFrame = autumnFrame(ownSheet, ownRow, mode === "walk" ? anim.frame % 4 : 0); }
-      if (mode === "action" && ["builder", "lumberjack", "ironMiner", "rockMiner", "farmer", "farmhand"].includes(vk)) {
-        const farm = vk === "farmer" || vk === "farmhand";
-        ownSheet = farm ? "human-tasks-directions-a" : "human-tasks-directions-b";
-        ownRow = farm ? 2 : vk === "builder" ? 0 : vk === "lumberjack" ? 1 : 2;
-        ownFrame = directionalFrame(ownSheet, ownRow, direction, anim.frame);
-      }
-      // Library frames come from other sheets than the walk set: draw them at the same body height.
-      const variantFrame=c.kind==="villager"&&!c.child&&mode!=="action"?npcVariantFrame(c.id,direction,mode==="walk"?Math.floor(performance.now()/160):1):undefined;
-      if(variantFrame)ownFrame=variantFrame;
-      const ownScale = variantFrame ? HUMAN_CHAR_PX/72 : ownFrame ? autumnHumanScale(ownSheet, ownRow) ?? set.scale : set.scale;
-      if (ownFrame) showAnimFrame(entry.sprite, { ...set, scale: ownScale }, ownFrame);
-      // Village life: a child villager is drawn smaller.
-      if (c.child) entry.sprite.scale.set(ownScale * 0.65);
-      if(c.partyCastId){loadSpecialArt(c.partyCastId);const named=specialTexture(c.partyCastId,c.hp<c.maxHp*.3&&mode==='action'?'hurt':mode==='walk'?'walk':mode==='action'?'action':'idle',performance.now());if(named){entry.sprite.texture=named;entry.sprite.anchor.set(specialAnchor.x,specialAnchor.y);entry.sprite.scale.set(specialScale(c.partyCastId));}}
-
-      if (charging && mode === "walk" && !hidden) spawnChargeDust(c.id, c.x, c.y + (set.refHeight * set.scale) / 2, stepX);
-      const battered = BATTERED_TINT_KINDS.has(vk) && c.hp < c.maxHp * BATTERED_HP_FRACTION;
-      const posed = battered && !frame && !tierSet && showBatteredPose(entry.sprite, set, vk, COLONIST_SPRITE_HEIGHT);
-      entry.sprite.tint = 0xffffff;
-    }
-    if (entry.sprite instanceof Sprite) {
-      const right = getFacing(colonistFacing, c.id, c.x);
-      const directionalWork = COLONIST_ACTION_STATES.has(c.state) && ["builder", "lumberjack", "ironMiner", "rockMiner", "farmer", "farmhand"].includes(vk);
-      applyFacing(entry.sprite, c.kind==="villager"&&!c.child&&!COLONIST_ACTION_STATES.has(c.state)?true: directionalWork ? autumnDirections.get(c.id) !== "w" : right);
-    }
-  }
-
-  // Forts phase E: a trader wagon: its level's art (walk while rolling, hit flash after losing HP) or the
-  // tinted, bobbing cart stand-in; a label with level, escort count and destination; facing like units.
-  const wagonLook = new Map<string, { lastX: number; lastY: number; lastHp: number; hitUntil: number }>();
-  function showWagon(c: ColonistSnapshot, entry: EntityVisual) {
-    const w = c.wagon;
-    const lv = Math.min(3, Math.max(1, w?.level ?? 1));
-    const now = performance.now();
-    let look = wagonLook.get(c.id);
-    if (!look) {
-      look = { lastX: c.x, lastY: c.y, lastHp: c.hp, hitUntil: 0 };
-      wagonLook.set(c.id, look);
-    }
-    const moved = Math.hypot(c.x - look.lastX, c.y - look.lastY) > 0.3;
-    if (c.hp < look.lastHp) look.hitUntil = now + 300;
-    look.lastX = c.x;
-    look.lastY = c.y;
-    look.lastHp = c.hp;
-    const hit = now < look.hitUntil;
-    if (entry.sprite instanceof Sprite) {
-      const art = WAGON_TEXTURES[lv - 1];
-      const frame = Math.floor(now / 160);
-      const texture = art ? (hit && art.hit ? art.hit[frame % art.hit.length] : moved ? art.walk[frame % art.walk.length] : art.idle) : COLONIST_TEXTURES.wagon;
-      entry.sprite.texture = texture;
-      entry.sprite.anchor.set(0.5);
-      entry.sprite.scale.set(WAGON_HEIGHT[lv - 1] / texture.height);
-      entry.sprite.tint = 0xffffff;
-      if (!art && moved) entry.sprite.position.y += Math.sin(now / 90) * 1.2;
-      applyFacing(entry.sprite, getFacing(colonistFacing, c.id, c.x));
-    }
-    entry.hpBar.position.set(c.x, c.y - WAGON_HEIGHT[lv - 1] / 2 - 4);
-    const where = w && w.leg !== "home" ? ` · ${w.leg === "back" ? "home from" : w.leg === "camp" ? "camped," : "to"} ${w.dest}` : "";
-    const text = `Trader Lv${lv} · ${w?.escorts ?? 0} escort${w?.escorts === 1 ? "" : "s"}${where}`;
-    if (!entry.heroLabel) {
-      entry.heroLabel = new Text({
-        text,
-        style: { fontFamily: "Palatino Linotype, Palatino, Georgia, serif", fontSize: 10, fontWeight: "bold", fill: 0xf3da98, stroke: { color: 0x000000, width: 3 } },
-      });
-      entry.heroLabel.anchor.set(0.5, 1);
-      worldLayer.addChild(entry.heroLabel);
-    } else if (entry.heroLabel.text !== text) entry.heroLabel.text = text;
-    entry.heroLabel.style.fill = hit ? 0xff8080 : w && w.leg !== "home" ? WAGON_DANGER_COLORS[w.danger] : 0xf3da98;
-    entry.heroLabel.position.set(c.x, c.y - WAGON_HEIGHT[lv - 1] / 2 - 8);
-  }
-  function drawWagonRoutes(colonists: ColonistSnapshot[]) {
-    wagonRoutes.clear();
-    for (const c of colonists) {
-      const r = c.wagon?.route;
-      if (!r || r.length < 2 || (c.clan ?? 0) !== myClan) continue;
-      const color = WAGON_DANGER_COLORS[c.wagon!.danger];
-      // Dashed: every other leg of the downsampled path.
-      let px = c.x;
-      let py = c.y;
-      for (let i = 0; i + 1 < r.length; i += 2) {
-        const x = r[i] * tileSize + tileSize / 2;
-        const y = r[i + 1] * tileSize + tileSize / 2;
-        if ((i / 2) % 2 === 0) wagonRoutes.moveTo(px, py).lineTo(x, y);
-        px = x;
-        py = y;
-      }
-      wagonRoutes.stroke({ width: 2, color, alpha: 0.6 });
-    }
-    for (const id of Array.from(wagonLook.keys())) if (!colonists.some((c) => c.id === id)) wagonLook.delete(id);
-  }
-
-  // Cavalry charge, inferred client-side (snapshots carry no charge flag): distance ridden in one
-  // direction, reset when the rider stops or turns more than ~35 degrees. True once it reaches the server's
-  // charge distance.
-  const cavalryRuns = new Map<string, { dist: number; dirX: number; dirY: number; dustAt: number }>();
-  function cavalryChargeRun(id: string, dx: number, dy: number): boolean {
-    let run = cavalryRuns.get(id);
-    if (!run) {
-      run = { dist: 0, dirX: 0, dirY: 0, dustAt: 0 };
-      cavalryRuns.set(id, run);
-    }
-    const len = Math.hypot(dx, dy);
-    if (len <= 0.5) {
-      run.dist = 0;
-      return false;
-    }
-    const ux = dx / len;
-    const uy = dy / len;
-    if (run.dist > 0 && ux * run.dirX + uy * run.dirY < 0.82) run.dist = 0;
-    run.dirX = ux;
-    run.dirY = uy;
-    run.dist += len;
-    return run.dist >= CAVALRY_CHARGE_TILES * TILE_SIZE;
-  }
-  // A dust cloud kicked up behind the hooves (fx-dust0), drifting back and fading; one per CHARGE_DUST_MS.
-  function spawnChargeDust(id: string, x: number, feetY: number, dx: number) {
-    const run = cavalryRuns.get(id);
-    const now = performance.now();
-    if (!CHARGE_DUST_TEXTURE || !run || now - run.dustAt < CHARGE_DUST_MS) return;
-    run.dustAt = now;
-    const back = dx >= 0 ? -1 : 1;
-    const sx = x + back * 14;
-    const dust = addFx(CHARGE_DUST_TEXTURE, 24, sx, feetY, 600, (s, t) => {
-      s.x = sx + back * 10 * t;
-      s.alpha = 0.85 * (1 - t);
-    });
-    dust.anchor.set(0.5, 1);
-    if (back > 0) dust.scale.x *= -1;
-  }
-  // A destroyed siege engine's wreck lies where it fell for SIEGE_WRECK_MS. `scale` is the unit's anim-set
-  // scale (the wreck is cut from the same sheet, so it shares the pixel scale), `feetY` its feet line.
-  function spawnSiegeWreck(texture: Texture, x: number, feetY: number, scale: number, facingLeft: boolean) {
-    const sprite = new Sprite(texture);
-    sprite.anchor.set(0.5, 1);
-    sprite.scale.set(facingLeft ? -scale : scale, scale);
-    sprite.position.set(x, feetY);
-    decorSpriteLayer.addChild(sprite);
-    activeEffects.push({
-      sprite,
-      startedAt: performance.now(),
-      durationMs: SIEGE_WRECK_MS,
-      update: (s, t) => {
-        s.alpha = t < 0.75 ? 1 : (1 - t) * 4;
-      },
-    });
-  }
-  // Last known siege-engine kind per id (colonists / mobs), so a removed one can leave its wreck.
-  const siegeIds = { colonist: new Map<string, string>(), mob: new Map<string, string>() };
-  function dropSiegeWrecks(which: "colonist" | "mob", sprites: Map<string, EntityVisual>, seenIds: Set<string>, facing: FacingMap) {
-    for (const [id, kind] of siegeIds[which]) {
-      if (seenIds.has(id)) continue;
-      siegeIds[which].delete(id);
-      const entry = sprites.get(id);
-      const texture = SIEGE_WRECK_TEXTURES[which][kind];
-      const set = which === "colonist" ? COLONIST_ANIMS[kind as ColonistKind] : MOB_VARIANTS[kind as MobKind]?.[0]?.anim;
-      if (suppressDeathPoofs || !entry || !entry.sprite.visible || !texture || !set) continue;
-      // Only with the engine's own art (the wreck would not match a tinted stand-in).
-      if (which === "colonist" ? COLONIST_TINT.has(kind) : !MOB_OWN_ART.has(kind)) continue;
-      const { x, y } = entry.sprite.position;
-      spawnSiegeWreck(texture, x, y + (set.refHeight * set.scale) / 2, set.scale, facing.get(id)?.facingRight === false);
-    }
-  }
-
-  // Swaps an idle unit's frame for its static battered pose (BATTERED_POSE_URLS), `height` px tall
-  // with its feet where the anim set's idle frame puts them. False when the kind has no pose art.
-  function showBatteredPose(sprite: Sprite, set: AnimSet, kind: string, height: number): boolean {
-    const texture = BATTERED_POSE_TEXTURES.get(kind);
-    if (!texture) return false;
-    const feetBelowCenter = (set.refHeight * set.scale) / 2;
-    sprite.texture = texture;
-    sprite.scale.set(height / texture.height);
-    sprite.anchor.set(0.5, 1 - feetBelowCenter / height);
-    return true;
-  }
-
-  function syncColonists(snapshot: ColonistSnapshot[], isNight: boolean) {
-    const seenIds = new Set(snapshot.map((c) => c.id));
-    for (const id of autumnDirections.keys()) if (!seenIds.has(id)) autumnDirections.delete(id);
-    dropSiegeWrecks("colonist", colonistSprites, seenIds, colonistFacing);
-    pruneMissing(colonistSprites, seenIds, true, "colonist_death");
-    for (const id of Array.from(colonistAnim.keys())) {
-      if (!seenIds.has(id)) colonistAnim.delete(id);
-    }
-    for (const id of Array.from(cavalryRuns.keys())) {
-      if (!seenIds.has(id)) cavalryRuns.delete(id);
-    }
-    for (const c of snapshot) if (c.kind === "batteringRam" || c.kind === "catapult") siegeIds.colonist.set(c.id, c.kind);
-    pruneFacing(colonistFacing, seenIds);
-    for (const id of Array.from(stateFxAt.keys())) {
-      if (!seenIds.has(id)) stateFxAt.delete(id);
-    }
-    const now = performance.now();
-    for (const c of snapshot) {
-      upsertColonist(c, isNight);const e=colonistSprites.get(c.id)!;e.groundX=c.x;e.groundY=wallWalkLift(tileAt(Math.floor(c.x/tileSize),Math.floor(c.y/tileSize)))>0?(Math.floor(c.y/tileSize)+1)*tileSize+.1:c.y+COLONIST_SPRITE_HEIGHT*.4;
-      stateFx(c, now);
-    }
-    villageMarks.update(snapshot, (id) => colonistSprites.get(id)?.sprite.visible ?? false);
-  }
-
-  // Is one of ours within `range` px? Asked for every standing monster, so the friends are sorted into squares once per
-  // snapshot: looking through all of them each time grew with soldiers x monsters.
-  const FRIEND_CELL_PX = 96;
-  const friendCells = new Map<number, number[]>();
-  let friendCellsStale = true;
-  const friendCell = (cx: number, cy: number) => (cy + 4096) * 65536 + cx + 4096;
-  function friendWithin(x: number, y: number, range: number): boolean {
-    if (friendCellsStale) {
-      friendCellsStale = false;
-      friendCells.clear();
-      for (const map of [colonistSprites, playerSprites]) for (const { sprite } of map.values()) {
-        const p = sprite.position, key = friendCell(Math.floor(p.x / FRIEND_CELL_PX), Math.floor(p.y / FRIEND_CELL_PX)), list = friendCells.get(key);
-        if (list) list.push(p.x, p.y); else friendCells.set(key, [p.x, p.y]);
-      }
-    }
-    for (let cy = Math.floor((y - range) / FRIEND_CELL_PX); cy <= Math.floor((y + range) / FRIEND_CELL_PX); cy++)
-      for (let cx = Math.floor((x - range) / FRIEND_CELL_PX); cx <= Math.floor((x + range) / FRIEND_CELL_PX); cx++) {
-        const list = friendCells.get(friendCell(cx, cy));
-        if (list) for (let i = 0; i < list.length; i += 2) if (Math.hypot(list[i] - x, list[i + 1] - y) <= range) return true;
-      }
-    return false;
-  }
-
-  function upsertMob(m: MobSnapshot) {
-    if (m.kind === "halfLatch" && !suppressDeathPoofs && !mobSprites.has(m.id)) maybeWardLapseFx(m.x, m.y);
-    const variants = m.boss === "warlord" && WARLORD_VARIANT ? [WARLORD_VARIANT] : MOB_VARIANTS[m.kind];
-    const woundSize = (MOB_VISUALS[m.kind] ?? MOB_VISUALS.goblin).radius * MOB_SPRITE_SIZE_PER_RADIUS * MOB_WOUND_SIZE_FACTOR;
-    if (variants) {
-      upsertVariantMob(m, m.kind === "goblinRider" && m.mark && GOBLIN_RIDER_VET ? GOBLIN_RIDER_VET : variants[stableHash(m.id) % variants.length]);
-      const entry = mobSprites.get(m.id)!;
-      updateWound(entry, m.hp, m.maxHp, m.x, m.y, woundSize, WOUND_LARGE_KINDS.has(m.kind), !entry.sprite.visible);
-      updateMarkVisuals(entry, m);
-      updateBossVisuals(entry, m);
-      updateQuestMark(entry, m);
-      return;
-    }
-    const visual = MOB_VISUALS[m.kind] ?? MOB_VISUALS.goblin;
-    const texture = MOB_TEXTURES[m.kind];
-    // Longer side, not height, so wide kinds (wolf, spider) don't balloon horizontally.
-    const scale = texture
-      ? (visual.radius * MOB_SPRITE_SIZE_PER_RADIUS) / Math.max(texture.width, texture.height)
-      : 0;
-    const entry = ensureVisual(mobSprites, m.id, () => {
-      if (!texture) {
-        // Dark outline keeps the green-toned kinds readable against the green grass floor.
-        return new Graphics()
-          .circle(0, 0, visual.radius)
-          .fill(visual.color)
-          .stroke({ width: 1.5, color: 0x1a0d0a });
-      }
-      const sprite = new Sprite(texture);
-      sprite.anchor.set(0.5);
-      sprite.scale.set(scale * mobRenderScale(m));
-      sprite.tint = 0xffffff;
-      return sprite;
-    });
-    entry.sprite.position.set(m.x,m.y-wallWalkLift(tileAt(Math.floor(m.x/TILE_SIZE),Math.floor(m.y/TILE_SIZE))));
-    // Bar just above the sprite's top edge, matching the player's "height / 2 + 4" convention.
-    const topOffset = texture ? (texture.height * scale * mobRenderScale(m)) / 2 + 4 : visual.radius + 9;
-    entry.hpBar.position.set(m.x, m.y - topOffset);
-    if (m.boss) drawHpBar(entry.hpBar, m.hp, m.maxHp, 0xe03020);
-    updateWound(entry, m.hp, m.maxHp, m.x, m.y, woundSize, WOUND_LARGE_KINDS.has(m.kind), !entry.sprite.visible);
-    updateMarkVisuals(entry, m);
-    updateBossVisuals(entry, m);
-    updateQuestMark(entry, m);
-    if (entry.sprite instanceof Sprite) applyFacing(entry.sprite, getFacing(mobFacing, m.id, m.x));
-  }
-
-  // Gap closure G7: a gold "!" over a settlement quest giver with a quest for you (HeroLifeSnapshot.questMarks).
-  function updateQuestMark(entry: EntityVisual, m: MobSnapshot) {
-    const on = questMarkIds.has(m.id);
-    if (!on && !entry.questMark) return;
-    if (!entry.questMark) {
-      entry.questMark = new Text({
-        text: "!",
-        style: { fontFamily: "Georgia, serif", fontSize: 16, fontWeight: "bold", fill: 0xffd040, stroke: { color: 0x000000, width: 3 } },
-      });
-      entry.questMark.anchor.set(0.5, 1);
-      worldLayer.addChild(entry.questMark);
-    }
-    entry.questMark.position.set(m.x, entry.hpBar.position.y - 2 + Math.sin(performance.now() / 300) * 1.5);
-    entry.questMark.visible = on && entry.sprite.visible;
-  }
-
-  // Sigil + name label above a Hunger-marked mob (over its hp bar) and its aura on the ground under it
-  // (decor layer: over the floor, under tiles and units), alpha pulsing gently. Created on the mob's
-  // first snapshot; ordinary mobs never get any of it.
-  function updateMarkVisuals(entry: EntityVisual, m: MobSnapshot) {
-    const mark = m.mark ?? HungerMark.None;
-    if (mark === HungerMark.None) return;
-    if (!entry.sigil) {
-      const sigilTexture = HUNGER_SIGIL_TEXTURES[mark];
-      const auraTexture = HUNGER_AURA_TEXTURES[mark];
-      if (auraTexture) {
-        entry.aura = new Sprite(auraTexture);
-        entry.aura.anchor.set(0.5);
-        entry.aura.scale.set(HUNGER_AURA_WIDTH / auraTexture.width);
-        decorSpriteLayer.addChild(entry.aura);
-      }
-      entry.sigil = new Sprite(sigilTexture ?? Texture.EMPTY);
-      entry.sigil.anchor.set(0.5, 1);
-      if (sigilTexture) entry.sigil.scale.set(HUNGER_SIGIL_SIZE / Math.max(sigilTexture.width, sigilTexture.height));
-      const name = HUNGER_MARK_NAMES[mark] ?? "";
-      entry.markLabel = new Text({
-        text: name.charAt(0).toUpperCase() + name.slice(1),
-        style: { fontFamily: "monospace", fontSize: 8, fill: HUNGER_LABEL_COLORS[mark] ?? 0xffffff, stroke: { color: 0x000000, width: 2 } },
-      });
-      entry.markLabel.anchor.set(0.5, 1);
-      worldLayer.addChild(entry.sigil);
-      worldLayer.addChild(entry.markLabel);
-    }
-    const visible = entry.sprite.visible;
-    const barY = entry.hpBar.position.y;
-    entry.sigil.position.set(m.x, barY - 1);
-    entry.sigil.visible = visible;
-    entry.markLabel!.position.set(m.x, barY - HUNGER_SIGIL_SIZE - 1);
-    entry.markLabel!.visible = visible;
-    if (entry.aura) {
-      const feetY = m.y + (MOB_VISUALS[m.kind] ?? MOB_VISUALS.goblin).radius * MOB_SPRITE_SIZE_PER_RADIUS * MARKED_MOB_SCALE * 0.4;
-      entry.aura.position.set(m.x, feetY);
-      entry.aura.alpha = 0.6 + 0.25 * Math.sin(performance.now() / 450);
-      entry.aura.visible = visible;
-    }
-  }
-
-  // Name label over a boss's (enlarged, still centred) hp bar. Created on the boss's first snapshot.
-  function updateBossVisuals(entry: EntityVisual, m: MobSnapshot) {
-    if (!m.boss) return;
-    const barScale = BOSS_HP_BAR_SCALE[m.boss];
-    if (!entry.bossLabel) {
-      entry.hpBar.scale.set(barScale);
-      entry.bossLabel = new Text({
-        text: bossTitle(m.kind, m.boss),
-        style: {
-          fontFamily: "Palatino Linotype, Palatino, Georgia, serif",
-          fontSize: m.boss === "warlord" ? 12 : 10,
-          fontWeight: "bold",
-          fill: BOSS_LABEL_COLORS[m.boss],
-          stroke: { color: 0x000000, width: 3 },
-        },
-      });
-      entry.bossLabel.anchor.set(0.5, 1);
-      worldLayer.addChild(entry.bossLabel);
-    }
-    // The bar grows upward from its usual spot so it never covers the sprite.
-    const barY = entry.hpBar.position.y - 4 * (barScale - 1);
-    entry.hpBar.position.y = barY;
-    entry.bossLabel.position.set(m.x, barY - 2 - (m.mark ? HUNGER_SIGIL_SIZE + 10 : 0));
-    entry.bossLabel.visible = entry.sprite.visible;
-  }
-
-  function upsertVariantMob(m: MobSnapshot, variant: MobVariant) {
-    const entry = ensureVisual(mobSprites, m.id, () => {
-      const sprite = new Sprite(variant.idle);
-      sprite.anchor.set(0.5);
-      sprite.scale.set(variant.idleScale);
-      return sprite;
-    });
-    entry.sprite.position.set(m.x,m.y-wallWalkLift(tileAt(Math.floor(m.x/TILE_SIZE),Math.floor(m.y/TILE_SIZE))));
-    entry.hpBar.position.set(m.x, m.y - (variant.idle.height * variant.idleScale * mobRenderScale(m)) / 2 - 4);
-    if (m.boss) drawHpBar(entry.hpBar, m.hp, m.maxHp, 0xe03020);
-    const sprite = entry.sprite instanceof Sprite ? entry.sprite : null;
-    const facingRight = m.duel?Math.cos(m.duel.angle)>=0:sprite ? getFacing(mobFacing, m.id, m.x) : true;
-    if(m.duel)mobFacing.set(m.id,{lastX:m.x,facingRight});
-    if (sprite) applyFacing(sprite, facingRight);
-
-    const set = variant.anim;
-    if (!set || !sprite) return;
-    let anim = mobAnim.get(m.id);
-    if (!anim) {
-      anim = { mode: null, frame: 0, ticksInFrame: 0, lastX: m.x, lastY: m.y };
-      mobAnim.set(m.id, anim);
-    }
-    const moved = Math.hypot(m.x - anim.lastX, m.y - anim.lastY) > 0.5;
-    anim.lastX = m.x;
-    anim.lastY = m.y;
-    const mode = m.duel ? (m.duel.phase==="windup"||m.duel.phase==="recovery"?"action":null) : moved
-      ? "walk"
-      : friendWithin(m.x, m.y, MOB_ATTACK_ANIM_RANGE_OVERRIDES_PX[m.kind] ?? MOB_ATTACK_ANIM_RANGE_PX)
-        ? "action"
-        : null;
-    const pose=m.duel?(m.duel.phase==="windup"?.1+m.duel.progress*.3:m.duel.phase==="recovery"?.5+m.duel.progress*.5:0):undefined;
-    const frame = pose!==undefined&&set.action.length?set.action[Math.min(set.action.length-1,Math.floor(pose*set.action.length))]:stepAnim(anim, set, mode);
-    // Same fix as the colonist idle fallback above: use the walk cycle's own first frame instead
-    // of `variant.idle` (a separately-extracted static texture) so idle<->animated transitions
-    // don't pop in size. The Warlord's idle pose shares its walk canvas, so it doesn't pop either.
-    showAnimFrame(sprite, set, frame ?? warlordIdleFrame(m.id, variant) ?? set.walk[0]);
-    const battered = BATTERED_TINT_KINDS.has(m.kind) && m.hp < m.maxHp * BATTERED_HP_FRACTION;
-    const posed =
-      battered && !frame && showBatteredPose(sprite, set, m.kind, (MOB_VISUALS[m.kind] ?? MOB_VISUALS.goblin).radius * MOB_SPRITE_SIZE_PER_RADIUS);
-    sprite.tint = 0xffffff;
-    const renderScale = mobRenderScale(m);
-    if (renderScale !== 1) sprite.scale.set(sprite.scale.x * renderScale, sprite.scale.y * renderScale);
-    // showAnimFrame resets scale.x to a positive magnitude, so re-apply the flip after it.
-    applyFacing(sprite, facingRight);
-  }
-
-  // Standing Warlord: its idle pose, or a roar when first seen and then every WARLORD_ROAR_EVERY_MS
-  // (staggered a little). Null for any other variant.
-  function warlordIdleFrame(id: string, variant: MobVariant): Texture | null {
-    if (!variant.roar || !variant.idlePose) return null;
-    const now = performance.now();
-    let roar = warlordRoar.get(id);
-    if (!roar) {
-      roar = { until: 0, next: now, startedAt: 0 };
-      warlordRoar.set(id, roar);
-    }
-    if (now >= roar.next && now >= roar.until) {
-      roar.startedAt = now;
-      roar.until = now + variant.roar.length * WARLORD_ROAR_FRAME_MS;
-      roar.next = roar.until + WARLORD_ROAR_EVERY_MS + Math.random() * 3000;
-    }
-    if (now < roar.until) return variant.roar[Math.min(variant.roar.length - 1, Math.floor((now - roar.startedAt) / WARLORD_ROAR_FRAME_MS))];
-    return variant.idlePose;
-  }
-
-  function syncMobs(snapshot: MobSnapshot[]) {
-    friendCellsStale = true;
-    const seenIds = new Set(snapshot.map((m) => m.id));
-    dropSiegeWrecks("mob", mobSprites, seenIds, mobFacing);
-    pruneMissing(mobSprites, seenIds, true, "monster_death");
-    for (const id of Array.from(mobAnim.keys())) {
-      if (!seenIds.has(id)) mobAnim.delete(id);
-    }
-    for (const id of Array.from(warlordRoar.keys())) {
-      if (!seenIds.has(id)) warlordRoar.delete(id);
-    }
-    for (const m of snapshot) if (SIEGE_WRECK_URLS.mob[m.kind]) siegeIds.mob.set(m.id, m.kind);
-    pruneFacing(mobFacing, seenIds);
-    for (const m of snapshot){upsertMob(m);const e=mobSprites.get(m.id)!;e.groundX=m.x;e.groundY=m.y+(MOB_VISUALS[m.kind]??MOB_VISUALS.goblin).radius;}
-  }
-
-  const activeEffects: ActiveEffect[] = [];
-  // Rendered size (px, longest side) of each effect sprite in world space.
-  const FX_SIZE = { slash: 22, spark: 14, poof: 30, arrow: 18, shamanBolt: 12 };
-  const SHAMAN_BOLT_TINT = 0xb98cff;
-  const BOULDER_SIZE = 12;
-  const BOULDER_TINT = 0x7a5530;
-  const BOULDER_PUFF_SIZE = 40;
-  const BOULDER_PUFF_TINT = 0xb09070;
-  const PROJECTILE_PX_PER_MS = 0.5;
-
-  function addFx(
-    texture: Texture,
-    size: number,
-    x: number,
-    y: number,
-    durationMs: number,
-    update: ActiveEffect["update"],
-    onEnd?: () => void
-  ): Sprite {
-    const sprite = new Sprite(texture);
-    sprite.anchor.set(0.5);
-    sprite.scale.set(size / Math.max(texture.width, texture.height));
-    sprite.position.set(x, y);
-    worldLayer.addChild(sprite);
-    activeEffects.push({ sprite, startedAt: performance.now(), durationMs, update, onEnd });
-    return sprite;
-  }
-
-  function fadeOut(sprite: Sprite, t: number) {
-    sprite.alpha = 1 - t * t;
-  }
-
-  function spawnImpactSpark(x: number, y: number, tint = 0xffffff) {
-    const spark = addFx(FX_TEXTURES.spark, FX_SIZE.spark, x, y, 140, fadeOut);
-    spark.tint = tint;
-  }
-
-  // Dark smoke rising off a burning building (fx-poof, tinted; see syncDamagedBuildings).
-  function spawnSmokePuff(x: number, y: number) {
-    const base = FX_SIZE.poof / Math.max(FX_TEXTURES.poof.width, FX_TEXTURES.poof.height);
-    const puff = addFx(FX_TEXTURES.poof, FX_SIZE.poof, x, y, 1200, (s, t) => {
-      s.scale.set(base * (0.6 + 0.8 * t));
-      s.y = y - 18 * t;
-      s.alpha = 0.55 * (1 - t);
-    });
-    puff.tint = 0x4a4440;
-  }
-
-  function spawnDeathPoof(x: number, y: number) {
-    const base = FX_SIZE.poof / Math.max(FX_TEXTURES.poof.width, FX_TEXTURES.poof.height);
-    addFx(FX_TEXTURES.poof, FX_SIZE.poof, x, y, 420, (s, t) => {
-      s.scale.set(base * (0.7 + 0.5 * t));
-      s.y = y - 6 * t;
-      s.alpha = 1 - t;
-    });
-  }
-
-  // VFX sheet 2 one-shot: steps through the set's 4 frames, fading over the last quarter. `under`
-  // puts it in the tile layer just beneath the tile at `underIndex` (the ward rings sit under the stone).
-  const FX_ANIM_SIZE = { build: 30, upgrade: 30, heal: 22, poison: 20, wardPulse: 56, wardLapse: 56 };
-  function spawnFxAnim(kind: keyof typeof FX_ANIM_TEXTURES, x: number, y: number, durationMs: number, underIndex?: number) {
-    const frames = FX_ANIM_TEXTURES[kind];
-    const sprite = addFx(frames[0], FX_ANIM_SIZE[kind], x, y, durationMs, (s, t) => {
-      const frame = frames[Math.min(frames.length - 1, Math.floor(t * frames.length))];
-      if (s.texture !== frame) s.texture = frame;
-      s.alpha = t < 0.75 ? 1 : (1 - t) * 4;
-    });
-    sprite.anchor.set(0.5, 1);
-    if (underIndex !== undefined) {
-      tileSpriteLayer.addChild(sprite);
-      sprite.zIndex = underIndex - 0.5;
-    }
-  }
-  const tileCenter = (tx: number, ty: number) => ({ x: tx * tileSize + tileSize / 2, y: ty * tileSize + tileSize / 2 });
-  // A Ward Stone's lapse lets a Half-Latch through at the stone (server checkWardStoneLapses), so a
-  // Half-Latch first appearing on or next to a Ward Stone marks the lapse there.
-  function maybeWardLapseFx(x: number, y: number) {
-    const tx = Math.floor(x / tileSize);
-    const ty = Math.floor(y / tileSize);
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        const nx = tx + dx;
-        const ny = ty + dy;
-        if (nx < 0 || ny < 0 || nx >= worldTilesX || ny >= worldTilesY) continue;
-        if (tiles[ny * worldTilesX + nx] !== TileType.WardStone) continue;
-        const c = tileCenter(nx, ny);
-        spawnFxAnim("wardLapse", c.x, c.y + tileSize / 2, 900, ny * worldTilesX + nx);
-        return;
-      }
-    }
-  }
-  // Heal / ward-pulse cues from colonist state: one effect per bishop every HEAL_FX_MS while healing,
-  // and per ward priest every WARD_FX_MS while tending its stone (its post).
-  const HEAL_FX_MS = 900;
-  const WARD_FX_MS = 1800;
-  const stateFxAt = new Map<string, number>();
-  const BUILD_FX_MS = 1500;
-  function stateFx(c: ColonistSnapshot, now: number) {
-    if (c.state === "building" || c.state === "repairing") {
-      // Builders hammering: a build puff at the site (or damaged building) they work, the nearest one.
-      const last = stateFxAt.get(c.id) ?? 0;
-      if (now - last < BUILD_FX_MS) return;
-      stateFxAt.set(c.id, now);
-      let best: { tx: number; ty: number } | null = null;
-      let bestD = tileSize * 2;
-      for (const index of (c.state === "building" ? constructionSites : damagedBuildings).keys()) {
-        const t = indexToTile(index);
-        const d = Math.hypot(t.tx * tileSize + tileSize / 2 - c.x, t.ty * tileSize + tileSize / 2 - c.y);
-        if (d < bestD) {
-          bestD = d;
-          best = t;
-        }
-      }
-      if (best) {
-        const p = tileCenter(best.tx, best.ty);
-        spawnFxAnim("build", p.x, p.y + tileSize / 2, 700);
-      }
-      return;
-    }
-    const healing = c.state === "healing";
-    if (!healing && c.state !== "warding") return;
-    const last = stateFxAt.get(c.id) ?? 0;
-    if (now - last < (healing ? HEAL_FX_MS : WARD_FX_MS)) return;
-    stateFxAt.set(c.id, now);
-    if (healing) {
-      spawnFxAnim("heal", c.x, c.y + 10, 600);
-    } else {
-      const p = tileCenter(c.postX, c.postY);
-      spawnFxAnim("wardPulse", p.x, p.y + tileSize / 2, 1000, c.postY * worldTilesX + c.postX);
-    }
-  }
-
-  // Effects don't carry the attacker: whoever stands at the origin turns to face the target, so
-  // fighters slash at each other rather than facing the way they last walked. The facing sticks
-  // until the unit next moves horizontally (see getFacing).
-  function faceAttacker(e: AttackEffect) {
-    const dx = e.toX - e.fromX;
-    if (Math.abs(dx) < 1) return;
-    const right = dx > 0;
-    const at = (x: number, y: number) => Math.abs(x - e.fromX) < 2 && Math.abs(y - e.fromY) < 2;
-    const face = (map: FacingMap, sprites: Map<string, EntityVisual>, units: { id: string; x: number; y: number }[]) => {
-      for (const u of units) {
-        if (!at(u.x, u.y)) continue;
-        const prev = map.get(u.id);
-        if (prev) prev.facingRight = right;
-        else map.set(u.id, { lastX: u.x, facingRight: right });
-        const s = sprites.get(u.id)?.sprite;
-        if (s instanceof Sprite) applyFacing(s, right);
-      }
-    };
-    face(playerFacing, playerSprites, latestPlayersForSpells);
-    face(colonistFacing, colonistSprites, latestColonists);
-    face(mobFacing, mobSprites, latestMobs);
-  }
-
-  // Hero phase 4: spell casts (PLACEHOLDER art, reusing the existing effect sprites): fire bolt = the shaman
-  // bolt tinted orange, thunder = a big pale-blue spark burst, frost = a blue poof, heal = the green heal
-  // sparks, ward = the ward pulse, rally = a red poof + spark (banner), summon = a grey poof, curse = a purple poof.
-  const SPELL_FX_TINT: Record<SpellId, number> = {
-    fireBolt: 0xff8a2a, thunder: 0xcfe0ff, frost: 0x7cc8ff, heal: 0x7fe07f, ward: 0xf2d36b, rallyBanner: 0xd04a3a, summon: 0x9aa0b0, curse: 0xb05be0,
-  };
-  function spellPoof(x: number, y: number, tint: number, size = 44, ms = 600) {
-    const base = size / Math.max(FX_TEXTURES.poof.width, FX_TEXTURES.poof.height);
-    const puff = addFx(FX_TEXTURES.poof, size, x, y, ms, (sp, t) => {
-      sp.scale.set(base * (0.6 + 0.7 * t));
-      sp.alpha = 0.9 * (1 - t);
-    });
-    puff.tint = tint;
-  }
-  function spawnSpellEffect(e: AttackEffect & { spell: SpellId }) {
-    const tint = SPELL_FX_TINT[e.spell];
-    if (e.spell === "fireBolt") {
-      const distance = Math.hypot(e.toX - e.fromX, e.toY - e.fromY);
-      const bolt = addFx(FX_TEXTURES.spark, FX_SIZE.shamanBolt * 1.6, e.fromX, e.fromY, Math.min(320, Math.max(80, distance / PROJECTILE_PX_PER_MS)),
-        (sp, t) => sp.position.set(e.fromX + (e.toX - e.fromX) * t, e.fromY + (e.toY - e.fromY) * t),
-        () => spellPoof(e.toX, e.toY, tint, 30, 400));
-      bolt.tint = tint;
-      sound.play("spell_fire", { x: e.fromX, y: e.fromY });
-      return;
-    }
-    if (e.spell === "heal") {
-      spawnFxAnim("heal", e.toX, e.toY + 10, 700);
-      sound.play("heal_chime", { x: e.toX, y: e.toY });
-      return;
-    }
-    if (e.spell === "ward") {
-      spawnFxAnim("wardPulse", e.toX, e.toY + 16, 900);
-      sound.play("spell_ward", { x: e.toX, y: e.toY });
-      return;
-    }
-    if (e.spell === "thunder") {
-      for (let i = 0; i < 5; i++) {
-        const sx = e.toX + (Math.random() - 0.5) * TILE_SIZE * 2;
-        const sy = e.toY + (Math.random() - 0.5) * TILE_SIZE * 2;
-        const spark = addFx(FX_TEXTURES.spark, 26, sx, sy, 380, fadeOut);
-        spark.tint = tint;
-      }
-      spellPoof(e.toX, e.toY, 0x8fa8ff, 80, 450);
-      sound.play("spell_thunder", { x: e.toX, y: e.toY });
-      return;
-    }
-    const spellKey = e.spell === "frost" ? "spell_frost" : e.spell === "rallyBanner" ? "rally_horn" : e.spell === "curse" ? "spell_curse" : "spell_ward";
-    sound.play(spellKey, { x: e.toX, y: e.toY });
-    const size = e.spell === "frost" ? 90 : e.spell === "rallyBanner" ? 70 : 44;
-    spellPoof(e.toX, e.toY, tint, size, e.spell === "rallyBanner" ? 900 : 600);
-    if (e.spell === "rallyBanner") spawnImpactSpark(e.toX, e.toY - 14, 0xf2c94c);
-  }
-
-  function spawnEffect(e: AttackEffect) {
-    if(e.heroImpact){
-      spawnImpactSpark(e.toX,e.toY-8,0xf0cc88);
-      if(e.heroImpact.id===myId)heroImpact({x:e.fromX,y:e.fromY},{x:e.toX,y:e.toY});
-      const label=new Text({text:String(e.heroImpact.damage),style:{fontSize:12,fill:0xffefcb,stroke:{color:0x302019,width:2}}});
-      label.position.set(e.toX,e.toY-22);label.zIndex=1e7;worldLayer.addChild(label);
-      window.setTimeout(()=>label.destroy(),350);
-      if(!e.melee){sound.play("sword_hit",{x:e.toX,y:e.toY});return;}
-    }
-    if (e.spell) {
-      spawnSpellEffect(e as AttackEffect & { spell: SpellId });
-      return;
-    }
-    faceAttacker(e);
-    // Match server coordinates, not the rendered foot anchor; includes remote bows and mounted attacks.
-    if (!e.boulder) for (const p of latestPlayersForSpells) {
-      if (Math.abs(p.x-e.fromX)<2 && Math.abs(p.y-e.fromY)<2) triggerPlayerAttackAnim(p.id);
-    }
-    const angle = Math.atan2(e.toY - e.fromY, e.toX - e.fromX);
-    if (e.boulder) {
-      // Catapult boulder (one of the fx-boulder rocks, SPRITES.md #42): a slow tumbling arc, then the
-      // 4-frame dust impact where it lands. Falls back to a brown-tinted spark and poof without that art.
-      const distance = Math.hypot(e.toX - e.fromX, e.toY - e.fromY);
-      const durationMs = Math.min(1100, Math.max(350, distance / 0.35));
-      const arc = Math.min(90, distance * 0.35);
-      const rock = BOULDER_TEXTURES.length > 0 ? BOULDER_TEXTURES[Math.floor(Math.random() * BOULDER_TEXTURES.length)] : null;
-      const boulder = addFx(rock ?? FX_TEXTURES.spark, BOULDER_SIZE, e.fromX, e.fromY, durationMs, (sp, t) => {
-        sp.position.set(e.fromX + (e.toX - e.fromX) * t, e.fromY + (e.toY - e.fromY) * t - Math.sin(Math.PI * t) * arc);
-        sp.rotation = t * 6;
-      }, () => {
-        sound.play("boulder_impact", { x: e.toX, y: e.toY });
-        const frames = BOULDER_IMPACT_TEXTURES;
-        if (frames) {
-          const impact = addFx(frames[0], BOULDER_PUFF_SIZE, e.toX, e.toY + 6, 560, (sp, t) => {
-            const frame = frames[Math.min(frames.length - 1, Math.floor(t * frames.length))];
-            if (sp.texture !== frame) sp.texture = frame;
-            sp.alpha = t < 0.75 ? 1 : (1 - t) * 4;
-          });
-          impact.anchor.set(0.5, 1);
-          return;
-        }
-        const puff = addFx(FX_TEXTURES.poof, BOULDER_PUFF_SIZE, e.toX, e.toY, 500, (sp, t) => {
-          sp.alpha = 1 - t * t;
-          sp.scale.set((BOULDER_PUFF_SIZE / Math.max(sp.texture.width, sp.texture.height)) * (0.7 + 0.6 * t));
-        });
-        puff.tint = BOULDER_PUFF_TINT;
-      });
-      if (!rock) boulder.tint = BOULDER_TINT;
-      return;
-    }
-    // Soldier levels: a veteran blocked the blow: a steel spark, no blood.
-    if (e.blocked) spawnImpactSpark(e.toX, e.toY - 10, 0xdfe9ff);
-    if (e.melee) {
-      if (!e.blocked && Math.random() < BLOOD_HIT_CHANCE) stampBlood(e.toX, e.toY, BLOOD_HIT_VARIANTS, BLOOD_HIT_SIZE);
-      sound.play("sword_hit", { x: e.toX, y: e.toY });
-      const slash = addFx(FX_TEXTURES.slash, FX_SIZE.slash, e.toX, e.toY, 160, fadeOut);
-      slash.rotation = angle;
-      // Giant Spider bites poison (server: mob.kind === "giantSpider"); the effect's origin is the spider.
-      if (latestMobs.some((m) => m.kind === "giantSpider" && Math.abs(m.x - e.fromX) < 2 && Math.abs(m.y - e.fromY) < 2)) {
-        spawnFxAnim("poison", e.toX, e.toY + 8, 650);
-      }
-      return;
-    }
-    // Ranged attacks don't carry the attacker's kind; a Dark Shaman standing at the origin casts a
-    // purple bolt instead of an arrow.
-    const isShaman = latestMobs.some(
-      (m) => m.kind === "darkShaman" && Math.abs(m.x - e.fromX) < 2 && Math.abs(m.y - e.fromY) < 2
-    ) || latestColonists.some((c) => c.heroClass === "mage" && Math.abs(c.x - e.fromX) < 2 && Math.abs(c.y - e.fromY) < 2);
-    const distance = Math.hypot(e.toX - e.fromX, e.toY - e.fromY);
-    const durationMs = Math.min(260, Math.max(60, distance / PROJECTILE_PX_PER_MS));
-    const tint = isShaman ? SHAMAN_BOLT_TINT : 0xffffff;
-    // Shaman / mage bolts are magic, not arrows: a spell zip instead of the bow.
-    sound.play(isShaman ? "magic_bolt" : "arrow_shoot", { x: e.fromX, y: e.fromY });
-    const projectile = addFx(
-      isShaman ? FX_TEXTURES.spark : FX_TEXTURES.arrow,
-      isShaman ? FX_SIZE.shamanBolt : FX_SIZE.arrow,
-      e.fromX,
-      e.fromY,
-      durationMs,
-      (s, t) => s.position.set(e.fromX + (e.toX - e.fromX) * t, e.fromY + (e.toY - e.fromY) * t),
-      () => {
-        spawnImpactSpark(e.toX, e.toY, tint);
-        if (!isShaman) sound.play("arrow_hit", { x: e.toX, y: e.toY });
-      }
-    );
-    projectile.rotation = angle;
-    projectile.tint = tint;
-  }
-
-  app.ticker.add(() => {
-    const now = performance.now();
-    for (let i = activeEffects.length - 1; i >= 0; i--) {
-      const fx = activeEffects[i];
-      const t = Math.min(1, (now - fx.startedAt) / fx.durationMs);
-      fx.update(fx.sprite, t);
-      if (t >= 1) {
-        fx.sprite.destroy();
-        activeEffects.splice(i, 1);
-        fx.onEnd?.();
-      }
-    }
+  const {
+    syncPlayers, drawWagonRoutes, syncColonists, syncMobs,
+  } = createUnitSprites({
+    heroToolsRef,
+    COLONIST_TEXTURES, PLAYER_TEXTURE, MOB_TEXTURES, WAGON_TEXTURES, WOUND_TEXTURES, WOUND_LARGE_TEXTURES,
+    HUNGER_SIGIL_TEXTURES, HUNGER_AURA_TEXTURES, BATTERED_POSE_TEXTURES, showAnimFrame, colonistFacing, mobFacing,
+    playerFacing, autumnDirections, getFacing, applyFacing, pruneFacing, COLONIST_ANIMS, COLONIST_TINT,
+    CAVALRY_CHARGE_TEXTURE, CHARGE_DUST_TEXTURE, charHeightPx, autumnHumanScale, colonistTierSet, MOB_VARIANTS,
+    MOB_OWN_ART, GOBLIN_RIDER_VET, SIEGE_WRECK_TEXTURES, WARLORD_VARIANT, warlordRoar, ANIM_TICKS_PER_FRAME,
+    stepAnim, colonistAnim, mobAnim, PLAYER_ANIM, PLAYER_ATTACK_ANIM_TICKS, playerAnim, heroVisuals, heroTravel,
+    heroInteriorTravel, playerRecolorProgram, worldLayer, MOUNTED_LIFT_PX, playerSprites, colonistSprites,
+    mobSprites, villageMarks, decorSpriteLayer, tileSpriteLayer, drawHpBar, wagonRoutes, tileAt, ensureVisual,
+    destroyVisual, drawHaulLoad,
+    get heroToolPose() { return heroToolPose; }, set heroToolPose(v) { heroToolPose = v; },
+    get myId() { return myId; }, get myMounted() { return myMounted; }, set myMounted(v) { myMounted = v; },
+    get tileSize() { return tileSize; }, get questMarkIds() { return questMarkIds; },
+    get suppressDeathPoofs() { return suppressDeathPoofs; }, get myClan() { return myClan; },
+    get activeEffects() { return activeEffects; }, get spawnDeathPoof() { return spawnDeathPoof; },
+    get addFx() { return addFx; }, get stateFxAt() { return stateFxAt; }, get stateFx() { return stateFx; },
+    get maybeWardLapseFx() { return maybeWardLapseFx; },
   });
 
-  // Shared clock for every looping tile (fire flicker, water ripple): one pass over the animated
-  // slots, and only on a frame boundary of the fastest loop, not per sprite or per render frame.
-  let lastTileAnimStep = -1;
-  const tileAnimStepMs = Math.min(...Array.from(TILE_ANIM_TEXTURES.values(), (a) => a.frameMs));
-  app.ticker.add(() => {
-    const now = performance.now();
-    const step = Math.floor(now / tileAnimStepMs);
-    if (step === lastTileAnimStep) return;
-    lastTileAnimStep = step;
-    for (const [index, tile] of animatedTiles) {
-      const sprite = tileSprites.get(index);
-      const texture = tileAnimTexture(index, tile, now);
-      if (sprite && sprite.parent===tileSpriteLayer && texture && sprite.texture !== texture) sprite.texture = texture;
-    }
-    // Building fires share the campfire loop's clock; tier 2+ also puffs smoke now and then.
-    const fireFrame = Math.floor(now / FIRE_FRAME_MS);
-    for (const o of fireOverlays.values()) {
-      if (o.tier <= 0) continue;
-      o.flame.texture = FIRE_FRAMES[(fireFrame + o.phase) % FIRE_FRAMES.length];
-      if (o.tier >= 2 && now >= o.nextSmokeAt) {
-        o.nextSmokeAt = now + FIRE_SMOKE_MS * (0.75 + 0.5 * Math.random());
-        spawnSmokePuff(o.flame.x, o.flame.y - FIRE_FLAME_WIDTH[o.tier]);
-      }
-    }
+  const {
+    tileCenter, spawnFxAnim, activeEffects, spawnDeathPoof, addFx, stateFxAt, stateFx, maybeWardLapseFx, spawnEffect,
+  } = createEffects({
+    app, TILE_ANIM_TEXTURES, FIRE_FRAMES, FIRE_FRAME_MS, FX_TEXTURES, FX_ANIM_TEXTURES, colonistFacing, mobFacing,
+    playerFacing, applyFacing, BOULDER_TEXTURES, BOULDER_IMPACT_TEXTURES, triggerPlayerAttackAnim, worldLayer,
+    playerSprites, colonistSprites, mobSprites, stampBlood, tileSpriteLayer, tileSprites, animatedTiles,
+    tileAnimTexture, indexToTile, fireOverlays, get myId() { return myId; }, get tileSize() { return tileSize; },
+    get worldTilesX() { return worldTilesX; }, get worldTilesY() { return worldTilesY; },
+    get tiles() { return tiles; }, get constructionSites() { return constructionSites; },
+    get damagedBuildings() { return damagedBuildings; },
+    get latestPlayersForSpells() { return latestPlayersForSpells; },
+    get latestColonists() { return latestColonists; }, get latestMobs() { return latestMobs; },
   });
 
   app.ticker.add(() => {
@@ -3868,6 +2143,7 @@ async function main() {
 
   const partyUi=setupPartyUi(sendMessage);
   let wasNight = false;
+  let minimapTurn = false;
   socket.addEventListener("message", (event) => {
     const parseStart = performance.now();
     const message: ServerMessage = JSON.parse(event.data);

@@ -181,3 +181,13 @@ so that build doubles as the per-commit production build check. Baseline main ch
 | (seam 14) | `game/strategyView.ts` | 744 | 5391 | PASS | 0.56% / 0.86% | 988254 |
 | (seam 15) | `game/selection.ts` | 282 | 5144 | PASS | 0.62% / 0.78% | 989819 |
 | (seam 16) | `game/toolbar.ts` | 141 | 5044 | PASS | 0.61% / 0.81% | 990833 |
+
+## Later (2026-12-16, QUEUE-ENGINE E14)
+
+Four more seams, moved with a new version of the tool and the same rules: `unitSprites.ts` (syncPlayers, syncColonists,
+syncMobs), `tileSprites.ts` (setTileSprite and the ground), `effects.ts` (spawnEffect, stateFx), `wildlife.ts`. 5,301 -> 3,577
+lines. Left in `main.ts`: the message handler, the pointer and key handlers, streaming, interpolation.
+
+On Windows the browser checks need `PW_MODULE_FROM` (a package.json beside an installed Playwright) and `PW_CHROME`
+(chrome.exe). Older than this split and the same before it: `split-smoke` (the Cottage step), `esc`, `followers`,
+`gear-deposit`, `hotbar` and `village` smokes fail or stop at a step the game has outgrown.
