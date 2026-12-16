@@ -149,6 +149,7 @@ async function walkPath(c, path, timeoutMs = 30000) {
 }
 
 async function ensureAt(c, s) {
+  // One walk, then the test hook: the client tile model here (SOLID, the older tile ids) sticks on newer solid tiles.
   for (let attempt = 0; attempt < 3; attempt++) {
     const t = c.meTile();
     const me = c.me();
@@ -156,7 +157,11 @@ async function ensureAt(c, s) {
     if (t.x === s.x && t.y === s.y && centred) return true;
     const path = pathTo(c, s);
     if (!path) return false;
-    await walkPath(c, path.length ? path : [s]);
+    if (attempt === 0) await walkPath(c, path.length ? path : [s]);
+    else {
+      await c.hook("teleportPlayer", { x: s.x * TILE + TILE / 2, y: s.y * TILE + TILE / 2 });
+      await sleep(300);
+    }
   }
   const t = c.meTile();
   return t.x === s.x && t.y === s.y;
@@ -668,12 +673,12 @@ let b = null;
     const bishop = kinds(a, "bishop")[0];
     result(p.hit.length === 1 && p.hit[0].tile === T.Church && kinds(a, "bishop").length === 1 && bishop.maxHp === 25 && bishop.hp === 25,
       `(e) Church at (${C.x},${C.y}) -> tile ${a.tileAt(C.x, C.y)}; bishops=${kinds(a, "bishop").length}, hp/maxHp=${bishop?.hp}/${bishop?.maxHp} (expected 25/25)`);
-    // A lumberjack deposit (one felled tree's wood) can land inside the placement window: the falls add up to the 60 wood
-    // cost and every rise is a deposit.
+    // A lumberjack deposit (one felled tree's wood) can land inside the placement window, also in the same snapshot as the
+    // cost: the one large fall is 60, or 60 less one deposit, and every rise is a deposit.
     const spent = w0 - a.snap.wood;
     const fell = -churchDeltas.filter((d) => d < 0).reduce((x, y) => x + y, 0);
     const rose = churchDeltas.filter((d) => d > 0);
-    result(a.snap.rock === 60 && a.snap.gold === 25 && a.snap.population === pop0 + 1 && fell === 60 && rose.every((d) => TREE_WOOD.includes(d)) && spent === 60 - rose.reduce((x, y) => x + y, 0),
+    result(a.snap.rock === 60 && a.snap.gold === 25 && a.snap.population === pop0 + 1 && (fell === 60 || TREE_WOOD.includes(60 - fell)) && rose.every((d) => TREE_WOOD.includes(d)) && spent === fell - rose.reduce((x, y) => x + y, 0),
       `(e) Church cost 60 wood (${w0}->${a.snap.wood}, wood changes ${JSON.stringify(churchDeltas)}) and bishop uses population (${pop0}->${a.snap.population})`);
     await sleep(1000);
     info(`(e) bishop with nobody injured: state=${byId(a, bishop.id)?.state}`);

@@ -255,7 +255,7 @@ async function inner() {
     spawnSiteWorkers(s);
     const herald = s.workers.map((id) => mobs.get(id)).find((m) => m.siteWorker === "herald");
     const sent = [];
-    const player = { id: "qp", profileKey: "qp", clan: 0, dead: false, hp: 100, x: herald.x, y: herald.y, socket: { readyState: 1, OPEN: 1, send: (m) => sent.push(JSON.parse(m)) } };
+    const player = { id: "qp", profileKey: "qp", clan: 0, isHost: true, dead: false, hp: 100, x: herald.x, y: herald.y, socket: { readyState: 1, OPEN: 1, send: (m) => sent.push(JSON.parse(m)) } };
     const last = () => sent.filter((m) => m.type === "dialogue" && m.dialogue).at(-1)?.dialogue;
     HL.startTalk(player, { role: "herald", name: "Herald X", d: 0, site: s, mob: herald });
     const d0 = last();
@@ -346,7 +346,7 @@ async function inner() {
     const { handleCreativeSet } = await import("./src/creative.ts");
     await gen(4242);
     state.cycleTick = Math.floor(DAY_TICKS / 2);
-    const player = { id: "p", clan: 0, dead: false, x: 0, y: 0, socket: { readyState: 1, OPEN: 1, send() {} } };
+    const player = { id: "p", clan: 0, isHost: true, dead: false, x: 0, y: 0, socket: { readyState: 1, OPEN: 1, send() {} } };
     const call = (msg) => {
       let out = null;
       handleCreativeSet(player, msg, (ok, text, data = {}) => (out = { ok, text, ...data }));

@@ -157,7 +157,7 @@ async function inner() {
   state.testRaidsDisabled = true;
   state.instantBuild = false;
   const events = [];
-  const player = { id: "p1", clan: 0, dead: false, x: 0, y: 0, socket: { readyState: 1, OPEN: 1, send: (m) => events.push(JSON.parse(m)) } };
+  const player = { id: "p1", clan: 0, isHost: true, dead: false, x: 0, y: 0, socket: { readyState: 1, OPEN: 1, send: (m) => events.push(JSON.parse(m)) } };
   const tc = state.townCenters[0];
   // Natural clutter only (trees, rocks, bushes, ...): anything the colony built or owns is never cleared.
   const NATURAL = new Set([TileType.Tree, TileType.Rock, TileType.Bush, TileType.IronOre].filter((t) => t !== undefined));

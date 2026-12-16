@@ -187,7 +187,7 @@ async function inner() {
     await gen(4242);
     const call = (msg) => {
       let out = null;
-      handleCreativeSet({ id: "p", clan: 0 }, msg, (ok, text, data = {}) => (out = { ok, text, ...data }));
+      handleCreativeSet({ id: "p", clan: 0, isHost: true }, msg, (ok, text, data = {}) => (out = { ok, text, ...data }));
       return out;
     };
     const draft = { ...builtins[0], id: "editor-camp", name: "Editor camp", builtin: undefined, weight: 0 };

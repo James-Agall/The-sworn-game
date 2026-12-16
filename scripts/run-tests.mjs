@@ -133,7 +133,7 @@ const SERVER_ENV = {
   "tile-sprites-roundtrip": INSTANT,
   "towers-farms": { ...W80, ...LEGACY },
   "town-center": INSTANT,
-  "upgrades-church": { ...W80, ...INSTANT, ...LEGACY },
+  "upgrades-church": { ...W80, ...INSTANT, ...LEGACY, COLONY_WORLD_SEED: "13" },
   "walls-regrow": {...W80,...INSTANT,...LEGACY},
   "keep-footprints":{...W80,...INSTANT},
   "ward-priest-patrol": {...W80,...INSTANT},

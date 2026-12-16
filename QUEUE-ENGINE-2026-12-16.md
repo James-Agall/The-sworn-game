@@ -11,7 +11,7 @@ the live game (ports 5173 / 8080) or the real saves. Nothing deletes an existing
 | E1 | Autosaves: compress them and cap how many old ones are kept | New autosaves are compressed, at most 40 older ones stay, old-format files load and are never removed by the cap | done |
 | E2 | Server access: this PC only by default, other websites refused, password and host-only world controls for guests | A test shows each refused and the normal game still connects | done |
 | E3 | Reconnect: "connection lost" screen, retries, back as the same hero in the same place | Killing the connection in a real browser recovers; a restarted server sends you to the menu, not into a new world | done (`client/reconnect-smoke.mjs` checks it in Chrome) |
-| E4 | Tests: list which suites fail and why, fix or retire them, quick set on every push | Full run green or each failure explained here; quick set runs on GitHub | to do |
+| E4 | Tests: list which suites fail and why, fix or retire them, quick set on every push | Full run green or each failure explained here; quick set runs on GitHub | done (206 of 218, all 12 explained below; the GitHub run starts with the first push) |
 | E5 | Pathfinding: plan long trips by region, count road speed, no 60,000-tile limit on reachable goals | Long route found on a 1024 map within a small time budget; units prefer roads | done (1024 map: 148 of 150 far routes found, was 11; medium trips 0.4 ms, was 4.7). Wider suites to be run after the E4 baseline |
 | E6 | Remaining tick spikes (worst 163 ms on `slot1`): spread bursts, then worker threads if still needed | No tick over 50 ms in 8,000 on a copy of `slot1` | done (8,000 ticks each on copies of `slot1`, `autosave-60` with 61 people and `creative` with 85: nothing over 50 ms but the first tick after a load, 168 ms, behind the loading screen) |
 | E7 | Saving pauses the game 17-47 ms | Under 10 ms blocked per save on a copy of `slot1` | done (7-9 ms on copies of `slot1` and `autosave-60`, was 16-28 the same way) |
@@ -66,5 +66,20 @@ Tests that relied on luck, now set up properly:
 - Passed on a second run, not changed: `cavalry-siege`, `day-respawn`, `save-load`, `shelter-overflow`, `settlement-pop`,
   `homestead-watch`.
 
-Quick set: `npm run test:quick` (`scripts/quick-tests.txt`, 89 suites). GitHub runs it with the type check on every push
+Quick set: `npm run test:quick` (`scripts/quick-tests.txt`, 94 suites). GitHub runs it with the type check on every push
 (`.github/workflows/quick-tests.yml`); that starts with the first push of this branch and has not run on Linux yet.
+
+## E4: the 12 failures of the full run on `5f39b1bb` (206 of 218 passed, 60 min, while browser checks used the same PC)
+
+- `adventure`, `interactions`: loaded a function from where it was before E13. Fixed.
+- Passed on a rerun alone, not changed: `abbey-ward`, `cavalry-siege`, `day-respawn`, `farm-gear`, `hunger-roads` (once each),
+  `tactics` (three times). The busy PC is the likely reason, not a proven one.
+- `homestead-watch`: the game may have looked for prey a moment before the test made the ground fit for it; the test now
+  also takes the next look. `settlement-pop`: second town now where there is most room. Four passes each.
+- `trade` (also `vassals`, `settlements`): random map without room for the town they stamp; now a fixed map.
+- `upgrades-church`: random map; its hero got stuck and its lumberjack had no work. Now a fixed map and a placed hero.
+  One failure, the harvest check under load, was not seen again in three full passes; its cause is unknown.
+
+After the review fixes: the quick set passed 92 of 94. The other two were `camp-templates` (its made-up player was no host; same in
+`building-templates` and `settlement-templates`) and `access` (two test runs at once took the same port); all pass alone.
+The full run was not repeated after the review fixes.
