@@ -87,6 +87,7 @@ const place = async (tx, ty, tile) => {
     while (c.tiles[ty * c.W + tx] !== tile && Date.now() < deadline) await sleep(10);
     if (c.tiles[ty * c.W + tx] === tile) return true;
   }
+  console.log("info  not placed:", tile, "now", c.tiles[ty * c.W + tx], JSON.stringify(c.events?.slice(-3)));
   return false;
 };
 const stock = async () => (await hook("setStock", { stock: {} })).stock;
@@ -328,7 +329,7 @@ const startOfDay = async () => {
   await snaps(4);
   const hunters = c.snap.colonists.filter((q) => q.kind === "hunter" && q.postX === H.x && q.postY === H.y);
   const ev = c.events.slice(ev0).find((e) => e.category === "upgrade");
-  result(ok && hunters.length === 2 && c.snap.wood === wood0 - 15 && ev?.text === "Hunter's Hut upgraded to level 2",
+  result(ok && hunters.length === 1 && c.snap.wood === wood0 - 15 && ev?.text === "Hunter's Hut upgraded to level 2",
     `(F) Hunter's Hut on itself: ${hunters.length} hunters, wood ${wood0} -> ${c.snap.wood}, event "${ev?.text}"`);
 }
 

@@ -126,8 +126,10 @@ try {
   await hook("killColonists", { kind: "knight" });
   const own1 = (await hook("spawnMob", { kind: "orc", tx: S.x - 1, ty: S.y, siteId: site.siteId })).id;
   const foreign = (await hook("spawnMob", { kind: "orc", tx: S.x + 1, ty: S.y + 1 })).id;
-  // Forts phase B: site mobs are leashed (12 tiles round their post), so give it a target just outside.
-  await hook("spawnSoldier", { kind: "knight", x: px(G.x + Math.sign(G.x - S.x) * 4), y: px(G.y + Math.sign(G.y - S.y) * 4), stance: "defensive" });
+  // Forts phase B: site mobs are leashed (12 tiles round their post), so give it a target just outside, within its 5 tiles of sight.
+  await hook("spawnSoldier", { kind: "knight", x: px(G.x + Math.sign(G.x - S.x) * 3), y: px(G.y + Math.sign(G.y - S.y) * 3), stance: "defensive" });
+  // Guardians sleep until something happens to one of them.
+  await hook("damageMob", { mobId: own1, amount: 1 });
   let left = false;
   let opened = false;
   for (let i = 0; i < 30 && !left; i++) {

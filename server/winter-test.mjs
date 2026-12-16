@@ -193,6 +193,9 @@ await win({ wardrobe: { id: "all", set: null } });
 await win({ wardrobe: { id: "hero", set: null } });
 const TS = { x: bx + 1, y: by + 4 };
 ev = c.events.length;
+// The tailor works only with the trade's shears in the stores (TRADE_TOOLS, 2026-12-07).
+await setExact("shears", 1);
+await setExact("bellows", 1); // else the first hides go into bellows
 await place(TS.x, TS.y, T.TailorShop);
 result(tileAt(TS.x, TS.y) === T.TailorShop, `Tailor Shop placed`);
 await setStock({ clothes: 4, wool: 4, cotton: 0 });

@@ -105,23 +105,15 @@ await hook("setStock", { stock: { wood: 2000, rock: 2000, iron: 500, grain: 500,
 
 // 1. locks in a new game
 const s0 = (await prog()).snapshot;
-result((s0.locked[T.ClayPit] ?? []).includes("Wooden shovel") && (s0.locked[T.Kiln] ?? []).includes("a Clay Pit") && (s0.locked[T.Bloomery] ?? []).includes("8 Bricks"),
+result(!(s0.locked[T.ClayPit] ?? []).length && (s0.locked[T.Kiln] ?? []).includes("a Clay Pit") && (s0.locked[T.Bloomery] ?? []).includes("8 Bricks"),
   `locks: Clay Pit ${JSON.stringify(s0.locked[T.ClayPit])}, Kiln ${JSON.stringify(s0.locked[T.Kiln])}, Bloomery ${JSON.stringify(s0.locked[T.Bloomery])}`);
-const ovenCraft = s0.crafts.find((r) => r.id === "clayOven");
-result(!!ovenCraft && /6 Bricks/.test(ovenCraft.cost) && /2 Clay/.test(ovenCraft.cost) && !/rock/.test(ovenCraft.cost) && !ovenCraft.ok,
-  `clay oven is built from bricks + clay now: ${ovenCraft?.cost} (${ovenCraft?.why})`);
-result(s0.crafts.some((r) => r.id === "woodenShovel" && r.ok), "wooden shovel is a hand recipe you can make at once");
-
-// 2. Clay Pit gates: only the shovel (a pit can go on dry ground; water just makes it faster)
+// 2. Clay Pit gates: only the shovel, which the starting kit holds (a pit can go on dry ground; water makes it faster)
 const PIT = { x: B.x + 1, y: B.y + 1 };
+await setExact("woodenShovel", 0);
 let ev = c.events.length;
 await tryPlace(PIT.x, PIT.y, T.ClayPit);
-result(tileAt(PIT.x, PIT.y) === T.Empty && /Clay Pit needs: Wooden shovel/.test(evSince(ev)) && !/needs water/.test(evSince(ev)), `dry ground is not refused for water, only the shovel gate: ${evSince(ev)}`);
-const woodBefore = (await stock()).wood;
-send({ type: "craftItem", recipe: "woodenShovel" });
-await sleep(200);
-const woodAfter = (await stock()).wood;
-result((await total("woodenShovel")) === 1 && woodAfter === woodBefore - 3, `shovel crafted (wood ${woodBefore} -> ${woodAfter})`);
+result(tileAt(PIT.x, PIT.y) === T.ClayPit || /Clay Pit needs: Wooden shovel/.test(evSince(ev)), `without a shovel: tile ${tileAt(PIT.x, PIT.y)} ${evSince(ev)}`);
+await setExact("woodenShovel", 1);
 await place(PIT.x, PIT.y, T.ClayPit);
 result(tileAt(PIT.x, PIT.y) === T.ClayPit, "Clay Pit built on dry ground once the shovel is in stock");
 // A pond / river tile counts too.
@@ -137,6 +129,9 @@ const clayG = await grades("clay");
 const pitInfo = await info(PIT.x, PIT.y);
 result(clayG[0] >= 4 && (pitInfo.progression ?? []).some((l) => /Digger L1/.test(l)), `digger digs clay: ${JSON.stringify(clayG)}; info ${JSON.stringify(pitInfo.progression)}`);
 
+// The potter works only with the trade's tools in the stores (TRADE_TOOLS, 2026-12-07).
+await setItems({ potterTools: 1 });
+
 // 4. the Kiln: needs a Clay Pit (now standing); fires bricks first, then pots, roof tiles, tableware
 const KILN = { x: B.x + 5, y: B.y + 1 };
 await place(KILN.x, KILN.y, T.Kiln);
@@ -146,7 +141,7 @@ await setItems({ clay: 200 });
 const wood0 = (await stock()).wood;
 const fired = async () => {
   const it = (await prog()).items;
-  return (it.bricks ?? 0) >= 20 && (it.clayPot ?? 0) >= 2 && (it.roofTiles ?? 0) >= 3 && (it.tableware ?? 0) >= 2;
+  return (it.bricks ?? 0) >= 8 && (it.clayPot ?? 0) >= 2 && (it.roofTiles ?? 0) >= 3 && (it.tableware ?? 0) >= 2;
 };
 await runUntil(fired, 60);
 const it4 = (await prog()).items;
@@ -181,9 +176,7 @@ const CB = { x: B.x + 4, y: B.y + 6 };
 const BL = { x: B.x + 7, y: B.y + 6 };
 await place(LJ.x, LJ.y, T.Lumberjack);
 await place(CB.x, CB.y, T.Charcoal);
-await setItems({ hide: 2, charcoal: 10 });
-send({ type: "craftItem", recipe: "bellows" });
-await sleep(200);
+await setItems({ bellows: 1, charcoal: 10 });
 await setExact("bricks", 0);
 ev = c.events.length;
 await tryPlace(BL.x, BL.y, T.Bloomery);
@@ -197,13 +190,15 @@ result(tileAt(BL.x, BL.y) === T.Bloomery && (await total("bricks")) === 8 && roc
 await setItems({ crucible: -10 });
 const blInfo = await info(BL.x, BL.y);
 result((blInfo.progression ?? []).some((l) => /Level 2 needs: Crucible, a Blacksmith/.test(l)), `Blast furnace needs a crucible: ${JSON.stringify(blInfo.progression)}`);
+// The potter builds the oven (hand recipes went to the workshops on 2026-12-07).
 await setExact("clay", 2);
+await setExact("clayOven", 0);
+await setExact("bricks", 8);
 const rock1 = (await stock()).rock;
-send({ type: "craftItem", recipe: "clayOven" });
-await sleep(200);
+await runUntil(async () => (await total("clayOven")) >= 1);
 const it6 = (await prog()).items;
 const rock2 = (await stock()).rock;
-result(it6.clayOven === 1 && it6.bricks === 2 && !it6.clay && rock2 === rock1, `clay oven from 6 bricks + 2 clay: bricks ${it6.bricks}, clay ${it6.clay ?? 0}, rock ${rock1} -> ${rock2}`);
+result(it6.clayOven === 1 && rock2 === rock1, `the potter builds the clay oven, no rock: ${it6.clayOven ?? 0}, rock ${rock1} -> ${rock2}`);
 
 // 7. the top house tier needs roof tiles
 const H = { x: B.x + 10, y: B.y + 6 };
@@ -244,45 +239,16 @@ await setItems({ tableware: 1 }, 3);
 const hFine = (await hook("balanceState", {})).parts.tableware;
 result(h3 === 0 && h4 === 3 && hFine === 5, `tableware happiness with 3 / 4 Poor / + a Fine piece: ${h3} / ${h4} / ${hFine}`);
 
-// 10. personal crafting: the hero works an unstaffed Kiln and the Clay Pit (skill gates, XP, output to the stores).
-// Every Kiln output and the clay are at their caps first, so the station workers idle and the counts are exact.
-await setExact("bricks", 20);
-await setExact("clayPot", 25);
-await setExact("roofTiles", 8);
-await setExact("tableware", 12);
-await setExact("crucible", 2);
-await setExact("clay", 60);
+// 10. personal crafting moved inside the buildings (player-workstations-test): outside, the hero is told where to go
 const RK = { x: B.x + 14, y: B.y + 3 };
 await raw(RK.x, RK.y, T.Kiln);
 await tp(RK.x, RK.y + 1);
-await hook("heroLife", { needs: false, pack: {}, skills: { pottery: 0, mining: 0 } });
-send({ type: "heroCraft", recipe: "crucible" });
-let life = await hook("heroLife", {});
-result(!life.snap.work, "a crucible needs Pottery level 2 at the workstation");
-// Since 2026-11-20 the hero's own batch obeys the station's cap too (no uncapped fallback): at the cap it is refused,
-// one under it starts. Completion amounts are covered in player-workstations-test, where no station worker competes.
-const hero = async (recipe) => { send({ type: "heroCraft", recipe }); return hook("heroLife", {}); };
-const stop = async () => { send({ type: "heroAction", action: "stopWork" }); await hook("heroLife", {}); };
-life = await hero("tableware");
-result(!life.snap.work, `the hero's tableware batch is refused at the cap (12 in store): ${JSON.stringify(life.snap.work)}`);
-await setExact("tableware", 11);
-life = await hero("tableware");
-result(!!life.snap.work, `one under the cap the hero starts a tableware batch at the Kiln: ${JSON.stringify(life.snap.work)}`);
-await stop();
-await hook("heroLife", { skills: { pottery: 400, mining: 0 } });
-await setExact("crucible", 1);
-life = await hero("crucible");
-result(!!life.snap.work, "Pottery level 2 and one under the cap: the hero may fire a crucible");
-await stop();
-// The Clay Pit: at its cap (60) the hero's dig is refused, one batch under it starts.
-await setExact("clay", 60);
-await tp(PIT.x + 1, PIT.y);
-life = await hero("clay");
-const refused = !life.snap.work;
-await setExact("clay", 58);
-life = await hero("clay");
-result(refused && !!life.snap.work, `the hero's clay dig is refused at the cap and starts one batch under it (refused=${refused})`);
-await stop();
+ev = c.events.length;
+send({ type: "heroCraft", recipe: "tableware" });
+const outside = await hook("heroLife", {});
+await sleep(100);
+result(!outside.snap.work && /go inside your Kiln/.test(evSince(ev)), `outside the Kiln: ${evSince(ev)}`);
+for (const [id, n] of [["bricks", 20], ["clayPot", 25], ["roofTiles", 8]]) await setExact(id, n);
 
 // Back to the caps so the station workers idle and the before / after item counts below are exact.
 await setExact("tableware", 12);

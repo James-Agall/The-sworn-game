@@ -202,8 +202,10 @@ await hook("peopleState", { levyAt: { x: tc.x, y: tc.y, dismiss: true } });
 // 11. Back to default mode: offs stay off, the rest return to defaults (V3's hunting skill 3 -> default 2).
 await setWork([V3], "hunting", 4);
 tab = await tabAfter({ type: "workMode", manual: false });
-result(!tab.manual && row(tab, V3).pri[col("hunting")] === 2 && row(tab, V1).pri[col("building")] === 0 && row(tab, V1).pri[col("cooking")] === 3,
-  `default mode: V3 hunting ${row(tab, V3).pri[col("hunting")]}, V1 building ${row(tab, V1).pri[col("building")]}, cooking ${row(tab, V1).pri[col("cooking")]}`);
+// Default: 1 for the trade of its own post, 2 for a trade it is skilled in, else 3.
+const v3Pri = /Hunter at/.test(row(tab, V3).role) ? 1 : 2;
+result(!tab.manual && row(tab, V3).pri[col("hunting")] === v3Pri && row(tab, V1).pri[col("building")] === 0 && row(tab, V1).pri[col("cooking")] === 3,
+  `default mode: V3 hunting ${row(tab, V3).pri[col("hunting")]} (expected ${v3Pri}), V1 building ${row(tab, V1).pri[col("building")]}, cooking ${row(tab, V1).pri[col("cooking")]}`);
 tab = await setWork([V1], "building", 2);
 result(row(tab, V1).pri[col("building")] === 3, `default mode: a cell is on / off (V1 building back on = ${row(tab, V1).pri[col("building")]})`);
 
@@ -229,23 +231,36 @@ result(hi?.posts?.work === "hunting" && hi.posts.canAssign && hi.posts.candidate
   `hut panel: posts ${hi?.posts ? `${hi.posts.role} open ${hi.posts.open}, workers ${hi.posts.workers.length}, ${hi.posts.candidates.length} candidates` : "missing"}`);
 let why = await act({ type: "assignWorker", id: V1, tileX: hut.x, tileY: hut.y });
 s = await ws();
-result(s.people.find((p) => p.id === V1)?.kind === "hunter" && s.people.filter((p) => p.kind === "hunter").length === 1 && row(tab, V1)?.pinned && /\(assigned\)/.test(row(tab, V1)?.role),
+result(s.people.find((p) => p.id === V1)?.kind === "hunter" && s.people.filter((p) => p.kind === "hunter").length <= hi.posts.cap && row(tab, V1)?.pinned && /\(assigned\)/.test(row(tab, V1)?.role),
   `V1 assigned by hand: ${row(tab, V1)?.role} pinned ${row(tab, V1)?.pinned} ${why}`);
 hi = await info(hut.x, hut.y);
-result(hi?.posts?.workers.length === 1 && hi.posts.workers[0].id === V1 && hi.posts.workers[0].pinned && !hi.posts.canAssign,
-  `hut panel: V1 pinned, no slot to assign (canAssign ${hi?.posts?.canAssign})`);
+result(hi?.posts?.workers.find((w) => w.id === V1)?.pinned && hi.posts.cap >= 1,
+  `hut panel: V1 pinned (${hi?.posts?.workers.length}/${hi?.posts?.cap} workers)`);
 
 // 14. Validation: the child, a worker on a post and a full post (pinned worker) are refused.
 why = await act({ type: "assignWorker", id: child.id, tileX: hut.x, tileY: hut.y });
 result(/too young/.test(why), `child refused: "${why}"`);
 why = await act({ type: "assignWorker", id: V1, tileX: hut.x, tileY: hut.y });
 result(/not a free villager/.test(why), `worker on a post refused: "${why}"`);
+// A work building takes several workers (WORK_PLACES_BY_LEVEL): fill every place by hand, then one more is refused.
+const spare = s.people.filter((p) => p.kind === "villager" && !p.child && p.id !== V1 && p.id !== V2).map((p) => p.id);
+await setWork(spare, "hunting", 3);
+const helpers = [];
+for (const id of spare) {
+  hi = await info(hut.x, hut.y);
+  if (!hi.posts.canAssign) break;
+  await act({ type: "assignWorker", id, tileX: hut.x, tileY: hut.y });
+  if ((await kindOf(id)) === "hunter") helpers.push(id);
+}
+hi = await info(hut.x, hut.y);
+result(!hi.posts.canAssign && hi.posts.workers.length === hi.posts.cap && hi.posts.workers.every((w) => w.pinned), `hut full: ${hi.posts.workers.length}/${hi.posts.cap}, all pinned`);
 why = await act({ type: "assignWorker", id: V2, tileX: hut.x, tileY: hut.y });
-result(/No free slot/.test(why) && (await kindOf(V2)) === "villager", `full post (pinned worker) refused: "${why}"`);
+result(/No free place/.test(why) && (await kindOf(V2)) === "villager", `full post (pinned worker) refused: "${why}"`);
 c.posts = null;
 send({ type: "workPosts", id: V2 });
 for (let i = 0; i < 300 && !c.posts; i++) await sleep(10);
 result(c.posts && !c.posts.posts.some((p) => p.tx === hut.x && p.ty === hut.y), `person card posts for V2: ${c.posts?.posts.length} (the full hut left out)`);
+for (const id of helpers) await act({ type: "unassignWorker", id });
 
 // 15. Pinned beats priorities: manual mode, V1 hunting 3 / farming 1 with farm work waiting: still a hunter after the
 // minimum shift (a priority-placed worker left in step 9).

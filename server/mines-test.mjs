@@ -635,6 +635,8 @@ await mine(MN, { layer: 1, clear: true });
 
 // 12. re-infestation by layer at dawn: level 1 never, level 3 at 40% (a miner killed); foreman, guards, odds
 const day = M.day;
+// One forced dawn rolls every level: keep levels 2 and 3 out of the level 1 roll (a nest there kills the miner).
+for (const l of [2, 3]) await mine(MN, { layer: l, set: { rollDay: day + 100 } });
 await staffed(MN);
 await prog({ xpAt: { x: MN.x, y: MN.y, xp: 0 } });
 M = await mine(MN, { layer: 1, roll: 0, set: { status: "clear", rollDay: day - 5, clearedDay: day - 10 }, dawn: true });

@@ -75,6 +75,14 @@ const adj8 = (p, q) => Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) <= 1;
 // funded on top of the stock, so the wood the test tracks for the Ward Stones is unchanged.
 const fundChurch = () => a.send({ type: "testHook", op: "setStock", stock: { wood: a.snap.wood + 60, rock: a.snap.rock + 40, gold: (a.snap.gold ?? 0) + 25 } });
 const setTile = (t, tile) => {if(tile===T.ChurchPost){a.send({type:'testHook',op:'peopleState',spawn:2});fundChurch();}a.send({ type: "setTile", tileX: t.x, tileY: t.y, tile });};
+// Places on a spot that was free at the start: a tree may have grown there since (cleared), or a villager stands on it (retried).
+const placeFree = async (t, tile) => {
+  for (let i = 0; i < 12 && tileAt(t.x, t.y) !== tile; i++) {
+    if (tileAt(t.x, t.y) !== 0) a.send({ type: "testHook", op: "setTileRaw", tx: t.x, ty: t.y, tile: 0 });
+    setTile(t, tile);
+    await sleep(500);
+  }
+};
 const waitFor = async (pred, ms) => {
   const deadline = Date.now() + ms;
   while (!pred() && Date.now() < deadline) await sleep(50);
@@ -156,10 +164,10 @@ result(stocked || (a.snap.tools >= 20 && a.snap.wood >= NEED_WOOD),
 }
 
 // ---------------------------------------------------------------- C: never-tended stone
-setTile(church, T.ChurchPost);
+await placeFree(church, T.ChurchPost);
 await sleep(300);
 const churchBishop0 = bishops().find((k) => same({ x: k.postX, y: k.postY }, church));
-setTile(s1, T.WardStone);
+await placeFree(s1, T.WardStone);
 await a.nextSnap();
 await a.nextSnap();
 // Village life: a free villager takes the post, which can take a few ticks after the placement.
@@ -181,8 +189,7 @@ await a.nextSnap();
 result(priests().length === 0 && bishops().length === 0, `C: Church demolished after ~2s (< 10s tend) -> priest dismissed (${priests().length} priests, ${bishops().length} bishops)`);
 {
   const before = a.snap.tools;
-  if(tileAt(s2.x,s2.y)===2)a.send({type:'testHook',op:'setTileRaw',tx:s2.x,ty:s2.y,tile:0});
-setTile(s2, T.WardStone);
+  await placeFree(s2, T.WardStone);
   await sleep(500);
   result(tileAt(s2.x, s2.y) === T.Empty && a.snap.tools === before, `C: S2 refused while no Church stands`);
 }
@@ -198,7 +205,7 @@ setTile(s2, T.WardStone);
 }
 
 // ---------------------------------------------------------------- D: one priest, patrolling
-setTile(church, T.ChurchPost);
+await placeFree(church, T.ChurchPost);
 await a.nextSnap();
 await a.nextSnap();
 await waitFor(() => priests().length > 0, 5000);
@@ -219,7 +226,7 @@ let maxPriests = 0;
 const traceFn = (s) => {
   maxPriests = Math.max(maxPriests, priests(s).length);
   const p = s.colonists.find((k) => k.id === priestId);
-  if (p) trace.push({ snapIndex, post: `${p.postX},${p.postY}`, state: p.state, dPost: dist(p, center({ x: p.postX, y: p.postY })) / TILE, x: p.x, y: p.y });
+  if (p) trace.push({ snapIndex, tick: s.tick, post: `${p.postX},${p.postY}`, state: p.state, dPost: dist(p, center({ x: p.postX, y: p.postY })) / TILE, x: p.x, y: p.y });
 };
 a.listeners.push(traceFn);
 
@@ -237,13 +244,17 @@ await sleep(50000);
 
 // Summarise the trace into visits: runs of the same post.
 const visits = [];
+let lastTick = null;
 for (const e of trace) {
   const v = visits[visits.length - 1];
   if (!v || v.post !== e.post) visits.push({ post: e.post, start: e.snapIndex, end: e.snapIndex, warding: 0, patrolling: 0, wardFar: 0 });
   const cur = visits[visits.length - 1];
   cur.end = e.snapIndex;
-  if (e.state === "warding") { cur.warding++; if (e.dPost > 1.5) cur.wardFar++; }
-  if (e.state === "patrolling") cur.patrolling++;
+  // Game ticks since the last snapshot (a busy moment may skip some).
+  const dt = lastTick === null ? 1 : Math.max(0, e.tick - lastTick);
+  lastTick = e.tick;
+  if (e.state === "warding") { cur.warding += dt; if (e.dPost > 1.5) cur.wardFar++; }
+  if (e.state === "patrolling") cur.patrolling += dt;
 }
 info(`visits: ${visits.map((v) => `${v.post}[walk ${v.patrolling}t, ward ${v.warding}t]`).join(" -> ")}`);
 const k1 = `${s1.x},${s1.y}`;

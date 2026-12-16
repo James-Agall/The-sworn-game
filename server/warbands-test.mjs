@@ -91,6 +91,9 @@ await hook("setRaids", { enabled: false });
 for (const kind of new Set((c.snap.colonists ?? []).map((u) => u.kind))) await hook("killColonists", { kind });
 await tp(tc.x, tc.y + 2);
 
+// The chunks round the people of the start stay active for 10 s (CHUNK_GRACE_TICKS) after they are gone.
+await ff(TICK * 12);
+
 // ---- W: spawn at the far edge, abstract walk ----
 const edges = [{ x: 2, y: tc.y }, { x: W - 3, y: tc.y }, { x: tc.x, y: 2 }, { x: tc.x, y: W - 3 }]
   .sort((a, b) => Math.hypot(b.x - tc.x, b.y - tc.y) - Math.hypot(a.x - tc.x, a.y - tc.y));

@@ -149,11 +149,15 @@ try {
   result(block(os).join() === `${T.Orchard},${T.BuildingPart},${T.BuildingPart},${T.BuildingPart}`, `(O) Orchard anchor + 3 part tiles: ${block(os).join()}`);
   result(woodPaid === 10, `(O) a 2x2 Orchard costs 10 wood (paid ${woodPaid})`);
   const oInfo = await c.buildingInfo(os.x + 1, os.y + 1);
-  result(oInfo?.name === "Orchard" && oInfo.bonuses.some((b) => /2x2 orchard: x4/.test(b)), `(O) a part tile opens the Orchard's panel: ${oInfo?.bonuses.find((b) => /orchard/.test(b))}`);
+  result(oInfo?.name === "Orchard Lodge", `(O) a part tile opens the Orchard Lodge's panel: ${oInfo?.name}`);
+  // Since 2026-12 the Lodge's worker picks painted orchard trees near it (amounts: agri-extra-test).
+  const tree = { x: os.x + 2 + (os.x % 2), y: os.y + (os.y % 2) };
+  await c.hookCall("setTileRaw", { tx: tree.x, ty: tree.y, tile: T.Empty });
+  c.send({ type: "zoneEdit", op: "paint", kind: "orchard", tiles: [tree.x, tree.y] });
   await c.hookCall("setStock", { stock: { fruit: 0 } });
-  const fruitOk = await ffUntil(async () => (await stockOf(c)).fruit > 0, 80000, 1000);
-  const fruit = (await stockOf(c)).fruit;
-  result(fruitOk && fruit === 180, `(O) one tending cycle pays 4 x 90 x 0.5 = 180 fruit (food balance; got ${fruit})`);
+  const fruitSeen = async () => { const z = await c.hookCall("zoneState", {}); return z.stock.fruit + z.piles.filter((p) => p.res === "fruit").reduce((n, p) => n + p.n, 0); };
+  const fruitOk = await ffUntil(async () => (await fruitSeen()) > 0, 40000, 500);
+  result(fruitOk, `(O) the Lodge's worker picks the painted tree: ${await fruitSeen()} fruit`);
   await place(os.x, os.y, T.Empty);
 
   // ---- P: pasture animals, one at a time ----

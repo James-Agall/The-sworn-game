@@ -237,7 +237,7 @@ const prot0 = s.storeroomProtection;
 await place(T.Shelf, [{ x: S.x + 1, y: S.y }]);
 s = await rs({ at: [S] });
 result(prot0 > 0 && s.storeroomProtection > prot0 && s.at[0].info.effects.some((e) => /Protects/.test(e)), `storeroom protects ${(prot0 * 100).toFixed(1)}% -> ${(s.storeroomProtection * 100).toFixed(1)}% with a shelf`);
-await hook("setStock", { stock: { grain: 1000, wood: 2000, rock: 2000 } });
+await hook("setStock", { stock: { grain: 1000, wood: 2000, rock: 2000, gold: 100 } });
 s = await rs({ spoil: true });
 result(s.spoiled.grain > 0 && s.spoiled.grain < 20, `daily spoilage: ${s.spoiled.grain} of 1000 grain (2% less protection)`);
 s = await rs({ theftAt: { x: S.x - 1, y: S.y } });

@@ -57,6 +57,8 @@ for (let dx = -2; dx <= 2; dx++)
 cands.sort((a, b) => b.d - a.d);
 console.log(`info [${el()}] player at tile ${pt.x},${pt.y}; ${cands.length} empty tiles in reach; stock wood=${snap.wood} iron=${snap.iron} rock=${snap.rock}`);
 
+// Nobody may stand on a new building's tiles; people walk about, so ask the newest snapshot.
+const occupied = (x, y) => [...(snap?.colonists ?? []), ...(snap?.players ?? [])].some((u) => Math.floor(u.x / TILE) === x && Math.floor(u.y / TILE) === y);
 // The Hall of the Sworn (KnightPost) is a 3x3 block anchored at its top-left tile: all nine tiles must be Empty, the
 // player may not stand on them, and the anchor must be in reach, so it gets its own search.
 function knightSpot() {
@@ -66,7 +68,7 @@ function knightSpot() {
       if (Math.hypot(me.x - (x * TILE + TILE / 2), me.y - (y * TILE + TILE / 2)) > TILE * 2.5) continue;
       let ok = true;
       for (let by = 0; by < 3 && ok; by++)
-        for (let bx = 0; bx < 3 && ok; bx++) ok = tileAt(x + bx, y + by) === T.Empty && !(x + bx === pt.x && y + by === pt.y);
+        for (let bx = 0; bx < 3 && ok; bx++) ok = tileAt(x + bx, y + by) === T.Empty && !(x + bx === pt.x && y + by === pt.y) && !occupied(x + bx, y + by);
       if (ok) return { x, y };
     }
   return null;

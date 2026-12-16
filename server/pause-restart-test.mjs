@@ -194,8 +194,8 @@ result(w.tiles[wallSpot.y * W + wallSpot.x] !== T.Wall && w.tiles[knightSpot.y *
 const s = await a.nextSnaps(1);
 result(s.wood === 80 && s.grain === 80 && s.iron === 60 && s.rock === 60,
   `post-restart stock wood=${s.wood} grain=${s.grain} iron=${s.iron} rock=${s.rock} (expected 80/80/60/60)`);
-// The fresh colony has only its starting builder (Town Center base population 12).
-result(s.population === 1 && s.populationCap === 12, `post-restart population=${s.population}/${s.populationCap} (expected 1/12)`);
+// The fresh colony has only its starting builder (Town Center base population 16).
+result(s.population === 1 && s.populationCap === 16, `post-restart population=${s.population}/${s.populationCap} (expected 1/16)`);
 result(s.townCenterHp === 1000, `post-restart townCenterHp=${s.townCenterHp} (expected 1000)`);
 result(!s.colonists.some((c) => c.kind === "knight") && s.colonists.filter((c) => c.kind === "builder").length === 1,
   `post-restart colonists: no knights, 1 builder (${s.colonists.map((c) => c.kind).join(",")})`);

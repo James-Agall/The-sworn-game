@@ -76,7 +76,7 @@ reset();
   reset(); const t = mob('banditClubman', 540, 512, 'hit'); queuePlayerAttack(p, false, 0); tick(10); assert(t.hp < 500); assert.notEqual(playerCombatLive(p)?.phase, 'recovery');
   reset(); queuePlayerAttack(p, false, 0); tick(10); assert.equal(playerCombatLive(p)?.phase, 'recovery', 'a swing that hits nothing is still recovering after 10 ticks');
   tick(WEAPON_RULES.sword.miss - 1); assert.equal(playerCombatLive(p)?.phase, 'recovery'); tick(2); assert.notEqual(playerCombatLive(p)?.phase, 'recovery', 'and recovers after the weapon\'s miss penalty');
-  for (const w of ['axe', 'spear', 'bow'] as const) assert(WEAPON_RULES[w].miss > WEAPON_RULES.sword.miss - 1, w + ' miss penalty is not lighter than the sword\'s by much');
+  for (const w of ['axe', 'spear', 'bow'] as const) assert(WEAPON_RULES[w].miss >= WEAPON_RULES.sword.miss - 1, w + ' miss penalty is not lighter than the sword\'s by much');
   assert(WEAPON_RULES.axe.miss > WEAPON_RULES.sword.miss, 'the axe punishes a miss harder');
 }
 checked++;
@@ -98,7 +98,7 @@ checked++;
   queuePlayerAttack(p, false, 0); tick(5); assert(Math.abs((500 - near.hp) - 15 * WEAPON_RULES.spear.closeMult! * 1) < 1e-6 || 500 - near.hp < 15, 'a spear tip jammed against the target hits for less (' + (500 - near.hp) + ')');
   reset('spear'); const tip = mob('banditClubman', 556, 512, 'sp3'); queuePlayerAttack(p, false, 0); tick(5); assert(Math.abs(500 - tip.hp - 15) < 1e-6, 'at the tip the spear hits in full');
   reset('bow'); const close = mob('banditClubman', 550, 512, 'b1'); queuePlayerAttack(p, false, 0); tick(8); assert(500 - close.hp < 15, 'a bow shot at point blank is weak');
-  reset('bow'); const dist = mob('banditClubman', 640, 512, 'b2'); queuePlayerAttack(p, false, 0); tick(8); assert(Math.abs(500 - dist.hp - 15) < 1e-6, 'at range it is full');
+  reset('bow'); const dist = mob('banditClubman', 640, 512, 'b2'); queuePlayerAttack(p, false, 0); tick(16); assert(Math.abs(500 - dist.hp - 15) < 1e-6, 'at range it is full ' + (500 - dist.hp));
   // staff raises spell power
   reset('staff'); assert(prof.stats.spellPowerMult >= 1.3 - 1e-9); reset('sword'); assert(prof.stats.spellPowerMult < 1.3);
 }

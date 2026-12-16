@@ -19,7 +19,8 @@ const rejects = (errs: string[], what: string, needle: RegExp) =>
 const DATA = fileURLToPath(new URL("./data/", import.meta.url));
 const builtinFiles = (kind: string) => readdirSync(path.join(DATA, kind)).filter((f) => f.endsWith(".json")).sort();
 const readJson = (kind: string, f: string) => JSON.parse(readFileSync(path.join(DATA, kind, f), "utf8"));
-const text = (kind: string, f: string) => readFileSync(path.join(DATA, kind, f), "utf8");
+// Git on Windows checks the files out with CRLF.
+const text = (kind: string, f: string) => readFileSync(path.join(DATA, kind, f), "utf8").replaceAll("\r\n", "\n");
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 const scratch = mkdtempSync(path.join(os.tmpdir(), "colony-data-loaders-"));
 const log = console.log;
@@ -162,9 +163,9 @@ const quiet = <T,>(fn: () => T): T => {
   const dir = fileURLToPath(new URL("../shared/src/data/interiors/", import.meta.url));
   const files = readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
   check(files.length === 10 && files.includes("legend.json"), `interiors: legend + 9 building files (${files.join(", ")})`);
-  check(JSON.stringify(I.INTERIOR_LEGEND, null, 2) + "\n" === readFileSync(path.join(dir, "legend.json"), "utf8"), "interiors/legend.json: round-trips byte for byte");
+  check(JSON.stringify(I.INTERIOR_LEGEND, null, 2) + "\n" === readFileSync(path.join(dir, "legend.json"), "utf8").replaceAll("\r\n", "\n"), "interiors/legend.json: round-trips byte for byte");
   for (const id of I.BUILDING_INTERIOR_IDS) {
-    const src = readFileSync(path.join(dir, `${id}.json`), "utf8");
+    const src = readFileSync(path.join(dir, `${id}.json`), "utf8").replaceAll("\r\n", "\n");
     const raw = JSON.parse(src);
     const errs = I.validateInteriorFile(raw);
     check(errs.length === 0, `interiors/${id}.json: valid (shape + every layout) ${errs.join("; ")}`);

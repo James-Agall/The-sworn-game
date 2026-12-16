@@ -333,13 +333,15 @@ try {
   const ka2 = (await c.hookCall("bodyState")).colonists.find((k) => k.id === knight.id)?.hp;
   const staffBook = s.heroes.find((h) => h.key === "hero:" + hero.id);
   const staffCast = s.events.filter((e) => e.type === "cast" && e.key === "hero:" + hero.id && e.spell === "heal").pop();
-  // Same Spellcasting level as the first Heal, so the amount scales by spell power alone: 45 x (1 + (40 + 25) / 100).
+  // Same Spellcasting level as the first Heal, so the amount scales by spell power alone: 45 x (1 + (40 + 25) / 100) x 1.3
+  // (a staff in hand: WEAPON_RULES.staff.spellMult).
+  const power = 1.65 * 1.3;
   // The knight's hp is capped at its max, so its gain is the heal or what it was missing.
   await c.freshSnap();
   const kMax = c.snap.colonists.find((k) => k.id === knight.id)?.maxHp;
-  result(near(staffBook?.spellPowerMult, 1.65) && staffBook?.castLevel === heroBook.castLevel &&
-    near(staffCast?.amount, heroCast.amount * 1.65 / 1.25) && near(ka2, Math.min(kMax, kb2 + staffCast?.amount), 0.5),
-    `spell power x${staffBook?.spellPowerMult} with the Emberstaff (+40% on the mage's +25%): Heal ${staffCast?.amount} (expected 45 x1.65 = 74.25): knight ${kb2} -> ${ka2} (max ${kMax})`);
+  result(near(staffBook?.spellPowerMult, power) && staffBook?.castLevel === heroBook.castLevel &&
+    near(staffCast?.amount, heroCast.amount * power / 1.25) && near(ka2, Math.min(kMax, kb2 + staffCast?.amount), 0.5),
+    `spell power x${staffBook?.spellPowerMult} with the Emberstaff (+40% on the mage's +25%): Heal ${staffCast?.amount} (expected ${(45 * power).toFixed(2)}): knight ${kb2} -> ${ka2} (max ${kMax})`);
   await send({ type: "setSpellAuto", heroId: hero.id, auto: false });
   s = await st();
   result(s.heroes.find((h) => h.key === "hero:" + hero.id)?.auto === false, `the hero's Auto toggle turns off`);

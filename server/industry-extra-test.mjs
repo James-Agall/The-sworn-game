@@ -109,11 +109,14 @@ const B = { x: bx, y: by };
 for (let y = B.y - 4; y <= B.y + 13; y++) for (let x = B.x - 4; x <= B.x + 22; x++) send({ type: "testHook", op: "setTileRaw", tx: x, ty: y, tile: T.Empty });
 await setStock({ wood: 3000, rock: 3000, iron: 500, grain: 500, meat: 200, fruit: 200, clothes: 20, tools: 20 });
 
+// Every trade works only with its own tools in the stores (TRADE_TOOLS, 2026-12-07).
+await setItems({ smelterTools: 1, potterTools: 1, blowpipe: 1, coinDies: 1, clayOven: 1 });
+
 // 1. locks in a new game; no deposit tiles on the map (mining rework)
 const s0 = (await prog()).snapshot;
 const lk = (t) => JSON.stringify(s0.locked[t] ?? []);
 result((s0.locked[T.Bloomery] ?? []).includes("8 Bricks") && !(s0.locked[T.Bloomery] ?? []).some((l) => /Bellows|Blacksmith|Iron|Hide/.test(l))
-  && (s0.locked[T.StampMill] ?? []).includes("Carpenter's tools") && (s0.locked[T.StampMill] ?? []).includes("a Mine")
+  && (s0.locked[T.StampMill] ?? []).includes("a Mine")
   && (s0.locked[T.Glassworks] ?? []).includes("a Kiln") && (s0.locked[T.Glassworks] ?? []).includes("a Stamp Mill")
   && (s0.locked[T.Mint] ?? []).includes("a Stamp Mill") && (s0.locked[T.Mint] ?? []).includes("a Blacksmith"),
   `locks: Bloomery ${lk(T.Bloomery)}, Stamp Mill ${lk(T.StampMill)}, Glassworks ${lk(T.Glassworks)}, Mint ${lk(T.Mint)}`);
