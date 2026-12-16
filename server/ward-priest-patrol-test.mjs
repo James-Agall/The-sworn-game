@@ -1,5 +1,5 @@
 // Scripted test: the single roaming Ward Priest who tends every Ward Stone.
-//   A) Setup: a Lumberjack + 2 Blacksmiths stock 20 tools and enough wood (smiths then demolished).
+//   A) Setup: the stock is given 20 tools and enough wood.
 //   B) Church gate: with no Church anywhere, a Ward Stone placement is a silent no-op (tile stays
 //      Empty, no wood/tools spent).
 //   C) Never-tended stone isn't warded: Church + Ward Stone S1 -> a Ward Priest (bishop, post = S1)
@@ -32,7 +32,7 @@ const WARD_TEND_TICKS = TICK_RATE * 10;
 const WARD_GRACE_TICKS = TICK_RATE * 60;
 
 // Mirrors of protocol.ts values used here.
-const T = { Empty: 0, LumberjackPost: 3, ChurchPost: 20, Blacksmith: 26, WardStone: 49 };
+const T = { Empty: 0, ChurchPost: 20, WardStone: 49 };
 
 function connect() {
   const c = { ws: new WebSocket(`ws://localhost:${PORT}`), welcome: null, welcomes: 0, snap: null, tiles: null, listeners: [] };
@@ -74,10 +74,13 @@ const adj8 = (p, q) => Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) <= 1;
 // Since Q4 (2026-12-07) a Church costs wood 60, rock 40 and gold 25 (shared BUILD_COSTS): each Church placement is
 // funded on top of the stock, so the wood the test tracks for the Ward Stones is unchanged.
 const fundChurch = () => a.send({ type: "testHook", op: "setStock", stock: { wood: a.snap.wood + 60, rock: a.snap.rock + 40, gold: (a.snap.gold ?? 0) + 25 } });
-const setTile = (t, tile) => {if(tile===T.ChurchPost){a.send({type:'testHook',op:'peopleState',spawn:2});fundChurch();}a.send({ type: "setTile", tileX: t.x, tileY: t.y, tile });};
+const setTile = (t, tile) => {if(tile===T.ChurchPost)fundChurch();a.send({ type: "setTile", tileX: t.x, tileY: t.y, tile });};
 // Places on a spot that was free at the start: a tree may have grown there since (cleared), or a villager stands on it (retried).
-const placeFree = async (t, tile) => {
-  for (let i = 0; i < 12 && tileAt(t.x, t.y) !== tile; i++) {
+// Nobody can build where someone stands, and an idle villager may stand there for a good while.
+const placeFree = async (t, tile, tries = 120) => {
+  // Two villagers for the Church and the stones, once: more of them only crowd the spot.
+  if (tile === T.ChurchPost) a.send({ type: "testHook", op: "peopleState", spawn: 2 });
+  for (let i = 0; i < tries && tileAt(t.x, t.y) !== tile; i++) {
     if (tileAt(t.x, t.y) !== 0) a.send({ type: "testHook", op: "setTileRaw", tx: t.x, ty: t.y, tile: 0 });
     setTile(t, tile);
     await sleep(500);
@@ -125,41 +128,29 @@ for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
   if (dist(center(t), mePx) > TILE * 2.4) continue;
   reach.push(t);
 }
-// Two stones as far apart as reach allows, then church/lumberjack/smiths on non-adjacent leftovers.
+// Two stones as far apart as reach allows, then the church on a leftover that touches neither.
 let s1 = null, s2 = null;
 for (const p of reach) for (const q of reach) if (!s1 || dist(center(p), center(q)) > dist(center(s1), center(s2))) { s1 = p; s2 = q; }
 // The Church keeps clear of both stones (so "spawned at the Church, not the stone" is meaningful);
-// the two Blacksmiths must not touch (an adjacent one would upgrade instead of being a second shop).
 const free = reach.filter((t) => !same(t, s1) && !same(t, s2));
 const church = free.find((t) => !adj8(t, s1) && !adj8(t, s2));
-const rest = free.filter((t) => church && !same(t, church));
-const smithA = rest[0];
-const smithB = rest.find((t) => smithA && !adj8(t, smithA));
-const lumber = rest.find((t) => !same(t, smithA) && !(smithB && same(t, smithB)));
-if (!church || !smithA || !smithB || !lumber) {
-  result(false, `A: not enough free tiles in reach (church=${!!church} smiths=${!!smithA},${!!smithB} lumber=${!!lumber})`);
+if (!church) {
+  result(false, `A: not enough free tiles in reach (church=${!!church})`);
   process.exit(1);
 }
 info(`layout: S1 (${s1.x},${s1.y}) S2 (${s2.x},${s2.y}) ${(dist(center(s1), center(s2)) / TILE).toFixed(1)} tiles apart; church (${church.x},${church.y})`);
 
-setTile(lumber, T.LumberjackPost);
-setTile(smithA, T.Blacksmith);
-setTile(smithB, T.Blacksmith);
-await sleep(400);
+// Given, not earned: waiting for the workers to make 20 tools took up to five minutes and failed by luck.
 const NEED_WOOD = 15 + 20 + 15 + 20;
-const stocked = await waitFor(() => a.snap.tools >= 20 && a.snap.wood >= NEED_WOOD + 10, 5 * 60000);
-setTile(smithA, T.Empty);
-setTile(smithB, T.Empty);
-await sleep(400);
-result(stocked || (a.snap.tools >= 20 && a.snap.wood >= NEED_WOOD),
-  `A: stocked tools=${a.snap.tools} wood=${a.snap.wood} (need 20 tools, ${NEED_WOOD} wood); smiths demolished`);
+a.send({ type: "testHook", op: "setStock", stock: { wood: NEED_WOOD + 20, tools: 20 } });
+await waitFor(() => a.snap.tools >= 20 && a.snap.wood >= NEED_WOOD, 5000);
+result(a.snap.tools >= 20 && a.snap.wood >= NEED_WOOD, `A: stocked tools=${a.snap.tools} wood=${a.snap.wood} (need 20 tools, ${NEED_WOOD} wood)`);
 
 // ---------------------------------------------------------------- B: church gate
 {
   const before = { wood: a.snap.wood, tools: a.snap.tools, bishops: bishops().length };
   setTile(s1, T.WardStone);
   await sleep(500);
-  // A lumberjack delivery can land in the window: no cost paid = wood did not drop.
   result(tileAt(s1.x, s1.y) === T.Empty && a.snap.wood >= before.wood && a.snap.tools === before.tools && bishops().length === 0,
     `B: no Church -> Ward Stone refused silently (tile ${tileAt(s1.x, s1.y)}, wood ${before.wood}->${a.snap.wood}, tools ${before.tools}->${a.snap.tools}, bishops ${bishops().length})`);
 }
@@ -190,7 +181,7 @@ await a.nextSnap();
 result(priests().length === 0 && bishops().length === 0, `C: Church demolished after ~2s (< 10s tend) -> priest dismissed (${priests().length} priests, ${bishops().length} bishops)`);
 {
   const before = a.snap.tools;
-  await placeFree(s2, T.WardStone);
+  await placeFree(s2, T.WardStone, 12);
   await sleep(500);
   result(tileAt(s2.x, s2.y) === T.Empty && a.snap.tools === before, `C: S2 refused while no Church stands`);
 }
@@ -214,8 +205,7 @@ await waitFor(() => priests().length > 0, 5000);
   const ps = priests();
   result(ps.length === 1, `D: Church rebuilt -> ${ps.length} priest`);
 }
-if(tileAt(s2.x,s2.y)===2)a.send({type:'testHook',op:'setTileRaw',tx:s2.x,ty:s2.y,tile:0});
-setTile(s2, T.WardStone);
+await placeFree(s2, T.WardStone);
 await sleep(500);
 result(tileAt(s2.x, s2.y) === T.WardStone && priests().length === 1 && bishops().length === 2,
   `D: S2 placed -> still ${priests().length} Ward Priest (${bishops().length} bishops incl. the Church's)`);
@@ -264,7 +254,9 @@ const complete = visits.slice(0, -1);
 result(maxPriests === 1, `D: never more than one Ward Priest at once (max ${maxPriests})`);
 result(complete.length >= 3 && complete.every((v, i) => [k1, k2].includes(v.post) && (i === 0 || v.post !== complete[i - 1].post)),
   `D: alternates between S1 and S2 (${complete.length} completed visits)`);
-result(complete.every((v) => v.warding >= WARD_TEND_TICKS - 2 && v.warding <= WARD_TEND_TICKS + 2 && v.wardFar === 0),
+// Already tending when the trace began: the start of that visit was not seen.
+const cutShort = trace[0]?.state === "warding";
+result(complete.every((v, i) => (v.warding >= WARD_TEND_TICKS - 2 || (i === 0 && cutShort)) && v.warding <= WARD_TEND_TICKS + 2 && v.wardFar === 0),
   `D: each completed visit tends ${WARD_TEND_TICKS} ticks within 1.5 tiles (${complete.map((v) => v.warding).join(", ")})`);
 result(complete.slice(1).every((v) => v.patrolling > 0),
   `D: walks ("patrolling") between stones (${complete.map((v) => v.patrolling).join(", ")} ticks)`);
@@ -272,7 +264,9 @@ result(complete.slice(1).every((v) => v.patrolling > 0),
   const xs = trace.map((e) => e.x);
   const ys = trace.map((e) => e.y);
   const span = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / TILE;
-  result(span >= 2, `D: he actually moved around: ${span.toFixed(1)} tiles bounding-box diagonal`);
+  // He tends from up to 1.5 tiles away, so close stones need only a short walk.
+  const need = Math.max(0.5, dist(center(s1), center(s2)) / TILE - 3);
+  result(span >= need, `D: he actually moved around: ${span.toFixed(1)} tiles bounding-box diagonal (at least ${need.toFixed(1)})`);
 }
 
 // ---------------------------------------------------------------- E: neglect lapse
