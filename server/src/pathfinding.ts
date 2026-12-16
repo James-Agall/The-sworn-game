@@ -1,13 +1,13 @@
 import {conversationHeld} from './conversationHold.js';
 import {compactObstacle,sceneryRadius} from "@colony/shared/sceneryCollision";
 import { FORT_BUILDABLE, FORT_GATES, isFortification, isFortPart, isLargeGate, isWideBridge, fortPartner, fortAnchor, rampartTransition } from "@colony/shared/fortifications";
-// pathfinding.ts: Walkability, breadth-first paths, path following, and body separation (spatial hash).
+// pathfinding.ts: Walkability, quickest paths (A*), path following, and body separation (spatial hash).
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { coldSpeedMult } from "./winter.js";
-import { TileType, isGateTile, isSolidTile, TILE_SIZE } from "@colony/shared/protocol";
+import { Biome, TileType, isGateTile, isRoadTile, isSolidTile, TILE_SIZE } from "@colony/shared/protocol";
 import type { Body, Mob, TileCoord } from "./types.js";
 import {
-  COLONIST_BODY_RADIUS, PATH_NODE_BUDGET, PATH_WAYPOINT_TOLERANCE_PX, SEPARATION_ITERATIONS,
+  COLONIST_BODY_RADIUS, PATH_NODE_BUDGET, PATH_WAYPOINT_TOLERANCE_PX, ROAD_SPEED_BONUS, SEPARATION_ITERATIONS, SWAMP_SPEED_PENALTY,
   SEPARATION_WEIGHT_MOVING, SEPARATION_WEIGHT_STILL,
 } from "./constants.js";
 import { bodies, colonists, mobs, mobsAttackingThisTick, state } from "./state.js";
@@ -179,7 +179,8 @@ export function findPath(start: TileCoord, goal: TileCoord, blocked?: (x: number
 
 interface SearchWorkspace {
   width: number; height: number; generation: number; columns: number;
-  seen: Uint32Array; parents: Int32Array; queue: Int32Array;
+  seen: Uint32Array; parents: Int32Array; cost: Int32Array; closed: Uint32Array;
+  heapKey: Float64Array; heapNode: Int32Array;
   chunkSeen: Uint32Array; chunks: Int32Array; chunkCount: number;
 }
 // Searches are synchronous. A small pool also protects the workspace if a blocked callback starts
@@ -222,6 +223,14 @@ function goalSealedOff(start: TileCoord, goal: TileCoord): boolean {
   }
   return true;
 }
+// Walking time per tile, in twentieths of a plain tile's. Up to FAR_TILES the way found is the quickest there is (the
+// estimate of the way left assumes a road all along it).
+const STEP_COST = 20;
+const ROAD_STEP_COST = STEP_COST / (1 + ROAD_SPEED_BONUS);
+const KEY_SCALE = 2 ** 20;
+// Trips of this many tiles and more are searched more greedily: about 3% longer ways on the 1024 map, found 3 times as fast.
+const FAR_TILES = 150;
+const FAR_GUESS = 23;
 function searchPath(start: TileCoord, goal: TileCoord, blocked?: (x: number, y: number) => boolean): { path: TileCoord[] | null; chunks: Int32Array; over?: boolean; sealed?: boolean } {
   const width = state.WORLD_TILES_X, height = state.WORLD_TILES_Y, size = width * height;
   // Normal game coordinates are integral. Retain the old behaviour for unusual diagnostic callers.
@@ -229,45 +238,95 @@ function searchPath(start: TileCoord, goal: TileCoord, blocked?: (x: number, y: 
     const old = legacySearchPath(start, goal, blocked);
     return { path: old.path, chunks: pathDependencyChunks(old.visited) };
   }
-  if (!inBounds(start.x, start.y)) return { path: null, chunks: new Int32Array() };
+  if (!inBounds(start.x, start.y) || !inBounds(goal.x, goal.y)) return { path: null, chunks: new Int32Array() };
   const slot = searchDepth++;
   let w = searchWorkspaces[slot];
   if (!w || w.width !== width || w.height !== height) {
     const columns = Math.ceil(width / CHUNK_TILES), count = columns * Math.ceil(height / CHUNK_TILES);
-    w = { width, height, columns, generation: 0, seen: new Uint32Array(size), parents: new Int32Array(size), queue: new Int32Array(size), chunkSeen: new Uint32Array(count), chunks: new Int32Array(count), chunkCount: 0 };
+    w = {
+      width, height, columns, generation: 0, seen: new Uint32Array(size), parents: new Int32Array(size), cost: new Int32Array(size), closed: new Uint32Array(size),
+      heapKey: new Float64Array(1024), heapNode: new Int32Array(1024), chunkSeen: new Uint32Array(count), chunks: new Int32Array(count), chunkCount: 0,
+    };
     searchWorkspaces[slot] = w;
   }
   w.generation = (w.generation + 1) >>> 0;
-  if (!w.generation) { w.seen.fill(0); w.chunkSeen.fill(0); w.generation = 1; }
+  if (!w.generation) { w.seen.fill(0); w.closed.fill(0); w.chunkSeen.fill(0); w.generation = 1; }
   w.chunkCount = 0;
   const began = PROFILE_PATHS ? performance.now() : 0;
-  let tail = 1;
+  const { seen, closed, parents, cost, generation } = w;
   const first = start.y * width + start.x, target = goal.y * width + goal.x;
-  w.queue[0] = first; w.seen[first] = w.generation;
+  // Roads speed up the colony's own people only (advanceAlongPath).
+  const roadCost = state.hostileMover ? STEP_COST : ROAD_STEP_COST;
+  let heapSize = 0, expanded = 0, reached = 1;
+  const push = (key: number, node: number) => {
+    if (heapSize === w.heapKey.length) {
+      const keys = new Float64Array(heapSize * 2), nodes = new Int32Array(heapSize * 2);
+      keys.set(w.heapKey); nodes.set(w.heapNode);
+      w.heapKey = keys; w.heapNode = nodes;
+    }
+    const keys = w.heapKey, nodes = w.heapNode;
+    let at = heapSize++;
+    while (at > 0) {
+      const up = (at - 1) >> 1;
+      if (keys[up] <= key) break;
+      keys[at] = keys[up]; nodes[at] = nodes[up];
+      at = up;
+    }
+    keys[at] = key; nodes[at] = node;
+  };
+  const pop = (): number => {
+    const keys = w.heapKey, nodes = w.heapNode, top = nodes[0], key = keys[--heapSize], node = nodes[heapSize];
+    let at = 0;
+    for (;;) {
+      let next = at * 2 + 1;
+      if (next >= heapSize) break;
+      if (next + 1 < heapSize && keys[next + 1] < keys[next]) next++;
+      if (keys[next] >= key) break;
+      keys[at] = keys[next]; nodes[at] = nodes[next];
+      at = next;
+    }
+    keys[at] = key; nodes[at] = node;
+    return top;
+  };
+  // Lowest (cost so far + estimated walk still to go) first; between equals the one nearer the goal, then the newest: on
+  // open ground the search walks straight there instead of flooding every equally short way.
+  const guess = Math.abs(goal.x - start.x) + Math.abs(goal.y - start.y) > FAR_TILES ? FAR_GUESS : roadCost;
+  const keyOf = (c: number, x: number, y: number) => {
+    const left = (Math.abs(goal.x - x) + Math.abs(goal.y - y)) * guess;
+    return (c + left) * KEY_SCALE + left;
+  };
+  seen[first] = generation; cost[first] = 0;
+  push(keyOf(0, start.x, start.y), first);
   searchDependencies(w, start.x, start.y);
   let over = false;
   try {
-    for (let head = 0; head < tail; head++) {
-      if (head > PATH_NODE_BUDGET) { over = true; if (PROFILE_PATHS) pathSearchStats.budgetExceeded++; break; }
-      if (head === SEALED_CHECK_AT && !blocked && goalSealedOff(start, goal)) return { path: null, chunks: w.chunks.subarray(0, w.chunkCount), over: true, sealed: true };
-      const current = w.queue[head], x = current % width, y = (current - x) / width;
-      // East, west, south, north: preserve the original BFS's exact tie-breaking and node budget.
+    while (heapSize > 0) {
+      const current = pop();
+      if (closed[current] === generation) continue;
+      closed[current] = generation;
+      const x = current % width, y = (current - x) / width;
+      if (current === target) {
+        const path: TileCoord[] = [];
+        for (let back = current; back !== first; back = parents[back]) path.push({ x: back % width, y: Math.floor(back / width) });
+        path.reverse();
+        return { path, chunks: w.chunks.subarray(0, w.chunkCount) };
+      }
+      if (++expanded > PATH_NODE_BUDGET) { over = true; if (PROFILE_PATHS) pathSearchStats.budgetExceeded++; break; }
+      if (expanded === SEALED_CHECK_AT && !blocked && goalSealedOff(start, goal)) return { path: null, chunks: w.chunks.subarray(0, w.chunkCount), over: true, sealed: true };
       for (let direction = 0; direction < 4; direction++) {
         const nx = x + (direction === 0 ? 1 : direction === 1 ? -1 : 0);
         const ny = y + (direction === 2 ? 1 : direction === 3 ? -1 : 0);
         if (!canStepTile(x, y, nx, ny)) continue;
         if (blocked && blocked(nx, ny) && !(nx === goal.x && ny === goal.y)) continue;
         const next = ny * width + nx;
-        if (w.seen[next] === w.generation) continue;
-        w.seen[next] = w.generation; w.parents[next] = current;
-        searchDependencies(w, nx, ny);
-        w.queue[tail++] = next;
-        if (next === target && nx === goal.x && ny === goal.y) {
-          const path: TileCoord[] = [];
-          for (let back = next; back !== first; back = w.parents[back]) path.push({ x: back % width, y: Math.floor(back / width) });
-          path.reverse();
-          return { path, chunks: w.chunks.subarray(0, w.chunkCount) };
-        }
+        if (closed[next] === generation) continue;
+        let step = isRoadTile(state.tiles[next] as TileType) ? roadCost : STEP_COST;
+        if (state.biomes[next] === Biome.Swamp) step = Math.round(step / (1 - SWAMP_SPEED_PENALTY));
+        const c = cost[current] + step;
+        if (seen[next] === generation) { if (c >= cost[next]) continue; }
+        else { seen[next] = generation; reached++; searchDependencies(w, nx, ny); }
+        cost[next] = c; parents[next] = current;
+        push(keyOf(c, nx, ny), next);
       }
     }
     return { path: null, chunks: w.chunks.subarray(0, w.chunkCount), over };
@@ -275,8 +334,8 @@ function searchPath(start: TileCoord, goal: TileCoord, blocked?: (x: number, y: 
     searchDepth--;
     if (PROFILE_PATHS) {
       const ms = performance.now() - began;
-      pathSearchStats.searches++; pathSearchStats.visited += tail;
-      pathSearchStats.maxVisited = Math.max(pathSearchStats.maxVisited, tail);
+      pathSearchStats.searches++; pathSearchStats.visited += reached;
+      pathSearchStats.maxVisited = Math.max(pathSearchStats.maxVisited, reached);
       pathSearchStats.totalMs += ms; pathSearchStats.maxMs = Math.max(pathSearchStats.maxMs, ms);
     }
   }

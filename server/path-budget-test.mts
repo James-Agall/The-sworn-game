@@ -1,21 +1,33 @@
 // Searches that cannot succeed must not stall ticks on large maps: a failure is remembered, retries are spread out and
-// back off, a sealed-off goal is found out cheaply, and none of it changes which routes are found.
+// back off, a sealed-off goal is found out cheaply, and the routes found are the quickest (roads, swamps).
 import assert from "node:assert/strict";
-import { TileType as T } from "@colony/shared/protocol";
+import { Biome, TileType as T } from "@colony/shared/protocol";
 process.env.COLONY_PERF = "1"; // count searches
 const { state } = await import("./src/state.js");
 const { setTile } = await import("./src/chunks.js");
 const { canStepTile, findPath, pathSearchStats } = await import("./src/pathfinding.js");
 
-const map = (w: number) => Object.assign(state, { WORLD_TILES_X: w, WORLD_TILES_Y: w, tiles: new Uint8Array(w * w), cycleTick: 1000 });
+const map = (w: number) => Object.assign(state, { WORLD_TILES_X: w, WORLD_TILES_Y: w, tiles: new Uint8Array(w * w), biomes: new Uint8Array(w * w), cycleTick: 1000 });
 const searches = () => pathSearchStats.searches;
 const over = () => pathSearchStats.budgetExceeded;
 
-// Too far away: open ground, but more tiles lie nearer than the budget allows. The gate beside the start keeps the
-// search out of the path cache.
-let w = 512;
+// Right across a large map of open ground, and round a long wall with one gap far off the line.
+let w = 1024;
+map(w);
+let looked = pathSearchStats.visited;
+assert.equal(findPath({ x: 5, y: 5 }, { x: 1000, y: 900 })?.length, 995 + 895);
+assert.ok(pathSearchStats.visited - looked < 10000, `looked at ${pathSearchStats.visited - looked} tiles`);
+for (let y = 0; y < w; y++) if (y !== 700) state.tiles[y * w + 500] = T.Wall;
+state.cycleTick += 5000;
+assert.ok(findPath({ x: 400, y: 600 }, { x: 600, y: 590 }), "round the wall, through its gap");
+console.log("PASS goals far across a large map are found");
+
+// A wall right across the map: no way there, but more tiles on this side than the budget allows. The gate beside the
+// start keeps the search out of the path cache.
+w = 512;
 map(w);
 state.tiles[10 * w + 11] = T.Gate;
+for (let y = 0; y < w; y++) state.tiles[y * w + 400] = T.Wall;
 const far = (y = 10) => findPath({ x: 10, y }, { x: 500, y: 500 });
 assert.equal(far(), null);
 assert.equal(over(), 1, "the first search runs out of budget");
@@ -69,6 +81,22 @@ console.log("PASS a sealed-off goal is found out cheaply, and opens when the wal
 assert.ok(findPath({ x: 10, y: 10 }, { x: 10, y: 14 })?.length === 4);
 console.log("PASS other paths still found");
 
+// Roads are quicker for the colony's people, not for mobs; swamp is slower for everyone.
+map(64);
+w = 64;
+for (let x = 5; x <= 45; x++) state.tiles[22 * w + x] = T.Road;
+const ways = () => findPath({ x: 5, y: 20 }, { x: 45, y: 24 })!;
+const onRoad = (p: { x: number; y: number }[]) => p.filter((t) => state.tiles[t.y * w + t.x] === T.Road).length;
+assert.ok(ways().length === 44 && onRoad(ways()) >= 35, `${onRoad(ways())} tiles on the road`);
+state.hostileMover = true;
+assert.ok(onRoad(ways()) < 35, "a mob has no reason to use it");
+state.hostileMover = false;
+map(64);
+for (let y = 10; y < 40; y++) for (let x = 20; x < 30; x++) state.biomes[y * w + x] = Biome.Swamp;
+const dry = findPath({ x: 18, y: 10 }, { x: 32, y: 10 })!;
+assert.ok(dry.every((t) => state.biomes[t.y * w + t.x] !== Biome.Swamp) && dry.length === 16, "one tile up and round beats ten through a swamp");
+console.log("PASS roads are preferred and swamps avoided when that is quicker");
+
 // Random maps of walls, ramparts, ladders and gates: the same length of route, or none, as a plain full search.
 let seed = 7;
 const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
@@ -92,9 +120,11 @@ for (let round = 0; round < 40; round++) {
     }
     const want = dist[g.y * w + g.x];
     const got = findPath(s, g);
-    assert.equal(got ? got.length : -1, want, `round ${round}: ${JSON.stringify([s, g])}`);
+    // Exactly the shortest up to 150 tiles; a little longer is allowed beyond that.
+    const near = Math.abs(s.x - g.x) + Math.abs(s.y - g.y) <= 150;
+    assert.ok(got && want >= 0 ? got.length >= want && got.length <= (near ? want : want * 1.15) : !got && want < 0, `round ${round}: ${JSON.stringify([s, g])} ${got?.length} for ${want}`);
     want < 0 ? none++ : routes++;
   }
 }
 assert.ok(routes > 100 && none > 100 && pathSearchStats.searches > sealedBefore);
-console.log(`PASS same routes as a full search on random maps (${routes} found, ${none} impossible)`);
+console.log(`PASS as good as a full search on random maps (${routes} found, ${none} impossible)`);

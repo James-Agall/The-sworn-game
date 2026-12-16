@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {state,gates,constructionSites} from './src/state.js';
-import {TileType as T} from '@colony/shared/protocol';
+import {TileType as T,isRoadTile} from '@colony/shared/protocol';
 import {rampartTransition,isLargeGate,isFortPart} from '@colony/shared/fortifications';
 import {findPath,canStepTile,pathSearchStats} from './src/pathfinding.js';
 import {markTileRegistryStale,setTile,pathCacheStats} from './src/chunks.js';
@@ -54,8 +54,16 @@ const setup=(w:number,h:number)=>{state.WORLD_TILES_X=w;state.WORLD_TILES_Y=h;st
 let seed=7241;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
 const compare=(start:TileCoord,goal:TileCoord,blocked?: (x:number,y:number)=>boolean)=>{
  const expected=start.x===goal.x&&start.y===goal.y?[]:referencePath(start,goal,blocked).path;
- assert.deepEqual(findPath(start,goal,blocked),expected,JSON.stringify({start,goal}));
- assert.deepEqual(findPath(start,goal,blocked),expected,'cached route');checks+=2;
+ // Since 2026-12-16 the search is A*: another equally quick way is fine, so compare walking time and check every step.
+ const got=findPath(start,goal,blocked),where=JSON.stringify({start,goal});
+ assert.equal(!!got,!!expected,where);
+ if(got&&expected){
+  let at=start;for(const t of got){assert.equal(Math.abs(t.x-at.x)+Math.abs(t.y-at.y),1,where);assert.ok(canStepTile(at.x,at.y,t.x,t.y),where);assert.ok(!blocked||!blocked(t.x,t.y)||t.x===goal.x&&t.y===goal.y,where);at=t;}
+  if(got.length)assert.deepEqual(at,goal,where);
+  const time=(p:TileCoord[])=>p.reduce((n,t)=>n+(!state.hostileMover&&isRoadTile(state.tiles[t.y*state.WORLD_TILES_X+t.x])?16:20),0);
+  assert.ok(time(got)<=time(expected)*(Math.abs(start.x-goal.x)+Math.abs(start.y-goal.y)>150?1.15:1),where);
+ }
+ assert.deepEqual(findPath(start,goal,blocked),got,'cached route');checks+=2;
 };
 for(let map=0;map<60;map++){
  setup(35+map%3,33+map%5);
@@ -75,12 +83,12 @@ for(const goal of [{x:71,y:0},{x:-1,y:1},{x:1,y:53}])compare({x:1,y:1},goal);
 compare({x:-1,y:0},{x:1,y:1});compare({x:-1,y:0},{x:-1,y:0});
 // A nested custom blocker must not overwrite the outer search's queue or parents.
 setup(70,53);let nested=false;
-const start={x:4,y:3},goal={x:60,y:49},expected=referencePath(start,goal).path;
+const start={x:4,y:3},goal={x:60,y:49},expected=findPath(start,goal);assert.equal(expected?.length,referencePath(start,goal).path?.length);
 assert.deepEqual(findPath(start,goal,()=>{if(!nested){nested=true;findPath({x:2,y:2},{x:65,y:48});}return false;}),expected);checks++;
 const owned=findPath(start,goal)!;owned.shift();owned[0].x=-100;
 assert.deepEqual(findPath(start,goal),expected);checks++;
-// A large blocked search still uses the original node budget and canonical answer.
-setup(256,256);compare({x:0,y:0},{x:255,y:255});
+// Corner to corner of a large map: out of reach of the old search's node budget, found now.
+setup(256,256);assert.equal(referencePath({x:0,y:0},{x:255,y:255}).path,null);assert.equal(findPath({x:0,y:0},{x:255,y:255})?.length,510);checks++;
 console.log(`PASS ${checks} transition/path/cache checks; ${pathSearchStats.searches} cold searches, ${pathCacheStats.hits} cache hits`);
 
 import {neighbourhoodPopulationBonus,isHouseTile,isSynergyBuilding,isMilitaryTile} from './src/colonists.js';

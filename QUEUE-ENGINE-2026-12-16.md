@@ -12,7 +12,7 @@ the live game (ports 5173 / 8080) or the real saves. Nothing deletes an existing
 | E2 | Server access: this PC only by default, other websites refused, password and host-only world controls for guests | A test shows each refused and the normal game still connects | done |
 | E3 | Reconnect: "connection lost" screen, retries, back as the same hero in the same place | Killing the connection in a real browser recovers; a restarted server sends you to the menu, not into a new world | done (`client/reconnect-smoke.mjs` checks it in Chrome) |
 | E4 | Tests: list which suites fail and why, fix or retire them, quick set on every push | Full run green or each failure explained here; quick set runs on GitHub | to do |
-| E5 | Pathfinding: plan long trips by region, count road speed, no 60,000-tile limit on reachable goals | Long route found on a 1024 map within a small time budget; units prefer roads | to do |
+| E5 | Pathfinding: plan long trips by region, count road speed, no 60,000-tile limit on reachable goals | Long route found on a 1024 map within a small time budget; units prefer roads | done (1024 map: 148 of 150 far routes found, was 11; medium trips 0.4 ms, was 4.7). Wider suites to be run after the E4 baseline |
 | E6 | Remaining tick spikes (worst 163 ms on `slot1`): spread bursts, then worker threads if still needed | No tick over 50 ms in 8,000 on a copy of `slot1` | to do |
 | E7 | Saving pauses the game 17-47 ms | Under 10 ms blocked per save on a copy of `slot1` | to do |
 | E8 | Talk plan step 5 (understanding) | As in `PLAN-TALK-2026-12-15.md` | to do |
