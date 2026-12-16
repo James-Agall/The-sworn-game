@@ -238,7 +238,7 @@ function acceptConnection(socket: WebSocket, req: IncomingMessage, as?: string) 
     }
 
     if (message.type === "cancelLoad") {
-      if (worldJob.busy && worldJob.cancellable) worldJob.cancelRequested = true;
+      if (player.isHost && worldJob.busy && worldJob.cancellable) worldJob.cancelRequested = true;
       return;
     }
     if (worldBusy() || deferred.length) {
@@ -521,7 +521,9 @@ function handleMessage(player: Player, message: ClientMessage) {
   } else if (message.type === "loadGame") {
     void handleLoadGame(player, message.slot);
   } else if (message.type === "listSaves") {
-    void listSaves().then((saves) => sendTo(player, { type: "saveList", saves }));
+    // The answer opens the settings window, so a guest gets an empty list.
+    if (!player.isHost) sendTo(player, { type: "saveList", saves: [] });
+    else void listSaves().then((saves) => sendTo(player, { type: "saveList", saves }));
   } else if (message.type === "requestChunks") {
     sendChunks(player, message.chunks);
   } else if (message.type === "chronicleSeen") {

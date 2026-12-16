@@ -663,6 +663,9 @@ function speak(p: Player, t: Talk, c: Colonist, said: string, decided?: Reply, m
     return;
   }
   const r = decided ?? converse(c, p, said, meant);
+  // Taking a job makes the same person a new object: the talk goes on with that one.
+  const same = colonists.get(c.id);
+  if (same && same !== c && t.entity === c) { holdConversation(p, same); t.entity = same; c = same; }
   sendJournal(p);
   const more: ChoiceRt[] = (llm.getMode() === "talk" && !speakOff() && !awaitingWord(c, p) && !r.ask ? [] : r.suggest).map((x) => ({ label: `"${x}"`, action: "village", arg: `say:${x}` }));
   // What the villager made up about themselves or a neighbour is kept only once the player has seen it (llm/speak.ts).

@@ -5,6 +5,8 @@
 //  - "The host" is whoever connects from this computer by its local name. Everyone else is a guest, also through a tunnel
 //    that ends on this computer: guests need the match password (SWORN_PASSWORD; on an open server without one, a code
 //    is made up at each start and printed in the log) and may not load, save or replace the world.
+//  - That name is the visitor's own word. A request that says it was passed on by a proxy is a guest's, but a tunnel that
+//    passes raw TCP looks exactly like this computer: do not point one at this server.
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 
@@ -42,9 +44,12 @@ export function originAllowed(req: IncomingMessage): boolean {
   return !!name && (isLocalName(name) || name === requestHost(req) || EXTRA_ORIGINS.has(origin));
 }
 
+// What web proxies and tunnels add when they pass a request on.
+const passedOn = (req: IncomingMessage) => ["x-forwarded-for", "x-real-ip", "forwarded", "cf-connecting-ip"].some((h) => req.headers[h] !== undefined);
+
 export function isHostRequest(req: IncomingMessage): boolean {
   const name = requestHost(req);
-  return isLoopbackAddress(req.socket.remoteAddress) && !!name && isLocalName(name);
+  return !passedOn(req) && isLoopbackAddress(req.socket.remoteAddress) && !!name && isLocalName(name);
 }
 
 const digest = (s: string) => createHash("sha256").update(s).digest();
@@ -53,9 +58,11 @@ const MAX_WRONG = 10;
 const WRONG_WINDOW_MS = 60_000;
 const wrong = new Map<string, { count: number; until: number }>();
 
-export type Access = { ok: true; host: boolean } | { ok: false; status: 401 | 403 | 429; reason: string };
+export type Access = { ok: true; host: boolean } | { ok: false; status: 400 | 401 | 403 | 429; reason: string };
 
 export function checkAccess(req: IncomingMessage, now = Date.now()): Access {
+  // An address that is none ("//") would throw here and wherever it is read next, and take the server down.
+  if (!URL.canParse(req.url ?? "/", "http://localhost")) return { ok: false, status: 400, reason: "Bad address." };
   if (!originAllowed(req)) return { ok: false, status: 403, reason: "This website may not connect to the game." };
   if (isHostRequest(req)) return { ok: true, host: true };
   if (!PASSWORD) return { ok: false, status: 403, reason: "This game is not open to other players." };

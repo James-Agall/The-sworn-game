@@ -6,6 +6,7 @@
 //   Road ambushes: a hero on a road far from the clan's Town Centers may be jumped by awake bandits.
 // Members are ordinary site guardians (siteId = the pack id "prowl:...", siteKind "ruin", `prowl` = the pack kind),
 // so saves, parking (abstract.ts), the leash, waking on a hit and the kill rewards all work as for any guardian.
+import { endTiding } from "./tidings.js";
 import { newId } from "./repeatable.js";
 import { TICK_RATE, TILE_SIZE, TileType, isRoadTile, type MobKind } from "@colony/shared/protocol";
 import { ambushChance, ambushSizeRange, captainCount, prowlPackSizeRange, prowlPackTarget } from "@colony/shared/threat";
@@ -185,10 +186,9 @@ function wakeNear(pack: ProwlPack, live: Mob[]) {
   }
 }
 
-// Packs that left on their own (the village news must not call them hunted down); not saved.
-export const strayedPacks = new Set<string>();
 function despawn(pack: ProwlPack, live: Mob[]) {
-  strayedPacks.add(pack.id);
+  // It left on its own: said at once, so the village news at dawn does not take it for hunted down.
+  endTiding(pack.clan, `wolves:${pack.id}`, "The pack has moved on.", true);
   for (const m of live) mobs.delete(m.id);
   for (const [id, m] of Array.from(parkedMobs)) if (m.siteId === pack.id) parkedMobs.delete(id);
   packs.delete(pack.id);

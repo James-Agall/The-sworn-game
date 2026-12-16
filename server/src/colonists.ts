@@ -1822,6 +1822,11 @@ function leaveShelter(c: Colonist) {
   }
 }
 
+// A worker who finds no way to the post tries again after a while. Without the wait four of them would use up every turn
+// (crowdSearchTurn) on every tick, and nobody behind them in the list would ever walk.
+const POST_RETRY_TICKS = 2 * TICK_RATE;
+const postRetryAt = new WeakMap<Colonist, number>();
+
 export function updateStationaryWorkerReturning(c: Colonist, dt: number) {
   const postCenter = tileToPixelCenter({ x: c.postX, y: c.postY });
   if (c.path.length > 0) {
@@ -1831,12 +1836,16 @@ export function updateStationaryWorkerReturning(c: Colonist, dt: number) {
   const dist = Math.hypot(c.x - postCenter.x, c.y - postCenter.y);
   if (dist <= 2) return;
   if (dist > TILE_SIZE * 1.2) {
+    const retry = (postRetryAt.get(c) ?? 0) - state.cycleTick;
+    // (More than the wait: the clock was set back.)
+    if (retry > 0 && retry <= POST_RETRY_TICKS) return;
     if (!crowdSearchTurn()) return;
     const approach = findAdjacentWalkable(c.postX, c.postY);
     const start = tileOfPixel(c.x, c.y);
     const path = approach ? findPath(start, approach) : null;
     c.path = path ?? [];
     if (c.path.length > 0) advanceAlongPath(c, dt, COLONIST_SPEED);
+    else postRetryAt.set(c, state.cycleTick + POST_RETRY_TICKS);
   } else {
     const ddx = postCenter.x - c.x;
     const ddy = postCenter.y - c.y;

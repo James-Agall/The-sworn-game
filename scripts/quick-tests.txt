@@ -47,6 +47,7 @@ server/npc-stats-test.mjs
 server/open-answers-test.mts
 server/performance-path-test.mjs
 server/player-combat-test.mjs
+server/post-retry-test.mts
 server/progression-reach-test.mjs
 server/queue-rules-test.mts
 server/queue-station-lots-test.mts

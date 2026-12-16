@@ -3,7 +3,8 @@
 // history is thinned to: every multiple of 10, the latest multiple of 5 since the last multiple of 10, and n itself.
 //   n = 48 -> 10 20 30 40 45 48;  n = 50 -> 10 20 30 40 50;  n = 55 -> 10 .. 50 55;  n = 56 -> 10 .. 50 55 56.
 // Since 2026-12-16 they are written compressed (autosave-<n>.json.gz) and at most AUTOSAVE_OLD_MAX multiples of 10 are
-// kept. The plain autosave-<n>.json files from before follow the old rule: their multiples of 10 are never deleted.
+// kept. The plain autosave-<n>.json files from before are never deleted, whatever their number: an older version of the game
+// can still read them.
 // Only node builtins here (the rule is unit-tested straight from the .ts by server/autosave-rotation-test.mjs).
 import { readdirSync } from "node:fs";
 
@@ -38,7 +39,7 @@ export function autosaveFilesToDelete(n: number, names: string[], oldMax = AUTOS
     .sort((a, b) => b - a)[oldMax - 1] ?? 0;
   return names.filter((name) => {
     const k = autosaveFileNumber(name);
-    return k !== null && (!autosaveKept(k, n) || (name.endsWith(".gz") && k < oldest));
+    return k !== null && name.endsWith(".gz") && (!autosaveKept(k, n) || k < oldest);
   });
 }
 

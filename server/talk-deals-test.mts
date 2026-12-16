@@ -1,14 +1,14 @@
 // What a talk can bring about (server/src/talkDeals.ts) and village troubles as news (server/src/townNews.ts), model off,
 // on the made-up village of the multi-turn test.
 import assert from "node:assert/strict";
-import { TileType, TILE_SIZE } from "@colony/shared/protocol";
+import { TICK_RATE, TileType, TILE_SIZE } from "@colony/shared/protocol";
 import { VILLAGE } from "@colony/shared/village";
 import { winterNow } from "./src/today.js";
 import { colonists, mobs, sites, state } from "./src/state.js";
 import { GAME_DAY_TICKS } from "./src/constants.js";
 import type { Player, SiteState } from "./src/types.js";
 import { converse, resetThreads, settlePromise, understand } from "./src/conversation.js";
-import { prowlPacks, restoreProwlers, spawnProwlPack, strayedPacks } from "./src/prowlers.js";
+import { prowlPacks, restoreProwlers, prowlersForSave, spawnProwlPack, updateProwlers } from "./src/prowlers.js";
 import { PROMISE_DAYS, SPREAD_TICKS, openTidings, promisesDue, restoreTidings, tidingJournalEntries, tidingsForSave, tidingsKnownBy } from "./src/tidings.js";
 import { TALK_CAP, askToStay, creditTalk, isLeaving, leadFrom, takeJob } from "./src/talkDeals.js";
 import { townNewsDawn } from "./src/townNews.js";
@@ -105,10 +105,20 @@ for (const how of ["killed", "strayed"] as const) {
   dawn();
   const w = openTidings(0, "wolves")[0];
   assert.ok(w, "wolves near the village are news"); assert.ok(w.x > 20 && w.y > 20);
-  for (const [id, m] of [...mobs]) if (m.siteId === pack.id) mobs.delete(id);
-  if (how === "strayed") strayedPacks.add(pack.id);
+  if (how === "strayed") {
+    for (const m of mobs.values()) if (m.siteId === pack.id) { m.x = m.y = 195 * TILE_SIZE; m.guardianActive = false; }
+    state.cycleTick -= state.cycleTick % TICK_RATE;
+    updateProwlers(1 / TICK_RATE);
+    assert.equal(prowlPacks().length, 0, "far from every town the pack is gone");
+    // Saved and loaded before the next dawn: still not "hunted down".
+    const news = JSON.parse(JSON.stringify(tidingsForSave())), left = JSON.parse(JSON.stringify(prowlersForSave() ?? null));
+    restoreTidings(news); restoreProwlers(left ?? undefined);
+  } else for (const [id, m] of [...mobs]) if (m.siteId === pack.id) mobs.delete(id);
+  if (how === "killed") restoreProwlers(undefined);
   nextDay(); dawn();
-  assert.equal(!!w.ended!.lapsed, how === "strayed", how);
+  const ended = tidingsForSave().tidings.find((t) => t.key === w.key)!.ended!;
+  assert.equal(!!ended.lapsed, how === "strayed", how);
+  clean();
   restoreProwlers(undefined);
 }
 assert.equal(prowlPacks().length, 0);
@@ -197,6 +207,11 @@ state.tiles[20 * 200 + 14] = TileType.Empty;
 assert.match(takeJob(moved, smithy), /taken the place/);
 assert.equal(colonists.get(hew.id)!.kind, "artisan");
 state.tiles[20 * 200 + 14] = TileType.Blacksmith;
+// The Town Center fell: they stay at their post instead of leaving the clan.
+const centres = state.townCenters.splice(0);
+assert.match(takeJob(moved, smithy), /no Town Center/);
+assert.ok(colonists.has(hew.id));
+state.townCenters.push(...centres);
 hew.person!.village!.opinion = -20;
 assert.match(say(moved, "Could you work at the smithy?").line, /For you\? No|no place/);
 console.log("PASS a job asked for");

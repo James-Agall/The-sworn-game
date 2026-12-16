@@ -488,6 +488,8 @@ export function handleCreativeSet(player: Player, msg: Record<string, unknown>, 
   const op = msg.op;
   const x = Number(msg.x);
   const y = Number(msg.y);
+  // Templates are files on the host's computer.
+  if (!player.isHost && typeof op === "string" && /^(camp|building|settlement)(Save|Delete)$/.test(op)) return reply(false, "Only the host of this match can do that.");
   if (op === "allowAttack") {
     state.creativeAllowAttack = msg.on === true;
     for (const m of mobs.values()) {

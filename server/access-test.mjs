@@ -7,6 +7,7 @@ import WebSocket from "ws";
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync } from "node:fs";
 import http from "node:http";
+import net from "node:net";
 import { networkInterfaces, tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -95,6 +96,15 @@ await withServer({ COLONY_HOST: "0.0.0.0", SWORN_PASSWORD: "correct horse" }, as
   const none = await open({ headers: GUEST });
   const bad = await open({ query: "?password=wrong", headers: GUEST });
   result(none.status === 401 && bad.status === 401, `no password and a wrong one are refused (${none.status}, ${bad.status})`);
+  const broken = await new Promise((resolve) => {
+    const sock = net.connect(PORT, "127.0.0.1", () => sock.write("GET // HTTP/1.1\r\nHost: match.example\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n"));
+    sock.once("data", (d) => { resolve(String(d).split("\r\n")[0]); sock.destroy(); });
+    sock.once("error", () => resolve("closed"));
+    sock.once("close", () => resolve("closed"));
+  });
+  result(/ 400 /.test(broken) && (await get("/match?password=correct%20horse", { headers: GUEST })).status === 200, `an address that is none is refused and the server lives on (${broken})`);
+  const forwarded = await open({ headers: { "X-Forwarded-For": "203.0.113.5" } });
+  result(forwarded.status === 401, `passed on by a proxy under a local name: a guest all the same (${forwarded.status})`);
   const host = await open();
   const guest = await open({ query: "?password=correct%20horse", headers: GUEST });
   result(guest.count("welcome") === 1 && host.count("welcome") === 1, "a guest with the password and the host both get in");
@@ -106,9 +116,20 @@ await withServer({ COLONY_HOST: "0.0.0.0", SWORN_PASSWORD: "correct horse" }, as
   result(guest.got.some((m) => m.type === "event" && /Only the host/.test(m.text)), "and is told why");
   result((await get("/saves", { headers: GUEST })).status === 403, "a guest cannot list the saves");
   result((await get("/quit", { method: "POST", headers: { ...GUEST, "X-Colony-Quit": "1" } })).status === 403, "a guest cannot stop the server");
+  const welcomes = host.count("welcome");
   host.send({ type: "saveGame", slot: "slot1" });
   await sleep(1500);
   result(host.got.some((m) => m.type === "saveResult" && m.ok), "the host can save");
+  guest.send({ type: "listSaves" }); host.send({ type: "listSaves" });
+  await sleep(700);
+  const list = (c) => c.got.findLast((m) => m.type === "saveList")?.saves;
+  result(list(guest)?.length === 0 && list(host)?.length === 1, "a guest's settings window opens without the host's saves");
+  // A big world is being made: only the host may stop it.
+  host.send({ type: "restart", worldSize: 512 });
+  for (let i = 0; i < 50 && !host.count("loadProgress"); i++) await sleep(20);
+  guest.send({ type: "cancelLoad" });
+  for (let i = 0; i < 600 && host.count("welcome") === welcomes; i++) await sleep(100);
+  result(!host.got.some((m) => m.type === "loadProgress" && m.stage === "cancelled") && host.count("welcome") > welcomes, "a guest cannot stop the host's new world");
   for (let i = 0; i < 12; i++) await get("/match?password=x", { headers: GUEST });
   result((await get("/match?password=correct%20horse", { headers: GUEST })).status === 429, "guessing is stopped after 10 wrong passwords");
   result((await open()).count("welcome") === 1, "which does not lock the host out");

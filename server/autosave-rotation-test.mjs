@@ -61,7 +61,7 @@ function expectedKeep(n) {
   let maxFiles = 0;
   for (let n = 1; n <= 200; n++) {
     disk.add(n);
-    for (const name of autosaveFilesToDelete(n, [...disk].map((k) => `autosave-${k}.json`))) disk.delete(Number(name.match(/\d+/)[0]));
+    for (const name of autosaveFilesToDelete(n, [...disk].map((k) => `autosave-${k}.json.gz`))) disk.delete(Number(name.match(/\d+/)[0]));
     const now = [...disk].sort((a, b) => a - b);
     if (!same(now, expectedKeep(n))) bad.push(n);
     // At most two files besides the multiples of 10.
@@ -72,7 +72,8 @@ function expectedKeep(n) {
   const exBad = Object.entries(ex).filter(([n, want]) => !same(autosavesToKeep(Number(n), Array.from({ length: Number(n) }, (_, i) => i + 1)), want));
   result(exBad.length === 0, `worked examples (48 -> 10 20 30 40 45 48, 50 -> 10..50, 55 -> 10..50 55, 56 -> 10..50 55 56)${exBad.length ? ` wrong: ${exBad.map(([n]) => n)}` : ""}`);
   const junk = ["autosave.json", "autosave-07.json", "autosave-3.json.tmp", "autosave-3.json.bak", "slot1.json", "creative.json", "autosave-x.json", "autosave--3.json", "myautosave-4.json", "notes.txt", "base-1-512-v22.bin.gz", "autosave-3.json"];
-  result(same(autosaveFilesToDelete(10, junk), ["autosave-3.json"]), `only canonical autosave-<n>.json files are ever deleted (${autosaveFilesToDelete(10, junk)})`);
+  result(same(autosaveFilesToDelete(10, [...junk, "autosave-3.json.gz", "autosave-07.json.gz"]), ["autosave-3.json.gz"]), "only canonical autosave-<n>.json.gz files are ever deleted");
+  result(same(autosaveFilesToDelete(1328, [1320, 1325, 1326, 1327].map((k) => `autosave-${k}.json`)), []), "the first new autosave leaves every plain one alone, also the newest");
   result(same(autosaveFilesToDelete(5, ["autosave-9.json", "autosave-12.json"]), []), "autosaves newer than n are never deleted");
   // The cap: only compressed multiples of 10 beyond it go, oldest first; plain files from before never do.
   const gz = Array.from({ length: 50 }, (_, i) => `autosave-${(i + 1) * 10}.json.gz`);

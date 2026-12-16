@@ -1,6 +1,7 @@
 // What a talk can bring about (QUEUE-ENGINE-2026-12-16.md E9): credit for a talk worth having, leads from people who trust
 // you, a change of job asked for in so many words, and talking someone round. Code decides the outcome; conversation.ts
 // asks for a button before anything changes.
+import { townCentersOfClan } from "./clans.js";
 import { VILLAGE } from "@colony/shared/village";
 import { TILE_SIZE } from "@colony/shared/protocol";
 import { GAME_DAY_TICKS } from "./constants.js";
@@ -73,6 +74,8 @@ export function takeJob(c: Colonist, j: JobPlace): string {
   const clan = c.clan ?? 0;
   // The place may have gone since they offered: nobody leaves their post for nothing.
   if (!jobPlacesFor(clan, c.id).some((x) => x.tx === j.tx && x.ty === j.ty)) return "someone else has taken the place";
+  // Leaving a post goes by way of the Town Center; without one they would leave the clan for good.
+  if (!townCentersOfClan(clan).length) return "there is no Town Center to go by";
   if (c.kind !== "villager") { const why = unassignWorker(clan, c.id); if (why) return why; }
   return assignWorkerTo(clan, c.id, j.tx, j.ty);
 }

@@ -9,7 +9,7 @@ import { winterNow } from "./today.js";
 import { GAME_DAY_TICKS } from "./constants.js";
 import { clanById, townCentersOfClan, withClan } from "./clans.js";
 import { foodDaysNow } from "./colonists.js";
-import { packPlaces, prowlPacks, strayedPacks } from "./prowlers.js";
+import { packPlaces, prowlPacks } from "./prowlers.js";
 import { colonists, state } from "./state.js";
 import { addTiding, endTiding, openTidings, type TidingKind } from "./tidings.js";
 import type { Colonist } from "./types.js";
@@ -65,8 +65,8 @@ function wolves(clan: number) {
   const near = (id: string) => where.get(id)?.find((m) => centres.some((tc) => Math.hypot(m.x - tc.x, m.y - tc.y) <= WOLF_NEWS_TILES));
   for (const t of openTidings(clan, "wolves")) {
     const id = t.key.slice("wolves:".length);
-    // Hunted down is an ending; a pack that only wandered off leaves the word neither kept nor broken.
-    if (!where.has(id)) endTiding(clan, t.key, strayedPacks.has(id) ? "The pack has moved on." : "The pack has been hunted down.", strayedPacks.has(id));
+    // Hunted down is an ending; a pack that only wandered off (prowlers.ts despawn) leaves the word neither kept nor broken.
+    if (!where.has(id)) endTiding(clan, t.key, "The pack has been hunted down.");
     else if (!near(id)) endTiding(clan, t.key, "The pack has moved on.", true);
   }
   if (openTidings(clan, "wolves").length) return;

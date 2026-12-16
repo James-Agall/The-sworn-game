@@ -24,7 +24,7 @@ import { groundItemsForSave, resetGroundItems, restoreGroundItems, type GroundIt
 import { minesForSave, resetMines, restoreMines } from "./mines.js";
 import { orchardsForSave, resetAgri, restoreOrchards } from "./agri.js";
 import { topUpCreative } from "./creative.js";
-import { type Stats, existsSync, promises as fsp, mkdirSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { type Stats, promises as fsp, mkdirSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { promisify } from "node:util";
 import { deflateRaw, gunzip, gzip, gzipSync } from "node:zlib";
 import path from "node:path";
@@ -312,7 +312,10 @@ export function savePath(slot: SaveSlot): string {
 // Where a slot's save is now: autosaves from before 2026-12-16 are plain .json files.
 function savedPath(slot: SaveSlot): string {
   const file = savePath(slot);
-  return file.endsWith(".gz") && !existsSync(file) ? file.slice(0, -3) : file;
+  if (!file.endsWith(".gz")) return file;
+  // Both: someone went back to an older version for a while, and it counted on from there. The later one is the game.
+  const plain = file.slice(0, -3), at = (f: string) => statSync(f, { throwIfNoEntry: false })?.mtimeMs ?? -1;
+  return at(plain) > at(file) ? plain : file;
 }
 
 // Compressing and unpacking run off the main thread.
