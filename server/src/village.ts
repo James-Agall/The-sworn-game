@@ -415,12 +415,14 @@ export function noteVillagerDeath(dead: Colonist) {
     const rel = kinWord(c, dead) ?? (c.person!.village!.sweetheart === dead.id ? "sweetheart" : null);
     if (!rel && (friends.has(c.id) || bondOf(c, dead.id) >= VILLAGE.FRIEND_AT)) {
       c.person!.village!.mourningUntil = day + VILLAGE.MOURNING_DAYS;
+      delete c.person!.village!.comfortedBy;
       addOpinion(c, near ? VILLAGE.FRIEND_DEATH_NEAR_OPINION : VILLAGE.FRIEND_DEATH_OPINION, `lost their friend ${dead.person.name}`);
       continue;
     }
     if (!rel) continue;
     const m = c.person!.village!;
     m.mourningUntil = day + VILLAGE.MOURNING_DAYS;
+    delete m.comfortedBy;
     addOpinion(c, near ? VILLAGE.FAMILY_DEATH_NEAR_OPINION : VILLAGE.FAMILY_DEATH_OPINION, near ? `lost their ${rel} ${dead.person.name}, though you fought` : `lost their ${rel} ${dead.person.name} while you were away`);
     chronicle("village", `${c.person!.name} mourns their ${rel}, ${dead.person.name}.`, tileOf(c));
   }
@@ -520,6 +522,30 @@ export function lendHand(p: Player, c: Colonist): string {
   rememberEvent(c, gameDay(), "The hero helped you with your work.");
   return `You work beside them for a while and pick up a thing or two (+${HELP_XP} ${skill} experience). "Many hands, eh?" (opinion ${fmt(applied)})`;
 }
+
+// ---- words that count (talk) ----
+// Kind words in mourning, once per hero and loss: the grief is a day shorter. False: not mourning, or said already.
+export const inMourning = (c: Colonist) => (c.person?.village?.mourningUntil ?? -1) >= gameDay();
+export function comfort(c: Colonist, hero: string): boolean {
+  const m = c.person?.village;
+  if (!m || !inMourning(c) || m.comfortedBy?.includes(hero)) return false;
+  m.comfortedBy = [...(m.comfortedBy ?? []), hero];
+  m.mourningUntil!--;
+  addOpinion(c, COMFORT_OPINION, "you comforted them in their grief");
+  return true;
+}
+// The latest thing the hero did to them that still rankles and has not been apologised for.
+export const grievance = (c: Colonist) =>
+  c.person?.village?.reasons.find((r) => r.d < 0 && !r.sorry && !r.text.startsWith("heard") && !/though you fought/.test(r.text) && (/\byou\b/.test(r.text) || r.text === "an unkind word"));
+// An apology, once per cause: part of what it cost comes back, never all of it.
+export function apologise(c: Colonist): boolean {
+  const r = grievance(c);
+  if (!r) return false;
+  r.sorry = true;
+  addOpinion(c, Math.min(APOLOGY_MAX, Math.ceil(-r.d / 3)), "you said you were sorry");
+  return true;
+}
+const COMFORT_OPINION = 4, APOLOGY_MAX = 5;
 
 // ---- greetings ----
 function greetingFor(c: Colonist): string {

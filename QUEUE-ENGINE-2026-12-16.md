@@ -15,8 +15,8 @@ the live game (ports 5173 / 8080) or the real saves. Nothing deletes an existing
 | E5 | Pathfinding: plan long trips by region, count road speed, no 60,000-tile limit on reachable goals | Long route found on a 1024 map within a small time budget; units prefer roads | done (1024 map: 148 of 150 far routes found, was 11; medium trips 0.4 ms, was 4.7). Wider suites to be run after the E4 baseline |
 | E6 | Remaining tick spikes (worst 163 ms on `slot1`): spread bursts, then worker threads if still needed | No tick over 50 ms in 8,000 on a copy of `slot1` | done (8,000 ticks each on copies of `slot1`, `autosave-60` with 61 people and `creative` with 85: nothing over 50 ms but the first tick after a load, 168 ms, behind the loading screen) |
 | E7 | Saving pauses the game 17-47 ms | Under 10 ms blocked per save on a copy of `slot1` | done (7-9 ms on copies of `slot1` and `autosave-60`, was 16-28 the same way) |
-| E8 | Talk plan step 5 (understanding) | As in `PLAN-TALK-2026-12-15.md` | to do |
-| E9 | Talk plan step 6 (effects) | same | to do |
+| E8 | Talk plan step 5 (understanding) | As in `PLAN-TALK-2026-12-15.md` | done (40 fresh lines: 88 % read right, 18 % with the patterns alone; about 1 s longer, only on lines the patterns do not know; `server/talk-meaning-eval.mts`) |
+| E9 | Talk plan step 6 (effects) | same | comfort and apology done with E8; the rest to do |
 | E10 | Talk plan step 7 (more kinds of news) | same | to do |
 | E11 | Snapshots: build and send only changed and nearby units | Snapshot share of a 1,000-soldier tick at least halved (6.4 ms now) | to do |
 | E12 | Battle drawing: cheaper distant soldiers, fewer animation updates | 600 soldiers: slowest 1 in 20 frames under 10 ms (about 16 now) | to do |

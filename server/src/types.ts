@@ -166,7 +166,8 @@ export interface Person {
 export interface VillagerMemory {
   trait: VillagerTrait;
   opinion: number;
-  reasons: { d: number; text: string; day: number }[];
+  // sorry: the hero has apologised for this one.
+  reasons: { d: number; text: string; day: number; sorry?: boolean }[];
   // Dawns in a row at or below VILLAGE.LEAVE_AT.
   lowDays?: number;
   giftDay?: number;
@@ -179,6 +180,8 @@ export interface VillagerMemory {
   helpDay?: number;
   askedDay?: number;
   mourningUntil?: number;
+  // Heroes (profile keys) who have comforted them in this mourning.
+  comfortedBy?: string[];
   // A thank-you greeting is due (after a rescue / a finished request).
   thanks?: boolean;
   // Relationships: [colonist id, bond -100..100] (friends at VILLAGE.FRIEND_AT+, rivals at RIVAL_AT-), at most

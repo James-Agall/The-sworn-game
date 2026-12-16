@@ -1,5 +1,8 @@
 import {partyActors,partyActor,partyTalk,partyFacts,partyHistoryFacts,openPartyTalk} from './partyLife.js';
-import { awaitingWord, converse, endThread, peopleNames, understand, type Reply } from "./conversation.js";
+import { awaitingWord, converse, endThread, peopleNames, unclear, understand, type Reply } from "./conversation.js";
+import { heroFact } from "./openAnswers.js";
+import type { Meaning } from "./llm/meaning.js";
+import { readMeaning } from "./llm/meaning.js";
 import { speak as speakLine } from "./llm/speak.js";
 import { revoice } from "./llm/revoice.js";
 import {holdConversation,releaseConversation,touchConversation,conversationActive} from './conversationHold.js';
@@ -639,12 +642,25 @@ function renderTalk(p: Player, t: Talk, nodeId: string, prefix = "") {
 // SWORN_LLM_SPEAK=0 goes back to the earlier way: the written line re-voiced, free chat streamed (llm/converse.ts).
 const speakOff = () => process.env.SWORN_LLM_SPEAK === "0";
 const ownVillager = (p: Player, c: Colonist | undefined): c is Colonist => !!c?.person?.village && (c.clan ?? 0) === (p.clan ?? 0);
+function needsMeaning(c: Colonist, p: Player, said: string) {
+  if (llm.getMode() !== "talk" || speakOff() || awaitingWord(c, p) || heroFact(said)) return false;
+  return unclear(said, understand(said, { names: peopleNames(c) }));
+}
 // `decided`: a reply code has already settled (a favour, a flirt, an insult); the model only says it their way.
-function speak(p: Player, t: Talk, c: Colonist, said: string, decided?: Reply) {
-  const r = decided ?? converse(c, p, said);
+function speak(p: Player, t: Talk, c: Colonist, said: string, decided?: Reply, meant?: Meaning | null, spentMs = 0) {
+  // A line the patterns do not know goes to the model first, to be read as one of a few meanings (llm/meaning.ts).
+  if (!decided && meant === undefined && needsMeaning(c, p, said)) {
+    const speaker = c.id, revision = t.llmRevision = (t.llmRevision ?? 0) + 1, before = t.chat?.history.at(-1), start = performance.now();
+    t.typedPending = true;
+    void readMeaning(said, before?.speaker === "npc" ? before.text : "").catch(() => null).then((m) => {
+      if (talkReplyLive(p, t, revision) && t.colonistId === speaker) withClan(clanOf(p), () => speak(p, t, c, said, undefined, m, performance.now() - start));
+    }).catch(() => typedTalkFailed(p));
+    return;
+  }
+  const r = decided ?? converse(c, p, said, meant);
   if (!decided) kindTalk(p, c);
   sendJournal(p);
-  const more: ChoiceRt[] = (llm.getMode() === "talk" && !speakOff() && !awaitingWord(c, p) ? [] : r.suggest).map((x) => ({ label: `"${x}"`, action: "village", arg: `say:${x}` }));
+  const more: ChoiceRt[] = (llm.getMode() === "talk" && !speakOff() && !awaitingWord(c, p) && !r.ask ? [] : r.suggest).map((x) => ({ label: `"${x}"`, action: "village", arg: `say:${x}` }));
   // What the villager made up about themselves or a neighbour is kept only once the player has seen it (llm/speak.ts).
   const show = (line: string, keep: string[] = [], remarks: string[] = []) => {
     remember(c, p, r.move, line, said);
@@ -658,7 +674,7 @@ function speak(p: Player, t: Talk, c: Colonist, said: string, decided?: Reply) {
   if (llm.getMode() !== "talk") return show(r.line);
   const speaker = c.id, revision = t.llmRevision = (t.llmRevision ?? 0) + 1;
   t.typedPending = true;
-  void (speakOff() ? revoice(c, said, r.line, r.move, llm, !!r.loreId).then((line) => ({ line, keep: [] as string[], remarks: [] as string[] })) : speakLine(c, p, said, r, llm)).then(({ line, keep, remarks }) => {
+  void (speakOff() ? revoice(c, said, r.line, r.move, llm, !!r.loreId).then((line) => ({ line, keep: [] as string[], remarks: [] as string[] })) : speakLine(c, p, said, r, llm, spentMs)).then(({ line, keep, remarks }) => {
     if (talkReplyLive(p, t, revision) && t.colonistId === speaker) withClan(clanOf(p), () => show(line, keep, remarks));
   }).catch(() => { if (talkReplyLive(p, t, revision) && t.colonistId === speaker) withClan(clanOf(p), () => show(r.line)); else typedTalkFailed(p); });
 }

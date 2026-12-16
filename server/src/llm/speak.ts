@@ -335,12 +335,13 @@ export function withoutFault(out: string, i: SpeakInput): string | null {
   return null;
 }
 export interface Spoken { keep?: string[]; remarks?: string[]; line: string; asked: boolean; model?: string; fault?: string; ms?: number }
+// `spentMs`: what reading the hero's line already took of the turn's time.
 // The villager's reply: spoken by the model when it is on and the reply passes, else the written line.
-export async function speak(c: Colonist, p: Player, heroSaid: string, r: Reply, client: LlmClient = llm): Promise<Spoken> {
+export async function speak(c: Colonist, p: Player, heroSaid: string, r: Reply, client: LlmClient = llm, spentMs = 0): Promise<Spoken> {
   if (client.getMode() === "off") return { line: r.line, asked: false };
-  const i = speakInput(c, p, heroSaid, r), text = revoiceAsText(client.model), start = performance.now();
+  const i = speakInput(c, p, heroSaid, r), text = revoiceAsText(client.model), start = performance.now(), total = SPEAK_OPTIONS.timeoutMs - spentMs;
   const said = (s: string) => (text ? s : JSON.stringify({ line: s }));
-  const ask = async (extra: { role: "assistant" | "user"; content: string }[], timeoutMs = SPEAK_OPTIONS.timeoutMs) => {
+  const ask = async (extra: { role: "assistant" | "user"; content: string }[], timeoutMs = total) => {
     const raw = await client.chat([
       { role: "system", content: SPEAK_PROMPT + (text ? AS_TEXT : AS_JSON) },
       ...SPEAK_EXAMPLES.flatMap((x) => [{ role: "user" as const, content: x.ask }, { role: "assistant" as const, content: said(x.reply) }]),
@@ -356,7 +357,7 @@ export async function speak(c: Colonist, p: Player, heroSaid: string, r: Reply, 
   salvage();
   // Else one more try, told what to change, in what is left of the turn's time.
   for (let n = 0; n < 1; n++) {
-    const left = SPEAK_OPTIONS.timeoutMs - (performance.now() - start);
+    const left = total - (performance.now() - start);
     const fix = fault && (RETRY[fault] ?? (!i.substance ? (RETRY_FREE.has(fault) ? INVENTED : undefined) : retryLine(fault, i.substance)));
     if (!line || !fix || left <= 2000 || client.getMode() === "off") break;
     const again = await ask([{ role: "assistant", content: said(line) }, { role: "user", content: fix }], Math.round(left));

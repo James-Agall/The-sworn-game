@@ -4,7 +4,8 @@
 import { LORE, type LoreEntry } from "@colony/shared/lore";
 import type { Colonist, Player } from "./types.js";
 import { colonists } from "./state.js";
-import { villagerView, addOpinion } from "./village.js";
+import { villagerView, addOpinion, apologise, comfort, grievance, inMourning } from "./village.js";
+import type { Meaning } from "./llm/meaning.js";
 import { addTalkFacts, memoryOf } from "./llm/facts.js";
 import { sameTopic } from "./llm/speak.js";
 import { personaOf } from "./llm/persona.js";
@@ -13,8 +14,9 @@ import { campLoreFor, markTold, newsFor, openPromise, promiseOn, tellingLine, ti
 
 export type MoveKind =
   | "greet" | "mind" | "news" | "more" | "where" | "why" | "family" | "friends" | "rivals" | "person" | "job" | "taste"
-  | "memory" | "lore" | "react" | "promiseAsk" | "promise" | "noPromise" | "opinion" | "self" | "meta" | "stance" | "other";
-export interface Reply { move: MoveKind; line: string; suggest: string[]; loreId?: string; tidingId?: number }
+  | "memory" | "lore" | "react" | "promiseAsk" | "promise" | "noPromise" | "opinion" | "self" | "meta" | "stance" | "other" | "offer" | "comfort" | "apologise" | "thanks" | "unsure";
+// ask: the suggested replies are buttons the player needs now, also when typing leads.
+export interface Reply { move: MoveKind; line: string; suggest: string[]; loreId?: string; tidingId?: number; ask?: boolean }
 interface Thread { tidingId?: number; person?: string; loreId?: string; told?: string; awaitingWord?: boolean; mourned?: boolean; turns: number; last?: MoveKind; asked?: MoveKind[]; loreTold?: string[]; remarked?: string[]; offered?: boolean }
 
 const threads = new Map<string, Thread>();
@@ -31,6 +33,12 @@ const GREETING = /^(?:hi|hiya|hello|hey|hail|greetings|howdy|good (?:morning|day
 const KIN_WORDS = /\b(?:family|kin|kids?|child(?:ren)?|husband|wife|sons?|daughters?|mother|father|parents?|brothers?|sisters?|siblings?|married)\b/;
 const TRADES = "farmer|farmhand|smith|blacksmith|baker|artisan|lumberjack|woodcutter|builder|hunter|forager|miner|potter|craftsman|crafter|carpenter|mason|weaver";
 const ABOUT = /\bwho is\b|\bwho's\b|\bthink of\b|\btell me about (?!your)|\bwhat about (?!your)|\bdo you know\b|\bwhat'?s \w+ like\b|\bhow(?:'s| is) \w+\??$/;
+// Words that do something, so they must be plain: the hero's own regret, or sympathy with a loss.
+const COMFORT = /\bsorry for your loss\b|\bcondolences\b|\bsorry (?:about|to hear (?:about|of)|for) (?:your|the (?:death|loss)|what happened to (?:your|him|her|them))\b|\b(?:he|she|they) (?:is|are|rests?) (?:at peace|in a better place|with the saints)\b/;
+const APOLOGY = /^(?:(?:look|listen|please|well|oh|ah|hey|and|truly)[,\s]+)?(?:i(?:'m| am) (?:so |very |truly |really |deeply )?sorry(?![^.!]*\b(?:but|to (?:bother|trouble|interrupt)|for your|to hear|(?:you|he|she|they)(?:'re| are|'s| is) )\b)(?:[.!,]|$| for (?:what|how|my|being|the)\b| that i\b| i (?:was|did|said|spoke)\b| about (?:what i|how i|before|earlier|yesterday|that)\b)|(?:please )?forgive me[.!]*$|i apologi[sz]e\b|my apologies[.!]*$|i was wrong\b|i (?:should not|shouldn't|never should) have\b)/;
+const THANKS = /^(?:(?:oh|well|ah)[,\s]+)?(?:thank(?:s| you| ye)|many thanks|my thanks|much obliged)\b/;
+const OFFER = /\blet me (?:help|lend)\b|\b(?:can|could|may) i help\b|\bhow can i help\b|\bwhat can i do (?:for|to help)\b|\banything i can do\b|\b(?:need|want) (?:a hand|any help|some help)\b/;
+export const SORRY_LOSS = "I am sorry for your loss.", SORRY_DEED = "I am sorry for what I did.";
 // What a typed line asks for. With `names` (the people the speaker knows, peopleNames()), a question is about a person
 // only when it names one or says her / him: "what do you think of the lord?" is left to free chat.
 export function understand(text: string, thread: { awaitingWord?: boolean; names?: string[] }): MoveKind {
@@ -39,7 +47,12 @@ export function understand(text: string, thread: { awaitingWord?: boolean; names
     if (/\b(my word|i promise|i swear|yes|yeah|aye|i will|of course|on my honou?r)\b/.test(full) && !/\b(not|can'?t|cannot|won'?t|no|nay)\b/.test(full)) return "promise";
     if (/\b(no|not|nay|never|can'?t|cannot|won'?t)\b/.test(full)) return "noPromise";
   }
+  if (COMFORT.test(full)) return "comfort";
+  if (APOLOGY.test(full)) return "apologise";
+  if (THANKS.test(full) && !full.includes("?")) return "thanks";
   if (PROMISE.test(full)) return "promiseAsk";
+  if (OFFER.test(full)) return "offer";
+  if (/^(?:and )?how do you do\b/.test(full)) return "mind";
   // "Hello Edda, how are you?" asks how they are; "Greetings, friend" and "Good morning, Edda." only greet.
   const names = (thread.names ?? []).map((n) => n.toLowerCase());
   let s = full;
@@ -77,6 +90,11 @@ export function understand(text: string, thread: { awaitingWord?: boolean; names
   if (/^(?:what|who) (?:is|are|was|were) (?!you\b|your\b|that\b|this\b|it\b|there\b)|^(?:tell me|what do you know) about (?!you\b|your\b)|^explain\b/.test(s)) return "lore";
   return "other";
 }
+// Worth asking the model about: nothing found, or only a word in passing ("That means a lot to me, friend.") in a line
+// that asks nothing.
+const PASSING = new Set<MoveKind>(["job", "friends", "rivals", "news", "family", "taste", "mind"]);
+export const unclear = (said: string, move: MoveKind) => move === "other" || move === "react"
+  || (PASSING.has(move) && !said.includes("?") && !/^(?:and |so |now |well,? |please,? )*(?:tell|say|speak|talk|any|what|who|where|when|why|how|do|does|did|is|are|can|could|would|will|have|has|got)\b/i.test(said.trim()));
 // The people a villager could be asked about: everyone of their clan.
 export const peopleNames = (c: Colonist) => [...colonists.values()].filter((o) => o.person && o !== c && (o.clan ?? 0) === (c.clan ?? 0)).map((o) => o.person!.name);
 
@@ -130,6 +148,7 @@ function loreFor(c: Colonist, ids: string[], question = "", told?: string): Lore
 function suggestions(c: Colonist, p: Player, th: Thread, move: MoveKind): string[] {
   const t = th.tidingId ? tidingById(th.tidingId) : undefined;
   if (th.awaitingWord) return ["You have my word.", "I can't promise that."];
+  if (move === "mind" && th.mourned && inMourning(c) && !c.person?.village?.comfortedBy?.includes(p.profileKey)) return [SORRY_LOSS];
   const out: string[] = [];
   if (t && !t.ended && ["mind", "news", "more", "where", "why", "greet"].includes(move)) {
     if (move !== "where" && t.kind !== "death") out.push("Where is that?");
@@ -145,7 +164,8 @@ function suggestions(c: Colonist, p: Player, th: Thread, move: MoveKind): string
 }
 
 // One exchange. `known` lets tests and the game share it: it only reads and updates the world's talk records.
-export function converse(c: Colonist, p: Player, said: string): Reply {
+// `meant`: what the model took a line for that the patterns do not know (llm/meaning.ts).
+export function converse(c: Colonist, p: Player, said: string, meant?: Meaning | null): Reply {
   const key = threadKey(c, p);
   const th: Thread = threads.get(key) ?? { turns: 0 };
   threads.set(key, th);
@@ -154,6 +174,12 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
   let move = understand(said, { awaitingWord: th.awaitingWord, names: peopleNames(c) });
   // "Ok." / "Alright." after talk about themselves only takes it in: it does not ask for the news or the lore.
   if (move === "more" && /^(?:ok(?:ay)?|alright|all right|right|i see|fair enough|hm+)[.!]*$/i.test(said.trim()) && th.last && !["greet", "mind", "news", "more", "where", "why", "lore"].includes(th.last)) move = "other";
+  const guessed = !!meant && unclear(said, move);
+  if (guessed) {
+    if (meant === "promise") { if (tidingById(th.tidingId ?? 0)?.kind === "camp") move = "promiseAsk"; }
+    else if (meant === "comfort" || meant === "apologise" || meant === "threat") move = "unsure";
+    else if (meant !== "chat" && meant !== "bye") move = meant;
+  }
   th.awaitingWord = false;
   th.turns++;
   const last = th.last, told = (th.loreTold ??= []);
@@ -185,6 +211,30 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
     if (t && !t.ended && t.kind === "camp" && !t.promise) { th.awaitingWord = true; return done("You mean it? Then do I have your word?"); }
     return done("It is good of you to say so.");
   }
+  if (move === "unsure") {
+    // Only a guess: they ask, and the button says it plainly.
+    if (meant === "comfort" && inMourning(c) && !c.person?.village?.comfortedBy?.includes(hero)) return { ...done("Do you mean the one I lost?"), suggest: [SORRY_LOSS], ask: true };
+    if (meant === "apologise" && grievance(c)) return { ...done("Are you telling me you are sorry?"), suggest: [SORRY_DEED], ask: true };
+    if (meant === "threat") return done("Is that a threat?");
+    return done(opinion <= COLD ? "Hm." : "It is good of you to say so.");
+  }
+  if (move === "comfort") {
+    const mourning = inMourning(c);
+    if (comfort(c, hero)) return done("Thank you. It helps to hear it said.");
+    return done(mourning ? "You told me so before, and I was glad of it." : "It is kind of you, but I am not grieving.");
+  }
+  if (move === "apologise") {
+    const g = grievance(c);
+    if (g) { apologise(c); return done(opinion <= COLD ? `You mean this: ${recall(g.text)}. Words come easily, but I heard you.` : `You mean this: ${recall(g.text)}. Then let us put it behind us.`); }
+    return done(c.person?.village?.reasons.some((r) => r.sorry) ? "You have said so. Let me see it in what you do." : "There is nothing to forgive.");
+  }
+  if (move === "thanks") return done(opinion <= COLD ? "Hm." : "You are welcome.");
+  if (move === "offer") {
+    if (v?.request) return done(`There is something. ${v.request.replace(/^(Asking|Your errand): /, "I could use a hand: ")}.`);
+    const t = tidingsKnownBy(c).find((x) => x.kind === "camp" && !x.ended && !x.promise);
+    if (t && opinion > COLD) { th.tidingId = t.id; markTold(t, hero); return { ...done(`There is one thing. ${t.what} I would sleep better with it gone.`), suggest: ["I'll deal with it."], ask: true }; }
+    return done(opinion <= COLD ? "I want nothing from you." : "It is good of you to ask. I have all I need today.");
+  }
   if (move === "greet") {
     const owed = openPromise(hero, c.id);
     if (owed) { th.tidingId = owed.id; return done(`You gave me your word about this: ${owed.what} I have not forgotten.`); }
@@ -201,7 +251,7 @@ export function converse(c: Colonist, p: Player, said: string): Reply {
   }
   if (move === "mind") {
     // Grief comes before the village's news, once.
-    if (v?.mourning && !th.mourned) { th.mourned = true; return done("I am still mourning. Some days are easier than others."); }
+    if (v?.mourning && !th.mourned) { th.mourned = true; const r = done("I am still mourning. Some days are easier than others."); return r.suggest[0] === SORRY_LOSS ? { ...r, ask: true } : r; }
     const known = tidingsKnownBy(c), t = known.find((x) => !x.told.includes(hero)) ?? known[0];
     if (t) return done(th.tidingId === t.id ? "It is that same business that troubles me." : tell(t));
     if (v?.request) return done(`There is something. ${v.request.replace(/^(Asking|Your errand): /, "I could use a hand: ")}.`);
