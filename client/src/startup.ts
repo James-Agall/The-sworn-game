@@ -3,6 +3,7 @@ import type {ClientMessage, Difficulty, HeroAppearance, MatchInfo, SaveInfo, Sav
 export interface StartupPrefs {
  entry:'new'|'continue'|'join';
  connectionServerUrl?:string;
+ matchPassword?:string;
  joinClan:string;
  preferredDifficulty:Difficulty;
  preferredWorldSize:number|undefined;

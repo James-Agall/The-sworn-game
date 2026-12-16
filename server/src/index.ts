@@ -84,6 +84,7 @@ import {
   handleRegimentOrder, handleRegimentSettings, orderGroupsForSnapshot,
 } from "./orders.js";
 import { stepSimulation } from "./sim.js";
+import { HOST_ONLY_MESSAGES, LISTEN_HOST, accessNote, isHostRequest } from "./access.js";
 import { calendarSnapshot } from "./calendar.js";
 import { winterSnapshot } from "./winter.js";
 import { foodSnapshot } from "./colonists.js";
@@ -114,8 +115,9 @@ loadSettlementTemplates();
 loadSiteTemplates();
 loadPoiTemplates();
 await generateWorld();
-httpServer.listen(PORT,process.env.COLONY_HOST??'0.0.0.0');
+httpServer.listen(PORT,LISTEN_HOST);
 console.log(`colony2d server listening on ws://localhost:${PORT}`);
+console.log(`[access] ${accessNote()}`);
 process.on("SIGINT", () => saveOnShutdown("SIGINT"));
 process.on("SIGTERM", () => saveOnShutdown("SIGTERM"));
 
@@ -169,6 +171,7 @@ function acceptConnection(socket: WebSocket, req: IncomingMessage) {
     dead: false,
     clan: 0,
     profileKey,
+    isHost: isHostRequest(req),
     profileSentVersion: -1,
     heroesSentVersion: -1,
     view: null,
@@ -253,6 +256,10 @@ function clearCreativeTargets(player: Player, ids: unknown) {
 const TILE_ACTIONS = new Set(["mineAssault", "trainUnit", "callVillagers", "callFestival", "upgradeBuilding", "repairBuilding", "setGateLock", "queueSiege", "queueForge", "setForgeAuto", "recruitHero", "learnSpell", "wagonCommand"]);
 
 function handleMessage(player: Player, message: ClientMessage) {
+  if (!player.isHost && HOST_ONLY_MESSAGES.has(message.type)) {
+    sendTo(player, { type: "event", category: "build", text: "Only the host of this match can do that." });
+    return;
+  }
   if(message.type==='dialogueClose'){closeTalk(player);return;}
   if(message.type==='partyCommand'){handlePartyCommand(player,message.id,message.command);return;}
   const socket = player.socket;

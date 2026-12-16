@@ -255,7 +255,7 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
     if(gameStarted)return;
     menuPrefs.entry=entry;menuPrefs.pendingLoadSlot=loadSlot;menuPrefs.enforceGameMode=entry==='new';
     menuPrefs.pendingCreatorAppearance=entry==='new'?{...DEFAULT_HERO_APPEARANCE}:null;
-    if(entry!=='join')menuPrefs.connectionServerUrl=deps.serverUrl;
+    if(entry!=='join'){menuPrefs.connectionServerUrl=deps.serverUrl;menuPrefs.matchPassword=undefined;}
     sound.unlock();menu.hidden=true;gameStarted=true;
     settingsModalScroll.appendChild(settingsPanel);settingsPanel.hidden=false;
     difficultySeg.classList.add('readonly');difficultySeg.setAttribute('aria-disabled','true');
@@ -283,6 +283,7 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
   }).catch(()=>{continueNote.textContent='Saved games are unavailable. Check that this host is running.';});
 
   const address=document.getElementById('menu-match-address') as HTMLInputElement,clanSelect=document.getElementById('menu-clan-select') as HTMLSelectElement;
+  const password=document.getElementById('menu-match-password') as HTMLInputElement;let checkedPassword='';
   const joinGo=document.getElementById('menu-join-go') as HTMLButtonElement,status=document.getElementById('menu-match-status')!;
   let checkedAddress='',requestId=0;
   try{address.value=localStorage.getItem('sworn.matchAddress')??deps.serverUrl;}catch{address.value=deps.serverUrl;}
@@ -296,9 +297,12 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
     const request=++requestId;checkedAddress='';clanSelect.replaceChildren();clanSelect.disabled=true;updateClan();status.textContent='Finding match…';
     try{
       const url=matchAddress(address.value);if(location.protocol==='https:'&&url.startsWith('ws:'))throw Error('Use a secure wss:// address from this page.');
-      const res=await fetch(matchHttpUrl(url,'/match'),{signal:AbortSignal.timeout(5000),cache:'no-store'});if(!res.ok)throw Error('Match not found.');
+      const given=password.value;
+      const res=await fetch(matchHttpUrl(url,'/match')+(given?`?password=${encodeURIComponent(given)}`:''),{signal:AbortSignal.timeout(5000),cache:'no-store'});
+      if(res.status===401||res.status===403||res.status===429){if(request!==requestId)return;const refused=await res.json().catch(()=>null) as {error?:string}|null;status.textContent=refused?.error??'This host refused the connection.';updateClan();return;}
+      if(!res.ok)throw Error('Match not found.');
       const info:unknown=await res.json();if(!isMatchInfo(info))throw Error('This host did not return a valid match.');
-      if(request!==requestId)return;checkedAddress=url;address.value=url;
+      if(request!==requestId)return;checkedAddress=url;checkedPassword=given;address.value=url;
       for(const clan of info.clans){const option=document.createElement('option');option.value=String(clan.id);option.textContent=`${clan.name} · ${clan.players} ${clan.players===1?'player':'players'}`;clanSelect.appendChild(option);}
       if(clanFromPage&&info.clans.some(c=>String(c.id)===clanFromPage))clanSelect.value=clanFromPage;
       clanSelect.disabled=false;status.textContent=`${info.creative?'Creative':'Adventure'} · ${info.worldSize.width} × ${info.worldSize.height} · ${info.players} ${info.players===1?'player':'players'} online`;
@@ -308,13 +312,13 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
   document.getElementById('menu-join')!.addEventListener('click',()=>{showPanel(joinPanel);void findMatch();});
   document.getElementById('menu-join-back')!.addEventListener('click',()=>{requestId++;showPanel(mainPanel);});
   document.getElementById('menu-match-refresh')!.addEventListener('click',()=>void findMatch());
-  address.addEventListener('input',()=>{requestId++;checkedAddress='';clanSelect.replaceChildren();clanSelect.disabled=true;status.textContent='Find this match to choose a clan.';updateClan();});
-  address.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void findMatch();}});
+  for(const field of [address,password])field.addEventListener('input',()=>{requestId++;checkedAddress='';clanSelect.replaceChildren();clanSelect.disabled=true;status.textContent='Find this match to choose a clan.';updateClan();});
+  for(const field of [address,password])field.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void findMatch();}});
   document.getElementById('set-clan')!.addEventListener('click',e=>{const btn=(e.target as HTMLElement).closest<HTMLButtonElement>('button[data-clan]');if(btn?.dataset.clan==='join'||btn?.dataset.clan==='new'){preferredClan=btn.dataset.clan;updateClan();}});
   clanSelect.addEventListener('change',updateClan);
   joinGo.addEventListener('click',()=>{
     if(joinGo.disabled||!checkedAddress)return;
-    menuPrefs.connectionServerUrl=checkedAddress;menuPrefs.joinClan=preferredClan==='new'?'new':clanSelect.value;
+    menuPrefs.connectionServerUrl=checkedAddress;menuPrefs.matchPassword=checkedPassword||undefined;menuPrefs.joinClan=preferredClan==='new'?'new':clanSelect.value;
     try{localStorage.setItem('sworn.matchAddress',checkedAddress);}catch{}startGame('join');
   });updateClan();
   document.getElementById("menu-settings")!.addEventListener("click", () => {

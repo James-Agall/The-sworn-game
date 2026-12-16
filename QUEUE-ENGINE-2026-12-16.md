@@ -9,7 +9,7 @@ the live game (ports 5173 / 8080) or the real saves. Nothing deletes an existing
 | # | Item | Done when | Status |
 |---|---|---|---|
 | E1 | Autosaves: compress them and cap how many old ones are kept | New autosaves are compressed, at most 40 older ones stay, old-format files load and are never removed by the cap | done |
-| E2 | Server access: this PC only by default, other websites refused, password and host-only world controls for guests | A test shows each refused and the normal game still connects | to do |
+| E2 | Server access: this PC only by default, other websites refused, password and host-only world controls for guests | A test shows each refused and the normal game still connects | done |
 | E3 | Reconnect: "connection lost" screen, retries, back as the same hero in the same place | Killing the connection in a real browser recovers; a restarted server sends you to the menu, not into a new world | to do |
 | E4 | Tests: list which suites fail and why, fix or retire them, quick set on every push | Full run green or each failure explained here; quick set runs on GitHub | to do |
 | E5 | Pathfinding: plan long trips by region, count road speed, no 60,000-tile limit on reachable goals | Long route found on a 1024 map within a small time budget; units prefer roads | to do |
@@ -35,3 +35,5 @@ AI model: stays `qwen3:4b` with the written replies as fallback; nothing to do.
 
 - E1: the game before this change cannot read the new `autosave-<n>.json.gz` files. To go back, unpack the newest one
   first (`gzip -d`). The old uncompressed autosaves (133 files, 454 MB on 2026-12-16) stay until James says otherwise.
+- E2: `live.ps1` sets no `COLONY_HOST`, so the live server will answer this computer only. `serve-dist.mjs` in
+  `colony2d-live` still listens on the whole network (it only serves the client files): change `0.0.0.0` to `127.0.0.1`.

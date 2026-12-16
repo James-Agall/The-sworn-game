@@ -3775,6 +3775,7 @@ async function main() {
   const DELTA_SNAPSHOTS = new URLSearchParams(location.search).get("delta") !== "0";
   if (DELTA_SNAPSHOTS) wsParams.set("delta", "1");
   const deltaState = newDeltaClientState();
+  if (menuPrefs.matchPassword) wsParams.set("password", menuPrefs.matchPassword);
   const connectionUrl=new URL(menuPrefs.connectionServerUrl??SERVER_URL);
   for(const [key,value] of wsParams)connectionUrl.searchParams.set(key,value);
   const socket = new WebSocket(connectionUrl.toString());
