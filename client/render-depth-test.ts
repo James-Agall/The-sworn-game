@@ -1,15 +1,17 @@
 import {ChunkInbox} from './src/chunkInbox.js';
 import assert from 'node:assert/strict';
 import {Container,Sprite,Texture,TextureSource} from 'pixi.js';
-import {SceneryIndex,staticDepth,groundDepth,orderUnit,bucketKeys,spriteRect} from './src/sceneDepth.js';
+import {SceneryIndex,staticDepth,groundDepth,orderUnit,createDepthOrder,REORDER_MS,bucketKeys,spriteRect} from './src/sceneDepth.js';
 const layer=new Container(),decor=new Container(),index=new SceneryIndex();layer.sortableChildren=true;
+// As a frame does: put in order what changed places, then Pixi sorts.
+const order=createDepthOrder(layer);let at=0;const settle=()=>{order(at+=REORDER_MS);layer.sortChildren();};
 const texture=new Texture({source:new TextureSource({width:64,height:96})});
 const tree=new Sprite(texture);tree.anchor.set(.5,1);tree.position.set(160,192);tree.zIndex=staticDepth(5*512+5,512);
 index.track('tree',tree,layer,true);index.updateVisible({left:0,top:0,right:400,bottom:400});assert.equal(tree.parent,layer);
 const hero=new Sprite(texture);hero.width=20;hero.height=28;hero.anchor.set(.5,1);hero.position.set(160,160);const e={sprite:hero,hpBar:new Container(),groundX:160,groundY:160} as any;
-orderUnit(e,layer,512);layer.sortChildren();assert(layer.getChildIndex(hero)<layer.getChildIndex(tree),'behind: tree draws after character');assert.equal(index.occluders(hero,hero.zIndex)[0],tree);
-e.groundY=220;hero.y=220;orderUnit(e,layer,512);layer.sortChildren();assert(layer.getChildIndex(hero)>layer.getChildIndex(tree),'front: character draws after tree');assert.equal(index.occluders(hero,hero.zIndex).length,0);
-e.groundY=220;e.ip={ox:0,oy:-70};hero.y=150;orderUnit(e,layer,512);assert(hero.zIndex<tree.zIndex,'interpolated feet cross the depth plane smoothly');
+orderUnit(e,layer,512);settle();assert(layer.getChildIndex(hero)<layer.getChildIndex(tree),'behind: tree draws after character');assert.equal(index.occluders(hero,hero.zIndex)[0],tree);
+e.groundY=220;hero.y=220;orderUnit(e,layer,512);settle();assert(layer.getChildIndex(hero)>layer.getChildIndex(tree),'front: character draws after tree');assert.equal(index.occluders(hero,hero.zIndex).length,0);
+e.groundY=220;e.ip={ox:0,oy:-70};hero.y=150;orderUnit(e,layer,512);settle();assert(hero.zIndex<tree.zIndex,'interpolated feet cross the depth plane smoothly');
 assert(groundDepth(1000,200,512)<groundDepth(0,201,512),'X cannot reverse vertical depth');
 index.updateVisible({left:3000,top:3000,right:3300,bottom:3300});assert.notEqual(tree.parent,layer,'offscreen scenery leaves the sortable scene');assert.equal(index.visibleCount,0);
 index.updateVisible({left:0,top:0,right:400,bottom:400});assert.equal(tree.parent,layer);assert.equal(index.visibleCount,1);

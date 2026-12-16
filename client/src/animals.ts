@@ -5,6 +5,7 @@
 // Gap closure G6: a ridden horse (LF_RIDDEN) is drawn at its rider (stand-in for mounted-hero art, SPRITES.md); the
 // panel adds Sell (price) / Ride per animal and "Call them in" / "Let them out".
 import { loadTexture } from "./atlas";
+import { setDepth } from "./sceneDepth";
 import { Assets, Container, Sprite, Texture } from "pixi.js";
 import {
   HF_FEED_LOW, HF_PRODUCTS, HF_WATER_LOW, HOUSE_STRIDE, LF_NEUTRAL, LF_LED, LF_BABY, LF_HUNGRY, LF_MALE, LF_MOVING, LF_RIDDEN, LF_SICK, LF_THIRSTY,
@@ -117,7 +118,7 @@ export function createLivestock(deps: LivestockDeps) {
       e.lastX = x;
       e.lastY = y;
       const z = deps.zOf(x, y) - (ridden ? 1 : 0);
-      if (e.body.zIndex !== z) e.body.zIndex = z;
+      setDepth(e.body, z);
       const iconUrlNow = iconFor(flags);
       const it = iconUrlNow ? tex.get(iconUrlNow) : undefined;
       if (it) {
@@ -129,7 +130,7 @@ export function createLivestock(deps: LivestockDeps) {
         e.icon.texture = it;
         e.icon.scale.set(NEED_ICON_PX / it.width);
         e.icon.position.set(x, y + ts * 0.2 - size * 0.9);
-        e.icon.zIndex = z + 0.01;
+        setDepth(e.icon, z + 0.01);
       } else if (e.icon) {
         e.icon.destroy();
         e.icon = null;
@@ -164,7 +165,7 @@ export function createLivestock(deps: LivestockDeps) {
       const px = ((index % W) + 0.5) * ts;
       const py = Math.floor(index / W) * ts - 2 - Math.abs(Math.sin(now / 400)) * 2;
       s.position.set(px, py);
-      s.zIndex = deps.zOf(px, py + ts) + 0.5;
+      setDepth(s, deps.zOf(px, py + ts) + 0.5);
     }
     for (const [index, s] of houseIcons) {
       if (seenH.has(index)) continue;

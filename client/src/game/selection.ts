@@ -53,7 +53,7 @@ export function createSelection(game: SelectionContext) {
   // Armour tier tint (T1 leather brown, T2 bronze, T3 silver, T4 gold).
   const ARMOUR_TIER_COLORS = [0x8b5a2b, 0xcd7f32, 0xc0c8d0, 0xf2c94c];
   // Regiments & roles: a thin role-tinted ring at the feet of every soldier and monster (ROLE_COLORS).
-  const ringCache = new RoleRingCache(roleRings);
+  const ringCache = new RoleRingCache(roleRings, app.renderer);
   function drawRoleRings() {
     ringCache.begin();
     for (const c of game.latestColonists) {

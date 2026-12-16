@@ -47,11 +47,31 @@ export class SceneryIndex {
  clear(){this.entries.clear();this.buckets.clear();this.active.clear();this.visibleKeys.clear();this.camera='';}
  get count(){return this.entries.size;}get visibleCount(){return this.active.size;}
 }
+// Depth order of what moves (QUEUE-ENGINE-2026-12-16.md E12). Writing zIndex makes Pixi rebuild its whole draw list, even
+// when nothing changes places, so a mover's depth is only noted here; the layer is put in order when two things that can
+// be seen really are the wrong way round, at most every REORDER_MS (a walker moves about 3 px in that time).
+export const REORDER_MS=40;
+type Deep=Container&{wantDepth?:number};
+export const depthOf=(c:Container)=>(c as Deep).wantDepth??c.zIndex;
+export function setDepth(c:Container,z:number){(c as Deep).wantDepth=z;}
+export function createDepthOrder(layer:Container){
+ let last=-Infinity;
+ return(now:number)=>{
+  const kids=layer.children as Deep[];let wrong=layer.sortDirty;
+  if(!wrong){
+   if(now-last<REORDER_MS)return false;last=now;
+   for(let i=0,before=-Infinity;i<kids.length;i++){const c=kids[i];if(!c.visible||!c.renderable)continue;const z=c.wantDepth??c.zIndex;if(z<before){wrong=true;break;}before=z;}
+  }
+  if(!wrong)return false;
+  last=now;for(const c of kids)if(c.wantDepth!==undefined&&c.wantDepth!==c.zIndex)c.zIndex=c.wantDepth;
+  return true;
+ };
+}
 const PARTS=['aura','marker','sprite','wound','load','hpBar','sigil','markLabel','bossLabel','heroLabel','questMark'] as const;
 export function orderUnit(e:EntityVisual,layer:Container,width:number,size=32){
  if(e.groundX===undefined||e.groundY===undefined)return;
  const z=groundDepth(e.groundX+(e.ip?.ox??0),e.groundY+(e.ip?.oy??0),width,size);
- for(let n=0;n<PARTS.length;n++){const p=e[PARTS[n]];if(!p||p.destroyed)continue;if(p.parent!==layer)layer.addChild(p);const depth=z+n*.000001;if(p.zIndex!==depth)p.zIndex=depth;}
+ for(let n=0;n<PARTS.length;n++){const p=e[PARTS[n]];if(!p||p.destroyed)continue;if(p.parent!==layer)layer.addChild(p);setDepth(p,z+n*.000001);}
 }
 // The outline is baked once per existing animation frame, not filtered every frame.
 // Keeping the original dimensions/trim preserves alignment with the hero's exact current pose.

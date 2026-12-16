@@ -1,5 +1,6 @@
 # The quick set: npm run test:quick, and GitHub on every push (.github/workflows/quick-tests.yml).
 # Suites of about 5 s or less (timed 2026-12-16) and the tests of QUEUE-ENGINE-2026-12-16.md. One file per line.
+client/depth-order-test.mjs
 client/fight-arrows-test.mjs
 client/guide-test.mjs
 client/net-smoothing-test.mjs

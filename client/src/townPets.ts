@@ -1,5 +1,6 @@
 import { Container, Sprite, Texture } from 'pixi.js';
 import { loadTexture } from './atlas';
+import { setDepth } from './sceneDepth';
 import type { SiteSnapshot } from '@colony/shared/protocol';
 
 // Cosmetic pets reuse the town's road tour and require no server entities, AI or snapshots per frame.
@@ -26,7 +27,7 @@ export function createTownPets(layer:Container,zOf:(x:number,y:number)=>number=(
     const y=(Math.floor(a/width)*(1-f)+Math.floor(b/width)*f+.5)*size;
     const direction=(b%width-a%width)*(phase<=length?1:-1);
     pet.sprite.scale.x=Math.abs(pet.sprite.scale.y)*(direction<0?-1:1);
-    pet.sprite.position.set(x,y+Math.sin(time*8+pet.phase)*.5);pet.sprite.zIndex=zOf(x,y);pet.sprite.visible=visible;
+    pet.sprite.position.set(x,y+Math.sin(time*8+pet.phase)*.5);setDepth(pet.sprite,zOf(x,y));pet.sprite.visible=visible;
    }
   }
   for(const[key,pet]of pets)if(!keep.has(key)){pet.sprite.destroy();pets.delete(key);}

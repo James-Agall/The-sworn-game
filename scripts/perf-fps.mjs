@@ -2,7 +2,8 @@
 // Frame-rate check in a real Chrome, uncapped (vsync off), on a PRIVATE server and client: never the live ports or saves.
 //   node scripts/perf-fps.mjs [checkout dir] [soldiers]
 // Builds that checkout's client into a temp folder, creates a new world through the menu, then measures 10 s of frames
-// in the starting town and again with a crowd of soldiers beside it. 100 fps means frames of 10 ms or less. Where the
+// in the starting town, again with a crowd of soldiers beside it, and with that crowd on the march. 100 fps means frames of 10 ms or less. Where the
+// PERF_PROFILE=1 also lists the functions that cost most in the crowd (ms per second of play).
 // browser or screen caps the rate (see the blank-page figure), read busyMsPerFrame: main-thread time used per frame.
 import WebSocket from "ws";
 import { spawn, spawnSync } from "node:child_process";
@@ -26,7 +27,7 @@ const temp = (name) => { const dir = mkdtempSync(path.join(tmpdir(), name)); if 
 process.on("exit", () => { for (const dir of made) try { rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); } catch {} });
 
 const dist = temp("perf-dist-");
-const build = spawnSync(process.execPath, [path.join(modules, "vite/bin/vite.js"), "build", "--outDir", dist, "--emptyOutDir"], { cwd: path.join(ROOT, "client"), encoding: "utf8" });
+const build = spawnSync(process.execPath, [path.join(modules, "vite/bin/vite.js"), "build", "--outDir", dist, "--emptyOutDir", ...(process.env.PERF_PROFILE ? ["--minify", "false"] : [])], { cwd: path.join(ROOT, "client"), encoding: "utf8" });
 if (build.status !== 0) throw new Error("client build failed\n" + build.stderr);
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav", ".woff2": "font/woff2" };
@@ -128,13 +129,39 @@ try {
   await hook("setRaids", { enabled: false });
   const tc = snap.townCenters[0], ts = welcome.tileSize;
   let spawned = 0;
+  const ids = [];
   for (let k = 0; spawned < CROWD && k < CROWD * 30; k++) {
     const r = await hook("spawnSoldier", { kind: k % 5 === 0 ? "archer" : "militia", x: (tc.x - 20 + (k % 40) + 0.5) * ts, y: (tc.y - 12 + (Math.floor(k / 40) % 30) + 0.5) * ts });
-    if (r.id) spawned++;
+    if (r.id) { spawned++; ids.push(r.id); }
   }
   await sleep(8000);
   console.log("soldiers spawned: " + spawned);
   await measure("crowd");
+  const crowdPicture = path.join(temp("perf-shot-"), "crowd.png");
+  writeFileSync(crowdPicture, Buffer.from((await send("Page.captureScreenshot")).result.data, "base64"));
+  console.log("screenshot: " + crowdPicture);
+  // The same soldiers walking across the view: what moves and changes places costs the most to draw.
+  hooks.send(JSON.stringify({ type: "join" }));
+  hooks.send(JSON.stringify({ type: "regimentOrder", unitIds: ids, order: { kind: "move", x: (tc.x + 12) * ts, y: (tc.y + 8) * ts, facing: 0, width: 30 } }));
+  await sleep(1500);
+  await measure("march");
+  if (process.env.PERF_PROFILE) {
+    await send("Profiler.enable");
+    await send("Profiler.setSamplingInterval", { interval: 250 });
+    await send("Profiler.start");
+    await sleep(8000);
+    const { profile } = (await send("Profiler.stop")).result;
+    const nodes = new Map(profile.nodes.map((n) => [n.id, n])), parent = new Map();
+    for (const n of profile.nodes) for (const k of n.children ?? []) parent.set(k, n.id);
+    const self = new Map(), total = new Map(), name = (id) => { const f = nodes.get(id).callFrame; return `${f.functionName || "(anonymous)"}:${f.lineNumber + 1}`; };
+    profile.samples.forEach((id, i) => {
+      const ms = profile.timeDeltas[i] / 8000, seen = new Set();
+      self.set(name(id), (self.get(name(id)) ?? 0) + ms);
+      for (let k = id; k; k = parent.get(k)) if (!seen.has(name(k))) { seen.add(name(k)); total.set(name(k), (total.get(name(k)) ?? 0) + ms); }
+    });
+    const top = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => `  ${v.toFixed(1).padStart(6)} ${k}`).join("\n");
+    console.log("ms per second, own time:\n" + top(self, 35) + "\nwith what it calls:\n" + top(total, 60));
+  }
   console.log("page errors: " + (errors.length ? errors.slice(0, 5).join(" | ") : "none"));
   hooks.close();
   cdp.close();

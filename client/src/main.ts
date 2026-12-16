@@ -7,7 +7,7 @@ import { attackSpec, combatWeapon } from "@colony/shared/combatRules";
 import { heroImpact, setupPlayerCombat, combatPose, drawPlayerCombat, drawDuelCue, combatFx } from "./playerCombat";
 import { createVillageMarks } from "./game/villageMarks";
 import {ChunkInbox} from './chunkInbox';
-import {SceneryIndex,staticDepth,groundDepth,orderUnit,createHiddenHeroOutline} from './sceneDepth';
+import {SceneryIndex,staticDepth,groundDepth,orderUnit,setDepth,depthOf,createDepthOrder,createHiddenHeroOutline} from './sceneDepth';
 import {LANDMARK_ART,LANDMARK_ART_URLS} from '@colony/shared/landmarkArt';
 import {REGION_NATURE_URLS,treeSpeciesAt} from "@colony/shared/regionNature";
 import { createTownPets } from "./townPets";
@@ -921,7 +921,10 @@ async function main() {
   // index). Sits over the floor and under the night overlay and every entity layer.
   const tileSpriteLayer = new Container();
   tileSpriteLayer.sortableChildren = true;
+  // Its own draw list: a spark or a label added elsewhere does not make Pixi go through all the scenery again.
+  tileSpriteLayer.enableRenderGroup();
   worldLayer.addChild(tileSpriteLayer);
+  const putInOrder = createDepthOrder(tileSpriteLayer);
   const tileSprites = new Map<number, Sprite>();
   const scenery=new SceneryIndex();
   const hiddenHeroLayer=new Container();worldLayer.addChild(hiddenHeroLayer);
@@ -1366,6 +1369,7 @@ async function main() {
   // World-space overlays: parented to worldLayer so they follow the camera automatically.
   const selectionRings = new Graphics();
   const roleRings = new Graphics();
+  roleRings.enableRenderGroup(); // its own draw list, as the tile layer
   // Forts phase E: the own clan's trader wagons' remaining routes, coloured by danger.
   const wagonRoutes = new Graphics();
   const dragBox = new Graphics();
@@ -1977,7 +1981,7 @@ async function main() {
       c.sprite.position.set(c.x, c.y - lift);
       // A crow in flight passes over everything on the ground.
       const z = c.kind === "crow" && c.moving ? Number.MAX_SAFE_INTEGER : critterZ(c.x, c.y);
-      if (z !== c.sprite.zIndex) c.sprite.zIndex = z;
+      setDepth(c.sprite, z);
       const f = clock + c.phase;
       if (c.kind === "crow") {
         // Perched: frame 0. Flying: flap through frames 1-3.
@@ -2017,15 +2021,20 @@ async function main() {
   // CAPTIVES_SHOWN per camp; a fallen camp (permille -1) shows the freed ones still waiting for beds, untied.
   const CAPTIVES_SHOWN = 6;
   const CAPTIVE_TINT = 0x9aa0ac;
+  let minimapTurn = false;
   const captiveSprites = new Map<string, Container>();
   function syncCaptives(flat: number[]) {
     const seen = new Set<string>();
+    const margin = 320, left = -worldLayer.position.x / camZoom - margin, top = -worldLayer.position.y / camZoom - margin;
+    const right = left + app.screen.width / camZoom + 2 * margin, bottom = top + app.screen.height / camZoom + 2 * margin;
     for (let i = 0; i + HEARTH_SNAPSHOT_STRIDE <= flat.length; i += HEARTH_SNAPSHOT_STRIDE) {
       const index = flat[i];
       const waiting = flat[i + 1] < 0;
       const n = Math.min(CAPTIVES_SHOWN, flat[i + 2] ?? 0);
       const hx = (index % worldTilesX) + 0.5;
       const hy = Math.floor(index / worldTilesX) + 0.5;
+      // Only those near the view: a big world holds hundreds of prisoners, and each one shown costs every frame.
+      if (hx * tileSize < left || hx * tileSize > right || hy * tileSize < top || hy * tileSize > bottom) continue;
       for (let k = 0; k < n; k++) {
         const key = `${index}:${k}:${waiting ? "w" : "c"}`;
         seen.add(key);
@@ -2084,7 +2093,7 @@ async function main() {
       // Feet a little below the server position (the tile-centre point), like the old critters.
       sprite.position.set(x, y + tileSize * 0.2);
       const z = critterZ(x, y);
-      if (z !== sprite.zIndex) sprite.zIndex = z;
+      setDepth(sprite, z);
       const running = state === WildlifeState.Flee || state === WildlifeState.Charge;
       const frames = running ? set.run : state === WildlifeState.Walk ? set.walk : set.idle;
       const frameMs = running ? WILDLIFE_RUN_FRAME_MS : state === WildlifeState.Walk ? WILDLIFE_FRAME_MS : WILDLIFE_FRAME_MS * 4;
@@ -2865,14 +2874,27 @@ async function main() {
     villageMarks.update(snapshot, (id) => colonistSprites.get(id)?.sprite.visible ?? false);
   }
 
-  function nearestFriendlyDistance(x: number, y: number): number {
-    let best = Infinity;
-    for (const map of [colonistSprites, playerSprites]) {
-      for (const { sprite } of map.values()) {
-        best = Math.min(best, Math.hypot(sprite.position.x - x, sprite.position.y - y));
+  // Is one of ours within `range` px? Asked for every standing monster, so the friends are sorted into squares once per
+  // snapshot: looking through all of them each time grew with soldiers x monsters.
+  const FRIEND_CELL_PX = 96;
+  const friendCells = new Map<number, number[]>();
+  let friendCellsStale = true;
+  const friendCell = (cx: number, cy: number) => (cy + 4096) * 65536 + cx + 4096;
+  function friendWithin(x: number, y: number, range: number): boolean {
+    if (friendCellsStale) {
+      friendCellsStale = false;
+      friendCells.clear();
+      for (const map of [colonistSprites, playerSprites]) for (const { sprite } of map.values()) {
+        const p = sprite.position, key = friendCell(Math.floor(p.x / FRIEND_CELL_PX), Math.floor(p.y / FRIEND_CELL_PX)), list = friendCells.get(key);
+        if (list) list.push(p.x, p.y); else friendCells.set(key, [p.x, p.y]);
       }
     }
-    return best;
+    for (let cy = Math.floor((y - range) / FRIEND_CELL_PX); cy <= Math.floor((y + range) / FRIEND_CELL_PX); cy++)
+      for (let cx = Math.floor((x - range) / FRIEND_CELL_PX); cx <= Math.floor((x + range) / FRIEND_CELL_PX); cx++) {
+        const list = friendCells.get(friendCell(cx, cy));
+        if (list) for (let i = 0; i < list.length; i += 2) if (Math.hypot(list[i] - x, list[i + 1] - y) <= range) return true;
+      }
+    return false;
   }
 
   function upsertMob(m: MobSnapshot) {
@@ -3030,7 +3052,7 @@ async function main() {
     anim.lastY = m.y;
     const mode = m.duel ? (m.duel.phase==="windup"||m.duel.phase==="recovery"?"action":null) : moved
       ? "walk"
-      : nearestFriendlyDistance(m.x, m.y) <= (MOB_ATTACK_ANIM_RANGE_OVERRIDES_PX[m.kind] ?? MOB_ATTACK_ANIM_RANGE_PX)
+      : friendWithin(m.x, m.y, MOB_ATTACK_ANIM_RANGE_OVERRIDES_PX[m.kind] ?? MOB_ATTACK_ANIM_RANGE_PX)
         ? "action"
         : null;
     const pose=m.duel?(m.duel.phase==="windup"?.1+m.duel.progress*.3:m.duel.phase==="recovery"?.5+m.duel.progress*.5:0):undefined;
@@ -3069,6 +3091,7 @@ async function main() {
   }
 
   function syncMobs(snapshot: MobSnapshot[]) {
+    friendCellsStale = true;
     const seenIds = new Set(snapshot.map((m) => m.id));
     dropSiegeWrecks("mob", mobSprites, seenIds, mobFacing);
     pruneMissing(mobSprites, seenIds, true, "monster_death");
@@ -3451,9 +3474,10 @@ async function main() {
     const bounds={left:-camX/camZoom,top:-camY/camZoom,right:(app.screen.width-camX)/camZoom,bottom:(app.screen.height-camY)/camZoom};
     scenery.updateVisible(bounds);
     for(const map of interpMaps)for(const e of map.values())if(!culledUnits.has(e)&&e.sprite.visible)orderUnit(e,tileSpriteLayer,worldTilesX,tileSize);
+    putInOrder(now);
     const body=mine.sprite,canOutline=body instanceof Sprite&&body.visible&&!interiorRef.ui?.active()&&strategyBand==='tactical';
     perf.phase('camera/depth',cameraStart);const outlineStart=perf.now();
-    const covers=canOutline?scenery.occluders(body as Sprite,body.zIndex):[];
+    const covers=canOutline?scenery.occluders(body as Sprite,depthOf(body)):[];
     hiddenHero.update(body,covers,!!canOutline);perf.setRenderStats(scenery.count,scenery.visibleCount,floorChunks.size,covers.length);
     perf.phase('outline',outlineStart);const floorStart=perf.now();
     updateFloorChunks();perf.phase('floor',floorStart);
@@ -4084,7 +4108,8 @@ async function main() {
       for (const effect of message.effects) spawnEffect(effect);
       syncFights(message.fights);
       if (message.enemyDots) minimapApi.setEnemyDots(message.enemyDots);
-      drawMinimap(message.players, message.colonists, message.mobs);
+      // With an army on the map the dots are drawn at every other snapshot (10 times a second).
+      if (message.colonists.length + message.mobs.length < 300 || (minimapTurn = !minimapTurn)) drawMinimap(message.players, message.colonists, message.mobs);
       const journalMe=message.players.find(p=>p.id===myId);if(journalMe)adventureUi.onPlayer(journalMe.x,journalMe.y,tileSize);
       strategyOnSnapshot(message.players, message.armyRegiments, message.orderGroups, message.enemyRegiments);
       syncTimeControls(message.isPaused, message.pausedBy, message.timeScale ?? 1, message.timeScaleBy, message.players);
@@ -4464,10 +4489,9 @@ async function main() {
   });
   app.ticker.add(() => {
     heroTools.frame(performance.now());
-    // Keep the highlight over the ground layers that are added later.
-    if (heroTools.highlight.parent === worldLayer && worldLayer.getChildIndex(heroTools.highlight) < worldLayer.children.length - 1) {
-      worldLayer.setChildIndex(heroTools.highlight, worldLayer.children.length - 1);
-    }
+    // Over the ground layers that are added later (they are all at 0), under the labels and cues (1e7). Set once:
+    // putting it last again every frame made Pixi rebuild its whole draw list every frame.
+    if (heroTools.highlight.parent === worldLayer && heroTools.highlight.zIndex !== 0.5) heroTools.highlight.zIndex = 0.5;
   });
   // Solo hero: E (talk / gather / work), the dialogue panel, needs and the Pack panel.
   heroLifeRef.ui = setupHeroLife({
