@@ -259,7 +259,7 @@ try {
   const raid = await c.hook("raidState");
   const snap = await c.nextSnap();
   console.log(`  B world: day ${Math.floor(raid.cycleTick / (raid.dayTicks + raid.nightTicks)) + 1}, ${snap.colonists.length} colonists, ${raid.mobs.length} mobs, ${raid.groups.length} raid groups`);
-  result(existsSync(path.join(dirB, "autosave-1.json")) && !existsSync(path.join(dirB, "autosave.json")), "dawn autosave written (autosave-1.json)");
+  result(existsSync(path.join(dirB, "autosave-1.json.gz")) && !existsSync(path.join(dirB, "autosave.json")), "dawn autosave written (autosave-1.json)");
   const res = c.wait((m) => m.type === "saveResult");
   c.send({ type: "saveGame", slot: "slot1" });
   result((await res).ok, "160x160 manual save ok");
@@ -274,7 +274,7 @@ try {
   for (let i = 0; i < 100 && !B.exited; i++) await sleep(100);
   const shutdownLine = B.log.split("\n").find((l) => l.includes("autosave on SIGTERM"));
   // The shutdown save is the next of the series (2), and the rotation dropped autosave 1.
-  result(!!shutdownLine && existsSync(path.join(dirB, "autosave-2.json")) && !existsSync(path.join(dirB, "autosave-1.json")), `SIGTERM autosave: ${shutdownLine}`);
+  result(!!shutdownLine && existsSync(path.join(dirB, "autosave-2.json.gz")) && !existsSync(path.join(dirB, "autosave-1.json.gz")), `SIGTERM autosave: ${shutdownLine}`);
   c.ws.close();
 } catch (err) {
   result(false, `B crashed: ${err.stack}`);

@@ -19,7 +19,9 @@ import { groundItemsForSave, resetGroundItems, restoreGroundItems, type GroundIt
 import { minesForSave, resetMines, restoreMines } from "./mines.js";
 import { orchardsForSave, resetAgri, restoreOrchards } from "./agri.js";
 import { topUpCreative } from "./creative.js";
-import { type Stats, promises as fsp, mkdirSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { type Stats, existsSync, promises as fsp, mkdirSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { promisify } from "node:util";
+import { gunzip, gzip, gzipSync } from "node:zlib";
 import path from "node:path";
 import { type SaveSlot, SAVE_SLOTS, TileType, type SaveInfo, type ServerMessage, autosaveNumber, isSaveSlot, saveSlotLabel } from "@colony/shared/protocol";
 import { autosaveFileNumber, autosaveFilesToDelete, nextAutosaveNumber } from "./autosaves.js";
@@ -295,7 +297,21 @@ export { isSaveSlot };
 export function savePath(slot: SaveSlot): string {
   // The slot names the file: only the fixed slots and canonical autosave-<n> (never a path of the caller's).
   if (!isSaveSlot(slot)) throw new Error(`Not a save slot: ${String(slot)}`);
-  return path.join(SAVE_DIR, `${slot}.json`);
+  return path.join(SAVE_DIR, `${slot}.json${autosaveNumber(slot) !== null ? ".gz" : ""}`);
+}
+
+// Where a slot's save is now: autosaves from before 2026-12-16 are plain .json files.
+function savedPath(slot: SaveSlot): string {
+  const file = savePath(slot);
+  return file.endsWith(".gz") && !existsSync(file) ? file.slice(0, -3) : file;
+}
+
+// Compressing and unpacking run off the main thread.
+const gzipAsync = promisify(gzip);
+const gunzipAsync = promisify(gunzip);
+async function readSaveText(file: string): Promise<string> {
+  const raw = await fsp.readFile(file);
+  return (file.endsWith(".gz") ? await gunzipAsync(raw) : raw).toString("utf8");
 }
 
 // Plain-object view of the world. Serialized right away (JSON.stringify), so live objects are
@@ -869,10 +885,11 @@ export async function writeSave(slot: SaveSlot): Promise<string | null> {
     const json = JSON.stringify(file);
     const syncMs = performance.now() - tSync;
     await fsp.mkdir(SAVE_DIR, { recursive: true });
-    const tmp = `${savePath(slot)}.tmp`;
-    await fsp.writeFile(tmp, json);
-    await fsp.rename(tmp, savePath(slot));
-    await rememberSaveMeta(savePath(slot), file);
+    const to = savePath(slot);
+    const tmp = `${to}.tmp`;
+    await fsp.writeFile(tmp, to.endsWith(".gz") ? await gzipAsync(json) : json);
+    await fsp.rename(tmp, to);
+    await rememberSaveMeta(to, file);
     // Rotating autosaves: thin the history once save n is safely on disk.
     const n = autosaveNumber(slot);
     const dropped = n !== null ? await dropOldAutosaves(n) : 0;
@@ -902,7 +919,7 @@ export async function readSave(slot: SaveSlot): Promise<string | null> {
     const t0 = performance.now();
     let file: SaveFile;
     try {
-      file = JSON.parse(await fsp.readFile(savePath(slot), "utf8"));
+      file = JSON.parse(await readSaveText(savedPath(slot)));
     } catch (err) {
       return (err as NodeJS.ErrnoException).code === "ENOENT" ? `${saveSlotLabel(slot)} is empty` : `Save file is unreadable`;
     }
@@ -1007,7 +1024,7 @@ async function readSaveMeta(file: string): Promise<SaveMeta | null> {
   if (hit && hit.stamp === stamp) return hit.meta;
   let meta: SaveMeta | null = null;
   try {
-    meta = metaOf(JSON.parse(await fsp.readFile(file, "utf8")));
+    meta = metaOf(JSON.parse(await readSaveText(file)));
   } catch {
     /* unreadable: not listed, names no base */
   }
@@ -1038,7 +1055,7 @@ async function dropOldAutosaves(n: number): Promise<number> {
 async function referencedBaseFiles(): Promise<Set<string>> {
   const out = new Set<string>();
   for (const slot of await saveSlotsOnDisk()) {
-    const base = (await readSaveMeta(savePath(slot)))?.base;
+    const base = (await readSaveMeta(savedPath(slot)))?.base;
     if (base) out.add(base);
   }
   return out;
@@ -1047,7 +1064,7 @@ async function referencedBaseFiles(): Promise<Set<string>> {
 export async function listSaves(): Promise<SaveInfo[]> {
   const out: SaveInfo[] = [];
   for (const slot of await saveSlotsOnDisk()) {
-    const meta = await readSaveMeta(savePath(slot));
+    const meta = await readSaveMeta(savedPath(slot));
     if (!meta) continue; // unreadable: not listed
     const n = autosaveNumber(slot);
     // The old single autosave file is listed as "Autosave (old)".
@@ -1104,7 +1121,8 @@ export function saveOnShutdown(signal: string) {
       mkdirSync(SAVE_DIR, { recursive: true });
       const slot = nextAutosaveSlot();
       const file = savePath(slot);
-      writeFileSync(`${file}.tmp`, JSON.stringify(saveFileFor(slot)));
+      const json = JSON.stringify(saveFileFor(slot));
+      writeFileSync(`${file}.tmp`, file.endsWith(".gz") ? gzipSync(json) : json);
       renameSync(`${file}.tmp`, file);
       // Same rotation as a dawn autosave (base cache files are pruned by the next streamed save).
       const n = autosaveNumber(slot);

@@ -1,0 +1,37 @@
+# Engine and build fixes (queue, 2026-12-16)
+
+From the review of limits on 2026-12-16. Branch `engine-fixes-2026-12-16`. James: "add all these fixes to a queue and
+start working through it".
+
+Rules: one item at a time, one commit per item, a test per item. No push and no deploy until James says so. Never touch
+the live game (ports 5173 / 8080) or the real saves. Nothing deletes an existing save without asking James.
+
+| # | Item | Done when | Status |
+|---|---|---|---|
+| E1 | Autosaves: compress them and cap how many old ones are kept | New autosaves are compressed, at most 40 older ones stay, old-format files load and are never removed by the cap | done |
+| E2 | Server access: this PC only by default, other websites refused, password and host-only world controls for guests | A test shows each refused and the normal game still connects | to do |
+| E3 | Reconnect: "connection lost" screen, retries, back as the same hero in the same place | Killing the connection in a real browser recovers; a restarted server sends you to the menu, not into a new world | to do |
+| E4 | Tests: list which suites fail and why, fix or retire them, quick set on every push | Full run green or each failure explained here; quick set runs on GitHub | to do |
+| E5 | Pathfinding: plan long trips by region, count road speed, no 60,000-tile limit on reachable goals | Long route found on a 1024 map within a small time budget; units prefer roads | to do |
+| E6 | Remaining tick spikes (worst 163 ms on `slot1`): spread bursts, then worker threads if still needed | No tick over 50 ms in 8,000 on a copy of `slot1` | to do |
+| E7 | Saving pauses the game 17-47 ms | Under 10 ms blocked per save on a copy of `slot1` | to do |
+| E8 | Talk plan step 5 (understanding) | As in `PLAN-TALK-2026-12-15.md` | to do |
+| E9 | Talk plan step 6 (effects) | same | to do |
+| E10 | Talk plan step 7 (more kinds of news) | same | to do |
+| E11 | Snapshots: build and send only changed and nearby units | Snapshot share of a 1,000-soldier tick at least halved (6.4 ms now) | to do |
+| E12 | Battle drawing: cheaper distant soldiers, fewer animation updates | 600 soldiers: slowest 1 in 20 frames under 10 ms (about 16 now) | to do |
+| E13 | Import loop: 117 of 158 server files in one loop | A check blocks new loops; the count goes down with each area touched | to do |
+| E14 | Split `client/src/main.ts` further (5,258 lines) | Continues `SPLIT-PLAN-2026-11-26.md` | to do |
+| E15 | Repeatable battles: one seeded random source, recorded inputs | Same seed and inputs give the same result twice | to do |
+| E16 | Asset weight: 331 MB, review pages included | Review pages out of the player build, files compressed and cached | to do |
+| E17 | Playtest checklist for raids, work rounds, talk, movement | James has played it; findings added here | James |
+| E18 | Gamepad | Only if James wants it | ask James |
+
+AI model: stays `qwen3:4b` with the written replies as fallback; nothing to do.
+
+## Deploy notes
+
+(things to change outside the repo when this goes live)
+
+- E1: the game before this change cannot read the new `autosave-<n>.json.gz` files. To go back, unpack the newest one
+  first (`gzip -d`). The old uncompressed autosaves (133 files, 454 MB on 2026-12-16) stay until James says otherwise.

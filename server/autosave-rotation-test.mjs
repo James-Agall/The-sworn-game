@@ -12,7 +12,8 @@
 //   8. unrelated files in the save dir (slots, the old autosave.json, look-alike names) are never deleted
 import WebSocket from "ws";
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -73,6 +74,12 @@ function expectedKeep(n) {
   const junk = ["autosave.json", "autosave-07.json", "autosave-3.json.tmp", "autosave-3.json.bak", "slot1.json", "creative.json", "autosave-x.json", "autosave--3.json", "myautosave-4.json", "notes.txt", "base-1-512-v22.bin.gz", "autosave-3.json"];
   result(same(autosaveFilesToDelete(10, junk), ["autosave-3.json"]), `only canonical autosave-<n>.json files are ever deleted (${autosaveFilesToDelete(10, junk)})`);
   result(same(autosaveFilesToDelete(5, ["autosave-9.json", "autosave-12.json"]), []), "autosaves newer than n are never deleted");
+  // The cap: only compressed multiples of 10 beyond it go, oldest first; plain files from before never do.
+  const gz = Array.from({ length: 50 }, (_, i) => `autosave-${(i + 1) * 10}.json.gz`);
+  const old = Array.from({ length: 50 }, (_, i) => `autosave-${(i + 1) * 10}.json`);
+  result(same(autosaveFilesToDelete(501, [...gz, "autosave-501.json.gz"]), gz.slice(0, 10)), "the cap keeps the newest 40 compressed multiples of 10");
+  result(same(autosaveFilesToDelete(501, old), []), "the cap never deletes an uncompressed autosave from before");
+  result(same(autosaveFilesToDelete(401, gz.slice(0, 40)), []), "exactly 40 are all kept");
   result(highestAutosave(junk) === 3 && highestAutosave([]) === 0, "the counter resumes from the highest canonical autosave-<n>.json");
 }
 
@@ -161,7 +168,7 @@ function connect() {
 }
 const listSaves = async () => (await (await fetch(`http://localhost:${PORT}/saves`)).json()).saves;
 // Canonical numbers only (the "autosave-07.json" decoy is not an autosave).
-const autosavesOnDisk = (dir) => readdirSync(dir).map((f) => /^autosave-([1-9]\d*)\.json$/.exec(f)).filter(Boolean).map((m) => Number(m[1])).sort((a, b) => a - b);
+const autosavesOnDisk = (dir) => readdirSync(dir).map((f) => /^autosave-([1-9]\d*)\.json(?:\.gz)?$/.exec(f)).filter(Boolean).map((m) => Number(m[1])).sort((a, b) => a - b);
 const baseFiles = (dir) => readdirSync(dir).filter((f) => f.startsWith("base-") && f.endsWith(".bin.gz")).sort();
 const baseOf = (seed) => (f) => f.startsWith(`base-${seed}-${SIZE}-`);
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
@@ -248,13 +255,13 @@ try {
   result(newest.slot === "autosave-62" && list[0] === list.find((s) => s.autosave !== undefined) && list[0].slot === newest.slot, `newest autosave (Continue) = ${newest.slot}, first in the list`);
 
   // 6. Manual saves into autosave slots are refused; malformed / traversal slots are ignored (no reply, no file).
-  const m62 = statSync(path.join(dir, "autosave-62.json")).mtimeMs;
+  const m62 = statSync(path.join(dir, "autosave-62.json.gz")).mtimeMs;
   const before = c.saveResults.length;
   for (const slot of ["autosave-62", "autosave-63", "autosave"]) c.send({ type: "saveGame", slot });
   for (const slot of ["../autosave-62", "autosave-062", "autosave-1/../../slot1", "autosave-62.json", "autosave-0", "autosave--1", "/etc/passwd"]) c.send({ type: "loadGame", slot });
   await sleep(2000);
   result(
-    c.saveResults.length === before && statSync(path.join(dir, "autosave-62.json")).mtimeMs === m62 && !existsSync(path.join(dir, "autosave-63.json")),
+    c.saveResults.length === before && statSync(path.join(dir, "autosave-62.json.gz")).mtimeMs === m62 && !existsSync(path.join(dir, "autosave-63.json.gz")),
     `manual saves to autosave slots refused, bad slots ignored (${c.saveResults.length - before} replies)`
   );
 
@@ -302,10 +309,21 @@ try {
   const r = await res;
   const snap = (await c.nextSnap(), await c.nextSnap());
   result(r.ok && near(snap.wood, 3000, 50), `restarted server loads autosave 30 (wood ${snap.wood})`);
+  // An autosave from before 2026-12-16 (plain .json) is listed and loads, and the next autosave leaves it alone.
+  writeFileSync(path.join(dir, "autosave-40.json"), gunzipSync(readFileSync(path.join(dir, "autosave-40.json.gz"))));
+  rmSync(path.join(dir, "autosave-40.json.gz"));
+  const oldListed = (await listSaves()).some((s) => s.slot === "autosave-40" && s.autosave === 40);
+  const resOld = c.wait((m) => m.type === "saveResult" && m.action === "load");
+  c.send({ type: "loadGame", slot: "autosave-40" });
+  const rOld = await resOld;
+  const snapOld = (await c.nextSnap(), await c.nextSnap());
+  result(oldListed && rOld.ok && near(snapOld.wood, 4000, 50) && existsSync(path.join(dir, "autosave-40.json")), `an uncompressed autosave is listed and loads (wood ${snapOld.wood})`);
+  writeFileSync(path.join(dir, "autosave-40.json.gz"), gzipSync(readFileSync(path.join(dir, "autosave-40.json"))));
+  rmSync(path.join(dir, "autosave-40.json"));
   // Base files: each one on disk is named by a kept save or is the world in memory; every kept save's base exists.
   const names = new Set();
   for (const n of autosavesOnDisk(dir)) {
-    const f = JSON.parse(readFileSync(path.join(dir, `autosave-${n}.json`), "utf8"));
+    const f = JSON.parse(gunzipSync(readFileSync(path.join(dir, `autosave-${n}.json.gz`))));
     if (typeof f.state.seed === "number") names.add(`base-${f.state.seed}-${f.worldSize}-v${f.state.worldgenVersion}.bin.gz`);
   }
   const live = (await c.hook("tileHash")).seed;
