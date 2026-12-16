@@ -31,7 +31,8 @@ AI model: stays `qwen3:4b` with the written replies as fallback; nothing to do.
 
 ## Deploy notes
 
-(things to change outside the repo when this goes live)
+Deployed 2026-12-16: `36cfc1c2`. Saves, `live.ps1` and the old `serve-dist.mjs` are in `C:\Users\maxim\sworn-backups\2026-12-16-predeploy`.
+`live.ps1` now copies `scripts/serve-dist.mjs` into the live folder.
 
 - E1: the game before this change cannot read the new `autosave-<n>.json.gz` files. To go back, unpack the newest one
   first (`gzip -d`). The old uncompressed autosaves (133 files, 454 MB on 2026-12-16) stay until James says otherwise.

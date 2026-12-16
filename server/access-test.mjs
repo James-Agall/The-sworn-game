@@ -25,6 +25,7 @@ async function withServer(env, run) {
   delete clean.COLONY_HOST; delete clean.SWORN_PASSWORD; delete clean.SWORN_ORIGINS;
   const proc = spawn(process.execPath, [TSX, "src/index.ts"], {
     cwd: SERVER_DIR, stdio: ["ignore", "pipe", "pipe"], windowsHide: true,
+    detached: process.platform !== "win32", // its own process group: tsx starts the server as a child, and both must go
     env: { ...clean, PORT: String(PORT), COLONY_WORLD_SIZE: "80", COLONY_SAVE_DIR: dir, SWORN_LLM_MODE: "off", ...env },
   });
   const s = { log: "", dir };
@@ -35,7 +36,7 @@ async function withServer(env, run) {
     await run(s);
   } finally {
     if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"], { stdio: "ignore" });
-    else proc.kill("SIGKILL");
+    else try { process.kill(-proc.pid, "SIGKILL"); } catch { /* already gone */ }
     await sleep(500);
   }
 }
