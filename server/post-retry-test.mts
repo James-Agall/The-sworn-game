@@ -45,6 +45,10 @@ const hero = {
 players.set(hero.id, hero);
 startTalk(hero, { role: "villager", name: "Hew", d: 0, colonist: hew } as never);
 assert.ok(conversationActive(hero, hew));
+const other = { ...hero, id: "other", profileKey: "other", socket: { OPEN: 1, readyState: 1, send() {} } } as unknown as Player;
+players.set(other.id, other);
+startTalk(other, { role: "villager", name: "Hew", d: 0, colonist: hew } as never);
+assert.ok(conversationActive(other, hew));
 await handleTypedTalk(hero, "Could you work at the bakery?");
 const asked = JSON.stringify(sent.at(-1));
 assert.match(asked, /Shall I start/);
@@ -55,5 +59,6 @@ assert.notEqual(moved, hew); assert.equal(moved.kind, "artisan");
 assert.match(JSON.stringify(sent.at(-1)), /I will go there now/);
 for (let t = 0; t < 25; t++) { state.cycleTick++; updateHeroLife(); }
 assert.ok(conversationActive(hero, moved), "the talk is still open a second later");
+assert.ok(conversationActive(other, moved), "also for another hero talking to them");
 console.log("PASS a new job does not cut the talk short");
 process.exit(0);

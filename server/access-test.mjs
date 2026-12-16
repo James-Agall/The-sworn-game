@@ -130,6 +130,16 @@ await withServer({ COLONY_HOST: "0.0.0.0", SWORN_PASSWORD: "correct horse" }, as
   guest.send({ type: "cancelLoad" });
   for (let i = 0; i < 600 && host.count("welcome") === welcomes; i++) await sleep(100);
   result(!host.got.some((m) => m.type === "loadProgress" && m.stage === "cancelled") && host.count("welcome") > welcomes, "a guest cannot stop the host's new world");
+  // Messages that are none: they may cost the sender the connection, never the server.
+  for (const junk of ["null", "7", '"x"', "[]", "{", '{"type":"setTile"}', '{"type":"chat","text":{}}', '{"type":"setTile","tileX":{},"tileY":null,"tile":"x"}', "x".repeat(5 * 1024 * 1024)]) {
+    const bad = await open({ query: "?password=correct%20horse", headers: GUEST });
+    bad.ws.on("error", () => {});
+    bad.ws.send(junk);
+    await sleep(300);
+    bad.ws.close();
+  }
+  const alive = await get("/match?password=correct%20horse", { headers: GUEST }).catch(() => null);
+  result(alive?.status === 200 && host.ws.readyState === 1, "broken and oversized messages from a guest do not stop the server");
   for (let i = 0; i < 12; i++) await get("/match?password=x", { headers: GUEST });
   result((await get("/match?password=correct%20horse", { headers: GUEST })).status === 429, "guessing is stopped after 10 wrong passwords");
   result((await open()).count("welcome") === 1, "which does not lock the host out");

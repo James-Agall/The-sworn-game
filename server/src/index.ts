@@ -137,7 +137,18 @@ function drainDeferred() {
 
 llm.onModeChange(mode=>{for(const p of players.values())if(p.socket.readyState===p.socket.OPEN)p.socket.send(JSON.stringify({type:'llmSetting',mode}));});
 
+// One player's message that the game cannot handle must not end the match for everyone.
+function safeDispatch(player: Player, message: ClientMessage) {
+  try {
+    dispatchMessage(player, message);
+  } catch (err) {
+    console.error(`Message "${String(message.type).slice(0, 40)}" failed:`, err);
+  }
+}
+
 wss.on("connection", (socket, req) => {
+  // An oversized or malformed frame: ws closes this connection itself. Without a listener it would end the server.
+  socket.on("error", () => {});
   if (!worldBusy() && !deferred.length) {
     acceptConnection(socket, req);
     return;
@@ -237,15 +248,16 @@ function acceptConnection(socket: WebSocket, req: IncomingMessage, as?: string) 
       return;
     }
 
+    if (typeof message !== "object" || message === null) return;
     if (message.type === "cancelLoad") {
       if (player.isHost && worldJob.busy && worldJob.cancellable) worldJob.cancelRequested = true;
       return;
     }
     if (worldBusy() || deferred.length) {
-      deferred.push(() => dispatchMessage(player, message));
+      deferred.push(() => safeDispatch(player, message));
       return;
     }
-    dispatchMessage(player, message);
+    safeDispatch(player, message);
   });
 
   socket.on("close", () => leaveGame(player));
@@ -922,7 +934,7 @@ if (REPLAY) {
   const same = await replay({
     join: (guest) => acceptConnection(silentSocket(), { url: guest.url, headers: { host: "localhost" }, socket: { remoteAddress: "127.0.0.1" } } as IncomingMessage, guest.id),
     leave: leaveGame,
-    message: (player, message) => dispatchMessage(player, message as ClientMessage),
+    message: (player, message) => safeDispatch(player, message as ClientMessage),
     load: loadForReplay,
     // As serverTick does around a step, without the snapshots.
     step: () => { stepSimulation(); updateVision(); flushExplored(); forEachClan(() => pruneTaskForces()); },

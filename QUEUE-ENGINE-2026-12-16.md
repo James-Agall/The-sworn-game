@@ -83,3 +83,6 @@ Quick set: `npm run test:quick` (`scripts/quick-tests.txt`, 94 suites). GitHub r
 After the review fixes: the quick set passed 92 of 94. The other two were `camp-templates` (its made-up player was no host; same in
 `building-templates` and `settlement-templates`) and `access` (two test runs at once took the same port); all pass alone.
 The full run was not repeated after the review fixes.
+
+Second review (2026-12-16): anyone connected could end the server with the message `null`, or with a broken or oversized one
+(also in the live version 83e2dc30). Fixed; a message the game cannot handle is logged and dropped. Quick set after that: 94 of 94.
