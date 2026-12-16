@@ -168,11 +168,16 @@ function encodeDiffs(from: Uint8Array, to: Uint8Array): [number, string, 1?][] {
   const cx = Math.ceil(W / CHUNK_TILES);
   const cy = Math.ceil(H / CHUNK_TILES);
   const out: [number, string, 1?][] = [];
+  // Whole rows are compared at once: nearly all of a big world is as it was made.
+  const a = Buffer.from(from.buffer, from.byteOffset, from.length), b = Buffer.from(to.buffer, to.byteOffset, to.length);
+  const rowChanged = new Uint8Array(H);
+  for (let y = 0; y < H; y++) if (a.compare(b, y * W, (y + 1) * W, y * W, (y + 1) * W) !== 0) rowChanged[y] = 1;
   for (let c = 0; c < cx * cy; c++) {
     const x0 = (c % cx) * CHUNK_TILES;
     const y0 = Math.floor(c / cx) * CHUNK_TILES;
     const changed: number[] = [];
     for (let ly = 0; ly < CHUNK_TILES && y0 + ly < H; ly++) {
+      if (!rowChanged[y0 + ly]) continue;
       for (let lx = 0; lx < CHUNK_TILES && x0 + lx < W; lx++) {
         const i = (y0 + ly) * W + x0 + lx;
         if (from[i] !== to[i]) changed.push(ly * CHUNK_TILES + lx, to[i]);

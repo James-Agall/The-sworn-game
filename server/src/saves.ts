@@ -21,7 +21,7 @@ import { orchardsForSave, resetAgri, restoreOrchards } from "./agri.js";
 import { topUpCreative } from "./creative.js";
 import { type Stats, existsSync, promises as fsp, mkdirSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { promisify } from "node:util";
-import { gunzip, gzip, gzipSync } from "node:zlib";
+import { deflateRaw, gunzip, gzip, gzipSync } from "node:zlib";
 import path from "node:path";
 import { type SaveSlot, SAVE_SLOTS, TileType, type SaveInfo, type ServerMessage, autosaveNumber, isSaveSlot, saveSlotLabel } from "@colony/shared/protocol";
 import { forgetPlaces } from "./rejoin.js";
@@ -313,6 +313,7 @@ function savedPath(slot: SaveSlot): string {
 // Compressing and unpacking run off the main thread.
 const gzipAsync = promisify(gzip);
 const gunzipAsync = promisify(gunzip);
+const deflateAsync = promisify(deflateRaw);
 async function readSaveText(file: string): Promise<string> {
   const raw = await fsp.readFile(file);
   return (file.endsWith(".gz") ? await gunzipAsync(raw) : raw).toString("utf8");
@@ -376,7 +377,8 @@ function snapshotWorldInner(diffLayer: boolean) {
     hearths: Array.from(hearths.values()),
     // Forts phase A: NPC tile owners as flattened [tile index, site number] pairs + the site ids they
     // name (optional: saves without them have every tile the colony's).
-    owners: flatPairs(tileOwner) as number[] | undefined,
+    // Written by saveText, not here.
+    owners: undefined as number[] | undefined,
     ownerSites: [...ownerSiteIds] as string[] | undefined,
     // Forts phase B: SiteState per stamped fort (optional: old saves have no forts).
     sites: sitesForSave() as SiteState[] | undefined,
@@ -855,9 +857,9 @@ export function migrateSaveDayLength(oldDay: number, oldNight: number) {
   console.log(`[load] day length ${oldDay}+${oldNight} -> ${DAY_TICKS}+${NIGHT_TICKS} ticks: cycleTick moved by ${delta}`);
 }
 
-export function saveFileFor(slot: SaveSlot, layer: TileDiffs | null = null): SaveFile {
+export function saveFileFor(slot: SaveSlot, layer: TileDiffs | null = null, exploredZ?: string): SaveFile {
   const world = snapshotWorld(!!layer);
-  if (layer) Object.assign(world, layer, { exploredZ: deflateBase64(Buffer.from(packExplored(), "base64")) });
+  if (layer) Object.assign(world, layer, { exploredZ: exploredZ ?? deflateBase64(Buffer.from(packExplored(), "base64")) });
   return {
     version: SAVE_VERSION,
     savedAt: new Date().toISOString(),
@@ -871,6 +873,18 @@ export function saveFileFor(slot: SaveSlot, layer: TileDiffs | null = null): Sav
   };
 }
 
+// The NPC towns' tiles are by far the longest list of a big world's save and hardly ever change: their text is kept until
+// they do, and put into the save as it is.
+let ownersText: { version: number; size: number; text: string } | null = null;
+function ownersJson(): string {
+  if (ownersText?.version !== state.ownerVersion || ownersText.size !== tileOwner.size) ownersText = { version: state.ownerVersion, size: tileOwner.size, text: JSON.stringify(flatPairs(tileOwner)) };
+  return ownersText.text;
+}
+export function saveText(file: SaveFile): string {
+  if (Object.keys(file).at(-1) !== "state") return JSON.stringify({ ...file, state: { ...file.state, owners: flatPairs(tileOwner) } });
+  return `${JSON.stringify(file).slice(0, -2)},"owners":${ownersJson()}}}`;
+}
+
 // Snapshot + stringify run synchronously inside one tick (so the sim is effectively paused for them
 // and the save is a consistent instant); only the disk write is async (temp file + rename).
 export function saveToSlot(slot: SaveSlot): Promise<string | null> {
@@ -882,11 +896,16 @@ export async function writeSave(slot: SaveSlot): Promise<string | null> {
     const t0 = performance.now();
     // World streaming phase 4: streamed worlds with a seeded base save diffs (writes the base cache file once).
     if (streamingOn()) await prepareDiffSave();
+    // What has been seen of the map is packed beforehand: a moment older than the rest does no harm, and loads and new
+    // worlds wait for this save (serialized).
+    const exploredZ = streamingOn() ? (await deflateAsync(Buffer.from(packExplored(), "base64"))).toString("base64") : undefined;
+    ownersJson();
+    await new Promise((r) => setImmediate(r));
     // From here to the write nothing else runs (the sim waits): diff + snapshot + stringify are the tick's stall.
     const tSync = performance.now();
     const layer = streamingOn() ? diffTilesForSave() : null;
-    const file = saveFileFor(slot, layer);
-    const json = JSON.stringify(file);
+    const file = saveFileFor(slot, layer, exploredZ);
+    const json = saveText(file);
     const syncMs = performance.now() - tSync;
     await fsp.mkdir(SAVE_DIR, { recursive: true });
     const to = savePath(slot);
@@ -1125,7 +1144,7 @@ export function saveOnShutdown(signal: string) {
       mkdirSync(SAVE_DIR, { recursive: true });
       const slot = nextAutosaveSlot();
       const file = savePath(slot);
-      const json = JSON.stringify(saveFileFor(slot));
+      const json = saveText(saveFileFor(slot));
       writeFileSync(`${file}.tmp`, file.endsWith(".gz") ? gzipSync(json) : json);
       renameSync(`${file}.tmp`, file);
       // Same rotation as a dawn autosave (base cache files are pruned by the next streamed save).

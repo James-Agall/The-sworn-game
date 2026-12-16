@@ -14,7 +14,7 @@ the live game (ports 5173 / 8080) or the real saves. Nothing deletes an existing
 | E4 | Tests: list which suites fail and why, fix or retire them, quick set on every push | Full run green or each failure explained here; quick set runs on GitHub | to do |
 | E5 | Pathfinding: plan long trips by region, count road speed, no 60,000-tile limit on reachable goals | Long route found on a 1024 map within a small time budget; units prefer roads | done (1024 map: 148 of 150 far routes found, was 11; medium trips 0.4 ms, was 4.7). Wider suites to be run after the E4 baseline |
 | E6 | Remaining tick spikes (worst 163 ms on `slot1`): spread bursts, then worker threads if still needed | No tick over 50 ms in 8,000 on a copy of `slot1` | done (8,000 ticks each on copies of `slot1`, `autosave-60` with 61 people and `creative` with 85: nothing over 50 ms but the first tick after a load, 168 ms, behind the loading screen) |
-| E7 | Saving pauses the game 17-47 ms | Under 10 ms blocked per save on a copy of `slot1` | to do |
+| E7 | Saving pauses the game 17-47 ms | Under 10 ms blocked per save on a copy of `slot1` | done (7-9 ms on copies of `slot1` and `autosave-60`, was 16-28 the same way) |
 | E8 | Talk plan step 5 (understanding) | As in `PLAN-TALK-2026-12-15.md` | to do |
 | E9 | Talk plan step 6 (effects) | same | to do |
 | E10 | Talk plan step 7 (more kinds of news) | same | to do |

@@ -30,7 +30,7 @@ import { auditWorld } from "./abstract.js";
 import { currentWorldSeed, dropBaseCache } from "./worldbase.js";
 import { strifeDawn, strifeStats } from "./strife.js";
 import { chronicleEntries } from "./chronicle.js";
-import { isSaveSlot, runDueAutosave, saveFileFor, savePath } from "./saves.js";
+import { isSaveSlot, runDueAutosave, saveFileFor, savePath, saveText } from "./saves.js";
 import { promises as fsp } from "node:fs";
 import { randomUUID } from "node:crypto";
 import {
@@ -883,7 +883,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     // World streaming phase 4: a save in the old full-array format (the migration path's input).
     const slot = msg.slot;
     void fsp.mkdir(SAVE_DIR, { recursive: true })
-      .then(() => fsp.writeFile(savePath(slot), JSON.stringify(saveFileFor(slot, null))))
+      .then(() => fsp.writeFile(savePath(slot), saveText(saveFileFor(slot, null))))
       .then(() => reply({ ok: true }), (e) => reply({ ok: false, error: String(e) }));
   } else if (msg.op === "forceAutosave") {
     // Autosave rotation: the dawn autosave now, through the same debounce (skipped: one is already queued).
