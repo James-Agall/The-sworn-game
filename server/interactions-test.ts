@@ -16,7 +16,7 @@ import {useFurniture,furnitureSave,restoreFurniture,furnitureView,furnitureRoomM
 import {snapshotWorld,applyWorld} from './src/saves.js';
 import {journalSnapshot} from './src/story.js';
 import {handleSetTile} from './src/construction.js';
-import {addItem} from './src/progression.js';
+import {addItem} from './src/items.js';
 import type {Player} from './src/types.js';
 loadBuildingTemplates();loadSettlementTemplates();loadCampTemplates();await generateWorld(42);resetSpecialResidences();
 const msgs:any[]=[],otherMsgs:any[]=[],outsideMsgs:any[]=[];

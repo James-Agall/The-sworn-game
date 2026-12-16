@@ -16,7 +16,7 @@ import {explorationView,explorationSave} from './src/adventureLoot.js';
 import {journalSnapshot,storyDialogue} from './src/story.js';
 import {lifeOf,handleDialogueChoice,playerStationRecipes,handlePersonalCraft,updateHeroLife,heroLifeDebug} from './src/herolife.js';
 import {heroProfileOf,handleEquipItem} from './src/heroes.js';
-import {addItem,itemCount} from './src/progression.js';
+import {addItem,itemCount} from './src/items.js';
 import {TRADE_TOOLS} from '../shared/src/progression.js';
 import type {Player} from './src/types.js';
 loadBuildingTemplates();loadSettlementTemplates();loadCampTemplates();await generateWorld(42);resetSpecialResidences();
