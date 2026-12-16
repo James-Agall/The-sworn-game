@@ -69,6 +69,7 @@ import { updateCalendar } from "./calendar.js";
 import { updateWorkAssignments } from "./work.js";
 import { roundsDawn, updateRounds } from "./rounds.js";
 import { promisesDue, tidingsDawn } from "./tidings.js";
+import { townNewsDawn } from "./townNews.js";
 import { updateRunners } from "./runners.js";
 import { crierAnnounce } from "./crier.js";
 import { settlePromise } from "./conversation.js";
@@ -112,6 +113,8 @@ export function stepSimulation() {
     roundsDawn();
     // One camp call per clan per dawn, so a first dawn near several camps is not a stream of them.
     for (const t of tidingsDawn(clans.map((c) => c.id)).filter((t, i, all) => all.findIndex((o) => o.clan === t.clan) === i)) crierAnnounce(t.clan, "threat", t.what, { key: t.key });
+    // Hunger, cold, homes, wolves and quarrels: opened or ended before the promises on them are settled.
+    townNewsDawn(clans.map((c) => c.id));
     promisesDue(settlePromise);
     // Village people: opinion drift, leaving, new requests.
     villageDawn();

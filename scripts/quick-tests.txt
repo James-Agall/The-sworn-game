@@ -78,6 +78,7 @@ server/starter-weapon-test.mjs
 server/starting-stock-test.mjs
 server/station-orders-test.mts
 server/stone-axe-mason-test.mts
+server/talk-deals-test.mts
 server/talk-meaning-test.mts
 server/talk-multi-test.mts
 server/threat-test.mjs

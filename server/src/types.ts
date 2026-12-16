@@ -196,6 +196,15 @@ export interface VillagerMemory {
   heroTalkDay?: number;
   badDays?: number;
   widowedDay?: number;
+  // Talk (talkDeals.ts): opinion earned by talking today and for what; the last lead given, and those given before;
+  // what the hero has tried to talk them into today; when they last let themselves be asked to stay.
+  talkDay?: number;
+  talkGain?: number;
+  talkFor?: string[];
+  leadDay?: number;
+  leadsTold?: string[];
+  askedToday?: { day: number; what: string[] };
+  stayedDay?: number;
 }
 // Village life phase 3: a villager training at a unit building (becomes `kind` there when ticksLeft hits 0).
 // Old saves only (training is instant since 2026-12-11): a trainee still in training finishes on the next tick.

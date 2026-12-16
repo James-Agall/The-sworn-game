@@ -25,6 +25,7 @@ import { calendarDayNow } from "./calendar.js";
 import { gameDay } from "./diplomacy.js";
 import { ownerAt, inBounds, tileIndex, anchorOfTile, footprintSizeAt } from "./tiles.js";
 import { crierAnnounce } from "./crier.js";
+import { addTiding } from "./tidings.js";
 import { sendEvent } from "./construction.js";
 import { nightlyRaidActive } from "./raids.js";
 import { familyOf } from "./family.js";
@@ -380,6 +381,7 @@ function finish(f: Festival) {
   fc.done.unshift({ id: f.id, kind: f.kind, day: gameDay(), line: cap });
   fc.done.length = Math.min(fc.done.length, FESTIVAL.DONE_KEPT);
   crierAnnounce(f.clan, "festival", `The ${label} is over: ${line}`, { key: `festival-end:${f.id}`, at: { x: f.tx, y: f.ty } });
+  addTiding(f.clan, "festival", `festival:${f.id}`, `We held the ${label}.`, { x: f.tx, y: f.ty });
   toClan(f.clan, `The ${label} is over: ${line}`);
 }
 

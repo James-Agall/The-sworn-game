@@ -4,20 +4,22 @@
 import { LORE, type LoreEntry } from "@colony/shared/lore";
 import type { Colonist, Player } from "./types.js";
 import { colonists } from "./state.js";
-import { villagerView, addOpinion, apologise, comfort, grievance, inMourning } from "./village.js";
+import { villagerView, acceptRequest, addOpinion, apologise, comfort, grievance, inMourning, offeredRequest, requestAskText } from "./village.js";
+import { creditTalk, jobAsked, jobRefusal, leadFrom, makePeace, personNamed, takeJob } from "./talkDeals.js";
+import type { JobPlace } from "./work.js";
 import type { Meaning } from "./llm/meaning.js";
 import { addTalkFacts, memoryOf } from "./llm/facts.js";
 import { sameTopic } from "./llm/speak.js";
 import { personaOf } from "./llm/persona.js";
 import { heroFact, knownAnswer, openAnswer, toldAs, type Answerer } from "./openAnswers.js";
-import { campLoreFor, markTold, newsFor, openPromise, promiseOn, tellingLine, tidingById, tidingPlace, tidingTopic, tidingsKnownBy, type Tiding } from "./tidings.js";
+import { WHY, campLoreFor, canPromise, markTold, newsFor, openPromise, promiseOn, tellingLine, tidingById, tidingPlace, tidingTopic, tidingsKnownBy, type Tiding } from "./tidings.js";
 
 export type MoveKind =
   | "greet" | "mind" | "news" | "more" | "where" | "why" | "family" | "friends" | "rivals" | "person" | "job" | "taste"
-  | "memory" | "lore" | "react" | "promiseAsk" | "promise" | "noPromise" | "opinion" | "self" | "meta" | "stance" | "other" | "offer" | "comfort" | "apologise" | "thanks" | "unsure";
+  | "memory" | "lore" | "react" | "promiseAsk" | "promise" | "noPromise" | "opinion" | "self" | "meta" | "stance" | "other" | "offer" | "comfort" | "apologise" | "thanks" | "unsure" | "lead" | "jobAsk" | "jobYes" | "peace";
 // ask: the suggested replies are buttons the player needs now, also when typing leads.
-export interface Reply { move: MoveKind; line: string; suggest: string[]; loreId?: string; tidingId?: number; ask?: boolean }
-interface Thread { tidingId?: number; person?: string; loreId?: string; told?: string; awaitingWord?: boolean; mourned?: boolean; turns: number; last?: MoveKind; asked?: MoveKind[]; loreTold?: string[]; remarked?: string[]; offered?: boolean }
+export interface Reply { move: MoveKind; line: string; suggest: string[]; loreId?: string; tidingId?: number; ask?: boolean; note?: string }
+interface Thread { tidingId?: number; person?: string; loreId?: string; told?: string; awaitingWord?: boolean; wordOn?: "request"; job?: JobPlace; mourned?: boolean; turns: number; last?: MoveKind; asked?: MoveKind[]; loreTold?: string[]; remarked?: string[]; offered?: boolean }
 
 const threads = new Map<string, Thread>();
 const threadKey = (c: Colonist, p: Player) => `${p.profileKey}:${c.id}`;
@@ -38,6 +40,11 @@ const COMFORT = /\bsorry for your loss\b|\bcondolences\b|\bsorry (?:about|to hea
 const APOLOGY = /^(?:(?:look|listen|please|well|oh|ah|hey|and|truly)[,\s]+)?(?:i(?:'m| am) (?:so |very |truly |really |deeply )?sorry(?![^.!]*\b(?:but|to (?:bother|trouble|interrupt)|for your|to hear|(?:you|he|she|they)(?:'re| are|'s| is) )\b)(?:[.!,]|$| for (?:what|how|my|being|the)\b| that i\b| i (?:was|did|said|spoke)\b| about (?:what i|how i|before|earlier|yesterday|that)\b)|(?:please )?forgive me[.!]*$|i apologi[sz]e\b|my apologies[.!]*$|i was wrong\b|i (?:should not|shouldn't|never should) have\b)/;
 const THANKS = /^(?:(?:oh|well|ah)[,\s]+)?(?:thank(?:s| you| ye)|many thanks|my thanks|much obliged)\b/;
 const OFFER = /\blet me (?:help|lend)\b|\b(?:can|could|may) i help\b|\bhow can i help\b|\bwhat can i do (?:for|to help)\b|\banything i can do\b|\b(?:need|want) (?:a hand|any help|some help)\b/;
+// "Could you work at the bakery?", "I need you in the mine": a change of job, asked for.
+const JOB_ASK = /\b(?:could|can|would|will) you (?:please )?(?:go (?:and )?|come (?:and )?|start )?(?:work(?:ing)?|help(?: out)?(?! me| us)|serve|take (?:a |the )?(?:post|place|job|work))\b.{0,12}\b(?:at|in|on|as)\b|\bi (?:need|want) you (?:to work )?(?:at|in|on|as) (?:the|a|an|my|our)\b|\b(?:go|come) (?:and )?work (?:at|in) the\b/;
+const JOB_YES = /^(?:yes|aye|please|do)?[\s,]*start there\b/;
+const PEACE = /\b(?:make|making) (?:your )?(?:peace|up)\b(?! your mind)|\bbury (?:the|your) (?:hatchet|quarrel)\b|\b(?:settle|end|stop|drop|forget) (?:this|that|the|your|it) ?(?:quarrel\w*|feud|fight\w*|argument)\b|\bforgive (?!me\b)(?:him|her|them|each other|[a-z]+)\b|\bstop (?:quarrel|feud|fight)ing with\b/;
+const LEAD = /\b(?:anything|something) (?:useful|worth (?:knowing|a look|seeing|finding))\b|\b(?:any|got a|have a) (?:tips?|leads?|advice)\b|\bwhat should i (?:look (?:out )?for|know)\b|\b(?:know|heard) (?:of )?(?:any|a) (?:ore|iron|gold|treasure|caves?|place worth)\b|\bwhere (?:can|could|might) i find (?:ore|iron|gold|treasure|caves?)\b/;
 export const SORRY_LOSS = "I am sorry for your loss.", SORRY_DEED = "I am sorry for what I did.";
 // What a typed line asks for. With `names` (the people the speaker knows, peopleNames()), a question is about a person
 // only when it names one or says her / him: "what do you think of the lord?" is left to free chat.
@@ -47,8 +54,12 @@ export function understand(text: string, thread: { awaitingWord?: boolean; names
     if (/\b(my word|i promise|i swear|yes|yeah|aye|i will|of course|on my honou?r)\b/.test(full) && !/\b(not|can'?t|cannot|won'?t|no|nay)\b/.test(full)) return "promise";
     if (/\b(no|not|nay|never|can'?t|cannot|won'?t)\b/.test(full)) return "noPromise";
   }
+  if (JOB_YES.test(full)) return "jobYes";
+  if (JOB_ASK.test(full)) return "jobAsk";
   if (COMFORT.test(full)) return "comfort";
   if (APOLOGY.test(full)) return "apologise";
+  if (PEACE.test(full)) return "peace";
+  if (LEAD.test(full)) return "lead";
   if (THANKS.test(full) && !full.includes("?")) return "thanks";
   if (PROMISE.test(full)) return "promiseAsk";
   if (OFFER.test(full)) return "offer";
@@ -117,7 +128,7 @@ const nonsense = (t: string) => !PLAIN.test(t) && !GREETING.test(t.toLowerCase()
 // "Where are we?", "What country is this?": the realm (lore 'ashwick'), not the news.
 const WORLD = /\bwhere (?:are we|am i|is (?:this|here|the village|this village))\b|\bwhere in the world\b|\b(?:what|which) (?:country|kingdom|realm|land)\b|\bwhat (?:is )?this place\b|\bwhere do you live\b/;
 // The news this person knows that the question is about ("where are the bandits": the camp, not the wolves).
-const SUBJECT: [RegExp, string][] = [[/\b(?:bandits?|camps?|outlaws?)\b/, "camp"], [/\b(?:raid\w*|orcs?|attack\w*|wolves|wolf)\b/, "raid"], [/\b(?:dead|died|death|killed|murder\w*|funeral)\b/, "death"]];
+const SUBJECT: [RegExp, string][] = [[/\b(?:bandits?|camps?|outlaws?)\b/, "camp"], [/\b(?:wolves|wolf|pack)\b/, "wolves"], [/\b(?:raid\w*|orcs?|attack\w*)\b/, "raid"], [/\b(?:food|hung\w*|stores?|starv\w*|eat)\b/, "food"], [/\b(?:cold|fuel|firewood|fires?|hearths?|freez\w*)\b/, "cold"], [/\b(?:homes?|houses?|homeless|roofs?)\b/, "homes"], [/\b(?:quarrel\w*|feud|speaking terms)\b/, "quarrel"], [/\b(?:wedding|wed|married)\b/, "wedding"], [/\b(?:festival|feast|contest)\b/, "festival"], [/\b(?:dead|died|death|killed|murder\w*|funeral)\b/, "death"]];
 const GENERIC = new Set(["where", "there", "here", "about", "around", "which", "their", "these", "those", "north", "south", "east", "west", "from", "that", "this", "what", "have", "does", "with", "near", "close"]);
 function aboutTiding(c: Colonist, said: string): Tiding | undefined {
   const known = tidingsKnownBy(c), s = said.toLowerCase();
@@ -148,16 +159,19 @@ function loreFor(c: Colonist, ids: string[], question = "", told?: string): Lore
 function suggestions(c: Colonist, p: Player, th: Thread, move: MoveKind): string[] {
   const t = th.tidingId ? tidingById(th.tidingId) : undefined;
   if (th.awaitingWord) return ["You have my word.", "I can't promise that."];
+  if (th.job) return ["Yes, start there.", "Never mind."];
   if (move === "mind" && th.mourned && inMourning(c) && !c.person?.village?.comfortedBy?.includes(p.profileKey)) return [SORRY_LOSS];
   const out: string[] = [];
   if (t && !t.ended && ["mind", "news", "more", "where", "why", "greet"].includes(move)) {
-    if (move !== "where" && t.kind !== "death") out.push("Where is that?");
+    if (canPromise(t)) out.push("I'll deal with it.");
+    if (move !== "where" && ["camp", "raid", "wolves"].includes(t.kind)) out.push("Where is that?");
     if (move !== "why") out.push("Why does it matter?");
-    if (t.kind === "camp" && !t.promise) out.push("I'll deal with it.");
   } else if (move === "family") out.push("And your friends?");
   else if (move === "friends") out.push("Is there anyone you don't get on with?");
   else out.push("What's on your mind?");
+  if (offeredRequest(c) && ["mind", "offer"].includes(move) && !(t && canPromise(t))) out.unshift("I'll see to it.");
   if (out.length < 3 && newsFor(c, p.profileKey)) out.push("Any news?");
+  if (out.length < 3 && (c.person?.village?.opinion ?? 0) >= WARM && move !== "lead") out.push("Know anything worth a look?");
   if (out.length < 2) out.push("Tell me about your family.");
   // Not a question already asked in this talk.
   return [...new Set(out)].filter((x) => !th.asked?.includes(understand(x, {}))).slice(0, 3);
@@ -176,21 +190,25 @@ export function converse(c: Colonist, p: Player, said: string, meant?: Meaning |
   if (move === "more" && /^(?:ok(?:ay)?|alright|all right|right|i see|fair enough|hm+)[.!]*$/i.test(said.trim()) && th.last && !["greet", "mind", "news", "more", "where", "why", "lore"].includes(th.last)) move = "other";
   const guessed = !!meant && unclear(said, move);
   if (guessed) {
-    if (meant === "promise") { if (tidingById(th.tidingId ?? 0)?.kind === "camp") move = "promiseAsk"; }
+    if (meant === "promise") { if (canPromise(tidingById(th.tidingId ?? 0)) || offeredRequest(c)) move = "promiseAsk"; }
     else if (meant === "comfort" || meant === "apologise" || meant === "threat") move = "unsure";
     else if (meant !== "chat" && meant !== "bye") move = meant;
   }
-  th.awaitingWord = false;
+  const wordOn = th.wordOn, job = th.job;
+  th.awaitingWord = false; th.wordOn = undefined; th.job = undefined;
+  let note = "";
+  const credit = (worth: number, reason: string) => { note ||= creditTalk(c, worth, reason); };
   th.turns++;
   const last = th.last, told = (th.loreTold ??= []);
   th.asked = [...(th.asked ?? []), move].slice(-20);
   // Anything lasting the hero says about themselves is kept, whatever else the line was ("Hello! I'm from the coast.").
   const before = (memoryOf(c)?.heroFacts ?? []).filter((x) => x.hero === hero).map((x) => toldAs(x.text)).filter((x): x is string => !!x);
   const about = move === "react" ? undefined : heroFact(said);
+  if (about && opinion > COLD) credit(1, "you told them about yourself");
   if (about && c.person) addTalkFacts(c, p, { selfClaims: [], heroFacts: [`The hero said: ${about}`] });
   const topic = () => (th.tidingId ? tidingById(th.tidingId) : undefined);
-  const done = (line: string, more: Partial<Reply> = {}): Reply => (th.last = move, { move, line, suggest: suggestions(c, p, th, move), ...(th.tidingId ? { tidingId: th.tidingId } : {}), ...more });
-  const tell = (t: Tiding) => { th.tidingId = t.id; markTold(t, hero); return tellingLine(t, c); };
+  const done = (line: string, more: Partial<Reply> = {}): Reply => (th.last = move, { move, line, suggest: suggestions(c, p, th, move), ...(th.tidingId ? { tidingId: th.tidingId } : {}), ...(note ? { note } : {}), ...more });
+  const tell = (t: Tiding) => { th.tidingId = t.id; if (!t.told.includes(hero) && (move === "mind" || move === "news")) credit(1, "you listened to what worried them"); markTold(t, hero); return tellingLine(t, c); };
   // Lore as an answer: its first two sentences, with "Met the king? Never" for a question about the villager, and only
   // a reminder when it was told already in this talk. The model gets the whole entry as background.
   const loreReply = (l: LoreEntry) => {
@@ -201,14 +219,18 @@ export function converse(c: Colonist, p: Player, said: string, meant?: Meaning |
   };
 
   if (move === "promise") {
+    const req = wordOn === "request" ? offeredRequest(c) : undefined;
+    if (req) { acceptRequest(req, true); credit(1, "you gave them your word"); return done("Then I will hold you to it. It is in your journal."); }
     const t = topic();
-    if (t && promiseOn(t, hero, c.id)) return done("Then I will hold you to it. Saint Perren hear you.");
+    if (t && promiseOn(t, hero, c.id)) { credit(1, "you gave them your word"); return done("Then I will hold you to it. Saint Perren hear you."); }
     return done("That matter is already settled.");
   }
   if (move === "noPromise") return done("Better an honest no than a word you cannot keep.");
   if (move === "promiseAsk") {
-    const t = topic();
-    if (t && !t.ended && t.kind === "camp" && !t.promise) { th.awaitingWord = true; return done("You mean it? Then do I have your word?"); }
+    // Their own favour when that was the last thing spoken of, else the trouble just told, else the one the line names.
+    const open = topic(), named = aboutTiding(c, said), t = canPromise(named) ? named : canPromise(open) ? open : undefined;
+    if (offeredRequest(c) && (wordOn === "request" || !t)) { th.awaitingWord = true; th.wordOn = "request"; return done("You mean it? Then do I have your word?"); }
+    if (t) { th.tidingId = t.id; markTold(t, hero); th.awaitingWord = true; return done("You mean it? Then do I have your word?"); }
     return done("It is good of you to say so.");
   }
   if (move === "unsure") {
@@ -228,11 +250,38 @@ export function converse(c: Colonist, p: Player, said: string, meant?: Meaning |
     if (g) { apologise(c); return done(opinion <= COLD ? `You mean this: ${recall(g.text)}. Words come easily, but I heard you.` : `You mean this: ${recall(g.text)}. Then let us put it behind us.`); }
     return done(c.person?.village?.reasons.some((r) => r.sorry) ? "You have said so. Let me see it in what you do." : "There is nothing to forgive.");
   }
-  if (move === "thanks") return done(opinion <= COLD ? "Hm." : "You are welcome.");
+  if (move === "thanks") { if (opinion > COLD) credit(1, "you thanked them"); return done(opinion <= COLD ? "Hm." : "You are welcome."); }
+  if (move === "lead") {
+    if (opinion < WARM) return done(opinion <= COLD ? "If I did, I would not tell you." : "If I knew you better, I might have something for you.");
+    const lead = leadFrom(c, p);
+    return done(lead ? `${lead} It is marked in your journal.` : "Nothing more that I know of. Ask me again another day.");
+  }
+  if (move === "jobAsk") {
+    const j = jobAsked(c, said);
+    if (!j) return done("I know of no place there that needs me.");
+    const no = jobRefusal(c, j);
+    if (no) return done(no);
+    th.job = j;
+    return { ...done(`${j.name}? ${j.love > 0 ? "I would like that." : "I could do that."} Shall I start?`), suggest: ["Yes, start there.", "Never mind."], ask: true };
+  }
+  if (move === "jobYes") {
+    if (!job) return done("Start where?");
+    const why = takeJob(c, job);
+    return done(why ? `It cannot be done: ${why}.` : `Then I will go there now. ${job.name} it is.`);
+  }
+  if (move === "peace") {
+    const r = makePeace(c, p, personNamed(c, said));
+    if (r.result === "none") return done("I have no quarrel with anyone.");
+    if (r.result === "again") return done("I have given you my answer for today.");
+    return done(r.result === "yes" ? `You are right. I will go to ${r.with} and shake hands on it.` : `With ${r.with}? Not yet. I would have to think more of you before I did that for you.`);
+  }
   if (move === "offer") {
+    if (opinion > COLD) credit(1, "you offered your help");
+    const req = offeredRequest(c);
+    if (req) { th.wordOn = "request"; return { ...done(`There is something. ${requestAskText(req).split("\n")[0].replace(/^"|"$/g, "")}`), suggest: ["I'll see to it."], ask: true }; }
     if (v?.request) return done(`There is something. ${v.request.replace(/^(Asking|Your errand): /, "I could use a hand: ")}.`);
-    const t = tidingsKnownBy(c).find((x) => x.kind === "camp" && !x.ended && !x.promise);
-    if (t && opinion > COLD) { th.tidingId = t.id; markTold(t, hero); return { ...done(`There is one thing. ${t.what} I would sleep better with it gone.`), suggest: ["I'll deal with it."], ask: true }; }
+    const t = tidingsKnownBy(c).find((x) => canPromise(x));
+    if (t && opinion > COLD) { th.tidingId = t.id; markTold(t, hero); return { ...done(`There is one thing. ${t.what} I would sleep better with it settled.`), suggest: ["I'll deal with it."], ask: true }; }
     return done(opinion <= COLD ? "I want nothing from you." : "It is good of you to ask. I have all I need today.");
   }
   if (move === "greet") {
@@ -288,6 +337,7 @@ export function converse(c: Colonist, p: Player, said: string, meant?: Meaning |
     if ((last === "person" || last === "rivals" || last === "friends") && !/\b(?:matter|news|bandits?|camp|wol(?:f|ves)|raid\w*|sheep|danger\w*)\b/i.test(said)) { move = "other"; return done(last === "friends" ? "We just get on, that is all." : "Some people rub each other the wrong way. That is all."); }
     const t = topic();
     // Why a bandit camp matters is plain to anyone, before any lore: "the Crusade" is no answer to that.
+    if (t && WHY[t.kind]) return done(t.ended ? "It is over now, so it hardly matters." : WHY[t.kind]!);
     if (t && t.kind === "camp" && !t.ended && !told.includes("camp-why")) { told.push("camp-why"); return done("Bandits that close rob whoever is on the road, and they could come for our stores."); }
     const l = t ? loreFor(c, campLoreFor(t), "", th.loreId) : th.loreId ? undefined : loreFor(c, [], said);
     if (l) return loreReply(l);
@@ -305,6 +355,7 @@ export function converse(c: Colonist, p: Player, said: string, meant?: Meaning |
   if (move === "family") {
     const kin = v?.family ?? [];
     if (opinion <= COLD) return done("My family is my own business.");
+    credit(1, "you asked after their family");
     if (!kin.length && /\b(?:parents?|mother|father|mum|mom|dad)\b/i.test(said)) return done("My parents are long gone. I do not talk of them much.");
     if (!kin.length) return done(v?.sweetheart ? `No family to speak of yet, but there is ${v.sweetheart.name}.` : "I have no family here.");
     const known = kin.slice(0, 4).map((k) => `${KIN[k.rel ?? ""] ?? "There is also"} ${k.name}.`).join(" ");

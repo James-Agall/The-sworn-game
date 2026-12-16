@@ -996,6 +996,9 @@ export function foodSnapshot(): FoodSnapshot {
   return snap;
 }
 
+// Whole days the active clan's stores last, counted now (null: nobody eats).
+export const foodDaysNow = () => foodDays(foodStockNow(), foodPerDay(foodEaters().length));
+
 export function applyDailyFoodConsumption() {
   const consumers = foodEaters();
   const consumerCount = consumers.length;

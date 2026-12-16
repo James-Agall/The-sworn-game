@@ -695,6 +695,21 @@ export function unassignWorker(clan: number, id: string): string {
   return "";
 }
 
+// Every work place of the clan with room for one more, for a job asked for in talk: also for someone who holds another
+// post already (talkDeals.ts takes them off it first).
+export interface JobPlace { tx: number; ty: number; name: string; dist: number; love: number }
+export function jobPlacesFor(clan: number, id: string): JobPlace[] {
+  const v = colonists.get(id);
+  if (!v?.person || v.person.child || (v.clan ?? 0) !== clan || !(isFreeVillager(v) || isPostWorker(v))) return [];
+  const out: JobPlace[] = [];
+  for (const p of clanPosts(clan).values()) {
+    if (p.workers.includes(v) || workPriority(v, p.work) === 0) continue;
+    if (p.open === 0 && !hasRoom(p) && !p.workers.some((w) => w.person!.byPriority && !w.person!.pinned)) continue;
+    out.push({ tx: p.tx, ty: p.ty, name: `${postRole(p)} at ${postName(p)}`, dist: Math.sqrt(dist2(v, p.tx, p.ty)), love: jobFit(v, jobOfPost(p.kind, p.tx, p.ty)).love });
+  }
+  return out;
+}
+
 // The posts near person `id` it could be assigned to: an open slot or a priority-placed worker to replace.
 export function workPostsFor(clan: number, id: string): WorkPostOption[] {
   const v = colonists.get(id);

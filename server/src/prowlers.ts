@@ -184,7 +184,10 @@ function wakeNear(pack: ProwlPack, live: Mob[]) {
   }
 }
 
+// Packs that left on their own (the village news must not call them hunted down); not saved.
+export const strayedPacks = new Set<string>();
 function despawn(pack: ProwlPack, live: Mob[]) {
+  strayedPacks.add(pack.id);
   for (const m of live) mobs.delete(m.id);
   for (const [id, m] of Array.from(parkedMobs)) if (m.siteId === pack.id) parkedMobs.delete(id);
   packs.delete(pack.id);
@@ -305,6 +308,17 @@ export function updateProwlers(dt: number) {
     });
   }
   if (state.cycleTick % AMBUSH_CHECK_TICKS === 0) tryAmbushes();
+}
+
+// Where the living members of each pack of `kind` are, in tiles (parked ones, out of sight, included).
+export function packPlaces(kind: ProwlKind): Map<string, { x: number; y: number }[]> {
+  const out = new Map<string, { x: number; y: number }[]>();
+  for (const m of [...mobs.values(), ...parkedMobs.values()]) {
+    if (!m.siteId || m.hp <= 0 || packs.get(m.siteId)?.kind !== kind) continue;
+    const at = { x: m.x / TILE_SIZE, y: m.y / TILE_SIZE }, list = out.get(m.siteId);
+    if (list) list.push(at); else out.set(m.siteId, [at]);
+  }
+  return out;
 }
 
 export function prowlPacks(): ProwlPack[] {

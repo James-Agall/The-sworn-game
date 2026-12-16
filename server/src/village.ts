@@ -77,6 +77,8 @@ export interface VillageRequest {
   // A friend of the asker named in the ask.
   friendName?: string;
   story?: {kind:"truce"|"protection"; id:string; name:string};
+  // The hero gave their word on it in a talk: worth more when done, and worse when not.
+  word?: boolean;
 }
 export type VillageOutcome = "completed" | "failed" | "declined" | "ignored" | "abandoned" | "dropped";
 export interface VillageDone {
@@ -408,7 +410,7 @@ export function noteVillagerDeath(dead: Colonist) {
   const clan = dead.clan ?? 0;
   const near = heroNear(clan, dead, VILLAGE.HERO_NEAR_TILES);
   const day = gameDay();
-  if (!dead.creativeSpawned) addTiding(clan, "death", `death:${dead.id}`, `${dead.person.name} was killed.`, tileOf(dead), dead.id);
+  if (!dead.creativeSpawned) addTiding(clan, "death", `death:${dead.id}`, `${dead.person.name} was killed.`, tileOf(dead), { notWitness: dead.id });
   const friends = new Set(friendsOf(dead).map((f) => f.id));
   for (const c of namedVillagers(clan)) {
     if (c.id === dead.id) continue;
@@ -579,6 +581,7 @@ export function say(c: Colonist, text: string, listener?:Player) {
 export function villageTalkOpening(c: Colonist): { text: string; refuse: boolean } | null {
   const m = memoryOf(c);
   if (!m) return null;
+  if ((m.lowDays ?? 0) > 0 && m.opinion <= VILLAGE.LEAVE_AT) return { text: `${c.person!.name} is packing. "I have had enough. I am leaving this place."`, refuse: true };
   const head = `${c.person!.name} (${TRAIT_LABEL[m.trait].toLowerCase()}, ${opinionWord(m.opinion).toLowerCase()} toward you)`;
   if (m.opinion <= VILLAGE.AVOID_AT) return { text: `${head} turns away. "I've nothing to say to you."`, refuse: true };
   return { text: `${head}: "${greetingFor(c)}"`, refuse: false };
@@ -910,7 +913,7 @@ function completeRequest(r: VillageRequest, p?: Player) {
   }
   if (c?.person?.village) {
     const brave = c.person.village.trait === "brave" && (r.kind === "hunt" || r.kind === "clearCamp");
-    addOpinion(c, VILLAGE.REQUEST_DONE_OPINION + (brave ? VILLAGE.REQUEST_DONE_BRAVE_BONUS : 0), "you did what they asked");
+    addOpinion(c, VILLAGE.REQUEST_DONE_OPINION + (brave ? VILLAGE.REQUEST_DONE_BRAVE_BONUS : 0) + (r.word ? WORD_OPINION : 0), r.word ? "you kept your word to them" : "you did what they asked");
     const other=r.story && colonists.get(r.story.id);
     if(other?.person?.village && (other.clan??0)===r.clan) addBond(c,other,VILLAGE.REQUEST_DONE_OPINION);
     c.person.village.thanks = true;
@@ -929,16 +932,18 @@ function failRequest(r: VillageRequest, outcome: "failed" | "ignored" | "abandon
   const c = colonists.get(r.colonistId);
   if (c?.person?.village) {
     const base = outcome === "failed" ? VILLAGE.REQUEST_FAIL_OPINION : outcome === "ignored" ? VILLAGE.REQUEST_IGNORE_OPINION : VILLAGE.REQUEST_GIVE_UP_OPINION;
-    addOpinion(c, failPenalty(r, c, base), outcome === "failed" ? "you let them down" : outcome === "ignored" ? "you ignored their request" : "you gave up on their request");
+    addOpinion(c, failPenalty(r, c, base) - (r.word ? WORD_OPINION : 0), r.word ? "you broke your word to them" : outcome === "failed" ? "you let them down" : outcome === "ignored" ? "you ignored their request" : "you gave up on their request");
   }
   closeRequest(r, outcome);
   if (outcome !== "ignored") chronicle("village", `${r.name} was let down: ${requestTitle(r).replace(`${r.name}: `, "").replace(`${r.name} `, "")}.`, { x: r.tx, y: r.ty });
   toClan(r.clan, outcome === "ignored" ? `${r.name} gave up waiting for an answer` : `${r.name} is disappointed: ${requestTitle(r)}`);
 }
 
-export function acceptRequest(r: VillageRequest): string {
+const WORD_OPINION = 4;
+export function acceptRequest(r: VillageRequest, word = false): string {
   if (r.status !== "offered") return "Already accepted";
   r.status = "active";
+  if (word) r.word = true;
   r.deadlineDay = gameDay() + REQUEST_DAYS[r.kind];
   return "";
 }
@@ -1018,6 +1023,7 @@ export function villageTalkChoices(p: Player, c: Colonist): VillageChoice[] {
   const m = memoryOf(c);
   if (!m) return [];
   const out: VillageChoice[] = [];
+  if ((m.lowDays ?? 0) > 0 && m.opinion <= VILLAGE.LEAVE_AT && (c.clan ?? 0) === (p.clan ?? 0)) out.push({ label: '"Please, stay with us."', arg: "stay" });
   for (const r of openFor(p.clan ?? 0).filter((x) => x.colonistId === c.id)) {
     if (r.status === "offered") {
       out.push({ label: `"What's troubling you?" (${requestTitle(r)})`, arg: `ask:${r.id}` });
@@ -1046,6 +1052,8 @@ export function giftChoices(p: Player, c: Colonist): VillageChoice[] {
 export function requestById(id: number): VillageRequest | undefined {
   return villageRequests.find((r) => r.id === id);
 }
+// The favour this person is asking for and has had no answer on.
+export const offeredRequest = (c: Colonist) => villageRequests.find((r) => r.colonistId === c.id && r.status === "offered");
 export function requestAskText(r: VillageRequest): string {
   return `${requestAsk(r)}\n\n${requestObjective(r)}\nWithin ${REQUEST_DAYS[r.kind]} days. Reward: ${rewardText(r)}.`;
 }

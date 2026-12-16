@@ -33,6 +33,7 @@ import { animalsForSale, dismountHero, heroAnimalInteract, nearbyAnimalChores, h
 import { MOUNT_REST_DECAY_MULT, MOUNT_SPEED_MULT } from "@colony/shared/animals";
 import { heroInfirmaryHealMult, heroRestMultAt, isDuskNow, roomAtIndex, warmRoomAt } from "./structures.js";
 import { tellRumour } from "./rumours.js";
+import { STAY_SPEECH, askToStay, creditTalk } from "./talkDeals.js";
 import { GEAR_SLOTS, TICK_RATE, TILE_SIZE, TileType, TRADE_GOODS, armouryDepositOf, type ArmouryDeposit, type GearItem, type TradeGood, type RelationTier } from "@colony/shared/protocol";
 import {
   ALLIANCE_ASK_MIN, AUTO_EAT_BELOW, BRIDE_GIFT_GOLD, CEREMONY_FEE, COURT_GIFT_GOLD, COURT_NEEDED, FOUND_CAMP_COST, DIALOGUE, GATHER, GIFT_GOLD, GIFT_RELATION, HERO_SKILLS, HERO_SKILL_LABEL,
@@ -625,7 +626,7 @@ function renderTalk(p: Player, t: Talk, nodeId: string, prefix = "") {
   const vc = t.role === "folk" && nodeId === "start" && t.colonistId ? colonists.get(t.colonistId) : undefined;
   const opening = vc ? villageTalkOpening(vc) : null;
   if (vc && opening) {
-    const more: ChoiceRt[] = villageTalkChoices(p, vc).filter((x) => !opening.refuse || x.arg === "gifts").map((x) => ({ label: x.label, action: "village", arg: x.arg, ...(x.disabled ? { disabled: x.disabled } : {}) }));
+    const more: ChoiceRt[] = villageTalkChoices(p, vc).filter((x) => !opening.refuse || x.arg === "gifts" || x.arg === "stay").map((x) => ({ label: x.label, action: "village", arg: x.arg, ...(x.disabled ? { disabled: x.disabled } : {}) }));
     if (opening.refuse) t.llmActs=false;
     if (opening.refuse) t.choices = t.choices.filter((x) => x.action === "bye");
     t.choices.splice(t.choices.length - 1, 0, ...more);
@@ -640,6 +641,7 @@ function renderTalk(p: Player, t: Talk, nodeId: string, prefix = "") {
 // writes it; with the model on the model speaks the reply in character from true facts (llm/speak.ts), and the written
 // line stands if that fails the check. With the model on, typed talk leads: no menu of replies unless one is needed.
 // SWORN_LLM_SPEAK=0 goes back to the earlier way: the written line re-voiced, free chat streamed (llm/converse.ts).
+const EXACT_MOVES = new Set(["lead", "jobAsk", "jobYes", "peace"]);
 const speakOff = () => process.env.SWORN_LLM_SPEAK === "0";
 const ownVillager = (p: Player, c: Colonist | undefined): c is Colonist => !!c?.person?.village && (c.clan ?? 0) === (p.clan ?? 0);
 function needsMeaning(c: Colonist, p: Player, said: string) {
@@ -658,7 +660,6 @@ function speak(p: Player, t: Talk, c: Colonist, said: string, decided?: Reply, m
     return;
   }
   const r = decided ?? converse(c, p, said, meant);
-  if (!decided) kindTalk(p, c);
   sendJournal(p);
   const more: ChoiceRt[] = (llm.getMode() === "talk" && !speakOff() && !awaitingWord(c, p) && !r.ask ? [] : r.suggest).map((x) => ({ label: `"${x}"`, action: "village", arg: `say:${x}` }));
   // What the villager made up about themselves or a neighbour is kept only once the player has seen it (llm/speak.ts).
@@ -669,9 +670,10 @@ function speak(p: Player, t: Talk, c: Colonist, said: string, decided?: Reply, m
     t.typedPending = false; t.typedWording = false; t.llmActs = false;
     t.narration = undefined;
     t.choices = [...more, { label: "Back.", action: "back" }, { label: "Farewell.", action: "bye" }];
-    sendTalk(p, t, line, true);
+    sendTalk(p, t, r.note ? `${line}\n\n${r.note}` : line, true);
   };
-  if (llm.getMode() !== "talk") return show(r.line);
+  // An answer that settles something (a job, peace, a place on the map) is shown as code wrote it.
+  if (llm.getMode() !== "talk" || EXACT_MOVES.has(r.move)) return show(r.line);
   const speaker = c.id, revision = t.llmRevision = (t.llmRevision ?? 0) + 1;
   t.typedPending = true;
   void (speakOff() ? revoice(c, said, r.line, r.move, llm, !!r.loreId).then((line) => ({ line, keep: [] as string[], remarks: [] as string[] })) : speakLine(c, p, said, r, llm, spentMs)).then(({ line, keep, remarks }) => {
@@ -691,6 +693,10 @@ function villageTalk(p: Player, t: Talk, arg: string) {
   if (op === "meal") return sayThen(p, t, villageShareMeal(p, c));
   if (op === "say") return t.typedPending ? undefined : speak(p, t, c, arg.slice(4)); // one reply at a time
   if (op === "help") return sayThen(p, t, villageLendHand(p, c));
+  if (op === "stay") {
+    const r = askToStay(c, p);
+    return sayThen(p, t, r === "yes" ? '"...One more chance, then. Because you asked." (They will stay, for now.)' : r === "no" ? `"It is too late for fine words." (Speech ${STAY_SPEECH} or better would help.)` : '"I have made up my mind."');
+  }
   if(op==='join'){if(llm.getMode()!=='talk'||!canTalkJoin(c,p))return sayThen(p,t,'I cannot join you now.');const unit=talkJoin(c,p);if(!unit)return sayThen(p,t,'I cannot join you now.');t.colonistId=unit.id;return sayThen(p,t,'I am with you.');}
   if (!r || r.colonistId !== c.id || r.clan !== (p.clan ?? 0)) return sayThen(p, t, `"Never mind, it's sorted now."`);
   if (op === "ask") return sayThen(p, t, villageRequestAskText(r), asChoices([{ label: "I'll do it.", arg: `accept:${r.id}` }, { label: "Sorry, I can't right now.", arg: `decline:${r.id}` }]));
@@ -787,7 +793,7 @@ function sendTalk(p: Player, t: Talk, text: string, noModel=false, thinking=fals
 function talkReplyLive(p:Player,t:Talk,revision:number){return llm.getMode()==='talk'&&players.get(p.id)===p&&busy.get(p.id)?.talk===t&&t.llmRevision===revision&&!p.dead&&(!t.entity&&!t.interiorNpcId||(!t.entity||(t.partyId?partyActor(p,t.partyId):talkSpeaker(t))===t.entity)&&conversationActive(p,t.entity))&&talkInRange(p,t);}
 function kindTalk(p:Player,c:Colonist){
  if((c.clan??0)!==(p.clan??0)||!c.person?.llmTalk||!c.person.village)return;
- const m=c.person.llmTalk,day=gameDay();if(m.kindDay===day)return;m.kindDay=day;addTalkOpinion(c,1,'a friendly conversation');
+ creditTalk(c,1,'a friendly conversation');
 }
 const typed=new ConversationLimit();
 export async function handleTypedTalk(p:Player,value:unknown){
