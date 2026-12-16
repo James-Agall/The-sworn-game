@@ -253,6 +253,14 @@ export function pathDependencyChunks(visited: Iterable<number>): Int32Array {
   return Int32Array.from(seen);
 }
 
+// Changes whenever a tile in one of these chunks does.
+export function chunksStamp(chunks: Int32Array): number {
+  ensureTileRegistry();
+  let sum = 0;
+  for (const c of chunks) sum += regionVersion[c];
+  return sum;
+}
+
 export function storePath(key: number, path: readonly { x: number; y: number }[] | null, visited: Iterable<number>) {
   storePathChunks(key, path, pathDependencyChunks(visited));
 }

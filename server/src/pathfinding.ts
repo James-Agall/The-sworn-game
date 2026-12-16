@@ -15,7 +15,7 @@ import {
   biomeSpeedMultiplier, inBounds, roadSpeedMultiplier, siteNumber, tileIndex, tileToPixelCenter,
 } from "./tiles.js";
 import { isWalkablePixel } from "./wildlife.js";
-import { tileRegistryEpoch, cachedPath, pathCacheKey, pathCacheStats, storePathChunks, pathDependencyChunks, CHUNK_TILES } from "./chunks.js";
+import { tileRegistryEpoch, chunksStamp, cachedPath, pathCacheKey, pathCacheStats, storePathChunks, pathDependencyChunks, CHUNK_TILES } from "./chunks.js";
 
 const VERIFY_PATH_CACHE = process.env.COLONY_TEST_HOOKS === "1" && process.env.COLONY_PATH_CACHE_VERIFY === "1";
 import { isWardPriest } from "./colonists.js";
@@ -101,7 +101,7 @@ const OVER_BUDGET_RETRY_TICKS = 200;
 let retryTick = -1;
 // Asked again and still over budget (a post right across a huge map): wait twice as long each time, up to this.
 const OVER_BUDGET_RETRY_MAX_TICKS = 1600;
-const overBudget = new Map<number, { epoch: number; until: number; wait: number }>();
+const overBudget = new Map<number, { epoch: number; until: number; wait: number; around?: Int32Array; stamp?: number }>();
 
 // When a whole town sets off in the same tick (dusk, dawn, a fresh load), its routes are worked out over a few ticks: at
 // most this many a tick. False: ask again next tick.
@@ -159,7 +159,9 @@ export function findPath(start: TileCoord, goal: TileCoord, blocked?: (x: number
   }
   let wait = OVER_BUDGET_RETRY_TICKS;
   if (cacheable) {
-    const failed = overBudget.get(ck);
+    let failed = overBudget.get(ck);
+    // The walls round a sealed-off goal changed (a door broken in): look again at once.
+    if (failed?.around && chunksStamp(failed.around) !== failed.stamp) { overBudget.delete(ck); failed = undefined; }
     if (failed) {
       const left = failed.until - state.cycleTick;
       if (failed.epoch === tileRegistryEpoch() && left > 0 && left <= failed.wait) return null;
@@ -176,7 +178,7 @@ export function findPath(start: TileCoord, goal: TileCoord, blocked?: (x: number
   if (cacheable && result.over) {
     // A sealed-off goal is cheap to check again, and may open any time (a gate): no longer wait for that.
     if (result.sealed) wait = OVER_BUDGET_RETRY_TICKS;
-    overBudget.set(ck, { epoch: tileRegistryEpoch(), until: state.cycleTick + wait, wait });
+    overBudget.set(ck, { epoch: tileRegistryEpoch(), until: state.cycleTick + wait, wait, ...(result.sealed ? { around: sealedRound, stamp: chunksStamp(sealedRound) } : {}) });
     if (overBudget.size > 2000) overBudget.delete(overBudget.keys().next().value!);
   }
   // A sealed goal's chunks cover only the start's side, not the walls round the goal: the cache would not notice them
@@ -216,6 +218,7 @@ function searchDependencies(w: SearchWorkspace, x: number, y: number) {
 // search from the start has flooded its whole budget. Asked once a search has already looked at SEALED_CHECK_AT tiles.
 const SEALED_CHECK_AT = 2000;
 const SEALED_MAX_TILES = 1500;
+let sealedRound: Int32Array = new Int32Array(0); // the chunks holding the last sealed-off goal and its walls
 function goalSealedOff(start: TileCoord, goal: TileCoord): boolean {
   const W = state.WORLD_TILES_X, from = start.y * W + start.x;
   const queue = [goal.y * W + goal.x], seen = new Set(queue);
@@ -230,6 +233,7 @@ function goalSealedOff(start: TileCoord, goal: TileCoord): boolean {
       queue.push(i);
     }
   }
+  sealedRound = pathDependencyChunks(seen);
   return true;
 }
 // Walking time per tile, in twentieths of a plain tile's. Up to FAR_TILES the way found is the quickest there is (the

@@ -33,7 +33,7 @@ import {
   attackerSlots, colonists, gates, mobs, mobsAttackingThisTick, mobsWithoutRoute, players, state, tileOwner, sites,
 } from "./state.js";
 import { tileIndicesOfAny, tileTypesWhere } from "./chunks.js";
-import { inBounds, isHostileOwner, ownerAt, resourceKey, tileIndex, tileOfPixel, tileToPixelCenter, dayTicksFor } from "./tiles.js";
+import { inBounds, isHostileOwner, ownerAt, resourceKey, tileIndex, tileOfPixel, tileToPixelCenter, dayTicksFor, siteNumber } from "./tiles.js";
 import {advanceGroundApproach,groundApproachFailed} from "./groundNavigation.js";
 import { advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
 import { activeWardSources, isWarded } from "./colonists.js";
@@ -600,7 +600,7 @@ export function startVhorrunWithdraw(mob: Mob, from: { x: number; y: number }) {
 export function updateMob(mob: Mob, dt: number) {
   const previousHostile = state.hostileMover, previousOwner = state.moverOwner;
   state.hostileMover = true;
-  state.moverOwner = mob.siteId ? (sites.get(mob.siteId)?.num ?? 0) : 0;
+  state.moverOwner = siteNumber(mob.siteId);
   try {
     return updateMobInner(mob, dt);
   } finally {
@@ -692,7 +692,9 @@ function updateMobInner(mob: Mob, dt: number) {
   // Once a second (Nemri keeps to its Town Center): a mob on a building / Town Center turns on any
   // guard or player that comes within aggro range; one heading for a Town Center turns on a nearer
   // building it passes; one chasing a unit gives up once it is well past aggro range.
-  if (targetPos && mob.mark !== HungerMark.Nemri && state.cycleTick % TICK_RATE === 0) {
+  // A leashed guardian does this in its own look turn, so a dropped target is replaced in the same tick.
+  const lookNow = (state.cycleTick + (leash ? lookTurnOf(mob) : 0)) % TICK_RATE === 0;
+  if (targetPos && mob.mark !== HungerMark.Nemri && lookNow) {
     const wards = activeWardSources();
     if (mob.targetType === "building" || mob.targetType === "townCenter") {
       if (unitInAggroRange(mob, wards)) targetPos = null;
@@ -714,7 +716,7 @@ function updateMobInner(mob: Mob, dt: number) {
   if (leash && targetPos && Math.hypot(targetPos.x - leash.cx, targetPos.y - leash.cy) > leash.leashPx + SITE_CHASE_EXTRA_TILES * TILE_SIZE) targetPos = null;
   if (!targetPos && hold) return;
   if (!targetPos) {
-    let picked = leash && (state.cycleTick + lookTurnOf(mob)) % TICK_RATE !== 0 ? null : pickMobTarget(mob);
+    let picked = leash && !lookNow ? null : pickMobTarget(mob);
     if (picked && leash) {
       const at = resolveTargetPosition(picked.type, picked.id, mob);
       if (!at || Math.hypot(at.x - leash.cx, at.y - leash.cy) > leash.leashPx) picked = null;
