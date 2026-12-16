@@ -46,7 +46,10 @@ try{
  console.log('PASS capacity, compatible species and follow/wait preserve physical animals');
  d=await domain({spawn:{x:bx,y:by,kind:'farmhand'}});const keeper=d.units.filter(c=>c.kind==='farmhand'&&c.postX===bx&&c.postY===by).at(-1);await ff(600);d=await domain({});assert.ok(d.units.find(c=>c.id===keeper.id)?.xp?.herder>=100,'Keeping animals trains even between chores');console.log('PASS physical taming, delivery and faster keeper training');
  // A staffed hunter gets a bounded reachable local prey reserve, then brings real meat and hides home.
- await hook('setCycleTick',{tick:200});const hx=x+12,hy=y+1;await raw(hx,hy,50);d=await domain({spawn:{x:hx,y:hy,kind:'hunter'}});await hook('clearWildlife');await domain({huntingFixture:{x:hx,y:hy},replenish:true});let wild=await hook('wildlifeState');assert.ok(wild.animals.some(a=>Math.hypot(a.x/32-hx,a.y/32-hy)<=18),'Prey replenished near a staffed hut');
+ await hook('setCycleTick',{tick:200});const hx=x+12,hy=y+1;await raw(hx,hy,50);d=await domain({spawn:{x:hx,y:hy,kind:'hunter'}});await hook('clearWildlife');await domain({huntingFixture:{x:hx,y:hy},replenish:true});let wild=await hook('wildlifeState');
+ // The game may have looked a moment before the ground was made fit; it looks again every 200 ticks.
+ for(let n=0;n<5&&!wild.animals.some(a=>Math.hypot(a.x/32-hx,a.y/32-hy)<=18);n++){await ff(201);await domain({replenish:true});wild=await hook('wildlifeState');}
+ assert.ok(wild.animals.some(a=>Math.hypot(a.x/32-hx,a.y/32-hy)<=18),'Prey replenished near a staffed hut');
  const before=(await hook('setStock',{stock:{meat:0}})).stock.meat;await ff(1800);const after=(await hook('setStock',{stock:{}})).stock.meat;assert.ok(after>before,'Hunter produces real meat');console.log('PASS local hunting ground and hunter production');
  // Save/load preserves herds, duty and XP; restore rebuilds the same route from saved zone tiles.
  send({type:'watchAction',tileX:x,tileY:y,ids:[soldier.id],zoneId:z.id,op:'assign'});await domain({});await ls({stray:{species:'sheep',x:(bx-5+.5)*32,y:(by+3+.5)*32}});

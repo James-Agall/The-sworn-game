@@ -107,9 +107,12 @@ function townCenterSpots(c, tcs) {
       let poi = false;
       for (let dy = -7; dy <= 7 && !poi; dy++) for (let dx = -7; dx <= 7; dx++) if (POI.has(c.tileAt(x + dx, y + dy))) poi = true;
       for (let dy = -FORT_CLEARANCE; dy <= FORT_CLEARANCE && !poi; dy++) for (let dx = -FORT_CLEARANCE; dx <= FORT_CLEARANCE; dx++) if (FORT.has(c.tileAt(x + dx, y + dy))) poi = true;
-      if (!poi) spots.push({ x, y });
+      let free = 0;
+      for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) if (Math.hypot(dx, dy) < 8 && c.tileAt(x + dx, y + dy) === T.Empty) free++;
+      if (!poi) spots.push({ x, y, free });
     }
-  return spots;
+  // The most room first: 7 camps, houses and a Keep go round it.
+  return spots.sort((a, b) => b.free - a.free);
 }
 
 const tele = (c, tx, ty) => c.hookCall("teleportPlayer", { x: tx * TILE + 16, y: ty * TILE + 16 });
