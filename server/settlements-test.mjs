@@ -29,7 +29,7 @@ const TSX = [path.join(DIR, "node_modules/tsx/dist/cli.mjs"), path.join(DIR, "..
 const saveDir = mkdtempSync(path.join(tmpdir(), "settlements-test-"));
 const server = spawn(process.execPath, [TSX, "src/index.ts"], {
   cwd: DIR,
-  env: { ...process.env, PORT: String(PORT), COLONY_WORLD_SIZE: "256", COLONY_TEST_HOOKS: "1", COLONY_SAVE_DIR: saveDir },
+  env: { ...process.env, PORT: String(PORT), COLONY_WORLD_SIZE: "256", COLONY_WORLD_SEED: "1", COLONY_TEST_HOOKS: "1", COLONY_SAVE_DIR: saveDir },
   stdio: "ignore",
   detached: true,
 });
