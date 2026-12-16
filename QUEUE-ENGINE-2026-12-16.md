@@ -38,3 +38,33 @@ AI model: stays `qwen3:4b` with the written replies as fallback; nothing to do.
 - E2: `live.ps1` sets no `COLONY_HOST`, so the live server will answer this computer only. `serve-dist.mjs` in
   `colony2d-live` still listens on the whole network (it only serves the client files): change `0.0.0.0` to `127.0.0.1`.
 - Deploy: use the repo's `scripts/serve-dist.mjs` in place of `colony2d-live\serve-dist.mjs` (this PC only, browsers keep files). The first build after this converts 600 hero sheets, about 7 minutes; later builds reuse them.
+
+## E4: the 22 failures of the full run on `7c29bd93` (190 of 212 passed, 59 min)
+
+Faults in the game, fixed:
+
+- `structures`: mobs waited about 10 s before using a fresh gap in a wall they had found sealed.
+- `owner-map`: a guard's movement looked its owner up in a different list than the gates do (only forts stamped by
+  tests were affected). Found on the way: since E6 a guard could drop its target in one tick and only look for the
+  next up to a second later; both now happen in the same tick.
+
+Tests older than the rules, updated:
+
+- `pottery`, `industry-extra`, `winter`: each trade needs its own tools in store (2026-12-07); hand recipes moved to the
+  workshops; the hero crafts inside the building. The tailor now makes bellows before boots.
+- `rooms`, `ward-priest-patrol`: the Church costs 25 gold. `pause-restart`: population base 16.
+- `spells`: a staff gives x1.3 spell power. `stamina`: a spear miss costs 5; the arrow needs longer to land.
+- `hunting-foraging`, `work-priorities`: extra workers in a building are added by hand, up to its places.
+- `pastures-night`: the Orchard Lodge picks painted trees. `data-templates`: camps hold 3-6 prisoners (recorded in the
+  separate format file, the historical fingerprints are untouched); line endings on Windows.
+
+Tests that relied on luck, now set up properly:
+
+- `mines` (the forced dawn also rolled levels 2 and 3 and killed the only miner), `warbands` (chunks stay awake 10 s after
+  the people leave), `trade` (wider search for a free site), `tile-sprites-roundtrip` and `ward-priest-patrol` (a person
+  or a new tree on the spot).
+- Passed on a second run, not changed: `cavalry-siege`, `day-respawn`, `save-load`, `shelter-overflow`, `settlement-pop`,
+  `homestead-watch`.
+
+Quick set: `npm run test:quick` (`scripts/quick-tests.txt`, 89 suites). GitHub runs it with the type check on every push
+(`.github/workflows/quick-tests.yml`); that starts with the first push of this branch and has not run on Linux yet.

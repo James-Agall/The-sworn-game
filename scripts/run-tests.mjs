@@ -5,6 +5,7 @@
 //   npm test                      all tests
 //   npm test -- town hero         only files whose name contains "town" or "hero"
 //   npm test -- --timeout 300     per-test timeout in seconds (default: per-test table below, else 900)
+//   npm test -- --quick           the quick set (scripts/quick-tests.txt)
 //   npm test -- --list            print the selected files and exit
 //
 // Every test gets a private block of 10 ports (from 31000 up, checked free first; never 8080). Tests that boot their
@@ -154,9 +155,11 @@ const args = process.argv.slice(2);
 let timeoutOverride = null;
 let listOnly = false;
 const filters = [];
+let quick = false;
 for (let i = 0; i < args.length; i++) {
   if (args[i] === "--timeout") timeoutOverride = Number(args[++i]);
   else if (args[i] === "--list") listOnly = true;
+  else if (args[i] === "--quick") quick = true;
   else filters.push(args[i]);
 }
 
@@ -166,7 +169,15 @@ const collect = (dir, label) =>
     .sort()
     .map((f) => ({ file: path.join(dir, f), dir, label: `${label}/${f}`, name: f.replace(/-test\.m[jt]s$/, "") }));
 const all = [...collect(SERVER_DIR, "server"), ...collect(CLIENT_DIR, "client")];
-const selected = filters.length ? all.filter((t) => filters.some((f) => t.label.includes(f))) : all;
+const quickSet = quick
+  ? readFileSync(path.join(ROOT, "scripts/quick-tests.txt"), "utf8").split(/\r?\n/).filter((l) => l && !l.startsWith("#"))
+  : null;
+const gone = quickSet?.filter((q) => !all.some((t) => t.label === q)) ?? [];
+if (gone.length) {
+  console.error(`scripts/quick-tests.txt names files that do not exist: ${gone.join(", ")}`);
+  process.exit(1);
+}
+const selected = all.filter((t) => (!quickSet || quickSet.includes(t.label)) && (!filters.length || filters.some((f) => t.label.includes(f))));
 if (listOnly || !selected.length) {
   for (const t of selected) console.log(t.label);
   if (!selected.length) console.log(`No test matches ${filters.join(", ")}`);

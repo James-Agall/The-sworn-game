@@ -9,6 +9,8 @@
   "scripts": {
     "dev": "concurrently -n server,client -c blue,green \"npm:dev -w server\" \"npm:dev -w client\"",
     "test": "node scripts/run-tests.mjs",
+    "test:quick": "node scripts/run-tests.mjs --quick",
+    "typecheck": "tsc --noEmit -p shared && tsc --noEmit -p server && tsc --noEmit -p client",
     "smoke": "node server/smoke-test.mjs"
   },
   "devDependencies": {

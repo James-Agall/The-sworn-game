@@ -82,6 +82,7 @@ const placeFree = async (t, tile) => {
     setTile(t, tile);
     await sleep(500);
   }
+  if (tileAt(t.x, t.y) !== tile) info(`tile ${tile} refused at (${t.x},${t.y}): tile there ${tileAt(t.x, t.y)}, wood ${a.snap.wood} rock ${a.snap.rock} gold ${a.snap.gold} tools ${a.snap.tools}, people near ${JSON.stringify([...a.snap.colonists, ...a.snap.players].map((u) => [u.kind ?? "hero", (u.x / TILE).toFixed(1), (u.y / TILE).toFixed(1)]).filter((u) => Math.abs(u[1] - t.x - 0.5) < 1.5 && Math.abs(u[2] - t.y - 0.5) < 1.5))}`);
 };
 const waitFor = async (pred, ms) => {
   const deadline = Date.now() + ms;
