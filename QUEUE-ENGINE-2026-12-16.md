@@ -18,7 +18,7 @@ the live game (ports 5173 / 8080) or the real saves. Nothing deletes an existing
 | E8 | Talk plan step 5 (understanding) | As in `PLAN-TALK-2026-12-15.md` | done (40 fresh lines: 88 % read right, 18 % with the patterns alone; about 1 s longer, only on lines the patterns do not know; `server/talk-meaning-eval.mts`) |
 | E9 | Talk plan step 6 (effects) | same | done: word given on food, cold, homes, wolves, camps and a villager's own favour, each with its own deadline; opinion for what was said (3 a day at most); true leads from friends; job changes asked for in talk; peace between rivals; asking someone to stay. `talk-deals-test` |
 | E10 | Talk plan step 7 (more kinds of news) | same | done: 7 new kinds; a week on copies of two real saves raised 5 of them (goal 3) |
-| E11 | Snapshots: build and send only changed and nearby units | Snapshot share of a 1,000-soldier tick at least halved (6.4 ms now) | to do |
+| E11 | Snapshots: build and send only changed and nearby units | Snapshot share of a 1,000-soldier tick at least halved (6.4 ms now) | done: 2.8 ms, was 6.3 (average of 3 and 2 runs of `scripts/bench-ticks.mjs 1000`, the browser's format). Only changed units were already sent and far mobs already left out; far soldiers of your own are still sent |
 | E12 | Battle drawing: cheaper distant soldiers, fewer animation updates | 600 soldiers: slowest 1 in 20 frames under 10 ms (about 16 now) | to do |
 | E13 | Import loop: 117 of 158 server files in one loop | A check blocks new loops; the count goes down with each area touched | to do |
 | E14 | Split `client/src/main.ts` further (5,258 lines) | Continues `SPLIT-PLAN-2026-11-26.md` | to do |

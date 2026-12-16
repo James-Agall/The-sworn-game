@@ -1,30 +1,26 @@
-import { soldierSnapshot } from "./soldierLevels.js";
 import {handlePartyCommand} from './partyLife.js';
 import { handleStoreAct } from "./shops.js";
-import {releaseConversation,conversationHeld} from './conversationHold.js';
+import { releaseConversation } from './conversationHold.js';
 import {handleTypedTalk,typedTalkFailed} from './herolife.js';
 import { llm } from './llm/client.js';
 import { startLlm } from './llm/startup.js';
 import {handleWatchAction} from './watch.js';
-import {watchLevel} from '@colony/shared/watch';
 import { handleBuySeed, handleCook } from "./cooking.js";
-import { followOwnerId, handleFollow, handleReviveFollower, partySnapshot, recoverDaysLeft } from "./followers.js";
-import { weddingInside } from "./romance.js";
+import { handleFollow, handleReviveFollower, partySnapshot } from "./followers.js";
 import { handleCombatInput, playerCombatLive, playerStamina } from "./playerCombat.js";
-import { duelLive } from "./duelCombat.js";
 import { handlePersonalCraft, handleStockWithdraw } from "./herolife.js";
 import { handleHeroAppearance, playerVisual } from "./heroes.js";
 // index.ts: boot and wiring. Imports every server module in evaluation order (types, constants and state
 // first; see ROADMAP "Server module split"), generates the world, starts the HTTP/WebSocket server (net.ts),
 // routes client messages, and runs the tick loop (stepSimulation in sim.ts) that sends the snapshots.
 import { handleAnimalAction, isMounted, livestockPayloadFor } from "./animals.js";
-import { handleWagonCommand, wagonSnapshot } from "./wagons.js";
+import { handleWagonCommand } from "./wagons.js";
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import type { RawData, WebSocket } from "ws";
 import {
   TileType, PLAYER_MAX_HP, type ClientMessage, TIME_SCALES, type ServerMessage, type PlayerSnapshot,
-  type ColonistSnapshot, type MobSnapshot, HungerMark, type TownCenterSnapshot, ENEMY_REGIMENT_REFRESH_TICKS,
+  type TownCenterSnapshot, ENEMY_REGIMENT_REFRESH_TICKS,
   TILE_SIZE, WILDLIFE_SNAPSHOT_STRIDE, TICK_RATE,
 } from "@colony/shared/protocol";
 import type { Mob, Player } from "./types.js";
@@ -36,7 +32,7 @@ import {
   BIG_BATTLE_SNAPSHOT_UNITS, GAME_DAY_TICKS,
 } from "./constants.js";
 import {
-  clans, colonists, gravestones, lap, lapReset, mobs, parkedMobs, players, sites, state, summonedUntil, tickDurationsMs, tileOwner,
+  clans, colonists, gravestones, lap, lapReset, mobs, parkedMobs, players, sites, state, tickDurationsMs, tileOwner,
 } from "./state.js";
 import { setTile } from "./chunks.js";
 import { anchorOfTile, clamp, inBounds, isNightNow, ownerAt, tileIndex, dayTicksAt } from "./tiles.js";
@@ -50,10 +46,10 @@ import { loadSiteTemplates } from "./siteTemplates.js";
 import { loadPoiTemplates } from "./poiTemplates.js";
 import { wildlifeForSnapshot } from "./wildlife.js";
 import {
-  TOWN_CENTER_TILE, civilianPopulationUsed, handleRepairBuilding, isAtShelter, peopleSnapshot, respawnWindowSnapshot,
+  TOWN_CENTER_TILE, civilianPopulationUsed, handleRepairBuilding, peopleSnapshot, respawnWindowSnapshot,
   settlementStatsAll, spawnPointNearTownCenter, townCenterMaxHp,
 } from "./colonists.js";
-import { armyRegimentsForSnapshot, isSoldierKind, pruneTaskForces, taskForcesForSnapshot } from "./units.js";
+import { armyRegimentsForSnapshot, pruneTaskForces, taskForcesForSnapshot } from "./units.js";
 import { damagedBuildingsForSnapshot, gatesForSnapshot, handlePlayerAttack, handleSetGateLock } from "./combat.js";
 import { handleQueueSiege } from "./siege.js";
 import { handleSetDifficulty } from "./mobs.js";
@@ -70,13 +66,13 @@ import { handleCallToArms, handleSetTax } from "./vassals.js";
 import {handleJournal} from './story.js';
 import {handleInteriorTalk} from './interiors.js';
 import { handleQuestMessage, hasQuestsFor, questsForSnapshot, questsVersion } from "./quests.js";
-import { handleZoneEdit, zoneCarryOf, zonesPayloadFor } from "./zones.js";
+import { handleZoneEdit, zonesPayloadFor } from "./zones.js";
 import { handleUnassignAt } from "./rounds.js";
 import { handleAssignWorker, handleWorkMode, handleWorkPosts, handleWorkSet, sendWorkTab } from "./work.js";
 import "./goals.js";
 import {
   forgeBusyForSnapshot, handleEquipItem, handleQueueForge, handleSetForgeAuto, handleRecruitHero, handleTakeFromArmoury,
-  handleUnequipItem, heroKey, heroProfileFor, playerMaxHp, withPlayerHeroes, withPlayerProfile,
+  handleUnequipItem, playerMaxHp, withPlayerHeroes, withPlayerProfile,
 } from "./heroes.js";
 import { handleCastSpell, handleLearnSpell, handleSetSpellAuto, handleSetSpellSlot, handleUseTome } from "./spells.js";
 import {
@@ -91,6 +87,7 @@ import { calendarSnapshot } from "./calendar.js";
 import { winterSnapshot } from "./winter.js";
 import { foodSnapshot } from "./colonists.js";
 import { agriSnapshot } from "./agri.js";
+import { colonistRows, mobRows } from "./unitRows.js";
 import { encodeDeltaSnapshot, newPlayerDeltaState, pruneDeltaNums, resetDeltaJsonCache } from "./snapshotDelta.js";
 import {
   handleLoadGame, handleSaveGame, listSaves, resetWorld, runDueAutosave, saveOnShutdown, sendTo,
@@ -627,6 +624,17 @@ function scheduleTick() {
 }
 scheduleTick();
 
+// The settlements' counts; in a big battle kept for a few ticks while the Town Centers are the same ones.
+const STATS_KEEP_TICKS = 5;
+let statsKept: { tick: number; centres: unknown[]; levels: string; stats: ReturnType<typeof settlementStatsAll> } | undefined;
+function settlementStatsFor(big: boolean) {
+  if (!big) { statsKept = undefined; return settlementStatsAll(); }
+  const tcs = state.townCenters, levels = tcs.map((t) => `${t.clan ?? 0}:${t.level}`).join();
+  if (!statsKept || netTick - statsKept.tick >= STATS_KEEP_TICKS || statsKept.levels !== levels || tcs.some((t, i) => t !== statsKept!.centres[i]))
+    statsKept = { tick: netTick, centres: [...tcs], levels, stats: settlementStatsAll() };
+  return statsKept.stats;
+}
+
 function serverTick() {
   // Loading screen: no ticks while a world is being made or loaded; then the messages that waited.
   if (worldBusy()) return;
@@ -665,7 +673,11 @@ function serverTick() {
 
   // Clans: the world part of the snapshot is built once; the clan part (stock, population, army, goals,
   // ...) once per clan, under that clan's context. One clan: one snapshot, as before.
-  const statsByClan = settlementStatsAll();
+  // Battle engine phase 7 (snapshot LOD), from BIG_BATTLE_SNAPSHOT_UNITS soldiers / mobs on the map: positions, mob hp
+  // and effect points go out rounded to 0.1 px, a false `sheltered` is left out (~20% of a 1000 vs 1000 snapshot), and
+  // regiment cards and settlement counts are made anew a few times a second. Smaller games are sent exactly as before.
+  const big = colonists.size + mobs.size > BIG_BATTLE_SNAPSHOT_UNITS;
+  const statsByClan = settlementStatsFor(big);
   const playersNow = Array.from(players.values(), (p): PlayerSnapshot => ({
     id: p.id,
     x: p.x,
@@ -686,58 +698,9 @@ function serverTick() {
     ...(p.moveSpeed && !p.interior && !p.dead ? { spd: Math.round(p.moveSpeed * 10) / 10 } : {}),
     ...partySnapshot(p),
   }));
-  // Battle engine phase 7 (snapshot LOD): with more than BIG_BATTLE_SNAPSHOT_UNITS soldiers / mobs on the map,
-  // positions, mob hp and effect points go out rounded to 0.1 px and a false `sheltered` is left out (~20% of a
-  // 1000 vs 1000 snapshot); smaller games are sent exactly as before.
-  const big = colonists.size + mobs.size > BIG_BATTLE_SNAPSHOT_UNITS;
   const q = big ? (v: number) => Math.round(v * 10) / 10 : (v: number) => v;
-  const colonistsNow = Array.from(colonists.values(), (c): ColonistSnapshot => {
-    const haul = zoneCarryOf(c);
-    return {
-      id: c.id,
-      kind: c.kind,
-      ...(c.partyCastId?{partyCastId:c.partyCastId,heroName:c.heroName}:{}),
-      x: q(c.x),
-      y: q(c.y),
-      state: conversationHeld(c)?'idle':c.state,
-      hp: c.hp,
-      maxHp: c.maxHp,
-      postX: c.postX,
-      postY: c.postY,
-      stance: c.stance,
-      ...(isAtShelter(c) || weddingInside(c) ? { sheltered: true } : big ? {} : { sheltered: false }),
-      ...(c.watchXp||c.watch?{watchLevel:watchLevel(c.watchXp??0),watchXp:c.watchXp??0,...(c.watch?{watchZone:c.watch.zoneId}:{})}:{}),
-      ...(c.armourTier ? { armourTier: c.armourTier } : {}),
-      ...(c.weaponTier ? { weaponTier: c.weaponTier } : {}),
-      ...(c.soldierXp !== undefined && isSoldierKind(c.kind) ? soldierSnapshot(c) : {}),
-      ...(c.kind === "hero" ? { heroName: c.heroName, heroClass: c.heroClass, heroLevel: heroProfileFor(heroKey(c.id)).level } : {}),
-      ...(summonedUntil.has(c.id) ? { summoned: true } : {}),
-      ...(c.holdFire ? { holdFire: true } : {}),
-      ...(c.skirmish ? { skirmish: true } : {}),
-      ...(c.cycleCharge ? { cycleCharge: true } : {}),
-      ...(c.shape ? { shape: c.shape } : {}),
-      ...(c.clan ? { clan: c.clan } : {}),
-      ...(c.wagon ? { wagon: wagonSnapshot(c) } : {}),
-      ...(c.person ? { name: c.person.name } : {}),
-      ...(c.follow ? followOwnerId(c) : {}),
-      ...(c.recover ? { recover: recoverDaysLeft(c) } : {}),
-      ...(c.person?.child ? { child: true } : {}),
-      ...(c.training ? { training: 1 - c.training.ticksLeft / c.training.ticksTotal } : {}),
-      ...(haul ? { haul } : {}),
-    };
-  });
-  const mobsNow = Array.from(mobs.values(), (m): MobSnapshot => ({
-      id: m.id,
-      kind: m.kind,
-      ...(duelLive(m)?{duel:duelLive(m)}:{}),
-      x: q(m.x),
-      y: q(m.y),
-      hp: q(m.hp),
-      maxHp: m.maxHp,
-      ...(m.mark !== HungerMark.None ? { mark: m.mark } : {}),
-      ...(m.boss ? { boss: m.boss } : {}),
-      ...(m.scale !== undefined && m.scale !== 1 ? { scale: m.scale } : {}),
-    }));
+  const colonistsNow = colonistRows(big);
+  const mobsNow = mobRows(big);
   const world = {
     readyFarmPlots: farmPlotIndices("harvesting"),
     sownFarmPlots: farmPlotIndices("sown"),
@@ -800,7 +763,7 @@ function serverTick() {
       people: peopleSnapshot(),
       progression: progressionSnapshot(),
       taskForces: taskForcesForSnapshot(),
-      armyRegiments: armyRegimentsForSnapshot(),
+      armyRegiments: armyRegimentsForSnapshot(big),
       orderGroups: orderGroupsForSnapshot(),
       readyFarmPlots: world.readyFarmPlots,
       sownFarmPlots: world.sownFarmPlots,

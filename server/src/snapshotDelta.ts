@@ -97,24 +97,25 @@ function diffUnits(
       continue;
     }
     last.delete(n);
+    // Most units only move, or do nothing: where they are first, the rest only where it differs.
+    const at = obj.x !== prev.x || obj.y !== prev.y, hurt = obj.hp !== prev.hp;
     let partial: Row | null = null;
-    let other = false;
     for (const key in obj) {
-      const v = obj[key];
-      if (v === undefined || sameValue(v, prev[key])) continue;
+      if (key === "x" || key === "y" || key === "hp") continue;
+      const v = obj[key], w = prev[key];
+      if (v === w || v === undefined || sameValue(v, w)) continue;
       (partial ??= {})[key] = v;
-      if (key !== "x" && key !== "y" && key !== "hp") other = true;
     }
     for (const key in prev) {
-      if (prev[key] !== undefined && obj[key] === undefined) {
-        (partial ??= {})[key] = null;
-        other = true;
-      }
+      if (prev[key] !== undefined && obj[key] === undefined) (partial ??= {})[key] = null;
     }
-    if (!partial) continue;
-    if (other) changed.push(n, partial);
-    else if ("hp" in partial) hit.push(n, obj.x as number, obj.y as number, obj.hp as number);
-    else moved.push(n, obj.x as number, obj.y as number);
+    if (partial) {
+      if (obj.x !== prev.x) partial.x = obj.x;
+      if (obj.y !== prev.y) partial.y = obj.y;
+      if (hurt) partial.hp = obj.hp;
+      changed.push(n, partial);
+    } else if (hurt) hit.push(n, obj.x as number, obj.y as number, obj.hp as number);
+    else if (at) moved.push(n, obj.x as number, obj.y as number);
   }
   // Whatever is left in `last` was sent before and is gone now (dead, or culled out of view).
   const removed = keyframe ? [] : Array.from(last.keys());

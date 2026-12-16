@@ -2,9 +2,9 @@
 // Formation-march benchmark (ROADMAP "Perf bench 2026-11-20"). Boots a private scratch server (COLONY_TEST_HOOKS=1,
 // temp COLONY_SAVE_DIR, world 256, port BENCH_PORT default 20777), spawns N soldiers with the spawnSoldier hook,
 // orders ONE regiment move with width 40, then reads tickStats after a settle. Usage: node scripts/bench-ticks.mjs [N...]
-// (default 250 500 1000). Prints avg / p95 / max tick ms per N, one fresh server per N.
+// (default 250 500 1000). Connects as the browser does (delta snapshots); BENCH_FULL=1 = the full format. Prints avg / p95 / max tick ms per N, one fresh server per N.
 import WebSocket from "ws";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -21,10 +21,12 @@ if (!sizes.length) sizes.push(250, 500, 1000);
 
 async function bench(N) {
   const env = { ...process.env, PORT: String(PORT), COLONY_TEST_HOOKS: "1", COLONY_WORLD_SIZE: "256", COLONY_SAVE_DIR: mkdtempSync(path.join(tmpdir(), "bench-ticks-")) };
-  const proc = spawn(process.execPath, [TSX, "src/index.ts"], { cwd: SERVER_DIR, env, stdio: "ignore", detached: true });
+  const proc = spawn(process.execPath, [TSX, "src/index.ts"], { cwd: SERVER_DIR, env, stdio: "ignore", detached: process.platform !== "win32", windowsHide: true });
   const kill = () => {
     try {
-      process.kill(-proc.pid, "SIGKILL");
+      // Windows has no process groups: end the server and the tsx process above it by tree.
+      if (process.platform === "win32") execFileSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"], { stdio: "ignore" });
+      else process.kill(-proc.pid, "SIGKILL");
     } catch {
       /* already gone */
     }
@@ -39,14 +41,15 @@ async function bench(N) {
       if (i > 900) throw new Error("server never came up");
       await sleep(100);
     }
-    const ws = new WebSocket(`ws://localhost:${PORT}`);
+    const ws = new WebSocket(`ws://localhost:${PORT}${process.env.BENCH_FULL ? "" : "/?delta=1"}`);
     const waiters = [];
     let welcome = null;
     let snap = null;
     ws.on("message", (raw) => {
       const m = JSON.parse(raw.toString());
       if (m.type === "welcome") welcome = m;
-      else if (m.type === "snapshot") snap = m;
+      // Only the first one is read (a keyframe carries everything).
+      else if (m.type === "snapshot") snap ??= m;
       for (const w of waiters.slice()) {
         if (w.pred(m)) {
           waiters.splice(waiters.indexOf(w), 1);
@@ -89,3 +92,5 @@ async function bench(N) {
   }
 }
 for (const n of sizes) await bench(n);
+// The hook timeouts would keep the process up for two more minutes.
+process.exit(0);

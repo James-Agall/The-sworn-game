@@ -377,7 +377,14 @@ export function armyRegimentsNow(): ArmyRegimentSnapshot[] {
 
 // Sent when membership / names / max change, else every ARMY_REGIMENT_REFRESH_TICKS (HP drifts in between;
 // the client reads live HP from the colonists anyway).
-export function armyRegimentsForSnapshot(): ArmyRegimentSnapshot[] | undefined {
+// `big` (a big battle, index.ts): the list is looked at every ARMY_REGIMENT_CHECK_TICKS only: nobody reads a card faster,
+// and with 1,000 soldiers making it costs more than a millisecond.
+const ARMY_REGIMENT_CHECK_TICKS = 5;
+export function armyRegimentsForSnapshot(big = false): ArmyRegimentSnapshot[] | undefined {
+  if (big && state.armyRegimentSignature && (state.armyRegimentTicks + 1) % ARMY_REGIMENT_CHECK_TICKS !== 0) {
+    state.armyRegimentTicks++;
+    return undefined;
+  }
   const regiments = armyRegimentsNow();
   const signature = JSON.stringify(regiments.map((r) => [r.id, r.name, r.cls, r.maxCount, r.unitIds, r.moraleState, r.outflanked]));
   state.armyRegimentTicks++;
