@@ -84,6 +84,7 @@ import {
   handleRegimentOrder, handleRegimentSettings, orderGroupsForSnapshot,
 } from "./orders.js";
 import { stepSimulation } from "./sim.js";
+import { scanRooms } from "./structures.js";
 import { rememberPlace, sessionFrom, takePlace } from "./rejoin.js";
 import { HOST_ONLY_MESSAGES, LISTEN_HOST, accessNote, isHostRequest } from "./access.js";
 import { calendarSnapshot } from "./calendar.js";
@@ -116,6 +117,7 @@ loadSettlementTemplates();
 loadSiteTemplates();
 loadPoiTemplates();
 await generateWorld();
+scanRooms();
 httpServer.listen(PORT,LISTEN_HOST);
 console.log(`colony2d server listening on ws://localhost:${PORT}`);
 console.log(`[access] ${accessNote()}`);

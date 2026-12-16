@@ -263,7 +263,7 @@ export function pickMobTarget(mob: Mob): PickedTarget | null {
   // regiment mobs re-picking every tick made a 1000-mob battle 50-100 ms of routeToBuilding per tick).
   const tile = tileIndex(Math.floor(mob.x / TILE_SIZE), Math.floor(mob.y / TILE_SIZE));
   const cached = buildingPickCache.get(mob.id);
-  if (cached && cached.tile === tile && state.cycleTick - cached.tick < BUILDING_PICK_CACHE_TICKS && cached.tick <= state.cycleTick
+  if (cached && cached.tile === tile && state.cycleTick - cached.tick < pickHoldTicks(cached.misses) && cached.tick <= state.cycleTick
     && (cached.pick === null || resolveTargetPosition(cached.pick.type, cached.pick.id) !== null)) return cached.pick;
   if (buildingPickCache.size > 4096) buildingPickCache.clear();
   // Perf: mobs of one regiment standing in the same area want the same building; share one pick per
@@ -274,7 +274,7 @@ export function pickMobTarget(mob: Mob): PickedTarget | null {
     const shared = sharedPickCache.get(cellKey);
     if (shared && state.cycleTick - shared.tick < SHARED_PICK_CACHE_TICKS && shared.tick <= state.cycleTick
       && (shared.pick === null || resolveTargetPosition(shared.pick.type, shared.pick.id) !== null)) {
-      buildingPickCache.set(mob.id, { tick: shared.tick, tile, pick: shared.pick });
+      buildingPickCache.set(mob.id, { tick: shared.tick, tile, pick: shared.pick, misses: cached && cached.tile === tile ? cached.misses : 0 });
       return shared.pick;
     }
   }
@@ -290,7 +290,7 @@ export function pickMobTarget(mob: Mob): PickedTarget | null {
   }
   pickBudgetLeft--;
   const pick = pickBuildingTarget(mob, wards);
-  buildingPickCache.set(mob.id, { tick: state.cycleTick, tile, pick });
+  buildingPickCache.set(mob.id, { tick: state.cycleTick, tile, pick, misses: pick ? 0 : (cached && cached.tile === tile ? cached.misses : 0) + 1 });
   if (cellKey) {
     if (sharedPickCache.size > 1024) sharedPickCache.clear();
     sharedPickCache.set(cellKey, { tick: state.cycleTick, pick });
@@ -302,7 +302,10 @@ const SHARED_PICK_CACHE_TICKS = TICK_RATE * 2;
 const MOB_BUILDING_PICKS_PER_TICK = 6;
 let pickBudgetTick = -1;
 let pickBudgetLeft = 0;
-const buildingPickCache = new Map<string, { tick: number; tile: number; pick: PickedTarget | null }>();
+const buildingPickCache = new Map<string, { tick: number; tile: number; pick: PickedTarget | null; misses: number }>();
+// A mob that can reach nothing from where it stands has just searched the whole map for it: after the second time it waits
+// twice as long each time, up to 20 s.
+const pickHoldTicks = (misses: number) => BUILDING_PICK_CACHE_TICKS * Math.min(20, 2 ** Math.max(0, misses - 1));
 const sharedPickCache = new Map<string, { tick: number; pick: PickedTarget | null }>();
 
 // True while a guard / militia / player is targetable (unwarded) within the mob's aggro range: a mob on
@@ -410,11 +413,20 @@ export function buildingTargetCandidates(): TileCoord[] {
 // site's walls / gates are breachable; false: the mobs' side, only the colony's (owner 0) are.
 let routeCostArr: Float64Array | null = null;
 const routeTouched: number[] = [];
+// Guardians look for a new target once a second, each in its own tick of it.
+const lookTurns = new WeakMap<Mob, number>();
+function lookTurnOf(mob: Mob): number {
+  let turn = lookTurns.get(mob);
+  if (turn === undefined) lookTurns.set(mob, (turn = Math.floor(hashString01(mob.id) * TICK_RATE)));
+  return turn;
+}
 export function routeToBuilding(start: TileCoord, gx: number, gy: number, wallCost: number, colony = false): TileCoord[] | null {
   const n = state.tiles.length;
   const s = tileIndex(start.x, start.y);
   const isGoal = (i: number) => Math.abs((i % state.WORLD_TILES_X) - gx) + Math.abs(Math.floor(i / state.WORLD_TILES_X) - gy) === 1;
   if (isGoal(s)) return [];
+  // Steps still needed at the very least: keeps the search heading for the goal instead of flooding round the start.
+  const left = (i: number) => { const x = i % state.WORLD_TILES_X; return Math.max(0, Math.abs(x - gx) + Math.abs((i - x) / state.WORLD_TILES_X - gy) - 1); };
   // Only the cells the last search touched are reset (was a fill of the whole map per call: 65k cells at 256,
   // per mob re-pick); a new routeCost array (world gen / load) is filled once.
   if (routeCostArr !== state.routeCost) {
@@ -426,7 +438,7 @@ export function routeToBuilding(start: TileCoord, gx: number, gy: number, wallCo
   routeTouched.length = 0;
   state.routeCost[s] = 0;
   routeTouched.push(s);
-  const heap: number[] = [s];
+  const heap: number[] = [left(s) * n + s];
   const push = (v: number) => {
     let i = heap.push(v) - 1;
     while (i > 0) {
@@ -464,8 +476,8 @@ export function routeToBuilding(start: TileCoord, gx: number, gy: number, wallCo
     if (++settled > ROUTE_NODE_BUDGET) return null;
     const v = pop();
     const idx = v % n;
-    const cost = (v - idx) / n;
-    if (cost > state.routeCost[idx]) continue;
+    const cost = state.routeCost[idx];
+    if ((v - idx) / n > cost + left(idx)) continue;
     if (idx !== s && isGoal(idx)) {
       const path: TileCoord[] = [];
       for (let i = idx; i !== s; i = state.routeParent[i]) path.unshift({ x: i % state.WORLD_TILES_X, y: Math.floor(i / state.WORLD_TILES_X) });
@@ -491,7 +503,7 @@ export function routeToBuilding(start: TileCoord, gx: number, gy: number, wallCo
       state.routeCost[ni] = next;
       routeTouched.push(ni);
       state.routeParent[ni] = idx;
-      push(next * n + ni);
+      push((next + left(ni)) * n + ni);
     }
   }
   return null;
@@ -702,7 +714,7 @@ function updateMobInner(mob: Mob, dt: number) {
   if (leash && targetPos && Math.hypot(targetPos.x - leash.cx, targetPos.y - leash.cy) > leash.leashPx + SITE_CHASE_EXTRA_TILES * TILE_SIZE) targetPos = null;
   if (!targetPos && hold) return;
   if (!targetPos) {
-    let picked = leash && state.cycleTick % TICK_RATE !== 0 ? null : pickMobTarget(mob);
+    let picked = leash && (state.cycleTick + lookTurnOf(mob)) % TICK_RATE !== 0 ? null : pickMobTarget(mob);
     if (picked && leash) {
       const at = resolveTargetPosition(picked.type, picked.id, mob);
       if (!at || Math.hypot(at.x - leash.cx, at.y - leash.cy) > leash.leashPx) picked = null;

@@ -25,6 +25,7 @@ import { gunzip, gzip, gzipSync } from "node:zlib";
 import path from "node:path";
 import { type SaveSlot, SAVE_SLOTS, TileType, type SaveInfo, type ServerMessage, autosaveNumber, isSaveSlot, saveSlotLabel } from "@colony/shared/protocol";
 import { forgetPlaces } from "./rejoin.js";
+import { scanRooms } from "./structures.js";
 import { autosaveFileNumber, autosaveFilesToDelete, nextAutosaveNumber } from "./autosaves.js";
 import type {
   Colonist, HearthState, SiteState, HeroRecruit, Mob, Player, RaidGroup, SaveFile, Wildlife, WorldState,
@@ -283,6 +284,7 @@ export function respawnPlayersAndWelcome() {
     player.interior = undefined;
   }
 
+  scanRooms();
   for (const player of players.values()) {
     sendWelcome(player);
   }

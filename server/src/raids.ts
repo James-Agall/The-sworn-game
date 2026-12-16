@@ -85,25 +85,31 @@ function raidReachPassable(x: number, y: number): boolean {
   return t === TileType.Wall || t === TileType.StoneWall || t === TileType.WoodWindow || t === TileType.StoneWindow || t === TileType.Moat || isGateTile(t);
 }
 
-export function raidAnchorWithinPathBudget(anchor: TileCoord): boolean {
+// Every tile a raid could come from: one flood outwards from the clan's towns (passability is the same both ways),
+// shared by all the anchors tried in a tick. It stops after RAID_REACH_BUDGET tiles, nearest first.
+let reach: { tick: number; clan: number; tiles: Uint8Array; town: TileCoord[]; from: Uint8Array } | null = null;
+function raidReach(): Uint8Array {
   const own = clanTownCenters();
   const goals = own.length > 0 ? own : [TOWN_CENTER_TILE];
-  const near = (t: TileCoord) => goals.some((c) => Math.max(Math.abs(t.x - c.x), Math.abs(t.y - c.y)) <= RAID_REACH_RADIUS);
-  const seen = new Set<number>([tileIndex(anchor.x, anchor.y)]);
-  const queue: TileCoord[] = [anchor];
-  for (let head = 0; head < queue.length; head++) {
-    if (head > RAID_REACH_BUDGET) return false;
-    const t = queue[head];
-    if (near(t)) return true;
-    for (const n of [{ x: t.x + 1, y: t.y }, { x: t.x - 1, y: t.y }, { x: t.x, y: t.y + 1 }, { x: t.x, y: t.y - 1 }]) {
-      if (!raidReachPassable(n.x, n.y)) continue;
-      const k = tileIndex(n.x, n.y);
-      if (seen.has(k)) continue;
-      seen.add(k);
-      queue.push(n);
-    }
+  if (reach && reach.tick === state.cycleTick && reach.clan === state.clan.id && reach.tiles === state.tiles && reach.town.length === goals.length && reach.town.every((t, i) => t.x === goals[i].x && t.y === goals[i].y)) return reach.from;
+  const W = state.WORLD_TILES_X, from = new Uint8Array(W * state.WORLD_TILES_Y), queue: number[] = [];
+  const add = (x: number, y: number) => {
+    const i = y * W + x;
+    if (!inBounds(x, y) || from[i] || !raidReachPassable(x, y)) return;
+    from[i] = 1;
+    queue.push(i);
+  };
+  for (const c of goals) for (let y = c.y - RAID_REACH_RADIUS; y <= c.y + RAID_REACH_RADIUS; y++) for (let x = c.x - RAID_REACH_RADIUS; x <= c.x + RAID_REACH_RADIUS; x++) add(x, y);
+  const last = queue.length + RAID_REACH_BUDGET;
+  for (let head = 0; head < queue.length && head < last; head++) {
+    const x = queue[head] % W, y = (queue[head] - x) / W;
+    add(x + 1, y); add(x - 1, y); add(x, y + 1); add(x, y - 1);
   }
-  return false;
+  reach = { tick: state.cycleTick, clan: state.clan.id, tiles: state.tiles, town: goals.map((g) => ({ x: g.x, y: g.y })), from };
+  return from;
+}
+export function raidAnchorWithinPathBudget(anchor: TileCoord): boolean {
+  return inBounds(anchor.x, anchor.y) && raidReach()[tileIndex(anchor.x, anchor.y)] === 1;
 }
 
 export function isRaidEdgeTile(tx: number, ty: number): boolean {

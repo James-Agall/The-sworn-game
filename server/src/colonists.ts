@@ -41,7 +41,7 @@ import {
   roadSpeedMultiplier, tileIndex, tileOfPixel, tileToPixelCenter, dayTicksAt,
 } from "./tiles.js";
 import { isCampStructure } from "./hearths.js";
-import { advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
+import { crowdSearchTurn, advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
 import {
   chopTree, depositGatheredResource, effectiveChopTicks, effectiveCraftTicks, effectiveFarmhandCycleTicks,
   barnFarmerCap, barnFarmerCount, industrialSynergyMultiplier, isBarnStaffed, releaseResourceReservation, } from "./economy.js";
@@ -1783,6 +1783,7 @@ function pathToAround(c: Colonist, tx: number, ty: number): TileCoord[] | null {
 export function updateShelteringCivilian(c: Colonist, dt: number) {
   // (Re)assign on first night tick, and if the house was demolished or replaced mid-night.
   if (!c.shelterAssigned || (c.homeTileX >= 0 && !isHomeTile(c, c.homeTileX, c.homeTileY))) {
+    if (!crowdSearchTurn()) return;
     assignShelter(c);
     c.path = [];
   }
@@ -1792,6 +1793,7 @@ export function updateShelteringCivilian(c: Colonist, dt: number) {
   const dist = Math.hypot(c.x - center.x, c.y - center.y);
   if (dist > TILE_SIZE * 1.5) {
     if (c.path.length === 0) {
+      if (!crowdSearchTurn()) return;
       c.path = pathToAround(c, target.x, target.y) ?? [];
       if (c.path.length === 0 && c.homeTileX >= 0) {
         // Can't reach the house: fall back to the Town Center / Keep.
@@ -1833,6 +1835,7 @@ export function updateStationaryWorkerReturning(c: Colonist, dt: number) {
   const dist = Math.hypot(c.x - postCenter.x, c.y - postCenter.y);
   if (dist <= 2) return;
   if (dist > TILE_SIZE * 1.2) {
+    if (!crowdSearchTurn()) return;
     const approach = findAdjacentWalkable(c.postX, c.postY);
     const start = tileOfPixel(c.x, c.y);
     const path = approach ? findPath(start, approach) : null;

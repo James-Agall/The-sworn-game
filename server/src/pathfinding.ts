@@ -103,6 +103,15 @@ let retryTick = -1;
 const OVER_BUDGET_RETRY_MAX_TICKS = 1600;
 const overBudget = new Map<number, { epoch: number; until: number; wait: number }>();
 
+// When a whole town sets off in the same tick (dusk, dawn, a fresh load), its routes are worked out over a few ticks: at
+// most this many a tick. False: ask again next tick.
+const CROWD_SEARCHES_PER_TICK = 4;
+let crowdTick = -1, crowdSearches = 0;
+export function crowdSearchTurn(): boolean {
+  if (crowdTick !== state.cycleTick) { crowdTick = state.cycleTick; crowdSearches = 0; }
+  return crowdSearches++ < CROWD_SEARCHES_PER_TICK;
+}
+
 export function findAdjacentWalkable(tx: number, ty: number): TileCoord | null {
   const neighbors = [
     { x: tx + 1, y: ty },

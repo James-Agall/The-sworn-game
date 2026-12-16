@@ -70,6 +70,10 @@ function removeRoom(id: number) {
   rooms.delete(id);
 }
 
+// The first scan of a big world takes about 0.1 s: done while it loads, not in the first tick that asks about a room.
+export function scanRooms() {
+  refresh();
+}
 function refresh() {
   const W = state.WORLD_TILES_X;
   const key = `${tileRegistryEpoch()}:${W}:${state.WORLD_TILES_Y}`;
