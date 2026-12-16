@@ -10,6 +10,7 @@
 //    warm clothes works slower, moves slower and is slowly hurt.
 //  - The Colony panel's `winter` snapshot: heat in store, burn per day, days left, cold homes, clothes needed, and the
 //    autumn "Winter needs" warning (also an event at each autumn dawn).
+import { clockMs } from "./repeatable.js";
 import { itemCount, takeBestItem, takeItem } from "./items.js";
 import { calendarDayNow, calendarNow, seasonsOn, snowSlowNow, winterNow } from "./today.js";
 import { isAbbeyClergy } from "./unitKinds.js";
@@ -425,7 +426,7 @@ const snapCache = new Map<number, { at: number; snap: WinterSnapshot }>();
 export function winterSnapshot(): WinterSnapshot | undefined {
   if (!seasonsOn()) return undefined;
   const hit = snapCache.get(state.clan.id);
-  const now = Date.now();
+  const now = clockMs();
   if (hit && now - hit.at < 1000) return hit.snap;
   const snap = buildWinterSnapshot();
   snapCache.set(state.clan.id, { at: now, snap });

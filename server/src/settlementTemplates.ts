@@ -1,3 +1,4 @@
+import { newId } from "./repeatable.js";
 import { setSiteTile } from "./siteTiles.js";
 import { createTownAnimalZone } from "./zones.js";
 import { regionCityTemplate } from "@colony/shared/regions";
@@ -13,7 +14,6 @@ import { regionCityTemplate } from "@colony/shared/regions";
 // buildings' beds never count as the player's homes and its stations stay inert until the settlement is captured.
 // Prefab tiles in it (Market stalls, the Tavern counter, the Church altar, ...) keep their interior (5c) entry; the
 // modular buildings are walked into directly (no interior map).
-import { randomUUID } from "node:crypto";
 import { TileType, isGateTile, type MobKind } from "@colony/shared/protocol";
 import {
   type SettlementTemplate, settlementLayout, settlementTransforms, transformSettlement, validateSettlementTemplate,
@@ -78,7 +78,7 @@ export function stampSettlement(t: SettlementTemplate, x0: number, y0: number, o
   const l = settlementLayout(t, buildingTemplateById);
   if (!l.keep) throw new Error(`settlement template ${t.id}: no keep`);
   const broadcast = opts.broadcast ?? false;
-  const id = `settlement:${randomUUID()}`;
+  const id = `settlement:${newId()}`;
   const num = siteNumber(id, true);
   const a = (t.id.endsWith("-dense") || t.id.endsWith("-district") || /\-organic[2345]?$/.test(t.id)) ? 0 : SITE_APRON_TILES;
   for (let y = y0 - a; y <= y0 + l.h - 1 + a; y++) {

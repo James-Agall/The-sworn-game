@@ -69,6 +69,7 @@ server/recruit-raidedge-test.mts
 server/recruit-strategy-test.mts
 server/recruit-town-test.mts
 server/regiment-groups-test.mjs
+server/repeatable-test.mjs
 server/romance-test.mjs
 server/rounds-test.mts
 server/runners-test.mts

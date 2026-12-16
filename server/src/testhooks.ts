@@ -1,3 +1,4 @@
+import { newId } from "./repeatable.js";
 import { calendarDayNow, calendarNow, calendarSnapshot, rainingNow, winterNow, snowSlowNow, forageRegrowTicksBetween } from "./today.js";
 import { regimentKey } from "./regimentState.js";
 import { addItem, itemCount, takeItem } from "./items.js";
@@ -37,7 +38,6 @@ import { strifeDawn, strifeStats } from "./strife.js";
 import { chronicleEntries } from "./chronicle.js";
 import { isSaveSlot, runDueAutosave, saveFileFor, savePath, saveText } from "./saves.js";
 import { promises as fsp } from "node:fs";
-import { randomUUID } from "node:crypto";
 import {
   TileType, type WildlifeKind, WILDLIFE_KINDS, TILE_SIZE, SIEGE_KINDS, COLONIST_ROLE,
   MOB_ROLE, type ColonistKind, type Stance, type EquipSlot, HERO_CLASSES, type HeroClass, type GearItem,
@@ -1026,7 +1026,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
   } else if (msg.op === "spawnHero" && HERO_CLASSES.includes(msg.heroClass as HeroClass) && typeof msg.x === "number" && typeof msg.y === "number") {
     // A hero standing at pixel (x, y), posted on that tile (no Keep), without recruiting.
     const tile = tileOfPixel(msg.x, msg.y);
-    const c = spawnHeroColonist(randomUUID(), pickHeroName(), msg.heroClass as HeroClass, tile.x, tile.y);
+    const c = spawnHeroColonist(newId(), pickHeroName(), msg.heroClass as HeroClass, tile.x, tile.y);
     Object.assign(c, { x: msg.x, y: msg.y, rallyTileX: tile.x, rallyTileY: tile.y, rallyX: msg.x, rallyY: msg.y });
     if (typeof msg.stance === "string" && STANCES.includes(msg.stance as Stance)) c.stance = msg.stance as Stance;
     reply({ id: c.id });

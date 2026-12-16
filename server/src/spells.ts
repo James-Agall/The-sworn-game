@@ -1,10 +1,10 @@
+import { newId } from "./repeatable.js";
 import { COMBAT_STAMINA } from "@colony/shared/combatRules";
 import { mobRole } from "./mobRoles.js";
 import { isAbbeyClergy, isDormantGuardian } from "./unitKinds.js";
 import { preparePlayerSpell, playerInCombat, spendPlayerStamina } from "./playerCombat.js";
 // spells.ts: Hero spells: spell book, status effects, casting, auto-cast.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
-import { randomUUID } from "node:crypto";
 import {castInteriorAttack,mineInteriorMap,clearSight} from "./mines.js";
 import {
   type HeroClass, type SpellId, SPELL_IDS, type SpellBookSnapshot, SPELLS, SPELL_SLOT_COUNT, type GearItem,
@@ -134,7 +134,7 @@ export function grantTome(prof: HeroProfile, source: string, spellId?: SpellId):
   const unknown = SPELL_IDS.filter((s) => !prof.spells.includes(s));
   const pool = unknown.length > 0 ? unknown : SPELL_IDS;
   const id = spellId ?? pool[Math.floor(Math.random() * pool.length)];
-  const item: GearItem = { id: randomUUID(), slot: "tome", name: `Tome of ${SPELLS[id].name}`, tier: "relic", stats: {}, kind: "tome", spellId: id, icon: SPELLS[id].icon };
+  const item: GearItem = { id: newId(), slot: "tome", name: `Tome of ${SPELLS[id].name}`, tier: "relic", stats: {}, kind: "tome", spellId: id, icon: SPELLS[id].icon };
   prof.inventory.push(item);
   touchSpellProfile(prof);
   spellEvent({ type: "tome", key: prof.key, spell: id, detail: source });

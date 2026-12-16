@@ -5,7 +5,7 @@
 // (speed x elapsed time); near one it materialises as real mobs that walk the route in a loose pack, and turns to
 // fight (dissolves into ordinary hostile mobs) when hit or closed in on. Founded camps grow (sites.ts
 // catchUpCampGrowth) and raid from tier 3 (spawnCampRaids, on the normal raid schedule).
-import { randomUUID } from "node:crypto";
+import { newId } from "./repeatable.js";
 import { TILE_SIZE, type MobKind } from "@colony/shared/protocol";
 import { isSiegeKind } from "./unitKinds.js";
 import type { Mob, RaidEdge, RaidFactionId, RaidGroup, SiteState, SiteTemplateId, TileCoord } from "./types.js";
@@ -226,7 +226,7 @@ export function spawnWarband(opts: { faction?: WarbandFaction; x0?: number; y0?:
     roster[kind] = (roster[kind] ?? 0) + 1;
   }
   const w: Warband = {
-    id: `warband:${randomUUID()}`, faction, template, roster, memberIds: [], route: [], idx: 0, ...spot,
+    id: `warband:${newId()}`, faction, template, roster, memberIds: [], route: [], idx: 0, ...spot,
     sighted: false, materialised: false, retries: 0, spawnedTick: state.cycleTick, wokeTick: state.cycleTick,
   };
   w.route = buildRoute(start, campGoal(w));
@@ -505,7 +505,7 @@ export function spawnCampRaids(dayIndex: number): RaidGroup[] {
 // A camp raid's group on the ground: `kinds` round `anchor` (flood fill outside site grounds), passive until aggroTick.
 export function musterRaidGroup(anchor: TileCoord, kinds: MobKind[], faction: RaidFactionId, edge: string, aggroTick: number): RaidGroup {
   const group: RaidGroup = {
-    id: randomUUID(), faction, isHorde: false,
+    id: newId(), faction, isHorde: false,
     edge: (["north", "south", "east", "west"].includes(edge) ? edge : "north") as RaidEdge,
     memberIds: [], homes: new Map(), aggroTick, state: "passive", leaderId: null, offsets: new Map(), repathCooldown: 0,
   };

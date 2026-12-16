@@ -11,7 +11,7 @@
 //    closure G4: winter ticks count x WINTER_FORAGE_REGROW_MULT, as in a warm chunk; calendar.ts forageRegrowTicksBetween).
 // Dice: worldRng(worldNoiseSalt, chunk / site / wagon id, day), so a reload or replay rolls the same outcome.
 // Conservation: every entity is in exactly one form; auditWorld (test hook) checks it.
-import { randomUUID } from "node:crypto";
+import { newId } from "./repeatable.js";
 import { isWithdrawingMob } from "./regimentState.js";
 import { forageRegrowTicksBetween } from "./today.js";
 import { chronicle } from "./chronicle.js";
@@ -145,7 +145,7 @@ export function addAbstractRaid(r: { faction: RaidFactionId; kinds: MobKind[]; x
   const travel = Math.hypot(r.tx - r.x, r.ty - r.y) * 1.3 / pace;
   const arrival = r.nightfall + Math.floor(Math.random() * nightTicksFor(dayIndexAt(r.nightfall)) * RAID_ARRIVAL_WINDOW_FRACTION);
   const aggroTick = state.testHoldRaidAggro ? r.nightfall : Math.max(state.cycleTick, Math.floor(arrival - travel));
-  const rec: AbstractRaid = { id: `araid:${randomUUID()}`, faction: r.faction, kinds: [...r.kinds], x: r.x, y: r.y, tx: r.tx, ty: r.ty, edge: r.edge, clan: r.clan, aggroTick, pace };
+  const rec: AbstractRaid = { id: `araid:${newId()}`, faction: r.faction, kinds: [...r.kinds], x: r.x, y: r.y, tx: r.tx, ty: r.ty, edge: r.edge, clan: r.clan, aggroTick, pace };
   abstractRaids.set(rec.id, rec);
   chronicle("raid", `Raiders (${rec.kinds.length}) set out from afar toward ${r.clan === 0 ? "the colony" : "a clan"}`, { x: r.x, y: r.y });
   return rec;

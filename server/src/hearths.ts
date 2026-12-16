@@ -1,6 +1,6 @@
 // hearths.ts: Camp hearths: POI hearth structures, their damage and destruction, attacking them.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
-import { randomUUID } from "node:crypto";
+import { newId } from "./repeatable.js";
 import { type MobKind, TileType, TILE_SIZE } from "@colony/shared/protocol";
 import { siteIdNeutral, siteNumNeutral } from "./siteLookup.js";
 import { isGuardOrMilitiaKind } from "./unitKinds.js";
@@ -224,7 +224,7 @@ export function backfillHearths() {
   }
   for (const f of campfires) {
     if (claimed.has(tileIndex(f.x, f.y))) continue;
-    registerHearth(randomUUID(), "encampment", f, ["banditClubman", "banditClubman"]);
+    registerHearth(newId(), "encampment", f, ["banditClubman", "banditClubman"]);
   }
 }
 

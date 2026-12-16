@@ -1,3 +1,4 @@
+import { newId } from "./repeatable.js";
 import { isWithdrawingMob } from "./regimentState.js";
 import { isRearMob, mobRole } from "./mobRoles.js";
 import { isGuardOrMilitiaKind, mobBodyRadius, isSiegeKind } from "./unitKinds.js";
@@ -7,7 +8,6 @@ import { bloodNightMultiplier,bloodTheme } from "./bloodnight.js";
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { adviseRaidTarget } from "./raidStrategy.js";
 import { noteRaidAnchor } from "./wagons.js";
-import { randomUUID } from "node:crypto";
 import { type MobKind, type SiegeKind, TILE_SIZE, TICK_RATE, SIEGE_KINDS, HungerMark, TileType, isGateTile } from "@colony/shared/protocol";
 import type {
   Mob, RaidEdge, RaidFactionEntry, RaidFactionId, RaidFormationShape, RaidGroup, TileCoord,
@@ -250,7 +250,7 @@ export function createRaidMob(kind: MobKind, tile: TileCoord, groupId: string, r
   const tuning = DIFFICULTY_TUNING[state.difficulty];
   const maxHp = Math.max(1, Math.round(config.maxHp * tuning.mobHp));
   const mob: Mob = {
-    id: randomUUID(),
+    id: newId(),
     kind,
     x: center.x,
     y: center.y,
@@ -330,7 +330,7 @@ export function spawnRaid(dayIndex: number, forceBlood=false) {
 
   const siegeLeft: Partial<Record<SiegeKind, number>> = {};
   for (const k of SIEGE_KINDS) siegeLeft[k] = isRaidKindUnlocked(k, dayIndex) ? raidSiegeCap(dayIndex, k) : 0;
-  const raidId = randomUUID();
+  const raidId = newId();
   const event=blood>1 ? {id:raidId,day:dayIndexAt(state.cycleTick),theme:bloodTheme(dayIndex),losses:0,groups:[] as string[],banner:undefined as string|undefined}:undefined;
   const markChance = hungerMarkChance(kindDay);
   let marksLeft = markChance > 0 ? Math.max(1, Math.floor(combined / HUNGER_MARK_RAIDERS_PER_MARK)) : 0;
@@ -339,7 +339,7 @@ export function spawnRaid(dayIndex: number, forceBlood=false) {
   sizes.forEach((size, i) => {
     const isHorde = i === 0;
     const group: RaidGroup = {
-      id: randomUUID(),
+      id: newId(),
       faction: deserters.length > 0 ? "banditBand" : pickRaidFaction(kindDay),
       isHorde,
       edge: null,

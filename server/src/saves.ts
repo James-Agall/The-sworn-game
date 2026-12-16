@@ -1,4 +1,6 @@
 
+import { llm } from "./llm/client.js";
+import { recordLoad } from "./recording.js";
 import { isAbbeyClergy } from "./unitKinds.js";
 import { sendTo, broadcastToSockets } from "./net.js";
 import { draftForSave, restoreDraft } from "./draft.js";
@@ -936,7 +938,8 @@ export function loadFromSlot(slot: SaveSlot): Promise<string | null> {
   return serialized(() => readSave(slot)).finally(() => worldJob.pending--);
 }
 
-export async function readSave(slot: SaveSlot): Promise<string | null> {
+// `replaying`: the file of a recorded game (recording.ts), and what seeds the dice when the world is put in place.
+export async function readSave(slot: SaveSlot, replaying?: { file: string; seed: () => void }): Promise<string | null> {
   state.simHeldForLoad = true;
   // Loading screen: a load is a world job too (not cancellable: by the time the size is known the old world is
   // going); its size is filled in once the file is read.
@@ -945,7 +948,7 @@ export async function readSave(slot: SaveSlot): Promise<string | null> {
     const t0 = performance.now();
     let file: SaveFile;
     try {
-      file = JSON.parse(await readSaveText(savedPath(slot)));
+      file = JSON.parse(await readSaveText(replaying?.file ?? savedPath(slot)));
     } catch (err) {
       return (err as NodeJS.ErrnoException).code === "ENOENT" ? `${saveSlotLabel(slot)} is empty` : `Save file is unreadable`;
     }
@@ -968,6 +971,8 @@ export async function readSave(slot: SaveSlot): Promise<string | null> {
     if (expandError) return expandError;
     if (!file.state.tileDiffs) forgetWorldSeed();
     sendLoadProgress("starting", 1);
+    if (replaying) replaying.seed();
+    else recordLoad(savedPath(slot), llm.getMode() !== "off");
     applyWorld(file.state);
     respawnPlayersAndWelcome();
     broadcastEvent("build", "Game loaded");
@@ -1156,3 +1161,5 @@ export function saveOnShutdown(signal: string) {
   }
   process.exit(0);
 }
+
+export const loadForReplay = (file: string, seed: () => void) => serialized(() => readSave("slot1", { file, seed }));

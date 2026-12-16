@@ -1,3 +1,4 @@
+import { clockMs } from "./repeatable.js";
 import { addItem, itemCount, takeItem } from "./items.js";
 import { gameDay, calendarNow, cropGrowthMult, seasonsOn, weatherNow, winterNow } from "./today.js";
 import {partyActors,partyActor,partyTalk,partyFacts,partyHistoryFacts} from './partyLife.js';
@@ -1789,7 +1790,7 @@ export function handleDepositGear(p: Player, itemId: unknown, all: unknown, item
     if (!Array.isArray(itemIds) || itemIds.length === 0 || itemIds.length > 200) return;
     if (itemIds.some((s) => typeof s !== "string" || s.length === 0 || s.length > 100)) return;
   } else if (all !== true && (typeof itemId !== "string" || itemId.length > 100)) return;
-  const now = Date.now();
+  const now = clockMs();
   const recent = (gearDepositTimes.get(p.id) ?? []).filter((t) => now - t < 1000);
   if (recent.length >= 6) return toast(p, "Slow down: one thing at a time");
   recent.push(now);

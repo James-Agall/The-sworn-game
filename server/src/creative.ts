@@ -3,10 +3,10 @@
 // canAfford / spend in construction.ts), instant build (state.instantBuild), no population / garrison caps
 // (colonists.ts settlementStatsAll), and the creative panel's commands (creativeSpawn / creativeSet, refused in
 // normal games). Also home of the spawn / stamp helpers the COLONY_TEST_HOOKS handlers share (testhooks.ts).
+import { newId } from "./repeatable.js";
 import { calendarSnapshot } from "./today.js";
 import { isGuardOrMilitiaKind } from "./unitKinds.js";
 import { fillHeroPack, setHeroSkills } from "./herolife.js";
-import { randomUUID } from "node:crypto";
 import {
   type ColonistKind, type HeroClass, HERO_CLASSES, HungerMark, type MobKind, type Stance, TILE_SIZE, TileType,
   type WildlifeKind, WILDLIFE_KINDS, TICK_RATE, EQUIP_TIERS,
@@ -77,7 +77,7 @@ export function spawnSoldierAt(
   if (!isGuardOrMilitiaKind(kind) || !inBounds(tile.x, tile.y) || !isWalkableTile(tile.x, tile.y)) return null;
   const c = withClan(clanById(clanId), () =>
     kind === "hero"
-      ? spawnHeroColonist(randomUUID(), pickHeroName(), opts.heroClass ?? "champion", tile.x, tile.y)
+      ? spawnHeroColonist(newId(), pickHeroName(), opts.heroClass ?? "champion", tile.x, tile.y)
       : spawnColonistForPost(tile.x, tile.y, kind, Math.max(1, Math.min(3, Math.round(Number(opts.level) || 1)))),
   );
   Object.assign(c, { x, y, rallyTileX: tile.x, rallyTileY: tile.y, rallyX: x, rallyY: y });
@@ -115,7 +115,7 @@ export function spawnRaidGroupAt(
   kinds: unknown[], tx: number, ty: number,
   opts: { faction?: RaidFactionId; tiles?: TileCoord[]; rows?: number[]; mark?: unknown } = {},
 ): RaidGroup {
-  const id = randomUUID();
+  const id = newId();
   const anchor = tileToPixelCenter({ x: tx, y: ty });
   const group: RaidGroup = {
     id, faction: opts.faction ?? "greenskinWarband", isHorde: false, edge: "west", memberIds: [], homes: new Map(), aggroTick: 0,

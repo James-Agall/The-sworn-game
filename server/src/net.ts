@@ -1,3 +1,4 @@
+import { clockMs } from "./repeatable.js";
 import type { WebSocket } from "ws";
 import { randomUUID } from "node:crypto";
 // net.ts: Networking: the HTTP/WebSocket server objects, broadcasts, welcome, fog of war, fight notifiers, view culling.
@@ -387,7 +388,7 @@ export function handleSetView(player: Player, msg: { x: unknown; y: unknown; hal
     player.view = null;
     return;
   }
-  const now = Date.now();
+  const now = clockMs();
   if (now - player.viewSetAt < SET_VIEW_MIN_MS) return;
   const nums = [msg.x, msg.y, msg.halfW, msg.halfH];
   if (!nums.every((n) => typeof n === "number" && Number.isFinite(n))) return;

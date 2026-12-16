@@ -10,6 +10,7 @@
 //  - Orchard years (planting day per orchard, saved), the iron plow's field bonus, hops harvests and ale (drunk at
 //    dawn, a happiness bonus by grade).
 //  - The Colony panel's `agri` snapshot and the building-panel lines.
+import { clockMs } from "./repeatable.js";
 import { TileType } from "@colony/shared/protocol";
 import { DAYS_PER_YEAR } from "@colony/shared/calendar";
 import {
@@ -326,7 +327,7 @@ export function agriSnapshot(): AgriSnapshot | undefined {
   if (!seasonsOn()) return undefined;
   const id = state.clan.id;
   const hit = snapCache.get(id);
-  const now = Date.now();
+  const now = clockMs();
   if (hit && now - hit.at < 1000) return hit.snap;
   const snap = buildAgriSnapshot(id);
   snapCache.set(id, { at: now, snap });

@@ -1,3 +1,4 @@
+import { clockMs } from "./repeatable.js";
 import { regimentKey } from "./regimentState.js";
 import { mobRole } from "./mobRoles.js";
 import { isAbbeyClergy, isWardPriest, isGuardOrMilitiaKind, isDormantGuardian } from "./unitKinds.js";
@@ -277,7 +278,7 @@ export function orderedUnits(regimentIds: unknown, unitIds: unknown): Colonist[]
 
 export function handleRegimentOrder(player: Player, msg: { regimentIds?: unknown; unitIds?: unknown; order?: unknown; queue?: unknown }) {
   if (state.simHeldForLoad) return;
-  const now = Date.now();
+  const now = clockMs();
   if (now - player.orderWindowAt >= 1000) {
     player.orderWindowAt = now;
     player.orderWindowCount = 0;
@@ -914,7 +915,7 @@ export function updateOrderGroups() {
 // change re-forms each affected order group where it stands (its destination while marching).
 export function handleRegimentSettings(player: Player, msg: { regimentIds?: unknown; unitIds?: unknown; stance?: unknown; holdFire?: unknown; skirmish?: unknown; cycleCharge?: unknown; shape?: unknown }) {
   if (state.simHeldForLoad) return;
-  const now = Date.now();
+  const now = clockMs();
   if (now - player.orderWindowAt >= 1000) {
     player.orderWindowAt = now;
     player.orderWindowCount = 0;

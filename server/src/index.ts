@@ -1,3 +1,5 @@
+import { EventEmitter } from "node:events";
+import { REPLAY, recordJoin, recordLeave, recordMessage, recordStep, replay } from "./recording.js";
 import { calendarSnapshot } from "./today.js";
 import { foundClan } from "./clanFounding.js";
 import { httpServer, wss } from "./webServer.js";
@@ -94,7 +96,7 @@ import { agriSnapshot } from "./agri.js";
 import { colonistRows, mobRows } from "./unitRows.js";
 import { encodeDeltaSnapshot, newPlayerDeltaState, pruneDeltaNums, resetDeltaJsonCache } from "./snapshotDelta.js";
 import {
-  handleLoadGame, handleSaveGame, listSaves, resetWorld, runDueAutosave, saveOnShutdown, 
+  handleLoadGame, handleSaveGame, listSaves, resetWorld, runDueAutosave, saveOnShutdown, loadForReplay,
 } from "./saves.js";
 import { markChronicleSeen } from "./chronicle.js";
 import { broadcastEvent, flushExplored, handleSetView, sendChunks, sendWelcome, updateVision, withPlayerFights, sendTo } from "./net.js";
@@ -152,8 +154,9 @@ wss.on("connection", (socket, req) => {
   });
 });
 
-function acceptConnection(socket: WebSocket, req: IncomingMessage) {
-  const id = randomUUID();
+// `as`: a replay gives everyone the id they had.
+function acceptConnection(socket: WebSocket, req: IncomingMessage, as?: string) {
+  const id = as ?? randomUUID();
   // Hero phases 1-2: the client's stored profile id (`?profile=`), else the world's "default" profile.
   const profileParam = new URL(req.url ?? "/", "http://localhost").searchParams.get("profile") ?? "";
   const profileKey = /^[\w-]{1,64}$/.test(profileParam) ? profileParam : "default";
@@ -246,6 +249,8 @@ function acceptConnection(socket: WebSocket, req: IncomingMessage) {
   });
 
   socket.on("close", () => leaveGame(player));
+  recordJoin(player, req.url ?? "/");
+  return player;
 }
 
 function leaveGame(player: Player) {
@@ -254,10 +259,12 @@ function leaveGame(player: Player) {
   releaseConversation(player);
   rememberPlace(player);
   players.delete(player.id);
+  recordLeave(player);
 }
 
 function dispatchMessage(player: Player, message: ClientMessage) {
   if (players.get(player.id) !== player) return;
+  recordMessage(player, message);
   // Clans: every message runs with the sender's clan active (its stock, goals, army, ...).
   withClan(clanOf(player), () => handleMessage(player, message));
   // Creative mode: whatever the message spent comes straight back.
@@ -626,7 +633,7 @@ function scheduleTick() {
   if (wait <= 0) setImmediate(tickLoop);
   else setTimeout(tickLoop, Math.ceil(wait));
 }
-scheduleTick();
+if (!REPLAY) scheduleTick();
 
 // The settlements' counts; in a big battle kept for a few ticks while the Town Centers are the same ones.
 const STATS_KEEP_TICKS = 5;
@@ -651,6 +658,7 @@ function serverTick() {
     state.simAccum += state.timeScale;
     while (state.simAccum >= 1) {
       stepSimulation();
+      recordStep();
       state.simAccum -= 1;
       stepped = true;
     }
@@ -905,4 +913,22 @@ function serverTick() {
     tickDurationsMs.push(performance.now() - tickStart);
     if (tickDurationsMs.length > TICK_DURATION_SAMPLES) tickDurationsMs.shift();
   }
+}
+
+// COLONY_REPLAY: play a recorded game again instead of waiting for players (recording.ts), then stop.
+if (REPLAY) {
+  const same = await replay({
+    join: (guest) => acceptConnection(silentSocket(), { url: guest.url, headers: { host: "localhost" }, socket: { remoteAddress: "127.0.0.1" } } as IncomingMessage, guest.id),
+    leave: leaveGame,
+    message: (player, message) => dispatchMessage(player, message as ClientMessage),
+    load: loadForReplay,
+    // As serverTick does around a step, without the snapshots.
+    step: () => { stepSimulation(); updateVision(); flushExplored(); forEachClan(() => pruneTaskForces()); },
+  });
+  process.exit(same ? 0 : 1);
+}
+// A connection nobody listens on.
+function silentSocket(): WebSocket {
+  const socket = new EventEmitter() as unknown as WebSocket;
+  return Object.assign(socket, { OPEN: 1, readyState: 1, send() {}, ping() {}, close() {}, terminate() {} });
 }

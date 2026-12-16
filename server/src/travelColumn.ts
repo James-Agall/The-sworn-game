@@ -1,3 +1,4 @@
+import { repeatable } from "./repeatable.js";
 import {TILE_SIZE,TICK_RATE} from '@colony/shared/protocol';
 import type {Colonist} from './types.js';
 import {COLONIST_BODY_RADIUS} from './constants.js';
@@ -50,7 +51,7 @@ export function stepTravelColumn(c:Colonist,target:ColumnSteer,dt:number,speed:n
  if(canStepPixel(c.x,c.y,nx,ny,radius)){c.x=nx;c.y=ny;return;}
  if(state.cycleTick<(d?.retry??0))return;
  if(budgetTick!==state.cycleTick){budgetTick=state.cycleTick;budgetCount=0;budgetAt=performance.now();}
- if(budgetCount>=6||performance.now()-budgetAt>4)return;
+ if(budgetCount>=6||!repeatable()&&performance.now()-budgetAt>4)return;
  budgetCount++;
  const route=findGroundRoute({x:c.x,y:c.y},target,COLONIST_BODY_RADIUS,1800);
  d={column:target.column,points:route??[],cursor:1,retry:state.cycleTick+TICK_RATE/2,target:{x:target.x,y:target.y}};detours.set(c,d);

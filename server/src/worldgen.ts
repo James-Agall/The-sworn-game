@@ -1,11 +1,12 @@
 
+import { endRecording } from "./recording.js";
+import { newId } from "./repeatable.js";
 import { isAbbeyClergy } from "./unitKinds.js";
 import {isInOvergrownLandmark} from './overgrownLandmarks.js';
 import { restoreRegionPlan, generateRegionWorld } from "./regionWorld.js";
 import {expandKeepFootprints} from './keepFootprints.js';
 // worldgen.ts: World size, world generation (biomes, ponds, resources, POI sites), the Abbey, the Castle Ruin and its bosses.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
-import { randomUUID } from "node:crypto";
 import {
   type ServerMessage, TileType, Biome, isSolidTile, type MobKind, type BossTier, bossTitle, VISION_RADIUS_PLAYER, TILE_SIZE, VISION_RADIUS_COLONIST,
 } from "@colony/shared/protocol";
@@ -349,7 +350,7 @@ export function spawnGuardian(kind: MobKind, tile: TileCoord, siteId: string, si
   const config = MOB_KIND_CONFIG[kind];
   const center = tileToPixelCenter(tile);
   const mob: Mob = {
-    id: randomUUID(),
+    id: newId(),
     kind,
     x: center.x,
     y: center.y,
@@ -413,7 +414,7 @@ export function placePoiSite(siteKind: "ruin" | "encampment", center: TileCoord)
     return;
   }
   const poi = siteKind === "ruin" ? RUIN_POI : ENCAMPMENT_POI;
-  const siteId = randomUUID();
+  const siteId = newId();
   const centerpiece =
     poi.centerpieces.length > 1 ? poi.centerpieces[randInt(0, poi.centerpieces.length - 1)] : poi.centerpieces[0];
   const extraCount = randInt(poi.extraCount[0], poi.extraCount[1]);
@@ -605,7 +606,7 @@ export function placeCastleRuin(placedSites: TileCoord[]) {
   if (!center) return;
   state.castleRuinCenter = center;
   placedSites.push(center);
-  const siteId = randomUUID();
+  const siteId = newId();
   const open: TileCoord[] = [];
   for (let ry = 0; ry < CASTLE_RUIN_LAYOUT.length; ry++) {
     for (let rx = 0; rx < CASTLE_RUIN_LAYOUT[ry].length; rx++) {
@@ -635,7 +636,7 @@ export function generateMiniBossSites(count: number, placedSites: TileCoord[]) {
     );
     if (!center) continue;
     placedSites.push(center);
-    const siteId = randomUUID();
+    const siteId = newId();
     const kind = MINI_BOSS_KINDS[randInt(0, MINI_BOSS_KINDS.length - 1)];
     makeBoss(spawnGuardian(kind, center, siteId, "miniBoss", false), "elite");
     for (const offset of shuffled(NEIGHBORS_8).slice(0, randInt(2, 4))) {
@@ -744,6 +745,7 @@ export function worldBusy(): boolean {
 }
 
 export function beginWorldJob(kind: "new" | "load", size: number, cancellable: boolean) {
+  if (kind === "new") endRecording();
   Object.assign(worldJob, { busy: true, kind, size, cancellable, cancelRequested: false, pct: 0, sent: "", last: null });
   state.simHeldForLoad = true;
 }

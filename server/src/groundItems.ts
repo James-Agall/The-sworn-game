@@ -6,6 +6,7 @@
 // One global, bounded map (insertion order = age, so the oldest goes first past GROUND_MAX_ITEMS); nothing here scans
 // the world or the chunks, so cold chunks and world streaming are untouched. Saved in the current save format
 // (saves.ts `groundItems`).
+import { clockMs } from "./repeatable.js";
 import { GEAR_SLOTS, TICK_RATE, TILE_SIZE, type GearItem, type GroundItemSnapshot } from "@colony/shared/protocol";
 import { PACK_CAP, PACK_GOODS, PACK_LABEL, PACK_WEIGHT, type PackGood } from "@colony/shared/herolife";
 import { GAME_DAY_TICKS, HERO_INVENTORY_CAP, SNAPSHOT_VIEW_TILES } from "./constants.js";
@@ -52,7 +53,7 @@ const tileOf = (v: number) => Math.floor(v / TILE_SIZE);
 const centre = (t: number) => (t + 0.5) * TILE_SIZE;
 
 function rateLimited(p: Player): boolean {
-  const now = Date.now();
+  const now = clockMs();
   const recent = (dropTimes.get(p.id) ?? []).filter((t) => now - t < 1000);
   if (recent.length >= GROUND_DROPS_PER_SECOND) {
     dropTimes.set(p.id, recent);

@@ -1,3 +1,4 @@
+import { newId } from "./repeatable.js";
 import { gameDay } from "./today.js";
 import { setSiteTile } from "./siteTiles.js";
 import { townRoutes, ensureTownGuardPosts, updateTownResident, townSpeakerHeld } from "./townLife.js";
@@ -5,7 +6,6 @@ import { townRoutes, ensureTownGuardPosts, updateTownResident, townSpeakerHeld }
 // ASCII template stamper (SITE_TEMPLATES), world-gen placement, the reserved-grounds mask, save / load.
 // Stage 2: sleeping sites (updateSites), the site-guardian leash (siteLeash), anti-kite surge, loot share.
 import { chronicle } from "./chronicle.js";
-import { randomUUID } from "node:crypto";
 import { TICK_RATE, TILE_SIZE, TileType, isGateTile, type MobKind } from "@colony/shared/protocol";
 import type { Mob, ResourceKey, SiteState, SiteTemplate, SiteTemplateId, SiteWorkerRole, TileCoord } from "./types.js";
 import {
@@ -160,7 +160,7 @@ export function stampSiteTemplate(
   const { w, h } = templateSize(t);
   const tier = Math.max(1, Math.min(t.maxTier, Math.round(opts.tier ?? t.startTier)));
   const broadcast = opts.broadcast ?? false;
-  const id = `${t.faction === "human" ? "settlement" : "fort"}:${randomUUID()}`;
+  const id = `${t.faction === "human" ? "settlement" : "fort"}:${newId()}`;
   const num = siteNumber(id, true);
   const a = SITE_APRON_TILES;
   for (let y = y0 - a; y <= y0 + h - 1 + a; y++) {

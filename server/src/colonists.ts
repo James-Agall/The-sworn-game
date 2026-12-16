@@ -1,3 +1,5 @@
+import { clockMs } from "./repeatable.js";
+import { newId } from "./repeatable.js";
 import { orchardFruitsNow, winterNow } from "./today.js";
 import { addItem } from "./items.js";
 import { canAfford, spend } from "./costs.js";
@@ -17,7 +19,6 @@ import { festivalHappiness } from "./festivals.js";
 import { NEW_ANIMAL_HOUSE_TILES } from "@colony/shared/animals";
 import { isAnimalHouseTile, updateAnimalKeeper } from "./animals.js";
 import { CREATIVE_CAP } from "./creative.js";
-import { randomUUID } from "node:crypto";
 import { TileType, type ColonistKind, TILE_SIZE, TICK_RATE } from "@colony/shared/protocol";
 import type {
   Colonist, ConstructionSiteState, Cost, Mob, Person, Player, ResourceKey, RespawnWindow, SettlementStat, TileCoord,
@@ -686,7 +687,7 @@ export function spawnColonistForPost(
   const stats = isGuard ? guardStats(kind, castleLevel) : null;
   const maxHp = stats ? stats.maxHp : kind === "bishop" ? BISHOP_MAX_HP : CIVILIAN_MAX_HP;
   const colonist: Colonist = {
-    id: randomUUID(),
+    id: newId(),
     kind,
     postX: tx,
     postY: ty,
@@ -979,7 +980,7 @@ const foodPerDay = (eaters: number) => Math.ceil(eaters * FOOD_PER_COLONIST_PER_
 // The active clan's food days (cached by wall time: a paused game still shows stock changes within a second).
 export function foodSnapshot(): FoodSnapshot {
   const hit = foodSnapCache.get(state.clan.id);
-  const now = Date.now();
+  const now = clockMs();
   if (hit && now - hit.at < 1000) return hit.snap;
   const stock = foodStockNow();
   const perDay = foodPerDay(foodEaters().length);
@@ -1051,7 +1052,7 @@ export function desertColonist(c: Colonist) {
   if (c.callUp) dropRound(c, c.callUp);
   releaseResourceReservation(c);
   const mob: Mob = {
-    id: randomUUID(),
+    id: newId(),
     kind: "goblin",
     x: c.x,
     y: c.y,
@@ -2017,7 +2018,7 @@ export function spawnHalfLatch(tile: TileCoord) {
   const config = MOB_KIND_CONFIG.halfLatch;
   const center = tileToPixelCenter(tile);
   const mob: Mob = {
-    id: randomUUID(),
+    id: newId(),
     kind: "halfLatch",
     x: center.x,
     y: center.y,

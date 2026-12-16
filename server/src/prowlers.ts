@@ -6,7 +6,7 @@
 //   Road ambushes: a hero on a road far from the clan's Town Centers may be jumped by awake bandits.
 // Members are ordinary site guardians (siteId = the pack id "prowl:...", siteKind "ruin", `prowl` = the pack kind),
 // so saves, parking (abstract.ts), the leash, waking on a hit and the kill rewards all work as for any guardian.
-import { randomUUID } from "node:crypto";
+import { newId } from "./repeatable.js";
 import { TICK_RATE, TILE_SIZE, TileType, isRoadTile, type MobKind } from "@colony/shared/protocol";
 import { ambushChance, ambushSizeRange, captainCount, prowlPackSizeRange, prowlPackTarget } from "@colony/shared/threat";
 import { isGuardOrMilitiaKind } from "./unitKinds.js";
@@ -136,7 +136,7 @@ function packKinds(kind: ProwlKind, size: number, level: number): MobKind[] {
 // Spawns a pack of the active clan at `at`. `awake` (ambush): attacking at once.
 export function spawnProwlPack(kind: ProwlKind, at: TileCoord, size: number, awake = false): ProwlPack {
   const threat = threatInfo();
-  const pack: ProwlPack = { id: `prowl:${randomUUID()}`, clan: state.clan.id, kind, gx: at.x, gy: at.y, goalTick: state.cycleTick, announced: awake };
+  const pack: ProwlPack = { id: `prowl:${newId()}`, clan: state.clan.id, kind, gx: at.x, gy: at.y, goalTick: state.cycleTick, announced: awake };
   packs.set(pack.id, pack);
   let captains = captainCount(size, threat.level);
   const kinds = packKinds(kind, size, threat.level);

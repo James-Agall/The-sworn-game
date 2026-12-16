@@ -1,7 +1,7 @@
+import { newId } from "./repeatable.js";
 import {companionEntries} from "./companions.js";
 import {villageBoardEntries} from "./villageBoard.js";
 import {horseAdventureEntries} from "./animals.js";
-import {randomUUID} from 'node:crypto';
 import {TileType,TILE_SIZE} from '@colony/shared/protocol';
 import {CONTRACTS,CONTRACT_BY_ID,ADVENTURE_GEAR,adventureGear,type AdventureGearId,type ContractDefinition} from '@colony/shared/expeditions';
 import {type JournalEntry} from '@colony/shared/adventure';
@@ -76,7 +76,7 @@ export function expeditionEntries(p:Player):JournalEntry[]{
  if(completed)entries.push({id:'goals:adventure',title:completed>=6?'Title earned: Friend of the roads':completed>=3?'Title earned: Proven wayfarer':'Title earned: Apprentice’s ally',status:'active',text:`${completed} expeditions reported. Home trophies become available after your first adventure.`,objective:'Display your adventure trophy in an owned home. Train a horse at a stable. Travel with one companion.',reward:'A furnished home and a personal travelling party',choices:[{id:'exp:trophy',label:'Display a trophy in this home'}]});
  return entries;
 }
-export function grantAdventureGear(p:Player,id:AdventureGearId){const prof=heroProfileOf(p);if(prof.inventory.length>=40)return false;const base=id==='steady'?{}:id==='wayfarer'?{}:{damagePct:8};prof.inventory.push(adventureGear(id,randomUUID(),1,base));recomputeHeroProfile(prof);return true;}
+export function grantAdventureGear(p:Player,id:AdventureGearId){const prof=heroProfileOf(p);if(prof.inventory.length>=40)return false;const base=id==='steady'?{}:id==='wayfarer'?{}:{damagePct:8};prof.inventory.push(adventureGear(id,newId(),1,base));recomputeHeroProfile(prof);return true;}
 export function expeditionAction(p:Player,raw:string):boolean{
  if(!raw.startsWith('exp:'))return false;if(p.dead||state.isPaused)return true;
  const[,op,id,gear]=raw.split(':'),c=CONTRACT_BY_ID.get(id),f=lifeOf(p).flags;

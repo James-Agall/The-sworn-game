@@ -1,3 +1,4 @@
+import { newId } from "./repeatable.js";
 import { itemCount, takeItem } from "./items.js";
 import { canAfford, spend } from "./costs.js";
 import { soldierGearTierCap, soldierLevelOf } from "./soldierLevels.js";
@@ -12,7 +13,6 @@ import { gatesOpen, takeItemOfGrade, workerLevelAt } from "./progression.js";
 import { BRONZE_ARMOUR_FORGE_BRONZE, BRONZE_WEAPON_FORGE_BRONZE, STEEL_FINE_TIER_BONUS } from "@colony/shared/industry";
 import { type ItemId, PROGRESSION, smithLevelForGearTier } from "@colony/shared/progression";
 import { sanitizeHeroLife } from "@colony/shared/herolife";
-import { randomUUID } from "node:crypto";
 import {
   type ColonistKind, type EquipSlot, HungerMark, type Equipment, GEAR_SLOTS, PLAYER_MAX_HP, type HeroStats,
   type ItemStats, type GearItem, type HeroClass, SPELL_SLOT_COUNT, type HeroProfileSnapshot, type GameEventCategory,
@@ -267,7 +267,7 @@ export function heroProfileOf(player: Player): HeroProfile {
 // tier 1 (PLAIN_GEAR). Heroes ("hero:<id>") are not players and equip from the player's gear.
 export function starterSword(): GearItem {
   const def = PLAIN_GEAR.weapon;
-  return { id: randomUUID(), slot: def.slot, name: "Iron Sword", tier: 1, stats: def.stats(1), kind: "sword", icon: "icon-weaponT1" };
+  return { id: newId(), slot: def.slot, name: "Iron Sword", tier: 1, stats: def.stats(1), kind: "sword", icon: "icon-weaponT1" };
 }
 export function ensureStarterWeapon(prof: HeroProfile) {
   if (prof.starterWeapon || prof.key.startsWith(HERO_KEY_PREFIX)) return;
@@ -356,7 +356,7 @@ export function grantRelic(prof: HeroProfile, source: string, relicId?: string):
     return null;
   }
   const r = pool[Math.floor(Math.random() * pool.length)];
-  const item: GearItem = { id: randomUUID(), slot: r.slot, name: r.name, tier: "relic", stats: { ...r.stats }, kind: r.kind, relicId: r.relicId, icon: r.icon };
+  const item: GearItem = { id: newId(), slot: r.slot, name: r.name, tier: "relic", stats: { ...r.stats }, kind: r.kind, relicId: r.relicId, icon: r.icon };
   prof.inventory.push(item);
   recomputeHeroProfile(prof);
   heroEvent({ type: "relic", key: prof.key, detail: `${r.relicId} ${source}` });
@@ -493,7 +493,7 @@ export function handleTakeFromArmoury(player: Player, slot: unknown, tier: unkno
   state.equipment[slot][tier - 1]--;
   const def = PLAIN_GEAR[slot];
   const it = (tier - 1) as 1 | 2 | 3;
-  const item: GearItem = { id: randomUUID(), slot: def.slot, name: def.names[it - 1], tier: it, stats: def.stats(it), kind: def.kind, icon: `icon-${slot}T${it}` };
+  const item: GearItem = { id: newId(), slot: def.slot, name: def.names[it - 1], tier: it, stats: def.stats(it), kind: def.kind, icon: `icon-${slot}T${it}` };
   if (slot === "weapon" && typeof weaponKind === "string") {
     item.kind = weaponKind;
     item.name = `${["Iron", "Steel", "Tempered Steel"][it - 1]} ${weaponKind[0].toUpperCase() + weaponKind.slice(1)}`;
@@ -685,7 +685,7 @@ export function handleRecruitHero(player: Player, tx: number, ty: number, cls: u
     return;
   }
   spend(HERO_RECRUIT_COST[heroClass]);
-  const id = randomUUID();
+  const id = newId();
   const name = pickHeroName();
   ensureHeroProfile(id, heroClass, name);
   heroRecruits.push({ id, name, heroClass, tx, ty, ticksLeft: state.instantBuild ? 1 : HERO_RECRUIT_TICKS });
@@ -978,7 +978,7 @@ export function playerVisual(player: Player) {
 
 export function grantStoryShield(player:Player,name:string){
  const prof=heroProfileOf(player);if(prof.inventory.length>=HERO_INVENTORY_CAP)return false;
- const item:GearItem={id:randomUUID(),slot:'offhand',name,tier:1,kind:'shield',stats:{damageTakenPct:-6},icon:'icon-armourT1'};
+ const item:GearItem={id:newId(),slot:'offhand',name,tier:1,kind:'shield',stats:{damageTakenPct:-6},icon:'icon-armourT1'};
  prof.inventory.push(item);recomputeHeroProfile(prof);return true;
 }
 
@@ -987,6 +987,6 @@ export function grantFoundEquipment(player:Player,slot:'weapon'|'head'|'chest'|'
  const prof=heroProfileOf(player);if(prof.inventory.length>=HERO_INVENTORY_CAP)return null;
  const base=PLAIN_GEAR[slot==='weapon'?'weapon':'armour'],kind=slot==='weapon'?(weaponKind??'sword'):slot==='head'?'helm':slot==='offhand'?'shield':'cuirass';
  const stats={...base.stats(tier)};if(slot==='head'||slot==='offhand')stats.damageTakenPct=Math.round((stats.damageTakenPct??0)*.4);
- const item:GearItem={id:randomUUID(),slot,name:`${['Iron','Steel','Tempered steel'][tier-1]} ${kind==='cuirass'?'body armour':kind==='helm'?'helmet':kind}`,tier,kind,stats,icon:slot==='weapon'?`icon-weaponT${tier}`:`icon-armourT${tier}`};
+ const item:GearItem={id:newId(),slot,name:`${['Iron','Steel','Tempered steel'][tier-1]} ${kind==='cuirass'?'body armour':kind==='helm'?'helmet':kind}`,tier,kind,stats,icon:slot==='weapon'?`icon-weaponT${tier}`:`icon-armourT${tier}`};
  prof.inventory.push(item);recomputeHeroProfile(prof);return item;
 }

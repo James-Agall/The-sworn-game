@@ -1,3 +1,4 @@
+import { clockMs } from "./repeatable.js";
 import { itemCount, takeItem } from "./items.js";
 import { siteByNum } from "./siteLookup.js";
 import { isAbbeyClergy, isMilitiaLineKind } from "./unitKinds.js";
@@ -1222,8 +1223,8 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
 
   if (tile !== TileType.FarmPlot && !upgradeInPlace && someoneStandsOn(tx, ty)) {
     // Once every couple of seconds: dragging a wall can ask for many tiles at once.
-    if (Date.now() - (toldStanding.get(player) ?? 0) > 2000) {
-      toldStanding.set(player, Date.now());
+    if (clockMs() - (toldStanding.get(player) ?? 0) > 2000) {
+      toldStanding.set(player, clockMs());
       sendEvent(player, "build", "Someone is standing there. Try again once they move");
     }
     return;

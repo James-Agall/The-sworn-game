@@ -1,3 +1,4 @@
+import { clockMs } from "./repeatable.js";
 import { addItem, itemCount, takeItem } from "./items.js";
 import { calendarNow, calendarDayNow, cropGrowthMult, rainingNow } from "./today.js";
 import { sendEvent,handleSetTile,someoneStandsOn } from "./construction.js";
@@ -822,7 +823,7 @@ export function zonesPayloadFor(player: Player): string | null {
   if(townZoneSight.get(player)!==sight){townZoneSight.set(player,sight);sent.delete(player);}
   const s = sent.get(player);
   if (s && s.v === version) return null;
-  const now = Date.now();
+  const now = clockMs();
   if (s && now - s.at < ZONES_RESEND_MS) return null;
   sent.set(player, { v: version, at: now });
   return JSON.stringify(zonesSnapshotFor(player.clan ?? 0));

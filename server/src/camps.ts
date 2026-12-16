@@ -4,10 +4,10 @@
 // tests never write into the repo; COLONY_CAMP_USER_DIR overrides both). Plus the stamper (world-gen and creative
 // "Stamp here") and world-gen's template / transform pick, all on Math.random, i.e. on the world seed while
 // generateWorld runs: the same seed and template pool always lay out the same camps.
+import { newId } from "./repeatable.js";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { randomUUID } from "node:crypto";
 import { type MobKind, TileType } from "@colony/shared/protocol";
 import { CAMP_LEGEND, type CampTemplate, campCells, campRadius, campStats, validateCampTemplate } from "@colony/shared/camps";
 import type { Mob, TileCoord } from "./types.js";
@@ -157,7 +157,7 @@ export function campGroundClearable(tile: number): boolean {
 // prisoners capped by the prisoner slots, loot chests, the burn radius). The caller checked the spot (world-gen:
 // campSpotOk; creative: stampCampLive).
 export function stampCamp(t: CampTemplate, center: TileCoord, transform: number, broadcast = false): StampedCamp {
-  const siteId = randomUUID();
+  const siteId = newId();
   const r = campRadius(t);
   for (let y = center.y - r; y <= center.y + r; y++) {
     for (let x = center.x - r; x <= center.x + r; x++) {
