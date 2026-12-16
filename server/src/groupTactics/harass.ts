@@ -3,8 +3,9 @@
 // closing in); otherwise it shoots as usual. The melee screen fights as in a pitched battle. Caught (a soldier on
 // it) it fights back. HARASS_MAX_TICKS, then the group picks again.
 import { TICK_RATE, TILE_SIZE } from "@colony/shared/protocol";
+import { isMoraleAnchor } from "../regimentState.js";
 import { state } from "../state.js";
-import { fleeStep, isMoraleAnchor } from "../tactics.js";
+import { fleeStep, } from "../tactics.js";
 import { isWalkableTile } from "../pathfinding.js";
 import { nearestMeleeSoldier } from "../units.js";
 import { tileOfPixel } from "../tiles.js";

@@ -9,6 +9,7 @@
 import { randomUUID } from "node:crypto";
 import { TICK_RATE, TILE_SIZE, TileType, isRoadTile, type MobKind } from "@colony/shared/protocol";
 import { ambushChance, ambushSizeRange, captainCount, prowlPackSizeRange, prowlPackTarget } from "@colony/shared/threat";
+import { isGuardOrMilitiaKind } from "./unitKinds.js";
 import type { Mob, ProwlKind, TileCoord } from "./types.js";
 import { DIFFICULTY_TUNING, GAME_DAY_TICKS, TEST_HOOKS } from "./constants.js";
 import { colonists, mobs, parkedMobs, players, state } from "./state.js";
@@ -18,7 +19,7 @@ import { isWalkableTile } from "./pathfinding.js";
 import { isInSiteGrounds } from "./sites.js";
 import { activateGuardianSite, walkMobTo } from "./mobs.js";
 import { createRaidMob } from "./raids.js";
-import { isGuardOrMilitiaKind } from "./units.js";
+
 import { broadcastEvent } from "./net.js";
 import { applyThreatToMob, threatInfo } from "./threat.js";
 

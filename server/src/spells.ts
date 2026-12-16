@@ -1,4 +1,6 @@
 import { COMBAT_STAMINA } from "@colony/shared/combatRules";
+import { mobRole } from "./mobRoles.js";
+import { isAbbeyClergy, isDormantGuardian } from "./unitKinds.js";
 import { preparePlayerSpell, playerInCombat, spendPlayerStamina } from "./playerCombat.js";
 // spells.ts: Hero spells: spell book, status effects, casting, auto-cast.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
@@ -27,13 +29,13 @@ import {
 import { inBounds, tileIndex, tileOfPixel } from "./tiles.js";
 import { isWalkableTile } from "./pathfinding.js";
 import { releaseResourceReservation } from "./economy.js";
-import { isAbbeyClergy, spawnColonistForPost } from "./colonists.js";
-import { mobRole } from "./units.js";
+import { spawnColonistForPost } from "./colonists.js";
+
 import { damageMob, releaseSlot } from "./combat.js";
-import { isDormantGuardian } from "./mobs.js";
+
 import { gearTarget, heroKey, heroProfileFor, heroProfileOf, playerMaxHp, sendHeroEvent } from "./heroes.js";
-import { sendTo } from "./saves.js";
-import { broadcastEvent } from "./net.js";
+
+import { broadcastEvent, sendTo } from "./net.js";
 
 export function spellEvent(e: Omit<(typeof spellEvents)[number], "tick">) {
   if (!TEST_HOOKS) return;

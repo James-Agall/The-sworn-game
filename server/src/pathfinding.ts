@@ -1,10 +1,13 @@
+import { gatePassable } from "./gateRules.js";
+import { isWardPriest, isGuardOrMilitiaKind, isDormantGuardian, mobBodyRadius } from "./unitKinds.js";
+import { coldSpeedMult, biomeSpeedMultiplier, roadSpeedMultiplier } from "./groundSpeed.js";
 import {conversationHeld} from './conversationHold.js';
 import {compactObstacle,sceneryRadius} from "@colony/shared/sceneryCollision";
-import { FORT_BUILDABLE, FORT_GATES, isFortification, isFortPart, isLargeGate, isWideBridge, fortPartner, fortAnchor, rampartTransition } from "@colony/shared/fortifications";
+import { isFortPart, isLargeGate, fortAnchor, rampartTransition } from "@colony/shared/fortifications";
 // pathfinding.ts: Walkability, quickest paths (A*), path following, and body separation (spatial hash).
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
-import { coldSpeedMult } from "./winter.js";
-import { Biome, TileType, isGateTile, isRoadTile, isSolidTile, TILE_SIZE } from "@colony/shared/protocol";
+
+import { Biome, TileType, isGateTile, isRoadTile, isSolidTile, PLAYER_HALF_SIZE, TILE_SIZE } from "@colony/shared/protocol";
 import type { Body, Mob, TileCoord } from "./types.js";
 import {
   COLONIST_BODY_RADIUS, PATH_NODE_BUDGET, PATH_WAYPOINT_TOLERANCE_PX, ROAD_SPEED_BONUS, SEPARATION_ITERATIONS, SWAMP_SPEED_PENALTY,
@@ -12,16 +15,15 @@ import {
 } from "./constants.js";
 import { bodies, colonists, mobs, mobsAttackingThisTick, state } from "./state.js";
 import {
-  biomeSpeedMultiplier, inBounds, roadSpeedMultiplier, siteNumber, tileIndex, tileToPixelCenter,
+  inBounds, siteNumber, tileIndex, tileToPixelCenter,
 } from "./tiles.js";
-import { isWalkablePixel } from "./wildlife.js";
 import { tileRegistryEpoch, chunksStamp, cachedPath, pathCacheKey, pathCacheStats, storePathChunks, pathDependencyChunks, CHUNK_TILES } from "./chunks.js";
 
 const VERIFY_PATH_CACHE = process.env.COLONY_TEST_HOOKS === "1" && process.env.COLONY_PATH_CACHE_VERIFY === "1";
-import { isWardPriest } from "./colonists.js";
-import { isGuardOrMilitiaKind } from "./units.js";
-import { gatePassable } from "./combat.js";
-import { isDormantGuardian, mobBodyRadius } from "./mobs.js";
+
+
+
+
 
 const WALKABLE = Uint8Array.from({ length: 256 }, (_, t) => t === TileType.Rampart || !isSolidTile(t as TileType) ? 1 : 0);
 
@@ -548,4 +550,10 @@ export function separateBodies() {
     }
   }
   mobsAttackingThisTick.clear();
+}
+
+export function collidesAt(px: number, py: number, fromX?:number, fromY?:number): boolean {
+  return fromX!==undefined&&fromY!==undefined
+    ? !canStepPixel(fromX,fromY,px,py,PLAYER_HALF_SIZE,true)
+    : !bodyFitsPixel(px,py,PLAYER_HALF_SIZE,true);
 }

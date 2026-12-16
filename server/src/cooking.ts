@@ -14,13 +14,15 @@ import {
   DISH_IDS, DISHES, GARDEN, MEAL, MEAL_LABEL, RARE_SEED_ITEMS, dishCostText, mealEffectText, type DishId, type KitchenSnapshot,
   type MealBuffState,
 } from "@colony/shared/cooking";
+import { addItem, itemCount, takeBestItem, takeItem } from "./items.js";
+import { siteByNum } from "./siteLookup.js";
 import type { HeroLife, Player } from "./types.js";
 import { players, state } from "./state.js";
 import { heroProfileOf } from "./heroes.js";
-import { addItem, gatesOpen, itemCount, takeBestItem, takeItem } from "./progression.js";
+import { gatesOpen, } from "./progression.js";
 import { inBounds, ownerAt, tileIndex } from "./tiles.js";
 import { ownInteriorNear } from "./interiors.js";
-import { siteByNum } from "./sites.js";
+
 import { tradeInfoFor } from "./diplomacy.js";
 import { marketTradeInfo } from "./festivals.js";
 

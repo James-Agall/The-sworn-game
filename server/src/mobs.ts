@@ -1,3 +1,8 @@
+import { regimentKey, tacticsEvent } from "./regimentState.js";
+import { isDamageableBuilding, isWallTile } from "./buildingTiles.js";
+import { isRearMob } from "./mobRoles.js";
+import { gatePassable } from "./gateRules.js";
+import { isDormantGuardian, mobBodyRadius, isGuardOrMilitiaKind, isSiegeKind } from "./unitKinds.js";
 import { soldierBlockChance } from "./soldierLevels.js";
 import {conversationHeld} from './conversationHold.js';
 import { stepDuel, duelLive, clearDuel } from "./duelCombat.js";
@@ -21,7 +26,7 @@ import {
   GORRATH_SCAN_RANGE_TILES, GUNNE_SCAN_RANGE_TILES, HUNGER_MARK_CHANCE_MAX, HUNGER_MARK_CHANCE_MAX_DAY,
   HUNGER_MARK_CHANCE_START, HUNGER_MARK_DAMAGE_MULT, HUNGER_MARK_GOLD_MULT, HUNGER_MARK_HP_MULT, HUNGER_MARK_MIN_DAY,
   MARK_RETARGET_TICKS, MOB_AGGRO_DROP_FACTOR, MOB_AGGRO_RANGE_GUARD_TILES, WAGON_AGGRO_BONUS_TILES, MOB_AGGRO_RANGE_PLAYER_TILES,
-  MOB_ATTACK_COOLDOWN_TICKS, MOB_BODY_RADIUS, MOB_BODY_RADIUS_MAX, MOB_BUILDING_AGGRO_TILES, MOB_KIND_CONFIG,
+  MOB_ATTACK_COOLDOWN_TICKS, MOB_BUILDING_AGGRO_TILES, MOB_KIND_CONFIG,
   MOB_REPATH_TICKS, MOB_ROOM_DETOUR_PX, MOB_SIZE_DAMAGE_PER_SCALE, MOB_SIZE_HP_PER_SCALE, MOB_SIZE_SPEED_PER_SCALE,
   PLAYER_BODY_RADIUS, POISON_DAMAGE_PER_TICK, POISON_DURATION_TICKS, QUEUE_STANDOFF_PX, RANGED_KITE_TILES,
   ROUTE_NODE_BUDGET, RUX_FEINT_TICKS, SIEGE_GOLD_MULT, SITE_CALM_SCAN_TILES, SITE_CHASE_EXTRA_TILES,
@@ -30,21 +35,21 @@ import {
   TROLL_REGEN_PER_TICK, VHORRUN_WITHDRAW_TARGET_HP, VHORRUN_WITHDRAW_TICKS, clampWorldSize,
 } from "./constants.js";
 import {
-  attackerSlots, colonists, gates, mobs, mobsAttackingThisTick, mobsWithoutRoute, players, state, tileOwner, sites,
+  attackerSlots, colonists, gates, mobs, mobsAttackingThisTick, mobsWithoutRoute, players, state, tileOwner,
 } from "./state.js";
 import { tileIndicesOfAny, tileTypesWhere } from "./chunks.js";
 import { inBounds, isHostileOwner, ownerAt, resourceKey, tileIndex, tileOfPixel, tileToPixelCenter, dayTicksFor, siteNumber } from "./tiles.js";
 import {advanceGroundApproach,groundApproachFailed} from "./groundNavigation.js";
 import { advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
 import { activeWardSources, isWarded } from "./colonists.js";
-import { isGuardOrMilitiaKind, isRearColonist, isRearMob, isSiegeKind, nearestMeleeSoldier } from "./units.js";
+import { isRearColonist, nearestMeleeSoldier } from "./units.js";
 import {
   approachGoal, breachStepCost, buildingSlotTile, damageBuilding, damageColonist, damagePlayer, damageTownCenter,
-  gatePassable, isBreachObstacle, isDamageableBuilding, isWallTile, meleeAttackerCap, mobSlotKey,
+  isBreachObstacle, meleeAttackerCap, mobSlotKey,
   mobTargetNeedsRepick, releaseSlot, targetHasRoom, unitSlotPoint,
 } from "./combat.js";
 import { siegeEvent, takeChargeBonus, trackCharge, updateSiegeMob } from "./siege.js";
-import { clearMobTarget, mobTactic, regimentKey, tacticsEvent } from "./tactics.js";
+import { clearMobTarget, mobTactic, } from "./tactics.js";
 import { siteLeash, type SiteLeash } from "./sites.js";
 import { bloodArsonMultiplier,createRaidMob, isRaider, raidTargetExists, startRaiderLeave, stepRaidMobToward } from "./raids.js";
 import { playerMaxHp } from "./heroes.js";
@@ -53,13 +58,6 @@ import { recordMobStrike } from "./net.js";
 import { raidTheft } from "./structures.js";
 import { paddockFenceTarget } from "./paddocks.js";
 
-export function mobBodyRadius(m: Mob): number {
-  return Math.min(MOB_BODY_RADIUS_MAX, (MOB_BODY_RADIUS[m.kind] ?? 8) * mobSizeScale(m));
-}
-// How much further a melee soldier reaches a grown mob from (its hit area): the extra body radius.
-export function mobHitBonus(m: Mob): number {
-  return Math.max(0, mobBodyRadius(m) - (MOB_BODY_RADIUS[m.kind] ?? 8));
-}
 export function goldForKill(mob: Mob): number {
   const raw = Math.max(GOLD_PER_KILL_MIN, Math.round((mob.maxHp + mob.damage * 2) / GOLD_PER_KILL_BASE_DIVISOR));
   const base = isSiegeKind(mob.kind) ? raw * SIEGE_GOLD_MULT : raw;
@@ -130,10 +128,6 @@ export function applyMobSize(mob: Mob, rollSize = true) {
     mob.speed = mob.speed * (1 + (s - 1) * MOB_SIZE_SPEED_PER_SCALE);
   }
   if (mob.melee) mob.range = MOB_KIND_CONFIG[mob.kind].range * mobSizeScale({ kind: mob.kind, scale: mob.scale });
-}
-
-export function isDormantGuardian(mob: Mob): boolean {
-  return mob.siteId !== null && !mob.guardianActive;
 }
 
 // Wakes every guardian sharing siteId, permanently (no re-dormancy). A human settlement's workers

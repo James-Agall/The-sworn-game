@@ -19,6 +19,8 @@
 // panel's choice) lets its animals out at the paddock tile nearest the house; they wander only inside and go back in
 // from there; grazing there covers up to PADDOCK_GRAZE_FEED_SHARE of the feed by the paddock's grass; a mob outside the
 // fence cannot reach them. Houses without one keep the open-area behaviour above.
+import { addItem, itemCount, takeItem } from "./items.js";
+import { calendarDayNow, winterNow } from "./today.js";
 import {interactStray,updateStrays,straysSnapshot,straysForSave,restoreStrays,straysDebug,type StraysSave,type StrayAnimal} from './strays.js';
 import {lifeOf} from "./herolife.js";
 import { TICK_RATE, TILE_SIZE, TileType } from "@colony/shared/protocol";
@@ -48,10 +50,10 @@ import { getBuildingLevel, inBounds, isNightNow, ownerAt, tileIndex, tileOfPixel
 import { ChunkState, chunkStateAtPixel, streamingOn, tileIndicesOf } from "./chunks.js";
 import { clanById, clanIdAt, withClan } from "./clans.js";
 import { broadcastEvent } from "./net.js";
-import { calendarDayNow, winterNow } from "./calendar.js";
+
 import { animalAreaTilesNear } from "./zones.js";
 import { advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
-import { addItem, gatesOpen, itemCount, takeItem } from "./progression.js";
+import { gatesOpen, } from "./progression.js";
 import { standingTown, tierOf } from "./diplomacy.js";
 import { skillSpeed, workSkill } from "./work.js";
 import {

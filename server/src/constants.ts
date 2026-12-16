@@ -1,4 +1,4 @@
-import { FORT_BUILDABLE, FORT_GATES, isFortification, isFortPart, isLargeGate, isWideBridge, fortPartner, fortAnchor, rampartTransition } from "@colony/shared/fortifications";
+import { FORT_BUILDABLE, FORT_GATES } from "@colony/shared/fortifications";
 // constants.ts: Tuning numbers and constant tables (pure data: no runtime imports of other server modules).
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import path from "node:path";

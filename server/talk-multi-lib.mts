@@ -1,12 +1,13 @@
 // Multi-turn talk (QUEUE-ALL C1): a small made-up village, scripted back-and-forth conversations that go through the
 // same steps as herolife.handleTypedTalk (real fact gathering and talk memory), and counts of what goes wrong.
 import { TileType } from "@colony/shared/protocol";
+import { words } from "./src/llm/words.js";
 import { colonists, sites, state } from "./src/state.js";
 import { spawnColonistForPost, newPerson } from "./src/colonists.js";
 import type { Colonist, Player, SiteState } from "./src/types.js";
 import { instructionAttempt } from "./src/llm/acts.js";
 import { effectIntent } from "./src/llm/intents.js";
-import { words } from "./src/llm/knowledge.js";
+
 import { personaOf } from "./src/llm/persona.js";
 import { rememberTalk } from "./src/llm/facts.js";
 import { stanceLine } from "./src/llm/stance.js";

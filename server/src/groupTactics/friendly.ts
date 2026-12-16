@@ -14,12 +14,15 @@
 // target the archers. Flank / pincer (colonists have no waypoint walk) and withdraw / rally (player morale's rout
 // already pulls a broken regiment back to the Town Center) are not friendly tactics yet.
 import { TICK_RATE, TILE_SIZE, TileType, isGateTile } from "@colony/shared/protocol";
+import { isRearMob } from "../mobRoles.js";
+import { isWithdrawingMob } from "../regimentState.js";
+import { isWallTile } from "../buildingTiles.js";
 import { colonists, commandedTargets, mobs, orderGroupOfUnit, routedUnits, state, tacticsEvents } from "../state.js";
 import { inBounds, isNightNow, tileIndex, tileOfPixel, tileToPixelCenter } from "../tiles.js";
-import { isWallTile } from "../combat.js";
+
 import { clanById } from "../clans.js";
-import { isWithdrawingMob } from "../tactics.js";
-import { colonistRole, isRearMob, unitStats } from "../units.js";
+
+import { colonistRole, unitStats } from "../units.js";
 import type { Colonist, GroupTacticId, Mob } from "../types.js";
 import { pickTactic } from "./picker.js";
 import { pitched } from "./pitched.js";

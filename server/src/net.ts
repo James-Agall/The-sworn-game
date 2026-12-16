@@ -1,13 +1,11 @@
+import type { WebSocket } from "ws";
+import { randomUUID } from "node:crypto";
 // net.ts: Networking: the HTTP/WebSocket server objects, broadcasts, welcome, fog of war, fight notifiers, view culling.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
-import { WebSocketServer } from "ws";
-import { createServer } from "node:http";
-import { randomUUID } from "node:crypto";
-import { MAX_MESSAGE_BYTES, checkAccess, isHostRequest, originAllowed } from "./access.js";
-import { strategyLog } from "./llm/strategy.js";
+import { isAbbeyClergy } from "./unitKinds.js";
 import {
   VISION_RADIUS_PLAYER, VISION_RADIUS_COLONIST, VISION_RADIUS_BUILDING, VISION_RADIUS_START, TILE_SIZE,
-  type ServerMessage, type MatchInfo, type TileType, type GameEventCategory, type FightKind, bossTitle, FIGHT_CLUSTER_TILES,
+  type ServerMessage, type TileType, type GameEventCategory, type FightKind, bossTitle, FIGHT_CLUSTER_TILES,
   FIGHT_WINDOW_SECONDS, TICK_RATE, type FightSnapshot, FIGHT_RELEVANCE_TILES, FIGHT_MAX_PER_PLAYER,
 } from "@colony/shared/protocol";
 import type { ActiveFight, FightHit, Mob, Player } from "./types.js";
@@ -17,18 +15,14 @@ import {
   STRATEGY_VIEW_MARGIN_TILES, STRATEGY_VIEW_MAX_HALF_TILES, VISION_BUILDING_TILES,
 } from "./constants.js";
 import { clans, colonists, players, state, tileClan, tileOwner } from "./state.js";
-import { clamp } from "./tiles.js";
-import { TOWN_CENTER_TILE, isAbbeyClergy } from "./colonists.js";
-import { listSaves, saveOnShutdown, sendTo } from "./saves.js";
+import { clamp, TOWN_CENTER_TILE } from "./tiles.js";
+
 import { streamingOn } from "./chunks.js";
 import { sendChronicle } from "./chronicle.js";
 import {
   MAX_CHUNKS_PER_REQUEST, STREAM_CHUNK_TILES, encodeByteRuns, encodeMaskRuns, minimapCellClass, minimapFactor,
 } from "@colony/shared/streaming";
 import { isClanOwnableTile, setTileClan } from "./clans.js";
-
-// This start of the server (MatchInfo.run).
-const SERVER_RUN = randomUUID();
 
 // ---- Fog of war (minimap only) ----
 
@@ -134,63 +128,6 @@ export function broadcastEvent(category: GameEventCategory, text: string) {
     }
   }
 }
-// Loading screen: to every open socket, players and connections still waiting for their welcome alike.
-export function broadcastToSockets(message: ServerMessage) {
-  const payload = JSON.stringify(message);
-  for (const s of wss.clients) if (s.readyState === s.OPEN) s.send(payload);
-}
-// One HTTP server on PORT: websocket upgrades go to `wss`; plain GET /saves lists the save slots for
-// the main menu (which has no websocket open yet).
-// Main menu Exit: POST /quit autosaves and stops the server. The host only (access.ts); the custom header makes browsers
-// preflight it, and the preflight is answered only for an allowed page, so no other website can trigger it.
-export const httpServer = createServer((req, res) => {
-  // A page that may not connect gets no readable answer either.
-  const pageOrigin = req.headers.origin;
-  const readable: Record<string, string> = pageOrigin && originAllowed(req) ? { "Access-Control-Allow-Origin": pageOrigin, Vary: "Origin" } : {};
-  const json = { "Content-Type": "application/json", "Cache-Control": "no-store", ...readable };
-  if (req.url?.split("?")[0] === "/quit") {
-    const origin = pageOrigin;
-    const ok = isHostRequest(req) && originAllowed(req);
-    const cors = ok && origin ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "POST", "Access-Control-Allow-Headers": "X-Colony-Quit" } : {};
-    if (req.method === "OPTIONS") { res.writeHead(ok ? 204 : 403, cors); res.end(); return; }
-    if (req.method !== "POST" || !ok || req.headers["x-colony-quit"] !== "1") { res.writeHead(403, cors); res.end(); return; }
-    res.writeHead(200, cors);
-    res.end("stopping");
-    console.log("[quit] Exit pressed on the main menu");
-    setTimeout(() => saveOnShutdown("quit"), 150);
-    return;
-  }
-  // Developer panel: the strategy engine's last decisions. Only with SWORN_STRATEGY_DEBUG=1.
-  if(req.method==='GET'&&req.url?.split('?')[0]==='/debug/strategy'&&process.env.SWORN_STRATEGY_DEBUG==='1'&&isHostRequest(req)){
-    res.writeHead(200,json);res.end(JSON.stringify(strategyLog));return;
-  }
-  if(req.method==='GET'&&req.url?.split('?')[0]==='/match'){
-    const access=checkAccess(req);
-    if(!access.ok){res.writeHead(access.status,json);res.end(JSON.stringify({error:access.reason}));return;}
-    const counts=new Map<number,number>();for(const p of players.values())counts.set(p.clan??0,(counts.get(p.clan??0)??0)+1);
-    const match:MatchInfo={run:SERVER_RUN,worldSize:{width:state.WORLD_TILES_X,height:state.WORLD_TILES_Y},difficulty:state.difficulty,creative:state.creative,players:players.size,clans:clans.map(c=>({id:c.id,name:c.name,players:counts.get(c.id)??0}))};
-    res.writeHead(200,json);res.end(JSON.stringify(match));return;
-  }
-  if (req.method === "GET" && req.url?.split("?")[0] === "/saves") {
-    if (!isHostRequest(req) || !originAllowed(req)) { res.writeHead(403, json); res.end(JSON.stringify({ error: "Only the host can see the saved games." })); return; }
-    void listSaves().then((saves) => {
-      res.writeHead(200, json);
-      res.end(JSON.stringify({ saves }));
-    });
-    return;
-  }
-  res.writeHead(404, readable);
-  res.end();
-});
-export const wss = new WebSocketServer({
-  server: httpServer,
-  maxPayload: MAX_MESSAGE_BYTES,
-  verifyClient: ({ req }, done) => {
-    const access = checkAccess(req);
-    if (access.ok) done(true);
-    else done(false, access.status, access.reason);
-  },
-});
 
 // World streaming phase 4: a chunked client (`?chunks=1`) on a streamed world gets no full arrays: the explored
 // mask run-length encoded and the minimap summary; tiles / biomes follow per chunk (sendChunks).
@@ -462,4 +399,22 @@ export function handleSetView(player: Player, msg: { x: unknown; y: unknown; hal
     halfW: (clamp(halfW, 1, STRATEGY_VIEW_MAX_HALF_TILES) + STRATEGY_VIEW_MARGIN_TILES) * TILE_SIZE,
     halfH: (clamp(halfH, 1, STRATEGY_VIEW_MAX_HALF_TILES) + STRATEGY_VIEW_MARGIN_TILES) * TILE_SIZE,
   };
+}
+
+export function sendTo(player: Player, message: ServerMessage) {
+  if (player.socket.readyState === player.socket.OPEN) player.socket.send(JSON.stringify(message));
+}
+
+// This start of the server (MatchInfo.run).
+export const SERVER_RUN = randomUUID();
+
+// Every open socket, also those still without a player (webServer.ts owns the server that keeps them).
+let sockets: () => Iterable<WebSocket> = () => [];
+export function setSockets(all: typeof sockets) {
+  sockets = all;
+}
+// Loading screen: to every open socket, players and connections still waiting for their welcome alike.
+export function broadcastToSockets(message: ServerMessage) {
+  const payload = JSON.stringify(message);
+  for (const s of sockets()) if (s.readyState === s.OPEN) s.send(payload);
 }

@@ -1,9 +1,11 @@
+import { calendarNow, weatherNow } from "../today.js";
+import { STOP, words } from "./words.js";
 import type {Colonist,Player} from '../types.js';
 import {TileType,TILE_SIZE,bossTitle} from '@colony/shared/protocol';
 import {LORE,type LoreAudience} from '@colony/shared/lore';
 import type {Persona,TalkMemory} from '@colony/shared/llmTalk';
 import {colonists,mobs,sites,state} from '../state.js';
-import {calendarNow,weatherNow} from '../calendar.js';
+
 import {crierLog} from '../crier.js';
 import {villagerView,bondOf} from '../village.js';
 import {BUILDING_NAMES} from '../constants.js';
@@ -14,8 +16,6 @@ import {tidingFacts} from '../tidings.js';
 export const FACT_BUDGET_CHARS=3600;// ~900 tokens
 interface Fact {text:string;keys:string[];names?:string[];base:number;always?:boolean;lore?:boolean}
 export interface Knowledge {name:string;role:string;persona:Persona;facts:string[];selfClaims:string[];heroFacts:string[];recent:{hero:string;you:string}[];askedHero?:string;askedBefore:string[];memory:TalkMemory|undefined}
-const STOP=new Set('the a an and or but of to in on at for with from by is are was were be been am do does did have has had you your yours i me my mine we our us it its this that these those what who whom which where when why how there here about any some can could would should will shall not no yes so if then than too very just tell know think like much many more most also ever really please'.split(' '));
-export const words=(s:string)=>(s.toLowerCase().match(/[a-z]+(?:['’-][a-z]+)?/g)??[]).map(w=>w.replace(/['’]s$/,'').replace(/(?<=[a-z]{3})s$/,'')).filter(w=>w.length>2&&!STOP.has(w));
 const DANGER='danger dangerous afraid fear scared safe safety threat attack attacks raid raids raider bandit bandits outlaw orc orcs goblin goblins monster monsters beast beasts camp camps fort enemy enemies near nearby around war fight wolves'.split(' ');
 const NEWS='news lately happening happened recent recently today yesterday rumour rumours gossip heard event events village going'.split(' ');
 function compass(dx:number,dy:number){if(Math.hypot(dx,dy)<6)return 'right here';const a=(Math.atan2(-dy,dx)*180/Math.PI+360)%360;return 'to the '+['east','north-east','north','north-west','west','south-west','south','south-east'][Math.round(a/45)%8];}

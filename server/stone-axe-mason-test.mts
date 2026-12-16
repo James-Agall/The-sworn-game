@@ -1,10 +1,11 @@
 // In-process test (crafting plan step 1): the stone axe is still knapped by hand, and a staffed Mason's Yard also
 // makes one (so villagers can replace it), stopping at the cap. `npm test -- stone-axe-mason`.
 import assert from "node:assert/strict";
+import { addItem, itemCount, takeItem } from "./src/items.js";
 import {state} from "./src/state.js";
 import {TileType as T} from "@colony/shared/protocol";
 import {PROGRESSION,stationRecipes} from "@colony/shared/progression";
-import {addItem,itemCount,takeItem,updateStationWork} from "./src/progression.js";
+import {updateStationWork} from "./src/progression.js";
 import type {Colonist} from "./src/types.js";
 
 const hand=PROGRESSION.recipes.find(r=>r.id==="stoneAxe");

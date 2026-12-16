@@ -9,9 +9,9 @@ import type {Player} from './types.js';
 import {specialResidences} from './specialCast.js';
 import {STORIES} from '@colony/shared/stories';
 import {lifeOf} from './herolife.js';
-import {enterInterior,exitInterior,refreshInteriorView,handleInteriorTalk} from './interiors.js';
+import {enterInterior,exitInterior,refreshInteriorView} from './interiors.js';
 import {mineRecAt,mineInteriorMap,updateMines} from './mines.js';
-import {journalSnapshot,sendJournal,storyOnMeet} from './story.js';
+import {journalSnapshot,sendJournal} from './story.js';
 import {explorationView} from './adventureLoot.js';
 export function adventurePreview(caller:Player,msg:Record<string,unknown>){
  const p=typeof msg.target==='string'?players.get(msg.target):caller;

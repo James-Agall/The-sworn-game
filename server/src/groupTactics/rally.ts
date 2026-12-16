@@ -3,9 +3,10 @@
 // its home), and once most of it has gathered (or RALLY_MAX_TICKS passed) it picks again. Once per group.
 // Leaders (morale anchors) stand and fight meanwhile; anyone with a soldier on it fights back.
 import { TICK_RATE, TILE_SIZE } from "@colony/shared/protocol";
+import { isMoraleAnchor } from "../regimentState.js";
 import { MORALE_WINNING_RATIO } from "../constants.js";
 import { state } from "../state.js";
-import { clearMobTarget, fleeStep, isMoraleAnchor } from "../tactics.js";
+import { clearMobTarget, fleeStep, } from "../tactics.js";
 import { nearestMeleeSoldier } from "../units.js";
 import { pointBehind } from "./routes.js";
 import { HOME_NEAR_TILES } from "./withdraw.js";

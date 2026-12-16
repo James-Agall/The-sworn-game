@@ -24,17 +24,19 @@ import {
 import { PROGRESSION, type ItemId } from "@colony/shared/progression";
 import { villagerTrade } from "@colony/shared/villagerTalk";
 import { nameHash, namedRoleName } from "@colony/shared/namedRoles";
+import { addItem, itemCount, takeItem } from "./items.js";
+import { gameDay, winterNow } from "./today.js";
 import type { Player, ResourceKey, ShopTally, SiteState } from "./types.js";
 import { colonists, sites, state } from "./state.js";
 import { anchorOfTile, inBounds, isNightNow, tileIndex } from "./tiles.js";
-import { discountOf, diploOf, gainRelation, gameDay, priceTierOf, standingTown, tierOf, unitPrice } from "./diplomacy.js";
+import { discountOf, diploOf, gainRelation, priceTierOf, standingTown, tierOf, unitPrice } from "./diplomacy.js";
 import { GAME_DAY_TICKS, SETTLEMENT_GOLD_CAP, SETTLEMENT_STOCK_CAP, TRADE_BASE_PRICE, TRADE_DAILY_CAP_PER_GOOD, TRADE_GOLD_PER_RELATION, TRADE_RANGE_TILES, WAGON_INTERNAL_VALUE } from "./constants.js";
 import { activeShopTalk, gainSkill, lifeOf, packWeight, skillLevel, type ChoiceRt } from "./herolife.js";
-import { addItem, itemCount, takeItem } from "./progression.js";
+
 import { grantFoundEquipment } from "./heroes.js";
-import { broadcastEvent } from "./net.js";
-import { winterNow } from "./calendar.js";
-import { sendTo } from "./saves.js";
+import { broadcastEvent, sendTo } from "./net.js";
+
+
 import { clanById, clanIdAt, withClan } from "./clans.js";
 
 // Who the hero is talking to (herolife.ts Talk is structurally one of these).

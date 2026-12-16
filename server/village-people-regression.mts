@@ -16,6 +16,7 @@
 import assert from "node:assert/strict";
 import { TileType as T, TILE_SIZE, TICK_RATE } from "@colony/shared/protocol";
 import { VILLAGE, VILLAGER_TRAITS, REQUEST_DAYS, opinionWord } from "@colony/shared/village";
+import { addItem, itemCount } from "./src/items.js";
 import { DAY_TICKS, GAME_DAY_TICKS } from "./src/constants.js";
 import { buildingHp, colonists, hearths, mobs, players, respawnQueue, state } from "./src/state.js";
 import { markTileRegistryStale, setTile } from "./src/chunks.js";
@@ -25,7 +26,7 @@ import { createRaidMob } from "./src/raids.js";
 import { damageMob, structureHp } from "./src/combat.js";
 import { lifeOf, startTalk, handleDialogueChoice } from "./src/herolife.js";
 import { journalSnapshot } from "./src/story.js";
-import { addItem, itemCount } from "./src/progression.js";
+
 import * as V from "./src/village.js";
 import type { Colonist, Player } from "./src/types.js";
 

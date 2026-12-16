@@ -1,6 +1,7 @@
 // Small everyday remarks about other villagers (OLLAMA-VOICE-2026-12-08.md, "Remarks about neighbours"): doings,
 // habits, temper. Words only. Weighty matters stay the game's, and a remark once shown is kept to.
-import { words } from "./knowledge.js";
+
+import { words } from "./words.js";
 import { KIN } from "./kinWords.js";
 import { ordinary } from "./guard.js";
 

@@ -23,13 +23,14 @@ import { TileType as T, TILE_SIZE, TICK_RATE } from "@colony/shared/protocol";
 import { COURT } from "@colony/shared/court";
 import { CRIER_GAP_SECONDS, CRIER_PREFIX } from "@colony/shared/crier";
 import { VILLAGE, type VillagerTrait } from "@colony/shared/village";
+import { gameDay } from "./src/today.js";
 import { GAME_DAY_TICKS } from "./src/constants.js";
 import { buildingHp, clans, colonists, hearths, makeClan, mobs, parkedMobs, players, raidGroups, respawnQueue, sites, state, tileClan } from "./src/state.js";
 import { markTileRegistryStale, setTile } from "./src/chunks.js";
 import { colonyHappinessParts, newPerson, spawnColonistForPost } from "./src/colonists.js";
 import { restoreChronicle } from "./src/chronicle.js";
 import { damageColonist } from "./src/combat.js";
-import { gameDay } from "./src/diplomacy.js";
+
 import { withClan, clanById } from "./src/clans.js";
 import { useFurniture } from "./src/furniture.js";
 import { snapshotWorld } from "./src/saves.js";

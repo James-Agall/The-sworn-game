@@ -3,6 +3,7 @@
 // the dearest part of a snapshot. The field order is the order on the wire.
 import { watchLevel } from "@colony/shared/watch";
 import { HungerMark, type ColonistSnapshot, type MobSnapshot } from "@colony/shared/protocol";
+import { isSoldierKind } from "./unitKinds.js";
 import { followOwnerId, recoverDaysLeft } from "./followers.js";
 import { isAtShelter } from "./colonists.js";
 import { conversationHeld } from "./conversationHold.js";
@@ -12,7 +13,7 @@ import { weddingInside } from "./romance.js";
 import { soldierSnapshot } from "./soldierLevels.js";
 import { colonists, mobs, summonedUntil } from "./state.js";
 import { wagonSnapshot } from "./wagons.js";
-import { isSoldierKind } from "./units.js";
+
 import { zoneCarryOf } from "./zones.js";
 
 const tenth = (v: number) => Math.round(v * 10) / 10;

@@ -4,11 +4,12 @@
 import assert from "node:assert/strict";
 import { TileType as T, TILE_SIZE } from "@colony/shared/protocol";
 import { HOUSE_UPGRADE_FURNITURE } from "@colony/shared/progression";
+import { addItem, itemCount } from "./src/items.js";
 import { clans, colonists, houseFurniture, players, sites, state, tileClan } from "./src/state.js";
 import { markTileRegistryStale, setTile } from "./src/chunks.js";
 import { clanById, withClan } from "./src/clans.js";
 import { buildingInfoFor, handleSetTile } from "./src/construction.js";
-import { addItem, itemCount, setTradeOrder, tradeOrders, updateStationWork, hasStationJob } from "./src/progression.js";
+import { setTradeOrder, tradeOrders, updateStationWork, hasStationJob } from "./src/progression.js";
 import { upgradeFurnitureProps } from "./src/interiors.js";
 import { applyWorld, snapshotWorld } from "./src/saves.js";
 import type { Colonist, Player } from "./src/types.js";

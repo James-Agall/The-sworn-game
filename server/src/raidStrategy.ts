@@ -2,6 +2,7 @@
 // ("talk" mode): with it off, raids pick a random edge exactly as before. Code lists the four edges with how well each
 // is defended; the model may pick one; invalid or slow answers fall back to the least defended edge.
 import { TILE_SIZE, TileType } from "@colony/shared/protocol";
+import { isGuardOrMilitiaKind } from "./unitKinds.js";
 import type { RaidEdge, RaidGroup } from "./types.js";
 import { colonists, state } from "./state.js";
 import { llm, type LlmClient } from "./llm/client.js";
@@ -9,7 +10,7 @@ import { chooseOption, type Decision } from "./llm/strategy.js";
 import { clanIdAtIndex, clanTownCenters, townCentersOfClan } from "./clans.js";
 import { tileIndicesOf } from "./chunks.js";
 import { findAdjacentWalkable, findPath } from "./pathfinding.js";
-import { isGuardOrMilitiaKind } from "./units.js";
+
 import { WALL_TILES } from "./constants.js";
 
 const EDGES: RaidEdge[] = ["north", "south", "west", "east"];

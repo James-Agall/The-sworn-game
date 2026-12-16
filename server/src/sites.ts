@@ -1,3 +1,5 @@
+import { gameDay } from "./today.js";
+import { setSiteTile } from "./siteTiles.js";
 import { townRoutes, ensureTownGuardPosts, updateTownResident, townSpeakerHeld } from "./townLife.js";
 // sites.ts: Forts phase B (PLAN-forts-diplomacy-moats.md §2, §8): stamped NPC forts. SiteState records, the
 // ASCII template stamper (SITE_TEMPLATES), world-gen placement, the reserved-grounds mask, save / load.
@@ -9,19 +11,17 @@ import type { Mob, ResourceKey, SiteState, SiteTemplate, SiteTemplateId, SiteWor
 import {
   SITE_AGGRO_EDGE_TILES, SITE_AGGRO_TILES, SITE_AWAKE_RADIUS_TILES, SITE_KITE_DECAY_TICKS, SITE_KITE_HITS,
   SITE_LEASH_TILES, SITE_LOOT_STOCK_SHARE, SITE_REFILL_TICKS, SITE_SURGE_COOLDOWN_TICKS, SITE_SURGE_LEASH_TILES,
-  SITE_SURGE_TICKS, SITE_SURGE_TOWER_RANGE_TILES,
-  SITE_APRON_TILES, SITE_FORT_COUNT_AT_512, SITE_FORT_COUNT_EXP, SITE_FORT_LANDMARK_CLEARANCE_TILES,
+  SITE_SURGE_TICKS, SITE_APRON_TILES, SITE_FORT_COUNT_AT_512, SITE_FORT_COUNT_EXP, SITE_FORT_LANDMARK_CLEARANCE_TILES,
   SITE_FORT_MIN_WORLD_TILES, SITE_FORT_PLACE_ATTEMPTS, SITE_FORT_SPACING_TILES, SITE_FORT_START_CLEARANCE_TILES,
   SITE_KEEP_HP_BY_TIER, SITE_ORC_RING_FRACTION,
-  RELATION_ATTACK_PENALTY, RELATION_CONQUEROR_PENALTY, RELATION_MAX, RELATION_MIN, RELATION_NEUTRAL, RELATION_RAZE_PENALTY, RELATION_WARY_MIN,
-  SETTLEMENT_HOSTILE_TICKS, SETTLEMENT_WORKER_PAUSE_TICKS, SETTLEMENT_WORKER_SPEED_MULT,
+  RELATION_ATTACK_PENALTY, RELATION_CONQUEROR_PENALTY, RELATION_MAX, RELATION_MIN, RELATION_NEUTRAL, RELATION_RAZE_PENALTY, SETTLEMENT_HOSTILE_TICKS, SETTLEMENT_WORKER_PAUSE_TICKS, SETTLEMENT_WORKER_SPEED_MULT,
   CAMP_GARRISON_BY_TIER, CAMP_GROWTH_DAYS, CAMP_RAID_BONUS_MAX, CAMP_RAID_BONUS_PER_CAMP, CAMP_RAID_BONUS_RANGE_TILES,
   CAMP_RAID_MIN_TIER, GAME_DAY_TICKS, QUEST_CAMP_RANGE_TILES,
   SETTLEMENT_COUNT_AT_512,
 } from "./constants.js";
 import { SITE_TEMPLATES } from "./siteTemplates.js";
 import { SITE_TEMPLATE_TILES } from "@colony/shared/siteTemplates";
-import { buildingHp, buildingLevel, clans, colonists, constructionSites, farmPlots, gates, hearths, mobs, parkedMobs, players, sites, state, tileOwner } from "./state.js";
+import { colonists, constructionSites, gates, hearths, mobs, parkedMobs, players, sites, state, tileOwner } from "./state.js";
 import { isColdAtPixel, setTile as setTileRaw } from "./chunks.js";
 import { inBounds, isNightNow, resourceKey, setOwner, siteNumber, tileIndex, tileToPixelCenter } from "./tiles.js";
 import { clanById, clanTownCenters, setTileClan } from "./clans.js";
@@ -31,7 +31,7 @@ import { isInAbbeyGrounds, isInCastleRuinGrounds, shuffled, spawnGuardian } from
 import { registerHearth } from "./hearths.js";
 import { broadcastEvent, broadcastTileUpdate } from "./net.js";
 import { activateGuardianSite, hashString01, walkMobTo } from "./mobs.js";
-import { gameDay, noteDeed, onRelationChanged } from "./diplomacy.js";
+import { noteDeed, onRelationChanged } from "./diplomacy.js";
 import { awayFrom } from "./recruit/departed.js";
 import { noteLiegeHit } from "./vassals.js";
 
@@ -85,14 +85,6 @@ export function cellAtTier(t: SiteTemplate, x: number, y: number, tier: number):
   if (c === "G" && tier >= 2) return "#";
   if (c === "#" && tier === 1) return "p";
   return ".";
-}
-
-const siteByNumCache = new Map<number, SiteState>();
-export function siteByNum(num: number): SiteState | undefined {
-  const known = siteByNumCache.get(num);
-  if (known && known.num === num && sites.get(known.id) === known) return known;
-  for (const s of sites.values()) if (s.num === num) { siteByNumCache.set(num, s); return s; }
-  return undefined;
 }
 
 export function isInSiteGrounds(tx: number, ty: number): boolean {
@@ -153,17 +145,6 @@ export function siteFitProblem(t: Pick<SiteTemplate, "rows">, x0: number, y0: nu
     }
   }
   return null;
-}
-
-export function setSiteTile(x: number, y: number, tile: TileType, broadcast: boolean) {
-  const key = resourceKey(x, y);
-  buildingHp.delete(key);
-  buildingLevel.delete(key);
-  farmPlots.delete(key);
-  const i = tileIndex(x, y);
-  if (!isGateTile(tile)) gates.delete(i);
-  setTileRaw(i, tile);
-  if (broadcast) broadcastTileUpdate(x, y, tile);
 }
 
 // Stamps `templateId` at tier `tier` (default the template's start tier) with its top-left at (x0, y0):
@@ -475,25 +456,6 @@ export function moveGuardians(from: SiteState, to: SiteState, n: number): number
   return moved;
 }
 
-// True when `num` is a fort's owner-map number and that fort is asleep (its towers / gates do not tick).
-export function siteNumAsleep(num: number): boolean {
-  if (num === 0) return false;
-  const s = siteByNum(num);
-  return !!s && !s.awake;
-}
-
-// A razed fort's gates let the colony through (builders walk in to rebuild the keep).
-export function siteNumCleared(num: number): boolean {
-  const s = num === 0 ? undefined : siteByNum(num);
-  return !!s && s.cleared;
-}
-
-// Extra tower range (tiles) for a fort's towers during its anti-kite surge.
-export function siteTowerRangeBonus(num: number): number {
-  const s = num === 0 ? undefined : siteByNum(num);
-  return s && (s.surgeUntilTick ?? 0) > state.cycleTick ? SITE_SURGE_TOWER_RANGE_TILES : 0;
-}
-
 // A site guardian's leash: chase only within `leashPx` of (cx, cy); walk back to its post (px, py).
 // `free` = a melee fort defender during the anti-kite surge (does not turn back). Null = no leash (raid
 // mobs, the Castle Ruin, a broken / captured fort).
@@ -617,31 +579,6 @@ export function sitesForSnapshot(): SiteSnapshot[] {
 }
 
 // ---- Forts phase C: human settlements (neutral until attacked), the relations hook, cosmetic workers ----
-
-// A standing human settlement nobody has attacked lately: its guards stay put, its towers hold fire, its
-// gates let the colony through by day, and soldiers never pick its buildings / folk on their own.
-export function isNeutralSite(s: SiteState): boolean {
-  return s.faction === "human" && !s.cleared && !s.captured && !s.provoked;
-}
-
-export function siteNumNeutral(num: number): boolean {
-  const s = num === 0 ? undefined : siteByNum(num);
-  return !!s && isNeutralSite(s);
-}
-
-export function siteIdNeutral(siteId: string): boolean {
-  const s = sites.get(siteId);
-  return !!s && isNeutralSite(s);
-}
-
-// A neutral settlement's gates: open to players / colonists by day, shut at night (phase F: a vassal's stay
-// open at night too, so its levy can march out / home).
-export function siteGateWelcomes(num: number): boolean {
-  if (!siteNumNeutral(num) || (isNightNow() && siteByNum(num)?.vassalOf == null)) return false;
-  // Shut only when every clan is hostile to the town: a gate cannot tell whose people are walking up to it, so one
-  // clan's quarrel must not lock out its allies.
-  return !clans.every((c) => (c.relations[num] ?? RELATION_NEUTRAL) < RELATION_WARY_MIN);
-}
 
 // Relations hook (phase D builds bands / trade / quests on it): one score per clan per settlement, kept in
 // Clan.relations keyed by the site's owner-map number (saved with the clan), RELATION_NEUTRAL when unset.

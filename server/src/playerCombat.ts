@@ -2,7 +2,7 @@ import { MEAL } from '@colony/shared/cooking';
 import { attackSpec, combatWeapon, facingPoint, COMBAT_BUFFER_TICKS, COMBAT_CHARGE_TICKS, COMBAT_MAX_CHARGE_TICKS,
   COMBAT_DODGE_TICKS, COMBAT_DODGE_COOLDOWN, COMBAT_DODGE_IFRAME_TICKS, COMBAT_STAMINA, WEAPON_RULES, combatStaminaCost, type CombatLive, type CombatStrike, type ShoveKind, type ShoveResult } from '@colony/shared/combatRules';
 import { SHOVE_RULES, ENEMY_SHOVE_RULES } from '@colony/shared/enemyCombat';
-import { PLAYER_SPEED, TILE_SIZE, TICK_RATE, type ClientMessage } from '@colony/shared/protocol';
+import { PLAYER_SPEED, TICK_RATE, type ClientMessage } from '@colony/shared/protocol';
 import type { Player } from './types.js';
 import { state } from './state.js';
 import { heroProfileOf } from './heroes.js';

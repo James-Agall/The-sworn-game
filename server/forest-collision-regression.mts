@@ -4,8 +4,8 @@ import {treeAt,treeSizeClass} from '@colony/shared/trees';
 import {sceneryRadius} from '@colony/shared/sceneryCollision';
 import {state,gates,tileOwner,tileClan} from './src/state.js';
 import {markTileRegistryStale,setTile} from './src/chunks.js';
-import {findPath,bodyFitsPixel,canStepPixel} from './src/pathfinding.js';
-import {collidesAt} from './src/tiles.js';
+import { findPath,bodyFitsPixel,canStepPixel, collidesAt } from './src/pathfinding.js';
+
 import {findGroundRoute,groundLineClear,groundRouteStats} from './src/groundNavigation.js';
 const W=48,H=40;state.WORLD_TILES_X=W;state.WORLD_TILES_Y=H;state.tiles=new Uint8Array(W*H);state.biomes=new Uint8Array(W*H);tileOwner.clear();tileClan.clear();gates.clear();markTileRegistryStale();
 let checks=0;

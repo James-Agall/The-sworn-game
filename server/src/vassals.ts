@@ -13,13 +13,15 @@
 //                 POWER_PER_WALL per wall / gate tile it owns.
 // Per-tick cost: updateVassals runs at 1 Hz and only touches settlements with a levy on the field; clan power
 // is a map scan cached POWER_CACHE_TICKS and only computed for panels, calls and the dawn pass.
+import { gameDay } from "./today.js";
+import { isGuardOrMilitiaKind } from "./unitKinds.js";
 import { kinBond } from "./family.js";
 import { TILE_SIZE, TRADE_GOODS, TileType, type ArmyOrder, type BuildingInfo } from "@colony/shared/protocol";
 import type { Colonist, Mob, Player, ResourceKey, SiteState, VassalState } from "./types.js";
 import {
   GAME_DAY_TICKS, LEVY_COOLDOWN_TICKS, LEVY_DEATH_RELATION, LEVY_DURATION_TICKS, LEVY_KIND, LEVY_MAX_TILES, LEVY_MIN,
   LEVY_RETURN_TIMEOUT_TICKS, LEVY_SHARE, LEVY_WIPE_RELATION, POWER_CACHE_TICKS, POWER_PER_TOWER_LEVEL, POWER_PER_WALL,
-  RELATION_ATTACK_PENALTY, RELATION_MAX, RELATION_VASSAL_KEEP, TAX_INTERVAL_DAYS, TAX_POWER_MIN, TAX_RELATION_COST,
+  RELATION_ATTACK_PENALTY, RELATION_MAX, TAX_INTERVAL_DAYS, TAX_POWER_MIN, TAX_RELATION_COST,
   TAX_SHARE_BASE, TAX_SHARE_MAX, VASSAL_HIT_COOLDOWN_TICKS, WALL_TILES,
 } from "./constants.js";
 import { clans, colonists, mobs, parkedMobs, sites, state } from "./state.js";
@@ -28,10 +30,10 @@ import { getBuildingLevel, ownerAt, tileIndex, tileOfPixel, tileToPixelCenter } 
 import { clanById, clanIdAtIndex, withClan } from "./clans.js";
 import { broadcastEvent } from "./net.js";
 import { adjustRelation, relationOf } from "./sites.js";
-import { gameDay, standingTown } from "./diplomacy.js";
+import { standingTown } from "./diplomacy.js";
 import { spawnColonistForPost } from "./colonists.js";
 import { followTargetPos, leaveOrderGroup, rallyUnit, startGroupOrder } from "./orders.js";
-import { isGuardOrMilitiaKind, unitStats } from "./units.js";
+import { unitStats } from "./units.js";
 import { isTowerTile, releaseSlot } from "./combat.js";
 import { spawnGuardian } from "./worldgen.js";
 import { releaseResourceReservation } from "./economy.js";

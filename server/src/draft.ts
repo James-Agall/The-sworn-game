@@ -1,6 +1,7 @@
 import type { JournalEntry } from "@colony/shared/adventure";
+import { gameDay } from "./today.js";
 import { clanById, clanTownCenters } from "./clans.js";
-import { gameDay } from "./diplomacy.js";
+
 import { state } from "./state.js";
 import type { Player, ResourceKey } from "./types.js";
 

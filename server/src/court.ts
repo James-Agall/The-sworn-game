@@ -1,3 +1,4 @@
+import { gameDay } from "./today.js";
 import {llm} from './llm/client.js';
 import type {Narration} from './llm/narration.js';
 // court.ts: holding court (COURT-2026-11-29.md; tuning and reputation words in shared/src/court.ts). Every
@@ -16,7 +17,7 @@ import { COURT, reputationLead, reputationLine, type CourtAxis, type CourtReputa
 import { TRAIT_LABEL, VILLAGE, opinionWord } from "@colony/shared/village";
 import type { Colonist, Player, ResourceKey } from "./types.js";
 import { colonists, players, state } from "./state.js";
-import { gameDay } from "./diplomacy.js";
+
 import { clanById, clanIdAt, townCentersOfClan, withClan } from "./clans.js";
 import { tileIndicesOfAny } from "./chunks.js";
 import { crierAnnounce } from "./crier.js";

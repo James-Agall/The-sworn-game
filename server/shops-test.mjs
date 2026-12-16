@@ -65,6 +65,7 @@ async function inner() {
   const HL = await import("./src/herolife.ts");
   const SHS = await import("./src/shops.ts");
   const DI = await import("./src/diplomacy.ts");
+  const TD = await import("./src/today.ts");
   const bt = await import("./src/buildingTemplates.ts");
   const stt = await import("./src/settlementTemplates.ts");
   const { state, mobs, hearths, gates, players, colonists } = await import("./src/state.ts");
@@ -73,7 +74,7 @@ async function inner() {
   const { clearOwners, tileIndex } = await import("./src/tiles.ts");
   const { GAME_DAY_TICKS, DAY_TICKS } = await import("./src/constants.ts");
   const { heroProfileOf } = await import("./src/heroes.ts");
-  const { itemCount } = await import("./src/progression.ts");
+  const { itemCount } = await import("./src/items.ts");
   bt.loadBuildingTemplates();
   stt.loadSettlementTemplates();
   state.tiles.fill(TileType.Empty);
@@ -181,11 +182,11 @@ async function inner() {
     const again = rowOf(v, ware.id);
     result(again?.disabled === "Sold out today", `S once a day (${again?.disabled})`);
     // A special kept for friends: find a rotation that shows one.
-    const day0 = DI.gameDay();
+    const day0 = TD.gameDay();
     let k = 0;
     while (k < 30 && !SH.specialsFor("smith", `${s.id}|${smithName}`, day0 + k).some((o) => o.opinion > 0)) k += SH.SHOP_SPECIAL_DAYS;
     state.cycleTick += k * GAME_DAY_TICKS;
-    const special = SH.specialsFor("smith", `${s.id}|${smithName}`, DI.gameDay()).find((o) => o.opinion > 0);
+    const special = SH.specialsFor("smith", `${s.id}|${smithName}`, TD.gameDay()).find((o) => o.opinion > 0);
     s.diplo[0].shops[smithName].opinion = 0;
     d = smithTalk();
     const locked = rowOf(sv(), special?.id);
@@ -227,7 +228,7 @@ async function inner() {
   const raided = SHS.settlementDawnOutput(s, "meat", 6);
   s.hostileUntilTick = undefined;
   result(calm === 6 && raided === 3, `O after a raid the workshops make half: meat ${calm} -> ${raided}`);
-  const { calendarNow } = await import("./src/calendar.ts");
+  const { calendarNow } = await import("./src/today.ts");
   const c0 = state.cycleTick;
   const seasonsOff0 = state.seasonsOff;
   state.seasonsOff = false;
@@ -308,7 +309,7 @@ async function inner() {
 
   // ---- B ---- visitors walk in, buy, walk home.
   const VIS = await import("./src/visitors.ts");
-  const { addItem } = await import("./src/progression.ts");
+  const { addItem } = await import("./src/items.ts");
   const { TICK_RATE } = await import("@colony/shared/protocol");
   setRel(30);
   state.stock.tools = 60; state.stock.gold = 0; state.stock.meat = 50;

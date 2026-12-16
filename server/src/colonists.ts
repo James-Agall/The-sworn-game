@@ -1,3 +1,9 @@
+import { orchardFruitsNow, winterNow } from "./today.js";
+import { addItem } from "./items.js";
+import { canAfford, spend } from "./costs.js";
+import { biomeSpeedMultiplier, roadSpeedMultiplier, coldSpeedMult } from "./groundSpeed.js";
+import { TOWN_CENTER_TILE } from "./tiles.js";
+import { isWardPriest, isAbbeyClergy, isGuardOrMilitiaKind, isMilitiaLineKind, isSoldierKind, isDormantGuardian, isSiegeKind } from "./unitKinds.js";
 import {conversationHeld} from './conversationHold.js';
 // colonists.ts: Colonists: workers, builders, repair, farmers, housing/shelter, population, settlements, town centers, respawn windows, food, ward priest, the colonist tick.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
@@ -37,24 +43,24 @@ import {
 } from "./state.js";
 import { tileMutationVersion, byColumn, tileCountOf, tileIndicesOf, tileIndicesOfAny, tileTypesWhere } from "./chunks.js";
 import {
-  biomeSpeedMultiplier, getBuildingLevel, inBounds, isNightNow, levelBonus, ownerAt, resourceKey,
-  roadSpeedMultiplier, tileIndex, tileOfPixel, tileToPixelCenter, dayTicksAt,
+  getBuildingLevel, inBounds, isNightNow, levelBonus, ownerAt, resourceKey,
+  tileIndex, tileOfPixel, tileToPixelCenter, dayTicksAt,
 } from "./tiles.js";
 import { isCampStructure } from "./hearths.js";
 import { crowdSearchTurn, advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
 import {
   chopTree, depositGatheredResource, effectiveChopTicks, effectiveCraftTicks, effectiveFarmhandCycleTicks,
-  barnFarmerCap, barnFarmerCount, industrialSynergyMultiplier, isBarnStaffed, releaseResourceReservation, } from "./economy.js";
+  barnFarmerCap, barnFarmerCount, industrialSynergyMultiplier, releaseResourceReservation, } from "./economy.js";
 import { updateForager, updateHunter } from "./wildlife.js";
 import {
-  garrisonGain, guardStats, isGuardOrMilitiaKind, isMilitiaLineKind, isSiegeKind, isSoldierKind, militiaKindForLevel,
+  garrisonGain, guardStats, militiaKindForLevel,
   militiaLevelForTile, returnToRally, settlementGarrisonTierCap, troopsAtPost, unitBuildingSlots,
   updateBishopColonist, updateGuardColonist,
 } from "./units.js";
 import { damageColonist, healStructure, structureHp } from "./combat.js";
-import { isDormantGuardian, keyToTile } from "./mobs.js";
+import { keyToTile } from "./mobs.js";
 import {
-  canAfford, currentBuildingLevel, footprintYieldMult, placementCost, sendEvent, spend, upgradePlacementTile,
+  currentBuildingLevel, footprintYieldMult, placementCost, sendEvent, upgradePlacementTile,
 } from "./construction.js";
 import { equipNewUnit, heroRespawnFee, heroTestEvent, isEquippedKind, spawnHeroColonist } from "./heroes.js";
 import { broadcastEvent } from "./net.js";
@@ -62,7 +68,7 @@ import { clanById, clanIdAt, clanIdAtIndex, clanTownCenters, enterClan, inClan, 
 import { mineBatch, minerFlees, mineWorkMult } from "./mines.js";
 import { aleHappinessBonus, drinkAle, eatPreservedFood, foodSickness, orchardYieldMult, sicknessPenalty } from "./agri.js";
 import { labourMult, newPersonStats, passionHappiness } from "./personStats.js";
-import { missingTradeTool,addItem,depositBonus, depositExtra, eatFoodItems, foodHappinessBonus, tablewareHappinessBonus, updateStationWork, workSpeed } from "./progression.js";
+import { missingTradeTool,depositBonus, depositExtra, eatFoodItems, foodHappinessBonus, tablewareHappinessBonus, updateStationWork, workSpeed } from "./progression.js";
 import { stationRecipes } from "@colony/shared/progression";
 import { FOOD_LOW_DAYS, foodDays, type FoodSnapshot } from "@colony/shared/food";
 import { PASTURE_YIELDS } from "@colony/shared/buildings";
@@ -71,17 +77,10 @@ import { ROOM_HALL_GATHER_CHANCE, ROOM_HALL_GATHER_RANGE_TILES, ROOM_INFIRMARY_S
 import { cancelZoneJob, hasZoneJob, homeAreaTileNear, updateZoneWorker } from "./zones.js";
 import { chooseWorkerFor, releaseVillagerForPost, skillSpeed, startPriorityShift, updateVillagerWork, workPriority } from "./work.js";
 import { coveredBy, dropRound, roundsOn, stationRemoved, tryJoinRound, wantsVacancy } from "./rounds.js";
-import { orchardFruitsNow, winterNow } from "./calendar.js";
+
 import { tavernCheerHappiness } from "./herolife.js";
 import { WINTER_COLD_HAPPINESS } from "@colony/shared/calendar";
-import { coldHomePenalty, coldSpeedMult, coldWorkMult } from "./winter.js";
-
-// Where world-gen puts the starting Town Center (the map's dead center; world-gen keeps it clear).
-// Since Town Centers became placeable, gameplay reads the `townCenters` list instead.
-export const TOWN_CENTER_TILE: TileCoord = {
-  x: Math.floor(state.WORLD_TILES_X / 2),
-  y: Math.floor(state.WORLD_TILES_Y / 2),
-};
+import { coldHomePenalty, coldWorkMult } from "./winter.js";
 
 export function townCenterMaxHp(level: number): number {
   return TOWN_CENTER_MAX_HP_BY_LEVEL[Math.min(Math.max(level, 1), 3) - 1];
@@ -406,13 +405,6 @@ export function vacancyCountAt(tx: number, ty: number): number {
   let n = 0;
   for (const q of respawnQueue) if (q.tx === tx && q.ty === ty && !q.hero) n++;
   return n;
-}
-
-// Saint Wren's Abbey's resident clergy: colonists only so the existing bishop code can drive them.
-// They aren't the colony's (no population, food, happiness, commands); identified by their post,
-// since AbbeyHall is only ever placed by world-gen.
-export function isAbbeyClergy(c: Colonist): boolean {
-  return state.tiles[tileIndex(c.postX, c.postY)] === TileType.AbbeyHall;
 }
 
 // What one unit counts for in population: civilians/bishops 1 (not Abbey clergy), siege engines and heroes
@@ -1856,10 +1848,6 @@ export function updateStationaryWorkerReturning(c: Colonist, dt: number) {
       c.y += (ddy / dist) * step;
     }
   }
-}
-
-export function isWardPriest(c: Colonist): boolean {
-  return c.id === state.wardPriestId;
 }
 
 export function tilesOfType(type: TileType): TileCoord[] {

@@ -1,9 +1,10 @@
 // Crafting window (PLAN-CRAFTING-2026-12-10 step 2): one order list per trade, shared by every workshop of that type.
 import assert from "node:assert/strict";
+import { addItem, itemCount } from "./src/items.js";
 import { colonists, state } from "./src/state.js";
 import { TileType as T } from "@colony/shared/protocol";
 import {
-  addItem, itemCount, hasStationJob, updateStationWork, setTradeOrder, tradeOrders, progressForSave, restoreProgress,
+  hasStationJob, updateStationWork, setTradeOrder, tradeOrders, progressForSave, restoreProgress,
   progressionSnapshot,
 } from "./src/progression.js";
 import type { Colonist, Player } from "./src/types.js";

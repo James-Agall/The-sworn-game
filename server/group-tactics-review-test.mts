@@ -8,11 +8,12 @@
 //   D  a Blood Night captain despawned leaves no banner behind; withdrawing (not rallying) raiders count as leaving
 import assert from "node:assert/strict";
 import { TileType as T, TILE_SIZE, TICK_RATE } from "@colony/shared/protocol";
+import { isWithdrawingMob } from "./src/regimentState.js";
 import { clans, colonists, mobs, players, raidGroups, regiments, state } from "./src/state.js";
 import { markTileRegistryStale, setTile } from "./src/chunks.js";
 import { DAY_TICKS, MORALE_MAX } from "./src/constants.js";
 import { createRaidMob, sideRaids, startRaidGroupMarch, updateRaidGroups } from "./src/raids.js";
-import { despawnMob, isWithdrawingMob } from "./src/tactics.js";
+import { despawnMob, } from "./src/tactics.js";
 import { planGroupTactic } from "./src/groupTactics/index.js";
 import { withdraw } from "./src/groupTactics/withdraw.js";
 import { holdChoke } from "./src/groupTactics/holdChoke.js";

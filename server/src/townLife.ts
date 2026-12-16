@@ -1,7 +1,7 @@
 import {conversationHeld} from './conversationHold.js';
 import { TileType, TILE_SIZE, isGateTile } from '@colony/shared/protocol';
 import type { Mob, SiteState } from './types.js';
-import { state, sites, mobs } from './state.js';
+import { state, sites } from './state.js';
 import { tileIndex, inBounds } from './tiles.js';
 import { isWalkableTile } from './pathfinding.js';
 import { spawnGuardian } from './worldgen.js';

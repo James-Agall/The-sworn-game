@@ -1,8 +1,9 @@
 import {footprintOf} from '@colony/shared/buildings';
 import {TileType,isSolidTile} from '@colony/shared/protocol';
+import { setSiteTile } from "./siteTiles.js";
 import {state,sites,hearths,mobs,players,colonists,constructionSites,buildingHp,buildingLevel} from './state.js';
 import {inBounds,tileIndex,ownerAt,setOwner,placedFootprint,resourceKey} from './tiles.js';
-import {setSiteTile} from './sites.js';
+
 import {clanIdAt,setTileClan} from './clans.js';
 // Upgrade only clear ground. Do not erase roads, trees, player work, or occupied tiles.
 export function expandKeepFootprints(){

@@ -6,12 +6,13 @@
 // settlement is still out of sight. Neighbouring COLD settlements now and then feud (stock only, never a fall).
 // Dice from worldRng (site id, day), so a reload rolls the same. Nothing here touches a player unit or building.
 import { TileType } from "@colony/shared/protocol";
+import { gameDay } from "./today.js";
 import type { SiteState } from "./types.js";
 import { GAME_DAY_TICKS } from "./constants.js";
 import { clans, hearths, mobs, parkedMobs, sites, state } from "./state.js";
 import { ChunkState, chunkOfIndex, chunkStateOf, setTile, streamingOn } from "./chunks.js";
 import { dropParkedMob, dropParkedSiteMobs, hashId, worldRng } from "./abstract.js";
-import { gameDay, standingTown } from "./diplomacy.js";
+import { standingTown } from "./diplomacy.js";
 import { tileIndex } from "./tiles.js";
 import { broadcastTileUpdate } from "./net.js";
 import { chronicle } from "./chronicle.js";

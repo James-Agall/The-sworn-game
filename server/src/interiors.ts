@@ -1,3 +1,7 @@
+import { gameDay } from "./today.js";
+import { sendTo } from "./net.js";
+import { siteByNum } from "./siteLookup.js";
+import { collidesAt } from "./pathfinding.js";
 import {partyActors,partyPosition,openPartyTalk} from './partyLife.js';
 import {interiorConversationHeld} from './conversationHold.js';
 import {buildWorkplaceMap,STATION_PROPS,craftBlockOf} from '@colony/shared/workplaces';
@@ -12,7 +16,7 @@ import {companionSnapshots,companionLive} from "./companions.js";
 import {followerSnapshots,followerLive} from "./followers.js";
 import {specialAt} from './specialCast.js';
 import {SPECIAL_BY_ID} from '@colony/shared/specialCast';
-import {encounterKind,encounterMap,encounterAnchor,encounterVariant} from '@colony/shared/encounters';
+import {encounterKind,encounterAnchor,encounterVariant} from '@colony/shared/encounters';
 import {ensureEnteredEncounter,encounterInteract,mineInteriorMap} from './mines.js';
 import {PLAYER_BASES,HOME_PROPS,playerBaseMap,validHomeMap,type HomeDesign} from "@colony/shared/playerBases";
 // interiors.ts: Stardew phase 5c (docs PLAN-rimworld-stardew.md 5c; ROADMAP "Stardew layer — phase 5c"). The hero
@@ -42,13 +46,13 @@ import { PLAYER_HALF_SIZE, PLAYER_SPEED, TILE_SIZE, TileType, armouryDepositLabe
 import type { Mob, Player, SiteState } from "./types.js";
 import { GAME_DAY_TICKS, dt } from "./constants.js";
 import { colonists, houseFurniture, mobs, players, state } from "./state.js";
-import { anchorOfTile, placedFootprint, collidesAt, getBuildingLevel, inBounds, isNightNow, ownerAt, tileIndex } from "./tiles.js";
+import { anchorOfTile, placedFootprint, getBuildingLevel, inBounds, isNightNow, ownerAt, tileIndex } from "./tiles.js";
 import { clanIdAt, clanOf, withClan } from "./clans.js";
-import { siteByNum } from "./sites.js";
-import { gameDay, standingTown, tierOf } from "./diplomacy.js";
+
+import { standingTown, tierOf } from "./diplomacy.js";
 import { isTowerTarget } from "./combat.js";
 import { isSleepingNeutral } from "./creative.js";
-import { sendTo } from "./saves.js";
+
 import { heroProfileOf } from "./heroes.js";
 import { isMounted } from "./animals.js";
 import { isDuskNow } from "./structures.js";

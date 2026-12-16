@@ -1,20 +1,16 @@
-import {bodyFitsPixel,canStepPixel} from "./pathfinding.js";
-import { FORT_BUILDABLE, FORT_GATES, isFortification, isFortPart, isLargeGate, isWideBridge, fortPartner, fortAnchor, rampartTransition } from "@colony/shared/fortifications";
+import { isFortPart, fortAnchor } from "@colony/shared/fortifications";
 // tiles.ts: Tile helpers: indices, bounds, biomes, roads, building levels, the owner map, day/night.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
-import { TileType, TILE_SIZE, PLAYER_HALF_SIZE, isSolidTile, isGateTile, Biome, isRoadTile } from "@colony/shared/protocol";
-import { SNOW_ROADS_CLEAR, SNOW_SPEED_MULT, seasonDayTicks } from "@colony/shared/calendar";
+import { TileType, TILE_SIZE, Biome } from "@colony/shared/protocol";
+import { seasonDayTicks } from "@colony/shared/calendar";
 import type { TileCoord } from "./types.js";
 import {
   DAY_TICKS, FARM_PRODUCE_BY_TILE, GAME_DAY_TICKS, HILLS_MINING_BONUS, LEVEL_BONUS_PER_STEP, PLAINS_FARMING_BONUS,
-  ROAD_SPEED_BONUS, SWAMP_SPEED_PENALTY,
 } from "./constants.js";
 import { buildingLevel, colonists, constructionSites, ownerSiteIds, players, state, structureBreach, tileOwner } from "./state.js";
 import {
   FOOTPRINT_BY_TILE, footprintAnchorOf, placedFootprintAt, type Footprint,
 } from "@colony/shared/buildings";
-import { isWalkablePixel } from "./wildlife.js";
-import { isRoofed } from "./structures.js";
 
 export function ownerAt(index: number): number {
   return tileOwner.size === 0 ? 0 : (tileOwner.get(index) ?? 0);
@@ -76,12 +72,6 @@ export function tileAtPixel(px: number, py: number): TileType {
   return state.tiles[tileIndex(tx, ty)] as TileType;
 }
 
-export function collidesAt(px: number, py: number, fromX?:number, fromY?:number): boolean {
-  return fromX!==undefined&&fromY!==undefined
-    ? !canStepPixel(fromX,fromY,px,py,PLAYER_HALF_SIZE,true)
-    : !bodyFitsPixel(px,py,PLAYER_HALF_SIZE,true);
-}
-
 export function tileToPixelCenter(tile: TileCoord): { x: number; y: number } {
   return {
     x: tile.x * TILE_SIZE + TILE_SIZE / 2,
@@ -96,24 +86,6 @@ export function tileOfPixel(px: number, py: number): TileCoord {
 export function biomeAt(tx: number, ty: number): Biome {
   if (!inBounds(tx, ty)) return Biome.Plains;
   return state.biomes[tileIndex(tx, ty)] as Biome;
-}
-
-// Movement multiplier for any entity (player, colonist, mob), from the biome of the tile it is
-// standing on right now (not where it is heading).
-// Gap closure G4: snowing right now (seasons on; set every tick by calendar.ts updateCalendar).
-let snowSlow = false;
-export function setSnowSlow(on: boolean) {
-  snowSlow = on;
-}
-export function biomeSpeedMultiplier(px: number, py: number): number {
-  const t = tileOfPixel(px, py);
-  const biome = biomeAt(t.x, t.y) === Biome.Swamp ? 1 - SWAMP_SPEED_PENALTY : 1;
-  // Snow slows everyone outdoors (roads are cleared; roofed rooms are indoors).
-  if (snowSlow && !(SNOW_ROADS_CLEAR && isRoadTile(tileAtPixel(px, py))) && !isRoofed(t.x, t.y)) return biome * SNOW_SPEED_MULT;
-  return biome;
-}
-export function roadSpeedMultiplier(px: number, py: number): number {
-  return isRoadTile(tileAtPixel(px, py)) ? 1 + ROAD_SPEED_BONUS : 1;
 }
 
 // Production-timer multiplier for a building, from the biome of its own tile: mines on Hills and
@@ -209,3 +181,10 @@ export function footprintHitPoint(tx:number,ty:number,px:number,py:number){
  if(fp.w===1&&fp.h===1)return{x:(a.x+.5)*TILE_SIZE,y:(a.y+.5)*TILE_SIZE};
  return{x:Math.max(a.x*TILE_SIZE,Math.min((a.x+fp.w)*TILE_SIZE,px)),y:Math.max(a.y*TILE_SIZE,Math.min((a.y+fp.h)*TILE_SIZE,py))};
 }
+
+// Where world-gen puts the starting Town Center (the map's dead center; world-gen keeps it clear).
+// Since Town Centers became placeable, gameplay reads the `townCenters` list instead.
+export const TOWN_CENTER_TILE: TileCoord = {
+  x: Math.floor(state.WORLD_TILES_X / 2),
+  y: Math.floor(state.WORLD_TILES_Y / 2),
+};

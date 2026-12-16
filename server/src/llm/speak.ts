@@ -3,11 +3,12 @@
 // the model must get across. The model gets only true facts, the talk so far and the hero's words, and writes the reply
 // in character. speakFault() refuses anything that adds people, places, numbers, relatives or things seen or done; then
 // the written line is said instead.
+import { words } from "./words.js";
 import type { Colonist, Player } from "../types.js";
 import { LORE } from "@colony/shared/lore";
 import { llm, type LlmClient } from "./client.js";
 import { guardSpeech, KIN, WITNESS, missing, unclaimed } from "./converse.js";
-import { words } from "./knowledge.js";
+
 import { personaOf } from "./persona.js";
 import { memoryOf, heroDid } from "./facts.js";
 import { VOICE, revoiceAsText, swapped } from "./revoice.js";

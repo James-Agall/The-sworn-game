@@ -12,6 +12,8 @@
 // Dice: worldRng(worldNoiseSalt, chunk / site / wagon id, day), so a reload or replay rolls the same outcome.
 // Conservation: every entity is in exactly one form; auditWorld (test hook) checks it.
 import { randomUUID } from "node:crypto";
+import { isWithdrawingMob } from "./regimentState.js";
+import { forageRegrowTicksBetween } from "./today.js";
 import { chronicle } from "./chronicle.js";
 import { type MobKind, type WildlifeKind, TICK_RATE, TILE_SIZE, WILDLIFE_KINDS } from "@colony/shared/protocol";
 import type { RaidFactionId, TileCoord } from "./types.js";
@@ -20,7 +22,7 @@ import { colonists, forageRegrow, mobs, parkedMobs, raidGroups, sites, state, wi
 import { musterRaidGroup, warbands } from "./warbands.js";
 import { clanById, withClan } from "./clans.js";
 import { dayIndexAt, inBounds, nightTicksFor } from "./tiles.js";
-import { forageRegrowTicksBetween } from "./calendar.js";
+
 import { isWalkableTile } from "./pathfinding.js";
 import { isInSiteGrounds } from "./sites.js";
 import {
@@ -28,7 +30,7 @@ import {
   resetChunkStates, streamingOn,
 } from "./chunks.js";
 import { WILDLIFE_CONFIG, spawnWildlifeAt, wildlifeTileOk } from "./wildlife.js";
-import { despawnMob, isWithdrawingMob } from "./tactics.js";
+import { despawnMob, } from "./tactics.js";
 
 // ---- deterministic dice ----
 export function hashId(id: string): number {

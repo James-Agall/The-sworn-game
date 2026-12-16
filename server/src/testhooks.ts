@@ -1,3 +1,8 @@
+import { calendarDayNow, calendarNow, calendarSnapshot, rainingNow, winterNow, snowSlowNow, forageRegrowTicksBetween } from "./today.js";
+import { regimentKey } from "./regimentState.js";
+import { addItem, itemCount, takeItem } from "./items.js";
+import { isGuardOrMilitiaKind, mobBodyRadius, isSiegeKind } from "./unitKinds.js";
+import { setSnowSlow, biomeSpeedMultiplier } from "./groundSpeed.js";
 import { soldierBlockChance, soldierLevelOf } from "./soldierLevels.js";
 import {townGuardAtPost} from './townLife.js';
 import { healthTakenMult } from "./personStats.js";
@@ -16,10 +21,10 @@ import { PACK_GOODS, type PackGood } from "@colony/shared/herolife";
 import { handleDialogueChoice, handleGatherStop, handleHeroAction, handleHeroTool, handleInteract, heroLifeDebug, heroSpeedMult, lifeOf, setNeedsOverride } from "./herolife.js";
 import { dressFromStores, heroCold, updateWinter, winterDawn, winterDebug } from "./winter.js";
 import type { Wardrobe } from "@colony/shared/winter";
-import { addItem, bronzeToolMult, itemCount, professionOf, takeItem, progressionDebug, progressionSnapshot, resetProgressCache, restoreProgress } from "./progression.js";
+import { bronzeToolMult, professionOf, progressionDebug, progressionSnapshot, resetProgressCache, restoreProgress } from "./progression.js";
 import { type ItemId, PROGRESSION } from "@colony/shared/progression";
-import { recallWagon, refreshTradingPost, scanTradingPosts, sendWagon, setWagonAbstractRadius, wagonDebugState } from "./wagons.js";
-import { buildingLevel, newClanProgress, tradingPosts } from "./state.js";
+import { recallWagon, sendWagon, setWagonAbstractRadius, wagonDebugState } from "./wagons.js";
+import { newClanProgress } from "./state.js";
 import { tileIndicesOf } from "./chunks.js";
 import { pathSearchStats } from "./pathfinding.js";
 import { auditTileRegistry, chunkStateAtPixel, chunkStateOf, chunkStateSummary, pathCacheStats, resetChunkStates, setTile, updateChunkStates } from "./chunks.js";
@@ -34,11 +39,11 @@ import { isSaveSlot, runDueAutosave, saveFileFor, savePath, saveText } from "./s
 import { promises as fsp } from "node:fs";
 import { randomUUID } from "node:crypto";
 import {
-  TileType, type WildlifeKind, WILDLIFE_KINDS, type MobKind, HungerMark, TILE_SIZE, SIEGE_KINDS, COLONIST_ROLE,
+  TileType, type WildlifeKind, WILDLIFE_KINDS, TILE_SIZE, SIEGE_KINDS, COLONIST_ROLE,
   MOB_ROLE, type ColonistKind, type Stance, type EquipSlot, HERO_CLASSES, type HeroClass, type GearItem,
 } from "@colony/shared/protocol";
-import type { Colonist, Player, RaidGroup, ResourceKey, SiteTemplateId, TileCoord } from "./types.js";
-import { adjustRelation, applySiteTier, catchUpCampGrowth, relationOf, siteFitProblem, stampSiteTemplate, templateSize } from "./sites.js";
+import type { Colonist, Player, ResourceKey, SiteTemplateId, TileCoord } from "./types.js";
+import { adjustRelation, applySiteTier, catchUpCampGrowth, relationOf, siteFitProblem, templateSize } from "./sites.js";
 import { spawnCampRaids, spawnWarband, warbandsDebug } from "./warbands.js";
 import {
   ARMOUR_DAMAGE_TAKEN_MULT, BARN_FARM_RADIUS_TILES, BARN_MAX_FARM_PLOTS, DAY_LENGTH_SCALE, DAY_TICKS,
@@ -59,11 +64,9 @@ import {
   tileOwner, towerCooldowns, towerEvents, walledSites, wildlife,
   sites, players, parkedMobs,
 } from "./state.js";
-import {
-  getBuildingLevel, inBounds, isNightNow, ownerAt, resourceKey, setOwner, siteNumber, tileIndex, tileOfPixel,
-  tileToPixelCenter, dayTicksAt, setSnowSlow, biomeSpeedMultiplier,
-} from "./tiles.js";
-import { findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
+import { getBuildingLevel, inBounds, isNightNow, ownerAt, resourceKey, setOwner, siteNumber, tileIndex, tileOfPixel,
+  dayTicksAt, TOWN_CENTER_TILE } from "./tiles.js";
+import { findAdjacentWalkable, findPath } from "./pathfinding.js";
 import {
   allRooms, barracksMoraleMult, forceFullRoomRecompute, heroRestMultAt, isRoofed, roomHappinessBonus, setRoomDirtAt, roomInfoAt, roomRecomputeStats, sleepQualityAt, updateRooms,
   workshopEffectAt, chapelHealMultAt, chapelReviveMult, hallGatherShare, heroInfirmaryHealMult, infirmaryHealRateAt, infirmaryStats, raidTheft,
@@ -74,22 +77,21 @@ import { agriDawn, agriDebug, setOrchardPlanted, spoilFoodAgri } from "./agri.js
 import { setOrchardTreeAge, debugAddPile, debugSetCropAt, debugSetCrops, updateZones, zoneCarryOf, zonesDebug, zonesSnapshotFor } from "./zones.js";
 import { updateWorkAssignments, workDebug, workTabFor } from "./work.js";
 import { farmPlotProgress, farmhandProgress, releaseResourceReservation } from "./economy.js";
-import { makeBoss } from "./worldgen.js";
 import { WILDLIFE_CONFIG, WILDLIFE_RESPAWN_INTERVAL_TICKS, damageWildlife, spawnWildlifeAt } from "./wildlife.js";
 import {
-  TOWN_CENTER_TILE, civilianPopulationUsed, findTownCenterAt, happinessSpeedMultiplier, populationCap,
-  productionSpeedMultiplier, respawnWindowAt, respawnWindowSnapshot, settlementKeyNear, spawnColonistForPost, townCenterBonus,
+  civilianPopulationUsed, findTownCenterAt, happinessSpeedMultiplier, populationCap,
+  productionSpeedMultiplier, respawnWindowAt, respawnWindowSnapshot, spawnColonistForPost, townCenterBonus,
   newPerson, peopleSnapshot, populationCostOf, spawnVillager, settlementStats,
 } from "./colonists.js";
-import { colonistRole, guardStats, isGuardOrMilitiaKind, isSiegeKind, unitStats } from "./units.js";
+import { colonistRole, guardStats, unitStats } from "./units.js";
 import {
   buildingMaxHp, damageBuilding, damageColonist, damageMob, damagePlayer, damageTownCenter,
   damagedBuildingsForSnapshot, isTowerTile, livingTowersNear, structureHp, towerCooldownTicks, updateGates,
 } from "./combat.js";
 import { raidSiegeCap } from "./siege.js";
-import { applyHungerMark, buildingTargetCandidates, mobBodyRadius, rollMobSize } from "./mobs.js";
+import { buildingTargetCandidates, rollMobSize } from "./mobs.js";
 import { placementCost, resolveTownCenterPlacement } from "./construction.js";
-import { regimentKey } from "./tactics.js";
+
 import { friendlyTacticsState } from "./groupTactics/friendly.js";
 import { createRaidMob, raidSizeForDay, raidTargetExists, spawnRaid } from "./raids.js";
 import { damageHearth } from "./hearths.js";
@@ -108,7 +110,7 @@ import { forceVassal, placeTradingPost, spawnMobAt, spawnRaidGroupAt, spawnSoldi
 import { forcePostQuest, quests, questsForSnapshot, scanQuests } from "./quests.js";
 import { BARN_FIELD_SHARES_BY_LEVEL, BARN_FIELD_RADIUS_TILES, FIELDS_PER_FARMER, FOOD_OUTPUT_MULT, FOOD_TIME_MULT, PASTURE_YIELDS } from "@colony/shared/buildings";
 import { assignHomes, handleCallVillagers, heirSnapshot, peopleDawnForClan, rescuePrisoners, trainInfo, villageLevyInfo } from "./people.js";
-import { calendarDayNow, calendarNow, calendarSnapshot, rainingNow, setCalendar, setWeatherOverride, updateCalendar, winterNow, snowSlowNow, forageRegrowTicksBetween } from "./calendar.js";
+import { setCalendar, setWeatherOverride, updateCalendar, } from "./calendar.js";
 import { weatherForDay } from "@colony/shared/calendar";
 import { enterInterior, exitInterior, handleInteriorExit, hostileInteriorScope, interiorDebug, setForcedInteriorVariant, standAtCraftBlock } from "./interiors.js";
 import { mineDebug } from "./mines.js";

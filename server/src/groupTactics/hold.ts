@@ -2,10 +2,11 @@
 // updateMob attacks but never walks), else walk back to the post. The foe lookup uses the colonist grid (battle.ts
 // colonistsNear), so it costs a few neighbours per member per tick, not a scan of every colonist.
 import { TILE_SIZE } from "@colony/shared/protocol";
+import { isGuardOrMilitiaKind } from "../unitKinds.js";
 import { colonistsNear } from "../battle.js";
 import { players, state } from "../state.js";
 import { clearMobTarget, fleeStep } from "../tactics.js";
-import { isGuardOrMilitiaKind } from "../units.js";
+
 import type { Mob } from "../types.js";
 
 export function foeInReach(mob: Mob): { type: "colonist" | "player"; id: string } | null {

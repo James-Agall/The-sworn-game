@@ -20,13 +20,16 @@ import {
 } from "@colony/shared/agri";
 import { FOOD_ITEMS, type ItemId } from "@colony/shared/progression";
 import { BOTTLED_ALE_BONUS, BOTTLES_MIN } from "@colony/shared/industry";
+import { itemCount, takeItem } from "./items.js";
+import { calendarDayNow, seasonsOn } from "./today.js";
+import { isAbbeyClergy } from "./unitKinds.js";
 import type { Colonist } from "./types.js";
 import { type AgriState, type Clan, colonists, state } from "./state.js";
 import { clanById, clanIdAt, clanIdAtIndex, withClan } from "./clans.js";
-import { calendarDayNow, seasonsOn } from "./calendar.js";
-import { itemCount, takeItem } from "./progression.js";
+
+
 import { clanHasKitchen, storeroomProtectionOf } from "./structures.js";
-import { isAbbeyClergy } from "./colonists.js";
+
 import { broadcastEvent } from "./net.js";
 import { getBuildingLevel, inBounds, tileIndex } from "./tiles.js";
 import { tileIndicesOf } from "./chunks.js";

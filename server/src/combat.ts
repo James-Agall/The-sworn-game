@@ -1,5 +1,10 @@
+import { gameDay } from "./today.js";
+import { isWallTile, isDamageableBuilding } from "./buildingTiles.js";
+import { siteGateWelcomes, siteNumAsleep, siteNumNeutral, siteTowerRangeBonus } from "./siteLookup.js";
+import { isWardPriest, isGuardOrMilitiaKind, isDormantGuardian, isSiegeKind } from "./unitKinds.js";
+import { fortGateIndex, gatePassable } from "./gateRules.js";
 import { noteSoldierHit } from "./soldierLevels.js";
-import { gameDay } from "./diplomacy.js";
+
 import { recruitGone } from "./recruit/talk.js";
 import { noteVictory } from "./recruit/loyalty.js";
 import {fallenBloodBanner} from "./raids.js";
@@ -12,25 +17,23 @@ import { legacyMineAttackAim } from "./mines.js";
 import { queuePlayerAttack, defendPlayer, WOUNDED_TICKS, type CombatDamageSource } from "./playerCombat.js";
 import {advanceGroundApproach} from "./groundNavigation.js";
 import { healthTakenMult } from "./personStats.js";
-import { FORT_BUILDABLE, FORT_GATES, isFortification, isFortPart, isLargeGate, isWideBridge, fortPartner, fortAnchor, rampartTransition } from "@colony/shared/fortifications";
+import { FORT_GATES, isFortPart, isLargeGate, isWideBridge } from "@colony/shared/fortifications";
 import { PADDOCK_FENCE_HP, PADDOCK_GATE_HP } from "@colony/shared/animals";
 // combat.ts: Damage (mobs, players, colonists, buildings), engagement slots, attack effects, player attacks, walls & gates, towers.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
-import { addItem } from "./progression.js";
-import { noteHeroHunt } from "./herolife.js";
-import { hostileColonistInReach, wakeNeutral } from "./creative.js";
+import { wakeNeutral } from "./creative.js";
 import { noteWagonHit, onWagonDestroyed } from "./wagons.js";
 import {
-  TILE_SIZE, HungerMark, TileType, isGateTile, isSolidTile, PLAYER_HALF_SIZE, TICK_RATE, GATE_FLAG_OPEN, GATE_FLAG_LOCK_OPEN,
+  TILE_SIZE, HungerMark, TileType, isGateTile, PLAYER_HALF_SIZE, TICK_RATE, GATE_FLAG_OPEN, GATE_FLAG_LOCK_OPEN,
   GATE_FLAG_LOCK_CLOSED, GATE_FLAG_OVERRUN, GATE_FLAG_FOREIGN,
 } from "@colony/shared/protocol";
-import type { Colonist, Cost, GateState, Mob, Player, TileCoord, TownCenter, Wildlife } from "./types.js";
+import type { Colonist, Cost, GateState, Mob, Player, TileCoord, TownCenter } from "./types.js";
 import {
-  BIG_BUILD_TILES, BREACH_HP_PER_TILE, BREACH_TOWER_PENALTY_TILES, BREAKABLE_TILES, BUILDING_HP_BIG,
+  BIG_BUILD_TILES, BREACH_HP_PER_TILE, BREACH_TOWER_PENALTY_TILES, BUILDING_HP_BIG,
   BUILDING_HP_GATE, BUILDING_HP_LEVEL_MULT, CAMP_PROP_HP, BUILDING_HP_SMALL, BUILDING_HP_STONE_WALL, BUILDING_HP_WALL,
-  BUILDING_HP_WORKPLACE, BUILDING_HP_STONE_DOOR, BUILDING_HP_STONE_WINDOW, BUILDING_HP_WOOD_DOOR, BUILDING_HP_WOOD_WINDOW, BUILDING_NAMES, FORAGE_TILES, GATE_CLOSE_DELAY_TICKS, GATE_OPEN_RANGE_PX,
+  BUILDING_HP_WORKPLACE, BUILDING_HP_STONE_DOOR, BUILDING_HP_STONE_WINDOW, BUILDING_HP_WOOD_DOOR, BUILDING_HP_WOOD_WINDOW, BUILDING_NAMES, GATE_CLOSE_DELAY_TICKS, GATE_OPEN_RANGE_PX,
   GATE_OVERRUN_RANGE_TILES, GATE_TOWER_RANGE_TILES, GOBLIN_RIDER_DAMAGE_TAKEN, GORRATH_FURY_DAMAGE_TAKEN,
-  GORRATH_FURY_HP_FRACTION, GORRATH_FURY_TICKS, MOAT_FILL_HP, MOB_REPATH_TICKS, PLAYER_ATTACK_RANGE, RING_8, TOWER_COSTS,
+  GORRATH_FURY_HP_FRACTION, GORRATH_FURY_TICKS, MOAT_FILL_HP, MOB_REPATH_TICKS, RING_8, TOWER_COSTS,
   TOWER_STATS,
 } from "./constants.js";
 import {
@@ -39,28 +42,28 @@ import {
 } from "./state.js";
 import { setTile, tileIndicesOf, tileIndicesOfAny } from "./chunks.js";
 import {
-  anchorOfTile, footprintHitPoint, getBuildingLevel, inBounds, isHostileOwner, ownerAt, resourceKey, setOwner, siteNumber, tileIndex, tileOfPixel,
+  anchorOfTile, getBuildingLevel, inBounds, isHostileOwner, ownerAt, resourceKey, setOwner, siteNumber, tileIndex, tileOfPixel,
   tileToPixelCenter,
 } from "./tiles.js";
 import { advanceAlongPath, findPath, isWalkableTile } from "./pathfinding.js";
 import { releaseResourceReservation } from "./economy.js";
 import { onBossKilled } from "./worldgen.js";
-import { WILDLIFE_CONFIG, damageWildlife, isWalkablePixel } from "./wildlife.js";
+import { isWalkablePixel } from "./wildlife.js";
 import {
-  findTownCenterAt, isHouseTile, isWardPriest, queueRespawn, spawnPointNearTownCenter, townCenterMaxHp,
+  findTownCenterAt, isHouseTile, queueRespawn, spawnPointNearTownCenter, townCenterMaxHp,
 } from "./colonists.js";
-import { isGuardOrMilitiaKind, isSiegeKind } from "./units.js";
-import { noteSettlementAttacked, noteSiteHit, siteGateWelcomes, siteNumAsleep, siteNumCleared, siteNumNeutral, siteTowerRangeBonus } from "./sites.js";
-import { activateGuardianSite, goldForKill, isDormantGuardian, keyToTile } from "./mobs.js";
+
+import { noteSettlementAttacked, noteSiteHit, } from "./sites.js";
+import { activateGuardianSite, goldForKill, keyToTile } from "./mobs.js";
 import {
   currentBuildingLevel, demolishTile, destroyTownCenter, syncGuardBonusesAround, tryLevelUpInPlace,
 } from "./construction.js";
 import { notePlayerCasualty, noteRegimentCasualty } from "./tactics.js";
 import { engageRaidGroup, stepRaidMobToward } from "./raids.js";
-import { damageHearth, isCampStructure } from "./hearths.js";
+import { isCampStructure } from "./hearths.js";
 import {
   armourDamageTakenMult, dropEquipmentFor, equipEvent, heroEvent, heroKey, heroProfileFor, heroProfileOf,
-  heroRespawnFee, heroRewardsForKill, playerAttackCooldownTicks, playerDamage, playerMaxHp,
+  heroRespawnFee, heroRewardsForKill, playerMaxHp,
 } from "./heroes.js";
 import { absorbWithWard, isSummoned, spellDamageTakenMult } from "./spells.js";
 import { broadcastEvent, broadcastTileUpdate, recordFightHit } from "./net.js";
@@ -397,29 +400,6 @@ export function damageTownCenter(tc: TownCenter, amount: number) {
   if (tc.hp <= 0) destroyTownCenter(tc);
 }
 
-// Modular building phase 1: windows are wall pieces (solid, breached like walls, never a mob's target).
-export function isWallTile(t: TileType): boolean {
-  return t === TileType.Rampart || t === TileType.Wall || t === TileType.StoneWall || t === TileType.WoodWindow || t === TileType.StoneWindow;
-}
-export function isDamageableBuilding(t: TileType): boolean {
-  if (!state.damageableLut) {
-    state.damageableLut = new Uint8Array(256);
-    for (const b of BREAKABLE_TILES) {
-      if (b !== TileType.ConstructionSite && isSolidTile(b) && !FORAGE_TILES.includes(b)) state.damageableLut[b] = 1;
-    }
-    // Gates aren't solid tiles (their passability is gate state) but take damage like a wall.
-    state.damageableLut[TileType.Gate] = 1;
-    state.damageableLut[TileType.Drawbridge] = 1;
-    for(const t of [...FORT_BUILDABLE,...FORT_GATES])state.damageableLut[t]=1;
-    // Modular building phase 1: room doors are gates.
-    state.damageableLut[TileType.WoodDoor] = 1;
-    state.damageableLut[TileType.StoneDoor] = 1;
-    // Animal paddocks: a fence gate (fences are solid BREAKABLE_TILES already).
-    state.damageableLut[TileType.FenceGate] = 1;
-  }
-  return state.damageableLut[t] === 1;
-}
-
 export function buildingBaseHp(t: TileType): number {
   if(t===TileType.Rampart)return 1800;
   if(isLargeGate(t))return 1400;
@@ -561,7 +541,6 @@ export function withHostileMover<T>(fn: () => T): T {
   }
 }
 
-function fortGateIndex(index:number){const x=index%state.WORLD_TILES_X,y=Math.floor(index/state.WORLD_TILES_X),p=fortPartner(state.tiles[index]);return isFortPart(state.tiles[index])&&p?tileIndex(x+p.dx,y+p.dy):index;}
 export function gateAt(index: number): GateState {
   const anchor=fortGateIndex(index);if(anchor!==index){const g=gateAt(anchor);gates.set(index,g);return g;}
   let g = gates.get(index);
@@ -570,19 +549,6 @@ export function gateAt(index: number): GateState {
     gates.set(index, g);
   }
   return g;
-}
-
-// A gate tile with no record yet (just placed by a test, or a fresh load) counts as closed, auto.
-// Forts phase A: an NPC-owned gate is passable only for its own site's mobs (moverOwner), and for the
-// colony only while overrun; other mobs and wildlife never pass it.
-export function gatePassable(index: number, hostile: boolean): boolean {
-  index=fortGateIndex(index);
-  const g = gates.get(index);
-  const own = ownerAt(index);
-  // Forts phase C: a neutral human settlement's gate lets the colony through by day.
-  if (own !== 0) return hostile ? state.moverOwner === own : (!!g && g.overrun) || siteNumCleared(own) || siteGateWelcomes(own);
-  if (hostile) return !!g && (g.open || g.overrun);
-  return !g || g.open || g.lock !== "closed";
 }
 
 // A wall or a gate mobs can't walk through right now (the breach search's obstacles; phase H: moats too).

@@ -1,12 +1,13 @@
 import {TileType,TILE_SIZE,TICK_RATE} from '@colony/shared/protocol';
 import {WATCH_CAPACITY,WATCH_XP_LEVELS,watchLevel,type WatchInfo} from '@colony/shared/watch';
+import { isSoldierKind } from "./unitKinds.js";
 import {state,colonists,commandedTargets} from './state.js';
 import type {Player,Colonist} from './types.js';
 import {clanIdAt} from './clans.js';
 import {inBounds,ownerAt,tileIndex,tileOfPixel} from './tiles.js';
 import {watchZones,watchZoneById} from './zones.js';
 import {advanceAlongPath,canStepTile,findPath} from './pathfinding.js';
-import {isSoldierKind} from './units.js';
+
 import {leaveOrderGroup} from './orders.js';
 const runtime=new WeakMap<Colonist,{route:number[];index:number;joined:boolean;wait:number;retry:number;lastXp:number}>();
 export function stopWatch(c:Colonist){delete c.watch;runtime.delete(c);}

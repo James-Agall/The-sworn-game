@@ -10,6 +10,10 @@
 //    warm clothes works slower, moves slower and is slowly hurt.
 //  - The Colony panel's `winter` snapshot: heat in store, burn per day, days left, cold homes, clothes needed, and the
 //    autumn "Winter needs" warning (also an event at each autumn dawn).
+import { itemCount, takeBestItem, takeItem } from "./items.js";
+import { calendarDayNow, calendarNow, seasonsOn, snowSlowNow, winterNow } from "./today.js";
+import { isAbbeyClergy } from "./unitKinds.js";
+import { exposed } from "./groundSpeed.js";
 import { heroMealWarm } from "./cooking.js";
 import { TICK_RATE, TILE_SIZE, TileType } from "@colony/shared/protocol";
 import { DAYS_PER_SEASON, WINTER, calendarOf } from "@colony/shared/calendar";
@@ -24,19 +28,17 @@ import { stationRecipes } from "@colony/shared/progression";
 import type { Colonist, Player } from "./types.js";
 import { clans, colonists, players, state } from "./state.js";
 import { clanById, withClan } from "./clans.js";
-import { calendarDayNow, calendarNow, seasonsOn, snowSlowNow, winterNow } from "./calendar.js";
-import { itemCount, takeBestItem, takeItem } from "./progression.js";
+
+
 import { roomAt } from "./structures.js";
 import { inHomeArea } from "./zones.js";
-import { isAbbeyClergy, isAtShelter } from "./colonists.js";
+import { isAtShelter } from "./colonists.js";
 import { heroProfileOf, playerMaxHp } from "./heroes.js";
 import { lifeOf } from "./herolife.js";
 import { broadcastEvent } from "./net.js";
 import { inBounds, tileIndex } from "./tiles.js";
 
 // ---- transient state (recomputed once a second; never saved) ----
-// Colonist ids / player ids out in the cold without warm clothes right now.
-const exposed = new Set<string>();
 const exposedPlayers = new Set<string>();
 // Per clan: the heat points (tile + radius) of today's heated homes.
 const heatPoints = new Map<number, { x: number; y: number; r: number }[]>();
@@ -86,10 +88,6 @@ export function coldWorkMult(c: Colonist): number {
   let m = exposed.has(c.id) ? COLD_WORK_MULT : 1;
   if (inColdHome(c)) m *= COLD_HOME_WORK_MULT;
   return m;
-}
-// Move-speed factor of a colonist (pathfinding.ts advanceAlongPath).
-export function coldSpeedMult(id: string): number {
-  return exposed.has(id) ? COLD_SPEED_MULT : 1;
 }
 // The hero's work / move factors and whether it is out in the cold (herolife.ts).
 export function heroCold(p: Player): boolean {

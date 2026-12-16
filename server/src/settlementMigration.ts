@@ -3,9 +3,10 @@ import {readFileSync,existsSync} from 'node:fs';
 import {TileType} from '@colony/shared/protocol';
 import {buildingCells} from '@colony/shared/buildingTemplates';
 import {settlementLayout,transformSettlement,spriteBuildingCells,type SettlementTemplate} from '@colony/shared/settlementTemplates';
+import { setSiteTile } from "./siteTiles.js";
 import {buildingTemplateById} from './buildingTemplates.js';
 import {sites,state,tileOwner,mobs} from './state.js';
-import {setSiteTile} from './sites.js';
+
 import {tileIndex,setOwner} from './tiles.js';
 export function migrateNeutralSpriteHomes(){
  let count=0;

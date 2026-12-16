@@ -10,11 +10,12 @@ import { PROGRESSION, TRADE_TOOLS, type ItemId } from "@colony/shared/progressio
 import { STATION_SKILL } from "@colony/shared/herolife";
 import { INTERIOR_TEMPLATE_BY_TILE, INTERIOR_USE_RANGE_TILES, buildInteriorMap, interiorSolidGrid, type InteriorMap } from "@colony/shared/interiors";
 import { WORKPLACES, buildWorkplaceMap, craftBlockOf } from "@colony/shared/workplaces";
+import { addItem, itemCount } from "./src/items.js";
 import { buildingLevel, clans, colonists, players, sites, state, tileClan } from "./src/state.js";
 import { markTileRegistryStale, setTile } from "./src/chunks.js";
 import { clanById, withClan } from "./src/clans.js";
 import { resourceKey } from "./src/tiles.js";
-import { addItem, handleCraftItem, itemCount } from "./src/progression.js";
+import { handleCraftItem, } from "./src/progression.js";
 import { CRAFT_RECIPES } from "./src/constants.js";
 import { WORK_PROPS, enterInterior, exitInterior, interiorDebug, setForcedInteriorVariant, withCraftBlock } from "./src/interiors.js";
 import { handlePersonalCraft, heroLifeDebug, playerStationRecipes, setHeroResting, setHeroSkills } from "./src/herolife.js";

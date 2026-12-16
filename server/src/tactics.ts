@@ -1,8 +1,12 @@
 // tactics.ts: Monster tactics (regiments, flanking, cover, morale, routs) and player regiment morale.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
+import { isWallTile } from "./buildingTiles.js";
+import { isRearMob, mobRole } from "./mobRoles.js";
+import { regimentKey, isMoraleAnchor, tacticsEvent } from "./regimentState.js";
+import { isGuardOrMilitiaKind, isDormantGuardian, isSiegeKind } from "./unitKinds.js";
 import { barracksMoraleMult } from "./structures.js";
 import { heroStatValues, regimentNerveMult } from "./personStats.js";
-import { HungerMark, TICK_RATE, TILE_SIZE, TileType, isGateTile } from "@colony/shared/protocol";
+import { TICK_RATE, TILE_SIZE, TileType, isGateTile } from "@colony/shared/protocol";
 import type {
   Colonist, EnemyUnit, Mob, MobTargetType, OrderGroup, PlayerMoraleState, RegimentState, TileCoord,
 } from "./types.js";
@@ -27,7 +31,7 @@ import {
 } from "./constants.js";
 import {
   battleRegiments, clans, colonists, mobs, mobsWithoutRoute, moraleRegimentOfUnit, orderGroupOfUnit, orderGroups, playerMorale, players,
-  raidGroups, regiments, routedUnits, state, tacticsEvents, walledSites,
+  raidGroups, regiments, routedUnits, state, walledSites,
 } from "./state.js";
 import { inBounds, resourceKey, tileIndex, tileOfPixel, tileToPixelCenter } from "./tiles.js";
 import { advanceAlongPath, findPath, isWalkableTile } from "./pathfinding.js";
@@ -35,34 +39,31 @@ import { tileDistance } from "./worldgen.js";
 import { nearestTownCenter } from "./colonists.js";
 import { forEachClan, moraleKey } from "./clans.js";
 import {
-  armyRegimentsNow, colonistRole, dropGuardTarget, isGuardOrMilitiaKind, isRearColonist, isRearMob, isSiegeKind,
-  mobRole, nearestMeleeSoldier, unitStats,
+  armyRegimentsNow, colonistRole, dropGuardTarget, isRearColonist, 
+  nearestMeleeSoldier, unitStats,
 } from "./units.js";
 import {
-  isWallTile, livingTowersNear, releaseSlot, structureHp, towerCooldownTicks, towerStatsForLevel,
+  livingTowersNear, releaseSlot, structureHp, towerCooldownTicks, towerStatsForLevel,
 } from "./combat.js";
-import { isDormantGuardian } from "./mobs.js";
+
 import { raidGroupMembers, releaseRaidMob, sideRaids, stepRaidMobToward } from "./raids.js";
 import { playerDamage } from "./heroes.js";
 import { centroidOf, formGroupAt, leaveOrderGroup, rallyUnit, startArmyOrder } from "./orders.js";
 import { broadcastEvent } from "./net.js";
-import { endPlan, planGroupTactic, stepGroupTactic } from "./groupTactics/index.js";
+import type * as GroupTactics from "./groupTactics/index.js";
 import { centroid, lineFrame, routeOpen, walkableAt } from "./groupTactics/routes.js";
 import { clearFriendlyTactics, planFriendlyGroup, pruneFriendlyGroups } from "./groupTactics/friendly.js";
 import { resetTells } from "./groupTactics/modelPick.js";
 
-export function regimentKey(m: Mob): string | null {
-  return m.groupId ?? m.regimentId ?? m.siteId ?? null;
+// The tactics library (groupTactics/) is built on this file, so it says it is here instead of being imported.
+type Library = Pick<typeof GroupTactics, "endPlan" | "planGroupTactic" | "stepGroupTactic">;
+let library: Library | null = null;
+export function setGroupTactics(l: Library) {
+  library = l;
 }
-
-export function tacticsEvent(regiment: string, type: string, detail?: string) {
-  tacticsEvents.push({ tick: state.cycleTick, type, regiment, detail });
-  if (tacticsEvents.length > 200) tacticsEvents.shift();
-}
-
-// Bosses and Hunger-marked leaders: morale resistance for their regiment, and they never rout.
-export function isMoraleAnchor(m: Mob): boolean {
-  return !!m.boss || m.mark !== HungerMark.None;
+function groupTactics(): Library {
+  if (!library) throw new Error("tactics: groupTactics/index.ts is not loaded");
+  return library;
 }
 
 export function noteRegimentCasualty(m: Mob) {
@@ -217,16 +218,6 @@ export function despawnMob(m: Mob) {
   mobs.delete(m.id);
   releaseSlot(m.id);
   mobsWithoutRoute.delete(m.id);
-}
-
-// Battle tactics: a mob walking away in a withdrawal (not its rear guard while that fights) - treated as leaving:
-// not chased, not paired, not "still fighting" at a Blood Night dawn. raidOnly: only a raid's (it leaves the map).
-// A rally is not leaving: the group is back in the fight within RALLY_MAX_TICKS, so it is fought as before.
-export function isWithdrawingMob(m: Mob, raidOnly = false): boolean {
-  const key = regimentKey(m);
-  const reg = key ? regiments.get(key) : undefined;
-  const plan = reg?.plan;
-  return !!plan && (plan.id === "withdraw" || (plan.id === "night_raid" && plan.mode === "leave")) && plan.ids.has(m.id) && !plan.rearGuard?.has(m.id) && (!raidOnly || reg!.raid);
 }
 
 export function clearMobTarget(m: Mob) {
@@ -514,13 +505,13 @@ export function evaluateRegiment(reg: RegimentState, members: Mob[]) {
 
   // Battle tactics (groupTactics/): a routed / sheltering group runs none. Pitched (and no plan: a small group) is
   // today's fight, which flanks whenever it can; the "flank" tactic is that, picked on purpose.
-  if (reg.routed || reg.sheltering) endPlan(reg, members);
+  if (reg.routed || reg.sheltering) groupTactics().endPlan(reg, members);
   else {
     // The route / choke checks are the mobs': the colony's gates are shut to them (hostileMover).
     const prevMover = state.hostileMover;
     state.hostileMover = true;
     try {
-      planGroupTactic(reg, members, { cx, cy, ex, ey, units: enemy.units }, contact);
+      groupTactics().planGroupTactic(reg, members, { cx, cy, ex, ey, units: enemy.units }, contact);
       if (contact && (!reg.plan || reg.plan.id === "pitched" || reg.plan.id === "flank")) tryFlank(reg, members, enemy.units, cx, cy);
     } finally {
       state.hostileMover = prevMover;
@@ -975,7 +966,7 @@ export function mobTactic(mob: Mob, dt: number): "handled" | "hold" | null {
     return "handled";
   }
   if (reg?.plan) {
-    const step = stepGroupTactic(reg, mob, dt);
+    const step = groupTactics().stepGroupTactic(reg, mob, dt);
     if (step) return step;
   }
   if (reg?.sheltering) {

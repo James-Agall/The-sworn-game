@@ -1,6 +1,9 @@
 // wildlife.ts: Hunting & foraging: Hunter's / Forager's Hut workers, wild game, wild forage.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
-import { addItem } from "./progression.js";
+import { winterNow } from "./today.js";
+import { addItem } from "./items.js";
+import { biomeSpeedMultiplier } from "./groundSpeed.js";
+
 import { type WildlifeKind, WILDLIFE_KINDS, TileType, Biome, TILE_SIZE } from "@colony/shared/protocol";
 import type { Colonist, TileCoord, Wildlife, WildlifeConfig } from "./types.js";
 import {
@@ -17,17 +20,15 @@ import {
 } from "./state.js";
 import { ChunkState, chunkStateAtPixel, setTile } from "./chunks.js";
 import { forageFrozen, parkRespawnedWildlife, parkedWildlifeCount } from "./abstract.js";
-import {
-  biomeAt, biomeSpeedMultiplier, clamp, getBuildingLevel, inBounds, levelBonus, resourceKey, tileIndex, tileOfPixel,
-  tileToPixelCenter,
-} from "./tiles.js";
+import { biomeAt, clamp, getBuildingLevel, inBounds, levelBonus, resourceKey, tileIndex, tileOfPixel,
+  tileToPixelCenter, TOWN_CENTER_TILE } from "./tiles.js";
 import { bodyFitsPixel, canStepPixel, advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
 import { industrialSynergyMultiplier, releaseResourceReservation } from "./economy.js";
 import { isInReservedGrounds, randInt } from "./worldgen.js";
-import { TOWN_CENTER_TILE, productionSpeedMultiplier } from "./colonists.js";
+import { productionSpeedMultiplier } from "./colonists.js";
 import { damageColonist } from "./combat.js";
 import { broadcastTileUpdate } from "./net.js";
-import { winterNow } from "./calendar.js";
+
 import { WINTER_FORAGE_REGROW_MULT } from "@colony/shared/calendar";
 import { FORAGER_HERBS_PER_TRIP } from "@colony/shared/rooms";
 

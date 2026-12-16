@@ -33,7 +33,7 @@ const {newPerson,spawnColonistForPost}=await import('./src/colonists.js');
 const {chronicleEntries,restoreChronicle}=await import('./src/chronicle.js');
 const {isNightNow}=await import('./src/tiles.js');
 const {isDuskNow}=await import('./src/structures.js');
-const {gameDay}=await import('./src/diplomacy.js');
+const { gameDay } = await import("./src/today.js");
 const {startTalk,handleDialogueChoice,heroLifeDebug,closeTalk,lifeOf}=await import('./src/herolife.js');
 const {useFurniture}=await import('./src/furniture.js');
 const V=await import('./src/village.js'),R=await import('./src/romance.js');

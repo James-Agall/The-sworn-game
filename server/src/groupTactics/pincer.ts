@@ -4,9 +4,11 @@
 // both wings have struck (or PINCER_CENTRE_HOLD_TICKS passed) the centre closes in. Legal only with both sides open
 // (walkable arc points and a bounded route for each wing).
 import { TICK_RATE, TILE_SIZE } from "@colony/shared/protocol";
+import { isRearMob, mobRole } from "../mobRoles.js";
+import { isMoraleAnchor, tacticsEvent } from "../regimentState.js";
 import { mobs, state } from "../state.js";
-import { isMoraleAnchor, sendFlankers, tacticsEvent } from "../tactics.js";
-import { isRearMob, mobRole } from "../units.js";
+import { sendFlankers, } from "../tactics.js";
+
 import type { EnemyUnit, Mob } from "../types.js";
 import { holdPost } from "./hold.js";
 import { centroid, lineFrame, routeOpen, walkableAt } from "./routes.js";

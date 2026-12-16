@@ -1,3 +1,5 @@
+
+import { isAbbeyClergy } from "./unitKinds.js";
 import {isInOvergrownLandmark} from './overgrownLandmarks.js';
 import { restoreRegionPlan, generateRegionWorld } from "./regionWorld.js";
 import {expandKeepFootprints} from './keepFootprints.js';
@@ -20,11 +22,11 @@ import {
 } from "./constants.js";
 import { colonists, hearths, mobs, players, scaledCount, scaledCountSub, state, wildlife } from "./state.js";
 import { markTileRegistryStale, setTile } from "./chunks.js";
-import { clearOwners, inBounds, ownerAt, tileIndex, tileToPixelCenter } from "./tiles.js";
+import { clearOwners, inBounds, ownerAt, tileIndex, tileToPixelCenter, TOWN_CENTER_TILE } from "./tiles.js";
 import { START_ORE_MIN, START_ORE_MIN_DIST_TILES, START_ORE_RADIUS_TILES } from "@colony/shared/mines";
 import { WILDLIFE_CONFIG, generateForage, spawnInitialWildlife } from "./wildlife.js";
 import {
-  TOWN_CENTER_TILE, isAbbeyClergy, spawnColonistForPost, spawnStartingPeople, townCenterMaxHp,
+  spawnColonistForPost, spawnStartingPeople, townCenterMaxHp,
 } from "./colonists.js";
 import { applyMobSize } from "./mobs.js";
 import {
@@ -37,7 +39,7 @@ import { generateSettlements } from "./settlementTemplates.js";
 import { registerHearth } from "./hearths.js";
 import { evaluateGoals, resetGoals } from "./goals.js";
 import { grantTieredEquipment } from "./heroes.js";
-import { broadcastEvent, broadcastToSockets, resetExplored } from "./net.js";
+import { broadcastEvent, resetExplored, broadcastToSockets } from "./net.js";
 import { WORLDGEN_VERSION, withWorldSeed, yieldWorldgen } from "./worldbase.js";
 import { LOAD_STAGES, type LoadStageId } from "@colony/shared/streaming";
 import { campGroundClearable, campPool, pickCampTemplate, pickCampTransform, stampCamp } from "./camps.js";

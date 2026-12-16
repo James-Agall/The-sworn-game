@@ -1,3 +1,5 @@
+import { addItem, itemCount, takeItem } from "./items.js";
+import { calendarNow, calendarDayNow, cropGrowthMult, rainingNow } from "./today.js";
 import { sendEvent,handleSetTile,someoneStandsOn } from "./construction.js";
 // zones.ts: Modular building phase 3 (2026-11-09, shared/src/zones.ts): painted zones per clan, growing-zone crops,
 // loose goods (piles) and the zone jobs (till / sow / tend / harvest / haul) free villagers and idle Barn farmers do.
@@ -10,7 +12,7 @@ import { sendEvent,handleSetTile,someoneStandsOn } from "./construction.js";
 // (ZONE_PRIORITY_WORK_RATE), and every Barn farmer with no old field to tend works zones (ZONE_FARMER_WORK_RATE).
 import { DAYS_PER_YEAR } from "@colony/shared/calendar";
 import { ORCHARD_YIELD_BY_AGE } from "@colony/shared/agri";
-import { calendarNow, calendarDayNow } from "./calendar.js";
+
 import { getBuildingLevel } from "./tiles.js";
 const orchardTrees = new Map<number,{planted:number,last:number,frostLoss?:boolean}>();
 const ORCHARD_RANGE_PER_LEVEL = 6, ORCHARD_BATCH = 4;
@@ -25,7 +27,7 @@ import {
   ZONE_EDIT_RANGE_TILES, ZONE_KIND_LABEL, ZONE_KINDS, rleDecode, rleEncode, type CropId, type StockCategory, type ZoneKind,
   type ZonesSnapshot,
 } from "@colony/shared/zones";
-import type { Colonist, Player, ResourceKey, TileCoord } from "./types.js";
+import type { Colonist, Player, TileCoord } from "./types.js";
 import { players, constructionSites, clans, colonists, sites, state } from "./state.js";
 import {
   COLONIST_SPEED, ZONE_CROP_GROW_TICKS, ZONE_CROP_YIELD, ZONE_HARVEST_TICKS, ZONE_HAUL_CARRY, ZONE_HAUL_TICKS, ZONE_JOB_RANGE_TILES,
@@ -36,10 +38,10 @@ import { inBounds, ownerAt, tileIndex, tileOfPixel } from "./tiles.js";
 import { advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
 import { clanById, clanIdAt, isForeignClanTile, townCentersOfClan, withClan } from "./clans.js";
 import { FERTILISER_GROWTH_BONUS, HAY_PER_WHEAT_HARVEST } from "@colony/shared/animals";
-import { addItem, gatesOpen, itemCount, takeItem } from "./progression.js";
+import { gatesOpen, } from "./progression.js";
 import { tileIndicesOf } from "./chunks.js";
 import { roomAtIndex } from "./structures.js";
-import { cropGrowthMult, rainingNow } from "./calendar.js";
+
 import { ensurePaddocks, paddockGrassForSave, paddockSnapshot, restorePaddocks } from "./paddocks.js";
 import { plowGrowthMult, plowYieldMult } from "./agri.js";
 

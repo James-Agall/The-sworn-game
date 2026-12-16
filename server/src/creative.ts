@@ -3,6 +3,8 @@
 // canAfford / spend in construction.ts), instant build (state.instantBuild), no population / garrison caps
 // (colonists.ts settlementStatsAll), and the creative panel's commands (creativeSpawn / creativeSet, refused in
 // normal games). Also home of the spawn / stamp helpers the COLONY_TEST_HOOKS handlers share (testhooks.ts).
+import { calendarSnapshot } from "./today.js";
+import { isGuardOrMilitiaKind } from "./unitKinds.js";
 import { fillHeroPack, setHeroSkills } from "./herolife.js";
 import { randomUUID } from "node:crypto";
 import {
@@ -25,7 +27,7 @@ import { findAdjacentWalkable, isWalkableTile } from "./pathfinding.js";
 import { releaseResourceReservation } from "./economy.js";
 import { nearestTownCenter, newPerson, settlementKeyNear, spawnColonistForPost, spawnVillager, townCenterMaxHp } from "./colonists.js";
 import { creativeFamily } from "./family.js";
-import { isGuardOrMilitiaKind, pickGuardTarget, unitStats } from "./units.js";
+import { pickGuardTarget, unitStats } from "./units.js";
 import { approachGoal, damageColonist, damageMob, releaseSlot } from "./combat.js";
 import { applyHungerMark } from "./mobs.js";
 import { makeBoss, spawnGuardian } from "./worldgen.js";
@@ -40,11 +42,10 @@ import { broadcastTileUpdate } from "./net.js";
 import { pickHeroName, playerMaxHp, spawnHeroColonist, weaponDamageMult } from "./heroes.js";
 import { clanById, withClan } from "./clans.js";
 import { campTemplateById, campTemplates, deleteUserCamp, saveUserCamp, stampCampLive, userCampDir } from "./camps.js";
-import { buildingTemplateById, buildingTemplates, deleteUserBuilding, saveUserBuilding, stampBuildingLive, userBuildingDir } from "./buildingTemplates.js";
-import type { BuildingTemplate } from "@colony/shared/buildingTemplates";
+import { buildingTemplates, deleteUserBuilding, saveUserBuilding, userBuildingDir } from "./buildingTemplates.js";
 import type { SettlementTemplate } from "@colony/shared/settlementTemplates";
 import { deleteUserSettlement, saveUserSettlement, settlementTemplateById, settlementTemplates, stampSettlementLive, userSettlementDir } from "./settlementTemplates.js";
-import { calendarSnapshot, setCalendar, setWeatherOverride } from "./calendar.js";
+import { setCalendar, setWeatherOverride } from "./calendar.js";
 import { WEATHER_LABEL, calendarLabel } from "@colony/shared/calendar";
 
 export const CREATIVE_STOCK = 999999;

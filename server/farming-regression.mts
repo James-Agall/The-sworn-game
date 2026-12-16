@@ -18,6 +18,7 @@ import { clans, colonists, mobs, players, sites, state, tileClan } from "./src/s
 import { markTileRegistryStale, setTile } from "./src/chunks.js";
 import { createZone, addZoneTiles, restoreZones, heroFarmApply, heroFarmCheck, heroFertilise, debugSetCropAt } from "./src/zones.js";
 import * as P from "./src/progression.js";
+import * as IT from "./src/items.js";
 import { lifeOf } from "./src/herolife.js";
 import { debugRollLoot } from "./src/adventureLoot.js";
 import * as CK from "./src/cooking.js";
@@ -66,7 +67,7 @@ function grow(x: number, y: number, crop: Parameters<typeof heroFarmApply>[3], f
 }
 // heroFertilise needs manure in the stores: give one each time.
 function setFert(i: number) {
-  P.addItem("manure", 1);
+  IT.addItem("manure", 1);
   assert.equal(heroFertilise(i, 0), "");
 }
 
@@ -75,11 +76,11 @@ freshWorld();
 // ---- A: garden quality ----
 {
   const a = grow(20, 20, "saffron", 0, false);
-  ok(a.grade === 1 && P.itemCount("saffron") === ZONE_CROP_YIELD.saffron && (state.progress.items.saffron ?? [])[0] === 2, "A1 bare garden saffron: Poor, 2 into the stores");
+  ok(a.grade === 1 && IT.itemCount("saffron") === ZONE_CROP_YIELD.saffron && (state.progress.items.saffron ?? [])[0] === 2, "A1 bare garden saffron: Poor, 2 into the stores");
   const b = grow(21, 20, "goldenBeet", 0, true);
   ok(b.grade === 2 && (state.progress.items.goldenBeet ?? [])[1] === 2 && !b.seed, "A2 manured garden beet: Good, no seed back");
   const c = grow(22, 20, "honeyMelon", 3, true);
-  ok(c.grade === 3 && (state.progress.items.honeyMelon ?? [])[2] === 2 && c.seed && P.itemCount("honeyMelonSeeds") === 1, "A3 manured + farming 3: Fine melon and a seed back");
+  ok(c.grade === 3 && (state.progress.items.honeyMelon ?? [])[2] === 2 && c.seed && IT.itemCount("honeyMelonSeeds") === 1, "A3 manured + farming 3: Fine melon and a seed back");
   const w = grow(23, 20, "wheat", 3, true);
   const plain = grow(24, 20, "wheat", 0, false);
   ok(w.grade === 3 && Math.abs(w.n / plain.n - 1.5) < 1e-9, "A4 Fine garden wheat yields 1.5x a Poor plot");
@@ -88,7 +89,7 @@ freshWorld();
   const zi = idx(30, 30);
   heroFarmApply("till", zi, 0, "wheat");
   heroFarmApply("sow", zi, 0, "wheat");
-  P.addItem("manure", 1); heroFertilise(zi, 0);
+  IT.addItem("manure", 1); heroFertilise(zi, 0);
   debugSetCropAt(zi, { stage: CropStage.Ripe });
   const z = heroFarmApply("harvest", zi, 0, "wheat", 5)!;
   ok(z.grade === 1, "A5 a colony field tile stays Poor");
@@ -122,20 +123,20 @@ freshWorld();
   const atHearth = { ...hero.interior! };
   ok(CK.cookingStationNear(hero) !== "", "C1 inside the hall, beside its hearth");
   ok(/milk/i.test(CK.handleCook(hero, "cook", "saffronBroth")), "C2 no milk: refused with the reason");
-  P.addItem("milk", 2);
-  const before = { s1: state.progress.items.saffron![0], milk: P.itemCount("milk") };
+  IT.addItem("milk", 2);
+  const before = { s1: state.progress.items.saffron![0], milk: IT.itemCount("milk") };
   exitInterior(hero);
-  ok(/hearth/.test(CK.handleCook(hero, "cook", "saffronBroth")) && P.itemCount("milk") === 2, "C3 away from a hearth: refused, nothing taken");
+  ok(/hearth/.test(CK.handleCook(hero, "cook", "saffronBroth")) && IT.itemCount("milk") === 2, "C3 away from a hearth: refused, nothing taken");
   assert.equal(enterInterior(hero, TCX, TCY), "");
   Object.assign(hero.interior!, { x: atHearth.x, y: atHearth.y });
-  P.addItem("saffron", 1, 3);
+  IT.addItem("saffron", 1, 3);
   CK.handleCook(hero, "cook", "saffronBroth");
-  ok((state.progress.items.saffronBroth ?? [])[2] === 1 && P.itemCount("milk") === before.milk - 1 && state.progress.items.saffron![2] === 0 && state.progress.items.saffron![0] === before.s1,
+  ok((state.progress.items.saffronBroth ?? [])[2] === 1 && IT.itemCount("milk") === before.milk - 1 && state.progress.items.saffron![2] === 0 && state.progress.items.saffron![0] === before.s1,
     "C4 cooked a Fine broth from the Fine saffron (best first), one milk used");
   state.stock.meat = 5;
   CK.handleCook(hero, "cook", "beetStew");
   ok((state.progress.items.beetStew ?? [])[1] === 1 && state.stock.meat === 3, "C5 Good beet stew, 2 meat used");
-  P.addItem("egg", 1); P.addItem("flour", 1);
+  IT.addItem("egg", 1); IT.addItem("flour", 1);
   CK.handleCook(hero, "cook", "melonTart");
   ok((state.progress.items.melonTart ?? [])[2] === 1, "C6 Fine melon tart");
   const k = CK.kitchenSnapshot(hero);

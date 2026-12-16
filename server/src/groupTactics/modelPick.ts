@@ -8,11 +8,12 @@
 //   Tells: a raid's group led by a captain (any raid on easy) that picks a manoeuvre: a short toast to the players
 //     ("The raiders split: some circle round the side!"), at most one per TELL_GAP_TICKS.
 import { TICK_RATE } from "@colony/shared/protocol";
+import { isMoraleAnchor, tacticsEvent } from "../regimentState.js";
 import { state } from "../state.js";
 import { llm, type LlmClient } from "../llm/client.js";
 import { chooseOption, type StrategyOption } from "../llm/strategy.js";
 import { broadcastEvent } from "../net.js";
-import { isMoraleAnchor, tacticsEvent } from "../tactics.js";
+
 import type { GroupPlan, GroupTacticId, Mob, RegimentState } from "../types.js";
 import type { GroupTactic, TacticView } from "./types.js";
 

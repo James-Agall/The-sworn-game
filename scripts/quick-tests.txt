@@ -36,6 +36,7 @@ server/group-tactics-step4-test.mts
 server/group-tactics-step6-test.mts
 server/heir-epitaph-test.mjs
 server/house-furniture-test.mts
+server/import-loops-test.mjs
 server/inn-test.mjs
 server/interior-interactions-wire-test.mjs
 server/interior-refresh-test.mjs

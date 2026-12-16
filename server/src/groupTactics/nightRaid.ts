@@ -4,8 +4,9 @@
 //   wait: by day, dusk within NIGHT_RAID_DUSK_SECONDS and not winning: it pulls back NIGHT_RAID_BACK_TILES and holds
 //     there (fighting what comes into reach) until dark, then picks again (raiders are bolder at night). Once.
 // Not built: picking a weak point to strike (raid targeting stays raids.ts's).
+import { isMoraleAnchor } from "../regimentState.js";
 import { MORALE_WINNING_RATIO } from "../constants.js";
-import { clearMobTarget, isMoraleAnchor } from "../tactics.js";
+import { clearMobTarget, } from "../tactics.js";
 import { isNightNow } from "../tiles.js";
 import { holdPost } from "./hold.js";
 import { pointBehind, spreadPosts } from "./routes.js";

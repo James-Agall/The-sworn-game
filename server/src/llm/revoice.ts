@@ -1,10 +1,11 @@
 // The model's one job in a villager conversation: say the line code wrote, in this person's voice (QUEUE-ALL C4/C5).
 // Anything that adds to the facts is rejected and the written line is used instead.
+import { words } from "./words.js";
 import type { Colonist } from "../types.js";
 import { llm, type LlmClient } from "./client.js";
 import { exactObject } from "./guard.js";
 import { guardSpeech } from "./converse.js";
-import { words } from "./knowledge.js";
+
 import { personaOf } from "./persona.js";
 
 // A small model told only "say this in your voice" hands the line back unchanged or pastes the manner into it

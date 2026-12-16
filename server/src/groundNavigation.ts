@@ -1,6 +1,7 @@
+import { coldSpeedMult, biomeSpeedMultiplier, roadSpeedMultiplier } from "./groundSpeed.js";
 import {colonists} from './state.js';
-import {coldSpeedMult} from './winter.js';
-import {biomeSpeedMultiplier,roadSpeedMultiplier} from './tiles.js';
+
+
 import {compactObstacle} from '@colony/shared/sceneryCollision';
 import {TILE_SIZE} from '@colony/shared/protocol';
 import {COLONIST_BODY_RADIUS} from './constants.js';

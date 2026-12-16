@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { takeItem, addItem, itemCount } from "./src/items.js";
 import {players,colonists,state} from "./src/state.js";
 import {TileType as T} from "@colony/shared/protocol";
-import {takeItem,addItem,itemCount,updateStationWork,setStationOrder,stationOrdersAt,tradeOrders,progressForSave,restoreProgress} from "./src/progression.js";
+import {updateStationWork,setStationOrder,stationOrdersAt,tradeOrders,progressForSave,restoreProgress} from "./src/progression.js";
 import type {Player} from "./src/types.js";
 const w=32;Object.assign(state,{WORLD_TILES_X:w,WORLD_TILES_Y:w,tiles:new Uint16Array(w*w),townCenters:[{x:3,y:3,level:1}]});
 const key=4*w+4;state.tiles[key]=T.CarpentersShop;

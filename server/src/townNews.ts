@@ -5,6 +5,7 @@
 import { TILE_SIZE } from "@colony/shared/protocol";
 import { FOOD_LOW_DAYS } from "@colony/shared/food";
 import { VILLAGE } from "@colony/shared/village";
+import { winterNow } from "./today.js";
 import { GAME_DAY_TICKS } from "./constants.js";
 import { clanById, townCentersOfClan, withClan } from "./clans.js";
 import { foodDaysNow } from "./colonists.js";
@@ -13,7 +14,7 @@ import { colonists, state } from "./state.js";
 import { addTiding, endTiding, openTidings, type TidingKind } from "./tidings.js";
 import type { Colonist } from "./types.js";
 import { bondOf, namedVillagers, rivalsOf } from "./village.js";
-import { winterNow } from "./calendar.js";
+
 
 // The stores must last this long again before hunger is over (a little above the warning, so it does not flicker).
 export const FOOD_SAFE_DAYS = FOOD_LOW_DAYS + 1;

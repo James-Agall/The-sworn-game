@@ -6,14 +6,16 @@
 // and the group picks again. The search is a fixed window (at most (2 x CHOKE_SEARCH_TILES + 1)^2 tiles, a few
 // lookups each) and runs only at pick time.
 import { TICK_RATE, TileType, isGateTile } from "@colony/shared/protocol";
+import { isDamageableBuilding, isWallTile } from "../buildingTiles.js";
+import { isMoraleAnchor } from "../regimentState.js";
 import { MORALE_WINNING_RATIO } from "../constants.js";
 import { state } from "../state.js";
-import { isMoraleAnchor } from "../tactics.js";
-import { isDamageableBuilding, isWallTile, livingTowersNear } from "../combat.js";
+
+import { livingTowersNear } from "../combat.js";
 import { GATE_TOWER_RANGE_TILES } from "../constants.js";
 import { isWalkableTile } from "../pathfinding.js";
 import { inBounds, tileIndex, tileOfPixel, tileToPixelCenter } from "../tiles.js";
-import type { Mob, TileCoord } from "../types.js";
+import type { TileCoord } from "../types.js";
 import { holdPost } from "./hold.js";
 import { routeOpen } from "./routes.js";
 import type { GroupTactic } from "./types.js";

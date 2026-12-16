@@ -5,7 +5,7 @@ import {overgrownLandmark} from './overgrownLandmarks.js';
 import {enteredLandmark} from './regionLandmarks.js';
 import {ruralHomestead,banditRegion,expandRuins,marshTile} from './regionDetails.js';
 import { Biome, TILE_SIZE, TileType } from '@colony/shared/protocol';
-import { planRegions, regionCityTemplate, REGION_SIZE, type RegionPlan } from '@colony/shared/regions';
+import { planRegions, regionCityTemplate, type RegionPlan } from '@colony/shared/regions';
 import { state, sites, gates,mobs } from './state.js';
 import { setTile } from './chunks.js';
 import { tileIndex, inBounds, ownerAt, setOwner } from './tiles.js';

@@ -1,7 +1,8 @@
+import { calendarNow, weatherNow } from "../today.js";
 import type {Colonist,Mob,Player} from '../types.js';
 import {TileType} from '@colony/shared/protocol';
-import {colonists,sites,state} from '../state.js';
-import {calendarNow,weatherNow} from '../calendar.js';
+import {sites,state} from '../state.js';
+
 import {crierLog} from '../crier.js';
 import {villagerView} from '../village.js';
 import {GAME_DAY_TICKS} from '../constants.js';

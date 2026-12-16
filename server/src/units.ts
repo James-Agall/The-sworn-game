@@ -1,3 +1,7 @@
+import { isWithdrawingMob } from "./regimentState.js";
+import { siteIdNeutral } from "./siteLookup.js";
+import { biomeSpeedMultiplier, roadSpeedMultiplier } from "./groundSpeed.js";
+import { isMilitiaLineKind, isGuardOrMilitiaKind, isSoldierKind, isDormantGuardian, mobBodyRadius, mobHitBonus } from "./unitKinds.js";
 import {updateWatchPatrol} from './watch.js';
 import {watchLevel} from '@colony/shared/watch';
 import { soldierDamageMult } from "./soldierLevels.js";
@@ -7,8 +11,8 @@ import { FOLLOW_REVIVE_DAMAGE_MULT } from "@colony/shared/party";
 import { chapelHealMultAt } from "./structures.js";
 import { colonistsNear, directionMultOnMob, fatigueDamageMultOnColonist, fatigueSpeedMult, marchSteerStep, mobsNear, pairedTargetOf } from "./battle.js";
 import {
-  type SiegeKind, type ColonistKind, TileType, type ArmyRegimentSnapshot, type RegimentClass, type CombatRole,
-  unitRole, HERO_CLASS_ROLE, TILE_SIZE, TICK_RATE, HungerMark, isRearRole, MOB_ROLE,
+  type ColonistKind, TileType, type ArmyRegimentSnapshot, type RegimentClass, type CombatRole,
+  unitRole, HERO_CLASS_ROLE, TILE_SIZE, TICK_RATE, HungerMark, isRearRole,
 } from "@colony/shared/protocol";
 import type { Colonist, Mob } from "./types.js";
 import {
@@ -29,7 +33,7 @@ import {
   chargeCycle, colonists, commandedTargets, mobs, playerMorale, players, respawnQueue, squadMarchSpeed, state,
   } from "./state.js";
 import {
-  biomeSpeedMultiplier, getBuildingLevel, levelBonus, resourceKey, roadSpeedMultiplier, tileIndex, tileOfPixel,
+  getBuildingLevel, levelBonus, resourceKey, tileIndex, tileOfPixel,
   tileToPixelCenter,
 } from "./tiles.js";
 import {compactObstacle} from "@colony/shared/sceneryCollision";
@@ -43,9 +47,9 @@ import {
   approachGoal, damageMob, getMobById, meleeAttackerCap, releaseSlot, targetHasRoom, unitSlotPoint,
 } from "./combat.js";
 import { catapultImpact, siegeEvent, takeChargeBonus, trackCharge } from "./siege.js";
-import { isDormantGuardian, mobBodyRadius, mobHitBonus } from "./mobs.js";
+
 import { adjacentHouseCount, cavalryCountForLevel } from "./construction.js";
-import { isRoutedUnit, isWithdrawingMob, moraleDamageMult } from "./tactics.js";
+import { isRoutedUnit, moraleDamageMult } from "./tactics.js";
 import { strengthDamageMult } from "./personStats.js";
 import { stepRaidMobToward } from "./raids.js";
 import { hearthStep } from "./hearths.js";
@@ -54,7 +58,7 @@ import { heroAutoCast, spellBuffDamageMult, spellBuffSpeedMult } from "./spells.
 import { bombardPoint, bombardStep, isCommandable, unitOrderKind } from "./orders.js";
 import { clanIdAt, clanTownCenters, inClan, moraleKey } from "./clans.js";
 import { levyRegimentName } from "./vassals.js";
-import { siteIdNeutral } from "./sites.js";
+
 import { creativeFightStep, isSleepingNeutral } from "./creative.js";
 import { tacticPostOf } from "./groupTactics/friendly.js";
 
@@ -76,10 +80,6 @@ export function taskForcesForSnapshot(): Record<string, string[]> {
     result[String(slot)] = unitIds;
   }
   return result;
-}
-
-export function isSiegeKind(kind: string): kind is SiegeKind {
-  return kind === "batteringRam" || kind === "catapult";
 }
 
 export function guardStats(kind: ColonistKind, level: number) {
@@ -156,19 +156,6 @@ export function militiaLevelForTile(t: TileType): number {
   if (t === TileType.MilitiaCamp2) return 2;
   if (t === TileType.MilitiaCamp3) return 3;
   return 1;
-}
-
-export function isMilitiaLineKind(kind: ColonistKind): boolean {
-  return kind === "militia" || kind === "spearman" || kind === "pikeman";
-}
-
-export function isGuardOrMilitiaKind(kind: ColonistKind) {
-  return kind === "knight" || kind === "archer" || kind === "cavalry" || kind === "hero" || isSiegeKind(kind) || isMilitiaLineKind(kind);
-}
-
-// Soldiers that can desert (siege engines and heroes can't; heroes count population via populationCostOf).
-export function isSoldierKind(kind: ColonistKind): boolean {
-  return isGuardOrMilitiaKind(kind) && !isSiegeKind(kind) && kind !== "hero";
 }
 
 // Combat stats of a living soldier: heroes derive theirs from class + level + equipment (heroCombatStats).
@@ -748,15 +735,6 @@ export function colonistRole(c: Colonist): CombatRole | undefined {
 // isRearRole for a unit (the catapult is a rear siege role, the ram a front one).
 export function isRearColonist(c: Colonist): boolean {
   return isRearRole(colonistRole(c) ?? "frontline", c.kind);
-}
-export function isRearMob(m: Mob): boolean {
-  return isRearRole(mobRole(m), m.kind);
-}
-export function mobRole(m: Mob): CombatRole {
-  const role = MOB_ROLE[m.kind] ?? "frontline";
-  if (role === "siege") return role;
-  if (!m.melee) return isRearRole(role) ? role : "ranged";
-  return isRearRole(role) ? "frontline" : role;
 }
 
 // True while a friendly front-rank soldier (any non-rear role) stands within ARCHER_FRONT_RANK_SCAN_TILES

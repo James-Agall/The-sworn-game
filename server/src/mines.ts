@@ -1,5 +1,7 @@
 import { ENEMY_DUEL_DAMAGE_MULT } from "@colony/shared/enemyCombat";
 import { attackSpec, combatWeapon, strikeContains, type CombatStrike, type ShoveKind, type ShoveResult } from "@colony/shared/combatRules";
+import { addItem, itemCount, takeItem } from "./items.js";
+import { isSoldierKind } from "./unitKinds.js";
 import {companionTargets,hurtCompanionProxy} from "./companions.js";
 import {followerTargets,hurtFollowerProxy} from "./followers.js";
 import {explorationDetection,stepExplorationAlarms} from "./adventureLoot.js";
@@ -7,7 +9,7 @@ import { stepDuel, duelLive, enemyGuardMultiplier, clearDuel } from "./duelComba
 import { playerFacing, playerTurtling, shovePlayerGuard, type CombatDamageSource } from "./playerCombat.js";
 import { shoveBody, shoveStrike, stepPush, type ShoveArena } from "./shove.js";
 import { ENEMY_WEIGHT } from "@colony/shared/enemyCombat";
-import {explorationMap,explorationView,explorationInteract,explorationAttack,explorationSave,restoreExploration,resetExploration,explorationRescued,explorationClear,type ExplorationSave} from './adventureLoot.js';
+import {explorationMap,explorationInteract,explorationAttack,explorationSave,restoreExploration,resetExploration,explorationRescued,explorationClear,type ExplorationSave} from './adventureLoot.js';
 import {bossHit,stepBoss,bossLive,stepBossStatuses,resetBossEffects,type BossAgent} from './bossCombat.js';
 import {furnitureRoomMap} from './furniture.js';
 import {BOSS_PROFILES} from '@colony/shared/adventure';
@@ -38,18 +40,17 @@ import {hearths} from './state.js';
 import {rescuePrisoners} from './people.js';
 import {noteQuestCampCleared} from './quests.js';
 import type {HearthState} from './types.js';
-import { TICK_RATE, TILE_SIZE, TileType, HungerMark, type MobKind } from "@colony/shared/protocol";
+import { TICK_RATE, TILE_SIZE, HungerMark, type MobKind } from "@colony/shared/protocol";
 import { buildInteriorMap, interiorSolidGrid, type InteriorMap } from "@colony/shared/interiors";
 import {
   MINE_LAYER_ENCOUNTER, MINE_LAYER_INFEST_CHANCE, MINE_LAYER_MOB_MULT, MINE_LAYER_REINFEST_CHANCE, MINE_LAYER_YIELDS,
   MINE_RESOURCE_LABEL, isLayeredMine, mineLayerResourcesText, type MineResource,
   MINE_ASSAULT_MAX_ROUNDS, MINE_ASSAULT_MAX_SOLDIERS, MINE_ASSAULT_RADIUS_TILES, MINE_ATTACK_DEATHS,
   MINE_BAD_AIR_SPEED, MINE_CAVE_IN_CHANCE, MINE_CAVE_IN_HURT, MINE_CLEAR_GOLD, MINE_CLEAR_GRACE_DAYS, MINE_ENCOUNTER_BY_LEVEL,
-  MINE_FLOOD_CHANCE, MINE_FOREMAN_LEVEL, MINE_GUARD_RADIUS_TILES, MINE_HERO_BOW_REACH_TILES, MINE_HERO_REACH_TILES,
-  MINE_HERO_SPEAR_REACH_TILES, MINE_INFEST_CHANCE_BY_LEVEL, MINE_LABEL, MINE_LOOT_BONES_CHANCE, MINE_LOOT_GEM_CHANCE,
+  MINE_FLOOD_CHANCE, MINE_FOREMAN_LEVEL, MINE_GUARD_RADIUS_TILES, MINE_INFEST_CHANCE_BY_LEVEL, MINE_LABEL, MINE_LOOT_BONES_CHANCE, MINE_LOOT_GEM_CHANCE,
   MINE_LOOT_ORE, MINE_MOB_AGGRO_TILES, MINE_MOB_REACH_TILES, MINE_MOB_SEND_TICKS, MINE_MOB_STATS, MINE_MOB_WAKE_TILES,
   MINE_PROPS_WEAR_DAYS, MINE_REINFEST_CHANCE, MINE_REINFEST_EVERY_DAYS, MINE_REINFEST_FOREMAN_MULT, MINE_REINFEST_LIT_MULT,
-  MINE_REINFEST_PROPPED_MULT, MINE_STATUS_LABEL, MINE_TILES, isMineTile, type MineInfo, type MineMobLive, type MineStatus,
+  MINE_REINFEST_PROPPED_MULT, MINE_TILES, isMineTile, type MineInfo, type MineMobLive, type MineStatus,
   type MineView, MINE_LAYER_PICK, MINE_NODE_RESPAWN_DAYS, MINE_NODE_ROCK, MINE_HERO_BAD_AIR_HURT, MINE_HERO_CAVE_IN_CHANCE, MINE_HERO_CAVE_IN_HURT, MINE_DANGER_LABEL, MINE_RISK_LABEL, mineRiskOf,
 } from "@colony/shared/mines";
 import type { ItemId } from "@colony/shared/progression";
@@ -59,14 +60,14 @@ import { colonists, players, state, type Clan } from "./state.js";
 import { getBuildingLevel, inBounds, ownerAt, tileIndex } from "./tiles.js";
 import { tileIndicesOf } from "./chunks.js";
 import { clanById, clanIdAt, withClan } from "./clans.js";
-import { broadcastEvent } from "./net.js";
+import { broadcastEvent, sendTo } from "./net.js";
 import { chronicle } from "./chronicle.js";
-import { sendTo } from "./saves.js";
+
 import { sendEvent } from "./construction.js";
 import { damageColonist, damagePlayer } from "./combat.js";
-import { heroProfileOf, heroRewardsForKill, playerAttackCooldownTicks, playerDamage, playerMaxHp } from "./heroes.js";
-import { isSoldierKind, unitStats } from "./units.js";
-import { addItem, bronzeToolMult, itemCount, takeItem, workerLevel } from "./progression.js";
+import { heroProfileOf, heroRewardsForKill, playerDamage, playerMaxHp } from "./heroes.js";
+import { unitStats } from "./units.js";
+import { bronzeToolMult, workerLevel } from "./progression.js";
 import { exitInterior, refreshInteriorView } from "./interiors.js";
 import { lifeOf, packWeight, toast } from "./herolife.js";
 import { clanOf } from "./clans.js";

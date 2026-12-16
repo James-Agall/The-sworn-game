@@ -1,10 +1,11 @@
+import { gameDay } from "./today.js";
 import {partyEvent} from './partyLife.js';
 import {conversationHeld} from './conversationHold.js';
 import {startRecovery,recoverDaysLeft,partyRoomSlot} from './followers.js';
 import {FOLLOW_REVIVE_DAMAGE_MULT,FOLLOW_REVIVE_HP_MULT} from '@colony/shared/party';
 import {COMPANIONS,type CompanionRole} from '@colony/shared/expeditions';
 import {SPECIAL_BY_ID} from '@colony/shared/specialCast';
-import {TileType,TILE_SIZE,EQUIP_TIERS,type ColonistKind} from '@colony/shared/protocol';
+import {EQUIP_TIERS,type ColonistKind} from '@colony/shared/protocol';
 import type {JournalEntry} from '@colony/shared/adventure';
 import type {InteriorNpcSnapshot,InteriorNpcLive} from '@colony/shared/interiors';
 import {state,players,heroProfiles,colonists} from './state.js';
@@ -16,9 +17,9 @@ import {spawnColonistForPost} from './colonists.js';
 import {specialResidences} from './specialCast.js';
 import {withClan,clanOf} from './clans.js';
 import {findAdjacentWalkable,isWalkableTile} from './pathfinding.js';
-import {mineInteriorMap,clearSight,companionInteriorAttack} from './mines.js';
+import {clearSight,companionInteriorAttack} from './mines.js';
 import {damageColonist} from './combat.js';
-import {gameDay} from './diplomacy.js';
+
 import {companionRoomGrid,refreshInteriorView} from './interiors.js';
 export interface CompanionRecord {version:1;castId:string;role:CompanionRole;command:'follow'|'hold'|'retreat';actor:Colonist;injuredUntil?:number;inside?:{key:string;variant:number;storey:number;x:number;y:number;path:{x:number;y:number}[];repath:number;act:'idle'|'walk'|'work'}}
 const record=(p:Player)=>heroProfileOf(p).companion;

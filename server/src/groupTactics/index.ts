@@ -3,10 +3,13 @@
 // utility picker (pickTactic). Decision cadence: at engagement start, then again only on a trigger (30% of the
 // group lost since the pick, its leader down, the tactic done, or every RE_PLAN_TICKS in contact). Never per tick:
 // planGroupTactic runs once per regiment evaluation (TACTICS_EVAL_TICKS), stepGroupTactic per plan member per tick.
+import { setGroupTactics } from "../tactics.js";
 import { TICK_RATE, TILE_SIZE } from "@colony/shared/protocol";
+import { mobRole } from "../mobRoles.js";
+import { isMoraleAnchor, tacticsEvent } from "../regimentState.js";
 import { state } from "../state.js";
-import { isMoraleAnchor, tacticsEvent } from "../tactics.js";
-import { mobRole } from "../units.js";
+
+
 import { dayTicksAt, isNightNow } from "../tiles.js";
 import { GAME_DAY_TICKS } from "../constants.js";
 import type { GroupPlan, GroupTacticId, Mob, RegimentState } from "../types.js";
@@ -163,3 +166,5 @@ export function stepGroupTactic(reg: RegimentState, mob: Mob, dt: number): "hand
   if (!plan || !plan.ids.has(mob.id)) return null;
   return BY_ID.get(plan.id)!.step(plan, reg, mob, dt);
 }
+
+setGroupTactics({ endPlan, planGroupTactic, stepGroupTactic });

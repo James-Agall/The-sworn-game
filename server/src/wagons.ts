@@ -6,6 +6,8 @@
 // with gold and goods. One route per trip (findPath + one detour round known hazards, scored by danger); the
 // escort follows it as one order group (orders.ts follow). Nights: it camps where it is. Loss: the cargo is
 // gone, the destination relation drops, a replacement is bought after a day at a dawn / dusk window.
+import { gameDay } from "./today.js";
+import { canAfford, spend } from "./costs.js";
 import { ownPeopleSale } from "./shops.js";
 import { TICK_RATE, TILE_SIZE, TRADE_GOODS, TileType, type BuildingInfo, type DangerBand, type TradeGood, type WagonSnapshot } from "@colony/shared/protocol";
 import type { Colonist, ResourceKey, SiteState, TileCoord, TradingPostState } from "./types.js";
@@ -24,11 +26,11 @@ import { getBuildingLevel, inBounds, isNightNow, resourceKey, tileIndex, tileOfP
 import { advanceAlongPath, findPath, isWalkableTile } from "./pathfinding.js";
 import { freeVillagerFor, respawnWindowAt, settlementKeyNear, spawnColonistForPost, tilesOfType, transplantPerson, trySpendFood } from "./colonists.js";
 import { ensureFollowGroup, leaveOrderGroup, rallyUnit } from "./orders.js";
-import { batchGold, diploOf, gainRelation, gameDay, standingTown, tierOf } from "./diplomacy.js";
+import { batchGold, diploOf, gainRelation, standingTown, tierOf } from "./diplomacy.js";
 import { adjustRelation } from "./sites.js";
 import { clanById, clanIdAt, clanTownCenters, enterClan, resetClan, withClan } from "./clans.js";
 import { broadcastEvent } from "./net.js";
-import { canAfford, formatCost, spend } from "./construction.js";
+import { formatCost, } from "./construction.js";
 import { cartHorseMult } from "./animals.js";
 
 const SCAN_TICKS = 10 * TICK_RATE;

@@ -1,12 +1,13 @@
 // Progression tree (docs/colony2d/PLAN-progression-tree.md; ROADMAP "Progression tree — landed"): the server side
 // of shared/src/progression.ts. Clan items (per quality grade), the sticky unlocked set, placement / upgrade
 // gates, hand crafting, the `progression` snapshot and old-save grandfathering.
+import { snapshotDirty, GEAR_ITEMS, itemCount, takeItem, addItem } from "./items.js";
 import { houseHasChores, isAnimalHouseTile } from "./animals.js";
 import { roundInfoLines } from "./rounds.js";
 import {KEEPER_XP_PER_SECOND} from '@colony/shared/animals';
 import {keeperHasAnimals} from './animals.js';
 import { mealWorkMult } from "./cooking.js";
-import { TICK_RATE, TileType, type EquipSlot, type ProgressionSnapshot } from "@colony/shared/protocol";
+import { TICK_RATE, TileType, type ProgressionSnapshot } from "@colony/shared/protocol";
 import {
   TRADE_TOOLS, type ItemId, type Profession, type ProgressContext, type Recipe, type StockKey, MAX_QUALITY, PROFESSION_LABEL, PROGRESSION,
   PROGRESSION_BUILDING_LABEL, QUALITY_GRADES, TIER_SPEED_BONUS, WORKER_XP_LEVELS, levelForXp, recipeById, recipeCostText,
@@ -38,47 +39,6 @@ export function gatesOpen(): boolean {
 }
 
 // ---- items ----
-// Gear tiers 2026-12-10: the Carpenter's wooden spear and the Tailor's leather armour are not kept as items. Making
-// one adds it to the armoury stock (tier 1, no grade), and its item count IS that stock (caps, orders, the window).
-export const GEAR_ITEMS: Partial<Record<ItemId, EquipSlot>> = { woodenSpear: "weapon", leatherArmour: "armour" };
-
-export function itemCount(id: ItemId): number {
-  const slot = GEAR_ITEMS[id];
-  if (slot) return state.equipment[slot][0] ?? 0;
-  return (state.progress.items[id] ?? []).reduce((a, b) => a + b, 0);
-}
-
-export function addItem(id: ItemId, n: number, quality = 1) {
-  const slot = GEAR_ITEMS[id];
-  if (slot) {
-    state.equipment[slot][0] += n;
-    snapshotDirty.add(state.clan.id);
-    return;
-  }
-  const q = Math.min(Math.max(Math.round(quality), 1), MAX_QUALITY);
-  const grades = (state.progress.items[id] ??= [0, 0, 0]);
-  grades[q - 1] += n;
-  snapshotDirty.add(state.clan.id);
-}
-
-// Takes n of `id`, poorest grade first. False (nothing taken) when the stock is short.
-export function takeItem(id: ItemId, n: number): boolean {
-  if (itemCount(id) < n) return false;
-  const slot = GEAR_ITEMS[id];
-  if (slot) {
-    state.equipment[slot][0] -= n;
-    snapshotDirty.add(state.clan.id);
-    return true;
-  }
-  const grades = state.progress.items[id]!;
-  for (let q = 0; q < grades.length && n > 0; q++) {
-    const take = Math.min(grades[q], n);
-    grades[q] -= take;
-    n -= take;
-  }
-  snapshotDirty.add(state.clan.id);
-  return true;
-}
 
 // Industry extras: a station's output into the stores; coins struck at the Mint go straight into the treasury
 // (MINT_GOLD_PER_COIN gold each x the grade's value, rounded down).
@@ -95,19 +55,6 @@ export function takeItemOfGrade(id: ItemId, grade: number): boolean {
   grades[grade - 1]--;
   snapshotDirty.add(state.clan.id);
   return true;
-}
-
-// Winter: takes one of `id`, best grade first; returns its grade (0: none in stock).
-export function takeBestItem(id: ItemId): number {
-  const grades = state.progress.items[id];
-  if (!grades) return 0;
-  for (let q = grades.length - 1; q >= 0; q--) {
-    if (grades[q] <= 0) continue;
-    grades[q]--;
-    snapshotDirty.add(state.clan.id);
-    return q + 1;
-  }
-  return 0;
 }
 
 function itemTotals(): Partial<Record<ItemId, number>> {
@@ -748,7 +695,6 @@ export function handleCraftItem(player: Player, recipeId: unknown) {
 
 // ---- snapshot (recomputed once a second per clan, or at once after a change) ----
 const snapshotCache = new Map<number, { tick: number; snap: ProgressionSnapshot }>();
-const snapshotDirty = new Set<number>();
 
 export function progressionSnapshot(): ProgressionSnapshot {
   const id = state.clan.id;

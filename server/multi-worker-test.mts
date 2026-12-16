@@ -3,12 +3,13 @@
 import assert from "node:assert/strict";
 import { TileType } from "@colony/shared/protocol";
 import { BUILDING_LEVEL_WORK_BONUS } from "@colony/shared/progression";
+import { addItem } from "./src/items.js";
 import { buildingLevel, colonists, respawnQueue, state } from "./src/state.js";
 import { newPerson, processRespawnQueue, queueRespawn, releaseToVillage, removeColonistForPost, spawnColonistForPost, staffPost } from "./src/colonists.js";
 import { resolveFoodHutPlacement } from "./src/construction.js";
 import { assignWorkerTo, buildingPostsInfo, unassignWorker, workPlacesAt } from "./src/work.js";
 import { dropStop, roundOf } from "./src/rounds.js";
-import { addItem, workSpeed } from "./src/progression.js";
+import { workSpeed } from "./src/progression.js";
 import { resourceKey } from "./src/tiles.js";
 
 delete process.env.SWORN_ROUNDS; // rounds on (the runner switches them off by default)

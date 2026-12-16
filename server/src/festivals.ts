@@ -17,12 +17,14 @@ import {
 } from "@colony/shared/festivals";
 import { SEASON_LABEL, SEASONS, calendarOf } from "@colony/shared/calendar";
 import { levelForXp } from "@colony/shared/progression";
+import { calendarDayNow, gameDay } from "./today.js";
+import { isGuardOrMilitiaKind, isSiegeKind } from "./unitKinds.js";
 import type { Colonist, HeroProfile, Player, ResourceKey } from "./types.js";
 import { colonists, players, state } from "./state.js";
 import { HERO_CLASS_STATS, PLAYER_ATTACK_DAMAGE, TRADE_BASE_PRICE, TRADE_BUY_MARKUP, TRADE_SELL_FACTOR } from "./constants.js";
 import { clanById, clanIdAt, withClan } from "./clans.js";
-import { calendarDayNow } from "./calendar.js";
-import { gameDay } from "./diplomacy.js";
+
+
 import { ownerAt, inBounds, tileIndex, anchorOfTile, footprintSizeAt } from "./tiles.js";
 import { crierAnnounce } from "./crier.js";
 import { addTiding } from "./tidings.js";
@@ -30,7 +32,7 @@ import { sendEvent } from "./construction.js";
 import { nightlyRaidActive } from "./raids.js";
 import { familyOf } from "./family.js";
 import { heroKey, heroProfileFor, weaponDamageMult, armourDamageTakenMult } from "./heroes.js";
-import { guardStats, isGuardOrMilitiaKind, isSiegeKind, unitStats } from "./units.js";
+import { guardStats, unitStats } from "./units.js";
 import { workerLevel } from "./progression.js";
 import { welcomeImmigrant } from "./people.js";
 import { tileInZone } from "./zones.js";

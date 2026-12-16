@@ -3,8 +3,10 @@
 // nearest archer / caster; the rest fight as in a pitched battle. Legal only with a walkable, bounded route past
 // the line's end on one side.
 import { TILE_SIZE } from "@colony/shared/protocol";
-import { isMoraleAnchor, sendFlankers } from "../tactics.js";
-import { mobRole } from "../units.js";
+import { mobRole } from "../mobRoles.js";
+import { isMoraleAnchor } from "../regimentState.js";
+import { sendFlankers } from "../tactics.js";
+
 import type { EnemyUnit, Mob } from "../types.js";
 import { centroid, lineFrame, routeOpen, walkableAt } from "./routes.js";
 import type { GroupTactic } from "./types.js";

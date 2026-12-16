@@ -1,9 +1,10 @@
+import { words } from "./words.js";
 import {llm,type LlmClient} from './client.js';
 import {exactObject,ordinary,banned,promise} from './guard.js';
 import {LORE} from '@colony/shared/lore';
 import {PERSONA_WORDS} from './persona.js';
 import {KIN} from './kinWords.js';
-import {words,type Knowledge} from './knowledge.js';
+import {type Knowledge} from './knowledge.js';
 // NPC talk v2: the typed-talk reply is streamed to the dialogue box as it generates (first words in about a second). It
 // is a small JSON object whose first field is the spoken line, so the line can be read out of the partial text; code decides the intent (llm/intents.ts) and whether the NPC may ask back. What the NPC said about itself
 // and what the hero said about themselves are pulled out afterwards by a low-priority extract call. Every string the

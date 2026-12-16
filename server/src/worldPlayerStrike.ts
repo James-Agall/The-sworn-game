@@ -1,4 +1,6 @@
 import { TileType, TILE_SIZE, isGateTile, isSolidTile } from '@colony/shared/protocol';
+import { addItem } from "./items.js";
+import { isNeutralSite, siteByNum } from "./siteLookup.js";
 import {canStepPixel} from "./pathfinding.js";
 import { fortAnchor } from '@colony/shared/fortifications';
 import { sceneryRadius } from '@colony/shared/sceneryCollision';
@@ -11,10 +13,10 @@ import { damageWildlife } from './wildlife.js';
 import { WILDLIFE_CONFIG } from './wildlife.js';
 import { campStructureHearth, damageHearth, hostileStructureAt } from './hearths.js';
 import { activateGuardianSite } from './mobs.js';
-import { isNeutralSite, siteByNum } from './sites.js';
+
 import { anchorOfTile, footprintHitPoint, inBounds, ownerAt, placedFootprint, tileIndex } from './tiles.js';
 import { hostileColonistInReach } from './creative.js';
-import { addItem } from './progression.js';
+
 import { noteHeroHunt } from './herolife.js';
 import { enemyGuardMultiplier } from './duelCombat.js';
 

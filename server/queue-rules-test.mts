@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { TileType } from "@colony/shared/protocol";
 import { buildCostText } from "@colony/shared/buildings";
+import { canAfford, spend } from "./src/costs.js";
 import { state } from "./src/state.js";
-import { placementCost, canAfford, spend } from "./src/construction.js";
+import { placementCost, } from "./src/construction.js";
 import { addZoneTiles, createZone, zonesForSave, restoreZones, frostCrops } from "./src/zones.js";
 import { DAY_TICKS, NIGHT_TICKS } from "./src/constants.js";
 import { draftDawn, draftEntries, chooseEdict, draftForSave, restoreDraft } from "./src/draft.js";

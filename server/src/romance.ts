@@ -12,9 +12,10 @@
 import { TICK_RATE, TILE_SIZE, TileType } from "@colony/shared/protocol";
 import { VILLAGE, opinionWord, romanceCompat } from "@colony/shared/village";
 import { INTERIOR_TEMPLATE_BY_TILE } from "@colony/shared/interiors";
+import { gameDay } from "./today.js";
 import type { Colonist, Player } from "./types.js";
 import { colonists, players, state } from "./state.js";
-import { gameDay } from "./diplomacy.js";
+
 import { chronicle } from "./chronicle.js";
 import { crierAnnounce } from "./crier.js";
 import { addTiding } from "./tidings.js";

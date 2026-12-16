@@ -7,14 +7,16 @@ import {
   effectiveThreat, isEarlyToughKind, mobThreatDamageMult, mobThreatHpMult, powerBreakdown, stepThreat, threatExcess,
   threatLevelOf, threatSnapshotOf, type PowerBreakdown, type ThreatHeroInput, type ThreatInputs, type ThreatSnapshot,
 } from "@colony/shared/threat";
+import { isWallTile } from "./buildingTiles.js";
+import { isGuardOrMilitiaKind } from "./unitKinds.js";
 import type { Colonist, HeroProfile, Mob } from "./types.js";
 import { GAME_DAY_TICKS, HERO_KEY_PREFIX } from "./constants.js";
 import { type Clan, clans, colonists, heroProfiles, players, state } from "./state.js";
 import { clanIdAtIndex, forEachClan, inClan } from "./clans.js";
 import { tileIndicesOfAny, tileTypesWhere } from "./chunks.js";
 import { ownerAt } from "./tiles.js";
-import { isGuardOrMilitiaKind } from "./units.js";
-import { isWallTile } from "./combat.js";
+
+
 import { buildingTargetCandidates } from "./mobs.js";
 import { heroProfileOf } from "./heroes.js";
 import { followersInsideForSave } from "./followers.js";

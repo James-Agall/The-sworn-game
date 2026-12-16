@@ -3,6 +3,7 @@
 // The person model itself (Colonist.person, free villagers, staffPost / vacancies) lives in colonists.ts.
 import { TICK_RATE, TileType, type ColonistKind, type EquipSlot } from "@colony/shared/protocol";
 import type { HeirCandidateSnapshot } from "@colony/shared/protocol";
+import { isSoldierKind } from "./unitKinds.js";
 import type { Colonist, HearthState, Player, TownCenter, Training } from "./types.js";
 import {
   BIRTH_CHANCE_PER_COUPLE, BIRTH_MIN_FOOD, BIRTH_MIN_FOOD_DAYS, FOOD_PER_COLONIST_PER_DAY, COUPLE_BIRTH_COOLDOWN_DAYS, HEIR_GOLD_SHARE, HEIR_SKILL_SHARE, CHILD_MATURE_DAYS, GAME_DAY_TICKS,
@@ -12,7 +13,7 @@ import {
   VILLAGE_LEVY_TICKS, MILITIA_BASIC_GEAR_TIERS, TROOP_LEVEL_GEAR_TIER,
 } from "./constants.js";
 import { chargeRuns, colonists, hearths, players, respawnQueue, sites, state } from "./state.js";
-import { getBuildingLevel, inBounds, ownerAt, resourceKey, tileIndex, tileToPixelCenter } from "./tiles.js";
+import { getBuildingLevel, inBounds, ownerAt, resourceKey, tileIndex, tileToPixelCenter, TOWN_CENTER_TILE } from "./tiles.js";
 import {freeHomeLots} from "./zones.js";
 import {setTile} from "./chunks.js";
 import {broadcastTileUpdate} from "./net.js";
@@ -21,11 +22,11 @@ import { chapelReviveMult, usableBedIndices } from "./structures.js";
 import {
   findTownCenterAt, freeVillagerFor, houseCapacity, isCivilianKind, isHouseTile, isValidPostTile, nearestTownCenter,
   newPerson, personAgeDays, queueRespawn, releaseToVillage, settlementOf, settlementStats, spawnColonistForPost, spawnVillager,
-  TOWN_CENTER_TILE, transplantPerson,
+  transplantPerson,
 } from "./colonists.js";
 import { leaveOrderGroup } from "./orders.js";
 import { newPersonStats } from "./personStats.js";
-import { isSoldierKind, troopsAtPost, unitBuildingSlots } from "./units.js";
+import { troopsAtPost, unitBuildingSlots } from "./units.js";
 import { setSoldierLevel } from "./soldierLevels.js";
 import { clanIdAt, clanTownCenters, forEachClan, inClan, townCentersOfClan, withClan, clanById } from "./clans.js";
 import { broadcastEvent } from "./net.js";

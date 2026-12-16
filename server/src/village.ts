@@ -1,3 +1,5 @@
+import { itemCount, takeItem } from "./items.js";
+import { gameDay } from "./today.js";
 import {llm} from './llm/client.js';
 import { addTiding, knowsHow, newsFor, tellingLine, tidingsKnownBy } from "./tidings.js";
 import {phraseLine,templateIntent} from './llm/talk.js';
@@ -22,10 +24,10 @@ import {
 } from "@colony/shared/village";
 import type { Colonist, Mob, Player, VillagerMemory } from "./types.js";
 import { colonists, hearths, mobs, players, sites, state } from "./state.js";
-import { gameDay } from "./diplomacy.js";
+
 import { chronicle } from "./chronicle.js";
 import { clanById, clanIdAt, townCentersOfClan, withClan } from "./clans.js";
-import { inBounds, isNightNow, tileIndex, tileToPixelCenter } from "./tiles.js";
+import { inBounds, isNightNow, tileToPixelCenter } from "./tiles.js";
 import { advanceAlongPath, isWalkableTile, findPath } from "./pathfinding.js";
 import { COLONIST_SPEED } from "./constants.js";
 import { personaOf } from "./llm/persona.js";
@@ -37,7 +39,7 @@ import { broadcastEvent } from "./net.js";
 import { crierAnnounce } from "./crier.js";
 import { noteCourtDeath } from "./court.js";
 import { sendEvent } from "./construction.js";
-import { itemCount, takeItem } from "./progression.js";
+
 import { gainSkill, lifeOf } from "./herolife.js";
 import { workRoleLabel } from "./work.js";
 import { isSummoned } from "./spells.js";

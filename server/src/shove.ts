@@ -5,10 +5,11 @@
 import { SHOVE_RULES, ENEMY_WEIGHT, type EnemyWeight } from '@colony/shared/enemyCombat';
 import { attackSpec, strikeContains, type CombatStrike, type ShoveKind, type ShoveResult } from '@colony/shared/combatRules';
 import { TILE_SIZE, type MobKind } from '@colony/shared/protocol';
+import { mobBodyRadius } from "./unitKinds.js";
 import { shoveEnemy, forceStagger } from './duelCombat.js';
 import { mobs } from './state.js';
 import { damageMob } from './combat.js';
-import { mobBodyRadius } from './mobs.js';
+
 import { canStepPixel, isWalkableTile } from './pathfinding.js';
 import { worldCombatSight } from './worldPlayerStrike.js';
 import type { Mob, Player } from './types.js';

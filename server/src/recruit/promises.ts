@@ -1,7 +1,8 @@
 // Promises engine: the ONLY place a recruiting promise moves gold. Flow: propose (nothing charged) -> confirm (the
 // up-front gold leaves the clan stock into escrow, exactly once) -> join (escrow is paid out) or cancel (refunded).
 // After joining, a weekly wage is charged; three missed weeks and the recruit leaves. Pure rules, no model involved.
-import { canAfford, spend } from "../construction.js";
+
+import { canAfford, spend } from "../costs.js";
 import { state } from "../state.js";
 import { MAX_UPFRONT_GOLD, MAX_WEEKLY_WAGE, WAGE_MISSES_BEFORE_LEAVING, WAGE_PERIOD_DAYS, parseOffer, type Offer } from "@colony/shared/recruit";
 

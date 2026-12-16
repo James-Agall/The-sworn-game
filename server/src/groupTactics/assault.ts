@@ -9,8 +9,9 @@
 //   pitched (none of these, or easy difficulty): every group on the Town Center, as before.
 // Only a building the raiders can walk to; a Blood Night keeps its own theme.
 import { TileType, isGateTile } from "@colony/shared/protocol";
+import { isWallTile } from "../buildingTiles.js";
 import { state } from "../state.js";
-import { isWallTile } from "../combat.js";
+
 import { findAdjacentWalkable, findPath } from "../pathfinding.js";
 import { raidTargets, type RaidTarget } from "../raidStrategy.js";
 import { townCentersOfClan } from "../clans.js";

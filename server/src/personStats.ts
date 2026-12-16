@@ -13,16 +13,17 @@ import {
 import { PROGRESSION, type Profession, type Recipe } from "@colony/shared/progression";
 import type { ColonistKind, TileType } from "@colony/shared/protocol";
 import type { HeroSkill } from "@colony/shared/herolife";
+import { isSoldierKind } from "./unitKinds.js";
 import type { Colonist, HeroProfile, Person, Player } from "./types.js";
 import { colonists, players, state } from "./state.js";
 import { heroProfileOf, recomputeHeroProfile } from "./heroes.js";
-import { sendTo } from "./saves.js";
-import { broadcastEvent } from "./net.js";
+
+import { broadcastEvent, sendTo } from "./net.js";
 import { clanById, withClan } from "./clans.js";
 import { heroInFight } from "./village.js";
 import { isNightNow, tileIndex } from "./tiles.js";
 import { knockedOutFollowers } from "./followers.js";
-import { isSoldierKind } from "./units.js";
+
 import { professionOf } from "./progression.js";
 import { villagerJobProfession } from "./work.js";
 

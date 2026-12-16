@@ -1,3 +1,4 @@
+import { biomeSpeedMultiplier, roadSpeedMultiplier } from "./groundSpeed.js";
 import { updateSoldierDrill } from "./soldierLevels.js";
 import { planHomeDawn } from "./zones.js";
 import { draftDawn } from "./draft.js";
@@ -23,8 +24,8 @@ import {
 import { clans, colonists, gravestones, lap, lapReset, mobs, players, state, tileOwner } from "./state.js";
 import { mobFrozenByStreaming, updateChunkStates, warmMobStride } from "./chunks.js";
 import { updateAbstractWorld } from "./abstract.js";
-import { biomeSpeedMultiplier, clamp, collidesAt, isNightNow, roadSpeedMultiplier, siteNumber, dayIndexAt, dayTicksFor } from "./tiles.js";
-import { separateBodies } from "./pathfinding.js";
+import { clamp, isNightNow, siteNumber, dayIndexAt, dayTicksFor } from "./tiles.js";
+import { separateBodies, collidesAt } from "./pathfinding.js";
 import { tryGrowTree, tryGrowTreesNearLumberjackPosts, updateFarmPlots } from "./economy.js";
 import { checkBossSightings } from "./worldgen.js";
 import { updateForageRegrow, updateWildlife, updateWildlifeRespawn } from "./wildlife.js";
@@ -81,6 +82,7 @@ import { updateGroundItems } from "./groundItems.js";
 import { updateVillage, villageDawn } from "./village.js";
 import { courtDawn, updateCourt } from "./court.js";
 import { festivalsDawn, updateFestivals } from "./festivals.js";
+import "./groupTactics/index.js"; // tells tactics.ts which tactics there are
 
 // One simulation tick (everything the pause freezes). The testHook "fastForward" runs it in a loop.
 const HAPPINESS_EVERY_TICKS = 5;

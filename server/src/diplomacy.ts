@@ -3,10 +3,11 @@
 // production at dawn, and direct trade (prices by tier, stock / purse / daily caps). Relation storage stays the
 // phase C hook (sites.ts relationOf / adjustRelation over Clan.relations); per-day counters live in
 // SiteState.diplo (saved with the site).
+import { gameDay } from "./today.js";
 import { TILE_SIZE, TRADE_GOODS, RELATION_TIER_NAMES, type BuildingInfo, type RelationTier, type SiteRelationSnapshot, type TradeGood } from "@colony/shared/protocol";
 import type { HearthState, Mob, Player, SiteDeeds, SiteDiplo, SiteState } from "./types.js";
 import {
-  DAY_TICKS, NIGHT_TICKS, RELATION_ALLIED_MIN, RELATION_CAMP_FAR_BONUS, RELATION_CAMP_FAR_TILES, RELATION_CAMP_NEAR_BONUS,
+  RELATION_ALLIED_MIN, RELATION_CAMP_FAR_BONUS, RELATION_CAMP_FAR_TILES, RELATION_CAMP_NEAR_BONUS,
   RELATION_CAMP_NEAR_TILES, RELATION_DEFEND_DAILY_CAP, RELATION_DEFEND_RANGE_TILES, RELATION_DIMINISH_FLOOR,
   RELATION_DRIFT_PER_DAY, RELATION_FRIENDLY_MIN, RELATION_IDLE_DAYS, RELATION_MAX, RELATION_NEUTRAL, RELATION_NEUTRAL_MIN, RELATION_QUEST_DAILY_CAP,
   RELATION_TRADE_DAILY_CAP, RELATION_VASSAL_KEEP, RELATION_WARY_MIN, SETTLEMENT_CONSUME_FRACTION, SETTLEMENT_GOLD_CAP,
@@ -20,10 +21,6 @@ import { broadcastEvent } from "./net.js";
 import { endVassalage, tryVassalise } from "./vassals.js";
 import { kinBond } from "./family.js";
 import { settlementDawnOutput } from "./shops.js";
-
-export function gameDay(): number {
-  return Math.floor(state.cycleTick / (DAY_TICKS + NIGHT_TICKS));
-}
 
 export const standingTown = (s: SiteState | undefined): s is SiteState => !!s && s.faction === "human" && !s.cleared && !s.captured;
 

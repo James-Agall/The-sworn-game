@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { TileType, TILE_SIZE } from "@colony/shared/protocol";
 import { VILLAGE } from "@colony/shared/village";
+import { winterNow } from "./src/today.js";
 import { colonists, mobs, sites, state } from "./src/state.js";
 import { GAME_DAY_TICKS } from "./src/constants.js";
 import type { Player, SiteState } from "./src/types.js";
@@ -15,7 +16,7 @@ import { acceptRequest, bondOf, villageRequests, villageTalkChoices as talkChoic
 import { lifeOf } from "./src/herolife.js";
 import { DAYS_PER_SEASON, WINTER } from "@colony/shared/calendar";
 import { jobPlacesFor } from "./src/work.js";
-import { winterNow } from "./src/calendar.js";
+
 import { makeVillage } from "./talk-multi-lib.mjs";
 
 const village = makeVillage();

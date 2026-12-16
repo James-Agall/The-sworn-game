@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { TileType as T, HungerMark } from '@colony/shared/protocol';
 import { attackSpec, strikeContains } from '@colony/shared/combatRules';
+import { collidesAt } from "./src/pathfinding.js";
 import { state, players, mobs, wildlife, gates, heroProfiles, colonists } from './src/state.js';
 import { markTileRegistryStale, setTile } from './src/chunks.js';
 import { heroProfileOf, recomputeHeroProfile } from './src/heroes.js';
@@ -9,7 +10,7 @@ import { queuePlayerAttack, handleCombatInput, stepPlayerCombat, playerCombatLiv
 import { worldCombatSight } from './src/worldPlayerStrike.js';
 import { stepDuel, duelLive, enemyGuardMultiplier, resetDuels, clearDuel } from './src/duelCombat.js';
 import { ensureEnteredEncounter, mineInteriorMap, resetMines } from './src/mines.js';
-import { collidesAt } from './src/tiles.js';
+
 import { restoreLivestock, handleAnimalAction, isMounted, dismountHero } from './src/animals.js';
 import type { Player, Mob } from './src/types.js';
 const W=64;Object.assign(state,{WORLD_TILES_X:W,WORLD_TILES_Y:W,worldWidth:W*32,worldHeight:W*32,tiles:new Uint8Array(W*W),biomes:new Uint8Array(W*W),siteGrounds:new Uint8Array(W*W),isPaused:false,spellTick:0,cycleTick:200});markTileRegistryStale();

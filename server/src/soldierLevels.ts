@@ -5,6 +5,7 @@
 // blow (mobs.ts). The building's troop level (castleLevel: the unit kind, base HP / damage) is untouched: it is the
 // floor of the soldier level, so existing soldiers start at their troop level and an upgraded camp raises them.
 import { TILE_SIZE } from "@colony/shared/protocol";
+import { isSoldierKind } from "./unitKinds.js";
 import {
   SOLDIER_BLOCK_PER_LEVEL, SOLDIER_BONUS_FROM_LEVEL, SOLDIER_DAMAGE_PER_LEVEL, SOLDIER_DRILL_INTERVAL_TICKS, SOLDIER_DRILL_MAX_LEVEL,
   SOLDIER_DRILL_RANGE_TILES, SOLDIER_DRILL_XP, SOLDIER_MAX_LEVEL, SOLDIER_XP_LEVELS, SOLDIER_XP_PER_HIT, SOLDIER_XP_PER_KILL,
@@ -12,7 +13,7 @@ import {
 } from "./constants.js";
 import { colonists, state } from "./state.js";
 import type { Colonist } from "./types.js";
-import { isSoldierKind, unitBuildingSlots } from "./units.js";
+import { unitBuildingSlots } from "./units.js";
 import { clanById, withClan } from "./clans.js";
 import { broadcastEvent } from "./net.js";
 

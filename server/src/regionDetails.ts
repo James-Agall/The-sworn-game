@@ -1,4 +1,4 @@
-import {TileType,Biome,isSolidTile,isGateTile} from '@colony/shared/protocol';
+import {TileType,isSolidTile,isGateTile} from '@colony/shared/protocol';
 import type {Region} from '@colony/shared/regions';
 import {state,hearths,gates} from './state.js';
 import {setTile} from './chunks.js';

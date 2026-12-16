@@ -13,13 +13,15 @@ import {
   VISITOR_FAR_TILES, VISITOR_HARD_CAP, VISITOR_LATE_FRACTION, VISITOR_RANGE_TILES, VISITOR_SPAWN_CHANCE, VISITOR_STORES, VISITOR_TIER_WEIGHT,
   VISITOR_TRADER_CHANCE,
 } from "@colony/shared/shops";
+import { itemCount, takeItem } from "./items.js";
+import { gameDay } from "./today.js";
 import type { Mob, SiteState, TileCoord, TownCenter } from "./types.js";
 import { mobs, players, raidGroups, sites, state } from "./state.js";
 import { getBuildingLevel, inBounds, isNightNow, ownerAt, tileIndex, dayTicksAt } from "./tiles.js";
 import { tileIndicesOf } from "./chunks.js";
 import { findAdjacentWalkable, isWalkableTile } from "./pathfinding.js";
 import { clanById, clanIdAtIndex, forEachClan, townCentersOfClan, withClan } from "./clans.js";
-import { gameDay, standingTown, tierOf } from "./diplomacy.js";
+import { standingTown, tierOf } from "./diplomacy.js";
 import { isDuskNow } from "./structures.js";
 import { spawnGuardian } from "./worldgen.js";
 import { despawnMob } from "./tactics.js";
@@ -27,7 +29,7 @@ import { advanceAlongPath, findPath } from "./pathfinding.js";
 import { tileOfPixel } from "./tiles.js";
 import { MOB_KIND_CONFIG } from "./constants.js";
 import { broadcastEvent } from "./net.js";
-import { itemCount, takeItem } from "./progression.js";
+
 import { noteStoreIncome, sellFromColonyStore, storeShelf } from "./shops.js";
 import { festivalOf } from "./festivals.js";
 import { GAME_DAY_TICKS } from "./constants.js";

@@ -1,9 +1,10 @@
 // Words that count in talk (conversation.ts, village.ts, llm/meaning.ts), no model needed: plain words act once per cause,
 // a guess only asks, and its button says words the patterns know.
 import assert from "node:assert/strict";
+import { gameDay } from "./src/today.js";
 import type { Player } from "./src/types.js";
 import { state } from "./src/state.js";
-import { gameDay } from "./src/diplomacy.js";
+
 import { SORRY_DEED, SORRY_LOSS, converse, resetThreads, unclear, understand } from "./src/conversation.js";
 import { addOpinion, grievance } from "./src/village.js";
 import { LlmClient } from "./src/llm/client.js";

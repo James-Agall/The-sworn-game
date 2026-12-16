@@ -1,3 +1,4 @@
+import { setSiteTile } from "./siteTiles.js";
 import { createTownAnimalZone } from "./zones.js";
 import { regionCityTemplate } from "@colony/shared/regions";
 // settlementTemplates.ts: neutral human settlement templates (shared/src/settlementTemplates.ts has the format, legend,
@@ -25,7 +26,7 @@ import {
 import { SITE_TEMPLATES } from "./siteTemplates.js";
 import { gates, hearths, sites, state } from "./state.js";
 import { inBounds, setOwner, siteNumber, tileIndex, tileToPixelCenter } from "./tiles.js";
-import { pickSiteName, rebuildSiteGrounds, setSiteTile, settlementCounts, siteFitProblem } from "./sites.js";
+import { pickSiteName, rebuildSiteGrounds, settlementCounts, siteFitProblem } from "./sites.js";
 import { spawnGuardian } from "./worldgen.js";
 import { registerHearth } from "./hearths.js";
 import { buildingTemplateById } from "./buildingTemplates.js";

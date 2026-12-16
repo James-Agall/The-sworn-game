@@ -5,15 +5,17 @@ import {
   ENDGAME_TROPHIES, ENDGAME_CAMPS_REWARD, ENDGAME_CAMPS_TARGET, ENDGAME_GOLD_REWARD, ENDGAME_GOLD_TARGET,
   ENDGAME_NIGHTS_REWARD, ENDGAME_NIGHTS_TARGET, ENDGAME_VASSALS_REWARD, ENDGAME_VASSALS_TARGET,
 } from "@colony/shared/endgame";
+import { calendarNow } from "./today.js";
+import { isSoldierKind } from "./unitKinds.js";
 import type { GoalDef, ResourceKey } from "./types.js";
 import { GAME_DAY_TICKS, GOAL_WORKER_KINDS, VISION_BUILDING_TILES } from "./constants.js";
 import { colonists, constructionSites, sites, state, tileOwner } from "./state.js";
 import { tileIndicesOfAny, tileTypesWhere } from "./chunks.js";
 import { formatReward, grantReward } from "./worldgen.js";
-import { isSoldierKind } from "./units.js";
+
 import { broadcastEvent } from "./net.js";
 import { WINTER_PREP_REWARD } from "@colony/shared/winter";
-import { calendarNow } from "./calendar.js";
+
 import { winterPrepActive, winterPrepStatus } from "./winter.js";
 import { SOLO_GATHER_ROCK, SOLO_GATHER_WOOD } from "@colony/shared/herolife";
 import { players } from "./state.js";

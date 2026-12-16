@@ -1,0 +1,41 @@
+// groundSpeed.ts: how fast the ground and the weather let anyone walk.
+import { Biome, isRoadTile } from "@colony/shared/protocol";
+import { SNOW_ROADS_CLEAR, SNOW_SPEED_MULT } from "@colony/shared/calendar";
+import { COLD_SPEED_MULT } from "@colony/shared/winter";
+import { ROAD_SPEED_BONUS, SWAMP_SPEED_PENALTY } from "./constants.js";
+import { biomeAt, tileAtPixel, tileOfPixel } from "./tiles.js";
+
+// Whether a tile is under a roof. structures.ts keeps the rooms, and needs most of the game for it: it says so here.
+let isRoofed = (_tx: number, _ty: number): boolean => { throw new Error("groundSpeed: structures.ts is not loaded"); };
+export function setRoofTest(test: typeof isRoofed) {
+  isRoofed = test;
+}
+
+// Movement multiplier for any entity (player, colonist, mob), from the biome of the tile it is
+// standing on right now (not where it is heading).
+// Gap closure G4: snowing right now (seasons on; set every tick by calendar.ts updateCalendar).
+export let snowSlow = false;
+
+export function setSnowSlow(on: boolean) {
+  snowSlow = on;
+}
+
+export function biomeSpeedMultiplier(px: number, py: number): number {
+  const t = tileOfPixel(px, py);
+  const biome = biomeAt(t.x, t.y) === Biome.Swamp ? 1 - SWAMP_SPEED_PENALTY : 1;
+  // Snow slows everyone outdoors (roads are cleared; roofed rooms are indoors).
+  if (snowSlow && !(SNOW_ROADS_CLEAR && isRoadTile(tileAtPixel(px, py))) && !isRoofed(t.x, t.y)) return biome * SNOW_SPEED_MULT;
+  return biome;
+}
+
+export function roadSpeedMultiplier(px: number, py: number): number {
+  return isRoadTile(tileAtPixel(px, py)) ? 1 + ROAD_SPEED_BONUS : 1;
+}
+
+// Colonist ids / player ids out in the cold without warm clothes right now.
+export const exposed = new Set<string>();
+
+// Move-speed factor of a colonist (pathfinding.ts advanceAlongPath).
+export function coldSpeedMult(id: string): number {
+  return exposed.has(id) ? COLD_SPEED_MULT : 1;
+}

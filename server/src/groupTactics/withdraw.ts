@@ -3,9 +3,10 @@
 // shock, no "break and flee"); then the rear guard follows. Raiders leave by the map edge away from the enemy and
 // are gone there; a site's garrison falls back home. Leaders (morale anchors) stand and fight, as in a rout.
 import { TICK_RATE, TILE_SIZE } from "@colony/shared/protocol";
+import { isMoraleAnchor, tacticsEvent } from "../regimentState.js";
 import { RAID_LEAVE_MAX_TICKS } from "../constants.js";
 import { raidGroups, state } from "../state.js";
-import { clearMobTarget, despawnMob, fleeEdgePoint, fleeStep, isMoraleAnchor, tacticsEvent } from "../tactics.js";
+import { clearMobTarget, despawnMob, fleeEdgePoint, fleeStep, } from "../tactics.js";
 import { raidGroupMembers, releaseRaidMob, sideRaids } from "../raids.js";
 import { holdPost } from "./hold.js";
 import { nearestMeleeSoldier } from "../units.js";

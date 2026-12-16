@@ -8,6 +8,9 @@
 // write and refresh() re-floods only round those tiles (dropping the rooms they touched); a full recompute runs only
 // on a new tile registry (new world / save load) or a bulk edit. Once a second updateRooms adds traffic dirt, cleans
 // and refreshes each room's stats; the effects read the cached stats (roomEffects*).
+import { winterNow } from "./today.js";
+import { itemCount, takeItem } from "./items.js";
+import { setRoofTest } from "./groundSpeed.js";
 import { TICK_RATE, TILE_SIZE, TileType } from "@colony/shared/protocol";
 import { findRooms, floodRoomAt, isRoomBoundaryTile, type Room } from "@colony/shared/structures";
 import {
@@ -23,7 +26,7 @@ import {
 import { GAME_DAY_TICKS } from "./constants.js";
 import { clanById, withClan } from "./clans.js";
 import { GLAZED_WINDOWS_MIN } from "@colony/shared/industry";
-import { itemCount, takeItem } from "./progression.js";
+
 import type { ItemId } from "@colony/shared/progression";
 import type { RoomInfo } from "@colony/shared/protocol";
 import { colonists, players, state } from "./state.js";
@@ -32,7 +35,7 @@ import { inBounds, ownerAt, tileIndex, dayTicksAt } from "./tiles.js";
 import { structureHp } from "./combat.js";
 import { BUILDING_NAMES } from "./constants.js";
 import { clanIdAtIndex } from "./clans.js";
-import { winterNow } from "./calendar.js";
+
 import { ROOM_WARM_THRESHOLD, WINTER_ROOM_HAPPINESS_MULT } from "@colony/shared/calendar";
 
 export interface RoomRec extends Room {
@@ -176,6 +179,7 @@ export function roomAtIndex(i: number): RoomRec | null {
 export function isRoofed(tx: number, ty: number): boolean {
   return roomAt(tx, ty) !== null;
 }
+setRoofTest(isRoofed);
 
 // A bed counts (a home slot) only inside a roofed room, and not in an NPC fort. Gap closure G1: an infirmary's beds
 // are for patients, not homes.

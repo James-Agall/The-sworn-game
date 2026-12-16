@@ -1,3 +1,6 @@
+
+import { isAbbeyClergy } from "./unitKinds.js";
+import { sendTo, broadcastToSockets } from "./net.js";
 import { draftForSave, restoreDraft } from "./draft.js";
 import { recruitForSave, restoreRecruit } from "./recruit/talk.js";
 import {cleanTalkMemory,cleanPersona} from '@colony/shared/llmTalk';
@@ -23,7 +26,7 @@ import { type Stats, existsSync, promises as fsp, mkdirSync, readdirSync, rename
 import { promisify } from "node:util";
 import { deflateRaw, gunzip, gzip, gzipSync } from "node:zlib";
 import path from "node:path";
-import { type SaveSlot, SAVE_SLOTS, TileType, type SaveInfo, type ServerMessage, autosaveNumber, isSaveSlot, saveSlotLabel } from "@colony/shared/protocol";
+import { type SaveSlot, SAVE_SLOTS, TileType, type SaveInfo, autosaveNumber, isSaveSlot, saveSlotLabel } from "@colony/shared/protocol";
 import { forgetPlaces } from "./rejoin.js";
 import { scanRooms } from "./structures.js";
 import { autosaveFileNumber, autosaveFilesToDelete, nextAutosaveNumber } from "./autosaves.js";
@@ -63,7 +66,7 @@ import { restoreWork, workForSave } from "./work.js";
 import {
   type TileDiffs, deflateBase64, diffTilesForSave, prepareDiffSave, ensureBaseCacheFile, expandTiles, forgetWorldSeed, inflateBase64, loadBase, pruneBaseFiles, regeneratedBaseMatches, baseFileNameOf,
 } from "./worldbase.js";
-import { civilianPopulationUsed, getColonistsAtPost, releaseToVillage, isAbbeyClergy, isPersonKind, newPerson, settlementOf, spawnPointNearTownCenter } from "./colonists.js";
+import { civilianPopulationUsed, getColonistsAtPost, releaseToVillage, isPersonKind, newPerson, settlementOf, spawnPointNearTownCenter } from "./colonists.js";
 import { ensurePersonStats } from "./personStats.js";
 import { guardStats } from "./units.js";
 import { isDifficulty } from "./mobs.js";
@@ -81,7 +84,7 @@ import { evaluateGoals } from "./goals.js";
 import { playerMaxHp, resetEquipment, restoreHeroProfiles, serializeHeroProfiles } from "./heroes.js";
 import { clearSpellState, unslowedSpeed } from "./spells.js";
 import { clearOrderGroups } from "./orders.js";
-import { broadcastEvent, broadcastToSockets, clearFights, packExplored, sendWelcome } from "./net.js";
+import { broadcastEvent, clearFights, packExplored, sendWelcome } from "./net.js";
 import { clanById, clanIdAt, clanOf, resetClan, withClan } from "./clans.js";
 
 // Clans: a restart / load is clan 0's world again (every founded clan is dropped, every player rejoins clan 0).
@@ -1094,10 +1097,6 @@ export async function listSaves(): Promise<SaveInfo[]> {
     out.push({ slot, ...meta.info, ...(n !== null ? { autosave: n } : {}), ...(slot === "autosave" ? { label: saveSlotLabel(slot) } : {}) });
   }
   return out;
-}
-
-export function sendTo(player: Player, message: ServerMessage) {
-  if (player.socket.readyState === player.socket.OPEN) player.socket.send(JSON.stringify(message));
 }
 
 // Creative mode: every save (auto or manual) of a creative game goes to the "creative" slot, so it can never

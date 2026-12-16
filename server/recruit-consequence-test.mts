@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
+import { siteGateWelcomes } from "./src/siteLookup.js";
 import type { SiteState, Mob } from "./src/types.js";
 import { clans, mobs, sites, state } from "./src/state.js";
 import { favourDue, reinforcementCall, TRADER_EVERY_DAYS, SETTLER_EVERY_DAYS } from "./src/consequences.js";
-import { siteGateWelcomes } from "./src/sites.js";
+
 
 // Favours are occasional and staggered between towns.
 const days = Array.from({ length: 70 }, (_, d) => favourDue(3, d));

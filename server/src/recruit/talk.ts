@@ -1,9 +1,10 @@
 // Tavern wanderers: the dialogue pages and button handlers for recruiting by persuasion. Everything here is decided by
 // code (negotiate.ts, promises.ts). It works with the language model off; a model may only reword the lines later.
 import { ARGUMENTS, ARGUMENT_LABEL, MAX_EXCHANGES_PER_DAY, SOURCE_LABEL, classifyArgument, offerText, parseOffer, pledgesOf, type ArgumentId, type Candidate, type Negotiation, type Offer, type RecruitCard } from "@colony/shared/recruit";
+import { canAfford } from "../costs.js";
 import { state } from "../state.js";
 import { LOYALTY, addRecruit, brokenPenalty, changeLoyalty, loyaltyDawn, loyaltyForSave, noteDeath, recruitByColonist, removeRecruit, restoreLoyalty } from "./loyalty.js";
-import { canAfford } from "../construction.js";
+
 import { banditCandidates, mercenaryCandidates, settlementCandidates, tavernCandidates, SETTLEMENT_PERIOD_DAYS } from "./candidates.js";
 import { poached } from "./departed.js";
 import { startNegotiation, takeTurn, willingnessWords, type Response } from "./negotiate.js";

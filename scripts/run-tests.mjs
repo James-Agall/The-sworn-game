@@ -185,12 +185,15 @@ if (listOnly || !selected.length) {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const portFree = (port) =>
+// Both addresses: Windows lets 0.0.0.0 and 127.0.0.1 have the same port at once, so one alone says "free" while another
+// test run's server is on it.
+const listensAt = (port, host) =>
   new Promise((resolve) => {
     const srv = net.createServer();
     srv.once("error", () => resolve(false));
-    srv.listen(port, "0.0.0.0", () => srv.close(() => resolve(true)));
+    srv.listen(port, host, () => srv.close(() => resolve(true)));
   });
+const portFree = async (port) => (await listensAt(port, "127.0.0.1")) && (await listensAt(port, "0.0.0.0"));
 const portOpen = (port) =>
   new Promise((resolve) => {
     const sock = net.connect(port, "127.0.0.1");

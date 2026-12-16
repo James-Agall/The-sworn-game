@@ -1,6 +1,10 @@
 // siege.ts: Cavalry charges, siege strikes, the Siege Workshop, and the raids' siege engines.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { TILE_SIZE, type SiegeKind, type BuildingInfo, SIEGE_KINDS, TileType, isGateTile } from "@colony/shared/protocol";
+import { isWallTile } from "./buildingTiles.js";
+import { canAfford, spend } from "./costs.js";
+import { gatePassable } from "./gateRules.js";
+import { isAbbeyClergy, isSiegeKind } from "./unitKinds.js";
 import type { Mob, PickedTarget } from "./types.js";
 import {
   CATAPULT_BUILDING_MULT, CATAPULT_MIN_RANGE, CATAPULT_RELOAD_TICKS, CATAPULT_SPLASH_PX,
@@ -14,16 +18,16 @@ import {
 } from "./state.js";
 import { inBounds, ownerAt, resourceKey, tileIndex, tileOfPixel, tileToPixelCenter } from "./tiles.js";
 import { advanceAlongPath, findPath } from "./pathfinding.js";
-import { activeWardSources, isAbbeyClergy, isWarded, settlementBlocker, spawnColonistForPost } from "./colonists.js";
-import { isSiegeKind, nearestMeleeSoldier } from "./units.js";
+import { activeWardSources, isWarded, settlementBlocker, spawnColonistForPost } from "./colonists.js";
+import { nearestMeleeSoldier } from "./units.js";
 import {
-  damageBuilding, damageColonist, damageMob, damagePlayer, gatePassable, isTowerTarget, isTowerTile, isWallTile,
+  damageBuilding, damageColonist, damageMob, damagePlayer, isTowerTarget, isTowerTile, 
   mobTargetNeedsRepick, structureHp,
 } from "./combat.js";
 import {
   keyToTile, pickBuildingTarget, regimentFrontDistance, resolveTargetPosition, routeToBuilding, stepMobAwayFrom,
 } from "./mobs.js";
-import { canAfford, formatCost, spend } from "./construction.js";
+import { formatCost, } from "./construction.js";
 import { broadcastEvent, recordFightHit, recordMobStrike } from "./net.js";
 import { clanIdAt, enterClan, resetClan } from "./clans.js";
 

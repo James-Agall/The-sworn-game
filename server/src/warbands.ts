@@ -7,6 +7,7 @@
 // catchUpCampGrowth) and raid from tier 3 (spawnCampRaids, on the normal raid schedule).
 import { randomUUID } from "node:crypto";
 import { TILE_SIZE, type MobKind } from "@colony/shared/protocol";
+import { isSiegeKind } from "./unitKinds.js";
 import type { Mob, RaidEdge, RaidFactionId, RaidGroup, SiteState, SiteTemplateId, TileCoord } from "./types.js";
 import {
   CAMP_RAID_MIN_TIER, CAMP_RAID_RANGE_TILES, CAMP_RAID_SIZE_CAP, CAMP_RESETTLE_COOLDOWN_DAYS, GAME_DAY_TICKS,
@@ -29,7 +30,7 @@ import { stampSiteSearch } from "./creative.js";
 import { addAbstractRaid, dropParkedSiteMobs } from "./abstract.js";
 import { ChunkState, chunkStateAtPixel, isColdAtPixel, streamingOn } from "./chunks.js";
 import { walkMobTo } from "./mobs.js";
-import { isSiegeKind } from "./units.js";
+
 import { broadcastEvent } from "./net.js";
 import { chronicle } from "./chronicle.js";
 import { applyThreatToMob, threatInfo, worldThreatInfo } from "./threat.js";

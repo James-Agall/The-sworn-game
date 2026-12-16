@@ -1,6 +1,7 @@
 // economy.ts: Stock, gathering, tree growth, synergies, crafting recipes, farms and farm stages, markets.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { TICK_RATE, TILE_SIZE, TileType, type ColonistKind, FarmStage } from "@colony/shared/protocol";
+import { winterNow } from "./today.js";
 import type { Colonist, FarmPlotState, ResourceKey, TileCoord } from "./types.js";
 import {
   ARMY_SYNERGY_PER_NEIGHBOUR, BARN_FIELD_SHARES_BY_LEVEL, BARN_FULLTIME_FARMERS, BARN_FARM_RADIUS_TILES, CHOP_TICKS, FIELDS_PER_FARMER, HEMP_GROW_TICKS, HEMP_YIELD_PER_HARVEST, CRAFT_TICKS, EXCHANGE_RATES,
@@ -22,7 +23,7 @@ import { isInReservedGrounds } from "./worldgen.js";
 import { countTilesOfType, isMilitaryTile, productionSpeedMultiplier, townCenterBonus } from "./colonists.js";
 import { broadcastTileUpdate } from "./net.js";
 import { clanById, clanIdAt } from "./clans.js";
-import { winterNow } from "./calendar.js";
+
 import { plowGrowthMult, plowYieldMult } from "./agri.js";
 
 export function initialStock(): Record<ResourceKey, number> {

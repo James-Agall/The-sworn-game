@@ -2,6 +2,7 @@
 // landed"). The hero is a person (HeroLife.family, saved with the hero profile): `selfId` is what other persons'
 // `parents` / `spouse` point at. Children and siblings are derived from the living colonists. Dialogue for courtship
 // and marriage lives in herolife.ts and calls the state changes here.
+import { gameDay } from "./today.js";
 import { onHeroMarried, onHeroParted } from "./romance.js";
 import { BLOOD_CLAIM_RELATION, CHILD_TALENT_SHARE, COURT_NEEDED, FEUD_DAYS, MARRIAGE_BREAK_RELATION, SPOUSE_DEATH_RELATION, HERO_BIRTH_CHANCE, HERO_BIRTH_COOLDOWN_DAYS, KIN_LABEL, MARRIAGE_RELATION_JUMP, NEED_MAX, epitaphText, houseLineText, type EpitaphDeeds, type FamilyMemberSnapshot, type FamilySnapshot, type HeroFamilyData, type KinRelation } from "@colony/shared/herolife";
 import type { Colonist, Player, SiteState } from "./types.js";
@@ -11,7 +12,7 @@ import { nearestTownCenter, newPerson, personAgeDays, queueRespawn, settlementOf
 import { clanById, withClan } from "./clans.js";
 import { releaseResourceReservation } from "./economy.js";
 import { leaveOrderGroup } from "./orders.js";
-import { gameDay, standingTown } from "./diplomacy.js";
+import { standingTown } from "./diplomacy.js";
 import { heroProfileOf } from "./heroes.js";
 import { adjustRelation, relationOf } from "./sites.js";
 import { broadcastEvent } from "./net.js";

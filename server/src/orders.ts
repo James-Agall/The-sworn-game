@@ -1,3 +1,6 @@
+import { regimentKey } from "./regimentState.js";
+import { mobRole } from "./mobRoles.js";
+import { isAbbeyClergy, isWardPriest, isGuardOrMilitiaKind, isDormantGuardian } from "./unitKinds.js";
 import {stopWatch} from './watch.js';
 import {footprintHitPoint} from './tiles.js';
 // orders.ts: Strategy-mode commands: move/attack/stance, order groups and regiment orders, enemy regiment intel.
@@ -23,15 +26,15 @@ import {
 } from "./state.js";
 import { clamp, inBounds, isNightNow, tileIndex, tileOfPixel, tileToPixelCenter } from "./tiles.js";
 import { armyDamageMultiplier } from "./economy.js";
-import { isAbbeyClergy, isWardPriest, nearestTownCenter } from "./colonists.js";
+import { nearestTownCenter } from "./colonists.js";
 import { inClan, townCentersOfClan } from "./clans.js";
-import { armyRegimentsNow, colonistRole, dropGuardTarget, isGuardOrMilitiaKind, mobRole, unitStats } from "./units.js";
+import { armyRegimentsNow, colonistRole, dropGuardTarget, unitStats } from "./units.js";
 import { releaseSlot } from "./combat.js";
 import { catapultImpact } from "./siege.js";
-import { isDormantGuardian } from "./mobs.js";
+
 import {compactObstacle} from "@colony/shared/sceneryCollision";
 import { bodyFitsPixel, isWalkableTile } from "./pathfinding.js";
-import { isRoutedUnit, moraleDamageMult, regimentKey } from "./tactics.js";
+import { isRoutedUnit, moraleDamageMult, } from "./tactics.js";
 import { attackObjectiveAt, damageHearth, nearestHostileStructure, sendAgainstHearth } from "./hearths.js";
 import { weaponDamageMult } from "./heroes.js";
 import { mobsNear, noteRegimentOrder, slotOffsets, slotPoint, startFormationMarch, stopFormationMarch } from "./battle.js";

@@ -2,11 +2,12 @@
 // is back to strength after the refill period. Run through the runner: `npm test -- recruit-town`.
 import assert from "node:assert/strict";
 import * as stt from "./src/settlementTemplates.js";
+import { gameDay } from "./src/today.js";
 import { gates, hearths, mobs, state } from "./src/state.js";
 import { clearSites, despawnSiteWorkers, removeResident, spawnSiteWorkers } from "./src/sites.js";
 import { clearOwners } from "./src/tiles.js";
 import { markTileRegistryStale } from "./src/chunks.js";
-import { gameDay } from "./src/diplomacy.js";
+
 import { poached, REPLACED_AFTER_DAYS } from "./src/recruit/departed.js";
 import { GAME_DAY_TICKS } from "./src/constants.js";
 import * as bt from "./src/buildingTemplates.js";

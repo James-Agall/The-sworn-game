@@ -1,6 +1,6 @@
 // Delta snapshots (2026-11-10): the server half of shared/src/snapshotDelta.ts (format and rules there). Only for
 // connections that asked with `?delta=1` (the browser client); everyone else gets the full snapshot as before.
-import type { ColonistSnapshot, MobSnapshot, ServerMessage } from "@colony/shared/protocol";
+import type { ServerMessage } from "@colony/shared/protocol";
 import { DELTA_COLONIST_FIELDS, DELTA_KEYFRAME_SENDS, DELTA_MOB_FIELDS, DELTA_STRING_FIELDS } from "@colony/shared/snapshotDelta";
 
 type Snapshot = Extract<ServerMessage, { type: "snapshot" }>;

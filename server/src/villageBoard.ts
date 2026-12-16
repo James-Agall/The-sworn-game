@@ -1,9 +1,10 @@
 // "How the village sees you": one journal entry summarising your villagers' opinions and the recent reasons for them.
 // Read-only. Requests already have their own journal entries (village.ts villageJournalEntries); opinions stay in village.ts.
 import type { JournalEntry } from "@colony/shared/adventure";
+import { gameDay } from "./today.js";
 import type { Player } from "./types.js";
 import { namedVillagers, villageRequests } from "./village.js";
-import { gameDay } from "./diplomacy.js";
+
 
 export const opinionBand = (o: number) => (o >= 40 ? "warm" : o >= 10 ? "friendly" : o > -10 ? "neutral" : o > -40 ? "cool" : "hostile");
 const BANDS = ["warm", "friendly", "neutral", "cool", "hostile"];

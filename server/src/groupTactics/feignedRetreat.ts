@@ -3,8 +3,9 @@
 // hold; pursuers that follow the lure meet the whole group there. When the lure is home (or FEIGN_MAX_TICKS) the
 // group picks again (a straight fight, at the trap). Once per group; never with heavy losses (that is a rally).
 import { TICK_RATE, TILE_SIZE } from "@colony/shared/protocol";
+import { isMoraleAnchor } from "../regimentState.js";
 import { state } from "../state.js";
-import { clearMobTarget, fleeStep, isMoraleAnchor } from "../tactics.js";
+import { clearMobTarget, fleeStep, } from "../tactics.js";
 import { nearestMeleeSoldier } from "../units.js";
 import { holdPost } from "./hold.js";
 import { pointBehind, spreadPosts } from "./routes.js";

@@ -4,8 +4,9 @@
 // AMBUSH_STRIKE_TILES of the spot (or AMBUSH_MAX_TICKS pass) the plan ends and the group picks again: it strikes.
 // Once per group.
 import { TICK_RATE, TILE_SIZE, TileType } from "@colony/shared/protocol";
+import { isMoraleAnchor, tacticsEvent } from "../regimentState.js";
 import { state } from "../state.js";
-import { clearMobTarget, isMoraleAnchor, tacticsEvent } from "../tactics.js";
+import { clearMobTarget, } from "../tactics.js";
 import { isWalkableTile } from "../pathfinding.js";
 import { inBounds, tileIndex, tileOfPixel, tileToPixelCenter } from "../tiles.js";
 import { holdPost } from "./hold.js";

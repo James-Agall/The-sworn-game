@@ -3,11 +3,12 @@
 // spots and moves stepped tick by tick.
 import assert from "node:assert/strict";
 import { TileType as T, TILE_SIZE, TICK_RATE } from "@colony/shared/protocol";
+import { isWithdrawingMob } from "./src/regimentState.js";
 import { colonists, mobs, players, raidGroups, regiments, state } from "./src/state.js";
 import { markTileRegistryStale, setTile } from "./src/chunks.js";
 import { DAY_TICKS, GAME_DAY_TICKS, MORALE_MAX } from "./src/constants.js";
 import { createRaidMob, sideRaids } from "./src/raids.js";
-import { isWithdrawingMob } from "./src/tactics.js";
+
 import { TACTIC_LIBRARY, planGroupTactic, stepGroupTactic } from "./src/groupTactics/index.js";
 import { pickTactic } from "./src/groupTactics/picker.js";
 import { feignedRetreat, FEIGN_BACK_TILES } from "./src/groupTactics/feignedRetreat.js";

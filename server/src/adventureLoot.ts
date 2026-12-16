@@ -6,12 +6,12 @@ import {PACK_CAP,PACK_WEIGHT,PACK_LABEL,type PackGood} from '@colony/shared/hero
 import {TILE_SIZE} from '@colony/shared/protocol';
 import {type ItemId} from '@colony/shared/progression';
 import {encounterKind} from '@colony/shared/encounters';
-import {SPECIAL_BY_ID} from '@colony/shared/specialCast';
+import { addItem } from "./items.js";
 import {state,players,hearths} from './state.js';
 import type {Player} from './types.js';
 import {lifeOf,packWeight,furnitureTalk,toast} from './herolife.js';
 import {heroProfileOf,grantRelic,playerDamage,playerAttackCooldownTicks} from './heroes.js';
-import {addItem} from './progression.js';
+
 import {clanOf,withClan} from './clans.js';
 import {refreshInteriorView} from './interiors.js';
 import {specialAt} from './specialCast.js';

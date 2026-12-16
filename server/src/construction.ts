@@ -1,8 +1,12 @@
+import { itemCount, takeItem } from "./items.js";
+import { siteByNum } from "./siteLookup.js";
+import { isAbbeyClergy, isMilitiaLineKind } from "./unitKinds.js";
+import { canAfford, spend } from "./costs.js";
 import { withSeeds } from "./cooking.js";
 import { colonyStoreAt, colonyStoreLine } from "./shops.js";
 import { churchReviveInfo } from "./followers.js";
 import { noteVillageChurchBuilt } from "./village.js";
-import { FORT_BUILDABLE, FORT_GATES, isFortification, isFortPart, isLargeGate, isWideBridge, fortPartner, fortAnchor, rampartTransition } from "@colony/shared/fortifications";
+import { isFortification, isFortPart, isWideBridge, fortPartner, fortAnchor } from "@colony/shared/fortifications";
 // construction.ts: Placement rules and costs, construction sites, upgrades, demolition, building info panel.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { NEW_ANIMAL_HOUSE_TILES, houseKindOfTile } from "@colony/shared/animals";
@@ -23,7 +27,7 @@ import {
   FOOD_HUT_WOOD_COST, GATE_ROCK_COST, GATE_WOOD_COST, HERO_POPULATION_COST, HOUSE_ROCK_COST, HOUSE_UPGRADE_COSTS,
   HOUSE_WOOD_COST,
   INDUSTRIAL_TILES, IN_PLACE_UPGRADE_TILES, KEEP_COSTS, KEEP_GARRISON_PER_LEVEL, KEEP_MIN_TOWN_CENTER_LEVEL,
-  KEEP_POPULATION_PER_LEVEL, KNIGHT_IRON_COST, KNIGHT_ROCK_COST, MILITIA_IRON_COST, MILITIA_WOOD_COST, NEIGHBOURS_8,
+  KNIGHT_IRON_COST, KNIGHT_ROCK_COST, MILITIA_IRON_COST, MILITIA_WOOD_COST, NEIGHBOURS_8,
   NO_COLONIST_TILES, ORCHARD_WOOD_COST, PASTURE_WOOD_COST, PIG_PASTURE_WOOD_COST, PLACEABLE_TILES, SHEEP_PASTURE_WOOD_COST, FOOTPRINT_YIELD_PER_TILE, POI_TILES, POPULATION_GATED_TILES, RAM_UNIT_MULT, REACH, ROAD_ROCK_COST,
   SHOP_WOOD_COST, SIEGE_BUILDING_MULT, SIEGE_BUILD_TICKS, SIEGE_POPULATION_COST, SIEGE_WORKSHOP_CAP,
   SIEGE_WORKSHOP_COST, STABLES_COSTS, STONE_WALL_COST, TAVERN_ROCK_COST, TAVERN_WOOD_COST,
@@ -46,15 +50,15 @@ import {
   armyDamageMultiplier, barnFarmerCap, barnFarmerCount, barnFieldRoom, farmPlotCountForBarn, fieldStatus, industrialSynergyMultiplier, markFarmFieldsDirty, newFarmPlot, } from "./economy.js";
 import {
   anyBuilderAlive, findTownCenterAt, garrisonBlocker, getColonistsAtPost, happinessSpeedMultiplier,
-  highestTownCenterLevel, houseCapacity, houseOccupancy, isAbbeyClergy, isHouseTile, isMilitaryTile,
-  isSynergyBuilding, placementNeedsNewWorkerSlot, productionSpeedMultiplier, removeColonistForPost, repairCost,
-  settlementBlocker, settlementKeyNear, settlementStats, settlementTierCap, siteBuilderCount, staffPost, vacancyCountAt,
+  highestTownCenterLevel, houseCapacity, houseOccupancy, isHouseTile, isMilitaryTile,
+  isSynergyBuilding, productionSpeedMultiplier, removeColonistForPost, repairCost,
+  settlementKeyNear, settlementStats, settlementTierCap, siteBuilderCount, staffPost, vacancyCountAt,
   colonyChurches, spawnExtraGuards, tilesOfType, topUpTownCenterBuilders, townCenterBonus, townCenterMaxHp,
   unpaidRepairHp,
   updateWardPriestPresence,
 } from "./colonists.js";
 import {
-  garrisonGain, guardStats, healAmountFor, isMilitiaLineKind, militiaCountForLevel, militiaKindForLevel,
+  garrisonGain, guardStats, healAmountFor, militiaCountForLevel, militiaKindForLevel,
   troopsAtPost, unitBuildingSlots,
 } from "./units.js";
 import {
@@ -66,14 +70,14 @@ import { churchSpellShop } from "./spells.js";
 import { START_VISION_OFFSETS, broadcastEvent, broadcastTileUpdate, revealAround } from "./net.js";
 import { tierOf, tradeInfoFor } from "./diplomacy.js";
 import { clanPower, sitePower, vassalInfoFor } from "./vassals.js";
-import { captureSite, isInSiteGrounds, nearSiteGrounds, rebuildKeepBlocker, relationOf, siteAtKeep, siteByNum } from "./sites.js";
+import { captureSite, isInSiteGrounds, nearSiteGrounds, rebuildKeepBlocker, relationOf, siteAtKeep, } from "./sites.js";
 import { SITE_TEMPLATES } from "./siteTemplates.js";
 import { clanById, clanIdAt, clanTownCenters, enterClan, isForeignClanTile, resetClan, setTileClan, townCentersOfClan, withClan } from "./clans.js";
 import { trainInfo, villageLevyInfo } from "./people.js";
 import { festivalHallInfo, marketTradeInfo } from "./festivals.js";
 import {watchInfoFor} from './watch.js';
 import { buildingPostsInfo } from "./work.js";
-import { stationOrdersAt, markUnlocked, progressionBlocker, progressionInfo, gatesOpen, houseFurnitureRows, itemCount, takeItem } from "./progression.js";
+import { stationOrdersAt, markUnlocked, progressionBlocker, progressionInfo, gatesOpen, houseFurnitureRows, } from "./progression.js";
 import { BUILDING_LEVEL_WORK_BONUS, CLAY_PIT_DRY_SECONDS_MULT, CLAY_PIT_WATER_RADIUS_TILES, HOUSE_UPGRADE_FURNITURE, PROGRESSION, type ItemId } from "@colony/shared/progression";
 import { AGRI_BUILDING_TILES, SALT_WORKS_WATER_RADIUS_TILES } from "@colony/shared/agri";
 import { ANVIL_TIER_TEXT, INDUSTRY_STATION_TILES, STAMP_MILL_WATER_RADIUS_TILES } from "@colony/shared/industry";
@@ -684,17 +688,6 @@ export function placementCost(tile: TileType, current: TileType, tx: number, ty:
   }
   if (CRAFT_BUILDING_TILES.includes(tile)) return { wood: CRAFT_BUILDING_WOOD_COST, iron: CRAFT_BUILDING_IRON_COST };
   return {};
-}
-
-// Creative mode: everything is affordable and nothing is ever taken (see creative.ts topUpCreative).
-export function canAfford(cost: Cost): boolean {
-  if (state.creative) return true;
-  return Object.entries(cost).every(([key, amount]) => state.stock[key as ResourceKey] >= (amount ?? 0));
-}
-
-export function spend(cost: Cost) {
-  if (state.creative) return;
-  for (const [key, amount] of Object.entries(cost)) state.stock[key as ResourceKey] -= amount ?? 0;
 }
 
 export function formatCost(cost: Cost): string {

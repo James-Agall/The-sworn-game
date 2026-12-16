@@ -9,13 +9,14 @@ import {
 import {
   FURNITURE_FOOTPRINT, isDoorTile, isFloorTile, isFurniturePartTile, isRoomStationTile, isWindowTile, isStructureTile, structurePlacementOk,
 } from "@colony/shared/structures";
+import { canAfford } from "./costs.js";
 import type { Cost, Player, ResourceKey, TileCoord } from "./types.js";
 import { constructionSites, state } from "./state.js";
 import { inBounds, ownerAt, resourceKey, tileIndex } from "./tiles.js";
 import { isInSiteGrounds } from "./sites.js";
 import { isForeignClanTile, setTileClan } from "./clans.js";
 import { progressionBlocker } from "./progression.js";
-import { canAfford, formatCost, handleSetTile, inOrderRange, keepPlacementBlocker, placementCost, resolvePlacement, sendEvent } from "./construction.js";
+import { formatCost, handleSetTile, inOrderRange, keepPlacementBlocker, placementCost, resolvePlacement, sendEvent } from "./construction.js";
 import { anyBuilderAlive } from "./colonists.js";
 import { setTile } from "./chunks.js";
 import { broadcastTileUpdate } from "./net.js";

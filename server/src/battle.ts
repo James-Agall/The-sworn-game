@@ -6,6 +6,7 @@
 // order is copied in when it starts, see noteRegimentOrder) and the morale models, and keeps the regiment's
 // anchor, facing, strength, morale, STATE (the state machine of the plan, derived from what the existing
 // per-unit code is doing) and nearest hostile regiment. Later phases move decisions up into this tick.
+import { isWithdrawingMob, regimentKey, tacticsEvent } from "./regimentState.js";
 import {findGroundRoute,groundLineClear,needsTravelColumn} from './groundNavigation.js';
 import {createTravelColumn,rememberTrail,followTrail,stepTravelColumn,clearColumnDetour,type ColumnSteer} from './travelColumn.js';
 import { TICK_RATE, TILE_SIZE, type ArmyOrder } from "@colony/shared/protocol";
@@ -15,7 +16,7 @@ import {
   battleRegiments, colonists, commandedTargets, mobs, moraleRegimentOfUnit, orderGroupOfUnit, orderGroups, playerMorale,
   raidGroups, regiments, routedUnits, squadMarchSpeed, state,
 } from "./state.js";
-import { isWithdrawingMob, regimentKey, startRout, tacticsEvent } from "./tactics.js";
+import { startRout, } from "./tactics.js";
 import { engageRaidGroup } from "./raids.js";
 import { bodyFitsPixel, canStepPixel, advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
 import { clamp, tileOfPixel, tileToPixelCenter } from "./tiles.js";

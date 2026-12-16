@@ -1,3 +1,5 @@
+import { itemCount, takeItem } from "./items.js";
+import { canAfford, spend } from "./costs.js";
 import { soldierGearTierCap, soldierLevelOf } from "./soldierLevels.js";
 import { followersInsideForSave } from "./followers.js";
 import { WEAPON_RULES, combatWeapon } from "@colony/shared/combatRules";
@@ -6,7 +8,7 @@ import { PLAYER_GEAR_SLOTS, PLAYER_WEAPON_KINDS } from "@colony/shared/protocol"
 import { sanitizeHeroAppearance, HERO_WEAPON_KINDS, heroVisualFromEquipment } from "@colony/shared/protocol";
 // heroes.ts: Hero phases 1-4 support: equipment, hero profiles, items, relics, recruitable heroes, Blacksmith forging.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
-import { gatesOpen, itemCount, takeItem, takeItemOfGrade, workerLevelAt } from "./progression.js";
+import { gatesOpen, takeItemOfGrade, workerLevelAt } from "./progression.js";
 import { BRONZE_ARMOUR_FORGE_BRONZE, BRONZE_WEAPON_FORGE_BRONZE, STEEL_FINE_TIER_BONUS } from "@colony/shared/industry";
 import { type ItemId, PROGRESSION, smithLevelForGearTier } from "@colony/shared/progression";
 import { sanitizeHeroLife } from "@colony/shared/herolife";
@@ -37,14 +39,14 @@ import {
 import { getBuildingLevel, inBounds, resourceKey, tileIndex, tileOfPixel } from "./tiles.js";
 import { settlementBlocker, settlementKeyNear, spawnColonistForPost } from "./colonists.js";
 import { keyToTile } from "./mobs.js";
-import { canAfford, formatCost, spend } from "./construction.js";
+import { formatCost, } from "./construction.js";
 import {
   grantLevelSpells, grantTome, restoreSpellBook, spellBasePctFor, spellBookSnapshot, spellBuffDamageMult,
 } from "./spells.js";
-import { sendTo } from "./saves.js";
+
 import { applyHeroStatEffects, heroStatsOf } from "./personStats.js";
 import { personStatsView, sanitizeStats } from "@colony/shared/npcStats";
-import { broadcastEvent } from "./net.js";
+import { broadcastEvent, sendTo } from "./net.js";
 import { clanIdAt, clanOf, enterClan, forEachClan, resetClan, withClan } from "./clans.js";
 
 export function equipEvent(e: Omit<(typeof equipEvents)[number], "tick">) {

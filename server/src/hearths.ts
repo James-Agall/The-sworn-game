@@ -2,6 +2,8 @@
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { randomUUID } from "node:crypto";
 import { type MobKind, TileType, TILE_SIZE } from "@colony/shared/protocol";
+import { siteIdNeutral, siteNumNeutral } from "./siteLookup.js";
+import { isGuardOrMilitiaKind } from "./unitKinds.js";
 import type { AttackObjective, Colonist, HearthState, Mob, PoiSiteKind, TileCoord } from "./types.js";
 import {
   BREACH_WALL_COST, CAMP_CHEST_LOOT, CATAPULT_BUILDING_MULT, HEARTH_AUTO_TARGET_TILES, HEARTH_DEFAULT_HP, HEARTH_GUARD_RADIUS_TILES,
@@ -22,7 +24,7 @@ import { setTile, tileIndicesOf } from "./chunks.js";
 import { placedFootprint, footprintHitPoint, inBounds, isHostileOwner, ownerAt, tileIndex, tileOfPixel, tileToPixelCenter } from "./tiles.js";
 import { advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
 import { armyDamageMultiplier } from "./economy.js";
-import { isGuardOrMilitiaKind } from "./units.js";
+
 import { damageBuilding, isColonyBreachObstacle, structureHp } from "./combat.js";
 import { activateGuardianSite, routeToBuilding } from "./mobs.js";
 import {
@@ -34,7 +36,7 @@ import { spellBuffDamageMult } from "./spells.js";
 import { leaveOrderGroup } from "./orders.js";
 import { broadcastEvent, broadcastTileUpdate } from "./net.js";
 import { sendEvent } from "./construction.js";
-import { noteSettlementAttacked, onFortKeepDestroyed, plunderSiteStock, siteIdNeutral, siteName, siteNumNeutral } from "./sites.js";
+import { noteSettlementAttacked, onFortKeepDestroyed, plunderSiteStock, siteName, } from "./sites.js";
 import { noteCampCleared } from "./diplomacy.js";
 import { noteQuestCampCleared } from "./quests.js";
 import { rescuePrisoners, rollPrisoners } from "./people.js";
