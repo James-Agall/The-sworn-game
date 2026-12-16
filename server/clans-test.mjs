@@ -115,7 +115,7 @@ try {
 
   const initialMatch=await (await fetch(`http://localhost:${PORT}/match`)).json();
   result(initialMatch.clans.length===1&&initialMatch.clans[0].id===0&&initialMatch.clans[0].players===2&&initialMatch.players===2,'read-only match discovery lists the actual clan and online players before joining');
-  result(Object.keys(initialMatch).sort().join(',')==='clans,creative,difficulty,players,worldSize'&&!JSON.stringify(initialMatch).includes('profile'),'match discovery exposes only public lobby metadata');
+  result(Object.keys(initialMatch).sort().join(',')==='clans,creative,difficulty,players,run,worldSize'&&!JSON.stringify(initialMatch).includes('profile'),'match discovery exposes only public lobby metadata');
 
   // ---- B: founding a clan ----
   const C = client("?clan=new");

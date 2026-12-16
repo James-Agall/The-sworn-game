@@ -24,6 +24,7 @@ import { promisify } from "node:util";
 import { gunzip, gzip, gzipSync } from "node:zlib";
 import path from "node:path";
 import { type SaveSlot, SAVE_SLOTS, TileType, type SaveInfo, type ServerMessage, autosaveNumber, isSaveSlot, saveSlotLabel } from "@colony/shared/protocol";
+import { forgetPlaces } from "./rejoin.js";
 import { autosaveFileNumber, autosaveFilesToDelete, nextAutosaveNumber } from "./autosaves.js";
 import type {
   Colonist, HearthState, SiteState, HeroRecruit, Mob, Player, RaidGroup, SaveFile, Wildlife, WorldState,
@@ -264,6 +265,7 @@ function resetWorldAfter() {
 // and gets the whole new world in a fresh welcome.
 export function respawnPlayersAndWelcome() {
   clearFights();
+  forgetPlaces();
   for (const player of players.values()) {
     const spawn = withClan(clanOf(player), () => spawnPointNearTownCenter());
     player.x = spawn.x;

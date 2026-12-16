@@ -1721,6 +1721,8 @@ export type ServerMessage =
       castleRuin?: { x: number; y: number } | null;
       // Creative mode world (omitted: a normal game).
       creative?: boolean;
+      // MatchInfo.run.
+      run?: string;
     }
   | {
       type: "snapshot";
@@ -1978,6 +1980,8 @@ export function saveSlotLabel(slot: SaveSlot): string {
 export interface MatchInfo {
  worldSize:{width:number;height:number};difficulty:Difficulty;creative:boolean;players:number;
  clans:{id:number;name:string;players:number}[];
+ // Which start of the server this is (also in the welcome): a reconnecting page must not join another run's world.
+ run:string;
 }
 
 // One existing save file's metadata. dayIndex is 0-based (day 1 = 0).

@@ -936,6 +936,19 @@
         font-family: var(--font-serif);
       }
       #loading-screen[hidden] { display: none; }
+      /* Connection notice (client/src/connection.ts): over the stopped game, which stays visible behind it. */
+      #connection-lost {
+        position: fixed;
+        inset: 0;
+        z-index: 125;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(18, 11, 5, 0.62);
+        font-family: var(--font-serif);
+      }
+      #connection-lost[hidden] { display: none; }
+      #connection-lost .menu-scroll { width: min(460px, calc(100vw - 32px)); }
       #loading-screen .menu-scroll { width: min(460px, calc(100vw - 32px)); }
       #loading-sub { margin-bottom: 18px; }
       #loading-bar {
@@ -1791,6 +1804,14 @@
         <ol id="loading-stages"></ol>
         <p class="loading-tip"><b>Tip</b><span id="loading-tip"></span></p>
         <button id="loading-cancel" class="menu-btn secondary">Cancel</button>
+      </div>
+    </div>
+    <div id="connection-lost" hidden role="alertdialog" aria-modal="true" aria-labelledby="connection-title" aria-describedby="connection-note">
+      <div class="menu-scroll">
+        <h1 id="connection-title" class="menu-title">Connection lost</h1>
+        <p id="connection-note" class="menu-sub" aria-live="polite"></p>
+        <button id="connection-retry" class="menu-btn">Try now</button>
+        <button id="connection-menu" class="menu-btn secondary">Main Menu</button>
       </div>
     </div>
     <div id="main-menu">

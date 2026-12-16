@@ -19,6 +19,8 @@ import type { snapshotWorld } from "./saves.js";
 export interface Player {
   // Playing on the computer the server runs on (access.ts): may load, save and replace the world.
   isHost: boolean;
+  // This page load's token (rejoin.ts): a dropped connection that comes back with it takes this player's place.
+  session?: string;
   combatRttMs?:number;
   // Death cost (COMBAT-DEPTH doc): until this cycleTick the hero is battle-worn (smaller stamina pool).
   woundedUntil?: number;

@@ -2,6 +2,7 @@
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { WebSocketServer } from "ws";
 import { createServer } from "node:http";
+import { randomUUID } from "node:crypto";
 import { MAX_MESSAGE_BYTES, checkAccess, isHostRequest, originAllowed } from "./access.js";
 import { strategyLog } from "./llm/strategy.js";
 import {
@@ -25,6 +26,9 @@ import {
   MAX_CHUNKS_PER_REQUEST, STREAM_CHUNK_TILES, encodeByteRuns, encodeMaskRuns, minimapCellClass, minimapFactor,
 } from "@colony/shared/streaming";
 import { isClanOwnableTile, setTileClan } from "./clans.js";
+
+// This start of the server (MatchInfo.run).
+const SERVER_RUN = randomUUID();
 
 // ---- Fog of war (minimap only) ----
 
@@ -164,7 +168,7 @@ export const httpServer = createServer((req, res) => {
     const access=checkAccess(req);
     if(!access.ok){res.writeHead(access.status,json);res.end(JSON.stringify({error:access.reason}));return;}
     const counts=new Map<number,number>();for(const p of players.values())counts.set(p.clan??0,(counts.get(p.clan??0)??0)+1);
-    const match:MatchInfo={worldSize:{width:state.WORLD_TILES_X,height:state.WORLD_TILES_Y},difficulty:state.difficulty,creative:state.creative,players:players.size,clans:clans.map(c=>({id:c.id,name:c.name,players:counts.get(c.id)??0}))};
+    const match:MatchInfo={run:SERVER_RUN,worldSize:{width:state.WORLD_TILES_X,height:state.WORLD_TILES_Y},difficulty:state.difficulty,creative:state.creative,players:players.size,clans:clans.map(c=>({id:c.id,name:c.name,players:counts.get(c.id)??0}))};
     res.writeHead(200,json);res.end(JSON.stringify(match));return;
   }
   if (req.method === "GET" && req.url?.split("?")[0] === "/saves") {
@@ -247,6 +251,7 @@ export function sendWelcome(player: Player) {
     difficulty: state.difficulty,
     castleRuin: state.castleRuinCenter,
     ...(state.creative ? { creative: true } : {}),
+    run: SERVER_RUN,
   };
   player.socket.send(JSON.stringify(welcome));
   sendChronicle(player);

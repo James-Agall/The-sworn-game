@@ -45,6 +45,7 @@ import { createGroundItems } from "./groundItems";
 import { createFestivalProps } from "./festivals";
 import { setupCreative } from "./creative";
 import { createLoadingScreen } from "./loadingScreen";
+import { GameConnection, createConnectionNotice } from "./connection";
 import { makeStructureTextures, type StructureArt } from "./structureArt";
 import { ITEM_ICON, STRUCTURE_ART_PX_PER_TILE, STRUCTURE_ART_URLS } from "./spriteRegistry";
 import { setupZones } from "./zones";
@@ -3776,9 +3777,25 @@ async function main() {
   if (DELTA_SNAPSHOTS) wsParams.set("delta", "1");
   const deltaState = newDeltaClientState();
   if (menuPrefs.matchPassword) wsParams.set("password", menuPrefs.matchPassword);
-  const connectionUrl=new URL(menuPrefs.connectionServerUrl??SERVER_URL);
-  for(const [key,value] of wsParams)connectionUrl.searchParams.set(key,value);
-  const socket = new WebSocket(connectionUrl.toString());
+  // This page load's token: a dropped connection comes back to the same hero in the same place.
+  wsParams.set("session", Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join(""));
+  const showConnection = createConnectionNotice({ onRetry: () => socket.retryNow(), onMenu: () => location.reload() });
+  const socket: GameConnection = new GameConnection({
+    password: menuPrefs.matchPassword,
+    url: (again) => {
+      const connectionUrl=new URL(menuPrefs.connectionServerUrl??SERVER_URL);
+      for(const [key,value] of wsParams)connectionUrl.searchParams.set(key,value);
+      // Back in the clan this player has now: "new" would found another one.
+      if (again && myClan) connectionUrl.searchParams.set("clan", String(myClan));
+      else if (again) connectionUrl.searchParams.delete("clan");
+      return connectionUrl.toString();
+    },
+    onState: (s) => {
+      showConnection(s);
+      // The hero stops here too instead of walking on alone.
+      if (s.state !== "online") { heroPredictor.reset(); predictionOn = false; }
+    },
+  });
   const llmSelect=document.getElementById("set-llm") as HTMLSelectElement;
   llmSelect.onchange=()=>{if(socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type:"llmSetting",mode:llmSelect.value}));};
   // Loading screen (loadingScreen.ts): big worlds being made / loaded / sent. Cancel asks the server to stop; the
@@ -3844,6 +3861,7 @@ async function main() {
       perf.setScene(colonistSprites.size+mobSprites.size+playerSprites.size,tileSpriteLayer.children.length+decorSpriteLayer.children.length+floorChunks.size);
     }
     if (message.type === "welcome") {
+      socket.welcomed(message.run);
       heroPredictor.reset(); serverClock.reset(); lastSnapshotTick = -1; predictionOn = false;
       partyUi.reset();
       clearRaidWarnings();

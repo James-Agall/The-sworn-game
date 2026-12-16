@@ -10,7 +10,7 @@ the live game (ports 5173 / 8080) or the real saves. Nothing deletes an existing
 |---|---|---|---|
 | E1 | Autosaves: compress them and cap how many old ones are kept | New autosaves are compressed, at most 40 older ones stay, old-format files load and are never removed by the cap | done |
 | E2 | Server access: this PC only by default, other websites refused, password and host-only world controls for guests | A test shows each refused and the normal game still connects | done |
-| E3 | Reconnect: "connection lost" screen, retries, back as the same hero in the same place | Killing the connection in a real browser recovers; a restarted server sends you to the menu, not into a new world | to do |
+| E3 | Reconnect: "connection lost" screen, retries, back as the same hero in the same place | Killing the connection in a real browser recovers; a restarted server sends you to the menu, not into a new world | done (`client/reconnect-smoke.mjs` checks it in Chrome) |
 | E4 | Tests: list which suites fail and why, fix or retire them, quick set on every push | Full run green or each failure explained here; quick set runs on GitHub | to do |
 | E5 | Pathfinding: plan long trips by region, count road speed, no 60,000-tile limit on reachable goals | Long route found on a 1024 map within a small time budget; units prefer roads | to do |
 | E6 | Remaining tick spikes (worst 163 ms on `slot1`): spread bursts, then worker threads if still needed | No tick over 50 ms in 8,000 on a copy of `slot1` | to do |

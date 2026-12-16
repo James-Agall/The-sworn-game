@@ -84,6 +84,7 @@ import {
   handleRegimentOrder, handleRegimentSettings, orderGroupsForSnapshot,
 } from "./orders.js";
 import { stepSimulation } from "./sim.js";
+import { rememberPlace, sessionFrom, takePlace } from "./rejoin.js";
 import { HOST_ONLY_MESSAGES, LISTEN_HOST, accessNote, isHostRequest } from "./access.js";
 import { calendarSnapshot } from "./calendar.js";
 import { winterSnapshot } from "./winter.js";
@@ -156,9 +157,15 @@ function acceptConnection(socket: WebSocket, req: IncomingMessage) {
   const color = PLAYER_COLORS[state.nextColorIndex % PLAYER_COLORS.length];
   state.nextColorIndex += 1;
 
-  const spawn = spawnPointNearTownCenter();
+  const session = sessionFrom(new URL(req.url ?? "/", "http://localhost").searchParams.get("session"));
+  const back = takePlace(session, profileKey, (old) => {
+    leaveGame(old);
+    old.socket.terminate();
+  });
+  const spawn = back ?? spawnPointNearTownCenter();
   const player: Player = {
     id,
+    ...(session ? { session } : {}),
     x: spawn.x,
     y: spawn.y,
     color,
@@ -185,24 +192,32 @@ function acceptConnection(socket: WebSocket, req: IncomingMessage) {
   // `?clan=<id>` joins that clan if it exists; anything else (or no room to found one) joins clan 0. Done
   // before the player is listed, so the founding's tile update doesn't reach it ahead of its welcome.
   const clanParam = new URL(req.url ?? "/", "http://localhost").searchParams.get("clan") ?? "";
-  if (clanParam === "new") {
+  if (back) {
+    player.clan = clans[back.clan] ? back.clan : 0;
+  } else if (clanParam === "new") {
     const founded = foundClan(player);
     if (founded) broadcastEvent("milestone", `A new clan is founded: ${founded.name}`);
     else sendTo(player, { type: "event", category: "build", text: "No room to found a new clan: you join the colony" });
   } else if (/^\d{1,3}$/.test(clanParam) && clans[Number(clanParam)]) {
     player.clan = Number(clanParam);
   }
-  if (player.clan !== 0) {
+  if (player.clan !== 0 && !back) {
     const at = withClan(clanOf(player), () => spawnPointNearTownCenter());
     player.x = at.x;
     player.y = at.y;
   }
   let probeTime=0;
-  const probe=()=>{if(socket.readyState===socket.OPEN){probeTime=Date.now();socket.ping(String(probeTime));}};
-  socket.on("pong",buf=>{if(String(buf)===String(probeTime))player.combatRttMs=Math.min(300,Math.max(0,Date.now()-probeTime));});
+  // A line that answered none of the last two probes is dead: closed, so the hero does not stand in the world unattended.
+  let unanswered=0;
+  const probe=()=>{if(++unanswered>2){socket.terminate();return;}if(socket.readyState===socket.OPEN){probeTime=Date.now();socket.ping(String(probeTime));}};
+  socket.on("pong",buf=>{unanswered=0;if(String(buf)===String(probeTime))player.combatRttMs=Math.min(300,Math.max(0,Date.now()-probeTime));});
   probe();const probeTimer=setInterval(probe,15000);probeTimer.unref();socket.once("close",()=>clearInterval(probeTimer));
   players.set(id, player);
   player.hp = playerMaxHp(player);
+  if (back) {
+    const { hp, dead, heirPending, creativeGod, poisonTicksRemaining, poisonDamagePerTick } = back;
+    Object.assign(player, { hp: Math.min(hp, player.hp), dead, heirPending, creativeGod, poisonTicksRemaining, poisonDamagePerTick });
+  }
   state.anyPlayerSinceBoot = true;
 
   sendWelcome(player);
@@ -227,10 +242,15 @@ function acceptConnection(socket: WebSocket, req: IncomingMessage) {
     dispatchMessage(player, message);
   });
 
-  socket.on("close", () => {
-    releaseConversation(player);
-    players.delete(id);
-  });
+  socket.on("close", () => leaveGame(player));
+}
+
+function leaveGame(player: Player) {
+  // Already gone: a newer connection of the same page took over.
+  if (players.get(player.id) !== player) return;
+  releaseConversation(player);
+  rememberPlace(player);
+  players.delete(player.id);
 }
 
 function dispatchMessage(player: Player, message: ClientMessage) {

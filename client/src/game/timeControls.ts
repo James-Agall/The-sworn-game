@@ -9,7 +9,7 @@ import { TIME_SCALES } from "@colony/shared/protocol";
 // Closure state from main.ts. Plain fields are fixed references (objects mutated in place, functions); the
 // readonly / settable ones are live getters (or setters) onto main's `let` variables.
 export interface TimeControlsContext {
-  socket: WebSocket;
+  socket: Pick<WebSocket, "readyState" | "OPEN" | "send">;
   pausedBanner: Text;
   creativeUi: ReturnType<typeof setupCreative>;
   readonly myId: string | null;
