@@ -288,7 +288,7 @@ export function followStep(c: Colonist, dt: number): boolean {
       const bt = { x: Math.floor(back.x / TILE_SIZE), y: Math.floor(back.y / TILE_SIZE) };
       if (inBounds(bt.x, bt.y) && isWalkableTile(bt.x, bt.y)) (slot = back), (tile = st = bt);
     }
-  } else if (c.holdFire) {
+  } else if (c.holdFire && !unitStats(c).melee) {
     if (c.targetMobId) return false;
   } else {
     let at = c.targetMobId ? mobs.get(c.targetMobId) : undefined;

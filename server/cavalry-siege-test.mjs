@@ -56,7 +56,7 @@ const TCT = { x: Math.floor(W / 2), y: Math.floor(W / 2) };
 const overlaps = (st, x0, x1, y0, y1) => st.x1 >= x0 && st.x0 <= x1 && st.y1 >= y0 && st.y0 <= y1;
 const sideClear = (sites, side) => sites.every((st) => {
   if (st.cleared) return true;
-  const [near, far] = st.faction === "human" ? [8, 65] : [22, 48];
+  const [near, far] = st.faction === "human" ? [8, 69] : [22, 69];
   const [x0, x1] = side > 0 ? [TCT.x + near, TCT.x + far] : [TCT.x - far, TCT.x - near];
   return !overlaps(st, x0, x1, TCT.y - 34, TCT.y + 34);
 });

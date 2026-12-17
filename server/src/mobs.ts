@@ -541,7 +541,9 @@ function sealedOffFromMobs(start: TileCoord, gx: number, gy: number, onlyKnown: 
   if (!known || !fresh(known)) {
     known = undefined;
     // In a yard already looked at: every open tile beside it is part of that one.
-    const beside = [goal + 1, goal - 1, goal + W, goal - W].filter((i) => i >= 0 && i < state.tiles.length && !isSolidTile(state.tiles[i] as TileType) && !isGateTile(state.tiles[i] as TileType));
+    // (A gate beside it that mobs can pass may lead out: then it is looked at on its own.)
+    const around = [goal + 1, goal - 1, goal + W, goal - W].filter((i) => i >= 0 && i < state.tiles.length);
+    const beside = around.some((i) => isGateTile(state.tiles[i] as TileType) && gatePassable(i, true)) ? [] : around.filter((i) => !isSolidTile(state.tiles[i] as TileType) && !isGateTile(state.tiles[i] as TileType));
     if (beside.length) for (const k of yards.values()) if (k.yard && fresh(k) && beside.every((i) => k.yard!.has(i))) { known = k; break; }
   }
   if (!known) {

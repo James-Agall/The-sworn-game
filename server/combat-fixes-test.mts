@@ -247,6 +247,16 @@ for (const fire of [false, true]) {
   secs(5);
   ok((m.hp < m.maxHp) === fire, `guard: a follower archer ${fire ? "shoots" : "on Hold fire does not"}`);
 }
+// Archers of a party with knights in front walk up and shoot too.
+{
+  fresh(17, true);
+  const u = party(["knight", "knight", "archer", "archer", "archer"]), bows = u.slice(2);
+  for (let i = 0; i < 2; i++) { const m = mob("orc", 43 + i * 3, 30); m.hp = m.maxHp = 1e6; m.damage = 0; m.speed = 0; }
+  secs(4);
+  let shooting = 0, all = 0;
+  secs(8, () => { for (const c of bows) { all++; if (c.state === "attacking") shooting++; } });
+  ok(shooting / all > 0.7, `guard: follower archers behind knights shoot (${Math.round((100 * shooting) / all)}% of the time)`);
+}
 // The alarm: wall posts and defensive men stay, the others come.
 for (const who of ["wall post", "defensive", "free"]) {
   fresh(13);

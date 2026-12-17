@@ -627,6 +627,10 @@ function guardColonistStep(c: Colonist, dt: number) {
       guardStrike(c, target, stats);
     } else if (threat) {
       c.state = "engaging";
+    } else if (free) {
+      // A follower's archer walks up till it can shoot: its slot beside the hero may never be in range.
+      c.state = "engaging";
+      approachGoal(c, target, target, stats.speed, dt);
     } else {
       returnToRally(c, dt, stats.speed);
     }

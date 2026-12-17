@@ -99,7 +99,7 @@ import {
 import { type ToolCategory, TOOL_CATEGORIES, TOOLS, TOOL_NONE } from "./tools";
 import {
   WORKER_KINDS, GARRISON_TILES, SELECTION_COLOR,
-  DRAG_THRESHOLD_PX, UNIT_HIT_RADIUS, STANCE_HOTKEYS, MOB_VISUALS, MOB_KINDS, MOB_SPRITE_URL_OVERRIDES, MOB_TINT,
+  DRAG_THRESHOLD_PX, UNIT_HIT_RADIUS, STANCE_HOTKEYS, COMMANDABLE_KINDS, MOB_VISUALS, MOB_KINDS, MOB_SPRITE_URL_OVERRIDES, MOB_TINT,
   artUrl, COLONIST_ANIM_URLS, COLONIST_OPTIONAL_ANIM_URLS, TIER_ART_KINDS, COLONIST_TIER_ANIM_URLS,
   CAVALRY_CHARGE_URL, CHARGE_DUST_URL, SIEGE_WRECK_URLS, COLONIST_STANDIN_TINT, COLONIST_KIND_HEIGHT, COLONIST_STATIC_URL_OVERRIDES, PLAYER_ANIM_URLS,
   MOB_VARIANT_URLS, MOB_OPTIONAL_VARIANT_URLS,
@@ -2787,7 +2787,13 @@ async function main() {
   },selects:(ctrl)=>{
     const me=latestPlayersForSpells.find(p=>p.id===myId);if(!me||me.dead)return false;
     let near=Infinity;
-    for(const m of latestMobs)if(m.hp>0&&!['townFarmer','townMiner','townPriest','townHerald'].includes(m.kind))near=Math.min(near,Math.hypot(m.x-me.x,m.y-me.y));
+    const foe=(t:{x:number;y:number})=>{near=Math.min(near,Math.hypot(t.x-me.x,t.y-me.y));};
+    // A town's guards only while that town is hostile (as on the minimap: its keep within 40 tiles).
+    const angry=fortMarkers.filter(f=>f.hostile);
+    for(const m of latestMobs)if(m.hp>0&&(!m.kind.startsWith('town')||(['townGuard','townArcher','townKnight'].includes(m.kind)&&angry.some(f=>Math.hypot(f.keepX-m.x/tileSize,f.keepY-m.y/tileSize)<40))))foe(m);
+    // Heroes of other clans, and in creative mode their soldiers.
+    for(const p of latestPlayersForSpells)if(p.id!==myId&&!p.dead&&!p.inside&&(p.clan??0)!==myClan)foe(p);
+    if(creativeWorld)for(const c of latestColonists)if((c.clan??0)!==myClan&&COMMANDABLE_KINDS.has(c.kind))foe(c);
     return rightMouseSelects(ctrl,near);
   },clickThrough:(e)=>{
     // A left click on one of your buildings opens it (main pointerup) instead of striking, unless something the
@@ -3061,7 +3067,7 @@ async function main() {
     // Adventure view: Ctrl + the right button always selects, also with soldiers selected (a new selection).
     // Nobody selected and no build tool in hand: the right button alone selects (with a weapon drawn the left
     // one strikes; the combat controls keep the right one for the shield while a foe is near).
-    if (e.button === 2 && !strategyCam.inStrategy && (e.ctrlKey || selectedIds.size === 0 && (currentTool === TOOL_NONE || (buildPanel.classList.contains("collapsed") && !!combatControls && !!heroSheetApi.heroProfile?.equipment.weapon)))) {
+    if (e.button === 2 && !strategyCam.inStrategy && (e.ctrlKey || selectedIds.size === 0 && (currentTool === TOOL_NONE || (buildPanel.classList.contains("collapsed") && !!combatControls?.active())))) {
       leftPress = { pointerId: e.pointerId, screenX: e.clientX, screenY: e.clientY, worldX: x, worldY: y, dragging: false };
       leftPressBuilding = false;
       rightPress = true;
@@ -3461,6 +3467,7 @@ async function main() {
     requestDemolish([{ x: tile.tileX, y: tile.tileY }]);
   });
 
+  window.addEventListener("blur", cancelLeftPress);
   app.canvas.addEventListener("pointercancel", (e) => {
     if (moatDrag && e.pointerId === moatDrag.pointerId) moatDrag = null;
     if (structDrag && e.pointerId === structDrag.pointerId) structDrag = null;
@@ -3518,6 +3525,8 @@ async function main() {
         }
       }
     }
+    // Its button was let go while the other one was down (the browser sends no pointerup for that).
+    if (leftPress && e.pointerId === leftPress.pointerId && !(e.buttons & (rightPress ? 2 : 1))) cancelLeftPress();
     if (leftPress && e.pointerId === leftPress.pointerId) {
       if (
         !leftPress.dragging && !leftPressBuilding &&

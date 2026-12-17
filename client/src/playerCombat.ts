@@ -153,13 +153,13 @@ interface CombatDeps {
 const store={get:(k:string)=>{try{return localStorage.getItem(k);}catch{return null;}},set:(k:string,v:string)=>{try{localStorage.setItem(k,v);}catch{/* private mode: hints just show again */}}};
 const SHOVE_HINT_USES=3;
 export function setupPlayerCombat(deps:CombatDeps){
-  let held=false,guarding=false,angle:number|undefined,lastAim=0,inside=false;
+  let held=false,mouseHeld=false,guarding=false,angle:number|undefined,lastAim=0,inside=false;
   const guide=document.createElement('div');guide.id='combat-guide';guide.hidden=true;document.body.append(guide);
   const word=document.createElement('div');word.id='combat-word';document.body.append(word);
   let shoveUses=Number(store.get('sworn.shoveUses')??0)||0,lastFx=-1,lastFeedback:string|undefined;
   const css=document.createElement('style');css.textContent=`#combat-guide{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);z-index:17;padding:6px 12px;max-width:70vw;box-sizing:border-box;background:#eadcbbef;border:1px solid #907953;box-shadow:0 2px 5px #0005;color:#382e21;text-align:center;font:12px Georgia;pointer-events:none}#combat-guide[hidden]{display:none}body.interior-mode #combat-guide{bottom:18px}#combat-word{position:fixed;top:30%;left:50%;transform:translate(-50%,-50%) scale(.9);z-index:17;color:#f4e3b8;font:bold 26px Georgia;text-shadow:0 2px 0 #000a,0 0 8px #000a;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s}#combat-word.show{opacity:1;transform:translate(-50%,-50%) scale(1)}`;document.head.append(css);
   const send=(action:string,extra:object={})=>deps.send({type:'combat',action,...(angle===undefined?{}:{angle}),...extra});
-  function cancel(){if(held||guarding)send('cancel');held=guarding=false;angle=undefined;}
+  function cancel(){if(held||guarding)send('cancel');held=mouseHeld=guarding=false;angle=undefined;}
   function press(){
     const c=deps.context();if(!c.enabled||held)return false;held=true;
     // guard / brace + Space: play the shove at once (the server confirms the hit)
@@ -195,12 +195,18 @@ export function setupPlayerCombat(deps:CombatDeps){
     if(e.button===0&&deps.clickThrough?.(e))return;
     if(e.button===2&&!deps.context().inside&&deps.selects?.(e.ctrlKey))return;
     e.preventDefault();e.stopImmediatePropagation();
-    if(e.button===0)press();else {guarding=true;send('guard',{on:true});}
+    if(e.button===0)mouseHeld=press();else {guarding=true;send('guard',{on:true});}
   },true);
   window.addEventListener('pointerup',e=>{
-    if(e.button===0&&held){e.preventDefault();e.stopImmediatePropagation();release();}
-    if(e.button===2&&guarding){guarding=false;send('guard',{on:false});}
+    if(e.button===0&&held){e.preventDefault();e.stopImmediatePropagation();}
+    letGo(0);
   },true);
+  // With both buttons down the browser sends no pointerup for the first one let go, only a move with the buttons left.
+  function letGo(buttons:number){
+    if(mouseHeld&&!(buttons&1)){mouseHeld=false;release();}
+    if(guarding&&!(buttons&2)){guarding=false;send('guard',{on:false});}
+  }
+  window.addEventListener('pointermove',e=>letGo(e.buttons),true);
   window.addEventListener('contextmenu',e=>{if(inStance()&&e.target instanceof HTMLCanvasElement){e.preventDefault();e.stopImmediatePropagation();}},true);
   window.addEventListener('blur',cancel);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();});
@@ -227,11 +233,11 @@ export function setupPlayerCombat(deps:CombatDeps){
     // your own guard knocked aside (an enemy shove or a heavy blow): your shield shards fly the same way
     if(c.me&&s?.feedback==='guardBreak'&&lastFeedback!=='guardBreak'){const at=c.me.inside??c.me;shardsAt(at.x,at.y-6,s.angle);}
     lastFeedback=s?.feedback;
-    const shoveHint=shoveUses>=SHOVE_HINT_USES||c.me?.mounted||s?.phase==='brace'?'':deps.shield()?'Shield up + Space: shove':'Hold right mouse + Space: kick';
+    const shoveHint=shoveUses>=SHOVE_HINT_USES||!deps.armed()||c.me?.mounted||s?.phase==='brace'?'':deps.shield()?'Shield up + Space: shove':'Hold right mouse + Space: kick';
     const action=s?.phase==='shove'?(s.shove==='kick'?'Kick!':'Shield bash!'):s?.phase==='brace'?'Bracing · Space: kick':s?.feedback==='parry'?'Perfect block — counterattack!':s?.feedback==='guardBreak'?'Guard broken':s?.phase==='charge'?(s.heavy?'Heavy ready — release Space':'Preparing strike…'):s?.phase==='guard'?'Guarding — protect your front':s?.phase==='windup'?'Striking…':s?.phase==='recovery'?'Recovering…':s?.counter?'Counterattack ready':'';
     const dodge=c.me?.mounted?'Mounted · keep moving':s?.dodgeCooldown?`Sidestep ${(s.dodgeCooldown/20).toFixed(1)}s`:'Tap Shift · sidestep';
-    const text=[action,deps.armed()?'LMB · strike / hold for heavy (on your building, no foe near: open it) · Space dodge':'Space · strike / hold for heavy',deps.armed()&&!c.inside?deps.selects?.(false)?'RMB · select soldiers (drag a box)':'RMB · shield (Ctrl: select soldiers)':'RMB · shield',dodge,shoveHint].filter(Boolean).join('   ·   ');
+    const text=[action,deps.armed()?'LMB · strike / hold for heavy (on your building, no foe near: open it) · Space dodge':'Space · strike / hold for heavy',deps.armed()&&!c.inside?deps.selects?.(false)?'RMB · select soldiers (drag a box)':'RMB · shield (Ctrl: select soldiers)':deps.armed()?'RMB · shield':c.inside?'':'RMB · select soldiers (drag a box)',dodge,shoveHint].filter(Boolean).join('   ·   ');
     if(text!==lastText){guide.textContent=text;lastText=text;}
   }
-  return{press,release,aim,update,cancel};
+  return{press,release,aim,update,cancel,active:inStance};
 }
