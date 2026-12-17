@@ -451,7 +451,10 @@ await check("people: 10 at start, a post takes a free villager, the dead stay de
   await hook("setCycleTick", { tick: 2 * (DAY + TICK * 112) - 3 });
   await ff(TICK * 3);
   ps = await hook("peopleState");
-  const stayDead = at(ps).length === 0 && ps.vacancies.some((q) => q.tx === L.x && q.ty === L.y);
+  // Nobody dead is back. (An immigrant may come at that dawn and take the post: someone new.)
+  const taker = at(ps)[0];
+  const stayDead = !ps.persons.some((p) => p.id === first?.id || p.id === second?.id) &&
+    (taker ? taker.origin === "immigrant" : ps.vacancies.some((q) => q.tx === L.x && q.ty === L.y));
   await place(L.x, L.y, T.Empty);
   ps = await hook("peopleState", { creative: true });
   const dropped = !ps.vacancies.some((q) => q.tx === L.x && q.ty === L.y);

@@ -46,7 +46,7 @@ assert.equal(pick({ size: 12, ratio: 0.7, heldChoke: true }).id, "flank", "pince
 assert.equal(pick({ size: 12, ratio: 0.7, raid: false }).id, "hold_choke", "a garrison outnumbered with a choke at hand: hold it rather than flank");
 assert.equal(pick({ size: 12, ratio: 0.7 }).id, "flank", "a raid (the attacker) holds a choke only when clearly outmatched");
 assert.equal(pick({ size: 12, fast: 2, enemyRear: 3, enemySoldiers: 6 }).id, "target_archers", "an enemy relying on archers, fast units at hand");
-assert.equal(pick({ size: 12, fast: 0, enemyRear: 3, enemySoldiers: 6 }).id, "pincer", "no fast units: no run at the archers");
+assert.equal(pick({ size: 12, fast: 0, enemyRear: 3, enemySoldiers: 6 }).id, "flank", "no fast units: no run at the archers, and no pincer under their arrows");
 assert.equal(pick({ size: 12, fast: 2, enemyRear: 1, enemySoldiers: 6 }).id, "pincer", "too few archers to bother");
 assert.equal(pick({ ratio: 0.5 }).id, "hold_choke", "outnumbered (a choke found by the world check): hold it");
 assert.equal(pick({ ratio: 0.5, heldChoke: true }).id, "pitched", "a choke is held once");

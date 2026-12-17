@@ -638,7 +638,7 @@ await restartAndCheck(a, "(B0)");
     a.send({ type: "exchangeResource", from: "wood", to: "iron" });
     await sleep(200);
     result(a.snap.wood === 0 && a.snap.iron === i0, `(f) exchange wood->iron with wood=0 rejected (iron ${i0}->${a.snap.iron})`);
-    // Stall window: > CRAFT_TICKS with no tools change, artisan stays at post in "crafting".
+    // Stall window: > CRAFT_TICKS with no tools change, artisan stays at its post, "idle" (it learns nothing without work, 2026-12-17).
     const stallStates = new Set();
     let nightDuringStall = false;
     const stallEnd = Date.now() + 6000;
@@ -648,7 +648,7 @@ await restartAndCheck(a, "(B0)");
       if (a.snap.isNight) nightDuringStall = true;
       await sleep(100);
     }
-    result(a.snap.tools === toolsAtStall && [...stallStates].join() === "crafting" && !nightDuringStall,
+    result(a.snap.tools === toolsAtStall && [...stallStates].join() === "idle" && !nightDuringStall,
       `(c) stalled 6s (> CRAFT_TICKS) with wood=0: tools ${toolsAtStall}->${a.snap.tools}, artisan states=${[...stallStates].join(",")}, night during window=${nightDuringStall}`);
     // Replenish wood via the Market (iron->wood 3:1) -> artisan resumes.
     i0 = a.snap.iron;

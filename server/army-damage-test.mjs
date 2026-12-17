@@ -129,6 +129,13 @@ const mults = Object.fromEntries(Object.entries(posts).map(([n, p]) => [n, armyM
 info(`multipliers from tiles: ${Object.entries(mults).map(([n, m]) => `${n}=${m.toFixed(2)}`).join(" ")}`);
 result(Math.abs(mults.L - 1) < 1e-9 && Math.abs(mults.K - 1.15) < 1e-9 && Math.abs(mults.M - 1.1) < 1e-9 && Math.abs(mults.A - 1.1) < 1e-9,
   `layout gives L x1.00, K x1.15 (2 army + Blacksmith), M x1.10, A x1.10`);
+// Wild bands near a post (a random map may put trolls beside it) are cleared away: only the test's orcs fight here.
+const clearWild = async () => {
+  for (const m of a.snap.mobs)
+    if (m.kind !== "orc" && Object.values(posts).some((p) => Math.hypot(m.x / TILE - p.x, m.y / TILE - p.y) < 14)) await hook(a, { op: "damageMob", mobId: m.id, amount: 1e7 });
+};
+await clearWild();
+const WEAPON_MULT = [1, 1.1, 1.2, 1.4, 1.7];
 const postName = (px, py) => Object.entries(posts).find(([, p]) => p.x === px && p.y === py)?.[0] ?? null;
 for (const p of Object.values(posts)) {
   const r = await hook(a, { op: "spawnSoldier", kind: p.kind, x: p.x * TILE + TILE / 2, y: p.y * TILE + TILE / 2 });
@@ -172,8 +179,9 @@ a.onSnap = (prev, cur) => {
     if (before.kind !== "orc") { unmatched.foreign++; continue; }
     const after = cur.mobs.find((m) => m.id === mobId);
     if (!after) { unmatched.killed++; continue; }
-    const drop = before.hp - after.hp;
+    // A dead monster may drop a weapon and a soldier pick it up: its bonus is taken out (WEAPON_DAMAGE_MULT).
     const mult = armyMult(a, attacker.postX, attacker.postY);
+    const drop = (before.hp - after.hp) / WEAPON_MULT[attacker.weaponTier ?? 0];
     hits.push({ post, kind: attacker.kind, mob: before.kind, drop, base: BASE_DAMAGE[cls], expected: BASE_DAMAGE[cls] * mult, mult });
     if (Math.abs(drop - BASE_DAMAGE[cls] * mult) > 1e-6)
       info(`MISMATCH detail: effects=${JSON.stringify(cur.effects)} prevMobs@pos=${JSON.stringify(prev.mobs.filter((m) => Math.hypot(m.x - before.x, m.y - before.y) < 40))} curMob=${JSON.stringify(after)} attackers=${JSON.stringify(cur.colonists.filter((k) => cur.effects.some((e) => e.fromX === k.x && e.fromY === k.y)))}`);
@@ -186,8 +194,11 @@ const enough = () => Object.entries(posts).every(([n, p]) => hitsOf(n, p.kind).l
 // An orc two tiles east of each soldier that still needs hits and has no live orc nearby; refreshed twice a second.
 const deadline = Date.now() + 60000;
 while (!enough() && Date.now() < deadline) {
+  await clearWild();
   for (const [n, p] of Object.entries(posts)) {
     if (hitsOf(n, p.kind).length >= 3) continue;
+    // A soldier its orc has beaten is replaced.
+    if (!a.snap.colonists.some((k) => k.kind === p.kind && Math.floor(k.postX) === p.x && Math.floor(k.postY) === p.y)) await hook(a, { op: "spawnSoldier", kind: p.kind, x: p.x * TILE + TILE / 2, y: p.y * TILE + TILE / 2 });
     const busy = a.snap.mobs.some((m) => m.kind === "orc" && Math.abs(m.x / TILE - p.x) < 6 && Math.abs(m.y / TILE - p.y) < 6);
     if (!busy) await hook(a, { op: "spawnMob", kind: "orc", tx: p.x + 2, ty: p.y });
   }

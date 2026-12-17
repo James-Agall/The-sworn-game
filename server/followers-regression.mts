@@ -161,7 +161,8 @@ const wolf = createRaidMob("wolf", { x: TCX + 4, y: TCY + 6 }, "g", false);
 wolf.groupId = null; wolf.passive = false;
 tick();
 ok(guards.every((c) => c.targetMobId === wolf.id), "D: a hostile within 6 tiles of the hero: they go for it (guard AI)");
-const far = createRaidMob("wolf", { x: TCX + 10, y: TCY + 6 }, "g", false);
+// (Up to 9.5 tiles: past 10 they break off and come along, 2026-12-17.)
+const far = createRaidMob("wolf", { x: TCX + 8, y: TCY + 6 }, "g", false);
 far.groupId = null; far.passive = false; far.targetType = "player"; far.targetId = hero.id;
 mobs.delete(wolf.id);
 for (const c of guards) c.targetMobId = null;

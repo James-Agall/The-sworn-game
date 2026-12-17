@@ -245,9 +245,9 @@ try {
   await c.freshSnap();
   st = await hs();
   result(relicCount() === r0 + 1 && st.heroes.find((h) => h.id === ch.id).profile.xp === 50, `a hero's armoured-orc kill: relic into the player's pack (${r0} -> ${relicCount()}), +10 hero XP`);
-  // A real fight: a goblin next to the marksman; its arrows kill it and the XP is its own.
+  // A real fight: a goblin in the marksman's range, out of the others' reach (they would kill it before it shoots); its arrows kill it and the XP is its own.
   const mkx = Math.floor(mk.x / TILE), mky = Math.floor(mk.y / TILE);
-  const g = await c.hookCall("spawnMob", { kind: "goblin", tx: mkx + 2, ty: mky });
+  const g = await c.hookCall("spawnMob", { kind: "goblin", tx: mkx + 6, ty: mky });
   await c.hookCall("fastForward", { ticks: 200 });
   st = await hs();
   // All three heroes stand together, so whoever lands the killing blow (melee or arrow / bolt) gets the 10 XP.
