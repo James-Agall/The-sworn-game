@@ -16,6 +16,7 @@ server/bloodnight-rules-test.mts
 server/bloodnight-test.mjs
 server/camp-templates-test.mjs
 server/combat-depth-test.mjs
+server/combat-fixes-test.mts
 server/combat-stance-test.mts
 server/companion-immersion-test.mjs
 server/conversation-hold-test.mjs

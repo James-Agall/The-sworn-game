@@ -87,3 +87,11 @@ The full run was not repeated after the review fixes.
 
 Second review (2026-12-16): anyone connected could end the server with the message `null`, or with a broken or oversized one
 (also in the live version 83e2dc30). Fixed; a message the game cannot handle is logged and dropped. Quick set after that: 94 of 94.
+
+## Two copies of the game on James's PC (found 2026-12-17)
+
+James plays the installed desktop app (`%LOCALAPPDATA%\Programs\The Sworn Game`, saves in `%APPDATA%\The Sworn Game\saves`), not the
+browser copy (`colony2d-live`, saves in `sworn-saves`). Until 2026-12-17 only the browser copy was deployed; the app was still the build of
+2026-12-05. A deploy updates BOTH: for the app `node desktop/build.mjs`, `npx electron-builder --win dir -c.directories.output=<temp>`, check it with
+`SWORN_SELFTEST_SHOT`, back up the folder and the saves, then copy `win-unpacked` over the installed folder while the app is closed
+(robocopy /MIR, keep `Uninstall The Sworn Game.exe`). App now at `36cfc1c2`; old one in `sworn-backups\2026-12-17-desktop-app`.

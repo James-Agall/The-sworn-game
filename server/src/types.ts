@@ -413,6 +413,8 @@ export interface Mob {
   range: number;
   melee: boolean;
   lastDamagedTick: number;
+  // The hero who last struck it and when (mobs.ts heroGrudge; not saved).
+  struckBy?: { player: string; tick: number };
   healCooldownTicks: number;
   // Caller role (darkShaman): ticks until its next summon; a summoned mob names the shaman that called it (it vanishes with it).
   summonCooldownTicks?: number;
@@ -946,6 +948,9 @@ export interface BattleRegiment {
   // Phase 6: the highest strength seen, and the enemy army (commander layer) it belongs to this cycle.
   peakStrength?: number;
   army?: string;
+  // The regiments it has fought beside (id -> peak strength), and whether an enemy band has had anyone to face.
+  allies?: Map<string, number>;
+  faced?: boolean;
   // The brain tick phase (0..BRAIN_TICKS-1): regiments are evaluated staggered.
   phase: number;
   lastBrainTick: number;

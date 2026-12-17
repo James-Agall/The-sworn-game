@@ -406,6 +406,8 @@ export const MOB_DAMAGE = 5;
 export const MOB_ATTACK_COOLDOWN_TICKS = TICK_RATE;
 export const MOB_ATTACK_RANGE = TILE_SIZE * 0.8;
 export const MOB_REPATH_TICKS = TICK_RATE;
+// A soldier who found nobody to fight looks again this soon.
+export const GUARD_RESCAN_TICKS = TICK_RATE / 2;
 // Flat per-kill gold regardless of monster tier made an Ogre pay the same as a Goblin. Scale off
 // the mob's own current maxHp/damage instead of a lookup table, so this also naturally covers
 // deserted-colonist mobs (whose stats already reflect how dangerous they were in service).
@@ -1167,6 +1169,18 @@ export const REGIMENT_CLASS_LABEL: Record<RegimentClass, string> = {
 export const REGIMENT_CLASS_ORDER: RegimentClass[] = ["knights", "infantry", "archers", "cavalry", "rams", "catapults", "clergy"];
 // Without a membership / name change, armyRegiments rides along every this many ticks (2 Hz).
 export const ARMY_REGIMENT_REFRESH_TICKS = 10;
+// Answering fire (2026-12-17): archers outrange the slot leash, and men on their slots let themselves be shot dead. A
+// soldier with nothing in reach goes for an archer that strikes him or a man within ANSWER_NEAR_TILES, up to
+// ANSWER_LEASH_TILES (plus his reach) from his slot, and goes back ANSWER_TICKS after the last blow. Soldiers on their
+// own posts (no regiment order) come to the help of anyone struck within ALARM_TILES. Not on Hold, retreat or routed.
+export const ANSWER_NEAR_TILES = 3;
+export const ALARM_TILES = 14;
+export const ANSWER_LEASH_TILES = 7;
+export const ALARM_LEASH_TILES = 12;
+export const ANSWER_TICKS = 5 * TICK_RATE;
+// An enemy struck by a hero this lately turns on them, unless a soldier stands nearer by more than MOB_HERO_GRUDGE_PX.
+export const MOB_HERO_GRUDGE_TICKS = 3 * TICK_RATE;
+export const MOB_HERO_GRUDGE_PX = 40;
 export const ORDER_UPDATE_TICKS = 5;
 export const REGIMENT_ORDER_MAX_PER_S = 20;
 export const ORDER_DISPATCH_STEP_MS = 80;
@@ -1178,7 +1192,9 @@ export const ATTACK_MOVE_RESUME_TICKS = 3 * TICK_RATE;
 export const RETREAT_CORNERED_TILES = 1.2;
 export const RETREAT_SPEED_FACTOR = 1.1;
 export const RETREAT_TC_OFFSET_TILES = 3;
-export const HOLD_LEASH_TILES = 0.5;
+// 0.5 -> 2.5 (2026-12-17, normal stance: 3): the men beside you, no chase. At half a tile twelve spearmen on Hold lost to the
+// orcs they beat without an order, the rear ranks standing by.
+export const HOLD_LEASH_TILES = 2.5;
 export const FOLLOW_REFORM_TILES = 2;
 export const FOLLOW_BEHIND_TILES = 2.5;
 export const ARMY_ORDER_KINDS: ArmyOrderKind[] = ["move", "attackMove", "retreat", "hold", "follow", "attack", "charge", "bombard", "attackHearth"];

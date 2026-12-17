@@ -27,7 +27,7 @@ import {
   HUNGER_MARK_CHANCE_START, HUNGER_MARK_DAMAGE_MULT, HUNGER_MARK_GOLD_MULT, HUNGER_MARK_HP_MULT, HUNGER_MARK_MIN_DAY,
   MARK_RETARGET_TICKS, MOB_AGGRO_DROP_FACTOR, MOB_AGGRO_RANGE_GUARD_TILES, WAGON_AGGRO_BONUS_TILES, MOB_AGGRO_RANGE_PLAYER_TILES,
   MOB_ATTACK_COOLDOWN_TICKS, MOB_BUILDING_AGGRO_TILES, MOB_KIND_CONFIG,
-  MOB_REPATH_TICKS, MOB_ROOM_DETOUR_PX, MOB_SIZE_DAMAGE_PER_SCALE, MOB_SIZE_HP_PER_SCALE, MOB_SIZE_SPEED_PER_SCALE,
+  MOB_HERO_GRUDGE_PX, MOB_HERO_GRUDGE_TICKS, MOB_REPATH_TICKS, MOB_ROOM_DETOUR_PX, MOB_SIZE_DAMAGE_PER_SCALE, MOB_SIZE_HP_PER_SCALE, MOB_SIZE_SPEED_PER_SCALE,
   PLAYER_BODY_RADIUS, POISON_DAMAGE_PER_TICK, POISON_DURATION_TICKS, QUEUE_STANDOFF_PX, RANGED_KITE_TILES,
   ROUTE_NODE_BUDGET, RUX_FEINT_TICKS, SIEGE_GOLD_MULT, SITE_CALM_SCAN_TILES, SITE_CHASE_EXTRA_TILES,
   SITE_HEAL_CALM_TICKS, SITE_HEAL_PER_SEC, SITE_HEAL_RADIUS_TILES, SITE_RESET_CALM_TICKS, SITE_RETURN_IGNORE_TICKS,
@@ -37,12 +37,12 @@ import {
 import {
   attackerSlots, colonists, gates, mobs, mobsAttackingThisTick, mobsWithoutRoute, players, state, tileOwner,
 } from "./state.js";
-import { tileIndicesOfAny, tileTypesWhere } from "./chunks.js";
+import { tileIndicesOfAny, tileRegistryEpoch, tileTypesWhere } from "./chunks.js";
 import { inBounds, isHostileOwner, ownerAt, resourceKey, tileIndex, tileOfPixel, tileToPixelCenter, dayTicksFor, siteNumber } from "./tiles.js";
 import {advanceGroundApproach,groundApproachFailed} from "./groundNavigation.js";
 import { advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
 import { activeWardSources, isWarded } from "./colonists.js";
-import { isRearColonist, nearestMeleeSoldier } from "./units.js";
+import { isRearColonist, nearestMeleeSoldier, noteStruck } from "./units.js";
 import {
   approachGoal, breachStepCost, buildingSlotTile, damageBuilding, damageColonist, damagePlayer, damageTownCenter,
   isBreachObstacle, meleeAttackerCap, mobSlotKey,
@@ -181,6 +181,19 @@ export function pickMarkedUnitTarget(mob: Mob, wards: TileCoord[]): { type: MobT
   return best;
 }
 
+// The hero who struck this mob in the last MOB_HERO_GRUDGE_TICKS, when it may be gone for.
+function heroGrudge(mob: Mob, wards: ReturnType<typeof activeWardSources>): Player | null {
+  const by = mob.struckBy;
+  if (!by || state.testPlayersIgnored || state.cycleTick - by.tick > MOB_HERO_GRUDGE_TICKS) return null;
+  const p = players.get(by.player);
+  return p && !p.dead && !p.interior && !isWarded(p.x, p.y, wards) ? p : null;
+}
+
+function heroAsNear(mob: Mob, distance: number, wards: ReturnType<typeof activeWardSources>): Player | null {
+  const p = heroGrudge(mob, wards);
+  return p && Math.hypot(p.x - mob.x, p.y - mob.y) <= distance + MOB_HERO_GRUDGE_PX ? p : null;
+}
+
 export function pickMobTarget(mob: Mob): PickedTarget | null {
   const wards = activeWardSources();
   if (mob.mark === HungerMark.Nemri) {
@@ -208,7 +221,7 @@ export function pickMobTarget(mob: Mob): PickedTarget | null {
   // Phase 4: a ranged mob's volley target (the regiment's foe, spread), while in range.
   const pairedId = pairedTargetOf(mob.id);
   const paired = pairedId ? colonists.get(pairedId) : undefined;
-  if (paired && !isWarded(paired.x, paired.y, wards) && Math.hypot(paired.x - mob.x, paired.y - mob.y) < bestGuardDist && (mob.melee ? targetHasRoom(mob.id, `c:${paired.id}`, guardCap) : Math.hypot(paired.x - mob.x, paired.y - mob.y) <= mob.range)) {
+  if (paired && !heroAsNear(mob, Math.hypot(paired.x - mob.x, paired.y - mob.y), wards) && !isWarded(paired.x, paired.y, wards) && Math.hypot(paired.x - mob.x, paired.y - mob.y) < bestGuardDist && (mob.melee ? targetHasRoom(mob.id, `c:${paired.id}`, guardCap) : Math.hypot(paired.x - mob.x, paired.y - mob.y) <= mob.range)) {
     return { type: "colonist", id: paired.id };
   }
   for (const c of colonistsNear(mob.x, mob.y, MOB_AGGRO_RANGE_GUARD_TILES * TILE_SIZE + wagonBonus)) {
@@ -226,6 +239,9 @@ export function pickMobTarget(mob: Mob): PickedTarget | null {
       roomGuard = c;
     }
   }
+  // A hero who is hitting it and stands about as near as the nearest soldier.
+  const foeHero = heroAsNear(mob, bestGuardDist, wards);
+  if (foeHero) return { type: "player", id: foeHero.id };
   if (roomGuard && roomGuardDist <= bestGuardDist + MOB_ROOM_DETOUR_PX) return { type: "colonist", id: roomGuard.id };
   if (bestGuard) return { type: "colonist", id: bestGuard.id };
 
@@ -503,6 +519,36 @@ export function routeToBuilding(start: TileCoord, gx: number, gy: number, wallCo
   return null;
 }
 
+// A building inside closed walls: found out from its own side (the few tiles round it run out at the walls), and
+// remembered for half a second for everyone who asks. Each enemy of a horde used to flood the whole map for the way in
+// that is not there: 200 of them at a sealed town froze the game for up to a quarter of a second.
+const SEALED_YARD_MAX_TILES = 1500;
+const yards = new Map<number, { tick: number; epoch: number; yard: Set<number> | null }>();
+function sealedOffFromMobs(start: TileCoord, gx: number, gy: number): boolean {
+  const W = state.WORLD_TILES_X, goal = tileIndex(gx, gy), epoch = tileRegistryEpoch();
+  let known = yards.get(goal);
+  if (!known || known.epoch !== epoch || state.cycleTick < known.tick || state.cycleTick - known.tick >= TICK_RATE / 2) {
+    const seen = new Set([goal]), queue = [goal];
+    for (let head = 0; head < queue.length && queue.length <= SEALED_YARD_MAX_TILES; head++) {
+      const x = queue[head] % W, y = Math.floor(queue[head] / W);
+      for (let d = 0; d < 4; d++) {
+        const nx = x + (d === 0 ? 1 : d === 1 ? -1 : 0), ny = y + (d === 2 ? 1 : d === 3 ? -1 : 0);
+        if (!inBounds(nx, ny)) continue;
+        const ni = tileIndex(nx, ny), t = state.tiles[ni] as TileType;
+        if (seen.has(ni) || (isGateTile(t) ? !gatePassable(ni, true) : isSolidTile(t))) continue;
+        seen.add(ni);
+        queue.push(ni);
+      }
+    }
+    known = { tick: state.cycleTick, epoch, yard: queue.length > SEALED_YARD_MAX_TILES ? null : seen };
+    if (yards.size > 500) yards.clear();
+    yards.set(goal, known);
+  }
+  const yard = known.yard;
+  // The start counts by its neighbours too: a mob may stand where it could not step (a gate that has shut on it).
+  return !!yard && ![[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inBounds(start.x + dx, start.y + dy) && yard.has(tileIndex(start.x + dx, start.y + dy)));
+}
+
 // The nearest unwarded building or Town Center the mob can reach. A target that is walled off (no
 // route, or a detour past BREACH_DETOUR_FACTOR) makes the target the first wall on the cheapest route
 // through the walls instead, attacked from the tile before it.
@@ -519,7 +565,7 @@ export function pickBuildingTarget(mob: Mob, wards: TileCoord[]): PickedTarget |
   for (const cand of candidates.slice(0, BUILDING_TARGET_CANDIDATES)) {
     const id = resourceKey(cand.x, cand.y);
     const straight = Math.hypot(cand.x - start.x, cand.y - start.y);
-    const route = routeToBuilding(start, cand.x, cand.y, 0);
+    const route = sealedOffFromMobs(start, cand.x, cand.y) ? null : routeToBuilding(start, cand.x, cand.y, 0);
     const approachOf = (r: TileCoord[]) => (r.length > 0 ? r[r.length - 1] : start);
     if (route && (route.length <= BREACH_MIN_ROUTE_TILES || route.length <= BREACH_DETOUR_FACTOR * straight)) {
       return { type: cand.type, id, approach: approachOf(route) };
@@ -698,6 +744,8 @@ function updateMobInner(mob: Mob, dt: number) {
     } else if (mob.mark === HungerMark.None) {
       const aggro = mob.targetType === "player" ? MOB_AGGRO_RANGE_PLAYER_TILES : MOB_AGGRO_RANGE_GUARD_TILES;
       if (Math.hypot(targetPos.x - mob.x, targetPos.y - mob.y) > aggro * TILE_SIZE * MOB_AGGRO_DROP_FACTOR) targetPos = null;
+      // A hero hitting it, about as near as the soldier it is on: pickMobTarget turns it on them.
+      else if (mob.targetType === "colonist" && heroAsNear(mob, Math.hypot(targetPos.x - mob.x, targetPos.y - mob.y), wards)) targetPos = null;
       // Queued (no engagement slot on its soldier): look again for one with room.
       else if (mob.melee && mob.targetType === "colonist" && !attackerSlots.has(mob.id)) targetPos = null;
     }
@@ -867,6 +915,7 @@ function updateMobInner(mob: Mob, dt: number) {
             c.poisonDamagePerTick = POISON_DAMAGE_PER_TICK;
           }
           // Battle engine phase 3: x1.25 / x1.5 on a formed regiment's flank / rear.
+          noteStruck(c, mob);
           if (!fx.blocked) damageColonist(c, blow * directionMultOnColonist(mob.x, mob.y, c) * (c.kind === "cavalry" ? MOB_ANTI_CAVALRY_MULT[mob.kind] ?? 1 : 1));
           if (mob.mark === HungerMark.Vhorrun && c.hp > 0 && c.hp < c.maxHp * VHORRUN_WITHDRAW_TARGET_HP) {
             startVhorrunWithdraw(mob, targetPos);

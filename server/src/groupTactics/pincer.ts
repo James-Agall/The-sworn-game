@@ -17,6 +17,8 @@ import type { GroupTactic } from "./types.js";
 export const PINCER_MIN_GROUP = 10;
 export const PINCER_WING_SHARE = 0.3;
 export const PINCER_ARC_TILES = 5;
+// Share of archers / casters among the enemy from which it is not tried.
+export const PINCER_MAX_ARCHERS = 0.25;
 export const PINCER_CENTRE_HOLD_TICKS = 15 * TICK_RATE;
 
 interface Wing { mobs: Mob[]; waypoints: { x: number; y: number }[]; target: EnemyUnit; side: number }
@@ -48,7 +50,8 @@ export function pincerWings(members: Mob[], units: EnemyUnit[], cx: number, cy: 
 
 export const pincer: GroupTactic = {
   id: "pincer",
-  legal: (v) => v.contact && v.size >= PINCER_MIN_GROUP && v.enemySoldiers >= 2 && v.ratio >= 0.8,
+  // Not against archers: the centre would stand and be shot while the wings go round.
+  legal: (v) => v.contact && v.size >= PINCER_MIN_GROUP && v.enemySoldiers >= 2 && v.ratio >= 0.8 && v.enemyRear < PINCER_MAX_ARCHERS * v.enemySoldiers,
   // A larger force closing from both sides beats a one-sided flank.
   score: (v) => 0.66 + 0.04 * Math.min(1, (v.size - PINCER_MIN_GROUP) / PINCER_MIN_GROUP),
   resolve: (_reg, members, at) => pincerWings(members, at.units, at.cx, at.cy),
@@ -73,12 +76,14 @@ export const pincer: GroupTactic = {
       plan.posts.set(m.id, { x: m.x, y: m.y });
     }
   },
-  check(plan, reg) {
+  check(plan, reg, _members, at) {
     if (plan.hold && plan.hold.size > 0) {
       const flying = (plan.wingIds ?? []).some((id) => mobs.get(id)?.tactic === "flank");
-      if (!flying || state.cycleTick >= (plan.untilTick ?? 0)) {
+      // Shot at while it waits, nobody near enough to strike back: it goes in.
+      const shot = [...plan.hold].some((id) => { const m = mobs.get(id); return m && m.lastDamagedTick > state.cycleTick - TICK_RATE && m.lastDamagedTick > plan.since && !at.units.some((u) => Math.hypot(u.x - m.x, u.y - m.y) < 2.5 * TILE_SIZE); });
+      if (!flying || shot || state.cycleTick >= (plan.untilTick ?? 0)) {
         plan.hold.clear();
-        tacticsEvent(reg.id, "pincerClose", flying ? "timeout" : "wings struck");
+        tacticsEvent(reg.id, "pincerClose", shot ? "under fire" : flying ? "timeout" : "wings struck");
       }
     }
     return "running";

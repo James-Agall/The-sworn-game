@@ -27,10 +27,10 @@ import {
   REGIMENT_CLASS_LABEL, REGIMENT_CLASS_OF, REGIMENT_CLASS_ORDER, RETREAT_CORNERED_TILES, RETREAT_SPEED_FACTOR,
   SETTLEMENT_GARRISON_CAP_BY_TIER, SKIRMISH_DRIFT_TILES, SKIRMISH_KITE_TILES, SLOT_CLOSE_IN_PX, SLOT_RETARGET_FACTOR,
   SQUAD_AHEAD_SPEED_FACTOR, SQUAD_BROKEN_TILES, SQUAD_LEAD_TOLERANCE_TILES, SQUAD_SETTLE_TILES,
-  STANCE_ALERT_RANGE_TILES,
+  STANCE_ALERT_RANGE_TILES, ALARM_TILES, ALARM_LEASH_TILES, ANSWER_LEASH_TILES, ANSWER_NEAR_TILES, ANSWER_TICKS, GUARD_RESCAN_TICKS,
 } from "./constants.js";
 import {
-  chargeCycle, colonists, commandedTargets, mobs, playerMorale, players, respawnQueue, squadMarchSpeed, state,
+  chargeCycle, colonists, commandedTargets, mobs, playerMorale, players, respawnQueue, orderGroupOfUnit, squadMarchSpeed, state,
   } from "./state.js";
 import {
   getBuildingLevel, levelBonus, resourceKey, tileIndex, tileOfPixel,
@@ -550,7 +550,7 @@ function guardColonistStep(c: Colonist, dt: number) {
         c.targetMobId = found.id;
         target = found;
       } else {
-        c.repathCooldown = retreating ? ORDER_UPDATE_TICKS : MOB_REPATH_TICKS;
+        c.repathCooldown = retreating ? ORDER_UPDATE_TICKS : GUARD_RESCAN_TICKS;
       }
     }
   }
@@ -580,7 +580,7 @@ function guardColonistStep(c: Colonist, dt: number) {
   const hitBonus = stats.melee ? mobHitBonus(target) : 0;
   if (hitBonus > 0) stats = { ...stats, range: stats.range + hitBonus };
   const commanded = commandedTargets.get(c.id) === target.id;
-  const leashPx = guardLeashTiles(c) * TILE_SIZE;
+  const leashPx = (!commanded && answerTarget(c, stats) === target ? answerLeashTiles(c) : guardLeashTiles(c)) * TILE_SIZE;
   // The target has left the zone this unit holds (its slot's leash + attack range): let it go.
   if (!commanded && Math.hypot(target.x - c.rallyX, target.y - c.rallyY) > leashPx + stats.range + TILE_SIZE) {
     dropGuardTarget(c);
@@ -839,6 +839,48 @@ export function updateSquadMarch() {
   }
 }
 
+// ---- Answering fire (constants.ts ANSWER_*) ----
+const answering = new Map<string, { mobId: string; until: number }>();
+const alarmed = new Map<string, number>();
+// `mob` struck `victim` (mobs.ts, melee and arrows): soldiers near with nothing to do may go for it.
+export function noteStruck(victim: Colonist, mob: Mob) {
+  // Once a second per victim is enough, and keeps a big battle cheap.
+  const last = alarmed.get(victim.id);
+  if (last !== undefined && state.cycleTick >= last && state.cycleTick - last < TICK_RATE) return;
+  if (alarmed.size > 2048) alarmed.clear();
+  alarmed.set(victim.id, state.cycleTick);
+  if (answering.size > 2048) for (const [id, a] of answering) if (!colonists.has(id) || state.cycleTick > a.until) answering.delete(id);
+  const until = state.cycleTick + ANSWER_TICKS;
+  for (const c of colonistsNear(victim.x, victim.y, ALARM_TILES * TILE_SIZE)) {
+    if (!isSoldierKind(c.kind) || (c.clan ?? 0) !== (victim.clan ?? 0) || c.follow || c.adventureOwner || c.holdFire) continue;
+    const order = unitOrderKind(c);
+    if (order === "hold" || order === "retreat" || isRoutedUnit(c.id)) continue;
+    const d = Math.hypot(c.x - victim.x, c.y - victim.y);
+    const inLine = orderGroupOfUnit.has(c.id);
+    // A regiment keeps its line against men who come to it; only being shot at draws it out.
+    if (inLine && mob.melee) continue;
+    if (d > (inLine ? ANSWER_NEAR_TILES : ALARM_TILES) * TILE_SIZE) continue;
+    const cur = answering.get(c.id);
+    // One at a time: the same enemy again, or a new one once the old is gone.
+    if (cur && cur.mobId !== mob.id && state.cycleTick <= cur.until && mobs.has(cur.mobId)) continue;
+    answering.set(c.id, { mobId: mob.id, until });
+    if (!c.targetMobId) c.repathCooldown = 0;
+  }
+}
+const answerLeashTiles = (c: Colonist) => (orderGroupOfUnit.has(c.id) ? ANSWER_LEASH_TILES : ALARM_LEASH_TILES);
+// The enemy `c` is answering, while it is worth the walk.
+function answerTarget(c: Colonist, stats: { range: number; speed: number }): Mob | null {
+  const a = answering.get(c.id);
+  if (!a) return null;
+  const m = getMobById(a.mobId);
+  if (!m || state.cycleTick > a.until || stats.speed <= 0 || unitOrderKind(c) === "hold" || m.tactic === "rout" || m.tactic === "leave" || isWithdrawingMob(m)
+    || (m.siteId !== null && siteIdNeutral(m.siteId)) || Math.hypot(m.x - c.rallyX, m.y - c.rallyY) > answerLeashTiles(c) * TILE_SIZE + stats.range) {
+    answering.delete(c.id);
+    return null;
+  }
+  return m;
+}
+
 // The enemy a soldier should take on: within its alert range (from where it stands) and within its
 // slot's reach (leash + attack range of the rally point - anything further it would only walk out to,
 // give up on and re-acquire forever, e.g. a dormant POI guardian), NEAREST TO ITS SLOT. A melee soldier
@@ -891,7 +933,9 @@ export function pickGuardTarget(c: Colonist, stats: { range: number; melee: bool
     best = m;
     bestDist = score;
   }
-  return best;
+  if (best) return best;
+  const answer = answerTarget(c, stats);
+  return answer && (!queues || targetHasRoom(c.id, `m:${answer.id}`, meleeAttackerCap(mobBodyRadius(answer)))) ? answer : null;
 }
 
 // Rear ranks: how far beyond its melee range a spear (one rank) / pike (two ranks) strikes over the front rank.
@@ -931,6 +975,8 @@ export function dropGuardTarget(c: Colonist) {
   releaseSlot(c.id);
 }
 
+// Who a healer goes to: the worst hurt, the nearer of two alike (lower first).
+const healNeed = (hpShare: number, distShare: number) => hpShare + distShare * 0.3;
 export function findNearestInjured(
   fromX: number,
   fromY: number,
@@ -941,19 +987,19 @@ export function findNearestInjured(
   let bestDist = Infinity;
   const maxRangePx = maxRangeTiles * TILE_SIZE;
   for (const p of players.values()) {
-    if (p.hp >= playerMaxHp(p) || p.dead) continue;
-    const d = Math.hypot(p.x - fromX, p.y - fromY);
-    if (d <= maxRangePx && d < bestDist) {
-      bestDist = d;
+    if (p.hp >= playerMaxHp(p) || p.dead || p.interior) continue;
+    const d = Math.hypot(p.x - fromX, p.y - fromY), need = healNeed(p.hp / playerMaxHp(p), d / maxRangePx);
+    if (d <= maxRangePx && need < bestDist) {
+      bestDist = need;
       best = { kind: "player", id: p.id, x: p.x, y: p.y };
     }
   }
   for (const c of colonistsNear(fromX, fromY, maxRangePx)) {
     if (c.id === excludeId) continue;
     if (c.hp >= c.maxHp) continue;
-    const d = Math.hypot(c.x - fromX, c.y - fromY);
-    if (d <= maxRangePx && d < bestDist) {
-      bestDist = d;
+    const d = Math.hypot(c.x - fromX, c.y - fromY), need = healNeed(c.hp / c.maxHp, d / maxRangePx);
+    if (d <= maxRangePx && need < bestDist) {
+      bestDist = need;
       best = { kind: "colonist", id: c.id, x: c.x, y: c.y };
     }
   }
@@ -971,7 +1017,7 @@ export function updateBishopColonist(c: Colonist, dt: number) {
 
   if (c.healTargetType === "player" && c.healTargetId) {
     const p = players.get(c.healTargetId);
-    if (p && p.hp < playerMaxHp(p)) targetPos = { x: p.x, y: p.y };
+    if (p && !p.interior && !p.dead && p.hp < playerMaxHp(p)) targetPos = { x: p.x, y: p.y };
   } else if (c.healTargetType === "colonist" && c.healTargetId) {
     const other = colonists.get(c.healTargetId);
     if (other && other.hp < other.maxHp) targetPos = { x: other.x, y: other.y };

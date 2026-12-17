@@ -13,7 +13,7 @@ import { TICK_RATE, TILE_SIZE, type ArmyOrder } from "@colony/shared/protocol";
 import type { BattleRegiment, BattleRegimentState, Colonist, FormationMarch, Mob, OrderGroup } from "./types.js";
 import { COLONIST_BODY_RADIUS, MORALE_MAX, RETREAT_SPEED_FACTOR, SKIRMISH_DRIFT_TILES, SKIRMISH_KITE_TILES, dt } from "./constants.js";
 import {
-  battleRegiments, colonists, commandedTargets, mobs, moraleRegimentOfUnit, orderGroupOfUnit, orderGroups, playerMorale,
+  battleRegiments, colonists, commandedTargets, mobs, moraleRegimentOfUnit, orderGroupOfUnit, orderGroups, playerMorale, players,
   raidGroups, regiments, routedUnits, squadMarchSpeed, state,
 } from "./state.js";
 import { startRout, } from "./tactics.js";
@@ -147,13 +147,20 @@ export function updateCommanders() {
         queue.push(o);
       }
     }
-    if (queue.length >= 2) commandArmy(queue);
+    // What has fallen of an army still counts: its last group knows the battle is lost.
+    const fallen = new Map<string, number>();
+    for (const q of queue) {
+      for (const [id, peak] of q.allies ?? []) if (!battleRegiments.has(id)) fallen.set(id, peak);
+      const allies = (q.allies ??= new Map());
+      for (const a of queue) if (a !== q) allies.set(a.id, a.peakStrength ?? a.strength);
+    }
+    if (queue.length >= 2 || fallen.size > 0) commandArmy(queue, [...fallen.values()].reduce((a, b) => a + b, 0));
   }
 }
 
-function commandArmy(army: BattleRegiment[]) {
+function commandArmy(army: BattleRegiment[], fallenPeak = 0) {
   const d = state.difficulty;
-  let strength = 0, peak = 0;
+  let strength = 0, peak = fallenPeak;
   let contact: BattleRegiment | null = null;
   let wavering = false;
   for (const r of army) {
@@ -224,6 +231,16 @@ function syncRegiments() {
   }
 }
 
+// Soldiers without a regiment order are in none: a band faces the middle of the men its members go for.
+function membersFoe(members: Mob[]): { x: number; y: number } | null {
+  let x = 0, y = 0, n = 0;
+  for (const m of members) {
+    const t = m.targetId ? (m.targetType === "colonist" ? colonists.get(m.targetId) : m.targetType === "player" ? players.get(m.targetId) : undefined) : undefined;
+    if (t) (x += t.x), (y += t.y), n++;
+  }
+  return n ? { x: x / n, y: y / n } : null;
+}
+
 function brainTick(r: BattleRegiment) {
   r.lastBrainTick = state.cycleTick;
   if (r.owner.kind === "clan") {
@@ -255,7 +272,11 @@ function brainTick(r: BattleRegiment) {
     r.targetRegimentId = nearestHostile(r);
     // Phase 3: a mob regiment faces the regiment it is going for (its flanks / rear are the other sides).
     const o = r.targetRegimentId ? battleRegiments.get(r.targetRegimentId) : undefined;
-    if (o) r.facing = Math.atan2(o.anchorY - r.anchorY, o.anchorX - r.anchorX);
+    const foe = o ? { x: o.anchorX, y: o.anchorY } : membersFoe(members);
+    if (foe) {
+      r.facing = Math.atan2(foe.y - r.anchorY, foe.x - r.anchorX);
+      r.faced = true;
+    }
     npcEdge(r, members);
   }
 }
@@ -850,6 +871,8 @@ const COS_60 = 0.5;
 function regimentFacing(id: string | null | undefined): number | null {
   const r = id ? battleRegiments.get(id) : undefined;
   if (!r || r.memberIds.length < FLANK_MIN_MEMBERS || r.state === "routing") return null;
+  // An enemy band with nobody to face yet has no flank.
+  if (r.owner.kind === "npc" && !r.faced) return null;
   return r.facing;
 }
 export function directionMult(fromX: number, fromY: number, def: { x: number; y: number }, facing: number | null): number {
