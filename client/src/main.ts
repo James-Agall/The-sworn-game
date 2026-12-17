@@ -3054,9 +3054,14 @@ async function main() {
       app.canvas.setPointerCapture(e.pointerId);
       return;
     }
-    // Adventure view, nobody selected and no build tool in hand: the right button selects (with a weapon drawn the left
+    // Creative mode: Ctrl+right-click on another clan's unit or an animal force-attacks it (before Ctrl+right selects).
+    if (e.button === 2 && selectedIds.size > 0 && socket.readyState === socket.OPEN) {
+      if (e.ctrlKey && creativeUi.forceAttackAt(x, y, latestColonists, myClan, Math.max(STRATEGY_HIT_SCREEN_PX / camZoom, tileSize * 0.6))) return;
+    }
+    // Adventure view: Ctrl + the right button always selects, also with soldiers selected (a new selection).
+    // Nobody selected and no build tool in hand: the right button alone selects (with a weapon drawn the left
     // one strikes; the combat controls keep the right one for the shield while a foe is near).
-    if (e.button === 2 && selectedIds.size === 0 && !strategyCam.inStrategy && (currentTool === TOOL_NONE || (buildPanel.classList.contains("collapsed") && !!combatControls && !!heroSheetApi.heroProfile?.equipment.weapon))) {
+    if (e.button === 2 && !strategyCam.inStrategy && (e.ctrlKey || selectedIds.size === 0 && (currentTool === TOOL_NONE || (buildPanel.classList.contains("collapsed") && !!combatControls && !!heroSheetApi.heroProfile?.equipment.weapon)))) {
       leftPress = { pointerId: e.pointerId, screenX: e.clientX, screenY: e.clientY, worldX: x, worldY: y, dragging: false };
       leftPressBuilding = false;
       rightPress = true;
@@ -3067,8 +3072,6 @@ async function main() {
       if (socket.readyState !== socket.OPEN) return;
       // latestColonists is replaced wholesale on every snapshot (20/s), so this is the units' live
       // positions at the moment of the order — a redirect mid-march re-faces from where they are.
-      // Creative mode: Ctrl+right-click on another clan's unit or an animal force-attacks it.
-      if (e.ctrlKey && creativeUi.forceAttackAt(x, y, latestColonists, myClan, Math.max(STRATEGY_HIT_SCREEN_PX / camZoom, tileSize * 0.6))) return;
       const units = latestColonists.filter((c) => selectedIds.has(c.id));
       const unitIds = units.map((u) => u.id);
       const order = stampOrder(unitIds);
