@@ -247,15 +247,31 @@ for (const fire of [false, true]) {
   secs(5);
   ok((m.hp < m.maxHp) === fire, `guard: a follower archer ${fire ? "shoots" : "on Hold fire does not"}`);
 }
-// Archers of a party with knights in front walk up and shoot too.
+// Retreat: the party and the hired companion strike nobody, near as it is.
 {
+  fresh(18, true);
+  const u = party(["knight", "knight", "archer"]), comp = sol("knight", 46, 37);
+  comp.adventureOwner = hero.profileKey;
+  for (const c of [...u, comp]) { c.partyOrder = "retreat"; c.holdFire = true; c.targetMobId = null; c.hp = c.maxHp = 1e6; }
+  comp.adventureRetreat = true;
+  const m = mob("orc", 45, 32); m.hp = m.maxHp = 1e6;
+  let took = false;
+  secs(8, () => { took ||= [...u, comp].some((c) => !!c.targetMobId || c.state === "attacking"); });
+  ok(!took && m.hp === m.maxHp, "guard: on Retreat nobody of the party strikes");
+  for (const c of u) { c.partyOrder = "follow"; c.holdFire = c.kind === "knight"; }
+  secs(6);
+  ok(m.hp < m.maxHp && u.slice(0, 2).some((c) => c.targetMobId === m.id), "guard: on Hold fire the swords of the party still fight");
+}
+// Archers of a party with knights in front walk up and shoot too, set to Skirmish or not.
+for (const skirmish of [false, true]) {
   fresh(17, true);
   const u = party(["knight", "knight", "archer", "archer", "archer"]), bows = u.slice(2);
+  for (const c of bows) c.skirmish = skirmish;
   for (let i = 0; i < 2; i++) { const m = mob("orc", 43 + i * 3, 30); m.hp = m.maxHp = 1e6; m.damage = 0; m.speed = 0; }
   secs(4);
   let shooting = 0, all = 0;
   secs(8, () => { for (const c of bows) { all++; if (c.state === "attacking") shooting++; } });
-  ok(shooting / all > 0.7, `guard: follower archers behind knights shoot (${Math.round((100 * shooting) / all)}% of the time)`);
+  ok(shooting / all > 0.7, `guard: follower archers behind knights${skirmish ? ", on Skirmish," : ""} shoot (${Math.round((100 * shooting) / all)}% of the time)`);
 }
 // The alarm: wall posts and defensive men stay, the others come.
 for (const who of ["wall post", "defensive", "free"]) {

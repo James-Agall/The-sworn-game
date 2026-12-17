@@ -153,7 +153,7 @@ interface CombatDeps {
 const store={get:(k:string)=>{try{return localStorage.getItem(k);}catch{return null;}},set:(k:string,v:string)=>{try{localStorage.setItem(k,v);}catch{/* private mode: hints just show again */}}};
 const SHOVE_HINT_USES=3;
 export function setupPlayerCombat(deps:CombatDeps){
-  let held=false,mouseHeld=false,guarding=false,angle:number|undefined,lastAim=0,inside=false;
+  let held=false,mouseHeld=false,guarding=false,pointer=-1,angle:number|undefined,lastAim=0,inside=false;
   const guide=document.createElement('div');guide.id='combat-guide';guide.hidden=true;document.body.append(guide);
   const word=document.createElement('div');word.id='combat-word';document.body.append(word);
   let shoveUses=Number(store.get('sworn.shoveUses')??0)||0,lastFx=-1,lastFeedback:string|undefined;
@@ -195,18 +195,19 @@ export function setupPlayerCombat(deps:CombatDeps){
     if(e.button===0&&deps.clickThrough?.(e))return;
     if(e.button===2&&!deps.context().inside&&deps.selects?.(e.ctrlKey))return;
     e.preventDefault();e.stopImmediatePropagation();
+    pointer=e.pointerId;
     if(e.button===0)mouseHeld=press();else {guarding=true;send('guard',{on:true});}
   },true);
   window.addEventListener('pointerup',e=>{
     if(e.button===0&&held){e.preventDefault();e.stopImmediatePropagation();}
-    letGo(0);
+    if(e.pointerId===pointer)letGo(0);
   },true);
   // With both buttons down the browser sends no pointerup for the first one let go, only a move with the buttons left.
   function letGo(buttons:number){
     if(mouseHeld&&!(buttons&1)){mouseHeld=false;release();}
     if(guarding&&!(buttons&2)){guarding=false;send('guard',{on:false});}
   }
-  window.addEventListener('pointermove',e=>letGo(e.buttons),true);
+  window.addEventListener('pointermove',e=>{if(e.pointerId===pointer)letGo(e.buttons);},true);
   window.addEventListener('contextmenu',e=>{if(inStance()&&e.target instanceof HTMLCanvasElement){e.preventDefault();e.stopImmediatePropagation();}},true);
   window.addEventListener('blur',cancel);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();});

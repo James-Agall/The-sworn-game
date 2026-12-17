@@ -616,7 +616,8 @@ function guardColonistStep(c: Colonist, dt: number) {
   // rank (archers on their own) or a commanded target: the ordinary behaviour below. Phase 4: a
   // skirmisher does this with or without a front rank, from SKIRMISH_KITE_TILES.
   if (!stats.melee && stats.speed > 0 && !commanded && (c.skirmish || hasFriendlyFrontline(c))) {
-    const threat = nearestMeleeMob(c.x, c.y, (c.skirmish ? SKIRMISH_KITE_TILES : RANGED_KITE_TILES) * TILE_SIZE);
+    // (A follower walks up to its enemy: stepping back from as far as it shoots, it never would.)
+    const threat = nearestMeleeMob(c.x, c.y, (c.skirmish && !free ? SKIRMISH_KITE_TILES : RANGED_KITE_TILES) * TILE_SIZE);
     if (threat) {
       kiteStep(c, threat, leashPx, stats.speed, dt);
       dist = Math.hypot(target.x - c.x, target.y - c.y);
