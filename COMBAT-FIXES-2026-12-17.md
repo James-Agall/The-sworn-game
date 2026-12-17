@@ -18,10 +18,18 @@ Smaller ones:
 
 - Badly hurt followers (under 25%) fall back behind the hero until 50%: knocked out 4/12 -> 0/12.
 - Soldiers on their own posts come when anyone within 14 tiles is struck (12 tiles from the post at most): 14 in a ring lost 97% -> 75%.
+  Not men on a wall or gate post, on patrol, in a task force or on Defensive, and nobody through a wall.
 - An enemy hit by a hero in the last 3 s turns on them when they are about as near as its soldier.
 - Flanks: a band nobody opposes has no flank; against men without a regiment it faces them (it counted as facing east). Survivors by
   direction: 80-91% -> 84-90% (40 fights each).
-- 200 a side at a closed wall, 500 x 500 map: slowest tick 734 -> 79 ms, average 24 -> 6 ms. Each enemy flooded the map for a way in that
-  was not there; `sealedOffFromMobs` looks from inside once for all of them.
+- 200 a side at a closed wall, 500 x 500 map: slowest tick 734 -> 90 ms, average 24 -> 5 ms. Each enemy flooded the map for a way in that
+  was not there; `sealedOffFromMobs` looks from inside once for all of them (towns up to 20,000 tiles inside).
 - A soldier who found nobody looks again after half a second (was one second). Healers go to the worst hurt, not to heroes indoors.
 - The last band of a beaten army retreats with it (`allies` in `battle.ts` remembers the fallen bands).
+- A follower gives up on an enemy or patient it cannot get to (2 s without moving closer) for 6 s.
+
+## Selecting soldiers (same update)
+
+With a weapon drawn the left button strikes, so soldiers could not be clicked in the adventure view. The right button selects there (a
+click, or a dragged box) while nobody is selected and no foe is within 320 px; with a foe near it is the shield. Ctrl + right always
+selects. `rightMouseSelects` in `shared/src/combatRules.ts`; the press itself in `client/src/main.ts`.

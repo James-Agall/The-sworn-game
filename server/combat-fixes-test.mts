@@ -1,5 +1,5 @@
 // The combat fixes of 2026-12-17 (COMBAT-FIXES-2026-12-17.md): whole fights stepped in-process on a hand-built map, no server.
-// Each check failed on the code before them.
+// The numbered checks failed on the code before the fixes; those marked "guard" hold what the fixes must not break.
 import assert from "node:assert/strict";
 import { TileType as T, TILE_SIZE as TS, TICK_RATE } from "@colony/shared/protocol";
 import { GAME_DAY_TICKS } from "./src/constants.js";
@@ -14,7 +14,7 @@ import { updateSquadMarch } from "./src/units.js";
 import { directionMultOnMob, updateBattleBrains, updateFormationMarch } from "./src/battle.js";
 import { updatePlayerMorale, updateRegiments } from "./src/tactics.js";
 import { createRaidMob, updateRaidGroups } from "./src/raids.js";
-import { pickBuildingTarget, updateMob } from "./src/mobs.js";
+import { pickBuildingTarget, updateMob, yardStats } from "./src/mobs.js";
 import { separateBodies } from "./src/pathfinding.js";
 import { damageMob, pruneSlotClaims, withHostileMover } from "./src/combat.js";
 import * as F from "./src/followers.js";
@@ -221,6 +221,74 @@ for (const provoked of [true, false]) {
   for (const m of b) m.hp = m.maxHp * 0.6;
   secs(3);
   ok(before === 0 && events() > 0, "the last band of a beaten army retreats");
+}
+// ---- guards (review of 2026-12-17) ----
+// Let go, or told to Hold, or the hero dead: nobody runs on after an enemy on the old follow order.
+for (const how of ["dismissed", "Hold", "the hero is dead"]) {
+  fresh(11, true);
+  const u = party(["knight", "knight"]);
+  const m = mob("orc", 45, 30); m.hp = m.maxHp = 1e6; m.damage = 0;
+  secs(1);
+  assert(u.some((c) => c.targetMobId === m.id), "they fight it first");
+  if (how === "dismissed") F.handleFollow(hero, u.map((c) => c.id), false);
+  else if (how === "Hold") { F.handleFollow(hero, u.map((c) => c.id), false); startGroupOrder(u, { kind: "hold" } as any); }
+  else hero.dead = true;
+  const from = u.map((c) => ({ x: c.rallyX, y: c.rallyY }));
+  // It walks away from them, out to 20 tiles.
+  let i = 0;
+  secs(8, () => { m.x = px(45); m.y = px(30) - Math.min(20 * TS, i++ * 4); });
+  ok(u.every((c, k) => dist(c, from[k]) < 9), `guard: ${how}: they do not run after it (${Math.max(...u.map((c, k) => dist(c, from[k]))).toFixed(1)} tiles)`);
+}
+// Hold fire: an archer of the party does not shoot.
+for (const fire of [false, true]) {
+  fresh(12, true);
+  const [a] = party(["archer"]); a.holdFire = !fire;
+  const m = mob("orc", 45, 31); m.hp = m.maxHp = 1e6; m.damage = 0; m.speed = 0;
+  secs(5);
+  ok((m.hp < m.maxHp) === fire, `guard: a follower archer ${fire ? "shoots" : "on Hold fire does not"}`);
+}
+// The alarm: wall posts and defensive men stay, the others come.
+for (const who of ["wall post", "defensive", "free"]) {
+  fresh(13);
+  if (who === "wall post") setTile(35 * W + 47, T.Wall);
+  const v = sol("militia", 40, 35), c = sol("militia", 48, 35, who === "defensive" ? { stance: "defensive" } : {});
+  if (who === "defensive") c.stance = "defensive";
+  v.hp = v.maxHp = 1e6;
+  const m = mob("orc", 40, 34); m.hp = m.maxHp = 1e6; m.damage = 1; m.speed = 0;
+  let far = 0;
+  secs(6, () => { far = Math.max(far, dist(c, { x: c.rallyX, y: c.rallyY })); });
+  ok(who === "free" ? far > 4 : far < 1.5, `guard: alarm: a ${who} man ${who === "free" ? "comes" : "stays"} (${far.toFixed(1)} tiles)`);
+}
+// An enemy nobody can reach does not hold the party.
+{
+  fresh(14, true);
+  for (let x = 43; x <= 47; x++) for (let y = 26; y <= 30; y++) if (x === 43 || x === 47 || y === 26 || y === 30) { setTile(y * W + x, T.Wall); buildingHp.set(y * W + x, 1e6); }
+  const u = party(["knight", "knight"]);
+  const shut = mob("orc", 45, 28); shut.hp = shut.maxHp = 1e6; shut.speed = 0; shut.damage = 0;
+  secs(4);
+  const open = mob("orc", 52, 34); open.hp = open.maxHp = 1e6; open.damage = 0;
+  let took = false;
+  secs(8, () => { took ||= u.some((c) => c.targetMobId === open.id && c.state === "attacking"); });
+  ok(took, "guard: an enemy behind walls is given up for one they can reach");
+}
+// The hired adventure companion counts as one of the party: who attacks it is a threat.
+{
+  fresh(15, true);
+  const [k] = party(["knight"]), comp = sol("knight", 52, 35);
+  comp.adventureOwner = hero.profileKey; comp.hp = comp.maxHp = 1e6;
+  const m = mob("orc", 54, 35); m.hp = m.maxHp = 1e6; m.damage = 0;
+  let took = false;
+  secs(5, () => { m.targetType = "colonist"; m.targetId = comp.id; m.x = px(54); m.y = px(35); took ||= k.targetMobId === m.id; });
+  ok(took, "guard: a follower helps the hired companion");
+}
+// A whole horde at a big sealed town: a look or two, not one each.
+{
+  fresh(16);
+  for (let t = 3; t <= 45; t++) for (const [x, y] of [[t, 3], [t, 45], [3, t], [45, t]]) { setTile(y * W + x, T.Wall); buildingHp.set(y * W + x, 1e6); }
+  state.buildingTargetsDirty = true; state.cycleTick += TICK_RATE;
+  const before = yardStats.looked, t0 = performance.now();
+  const picks = withHostileMover(() => Array.from({ length: 40 }, (_, i) => pickBuildingTarget(mob("orc", 60 + (i % 10), 55 + Math.floor(i / 10)), [])));
+  ok(picks.every((p) => p?.type === "building") && yardStats.looked - before <= 3, `guard: forty enemies, a 43 x 43 sealed town: ${yardStats.looked - before} looks from inside (${(performance.now() - t0).toFixed(0)} ms)`);
 }
 console.log(`ALL PASS (${passed})`);
 process.exit(0);
