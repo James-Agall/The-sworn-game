@@ -775,6 +775,9 @@ export const gravestones: GravestoneSnapshot[] = [];
 // Colonist id -> the mob an explicit Attack order sent it after: that chase ignores the line leash
 // (LINE_LEASH_TILES) and the front-rank hold. Stale entries are harmless (checked against targetMobId).
 export const commandedTargets = new Map<string, string>();
+// The enemy a follower fights for its hero, and the tick the follow code last said so (followers.ts): good for that tick
+// only, so nothing has to be undone when the following ends. The slot leash does not hold it back (units.ts).
+export const followFights = new WeakMap<object, { mobId: string; tick: number }>();
 // Unit id -> its charge cycle on a charge order: "in" (riding at the target; readyTick = the charge
 // cooldown it had when it set off, so a changed value = a charge landed) or "out" (withdrawing, since).
 export const chargeCycle = new Map<string, { phase: "in" | "out"; readyTick: number; since: number }>();

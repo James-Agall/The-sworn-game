@@ -14,7 +14,7 @@ import { TICK_RATE, TILE_SIZE, TileType, type ColonistKind } from "@colony/share
 import { FOLLOW_RECOVER_DAYS, FOLLOW_REVIVE_GOLD, FOLLOW_REVIVE_HP_MULT, FOLLOW_REVIVE_RANGE_TILES, type PartySnapshot } from "@colony/shared/party";
 import type { InteriorNpcSnapshot, InteriorNpcLive } from "@colony/shared/interiors";
 import type { Colonist, Mob, Player } from "./types.js";
-import { colonists, commandedTargets, mobs, orderGroupOfUnit, players, sites, state } from "./state.js";
+import { colonists, commandedTargets, followFights, mobs, orderGroupOfUnit, players, sites, state } from "./state.js";
 import { advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
 import { anchorOfTile, inBounds, ownerAt, placedFootprint, tileIndex } from "./tiles.js";
 import { tileIndicesOf } from "./chunks.js";
@@ -170,30 +170,40 @@ const isHostile = (m: Mob) => !m.siteWorker && !m.creativeNeutral && !(m.siteId 
 const active = (m: Mob) => isHostile(m) && !m.passive && !(m.siteId && !m.guardianActive) && m.hp > 0 && m.tactic !== "rout" && m.tactic !== "leave";
 // The hostiles to fight for the hero now: the ones attacking it or its party, and any within FOLLOW_DEFEND_TILES.
 // Looked up once a tick per hero.
-const threatCache = new WeakMap<Player, { tick: number; list: Mob[] }>();
+const threatCache = new WeakMap<Player, { tick: number; list: Mob[]; party: Colonist[] }>();
 function threatsTo(p: Player): Mob[] {
+  return lookAround(p).list;
+}
+function lookAround(p: Player): { list: Mob[]; party: Colonist[] } {
   const had = threatCache.get(p);
-  if (had && had.tick === state.cycleTick) return had.list;
-  const near = FOLLOW_DEFEND_TILES * TILE_SIZE, party = new Set(followersOf(p).map((c) => c.id)), list: Mob[] = [];
+  if (had && had.tick === state.cycleTick) return had;
+  const near = FOLLOW_DEFEND_TILES * TILE_SIZE, members = [...followersOf(p)], list: Mob[] = [];
+  // The hired companion of the adventures is one of them.
+  for (const c of colonists.values()) if (c.adventureOwner === p.profileKey && !members.includes(c)) members.push(c);
+  const party = new Set(members.map((c) => c.id));
   for (const m of mobs.values()) {
     const d = Math.hypot(m.x - p.x, m.y - p.y);
-    if (d > near * 2 || !active(m)) continue;
+    // None so far off that going for it would mean breaking off at once.
+    if (d > (FOLLOW_BREAK_TILES - 0.5) * TILE_SIZE || !active(m)) continue;
     if (d < near || (m.targetType === "player" && m.targetId === p.id) || (m.targetType === "colonist" && !!m.targetId && party.has(m.targetId))) list.push(m);
   }
-  threatCache.set(p, { tick: state.cycleTick, list });
-  return list;
+  const seen = { tick: state.cycleTick, list, party: members };
+  threatCache.set(p, seen);
+  return seen;
 }
 // This follower's share of them: the nearest to it that has room for another attacker, those on the hero first.
 function threatFor(c: Colonist, p: Player): Mob | undefined {
   const melee = unitStats(c).melee;
   let best: Mob | undefined, bestD = Infinity;
+  const tired = outOfReach.get(c);
   for (const m of threatsTo(p)) {
+    if (tired && tired.id === m.id && state.cycleTick < tired.until && state.cycleTick >= tired.until - FOLLOW_SKIP_TICKS) continue;
     const cap = meleeAttackerCap(mobBodyRadius(m));
     let d = Math.hypot(m.x - c.x, m.y - c.y) / TILE_SIZE;
     if (m.targetType === "player" && m.targetId === p.id) d -= FOLLOW_HERO_FIRST_TILES;
     // Already chosen by others of the party (they may still be walking to it), or ringed: the next one.
     if (melee) {
-      const others = followersOf(p).filter((o) => o !== c && o.targetMobId === m.id).length;
+      const others = lookAround(p).party.filter((o) => o !== c && o.targetMobId === m.id).length;
       d += others * FOLLOW_SPREAD_TILES + (others >= cap || !targetHasRoom(c.id, `m:${m.id}`, cap) ? 100 : 0);
     }
     if (d < bestD) (best = m), (bestD = d);
@@ -204,9 +214,24 @@ function threatFor(c: Colonist, p: Player): Mob | undefined {
 const breakingOff = new WeakSet<Colonist>();
 const fallenBack = new WeakSet<Colonist>();
 function letGo(c: Colonist) {
-  if (c.targetMobId) dropGuardTarget(c);
+  if (!c.targetMobId) return;
+  dropGuardTarget(c);
   c.repathCooldown = 0;
-  commandedTargets.delete(c.id);
+}
+// No way to an enemy or a patient (a wall, a moat): no nearer for FOLLOW_STUCK_TICKS, it is left alone for a while.
+const FOLLOW_STUCK_TICKS = 2 * TICK_RATE, FOLLOW_SKIP_TICKS = 6 * TICK_RATE;
+const outOfReach = new WeakMap<Colonist, { id: string; until: number }>();
+const going = new WeakMap<Colonist, { id: string; x: number; y: number; tick: number }>();
+function stuckOn(c: Colonist, id: string, busy: boolean): boolean {
+  const g = going.get(c);
+  if (busy || !g || g.id !== id || state.cycleTick < g.tick || Math.hypot(c.x - g.x, c.y - g.y) > TILE_SIZE / 2) {
+    going.set(c, { id, x: c.x, y: c.y, tick: state.cycleTick });
+    return false;
+  }
+  if (state.cycleTick - g.tick < FOLLOW_STUCK_TICKS) return false;
+  outOfReach.set(c, { id, until: state.cycleTick + FOLLOW_SKIP_TICKS });
+  going.delete(c);
+  return true;
 }
 // True when this tick's movement was handled here (the kind AI is skipped).
 export function followStep(c: Colonist, dt: number): boolean {
@@ -249,7 +274,8 @@ export function followStep(c: Colonist, dt: number): boolean {
   if (c.kind === "bishop") {
     // A healer never fights: it tends whoever is hurt near the hero (updateBishopColonist), else keeps its place.
     letGo(c);
-    if (!breakingOff.has(c) && findNearestInjured(c.x, c.y, GUARD_ALERT_RANGE_TILES, c.id)) return false;
+    const skip = outOfReach.get(c), resting = skip?.id === "patient" && state.cycleTick < skip.until && state.cycleTick >= skip.until - FOLLOW_SKIP_TICKS;
+    if (!breakingOff.has(c) && !resting && findNearestInjured(c.x, c.y, GUARD_ALERT_RANGE_TILES, c.id) && !stuckOn(c, "patient", c.state === "healing")) return false;
     c.healTargetId = null;
     c.healTargetType = null;
   } else if (out) {
@@ -265,15 +291,14 @@ export function followStep(c: Colonist, dt: number): boolean {
   } else if (c.holdFire) {
     if (c.targetMobId) return false;
   } else {
-    const at = c.targetMobId ? mobs.get(c.targetMobId) : undefined;
+    let at = c.targetMobId ? mobs.get(c.targetMobId) : undefined;
+    if (at && stuckOn(c, at.id, c.state === "attacking")) letGo(c), (at = undefined);
     // Gone, or running from the fight: the next one.
     if (!at || !active(at)) {
       const threat = threatFor(c, p);
       if (threat) {
         c.targetMobId = threat.id;
         c.path = [];
-        // As an ordered target: the slot leash of the guard AI would let it go again every tick.
-        commandedTargets.set(c.id, threat.id);
       } else if (c.targetMobId) letGo(c);
     } else if (state.cycleTick % TICK_RATE === 0 && unitStats(c).melee) {
       // Waiting behind a full ring: one with room instead.
@@ -282,10 +307,13 @@ export function followStep(c: Colonist, dt: number): boolean {
       if (next && next !== cur && targetHasRoom(c.id, `m:${next.id}`, meleeAttackerCap(mobBodyRadius(next)))) {
         letGo(c);
         c.targetMobId = next.id;
-        commandedTargets.set(c.id, next.id);
       }
     }
-    if (c.targetMobId) return false;
+    if (c.targetMobId) {
+      // Said anew every tick: the slot leash of the guard AI would let it go again otherwise.
+      followFights.set(c, { mobId: c.targetMobId, tick: state.cycleTick });
+      return false;
+    }
   }
   const stats = unitStats(c);
   const d = Math.hypot(slot.x - c.x, slot.y - c.y) / TILE_SIZE;

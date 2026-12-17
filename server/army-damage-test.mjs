@@ -122,6 +122,8 @@ const posts = {
 };
 for (const p of Object.values(posts))
   for (const [dx, dy, tile] of p.around) await setTileRaw(a, p.x + dx, p.y + dy, tile);
+// Bare-handed: a new village starts with a few wooden spears (2026-12-17), which would add to the base damage.
+await hook(a, { op: "setEquipment", armour: [0, 0, 0], weapon: [0, 0, 0] });
 await sleep(400);
 const mults = Object.fromEntries(Object.entries(posts).map(([n, p]) => [n, armyMult(a, p.x, p.y)]));
 info(`multipliers from tiles: ${Object.entries(mults).map(([n, m]) => `${n}=${m.toFixed(2)}`).join(" ")}`);
@@ -166,6 +168,8 @@ a.onSnap = (prev, cur) => {
     const cls = kindClass(attacker.kind);
     if (!post || !cls) { unmatched.foreign++; continue; }
     const before = prev.mobs.find((m) => m.id === mobId);
+    // Only the test's own orcs: a wild band that wanders in has flanks.
+    if (before.kind !== "orc") { unmatched.foreign++; continue; }
     const after = cur.mobs.find((m) => m.id === mobId);
     if (!after) { unmatched.killed++; continue; }
     const drop = before.hp - after.hp;

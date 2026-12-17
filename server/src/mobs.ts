@@ -43,7 +43,7 @@ import {advanceGroundApproach,groundApproachFailed} from "./groundNavigation.js"
 import { advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
 import { activeWardSources, isWarded } from "./colonists.js";
 import { isRearColonist, nearestMeleeSoldier, noteStruck } from "./units.js";
-import {
+import { heroStrikes,
   approachGoal, breachStepCost, buildingSlotTile, damageBuilding, damageColonist, damagePlayer, damageTownCenter,
   isBreachObstacle, meleeAttackerCap, mobSlotKey,
   mobTargetNeedsRepick, releaseSlot, targetHasRoom, unitSlotPoint,
@@ -183,10 +183,13 @@ export function pickMarkedUnitTarget(mob: Mob, wards: TileCoord[]): { type: MobT
 
 // The hero who struck this mob in the last MOB_HERO_GRUDGE_TICKS, when it may be gone for.
 function heroGrudge(mob: Mob, wards: ReturnType<typeof activeWardSources>): Player | null {
-  const by = mob.struckBy;
-  if (!by || state.testPlayersIgnored || state.cycleTick - by.tick > MOB_HERO_GRUDGE_TICKS) return null;
+  const by = heroStrikes.get(mob);
+  if (!by || state.testPlayersIgnored || state.cycleTick < by.tick || state.cycleTick - by.tick > MOB_HERO_GRUDGE_TICKS) return null;
   const p = players.get(by.player);
-  return p && !p.dead && !p.interior && !isWarded(p.x, p.y, wards) ? p : null;
+  if (!p || p.dead || p.interior || isWarded(p.x, p.y, wards)) return null;
+  // Out of reach of a guardian's leash: it keeps to the soldier it can have.
+  const leash = siteLeash(mob);
+  return leash && Math.hypot(p.x - leash.cx, p.y - leash.cy) > leash.leashPx ? null : p;
 }
 
 function heroAsNear(mob: Mob, distance: number, wards: ReturnType<typeof activeWardSources>): Player | null {
@@ -431,6 +434,7 @@ function lookTurnOf(mob: Mob): number {
   return turn;
 }
 export function routeToBuilding(start: TileCoord, gx: number, gy: number, wallCost: number, colony = false): TileCoord[] | null {
+  if (!colony && wallCost === 0 && sealedOffFromMobs(start, gx, gy, true)) return null;
   const n = state.tiles.length;
   const s = tileIndex(start.x, start.y);
   const isGoal = (i: number) => Math.abs((i % state.WORLD_TILES_X) - gx) + Math.abs(Math.floor(i / state.WORLD_TILES_X) - gy) === 1;
@@ -484,6 +488,7 @@ export function routeToBuilding(start: TileCoord, gx: number, gy: number, wallCo
   let settled = 0;
   while (heap.length > 0) {
     if (++settled > ROUTE_NODE_BUDGET) return null;
+    if (settled === SEALED_ASK_AT && !colony && wallCost === 0 && sealedOffFromMobs(start, gx, gy, false)) return null;
     const v = pop();
     const idx = v % n;
     const cost = state.routeCost[idx];
@@ -522,12 +527,26 @@ export function routeToBuilding(start: TileCoord, gx: number, gy: number, wallCo
 // A building inside closed walls: found out from its own side (the few tiles round it run out at the walls), and
 // remembered for half a second for everyone who asks. Each enemy of a horde used to flood the whole map for the way in
 // that is not there: 200 of them at a sealed town froze the game for up to a quarter of a second.
-const SEALED_YARD_MAX_TILES = 1500;
+// A big walled town counts too. Looked at once a search has gone on for SEALED_ASK_AT tiles; an answer "open" is kept
+// longer, as it only costs the longer search.
+const SEALED_YARD_MAX_TILES = 20000;
+const SEALED_ASK_AT = 1500;
 const yards = new Map<number, { tick: number; epoch: number; yard: Set<number> | null }>();
-function sealedOffFromMobs(start: TileCoord, gx: number, gy: number): boolean {
+export const yardStats = { looked: 0 };
+function sealedOffFromMobs(start: TileCoord, gx: number, gy: number, onlyKnown: boolean): boolean {
   const W = state.WORLD_TILES_X, goal = tileIndex(gx, gy), epoch = tileRegistryEpoch();
+  const fresh = (k: { tick: number; epoch: number; yard: Set<number> | null }) =>
+    k.epoch === epoch && state.cycleTick >= k.tick && state.cycleTick - k.tick < (k.yard ? TICK_RATE / 2 : TICK_RATE * 5);
   let known = yards.get(goal);
-  if (!known || known.epoch !== epoch || state.cycleTick < known.tick || state.cycleTick - known.tick >= TICK_RATE / 2) {
+  if (!known || !fresh(known)) {
+    known = undefined;
+    // In a yard already looked at: every open tile beside it is part of that one.
+    const beside = [goal + 1, goal - 1, goal + W, goal - W].filter((i) => i >= 0 && i < state.tiles.length && !isSolidTile(state.tiles[i] as TileType) && !isGateTile(state.tiles[i] as TileType));
+    if (beside.length) for (const k of yards.values()) if (k.yard && fresh(k) && beside.every((i) => k.yard!.has(i))) { known = k; break; }
+  }
+  if (!known) {
+    if (onlyKnown) return false;
+    yardStats.looked++;
     const seen = new Set([goal]), queue = [goal];
     for (let head = 0; head < queue.length && queue.length <= SEALED_YARD_MAX_TILES; head++) {
       const x = queue[head] % W, y = Math.floor(queue[head] / W);
@@ -541,7 +560,7 @@ function sealedOffFromMobs(start: TileCoord, gx: number, gy: number): boolean {
       }
     }
     known = { tick: state.cycleTick, epoch, yard: queue.length > SEALED_YARD_MAX_TILES ? null : seen };
-    if (yards.size > 500) yards.clear();
+    if (yards.size > 40) yards.clear();
     yards.set(goal, known);
   }
   const yard = known.yard;
@@ -565,7 +584,7 @@ export function pickBuildingTarget(mob: Mob, wards: TileCoord[]): PickedTarget |
   for (const cand of candidates.slice(0, BUILDING_TARGET_CANDIDATES)) {
     const id = resourceKey(cand.x, cand.y);
     const straight = Math.hypot(cand.x - start.x, cand.y - start.y);
-    const route = sealedOffFromMobs(start, cand.x, cand.y) ? null : routeToBuilding(start, cand.x, cand.y, 0);
+    const route = routeToBuilding(start, cand.x, cand.y, 0);
     const approachOf = (r: TileCoord[]) => (r.length > 0 ? r[r.length - 1] : start);
     if (route && (route.length <= BREACH_MIN_ROUTE_TILES || route.length <= BREACH_DETOUR_FACTOR * straight)) {
       return { type: cand.type, id, approach: approachOf(route) };

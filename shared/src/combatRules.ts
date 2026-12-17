@@ -1,6 +1,11 @@
 import { TILE_SIZE, type MobKind } from './protocol.js';
 import type { EnemyRole, TelegraphShape } from './enemyCombat.js';
 
+// The right mouse button of an armed hero (2026-12-17): the left one strikes, so soldiers could not be clicked at all. With
+// no foe within RIGHT_SELECT_CLEAR_PX of the hero it selects (a click, or a dragged box); else it raises the shield, unless
+// Ctrl is held.
+export const RIGHT_SELECT_CLEAR_PX=320;
+export const rightMouseSelects=(ctrl:boolean,nearestFoePx:number)=>ctrl || nearestFoePx>RIGHT_SELECT_CLEAR_PX;
 export const combatStanceActive=(armed:boolean,controlsEnabled:boolean)=>armed && controlsEnabled;
 export type CombatWeapon = 'unarmed' | 'sword' | 'axe' | 'spear' | 'bow' | 'staff';
 export interface CombatStrike {

@@ -112,7 +112,7 @@ export const TOPICS: GuideTopic[] = [
         heading: "Fighting",
         body: [
           "Point the mouse where you want to strike. Tap Space for a quick strike, hold it until the ring turns gold for a heavy one. A sword sweeps, an axe hits hard (a heavy axe blow breaks a shield guard), a spear reaches far in a line and a bow shoots.",
-          "With a shield in the off hand, hold the right mouse button to guard your front. Raise the guard just as a blow lands for a perfect block: no damage, and a counterattack is ready. Tap Shift to sidestep out of the way.",
+          "With a shield in the off hand, hold the right mouse button to guard your front while an enemy is near. Raise the guard just as a blow lands for a perfect block: no damage, and a counterattack is ready. Tap Shift to sidestep out of the way.",
         ],
       },
       {
@@ -257,7 +257,7 @@ export const TOPICS: GuideTopic[] = [
     id: "army",
     title: "Army and strategy",
     blurb: "Training soldiers, regiments, task forces, stances and the strategy view's orders.",
-    bindings: ["tab", "select", "box", "order", "orderline", "orderqueue", "ordermove", "stance", "taskforce", "recall", "orders", "settings", "cycle", "cards", "wheel", "pan", "middrag", "home", "minimap"],
+    bindings: ["tab", "select", "rightselect", "box", "order", "orderline", "orderqueue", "ordermove", "stance", "taskforce", "recall", "orders", "settings", "cycle", "cards", "wheel", "pan", "middrag", "home", "minimap"],
     sections: [
       {
         heading: "Soldiers",
@@ -286,12 +286,12 @@ export const TOPICS: GuideTopic[] = [
     id: "party",
     title: "Your party",
     blurb: "Followers who walk with your hero, go indoors with you, and are knocked out instead of killed.",
-    bindings: ["select", "box", "partyfollow", "partyhold", "partyshape", "order"],
+    bindings: ["select", "rightselect", "box", "partyfollow", "partyhold", "partyshape", "order"],
     sections: [
       {
         heading: "Follow me",
         body: [
-          `In the adventure view, select a few of your soldiers or Keep heroes and press Follow me (Shift+G): up to ${FOLLOW_MAX} of them follow your hero at your pace in a loose formation, fight anything that attacks you or comes near, and catch up if you ride ahead. Press it again (it then reads Stop following), or give them a move order, to let them go. A Keep hero's tab in the hero sheet has the same switch.`,
+          `In the adventure view, select a few of your soldiers or Keep heroes (right-click one, or drag a box with the right button; with an enemy near hold Ctrl, as the right button is then your shield; Esc lets them go) and press Follow me (Shift+G): up to ${FOLLOW_MAX} of them follow your hero at your pace in a loose formation, fight anything that attacks you or comes near, and catch up if you ride ahead. Press it again (it then reads Stop following), or give them a move order, to let them go. A Keep hero's tab in the hero sheet has the same switch.`,
         ],
       },
       {

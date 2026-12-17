@@ -413,8 +413,6 @@ export interface Mob {
   range: number;
   melee: boolean;
   lastDamagedTick: number;
-  // The hero who last struck it and when (mobs.ts heroGrudge; not saved).
-  struckBy?: { player: string; tick: number };
   healCooldownTicks: number;
   // Caller role (darkShaman): ticks until its next summon; a summoned mob names the shaman that called it (it vanishes with it).
   summonCooldownTicks?: number;

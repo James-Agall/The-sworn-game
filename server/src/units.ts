@@ -30,7 +30,7 @@ import {
   STANCE_ALERT_RANGE_TILES, ALARM_TILES, ALARM_LEASH_TILES, ANSWER_LEASH_TILES, ANSWER_NEAR_TILES, ANSWER_TICKS, GUARD_RESCAN_TICKS,
 } from "./constants.js";
 import {
-  chargeCycle, colonists, commandedTargets, mobs, playerMorale, players, respawnQueue, orderGroupOfUnit, squadMarchSpeed, state,
+  chargeCycle, colonists, commandedTargets, followFights, mobs, playerMorale, players, respawnQueue, orderGroupOfUnit, squadMarchSpeed, state,
   } from "./state.js";
 import {
   getBuildingLevel, levelBonus, resourceKey, tileIndex, tileOfPixel,
@@ -60,7 +60,7 @@ import { clanIdAt, clanTownCenters, inClan, moraleKey } from "./clans.js";
 import { levyRegimentName } from "./vassals.js";
 
 import { creativeFightStep, isSleepingNeutral } from "./creative.js";
-import { tacticPostOf } from "./groupTactics/friendly.js";
+import { inTaskForce, postedAtWall, tacticPostOf, wallBetween } from "./groupTactics/friendly.js";
 
 export function pruneTaskForces() {
   for (const [slot, unitIds] of state.taskForces) {
@@ -580,9 +580,12 @@ function guardColonistStep(c: Colonist, dt: number) {
   const hitBonus = stats.melee ? mobHitBonus(target) : 0;
   if (hitBonus > 0) stats = { ...stats, range: stats.range + hitBonus };
   const commanded = commandedTargets.get(c.id) === target.id;
-  const leashPx = (!commanded && answerTarget(c, stats) === target ? answerLeashTiles(c) : guardLeashTiles(c)) * TILE_SIZE;
+  const follows = followFights.get(c);
+  // A follower's enemy: the hero decides how far it goes (followers.ts), not the slot leash.
+  const free = commanded || (follows?.mobId === target.id && follows.tick === state.cycleTick);
+  const leashPx = (!free && answerTarget(c, stats) === target ? answerLeashTiles(c) : guardLeashTiles(c)) * TILE_SIZE;
   // The target has left the zone this unit holds (its slot's leash + attack range): let it go.
-  if (!commanded && Math.hypot(target.x - c.rallyX, target.y - c.rallyY) > leashPx + stats.range + TILE_SIZE) {
+  if (!free && Math.hypot(target.x - c.rallyX, target.y - c.rallyY) > leashPx + stats.range + TILE_SIZE) {
     dropGuardTarget(c);
     if (stats.speed === 0) c.state = "idle";
     else returnToRally(c, dt, stats.speed);
@@ -593,7 +596,7 @@ function guardColonistStep(c: Colonist, dt: number) {
   // Stickiness with a slot leash: once a second, while not trading blows, switch to an enemy clearly
   // nearer this unit's own slot (the line fights what is in front of each man, not one shared target).
   // A ranged unit switches to any enemy that is within bow range (pickGuardTarget ranks those first).
-  if (!commanded && dist > stats.range && state.cycleTick % TICK_RATE === 0) {
+  if (!free && dist > stats.range && state.cycleTick % TICK_RATE === 0) {
     const better = pickGuardTarget(c, stats);
     const cur = Math.hypot(target.x - c.rallyX, target.y - c.rallyY);
     const switchTo = !better || better === target ? false
@@ -647,7 +650,7 @@ function guardColonistStep(c: Colonist, dt: number) {
     // Queue: the target already has its share of attackers. Uncommanded, give it up and hold this
     // unit's own slot (rescanned after the repath cooldown); commanded, close to a stand-off behind
     // the fighters and wait there for a place to free.
-    if (!commanded) {
+    if (!free) {
       dropGuardTarget(c);
       returnToRally(c, dt, stats.speed);
       return;
@@ -672,7 +675,7 @@ function guardColonistStep(c: Colonist, dt: number) {
     // attack range above is never interrupted). Past the leash, drop the target and head home this
     // tick; the repath cooldown holds off the next scan for a beat so the unit actually turns back
     // instead of re-acquiring the same target next tick and jittering on the leash edge.
-    if (!commanded && Math.hypot(c.x - c.rallyX, c.y - c.rallyY) > leashPx) {
+    if (!free && Math.hypot(c.x - c.rallyX, c.y - c.rallyY) > leashPx) {
       dropGuardTarget(c);
       returnToRally(c, dt, stats.speed);
       return;
@@ -859,7 +862,11 @@ export function noteStruck(victim: Colonist, mob: Mob) {
     const inLine = orderGroupOfUnit.has(c.id);
     // A regiment keeps its line against men who come to it; only being shot at draws it out.
     if (inLine && mob.melee) continue;
+    // Who guards something stays: the gate and wall posts, a patrol, a task force, men told to be defensive.
+    if (c.stance === "defensive" || c.watch || inTaskForce(c) || postedAtWall(c)) continue;
     if (d > (inLine ? ANSWER_NEAR_TILES : ALARM_TILES) * TILE_SIZE) continue;
+    // Nor does anyone run out of the walls.
+    if (wallBetween({ x: c.rallyX, y: c.rallyY }, mob)) continue;
     const cur = answering.get(c.id);
     // One at a time: the same enemy again, or a new one once the old is gone.
     if (cur && cur.mobId !== mob.id && state.cycleTick <= cur.until && mobs.has(cur.mobId)) continue;
@@ -873,7 +880,7 @@ function answerTarget(c: Colonist, stats: { range: number; speed: number }): Mob
   const a = answering.get(c.id);
   if (!a) return null;
   const m = getMobById(a.mobId);
-  if (!m || state.cycleTick > a.until || stats.speed <= 0 || unitOrderKind(c) === "hold" || m.tactic === "rout" || m.tactic === "leave" || isWithdrawingMob(m)
+  if (!m || state.cycleTick > a.until || state.cycleTick < a.until - ANSWER_TICKS || stats.speed <= 0 || unitOrderKind(c) === "hold" || m.tactic === "rout" || m.tactic === "leave" || isWithdrawingMob(m)
     || (m.siteId !== null && siteIdNeutral(m.siteId)) || Math.hypot(m.x - c.rallyX, m.y - c.rallyY) > answerLeashTiles(c) * TILE_SIZE + stats.range) {
     answering.delete(c.id);
     return null;

@@ -2,7 +2,7 @@ import { showStrategyDebug } from "./strategyDebug";
 import { setupStorePanel } from "./storePanel";
 import {setupPartyUi} from './party';
 import { ROLE_RULES } from "@colony/shared/enemyCombat";
-import { attackSpec, combatWeapon } from "@colony/shared/combatRules";
+import { rightMouseSelects, attackSpec, combatWeapon } from "@colony/shared/combatRules";
 import { setupPlayerCombat, combatPose, drawPlayerCombat, drawDuelCue, combatFx } from "./playerCombat";
 import { createVillageMarks } from "./game/villageMarks";
 import {ChunkInbox} from './chunkInbox';
@@ -2784,6 +2784,11 @@ async function main() {
     const me=latestPlayersForSpells.find(p=>p.id===myId),inside=!!interiorRef.ui?.active();
     const menu=document.getElementById("main-menu"),talk=document.getElementById("hl-dialogue");
     return{me,inside,enabled:!!me&&!me.dead&&!strategyCam.inStrategy&&!timeControlsApi.currentPaused&&heroModal.hidden&&!!menu?.hidden&&(talk?.hidden??true)&&(document.getElementById('party-panel')?.hidden??true)&&!spellBarApi.spellAim&&(inside||(buildPanel.classList.contains("collapsed")||currentTool===TOOL_NONE)&&selectedIds.size===0&&(heroToolsRef.ui?.combatReady()??true))};
+  },selects:(ctrl)=>{
+    const me=latestPlayersForSpells.find(p=>p.id===myId);if(!me||me.dead)return false;
+    let near=Infinity;
+    for(const m of latestMobs)if(m.hp>0&&!['townFarmer','townMiner','townPriest','townHerald'].includes(m.kind))near=Math.min(near,Math.hypot(m.x-me.x,m.y-me.y));
+    return rightMouseSelects(ctrl,near);
   },clickThrough:(e)=>{
     // A left click on one of your buildings opens it (main pointerup) instead of striking, unless something the
     // strike could hit (server resolvePlayerStrike: mobs but townsfolk, wildlife) is in the swing's reach or under the cursor.
@@ -2975,6 +2980,8 @@ async function main() {
   // Adventure view with a weapon drawn: the press the combat controls let through onto your building (clickThrough)
   // only opens that building (no drag box, no unit / garrison selection that would turn the combat controls off).
   let leftPressBuilding = false;
+  // The press is the right button selecting (see pointerdown): it only ever selects units.
+  let rightPress = false;
   let buildingPressId = -1;
   let orderPress: OrderPress | null = null;
   const lineGuide = new Graphics();
@@ -2991,6 +2998,7 @@ async function main() {
       app.canvas.releasePointerCapture(leftPress.pointerId);
     }
     leftPress = null;
+    rightPress = false;
     dragBox.clear();
   }
 
@@ -3033,6 +3041,7 @@ async function main() {
       return;
     }
     if (e.button === 0) {
+      rightPress = false;
       leftPress = {
         pointerId: e.pointerId,
         screenX: e.clientX,
@@ -3042,6 +3051,15 @@ async function main() {
         dragging: false,
       };
       leftPressBuilding = viaBuilding;
+      app.canvas.setPointerCapture(e.pointerId);
+      return;
+    }
+    // Adventure view, nobody selected and no build tool in hand: the right button selects (with a weapon drawn the left
+    // one strikes; the combat controls keep the right one for the shield while a foe is near).
+    if (e.button === 2 && selectedIds.size === 0 && !strategyCam.inStrategy && (currentTool === TOOL_NONE || (buildPanel.classList.contains("collapsed") && !!combatControls && !!heroSheetApi.heroProfile?.equipment.weapon))) {
+      leftPress = { pointerId: e.pointerId, screenX: e.clientX, screenY: e.clientY, worldX: x, worldY: y, dragging: false };
+      leftPressBuilding = false;
+      rightPress = true;
       app.canvas.setPointerCapture(e.pointerId);
       return;
     }
@@ -3309,8 +3327,8 @@ async function main() {
       cancelPanDrag();
       return;
     }
-    if (e.button !== 0 || !leftPress || e.pointerId !== leftPress.pointerId) return;
-    const press = leftPress;
+    if (!leftPress || e.button !== (rightPress ? 2 : 0) || e.pointerId !== leftPress.pointerId) return;
+    const press = leftPress, right = rightPress;
     cancelLeftPress();
     const rect = app.canvas.getBoundingClientRect();
     const x = (e.clientX - rect.left - worldLayer.position.x) / camZoom;
@@ -3372,6 +3390,10 @@ async function main() {
       y,
       Math.max(UNIT_HIT_RADIUS, STRATEGY_HIT_SCREEN_PX / camZoom)
     );
+    if (right) {
+      if (unit) setSelection([unit.id]);
+      return;
+    }
     // Clicking your own hero (closer than any unit) opens the hero sheet, in adventure and strategy view alike.
     const meHit = latestPlayersForSpells.find((pl) => pl.id === myId && !pl.dead);
     const heroHitPx = Math.max(UNIT_HIT_RADIUS, STRATEGY_HIT_SCREEN_PX / camZoom);

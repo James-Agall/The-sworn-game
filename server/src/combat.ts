@@ -222,6 +222,9 @@ export function approachGoal(
 
 // attackerKey ("p:<playerId>" / "c:<colonistId>") marks a blow for the fight notifiers; blows without
 // one (test hooks, untracked sources) aren't counted as fighting.
+// The hero who last struck a mob and when (mobs.ts heroGrudge).
+export const heroStrikes = new WeakMap<Mob, { player: string; tick: number }>();
+
 export function damageMob(mob: Mob, amount: number, attackerKey?: string) {
   const wasAlive = mob.hp > 0;
   if (attackerKey) recordFightHit(mob, mob.x, mob.y, attackerKey, amount);
@@ -244,7 +247,7 @@ export function damageMob(mob: Mob, amount: number, attackerKey?: string) {
   }
   mob.hp -= mob.mark === HungerMark.Gorrath && state.cycleTick < mob.furyUntilTick ? amount * GORRATH_FURY_DAMAGE_TAKEN : amount;
   mob.lastDamagedTick = state.cycleTick;
-  if (attackerKey?.startsWith("p:")) mob.struckBy = { player: attackerKey.slice(2), tick: state.cycleTick };
+  if (attackerKey?.startsWith("p:")) heroStrikes.set(mob, { player: attackerKey.slice(2), tick: state.cycleTick });
   // Gorrath's frenzy: the first lethal blow is shrugged off into a short wounded fury.
   if (mob.hp <= 0 && mob.mark === HungerMark.Gorrath && mob.furyUntilTick === 0) {
     mob.hp = Math.max(1, Math.round(mob.maxHp * GORRATH_FURY_HP_FRACTION));

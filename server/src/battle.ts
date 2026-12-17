@@ -13,7 +13,7 @@ import { TICK_RATE, TILE_SIZE, type ArmyOrder } from "@colony/shared/protocol";
 import type { BattleRegiment, BattleRegimentState, Colonist, FormationMarch, Mob, OrderGroup } from "./types.js";
 import { COLONIST_BODY_RADIUS, MORALE_MAX, RETREAT_SPEED_FACTOR, SKIRMISH_DRIFT_TILES, SKIRMISH_KITE_TILES, dt } from "./constants.js";
 import {
-  battleRegiments, colonists, commandedTargets, mobs, moraleRegimentOfUnit, orderGroupOfUnit, orderGroups, playerMorale, players,
+  battleRegiments, colonists, commandedTargets, mobs, moraleRegimentOfUnit, orderGroupOfUnit, orderGroups, parkedMobs, playerMorale, players,
   raidGroups, regiments, routedUnits, squadMarchSpeed, state,
 } from "./state.js";
 import { startRout, } from "./tactics.js";
@@ -127,6 +127,11 @@ const ARMY_CLUSTER_TILES = 25;
 const COMMANDER_TICKS: Record<string, number> = { easy: TICK_RATE * 2, normal: TICK_RATE, hard: TICK_RATE / 2 };
 const ARMY_BREAK_FRACTION: Record<string, number> = { easy: 0.4, normal: 0.3, hard: 0.2 };
 const RESERVE_MORALE: Record<string, number> = { easy: 40, normal: 55, hard: 70 };
+// A band the world put to sleep out of sight is not lost.
+function isParkedBand(id: string): boolean {
+  for (const m of parkedMobs.values()) if (m.hp > 0 && `n:${regimentKey(m)}` === id) return true;
+  return false;
+}
 export function updateCommanders() {
   const npc: BattleRegiment[] = [];
   for (const r of battleRegiments.values()) {
@@ -150,7 +155,7 @@ export function updateCommanders() {
     // What has fallen of an army still counts: its last group knows the battle is lost.
     const fallen = new Map<string, number>();
     for (const q of queue) {
-      for (const [id, peak] of q.allies ?? []) if (!battleRegiments.has(id)) fallen.set(id, peak);
+      for (const [id, peak] of q.allies ?? []) if (!battleRegiments.has(id) && !isParkedBand(id)) fallen.set(id, peak);
       const allies = (q.allies ??= new Map());
       for (const a of queue) if (a !== q) allies.set(a.id, a.peakStrength ?? a.strength);
     }

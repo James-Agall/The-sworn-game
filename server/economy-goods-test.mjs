@@ -46,7 +46,7 @@ const TILE = 32;
 const PLAYER_ATTACK_RANGE = TILE * 1.3;
 const RES_KEYS = ["wood", "iron", "rock", "grain", "meat", "fruit", "wool", "cotton", "clothes", "tools", "luxuryItems", "gold"];
 // Phase 6 balance (2026-11-10): a new game starts with STARTING_MEAT 20 / STARTING_FRUIT 40 too.
-const RESET_VALUES = { wood: 80, iron: 60, rock: 60, grain: 80, meat: 20, fruit: 40, wool: 0, cotton: 0, clothes: 0, tools: 0, luxuryItems: 0, gold: 0 };
+const RESET_VALUES = { wood: 80, iron: 60, rock: 60, grain: 160, meat: 20, fruit: 40, wool: 0, cotton: 0, clothes: 0, tools: 0, luxuryItems: 0, gold: 0 };
 
 function connect() {
   const c = { ws: new WebSocket(`ws://localhost:${PORT}`), welcome: null, welcomes: 0, snap: null, tiles: [], tileUpdates: [], events: [], onSnap: null, hooks: [] };

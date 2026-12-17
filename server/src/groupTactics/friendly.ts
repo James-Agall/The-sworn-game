@@ -57,7 +57,7 @@ export function isPlayerDirected(c: Colonist): boolean {
 }
 // A unit the player put in a task force (assignTaskForce) is the player's to command. Its OWN clan's task forces
 // (state.taskForces is the active clan's, whichever that is when this runs).
-function inTaskForce(c: Colonist): boolean {
+export function inTaskForce(c: Colonist): boolean {
   for (const ids of clanById(c.clan).taskForces.values()) if (ids.includes(c.id)) return true;
   return false;
 }
@@ -65,7 +65,7 @@ function inTaskForce(c: Colonist): boolean {
 // A unit posted on / beside the colony's walls or a gate (within WALL_POST_TILES) already holds a choke: it never
 // leaves that post for a tactic (the town is not left open behind it).
 const WALL_POST_TILES = 2;
-function postedAtWall(c: Colonist): boolean {
+export function postedAtWall(c: Colonist): boolean {
   for (let dy = -WALL_POST_TILES; dy <= WALL_POST_TILES; dy++) {
     for (let dx = -WALL_POST_TILES; dx <= WALL_POST_TILES; dx++) {
       const x = c.rallyTileX + dx, y = c.rallyTileY + dy;
@@ -78,7 +78,7 @@ function postedAtWall(c: Colonist): boolean {
 }
 // A wall or gate on the straight way from the posts to a point (its last tile not counted): the point is outside
 // the walls the group stands behind.
-function wallBetween(a: { x: number; y: number }, b: { x: number; y: number }): boolean {
+export function wallBetween(a: { x: number; y: number }, b: { x: number; y: number }): boolean {
   const d = Math.hypot(b.x - a.x, b.y - a.y);
   for (let s = TILE_SIZE; s < d - TILE_SIZE; s += TILE_SIZE / 4) {
     const t = tileOfPixel(a.x + ((b.x - a.x) * s) / d, a.y + ((b.y - a.y) * s) / d);
