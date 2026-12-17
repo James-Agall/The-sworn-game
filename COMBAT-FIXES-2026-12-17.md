@@ -33,3 +33,13 @@ Smaller ones:
 With a weapon drawn the left button strikes, so soldiers could not be clicked in the adventure view. The right button selects there (a
 click, or a dragged box) while nobody is selected and no foe is within 320 px; with a foe near it is the shield. Ctrl + right always
 selects. `rightMouseSelects` in `shared/src/combatRules.ts`; the press itself in `client/src/main.ts`.
+
+## Left for later (second review, minor)
+
+- A melee follower left outside while the hero is indoors still fights near its post on Retreat (`followers.ts`, `if (p.interior)`; older
+  than this update).
+- A second pointer (touch) pressed while a heavy strike is held can leave the strike held until Space or a lost focus (`playerCombat.ts`).
+
+## Tests that fail now and then on the version before as well
+
+`army-damage` (no hits on one post), `cavalry-siege` (K, G, R), `combat-line`, `economy-goods` (A), `raid-morale`, `warbands` (C, S): random maps.
