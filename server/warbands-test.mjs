@@ -180,7 +180,8 @@ g = await hook("growSite", { siteId: camp.id, days: 12 });
 result(g.tier === 3 && g.garrisonMax >= 12 && g.keepMaxHp === 550, `G 12 more days: tier ${g.tier} (Thornwick's top), garrison ${g.garrisonMax}, keep ${g.keepMaxHp}`);
 
 // ---- R: tier-3 camp raids on its night ----
-const day = Math.floor((await hook("raidState")).cycleTick / DAY);
+// Six days on: no camp sends raiders among a village's first five nights (EARLY_RAID_NIGHTS, 2026-12-17).
+const day = Math.floor((await hook("raidState")).cycleTick / DAY) + 6;
 let groups = [];
 for (const d of [day, day + 1]) groups.push(...(await hook("campRaids", { day: d })).groups);
 // Difficulty scaling (DIFFICULTY-2026-11-29.md): the camp raid is x the clan's raid size multiplier

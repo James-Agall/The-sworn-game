@@ -276,14 +276,14 @@ let ljPos = null, houses1 = [];
     await placeExpectAt(a, M.x, M.y, T.MilitiaPost, M.x, M.y, T.MilitiaPost);
     await sleep(200);
     const n0 = atPost().length;
-    result(n0 === 2, `(2) Militia Camp alone: ${n0} units (expected 2)`);
+    result(n0 === 4, `(2) Militia Camp alone: ${n0} units (expected 4)`);
     // The militia stand on the camp's neighbouring tiles; put the House on a side nobody is standing on
     // (waiting for a unit to leave its slot can take a whole day cycle).
     const H = [{ x: M.x + 1, y: M.y }, { x: M.x - 1, y: M.y }, { x: M.x, y: M.y + 1 }].find((p) => !colonistOnTile(a, p.x, p.y)) ?? { x: M.x + 1, y: M.y };
     await placeExpectAt(a, H.x, H.y, T.House, H.x, H.y, T.House);
     await sleep(300);
     const n1 = atPost().length;
-    result(n1 === 3, `(2) House placed next to the camp: ${n1} units (expected 3 = 2 + 1 per adjacent house)`);
+    result(n1 === 5, `(2) House placed next to the camp: ${n1} units (expected 5 = 4 + 1 per adjacent house)`);
     // Village life: military buildings no longer add housing, so the house-camp pair adds nothing.
     result(a.snap.populationCap === cap0 + 5 + 1, `(2) cap ${a.snap.populationCap} (expected ${cap0 + 6}: earlier +5, this house +1, no house-camp pair)`);
   }

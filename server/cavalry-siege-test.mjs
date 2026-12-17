@@ -51,29 +51,27 @@ while (!c.welcome || !c.snap) await sleep(20);
 const W = c.welcome.worldTilesX;
 const TCT = { x: Math.floor(W / 2), y: Math.floor(W / 2) };
 // The arenas (A, B, G, K) sit 25-65 tiles to one side of the Town Center. Random worlds put human settlements /
-// forts there too ("Too close to an enemy fort", our cavalry provoking a neutral settlement): use the side whose
-// band is farthest from every site's footprint, regenerating the world (restart) until one is >= 12 tiles clear.
-const clearanceOf = (sites, side) => {
-  const xa = TCT.x + side * 25, xb = TCT.x + side * 65;
-  const [x0, x1] = [Math.min(xa, xb), Math.max(xa, xb)];
-  let best = Infinity;
-  for (const st of sites) {
-    const dx = Math.max(0, x0 - st.x1, st.x0 - x1);
-    const dy = Math.max(0, TCT.y - 30 - st.y1, st.y0 - (TCT.y + 30));
-    best = Math.min(best, Math.hypot(dx, dy));
-  }
-  return best;
-};
-let SIDE = -1;
-for (let attempt = 0; attempt < 8; attempt++) {
+// forts there too ("That land belongs to another settlement", clearArena killing a neutral town's folk): take a side
+// with no human settlement on it and no fort on an arena's ground, regenerating the world (restart) until there is one.
+const overlaps = (st, x0, x1, y0, y1) => st.x1 >= x0 && st.x0 <= x1 && st.y1 >= y0 && st.y0 <= y1;
+const sideClear = (sites, side) => sites.every((st) => {
+  if (st.cleared) return true;
+  const [near, far] = st.faction === "human" ? [8, 65] : [22, 48];
+  const [x0, x1] = side > 0 ? [TCT.x + near, TCT.x + far] : [TCT.x - far, TCT.x - near];
+  return !overlaps(st, x0, x1, TCT.y - 34, TCT.y + 34);
+});
+let SIDE = 0;
+for (let attempt = 0; attempt < 60 && SIDE === 0; attempt++) {
   const sites = (await hook("sitesState"))?.sites ?? [];
-  SIDE = clearanceOf(sites, 1) > clearanceOf(sites, -1) ? 1 : -1;
-  if (clearanceOf(sites, SIDE) >= 12) break;
+  SIDE = sideClear(sites, 1) ? 1 : sideClear(sites, -1) ? -1 : 0;
+  if (SIDE !== 0) break;
   const w0 = c.welcome;
   send({ type: "restart" });
   while (c.welcome === w0) await sleep(20);
   await sleep(200);
 }
+result(SIDE !== 0, "a world with open ground beside the Town Center");
+if (SIDE === 0) process.exit(1);
 send({ type: "pause" });
 await hook("setRaids", { enabled: false });
 await hook("ignorePlayers", { value: true });

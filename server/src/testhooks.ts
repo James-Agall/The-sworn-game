@@ -810,7 +810,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     let killed = 0;
     for (const c of Array.from(colonists.values())) {
       if (c.kind !== msg.kind) continue;
-      damageColonist(c, (c.hp + 1) / healthTakenMult(c)); // NPC stats: a strong one takes less from a blow
+      damageColonist(c, (c.hp + 1) / (healthTakenMult(c) * armourDamageTakenMult(c))); // NPC stats and armour lessen a blow
       killed++;
     }
     reply({ killed });

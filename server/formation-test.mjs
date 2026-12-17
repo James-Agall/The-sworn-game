@@ -2,8 +2,8 @@
 // exactly as client/src/main.ts does it) and the server's rally/return-to-slot behaviour. Begins with a `restart`,
 // so it must be the ONLY connected player (restart resets the world for everyone). Needs COLONY_TEST_HOOKS=1 (setInstantBuild).
 //
-//   Setup: Barracks (1 knight) + Militia Camp (2 militia) + 2 Archery Ranges (2 archers) + Church (1 bishop) = a
-//          6-unit, 3-rank group (rank 0: knight+militia, rank 1: archers, rank 2: bishop).
+//   Setup: Barracks (1 knight) + Militia Camp (4 militia) + 2 Archery Ranges (2 archers) + Church (1 bishop) = a
+//          8-unit, 3-rank group (rank 0: knight+militia, rank 1: archers, rank 2: bishop).
 //   F1: formation move -> every unit stops ON its exact slot (not "within 1.5 tiles"); slots/positions never closer
 //       than the slot spacing; the measured front (rank-0 centroid vs rear centroid) points along the facing.
 //   F2: second order in a clearly different direction -> slot geometry rotates (front row axis + front direction
@@ -345,9 +345,10 @@ info(`build site (${s.x},${s.y})`);
 const builds = [
   [s.x - 2, s.y, T.KnightPost, "Barracks"],
   [s.x - 2, s.y - 2, T.Church, "Church"],
-  [s.x, s.y - 2, T.MilitiaPost, "Militia Camp"],
   [s.x + 1, s.y, T.ArcherPost, "Archery Range #1"],
   [s.x + 1, s.y - 1, T.ArcherPost, "Archery Range #2"],
+  // Last: its four men stand round it, on ground the Ranges need.
+  [s.x, s.y - 2, T.MilitiaPost, "Militia Camp"],
 ];
 // Since Q4 (2026-12-07) a Church costs wood 60, rock 40 and gold 25 (shared BUILD_COSTS); the starting stock has no
 // gold, so fund the five buildings.
@@ -359,7 +360,7 @@ await sleep(500);
 const group = a.snap.colonists.filter((k) => COMMANDABLE.has(k.kind) && (k.kind !== "bishop" || a.tileAt(k.postX, k.postY) === T.Church));
 const ids = group.map((k) => k.id);
 const kindCounts = group.reduce((m, k) => ((m[k.kind] = (m[k.kind] ?? 0) + 1), m), {});
-result(group.length === 6 && kindCounts.knight === 1 && kindCounts.militia === 2 && kindCounts.archer === 2 && kindCounts.bishop === 1,
+result(group.length === 8 && kindCounts.knight === 1 && kindCounts.militia === 4 && kindCounts.archer === 2 && kindCounts.bishop === 1,
   `group selected: ${JSON.stringify(kindCounts)} (3 ranks)`);
 
 // Transit jostle metric: closest any two group members get while a formation order is executing.

@@ -181,7 +181,8 @@ if (ONLY.has("a") || ONLY.has("b")) {
     // Difficulty scaling (DIFFICULTY-2026-11-29.md, shared/src/threat.ts): tier-1 kinds spawn hostile x1.3 HP
     // (EARLY_TOUGH_HP_MULT), and every raider x (1 + 0.004 x threat excess) (cap 1.5); within 1 for rounding and the
     // threat's once-a-second step between the spawn and the hook.
-    const tough = (m) => (["goblin", "wolf", "goblinCrossbow", "banditClubman", "banditArcher"].includes(m.kind) ? 1.3 : 1) * Math.min(1.5, 1 + 0.004 * (excessByNight.get(m.day) ?? 0));
+    // A village's first nights (EARLY_RAID_NIGHTS, 5) are gentle: no x1.3 for the tier-1 kinds (2026-12-17).
+    const tough = (m) => (m.day >= 5 && ["goblin", "wolf", "goblinCrossbow", "banditClubman", "banditArcher"].includes(m.kind) ? 1.3 : 1) * Math.min(1.5, 1 + 0.004 * (excessByNight.get(m.day) ?? 0));
     const badHp = [...seen.values()].filter((m) => CONFIG[m.kind] && Math.abs(m.maxHp - Math.max(1, Math.round(CONFIG[m.kind].maxHp * m.scale)) * tough(m)) > 1);
     result(badHp.length === 0, `every spawned mob's maxHp matches its kind's config x its size${badHp.length ? " — mismatches: " + badHp.map((m) => `${m.kind}:${m.maxHp}`).join(", ") : ""}`);
     // Raid groups march at their slowest member's pace and loiter at half speed, so a kind may never
