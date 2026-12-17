@@ -23,6 +23,12 @@ export const POOL_SIZE = 3;
 const WANTS: ArgumentId[] = ["pay", "safety", "glory", "faith", "kin", "shared_enemy", "home"];
 const CLASSES: RecruitClass[] = ["fighter", "fighter", "ranger", "healer"];
 
+// Share of each kind who insist on being paid every week (the rest settle for one payment), and that pay.
+const WAGE_SHARE = { tavern: 0.7, mercenary: 1, bandit: 0.6, settlement: 0.6 } as const;
+const wageOf = (source: keyof typeof WAGE_SHARE, asking: number, roll: number) => (roll < WAGE_SHARE[source] ? { wage: Math.max(2, Math.round(asking / 12)) } : {});
+// Adds the pay they insist on, rolled after everything else so the people themselves stay as they were.
+const withWage = (c: Candidate, r: () => number): Candidate => ({ ...c, ...wageOf(c.source, c.asking, r()) });
+
 export function wantFrom(t: Traits, r: () => number): ArgumentId {
   const score: [ArgumentId, number][] = [["pay", t.greed], ["safety", t.fear], ["glory", t.ambition], ["faith", t.faith], ["kin", t.kinship], ["home", t.loyalty], ["shared_enemy", (t.ambition + t.fear) / 2]];
   score.sort((a, b) => b[1] - a[1]);
@@ -40,10 +46,10 @@ export function tavernCandidates(worldSeed: number, tavernKey: string, day: numb
     const traits: Traits = { greed: t(), loyalty: t(), faith: t(), fear: t(), ambition: t(), kinship: t() };
     const level = 1 + Math.floor(r() * 4), cls = CLASSES[Math.floor(r() * CLASSES.length)];
     const want = wantFrom(traits, r);
-    out.push({
+    out.push(withWage({
       id, name: `${FIRST[Math.floor(r() * FIRST.length)]} ${BY[Math.floor(r() * BY.length)]}`, source: "tavern", cls, level, traits, want,
       asking: Math.round((40 + level * 25) * (0.7 + traits.greed / 150)), missLimit: 3, backstory: STORY[want][Math.floor(r() * 2)],
-    });
+    }, r));
   }
   return out;
 }
@@ -58,8 +64,8 @@ export function mercenaryCandidates(worldSeed: number, tavernKey: string, day: n
     const r = rng(hash(`${worldSeed}|${id}`));
     const traits: Traits = { greed: hi(r, 70, 100), loyalty: hi(r, 5, 45), faith: hi(r, 0, 60), fear: hi(r, 0, 40), ambition: hi(r, 30, 80), kinship: hi(r, 0, 40) };
     const level = hi(r, 2, 4), cls = CLASSES[Math.floor(r() * 3)];
-    out.push({ id, name: `${FIRST[Math.floor(r() * FIRST.length)]} ${BY[Math.floor(r() * BY.length)]}`, source: "mercenary", cls, level, traits, want: "pay",
-      asking: Math.round((60 + level * 30) * 1.3), missLimit: 2, backstory: "A sell-sword who follows the best purse and says so openly." });
+    out.push(withWage({ id, name: `${FIRST[Math.floor(r() * FIRST.length)]} ${BY[Math.floor(r() * BY.length)]}`, source: "mercenary", cls, level, traits, want: "pay",
+      asking: Math.round((60 + level * 30) * 1.3), missLimit: 2, backstory: "A sell-sword who follows the best purse and says so openly." }, r));
   }
   return out;
 }
@@ -72,8 +78,8 @@ export function banditCandidates(worldSeed: number, tavernKey: string, day: numb
     const r = rng(hash(`${worldSeed}|${id}`));
     const traits: Traits = { greed: hi(r, 30, 80), loyalty: hi(r, 0, 25), faith: hi(r, 0, 40), fear: hi(r, 60, 100), ambition: hi(r, 10, 60), kinship: hi(r, 10, 60) };
     const level = hi(r, 1, 3), want: ArgumentId = r() < 0.5 ? "safety" : "home";
-    out.push({ id, name: `${FIRST[Math.floor(r() * FIRST.length)]} ${BY[Math.floor(r() * BY.length)]}`, source: "bandit", cls: CLASSES[Math.floor(r() * 3)], level, traits, want,
-      asking: Math.round((30 + level * 15) * 0.7), missLimit: 1, backstory: "Ran with the bandits you broke. Wants out before someone else hangs them." });
+    out.push(withWage({ id, name: `${FIRST[Math.floor(r() * FIRST.length)]} ${BY[Math.floor(r() * BY.length)]}`, source: "bandit", cls: CLASSES[Math.floor(r() * 3)], level, traits, want,
+      asking: Math.round((30 + level * 15) * 0.7), missLimit: 1, backstory: "Ran with the bandits you broke. Wants out before someone else hangs them." }, r));
   }
   return out;
 }
@@ -88,8 +94,8 @@ export function settlementCandidates(worldSeed: number, siteId: string, day: num
     const r = rng(hash(`${worldSeed}|${id}`)), t = () => Math.floor(r() * 101);
     const traits: Traits = { greed: t(), loyalty: t(), faith: t(), fear: t(), ambition: t(), kinship: t() };
     const level = hi(r, 1, 3), cls = CLASSES[Math.floor(r() * CLASSES.length)], want = wantFrom(traits, r);
-    out.push({ id, name: `${FIRST[Math.floor(r() * FIRST.length)]} ${BY[Math.floor(r() * BY.length)]}`, source: "settlement", cls, level, traits, want,
-      asking: Math.round((25 + level * 15) * (0.7 + traits.greed / 150)), missLimit: 3, backstory: STORY[want][Math.floor(r() * 2)] });
+    out.push(withWage({ id, name: `${FIRST[Math.floor(r() * FIRST.length)]} ${BY[Math.floor(r() * BY.length)]}`, source: "settlement", cls, level, traits, want,
+      asking: Math.round((25 + level * 15) * (0.7 + traits.greed / 150)), missLimit: 3, backstory: STORY[want][Math.floor(r() * 2)] }, r));
   }
   return out;
 }

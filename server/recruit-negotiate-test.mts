@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { ARGUMENTS, classifyArgument, MAX_EXCHANGES_PER_DAY, type Candidate } from "@colony/shared/recruit";
+import { ARGUMENTS, classifyArgument, MAX_EXCHANGES_PER_DAY, offerValue, type Candidate } from "@colony/shared/recruit";
 import { tavernCandidates, POOL_SIZE } from "./src/recruit/candidates.js";
 import { startNegotiation, takeTurn, minPrice } from "./src/recruit/negotiate.js";
 
@@ -10,7 +10,7 @@ assert.notDeepEqual(a.map(x => x.id), c.map(x => x.id)); assert.notDeepEqual(a.m
 assert.deepEqual(tavernCandidates(7, "t1", 0, new Set([a[0].id])).map(x => x.id), a.slice(1).map(x => x.id), "a hired candidate leaves the pool");
 console.log("PASS candidates");
 
-const who = (over: Partial<Candidate> = {}): Candidate => ({ ...a[0], asking: 100, traits: { greed: 50, loyalty: 50, faith: 50, fear: 30, ambition: 50, kinship: 50 }, want: "glory", ...over });
+const who = (over: Partial<Candidate> = {}): Candidate => ({ ...a[0], wage: undefined, asking: 100, traits: { greed: 50, loyalty: 50, faith: 50, fear: 30, ambition: 50, kinship: 50 }, want: "glory", ...over });
 // Spamming one argument gets worse, not better.
 { const p = who(), n = startNegotiation(p, "p1", 1); const first = takeTurn(p, n, "glory", null, 1); const second = takeTurn(p, n, "glory", null, 1);
   assert.ok(first.delta > 0 && second.delta < 0, "repeat penalised"); }
@@ -20,8 +20,8 @@ const who = (over: Partial<Candidate> = {}): Candidate => ({ ...a[0], asking: 10
   assert.equal(accepted, false, "no accept without any offer unless fully won over"); }
 // A fair offer plus the right argument wins them; accept needs the price covered.
 { const p = who(), n = startNegotiation(p, "p1", 1); takeTurn(p, n, "glory", null, 1); takeTurn(p, n, "honest_story", null, 1); takeTurn(p, n, "kin", null, 1);
-  const t = takeTurn(p, n, "pay", { upfront: 100, wage: 0 }, 1); assert.ok(["accept", "counter"].includes(t.response), t.response);
-  assert.ok(t.response === "accept" ? n.bestOfferValue >= t.minPrice : n.bestOfferValue < t.minPrice); }
+  const offer = { upfront: 100, wage: 0 }, t = takeTurn(p, n, "pay", offer, 1); assert.ok(["accept", "counter"].includes(t.response), t.response);
+  assert.ok(t.response === "accept" ? offerValue(offer) >= t.minPrice : offerValue(offer) < t.minPrice); }
 // A threat works only on frightened, disloyal types, and costs willingness otherwise.
 { const brave = who(), n = startNegotiation(brave, "p1", 1); assert.ok(takeTurn(brave, n, "threat", null, 1).delta < 0);
   const coward = who({ traits: { greed: 50, loyalty: 20, faith: 50, fear: 90, ambition: 50, kinship: 50 } }), m = startNegotiation(coward, "p1", 1); assert.ok(takeTurn(coward, m, "threat", null, 1).delta > 0); }

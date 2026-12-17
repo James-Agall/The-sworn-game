@@ -26,12 +26,13 @@ import { buildingLevelWorkMult, villagerJobProfession } from "./work.js";
 import { mineWorkMult } from "./mines.js";
 import { coldWorkMult } from "./winter.js";
 import { CRAFT_RECIPES } from "./constants.js";
+import { tavernTip } from "./tavernTip.js";
 import { agriForSave, agriInfo, sanitizeAgri } from "./agri.js";
 import { BRONZE_TOOL_SPEED, MINT_GOLD_PER_COIN } from "@colony/shared/industry";
 import { complexWorkMult, professionLabourMult, qualityShift, xpGainMult } from "./personStats.js";
 
 // A station with old CRAFT_RECIPES work too (Tailor, Blacksmith, Brewery) does that while no tree recipe is ready.
-const CRAFT_MEANWHILE: Record<string, string> = { clothes: "Weaving cloth meanwhile", tools: "Forging tools meanwhile", alcohol: "Brewing plain ale meanwhile" };
+const CRAFT_MEANWHILE: Record<string, string> = { clothes: "Weaving cloth meanwhile", tools: "Forging tools meanwhile", alcohol: "Brewing plain ale meanwhile", gold: "Carving spare stone for sale meanwhile" };
 
 // True when no gate applies: creative with "Unlock all" on, or the test-only unlock (COLONY_UNLOCK_ALL).
 export function gatesOpen(): boolean {
@@ -80,7 +81,8 @@ function standingLevels(): Partial<Record<number, number>> {
   for (const t of GATE_TILES) {
     let best = 0;
     for (const i of tileIndicesOf(t)) {
-      if (clanIdAtIndex(i) !== state.clan.id) continue;
+      // Another town's buildings (tileOwner) open nothing for the player.
+      if (clanIdAtIndex(i) !== state.clan.id || ownerAt(i) !== 0) continue;
       best = Math.max(best, currentBuildingLevel(i % W, Math.floor(i / W), t));
     }
     if (best > 0) out[t] = best;
@@ -144,7 +146,7 @@ export function progressionInfo(tx: number, ty: number, t: TileType): string[] |
       const job = c.postX === tx && c.postY === ty ? stationJobs.get(c.id) : undefined;
       if (job) lines.push(`Making: ${PROGRESSION.items[job.recipe.output].label} (${Math.round(100 * (1 - job.left / job.total))}%)`);
     }
-    if (workers.length > 0 && stationRecipes(t).length > 0 && ![...workers].some((c) => c.postX === tx && c.postY === ty && stationJobs.has(c.id))) lines.push(`${CRAFT_RECIPES[t] ? CRAFT_MEANWHILE[CRAFT_RECIPES[t]!.output] ?? "Meanwhile" : "Idle"}: ${stationIdleReason(t, level)}`);
+    if (workers.length > 0 && stationRecipes(t).length > 0 && ![...workers].some((c) => c.postX === tx && c.postY === ty && stationJobs.has(c.id))) lines.push(`${CRAFT_RECIPES[t] && [...workers].some((c) => c.state === "crafting") ? CRAFT_MEANWHILE[CRAFT_RECIPES[t]!.output] ?? "Meanwhile" : "Idle"}: ${stationIdleReason(t, level)}`);
     if (t === TileType.IronMinePost || t === TileType.RockMinePost) lines.push(depositLine(tx, ty));
     const tool=missingTradeTool(t);if(tool)lines.push("Waiting for "+PROGRESSION.items[tool].label);
     if(t===TileType.CarpentersShop) lines.push("Level 2: one in five batches saves one wood.");
@@ -324,7 +326,7 @@ function migrateStationOrders(store: ClanProgress) {
   delete store.orders;
 }
 // Why a recipe of the trade can't be made now ("" = it can), for the order list and building info.
-function tradeRecipeBlocker(r: Recipe, info: { built: number; level: number; crafters: number; crafterLevel: number }): string {
+function tradeRecipeBlocker(r: Recipe, info: { built: number; level: number; crafters: number; crafterLevel: number }, ordered = false): string {
   const t = r.station as TileType, prof = PROGRESSION.stations[t];
   if (info.built === 0) return `No ${buildingLabel(t)} built`;
   const tool = missingTradeTool(t);
@@ -334,7 +336,7 @@ function tradeRecipeBlocker(r: Recipe, info: { built: number; level: number; cra
   if ((r.stationLevel ?? 1) > info.level) return `Needs a level-${r.stationLevel} ${buildingLabel(t)}`;
   if (r.seasonsOnly && state.seasonsOff) return "Not needed (no winters)";
   if (r.cap !== undefined && itemCount(r.output) >= r.cap) return `Store full (${itemCount(r.output)}/${r.cap})`;
-  const short = Object.entries(r.stock ?? {}).filter(([k, n]) => !state.creative && state.stock[k as ResourceKey] < (n ?? 0) + (r.stockReserve?.[k as StockKey] ?? 0)).map(([k]) => k);
+  const short = Object.entries(r.stock ?? {}).filter(([k, n]) => !state.creative && state.stock[k as ResourceKey] < (n ?? 0) + reserveOf(r, k, ordered)).map(([k]) => k);
   for (const [id, n] of Object.entries({ ...(r.items ?? {}), ...(r.needs ?? {}) }) as [ItemId, number][]) if (itemCount(id) < n) short.push(PROGRESSION.items[id].label);
   return short.length > 0 ? `Short of ${short.join(", ")}` : "";
 }
@@ -342,7 +344,7 @@ function orderStatus(t: TileType, o: Order, r: Recipe, info: Parameters<typeof t
   const making = orderedPending(t, r.id);
   if (making > 0) return `Making ${making}`;
   if (o.mode === "keep" && itemCount(r.output) >= o.amount) return `Stocked (${itemCount(r.output)} in store)`;
-  return tradeRecipeBlocker(r, info) || "Ready, waiting for a free crafter";
+  return tradeRecipeBlocker(r, info, true) || "Ready, waiting for a free crafter";
 }
 // The active clan's trades for the crafting window.
 function tradeInfos(): import("@colony/shared/protocol").TradeInfo[] {
@@ -415,10 +417,12 @@ export function setTradeOrder(p:Player,m:Extract<import("@colony/shared/protocol
  putTradeOrder(clanById(p.clan).progress,t,r,m.mode,m.amount,m.at);
  snapshotDirty.add(p.clan);
 }
-export function recipeReady(r: Recipe): boolean {
+// What auto-crafting leaves in the stores (stockReserve). A player's own order may use it up.
+const reserveOf = (r: Recipe, k: string, ordered: boolean) => (ordered ? 0 : r.stockReserve?.[k as StockKey] ?? 0);
+export function recipeReady(r: Recipe, ordered = false): boolean {
   if (r.seasonsOnly && state.seasonsOff) return false;
   if (r.cap !== undefined && itemCount(r.output) >= r.cap) return false;
-  if (!state.creative) for (const [k, n] of Object.entries(r.stock ?? {})) if (state.stock[k as ResourceKey] < (n ?? 0) + (r.stockReserve?.[k as StockKey] ?? 0)) return false;
+  if (!state.creative) for (const [k, n] of Object.entries(r.stock ?? {})) if (state.stock[k as ResourceKey] < (n ?? 0) + reserveOf(r, k, ordered)) return false;
   for (const [id, n] of Object.entries({ ...(r.items ?? {}), ...(r.needs ?? {}) }) as [ItemId, number][]) if (itemCount(id) < n) return false;
   return true;
 }
@@ -431,7 +435,8 @@ export function stationIdleReason(t: TileType, level = 1): string {
     if (r.seasonsOnly && state.seasonsOff) return `${name}: not needed (no winters)`;
     if ((r.stationLevel ?? 1) > 1 && level < r.stationLevel!) return `${name}: needs a level-${r.stationLevel} ${buildingLabel(t)}`;
     if ((r.cap !== undefined && itemCount(r.output) >= r.cap) || (autoFull(r) && !tradeOrders(t).some((o) => o.recipeId === r.id && o.mode !== "auto"))) return `${name}: ${itemCount(r.output)} in store (enough)`;
-    const short = Object.entries(r.stock ?? {}).filter(([k, n]) => !state.creative && state.stock[k as ResourceKey] < (n ?? 0) + (r.stockReserve?.[k as StockKey] ?? 0)).map(([k]) => k);
+    const ordered = tradeOrders(t).some((o) => o.recipeId === r.id && o.mode !== "auto");
+    const short = Object.entries(r.stock ?? {}).filter(([k, n]) => !state.creative && state.stock[k as ResourceKey] < (n ?? 0) + reserveOf(r, k, ordered)).map(([k]) => k);
     for (const [id, n] of Object.entries({ ...(r.items ?? {}), ...(r.needs ?? {}) }) as [ItemId, number][]) if (itemCount(id) < n) short.push(PROGRESSION.items[id].label);
     return short.length > 0 ? `${name}: short of ${short.join(", ")}` : `${name}: ready`;
   });
@@ -462,8 +467,8 @@ export function stationDemand(x: number, y: number, level: number): { kind: "non
     const r = recipes.find((q) => q.id === id)!;
     return orderWants(t, o, r) > 0 ? o.mode : null;
   };
-  const missing = allowed.filter((r) => wanted(r.id) && !recipeReady(r)).flatMap((r) => Object.keys(r.items ?? {}));
-  const ready = allowed.filter((r) => wanted(r.id) && recipeReady(r));
+  const missing = allowed.filter((r) => wanted(r.id) && !recipeReady(r, wanted(r.id) !== "work")).flatMap((r) => Object.keys(r.items ?? {}));
+  const ready = allowed.filter((r) => wanted(r.id) && recipeReady(r, wanted(r.id) !== "work"));
   // The older craft (tools, clothes, luxuries) fills the gaps, when it has its materials and room in store.
   const old = CRAFT_RECIPES[t];
   const oldReady = !!old && Object.entries(old.inputs).every(([k, n]) => state.stock[k as ResourceKey] >= (n ?? 0)) && (old.stockCap === undefined || state.stock[old.output] < old.stockCap);
@@ -471,6 +476,11 @@ export function stationDemand(x: number, y: number, level: number): { kind: "non
   const kinds = ready.map((r) => wanted(r.id));
   return { kind: kinds.includes("make") ? "make" : kinds.includes("keep") ? "keep" : "work", outputs: ready.map((r) => r.output), missing };
 }
+
+// XP for a finished batch: 1 per STATION_XP_SECONDS of its work (at least 1 per unit), so a trade of few, slow pieces
+// (Carpenter, Mason) learns too, not only one that makes many.
+export const STATION_XP_SECONDS = 10;
+export const batchXp = (r: Recipe, units: number) => Math.max(units, Math.round((r.seconds ?? 30) / STATION_XP_SECONDS));
 
 // Called by updateArtisan; false when the post is not a tree station (the old CRAFT_RECIPES path runs).
 export function updateStationWork(c: Colonist): boolean {
@@ -480,7 +490,7 @@ export function updateStationWork(c: Colonist): boolean {
   let job = stationJobs.get(c.id);
   if (!job) {
     // Player orders first (a blocked one is skipped), then auto-crafting.
-    const pick = tradeQueue(trade).find(({ recipe: rc }) => (rc.workerLevel ?? 1) <= workerLevel(c) && (rc.stationLevel ?? 1) <= getBuildingLevel(c.postX, c.postY) && recipeReady(rc));
+    const pick = tradeQueue(trade).find(({ recipe: rc, order }) => (rc.workerLevel ?? 1) <= workerLevel(c) && (rc.stationLevel ?? 1) <= getBuildingLevel(c.postX, c.postY) && recipeReady(rc, !!order));
     if (!pick) {
       // Winter: a Tailor with no garment to sew weaves cloth (the old CRAFT_RECIPES path) meanwhile.
       if (CRAFT_RECIPES[trade]) return false;
@@ -519,7 +529,7 @@ export function updateStationWork(c: Colonist): boolean {
     const prof=professionOf(c);
     if (prof && c.person) {
       const xp=c.person.xp ??= {}, before=workerLevel(c);
-      xp[prof]=(xp[prof]??0)+job.units*Math.max(job.recipe.workerLevel??1,job.recipe.stationLevel??1)*xpGainMult(c,prof);
+      xp[prof]=(xp[prof]??0)+batchXp(job.recipe,job.units)*Math.max(job.recipe.workerLevel??1,job.recipe.stationLevel??1)*xpGainMult(c,prof);
       const after=workerLevel(c); if(after>before) broadcastEvent("build", c.person.name+" is now a level-"+after+" "+PROFESSION_LABEL[prof]);
     }
     // NPC stats: Intelligence now and then lifts (or, below 5, drops) the grade (personStats.ts qualityShift).
@@ -735,6 +745,8 @@ function buildSnapshot(): ProgressionSnapshot {
       const how = row.unmet.map((u) => (handLabels.has(u) ? `${u} (craft by hand)` : u === PROGRESSION.items.hide.label || u.endsWith(` ${PROGRESSION.items.hide.label}`) ? `${u} (Hunter's Hut kills)` : u));
       next.push(`${buildingLabel(row.tile)}: needs ${how.join(", ")}`);
     }
+    const tip = tavernTip();
+    if (tip) next.unshift(tip);
     if (rows.length === 0) next.push("Every building in the tree is open. Train your workers to raise station tiers.");
   }
   const crafts = PROGRESSION.recipes
@@ -744,7 +756,7 @@ function buildSnapshot(): ProgressionSnapshot {
       return { id: r.id, label: r.label, cost: recipeCostText(r), ok: why === "", ...(why ? { why } : {}) };
     });
   const built: number[] = [];
-  for (const t of CHAIN_TILES) if (tileIndicesOf(t).some((i) => clanIdAtIndex(i) === state.clan.id)) built.push(t);
+  for (const t of CHAIN_TILES) if (tileIndicesOf(t).some((i) => clanIdAtIndex(i) === state.clan.id && ownerAt(i) === 0)) built.push(t);
   const why = prospectShort();
   const prospect = { label: state.progress.prospecting ? "Prospector out surveying" : "Send a prospector (stone pick + knife)", ok: why === "", reason: why };
   return { open, items, locked, next, crafts, prospect, built, trades: tradeInfos() };
@@ -761,6 +773,8 @@ export function progressForSave(c: Clan): ClanProgress {
     ...(c.progress.prospecting ? { prospecting: { ...c.progress.prospecting } } : {}),
     ...(c.progress.winter ? { winter: { day: c.progress.winter.day, cold: [...c.progress.winter.cold], carry: c.progress.winter.carry } } : {}),
     ...(c.progress.agri ? { agri: agriForSave(c.progress.agri) } : {}),
+    ...(c.progress.settledDay !== undefined ? { settledDay: c.progress.settledDay } : {}),
+    ...(c.progress.tavernTold ? { tavernTold: true } : {}),
     ...(c.progress.winterPrepYear !== undefined ? { winterPrepYear: c.progress.winterPrepYear } : {}),
   };
 }
@@ -776,6 +790,8 @@ export function restoreProgress(c: Clan, saved: ClanProgress | undefined) {
     migrateStationOrders(c.progress);
     const w = saved.winter;
     if (w && typeof w.day === "number" && Array.isArray(w.cold)) c.progress.winter = { day: w.day, cold: w.cold.filter((k) => typeof k === "string"), carry: Number(w.carry) || 0 };
+    if (typeof saved.settledDay === "number") c.progress.settledDay = saved.settledDay;
+    if (saved.tavernTold === true) c.progress.tavernTold = true;
     if (typeof saved.winterPrepYear === "number") c.progress.winterPrepYear = saved.winterPrepYear;
     const agri = sanitizeAgri(saved.agri);
     if (agri) c.progress.agri = agri;

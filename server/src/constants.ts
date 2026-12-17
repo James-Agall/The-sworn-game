@@ -54,12 +54,14 @@ export const STARTING_ROCK = 60;
 // 60 (was 40): fields and animal farms now take ~3 days to deliver their first batch, so the
 // opening stock has to carry a ~20-consumer colony through 3 dawns (see FARM_* / FARMHAND_*).
 // Village life tuning 2026-11-03: 60 -> 80 (10 people eat 38 a dawn from day 0; 80 covers two dawns).
-export const STARTING_GRAIN = 80;
+// 2026-12-17: 80 -> 160 (220 food): 10 people eat 57 a dawn, so 140 was gone after two dawns while crops take about 3 days.
+export const STARTING_GRAIN = 160;
 // Phase 6 balance (2026-11-10): some gathered fruit and smoked meat too, so a new colony starts with a varied diet
-// (happiness ~70 instead of 43) and 140 food: 10 people (38 a dawn) plus the first births last 3 dawns before the
-// first growing-zone harvest or Forager's Hut batch.
+// (happiness ~70 instead of 43).
 export const STARTING_FRUIT = 40;
 export const STARTING_MEAT = 20;
+// Wooden spears and leather for the first Militia Camp (2026-12-17): four bare-handed militia lost to two bandits.
+export const STARTING_MILITIA_GEAR = 4;
 // ---- Building hit points (mobs damage buildings; builders repair them) ----
 // Max HP by building class, times BUILDING_HP_LEVEL_MULT[level - 1]. Town Centers keep their own HP
 // (TOWN_CENTER_MAX_HP_BY_LEVEL). Classes: see buildingBaseHp.
@@ -533,6 +535,13 @@ export const RAID_BASE_SIZE = 3;
 export const RAID_SIZE_PER_DAY = 1;
 // Tuning pass 2026-11-03 (first 10 days): reference 15 -> 20, floor 0.5 -> 0.4.
 export const RAID_POP_REFERENCE = 20;
+// The first nights (2026-12-17): two raiders who never went home tore down an undefended Town Center on night 1. For a
+// clan's first EARLY_RAID_NIGHTS nights raiders are ordinary (no EARLY_TOUGH_* bonus), do only a share of their damage
+// to buildings (EARLY_RAID_BUILDING_DAMAGE by night, rising), and go home at dawn. From then on raids are as before.
+export const EARLY_RAID_BUILDING_DAMAGE = [0.2, 0.3, 0.4, 0.6, 0.8];
+export const EARLY_RAID_NIGHTS = EARLY_RAID_BUILDING_DAMAGE.length;
+// A clan founded later in the world meets raids of its own age first, and the world's over this many days after.
+export const RAID_CATCH_UP_DAYS = 10;
 export const RAID_POP_FACTOR_MIN = 0.4;
 export const RAID_POP_FACTOR_MAX_BY_TIER = [1.5, 2, 2.5];
 // The horde (one big group) takes this share of the raid, rolled uniformly in [MIN, MAX] and rounded
@@ -865,6 +874,9 @@ export const CRAFT_RECIPES: Partial<Record<TileType, CraftRecipe>> = {
   [TileType.TailorShop]: { inputs: { wool: 1, cotton: 1 }, output: "clothes" },
   [TileType.Blacksmith]: { inputs: { iron: 1, wood: 1 }, output: "tools", stockCap: BLACKSMITH_TOOLS_STOCK_CAP },
   [TileType.LuxuryWorkshop]: { inputs: { rock: 1, fruit: 1 }, output: "luxuryItems" },
+  // Between tools (each is kept, so there are only a handful to make) the Mason carves spare stone for sale: work
+  // that trains them, and a use for a full Quarry. The first 100 rock stay for building.
+  [TileType.MasonsYard]: { inputs: { rock: 6 }, output: "gold", keep: { rock: 100 } },
   [TileType.Brewery]: { inputs: { grain: 2 }, output: "alcohol" },
   [TileType.Tavern]: { inputs: { alcohol: 1 }, output: "gold", outputAmount: 10 },
 };
@@ -2351,6 +2363,9 @@ export const REFUGEE_OVERFLOW = 6;
 // tiles from the first Town Center (not scaled with the map).
 export const NEAR_START_CAMPS: [number, number] = [2, 3];
 export const NEAR_START_CAMP_RING: [number, number] = [20, 34];
+// Region worlds (worldgen version 25+) get one: STARTER_CAMP_TEMPLATE with STARTER_CAMP_GUARDS guards, in the same ring.
+export const STARTER_CAMP_TEMPLATE = "t1-captive-pen";
+export const STARTER_CAMP_GUARDS = 2;
 // Phase 3: training a soldier at a unit building takes one free adult villager + one weapon and one armour of the
 // building's tier. Soldier levels (2026-12-11): training is instant; the soldier comes out at the building's troop
 // level (SOLDIER_XP_LEVELS). One click trains at most TRAIN_BATCH_MAX ("Max" = as many as room, free adults and gear

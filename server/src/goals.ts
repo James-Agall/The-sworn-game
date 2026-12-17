@@ -9,6 +9,7 @@ import { calendarNow } from "./today.js";
 import { isSoldierKind } from "./unitKinds.js";
 import type { GoalDef, ResourceKey } from "./types.js";
 import { GAME_DAY_TICKS, GOAL_WORKER_KINDS, VISION_BUILDING_TILES } from "./constants.js";
+import { isWallTile } from "./buildingTiles.js";
 import { colonists, constructionSites, sites, state, tileOwner } from "./state.js";
 import { tileIndicesOfAny, tileTypesWhere } from "./chunks.js";
 import { formatReward, grantReward } from "./worldgen.js";
@@ -30,21 +31,19 @@ export function nightsSurvived(): number {
   return Math.max(0, Math.floor(state.cycleTick / GAME_DAY_TICKS) - state.clan.foundedDay);
 }
 
-// Any player-placed structure: a queued construction, a built building (Town Centers beyond the
-// starting one count), or a wall.
+// Any player-placed structure: a queued construction (walls and gates too) or a built building (Town Centers beyond
+// the starting one count). Standing walls are not counted: the wild camps' and ruins' walls belong to nobody.
 let ANY_BUILDING_TILES: TileType[] | null = null;
 export function anyPlayerBuilding(): boolean {
   // Clans: the active clan's structures only (its first Town Center is its starting one).
   if (clanTownCenters().length > 1) return true;
   for (const site of constructionSites.values()) if (clanIdAt(site.tx, site.ty) === state.clan.id) return true;
-  ANY_BUILDING_TILES ??= tileTypesWhere((t) => t === TileType.Wall || t === TileType.StoneWall || isGateTile(t) || (t !== TileType.TownCenter && VISION_BUILDING_TILES.has(t)));
+  ANY_BUILDING_TILES ??= tileTypesWhere((t) => t !== TileType.TownCenter && !isWallTile(t) && !isGateTile(t) && VISION_BUILDING_TILES.has(t));
   for (const i of tileIndicesOfAny(ANY_BUILDING_TILES)) {
     if (clanIdAtIndex(i) !== state.clan.id) continue;
     // Forts phase B: an NPC fort's walls / towers are not the colony's.
     if (tileOwner.size > 0 && tileOwner.has(i)) continue;
-    const t = state.tiles[i] as TileType;
-    if (t === TileType.Wall || t === TileType.StoneWall || isGateTile(t)) return true;
-    if (t !== TileType.TownCenter && VISION_BUILDING_TILES.has(t)) return true;
+    return true;
   }
   return false;
 }

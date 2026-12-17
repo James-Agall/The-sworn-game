@@ -1,11 +1,11 @@
 // Tavern wanderers: the dialogue pages and button handlers for recruiting by persuasion. Everything here is decided by
 // code (negotiate.ts, promises.ts). It works with the language model off; a model may only reword the lines later.
-import { ARGUMENTS, ARGUMENT_LABEL, MAX_EXCHANGES_PER_DAY, SOURCE_LABEL, classifyArgument, offerText, parseOffer, pledgesOf, type ArgumentId, type Candidate, type Negotiation, type Offer, type RecruitCard } from "@colony/shared/recruit";
+import { ARGUMENTS, ARGUMENT_LABEL, MAX_EXCHANGES_PER_DAY, SOURCE_LABEL, classifyArgument, offerText, offerValue, parseOffer, pledgesOf, type ArgumentId, type Candidate, type Negotiation, type Offer, type RecruitCard } from "@colony/shared/recruit";
 import { canAfford } from "../costs.js";
 import { state } from "../state.js";
 import { LOYALTY, addRecruit, brokenPenalty, changeLoyalty, loyaltyDawn, loyaltyForSave, noteDeath, recruitByColonist, removeRecruit, restoreLoyalty } from "./loyalty.js";
 
-import { banditCandidates, mercenaryCandidates, settlementCandidates, tavernCandidates, SETTLEMENT_PERIOD_DAYS } from "./candidates.js";
+import { banditCandidates, mercenaryCandidates, settlementCandidates, tavernCandidates, REFRESH_DAYS, SETTLEMENT_PERIOD_DAYS } from "./candidates.js";
 import { poached } from "./departed.js";
 import { startNegotiation, takeTurn, willingnessWords, type Response } from "./negotiate.js";
 import { cancelDeal, chargeWages, completeJoin, confirmDeal, dealFor, dealsForSave, endDeal, proposeOffer, restoreDeals, type Deal } from "./promises.js";
@@ -48,6 +48,7 @@ const LINES: Record<Response, string[]> = {
   stall: ["\"Hm. Keep talking, I am listening.\"", "\"I have not made up my mind.\""],
   tired: ["\"My head spins. Let us speak again tomorrow.\""],
 };
+const GONE_FOR_GOOD = "\"We are done here, and there is nothing more to say.\" They will not hear any more from you.";
 const REPLY_LABEL: Record<Response, string> = { accept: "agree", counter: "ask for more", ask_for_proof: "ask for proof", refuse: "refuse", walk_away: "walk away", stall: "hear more", tired: "rest" };
 const pick = (xs: string[], n: number) => xs[Math.abs(n) % xs.length];
 
@@ -66,10 +67,13 @@ function negotiationFor(c: Ctx, cand: Candidate): Negotiation {
   return n;
 }
 
+// The weekly pay the buttons offer.
+const weeklyPay = (cand: Candidate) => Math.max(1, cand.wage ?? 0, Math.round(cand.asking / 8));
+
 function meetPage(c: Ctx, cand: Candidate, said?: string, deal?: Deal, quote?: { base: string; act: string }): Page {
   const n = negotiationFor(c, cand);
   const open = deal ?? dealFor(c.owner, cand.id);
-  const head = `${cand.name}: ${cand.backstory}\nThey seem ${willingnessWords(n.willingness)}.`;
+  const head = `${cand.name}: ${cand.backstory}\nThey seem ${willingnessWords(n.willingness)}.${cand.wage ? ` They expect weekly pay: at least ${cand.wage} gold.` : ""}`;
   const held = open && open.status === "escrowed" ? `\nPromised and held: ${offerText(open.offer)}.` : "";
   const pend = open && open.status === "pending" ? `\nOffer ready: ${offerText(open.offer)}. Confirm to promise it.` : "";
   const text = (said ? said + "\n\n" : "") + head + held + pend;
@@ -80,11 +84,14 @@ function meetPage(c: Ctx, cand: Candidate, said?: string, deal?: Deal, quote?: {
     choices.push({ label: "Withdraw the offer.", action: "recruit", arg: `withdraw|${cand.id}|${open.id}` });
   } else {
     const a = cand.asking;
-    const opts: Offer[] = [{ upfront: Math.max(5, Math.round(a * 0.5)), wage: 0 }, { upfront: Math.max(5, a), wage: 0 }, { upfront: Math.max(5, Math.round(a * 0.3)), wage: Math.max(1, Math.round(a / 8)) }];
+    // Worth about 0.8, 1 and 1.5 times their price to someone who insists on weekly pay; 0.5, 1 and 1 to the rest.
+    const up = (share: number, wage: number): Offer => ({ upfront: Math.max(5, Math.round(a * share)), wage }), weekly = weeklyPay(cand);
+    const opts: Offer[] = cand.wage ? [up(0.3, weekly), up(0.5, weekly), up(1, weekly)] : [up(0.5, 0), up(1, 0), up(0.5, weekly)];
     for (const o of opts) choices.push({ label: `Promise ${offerText(o)}.`, action: "recruit", arg: `offer|${cand.id}|${o.upfront}|${o.wage}` });
-    const some = Math.max(5, Math.round(a * 0.3));
-    choices.push({ label: `Promise ${offerText({ upfront: some, wage: 0, house: true })}.`, action: "recruit", arg: `pledge|${cand.id}|${some}|house` });
-    choices.push({ label: `Promise ${offerText({ upfront: some, wage: 0, rank: true })}.`, action: "recruit", arg: `pledge|${cand.id}|${some}|rank` });
+    if (open && open.status === "escrowed") choices.push({ label: `Take back your promise (${open.offer.upfront} gold returned).`, action: "recruit", arg: `withdraw|${cand.id}|${open.id}` });
+    const some = Math.max(5, Math.round(a * 0.3)), pay = cand.wage ? weekly : 0;
+    choices.push({ label: `Promise ${offerText({ upfront: some, wage: pay, house: true })}.`, action: "recruit", arg: `pledge|${cand.id}|${some}|house` });
+    choices.push({ label: `Promise ${offerText({ upfront: some, wage: pay, rank: true })}.`, action: "recruit", arg: `pledge|${cand.id}|${some}|rank` });
     for (const g of ARGUMENTS.filter((x) => x !== "pay")) choices.push({ label: ARGUMENT_LABEL[g] + ".", action: "recruit", arg: `arg|${cand.id}|${g}` });
   }
   choices.push(back);
@@ -133,10 +140,14 @@ function afterHire(c: Ctx, cand: Candidate, offer?: Offer) {
 }
 function turn(c: Ctx, cand: Candidate, arg: ArgumentId, offer: Offer | null): Page {
   const n = negotiationFor(c, cand);
-  const t = takeTurn(cand, n, arg, offer, c.day);
-  const deal = dealFor(c.owner, cand.id);
-  let line = pick(LINES[t.response], n.exchanges + n.willingness);
-  if (t.response === "counter" && t.minPrice > n.bestOfferValue) line += ` (They want about ${t.minPrice - n.bestOfferValue} gold more in value.)`;
+  const deal = dealFor(c.owner, cand.id), held = offer ?? (deal?.status === "escrowed" ? deal.offer : null);
+  const t = takeTurn(cand, n, arg, offer, c.day, held);
+  const forGood = t.response === "walk_away" && n.blockedUntilDay >= Number.MAX_SAFE_INTEGER;
+  let line = forGood ? GONE_FOR_GOOD : pick(LINES[t.response], n.exchanges + n.willingness);
+  const short = t.minPrice - (held ? offerValue(held) : 0);
+  if (t.response === "counter" && t.wantsWage) line += ` (They want to be paid every week: at least ${t.wantsWage} gold.)`;
+  else if (t.response === "counter" && short > 0) line += ` (They want about ${short} gold more in value.)`;
+  if (t.note === "put off" && t.response !== "walk_away") line += " (That was the wrong thing to say to them.)";
   if (t.response === "accept") {
     if (deal && deal.status === "escrowed") {
       const err = c.hire(cand);
@@ -161,7 +172,7 @@ function turn(c: Ctx, cand: Candidate, arg: ArgumentId, offer: Offer | null): Pa
     const r = cancelDeal(c.owner, deal.id);
     line += r.ok ? `\n${r.message}` : "";
   }
-  const base = pick(LINES[t.response], n.exchanges + n.willingness);
+  const base = forGood ? GONE_FOR_GOOD : pick(LINES[t.response], n.exchanges + n.willingness);
   const page = meetPage(c, cand, line, undefined, { base, act: t.response });
   const legal = t.legal ?? [];
   if (legal.length > 1) page.choose = {
@@ -181,7 +192,7 @@ export function recruitAction(c: Ctx, arg: string): Page | null {
   if (op === "pledge" && (b === "house" || b === "rank")) {
     const existing = dealFor(c.owner, cand.id);
     if (existing && existing.status === "escrowed") cancelDeal(c.owner, existing.id);
-    const r = proposeOffer(c.owner, cand.id, { upfront: Number(a), wage: 0, [b]: true }, c.clan, cand.missLimit);
+    const r = proposeOffer(c.owner, cand.id, { upfront: Number(a), wage: cand.wage ? weeklyPay(cand) : 0, [b]: true }, c.clan, cand.missLimit);
     return r.ok ? meetPage(c, cand, undefined, r.deal) : meetPage(c, cand, r.reason);
   }
   if (op === "offer") {
@@ -199,10 +210,21 @@ export function recruitAction(c: Ctx, arg: string): Page | null {
   return meetPage(c, cand);
 }
 
+// New faces come through every few days: the id carries the period a person sits at the tables ("tav:inn:3:0").
+const movedOn = (candidateId: string, day: number) => {
+  const part = candidateId.split(":"), period = Number(part[part.length - 2]);
+  return Number.isFinite(period) && Math.floor(Math.max(0, day) / (part[0] === "set" ? SETTLEMENT_PERIOD_DAYS : REFRESH_DAYS)) > period;
+};
 const endDealOf = (owner: string, candidateId: string, why: string) => { const d = dealFor(owner, candidateId); if (d) endDeal(d.id, why); };
 
 // Dawn: weekly wages, then loyalty. Anyone left unpaid or too unhappy leaves. Returns the colonist ids that quit.
 export function recruitDawn(clan: number, day: number, notify: (text: string) => void = () => {}, laidUp: (colonistId: string) => boolean = () => false): string[] {
+  // Gold held for someone who has moved on, or joined another, comes back.
+  for (const d of dealsForSave().deals) {
+    if (d.clan !== clan || (d.status !== "pending" && d.status !== "escrowed") || !(hired.has(d.candidateId) || movedOn(d.candidateId, day))) continue;
+    const r = cancelDeal(d.owner, d.id);
+    if (r.ok && d.offer.upfront > 0 && r.message.includes("gold")) notify(`Someone you made a promise to has moved on. ${r.message}`);
+  }
   const unpaid = chargeWages(day, clan, (d, paid) => {
     const r = recruitByColonist(hired.get(d.candidateId) ?? "");
     if (r) changeLoyalty(r, paid ? LOYALTY.paid : LOYALTY.missed);

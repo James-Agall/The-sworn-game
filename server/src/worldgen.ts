@@ -15,7 +15,7 @@ import {
   ABBEY_CLERGY_OFFSETS, ABBEY_FOOTPRINT_RADIUS, ABBEY_GROUNDS_RADIUS, ABBEY_LAYOUT, ABBEY_LAYOUT_TILES,
   ABBEY_MIN_SPAWN_DIST, BIOME_EDGE_JITTER_TILES, BIOME_NOISE_CELL_TILES, BIOME_SEED_MIN_SPACING,
   BIOME_SEED_RADIUS_MAX, BIOME_SEED_RADIUS_MIN, BOSS_EQUIP_LOOT, ELITE_DAMAGE_MULT, ELITE_HP_MULT,
-  CAMP_MIN_START_DIST_MAX_FRACTION, ELITE_REWARD, NEAR_START_CAMP_RING, NEAR_START_CAMPS, MINI_BOSS_KINDS, MOB_KIND_CONFIG, MOB_MARK_DEFAULTS,
+  CAMP_MIN_START_DIST_MAX_FRACTION, ELITE_REWARD, NEAR_START_CAMP_RING, NEAR_START_CAMPS, STARTER_CAMP_GUARDS, STARTER_CAMP_TEMPLATE, MINI_BOSS_KINDS, MOB_KIND_CONFIG, MOB_MARK_DEFAULTS,
   NEIGHBORS_8, POI_SITE_FOOTPRINT_RADIUS, POI_SITE_MIN_SPACING, POI_SITE_WATER_CLEARANCE, POND_EDGE_JITTER_TILES,
   POND_MIN_SPACING, POND_NOISE_CELL_TILES, POND_RADIUS_MAX, POND_RADIUS_MIN,
   SITE_KIND_HAS_HEARTH, SITE_POI_CLEARANCE_TILES, SPAWN_CLEAR_RADIUS_TILES, SPAWN_PLAINS_RADIUS_TILES,
@@ -43,7 +43,7 @@ import { grantTieredEquipment } from "./heroes.js";
 import { broadcastEvent, resetExplored, broadcastToSockets } from "./net.js";
 import { WORLDGEN_VERSION, withWorldSeed, yieldWorldgen } from "./worldbase.js";
 import { LOAD_STAGES, type LoadStageId } from "@colony/shared/streaming";
-import { campGroundClearable, campPool, pickCampTemplate, pickCampTransform, stampCamp } from "./camps.js";
+import { campGroundClearable, campPool, campTemplateById, pickCampTemplate, pickCampTransform, stampCamp } from "./camps.js";
 import { campRadius, type CampTemplate } from "@colony/shared/camps";
 
 export function scatterResourceTiles(tileType: TileType, count: number) {
@@ -500,6 +500,21 @@ export function generateNearStartCamps(placedSites: TileCoord[]) {
   }
 }
 
+// Region worlds (version 25+): one lightly guarded prisoner camp near the start, so freeing people does not begin with
+// a whole enemy fort. Nothing is placed when the ring has no open ground.
+export function placeStarterCamp() {
+  const tpl = campTemplateById(STARTER_CAMP_TEMPLATE);
+  if (!tpl) return;
+  const [lo, hi] = NEAR_START_CAMP_RING, r = campRadius(tpl), tc = state.townCenters[0];
+  for (let i = 0; i < 400; i++) {
+    const a = Math.random() * Math.PI * 2, d = randRange(lo, hi);
+    const t = { x: Math.round(tc.x + Math.cos(a) * d), y: Math.round(tc.y + Math.sin(a) * d) };
+    if (!campSpotOk(t, r) || [...hearths.values()].some((h) => tileDistance(h, t) < campSpacing(r))) continue;
+    stampCamp({ ...tpl, guards: [STARTER_CAMP_GUARDS, STARTER_CAMP_GUARDS] }, t, pickCampTransform(tpl));
+    return;
+  }
+}
+
 // The scattered bandit camps: per camp a weighted template (every tier), then a spot at least its minStartDist
 // (clamped on small worlds) from the start; a template that finds no room gives way to another pick (3 tries).
 export function generateCampSites(count: number, placedSites: TileCoord[]) {
@@ -818,6 +833,7 @@ async function generateWorldInner(wrap: (fn: () => void) => void, version: numbe
     wrap(() => generateForage());
     await worldgenProgress("wildlife",0);
     wrap(() => { spawnInitialWildlife(); resetExplored(); spawnStartingPeople(state.townCenters[0]); });
+    if (version >= 25) wrap(() => placeStarterCamp());
     // Mining rework: iron ore near the start, last (see ensureStartOre).
     wrap(() => { ensureStartOre(); });
     console.log(`[world] region generation finished in ${(performance.now()-genStart).toFixed(0)} ms`);

@@ -143,7 +143,8 @@ export function guardStats(kind: ColonistKind, level: number) {
 export function militiaCountForLevel(level: number): number {
   if (level >= 3) return 10;
   if (level >= 2) return 6;
-  return 2;
+  // 2 -> 4 (2026-12-17): two militia could not hold the first raids.
+  return 4;
 }
 
 export function militiaKindForLevel(level: number): ColonistKind {

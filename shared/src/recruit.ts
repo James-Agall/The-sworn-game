@@ -73,14 +73,17 @@ export interface Candidate {
   asking: number;        // gold value they hope for (up front + 4 weeks of wage)
   missLimit: number;     // unpaid weeks before they leave: tavern heroes 3, sellswords 2, former bandits 1
   backstory: string;
+  wage?: number;         // the least weekly pay they insist on (absent: a single payment, or nothing, will do)
 }
 export interface Negotiation {
   candidateId: string; owner: string; willingness: number; exchanges: number; day: number; usedArgs: ArgumentId[];
-  bestOfferValue: number; blockedUntilDay: number; outcome?: "joined" | "walked" ;
+  bestOfferValue: number; misses?: number; blockedUntilDay: number; outcome?: "joined" | "walked" ;
 }
 // What the negotiation panel shows. Willingness is words, never the number.
 export interface RecruitCard { name: string; kind: string; level: number; mood: string; offer?: string; held?: string; promisesLeft: number }
 export const SOURCE_LABEL: Record<RecruitSource, string> = { tavern: "traveller", mercenary: "sellsword", bandit: "former bandit", settlement: "villager" };
 export const MAX_EXCHANGES_PER_DAY = 8;
 export const JOIN_WILLINGNESS = 70;
+// Reasons that put them off: at this many they walk away for good (until new faces come through).
+export const MAX_MISSES = 2;
 export const offerValue = (o: Offer) => o.upfront + o.wage * 4 + pledgesOf(o).reduce((n, k) => n + PLEDGE_VALUE[k], 0);

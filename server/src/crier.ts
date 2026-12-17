@@ -35,10 +35,10 @@ import {damageBuilding,structureHp} from "./combat.js";
 import {TileType} from "@colony/shared/protocol";
 import {players, state} from "./state.js";
 import { chronicle } from "./chronicle.js";
-import { forEachClan,clanById,clanIdAtIndex } from "./clans.js";
+import { forEachClan,clanById,clanIdAtIndex,withClan } from "./clans.js";
 import { ownerAt,isNightNow } from "./tiles.js";
 import { isDuskNow } from "./structures.js";
-import { bloodRaidStillFighting,nightlyRaidActive,raidForecastNow } from "./raids.js";
+import { bloodRaidStillFighting,isEarlyRaidDay,nightlyRaidActive,raidForecastNow } from "./raids.js";
 import { threatInfo, threatSnapshot } from "./threat.js";
 
 // kind "digest": the dusk digest of the day's village news.
@@ -149,7 +149,9 @@ function dawn(clan: number, c: ClanCrier, day: number) {
   const lost = c.nightDead.length
     ? `; we lost ${crierNameList(c.nightDead)}${c.nightLosses > c.nightDead.length ? ` and ${c.nightLosses - c.nightDead.length} more` : ""}`
     : c.nightLosses > 0 ? `; we lost ${c.nightLosses} of our own` : ", and without loss";
-  const text = nightlyRaidActive(clan)
+  const text = nightlyRaidActive(clan) && withClan(clanById(clan), () => isEarlyRaidDay(day - 1))
+    ? `Dawn, and the raiders turn for home${lost}.`
+    : nightlyRaidActive(clan)
     ? `Dawn, and raiders still lurk near the walls${lost}. Stay watchful!`
     : `The night's raiders are beaten back${lost}. Dawn breaks over the colony!`;
   crierAnnounce(clan, "raidOutcome", text, { key: `raidOutcome:${day}` });

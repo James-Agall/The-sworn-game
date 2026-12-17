@@ -83,7 +83,9 @@ export const TOPICS: GuideTopic[] = [
           "- Open the Build tab (right edge of the screen) and place a Lumberjack and some Cottages. Builders carry the materials and raise each site. Some buildings need a tool or another building first (a Quarry needs a stone pickaxe in store): the tooltip says what is missing.",
           "- Paint a Wheat field (Zones) so your villagers have food, and a Stockpile for the harvest.",
           "- The Progression button (top right) shows what each building needs first. The colony bar (top left) shows people, the time, food days and the threat; the Stockpile tab (left edge) lists your goods.",
-          "- Before dusk a raid forecast appears. Train a few soldiers (see Army) and keep your hero near the Town Center for the first night.",
+          "- Walk to the nearest town's tavern (its direction is called out on the first morning) and ask the keeper for the travellers at the tables: fighters for hire come armed and need no camp. Find out what each one wants; two wrong reasons and they are gone for good, and most want weekly pay.",
+          "- Before dusk a raid forecast appears. Train a few soldiers (see Army) and keep your hero near the Town Center for the first night. Raiders go home at dawn for the first five nights, a little bolder each time; after that they stay until they are beaten.",
+          "- There may be a small camp close by that holds prisoners behind two guards. Beat the guards and the freed people join your village.",
         ],
       },
       {
@@ -260,7 +262,7 @@ export const TOPICS: GuideTopic[] = [
       {
         heading: "Soldiers",
         body: [
-          "Unit buildings (Hall of the Sworn for knights, Archery Range, Militia Camp, Stables for cavalry) have a Train unit button: it takes a free adult villager plus one weapon and one armour of the building's tier from your stock, and in about a day of daylight the villager comes out a soldier. Your Blacksmith forges the gear.",
+          "Unit buildings (Hall of the Sworn for knights, Archery Range, Militia Camp, Stables for cavalry) have a Train unit button: it turns a free adult villager into a soldier at once. Militia can start with no gear (they hit harder with a spear and leather); every other soldier needs one weapon and one armour of the building's tier from your stock, forged at your Blacksmith. Each house built right beside a unit building makes room for one more soldier.",
           "The Siege Workshop builds battering rams and catapults from its panel. In an emergency the Town Center's Call to arms turns villagers into militia for a while.",
         ],
       },

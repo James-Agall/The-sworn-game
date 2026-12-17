@@ -155,9 +155,9 @@ result(expectedRaid >= 1 && raidMobs.length === expectedRaid, `day-0 raid at the
 
 // Scale pass: on top of the difficulty, each raid mob's maxHp is x its rolled size s (snapshot `scale`) and
 // its damage x (1 + (s - 1) / 2), to 0.1 (server applyMobSize).
-// Difficulty scaling (DIFFICULTY-2026-11-29.md): these tier-1 kinds spawn hostile x1.3 HP (EARLY_TOUGH_HP_MULT, shared/src/
-// threat.ts); a fresh day-0 colony has no threat excess, so nothing else is added.
-const EARLY_TOUGH_HP_MULT = 1.3;
+// Difficulty scaling (DIFFICULTY-2026-11-29.md): tier-1 kinds spawn hostile x1.3 HP, but not in a clan's first raids
+// (EARLY_RAID_NIGHTS, 2026-12-17), and this is the day-0 raid; a fresh day-0 colony has no threat excess, so nothing else is added.
+const EARLY_TOUGH_HP_MULT = 1;
 // Every raider is also x min(1.5, 1 + 0.004 x excess) (MOB_THREAT_HP_PER_EXCESS / MOB_THREAT_HP_MAX).
 const threatHp = (e) => Math.min(1.5, 1 + 0.004 * e);
 const hpFor = (kind, s, e) => Math.max(1, Math.round(Math.max(1, Math.round(Math.max(1, Math.round(DAY0[kind].maxHp * HARD.mobHp)) * s)) * EARLY_TOUGH_HP_MULT * threatHp(e)));

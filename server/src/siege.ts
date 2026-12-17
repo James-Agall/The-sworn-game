@@ -29,6 +29,7 @@ import {
 } from "./mobs.js";
 import { formatCost, } from "./construction.js";
 import { broadcastEvent, recordFightHit, recordMobStrike } from "./net.js";
+import { earlyRaidBuildingMult } from "./raids.js";
 import { clanIdAt, enterClan, resetClan } from "./clans.js";
 
 // ---- Cavalry & siege (ROADMAP "Cavalry & siege"): the cavalry charge, siege strikes and the catapult's
@@ -85,7 +86,7 @@ export function takeChargeBonus(c: { id: string; x: number; y: number }): number
 // A boulder from (fx, fy) landing at (tx, ty): `damage` to every unit of the other side within
 // CATAPULT_SPLASH_PX, x CATAPULT_BUILDING_MULT to every building there (the raids' catapults only: the
 // colony's never hit its own buildings, and monsters have none).
-export function catapultImpact(fx: number, fy: number, tx: number, ty: number, damage: number, side: "colony" | "mob", attackerKey: string) {
+export function catapultImpact(fx: number, fy: number, tx: number, ty: number, damage: number, side: "colony" | "mob", attackerKey: string, buildingMult = 1) {
   state.pendingEffects.push({ fromX: fx, fromY: fy, toX: tx, toY: ty, boulder: true });
   let hits = 0;
   if (side === "colony") {
@@ -115,7 +116,7 @@ export function catapultImpact(fx: number, fy: number, tx: number, ty: number, d
       if (!inBounds(x, y) || !structureHp(x, y)) continue;
       const centre = tileToPixelCenter({ x, y });
       if (Math.hypot(centre.x - tx, centre.y - ty) > CATAPULT_SPLASH_PX + TILE_SIZE / 2) continue;
-      damageBuilding(x, y, damage * CATAPULT_BUILDING_MULT);
+      damageBuilding(x, y, damage * CATAPULT_BUILDING_MULT * buildingMult);
       buildings++;
     }
   }
@@ -270,7 +271,7 @@ export function updateSiegeMob(mob: Mob, dt: number, hold: boolean) {
         mob.attackCooldownTicks = CATAPULT_RELOAD_TICKS;
         mobsAttackingThisTick.add(mob.id);
         recordFightHit(mob, (mob.x + shot.x) / 2, (mob.y + shot.y) / 2, "b:siege", mob.damage);
-        catapultImpact(mob.x, mob.y, shot.x, shot.y, mob.damage, "mob", "m:" + mob.id);
+        catapultImpact(mob.x, mob.y, shot.x, shot.y, mob.damage, "mob", "m:" + mob.id, earlyRaidBuildingMult(mob));
       }
       return;
     }
@@ -343,7 +344,7 @@ export function updateSiegeMob(mob: Mob, dt: number, hold: boolean) {
   state.pendingEffects.push({ fromX: mob.x, fromY: mob.y, toX: hit.x, toY: hit.y, melee: true });
   if (mob.targetId) recordMobStrike(mob, hit.x, hit.y);
   if (struck) {
-    const amount = mob.damage * SIEGE_BUILDING_MULT;
+    const amount = mob.damage * SIEGE_BUILDING_MULT * earlyRaidBuildingMult(mob);
     siegeEvent("ramHit", mob.id, amount, `building:${state.tiles[tileIndex(struck.x, struck.y)]}`);
     damageBuilding(struck.x, struck.y, amount);
   } else if (mob.targetType === "colonist" && mob.targetId) {

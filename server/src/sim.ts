@@ -42,7 +42,8 @@ import { updateMob } from "./mobs.js";
 import { updateSites, updateSiteWorker } from "./sites.js";
 import { updateConstructionSites } from "./construction.js";
 import { updatePlayerMorale, updateRegiments } from "./tactics.js";
-import { nightlyRaidActive, raidTargetExists, spawnRaid, updateRaidGroups } from "./raids.js";
+import { updateTavernTip } from "./tavernTip.js";
+import { earlyRaidersGoHome, nightlyRaidActive, raidTargetExists, spawnRaid, updateRaidGroups } from "./raids.js";
 import { evaluateGoals } from "./goals.js";
 import { heroProfileOf, updateForges, updateGearPickup, updateHeroRecruits } from "./heroes.js";
 import { spellBuffSpeedMult, updateSpellStatuses } from "./spells.js";
@@ -102,6 +103,7 @@ export function stepSimulation() {
     broadcastEvent("dawn", "Dawn breaks — the colony survived the night");
     // Clans: each clan feeds its own colonists from its own stock, and its own soldiers may desert.
     forEachClan(() => {
+      earlyRaidersGoHome();
       planHomeDawn();
       draftDawn();
       void adviseRaidEdge(Math.floor(state.cycleTick / GAME_DAY_TICKS)).catch(() => {});
@@ -164,6 +166,7 @@ export function stepSimulation() {
   updateThreat();
   // Town crier: the dusk forecast + news digest, the dawn raid outcome, threat changes, the next waiting call.
   updateCrier();
+  updateTavernTip();
 
   // Clans: with several clans each clan's happiness is recomputed once a second (one map scan per clan).
   // Perf: a slow-moving score; 4 Hz is plenty (was every tick, a full map scan).

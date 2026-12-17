@@ -788,6 +788,8 @@ export interface CraftRecipe {
   outputAmount?: number;
   // The artisan idles once the colony holds this much of the output (so it stops eating its inputs).
   stockCap?: number;
+  // What the artisan leaves in store of each input.
+  keep?: Partial<Record<ResourceKey, number>>;
 }
 export interface SettlementStat {
   tc: TownCenter;

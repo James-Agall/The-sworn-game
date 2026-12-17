@@ -112,7 +112,7 @@ try {
   await c.hookCall("setStock", { stock: { wood: 1000, rock: 1000, iron: 1000, tools: 0, grain: 2000, gold: 500 } });
   let snap = await c.freshSnap();
   const tc = { x: snap.townCenters[0].x, y: snap.townCenters[0].y };
-  result(snap.equipment && sum(snap.equipment) === 0, `snapshot equipment starts empty ${JSON.stringify(snap.equipment)}`);
+  result(snap.equipment && sum(snap.equipment) === 8 && snap.equipment.weapon[0] === 4 && snap.equipment.armour[0] === 4, `snapshot equipment starts with 4 spears and 4 leather ${JSON.stringify(snap.equipment)}`);
 
   // ---- F: forge at Lv1 / Lv2 ----
   let bs = null;

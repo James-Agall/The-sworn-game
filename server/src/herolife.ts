@@ -69,7 +69,7 @@ import {SPECIAL_BY_ID} from "@colony/shared/specialCast";
 import {specialAddress} from "./specialCast.js";
 import { mineDigBlock, mineDigRows, mineHeroCaveIn, mineHeroDigSpeed } from "./mines.js";
 import type { ResourceKey, Colonist, HeroLife, Mob, Player, SiteState } from "./types.js";
-import { CRAFT_RECIPES, FORGE_TICKS, FORAGE_RIPE_TO_PICKED, FORAGE_REGROW_TICKS, QUEST_MAX_PER_SITE, RELATION_ALLIED_MIN } from "./constants.js";
+import { GAME_DAY_TICKS, CRAFT_RECIPES, FORGE_TICKS, FORAGE_RIPE_TO_PICKED, FORAGE_REGROW_TICKS, QUEST_MAX_PER_SITE, RELATION_ALLIED_MIN } from "./constants.js";
 import { colonists, forageRegrow, hearths, mobs, players, sites, state } from "./state.js";
 import { anchorOfTile, getBuildingLevel, inBounds, isNightNow, ownerAt, tileIndex } from "./tiles.js";
 import { isWalkableTile } from "./pathfinding.js";
@@ -1979,6 +1979,7 @@ function foundCamp(p: Player) {
   const tc = state.townCenters.find((t) => t.x === spot.x && t.y === spot.y);
   if (tc) for (let i = 0; i < 2; i++) spawnVillager(tc, newPerson("immigrant"));
   gainSkill(p, "building", 25);
+  state.progress.settledDay = Math.floor(state.cycleTick / GAME_DAY_TICKS);
   // The Solo goal track ends here: the normal track starts from its first goal.
   state.goalIndex = 0;
   refreshGoalSnapshot();
@@ -2342,7 +2343,7 @@ import {adventureRecipes,grantAdventureGear} from './expeditions.js';
 interface PersonalRecipe {
  adventureGear?:import('@colony/shared/expeditions').AdventureGearId;
  id:string; label:string; amount:number; seconds:number; level?:number; tier?:number; stationLevel?:number;
- stock?:Partial<Record<ResourceKey,number>>; stockReserve?:Partial<Record<ResourceKey,number>>; items?:Partial<Record<ItemId,number>>; needs?:Partial<Record<ItemId,number>>;
+ stock?:Partial<Record<ResourceKey,number>>; items?:Partial<Record<ItemId,number>>; needs?:Partial<Record<ItemId,number>>;
  questGear?:'shield'; item?:ItemId; stockOutput?:ResourceKey; gear?:'armour'|'weapon'; gradeBonus?:number;
  // The station's production cap on the output (items: the recipe's cap; stock: the artisan's stockCap). The hero's own
  // batch stops there too: no uncapped fallback (2026-11-20).
@@ -2371,9 +2372,10 @@ function craftRefusal(p:Player,id?:string):string {
  return 'To craft yourself, go inside a workshop and use its crafting block (a workbench, anvil, oven ...). The stone axe you can knap by hand anywhere.';
 }
 export function playerStationRecipes(tile:TileType):PersonalRecipe[] {
- const rows:PersonalRecipe[]=stationRecipes(tile).map(r=>({id:r.id,label:r.label,amount:r.amount,seconds:r.seconds??30,level:r.workerLevel,stationLevel:r.stationLevel,gradeBonus:r.gradeBonus,stock:r.stock,stockReserve:r.stockReserve,items:r.items,needs:r.needs,item:r.output,cap:r.cap??outputCap(r.output)}));
+ // The hero chooses each craft, so the workshops' reserves (stockReserve) do not hold the hero back.
+ const rows:PersonalRecipe[]=stationRecipes(tile).map(r=>({id:r.id,label:r.label,amount:r.amount,seconds:r.seconds??30,level:r.workerLevel,stationLevel:r.stationLevel,gradeBonus:r.gradeBonus,stock:r.stock,items:r.items,needs:r.needs,item:r.output,cap:r.cap??outputCap(r.output)}));
  const r=CRAFT_RECIPES[tile];
- if(r)rows.push({id:'artisan:'+tile,label:({clothes:'Sew clothes',tools:'Forge tools',luxuryItems:'Craft luxury goods',alcohol:'Brew ale',gold:'Serve drinks'} as Record<string,string>)[r.output]??r.output,amount:r.outputAmount??1,seconds:30,stock:r.inputs,stockOutput:r.output,cap:r.stockCap});
+ if(r)rows.push({id:'artisan:'+tile,label:tile===TileType.MasonsYard?'Carve stone for sale':({clothes:'Sew clothes',tools:'Forge tools',luxuryItems:'Craft luxury goods',alcohol:'Brew ale',gold:'Serve drinks'} as Record<string,string>)[r.output]??r.output,amount:r.outputAmount??1,seconds:30,stock:r.inputs,stockOutput:r.output,cap:r.stockCap});
  // Gear tiers 2026-12-10: the anvil forges tiers 2-4 (bronze / iron / steel) at level tier - 1.
  if(tile===TileType.Blacksmith)for(const tier of [2,3,4])for(const gear of ['weapon','armour'] as const)rows.push({id:`forge:${gear}:${tier}`,label:`Forge tier ${tier} ${forgeItems(gear,tier).bronze?'bronze ':''}${gear==='weapon'?'weapons':'armour'}`,level:gatesOpen()?undefined:smithLevelForGearTier(tier),amount:1,seconds:FORGE_TICKS[gear]/TICK_RATE,tier,stock:forgeCost(gear,tier),items:forgeItems(gear,tier),gear});
  return rows;
@@ -2389,7 +2391,7 @@ function personalRecipeBlock(p:Player,r:PersonalRecipe,st:{tx:number;ty:number;t
   const have=r.item?itemCount(r.item):r.stockOutput?Math.floor(state.stock[r.stockOutput]??0):0;
   if(have>=r.cap)return `${r.item?PROGRESSION.items[r.item].label:r.stockOutput}: ${have} in store (enough: the cap is ${r.cap})`;
  }
- for(const[k,n]of Object.entries(r.stock??{}))if(!state.creative&&state.stock[k as ResourceKey]<(n??0)+(r.stockReserve?.[k as ResourceKey]??0))return `Not enough ${k} in stockpile`;
+ for(const[k,n]of Object.entries(r.stock??{}))if(!state.creative&&state.stock[k as ResourceKey]<(n??0))return `Not enough ${k} in stockpile`;
  for(const id of new Set([...Object.keys(r.items??{}),...Object.keys(r.needs??{})]) as Set<ItemId>)if(itemCount(id)<Math.max(r.items?.[id]??0,r.needs?.[id]??0))return `Needs ${PROGRESSION.items[id].label}`;
  return '';
 }

@@ -51,7 +51,7 @@ import {
 import { siegeEvent, takeChargeBonus, trackCharge, updateSiegeMob } from "./siege.js";
 import { clearMobTarget, mobTactic, } from "./tactics.js";
 import { siteLeash, type SiteLeash } from "./sites.js";
-import { bloodArsonMultiplier,createRaidMob, isRaider, raidTargetExists, startRaiderLeave, stepRaidMobToward } from "./raids.js";
+import { bloodArsonMultiplier,createRaidMob, earlyRaidBuildingMult, isRaider, raidTargetExists, startRaiderLeave, stepRaidMobToward } from "./raids.js";
 import { playerMaxHp } from "./heroes.js";
 import { resetWorld } from "./saves.js";
 import { recordMobStrike } from "./net.js";
@@ -886,10 +886,10 @@ function updateMobInner(mob: Mob, dt: number) {
         }
       } else if (mob.targetType === "townCenter" && mob.targetId) {
         const tc = state.townCenters.find((t) => resourceKey(t.x, t.y) === mob.targetId);
-        if (tc) damageTownCenter(tc, mob.damage);
+        if (tc) damageTownCenter(tc, mob.damage * earlyRaidBuildingMult(mob));
       } else if (mob.targetType === "building" && struck) {
         const before = state.tiles[tileIndex(struck.x, struck.y)];
-        damageBuilding(struck.x, struck.y, mob.damage*bloodArsonMultiplier(mob,state.tiles[tileIndex(struck.x,struck.y)]));
+        damageBuilding(struck.x, struck.y, mob.damage*earlyRaidBuildingMult(mob)*bloodArsonMultiplier(mob,state.tiles[tileIndex(struck.x,struck.y)]));
         // Gap closure G1: bandits who wreck a clan building carry off a share of its stock (storerooms protect some).
         if ((mob.kind === "banditClubman" || mob.kind === "banditArcher") && state.tiles[tileIndex(struck.x, struck.y)] !== before) raidTheft(struck.x, struck.y);
       }

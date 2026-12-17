@@ -42,6 +42,7 @@ await until(() => c.welcome && c.snap, 8000);
 const me = c.snap.players?.find((p) => p.id === c.welcome.playerId) ?? c.snap.players?.[0];
 const x = me.x, y = me.y + 3 * TILE;
 await hook("gearPickupConfig", { enabled: false });
+await hook("setEquipment", { armour: [0, 0, 0, 0], weapon: [0, 0, 0, 0] }); // without the starting militia gear
 // 1. A camp-level-2 soldier starts at level 2 (troop level floor), no bonus.
 const s2 = (await hook("spawnSoldier", { kind: "spearman", x, y, level: 2 })).id;
 let L = await hook("soldierLevel", { id: s2 });
@@ -67,6 +68,7 @@ L = await hook("soldierLevel", { id: k });
 eq = (await hook("setEquipment", {})).equipment;
 result(L.level === 3 && L.armourTier === 4 && L.weaponTier === 4 && eq.armour.join() === "0,1,0,0" && eq.weapon.join() === "0,1,0,0", `level-3 knight swaps to steel, bronze back (stock ${eq.armour} / ${eq.weapon})`);
 await hook("gearPickupConfig", { enabled: false });
+await hook("setEquipment", { armour: [0, 0, 0, 0], weapon: [0, 0, 0, 0] }); // without the starting militia gear
 
 c.ws.close();
 console.log(fails ? `${fails} FAILED` : "ALL PASSED");

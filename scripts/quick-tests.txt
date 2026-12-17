@@ -23,6 +23,7 @@ server/conversation-test.mts
 server/court-test.mjs
 server/craft-blocks-test.mts
 server/crier-test.mjs
+server/fair-start-test.mts
 server/farming-test.mjs
 server/festivals-test.mjs
 server/followers-test.mjs

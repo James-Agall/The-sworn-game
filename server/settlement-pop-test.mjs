@@ -171,7 +171,7 @@ try {
   result(state()[0].tier === 30 && state()[1].tier === 30, "both Town Centers report tier cap 30 at level 1");
   result(state()[0].cap === 16, `Town Center base housing is 16 (cap ${state()[0].cap})`);
 
-  // Barracks housing, in settlement 2 (level 1: garrison ceiling 12 = six 2-man Militia Camps).
+  // Barracks housing, in settlement 2 (level 1: garrison ceiling 12 = three 4-man Militia Camps).
   {
     const tcs = () => c.snap.townCenters[1];
     const pop0 = tcs().population;
@@ -186,8 +186,8 @@ try {
       else if (r.r === "refused") refusedCamp = r;
     }
     await c.freshSnap();
-    result(camps.length === 6 && refusedCamp && /^Settlement 2 garrison full \(12\/12 soldiers\)/.test(refusedCamp.text),
-      `6 Militia Camps fit the level-1 garrison, the 7th is refused: "${refusedCamp?.text}" (${camps.length} placed)`);
+    result(camps.length === 3 && refusedCamp && /^Settlement 2 garrison full \(12\/12 soldiers\)/.test(refusedCamp.text),
+      `3 Militia Camps fit the level-1 garrison, the 4th is refused: "${refusedCamp?.text}" (${camps.length} placed)`);
     result(tcs().population === pop0, `soldiers don't use settlement population (${pop0} -> ${tcs().population})`);
     // Village life: a new unit building comes with no soldiers (they are trained from villagers).
     result(tcs().troops === 0 && tcs().troopCap === 12 && tcs().garrisonBase === 12 && tcs().garrisonCap === 12,

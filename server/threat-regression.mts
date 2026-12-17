@@ -162,9 +162,9 @@ for (let i = 0; i < 10; i++) lateHi += raidAt(1, true).raiders.filter((m) => lat
 let lateLo = 0;
 for (let i = 0; i < 10; i++) lateLo += raidAt(1, false).raiders.filter((m) => lateKinds.has(m.kind)).length;
 ok(lateLo === 0 && lateHi > 0, `R: day-1 raids: kinds of day 6+ never at low power, ${lateHi} of them over 10 raids at high power (unlock +8 days)`);
-// HP over what size and early toughness alone give (unmarked, non-captain): ~1 at low power, ~1.4 at excess 100.
+// HP over what size alone gives (unmarked, non-captain; day 4 is one of the first raids, without the early toughness): ~1 at low power, ~1.4 at excess 100.
 const hpRatio = (ms: Mob[]) => ms.filter((m) => !m.captain && !m.mark && MOB_KIND_CONFIG[m.kind])
-  .map((m) => m.maxHp / (Math.max(1, Math.round(MOB_KIND_CONFIG[m.kind].maxHp * (m.scale ?? 1))) * (TH.isEarlyToughKind(m.kind) ? TH.EARLY_TOUGH_HP_MULT : 1)));
+  .map((m) => m.maxHp / (Math.max(1, Math.round(MOB_KIND_CONFIG[m.kind].maxHp * (m.scale ?? 1)))));
 const avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
 const loR = avg(hpRatio(low.raiders)), hiR = avg(hpRatio(high.raiders));
 ok(Math.abs(loR - 1) < 0.05 && hiR > 1.33 && hiR < 1.47, `R: high-power raiders are tougher: HP x${hiR.toFixed(2)} vs x${loR.toFixed(2)} at low power`);
@@ -172,7 +172,7 @@ ok(high.forecast?.threat === TH.THREAT_LEVELS[4].line && low.forecast?.threat ==
 freshWorld();
 TS.updateThreat();
 const sizes = [0, 1, 2, 3].map((d) => raidSizeForDay(d));
-ok(sizes.join() === [0, 1, 2, 3].map((d) => Math.max(1, Math.round((3 + d) * 0.4))).join(), `R: a fresh start's early raid sizes are unchanged (${sizes.join(", ")})`);
+ok(sizes.join() === [0, 1, 2, 3].map((d) => Math.max(1, Math.round((3 + d / 2) * 0.4))).join(), `R: a fresh start's first raids grow at half pace (${sizes.join(", ")})`);
 
 // ---- E: early game ----
 freshWorld();

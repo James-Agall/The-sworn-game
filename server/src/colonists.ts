@@ -1270,12 +1270,15 @@ export function updateArtisan(c: Colonist) {
   if (updateStationWork(c)) return;
   const recipe = CRAFT_RECIPES[state.tiles[tileIndex(c.postX, c.postY)] as TileType];
   if (!recipe) return;
-  c.state = "crafting";
   const inputsReady = Object.entries(recipe.inputs).every(
-    ([key, amount]) => state.stock[key as ResourceKey] >= (amount ?? 0)
+    ([key, amount]) => state.stock[key as ResourceKey] >= (amount ?? 0) + (recipe.keep?.[key as ResourceKey] ?? 0)
   );
-  if (!inputsReady) return; // don't tick the timer down while waiting on materials
-  if (recipe.stockCap !== undefined && state.stock[recipe.output] >= recipe.stockCap) return; // enough in store
+  // Waiting on materials, or enough in store: the timer stands still and nothing is learnt (updateWorkerXp).
+  if (!inputsReady || (recipe.stockCap !== undefined && state.stock[recipe.output] >= recipe.stockCap)) {
+    c.state = "idle";
+    return;
+  }
+  c.state = "crafting";
   c.chopTicksRemaining -= workSpeed(c);
   if (c.chopTicksRemaining <= 0) {
     for (const [key, amount] of Object.entries(recipe.inputs)) {

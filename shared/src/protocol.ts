@@ -1577,7 +1577,7 @@ export type ClientMessage =
   | { type: "queueSiege"; tileX: number; tileY: number; kind: SiegeKind }
   // Queues one armour / weapon at the Blacksmith at the tile (tier = its level; building info panel button).
   | { type: "queueForge"; tileX: number; tileY: number; slot: EquipSlot }
-  // Village life phase 3: train one soldier at a unit building (a free villager + tier gear, ~1 day).
+  // Village life phase 3: train soldiers at a unit building (a free villager + tier gear, at once).
   | { type: "trainUnit"; tileX: number; tileY: number; count?: number | "max"; cancel?: boolean }
   // Village life phase 5: a dead hero's player picks the colonist `id` (snapshot heirs) to carry on as the hero.
   | { type: "chooseHeir"; id: string }

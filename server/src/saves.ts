@@ -43,7 +43,7 @@ import {
   type Clan, buildingHp, buildingLevel, houseFurniture, clans, colonists, makeClan, tileClan, constructionSites, farmPlots, forageRegrow, treeChops, forgeAuto, gates, gravestones,
   hearths, heroProfiles, heroRecruits, minesPlacedOnOre, mobs, parkedMobs, mobsWithoutRoute, ownerSiteIds, players, raidGroups,
   regiments, repairPaid, repairQueue, reservedResourceTiles, respawnQueue, state, summonedUntil, tileOwner, towerCooldowns, walledSites, wardStoneLastTended, wardStonesActiveLastTick, wildlife,
-  type ClanProgress, newClanProgress,
+  type ClanProgress, startingGear, newClanProgress,
 } from "./state.js";
 import { progressForSave, resetProgressCache, restoreProgress } from "./progression.js";
 import { resetWinterState } from "./winter.js";
@@ -220,6 +220,8 @@ function resetWorldAfter() {
   resetProgressCache();
   resetWinterState();
   resetEquipment();
+  state.equipment.armour = startingGear();
+  state.equipment.weapon = startingGear();
   if (state.creative) topUpCreative();
   heroProfiles.clear();
   resetHeroLifeSessions();

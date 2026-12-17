@@ -564,7 +564,7 @@ await check("training: batch (x N / max) trains at once, refused past room, canc
   await hook("peopleState", { spawn: 3 });
   await hook("setEquipment", { armour: [0, 0, 0], weapon: [0, 0, 0] });
   let ps = await hook("peopleState", { trainAt: M });
-  const capOk = ps.trainInfo?.cap === 4 && ps.trainInfo?.max === 3;
+  const capOk = ps.trainInfo?.cap === 6 && ps.trainInfo?.max === 3;
   const ev0 = c.events.length;
   send({ type: "trainUnit", tileX: M.x, tileY: M.y, count: 4 });
   await sleep(150);
@@ -584,7 +584,7 @@ await check("training: batch (x N / max) trains at once, refused past room, canc
   await place(M.x, M.y, T.Empty);
   await hook("peopleState", { creative: true });
   return [capOk && refused && trained && cancelled && militia === 3,
-    `cap 4 / max 3 ${capOk}, x4 refused ${refused}, max trained 3 at once ${trained}, cancel changes nothing ${cancelled}, militia ${militia}`];
+    `cap 6 / max 3 ${capOk}, x4 refused ${refused}, max trained 3 at once ${trained}, cancel changes nothing ${cancelled}, militia ${militia}`];
 });
 
 // 8d3. camp hearths: protected while guards stand ("Defeat the guards first"); once they are dead the hearth can be

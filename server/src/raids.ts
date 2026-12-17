@@ -1,3 +1,4 @@
+import { foundingDay } from "./state.js";
 import { newId } from "./repeatable.js";
 import { isWithdrawingMob } from "./regimentState.js";
 import { isRearMob, mobRole } from "./mobRoles.js";
@@ -15,7 +16,7 @@ import type {
 import {
   DESERTER_ACTIVATION_TICKS, DESERTER_WAVE_CHANCE, DIFFICULTY_TUNING, HUNGER_MARK_RAIDERS_PER_MARK,
   MOB_KIND_CONFIG, MOB_MARK_DEFAULTS, MOB_REPATH_TICKS, MOB_SPEED, RAID_ARRIVAL_WINDOW_FRACTION,
-  RAID_BASE_SIZE, RAID_POP_FACTOR_MAX_BY_TIER, RAID_POP_FACTOR_MIN, RAID_POP_REFERENCE, RAID_EDGE_BAND_TILES, RAID_ENGAGE_RANGE_TILES, RAID_FACTIONS, RAID_FOLLOWER_CATCHUP,
+  EARLY_RAID_BUILDING_DAMAGE, EARLY_RAID_NIGHTS, RAID_CATCH_UP_DAYS, RAID_BASE_SIZE, RAID_POP_FACTOR_MAX_BY_TIER, RAID_POP_FACTOR_MIN, RAID_POP_REFERENCE, RAID_EDGE_BAND_TILES, RAID_ENGAGE_RANGE_TILES, RAID_FACTIONS, RAID_FOLLOWER_CATCHUP,
   RAID_FORMATION_SHAPE, RAID_FORMATION_SPACING_BODIES, RAID_GROUP_SIZE_MAX, RAID_GROUP_SIZE_MIN,
   RAID_HEADING_SMOOTHING, RAID_HORDE_SHARE_MAX, RAID_HORDE_SHARE_MIN, RAID_LOITER_CHANCE_PER_TICK,
   RAID_LOITER_RADIUS_TILES, RAID_MARCH_REPATH_TICKS, RAID_REACH_BUDGET, RAID_REACH_RADIUS, RAID_REAR_RANK_TILES,
@@ -65,9 +66,17 @@ export function raidPopulationFactor(): number {
   return Math.min(RAID_POP_FACTOR_MAX_BY_TIER[tier - 1], Math.max(RAID_POP_FACTOR_MIN, f));
 }
 
-// Difficulty scaling: x the active clan's threat size multiplier (1 at a fresh start: early raids are unchanged).
+// Difficulty scaling: x the active clan's threat size multiplier (1 at a fresh start).
+// How old the raids on the active clan are (size, kinds, siege): its own age during its first EARLY_RAID_NIGHTS nights,
+// then catching up with the world's day over RAID_CATCH_UP_DAYS. A village as old as the world: the world's day.
+export function raidDay(dayIndex: number): number {
+  const founded = foundingDay(), age = Math.max(0, dayIndex - founded);
+  return Math.floor(age + founded * Math.min(1, Math.max(0, age - EARLY_RAID_NIGHTS + 1) / RAID_CATCH_UP_DAYS));
+}
+// The clan's first EARLY_RAID_NIGHTS nights grow at half pace, and later raids carry on from there without a jump.
 export function raidSizeForDay(dayIndex: number): number {
-  const base = (RAID_BASE_SIZE + RAID_SIZE_PER_DAY * dayIndex) * raidPopulationFactor() * raidThreatSizeMult(threatInfo().excess);
+  const early = Math.min(EARLY_RAID_NIGHTS, Math.max(0, dayIndex - foundingDay()));
+  const base = (RAID_BASE_SIZE + RAID_SIZE_PER_DAY * (raidDay(dayIndex) - early / 2)) * raidPopulationFactor() * raidThreatSizeMult(threatInfo().excess);
   return Math.max(1, Math.round(base * DIFFICULTY_TUNING[state.difficulty].spawnCount));
 }
 // Clans: spawnRaid runs once per clan; the raid box and goals are that (active) clan's Town Centers.
@@ -303,11 +312,12 @@ export function spawnRaid(dayIndex: number, forceBlood=false) {
   // Gap closure G4: nightfall of that day's seasonal daylight.
   const nightfallTick = dayIndex * GAME_DAY_TICKS + dayTicksFor(dayIndex);
   // Forts phase G: overgrown (tier 3+) founded camps near this clan swell its night raid.
-  const blood = forceBlood?1.5:bloodNightMultiplier(dayIndex, process.env.SWORN_BLOOD_NIGHT !== "0");
+  // No Blood Night among a clan's first nights.
+  const blood = forceBlood?1.5:isEarlyRaidDay(dayIndex)?1:bloodNightMultiplier(dayIndex, process.env.SWORN_BLOOD_NIGHT !== "0");
   const total = Math.round(blood * raidSizeForDay(dayIndex) * (1 + campRaidBonus()));
   // Difficulty scaling: higher kinds (and Hunger marks) arrive earlier as threat grows; siege stays on the real day.
   const threat = threatInfo();
-  const kindDay = dayIndex + threatUnlockShiftDays(threat.level);
+  const age = raidDay(dayIndex), kindDay = age + threatUnlockShiftDays(threat.level);
   const eligibleDeserters = Array.from(mobs.values()).filter(
     (m) =>
       m.isDeserter &&
@@ -329,7 +339,7 @@ export function spawnRaid(dayIndex: number, forceBlood=false) {
   }
 
   const siegeLeft: Partial<Record<SiegeKind, number>> = {};
-  for (const k of SIEGE_KINDS) siegeLeft[k] = isRaidKindUnlocked(k, dayIndex) ? raidSiegeCap(dayIndex, k) : 0;
+  for (const k of SIEGE_KINDS) siegeLeft[k] = isRaidKindUnlocked(k, age) ? raidSiegeCap(age, k) : 0;
   const raidId = newId();
   const event=blood>1 ? {id:raidId,day:dayIndexAt(state.cycleTick),theme:bloodTheme(dayIndex),losses:0,groups:[] as string[],banner:undefined as string|undefined}:undefined;
   const markChance = hungerMarkChance(kindDay);
@@ -378,7 +388,7 @@ export function spawnRaid(dayIndex: number, forceBlood=false) {
         mob.raidClan = state.clan.id;
         const captain = captains > 0 && !isSiegeKind(mob.kind);
         if (captain) {captains--;if(event?.theme==="warchief banner" && !event.banner)event.banner=mob.id;}
-        applyThreatToMob(mob, threat.excess, captain);
+        applyThreatToMob(mob, threat.excess, captain, isEarlyRaidDay(dayIndex));
         if (marksLeft > 0 && Math.random() < markChance) {
           applyHungerMark(mob, randInt(HungerMark.Gorrath, HungerMark.Vhorrun) as HungerMark);
           marksLeft--;
@@ -1070,6 +1080,32 @@ export function startRaiderLeave(m: Mob) {
   m.fleeX = edge.x;
   m.fleeY = edge.y;
   m.leaveUntilTick = state.cycleTick + RAID_LEAVE_MAX_TICKS;
+}
+
+// Whole days since the active clan was founded < EARLY_RAID_NIGHTS: its first, gentler raids.
+export function isEarlyRaidDay(dayIndex: number): boolean {
+  return dayIndex - foundingDay() < EARLY_RAID_NIGHTS;
+}
+// What a raider's blow does to a building: less during the first nights of the clan it raids.
+export function earlyRaidBuildingMult(m: Mob): number {
+  if (m.raidClan === undefined) return 1;
+  const clan = clans.find((c) => c.id === m.raidClan), founded = clan ? foundingDay(clan) : 0;
+  return EARLY_RAID_BUILDING_DAMAGE[Math.max(0, Math.floor(state.cycleTick / GAME_DAY_TICKS) - founded)] ?? 1;
+}
+// Dawn after one of the active clan's first nights: every raider still about goes home.
+export function earlyRaidersGoHome() {
+  if (!isEarlyRaidDay(Math.floor(state.cycleTick / GAME_DAY_TICKS) - 1)) return;
+  let n = 0;
+  for (const g of [...raidGroups.values()]) if (g.raidClan === state.clan.id) {
+    for (const m of raidGroupMembers(g)) { releaseRaidMob(m); startRaiderLeave(m); n++; }
+    raidGroups.delete(g.id);
+  }
+  for (const m of mobs.values()) {
+    if (m.raidClan !== state.clan.id || !isRaider(m) || m.tactic === "leave" || isWithdrawingMob(m)) continue;
+    startRaiderLeave(m);
+    n++;
+  }
+  if (n > 0) broadcastEvent("raid", "With the light the raiders turn for home. They will be back, and bolder each night");
 }
 
 let lastLeaveToastTick = -Infinity;

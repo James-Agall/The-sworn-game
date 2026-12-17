@@ -5,6 +5,9 @@
 // `progression` snapshot, which is computed from this table.
 import { TileType } from "./protocol.js";
 import { MINE_IRON_RESERVE } from "./mines.js";
+// Iron the Bloomery leaves in the stores while it smelts on its own (militia camps, the Tailor and upgrades need raw
+// iron, and a new village has only its starting iron until the Mine reaches level 2). A player's order may use it.
+export const BLOOMERY_IRON_RESERVE = 20;
 import { LEAD_GLAZE_GRADE_BONUS, MINT_COINS_PER_BATCH } from "./industry.js";
 
 export type ItemId =
@@ -399,9 +402,9 @@ export const PROGRESSION = {
     { id: "bronzeCoal", label: "Smelt bronze with coal", output: "bronze", amount: 2, items: { copperOre: 3, tinOre: 2, coal: 1 }, station: TileType.Bloomery, seconds: 40, cap: 30 },
     { id: "ironBloomCrushed", label: "Smelt an iron bloom from crushed ore", output: "ironBloom", amount: 1, items: { crushedIron: 2, charcoal: 1 }, station: TileType.Bloomery, seconds: 40, cap: 20 },
     { id: "ironBloomCrushedCoal", label: "Smelt an iron bloom from crushed ore with coal", output: "ironBloom", amount: 1, items: { crushedIron: 2, coal: 1 }, station: TileType.Bloomery, seconds: 40, cap: 20 },
-    { id: "ironBloom", label: "Smelt an iron bloom", output: "ironBloom", amount: 1, stock: { iron: 3 }, items: { charcoal: 2 }, station: TileType.Bloomery, seconds: 40, cap: 20 },
+    { id: "ironBloom", label: "Smelt an iron bloom", output: "ironBloom", amount: 1, stock: { iron: 3 }, stockReserve: { iron: BLOOMERY_IRON_RESERVE }, items: { charcoal: 2 }, station: TileType.Bloomery, seconds: 40, cap: 20 },
     // Deep mines: coal burns in the Bloomery when there is no charcoal.
-    { id: "ironBloomCoal", label: "Smelt an iron bloom with coal", output: "ironBloom", amount: 1, stock: { iron: 3 }, items: { coal: 2 }, station: TileType.Bloomery, seconds: 40, cap: 20 },
+    { id: "ironBloomCoal", label: "Smelt an iron bloom with coal", output: "ironBloom", amount: 1, stock: { iron: 3 }, stockReserve: { iron: BLOOMERY_IRON_RESERVE }, items: { coal: 2 }, station: TileType.Bloomery, seconds: 40, cap: 20 },
     { id: "lead", label: "Smelt lead", output: "lead", amount: 2, items: { leadOre: 2, charcoal: 1 }, station: TileType.Bloomery, seconds: 30, cap: 20 },
     { id: "leadCoal", label: "Smelt lead with coal", output: "lead", amount: 2, items: { leadOre: 2, coal: 1 }, station: TileType.Bloomery, seconds: 30, cap: 20 },
     // Gold: the Stamp Mill washes more dust out of the same ore (3 -> 1 here vs. there, but slower and fuel-hungry).

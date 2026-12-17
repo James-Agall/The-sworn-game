@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { state } from "./src/state.js";
 import { recruitAction, recruitForSave, restoreRecruit, recruitDawn, noteHired, type Ctx } from "./src/recruit/talk.js";
 import { dealFor } from "./src/recruit/promises.js";
+import { tavernCandidates } from "./src/recruit/candidates.js";
 
 let hiredNames: string[] = [];
 const ctx = (day: number, over: Partial<Ctx> = {}): Ctx => ({ owner: "p1", clan: 0, tavernKey: "inn", day, opinion: 0, hire: (c) => { hiredNames.push(c.name); return null; }, ...over });
@@ -86,22 +87,22 @@ console.log("ALL PASS");
   const noted = (c: { id: string }) => { noteHired(c.id, "col-9"); return null; };
   const cx = (day: number) => ctx(day, { hire: noted as Ctx["hire"] });
   const cid = recruitAction(cx(1), "list")!.choices[0].arg.split("|")[1];
+  const who = tavernCandidates(4242, "inn", 1).find((x) => x.id === cid)!;
   let joinedWithWage = false;
   for (let day = 1; day < 12 && !joinedWithWage; day++) {
-    for (const g of ["glory", "faith", "kin", "home", "safety", "shared_enemy", "honest_story"]) recruitAction(cx(day), `arg|${cid}|${g}`);
-    const wageOffer = recruitAction(cx(day), `meet|${cid}`)!.choices.find((c) => c.arg.startsWith("offer|") && !c.arg.endsWith("|0"));
+    for (const g of [...(who.want === "pay" ? [] : [who.want]), "honest_story"]) recruitAction(cx(day), `arg|${cid}|${g}`);
+    const wageOffer = recruitAction(cx(day), `meet|${cid}`)!.choices.filter((c) => c.arg.startsWith("offer|") && !c.arg.endsWith("|0")).pop();
     if (!wageOffer) break;
     const pend = recruitAction(cx(day), wageOffer.arg)!.choices.find((c) => c.arg.startsWith("confirm|")); if (!pend) break;
     recruitAction(cx(day), pend.arg);
     joinedWithWage = recruitForSave().hired.some((h) => h[0] === cid && h[1] === "col-9");
   }
-  if (joinedWithWage) {
-    state.stock.gold = 0;
-    const quits: string[] = [];
-    for (let d = 20; d <= 60; d += 7) quits.push(...recruitDawn(0, d));
-    assert.deepEqual(quits, ["col-9"], "unpaid recruit leaves, found by their colonist id");
-    console.log("PASS wage desertion finds the colonist");
-  } else console.log("INFO no wage hire reached in this scripted run (covered by promises test)");
+  assert.ok(joinedWithWage, "what they want, the truth and weekly pay win them over");
+  state.stock.gold = 0;
+  const quits: string[] = [];
+  for (let d = 20; d <= 60; d += 7) quits.push(...recruitDawn(0, d));
+  assert.deepEqual(quits, ["col-9"], "unpaid recruit leaves, found by their colonist id");
+  console.log("PASS wage desertion finds the colonist");
 }
 console.log("ALL PASS 2");
 
@@ -147,16 +148,19 @@ console.log("ALL PASS 4");
 // Poaching from another settlement: its residents are the candidates; each hire costs goodwill; capped per week.
 {
   restoreRecruit({ seed: 4242 }); state.stock.gold = 5000;
+  const { settlementCandidates } = await import("./src/recruit/candidates.js");
   const log: { rel: number[]; said: string[] } = { rel: [], said: [] };
   let hires = 0;
   const sx = (day: number): Ctx => ({ ...ctx(day, { hire: () => { hires++; return null; } }), site: { id: "town-a", name: "Ashford", relation: 80, adjustRelation: (d) => log.rel.push(d), announce: (t) => log.said.push(t) } });
   const winOver = (day: number) => {
     const first = recruitAction(sx(day), "list")!; if (!first.choices.length) return false;
     const cid = first.choices[0].arg.split("|")[1]; const before = hires;
+    // Says what they want to hear and the truth, then pays (weekly, if they insist on it); two wrong reasons would end it.
+    const who = settlementCandidates(4242, "town-a", day).find((x) => x.id === cid)!;
     for (let d = day; d < day + 6 && hires === before; d++) {
-      for (const g of ["glory", "faith", "kin", "home", "safety", "shared_enemy", "honest_story"]) { recruitAction(sx(d), `arg|${cid}|${g}`); if (hires > before) break; }
+      for (const g of [...(who.want === "pay" ? [] : [who.want]), "honest_story"]) { recruitAction(sx(d), `arg|${cid}|${g}`); if (hires > before) break; }
       if (hires > before) break;
-      const o = recruitAction(sx(d), `meet|${cid}`)!.choices.find((c) => c.arg.startsWith("offer|") && c.arg.endsWith("|0"));
+      const o = recruitAction(sx(d), `meet|${cid}`)!.choices.filter((c) => c.arg.startsWith("offer|") && (who.wage ? !c.arg.endsWith("|0") : true)).pop();
       if (o) { const cf = recruitAction(sx(d), o.arg)!.choices.find((c) => c.arg.startsWith("confirm|")); if (cf) recruitAction(sx(d), cf.arg); }
     }
     return hires > before;
@@ -170,3 +174,43 @@ console.log("ALL PASS 4");
   console.log("PASS poaching from settlements");
 }
 console.log("ALL PASS 5");
+
+// Everyone can be won over with the buttons on the page: what they want, the truth, then the best offer shown.
+{
+  const { mercenaryCandidates } = await import("./src/recruit/candidates.js");
+  for (const [name, pool, least] of [["travellers", tavernCandidates, 0.85], ["sellswords", mercenaryCandidates, 0.7]] as const) {
+    let n = 0, won = 0;
+    for (let seed = 1; seed <= 150; seed++) for (const who of pool(seed, "inn", 1)) {
+      restoreRecruit({ seed }); state.stock.gold = 9999; hiredNames = []; n++;
+      for (const g of new Set([who.want, "honest_story"])) if (g !== "pay" && !hiredNames.length) recruitAction(ctx(1), `arg|${who.id}|${g}`);
+      const o = hiredNames.length ? undefined : recruitAction(ctx(1), `meet|${who.id}`)!.choices.filter((c) => c.arg.startsWith("offer|") && (!who.wage || !c.arg.endsWith("|0"))).pop();
+      const cf = o && recruitAction(ctx(1), o.arg)!.choices.find((c) => c.arg.startsWith("confirm|"));
+      if (cf) recruitAction(ctx(1), cf.arg);
+      if (hiredNames.length) won++;
+    }
+    console.log(`INFO ${name}: ${won} of ${n} won over`);
+    assert.ok(won / n >= least, `${name} can be hired from the buttons (${won} of ${n})`);
+  }
+  console.log("PASS the buttons are enough");
+}
+
+// Gold held for a traveller who moves on comes back at dawn; until then it can be taken back.
+{
+  restoreRecruit({ seed: 4242 }); hiredNames = []; state.stock.gold = 1000;
+  const cid = recruitAction(ctx(1), "list")!.choices[0].arg.split("|")[1];
+  const promise = () => {
+    const o = recruitAction(ctx(1), `meet|${cid}`)!.choices.find((c) => c.arg.startsWith("offer|"))!;
+    return recruitAction(ctx(1), recruitAction(ctx(1), o.arg)!.choices.find((c) => c.arg.startsWith("confirm|"))!.arg)!;
+  };
+  let page = promise();
+  assert.ok(state.stock.gold < 1000 && !hiredNames.length, "held");
+  const take = page.choices.find((c) => c.arg.startsWith("withdraw|"))!; assert.ok(take, "a held promise can be taken back");
+  recruitAction(ctx(1), take.arg); assert.equal(state.stock.gold, 1000);
+  promise(); assert.ok(state.stock.gold < 1000);
+  recruitDawn(0, 3); assert.ok(state.stock.gold < 1000, "still at the tables: still held");
+  recruitDawn(1, 4); assert.ok(state.stock.gold < 1000, "another clan's dawn does not touch it");
+  const told: string[] = []; recruitDawn(0, 4, (t) => told.push(t));
+  assert.equal(state.stock.gold, 1000, "moved on: returned"); assert.equal(told.length, 1);
+  recruitDawn(0, 5); assert.equal(state.stock.gold, 1000, "once");
+  console.log("PASS held gold comes back");
+}

@@ -18,8 +18,8 @@ import { state } from "./state.js";
 // 10: deep mines (coal / copper / tin veins, scattered last: worldgen.ts scatterDeposits). 11: industry extras
 // (limestone / gold / lead veins after those). 23: mining rework (2026-11-26): no deposit veins; iron ore guaranteed
 // near the start (worldgen.ts ensureStartOre); and roads that cross marsh ponds become bridges, not dirt causeways
-// (regionWorld.ts, ROAD-WATER-2026-11-26.md).
-export const WORLDGEN_VERSION = 24;
+// (regionWorld.ts, ROAD-WATER-2026-11-26.md). 25: one small prisoner camp near the start (worldgen.ts placeStarterCamp).
+export const WORLDGEN_VERSION = 25;
 const gzipAsync = promisify(gzip);
 const gunzipAsync = promisify(gunzip);
 // A chunk with more changed tiles than this is stored whole (1024 bytes) instead of as (u16 pos, u8 tile).

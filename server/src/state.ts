@@ -10,7 +10,7 @@ import type {
   BattleRegiment, HearthState, HeroProfile, HeroRecruit, Mob, OrderGroup, Player, PlayerMoraleState, RaidGroup, RegimentState,
   RespawnRequest, SiegeWorkshopState, SiteState, SpellStatus, TileCoord, TownCenter, TradingPostState, Wildlife,
 } from "./types.js";
-import {
+import { STARTING_MILITIA_GEAR,
   EXPLORED_FLUSH_TICKS, LUMBERJACK_TREE_INTERVAL_TICKS, RAID_MAX_SPAWN_DIST_TILES, SUBLINEAR_FULL_SCALE,
   TREE_RESPAWN_INTERVAL_TICKS, clampWorldSize,
 } from "./constants.js";
@@ -387,6 +387,10 @@ export interface ClanProgress {
   winter?: { day: number; cold: string[]; carry: number };
   // Calendar year the autumn "Prepare for winter" goal was last completed (server/src/goals.ts; optional).
   winterPrepYear?: number;
+  // The day a wanderer (Solo) founded their camp: the gentle first nights count from it (state.ts foundingDay), and
+  // whether the nearest tavern has been called out (tavernTip.ts). Both optional.
+  settledDay?: number;
+  tavernTold?: boolean;
   // Agriculture extras (server/src/agri.ts; optional: older saves have none): dawns the sourdough starter has gone
   // untended, food units spoiled at the last dawn, sick people (colonist id -> dawns left) and the spoilage remainders
   // carried per item.
@@ -425,6 +429,8 @@ export interface ClanStateFields {
   eventClan: Clan | null;
 }
 
+// Wooden spears and leather armour (tier 1) for the first militia.
+export const startingGear = () => [STARTING_MILITIA_GEAR, ...new Array<number>(EQUIP_TIERS - 1).fill(0)];
 // A fresh clan; the stock starts empty (callers fill it, e.g. initialStock()).
 export function makeClan(id: number, name: string, color: number, foundedDay = 0): Clan {
   return {
@@ -433,7 +439,7 @@ export function makeClan(id: number, name: string, color: number, foundedDay = 0
       wood: 0, iron: 0, rock: 0, grain: 0, meat: 0, fruit: 0, wool: 0, cotton: 0, clothes: 0, tools: 0,
       luxuryItems: 0, gold: 0, alcohol: 0,
     } as Record<ResourceKey, number>,
-    equipment: { armour: new Array(EQUIP_TIERS).fill(0), weapon: new Array(EQUIP_TIERS).fill(0) },
+    equipment: { armour: startingGear(), weapon: startingGear() },
     marketBuilt: false,
     goldShopBuilt: false,
     colonyHappiness: 100,
@@ -869,3 +875,6 @@ export const forgeQueues = new Map<string, ForgeQueueState>();
 // Forge autocraft (setForgeAuto): Blacksmith tile key ("x,y") -> stock target, for every Blacksmith with
 // autocraft on (its clan is the tile's). Saved (`forgeAuto`); dropped when the tile stops being a Blacksmith.
 export const forgeAuto = new Map<string, number>();
+
+// The day a clan's village began (a wanderer's camp: the day it was founded).
+export const foundingDay = (clan: Clan = state.clan) => clan.progress.settledDay ?? clan.foundedDay;

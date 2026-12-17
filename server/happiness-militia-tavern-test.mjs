@@ -310,7 +310,7 @@ await restart(a, "(A0)");
     let r = await placeExpectAt(a, M.x, M.y, T.MilitiaPost);
     await sleep(150);
     let g = atPost(a, M);
-    result(r.hit[0]?.tile === T.MilitiaPost && g.length === 2 && g.every((k) => k.kind === "militia" && k.maxHp === 30 && k.hp === 30),
+    result(r.hit[0]?.tile === T.MilitiaPost && g.length === 4 && g.every((k) => k.kind === "militia" && k.maxHp === 30 && k.hp === 30),
       `(c) Militia Camp placed -> ${g.length} units [${g.map((k) => `${k.kind}:${k.hp}/${k.maxHp}`).join(", ")}]`);
     result(a.snap.wood === w0 - 5 && a.snap.iron === i0 - 5, `(c) Militia Camp cost: wood ${w0}->${a.snap.wood}, iron ${i0}->${a.snap.iron} (-5/-5)`);
     // Pop cap rework: soldiers count toward the settlement's population like everyone else.

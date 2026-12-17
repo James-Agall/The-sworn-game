@@ -22,7 +22,7 @@ import { colonists, hearths, mobs, players, raidGroups, sites, state } from "./s
 import { inBounds, tileIndex, tileOfPixel, tileToPixelCenter, dayTicksFor } from "./tiles.js";
 import { advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
 import {
-  createRaidMob, isRaidKindUnlocked, pickRaidFactionKind, pickWeightedRaidKind, raidAnchorWithinPathBudget,
+  createRaidMob, isEarlyRaidDay, isRaidKindUnlocked, pickRaidFactionKind, pickWeightedRaidKind, raidAnchorWithinPathBudget,
   raidDepartureTick, randomRaidAnchor, stepRaidMobToward,
 } from "./raids.js";
 import { catchUpCampGrowth, isInSiteGrounds, rebuildSiteGrounds, siteFitProblem, stampSiteTemplate, templateSize } from "./sites.js";
@@ -457,6 +457,7 @@ export function warbandsDawn() {
 // its walls on the Town Center's side (else at the colony's raid box edge), released through the raid groups.
 export function spawnCampRaids(dayIndex: number): RaidGroup[] {
   const out: RaidGroup[] = [];
+  if (isEarlyRaidDay(dayIndex)) return out; // not among a clan's first nights
   const nightfall = dayIndex * GAME_DAY_TICKS + dayTicksFor(dayIndex); // gap closure G4: seasonal daylight
   for (const s of sites.values()) {
     if (!s.founded || s.cleared || s.captured) continue;

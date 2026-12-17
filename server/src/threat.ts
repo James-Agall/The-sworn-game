@@ -144,10 +144,11 @@ export function threatSnapshot(clanId = state.clan.id): ThreatSnapshot {
 
 // A freshly spawned hostile (raid, warband, camp raid, prowler, ambush): tier-1 kinds are tougher, then the threat's
 // HP / damage multipliers, then (captain) the captain's. Full HP afterwards.
-export function applyThreatToMob(mob: Mob, excess: number, captain = false) {
+// `early`: one of a clan's first raids (EARLY_RAID_NIGHTS), without the early-kind bonus.
+export function applyThreatToMob(mob: Mob, excess: number, captain = false, early = false) {
   let hp = mobThreatHpMult(excess);
   let dmg = mobThreatDamageMult(excess);
-  if (isEarlyToughKind(mob.kind)) {
+  if (!early && isEarlyToughKind(mob.kind)) {
     hp *= EARLY_TOUGH_HP_MULT;
     dmg *= EARLY_TOUGH_DAMAGE_MULT;
   }
