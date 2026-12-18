@@ -107,7 +107,8 @@ async function inner() {
   const markup = [];
   for (const tier of ["neutral", "friendly", "allied", "vassal"]) {
     for (const g of TRADE_GOODS) {
-      const hb = DI.unitPrice(g, "buy", tier, 0), hs = DI.unitPrice(g, "sell", tier, 0);
+      // A town with plenty, where its gold-shop ceiling does not bite and the plain spread shows.
+      const hb = DI.unitPrice(g, "buy", tier, 200), hs = DI.unitPrice(g, "sell", tier, 200);
       const best = SH.SHOP_PERSONAL_MAX + SH.SHOP_HAGGLE_SHARE;
       const wbMin = SH.shopUnitFromHall(hb, hs, "buy", best), wsMax = SH.shopUnitFromHall(hb, hs, "sell", best);
       const wb0 = SH.shopUnitFromHall(hb, hs, "buy", 0), ws0 = SH.shopUnitFromHall(hb, hs, "sell", 0);
@@ -152,7 +153,7 @@ async function inner() {
   const sellUnit = SHS.shopUnitPrice(s, 0, "tools", "sell", SH.personalShare(t1.opinion, 1));
   v = storeAct("sell", "tools", 5);
   const got = state.stock.gold - gold1;
-  result(!life.pack.tools && s.stock.tools >= 5 && got >= Math.floor(sellUnit * 5) - 1 && got > DI.unitPrice("tools", "sell", "neutral", 0) * 5, `V sold 5 tools from the pack for ${got} gold (hall would pay ${Math.floor(DI.unitPrice("tools", "sell", "neutral", 0) * 5)}): ${v?.result}`);
+  result(!life.pack.tools && s.stock.tools >= 5 && got >= Math.floor(sellUnit * 5) - 1 && got >= Math.floor(DI.unitPrice("tools", "sell", "neutral", 0) * 5), `V sold 5 tools from the pack for ${got} gold (hall would pay ${Math.floor(DI.unitPrice("tools", "sell", "neutral", 0) * 5)}): ${v?.result}`);
   s.stock.grain = 100;
   life.pack = {};
   for (let i = 0; i < 6; i++) v = storeAct("buy", "grain", 5);

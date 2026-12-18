@@ -195,15 +195,20 @@ export function peopleDawnForClan(force: { birth?: boolean; immigrant?: boolean;
   prisonersDawnForClan();
 }
 
+// The Town Center of the active clan's least crowded settlement with a free bed (null: no room).
+export function roomForNewcomer(stats = settlementStats()) {
+  const lots = freeHomeLots(state.clan.id);
+  const capacity = (s: typeof stats[number]) => Math.min(s.tierCap, s.cap + (lots.get(s.tc.x + "," + s.tc.y) ?? 0));
+  return stats.filter((s) => s.used < capacity(s)).sort((x, y) => x.used / capacity(x) - y.used / capacity(y))[0]?.tc ?? null;
+}
+
 // One immigrant for the active clan in its least crowded settlement with a free bed (null: no room). `why` is told
 // after the arrival ("drawn by the harvest feast"). Festivals (festivals.ts) call it too.
 export function welcomeImmigrant(stats = settlementStats(), why = ""): Colonist | null {
-  const lots=freeHomeLots(state.clan.id);
-  const capacity=(s:typeof stats[number])=>Math.min(s.tierCap,s.cap+(lots.get(s.tc.x+","+s.tc.y)??0));
-  const room = stats.filter(s=>s.used<capacity(s)).sort((x,y)=>x.used/capacity(x)-y.used/capacity(y))[0];
-  if (!room) return null;
-  const v = spawnVillager(room.tc, newPerson("immigrant"));
-  const text = `${v.person!.name} arrives from afar${why ? `, ${why},` : ""} and settles in ${settlementLabel(room.tc)}`;
+  const tc = roomForNewcomer(stats);
+  if (!tc) return null;
+  const v = spawnVillager(tc, newPerson("immigrant"));
+  const text = `${v.person!.name} arrives from afar${why ? `, ${why},` : ""} and settles in ${settlementLabel(tc)}`;
   broadcastEvent("build", text);
   crierAnnounce(state.clan.id, "arrival", text, { subject: v.person!.name, key: `arrival:${v.id}` });
   return v;

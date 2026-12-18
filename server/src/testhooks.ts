@@ -1,3 +1,5 @@
+import { townWagesDawn } from "./townRecruit.js";
+import { followerIndoors } from "./followers.js";
 import { newId } from "./repeatable.js";
 import { calendarDayNow, calendarNow, calendarSnapshot, rainingNow, winterNow, snowSlowNow, forageRegrowTicksBetween } from "./today.js";
 import { regimentKey } from "./regimentState.js";
@@ -412,6 +414,8 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     // Lumberjack regrowth test: read / set the world tree cap (state.MAX_TREES).
     if (typeof msg.value === "number") state.MAX_TREES = msg.value;
     reply({ value: state.MAX_TREES });
+  } else if (msg.op === "getTile" && typeof msg.tx === "number" && typeof msg.ty === "number") {
+    reply({ tile: inBounds(msg.tx, msg.ty) ? state.tiles[tileIndex(msg.tx, msg.ty)] : -1 });
   } else if (msg.op === "setTileRaw" && typeof msg.tx === "number" && typeof msg.ty === "number" && typeof msg.tile === "number") {
     // World editing for tests (forage plants next to a hut, clearing obstacles). No placement rules.
     if (inBounds(msg.tx, msg.ty)) {
@@ -600,6 +604,18 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     reply(st ? { found: true, relation: relationOf(clan, st.id), tier: tierOf(clan, st), stock: { ...st.stock }, ...vassalDebugState(st, clan), cycleTick: state.cycleTick } : { found: false });
   } else if (msg.op === "wagonState") {
     reply({ posts: wagonDebugState(), cycleTick: state.cycleTick });
+  } else if (msg.op === "sightSite" && typeof msg.siteId === "string") {
+    const st = sites.get(msg.siteId);
+    if (st) st.sighted = true;
+    reply({ found: !!st });
+  } else if (msg.op === "townAway" && typeof msg.id === "string") {
+    // Town recruiting: the soldier steps into a building with the hero (off the world's unit list) and back.
+    followerIndoors(msg.id, msg.away === true);
+    reply({});
+  } else if (msg.op === "townWages") {
+    // Town recruiting: one dawn's wages for clan 0.
+    withClan(clanById(0), () => townWagesDawn(0));
+    reply({});
   } else if (msg.op === "siteSet" && typeof msg.siteId === "string") {
     // Forts phase B: overwrite numeric SiteState fields (lastSimTick to fake a long sleep, kiteHits, ...).
     const st = sites.get(msg.siteId);

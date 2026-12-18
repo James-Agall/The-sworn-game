@@ -50,7 +50,7 @@ export function isCommandable(c: Colonist): boolean {
   // Forts phase F: a vassal's levy marching home takes no more orders.
   if (c.levyHome) return false;
   if (isWardPriest(c)) return false;
-  return c.kind !== "bishop" || state.tiles[tileIndex(c.postX, c.postY)] === TileType.ChurchPost;
+  return c.kind !== "bishop" || !!c.hiredHealer || state.tiles[tileIndex(c.postX, c.postY)] === TileType.ChurchPost;
 }
 
 export function handleCommandMove(unitIds: string[], x: number, y: number, squad?: unknown) {

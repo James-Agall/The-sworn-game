@@ -88,6 +88,8 @@ import {
 import { stepSimulation } from "./sim.js";
 import { scanRooms } from "./structures.js";
 import { rememberPlace, sessionFrom, takePlace } from "./rejoin.js";
+import { noteTrade } from "./townLedger.js";
+import { handleTownDismiss, handleTownHire, handleTownPromote, townsSnapshot } from "./townRecruit.js";
 import { HOST_ONLY_MESSAGES, LISTEN_HOST, accessNote, isHostRequest } from "./access.js";
 
 import { winterSnapshot } from "./winter.js";
@@ -295,6 +297,7 @@ function clearCreativeTargets(player: Player, ids: unknown) {
 }
 
 // Clans: tile actions (upgrade, repair, gate lock, siege / forge queue, recruit, learn) only on own buildings.
+const townsAsked = new WeakMap<object, number>();
 const TILE_ACTIONS = new Set(["mineAssault", "trainUnit", "callVillagers", "callFestival", "upgradeBuilding", "repairBuilding", "setGateLock", "queueSiege", "queueForge", "setForgeAuto", "recruitHero", "learnSpell", "wagonCommand"]);
 
 function handleMessage(player: Player, message: ClientMessage) {
@@ -457,9 +460,12 @@ function handleMessage(player: Player, message: ClientMessage) {
   } else if (message.type === "tradeWithSite") {
     if (!Number.isInteger(message.tileX) || !Number.isInteger(message.tileY) || !inBounds(message.tileX, message.tileY)) return;
     // Festivals: market day at the clan's own hall trades with the visiting traders.
+    const good = message.good;
+    const goodsBefore = state.stock[good] ?? 0, goldBefore = state.stock.gold ?? 0;
     const r = handleMarketTrade(player, message.tileX, message.tileY, message.good, message.qty, message.side)
       ?? handleTradeWithSite(player, siteByNum(ownerAt(tileIndex(message.tileX, message.tileY))), message.good, message.qty, message.side);
     if (!r.ok) sendTo(player, { type: "event", category: "build", text: r.text });
+    else noteTrade(player.clan ?? 0, good, (state.stock[good] ?? 0) - goodsBefore, goldBefore - (state.stock.gold ?? 0));
   } else if (message.type === "callToArms" || message.type === "setTax") {
     // Forts phase F: refusals toast the sender only.
     if (!Number.isInteger(message.tileX) || !Number.isInteger(message.tileY) || !inBounds(message.tileX, message.tileY)) return;
@@ -515,6 +521,20 @@ function handleMessage(player: Player, message: ClientMessage) {
     handleUnequipItem(player, message.slot, message.heroId);
   } else if (message.type === "takeFromArmoury") {
     handleTakeFromArmoury(player, message.slot, message.tier, message.heroId, message.weaponKind, message.armourPart);
+  } else if (message.type === "towns") {
+    // The window asks once a second; a snapshot walks every town and trading post, so anything faster is ignored.
+    if (Date.now() - (townsAsked.get(player) ?? 0) < 150) return;
+    townsAsked.set(player, Date.now());
+    sendTo(player, { type: "towns", ...townsSnapshot(player) });
+  } else if (message.type === "townHire") {
+    handleTownHire(player, message.num, message.slot);
+    sendTo(player, { type: "towns", ...townsSnapshot(player) });
+  } else if (message.type === "townDismiss") {
+    handleTownDismiss(player, message.id);
+    sendTo(player, { type: "towns", ...townsSnapshot(player) });
+  } else if (message.type === "townPromote") {
+    handleTownPromote(player, message.id, message.to);
+    sendTo(player, { type: "towns", ...townsSnapshot(player) });
   } else if (message.type === "recruitHero") {
     if (!Number.isInteger(message.tx) || !Number.isInteger(message.ty)) return;
     handleRecruitHero(player, message.tx, message.ty, message.class);

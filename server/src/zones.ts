@@ -223,6 +223,9 @@ export function handleZoneEdit(player: Player, m: Record<string, unknown>) {
     if (!Number.isInteger(x) || !Number.isInteger(y) || !inBounds(x, y) || !inEditRange(player, x, y)) continue;
     list.push(tileIndex(x, y));
   }
+  if ((m.op === "paint" || m.op === "erase") && flat.length >= 2 && list.length < Math.min(flat.length >> 1, ZONE_EDIT_MAX_TILES)) {
+    sendEvent(player, "build", `${list.length ? "Part of the zone is" : "Too far: zones are"} beyond ${ZONE_EDIT_RANGE_TILES} tiles of your hero or a Town Center`);
+  }
   const changedZoneIds=new Set(list.map(i=>zoneOfTile.get(i)));
   switch (m.op) {
     case "paint": {

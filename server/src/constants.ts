@@ -1664,8 +1664,6 @@ export const TRADE_BASE_PRICE: Record<"wood" | "rock" | "iron" | "grain" | "meat
 };
 export const TRADE_BUY_MARKUP = 1.4;
 export const TRADE_SELL_FACTOR = 0.6;
-export const TRADE_SELL_FLOOR = 0.3;
-export const TRADE_DAY_STEP = 0.01;
 export const TRADE_TIER_DISCOUNT = { neutral: 1, friendly: 0.85, allied: 0.7, vassal: 0.65 } as const;
 // Per good per direction per clan per settlement per game day; one order 1..TRADE_MAX_QTY units.
 export const TRADE_DAILY_CAP_PER_GOOD = 40;
@@ -1742,6 +1740,8 @@ export const WAGON_INTERNAL_VALUE = 0.5;
 export const WAGON_UNLOAD_TICKS = 20 * TICK_RATE;
 // Goods kept back at home (never loaded below this many units of a good).
 export const WAGON_EXPORT_RESERVE = 20;
+// Caravans leave this many days of meals in the stores.
+export const WAGON_FOOD_DAYS = 5;
 // Relation: a completed delivery adds WAGON_DELIVERY_RELATION + the trade value gain (one gainRelation "trade"
 // call, so the daily trade cap applies); goods that never arrive cost WAGON_LOSS_RELATION.
 export const WAGON_DELIVERY_RELATION = 2;

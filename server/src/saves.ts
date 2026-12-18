@@ -5,6 +5,7 @@ import { isAbbeyClergy } from "./unitKinds.js";
 import { sendTo, broadcastToSockets } from "./net.js";
 import { draftForSave, restoreDraft } from "./draft.js";
 import { recruitForSave, restoreRecruit } from "./recruit/talk.js";
+import { townLedgerForSave, restoreTownMarket, restoreTownRecruit } from "./townLedger.js";
 import {cleanTalkMemory,cleanPersona} from '@colony/shared/llmTalk';
 import { restoreStoreConfigs, storeConfigsForSave } from "./shops.js";
 import { lodgersForSave, restoreVisitors } from "./visitors.js";
@@ -197,6 +198,8 @@ function resetWorldAfter() {
   resetRunners();
   restoreDraft();
   restoreRecruit(undefined);
+  restoreTownRecruit(undefined);
+  restoreTownMarket(undefined);
   restoreCourt(undefined);
   restoreFestivals(undefined);
   restoreRooms(undefined);
@@ -419,6 +422,7 @@ function snapshotWorldInner(diffLayer: boolean) {
     // saves start with an empty court).
     draft: draftForSave() as ReturnType<typeof draftForSave> | undefined,
     recruit: recruitForSave() as unknown,
+    ...townLedgerForSave(),
     court: courtForSave() as ReturnType<typeof courtForSave> | undefined,
     // Festivals (FESTIVALS-2026-11-30.md): the running festival (props, contestants, market), the season's call,
     // moods, past outcomes (optional: older saves have none).
@@ -740,6 +744,8 @@ function applyWorldInner(s: WorldState) {
   resetRunners();
   restoreDraft(s.draft);
   restoreRecruit((s as { recruit?: unknown }).recruit);
+  restoreTownRecruit((s as { townRecruit?: unknown }).townRecruit);
+  restoreTownMarket((s as { townMarket?: unknown }).townMarket);
   restoreCourt(s.court);
   restoreFestivals(s.festivals);
   // Modular building phase 2: room dirt by room id (optional: older saves have clean rooms).

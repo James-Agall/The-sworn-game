@@ -2,6 +2,7 @@ import { biomeSpeedMultiplier, roadSpeedMultiplier } from "./groundSpeed.js";
 import { updateSoldierDrill } from "./soldierLevels.js";
 import { planHomeDawn } from "./zones.js";
 import { draftDawn } from "./draft.js";
+import { townWagesDawn } from "./townRecruit.js";
 import { recruitDawn } from "./recruit/talk.js";
 import { adviseRaidEdge } from "./raidStrategy.js";
 import {stepPartyLife} from './partyLife.js';
@@ -25,7 +26,7 @@ import { clans, colonists, gravestones, lap, lapReset, mobs, players, state, til
 import { mobFrozenByStreaming, updateChunkStates, warmMobStride } from "./chunks.js";
 import { updateAbstractWorld } from "./abstract.js";
 import { clamp, isNightNow, siteNumber, dayIndexAt, dayTicksFor } from "./tiles.js";
-import { separateBodies, collidesAt } from "./pathfinding.js";
+import { separateBodies, collidesAt, unstuckSpot } from "./pathfinding.js";
 import { tryGrowTree, tryGrowTreesNearLumberjackPosts, updateFarmPlots } from "./economy.js";
 import { checkBossSightings } from "./worldgen.js";
 import { updateForageRegrow, updateWildlife, updateWildlifeRespawn } from "./wildlife.js";
@@ -109,6 +110,7 @@ export function stepSimulation() {
       void adviseRaidEdge(Math.floor(state.cycleTick / GAME_DAY_TICKS)).catch(() => {});
       const laidUp = new Set(knockedOutFollowers().map((c) => c.id));
       for (const id of recruitDawn(state.clan.id, Math.floor(state.cycleTick / GAME_DAY_TICKS), (text) => broadcastEvent("build", text), (id) => laidUp.has(id))) removeFollower(id);
+      townWagesDawn(state.clan.id);
       applyDailyFoodConsumption();
       applyMoraleCheck();
     });
@@ -223,6 +225,8 @@ export function stepSimulation() {
       stepInteriorMovement(player);
       continue;
     }
+    const free = unstuckSpot(player.x, player.y);
+    if (free) { player.x = free.x; player.y = free.y; }
     const { dx, dy, mult:combatSpeed } = combatMotion(player);
     const length = Math.hypot(dx, dy) || 1;
     const normDx = dx / length;

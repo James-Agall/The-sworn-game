@@ -10,6 +10,7 @@ import type { FoodSnapshot } from "./food.js";
 import type { AgriSnapshot } from "./agri.js";
 import type { DialogueSnapshot, HeroActionKind, HeroLifeSnapshot, HeroTool, PackGood, PersonalBuild } from "./herolife.js";
 import type { CropId, StockCategory, ZoneKind, ZonesSnapshot } from "./zones.js";
+import type { ClientTownMessage, TownsSnapshot } from "./towns.js";
 import type { BuildingPostsInfo, WorkPostOption, WorkTabSnapshot, WorkType } from "./work.js";
 import type { InteriorView } from "./interiors.js";
 import type { LoadStageId } from "./streaming.js";
@@ -658,6 +659,8 @@ export interface ArmyOrderGroupSnapshot {
 }
 
 export interface ColonistSnapshot {
+  // A healer hired at a tavern: takes orders though no church is theirs.
+  hiredHealer?: boolean;
   partyCastId?:string;
   // Soldier levels (server soldierLevels.ts): soldiers only: level 1-10 and the percent of the way to the next
   // level (omitted at the top level).
@@ -1566,7 +1569,7 @@ export type ClientMessage =
   | { type: "deliverQuest"; questId: number }
   // Forts phase E: the Trading Post at (tileX, tileY): send its wagon now (dest "auto" or a destination id from
   // BuildingInfo.tradingPost), recall it home, or set auto-send (value).
-  | { type: "wagonCommand"; tileX: number; tileY: number; cmd: "sendNow" | "recall" | "auto"; dest?: string; value?: boolean }
+  | { type: "wagonCommand"; tileX: number; tileY: number; cmd: "sendNow" | "recall" | "auto" | "route"; dest?: string; value?: boolean | TradeGood | "" }
   // Forts phase F: call the vassal settlement owning tile (tileX, tileY) to arms: its levy follows followId (a
   // colonist id of the sender's clan or "p:<playerId>"), else marches to (x, y) world px, else follows the
   // sender's avatar; dismiss sends the levy on the field home.
@@ -1602,6 +1605,7 @@ export type ClientMessage =
   | { type: "takeFromArmoury"; slot: EquipSlot; tier: number; heroId?: string; weaponKind?: typeof HERO_WEAPON_KINDS[number]; armourPart?: "head" | "chest" | "offhand" }
   // Hero phase 3: recruit a hero of `class` at the Keep at (tx, ty) (Keep panel buttons).
   | { type: "recruitHero"; tx: number; ty: number; class: HeroClass }
+  | ClientTownMessage
   // Hero phase 4: spells. slot 0-3; heroId (optional) = that hero's book instead of the player's.
   | { type: "setSpellSlot"; slot: number; spellId: SpellId | null; heroId?: string }
   // Reads a Spell Tome from the player's pack (taught to the player, or to heroId) and consumes it.
@@ -1882,6 +1886,7 @@ export type ServerMessage =
   // Tile indices newly explored since the last one (batched a few times a second, never empty).
   | { type: "explored"; tiles: number[] }
   | { type: "buildingInfo"; tileX: number; tileY: number; info: BuildingInfo | null }
+  | ({ type: "towns" } & TownsSnapshot)
   // Reply to listSaves (also served as JSON by GET /saves on the same port, for the main menu).
   | { type: "saveList"; saves: SaveInfo[] }
   // Reply to saveGame / loadGame, to the requesting client only (`action` says which).

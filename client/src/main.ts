@@ -138,6 +138,9 @@ import { createHudPanels } from "./game/hudPanels";
 import { createTimeControls } from "./game/timeControls";
 import { createBuildingPanel } from "./game/buildingPanel";
 import { isTradeTile, openCraftWindow, setCraftHeroInside } from "./craftWindow";
+import { buildProblem, inOrderRange } from "./strategy/buildCheck";
+import { setupManageBar } from "./strategy/manage";
+import { setupTownsWindow } from "./strategy/towns";
 import { createStrategyView } from "./game/strategyView";
 import { createSelection } from "./game/selection";
 import { createToolbar } from "./game/toolbar";
@@ -828,6 +831,7 @@ async function main() {
   worldLayer.addChild(decorSpriteLayer);
   // Modular building phase 3: growing-zone crops and loose goods (ground), then the zone overlay, under buildings.
   // Worker shops phase B: the store panel.
+  let townsRef: ReturnType<typeof setupTownsWindow> | undefined;
   const storeUi = setupStorePanel({ send: (m) => sendMessage(m) });
   const zonesUi = setupZones({ tileSize: () => tileSize, worldTilesX: () => worldTilesX, send: (m) => sendMessage(m) });
   worldLayer.addChild(zonesUi.ground);
@@ -2456,6 +2460,8 @@ async function main() {
     } else if (message.type === "dialogue" || message.type === "interactNone") {
       heroLifeRef.ui?.onMessage(message);
       if (message.type === "dialogue" && message.close) storeUi.closeWorker();
+    } else if (message.type === "towns") {
+      townsRef?.onMessage(message);
     } else if (message.type === "store") {
       storeUi.onStore(message);
     } else if (message.type === "buildingInfo") {
@@ -2980,6 +2986,33 @@ async function main() {
     return hit ? below : tile;
   }
 
+  // Building from strategy view: the hero and the clan's own Town Centers, which orders reach out from.
+  function orderAnchors(): { x: number; y: number }[] {
+    const me = latestPlayersForSpells.find((p) => p.id === myId);
+    const own = latestTownCenters.filter((tc) => !isForeignClanIndex(tc.y * worldTilesX + tc.x));
+    return me ? [{ x: Math.floor(me.x / tileSize), y: Math.floor(me.y / tileSize) }, ...own] : own;
+  }
+  const buildTip = document.createElement("div");
+  buildTip.id = "build-tip";
+  buildTip.hidden = true;
+  document.body.append(buildTip);
+  const openBuild = (category?: string) => {
+    if (buildPanel.classList.contains("collapsed")) buildPanelToggle.click();
+    if (category) Array.from(document.querySelectorAll<HTMLButtonElement>("#build-category-tabs .category-tab")).find((b) => b.textContent === category)?.click();
+  };
+  const townsWindow = setupTownsWindow({
+    send: (msg) => sendMessage(msg),
+    show: (tx, ty) => strategyCam.jumpTo((tx + 0.5) * tileSize, (ty + 0.5) * tileSize),
+  });
+  townsRef = townsWindow;
+  setupManageBar([
+    { label: "Towns", title: "Recruit, trade, caravans and your hired soldiers", open: () => townsWindow.toggle() },
+    { label: "Build", title: "Buildings, walls and furniture (right-click places)", open: () => openBuild("Civic") },
+    { label: "Zones", title: "Fields, stockpiles, home and animal areas, patrols", open: () => openBuild("Zones") },
+    { label: "Work", title: "Who does which job", open: () => document.getElementById("work-btn")!.click() },
+    { label: "Craft", title: "Orders for every workshop (Shift+C)", open: () => document.getElementById("craft-btn")!.click() },
+  ]);
+
   app.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
   let leftPress: LeftPress | null = null;
@@ -3463,7 +3496,8 @@ async function main() {
       openBuildingInfo(tile.tileX, tile.tileY);
       return;
     }
-    if (!tile || showInfo || currentTool === TOOL_NONE) return;
+    // In strategy view only the Demolish tool takes things down: a stray left click must not.
+    if (!tile || showInfo || currentTool === TOOL_NONE || (strategyCam.inStrategy && currentTool !== TileType.Empty)) return;
     requestDemolish([{ x: tile.tileX, y: tile.tileY }]);
   });
 
@@ -3548,6 +3582,7 @@ async function main() {
       }
     }
     cursorHighlight.clear();
+    buildTip.hidden = true;
     const tile = pointerTile(x, y);
     blueprintsUi.hover(currentTool === BLUEPRINT_TOOL && tile && !buildPanel.classList.contains("collapsed") ? { x: tile.tileX, y: tile.tileY } : null);
     // Modular building phase 1: the dragged blueprint shape.
@@ -3556,8 +3591,10 @@ async function main() {
       structDrag.y1 = tile.tileY;
       const zt = isZoneTool(structDrag.tool) ? ZONE_TOOL_KIND[structDrag.tool] : undefined;
       const color = !zt ? 0x9fd0ff : (structDrag.tool as number) === ZONE_TOOL_ERASE || e.shiftKey ? 0xff6060 : ZONE_KIND_COLOR[zt.kind];
+      const anchors = orderAnchors();
       for (const p of structDragPlan(structDrag).list) {
-        cursorHighlight.rect(p.x * tileSize, p.y * tileSize, tileSize, tileSize).fill({ color, alpha: 0.25 }).stroke({ width: 1, color, alpha: 0.7 });
+        const c = inOrderRange(anchors, p.x, p.y) ? color : 0xff5040;
+        cursorHighlight.rect(p.x * tileSize, p.y * tileSize, tileSize, tileSize).fill({ color: c, alpha: 0.25 }).stroke({ width: 1, color: c, alpha: 0.7 });
       }
     }
     placementGhost.visible =
@@ -3600,7 +3637,25 @@ async function main() {
         for (let x = tile.tileX - R; x <= tile.tileX + R; x++)
           if (footTile(x, y) === TileType.BarnPost) barnSquare(x, y, 0.45);
     }
+    // Strategy view: green where the order will be taken, red with the reason where it will not.
+    if (strategyCam.inStrategy && !structDrag) {
+      const why = buildProblem({
+        tool: currentTool, tx: tile.tileX, ty: tile.tileY,
+        tileAt: (bx, by) => (bx < 0 || by < 0 || bx >= worldTilesX || by >= worldTilesY ? -1 : tiles[by * worldTilesX + bx]),
+        anchors: orderAnchors(), stock: latestStock, locked: progressionUi.locked()[currentTool], creative: creativeWorld,
+        rangeOnly: isZoneTool(currentTool) || isStructureTool(currentTool),
+      });
+      const color = why ? 0xff5040 : 0x6fdc6f;
+      cursorHighlight.rect(tile.tileX * tileSize, tile.tileY * tileSize, ghost.w * tileSize, ghost.h * tileSize).fill({ color, alpha: 0.25 });
+      if (why) {
+        buildTip.textContent = why;
+        buildTip.style.left = `${e.clientX + 16}px`;
+        buildTip.style.top = `${e.clientY + 14}px`;
+        buildTip.hidden = false;
+      }
+    }
   });
+  app.canvas.addEventListener("pointerleave", () => { buildTip.hidden = true; });
 }
 
 // The in-game guide (? / the Guide buttons): set up first, so it also opens from the main menu and its Esc wins.

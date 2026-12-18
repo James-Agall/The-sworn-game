@@ -6,6 +6,8 @@
 // with gold and goods. One route per trip (findPath + one detour round known hazards, scored by danger); the
 // escort follows it as one order group (orders.ts follow). Nights: it camps where it is. Loss: the cargo is
 // gone, the destination relation drops, a replacement is bought after a day at a dawn / dusk window.
+import { foodBeyond } from "./colonists.js";
+import type { CaravanSnapshot } from "@colony/shared/towns";
 import { gameDay } from "./today.js";
 import { canAfford, spend } from "./costs.js";
 import { ownPeopleSale } from "./shops.js";
@@ -14,7 +16,7 @@ import type { Colonist, ResourceKey, SiteState, TileCoord, TradingPostState } fr
 import {
   COLONIST_SPEED, GAME_DAY_TICKS, RESPAWN_FOOD_COST, SETTLEMENT_GOLD_CAP, SETTLEMENT_STOCK_CAP, TRADE_BASE_PRICE,
   TRADE_DAILY_CAP_PER_GOOD, TRADE_GOLD_PER_RELATION, WAGON_CLAN_CAP, WAGON_DANGER_COST, WAGON_DANGER_DEADLY, WAGON_DANGER_RISKY,
-  WAGON_DELIVERY_RELATION, WAGON_EXPORT_RESERVE, WAGON_HAZARD_BOSS, WAGON_HAZARD_CAMP, WAGON_HAZARD_RAID, WAGON_HAZARD_SITE,
+  WAGON_DELIVERY_RELATION, WAGON_EXPORT_RESERVE, WAGON_FOOD_DAYS, WAGON_HAZARD_BOSS, WAGON_HAZARD_CAMP, WAGON_HAZARD_RAID, WAGON_HAZARD_SITE,
   WAGON_INTERNAL_VALUE, WAGON_LEVELS, WAGON_LOSS_RELATION, WAGON_MAX_TRIP_TILES, WAGON_RAID_MEMORY_DAYS, WAGON_UNLOAD_TICKS,
   WAGON_ALERT_TICKS, dt,
 } from "./constants.js";
@@ -26,7 +28,7 @@ import { getBuildingLevel, inBounds, isNightNow, resourceKey, tileIndex, tileOfP
 import { advanceAlongPath, findPath, isWalkableTile } from "./pathfinding.js";
 import { freeVillagerFor, respawnWindowAt, settlementKeyNear, spawnColonistForPost, tilesOfType, transplantPerson, trySpendFood } from "./colonists.js";
 import { ensureFollowGroup, leaveOrderGroup, rallyUnit } from "./orders.js";
-import { batchGold, diploOf, gainRelation, standingTown, tierOf } from "./diplomacy.js";
+import { batchGold, diploOf, gainRelation, heldFor, standingTown, tierOf } from "./diplomacy.js";
 import { adjustRelation } from "./sites.js";
 import { clanById, clanIdAt, clanTownCenters, enterClan, resetClan, withClan } from "./clans.js";
 import { broadcastEvent } from "./net.js";
@@ -277,9 +279,12 @@ function cachedRoute(postKey: string, d: Dest, start: TileCoord, compute: boolea
 // ---- Cargo and prices ----
 
 // Up to the level's cargo value of the clan's 2 most-stocked trade goods, keeping WAGON_EXPORT_RESERVE of each.
-function planCargo(lv: number): { cargo: Partial<Record<TradeGood, number>>; value: number } {
+function planCargo(lv: number, only?: TradeGood): { cargo: Partial<Record<TradeGood, number>>; value: number } {
   const budget = tier(lv).cargo;
-  const goods = TRADE_GOODS.filter((g) => (state.stock[g] ?? 0) > WAGON_EXPORT_RESERVE)
+  // Only food beyond several days of meals is surplus.
+  let food = foodBeyond(WAGON_FOOD_DAYS);
+  const isFood = (g: TradeGood) => g === "grain" || g === "meat" || g === "fruit";
+  const goods = TRADE_GOODS.filter((g) => (only === undefined || g === only) && (state.stock[g] ?? 0) > WAGON_EXPORT_RESERVE && !(isFood(g) && food < 1))
     .sort((a, b) => (state.stock[b] ?? 0) * TRADE_BASE_PRICE[b] - (state.stock[a] ?? 0) * TRADE_BASE_PRICE[a])
     .slice(0, 2);
   const cargo: Partial<Record<TradeGood, number>> = {};
@@ -288,9 +293,11 @@ function planCargo(lv: number): { cargo: Partial<Record<TradeGood, number>>; val
     for (const g of goods) {
       const left = budget - value;
       const share = pass === 0 ? budget / goods.length : left;
-      const spare = Math.floor((state.stock[g] ?? 0) - WAGON_EXPORT_RESERVE) - (cargo[g] ?? 0);
+      let spare = Math.floor((state.stock[g] ?? 0) - WAGON_EXPORT_RESERVE) - (cargo[g] ?? 0);
+      if (isFood(g)) spare = Math.min(spare, Math.floor(food));
       const qty = Math.max(0, Math.min(Math.floor(Math.min(share, left) / TRADE_BASE_PRICE[g]), spare));
       if (qty <= 0) continue;
+      if (isFood(g)) food -= qty;
       cargo[g] = (cargo[g] ?? 0) + qty;
       value += qty * TRADE_BASE_PRICE[g];
     }
@@ -311,8 +318,8 @@ function quoteSale(s: SiteState, clanId: number, cargo: Partial<Record<ResourceK
     if (have <= 0) continue;
     const n0 = d.sold[g] ?? 0;
     let qty = Math.min(have, TRADE_DAILY_CAP_PER_GOOD - n0, SETTLEMENT_STOCK_CAP - Math.floor(s.stock[g] ?? 0));
-    let g1 = qty > 0 ? batchGold(g, "sell", t, n0, qty) : 0;
-    while (qty > 0 && g1 > purse) g1 = batchGold(g, "sell", t, n0, --qty);
+    let g1 = qty > 0 ? batchGold(g, "sell", t, heldFor(s, g), qty) : 0;
+    while (qty > 0 && g1 > purse) g1 = batchGold(g, "sell", t, heldFor(s, g), --qty);
     if (qty <= 0) continue;
     sold[g] = qty;
     gold += g1;
@@ -321,8 +328,8 @@ function quoteSale(s: SiteState, clanId: number, cargo: Partial<Record<ResourceK
   return { gold, sold };
 }
 
-function expectedProfit(d: Dest, lv: number): number {
-  const { cargo, value } = planCargo(lv);
+function expectedProfit(d: Dest, lv: number, only?: TradeGood): number {
+  const { cargo, value } = planCargo(lv, only);
   if (value <= 0) return 0;
   const f = tier(lv).profit;
   if (d.kind === "own") return Math.floor(value * WAGON_INTERNAL_VALUE * f);
@@ -345,8 +352,11 @@ export function sendWagon(postKey: string, destId: string, manual: boolean, igno
   if (!ignoreLimits && trips >= (manual ? TRIPS_PER_DAY_MANUAL : TRIPS_PER_DAY_AUTO)) return "No more trips today";
   const lv = levelOf(tx, ty);
   if (!manual && escortsAt(tx, ty).length < tier(lv).escort.length) return "Waiting for its full escort";
-  const { cargo, value } = planCargo(lv);
-  if (value <= 0) return `Nothing to sell (it keeps ${WAGON_EXPORT_RESERVE} of every good)`;
+  const { cargo, value } = planCargo(lv, post.good);
+  if (value <= 0) return `Nothing to sell (it keeps ${WAGON_EXPORT_RESERVE} of ${post.good ?? "every good"})`;
+  // The route chosen in the Towns window stands until the player changes it.
+  // While that place will not have them (or is gone) they go wherever pays best.
+  if (destId === "auto" && destinationsFor(tx, ty).some((d) => d.id === post.dest && d.ok)) destId = post.dest!;
   const start = tileOfPixel(w.x, w.y);
   const dests = destinationsFor(tx, ty).filter((d) => d.ok);
   let pick: { d: Dest; plan: RoutePlan } | null = null;
@@ -362,7 +372,7 @@ export function sendWagon(postKey: string, destId: string, manual: boolean, igno
     for (const d of dests) {
       const plan = cachedRoute(postKey, d, start, true);
       if (!plan || plan.route.length === 0) continue;
-      const profit = expectedProfit(d, lv);
+      const profit = expectedProfit(d, lv, post.good);
       const score = profit / (1 + plan.danger / 20) / (1 + plan.route.length / 200);
       if (profit > 0 && score > bestScore) {
         bestScore = score;
@@ -436,9 +446,9 @@ function completeTrade(w: Colonist, post: TradingPostState) {
       const n0 = d.bought[g] ?? 0;
       const max = Math.min(Math.floor(s.stock[g] ?? 0), TRADE_DAILY_CAP_PER_GOOD - n0);
       let n = 0;
-      while (n < max && batchGold(g, "buy", t, n0, n + 1) <= budget) n++;
+      while (n < max && batchGold(g, "buy", t, heldFor(s, g), n + 1) <= budget) n++;
       if (n > 0) {
-        cost = batchGold(g, "buy", t, n0, n);
+        cost = batchGold(g, "buy", t, heldFor(s, g), n);
         d.bought[g] = n0 + n;
         s.stock[g] = Math.floor(s.stock[g] ?? 0) - n;
         s.stock.gold = Math.min(SETTLEMENT_GOLD_CAP, Math.floor(s.stock.gold ?? 0) + cost);
@@ -846,12 +856,34 @@ export function handleWagonCommand(tx: number, ty: number, cmd: unknown, dest: u
     post.auto = value === true;
     return `Auto-send ${post.auto ? "on: the wagon leaves each morning" : "off"}`;
   }
+  if (cmd === "route") {
+    post.dest = typeof dest === "string" && destinationsFor(tx, ty).some((d) => d.id === dest) ? dest : undefined;
+    post.good = TRADE_GOODS.includes(value as TradeGood) ? (value as TradeGood) : undefined;
+    return `Caravan route: ${post.good ?? "best goods"} to ${destinationsFor(tx, ty).find((d) => d.id === post.dest)?.name ?? "wherever pays best"}`;
+  }
   if (cmd === "sendNow") return sendWagon(key, typeof dest === "string" && dest.length < 80 ? dest : "auto", true);
   if (cmd === "recall") {
     const w = wagonOfPost(post);
     return w && recallWagon(w) ? "Trader wagon turns for home" : "The wagon is not heading out";
   }
   return "Unknown command";
+}
+
+// Towns window: the current clan's caravans and where each could go.
+export function caravansFor(clanId: number): CaravanSnapshot[] {
+  scanTradingPosts();
+  const out: CaravanSnapshot[] = [];
+  for (const [key, post] of tradingPosts) {
+    if (post.clan !== clanId) continue;
+    const [tx, ty] = keyXY(key);
+    const w = wagonOfPost(post);
+    out.push({
+      x: tx, y: ty, auto: post.auto, ...(post.dest ? { dest: post.dest } : {}), ...(post.good ? { good: post.good } : {}),
+      status: !w ? "Wagon being replaced" : w.wagon.leg === "home" ? "At its post" : w.wagon.leg === "back" ? "Coming home" : `On the road to ${w.wagon.destName ?? "market"}`,
+      destinations: destinationsFor(tx, ty).map((d) => ({ id: d.id, name: d.name, ...(d.ok ? {} : { blocked: d.reason }) })),
+    });
+  }
+  return out;
 }
 
 export function wagonsForSave() {

@@ -1,3 +1,4 @@
+import { hired } from "./townLedger.js";
 import { clockMs } from "./repeatable.js";
 import { newId } from "./repeatable.js";
 import { orchardFruitsNow, winterNow } from "./today.js";
@@ -412,7 +413,8 @@ export function vacancyCountAt(tx: number, ty: number): number {
 // their cost, soldiers 0 (housed by their unit building).
 export function populationCostOf(c: Colonist): number {
   // Forts phase F: a vassal's levy counts nowhere (settlementStats skips it too; the snapshot's population counted it).
-  if (c.levyOf) return 0;
+  // Soldiers hired from towns are a war band on wages: they take no bed (they still eat).
+  if (c.levyOf || hired.has(c.id)) return 0;
   if (isSiegeKind(c.kind)) return SIEGE_POPULATION_COST;
   if (c.kind === "hero") return HERO_POPULATION_COST;
   // Hero phase 4: summoned skeletons count for nothing.
@@ -538,6 +540,8 @@ export function settlementStatsAll(): Map<number, SettlementStat[]> {
   for (const c of colonists.values()) {
     // Forts phase F: a vassal's levy counts nowhere (not population, not troops).
     if (c.levyOf) continue;
+    // Nor do hired soldiers take a garrison place.
+    if (hired.has(c.id)) continue;
     const soldier = isSoldierKind(c.kind) && !summonedUntil.has(c.id);
     const cost = populationCostOf(c);
     if (!cost && !soldier) continue;
@@ -991,6 +995,9 @@ export function foodSnapshot(): FoodSnapshot {
 
 // Whole days the active clan's stores last, counted now (null: nobody eats).
 export const foodDaysNow = () => foodDays(foodStockNow(), foodPerDay(foodEaters().length));
+
+// Food the stores hold beyond `days` days of meals (what a caravan may carry off).
+export const foodBeyond = (days: number) => Math.max(0, foodStockNow() - days * foodPerDay(foodEaters().length));
 
 export function applyDailyFoodConsumption() {
   const consumers = foodEaters();

@@ -600,6 +600,11 @@ function renderTalk(p: Player, t: Talk, nodeId: string, prefix = "") {
   t.recruitId=undefined;recruitEnd(p.profileKey);
   t.llmActs=nodeId==='start'&&!prefix;t.responseAct=undefined;
   const s = siteOf(t);
+  if (s && upInArms(s, p)) {
+    t.llmActs = false;
+    t.choices = [{ label: "Farewell.", action: "bye" }];
+    return sendTalk(p, t, "We are up in arms against you. Get away from here.", true);
+  }
   const tier = s ? tierOf(p.clan, s) : undefined;
   const node = DIALOGUE[t.role][nodeId] ?? DIALOGUE[t.role].start;
   const raw = (tier && node.text[tier]) ?? node.text.default ?? node.text.neutral ?? "";
@@ -732,7 +737,10 @@ function villageTalk(p: Player, t: Talk, arg: string) {
 }
 
 function talkSpeaker(t:Talk):Speaker|undefined{return t.partyId?(t.virtualSpeaker??t.entity): t.colonistId?colonists.get(t.colonistId):t.mobId?mobs.get(t.mobId):t.virtualSpeaker;}
+const upInArms = (s: SiteState, p: Player) => !!s.provoked && (s.hostileClans?.includes(p.clan ?? 0) ?? true);
 function canTypeTalk(p:Player,t:Talk){
+  const site=siteOf(t);
+  if(site&&upInArms(site,p))return false;
  const speaker=talkSpeaker(t);
  return (!!t.recruitId||llm.getMode()==='talk')&&!(t.specialId&&SPECIAL_BY_ID.get(t.specialId)?.child)&&!t.picks&&t.role!=='furniture'&&!!speaker&&speaker.hp>0&&!p.dead
   &&(!t.colonistId||(colonists.get(t.colonistId)?.person?.village?.opinion??0)>VILLAGE.AVOID_AT);
@@ -1020,7 +1028,13 @@ export function handleDialogueChoice(p: Player, idx: unknown) {
       if(t.inside?.key==='town-board'){const s=siteOf(t);if(s)return showQuests(p,t,s,'Town notices');return;}
       return renderTalk(p, t, "start");
     case "pick": {
-      const x = t.picks?.[Number(c.arg)];
+      let x = t.picks?.[Number(c.arg)];
+      // Out in the open they may have walked off since the list was drawn up.
+      if (x && !x.inside && !p.interior) {
+        const was = x;
+        x = talkTargets(p).find((y) => y.role === was.role && y.name === was.name && y.colonist === was.colonist && y.mob === was.mob && y.site === was.site && y.specialId === was.specialId && y.partyId === was.partyId);
+        if (!x) sendTo(p, { type: "event", category: "build", text: `${was.name} has moved off` });
+      }
       return x ? startTalk(p, x) : closeTalk(p);
     }
     case "trade":
@@ -1512,7 +1526,9 @@ export function handleInteract(p: Player, m: Record<string, unknown> = {}) {
     if(tileCenterDist(p,x,y)>TALK_RANGE_TILES)return toast(p,'Move closer to read the noticeboard');
     const s=[...sites.values()].find(s=>s.num===ownerAt(i)&&standingTown(s));if(!s)return;
     const t:Talk={role:'leader',name:s.name+' noticeboard',siteId:s.id,color:0x98744d,choices:[],inside:{world:true,x:(x+.5)*TILE_SIZE,y:(y+.5)*TILE_SIZE,key:'town-board',anchor:{x,y}}};
-    b.talk=t;return showQuests(p,t,s,'Town notices');
+    b.talk=t;
+    if(upInArms(s,p))return renderTalk(p,t,'start');
+    return showQuests(p,t,s,'Town notices');
    }
   }
   const near = talkTargets(p);
@@ -2081,6 +2097,8 @@ export function updateHeroLife() {
 
 function stepPlayer(p: Player, b: Busy, second: boolean) {
   const moving = p.input.dx !== 0 || p.input.dy !== 0;
+  // A real blow (not hunger nibbling) ends any talk, whoever or whatever it is with.
+  if (b.talk && b.lastHp - p.hp >= 2) closeTalk(p);
   if (p.hp < b.lastHp) b.hurtTick = state.cycleTick;
   b.lastHp = p.hp;
   if (moving) {

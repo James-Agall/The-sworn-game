@@ -13,6 +13,7 @@
 //   keep-in-stock reserve, the ones marked for sale, at a price setting (cheap / fair / dear). Visitors (visitors.ts) and
 //   other clans' heroes buy there; a sale turns goods into gold, nothing is stocked anywhere. Own-people trade (wagons to
 //   your own Town Centers) is the same rule (ownPeopleSale).
+import { unitGold } from "@colony/shared/towns";
 import { RELATION_TIER_NAMES, TILE_SIZE, TileType, type BuildingInfo, type StorePriceSetting, type StoreRow, type StoreView, type TradeGood } from "@colony/shared/protocol";
 import { PACK_CAP, PACK_LABEL, PACK_WEIGHT, type NpcRole, type PackGood } from "@colony/shared/herolife";
 import {
@@ -29,7 +30,7 @@ import { gameDay, winterNow } from "./today.js";
 import type { Player, ResourceKey, ShopTally, SiteState } from "./types.js";
 import { colonists, sites, state } from "./state.js";
 import { anchorOfTile, inBounds, isNightNow, tileIndex } from "./tiles.js";
-import { discountOf, diploOf, gainRelation, priceTierOf, standingTown, tierOf, unitPrice } from "./diplomacy.js";
+import { discountOf, diploOf, gainRelation, heldFor, priceTierOf, sellCeiling, standingTown, tierOf, unitPrice } from "./diplomacy.js";
 import { GAME_DAY_TICKS, SETTLEMENT_GOLD_CAP, SETTLEMENT_STOCK_CAP, TRADE_BASE_PRICE, TRADE_DAILY_CAP_PER_GOOD, TRADE_GOLD_PER_RELATION, TRADE_RANGE_TILES, WAGON_INTERNAL_VALUE } from "./constants.js";
 import { activeShopTalk, gainSkill, lifeOf, packWeight, skillLevel, type ChoiceRt } from "./herolife.js";
 
@@ -99,9 +100,11 @@ const personalOf = (p: Player, t: ShopTally) => personalShare(t.opinion, skillLe
 export function shopUnitPrice(s: SiteState, clan: number, g: TradeGood, side: "buy" | "sell", personal: number, extra = 0): number {
   const pt = priceTierOf(clan, s);
   const d = diploOf(s, clan);
-  const nb = (d.bought[g] ?? 0) + (side === "buy" ? extra : 0);
-  const ns = (d.sold[g] ?? 0) + (side === "sell" ? extra : 0);
-  return shopUnitFromHall(unitPrice(g, "buy", pt, nb), unitPrice(g, "sell", pt, ns), side, personal);
+  const held = heldFor(s, g);
+  // The worker's margin is worked from the open spread; what a worker pays keeps under the gold shop like the hall.
+  const openSell = unitGold(TRADE_BASE_PRICE[g], "sell", discountOf(pt), held + (side === "sell" ? extra : 0));
+  const price = shopUnitFromHall(unitPrice(g, "buy", pt, held - (side === "buy" ? extra : 0)), openSell, side, personal);
+  return side === "sell" ? Math.min(price, sellCeiling(g) ?? Infinity) : price;
 }
 
 function shopBatch(s: SiteState, clan: number, g: TradeGood, side: "buy" | "sell", personal: number, qty: number): number {
@@ -177,7 +180,7 @@ export function workerStoreView(p: Player, ref: ShopRef, result = ""): StoreView
     const left = Math.max(0, Math.min(carried(p, g), SHOP_DAILY_CAP_PER_GOOD - (t.sold[g] ?? 0), TRADE_DAILY_CAP_PER_GOOD - (d.sold[g] ?? 0), SETTLEMENT_STOCK_CAP - Math.floor(s.stock[g] ?? 0)));
     rows.push({ key: g, label: label(g), kind: "good", stock: Math.floor(s.stock[g] ?? 0), sell: round2(shopUnitPrice(s, clan, g, "sell", personal)), buyLeft: 0, sellLeft: problem ? 0 : left, carried: carried(p, g) });
   }
-  lines.push(`Town hall for comparison: ${[...def.sells.map((g) => `${label(g).toLowerCase()} ${unitPrice(g, "buy", pt, d.bought[g] ?? 0).toFixed(2)}`), ...def.buys.map((g) => `pays ${unitPrice(g, "sell", pt, d.sold[g] ?? 0).toFixed(2)} for ${label(g).toLowerCase()}`)].join(", ")}.`);
+  lines.push(`Town hall for comparison: ${[...def.sells.map((g) => `${label(g).toLowerCase()} ${unitPrice(g, "buy", pt, heldFor(s, g)).toFixed(2)}`), ...def.buys.map((g) => `pays ${unitPrice(g, "sell", pt, heldFor(s, g)).toFixed(2)} for ${label(g).toLowerCase()}`)].join(", ")}.`);
   const { ware, specials } = offersOf(trade, s, ref);
   const disc = discountOf(pt);
   for (const [offer, special] of [[ware, false], ...specials.map((x) => [x, true] as const)] as [ShopOffer, boolean][]) {

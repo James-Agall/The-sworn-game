@@ -565,6 +565,24 @@ export function hurtFollowerProxy(p: Player, amount: number): boolean {
   if (a.c.hp <= 0) inside.delete(a.c.id);
   return true;
 }
+// Test hook: take a follower indoors (or bring them back out).
+export function followerIndoors(id: string, away: boolean) {
+  const c = colonists.get(id);
+  if (away && c) {
+    inside.set(id, { c, key: "test", variant: 0, storey: 0, x: 0, y: 0, path: [], repath: 0, act: "idle" } as unknown as Inside);
+    colonists.delete(id);
+  } else if (!away && inside.has(id)) {
+    colonists.set(id, inside.get(id)!.c);
+    inside.delete(id);
+  }
+}
+// Anyone in service wherever they are: on the map, in a room with the hero, or knocked out.
+export function followerAnywhere(id: string): { c: Colonist; downed: boolean } | undefined {
+  const c = colonists.get(id) ?? inside.get(id)?.c;
+  if (c) return { c, downed: false };
+  const hurt = downed.get(id);
+  return hurt ? { c: hurt, downed: true } : undefined;
+}
 // Someone leaving your service goes from wherever they are: the map, a room, or the knocked-out list.
 export function removeFollower(id: string) {
   const a = inside.get(id);

@@ -101,7 +101,8 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
   const input=document.createElement('input');input.type='text';input.maxLength=120;input.setAttribute('aria-label','Talk');input.placeholder='What would you like to say?';input.style.cssText='flex:1;min-width:0;padding:8px';
   const speak=el('button',{type:'submit',class:'cmd-btn'},'Talk');form.append(input,speak);
   form.addEventListener('submit',e=>{e.preventDefault();if(!current?.canType||current.thinking||!input.value.trim())return;focusAfterReply=true;deps.send({type:'dialogueText',text:input.value.slice(0,120)});input.value='';});
-  for(const event of ['keydown','keyup'] as const)input.addEventListener(event,e=>{if(e.key!=='Escape')e.stopPropagation();});
+  // Releases are let through, so a movement key held as the box took focus is not left stuck down.
+  input.addEventListener('keydown',e=>{if(e.key!=='Escape')e.stopPropagation();});
   const deal=el('div',{id:'hl-recruit',hidden:''});
   body.append(who, deal, text, thinking, choicesEl,form);
   dlg.append(portrait, body);
@@ -379,6 +380,7 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
   }
 
   function renderDialogue(d: DialogueSnapshot) {
+    const opening = dlg.hidden;
     current = d;
     dlg.hidden = false;
     portrait.textContent = d.npc.name.replace(/^(Elder|Brother) /, "").charAt(0);
@@ -400,9 +402,10 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
       text.scrollTop=text.scrollHeight;
     }else text.textContent = d.text;
     form.hidden=!d.canType;form.style.display=d.canType?"flex":"none";
-    input.disabled=!!d.thinking;speak.disabled=!!d.thinking;
+    input.readOnly=!!d.thinking;speak.disabled=!!d.thinking;
     thinking.textContent=d.thinking?`${d.npc.name} is ${d.streaming?'speaking':'thinking'}...`:"";
-    if(focusAfterReply&&d.canType&&!d.thinking)input.focus({preventScroll:true});
+    // Ready to type as soon as it opens, so letters never drive the hero; number keys still pick while the box is empty.
+    if(d.canType&&(opening||(focusAfterReply&&!d.thinking)))input.focus({preventScroll:true});
     choicesEl.textContent = "";
     d.choices.forEach((c, i) => {
       const b = el("button", { class: "cmd-btn" }, `${i + 1}. ${c.label}`);
@@ -434,7 +437,9 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     "keydown",
     (e) => {
       if (current && !e.ctrlKey && !e.altKey && !e.metaKey) {
-        const typing=e.target instanceof HTMLElement&&!!e.target.closest("input, textarea, select");
+        // The interact key still held as the box opens must not type into it.
+        if(e.target===input&&e.repeat&&input.value===''&&e.code==='KeyE'){e.preventDefault();return;}
+        const typing=e.target instanceof HTMLElement&&!!e.target.closest("input, textarea, select")&&!(e.target===input&&input.value==='');
         const n = typing?NaN:Number(e.key);
         if (Number.isInteger(n) && n >= 1 && n <= current.choices.length && !e.shiftKey) {
           e.preventDefault();

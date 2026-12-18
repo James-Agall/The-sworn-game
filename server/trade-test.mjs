@@ -132,7 +132,14 @@ txt = await trade("grain", 5, "buy");
 result(txt.includes("Walk up") && (await stock()).grain === 0, `H out of range refuses: "${txt}"`);
 await tp(kx + 2, ky + 2);
 
-// ---- P: prices by tier ----
+// ---- P: prices by tier and by what the town holds ----
+// Middle price base x (1.8 when it has none, falling to 0.5 at 120 or more), 0.35 either side (x the tier discount).
+const BASE = { grain: 2, wood: 1, meat: 3 };
+// Hearthmoor counts what it grows (grain, meat) as 150 more than it holds.
+const MADE = { grain: 150, meat: 150 };
+const unit = (g, side, disc, stock) => BASE[g] * (2.4 - 2 * Math.min(1, Math.max(0, stock + (MADE[g] ?? 0)) / 200)) * (side === "buy" ? 1 + 0.35 * disc : 1 - 0.35 * disc);
+const batch = (g, side, disc, stock, n) => { let s = 0; for (let i = 0; i < n; i++) s += unit(g, side, disc, side === "buy" ? stock - i : stock + i); return side === "buy" ? Math.ceil(s) : Math.floor(s); };
+await hook("diploSet", { siteId: id, stock: { grain: 60 } });
 const price = {};
 for (const [v, t] of [[0, "neutral"], [30, "friendly"], [70, "allied"]]) {
   await rel(v);
@@ -143,7 +150,13 @@ for (const [v, t] of [[0, "neutral"], [30, "friendly"], [70, "allied"]]) {
 }
 result(["neutral", "friendly", "allied"].every((t) => price[t].buy > price[t].sell), `P buy > sell: ${JSON.stringify(Object.fromEntries(Object.entries(price).map(([t, g]) => [t, [g.buy, g.sell]])))}`);
 result(price.neutral.buy > price.friendly.buy && price.friendly.buy > price.allied.buy && price.neutral.sell < price.friendly.sell && price.friendly.sell < price.allied.sell, "P better tier: cheaper to buy, better to sell");
-result(Math.abs(price.neutral.buy - 2.8) < 0.01 && Math.abs(price.friendly.buy - 2.38) < 0.01 && Math.abs(price.allied.buy - 1.96) < 0.01, `P grain buy 2.8 / 2.38 / 1.96 (x1.0 / 0.85 / 0.7)`);
+result([["neutral", 1], ["friendly", 0.85], ["allied", 0.7]].every(([t, d]) => Math.abs(price[t].buy - unit("grain", "buy", d, 60)) < 0.02), `P grain buy at 60 held: ${price.neutral.buy} / ${price.friendly.buy} / ${price.allied.buy}`);
+await rel(0);
+await hook("diploSet", { siteId: id, stock: { wood: 0 } });
+const scarce = (await info(kx, ky))?.trade?.goods.find((x) => x.good === "wood");
+await hook("diploSet", { siteId: id, stock: { wood: 200 } });
+const glut = (await info(kx, ky))?.trade?.goods.find((x) => x.good === "wood");
+result(scarce.buy > 3 * glut.buy && scarce.sell > glut.buy, `P scarce ${scarce.buy}/${scarce.sell}, glut ${glut.buy}/${glut.sell}: carrying from one to the other pays`);
 
 // ---- B: a buy, stock limit, daily cap ----
 await rel(0);
@@ -151,7 +164,8 @@ await hook("diploSet", { siteId: id, stock: { grain: 80, wood: 200 } });
 txt = await trade("grain", 10, "buy");
 s0 = await stock();
 let d = await hook("diploSet", { siteId: id });
-result(s0.grain === 10 && s0.gold === 1000 - 30 && d.stock.grain === 70 && d.stock.gold === 50 + 30, `B bought 10 grain for 30 gold: "${txt}" (colony ${s0.grain} grain ${s0.gold} gold, theirs ${d.stock.grain} / ${d.stock.gold} gold)`);
+const cost = batch("grain", "buy", 1, 80, 10);
+result(s0.grain === 10 && s0.gold === 1000 - cost && d.stock.grain === 70 && d.stock.gold === 50 + cost, `B bought 10 grain for ${cost} gold: "${txt}" (colony ${s0.grain} grain ${s0.gold} gold, theirs ${d.stock.grain} / ${d.stock.gold} gold)`);
 await hook("diploSet", { siteId: id, stock: { grain: 5 } });
 txt = await trade("grain", 20, "buy");
 result((await stock()).grain === 15, `B stock-limited: only 5 left -> ${txt}`);
@@ -161,19 +175,21 @@ txt = await trade("wood", 50, "buy");
 txt += " / " + (await trade("wood", 5, "buy"));
 result((await stock()).wood === 40 && txt.includes("no more wood today"), `B daily cap 40 per good: ${txt}`);
 // Selling is limited by their purse.
-await hook("diploSet", { siteId: id, stock: { gold: 3 } });
+await hook("diploSet", { siteId: id, stock: { gold: 3, meat: 120 } });
 await hook("setStock", { stock: { meat: 50 } });
 txt = await trade("meat", 20, "sell");
 s0 = await stock();
 d = await hook("diploSet", { siteId: id });
-result(s0.meat === 48 && d.stock.gold === 0, `B sell limited by their purse (3 gold): "${txt}" -> colony meat ${s0.meat}`);
+let can = 0;
+while (batch("meat", "sell", 1, 120, can + 1) <= 3) can++;
+result(can > 0 && can < 20 && s0.meat === 50 - can && d.stock.gold === 3 - batch("meat", "sell", 1, 120, can), `B sell limited by their purse (3 gold): "${txt}" -> colony meat ${s0.meat}`);
 
 // ---- G: relation gain cap (fresh day) ----
 await hook("setCycleTick", { tick: (await hook("raidState")).dayTicks + (await hook("raidState")).nightTicks + TICK * 10 });
 await rel(0);
 await hook("diploSet", { siteId: id, stock: { gold: 600, grain: 0, meat: 0, fruit: 0, wool: 0 } });
 await hook("setStock", { stock: { gold: 5000, grain: 200, meat: 200, fruit: 200, wool: 200 } });
-txt = await trade("grain", 30, "sell");
+txt = await trade("grain", 10, "sell");
 const g1 = (await hook("diploSet", { siteId: id })).relation;
 for (const g of ["meat", "fruit", "wool", "grain"]) await trade(g, 40, "sell");
 for (const g of ["meat", "fruit"]) await trade(g, 40, "buy");

@@ -40,6 +40,7 @@ export function colonistRows(big: boolean): ColonistSnapshot[] {
       r.soldierLevel = s.soldierLevel;
       if (s.soldierXpPct !== undefined) r.soldierXpPct = s.soldierXpPct;
     }
+    if (c.hiredHealer) r.hiredHealer = true;
     if (c.kind === "hero") { r.heroName = c.heroName; r.heroClass = c.heroClass; r.heroLevel = heroProfileFor(heroKey(c.id)).level; }
     if (summonedUntil.size && summonedUntil.has(c.id)) r.summoned = true;
     if (c.holdFire) r.holdFire = true;

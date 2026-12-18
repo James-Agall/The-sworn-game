@@ -3,6 +3,7 @@
 // production at dawn, and direct trade (prices by tier, stock / purse / daily caps). Relation storage stays the
 // phase C hook (sites.ts relationOf / adjustRelation over Clan.relations); per-day counters live in
 // SiteState.diplo (saved with the site).
+import { TRADE_SPECIALTY_STOCK, loadGold, unitGold } from "@colony/shared/towns";
 import { gameDay } from "./today.js";
 import { TILE_SIZE, TRADE_GOODS, RELATION_TIER_NAMES, type BuildingInfo, type RelationTier, type SiteRelationSnapshot, type TradeGood } from "@colony/shared/protocol";
 import type { HearthState, Mob, Player, SiteDeeds, SiteDiplo, SiteState } from "./types.js";
@@ -11,8 +12,8 @@ import {
   RELATION_CAMP_NEAR_TILES, RELATION_DEFEND_DAILY_CAP, RELATION_DEFEND_RANGE_TILES, RELATION_DIMINISH_FLOOR,
   RELATION_DRIFT_PER_DAY, RELATION_FRIENDLY_MIN, RELATION_IDLE_DAYS, RELATION_MAX, RELATION_NEUTRAL, RELATION_NEUTRAL_MIN, RELATION_QUEST_DAILY_CAP,
   RELATION_TRADE_DAILY_CAP, RELATION_VASSAL_KEEP, RELATION_WARY_MIN, SETTLEMENT_CONSUME_FRACTION, SETTLEMENT_GOLD_CAP,
-  SETTLEMENT_PRODUCTION, SETTLEMENT_STOCK_CAP, TRADE_BASE_PRICE, TRADE_BUY_MARKUP, TRADE_DAILY_CAP_PER_GOOD, TRADE_DAY_STEP,
-  TRADE_GOLD_PER_RELATION, TRADE_MAX_QTY, TRADE_RANGE_TILES, TRADE_SELL_FACTOR, TRADE_SELL_FLOOR, TRADE_TIER_DISCOUNT,
+  GOLD_SHOP_PRICES, SETTLEMENT_PRODUCTION, SETTLEMENT_STOCK_CAP, TRADE_BASE_PRICE, TRADE_DAILY_CAP_PER_GOOD, 
+  TRADE_GOLD_PER_RELATION, TRADE_MAX_QTY, TRADE_RANGE_TILES, TRADE_TIER_DISCOUNT,
 } from "./constants.js";
 import { clans, colonists, sites, state } from "./state.js";
 import { adjustRelation, attackerClan, relationOf } from "./sites.js";
@@ -168,18 +169,22 @@ export function discountOf(tier: RelationTier): number {
   return tier === "vassal" || tier === "allied" || tier === "friendly" ? TRADE_TIER_DISCOUNT[tier] : TRADE_TIER_DISCOUNT.neutral;
 }
 
-// Gold per unit for the n-th unit traded today (n = units of that good already bought / sold today).
-export function unitPrice(good: TradeGood, side: "buy" | "sell", tier: RelationTier, n: number): number {
-  const base = TRADE_BASE_PRICE[good];
-  const disc = discountOf(tier);
-  if (side === "buy") return base * TRADE_BUY_MARKUP * disc * (1 + TRADE_DAY_STEP * n);
-  return Math.max(base * TRADE_SELL_FLOOR, base * TRADE_SELL_FACTOR * (2 - disc) * (1 - TRADE_DAY_STEP * n));
+// What a town counts itself as holding for its prices: its stores, plus plenty of what it makes itself.
+export const heldFor = (s: SiteState, good: TradeGood) =>
+  Math.floor(s.stock[good] ?? 0) + (SETTLEMENT_PRODUCTION[s.template]?.[good] ? TRADE_SPECIALTY_STOCK : 0);
+
+// Just under the gold shop's price for the goods it sells, so gold cannot be turned into more gold.
+export const sellCeiling = (good: TradeGood) => {
+  const shop = GOLD_SHOP_PRICES[good];
+  return shop ? (0.95 * shop.cost) / shop.amount : undefined;
+};
+
+export function unitPrice(good: TradeGood, side: "buy" | "sell", tier: RelationTier, held: number): number {
+  return unitGold(TRADE_BASE_PRICE[good], side, discountOf(tier), held, sellCeiling(good));
 }
 
-export function batchGold(good: TradeGood, side: "buy" | "sell", tier: RelationTier, n0: number, qty: number): number {
-  let sum = 0;
-  for (let i = 0; i < qty; i++) sum += unitPrice(good, side, tier, n0 + i);
-  return side === "buy" ? Math.ceil(sum) : Math.floor(sum);
+export function batchGold(good: TradeGood, side: "buy" | "sell", tier: RelationTier, held: number, qty: number): number {
+  return loadGold(TRADE_BASE_PRICE[good], side, discountOf(tier), held, qty, sellCeiling(good));
 }
 
 // The player (or one of the clan's living colonists) within TRADE_RANGE_TILES of the walls.
@@ -217,8 +222,8 @@ export function tradeInfoFor(s: SiteState, player?: Player): BuildingInfo["trade
       const stock = Math.floor(s.stock[good] ?? 0);
       return {
         good, stock, cap: SETTLEMENT_STOCK_CAP,
-        buy: round2(unitPrice(good, "buy", pt, d.bought[good] ?? 0)),
-        sell: round2(unitPrice(good, "sell", pt, d.sold[good] ?? 0)),
+        buy: round2(unitPrice(good, "buy", pt, heldFor(s, good))),
+        sell: round2(unitPrice(good, "sell", pt, heldFor(s, good))),
         buyLeft: Math.max(0, Math.min(stock, TRADE_DAILY_CAP_PER_GOOD - (d.bought[good] ?? 0))),
         sellLeft: Math.max(0, Math.min(SETTLEMENT_STOCK_CAP - stock, TRADE_DAILY_CAP_PER_GOOD - (d.sold[good] ?? 0))),
       };
@@ -244,7 +249,7 @@ export function handleTradeWithSite(player: Player | undefined, s: SiteState | u
     const n0 = d.bought[g] ?? 0;
     qty = Math.min(qtyIn, theirs, TRADE_DAILY_CAP_PER_GOOD - n0);
     if (qty <= 0) return { ok: false, text: theirs <= 0 ? `${s.name} has no ${g} left` : `${s.name} sells no more ${g} today` };
-    gold = batchGold(g, "buy", tier, n0, qty);
+    gold = batchGold(g, "buy", tier, heldFor(s, g), qty);
     if ((state.stock.gold ?? 0) < gold) return { ok: false, text: `Not enough gold (${gold} needed)` };
     state.stock.gold -= gold;
     state.stock[g] = (state.stock[g] ?? 0) + qty;
@@ -256,8 +261,8 @@ export function handleTradeWithSite(player: Player | undefined, s: SiteState | u
     qty = Math.min(qtyIn, Math.floor(state.stock[g] ?? 0), TRADE_DAILY_CAP_PER_GOOD - n0, SETTLEMENT_STOCK_CAP - theirs);
     if (qty <= 0) return { ok: false, text: (state.stock[g] ?? 0) < 1 ? `You have no ${g}` : `${s.name} buys no more ${g} today` };
     const purse = Math.floor(s.stock.gold ?? 0);
-    gold = batchGold(g, "sell", tier, n0, qty);
-    while (qty > 0 && gold > purse) gold = batchGold(g, "sell", tier, n0, --qty);
+    gold = batchGold(g, "sell", tier, heldFor(s, g), qty);
+    while (qty > 0 && gold > purse) gold = batchGold(g, "sell", tier, heldFor(s, g), --qty);
     if (qty <= 0) return { ok: false, text: `${s.name} cannot afford it (purse ${purse} gold)` };
     if (gold <= 0) return { ok: false, text: "Too little to be worth it: sell more at once" };
     state.stock[g] -= qty;

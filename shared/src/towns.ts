@@ -1,0 +1,106 @@
+// The Towns window: what each discovered settlement offers (volunteers for hire, after Mount & Blade), the party of
+// hired soldiers and their daily wages. The server owns every number; the client only shows them.
+import type { ColonistKind, RelationTier, TradeGood } from "./protocol.js";
+
+// A town's price follows what it holds: with none of a good it asks TRADE_PRICE_SCARCE x the base price, with
+// TRADE_STOCK_PLENTY or more only TRADE_PRICE_GLUT x, and every unit traded moves it. A town counts what it makes itself
+// as TRADE_SPECIALTY_STOCK more than it holds, so its own produce is always cheap there. The spread round that middle
+// price (narrower for friends) makes buying and selling back in one town a loss: the money is in carrying.
+export const TRADE_PRICE_SCARCE = 2.4;
+export const TRADE_PRICE_GLUT = 0.4;
+export const TRADE_STOCK_PLENTY = 200;
+export const TRADE_SPECIALTY_STOCK = 150;
+export const TRADE_SPREAD = 0.35;
+// One unit while the town counts `held` of it; `discount` is the standing's (1 = neutral).
+// `ceiling` is the most a town will pay for one: it never pays what you could buy the good for at your own gold shop.
+export function unitGold(base: number, side: "buy" | "sell", discount: number, held: number, ceiling = Infinity): number {
+  const scarcity = TRADE_PRICE_SCARCE - (TRADE_PRICE_SCARCE - TRADE_PRICE_GLUT) * Math.min(1, Math.max(0, held) / TRADE_STOCK_PLENTY);
+  return side === "buy" ? base * scarcity * (1 + TRADE_SPREAD * discount) : Math.min(ceiling, base * scarcity * (1 - TRADE_SPREAD * discount));
+}
+// `qty` units in one go, whole gold.
+export function loadGold(base: number, side: "buy" | "sell", discount: number, held: number, qty: number, ceiling = Infinity): number {
+  let sum = 0;
+  for (let i = 0; i < qty; i++) sum += unitGold(base, side, discount, side === "buy" ? held - i : held + i, ceiling);
+  return side === "buy" ? Math.ceil(sum) : Math.floor(sum);
+}
+
+export interface MarketPrice { good: TradeGood; buy: number; sell: number; stock: number; held: number; base: number; ceiling?: number }
+export interface CaravanSnapshot {
+  x: number;
+  y: number;
+  auto: boolean;
+  dest?: string;
+  good?: TradeGood;
+  status: string;
+  destinations: { id: string; name: string; blocked?: string }[];
+}
+
+export type TroopKind = "villager" | "militia" | "spearman" | "pikeman" | "archer" | "knight" | "cavalry";
+export interface TroopDef { label: string; cost: number; wage: number }
+export const TROOPS: Record<TroopKind, TroopDef> = {
+  villager: { label: "Villager", cost: 30, wage: 0 },
+  militia: { label: "Militia", cost: 20, wage: 1 },
+  spearman: { label: "Spearman", cost: 45, wage: 2 },
+  archer: { label: "Archer", cost: 50, wage: 2 },
+  pikeman: { label: "Pikeman", cost: 70, wage: 3 },
+  knight: { label: "Knight", cost: 80, wage: 4 },
+  cavalry: { label: "Cavalry", cost: 110, wage: 5 },
+};
+
+// What a town has to offer at each standing with it ([kind, how many]) and the level its soldiers arrive at.
+export const VOLUNTEERS: Partial<Record<RelationTier, { level: number; list: [TroopKind, number][] }>> = {
+  neutral: { level: 1, list: [["villager", 2], ["militia", 2]] },
+  friendly: { level: 1, list: [["villager", 3], ["militia", 2], ["spearman", 1], ["archer", 1]] },
+  allied: { level: 2, list: [["villager", 3], ["spearman", 2], ["archer", 2], ["pikeman", 1], ["knight", 1]] },
+  vassal: { level: 2, list: [["villager", 4], ["pikeman", 2], ["archer", 2], ["knight", 2], ["cavalry", 1]] },
+};
+// New faces every this many days.
+export const VOLUNTEER_REFRESH_DAYS = 3;
+// Hired soldiers a clan can keep: this many, and more for every Town Center level.
+export const PARTY_BASE = 8;
+export const PARTY_PER_TC_LEVEL = 4;
+// Unpaid this many days running and a hired soldier leaves.
+export const UNPAID_DAYS_BEFORE_LEAVING = 2;
+
+// Promotions of a hired soldier: needs that level (experience) and costs gold; the new kind draws its own wage.
+export const PROMOTIONS: Partial<Record<TroopKind, { to: TroopKind; level: number; cost: number }[]>> = {
+  militia: [{ to: "spearman", level: 2, cost: 30 }, { to: "archer", level: 2, cost: 35 }],
+  spearman: [{ to: "pikeman", level: 3, cost: 40 }, { to: "knight", level: 3, cost: 60 }],
+  knight: [{ to: "cavalry", level: 3, cost: 60 }],
+};
+
+export interface TownOffer { slot: string; kind: TroopKind; level: number; cost: number; wage: number; blocked?: string }
+export interface TownSnapshot {
+  num: number;
+  name: string;
+  x: number;
+  y: number;
+  tier: RelationTier;
+  relation: number;
+  // Why nobody can be recruited here now ("" = someone of yours is at its walls).
+  reason: string;
+  daysToRefresh: number;
+  offers: TownOffer[];
+  // Prices as last seen (age in days; 0 and live = someone of yours is there now). Unset: never visited.
+  market?: { age: number; live: boolean; discount: number; prices: MarketPrice[] };
+}
+export interface PartySoldier { id: string; name: string; kind: TroopKind; level: number; wage: number; unpaid: number; promotions: { to: TroopKind; cost: number; blocked?: string }[] }
+export interface TownsSnapshot {
+  towns: TownSnapshot[];
+  soldiers: PartySoldier[];
+  cap: number;
+  wages: number;
+  // What feeding everyone costs, and how long the stores last (null: nobody eats).
+  foodPerDay: number;
+  foodDays: number | null;
+  gold: number;
+  // The clan's trade goods: how many it holds and the average it paid for the ones it bought.
+  holdings: { good: TradeGood; have: number; paid?: number }[];
+  caravans: CaravanSnapshot[];
+}
+export type ClientTownMessage =
+  | { type: "towns" }
+  | { type: "townHire"; num: number; slot: string }
+  | { type: "townPromote"; id: string; to: TroopKind }
+  | { type: "townDismiss"; id: string };
+export type ColonistTroopKind = Extract<ColonistKind, TroopKind>;

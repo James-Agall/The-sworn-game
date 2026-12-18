@@ -157,6 +157,7 @@ await ff(TICK + 1);
 // ---- T: a trip to the Friendly settlement ----
 await clearMobs();
 await hook("setStock", { stock: { ...zero, wood: 200, gold: 0 } });
+const theirs = (await hook("diploSet", { siteId: sid })).stock;
 r = await hook("wagonSend", { tx: px, ty: py, dest: "auto" });
 p = r.posts.find((q) => q.key === `${px},${py}`);
 const cargo = p?.wagon?.cargo ?? {};
@@ -175,13 +176,13 @@ for (let i = 0; i < 80; i++) {
   if (p.wagon.leg === "back") break;
 }
 result(p?.wagon?.leg === "back" && samples > 0 && maxEscortGap <= 12, `T escorts followed (max gap ${maxEscortGap.toFixed(1)} tiles over ${samples} samples), leg now ${p?.wagon?.leg}`);
-// Friendly sell price: base x 0.6 x (2 - 0.85) x (1 - 0.01 n), floor 0.3 base; level 1 profit x1.
+// Friendly sell price: base x (1.8 - 1.3 x held/120) x (1 - 0.35 x 0.85), dearer the less they hold; level 1 profit x1.
 const sold = p?.lastTrip?.sold ?? {};
 let expect = 0;
 for (const [g, n] of Object.entries(sold)) {
   const base = { wood: 1, rock: 1.5, iron: 1.8, grain: 2, meat: 3, fruit: 3, wool: 2, clothes: 6, tools: 8 }[g] ?? 0;
   let sum = 0;
-  for (let i = 0; i < n; i++) sum += Math.max(base * 0.3, base * 0.6 * 1.15 * (1 - 0.01 * i));
+  for (let i = 0; i < n; i++) sum += Math.min(g === "wood" ? 0.95 : Infinity, base * (2.4 - 2 * Math.min(1, (Math.floor(theirs[g] ?? 0) + i) / 200)) * (1 - 0.35 * 0.85));
   expect += Math.floor(sum);
 }
 const rel1 = (await hook("diploSet", { siteId: sid })).relation;

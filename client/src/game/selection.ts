@@ -48,7 +48,7 @@ export function createSelection(game: SelectionContext) {
     if (!COMMANDABLE_KINDS.has(c.kind)) return false;
     // Clans: another clan's units are neutral, never ours to command.
     if ((c.clan ?? 0) !== game.myClan) return false;
-    return c.kind !== "bishop" || game.tiles[c.postY * game.worldTilesX + c.postX] === TileType.ChurchPost;
+    return c.kind !== "bishop" || !!c.hiredHealer || game.tiles[c.postY * game.worldTilesX + c.postX] === TileType.ChurchPost;
   }
   // Armour tier tint (T1 leather brown, T2 bronze, T3 silver, T4 gold).
   const ARMOUR_TIER_COLORS = [0x8b5a2b, 0xcd7f32, 0xc0c8d0, 0xf2c94c];

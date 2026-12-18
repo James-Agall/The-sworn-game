@@ -552,6 +552,48 @@ export function separateBodies() {
   mobsAttackingThisTick.clear();
 }
 
+// A hero caught inside something solid (built over the edge of their body, finished around them on a site they stood
+// on, a tree grown under them) cannot take a step: every step from inside is refused. The nearest spot where the body
+// fits that they could have stepped to: short pushes first, then further out. Never through a wall, a closed gate or
+// up onto a rampart. Null: the body already fits, or nothing is free within 6 tiles.
+function stepsFrom(tx: number, ty: number): Set<number> {
+  // Standing inside something solid (a building finished around them), they first get out of that one thing.
+  const solid = isWalkableTile(tx, ty) ? -1 : state.tiles[tileIndex(tx, ty)];
+  const seen = new Set([tileIndex(tx, ty)]), queue: [number, number][] = [[tx, ty]];
+  for (let head = 0; head < queue.length; head++) {
+    const [x, y] = queue[head];
+    const within = !isWalkableTile(x, y);
+    for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+      if (!inBounds(nx, ny) || Math.max(Math.abs(nx - tx), Math.abs(ny - ty)) > 7) continue;
+      const i = tileIndex(nx, ny);
+      if (seen.has(i) || !(canStepTile(x, y, nx, ny) || (within && state.tiles[i] === solid))) continue;
+      seen.add(i);
+      queue.push([nx, ny]);
+    }
+  }
+  return seen;
+}
+export function unstuckSpot(px: number, py: number): { x: number; y: number } | null {
+  const under = inBounds(Math.floor(px / TILE_SIZE), Math.floor(py / TILE_SIZE)) ? state.tiles[tileIndex(Math.floor(px / TILE_SIZE), Math.floor(py / TILE_SIZE))] : 0;
+  const deck = (under === TileType.Rampart || isLargeGate(under)) && !state.hostileMover;
+  const fits = (x: number, y: number) => bodyFitsPixel(x, y, PLAYER_HALF_SIZE, true, deck);
+  // The map edge clamp leaves the body exactly touching it, which is not stuck.
+  const clear = (v: number, tiles: number) => Math.min(v, tiles * TILE_SIZE - PLAYER_HALF_SIZE - 0.01);
+  if (fits(clear(px, state.WORLD_TILES_X), clear(py, state.WORLD_TILES_Y))) return null;
+  const tx = Math.floor(px / TILE_SIZE), ty = Math.floor(py / TILE_SIZE);
+  if (!inBounds(tx, ty)) return null;
+  const reach = stepsFrom(tx, ty);
+  for (let d = 2; d <= TILE_SIZE * 6; d += 2) {
+    const n = d < TILE_SIZE ? 8 : 24;
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      const x = px + Math.round(Math.cos(a) * d), y = py + Math.round(Math.sin(a) * d);
+      if (fits(x, y) && reach.has(tileIndex(Math.floor(x / TILE_SIZE), Math.floor(y / TILE_SIZE)))) return { x, y };
+    }
+  }
+  return null;
+}
+
 export function collidesAt(px: number, py: number, fromX?:number, fromY?:number): boolean {
   return fromX!==undefined&&fromY!==undefined
     ? !canStepPixel(fromX,fromY,px,py,PLAYER_HALF_SIZE,true)

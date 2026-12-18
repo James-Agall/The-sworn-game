@@ -1009,8 +1009,12 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
 
   const tileCenter = tileToPixelCenter({ x: tx, y: ty });
   const dist = Math.hypot(player.x - tileCenter.x, player.y - tileCenter.y);
-  if (!skipReach && dist > REACH) {
-    if(tile===TileType.RockMinePost||tile===TileType.IronMinePost)sendEvent(player,"build","Walk within 2 tiles of the deposit, then right-click it to place this building");
+  // Strategy view (the client's setView): orders reach as far as wall blueprints do, round the hero or a Town Center.
+  const remote = !!player.view;
+  if (!skipReach && (remote ? !inOrderRange(player, tx, ty) : dist > REACH)) {
+    refuse(player, remote ? TOO_FAR_ORDER
+      : tile === TileType.RockMinePost || tile === TileType.IronMinePost ? "Walk within 2 tiles of the deposit, then right-click it to place this building"
+      : "Too far: walk within 2 tiles, or press Tab and build from strategy view");
     return;
   }
   // Multi-tile buildings: a part tile stands for its anchor (demolish / upgrade / build-over all act there).
@@ -1064,6 +1068,11 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
 
   if (tile === TileType.Empty) {
     if (!BREAKABLE_TILES.includes(current)) return;
+    // From afar only what was built comes down: trees and rock would hand out materials without anyone walking there.
+    if (!skipReach && dist > REACH && current !== TileType.ConstructionSite && !PLACEABLE_TILES.includes(current) && !isFurniturePartTile(current)) {
+      refuse(player, "Walk there (or send a worker) to clear that");
+      return;
+    }
     // Modular building phase 1: cancelling a structure blueprint gives its materials back.
     const site = current === TileType.ConstructionSite ? constructionSites.get(siteKey) : undefined;
     if (site && !site.upgrade && site.paid && isStructureTile(site.target)) refund(site.paid);
@@ -1072,7 +1081,10 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
   }
 
   // One construction (or upgrade) per tile at a time.
-  if (constructionSites.has(siteKey)) return;
+  if (constructionSites.has(siteKey)) {
+    if (!blueprint && !skipReach) refuse(player, "Already being built there");
+    return;
+  }
 
   const upgradeInPlace = isInPlaceUpgrade(tile, current, tx, ty);
 
@@ -1138,7 +1150,10 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
     if (!structurePlacementOk(tile, current)) return;
   } else {
     // Modular building phase 2: a station that may stand in a room may go on a floor too (the floor goes).
-    if (current !== TileType.Empty && !(isFloorTile(current) && isRoomStationTile(tile))) return;
+    if (current !== TileType.Empty && !(isFloorTile(current) && isRoomStationTile(tile))) {
+      if (!skipReach) refuse(player, "Something is already there");
+      return;
+    }
   }
 
   // Modular building phase 3: new Farm Plots / Hemp Fields are retired (growing zones replace them; old ones keep
@@ -1192,7 +1207,10 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
     if(!inBounds(x,y)||tileAtOrNone(x,y)!==expected||ownerAt(tileIndex(x,y))!==0||isForeignClanTile(x,y,player.clan)||isInSiteGrounds(x,y)||constructionSites.has(resourceKey(x,y))||someoneStandsOn(x,y)){sendEvent(player,"build",isWideBridge(tile)?"A wide drawbridge needs two clear moat tiles":"A large gate needs two clear tiles");return;}}
   if(tile===TileType.WallLadder&&![[tx-1,ty],[tx+1,ty],[tx,ty-1],[tx,ty+1]].some(([x,y])=>tileAtOrNone(x,y)===TileType.Rampart||constructionSites.get(resourceKey(x,y))?.target===TileType.Rampart)){sendEvent(player,"build","Place a ladder beside a rampart");return;}
   const cost = placementCost(tile, current, tx, ty);
-  if (!canAfford(cost)) return;
+  if (!canAfford(cost)) {
+    if (!skipReach) refuse(player, `Not enough materials: needs ${Object.entries(cost).map(([k, n]) => `${n} ${k}`).join(", ")}`);
+    return;
+  }
   // Village life: a workplace no longer needs population room (its worker is an existing person, or it waits).
   const garrison = garrisonGain(tile, current, tx, ty);
   if (garrison > 0) {
@@ -1275,6 +1293,16 @@ function refund(cost: Cost) {
 }
 
 // ---- Modular building phase 1: blueprint orders ----
+const TOO_FAR_ORDER = `Too far: order within ${STRUCTURE_ORDER_RANGE_TILES} tiles of your hero or a Town Center`;
+const toldRefused = new WeakMap<Player, { text: string; at: number }>();
+// Why an order was refused, once every couple of seconds per reason (a drag asks for many tiles at once).
+function refuse(player: Player, text: string) {
+  const last = toldRefused.get(player);
+  if (last && last.text === text && clockMs() - last.at < 2000) return;
+  toldRefused.set(player, { text, at: clockMs() });
+  sendEvent(player, "build", text);
+}
+
 // True when (tx, ty) is close enough to the player (or one of its clan's Town Centers) for a blueprint order.
 export function inOrderRange(player: Player, tx: number, ty: number): boolean {
   const r = STRUCTURE_ORDER_RANGE_TILES;
@@ -1292,10 +1320,12 @@ export function handlePlaceStructure(player: Player, tile: unknown, flat: unknow
   const n = Math.min(flat.length >> 1, STRUCTURE_ORDER_MAX_TILES);
   let placed = 0;
   let tried = 0;
+  let tooFar = 0;
   for (let k = 0; k < n; k++) {
     const tx = flat[2 * k];
     const ty = flat[2 * k + 1];
-    if (!Number.isInteger(tx) || !Number.isInteger(ty) || !inBounds(tx, ty) || !inOrderRange(player, tx, ty)) continue;
+    if (!Number.isInteger(tx) || !Number.isInteger(ty) || !inBounds(tx, ty)) continue;
+    if (!inOrderRange(player, tx, ty)) { tooFar++; continue; }
     const before = state.tiles[tileIndex(tx, ty)];
     if (tile === TileType.Empty) {
       // Clearing: blueprints and structure pieces only (a drag never sweeps up other buildings).
@@ -1306,6 +1336,7 @@ export function handlePlaceStructure(player: Player, tile: unknown, flat: unknow
     handleSetTile(player, tx, ty, tile as TileType, true, false, rot);
     if (state.tiles[tileIndex(tx, ty)] !== before) placed++;
   }
+  if (tooFar > 0) refuse(player, TOO_FAR_ORDER);
   if (tried > 1 || (tried === 1 && placed === 0)) {
     const what = tile === TileType.Empty ? "cleared" : state.instantBuild ? "built" : "blueprints placed";
     sendEvent(player, "build", `${BUILDING_NAMES[tile as TileType] ?? "Structure"}: ${placed} ${what}${placed < tried ? `, ${tried - placed} refused (cost, ground, tree or locked)` : ""}`);

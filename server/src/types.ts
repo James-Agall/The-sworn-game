@@ -1,3 +1,4 @@
+import type { TradeGood } from "@colony/shared/protocol";
 import type {PartyLife} from '@colony/shared/partyLife';
 import type {TalkMemory,Persona} from '@colony/shared/llmTalk';
 // types.ts: Shared interfaces and type aliases for the server simulation.
@@ -225,6 +226,8 @@ export interface Training {
   waiting?: boolean;
 }
 export interface Colonist {
+  // A healer hired at a tavern: takes orders though no church is theirs.
+  hiredHealer?: boolean;
   partyCastId?:string;
   partyOrder?:'follow'|'hold'|'retreat';
   watch?:{x:number;y:number;zoneId:number};
@@ -387,6 +390,9 @@ export interface TradingPostState {
   tripsToday: number;
   level: number;
   clan: number;
+  // Towns window: the route the player chose (a destination id and the one good to carry; unset = best found).
+  dest?: string;
+  good?: TradeGood;
   // The last finished trade (panel status, tests): destination, gold earned, goods bought, relation gained.
   lastTrip?: { dest: string; sold: Partial<Record<ResourceKey, number>>; gold: number; bought: Partial<Record<ResourceKey, number>>; relation: number };
 }
