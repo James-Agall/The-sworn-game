@@ -89,6 +89,7 @@ import { clearSpellState, unslowedSpeed } from "./spells.js";
 import { clearOrderGroups } from "./orders.js";
 import { broadcastEvent, clearFights, packExplored, sendWelcome } from "./net.js";
 import { clanById, clanIdAt, clanOf, resetClan, withClan } from "./clans.js";
+import { migrateSave } from "./saveMigrations.js";
 
 // Clans: a restart / load is clan 0's world again (every founded clan is dropped, every player rejoins clan 0).
 export function resetClans() {
@@ -963,9 +964,8 @@ export async function readSave(slot: SaveSlot, replaying?: { file: string; seed:
     } catch (err) {
       return (err as NodeJS.ErrnoException).code === "ENOENT" ? `${saveSlotLabel(slot)} is empty` : `Save file is unreadable`;
     }
-    if (file.version !== SAVE_VERSION) {
-      return `Save version ${file.version} is not supported (this server reads version ${SAVE_VERSION})`;
-    }
+    const migrateError = migrateSave(file, SAVE_VERSION);
+    if (migrateError) return migrateError;
     // The save brings its own map size (saves from before sizes were chosen stored the size they ran at).
     if (!Number.isInteger(file.worldSize) || file.worldSize < MIN_WORLD_SIZE || file.worldSize > MAX_WORLD_SIZE) {
       return `Save has an unsupported world size (${file.worldSize})`;

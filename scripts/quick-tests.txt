@@ -96,3 +96,4 @@ server/village-chores-test.mjs
 server/village-hooks-test.mjs
 server/village-people-test.mjs
 server/villager-talk-test.mjs
+server/save-migrations-test.mts
