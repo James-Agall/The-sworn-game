@@ -77,10 +77,11 @@ const golden = JSON.parse(readFileSync(GOLDEN, "utf8"));
 const schemaPath=path.join(dir,'data-templates-schema-20261201.json');
 if(process.env.DATA_SCHEMA_RECORD==='1'){
   const legacy=['counts','tiles','biomes','owners','sites','mobs','regionPlan','landmarks'];
-  for(let k=0;k<worlds.length;k++)for(const field of legacy)assert.deepEqual(worlds[k][field],golden.worlds[k][field],`Historical world changed: ${k}/${field}`);
+  // Q1.1 (2026-12-21): names draw from the seeded stream, so only the seeded draw count may differ (kept in the schema file).
+  for(let k=0;k<worlds.length;k++)for(const field of legacy)assert.deepEqual(field==='counts'?{...worlds[k].counts,draws:golden.worlds[k].counts.draws}:worlds[k][field],golden.worlds[k][field],`Historical world changed: ${k}/${field}`);
   for(const[group,values]of Object.entries(golden.content))for(const[name,value]of Object.entries(values))if(name!=='INTERIOR_TEMPLATE_BY_TILE')assert.deepEqual(content.content[group][name],value,`Historical table changed: ${group}/${name}`);
   assert.deepEqual(content.maps,golden.maps,'Historical interior layouts changed');
-  writeFileSync(schemaPath,JSON.stringify({reason:'Current-format saves include newer village, livestock and combat fields; 26 workplace bindings were deliberately added. Original world geometry, random draws, template data and layout hashes remain checked against the immutable migration fixture. Hearths: camps hold 3-6 prisoners since 2026-12-07 (eefdbf32), was 2-4.',hearths:worlds.map(w=>w.hearths),save:worlds.map(w=>w.save),workplaceBindings:content.content.interiors.INTERIOR_TEMPLATE_BY_TILE},null,2)+'\n');
+  writeFileSync(schemaPath,JSON.stringify({reason:'Current-format saves include newer village, livestock and combat fields; 26 workplace bindings were deliberately added. Original world geometry, random draws, template data and layout hashes remain checked against the immutable migration fixture. Hearths: camps hold 3-6 prisoners since 2026-12-07 (eefdbf32), was 2-4. Draws and save: Q1.1 first + family names draw more from the seeded stream (confirmed: with the old one-draw names the hashes match the old schema).',hearths:worlds.map(w=>w.hearths),draws:worlds.map(w=>w.counts.draws),save:worlds.map(w=>w.save),workplaceBindings:content.content.interiors.INTERIOR_TEMPLATE_BY_TILE},null,2)+'\n');
 }
 const schema=JSON.parse(readFileSync(schemaPath,'utf8'));
 
@@ -95,7 +96,7 @@ const FIELDS = ["counts", "tiles", "biomes", "owners", "sites", "hearths", "mobs
 assert.equal(worlds.length, golden.worlds.length);
 for (let k = 0; k < worlds.length; k++) {
   const a = worlds[k];
-  const g = {...golden.worlds[k],hearths:schema.hearths[k],save:schema.save[k]};
+  const g = {...golden.worlds[k],counts:{...golden.worlds[k].counts,draws:schema.draws[k]},hearths:schema.hearths[k],save:schema.save[k]};
   assert.deepEqual([a.size, a.seed, a.version], [g.size, g.seed, g.version]);
   const same = FIELDS.filter((f) => JSON.stringify(a[f]) === JSON.stringify(g[f]));
   const diff = FIELDS.filter((f) => !same.includes(f));
