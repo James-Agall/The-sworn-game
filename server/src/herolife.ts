@@ -101,7 +101,7 @@ import { villagerTokens } from "@colony/shared/villagerTalk";
 import type { BuildingType } from "@colony/shared/buildingTemplates";
 import { buildingTemplateById } from "./buildingTemplates.js";
 import { cropSeasonLabel, WINTER_COLD_REST_DECAY_MULT, WINTER_COLD_REST_GAIN_MULT, WINTER_WARM_ROOM_REST_MULT } from "@colony/shared/calendar";
-import {atInteriorBed, interiorWorkstation, ownInterior, sharedStockAccess, tryWorldChest,worldChestChoice,interiorFurnitureChoice, interiorInteract, interiorRestMult, tryEnterAtDoor } from "./interiors.js";
+import {atInteriorBed, interiorWorkstation, ownInterior, sharedStockAccess, tryWorldChest,worldChestChoice,worldChestNear,interiorFurnitureChoice, interiorInteract, interiorRestMult, tryEnterAtDoor } from "./interiors.js";
 import { settlementTemplateById } from "./settlementTemplates.js";
 import { spawnMobAt } from "./creative.js";
 import { refreshGoalSnapshot } from "./goals.js";
@@ -291,32 +291,36 @@ export interface Target {
 const TALK_TIE_TILES = 0.35;
 function talkTargets(p: Player): Target[] {
   const out: Target[] = [];
+  // The distance first, the name only for someone in range: the talk prompt runs this on every snapshot.
+  const near = (d: number) => d <= TALK_RANGE_TILES;
   const offer = (t: Target) => {
-    if (t.d <= TALK_RANGE_TILES) out.push(t);
+    if (near(t.d)) out.push(t);
   };
+  const dist = (x: number, y: number) => Math.hypot(x - p.x, y - p.y) / TILE_SIZE;
   for (const s of sites.values()) {
     if (!standingTown(s)) continue;
-    offer({ role: "leader", name: `Elder ${nameFor(s.id)}`, d: Math.max(0, tileCenterDist(p, s.keepX, s.keepY) - 0.5), site: s });
+    const d = Math.max(0, tileCenterDist(p, s.keepX, s.keepY) - 0.5);
+    if (near(d)) offer({ role: "leader", name: `Elder ${nameFor(s.id)}`, d, site: s });
   }
   for (const m of mobs.values()) {
-    if (!m.siteWorker || !m.siteId) continue;
+    if (!m.siteWorker || !m.siteId || !near(dist(m.x, m.y))) continue;
     const s = sites.get(m.siteId);
     if (!standingTown(s)) continue;
     const role: NpcRole = m.siteWorker === "priest" ? "questGiver" : m.siteWorker === "herald" ? "herald" : s.workers[0] === m.id ? "trader" : "villager";
     // Named roles: the merchant and the priest are the settlement's named people (the same name indoors).
     const name = role === "herald" ? `${heraldLines(s).title} ${nameFor(`${s.id}:herald`)}`
       : role === "questGiver" ? namedRoleName(s.id, "priest") : role === "trader" ? namedRoleName(s.id, "trader") : fullNameFor(m.id);
-    offer({ role, name, d: Math.hypot(m.x - p.x, m.y - p.y) / TILE_SIZE, site: s, mob: m });
+    offer({ role, name, d: dist(m.x, m.y), site: s, mob: m });
   }
   // Named roles: the captain of the watch (a guard of the garrison, while it stands at ease).
   for (const s of sites.values()) {
     if (!standingTown(s)) continue;
     const m = captainOf(s);
-    if (m && !m.guardianActive) offer({ role: "captain", name: namedRoleName(s.id, "captain"), d: Math.hypot(m.x - p.x, m.y - p.y) / TILE_SIZE, site: s, mob: m });
+    if (m && !m.guardianActive && near(dist(m.x, m.y))) offer({ role: "captain", name: namedRoleName(s.id, "captain"), d: dist(m.x, m.y), site: s, mob: m });
   }
   for (const c of colonists.values()) {
     if (!c.person || c.person.child || (c.clan ?? 0) !== p.clan || c.hp <= 0) continue;
-    offer({ role: "folk", name: c.person.name, d: Math.hypot(c.x - p.x, c.y - p.y) / TILE_SIZE, colonist: c });
+    offer({ role: "folk", name: c.person.name, d: dist(c.x, c.y), colonist: c });
   }
   for(const c of partyActors(p))if(!out.some(t=>t.colonist===c)&&c.hp>0)offer({partyId:c.id,role:'villager',name:c.heroName??c.person?.name??c.kind,d:Math.hypot(c.x-p.x,c.y-p.y)/TILE_SIZE,colonist:c});
   for(const target of out)if(target.colonist&&partyActor(p,target.colonist.id))target.partyId=target.colonist.id;
@@ -1509,6 +1513,29 @@ function sellPack(p: Player, s: SiteState): string {
   return `Sold ${sold.join(", ")} for ${gold} gold.`;
 }
 
+// A town noticeboard in talking range (E reads it before anyone is talked to).
+function questBoardNear(p: Player): { x: number; y: number } | undefined {
+  const px = Math.floor(p.x / TILE_SIZE), py = Math.floor(p.y / TILE_SIZE);
+  for (let y = py - 2; y <= py + 2; y++) for (let x = px - 2; x <= px + 2; x++) if (inBounds(x, y) && state.tiles[tileIndex(x, y)] === TileType.TownQuestBoard && tileCenterDist(p, x, y) <= TALK_RANGE_TILES) return { x, y };
+  return undefined;
+}
+// Q1.2: the "E: Talk to <name>" prompt says what E would do (handleInteract): nothing when a chest or noticeboard in
+// reach takes E first, "" ("E: Talk") when two or more are about equally near and E asks which. Worked out again when
+// the hero is on another tile or TALK_PROMPT_MS have passed, not on every snapshot.
+const TALK_PROMPT_MS = 250;
+const talkPrompts = new Map<string, { tx: number; ty: number; at: number; name: string | undefined }>();
+function talkPrompt(p: Player): string | undefined {
+  const tx = Math.floor(p.x / TILE_SIZE), ty = Math.floor(p.y / TILE_SIZE), now = clockMs(), was = talkPrompts.get(p.id);
+  if (was && was.tx === tx && was.ty === ty && now - was.at < TALK_PROMPT_MS) return was.name;
+  let name: string | undefined;
+  if ((isMounted(p) || !worldChestNear(p)) && !questBoardNear(p)) {
+    const near = talkTargets(p);
+    if (near.length) name = near.filter((x) => x.d - near[0].d <= TALK_TIE_TILES).length > 1 ? "" : near[0].name;
+  }
+  talkPrompts.set(p.id, { tx, ty, at: now, name });
+  return name;
+}
+
 // ---- interact (E) ----
 // Stardew phase 5a: `m` carries the hotbar tool in hand and the faced tile. Talking comes first; then the tool on the
 // faced tile (or a ripe crop there by hand); then the old gather / station rules; the tool's refusal is shown last.
@@ -1518,10 +1545,7 @@ export function handleInteract(p: Player, m: Record<string, unknown> = {}) {
   if (p.interior) return interiorInteract(p);
   if(Number.isInteger(m.animalId)&&(m.animalId as number)<0){if(isMounted(p))return toast(p,'Dismount first (X) to lead livestock');if(!heroAnimalInteract(p,m.tool,m.animalId as number))toast(p,'Walk closer to that animal');return;}
   if(!isMounted(p)&&tryWorldChest(p,m.tx,m.ty))return;
-  if(!Number.isInteger(m.tx)&&!Number.isInteger(m.ty)){
-   const px=Math.floor(p.x/TILE_SIZE),py=Math.floor(p.y/TILE_SIZE);
-   for(let y=py-2;y<=py+2;y++)for(let x=px-2;x<=px+2;x++)if(inBounds(x,y)&&state.tiles[tileIndex(x,y)]===TileType.TownQuestBoard&&tileCenterDist(p,x,y)<=TALK_RANGE_TILES)return handleInteract(p,{tx:x,ty:y});
-  }
+  if(!Number.isInteger(m.tx)&&!Number.isInteger(m.ty)){const q=questBoardNear(p);if(q)return handleInteract(p,{tx:q.x,ty:q.y});}
   const b = busyOf(p);
   if(Number.isInteger(m.tx)&&Number.isInteger(m.ty)&&inBounds(m.tx as number,m.ty as number)){
    const x=m.tx as number,y=m.ty as number,i=tileIndex(x,y);
@@ -2096,6 +2120,7 @@ export function updateHeroLife() {
     withClan(clanOf(p), () => stepPlayer(p, busyOf(p), second));
   }
   for (const id of busy.keys()) if (!players.has(id)) {releaseConversation(id);busy.delete(id);}
+  for (const id of talkPrompts.keys()) if (!players.has(id)) talkPrompts.delete(id);
 }
 
 function stepPlayer(p: Player, b: Busy, second: boolean) {
@@ -2269,7 +2294,7 @@ function lifeSnapshot(p: Player): HeroLifeSnapshot {
   if (heroCold(p)) slow.push("Freezing: no warm clothes (slower work and walking)");
   const questMarks = questMarksFor(p.clan ?? 0);
   const villageMarks = villageMarksFor(p.clan ?? 0), villageBubbles = villageBubblesFor(p);
-  const talkName = p.dead || p.interior || b?.talk ? undefined : talkTargets(p)[0]?.name;
+  const talkName = p.dead || p.interior || b?.talk ? undefined : talkPrompt(p);
   return {
     pack: life.pack,
     weight,
@@ -2300,7 +2325,7 @@ function lifeSnapshot(p: Player): HeroLifeSnapshot {
     ...(villageBubbles.length ? { villageBubbles } : {}),
     court: courtView(p.clan ?? 0),
     ...(!p.dead && withClan(clanOf(p), () => nearOwnStore(p, 3)) ? { atStore: true } : {}),
-    ...(talkName ? { talkName } : {}),
+    ...(talkName !== undefined ? { talkName } : {}),
   };
 }
 
@@ -2340,6 +2365,7 @@ export function restHeroFully(p: Player) {
 // A new world / load: transient work is dropped and every player's life is resent.
 export function resetHeroLifeSessions() {
   busy.clear();
+  talkPrompts.clear();
   resetFamilyCache();
 }
 

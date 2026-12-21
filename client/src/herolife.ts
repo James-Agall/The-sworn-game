@@ -515,8 +515,9 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     },
     onLife(l) {
       life = l;
-      talkPrompt.hidden = !l.talkName;
-      if (l.talkName) talkPrompt.textContent = `E: Talk to ${l.talkName}`;
+      // "" : two or more about equally near (E asks which).
+      talkPrompt.hidden = l.talkName === undefined;
+      if (l.talkName !== undefined) talkPrompt.textContent = l.talkName ? `E: Talk to ${l.talkName}` : "E: Talk";
       foodF.style.width = `${l.food}%`;
       restF.style.width = `${l.rest}%`;
       updateVitals("food",l.food);updateVitals("rest",l.rest);updateVitals("energy",staminaPct(l));

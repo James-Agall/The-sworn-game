@@ -99,3 +99,4 @@ server/villager-talk-test.mjs
 server/save-migrations-test.mts
 server/person-names-test.mts
 server/craft-q17-test.mts
+server/talk-prompt-test.mts

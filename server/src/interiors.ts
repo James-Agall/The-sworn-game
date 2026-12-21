@@ -1230,6 +1230,8 @@ export function restoreHomeDesigns(data:unknown){
 }
 
 function ownWorldChest(p:Player,x:number,y:number){if(!inBounds(x,y)||ownerAt(tileIndex(x,y))!==0||clanIdAt(x,y)!==(p.clan??0))return false;const tile=state.tiles[tileIndex(x,y)];return tile===TileType.Chest||(tile===TileType.PropCrate&&lifeOf(p).builds.some(b=>b.kind==='chest'&&b.x===x&&b.y===y));}
+// A chest of the hero's own in reach (E opens it before anyone is talked to; the talk prompt holds back).
+export function worldChestNear(p:Player){const x=Math.floor(p.x/TILE_SIZE),y=Math.floor(p.y/TILE_SIZE);for(let yy=y-2;yy<=y+2;yy++)for(let xx=x-2;xx<=x+2;xx++)if(Math.hypot(px(xx)-p.x,px(yy)-p.y)<=INTERIOR_USE_RANGE_TILES*TILE_SIZE&&ownWorldChest(p,xx,yy))return true;return false;}
 export function tryWorldChest(p:Player,tx:unknown,ty:unknown){
  const x=Math.floor(p.x/TILE_SIZE),y=Math.floor(p.y/TILE_SIZE),candidates:{x:number;y:number;d:number}[]=[];
  for(let yy=y-2;yy<=y+2;yy++)for(let xx=x-2;xx<=x+2;xx++){const d=Math.hypot(px(xx)-p.x,px(yy)-p.y);if(d<=INTERIOR_USE_RANGE_TILES*TILE_SIZE&&ownWorldChest(p,xx,yy))candidates.push({x:xx,y:yy,d});}

@@ -550,7 +550,8 @@ export interface HeroLifeSnapshot {
   court?: CourtView;
   // Interior fixes 2026-11-27: the hero may deposit here (goods into the stockpile, gear into the armoury).
   atStore?: boolean;
-  // Q1.2: the nearest person in talking range (the client shows "E: Talk to <name>"); missing in a talk or with nobody near.
+  // Q1.2: the nearest person in talking range (the client shows "E: Talk to <name>"); "" when two or more are about
+  // equally near ("E: Talk"); missing in a talk, with nobody near, or when a chest or noticeboard in reach takes E.
   talkName?: string;
 }
 export interface DialogueSnapshot {
