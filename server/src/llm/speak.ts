@@ -201,7 +201,9 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   if (!guardSpeech(out, [known, ...(i.people ?? []).map((x) => x.name)].join(" "), { maxWords: 70, maxChars: 420, maxSentences: 5 }) || sentences(out) > Math.max(3, sentences(i.substance ?? ""))) return "guard";
   if (missing(out, EXAMPLE_NAMES, evidence)) return "guard";
   // Calling the hero by their own name ("Good day to you, Tom.").
-  if (new RegExp(`(?:^|[,—–-]\\s*)${i.name}[.!?]*$|^${i.name},`).test(out.trim())) return "name";
+  // Q1.1: "Tom Fletcher" is also called "Tom".
+  const selfNames = [...new Set([i.name, firstNameOf(i.name)])].map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+  if (new RegExp(`(?:^|[,—–-]\\s*)(?:${selfNames})[.!?]*$|^(?:${selfNames}),`).test(out.trim())) return "name";
   // The whole reply counts, questions too ("Have you seen my son?"); only denials ("no children") claim nothing.
   // "I've seen worse", "I've seen enough to know": sayings, not sightings.
   const claimed = unclaimed(out).replace(SAYING, "");
@@ -278,7 +280,8 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   if (/\?\s*$/.test(s) && !out.includes("?")) return "question";
   // The substance gets across: its names, directions, distances and "not" kept, who did what not turned round, most of its words.
   const lower = out.toLowerCase();
-  for (const n of namesIn(s)) if (!lower.includes(n.toLowerCase())) return "lost";
+  // A neighbour's full name may be said as the first name alone ("Bram" for "Bram Miller").
+  for (const n of namesIn(s)) if (!lower.includes(n.toLowerCase()) && !(people.has(n) && n.split(" ").length === 2 && new RegExp(`\\b${firstNameOf(n).toLowerCase()}\\b`).test(lower))) return "lost";
   const NEAR = /\b(?:very close|right here|few steps|nearby|close by|close)\b/i;
   for (const d of [...(s.match(PLACE) ?? []), ...(s.match(DIST) ?? [])]) if (!lower.includes(d.toLowerCase()) && !(NEAR.test(d) && NEAR.test(lower))) return "lost";
   if (NEG.test(s) && !NEG.test(out)) return "negation";

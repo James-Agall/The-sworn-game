@@ -54,6 +54,19 @@ assert.equal(speakFault("Oh, the wolves! They took two sheep from the north past
 assert.equal(speakFault("I'm married to Bram, as you know.", { ...i, substance: "I have no children. I am married to Bram.", heroSaid: "Any children?" }), "negation");
 assert.equal(speakFault("No little ones for us. It's just me and Bram, married these many years.", { ...i, substance: "I have no children. I am married to Bram.", heroSaid: "Any children?" }), null);
 assert.equal(speakFault("A dragon? Not that I know of.", { ...i, heroSaid: "Seen a dragon?", substance: undefined, talk: [{ hero: "Seen any?", you: "A dragon? Not that I know of." }] }), "repeat");
+// Q1.1 full names: the speaker's first name is their own name too; a neighbour's full name may be said as the first name.
+assert.equal(speakFault("Good day to you, Aldo.", { ...base, name: "Aldo Miller" }), "name");
+assert.equal(speakFault("Aldo, good day to you.", { ...base, name: "Aldo Miller" }), "name");
+assert.equal(speakFault("Good day to you, Aldo Miller.", { ...base, name: "Aldo Miller" }), "name");
+{
+  const bram = village.get("Bram")!;
+  bram.person!.name = "Bram Miller";
+  const wed = { ...i, substance: "I am married to Bram Miller.", heroSaid: "Who are you married to?" };
+  assert.equal(speakFault("I am married to Bram, as you know.", wed), null);
+  assert.equal(speakFault("I am married to Bram Miller, as you know.", wed), null);
+  assert.equal(speakFault("I am married to him, as you know.", wed), "lost");
+  bram.person!.name = "Bram";
+}
 console.log("PASS the check refuses invented content and keeps a voiced reply");
 
 // Code review of 2026-12-10: each of these must be refused (Edda: married to Bram, no children, warm).
