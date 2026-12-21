@@ -272,6 +272,23 @@ function bindNpcs(p: Player, key: string, tx: number, ty: number, map: InteriorM
       const act: InteriorNpcAct = slot === slots("1")[0] || slots("2").includes(slot) ? "keeper" : "resident";
       put(slot, { role: roleOf(c, next.posted), name: c.person?.name ?? nameFor(c.id), colonistId: c.id }, c.kind === "hero" ? "knight" : c.kind, act);
     }
+    // Several workers per work building (4 / 6 / 8 places): the posted crafters the slots can't hold work on the free floor
+    // nearest the keeper's place (hidden at their post outside, they were nowhere to be seen).
+    const extra = queue.filter((q) => q.posted && q.c.kind === "artisan");
+    if (extra.length > 0 && storey === 0) {
+      const solid = interiorSolidGrid(map), used = new Set(out.map((b) => `${b.home.x},${b.home.y}`)), front = slots("1")[0] ?? map.spawn;
+      const start = map.spawn.y * map.w + map.spawn.x, seen = new Set([start]), reach = [start];
+      for (let k = 0; k < reach.length; k++) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const x = (reach[k] % map.w) + dx, y = Math.floor(reach[k] / map.w) + dy, j = y * map.w + x;
+        if (x > 0 && y > 0 && x < map.w - 1 && y < map.h - 1 && !solid[j] && !seen.has(j)) { seen.add(j); reach.push(j); }
+      }
+      const free = reach.map((j) => ({ x: j % map.w, y: Math.floor(j / map.w) }))
+        .filter((q) => !used.has(`${q.x},${q.y}`) && Math.hypot(q.x - map.spawn.x, q.y - map.spawn.y) > 1 && Math.hypot(q.x - map.exit.x, q.y - map.exit.y) > 1)
+        .sort((a, b) => Math.hypot(a.x - front.x, a.y - front.y) - Math.hypot(b.x - front.x, b.y - front.y));
+      extra.forEach(({ c }, i) => {
+        if (free[i]) put(free[i], { role: roleOf(c, true), name: c.person?.name ?? nameFor(c.id), colonistId: c.id }, c.kind, "keeper");
+      });
+    }
     // Village people (romance.ts): a wedding under way here: the couple stands before the altar (by the first slot),
     // their family and friends take the seats (standing among them when the seats run out).
     const wed = storey === 0 ? weddingGuestsAt(tx, ty) : null;
@@ -286,7 +303,7 @@ function bindNpcs(p: Player, key: string, tx: number, ty: number, map: InteriorM
       }
       wed.couple.filter((c) => !used.has(c.id)).forEach((c, i) => {
         const at = near[i] ?? map.spawn;
-        put(at, { role: "folk", name: c.person!.name, colonistId: c.id }, c.kind, "keeper");
+        put(at, { role: "folk", name: c.person!.name, colonistId: c.id }, c.kind === "hero" ? "knight" : c.kind, "keeper");
       });
       const seats = interiorSeats(map);
       wed.guests.filter((c) => !used.has(c.id)).forEach((c, i) => {

@@ -273,10 +273,19 @@ function orderedPending(t: TileType, recipeId: string): number {
   for (const [id, j] of stationJobs) {
     if (!j.ordered || j.clan !== state.clan.id || j.trade !== t || j.recipe.id !== recipeId) continue;
     // A batch whose worker died or left the trade's posts is never finished: it must not hold the order back.
-    const w = colonists.get(id);
-    if (w && w.postX >= 0 && w.postY >= 0 && w.postX < state.WORLD_TILES_X && w.postY < state.WORLD_TILES_Y && state.tiles[tileIndex(w.postX, w.postY)] === t) n += j.units;
+    if (jobWorkerAtTrade(id, j)) n += j.units;
   }
   return n;
+}
+// The batch's worker still lives and holds a post of the batch's trade.
+function jobWorkerAtTrade(id: string, j: StationJob): boolean {
+  const w = colonists.get(id);
+  return !!w && w.postX >= 0 && w.postY >= 0 && w.postX < state.WORLD_TILES_X && w.postY < state.WORLD_TILES_Y && state.tiles[tileIndex(w.postX, w.postY)] === j.trade;
+}
+// Once a second: a batch whose worker died, left the colony or lost the trade's post is abandoned, and its materials
+// go back into its clan's store (as on a round, dropStationJob).
+export function dropLostStationJobs() {
+  for (const [id, j] of [...stationJobs]) if (!jobWorkerAtTrade(id, j)) withClan(clanById(j.clan), () => dropStationJob(id));
 }
 // Units the order still wants started (<= 0: nothing more to start now).
 function orderWants(t: TileType, o: Order, r: Recipe): number {
@@ -414,7 +423,10 @@ export function setTradeOrder(p:Player,m:Extract<import("@colony/shared/protocol
  if(m.at!==undefined&&!Number.isSafeInteger(m.at))return;
  const t=m.tile as TileType, r=stationRecipes(t).find(q=>q.id===m.recipeId);
  if(!r)return;
- putTradeOrder(clanById(p.clan).progress,t,r,m.mode,m.amount,m.at);
+ const store=clanById(p.clan).progress;
+ // `add`: on top of the order as it stands now (a move, amount 0, keeps the row's own mode).
+ const row=m.add?tradeOrders(t,store).find(o=>o.recipeId===r.id):undefined, mode=row&&m.amount===0?row.mode:m.mode;
+ putTradeOrder(store,t,r,mode,m.add?(row?.mode===mode?row.amount:0)+m.amount:m.amount,m.at);
  snapshotDirty.add(p.clan);
 }
 // What auto-crafting leaves in the stores (stockReserve). A player's own order may use it up.

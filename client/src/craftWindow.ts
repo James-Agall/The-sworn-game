@@ -138,8 +138,9 @@ export function setupCraftWindow(deps: CraftWindowDeps): CraftWindowUi {
     return "";
   }
   const orderOf = (t: number, recipeId: string) => info(t)?.orders.find((o) => o.recipeId === recipeId);
-  const setOrder = (recipeId: string, mode: StationOrder["mode"], amount: number, at?: number) => {
-    deps.send({ type: "setTradeOrder", tile: trade, recipeId, mode, amount, ...(at !== undefined ? { at } : {}) });
+  // add: `amount` goes on top of the order as the server has it (this view may be a click or a finished batch behind).
+  const setOrder = (recipeId: string, mode: StationOrder["mode"], amount: number, at?: number, add = false) => {
+    deps.send({ type: "setTradeOrder", tile: trade, recipeId, mode, amount, ...(at !== undefined ? { at } : {}), ...(add ? { add } : {}) });
   };
 
   function renderTabs() {
@@ -273,7 +274,7 @@ export function setupCraftWindow(deps: CraftWindowDeps): CraftWindowUi {
     makeBtn.disabled = !built;
     makeBtn.title = "Add to the orders: the crafters make this many, then the order is done";
     makeBtn.addEventListener("click", () => {
-      setOrder(r.id, "make", (o?.mode === "make" ? o.amount : 0) + makeQty);
+      setOrder(r.id, "make", makeQty, undefined, true);
       view = "orders";
       sig = "";
       refresh();
@@ -332,8 +333,8 @@ export function setupCraftWindow(deps: CraftWindowDeps): CraftWindowUi {
         b.addEventListener("click", fn);
         btns.append(b);
       };
-      mk("▲", "Move up", () => setOrder(o.recipeId, o.mode, o.amount, i - 1), i === 0);
-      mk("▼", "Move down", () => setOrder(o.recipeId, o.mode, o.amount, i + 1), i === orders.length - 1);
+      mk("▲", "Move up", () => setOrder(o.recipeId, o.mode, 0, i - 1, true), i === 0);
+      mk("▼", "Move down", () => setOrder(o.recipeId, o.mode, 0, i + 1, true), i === orders.length - 1);
       mk("✕", "Cancel order", () => setOrder(o.recipeId, "auto", 0));
       li.append(itemIcon(r.output), text, btns);
       li.addEventListener("dblclick", () => {

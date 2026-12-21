@@ -64,7 +64,7 @@ import { updateProwlers } from "./prowlers.js";
 import { updateCrier } from "./crier.js";
 import { updateFamily } from "./family.js";
 import { assignHomes, heirOrderNames, peopleDawn, updateAging, updateTraining, updateVillageLevy } from "./people.js";
-import { updateProspecting, updateWorkerXp } from "./progression.js";
+import { dropLostStationJobs, updateProspecting, updateWorkerXp } from "./progression.js";
 import { updateStatPractice } from "./personStats.js";
 import { updateRooms } from "./structures.js";
 import { updateZones } from "./zones.js";
@@ -347,6 +347,8 @@ export function stepSimulation() {
     updateVillageLevy();
     // Progression tree phase 2: worker XP.
     updateWorkerXp();
+    // Batches whose worker died or left: their materials go back into store.
+    dropLostStationJobs();
     // NPC stats: growth by practice.
     updateStatPractice();
     // Modular building phase 4: posts whose work type is off are left; priority-placed workers move to better jobs.

@@ -1637,8 +1637,9 @@ export type ClientMessage =
   // Progression tree: craft one hand recipe (PROGRESSION.recipes, station "hand") from the stock.
   | ({type:"setStationOrder";tx:number;ty:number;first?:boolean} & StationOrder)
   // Crafting window: set the trade's (workshop type's) order for a recipe. Mode "auto" or amount 0 cancels it (back to
-  // auto-crafting); `at` moves it to that place in the list (0 = first).
-  | ({ type: "setTradeOrder"; tile: number; at?: number } & StationOrder)
+  // auto-crafting); `at` moves it to that place in the list (0 = first). `add`: `amount` is added to the order's amount
+  // as the server has it now (the window's Make +N and moves, so a click on a stale view neither loses nor repeats units).
+  | ({ type: "setTradeOrder"; tile: number; at?: number; add?: boolean } & StationOrder)
   | { type: "craftItem"; recipe: string }
   | { type: "heroCraft"; recipe?: string }
   | { type: "stockWithdraw"; good: string; amount: number }
