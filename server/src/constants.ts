@@ -1837,7 +1837,7 @@ export const PORT = Number.parseInt(process.env.PORT ?? "", 10) || 8080;
 // arrays/typed arrays are cleared and refilled, so nothing that holds a reference to them goes stale).
 // Not saved: player sessions (connected players respawn at a Town Center, as after a restart),
 // pendingEffects / pendingExplored / visionTile (per-tick transients) and client-only blood.
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2; // 2: Q1.1 family names (saveMigrations.ts step 1)
 // Slot labels: saveSlotLabel (shared/src/protocol.ts); numbered autosaves: server/src/autosaves.ts.
 export const SAVE_DIR = process.env.COLONY_SAVE_DIR
   ? path.resolve(process.env.COLONY_SAVE_DIR)
@@ -2394,10 +2394,7 @@ export const VILLAGER_BUILD_RATE = 0.5;
 // call VILLAGE_LEVY_COOLDOWN_TICKS after the last one.
 export const VILLAGE_LEVY_TICKS = Math.round(GAME_DAY_TICKS / 2);
 export const VILLAGE_LEVY_COOLDOWN_TICKS = GAME_DAY_TICKS;
-export const PERSON_NAMES = [
-  "Ada", "Bram", "Cora", "Dunstan", "Edda", "Fenn", "Gwen", "Hal", "Isolde", "Jory", "Kit", "Leof", "Mara", "Ned",
-  "Orla", "Piers", "Quinn", "Rowan", "Sela", "Tam", "Una", "Wat", "Wynn", "Yara", "Alder", "Bess", "Cuthbert", "Dora",
-];
+// Q1.1: person names (first + family name, unique among the living) are in shared/src/personNames.ts.
 // Village life phase 5: hero death -> heir. The heir keeps this share of the hero's XP (level re-derived) and of the
 // clan's gold (the rest is the cost of the succession).
 export const HEIR_SKILL_SHARE = 0.5;

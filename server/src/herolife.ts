@@ -88,6 +88,7 @@ import {
   CAPTAIN_SCOUT_RANGE_TILES, NAMED_ROLE_PLACE, ROLE_FAVOUR_NEEDED, ROLE_PERKS, ROLE_QUESTS, ROLE_REMEMBERS, SMITH_FAVOUR_TOOLS,
   TRADER_FAVOUR_GOODS, nameFor as sharedNameFor, nameHash, namedRoleName, type NamedRole, type QuestRole,
 } from "@colony/shared/namedRoles";
+import { distinctLabels, fullNameFor } from "@colony/shared/personNames";
 import { tradeToolSpeed,missingTradeTool,bronzeToolMult, produceItem, gatesOpen, professionOf, workerLevel } from "./progression.js";
 import { equipEvent, forgeCost, forgedTier, forgeItems, heroProfileOf, playerMaxHp, recomputeHeroProfile, refuseGear } from "./heroes.js";
 import {
@@ -304,7 +305,7 @@ function talkTargets(p: Player): Target[] {
     const role: NpcRole = m.siteWorker === "priest" ? "questGiver" : m.siteWorker === "herald" ? "herald" : s.workers[0] === m.id ? "trader" : "villager";
     // Named roles: the merchant and the priest are the settlement's named people (the same name indoors).
     const name = role === "herald" ? `${heraldLines(s).title} ${nameFor(`${s.id}:herald`)}`
-      : role === "questGiver" ? namedRoleName(s.id, "priest") : role === "trader" ? namedRoleName(s.id, "trader") : nameFor(m.id);
+      : role === "questGiver" ? namedRoleName(s.id, "priest") : role === "trader" ? namedRoleName(s.id, "trader") : fullNameFor(m.id);
     offer({ role, name, d: Math.hypot(m.x - p.x, m.y - p.y) / TILE_SIZE, site: s, mob: m });
   }
   // Named roles: the captain of the watch (a guard of the garrison, while it stands at ease).
@@ -330,7 +331,9 @@ function startTalkChooser(p: Player, ts: Target[]) {
     role: first.role, name: first.name, siteId: first.site?.id, mobId: first.mob?.id, colonistId: first.colonist?.id,
     color: talkColorFor(first.name), choices: [], picks: ts,
   };
-  t.choices = [...ts.map((x, i) => ({ label: `Speak to ${x.name}.`, action: "pick" as const, arg: i })), { label: "Never mind.", action: "bye" }];
+  // Q1.1: two people of one name are told apart by their role, so no name shows twice.
+  const labels = distinctLabels(ts.map((x) => ({ name: x.name, role: x.site?.name ? `of ${x.site.name}` : undefined })));
+  t.choices = [...ts.map((x, i) => ({ label: `Speak to ${labels[i]}.`, action: "pick" as const, arg: i })), { label: "Never mind.", action: "bye" }];
   busyOf(p).talk = t;
   sendTalk(p, t, "Who do you speak to?");
 }
@@ -476,7 +479,7 @@ function villagerTalkTokens(t: Talk, s: SiteState, clan: number): Record<string,
   // (s.workers[0] is the merchant, a named person: not gossiped about by a bare name.)
   for (const id of s.workers) {
     const m = mobs.get(id);
-    if (m && id !== t.mobId && id !== s.workers[0] && m.siteWorker !== "herald" && m.siteWorker !== "priest") neighbours.push(nameFor(id));
+    if (m && id !== t.mobId && id !== s.workers[0] && m.siteWorker !== "herald" && m.siteWorker !== "priest") neighbours.push(fullNameFor(id));
   }
   const amenities = siteBuildingTypes(s);
   const seed = hashOf(t.mobId ?? t.name);

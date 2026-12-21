@@ -8,6 +8,7 @@ import { BLOOD_CLAIM_RELATION, CHILD_TALENT_SHARE, COURT_NEEDED, FEUD_DAYS, MARR
 import type { Colonist, Player, SiteState } from "./types.js";
 import { colonists, players, sites, state } from "./state.js";
 import { GAME_DAY_TICKS, RELATION_ALLIED_MIN } from "./constants.js";
+import { familyNameOf, firstNameOf } from "@colony/shared/personNames";
 import { nearestTownCenter, newPerson, personAgeDays, queueRespawn, settlementOf, settlementStats, spawnVillager } from "./colonists.js";
 import { clanById, withClan } from "./clans.js";
 import { releaseResourceReservation } from "./economy.js";
@@ -238,9 +239,8 @@ export function heroTaken(p: Player): boolean {
 export function bringKinHome(p: Player, name: string): Colonist | null {
   const tc = nearestTownCenter(p.x, p.y, state.townCenters.filter((t) => (t.clan ?? 0) === (p.clan ?? 0)));
   if (!tc) return null;
-  const person = newPerson("immigrant");
-  person.name = name;
-  return spawnVillager(tc, person);
+  // Q1.1: the kin keeps the first name the Elder gave, with a family name nobody alive has.
+  return spawnVillager(tc, newPerson("immigrant", undefined, familyNameOf(name), firstNameOf(name)));
 }
 
 // The wedding (run in the clan context): both sides point at each other; an Elder's kin binds their settlement.
@@ -271,7 +271,8 @@ export function heroChild(p: Player, sp: Colonist): Colonist | null {
   const tc = settlementOf(sp) ?? nearestTownCenter(p.x, p.y, state.townCenters.filter((t) => (t.clan ?? 0) === (p.clan ?? 0)));
   if (!tc) return null;
   const f = familyOf(p);
-  const person = newPerson("born", state.cycleTick);
+  // Q1.1: the child takes the hero's family name, else the spouse's.
+  const person = newPerson("born", state.cycleTick, familyNameOf(f.name) ?? familyNameOf(sp.person?.name));
   person.child = true;
   person.parents = [f.selfId, sp.id];
   // NPC stats: the child takes after the hero and the spouse.

@@ -8,6 +8,7 @@
     "./combatRules": "./src/combatRules.ts",
     "./enemyCombat": "./src/enemyCombat.ts",
     "./protocol": "./src/protocol.ts",
+    "./personNames": "./src/personNames.ts",
     "./crier": "./src/crier.ts",
     "./party": "./src/party.ts",
     "./formation": "./src/formation.ts",

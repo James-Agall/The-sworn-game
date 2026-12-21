@@ -3,6 +3,7 @@
 // the model must get across. The model gets only true facts, the talk so far and the hero's words, and writes the reply
 // in character. speakFault() refuses anything that adds people, places, numbers, relatives or things seen or done; then
 // the written line is said instead.
+import { firstNameOf } from "@colony/shared/personNames";
 import { words } from "./words.js";
 import type { Colonist, Player } from "../types.js";
 import { LORE } from "@colony/shared/lore";
@@ -205,7 +206,7 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   // "I've seen worse", "I've seen enough to know": sayings, not sightings.
   const claimed = unclaimed(out).replace(SAYING, "");
   // "the children" of the village is not a claim to have any; "my children" is.
-  const people = new Set([...colonists.values()].flatMap((c) => (c.person ? [c.person.name] : [])));
+  const people = new Set([...colonists.values()].flatMap((c) => (c.person ? [c.person.name, firstNameOf(c.person.name)] : [])));
   // "My mother was a weaver": kin from long ago may be made up, about the speaker's own past, naming no villager and
   // not living here. A spouse, children or brothers in the village are the game's.
   const own = (t: string) => /\bmy\b/i.test(t) && !/\b(?:lives? (?:here|nearby|with)|living (?:here|nearby|with)|in the village|still (?:here|alive|lives?|with))\b/i.test(t) && !(t.match(/\b[A-Z][a-z]+\b/g) ?? []).some((n) => people.has(n));
@@ -293,7 +294,7 @@ export function speakFault(out: string, i: SpeakInput): string | null {
 }
 // The names and places in a line: capitalised words not merely starting a sentence, and the clan's names anywhere.
 export function namesIn(s: string): string[] {
-  const people = new Set([...colonists.values()].flatMap((c) => (c.person ? [c.person.name] : [])));
+  const people = new Set([...colonists.values()].flatMap((c) => (c.person ? [c.person.name, firstNameOf(c.person.name)] : [])));
   return [...s.matchAll(/\b[A-Z][a-z]+(?:\s[A-Z][a-z]+)*/g)].filter((m) => {
     const before = s.slice(0, m.index).trimEnd();
     return (before && !/[.!?:"“]$/.test(before)) || people.has(m[0].split(" ")[0]) || /\b(?:Camp|Fort|Hold|Abbey|Saint)\b/.test(m[0]);

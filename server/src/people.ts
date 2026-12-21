@@ -3,6 +3,7 @@
 // The person model itself (Colonist.person, free villagers, staffPost / vacancies) lives in colonists.ts.
 import { TICK_RATE, TileType, type ColonistKind, type EquipSlot } from "@colony/shared/protocol";
 import type { HeirCandidateSnapshot } from "@colony/shared/protocol";
+import { familyNameOf } from "@colony/shared/personNames";
 import { isSoldierKind } from "./unitKinds.js";
 import type { Colonist, HearthState, Player, TownCenter, Training } from "./types.js";
 import {
@@ -112,7 +113,9 @@ function settlementLabel(tc: TownCenter): string {
 }
 
 function bornChild(tc: TownCenter, parents: Colonist[]): Colonist {
-  const p = newPerson("born", state.cycleTick);
+  // Q1.1: the child takes a parent's family name.
+  const family = parents.map((c) => familyNameOf(c.person?.name)).find(Boolean);
+  const p = newPerson("born", state.cycleTick, family);
   p.child = true;
   p.parents = parents.map((c) => c.id);
   // NPC stats: a child takes after its parents.

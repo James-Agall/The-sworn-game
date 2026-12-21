@@ -21,6 +21,7 @@ import { NEW_ANIMAL_HOUSE_TILES } from "@colony/shared/animals";
 import { isAnimalHouseTile, updateAnimalKeeper } from "./animals.js";
 import { CREATIVE_CAP } from "./creative.js";
 import { TileType, type ColonistKind, TILE_SIZE, TICK_RATE } from "@colony/shared/protocol";
+import { familyNameOf, uniqueName } from "@colony/shared/personNames";
 import type {
   Colonist, ConstructionSiteState, Cost, Mob, Person, Player, ResourceKey, RespawnWindow, SettlementStat, TileCoord,
   TownCenter,
@@ -37,7 +38,7 @@ import {
   SETTLEMENT_POP_CAP_BY_TIER, SIEGE_POPULATION_COST, STARVATION_DAMAGE, TAVERN_HAPPINESS_RADIUS_TILES,
   TOWN_CENTER_BASE_POPULATION, TOWN_CENTER_EXTRA_POPULATION, TOWN_CENTER_LEVEL_BONUS_PER_STEP,
   TOWN_CENTER_LEVEL_POPULATION_BONUS, TOWN_CENTER_MAX_HP_BY_LEVEL, WARD_GRACE_TICKS, WARD_RADIUS_TILES,
-  WARD_TEND_TICKS, VILLAGER_BUILD_RATE, ZONE_FARMER_WORK_RATE, ZONE_HOME_WANDER_TILES, CHILD_MATURE_DAYS, PERSON_NAMES, STARTING_PEOPLE, VACANCY_FILL_INTERVAL_TICKS,
+  WARD_TEND_TICKS, VILLAGER_BUILD_RATE, ZONE_FARMER_WORK_RATE, ZONE_HOME_WANDER_TILES, CHILD_MATURE_DAYS, STARTING_PEOPLE, VACANCY_FILL_INTERVAL_TICKS,
 } from "./constants.js";
 import {
   buildingHp, colonists, constructionSites, farmPlots, mobs, repairPaid, repairQueue, reservedResourceTiles,
@@ -304,8 +305,20 @@ export function freeVillagerFor(clanId: number, tx: number, ty: number): Colonis
   return best;
 }
 
-export function newPerson(origin: Person["origin"], born = state.cycleTick - (CHILD_MATURE_DAYS + Math.floor(Math.random() * 30)) * GAME_DAY_TICKS): Person {
-  const name = PERSON_NAMES[Math.floor(Math.random() * PERSON_NAMES.length)];
+// Q1.1: the full names of everyone alive (the clan's people and the heroes' followers), so a new one is not repeated.
+export function livingNames(): Set<string> {
+  const out = new Set<string>();
+  for (const c of colonists.values()) {
+    if (c.hp <= 0) continue;
+    if (c.person?.name) out.add(c.person.name);
+    if (c.heroName) out.add(c.heroName);
+  }
+  return out;
+}
+
+// `family`: a child's family name (a parent's); `first`: a first name already known (an Elder's kin).
+export function newPerson(origin: Person["origin"], born = state.cycleTick - (CHILD_MATURE_DAYS + Math.floor(Math.random() * 30)) * GAME_DAY_TICKS, family?: string, first?: string): Person {
+  const name = uniqueName(livingNames(), Math.random, family, first);
   return { name, born, homeX: -1, homeY: -1, origin, stats: newPersonStats() };
 }
 

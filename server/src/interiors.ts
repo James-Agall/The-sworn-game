@@ -63,6 +63,7 @@ import {
   handleDepositGear, handlePersonalCraft, packToStock, setHeroResting, startTalk, stopHeroBusy, talkColorFor, toast,
 } from "./herolife.js";
 import { namedRoleName, type QuestRole } from "@colony/shared/namedRoles";
+import { fullNameFor } from "@colony/shared/personNames";
 
 // ---- chests (saved) ----
 const homeDesigns=new Map<string,HomeDesign>();
@@ -251,7 +252,7 @@ function bindNpcs(p: Player, key: string, tx: number, ty: number, map: InteriorM
       if (r && b.name === namedRoleName(s.id, r) && namedRoleMark(p.clan ?? 0, s, r)) b.snap.quest = true;
     }
     const vs = slots("v").slice(0, id === "house" || id === "church" ? 1 : 0);
-    vs.forEach((v, i) => put(v, { role: "villager", name: nameFor(`${s.id}:${key}:v${i}`), site: s }, "villager", "resident"));
+    vs.forEach((v, i) => put(v, { role: "villager", name: fullNameFor(`${s.id}:${key}:v${i}`), site: s }, "villager", "resident"));
   } else {
     // Own buildings and the Abbey: the people posted here (keeper / priest), then those who live here.
     const clan = acc.kind === "abbey" ? 0 : p.clan ?? 0;
@@ -316,7 +317,7 @@ function bindNpcs(p: Player, key: string, tx: number, ty: number, map: InteriorM
       // Keep at least one traveller; the rest are your own folk off duty (when there are any).
       const own = i < want - 1 ? pool[i] : undefined;
       const s = acc.kind === "site" ? acc.site : undefined;
-      const name = own?.name ?? (s && i % 2 === 0 ? nameFor(`${s.id}:${key}:patron${i}`) : `${nameFor(`${key}:${gameDay()}:trav${i}`)} the traveller`);
+      const name = own?.name ?? (s && i % 2 === 0 ? fullNameFor(`${s.id}:${key}:patron${i}`) : `${nameFor(`${key}:${gameDay()}:trav${i}`)} the traveller`);
       put(seat, { role: "patron", name, colonistId: own?.colonistId, site: s, seat }, own?.kind ?? "villager", "patron");
     }
   }
