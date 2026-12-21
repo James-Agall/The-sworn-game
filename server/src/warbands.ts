@@ -362,7 +362,11 @@ export function stepWarbandMobs(dt: number) {
       leader.path = w.route.slice(w.pathBase, w.pathBase + 48);
       w.pathLen = leader.path.length;
     }
+    const planned = leader.path;
     advanceAlongPath(leader, dt, pace);
+    // Dropped (the next tile could not be stepped on), not walked: none of its tiles count, the next tick re-plans
+    // from the last one reached. Counting them skipped the warband ~47 tiles down its route (Q1.9).
+    if (leader.path !== planned) w.pathBase = w.pathLen = undefined;
     if (w.pathBase !== undefined && w.pathLen !== undefined) w.idx = Math.max(w.idx, w.pathBase + (w.pathLen - leader.path.length) - 1);
     for (let i = 1; i < ms.length; i++) {
       const m = ms[i];

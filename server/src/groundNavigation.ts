@@ -100,6 +100,8 @@ export function usesGroundApproach(e:GroundPoint,goal:GroundPoint):boolean {
  return compactObstacle(tile(e))||compactObstacle(tile(goal));
 }
 export function groundApproachFailed(e:GroundMover):boolean {return approaches.get(e)?.failed??false;}
+// A route round compact scenery planned and not yet walked to its end.
+export function groundApproachActive(e:GroundMover):boolean {const p=approaches.get(e);return !!p&&p.cursor<p.points.length;}
 // Combat targets can stand at the edge of a trunk's placement cell. Follow a real foot route to
 // that point rather than repeatedly requesting the impossible blocked tile centre.
 export function advanceGroundApproach(e:GroundMover,goal:GroundPoint,speed:number,dt:number):boolean {

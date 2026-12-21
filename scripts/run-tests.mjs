@@ -79,7 +79,13 @@ const SEASON_SUITES = new Set(["calendar", "winter", "agri-extra", "winter-prep-
 // gets it (client suites too) except the stats suites (STATS_SUITES), which test the rolled stats themselves.
 const FLAT_STATS = { COLONY_FLAT_STATS: "1" };
 const STATS_SUITES = new Set(["npc-stats"]);
+// Q1.9: suites that failed now and then on some maps run on one fixed map (the world seed is pinned). Not every map
+// suits every suite: cavalry-siege needs open ground on one side of the Town Center (seed 13 has none, so its
+// regenerate-until-clear loop gave the same crowded map 60 times), warbands needs room for camps on its 256 map
+// (seed 13 has ~200 spots where one fits, seed 16 ~460: fewer "no free camp spot" draws).
+const PINNED_SEEDS = { warbands: "16", "cavalry-siege": "10", "combat-line": "13", "army-damage": "13", "raid-morale": "13", "economy-goods": "13", "save-load": "13", "raid-march": "13" };
 const serverEnvFor = (name) => ({
+  ...(PINNED_SEEDS[name] ? { COLONY_WORLD_SEED: PINNED_SEEDS[name] } : {}),
   ...(STATS_SUITES.has(name) ? {} : FLAT_STATS),
   ...HERO_RESPAWN, ...(SEASON_SUITES.has(name) ? {} : NO_SEASONS), ...(ROOM_SUITES.has(name) ? {} : LEGACY_BUILD), ...(TREE_SUITES.has(name) ? {} : UNLOCK), ...(SERVER_ENV[name] ?? {}),
 });

@@ -134,7 +134,8 @@ async function fastForwardUntil(c, pred, maxTicks, onChunk = null, chunk = 200) 
   return { ok, ran };
 }
 
-function bfs(c) {
+// throughTrees: trees do not stop the search (the hero is teleported to a site, it need not walk there).
+function bfs(c, throughTrees = false) {
   const start = c.meTile();
   const key = (x, y) => y * c.W() + x;
   const dist = new Map([[key(start.x, start.y), 0]]);
@@ -144,7 +145,7 @@ function bfs(c) {
     const cur = q.shift();
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const n = { x: cur.x + dx, y: cur.y + dy };
-      if (!c.walkable(n.x, n.y) || dist.has(key(n.x, n.y))) continue;
+      if (!(c.walkable(n.x, n.y) || (throughTrees && c.tileAt(n.x, n.y) === T.Tree)) || dist.has(key(n.x, n.y))) continue;
       dist.set(key(n.x, n.y), dist.get(key(cur.x, cur.y)) + 1);
       parent.set(key(n.x, n.y), cur);
       q.push(n);
@@ -247,8 +248,11 @@ async function waitFor(c, pred, timeoutMs) {
 
 // Standing tile whose 5x5 box is entirely Empty and unoccupied (gives 16 placeable in-reach tiles that are not
 // orthogonally adjacent to the player).
-function findSite(c, avoid = [], minDist = 0) {
-  const { dist, key } = bfs(c);
+// filler: villagers standing on it do not rule a site out (the posts go round them, tile by tile), and trees on the
+// way do not either: the Lumberjack Posts grow trees round themselves, and one grown in the gap of a filled ring
+// boxed the hero in, so no further site was "reachable" (Q1.9).
+function findSite(c, avoid = [], minDist = 0, filler = false) {
+  const { dist, key } = bfs(c, filler);
   let best = null;
   for (const [k, d] of dist) {
     const x = k % c.W();
@@ -259,7 +263,7 @@ function findSite(c, avoid = [], minDist = 0) {
       for (let dy = -2; dy <= 2 && ok; dy++) {
         const tx = x + dx, ty = y + dy;
         if (!c.inBounds(tx, ty) || c.tileAt(tx, ty) !== T.Empty) ok = false;
-        else if ((dx || dy) && colonistOnTile(c, tx, ty)) ok = false;
+        else if (!filler && (dx || dy) && colonistOnTile(c, tx, ty)) ok = false;
       }
     if (ok && (!best || d < best.d)) best = { x, y, d };
   }
@@ -321,7 +325,9 @@ async function fillPopulationToCap(c, label, avoid, minDist = 10) {
   const posts = [];
   const tried = [];
   for (let round = 0; round < 6 && c.snap.population < c.snap.populationCap; round++) {
-    const s = findSite(c, [...avoid, ...tried, ...posts.map((p) => p.site)], minDist);
+    // Villagers on the ground do not rule a site out: on this small map the last free 5x5 is often one or two sites,
+    // and the filler posts' own lumberjacks walk over them (Q1.9: 21/25, no second site, about 1 run in 4).
+    const s = findSite(c, [...avoid, ...tried, ...posts.map((p) => p.site)], minDist, true);
     if (!s) {
       info(`${label} no further 5x5 site >= ${minDist} tiles from the used ones (round ${round})`);
       break;
@@ -331,15 +337,29 @@ async function fillPopulationToCap(c, label, avoid, minDist = 10) {
       info(`${label} could not stand at (${s.x},${s.y}); trying another site`);
       continue;
     }
-    for (let pass = 0; pass < 2; pass++)
+    // Ring tiles a villager stands on (or walks onto as the post goes down: refused) are tried again once they move.
+    const before = posts.length;
+    for (let pass = 0, blocked = 1; pass < 8 && blocked > 0 && c.snap.population < c.snap.populationCap; pass++) {
+      if (pass >= 2) await sleep(500);
+      blocked = 0;
       for (const [dx, dy] of RING) {
         if (c.snap.population >= c.snap.populationCap) break;
         const p = { x: s.x + dx, y: s.y + dy, site: s };
-        if (c.tileAt(p.x, p.y) !== T.Empty || colonistOnTile(c, p.x, p.y)) continue;
+        if (c.tileAt(p.x, p.y) !== T.Empty) continue;
+        if (colonistOnTile(c, p.x, p.y)) {
+          blocked++;
+          continue;
+        }
         if (reachableCount(c, s, p.y * c.W() + p.x, 80) < 80) continue;
+        // 250 ms: the population in the snapshots catches up before the next post (one too many overfills the cap).
         await act(c, p.x, p.y, T.Lumberjack, 250);
+        // And the tile itself: the next tile's reachability check must see this post.
+        for (let w = 0; w < 30 && c.tileAt(p.x, p.y) === T.Empty; w++) await sleep(50);
         if (c.tileAt(p.x, p.y) === T.Lumberjack) posts.push(p);
+        else blocked++;
       }
+    }
+    info(`${label} site (${s.x},${s.y}): ${posts.length - before} posts`);
   }
   info(`${label} filled population with ${posts.length} filler Lumberjack Posts: pop=${c.snap.population}/${c.snap.populationCap}`);
   return posts;

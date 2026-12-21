@@ -201,9 +201,15 @@ state.cycleTick = RAID_SPAWN_CYCLE_TICK;
   ok(raidGroups.size > 0 && raidWarningLog.length >= 1 && raidWarningLog[0].kind === "warn", "E: spawnRaid warns the clan as it spawns");
   const w = raidWarningLog[0].warning!;
   ok(isRaidWarning(w) && w.etaTicks > 0 && w.distanceTiles > RAID_ENGAGE_RANGE_TILES && w.count >= 1, `E: spawn warning ${w.dir}, ${w.distanceTiles} tiles, ETA ${w.etaTicks} ticks, ${w.count} raiders`);
-  const edge = Array.from(raidGroups.values())[0].edge;
-  const want = { north: ["N", "NE", "NW"], south: ["S", "SE", "SW"], west: ["W", "NW", "SW"], east: ["E", "NE", "SE"] }[edge!];
-  ok(want.includes(w.dir), `E: direction ${w.dir} matches the ${edge} edge the raiders spawned on`);
+  // The warning names the biggest group's side. Judged against where that group spawned, not the name of its edge:
+  // on this 90 x 50 map the spawn box is cut by the map, so its "south" side runs from due west of the Town Center
+  // (x 0, y 49: 70 W, 24 S reads W) to the south-east, and a south spawn far west failed the old check (Q1.9).
+  const big = Array.from(raidGroups.values()).reduce((a, b) => (b.memberIds.length > a.memberIds.length ? b : a));
+  const home = big.homes.values().next().value!;
+  const bearing = compassDirection(home.x - TCX, home.y - TCY);
+  const DIRS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+  const apart = Math.abs(DIRS.indexOf(w.dir) - DIRS.indexOf(bearing));
+  ok(Math.min(apart, 8 - apart) <= 1, `E: direction ${w.dir} matches where the raiders spawned (${big.edge} edge at ${home.x},${home.y}: ${bearing})`);
   ok(w.etaTicks >= Math.max(0, Array.from(raidGroups.values())[0].aggroTick - state.cycleTick), "E: the ETA includes the wait until the group sets out");
   mobs.clear(); raidGroups.clear();
   state.cycleTick += TICK_RATE;

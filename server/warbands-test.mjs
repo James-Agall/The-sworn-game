@@ -93,6 +93,10 @@ await tp(tc.x, tc.y + 2);
 
 // The chunks round the people of the start stay active for 10 s (CHUNK_GRACE_TICKS) after they are gone.
 await ff(TICK * 12);
+// And an ACTIVE chunk stays ACTIVE while an anchor is within CHUNK_DEACTIVATE (5) chunks, which on this 8 x 8-chunk map
+// is every chunk: if a starting villager wandered west of the Town Center (x 128 is a chunk edge) the edge chunk went
+// ACTIVE for good and the warband would wake at once. Classify afresh from the anchors left (the hero, the Town Center).
+await hook("chunkState", { reset: true });
 
 // ---- W: spawn at the far edge, abstract walk ----
 const edges = [{ x: 2, y: tc.y }, { x: W - 3, y: tc.y }, { x: tc.x, y: 2 }, { x: tc.x, y: W - 3 }]
@@ -214,7 +218,10 @@ await ff(2);
 g = await hook("growSite", { siteId: camp.id, days: 20 });
 s = await siteOf(camp.id);
 result(s.cleared && g.gained === 0 && g.clearedTick !== null, `C razed camp: cleared ${s.cleared}, no growth (gained ${g.gained})`);
-let w2 = (await hook("spawnWarband", { faction: "bandit" })).warband;
+// pickCampSpot samples random spots (800 tries); a 256 map holds only a few hundred places a camp fits, so one try in
+// ten or more finds "no free camp spot" and makes no warband. Each failed try leaves nothing behind: ask again.
+let w2 = null;
+for (let i = 0; i < 6 && !w2; i++) w2 = (await hook("spawnWarband", { faction: "bandit" })).warband;
 result(!!w2 && w2.resettle === null, `C within the cooldown a new warband does not pick the spot (resettle ${w2?.resettle})`);
 await hook("growSite", { siteId: camp.id, clearedDaysAgo: 11 });
 const w3 = (await hook("spawnWarband", { faction: "bandit", size: 5 })).warband;

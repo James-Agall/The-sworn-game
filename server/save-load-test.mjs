@@ -132,15 +132,27 @@ try {
       const y = pty + dy;
       if ((dx || dy) && c.tiles[y * W + x] === T.Empty) empties.push({ x, y });
     }
-  const [houseAt, siteAt] = empties;
-  c.send({ type: "setTile", tileX: houseAt.x, tileY: houseAt.y, tile: T.House });
-  await sleep(300);
+  const [houseAt] = empties;
+  // A villager on the tile refuses it, as for the construction site below: place again until it stands.
+  for (let i = 0; i < 20 && c.tiles[houseAt.y * W + houseAt.x] !== T.House; i++) {
+    c.send({ type: "setTile", tileX: houseAt.x, tileY: houseAt.y, tile: T.House });
+    await sleep(300);
+  }
   const mobReply = await c.hook("spawnMob", { kind: "orc", tx: 5, ty: 5 });
   await c.hook("fastForward", { ticks: 500 });
   // Placed after the fast-forward so builders haven't finished it yet when we save.
   await c.hook("setInstantBuild", { enabled: false });
-  c.send({ type: "setTile", tileX: siteAt.x, tileY: siteAt.y, tile: T.House });
-  await sleep(300);
+  // A villager on the tile refuses it ("Someone is standing there", Q1.9: about 1 run in 10, and one may idle there for
+  // seconds): try each free tile round the player in turn, again, until a site is there.
+  const hasSite = async () => (await c.hook("constructionState")).sites.length > 0;
+  for (let i = 0; i < 6 && !(await hasSite()); i++) {
+    for (const t of empties.slice(1)) {
+      if (c.tiles[t.y * W + t.x] !== T.Empty) continue;
+      c.send({ type: "setTile", tileX: t.x, tileY: t.y, tile: T.House });
+      await sleep(300);
+      if (await hasSite()) break;
+    }
+  }
   await c.hook("setStock", { stock: { wood: 321, gold: 42, fruit: 17 } });
 
   // Pause so the captured state is exactly what gets saved.

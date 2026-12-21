@@ -27,7 +27,7 @@ import {
 import { clans, colonists, mobs, parkedMobs, players, raidGroups, state } from "./state.js";
 import { raidForecastBand, type RaidForecast, type RaidForecastEdge } from "@colony/shared/raidForecast";
 import { inBounds, isNightNow, ownerAt, resourceKey, tileIndex, tileOfPixel, tileToPixelCenter, dayIndexAt, dayTicksFor, nightTicksFor, TOWN_CENTER_TILE } from "./tiles.js";
-import {advanceGroundApproach} from "./groundNavigation.js";
+import {advanceGroundApproach,groundApproachActive} from "./groundNavigation.js";
 import { canStepPixel, advanceAlongPath, findPath, isWalkableTile } from "./pathfinding.js";
 import { randInt, randRange } from "./worldgen.js";
 import { activeWardSources, civilianPopulationUsed, highestTownCenterLevel, isWarded, nearestTownCenter } from "./colonists.js";
@@ -858,6 +858,9 @@ export function moveRaidFollower(group: RaidGroup, m: Mob, leader: Mob, offset: 
     return;
   }
   if (m.repathCooldown > 0) m.repathCooldown--;
+  // A detour round tree trunks / rocks under way: keep to it. Trying the straight step first every tick undid it: the
+  // follower stepped one way toward its slot, the next tick back along the detour, on the same spot for good (Q1.9).
+  if (groundApproachActive(m) && advanceGroundApproach(m, leader, speed, dt)) return;
   const slot = formationPoint(group, leader.x, leader.y, offset);
   if (stepRaidMobToward(m, slot.x, slot.y, speed, dt)) return;
   if (stepRaidMobToward(m, leader.x, leader.y, speed, dt)) return;

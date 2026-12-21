@@ -184,9 +184,10 @@ let ok = 0;
 let total = 0;
 let rankBad = 0;
 let rotated = 0;
-// Sampled every 30 ticks until at least 30 follower slots have been judged (3 samples minimum, 10 at most): a random
-// world leaves a sample with only a few free slots to judge, so a fixed small sample is not a stable verdict.
-for (let sample = 0; sample < 10 && (sample < 3 || total < 30); sample++) {
+// Sampled every 30 ticks until at least 30 follower slots have been judged (3 samples minimum, 30 at most): a random
+// world leaves a sample with only a few free slots to judge, so a fixed small sample is not a stable verdict. 10 at
+// most still left a raid marching through forest with 2 slots judged in 10 samples, about 1 run in 15 (Q1.9).
+for (let sample = 0; sample < 30 && (sample < 3 || total < 30); sample++) {
 if (sample) await ff(30);
 st = await hook("raidState");
 for (const g of st.groups) {
@@ -216,7 +217,10 @@ for (const g of st.groups) {
   }
   const rowOf = (pred) => g.offsets.filter(([id]) => pred(st.mobs.find((x) => x.id === id))).map(([, o]) => o.row);
   const ranged = rowOf((m) => m && ["goblinCrossbow", "banditArcher", "darkShaman"].includes(m.kind));
-  const melee = rowOf((m) => m && !["goblinCrossbow", "banditArcher", "darkShaman"].includes(m.kind));
+  // The catapult (siege, 2026-10-27, after this check was written) is not melee: it is a rear-rank engine
+  // (isRearRole) and shares the rear rows with the shooters in member order (cavalry-siege R). Counted as melee it
+  // failed the check whenever it drew a later rear row than an archer (Q1.9).
+  const melee = rowOf((m) => m && !["goblinCrossbow", "banditArcher", "darkShaman", "catapult"].includes(m.kind));
   if (ranged.length && melee.length && Math.min(...ranged) < Math.max(...melee)) rankBad++;
 }
 }
