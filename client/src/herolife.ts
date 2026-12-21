@@ -437,7 +437,7 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     deps.send({ type: "dialogueChoice", choice: i });
   }
 
-  // E held = interact; 1-6 / Esc while talking.
+  // E held = interact; 1-6 / Esc / Tab while talking.
   let eDown = false;
   window.addEventListener(
     "keydown",
@@ -453,9 +453,10 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
           choose(n - 1);
           return;
         }
-        if (e.key === "Escape") {
+        if (e.key === "Escape" || e.key === "Tab") {
           deps.send({type:'dialogueClose'});
           closeDialogue();
+          e.preventDefault();
           e.stopImmediatePropagation();
           return;
         }
