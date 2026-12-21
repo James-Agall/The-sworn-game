@@ -107,7 +107,20 @@ for (const [k, n] of inputs) {
   assert.equal(clan1.stock[k], n, `clan 1's ${k} is back in clan 1's store`);
   assert.equal(clan0.stock[k], before0[k], `clan 0's ${k} is unchanged`);
 }
+// A batch of a clan that is gone (a new world / load dropped it) is dropped without paying clan 0.
+withClan(clan1, () => {
+  for (const [k, n] of inputs) state.stock[k] = n;
+  const gone = { ...crafter("b3", tx, ty), clan: 1 } as Colonist;
+  colonists.set(gone.id, gone);
+  updateStationWork(gone);
+  assert.ok(hasStationJob(gone.id), "the gone clan's batch started");
+  colonists.delete(gone.id);
+});
 clans.length = 1;
+const keep0 = Object.fromEntries(inputs.map(([k]) => [k, clan0.stock[k]]));
+withClan(clan0, () => dropLostStationJobs());
+assert.ok(!hasStationJob("b3"), "the gone clan's batch is dropped");
+for (const [k] of inputs) assert.equal(clan0.stock[k], keep0[k], `clan 0 is not paid the gone clan's ${k}`);
 // A live worker at its post keeps its batch.
 withClan(clan0, () => {
   for (const [k, n] of inputs) state.stock[k] = n;

@@ -402,7 +402,8 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
 
   function renderDialogue(d: DialogueSnapshot) {
     const opening = dlg.hidden;
-    if (opening) deps.closeShop?.();
+    // A new talk, or one with someone else replacing the open one: no shop carries over.
+    if (opening || current?.npc.name !== d.npc.name || current?.npc.site !== d.npc.site) deps.closeShop?.();
     current = d;
     dlg.hidden = false;
     placeDialogue();

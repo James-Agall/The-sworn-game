@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Q1.4: a shop panel never carries into another conversation. A worker's store panel is cleared when a talk ends and
-// when a new talk opens, even if the store message reached the client late (after the talk closed).
+// when a new talk opens or replaces the open one, even if the store message reached the client late (after the talk closed).
 // Browser check (Playwright + Chromium, see client/browser-harness.mjs); not part of `npm test` / test:quick.
 //   node client/talk-shop-clear-smoke.mjs --out <screenshot dir> [--port 31974]
 import { mkdirSync } from "node:fs";
@@ -42,4 +42,15 @@ await page.keyboard.press("e");
 check(await waitFor("#hl-dialogue", true), "the next talk opens");
 check(await waitFor("#store-panel", false), "no shop panel in the next conversation");
 await shot("shop-cleared-next-talk.png");
+
+// (3) A talk with someone else replaces the open one (no close in between): the shop goes; the same talk going on keeps it.
+const serverTalk = (name) => page.evaluate((n) => window.__ws.dispatchEvent(new MessageEvent("message", { data: JSON.stringify({ type: "dialogue", dialogue: { npc: { name: n, role: "villager", roleLabel: "Villager", color: 0x6aa84f }, text: "Well met.", choices: [{ label: "Farewell." }] } }) })), name);
+await serverStore(trader);
+check(await waitFor("#store-panel", true), "a shop is open in the talk");
+await serverTalk(v.name);
+await sleep(300);
+check(await visible("#store-panel"), "the same talk going on keeps the shop");
+await serverTalk("Someone Else");
+check(await waitFor("#store-panel", false), "a talk with someone else replacing it clears the shop");
+await shot("shop-cleared-replaced-talk.png");
 await g.finish();

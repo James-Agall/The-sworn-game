@@ -14,7 +14,7 @@ import {
   FOOD_ITEMS, TABLEWARE_HAPPINESS, TABLEWARE_MIN, chainBuildingTiles, outputCap, stationRecipes, tradeTiles, unmetRequirements, xpToNext,
 } from "@colony/shared/progression";
 import type { Colonist, Player, ResourceKey } from "./types.js";
-import { type Clan, type ClanProgress, colonists, newClanProgress, state } from "./state.js";
+import { type Clan, type ClanProgress, clans, colonists, newClanProgress, state } from "./state.js";
 import { getBuildingLevel, ownerAt, isNightNow, tileIndex, tileOfPixel } from "./tiles.js";
 import { tileIndicesOf } from "./chunks.js";
 import { clanById, clanIdAtIndex, forEachClan, townCentersOfClan, withClan } from "./clans.js";
@@ -283,9 +283,14 @@ function jobWorkerAtTrade(id: string, j: StationJob): boolean {
   return !!w && w.postX >= 0 && w.postY >= 0 && w.postX < state.WORLD_TILES_X && w.postY < state.WORLD_TILES_Y && state.tiles[tileIndex(w.postX, w.postY)] === j.trade;
 }
 // Once a second: a batch whose worker died, left the colony or lost the trade's post is abandoned, and its materials
-// go back into its clan's store (as on a round, dropStationJob).
+// go back into its clan's store (as on a round, dropStationJob). A clan that is gone has no store: nothing is paid back
+// (clanById would fall back to clan 0).
 export function dropLostStationJobs() {
-  for (const [id, j] of [...stationJobs]) if (!jobWorkerAtTrade(id, j)) withClan(clanById(j.clan), () => dropStationJob(id));
+  for (const [id, j] of [...stationJobs]) {
+    if (jobWorkerAtTrade(id, j)) continue;
+    if (clans[j.clan]) withClan(clanById(j.clan), () => dropStationJob(id));
+    else stationJobs.delete(id);
+  }
 }
 // Units the order still wants started (<= 0: nothing more to start now).
 function orderWants(t: TileType, o: Order, r: Recipe): number {
