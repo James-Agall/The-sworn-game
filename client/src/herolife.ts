@@ -53,6 +53,9 @@ const CSS = `
 #hl-choices button[disabled] { opacity: .5; }
 #hl-choices .hl-hint-line { display: block; font-size: 11px; opacity: .8; margin-top: 1px; font-style: italic; white-space: normal; }
 .hl-court-line { line-height: 1.35; }
+#hl-talk-prompt { position: fixed; left: 50%; top: calc(42% + 52px); transform: translateX(-50%); z-index: 25; pointer-events: none; padding: 3px 10px;
+  background: rgba(30,20,10,.78); color: #f3e6c4; border: 1px solid var(--wood-dark, #4a2f18); border-radius: 4px; font-size: 13px; white-space: nowrap; }
+#hl-talk-prompt[hidden] { display: none; }
 #hl-ring { position: fixed; left: 50%; top: 42%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; z-index: 25;
   pointer-events: none; background: conic-gradient(#f2c94c var(--p, 0%), rgba(0,0,0,.35) 0); -webkit-mask: radial-gradient(circle, transparent 10px, #000 11px);
   mask: radial-gradient(circle, transparent 10px, #000 11px); }
@@ -107,6 +110,9 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
   body.append(who, deal, text, thinking, choicesEl,form);
   dlg.append(portrait, body);
   document.body.appendChild(dlg);
+  // Q1.2: "E: Talk to <name>" while someone is in talking range (the server sends the nearest name as life.talkName).
+  const talkPrompt = el("div", { id: "hl-talk-prompt", hidden: "" });
+  document.body.appendChild(talkPrompt);
   let current: DialogueSnapshot | null = null;
   let focusAfterReply=false;
 
@@ -490,6 +496,8 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     },
     onLife(l) {
       life = l;
+      talkPrompt.hidden = !l.talkName;
+      if (l.talkName) talkPrompt.textContent = `E: Talk to ${l.talkName}`;
       foodF.style.width = `${l.food}%`;
       restF.style.width = `${l.rest}%`;
       updateVitals("food",l.food);updateVitals("rest",l.rest);updateVitals("energy",staminaPct(l));

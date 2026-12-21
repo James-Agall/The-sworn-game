@@ -2269,6 +2269,7 @@ function lifeSnapshot(p: Player): HeroLifeSnapshot {
   if (heroCold(p)) slow.push("Freezing: no warm clothes (slower work and walking)");
   const questMarks = questMarksFor(p.clan ?? 0);
   const villageMarks = villageMarksFor(p.clan ?? 0), villageBubbles = villageBubblesFor(p);
+  const talkName = p.dead || p.interior || b?.talk ? undefined : talkTargets(p)[0]?.name;
   return {
     pack: life.pack,
     weight,
@@ -2299,6 +2300,7 @@ function lifeSnapshot(p: Player): HeroLifeSnapshot {
     ...(villageBubbles.length ? { villageBubbles } : {}),
     court: courtView(p.clan ?? 0),
     ...(!p.dead && withClan(clanOf(p), () => nearOwnStore(p, 3)) ? { atStore: true } : {}),
+    ...(talkName ? { talkName } : {}),
   };
 }
 
