@@ -108,12 +108,14 @@ export async function startBrowserGame({ port, width = 1280, height = 800, shotD
   const check = (ok, what) => { results.push({ ok: !!ok, what }); console.log(`${ok ? "PASS" : "FAIL"} ${what}`); };
   const shot = async (name) => { const f = path.join(shotDir, name); await page.screenshot({ path: f }); console.log("screenshot " + f); return f; };
   const visible = (sel) => page.evaluate((s) => { const e = document.querySelector(s); if (!e) return false; const cs = getComputedStyle(e); return !e.hidden && cs.display !== "none" && cs.visibility !== "hidden"; }, sel);
-  const finish = async () => {
+  // finish({ exit: false }) closes this game and returns the number of failed checks (a test with several games exits itself).
+  const finish = async ({ exit = true } = {}) => {
     check(pageErrors.length === 0, `no page errors ${pageErrors.slice(0, 3).join(" | ")}`);
     await close();
     const bad = results.filter((r) => !r.ok).length;
     console.log(bad ? `${bad} FAILED` : "all passed");
-    process.exit(bad ? 1 : 0);
+    if (exit) process.exit(bad ? 1 : 0);
+    return bad;
   };
   return { page, send, hook, check, shot, visible, finish, close, sleep };
 }

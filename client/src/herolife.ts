@@ -39,16 +39,16 @@ export interface HeroLifeUi {
 const CSS = `
 #hero-bar { width: 250px; }
 #hl-dialogue { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 30; width: min(520px, calc(100vw - 32px));
-  display: flex; gap: 10px; padding: 10px 12px; background: var(--burn-sm, none), var(--paper, #e8d9b5); background-color: var(--parch-mid, #e2cfa2);
+  display: flex; gap: 10px; padding: 10px 12px; box-sizing: border-box; overflow: hidden; background: var(--burn-sm, none), var(--paper, #e8d9b5); background-color: var(--parch-mid, #e2cfa2);
   border: 1px solid var(--wood-dark, #4a2f18); border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,.6); font-size: 13px; color: #2b1a0b; }
 #hl-dialogue[hidden] { display: none; }
 #hl-portrait { flex: 0 0 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   font: bold 24px var(--font-serif, serif); color: #fff; text-shadow: 0 1px 2px #000; border: 2px solid var(--wood-dark, #4a2f18); }
-#hl-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+#hl-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; overscroll-behavior: contain; }
 #hl-who { font-family: var(--font-serif, serif); font-weight: bold; }
 #hl-who small { font-weight: normal; opacity: .75; margin-left: 6px; }
 #hl-text { white-space: pre-wrap; line-height: 1.35; }
-#hl-choices { display: flex; flex-direction: column; gap: 3px; }
+#hl-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
 #hl-recruit { border: 1px solid currentColor; border-radius: 4px; padding: 4px 8px; margin: 4px 0; font-size: 12px; opacity: .9; }
 #hl-recruit[hidden] { display: none; }
 #hl-choices button { text-align: left; font-size: 12px; padding: 3px 6px; }
@@ -115,6 +115,19 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
   // Q1.2: "E: Talk to <name>" while someone is in talking range (the server sends the nearest name as life.talkName).
   const talkPrompt = el("div", { id: "hl-talk-prompt", hidden: "" });
   document.body.appendChild(talkPrompt);
+  // Q1.5: the box sits just above the hotbar (centred on it) and never reaches up to the hero at the screen centre.
+  function placeDialogue() {
+    if (dlg.hidden) return;
+    const slots = Array.from(document.querySelectorAll<HTMLElement>("#hero-hotbar .hh-slot")).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
+    if (!slots.length) { dlg.style.bottom = dlg.style.maxHeight = ""; dlg.style.left = ""; return; }
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const top = Math.min(...slots.map((r) => r.top)), mid = (Math.min(...slots.map((r) => r.left)) + Math.max(...slots.map((r) => r.right))) / 2;
+    const w = Math.min(520, vw - 32);
+    dlg.style.left = `${Math.max(w / 2 + 8, Math.min(vw - w / 2 - 8, mid))}px`;
+    dlg.style.bottom = `${Math.round(vh - top + 8)}px`;
+    dlg.style.maxHeight = `${Math.max(140, Math.round(top - 8 - (vh / 2 + 24)))}px`;
+  }
+  window.addEventListener("resize", placeDialogue);
   let current: DialogueSnapshot | null = null;
   let focusAfterReply=false;
 
@@ -392,6 +405,7 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     if (opening) deps.closeShop?.();
     current = d;
     dlg.hidden = false;
+    placeDialogue();
     portrait.textContent = d.npc.name.replace(/^(Elder|Brother) /, "").charAt(0);
     portrait.style.background = `#${d.npc.color.toString(16).padStart(6, "0")}`;
     who.textContent = d.npc.name;
