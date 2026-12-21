@@ -2784,6 +2784,7 @@ async function main() {
     openSheet: () => setHeroSheetOpen(true),
     interactFields: () => heroTools.interactFields(),
     useInterior:()=>interiorRef.ui?.useHighlighted()??false,
+    closeShop: () => storeUi.closeWorker(),
   });
   heroToolsRef.ui = heroTools;
   combatControls=setupPlayerCombat({armed:()=>!!heroSheetApi.heroProfile?.equipment.weapon,send:sendMessage,swing:()=>sound.play("sword_swing"),shield:()=>heroSheetApi.heroProfile?.equipment.offhand?.kind==="shield",context:()=>{

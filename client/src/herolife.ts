@@ -27,6 +27,8 @@ export interface HeroLifeDeps {
   // Stardew phase 5a (herotools.ts): the hotbar tool in hand and the faced tile, sent with E.
   interactFields?: () => object;
   useInterior?: () => boolean;
+  // A talk ended or a new one opened: the worker's shop panel belongs to the old talk and goes.
+  closeShop?: () => void;
 }
 
 export interface HeroLifeUi {
@@ -387,6 +389,7 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
 
   function renderDialogue(d: DialogueSnapshot) {
     const opening = dlg.hidden;
+    if (opening) deps.closeShop?.();
     current = d;
     dlg.hidden = false;
     portrait.textContent = d.npc.name.replace(/^(Elder|Brother) /, "").charAt(0);
@@ -430,6 +433,7 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     focusAfterReply=false;
     current = null;
     dlg.hidden = true;
+    deps.closeShop?.();
   }
   function choose(i: number) {
     focusAfterReply=false;
