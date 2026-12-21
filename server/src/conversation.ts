@@ -2,6 +2,7 @@
 // about (the MOVE), writes the line from true facts, keeps the thread, and offers replies. With the model on it only
 // re-voices that line (llm/revoice.ts). Used for the clan's own named villagers.
 import { LORE, type LoreEntry } from "@colony/shared/lore";
+import { firstNameOf } from "@colony/shared/personNames";
 import type { Colonist, Player } from "./types.js";
 import { colonists } from "./state.js";
 import { villagerView, acceptRequest, addOpinion, apologise, comfort, grievance, inMourning, offeredRequest, requestAskText } from "./village.js";
@@ -70,7 +71,8 @@ export function understand(text: string, thread: { awaitingWord?: boolean; names
   const g = GREETING.exec(s);
   if (g) {
     let rest = s.slice(g[0].length).replace(/^(?:(?:my )?friends?|there|to you|all|sir|madam|neighbou?r)\b[\s,!.]*/, "");
-    for (const n of names) if (rest.startsWith(n)) rest = rest.slice(n.length).replace(/^[\s,!.]*/, "");
+    // The full name before the first name: "hello edda thatcher" loses both words.
+    for (const n of [...names].sort((a, b) => b.length - a.length)) if (rest.startsWith(n) && !/^[a-z]/.test(rest.slice(n.length))) { rest = rest.slice(n.length).replace(/^[\s,!.]*/, ""); break; }
     // What follows the greeting is only a way of addressing them ("little one", "old friend"): still a greeting.
     if (!/[a-z]/.test(rest) || (!rest.includes("?") && rest.split(/\s+/).length <= 3 && !/^(?:i|i'm|my|how|what|who|where|why|any|tell)\b/.test(rest))) return "greet";
     s = rest;
@@ -106,8 +108,25 @@ export function understand(text: string, thread: { awaitingWord?: boolean; names
 const PASSING = new Set<MoveKind>(["job", "friends", "rivals", "news", "family", "taste", "mind"]);
 export const unclear = (said: string, move: MoveKind) => move === "other" || move === "react"
   || (PASSING.has(move) && !said.includes("?") && !/^(?:and |so |now |well,? |please,? )*(?:tell|say|speak|talk|any|what|who|where|when|why|how|do|does|did|is|are|can|could|would|will|have|has|got)\b/i.test(said.trim()));
-// The people a villager could be asked about: everyone of their clan.
-export const peopleNames = (c: Colonist) => [...colonists.values()].filter((o) => o.person && o !== c && (o.clan ?? 0) === (c.clan ?? 0)).map((o) => o.person!.name);
+// The people a villager could be asked about: everyone of their clan, by full name and by first name ("How is Bram?").
+const neighbours = (c: Colonist) => [...colonists.values()].filter((o) => o.person && o !== c && (o.clan ?? 0) === (c.clan ?? 0));
+export const peopleNames = (c: Colonist) => [...new Set(neighbours(c).flatMap((o) => [o.person!.name, firstNameOf(o.person!.name)]))];
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// The neighbour a line names: the full name first, else a first name only one neighbour has. `which`: a first name
+// several share, said without the family name.
+function personIn(c: Colonist, said: string): { who?: Colonist; which?: string } {
+  const near = neighbours(c), says = (n: string) => new RegExp(`\\b${escapeRe(n)}\\b`, "i").test(said);
+  const full = near.find((o) => says(o.person!.name));
+  if (full) return { who: full };
+  let which: string | undefined;
+  for (const o of near) {
+    const first = firstNameOf(o.person!.name);
+    if (!says(first)) continue;
+    if (near.filter((x) => firstNameOf(x.person!.name) === first).length === 1) return { who: o };
+    which ??= first;
+  }
+  return { which };
+}
 
 const list = (names: string[]) => names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
 const KIN: Record<string, string> = { spouse: "I am married to", partner: "My partner is", child: "My child is", parent: "My parent is", sibling: "My sibling is" };
@@ -372,7 +391,8 @@ export function converse(c: Colonist, p: Player, said: string, meant?: Meaning |
     return done(move === "friends" ? `${list(people.map((x) => x.name))}. Good company.` : `${list(people.map((x) => x.name))}. We do not see eye to eye.`);
   }
   if (move === "person") {
-    const named = [...colonists.values()].find((o) => o.person && o !== c && (o.clan ?? 0) === (c.clan ?? 0) && new RegExp(`\\b${o.person.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(said));
+    const { who: named, which } = personIn(c, said);
+    if (which) return done(`Which ${which}? There is more than one.`);
     // "Was he strict?" right after talk of their father is not about the neighbour spoken of three turns back.
     const name = named?.person!.name ?? (/\b(her|him|them|she|he|they)\b/i.test(said) && ["person", "friends", "rivals"].includes(last ?? "") ? th.person : undefined);
     // "What does she do?" with nobody spoken of yet: free chat, not a puzzled "by that name".
