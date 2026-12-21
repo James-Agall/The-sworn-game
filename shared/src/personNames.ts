@@ -55,7 +55,8 @@ export function uniqueName(taken: ReadonlySet<string>, rnd: () => number = Math.
   for (let k = 2; ; k++) if (!taken.has(`${base} ${k}`)) return `${base} ${k}`;
 }
 
-function hash(s: string): number {
+// FNV-1a of a string (saveMigrations seeds its name choice from a colonist id with it).
+export function hash(s: string): number {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return h >>> 0;

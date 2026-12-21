@@ -11,7 +11,7 @@ import {conversationHeld} from './conversationHold.js';
 // colonists.ts: Colonists: workers, builders, repair, farmers, housing/shelter, population, settlements, town centers, respawn windows, food, ward priest, the colonist tick.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { mealWorkMult } from "./cooking.js";
-import { followStep } from "./followers.js";
+import { followStep, followersInsideForSave } from "./followers.js";
 import { coupleEveningTarget, weddingStep } from "./romance.js";
 import { friendsHappiness, walkStep } from "./village.js";
 import { newsStep } from "./runners.js";
@@ -41,7 +41,7 @@ import {
   WARD_TEND_TICKS, VILLAGER_BUILD_RATE, ZONE_FARMER_WORK_RATE, ZONE_HOME_WANDER_TILES, CHILD_MATURE_DAYS, STARTING_PEOPLE, VACANCY_FILL_INTERVAL_TICKS,
 } from "./constants.js";
 import {
-  buildingHp, colonists, constructionSites, farmPlots, mobs, repairPaid, repairQueue, reservedResourceTiles,
+  buildingHp, colonists, constructionSites, farmPlots, heroProfiles, mobs, repairPaid, repairQueue, reservedResourceTiles,
   clans, respawnQueue, state, summonedUntil, tileClan, wardStoneLastTended, wardStonesActiveLastTick,
 } from "./state.js";
 import { tileMutationVersion, byColumn, tileCountOf, tileIndicesOf, tileIndicesOfAny, tileTypesWhere } from "./chunks.js";
@@ -308,11 +308,13 @@ export function freeVillagerFor(clanId: number, tx: number, ty: number): Colonis
 // Q1.1: the full names of everyone alive (the clan's people and the heroes' followers), so a new one is not repeated.
 export function livingNames(): Set<string> {
   const out = new Set<string>();
-  for (const c of colonists.values()) {
+  // Followers inside a building are off the colonists list; the heroes are named in their profiles.
+  for (const c of [...colonists.values(), ...followersInsideForSave()]) {
     if (c.hp <= 0) continue;
     if (c.person?.name) out.add(c.person.name);
     if (c.heroName) out.add(c.heroName);
   }
+  for (const prof of heroProfiles.values()) if (prof.life?.family?.name) out.add(prof.life.family.name);
   return out;
 }
 

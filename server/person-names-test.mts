@@ -71,6 +71,36 @@ const after=old.state.colonists.filter(c=>c.person).map(c=>c.person.name);
 result(new Set(after).size===after.length&&after.every(n=>/ /.test(n)),`old names now unique: ${after.join(', ')}`);
 result(after[0].startsWith('Edda ')&&after[1].startsWith('Edda ')&&after[2].startsWith('Bram ')&&after[3]==='Bram Miller','first names kept; the elder Bram Miller keeps his name');
 
+// Q1.1 review: the upgrade is the same on every load, a name taken by a hero (heroName or the hero's own) counts as
+// taken, and a hero married or betrothed to a renamed person has the new name.
+const v1=()=>({version:1,state:{colonists:[
+  {id:'k1',person:{name:'Ada',born:1}},{id:'k2',person:{name:'Ada',born:2}},{id:'k3',person:{name:'Ada Fletcher',born:3}},
+  {id:'k4',heroName:'Ada Fletcher',kind:'knight'},{id:'k5',person:{name:'Hal Cooper',born:5}},{id:'k6',person:{name:'Cora',born:6}}],
+  heroProfiles:[{key:'x',life:{family:{selfId:'hero-x-1',gen:1,name:'Hal Cooper',spouse:'k1',spouseName:'Ada',betrothed:{key:'c:k6',name:'Cora'}}}}]}});
+const m1=v1(),m2=v1();migrateSave(m1,2);migrateSave(m2,2);
+const nm=f=>f.state.colonists.filter(c=>c.person).map(c=>c.person.name);
+result(JSON.stringify(nm(m1))===JSON.stringify(nm(m2)),`the same v1 file upgrades to the same names: ${nm(m1).join(', ')}`);
+result(nm(m1)[2]!=='Ada Fletcher'&&nm(m1)[2].startsWith('Ada '),`a name equal to a colonist's heroName is changed (${nm(m1)[2]})`);
+result(nm(m1)[3]!=='Hal Cooper','a name equal to a hero\'s own name is changed');
+const fam=m1.state.heroProfiles[0].life.family;
+result(fam.spouseName===nm(m1)[0]&&fam.betrothed.name===nm(m1)[4],`the hero's spouse and betrothed carry the new names (${fam.spouseName}, ${fam.betrothed.name})`);
+
+// livingNames counts the heroes' own names; children are named by a parent's family name.
+const {livingNames}=await import('./src/colonists.js');
+const {familyOf,heroChild}=await import('./src/family.js');
+const {peopleDawnForClan}=await import('./src/people.js');
+familyOf(hero).name='Ada Fletcher';
+result(livingNames().has('Ada Fletcher'),'a hero\'s name is a living name');
+colonists.clear();
+const adult=(name)=>{const c=spawnVillager(tc,newPerson('start'));c.person.name=name;return c;};
+const ma=adult('Mara Tanner'),pa=adult('Piers Holt');
+const wasCreative=state.creative;state.creative=true;peopleDawnForClan({birth:true});state.creative=wasCreative;
+const baby=[...colonists.values()].find(c=>c.person?.child&&c.person.parents?.includes(ma.id));
+result(!!baby&&['Tanner','Holt'].includes(N.familyNameOf(baby.person.name)),`a village child takes a parent's family name (${baby?.person.name})`);
+const sp=adult('Edda Thatcher');
+const heir=heroChild(hero,sp);
+result(!!heir&&N.familyNameOf(heir.person.name)==='Fletcher'&&heir.person.name!=='Ada Fletcher',`the hero's child takes the hero's family name (${heir?.person.name})`);
+
 if(fails){console.log(`${fails} failed`);process.exit(1);}
 console.log('Person name checks passed.');
 process.exit(0);

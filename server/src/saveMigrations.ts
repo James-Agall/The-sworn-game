@@ -2,8 +2,22 @@
 // by one and a step is added here that turns a file of the previous version into the new one. readSave runs the
 // steps in order instead of refusing an older file. Migration works on the parsed file in memory only: the file on
 // disk is never touched until the player saves again, so a failed or unwanted upgrade loses nothing.
-import { familyNameOf, firstNameOf, uniqueName } from "@colony/shared/personNames";
+import type { HeroFamilyData } from "@colony/shared/herolife";
+import { familyNameOf, firstNameOf, hash, uniqueName } from "@colony/shared/personNames";
 import type { SaveFile } from "./types.js";
+
+// A hero profile as the save holds it (only what the steps read).
+type OldProfile = { life?: { family?: HeroFamilyData }; companion?: { actor?: { heroName?: string } } } | null;
+// 0-1 from a seed (mulberry32): a step that must choose, chooses the same way every load.
+function seededRandom(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 // MIGRATIONS[n] upgrades a version-n file to version n+1, editing the object in place. Add one per version bump:
 //   2: (file) => { for (const c of file.state.colonists) c.newField ??= 0; },   (upgrades a version-2 file to 3)
@@ -12,15 +26,32 @@ export type MigrationStep = (file: SaveFile) => void;
 export const MIGRATIONS: Record<number, MigrationStep> = {
   // 1 -> 2 (Q1.1): people have a family name and no two living people share a full name. A one-word name keeps its
   // first name and gains a family name; a repeated full name is given another family name. Oldest first keep theirs.
+  // The new family name is drawn from the colonist's id, so the same file always loads with the same names; a hero
+  // married to a renamed person (or betrothed to one) has the spouse's new name.
   1: (file) => {
+    const profiles = (Array.isArray(file.state.heroProfiles) ? file.state.heroProfiles : []) as OldProfile[];
     const people = (file.state.colonists ?? []).filter((c) => c.person && typeof c.person.name === "string");
     people.sort((a, b) => (a.person!.born ?? 0) - (b.person!.born ?? 0));
     const taken = new Set<string>();
     for (const c of file.state.colonists ?? []) if (c.heroName) taken.add(c.heroName);
+    for (const prof of profiles) {
+      if (prof?.life?.family?.name) taken.add(prof.life.family.name);
+      if (prof?.companion?.actor?.heroName) taken.add(prof.companion.actor.heroName);
+    }
+    const renamed = new Map<string, string>();
     for (const c of people) {
       const name = c.person!.name.trim();
-      if (familyNameOf(name) && !taken.has(name)) taken.add(name);
-      else taken.add((c.person!.name = uniqueName(taken, Math.random, undefined, firstNameOf(name) || undefined)));
+      if (familyNameOf(name) && !taken.has(name)) { taken.add(name); continue; }
+      c.person!.name = uniqueName(taken, seededRandom(hash(String(c.id))), undefined, firstNameOf(name) || undefined);
+      taken.add(c.person!.name);
+      renamed.set(String(c.id), c.person!.name);
+    }
+    for (const prof of profiles) {
+      const f = prof?.life?.family;
+      if (!f) continue;
+      if (f.spouse && renamed.has(f.spouse)) f.spouseName = renamed.get(f.spouse);
+      const bt = f.betrothed?.key.startsWith("c:") ? renamed.get(f.betrothed.key.slice(2)) : undefined;
+      if (bt) f.betrothed!.name = bt;
     }
   },
 };

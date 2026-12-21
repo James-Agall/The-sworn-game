@@ -241,7 +241,7 @@ function bindNpcs(p: Player, key: string, tx: number, ty: number, map: InteriorM
       else if (id === "hall") put(one, { role: "leader", name: namedRoleName(s.id, "elder"), site: s }, "villager", "keeper");
       else if (id === "church") put(one, { role: "questGiver", name: namedRoleName(s.id, "priest"), site: s }, "bishop", "keeper");
       else if (id === "smithy") put(one, { role: "smith", name: namedRoleName(s.id, "smith"), site: s }, "villager", "keeper");
-      else put(one, { role: "trader", name: nameFor(`${s.id}:${key}:keeper`), site: s }, "villager", "keeper");
+      else put(one, { role: "trader", name: fullNameFor(`${s.id}:${key}:keeper`), site: s }, "villager", "keeper");
     }
     const two = slots("2")[0];
     if (two) put(two, { role: "trader", name: namedRoleName(s.id, "trader"), site: s }, "villager", "keeper");
