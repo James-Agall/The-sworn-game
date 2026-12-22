@@ -2,7 +2,7 @@
 // the better it likes the clan, new faces every few days. Someone of the clan (hero or soldier) must be at its walls
 // to collect them, and they join whoever did. Soldiers hired this way are paid every dawn, count against a party limit
 // and can be promoted once they have the experience.
-import { TILE_SIZE, TRADE_GOODS } from "@colony/shared/protocol";
+import { TILE_SIZE, TRADE_GOODS, TileType } from "@colony/shared/protocol";
 import { hired, paidFor, round2, seen, taken } from "./townLedger.js";
 import { caravansFor } from "./wagons.js";
 import {
@@ -10,7 +10,8 @@ import {
   type MarketPrice, type PartySoldier, type TownOffer, type TownSnapshot, type TownsSnapshot, type TroopKind,
 } from "@colony/shared/towns";
 import { colonists, sites, state } from "./state.js";
-import { clanById, withClan } from "./clans.js";
+import { clanById, clanIdAtIndex, withClan } from "./clans.js";
+import { tileIndicesOfAny } from "./chunks.js";
 import { broadcastEvent } from "./net.js";
 import { clanInRange, discountOf, heldFor, priceTierOf, sellCeiling, standingTown, tilesToWalls, unitPrice } from "./diplomacy.js";
 import { relationOf } from "./sites.js";
@@ -89,6 +90,20 @@ function offerProblem(o: TownOffer): string {
   return "";
 }
 
+// Q3.3: a promotion needs one of the clan's own finished buildings for the new kind (towns still offer any tier).
+const TRAINERS: Partial<Record<TroopKind, { tiles: TileType[]; name: string }>> = {
+  spearman: { tiles: [TileType.MilitiaPost, TileType.MilitiaCamp2, TileType.MilitiaCamp3], name: "Militia Camp" },
+  pikeman: { tiles: [TileType.MilitiaPost, TileType.MilitiaCamp2, TileType.MilitiaCamp3], name: "Militia Camp" },
+  knight: { tiles: [TileType.KnightPost, TileType.CastleLevel2, TileType.CastleLevel3], name: "Knight Post" },
+  cavalry: { tiles: [TileType.Stables], name: "Stables" },
+  archer: { tiles: [TileType.ArcherPost], name: "Archery Range" },
+};
+function trainerProblem(to: TroopKind, clan: number): string {
+  const t = TRAINERS[to];
+  if (!t || tileIndicesOfAny(t.tiles).some((i) => clanIdAtIndex(i) === clan)) return "";
+  return `Needs your own ${t.name}`;
+}
+
 export function townsSnapshot(player: Player): TownsSnapshot {
   const clan = player.clan ?? 0;
   return withClan(clanById(clan), () => {
@@ -110,7 +125,7 @@ export function townsSnapshot(player: Player): TownsSnapshot {
       return {
         id, name: c.heroName ?? c.person?.name ?? TROOPS[h.kind].label, kind: h.kind, level, wage: TROOPS[h.kind].wage, unpaid: h.unpaid,
         promotions: (PROMOTIONS[h.kind] ?? []).map((p) => {
-          const blocked = level < p.level ? `Needs level ${p.level}` : (state.stock.gold ?? 0) < p.cost && !state.creative ? `Needs ${p.cost} gold` : "";
+          const blocked = level < p.level ? `Needs level ${p.level}` : trainerProblem(p.to, clan) || ((state.stock.gold ?? 0) < p.cost && !state.creative ? `Needs ${p.cost} gold` : "");
           return { to: p.to, cost: p.cost, ...(blocked ? { blocked } : {}) };
         }),
       };
@@ -194,6 +209,8 @@ export function handleTownPromote(player: Player, id: unknown, to: unknown) {
     const p = PROMOTIONS[h.kind]?.find((x) => x.to === to);
     if (!p) return;
     if (soldierLevelOf(old) < p.level) return sendEvent(player, "build", `Needs level ${p.level}`);
+    const noTrainer = trainerProblem(p.to, clan);
+    if (noTrainer) return sendEvent(player, "build", noTrainer);
     if (!state.creative && (state.stock.gold ?? 0) < p.cost) return sendEvent(player, "build", `Needs ${p.cost} gold`);
     const tile = { x: Math.floor(old.x / TILE_SIZE), y: Math.floor(old.y / TILE_SIZE) };
     const fresh = spawnSoldierAt(p.to as Exclude<TroopKind, "villager">, old.x, old.y, clan, { level: soldierLevelOf(old), gear: old.armourTier ?? 1, stance: old.stance })

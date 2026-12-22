@@ -69,6 +69,7 @@ try {
   const ts = welcome.tileSize;
   const me = () => snap.players.find((p) => p.id === welcome.id) ?? snap.players[0];
   const HOUSE = 13;
+  const TT = { Empty: 0, KnightPost: 5, MilitiaPost: 32, ConstructionSite: 59, Stables: 71 };
   const ask = async (msg = { type: "towns" }) => {
     towns = undefined;
     events = [];
@@ -123,15 +124,40 @@ try {
   await ask({ type: "townPromote", id, to: "spearman" });
   result(towns.soldiers[0].kind === "militia", "no promotion without the experience");
   await hook("soldierLevel", { id, xp: 100000 });
-  await ask({ type: "townPromote", id, to: "spearman" });
-  result(towns.soldiers[0].kind === "spearman" && towns.soldiers[0].id === id, `promoted to spearman (${towns.soldiers[0].kind})`);
+  // Q3.3: buildings train, they do not gate hiring: each promotion needs the clan's own finished building.
+  const bx = Math.floor(me().x / ts) + 3, by = Math.floor(me().y / ts) + 3;
+  const promote = async (to) => {
+    await ask({ type: "townPromote", id, to });
+    return { kind: towns.soldiers[0].kind, why: events.join("|"), blocked: towns.soldiers[0].promotions.find((x) => x.to === to)?.blocked ?? "" };
+  };
+  const build = (tile, n) => hook("setTileRaw", { tx: bx + n, ty: by, tile });
+  let r = await promote("spearman");
+  result(r.kind === "militia" && /Militia Camp/.test(r.why) && /Militia Camp/.test(r.blocked), `spearman refused without a Militia Camp (${r.why})`);
+  r = await promote("archer");
+  result(r.kind === "militia" && /Archery Range/.test(r.why), `archer refused without an Archery Range (${r.why})`);
+  await build(TT.ConstructionSite, 0);
+  r = await promote("spearman");
+  result(r.kind === "militia", "an unfinished Militia Camp does not count");
+  await build(TT.MilitiaPost, 0);
+  r = await promote("spearman");
+  result(r.kind === "spearman" && towns.soldiers[0].id === id, `promoted to spearman with a Militia Camp (${r.kind})`);
+  r = await promote("knight");
+  result(r.kind === "spearman" && /Knight Post/.test(r.why), `knight refused without a Knight Post (${r.why})`);
+  await build(TT.KnightPost, 1);
+  r = await promote("knight");
+  result(r.kind === "knight", `promoted to knight with a Knight Post (${r.kind})`);
+  r = await promote("cavalry");
+  result(r.kind === "knight" && /Stables/.test(r.why), `cavalry refused without Stables (${r.why})`);
+  await build(TT.Stables, 2);
+  r = await promote("cavalry");
+  result(r.kind === "cavalry", `promoted to cavalry with Stables (${r.kind})`);
 
   send({ type: "saveGame", slot: "slot1" });
   await sleep(3000);
   send({ type: "loadGame", slot: "slot1" });
   await sleep(6000);
   await ask();
-  result(towns.soldiers.length === 1 && towns.soldiers[0].id === id && towns.soldiers[0].kind === "spearman", "the hired soldier survives save and load");
+  result(towns.soldiers.length === 1 && towns.soldiers[0].id === id && towns.soldiers[0].kind === "cavalry", "the hired soldier survives save and load");
   // A full party: no more than six follow, hired soldiers take no bed, and any can be dismissed.
   const population = () => snap.stats?.population ?? snap.population;
   await hook("teleportPlayer", { x: (site.x0 - 2 + 0.5) * ts, y: (site.keepY + 0.5) * ts });
