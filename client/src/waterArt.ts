@@ -31,6 +31,18 @@ function loopNoise(x: number, y: number, cell: number, s: number, period = S): n
   const a = at(ix, iy), b = at(ix + 1, iy), c = at(ix, iy + 1), d = at(ix + 1, iy + 1);
   return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
 }
+// A picture made to repeat without seams: each edge fades into the picture moved half a tile over, so pixels on both
+// sides of a tile border come from neighbouring pixels of the one picture (picture centre untouched).
+function seamless(c: HTMLCanvasElement): HTMLCanvasElement {
+  const g = c.getContext("2d")!, src = g.getImageData(0, 0, c.width, c.height), out = g.createImageData(c.width, c.height), W = c.width, H = c.height;
+  const edge = (i: number, n: number) => { const t = Math.min(1, Math.sin(Math.PI * (i + .5) / n) * 2); return t * t * (3 - 2 * t); };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const w = edge(x, W) * edge(y, H), a = (y * W + x) * 4, b = (((y + (H >> 1)) % H) * W + (x + (W >> 1)) % W) * 4;
+    for (let k = 0; k < 4; k++) out.data[a + k] = Math.round(src.data[a + k] * w + src.data[b + k] * (1 - w));
+  }
+  g.putImageData(out, 0, 0);
+  return c;
+}
 function makeCanvas(w: number, h = w): HTMLCanvasElement { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
 
 export function createWaterArt(renderer: Renderer, art: { water: Texture; sand: Texture; dirt: Texture; reeds?: Texture }) {
@@ -43,7 +55,7 @@ export function createWaterArt(renderer: Renderer, art: { water: Texture; sand: 
     g.globalCompositeOperation = mode; g.fillStyle = tint; g.fillRect(0, 0, S, S);
     if (light) { g.globalCompositeOperation = "screen"; g.fillStyle = light; g.fillRect(0, 0, S, S); }
     g.globalCompositeOperation = "destination-in"; g.drawImage(waterSrc, 0, 0, S, S);
-    return c;
+    return seamless(c);
   };
   const base: HTMLCanvasElement[] = [];
   base[WaterLook.River] = grade("#ffffff", "#0a1a1a");

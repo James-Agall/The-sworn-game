@@ -174,8 +174,20 @@ export function createTileSprites(game: TileSpritesContext) {
     sprite.zIndex=staticDepth(sprite.zIndex,game.worldTilesX);
     scenery.track('t:'+index,sprite,tileSpriteLayer,sprite.zIndex>=0);
   }
+  // A bridge tile that is no crossing: the road's approach hugging the bank, a short run at right angles that ends at
+  // the side of a longer span. It is drawn as road, not as a bridge piece hanging off the span.
+  function bridgeStub(tx: number, ty: number): boolean {
+    const piece = bridgePieceAt(tileAt, tx, ty), [dx, dy] = piece.axis === "h" ? [1, 0] : [0, 1];
+    for (const sign of [-1, 1]) {
+      let x = tx + dx * sign, y = ty + dy * sign;
+      for (let n = 0; n < 16 && isBridgeTile(tileAt(x, y)) && bridgePieceAt(tileAt, x, y).axis === piece.axis; n++) { x += dx * sign; y += dy * sign; }
+      if (isBridgeTile(tileAt(x, y))) { const end = bridgePieceAt(tileAt, x, y); if (end.axis !== piece.axis && end.span > piece.span) return true; }
+    }
+    return false;
+  }
   function fitTileSprite(tx: number, ty: number, tile: number) {
     const index = ty * game.worldTilesX + tx;
+    if (isBridgeTile(tile) && bridgeStub(tx, ty)) tile = TileType.Road;
     const site = tile === TileType.ConstructionSite ? game.constructionSites.get(index) : undefined;
     // Rebuilding a razed fort keep (rebuildKeep: a Town Center site on the keep tile) shows the scaffold.
     const scaffold =
@@ -210,7 +222,7 @@ export function createTileSprites(game: TileSpritesContext) {
     let natureTexture=landmarkTexture??(!site&&natureName?optionalTextures[`/sprites/regions-v2/${natureName}.png`]:undefined);
     if(artTile===TileType.MarshGround&&natureTexture){let open=0;for(let b=0;b<8;b++)if(tileAt(tx+NEIGHBOURS[b][0],ty+NEIGHBOURS[b][1])!==TileType.MarshGround)open|=1<<b;natureTexture=waterArt().soften(natureTexture,open);}
     // Q3.0g: wooden (RiverBridge), stone, and a long stone span (BRIDGE_LONG_SPAN+) with a pier every third tile.
-    if(isBridgeTile(artTile)){const piece=bridgePieceAt(tileAt,tx,ty),kind=artTile===TileType.StoneBridge?(piece.span>=BRIDGE_LONG_SPAN?'long-':'stone-'):'',part=piece.bank?'bank':kind==='long-'&&piece.at%3===0?'pier':'middle',deck=optionalTextures[`/sprites/bridges-complete/${kind}${piece.axis}-${part}.png`]??optionalTextures[`/sprites/bridges-complete/${piece.axis}-${piece.bank?'bank':'middle'}.png`]??natureTexture;const [sx,sy]=piece.axis==='h'?[tx,ty+1]:[tx+1,ty],side=tileAt(sx,sy),look=isWaterTile(side)?waterLookAt(sx,sy,side):-1,tint=look===WaterLook.Deep?'#a2b4d2':look===WaterLook.Sea?'#7c98c0':undefined;if(deck&&TILE_TEXTURES.get(TileType.Water))natureTexture=riverBridgeTexture(deck,TILE_TEXTURES.get(TileType.Water)!,app.renderer,piece.flipX,piece.flipY,tint);}
+    if(isBridgeTile(artTile)){const piece=bridgePieceAt(tileAt,tx,ty),kind=artTile===TileType.StoneBridge?(piece.span>=BRIDGE_LONG_SPAN?'long-':'stone-'):'',part=piece.bank?'bank':kind==='long-'&&piece.at%3===0?'pier':'middle',deck=optionalTextures[`/sprites/bridges-complete/${kind}${piece.axis}-${part}.png`]??optionalTextures[`/sprites/bridges-complete/${piece.axis}-${piece.bank?'bank':'middle'}.png`]??natureTexture;if(deck)natureTexture=riverBridgeTexture(deck,app.renderer,piece.flipX,piece.flipY);}
     const texture = tile === TileType.BuildingPart || isFortPart(tile)
       ? undefined
       : natureTexture ? natureTexture
@@ -518,7 +530,32 @@ export function createTileSprites(game: TileSpritesContext) {
     return t < 0 || isWaterTile(t) || isBridgeTile(t) || t === TileType.Drawbridge || t === TileType.Moat;
   };
   const shoreSprites = new Map<number, Sprite>();
+  // The water under a bridge deck: the same animated surface as the nearest water beside the span (its flow and
+  // grade, found across the span then along it), so no box shows around the deck.
+  const bridgeWater = new Map<number, Sprite>();
+  function fitBridgeWater(tx: number, ty: number, tile: number) {
+    const index = ty * game.worldTilesX + tx;
+    let sprite = bridgeWater.get(index);
+    if (!isBridgeTile(tile) || bridgeStub(tx, ty) || bridgePieceAt(tileAt, tx, ty).bank) {
+      if (sprite) { scenery.remove("w:" + index); sprite.destroy(); bridgeWater.delete(index); }
+      return;
+    }
+    const horizontal = bridgePieceAt(tileAt, tx, ty).axis === "h";
+    let wx = tx, wy = ty, wt = -1;
+    for (let r = 1; r <= 12 && wt < 0; r++) for (const [dx, dy] of horizontal ? [[0, r], [0, -r], [r, 0], [-r, 0]] : [[r, 0], [-r, 0], [0, r], [0, -r]]) {
+      const t = tileAt(tx + dx, ty + dy);
+      if (isWaterTile(t)) { wx = tx + dx; wy = ty + dy; wt = t; break; }
+    }
+    const texture = wt < 0 ? waterArt().surface(WaterLook.Lake, 0, 0) : waterArt().surface(waterLookAt(wx, wy, wt), waterDirAt(wx, wy, wt), tx % 3 + (ty % 3) * 3);
+    if (!sprite) { sprite = new Sprite(texture); bridgeWater.set(index, sprite); }
+    sprite.texture = texture;
+    sprite.scale.set(game.tileSize / 64);
+    sprite.position.set(tx * game.tileSize, ty * game.tileSize);
+    sprite.zIndex = -1.5;
+    scenery.track("w:" + index, sprite, tileSpriteLayer, false);
+  }
   function fitShore(tx: number, ty: number, tile: number) {
+    fitBridgeWater(tx, ty, tile);
     const index = ty * game.worldTilesX + tx;
     let mask = 0;
     if (isWaterTile(tile)) for (let b = 0; b < 8; b++) if (!wetAt(tx + NEIGHBOURS[b][0], ty + NEIGHBOURS[b][1])) mask |= 1 << b;
