@@ -628,6 +628,7 @@ function minimapDotsFor(player: Player, inSnapshot: ((x: number, y: number) => b
   for (const m of parkedMobs.values()) if (minimapEnemy(m)) add(Math.floor(m.x / TILE_SIZE), Math.floor(m.y / TILE_SIZE));
   for (const r of abstractRaids.values()) add(Math.floor(r.x), Math.floor(r.y));
   for (const w of warbands.values()) {
+    if (w.fromSite) continue; // Q3.8: a town's own soldiers are no enemy dot
     const at = w.materialised ? undefined : w.route[Math.min(w.route.length - 1, Math.floor(w.idx))];
     if (at) add(at.x, at.y);
   }

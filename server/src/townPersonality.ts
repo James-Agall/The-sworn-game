@@ -1,8 +1,8 @@
 // Q3.8 town personalities: every NPC town is aggressive or passive (SiteState.personality, saved with the town).
 // Aggressive towns spend their purse on troops: they buy soldiers (refilling losses, then extra places), offer more
-// and better volunteers, and send sorties against camps and win feuds (strife.ts). Passive towns spend it on
-// investment: more output, slower use of their stores and bigger stores (diplomacy.ts settlementsDawn), so they hold
-// more stock and sell it cheaper. Assigned at worldgen (half and half, ranked by a hash of the site id with a lean by
+// and better volunteers, send bands of spare soldiers against camps (warbands.ts) and win feuds (strife.ts). Passive
+// towns spend it on investment: more output, slower use of their stores, bigger stores and more caravans to other
+// towns (diplomacy.ts), so they hold more stock and sell it cheaper. (NPC towns have no buildings to invest in.) Assigned at worldgen (half and half, ranked by a hash of the site id with a lean by
 // profile: Ironhold leans aggressive, Riverwatch passive) and on load for towns that have none (old saves), the same
 // way, so it is deterministic from the site ids. A leaf module: it imports nothing that could import it back.
 import type { SiteState, SiteTemplateId, TownPersonality } from "./types.js";
@@ -23,13 +23,26 @@ export const PASSIVE_OUTPUT_FACTOR = 1.5;
 export const PASSIVE_CONSUME_FACTOR = 0.5;
 export const PASSIVE_STOCK_CAP_FACTOR = 1.5;
 // strife.ts: feuds with an aggressive side roll this many times as often, and the aggressive side wins this often
-// against a passive one. Sorties: an aggressive COLD town with at least STRIFE_SORTIE_MIN_GARRISON living soldiers
-// rolls STRIFE_SORTIE_CHANCE a dawn to send half of them against the nearest COLD camp within STRIFE_SORTIE_RANGE_TILES.
+// against a passive one.
 export const AGGRESSIVE_FEUD_FACTOR = 2;
 export const AGGRESSIVE_FEUD_WIN = 0.7;
-export const STRIFE_SORTIE_CHANCE = 0.08;
-export const STRIFE_SORTIE_MIN_GARRISON = 6;
-export const STRIFE_SORTIE_RANGE_TILES = 120;
+// warbands.ts town bands: an aggressive COLD town with at least TOWN_BAND_MIN soldiers beyond its own garrison rolls
+// TOWN_BAND_CHANCE a dawn to send up to TOWN_BAND_MAX of them against the nearest camp within TOWN_BAND_RANGE_TILES
+// (whose walls count as TOWN_BAND_CAMP_WALLS defenders).
+export const TOWN_BAND_MIN = 3;
+export const TOWN_BAND_MAX = 6;
+export const TOWN_BAND_CHANCE = 0.25;
+export const TOWN_BAND_RANGE_TILES = 120;
+export const TOWN_BAND_CAMP_WALLS = 4;
+// diplomacy.ts townCaravansDawn: each standing town rolls this a dawn (passive towns invest in caravans) to send
+// up to CARAVAN_LOAD of its most-stocked own good to the nearest standing town within CARAVAN_RANGE_TILES that holds
+// less than CARAVAN_WANT of it; the buyer pays CARAVAN_PRICE x base price from its purse.
+export const PASSIVE_CARAVAN_CHANCE = 0.4;
+export const AGGRESSIVE_CARAVAN_CHANCE = 0.1;
+export const CARAVAN_LOAD = 30;
+export const CARAVAN_WANT = 60;
+export const CARAVAN_RANGE_TILES = 160;
+export const CARAVAN_PRICE = 0.8;
 
 const LEAN: Partial<Record<SiteTemplateId, number>> = { ironhold: 0.25, riverwatch: -0.25 };
 

@@ -59,7 +59,7 @@ import { strifeDawn } from "./strife.js";
 import { updateQuests } from "./quests.js";
 import { updateWagons } from "./wagons.js";
 import { updateVassals, vassalsDawn } from "./vassals.js";
-import { spawnCampRaids, stepWarbandMobs, updateWarbands, warbandsDawn } from "./warbands.js";
+import { spawnCampRaids, stepWarbandMobs, townWarbandsDawn, updateWarbands, warbandsDawn } from "./warbands.js";
 import { updateThreat } from "./threat.js";
 import { updateProwlers } from "./prowlers.js";
 import { updateCrier } from "./crier.js";
@@ -141,6 +141,7 @@ export function stepSimulation() {
     vassalsDawn();
     // Forts phase G: a wandering warband now and then.
     warbandsDawn();
+    townWarbandsDawn();
     // Deep mines: props wear (cave-ins), floods, nests returning to deep shafts.
     minesDawn();
     // World streaming phase 5: abstract camp / settlement strife out of sight.

@@ -18,7 +18,8 @@ import {
 } from "./constants.js";
 import { clans, colonists, sites, state } from "./state.js";
 import { adjustRelation, attackerClan, buyTownSoldier, relationOf } from "./sites.js";
-import { PASSIVE_CONSUME_FACTOR, PASSIVE_INVEST_GOLD, PASSIVE_OUTPUT_FACTOR, PASSIVE_STOCK_CAP_FACTOR, isAggressive, isPassive } from "./townPersonality.js";
+import { hashId, worldRng } from "./abstract.js";
+import { AGGRESSIVE_CARAVAN_CHANCE, CARAVAN_LOAD, CARAVAN_PRICE, CARAVAN_RANGE_TILES, CARAVAN_WANT, PASSIVE_CARAVAN_CHANCE, PASSIVE_CONSUME_FACTOR, PASSIVE_INVEST_GOLD, PASSIVE_OUTPUT_FACTOR, PASSIVE_STOCK_CAP_FACTOR, isAggressive, isPassive } from "./townPersonality.js";
 import { clanById, withClan } from "./clans.js";
 import { broadcastEvent } from "./net.js";
 import { endVassalage, tryVassalise } from "./vassals.js";
@@ -165,6 +166,42 @@ export function settlementsDawn() {
       const step = Math.min(RELATION_DRIFT_PER_DAY, Math.abs(v - RELATION_NEUTRAL));
       adjustRelation(clan.id, s.id, v > RELATION_NEUTRAL ? -step : step);
     }
+  }
+  townCaravansDawn();
+}
+
+// Q3.8 caravans between towns, by numbers (NPC towns have no wagons of their own; wagons.ts runs the clans'): each
+// standing town rolls a dawn (passive towns, which invest in trade, far more often) to ship up to CARAVAN_LOAD of the
+// good it makes and holds most of to the nearest standing town within CARAVAN_RANGE_TILES that is short of it; the
+// buyer pays CARAVAN_PRICE x base price from its purse.
+export const caravanStats = { sent: 0, goods: 0, sentBy: {} as Record<string, number> };
+export function townCaravansDawn() {
+  const day = gameDay();
+  const towns = [...sites.values()].filter(standingTown);
+  for (const s of towns) {
+    if (!s.personality) continue;
+    const rng = worldRng(hashId(s.id), day, 7);
+    if (rng() >= (isPassive(s) ? PASSIVE_CARAVAN_CHANCE : AGGRESSIVE_CARAVAN_CHANCE)) continue;
+    const made = Object.keys(SETTLEMENT_PRODUCTION[s.template] ?? {}).filter((g): g is TradeGood => g !== "gold" && (TRADE_GOODS as readonly string[]).includes(g));
+    const good = made.sort((a, b) => (s.stock[b] ?? 0) - (s.stock[a] ?? 0))[0];
+    if (!good || (s.stock[good] ?? 0) < CARAVAN_LOAD) continue;
+    let to: SiteState | undefined;
+    let best = CARAVAN_RANGE_TILES;
+    for (const t of towns) {
+      const d = Math.hypot(t.keepX - s.keepX, t.keepY - s.keepY);
+      if (t !== s && (t.stock[good] ?? 0) < CARAVAN_WANT && d <= best) [to, best] = [t, d];
+    }
+    if (!to) continue;
+    const price = TRADE_BASE_PRICE[good] * CARAVAN_PRICE;
+    const qty = Math.min(CARAVAN_LOAD, Math.floor((to.stock.gold ?? 0) / price));
+    if (qty <= 0) continue;
+    s.stock[good] = (s.stock[good] ?? 0) - qty;
+    to.stock[good] = (to.stock[good] ?? 0) + qty;
+    to.stock.gold = (to.stock.gold ?? 0) - Math.ceil(qty * price);
+    s.stock.gold = Math.min(SETTLEMENT_GOLD_CAP, (s.stock.gold ?? 0) + Math.ceil(qty * price));
+    caravanStats.sent++;
+    caravanStats.goods += qty;
+    caravanStats.sentBy[s.id] = (caravanStats.sentBy[s.id] ?? 0) + 1;
   }
 }
 

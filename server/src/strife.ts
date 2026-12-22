@@ -17,7 +17,7 @@ import { tileIndex } from "./tiles.js";
 import { broadcastTileUpdate } from "./net.js";
 import { chronicle } from "./chronicle.js";
 import { postHelpQuest } from "./quests.js";
-import { AGGRESSIVE_FEUD_FACTOR, AGGRESSIVE_FEUD_WIN, STRIFE_SORTIE_CHANCE, STRIFE_SORTIE_MIN_GARRISON, STRIFE_SORTIE_RANGE_TILES, isAggressive } from "./townPersonality.js";
+import { AGGRESSIVE_FEUD_FACTOR, AGGRESSIVE_FEUD_WIN, isAggressive } from "./townPersonality.js";
 
 export const STRIFE_RAID_RANGE_TILES = 140;
 export const STRIFE_RAID_CHANCE = 0.05;
@@ -37,7 +37,7 @@ export interface StrifeOptions {
   forceSiege?: boolean;
   forceFall?: boolean;
 }
-export const strifeStats = { raids: 0, repelled: 0, sieges: 0, fallen: 0, relieved: 0, feuds: 0, sorties: 0 };
+export const strifeStats = { raids: 0, repelled: 0, sieges: 0, fallen: 0, relieved: 0, feuds: 0 };
 
 const isCamp = (s: SiteState) => (s.faction === "bandit" || s.faction === "orc") && !s.cleared && !s.captured;
 const coldSite = (s: SiteState) => chunkStateOf(chunkOfIndex(tileIndex(s.keepX, s.keepY))) === ChunkState.Cold;
@@ -155,33 +155,6 @@ export function strifeDawn(opts: StrifeOptions = {}) {
     lose(t, 1 + Math.floor(rng() * 2));
     strifeStats.raids++;
     chronicle("raid", `Raiders from ${campName(c)} sacked the outskirts of ${where(t)}${took > 0 ? ` and carried off ${took} goods` : ""}`, { x: t.keepX, y: t.keepY });
-  }
-  // Q3.8 sorties: an aggressive COLD town with men to spare sends half of them against the nearest COLD camp.
-  for (const t of sites.values()) {
-    if (!isAggressive(t) || !standingTown(t) || t.threat || !coldSite(t)) continue;
-    const men = livingGarrison(t).length;
-    if (men < STRIFE_SORTIE_MIN_GARRISON) continue;
-    const rng = worldRng(hashId(t.id), day, 4);
-    if (rng() >= STRIFE_SORTIE_CHANCE) continue;
-    let camp: SiteState | null = null;
-    let bestD = STRIFE_SORTIE_RANGE_TILES;
-    for (const c of sites.values()) {
-      const d = Math.hypot(c.keepX - t.keepX, c.keepY - t.keepY);
-      if (isCamp(c) && coldSite(c) && d <= bestD) [camp, bestD] = [c, d];
-    }
-    if (!camp) continue;
-    const atk = Math.floor(men / 2);
-    const def = livingGarrison(camp).length * (1 + 0.25 * (camp.tier - 1)) + STRIFE_WALL_STRENGTH;
-    strifeStats.sorties++;
-    if (rng() < atk / (atk + def)) {
-      lose(camp, 1 + Math.floor(rng() * 3));
-      const took = plunder(camp, t, 0.25);
-      lose(t, Math.floor(rng() * 2));
-      chronicle("raid", `Soldiers of ${where(t)} struck ${campName(camp)}${took > 0 ? ` and brought back ${took} goods` : ""}`, { x: camp.keepX, y: camp.keepY });
-    } else {
-      lose(t, 1 + Math.floor(rng() * 2));
-      chronicle("raid", `Soldiers of ${where(t)} were beaten back from ${campName(camp)}`, { x: camp.keepX, y: camp.keepY });
-    }
   }
   // Settlement feuds: each close COLD pair rolls once a day.
   const towns = [...sites.values()].filter((t) => standingTown(t) && coldSite(t));

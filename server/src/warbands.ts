@@ -18,7 +18,8 @@ import {
   WARBAND_SIZE_DAYS_PER_MOB, WARBAND_SIZE_MAX, WARBAND_SLEEP_TILES, WARBAND_SPAWN_DAYS,
 } from "./constants.js";
 import { SITE_TEMPLATES } from "./siteTemplates.js";
-import { colonists, hearths, mobs, players, raidGroups, sites, state } from "./state.js";
+import { colonists, hearths, mobs, parkedMobs, players, raidGroups, sites, state } from "./state.js";
+import { TOWN_BAND_CAMP_WALLS, TOWN_BAND_CHANCE, TOWN_BAND_MAX, TOWN_BAND_MIN, TOWN_BAND_RANGE_TILES, isAggressive } from "./townPersonality.js";
 import { inBounds, tileIndex, tileOfPixel, tileToPixelCenter, dayTicksFor } from "./tiles.js";
 import { advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
 import {
@@ -27,7 +28,8 @@ import {
 } from "./raids.js";
 import { catchUpCampGrowth, isInSiteGrounds, rebuildSiteGrounds, siteFitProblem, stampSiteTemplate, templateSize } from "./sites.js";
 import { stampSiteSearch } from "./creative.js";
-import { addAbstractRaid, dropParkedSiteMobs } from "./abstract.js";
+import { spawnGuardian } from "./worldgen.js";
+import { addAbstractRaid, dropParkedMob, dropParkedSiteMobs, hashId, worldRng } from "./abstract.js";
 import { ChunkState, chunkStateAtPixel, isColdAtPixel, streamingOn } from "./chunks.js";
 import { walkMobTo } from "./mobs.js";
 
@@ -36,7 +38,8 @@ import { chronicle } from "./chronicle.js";
 import { applyThreatToMob, threatInfo, worldThreatInfo } from "./threat.js";
 import { captainCount, raidThreatSizeMult, threatUnlockShiftDays, warbandThreatExtra, warbandThreatSoonerDays } from "@colony/shared/threat";
 
-export type WarbandFaction = "bandit" | "orc";
+// Q3.8: "town" = soldiers an aggressive town sent out against a camp (fromSite); they never found a camp.
+export type WarbandFaction = "bandit" | "orc" | "town";
 export interface Warband {
   id: string;
   faction: WarbandFaction;
@@ -61,11 +64,16 @@ export interface Warband {
   pathLen?: number;
   lastIdx?: number;
   stuckSecs?: number;
+  // Q3.8 town bands: the town they came from, the camp they march on, and whether they are on the way home.
+  fromSite?: string;
+  target?: string;
+  homeward?: boolean;
 }
 
 const FACTIONS: Record<WarbandFaction, { template: SiteTemplateId; raid: RaidFactionId; label: string }> = {
   bandit: { template: "thornwick", raid: "banditBand", label: "bandit" },
   orc: { template: "grakkar", raid: "greenskinWarband", label: "greenskin" },
+  town: { template: "hearthmoor", raid: "banditBand", label: "town" },
 };
 
 export const warbands = new Map<string, Warband>();
@@ -257,8 +265,10 @@ function materialise(w: Warband) {
   let captains = captainCount(n, threat.level);
   for (const [kind, count] of Object.entries(w.roster) as [MobKind, number][]) {
     for (let i = 0; i < count; i++) {
-      const m = createRaidMob(kind, tiles[k++ % Math.max(1, tiles.length)] ?? at, "");
-      applyThreatToMob(m, threat.excess, captains-- > 0);
+      const tile = tiles[k++ % Math.max(1, tiles.length)] ?? at;
+      // Q3.8: a town band's bodies are its town's soldiers (dormant guardians of that town), not raiders.
+      const m = w.fromSite ? spawnGuardian(kind, tile, w.fromSite, "fort") : createRaidMob(kind, tile, "");
+      if (!w.fromSite) applyThreatToMob(m, threat.excess, captains-- > 0);
       m.groupId = null;
       m.passive = false;
       m.warbandId = w.id;
@@ -415,8 +425,9 @@ export function updateWarbands() {
     } else {
       const d = near();
       if (streaming ? isColdAtPixel((pos.x + 0.5) * TILE_SIZE, (pos.y + 0.5) * TILE_SIZE) : d > WARBAND_SLEEP_TILES) dematerialise(w);
-      else if (d <= WARBAND_ENGAGE_TILES || members(w).some((m) => m.lastDamagedTick > w.wokeTick)) {
-        engage(w);
+      else if (w.fromSite ? members(w).some((m) => m.lastDamagedTick > w.wokeTick) : d <= WARBAND_ENGAGE_TILES || members(w).some((m) => m.lastDamagedTick > w.wokeTick)) {
+        if (w.fromSite) releaseTownBand(w);
+        else engage(w);
         continue;
       } else {
         // Stuck (a closed gate, a knot of bodies) for 15 s: hop the leader 3 route tiles on.
@@ -434,9 +445,13 @@ export function updateWarbands() {
     }
     if (!w.sighted && near() <= WARBAND_SIGHT_TILES) {
       w.sighted = true;
-      broadcastEvent("raid", `A ${FACTIONS[w.faction].label} warband is on the move${tc ? ` to the ${compass(tc, pos)}` : ""}`);
+      const from = w.fromSite ? sites.get(w.fromSite) : undefined;
+      broadcastEvent("raid", from ? `Soldiers of ${from.name} are on the march${tc ? ` to the ${compass(tc, pos)}` : ""}` : `A ${FACTIONS[w.faction].label} warband is on the move${tc ? ` to the ${compass(tc, pos)}` : ""}`);
     }
-    if (w.idx >= w.route.length - 1) settle(w);
+    if (w.idx >= w.route.length - 1) {
+      if (w.fromSite) townBandArrived(w);
+      else settle(w);
+    }
   }
 }
 
@@ -446,7 +461,7 @@ export function warbandsDawn() {
   if (TEST_HOOKS && !state.testWarbandsEnabled) return;
   const day = gameDay();
   if (day < Math.max(WARBAND_FIRST_DAY, nextSpawnDay)) return;
-  if (warbands.size + campCount() >= warbandCap()) {
+  if (wildWarbands() + campCount() >= warbandCap()) {
     nextSpawnDay = day + 1;
     return;
   }
@@ -543,6 +558,151 @@ export function musterRaidGroup(anchor: TileCoord, kinds: MobKind[], faction: Ra
   return group;
 }
 
+// ---- Q3.8: town bands (townPersonality.ts) ----
+// At dawn an aggressive town out of sight (COLD) with soldiers to spare beyond its own garrison (the places it bought)
+// may send them, up to TOWN_BAND_MAX, as a warband against the nearest standing camp within TOWN_BAND_RANGE_TILES.
+// One band per town, at most warbandCap() town bands at once (off in scripted tests unless setWarbands, like the rest). On arrival they fight it by numbers if the camp is out
+// of sight too (else they turn back), carry off a share of its stores and march home, where they rejoin the garrison.
+export const townBandStats = { sent: 0, won: 0, lost: 0, home: 0, sentBy: {} as Record<string, number> };
+const wildWarbands = () => { let n = 0; for (const w of warbands.values()) if (!w.fromSite) n++; return n; };
+const livingOf = (s: SiteState) => s.garrison.filter((id) => mobs.has(id) || parkedMobs.has(id));
+const isCampSite = (s: SiteState | undefined): s is SiteState => !!s && (s.faction === "bandit" || s.faction === "orc") && !s.cleared && !s.captured;
+const coldKeep = (s: SiteState) => !streamingOn() || isColdAtPixel((s.keepX + 0.5) * TILE_SIZE, (s.keepY + 0.5) * TILE_SIZE);
+const homeTile = (s: SiteState) => tileOfPixel(s.homeX, s.homeY);
+
+export function townWarbandsDawn() {
+  if (TEST_HOOKS && !state.testWarbandsEnabled) return;
+  const day = gameDay();
+  let bands = warbands.size - wildWarbands();
+  const out = new Set(Array.from(warbands.values(), (w) => w.fromSite));
+  for (const t of sites.values()) {
+    if (bands >= warbandCap()) return;
+    if (!isAggressive(t) || t.faction !== "human" || t.cleared || t.captured || t.threat || out.has(t.id) || !coldKeep(t)) continue;
+    const living = livingOf(t);
+    const spare = living.length - (t.garrisonMax - (t.troopsRaised ?? 0));
+    if (spare < TOWN_BAND_MIN) continue;
+    const rng = worldRng(hashId(t.id), day, 5);
+    if (rng() >= TOWN_BAND_CHANCE) continue;
+    let camp: SiteState | undefined;
+    let best = TOWN_BAND_RANGE_TILES;
+    for (const c of sites.values()) {
+      const d = Math.hypot(c.keepX - t.keepX, c.keepY - t.keepY);
+      if (isCampSite(c) && d <= best) [camp, best] = [c, d];
+    }
+    if (!camp) continue;
+    const roster: Partial<Record<MobKind, number>> = {};
+    for (const id of living.slice(-Math.min(spare, TOWN_BAND_MAX))) {
+      const m = mobs.get(id) ?? parkedMobs.get(id)!;
+      roster[m.kind] = (roster[m.kind] ?? 0) + 1;
+      if (parkedMobs.has(id)) dropParkedMob(id);
+      else mobs.delete(id);
+      t.garrison = t.garrison.filter((g) => g !== id);
+    }
+    const goal = findAdjacentWalkable(camp.keepX, camp.keepY + 1) ?? { x: camp.keepX, y: camp.keepY + 1 };
+    const w: Warband = {
+      id: `warband:${newId()}`, faction: "town", template: t.template, roster, memberIds: [], route: [], idx: 0, x0: camp.x0, y0: camp.y0,
+      sighted: false, materialised: false, retries: 0, spawnedTick: state.cycleTick, wokeTick: state.cycleTick, fromSite: t.id, target: camp.id,
+    };
+    w.route = buildRoute(homeTile(t), goal);
+    warbands.set(w.id, w);
+    out.add(t.id);
+    bands++;
+    townBandStats.sent++;
+    townBandStats.sentBy[t.id] = (townBandStats.sentBy[t.id] ?? 0) + 1;
+    chronicle("raid", `${t.sighted ? t.name : "A distant town"} sends ${sumRoster(roster)} soldiers against ${camp.sighted ? camp.name : "a camp"}`, { x: t.keepX, y: t.keepY });
+  }
+}
+
+// n members of the band fall (abstract: off the roster; materialised: their bodies go).
+function townBandLoses(w: Warband, n: number) {
+  for (; n > 0; n--) {
+    if (w.materialised) {
+      const id = w.memberIds.pop();
+      if (!id) return;
+      mobs.delete(id);
+      continue;
+    }
+    const k = (Object.keys(w.roster) as MobKind[]).find((x) => (w.roster[x] ?? 0) > 0);
+    if (!k) return;
+    w.roster[k] = (w.roster[k] ?? 0) - 1;
+  }
+}
+
+function townBandArrived(w: Warband) {
+  const home = sites.get(w.fromSite!);
+  if (!home || home.cleared || home.captured || sumRoster(liveRoster(w)) === 0) return disband(w);
+  if (w.homeward) return rejoinTown(w, home);
+  const camp = sites.get(w.target ?? "");
+  if (isCampSite(camp) && coldKeep(camp)) {
+    const rng = worldRng(hashId(w.id), gameDay(), 6);
+    const atk = sumRoster(liveRoster(w));
+    const campLiving = livingOf(camp);
+    const def = campLiving.length * (1 + 0.25 * (camp.tier - 1)) + TOWN_BAND_CAMP_WALLS;
+    const won = rng() < atk / (atk + def);
+    if (won) {
+      for (const id of campLiving.filter((x) => parkedMobs.has(x)).slice(0, 1 + Math.floor(rng() * 3))) {
+        dropParkedMob(id);
+        camp.garrison = camp.garrison.filter((g) => g !== id);
+      }
+      let took = 0;
+      for (const k of Object.keys(camp.stock) as (keyof SiteState["stock"])[]) {
+        const n = Math.floor((camp.stock[k] ?? 0) * 0.25);
+        if (n <= 0) continue;
+        camp.stock[k] = (camp.stock[k] ?? 0) - n;
+        home.stock[k] = (home.stock[k] ?? 0) + n;
+        took += n;
+      }
+      townBandLoses(w, Math.floor(rng() * 2));
+      townBandStats.won++;
+      chronicle("raid", `Soldiers of ${home.sighted ? home.name : "a distant town"} struck ${camp.sighted ? camp.name : "a camp"}${took > 0 ? ` and carry home ${took} goods` : ""}`, { x: camp.keepX, y: camp.keepY });
+    } else {
+      townBandLoses(w, 1 + Math.floor(rng() * 2));
+      townBandStats.lost++;
+      chronicle("raid", `Soldiers of ${home.sighted ? home.name : "a distant town"} were beaten back from ${camp.sighted ? camp.name : "a camp"}`, { x: camp.keepX, y: camp.keepY });
+    }
+  }
+  if (sumRoster(liveRoster(w)) === 0) return disband(w);
+  w.homeward = true;
+  w.route = buildRoute(warbandTile(w), homeTile(home));
+  w.idx = 0;
+  w.pathBase = undefined;
+  const leader = mobs.get(w.memberIds[0] ?? "");
+  if (leader) leader.path = [];
+}
+
+// Home: the band's soldiers take their posts again (bodies kept when it has them, else spawned dormant).
+function rejoinTown(w: Warband, home: SiteState) {
+  if (w.materialised) {
+    for (const m of members(w)) {
+      m.warbandId = undefined;
+      m.path = [];
+      home.garrison.push(m.id);
+    }
+  } else {
+    let k = home.garrison.length;
+    for (const [kind, n] of Object.entries(w.roster) as [MobKind, number][]) {
+      for (let i = 0; i < n; i++) {
+        const post = home.posts[k++ % Math.max(1, home.posts.length)];
+        const tile = post === undefined ? homeTile(home) : { x: post % state.WORLD_TILES_X, y: Math.floor(post / state.WORLD_TILES_X) };
+        home.garrison.push(spawnGuardian(kind, tile, home.id, "fort").id);
+      }
+    }
+  }
+  warbands.delete(w.id);
+  townBandStats.home++;
+}
+
+// Hit on the march: the band breaks up into its town's soldiers (they answer like any guard, then go home).
+function releaseTownBand(w: Warband) {
+  const home = sites.get(w.fromSite!);
+  for (const m of members(w)) {
+    m.warbandId = undefined;
+    m.path = [];
+    if (home) home.garrison.push(m.id);
+  }
+  warbands.delete(w.id);
+}
+
 // ---- Saves (optional `warbands`; old saves have none) and the debug view ----
 export function warbandsForSave() {
   return {
@@ -551,6 +711,7 @@ export function warbandsForSave() {
       id: w.id, faction: w.faction, template: w.template, roster: liveRoster(w), idx: Math.floor(w.idx),
       route: w.route.flatMap((t) => [t.x, t.y]), x0: w.x0, y0: w.y0, resettle: w.resettle, sighted: w.sighted,
       retries: w.retries, spawnedTick: w.spawnedTick,
+      ...(w.fromSite ? { fromSite: w.fromSite, target: w.target, homeward: !!w.homeward } : {}),
     })),
   };
 }
@@ -564,22 +725,24 @@ export function restoreWarbands(saved: ReturnType<typeof warbandsForSave> | unde
   for (const s of saved?.list ?? []) {
     const route: TileCoord[] = [];
     for (let i = 0; i + 1 < s.route.length; i += 2) route.push({ x: s.route[i], y: s.route[i + 1] });
-    if (route.length === 0 || !(s.template in SITE_TEMPLATES)) continue;
+    if (route.length === 0 || (!s.fromSite && !(s.template in SITE_TEMPLATES)) || (s.fromSite && !sites.has(s.fromSite))) continue;
     warbands.set(s.id, {
       id: s.id, faction: s.faction, template: s.template, roster: { ...s.roster }, memberIds: [], route, idx: s.idx,
       x0: s.x0, y0: s.y0, resettle: s.resettle, sighted: s.sighted, materialised: false, retries: s.retries,
       spawnedTick: s.spawnedTick, wokeTick: state.cycleTick,
+      ...(s.fromSite ? { fromSite: s.fromSite, target: s.target, homeward: s.homeward } : {}),
     });
   }
 }
 
 export function warbandsDebug() {
   return {
+    townBands: townBandStats,
     cap: warbandCap(), camps: campCount(), nextSpawnDay,
     warbands: Array.from(warbands.values(), (w) => ({
       id: w.id, faction: w.faction, template: w.template, roster: liveRoster(w), idx: w.idx, routeLen: w.route.length,
       tile: warbandTile(w), materialised: w.materialised, members: w.memberIds.length, x0: w.x0, y0: w.y0,
-      resettle: w.resettle ?? null, sighted: w.sighted,
+      resettle: w.resettle ?? null, sighted: w.sighted, fromSite: w.fromSite ?? null,
     })),
   };
 }
