@@ -7,7 +7,8 @@ import { isFortPart, isLargeGate, fortAnchor, rampartTransition } from "@colony/
 // pathfinding.ts: Walkability, quickest paths (A*), path following, and body separation (spatial hash).
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 
-import { Biome, TileType, isGateTile, isRoadTile, isSolidTile, PLAYER_HALF_SIZE, TILE_SIZE } from "@colony/shared/protocol";
+import { Biome, TileType, isGateTile, isRoadTile, isSolidTile, isWaterTile, PLAYER_HALF_SIZE, TILE_SIZE } from "@colony/shared/protocol";
+import { WADE_STILL, WaterDepth } from "@colony/shared/water";
 import type { Body, Mob, TileCoord } from "./types.js";
 import {
   COLONIST_BODY_RADIUS, PATH_NODE_BUDGET, PATH_WAYPOINT_TOLERANCE_PX, ROAD_SPEED_BONUS, SEPARATION_ITERATIONS, SWAMP_SPEED_PENALTY,
@@ -15,7 +16,7 @@ import {
 } from "./constants.js";
 import { bodies, colonists, mobs, mobsAttackingThisTick, state } from "./state.js";
 import {
-  inBounds, siteNumber, tileIndex, tileToPixelCenter,
+  inBounds, siteNumber, tileIndex, tileToPixelCenter, waterDepth,
 } from "./tiles.js";
 import { tileRegistryEpoch, chunksStamp, cachedPath, pathCacheKey, pathCacheStats, storePathChunks, pathDependencyChunks, CHUNK_TILES } from "./chunks.js";
 
@@ -26,6 +27,8 @@ const VERIFY_PATH_CACHE = process.env.COLONY_TEST_HOOKS === "1" && process.env.C
 
 
 const WALKABLE = Uint8Array.from({ length: 256 }, (_, t) => t === TileType.Rampart || !isSolidTile(t as TileType) ? 1 : 0);
+// Q3.0f: water is walkable where it is shallow (waterDepth), never where it is deep.
+const WATER = Uint8Array.from({ length: 256 }, (_, t) => isWaterTile(t) ? 1 : 0);
 
 export function isWalkableTile(tx: number, ty: number): boolean {
   if (!inBounds(tx, ty)) return false;
@@ -35,6 +38,7 @@ export function isWalkableTile(tx: number, ty: number): boolean {
     sawGate = true;
     return gatePassable(tileIndex(tx, ty), state.hostileMover);
   }
+  if (WATER[t]) return waterDepth(tx, ty) === WaterDepth.Shallow;
   return t === undefined ? !isSolidTile(t) : WALKABLE[t] === 1;
 }
 export function canStepTile(fx:number,fy:number,tx:number,ty:number,allowCompact=false):boolean {
@@ -143,7 +147,7 @@ export function findPath(start: TileCoord, goal: TileCoord, blocked?: (x: number
   // but those require a pixel route; do not flood the whole map looking for its blocked centre.
   if(Number.isInteger(goal.x)&&Number.isInteger(goal.y)&&inBounds(goal.x,goal.y)){
     const tile=state.tiles[tileIndex(goal.x,goal.y)];
-    if(!WALKABLE[tile]&&!isGateTile(tile)&&!isFortPart(tile))return null;
+    if(!WALKABLE[tile]&&!isGateTile(tile)&&!isFortPart(tile)&&!(WATER[tile]&&isWalkableTile(goal.x,goal.y)))return null;
   }
   // World streaming phase 1: an unchanged region gives the same answer as last time (see chunks.ts).
   const cacheable = !blocked && inBounds(start.x, start.y) && inBounds(goal.x, goal.y);
@@ -336,7 +340,8 @@ function searchPath(start: TileCoord, goal: TileCoord, blocked?: (x: number, y: 
         const next = ny * width + nx;
         if (closed[next] === generation) continue;
         let step = isRoadTile(state.tiles[next] as TileType) ? roadCost : STEP_COST;
-        if (state.biomes[next] === Biome.Swamp) step = Math.round(step / (1 - SWAMP_SPEED_PENALTY));
+        if (WATER[state.tiles[next]]) step = Math.round(STEP_COST / WADE_STILL);
+        else if (state.biomes[next] === Biome.Swamp) step = Math.round(step / (1 - SWAMP_SPEED_PENALTY));
         const c = cost[current] + step;
         if (seen[next] === generation) { if (c >= cost[next]) continue; }
         else { seen[next] = generation; reached++; searchDependencies(w, nx, ny); }
@@ -419,7 +424,7 @@ export function advanceAlongPath(
   const isColonist = colonists.get(id) === entity;
   // Winter: a colonist out in the cold without warm clothes is slower (winter.ts).
   const road = isColonist ? roadSpeedMultiplier(entity.x, entity.y) * coldSpeedMult(id) : 1;
-  const step = speed * biomeSpeedMultiplier(entity.x, entity.y) * road * dt;
+  const step = speed * biomeSpeedMultiplier(entity.x, entity.y, ddx, ddy) * road * dt;
   if (dist <= step) {
     entity.x = target.x;
     entity.y = target.y;

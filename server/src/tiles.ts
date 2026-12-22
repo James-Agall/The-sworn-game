@@ -3,6 +3,8 @@ import { isFortPart, fortAnchor } from "@colony/shared/fortifications";
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { TileType, TILE_SIZE, Biome } from "@colony/shared/protocol";
 import { seasonDayTicks } from "@colony/shared/calendar";
+import { waterDepthAt, type WaterDepth } from "@colony/shared/water";
+import { worldWater } from "./worldWater.js";
 import type { TileCoord } from "./types.js";
 import {
   DAY_TICKS, FARM_PRODUCE_BY_TILE, GAME_DAY_TICKS, HILLS_MINING_BONUS, LEVEL_BONUS_PER_STEP, PLAINS_FARMING_BONUS,
@@ -153,6 +155,10 @@ export function clamp(value: number, min: number, max: number): number {
 // The tile at (x, y), -1 off the map.
 export function tileAtOrNone(x: number, y: number): number {
   return inBounds(x, y) ? state.tiles[tileIndex(x, y)] : -1;
+}
+// Q3.0f: land, shallow (wadeable) or deep water at a tile (shared/src/water.ts waterDepthAt).
+export function waterDepth(x: number, y: number): WaterDepth {
+  return waterDepthAt(tileAtOrNone, x, y, worldWater);
 }
 
 // Footprint of the building type at (x, y) (for a construction site: of its target), null when 1x1-only.

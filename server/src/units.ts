@@ -452,7 +452,7 @@ export function returnToRally(c: Colonist, dt: number, speed: number) {
   if (c.path.length > 0) {
     advanceAlongPath(c, dt, speed);
   } else {
-    const step = speed * biomeSpeedMultiplier(c.x, c.y) * roadSpeedMultiplier(c.x, c.y) * dt;
+    const step = speed * biomeSpeedMultiplier(c.x, c.y, c.rallyX - c.x, c.rallyY - c.y) * roadSpeedMultiplier(c.x, c.y) * dt;
     if (dist <= step) {
       if(canStepPixel(c.x,c.y,c.rallyX,c.rallyY)){c.x=c.rallyX;c.y=c.rallyY;}
     } else {

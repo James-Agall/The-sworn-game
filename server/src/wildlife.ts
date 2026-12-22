@@ -195,7 +195,7 @@ export function isWalkablePixel(px: number, py: number): boolean {
 export function stepWildlife(a: Wildlife, dirX: number, dirY: number, speed: number, dt: number): boolean {
   const len = Math.hypot(dirX, dirY);
   if (len === 0) return false;
-  const step = speed * biomeSpeedMultiplier(a.x, a.y) * dt;
+  const step = speed * biomeSpeedMultiplier(a.x, a.y, dirX, dirY) * dt;
   const nx = a.x + (dirX / len) * step;
   const ny = a.y + (dirY / len) * step;
   const clampX = clamp(nx, TILE_SIZE / 2, state.worldWidth - TILE_SIZE / 2);

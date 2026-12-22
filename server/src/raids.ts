@@ -852,7 +852,7 @@ export function stepRaidMobToward(m: { x: number; y: number }, tx: number, ty: n
   const dy = ty - m.y;
   const d = Math.hypot(dx, dy);
   if (d < 1) return true;
-  const step = Math.min(d, speed * biomeSpeedMultiplier(m.x, m.y) * dt);
+  const step = Math.min(d, speed * biomeSpeedMultiplier(m.x, m.y, dx, dy) * dt);
   const nx = m.x + (dx / d) * step;
   const ny = m.y + (dy / d) * step;
   const ntx = Math.floor(nx / TILE_SIZE);

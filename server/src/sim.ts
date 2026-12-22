@@ -81,6 +81,7 @@ import { heroSpeedMult, spawnSoloScout, updateHeroLife } from "./herolife.js";
 import { stepInteriorMovement, tryEnterAtDoor, updateInteriors } from "./interiors.js";
 import { minesDawn, updateMines } from "./mines.js";
 import { updateWinter } from "./winter.js";
+import { updateWhiteWater } from "./wading.js";
 import { updateGroundItems } from "./groundItems.js";
 import { updateVillage, villageDawn } from "./village.js";
 import { courtDawn, updateCourt } from "./court.js";
@@ -232,7 +233,7 @@ export function stepSimulation() {
     const length = Math.hypot(dx, dy) || 1;
     const normDx = dx / length;
     const normDy = dy / length;
-    const playerSpeed = PLAYER_SPEED * heroProfileOf(player).stats.moveSpeedMult * spellBuffSpeedMult("p:" + player.id) * biomeSpeedMultiplier(player.x, player.y) * roadSpeedMultiplier(player.x, player.y) * heroSpeedMult(player) * combatSpeed;
+    const playerSpeed = PLAYER_SPEED * heroProfileOf(player).stats.moveSpeedMult * spellBuffSpeedMult("p:" + player.id) * biomeSpeedMultiplier(player.x, player.y, dx, dy) * roadSpeedMultiplier(player.x, player.y) * heroSpeedMult(player) * combatSpeed;
 
     player.moveSpeed = dx || dy ? playerSpeed : 0;
     const nextX = clamp(
@@ -324,6 +325,8 @@ export function stepSimulation() {
   });
   lap("mobs");
   updateTowers();
+  // Q3.0f: white water carries waders downstream (and hurts them a little).
+  updateWhiteWater(dt, state.cycleTick);
   separateBodies();
   lap("separate");
   if (state.cycleTick % TICK_RATE === 0) pruneSlotClaims();

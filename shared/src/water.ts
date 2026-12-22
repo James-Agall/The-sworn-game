@@ -6,6 +6,7 @@
 // hills, join and widen downstream, and always end in a lake or the sea. waterTiles() draws the plan onto the tile
 // grid (per-tile WaterKind); the coarse cells keep each river's flow direction (waterFlowAt) for shores, currents
 // and wading (Q3.0e/f). Everything here is a pure function of (width, height, seed): no Math.random.
+import { TileType, isWaterTile } from './protocol.js';
 export const WATER_CELL = 8;
 export enum WaterKind { None = 0, Stream = 1, River = 2, BigRiver = 3, Lake = 4, Sea = 5 }
 export type Country = 'coast' | 'lowland' | 'hills' | 'sea';
@@ -292,4 +293,66 @@ export function waterFastAt(w: WaterSummary, x: number, y: number): boolean {
 // The WaterKind of a coarse cell in a stored summary.
 export function waterCellKind(w: WaterSummary, cx: number, cy: number): WaterKind {
  return Math.floor(ALPHABET.indexOf(w.cells[cy * w.cols + cx]) / 9);
+}
+
+// ---- Q3.0f crossing water ----
+// How deep a tile's water is, read from the tiles round it (nothing is stored, so a bridge built or a moat dug changes
+// it at once). Every lake, river and pond has a shallow band along its banks: WADE_BAND tiles wide in a stream, small
+// river or pond (so a small river, at most 4 tiles wide, is shallow all across), one tile at the edge of a big river or
+// a lake. Their middle is deep, the sea is deep from its shore. A big river has a ford where it begins (fordAt): there
+// it is shallow all across. Server movement and collision, unit paths and the speeds the client predicts with (the
+// server sends each hero's speed) all read this one function.
+export enum WaterDepth { Land = 0, Shallow = 1, Deep = 2 }
+export const WADE_BAND = 2;
+// Speed while wading, times the walking speed: still water (a lake or pond edge), and on a river by heading against the
+// current: with it, across it, against it (in between, by the angle).
+export const WADE_STILL = .55, WADE_DOWNSTREAM = .7, WADE_ACROSS = .5, WADE_UPSTREAM = .4;
+// White water (waterFastAt) carries a wader downstream at this many pixels a second and hurts WHITE_WATER_DAMAGE hp a
+// second, never below WHITE_WATER_HP_FLOOR of full health (a wader is knocked about, not drowned).
+export const WHITE_WATER_PUSH = 36, WHITE_WATER_DAMAGE = 1, WHITE_WATER_HP_FLOOR = .25;
+
+// A bank: dry ground. Bridges and a moat are not one.
+const bank = (t: number) => t >= 0 && !isWaterTile(t) && t !== TileType.RiverBridge && t !== TileType.Drawbridge && t !== TileType.Moat;
+// tileAt: the tile at (x, y), -1 off the map. water: the world's summary (its fords), if it has one.
+export function waterDepthAt(tileAt: (x: number, y: number) => number, x: number, y: number, water?: WaterSummary): WaterDepth {
+ const t = tileAt(x, y);
+ if (!isWaterTile(t)) return WaterDepth.Land;
+ if (t === TileType.SeaWater) return WaterDepth.Deep;
+ if (t === TileType.DeepWater && water && fordAt(water, x + .5, y + .5)) return WaterDepth.Shallow;
+ const band = t === TileType.Water ? WADE_BAND : 1;
+ for (let dy = -band; dy <= band; dy++) for (let dx = -band; dx <= band; dx++)
+  if ((dx || dy) && bank(tileAt(x + dx, y + dy))) return WaterDepth.Shallow;
+ return WaterDepth.Deep;
+}
+
+// Fords: the first cell of each big river (no big river flows into it), where it is narrowest. Tile coordinates.
+const fordSets = new WeakMap<WaterSummary, Set<number>>();
+export function fordAt(w: WaterSummary, x: number, y: number): boolean {
+ let set = fordSets.get(w);
+ if (!set) {
+  fordSets.set(w, set = new Set());
+  const code = (c: number) => ALPHABET.indexOf(w.cells[c]);
+  for (let c = 0; c < w.cells.length; c++) {
+   if (Math.floor(code(c) / 9) !== WaterKind.BigRiver) continue;
+   const cx = c % w.cols, cy = Math.floor(c / w.cols);
+   let fed = false;
+   for (let d = 1; d <= 8 && !fed; d++) {
+    const nx = cx + FLOW_DIRS[d][0], ny = cy + FLOW_DIRS[d][1];
+    if (nx < 0 || ny < 0 || nx >= w.cols || ny >= w.rows) continue;
+    const m = code(ny * w.cols + nx), [fx, fy] = FLOW_DIRS[m % 9];
+    fed = Math.floor(m / 9) === WaterKind.BigRiver && nx + fx === cx && ny + fy === cy;
+   }
+   if (!fed) set.add(c);
+  }
+ }
+ return set.size > 0 && set.has(riverCellNear(w, x, y));
+}
+
+// Wading speed factor for a heading (hx, hy) through water flowing along `flow` (waterFlowAt; [0, 0] still water).
+// No heading: the still-water factor.
+export function wadeSpeedMult(flow: readonly [number, number], hx: number, hy: number): number {
+ const fl = Math.hypot(flow[0], flow[1]), hl = Math.hypot(hx, hy);
+ if (!fl || !hl) return WADE_STILL;
+ const a = (flow[0] * hx + flow[1] * hy) / (fl * hl);
+ return a >= 0 ? WADE_ACROSS + a * (WADE_DOWNSTREAM - WADE_ACROSS) : WADE_ACROSS + a * (WADE_ACROSS - WADE_UPSTREAM);
 }

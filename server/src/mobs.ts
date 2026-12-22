@@ -16,7 +16,7 @@ import {isWideBridge} from "@colony/shared/fortifications";
 import { bracedAgainst, regimentFoeFor, colonistsNear, directionMultOnColonist, fatigueDamageMultOnMob, pairedTargetOf } from "./battle.js";
 import {
   mobSizeScale, HungerMark, HUNGER_MARK_NAMES, type MobKind, type Difficulty, MOB_SIZE_RANGE, TILE_SIZE, TileType,
-  TICK_RATE, isGateTile, isSolidTile, type AttackEffect,
+  TICK_RATE, isGateTile, isSolidTile, isWaterTile, type AttackEffect,
 } from "@colony/shared/protocol";
 import type { Colonist, Mob, MobTargetType, PickedTarget, Player, TileCoord } from "./types.js";
 import {
@@ -511,7 +511,7 @@ export function routeToBuilding(start: TileCoord, gx: number, gy: number, wallCo
       const step =
         isGateTile(t)
           ? gatePassable(ni, !colony) ? 1 : breachable ? breachStepCost(nx, ny) : 0
-          : !isSolidTile(t) ? 1 : breachable && isWallTile(t) ? breachStepCost(nx, ny) : breachable && moatFill && t === TileType.Moat ? MOAT_BREACH_STEP_COST : 0;
+          : !isSolidTile(t) ? 1 : isWaterTile(t) ? (isWalkableTile(nx, ny) ? 2 : 0) : breachable && isWallTile(t) ? breachStepCost(nx, ny) : breachable && moatFill && t === TileType.Moat ? MOAT_BREACH_STEP_COST : 0;
       if (step === 0) continue;
       const next = cost + step;
       if (next >= state.routeCost[ni]) continue;
@@ -543,7 +543,7 @@ function sealedOffFromMobs(start: TileCoord, gx: number, gy: number, onlyKnown: 
     // In a yard already looked at: every open tile beside it is part of that one.
     // (A gate beside it that mobs can pass may lead out: then it is looked at on its own.)
     const around = [goal + 1, goal - 1, goal + W, goal - W].filter((i) => i >= 0 && i < state.tiles.length);
-    const beside = around.some((i) => isGateTile(state.tiles[i] as TileType) && gatePassable(i, true)) ? [] : around.filter((i) => !isSolidTile(state.tiles[i] as TileType) && !isGateTile(state.tiles[i] as TileType));
+    const beside = around.some((i) => isGateTile(state.tiles[i] as TileType) && gatePassable(i, true)) ? [] : around.filter((i) => !isGateTile(state.tiles[i] as TileType) && (!isSolidTile(state.tiles[i] as TileType) || isWaterTile(state.tiles[i]) && isWalkableTile(i % W, Math.floor(i / W))));
     if (beside.length) for (const k of yards.values()) if (k.yard && fresh(k) && beside.every((i) => k.yard!.has(i))) { known = k; break; }
   }
   if (!known) {
@@ -556,7 +556,7 @@ function sealedOffFromMobs(start: TileCoord, gx: number, gy: number, onlyKnown: 
         const nx = x + (d === 0 ? 1 : d === 1 ? -1 : 0), ny = y + (d === 2 ? 1 : d === 3 ? -1 : 0);
         if (!inBounds(nx, ny)) continue;
         const ni = tileIndex(nx, ny), t = state.tiles[ni] as TileType;
-        if (seen.has(ni) || (isGateTile(t) ? !gatePassable(ni, true) : isSolidTile(t))) continue;
+        if (seen.has(ni) || (isGateTile(t) ? !gatePassable(ni, true) : isSolidTile(t) && !(isWaterTile(t) && isWalkableTile(nx, ny)))) continue;
         seen.add(ni);
         queue.push(ni);
       }

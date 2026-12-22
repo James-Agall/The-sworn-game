@@ -67,7 +67,7 @@ const compare=(start:TileCoord,goal:TileCoord,blocked?: (x:number,y:number)=>boo
 };
 for(let map=0;map<60;map++){
  setup(35+map%3,33+map%5);
- const pieces=[T.Wall,T.Water,T.Rampart,T.WallLadder,T.LargeGateH,T.LargeGateHPart,T.PropCrate,T.WoodDoor,T.ConstructionSite];
+ const pieces=[T.Wall,T.SeaWater,T.Rampart,T.WallLadder,T.LargeGateH,T.LargeGateHPart,T.PropCrate,T.WoodDoor,T.ConstructionSite];
  for(let i=0;i<state.tiles.length;i++)if(random()<.24){const t=pieces[Math.floor(random()*pieces.length)];state.tiles[i]=t;if(t===T.LargeGateH||t===T.WoodDoor)gates.set(i,{open:random()>.5,lock:random()>.5?'auto':'locked',clearTicks:0,overrun:false});}
  for(let q=0;q<12;q++){
   const start={x:Math.floor(random()*state.WORLD_TILES_X),y:Math.floor(random()*state.WORLD_TILES_Y)},goal={x:Math.floor(random()*state.WORLD_TILES_X),y:Math.floor(random()*state.WORLD_TILES_Y)};

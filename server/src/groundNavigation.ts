@@ -119,7 +119,7 @@ export function advanceGroundApproach(e:GroundMover,goal:GroundPoint,speed:numbe
  while(d<1&&p.cursor<p.points.length-1){target=p.points[++p.cursor];dx=target.x-e.x;dy=target.y-e.y;d=Math.hypot(dx,dy);}
  if(d<1){p.cursor++;return true;}
  const id=e.id??'',road=colonists.get(id)===e?roadSpeedMultiplier(e.x,e.y)*coldSpeedMult(id):1;
- const step=Math.min(d,speed*biomeSpeedMultiplier(e.x,e.y)*road*dt),x=e.x+dx/d*step,y=e.y+dy/d*step;
+ const step=Math.min(d,speed*biomeSpeedMultiplier(e.x,e.y,dx,dy)*road*dt),x=e.x+dx/d*step,y=e.y+dy/d*step;
  if(canStepPixel(e.x,e.y,x,y)){e.x=x;e.y=y;if(step>=d)p.cursor++;}
  else{p.points=[];p.cursor=0;}
  return true;

@@ -1879,7 +1879,7 @@ export function updateStationaryWorkerReturning(c: Colonist, dt: number) {
   } else {
     const ddx = postCenter.x - c.x;
     const ddy = postCenter.y - c.y;
-    const step = COLONIST_SPEED * biomeSpeedMultiplier(c.x, c.y) * roadSpeedMultiplier(c.x, c.y) * coldSpeedMult(c.id) * dt;
+    const step = COLONIST_SPEED * biomeSpeedMultiplier(c.x, c.y, ddx, ddy) * roadSpeedMultiplier(c.x, c.y) * coldSpeedMult(c.id) * dt;
     if (dist <= step) {
       c.x = postCenter.x;
       c.y = postCenter.y;

@@ -264,7 +264,7 @@ export enum TileType {
   MasonsYard = 192,
   // Q3.0d river systems and coast (worldgen 26, shared/src/water.ts): Water is a stream / small river (and a marsh
   // pond), DeepWater the channel of a big river, LakeWater a lake, SeaWater the open sea. All four are water
-  // (isWaterTile); none can be walked yet (wading: Q3.0f).
+  // (isWaterTile), solid to building; shallow water can be waded (Q3.0f, water.ts waterDepthAt).
   DeepWater = 193,
   LakeWater = 194,
   SeaWater = 195,

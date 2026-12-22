@@ -18,7 +18,7 @@ assert(!bodyFitsPixel(cx,cy));assert(bodyFitsPixel(tx*32+1,cy));
 assert(collidesAt(cx,cy));assert(!collidesAt(tx*32-10,cy));
 assert(!canStepPixel(tx*32+1,cy,(tx+1)*32-1,cy),'swept movement cannot tunnel through a small trunk');
 for(const tile of [T.PropBarrel,T.PropCrate,T.PropLanternPost,T.PropCross,T.PropCampfire]){setTile(ty*W+tx,tile);assert(isSolidTile(tile));assert(!bodyFitsPixel(cx,cy));assert(bodyFitsPixel(tx*32+1,ty*32+1));checks++;}
-for(const tile of [T.Wall,T.StoneWall,T.PropFence,T.House,T.Water,T.Moat]){setTile(ty*W+tx,tile);assert(!bodyFitsPixel(tx*32+1,ty*32+1));assert(!canStepPixel(tx*32-1,cy,tx*32+1,cy));checks++;}
+for(const tile of [T.Wall,T.StoneWall,T.PropFence,T.House,T.SeaWater,T.Moat]){setTile(ty*W+tx,tile);assert(!bodyFitsPixel(tx*32+1,ty*32+1));assert(!canStepPixel(tx*32-1,cy,tx*32+1,cy));checks++;}
 state.tiles.fill(T.Empty);markTileRegistryStale();
 // A complete row of tree tiles blocks the old tile-centre search. Foot-clearance navigation must
 // find the real spaces between trunks, without cutting through their physical bases.
