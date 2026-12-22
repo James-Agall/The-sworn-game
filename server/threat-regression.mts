@@ -217,7 +217,15 @@ for (const m of Array.from(mobs.values())) if (m.siteId === packs[0].id) mobs.de
 hero.x = (TCX + 0.5) * TILE_SIZE; hero.y = (TCY + 3.5) * TILE_SIZE;
 state.cycleTick = 100 * PR.PROWL_SPAWN_CHECK_TICKS;
 PR.updateProwlers(0.05);
-ok(!PR.prowlPacks().some((p) => p.id === packs[0].id) && PR.prowlPacks().length === TH.prowlPackTarget(0), "E: a killed pack is replaced");
+ok(!PR.prowlPacks().some((p) => p.id === packs[0].id) && PR.prowlPacks().length === TH.prowlPackTarget(0) - 1, "E: a killed pack is not replaced at once (Q2.7 cooldown)");
+state.cycleTick += PR.PROWL_RESPAWN_COOLDOWN_TICKS - PR.PROWL_SPAWN_CHECK_TICKS;
+PR.updateProwlers(0.05);
+ok(PR.prowlPacks().length === TH.prowlPackTarget(0) - 1, "E: still not just before the cooldown ends");
+state.cycleTick += PR.PROWL_SPAWN_CHECK_TICKS;
+PR.updateProwlers(0.05);
+ok(PR.prowlPacks().length === TH.prowlPackTarget(0), `E: a killed pack is replaced after ${PR.PROWL_RESPAWN_COOLDOWN_TICKS / 20} s`);
+const savedCool = JSON.parse(JSON.stringify(PR.prowlersForSave()));
+ok(Array.isArray(savedCool.respawnReady) && savedCool.respawnReady.length === 1, "E: the respawn cooldown is saved");
 // Higher threat: more and bigger packs.
 freshWorld();
 state.testProwlersEnabled = true;

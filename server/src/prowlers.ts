@@ -24,11 +24,11 @@ import { createRaidMob } from "./raids.js";
 import { broadcastEvent } from "./net.js";
 import { applyThreatToMob, threatInfo } from "./threat.js";
 
-// Where packs live: this many tiles (Euclidean) from the nearest Town Center of their clan.
-export const PROWL_RING_MIN_TILES = 18;
+// Where packs live: this many tiles (Euclidean) from the nearest Town Center of their clan (Q2.7: was 18-45).
+export const PROWL_RING_MIN_TILES = 21;
 export const PROWL_RING_MAX_TILES = 45;
-// Never spawn within this many tiles of a player.
-export const PROWL_SPAWN_MIN_PLAYER_TILES = 16;
+// Never spawn within this many tiles of a player (Q2.7: was 16).
+export const PROWL_SPAWN_MIN_PLAYER_TILES = 20;
 // A calm pack wakes when a hero / soldier / follower comes this close to a member.
 export const PROWL_AGGRO_TILES = 7;
 // Calm packs wander at this share of their speed and pick a new goal on arrival or after PROWL_GOAL_TICKS.
@@ -36,6 +36,9 @@ export const PROWL_WANDER_PACE = 0.4;
 export const PROWL_GOAL_TICKS = 60 * TICK_RATE;
 // One missing pack is respawned per clan every PROWL_SPAWN_CHECK_TICKS.
 export const PROWL_SPAWN_CHECK_TICKS = 10 * TICK_RATE;
+// Q2.7: after a pack of a clan is cleared (all members dead), that clan gets no new pack for this long, so the hero has
+// time to build, gather and explore between fights.
+export const PROWL_RESPAWN_COOLDOWN_TICKS = 120 * TICK_RATE;
 // Share of packs that are wolves (the rest wandering bandits).
 export const PROWL_WOLF_SHARE = 0.55;
 // Packs stranded far from every centre and every player are removed (their clan moved / lost its Town Centers).
@@ -63,6 +66,8 @@ export interface ProwlPack {
 const packs = new Map<string, ProwlPack>();
 // Ambush cooldown per hero profile key: the cycleTick the next ambush may come.
 const ambushReady = new Map<string, number>();
+// Respawn cooldown per clan id: the cycleTick the next pack may spawn (set when one is cleared).
+const respawnReady = new Map<number, number>();
 
 const rand = (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1));
 const spawningOn = () => !state.creative && (!TEST_HOOKS || state.testProwlersEnabled);
@@ -270,6 +275,7 @@ export function updateProwlers(dt: number) {
     const rec = members.get(pack.id)!;
     if (second && rec.live.length === 0 && rec.parked === 0) {
       packs.delete(pack.id);
+      if (pack.kind !== "ambush") respawnReady.set(pack.clan, state.cycleTick + PROWL_RESPAWN_COOLDOWN_TICKS);
       continue;
     }
     const centres = centresByClan.get(pack.clan) ?? [];
@@ -297,7 +303,7 @@ export function updateProwlers(dt: number) {
     const away = playerTiles();
     forEachClan((clan) => {
       const centres = centresByClan.get(clan.id) ?? [];
-      if (centres.length === 0) return;
+      if (centres.length === 0 || state.cycleTick < (respawnReady.get(clan.id) ?? 0)) return;
       let have = 0;
       for (const p of packs.values()) if (p.clan === clan.id && p.kind !== "ambush") have++;
       const threat = threatInfo();
@@ -328,15 +334,17 @@ export function prowlPacks(): ProwlPack[] {
 
 // ---- Saves (optional `prowlers`: older saves have none; the spawner fills the ring in) ----
 export function prowlersForSave() {
-  return { packs: Array.from(packs.values(), (p) => ({ ...p })), ambushReady: Array.from(ambushReady) };
+  return { packs: Array.from(packs.values(), (p) => ({ ...p })), ambushReady: Array.from(ambushReady), respawnReady: Array.from(respawnReady) };
 }
 
 // After the mobs (members are saved as ordinary mobs). undefined = a new world / an older save.
 export function restoreProwlers(saved: ReturnType<typeof prowlersForSave> | undefined) {
   packs.clear();
   ambushReady.clear();
+  respawnReady.clear();
   for (const p of saved?.packs ?? []) packs.set(p.id, { ...p });
   for (const [k, v] of saved?.ambushReady ?? []) ambushReady.set(k, v);
+  for (const [k, v] of saved?.respawnReady ?? []) respawnReady.set(k, v);
   // Members whose pack record is missing (a save cut between the two) go.
   for (const map of [mobs, parkedMobs]) for (const [id, m] of Array.from(map)) if (m.prowl && (!m.siteId || !packs.has(m.siteId))) map.delete(id);
 }

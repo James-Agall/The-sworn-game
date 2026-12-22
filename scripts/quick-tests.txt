@@ -93,6 +93,7 @@ server/talk-deals-test.mts
 server/talk-meaning-test.mts
 server/talk-multi-test.mts
 server/threat-test.mjs
+server/prowl-respawn-test.mjs
 server/tidings-test.mts
 server/trade-orders-test.mts
 server/trail-cache-test.mjs
