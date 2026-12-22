@@ -1,6 +1,6 @@
 # Regions plan (Q3.0a): towns, armies and caravans across a world of regions
 
-2026-12-22. This is a design only. No game code changes with it. It covers Phase 3, 4, 4b, 4c and 7 items that store town or army data. It fits Q3.0b (an owner on everything) and Q3.0d (rivers and coast place towns and roads). Choices only James can make are in the last section. Where the plan depends on one, it says "see choice N".
+2026-12-22. This is a design only. No game code changes with it. It covers Phase 3, 4, 4b, 4c and 7 items that store town or army data. It fits Q3.0b (an owner on everything) and Q3.0d (rivers and coast place towns and roads). James settled the six open choices on 2026-12-22; they are listed in the last section and the body follows them.
 
 ## 1. What exists today
 
@@ -18,7 +18,7 @@ The gap: nothing groups cells into the "regions" that campaign mode talks about.
 | Key | What | Size on 1024 / 2048 | Stored as |
 |---|---|---|---|
 | `cell: number` | one 32×32 plan cell = one chunk | 1024 / 4096 | derived from a tile: `floor(ty/32)*columns+floor(tx/32)` |
-| `province: number` | a campaign **region**: one seat town and the land it holds (see choice 1) | ~73+forts / ~290 | `RegionPlan.province[cell]` |
+| `province: number` | a campaign **region**: one seat town and the land it holds (decision 1) | ~73+forts / ~290 | `RegionPlan.province[cell]` |
 
 A province is the unit the world map draws, foraging angers (Q4b.8), raid odds add up over (Q4b.7) and light simulation runs on (Q4b.3). Its owner is always its seat town's owner. Nothing stores a province owner separately, so it can never get out of step.
 
@@ -30,7 +30,7 @@ Anything that moves (host, regiment, caravan, warband, ship) stores only its til
 - Seeds are every `plan.cities[i]`, forts included, plus the start cell (the home province).
 - It is a multi-source BFS over the cell road graph (`east`/`south`). Each step costs 1, and crossing a big river or lake without a bridge costs +3, so water tends to make borders (Q3.0d). Ties go to the lower seed index.
 - Sea cells (Q3.0d) get `province = -1`: open water, no owner. Lake cells join the nearest shore province.
-- Cells farther than a set road distance from any seat may become wilds (`-2`). See choice 4.
+- Every land cell belongs to its nearest seat, however far (decision 4). There are no unowned wilds: foraging anywhere on land costs relation with that province's seat (none in your own), and bandit camps and warbands sit inside some town's province.
 
 ```ts
 // shared/src/regions.ts
@@ -78,7 +78,7 @@ interface StewardOrder { companionId: string; objective: 'industry'|'army'|'taxe
 
 - A player town (TownCenter) gets an `id` because Q4.4 destroys and founds towns, and the index in `state.townCenters` shifts when that happens. Everything that points at a town (garrison, steward, caravan ends, prisoners, quests) uses `TownRef`.
 - Province of a player town is the province of its tile. A player can found a town inside an NPC seat's province. The province owner stays the seat's owner. The player town is just a town in that province.
-- Taken towns (Q4.11) keep their `SiteState` and set `owner`, or turn into a TownCenter. See choice 5.
+- Taken towns (Q4.11) stay a `SiteState` with its own people and economy; only `owner` changes (decision 5). You set its garrison, taxes and steward, and it runs light like any town no player is near. "Take over fully" (turning it into a TownCenter) may come later; captured forts keep today's outpost path until then.
 
 ## 4. Diplomacy (Q4.10) stays per town
 
@@ -152,7 +152,13 @@ Three levels. The first two exist and stay as they are:
 
 Cost: about 300 towns × one roll a day at 2048 tiles. That is small next to the 4 ms step.
 
-Owned towns far from every player are the open part. Today every Town Center is a chunk anchor, so each one keeps a 7×7-chunk area fully active forever. With Q4.11 that cost grows with every town taken. See choice 3.
+**Owned towns, home included, run light whenever no player or host is near (decision 3).** On streamed worlds (128+ tiles) only live players, a materialised host and raid groups fighting near a player stay chunk anchors. Town Centers and a town's own colonists stop anchoring by themselves, so a town no player is near goes COLD like any NPC town. This changes adventure mode too: walking far from home freezes the home town, which then runs on the light step. While light, an owned town runs `provinceDawn()` like an NPC town, plus a new player-town part:
+- production by numbers: each worker's job gives its daily output (farms, lumber, mines, crafts), food is eaten and stock is updated;
+- the build queue advances by builder-days;
+- the steward's objective (Q4b.4: industry, army or taxes) decides what the town spends on and trains;
+- raids on it are resolved by numbers (garrison and walls against raid strength, seeded dice), with losses applied and a report sent to the owner.
+
+When a player or host comes near, the town wakes: catch-up places people at their work and moves stock, as `catchUpSite` does for NPC towns. Q4b.4's test ("a raid on it is fought and reported") is then met by the by-numbers raid. The light step for player towns is new work; NPC towns already have a catch-up to build on. It belongs with Q4b.3 and Q4b.4.
 
 ## 9. World map (Q4b.1, Q4b.2)
 
@@ -199,17 +205,17 @@ Size: `province[]` adds 4096 numbers at 2048 tiles. The other fields are small p
 | Q4.6 | `WagonState.via`, earnings (`lastTrip`) | provinces in `via` |
 | Q4.7 | `SiteState.garrisonPlayer` / colonist `station.town` | town province |
 | Q4.8 | `PrisonerGroup[]` on host or town | holder's province |
-| Q4.9 | troop lines per town (profile / culture) | town province (see choice 6) |
+| Q4.9 | troop lines per town culture (the town's profile); special towns (forts, ports) add one unit | town province |
 | Q4.10 | `SiteDiplo.stance/tribute/requests`, `clan.relations[num]` | town → its province |
-| Q4.11 | `SiteState.owner` (or a TownCenter) | town province; province changes owner with it |
+| Q4.11 | `SiteState.owner` (stays a SiteState) | town province; province changes owner with it |
 | Q4b.1 | `RegionPlan v2` `province[]`, `provinces` | defines provinces |
 | Q4b.2 | `HostState.at/travel` | derived from `at` |
 | Q4b.3 | `lastProvinceDay` per town | province (dawn step) |
-| Q4b.4 | `StewardOrder` on the home town | home town's province |
+| Q4b.4 | `StewardOrder` on the home town and any owned town; drives the light step while no player is near | that town's province |
 | Q4b.5 | `HostState.supplies/capacity/load` | host |
 | Q4b.6 | `HostState.shortage` | host |
 | Q4b.7 | supply `WagonState` to `{host}` | `via` provinces; raid odds per province |
-| Q4b.8 | per-province forage use (`provinces` state: `foragedDay`, `foraged`) | province where the host forages; cost to its seat |
+| Q4b.8 | per-province forage use (`provinces` state: `foragedDay`, `foraged`) | province where the host forages (every land cell has one); cost to its seat, none in your own |
 | Q4b.9 | `CampState` | `CampState.province` (stored) |
 | Q4b.11 | none stored (global season); route delay rolled per `via` province | `via` |
 | Q4c.1 | Dock/Shipyard tiles, `SiteState.port` | town province |
@@ -236,33 +242,11 @@ Items that store no town or army data: Q3.6, Q3.7, Q4.5, Q4b.10, Q4c.9, Q5.x, Q6
 3. `planProvinces` and `RegionPlan v2` go in first in Phase 4b (Q4b.1). Phase 3 and 4 items can save `province` on towns from the start, since the keep tile is enough to compute it.
 4. Every later item uses the keys in the table.
 
-## Open choices for James
+## Decisions (James, 2026-12-22)
 
-1. **What is a campaign "region"?**
-   - A: one town and the land round it (about 73 on a 1024 map, about 290 on 2048). Its owner is that town.
-   - B: a bigger land of several towns (for example 8×8 cells, about 16 on 1024).
-   - C: each 32×32 cell (1024 on 1024).
-   - *Recommended: A.* Foraging "angers the region's owner" (Q4b.8), and that needs one owner per region. B can still be added later as a grouping for troop lines (choice 6).
-2. **How does the host move on the world map?**
-   - A: click any spot. The host follows roads, and travel time comes from distance, load and season.
-   - B: hop only to a neighbouring region's town, one leg at a time.
-   - *Recommended: A.* It matches Bannerlord, and a stop on the way (camp, ambush, battle) can happen at a real spot.
-3. **Owned towns no player is near: full simulation or light?**
-   - A: full, as today (every Town Center keeps its area active; the cost grows with each town taken).
-   - B: the home town stays full and other owned towns run light (by numbers at dawn) unless a player or host is near.
-   - C: all owned towns run light while the host is away, home included, with the steward deciding.
-   - *Recommended: B.* The home town still really fights raids for Q4b.4, and taking many towns stays cheap.
-4. **Land far from any town?**
-   - A: every cell belongs to its nearest town, however far.
-   - B: cells beyond a set road distance are unowned wilds. Foraging there costs nothing, and bandits and camps gather there.
-   - *Recommended: B.* It gives the map frontier land and makes foraging a real choice.
-5. **What does a taken town become (Q4.11)?**
-   - A: it stays a town with its own people and economy (its owner is set to you). You set the garrison, taxes and steward, and it runs light like an NPC town.
-   - B: it turns into a full player town (Town Center, your build and work rules), as captured forts do today.
-   - C: you pick per town, light by default, with "take over fully" later.
-   - *Recommended: A,* then C later. With 70+ towns, full simulation of each one costs too much, and the town keeps "its buildings and people" as Q4.11 asks.
-6. **Troop lines (Q4.9): per town, per culture or per land?**
-   - A: per town culture. There are three cultures today, taken from the town's profile, so neighbouring towns of one culture offer the same line.
-   - B: per town, each town with its own mix.
-   - C: per bigger land (needs choice 1 B as a grouping).
-   - *Recommended: A,* with a few special towns (forts, ports) adding one extra unit. It reads clearly and uses data that already exists.
+1. **A campaign region is one town and its land** (about 73 on a 1024 map, about 290 on 2048). Its owner is that town's owner.
+2. **The host moves by clicking any spot** on the world map. It follows roads, with travel time from distance, load and season.
+3. **All owned towns run light while no player or host is near, the home town included.** The steward decides what they do, and raids on them are resolved by numbers. Full simulation happens only near a player or host (section 8).
+4. **Every land cell belongs to its nearest town, however far.** There are no unowned wilds.
+5. **A taken town stays a town that you own.** It keeps its people and economy and runs light. "Take over fully" may come later.
+6. **Troop lines go by town culture** (the town's profile). Special towns (forts, ports) add one extra unit.
