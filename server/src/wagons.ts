@@ -408,7 +408,7 @@ export function recallWagon(w: Colonist, why = ""): boolean {
   return true;
 }
 
-function completeTrade(w: Colonist, post: TradingPostState) {
+export function completeTrade(w: Colonist, post: TradingPostState) {
   const wg = w.wagon!;
   const f = tier(wg.level).profit;
   const clanId = post.clan;

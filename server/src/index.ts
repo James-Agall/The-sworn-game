@@ -88,7 +88,6 @@ import {
 import { stepSimulation } from "./sim.js";
 import { scanRooms } from "./structures.js";
 import { rememberPlace, sessionFrom, takePlace } from "./rejoin.js";
-import { noteTrade } from "./townLedger.js";
 import { handleTownDismiss, handleTownHire, handleTownPromote, townsSnapshot } from "./townRecruit.js";
 import { HOST_ONLY_MESSAGES, LISTEN_HOST, accessNote, isHostRequest } from "./access.js";
 
@@ -461,12 +460,9 @@ function handleMessage(player: Player, message: ClientMessage) {
   } else if (message.type === "tradeWithSite") {
     if (!Number.isInteger(message.tileX) || !Number.isInteger(message.tileY) || !inBounds(message.tileX, message.tileY)) return;
     // Festivals: market day at the clan's own hall trades with the visiting traders.
-    const good = message.good;
-    const goodsBefore = state.stock[good] ?? 0, goldBefore = state.stock.gold ?? 0;
     const r = handleMarketTrade(player, message.tileX, message.tileY, message.good, message.qty, message.side)
       ?? handleTradeWithSite(player, siteByNum(ownerAt(tileIndex(message.tileX, message.tileY))), message.good, message.qty, message.side);
     if (!r.ok) sendTo(player, { type: "event", category: "build", text: r.text });
-    else noteTrade(player.clan ?? 0, good, (state.stock[good] ?? 0) - goodsBefore, goldBefore - (state.stock.gold ?? 0));
   } else if (message.type === "callToArms" || message.type === "setTax") {
     // Forts phase F: refusals toast the sender only.
     if (!Number.isInteger(message.tileX) || !Number.isInteger(message.tileY) || !inBounds(message.tileX, message.tileY)) return;

@@ -3,6 +3,7 @@
 // production at dawn, and direct trade (prices by tier, stock / purse / daily caps). Relation storage stays the
 // phase C hook (sites.ts relationOf / adjustRelation over Clan.relations); per-day counters live in
 // SiteState.diplo (saved with the site).
+import { noteTrade } from "./townLedger.js";
 import { TRADE_SPECIALTY_STOCK, loadGold, unitGold } from "@colony/shared/towns";
 import { gameDay } from "./today.js";
 import { TILE_SIZE, TRADE_GOODS, RELATION_TIER_NAMES, type BuildingInfo, type RelationTier, type SiteRelationSnapshot, type TradeGood } from "@colony/shared/protocol";
@@ -256,6 +257,7 @@ export function handleTradeWithSite(player: Player | undefined, s: SiteState | u
     s.stock[g] = theirs - qty;
     s.stock.gold = Math.min(SETTLEMENT_GOLD_CAP, (s.stock.gold ?? 0) + gold);
     d.bought[g] = n0 + qty;
+    noteTrade(clanId, g, qty, gold);
   } else {
     const n0 = d.sold[g] ?? 0;
     qty = Math.min(qtyIn, Math.floor(state.stock[g] ?? 0), TRADE_DAILY_CAP_PER_GOOD - n0, SETTLEMENT_STOCK_CAP - theirs);
@@ -270,6 +272,7 @@ export function handleTradeWithSite(player: Player | undefined, s: SiteState | u
     s.stock[g] = theirs + qty;
     s.stock.gold = purse - gold;
     d.sold[g] = n0 + qty;
+    noteTrade(clanId, g, -qty, gold);
   }
   const gained = gainRelation(clanId, s, gold / TRADE_GOLD_PER_RELATION, "trade");
   const text = `${side === "buy" ? "Bought" : "Sold"} ${qty} ${g} ${side === "buy" ? "from" : "to"} ${s.name} for ${gold} gold${gained >= 0.05 ? ` (relation +${gained.toFixed(1)})` : ""}`;

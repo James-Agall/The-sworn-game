@@ -10,6 +10,7 @@
 // entered) and the colony's best, scored from damage, HP, armour, bows, levels and skills with some luck.
 // The town crier calls each festival and its outcome (kind "festival"; each call is also a Chronicle line).
 // Saved as `festivals` (saves.ts); older saves start with none.
+import { noteTrade } from "./townLedger.js";
 import { TICK_RATE, TileType, TRADE_GOODS, type BuildingInfo, type TradeGood } from "@colony/shared/protocol";
 import {
   FESTIVAL, FESTIVAL_KINDS, FESTIVALS, festivalCostText, isContestKind, marketUnitPrice,
@@ -445,6 +446,7 @@ export function handleMarketTrade(p: Player, tx: number, ty: number, good: unkno
     state.stock[g] = stockOf(g) + qty;
     m.bought[g] = n0 + qty;
     m.purse += gold;
+    noteTrade(p.clan ?? 0, g, qty, gold);
   } else {
     const n0 = m.sold[g] ?? 0;
     qty = Math.min(qtyIn, Math.floor(stockOf(g)), FESTIVAL.MARKET_BUY_CAP - n0);
@@ -457,6 +459,7 @@ export function handleMarketTrade(p: Player, tx: number, ty: number, good: unkno
     state.stock.gold = stockOf("gold") + gold;
     m.sold[g] = n0 + qty;
     m.purse -= gold;
+    noteTrade(p.clan ?? 0, g, -qty, gold);
   }
   const text = `Market day: ${side === "buy" ? "bought" : "sold"} ${qty} ${g} for ${gold} gold`;
   sendEvent(p, "build", text);

@@ -217,7 +217,7 @@ function afterTrade(p: Player, s: SiteState, t: ShopTally, gold: number, bonus =
   return rel >= 0.05 ? ` (relation +${rel.toFixed(1)})` : "";
 }
 
-function buyGood(p: Player, ref: ShopRef, s: SiteState, trade: ShopTrade, t: ShopTally, g: TradeGood, want: number): string {
+export function buyGood(p: Player, ref: ShopRef, s: SiteState, trade: ShopTrade, t: ShopTally, g: TradeGood, want: number): string {
   const clan = state.clan.id;
   const d = diploOf(s, clan);
   const life = lifeOf(p);
@@ -244,7 +244,7 @@ function buyGood(p: Player, ref: ShopRef, s: SiteState, trade: ShopTrade, t: Sho
   return text + ". It is in your pack.";
 }
 
-function sellGood(p: Player, ref: ShopRef, s: SiteState, t: ShopTally, g: TradeGood, want: number): string {
+export function sellGood(p: Player, ref: ShopRef, s: SiteState, t: ShopTally, g: TradeGood, want: number): string {
   const clan = state.clan.id;
   const d = diploOf(s, clan);
   const life = lifeOf(p);
