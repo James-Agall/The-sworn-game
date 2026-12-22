@@ -184,6 +184,7 @@ function resetWorldAfter() {
   reservedResourceTiles.clear();
   state.taskForces.clear();
   state.taskForceMax.clear();
+  state.taskForceOwners.clear();
   clearOrderGroups();
   restoreWagons(undefined);
   restoreStoreConfigs(undefined);
@@ -361,6 +362,7 @@ export function snapshotClan(c: Clan) {
     goals: { goalIndex: c.goalIndex, castleCleared: c.castleCleared, campsDestroyed: c.campsDestroyed },
     marketBuilt: c.marketBuilt, goldShopBuilt: c.goldShopBuilt, colonyHappiness: c.colonyHappiness,
     taskForces: Array.from(c.taskForces),
+    taskForceOwners: Array.from(c.taskForceOwners),
     // Progression tree (optional: older saves are grandfathered).
     progress: progressForSave(c) as ClanProgress | undefined,
   };
@@ -500,6 +502,8 @@ function snapshotWorldInner(diffLayer: boolean) {
     repairPaid: Array.from(repairPaid),
     repairQueue,
     taskForces: Array.from(state.taskForces),
+    // Q3.0b: [slot, owner] per task force (saves from version 3 on; saveMigrations.ts fills older ones).
+    taskForceOwners: Array.from(state.taskForceOwners),
     reservedResourceTiles: Array.from(reservedResourceTiles),
     wardStoneLastTended: Array.from(wardStoneLastTended),
     wardStonesActiveLastTick: Array.from(wardStonesActiveLastTick),
@@ -576,6 +580,7 @@ export function applyWorld(s: WorldState) {
     c.goldShopBuilt = sc.goldShopBuilt;
     c.colonyHappiness = sc.colonyHappiness;
     refill(c.taskForces, sc.taskForces ?? []);
+    refill(c.taskForceOwners, sc.taskForceOwners ?? []);
     clans.push(c);
   }
   const owned = s.tileClans ?? [];
@@ -694,6 +699,7 @@ function applyWorldInner(s: WorldState) {
   repairQueue.push(...(s.repairQueue ?? []));
   state.buildingTargetsDirty = true;
   refill(state.taskForces, s.taskForces);
+  refill(state.taskForceOwners, s.taskForceOwners ?? []);
   state.taskForceMax.clear();
   clearOrderGroups();
   clearPlayerMorale();

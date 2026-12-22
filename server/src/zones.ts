@@ -793,7 +793,7 @@ function addHay(clan: number, crop: CropId) {
 
 // ---- snapshot / saves ----
 export function zonesSnapshotFor(clan: number): ZonesSnapshot {
-  for(const z of zones.values())if(z.siteNum){const site=[...sites.values()].find(s=>s.num===z.siteNum);if(site?.captured&&site.capturedBy!==undefined&&z.clan!==site.capturedBy){z.clan=site.capturedBy;bump();}}
+  for(const z of zones.values())if(z.siteNum){const site=[...sites.values()].find(s=>s.num===z.siteNum);if(site?.captured&&site.owner&&z.clan!==site.owner.clan){z.clan=site.owner.clan;bump();}}
   const stock = clanById(clan).stock as Record<string, number>;
   const out: ZonesSnapshot = { zones: [], crops: [], piles: [] };
   for (const z of zones.values()) {
@@ -822,7 +822,7 @@ export function zonesSnapshotFor(clan: number): ZonesSnapshot {
 // The snapshot field for this player, or null when nothing changed (at most every half second).
 export function zonesPayloadFor(player: Player): string | null {
   const ruralSight=[...zones.values()].filter(z=>z.ruralKey&&z.worldAnchor!==undefined&&state.explored[z.worldAnchor]).map(z=>z.id).join(',');
-  const sight=ruralSight+'|'+[...sites.values()].filter(s=>s.sighted).map(s=>`${s.num}:${s.captured}:${s.capturedBy}`).join('|');
+  const sight=ruralSight+'|'+[...sites.values()].filter(s=>s.sighted).map(s=>`${s.num}:${s.captured}:${s.owner?.clan}`).join('|');
   if(townZoneSight.get(player)!==sight){townZoneSight.set(player,sight);sent.delete(player);}
   const s = sent.get(player);
   if (s && s.v === version) return null;

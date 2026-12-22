@@ -73,7 +73,7 @@ import { tierOf, tradeInfoFor } from "./diplomacy.js";
 import { clanPower, sitePower, vassalInfoFor } from "./vassals.js";
 import { captureSite, isInSiteGrounds, nearSiteGrounds, rebuildKeepBlocker, relationOf, siteAtKeep, } from "./sites.js";
 import { SITE_TEMPLATES } from "./siteTemplates.js";
-import { clanById, clanIdAt, clanTownCenters, enterClan, isForeignClanTile, resetClan, setTileClan, townCentersOfClan, withClan } from "./clans.js";
+import { clanById, clanIdAt, clanTownCenters, enterClan, isForeignClanTile, makeTownCenter, resetClan, setTileClan, townCentersOfClan, withClan } from "./clans.js";
 import { trainInfo, villageLevyInfo } from "./people.js";
 import { festivalHallInfo, marketTradeInfo } from "./festivals.js";
 import {watchInfoFor} from './watch.js';
@@ -458,7 +458,8 @@ export function resolveFoodHutPlacement(tx: number, ty: number, hutType: TileTyp
 
 // A new Town Center (instant when none stands or no builder is alive; see handleSetTileInner), or a
 // level-up of an existing one: the level raises its max HP (and heals by the difference).
-export function resolveTownCenterPlacement(tx: number, ty: number) {
+// `profile`: the player who made it, when known (Q3.0b owner.profile; a builder-finished site has none recorded).
+export function resolveTownCenterPlacement(tx: number, ty: number, profile?: string) {
   const existing = findTownCenterAt(tx, ty);
   if (existing) {
     if (existing.level >= 3) return;
@@ -470,10 +471,10 @@ export function resolveTownCenterPlacement(tx: number, ty: number) {
     return;
   }
   setTile(tileIndex(tx, ty), TileType.TownCenter);
-  const tc: TownCenter = { x: tx, y: ty, level: 1, hp: townCenterMaxHp(1), ...(clanIdAt(tx, ty) ? { clan: clanIdAt(tx, ty) } : {}) };
+  const tc = makeTownCenter(tx, ty, townCenterMaxHp(1), clanIdAt(tx, ty), profile);
   // Forts phase B: a Town Center on a razed fort's keep tile captures the fort (its outpost).
   const fort = siteAtKeep(tx, ty);
-  if (fort && fort.cleared && !fort.captured) tc.name = captureSite(fort, clanIdAt(tx, ty));
+  if (fort && fort.cleared && !fort.captured) tc.name = captureSite(fort, tc.owner!);
   state.townCenters.push(tc);
   broadcastTileUpdate(tx, ty, TileType.TownCenter);
   revealAround(tx, ty, START_VISION_OFFSETS);

@@ -129,7 +129,7 @@ export function stampSettlement(t: SettlementTemplate, x0: number, y0: number, o
     homeX: tileToPixelCenter(beside).x, homeY: tileToPixelCenter(beside).y,
     tier: 1, growthTick: state.cycleTick, awake: false, lastSimTick: state.cycleTick, provoked: false,
     stock: { ...profile.stock }, garrisonRoster: { ...t.garrison }, garrisonMax: kinds.length, garrison, workers: [],
-    posts: Array.from(new Set(guardSlots)), sighted: false, cleared: false, captured: false,
+    posts: Array.from(new Set(guardSlots)), sighted: false, cleared: false, captured: false, owner: null,
     layout: t.id,
     homes: {
       ...(trader ? { trader: at(trader) } : {}),

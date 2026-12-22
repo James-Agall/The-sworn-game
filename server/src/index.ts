@@ -425,7 +425,7 @@ function handleMessage(player: Player, message: ClientMessage) {
   } else if (message.type === "commandStance") {
     handleCommandStance(ownUnits(player, message.unitIds), message.stance);
   } else if (message.type === "assignTaskForce") {
-    handleAssignTaskForce(message.slot, ownUnits(player, message.unitIds));
+    handleAssignTaskForce(message.slot, ownUnits(player, message.unitIds), player.profileKey);
   } else if (message.type === "regimentOrder") {
     handleRegimentOrder(player, message);
   } else if (message.type === "regimentSettings") {

@@ -7,7 +7,7 @@ import {
 import { type ItemId, PROGRESSION } from "@colony/shared/progression";
 import type {
   ResourceKey, ActiveFight, Body, ChargeRun, Colonist, ConstructionSiteState, FarmPlotState, FightHit, ForgeQueueState, GateState,
-  BattleRegiment, HearthState, HeroProfile, HeroRecruit, Mob, OrderGroup, Player, PlayerMoraleState, RaidGroup, RegimentState,
+  BattleRegiment, HearthState, HeroProfile, HeroRecruit, Mob, OrderGroup, Owner, Player, PlayerMoraleState, RaidGroup, RegimentState,
   RespawnRequest, SiegeWorkshopState, SiteState, SpellStatus, TileCoord, TownCenter, TradingPostState, Wildlife,
 } from "./types.js";
 import { STARTING_MILITIA_GEAR,
@@ -367,6 +367,8 @@ export interface ClanFields {
   // Task force hotkey slots (1-9) -> unit ids, and the size each was assigned at (not saved).
   taskForces: Map<number, string[]>;
   taskForceMax: Map<number, number>;
+  // Q3.0b: who owns each task force slot (this clan, and the player who assigned it). Saved.
+  taskForceOwners: Map<number, Owner>;
   // Progression tree (shared/src/progression.ts): items in stock (count per quality grade 1-3) and the building
   // types ever unlocked (placed once: they stay open). Saved; old saves are grandfathered (progression.ts).
   progress: ClanProgress;
@@ -420,7 +422,7 @@ export interface Clan extends ClanFields {
 export const CLAN_FIELD_KEYS: readonly (keyof ClanFields)[] = [
   "stock", "equipment", "marketBuilt", "goldShopBuilt", "colonyHappiness", "goalIndex", "goalSnapshot",
   "castleCleared", "campsDestroyed", "armyRegimentSignature", "armyRegimentTicks", "orderGroupSignature",
-  "orderGroupTicks", "taskForces", "taskForceMax", "progress",
+  "orderGroupTicks", "taskForces", "taskForceMax", "taskForceOwners", "progress",
 ];
 export interface ClanStateFields {
   // The active clan (see ClanFields). Never null: clan 0 when no context is set.
@@ -453,6 +455,7 @@ export function makeClan(id: number, name: string, color: number, foundedDay = 0
     orderGroupTicks: 0,
     taskForces: new Map(),
     taskForceMax: new Map(),
+    taskForceOwners: new Map(),
     progress: newClanProgress(),
   };
 }

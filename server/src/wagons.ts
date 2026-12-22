@@ -108,7 +108,7 @@ function spawnWagon(post: TradingPostState, tx: number, ty: number, lv: number):
   if (n >= WAGON_CLAN_CAP) return null;
   const c = spawnColonistForPost(tx, ty, "wagon", lv);
   c.maxHp = c.hp = tier(lv).hp;
-  c.wagon = { level: lv, leg: "home", dest: "", destName: "", route: [], danger: 0, cargo: {}, value: 0, proceeds: {}, waitUntil: 0 };
+  c.wagon = { owner: { clan: c.clan ?? 0 }, level: lv, leg: "home", dest: "", destName: "", route: [], danger: 0, cargo: {}, value: 0, proceeds: {}, waitUntil: 0 };
   post.wagonId = c.id;
   return c;
 }

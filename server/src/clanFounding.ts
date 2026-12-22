@@ -1,10 +1,10 @@
 // clanFounding.ts: a player starts a clan of their own.
 import { TileType } from "@colony/shared/protocol";
-import type { Player, TownCenter } from "./types.js";
+import type { Player } from "./types.js";
 import { GAME_DAY_TICKS, TOWN_CENTER_MIN_SPACING_TILES } from "./constants.js";
 import { type Clan, clans, makeClan, state, tileOwner } from "./state.js";
 import { setTile } from "./chunks.js";
-import { setTileClan, withClan } from "./clans.js";
+import { makeTownCenter, setTileClan, withClan } from "./clans.js";
 import { initialStock } from "./economy.js";
 import { isInReservedGrounds } from "./worldgen.js";
 import { spawnStartingPeople, townCenterMaxHp } from "./colonists.js";
@@ -50,7 +50,7 @@ export function foundClan(player: Player): Clan | null {
   withClan(clan, () => {
     setTileClan(spot.y * state.WORLD_TILES_X + spot.x, id);
     setTile(spot.y * state.WORLD_TILES_X + spot.x, TileType.TownCenter);
-    const tc: TownCenter = { x: spot.x, y: spot.y, level: 1, hp: townCenterMaxHp(1), clan: id };
+    const tc = makeTownCenter(spot.x, spot.y, townCenterMaxHp(1), id, player.profileKey);
     state.townCenters.push(tc);
     broadcastTileUpdate(spot.x, spot.y, TileType.TownCenter);
     revealAround(spot.x, spot.y, START_VISION_OFFSETS);

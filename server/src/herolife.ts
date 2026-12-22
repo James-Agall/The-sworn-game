@@ -2018,7 +2018,7 @@ function foundCamp(p: Player) {
   const spot = freeSpotNextTo(p);
   if (!spot) return toast(p, "No free, unclaimed ground next to you");
   pay(life, FOUND_CAMP_COST);
-  resolveTownCenterPlacement(spot.x, spot.y);
+  resolveTownCenterPlacement(spot.x, spot.y, p.profileKey);
   const tc = state.townCenters.find((t) => t.x === spot.x && t.y === spot.y);
   if (tc) for (let i = 0; i < 2; i++) spawnVillager(tc, newPerson("immigrant"));
   gainSkill(p, "building", 25);

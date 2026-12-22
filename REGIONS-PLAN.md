@@ -79,6 +79,8 @@ interface StewardOrder { companionId: string; objective: 'industry'|'army'|'taxe
 - A player town (TownCenter) gets an `id` because Q4.4 destroys and founds towns, and the index in `state.townCenters` shifts when that happens. Everything that points at a town (garrison, steward, caravan ends, prisoners, quests) uses `TownRef`.
 - Province of a player town is the province of its tile. A player can found a town inside an NPC seat's province. The province owner stays the seat's owner. The player town is just a town in that province.
 - Taken towns (Q4.11) stay a `SiteState` with its own people and economy; only `owner` changes (decision 5). You set its garrison, taxes and steward, and it runs light like any town no player is near. "Take over fully" (turning it into a TownCenter) may come later; captured forts keep today's outpost path until then.
+- **Built in Q3.0b (save version 3):** `Owner`, `TownRef`, `TownCenter.id`/`owner`, `SiteState.owner` (replaces `capturedBy`), `WagonState.owner` and a per-clan `taskForceOwners` (slot → owner, beside `taskForces` until Q4.2 makes a regiment an object). `profile` is set where the player is known (founding a clan or a camp, assigning a task force) and left out otherwise (builder-finished Town Centers, wagons, old saves). A steward has no owner of its own: it is its town's. Hosts, camps and ships get `owner` when they are built.
+- **Pending James's decision:** what happens when one player's hero dies in a town shared with another player (Q3.0b). Nothing reads `owner.profile` yet, so no rule is applied anywhere; the item stays `[~]` until James answers.
 
 ## 4. Diplomacy (Q4.10) stays per town
 

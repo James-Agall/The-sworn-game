@@ -1845,7 +1845,7 @@ export const PORT = Number.parseInt(process.env.PORT ?? "", 10) || 8080;
 // arrays/typed arrays are cleared and refilled, so nothing that holds a reference to them goes stale).
 // Not saved: player sessions (connected players respawn at a Town Center, as after a restart),
 // pendingEffects / pendingExplored / visionTile (per-tick transients) and client-only blood.
-export const SAVE_VERSION = 2; // 2: Q1.1 family names (saveMigrations.ts step 1)
+export const SAVE_VERSION = 3; // 2: Q1.1 family names (saveMigrations.ts step 1); 3: Q3.0b owners (step 2)
 // Slot labels: saveSlotLabel (shared/src/protocol.ts); numbered autosaves: server/src/autosaves.ts.
 export const SAVE_DIR = process.env.COLONY_SAVE_DIR
   ? path.resolve(process.env.COLONY_SAVE_DIR)

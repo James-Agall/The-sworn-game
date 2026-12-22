@@ -69,6 +69,7 @@ export function pruneTaskForces() {
     if (alive.length === 0) {
       state.taskForces.delete(slot);
       state.taskForceMax.delete(slot);
+      state.taskForceOwners.delete(slot);
     } else if (alive.length !== unitIds.length) {
       state.taskForces.set(slot, alive);
     }

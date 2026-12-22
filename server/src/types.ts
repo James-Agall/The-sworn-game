@@ -356,10 +356,21 @@ export interface Colonist {
   levyKind?: MobKind;
   levyHome?: boolean;
 }
+// Q3.0b (REGIONS-PLAN.md section 3): who owns a town, regiment, caravan (and later host, camp, ship). `clan` is the
+// owning clan; `profile` the player (Player.profileKey) who made it, when one did: co-op players of one clan share
+// what it owns, profile only records whose it was. null = no player clan owns it (an independent NPC town).
+// A steward has no owner of its own: it is its town's (owner of whatever it is on).
+// PENDING James's decision (QUEUE-2026-12-19.md Q3.0b): what happens when one player's hero dies in a town shared
+// with another player. Nothing reads owner.profile yet, so no rule is applied; do not invent one here.
+export type Owner = { clan: number; profile?: string } | null;
+// A reference to a town: SiteState.id ("settlement:..." / fort ids) or TownCenter.id ("tc:<n>").
+export type TownRef = string;
 // Forts phase E (wagons.ts). dest = "s:<siteId>" (settlement) or "t:<x>,<y>" (own Town Center); route = the
 // outbound path from the post (the way home walks it backwards); cargo = goods loaded, value = their base
 // gold value; proceeds = gold / goods bought, carried home; waitUntil = end of unloading.
 export interface WagonState {
+  // Q3.0b: the wagon colonist's clan (= its Trading Post's), set when the wagon is made.
+  owner: Owner;
   level: number;
   leg: "home" | "out" | "unload" | "back" | "camp";
   dest: string;
@@ -576,7 +587,9 @@ export interface SiteState {
   // Keep razed (site broken); captured = its keep was rebuilt into a clan's outpost (stage 3).
   cleared: boolean;
   captured: boolean;
-  capturedBy?: number;
+  // Q3.0b: who holds it (null = an independent NPC town). Set when the keep is rebuilt (captureSite); replaces the
+  // old `capturedBy` (saves of version 2 are upgraded in saveMigrations.ts).
+  owner: Owner;
   // Stage 2 anti-kite: hits from beyond the leash ring (decaying), the surge window and its cooldown.
   kiteHits?: number;
   surgeUntilTick?: number;
@@ -745,12 +758,16 @@ export interface GateState {
   overrun: boolean;
 }
 export interface TownCenter {
+  // Q3.0b: stable id "tc:<n>" (the index in state.townCenters shifts when a town is destroyed); see TownRef.
+  id: string;
   x: number;
   y: number;
   level: number;
   hp: number;
   // Clans: owning clan (missing = 0).
   clan?: number;
+  // Q3.0b: who owns it; owner.clan is always `clan ?? 0` (both set together when the town is made, never changed).
+  owner: Owner;
   // Forts phase B: a captured fort's outpost name.
   name?: string;
   // Village life phase 2: cycleTick of its last birth (informational since couples, 2026-11-06: the cooldown is per couple, Person.lastBirthTick).

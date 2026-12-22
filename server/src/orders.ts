@@ -112,7 +112,8 @@ export function handleCommandStance(unitIds: string[], stance: Stance) {
 
 // A task force is also a manual regiment (strategy mode phase 2), so a unit is in at most one: assigning
 // takes the units out of every other slot. Empty (or no valid unit) disbands the slot.
-export function handleAssignTaskForce(slot: number, unitIds: string[]) {
+// `profile`: the assigning player's (Q3.0b owner.profile); the owning clan is the active one.
+export function handleAssignTaskForce(slot: number, unitIds: string[], profile?: string) {
   if (!Number.isInteger(slot) || slot < 1 || slot > 9 || !Array.isArray(unitIds)) return;
   const valid = Array.from(new Set(unitIds)).filter((id) => {
     const c = typeof id === "string" ? colonists.get(id) : undefined;
@@ -120,6 +121,7 @@ export function handleAssignTaskForce(slot: number, unitIds: string[]) {
   });
   state.taskForces.delete(slot);
   state.taskForceMax.delete(slot);
+  state.taskForceOwners.delete(slot);
   if (valid.length === 0) return;
   const taken = new Set(valid);
   for (const [other, ids] of state.taskForces) {
@@ -128,12 +130,14 @@ export function handleAssignTaskForce(slot: number, unitIds: string[]) {
     if (kept.length === 0) {
       state.taskForces.delete(other);
       state.taskForceMax.delete(other);
+      state.taskForceOwners.delete(other);
     } else {
       state.taskForces.set(other, kept);
     }
   }
   state.taskForces.set(slot, valid);
   state.taskForceMax.set(slot, valid.length);
+  state.taskForceOwners.set(slot, { clan: state.clan.id, ...(profile ? { profile } : {}) });
 }
 // ---- Regiment orders (strategy mode phase 3; docs PLAN-strategy-mode.md §4 "Order execution").
 // Regiments are derived per snapshot (above), so order state lives on the UNITS: a regimentOrder makes

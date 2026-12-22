@@ -54,6 +54,35 @@ export const MIGRATIONS: Record<number, MigrationStep> = {
       if (bt) f.betrothed!.name = bt;
     }
   },
+  // 2 -> 3 (Q3.0b, REGIONS-PLAN.md section 10): an owner on every town, task force and caravan. A Town Center is its
+  // clan's and gets the id "tc:<index>"; a rebuilt (captured) fort is its capturer's (`capturedBy` goes), any other
+  // site is independent (null); a task force is its clan's; a trader wagon is its colonist's clan's. Who made each is
+  // not known in an old save, so no `profile` is guessed.
+  2: (file) => {
+    const s = file.state as unknown as OldOwnerState;
+    (s.townCenters ?? []).forEach((tc, i) => {
+      tc.id ??= `tc:${i}`;
+      tc.owner ??= { clan: tc.clan ?? 0 };
+    });
+    for (const site of s.sites ?? []) {
+      if (site.owner === undefined) site.owner = site.captured ? { clan: site.capturedBy ?? 0 } : null;
+      delete site.capturedBy;
+    }
+    for (const c of s.colonists ?? []) if (c.wagon) c.wagon.owner ??= { clan: c.clan ?? 0 };
+    s.taskForceOwners ??= (s.taskForces ?? []).map(([slot]) => [slot, { clan: 0 }]);
+    (s.clans ?? []).forEach((sc, i) => {
+      sc.taskForceOwners ??= (sc.taskForces ?? []).map(([slot]) => [slot, { clan: i + 1 }]);
+    });
+  },
+};
+// What step 2 reads and writes, as a version-2 file holds it.
+type OldOwner = { clan: number; profile?: string } | null;
+type OldSlots = { taskForces?: [number, string[]][]; taskForceOwners?: [number, OldOwner][] };
+type OldOwnerState = OldSlots & {
+  townCenters?: { id?: string; clan?: number; owner?: OldOwner }[];
+  sites?: { captured?: boolean; capturedBy?: number; owner?: OldOwner }[];
+  colonists?: { clan?: number; wagon?: { owner?: OldOwner } }[];
+  clans?: OldSlots[];
 };
 
 // Returns null when `file` now reads as `target`, else the message to show the player. `steps` and `target` are

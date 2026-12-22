@@ -213,7 +213,7 @@ result(!!outpost && outpost.name === `${site0.name} Outpost`, `K a Town Center s
 result(wood0 - wood1 === 40, `K rebuild cost 40 wood (paid ${wood0 - wood1})`);
 const own = await hook("ownerState");
 const stillOwned = own.owners.filter((o) => o.owner === site0.num).length;
-result(s.captured && s.capturedBy === 0 && stillOwned === 0, `K site captured by clan ${s.capturedBy}, ${stillOwned} tiles still fort-owned`);
+result(s.captured && s.owner?.clan === 0 && stillOwned === 0, `K site captured by clan ${s.owner?.clan}, ${stillOwned} tiles still fort-owned`);
 const wallInfo = await info(site0.x0, site0.y0 + Math.floor((site0.y1 - site0.y0) / 2));
 result(!wallInfo || !/Palisade/.test(wallInfo.name), `K the walls are the colony's now (info "${wallInfo?.name ?? "none"}")`);
 const grounds1 = (await hook("sitesState")).grounds;

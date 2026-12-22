@@ -90,6 +90,15 @@ export function clanTownCenters(): TownCenter[] {
   return state.townCenters.filter((tc) => (tc.clan ?? 0) === id);
 }
 
+// Q3.0b: a new level-1 Town Center of `clan` (0 = the home clan), owned by that clan and, when a player made it,
+// by that player's profile. Its id is one past the highest "tc:<n>" standing (unique among standing towns; the id of
+// a destroyed highest one can come back, which matters once something keeps a TownRef to a fallen town).
+export function makeTownCenter(x: number, y: number, hp: number, clan: number, profile?: string): TownCenter {
+  let n = 0;
+  for (const tc of state.townCenters) n = Math.max(n, Number(tc.id?.slice(3)) + 1 || 0);
+  return { id: `tc:${n}`, x, y, level: 1, hp, ...(clan ? { clan } : {}), owner: { clan, ...(profile ? { profile } : {}) } };
+}
+
 // Town Centers of clan `id` (all of them while there is one clan).
 export function townCentersOfClan(id: number | undefined): TownCenter[] {
   if (clans.length === 1) return state.townCenters;

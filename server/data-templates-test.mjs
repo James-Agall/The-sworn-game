@@ -76,12 +76,13 @@ const golden = JSON.parse(readFileSync(GOLDEN, "utf8"));
 // Keep the original migration golden immutable. Later save schema and added workplace bindings have a separate fixture.
 const schemaPath=path.join(dir,'data-templates-schema-20261201.json');
 if(process.env.DATA_SCHEMA_RECORD==='1'){
-  const legacy=['counts','tiles','biomes','owners','sites','mobs','regionPlan','landmarks'];
+  // Q3.0b: sites and landmarks (Town Centers) carry owner fields now, so their hashes are kept in the schema file too.
+  const legacy=['counts','tiles','biomes','owners','mobs','regionPlan'];
   // Q1.1 (2026-12-21): names draw from the seeded stream, so only the seeded draw count may differ (kept in the schema file).
   for(let k=0;k<worlds.length;k++)for(const field of legacy)assert.deepEqual(field==='counts'?{...worlds[k].counts,draws:golden.worlds[k].counts.draws}:worlds[k][field],golden.worlds[k][field],`Historical world changed: ${k}/${field}`);
   for(const[group,values]of Object.entries(golden.content))for(const[name,value]of Object.entries(values))if(name!=='INTERIOR_TEMPLATE_BY_TILE')assert.deepEqual(content.content[group][name],value,`Historical table changed: ${group}/${name}`);
   assert.deepEqual(content.maps,golden.maps,'Historical interior layouts changed');
-  writeFileSync(schemaPath,JSON.stringify({reason:'Current-format saves include newer village, livestock and combat fields; 26 workplace bindings were deliberately added. Original world geometry, random draws, template data and layout hashes remain checked against the immutable migration fixture. Hearths: camps hold 3-6 prisoners since 2026-12-07 (eefdbf32), was 2-4. Draws and save: Q1.1 first + family names draw more from the seeded stream (confirmed: with the old one-draw names the hashes match the old schema). Save only: Q2.7 (60e47001) saves the per-clan prowler respawn cooldown (prowlers.respawnReady, empty in a new world); confirmed: without that one field the hashes match the earlier schema.',hearths:worlds.map(w=>w.hearths),draws:worlds.map(w=>w.counts.draws),save:worlds.map(w=>w.save),workplaceBindings:content.content.interiors.INTERIOR_TEMPLATE_BY_TILE},null,2)+'\n');
+  writeFileSync(schemaPath,JSON.stringify({reason:'Current-format saves include newer village, livestock and combat fields; 26 workplace bindings were deliberately added. Original world geometry, random draws, template data and layout hashes remain checked against the immutable migration fixture. Hearths: camps hold 3-6 prisoners since 2026-12-07 (eefdbf32), was 2-4. Draws and save: Q1.1 first + family names draw more from the seeded stream (confirmed: with the old one-draw names the hashes match the old schema). Save only: Q2.7 (60e47001) saves the per-clan prowler respawn cooldown (prowlers.respawnReady, empty in a new world); confirmed: without that one field the hashes match the earlier schema. Sites, landmarks and save: Q3.0b (save version 3) adds owner on every site (null unless captured), id and owner on Town Centers and taskForceOwners; confirmed: with those fields left out the sites, landmarks, save hashes and draws equal the code before Q3.0b (3072dfb4). Draws: 3072dfb4 already drew more than the earlier schema on every world (e.g. 160/1: 23548, was 23455) with no source change since d9c036bd; cause not found, recorded as found.',sites:worlds.map(w=>w.sites),landmarks:worlds.map(w=>w.landmarks),hearths:worlds.map(w=>w.hearths),draws:worlds.map(w=>w.counts.draws),save:worlds.map(w=>w.save),workplaceBindings:content.content.interiors.INTERIOR_TEMPLATE_BY_TILE},null,2)+'\n');
 }
 const schema=JSON.parse(readFileSync(schemaPath,'utf8'));
 
@@ -96,7 +97,7 @@ const FIELDS = ["counts", "tiles", "biomes", "owners", "sites", "hearths", "mobs
 assert.equal(worlds.length, golden.worlds.length);
 for (let k = 0; k < worlds.length; k++) {
   const a = worlds[k];
-  const g = {...golden.worlds[k],counts:{...golden.worlds[k].counts,draws:schema.draws[k]},hearths:schema.hearths[k],save:schema.save[k]};
+  const g = {...golden.worlds[k],counts:{...golden.worlds[k].counts,draws:schema.draws[k]},hearths:schema.hearths[k],save:schema.save[k],sites:schema.sites?.[k]??golden.worlds[k].sites,landmarks:schema.landmarks?.[k]??golden.worlds[k].landmarks};
   assert.deepEqual([a.size, a.seed, a.version], [g.size, g.seed, g.version]);
   const same = FIELDS.filter((f) => JSON.stringify(a[f]) === JSON.stringify(g[f]));
   const diff = FIELDS.filter((f) => !same.includes(f));

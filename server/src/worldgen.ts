@@ -22,6 +22,7 @@ import {
   WARLORD_DAMAGE_MULT, WARLORD_HP_MULT, WARLORD_REWARD, clampWorldSize,
 } from "./constants.js";
 import { colonists, hearths, mobs, players, scaledCount, scaledCountSub, state, wildlife } from "./state.js";
+import { makeTownCenter } from "./clans.js";
 import { markTileRegistryStale, setTile } from "./chunks.js";
 import { clearOwners, inBounds, ownerAt, tileIndex, tileToPixelCenter, TOWN_CENTER_TILE } from "./tiles.js";
 import { START_ORE_MIN, START_ORE_MIN_DIST_TILES, START_ORE_RADIUS_TILES } from "@colony/shared/mines";
@@ -823,7 +824,8 @@ async function generateWorldInner(wrap: (fn: () => void) => void, version: numbe
     clearSites();
     resetGoals();
     setTile(tileIndex(TOWN_CENTER_TILE.x, TOWN_CENTER_TILE.y), TileType.TownCenter);
-    state.townCenters = [{ x: TOWN_CENTER_TILE.x, y: TOWN_CENTER_TILE.y, level: 1, hp: townCenterMaxHp(1) }];
+    state.townCenters = [];
+    state.townCenters.push(makeTownCenter(TOWN_CENTER_TILE.x, TOWN_CENTER_TILE.y, townCenterMaxHp(1), 0));
   });
   if(version >= 12 && state.WORLD_TILES_X >= 128) {
     await worldgenProgress("settlements",0);

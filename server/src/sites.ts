@@ -7,7 +7,7 @@ import { townRoutes, ensureTownGuardPosts, updateTownResident, townSpeakerHeld }
 // Stage 2: sleeping sites (updateSites), the site-guardian leash (siteLeash), anti-kite surge, loot share.
 import { chronicle } from "./chronicle.js";
 import { TICK_RATE, TILE_SIZE, TileType, isGateTile, type MobKind } from "@colony/shared/protocol";
-import type { Mob, ResourceKey, SiteState, SiteTemplate, SiteTemplateId, SiteWorkerRole, TileCoord } from "./types.js";
+import type { Mob, Owner, ResourceKey, SiteState, SiteTemplate, SiteTemplateId, SiteWorkerRole, TileCoord } from "./types.js";
 import {
   SITE_AGGRO_EDGE_TILES, SITE_AGGRO_TILES, SITE_AWAKE_RADIUS_TILES, SITE_KITE_DECAY_TICKS, SITE_KITE_HITS,
   SITE_LEASH_TILES, SITE_LOOT_STOCK_SHARE, SITE_REFILL_TICKS, SITE_SURGE_COOLDOWN_TICKS, SITE_SURGE_LEASH_TILES,
@@ -235,7 +235,7 @@ export function stampSiteTemplate(
     x0, y0, x1: x0 + w - 1, y1: y0 + h - 1, apron: a, keepX: keep.x, keepY: keep.y, homeX: home.x, homeY: home.y,
     tier, growthTick: state.cycleTick, awake: false, lastSimTick: state.cycleTick, provoked: false,
     stock: { ...t.stock }, garrisonRoster: { ...roster }, garrisonMax: kinds.length, garrison, workers: [], posts: used,
-    sighted: false, cleared: false, captured: false,
+    sighted: false, cleared: false, captured: false, owner: null,
   };
   sites.set(id, site);
   rebuildSiteGrounds();
@@ -534,9 +534,10 @@ export function rebuildKeepBlocker(s: SiteState): string | null {
 // The rebuilt keep is up (a Town Center of `clan` on the keep tile): the fort becomes that clan's outpost.
 // Every tile the site owned goes to owner 0 + the clan (walls / gates / towers keep their HP; gates reset
 // to "auto"; tents and props stay as decor); the grounds mask drops it. Returns the outpost name.
-export function captureSite(s: SiteState, clan: number): string {
+export function captureSite(s: SiteState, owner: NonNullable<Owner>): string {
+  const clan = owner.clan;
   s.captured = true;
-  s.capturedBy = clan;
+  s.owner = { ...owner };
   s.awake = false;
   for (let y = s.y0; y <= s.y1; y++) {
     for (let x = s.x0; x <= s.x1; x++) {
@@ -568,7 +569,7 @@ export function sitesForSnapshot(): SiteSnapshot[] {
     if (!s.sighted) continue;
     out.push({
       name: s.name, faction: s.faction, keepX: s.keepX, keepY: s.keepY, cleared: s.cleared, captured: s.captured,
-      ...(s.capturedBy !== undefined ? { capturedBy: s.capturedBy } : {}),
+      ...(s.owner ? { capturedBy: s.owner.clan } : {}),
       ...(s.faction === "human" ? {townStyle:s.template as "hearthmoor" | "ironhold" | "riverwatch"} : {}),
       num: s.num, ...(s.faction === "human" ? { hostile: s.provoked } : {}),
       ...(s.awake && s.faction==="human" && !s.cleared && !s.captured ? { ambientRoad:townRoutes(s).road.slice(0,128) } : {}),
