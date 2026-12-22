@@ -30,6 +30,7 @@ server/craft-blocks-test.mts
 server/crier-test.mjs
 server/fair-start-test.mts
 server/farming-test.mjs
+server/festival-prices-test.mts
 server/festivals-test.mjs
 server/followers-test.mjs
 server/forest-collision-test.mjs
