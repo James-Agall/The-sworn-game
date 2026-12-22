@@ -28,6 +28,7 @@ import {
   SETTLEMENT_GARRISON_CAP_BY_TIER, SKIRMISH_DRIFT_TILES, SKIRMISH_KITE_TILES, SLOT_CLOSE_IN_PX, SLOT_RETARGET_FACTOR,
   SQUAD_AHEAD_SPEED_FACTOR, SQUAD_BROKEN_TILES, SQUAD_LEAD_TOLERANCE_TILES, SQUAD_SETTLE_TILES,
   STANCE_ALERT_RANGE_TILES, ALARM_TILES, ALARM_LEASH_TILES, ANSWER_LEASH_TILES, ANSWER_NEAR_TILES, ANSWER_TICKS, GUARD_RESCAN_TICKS,
+  WITHDRAW_MARGIN_TILES, WITHDRAW_MAX_TILES, WITHDRAW_MEMORY_TICKS,
 } from "./constants.js";
 import {
   chargeCycle, colonists, commandedTargets, followFights, mobs, playerMorale, players, respawnQueue, orderGroupOfUnit, squadMarchSpeed, state,
@@ -487,7 +488,13 @@ export function returnToRally(c: Colonist, dt: number, speed: number) {
 // stands in for the unit's rally point for its own tick only; the real one (and what is saved) never changes. A
 // player order or a new rally point drops the temporary post first (tacticPostOf).
 export function updateGuardColonist(c: Colonist, dt: number) {
-  const post = tacticPostOf(c);
+  // Q2.1: a Neutral man on his own post (not in a regiment order, a follower, the watch, a wall post or a task
+  // force) under archer fire stands back out of bow range the same way.
+  let post: { x: number; y: number } | undefined = tacticPostOf(c);
+  if (!post && c.stance === "normal" && !orderGroupOfUnit.has(c.id) && !c.follow && !c.adventureOwner && !c.watch) {
+    const back = archerWithdrawPoint(c, { x: c.rallyX, y: c.rallyY });
+    if (back && !isRoutedUnit(c.id) && !inTaskForce(c) && !postedAtWall(c)) post = back;
+  }
   if (!post) {
     guardColonistStep(c, dt);
     return;
@@ -852,6 +859,10 @@ const answering = new Map<string, { mobId: string; until: number }>();
 const alarmed = new Map<string, number>();
 // `mob` struck `victim` (mobs.ts, melee and arrows): soldiers near with nothing to do may go for it.
 export function noteStruck(victim: Colonist, mob: Mob) {
+  if (!mob.melee) {
+    if (shotBy.size > 2048) shotBy.clear();
+    shotBy.set(victim.id, { mobId: mob.id, tick: state.cycleTick });
+  }
   // Once a second per victim is enough, and keeps a big battle cheap.
   const last = alarmed.get(victim.id);
   if (last !== undefined && state.cycleTick >= last && state.cycleTick - last < TICK_RATE) return;
@@ -869,6 +880,8 @@ export function noteStruck(victim: Colonist, mob: Mob) {
     if (inLine && mob.melee) continue;
     // Who guards something stays: the gate and wall posts, a patrol, a task force, men told to be defensive.
     if (c.stance === "defensive" || c.watch || inTaskForce(c) || postedAtWall(c)) continue;
+    // Q2.1: off a regiment's line only Aggressive men run at archers; Neutral ones step back (archerWithdrawPoint).
+    if (!inLine && !mob.melee && c.stance !== "aggressive") continue;
     if (d > (inLine ? ANSWER_NEAR_TILES : ALARM_TILES) * TILE_SIZE) continue;
     // Nor does anyone run out of the walls.
     if (wallBetween({ x: c.rallyX, y: c.rallyY }, mob)) continue;
@@ -880,6 +893,48 @@ export function noteStruck(victim: Colonist, mob: Mob) {
   }
 }
 const answerLeashTiles = (c: Colonist) => (orderGroupOfUnit.has(c.id) ? ANSWER_LEASH_TILES : ALARM_LEASH_TILES);
+// Q2.1 (constants.ts WITHDRAW_*): the last archer / caster that shot each soldier.
+const shotBy = new Map<string, { mobId: string; tick: number }>();
+const WITHDRAW_SCAN_PX = 6 * TILE_SIZE;
+// Where a Neutral melee soldier under archer fire stands instead of `slot` (its post, or its place beside the hero):
+// straight back from the shooter till out of its bow range, or null (stay on the slot).
+export function archerWithdrawPoint(c: Colonist, slot: { x: number; y: number }): { x: number; y: number } | null {
+  if (c.stance !== "normal") return null;
+  const stats = unitStats(c);
+  let s = shotBy.get(c.id);
+  // An archer drawing on him (closing to shoot) counts as well: he steps back before the first arrow.
+  if (!s && stats.melee && (state.cycleTick + c.id.length) % 4 === 0) {
+    for (const m of mobsNear(c.x, c.y, WITHDRAW_SCAN_PX)) {
+      if (!m.melee && m.targetType === "colonist" && m.targetId === c.id && Math.hypot(m.x - c.x, m.y - c.y) < m.range + WITHDRAW_MARGIN_TILES * TILE_SIZE) {
+        s = { mobId: m.id, tick: state.cycleTick };
+        shotBy.set(c.id, s);
+        break;
+      }
+    }
+  }
+  if (!s) return null;
+  const m = getMobById(s.mobId);
+  const aimed = !!m && m.targetType === "colonist" && m.targetId === c.id;
+  if (!stats.melee || stats.speed <= 0 || !m || m.melee || m.tactic === "rout" || m.tactic === "leave" || isWithdrawingMob(m)
+    || (!aimed && state.cycleTick - s.tick > WITHDRAW_MEMORY_TICKS)) {
+    shotBy.delete(c.id);
+    return null;
+  }
+  const d = Math.hypot(slot.x - m.x, slot.y - m.y);
+  // Already at blows (with a man in front of him, or an enemy in reach), the slot out of its range, or the archer has
+  // come within the leash of the slot (where it can be caught): no stepping back.
+  const fighting = c.targetMobId ? getMobById(c.targetMobId) : undefined;
+  if ((fighting && (fighting.melee || Math.hypot(fighting.x - c.x, fighting.y - c.y) <= stats.range + TILE_SIZE / 2))
+    || d <= guardLeashTiles(c) * TILE_SIZE || d >= m.range + WITHDRAW_MARGIN_TILES * TILE_SIZE) return null;
+  const back = Math.min(m.range + WITHDRAW_MARGIN_TILES * TILE_SIZE - d, WITHDRAW_MAX_TILES * TILE_SIZE);
+  const ux = (slot.x - m.x) / d, uy = (slot.y - m.y) / d;
+  // The furthest walkable point on the way back.
+  for (let k = back; k >= TILE_SIZE / 2; k -= TILE_SIZE / 2) {
+    const x = slot.x + ux * k, y = slot.y + uy * k, tx = Math.floor(x / TILE_SIZE), ty = Math.floor(y / TILE_SIZE);
+    if (tx >= 0 && ty >= 0 && tx < state.WORLD_TILES_X && ty < state.WORLD_TILES_Y && isWalkableTile(tx, ty)) return { x, y };
+  }
+  return null;
+}
 // The enemy `c` is answering, while it is worth the walk.
 function answerTarget(c: Colonist, stats: { range: number; speed: number }): Mob | null {
   const a = answering.get(c.id);

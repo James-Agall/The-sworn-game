@@ -12,6 +12,7 @@ client/start-menu-test.mjs
 server/access-test.mjs
 server/adventure-experience-test.mjs
 server/appearance-test.mjs
+server/archer-stance-test.mts
 server/bloodnight-rules-test.mts
 server/bloodnight-test.mjs
 server/camp-templates-test.mjs
