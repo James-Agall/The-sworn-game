@@ -269,7 +269,9 @@ export function followStep(c: Colonist, dt: number): boolean {
   c.postX = tile.x;
   c.postY = tile.y;
   // Defend the hero: fighting is the guard AI's (it returns to the slot after).
-  if (p.interior) return false;
+  // The hero indoors: the others stay with the guard AI near their post; a melee follower on Retreat withdraws to its
+  // slot instead (the branch below drops any target, and nothing else here picks one).
+  if (p.interior && (c.partyOrder !== "retreat" || c.kind === "bishop")) return false;
   const away = Math.hypot(p.x - c.x, p.y - c.y) / TILE_SIZE;
   if (away > FOLLOW_BREAK_TILES) breakingOff.add(c);
   else if (away < FOLLOW_REJOIN_TILES) breakingOff.delete(c);
@@ -299,7 +301,10 @@ export function followStep(c: Colonist, dt: number): boolean {
     }
   // Retreat (partyLife.ts, companions.ts) is holdFire as well: then the swords stay down too.
   } else if (c.partyOrder === "retreat" || (c.holdFire && !unitStats(c).melee)) {
-    if (c.targetMobId) return false;
+    if (c.targetMobId) {
+      if (!p.interior) return false;
+      letGo(c);
+    }
   } else {
     let at = c.targetMobId ? mobs.get(c.targetMobId) : undefined;
     if (at && stuckOn(c, at.id, c.state === "attacking")) letGo(c), (at = undefined);
