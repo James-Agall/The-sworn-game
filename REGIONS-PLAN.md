@@ -30,6 +30,7 @@ Anything that moves (host, regiment, caravan, warband, ship) stores only its til
 - Seeds are every `plan.cities[i]`, forts included, plus the start cell (the home province).
 - It is a multi-source BFS over the cell road graph (`east`/`south`). Each step costs 1, and crossing a big river or lake without a bridge costs +3, so water tends to make borders (Q3.0d). Ties go to the lower seed index.
 - Sea cells (Q3.0d) get `province = -1`: open water, no owner. Lake cells join the nearest shore province.
+- Built in Q3.0d (worldgen 26): `Region.country` (`'sea'` when most of the cell is sea) and `Region.wet` (water in or next to the cell; no town is placed there), and `RegionPlan.water` (`shared/src/water.ts`: per 8-tile water cell its kind, none / stream / river / big river / lake / sea, and its flow direction). A cell road link into the sea or a lake is never laid; a road over a river is a `RiverBridge` tile, so "crossing without a bridge" only happens once players can remove bridges. Tiles: `Water` (stream, small river), `DeepWater` (big river), `LakeWater`, `SeaWater`.
 - Every land cell belongs to its nearest seat, however far (decision 4). There are no unowned wilds: foraging anywhere on land costs relation with that province's seat (none in your own), and bandit camps and warbands sit inside some town's province.
 
 ```ts

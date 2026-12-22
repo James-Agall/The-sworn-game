@@ -28,6 +28,7 @@
     "./encounters": "./src/encounters.ts",
     "./regionNature": "./src/regionNature.ts",
     "./regions": "./src/regions.ts",
+    "./water": "./src/water.ts",
     "./streaming": "./src/streaming.ts",
     "./camps": "./src/camps.ts",
     "./siteTemplates": "./src/siteTemplates.ts",

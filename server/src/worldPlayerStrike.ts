@@ -1,4 +1,4 @@
-import { TileType, TILE_SIZE, isGateTile, isSolidTile } from '@colony/shared/protocol';
+import { TileType, TILE_SIZE, isGateTile, isSolidTile, isWaterTile } from '@colony/shared/protocol';
 import { addItem } from "./items.js";
 import { isNeutralSite, siteByNum } from "./siteLookup.js";
 import {canStepPixel} from "./pathfinding.js";
@@ -28,7 +28,7 @@ export function worldCombatSight(a:{x:number;y:number},b:{x:number;y:number}):bo
     const tile=state.tiles[tileIndex(tx,ty)],radius=sceneryRadius(tile,tx,ty);
     if(radius){if(Math.hypot(x-(tx+.5)*TILE_SIZE,y-(ty+.5)*TILE_SIZE)<radius)return false;continue;}
     if(isGateTile(tile)){const a=fortAnchor((x,y)=>inBounds(x,y)?state.tiles[tileIndex(x,y)]:-1,tx,ty),g=gates.get(tileIndex(a.x,a.y));if(!g?.open&&!g?.overrun)return false;continue;}
-    if(isSolidTile(tile)&&tile!==TileType.Water&&tile!==TileType.Moat)return false;
+    if(isSolidTile(tile)&&!isWaterTile(tile)&&tile!==TileType.Moat)return false;
   }
   return true;
 }

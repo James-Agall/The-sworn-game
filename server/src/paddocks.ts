@@ -7,7 +7,7 @@
 // updateZones) and on demand; an unchanged enclosure keeps its record (and version), so linked animals are not
 // disturbed. Also kept here: the grass per paddock tile (saved with the zones), the occupancy animals.ts reports
 // once a second (snapshot, predators), the daily grazing step, and the fence a predator goes for.
-import { TICK_RATE, TileType, isGateTile, isSolidTile } from "@colony/shared/protocol";
+import { TICK_RATE, TileType, isGateTile, isSolidTile, isWaterTile } from "@colony/shared/protocol";
 import { isFortification, wallConnects } from "@colony/shared/fortifications";
 import {
   PADDOCK_BARE_GRASS, PADDOCK_BARE_REGROW_MULT, PADDOCK_CHOICE_RANGE_TILES, PADDOCK_GRASS_EATEN_PER_DAY,
@@ -88,7 +88,7 @@ function enclose(zoneTiles: Set<number>): Enclosure {
         }
         if (t === TileType.PropFence || t === TileType.FenceGate) fences.add(j);
         if (closer(t)) closed = true;
-        if (t === TileType.Water || t === TileType.Moat) water = true;
+        if (isWaterTile(t) || t === TileType.Moat) water = true;
       }
     }
   }

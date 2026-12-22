@@ -140,6 +140,10 @@ export function createMinimap(game: MinimapContext) {
     [Biome.Swamp]: 0x4c5a44,
   };
   const MINIMAP_WATER = 0x3d5f73;
+  // Q3.0d: big rivers, lakes and the sea are deeper blues than streams.
+  const MINIMAP_DEEP_WATER = 0x2f5068;
+  const MINIMAP_LAKE = 0x34586e;
+  const MINIMAP_SEA = 0x223c52;
   const MINIMAP_MOAT = 0x2f4f5f;
   const MINIMAP_TREE = 0x3c5428;
   const MINIMAP_ROCK = 0x8d8a80;
@@ -175,6 +179,12 @@ export function createMinimap(game: MinimapContext) {
         return MINIMAP_BIOME[game.biomes[index] ?? Biome.Plains] ?? MINIMAP_BIOME[Biome.Plains];
       case TileType.Water:
         return MINIMAP_WATER;
+      case TileType.DeepWater:
+        return MINIMAP_DEEP_WATER;
+      case TileType.LakeWater:
+        return MINIMAP_LAKE;
+      case TileType.SeaWater:
+        return MINIMAP_SEA;
       case TileType.Tree:
       case TileType.FruitTree:
       case TileType.FruitTreePicked:
@@ -216,6 +226,7 @@ export function createMinimap(game: MinimapContext) {
     [MinimapClass.Ruin]: MINIMAP_RUIN, [MinimapClass.Camp]: MINIMAP_CAMP, [MinimapClass.Abbey]: MINIMAP_ABBEY,
     [MinimapClass.Coal]: MINIMAP_COAL, [MinimapClass.Copper]: MINIMAP_COPPER, [MinimapClass.Tin]: MINIMAP_TIN,
     [MinimapClass.Limestone]: MINIMAP_LIMESTONE, [MinimapClass.Gold]: MINIMAP_GOLD, [MinimapClass.Lead]: MINIMAP_LEAD,
+    [MinimapClass.DeepWater]: MINIMAP_DEEP_WATER, [MinimapClass.Lake]: MINIMAP_LAKE, [MinimapClass.Sea]: MINIMAP_SEA,
   };
   // World streaming phase 4: one minimap pixel per f x f cell. A loaded chunk's cell is recomputed from its
   // tiles; elsewhere a structure arriving by tileUpdate overrides the welcome's summary.
@@ -230,7 +241,7 @@ export function createMinimap(game: MinimapContext) {
       sm.cells[cell] = minimapCellClass(game.tiles, game.biomes, game.worldTilesX, game.worldTilesY, cx, cy, sm.f, (i) => game.siteOwners.has(i));
     } else {
       const k = minimapClassOf(game.tiles[index] ?? 0, game.biomes[index] ?? 0, game.siteOwners.has(index));
-      if (k >= MinimapClass.Wall) sm.cells[cell] = k;
+      if (k >= MinimapClass.Wall && k < MinimapClass.DeepWater) sm.cells[cell] = k;
     }
     if (explored[index]) sm.cellSeen[cell] = 1;
     paintMinimapPixel(cell, sm.cellSeen[cell] ? MINIMAP_CLASS_COLOR[sm.cells[cell]] : MINIMAP_UNEXPLORED);

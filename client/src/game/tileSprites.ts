@@ -1,5 +1,5 @@
 // tileSprites.ts: which picture a tile gets and where: buildings, walls, gates, roads, ground and flowers.
-import { Biome, GATE_FLAG_OPEN, GATE_FLAG_OVERRUN, isRoadTile, type SiteFaction, type SiteSnapshot, TileType } from "@colony/shared/protocol";
+import { Biome, GATE_FLAG_OPEN, GATE_FLAG_OVERRUN, isRoadTile, isWaterTile, type SiteFaction, type SiteSnapshot, TileType } from "@colony/shared/protocol";
 import { type Footprint, FOOTPRINT_BY_TILE, footprintAnchorOf, placedFootprintAt } from "@colony/shared/buildings";
 import { connectionMask, fortAnchor, fortPartner, isFortPart, isLargeGate, isWideBridge, moatConnects, wallConnects } from "@colony/shared/fortifications";
 import { Application, Container, Sprite, Texture } from "pixi.js";
@@ -331,8 +331,8 @@ export function createTileSprites(game: TileSpritesContext) {
       sprite.zIndex = -1;
       return;
     }
-    if(tile === TileType.Water) {
-      const joins=(x:number,y:number)=>tileAt(x,y)===TileType.Water||tileAt(x,y)===TileType.Drawbridge||tileAt(x,y)===TileType.RiverBridge;
+    if(isWaterTile(tile)) {
+      const joins=(x:number,y:number)=>isWaterTile(tileAt(x,y))||tileAt(x,y)===TileType.Drawbridge||tileAt(x,y)===TileType.RiverBridge;
       const mask=(joins(tx,ty-1)?1:0)|(joins(tx+1,ty)?2:0)|(joins(tx,ty+1)?4:0)|(joins(tx-1,ty)?8:0);
       sprite.texture=roundedWater(texture,mask,app.renderer);
       sprite.anchor.set(0,0);sprite.scale.set(game.tileSize/32);sprite.position.set(tx*game.tileSize,ty*game.tileSize);sprite.zIndex=-1;return;
@@ -590,7 +590,7 @@ export function createTileSprites(game: TileSpritesContext) {
     tx < 0 || ty < 0 || tx >= game.worldTilesX || ty >= game.worldTilesY ? -1 : (game.tiles[ty * game.worldTilesX + tx] ?? TileType.Empty);
   function nearWater(tx: number, ty: number): boolean {
     for (let dy = -1; dy <= 1; dy++)
-      for (let dx = -1; dx <= 1; dx++) if (tileAt(tx + dx, ty + dy) === TileType.Water) return true;
+      for (let dx = -1; dx <= 1; dx++) if (isWaterTile(tileAt(tx + dx, ty + dy))) return true;
     return false;
   }
   function critterTileOk(kind: CritterKind, tx: number, ty: number): boolean {

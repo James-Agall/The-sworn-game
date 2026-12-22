@@ -78,6 +78,10 @@ export const TILE_SPRITE_FILES: Partial<Record<TileType, string>> = {
   [TileType.Rock]: "rock",
   [TileType.IronOre]: "ironOre",
   [TileType.Water]: "waterTile",
+  // Q3.0d: big rivers, lakes and the sea share the water art until Q3.0e gives them their own look.
+  [TileType.DeepWater]: "waterTile",
+  [TileType.LakeWater]: "waterTile",
+  [TileType.SeaWater]: "waterTile",
   // Phase H stand-ins (moat: tinted water; drawbridge: the gate) until the moat_* / drawbridge* art loads.
   [TileType.Moat]: "waterTile",
   [TileType.Drawbridge]: "gateWoodClosed",
@@ -299,6 +303,9 @@ export const TILE_ANIM: Partial<Record<TileType, { urls: string[]; frameMs: numb
   [TileType.PropCampfire]: { urls: frameUrls("campfire", 4), frameMs: 140, phased: true },
   [TileType.PropLanternPost]: { urls: frameUrls("lanternPost", 4), frameMs: 200, phased: true },
   [TileType.Water]: { urls: frameUrls("waterTile", 4), frameMs: 450, phased: false },
+  [TileType.DeepWater]: { urls: frameUrls("waterTile", 4), frameMs: 450, phased: false },
+  [TileType.LakeWater]: { urls: frameUrls("waterTile", 4), frameMs: 450, phased: false },
+  [TileType.SeaWater]: { urls: frameUrls("waterTile", 4), frameMs: 450, phased: false },
 };
 // Damaged buildings (client, cosmetic): flames alone (the campfire frames carry their logs and stones).
 export const BUILDING_FLAME_URLS = [1, 2, 3, 4].map((n) => `/sprites/autumn/frames/magic-world-effects/fire-smoke-0${n}.png`);
@@ -458,7 +465,7 @@ export const MOB_WOUND_SIZE_FACTOR = 0.55;
 export const WOUND_LARGE_KINDS = new Set<MobKind>(["orc", "armoredOrc", "troll", "ogre"]);
 // Ground-like tile art that should cover its tile exactly (flush, no overhang into neighbors)
 // instead of the bottom-anchored max-box fit buildings use, and always sit under other tile art.
-export const TILE_SPRITE_FILL_TILE = new Set<number>([TileType.Water, TileType.Road, TileType.CobbleRoad, TileType.Moat, TileType.Drawbridge]);
+export const TILE_SPRITE_FILL_TILE = new Set<number>([TileType.Water, TileType.DeepWater, TileType.LakeWater, TileType.SeaWater, TileType.Road, TileType.CobbleRoad, TileType.Moat, TileType.Drawbridge]);
 // Road autotile, by the mask of orthogonal road neighbours (N=1, E=2, S=4, W=8; Road and Cobble Road
 // connect to each other): [art, clockwise quarter turns]. The delivered road-* files don't all match
 // their names (straightH, tJunctionB and some dead ends/corners are drawn with other connections), so

@@ -8,7 +8,6 @@ import { loadBuildingTemplates } from "./src/buildingTemplates.js";
 import { loadSettlementTemplates } from "./src/settlementTemplates.js";
 import { loadSiteTemplates } from "./src/siteTemplates.js";
 import { generateWorld } from "./src/worldgen.js";
-import { WORLDGEN_VERSION } from "./src/worldbase.js";
 import { clans, colonists, constructionSites, hearths, mobs, raidGroups, state } from "./src/state.js";
 import { withClan } from "./src/clans.js";
 import { setTile } from "./src/chunks.js";
@@ -53,8 +52,8 @@ for (const seed of [1, 2, 3, 4, 5, 6]) {
 }
 assert.ok(camps >= 5, `a prisoner camp on nearly every map (${camps} of 6)`);
 assert.ok(taverns >= 5, `a tavern to point at on nearly every map (${taverns} of 6)`);
-// The map of an older save still comes out as it was.
-await generateWorld(1, (fn) => withClan(clans[0], fn), WORLDGEN_VERSION - 1);
+// The map of an older save still comes out as it was: 24 is the last version before the starter camp (25).
+await generateWorld(1, (fn) => withClan(clans[0], fn), 24);
 assert.ok(![...hearths.values()].some((h) => h.campTemplate === "t1-captive-pen"), "older maps get no new camp");
 console.log(`PASS locks, first goal, starter camp (${camps}/6), tavern hint (${taverns}/6)`);
 

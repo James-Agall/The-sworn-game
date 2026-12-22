@@ -1,4 +1,4 @@
-import {TileType} from '@colony/shared/protocol';
+import {TileType,isWaterTile} from '@colony/shared/protocol';
 import type {Region} from '@colony/shared/regions';
 import type {EncounterKind} from '@colony/shared/encounters';
 import {state} from './state.js';
@@ -7,7 +7,7 @@ import {tileIndex} from './tiles.js';
 // Only scenery and entrance anchors are stamped; enemies are lazy interior encounter records.
 export function enteredLandmark(r:Region,kind:EncounterKind,roads:Set<number>,road:(x:number,y:number)=>void,safe:(x:number,y:number)=>boolean){
  const x0=r.x*32,y0=r.y*32;
- for(let y=2;y<31;y++)for(let x=2;x<31;x++)if(safe(x0+x,y0+y)||state.tiles[tileIndex(x0+x,y0+y)]===TileType.Water)return;
+ for(let y=2;y<31;y++)for(let x=2;x<31;x++)if(safe(x0+x,y0+y)||isWaterTile(state.tiles[tileIndex(x0+x,y0+y)]))return;
  const put=(x:number,y:number,t:TileType)=>setTile(tileIndex(x0+x,y0+y),t);
  for(let y=3;y<=29;y++)for(let x=3;x<=29;x++){roads.delete(tileIndex(x0+x,y0+y));put(x,y,TileType.Empty);}
  // Regional traffic bypasses the landmark and meets its entrance from the south.

@@ -1,7 +1,7 @@
 // Sound triggers driven by snapshots / events / tile updates (work loops, growls, horse, ambience, placement
 // confirms) and the upgrade sparkle FX. Split out of main.ts (2026-11-26).
 import type { ServerMessage, GameEventCategory } from "@colony/shared/protocol";
-import { PLAYER_SPEED, TileType } from "@colony/shared/protocol";
+import { PLAYER_SPEED, TileType, isWaterTile } from "@colony/shared/protocol";
 import { SOUND_SILENT_RADIUS_TILES, proximityGain } from "../sound";
 import { sound, WORK_SOUND_INTERVAL_MS, CRAFT_VOLUME_NON_SMITH, MOB_GROWL_RADIUS_TILES, MOB_GROWL_CHANCE, HORSE_MOVING_MIN_SPEED, HORSE_RATE_MIN, HORSE_RATE_MAX, HORSE_TELEPORT_SPEED, HORSE_WHINNY_IDLE_MS, HORSE_WHINNY_CHANCE, AMBIENT_SCAN_MS, AMBIENT_TILE_LOOPS, DAWN_BELL_DELAY_S, PLACEMENT_CONFIRM_MS, workSoundKey } from "../soundTriggers";
 
@@ -76,7 +76,8 @@ export function createSoundHooks(game: SoundHooksContext) {
           let best = Infinity;
           for (let ty = Math.max(0, pty - r); ty <= Math.min(game.worldTilesY - 1, pty + r); ty++) {
             for (let tx = Math.max(0, ptx - r); tx <= Math.min(game.worldTilesX - 1, ptx + r); tx++) {
-              if (game.tiles[ty * game.worldTilesX + tx] !== loop.tile) continue;
+              const t = game.tiles[ty * game.worldTilesX + tx];
+              if (t !== loop.tile && !(loop.tile === TileType.Water && isWaterTile(t))) continue;
               best = Math.min(best, Math.hypot(tx * game.tileSize + game.tileSize / 2 - me.x, ty * game.tileSize + game.tileSize / 2 - me.y));
             }
           }

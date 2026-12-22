@@ -262,6 +262,12 @@ export enum TileType {
   CityWatch = 190,
   CarpentersShop = 191,
   MasonsYard = 192,
+  // Q3.0d river systems and coast (worldgen 26, shared/src/water.ts): Water is a stream / small river (and a marsh
+  // pond), DeepWater the channel of a big river, LakeWater a lake, SeaWater the open sea. All four are water
+  // (isWaterTile); none can be walked yet (wading: Q3.0f).
+  DeepWater = 193,
+  LakeWater = 194,
+  SeaWater = 195,
 
 }
 
@@ -378,6 +384,11 @@ export interface ClanSnapshot {
   color: number;
 }
 
+// Any kind of open water: stream / small river, big river, lake or sea (Q3.0d).
+export function isWaterTile(tile: number): boolean {
+  return tile === TileType.Water || tile === TileType.DeepWater || tile === TileType.LakeWater || tile === TileType.SeaWater;
+}
+
 export function isRoadTile(tile: TileType): boolean {
   return tile === TileType.Road || tile === TileType.CobbleRoad || tile === TileType.RiverBridge;
 }
@@ -458,7 +469,7 @@ export function isSolidTile(tile: TileType): boolean {
     tile === TileType.MilitiaPost ||
     tile === TileType.MilitiaCamp2 ||
     tile === TileType.MilitiaCamp3 ||
-    tile === TileType.Water ||
+    isWaterTile(tile) ||
     tile === TileType.RuinWall1 ||
     tile === TileType.RuinWall2 ||
     tile === TileType.RuinArch ||

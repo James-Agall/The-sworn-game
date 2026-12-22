@@ -16,7 +16,7 @@
 // (interior.ts body.interior-hostile); weapons and spells work, the tool slots are dimmed ("Not usable in here": the
 // server refuses every tool indoors) and cannot be armed, so Space always attacks there (deps.toolsOff).
 import { Graphics } from "pixi.js";
-import { TileType, type GearItem } from "@colony/shared/protocol";
+import { TileType, isWaterTile, type GearItem } from "@colony/shared/protocol";
 import { CROPS, CropStage, type CropId } from "@colony/shared/zones";
 import { HERO_TOOLS, HERO_TOOL_ITEM, HERO_TOOL_LABEL, SEED_ITEM, WATER_CAN_CHARGES, type HeroLifeSnapshot, type HeroTool } from "@colony/shared/herolife";
 import type { ItemId } from "@colony/shared/progression";
@@ -444,7 +444,7 @@ export function setupHeroTools(deps: HeroToolsDeps): HeroToolsUi {
       case "hoe":
         return tile === TileType.Empty && !c ? "Till" : "";
       case "wateringCan":
-        if (tile === TileType.Water) return life && life.water < WATER_CAN_CHARGES ? "Fill the can" : "";
+        if (isWaterTile(tile)) return life && life.water < WATER_CAN_CHARGES ? "Fill the can" : "";
         return c && !c.watered && stage < CropStage.Ripe ? (life?.water ? "Water" : "The can is empty: fill it at water") : "";
       case "seeds":
         return stage === CropStage.Tilled ? `Sow ${crop}` : "";

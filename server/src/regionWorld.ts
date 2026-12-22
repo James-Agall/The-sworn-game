@@ -4,7 +4,8 @@ import { CASTLE_RUIN_GROUNDS_RADIUS } from './poiTemplates.js';
 import {overgrownLandmark} from './overgrownLandmarks.js';
 import {enteredLandmark} from './regionLandmarks.js';
 import {ruralHomestead,banditRegion,expandRuins,marshTile} from './regionDetails.js';
-import { Biome, TILE_SIZE, TileType } from '@colony/shared/protocol';
+import { Biome, TILE_SIZE, TileType, isWaterTile } from '@colony/shared/protocol';
+import { planWater, waterTiles, WaterKind } from '@colony/shared/water';
 import { planRegions, regionCityTemplate, type RegionPlan } from '@colony/shared/regions';
 import { state, sites, gates,mobs } from './state.js';
 import { setTile } from './chunks.js';
@@ -20,8 +21,14 @@ export let generatedRegionPlan: RegionPlan | null = null;
 export function restoreRegionPlan(plan: RegionPlan | undefined) { generatedRegionPlan=plan?.version===1?plan:null; }
 export function generateRegionWorld(version = 23) {
  const width=state.WORLD_TILES_X,height=state.WORLD_TILES_Y;
- const plan=planRegions(width,height,state.worldNoiseSalt,version);
+ // Q3.0d (v26): the rivers, lakes and sea come first, so towns, landmarks, forts and roads are placed around them.
+ const water=version>=26?planWater(width,height,state.worldNoiseSalt):undefined;
+ const plan=planRegions(width,height,state.worldNoiseSalt,version,water);
  generatedRegionPlan=plan;
+ if(water){
+  const kinds=waterTiles(water),tileOf=[0,TileType.Water,TileType.Water,TileType.DeepWater,TileType.LakeWater,TileType.SeaWater];
+  for(let i=0;i<kinds.length;i++)if(kinds[i]!==WaterKind.None)setTile(i,tileOf[kinds[i]]);
+ }
  const landmarks: {x:number;y:number}[]=[];
  // Landmark rejection sampling must respect the scarce preallocated city footprints.
  const reserved:number[]=[];
@@ -58,18 +65,21 @@ export function generateRegionWorld(version = 23) {
   for(const m of mobs.values())if(m.siteKind==='miniBoss'){const x=Math.floor(m.x/TILE_SIZE),y=Math.floor(m.y/TILE_SIZE);for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)if(inBounds(x+dx,y+dy))protectedTiles[(y+dy)*width+x+dx]=1;}
  }
  const safe=(x:number,y:number)=>inBounds(x,y)?protectedTiles[y*width+x]===1:Math.hypot(x-centre.x,y-centre.y)<20||landmarkAt(x,y);
- const write=(x:number,y:number,tile:TileType)=>{if(inBounds(x,y)&&!safe(x,y))setTile(tileIndex(x,y),tile);};
+ // v26: nothing stamped later cuts a river, lake or sea.
+ const write=(x:number,y:number,tile:TileType)=>{if(inBounds(x,y)&&!safe(x,y)&&!(version>=26&&isWaterTile(state.tiles[tileIndex(x,y)])))setTile(tileIndex(x,y),tile);};
  const riverX=width>192?Math.floor(width*.22):Math.floor(width*.12);
  const roads=new Set<number>(),roadTiles=new Uint8Array(width*height);
  const road=(x:number,y:number)=>{if(inBounds(x,y)){const i=tileIndex(x,y);roads.add(i);roadTiles[i]=1;}};
  for(const r of plan.regions){
   const x=r.x*32+16,y=r.y*32+16;
+  // v26: a hub out in the sea or a lake has no roads (the plan dropped its links too).
+  if(version>=26&&inBounds(x,y)&&(state.tiles[tileIndex(x,y)]===TileType.SeaWater||state.tiles[tileIndex(x,y)]===TileType.LakeWater))continue;
   road(x,y);
   const winding=(horizontal:boolean)=>{
    let last=0;
    for(let step=0;step<=32;step++){
     // Flat at both endpoints so adjacent regions keep their agreed road sockets.
-    const offset=version>=20&&horizontal&&x<=riverX+10&&x+32>=riverX-10?0:version>=13&&r.city===undefined?Math.round(Math.sin(step*Math.PI/16)*3*Math.sin(step*Math.PI/32)):0;
+    const offset=version>=20&&version<26&&horizontal&&x<=riverX+10&&x+32>=riverX-10?0:version>=13&&r.city===undefined?Math.round(Math.sin(step*Math.PI/16)*3*Math.sin(step*Math.PI/32)):0;
     for(let cross=Math.min(last,offset);cross<=Math.max(last,offset);cross++)road(x+(horizontal?step:cross),y+(horizontal?cross:step));
     last=offset;
    }
@@ -92,8 +102,9 @@ export function generateRegionWorld(version = 23) {
     if(version>=23&&roadTiles[i]&&!protectedTiles[i]&&r.kind==='marsh'&&marshTile(x%32,y%32,r.variant,0)===TileType.Water&&!(x>0&&protectedTiles[i-1]||x<width-1&&protectedTiles[i+1]||y>0&&protectedTiles[i-width]||y<height-1&&protectedTiles[i+width])){state.biomes[i]=Biome.Swamp;setTile(i,TileType.Water);}
     continue;
    }
+   if(version>=26&&isWaterTile(state.tiles[i]))continue;
    const roll=Math.random();
-   state.biomes[i]=r.kind==='marsh'?Biome.Swamp:r.kind==='cave'?Biome.Hills:Biome.Plains;
+   state.biomes[i]=r.kind==='marsh'?Biome.Swamp:r.kind==='cave'||version>=26&&r.country==='hills'?Biome.Hills:Biome.Plains;
    if(version>=20&&r.kind==='marsh'){setTile(i,marshTile(x%32,y%32,r.variant,roll));continue;}
    if(r.kind==='forest'&&roll<.25+r.variant*.025)setTile(i,TileType.Tree);
    else if(r.kind==='marsh'&& (version<13?roll<.16:Math.hypot(x%32-(9+r.variant),y%32-10)<4||Math.hypot(x%32-22,y%32-(22-r.variant))<3))setTile(i,TileType.Water);
@@ -105,7 +116,7 @@ export function generateRegionWorld(version = 23) {
  }
  // A continuous river occupies one column, avoiding the initial settlement and city footprints.
  let previousRiverX=riverX;
- for(let y=1;y<height-1;y++){
+ for(let y=1;y<(version>=26?0:height-1);y++){
   const centreX=version>=13?riverX+Math.round(Math.sin(y/23)*5):riverX;
   const radius=version>=20?1+Math.round((1+Math.sin(y/31))*1.5):0;
   for(let x=Math.min(previousRiverX,centreX)-radius;x<=Math.max(previousRiverX,centreX)+radius;x++){
@@ -148,6 +159,7 @@ export function generateRegionWorld(version = 23) {
   const x=r.x*32+16,y=r.y*32+16;
   if(landmarks.some(p=>Math.abs(p.x-x)<40&&Math.abs(p.y-y)<40))continue;
   if(r.city!==undefined)continue;
+  if(version>=26&&r.country==='sea')continue;
   if(x<14||y<14||x>=width-14||y>=height-14||safe(x,y)||r.kind==='city')continue;
   // Keep all encounters away from the shared road hub. Their approach is a short branch.
   const at={x:x-7,y:y-7};
@@ -191,8 +203,9 @@ export function generateRegionWorld(version = 23) {
   if(landmarkAt(x,y)||ownerAt(i)!==0||state.tiles[i]===TileType.TownCenter)continue;
   if(version>=23)laid.push(i);
   const tile=state.tiles[i];
-  if([TileType.Empty,TileType.Tree,TileType.Rock,TileType.IronOre,TileType.Water].includes(tile)){
-   setTile(i,tile===TileType.Water?(version>=20?TileType.RiverBridge:TileType.Drawbridge):TileType.Road);
+  // v26: a road over a stream, a big river (a long bridge) or, rarely, a lake or sea edge is a bridge: the crossing.
+  if([TileType.Empty,TileType.Tree,TileType.Rock,TileType.IronOre,TileType.Water].includes(tile)||version>=26&&isWaterTile(tile)){
+   setTile(i,isWaterTile(tile)?(version>=20?TileType.RiverBridge:TileType.Drawbridge):TileType.Road);
    if(tile===TileType.Water&&version<20)gates.set(i,{open:true,lock:'auto',clearTicks:0,overrun:false});
   }
  }
@@ -200,7 +213,7 @@ export function generateRegionWorld(version = 23) {
  // either side of it instead of showing as a dirt causeway. Only open-country road tiles laid above are touched.
  for(const i of laid){
   if(state.tiles[i]!==TileType.Road)continue;
-  const x=i%width,y=Math.floor(i/width),wet=(xx:number,yy:number)=>inBounds(xx,yy)&&state.tiles[tileIndex(xx,yy)]===TileType.Water;
+  const x=i%width,y=Math.floor(i/width),wet=(xx:number,yy:number)=>inBounds(xx,yy)&&(version>=26?isWaterTile(state.tiles[tileIndex(xx,yy)]):state.tiles[tileIndex(xx,yy)]===TileType.Water);
   const n=wet(x,y-1),s=wet(x,y+1),w=wet(x-1,y),e=wet(x+1,y);
   if(n&&s||w&&e||+n+ +s+ +w+ +e>=3)setTile(i,TileType.RiverBridge);
  }

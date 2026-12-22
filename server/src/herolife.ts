@@ -37,7 +37,7 @@ import { MOUNT_REST_DECAY_MULT, MOUNT_SPEED_MULT } from "@colony/shared/animals"
 import { heroInfirmaryHealMult, heroRestMultAt, isDuskNow, roomAtIndex, warmRoomAt } from "./structures.js";
 import { tellRumour } from "./rumours.js";
 import { STAY_SPEECH, askToStay, creditTalk } from "./talkDeals.js";
-import { GEAR_SLOTS, TICK_RATE, TILE_SIZE, TileType, TRADE_GOODS, armouryDepositOf, type ArmouryDeposit, type GearItem, type TradeGood, type RelationTier } from "@colony/shared/protocol";
+import { GEAR_SLOTS, TICK_RATE, TILE_SIZE, TileType, isWaterTile, TRADE_GOODS, armouryDepositOf, type ArmouryDeposit, type GearItem, type TradeGood, type RelationTier } from "@colony/shared/protocol";
 import {
   ALLIANCE_ASK_MIN, AUTO_EAT_BELOW, BRIDE_GIFT_GOLD, CEREMONY_FEE, COURT_GIFT_GOLD, COURT_NEEDED, FOUND_CAMP_COST, DIALOGUE, GATHER, GIFT_GOLD, GIFT_RELATION, HERO_SKILLS, HERO_SKILL_LABEL,
   MASTER_FEE, MASTER_MAX_LEVEL, NEED_LOW, NEED_MAX, NPC_ROLE_LABEL, PACK_CAP, PACK_FOOD, PACK_GOODS, PACK_LABEL,
@@ -1646,7 +1646,7 @@ function useTool(p: Player, tool: HeroTool | null, tx: number, ty: number, cropA
   }
   let act: ToolAct;
   let crop: CropId = CROPS.includes(cropArg as CropId) ? (cropArg as CropId) : "wheat";
-  if (tool === "wateringCan" && tile === TileType.Water) {
+  if (tool === "wateringCan" && isWaterTile(tile)) {
     if (!has("wateringCan")) return need("watering can");
     if (waterOf(life) >= WATER_CAN_CHARGES) return "Your watering can is full";
     act = "refill";

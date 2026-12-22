@@ -5,7 +5,7 @@ import {cleanTalkMemory,type TalkMemory} from './llmTalk.js';
 // role dialogue trees. Server: server/src/herolife.ts. Client: client/src/herolife.ts.
 import { sanitizeMeals, type KitchenSnapshot, type MealBuffState } from "./cooking.js";
 import { sanitizeWardrobe, type Wardrobe } from "./winter.js";
-import { SPELL_COOLDOWN_SCALE, SPELLS, type SpellId, TileType, type RelationTier } from "./protocol.js";
+import { SPELL_COOLDOWN_SCALE, SPELLS, type SpellId, TileType, isWaterTile, type RelationTier } from "./protocol.js";
 import { type ItemId, WORKER_XP_LEVELS } from "./progression.js";
 import type { CropId } from "./zones.js";
 import { TAVERN_DRINK_GOLD } from "./interiors.js";
@@ -137,7 +137,7 @@ export function gatherKindOf(tile: TileType, ripeForage: boolean): GatherKind | 
   if (tile === TileType.Tree) return "chop";
   if (tile === TileType.Rock) return "quarry";
   if (tile === TileType.IronOre) return "mine";
-  if (tile === TileType.Water) return "fish";
+  if (isWaterTile(tile)) return "fish";
   if (ripeForage) return "forage";
   return null;
 }

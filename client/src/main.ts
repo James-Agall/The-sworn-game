@@ -83,7 +83,7 @@ import {
 import {
   Biome, BUILDING_LEVEL_SNAPSHOT_STRIDE, CONSTRUCTION_SNAPSHOT_STRIDE,
   DAMAGED_BUILDING_SNAPSHOT_STRIDE, HEARTH_SNAPSHOT_STRIDE, FARM_STAGE_SNAPSHOT_STRIDE, FarmStage, GATE_FLAG_OPEN,
-  GATE_FLAG_OVERRUN, SITE_TILE_SNAPSHOT_STRIDE, CLAN_TILE_SNAPSHOT_STRIDE, GATE_SNAPSHOT_STRIDE, isRoadTile, TileType,
+  GATE_FLAG_OVERRUN, SITE_TILE_SNAPSHOT_STRIDE, CLAN_TILE_SNAPSHOT_STRIDE, GATE_SNAPSHOT_STRIDE, isRoadTile, isWaterTile, TileType,
 } from "@colony/shared/protocol";
 import { unitRole } from "@colony/shared/protocol";
 import { planOrderFormation } from "@colony/shared/formation";
@@ -1438,7 +1438,7 @@ async function main() {
     // Neighbouring roads re-pick their autotile piece (this tile may have become / stopped being road),
     // and neighbouring walls / gates their connector piece / orientation.
     for (const [nx, ny] of [[tx, ty - 1], [tx + 1, ty], [tx, ty + 1], [tx - 1, ty]]) {
-      if (tileAt(nx,ny)===TileType.Water || isRoadAt(nx, ny) || fenceJoins(tileAt(nx, ny)) || isMoatTile(tileAt(nx, ny))) setTileSprite(nx, ny, tiles[ny * worldTilesX + nx]);
+      if (isWaterTile(tileAt(nx,ny)) || isRoadAt(nx, ny) || fenceJoins(tileAt(nx, ny)) || isMoatTile(tileAt(nx, ny))) setTileSprite(nx, ny, tiles[ny * worldTilesX + nx]);
     }
     // A part tile appearing / going away re-fits the multi-tile art of the anchors up / left of it.
     for(let dy=0;dy<FOOTPRINT_MAX_SIDE;dy++)for(let dx=0;dx<FOOTPRINT_MAX_SIDE;dx++){

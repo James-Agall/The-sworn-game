@@ -23,7 +23,7 @@ import { addItem, itemCount, takeItem } from "./items.js";
 import { calendarDayNow, winterNow } from "./today.js";
 import {interactStray,updateStrays,straysSnapshot,straysForSave,restoreStrays,straysDebug,type StraysSave,type StrayAnimal} from './strays.js';
 import {lifeOf} from "./herolife.js";
-import { TICK_RATE, TILE_SIZE, TileType } from "@colony/shared/protocol";
+import { TICK_RATE, TILE_SIZE, TileType, isWaterTile } from "@colony/shared/protocol";
 import {
   ADULT_AGE_DAYS, ANIMAL_AREA_RANGE_TILES, ANIMAL_CATCHUP_MAX_DAYS, ANIMAL_CHORE_SECONDS, ANIMAL_HERO_RANGE_TILES,
   ANIMAL_JOB_RANGE_TILES, ANIMAL_PICK_SECONDS, ANIMAL_PRICE_GOLD, ANIMAL_SPEED, ANIMAL_WALK_SECONDS,
@@ -171,7 +171,7 @@ function waterNear(x: number, y: number): boolean {
     for (let dx = -r; dx <= r; dx++) {
       if (!inBounds(x + dx, y + dy)) continue;
       const t = state.tiles[tileIndex(x + dx, y + dy)];
-      if (t === TileType.Water || t === TileType.Moat) return true;
+      if (isWaterTile(t) || t === TileType.Moat) return true;
     }
   }
   return false;

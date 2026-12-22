@@ -14,7 +14,7 @@ import { NEW_ANIMAL_HOUSE_TILES, houseKindOfTile } from "@colony/shared/animals"
 import { animalHouseInfo } from "./animals.js";
 import { tradingPostInfo } from "./wagons.js";
 import {
-  TileType, isGateTile, isSolidTile, TICK_RATE, type GameEventCategory, type ServerMessage, type BuildingInfo, TILE_SIZE, Biome,
+  TileType, isGateTile, isSolidTile, isWaterTile, TICK_RATE, type GameEventCategory, type ServerMessage, type BuildingInfo, TILE_SIZE, Biome,
   isRoadTile, RELATION_TIER_NAMES,
 } from "@colony/shared/protocol";
 import { BUILD_COSTS, FOOD_OUTPUT_MULT, footprintOf, footprintPartOffsets, PASTURE_YIELDS } from "@colony/shared/buildings";
@@ -417,7 +417,7 @@ export function clayPitWaterNear(tx: number, ty: number, r = CLAY_PIT_WATER_RADI
   for (let y = ty - r; y <= ty + r; y++) {
     for (let x = tx - r; x <= tx + r; x++) {
       const t = tileAtOrNone(x, y);
-      if (t === TileType.Water || t === TileType.Moat) return true;
+      if (isWaterTile(t) || t === TileType.Moat) return true;
     }
   }
   return false;

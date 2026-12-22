@@ -2,12 +2,13 @@ import type { Region, RegionCity, RegionPlan } from './regions.js';
 import type { SettlementTemplate } from './settlementTemplates.js';
 
 // Allocate the scarce large cities before filling remaining slots with single-region towns.
-export function limitCitySizes(plan:RegionPlan,seed:number,width:number,height:number):RegionPlan {
+// water (Q3.0d, worldgen 26+): towns never sit on a region with water in it and are tried first near water.
+export function limitCitySizes(plan:RegionPlan,seed:number,width:number,height:number,water?:{blocked:(x:number,y:number)=>boolean;near:(x:number,y:number)=>boolean}):RegionPlan {
  const regions:Region[]=plan.regions.map(r=>({...r,kind:r.kind==='city'?'countryside' as const:r.kind,city:undefined}));
  const cities:RegionCity[]=[];
  let salt=seed>>>0;
  const random=()=>{salt=(Math.imul(salt,1664525)+1013904223)>>>0;return salt/4294967296;};
- const candidates=regions.filter(r=>r.x>0&&r.y>0&&r.x<plan.columns-1&&r.y<plan.rows-1).map(r=>({r,order:random()})).sort((a,b)=>a.order-b.order).map(v=>v.r);
+ const candidates=regions.filter(r=>r.x>0&&r.y>0&&r.x<plan.columns-1&&r.y<plan.rows-1).map(r=>({r,order:random()-(water?.near(r.x,r.y)?.4:0)})).sort((a,b)=>a.order-b.order).map(v=>v.r);
  const mx=Math.floor(width/64),my=Math.floor(height/64);
  const place=(w:number,h:number,fort=false)=>{
   for(const r of candidates){
@@ -17,6 +18,7 @@ export function limitCitySizes(plan:RegionPlan,seed:number,width:number,height:n
    if(Math.hypot(dx,dy)<20)continue;
    let free=true;
    for(let y=r.y-1;y<=r.y+h;y++)for(let x=r.x-1;x<=r.x+w;x++)if(regions[y*plan.columns+x]?.city!==undefined)free=false;
+   if(water)for(let y=r.y;y<r.y+h;y++)for(let x=r.x;x<r.x+w;x++)if(water.blocked(x,y))free=false;
    if(!free)continue;
    const id=cities.length;cities.push({x:r.x,y:r.y,w,h,variant:r.variant,fort});
    for(let y=r.y;y<r.y+h;y++)for(let x=r.x;x<r.x+w;x++){const q=regions[y*plan.columns+x];q.kind=fort?'fort':'city';q.city=id;}

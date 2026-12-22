@@ -1,19 +1,23 @@
 import { organicTownTemplate } from "./organicTowns.js";
 import { limitCitySizes, districtCityTemplate } from "./cityDistricts.js";
 import { type SettlementTemplate } from './settlementTemplates.js';
+import { planWater, summariseWater, countryName, WaterKind, WATER_CELL, type Country, type WaterPlan, type WaterSummary } from './water.js';
 export const REGION_SIZE = 32;
 export type RegionKind = 'countryside'|'forest'|'marsh'|'camp'|'ruin'|'cave'|'city'|'fort';
-export interface Region { x:number; y:number; kind:RegionKind; variant:number; east:boolean; south:boolean; city?:number }
+// country / wet (Q3.0d, worldgen 26+): the kind of land the region is (majority of its water-plan cells) and whether
+// any river, lake or sea lies in or right next to it (towns are only stamped on dry regions).
+export interface Region { x:number; y:number; kind:RegionKind; variant:number; east:boolean; south:boolean; city?:number; country?:Country; wet?:boolean }
 export interface RegionCity { x:number; y:number; w:number; h:number; variant:number; fort?:boolean }
-export interface RegionPlan { version:1; columns:number; rows:number; regions:Region[]; cities:RegionCity[] }
-export function planRegions(width:number,height:number,seed:number,version=22):RegionPlan {
+export interface RegionPlan { version:1; columns:number; rows:number; regions:Region[]; cities:RegionCity[]; water?:WaterSummary }
+export function planRegions(width:number,height:number,seed:number,version=22,water?:WaterPlan):RegionPlan {
+ if(version>=26)return waterRegions(width,height,seed,water??planWater(width,height,seed));
  if(version>=15){
-  const p=planRegions(width,height,seed,14);
+  const p=planRegions(width,height,seed,14,water);
   // Style and street grammar are independent of footprint allocation and the scarce-city quotas.
   p.cities.forEach((c,i)=>{c.variant=(((Math.imul(c.x+1,73856093)^Math.imul(c.y+1,19349663)^seed)>>>0)%3)*10+(((Math.imul(i+1,83492791)^seed)>>>0)%10);});
   return p;
  }
- if(version>=14)return limitCitySizes(planRegions(width,height,seed,13),seed,width,height);
+ if(version>=14)return limitCitySizes(planRegions(width,height,seed,13),seed,width,height,water&&waterCities(water));
  let salt=seed>>>0;
  const random=()=>{salt=(Math.imul(salt,1664525)+1013904223)>>>0;return salt/4294967296;};
  const columns=Math.ceil(width/REGION_SIZE),rows=Math.ceil(height/REGION_SIZE);
@@ -51,6 +55,63 @@ export function planRegions(width:number,height:number,seed:number,version=22):R
   r.city=cities.length;cities.push({x:r.x,y:r.y,w:1,h:1,variant:r.variant,fort:true});
  }
  return {version:1,columns,rows,regions,cities};
+}
+
+// Q3.0d: which plan regions hold water (any river / lake / sea cell in the region or the ring of water cells round
+// it: a river can spill a few tiles past its cell) and which have water within reach (towns like a river or a coast).
+function waterCities(w:WaterPlan){
+ const per=32/WATER_CELL,cols=Math.ceil(w.width/32);
+ const anyWater=(rx:number,ry:number,ring:number)=>{
+  for(let cy=ry*per-ring;cy<(ry+1)*per+ring;cy++)for(let cx=rx*per-ring;cx<(rx+1)*per+ring;cx++){
+   if(cx<0||cy<0||cx>=w.cols||cy>=w.rows)continue;
+   if(w.kind[cy*w.cols+cx]!==WaterKind.None)return true;
+  }
+  return false;
+ };
+ const wet=new Uint8Array(cols*Math.ceil(w.height/32)),near=new Uint8Array(wet.length);
+ for(let i=0;i<wet.length;i++){const rx=i%cols,ry=Math.floor(i/cols);wet[i]=anyWater(rx,ry,1)?1:0;near[i]=anyWater(rx,ry,per)?1:0;}
+ return {blocked:(x:number,y:number)=>wet[y*cols+x]===1,near:(x:number,y:number)=>near[y*cols+x]===1};
+}
+
+// Worldgen 26+: the v25 plan with water. Towns keep off water but like to sit near it; roads into the sea or a lake
+// are dropped and the land regions re-linked; every region gets its country.
+function waterRegions(width:number,height:number,seed:number,w:WaterPlan):RegionPlan {
+ const p=planRegions(width,height,seed,25,w);
+ const per=32/WATER_CELL,cities=waterCities(w);
+ for(const r of p.regions){
+  const counts=[0,0,0,0];
+  for(let cy=r.y*per;cy<Math.min(w.rows,(r.y+1)*per);cy++)for(let cx=r.x*per;cx<Math.min(w.cols,(r.x+1)*per);cx++)counts[w.country[cy*w.cols+cx]]++;
+  r.country=counts[3]*2>counts.reduce((a,b)=>a+b,0)?'sea':countryName([0,1,2].reduce((a,b)=>counts[b]>counts[a]?b:a,1));
+  r.wet=cities.blocked(r.x,r.y);
+  // Marshes lie by the water in the low country: none in the hills, none far from a river, lake or the sea.
+  if(r.kind==='marsh'&&(r.country==='hills'||!r.wet))r.kind='countryside';
+ }
+ // A road hub (region centre) in the sea or a lake has no roads; nor does a road whose line crosses one.
+ const hub=(r:Region)=>{const x=Math.min(width-1,r.x*32+16),y=Math.min(height-1,r.y*32+16);return !w.seaAt(x,y)&&!w.lakeAt(x,y);};
+ const clear=(a:Region,b:Region)=>{
+  if(!hub(a)||!hub(b))return false;
+  const ax=a.x*32+16,ay=a.y*32+16,bx=b.x*32+16,by=b.y*32+16;
+  for(let t=0;t<=32;t++)for(let side=-4;side<=4;side+=2){
+   const x=Math.round(ax+(bx-ax)*t/32+(ay===by?0:side)),y=Math.round(ay+(by-ay)*t/32+(ay===by?side:0));
+   if(x>=0&&y>=0&&x<width&&y<height&&(w.seaAt(x,y)||w.lakeAt(x,y)))return false;
+  }
+  return true;
+ };
+ const at=(x:number,y:number)=>p.regions[y*p.columns+x];
+ for(const r of p.regions){
+  if(r.east&&!clear(r,at(r.x+1,r.y)))r.east=false;
+  if(r.south&&!clear(r,at(r.x,r.y+1)))r.south=false;
+ }
+ // Re-link the land: any clear east / south link that joins two separate road networks is laid, in plan order.
+ const parent=p.regions.map((_,i)=>i);
+ const find=(i:number):number=>{while(parent[i]!==i)i=parent[i]=parent[parent[i]];return i;};
+ for(const r of p.regions){const i=r.y*p.columns+r.x;if(r.east)parent[find(i)]=find(i+1);if(r.south)parent[find(i)]=find(i+p.columns);}
+ for(const r of p.regions){
+  const i=r.y*p.columns+r.x;
+  if(r.x<p.columns-1&&!r.east&&find(i)!==find(i+1)&&clear(r,at(r.x+1,r.y))){r.east=true;parent[find(i)]=find(i+1);}
+  if(r.y<p.rows-1&&!r.south&&find(i)!==find(i+p.columns)&&clear(r,at(r.x,r.y+1))){r.south=true;parent[find(i)]=find(i+p.columns);}
+ }
+ return {...p,water:summariseWater(w)};
 }
 
 // A composed city has one keep, one faction and uninterrupted streets at internal region seams.

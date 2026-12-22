@@ -8,7 +8,7 @@ import {expandKeepFootprints} from './keepFootprints.js';
 // worldgen.ts: World size, world generation (biomes, ponds, resources, POI sites), the Abbey, the Castle Ruin and its bosses.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import {
-  type ServerMessage, TileType, Biome, isSolidTile, type MobKind, type BossTier, bossTitle, VISION_RADIUS_PLAYER, TILE_SIZE, VISION_RADIUS_COLONIST,
+  type ServerMessage, TileType, Biome, isSolidTile, isWaterTile, type MobKind, type BossTier, bossTitle, VISION_RADIUS_PLAYER, TILE_SIZE, VISION_RADIUS_COLONIST,
 } from "@colony/shared/protocol";
 import type { Mob, PoiSiteKind, ResourceKey, TileCoord } from "./types.js";
 import {
@@ -85,7 +85,7 @@ export function ensureStartOre(): number {
   const walk = (x: number, y: number) => {
     if (!inBounds(x, y)) return false;
     const t = state.tiles[tileIndex(x, y)] as TileType;
-    return !isSolidTile(t) && t !== TileType.Water && t !== TileType.Moat;
+    return !isSolidTile(t) && !isWaterTile(t) && t !== TileType.Moat;
   };
   // Ground reachable on foot from around the Town Center, within the radius (+2 for the ring around an outcrop).
   const reach = new Set<number>();
@@ -340,7 +340,7 @@ export function poiSiteFootprintClear(
         continue;
       }
       const tile = state.tiles[tileIndex(tx, ty)] as TileType;
-      if (tile === TileType.Water) return false;
+      if (isWaterTile(tile)) return false;
       if (inFootprint && tile !== TileType.Empty) return false;
     }
   }
@@ -461,7 +461,7 @@ export function campSpotOk(t: TileCoord, r: number): boolean {
         continue;
       }
       const tile = state.tiles[tileIndex(x, y)];
-      if (tile === TileType.Water) return false;
+      if (isWaterTile(tile)) return false;
       if (inFootprint && (!campGroundClearable(tile) || isInReservedGrounds(x, y))) return false;
     }
   }

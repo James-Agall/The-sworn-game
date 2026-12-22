@@ -1,4 +1,4 @@
-import {TileType,isSolidTile,isGateTile} from '@colony/shared/protocol';
+import {TileType,isSolidTile,isGateTile,isWaterTile} from '@colony/shared/protocol';
 import type {Region} from '@colony/shared/regions';
 import {state,hearths,gates} from './state.js';
 import {setTile} from './chunks.js';
@@ -17,7 +17,7 @@ export function ruralHomestead({r,roads,road,safe}:Context,varied=false){
  const idx=(x:number,y:number)=>{const p=pos(x,y);return tileIndex(p.x,p.y);};
  // Do not partly stamp a farm over a landmark or the player's starting settlement.
  for(let y=1;y<31;y++)for(let x=1;x<31;x++)if(safe(x0+x,y0+y))return;
- const free=(x:number,y:number)=>!roads.has(idx(x,y))&&state.tiles[idx(x,y)]!==TileType.Water;
+ const free=(x:number,y:number)=>!roads.has(idx(x,y))&&!isWaterTile(state.tiles[idx(x,y)]);
  const cols=5+r.variant%2,rows=3+r.variant%2;
  // Keep complete orchard rows on dry ground. Water-side farms can swap their southern plots.
  const orchard=[[20,20,4,23,10,27],[2,20,22,23,28,27]].find(([ox,oy,hx,hy,cx,cy])=>{
@@ -28,7 +28,7 @@ export function ruralHomestead({r,roads,road,safe}:Context,varied=false){
  for(let y=3;y<=10;y++)for(let x=21;x<=29;x++)if(!free(x,y))return;
  const [ox,oy,hx,hy,cx,cy]=orchard;
  const owner=siteNumber(`rural:${r.x}:${r.y}`,true);
- const put=(x:number,y:number,t:TileType)=>{const {x:xx,y:yy}=pos(x,y),i=tileIndex(xx,yy);if(!inBounds(xx,yy)||roads.has(i)||state.tiles[i]===TileType.Water)return false;setTile(i,t);if(t===TileType.FenceGate)gates.set(i,{open:false,lock:'auto',clearTicks:0,overrun:false});if(t!==TileType.Empty)setOwner(i,owner);return true;};
+ const put=(x:number,y:number,t:TileType)=>{const {x:xx,y:yy}=pos(x,y),i=tileIndex(xx,yy);if(!inBounds(xx,yy)||roads.has(i)||isWaterTile(state.tiles[i]))return false;setTile(i,t);if(t===TileType.FenceGate)gates.set(i,{open:false,lock:'auto',clearTicks:0,overrun:false});if(t!==TileType.Empty)setOwner(i,owner);return true;};
  for(let y=1;y<31;y++)for(let x=1;x<31;x++)if([TileType.Tree,TileType.Rock,TileType.IronOre,TileType.FarmPlot].includes(state.tiles[idx(x,y)]))put(x,y,TileType.Empty);
  let fields=0;
  for(let y=2;y<2+(varied&&r.variant%4>=2?9:10);y++)for(let x=2;x<2+(varied&&r.variant%4>=2?12:10);x++)if(put(x,y,TileType.FarmPlot))fields++;
@@ -58,7 +58,7 @@ export function ruralHomestead({r,roads,road,safe}:Context,varied=false){
   for(let k=0;k<q.length;k++){const i=q[k],x=i%state.WORLD_TILES_X,y=Math.floor(i/state.WORLD_TILES_X);if(roads.has(i)){end=i;break;}
    for(const [dx,dy]of [[0,1],[1,0],[-1,0],[0,-1]]){const xx=x+dx,yy=y+dy,j=tileIndex(xx,yy);if(xx<=x0||xx>=x0+31||yy<=y0||yy>=y0+31||prev.has(j)||isSolidTile(state.tiles[j])||isGateTile(state.tiles[j]))continue;prev.set(j,i);q.push(j);}
   }
-  if(end<0)return;for(let i=end;;i=prev.get(i)!){road(i%state.WORLD_TILES_X,Math.floor(i/state.WORLD_TILES_X));if(state.tiles[i]!==TileType.Water){setTile(i,TileType.Road);setOwner(i,0);}if(i===start)break;}
+  if(end<0)return;for(let i=end;;i=prev.get(i)!){road(i%state.WORLD_TILES_X,Math.floor(i/state.WORLD_TILES_X));if(!isWaterTile(state.tiles[i])){setTile(i,TileType.Road);setOwner(i,0);}if(i===start)break;}
  };
  for(const [x,y]of [[13,6],[hx,hy+1],[cx,cy+1],[25,11]])connect(x,y);
  fillFields();

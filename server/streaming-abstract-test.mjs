@@ -27,7 +27,8 @@ const saveDir = mkdtempSync(path.join(tmpdir(), "colony-stream-"));
 const server = spawn(process.execPath, [TSX, "src/index.ts"], {
   cwd: DIR,
   // COLONY_WORLD_SEED: a fixed map (STREAM_SEED=<n> tries another), so the camp / settlement spots below are the same every run.
-  env: { ...process.env, PORT: String(PORT), COLONY_TEST_HOOKS: "1", COLONY_STREAMING: "1", COLONY_SAVE_DIR: saveDir, COLONY_WORLD_SIZE: String(SIZE), COLONY_TEST_MAX_WORLD_SIZE: "2048", COLONY_WORLD_SEED: process.env.STREAM_SEED ?? "21" },
+  // 22 since worldgen 26 (rivers and coast): on 21's new map the warband stays materialised after the player goes home.
+  env: { ...process.env, PORT: String(PORT), COLONY_TEST_HOOKS: "1", COLONY_STREAMING: "1", COLONY_SAVE_DIR: saveDir, COLONY_WORLD_SIZE: String(SIZE), COLONY_TEST_MAX_WORLD_SIZE: "2048", COLONY_WORLD_SEED: process.env.STREAM_SEED ?? "22" },
   stdio: "ignore",
   detached: true,
 });
@@ -89,14 +90,23 @@ const tc = c.snap.townCenters[0];
 const home = { x: tc.x, y: tc.y + 3 };
 await tp(home.x, home.y);
 await ff(60);
-// The middle of the COLD chunk furthest from the Town Center (re-picked per check).
+// The middle of the COLD chunk furthest from the Town Center (re-picked per check), on land: since worldgen 26 the
+// furthest chunk is often open sea, where nothing lives to park (water tiles: Water 35, DeepWater 193, LakeWater 194,
+// SeaWater 195).
 const corner = { x: 0, y: 0 };
+const WATER_TILES = new Set([35, 193, 194, 195]);
+const mostlyWater = (x0, y0) => {
+  let wet = 0;
+  for (let y = y0; y < y0 + 32; y++) for (let x = x0; x < x0 + 32; x++) if (WATER_TILES.has(c.welcome.tiles[y * W + x])) wet++;
+  return wet > 512;
+};
 const pickCorner = async () => {
   const cs = await hook("chunkState", { list: true });
   let best = -1;
   for (const i of cs.coldList) {
     const x = (i % cs.chunksX) * 32 + 16;
     const y = Math.floor(i / cs.chunksX) * 32 + 16;
+    if (mostlyWater(x - 16, y - 16)) continue;
     const d = Math.max(Math.abs(x - tc.x), Math.abs(y - tc.y));
     if (d > best) [best, corner.x, corner.y] = [d, x, y];
   }
@@ -223,9 +233,10 @@ await check("camp raid mustering outside ACTIVE chunks is abstract, materialises
   await hook("growSite", { siteId: site.id, found: true, tiers: 3 });
   await hook("chunkState", { reset: true });
   const before = (await audit()).counts;
-  // Tier 3 camps raid every 2nd night (by day + site number): one of days 4 / 5 is its night.
-  let cr = await hook("campRaids", { day: 4 });
-  if (cr.groups.length === 0 && (await audit()).counts.abstractRaids === before.abstractRaids) cr = await hook("campRaids", { day: 5 });
+  // Tier 3 camps raid every 2nd night (by day + site number): one of days 5 / 6 is its night. (Day 4 is still one of
+  // the clan's early nights, when no camp raids: days 4 / 5 only worked when the site number happened to be even.)
+  let cr = await hook("campRaids", { day: 5 });
+  if (cr.groups.length === 0 && (await audit()).counts.abstractRaids === before.abstractRaids) cr = await hook("campRaids", { day: 6 });
   const mid = (await audit()).counts;
   await tp(muster.x, muster.y);
   await ff(25);
@@ -251,6 +262,9 @@ await check("wagon convoy: abstract past the ACTIVE radius, resolved at the end 
     const d = s ? Math.hypot(tc.x - s.keepX, tc.y - s.keepY) : 0;
     if (s && d <= 150 && d >= 110) { town = s; break; }
   }
+  // Else a town the world already has that far out (since worldgen 26 the region towns sit by the rivers and the
+  // coast, and the free ground the stamp needs can be taken along every axis).
+  town ??= (await hook("sitesState")).sites.find((s) => s.faction === "human" && !s.cleared && !s.captured && Math.hypot(tc.x - s.keepX, tc.y - s.keepY) >= 110 && Math.hypot(tc.x - s.keepX, tc.y - s.keepY) <= 150) ?? null;
   if (!town) return "no settlement spot 110-150 tiles out";
   await tp(town.keepX, town.keepY + 3);
   await ff(40);

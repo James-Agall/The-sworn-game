@@ -1,4 +1,4 @@
-import {TileType,isSolidTile} from '@colony/shared/protocol';
+import {TileType,isSolidTile,isWaterTile} from '@colony/shared/protocol';
 import type {Region} from '@colony/shared/regions';
 import type {EncounterKind} from '@colony/shared/encounters';
 import {state} from './state.js';
@@ -28,7 +28,7 @@ export function isWalledCampPiece(tx:number,ty:number){
 // Only scenery and entrance anchors are stamped. Combat still lives in the lazy entered encounter.
 export function overgrownLandmark(r:Region,kind:EncounterKind,roads:Set<number>,road:(x:number,y:number)=>void,safe:(x:number,y:number)=>boolean){
  const x0=r.x*32,y0=r.y*32,idx=(x:number,y:number)=>tileIndex(x0+x,y0+y);
- for(let y=1;y<31;y++)for(let x=1;x<31;x++)if(safe(x0+x,y0+y)||state.tiles[idx(x,y)]===TileType.Water)return;
+ for(let y=1;y<31;y++)for(let x=1;x<31;x++)if(safe(x0+x,y0+y)||isWaterTile(state.tiles[idx(x,y)]))return;
  const ports:number[]=[];
  for(let n=0;n<32;n++)for(const [x,y]of [[n,0],[n,31],[0,n],[31,n]])if(roads.has(idx(x,y)))ports.push(y*32+x);
  for(let y=1;y<31;y++)for(let x=1;x<31;x++){roads.delete(idx(x,y));setTile(idx(x,y),TileType.Empty);}

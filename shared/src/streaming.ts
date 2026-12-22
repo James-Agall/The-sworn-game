@@ -34,6 +34,8 @@ export enum MinimapClass {
   Coal, Copper, Tin,
   // Industry extras: limestone, gold ore and lead ore.
   Limestone, Gold, Lead,
+  // Q3.0d: a big river, a lake, the sea (Water stays streams / small rivers / ponds).
+  DeepWater, Lake, Sea,
 }
 
 const RUIN_TILES = new Set<number>([TileType.RuinWall1, TileType.RuinWall2, TileType.RuinArch, TileType.RuinStatue, TileType.RuinRubble, TileType.Rubble]);
@@ -52,6 +54,9 @@ export function minimapClassOf(tile: number, biome: number, owned: boolean): Min
     case TileType.MushroomPatchPicked:
       return ground;
     case TileType.Water: return MinimapClass.Water;
+    case TileType.DeepWater: return MinimapClass.DeepWater;
+    case TileType.LakeWater: return MinimapClass.Lake;
+    case TileType.SeaWater: return MinimapClass.Sea;
     case TileType.Tree:
     case TileType.FruitTree:
     case TileType.FruitTreePicked:
@@ -87,7 +92,7 @@ export function minimapCellClass(
   tiles: ArrayLike<number>, biomes: ArrayLike<number>, W: number, H: number, cellX: number, cellY: number, f: number,
   owned: (i: number) => boolean,
 ): MinimapClass {
-  const counts = new Uint16Array(MinimapClass.Tin + 1);
+  const counts = new Uint16Array(MinimapClass.Sea + 1);
   let best: MinimapClass = MinimapClass.Plains;
   let bestStructure = -1;
   let deposit = -1;
@@ -96,7 +101,7 @@ export function minimapCellClass(
       const i = y * W + x;
       const k = minimapClassOf(tiles[i] ?? 0, biomes[i] ?? 0, owned(i));
       if (k >= MinimapClass.Wall && k <= MinimapClass.Abbey && k > bestStructure) bestStructure = k;
-      else if (k >= MinimapClass.Coal) deposit = k;
+      else if (k >= MinimapClass.Coal && k <= MinimapClass.Lead) deposit = k;
       counts[k]++;
     }
   }
