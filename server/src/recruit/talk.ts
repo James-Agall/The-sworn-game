@@ -73,7 +73,7 @@ const weeklyPay = (cand: Candidate) => Math.max(1, cand.wage ?? 0, Math.round(ca
 function meetPage(c: Ctx, cand: Candidate, said?: string, deal?: Deal, quote?: { base: string; act: string }): Page {
   const n = negotiationFor(c, cand);
   const open = deal ?? dealFor(c.owner, cand.id);
-  const head = `${cand.name}: ${cand.backstory}\nThey seem ${willingnessWords(n.willingness)}.${cand.wage ? ` They expect weekly pay: at least ${cand.wage} gold.` : ""}`;
+  const head = `${cand.name}: ${cand.backstory}\nThey seem ${willingnessWords(n.willingness)}.${cand.wage ? ` They expect weekly pay: at least ${cand.wage} gold.` : cand.cls !== "healer" ? " They will draw the army's daily wage." : ""}`;
   const held = open && open.status === "escrowed" ? `\nPromised and held: ${offerText(open.offer)}.` : "";
   const pend = open && open.status === "pending" ? `\nOffer ready: ${offerText(open.offer)}. Confirm to promise it.` : "";
   const text = (said ? said + "\n\n" : "") + head + held + pend;

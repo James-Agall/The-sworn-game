@@ -26,8 +26,12 @@ const CLASSES: RecruitClass[] = ["fighter", "fighter", "ranger", "healer"];
 // Share of each kind who insist on being paid every week (the rest settle for one payment), and that pay.
 const WAGE_SHARE = { tavern: 0.7, mercenary: 1, bandit: 0.6, settlement: 0.6 } as const;
 const wageOf = (source: keyof typeof WAGE_SHARE, asking: number, roll: number) => (roll < WAGE_SHARE[source] ? { wage: Math.max(2, Math.round(asking / 12)) } : {});
-// Adds the pay they insist on, rolled after everything else so the people themselves stay as they were.
-const withWage = (c: Candidate, r: () => number): Candidate => ({ ...c, ...wageOf(c.source, c.asking, r()) });
+// Adds the pay they insist on, rolled after everything else so the people themselves stay as they were. Q3.5: fighters
+// and rangers draw the army's daily TROOPS wage once hired, so only healers (not soldiers) ask a weekly one.
+const withWage = (c: Candidate, r: () => number): Candidate => {
+  const w = wageOf(c.source, c.asking, r());
+  return c.cls === "healer" ? { ...c, ...w } : c;
+};
 
 export function wantFrom(t: Traits, r: () => number): ArgumentId {
   const score: [ArgumentId, number][] = [["pay", t.greed], ["safety", t.fear], ["glory", t.ambition], ["faith", t.faith], ["kin", t.kinship], ["home", t.loyalty], ["shared_enemy", (t.ambition + t.fear) / 2]];

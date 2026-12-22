@@ -164,7 +164,7 @@ const who = (over: Partial<Candidate> = {}): Candidate => ({ ...tavernCandidates
   assert.notEqual(takeTurn({ ...c }, { ...n, usedArgs: [...n.usedArgs] }, "glory", null, 1).response, "accept", "an offer taken back pays for nothing");
   assert.equal(takeTurn(c, n, "glory", null, 1, { upfront: 100, wage: 0 }).response, "accept", "one still held does");
 }
-assert.ok(mercenaryCandidates(3, "t", 0).every((c) => (c.wage ?? 0) > 0), "every sellsword wants weekly pay");
+assert.ok(mercenaryCandidates(3, "t", 0).every((c) => c.cls === "healer" ? (c.wage ?? 0) > 0 : !c.wage), "sellsword soldiers draw the army daily wage, healers ask weekly pay");
 console.log("PASS recruits may refuse and want pay");
 // New Game: the food and the first militia's gear are there (not only in the world made at boot).
 await resetWorld("normal");
