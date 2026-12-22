@@ -546,7 +546,7 @@ Short checks of the phase I numbers (ROADMAP "Phase I — landed"). A normal gam
   leash, return, cooldown, casualty, save / load, refused when weaker, breakaways.
 - Known failing or flaky (do not worry): see `ROADMAP.md`, "Known failing tests" and "Full-suite run after the server
   split".
-- No health bars except the red boss bar; fainter green selection rings; smaller banners (strategy mode).
+- No health bars except the red boss bar; bright cyan selection rings at the feet (Q2.5); smaller banners (strategy mode).
 
 ## World streaming (phases 1-2, server-side; should look exactly as before)
 1. 512 map, normal game: build houses, a tavern, towers, walls with a gate; population caps, happiness and tower

@@ -73,12 +73,17 @@ export function createSelection(game: SelectionContext) {
     selectionRings.clear();
     for (const c of game.latestColonists) {
       if (!game.selectedIds.has(c.id)) continue;
-      selectionRings.circle(c.x, c.y, 12).stroke({ width: 2, color: 0x6fbf5a, alpha: 0.4 });
+      // Q2.5: a bright cyan ground ellipse just outside the role ring (same feet centre as drawRoleRings), on a dark
+      // underline so it reads on grass and in a crowd; the role colours never use this cyan.
+      const r = (c.kind === "cavalry" || c.kind === "batteringRam" || c.kind === "catapult" ? 12 : 9) + 4;
+      const feetY = c.y + (r - 4) * 0.8;
+      selectionRings.ellipse(c.x, feetY, r, r * 0.45).stroke({ width: 3.5, color: 0x06141a, alpha: 0.55 });
+      selectionRings.ellipse(c.x, feetY, r, r * 0.45).stroke({ width: 1.75, color: SELECTION_COLOR, alpha: 0.95 });
       // Soldier levels: one small tick per level under a selected soldier (silver 1-3, gold for veterans 4-10).
       const lv = c.soldierLevel ?? 0;
       if (lv > 0) {
         const x0 = c.x - (lv * 3 - 1) / 2;
-        for (let i = 0; i < lv; i++) selectionRings.rect(x0 + i * 3, c.y + 14, 2, 4);
+        for (let i = 0; i < lv; i++) selectionRings.rect(x0 + i * 3, feetY + r * 0.45 + 2, 2, 4);
         selectionRings.fill({ color: lv >= SOLDIER_VETERAN_LEVEL ? 0xf2c94c : 0xd8dde3, alpha: 0.95 });
       }
     }
