@@ -648,6 +648,10 @@ export const CHOP_TICKS = TICK_RATE * 2;
 export const CRAFT_TICKS = TICK_RATE * 4;
 export const IDLE_RETRY_TICKS = TICK_RATE;
 export const LUMBERJACK_WOOD_PER_TRIP = 3;
+// Q3.6: a felled tree pays the lumberjack this many times its own wood (hero swings are unchanged). One lumberjack cut
+// ~124 wood a game day (runner settings) against ~620 for one builder flat out on houses and walls (wood-supply-test.mts). The
+// per-trip constant above is only the fallback load when a trip has none, so raising it changes nothing.
+export const LUMBERJACK_WOOD_TREE_MULT = 2;
 // ---- Slow farming: every farm number lives here. One game day = DAY_TICKS + NIGHT_TICKS (562 s). ----
 // Long days: the farm timers below stay in REAL time, i.e. in "legacy days" of the old 100 s cycle
 // (LEGACY_GAME_DAY_TICKS; a field grows 5 min, ~0.5 of a long day), so grain / meat / fruit / wool /

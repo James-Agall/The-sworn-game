@@ -34,6 +34,7 @@ server/festival-prices-test.mts
 server/festivals-test.mjs
 server/followers-test.mjs
 server/forest-collision-test.mjs
+server/wood-supply-test.mts
 server/forest-column-test.mjs
 server/group-tactics-picker-test.mts
 server/group-tactics-review-test.mts
