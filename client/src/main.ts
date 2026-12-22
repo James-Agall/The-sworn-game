@@ -72,6 +72,7 @@ import type {
 } from "@colony/shared/protocol";
 import { HeroPredictor, NET_TICK_MS, ServerClock, pushSample, sampleAt } from "./netSmoothing";
 import { TICK_RATE } from "@colony/shared/protocol"; // long days: respawn-window ETA
+import type { WaterSummary } from "@colony/shared/water";
 import { PLAYER_WEAPON_KINDS } from "@colony/shared/protocol";
 import { applySnapshotDelta, newDeltaClientState } from "@colony/shared/snapshotDelta";
 import { RELATION_TIER_NAMES } from "@colony/shared/protocol"; // forts phase D: relation tier labels
@@ -191,6 +192,8 @@ async function main() {
     "/sprites/grassFloor2.png",
     "/sprites/hillsFloor.png",
     "/sprites/swampFloor.png",
+    "/sprites/sandFloor.png",
+    "/sprites/dirtFloor.png",
     ...NATURE_DECOR.map((d) => d.url),
     ...GRAVESTONE_URLS,
     ...BLOOD_URLS,
@@ -933,6 +936,8 @@ async function main() {
   let buildingLevels = new Map<number, number>();
   // Blacksmith tile indices forging right now (snapshot `forgeBusy`).
   let forgeBusy = new Set<number>();
+  // Q3.0e: the welcome's water summary (river flow, white water), for the water's look.
+  let worldWater: WaterSummary | null = null;
   let constructionSites = new Map<number, SiteView>();
   // Damaged buildings (snapshot `damagedBuildings`): tile index -> HP permille. See syncDamagedBuildings.
   let damagedBuildings = new Map<number, number>();
@@ -1360,7 +1365,7 @@ async function main() {
   const {
     setTileSprite, townCenterArtAbove, footTile, footSize, anchorOfClient, applySeason, playerHomeDesigns,
     fenceJoins, tileAt, isMoatTile, isRoadAt, FLOOR_CHUNK_TILES, floorChunks, setFloorSprites, updateFloorChunks,
-    setDecorSprites, addDecorIn, WILDLIFE_TEXTURES, critters, critterTileOk,
+    setDecorSprites, addDecorIn, WILDLIFE_TEXTURES, critters, critterTileOk, refreshWaterAround,
   } = createTileSprites({
     app, loadedTextures, optionalTextures, TILE_TEXTURES, TILE_ALT_TEXTURES, TILE_MIN_RENDER_HEIGHT,
     IRON_ORE_VARIANTS, GRASS_FLOOR_VARIANTS, HILLS_FLOOR_TEXTURE, GATE_OPEN_TEXTURE, STRUCTURE_TEXTURES,
@@ -1371,7 +1376,7 @@ async function main() {
     get strategyBand() { return strategyBand; }, get tileSize() { return tileSize; },
     get worldTilesX() { return worldTilesX; }, get worldTilesY() { return worldTilesY; },
     get tiles() { return tiles; }, get biomes() { return biomes; }, get streamed() { return streamed; },
-    get chunkLoaded() { return chunkLoaded; }, get forgeBusy() { return forgeBusy; },
+    get chunkLoaded() { return chunkLoaded; }, get forgeBusy() { return forgeBusy; }, get water() { return worldWater; },
     get farmStages() { return farmStages; }, get buildingLevels() { return buildingLevels; },
     get constructionSites() { return constructionSites; }, get damagedBuildings() { return damagedBuildings; },
     get gateFlags() { return gateFlags; }, get siteOwners() { return siteOwners; },
@@ -1433,6 +1438,7 @@ async function main() {
     const previous=tiles[index];tiles[index] = tile;chunkInbox.patch(chunkOfTile(tx,ty),index,tile);
     if(isRoomBoundaryTile(previous)||isRoomBoundaryTile(tile))roofDirty=true;
     setTileSprite(tx, ty, tile);
+    if (isWaterTile(previous) !== isWaterTile(tile)) refreshWaterAround(tx, ty);
     const decor = decorSprites.get(index);
     if (decor) decor.visible = tile === TileType.Empty;
     // Neighbouring roads re-pick their autotile piece (this tile may have become / stopped being road),
@@ -2185,6 +2191,7 @@ async function main() {
       sendMessage({ type: "listSaves" });
       setActiveDifficulty(message.difficulty);
       tileSize = message.tileSize;
+      worldWater = message.water ?? null;
       worldTilesX = message.worldTilesX;
       worldTilesY = message.worldTilesY;
       const ck = message.chunked;

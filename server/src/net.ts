@@ -19,6 +19,7 @@ import { clans, colonists, players, state, tileClan, tileOwner } from "./state.j
 import { clamp, TOWN_CENTER_TILE } from "./tiles.js";
 
 import { streamingOn } from "./chunks.js";
+import { worldWater } from "./worldWater.js";
 import { sendChronicle } from "./chronicle.js";
 import {
   MAX_CHUNKS_PER_REQUEST, STREAM_CHUNK_TILES, encodeByteRuns, encodeMaskRuns, minimapCellClass, minimapFactor,
@@ -189,6 +190,7 @@ export function sendWelcome(player: Player) {
     difficulty: state.difficulty,
     castleRuin: state.castleRuinCenter,
     ...(state.creative ? { creative: true } : {}),
+    ...(worldWater ? { water: worldWater } : {}),
     run: SERVER_RUN,
   };
   player.socket.send(JSON.stringify(welcome));

@@ -1737,6 +1737,9 @@ export type ServerMessage =
       castleRuin?: { x: number; y: number } | null;
       // Creative mode world (omitted: a normal game).
       creative?: boolean;
+      // Q3.0e: the region plan's water summary (river flow directions, white water) for currents and shores; omitted on
+      // worlds without one (older versions, small maps).
+      water?: import("./water.js").WaterSummary;
       // MatchInfo.run.
       run?: string;
     }

@@ -298,14 +298,10 @@ export const TILE_STANDIN_TINT: Partial<Record<TileType, number>> = {
 // Looping tile animations (client-side, cosmetic). All frames of a loop share one canvas, so the
 // box-fit scale setTileSprite computes from frame 0 stays valid for every frame. One shared clock
 // drives them all (see the ticker in main); `phased` loops offset each tile by a stable hash so
-// neighbouring campfires don't flicker in lockstep, while water stays in sync across tiles.
+// neighbouring campfires don't flicker in lockstep. Water animates on its own (waterArt.ts, Q3.0e).
 export const TILE_ANIM: Partial<Record<TileType, { urls: string[]; frameMs: number; phased: boolean }>> = {
   [TileType.PropCampfire]: { urls: frameUrls("campfire", 4), frameMs: 140, phased: true },
   [TileType.PropLanternPost]: { urls: frameUrls("lanternPost", 4), frameMs: 200, phased: true },
-  [TileType.Water]: { urls: frameUrls("waterTile", 4), frameMs: 450, phased: false },
-  [TileType.DeepWater]: { urls: frameUrls("waterTile", 4), frameMs: 450, phased: false },
-  [TileType.LakeWater]: { urls: frameUrls("waterTile", 4), frameMs: 450, phased: false },
-  [TileType.SeaWater]: { urls: frameUrls("waterTile", 4), frameMs: 450, phased: false },
 };
 // Damaged buildings (client, cosmetic): flames alone (the campfire frames carry their logs and stones).
 export const BUILDING_FLAME_URLS = [1, 2, 3, 4].map((n) => `/sprites/autumn/frames/magic-world-effects/fire-smoke-0${n}.png`);

@@ -1,7 +1,7 @@
 // Shared set-up for the browser checks (client/*-smoke.mjs, like esc-smoke.mjs): builds the client once (or reuses the
 // build in SWORN_DIST), boots a private server (scratch COLONY_SAVE_DIR, COLONY_TEST_HOOKS=1) on the given port,
 // serves the build on port+1 and opens a headless Chromium at the given size on a fresh Creative game (?server= points
-// the page at the private port). Not a test itself. Env: PW_MODULE_FROM (package.json whose node_modules has
+// the page at the private port). Not a test itself. Env: SWORN_WORLD_SIZE / SWORN_WORLD_SEED (default 160 / 42), PW_MODULE_FROM (package.json whose node_modules has
 // playwright), PW_CHROME (chromium binary). Never use 8080 / 5173 / 5175.
 import { spawn, execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
@@ -18,7 +18,7 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const portFree = (p) => new Promise((res) => { const s = net.createServer(); s.once("error", () => res(false)); s.listen(p, () => s.close(() => res(true))); });
 
 export async function startBrowserGame({ port, width = 1280, height = 800, shotDir }) {
-  const webPort = port + 1;
+  const webPort = port + 1, SIZE = process.env.SWORN_WORLD_SIZE ?? "160";
   if ([8080, 5173, 5175].includes(port) || [8080, 5173, 5175].includes(webPort)) throw new Error("reserved port");
   for (const p of [port, webPort]) if (!(await portFree(p))) throw new Error(`port ${p} busy`);
   const temps = [];
@@ -31,7 +31,7 @@ export async function startBrowserGame({ port, width = 1280, height = 800, shotD
   const tsx = [path.join(ROOT, "server/node_modules/tsx/dist/cli.mjs"), path.join(ROOT, "node_modules/tsx/dist/cli.mjs")].find((p) => existsSync(p));
   const server = spawn(process.execPath, [tsx, path.join(ROOT, "server/src/index.ts")], {
     cwd: path.join(ROOT, "server"),
-    env: { ...process.env, PORT: String(port), COLONY_SAVE_DIR: saveDir, COLONY_TEST_HOOKS: "1", COLONY_WORLD_SIZE: "160", COLONY_WORLD_SEED: "42", COLONY_HOST: "127.0.0.1" },
+    env: { ...process.env, PORT: String(port), COLONY_SAVE_DIR: saveDir, COLONY_TEST_HOOKS: "1", COLONY_WORLD_SIZE: SIZE, COLONY_WORLD_SEED: process.env.SWORN_WORLD_SEED ?? "42", COLONY_HOST: "127.0.0.1" },
     stdio: ["ignore", "pipe", "pipe"], detached: true,
   });
   let serverLog = "";
@@ -68,8 +68,8 @@ export async function startBrowserGame({ port, width = 1280, height = 800, shotD
   const page = await browser.newPage({ viewport: { width, height } });
   const pageErrors = [];
   page.on("pageerror", (e) => pageErrors.push(String(e.message)));
-  await page.addInitScript(() => {
-    try { localStorage.setItem("sworn.mapSize", "160"); } catch {}
+  await page.addInitScript((size) => {
+    try { localStorage.setItem("sworn.mapSize", size); } catch {}
     const Native = window.WebSocket;
     window.__sent = [];
     window.__recv = {};
@@ -89,7 +89,7 @@ export async function startBrowserGame({ port, width = 1280, height = 800, shotD
         });
       }
     };
-  });
+  }, SIZE);
   const send = (msg) => page.evaluate((m) => window.__ws.send(JSON.stringify(m)), msg);
   const hook = async (op, extra = {}) => {
     await page.evaluate((op) => { delete window.__recv["hook_" + op]; }, op);

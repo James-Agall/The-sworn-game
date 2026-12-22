@@ -12,7 +12,9 @@ import { townIndustryUrl } from "@colony/shared/townIndustry";
 import { LANDMARK_ART } from "@colony/shared/landmarkArt";
 import { treeSpeciesAt } from "@colony/shared/regionNature";
 import { bridgePieceAt } from "@colony/shared/bridgePieces";
-import { naturalRoad, riverBridgeTexture, roundedWater } from "../terrainTextures";
+import { naturalRoad, riverBridgeTexture } from "../terrainTextures";
+import { createWaterArt, NEIGHBOURS, ShoreStyle, type WaterArt, WaterLook } from "../waterArt";
+import { waterFastAt, waterFlowAt, type WaterSummary } from "@colony/shared/water";
 import { opaqueBox } from "../interior";
 import { treeAt } from "@colony/shared/trees";
 import { FURNITURE_FOOTPRINT, furniturePieceAt, isDoorTile, isFloorTile, isFurnitureTile, isStoneStructure, isWindowTile } from "@colony/shared/structures";
@@ -73,6 +75,8 @@ export interface TileSpritesContext {
   readonly gateFlags: Map<number, number>;
   readonly siteOwners: Map<number, number>;
   readonly fortMarkers: SiteSnapshot[];
+  // Q3.0e: the welcome's water summary (flow directions, white water), null on worlds without one.
+  readonly water: WaterSummary | null;
 }
 
 export function createTileSprites(game: TileSpritesContext) {
@@ -165,7 +169,7 @@ export function createTileSprites(game: TileSpritesContext) {
     return name?optionalTextures[`/sprites/fortifications/${name}.png`]:undefined;
   }
   function setTileSprite(tx:number,ty:number,tile:number){
-    fitTileSprite(tx,ty,tile);const index=ty*game.worldTilesX+tx,sprite=tileSprites.get(index);
+    fitTileSprite(tx,ty,tile);fitShore(tx,ty,tile);const index=ty*game.worldTilesX+tx,sprite=tileSprites.get(index);
     if(!sprite){scenery.remove('t:'+index);return;}
     sprite.zIndex=staticDepth(sprite.zIndex,game.worldTilesX);
     scenery.track('t:'+index,sprite,tileSpriteLayer,sprite.zIndex>=0);
@@ -204,6 +208,7 @@ export function createTileSprites(game: TileSpritesContext) {
     const landmarkTexture=scenery?optionalTextures[scenery.url]:landmarkName?optionalTextures[`/sprites/regions-v3/${landmarkName}.png`]:undefined;
     const natureName=artTile===TileType.CampEntrance?'tent':artTile===TileType.Tree?treeSpeciesAt(tx,ty,game.biomes[index]===Biome.Swamp):artTile===TileType.MarshGround?'marsh':artTile===TileType.MarshReeds?'reeds':artTile===TileType.PrisonCage?'cage':artTile===TileType.Tent?'tent':artTile===TileType.RiverBridge?riverBridgeDeck(tx,ty):undefined;
     let natureTexture=landmarkTexture??(!site&&natureName?optionalTextures[`/sprites/regions-v2/${natureName}.png`]:undefined);
+    if(artTile===TileType.MarshGround&&natureTexture){let open=0;for(let b=0;b<8;b++)if(tileAt(tx+NEIGHBOURS[b][0],ty+NEIGHBOURS[b][1])!==TileType.MarshGround)open|=1<<b;natureTexture=waterArt().soften(natureTexture,open);}
     if(artTile===TileType.RiverBridge){const piece=bridgePieceAt(tileAt,tx,ty),deck=optionalTextures[`/sprites/bridges-complete/${piece.axis}-${piece.bank?'bank':'middle'}.png`]??natureTexture;if(deck&&TILE_TEXTURES.get(TileType.Water))natureTexture=riverBridgeTexture(deck,TILE_TEXTURES.get(TileType.Water)!,app.renderer,piece.flipX,piece.flipY);}
     const texture = tile === TileType.BuildingPart || isFortPart(tile)
       ? undefined
@@ -332,10 +337,8 @@ export function createTileSprites(game: TileSpritesContext) {
       return;
     }
     if(isWaterTile(tile)) {
-      const joins=(x:number,y:number)=>isWaterTile(tileAt(x,y))||tileAt(x,y)===TileType.Drawbridge||tileAt(x,y)===TileType.RiverBridge;
-      const mask=(joins(tx,ty-1)?1:0)|(joins(tx+1,ty)?2:0)|(joins(tx,ty+1)?4:0)|(joins(tx-1,ty)?8:0);
-      sprite.texture=roundedWater(texture,mask,app.renderer);
-      sprite.anchor.set(0,0);sprite.scale.set(game.tileSize/32);sprite.position.set(tx*game.tileSize,ty*game.tileSize);sprite.zIndex=-1;return;
+      sprite.texture=waterArt().surface(waterLookAt(tx,ty,tile),waterDirAt(tx,ty,tile),tx%3+(ty%3)*3);
+      sprite.anchor.set(0,0);sprite.scale.set(game.tileSize/64);sprite.position.set(tx*game.tileSize,ty*game.tileSize);sprite.zIndex=-1;return;
     }
     sprite.anchor.set(0.5, 1);
     const fitTile = scaffold ? TileType.RuinedKeep : artTile;
@@ -484,6 +487,80 @@ export function createTileSprites(game: TileSpritesContext) {
     return ((game.tileSize * fit.widthTiles) / texture.width) * texture.height * fit.anchor.y;
   }
 
+  // ---- Q3.0e water: surface look, current and shores (waterArt.ts) ----
+  let art: WaterArt | undefined;
+  function waterArt(): WaterArt {
+    if (!art) {
+      art = createWaterArt(app.renderer, { water: TILE_TEXTURES.get(TileType.Water)!, sand: loadedTextures["/sprites/sandFloor.png"], dirt: loadedTextures["/sprites/dirtFloor.png"], reeds: optionalTextures["/sprites/regions-v2/reeds.png"] });
+      const a = art;
+      app.ticker.add(() => a.tick(performance.now()));
+    }
+    art.setCoast(game.water?.coast);
+    return art;
+  }
+  function waterLookAt(tx: number, ty: number, tile: number): number {
+    if (tile === TileType.SeaWater) return WaterLook.Sea;
+    if (tile === TileType.LakeWater) return WaterLook.Lake;
+    const w = game.water, flowing = !!w && waterDirAt(tx, ty, tile) > 0;
+    if (flowing && waterFastAt(w!, tx + .5, ty + .5)) return WaterLook.Rough;
+    return tile === TileType.DeepWater ? WaterLook.Deep : flowing ? WaterLook.River : WaterLook.Lake;
+  }
+  function waterDirAt(tx: number, ty: number, tile: number): number {
+    if (!game.water || (tile !== TileType.Water && tile !== TileType.DeepWater)) return 0;
+    const [dx, dy] = waterFlowAt(game.water, tx + .5, ty + .5);
+    return waterArt().flowIndex(dx, dy);
+  }
+  // Water-side shore: off the map edge counts as water. A chunk still streaming in reads as land until it arrives;
+  // its arrival re-fits the tiles along its edge.
+  const wetAt = (x: number, y: number) => {
+    const t = tileAt(x, y);
+    return t < 0 || isWaterTile(t) || t === TileType.RiverBridge || t === TileType.Drawbridge || t === TileType.Moat;
+  };
+  const shoreSprites = new Map<number, Sprite>();
+  function fitShore(tx: number, ty: number, tile: number) {
+    const index = ty * game.worldTilesX + tx;
+    let mask = 0;
+    if (isWaterTile(tile)) for (let b = 0; b < 8; b++) if (!wetAt(tx + NEIGHBOURS[b][0], ty + NEIGHBOURS[b][1])) mask |= 1 << b;
+    const style = tile === TileType.SeaWater ? ShoreStyle.Sand : tile === TileType.LakeWater || game.biomes[index] === Biome.Swamp ? ShoreStyle.Reeds : ShoreStyle.Mud;
+    const texture = mask ? waterArt().shore(style, mask, tileHash01(tx, ty, 5) < .5 ? 0 : 1) : undefined;
+    let sprite = shoreSprites.get(index);
+    if (!texture) {
+      if (sprite) { scenery.remove("s:" + index); sprite.destroy(); shoreSprites.delete(index); }
+      return;
+    }
+    if (!sprite) { sprite = new Sprite(texture); shoreSprites.set(index, sprite); }
+    sprite.texture = texture;
+    sprite.scale.set(game.tileSize / 64);
+    sprite.position.set(tx * game.tileSize, ty * game.tileSize);
+    sprite.zIndex = -0.9;
+    scenery.track("s:" + index, sprite, tileSpriteLayer, false);
+  }
+  // Land-side bank for a floor tile (baked into its floor chunk): ground spilling from the water's edge.
+  function bankTextureAt(x: number, y: number): Texture | undefined {
+    const index = y * game.worldTilesX + x;
+    if (isWaterTile(game.tiles[index])) return undefined;
+    let mask = 0, sea = false, lake = false;
+    for (let b = 0; b < 8; b++) {
+      const t = tileAt(x + NEIGHBOURS[b][0], y + NEIGHBOURS[b][1]);
+      if (!isWaterTile(t)) continue;
+      mask |= 1 << b; sea ||= t === TileType.SeaWater; lake ||= t === TileType.LakeWater;
+    }
+    if (!mask) return undefined;
+    const style = sea ? ShoreStyle.Sand : lake || game.biomes[index] === Biome.Swamp ? ShoreStyle.Reeds : ShoreStyle.Mud;
+    return waterArt().bank(style, mask, tileHash01(x, y, 6) < .5 ? 0 : 1);
+  }
+  // A tile turned to / from water: its 8 neighbours re-pick their shore, and the floor around re-bakes its banks.
+  function refreshWaterAround(tx: number, ty: number) {
+    for (const [dx, dy] of NEIGHBOURS) { const x = tx + dx, y = ty + dy; if (isWaterTile(tileAt(x, y))) setTileSprite(x, y, game.tiles[y * game.worldTilesX + x]); }
+    const chunksX = Math.ceil(game.worldTilesX / FLOOR_CHUNK_TILES);
+    for (const [dx, dy] of [[0, 0], ...NEIGHBOURS]) {
+      const x = tx + dx, y = ty + dy;
+      if (x < 0 || y < 0 || x >= game.worldTilesX || y >= game.worldTilesY) continue;
+      const key = Math.floor(y / FLOOR_CHUNK_TILES) * chunksX + Math.floor(x / FLOOR_CHUNK_TILES), chunk = floorChunks.get(key);
+      if (chunk) { chunk.texture.source.unload(); chunk.destroy({ texture: true, textureSource: true }); floorChunks.delete(key); }
+    }
+  }
+
   // Floor never changes per-tile, so this only needs to run on a full map (re)load, not per edit.
   // A 512 map has 262k floor tiles, so sprites are built per 16x16-tile chunk, lazily the first time
   // the camera sees it (updateFloorChunks, every frame), and chunks off screen are hidden.
@@ -515,6 +592,14 @@ export function createTileSprites(game: TileSpritesContext) {
         sprite.height = game.tileSize;
         sprite.position.set(x * game.tileSize, y * game.tileSize);
         chunk.addChild(sprite);
+        if (biome !== Biome.Swamp) {
+          let swamp = 0;
+          for (let b = 0; b < 8; b++) { const nx = x + NEIGHBOURS[b][0], ny = y + NEIGHBOURS[b][1]; if (nx >= 0 && ny >= 0 && nx < game.worldTilesX && ny < game.worldTilesY && game.biomes[ny * game.worldTilesX + nx] === Biome.Swamp) swamp |= 1 << b; }
+          const edge = waterArt().fringe(SWAMP_FLOOR_TEXTURE, swamp);
+          if (edge) { const e = new Sprite(edge); e.width = e.height = game.tileSize; e.position.set(x * game.tileSize, y * game.tileSize); chunk.addChild(e); }
+        }
+        const bank = bankTextureAt(x, y);
+        if (bank) { const b = new Sprite(bank); b.width = b.height = game.tileSize; b.position.set(x * game.tileSize, y * game.tileSize); chunk.addChild(b); }
       }
     }
     // Bake the unchanged 16x16 floor once. Shared atlas textures stay owned by the atlas.
@@ -603,6 +688,6 @@ export function createTileSprites(game: TileSpritesContext) {
   return {
     setTileSprite, townCenterArtAbove, footTile, footSize, anchorOfClient, applySeason, playerHomeDesigns,
     fenceJoins, tileAt, isMoatTile, isRoadAt, FLOOR_CHUNK_TILES, floorChunks, setFloorSprites, updateFloorChunks,
-    setDecorSprites, addDecorIn, WILDLIFE_TEXTURES, critters, critterTileOk,
+    setDecorSprites, addDecorIn, WILDLIFE_TEXTURES, critters, critterTileOk, refreshWaterAround,
   };
 }

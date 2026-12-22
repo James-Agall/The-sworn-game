@@ -6,7 +6,7 @@
 //   cd server && npx tsx water-test.mts
 import assert from 'node:assert/strict';
 import { TileType, isSolidTile, isGateTile, isWaterTile } from '../shared/src/protocol.js';
-import { planWater, waterTiles, waterFlowAt, waterCellKind, WaterKind } from '../shared/src/water.js';
+import { planWater, waterTiles, waterFlowAt, waterFastAt, waterCellKind, WaterKind } from '../shared/src/water.js';
 import { state, clans, sites } from './src/state.js';
 import { withClan } from './src/clans.js';
 import { generateWorld, setWorldSize } from './src/worldgen.js';
@@ -20,6 +20,7 @@ loadBuildingTemplates(); loadSettlementTemplates(); loadCampTemplates();
 assert(WORLDGEN_VERSION >= 26);
 const log = console.log; console.log = () => {};
 const SIZE = 512;
+let fast = 0;
 try {
   setWorldSize(SIZE);
   for (const seed of [1, 2, 3, 4]) {
@@ -122,8 +123,13 @@ try {
     const riverTile = raster.findIndex(k => k === WaterKind.River || k === WaterKind.BigRiver);
     const [fx, fy] = waterFlowAt(plan.water, riverTile % W, Math.floor(riverTile / W));
     assert(fx !== 0 || fy !== 0, at('river tiles have a flow direction'));
+    // Q3.0e white water: only river cells, stored in the summary, found again by tile.
+    for (const c of plan.water.fast ?? []) assert(water.dir[c] > 0 && water.fast[c], at(`white water cell ${c} is a river cell on a steep drop`));
+    fast += plan.water.fast?.length ?? 0;
+    if (plan.water.fast?.length) { const c = plan.water.fast[0]; assert(waterFastAt(plan.water, (c % water.cols + .5) * water.cell, (Math.floor(c / water.cols) + .5) * water.cell), at('waterFastAt finds a white water cell')); }
     log(`seed ${seed}: coast ${water.coast}, ${rivers} river cells from ${sources} sources, ${stretches} river stretches, ${water.lakes.length} lakes, ${bridges} bridge tiles, ${towns} towns; lowland ${(lowland * 100).toFixed(1)}% river, ${dry.length} dry hill regions`);
   }
 } finally { console.log = log; }
-console.log('PASS water: 4 seeds at 512 - rivers unbroken from source to lake or sea, a coast, river-rich lowland and a dry area, towns off the water and reachable over bridges, flow stored');
+assert(fast > 0, 'some white water on 4 seeds at 512');
+console.log('PASS water: 4 seeds at 512 - rivers unbroken from source to lake or sea, a coast, river-rich lowland and a dry area, towns off the water and reachable over bridges, flow and white water stored');
 process.exit(0);

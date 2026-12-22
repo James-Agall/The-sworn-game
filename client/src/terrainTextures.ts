@@ -1,12 +1,11 @@
 import { Texture, type Renderer, Sprite } from 'pixi.js';
 
-// Small cached terrain textures keep rounded banks independent of ownership and lighting tints.
-const water = new Map<string,Texture>();
+// Small cached terrain textures keep roads and bridges independent of ownership and lighting tints.
 const roads = new Map<string,Texture>();
 const surfaces=new Map<number,HTMLCanvasElement>();
 function canvas() { const c=document.createElement('canvas');c.width=c.height=32;return c; }
 const extracted=new WeakMap<Texture,HTMLCanvasElement>();
-function textureCanvas(texture:Texture,renderer:Renderer):HTMLCanvasElement {
+export function textureCanvas(texture:Texture,renderer:Renderer):HTMLCanvasElement {
  const hit=extracted.get(texture);if(hit)return hit;
  const c=document.createElement('canvas');c.width=texture.orig.width;c.height=texture.orig.height;
  const g=c.getContext('2d')!,source=texture.source.resource as CanvasImageSource|undefined,f=texture.frame,t=texture.trim;
@@ -14,19 +13,6 @@ function textureCanvas(texture:Texture,renderer:Renderer):HTMLCanvasElement {
  const sprite=new Sprite(texture),fallback=renderer.extract.canvas({target:sprite}) as HTMLCanvasElement;sprite.destroy();extracted.set(texture,fallback);return fallback;
 }
 
-export function roundedWater(base:Texture,mask:number,renderer:Renderer):Texture {
- const key=`${base.uid}:${mask}`;
- const cached=water.get(key);if(cached)return cached;
- const c=canvas(),ctx=c.getContext('2d')!;
- ctx.beginPath();ctx.roundRect(0,0,32,32,14);ctx.fill();
- if(mask&1)ctx.fillRect(0,0,32,16);
- if(mask&2)ctx.fillRect(16,0,16,32);
- if(mask&4)ctx.fillRect(0,16,32,16);
- if(mask&8)ctx.fillRect(0,0,16,32);
- ctx.globalCompositeOperation='source-in';
- ctx.drawImage(textureCanvas(base,renderer),0,0,32,32);
- const texture=Texture.from(c);water.set(key,texture);return texture;
-}
 export function naturalRoad(mask:number,width=19,surface?:Texture,renderer?:Renderer,variation=0):Texture {
  const key=`${mask}:${width}:${surface?.uid??0}:${variation}`;
  const cached=roads.get(key);if(cached)return cached;

@@ -16,15 +16,17 @@ import { campRadius } from '@colony/shared/camps';
 import { placeAbbey, placeCastleRuin, isInAbbeyGrounds, isInCastleRuinGrounds, placePoiSite, spawnGuardian, generateMiniBossSites, randInt } from './worldgen.js';
 import { TOWN_HOME_BASES } from '@colony/shared/organicTowns';
 import { seedHomeDesign } from './interiors.js';
+import { setWorldWater } from './worldWater.js';
 
 export let generatedRegionPlan: RegionPlan | null = null;
-export function restoreRegionPlan(plan: RegionPlan | undefined) { generatedRegionPlan=plan?.version===1?plan:null; }
+export function restoreRegionPlan(plan: RegionPlan | undefined) { generatedRegionPlan=plan?.version===1?plan:null; setWorldWater(generatedRegionPlan?.water); }
 export function generateRegionWorld(version = 23) {
  const width=state.WORLD_TILES_X,height=state.WORLD_TILES_Y;
  // Q3.0d (v26): the rivers, lakes and sea come first, so towns, landmarks, forts and roads are placed around them.
  const water=version>=26?planWater(width,height,state.worldNoiseSalt):undefined;
  const plan=planRegions(width,height,state.worldNoiseSalt,version,water);
  generatedRegionPlan=plan;
+ setWorldWater(plan.water);
  if(water){
   const kinds=waterTiles(water),tileOf=[0,TileType.Water,TileType.Water,TileType.DeepWater,TileType.LakeWater,TileType.SeaWater];
   for(let i=0;i<kinds.length;i++)if(kinds[i]!==WaterKind.None)setTile(i,tileOf[kinds[i]]);

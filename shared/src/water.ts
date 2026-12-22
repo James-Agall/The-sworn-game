@@ -14,6 +14,8 @@ const COUNTRIES: Country[] = ['coast', 'lowland', 'hills', 'sea'];
 export const FLOW_DIRS: readonly [number, number][] = [[0, 0], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
 // Rain (wetness-weighted cells) a cell must gather to be a stream / river / big river.
 const STREAM_AT = 22, RIVER_AT = 80, BIG_RIVER_AT = 300;
+// A river cell falling at least this steeply (see `fast` in planWater) is white water.
+const FAST_SLOPE = 2.5;
 // Start clearing: no river or lake within this many tiles of the home start (its protected radius is 20).
 const START_CLEAR = 34;
 
@@ -26,6 +28,7 @@ export interface WaterPlan {
  acc: Float32Array;     // per coarse cell: rain gathered
  country: Uint8Array;   // per coarse cell: index into COUNTRIES
  dry: Uint8Array;       // per coarse cell: 1 = the dry hills (no springs)
+ fast: Uint8Array;      // per coarse cell: 1 = white water (a river cell on a steep drop)
  lakes: { x: number; y: number; r: number; k: number }[];
  seaAt(x: number, y: number): boolean;
  lakeAt(x: number, y: number): boolean;
@@ -33,8 +36,9 @@ export interface WaterPlan {
  seaReach: number;                            // no sea tile lies further than this coastDistance
 }
 
-// The plan as stored in a RegionPlan (JSON-friendly): one character per coarse cell, kind * 9 + dir.
-export interface WaterSummary { cell: number; cols: number; rows: number; coast: 'N' | 'E' | 'S' | 'W'; cells: string }
+// The plan as stored in a RegionPlan (JSON-friendly): one character per coarse cell, kind * 9 + dir; fast lists the
+// white-water cells (Q3.0e; missing in Q3.0d saves and where there is none).
+export interface WaterSummary { cell: number; cols: number; rows: number; coast: 'N' | 'E' | 'S' | 'W'; cells: string; fast?: number[] }
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
 function hash(x: number, y: number, s: number): number {
@@ -177,7 +181,15 @@ export function planWater(width: number, height: number, seed: number): WaterPla
   const dx = (down[c] % cols) - (c % cols), dy = Math.floor(down[c] / cols) - Math.floor(c / cols);
   dir[c] = FLOW_DIRS.findIndex(([fx, fy]) => fx === dx && fy === dy);
  }
- return { width, height, cell: C, cols, rows, coast, kind, dir, down, acc, country, dry, lakes, seaAt, lakeAt, coastDistance: u, seaReach: .347 };
+ // White water: a river cell whose level drops steeply to its downstream cell. The slope is measured in map depths
+ // per map depth (1 = the plain's usual fall to the sea), so the same country has rapids at every map size.
+ const fast = new Uint8Array(n);
+ for (let c = 0; c < n; c++) {
+  if (!dir[c]) continue;
+  const slope = (fill[c] - fill[down[c]]) * (deep / C) / (dir[c] % 2 ? 1 : Math.SQRT2);
+  if (slope >= FAST_SLOPE) fast[c] = 1;
+ }
+ return { width, height, cell: C, cols, rows, coast, kind, dir, down, acc, country, dry, fast, lakes, seaAt, lakeAt, coastDistance: u, seaReach: .347 };
 }
 
 export function countryName(i: number): Country { return COUNTRIES[i] ?? 'lowland'; }
@@ -241,24 +253,40 @@ export function waterTiles(p: WaterPlan): Uint8Array {
 
 export function summariseWater(p: WaterPlan): WaterSummary {
  let cells = '';
- for (let c = 0; c < p.kind.length; c++) cells += ALPHABET[p.kind[c] * 9 + p.dir[c]];
- return { cell: p.cell, cols: p.cols, rows: p.rows, coast: p.coast, cells };
+ const fast: number[] = [];
+ for (let c = 0; c < p.kind.length; c++) { cells += ALPHABET[p.kind[c] * 9 + p.dir[c]]; if (p.fast[c]) fast.push(c); }
+ return { cell: p.cell, cols: p.cols, rows: p.rows, coast: p.coast, cells, ...(fast.length ? { fast } : {}) };
 }
 
-// Flow direction at a tile ([dx, dy] steps, [0, 0] for still water or land), from the river cell it lies in or,
-// failing that, the nearest river cell around it (river tiles spill a few tiles past their cell).
-export function waterFlowAt(w: WaterSummary, x: number, y: number): readonly [number, number] {
+// The river cell a tile's water comes from: the river cell it lies in or, failing that, the nearest river cell around
+// it (river tiles spill a few tiles past their cell); -1 for none.
+function riverCellNear(w: WaterSummary, x: number, y: number): number {
  const cx = Math.floor(x / w.cell), cy = Math.floor(y / w.cell);
- let best = 0, bestD = Infinity;
+ let best = -1, bestD = Infinity;
  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
   const nx = cx + dx, ny = cy + dy;
   if (nx < 0 || ny < 0 || nx >= w.cols || ny >= w.rows) continue;
-  const code = ALPHABET.indexOf(w.cells[ny * w.cols + nx]), dir = code % 9;
-  if (!dir) continue;
+  if (!(ALPHABET.indexOf(w.cells[ny * w.cols + nx]) % 9)) continue;
   const d = Math.hypot((nx + .5) * w.cell - x, (ny + .5) * w.cell - y);
-  if (d < bestD) { bestD = d; best = dir; }
+  if (d < bestD) { bestD = d; best = ny * w.cols + nx; }
  }
- return FLOW_DIRS[best];
+ return best;
+}
+
+// Flow direction at a tile ([dx, dy] steps, [0, 0] for still water or land), from riverCellNear.
+export function waterFlowAt(w: WaterSummary, x: number, y: number): readonly [number, number] {
+ const c = riverCellNear(w, x, y);
+ return FLOW_DIRS[c < 0 ? 0 : ALPHABET.indexOf(w.cells[c]) % 9];
+}
+
+// Q3.0e white water: true where a tile's river (riverCellNear) runs down a steep drop. Q3.0f pushes waders there
+// along waterFlowAt and hurts them a little.
+const fastSets = new WeakMap<WaterSummary, Set<number>>();
+export function waterFastAt(w: WaterSummary, x: number, y: number): boolean {
+ if (!w.fast?.length) return false;
+ let set = fastSets.get(w);
+ if (!set) fastSets.set(w, set = new Set(w.fast));
+ return set.has(riverCellNear(w, x, y));
 }
 
 // The WaterKind of a coarse cell in a stored summary.
