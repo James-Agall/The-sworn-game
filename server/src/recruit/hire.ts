@@ -1,12 +1,14 @@
 // Turns an agreed recruit into a real follower soldier standing beside the hero.
 import type { Candidate } from "@colony/shared/recruit";
 import type { ColonistKind } from "@colony/shared/protocol";
+import type { TroopKind } from "@colony/shared/towns";
 import type { Player } from "../types.js";
 import { spawnSoldierAt } from "../creative.js";
 import { settlementKeyNear, spawnColonistForPost } from "../colonists.js";
 import { clanById, withClan } from "../clans.js";
 import { findAdjacentWalkable } from "../pathfinding.js";
 import { noteHired } from "./talk.js";
+import { hired } from "../townLedger.js";
 
 const KIND: Record<Candidate["cls"], ColonistKind> = { fighter: "knight", ranger: "archer", healer: "bishop" };
 
@@ -30,5 +32,7 @@ export function hireRecruit(p: Player, cand: Candidate): string | null {
   c.heroName = cand.name;
   c.follow = p.profileKey;
   noteHired(cand.id, c.id);
+  // Q3.5: a tavern fighter is a mercenary like a Towns one: same army list, full wage, same leave rule (healers are not soldiers).
+  if (cand.cls !== "healer") hired.set(c.id, { clan: p.clan ?? 0, kind: c.kind as TroopKind, unpaid: 0 });
   return null;
 }

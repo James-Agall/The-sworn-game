@@ -3,6 +3,7 @@
 // to collect them, and they join whoever did. Soldiers hired this way are paid every dawn, count against a party limit
 // and can be promoted once they have the experience.
 import { TILE_SIZE, TRADE_GOODS, TileType } from "@colony/shared/protocol";
+import { recruitGone } from "./recruit/talk.js";
 import { hired, paidFor, round2, seen, taken } from "./townLedger.js";
 import { caravansFor } from "./wagons.js";
 import {
@@ -202,6 +203,7 @@ export function handleTownDismiss(player: Player, id: unknown) {
     if (!h || h.clan !== clan || !who) return;
     hired.delete(id);
     removeFollower(id);
+    recruitGone(id, false);
     broadcastEvent("build", `${who.c.heroName ?? "A soldier"} is paid off and goes home`);
   });
 }
@@ -255,6 +257,7 @@ export function townWagesDawn(clan: number) {
       broadcastEvent("build", `${c.heroName ?? "A soldier"} leaves: no wages for ${h.unpaid} days`);
       hired.delete(id);
       removeFollower(id);
+      recruitGone(id, false);
     } else short++;
   }
   let deserted = 0;

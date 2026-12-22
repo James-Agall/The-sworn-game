@@ -115,5 +115,30 @@ old.version = 4;
 assert.equal(migrateSave(old, SAVE_VERSION), null);
 applyWorld(old.state);
 withClan(clans[0], () => assert.equal(logisticsOf().mules, 0, "old save: no mules"));
+
+// Q3.5: a tavern fighter joins the same army as a Towns one: hired wage, same list, same leave rule.
+{
+  const { hireRecruit } = await import("./src/recruit/hire.js");
+  const { tavernCandidates } = await import("./src/recruit/candidates.js");
+  withClan(clan, () => {
+    const tc = state.townCenters[0];
+    for (const c of [...colonists.values()]) if (c.kind !== "villager") colonists.delete(c.id);
+    hired.clear();
+    const cands = tavernCandidates(7, "inn", 0).filter((c) => c.cls !== "healer");
+    assert.ok(cands.length >= 1, "a tavern fighter to hire");
+    const p = { x: (tc.x + 2) * TILE_SIZE, y: (tc.y + 3) * TILE_SIZE, clan: 0, profileKey: "h0" } as never;
+    assert.equal(hireRecruit(p, cands[0]), null);
+    const towns = spawnColonistForPost(tc.x, tc.y, "knight")!;
+    hired.set(towns.id, { clan: 0, kind: "knight", unpaid: 0 });
+    const v = armyUpkeepView();
+    assert.equal(v.soldiers, 2, "one army list");
+    assert.equal(v.rows.reduce((n, r) => n + r.hired, 0), 2, "both listed as hired");
+    assert.equal(hired.size, 2);
+    state.stock.gold = 0;
+    townWagesDawn(0); townWagesDawn(0);
+    assert.equal(armySoldiers().length, 0, "both leave when unpaid");
+    console.log("Q3.5: tavern and Towns hires share one army, wage rule and leave rule");
+  });
+}
 console.log("army-upkeep-test: PASS");
 process.exit(0);
