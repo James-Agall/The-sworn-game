@@ -6,6 +6,7 @@
 // with gold and goods. One route per trip (findPath + one detour round known hazards, scored by danger); the
 // escort follows it as one order group (orders.ts follow). Nights: it camps where it is. Loss: the cargo is
 // gone, the destination relation drops, a replacement is bought after a day at a dawn / dusk window.
+import { noteTrade } from "./townLedger.js";
 import { foodBeyond } from "./colonists.js";
 import type { CaravanSnapshot } from "@colony/shared/towns";
 import { gameDay } from "./today.js";
@@ -433,6 +434,7 @@ function completeTrade(w: Colonist, post: TradingPostState) {
       d.sold[g] = (d.sold[g] ?? 0) + n;
       s.stock[g] = Math.floor(s.stock[g] ?? 0) + n;
       wg.cargo[g] = (wg.cargo[g] ?? 0) - n;
+      noteTrade(clanId, g, -n, 0);
       if ((wg.cargo[g] ?? 0) <= 0) delete wg.cargo[g];
     }
     s.stock.gold = Math.floor(s.stock.gold ?? 0) - q.gold;
@@ -453,6 +455,7 @@ function completeTrade(w: Colonist, post: TradingPostState) {
         s.stock[g] = Math.floor(s.stock[g] ?? 0) - n;
         s.stock.gold = Math.min(SETTLEMENT_GOLD_CAP, Math.floor(s.stock.gold ?? 0) + cost);
         bought = { [g]: n };
+        noteTrade(clanId, g, n, cost);
         gold -= cost;
       }
     }

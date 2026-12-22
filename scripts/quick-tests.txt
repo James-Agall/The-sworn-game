@@ -85,6 +85,7 @@ server/romance-test.mjs
 server/rounds-test.mts
 server/runners-test.mts
 server/shops-test.mjs
+server/trade-ledger-test.mts
 server/shove-test.mjs
 server/soldier-levels-test.mjs
 server/speak-test.mts

@@ -13,6 +13,7 @@
 //   keep-in-stock reserve, the ones marked for sale, at a price setting (cheap / fair / dear). Visitors (visitors.ts) and
 //   other clans' heroes buy there; a sale turns goods into gold, nothing is stocked anywhere. Own-people trade (wagons to
 //   your own Town Centers) is the same rule (ownPeopleSale).
+import { noteTrade } from "./townLedger.js";
 import { unitGold } from "@colony/shared/towns";
 import { RELATION_TIER_NAMES, TILE_SIZE, TileType, type BuildingInfo, type StorePriceSetting, type StoreRow, type StoreView, type TradeGood } from "@colony/shared/protocol";
 import { PACK_CAP, PACK_LABEL, PACK_WEIGHT, type NpcRole, type PackGood } from "@colony/shared/herolife";
@@ -236,6 +237,7 @@ function buyGood(p: Player, ref: ShopRef, s: SiteState, trade: ShopTrade, t: Sho
   s.stock.gold = Math.min(SETTLEMENT_GOLD_CAP, (s.stock.gold ?? 0) + gold);
   d.bought[g] = (d.bought[g] ?? 0) + qty;
   t.bought[g] = (t.bought[g] ?? 0) + qty;
+  noteTrade(clan, g, qty, gold);
   const rel = afterTrade(p, s, t, gold);
   const text = `Bought ${qty} ${label(g).toLowerCase()} from ${ref.name} for ${gold} gold${rel}`;
   broadcastEvent("build", text);
@@ -267,6 +269,7 @@ function sellGood(p: Player, ref: ShopRef, s: SiteState, t: ShopTally, g: TradeG
   s.stock.gold = purse - gold;
   d.sold[g] = (d.sold[g] ?? 0) + qty;
   t.sold[g] = (t.sold[g] ?? 0) + qty;
+  noteTrade(clan, g, -qty, gold);
   const rel = afterTrade(p, s, t, gold);
   const text = `Sold ${qty} ${label(g).toLowerCase()} to ${ref.name} for ${gold} gold${rel}`;
   broadcastEvent("build", text);
