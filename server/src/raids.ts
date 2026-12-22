@@ -39,6 +39,7 @@ import {
 } from "./mobs.js";
 import { clearMobTarget, fleeEdgePoint, } from "./tactics.js";
 import { pickRaidAssault } from "./groupTactics/assault.js";
+import { breachStepCost, isBreachObstacle } from "./combat.js";
 import { crierAnnounce } from "./crier.js";
 import { broadcastEvent } from "./net.js";
 import { clanTownCenters, townCentersOfClan } from "./clans.js";
@@ -408,7 +409,7 @@ export function spawnRaid(dayIndex: number, forceBlood=false) {
   });
   // Battle tactics step 4: a diversion / siege picks the groups' objectives (a Blood Night keeps its own theme).
   if (announceEdge && !event) {
-    const assault = pickRaidAssault(Array.from(raidGroups.values()).filter((g) => g.raidId === raidId), state.clan.id, raidId);
+    const assault = pickRaidAssault(Array.from(raidGroups.values()).filter((g) => g.raidId === raidId), state.clan.id, raidId, Math.random, { obstacle: isBreachObstacle, cost: breachStepCost });
     // A siege is called out by the crier when the raid gathers (midday), hours before it bites at night.
     if (assault.id === "siege") crierAnnounce(state.clan.id, "threat", "Scouts say part of the raid will bypass the walls tonight and go for what stands outside them.", { key: `siege:${raidId}` });
   }
@@ -631,6 +632,8 @@ export function loiterRaidMob(group: RaidGroup, m: Mob, members: Mob[], dt: numb
 export function raidMarchGoal(leader: Mob): { x: number; y: number } | null {
   const aim = leader.groupId ? raidGroups.get(leader.groupId)?.objective : undefined;
   if (aim && state.tiles[tileIndex(aim.x, aim.y)] === aim.tile) {
+    // A weak point of the walls (Q2.6): march to the spot outside it (or into the gap) while it stands as it was.
+    if (aim.at) return tileToPixelCenter(aim.at);
     // The spot beside it: the building's own tile is solid, so no route ends there.
     const at = resolveTargetPosition("building", resourceKey(aim.x, aim.y));
     if (at && !isWarded(at.x, at.y, activeWardSources())) return at;

@@ -965,7 +965,8 @@ export interface RaidGroup {
   assaultPlanned?: boolean; // its raid has a diversion / siege plan: the model's target is not applied
   id: string;
   // The building this raid marches on instead of the Town Center (raidStrategy.ts); `tile` is what stood there.
-  objective?: { x: number; y: number; tile: number };
+  // A weak point of the walls (Q2.6): `at` is the tile it marches to (outside the wall / in the gap), breach marks it.
+  objective?: { x: number; y: number; tile: number; at?: TileCoord; breach?: boolean };
   faction: RaidFactionId;
   isHorde: boolean;
   // Edge its fresh mobs spawned on; null for a group of deserters only (they are never edge-spawned).

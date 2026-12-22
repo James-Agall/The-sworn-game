@@ -3,7 +3,8 @@
 //     (as withdraw: a rear guard, then off the map edge) rather than be caught in daylight.
 //   wait: by day, dusk within NIGHT_RAID_DUSK_SECONDS and not winning: it pulls back NIGHT_RAID_BACK_TILES and holds
 //     there (fighting what comes into reach) until dark, then picks again (raiders are bolder at night). Once.
-// Not built: picking a weak point to strike (raid targeting stays raids.ts's).
+//   weak point (Q2.6, at spawn): against walls a raid marches on their weakest point (groupTactics/weakPoint.ts,
+//     picked by assault.ts; its own file, as this one is in withdraw's import loop with raids.ts).
 import { isMoraleAnchor } from "../regimentState.js";
 import { MORALE_WINNING_RATIO } from "../constants.js";
 import { clearMobTarget, } from "../tactics.js";

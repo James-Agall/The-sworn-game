@@ -39,6 +39,7 @@ server/group-tactics-review2-test.mts
 server/group-tactics-step3-test.mts
 server/group-tactics-step4-test.mts
 server/siege-starving-test.mts
+server/raid-weak-point-test.mts
 server/group-tactics-step6-test.mts
 server/heir-epitaph-test.mjs
 server/house-furniture-test.mts

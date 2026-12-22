@@ -102,8 +102,8 @@ export async function adviseRaidTarget(group: RaidGroup, from: { x: number; y: n
   const pick = targets.find((t) => t.id === decision.id);
   // Only a building the raiders can actually walk to; otherwise they keep to the Town Center.
   const beside = pick && findAdjacentWalkable(pick.x, pick.y);
-  // Never in a raid the code's assault pick (diversion / siege, groupTactics/assault.ts) arranged: there the horde
+  // It replaces a weak-point objective (Q2.6, the code's default against walls). Never in a raid the code's assault pick (diversion / siege, groupTactics/assault.ts) arranged: there the horde
   // keeping to the Town Center is part of the plan.
-  if (pick && pick.id !== "towncenter" && !group.objective && !group.assaultPlanned && beside && raiderPath(from, beside)) group.objective = { x: pick.x, y: pick.y, tile: state.tiles[pick.y * state.WORLD_TILES_X + pick.x] };
+  if (pick && pick.id !== "towncenter" && (!group.objective || group.objective.breach) && !group.assaultPlanned && beside && raiderPath(from, beside)) group.objective = { x: pick.x, y: pick.y, tile: state.tiles[pick.y * state.WORLD_TILES_X + pick.x] };
   return decision;
 }

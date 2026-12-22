@@ -9,6 +9,8 @@
 //     reach: fields raiders hold or cut off from their Barn stand still, the rest and the stores go on (economy.ts
 //     markCutOffFields, Q2.2).
 //   pitched (none of these, or easy difficulty): every group on the Town Center, as before.
+// Then (Q2.6, not on easy) against a walled Town Center every group left marching on it marches on the walls' weak
+// point instead (weakPoint.ts pickWeakPoint: a gap, else the wall / gate cheapest to break).
 // Only a building the raiders can walk to; a Blood Night keeps its own theme.
 import { TileType, isGateTile } from "@colony/shared/protocol";
 import { isWallTile } from "../buildingTiles.js";
@@ -19,6 +21,7 @@ import { raidTargets, type RaidTarget } from "../raidStrategy.js";
 import { townCentersOfClan } from "../clans.js";
 import { inBounds, tileIndex } from "../tiles.js";
 import type { RaidGroup, TileCoord } from "../types.js";
+import { pickWeakPoint, type BreachJudge, type WeakPoint } from "./weakPoint.js";
 
 export const SIEGE_WALL_TILES = 12;
 export const SIEGE_MIN_WALLS = 24;
@@ -27,7 +30,7 @@ export const SIEGE_MIN_WALLS = 24;
 export const SIEGE_CHANCE = 1 / 3;
 export type AssaultPick = { id: "pitched" | "diversion" | "siege"; reason: string };
 // Every raid's pick (tests and the debug log read it).
-export const assaultLog: { tick: number; raidId: string; pick: AssaultPick }[] = [];
+export const assaultLog: { tick: number; raidId: string; pick: AssaultPick; weak?: WeakPoint[] }[] = [];
 
 const wallish = (x: number, y: number) => {
   if (!inBounds(x, y)) return false;
@@ -70,22 +73,39 @@ function aim(g: RaidGroup, t: RaidTarget) {
   g.objective = { x: t.x, y: t.y, tile: state.tiles[tileIndex(t.x, t.y)] };
 }
 
-export function pickRaidAssault(groups: RaidGroup[], clan: number, raidId: string, random: () => number = Math.random): AssaultPick {
+// breach: the mobs' breach rules (raids.ts passes combat.ts's); without them only a gap is a weak point.
+export function pickRaidAssault(groups: RaidGroup[], clan: number, raidId: string, random: () => number = Math.random, breach?: BreachJudge): AssaultPick {
   // Raiders' routes: the colony's gates are shut to them (hostileMover).
   const prevMover = state.hostileMover;
   state.hostileMover = true;
   reachCache.clear();
   let pick: AssaultPick;
+  let weak: WeakPoint[] = [];
   try {
     pick = choose(groups, clan, random);
+    weak = aimAtWeakPoint(groups, clan, random, breach);
   } finally {
     state.hostileMover = prevMover;
     reachCache.clear();
   }
   if (pick.id !== "pitched") for (const g of groups) g.assaultPlanned = true;
-  assaultLog.push({ tick: state.cycleTick, raidId, pick });
+  assaultLog.push({ tick: state.cycleTick, raidId, pick, ...(weak.length ? { weak } : {}) });
   if (assaultLog.length > 50) assaultLog.shift();
   return pick;
+}
+
+function aimAtWeakPoint(groups: RaidGroup[], clan: number, random: () => number, breach?: BreachJudge): WeakPoint[] {
+  const tc = townCentersOfClan(clan)[0];
+  if (state.difficulty === "easy" || !tc || wallsAround(tc) < SIEGE_MIN_WALLS) return [];
+  const out: WeakPoint[] = [];
+  for (const g of groups) {
+    const from = homeOf(g);
+    const w = !g.objective && from ? pickWeakPoint(from, tc, SIEGE_WALL_TILES, random, breach) : null;
+    if (!w) continue;
+    g.objective = { x: w.x, y: w.y, tile: state.tiles[tileIndex(w.x, w.y)], at: w.at, breach: true };
+    out.push(w);
+  }
+  return out;
 }
 
 function choose(groups: RaidGroup[], clan: number, random: () => number): AssaultPick {
