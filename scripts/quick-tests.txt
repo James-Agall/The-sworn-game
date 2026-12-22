@@ -4,6 +4,7 @@ client/depth-order-test.mjs
 client/fight-arrows-test.mjs
 client/guide-test.mjs
 client/net-smoothing-test.mjs
+client/player-combat-touch-test.mjs
 client/player-build-test.mjs
 client/render-depth-test.mjs
 client/role-ring-test.mjs

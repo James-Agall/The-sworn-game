@@ -195,6 +195,8 @@ export function setupPlayerCombat(deps:CombatDeps){
     if(e.button===0&&deps.clickThrough?.(e))return;
     if(e.button===2&&!deps.context().inside&&deps.selects?.(e.ctrlKey))return;
     e.preventDefault();e.stopImmediatePropagation();
+    // a second finger during a hold must not take over tracking: the first finger's lift ends the strike
+    if(e.button===0&&mouseHeld&&e.pointerId!==pointer)return;
     pointer=e.pointerId;
     if(e.button===0)mouseHeld=press();else {guarding=true;send('guard',{on:true});}
   },true);
