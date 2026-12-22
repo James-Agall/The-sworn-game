@@ -5,7 +5,7 @@
 // reachable on foot from the start (roads cross rivers on bridges); flow directions are stored.
 //   cd server && npx tsx water-test.mts
 import assert from 'node:assert/strict';
-import { TileType, isSolidTile, isGateTile, isWaterTile } from '../shared/src/protocol.js';
+import { TileType, isBridgeTile, isSolidTile, isGateTile, isWaterTile } from '../shared/src/protocol.js';
 import { planWater, waterTiles, waterFlowAt, waterFastAt, waterCellKind, WaterKind } from '../shared/src/water.js';
 import { state, clans, sites } from './src/state.js';
 import { withClan } from './src/clans.js';
@@ -36,7 +36,7 @@ try {
     for (let i = 0; i < raster.length; i++) {
       if (raster[i] === WaterKind.None) continue;
       const t = state.tiles[i];
-      if (t === TileType.RiverBridge) { bridges++; continue; }
+      if (isBridgeTile(t)) { bridges++; continue; }
       assert(isWaterTile(t), at(`planned water at ${i % W},${Math.floor(i / W)} is still water (tile ${t})`));
     }
     assert(bridges > 0, at('roads cross rivers on bridges'));

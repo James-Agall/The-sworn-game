@@ -6,7 +6,7 @@
 // hills, join and widen downstream, and always end in a lake or the sea. waterTiles() draws the plan onto the tile
 // grid (per-tile WaterKind); the coarse cells keep each river's flow direction (waterFlowAt) for shores, currents
 // and wading (Q3.0e/f). Everything here is a pure function of (width, height, seed): no Math.random.
-import { TileType, isWaterTile } from './protocol.js';
+import { TileType, isBridgeTile, isWaterTile } from './protocol.js';
 export const WATER_CELL = 8;
 export enum WaterKind { None = 0, Stream = 1, River = 2, BigRiver = 3, Lake = 4, Sea = 5 }
 export type Country = 'coast' | 'lowland' | 'hills' | 'sea';
@@ -312,7 +312,7 @@ export const WADE_STILL = .55, WADE_DOWNSTREAM = .7, WADE_ACROSS = .5, WADE_UPST
 export const WHITE_WATER_PUSH = 36, WHITE_WATER_DAMAGE = 1, WHITE_WATER_HP_FLOOR = .25;
 
 // A bank: dry ground. Bridges and a moat are not one.
-const bank = (t: number) => t >= 0 && !isWaterTile(t) && t !== TileType.RiverBridge && t !== TileType.Drawbridge && t !== TileType.Moat;
+const bank = (t: number) => t >= 0 && !isWaterTile(t) && !isBridgeTile(t) && t !== TileType.Drawbridge && t !== TileType.Moat;
 // tileAt: the tile at (x, y), -1 off the map. water: the world's summary (its fords), if it has one.
 export function waterDepthAt(tileAt: (x: number, y: number) => number, x: number, y: number, water?: WaterSummary): WaterDepth {
  const t = tileAt(x, y);

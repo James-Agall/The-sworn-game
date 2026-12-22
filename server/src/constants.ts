@@ -1295,6 +1295,8 @@ export const ROUTE_NODE_BUDGET = 120000;
 // so a closed moat ring never makes a base immune; with a drawbridge they breach that (cost as a gate).
 export const BUILD_SECONDS_MOAT = 5;
 export const BUILD_SECONDS_DRAWBRIDGE = 8;
+// Q3.0g built bridges: seconds per water tile of the span (one site on the first tile builds the whole line).
+export const BUILD_SECONDS_BRIDGE_TILE = 4;
 export const MOAT_FILL_HP = 300;
 export const MOAT_BREACH_STEP_COST = 30;
 // ---- Monster tactics: flanking, wall cover, morale & rout (ROADMAP "Monster tactics") ----
@@ -1922,6 +1924,9 @@ export const PLACEABLE_TILES = [
   TileType.Keep,
   TileType.Moat,
   TileType.Drawbridge,
+  // Q3.0g: wooden and stone bridges, bank to bank (construction.ts, shared bridgePieces.ts bridgeSpanFrom).
+  TileType.RiverBridge,
+  TileType.StoneBridge,
   // Gap closure G8: yard fences (animal-house blueprints). Animal paddocks: fences and fence gates are build tools.
   TileType.PropFence,
   TileType.FenceGate,
@@ -2287,6 +2292,8 @@ export const BUILDING_NAMES: Partial<Record<TileType, string>> = {
   [TileType.FenceGate]: "Fence Gate",
   [TileType.Moat]: "Moat",
   [TileType.Drawbridge]: "Drawbridge",
+  [TileType.RiverBridge]: "Wooden Bridge",
+  [TileType.StoneBridge]: "Stone Bridge",
   [TileType.WoodDoor]: "Wood Door",
   [TileType.StoneDoor]: "Stone Door",
   [TileType.WoodWindow]: "Wood Window",

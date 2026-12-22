@@ -15,13 +15,14 @@ import { animalHouseInfo } from "./animals.js";
 import { tradingPostInfo } from "./wagons.js";
 import {
   TileType, isGateTile, isSolidTile, isWaterTile, TICK_RATE, type GameEventCategory, type ServerMessage, type BuildingInfo, TILE_SIZE, Biome,
-  isRoadTile, RELATION_TIER_NAMES,
+  isRoadTile, isBridgeTile, RELATION_TIER_NAMES,
 } from "@colony/shared/protocol";
+import { bridgeSpanFrom, type BridgeAxis } from "@colony/shared/bridgePieces";
 import { BUILD_COSTS, FOOD_OUTPUT_MULT, footprintOf, footprintPartOffsets, PASTURE_YIELDS } from "@colony/shared/buildings";
 import type { ConstructionSiteState, Cost, Player, ResourceKey, TileCoord, TownCenter } from "./types.js";
 import {
   ABBEY_GROUNDS_RADIUS, ARCHER_WOOD_COST, BARN_FARM_RADIUS_TILES, BARN_WOOD_COST, BIG_BUILD_TILES, BLACKSMITH_TOOLS_STOCK_CAP,
-  BREAKABLE_TILES, BUILDERS_GUILD_WOOD_COST, BUILDER_MAX_PER_SITE, BUILDING_NAMES, BUILD_SECONDS_BIG,
+  BREAKABLE_TILES, BUILD_SECONDS_BRIDGE_TILE, BUILDERS_GUILD_WOOD_COST, BUILDER_MAX_PER_SITE, BUILDING_NAMES, BUILD_SECONDS_BIG,
   BUILD_SECONDS_COBBLE_ROAD, BUILD_SECONDS_DEFAULT, BUILD_SECONDS_DRAWBRIDGE, BUILD_SECONDS_GATE, BUILD_SECONDS_MOAT, BUILD_SECONDS_HOUSE, BUILD_SECONDS_ROAD,
   BUILD_SECONDS_TOWN_CENTER, BUILD_SECONDS_WALL, BUILD_SECONDS_BED, BUILD_SECONDS_FURNITURE, BUILD_SECONDS_DOOR, BUILD_SECONDS_FLOOR, BUILD_SECONDS_WINDOW, CATAPULT_RANGE, CAVALRY_CHARGE_MULT, CAVALRY_CHARGE_TILES,
   COBBLE_ROAD_ROCK_COST, CRAFT_BUILDING_IRON_COST, CRAFT_BUILDING_TILES, CRAFT_BUILDING_WOOD_COST,
@@ -801,6 +802,7 @@ export function completeConstruction(key: string, site: ConstructionSiteState) {
     if (state.tiles[index] !== TileType.ConstructionSite) return;
     setTile(index, site.prevTile);
   }
+  if (site.axis) bridgeAxes.set(key, site.axis);
   resolvePlacement(site.tx, site.ty, site.target, site.prevTile);
   syncGuardBonusesAround(site.tx, site.ty);
   // Village people: devout villagers are glad of a new (or bigger) Church.
@@ -1049,6 +1051,20 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
   }
 
   if (isFortPart(state.tiles[tileIndex(tx,ty)])) {if(tile!==TileType.Empty)return;const a=fortAnchor(tileAtOrNone,tx,ty);tx=a.x;ty=a.y;}
+  // Q3.0g: a bridge ordered on any water tile of a crossing is one site on the span's end tile nearest the player (a
+  // builder works it from the bank); the whole bank-to-bank line is checked and paid now and laid when it is done.
+  let bridge: { axis: BridgeAxis; tiles: [number, number][] } | undefined;
+  if (isBridgeTile(tile)) {
+    const span = bridgeSpanFrom(tileAtOrNone, tx, ty);
+    if (!span.ok) { refuse(player, span.reason); return; }
+    if (span.tiles.some(([x, y]) => ownerAt(tileIndex(x, y)) !== 0 || isInSiteGrounds(x, y) || isForeignClanTile(x, y, player.clan) || constructionSites.has(resourceKey(x, y)))) {
+      refuse(player, "Part of that crossing belongs to another settlement or is already being built");
+      return;
+    }
+    const p = tileOfPixel(player.x, player.y), a = span.tiles[0], b = span.tiles[span.tiles.length - 1];
+    [tx, ty] = Math.hypot(a[0] - p.x, a[1] - p.y) <= Math.hypot(b[0] - p.x, b[1] - p.y) ? a : b;
+    bridge = span;
+  }
   const current = state.tiles[tileIndex(tx, ty)] as TileType;
   const siteKey = resourceKey(tx, ty);
   // Forts phase A: an NPC site's tile can be neither demolished nor built on / upgraded.
@@ -1120,6 +1136,8 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
       return;
     }
     if (colonyChurches().length === 0) return;
+  } else if (bridge) {
+    // Q3.0g: the crossing was checked above.
   } else if (tile === TileType.Drawbridge || isWideBridge(tile)) {
     // Phase H: a drawbridge spans a moat tile.
     if (current !== TileType.Moat) {
@@ -1207,7 +1225,9 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
   if(partner){const x=tx+partner.dx,y=ty+partner.dy,expected=isWideBridge(tile)?TileType.Moat:TileType.Empty;
     if(!inBounds(x,y)||tileAtOrNone(x,y)!==expected||ownerAt(tileIndex(x,y))!==0||isForeignClanTile(x,y,player.clan)||isInSiteGrounds(x,y)||constructionSites.has(resourceKey(x,y))||someoneStandsOn(x,y)){sendEvent(player,"build",isWideBridge(tile)?"A wide drawbridge needs two clear moat tiles":"A large gate needs two clear tiles");return;}}
   if(tile===TileType.WallLadder&&![[tx-1,ty],[tx+1,ty],[tx,ty-1],[tx,ty+1]].some(([x,y])=>tileAtOrNone(x,y)===TileType.Rampart||constructionSites.get(resourceKey(x,y))?.target===TileType.Rampart)){sendEvent(player,"build","Place a ladder beside a rampart");return;}
-  const cost = placementCost(tile, current, tx, ty);
+  const cost = bridge
+    ? Object.fromEntries(Object.entries(BUILD_COSTS[tile as TileType.RiverBridge | TileType.StoneBridge]).map(([k, n]) => [k, n * bridge!.tiles.length])) as Cost
+    : placementCost(tile, current, tx, ty);
   if (!canAfford(cost)) {
     if (!skipReach) refuse(player, `Not enough materials: needs ${Object.entries(cost).map(([k, n]) => `${n} ${k}`).join(", ")}`);
     return;
@@ -1280,11 +1300,16 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
     broadcastTileUpdate(x, y, part);
   }
   if (instant) {
+    if (bridge) bridgeAxes.set(siteKey, bridge.axis);
     resolvePlacement(tx, ty, tile, current);
   } else {
     startConstruction(tx, ty, tile, current, upgradeInPlace);
     const site = constructionSites.get(siteKey);
     if (site && !state.creative) site.paid = cost;
+    if (site && bridge) {
+      site.axis = bridge.axis;
+      site.totalTicks = Math.round(BUILD_SECONDS_BRIDGE_TILE * TICK_RATE * bridge.tiles.length);
+    }
   }
 }
 
@@ -1356,9 +1381,24 @@ export function handleSiteOrder(player: Player, tx: unknown, ty: unknown, action
   }
 }
 
+// Q3.0g: the line each bridge site was ordered with, read once when it resolves.
+const bridgeAxes = new Map<string, BridgeAxis>();
 // Turns an accepted placement into the building (instantly, or when its construction completes).
 // `current` is what the tile held when the placement was accepted.
 export function resolvePlacement(tx: number, ty: number, tile: TileType, current: TileType) {
+  if (isBridgeTile(tile)) {
+    const key = resourceKey(tx, ty), axis = bridgeAxes.get(key);
+    bridgeAxes.delete(key);
+    // The whole line, bank to bank; if the water changed meanwhile, at least the site's own tile.
+    const span = bridgeSpanFrom(tileAtOrNone, tx, ty, axis);
+    const clan = clanIdAt(tx, ty);
+    for (const [x, y] of span.ok ? span.tiles : [[tx, ty]]) {
+      setTile(tileIndex(x, y), tile);
+      setTileClan(tileIndex(x, y), clan);
+      broadcastTileUpdate(x, y, tile);
+    }
+    return;
+  }
   if (tile === TileType.House) {
     resolveHousePlacement(tx, ty);
     return;

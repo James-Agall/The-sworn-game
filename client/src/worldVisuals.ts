@@ -30,6 +30,7 @@ export const TILE_SPRITE_FILES: Partial<Record<TileType, string>> = {
   [TileType.MarshGround]: "regions-v2/marsh",
   [TileType.MarshReeds]: "regions-v2/reeds",
   [TileType.RiverBridge]: "regions-v2/bridge-h",
+  [TileType.StoneBridge]: "regions-v2/bridge-h",
   [TileType.PrisonCage]: "regions-v2/cage",
   [TileType.Rampart]: "fortifications/rampart_00",
   [TileType.WallLadder]: "fortifications/ladder_v",

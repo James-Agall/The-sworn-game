@@ -4,7 +4,7 @@ import { CASTLE_RUIN_GROUNDS_RADIUS } from './poiTemplates.js';
 import {overgrownLandmark} from './overgrownLandmarks.js';
 import {enteredLandmark} from './regionLandmarks.js';
 import {ruralHomestead,banditRegion,expandRuins,marshTile} from './regionDetails.js';
-import { Biome, TILE_SIZE, TileType, isWaterTile } from '@colony/shared/protocol';
+import { Biome, TILE_SIZE, TileType, isBridgeTile, isWaterTile } from '@colony/shared/protocol';
 import { planWater, waterTiles, WaterKind } from '@colony/shared/water';
 import { planRegions, regionCityTemplate, type RegionPlan } from '@colony/shared/regions';
 import { state, sites, gates,mobs } from './state.js';
@@ -71,7 +71,9 @@ export function generateRegionWorld(version = 23) {
  const write=(x:number,y:number,tile:TileType)=>{if(inBounds(x,y)&&!safe(x,y)&&!(version>=26&&isWaterTile(state.tiles[tileIndex(x,y)])))setTile(tileIndex(x,y),tile);};
  const riverX=width>192?Math.floor(width*.22):Math.floor(width*.12);
  const roads=new Set<number>(),roadTiles=new Uint8Array(width*height);
- const road=(x:number,y:number)=>{if(inBounds(x,y)){const i=tileIndex(x,y);roads.add(i);roadTiles[i]=1;}};
+ // v27: main roads (a link to or from a town, a town's gate road) get stone bridges. Bookkeeping only: no random draws.
+ const mainRoad=new Uint8Array(width*height);let main=false;
+ const road=(x:number,y:number)=>{if(inBounds(x,y)){const i=tileIndex(x,y);roads.add(i);roadTiles[i]=1;if(main)mainRoad[i]=1;}};
  for(const r of plan.regions){
   const x=r.x*32+16,y=r.y*32+16;
   // v26: a hub out in the sea or a lake has no roads (the plan dropped its links too).
@@ -86,8 +88,10 @@ export function generateRegionWorld(version = 23) {
     last=offset;
    }
   };
-  if(r.east)winding(true);
-  if(r.south)winding(false);
+  const town=(rx:number,ry:number)=>plan.regions[ry*plan.columns+rx]?.city!==undefined;
+  main=!!r.east&&(r.city!==undefined||town(r.x+1,r.y));if(r.east)winding(true);
+  main=!!r.south&&(r.city!==undefined||town(r.x,r.y+1));if(r.south)winding(false);
+  main=false;
  }
  // Join the hero's starting square to the regional network.
  for(let y=Math.min(centre.y,Math.floor(centre.y/32)*32+16);y<=Math.max(centre.y,Math.floor(centre.y/32)*32+16);y++)road(centre.x,y);
@@ -144,6 +148,7 @@ export function generateRegionWorld(version = 23) {
    seedHomeDesign(x,y,base);
   }
   // All exterior gates reach the centre of their neighbouring region.
+  main=true;
   for(let dx=0;dx<city.w;dx++){
    const x=city.x*32+16+dx*32;
    for(let y=city.y*32-16;y<=city.y*32;y++)road(x,y);
@@ -154,6 +159,7 @@ export function generateRegionWorld(version = 23) {
    for(let x=city.x*32-16;x<=city.x*32;x++)road(x,y);
    for(let x=(city.x+city.w)*32-1;x<=(city.x+city.w)*32+16;x++)road(x,y);
   }
+  main=false;
  }
  const camps=campPool().filter(t=>campRadius(t)<=10&&t.entrance==='S');
  const fallbackCamps=campPool().filter(t=>campRadius(t)<=10);
@@ -198,7 +204,7 @@ export function generateRegionWorld(version = 23) {
   }
  }
  // Roads are stamped last and never overwrite settlement buildings, gates or encounter props.
- const laid:number[]=[];
+ const laid:number[]=[],under=new Map<number,number>();
  for(const i of roads){
   const x=i%width,y=Math.floor(i/width);
   if(version>=18){const region=plan.regions[Math.floor(y/32)*plan.columns+Math.floor(x/32)],city=region?.city===undefined?undefined:plan.cities[region.city];if(city&&x>=city.x*32+1&&x<(city.x+city.w)*32-1&&y>=city.y*32+1&&y<(city.y+city.h)*32-1)continue;}
@@ -207,6 +213,7 @@ export function generateRegionWorld(version = 23) {
   const tile=state.tiles[i];
   // v26: a road over a stream, a big river (a long bridge) or, rarely, a lake or sea edge is a bridge: the crossing.
   if([TileType.Empty,TileType.Tree,TileType.Rock,TileType.IronOre,TileType.Water].includes(tile)||version>=26&&isWaterTile(tile)){
+   if(isWaterTile(tile))under.set(i,tile);
    setTile(i,isWaterTile(tile)?(version>=20?TileType.RiverBridge:TileType.Drawbridge):TileType.Road);
    if(tile===TileType.Water&&version<20)gates.set(i,{open:true,lock:'auto',clearTicks:0,overrun:false});
   }
@@ -218,6 +225,19 @@ export function generateRegionWorld(version = 23) {
   const x=i%width,y=Math.floor(i/width),wet=(xx:number,yy:number)=>inBounds(xx,yy)&&(version>=26?isWaterTile(state.tiles[tileIndex(xx,yy)]):state.tiles[tileIndex(xx,yy)]===TileType.Water);
   const n=wet(x,y-1),s=wet(x,y+1),w=wet(x-1,y),e=wet(x+1,y);
   if(n&&s||w&&e||+n+ +s+ +w+ +e>=3)setTile(i,TileType.RiverBridge);
+ }
+ // v27 (Q3.0g): each crossing (4-connected bridge tiles) is one kind: stone over or beside a big river, lake or sea or on a
+ // main road (a long stone span is drawn on piers), wood over a stream on a lesser road.
+ if(version>=27){
+  const seen=new Uint8Array(width*height);
+  for(const start of laid){
+   if(seen[start]||state.tiles[start]!==TileType.RiverBridge)continue;
+   const part=[start];seen[start]=1;let stone=false;
+   for(let k=0;k<part.length;k++){const i=part[k],x=i%width,y=(i-x)/width;
+    const w=under.get(i);if(mainRoad[i]||w!==undefined&&w!==TileType.Water)stone=true;
+    for(const [dx,dy]of [[1,0],[-1,0],[0,1],[0,-1]]){if(!inBounds(x+dx,y+dy))continue;const j=tileIndex(x+dx,y+dy);const n=state.tiles[j];if(n===TileType.DeepWater||n===TileType.LakeWater||n===TileType.SeaWater)stone=true;if(!seen[j]&&isBridgeTile(n)){seen[j]=1;part.push(j);}}}
+   if(stone)for(const i of part)setTile(i,TileType.StoneBridge);
+  }
  }
  // Ensure the centre of every external city connector is open all the way to its street.
  console.log(`[regions] ${plan.regions.length} regions, ${sites.size} settlements, 32-cell chunks`);

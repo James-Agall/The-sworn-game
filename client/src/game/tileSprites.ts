@@ -1,5 +1,5 @@
 // tileSprites.ts: which picture a tile gets and where: buildings, walls, gates, roads, ground and flowers.
-import { Biome, GATE_FLAG_OPEN, GATE_FLAG_OVERRUN, isRoadTile, isWaterTile, type SiteFaction, type SiteSnapshot, TileType } from "@colony/shared/protocol";
+import { Biome, GATE_FLAG_OPEN, GATE_FLAG_OVERRUN, isBridgeTile, isRoadTile, isWaterTile, type SiteFaction, type SiteSnapshot, TileType } from "@colony/shared/protocol";
 import { type Footprint, FOOTPRINT_BY_TILE, footprintAnchorOf, placedFootprintAt } from "@colony/shared/buildings";
 import { connectionMask, fortAnchor, fortPartner, isFortPart, isLargeGate, isWideBridge, moatConnects, wallConnects } from "@colony/shared/fortifications";
 import { Application, Container, Sprite, Texture } from "pixi.js";
@@ -11,7 +11,7 @@ import { autumnBuildingDamage } from "../autumnWorld";
 import { townIndustryUrl } from "@colony/shared/townIndustry";
 import { LANDMARK_ART } from "@colony/shared/landmarkArt";
 import { treeSpeciesAt } from "@colony/shared/regionNature";
-import { bridgePieceAt } from "@colony/shared/bridgePieces";
+import { BRIDGE_LONG_SPAN, bridgePieceAt } from "@colony/shared/bridgePieces";
 import { naturalRoad, riverBridgeTexture } from "../terrainTextures";
 import { createWaterArt, NEIGHBOURS, ShoreStyle, type WaterArt, WaterLook } from "../waterArt";
 import { waterFastAt, waterFlowAt, type WaterSummary } from "@colony/shared/water";
@@ -206,10 +206,11 @@ export function createTileSprites(game: TileSpritesContext) {
     const scenery=LANDMARK_ART[artTile as TileType];
     const landmarkName=artTile===TileType.CaveEntrance?'cave-entrance':(artTile===TileType.RuinEntrance||artTile===TileType.RuinSideEntrance)?'ruin-entrance':artTile===TileType.CaveRock?((tx+ty)%2?'rock-block':'rock-ridge'):undefined;
     const landmarkTexture=scenery?optionalTextures[scenery.url]:landmarkName?optionalTextures[`/sprites/regions-v3/${landmarkName}.png`]:undefined;
-    const natureName=artTile===TileType.CampEntrance?'tent':artTile===TileType.Tree?treeSpeciesAt(tx,ty,game.biomes[index]===Biome.Swamp):artTile===TileType.MarshGround?'marsh':artTile===TileType.MarshReeds?'reeds':artTile===TileType.PrisonCage?'cage':artTile===TileType.Tent?'tent':artTile===TileType.RiverBridge?riverBridgeDeck(tx,ty):undefined;
+    const natureName=artTile===TileType.CampEntrance?'tent':artTile===TileType.Tree?treeSpeciesAt(tx,ty,game.biomes[index]===Biome.Swamp):artTile===TileType.MarshGround?'marsh':artTile===TileType.MarshReeds?'reeds':artTile===TileType.PrisonCage?'cage':artTile===TileType.Tent?'tent':isBridgeTile(artTile)?riverBridgeDeck(tx,ty):undefined;
     let natureTexture=landmarkTexture??(!site&&natureName?optionalTextures[`/sprites/regions-v2/${natureName}.png`]:undefined);
     if(artTile===TileType.MarshGround&&natureTexture){let open=0;for(let b=0;b<8;b++)if(tileAt(tx+NEIGHBOURS[b][0],ty+NEIGHBOURS[b][1])!==TileType.MarshGround)open|=1<<b;natureTexture=waterArt().soften(natureTexture,open);}
-    if(artTile===TileType.RiverBridge){const piece=bridgePieceAt(tileAt,tx,ty),deck=optionalTextures[`/sprites/bridges-complete/${piece.axis}-${piece.bank?'bank':'middle'}.png`]??natureTexture;if(deck&&TILE_TEXTURES.get(TileType.Water))natureTexture=riverBridgeTexture(deck,TILE_TEXTURES.get(TileType.Water)!,app.renderer,piece.flipX,piece.flipY);}
+    // Q3.0g: wooden (RiverBridge), stone, and a long stone span (BRIDGE_LONG_SPAN+) with a pier every third tile.
+    if(isBridgeTile(artTile)){const piece=bridgePieceAt(tileAt,tx,ty),kind=artTile===TileType.StoneBridge?(piece.span>=BRIDGE_LONG_SPAN?'long-':'stone-'):'',part=piece.bank?'bank':kind==='long-'&&piece.at%3===0?'pier':'middle',deck=optionalTextures[`/sprites/bridges-complete/${kind}${piece.axis}-${part}.png`]??optionalTextures[`/sprites/bridges-complete/${piece.axis}-${piece.bank?'bank':'middle'}.png`]??natureTexture;const [sx,sy]=piece.axis==='h'?[tx,ty+1]:[tx+1,ty],side=tileAt(sx,sy),look=isWaterTile(side)?waterLookAt(sx,sy,side):-1,tint=look===WaterLook.Deep?'#a2b4d2':look===WaterLook.Sea?'#7c98c0':undefined;if(deck&&TILE_TEXTURES.get(TileType.Water))natureTexture=riverBridgeTexture(deck,TILE_TEXTURES.get(TileType.Water)!,app.renderer,piece.flipX,piece.flipY,tint);}
     const texture = tile === TileType.BuildingPart || isFortPart(tile)
       ? undefined
       : natureTexture ? natureTexture
@@ -268,7 +269,7 @@ export function createTileSprites(game: TileSpritesContext) {
       sprite.zIndex=(ty+fp.h-1)*game.worldTilesX+tx+fp.w-1;return;
     }
     if(natureTexture){
-      if(artTile===TileType.MarshGround||artTile===TileType.RiverBridge){sprite.anchor.set(0,0);sprite.scale.set(game.tileSize/natureTexture.width,game.tileSize/natureTexture.height);sprite.position.set(tx*game.tileSize,ty*game.tileSize);sprite.zIndex=-1;return;}
+      if(artTile===TileType.MarshGround||isBridgeTile(artTile)){sprite.anchor.set(0,0);sprite.scale.set(game.tileSize/natureTexture.width,game.tileSize/natureTexture.height);sprite.position.set(tx*game.tileSize,ty*game.tileSize);sprite.zIndex=-1;return;}
       const box=opaqueBox(natureTexture),width=game.tileSize*(scenery?scenery.w:landmarkName?2.5:artTile===TileType.Tree?1.4:artTile===TileType.MarshReeds?.75:artTile===TileType.PrisonCage?1.8:1.85),scale=Math.min(width/box.w,game.tileSize*(scenery?scenery.h:landmarkName?3:artTile===TileType.Tree?2:1.85)/box.h)*(artTile===TileType.Tree?treeAt(tx,ty).scale:1);
       sprite.anchor.set((box.x+box.w/2)/natureTexture.width,(box.y+box.h)/natureTexture.height);sprite.scale.set(scale);sprite.position.set((tx+.5)*game.tileSize,(ty+1)*game.tileSize);sprite.zIndex=index;return;
     }
@@ -514,7 +515,7 @@ export function createTileSprites(game: TileSpritesContext) {
   // its arrival re-fits the tiles along its edge.
   const wetAt = (x: number, y: number) => {
     const t = tileAt(x, y);
-    return t < 0 || isWaterTile(t) || t === TileType.RiverBridge || t === TileType.Drawbridge || t === TileType.Moat;
+    return t < 0 || isWaterTile(t) || isBridgeTile(t) || t === TileType.Drawbridge || t === TileType.Moat;
   };
   const shoreSprites = new Map<number, Sprite>();
   function fitShore(tx: number, ty: number, tile: number) {

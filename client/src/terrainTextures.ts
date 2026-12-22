@@ -37,9 +37,11 @@ export function naturalRoad(mask:number,width=19,surface?:Texture,renderer?:Rend
 }
 
 const bridges=new Map<string,Texture>();
-export function riverBridgeTexture(deck:Texture,base:Texture,renderer:Renderer,flipX=false,flipY=false):Texture{
- const key=deck.uid+':'+base.uid+':'+flipX+':'+flipY,cached=bridges.get(key);if(cached)return cached;
+// tint: the water's grade beside the bridge (waterArt: a deep river or the sea is darker), multiplied over the base.
+export function riverBridgeTexture(deck:Texture,base:Texture,renderer:Renderer,flipX=false,flipY=false,tint?:string):Texture{
+ const key=deck.uid+':'+base.uid+':'+flipX+':'+flipY+':'+tint,cached=bridges.get(key);if(cached)return cached;
  const c=canvas(),ctx=c.getContext('2d')!;
- ctx.drawImage(textureCanvas(base,renderer),0,0,32,32);ctx.save();ctx.translate(flipX?32:0,flipY?32:0);ctx.scale(flipX?-1:1,flipY?-1:1);ctx.drawImage(textureCanvas(deck,renderer),0,0,32,32);ctx.restore();
+ ctx.drawImage(textureCanvas(base,renderer),0,0,32,32);
+ if(tint){ctx.globalCompositeOperation='multiply';ctx.fillStyle=tint;ctx.fillRect(0,0,32,32);ctx.globalCompositeOperation='source-over';}ctx.save();ctx.translate(flipX?32:0,flipY?32:0);ctx.scale(flipX?-1:1,flipY?-1:1);ctx.drawImage(textureCanvas(deck,renderer),0,0,32,32);ctx.restore();
  const result=Texture.from(c);bridges.set(key,result);return result;
 }

@@ -50,6 +50,9 @@ export const BUILD_COSTS = {
   // breaks and mobs never target it, so it must not undercut a 3-wood wall).
   [TileType.Moat]: { wood: 4 },
   [TileType.Drawbridge]: { wood: 25, iron: 10 },
+  // Q3.0g: per water tile of the span (a 3-tile stream crossing in wood: 15 wood).
+  [TileType.RiverBridge]: { wood: 5 },
+  [TileType.StoneBridge]: { rock: 6, wood: 2 },
   // Gap closure G8: a yard fence piece of an animal-house blueprint (the settlement / camp fence prop, now buildable).
   [TileType.PropFence]: { wood: 2 },
   // Animal paddocks (2026-11-18): the 1-tile gate in a fence line.

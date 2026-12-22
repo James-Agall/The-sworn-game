@@ -2,7 +2,8 @@
 // only: the server decides (construction.ts) and says why it refused.
 import { BUILD_COSTS, footprintOf, footprintPartOffsets } from "@colony/shared/buildings";
 import { STRUCTURE_ORDER_RANGE_TILES } from "@colony/shared/structures";
-import { TileType } from "@colony/shared/protocol";
+import { TileType, isBridgeTile } from "@colony/shared/protocol";
+import { bridgeSpanFrom } from "@colony/shared/bridgePieces";
 
 export interface BuildSpot {
   tool: TileType;
@@ -32,6 +33,15 @@ export function buildProblem(s: BuildSpot): string {
   const here = s.tileAt(s.tx, s.ty);
   // The same building (or one of its other tiles) again is an upgrade: the server prices and checks that.
   if (here === s.tool || here === TileType.BuildingPart) return "";
+  // Q3.0g: a bridge on water, bank to bank (the cost is per water tile of the span).
+  if (isBridgeTile(s.tool)) {
+    const span = bridgeSpanFrom(s.tileAt, s.tx, s.ty);
+    if (!span.ok) return span.reason;
+    if (s.creative) return "";
+    const per = (BUILD_COSTS as Partial<Record<number, Record<string, number>>>)[s.tool] ?? {};
+    const short = Object.entries(per).filter(([k, n]) => (s.stock[k] ?? 0) < n * span.tiles.length).map(([k, n]) => `${n * span.tiles.length} ${k}`);
+    return short.length > 0 ? `Not enough: needs ${short.join(", ")}` : "";
+  }
   const ground = s.tool === TileType.RockMinePost ? TileType.Rock : s.tool === TileType.IronMinePost ? TileType.IronOre
     : s.tool === TileType.Drawbridge ? TileType.Moat : TileType.Empty;
   if (here !== ground) {

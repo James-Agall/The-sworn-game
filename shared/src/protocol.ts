@@ -268,6 +268,8 @@ export enum TileType {
   DeepWater = 193,
   LakeWater = 194,
   SeaWater = 195,
+  // Q3.0g: a stone bridge (shared/src/bridgePieces.ts). RiverBridge is the wooden one; a long stone span shows piers.
+  StoneBridge = 196,
 
 }
 
@@ -389,8 +391,13 @@ export function isWaterTile(tile: number): boolean {
   return tile === TileType.Water || tile === TileType.DeepWater || tile === TileType.LakeWater || tile === TileType.SeaWater;
 }
 
+// A river bridge, wooden (RiverBridge) or stone (Q3.0g). Not a drawbridge (a gate over a moat).
+export function isBridgeTile(tile: number): boolean {
+  return tile === TileType.RiverBridge || tile === TileType.StoneBridge;
+}
+
 export function isRoadTile(tile: TileType): boolean {
-  return tile === TileType.Road || tile === TileType.CobbleRoad || tile === TileType.RiverBridge;
+  return tile === TileType.Road || tile === TileType.CobbleRoad || isBridgeTile(tile);
 }
 
 // Ground biome per tile, a separate layer from TileType (sent once in `welcome`, never changes

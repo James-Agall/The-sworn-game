@@ -1191,6 +1191,8 @@ export interface ConstructionSiteState {
   // blueprint refunds it) and the player's priority flag (builders take priority sites first).
   paid?: Cost;
   priority?: boolean;
+  // Q3.0g: a bridge site's line across the water (construction.ts); it is laid bank to bank when the site is done.
+  axis?: "h" | "v";
 }
 // Cavalry charge runs: where the rider's current straight run began (ax, ay), its last position, ticks
 // stood still, and the tick its next charge may land. Not saved.

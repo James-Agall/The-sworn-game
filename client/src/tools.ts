@@ -8,6 +8,7 @@ import {
 } from "@colony/shared/animals";
 import { ROOM_TOOL_STONE, ROOM_TOOL_WOOD } from "@colony/shared/structures";
 import { BLUEPRINT_TOOL } from "@colony/shared/buildingTemplates";
+import { BRIDGE_BIG_RIVER_MAX_SPAN, BRIDGE_MAX_SPAN } from "@colony/shared/bridgePieces";
 import {
   CROP_LABEL, ZONE_TOOL_ORCHARD, ZONE_TOOL_WATCH, ZONE_TOOL_ANIMAL, ZONE_TOOL_ERASE, ZONE_TOOL_HEMP, ZONE_TOOL_HOME, ZONE_TOOL_STOCKPILE, ZONE_TOOL_WHEAT,
   STOCKPILE_CAPACITY_PER_TILE, STOCKPILE_POT_BONUS_MAX, STOCKPILE_POT_BONUS_PER_POT, STOCKPILE_STOREROOM_CAPACITY_MULT,
@@ -384,4 +385,7 @@ export const TOOLS: ToolDef[] = [
   // Every letter is taken (tools, wasd movement, z/x/e stances), so roads use - and =.
   { tile: TileType.Road, label: "Road", key: "-", cost: `${buildCostText(TileType.Road)}. Colonists and you move 25% faster on roads`, category: "civic" },
   { tile: TileType.CobbleRoad, label: "Cobble Road", key: "=", cost: `${buildCostText(TileType.CobbleRoad)}. A paved road (same 25% speed bonus)`, category: "civic" },
+  // Q3.0g: right-click any water tile of the crossing; the bridge runs straight across, bank to bank (shared bridgePieces.ts).
+  { tile: TileType.RiverBridge, label: "Wooden Bridge", key: "", cost: `${buildCostText(TileType.RiverBridge)} per water tile. Right-click the stream or river: it spans straight across, bank to bank (up to ${BRIDGE_MAX_SPAN} tiles). A big river only at a narrow point (${BRIDGE_BIG_RIVER_MAX_SPAN} tiles or less)`, category: "civic" },
+  { tile: TileType.StoneBridge, label: "Stone Bridge", key: "", cost: `${buildCostText(TileType.StoneBridge)} per water tile. Like the wooden bridge, in stone; a long one stands on piers`, category: "civic" },
 ];

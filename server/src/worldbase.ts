@@ -20,7 +20,8 @@ import { state } from "./state.js";
 // near the start (worldgen.ts ensureStartOre); and roads that cross marsh ponds become bridges, not dirt causeways
 // (regionWorld.ts, ROAD-WATER-2026-11-26.md). 25: one small prisoner camp near the start (worldgen.ts placeStarterCamp).
 // 26: river systems and coast (Q3.0d, shared/src/water.ts): sea along one edge, river networks, lakes, dry hills.
-export const WORLDGEN_VERSION = 26;
+// 27: bridges by kind (Q3.0g, regionWorld.ts): stone on main roads and big rivers, wood on streams.
+export const WORLDGEN_VERSION = 27;
 const gzipAsync = promisify(gzip);
 const gunzipAsync = promisify(gunzip);
 // A chunk with more changed tiles than this is stored whole (1024 bytes) instead of as (u16 pos, u8 tile).

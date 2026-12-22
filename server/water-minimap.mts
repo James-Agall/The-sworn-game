@@ -23,7 +23,7 @@ console.log(`GEN size ${MW} seed ${seed} ${ms.toFixed(0)} ms`);
 if (out) {
   const colour = (i: number): number => {
     const t = state.tiles[i];
-    if (ownerAt(i) !== 0 && t !== TileType.Road && t !== TileType.RiverBridge) return 0xb0a080;
+    if (ownerAt(i) !== 0 && t !== TileType.Road && t !== TileType.RiverBridge && t !== TileType.StoneBridge) return 0xb0a080;
     switch (t) {
       case TileType.Empty: case TileType.BerryBush: case TileType.MushroomPatch:
         return state.biomes[i] === Biome.Hills ? 0x9a9468 : state.biomes[i] === Biome.Swamp ? 0x55704a : 0x6f9a4c;
@@ -37,6 +37,7 @@ if (out) {
       case TileType.Rock: case TileType.CaveRock: case TileType.CaveCliff: return 0x8a8a8a;
       case TileType.Road: case TileType.CobbleRoad: return 0xc8a464;
       case TileType.RiverBridge: return 0x8a5a2a;
+      case TileType.StoneBridge: return 0x9a9488;
     }
     return 0xd8c8a8;
   };

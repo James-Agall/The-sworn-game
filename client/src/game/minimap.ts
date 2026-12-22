@@ -204,6 +204,7 @@ export function createMinimap(game: MinimapContext) {
       case TileType.Gate:
       case TileType.FenceGate:
       case TileType.RiverBridge:
+      case TileType.StoneBridge:
       case TileType.Drawbridge:
         return MINIMAP_WALL;
       case TileType.Moat:

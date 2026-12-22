@@ -4,7 +4,7 @@
 // carries a wader downstream and hurts a little, never below its floor.
 //   cd server && npx tsx wading-test.mts
 import assert from 'node:assert/strict';
-import { TICK_RATE, TILE_SIZE, TileType, isWaterTile } from '../shared/src/protocol.js';
+import { TICK_RATE, TILE_SIZE, TileType, isBridgeTile, isWaterTile } from '../shared/src/protocol.js';
 import { WATER_CELL, WaterDepth, WaterKind, WADE_DOWNSTREAM, WADE_UPSTREAM, WHITE_WATER_HP_FLOOR, fordAt, waterCellKind, waterDepthAt, waterFastAt, waterFlowAt } from '../shared/src/water.js';
 import { state, clans, mobs } from './src/state.js';
 import { withClan } from './src/clans.js';
@@ -28,7 +28,7 @@ try {
   const at = (x: number, y: number) => x < 0 || y < 0 || x >= W || y >= H ? -1 : state.tiles[y * W + x];
   const depth = (x: number, y: number) => waterDepthAt(at, x, y, water);
   const centre = (t: TileCoord) => ({ x: (t.x + .5) * TILE_SIZE, y: (t.y + .5) * TILE_SIZE });
-  const bridgeNear = (x: number, y: number, r: number) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (at(x + dx, y + dy) === TileType.RiverBridge) return true; return false; };
+  const bridgeNear = (x: number, y: number, r: number) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (isBridgeTile(at(x + dx, y + dy))) return true; return false; };
   // Walks a path at `speed` px/s and returns the seconds it took.
   const walk = (from: TileCoord, path: TileCoord[], speed = 100) => {
     const e = { ...centre(from), path: path.map(p => ({ ...p })) };

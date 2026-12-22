@@ -3,7 +3,7 @@
 // metrics; at version 23+ it also asserts the invariants: no Road / CobbleRoad tile with Water on two opposite sides
 // or on 3-4 sides, no bridge on dry land away from any other bridge over water, and the start features intact.
 import assert from 'node:assert/strict';
-import {TileType,isRoadTile,isGateTile} from '@colony/shared/protocol';
+import {TileType,isRoadTile,isGateTile,isBridgeTile} from '@colony/shared/protocol';
 import {state,sites} from './src/state.js';
 import {generateWorld} from './src/worldgen.js';
 import {loadBuildingTemplates} from './src/buildingTemplates.js';
@@ -27,12 +27,12 @@ for(const seed of seeds){
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const v=t[y*W+x];if(!isRoadTile(v))continue;
   const wn=wetAround(x,y),n=wn.filter(Boolean).length;
-  if(v===TileType.RiverBridge){
+  if(isBridgeTile(v)){
    bridge++;
    if(n>0)continue;
    dryBridge++;
    // A dry bridge tile is fine as the second lane of a wide bridge: next to a bridge tile that does span water.
-   if(!N.some(([dx,dy])=>at(x+dx,y+dy)===TileType.RiverBridge&&wetAround(x+dx,y+dy).some(Boolean))){lonelyBridge++;if(bad.length<5)bad.push(`lonely bridge ${x},${y}`);}
+   if(!N.some(([dx,dy])=>isBridgeTile(at(x+dx,y+dy))&&wetAround(x+dx,y+dy).some(Boolean))){lonelyBridge++;if(bad.length<5)bad.push(`lonely bridge ${x},${y}`);}
   }else{
    road++;
    if(wn[0]&&wn[2]||wn[1]&&wn[3]){causeway++;if(bad.length<5)bad.push(`causeway ${x},${y}`);}
