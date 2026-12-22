@@ -397,6 +397,9 @@ export interface ClanProgress {
   // untended, food units spoiled at the last dawn, sick people (colonist id -> dawns left) and the spoilage remainders
   // carried per item.
   agri?: AgriState;
+  // Q3.14 companion roles (server/src/companionRoles.ts): the Keep hero holding each role, and the task force slot
+  // the captain leads (optional: older saves have none).
+  roles?: Partial<Record<import("@colony/shared/partyLife").PartyRoleId, string>> & { captainSlot?: number };
 }
 export interface AgriState {
   untended: number;

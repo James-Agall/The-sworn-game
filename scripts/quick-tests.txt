@@ -115,3 +115,4 @@ server/bridges-test.mts
 server/water-routing-test.mts
 server/stat-growth-test.mts
 server/troop-caps-test.mjs
+server/companion-roles-test.mts

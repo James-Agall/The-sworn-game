@@ -67,6 +67,7 @@ import { updateFamily } from "./family.js";
 import { assignHomes, heirOrderNames, peopleDawn, updateAging, updateTraining, updateVillageLevy } from "./people.js";
 import { dropLostStationJobs, updateProspecting, updateWorkerXp } from "./progression.js";
 import { updateStatPractice } from "./personStats.js";
+import { rolesDawn } from "./companionRoles.js";
 import { updateRooms } from "./structures.js";
 import { updateZones } from "./zones.js";
 import { updateCalendar } from "./calendar.js";
@@ -115,6 +116,7 @@ export function stepSimulation() {
       townWagesDawn(state.clan.id);
       applyDailyFoodConsumption();
       applyMoraleCheck();
+      rolesDawn();
     });
     // Village life phase 2: homes, births, immigrants.
     peopleDawn();

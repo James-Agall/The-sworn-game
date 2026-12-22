@@ -74,6 +74,9 @@ export const MIGRATIONS: Record<number, MigrationStep> = {
       sc.taskForceOwners ??= (sc.taskForces ?? []).map(([slot]) => [slot, { clan: i + 1 }]);
     });
   },
+  // 3 -> 4 (Q3.14): a clan may hold companion roles (progress.roles: the Keep hero in each role). An older save has
+  // none, so every role starts empty; its heroes, their levels and their skills are kept as they are.
+  3: () => {},
 };
 // What step 2 reads and writes, as a version-2 file holds it.
 type OldOwner = { clan: number; profile?: string } | null;

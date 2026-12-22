@@ -1,10 +1,21 @@
+import type {HeroSkill} from './herolife.js';
 export type PartyOrder='follow'|'hold'|'retreat';
 export type PartyCommand=PartyOrder|'regroup'|'dismiss'|'talk'|'mute';
 export interface PartyMemory {key:string;day:number;text:string}
 export interface PartyBond {id:string;bond:number;memories:PartyMemory[];milestones:string[];lessonDay?:number}
 export interface PartyLife {version:1;muted:boolean;people:PartyBond[]}
 export interface PartyMember {id:string;castId?:string;name:string;role:string;hp:number;maxHp:number;order:PartyOrder;status:string;bond:number;stage:string;near:boolean}
-export interface PartyView {members:PartyMember[];muted:boolean;remark?:{id:string;text:string};down:{id:string;name:string;church:{x:number;y:number}|null}[];atChurch:boolean}
+// Q3.14 Companion roles: a clan's Keep heroes take a role; each role uses one or two of the hero's skills
+// (server/src/companionRoles.ts).
+export type PartyRoleId='quartermaster'|'steward'|'captain';
+export const PARTY_ROLES:{id:PartyRoleId;label:string;skills:HeroSkill[];text:string}[]=[
+ {id:'quartermaster',label:'Quartermaster',skills:['trading','farming'],text:'Less of the army\u2019s food is wasted.'},
+ {id:'steward',label:'Steward',skills:['building','speech'],text:'Runs the home town while you are away (orders come later).'},
+ {id:'captain',label:'Captain',skills:['speech'],text:'Leads a task force that is not following you.'},
+];
+export interface PartyRoleView {id:PartyRoleId;holderId?:string;holderName?:string;level:number;skills:{id:HeroSkill;level:number}[];slot?:number;effect:string}
+export interface PartyRolesView {roles:PartyRoleView[];heroes:{id:string;name:string;level:number;role?:PartyRoleId}[];slots:number[]}
+export interface PartyView {members:PartyMember[];muted:boolean;remark?:{id:string;text:string};down:{id:string;name:string;church:{x:number;y:number}|null}[];atChurch:boolean;roles?:PartyRolesView}
 export const bondStage=(n:number)=>n>=60?'Trusted':n>=25?'Companion':'Acquainted';
 export function cleanPartyLife(raw:unknown):PartyLife{
  const r=raw&&typeof raw==='object'?raw as Partial<PartyLife>:{};

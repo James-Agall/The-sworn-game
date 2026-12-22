@@ -1,4 +1,4 @@
-import type {PartyCommand,PartyView} from './partyLife.js';
+import type {PartyCommand,PartyRoleId,PartyView} from './partyLife.js';
 import type { CombatLive, DuelLive } from './combatRules.js';
 import type { AnimalHouseInfo, LivestockSnapshot, Species } from "./animals.js";
 import type { CalendarSnapshot } from "./calendar.js";
@@ -1483,6 +1483,8 @@ export type CreativeSpawnSide = "own" | "enemy" | "army" | "guardians" | "neutra
 export type ClientMessage =
   | { type: "storeAct"; store: string; act: "open" | "close" | "buy" | "sell" | "offer" | "haggle" | "config"; key?: string; qty?: number; forSale?: boolean; price?: StorePriceSetting; reserve?: number }
   | {type:"partyCommand";id:string;command:PartyCommand}
+  // Q3.14: give a companion role to a Keep hero (heroId "" empties it); slot: the task force a captain leads.
+  | {type:"assignRole";role:PartyRoleId;heroId:string;slot?:number}
   | { type: "join"; name?: string }
   // seq: the client's input counter, echoed back as PlayerSnapshot.seq (client-side prediction).
   | { type: "input"; dx: number; dy: number; seq?: number }

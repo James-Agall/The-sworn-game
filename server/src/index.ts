@@ -4,7 +4,7 @@ import { calendarSnapshot } from "./today.js";
 import { foundClan } from "./clanFounding.js";
 import { httpServer, wss } from "./webServer.js";
 import { siteByNum } from "./siteLookup.js";
-import {handlePartyCommand} from './partyLife.js';
+import {handlePartyCommand,handleAssignRole} from './partyLife.js';
 import { handleStoreAct } from "./shops.js";
 import { releaseConversation } from './conversationHold.js';
 import {handleTypedTalk,typedTalkFailed} from './herolife.js';
@@ -307,6 +307,7 @@ function handleMessage(player: Player, message: ClientMessage) {
   }
   if(message.type==='dialogueClose'){closeTalk(player);return;}
   if(message.type==='partyCommand'){handlePartyCommand(player,message.id,message.command);return;}
+  if(message.type==='assignRole'){handleAssignRole(player,message.role,message.heroId,message.slot);return;}
   const socket = player.socket;
   if(message.type==="dialogueText"){void handleTypedTalk(player,message.text).catch(()=>typedTalkFailed(player));return;}
   if(message.type==="llmSetting"){

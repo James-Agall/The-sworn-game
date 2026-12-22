@@ -1849,7 +1849,7 @@ export const PORT = Number.parseInt(process.env.PORT ?? "", 10) || 8080;
 // arrays/typed arrays are cleared and refilled, so nothing that holds a reference to them goes stale).
 // Not saved: player sessions (connected players respawn at a Town Center, as after a restart),
 // pendingEffects / pendingExplored / visionTile (per-tick transients) and client-only blood.
-export const SAVE_VERSION = 3; // 2: Q1.1 family names (saveMigrations.ts step 1); 3: Q3.0b owners (step 2)
+export const SAVE_VERSION = 4; // 2: Q1.1 family names (saveMigrations.ts step 1); 3: Q3.0b owners (step 2); 4: Q3.14 roles (step 3)
 // Slot labels: saveSlotLabel (shared/src/protocol.ts); numbered autosaves: server/src/autosaves.ts.
 export const SAVE_DIR = process.env.COLONY_SAVE_DIR
   ? path.resolve(process.env.COLONY_SAVE_DIR)
@@ -2219,6 +2219,15 @@ export const RELIC_CATALOGUE: { relicId: string; slot: ItemSlotKind; kind: strin
 // settlement, fights as a soldier of its class's role, never deserts or despawns, and comes back from
 // death at a dawn / dusk window for a gold fee.
 export const HERO_KEY_PREFIX = "hero:";
+// Q3.14 companion roles (companionRoles.ts). A fifth of what the army eats is wasted (spilt, spoilt, stolen on the
+// march); a quartermaster cuts that waste by a quarter per role level (level 1 to 4: the army eats 95% .. 80%).
+export const ARMY_FOOD_WASTE = 0.2;
+export const QM_WASTE_CUT_PER_LEVEL = 0.25;
+// Practice (skill XP, WORKER_XP_LEVELS 100 / 300 / 700): the quartermaster per soldier fed at dawn, the steward per
+// dawn, the captain per member of the task force led at dawn.
+export const QM_XP_PER_SOLDIER = 1;
+export const STEWARD_XP_PER_DAY = 20;
+export const CAPTAIN_XP_PER_MEMBER = 2;
 // One sheet tab per hero: at most this many in the colony.
 export const HERO_MAX_TOTAL = 9;
 export const HERO_RECRUIT_TICKS = 10 * TICK_RATE;

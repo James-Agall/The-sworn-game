@@ -1,4 +1,5 @@
-import type {PartyView,PartyCommand} from '@colony/shared/partyLife';
+import {PARTY_ROLES,type PartyView,type PartyCommand,type PartyRolesView} from '@colony/shared/partyLife';
+import {HERO_SKILL_LABEL} from '@colony/shared/herolife';
 import {SPECIAL_BY_ID,specialSheetUrl} from '@colony/shared/specialCast';
 export function setupPartyUi(send:(m:object)=>void){
  const button=document.createElement('button');button.className='cmd-btn';button.textContent='Party';button.id='party-btn';button.hidden=true;button.setAttribute('aria-expanded','false');
@@ -18,8 +19,20 @@ export function setupPartyUi(send:(m:object)=>void){
   downPage=Math.min(downPage,Math.max(0,Math.ceil(view.down.length/24)-1));
   for(const m of view.down.slice(downPage*24,(downPage+1)*24)){const row=el('div',`${m.name}: ${m.church?'Knocked out — recover at a Church':'Knocked out — awaiting a Church'}`);row.className='party-card';const b=el('button','Revive (15 gold)') as HTMLButtonElement;b.className='cmd-btn';b.disabled=!view.atChurch||!m.church;b.onclick=()=>send({type:'reviveFollower',id:m.id});row.append(b);panel.append(row);}
   if(view.down.length>24){const prev=el('button','Previous patients') as HTMLButtonElement,next=el('button','More patients') as HTMLButtonElement;prev.className=next.className='cmd-btn';prev.disabled=downPage===0;next.disabled=(downPage+1)*24>=view.down.length;prev.onclick=()=>{downPage--;render();};next.onclick=()=>{downPage++;render();};panel.append(prev,next);}
+  if(view.roles)renderRoles(view.roles);
   if(!view.members.length&&!view.down.length)panel.append(el('p','Recruit a companion or ask your fighters to follow you.'));
  };
+ // Q3.14 companion roles: one row per role, a choice of the clan's Keep heroes (one role each) and, for the captain,
+ // the task force led.
+ const renderRoles=(v:PartyRolesView)=>{panel.append(el('h4','Roles'));
+  for(const r of v.roles){const def=PARTY_ROLES.find(d=>d.id===r.id)!,row=document.createElement('div');row.className='party-card party-role';row.dataset.role=r.id;
+   row.append(el('strong',def.label),el('p',`${r.holderName?`${r.holderName}, level ${r.level}`:'Empty'} · ${r.skills.map(s=>`${HERO_SKILL_LABEL[s.id]}${r.holderName?' '+s.level:''}`).join(', ')}`),el('p',r.effect));row.querySelectorAll('p').forEach(n=>n.className='party-status');
+   const pick=document.createElement('select');pick.setAttribute('aria-label',def.label);pick.append(new Option('Nobody',''));
+   for(const h of v.heroes)pick.append(new Option(`${h.name} (Lv ${h.level})${h.role&&h.role!==r.id?' · '+PARTY_ROLES.find(d=>d.id===h.role)!.label:''}`,h.id,false,h.id===r.holderId));
+   const slot=document.createElement('select');slot.setAttribute('aria-label','Task force led');slot.append(new Option('No task force',''));for(const n of v.slots)slot.append(new Option(`Task force ${n}`,String(n),false,n===r.slot));
+   const assign=()=>send({type:'assignRole',role:r.id,heroId:pick.value,...(r.id==='captain'&&slot.value?{slot:Number(slot.value)}:{})});pick.onchange=assign;slot.onchange=assign;slot.disabled=!r.holderId;
+   const actions=document.createElement('div');actions.className='party-actions';actions.append(pick);if(r.id==='captain')actions.append(slot);row.append(actions);panel.append(row);}
+ };
  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){panel.hidden=true;button.setAttribute('aria-expanded','false');e.stopImmediatePropagation();}},true);
- return {reset(){view=undefined;lastRemark='';downPage=0;panel.hidden=true;button.hidden=true;button.setAttribute('aria-expanded','false');notice.hidden=true;clearTimeout(noticeTimer);},update(next:PartyView){view=next;button.hidden=!next.members.length&&!next.down.length;button.textContent=`Party (${next.members.length+next.down.length})`;if(!panel.hidden)render();button.onclick=()=>{toggle();if(!panel.hidden)render();};if(next.muted){notice.hidden=true;clearTimeout(noticeTimer);}else if(next.remark&&next.remark.id!==lastRemark){lastRemark=next.remark.id;notice.textContent=next.remark.text;notice.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.hidden=true,6500);}}};
+ return {reset(){view=undefined;lastRemark='';downPage=0;panel.hidden=true;button.hidden=true;button.setAttribute('aria-expanded','false');notice.hidden=true;clearTimeout(noticeTimer);},update(next:PartyView){view=next;button.hidden=!next.members.length&&!next.down.length&&!next.roles;button.textContent=`Party (${next.members.length+next.down.length})`;if(!panel.hidden)render();button.onclick=()=>{toggle();if(!panel.hidden)render();};if(next.muted){notice.hidden=true;clearTimeout(noticeTimer);}else if(next.remark&&next.remark.id!==lastRemark){lastRemark=next.remark.id;notice.textContent=next.remark.text;notice.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.hidden=true,6500);}}};
 }

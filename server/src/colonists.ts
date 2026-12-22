@@ -6,6 +6,7 @@ import { addItem } from "./items.js";
 import { canAfford, spend } from "./costs.js";
 import { biomeSpeedMultiplier, roadSpeedMultiplier, coldSpeedMult } from "./groundSpeed.js";
 import { TOWN_CENTER_TILE } from "./tiles.js";
+import { practiseRole, quartermasterFoodMult } from "./companionRoles.js";
 import { isWardPriest, isAbbeyClergy, isGuardOrMilitiaKind, isMilitiaLineKind, isSoldierKind, isDormantGuardian, isSiegeKind } from "./unitKinds.js";
 import {conversationHeld} from './conversationHold.js';
 // colonists.ts: Colonists: workers, builders, repair, farmers, housing/shelter, population, settlements, town centers, respawn windows, food, ward priest, the colonist tick.
@@ -29,7 +30,7 @@ import type {
 import {
   BISHOP_MAX_HP, BISHOP_SPEED, BUILDER_IDLE_RETRY_TICKS, BUILDER_MAX_PER_SITE, BUILDER_ROUTE_CANDIDATES,
   BUILDER_WORK_RANGE_PX, CIVILIAN_MAX_HP, COLONIST_SPEED, CRAFT_RECIPES,
-  FARMER_PLOT_DWELL_TICKS, FARMHAND_YIELD_PER_CYCLE, FOOD_FARM_TILES, FOOD_OUTPUT_MULT, FARM_PRODUCE_BY_TILE, FOOD_PER_COLONIST_PER_DAY, GAME_DAY_TICKS,
+  FARMER_PLOT_DWELL_TICKS, FARMHAND_YIELD_PER_CYCLE, FOOD_FARM_TILES, FOOD_OUTPUT_MULT, FARM_PRODUCE_BY_TILE, FOOD_PER_COLONIST_PER_DAY, GAME_DAY_TICKS, QM_XP_PER_SOLDIER,
   GARRISON_LOITER_PX, GATHER_RESOURCE_TILE, HAPPINESS_DESERTION_CHANCE, HAPPINESS_DESERTION_THRESHOLD,
   HAPPINESS_MUTINY_THRESHOLD, HAPPINESS_SCENERY_TREE_BASELINE, HERO_POPULATION_COST, IDLE_RETRY_TICKS,
   KEEP_POPULATION_PER_LEVEL, MOB_ATTACK_RANGE, MOB_DAMAGE, MOB_KIND_CONFIG,
@@ -956,7 +957,9 @@ const foodSnapCache = new Map<number, { at: number; snap: FoodSnapshot }>();
 const foodStockNow = () => Math.max(0, state.stock.grain) + Math.max(0, state.stock.meat) + Math.max(0, state.stock.fruit);
 // The Abbey provisions its own clergy: they neither eat the colony's food nor starve with it.
 const foodEaters = () => Array.from(colonists.values()).filter((c) => !isAbbeyClergy(c) && inClan(c));
-const foodPerDay = (eaters: number) => Math.ceil(eaters * FOOD_PER_COLONIST_PER_DAY);
+// Q3.14: the army (soldiers) eats less with a quartermaster (companionRoles.ts quartermasterFoodMult).
+const armyOf = (eaters: Colonist[]) => eaters.filter((c) => isSoldierKind(c.kind)).length;
+const foodPerDay = (eaters: Colonist[]) => Math.ceil((eaters.length - armyOf(eaters) * (1 - quartermasterFoodMult())) * FOOD_PER_COLONIST_PER_DAY);
 
 // The active clan's food days (cached by wall time: a paused game still shows stock changes within a second).
 export function foodSnapshot(): FoodSnapshot {
@@ -964,24 +967,24 @@ export function foodSnapshot(): FoodSnapshot {
   const now = clockMs();
   if (hit && now - hit.at < 1000) return hit.snap;
   const stock = foodStockNow();
-  const perDay = foodPerDay(foodEaters().length);
+  const perDay = foodPerDay(foodEaters());
   const snap: FoodSnapshot = { stock, perDay, days: foodDays(stock, perDay), trend: stock - (foodDawnTotal.get(state.clan.id) ?? stock) };
   foodSnapCache.set(state.clan.id, { at: now, snap });
   return snap;
 }
 
 // Whole days the active clan's stores last, counted now (null: nobody eats).
-export const foodDaysNow = () => foodDays(foodStockNow(), foodPerDay(foodEaters().length));
+export const foodDaysNow = () => foodDays(foodStockNow(), foodPerDay(foodEaters()));
 
 // Food the stores hold beyond `days` days of meals (what a caravan may carry off).
-export const foodBeyond = (days: number) => Math.max(0, foodStockNow() - days * foodPerDay(foodEaters().length));
+export const foodBeyond = (days: number) => Math.max(0, foodStockNow() - days * foodPerDay(foodEaters()));
 
 export function applyDailyFoodConsumption() {
   const consumers = foodEaters();
   const consumerCount = consumers.length;
   if (consumerCount === 0) return;
   // Progression tree phase 4: bread / flatbread / gruel first.
-  const want = foodPerDay(consumerCount);
+  const want = foodPerDay(consumers);
   // Food days: warn (once per game day) when the stock before this meal lasts under FOOD_LOW_DAYS.
   const day = Math.floor(state.cycleTick / GAME_DAY_TICKS);
   const daysBefore = foodDays(foodStockNow(), want);
@@ -1022,6 +1025,8 @@ export function applyDailyFoodConsumption() {
   const rawMeat = Math.max(0, meat0 - state.stock.meat);
   drinkAle(consumers.filter((c) => c.person).length);
   foodSickness(Math.max(0, want - needed), rawMeat, rawMeat > 0 || needed > 0);
+  // Q3.14: a fed army is practice for its quartermaster.
+  if (needed <= 0) practiseRole("quartermaster", armyOf(consumers) * QM_XP_PER_SOLDIER);
   if (needed > 0) {
     for (const c of consumers) {
       damageColonist(c, STARVATION_DAMAGE);

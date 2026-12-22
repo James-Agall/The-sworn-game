@@ -1,6 +1,7 @@
 // Progression tree (docs/colony2d/PLAN-progression-tree.md; ROADMAP "Progression tree — landed"): the server side
 // of shared/src/progression.ts. Clan items (per quality grade), the sticky unlocked set, placement / upgrade
 // gates, hand crafting, the `progression` snapshot and old-save grandfathering.
+import { sanitizeRoles } from "./companionRoles.js";
 import { snapshotDirty, GEAR_ITEMS, itemCount, takeItem, addItem } from "./items.js";
 import { houseHasChores, isAnimalHouseTile } from "./animals.js";
 import { roundInfoLines } from "./rounds.js";
@@ -793,6 +794,7 @@ export function progressForSave(c: Clan): ClanProgress {
     ...(c.progress.settledDay !== undefined ? { settledDay: c.progress.settledDay } : {}),
     ...(c.progress.tavernTold ? { tavernTold: true } : {}),
     ...(c.progress.winterPrepYear !== undefined ? { winterPrepYear: c.progress.winterPrepYear } : {}),
+    ...(sanitizeRoles(c.progress.roles) ? { roles: sanitizeRoles(c.progress.roles) } : {}),
   };
 }
 
@@ -812,6 +814,8 @@ export function restoreProgress(c: Clan, saved: ClanProgress | undefined) {
     if (typeof saved.winterPrepYear === "number") c.progress.winterPrepYear = saved.winterPrepYear;
     const agri = sanitizeAgri(saved.agri);
     if (agri) c.progress.agri = agri;
+    const roles = sanitizeRoles(saved.roles);
+    if (roles) c.progress.roles = roles;
     for (const [k, v] of Object.entries(saved.items ?? {})) c.progress.items[k as ItemId] = [0, 1, 2].map((i) => v?.[i] ?? 0);
     return;
   }

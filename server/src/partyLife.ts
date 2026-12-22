@@ -1,5 +1,10 @@
 import { gameDay } from "./today.js";
-import { sendTo } from "./net.js";
+import { sendTo, broadcastEvent } from "./net.js";
+import {PARTY_ROLES,type PartyRolesView} from '@colony/shared/partyLife';
+import {heroProfiles,type Clan} from './state.js';
+import {heroRoster,heroKey} from './heroes.js';
+import {withClan,clanOf,forEachClan} from './clans.js';
+import {assignRole,captainSlot,clearRole,heroRoleLevel,quartermasterFoodMult,roleHolder,roleOf,roleSkillLevels} from './companionRoles.js';
 import {specialResidences} from './specialCast.js';
 // One view over native followers and the expedition companion; all decisions/effects remain code-owned.
 import {type PartyView,cleanPartyLife,rememberParty,bondStage} from '@colony/shared/partyLife';
@@ -92,15 +97,40 @@ export function handlePartyCommand(p:Player,id:unknown,command:unknown){
   sendParty(p);
  }
 }
+// Q3.14 companion roles (companionRoles.ts): the clan's Keep heroes who may hold one, and who holds each.
+const ROLE_HOLDABLE=new Set(['alive','knockedOut']);
+function rolesView(p:Player):PartyRolesView|undefined{return withClan(clanOf(p),()=>{
+ const roster=heroRoster().filter(h=>ROLE_HOLDABLE.has(h.status));if(!roster.length&&!PARTY_ROLES.some(d=>roleHolder(d.id)))return undefined;
+ const nameOfHero=(id:string)=>roster.find(h=>h.id===id)?.name;
+ return{heroes:roster.map(h=>({id:h.id,name:h.name,level:heroProfiles.get(heroKey(h.id))?.level??1,...(roleOf(h.id)?{role:roleOf(h.id)}:{})})),slots:[...state.taskForces.keys()].sort((a,b)=>a-b),
+  roles:PARTY_ROLES.map(d=>{const id=roleHolder(d.id),slot=d.id==='captain'?captainSlot():undefined;return{id:d.id,...(id?{holderId:id,holderName:nameOfHero(id)??'Hero'}:{}),level:id?heroRoleLevel(id,d.id):0,skills:id?roleSkillLevels(id,d.id):d.skills.map(s=>({id:s,level:0})),...(slot!==undefined?{slot}:{}),
+   effect:!id?d.text:d.id==='quartermaster'?`The army eats ${Math.round(quartermasterFoodMult()*100)}% of its rations.`:d.id==='captain'?(slot!==undefined?`Leads task force ${slot}.`:'Choose a task force to lead.'):d.text};})};
+});}
+// Gives (heroId) or empties (heroId '') a role in `clan`; the hero must be one of its Keep heroes, standing or
+// knocked out. Returns the notice, or an error.
+export function setPartyRole(clan:Clan,role:unknown,heroId:unknown,slot?:unknown):{ok:boolean;text:string}{return withClan(clan,()=>{
+ const def=PARTY_ROLES.find(d=>d.id===role);if(!def||typeof heroId!=='string')return{ok:false,text:'Unknown role'};
+ if(!heroId)return{ok:true,text:assignRole(clan,def.id,undefined,'')};
+ const h=heroRoster().find(h=>h.id===heroId&&ROLE_HOLDABLE.has(h.status));if(!h)return{ok:false,text:'That hero cannot take a role now'};
+ const s=def.id==='captain'&&typeof slot==='number'&&state.taskForces.has(slot)?slot:undefined;
+ return{ok:true,text:assignRole(clan,def.id,heroId,h.name,s)};
+});}
+export function handleAssignRole(p:Player,role:unknown,heroId:unknown,slot?:unknown){if(p.dead)return;const r=setPartyRole(clanOf(p),role,heroId,slot);toast(p,r.text);sendParty(p);}
+// Once a second: a role whose hero fell or left the clan becomes empty, with a notice to the clan.
+export function checkRoleHolders(){forEachClan(clan=>withClan(clan,()=>{const roles=clan.progress.roles;if(!roles||!PARTY_ROLES.some(d=>roles[d.id]))return;
+ const roster=heroRoster();for(const d of PARTY_ROLES){const id=roles[d.id];if(!id)continue;const h=roster.find(h=>h.id===id);if(h&&ROLE_HOLDABLE.has(h.status))continue;
+  clearRole(clan,d.id);broadcastEvent('death',`${h?.name??heroProfiles.get(heroKey(id))?.heroName??'Your companion'} ${h?'has fallen':'has left'}: the ${d.label.toLowerCase()} role is empty. Choose another in the party screen.`);}
+}));}
 export function sendParty(p:Player){
- const actors=partyActors(p),r=rt(p),native=partySnapshot(p).party;
- const view:PartyView={members:actors.map(c=>{const b=partyBond(p,c),comp=heroProfileOf(p).companion,named=comp?.actor.id===c.id;return {id:c.id,...(castOf(c)?{castId:castOf(c)}:{}),name:nameOf(c),role:named?comp!.role:c.kind,hp:Math.ceil(c.hp),maxHp:c.maxHp,order:named?comp!.command:c.partyOrder??'follow',status:c.hp<=0?'Injured':c.recover?'Recovering':c.followRest?'Resting outside':conversationHeld(c)?'Talking':partyPosition(p,c)?'With you':'Waiting at the entrance',bond:b.bond,stage:bondStage(b.bond),near:partyNear(p,c)};}),muted:social(p).muted,...(r.remark?{remark:r.remark}:{}),down:native?.down??[],atChurch:native?.atChurch??false};
+ const actors=partyActors(p),r=rt(p),native=partySnapshot(p).party,roles=rolesView(p);
+ const view:PartyView={...(roles?{roles}:{}),members:actors.map(c=>{const b=partyBond(p,c),comp=heroProfileOf(p).companion,named=comp?.actor.id===c.id;return {id:c.id,...(castOf(c)?{castId:castOf(c)}:{}),name:nameOf(c),role:named?comp!.role:c.kind,hp:Math.ceil(c.hp),maxHp:c.maxHp,order:named?comp!.command:c.partyOrder??'follow',status:c.hp<=0?'Injured':c.recover?'Recovering':c.followRest?'Resting outside':conversationHeld(c)?'Talking':partyPosition(p,c)?'With you':'Waiting at the entrance',bond:b.bond,stage:bondStage(b.bond),near:partyNear(p,c)};}),muted:social(p).muted,...(r.remark?{remark:r.remark}:{}),down:native?.down??[],atChurch:native?.atChurch??false};
  const json=JSON.stringify(view);if(json===r.sent)return;r.sent=json;sendTo(p,{type:'partyState',party:view});
 }
 export function stepPartyLife(){
  if(state.cycleTick%TICK_RATE)return;
+ checkRoleHolders();
  for(const p of players.values()){
-  const actors=partyActors(p);if(!actors.length&&!rt(p).sent&&!partySnapshot(p).party?.down.length)continue;const r=rt(p),location=p.interior?`${p.interior.key}:${p.interior.storey}:${p.interior.variant}`:`road:${Math.floor(p.x/1024)},${Math.floor(p.y/1024)}`;
+  const actors=partyActors(p);if(!actors.length&&!rt(p).sent&&!partySnapshot(p).party?.down.length&&!withClan(clanOf(p),()=>heroRoster().length))continue;const r=rt(p),location=p.interior?`${p.interior.key}:${p.interior.storey}:${p.interior.variant}`:`road:${Math.floor(p.x/1024)},${Math.floor(p.y/1024)}`;
   if(location&&location!==r.location){for(const c of actors.filter(c=>partyNear(p,c,10)))rememberParty(partyBond(p,c),{key:'visit:'+location,day:gameDay(),text:p.interior?`We visited ${p.interior.tile===TileType.CampEntrance?'a bandit fort':p.interior.tile===TileType.CaveEntrance?'a cavern':p.interior.tile===TileType.RuinEntrance?'ancient ruins':p.interior.templateId.replace(/-/g,' ')} together.`:'We travelled a stretch of road together.'});if(actors[0]&&partyNear(p,actors[0]))remark(p,`${nameOf(actors[0])}: ${observation(p,actors[0])}`);}r.location=location;
   if(p.hp<r.hp){r.combat=true;}else if(actors.length&&r.combat&&actors.every(c=>!c.targetMobId)&&!p.dead){r.combat=false;remark(p,`${nameOf(actors[0])}: ${actors.some(c=>c.hp<c.maxHp*.5)?'We should tend our wounds before going further.':'Stay close. Let us make sure the way out is clear.'}`);}r.hp=p.hp;
   sendParty(p);
