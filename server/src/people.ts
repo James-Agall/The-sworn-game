@@ -73,7 +73,8 @@ export function assignHomes() {
   const homeless: Colonist[] = [];
   const atTc: Colonist[] = [];
   for (const c of colonists.values()) {
-    if (!c.person || !inClan(c)) continue;
+    // Q3.2: soldiers take no bed (populationCostOf), so they hold no home either.
+    if (!c.person || !inClan(c) || isSoldierKind(c.kind)) continue;
     const key = resourceKey(c.person.homeX, c.person.homeY);
     const b = beds.get(key);
     if (b && tcKeys.has(key)) atTc.push(c);
@@ -317,7 +318,6 @@ export interface TrainInfo {
   troops: number;
   // Old-save trainees still in training (finished on the next tick: training is instant since 2026-12-11).
   training: number;
-  cap: number;
   reason: string;
   // Basic militia (level 1): gear is optional; geared = a T2 or T1 weapon + armour are in stock and will be taken.
   gearOptional: boolean;
@@ -363,15 +363,14 @@ export function trainInfo(tx: number, ty: number): TrainInfo | null {
   const armour = trainGearInStock("armour", tiers);
   const hasGear = weapons >= 1 && armour >= 1;
   const gearSets = Math.min(weapons, armour);
-  const room = Math.max(0, slots.cap - troops - training);
   const info: TrainInfo = {
-    kind: slots.kind, level, gearTier, troops, training, cap: slots.cap, reason: "", gearOptional, geared: hasGear,
+    kind: slots.kind, level, gearTier, troops, training, reason: "", gearOptional, geared: hasGear,
     hasWeapon: weapons >= 1, hasArmour: armour >= 1,
-    max: state.creative ? Math.min(room, TRAIN_BATCH_MAX) : Math.min(room, freeFighterCount(state.clan.id), gearOptional ? TRAIN_BATCH_MAX : gearSets, TRAIN_BATCH_MAX),
+    // Q3.2: no barracks headcount cap: free fighters, gear and the batch size alone limit a batch.
+    max: state.creative ? TRAIN_BATCH_MAX : Math.min(freeFighterCount(state.clan.id), gearOptional ? TRAIN_BATCH_MAX : gearSets, TRAIN_BATCH_MAX),
   };
   if (clanIdAt(tx, ty) !== state.clan.id) info.max = 0;
   if (clanIdAt(tx, ty) !== state.clan.id) info.reason = "Not your building";
-  else if (troops + training >= slots.cap) info.reason = `Barracks full (${troops + training}/${slots.cap})`;
   else if (state.creative) info.reason = "";
   // Modular building phase 4: only villagers with fighting on (Work tab) train.
   else if (!freeFighterFor(state.clan.id, tx, ty)) info.reason = freeVillagerFor(state.clan.id, tx, ty) ? "No free villager with Fighting on (Work tab)" : "No free villager";
@@ -438,8 +437,7 @@ export function handleTrainUnit(player: Player, tx: unknown, ty: unknown, count?
       const free = freeFighterCount(state.clan.id);
       const tiers = trainGearTiers(info.level, !!info.gearOptional);
       const gear = Math.min(trainGearInStock("weapon", tiers), trainGearInStock("armour", tiers));
-      const room = info.cap - info.troops - info.training;
-      sendEvent(player, "build", `Cannot train ${want}: room for ${room}, ${free} free adult${free === 1 ? "" : "s"}${info.gearOptional ? "" : `, ${gear} T${info.gearTier} gear set${gear === 1 ? "" : "s"}`} (Max trains ${info.max})`);
+      sendEvent(player, "build", `Cannot train ${want}: ${free} free adult${free === 1 ? "" : "s"}${info.gearOptional ? "" : `, ${gear} T${info.gearTier} gear set${gear === 1 ? "" : "s"}`} (Max trains ${info.max})`);
       return;
     }
     // Creative mode: free, no villager needed.

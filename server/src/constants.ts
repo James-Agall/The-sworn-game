@@ -905,16 +905,10 @@ export const KEEP_MIN_TOWN_CENTER_LEVEL = 2;
 export const NEIGHBOURS_8: ReadonlyArray<readonly [number, number]> = [
   [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1],
 ];
-// ---- Barracks housing (2026-10-29) ----
-// Soldiers don't use the settlement's (civilian) population: every unit building (Militia Camp line,
-// Hall of the Sworn / castles, Archery Range, Stables) houses its own troops, `cap` = its tier headcount
-// (`base`) + 1 per adjacent house (8 neighbours, diagonals included, any house tier: adjacentHouseCount).
-// syncGuardBonusAt fields soldiers up to `cap`; respawns never exceed it. What gates new unit buildings
-// and their upgrades is the settlement's garrison: the base headcounts of its unit buildings (built +
-// queued) may not exceed SETTLEMENT_GARRISON_CAP_BY_TIER[Town Center level] + KEEP_GARRISON_PER_LEVEL per
-// Keep level (garrisonBlocker). House extras ride on top of that ceiling.
-export const SETTLEMENT_GARRISON_CAP_BY_TIER = [12, 24, 40];
-export const KEEP_GARRISON_PER_LEVEL = 10;
+// ---- Unit buildings (Q3.2, 2026-12-22) ----
+// A unit building (Militia Camp line, Hall of the Sworn / castles, Archery Range, Stables) trains any number of
+// soldiers: no headcount, garrison or party cap. Food and wages limit an army (Q3.4); the battle size limit
+// (battleSize.ts) caps how many fight on the map at once.
 // Modular building phase 1: windows are wall pieces (solid, breached like walls).
 export const WALL_TILES = [TileType.Rampart, TileType.Wall, TileType.StoneWall, TileType.WoodWindow, TileType.StoneWindow];
 export const NO_COLONIST_TILES = [

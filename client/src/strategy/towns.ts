@@ -216,7 +216,7 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
     if (!data || root.hidden) return;
     const d = data;
     if (!d.towns.some((t) => t.num === town)) town = d.towns.find((t) => !t.reason)?.num ?? d.towns[0]?.num ?? 0;
-    summary.textContent = `${d.gold} gold · soldiers ${d.soldiers.length}/${d.cap} · wages ${d.wages} a day · food ${d.foodPerDay} a day${d.foodDays === null ? "" : ` (${d.foodDays} day${d.foodDays === 1 ? "" : "s"} left)`}`;
+    summary.textContent = `${d.gold} gold · soldiers ${d.soldiers.length} · wages ${d.wages} a day · food ${d.foodPerDay} a day${d.foodDays === null ? "" : ` (${d.foodDays} day${d.foodDays === 1 ? "" : "s"} left)`}`;
     tabButtons.forEach((b, i) => b.setAttribute("aria-pressed", String(TABS[i][0] === tab)));
     const scroll = body.querySelector(".tw-main")?.scrollTop ?? 0;
     const main = el("div", "tw-main");

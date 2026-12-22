@@ -56,9 +56,6 @@ export const VOLUNTEERS: Partial<Record<RelationTier, { level: number; list: [Tr
 };
 // New faces every this many days.
 export const VOLUNTEER_REFRESH_DAYS = 3;
-// Hired soldiers a clan can keep: this many, and more for every Town Center level.
-export const PARTY_BASE = 8;
-export const PARTY_PER_TC_LEVEL = 4;
 // Unpaid this many days running and a hired soldier leaves.
 export const UNPAID_DAYS_BEFORE_LEAVING = 2;
 
@@ -88,7 +85,6 @@ export interface PartySoldier { id: string; name: string; kind: TroopKind; level
 export interface TownsSnapshot {
   towns: TownSnapshot[];
   soldiers: PartySoldier[];
-  cap: number;
   wages: number;
   // What feeding everyone costs, and how long the stores last (null: nobody eats).
   foodPerDay: number;

@@ -70,11 +70,10 @@ export function createHudPanels(game: HudPanelsContext) {
       used: tc.population ?? 0,
       cap: tc.populationCap ?? 0,
       known: tc.populationCap !== undefined,
-      // Barracks housing: soldiers live in their unit buildings, shown apart from the civilian count.
+      // Soldiers are shown apart from the civilian count (they take no bed; no troop cap since Q3.2).
       troops: tc.troops,
-      troopCap: tc.troopCap ?? 0,
     }));
-    const key = rows.map((r) => `${r.n}:${r.used}/${r.cap}:${r.troops}/${r.troopCap}`).join("|");
+    const key = rows.map((r) => `${r.n}:${r.used}/${r.cap}:${r.troops}`).join("|");
     if (key !== settlementPanelKey) {
       settlementPanelKey = key;
       statSettlementsEl.replaceChildren();
@@ -90,14 +89,14 @@ export function createHudPanels(game: HudPanelsContext) {
         else if (r.used === r.cap) count.className = "pop-full";
         row.append(label, count);
         statSettlementsEl.append(row);
-        if (r.troops !== undefined && r.troopCap > 0) {
+        if (r.troops) {
           const troopRow = document.createElement("div");
           troopRow.className = "econ-row";
           const troopLabel = document.createElement("span");
           troopLabel.textContent = `Settlement ${r.n} troops`;
-          troopLabel.title = "Soldiers live in their unit buildings (each houses its tier headcount + 1 per adjacent house), not in settlement population";
+          troopLabel.title = "Soldiers take no bed and have no cap: food and wages keep an army";
           const troopCount = document.createElement("span");
-          troopCount.textContent = `${r.troops}/${r.troopCap}`;
+          troopCount.textContent = `${r.troops}`;
           troopRow.append(troopLabel, troopCount);
           statSettlementsEl.append(troopRow);
         }

@@ -871,11 +871,11 @@ export function createBuildingPanel(game: BuildingPanelContext) {
       for (const [n, b] of game.bpTrainBatchBtns) {
         b.disabled = t.reason !== "" || (n === "max" ? max < 1 : max < n);
         b.textContent = n === "max" ? `Max (${max})` : `x${n}`;
-        b.title = t.reason || (n === "max" ? `Train ${max} now (as many as room, free adults and gear allow)` : `Train ${n} at once`);
+        b.title = t.reason || (n === "max" ? `Train ${max} now (as many as free adults and gear allow)` : `Train ${n} at once`);
       }
       game.bpTrainCancelBtn.hidden = t.training === 0;
       bpTrainStateEl.textContent =
-        `Troops ${t.troops}/${t.cap}` +
+        `Troops ${t.troops}` +
         (t.training ? ` · ${t.training} finishing training` : "") +
         (t.reason ? ` · ${t.reason}` : "");
     }

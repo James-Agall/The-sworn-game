@@ -6,7 +6,7 @@ import { TILE_SIZE, TRADE_GOODS } from "@colony/shared/protocol";
 import { hired, paidFor, round2, seen, taken } from "./townLedger.js";
 import { caravansFor } from "./wagons.js";
 import {
-  PARTY_BASE, PARTY_PER_TC_LEVEL, PROMOTIONS, TROOPS, UNPAID_DAYS_BEFORE_LEAVING, VOLUNTEERS, VOLUNTEER_REFRESH_DAYS,
+  PROMOTIONS, TROOPS, UNPAID_DAYS_BEFORE_LEAVING, VOLUNTEERS, VOLUNTEER_REFRESH_DAYS,
   type MarketPrice, type PartySoldier, type TownOffer, type TownSnapshot, type TownsSnapshot, type TroopKind,
 } from "@colony/shared/towns";
 import { colonists, sites, state } from "./state.js";
@@ -71,8 +71,6 @@ function offersOf(s: SiteState, clan: number): TownOffer[] {
 }
 
 const hiredOf = (clan: number) => Array.from(hired).filter(([id, h]) => h.clan === clan && followerAnywhere(id));
-export const partyCap = (clan: number) =>
-  PARTY_BASE + PARTY_PER_TC_LEVEL * state.townCenters.filter((t) => (t.clan ?? 0) === clan).reduce((n, t) => n + t.level, 0);
 
 // Why this town will not give up volunteers to the clan right now ("" = it will).
 function townProblem(s: SiteState, clan: number, player: Player): string {
@@ -84,10 +82,11 @@ function townProblem(s: SiteState, clan: number, player: Player): string {
 }
 
 // Why this volunteer cannot be taken on ("" = can).
-function offerProblem(o: TownOffer, clan: number): string {
+// Q3.2: no party cap; wages and food keep a war band.
+function offerProblem(o: TownOffer): string {
   if ((state.stock.gold ?? 0) < o.cost && !state.creative) return `Needs ${o.cost} gold`;
   if (o.kind === "villager") return roomForNewcomer() ? "" : "No free bed: build a house";
-  return hiredOf(clan).length >= partyCap(clan) ? "Party is full: upgrade a Town Center" : "";
+  return "";
 }
 
 export function townsSnapshot(player: Player): TownsSnapshot {
@@ -102,7 +101,7 @@ export function townsSnapshot(player: Player): TownsSnapshot {
         num: s.num, name: s.name, x: s.keepX, y: s.keepY, tier: priceTierOf(clan, s), relation: Math.round(relationOf(clan, s.id)), reason,
         daysToRefresh: (periodOf(gameDay()) + 1) * VOLUNTEER_REFRESH_DAYS - gameDay(),
         ...(market ? { market } : {}),
-        offers: offersOf(s, clan).map((o) => ({ ...o, ...(reason || offerProblem(o, clan) ? { blocked: reason || offerProblem(o, clan) } : {}) })),
+        offers: offersOf(s, clan).map((o) => ({ ...o, ...(reason || offerProblem(o) ? { blocked: reason || offerProblem(o) } : {}) })),
       });
     }
     const soldiers: PartySoldier[] = hiredOf(clan).map(([id, h]) => {
@@ -123,7 +122,7 @@ export function townsSnapshot(player: Player): TownsSnapshot {
     const food = foodSnapshot();
     return {
       foodPerDay: food.perDay, foodDays: food.days,
-      towns, soldiers, cap: partyCap(clan), wages: soldiers.reduce((n, x) => n + x.wage, 0), gold: Math.floor(state.stock.gold ?? 0),
+      towns, soldiers, wages: soldiers.reduce((n, x) => n + x.wage, 0), gold: Math.floor(state.stock.gold ?? 0),
       holdings, caravans: caravansFor(clan),
     };
   });
@@ -145,7 +144,7 @@ export function handleTownHire(player: Player, num: unknown, slot: unknown) {
     if (!standingTown(s) || !s.sighted) return;
     const offer = offersOf(s, clan).find((o) => o.slot === slot);
     if (!offer) return sendEvent(player, "build", "That volunteer is no longer there");
-    const why = townProblem(s, clan, player) || offerProblem(offer, clan);
+    const why = townProblem(s, clan, player) || offerProblem(offer);
     if (why) return sendEvent(player, "build", why);
     const at = collectorAt(s, clan, player);
     if (!at) return;

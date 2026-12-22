@@ -56,7 +56,7 @@ import {
 import { noteSettlementAttacked, noteSiteHit, } from "./sites.js";
 import { activateGuardianSite, goldForKill, keyToTile } from "./mobs.js";
 import {
-  currentBuildingLevel, demolishTile, destroyTownCenter, syncGuardBonusesAround, tryLevelUpInPlace,
+  currentBuildingLevel, demolishTile, destroyTownCenter, tryLevelUpInPlace,
 } from "./construction.js";
 import { notePlayerCasualty, noteRegimentCasualty } from "./tactics.js";
 import { engageRaidGroup, stepRaidMobToward } from "./raids.js";
@@ -506,7 +506,6 @@ export function damageBuilding(tx: number, ty: number, amount: number) {
     setTile(index, TileType.Rubble);
     broadcastTileUpdate(tx, ty, TileType.Rubble);
   }
-  syncGuardBonusesAround(tx, ty);
   broadcastEvent("death", `${BUILDING_NAMES[t] ?? "A building"} destroyed`);
 }
 

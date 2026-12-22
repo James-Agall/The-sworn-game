@@ -1,11 +1,10 @@
-// Scripted test: knight posts fill the settlement's garrison ceiling, Town Center spacing, camp hearths.
+// Scripted test: knight posts past the old garrison ceiling, Town Center spacing, camp hearths.
 // 80x80: since the region world (worldgen 12+, 182c4ec; camps as overgrown landmarks from worldgen 22, b37a3d0) a
 // 160 map has no loose bandit camp hearths; maps under 128 tiles still scatter the templated camps (H needs one).
 // Self-contained: boots its OWN 80x80 server with COLONY_TEST_HOOKS=1 on PORT (default 21610) and a
 // temp COLONY_SAVE_DIR, kills its process group after. Run from server/: `node camp-hearth-test.mjs`.
-//   P knight posts fill settlement 1's garrison (village life: no free knight; soldiers no longer use population, see
-//     ROADMAP "Pop cap rework") until one is refused with "Settlement 1 garrison full"; a knight-post upgrade
-//     (+2 base knights) is refused too.
+//   P Q3.2: settlement 1 (Town Center level 1) takes 14 knight posts, past the old 12-soldier garrison ceiling, none
+//     refused (village life: no free knight, population unchanged); a knight-post upgrade is not refused for a garrison.
 //   S a second Town Center inside the spacing is refused (message names the distance), outside accepted.
 //   H a knight ordered against a bandit camp's hearth damages it and wakes the guardians; destroying it
 //     routs every guardian ("leave"), burns the campfire to rubble, pays loot, toasts, counts
@@ -34,7 +33,7 @@ const TSX = [path.join(DIR, "node_modules/tsx/dist/cli.mjs"), path.join(DIR, "..
 const saveDir = mkdtempSync(path.join(tmpdir(), "camp-hearth-"));
 const server = spawn(process.execPath, [TSX, "src/index.ts"], {
   cwd: DIR,
-  env: { ...process.env, PORT: String(PORT), COLONY_WORLD_SIZE: "80", COLONY_TEST_HOOKS: "1", COLONY_SAVE_DIR: saveDir },
+  env: { ...process.env, PORT: String(PORT), COLONY_WORLD_SIZE: "80", COLONY_TEST_HOOKS: "1", COLONY_UNLOCK_ALL: "1", COLONY_SAVE_DIR: saveDir },
   stdio: "ignore",
   detached: true,
 });
@@ -123,14 +122,14 @@ try {
   const tc1 = { x: snap.townCenters[0].x, y: snap.townCenters[0].y };
   const s1 = () => ({ pop: c.snap.townCenters[0].population, cap: c.snap.townCenters[0].populationCap });
 
-  // ---- P: knight posts fill settlement 1's garrison ----
+  // ---- P: knight posts past the old garrison ceiling (12 at level 1) ----
   const knights = () => c.snap.colonists.filter((u) => u.kind === "knight").length;
   console.log("settlement 1 at start", JSON.stringify(s1()));
   let refused = null;
   let placed = 0;
   let deltasOk = true;
   const posts = [];
-  for (let i = 0; i < 60 && !refused; i++) {
+  for (let i = 0; i < 60 && !refused && placed < 14; i++) {
     const ang = i * 0.9;
     const r = 3 + (i % 8);
     await tele(c, tc1.x + Math.round(Math.cos(ang) * r), tc1.y + Math.round(Math.sin(ang) * r));
@@ -151,20 +150,17 @@ try {
       if (text) refused = text;
     }
   }
-  const tc = () => c.snap.townCenters[0];
-  result(placed > 0 && deltasOk, `${placed} knight posts placed, no free knight and settlement population unchanged (now ${JSON.stringify(s1())})`);
-  result(!!refused && /^Settlement 1 garrison full \(\d+\/\d+ soldiers\)/.test(refused), `knight post refused when the garrison is full: "${refused}"`);
-  result(tc().garrisonBase === tc().garrisonCap && placed === tc().garrisonCap,
-    `settlement 1 garrison exactly at its ceiling (${tc().garrisonBase}/${tc().garrisonCap}, ${placed} posts)`);
-  // Upgrade refused (Hall of the Sworn adds 2 knights).
+  result(placed === 14 && deltasOk, `${placed} knight posts placed, no free knight and settlement population unchanged (now ${JSON.stringify(s1())})`);
+  result(!refused, `no knight post refused for a garrison: "${refused ?? ""}"`);
+  // An upgrade (Hall of the Sworn, 2 more knight posts) is not refused for a garrison either.
   {
     const p = posts[0];
     const ev = c.events.length;
     c.send({ type: "upgradeBuilding", tileX: p.x, tileY: p.y });
     await c.freshSnap();
     await c.freshSnap();
-    const text = c.events.slice(ev).find((t) => /^Settlement/.test(t)) ?? "";
-    result(c.tileAt(p.x, p.y) === T.KnightPost && /full/.test(text), `knight post upgrade refused at the cap: "${text}"`);
+    const text = c.events.slice(ev).find((t) => /garrison|full/.test(t)) ?? "";
+    result(text === "", `knight post upgrade not refused for a garrison: "${text}"`);
   }
 
   // ---- S: Town Center spacing ----

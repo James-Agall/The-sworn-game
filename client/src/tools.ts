@@ -181,7 +181,7 @@ export const TOOLS: ToolDef[] = [
     tile: TileType.Keep,
     label: "Keep",
     key: ".",
-    cost: `${buildCostText(TileType.Keep)}. One per settlement; needs a Town Center at level 2. Each level (upgradeable to 3) adds +10 to the settlement's soldier garrison (it does not raise the civilian population cap)`,
+    cost: `${buildCostText(TileType.Keep)}. One per settlement; needs a Town Center at level 2. Each level (upgradeable to 3) adds +15 to the settlement's population cap and lets it recruit one more hero`,
     category: "civic",
   },
   {
@@ -196,7 +196,7 @@ export const TOOLS: ToolDef[] = [
   { tile: TileType.IronMinePost, label: "Mine", key: "7", cost: "Free. Needs a stone pickaxe in Stockpile and a built Quarry. Only on an ore outcrop (the iron ore tile with rust-red streaks, not plain grey rock): walk within 2 tiles and right-click its ground tile. Place on it to upgrade: each level opens a deeper layer. Level 1 copper, tin, lime; level 2 (bronze pickaxe) iron ore, coal; level 3 (iron pickaxe, vent, pump) gold, lead. Every new layer holds a nest to clear (E at its door, then down the shaft); once clear, E at a mineral outcrop inside mines one ore (regrows in a day)", category: "industry" },
   { tile: TileType.RockMinePost, label: "Quarry", key: "8", cost: "Free. Needs a stone pickaxe in Stockpile. Only on plain grey stone (a rock outcrop): not an ore outcrop (that takes a Mine) and not cave rock. Walk within 2 tiles and right-click the rock’s ground tile. Place on your Quarry again to upgrade; E at the entrance to go inside, where rock outcrops give stone by hand", category: "industry" },
   { tile: TileType.Empty, label: "Demolish", key: "9", cost: "", category: "farming" },
-  { tile: TileType.House, label: "Cottage", key: "h", cost: `${buildCostText(TileType.House)} (+1 pop per adjacent house or workplace; +1 troop slot to each adjacent unit building; upgrade by placing on it)`, category: "civic" },
+  { tile: TileType.House, label: "Cottage", key: "h", cost: `${buildCostText(TileType.House)} (+1 pop per adjacent house or workplace; upgrade by placing on it)`, category: "civic" },
   { tile: TileType.BarnPost, label: "Barn", key: "b", cost: `${buildCostText(TileType.BarnPost)} (upgradeable). ${BARN_FULLTIME_FARMERS} full-time farmer${BARN_FULLTIME_FARMERS === 1 ? "" : "s"} (free villagers help at planting and harvest): they tend old Farm / Hemp fields within ${BARN_FIELD_RADIUS_TILES} tiles (${BARN_FIELD_SHARES_BY_LEVEL.map((n) => n * FIELDS_PER_FARMER).join(" / ")} by level), else work Growing zones (full speed). Food and cloth are hauled here when no stockpile takes them`, category: "farming" },
   { tile: TileType.ChurchPost, label: "Church", key: "c", cost: `${buildCostText(TileType.ChurchPost)} (upgradeable)`, category: "civic" },
   // w/a/s/d are movement keys, so the farm hotkeys avoid them.

@@ -28,7 +28,7 @@ import {
   COBBLE_ROAD_ROCK_COST, CRAFT_BUILDING_IRON_COST, CRAFT_BUILDING_TILES, CRAFT_BUILDING_WOOD_COST,
   FOOD_HUT_WOOD_COST, GATE_ROCK_COST, GATE_WOOD_COST, HERO_POPULATION_COST, HOUSE_ROCK_COST, HOUSE_UPGRADE_COSTS,
   HOUSE_WOOD_COST,
-  INDUSTRIAL_TILES, IN_PLACE_UPGRADE_TILES, KEEP_COSTS, KEEP_GARRISON_PER_LEVEL, KEEP_MIN_TOWN_CENTER_LEVEL,
+  INDUSTRIAL_TILES, IN_PLACE_UPGRADE_TILES, KEEP_COSTS, KEEP_MIN_TOWN_CENTER_LEVEL, KEEP_POPULATION_PER_LEVEL,
   KNIGHT_IRON_COST, KNIGHT_ROCK_COST, MILITIA_IRON_COST, MILITIA_WOOD_COST, NEIGHBOURS_8,
   NO_COLONIST_TILES, ORCHARD_WOOD_COST, PASTURE_WOOD_COST, PIG_PASTURE_WOOD_COST, PLACEABLE_TILES, SHEEP_PASTURE_WOOD_COST, FOOTPRINT_YIELD_PER_TILE, POI_TILES, POPULATION_GATED_TILES, RAM_UNIT_MULT, REACH, ROAD_ROCK_COST,
   SHOP_WOOD_COST, SIEGE_BUILDING_MULT, SIEGE_BUILD_TICKS, SIEGE_POPULATION_COST, SIEGE_WORKSHOP_CAP,
@@ -51,7 +51,7 @@ import { findAdjacentWalkable, isWalkableTile } from "./pathfinding.js";
 import {
   armyDamageMultiplier, barnFarmerCap, barnFarmerCount, barnFieldRoom, farmPlotCountForBarn, fieldStatus, industrialSynergyMultiplier, markFarmFieldsDirty, newFarmPlot, } from "./economy.js";
 import {
-  anyBuilderAlive, findTownCenterAt, garrisonBlocker, getColonistsAtPost, happinessSpeedMultiplier,
+  anyBuilderAlive, findTownCenterAt, getColonistsAtPost, happinessSpeedMultiplier,
   highestTownCenterLevel, houseCapacity, houseOccupancy, isHouseTile, isMilitaryTile,
   isSynergyBuilding, productionSpeedMultiplier, removeColonistForPost, repairCost,
   settlementKeyNear, settlementStats, settlementTierCap, siteBuilderCount, staffPost, vacancyCountAt,
@@ -60,7 +60,7 @@ import {
   updateWardPriestPresence,
 } from "./colonists.js";
 import {
-  garrisonGain, guardStats, healAmountFor, militiaCountForLevel, militiaKindForLevel,
+  guardStats, healAmountFor, militiaCountForLevel, militiaKindForLevel,
   troopsAtPost, unitBuildingSlots,
 } from "./units.js";
 import {
@@ -522,21 +522,14 @@ export function adjacentHouseCount(tx: number, ty: number): number {
   return n;
 }
 
-// Top up one unit building to its own troop capacity (tier headcount + house bonus, unitBuildingSlots).
-// Never removes units.
+// Open one unit building's tier-headcount posts (unitBuildingSlots.base) as vacancies "Train unit" fills (staffed at
+// once in legacy test mode). Never removes units; soldiers trained past it stay (Q3.2: no troop cap).
 export function syncGuardBonusAt(tx: number, ty: number) {
   const slots = unitBuildingSlots(tx, ty);
   if (!slots) return;
   let have = troopsAtPost(tx, ty, slots.kind);
   for (const q of respawnQueue) if (q.tx === tx && q.ty === ty) have++;
-  for (let i = have; i < slots.cap; i++) staffPost(tx, ty, slots.kind, slots.level);
-}
-
-export function syncGuardBonusesAround(tx: number, ty: number) {
-  syncGuardBonusAt(tx, ty);
-  for (const [dx, dy] of NEIGHBOURS_8) {
-    if (inBounds(tx + dx, ty + dy)) syncGuardBonusAt(tx + dx, ty + dy);
-  }
+  for (let i = have; i < slots.base; i++) staffPost(tx, ty, slots.kind, slots.level);
 }
 
 export function walkableNeighbourCount(tx: number, ty: number, ignoreX: number, ignoreY: number): number {
@@ -569,7 +562,7 @@ export function handleSetTile(player: Player, tx: number, ty: number, tile: Tile
   if (tile !== TileType.Empty && !PLACEABLE_TILES.includes(tile)) return;
   if (tile !== TileType.Empty && !isSolidTile(state.tiles[tileIndex(tx, ty)] as TileType) && sealsInSpawner(tx, ty, tile)) return;
   handleSetTileInner(player, tx, ty, tile, skipReach, blueprint, rot);
-  syncGuardBonusesAround(tx, ty);
+  syncGuardBonusAt(tx, ty);
 }
 
 export function placementCost(tile: TileType, current: TileType, tx: number, ty: number): Cost {
@@ -804,7 +797,7 @@ export function completeConstruction(key: string, site: ConstructionSiteState) {
   }
   if (site.axis) bridgeAxes.set(key, site.axis);
   resolvePlacement(site.tx, site.ty, site.target, site.prevTile);
-  syncGuardBonusesAround(site.tx, site.ty);
+  syncGuardBonusAt(site.tx, site.ty);
   // Village people: devout villagers are glad of a new (or bigger) Church.
   if (state.tiles[index] === TileType.ChurchPost && ownerAt(index) === 0) noteVillageChurchBuilt(site.tx, site.ty);
 }
@@ -1233,14 +1226,6 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
     return;
   }
   // Village life: a workplace no longer needs population room (its worker is an existing person, or it waits).
-  const garrison = garrisonGain(tile, current, tx, ty);
-  if (garrison > 0) {
-    const full = garrisonBlocker(tx, ty, garrison);
-    if (full) {
-      sendEvent(player, "build", full);
-      return;
-    }
-  }
   // Multi-tile buildings (a new one, not a level-up): every part tile must be free.
   const multiTile = !upgradeInPlace && footprintPartOffsets(footprintOf(tile)).length > 0;
   if (multiTile) {
@@ -1708,7 +1693,7 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
       `Lv${tc.level}: +${pct(levelBonus(tc.level, TOWN_CENTER_LEVEL_BONUS_PER_STEP))} productivity and unit damage (colony-wide; the highest Town Center counts)`
     );
     bonuses.push(`Settlement population cap ${stat?.cap ?? 0}: housing ${stat?.housingCap ?? 0} (${TOWN_CENTER_BASE_POPULATION} base, +${TOWN_CENTER_EXTRA_POPULATION} per extra Town Center, +${TOWN_CENTER_LEVEL_POPULATION_BONUS} per level, houses, Keep), tier ceiling ${stat?.tierCap ?? 0}${stat && stat.keepBonus > 0 ? ` + Keep ${stat.keepBonus}` : ""}`);
-    bonuses.push(`Troops ${stat?.troops ?? 0}/${stat?.troopCap ?? 0} (housed by unit buildings, not population); garrison ${stat?.garrisonBase ?? 0}/${stat?.garrisonCap ?? 0} base soldiers`);
+    bonuses.push(`Troops ${stat?.troops ?? 0} (not population; no cap: food and wages keep an army)`);
     bonuses.push(`${tc.level} builder${tc.level === 1 ? "" : "s"} (one per level)`);
   } else if (isHouseTile(t)) {
     staffing = `Beds ${houseOccupancy(tx, ty)}/${houseCapacity(t)}`;
@@ -1720,11 +1705,6 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
     }
     bonuses.push(`+${houseCapacity(t)} population (tier ${level})`);
     if (neighbours > 0) bonuses.push(`+${neighbours} population from adjacent houses / workplaces / barracks`);
-    let barracks = 0;
-    for (const [dx, dy] of NEIGHBOURS_8) {
-      if (inBounds(tx + dx, ty + dy) && isMilitaryTile(state.tiles[tileIndex(tx + dx, ty + dy)] as TileType)) barracks++;
-    }
-    if (barracks > 0) bonuses.push(`+1 troop slot to each of ${barracks} adjacent unit building${barracks === 1 ? "" : "s"}`);
   } else if (level > 1 && !isMilitaryTile(t) && !isTowerTile(t) && t !== TileType.Keep) {
     bonuses.push(`Lv${level}: ${pct(levelBonus(level))} shorter work cycles`);
   }
@@ -1733,13 +1713,7 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
     const army = armyDamageMultiplier(tx, ty) - 1;
     if (army > 0) bonuses.push(`Unit damage +${pct(army)} (adjacent army buildings / Blacksmith, Town Center level)`);
     const slots = unitBuildingSlots(tx, ty);
-    if (slots) {
-      const houses = slots.cap - slots.base;
-      staffing = `Troops ${troopsAtPost(tx, ty, slots.kind)}/${slots.cap}`;
-      bonuses.push(`Houses its own troops (not settlement population): ${slots.base} at Lv${slots.level}${houses > 0 ? ` + ${houses} from adjacent house${houses === 1 ? "" : "s"}` : "; each adjacent house adds +1"}`);
-      const stat = settlementStats().find((x) => resourceKey(x.tc.x, x.tc.y) === settlementKeyNear(tx, ty));
-      if (stat) bonuses.push(`Settlement ${stat.number} garrison ${stat.garrisonBase}/${stat.garrisonCap} base soldiers (Town Center tier, Keep)`);
-    }
+    if (slots) staffing = `Troops ${troopsAtPost(tx, ty, slots.kind)}`;
   }
   if (t === TileType.ChurchPost) bonuses.push(`Heals ${healAmountFor(tx, ty)} per prayer`);
   // Modular building phase 1: room pieces (and anything in a room) say which room they make.
@@ -1777,7 +1751,7 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
   if (t === TileType.Keep) {
     const stat = settlementStats().find((x) => resourceKey(x.tc.x, x.tc.y) === settlementKeyNear(tx, ty));
     staffing = `Population ${stat?.used ?? 0}/${stat?.cap ?? 0}`;
-    bonuses.push(`Keep Lv ${level}: +${KEEP_GARRISON_PER_LEVEL * level} soldier garrison (no civilian population)`);
+    bonuses.push(`Keep Lv ${level}: +${KEEP_POPULATION_PER_LEVEL * level} population`);
     bonuses.push(`Recruits up to ${level} hero${level === 1 ? "" : "es"} (one per Keep level), ${HERO_POPULATION_COST} population each`);
   }
   if (t === TileType.Blacksmith) {
@@ -1827,14 +1801,12 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
       else if (!canAfford(cost)) reason = "Not enough resources";
       else if (!isInPlaceUpgrade(placeTile, t, tx, ty)) reason = "Can't upgrade yet";
       else if (furniture?.rows.some((r) => r.have < r.need)) reason = "Missing furniture: order it below";
-      else if (garrisonGain(placeTile, t, tx, ty) > 0 && garrisonBlocker(tx, ty, garrisonGain(placeTile, t, tx, ty)))
-        reason = garrisonBlocker(tx, ty, garrisonGain(placeTile, t, tx, ty));
       else if (!state.instantBuild && !anyBuilderAlive() && placeTile !== TileType.TownCenter) reason = "No builders available";
       const tierNote =
         t === TileType.TownCenter
           ? ` (max pop ${settlementTierCap(level + 1)})`
           : t === TileType.Keep
-            ? ` (+${KEEP_GARRISON_PER_LEVEL * (level + 1)} soldier garrison)`
+            ? ` (+${KEEP_POPULATION_PER_LEVEL * (level + 1)} population)`
             : "";
       const furnitureText = furniture ? " + " + furniture.rows.map((r) => `${r.need} ${r.label}`).join(", ") : "";
       upgrade = {

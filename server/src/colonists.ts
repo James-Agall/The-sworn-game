@@ -32,7 +32,7 @@ import {
   FARMER_PLOT_DWELL_TICKS, FARMHAND_YIELD_PER_CYCLE, FOOD_FARM_TILES, FOOD_OUTPUT_MULT, FARM_PRODUCE_BY_TILE, FOOD_PER_COLONIST_PER_DAY, GAME_DAY_TICKS,
   GARRISON_LOITER_PX, GATHER_RESOURCE_TILE, HAPPINESS_DESERTION_CHANCE, HAPPINESS_DESERTION_THRESHOLD,
   HAPPINESS_MUTINY_THRESHOLD, HAPPINESS_SCENERY_TREE_BASELINE, HERO_POPULATION_COST, IDLE_RETRY_TICKS,
-  KEEP_GARRISON_PER_LEVEL, KEEP_POPULATION_PER_LEVEL, MOB_ATTACK_RANGE, MOB_DAMAGE, MOB_KIND_CONFIG,
+  KEEP_POPULATION_PER_LEVEL, MOB_ATTACK_RANGE, MOB_DAMAGE, MOB_KIND_CONFIG,
   LUMBERJACK_WOOD_PER_TRIP, LUMBERJACK_WOOD_TREE_MULT, MOB_MARK_DEFAULTS, MOB_SPEED, NEIGHBOURS_8, POPULATION_GATED_TILES, PRODUCTION_HAPPINESS_FLOOR,
   REPAIR_COST_FRACTION, REPAIR_MOB_CLEARANCE_TILES, REPAIR_SECONDS_FULL, REPAIR_SHORT_TOAST_TICKS, RESPAWN_FOOD_COST,
   SETTLEMENT_POP_CAP_BY_TIER, SIEGE_POPULATION_COST, STARVATION_DAMAGE, TAVERN_HAPPINESS_RADIUS_TILES,
@@ -56,8 +56,8 @@ import {
   barnFarmerCap, barnFarmerCount, heldByRaiders, industrialSynergyMultiplier, releaseResourceReservation, } from "./economy.js";
 import { updateForager, updateHunter } from "./wildlife.js";
 import {
-  garrisonGain, guardStats, militiaKindForLevel,
-  militiaLevelForTile, returnToRally, settlementGarrisonTierCap, troopsAtPost, unitBuildingSlots,
+  guardStats, militiaKindForLevel,
+  militiaLevelForTile, returnToRally,
   updateBishopColonist, updateGuardColonist,
 } from "./units.js";
 import { damageColonist, healStructure, structureHp } from "./combat.js";
@@ -432,6 +432,8 @@ export function populationCostOf(c: Colonist): number {
   if (c.levyOf || hired.has(c.id)) return 0;
   if (isSiegeKind(c.kind)) return SIEGE_POPULATION_COST;
   if (c.kind === "hero") return HERO_POPULATION_COST;
+  // Q3.2: soldiers take no bed either, so the population cap (villagers) never limits an army.
+  if (isSoldierKind(c.kind)) return 0;
   // Hero phase 4: summoned skeletons count for nothing.
   if (summonedUntil.has(c.id)) return 0;
   return consumesPopulation(c.kind) && !isAbbeyClergy(c) ? 1 : 0;
@@ -488,9 +490,6 @@ export function settlementStatsAll(): Map<number, SettlementStat[]> {
     keepBonus: 0,
     cap: 0,
     troops: 0,
-    troopCap: 0,
-    garrisonBase: 0,
-    garrisonCap: settlementGarrisonTierCap(tc.level),
   }));
   // Numbered within each clan; every settlement after a clan's first gets the extra base population.
   for (const s of stats) {
@@ -513,7 +512,7 @@ export function settlementStatsAll(): Map<number, SettlementStat[]> {
     const tc = nearestTownCenter(p.x, p.y, clans.length === 1 ? state.townCenters : centersByClan.get(clanId) ?? []);
     return tc ? statOf.get(tc) : undefined;
   };
-  STAT_TILES ??= tileTypesWhere((t) => isHouseTile(t) || t === TileType.Keep || isMilitaryTile(t));
+  STAT_TILES ??= tileTypesWhere((t) => isHouseTile(t) || t === TileType.Keep);
   for (const i of tileIndicesOfAny(STAT_TILES)) {
     const t = state.tiles[i] as TileType;
     // Forts phase C: an NPC settlement's houses / keep house nobody of a clan (until captured).
@@ -530,16 +529,6 @@ export function settlementStatsAll(): Map<number, SettlementStat[]> {
         const bonus = KEEP_POPULATION_PER_LEVEL * getBuildingLevel(x, y);
         s.keepBonus += bonus;
         s.housingCap += bonus;
-        s.garrisonCap += KEEP_GARRISON_PER_LEVEL * getBuildingLevel(x, y);
-      }
-    } else if (isMilitaryTile(t)) {
-      const x = i % state.WORLD_TILES_X;
-      const y = Math.floor(i / state.WORLD_TILES_X);
-      const slots = unitBuildingSlots(x, y);
-      const s = statNear(x, y, clanIdAtIndex(i));
-      if (s && slots) {
-        s.troopCap += slots.cap;
-        s.garrisonBase += slots.base;
       }
     }
   }
@@ -555,7 +544,7 @@ export function settlementStatsAll(): Map<number, SettlementStat[]> {
   for (const c of colonists.values()) {
     // Forts phase F: a vassal's levy counts nowhere (not population, not troops).
     if (c.levyOf) continue;
-    // Nor do hired soldiers take a garrison place.
+    // Hired soldiers belong to no settlement.
     if (hired.has(c.id)) continue;
     const soldier = isSoldierKind(c.kind) && !summonedUntil.has(c.id);
     const cost = populationCostOf(c);
@@ -570,16 +559,9 @@ export function settlementStatsAll(): Map<number, SettlementStat[]> {
     s.used += cost;
     if (soldier) s.troops++;
   }
-  for (const site of constructionSites.values()) {
-    const garrison = garrisonGain(site.target, site.prevTile, site.tx, site.ty);
-    if (garrison > 0) {
-      const s = statNear(site.tx, site.ty);
-      if (s) s.garrisonBase += garrison;
-    }
-  }
   for (const s of stats) s.cap = Math.min(s.housingCap, s.tierCap + s.keepBonus);
-  // Creative mode: no population or garrison caps.
-  if (state.creative) for (const s of stats) s.cap = s.garrisonCap = s.troopCap = CREATIVE_CAP;
+  // Creative mode: no population cap.
+  if (state.creative) for (const s of stats) s.cap = CREATIVE_CAP;
   return byClan;
 }
 
@@ -593,17 +575,6 @@ export function settlementBlocker(tx: number, ty: number, cost = 1): string {
   if (!s || s.used + s.pending + cost <= s.cap) return "";
   const hint = s.housingCap < s.tierCap + s.keepBonus ? "build more houses" : "upgrade the Town Center or build a Keep";
   return `Settlement ${s.number} full (${s.used + s.pending}/${s.cap}) — ${hint}`;
-}
-
-// "" when the settlement nearest (tx, ty) has garrison room for a unit building's `gain` more base
-// soldiers (a new post or an upgrade, see garrisonGain), else why not.
-export function garrisonBlocker(tx: number, ty: number, gain: number): string {
-  const stats = settlementStats();
-  if (stats.length === 0) return "No Town Center standing";
-  const key = settlementKeyNear(tx, ty);
-  const s = stats.find((x) => resourceKey(x.tc.x, x.tc.y) === key);
-  if (!s || s.garrisonBase + gain <= s.garrisonCap) return "";
-  return `Settlement ${s.number} garrison full (${s.garrisonBase}/${s.garrisonCap} soldiers) — upgrade the Town Center or build a Keep`;
 }
 
 // Whole-colony population cap: the settlements' effective caps added up.
@@ -925,15 +896,6 @@ export function processRespawnQueue() {
     if (req.kind === "farmer" && barnFarmerCount(req.tx, req.ty) >= barnFarmerCap(req.tx, req.ty)) {
       respawnQueue.splice(i, 1);
       continue;
-    }
-    // Barracks housing: a soldier only comes back while its unit building has a free troop slot (a
-    // demolished neighbour house can shrink it); otherwise the replacement is dropped.
-    if (isSoldierKind(req.kind)) {
-      const slots = unitBuildingSlots(req.tx, req.ty);
-      if (slots && troopsAtPost(req.tx, req.ty, slots.kind) >= slots.cap) {
-        respawnQueue.splice(i, 1);
-        continue;
-      }
     }
     // Village life: a vacancy is filled by a free villager of its clan (checked once a second), never respawned.
     if (state.cycleTick % VACANCY_FILL_INTERVAL_TICKS !== 0) continue;

@@ -25,7 +25,7 @@ import {
   MORVAIN_DETECTION_FACTOR, ORDER_UPDATE_TICKS, PLAYER_MORALE_WAVER, PLAYER_ROUT_SPEED_FACTOR, QUEUE_STANDOFF_PX,
   RALLY_ARRIVE_PX, RAM_ATTACK_COOLDOWN_TICKS, RAM_DAMAGE, RAM_MAX_HP, RAM_SPEED, RAM_UNIT_MULT, RANGED_KITE_TILES,
   REGIMENT_CLASS_LABEL, REGIMENT_CLASS_OF, REGIMENT_CLASS_ORDER, RETREAT_CORNERED_TILES, RETREAT_SPEED_FACTOR,
-  SETTLEMENT_GARRISON_CAP_BY_TIER, SKIRMISH_DRIFT_TILES, SKIRMISH_KITE_TILES, SLOT_CLOSE_IN_PX, SLOT_RETARGET_FACTOR,
+  SKIRMISH_DRIFT_TILES, SKIRMISH_KITE_TILES, SLOT_CLOSE_IN_PX, SLOT_RETARGET_FACTOR,
   SQUAD_AHEAD_SPEED_FACTOR, SQUAD_BROKEN_TILES, SQUAD_LEAD_TOLERANCE_TILES, SQUAD_SETTLE_TILES,
   STANCE_ALERT_RANGE_TILES, ALARM_TILES, ALARM_LEASH_TILES, ANSWER_LEASH_TILES, ANSWER_NEAR_TILES, ANSWER_TICKS, GUARD_RESCAN_TICKS,
   WITHDRAW_MARGIN_TILES, WITHDRAW_MAX_TILES, WITHDRAW_MEMORY_TICKS,
@@ -49,7 +49,7 @@ import {
 } from "./combat.js";
 import { catapultImpact, siegeEvent, takeChargeBonus, trackCharge } from "./siege.js";
 
-import { adjacentHouseCount, cavalryCountForLevel } from "./construction.js";
+import { cavalryCountForLevel } from "./construction.js";
 import { isRoutedUnit, moraleDamageMult } from "./tactics.js";
 import { strengthDamageMult } from "./personStats.js";
 import { stepRaidMobToward } from "./raids.js";
@@ -174,12 +174,9 @@ export function unitStats(c: Colonist) {
   return buff === 1 ? s : { ...s, speed: s.speed * buff };
 }
 
-export function settlementGarrisonTierCap(level: number): number {
-  return SETTLEMENT_GARRISON_CAP_BY_TIER[Math.min(Math.max(level, 1), SETTLEMENT_GARRISON_CAP_BY_TIER.length) - 1];
-}
-
-// The unit building at a tile: the kind it fields, its level, tier headcount and own troop capacity.
-export function unitBuildingSlots(tx: number, ty: number): { kind: ColonistKind; level: number; base: number; cap: number } | null {
+// The unit building at a tile: the kind it fields, its level and its tier headcount (the posts it opens when built:
+// vacancies "Train unit" fills first, staffed at once in legacy test mode). Q3.2: no cap, it trains any number.
+export function unitBuildingSlots(tx: number, ty: number): { kind: ColonistKind; level: number; base: number } | null {
   const t = state.tiles[tileIndex(tx, ty)] as TileType;
   if (!isMilitaryTile(t)) return null;
   let kind: ColonistKind;
@@ -202,7 +199,7 @@ export function unitBuildingSlots(tx: number, ty: number): { kind: ColonistKind;
     kind = militiaKindForLevel(level);
     base = militiaCountForLevel(level);
   }
-  return { kind, level, base, cap: base + adjacentHouseCount(tx, ty) };
+  return { kind, level, base };
 }
 
 // Living soldiers posted at a unit building (any militia-line kind counts for a Militia Camp).
@@ -214,31 +211,6 @@ export function troopsAtPost(tx: number, ty: number, kind: ColonistKind): number
   return n;
 }
 
-// Soldiers a military placement adds to its garrison (the post's base headcount after minus before:
-// a new post or an in-place upgrade); 0 for anything else. Checked against the settlement's garrison
-// ceiling (garrisonBlocker: handleSetTileInner, upgrade button) and counted while under construction.
-export function garrisonGain(tile: TileType, current: TileType, tx: number, ty: number): number {
-  let before = 0;
-  let after = 0;
-  if (tile === TileType.KnightPost) {
-    const lv = current === TileType.KnightPost ? 1 : current === TileType.CastleLevel2 ? 2 : current === TileType.CastleLevel3 ? 3 : 0;
-    if (lv >= 3) return 0;
-    before = lv ? guardCountForLevel(lv) : 0;
-    after = guardCountForLevel(lv + 1);
-  } else if (tile === TileType.MilitiaPost) {
-    const lv = current === TileType.MilitiaPost ? 1 : current === TileType.MilitiaCamp2 ? 2 : current === TileType.MilitiaCamp3 ? 3 : 0;
-    if (lv >= 3) return 0;
-    before = lv ? militiaCountForLevel(lv) : 0;
-    after = militiaCountForLevel(lv + 1);
-  } else if (tile === TileType.ArcherPost || tile === TileType.Stables) {
-    const lv = current === tile ? getBuildingLevel(tx, ty) : 0;
-    if (lv >= 3) return 0;
-    const count = tile === TileType.ArcherPost ? guardCountForLevel : cavalryCountForLevel;
-    before = lv ? count(lv) : 0;
-    after = count(lv + 1);
-  }
-  return Math.max(0, after - before);
-}
 // ---- Army regiments (strategy mode phase 2; docs PLAN-strategy-mode.md §4 and the user's 2026-10-28
 // grouping decision). Derived from state at every snapshot, never stored: each commandable unit is in
 // exactly one regiment —

@@ -1265,13 +1265,8 @@ export interface TownCenterSnapshot {
   populationTierCap?: number;
   // Population added to that cap by the settlement's Keep (10 per Keep level; 0 or omitted: no Keep).
   populationKeepBonus?: number;
-  // Barracks housing (2026-10-29): living soldiers (not in `population`) and the sum of the settlement's
-  // unit buildings' own troop capacities (tier headcount + 1 per adjacent house); the garrison is their
-  // tier headcounts (built + queued) against the Town Center tier / Keep ceiling. Omitted by older servers.
+  // Living soldiers of the settlement (not in `population`; no cap since Q3.2). Omitted by older servers.
   troops?: number;
-  troopCap?: number;
-  garrisonBase?: number;
-  garrisonCap?: number;
 }
 
 // Progression tree (shared/src/progression.ts): the active clan's items (count per quality grade 1-3), the
@@ -1378,7 +1373,7 @@ export interface BuildingInfo {
   // "Train unit" is refused ("" = allowed). Soldier levels (2026-12-11): training is instant, at the troop level.
   // gearOptional: basic militia train without gear (weaker, unarmed) and take a T1 or T2 weapon + armour if in stock.
   // gearTier: the gear tier this level needs (level 1 bronze T2, 2 iron T3, 3 steel T4; basic militia also T1).
-  train?: { kind: ColonistKind; level: number; gearTier?: number; troops: number; training: number; cap: number; reason: string; gearOptional?: boolean; geared?: boolean; hasWeapon?: boolean; hasArmour?: boolean;
+  train?: { kind: ColonistKind; level: number; gearTier?: number; troops: number; training: number; reason: string; gearOptional?: boolean; geared?: boolean; hasWeapon?: boolean; hasArmour?: boolean;
     // Batch training: how many one "Max" click would train.
     max?: number };
   // Village life phase 4: own Town Centers only: civilians ready to be levied, levies on the field, ticks until they

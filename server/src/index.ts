@@ -837,9 +837,6 @@ function serverTick() {
           populationTierCap: settlementStatsNow[i].tierCap,
           populationKeepBonus: settlementStatsNow[i].keepBonus,
           troops: settlementStatsNow[i].troops,
-          troopCap: settlementStatsNow[i].troopCap,
-          garrisonBase: settlementStatsNow[i].garrisonBase,
-          garrisonCap: settlementStatsNow[i].garrisonCap,
         })
       ),
       goal: state.goalSnapshot,

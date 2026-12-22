@@ -4,7 +4,8 @@ import { newId } from "./repeatable.js";
 import { calendarDayNow, calendarNow, calendarSnapshot, rainingNow, winterNow, snowSlowNow, forageRegrowTicksBetween } from "./today.js";
 import { regimentKey } from "./regimentState.js";
 import { addItem, itemCount, takeItem } from "./items.js";
-import { isGuardOrMilitiaKind, mobBodyRadius, isSiegeKind } from "./unitKinds.js";
+import { isGuardOrMilitiaKind, mobBodyRadius, isSiegeKind, isSoldierKind } from "./unitKinds.js";
+import { hired } from "./townLedger.js";
 import { setSnowSlow, biomeSpeedMultiplier } from "./groundSpeed.js";
 import { soldierBlockChance, soldierLevelOf } from "./soldierLevels.js";
 import {townGuardAtPost} from './townLife.js';
@@ -1169,9 +1170,12 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     // Village life: optionally flip creative mode (to test the real people rules in a creative world) and/or add
     // free villagers (`spawn`, children with `child: true`) at the first Town Center; then the people summary.
     if (typeof msg.creative === "boolean") state.creative = msg.creative;
-    // `clear`: every unit that takes population (any clan) is removed outright, and the open posts with them.
+    // `clear`: every unit that takes population (any clan) and every own soldier (no bed since Q3.2) is removed
+    // outright, and the open posts with them.
     if (msg.clear === true) {
-      for (const c of Array.from(colonists.values())) if (populationCostOf(c) > 0) colonists.delete(c.id);
+      for (const c of Array.from(colonists.values())) {
+        if (populationCostOf(c) > 0 || (isSoldierKind(c.kind) && !c.levyOf && !hired.has(c.id) && !summonedUntil.has(c.id))) colonists.delete(c.id);
+      }
       for (let i = respawnQueue.length - 1; i >= 0; i--) if (!respawnQueue[i].hero) respawnQueue.splice(i, 1);
     }
     const tc = state.townCenters.find((t) => (t.clan ?? 0) === (player.clan ?? 0));

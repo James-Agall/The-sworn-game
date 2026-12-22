@@ -823,10 +823,7 @@ export interface SettlementStat {
   tierCap: number; // the Town Center tier ceiling alone
   keepBonus: number; // 10 per level of this settlement's Keep
   cap: number; // min(housingCap, tierCap + keepBonus)
-  troops: number; // living soldiers of this settlement (they don't count in `used`)
-  troopCap: number; // sum of its unit buildings' own troop capacities (base + adjacent houses)
-  garrisonBase: number; // its unit buildings' tier headcounts, built + queued (checked against garrisonCap)
-  garrisonCap: number; // SETTLEMENT_GARRISON_CAP_BY_TIER + KEEP_GARRISON_PER_LEVEL per Keep level
+  troops: number; // living soldiers of this settlement (they don't count in `used`; no cap since Q3.2)
 }
 // ---- Dawn/dusk respawn windows (long days, 2026-10-23) ----
 // The dead wait in respawnQueue (still validated, re-homed and pruned every daylight tick) and come back in one

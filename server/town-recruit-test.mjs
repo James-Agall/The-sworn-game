@@ -151,6 +151,19 @@ try {
   result(towns.soldiers.length >= 4 && following === 1, `party full: ${towns.soldiers.length} hired, only the first still follows (${following})`);
   result(population() <= before7, `hired soldiers take no bed (population ${before7} -> ${population()})`);
   result(towns.foodPerDay > 0, `upkeep shown: food ${towns.foodPerDay} a day`);
+  // Q3.2: no party cap. Hire through new volunteer periods (every 3 days) past the old limit (8 + 4 per Town Center
+  // level): nobody is refused for a full party.
+  const oldCap = 8 + 4 * snap.townCenters.reduce((n, t) => n + t.level, 0);
+  for (let k = 0; k < 8 && towns.soldiers.length <= oldCap; k++) {
+    const { cycleTick } = await hook("fastForward", { ticks: 0 });
+    await hook("setCycleTick", { tick: cycleTick + 3 * 11240 });
+    await hook("setStock", { stock: { gold: 100000 } });
+    await ask();
+    for (const o of mine().offers.filter((x) => x.kind !== "villager")) await ask({ type: "townHire", num: site.num, slot: o.slot });
+  }
+  await ask();
+  result(towns.soldiers.length > oldCap && towns.cap === undefined && !mine().offers.some((o) => /party/i.test(o.blocked ?? "")),
+    `hired past the old party cap: ${towns.soldiers.length} > ${oldCap}, no "party is full"`);
   for (const s of towns.soldiers.filter((x) => x.id !== id)) await ask({ type: "townDismiss", id: s.id });
   await sleep(400);
   result(towns.soldiers.length === 1 && towns.soldiers[0].id === id, "dismissed soldiers leave");
