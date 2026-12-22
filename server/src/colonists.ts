@@ -53,7 +53,7 @@ import { isCampStructure } from "./hearths.js";
 import { crowdSearchTurn, advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
 import {
   chopTree, depositGatheredResource, effectiveChopTicks, effectiveCraftTicks, effectiveFarmhandCycleTicks,
-  barnFarmerCap, barnFarmerCount, industrialSynergyMultiplier, releaseResourceReservation, } from "./economy.js";
+  barnFarmerCap, barnFarmerCount, heldByRaiders, industrialSynergyMultiplier, releaseResourceReservation, } from "./economy.js";
 import { updateForager, updateHunter } from "./wildlife.js";
 import {
   garrisonGain, guardStats, militiaKindForLevel,
@@ -1264,6 +1264,11 @@ export function updateFarmhand(c: Colonist) {
   // Stardew phase 5b: orchards bear only in summer / autumn, the old Hemp Field stops in winter (the cycle waits).
   const farmTile = state.tiles[tileIndex(c.postX, c.postY)] as TileType;
   if ((farmTile === TileType.Orchard && !orchardFruitsNow()) || (farmTile === TileType.CottonFarm && winterNow())) return;
+  // Siege (economy.ts heldByRaiders): raiders on the farm stop its work; the farms they do not hold go on.
+  if (heldByRaiders(c.postX, c.postY)) {
+    c.state = "idle";
+    return;
+  }
   c.chopTicksRemaining -= workSpeed(c);
   if (c.chopTicksRemaining <= 0) {
     // 2x2 farms yield per tile of their footprint (footprintYieldMult; legacy 1x1 = x1).

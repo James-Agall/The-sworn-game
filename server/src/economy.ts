@@ -2,7 +2,7 @@
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { TICK_RATE, TILE_SIZE, TileType, type ColonistKind, FarmStage } from "@colony/shared/protocol";
 import { winterNow } from "./today.js";
-import type { Colonist, FarmPlotState, ResourceKey, TileCoord } from "./types.js";
+import type { Colonist, FarmPlotState, Mob, ResourceKey, TileCoord } from "./types.js";
 import {
   ARMY_SYNERGY_PER_NEIGHBOUR, BARN_FIELD_SHARES_BY_LEVEL, BARN_FULLTIME_FARMERS, BARN_FARM_RADIUS_TILES, CHOP_TICKS, FIELDS_PER_FARMER, HEMP_GROW_TICKS, HEMP_YIELD_PER_HARVEST, CRAFT_TICKS, EXCHANGE_RATES,
   FARMHAND_CYCLE_TICKS, FOOD_FARM_TILES, FOOD_TIME_MULT, FARM_FALLOW_TICKS, FARM_GROW_TICKS, FARM_HARVESTED_SHOW_TICKS, FARM_HARVESTS_BEFORE_FALLOW,
@@ -12,11 +12,12 @@ import {
   PASTURE_FAT_FROM, POST_TILE_TYPES, SHEEP_READY_FROM, SHEEP_WOOLLY_FROM, STARTING_FRUIT, STARTING_GRAIN, STARTING_IRON, STARTING_MEAT,
   STARTING_ROCK, STARTING_WOOD,
 } from "./constants.js";
-import { colonists, farmPlots, players, reservedResourceTiles, state, treeChops, wildlife } from "./state.js";
+import { colonists, farmPlots, mobs, players, reservedResourceTiles, state, treeChops, wildlife } from "./state.js";
+import { isWalkableTile } from "./pathfinding.js";
 import { TREE_CHOP_DECAY_TICKS, treeAt } from "@colony/shared/trees";
 import { byColumn, setTile, tileIndicesOf } from "./chunks.js";
 import {
-  biomeProductionFactor, getBuildingLevel, inBounds, levelBonus, resourceKey, tileIndex, tileOccupiedByEntity,
+  biomeProductionFactor, getBuildingLevel, inBounds, levelBonus, placedFootprint, resourceKey, tileIndex, tileOccupiedByEntity,
   tileOfPixel,
 } from "./tiles.js";
 import { isInReservedGrounds } from "./worldgen.js";
@@ -320,12 +321,118 @@ export function assignFieldsToBarns() {
   }
 }
 
+// Siege and starving (QUEUE-2026-12-19 Q2.2): a town loses only the food it can no longer reach. Once a second the
+// tiles raiders hold are worked out: each raider holds the tiles it can walk to in RAIDER_HOLD_STEPS steps, so a wall or
+// a shut gate still shields what lies behind it. A field a raider holds, or that its Barn's people cannot walk to
+// without crossing a held tile (raiders at the gate, round the Barn, across the only road), is cut off: it stands
+// still (neither grows nor is harvested) until the way is clear. The fields the Barn still reaches, the farms raiders
+// do not hold and the stores keep feeding the town; a field that is destroyed is gone (assignFieldsToBarns).
+export const RAIDER_HOLD_STEPS = 2;
+// How far round a Barn its people's walk to the fields is followed (past its field radius, for a way round).
+const CUT_OFF_SEARCH_MARGIN = 6;
+const raiderHeld = new Set<number>();
+const cutOffFields = new Set<string>();
+export const isFieldCutOff = (tx: number, ty: number) => cutOffFields.has(resourceKey(tx, ty));
+// A raid's mob (a nightly raid's group, or one that marched in one), not a visitor, a garrison or a camp's guard.
+const isRaider = (m: Mob) => !m.visitor && m.hp > 0 && (m.groupId !== null || m.regimentId != null || m.raidClan !== undefined);
+// True while a raider holds any tile of the building anchored at (tx, ty).
+export function heldByRaiders(tx: number, ty: number): boolean {
+  if (raiderHeld.size === 0) return false;
+  const fp = placedFootprint(tx, ty);
+  for (let dy = 0; dy < fp.h; dy++) for (let dx = 0; dx < fp.w; dx++) if (raiderHeld.has(tileIndex(tx + dx, ty + dy))) return true;
+  return false;
+}
+
+function markRaiderHeld() {
+  raiderHeld.clear();
+  const prev = state.hostileMover;
+  state.hostileMover = true;
+  try {
+    for (const m of mobs.values()) {
+      if (!isRaider(m)) continue;
+      const at = tileOfPixel(m.x, m.y);
+      if (!inBounds(at.x, at.y)) continue;
+      raiderHeld.add(tileIndex(at.x, at.y));
+      let ring = [at];
+      for (let step = 0; step < RAIDER_HOLD_STEPS && ring.length > 0; step++) {
+        const next: TileCoord[] = [];
+        for (const t of ring) {
+          for (const [dx, dy] of NEIGHBOURS_8) {
+            const x = t.x + dx, y = t.y + dy;
+            if (!isWalkableTile(x, y) || raiderHeld.has(tileIndex(x, y))) continue;
+            raiderHeld.add(tileIndex(x, y));
+            next.push({ x, y });
+          }
+        }
+        ring = next;
+      }
+    }
+  } finally {
+    state.hostileMover = prev;
+  }
+}
+
+// The tiles the Barn at (bx, by)'s people reach without crossing a held tile, or null when no raider holds anything
+// near it (every field it tends is reached).
+function barnReach(bx: number, by: number): Set<number> | null {
+  const r = BARN_FARM_RADIUS_TILES + CUT_OFF_SEARCH_MARGIN;
+  const fp = placedFootprint(bx, by);
+  const x0 = bx - r, x1 = bx + fp.w - 1 + r, y0 = by - r, y1 = by + fp.h - 1 + r;
+  let near = false;
+  for (const i of raiderHeld) {
+    const x = i % state.WORLD_TILES_X, y = Math.floor(i / state.WORLD_TILES_X);
+    if (x >= x0 && x <= x1 && y >= y0 && y <= y1) { near = true; break; }
+  }
+  if (!near) return null;
+  const seen = new Set<number>();
+  const queue: TileCoord[] = [];
+  const visit = (x: number, y: number) => {
+    if (x < x0 || x > x1 || y < y0 || y > y1 || !isWalkableTile(x, y)) return;
+    const i = tileIndex(x, y);
+    if (seen.has(i) || raiderHeld.has(i)) return;
+    seen.add(i);
+    queue.push({ x, y });
+  };
+  // From the ring round the Barn's footprint.
+  for (let x = bx - 1; x <= bx + fp.w; x++) { visit(x, by - 1); visit(x, by + fp.h); }
+  for (let y = by; y < by + fp.h; y++) { visit(bx - 1, y); visit(bx + fp.w, y); }
+  for (let q = 0; q < queue.length; q++) {
+    const t = queue[q];
+    visit(t.x + 1, t.y); visit(t.x - 1, t.y); visit(t.x, t.y + 1); visit(t.x, t.y - 1);
+  }
+  return seen;
+}
+
+function markCutOffFields() {
+  markRaiderHeld();
+  cutOffFields.clear();
+  if (raiderHeld.size === 0) return;
+  const reach = new Map<string, Set<number> | null>();
+  for (const [key, plot] of farmPlots) {
+    if (plot.barnX < 0) continue;
+    const [px, py] = key.split(",").map(Number);
+    if (raiderHeld.has(tileIndex(px, py))) {
+      cutOffFields.add(key);
+      continue;
+    }
+    const barnKey = resourceKey(plot.barnX, plot.barnY);
+    let seen = reach.get(barnKey);
+    if (seen === undefined) {
+      seen = barnReach(plot.barnX, plot.barnY);
+      reach.set(barnKey, seen);
+    }
+    if (!seen) continue;
+    const reached = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inBounds(px + dx, py + dy) && seen.has(tileIndex(px + dx, py + dy)));
+    if (!reached) cutOffFields.add(key);
+  }
+}
+
 // Why the field at (tx, ty) is not tended ("" = a Barn tends it): no Barn of its clan within range, or every Barn in
 // range is unstaffed / already tending all the fields its farmers can.
 export function fieldStatus(tx: number, ty: number): string {
   const plot = farmPlots.get(resourceKey(tx, ty));
   if (!plot) return "";
-  if (plot.barnX >= 0) return "";
+  if (plot.barnX >= 0) return cutOffFields.has(resourceKey(tx, ty)) ? "Cut off: raiders hold it or the way from its Barn" : "";
   const clan = clanIdAt(tx, ty);
   for (let y = ty - BARN_FARM_RADIUS_TILES; y <= ty + BARN_FARM_RADIUS_TILES; y++) {
     for (let x = tx - BARN_FARM_RADIUS_TILES; x <= tx + BARN_FARM_RADIUS_TILES; x++) {
@@ -396,6 +503,7 @@ export function updateFarmPlots() {
   if (state.cycleTick % TICK_RATE === 0 || farmFieldsDirty) {
     farmFieldsDirty = false;
     assignFieldsToBarns();
+    markCutOffFields();
   }
   for (const [plotKey, plot] of farmPlots) {
     // A resting field recovers on its own; only re-sowing it needs the farmer.
@@ -403,6 +511,8 @@ export function updateFarmPlots() {
     if (plot.harvestedTicksRemaining > 0) plot.harvestedTicksRemaining--;
     // No Barn tends it (none in range, or all full): it does not grow.
     if (plot.barnX < 0 || state.tiles[tileIndex(plot.barnX, plot.barnY)] !== TileType.BarnPost) continue;
+    // Siege: cut off from its Barn, it waits.
+    if (cutOffFields.has(plotKey)) continue;
     const [plotX, plotY] = plotKey.split(",").map(Number);
     if (plot.state === "fallow") {
       if (plot.fallowTicksRemaining <= 0) sowFarmPlot(plot, effectiveFarmPlotTicks(cropGrowTicks(plot), plotX, plotY, plot));

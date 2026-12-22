@@ -5,7 +5,9 @@
 //     smallest group marches on it to pull the defenders out; the main group (the horde) still goes for the Town Center.
 //   siege / starve: the Town Center is walled (SIEGE_MIN_WALLS wall / gate tiles within SIEGE_WALL_TILES) and an
 //     outlying building stands outside those walls: no group assaults the walls; they all go for the outside
-//     buildings (the farms first), to starve the colony.
+//     buildings (the farms first), to starve the colony. What that costs the town is only the food it can no longer
+//     reach: fields raiders hold or cut off from their Barn stand still, the rest and the stores go on (economy.ts
+//     markCutOffFields, Q2.2).
 //   pitched (none of these, or easy difficulty): every group on the Town Center, as before.
 // Only a building the raiders can walk to; a Blood Night keeps its own theme.
 import { TileType, isGateTile } from "@colony/shared/protocol";
