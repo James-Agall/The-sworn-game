@@ -74,6 +74,8 @@ export interface TownSnapshot {
   y: number;
   tier: RelationTier;
   relation: number;
+  // Q3.8: what the town spends on (server/src/townPersonality.ts); unset for a town without one.
+  personality?: "aggressive" | "passive";
   // Why nobody can be recruited here now ("" = someone of yours is at its walls).
   reason: string;
   daysToRefresh: number;

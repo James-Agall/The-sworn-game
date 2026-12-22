@@ -38,6 +38,7 @@ import {
 } from "./poiTemplates.js";
 import { clearSites, generateForts, isInSiteGrounds, nearSiteGrounds } from "./sites.js";
 import { generateSettlements } from "./settlementTemplates.js";
+import { assignTownPersonalities } from "./townPersonality.js";
 import { registerHearth } from "./hearths.js";
 import { evaluateGoals, resetGoals } from "./goals.js";
 import { grantTieredEquipment } from "./heroes.js";
@@ -829,7 +830,7 @@ async function generateWorldInner(wrap: (fn: () => void) => void, version: numbe
   });
   if(version >= 12 && state.WORLD_TILES_X >= 128) {
     await worldgenProgress("settlements",0);
-    wrap(() => generateRegionWorld(version));
+    wrap(() => { generateRegionWorld(version); assignTownPersonalities(); });
     expandKeepFootprints();
     await worldgenProgress("resources",0);
     wrap(() => generateForage());
@@ -855,7 +856,7 @@ async function generateWorldInner(wrap: (fn: () => void) => void, version: numbe
   await worldgenProgress("settlements", 0.2);
   // Forts phase B: the stamped NPC forts (before the scatter, so only ponds compete for their ground).
   // Forts phase C: the (bigger, rarer) human settlements pick their ground first.
-  wrap(() => generateSettlements());
+  wrap(() => { generateSettlements(); assignTownPersonalities(); });
   timed("settlements");
   await worldgenProgress("settlements", 0.7);
   wrap(() => generateForts());

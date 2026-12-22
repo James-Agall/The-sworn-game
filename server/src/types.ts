@@ -621,7 +621,12 @@ export interface SiteState {
   homes?: { trader?: number; priest?: number; quest?: number; villagers: number[] };
   // Worker shops phase B: each keeper's own shelf (by name), refilled from the pool at the first look of a game day.
   shelves?: Record<string, { day: number; goods: Partial<Record<ResourceKey, number>> }>;
+  // Q3.8 (townPersonality.ts): human towns only; missing in old saves until the load assigns one. troopsRaised =
+  // garrison places an aggressive town has bought beyond its own.
+  personality?: TownPersonality;
+  troopsRaised?: number;
 }
+export type TownPersonality = "aggressive" | "passive";
 export interface VassalState {
   tax: boolean;
   // Game day of the next tribute (dawn), the last one (day, gold, goods, relation cost) and the running total.

@@ -261,7 +261,10 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
       else {
         body.append(townList(d));
         const title = el("div", "tw-row");
-        title.append(el("h3", "", t.name), el("span", "tw-meta", `${t.tier} (${t.relation})`), button("Show on map", undefined, () => hooks.show(t.x, t.y)));
+        // Q3.8: the town's personality, a small label after its standing.
+        const meta = el("span", "tw-meta", `${t.tier} (${t.relation})${t.personality ? ` · ${t.personality}` : ""}`);
+        if (t.personality) meta.title = t.personality === "aggressive" ? "Spends on soldiers: a bigger garrison, more and better volunteers" : "Spends on trade: fuller stores, cheaper goods";
+        title.append(el("h3", "", t.name), meta, button("Show on map", undefined, () => hooks.show(t.x, t.y)));
         main.append(title);
         if (tab === "recruit") recruit(t, main);
         else trade(d, t, main);

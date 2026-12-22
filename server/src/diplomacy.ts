@@ -17,7 +17,8 @@ import {
   TRADE_GOLD_PER_RELATION, TRADE_MAX_QTY, TRADE_RANGE_TILES, TRADE_TIER_DISCOUNT,
 } from "./constants.js";
 import { clans, colonists, sites, state } from "./state.js";
-import { adjustRelation, attackerClan, relationOf } from "./sites.js";
+import { adjustRelation, attackerClan, buyTownSoldier, relationOf } from "./sites.js";
+import { PASSIVE_CONSUME_FACTOR, PASSIVE_INVEST_GOLD, PASSIVE_OUTPUT_FACTOR, PASSIVE_STOCK_CAP_FACTOR, isAggressive, isPassive } from "./townPersonality.js";
 import { clanById, withClan } from "./clans.js";
 import { broadcastEvent } from "./net.js";
 import { endVassalage, tryVassalise } from "./vassals.js";
@@ -142,13 +143,20 @@ export function settlementsDawn() {
   for (const s of sites.values()) {
     if (!standingTown(s)) continue;
     const made = SETTLEMENT_PRODUCTION[s.template] ?? {};
+    // Q3.8 (townPersonality.ts): a passive town that can afford it invests for more output, slower use and bigger
+    // stores; an aggressive one buys a soldier instead.
+    const invests = isPassive(s) && (s.stock.gold ?? 0) >= PASSIVE_INVEST_GOLD;
+    if (invests) s.stock.gold = (s.stock.gold ?? 0) - PASSIVE_INVEST_GOLD;
+    const cap = invests ? SETTLEMENT_STOCK_CAP * PASSIVE_STOCK_CAP_FACTOR : SETTLEMENT_STOCK_CAP;
+    const consume = SETTLEMENT_CONSUME_FRACTION * (invests ? PASSIVE_CONSUME_FACTOR : 1);
     for (const good of TRADE_GOODS) {
       const have = s.stock[good] ?? 0;
-      const planned = made[good] ?? 0;
+      const planned = Math.round((made[good] ?? 0) * (invests ? PASSIVE_OUTPUT_FACTOR : 1));
       const add = settlementDawnOutput(s, good, planned);
-      s.stock[good] = planned > 0 ? Math.min(SETTLEMENT_STOCK_CAP, (s.stock[good] ?? 0) + add) : Math.floor(have * (1 - SETTLEMENT_CONSUME_FRACTION));
+      s.stock[good] = planned > 0 ? Math.min(Math.max(cap, have), (s.stock[good] ?? 0) + add) : Math.floor(have * (1 - consume));
     }
     s.stock.gold = Math.min(SETTLEMENT_GOLD_CAP, (s.stock.gold ?? 0) + (made.gold ?? 0));
+    if (isAggressive(s)) buyTownSoldier(s);
     for (const clan of clans) {
       const v = clan.relations[s.num];
       if (v === undefined || v === RELATION_NEUTRAL) continue;

@@ -31,6 +31,7 @@ import { spawnGuardian } from "./worldgen.js";
 import { registerHearth } from "./hearths.js";
 import { buildingTemplateById } from "./buildingTemplates.js";
 import { makeTemplateStore } from "./templateStore.js";
+import { assignTownPersonalities } from "./townPersonality.js";
 
 const store = makeTemplateStore<SettlementTemplate>({
   kind: "settlements",
@@ -201,6 +202,7 @@ export function stampSettlementLive(t: SettlementTemplate, center: TileCoord): s
   const problem = siteFitProblem(t, x0, y0, true);
   if (problem) return problem;
   const s = stampSettlement(t, x0, y0, { broadcast: true });
+  assignTownPersonalities();
   state.ownerVersion++;
   return s;
 }

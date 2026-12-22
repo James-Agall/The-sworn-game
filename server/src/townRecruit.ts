@@ -24,6 +24,7 @@ import { FOLLOW_MAX, followerAnywhere, followersInsideForSave, followersOf, remo
 import { armySoldiers, armyUpkeepView, buyLogistics, isMercenary, soldierWage } from "./armyUpkeep.js";
 import { setSoldierLevel, soldierLevelOf } from "./soldierLevels.js";
 import { currentWorldSeed } from "./worldbase.js";
+import { AGGRESSIVE_VOLUNTEER_EXTRA, AGGRESSIVE_VOLUNTEER_LEVEL_BONUS, VOLUNTEER_LEVEL_MAX, isAggressive } from "./townPersonality.js";
 import { gameDay } from "./today.js";
 import { sendEvent } from "./construction.js";
 import type { Colonist, Player, SiteState } from "./types.js";
@@ -61,12 +62,16 @@ function offersOf(s: SiteState, clan: number): TownOffer[] {
   if (!table) return [];
   const period = periodOf(gameDay());
   const out: TownOffer[] = [];
-  for (const [kind, count] of table.list) {
+  // Q3.8: an aggressive town has one more of each soldier kind, a level higher.
+  const fierce = isAggressive(s);
+  const level = fierce ? Math.min(VOLUNTEER_LEVEL_MAX, table.level + AGGRESSIVE_VOLUNTEER_LEVEL_BONUS) : table.level;
+  for (const [kind, n] of table.list) {
+    const count = fierce && kind !== "villager" ? n + AGGRESSIVE_VOLUNTEER_EXTRA : n;
     for (let i = 0; i < count; i++) {
       const slot = `${kind}${i}`;
       if (i > 0 && hash(`${currentWorldSeed()}|${s.id}|${period}|${slot}`) % 5 === 0) continue;
       if (taken.has(`${clan}|${s.num}|${period}|${slot}`)) continue;
-      out.push({ slot, kind, level: kind === "villager" ? 0 : table.level, cost: TROOPS[kind].cost, wage: TROOPS[kind].wage });
+      out.push({ slot, kind, level: kind === "villager" ? 0 : level, cost: TROOPS[kind].cost, wage: TROOPS[kind].wage });
     }
   }
   return out;
@@ -115,6 +120,7 @@ export function townsSnapshot(player: Player): TownsSnapshot {
       const market = marketOf(s, clan, reason === "");
       towns.push({
         num: s.num, name: s.name, x: s.keepX, y: s.keepY, tier: priceTierOf(clan, s), relation: Math.round(relationOf(clan, s.id)), reason,
+        ...(s.personality ? { personality: s.personality } : {}),
         daysToRefresh: (periodOf(gameDay()) + 1) * VOLUNTEER_REFRESH_DAYS - gameDay(),
         ...(market ? { market } : {}),
         offers: offersOf(s, clan).map((o) => ({ ...o, ...(reason || offerProblem(o) ? { blocked: reason || offerProblem(o) } : {}) })),

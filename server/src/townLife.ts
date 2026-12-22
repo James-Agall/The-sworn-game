@@ -60,7 +60,7 @@ export function ensureTownGuardPosts(site:SiteState) {
  if(site.faction!=='human'||site.captured||site.cleared||prepared.has(site))return;
  prepared.add(site);
  const route=townRoutes(site);
- const desired=Math.min(24,route.posts.length+2);
+ const desired=Math.min(24,route.posts.length+2)+(site.troopsRaised??0); // Q3.8: places an aggressive town bought
  while(site.garrisonMax<desired){
   const i=route.posts[site.garrison.length%Math.max(1,route.posts.length)];if(i===undefined)break;
   const m=spawnGuardian('townGuard',{x:i%state.WORLD_TILES_X,y:Math.floor(i/state.WORLD_TILES_X)},site.id,'fort');

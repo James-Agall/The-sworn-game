@@ -34,6 +34,7 @@ import { activateGuardianSite, hashString01, walkMobTo } from "./mobs.js";
 import { noteDeed, onRelationChanged } from "./diplomacy.js";
 import { awayFrom } from "./recruit/departed.js";
 import { noteLiegeHit } from "./vassals.js";
+import { AGGRESSIVE_EXTRA_SOLDIERS_MAX, AGGRESSIVE_SOLDIER_GOLD, assignTownPersonalities } from "./townPersonality.js";
 
 // Ground the test-hook stamper may clear (world-gen only ever stamps onto Empty).
 const CLEARABLE_TILES = new Set<number>([
@@ -326,6 +327,8 @@ export function restoreSites(list: SiteState[] | undefined) {
       awake: false,
     });
   }
+  // Q3.8: old saves' towns get a personality (deterministic from the site ids).
+  assignTownPersonalities();
   rebuildSiteGrounds();
 }
 
@@ -437,6 +440,33 @@ export function catchUpSite(s: SiteState, now: number) {
       s.garrison.push(spawnGuardian(kind, tile, s.id, "fort").id);
     }
   }
+}
+
+// Q3.8: an aggressive town buys one soldier at dawn when its purse allows (townPersonality.ts): a lost one replaced
+// first (the kind most short of its roster), else a new place, up to AGGRESSIVE_EXTRA_SOLDIERS_MAX beyond its own
+// (guards and archers by turns). Spawned on a post; a COLD town's is parked with the rest. True when it bought one.
+export function buyTownSoldier(s: SiteState): boolean {
+  if (s.cleared || s.captured || (s.stock.gold ?? 0) < AGGRESSIVE_SOLDIER_GOLD) return false;
+  s.garrison = s.garrison.filter((id) => mobs.has(id) || parkedMobs.has(id));
+  let kind: MobKind | undefined;
+  if (s.garrison.length < s.garrisonMax) {
+    const living = new Map<MobKind, number>();
+    for (const id of s.garrison) {
+      const m = mobs.get(id) ?? parkedMobs.get(id);
+      if (m) living.set(m.kind, (living.get(m.kind) ?? 0) + 1);
+    }
+    kind = (Object.entries(s.garrisonRoster) as [MobKind, number][]).find(([k, want]) => (living.get(k) ?? 0) < want)?.[0] ?? "townGuard";
+  } else if ((s.troopsRaised ?? 0) < AGGRESSIVE_EXTRA_SOLDIERS_MAX) {
+    kind = (s.troopsRaised ?? 0) % 2 === 0 ? "townGuard" : "townArcher";
+    s.troopsRaised = (s.troopsRaised ?? 0) + 1;
+    s.garrisonMax++;
+    s.garrisonRoster[kind] = (s.garrisonRoster[kind] ?? 0) + 1;
+  } else return false;
+  const post = s.posts[s.garrison.length % Math.max(1, s.posts.length)];
+  const tile = post === undefined ? { x: s.keepX, y: s.keepY + 1 } : { x: post % state.WORLD_TILES_X, y: Math.floor(post / state.WORLD_TILES_X) };
+  s.garrison.push(spawnGuardian(kind, tile, s.id, "fort").id);
+  s.stock.gold = (s.stock.gold ?? 0) - AGGRESSIVE_SOLDIER_GOLD;
+  return true;
 }
 
 // Reinforcements: up to `n` resting fighters leave `from` and take posts at `to` (moved, never conjured).
