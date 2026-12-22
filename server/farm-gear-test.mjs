@@ -172,15 +172,19 @@ try {
   await place(bs0.x, bs0.y, T.Pasture);
   result(c.tileAt(bs0.x, bs0.y) === T.Empty && c.tileAt(bs0.x + 1, bs0.y) === T.Empty && c.events.slice(evBlocked).some((t) => /clear 2x2 block/.test(t)),
     `(P) refused with a blocked part tile (anchor ${c.tileAt(bs0.x, bs0.y)}): "${c.events.slice(evBlocked).find((t) => /2x2/.test(t))}"`);
-  const ps = await findSpot(2, 2);
+  let ps;
   const woodBefore = (await stockOf(c)).wood;
   const evPlace = c.events.length;
-  // A strolling villager on a part tile refuses the block for a moment: retry a couple of times.
-  for (let i = 0; i < 3 && c.tileAt(ps.x, ps.y) !== T.Pasture; i++) await place(ps.x, ps.y, T.Pasture);
+  // A villager standing on a tile of the block refuses it ("Someone is standing there"; one that stands still, e.g. an
+  // idle one, does not move off in a moment): try another spot, up to three times.
+  for (let i = 0; i < 3 && (!ps || c.tileAt(ps.x, ps.y) !== T.Pasture); i++) {
+    ps = await findSpot(2, 2);
+    await place(ps.x, ps.y, T.Pasture);
+  }
   await c.freshSnap();
   const woodPaid = woodBefore + goalWood(c, evPlace) - (await stockOf(c)).wood;
   const block = [c.tileAt(ps.x, ps.y), c.tileAt(ps.x + 1, ps.y), c.tileAt(ps.x, ps.y + 1), c.tileAt(ps.x + 1, ps.y + 1)];
-  result(block.join() === `${T.Pasture},${T.BuildingPart},${T.BuildingPart},${T.BuildingPart}`, `(P) Pasture anchor + 3 part tiles: ${block.join()}`);
+  result(block.join() === `${T.Pasture},${T.BuildingPart},${T.BuildingPart},${T.BuildingPart}`, `(P) Pasture anchor + 3 part tiles: ${block.join()}${block[0] === T.Pasture ? "" : ` at ${ps.x},${ps.y}: ${c.events.slice(evPlace).join(" | ")}`}`);
   result(woodPaid === 10, `(P) a 2x2 Pasture costs 10 wood (paid ${woodPaid})`);
   const onPart = await c.hookCall("spawnSoldier", { kind: "spearman", x: (ps.x + 1) * TILE + 16, y: (ps.y + 1) * TILE + 16 });
   result(!onPart.id, `(P) part tiles are solid like the Pasture (no soldier spawns there)`);
@@ -207,8 +211,10 @@ try {
   // Only the three soldiers below may pick up gear: the spearman from the Hemp Field check goes.
   await c.hookCall("killColonists", { kind: "spearman" });
   await c.hookCall("setEquipment", { armour: [0, 0, 0], weapon: [0, 0, 0] });
-  const gx = (tc.x - 8) * TILE + 16;
-  const gy = (tc.y + 6) * TILE + 16;
+  // On walkable, empty ground (a fixed offset from the Town Center can be a tree or water in a random world: no soldier).
+  const gs = await findSpot(3, 1);
+  const gx = gs.x * TILE + 16;
+  const gy = gs.y * TILE + 16;
   const ids = {};
   for (const [i, kind] of ["spearman", "pikeman", "knight"].entries()) {
     ids[kind] = (await c.hookCall("spawnSoldier", { kind, x: gx + i * TILE, y: gy, level: 3 })).id // level 3: steel allowed (soldier levels);
@@ -219,7 +225,7 @@ try {
     return { es, k: of(ids.knight), p: of(ids.pikeman), s: of(ids.spearman) };
   };
   let g = await tiers();
-  result(g.k && g.p && g.s && [g.k, g.p, g.s].every((u) => u.armourTier === 0 && u.weaponTier === 0), `(G) three soldiers muster unequipped (empty stock)`);
+  result(g.k && g.p && g.s && [g.k, g.p, g.s].every((u) => u.armourTier === 0 && u.weaponTier === 0), `(G) three soldiers muster unequipped (empty stock): ${JSON.stringify([g.k, g.p, g.s].map((u) => u && [u.armourTier, u.weaponTier]))} ids ${JSON.stringify(ids)} units ${JSON.stringify(g.es.units.map((u) => u.kind))}`);
   const ev3 = c.events.length;
   await c.hookCall("setEquipment", { armour: [1, 0, 0, 0], weapon: [0, 0, 0, 0] });
   await c.hookCall("gearPickupConfig", { enabled: true });
