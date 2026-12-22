@@ -20,7 +20,7 @@ import { anchorOfTile, inBounds, ownerAt, placedFootprint, tileIndex } from "./t
 import { tileIndicesOf } from "./chunks.js";
 import { clanIdAt, clanOf, withClan } from "./clans.js";
 import { GAME_DAY_TICKS, GUARD_ALERT_RANGE_TILES } from "./constants.js";
-import { archerWithdrawPoint, dropGuardTarget, findNearestInjured, guardLeashTiles, unitStats } from "./units.js";
+import { dropGuardTarget, findNearestInjured, guardLeashTiles, unitStats } from "./units.js";
 import { mobBodyRadius } from "./unitKinds.js";
 import { siteIdNeutral } from "./siteLookup.js";
 import { leaveOrderGroup, isCommandable } from "./orders.js";
@@ -191,18 +191,21 @@ function lookAround(p: Player): { list: Mob[]; party: Colonist[] } {
   threatCache.set(p, seen);
   return seen;
 }
-// Q2.1: an archer / caster outside the ground a Hold or Neutral follower holds round its slot is not run after (Neutral
-// steps back from it instead, archerWithdrawPoint); Aggressive goes for it.
-// One already taken on is let go a tile further out (as the guard AI's slot leash does).
-const leftToShoot = (c: Colonist, m: Mob, extra = 0) => !m.melee && c.stance !== "aggressive"
-  && Math.hypot(m.x - c.rallyX, m.y - c.rallyY) > guardLeashTiles(c) * TILE_SIZE + unitStats(c).range + extra;
+// Q2.1 (James, follow-up): Hold and Neutral followers hold the hero's ground. An archer / caster further than the slot
+// leash + reach from both the follower's slot and the hero is not run after (Neutral does not step back from it either);
+// one that comes that close is fought. Aggressive goes for any. One already taken on is let go a tile further out.
+const leftToShoot = (c: Colonist, m: Mob, p: Player, extra = 0) => {
+  if (m.melee || c.stance === "aggressive") return false;
+  const ground = guardLeashTiles(c) * TILE_SIZE + unitStats(c).range + extra;
+  return Math.hypot(m.x - c.rallyX, m.y - c.rallyY) > ground && Math.hypot(m.x - p.x, m.y - p.y) > ground;
+};
 // This follower's share of them: the nearest to it that has room for another attacker, those on the hero first.
 function threatFor(c: Colonist, p: Player): Mob | undefined {
   const melee = unitStats(c).melee;
   let best: Mob | undefined, bestD = Infinity;
   const tired = outOfReach.get(c);
   for (const m of threatsTo(p)) {
-    if (leftToShoot(c, m)) continue;
+    if (leftToShoot(c, m, p)) continue;
     if (tired && tired.id === m.id && state.cycleTick < tired.until && state.cycleTick >= tired.until - FOLLOW_SKIP_TICKS) continue;
     const cap = meleeAttackerCap(mobBodyRadius(m));
     let d = Math.hypot(m.x - c.x, m.y - c.y) / TILE_SIZE;
@@ -301,7 +304,7 @@ export function followStep(c: Colonist, dt: number): boolean {
     let at = c.targetMobId ? mobs.get(c.targetMobId) : undefined;
     if (at && stuckOn(c, at.id, c.state === "attacking")) letGo(c), (at = undefined);
     // Gone, or running from the fight: the next one.
-    if (!at || !active(at) || leftToShoot(c, at, TILE_SIZE)) {
+    if (!at || !active(at) || leftToShoot(c, at, p, TILE_SIZE)) {
       const threat = threatFor(c, p);
       if (threat) {
         c.targetMobId = threat.id;
@@ -321,12 +324,6 @@ export function followStep(c: Colonist, dt: number): boolean {
       followFights.set(c, { mobId: c.targetMobId, tick: state.cycleTick });
       return false;
     }
-  }
-  // Q2.1: a Neutral follower under archer fire stands back out of bow range.
-  const back = out || c.kind === "bishop" ? null : archerWithdrawPoint(c, slot);
-  if (back) {
-    const bt = { x: Math.floor(back.x / TILE_SIZE), y: Math.floor(back.y / TILE_SIZE) };
-    (slot = back), (tile = st = bt);
   }
   const stats = unitStats(c);
   const d = Math.hypot(slot.x - c.x, slot.y - c.y) / TILE_SIZE;

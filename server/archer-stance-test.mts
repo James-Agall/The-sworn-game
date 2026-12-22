@@ -1,8 +1,9 @@
 // Q2.1 (QUEUE-2026-12-19.md): archer fire by stance, for soldiers on their posts and for a hero's followers. Whole
 // fights stepped in-process on a hand-built map (as combat-fixes-test.mts), 12 seeds each:
 //   Hold (defensive): stays put, never runs after the archers, and ends on its slot.
-//   Neutral (normal, the default): steps back out of bow range while shot at, takes less from the arrows than when
-//     it answered the fire (2026-12-17 rule), and is back on its slot after.
+//   Neutral (normal, the default): on posts, steps back out of bow range while shot at, takes less from the arrows
+//     than when it answered the fire (2026-12-17 rule), and is back on its slot after. Followers hold the hero's
+//     ground instead (James, Q2.1 follow-up): they take on only archers that come within it, and end on their slots.
 //   Aggressive: charges the archers and fights them.
 import assert from "node:assert/strict";
 import { TileType as T, TILE_SIZE as TS, TICK_RATE } from "@colony/shared/protocol";
@@ -59,7 +60,7 @@ function tick() {
 const tiles = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y) / TS;
 const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
 
-interface Fight { damage: number; drift: number; endOff: number[]; reached: boolean; archerHurt: boolean; left: number }
+interface Fight { damage: number; drift: number; pickedFar: number; endOff: number[]; reached: boolean; archerHurt: boolean; left: number }
 // Four militia (on posts, or following a hero who stands still) and three bandit archers 8 tiles off.
 function fight(seed: number, stance: Stance, followers: boolean): Fight {
   fresh(seed, followers);
@@ -71,7 +72,8 @@ function fight(seed: number, stance: Stance, followers: boolean): Fight {
   // Men on Hold are shot down where they stand in the end: made tough, to see where they stand.
   if (stance === "defensive") for (const c of u) c.hp = c.maxHp = 1e4;
   const hp = new Map(u.map((c) => [c.id, c.hp]));
-  let damage = 0, drift = 0, reached = false;
+  let damage = 0, drift = 0, reached = false, pickedFar = 0;
+  const had = new Map<string, string | null>();
   for (let i = 0; i < 90 * TICK_RATE; i++) {
     tick();
     for (const c of u) {
@@ -81,16 +83,21 @@ function fight(seed: number, stance: Stance, followers: boolean): Fight {
       hp.set(c.id, now);
       if (!colonists.has(c.id)) continue;
       drift = Math.max(drift, tiles(c, home.get(c.id)!));
+      // How far from both its slot and the hero an archer was when a follower took it on.
+      const m = c.targetMobId ? mobs.get(c.targetMobId) : undefined;
+      if (m && had.get(c.id) !== c.targetMobId && hero) pickedFar = Math.max(pickedFar, Math.min(tiles(m, { x: c.rallyX, y: c.rallyY }), tiles(m, hero)));
+      had.set(c.id, c.targetMobId);
       for (const m of ms) if (mobs.has(m.id) && tiles(c, m) < 1.5) reached = true;
     }
   }
   const at = slot();
   u = u.filter((c) => colonists.has(c.id));
-  return { damage, drift, endOff: u.map((c) => tiles(c, at.get(c.id)!)), reached, archerHurt: ms.some((m) => !mobs.has(m.id) || m.hp < m.maxHp), left: u.length };
+  return { damage, drift, pickedFar, endOff: u.map((c) => tiles(c, at.get(c.id)!)), reached, archerHurt: ms.some((m) => !mobs.has(m.id) || m.hp < m.maxHp), left: u.length };
 }
 const t0 = performance.now();
 // Neutral before Q2.1 (posts answered the fire and ran at the archers, followers went for them), measured on f732f16d
 // with this very test: mean hp lost to the arrows over the 12 seeds.
+// Followers on Q2.1's first cut (fb9dd682, stepping back like the posts): 41.5.
 const BEFORE: Record<string, number> = { posts: 96.2, followers: 48.3 };
 for (const followers of [false, true]) {
   const who = followers ? "followers" : "posts";
@@ -99,9 +106,14 @@ for (const followers of [false, true]) {
   const holdOff = hold.flatMap((r) => r.endOff), holdDrift = Math.max(...hold.map((r) => r.drift));
   ok(holdOff.length > 0 && holdOff.every((d) => d < 1) && holdDrift < 3, `${who}, Hold: they stay and end on their slots (${holdOff.length} left, ${Math.max(...holdOff).toFixed(2)} tiles off at the end, ${holdDrift.toFixed(1)} at most)`);
   const neutral = runs("normal");
-  const nd = mean(neutral.map((r) => r.damage)), nOff = neutral.flatMap((r) => r.endOff);
+  const nd = mean(neutral.map((r) => r.damage)), nOff = neutral.flatMap((r) => r.endOff), nDrift = Math.max(...neutral.map((r) => r.drift));
+  console.log(`  ${who}, Neutral: ${nDrift.toFixed(1)} tiles from the start at most`);
   console.log(`  ${who}, Neutral: ${nd.toFixed(1)} hp lost to arrows on average (before Q2.1: ${BEFORE[who]})`);
-  ok(nd < BEFORE[who], `${who}, Neutral: less from the arrows than before (${nd.toFixed(1)} < ${BEFORE[who]})`);
+  if (!followers) ok(nd < BEFORE[who], `${who}, Neutral: less from the arrows than before (${nd.toFixed(1)} < ${BEFORE[who]})`);
+  else {
+    const far = Math.max(...neutral.map((r) => r.pickedFar));
+    ok(far < 4.5, `${who}, Neutral: they hold the hero's ground, taking on only archers that come near (${far.toFixed(1)} tiles from slot or hero at most)`);
+  }
   ok(nOff.length > 0 && nOff.every((d) => d < 1), `${who}, Neutral: back on their slots after (${nOff.length} left, ${Math.max(...nOff).toFixed(2)} tiles off at most)`);
   const aggr = runs("aggressive");
   ok(aggr.every((r) => r.reached && r.archerHurt), `${who}, Aggressive: they reach the archers and fight them (${aggr.filter((r) => r.reached && r.archerHurt).length} of ${SEEDS})`);

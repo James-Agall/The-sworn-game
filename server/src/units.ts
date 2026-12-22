@@ -896,7 +896,7 @@ const answerLeashTiles = (c: Colonist) => (orderGroupOfUnit.has(c.id) ? ANSWER_L
 // Q2.1 (constants.ts WITHDRAW_*): the last archer / caster that shot each soldier.
 const shotBy = new Map<string, { mobId: string; tick: number }>();
 const WITHDRAW_SCAN_PX = 6 * TILE_SIZE;
-// Where a Neutral melee soldier under archer fire stands instead of `slot` (its post, or its place beside the hero):
+// Where a Neutral melee soldier on his post under archer fire stands instead of `slot` (followers hold the hero's ground):
 // straight back from the shooter till out of its bow range, or null (stay on the slot).
 export function archerWithdrawPoint(c: Colonist, slot: { x: number; y: number }): { x: number; y: number } | null {
   if (c.stance !== "normal") return null;

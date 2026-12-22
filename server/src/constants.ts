@@ -1179,7 +1179,7 @@ export const ANSWER_LEASH_TILES = 7;
 export const ALARM_LEASH_TILES = 12;
 export const ANSWER_TICKS = 5 * TICK_RATE;
 // Archer fire by stance (Q2.1, 2026-12-19): only Aggressive men on posts answer an archer's fire as above. Hold
-// (defensive) stands. Neutral (normal) melee men on their posts and followers step straight back from the archer
+// (defensive) stands. Neutral (normal) melee men on their posts (followers: followers.ts leftToShoot) step back from the archer
 // shooting them (or closing on them to shoot) till their stand is WITHDRAW_MARGIN_TILES out of its bow range (at most WITHDRAW_MAX_TILES from the
 // slot), and go back once it is dead, gone, out of range of the slot, or neither aims at them nor has shot them for
 // WITHDRAW_MEMORY_TICKS. An archer that comes into the ground they hold (leash + reach of the slot) is fought.
