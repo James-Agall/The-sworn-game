@@ -11,6 +11,8 @@ import { stepPush } from "./shove.js";
 import { ENEMY_ROLE, ROLE_RULES, ENEMY_DUEL_DAMAGE_MULT } from "@colony/shared/enemyCombat";
 import { worldCombatSight } from "./worldPlayerStrike.js";
 import {isWideBridge} from "@colony/shared/fortifications";
+import { WHITE_WATER_TILES, waterFastAt } from "@colony/shared/water";
+import { worldWater } from "./worldWater.js";
 // mobs.ts: Mob kinds, sizes, hunger marks, difficulty, targeting, building routing and the mob tick.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { bracedAgainst, regimentFoeFor, colonistsNear, directionMultOnColonist, fatigueDamageMultOnMob, pairedTargetOf } from "./battle.js";
@@ -511,7 +513,7 @@ export function routeToBuilding(start: TileCoord, gx: number, gy: number, wallCo
       const step =
         isGateTile(t)
           ? gatePassable(ni, !colony) ? 1 : breachable ? breachStepCost(nx, ny) : 0
-          : !isSolidTile(t) ? 1 : isWaterTile(t) ? (isWalkableTile(nx, ny) ? 2 : 0) : breachable && isWallTile(t) ? breachStepCost(nx, ny) : breachable && moatFill && t === TileType.Moat ? MOAT_BREACH_STEP_COST : 0;
+          : !isSolidTile(t) ? 1 : isWaterTile(t) ? (isWalkableTile(nx, ny) ? worldWater?.fast?.length && waterFastAt(worldWater, nx + .5, ny + .5) ? 2 + WHITE_WATER_TILES : 2 : 0) : breachable && isWallTile(t) ? breachStepCost(nx, ny) : breachable && moatFill && t === TileType.Moat ? MOAT_BREACH_STEP_COST : 0;
       if (step === 0) continue;
       const next = cost + step;
       if (next >= state.routeCost[ni]) continue;

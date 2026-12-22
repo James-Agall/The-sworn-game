@@ -311,8 +311,14 @@ export const WADE_STILL = .55, WADE_DOWNSTREAM = .7, WADE_ACROSS = .5, WADE_UPST
 // second, never below WHITE_WATER_HP_FLOOR of full health (a wader is knocked about, not drowned).
 export const WHITE_WATER_PUSH = 36, WHITE_WATER_DAMAGE = 1, WHITE_WATER_HP_FLOOR = .25;
 
-// A bank: dry ground. Bridges and a moat are not one.
-const bank = (t: number) => t >= 0 && !isWaterTile(t) && !isBridgeTile(t) && t !== TileType.Drawbridge && t !== TileType.Moat;
+// A bank: dry ground. Bridges and a moat are not one. A tile becoming or ceasing to be a bank changes the depth of water
+// up to WADE_BAND tiles off (server chunks.ts setTile tells the paths cached beside it).
+export const isWaterBank = (t: number) => t >= 0 && !isWaterTile(t) && !isBridgeTile(t) && t !== TileType.Drawbridge && t !== TileType.Moat;
+const bank = isWaterBank;
+// Q3.0h route costs, in plain tiles' walking time on top of the wading speed: stepping into the water at all (a bridge or a
+// road round it is taken when it is less than this much further), and each tile of white water (crossed only where
+// there is no other way).
+export const WADE_ENTRY_TILES = 3, WHITE_WATER_TILES = 25;
 // tileAt: the tile at (x, y), -1 off the map. water: the world's summary (its fords), if it has one.
 export function waterDepthAt(tileAt: (x: number, y: number) => number, x: number, y: number, water?: WaterSummary): WaterDepth {
  const t = tileAt(x, y);

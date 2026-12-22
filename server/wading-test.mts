@@ -54,6 +54,8 @@ try {
     if (at(x, y) !== TileType.Water || waterCellKind(water, Math.floor(x / WATER_CELL), Math.floor(y / WATER_CELL)) < WaterKind.Stream || bridgeNear(x, y, 12)) continue;
     for (const [dx, dy] of [[1, 0], [0, 1]]) {
       if (small || isWaterTile(at(x - dx, y - dy)) || at(x - dx, y - dy) !== TileType.Empty) continue;
+      // Q3.0h: water on both sides of where the line goes in, so the river is not a step round (a path would walk that).
+      if (!isWaterTile(at(x + dy, y + dx)) || !isWaterTile(at(x - dy, y - dx))) continue;
       let k = 0; while (k < 5 && at(x + dx * k, y + dy * k) === TileType.Water) k++;
       if (k >= 1 && k <= 4 && at(x + dx * k, y + dy * k) === TileType.Empty) small = { from: { x: x - dx, y: y - dy }, to: { x: x + dx * k, y: y + dy * k } };
     }

@@ -106,7 +106,7 @@ const sealedBefore = pathSearchStats.searches;
 for (let round = 0; round < 40; round++) {
   map(w);
   state.cycleTick += round * 5000;
-  for (let i = 0; i < w * w; i++) if (rnd() < 0.3) state.tiles[i] = [T.Wall, T.Wall, T.Wall, T.Rampart, T.WallLadder, T.Water][Math.floor(rnd() * 6)];
+  for (let i = 0; i < w * w; i++) if (rnd() < 0.3) state.tiles[i] = [T.Wall, T.Wall, T.Wall, T.Rampart, T.WallLadder, T.SeaWater][Math.floor(rnd() * 6)];
   for (let k = 0; k < 25; k++) {
     const s = { x: Math.floor(rnd() * w), y: Math.floor(rnd() * w) }, g = { x: Math.floor(rnd() * w), y: Math.floor(rnd() * w) };
     const dist = new Int32Array(w * w).fill(-1), q = [s.y * w + s.x];

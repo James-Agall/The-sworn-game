@@ -8,7 +8,8 @@ import { isFortPart, isLargeGate, fortAnchor, rampartTransition } from "@colony/
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 
 import { Biome, TileType, isGateTile, isRoadTile, isSolidTile, isWaterTile, PLAYER_HALF_SIZE, TILE_SIZE } from "@colony/shared/protocol";
-import { WADE_STILL, WaterDepth } from "@colony/shared/water";
+import { WADE_ENTRY_TILES, WADE_STILL, WHITE_WATER_TILES, WaterDepth, waterFastAt } from "@colony/shared/water";
+import { worldWater } from "./worldWater.js";
 import type { Body, Mob, TileCoord } from "./types.js";
 import {
   COLONIST_BODY_RADIUS, PATH_NODE_BUDGET, PATH_WAYPOINT_TOLERANCE_PX, ROAD_SPEED_BONUS, SEPARATION_ITERATIONS, SWAMP_SPEED_PENALTY,
@@ -250,6 +251,13 @@ const KEY_SCALE = 2 ** 20;
 // Trips of this many tiles and more are searched more greedily: about 3% longer ways on the 1024 map, found 3 times as fast.
 const FAR_TILES = 150;
 const FAR_GUESS = 23;
+// Q3.0h: a step into shallow water (deep water is not walkable at all). Wading is slower, getting in costs a few tiles
+// more (a bridge or ford that near is taken instead), and white water costs far more (crossed only with no other way).
+const WADE_STEP_COST = Math.round(STEP_COST / WADE_STILL);
+function wadeStepCost(x: number, y: number, entering: boolean): number {
+  const fast = worldWater?.fast?.length && waterFastAt(worldWater, x + .5, y + .5);
+  return WADE_STEP_COST + (entering ? WADE_ENTRY_TILES * STEP_COST : 0) + (fast ? WHITE_WATER_TILES * STEP_COST : 0);
+}
 function searchPath(start: TileCoord, goal: TileCoord, blocked?: (x: number, y: number) => boolean): { path: TileCoord[] | null; chunks: Int32Array; over?: boolean; sealed?: boolean } {
   const width = state.WORLD_TILES_X, height = state.WORLD_TILES_Y, size = width * height;
   // Normal game coordinates are integral. Retain the old behaviour for unusual diagnostic callers.
@@ -340,7 +348,7 @@ function searchPath(start: TileCoord, goal: TileCoord, blocked?: (x: number, y: 
         const next = ny * width + nx;
         if (closed[next] === generation) continue;
         let step = isRoadTile(state.tiles[next] as TileType) ? roadCost : STEP_COST;
-        if (WATER[state.tiles[next]]) step = Math.round(STEP_COST / WADE_STILL);
+        if (WATER[state.tiles[next]]) step = wadeStepCost(nx, ny, !WATER[state.tiles[current]]);
         else if (state.biomes[next] === Biome.Swamp) step = Math.round(step / (1 - SWAMP_SPEED_PENALTY));
         const c = cost[current] + step;
         if (seen[next] === generation) { if (c >= cost[next]) continue; }

@@ -3,9 +3,10 @@
 // settlementStats / updateTowers / tilesOfType), per-type counts, per-chunk structure counts and the
 // per-chunk regionVersion (bumped on any tile change in the chunk; cached paths check it). Bulk writes
 // (worldgen fill, save load) call markTileRegistryStale(); a new state.tiles array is noticed by itself.
-// Phase 2 adds the chunk manager (bottom). Imports only state and the shared protocol at runtime.
+// Phase 2 adds the chunk manager (bottom). Imports only state and shared code at runtime.
 import { TileType, TILE_SIZE as TILE_PX } from "@colony/shared/protocol";
 import { isRoomBoundaryTile, isRoomInteriorTile } from "@colony/shared/structures";
+import { WADE_BAND, isWaterBank } from "@colony/shared/water";
 import { colonists, mobs, players, raidGroups, state } from "./state.js";
 
 export const CHUNK_TILES = 32;
@@ -105,6 +106,14 @@ export function setTile(i: number, t: TileType) {
   }
   const c = chunkOfIndex(i);
   regionVersion[c]++;
+  // Q3.0h: a bank made or lost (a bridge, a moat, a pond filled) changes how deep the water is up to WADE_BAND tiles off,
+  // and so whether it can be walked: paths through those tiles in the chunks beside this one are stale too.
+  if (isWaterBank(old) !== isWaterBank(t)) {
+    const W = state.WORLD_TILES_X, x = i % W, y = (i - x) / W, cx = Math.floor(x / CHUNK_TILES), cy = Math.floor(y / CHUNK_TILES);
+    const x0 = Math.floor(Math.max(0, x - WADE_BAND) / CHUNK_TILES), x1 = Math.floor(Math.min(W - 1, x + WADE_BAND) / CHUNK_TILES);
+    const y0 = Math.floor(Math.max(0, y - WADE_BAND) / CHUNK_TILES), y1 = Math.floor(Math.min(state.WORLD_TILES_Y - 1, y + WADE_BAND) / CHUNK_TILES);
+    for (let ny = y0; ny <= y1; ny++) for (let nx = x0; nx <= x1; nx++) if (nx !== cx || ny !== cy) regionVersion[ny * chunksX + nx]++;
+  }
   // Phase 2: any write touching a room tile (furniture in / out changes its contents and stats too).
   if (ROOM_RELEVANT[old] || ROOM_RELEVANT[t]) {
     roomVersion++;
