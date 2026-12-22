@@ -6,7 +6,7 @@
 // Tests: COLONY_FLAT_STATS=1 (scripts/run-tests.mjs gives it to every suite but the stats suite) makes every new
 // person 5 / 5 / 5 with no trait or passion, so the older suites keep today's numbers (and no extra dice are thrown).
 import {
-  NPC_STATS, STAT_MAX, STAT_MID, refreshStats, complexSpeedFor, damageMultFor, flatStats, healthMultFor, jobFitText, jobSuitability, labourMultFor, makeCourageous,
+  NPC_STATS, STAT_MAX, growSecondsFor, STAT_MID, refreshStats, complexSpeedFor, damageMultFor, flatStats, healthMultFor, jobFitText, jobSuitability, labourMultFor, makeCourageous,
   nerveMultFor, personStatsView, rollPersonStats, sanitizeStats, startValues, swayMultFor, xpMultFor, type PassionId, type PersonStats, type PersonStatsView,
   type StatValues,
 } from "@colony/shared/npcStats";
@@ -76,11 +76,11 @@ function heroGrew(p: Player, prof: HeroProfile) {
 }
 
 // ---- growth by practice (PLAN: heavy labour and training raise Strength, skilled work Intelligence, fighting,
-// leading and company Spirit; about +1 per 10 days of it, at most GROW_MAX above the start, never above 10, no decay) ----
+// leading and company Spirit; the first +1 in about 5 days of it, each later one twice the last, at most GROW_MAX above the start, never above 10, no decay) ----
 // Practice seconds per second of each activity. Fights are short, so a second of one counts for more.
 // heroXp: practice seconds per point of hero skill XP (a chop or a sale is a few XP for a few seconds' work).
 const PRACTICE = { work: 1, train: 1, fight: 4, lead: 2, company: 0.25, heroXp: 5 };
-// Adds `secs` of practice to stat `k` (0 Int, 1 Str, 2 Spi); a full GROW_SECONDS is a point (onGrow is told).
+// Adds `secs` of practice to stat `k` (0 Int, 1 Str, 2 Spi); a point costs growSecondsFor(points so far) (onGrow is told).
 export function practise(st: PersonStats, k: 0 | 1 | 2, secs: number, onGrow?: () => void) {
   const g = st.g ?? [0, 0, 0];
   const now = k === 0 ? st.int : k === 1 ? st.str : st.spi;
@@ -90,7 +90,7 @@ export function practise(st: PersonStats, k: 0 | 1 | 2, secs: number, onGrow?: (
   }
   const x = (st.x ??= [0, 0, 0]);
   x[k] += secs;
-  if (x[k] < NPC_STATS.GROW_SECONDS) return;
+  if (x[k] < growSecondsFor(g[k])) return;
   x[k] = 0;
   g[k]++;
   st.g = g;

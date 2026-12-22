@@ -113,3 +113,5 @@ server/talk-prompt-test.mts
 server/wading-test.mts
 server/bridges-test.mts
 server/water-routing-test.mts
+server/stat-growth-test.mts
+server/troop-caps-test.mjs

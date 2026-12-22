@@ -50,11 +50,15 @@ export const NPC_STATS = {
   CHILD_WEIGHTS: [1, 2, 1] as const,
   // Share of people with the brave personality (village.ts gives each of 4 personalities in turn): they are Courageous.
   COURAGE_SHARE: 0.25,
-  // Growth by practice: seconds of an activity per point (about 10 working days of it), at most GROW_MAX above the
-  // starting value, never above STAT_MAX, no decay.
-  GROW_SECONDS: 3000,
+  // Growth by practice: seconds of an activity for the first point (about 5 working days of it); each later point
+  // takes GROW_FACTOR times the one before (growSecondsFor: 1500, 3000, 6000). At most GROW_MAX above the starting
+  // value, never above STAT_MAX, no decay.
+  GROW_SECONDS: 1500,
+  GROW_FACTOR: 2,
   GROW_MAX: 3,
 };
+// Practice seconds the next point needs, given the points already gained (`gained` 0 = the first point).
+export const growSecondsFor = (gained: number) => NPC_STATS.GROW_SECONDS * NPC_STATS.GROW_FACTOR ** Math.max(0, Math.min(gained, NPC_STATS.GROW_MAX - 1));
 
 // ---- traits ----
 export type TraitKind = "mind" | "body" | "spirit";
@@ -259,7 +263,8 @@ export function sanitizeStats(v: unknown): PersonStats | null {
   if (t.length) st.t = t;
   const g = triple(o.g, 0, NPC_STATS.GROW_MAX);
   if (g && g.some((n) => n > 0)) st.g = g.map(Math.floor) as StatTriple;
-  const x = triple(o.x, 0, NPC_STATS.GROW_SECONDS);
+  const x = triple(o.x, 0, growSecondsFor(NPC_STATS.GROW_MAX - 1));
+  if (x) for (let k = 0; k < 3; k++) x[k] = Math.min(x[k], growSecondsFor(st.g?.[k] ?? 0)); // progress never exceeds this point's price
   if (x && x.some((n) => n > 0)) st.x = x;
   if (typeof o.p === "string" && o.p in PASSION_RULE) st.p = o.p as PassionId;
   return refreshStats(st);
@@ -297,7 +302,7 @@ export function personStatsView(st: PersonStats): PersonStatsView {
     traits: (st.t ?? []).map((id) => STAT_TRAIT_BY_ID.get(id)).filter((d): d is StatTraitDef => !!d).map((d) => ({ label: d.label, mods: [...d.mods] as StatTriple })),
   };
   if (st.p) view.passion = PASSION_LABEL[st.p];
-  if (st.x?.some((n) => n > 0)) view.practice = st.x.map((n) => Math.min(1, n / NPC_STATS.GROW_SECONDS)) as StatTriple;
+  if (st.x?.some((n) => n > 0)) view.practice = st.x.map((n, k) => Math.min(1, n / growSecondsFor(st.g?.[k] ?? 0))) as StatTriple;
   return view;
 }
 const pct = (m: number) => `${m >= 1 ? "+" : "-"}${Math.round(Math.abs(m - 1) * 100)}%`;
