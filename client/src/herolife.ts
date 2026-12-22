@@ -58,6 +58,8 @@ const CSS = `
 #hl-talk-prompt { position: fixed; left: 50%; top: calc(42% + 52px); transform: translateX(-50%); z-index: 25; pointer-events: none; padding: 3px 10px;
   background: rgba(30,20,10,.78); color: #f3e6c4; border: 1px solid var(--wood-dark, #4a2f18); border-radius: 4px; font-size: 13px; white-space: nowrap; }
 #hl-talk-prompt[hidden] { display: none; }
+/* Strategy view: the camera is not on the hero, so the prompt at the screen centre would sit over the windows. */
+body.strategy-mode #hl-talk-prompt { display: none; }
 #hl-ring { position: fixed; left: 50%; top: 42%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; z-index: 25;
   pointer-events: none; background: conic-gradient(#f2c94c var(--p, 0%), rgba(0,0,0,.35) 0); -webkit-mask: radial-gradient(circle, transparent 10px, #000 11px);
   mask: radial-gradient(circle, transparent 10px, #000 11px); }

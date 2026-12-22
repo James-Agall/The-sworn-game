@@ -77,6 +77,11 @@ export const MIGRATIONS: Record<number, MigrationStep> = {
   // 3 -> 4 (Q3.14): a clan may hold companion roles (progress.roles: the Keep hero in each role). An older save has
   // none, so every role starts empty; its heroes, their levels and their skills are kept as they are.
   3: () => {},
+  // 4 -> 5 (Q3.4): army upkeep. A clan may hold logistics (progress.logistics: pack mules, army wagons, the food packed
+  // for soldiers away) and a soldier may carry unfedDays / unpaidDays. An older save has none: no mules, no wagons, an
+  // empty pack (it fills from the stores at the next dawn), and every soldier starts fed and paid. Your own soldiers
+  // draw wages from the first dawn after loading.
+  4: () => {},
 };
 // What step 2 reads and writes, as a version-2 file holds it.
 type OldOwner = { clan: number; profile?: string } | null;

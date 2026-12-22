@@ -316,6 +316,10 @@ export interface Colonist {
   // Soldier levels (soldierLevels.ts, SOLDIER_XP_LEVELS): total soldier XP. Missing (old saves, non-soldiers) = the
   // start of the post's troop level; set on the first drill pass.
   soldierXp?: number;
+  // Q3.4 upkeep (armyUpkeep.ts): dawns running a soldier went unfed, and (your own trained soldiers; a mercenary's
+  // count is townLedger.ts Hired.unpaid) unpaid. Missing = 0.
+  unfedDays?: number;
+  unpaidDays?: number;
   // Hero phase 3: heroes only (kind "hero"). The colonist id is the hero's stable id (profile "hero:<id>",
   // which holds its XP / level / equipment). Missing on every other unit and in old saves.
   heroClass?: HeroClass;

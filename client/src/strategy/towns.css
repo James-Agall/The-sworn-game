@@ -31,3 +31,6 @@
 .tw-table th { font-size: 11px; text-transform: uppercase; color: #7a5f3c; }
 .tw-table .tw-act { padding: 1px 8px; }
 .tw-deal { background: #cfe0a466; }
+.tw-total td { font-weight: bold; border-top: 1px solid #9b794e88; }
+.tw-warn { margin: 4px 0; color: #8a2b1a; font-weight: bold; }
+.tw-main h3.tw-gap { margin-top: 10px; }

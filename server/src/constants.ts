@@ -1849,7 +1849,7 @@ export const PORT = Number.parseInt(process.env.PORT ?? "", 10) || 8080;
 // arrays/typed arrays are cleared and refilled, so nothing that holds a reference to them goes stale).
 // Not saved: player sessions (connected players respawn at a Town Center, as after a restart),
 // pendingEffects / pendingExplored / visionTile (per-tick transients) and client-only blood.
-export const SAVE_VERSION = 4; // 2: Q1.1 family names (saveMigrations.ts step 1); 3: Q3.0b owners (step 2); 4: Q3.14 roles (step 3)
+export const SAVE_VERSION = 5; // 2: Q1.1 family names (saveMigrations.ts step 1); 3: Q3.0b owners (step 2); 4: Q3.14 roles (step 3); 5: Q3.4 logistics (step 4)
 // Slot labels: saveSlotLabel (shared/src/protocol.ts); numbered autosaves: server/src/autosaves.ts.
 export const SAVE_DIR = process.env.COLONY_SAVE_DIR
   ? path.resolve(process.env.COLONY_SAVE_DIR)
@@ -2228,6 +2228,39 @@ export const QM_WASTE_CUT_PER_LEVEL = 0.25;
 export const QM_XP_PER_SOLDIER = 1;
 export const STEWARD_XP_PER_DAY = 20;
 export const CAPTAIN_XP_PER_MEMBER = 2;
+// ---- Q3.4 army upkeep and logistics (armyUpkeep.ts). Every number of the army's upkeep is here, except the
+// mercenary wage per tier, which is TROOPS[kind].wage in shared/src/towns.ts (militia 1, spearman / archer 2,
+// pikeman 3, knight 4, cavalry 5 gold a dawn). Rough fit to Q3.13's targets (40 soldiers by day 10, 120 by day 30),
+// not tuned: Q3.13 tunes them.
+// Wages: a soldier hired from a town (a mercenary) draws the full TROOPS wage; your own trained soldiers (barracks,
+// posts) draw this share of it. Unpaid this many dawns running, your own desert (mercenaries go home after
+// UNPAID_DAYS_BEFORE_LEAVING, 2).
+export const OWN_WAGE_SHARE = 0.5;
+export const OWN_UNPAID_DAYS_BEFORE_LEAVING = 3;
+// Food: each soldier eats FOOD_PER_COLONIST_PER_DAY x this ration by kind (riders feed a horse too), then x the
+// quartermaster's quartermasterFoodMult. Unfed this many dawns running and a soldier leaves (a mercenary goes home,
+// your own desert), on top of the starvation damage everyone takes.
+export const ARMY_RATION: Record<"militia" | "spearman" | "archer" | "pikeman" | "knight" | "cavalry", number> = {
+  militia: 1, spearman: 1, archer: 1, pikeman: 1, knight: 1.25, cavalry: 2,
+};
+export const UNFED_DAYS_BEFORE_LEAVING = 2;
+// Carry capacity: how much food (in soldier-days, x FOOD_PER_COLONIST_PER_DAY) the army can have packed for soldiers
+// away from home. What it limits today: soldiers farther than ARMY_HOME_RANGE_TILES from every Town Center of the clan
+// eat from the army's pack, not the stores; the pack refills from the stores each dawn by a share of the capacity.
+// Each soldier carries ARMY_CARRY_PER_SOLDIER on their back; pack mules and army wagons are bought in the Towns
+// window (gold, once); each Cellar at home is a storehouse that keeps food packed for the army.
+export const ARMY_HOME_RANGE_TILES = 48;
+export const ARMY_CARRY_PER_SOLDIER = 2;
+export const ARMY_CARRY_PER_MULE = 10;
+export const ARMY_CARRY_PER_WAGON = 40;
+export const ARMY_CARRY_PER_STOREHOUSE = 20;
+export const ARMY_MULE_COST = 40;
+export const ARMY_WAGON_COST = 150;
+// Resupply: each dawn the pack refills by this share of the capacity, plus the quartermaster's share per role level
+// (level 4: 85%), before the soldiers away eat. With no quartermaster a full pack of backs alone feeds an army away
+// for 3 days, then half of it.
+export const ARMY_RESUPPLY_SHARE = 0.25;
+export const QM_RESUPPLY_PER_LEVEL = 0.15;
 // One sheet tab per hero: at most this many in the colony.
 export const HERO_MAX_TOTAL = 9;
 export const HERO_RECRUIT_TICKS = 10 * TICK_RATE;

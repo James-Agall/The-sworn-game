@@ -88,7 +88,7 @@ import {
 import { stepSimulation } from "./sim.js";
 import { scanRooms } from "./structures.js";
 import { rememberPlace, sessionFrom, takePlace } from "./rejoin.js";
-import { handleTownDismiss, handleTownHire, handleTownPromote, townsSnapshot } from "./townRecruit.js";
+import { handleTownDismiss, handleTownHire, handleTownLogistics, handleTownPromote, townsSnapshot } from "./townRecruit.js";
 import { HOST_ONLY_MESSAGES, LISTEN_HOST, accessNote, isHostRequest } from "./access.js";
 
 import { winterSnapshot } from "./winter.js";
@@ -528,6 +528,9 @@ function handleMessage(player: Player, message: ClientMessage) {
     sendTo(player, { type: "towns", ...townsSnapshot(player) });
   } else if (message.type === "townDismiss") {
     handleTownDismiss(player, message.id);
+    sendTo(player, { type: "towns", ...townsSnapshot(player) });
+  } else if (message.type === "townLogistics") {
+    handleTownLogistics(player, message.buy);
     sendTo(player, { type: "towns", ...townsSnapshot(player) });
   } else if (message.type === "townPromote") {
     handleTownPromote(player, message.id, message.to);

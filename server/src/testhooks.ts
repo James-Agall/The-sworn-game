@@ -1,3 +1,4 @@
+import type { TroopKind } from "@colony/shared/towns";
 import { townWagesDawn } from "./townRecruit.js";
 import { followerIndoors } from "./followers.js";
 import { newId } from "./repeatable.js";
@@ -613,6 +614,13 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     // Town recruiting: the soldier steps into a building with the hero (off the world's unit list) and back.
     followerIndoors(msg.id, msg.away === true);
     reply({});
+  } else if (msg.op === "markHired" && Array.isArray(msg.ids)) {
+    // Q3.4 army upkeep: these soldiers count as hired from a town (mercenaries) without the hiring walk.
+    for (const id of msg.ids) {
+      const c = typeof id === "string" ? colonists.get(id) : undefined;
+      if (c && isSoldierKind(c.kind)) hired.set(c.id, { clan: c.clan ?? 0, kind: c.kind as TroopKind, unpaid: 0 });
+    }
+    reply({ hired: hired.size });
   } else if (msg.op === "townWages") {
     // Town recruiting: one dawn's wages for clan 0.
     withClan(clanById(0), () => townWagesDawn(0));

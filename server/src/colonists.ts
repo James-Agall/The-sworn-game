@@ -6,13 +6,14 @@ import { addItem } from "./items.js";
 import { canAfford, spend } from "./costs.js";
 import { biomeSpeedMultiplier, roadSpeedMultiplier, coldSpeedMult } from "./groundSpeed.js";
 import { TOWN_CENTER_TILE } from "./tiles.js";
-import { practiseRole, quartermasterFoodMult } from "./companionRoles.js";
+import { practiseRole } from "./companionRoles.js";
+import { armySoldiers, isAway, packMeal, soldierRation } from "./armyUpkeep.js";
 import { isWardPriest, isAbbeyClergy, isGuardOrMilitiaKind, isMilitiaLineKind, isSoldierKind, isDormantGuardian, isSiegeKind } from "./unitKinds.js";
 import {conversationHeld} from './conversationHold.js';
 // colonists.ts: Colonists: workers, builders, repair, farmers, housing/shelter, population, settlements, town centers, respawn windows, food, ward priest, the colonist tick.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { mealWorkMult } from "./cooking.js";
-import { followStep, followersInsideForSave } from "./followers.js";
+import { followStep, followersInsideForSave, removeFollower } from "./followers.js";
 import { coupleEveningTarget, weddingStep } from "./romance.js";
 import { friendsHappiness, walkStep } from "./village.js";
 import { newsStep } from "./runners.js";
@@ -30,7 +31,7 @@ import type {
 import {
   BISHOP_MAX_HP, BISHOP_SPEED, BUILDER_IDLE_RETRY_TICKS, BUILDER_MAX_PER_SITE, BUILDER_ROUTE_CANDIDATES,
   BUILDER_WORK_RANGE_PX, CIVILIAN_MAX_HP, COLONIST_SPEED, CRAFT_RECIPES,
-  FARMER_PLOT_DWELL_TICKS, FARMHAND_YIELD_PER_CYCLE, FOOD_FARM_TILES, FOOD_OUTPUT_MULT, FARM_PRODUCE_BY_TILE, FOOD_PER_COLONIST_PER_DAY, GAME_DAY_TICKS, QM_XP_PER_SOLDIER,
+  FARMER_PLOT_DWELL_TICKS, FARMHAND_YIELD_PER_CYCLE, FOOD_FARM_TILES, FOOD_OUTPUT_MULT, FARM_PRODUCE_BY_TILE, FOOD_PER_COLONIST_PER_DAY, GAME_DAY_TICKS, QM_XP_PER_SOLDIER, UNFED_DAYS_BEFORE_LEAVING,
   GARRISON_LOITER_PX, GATHER_RESOURCE_TILE, HAPPINESS_DESERTION_CHANCE, HAPPINESS_DESERTION_THRESHOLD,
   HAPPINESS_MUTINY_THRESHOLD, HAPPINESS_SCENERY_TREE_BASELINE, HERO_POPULATION_COST, IDLE_RETRY_TICKS,
   KEEP_POPULATION_PER_LEVEL, MOB_ATTACK_RANGE, MOB_DAMAGE, MOB_KIND_CONFIG,
@@ -956,10 +957,11 @@ const foodWarnedDay = new Map<number, number>();
 const foodSnapCache = new Map<number, { at: number; snap: FoodSnapshot }>();
 const foodStockNow = () => Math.max(0, state.stock.grain) + Math.max(0, state.stock.meat) + Math.max(0, state.stock.fruit);
 // The Abbey provisions its own clergy: they neither eat the colony's food nor starve with it.
-const foodEaters = () => Array.from(colonists.values()).filter((c) => !isAbbeyClergy(c) && inClan(c));
-// Q3.14: the army (soldiers) eats less with a quartermaster (companionRoles.ts quartermasterFoodMult).
+// Q3.4: soldiers away from home eat from the army's pack instead (armyUpkeep.ts packMeal).
+const foodEaters = () => Array.from(colonists.values()).filter((c) => !isAbbeyClergy(c) && inClan(c) && !(isSoldierKind(c.kind) && isAway(c)));
 const armyOf = (eaters: Colonist[]) => eaters.filter((c) => isSoldierKind(c.kind)).length;
-const foodPerDay = (eaters: Colonist[]) => Math.ceil((eaters.length - armyOf(eaters) * (1 - quartermasterFoodMult())) * FOOD_PER_COLONIST_PER_DAY);
+// Q3.4: a soldier eats its ration (by kind, less the quartermaster's saving: armyUpkeep.ts soldierRation).
+const foodPerDay = (eaters: Colonist[]) => Math.ceil(eaters.reduce((n, c) => n + (isSoldierKind(c.kind) ? soldierRation(c) : FOOD_PER_COLONIST_PER_DAY), 0));
 
 // The active clan's food days (cached by wall time: a paused game still shows stock changes within a second).
 export function foodSnapshot(): FoodSnapshot {
@@ -982,7 +984,7 @@ export const foodBeyond = (days: number) => Math.max(0, foodStockNow() - days * 
 export function applyDailyFoodConsumption() {
   const consumers = foodEaters();
   const consumerCount = consumers.length;
-  if (consumerCount === 0) return;
+  if (consumerCount === 0) return armyFoodDawn(false);
   // Progression tree phase 4: bread / flatbread / gruel first.
   const want = foodPerDay(consumers);
   // Food days: warn (once per game day) when the stock before this meal lasts under FOOD_LOW_DAYS.
@@ -1032,6 +1034,28 @@ export function applyDailyFoodConsumption() {
       damageColonist(c, STARVATION_DAMAGE);
     }
   }
+  armyFoodDawn(needed > 0);
+}
+
+// Q3.4, after the home meal (`homeShort`: it fell short): soldiers away eat from the army's pack and the pack refills
+// from the stores; a soldier unfed UNFED_DAYS_BEFORE_LEAVING dawns running leaves (a mercenary goes home, your own
+// desert).
+function armyFoodDawn(homeShort: boolean) {
+  const soldiers = armySoldiers(), away = soldiers.filter((c) => isAway(c));
+  const unfedAway = packMeal(away, soldiers.length);
+  let gone = 0;
+  for (const c of soldiers) {
+    const unfed = unfedAway.has(c) || (homeShort && !away.includes(c));
+    if (!unfed) { delete c.unfedDays; continue; }
+    if (unfedAway.has(c)) damageColonist(c, STARVATION_DAMAGE);
+    c.unfedDays = (c.unfedDays ?? 0) + 1;
+    if (c.unfedDays < UNFED_DAYS_BEFORE_LEAVING || !colonists.has(c.id)) continue;
+    gone++;
+    if (hired.delete(c.id)) removeFollower(c.id);
+    else desertColonist(c);
+  }
+  if (unfedAway.size) broadcastEvent("build", `The army's pack is empty: ${unfedAway.size} soldier${unfedAway.size === 1 ? "" : "s"} away from home went unfed`);
+  if (gone) broadcastEvent("build", `${gone} soldier${gone === 1 ? "" : "s"} left the army: no food for ${UNFED_DAYS_BEFORE_LEAVING} days`);
   foodDawnTotal.set(state.clan.id, foodStockNow());
   foodSnapCache.delete(state.clan.id);
 }

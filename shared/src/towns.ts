@@ -82,10 +82,36 @@ export interface TownSnapshot {
   market?: { age: number; live: boolean; discount: number; prices: MarketPrice[] };
 }
 export interface PartySoldier { id: string; name: string; kind: TroopKind; level: number; wage: number; unpaid: number; promotions: { to: TroopKind; cost: number; blocked?: string }[] }
+// Q3.4 the whole army's upkeep a day (server/src/armyUpkeep.ts): per kind, mercenaries (hired from towns) and your
+// own trained soldiers; food in food units, wages in gold. Carry capacity and the pack are food for soldiers away
+// from home (`away`); `resupply` is what the pack refills by each dawn.
+export interface ArmyUpkeep {
+  rows: { kind: TroopKind; hired: number; own: number; food: number; wages: number }[];
+  soldiers: number;
+  food: number;
+  wages: number;
+  away: number;
+  unpaid: number;
+  unfed: number;
+  pack: number;
+  capacity: number;
+  resupply: number;
+  carry: { backs: number; mules: number; wagons: number; stores: number };
+  mules: number;
+  wagons: number;
+  storehouses: number;
+  muleCost: number;
+  wagonCost: number;
+  // What the army eats per ration after the quartermaster (1: none).
+  foodMult: number;
+  quartermaster?: { name: string; level: number };
+}
 export interface TownsSnapshot {
   towns: TownSnapshot[];
   soldiers: PartySoldier[];
+  // Gold a day for the whole army (mercenaries and your own), and its upkeep in detail.
   wages: number;
+  army: ArmyUpkeep;
   // What feeding everyone costs, and how long the stores last (null: nobody eats).
   foodPerDay: number;
   foodDays: number | null;
@@ -98,5 +124,6 @@ export type ClientTownMessage =
   | { type: "towns" }
   | { type: "townHire"; num: number; slot: string }
   | { type: "townPromote"; id: string; to: TroopKind }
-  | { type: "townDismiss"; id: string };
+  | { type: "townDismiss"; id: string }
+  | { type: "townLogistics"; buy: "mule" | "wagon" };
 export type ColonistTroopKind = Extract<ColonistKind, TroopKind>;

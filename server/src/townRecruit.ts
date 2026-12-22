@@ -15,12 +15,13 @@ import { tileIndicesOfAny } from "./chunks.js";
 import { broadcastEvent } from "./net.js";
 import { clanInRange, discountOf, heldFor, priceTierOf, sellCeiling, standingTown, tilesToWalls, unitPrice } from "./diplomacy.js";
 import { relationOf } from "./sites.js";
-import { TRADE_BASE_PRICE, TRADE_RANGE_TILES } from "./constants.js";
+import { OWN_UNPAID_DAYS_BEFORE_LEAVING, TRADE_BASE_PRICE, TRADE_RANGE_TILES } from "./constants.js";
 import { findAdjacentWalkable } from "./pathfinding.js";
 import { spawnSoldierAt } from "./creative.js";
 import { roomForNewcomer } from "./people.js";
-import { foodSnapshot, newPerson, spawnVillager, transplantPerson } from "./colonists.js";
-import { FOLLOW_MAX, followerAnywhere, followersOf, removeFollower } from "./followers.js";
+import { desertColonist, foodSnapshot, newPerson, spawnVillager, transplantPerson } from "./colonists.js";
+import { FOLLOW_MAX, followerAnywhere, followersInsideForSave, followersOf, removeFollower } from "./followers.js";
+import { armySoldiers, armyUpkeepView, buyLogistics, isMercenary, soldierWage } from "./armyUpkeep.js";
 import { setSoldierLevel, soldierLevelOf } from "./soldierLevels.js";
 import { currentWorldSeed } from "./worldbase.js";
 import { gameDay } from "./today.js";
@@ -135,9 +136,10 @@ export function townsSnapshot(player: Player): TownsSnapshot {
       return { good, have: Math.floor(state.stock[good] ?? 0), ...(paid === undefined ? {} : { paid }) };
     });
     const food = foodSnapshot();
+    const army = armyUpkeepView(followersInsideForSave().filter((x) => !x.knockedOut));
     return {
       foodPerDay: food.perDay, foodDays: food.days,
-      towns, soldiers, wages: soldiers.reduce((n, x) => n + x.wage, 0), gold: Math.floor(state.stock.gold ?? 0),
+      towns, soldiers, wages: army.wages, army, gold: Math.floor(state.stock.gold ?? 0),
       holdings, caravans: caravansFor(clan),
     };
   });
@@ -225,9 +227,13 @@ export function handleTownPromote(player: Player, id: unknown, to: unknown) {
   });
 }
 
-// sim.ts at dawn, in the clan's context: wages, longest-serving first. The unpaid leave after a warning day.
+// sim.ts at dawn, in the clan's context: wages for the whole army (Q3.4, armyUpkeep.ts soldierWage), mercenaries
+// first and longest-serving first, then your own trained soldiers. Fractions of gold add up; the bill is paid in whole
+// gold. Unpaid mercenaries go home after a warning day; your own desert after OWN_UNPAID_DAYS_BEFORE_LEAVING.
 export function townWagesDawn(clan: number) {
-  let short = 0;
+  let short = 0, bill = 0;
+  const gold = state.stock.gold ?? 0;
+  const pays = (wage: number) => state.creative || Math.ceil(bill + wage - 1e-9) <= gold;
   for (const [id, h] of hired) {
     if (h.clan !== clan) continue;
     const who = followerAnywhere(id);
@@ -235,9 +241,9 @@ export function townWagesDawn(clan: number) {
     // Laid up: no wage and no grievance until they are back on their feet.
     if (who.downed) continue;
     const c = who.c;
-    const wage = TROOPS[h.kind].wage;
-    if (state.creative || (state.stock.gold ?? 0) >= wage) {
-      if (!state.creative) state.stock.gold -= wage;
+    const wage = soldierWage(c);
+    if (pays(wage)) {
+      bill += wage;
       h.unpaid = 0;
     } else if (++h.unpaid >= UNPAID_DAYS_BEFORE_LEAVING) {
       broadcastEvent("build", `${c.heroName ?? "A soldier"} leaves: no wages for ${h.unpaid} days`);
@@ -245,7 +251,29 @@ export function townWagesDawn(clan: number) {
       removeFollower(id);
     } else short++;
   }
-  if (short) broadcastEvent("build", `No gold for ${short} soldier${short === 1 ? "" : "s"}' wages: pay tomorrow or they leave`);
+  let deserted = 0;
+  for (const c of armySoldiers(followersInsideForSave().filter((x) => !x.knockedOut))) {
+    if (isMercenary(c)) continue;
+    const wage = soldierWage(c);
+    if (pays(wage)) { bill += wage; delete c.unpaidDays; continue; }
+    c.unpaidDays = (c.unpaidDays ?? 0) + 1;
+    if (c.unpaidDays < OWN_UNPAID_DAYS_BEFORE_LEAVING) { short++; continue; }
+    deserted++;
+    removeFollower(c.id);
+    desertColonist(c);
+  }
+  if (!state.creative) state.stock.gold = gold - Math.ceil(bill - 1e-9);
+  if (deserted) broadcastEvent("build", `${deserted} of your soldier${deserted === 1 ? "" : "s"} deserted: no wages for ${OWN_UNPAID_DAYS_BEFORE_LEAVING} days`);
+  if (short) broadcastEvent("build", `No gold for ${short} soldier${short === 1 ? "" : "s"}' wages: pay soon or they leave`);
   const period = periodOf(gameDay());
   for (const key of taken) if (Number(key.split("|")[2]) < period) taken.delete(key);
+}
+
+// Q3.4: buy a pack mule or an army wagon for the army's carry capacity.
+export function handleTownLogistics(player: Player, buy: unknown) {
+  if (player.dead) return;
+  withClan(clanById(player.clan ?? 0), () => {
+    const text = buyLogistics(buy);
+    if (text) sendEvent(player, "build", text);
+  });
 }

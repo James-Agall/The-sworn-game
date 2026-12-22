@@ -15,6 +15,7 @@ import { spawnHeroColonist } from "./src/heroes.js";
 import { handleAssignTaskForce, isCommandable } from "./src/orders.js";
 import { heroRoleLevel, quartermasterFoodMult, roleHolder, rolesDawn } from "./src/companionRoles.js";
 import { checkRoleHolders, setPartyRole } from "./src/partyLife.js";
+import { logisticsOf } from "./src/armyUpkeep.js";
 import { applyWorld, saveFileFor, saveText } from "./src/saves.js";
 import { migrateSave } from "./src/saveMigrations.js";
 import { HERO_KEY_PREFIX, SAVE_VERSION } from "./src/constants.js";
@@ -30,11 +31,13 @@ withClan(clan, () => {
   const [ana, bram, cora] = ["Ana", "Bram", "Cora"].map((n, i) => spawnHeroColonist(`h${i}`, n, "champion", tc.x + 2 + i, tc.y + 3));
   for (let i = 0; i < 20; i++) spawnColonistForPost(tc.x, tc.y, "militia");
   // One dawn meal with plenty of grain only: what the army and the town eat.
+  // Q3.4: food packed for the army (armyUpkeep.ts) is moved, not eaten, so it is left out.
   const meal = () => {
     Object.assign(state.stock, { grain: 100000, meat: 0, fruit: 0 });
     for (const c of colonists.values()) c.hp = c.maxHp;
+    const pack0 = logisticsOf().pack;
     applyDailyFoodConsumption();
-    return 100000 - state.stock.grain;
+    return 100000 - state.stock.grain - (logisticsOf().pack - pack0);
   };
 
   // Quartermaster: none, an unskilled one (level 1), a skilled one (level 4).

@@ -196,7 +196,41 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
     }
   }
 
+  // Q3.4: the whole army's food and wages a day, mercenaries and your own, and its logistics.
+  function upkeep(d: TownsSnapshot, into: HTMLElement) {
+    const a = d.army;
+    into.append(el("h3", "", "Army upkeep"));
+    if (!a.soldiers) into.append(el("p", "tw-note", "No soldiers yet. Every soldier eats and is paid each dawn: mercenaries their full wage, your own trained soldiers half."));
+    else {
+      const table = el("table", "tw-table");
+      const head = el("tr");
+      for (const h of ["Troop", "Hired", "Own", "Food a day", "Wages a day"]) head.append(el("th", "", h));
+      table.append(head);
+      const line = (cells: string[], cls = "") => {
+        const tr = el("tr", cls);
+        for (const c of cells) tr.append(el("td", "", c));
+        table.append(tr);
+      };
+      for (const r of a.rows) line([TROOPS[r.kind].label, String(r.hired), String(r.own), String(r.food), `${r.wages} gold`]);
+      const hiredN = a.rows.reduce((n, r) => n + r.hired, 0);
+      line(["Whole army", String(hiredN), String(a.soldiers - hiredN), String(a.food), `${a.wages} gold`], "tw-total");
+      into.append(table);
+      const warn = [a.unpaid ? `${a.unpaid} unpaid` : "", a.unfed ? `${a.unfed} unfed` : ""].filter(Boolean).join(", ");
+      if (warn) into.append(el("p", "tw-warn", `${warn}: soldiers leave after a few dawns without pay or food.`));
+    }
+    const qm = a.quartermaster ? `${a.quartermaster.name}, level ${a.quartermaster.level}: the army eats ${Math.round(a.foodMult * 100)}% of its ration` : "none (give a Keep hero the role in the party screen)";
+    into.append(el("p", "tw-note", `Quartermaster: ${qm}.`));
+    const carry = el("div", "tw-row");
+    carry.append(el("span", "tw-name", "Carry capacity"), el("span", "tw-meta",
+      `${a.pack} of ${a.capacity} food packed, +${a.resupply} each dawn · backs ${a.carry.backs}, ${a.mules} mule${a.mules === 1 ? "" : "s"} ${a.carry.mules}, ${a.wagons} wagon${a.wagons === 1 ? "" : "s"} ${a.carry.wagons}, ${a.storehouses} cellar${a.storehouses === 1 ? "" : "s"} ${a.carry.stores}`));
+    carry.append(button(`Buy pack mule (${a.muleCost} gold)`, d.gold < a.muleCost ? `Needs ${a.muleCost} gold` : undefined, () => hooks.send({ type: "townLogistics", buy: "mule" })),
+      button(`Buy wagon (${a.wagonCost} gold)`, d.gold < a.wagonCost ? `Needs ${a.wagonCost} gold` : undefined, () => hooks.send({ type: "townLogistics", buy: "wagon" })));
+    into.append(carry, el("p", "tw-note", `Soldiers away from home (${a.away} now) eat from the pack, not the stores.`));
+    into.append(el("h3", "tw-gap", "Hired soldiers"));
+  }
+
   function party(d: TownsSnapshot, into: HTMLElement) {
+    upkeep(d, into);
     if (!d.soldiers.length) into.append(el("p", "tw-note", "No hired soldiers yet. Recruit them from towns: they take no bed, but are paid every dawn and eat like anyone."));
     for (const s of d.soldiers) {
       const row = el("div", "tw-row");
@@ -216,7 +250,7 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
     if (!data || root.hidden) return;
     const d = data;
     if (!d.towns.some((t) => t.num === town)) town = d.towns.find((t) => !t.reason)?.num ?? d.towns[0]?.num ?? 0;
-    summary.textContent = `${d.gold} gold · soldiers ${d.soldiers.length} · wages ${d.wages} a day · food ${d.foodPerDay} a day${d.foodDays === null ? "" : ` (${d.foodDays} day${d.foodDays === 1 ? "" : "s"} left)`}`;
+    summary.textContent = `${d.gold} gold · soldiers ${d.army.soldiers} · army wages ${d.wages} a day · food ${d.foodPerDay} a day${d.foodDays === null ? "" : ` (${d.foodDays} day${d.foodDays === 1 ? "" : "s"} left)`}`;
     tabButtons.forEach((b, i) => b.setAttribute("aria-pressed", String(TABS[i][0] === tab)));
     const scroll = body.querySelector(".tw-main")?.scrollTop ?? 0;
     const main = el("div", "tw-main");

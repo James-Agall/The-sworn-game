@@ -170,7 +170,7 @@ try {
   result(!!mobBefore, `spawned mob ${mobReply.id} present before save`);
   const file = JSON.parse(readFileSync(path.join(dirA, "slot1.json"), "utf8"));
   result(
-    file.version === 4 && file.worldSize === 80 && file.label === "Slot 1" && typeof file.savedAt === "string" && file.difficulty === before.snap.difficulty,
+    file.version === 5 && file.worldSize === 80 && file.label === "Slot 1" && typeof file.savedAt === "string" && file.difficulty === before.snap.difficulty,
     `save metadata ${JSON.stringify({ v: file.version, size: file.worldSize, label: file.label, day: file.dayIndex, pop: file.population })}`
   );
 
