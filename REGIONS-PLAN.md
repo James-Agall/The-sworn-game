@@ -154,7 +154,7 @@ Three levels. The first two exist and stay as they are:
 
 Cost: about 300 towns × one roll a day at 2048 tiles. That is small next to the 4 ms step.
 
-**Owned towns, home included, run light whenever no player or host is near (decision 3).** On streamed worlds (128+ tiles) only live players, a materialised host and raid groups fighting near a player stay chunk anchors. Town Centers and a town's own colonists stop anchoring by themselves, so a town no player is near goes COLD like any NPC town. This changes adventure mode too: walking far from home freezes the home town, which then runs on the light step. While light, an owned town runs `provinceDawn()` like an NPC town, plus a new player-town part:
+**On campaign, owned towns, home included, run light whenever no player or host is near (decision 3; James 2026-12-22: campaign only).** While a host is away on campaign on a streamed world (128+ tiles), only live players, a materialised host and raid groups fighting near a player stay chunk anchors. Town Centers and a town's own colonists stop anchoring by themselves, so a town no player is near goes COLD like any NPC town. Outside campaign (normal adventure play) nothing changes: the home town and other player Town Centers keep anchoring and run in full however far the hero walks. While light, an owned town runs `provinceDawn()` like an NPC town, plus a new player-town part:
 - production by numbers: each worker's job gives its daily output (farms, lumber, mines, crafts), food is eaten and stock is updated;
 - the build queue advances by builder-days;
 - the steward's objective (Q4b.4: industry, army or taxes) decides what the town spends on and trains;
@@ -248,7 +248,7 @@ Items that store no town or army data: Q3.6, Q3.7, Q4.5, Q4b.10, Q4c.9, Q5.x, Q6
 
 1. **A campaign region is one town and its land** (about 73 on a 1024 map, about 290 on 2048). Its owner is that town's owner.
 2. **The host moves by clicking any spot** on the world map. It follows roads, with travel time from distance, load and season.
-3. **All owned towns run light while no player or host is near, the home town included.** The steward decides what they do, and raids on them are resolved by numbers. Full simulation happens only near a player or host (section 8).
+3. **On campaign, all owned towns run light while no player or host is near, the home town included. Outside campaign the home town keeps running in full as today (James, 2026-12-22).** The steward decides what they do, and raids on them are resolved by numbers. Full simulation happens only near a player or host (section 8).
 4. **Every land cell belongs to its nearest town, however far.** There are no unowned wilds.
 5. **A taken town stays a town that you own.** It keeps its people and economy and runs light. "Take over fully" may come later.
 6. **Troop lines go by town culture** (the town's profile). Special towns (forts, ports) add one extra unit.
