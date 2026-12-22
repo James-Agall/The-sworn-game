@@ -44,6 +44,7 @@ import { updateSites, updateSiteWorker } from "./sites.js";
 import { updateConstructionSites } from "./construction.js";
 import { updatePlayerMorale, updateRegiments } from "./tactics.js";
 import { updateTavernTip } from "./tavernTip.js";
+import { updateBattles } from "./battleSize.js";
 import { earlyRaidersGoHome, nightlyRaidActive, raidTargetExists, spawnRaid, updateRaidGroups } from "./raids.js";
 import { evaluateGoals } from "./goals.js";
 import { heroProfileOf, updateForges, updateGearPickup, updateHeroRecruits } from "./heroes.js";
@@ -295,6 +296,8 @@ export function stepSimulation() {
   withHostileMover(() => {
     updateRegiments();
     updateRaidGroups(dt);
+    // Q3.0c: reinforcements of fights over the battle size limit.
+    updateBattles();
     // Forts phase G: warbands on the move (their members skip updateMob).
     stepWarbandMobs(dt);
     // Difficulty scaling: roaming prowler packs (wander, wake, respawn) and road ambushes.

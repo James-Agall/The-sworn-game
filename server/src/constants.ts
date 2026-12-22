@@ -523,6 +523,10 @@ export const GOBLIN_RIDER_WITHDRAW_TICKS = Math.round(TICK_RATE * 1.5);
 export const GOBLIN_RIDER_DAMAGE_TAKEN: Partial<Record<ColonistKind, number>> = { pikeman: 1.6, spearman: 1.3 };
 // Battle engine phase 7: above this many soldiers + mobs the snapshot is sent compacted (index.ts).
 export const BIG_BATTLE_SNAPSHOT_UNITS = 400;
+// Q3.0c battle size limit (battleSize.ts): units of both sides on the map at once in one fight; the rest wait and come
+// in as reinforcements, a wave being BATTLE_REINFORCE_WAVE of a side's share. Server setting: SWORN_BATTLE_SIZE.
+export const BATTLE_SIZE_LIMIT = Math.max(2, Number(process.env.SWORN_BATTLE_SIZE) || 200);
+export const BATTLE_REINFORCE_WAVE = 0.1;
 // Battle engine phase 4 (anti-cavalry): mob spearmen hit the player's cavalry harder.
 export const MOB_ANTI_CAVALRY_MULT: Partial<Record<MobKind, number>> = { townGuard: 1.3 };
 // ---- Raid waves: tuning ----

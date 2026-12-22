@@ -46,6 +46,7 @@ import { clanTownCenters, townCentersOfClan } from "./clans.js";
 import { compassDirection, type RaidWarning, type RaidWarningClearReason } from "@colony/shared/raidWarning";
 import type { ServerMessage } from "@colony/shared/protocol";
 import { campRaidBonus } from "./sites.js";
+import { battleSize, startBattle } from "./battleSize.js";
 import { takeRaidEdgePreference } from "./raidStrategy.js";
 import { applyThreatToMob, threatInfo, threatSnapshot } from "./threat.js";
 import { captainCount, raidThreatSizeMult, threatUnlockShiftDays } from "@colony/shared/threat";
@@ -466,7 +467,22 @@ export function engageRaidGroup(group: RaidGroup) {
   group.engagedTick = state.cycleTick;
   group.anchorX = anchor?.x ?? 0;
   group.anchorY = anchor?.y ?? 0;
+  if (anchor) limitRaidBattle(group, anchor);
   releaseRaidRows(group, 0);
+}
+
+// Q3.0c: the first contact of a raid that, with the clan's soldiers, is over the battle size limit starts a battle
+// (battleSize.ts). The raiders' reinforcements come from where the raid gathered, the soldiers' from their Town Center.
+function limitRaidBattle(group: RaidGroup, at: { x: number; y: number }) {
+  const clan = group.raidClan ?? group.clan;
+  const foes = Array.from(raidGroups.values()).filter((g) => (group.raidId ? g.raidId === group.raidId : g === group)).flatMap(raidGroupMembers);
+  const own = Array.from(colonists.values()).filter((c) => c.hp > 0 && !c.ghost && (c.clan ?? 0) === clan && isGuardOrMilitiaKind(c.kind));
+  if (foes.length + own.length <= battleSize.limit) return;
+  const tc = nearestTownCenter(at.x, at.y, townCentersOfClan(clan));
+  const home = group.homes.values().next().value;
+  startBattle(`raid:${group.raidId ?? group.id}`, { x: at.x, y: at.y },
+    { units: own, entry: tc ? tileToPixelCenter(tc) : at },
+    { units: foes, entry: home ? tileToPixelCenter(home) : at });
 }
 
 export function raidMemberRow(group: RaidGroup, m: Mob): number {
