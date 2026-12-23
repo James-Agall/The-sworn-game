@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Q3.4: the Towns window's army upkeep (Soldiers tab) with 60 soldiers, half hired from towns, ten away from home, a
+// Q3.4 + Q3.12 (days left): the Towns window's army upkeep (Soldiers tab) with 60 soldiers, half hired from towns, ten away from home, a
 // quartermaster and a pack mule; and the party screen's Roles section (Q3.14). Screenshots of both.
 // Browser check (Playwright + Chromium, see client/browser-harness.mjs); not part of `npm test` / test:quick.
 //   node client/army-upkeep-smoke.mjs --out <screenshot dir> [--port 31980]
@@ -33,7 +33,8 @@ const heroes = [];
 for (const cls of ["champion", "marksman"]) heroes.push((await hook("spawnHero", { heroClass: cls, x: (tc.x + 2) * T, y: (tc.y + 3) * T })).id);
 await send({ type: "assignRole", role: "quartermaster", heroId: heroes[0] });
 await send({ type: "townLogistics", buy: "mule" });
-await hook("setStock", { stock: { grain: 5000 } });
+await hook("peopleState", { creative: false });
+await hook("setStock", { stock: { grain: 5000, gold: 400 } });
 await hook("agri", { eat: true });
 await sleep(1500);
 
@@ -47,6 +48,7 @@ const text = await page.evaluate(() => document.getElementById("towns-window").i
 check(/Army upkeep/.test(text) && /Whole army/.test(text), "Soldiers tab shows the army upkeep table");
 check(/Carry capacity/.test(text), "Soldiers tab shows the carry capacity");
 check(/Quartermaster: /.test(text), "Soldiers tab names the quartermaster");
+check(/Days left: food/.test(text) && /wages [\d.]+ days?/.test(text), "Towns window shows days of food and wages left");
 await shot("q3.4-towns.png");
 await page.evaluate(() => document.querySelector("#towns-window .tw-close")?.click());
 await page.keyboard.press("Tab");
@@ -54,6 +56,7 @@ await sleep(800);
 await page.evaluate(() => document.getElementById("party-btn")?.click());
 await sleep(1000);
 const party = await page.evaluate(() => document.getElementById("party-panel")?.innerText ?? "");
+check(/Army supplies/.test(party) && /wages [\d.]+ day/.test(party), "party screen shows days left");
 check(/Roles/.test(party), "party screen shows the Roles section");
 await shot("q3.4-party-roles.png");
 await g.finish();

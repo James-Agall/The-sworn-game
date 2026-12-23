@@ -87,7 +87,10 @@ export interface PartySoldier { id: string; name: string; kind: TroopKind; level
 // Q3.4 the whole army's upkeep a day (server/src/armyUpkeep.ts): per kind, mercenaries (hired from towns) and your
 // own trained soldiers; food in food units, wages in gold. Carry capacity and the pack are food for soldiers away
 // from home (`away`); `resupply` is what the pack refills by each dawn.
-export interface ArmyUpkeep {
+// Q3.12 days left before troops leave: the home stores' food (null: nobody eats), the pack for soldiers away (null:
+// none away) and the gold for wages (null: no wages).
+export interface ArmyDays { foodDays: number | null; packDays: number | null; goldDays: number | null }
+export interface ArmyUpkeep extends ArmyDays {
   rows: { kind: TroopKind; hired: number; own: number; food: number; wages: number }[];
   soldiers: number;
   food: number;

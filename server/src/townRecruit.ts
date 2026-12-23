@@ -143,7 +143,7 @@ export function townsSnapshot(player: Player): TownsSnapshot {
       return { good, have: Math.floor(state.stock[good] ?? 0), ...(paid === undefined ? {} : { paid }) };
     });
     const food = foodSnapshot();
-    const army = armyUpkeepView(followersInsideForSave().filter((x) => !x.knockedOut));
+    const army = armyUpkeepView(followersInsideForSave().filter((x) => !x.knockedOut), food.days);
     return {
       foodPerDay: food.perDay, foodDays: food.days,
       towns, soldiers, wages: army.wages, army, gold: Math.floor(state.stock.gold ?? 0),
@@ -239,7 +239,7 @@ export function handleTownPromote(player: Player, id: unknown, to: unknown) {
 // first and longest-serving first, then your own trained soldiers. Fractions of gold add up; the bill is paid in whole
 // gold. Unpaid mercenaries go home after a warning day; your own desert after OWN_UNPAID_DAYS_BEFORE_LEAVING.
 export function townWagesDawn(clan: number) {
-  let short = 0, bill = 0;
+  let short = 0, bill = 0, leaveNext = 0;
   const gold = state.stock.gold ?? 0;
   const pays = (wage: number) => state.creative || Math.ceil(bill + wage - 1e-9) <= gold;
   for (const [id, h] of hired) {
@@ -258,7 +258,8 @@ export function townWagesDawn(clan: number) {
       hired.delete(id);
       removeFollower(id);
       recruitGone(id, false);
-    } else short++;
+    } else if (h.unpaid >= UNPAID_DAYS_BEFORE_LEAVING - 1) leaveNext++;
+    else short++;
   }
   let deserted = 0;
   for (const c of armySoldiers(followersInsideForSave().filter((x) => !x.knockedOut))) {
@@ -266,13 +267,14 @@ export function townWagesDawn(clan: number) {
     const wage = soldierWage(c);
     if (pays(wage)) { bill += wage; delete c.unpaidDays; continue; }
     c.unpaidDays = (c.unpaidDays ?? 0) + 1;
-    if (c.unpaidDays < OWN_UNPAID_DAYS_BEFORE_LEAVING) { short++; continue; }
+    if (c.unpaidDays < OWN_UNPAID_DAYS_BEFORE_LEAVING) { if (c.unpaidDays === OWN_UNPAID_DAYS_BEFORE_LEAVING - 1) leaveNext++; else short++; continue; }
     deserted++;
     removeFollower(c.id);
     desertColonist(c);
   }
   if (!state.creative) state.stock.gold = gold - Math.ceil(bill - 1e-9);
   if (deserted) broadcastEvent("build", `${deserted} of your soldier${deserted === 1 ? "" : "s"} deserted: no wages for ${OWN_UNPAID_DAYS_BEFORE_LEAVING} days`);
+  if (leaveNext) broadcastEvent("build", `Wages run out: ${leaveNext} soldier${leaveNext === 1 ? "" : "s"} leave${leaveNext === 1 ? "s" : ""} at next dawn unless paid`);
   if (short) broadcastEvent("build", `No gold for ${short} soldier${short === 1 ? "" : "s"}' wages: pay soon or they leave`);
   const period = periodOf(gameDay());
   for (const key of taken) if (Number(key.split("|")[2]) < period) taken.delete(key);

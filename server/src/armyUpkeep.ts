@@ -6,7 +6,7 @@
 // refills from the stores each dawn. Campaign (Q4b.5) builds its supplies on this. The dawn itself runs in
 // colonists.ts (meal: armyFoodDawn) and townRecruit.ts (wages: townWagesDawn); the numbers are in constants.ts.
 import { TILE_SIZE, TileType } from "@colony/shared/protocol";
-import { TROOPS, type ArmyUpkeep, type TroopKind } from "@colony/shared/towns";
+import { TROOPS, type ArmyDays, type ArmyUpkeep, type TroopKind } from "@colony/shared/towns";
 import type { Colonist } from "./types.js";
 import { colonists, heroProfiles, state, type Clan } from "./state.js";
 import { hired } from "./townLedger.js";
@@ -90,7 +90,19 @@ export function packMeal(away: Colonist[], soldiers: number): Set<Colonist> {
 }
 
 // The Towns window's army upkeep: food and wages a day for the whole army, by kind and by mercenary / own.
-export function armyUpkeepView(extra: Colonist[] = []): ArmyUpkeep {
+// Q3.12: days of food (the stores' days, `storeDays`, from the food snapshot), of pack for soldiers away, and of gold.
+export function armyDays(storeDays: number | null, extra: Colonist[] = []): ArmyDays {
+  const all = armySoldiers(extra), onMap = new Set(colonists.keys());
+  let awayFood = 0, wages = 0;
+  for (const c of all) {
+    if (onMap.has(c.id) && isAway(c)) awayFood += soldierRation(c);
+    wages += soldierWage(c);
+  }
+  const days = (have: number, need: number) => (need > 0 ? Math.floor((Math.max(0, have) / need) * 10) / 10 : null);
+  return { foodDays: storeDays, packDays: days(logisticsOf().pack, awayFood), goldDays: state.creative ? null : days(state.stock.gold ?? 0, wages) };
+}
+
+export function armyUpkeepView(extra: Colonist[] = [], storeDays: number | null = null): ArmyUpkeep {
   const all = armySoldiers(extra), onMap = new Set(colonists.keys());
   const rows = new Map<string, ArmyUpkeep["rows"][number]>();
   let food = 0, wages = 0, away = 0, unpaid = 0, unfed = 0;
@@ -111,7 +123,7 @@ export function armyUpkeepView(extra: Colonist[] = []): ArmyUpkeep {
   const cap = carryCapacity(all.length), l = logisticsOf(), qm = roleHolder("quartermaster");
   return {
     rows: [...rows.values()].map((r) => ({ ...r, food: round1(r.food), wages: round1(r.wages) })),
-    soldiers: all.length, food: Math.ceil(food), wages: Math.ceil(wages), away, unpaid, unfed,
+    ...armyDays(storeDays, extra), soldiers: all.length, food: Math.ceil(food), wages: Math.ceil(wages), away, unpaid, unfed,
     pack: Math.floor(l.pack), capacity: Math.floor(cap.total), resupply: Math.floor(cap.total * resupplyShare()),
     carry: { backs: Math.floor(cap.backs), mules: Math.floor(cap.mules), wagons: Math.floor(cap.wagons), stores: Math.floor(cap.stores) },
     mules: l.mules, wagons: l.wagons, storehouses: cap.storehouses, muleCost: ARMY_MULE_COST, wagonCost: ARMY_WAGON_COST,

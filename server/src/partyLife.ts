@@ -5,6 +5,8 @@ import {heroProfiles,type Clan} from './state.js';
 import {heroRoster,heroKey} from './heroes.js';
 import {withClan,clanOf,forEachClan} from './clans.js';
 import {assignRole,captainSlot,clearRole,heroRoleLevel,quartermasterFoodMult,roleHolder,roleOf,roleSkillLevels} from './companionRoles.js';
+import {armySoldiers,armyDays} from './armyUpkeep.js';
+import {foodSnapshot} from './colonists.js';
 import {specialResidences} from './specialCast.js';
 // One view over native followers and the expedition companion; all decisions/effects remain code-owned.
 import {type PartyView,cleanPartyLife,rememberParty,bondStage} from '@colony/shared/partyLife';
@@ -123,7 +125,8 @@ export function checkRoleHolders(){forEachClan(clan=>withClan(clan,()=>{const ro
 }));}
 export function sendParty(p:Player){
  const actors=partyActors(p),r=rt(p),native=partySnapshot(p).party,roles=rolesView(p);
- const view:PartyView={...(roles?{roles}:{}),members:actors.map(c=>{const b=partyBond(p,c),comp=heroProfileOf(p).companion,named=comp?.actor.id===c.id;return {id:c.id,...(castOf(c)?{castId:castOf(c)}:{}),name:nameOf(c),role:named?comp!.role:c.kind,hp:Math.ceil(c.hp),maxHp:c.maxHp,order:named?comp!.command:c.partyOrder??'follow',status:c.hp<=0?'Injured':c.recover?'Recovering':c.followRest?'Resting outside':conversationHeld(c)?'Talking':partyPosition(p,c)?'With you':'Waiting at the entrance',bond:b.bond,stage:bondStage(b.bond),near:partyNear(p,c)};}),muted:social(p).muted,...(r.remark?{remark:r.remark}:{}),down:native?.down??[],atChurch:native?.atChurch??false};
+ const days=withClan(clanOf(p),()=>{const n=armySoldiers().length;return n?{soldiers:n,...armyDays(foodSnapshot().days)}:undefined;});
+ const view:PartyView={...(roles?{roles}:{}),...(days?{days}:{}),members:actors.map(c=>{const b=partyBond(p,c),comp=heroProfileOf(p).companion,named=comp?.actor.id===c.id;return {id:c.id,...(castOf(c)?{castId:castOf(c)}:{}),name:nameOf(c),role:named?comp!.role:c.kind,hp:Math.ceil(c.hp),maxHp:c.maxHp,order:named?comp!.command:c.partyOrder??'follow',status:c.hp<=0?'Injured':c.recover?'Recovering':c.followRest?'Resting outside':conversationHeld(c)?'Talking':partyPosition(p,c)?'With you':'Waiting at the entrance',bond:b.bond,stage:bondStage(b.bond),near:partyNear(p,c)};}),muted:social(p).muted,...(r.remark?{remark:r.remark}:{}),down:native?.down??[],atChurch:native?.atChurch??false};
  const json=JSON.stringify(view);if(json===r.sent)return;r.sent=json;sendTo(p,{type:'partyState',party:view});
 }
 export function stepPartyLife(){

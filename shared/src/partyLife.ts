@@ -1,4 +1,5 @@
 import type {HeroSkill} from './herolife.js';
+import type {ArmyDays} from './towns.js';
 export type PartyOrder='follow'|'hold'|'retreat';
 export type PartyCommand=PartyOrder|'regroup'|'dismiss'|'talk'|'mute';
 export interface PartyMemory {key:string;day:number;text:string}
@@ -15,7 +16,7 @@ export const PARTY_ROLES:{id:PartyRoleId;label:string;skills:HeroSkill[];text:st
 ];
 export interface PartyRoleView {id:PartyRoleId;holderId?:string;holderName?:string;level:number;skills:{id:HeroSkill;level:number}[];slot?:number;effect:string}
 export interface PartyRolesView {roles:PartyRoleView[];heroes:{id:string;name:string;level:number;role?:PartyRoleId}[];slots:number[]}
-export interface PartyView {members:PartyMember[];muted:boolean;remark?:{id:string;text:string};down:{id:string;name:string;church:{x:number;y:number}|null}[];atChurch:boolean;roles?:PartyRolesView}
+export interface PartyView {members:PartyMember[];muted:boolean;remark?:{id:string;text:string};down:{id:string;name:string;church:{x:number;y:number}|null}[];atChurch:boolean;roles?:PartyRolesView;days?:ArmyDays&{soldiers:number}}
 export const bondStage=(n:number)=>n>=60?'Trusted':n>=25?'Companion':'Acquainted';
 export function cleanPartyLife(raw:unknown):PartyLife{
  const r=raw&&typeof raw==='object'?raw as Partial<PartyLife>:{};

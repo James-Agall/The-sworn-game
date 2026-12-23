@@ -215,6 +215,9 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
       const hiredN = a.rows.reduce((n, r) => n + r.hired, 0);
       line(["Whole army", String(hiredN), String(a.soldiers - hiredN), String(a.food), `${a.wages} gold`], "tw-total");
       into.append(table);
+      const f = (n: number | null) => (n === null ? "-" : `${n} day${n === 1 ? "" : "s"}`);
+      const low = [a.foodDays, a.packDays, a.goldDays].some((n) => n !== null && n < 2);
+      into.append(el("p", low ? "tw-warn" : "tw-note", `Days left: food ${f(a.foodDays)}${a.packDays === null ? "" : ` · pack for soldiers away ${f(a.packDays)}`} · wages ${f(a.goldDays)}.`));
       const warn = [a.unpaid ? `${a.unpaid} unpaid` : "", a.unfed ? `${a.unfed} unfed` : ""].filter(Boolean).join(", ");
       if (warn) into.append(el("p", "tw-warn", `${warn}: soldiers leave after a few dawns without pay or food.`));
     }

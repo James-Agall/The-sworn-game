@@ -1056,6 +1056,9 @@ function armyFoodDawn(homeShort: boolean) {
   }
   if (unfedAway.size) broadcastEvent("build", `The army's pack is empty: ${unfedAway.size} soldier${unfedAway.size === 1 ? "" : "s"} away from home went unfed`);
   if (gone) broadcastEvent("build", `${gone} soldier${gone === 1 ? "" : "s"} left the army: no food for ${UNFED_DAYS_BEFORE_LEAVING} days`);
+  // Q3.12: a day before, those one unfed dawn from leaving.
+  const next = soldiers.filter((c) => colonists.has(c.id) && (c.unfedDays ?? 0) === UNFED_DAYS_BEFORE_LEAVING - 1).length;
+  if (next) broadcastEvent("build", `Food runs out: ${next} soldier${next === 1 ? "" : "s"} leave${next === 1 ? "s" : ""} at next dawn unless fed`);
   foodDawnTotal.set(state.clan.id, foodStockNow());
   foodSnapCache.delete(state.clan.id);
 }

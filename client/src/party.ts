@@ -19,9 +19,12 @@ export function setupPartyUi(send:(m:object)=>void){
   downPage=Math.min(downPage,Math.max(0,Math.ceil(view.down.length/24)-1));
   for(const m of view.down.slice(downPage*24,(downPage+1)*24)){const row=el('div',`${m.name}: ${m.church?'Knocked out — recover at a Church':'Knocked out — awaiting a Church'}`);row.className='party-card';const b=el('button','Revive (15 gold)') as HTMLButtonElement;b.className='cmd-btn';b.disabled=!view.atChurch||!m.church;b.onclick=()=>send({type:'reviveFollower',id:m.id});row.append(b);panel.append(row);}
   if(view.down.length>24){const prev=el('button','Previous patients') as HTMLButtonElement,next=el('button','More patients') as HTMLButtonElement;prev.className=next.className='cmd-btn';prev.disabled=downPage===0;next.disabled=(downPage+1)*24>=view.down.length;prev.onclick=()=>{downPage--;render();};next.onclick=()=>{downPage++;render();};panel.append(prev,next);}
+  if(view.days)renderDays(view.days);
   if(view.roles)renderRoles(view.roles);
   if(!view.members.length&&!view.down.length)panel.append(el('p','Recruit a companion or ask your fighters to follow you.'));
  };
+ // Q3.12 days of food and wages left before soldiers leave.
+ const renderDays=(d:NonNullable<PartyView['days']>)=>{const f=(n:number|null)=>n===null?'-':`${n} day${n===1?'':'s'}`;panel.append(el('h4','Army supplies'));const p=el('p',`${d.soldiers} soldier${d.soldiers===1?'':'s'} · food ${f(d.foodDays)} left${d.packDays===null?'':` · pack ${f(d.packDays)}`} · wages ${f(d.goldDays)} left`);p.className='party-status';p.id='party-days';panel.append(p);};
  // Q3.14 companion roles: one row per role, a choice of the clan's Keep heroes (one role each) and, for the captain,
  // the task force led.
  const renderRoles=(v:PartyRolesView)=>{panel.append(el('h4','Roles'));
