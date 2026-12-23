@@ -13,7 +13,7 @@ import {
   RELATION_CAMP_NEAR_TILES, RELATION_DEFEND_DAILY_CAP, RELATION_DEFEND_RANGE_TILES, RELATION_DIMINISH_FLOOR,
   RELATION_DRIFT_PER_DAY, RELATION_FRIENDLY_MIN, RELATION_IDLE_DAYS, RELATION_MAX, RELATION_NEUTRAL, RELATION_NEUTRAL_MIN, RELATION_QUEST_DAILY_CAP,
   RELATION_TRADE_DAILY_CAP, RELATION_VASSAL_KEEP, RELATION_WARY_MIN, SETTLEMENT_CONSUME_FRACTION, SETTLEMENT_GOLD_CAP,
-  GOLD_SHOP_PRICES, SETTLEMENT_PRODUCTION, SETTLEMENT_STOCK_CAP, TRADE_BASE_PRICE, TRADE_DAILY_CAP_PER_GOOD, 
+  GOLD_SHOP_PRICES, SETTLEMENT_PRODUCTION, TRADE_BASE_PRICE, settlementStockCap, tradeDailyCap, townGoodScale,
   TRADE_GOLD_PER_RELATION, TRADE_MAX_QTY, TRADE_RANGE_TILES, TRADE_TIER_DISCOUNT,
 } from "./constants.js";
 import { clans, colonists, sites, state } from "./state.js";
@@ -26,6 +26,7 @@ import { broadcastEvent } from "./net.js";
 import { endVassalage, tryVassalise } from "./vassals.js";
 import { kinBond } from "./family.js";
 import { settlementDawnOutput } from "./shops.js";
+import { townUpkeep } from "./warbands.js";
 
 export const standingTown = (s: SiteState | undefined): s is SiteState => !!s && s.faction === "human" && !s.cleared && !s.captured;
 
@@ -149,15 +150,17 @@ export function settlementsDawn() {
     // stores; an aggressive one buys a soldier instead.
     const invests = isPassive(s) && (s.stock.gold ?? 0) >= PASSIVE_INVEST_GOLD;
     if (invests) s.stock.gold = (s.stock.gold ?? 0) - PASSIVE_INVEST_GOLD;
-    const cap = invests ? SETTLEMENT_STOCK_CAP * PASSIVE_STOCK_CAP_FACTOR : SETTLEMENT_STOCK_CAP;
+    const capFactor = invests ? PASSIVE_STOCK_CAP_FACTOR : 1;
     const consume = SETTLEMENT_CONSUME_FRACTION * (invests ? PASSIVE_CONSUME_FACTOR : 1);
     for (const good of TRADE_GOODS) {
       const have = s.stock[good] ?? 0;
       const planned = Math.round((made[good] ?? 0) * (invests ? PASSIVE_OUTPUT_FACTOR : 1));
       const add = settlementDawnOutput(s, good, planned);
-      s.stock[good] = planned > 0 ? Math.min(Math.max(cap, have), (s.stock[good] ?? 0) + add) : Math.floor(have * (1 - consume));
+      s.stock[good] = planned > 0 ? Math.min(Math.max(settlementStockCap(good) * capFactor, have), (s.stock[good] ?? 0) + add) : Math.floor(have * (1 - consume));
     }
     s.stock.gold = Math.min(SETTLEMENT_GOLD_CAP, (s.stock.gold ?? 0) + (made.gold ?? 0));
+    // Q3.11 (warbands.ts townUpkeep): its soldiers eat and draw wages by the player's rates; true when it can keep one more.
+    const canKeepMore = townUpkeep(s);
     // Q3.10 (townPersonality.ts RIVAL_ALARM_*): an aggressive town answers the biggest army of a clan near it with
     // more soldiers, and cools toward every clan whose army alarms it.
     const alarm = new Map<number, number>();
@@ -165,7 +168,7 @@ export function settlementsDawn() {
       for (const clan of clans) {
         if (townCentersOfClan(clan.id).some((t) => Math.hypot(t.x - s.keepX, t.y - s.keepY) <= RIVAL_ALARM_RANGE_TILES)) alarm.set(clan.id, clanArmyStrength(clan.id));
       }
-      buyTownSoldier(s, AGGRESSIVE_EXTRA_SOLDIERS_MAX + rivalAlarmExtraSoldiers(Math.max(0, ...alarm.values())));
+      if (canKeepMore) buyTownSoldier(s, AGGRESSIVE_EXTRA_SOLDIERS_MAX + rivalAlarmExtraSoldiers(Math.max(0, ...alarm.values())));
     }
     for (const clan of clans) {
       const v = clan.relations[s.num];
@@ -198,16 +201,16 @@ export function townCaravansDawn() {
     if (rng() >= (isPassive(s) ? PASSIVE_CARAVAN_CHANCE : AGGRESSIVE_CARAVAN_CHANCE)) continue;
     const made = Object.keys(SETTLEMENT_PRODUCTION[s.template] ?? {}).filter((g): g is TradeGood => g !== "gold" && (TRADE_GOODS as readonly string[]).includes(g));
     const good = made.sort((a, b) => (s.stock[b] ?? 0) - (s.stock[a] ?? 0))[0];
-    if (!good || (s.stock[good] ?? 0) < CARAVAN_LOAD) continue;
+    if (!good || (s.stock[good] ?? 0) < CARAVAN_LOAD * townGoodScale(good)) continue;
     let to: SiteState | undefined;
     let best = CARAVAN_RANGE_TILES;
     for (const t of towns) {
       const d = Math.hypot(t.keepX - s.keepX, t.keepY - s.keepY);
-      if (t !== s && (t.stock[good] ?? 0) < CARAVAN_WANT && d <= best) [to, best] = [t, d];
+      if (t !== s && (t.stock[good] ?? 0) < CARAVAN_WANT * townGoodScale(good) && d <= best) [to, best] = [t, d];
     }
     if (!to) continue;
     const price = TRADE_BASE_PRICE[good] * CARAVAN_PRICE;
-    const qty = Math.min(CARAVAN_LOAD, Math.floor((to.stock.gold ?? 0) / price));
+    const qty = Math.min(Math.round(CARAVAN_LOAD * townGoodScale(good)), Math.floor((to.stock.gold ?? 0) / price));
     if (qty <= 0) continue;
     s.stock[good] = (s.stock[good] ?? 0) - qty;
     to.stock[good] = (to.stock[good] ?? 0) + qty;
@@ -281,11 +284,11 @@ export function tradeInfoFor(s: SiteState, player?: Player): BuildingInfo["trade
     goods: TRADE_GOODS.map((good) => {
       const stock = Math.floor(s.stock[good] ?? 0);
       return {
-        good, stock, cap: SETTLEMENT_STOCK_CAP,
+        good, stock, cap: settlementStockCap(good),
         buy: round2(unitPrice(good, "buy", pt, heldFor(s, good))),
         sell: round2(unitPrice(good, "sell", pt, heldFor(s, good))),
-        buyLeft: Math.max(0, Math.min(stock, TRADE_DAILY_CAP_PER_GOOD - (d.bought[good] ?? 0))),
-        sellLeft: Math.max(0, Math.min(SETTLEMENT_STOCK_CAP - stock, TRADE_DAILY_CAP_PER_GOOD - (d.sold[good] ?? 0))),
+        buyLeft: Math.max(0, Math.min(stock, tradeDailyCap(good) - (d.bought[good] ?? 0))),
+        sellLeft: Math.max(0, Math.min(settlementStockCap(good) - stock, tradeDailyCap(good) - (d.sold[good] ?? 0))),
       };
     }),
   };
@@ -307,7 +310,7 @@ export function handleTradeWithSite(player: Player | undefined, s: SiteState | u
   let gold: number;
   if (side === "buy") {
     const n0 = d.bought[g] ?? 0;
-    qty = Math.min(qtyIn, theirs, TRADE_DAILY_CAP_PER_GOOD - n0);
+    qty = Math.min(qtyIn, theirs, tradeDailyCap(g) - n0);
     if (qty <= 0) return { ok: false, text: theirs <= 0 ? `${s.name} has no ${g} left` : `${s.name} sells no more ${g} today` };
     gold = batchGold(g, "buy", tier, heldFor(s, g), qty);
     if ((state.stock.gold ?? 0) < gold) return { ok: false, text: `Not enough gold (${gold} needed)` };
@@ -319,7 +322,7 @@ export function handleTradeWithSite(player: Player | undefined, s: SiteState | u
     noteTrade(clanId, g, qty, gold);
   } else {
     const n0 = d.sold[g] ?? 0;
-    qty = Math.min(qtyIn, Math.floor(state.stock[g] ?? 0), TRADE_DAILY_CAP_PER_GOOD - n0, SETTLEMENT_STOCK_CAP - theirs);
+    qty = Math.min(qtyIn, Math.floor(state.stock[g] ?? 0), tradeDailyCap(g) - n0, settlementStockCap(g) - theirs);
     if (qty <= 0) return { ok: false, text: (state.stock[g] ?? 0) < 1 ? `You have no ${g}` : `${s.name} buys no more ${g} today` };
     const purse = Math.floor(s.stock.gold ?? 0);
     gold = batchGold(g, "sell", tier, heldFor(s, g), qty);

@@ -107,7 +107,8 @@ function runSize(n: number, seed: number): Row {
     for (const c of army) { c.x += 50 * TILE_SIZE; }
     const ambush = TH.ambushChance(info.level, withClan(clans[0], () => TS.armyStrengthNear([{ x: TCX + 50, y: TCY + 6 }], TH.ARMY_NEAR_HERO_TILES)));
     for (const c of army) { c.x -= 50 * TILE_SIZE; }
-    // An aggressive neighbour 50 tiles off, over 10 dawns with gold to spend.
+    // An aggressive neighbour 50 tiles off, over 10 dawns with gold to spend (and, since Q3.11's upkeep, food to feed
+    // what it buys: a mining town grows only enough for 6).
     const id = "settlement:army-rival", x = TCX + 50, y = TCY;
     const garrison = [0, 1, 2].map((k) => spawnGuardian(k < 2 ? "townGuard" : "townArcher", { x: x + k, y: y + 1 }, id, "fort").id);
     const town = {
@@ -119,6 +120,7 @@ function runSize(n: number, seed: number): Row {
     sites.set(id, town);
     for (let d = 0; d < 10; d++) {
       town.stock.gold = 500;
+      town.stock.grain = 2000;
       state.cycleTick += GAME_DAY_TICKS;
       withClan(clans[0], () => settlementsDawn());
     }

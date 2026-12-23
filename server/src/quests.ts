@@ -16,7 +16,7 @@ import {
   QUEST_DELIVER_DEFAULT_QTY, QUEST_DELIVER_REWARD_PRICE_MULT,
   QUEST_DEFEND_MIN_MOBS, QUEST_DEFEND_RANGE_TILES, QUEST_DELIVER_QTY, QUEST_DELIVER_SHORT, QUEST_EXPIRE_TICKS,
   CAMP_QUEST_CHANCE_MULT, QUEST_FAIL_PENALTY, QUEST_IGNORE_PENALTY, QUEST_MAX_PER_SITE, QUEST_POST_CHANCE, QUEST_RELATION_GAIN, QUEST_SCAN_TICKS,
-  QUEST_TIER_REWARD, SETTLEMENT_PRODUCTION, SETTLEMENT_STOCK_CAP, TRADE_BASE_PRICE, TRADE_RANGE_TILES,
+  QUEST_TIER_REWARD, SETTLEMENT_PRODUCTION, settlementStockCap, TRADE_BASE_PRICE, TRADE_RANGE_TILES,
 } from "./constants.js";
 import { clans, hearths, mobs, parkedMobs, sites, state } from "./state.js";
 import { adjustRelation, attackerClan, overgrownCampNear } from "./sites.js";
@@ -350,7 +350,7 @@ export function handleQuestMessage(player: Player | undefined, type: "acceptQues
   const have = Math.floor(state.stock[q.good] ?? 0);
   if (have < q.qty) return `You have only ${have} ${GOOD_LABEL[q.good]} (${q.qty} needed)`;
   state.stock[q.good] = have - q.qty;
-  s.stock[q.good] = Math.min(SETTLEMENT_STOCK_CAP, (s.stock[q.good] ?? 0) + q.qty);
+  s.stock[q.good] = Math.min(settlementStockCap(q.good), (s.stock[q.good] ?? 0) + q.qty);
   completeQuest(q, s);
   return "";
 }

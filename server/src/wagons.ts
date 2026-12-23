@@ -15,8 +15,8 @@ import { ownPeopleSale } from "./shops.js";
 import { TICK_RATE, TILE_SIZE, TRADE_GOODS, TileType, type BuildingInfo, type DangerBand, type TradeGood, type WagonSnapshot } from "@colony/shared/protocol";
 import type { Colonist, ResourceKey, SiteState, TileCoord, TradingPostState } from "./types.js";
 import {
-  COLONIST_SPEED, GAME_DAY_TICKS, RESPAWN_FOOD_COST, SETTLEMENT_GOLD_CAP, SETTLEMENT_STOCK_CAP, TRADE_BASE_PRICE,
-  TRADE_DAILY_CAP_PER_GOOD, TRADE_GOLD_PER_RELATION, WAGON_CLAN_CAP, WAGON_DANGER_COST, WAGON_DANGER_DEADLY, WAGON_DANGER_RISKY,
+  COLONIST_SPEED, GAME_DAY_TICKS, RESPAWN_FOOD_COST, SETTLEMENT_GOLD_CAP, settlementStockCap, TRADE_BASE_PRICE,
+  tradeDailyCap, TRADE_GOLD_PER_RELATION, WAGON_CLAN_CAP, WAGON_DANGER_COST, WAGON_DANGER_DEADLY, WAGON_DANGER_RISKY,
   WAGON_DELIVERY_RELATION, WAGON_EXPORT_RESERVE, WAGON_FOOD_DAYS, WAGON_HAZARD_BOSS, WAGON_HAZARD_CAMP, WAGON_HAZARD_RAID, WAGON_HAZARD_SITE,
   WAGON_INTERNAL_VALUE, WAGON_LEVELS, WAGON_LOSS_RELATION, WAGON_MAX_TRIP_TILES, WAGON_RAID_MEMORY_DAYS, WAGON_UNLOAD_TICKS,
   WAGON_ALERT_TICKS, dt,
@@ -318,7 +318,7 @@ function quoteSale(s: SiteState, clanId: number, cargo: Partial<Record<ResourceK
     const have = Math.floor(cargo[g] ?? 0);
     if (have <= 0) continue;
     const n0 = d.sold[g] ?? 0;
-    let qty = Math.min(have, TRADE_DAILY_CAP_PER_GOOD - n0, SETTLEMENT_STOCK_CAP - Math.floor(s.stock[g] ?? 0));
+    let qty = Math.min(have, tradeDailyCap(g) - n0, settlementStockCap(g) - Math.floor(s.stock[g] ?? 0));
     let g1 = qty > 0 ? batchGold(g, "sell", t, heldFor(s, g), qty) : 0;
     while (qty > 0 && g1 > purse) g1 = batchGold(g, "sell", t, heldFor(s, g), --qty);
     if (qty <= 0) continue;
@@ -446,7 +446,7 @@ export function completeTrade(w: Colonist, post: TradingPostState) {
     let cost = 0;
     if (g && budget > 0) {
       const n0 = d.bought[g] ?? 0;
-      const max = Math.min(Math.floor(s.stock[g] ?? 0), TRADE_DAILY_CAP_PER_GOOD - n0);
+      const max = Math.min(Math.floor(s.stock[g] ?? 0), tradeDailyCap(g) - n0);
       let n = 0;
       while (n < max && batchGold(g, "buy", t, heldFor(s, g), n + 1) <= budget) n++;
       if (n > 0) {

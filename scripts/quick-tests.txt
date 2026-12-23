@@ -87,6 +87,7 @@ server/runners-test.mts
 server/shops-test.mjs
 server/trade-ledger-test.mts
 server/town-personality-quick-test.mts
+server/town-upkeep-quick-test.mts
 server/shove-test.mjs
 server/soldier-levels-test.mjs
 server/speak-test.mts

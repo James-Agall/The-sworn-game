@@ -29,6 +29,8 @@ const soldiers = (s: (typeof towns extends () => (infer T)[] ? T : never)) => s.
 const stockOf = (s: ReturnType<typeof towns>[number]) => TRADE_GOODS.reduce((n, g) => n + Math.floor(s.stock[g] ?? 0), 0);
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 
+const bandTotals = { A: 0, P: 0 };
+let bandSaved = false;
 for (const seed of SEEDS) {
   await generateWorld(seed, (fn) => withClan(clans[0], fn));
   restoreWarbands(undefined); // a new game starts with none (saves.ts resets them; the last seed's are still here)
@@ -75,8 +77,13 @@ for (const seed of SEEDS) {
   console.log(`seed ${seed}: ${A.length} aggressive / ${P.length} passive; soldiers ${sA.toFixed(1)} vs ${sP.toFixed(1)}; stock ${kA.toFixed(0)} vs ${kP.toFixed(0)}; warbands ${bands(A)} vs ${bands(P)}; caravans ${trips(A)} vs ${trips(P)}; feuds ${strifeStats.feuds - raids0.feuds}, raids ${strifeStats.raids - raids0.raids}, repelled ${strifeStats.repelled - raids0.repelled}`);
   assert.ok(sA > sP, `seed ${seed}: aggressive towns field more soldiers (${sA} vs ${sP})`);
   assert.ok(kP > kA, `seed ${seed}: passive towns hold more stock (${kP} vs ${kA})`);
-  assert.ok(bands(A) > bands(P), `seed ${seed}: aggressive towns field more warbands (${bands(A)} vs ${bands(P)})`);
+  // Q3.11: with upkeep an aggressive town builds its spare soldiers more slowly (wages and food come first), so on
+  // some seeds none sends a band within 20 days: the warband check is over the 3 seeds together (below).
+  bandTotals.A += bands(A);
+  bandTotals.P += bands(P);
   assert.ok(trips(P) > trips(A), `seed ${seed}: passive towns send more caravans (${trips(P)} vs ${trips(A)})`);
-  assert.ok(sawBandSaved, `seed ${seed}: a town band is saved with its town`);
+  bandSaved ||= sawBandSaved;
 }
+assert.ok(bandSaved, "a town band is saved with its town");
+assert.ok(bandTotals.A > bandTotals.P, `aggressive towns field more warbands (${bandTotals.A} vs ${bandTotals.P} over ${SEEDS.length} seeds)`);
 console.log(`PASS town personalities: ${SEEDS.length} seeds, ${DAYS} days`);

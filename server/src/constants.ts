@@ -1689,11 +1689,27 @@ export const SETTLEMENT_GOLD_CAP = 600;
 // SETTLEMENT_CONSUME_FRACTION a dawn (so it buys them again).
 export const SETTLEMENT_PRODUCTION: Partial<Record<SiteTemplateId, Partial<Record<ResourceKey, number>>>> = {
   // Phase I: gold 10 / 10 / 25 -> 20 / 20 / 35 (the purse pays for sales, wagons and quests; 10 a day starved trade).
-  hearthmoor: { grain: 20, fruit: 8, meat: 6, wool: 4, gold: 20 },
-  ironhold: { iron: 8, rock: 15, tools: 1, gold: 20 },
-  riverwatch: { grain: 10, wood: 15, iron: 3, fruit: 4, meat: 3, wool: 3, clothes: 2, gold: 35 },
+  // Q3.11: food x TOWN_FOOD_SCALE (below).
+  hearthmoor: { grain: Math.round(20 * DAY_LENGTH_SCALE), fruit: Math.round(8 * DAY_LENGTH_SCALE), meat: Math.round(6 * DAY_LENGTH_SCALE), wool: 4, gold: 20 },
+  // Q3.11: a mining town grows a little food, enough for its own 6 guards (6 x FOOD_PER_COLONIST_PER_DAY); more by trade.
+  ironhold: { iron: 8, rock: 15, tools: 1, gold: 20, grain: Math.ceil(4 * DAY_LENGTH_SCALE), meat: Math.ceil(2 * DAY_LENGTH_SCALE) },
+  riverwatch: { grain: Math.round(10 * DAY_LENGTH_SCALE), wood: 15, iron: 3, fruit: Math.round(4 * DAY_LENGTH_SCALE), meat: Math.round(3 * DAY_LENGTH_SCALE), wool: 3, clothes: 2, gold: 35 },
 };
 export const SETTLEMENT_CONSUME_FRACTION = 0.1;
+// Q3.11 one food scale for everyone: food (grain, fruit, meat) in NPC towns and camps is counted in the colony's
+// units, FOOD_PER_COLONIST_PER_DAY (= DAY_LENGTH_SCALE) a person-day, so their soldiers eat the player's ration
+// (armyUpkeep.ts). Their food output (above), opening stores (site templates' stock), store caps, daily trade caps
+// and caravan loads are x TOWN_FOOD_SCALE the older per-dawn numbers; other goods, gold and prices per unit as before.
+export const TOWN_FOOD_SCALE = DAY_LENGTH_SCALE;
+export const townGoodScale = (good: string) => (good === "grain" || good === "fruit" || good === "meat" ? TOWN_FOOD_SCALE : 1);
+export const settlementStockCap = (good: string) => Math.round(SETTLEMENT_STOCK_CAP * townGoodScale(good));
+export const tradeDailyCap = (good: string) => Math.round(TRADE_DAILY_CAP_PER_GOOD * townGoodScale(good));
+// A site template's opening stores, food scaled.
+export function scaledSiteStock<T extends Partial<Record<string, number>>>(stock: T): T {
+  const out: Partial<Record<string, number>> = {};
+  for (const [k, v] of Object.entries(stock)) out[k] = typeof v === "number" ? Math.round(v * townGoodScale(k)) : v;
+  return out as T;
+}
 // ---- Forts phase D2: settlement help quests (quests.ts) ----
 // Every QUEST_SCAN_TICKS each standing, sighted settlement may post (chance QUEST_POST_CHANCE) one quest to
 // each clan that is not Hostile to it and that it is not up in arms against: at most QUEST_MAX_PER_SITE open

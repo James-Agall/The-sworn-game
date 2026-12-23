@@ -25,7 +25,8 @@ const canon = (v: unknown): unknown => {
   if (v instanceof Set) return { $set: Array.from(v, canon) };
   if (Array.isArray(v)) return v.map(canon);
   const o: Record<string, unknown> = {};
-  for (const [k, x] of Object.entries(v)) o[k] = canon(x);
+  // A town's personality (Q3.8) follows a hash of its random site id, so it differs run to run: left out.
+  for (const [k, x] of Object.entries(v)) if (k !== "personality") o[k] = canon(x);
   return o;
 };
 const sha = (v: unknown) => createHash("sha256").update(typeof v === "string" ? v : JSON.stringify(canon(v))).digest("hex").slice(0, 16);

@@ -32,7 +32,7 @@ import type { Player, ResourceKey, ShopTally, SiteState } from "./types.js";
 import { colonists, sites, state } from "./state.js";
 import { anchorOfTile, inBounds, isNightNow, tileIndex } from "./tiles.js";
 import { discountOf, diploOf, gainRelation, heldFor, priceTierOf, sellCeiling, standingTown, tierOf, unitPrice } from "./diplomacy.js";
-import { GAME_DAY_TICKS, SETTLEMENT_GOLD_CAP, SETTLEMENT_STOCK_CAP, TRADE_BASE_PRICE, TRADE_DAILY_CAP_PER_GOOD, TRADE_GOLD_PER_RELATION, TRADE_RANGE_TILES, WAGON_INTERNAL_VALUE } from "./constants.js";
+import { GAME_DAY_TICKS, SETTLEMENT_GOLD_CAP, TRADE_BASE_PRICE, settlementStockCap, tradeDailyCap, TRADE_GOLD_PER_RELATION, TRADE_RANGE_TILES, WAGON_INTERNAL_VALUE } from "./constants.js";
 import { activeShopTalk, gainSkill, lifeOf, packWeight, skillLevel, type ChoiceRt } from "./herolife.js";
 
 import { grantFoundEquipment } from "./heroes.js";
@@ -173,12 +173,12 @@ export function workerStoreView(p: Player, ref: ShopRef, result = ""): StoreView
   for (const g of def.sells) {
     const shelf = workerShelf(s, ref.name, trade, g);
     const room = Math.floor((PACK_CAP - packWeight(life) + 1e-9) / PACK_WEIGHT[g as PackGood]);
-    const left = Math.max(0, Math.min(shelf, SHOP_DAILY_CAP_PER_GOOD - (t.bought[g] ?? 0), TRADE_DAILY_CAP_PER_GOOD - (d.bought[g] ?? 0), room));
+    const left = Math.max(0, Math.min(shelf, SHOP_DAILY_CAP_PER_GOOD - (t.bought[g] ?? 0), tradeDailyCap(g) - (d.bought[g] ?? 0), room));
     rows.push({ key: g, label: label(g), kind: "good", stock: shelf, buy: round2(shopUnitPrice(s, clan, g, "buy", personal)), buyLeft: problem ? 0 : left, sellLeft: 0, carried: carried(p, g),
       ...(left <= 0 && !problem ? { disabled: shelf <= 0 ? "None on the shelf" : room <= 0 ? "No room in your pack" : "No more for you today" } : {}) });
   }
   for (const g of def.buys) {
-    const left = Math.max(0, Math.min(carried(p, g), SHOP_DAILY_CAP_PER_GOOD - (t.sold[g] ?? 0), TRADE_DAILY_CAP_PER_GOOD - (d.sold[g] ?? 0), SETTLEMENT_STOCK_CAP - Math.floor(s.stock[g] ?? 0)));
+    const left = Math.max(0, Math.min(carried(p, g), SHOP_DAILY_CAP_PER_GOOD - (t.sold[g] ?? 0), tradeDailyCap(g) - (d.sold[g] ?? 0), settlementStockCap(g) - Math.floor(s.stock[g] ?? 0)));
     rows.push({ key: g, label: label(g), kind: "good", stock: Math.floor(s.stock[g] ?? 0), sell: round2(shopUnitPrice(s, clan, g, "sell", personal)), buyLeft: 0, sellLeft: problem ? 0 : left, carried: carried(p, g) });
   }
   lines.push(`Town hall for comparison: ${[...def.sells.map((g) => `${label(g).toLowerCase()} ${unitPrice(g, "buy", pt, heldFor(s, g)).toFixed(2)}`), ...def.buys.map((g) => `pays ${unitPrice(g, "sell", pt, heldFor(s, g)).toFixed(2)} for ${label(g).toLowerCase()}`)].join(", ")}.`);
@@ -223,7 +223,7 @@ export function buyGood(p: Player, ref: ShopRef, s: SiteState, trade: ShopTrade,
   const life = lifeOf(p);
   const shelf = workerShelf(s, ref.name, trade, g);
   const room = Math.floor((PACK_CAP - packWeight(life) + 1e-9) / PACK_WEIGHT[g as PackGood]);
-  let qty = Math.min(want, shelf, SHOP_DAILY_CAP_PER_GOOD - (t.bought[g] ?? 0), TRADE_DAILY_CAP_PER_GOOD - (d.bought[g] ?? 0), room);
+  let qty = Math.min(want, shelf, SHOP_DAILY_CAP_PER_GOOD - (t.bought[g] ?? 0), tradeDailyCap(g) - (d.bought[g] ?? 0), room);
   if (qty <= 0) return shelf <= 0 ? `"I've no ${label(g).toLowerCase()} left."` : room <= 0 ? "Your pack is full." : `"That's all I can spare you today."`;
   const personal = personalOf(p, t);
   let gold = shopBatch(s, clan, g, "buy", personal, qty);
@@ -249,7 +249,7 @@ export function sellGood(p: Player, ref: ShopRef, s: SiteState, t: ShopTally, g:
   const d = diploOf(s, clan);
   const life = lifeOf(p);
   const theirs = Math.floor(s.stock[g] ?? 0);
-  let qty = Math.min(want, carried(p, g), SHOP_DAILY_CAP_PER_GOOD - (t.sold[g] ?? 0), TRADE_DAILY_CAP_PER_GOOD - (d.sold[g] ?? 0), SETTLEMENT_STOCK_CAP - theirs);
+  let qty = Math.min(want, carried(p, g), SHOP_DAILY_CAP_PER_GOOD - (t.sold[g] ?? 0), tradeDailyCap(g) - (d.sold[g] ?? 0), settlementStockCap(g) - theirs);
   if (qty <= 0) return carried(p, g) <= 0 ? `You carry no ${label(g).toLowerCase()}.` : `"I'll take no more ${label(g).toLowerCase()} today."`;
   const personal = personalOf(p, t);
   const purse = Math.floor(s.stock.gold ?? 0);

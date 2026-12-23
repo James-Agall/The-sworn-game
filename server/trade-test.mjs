@@ -210,7 +210,10 @@ const day = raid.dayTicks + raid.nightTicks;
 await hook("setCycleTick", { tick: Math.floor(raid.cycleTick / day) * day + 4 * day - 5 });
 await ff(10);
 d = await hook("diploSet", { siteId: id });
-result(d.stock.grain === 70 && d.stock.wood === 90, `D dawn: grain 50 -> ${d.stock.grain} (+20 produced), wood 100 -> ${d.stock.wood} (-10% used)`);
+// Q3.11: town food is on the colony's scale (20 x DAY_LENGTH_SCALE 5.62 = 112 grain a dawn) and the town's 6 guards eat
+// the player's ration first (6 x 5.62, grain first).
+const grainAfter = Math.round((50 + Math.round(20 * 5.62) - 6 * 5.62) * 10) / 10;
+result(d.stock.grain === grainAfter && d.stock.wood === 90, `D dawn: grain 50 -> ${d.stock.grain} (+112 produced, -33.7 eaten: ${grainAfter}), wood 100 -> ${d.stock.wood} (-10% used)`);
 result(d.relation === 19, `D drift after idle days: 20 -> ${d.relation}`);
 await sleep(200);
 const r = (c.relations ?? []).find((x) => x.num === site.num);

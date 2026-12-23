@@ -32,15 +32,18 @@ export function armySoldiers(extra: Colonist[] = []): Colonist[] {
 }
 export const isMercenary = (c: Colonist) => hired.has(c.id);
 
+// The rates by kind, for the clans' soldiers and NPC towns' alike (Q3.11 townUpkeep.ts): gold a dawn (a mercenary's
+// full TROOPS wage, an own soldier's OWN_WAGE_SHARE of it) and food units a dawn before any quartermaster.
+export function troopWage(kind: string, mercenary: boolean): number {
+  const base = TROOPS[kind as TroopKind]?.wage ?? 0;
+  return mercenary ? base : base * OWN_WAGE_SHARE;
+}
+export const troopRation = (kind: string) => (ARMY_RATION[kind as SoldierKind] ?? 1) * FOOD_PER_COLONIST_PER_DAY;
+
 // Gold a dawn: a mercenary's full wage, your own soldier's share of it (fractions add up over the army).
-export function soldierWage(c: Colonist): number {
-  const base = TROOPS[c.kind as TroopKind]?.wage ?? 0;
-  return isMercenary(c) ? base : base * OWN_WAGE_SHARE;
-}
+export const soldierWage = (c: Colonist) => troopWage(c.kind, isMercenary(c));
 // Food units a dawn, after the quartermaster's saving.
-export function soldierRation(c: Colonist): number {
-  return (ARMY_RATION[c.kind as SoldierKind] ?? 1) * FOOD_PER_COLONIST_PER_DAY * quartermasterFoodMult();
-}
+export const soldierRation = (c: Colonist) => troopRation(c.kind) * quartermasterFoodMult();
 
 // Away: farther than ARMY_HOME_RANGE_TILES from every Town Center of the clan. A clan with none is home everywhere.
 export function isAway(c: Colonist): boolean {

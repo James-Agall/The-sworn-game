@@ -625,6 +625,9 @@ export interface SiteState {
   // garrison places an aggressive town has bought beyond its own.
   personality?: TownPersonality;
   troopsRaised?: number;
+  // Q3.11 (warbands.ts townUpkeep): dawns running the town could not feed / pay all its soldiers (missing = 0).
+  unfedDays?: number;
+  unpaidDays?: number;
 }
 export type TownPersonality = "aggressive" | "passive";
 export interface VassalState {

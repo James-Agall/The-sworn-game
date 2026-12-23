@@ -16,7 +16,9 @@ import {
   WARBAND_ENGAGE_TILES, WARBAND_FIRST_DAY, WARBAND_PACE, WARBAND_SEGMENT_TILES, WARBAND_SETTLE_ATTEMPTS,
   WARBAND_SETTLE_MAX_TC_TILES, WARBAND_SETTLE_MIN_TC_TILES, WARBAND_SIGHT_TILES, WARBAND_SIZE_BASE,
   WARBAND_SIZE_DAYS_PER_MOB, WARBAND_SIZE_MAX, WARBAND_SLEEP_TILES, WARBAND_SPAWN_DAYS,
+  OWN_UNPAID_DAYS_BEFORE_LEAVING, UNFED_DAYS_BEFORE_LEAVING,
 } from "./constants.js";
+import { troopRation, troopWage } from "./armyUpkeep.js";
 import { SITE_TEMPLATES } from "./siteTemplates.js";
 import { colonists, hearths, mobs, parkedMobs, players, raidGroups, sites, state } from "./state.js";
 import { TOWN_BAND_CAMP_WALLS, TOWN_BAND_CHANCE, TOWN_BAND_MAX, TOWN_BAND_MIN, TOWN_BAND_RANGE_TILES, isAggressive } from "./townPersonality.js";
@@ -702,6 +704,70 @@ function releaseTownBand(w: Warband) {
     if (home) home.garrison.push(m.id);
   }
   warbands.delete(w.id);
+}
+
+// ---- Q3.11: NPC towns pay upkeep ----
+// At dawn (diplomacy.ts settlementsDawn, after the town's output, before an aggressive town buys) every standing town
+// feeds and pays its soldiers by the player's rates (armyUpkeep.ts troopRation / troopWage; a town's soldiers are its
+// own, not mercenaries; no quartermaster): its garrison and its band on the march, by numbers whether a player is near
+// or not. Food from its grain, fruit, then meat; wages from its purse; in order (the band, then the garrison by post)
+// while they last. Short of food UNFED_DAYS_BEFORE_LEAVING dawns running, or of gold OWN_UNPAID_DAYS_BEFORE_LEAVING,
+// those it could not keep leave: the newest of the garrison first (resting ones; one in a fight goes at a later dawn),
+// then the band's. Their places stay; an aggressive town buys again only once it can keep one more (the return).
+const TOWN_TROOP: Partial<Record<MobKind, string>> = { townGuard: "spearman", townArcher: "archer", townKnight: "knight" };
+const townTroop = (k: MobKind) => TOWN_TROOP[k] ?? "militia";
+const TOWN_FOODS = ["grain", "fruit", "meat"] as const;
+export const townUpkeepStats = new Map<string, { day: number; soldiers: number; fed: number; paid: number; left: number }>();
+export function townUpkeep(s: SiteState): boolean {
+  const band = [...warbands.values()].find((w) => w.fromSite === s.id);
+  s.garrison = livingOf(s);
+  const kinds: MobKind[] = [];
+  if (band) for (const [k, n] of Object.entries(liveRoster(band)) as [MobKind, number][]) for (let i = 0; i < n; i++) kinds.push(k);
+  for (const id of s.garrison) kinds.push((mobs.get(id) ?? parkedMobs.get(id))!.kind);
+  const n = kinds.length;
+  let food = TOWN_FOODS.reduce((a, g) => a + Math.max(0, s.stock[g] ?? 0), 0), gold = Math.max(0, s.stock.gold ?? 0);
+  let fed = 0, paid = 0;
+  kinds.forEach((k, i) => {
+    const r = troopRation(townTroop(k)), w = troopWage(townTroop(k), false);
+    if (fed === i && food + 1e-9 >= r) { food -= r; fed++; }
+    if (paid === i && gold + 1e-9 >= w) { gold -= w; paid++; }
+  });
+  // Take what they ate from the stores in order; whatever is left of the purse.
+  let eat = TOWN_FOODS.reduce((a, g) => a + Math.max(0, s.stock[g] ?? 0), 0) - food;
+  for (const g of TOWN_FOODS) {
+    const take = Math.min(eat, Math.max(0, s.stock[g] ?? 0));
+    s.stock[g] = Math.round(((s.stock[g] ?? 0) - take) * 10) / 10;
+    eat -= take;
+  }
+  s.stock.gold = Math.round(gold * 10) / 10;
+  s.unfedDays = fed < n ? (s.unfedDays ?? 0) + 1 : 0;
+  s.unpaidDays = paid < n ? (s.unpaidDays ?? 0) + 1 : 0;
+  const noFood = s.unfedDays >= UNFED_DAYS_BEFORE_LEAVING ? n - fed : 0, noPay = s.unpaidDays >= OWN_UNPAID_DAYS_BEFORE_LEAVING ? n - paid : 0;
+  let leave = Math.max(noFood, noPay);
+  let left = 0;
+  for (let i = s.garrison.length - 1; i >= 0 && leave > 0; i--) {
+    const id = s.garrison[i];
+    if (mobs.get(id)?.guardianActive) continue;
+    if (parkedMobs.has(id)) dropParkedMob(id);
+    else mobs.delete(id);
+    s.garrison.splice(i, 1);
+    leave--;
+    left++;
+  }
+  if (band && leave > 0) {
+    const before = sumRoster(liveRoster(band));
+    townBandLoses(band, leave);
+    left += before - sumRoster(liveRoster(band));
+    if (sumRoster(liveRoster(band)) === 0) disband(band);
+  }
+  const kept = n - left;
+  if (kept <= fed) delete s.unfedDays;
+  if (kept <= paid) delete s.unpaidDays;
+  townUpkeepStats.set(s.id, { day: gameDay(), soldiers: n, fed, paid, left });
+  if (left > 0) chronicle("raid", `${left} soldier${left === 1 ? "" : "s"} of ${s.sighted ? s.name : "a distant town"} left: ${noFood >= noPay ? "no food" : "no pay"}`, { x: s.keepX, y: s.keepY });
+  // It can keep one more: everyone kept today, and the stores hold tomorrow's food and pay for one more besides.
+  const one = "spearman";
+  return kept <= fed && kept <= paid && food + 1e-9 >= (kept + 1) * troopRation(one) && gold + 1e-9 >= (kept + 1) * troopWage(one, false);
 }
 
 // ---- Saves (optional `warbands`; old saves have none) and the debug view ----

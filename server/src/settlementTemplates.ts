@@ -21,7 +21,7 @@ import {
 import type { SiteState, TileCoord } from "./types.js";
 import {
   SETTLEMENT_INNER_RING_FRACTION, SETTLEMENT_PLACE_ATTEMPTS, SETTLEMENT_SPACING_TILES, SETTLEMENT_START_CLEARANCE_TILES,
-  SITE_APRON_TILES, SITE_FORT_SPACING_TILES, SITE_KEEP_HP_BY_TIER,
+  SITE_APRON_TILES, SITE_FORT_SPACING_TILES, SITE_KEEP_HP_BY_TIER, scaledSiteStock,
 } from "./constants.js";
 import { SITE_TEMPLATES } from "./siteTemplates.js";
 import { gates, hearths, sites, state } from "./state.js";
@@ -129,7 +129,7 @@ export function stampSettlement(t: SettlementTemplate, x0: number, y0: number, o
     x0, y0, x1: x0 + l.w - 1, y1: y0 + l.h - 1, apron: a, keepX: keep.x, keepY: keep.y,
     homeX: tileToPixelCenter(beside).x, homeY: tileToPixelCenter(beside).y,
     tier: 1, growthTick: state.cycleTick, awake: false, lastSimTick: state.cycleTick, provoked: false,
-    stock: { ...profile.stock }, garrisonRoster: { ...t.garrison }, garrisonMax: kinds.length, garrison, workers: [],
+    stock: scaledSiteStock(profile.stock), garrisonRoster: { ...t.garrison }, garrisonMax: kinds.length, garrison, workers: [],
     posts: Array.from(new Set(guardSlots)), sighted: false, cleared: false, captured: false, owner: null,
     layout: t.id,
     homes: {

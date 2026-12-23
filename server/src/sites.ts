@@ -17,7 +17,7 @@ import {
   RELATION_ATTACK_PENALTY, RELATION_CONQUEROR_PENALTY, RELATION_MAX, RELATION_MIN, RELATION_NEUTRAL, RELATION_RAZE_PENALTY, SETTLEMENT_HOSTILE_TICKS, SETTLEMENT_WORKER_PAUSE_TICKS, SETTLEMENT_WORKER_SPEED_MULT,
   CAMP_GARRISON_BY_TIER, CAMP_GROWTH_DAYS, CAMP_RAID_BONUS_MAX, CAMP_RAID_BONUS_PER_CAMP, CAMP_RAID_BONUS_RANGE_TILES,
   CAMP_RAID_MIN_TIER, GAME_DAY_TICKS, QUEST_CAMP_RANGE_TILES,
-  SETTLEMENT_COUNT_AT_512,
+  SETTLEMENT_COUNT_AT_512, scaledSiteStock,
 } from "./constants.js";
 import { SITE_TEMPLATES } from "./siteTemplates.js";
 import { SITE_TEMPLATE_TILES } from "@colony/shared/siteTemplates";
@@ -235,7 +235,7 @@ export function stampSiteTemplate(
     id, num, kind: "fort", faction: t.faction, template: t.id, name: opts.name ?? pickSiteName(t),
     x0, y0, x1: x0 + w - 1, y1: y0 + h - 1, apron: a, keepX: keep.x, keepY: keep.y, homeX: home.x, homeY: home.y,
     tier, growthTick: state.cycleTick, awake: false, lastSimTick: state.cycleTick, provoked: false,
-    stock: { ...t.stock }, garrisonRoster: { ...roster }, garrisonMax: kinds.length, garrison, workers: [], posts: used,
+    stock: scaledSiteStock(t.stock), garrisonRoster: { ...roster }, garrisonMax: kinds.length, garrison, workers: [], posts: used,
     sighted: false, cleared: false, captured: false, owner: null,
   };
   sites.set(id, site);
@@ -424,7 +424,8 @@ export function updateSites() {
 // On waking: one guardian back per SITE_REFILL_TICKS slept (missing kinds of the roster first), up to
 // garrisonMax, dormant on the site's posts. Cleared / captured sites never refill.
 export function catchUpSite(s: SiteState, now: number) {
-  if (s.cleared || s.captured) return;
+  // Q3.11: nor while the town cannot feed or pay the soldiers it has (warbands.ts townUpkeep).
+  if (s.cleared || s.captured || s.unfedDays || s.unpaidDays) return;
   let n = Math.floor((now - s.lastSimTick) / SITE_REFILL_TICKS);
   if (n <= 0) return;
   const living = new Map<MobKind, number>();

@@ -10,7 +10,8 @@ import { spawnGuardian } from "./src/worldgen.js";
 import { settlementsDawn } from "./src/diplomacy.js";
 import { townsSnapshot } from "./src/townRecruit.js";
 import { AGGRESSIVE_EXTRA_SOLDIERS_MAX, assignTownPersonalities } from "./src/townPersonality.js";
-import { GAME_DAY_TICKS } from "./src/constants.js";
+import { GAME_DAY_TICKS, SETTLEMENT_PRODUCTION } from "./src/constants.js";
+import { troopRation } from "./src/armyUpkeep.js";
 import type { Player, SiteState, SiteTemplateId } from "./src/types.js";
 
 const templates: SiteTemplateId[] = ["hearthmoor", "ironhold", "riverwatch"];
@@ -51,7 +52,11 @@ const soldiers = (s: SiteState) => s.garrison.filter((id) => mobs.has(id) || par
 const stock = (s: SiteState) => TRADE_GOODS.reduce((n, g) => n + Math.floor(s.stock[g] ?? 0), 0);
 const avg = (p: string, f: (s: SiteState) => number) => { const l = towns().filter((s) => s.personality === p); return l.reduce((n, s) => n + f(s), 0) / l.length; };
 for (const s of towns()) {
-  if (s.personality === "aggressive") assert.equal(soldiers(s), 3 + AGGRESSIVE_EXTRA_SOLDIERS_MAX, `${s.id}: bought its extra soldiers`);
+  // Q3.11: it buys only the soldiers its own food feeds (a mining town grows enough for 6; more would come by trade).
+  const p = SETTLEMENT_PRODUCTION[s.template] ?? {};
+  const feeds = Math.floor(((p.grain ?? 0) + (p.fruit ?? 0) + (p.meat ?? 0)) / troopRation("spearman"));
+  if (s.personality === "aggressive" && feeds >= 3 + AGGRESSIVE_EXTRA_SOLDIERS_MAX) assert.equal(soldiers(s), 3 + AGGRESSIVE_EXTRA_SOLDIERS_MAX, `${s.id}: bought its extra soldiers`);
+  else if (s.personality === "aggressive") assert.ok(soldiers(s) > 3 && soldiers(s) <= 3 + AGGRESSIVE_EXTRA_SOLDIERS_MAX, `${s.id}: bought what its food and caravans feed (${soldiers(s)}, own food feeds ${feeds})`);
   else assert.equal(soldiers(s), 3, `${s.id}: a passive town buys none`);
 }
 const sA = avg("aggressive", soldiers), sP = avg("passive", soldiers), kA = avg("aggressive", stock), kP = avg("passive", stock);
