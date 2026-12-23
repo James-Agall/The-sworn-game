@@ -56,7 +56,22 @@ export const NPC_STATS = {
   GROW_SECONDS: 1500,
   GROW_FACTOR: 2,
   GROW_MAX: 3,
+  // Q3.16 combat skills, grown by use like a stat (same growSecondsFor price per point, at most GROW_MAX points each,
+  // from 0; COMBAT_LABEL order): practice seconds per landed blow (Attack), per blow blocked (Defence) and per blow
+  // taken (Toughness). Seeded (combat-skills-test): a militiaman held against two goblins lands about 1.2 blows and takes
+  // about 1.9 a second, so the first +1 Attack / Toughness comes in about 4 minutes of fighting (a few fights), +3 in
+  // about half an hour; a veteran blocking a fifth of blows gets its first +1 Defence as fast.
+  COMBAT_PRACTICE: [6, 15, 4] as const,
+  // Per point: damage dealt; a soldier's chance to block a blow outright (the hero: share its shield lets through
+  // shrinks); damage taken divides by 1 + TOUGH_PER_POINT x points (as Strength's health). Veteran +3: +18% damage,
+  // +12% block, -15% taken.
+  ATTACK_PER_POINT: 0.06,
+  DEFENCE_BLOCK_PER_POINT: 0.04,
+  DEFENCE_GUARD_PER_POINT: 0.1,
+  TOUGH_PER_POINT: 0.06,
 };
+export const COMBAT_LABEL = ["Attack", "Defence", "Toughness"] as const;
+export type CombatSkill = 0 | 1 | 2;
 // Practice seconds the next point needs, given the points already gained (`gained` 0 = the first point).
 export const growSecondsFor = (gained: number) => NPC_STATS.GROW_SECONDS * NPC_STATS.GROW_FACTOR ** Math.max(0, Math.min(gained, NPC_STATS.GROW_MAX - 1));
 
@@ -160,6 +175,9 @@ export interface PersonStats {
   g?: StatTriple;
   x?: StatTriple;
   p?: PassionId;
+  // Q3.16 combat skill points (Attack / Defence / Toughness, 0..GROW_MAX) and practice towards the next.
+  c?: StatTriple;
+  cx?: StatTriple;
   // Current values (base + traits + growth, 1-10): kept in step by refreshStats.
   int: number;
   str: number;
@@ -267,6 +285,11 @@ export function sanitizeStats(v: unknown): PersonStats | null {
   if (x) for (let k = 0; k < 3; k++) x[k] = Math.min(x[k], growSecondsFor(st.g?.[k] ?? 0)); // progress never exceeds this point's price
   if (x && x.some((n) => n > 0)) st.x = x;
   if (typeof o.p === "string" && o.p in PASSION_RULE) st.p = o.p as PassionId;
+  const c = triple(o.c, 0, NPC_STATS.GROW_MAX);
+  if (c && c.some((n) => n > 0)) st.c = c.map(Math.floor) as StatTriple;
+  const cx = triple(o.cx, 0, growSecondsFor(NPC_STATS.GROW_MAX - 1));
+  if (cx) for (let k = 0; k < 3; k++) cx[k] = Math.min(cx[k], growSecondsFor(st.c?.[k] ?? 0));
+  if (cx && cx.some((n) => n > 0)) st.cx = cx;
   return refreshStats(st);
 }
 
@@ -276,6 +299,11 @@ export const complexSpeedFor = (int: number) => 1 + NPC_STATS.COMPLEX_SPEED_PER_
 export const labourMultFor = (str: number) => 1 + NPC_STATS.LABOUR_PER_STR * (str - STAT_MID);
 export const healthMultFor = (str: number) => 1 + NPC_STATS.HEALTH_PER_STR * (str - STAT_MID);
 export const damageMultFor = (str: number) => 1 + NPC_STATS.DAMAGE_PER_STR * (str - STAT_MID);
+// Q3.16 combat skills (0 points = 1 / 0 everywhere).
+export const attackMultFor = (pts: number) => 1 + NPC_STATS.ATTACK_PER_POINT * pts;
+export const defenceBlockFor = (pts: number) => NPC_STATS.DEFENCE_BLOCK_PER_POINT * pts;
+export const defenceGuardMultFor = (pts: number) => 1 - NPC_STATS.DEFENCE_GUARD_PER_POINT * pts;
+export const toughTakenMultFor = (pts: number) => 1 / (1 + NPC_STATS.TOUGH_PER_POINT * pts);
 export const swayMultFor = (spi: number) => Math.max(0.2, 1 + NPC_STATS.SWAY_PER_SPI * (spi - STAT_MID));
 // Morale drain multiplier for a group: members' mean Spirit and its best member's (lower = steadier).
 export function nerveMultFor(meanSpi: number, bestSpi: number): number {
@@ -294,6 +322,8 @@ export interface PersonStatsView {
   passion?: string;
   // Practice towards each stat's next point, 0-1 (missing: none yet, or already at the cap).
   practice?: StatTriple;
+  // Q3.16 combat skill points (Attack / Defence / Toughness; missing: none yet).
+  combat?: StatTriple;
 }
 export function personStatsView(st: PersonStats): PersonStatsView {
   const start = startValues(st);
@@ -302,6 +332,7 @@ export function personStatsView(st: PersonStats): PersonStatsView {
     traits: (st.t ?? []).map((id) => STAT_TRAIT_BY_ID.get(id)).filter((d): d is StatTraitDef => !!d).map((d) => ({ label: d.label, mods: [...d.mods] as StatTriple })),
   };
   if (st.p) view.passion = PASSION_LABEL[st.p];
+  if (st.c?.some((n) => n > 0)) view.combat = [...st.c] as StatTriple;
   if (st.x?.some((n) => n > 0)) view.practice = st.x.map((n, k) => Math.min(1, n / growSecondsFor(st.g?.[k] ?? 0))) as StatTriple;
   return view;
 }

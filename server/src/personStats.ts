@@ -6,7 +6,7 @@
 // Tests: COLONY_FLAT_STATS=1 (scripts/run-tests.mjs gives it to every suite but the stats suite) makes every new
 // person 5 / 5 / 5 with no trait or passion, so the older suites keep today's numbers (and no extra dice are thrown).
 import {
-  NPC_STATS, STAT_MAX, growSecondsFor, STAT_MID, refreshStats, complexSpeedFor, damageMultFor, flatStats, healthMultFor, jobFitText, jobSuitability, labourMultFor, makeCourageous,
+  COMBAT_LABEL, NPC_STATS, STAT_MAX, attackMultFor, defenceBlockFor, defenceGuardMultFor, growSecondsFor, toughTakenMultFor, type CombatSkill, STAT_MID, refreshStats, complexSpeedFor, damageMultFor, flatStats, healthMultFor, jobFitText, jobSuitability, labourMultFor, makeCourageous,
   nerveMultFor, personStatsView, rollPersonStats, sanitizeStats, startValues, swayMultFor, xpMultFor, type PassionId, type PersonStats, type PersonStatsView,
   type StatValues,
 } from "@colony/shared/npcStats";
@@ -51,7 +51,13 @@ export function heroStatValues(p: Player): StatValues {
   return heroStatsOf(heroProfileOf(p));
 }
 // heroes.ts recomputeHeroProfile / restoreHeroProfiles: Strength into the freshly computed HeroStats (health, damage).
+// Q3.16: Attack and Toughness too (Defence works in the hero's guard, heroGuardMult).
 export function applyHeroStatEffects(prof: HeroProfile) {
+  const cp = prof.npcStats?.c;
+  if (cp) {
+    prof.stats.damageMult *= attackMultFor(cp[0]);
+    prof.stats.damageTakenMult *= toughTakenMultFor(cp[2]);
+  }
   const str = prof.npcStats?.str ?? STAT_MID;
   if (str === STAT_MID) return;
   prof.stats.maxHp = Math.round(prof.stats.maxHp * healthMultFor(str));
@@ -72,7 +78,8 @@ export function heroSkillXp(p: Player, s: HeroSkill, xp: number): number {
 function heroGrew(p: Player, prof: HeroProfile) {
   recomputeHeroProfile(prof);
   const st = heroStatsOf(prof);
-  sendTo(p, { type: "event", category: "milestone", text: `Practice pays: Intelligence ${st.int}, Strength ${st.str}, Spirit ${st.spi}` });
+  const cp = st.c ?? [0, 0, 0];
+  sendTo(p, { type: "event", category: "milestone", text: `Practice pays: Intelligence ${st.int}, Strength ${st.str}, Spirit ${st.spi}; Attack +${cp[0]}, Defence +${cp[1]}, Toughness +${cp[2]}` });
 }
 
 // ---- growth by practice (PLAN: heavy labour and training raise Strength, skilled work Intelligence, fighting,
@@ -82,20 +89,58 @@ function heroGrew(p: Player, prof: HeroProfile) {
 const PRACTICE = { work: 1, train: 1, fight: 4, lead: 2, company: 0.25, heroXp: 5 };
 // Adds `secs` of practice to stat `k` (0 Int, 1 Str, 2 Spi); a point costs growSecondsFor(points so far) (onGrow is told).
 export function practise(st: PersonStats, k: 0 | 1 | 2, secs: number, onGrow?: () => void) {
-  const g = st.g ?? [0, 0, 0];
   const now = k === 0 ? st.int : k === 1 ? st.str : st.spi;
-  if (g[k] >= NPC_STATS.GROW_MAX || now >= STAT_MAX) {
-    if (st.x?.[k]) st.x[k] = 0;
-    return;
-  }
-  const x = (st.x ??= [0, 0, 0]);
-  x[k] += secs;
-  if (x[k] < growSecondsFor(g[k])) return;
-  x[k] = 0;
-  g[k]++;
-  st.g = g;
+  if (!practiseInto(st, "g", "x", k, secs, now >= STAT_MAX)) return;
   refreshStats(st);
   onGrow?.();
+}
+// Q3.16: the same for a combat skill (st.c points, st.cx progress), at the same price per point.
+export function practiseCombat(st: PersonStats, k: CombatSkill, secs: number, onGrow?: () => void) {
+  if (practiseInto(st, "c", "cx", k, secs, false)) onGrow?.();
+}
+// Adds practice to points[k] / progress[k]; true when a point was gained.
+function practiseInto(st: PersonStats, pk: "g" | "c", xk: "x" | "cx", k: number, secs: number, atMax: boolean): boolean {
+  const g = st[pk] ?? [0, 0, 0];
+  if (g[k] >= NPC_STATS.GROW_MAX || atMax) {
+    if (st[xk]?.[k]) st[xk]![k] = 0;
+    return false;
+  }
+  const x = (st[xk] ??= [0, 0, 0]);
+  x[k] += secs;
+  if (x[k] < growSecondsFor(g[k])) return false;
+  x[k] = 0;
+  g[k]++;
+  st[pk] = g;
+  return true;
+}
+
+// ---- Q3.16 combat skills: a landed blow is Attack practice, a blocked one Defence, a blow taken Toughness ----
+// Soldiers and villagers with stats (enemies have none); the hero through combatPracticeHero.
+export function combatPractice(c: Colonist | undefined, k: CombatSkill) {
+  const st = c?.person?.stats;
+  if (statsConfig.flat || !st || c!.person!.child) return;
+  practiseCombat(st, k, NPC_STATS.COMBAT_PRACTICE[k], () =>
+    withClan(clanById(c!.clan ?? 0), () => broadcastEvent("build", `${c!.person!.name} has grown in battle: ${COMBAT_LABEL[k]} +${st.c![k]}`)));
+}
+export function combatPracticeHero(p: Player | undefined, k: CombatSkill) {
+  if (statsConfig.flat || !p || p.dead) return;
+  const prof = heroProfileOf(p);
+  practiseCombat(heroStatsOf(prof), k, NPC_STATS.COMBAT_PRACTICE[k], () => heroGrew(p, prof));
+}
+// damageMob: whoever landed the blow ("c:<id>" / "p:<id>").
+export function combatPracticeHit(attackerKey: string | undefined) {
+  if (attackerKey?.startsWith("c:")) combatPractice(colonists.get(attackerKey.slice(2)), 0);
+  else if (attackerKey?.startsWith("p:")) combatPracticeHero(players.get(attackerKey.slice(2)), 0);
+}
+// Defence: a soldier's chance to block a blow outright (mobs.ts, on top of its veteran level's).
+export function defenceBlockChance(c: Colonist): number {
+  const d = c.person?.stats?.c?.[1];
+  return d ? defenceBlockFor(d) : 0;
+}
+// Defence: the share of a blocked blow the hero's shield lets through shrinks (playerCombat.ts defendPlayer).
+export function heroGuardMult(p: Player): number {
+  const d = heroProfileOf(p).npcStats?.c?.[1];
+  return d ? defenceGuardMultFor(d) : 1;
 }
 const STAT_NAME = ["Intelligence", "Strength", "Spirit"];
 // Once a second (sim.ts): what each person is doing counts towards a stat; the hero's fights count for its Spirit.
@@ -165,15 +210,15 @@ export function labourMult(c: Colonist): number {
 export function professionLabourMult(c: Colonist, prof: Profession | undefined): number {
   return prof && LABOUR_PROFESSIONS.has(prof) ? labourMult(c) : 1;
 }
-// Strength: every blow taken shrinks as health grows (max HP itself is unchanged, like armour).
+// Strength: every blow taken shrinks as health grows (max HP itself is unchanged, like armour); Q3.16 Toughness too.
 export function healthTakenMult(c: Colonist): number {
-  const str = c.person?.stats?.str ?? STAT_MID;
-  return str === STAT_MID ? 1 : 1 / healthMultFor(str);
+  const st = c.person?.stats, str = st?.str ?? STAT_MID, t = st?.c?.[2] ?? 0;
+  return (str === STAT_MID ? 1 : 1 / healthMultFor(str)) * (t ? toughTakenMultFor(t) : 1);
 }
-// Strength: damage dealt.
+// Strength: damage dealt; Q3.16 Attack too.
 export function strengthDamageMult(c: Colonist): number {
-  const str = c.person?.stats?.str ?? STAT_MID;
-  return str === STAT_MID ? 1 : damageMultFor(str);
+  const st = c.person?.stats, str = st?.str ?? STAT_MID, a = st?.c?.[0] ?? 0;
+  return (str === STAT_MID ? 1 : damageMultFor(str)) * (a ? attackMultFor(a) : 1);
 }
 // Spirit: a regiment's morale drain (members' mean Spirit = nerve, its best = the one who leads; a nearby hero's own
 // Spirit counts as a member's for leading).

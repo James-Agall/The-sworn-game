@@ -4,6 +4,7 @@ import { isRearMob } from "./mobRoles.js";
 import { gatePassable } from "./gateRules.js";
 import { isDormantGuardian, mobBodyRadius, isGuardOrMilitiaKind, isSiegeKind } from "./unitKinds.js";
 import { soldierBlockChance } from "./soldierLevels.js";
+import { combatPractice, combatPracticeHero, defenceBlockChance } from "./personStats.js";
 import {conversationHeld} from './conversationHold.js';
 import { stepDuel, duelLive, clearDuel } from "./duelCombat.js";
 import { playerFacing, playerTurtling, shovePlayerGuard } from "./playerCombat.js";
@@ -869,7 +870,7 @@ function updateMobInner(mob: Mob, dt: number) {
         clear:worldCombatSight,cooldown:()=>{mob.attackCooldownTicks=MOB_ATTACK_COOLDOWN_TICKS;},
         retreat:()=>stepMobAwayFrom(mob,p.x,p.y,dt),moveTo:(x,y,k)=>{mob.path=[];stepRaidMobToward(mob,x,y,mob.speed*(k??1),dt);},facing:playerFacing(p),turtling:playerTurtling(p),shove:source=>shovePlayerGuard(p,source),hit:source=>{state.pendingEffects.push({fromX:source.x,fromY:source.y,toX:p.x,toY:p.y,melee:mob.melee});let blow=mob.damage*fatigueDamageMultOnMob(mob)*(source.mult??1)*callerBuffMult(mob)*ENEMY_DUEL_DAMAGE_MULT;
           if(mob.kind==='goblinRider'){const bonus=takeChargeBonus(mob);blow*=bonus;if(bonus>1){mob.withdrawUntilTick=state.cycleTick+GOBLIN_RIDER_WITHDRAW_TICKS;mob.withdrawFromX=p.x;mob.withdrawFromY=p.y;}}
-          const before=p.hp;damagePlayer(p,blow,false,{...source,heavy:source.heavy||mob.kind==='ogre'||mob.kind==='troll'});
+          const before=p.hp;damagePlayer(p,blow,false,{...source,heavy:source.heavy||mob.kind==='ogre'||mob.kind==='troll'});if(p.hp<before)combatPracticeHero(p,2);
           if(mob.kind==='giantSpider'&&p.hp<before){p.poisonTicksRemaining=POISON_DURATION_TICKS;p.poisonDamagePerTick=POISON_DAMAGE_PER_TICK;}
           if(mob.mark===HungerMark.Vhorrun&&!p.dead&&p.hp<playerMaxHp(p)*VHORRUN_WITHDRAW_TARGET_HP)startVhorrunWithdraw(mob,p);
         }}))return;
@@ -930,8 +931,9 @@ function updateMobInner(mob: Mob, dt: number) {
           if (mob.flanker && isRearColonist(c)) {
             tacticsEvent(regimentKey(mob) ?? "", "flankStrike", `${mob.kind}->${c.kind}`);
           }
-          // Soldier levels: a veteran (level 4+) may block the blow outright (no damage, no poison; a steel spark).
-          const blockP = c.soldierXp !== undefined ? soldierBlockChance(c) : 0;
+          // Soldier levels: a veteran (level 4+) may block the blow outright (no damage, no poison; a steel spark);
+          // Q3.16: Defence adds to it, a block is Defence practice and a blow taken Toughness practice.
+          const blockP = (c.soldierXp !== undefined ? soldierBlockChance(c) : 0) + defenceBlockChance(c);
           if (blockP > 0 && Math.random() < blockP) fx.blocked = true;
           else if (mob.kind === "giantSpider") {
             c.poisonTicksRemaining = POISON_DURATION_TICKS;
@@ -939,6 +941,7 @@ function updateMobInner(mob: Mob, dt: number) {
           }
           // Battle engine phase 3: x1.25 / x1.5 on a formed regiment's flank / rear.
           noteStruck(c, mob);
+          combatPractice(c, fx.blocked ? 1 : 2);
           if (!fx.blocked) damageColonist(c, blow * directionMultOnColonist(mob.x, mob.y, c) * (c.kind === "cavalry" ? MOB_ANTI_CAVALRY_MULT[mob.kind] ?? 1 : 1));
           if (mob.mark === HungerMark.Vhorrun && c.hp > 0 && c.hp < c.maxHp * VHORRUN_WITHDRAW_TARGET_HP) {
             startVhorrunWithdraw(mob, targetPos);
@@ -951,7 +954,9 @@ function updateMobInner(mob: Mob, dt: number) {
             p.poisonTicksRemaining = POISON_DURATION_TICKS;
             p.poisonDamagePerTick = POISON_DAMAGE_PER_TICK;
           }
+          const before = p.hp;
           damagePlayer(p, blow);
+          if (p.hp < before) combatPracticeHero(p, 2); // Q3.16: Toughness practice
           if (mob.mark === HungerMark.Vhorrun && !p.dead && p.hp < playerMaxHp(p) * VHORRUN_WITHDRAW_TARGET_HP) {
             startVhorrunWithdraw(mob, targetPos);
           }

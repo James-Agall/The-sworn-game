@@ -10,7 +10,7 @@ import type { ClientMessage } from "@colony/shared/protocol";
 import { WORK_HELP, WORK_LABEL, WORK_PRIORITY_MAX, WORK_SHORT, WORK_TYPES, type WorkPostOption, type WorkTabRow, type WorkTabSnapshot } from "@colony/shared/work";
 import { WORK_ICON, iconImg, priorityIconUrl } from "./spriteRegistry";
 import { TRAIT_HELP, TRAIT_LABEL } from "@colony/shared/village";
-import { STAT_HELP, STAT_KEYS, STAT_LABEL, modText, statEffectLines } from "@colony/shared/npcStats";
+import { COMBAT_LABEL, STAT_HELP, STAT_KEYS, STAT_LABEL, modText, statEffectLines } from "@colony/shared/npcStats";
 
 export interface WorkUi {
   onTab(tab: WorkTabSnapshot): void;
@@ -306,6 +306,14 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
       row.append(label, num, bar);
       el.append(row);
     });
+    // Q3.16 combat skills grown in battle.
+    if (s.combat) {
+      const line = document.createElement("div");
+      line.className = "pcs-traits";
+      line.textContent = s.combat.map((n, i) => `${COMBAT_LABEL[i]} +${n}`).join(" · ");
+      line.title = "Grown in battle: landing blows (Attack), blocking (Defence), taking hits (Toughness)";
+      el.append(line);
+    }
     if (s.traits.length) {
       const line = document.createElement("div");
       line.className = "pcs-traits";

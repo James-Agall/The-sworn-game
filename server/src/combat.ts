@@ -16,7 +16,7 @@ import {followerKnockedOut} from "./followers.js";
 import { legacyMineAttackAim } from "./mines.js";
 import { queuePlayerAttack, defendPlayer, WOUNDED_TICKS, type CombatDamageSource } from "./playerCombat.js";
 import {advanceGroundApproach} from "./groundNavigation.js";
-import { healthTakenMult } from "./personStats.js";
+import { combatPracticeHit, healthTakenMult } from "./personStats.js";
 import { FORT_GATES, isFortPart, isLargeGate, isWideBridge } from "@colony/shared/fortifications";
 import { PADDOCK_FENCE_HP, PADDOCK_GATE_HP } from "@colony/shared/animals";
 // combat.ts: Damage (mobs, players, colonists, buildings), engagement slots, attack effects, player attacks, walls & gates, towers.
@@ -270,6 +270,8 @@ export function damageMob(mob: Mob, amount: number, attackerKey?: string) {
   }
   // Soldier levels: XP for the blow (and the kill).
   if (wasAlive) noteSoldierHit(attackerKey, mob.hp <= 0);
+  // Q3.16 combat skills: a landed blow is Attack practice.
+  if (wasAlive && amount > 0) combatPracticeHit(attackerKey);
 }
 
 // A killed player respawns at the standing Town Center nearest where they fell. With none standing

@@ -6,6 +6,7 @@ import { PLAYER_SPEED, TICK_RATE, type ClientMessage } from '@colony/shared/prot
 import type { Player } from './types.js';
 import { state } from './state.js';
 import { heroProfileOf } from './heroes.js';
+import { combatPracticeHero, heroGuardMult } from './personStats.js';
 import { isMounted } from './animals.js';
 import { resolvePlayerStrike,worldCombatSight,assistBow } from './worldPlayerStrike.js';
 import { mineArrowClear,mineHeroAttack, mineStrike, mineShove } from './mines.js';
@@ -205,8 +206,10 @@ export function defendPlayer(p:Player,amount:number,source?:CombatDamageSource):
   const parryWindow=now-s.guardAt<=4+graceTicks(p)+(hasAdventureTrait(heroProfileOf(p).equipment,"steady")?1:0);
   // A well-timed guard parries even a heavy blow (the enemy staggers, long enough to punish); a late one is smashed.
   if(source.heavy&&!parryWindow){spend(p,s,COMBAT_STAMINA.guardBrokenCost);s.guard=false;s.feedback='guardBreak';p.attackCooldownTicks=Math.max(p.attackCooldownTicks,6);return amount*.8;}
+  // Q3.16: a parry or a block is Defence practice, and Defence shrinks what a block lets through.
+  combatPracticeHero(p,1);
   if(parryWindow){s.feedback='parry';s.counterUntil=now+(hasAdventureTrait(heroProfileOf(p).equipment,'counter')?26:18);source.parry?.();return 0;}
-  s.feedback='block';spend(p,s,COMBAT_STAMINA.blockCost);if(s.exhausted){s.guard=false;s.feedback='guardBreak';spend(p,s,0);return amount*.8;}return amount*.4;
+  s.feedback='block';spend(p,s,COMBAT_STAMINA.blockCost);if(s.exhausted){s.guard=false;s.feedback='guardBreak';spend(p,s,0);return amount*.8;}return amount*.4*heroGuardMult(p);
 }
 export function playerCombatLive(p:Player):CombatLive|undefined {
   const s=runtime.get(p);if(!s||s.context!==context(p)||p.dead)return;const now=clock(),a=s.attack;
