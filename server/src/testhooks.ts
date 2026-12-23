@@ -933,6 +933,12 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     // Clans: the soldier is the requesting player's clan's. Heroes: the spawnHero hook.
     const c = msg.kind === "hero" ? null : spawnSoldierAt(msg.kind as ColonistKind, msg.x, msg.y, player.clan, { stance: msg.stance, level: typeof msg.level === "number" ? msg.level : undefined });
     reply({ id: c?.id ?? null });
+  } else if (msg.op === "spawnVillagers" && typeof msg.count === "number" && msg.count >= 1) {
+    // Speed scene (scripts/speed-scene.mjs): `count` adult villagers at the sender's clan's first Town Center, like the creative `people` op.
+    const clan = player.clan ?? 0;
+    const tc = state.townCenters.find((t) => (t.clan ?? 0) === clan);
+    const n = Math.min(200, Math.floor(msg.count));
+    reply({ ids: tc ? withClan(clanById(clan), () => Array.from({ length: n }, () => spawnVillager(tc, newPerson("immigrant")).id)) : [] });
   } else if (msg.op === "soldierLevel" && typeof msg.id === "string") {
     // Soldier levels: a unit's level / XP (optional `xp` sets it first), its damage, block chance and gear.
     const c = colonists.get(msg.id);
