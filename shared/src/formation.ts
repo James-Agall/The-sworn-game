@@ -319,6 +319,8 @@ export function computeLineFormationTargets(
 
 // Strategy mode phase 4: loose order spreads every slot this much further from the front centre.
 export const LOOSE_SPACING_MULT = 1.6;
+// Q4.12: a shield wall closes every slot in to this (shoulder to shoulder, shields overlapping).
+export const SHIELD_WALL_SPACING_MULT = 0.8;
 
 // The group's shape: the most common among its units ("line" when omitted; a tie is "line").
 export function groupShape(units: FormationUnit[]): FormationShape {
@@ -351,9 +353,10 @@ function reshapePlan(plan: FormationPlan, cx: number, cy: number, shape: Formati
   const targets = new Map<string, FormationSlot>();
   const place = (id: string, rear: boolean | undefined, depth: number, lat: number) =>
     targets.set(id, { x: cx - depth * fx + lat * px, y: cy - depth * fy + lat * py, ...(rear ? { rear } : {}) });
-  if (shape === "loose") {
-    for (const e of entries) place(e.id, e.rear, e.depth * LOOSE_SPACING_MULT, e.lat * LOOSE_SPACING_MULT);
-    return { targets, spacing: plan.spacing * LOOSE_SPACING_MULT, fx, fy, frontHalfWidth: plan.frontHalfWidth * LOOSE_SPACING_MULT };
+  if (shape === "loose" || shape === "shieldWall") {
+    const k = shape === "loose" ? LOOSE_SPACING_MULT : SHIELD_WALL_SPACING_MULT;
+    for (const e of entries) place(e.id, e.rear, e.depth * k, e.lat * k);
+    return { targets, spacing: plan.spacing * k, fx, fy, frontHalfWidth: plan.frontHalfWidth * k };
   }
   entries.sort((a, b) => a.depth - b.depth || Math.abs(a.lat) - Math.abs(b.lat));
   const n = entries.length;

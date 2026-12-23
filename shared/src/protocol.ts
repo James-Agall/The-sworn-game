@@ -592,6 +592,10 @@ export interface ArmyRegimentSnapshot {
   moraleState?: "wavering" | "routing";
   // An enemy is behind it, or a flank group is running at one of its members (costs morale).
   outflanked?: boolean;
+  // Q4.12: tiredness 0 (fresh) .. 1 (spent), the members' order groups' fatigue averaged; omitted when 0. engaged: in
+  // contact with an enemy within the last 8 s (the play view shows its banner).
+  fatigue?: number;
+  engaged?: boolean;
 }
 
 // Strategy mode phase 5 (additive): global sim time scale (one player's choice applies to everyone).
@@ -626,6 +630,9 @@ export interface EnemyRegimentSnapshot {
   // was outflanked within the last few seconds.
   morale?: number;
   outflanked?: boolean;
+  // Q4.12: the regiment's tiredness 0..1 (omitted when 0) and its formation when not a plain line.
+  fatigue?: number;
+  formation?: FormationShape;
   // A raid group held until nightfall (holdRaidGroup).
   massing?: boolean;
   // Active flank group: from its centroid to its last waypoint (behind the line), and the target unit.
@@ -658,9 +665,11 @@ export interface ArmyOrder {
 }
 // Strategy mode phase 4 (additive): a regiment's formation shape (formation.ts planOrderFormation). line =
 // the phase 3 layout (a block, or a line when a width is given); block = a square; wedge = a triangle
-// pointing along the facing; loose = the line layout at LOOSE_SPACING_MULT spacing.
-export type FormationShape = "line" | "block" | "wedge" | "loose";
-export const FORMATION_SHAPES: FormationShape[] = ["line", "block", "wedge", "loose"];
+// pointing along the facing; loose = the line layout at LOOSE_SPACING_MULT spacing. Q4.12: shieldWall = the line layout
+// at SHIELD_WALL_SPACING_MULT (tighter; melee troops only, slower, far less frontal missile damage); loose also takes
+// less missile damage and more in melee (server constants FORMATION_*).
+export type FormationShape = "line" | "block" | "wedge" | "loose" | "shieldWall";
+export const FORMATION_SHAPES: FormationShape[] = ["line", "block", "wedge", "loose", "shieldWall"];
 export interface ArmyOrderGroupSnapshot {
   id: string;
   unitIds: string[];

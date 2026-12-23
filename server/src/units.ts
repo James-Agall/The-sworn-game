@@ -9,7 +9,7 @@ import { FOLLOW_REVIVE_DAMAGE_MULT } from "@colony/shared/party";
 // units.ts: Soldiers: unit stats, posts and garrisons, rally/return, guard AI, bishops, task forces, army regiment derivation.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { chapelHealMultAt } from "./structures.js";
-import { colonistsNear, directionMultOnMob, fatigueDamageMultOnColonist, fatigueSpeedMult, marchSteerStep, mobsNear, pairedTargetOf } from "./battle.js";
+import { blowMultOnMob, colonistsNear, fatigueDamageMultOnColonist, fatigueOfGroup, fatigueSpeedMult, formationSpeedMult, marchSteerStep, mobsNear, pairedTargetOf } from "./battle.js";
 import {
   type ColonistKind, TileType, type ArmyRegimentSnapshot, type RegimentClass, type CombatRole,
   unitRole, HERO_CLASS_ROLE, TILE_SIZE, TICK_RATE, HungerMark, isRearRole,
@@ -324,12 +324,17 @@ export function armyRegimentsNow(): ArmyRegimentSnapshot[] {
     if (dmg > 0) d.snap.dmg = Math.round(dmg * 10) / 10;
     // Phase 6: morale (updatePlayerMorale, 1 Hz).
     const ms = playerMorale.get(moraleKey(d.snap.id));
+    if (ms && state.cycleTick - ms.lastContactTick <= ARMY_ENGAGED_SHOW_TICKS) d.snap.engaged = true;
     if (ms?.active) {
       d.snap.morale = Math.round(ms.morale);
       if (ms.routed) d.snap.moraleState = "routing";
       else if (ms.morale < PLAYER_MORALE_WAVER) d.snap.moraleState = "wavering";
       if (ms.outflanked) d.snap.outflanked = true;
     }
+    // Q4.12: tiredness, the members' order groups' fatigue averaged (banners).
+    let fatigue = 0;
+    for (const c of d.members) fatigue += fatigueOfGroup(orderGroupOfUnit.get(c.id)?.id);
+    if (fatigue > 0 && d.members.length > 0) d.snap.fatigue = Math.round((fatigue / d.members.length) * 100) / 100;
     const tf = d.snap.taskForce;
     d.snap.maxCount = tf !== undefined ? Math.max(state.taskForceMax.get(tf) ?? 0, d.members.length) : d.members.length + d.pending;
   }
@@ -337,6 +342,8 @@ export function armyRegimentsNow(): ArmyRegimentSnapshot[] {
   return result.map((d) => d.snap);
 }
 
+// Q4.12: a regiment in contact this recently counts as engaged (its banner shows in the play view).
+const ARMY_ENGAGED_SHOW_TICKS = 8 * TICK_RATE;
 // Sent when membership / names / max change, else every ARMY_REGIMENT_REFRESH_TICKS (HP drifts in between;
 // the client reads live HP from the colonists anyway).
 // `big` (a big battle, index.ts): the list is looked at every ARMY_REGIMENT_CHECK_TICKS only: nobody reads a card faster,
@@ -348,7 +355,7 @@ export function armyRegimentsForSnapshot(big = false): ArmyRegimentSnapshot[] | 
     return undefined;
   }
   const regiments = armyRegimentsNow();
-  const signature = JSON.stringify(regiments.map((r) => [r.id, r.name, r.cls, r.maxCount, r.unitIds, r.moraleState, r.outflanked]));
+  const signature = JSON.stringify(regiments.map((r) => [r.id, r.name, r.cls, r.maxCount, r.unitIds, r.moraleState, r.outflanked, r.engaged]));
   state.armyRegimentTicks++;
   if (signature === state.armyRegimentSignature && state.armyRegimentTicks < ARMY_REGIMENT_REFRESH_TICKS) return undefined;
   state.armyRegimentSignature = signature;
@@ -493,7 +500,8 @@ function guardColonistStep(c: Colonist, dt: number) {
   if (state.creative && creativeFightStep(c, dt)) return;
   let stats = unitStats(c);
   // Battle engine phase 5: a winded regiment moves slower.
-  const winded = fatigueSpeedMult(c);
+  // Q4.12: so does a shield wall.
+  const winded = fatigueSpeedMult(c) * formationSpeedMult(c);
   if (winded < 1) stats = { ...stats, speed: stats.speed * winded };
   if (c.kind === "cavalry") trackCharge(c);
 
@@ -685,8 +693,9 @@ export function guardStrike(c: Colonist, target: Mob, stats: { damage: number; c
     return;
   }
   // Armour & weapons: the weapon tier multiplies every blow (charge x2 etc. stack on top).
-  // Battle engine phase 3: x1.25 / x1.5 on a formed mob regiment's flank / rear.
-  let damage = stats.damage * armyDamageMultiplier(c.postX, c.postY) * weaponDamageMult(c) * spellBuffDamageMult("c:" + c.id) * moraleDamageMult(c) * directionMultOnMob(c.x, c.y, target) * fatigueDamageMultOnColonist(c) * mult;
+  // Battle engine phase 3: x1.25 / x1.5 on a formed mob regiment's flank / rear; Q4.12: x its formation, and a flank /
+  // rear blow costs it morale (a catapult's boulder lands as splash instead).
+  let damage = stats.damage * armyDamageMultiplier(c.postX, c.postY) * weaponDamageMult(c) * spellBuffDamageMult("c:" + c.id) * moraleDamageMult(c) * (c.kind === "catapult" ? 1 : blowMultOnMob(c.x, c.y, target, !stats.melee)) * fatigueDamageMultOnColonist(c) * mult;
   // NPC stats: Strength (1 at 5).
   damage *= strengthDamageMult(c);
   if ((c.weaponTier ?? 0) > 0) equipEvent({ type: "hit", id: c.id, tier: c.weaponTier, amount: damage, detail: String(damage / weaponDamageMult(c)) });

@@ -124,6 +124,8 @@ export interface BannerGroup {
   // appended to the label ("Wavering", "Routing", "Outflanked!").
   morale?: number;
   tag?: string;
+  // Q4.12: tiredness 0-1 (a third bar under the morale bar; omitted = none).
+  fatigue?: number;
 }
 
 interface Banner {
@@ -133,6 +135,7 @@ interface Banner {
   label: string;
   hpFrac: number;
   morale: number;
+  fatigue: number;
   color: number;
   // Screen px width (grows with the label).
   w: number;
@@ -162,7 +165,7 @@ export class StrategyBanners {
         text.position.set(0, -BANNER_H - 3);
         root.addChild(bg, text);
         this.layer.addChild(root);
-        b = { root, bg, text, label: "", hpFrac: -1, morale: -2, color: -1, w: BANNER_MIN_W };
+        b = { root, bg, text, label: "", hpFrac: -1, morale: -2, fatigue: -2, color: -1, w: BANNER_MIN_W };
         this.banners.set(g.key, b);
       }
       const label = `${g.label}${g.tag ? ` · ${g.tag}` : ""}`;
@@ -176,9 +179,11 @@ export class StrategyBanners {
       }
       const hp = Math.round(g.hpFrac * 40) / 40;
       const morale = g.morale === undefined ? -1 : Math.round(g.morale * 40) / 40;
-      if (resized || hp !== b.hpFrac || morale !== b.morale || g.color !== b.color) {
+      const fatigue = g.fatigue === undefined ? -1 : Math.round(g.fatigue * 40) / 40;
+      if (resized || hp !== b.hpFrac || morale !== b.morale || fatigue !== b.fatigue || g.color !== b.color) {
         b.hpFrac = hp;
         b.morale = morale;
+        b.fatigue = fatigue;
         b.color = g.color;
         const W = b.w;
         b.bg.clear();
@@ -188,6 +193,11 @@ export class StrategyBanners {
           const mc = morale >= 0.4 ? 0x5aa9ff : morale >= 0.15 ? 0xffb02e : 0xff3b2a;
           b.bg.rect(-W / 2 + 3, -10, W - 6, 2).fill(0x1d2a3a);
           b.bg.rect(-W / 2 + 3, -10, (W - 6) * morale, 2).fill(mc);
+        }
+        if (fatigue >= 0) {
+          // Q4.12 tiredness: fills up as the regiment tires, pale while fresh, orange once winded (past half).
+          b.bg.rect(-W / 2 + 3, -7.5, W - 6, 1.5).fill(0x2a2216);
+          b.bg.rect(-W / 2 + 3, -7.5, (W - 6) * fatigue, 1.5).fill(fatigue > 0.5 ? 0xff8a3d : 0xd9c48a);
         }
         b.bg.moveTo(-3, -5).lineTo(3, -5).lineTo(0, -1).closePath().fill(g.color);
       }

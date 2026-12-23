@@ -16,7 +16,7 @@ import { WHITE_WATER_TILES, waterFastAt } from "@colony/shared/water";
 import { worldWater } from "./worldWater.js";
 // mobs.ts: Mob kinds, sizes, hunger marks, difficulty, targeting, building routing and the mob tick.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
-import { bracedAgainst, regimentFoeFor, colonistsNear, directionMultOnColonist, fatigueDamageMultOnMob, pairedTargetOf } from "./battle.js";
+import { blowMultOnColonist, bracedAgainst, regimentFoeFor, colonistsNear, fatigueDamageMultOnMob, pairedTargetOf } from "./battle.js";
 import {
   mobSizeScale, HungerMark, HUNGER_MARK_NAMES, type MobKind, type Difficulty, MOB_SIZE_RANGE, TILE_SIZE, TileType,
   TICK_RATE, isGateTile, isSolidTile, isWaterTile, type AttackEffect,
@@ -941,10 +941,11 @@ function updateMobInner(mob: Mob, dt: number) {
             c.poisonTicksRemaining = POISON_DURATION_TICKS;
             c.poisonDamagePerTick = POISON_DAMAGE_PER_TICK;
           }
-          // Battle engine phase 3: x1.25 / x1.5 on a formed regiment's flank / rear.
+          // Battle engine phase 3: x1.25 / x1.5 on a formed regiment's flank / rear; Q4.12: x its formation (shield wall,
+          // loose), and a flank / rear blow costs the regiment morale.
           noteStruck(c, mob);
           combatPractice(c, fx.blocked ? 1 : 2);
-          if (!fx.blocked) damageColonist(c, blow * directionMultOnColonist(mob.x, mob.y, c) * (c.kind === "cavalry" ? MOB_ANTI_CAVALRY_MULT[mob.kind] ?? 1 : 1));
+          if (!fx.blocked) damageColonist(c, blow * blowMultOnColonist(mob.x, mob.y, c, !mob.melee) * (c.kind === "cavalry" ? MOB_ANTI_CAVALRY_MULT[mob.kind] ?? 1 : 1));
           if (mob.mark === HungerMark.Vhorrun && c.hp > 0 && c.hp < c.maxHp * VHORRUN_WITHDRAW_TARGET_HP) {
             startVhorrunWithdraw(mob, targetPos);
           }

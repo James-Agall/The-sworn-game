@@ -1037,8 +1037,10 @@ export function handleRegimentSettings(player: Player, msg: { regimentIds?: unkn
     if (typeof msg.holdFire === "boolean") c.holdFire = msg.holdFire || undefined;
     if (typeof msg.skirmish === "boolean") c.skirmish = msg.skirmish || undefined;
     if (typeof msg.cycleCharge === "boolean") c.cycleCharge = msg.cycleCharge || undefined;
-    if (shape && (c.shape ?? "line") !== shape) {
-      c.shape = shape === "line" ? undefined : shape;
+    // Q4.12: only melee troops can stand in a shield wall (archers in the selection keep a line).
+    const own = shape === "shieldWall" && !unitStats(c).melee ? "line" : shape;
+    if (own && (c.shape ?? "line") !== own) {
+      c.shape = own === "line" ? undefined : own;
       const g = orderGroupOfUnit.get(c.id);
       if (g) reform.add(g);
     }
@@ -1167,6 +1169,10 @@ export function enemyRegimentsNow(): EnemyRegimentSnapshot[] {
     // Phase 6: morale bar and "Outflanked!" on the enemy banner.
     if (reg) snap.morale = Math.round(reg.morale);
     if (reg?.outflankedTick !== undefined && state.cycleTick - reg.outflankedTick <= ENEMY_OUTFLANKED_SHOW_TICKS) snap.outflanked = true;
+    // Q4.12: its tiredness and a formation other than a line.
+    const br = battleRegiments.get("n:" + id);
+    if (br?.fatigue) snap.fatigue = Math.round(br.fatigue * 100) / 100;
+    if (br && br.shape !== "line" && FORMATION_SHAPES.includes(br.shape as FormationShape)) snap.formation = br.shape as FormationShape;
     const flankers = reg ? reg.flankIds.map((fid) => mobs.get(fid)).filter((m): m is Mob => !!m && m.tactic === "flank") : [];
     const end = flankers[0]?.flankWaypoints?.[flankers[0].flankWaypoints.length - 1];
     // Only a flank whose runners are in sight (the arc itself is the warning).

@@ -58,7 +58,7 @@ check(await page.evaluate(() => document.getElementById("army-window").hidden), 
 // Q4.13 the army strip, with the party screen shut: the same numbers as the party screen's days line.
 await sleep(1100);
 // The party screen and the strip are rendered from the same message: compare them in the same moment, party screen open.
-const pf = /food (\d+(?:\.\d)?) day/.exec(daysLine)?.[1], pw = /wages (\d+(?:\.\d)?) day/.exec(daysLine)?.[1];
+const pf = /food (\d+(?:\.\d)?|99\+) day/.exec(daysLine)?.[1], pw = /wages (\d+(?:\.\d)?|99\+) day/.exec(daysLine)?.[1];
 check(await page.evaluate(() => { const e = document.getElementById("army-strip"); return !!e && !e.hidden && getComputedStyle(e).display !== "none"; }), "the army strip shows in the strategy view");
 check(pf && openStrip.includes(`Food ${pf}d`) && pw && openStrip.includes(`Wages ${pw}d`), `strip days match the party screen (${daysLine} | ${openStrip.replace(/\s+/g, " ")})`);
 check(/Morale \d+/.test(openStrip) && /Wounded \d+/.test(openStrip) && /Ammo -/.test(openStrip), "strip shows morale, wounded and ammo");

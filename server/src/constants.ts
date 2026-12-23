@@ -1439,6 +1439,29 @@ export const PLAYER_ROUT_MIN_TICKS = 6 * TICK_RATE;
 export const PLAYER_ROUT_QUIET_TICKS = 4 * TICK_RATE;
 export const PLAYER_ROUT_MAX_TICKS = 25 * TICK_RATE;
 export const PLAYER_MORALE_TOAST_COOLDOWN_TICKS = 20 * TICK_RATE;
+// Q4.12 morale by blow: a blow landing on a formed regiment's flank / rear (battle.ts directionMult) costs its regiment
+// this much morale (both sides), scaled by MORALE_HIT_REF_SIZE / max(that, its peak size): ten men feel each blow,
+// a company of 150 one fifteenth of it. Frontal blows cost nothing beyond the casualties they cause.
+export const MORALE_FLANK_HIT = 1.5;
+export const MORALE_REAR_HIT = 3;
+export const MORALE_HIT_REF_SIZE = 10;
+// Q4.12 the clan's happiness sets the morale its soldiers stand at out of a fight: MORALE_MAX at 100 happiness, down to
+// PLAYER_MORALE_BASE_FLOOR x MORALE_MAX at 0 (the army strip's morale is the soldiers' average).
+export const PLAYER_MORALE_BASE_FLOOR = 0.6;
+// Q4.12 a broken regiment runs away from the enemy: to the nearest Town Center unless that lies past the enemy or
+// further than ROUT_TC_MAX_TILES, else ROUT_FLEE_TILES straight away from the enemy's centre.
+export const ROUT_TC_MAX_TILES = 40;
+export const ROUT_FLEE_TILES = 14;
+// Q4.12 formations (a formed regiment's shape, battle.ts formationTakenMult). Shield wall (melee troops only): moves at
+// SHIELD_WALL_SPEED_MULT, takes FORMATION_SHIELD_WALL_FRONT_MISSILE of an arrow / bolt from its front arc and
+// FORMATION_SHIELD_WALL_FRONT_MELEE of a frontal blow (its flanks and rear are as open as a line's). Loose: wider
+// spacing, so arrows find fewer men (FORMATION_LOOSE_MISSILE taken, any side) but blows land on men standing alone
+// (FORMATION_LOOSE_MELEE). Line, block and wedge take blows as they come.
+export const SHIELD_WALL_SPEED_MULT = 0.6;
+export const FORMATION_SHIELD_WALL_FRONT_MISSILE = 0.35;
+export const FORMATION_SHIELD_WALL_FRONT_MELEE = 0.85;
+export const FORMATION_LOOSE_MISSILE = 0.7;
+export const FORMATION_LOOSE_MELEE = 1.2;
 // Nothing world-gen places (biome seeds, ponds, POI sites) comes closer than this to the Town Center.
 export const SPAWN_CLEAR_RADIUS_TILES = 15;
 // Biome blobs (including edge jitter) never reach within this many tiles of the Town Center, so the

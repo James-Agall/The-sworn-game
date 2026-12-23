@@ -22,7 +22,8 @@ function button(text: string, blocked: string | undefined, onClick: () => void) 
   b.addEventListener("click", onClick);
   return b;
 }
-const days = (n: number | null) => (n === null ? "-" : `${n} day${n === 1 ? "" : "s"}`);
+// Q4.12: a huge figure (a test world showed 21073.6 days) reads "99+".
+const days = (n: number | null) => (n === null ? "-" : n > 99 ? "99+ days" : `${n} day${n === 1 ? "" : "s"}`);
 const troop = (m: ArmyMember) => (m.kind === "hero" ? (m.role ? `Hero, ${m.role.toLowerCase()}` : "Hero") : TROOPS[m.kind].label);
 // "A2 80%": armour tier 2 at 80%; nothing when the piece is missing.
 const gear = (m: ArmyMember) => [m.armour ? `A${m.armour} ${m.armourCond}%` : "", m.weapon ? `W${m.weapon} ${m.weaponCond}%` : ""].filter(Boolean).join(" · ") || "-";
@@ -64,7 +65,7 @@ body.interior-mode #army-strip{display:none}
     if (document.body.classList.contains("strategy-mode") && root.hidden) send({ type: "army" });
   }, 1000);
   function renderStrip(d: ArmySnapshot) {
-    const s = d.strip, left = (n: number | null) => (n === null ? "-" : `${n}d`);
+    const s = d.strip, left = (n: number | null) => (n === null ? "-" : n > 99 ? "99+d" : `${n}d`);
     const item = (label: string, value: string, warn = false, title = "") => {
       const e = el("span", warn ? "warn" : "", `${label} ${value}`);
       if (title) e.title = title;
@@ -74,7 +75,7 @@ body.interior-mode #army-strip{display:none}
     strip.replaceChildren(
       item("Food", left(s.foodDays), s.foodDays !== null && s.foodDays < 2, "Days of food left for the army"),
       item("Wages", left(s.goldDays), s.goldDays !== null && s.goldDays < 2, "Days of gold left for wages"),
-      item("Morale", String(s.morale), s.morale < 40, "The clan's morale: soldiers desert when it is low"),
+      item("Morale", String(s.morale), s.morale < 40, "The army's morale: its soldiers' average (a regiment breaks when its own runs out); the clan's happiness sets where it settles"),
       item("Wounded", `${s.wounded}${s.down ? ` (${s.down} down)` : ""}`, s.wounded > 0, "Under half health or knocked out"),
       item("Ammo", s.ammo === null ? "-" : String(s.ammo), false, "No unit carries ammunition yet"),
     );

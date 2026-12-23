@@ -83,7 +83,7 @@ export const ROLE_LABEL: Record<CombatRole, string> = {
 export const STANCE_HOTKEYS: Record<string, Stance> = { z: "defensive", x: "normal", e: "aggressive" };
 export const STANCE_LABEL: Record<Stance, string> = { defensive: "Defensive", normal: "Normal", aggressive: "Aggressive" };
 // Strategy mode phase 4: formation shape names (command bar, cards).
-export const SHAPE_LABEL: Record<FormationShape, string> = { line: "Line", block: "Block", wedge: "Wedge", loose: "Loose" };
+export const SHAPE_LABEL: Record<FormationShape, string> = { line: "Line", block: "Block", wedge: "Wedge", loose: "Loose", shieldWall: "Shield wall" };
 // Per-unit move orders go out one at a time, units already closest to their own slot first, this
 // far apart; the step shrinks for big groups so the last unit never waits more than the max spread.
 // Measured with server/formation-test.mjs (stacked-sprite time on 90/180-degree turns), this beat

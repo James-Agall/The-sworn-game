@@ -343,6 +343,11 @@ export function createStrategyView(game: StrategyViewContext) {
     }
     return strategyCam.view(now, { x: riderX, y: riderY });
   }
+  // Q4.12: the play view's battle banners are rebuilt this often (the strategy view's on every snapshot) and drawn this
+  // much larger.
+  const FIELD_BANNER_REFRESH_MS = 250;
+  const PLAY_BANNER_SCALE = 1.8;
+  let fieldBannersAt = 0;
   // Camera ticker hook, after worldLayer is placed: LOD layer toggles, dots, banner scale, setView.
   function strategyAfterCamera() {
     const active = strategyCam.active;
@@ -356,7 +361,8 @@ export function createStrategyView(game: StrategyViewContext) {
     roleRings.visible = !map;
     strategyDots.visible = map;
     strategyFog.sprite.visible = active;
-    strategyBanners.layer.visible = active;
+    // Q4.12: own regiments' banners also over a fight in the play view (not indoors).
+    strategyBanners.layer.visible = active || !document.body.classList.contains("interior-mode");
     enemyBanners.layer.visible = active;
     intel.layer.visible = active;
     orderMarkers.layer.visible = active;
@@ -364,8 +370,9 @@ export function createStrategyView(game: StrategyViewContext) {
       strategicMapSprite.texture.source.update();
       game.strategicMapDirty = false;
     }
+    // The play view's banners are drawn larger (PLAY_BANNER_SCALE): they sit over a close-up fight.
+    strategyBanners.setZoom(active ? game.camZoom : game.camZoom / PLAY_BANNER_SCALE);
     if (active) {
-      strategyBanners.setZoom(game.camZoom);
       enemyBanners.setZoom(game.camZoom);
       drawIntel(map);
     }
@@ -463,8 +470,10 @@ export function createStrategyView(game: StrategyViewContext) {
     }
     return Array.from(out);
   }
-  // Banners over each regiment's alive units and the card bar, from the server regiments + live HP.
-  function buildStrategyBanners() {
+  // Banners over each regiment's alive units and the card bar, from the server regiments + live HP. Q4.12 `field`: the
+  // play view (no cards, no enemy intel): only the regiments in or just out of a fight (engaged, wavering / routing,
+  // outflanked or tired), so their morale and tiredness show over the battle.
+  function buildStrategyBanners(field = false) {
     const byId = colonistsById();
     const banners: BannerGroup[] = [];
     const cards: RegimentCard[] = [];
@@ -501,7 +510,8 @@ export function createStrategyView(game: StrategyViewContext) {
       const hpFrac = maxHp > 0 ? hp / maxHp : alive === 0 ? 0 : reg.hpFrac;
       const roleColor = reg.role ? ROLE_COLORS[reg.role] : 0xd8a24a;
       const count = `${alive}/${Math.max(reg.maxCount, alive)}`;
-      if (alive > 0) {
+      const stirred = reg.engaged || !!reg.moraleState || !!reg.outflanked || (reg.fatigue ?? 0) > 0.05;
+      if (alive > 0 && (!field || stirred)) {
         // Phase 6: morale bar + state tag; a routing banner goes grey, a wavering one amber.
         const moraleColor = reg.moraleState === "routing" ? 0x8a8a8a : reg.moraleState === "wavering" ? 0xffb02e : roleColor;
         banners.push({
@@ -513,7 +523,9 @@ export function createStrategyView(game: StrategyViewContext) {
           x: x / alive,
           y: y / alive - BANNER_LIFT_PX,
           ...(reg.morale !== undefined ? { morale: reg.morale / 100 } : {}),
-          ...(reg.moraleState === "routing" ? { tag: "Routing" } : reg.moraleState === "wavering" ? { tag: "Wavering" } : reg.outflanked ? { tag: "Outflanked!" } : {}),
+          // Q4.12: tiredness under the morale bar.
+          fatigue: reg.fatigue ?? 0,
+          ...(reg.moraleState === "routing" ? { tag: "Routing" } : reg.moraleState === "wavering" ? { tag: "Wavering" } : reg.outflanked ? { tag: "Outflanked!" } : (reg.fatigue ?? 0) > 0.5 ? { tag: "Winded" } : {}),
         });
       }
       const iconKind: ColonistKind = first
@@ -541,6 +553,7 @@ export function createStrategyView(game: StrategyViewContext) {
       });
     }
     strategyBanners.sync(banners);
+    if (field) return;
     regimentCards.render(cards);
     buildEnemyIntel(byId, banners);
   }
@@ -581,7 +594,8 @@ export function createStrategyView(game: StrategyViewContext) {
         y: e.y - BANNER_LIFT_PX,
         // Phase 6: the enemy's morale bar, and "Outflanked!" when a rear attack is draining it.
         ...(e.morale !== undefined ? { morale: e.morale / 100 } : {}),
-        ...(e.outflanked && !e.routed ? { tag: "Outflanked!" } : {}),
+        ...(e.morale !== undefined ? { fatigue: e.fatigue ?? 0 } : {}),
+        ...(e.outflanked && !e.routed ? { tag: "Outflanked!" } : e.formation && !e.routed ? { tag: SHAPE_LABEL[e.formation] } : {}),
       };
     });
     enemyBanners.sync(groups);
@@ -681,6 +695,9 @@ export function createStrategyView(game: StrategyViewContext) {
       }
       buildStrategyBanners();
       dotsDirty = true;
+    } else if (performance.now() - fieldBannersAt >= FIELD_BANNER_REFRESH_MS) {
+      fieldBannersAt = performance.now();
+      buildStrategyBanners(true);
     }
     applyStrategyVisibility();
   }

@@ -192,6 +192,8 @@ export interface TacticsFields {
   lastRoutToastTick: number;
   // testHook "tacticsConfig" {freezeMorale:true}: morale never changes (isolates flanking in tests).
   testMoraleFrozen: boolean;
+  // Q4.12 tests: an enemy regiment's formation by its regimentKey (battle.ts npcFormation), instead of its own pick.
+  testNpcFormation?: Map<string, string>;
 }
 
 export interface WorldgenFields {

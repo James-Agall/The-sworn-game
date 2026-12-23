@@ -13,7 +13,8 @@ import {
   type TownsSnapshot, type TroopKind,
 } from "@colony/shared/towns";
 import { PARTY_ROLES } from "@colony/shared/partyLife";
-import { colonists, heroProfiles, sites, state } from "./state.js";
+import { colonists, heroProfiles, moraleRegimentOfUnit, playerMorale, sites, state } from "./state.js";
+import { playerMoraleBase } from "./tactics.js";
 import { clanById, clanIdAtIndex, withClan } from "./clans.js";
 import { tileIndicesOfAny } from "./chunks.js";
 import { broadcastEvent } from "./net.js";
@@ -182,10 +183,13 @@ export function armyRoster(player: Player): { snap: ArmySnapshot; food: ReturnTy
   for (const c of [...colonists.values(), ...extra]) if (c.kind === "hero" && ours(c)) members.push(member(c, {}, false));
   const sp = spoilsOf();
   // Q4.13 the strategy screen's army strip: the party screen's own numbers, small enough to send once a second.
-  // Morale is the clan's (state.colonyHappiness: below the thresholds soldiers desert; Q4.12 extends it); wounded is
-  // under half health or knocked out; no unit carries ammo yet.
+  // Q4.12: morale is the soldiers' average regiment morale (tactics.ts; one in no regiment stands at the clan's base
+  // morale, set by its happiness); wounded is under half health or knocked out; no unit carries ammo yet.
+  const base = playerMoraleBase();
+  let moraleSum = 0;
+  for (const u of list) moraleSum += playerMorale.get(moraleRegimentOfUnit.get(u.c.id) ?? "")?.morale ?? base;
   const strip: ArmyStrip = {
-    foodDays: army.foodDays, packDays: army.packDays, goldDays: army.goldDays, soldiers: army.soldiers, morale: Math.round(state.colonyHappiness),
+    foodDays: army.foodDays, packDays: army.packDays, goldDays: army.goldDays, soldiers: army.soldiers, morale: Math.round(list.length > 0 ? moraleSum / list.length : base),
     wounded: members.filter((m) => m.place === "down" || m.hp < m.maxHp * 0.5).length, down: members.filter((m) => m.place === "down").length, ammo: null,
   };
   return {

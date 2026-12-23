@@ -20,6 +20,7 @@ server/bloodnight-test.mjs
 server/camp-templates-test.mjs
 server/combat-depth-test.mjs
 server/combat-fixes-test.mts
+server/morale-formations-test.mts
 server/battle-size-test.mts
 server/combat-stance-test.mts
 server/companion-immersion-test.mjs

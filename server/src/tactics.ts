@@ -23,7 +23,8 @@ import {
   PLAYER_MORALE_ROUT, PLAYER_MORALE_SCAN_TILES, PLAYER_MORALE_TC_RECOVER_MULT, PLAYER_MORALE_TC_RESIST,
   PLAYER_MORALE_TC_TILES, PLAYER_MORALE_TOAST_COOLDOWN_TICKS, PLAYER_MORALE_TOWER_RESIST, PLAYER_MORALE_TOWER_TILES,
   PLAYER_MORALE_WALL_RESIST, PLAYER_MORALE_WALL_TILES, PLAYER_MORALE_WAVER, PLAYER_MORALE_WAVERING_DAMAGE,
-  PLAYER_MORALE_WINNING_PER_SEC, PLAYER_ROUT_MAX_TICKS, PLAYER_ROUT_MIN_TICKS, PLAYER_ROUT_QUIET_TICKS,
+  PLAYER_MORALE_WINNING_PER_SEC, PLAYER_ROUT_MAX_TICKS, MORALE_FLANK_HIT, MORALE_REAR_HIT, MORALE_HIT_REF_SIZE,
+  PLAYER_MORALE_BASE_FLOOR, ROUT_FLEE_TILES, ROUT_TC_MAX_TILES, PLAYER_ROUT_MIN_TICKS, PLAYER_ROUT_QUIET_TICKS,
   RAID_CRUSHED_FRACTION, RAID_LEAVE_MAX_TICKS, RAID_MORALE_ANCHOR_RESIST, RAID_MORALE_CASUALTY,
   RAID_MORALE_FRONT_LOST_PER_SEC, RAID_MORALE_GRACE_TICKS, RAID_MORALE_OUTFLANKED_PER_SEC,
   RAID_MORALE_OUTNUMBERED_PER_SEC, RAID_MORALE_ROUT, ROUT_SPEED_FACTOR, ROUT_TOAST_COOLDOWN_TICKS, SITE_KIND_WALLED,
@@ -64,6 +65,20 @@ export function setGroupTactics(l: Library) {
 function groupTactics(): Library {
   if (!library) throw new Error("tactics: groupTactics/index.ts is not loaded");
   return library;
+}
+
+// Q4.12: a blow on a formed regiment's flank / rear (battle.ts blowMultOn*, by attack angle against its facing) shakes
+// it: MORALE_FLANK_HIT / MORALE_REAR_HIT, less for a big regiment (MORALE_HIT_REF_SIZE / its peak), taken with the
+// rest of its losses at its next evaluation (so its resistances and grace apply as to any drain).
+const hitShock = (rear: boolean, peak: number) => ((rear ? MORALE_REAR_HIT : MORALE_FLANK_HIT) * MORALE_HIT_REF_SIZE) / Math.max(MORALE_HIT_REF_SIZE, peak);
+export function noteFlankHitOnMob(m: Mob, rear: boolean) {
+  const key = regimentKey(m);
+  const reg = key ? regiments.get(key) : undefined;
+  if (reg && !reg.routed) reg.pendingLoss += hitShock(rear, reg.peak);
+}
+export function noteFlankHitOnColonist(c: Colonist, rear: boolean) {
+  const reg = playerMorale.get(moraleRegimentOfUnit.get(c.id) ?? "");
+  if (reg && reg.active && !reg.routed) reg.pendingLoss += hitShock(rear, reg.peak);
 }
 
 export function noteRegimentCasualty(m: Mob) {
@@ -658,8 +673,10 @@ export function moraleToast(reg: PlayerMoraleState, text: string, force = false)
   broadcastEvent("morale", text);
 }
 
-// The regiment breaks: every member retreats to the nearest Town Center as one order group.
-export function startPlayerRout(reg: PlayerMoraleState, members: Colonist[]) {
+// The regiment breaks: every member retreats as one order group, away from `threat` (the enemy's centre): to the
+// nearest Town Center unless that lies past the enemy or more than ROUT_TC_MAX_TILES off, else ROUT_FLEE_TILES straight
+// away from the enemy (the retreat order: it fights only when cornered).
+export function startPlayerRout(reg: PlayerMoraleState, members: Colonist[], threat?: { x: number; y: number }) {
   reg.routed = true;
   reg.routedTick = state.cycleTick;
   tacticsEvent(reg.id, "playerRout", `morale ${reg.morale.toFixed(0)}`);
@@ -681,7 +698,25 @@ export function startPlayerRout(reg: PlayerMoraleState, members: Colonist[]) {
   orderGroups.set(g.id, g);
   for (const c of members) orderGroupOfUnit.set(c.id, g);
   g.rallyTable = rallyTable;
-  startArmyOrder(g, { kind: "retreat" });
+  startArmyOrder(g, { kind: "retreat", ...routFleePoint(c0, threat) });
+}
+function routFleePoint(c0: { x: number; y: number }, threat?: { x: number; y: number }): { x?: number; y?: number } {
+  if (!threat) return {};
+  const ax = c0.x - threat.x, ay = c0.y - threat.y;
+  const d = Math.hypot(ax, ay);
+  if (d < 1) return {};
+  const tc = nearestTownCenter(c0.x, c0.y);
+  if (tc) {
+    const p = tileToPixelCenter(tc);
+    const far = Math.hypot(p.x - c0.x, p.y - c0.y) > ROUT_TC_MAX_TILES * TILE_SIZE;
+    if (!far && (p.x - c0.x) * ax + (p.y - c0.y) * ay >= 0) return {};
+  }
+  // Straight away from the enemy; shorter if that ground is blocked.
+  for (const k of [1, 0.6, 0.3]) {
+    const x = c0.x + (ax / d) * ROUT_FLEE_TILES * TILE_SIZE * k, y = c0.y + (ay / d) * ROUT_FLEE_TILES * TILE_SIZE * k;
+    if (walkableAt({ x, y })) return { x, y };
+  }
+  return {};
 }
 
 export function releaseRoutedUnit(id: string, r: { hadGroup: boolean; rallyX: number; rallyY: number }) {
@@ -692,7 +727,19 @@ export function releaseRoutedUnit(id: string, r: { hadGroup: boolean; rallyX: nu
   if (c) rallyUnit(c, r.rallyX, r.rallyY, null);
 }
 
-export function evaluatePlayerRegiment(reg: PlayerMoraleState, members: Colonist[]) {
+// Q4.12: the morale the active clan's soldiers stand at out of a fight, from its happiness (PLAYER_MORALE_BASE_FLOOR).
+export function playerMoraleBase(): number {
+  const h = Math.max(0, Math.min(100, state.colonyHappiness ?? 100));
+  return MORALE_MAX * (PLAYER_MORALE_BASE_FLOOR + (1 - PLAYER_MORALE_BASE_FLOOR) * (h / 100));
+}
+// A gain never lifts morale past `base` (or where it already is); out of a fight morale above it settles back down.
+function nextPlayerMorale(morale: number, delta: number, base: number, contact: boolean): number {
+  if (delta > 0) return Math.min(Math.max(base, morale), morale + delta);
+  if (!contact && morale > base) return Math.max(base, morale - PLAYER_MORALE_RECOVER_PER_SEC);
+  return Math.max(0, Math.min(MORALE_MAX, morale + delta));
+}
+
+export function evaluatePlayerRegiment(reg: PlayerMoraleState, members: Colonist[], base = MORALE_MAX) {
   const c0 = centroidOf(members);
   let spread = 0;
   for (const c of members) spread = Math.max(spread, Math.hypot(c.x - c0.x, c.y - c0.y));
@@ -734,11 +781,13 @@ export function evaluatePlayerRegiment(reg: PlayerMoraleState, members: Colonist
     delta += PLAYER_MORALE_RECOVER_PER_SEC * (nearTownCenter(c0.x, c0.y) ? PLAYER_MORALE_TC_RECOVER_MULT : 1);
   }
   reg.pendingLoss = 0;
-  if (!state.testMoraleFrozen) reg.morale = Math.max(0, Math.min(MORALE_MAX, reg.morale + delta));
+  if (!state.testMoraleFrozen) reg.morale = nextPlayerMorale(reg.morale, delta, base, contact);
 
   if (!reg.routed) {
     if (reg.morale < PLAYER_MORALE_ROUT && contact && members.length >= PLAYER_MORALE_MIN_UNITS) {
-      startPlayerRout(reg, members);
+      let ex = 0, ey = 0;
+      for (const m of enemy.units) (ex += m.x / enemy.units.length), (ey += m.y / enemy.units.length);
+      startPlayerRout(reg, members, enemy.units.length > 0 ? { x: ex, y: ey } : undefined);
     } else if (reg.morale < PLAYER_MORALE_WAVER && delta < 0) {
       moraleToast(reg, `${reg.name} is wavering`);
     }
@@ -791,8 +840,14 @@ export function updatePlayerMorale() {
   const seen = new Set<string>();
   // Clans: every clan's regiments, keyed per clan (moraleKey).
   const all: ReturnType<typeof armyRegimentsNow> = [];
+  const bases = new Map<string, number>();
   forEachClan(() => {
-    for (const r of armyRegimentsNow()) all.push(state.clan.id === 0 ? r : { ...r, id: moraleKey(r.id) });
+    const base = playerMoraleBase();
+    for (const r of armyRegimentsNow()) {
+      const e = state.clan.id === 0 ? r : { ...r, id: moraleKey(r.id) };
+      all.push(e);
+      bases.set(e.id, base);
+    }
   });
   for (const r of all) {
     if (r.cls === "hero" || r.cls === "rams" || r.cls === "catapults") continue;
@@ -806,7 +861,7 @@ export function updatePlayerMorale() {
     let reg = playerMorale.get(r.id);
     if (!reg) {
       reg = {
-        id: r.id, name: r.name, morale: MORALE_MAX, peak: 0, active: false, routed: false, routedTick: -Infinity,
+        id: r.id, name: r.name, morale: bases.get(r.id) ?? MORALE_MAX, peak: 0, active: false, routed: false, routedTick: -Infinity,
         lastContactTick: -Infinity, fightStartTick: -Infinity, pendingLoss: 0, hadFront: false, outflanked: false, lastWarnTick: -Infinity, ratio: Infinity,
       };
       playerMorale.set(r.id, reg);
@@ -819,11 +874,11 @@ export function updatePlayerMorale() {
       // Too small to break: morale only recovers.
       reg.pendingLoss = 0;
       reg.outflanked = false;
-      reg.morale = Math.min(MORALE_MAX, reg.morale + PLAYER_MORALE_RECOVER_PER_SEC);
+      reg.morale = nextPlayerMorale(reg.morale, PLAYER_MORALE_RECOVER_PER_SEC, bases.get(r.id) ?? MORALE_MAX, false);
       continue;
     }
     reg.peak = Math.max(reg.peak, members.length);
-    evaluatePlayerRegiment(reg, members);
+    evaluatePlayerRegiment(reg, members, bases.get(r.id) ?? MORALE_MAX);
   }
   for (const id of playerMorale.keys()) if (!seen.has(id)) playerMorale.delete(id);
   pruneFriendlyGroups(seen);

@@ -997,6 +997,8 @@ export interface BattleRegiment {
   volleys?: number;
   // Phase 5: 0 (fresh) .. 1 (spent); marching / charging / fighting build it, standing recovers it.
   fatigue?: number;
+  // Q4.12: the formation's front centre, half width and depth along the facing (battle.ts formationSide).
+  side?: { x: number; y: number; halfWidth: number; depth: number };
   // Phase 6: the highest strength seen, and the enemy army (commander layer) it belongs to this cycle.
   peakStrength?: number;
   army?: string;

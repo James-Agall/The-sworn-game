@@ -11,12 +11,15 @@ import {findGroundRoute,groundLineClear,needsTravelColumn} from './groundNavigat
 import {createTravelColumn,rememberTrail,followTrail,stepTravelColumn,clearColumnDetour,type ColumnSteer} from './travelColumn.js';
 import { TICK_RATE, TILE_SIZE, type ArmyOrder } from "@colony/shared/protocol";
 import type { BattleRegiment, BattleRegimentState, Colonist, FormationMarch, Mob, OrderGroup } from "./types.js";
-import { COLONIST_BODY_RADIUS, MORALE_MAX, RETREAT_SPEED_FACTOR, SKIRMISH_DRIFT_TILES, SKIRMISH_KITE_TILES, dt } from "./constants.js";
+import {
+  COLONIST_BODY_RADIUS, FORMATION_LOOSE_MELEE, FORMATION_LOOSE_MISSILE, FORMATION_SHIELD_WALL_FRONT_MELEE, FORMATION_SHIELD_WALL_FRONT_MISSILE,
+  MORALE_MAX, RETREAT_SPEED_FACTOR, SHIELD_WALL_SPEED_MULT, SKIRMISH_DRIFT_TILES, SKIRMISH_KITE_TILES, dt,
+} from "./constants.js";
 import {
   battleRegiments, colonists, commandedTargets, mobs, moraleRegimentOfUnit, orderGroupOfUnit, orderGroups, parkedMobs, playerMorale, players,
   raidGroups, regiments, routedUnits, squadMarchSpeed, state,
 } from "./state.js";
-import { startRout, } from "./tactics.js";
+import { noteFlankHitOnColonist, noteFlankHitOnMob, startRout } from "./tactics.js";
 import { engageRaidGroup } from "./raids.js";
 import { bodyFitsPixel, canStepPixel, advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
 import { clamp, tileOfPixel, tileToPixelCenter } from "./tiles.js";
@@ -85,7 +88,8 @@ function npcState(r: BattleRegiment, members: Mob[]): BattleRegimentState {
   return members[0].siteId ? "garrison" : members.some((m) => m.groupId !== null && !m.passive) ? "march" : "idle";
 }
 
-// Members' centroid as the anchor, power as strength.
+// Members' centroid as the anchor, power as strength; Q4.12: and the formation's front centre, half width and depth
+// along its facing as its members stand (formationSide).
 function summarise(r: BattleRegiment, members: Array<{ x: number; y: number; hp: number; damage?: number }>, dmg: (i: number) => number) {
   let x = 0, y = 0, power = 0;
   for (let i = 0; i < members.length; i++) {
@@ -97,6 +101,25 @@ function summarise(r: BattleRegiment, members: Array<{ x: number; y: number; hp:
   r.anchorX = x / members.length;
   r.anchorY = y / members.length;
   r.strength = Math.round(power);
+  const fx = Math.cos(r.facing), fy = Math.sin(r.facing);
+  let w = 0, d = 0;
+  for (const m of members) {
+    const dx = m.x - r.anchorX, dy = m.y - r.anchorY;
+    w = Math.max(w, Math.abs(dx * -fy + dy * fx));
+    d = Math.max(d, Math.abs(dx * fx + dy * fy));
+  }
+  r.side = { x: r.anchorX + fx * d, y: r.anchorY + fy * d, halfWidth: w, depth: 2 * d };
+}
+// Q4.12: a standing order group's formation is the one it was formed in (its slots about the front centre it last
+// formed at), not wherever its men have stepped to fight.
+function slotSide(r: BattleRegiment, g: OrderGroup) {
+  if (g.march || !g.lastAt || !g.slotTable || g.facing === undefined) return;
+  let w = 0, d = 0;
+  for (const o of g.slotTable.offsets.values()) {
+    w = Math.max(w, Math.abs(o.ox));
+    d = Math.max(d, -o.oy);
+  }
+  r.side = { x: g.lastAt.x, y: g.lastAt.y, halfWidth: w, depth: d };
 }
 
 // Per tick: membership is synced every BRAIN_TICKS (one pass over the order groups and the mobs); each regiment's
@@ -255,9 +278,12 @@ function brainTick(r: BattleRegiment) {
     r.memberIds = members.map((c) => c.id);
     r.order = g.current;
     if (g.facing !== undefined) r.facing = g.facing;
+    // Q4.12: a group never given a facing has no front (and so no flank or rear).
+    r.faced = g.facing !== undefined;
     r.width = g.width;
     r.shape = members[0].shape ?? "line";
     summarise(r, members, () => 1);
+    slotSide(r, g);
     const mreg = playerMorale.get(moraleRegimentOfUnit.get(members[0].id) ?? "");
     r.morale = mreg ? mreg.morale : MORALE_MAX;
     setState(r, groupState(g, members));
@@ -282,6 +308,7 @@ function brainTick(r: BattleRegiment) {
       r.facing = Math.atan2(foe.y - r.anchorY, foe.x - r.anchorX);
       r.faced = true;
     }
+    r.shape = npcFormation(r, members);
     npcEdge(r, members);
   }
 }
@@ -313,6 +340,10 @@ export function fatigueDamageMultOnColonist(c: Colonist): number {
 }
 export function fatigueSpeedMult(c: Colonist): number {
   return 1 - FATIGUE_SPEED_LOSS * windedOf(orderGroupOfUnit.get(c.id)?.id);
+}
+// Q4.12: a regiment's tiredness for the banners (0..1; 0 when it has no regiment).
+export function fatigueOfGroup(id: string | null | undefined): number {
+  return id ? battleRegiments.get(id)?.fatigue ?? 0 : 0;
 }
 export function fatigueDamageMultOnMob(m: Mob): number {
   const key = regimentKey(m);
@@ -423,7 +454,7 @@ export function startFormationMarch(g: OrderGroup, members: Colonist[], targets:
   for (const c of members) {
     cx += c.x;
     cy += c.y;
-    speed = Math.min(speed, unitStats(c).speed);
+    speed = Math.min(speed, unitStats(c).speed * formationSpeedMult(c));
   }
   cx /= members.length;
   cy /= members.length;
@@ -876,8 +907,8 @@ const COS_60 = 0.5;
 function regimentFacing(id: string | null | undefined): number | null {
   const r = id ? battleRegiments.get(id) : undefined;
   if (!r || r.memberIds.length < FLANK_MIN_MEMBERS || r.state === "routing") return null;
-  // An enemy band with nobody to face yet has no flank.
-  if (r.owner.kind === "npc" && !r.faced) return null;
+  // An enemy band with nobody to face yet has no flank; nor has a group of soldiers never given a facing.
+  if (!r.faced) return null;
   return r.facing;
 }
 export function directionMult(fromX: number, fromY: number, def: { x: number; y: number }, facing: number | null): number {
@@ -895,6 +926,92 @@ export function directionMultOnColonist(fromX: number, fromY: number, c: Colonis
 export function directionMultOnMob(fromX: number, fromY: number, m: Mob): number {
   const key = regimentKey(m);
   return directionMult(fromX, fromY, m, regimentFacing(key ? "n:" + key : null));
+}
+
+// Q4.12 FORMATIONS. What a formed regiment's shape does to a blow on one of its members (constants FORMATION_*): a
+// shield wall (its melee members) turns most arrows and some blows from its front arc; loose order lets fewer arrows
+// find a man and more blows land on one alone. Not formed (regimentFacing null: under FLANK_MIN_MEMBERS, routing, an
+// enemy band facing nobody): no effect. `dir` is directionMult's answer for the same blow (1 = frontal).
+export function formationTakenMult(shape: string | undefined, dir: number, missile: boolean, defMelee: boolean): number {
+  if (shape === "shieldWall") {
+    if (dir !== 1 || !defMelee) return 1;
+    return missile ? FORMATION_SHIELD_WALL_FRONT_MISSILE : FORMATION_SHIELD_WALL_FRONT_MELEE;
+  }
+  if (shape === "loose") return missile ? FORMATION_LOOSE_MISSILE : FORMATION_LOOSE_MELEE;
+  return 1;
+}
+// The whole multiplier for a blow on a soldier / a mob (flank / rear x formation), and the morale it costs: a blow on
+// the flank or rear of a formed regiment shakes it (tactics.ts noteFlankHit*, by attack angle against its facing).
+// The damage multiplier goes by the struck man (which way he faces); the morale by where the attacker stands against
+// the whole formation (an enemy that has pushed into the ranks of a melee is at its front, not on its flank).
+export function blowMultOnColonist(fromX: number, fromY: number, c: Colonist, missile: boolean): number {
+  const id = orderGroupOfUnit.get(c.id)?.id;
+  const facing = regimentFacing(id);
+  if (facing === null) return 1;
+  const dir = directionMult(fromX, fromY, c, facing);
+  const side = formationSide(battleRegiments.get(id!)!, fromX, fromY);
+  if (side !== "front") noteFlankHitOnColonist(c, side === "rear");
+  return dir * formationTakenMult(c.shape, dir, missile, unitStats(c).melee);
+}
+export function blowMultOnMob(fromX: number, fromY: number, m: Mob, missile: boolean): number {
+  const key = regimentKey(m);
+  const id = key ? "n:" + key : null;
+  const facing = regimentFacing(id);
+  if (facing === null) return 1;
+  const r = battleRegiments.get(id!)!;
+  const dir = directionMult(fromX, fromY, m, facing);
+  const side = formationSide(r, fromX, fromY);
+  if (side !== "front") noteFlankHitOnMob(m, side === "rear");
+  return dir * formationTakenMult(r.shape, dir, missile, m.melee);
+}
+// Q4.12: where (x, y) lies against a formed regiment's formation (r.side: front centre, half width, depth): behind its
+// back rank (FORMATION_SIDE_MARGIN_TILES clear of it) = rear; beside its ends and not ahead of its front = flank;
+// anything else (ahead of it, or in among its ranks) = front.
+const FORMATION_SIDE_MARGIN_TILES = 1;
+export function formationSide(r: BattleRegiment, x: number, y: number): "front" | "flank" | "rear" {
+  const s = r.side;
+  if (!s) return "front";
+  const fx = Math.cos(r.facing), fy = Math.sin(r.facing);
+  const dx = x - s.x, dy = y - s.y;
+  const along = dx * fx + dy * fy;
+  const lat = Math.abs(dx * -fy + dy * fx);
+  const m = FORMATION_SIDE_MARGIN_TILES * TILE_SIZE;
+  if (along < -s.depth - m) return "rear";
+  if (lat > s.halfWidth + m && along <= 0) return "flank";
+  return "front";
+}
+// A shield wall moves at SHIELD_WALL_SPEED_MULT (only melee units can be set to one: orders.ts handleRegimentSettings).
+export function formationSpeedMult(c: Colonist): number {
+  return c.shape === "shieldWall" ? SHIELD_WALL_SPEED_MULT : 1;
+}
+// Q4.12: an enemy band picks its own formation each brain tick. A band of mostly melee troops holding its ground (a
+// camp's garrison, a band sheltering or holding a choke) that is being shot at from beyond reach (the regiment it faces
+// is a third or more archers, none of them within SHIELD_WALL_REACH_TILES) locks shields; otherwise it fights in line.
+// state.testNpcFormation (tests) overrides it.
+const SHIELD_WALL_REACH_TILES = 2.5;
+function npcFormation(r: BattleRegiment, members: Mob[]): string {
+  const forced = state.testNpcFormation?.get(r.id.slice(2));
+  if (forced) return forced;
+  if (!r.targetRegimentId || r.state === "routing") return "line";
+  const holding = r.owner.kind === "npc" && (r.owner.siteId !== null || r.state === "shelter" || regiments.get(r.id.slice(2))?.plan?.id === "hold_choke");
+  if (!holding) return "line";
+  const foes = groupMembersOf.get(r.targetRegimentId);
+  if (!foes || foes.length === 0) return "line";
+  let ranged = 0;
+  let near = Infinity;
+  for (const c of foes) {
+    if (!unitStats(c).melee) ranged++;
+    near = Math.min(near, Math.hypot(c.x - r.anchorX, c.y - r.anchorY));
+  }
+  if (ranged * 3 < foes.length) return "line";
+  let melee = 0;
+  let spread = 0;
+  for (const m of members) {
+    if (m.melee) melee++;
+    spread = Math.max(spread, Math.hypot(m.x - r.anchorX, m.y - r.anchorY));
+  }
+  if (melee * 2 <= members.length || near - spread <= SHIELD_WALL_REACH_TILES * TILE_SIZE) return "line";
+  return "shieldWall";
 }
 
 // Phase 4, ANTI-CAVALRY: a spear / pike in a formed regiment (regimentFacing set) struck from its front arc is
