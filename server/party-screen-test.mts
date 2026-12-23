@@ -74,6 +74,19 @@ withClan(clans[0], () => {
   assert.equal(row(m2.id).unpaid, 1);
   assert.equal(row(own[0].id).wage, TROOPS.militia.wage / 2, "own soldiers draw half");
   assert.deepEqual([row(own[1].id).armour, row(own[1].id).armourCond, row(own[1].id).weapon, row(own[1].id).weaponCond], [2, 60, 2, 90], "gear condition shown");
+  // Q4.13 the army strip is the screen's own numbers.
+  {
+    const st = army.strip;
+    assert.deepEqual([st.foodDays, st.packDays, st.goldDays, st.soldiers], [army.army.foodDays, army.army.packDays, army.army.goldDays, army.army.soldiers], "strip days are the party screen's");
+    assert.equal(st.morale, Math.round(state.colonyHappiness));
+    assert.equal(st.wounded, 0);
+    assert.equal(st.ammo, null);
+    own[0].hp = own[0].maxHp * 0.3;
+    own[2].hp = own[2].maxHp * 0.9;
+    const hurt = armySnapshot(player).strip;
+    assert.equal(hurt.wounded, 1, "under half health counts as wounded");
+    own[0].hp = own[0].maxHp;
+  }
   console.log(`party screen: ${army.members.length} rows, food ${army.army.food} and wages ${army.army.wages} a day, same as the Towns window`);
 
   // 2. Dismiss an own soldier: back to the village, gear to the armoury (worn as it was), wage gone.

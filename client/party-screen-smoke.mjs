@@ -48,9 +48,21 @@ check(/Everyone \(13\)/.test(text), `top bar opens the party screen with everyon
 check(/Follows you/.test(text) && /At home/.test(text) && /Away from home/.test(text), "shows who follows, who waits at home and who is away");
 check(/\(hired\)/.test(text) && /Dismiss/.test(text), "hired soldiers and the dismiss buttons are there");
 const armySummary = await summary();
+const daysLine = await page.evaluate(() => [...document.querySelectorAll("#army-window p")].find((p) => p.textContent.startsWith("Days left"))?.textContent ?? "");
+const stripOf = () => page.evaluate(() => document.getElementById("army-strip")?.innerText ?? "");
+const openStrip = await stripOf();
 await shot("q4.1-party-screen.png");
 await page.evaluate(() => document.querySelector("#army-window .tw-close")?.click());
 check(await page.evaluate(() => document.getElementById("army-window").hidden), "the close button closes it");
+
+// Q4.13 the army strip, with the party screen shut: the same numbers as the party screen's days line.
+await sleep(1100);
+// The party screen and the strip are rendered from the same message: compare them in the same moment, party screen open.
+const pf = /food (\d+(?:\.\d)?) day/.exec(daysLine)?.[1], pw = /wages (\d+(?:\.\d)?) day/.exec(daysLine)?.[1];
+check(await page.evaluate(() => { const e = document.getElementById("army-strip"); return !!e && !e.hidden && getComputedStyle(e).display !== "none"; }), "the army strip shows in the strategy view");
+check(pf && openStrip.includes(`Food ${pf}d`) && pw && openStrip.includes(`Wages ${pw}d`), `strip days match the party screen (${daysLine} | ${openStrip.replace(/\s+/g, " ")})`);
+check(/Morale \d+/.test(openStrip) && /Wounded \d+/.test(openStrip) && /Ammo -/.test(openStrip), "strip shows morale, wounded and ammo");
+await shot("q4.13-army-strip.png");
 
 // Same figures as the Towns window.
 await page.evaluate(() => [...document.querySelectorAll("#manage-bar button")].find((b) => b.textContent === "Towns")?.click());
@@ -74,7 +86,7 @@ await page.keyboard.press("Shift+P");
 await page.waitForSelector("#army-window:not([hidden])", { timeout: 10000 });
 await sleep(1200);
 text = await tableText();
-check(/Everyone \(13\)/.test(text), "Shift+P opens the party screen");
+check(/Everyone \(13\)/.test(text), `Shift+P opens the party screen: ${text.slice(0, 160).replace(/\s+/g, " ")}`);
 await page.evaluate(() => [...document.querySelectorAll("#army-window .tw-tabs button")].find((b) => b.textContent.startsWith("Following"))?.click());
 await sleep(300);
 const rows = await page.evaluate(() => document.querySelectorAll("#army-window tr[data-id]").length);

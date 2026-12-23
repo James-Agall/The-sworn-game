@@ -46,6 +46,40 @@ export function setupArmyWindow(send: (m: ClientMessage) => void) {
   root.addEventListener("wheel", (e) => e.stopPropagation());
   document.body.append(root);
 
+  // Q4.13 the army strip: one row under the top bar in the strategy view, from the same `army` message (asked once a
+  // second while that view is up and the party screen is shut; the screen asks itself while open).
+  const strip = el("div");
+  strip.id = "army-strip";
+  strip.hidden = true;
+  strip.setAttribute("aria-label", "Army");
+  strip.addEventListener("pointerdown", (e) => e.stopPropagation());
+  const style = document.createElement("style");
+  style.textContent = `#army-strip{position:fixed;left:50%;top:252px;transform:translateX(-50%);z-index:9;display:none;gap:14px;white-space:nowrap;padding:3px 12px;border-radius:3px;background:#241b10ee;color:#e8d9b8;font:13px Georgia,serif}
+body.strategy-mode #army-strip:not([hidden]){display:flex}
+body.interior-mode #army-strip{display:none}
+#army-strip .warn{color:#ffb4a0}`;
+  document.head.append(style);
+  document.body.append(strip);
+  window.setInterval(() => {
+    if (document.body.classList.contains("strategy-mode") && root.hidden) send({ type: "army" });
+  }, 1000);
+  function renderStrip(d: ArmySnapshot) {
+    const s = d.strip, left = (n: number | null) => (n === null ? "-" : `${n}d`);
+    const item = (label: string, value: string, warn = false, title = "") => {
+      const e = el("span", warn ? "warn" : "", `${label} ${value}`);
+      if (title) e.title = title;
+      return e;
+    };
+    strip.hidden = !s.soldiers;
+    strip.replaceChildren(
+      item("Food", left(s.foodDays), s.foodDays !== null && s.foodDays < 2, "Days of food left for the army"),
+      item("Wages", left(s.goldDays), s.goldDays !== null && s.goldDays < 2, "Days of gold left for wages"),
+      item("Morale", String(s.morale), s.morale < 40, "The clan's morale: soldiers desert when it is low"),
+      item("Wounded", `${s.wounded}${s.down ? ` (${s.down} down)` : ""}`, s.wounded > 0, "Under half health or knocked out"),
+      item("Ammo", s.ammo === null ? "-" : String(s.ammo), false, "No unit carries ammunition yet"),
+    );
+  }
+
   let data: ArmySnapshot | null = null;
   let shown = "";
   let timer = 0;
@@ -132,6 +166,7 @@ export function setupArmyWindow(send: (m: ClientMessage) => void) {
     toggle,
     onMessage(message: Extract<ServerMessage, { type: "army" }>) {
       data = message;
+      renderStrip(message);
       const next = JSON.stringify(message);
       if (next !== shown) {
         shown = next;

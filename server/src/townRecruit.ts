@@ -9,7 +9,7 @@ import { caravansFor } from "./wagons.js";
 import { jobGroupRows } from "./work.js";
 import {
   PROMOTIONS, TROOPS, UNPAID_DAYS_BEFORE_LEAVING, VOLUNTEERS, VOLUNTEER_REFRESH_DAYS,
-  type ArmyMember, type ArmyPlace, type ArmySnapshot, type MarketPrice, type PartySoldier, type TownOffer, type TownSnapshot,
+  type ArmyMember, type ArmyPlace, type ArmyStrip, type ArmySnapshot, type MarketPrice, type PartySoldier, type TownOffer, type TownSnapshot,
   type TownsSnapshot, type TroopKind,
 } from "@colony/shared/towns";
 import { PARTY_ROLES } from "@colony/shared/partyLife";
@@ -178,10 +178,17 @@ export function armyRoster(player: Player): { snap: ArmySnapshot; food: ReturnTy
   for (const c of knockedOutFollowers()) if (ours(c) && (c.kind === "hero" || armySoldiers([c]).includes(c))) members.push(member(c, {}, true));
   for (const c of [...colonists.values(), ...extra]) if (c.kind === "hero" && ours(c)) members.push(member(c, {}, false));
   const sp = spoilsOf();
+  // Q4.13 the strategy screen's army strip: the party screen's own numbers, small enough to send once a second.
+  // Morale is the clan's (state.colonyHappiness: below the thresholds soldiers desert; Q4.12 extends it); wounded is
+  // under half health or knocked out; no unit carries ammo yet.
+  const strip: ArmyStrip = {
+    foodDays: army.foodDays, packDays: army.packDays, goldDays: army.goldDays, soldiers: army.soldiers, morale: Math.round(state.colonyHappiness),
+    wounded: members.filter((m) => m.place === "down" || m.hp < m.maxHp * 0.5).length, down: members.filter((m) => m.place === "down").length, ammo: null,
+  };
   return {
     food,
     snap: {
-      army, members, followers: followersOf(player).length, followMax: FOLLOW_MAX, gold: Math.floor(state.stock.gold ?? 0),
+      army, strip, members, followers: followersOf(player).length, followMax: FOLLOW_MAX, gold: Math.floor(state.stock.gold ?? 0),
       spoils: { carried: sp.carry.length, cap: lootCarryCap(), kits: sp.kits ?? 0 },
     },
   };

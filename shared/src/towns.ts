@@ -142,8 +142,12 @@ export interface ArmyMember {
   // Why they cannot be dismissed (unset: they can).
   noDismiss?: string;
 }
+// Q4.13: the strategy screen's army strip (days are the party screen's; wounded: under half health or knocked out;
+// ammo null: nothing carries any yet).
+export interface ArmyStrip extends ArmyDays { soldiers: number; morale: number; wounded: number; down: number; ammo: number | null }
 export interface ArmySnapshot {
   army: ArmyUpkeep;
+  strip: ArmyStrip;
   members: ArmyMember[];
   followers: number;
   followMax: number;
