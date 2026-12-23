@@ -1762,6 +1762,8 @@
         text-shadow: 0 1px 1px #000;
         pointer-events: none;
       }
+      .hs-item .hs-cond { position: absolute; right: 1px; bottom: 0; font-size: 9px; line-height: 10px; font-weight: 600; color: #fbecc8; background: rgba(0, 0, 0, 0.55); padding: 0 2px; border-radius: 2px; }
+      .hs-item .hs-cond.worn { color: #ffb38a; }
       .hs-item.t2 { border-color: #c0c8d0; }
       .hs-item.t3 { border-color: #f2c94c; box-shadow: 0 0 6px rgba(242, 201, 76, 0.7); }
       .hs-item.spell { border-color: #b98cff; font-size: 20px; }
@@ -2096,6 +2098,8 @@
       <div id="bp-forge-row" hidden>
         <button id="bp-forge-armour" class="econ-btn">Forge Armour</button>
         <button id="bp-forge-weapon" class="econ-btn">Forge Weapon</button>
+        <button id="bp-forge-repair" class="econ-btn" title="Mend the clan's most worn pieces (armoury, soldiers, heroes) as good as new: cheaper than forging new">Repair worn gear</button>
+        <button id="bp-forge-kit" class="econ-btn" title="A repair kit goes with the army: a hero uses it in the field to mend what they wear">Make a repair kit</button>
         <button id="bp-forge-auto" class="econ-btn" title="Keep forging to hold the stock at the target (never spends iron / wood below the reserve)">Autocraft: Off</button>
         <button id="bp-forge-auto-less" class="econ-btn" title="Lower the autocraft target">-</button>
         <button id="bp-forge-auto-more" class="econ-btn" title="Raise the autocraft target">+</button>

@@ -2,7 +2,7 @@
 // pieces are carried with the army. One row per piece (tier, slot, condition, what it came off) with Keep / Equip on
 // (the hero or a soldier with you) / Carry / Leave; "Keep all" sends the whole pile to the armoury. Built like the
 // store panel (parchment, left side). The "Spoils (N)" button shows while pieces wait and opens it.
-import type { ClientMessage, LootAct, LootPieceView, LootView } from "@colony/shared/protocol";
+import { conditionLabel, type ClientMessage, type LootAct, type LootPieceView, type LootView } from "@colony/shared/protocol";
 
 export interface LootPanelUi {
   onLoot(m: { view?: LootView; count?: number }): void;
@@ -54,7 +54,8 @@ export function setupLootPanel(deps: { send: (m: ClientMessage) => void }): Loot
     const tr = el("tr");
     const name = el("td");
     name.append(el("span", "", `T${p.tier} ${p.slot === "weapon" ? "weapon" : "armour"}`), el("div", "store-why", p.from));
-    const cond = el("td", p.condition < 40 ? "loot-worn" : "", `${p.condition}%`);
+    // Q3b.4: worn pieces are weaker and worth less until repaired.
+    const cond = el("td", p.condition < 40 ? "loot-worn" : "", `${p.condition}% ${conditionLabel(p.condition)}`);
     const cell = el("td", "loot-acts");
     cell.append(
       button("Keep", "Send it to the colony's armoury (its condition stays with it)", () => act("keep", p.id)),
@@ -104,8 +105,18 @@ export function setupLootPanel(deps: { send: (m: ClientMessage) => void }): Loot
     }
     panel.append(el("div", "bp-row", `Carried with the army (${v.carried.length} / ${v.carryCap})`));
     if (v.carried.length) panel.append(table(v.carried, true, v));
-    const stock = (s: number[]) => s.map((n, i) => `T${i + 1} ${n}`).join(" · ");
-    panel.append(el("div", "bp-row store-foot store-why", `Armoury: weapons ${stock(v.stock.weapon)}; armour ${stock(v.stock.armour)}`));
+    const stock = (s: number[], worn?: number[]) => s.map((n, i) => `T${i + 1} ${n}${worn?.[i] ? ` (${worn[i]} worn)` : ""}`).join(" · ");
+    panel.append(el("div", "bp-row store-foot store-why", `Armoury: weapons ${stock(v.stock.weapon, v.stockWorn?.weapon)}; armour ${stock(v.stock.armour, v.stockWorn?.armour)}`));
+    // Q3b.4: repair kits the smith made go with the army; one mends what the hero wears.
+    const kits = el("div", "bp-row");
+    kits.append(
+      el("span", "", `Repair kits with the army: ${v.kits ?? 0} `),
+      button("Use a kit on yourself", "Mends each worn piece you wear by 30% (a kit in your pack goes first)", () => {
+        deps.send({ type: "useRepairKit" });
+        window.setTimeout(() => act("open"), 150);
+      }, (v.kits ?? 0) > 0),
+    );
+    panel.append(kits);
   }
 
   window.addEventListener("keydown", (e) => {

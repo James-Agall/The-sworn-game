@@ -13,7 +13,7 @@ import {adventureHash} from '@colony/shared/adventure';
 import {state,sites} from './state.js';
 import type {Player} from './types.js';
 import {lifeOf,packWeight,furnitureTalk,toast,closeTalk,handleHeroAction,type ChoiceRt} from './herolife.js';
-import {heroProfileOf,handleTakeFromArmoury,grantFoundEquipment} from './heroes.js';
+import {heroProfileOf,handleTakeFromArmoury,grantFoundEquipment,gearValue} from './heroes.js';
 
 import {clanOf,withClan} from './clans.js';
 import {clearSight,interiorEnemiesNear,mineNodeHarvest,mineNodeLive} from './mines.js';
@@ -52,7 +52,7 @@ export function useFurniture(p:Player,q:InteriorMap['props'][number],ctx:Furnitu
  if(op==='inventory'){closeTalk(p);sendTo(p,{type:'interiorPanel',panel:'inventory'});return true;}
  if(op==='stockpile'){closeTalk(p);sendTo(p,{type:'interiorPanel',panel:'stockpile'});return true;}
  if(d.action==='equipment'){
-  const weapon=q.prop==='weaponRack',slot=weapon?'weapon':'armour',tier=Math.min(3,Math.max(1,I.level)) as 1|2|3,price=(weapon?20:30)*tier;
+  const weapon=q.prop==='weaponRack',slot=weapon?'weapon':'armour',tier=Math.min(3,Math.max(1,I.level)) as 1|2|3,price=gearValue(slot,tier+1); // Q3b.4: a new piece's value (heroes.ts gearValue; worn ones are worth less)
   if(op==='take'){
    if(!safe()){toast(p,'Drive the nearby enemies away before taking equipment.');return true;}
    const parts=arg.split(':'),kind=parts[0],chosenTier=Number(parts[1]);

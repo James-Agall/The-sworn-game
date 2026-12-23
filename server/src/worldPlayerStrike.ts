@@ -8,7 +8,7 @@ import { strikeContains, WEAPON_RULES, type CombatStrike } from '@colony/shared/
 import { players, mobs, wildlife, hearths, gates, state } from './state.js';
 import type { Player } from './types.js';
 import { damagePlayer, damageMob, damageColonist, damageBuilding } from './combat.js';
-import { playerDamage, heroEvent } from './heroes.js';
+import { playerDamage, heroEvent, heroProfileOf, wearHeroWeapon } from './heroes.js';
 import { damageWildlife } from './wildlife.js';
 import { WILDLIFE_CONFIG } from './wildlife.js';
 import { campStructureHearth, damageHearth, hostileStructureAt } from './hearths.js';
@@ -59,7 +59,8 @@ export function resolvePlayerStrike(p:Player,s:CombatStrike,mult:number,origin:{
   const hostile=hostileColonistInReach(p,Infinity,s.reach);
   if(hostile)targets.push({x:hostile.x,y:hostile.y,radius:7,hit:()=>{effect(hostile);damageColonist(hostile,damage);}});
   const hits=targets.filter(t=>strikeContains(s,origin,t,t.radius)&&worldCombatSight(origin,t)).sort((a,b)=>Math.hypot(a.x-origin.x,a.y-origin.y)-Math.hypot(b.x-origin.x,b.y-origin.y)).slice(0,s.maxTargets);
-  if(hits.length){for(const t of hits)t.hit();return true;}
+  // Q3b.4: a swing that lands wears the weapon once.
+  if(hits.length){for(const t of hits)t.hit();wearHeroWeapon(heroProfileOf(p));return true;}
   for(const h of hearths.values()){
     if(h.destroyed)continue;const at=footprintHitPoint(h.x,h.y,origin.x,origin.y);
     if(strikeContains(s,origin,at,8)&&worldCombatSight(origin,at)){effect(at);damageHearth(h,damage,'p:'+p.id);return true;}

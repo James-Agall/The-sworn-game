@@ -1876,7 +1876,7 @@ export const PORT = Number.parseInt(process.env.PORT ?? "", 10) || 8080;
 // arrays/typed arrays are cleared and refilled, so nothing that holds a reference to them goes stale).
 // Not saved: player sessions (connected players respawn at a Town Center, as after a restart),
 // pendingEffects / pendingExplored / visionTile (per-tick transients) and client-only blood.
-export const SAVE_VERSION = 7; // 2: Q1.1 family names (saveMigrations.ts step 1); 3: Q3.0b owners (step 2); 4: Q3.14 roles (step 3); 5: Q3.4 logistics (step 4); 6: Q3b.2 spoils (step 5); 7: Q3b.3 band loot (step 6)
+export const SAVE_VERSION = 8; // 2: Q1.1 family names (saveMigrations.ts step 1); 3: Q3.0b owners (step 2); 4: Q3.14 roles (step 3); 5: Q3.4 logistics (step 4); 6: Q3b.2 spoils (step 5); 7: Q3b.3 band loot (step 6); 8: Q3b.4 repair kits (step 7)
 // Slot labels: saveSlotLabel (shared/src/protocol.ts); numbered autosaves: server/src/autosaves.ts.
 export const SAVE_DIR = process.env.COLONY_SAVE_DIR
   ? path.resolve(process.env.COLONY_SAVE_DIR)
@@ -2317,6 +2317,34 @@ export const BAND_STRIP_REACH_TILES = 6;
 export const BAND_LOOT_MAX = 16;
 export const BAND_HERO_CARRY_SHARE = 0.5;
 export const BAND_LOOT_WEAR_PER_DAY = 2;
+// Q3b.4 worn gear (server/src/heroes.ts "worn gear"). A piece's effect falls with its condition on every wearer (hero,
+// soldiers, mobs): factor = 1 - (1 - floor) * t^2, t = (100 - condition) / (100 - MOB_GEAR_MIN_CONDITION), so light
+// wear barely shows (80%: 98%) and a battered piece is at the floor (5%: WEAR_*_FLOOR). A weapon's whole damage scales
+// (never below bare hands); armour's protection (1 - damage taken) scales. Gear never breaks (5 at worst). The player's
+// side wears more slowly than mobs (MOB_*_WEAR_*): HERO_ / SOLDIER_ rates per blow taken (each armour piece) and per
+// blow struck. Value: a piece's gold value is GEAR_VALUE_NEW (by stock tier 1..4) x GEAR_VALUE_FLOOR + (1 -
+// GEAR_VALUE_FLOOR) x (condition - 5) / 95; a trader pays GEAR_SELL_SHARE of that. Repair: a Blacksmith job restores up
+// to REPAIR_BATCH of the clan's most worn pieces (stock, soldiers, heroes) to 100 for REPAIR_GOLD_PER_TIER x tier x
+// (damage share) gold each plus REPAIR_WOOD, in REPAIR_TICKS (forging one new piece: 10-15 s and its metal). A repair
+// kit restores REPAIR_KIT_RESTORE to each piece the hero wears; the smith makes one for REPAIR_KIT_COST in
+// REPAIR_KIT_TICKS (into the army's carry), a trader sells one for REPAIR_KIT_PRICE gold (into the pack).
+export const WEAR_WEAPON_FLOOR = 0.6;
+export const WEAR_ARMOUR_FLOOR = 0.6;
+export const HERO_ARMOUR_WEAR_PER_HIT = 0.5;
+export const HERO_WEAPON_WEAR_PER_STRIKE = 0.25;
+export const SOLDIER_ARMOUR_WEAR_PER_HIT = 0.5;
+export const SOLDIER_WEAPON_WEAR_PER_STRIKE = 0.25;
+export const GEAR_VALUE_NEW: Record<EquipSlot, number[]> = { weapon: [5, 20, 40, 60], armour: [8, 30, 60, 90] };
+export const GEAR_VALUE_FLOOR = 0.2;
+export const GEAR_SELL_SHARE = 0.5;
+export const REPAIR_BATCH = 6;
+export const REPAIR_GOLD_PER_TIER = 3;
+export const REPAIR_WOOD = 1;
+export const REPAIR_TICKS = 8 * TICK_RATE;
+export const REPAIR_KIT_RESTORE = 30;
+export const REPAIR_KIT_COST = { gold: 4, wood: 1 };
+export const REPAIR_KIT_TICKS = 5 * TICK_RATE;
+export const REPAIR_KIT_PRICE = 15;
 export const QM_RESUPPLY_PER_LEVEL = 0.15;
 // One sheet tab per hero: at most this many in the colony.
 export const HERO_MAX_TOTAL = 9;

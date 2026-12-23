@@ -210,6 +210,8 @@ export type DialogueAction =
   | "hallDeposit" | "hallGear" | "chestPrivate"
   // Gap closure G6: a trader lists the clan's animals for sale.
   | "sellAnimals"
+  // Q3b.4: a trader buys spare (and worn) gear at its condition's price, and sells a repair kit.
+  | "sellGear" | "buyRepairKit"
   // Gap closure G5: a tavern patron's rumour (camps / settlements / ore nearby) and a drink at the tavern.
   | "patronRumour" | "drink"
   // Innkeeper: buy a rumour (gold, reveals a place) / rest at the inn (gold).
@@ -267,6 +269,8 @@ export const DIALOGUE: Record<NpcRole, Record<string, DialogueNodeDef>> = {
         { label: "Show me your goods.", action: "trade", tiers: TRADING },
         { label: "Buy what I carry.", action: "sellPack", tiers: TRADING },
         { label: "Sell animals.", action: "sellAnimals", tiers: TRADING },
+        { label: "Buy my spare gear.", action: "sellGear", tiers: TRADING },
+        { label: "Sell me a repair kit.", action: "buyRepairKit", tiers: TRADING },
         { label: "Need anything fetched?", action: "roleWork", tiers: NOT_HOSTILE },
         { label: ROLE_PERKS.trader.label, action: "rolePerk", tiers: TRADING },
         { label: "Heard anything on the road?", action: "rumour", tiers: NOT_HOSTILE },

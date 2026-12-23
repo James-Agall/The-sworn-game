@@ -54,7 +54,7 @@ import { isRoutedUnit, moraleDamageMult } from "./tactics.js";
 import { strengthDamageMult } from "./personStats.js";
 import { stepRaidMobToward } from "./raids.js";
 import { hearthStep } from "./hearths.js";
-import { equipEvent, heroBaseStats, heroCombatStats, heroTestEvent, playerMaxHp, weaponDamageMult } from "./heroes.js";
+import { equipEvent, heroBaseStats, heroCombatStats, heroTestEvent, playerMaxHp, weaponDamageMult, wearUnitWeapon } from "./heroes.js";
 import { heroAutoCast, spellBuffDamageMult, spellBuffSpeedMult } from "./spells.js";
 import { bombardPoint, bombardStep, isCommandable, unitOrderKind } from "./orders.js";
 import { clanIdAt, clanTownCenters, inClan, moraleKey } from "./clans.js";
@@ -690,6 +690,8 @@ export function guardStrike(c: Colonist, target: Mob, stats: { damage: number; c
   // NPC stats: Strength (1 at 5).
   damage *= strengthDamageMult(c);
   if ((c.weaponTier ?? 0) > 0) equipEvent({ type: "hit", id: c.id, tier: c.weaponTier, amount: damage, detail: String(damage / weaponDamageMult(c)) });
+  // Q3b.4: every blow struck wears the weapon (one subtraction).
+  wearUnitWeapon(c);
   // Cavalry & siege: the catapult lobs a splashing boulder (never inside its minimum range), the ram
   // barely scratches units, a rider's charge doubles its first blow.
   if (c.kind === "catapult") {

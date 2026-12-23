@@ -26,7 +26,8 @@ function reset(kind='sword'){
   recomputeHeroProfile(prof);
 }
 function mob(x:number,y:number,kind='banditClubman'){
-  const m=createRaidMob(kind as any,{x:Math.floor(x/32),y:Math.floor(y/32)},'',false);Object.assign(m,{x,y,hp:500,maxHp:500,groupId:null,mark:HungerMark.None});mobs.set(m.id,m);return m;
+  const m=createRaidMob(kind as any,{x:Math.floor(x/32),y:Math.floor(y/32)},'',false);// Q3b.4: no worn kit (its random condition would shift every damage figure below).
+  Object.assign(m,{x,y,hp:500,maxHp:500,groupId:null,mark:HungerMark.None,gear:null});mobs.set(m.id,m);return m;
 }
 function tick(n=1){for(let k=0;k<n;k++){state.spellTick++;state.cycleTick++;if(p.attackCooldownTicks>0)p.attackCooldownTicks--;stepPlayerCombat(p);}}
 function gearShield(){prof.equipment.offhand={id:'shield',slot:'offhand',kind:'shield',name:'shield',tier:1,stats:{}};}

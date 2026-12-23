@@ -119,7 +119,8 @@ const kept: BodyGearPiece[] = [];
 const knight = knights[0];
 const capTier = soldierGearTierCap(knight);
 const forKnight = sp.pile.filter((s) => s.slot === "weapon" && s.tier <= capTier).sort((a, b) => b.tier - a.tier || b.condition - a.condition)[0];
-const oldWeapon = { tier: knight.weaponTier!, cond: knight.weaponCond ?? 100 };
+// Q3b.4: a piece wears in fractions in use and comes off whole.
+const oldWeapon = { tier: knight.weaponTier!, cond: Math.round(knight.weaponCond ?? 100) };
 act("equip", forKnight.id, knight.id);
 outcome.set(forKnight.id, "equip");
 ok(knight.weaponTier === forKnight.tier && (knight.weaponCond ?? 100) === forKnight.condition, `the knight wears the looted weapon (T${forKnight.tier}, ${forKnight.condition}%)`);

@@ -91,6 +91,10 @@ export const MIGRATIONS: Record<number, MigrationStep> = {
   // colony's side), a body `fallen` (the clan of a fallen soldier whose gear it holds), a body piece `taken` and a mob
   // `band` (its broken-up warband). An older save has none: no band holds anything, and its fallen left no gear.
   6: () => {},
+  // 7 -> 8 (Q3b.4): worn gear. A clan's spoils may hold `kits` (repair kits with the army), a pack item may be a repair
+  // kit (slot "kit") and conditions may be fractional (gear wears in use). An older save has none: no kits, and its
+  // worn pieces keep their condition (now weaker and cheaper until repaired).
+  7: () => {},
 };
 // What step 2 reads and writes, as a version-2 file holds it.
 type OldOwner = { clan: number; profile?: string } | null;

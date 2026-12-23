@@ -37,7 +37,7 @@ import { MOUNT_REST_DECAY_MULT, MOUNT_SPEED_MULT } from "@colony/shared/animals"
 import { heroInfirmaryHealMult, heroRestMultAt, isDuskNow, roomAtIndex, warmRoomAt } from "./structures.js";
 import { tellRumour } from "./rumours.js";
 import { STAY_SPEECH, askToStay, creditTalk } from "./talkDeals.js";
-import { GEAR_SLOTS, TICK_RATE, TILE_SIZE, TileType, isWaterTile, TRADE_GOODS, armouryDepositOf, type ArmouryDeposit, type GearItem, type TradeGood, type RelationTier } from "@colony/shared/protocol";
+import { GEAR_SLOTS, TICK_RATE, TILE_SIZE, TileType, isWaterTile, TRADE_GOODS, armouryDepositOf, conditionLabel, type ArmouryDeposit, type GearItem, type TradeGood, type RelationTier } from "@colony/shared/protocol";
 import {
   ALLIANCE_ASK_MIN, AUTO_EAT_BELOW, BRIDE_GIFT_GOLD, CEREMONY_FEE, COURT_GIFT_GOLD, COURT_NEEDED, FOUND_CAMP_COST, DIALOGUE, GATHER, GIFT_GOLD, GIFT_RELATION, HERO_SKILLS, HERO_SKILL_LABEL,
   MASTER_FEE, MASTER_MAX_LEVEL, NEED_LOW, NEED_MAX, NPC_ROLE_LABEL, PACK_CAP, PACK_FOOD, PACK_GOODS, PACK_LABEL,
@@ -69,7 +69,7 @@ import {SPECIAL_BY_ID} from "@colony/shared/specialCast";
 import {specialAddress} from "./specialCast.js";
 import { mineDigBlock, mineDigRows, mineHeroCaveIn, mineHeroDigSpeed } from "./mines.js";
 import type { ResourceKey, Colonist, HeroLife, Mob, Player, SiteState } from "./types.js";
-import { GAME_DAY_TICKS, CRAFT_RECIPES, FORGE_TICKS, FORAGE_RIPE_TO_PICKED, FORAGE_REGROW_TICKS, QUEST_MAX_PER_SITE, RELATION_ALLIED_MIN } from "./constants.js";
+import { HERO_INVENTORY_CAP, REPAIR_KIT_PRICE, GAME_DAY_TICKS, CRAFT_RECIPES, FORGE_TICKS, FORAGE_RIPE_TO_PICKED, FORAGE_REGROW_TICKS, QUEST_MAX_PER_SITE, RELATION_ALLIED_MIN } from "./constants.js";
 import { colonists, forageRegrow, hearths, mobs, players, sites, state } from "./state.js";
 import { anchorOfTile, getBuildingLevel, inBounds, isNightNow, ownerAt, tileIndex } from "./tiles.js";
 import { isWalkableTile } from "./pathfinding.js";
@@ -90,7 +90,7 @@ import {
 } from "@colony/shared/namedRoles";
 import { distinctLabels, fullNameFor } from "@colony/shared/personNames";
 import { tradeToolSpeed,missingTradeTool,bronzeToolMult, produceItem, gatesOpen, professionOf, workerLevel } from "./progression.js";
-import { equipEvent, forgeCost, forgedTier, forgeItems, heroProfileOf, playerMaxHp, recomputeHeroProfile, refuseGear, stockAddPiece } from "./heroes.js";
+import { equipEvent, forgeCost, forgedTier, forgeItems, gearSellPrice, heroProfileOf, packItemSale, playerMaxHp, recomputeHeroProfile, refuseGear, repairKitItem, stockAddPiece } from "./heroes.js";
 import {
   bringKinHome, cachedFamilySnapshot, childrenOf, courtable, familyOf, familySnapshot, heroTaken, kinBond, kinRelation, marry, partWays, resetFamilyCache,
 } from "./family.js";
@@ -195,7 +195,7 @@ export interface ChoiceRt {
   // A plain-words line shown under the choice (court rulings).
   hint?: string;
   next?: string;
-  action?: DialogueAction | "accept" | "deliver" | "learn" | "back" | "pick" | "sellAnimal" | "worldChestPut" | "worldChestTake" | "village" | "recruit";
+  action?: DialogueAction | "accept" | "deliver" | "learn" | "back" | "pick" | "sellAnimal" | "sellGearPiece" | "worldChestPut" | "worldChestTake" | "village" | "recruit";
   arg?: number | string;
 }
 // Stardew phase 5c: a talk inside a building interior (the NPC / bed / chest stands at interior px x / y of the
@@ -545,6 +545,11 @@ function actionBlock(p: Player, t: Talk, a: DialogueAction): string {
     if (life.flags[`perk:${s.id}:${r}`] === day) return "Not again today";
   }
   if (a === "sellAnimals" && animalsForSale(p.clan ?? 0).length === 0) return "You have no animals to sell";
+  if (a === "sellGear" && gearForSale(p).length === 0) return "You carry no spare weapons or armour";
+  if (a === "buyRepairKit") {
+    if ((state.stock.gold ?? 0) < REPAIR_KIT_PRICE) return `Needs ${REPAIR_KIT_PRICE} gold`;
+    if (heroProfileOf(p).inventory.length >= HERO_INVENTORY_CAP) return "Your pack is full";
+  }
   if (a === "drink") {
     if (life.flags.drinkDay === day && (life.flags.drinkN ?? 0) >= TAVERN_DRINKS_PER_DAY) return "You have had enough for today";
     if ((state.stock.gold ?? 0) < TAVERN_DRINK_GOLD) return `Needs ${TAVERN_DRINK_GOLD} gold`;
@@ -1069,6 +1074,25 @@ export function handleDialogueChoice(p: Player, idx: unknown) {
       const more: ChoiceRt[] = list.map((x) => ({ label: `Sell ${x.label} (${x.price} gold).`, action: "sellAnimal", arg: x.id }));
       return sayThen(p, t, (said ? said + ".\n\n" : "") + (list.length ? `"Bring them to me; I'll see them home. What are you selling?"` : `"Nothing left to sell, then."`), more);
     }
+    // Q3b.4: spare pack gear and the army's carried spoils, priced by tier and condition (heroes.ts gearSellPrice).
+    case "sellGear":
+    case "sellGearPiece": {
+      if (!s) return closeTalk(p);
+      const said = c.action === "sellGearPiece" ? sellGearPiece(p, s, String(c.arg ?? "")) : "";
+      if (said.startsWith("Sold")) gainSkill(p, "trading", 2);
+      const list = gearForSale(p);
+      const more: ChoiceRt[] = list.slice(0, 10).map((x) => ({ label: `Sell ${x.label} (${x.price} gold).`, action: "sellGearPiece", arg: x.id }));
+      return sayThen(p, t, (said ? said + "\n\n" : "") + (list.length ? `"Worn kit fetches less, mind. What are you selling?"` : `"Nothing left I'd buy, then."`), more);
+    }
+    case "buyRepairKit": {
+      if (!s) return closeTalk(p);
+      state.stock.gold -= REPAIR_KIT_PRICE;
+      s.stock.gold = (s.stock.gold ?? 0) + REPAIR_KIT_PRICE;
+      const prof = heroProfileOf(p);
+      prof.inventory.push(repairKitItem());
+      recomputeHeroProfile(prof);
+      return sayThen(p, t, `"Rivets, oil and a whetstone: it'll see you through." (${REPAIR_KIT_PRICE} gold; a repair kit is in your pack)`);
+    }
     case "gift": {
       if (!s) return closeTalk(p);
       state.stock.gold -= GIFT_GOLD;
@@ -1483,6 +1507,42 @@ export function packToStock(life: HeroLife, arg?: string, packGood?: PackGood): 
     n += q;
   }
   return n;
+}
+
+// Q3b.4: what a trader would buy from the hero: plain pack gear and the army's carried pieces, dearest first.
+function gearForSale(p: Player): { id: string; label: string; price: number }[] {
+  const out: { id: string; label: string; price: number }[] = [];
+  for (const it of heroProfileOf(p).inventory) {
+    const price = packItemSale(it);
+    if (price !== null) out.push({ id: `p:${it.id}`, label: `${it.name} (${Math.round(it.condition ?? 100)}%, ${conditionLabel(it.condition)})`, price });
+  }
+  for (const sp of withClan(clanOf(p), () => state.clan.progress.spoils?.carry ?? []))
+    out.push({ id: `c:${sp.id}`, label: `the army's tier-${sp.tier} ${sp.slot} (${Math.round(sp.condition)}%, ${conditionLabel(sp.condition)})`, price: gearSellPrice(sp.slot, sp.tier, sp.condition) });
+  return out.sort((a, b) => b.price - a.price);
+}
+// One piece to the settlement's trader, paid from its purse into the clan's stores.
+function sellGearPiece(p: Player, s: SiteState, id: string): string {
+  const x = gearForSale(p).find((g) => g.id === id);
+  if (!x) return "That piece is gone";
+  if ((s.stock.gold ?? 0) < x.price) return `"I haven't the coin for that today."`;
+  if (id.startsWith("p:")) {
+    const prof = heroProfileOf(p), i = prof.inventory.findIndex((it) => it.id === id.slice(2));
+    if (i < 0) return "That piece is gone";
+    prof.inventory.splice(i, 1);
+    recomputeHeroProfile(prof);
+  } else {
+    const ok = withClan(clanOf(p), () => {
+      const carry = state.clan.progress.spoils?.carry, i = carry?.findIndex((sp) => sp.id === id.slice(2)) ?? -1;
+      if (i < 0) return false;
+      carry!.splice(i, 1);
+      return true;
+    });
+    if (!ok) return "That piece is gone";
+  }
+  s.stock.gold = (s.stock.gold ?? 0) - x.price;
+  state.stock.gold = (state.stock.gold ?? 0) + x.price;
+  equipEvent({ type: "sold", amount: x.price, detail: x.label });
+  return `Sold ${x.label} for ${x.price} gold.`;
 }
 
 // Sell the pack's trade goods to the settlement (relation tier prices, its purse and daily caps); what they don't take

@@ -24,7 +24,7 @@ import { colonists, gravestones, mobs, players, state, type Clan } from "./state
 import type { Colonist, Mob, Player } from "./types.js";
 import { clanById, clanOf, withClan } from "./clans.js";
 import { sendTo } from "./net.js";
-import { equipEvent, grantFoundEquipment, handleEquipItem, isEquippedKind, pieceCondition, setPieceCondition, stockAddPiece } from "./heroes.js";
+import { equipEvent, grantFoundEquipment, handleEquipItem, isEquippedKind, mobTakeBetterPiece, pieceCondition, setPieceCondition, stockAddPiece, stockConditions } from "./heroes.js";
 import { followersOf } from "./followers.js";
 import { soldierGearTierCap } from "./soldierLevels.js";
 import { isSoldierKind } from "./unitKinds.js";
@@ -38,7 +38,7 @@ type Body = (typeof gravestones)[number];
 const RADIUS_PX = LOOT_GATHER_RADIUS_TILES * TILE_SIZE;
 const toast = (p: Player, text: string) => sendTo(p, { type: "event", category: "build", text });
 const kindLabel = (k: string) => k.replace(/[A-Z]/g, (ch) => " " + ch.toLowerCase());
-const pieceLabel = (s: { slot: EquipSlot; tier: number; condition: number }) => `tier ${s.tier} ${s.slot === "weapon" ? "weapon" : "armour"} (${s.condition}%)`;
+const pieceLabel = (s: { slot: EquipSlot; tier: number; condition: number }) => `tier ${s.tier} ${s.slot === "weapon" ? "weapon" : "armour"} (${Math.round(s.condition)}%)`;
 const GEAR_TIER_KEY: Record<EquipSlot, "armourTier" | "weaponTier"> = { armour: "armourTier", weapon: "weaponTier" };
 
 export function spoilsOf(c: Clan = state.clan): SpoilsState {
@@ -167,6 +167,8 @@ function stripFallen() {
     const b = fallen[stripCursor++ % fallen.length];
     const m = nearestBandMob(b.x, b.y, BAND_STRIP_REACH_TILES * TILE_SIZE);
     if (!m || sideHolds(b.x, b.y, b.fallen!)) continue;
+    // Q3b.4: the stripping mob first swaps in a piece that serves it better (its old one goes with the rest).
+    b.gear = mobTakeBetterPiece(m, b.gear!);
     const before = b.gear!.length, rest = addBandLoot(bandKeyOf(m), b.gear!);
     if (rest.length === before) continue;
     for (const g of b.gear!) if (!rest.includes(g)) equipEvent({ type: "loot", slot: g.slot, tier: g.tier, detail: `band ${bandKeyOf(m)} ${b.id ?? ""}` });
@@ -245,10 +247,10 @@ function equipTargets(p: Player): Colonist[] {
   return out.slice(0, 24);
 }
 const unitLabel = (c: Colonist) => {
-  const g = (slot: EquipSlot) => (c[GEAR_TIER_KEY[slot]] ? `T${c[GEAR_TIER_KEY[slot]]} ${pieceCondition(c, slot)}%` : "none");
+  const g = (slot: EquipSlot) => (c[GEAR_TIER_KEY[slot]] ? `T${c[GEAR_TIER_KEY[slot]]} ${Math.round(pieceCondition(c, slot))}%` : "none");
   return `${kindLabel(c.kind).trim()} ${c.id.replace(/\D/g, "").slice(-3)} (wears up to T${soldierGearTierCap(c)}; armour ${g("armour")}, weapon ${g("weapon")})`;
 };
-const view = (s: SpoilsPiece): LootPieceView => ({ id: s.id, slot: s.slot, tier: s.tier, condition: s.condition, from: s.from });
+const view = (s: SpoilsPiece): LootPieceView => ({ id: s.id, slot: s.slot, tier: s.tier, condition: Math.round(s.condition), from: s.from });
 const order = (a: SpoilsPiece, b: SpoilsPiece) => (a.slot === b.slot ? 0 : a.slot === "weapon" ? -1 : 1) || b.tier - a.tier || b.condition - a.condition;
 
 export function lootView(p: Player, result?: string): LootView {
@@ -257,7 +259,10 @@ export function lootView(p: Player, result?: string): LootView {
     const targets: LootTargetView[] = [{ id: "hero", label: "Yourself (tier 2+)" }, ...equipTargets(p).map((c) => ({ id: c.id, label: unitLabel(c) }))];
     return {
       pile: [...sp.pile].sort(order).map(view), carried: [...sp.carry].sort(order).map(view), carryCap: lootCarryCap(), targets,
-      stock: { armour: [...state.equipment.armour], weapon: [...state.equipment.weapon] }, ...(result ? { result } : {}),
+      stock: { armour: [...state.equipment.armour], weapon: [...state.equipment.weapon] },
+      // Q3b.4: worn pieces in the armoury and the army's repair kits.
+      stockWorn: { armour: state.equipment.armour.map((_, i) => stockConditions("armour", i + 1).length), weapon: state.equipment.weapon.map((_, i) => stockConditions("weapon", i + 1).length) },
+      kits: sp.kits ?? 0, ...(result ? { result } : {}),
     };
   });
 }

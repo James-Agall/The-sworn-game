@@ -1,7 +1,7 @@
 // Hero sheet (inventory modal): paper doll, pack, armoury, stats, spell book, needs, skills, family tabs,
 // item tooltips and the item context menu. Split out of main.ts (2026-11-26).
 import { ADVENTURE_GEAR, adventureTrait } from "@colony/shared/expeditions";
-import { PLAYER_GEAR_SLOTS, PLAYER_WEAPON_KINDS, armouryDepositLabel, armouryDepositOf, type ArmouryDeposit } from "@colony/shared/protocol";
+import { PLAYER_GEAR_SLOTS, PLAYER_WEAPON_KINDS, armouryDepositLabel, armouryDepositOf, conditionLabel, type ArmouryDeposit } from "@colony/shared/protocol";
 import { gearIconUrl } from "../heroAppearance";
 import { EQUIP_TIERS, HERO_WEAPON_KINDS } from "@colony/shared/protocol";
 import { setupHeroTools } from "../herotools";
@@ -59,15 +59,15 @@ export function createHeroSheet(game: HeroSheetContext) {
     spell1: "Spell", spell2: "Spell", spell3: "Spell", spell4: "Spell",
   };
   const SLOT_GLYPH: Record<string, string> = {
-    head: "H", chest: "C", legs: "L", offhand: "O", trinket: "T", spell: "✶", tome: "▤",
+    head: "H", chest: "C", legs: "L", offhand: "O", trinket: "T", spell: "✶", tome: "▤", kit: "✚",
     sword: "⚔", spear: "↑", bow: ")", staff: "|", shield: "O", helm: "H", greaves: "L", cuirass: "C", axe: "⚒", club: "!",
   };
   // Inventory 2026-11-26: the item's own socket kind in the tooltip (not the slot it would go to).
   const KIND_LABEL: Record<string, string> = {
-    head: "Head", chest: "Chest", legs: "Legs", weapon: "Weapon", offhand: "Off-hand", trinket: "Trinket", spell: "Spell", tome: "Spell Tome",
+    head: "Head", chest: "Chest", legs: "Legs", weapon: "Weapon", offhand: "Off-hand", trinket: "Trinket", spell: "Spell", tome: "Spell Tome", kit: "Repair kit",
   };
   const SLOT_FILL: Record<string, string> = {
-    head: "#5b6b7a", chest: "#6b4a2a", legs: "#4f5a3a", weapon: "#7a3a2a", offhand: "#3a4f6b", trinket: "#6b5a2a", spell: "#4a2f6b", tome: "#4a2f6b",
+    head: "#5b6b7a", chest: "#6b4a2a", legs: "#4f5a3a", weapon: "#7a3a2a", offhand: "#3a4f6b", trinket: "#6b5a2a", spell: "#4a2f6b", tome: "#4a2f6b", kit: "#5a4a2a",
   };
   const STAT_LINES: { key: keyof ItemStats; label: string; pct: boolean; lowerIsBetter?: boolean }[] = [
     { key: "damagePct", label: "damage", pct: true },
@@ -79,7 +79,7 @@ export function createHeroSheet(game: HeroSheetContext) {
   ];
   const signed = (n: number, pct: boolean) => `${n > 0 ? "+" : ""}${n}${pct ? "%" : ""}`;
   function gearSlotFor(item: GearItem, prof: HeroProfileSnapshot): GearSlot | null {
-    if (item.slot === "spell" || item.slot === "tome") return null;
+    if (item.slot === "spell" || item.slot === "tome" || item.slot === "kit") return null;
     if (!sheetTab && (!PLAYER_GEAR_SLOTS.includes(item.slot as GearSlot) || (item.slot === "weapon" && !PLAYER_WEAPON_KINDS.includes(item.kind as any)) || (item.slot === "offhand" && item.kind !== "shield"))) return null;
     if (item.slot === "trinket") return prof.equipment.trinket1 && !prof.equipment.trinket2 ? "trinket2" : "trinket1";
     return item.slot;
@@ -102,6 +102,13 @@ export function createHeroSheet(game: HeroSheetContext) {
       };
       el.append(img);
     }
+    // Q3b.4: a worn piece shows its condition in the corner.
+    if (item.condition !== undefined && Math.round(item.condition) < 100) {
+      const c = document.createElement("span");
+      c.className = `hs-cond${item.condition < 40 ? " worn" : ""}`;
+      c.textContent = `${Math.round(item.condition)}%`;
+      el.append(c);
+    }
     return el;
   }
   // Gear deposit tiers 2026-11-27: `notes` = extra lines under the stats (the armoury deposit tier, the special warning).
@@ -114,6 +121,13 @@ export function createHeroSheet(game: HeroSheetContext) {
     const kindText = item.kind && !["helm", "shield", "cuirass", "greaves"].includes(item.kind) ? ` (${item.kind})` : "";
     tier.textContent = `${item.tier === "relic" ? "Relic" : `Tier ${item.tier}`} · ${KIND_LABEL[item.slot] ?? item.slot}${kindText}`;
     hsTip.append(name, tier);
+    // Q3b.4: worn gear is weaker and sells for less until the smith or a repair kit mends it.
+    if (item.condition !== undefined && Math.round(item.condition) < 100) {
+      const cond = document.createElement("div");
+      cond.className = `hs-tip-note${item.condition < 40 ? " warn" : ""}`;
+      cond.textContent = `Condition ${Math.round(item.condition)}% (${conditionLabel(item.condition)}): weaker and worth less until repaired`;
+      hsTip.append(cond);
+    }
     const trait=adventureTrait(item);if(trait){const d=ADVENTURE_GEAR[trait],line=document.createElement("p");line.textContent=d.benefit+" Tradeoff: "+d.cost;hsTip.append(line);}
     for (const line of STAT_LINES) {
       const v = item.stats[line.key] ?? 0;
@@ -752,6 +766,18 @@ export function createHeroSheet(game: HeroSheetContext) {
         tomeSock.dataset.packIdx = String(idx);
         packCells.push({ el: tomeSock, item, to: armouryDepositOf(item) });
         hsInv.append(tomeSock);
+        continue;
+      }
+      // Q3b.4: a repair kit mends what this tab's hero wears, and is used up.
+      if (item.slot === "kit") {
+        const use = () => sendMessage({ type: "useRepairKit", itemId: item.id, ...heroArg });
+        const kitSock = withMenu(
+          makeSocket(null, item, { onClick: use, tip: (e) => showItemTip(e, item, null, `Click: use it on ${hero ? hero.name : "yourself"} (+30% to each worn piece) · right click: drop`, false) }),
+          item, [{ label: "Use", run: use }],
+        );
+        kitSock.dataset.packIdx = String(idx);
+        packCells.push({ el: kitSock, item, to: armouryDepositOf(item) });
+        hsInv.append(kitSock);
         continue;
       }
       const target = gearSlotFor(item, prof);

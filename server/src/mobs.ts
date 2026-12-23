@@ -868,7 +868,7 @@ function updateMobInner(mob: Mob, dt: number) {
       if(mob.attackCooldownTicks>0)mob.attackCooldownTicks--;
       if(stepDuel(mob,{id:p.id,target:p,range:["skeleton","townGuard"].includes(mob.kind)?Math.max(mob.range,TILE_SIZE*1.8):mob.range,ranged:!mob.melee,ready:mob.attackCooldownTicks<=0,scale:1,
         clear:worldCombatSight,cooldown:()=>{mob.attackCooldownTicks=MOB_ATTACK_COOLDOWN_TICKS;},
-        retreat:()=>stepMobAwayFrom(mob,p.x,p.y,dt),moveTo:(x,y,k)=>{mob.path=[];stepRaidMobToward(mob,x,y,mob.speed*(k??1),dt);},facing:playerFacing(p),turtling:playerTurtling(p),shove:source=>shovePlayerGuard(p,source),hit:source=>{state.pendingEffects.push({fromX:source.x,fromY:source.y,toX:p.x,toY:p.y,melee:mob.melee});wearMobWeapon(mob);let blow=mob.damage*fatigueDamageMultOnMob(mob)*(source.mult??1)*callerBuffMult(mob)*ENEMY_DUEL_DAMAGE_MULT;
+        retreat:()=>stepMobAwayFrom(mob,p.x,p.y,dt),moveTo:(x,y,k)=>{mob.path=[];stepRaidMobToward(mob,x,y,mob.speed*(k??1),dt);},facing:playerFacing(p),turtling:playerTurtling(p),shove:source=>shovePlayerGuard(p,source),hit:source=>{state.pendingEffects.push({fromX:source.x,fromY:source.y,toX:p.x,toY:p.y,melee:mob.melee});let blow=wearMobWeapon(mob)*mob.damage*fatigueDamageMultOnMob(mob)*(source.mult??1)*callerBuffMult(mob)*ENEMY_DUEL_DAMAGE_MULT;
           if(mob.kind==='goblinRider'){const bonus=takeChargeBonus(mob);blow*=bonus;if(bonus>1){mob.withdrawUntilTick=state.cycleTick+GOBLIN_RIDER_WITHDRAW_TICKS;mob.withdrawFromX=p.x;mob.withdrawFromY=p.y;}}
           const before=p.hp;damagePlayer(p,blow,false,{...source,heavy:source.heavy||mob.kind==='ogre'||mob.kind==='troll'});if(p.hp<before)combatPracticeHero(p,2);
           if(mob.kind==='giantSpider'&&p.hp<before){p.poisonTicksRemaining=POISON_DURATION_TICKS;p.poisonDamagePerTick=POISON_DAMAGE_PER_TICK;}
@@ -907,11 +907,12 @@ function updateMobInner(mob: Mob, dt: number) {
       const fx: AttackEffect = { fromX: mob.x, fromY: mob.y, toX: hit.x, toY: hit.y, melee: mob.melee };
       state.pendingEffects.push(fx);
       if (mob.targetId) recordMobStrike(mob, hit.x, hit.y);
-      wearMobWeapon(mob); // Q3b.1: every blow struck (landed or blocked) wears the weapon
+      // Q3b.1: every blow struck (landed or blocked) wears the weapon; Q3b.4: a worn one hits softer.
+      const weaponMult = wearMobWeapon(mob);
       // Goblin wolf rider: a charge (a straight run of CAVALRY_CHARGE_TILES) doubles its first blow on a
       // unit, and it then withdraws for GOBLIN_RIDER_WITHDRAW_TICKS before riding in again.
       // Battle engine phase 5: a winded regiment hits softer.
-      let blow = mob.damage * fatigueDamageMultOnMob(mob);
+      let blow = mob.damage * fatigueDamageMultOnMob(mob) * weaponMult;
       if (mob.kind === "goblinRider" && (mob.targetType === "colonist" || mob.targetType === "player")) {
         // Phase 4: a braced spear / pike (a formed regiment, the rider in its front arc) takes no charge bonus.
         const struckC = mob.targetType === "colonist" && mob.targetId ? colonists.get(mob.targetId) : undefined;

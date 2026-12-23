@@ -19,6 +19,8 @@ export interface SpoilsState {
   // state.equipment is as new (100). Never longer than the stock count (heroes.ts stockConditions trims it).
   wear: Record<EquipSlot, number[][]>;
   next: number;
+  // Q3b.4: repair kits the smith made, carried with the army (heroes.ts handleUseRepairKit).
+  kits?: number;
 }
 
 export const emptyWear = (): Record<EquipSlot, number[][]> => ({
@@ -55,6 +57,8 @@ export function sanitizeSpoils(raw: unknown): SpoilsState | undefined {
     }
   }
   const out: SpoilsState = { pile: list(r.pile), carry: list(r.carry), wear, next: Math.max(1, Math.floor(Number(r.next)) || 1) };
+  const kits = Math.max(0, Math.min(999, Math.floor(Number(r.kits)) || 0));
+  if (kits) out.kits = kits;
   const anyWear = Object.values(wear).some((tiers) => tiers.some((l) => l.length));
-  return out.pile.length || out.carry.length || anyWear ? out : undefined;
+  return out.pile.length || out.carry.length || anyWear || kits ? out : undefined;
 }

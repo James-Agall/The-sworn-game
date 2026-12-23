@@ -778,7 +778,8 @@ export const GEAR_SLOTS: GearSlot[] = [
 ];
 // What kind of socket an item fits (trinket -> trinket1/2, spell -> spell1-4).
 // Hero phase 4: "tome" = a Spell Tome (pack only, never equipped; "Learn" consumes it, see useTome).
-export type ItemSlotKind = "head" | "chest" | "legs" | "weapon" | "offhand" | "trinket" | "spell" | "tome";
+// Q3b.4: "kit" = a repair kit (pack only, never equipped; "Use" mends what the hero wears, see useRepairKit).
+export type ItemSlotKind = "head" | "chest" | "legs" | "weapon" | "offhand" | "trinket" | "spell" | "tome" | "kit";
 export type ItemTier = 1 | 2 | 3 | "relic";
 export interface ItemStats {
   damagePct?: number;
@@ -806,7 +807,13 @@ export interface GearItem {
   // Hero phase 4: Spell Tomes only - the spell it teaches.
   spellId?: SpellId;
   // Q3b.2: a looted (worn) piece's condition 1..99, kept through the pack and the armoury; missing = 100 (as new).
+  // Q3b.4: it also wears in use (never below 5), weakens the piece (server heroes.ts "worn gear") and lowers its price.
   condition?: number;
+}
+// Q3b.4: a short word for a piece's condition (tooltips, the loot screen, the pack).
+export function conditionLabel(condition: number | undefined): string {
+  const c = Math.round(condition ?? 100);
+  return c >= 100 ? "as new" : c >= 75 ? "lightly worn" : c >= 40 ? "worn" : "battered";
 }
 // Interior fixes 2026-11-27 (`depositGear`): the colony armoury stock (`EquipmentStock`) counts only tiers, so a pack
 // item goes in as a tier and the armoury "Take" later hands back a plain piece of that tier (the weapon kind is picked
@@ -858,6 +865,7 @@ export interface ArmouryDeposit {
 const validTier = (t: unknown): t is 1 | 2 | 3 => t === 1 || t === 2 || t === 3;
 export function armouryDepositOf(item: GearItem): ArmouryDeposit | { refuse: string } {
   if (item.slot === "tome" || item.spellId) return { refuse: "Spell tomes can't go into the armoury: learn, keep or drop them" };
+  if (item.slot === "kit") return { refuse: "Repair kits stay in your pack: use or drop them" };
   if (item.slot === "weapon") {
     const score = gearPowerScore(item.stats);
     const own = validTier(item.tier) ? item.tier : null;
@@ -1196,6 +1204,8 @@ export interface GravestoneSnapshot {
 }
 // Q3b.1 corpse looting: one piece a dead enemy wore, left on its body (server Gravestone.gear). tier 1..EQUIP_TIERS as
 // in the colony stock (state.equipment); condition 1..100 (100 = new), worn down by the hits of its last fight.
+// Q3b.4: a Blacksmith job besides forging: repair the clan's most worn pieces, or make a repair kit.
+export type ForgeJob = "repair" | "kit";
 export interface BodyGearPiece {
   slot: EquipSlot;
   tier: number;
@@ -1226,6 +1236,9 @@ export interface LootView {
   carryCap: number;
   targets: LootTargetView[];
   stock: EquipmentStock;
+  // Q3b.4: how many of the stock pieces per slot / tier are worn (below 100), and the repair kits with the army.
+  stockWorn?: EquipmentStock;
+  kits?: number;
   result?: string;
 }
 export type LootAct = "open" | "close" | "keep" | "equip" | "carry" | "leave" | "keepAll";
@@ -1428,10 +1441,11 @@ export interface BuildingInfo {
   mine?: import("./mines.js").MineInfo;
   forge?: {
     tier: number;
-    queue: { slot: EquipSlot; tier: number }[];
+    // Q3b.4: `job` repair (n worn pieces) or kit (one repair kit); missing = forge a piece of slot / tier.
+    queue: { slot: EquipSlot; tier: number; job?: ForgeJob; n?: number }[];
     progress: number | null;
     cap: number;
-    options: { slot: EquipSlot; label: string; cost: string; enabled: boolean; reason: string }[];
+    options: { slot: EquipSlot; job?: ForgeJob; label: string; cost: string; enabled: boolean; reason: string }[];
     // Forge autocraft (2026-10-30, additive; see setForgeAuto): on/off, the stock target per slot at this
     // Blacksmith's tier, the iron / wood reserve it never spends below, and what it is doing now.
     auto?: { on: boolean; target: number; reserve: number; status: string };
@@ -1635,7 +1649,9 @@ export type ClientMessage =
   // Starts building one siege engine at the Siege Workshop at the tile (building info panel button).
   | { type: "queueSiege"; tileX: number; tileY: number; kind: SiegeKind }
   // Queues one armour / weapon at the Blacksmith at the tile (tier = its level; building info panel button).
-  | { type: "queueForge"; tileX: number; tileY: number; slot: EquipSlot }
+  | { type: "queueForge"; tileX: number; tileY: number; slot: EquipSlot; job?: ForgeJob }
+  // Q3b.4: a repair kit mends what the hero (or heroId's hero) wears: the pack's (itemId, else any) or the army's.
+  | { type: "useRepairKit"; itemId?: string; heroId?: string }
   // Village life phase 3: train soldiers at a unit building (a free villager + tier gear, at once).
   | { type: "trainUnit"; tileX: number; tileY: number; count?: number | "max"; cancel?: boolean }
   // Village life phase 5: a dead hero's player picks the colonist `id` (snapshot heirs) to carry on as the hero.

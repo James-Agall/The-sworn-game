@@ -17,10 +17,10 @@ import {
   type ColonistKind, type EquipSlot, HungerMark, type Equipment, GEAR_SLOTS, PLAYER_MAX_HP, type HeroStats,
   type ItemStats, type GearItem, type HeroClass, SPELL_SLOT_COUNT, type HeroProfileSnapshot, type GameEventCategory,
   type GearSlot, type ItemSlotKind, HERO_CLASSES, type HeroSheetSnapshot, type BuildingInfo, HERO_CLASS_LABEL,
-  TileType, TICK_RATE, type BodyGearPiece,
+  TileType, TICK_RATE, type BodyGearPiece, type ForgeJob, armouryDepositOf,
 } from "@colony/shared/protocol";
 import { emptyWear } from "./spoilsData.js";
-import type { Colonist, Cost, HeroProfile, Mob, MobGear, Player } from "./types.js";
+import type { Colonist, Cost, ForgeQueueState, HeroProfile, Mob, MobGear, Player } from "./types.js";
 import {
   ARMOUR_DAMAGE_TAKEN_MULT, BLACKSMITH_GEAR_TIER_OFFSET, EQUIPPED_KINDS, EQUIP_ARMOURED_KINDS, EQUIP_DROP_TIER, EQUIP_LOOT_TIER_WEIGHTS,
   EQUIP_SLOT_LABEL, EQUIP_TIERS, EQUIP_TOAST_THROTTLE_TICKS, FORGE_ARMOUR_IRON, FORGE_AUTO_CHECK_TICKS,
@@ -32,7 +32,9 @@ import {
   HERO_RESPAWN_FEE_PER_LEVEL, HERO_XP_BOSS, HERO_XP_MARKED_MULT, HERO_XP_PER_KILL, PLAIN_GEAR,
   PLAYER_ATTACK_COOLDOWN_TICKS, PLAYER_ATTACK_DAMAGE, RELIC_CATALOGUE, RELIC_ELITE_MOB_CHANCE, RELIC_HEARTH_CHANCE,
   MOB_ARMOUR_WEAR_PER_HIT, MOB_GEAR_MIN_CONDITION, MOB_GEAR_START_CONDITION, MOB_GEAR_START_SPREAD, MOB_WEAPON_WEAR_PER_STRIKE,
-  MOB_WORN_GEAR, TEST_HOOKS, TOME_ELITE_CHANCE, TOME_HEARTH_CHANCE, UNARMED_MILITIA_DAMAGE_MULT, WEAPON_DAMAGE_MULT,
+  MOB_WORN_GEAR, GEAR_SELL_SHARE, GEAR_VALUE_FLOOR, GEAR_VALUE_NEW, HERO_ARMOUR_WEAR_PER_HIT, HERO_WEAPON_WEAR_PER_STRIKE,
+  REPAIR_BATCH, REPAIR_GOLD_PER_TIER, REPAIR_KIT_COST, REPAIR_KIT_RESTORE, REPAIR_KIT_TICKS, REPAIR_TICKS, REPAIR_WOOD,
+  SOLDIER_ARMOUR_WEAR_PER_HIT, SOLDIER_WEAPON_WEAR_PER_STRIKE, WEAR_ARMOUR_FLOOR, WEAR_WEAPON_FLOOR, TEST_HOOKS, TOME_ELITE_CHANCE, TOME_HEARTH_CHANCE, UNARMED_MILITIA_DAMAGE_MULT, WEAPON_DAMAGE_MULT,
 } from "./constants.js";
 import {
   colonists, equipEvents, forgeAuto, forgeQueues, heroEvents, heroProfiles, heroRecruits, players, respawnQueue,
@@ -111,8 +113,8 @@ export function stockTakeCondition(slot: EquipSlot, tier: number): number {
   return taken;
 }
 const COND_KEY: Record<EquipSlot, "armourCond" | "weaponCond"> = { armour: "armourCond", weapon: "weaponCond" };
-// A unit's piece condition (100 when as new or none).
-export const pieceCondition = (c: Colonist, slot: EquipSlot) => c[COND_KEY[slot]] ?? 100;
+// A unit's piece condition (100 when as new or none), whole (Q3b.4: it wears in fractions in use).
+export const pieceCondition = (c: Colonist, slot: EquipSlot) => Math.round(c[COND_KEY[slot]] ?? 100);
 export function setPieceCondition(c: Colonist, slot: EquipSlot, condition: number) {
   if (condition >= 100) delete c[COND_KEY[slot]];
   else c[COND_KEY[slot]] = Math.max(1, Math.round(condition));
@@ -187,13 +189,21 @@ export function updateGearPickup() {
   });
 }
 
+// Q3b.4: a worn weapon hits softer (never below bare hands); a hero's weapon is its profile's (heroWeaponWearMult).
 export function weaponDamageMult(c: Colonist): number {
   if (c.unarmed && !c.weaponTier) return UNARMED_MILITIA_DAMAGE_MULT;
-  return WEAPON_DAMAGE_MULT[c.weaponTier ?? 0] ?? 1;
+  if (c.kind === "hero") {
+    const prof = heroProfiles.get(heroKey(c.id));
+    return prof ? heroWeaponWearMult(prof) : 1;
+  }
+  const full = WEAPON_DAMAGE_MULT[c.weaponTier ?? 0] ?? 1;
+  return c.weaponCond === undefined || !c.weaponTier ? full : wornWeapon(full, c.weaponCond);
 }
 
+// Q3b.4: worn armour lets more of a blow through.
 export function armourDamageTakenMult(c: Colonist): number {
-  return ARMOUR_DAMAGE_TAKEN_MULT[c.armourTier ?? 0] ?? 1;
+  const full = ARMOUR_DAMAGE_TAKEN_MULT[c.armourTier ?? 0] ?? 1;
+  return c.armourCond === undefined || !c.armourTier ? full : wornArmour(full, c.armourCond);
 }
 
 export function rollLootTier(): number {
@@ -224,26 +234,218 @@ export function grantTieredEquipment(count: number, source: string): string {
 
 // Q3b.1 corpse looting: what a mob wears (MOB_WORN_GEAR, a tier up on a boss / Hunger-marked mob), rolled once on first
 // use so every spawn path is covered; null = it wears nothing (beasts, siege engines, deserters).
-export function mobGearOf(mob: Mob): MobGear | null {
-  if (mob.gear !== undefined) return mob.gear;
+// The tiers a mob's kind wears as new kit ([weapon, armour], 0 = none): its stats are made for these.
+function mobKitTiers(mob: Mob): [number, number] {
   const worn = mob.isDeserter ? undefined : MOB_WORN_GEAR[mob.kind];
-  if (!worn) return (mob.gear = null);
+  if (!worn) return [0, 0];
   const up = mob.boss || mob.mark !== HungerMark.None ? 1 : 0;
   const tier = (t: number) => (t > 0 ? Math.min(EQUIP_TIERS, t + up) : 0);
+  return [tier(worn[0]), tier(worn[1])];
+}
+export function mobGearOf(mob: Mob): MobGear | null {
+  if (mob.gear !== undefined) return mob.gear;
+  if (mob.isDeserter || !MOB_WORN_GEAR[mob.kind]) return (mob.gear = null);
+  const [weaponTier, armourTier] = mobKitTiers(mob);
   const cond = () => MOB_GEAR_START_CONDITION + Math.round(Math.random() * MOB_GEAR_START_SPREAD);
-  return (mob.gear = { weaponTier: tier(worn[0]), armourTier: tier(worn[1]), weaponCond: cond(), armourCond: cond() });
+  return (mob.gear = { weaponTier, armourTier, weaponCond: cond(), armourCond: cond() });
 }
 
-// From damageMob: a blow taken wears the mob's armour.
-export function wearMobArmour(mob: Mob) {
+// From damageMob: a blow taken wears the mob's armour. Returns the blow's multiplier (Q3b.4): what its armour, worn
+// (or a better piece looted, mobTakeBetterPiece), takes against what its kind's new kit takes.
+export function wearMobArmour(mob: Mob): number {
   const g = mobGearOf(mob);
-  if (g?.armourTier) g.armourCond = Math.max(MOB_GEAR_MIN_CONDITION, g.armourCond - MOB_ARMOUR_WEAR_PER_HIT);
+  if (!g?.armourTier) return 1;
+  const mult = wornArmour(ARMOUR_DAMAGE_TAKEN_MULT[g.armourTier], g.armourCond) / (ARMOUR_DAMAGE_TAKEN_MULT[mobKitTiers(mob)[1]] ?? 1);
+  g.armourCond = Math.max(MOB_GEAR_MIN_CONDITION, g.armourCond - MOB_ARMOUR_WEAR_PER_HIT);
+  return mult;
 }
 
-// From the mob's strikes (mobs.ts, landed, blocked or parried alike): each wears its weapon.
-export function wearMobWeapon(mob: Mob) {
+// From the mob's strikes (mobs.ts, landed, blocked or parried alike): each wears its weapon. Returns the blow's
+// multiplier (Q3b.4), as wearMobArmour.
+export function wearMobWeapon(mob: Mob): number {
   const g = mobGearOf(mob);
-  if (g?.weaponTier) g.weaponCond = Math.max(MOB_GEAR_MIN_CONDITION, g.weaponCond - MOB_WEAPON_WEAR_PER_STRIKE);
+  if (!g?.weaponTier) return 1;
+  const mult = wornWeapon(WEAPON_DAMAGE_MULT[g.weaponTier], g.weaponCond) / (WEAPON_DAMAGE_MULT[mobKitTiers(mob)[0]] ?? 1);
+  g.weaponCond = Math.max(MOB_GEAR_MIN_CONDITION, g.weaponCond - MOB_WEAPON_WEAR_PER_STRIKE);
+  return mult;
+}
+
+// Q3b.4 (spoils.ts stripFallen): a band mob that strips loot swaps in a piece that serves it better than its own
+// (wornWeapon / wornArmour); its old piece goes into the pile in its place. Returns the pieces after the swap.
+export function mobTakeBetterPiece(mob: Mob, pieces: BodyGearPiece[]): BodyGearPiece[] {
+  const g = mobGearOf(mob);
+  if (!g) return pieces;
+  const out = [...pieces];
+  for (const slot of ["weapon", "armour"] as EquipSlot[]) {
+    const w = slot === "weapon";
+    const score = (tier: number, cond: number) => (!tier ? 0 : w ? wornWeapon(WEAPON_DAMAGE_MULT[tier], cond) : 1 - wornArmour(ARMOUR_DAMAGE_TAKEN_MULT[tier], cond));
+    const tier = w ? g.weaponTier : g.armourTier, cond = w ? g.weaponCond : g.armourCond;
+    let best = -1, bestScore = score(tier, cond) + 1e-9;
+    out.forEach((p, i) => { if (p.slot === slot && score(p.tier, p.condition) > bestScore) { best = i; bestScore = score(p.tier, p.condition); } });
+    if (best < 0) continue;
+    const take = out[best], had = w ? g.weaponTaken : g.armourTaken;
+    if (tier) out[best] = { slot, tier, condition: cond, ...(had ? { taken: had } : {}) };
+    else out.splice(best, 1);
+    if (w) Object.assign(g, { weaponTier: take.tier, weaponCond: take.condition, weaponTaken: take.taken });
+    else Object.assign(g, { armourTier: take.tier, armourCond: take.condition, armourTaken: take.taken });
+    if (!take.taken) delete g[w ? "weaponTaken" : "armourTaken"];
+    equipEvent({ type: "mobSwap", id: mob.id, slot, tier: take.tier, detail: `${tier}->${take.tier} ${take.condition}%` });
+  }
+  return out;
+}
+
+// ---- Q3b.4 worn gear (WEAR_*, *_WEAR_*, GEAR_VALUE_*, REPAIR_*; constants.ts) ----
+// The share of a piece's effect left at `cond`: 1 at 100, `floor` at MOB_GEAR_MIN_CONDITION, eased (light wear barely
+// shows).
+export function wearFactor(cond: number, floor: number): number {
+  const t = (100 - Math.max(MOB_GEAR_MIN_CONDITION, Math.min(100, cond))) / (100 - MOB_GEAR_MIN_CONDITION);
+  return 1 - (1 - floor) * t * t;
+}
+// A weapon of damage multiplier `full` when new, at `cond` (never below bare hands, 1).
+export const wornWeapon = (full: number, cond: number) => (full <= 1 ? full : Math.max(1, full * wearFactor(cond, WEAR_WEAPON_FLOOR)));
+// Armour that lets `full` of a blow through when new, at `cond`: its protection (1 - full) scales.
+export const wornArmour = (full: number, cond: number) => 1 - (1 - full) * wearFactor(cond, WEAR_ARMOUR_FLOOR);
+
+const HERO_ARMOUR_SLOTS: GearSlot[] = ["head", "chest", "legs", "offhand"];
+// The hero's damage against the same gear as new (stats.damageMult counts its weapon new).
+export function heroWeaponWearMult(prof: HeroProfile): number {
+  const w = prof.equipment.weapon;
+  if (!w || w.condition === undefined) return 1;
+  const full = 1 + Math.max(0, w.stats.damagePct ?? 0) / 100;
+  return wornWeapon(full, w.condition) / full;
+}
+// The hero's damage taken against the same armour as new (stats.damageTakenMult counts it new).
+export function heroArmourWearMult(prof: HeroProfile): number {
+  let full = 0, worn = 0, any = false;
+  for (const slot of HERO_ARMOUR_SLOTS) {
+    const it = prof.equipment[slot];
+    const pct = it?.stats.damageTakenPct ?? 0;
+    if (pct >= 0) continue;
+    full += pct;
+    if (it!.condition === undefined) worn += pct;
+    else (any = true), (worn += pct * wearFactor(it!.condition, WEAR_ARMOUR_FLOOR));
+  }
+  if (!any) return 1;
+  return Math.max(HERO_MIN_DAMAGE_TAKEN_MULT, 1 + worn / 100) / Math.max(HERO_MIN_DAMAGE_TAKEN_MULT, 1 + full / 100);
+}
+// One subtraction a blow; the profile is resent when the shown condition (5% steps) changes.
+function wearItem(prof: HeroProfile, it: GearItem | null, by: number) {
+  if (!it || it.slot === "trinket" || it.slot === "spell" || it.slot === "tome" || it.slot === "kit") return;
+  const before = it.condition ?? 100;
+  if (before <= MOB_GEAR_MIN_CONDITION) return;
+  it.condition = Math.max(MOB_GEAR_MIN_CONDITION, before - by);
+  if (Math.floor(it.condition / 5) !== Math.floor(before / 5)) prof.version = ++state.heroProfileVersionCounter;
+}
+// A blow taken (combat.ts damagePlayer / damageColonist): each armour piece the hero wears.
+export function wearHeroArmour(prof: HeroProfile) {
+  for (const slot of HERO_ARMOUR_SLOTS) wearItem(prof, prof.equipment[slot], HERO_ARMOUR_WEAR_PER_HIT);
+}
+// A blow struck that landed (worldPlayerStrike.ts, units.ts).
+export function wearHeroWeapon(prof: HeroProfile) {
+  wearItem(prof, prof.equipment.weapon, HERO_WEAPON_WEAR_PER_STRIKE);
+}
+// A soldier's pieces (Colonist armourCond / weaponCond; a hero's are its profile's).
+export function wearUnitArmour(c: Colonist) {
+  if (c.kind === "hero") {
+    const prof = heroProfiles.get(heroKey(c.id));
+    if (prof) wearHeroArmour(prof);
+  } else if (c.armourTier) c.armourCond = Math.max(MOB_GEAR_MIN_CONDITION, (c.armourCond ?? 100) - SOLDIER_ARMOUR_WEAR_PER_HIT);
+}
+export function wearUnitWeapon(c: Colonist) {
+  if (c.kind === "hero") {
+    const prof = heroProfiles.get(heroKey(c.id));
+    if (prof) wearHeroWeapon(prof);
+  } else if (c.weaponTier) c.weaponCond = Math.max(MOB_GEAR_MIN_CONDITION, (c.weaponCond ?? 100) - SOLDIER_WEAPON_WEAR_PER_STRIKE);
+}
+
+// Gold value of a piece of stock `slot` / `tier` at `condition` (100 = new: what a new one costs).
+export function gearValue(slot: EquipSlot, tier: number, condition = 100): number {
+  const base = GEAR_VALUE_NEW[slot][Math.min(EQUIP_TIERS, Math.max(1, Math.round(tier))) - 1];
+  const c = Math.max(MOB_GEAR_MIN_CONDITION, Math.min(100, condition));
+  return Math.max(1, Math.round(base * (GEAR_VALUE_FLOOR + ((1 - GEAR_VALUE_FLOOR) * (c - MOB_GEAR_MIN_CONDITION)) / (100 - MOB_GEAR_MIN_CONDITION))));
+}
+// What a trader pays for it.
+export const gearSellPrice = (slot: EquipSlot, tier: number, condition = 100) => Math.max(1, Math.round(gearValue(slot, tier, condition) * GEAR_SELL_SHARE));
+// A pack item a trader buys: plain weapons and armour only (as the armoury takes them), at its stock tier.
+export function packItemSale(item: GearItem): number | null {
+  const to = armouryDepositOf(item);
+  if ("refuse" in to || to.boosted) return null;
+  return gearSellPrice(to.stock, to.tier, item.condition ?? 100);
+}
+
+// Every worn piece of the active clan a smith can reach: the armoury stock, its soldiers and its heroes (players'
+// equipment and pack, hero tabs). `fix` makes it as new.
+interface WornRef { tier: number; cond: number; fix: () => void }
+function itemStockTier(it: GearItem): number {
+  return typeof it.tier === "number" ? Math.min(EQUIP_TIERS, it.tier + 1) : EQUIP_TIERS;
+}
+function wornPiecesOfClan(): WornRef[] {
+  const out: WornRef[] = [];
+  const clan = state.clan.id;
+  for (const slot of ["armour", "weapon"] as EquipSlot[]) for (let tier = 1; tier <= EQUIP_TIERS; tier++) {
+    const list = stockConditions(slot, tier);
+    for (const cond of list) out.push({ tier, cond, fix: () => { const i = list.indexOf(cond); if (i >= 0) list.splice(i, 1); } });
+  }
+  for (const c of colonists.values()) {
+    if ((c.clan ?? 0) !== clan || c.kind === "hero") continue;
+    if (c.armourTier && c.armourCond !== undefined) out.push({ tier: c.armourTier, cond: c.armourCond, fix: () => { delete c.armourCond; } });
+    if (c.weaponTier && c.weaponCond !== undefined) out.push({ tier: c.weaponTier, cond: c.weaponCond, fix: () => { delete c.weaponCond; } });
+  }
+  const profs = new Set<HeroProfile>();
+  for (const p of players.values()) if ((p.clan ?? 0) === clan) profs.add(heroProfileOf(p));
+  for (const c of colonists.values()) if (c.kind === "hero" && (c.clan ?? 0) === clan) { const pr = heroProfiles.get(heroKey(c.id)); if (pr) profs.add(pr); }
+  for (const prof of profs) {
+    const items = [...GEAR_SLOTS.map((s) => prof.equipment[s]), ...prof.inventory];
+    for (const it of items) {
+      if (!it || it.condition === undefined || it.condition >= 100) continue;
+      out.push({ tier: itemStockTier(it), cond: it.condition, fix: () => { delete it.condition; recomputeHeroProfile(prof); } });
+    }
+  }
+  return out.sort((a, b) => a.cond - b.cond);
+}
+const repairGold = (w: WornRef) => Math.max(1, Math.round((REPAIR_GOLD_PER_TIER * w.tier * (100 - w.cond)) / 100));
+// The cost of the next repair job (the REPAIR_BATCH most worn pieces) and how many it mends.
+function repairPlan(): { n: number; cost: Cost } {
+  const list = wornPiecesOfClan().slice(0, REPAIR_BATCH);
+  return { n: list.length, cost: list.length ? { gold: list.reduce((a, w) => a + repairGold(w), 0), wood: REPAIR_WOOD } : {} };
+}
+// A finished repair job: the `n` most worn pieces now (some may have changed since it was paid for) as new.
+function finishRepair(n: number): number {
+  const list = wornPiecesOfClan().slice(0, n);
+  for (const w of list) w.fix();
+  return list.length;
+}
+export function repairKitItem(): GearItem {
+  return { id: newId(), slot: "kit", name: "Repair kit", tier: 1, stats: {}, kind: "kit" };
+}
+
+// A repair kit (pack, else the army's): each worn piece the target wears gets REPAIR_KIT_RESTORE back.
+export function handleUseRepairKit(player: Player, itemId?: unknown, heroId?: unknown) {
+  const pack = heroProfileOf(player);
+  const prof = gearTarget(player, heroId);
+  if (!prof) return refuseGear(player, "No such hero");
+  const worn = GEAR_SLOTS.map((s) => prof.equipment[s]).filter((it): it is GearItem => !!it && it.condition !== undefined && it.condition < 100);
+  if (!worn.length) return refuseGear(player, `Nothing ${prof === pack ? "you wear" : "that hero wears"} is worn`);
+  const idx = pack.inventory.findIndex((i) => i.slot === "kit" && (typeof itemId !== "string" || i.id === itemId));
+  if (idx >= 0) pack.inventory.splice(idx, 1);
+  else {
+    const army = withClan(clanOf(player), () => {
+      const sp = state.clan.progress.spoils;
+      if (!sp?.kits) return false;
+      sp.kits--;
+      return true;
+    });
+    if (!army) return refuseGear(player, "No repair kit in your pack or with the army (make one at a Blacksmith, or buy one from a trader)");
+  }
+  for (const it of worn) {
+    const c = (it.condition ?? 100) + REPAIR_KIT_RESTORE;
+    if (c >= 100) delete it.condition;
+    else it.condition = c;
+  }
+  recomputeHeroProfile(prof);
+  if (prof !== pack) recomputeHeroProfile(pack);
+  heroEvent({ type: "repairKit", key: prof.key, detail: worn.map((i) => i.name).join(", ") });
+  sendTo(player, { type: "event", category: "build", text: `A repair kit mends ${worn.map((i) => `${i.name} (${Math.round(i.condition ?? 100)}%)`).join(", ")}` });
 }
 
 // From damageMob on a kill: the pieces the mob wore, to lie on its body (its gravestone) until looted (Q3b.2).
@@ -252,8 +454,8 @@ export function bodyGearFor(mob: Mob): BodyGearPiece[] | undefined {
   const g = mobGearOf(mob);
   if (!g) return undefined;
   const out: BodyGearPiece[] = [];
-  if (g.weaponTier) out.push({ slot: "weapon", tier: g.weaponTier, condition: g.weaponCond });
-  if (g.armourTier) out.push({ slot: "armour", tier: g.armourTier, condition: g.armourCond });
+  if (g.weaponTier) out.push({ slot: "weapon", tier: g.weaponTier, condition: g.weaponCond, ...(g.weaponTaken ? { taken: g.weaponTaken } : {}) });
+  if (g.armourTier) out.push({ slot: "armour", tier: g.armourTier, condition: g.armourCond, ...(g.armourTaken ? { taken: g.armourTaken } : {}) });
   for (const p of out) equipEvent({ type: "drop", id: mob.id, slot: p.slot, tier: p.tier, detail: mob.kind });
   return out.length ? out : undefined;
 }
@@ -359,8 +561,10 @@ export function playerMaxHp(p: Player): number {
   return heroProfileOf(p).stats.maxHp;
 }
 
+// Q3b.4: a worn weapon hits softer (heroWeaponWearMult).
 export function playerDamage(p: Player): number {
-  return PLAYER_ATTACK_DAMAGE * (heroProfileOf(p).equipment.weapon?.kind === "axe" ? 1.25 : 1) * heroProfileOf(p).stats.damageMult * spellBuffDamageMult("p:" + p.id);
+  const prof = heroProfileOf(p);
+  return PLAYER_ATTACK_DAMAGE * (prof.equipment.weapon?.kind === "axe" ? 1.25 : 1) * prof.stats.damageMult * heroWeaponWearMult(prof) * spellBuffDamageMult("p:" + p.id);
 }
 
 export function playerAttackCooldownTicks(p: Player): number {
@@ -856,14 +1060,31 @@ export function forgeQueueBlocker(tx: number, ty: number, slot: EquipSlot): stri
   return "";
 }
 
+// Q3b.4: a queued job's time (forging a piece, a repair job, a repair kit).
+const jobTicks = (q: ForgeQueueState["queue"][number]) => (q.job === "repair" ? REPAIR_TICKS : q.job === "kit" ? REPAIR_KIT_TICKS : FORGE_TICKS[q.slot]);
+// Why the Blacksmith can't queue a repair job / a kit now ("" = it can). Any posted smith repairs and makes kits.
+function forgeJobBlocker(tx: number, ty: number, job: ForgeJob): string {
+  if (!blacksmithStaffed(tx, ty)) return "No smith at work";
+  if ((forgeQueues.get(resourceKey(tx, ty))?.queue.length ?? 0) >= FORGE_QUEUE_CAP) return `Queue full (${FORGE_QUEUE_CAP})`;
+  if (job === "kit") return canAfford(REPAIR_KIT_COST) ? "" : "Not enough resources";
+  const plan = repairPlan();
+  if (!plan.n) return "Nothing worn to repair";
+  return canAfford(plan.cost) ? "" : "Not enough resources";
+}
+
 export function blacksmithForgeInfo(tx: number, ty: number): NonNullable<BuildingInfo["forge"]> {
   const state = forgeQueues.get(resourceKey(tx, ty));
   const tier = blacksmithGearTier(tx, ty);
   const head = state?.queue[0];
+  const plan = repairPlan();
+  const jobOption = (job: ForgeJob, label: string, cost: Cost, ticks: number) => {
+    const reason = forgeJobBlocker(tx, ty, job);
+    return { slot: "weapon" as EquipSlot, job, label, cost: `${Object.keys(cost).length ? formatCost(cost) + ", " : ""}${ticks / TICK_RATE}s`, enabled: reason === "", reason };
+  };
   return {
     tier,
     queue: state ? state.queue.map((q) => ({ ...q })) : [],
-    progress: head ? 1 - state!.ticksLeft / FORGE_TICKS[head.slot] : null,
+    progress: head ? 1 - state!.ticksLeft / jobTicks(head) : null,
     cap: FORGE_QUEUE_CAP,
     auto: (() => {
       const target = forgeAuto.get(resourceKey(tx, ty));
@@ -871,7 +1092,7 @@ export function blacksmithForgeInfo(tx: number, ty: number): NonNullable<Buildin
         ? { on: false, target: FORGE_AUTO_TARGET_DEFAULT, reserve: FORGE_AUTO_RESERVE, status: "Off" }
         : { on: true, target, reserve: FORGE_AUTO_RESERVE, status: autoForgePlan(tx, ty, target).status };
     })(),
-    options: (["armour", "weapon"] as EquipSlot[]).map((slot) => {
+    options: [...(["armour", "weapon"] as EquipSlot[]).map((slot) => {
       const reason = forgeQueueBlocker(tx, ty, slot);
       return {
         slot,
@@ -881,11 +1102,25 @@ export function blacksmithForgeInfo(tx: number, ty: number): NonNullable<Buildin
         reason,
       };
     }),
+      // Q3b.4: repair (the clan's most worn pieces, cheaper than forging new) and a repair kit for the field.
+      ...[
+        jobOption("repair", plan.n ? `Repair ${plan.n} worn piece${plan.n === 1 ? "" : "s"}` : "Repair worn gear", plan.cost, REPAIR_TICKS),
+        jobOption("kit", "Make a repair kit", REPAIR_KIT_COST, REPAIR_KIT_TICKS),
+      ],
+    ],
   };
 }
 
-export function handleQueueForge(tx: number, ty: number, slot: unknown) {
+export function handleQueueForge(tx: number, ty: number, slot: unknown, job?: unknown) {
   if (!inBounds(tx, ty) || state.tiles[tileIndex(tx, ty)] !== TileType.Blacksmith) return;
+  // Q3b.4: a repair job (paid now for the most worn pieces) or a repair kit, in the same queue.
+  if (job === "repair" || job === "kit") {
+    if (forgeJobBlocker(tx, ty, job) !== "") return;
+    const plan = job === "repair" ? repairPlan() : { n: 1, cost: REPAIR_KIT_COST };
+    spend(plan.cost);
+    pushForgeJob(tx, ty, { slot: "weapon", tier: 0, job, n: plan.n });
+    return;
+  }
   if (slot !== "armour" && slot !== "weapon") return;
   if (forgeQueueBlocker(tx, ty, slot) !== "") return;
   queueForgeItem(tx, ty, slot);
@@ -907,15 +1142,17 @@ function queueForgeItem(tx: number, ty: number, slot: EquipSlot) {
   const base = blacksmithGearTier(tx, ty);
   spend(forgeCost(slot, base));
   if (!state.creative) for (const [id, n] of Object.entries(forgeItems(slot, base))) takeItem(id as ItemId, n ?? 0);
-  const tier = forgedTier(base);
+  pushForgeJob(tx, ty, { slot, tier: forgedTier(base) });
+}
+function pushForgeJob(tx: number, ty: number, q: ForgeQueueState["queue"][number]) {
   const key = resourceKey(tx, ty);
   let localState = forgeQueues.get(key);
   if (!localState) {
     localState = { queue: [], ticksLeft: 0 };
     forgeQueues.set(key, localState);
   }
-  localState.queue.push({ slot, tier });
-  if (localState.queue.length === 1) localState.ticksLeft = state.instantBuild ? 1 : FORGE_TICKS[slot];
+  localState.queue.push(q);
+  if (localState.queue.length === 1) localState.ticksLeft = state.instantBuild ? 1 : jobTicks(q);
 }
 
 // ---- Forge autocraft (2026-10-30; FORGE_AUTO_*, setForgeAuto) ----
@@ -940,7 +1177,7 @@ function queuedForClan(slot: EquipSlot, tier: number): number {
   for (const [key, q] of forgeQueues) {
     const tile = keyToTile(key);
     if (!tile || clanIdAt(tile.x, tile.y) !== state.clan.id) continue;
-    for (const item of q.queue) if (item.slot === slot && item.tier === tier) n++;
+    for (const item of q.queue) if (!item.job && item.slot === slot && item.tier === tier) n++;
   }
   return n;
 }
@@ -999,12 +1236,23 @@ export function updateForges() {
     if (--localState.ticksLeft > 0) continue;
     // Clans: the piece goes to the Blacksmith's clan.
     enterClan(clanIdAt(tile.x, tile.y));
-    state.equipment[head.slot][head.tier - 1]++;
-    equipEvent({ type: "forged", slot: head.slot, tier: head.tier, detail: key });
-    broadcastEvent("build", `The Blacksmith forged a tier-${head.tier} ${EQUIP_SLOT_LABEL[head.slot]}`);
+    if (head.job === "repair") {
+      const n = finishRepair(head.n ?? REPAIR_BATCH);
+      equipEvent({ type: "repaired", amount: n, detail: key });
+      broadcastEvent("build", n ? `The Blacksmith repaired ${n} worn piece${n === 1 ? "" : "s"} as good as new` : "The Blacksmith found nothing left to repair");
+    } else if (head.job === "kit") {
+      const sp = (state.clan.progress.spoils ??= { pile: [], carry: [], wear: emptyWear(), next: 1 });
+      sp.kits = (sp.kits ?? 0) + 1;
+      equipEvent({ type: "kit", amount: sp.kits, detail: key });
+      broadcastEvent("build", `The Blacksmith made a repair kit (${sp.kits} with the army)`);
+    } else {
+      state.equipment[head.slot][head.tier - 1]++;
+      equipEvent({ type: "forged", slot: head.slot, tier: head.tier, detail: key });
+      broadcastEvent("build", `The Blacksmith forged a tier-${head.tier} ${EQUIP_SLOT_LABEL[head.slot]}`);
+    }
     localState.queue.shift();
     const next = localState.queue[0];
-    if (next) localState.ticksLeft = state.instantBuild ? 1 : FORGE_TICKS[next.slot];
+    if (next) localState.ticksLeft = state.instantBuild ? 1 : jobTicks(next);
     else forgeQueues.delete(key);
     resetClan();
   }

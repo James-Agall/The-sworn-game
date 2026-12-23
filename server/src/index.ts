@@ -77,7 +77,7 @@ import { handleUnassignAt } from "./rounds.js";
 import { handleAssignWorker, handleJobTarget, handleWorkMode, handleWorkPosts, handleWorkSet, sendWorkTab } from "./work.js";
 import "./goals.js";
 import {
-  forgeBusyForSnapshot, handleEquipItem, handleQueueForge, handleSetForgeAuto, handleRecruitHero, handleTakeFromArmoury,
+  forgeBusyForSnapshot, handleEquipItem, handleQueueForge, handleUseRepairKit, handleSetForgeAuto, handleRecruitHero, handleTakeFromArmoury,
   handleUnequipItem, playerMaxHp, withPlayerHeroes, withPlayerProfile,
 } from "./heroes.js";
 import { handleCastSpell, handleLearnSpell, handleSetSpellAuto, handleSetSpellSlot, handleUseTome } from "./spells.js";
@@ -510,7 +510,7 @@ function handleMessage(player: Player, message: ClientMessage) {
     handleCallVillagers(player, message.tileX, message.tileY, message.dismiss);
   } else if (message.type === "queueForge") {
     if (!Number.isInteger(message.tileX) || !Number.isInteger(message.tileY)) return;
-    handleQueueForge(message.tileX, message.tileY, message.slot);
+    handleQueueForge(message.tileX, message.tileY, message.slot, message.job);
   } else if (message.type === "setForgeAuto") {
     if (!Number.isInteger(message.tileX) || !Number.isInteger(message.tileY)) return;
     handleSetForgeAuto(message.tileX, message.tileY, message.on, message.target);
@@ -549,6 +549,8 @@ function handleMessage(player: Player, message: ClientMessage) {
     handleSetSpellSlot(player, message.slot, message.spellId, message.heroId);
   } else if (message.type === "useTome") {
     handleUseTome(player, message.itemId, message.heroId);
+  } else if (message.type === "useRepairKit") {
+    handleUseRepairKit(player, message.itemId, message.heroId);
   } else if (message.type === "learnSpell") {
     handleLearnSpell(player, message.spellId, message.tileX, message.tileY);
   } else if (message.type === "castSpell") {

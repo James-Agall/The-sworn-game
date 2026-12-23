@@ -12,7 +12,7 @@ import { NEW_STRUCTURE_TILES } from "@colony/shared/structures";
 import { setupAdventureJournal, adventureMapMarker } from "../adventureJournal";
 import { type InteriorUi } from "../interior";
 import { MINE_RISK_LABEL } from "@colony/shared/mines";
-import type { ClientMessage, QuestSnapshot, TradeGood, ColonistKind, BuildingInfo, GateLock, EquipSlot, HeroClass } from "@colony/shared/protocol";
+import type { ClientMessage, QuestSnapshot, TradeGood, ColonistKind, BuildingInfo, GateLock, EquipSlot, ForgeJob, HeroClass } from "@colony/shared/protocol";
 import { TICK_RATE } from "@colony/shared/protocol";
 import { RELATION_TIER_NAMES } from "@colony/shared/protocol";
 import { TileType } from "@colony/shared/protocol";
@@ -297,6 +297,12 @@ export function createBuildingPanel(game: BuildingPanelContext) {
   const bpForgeBtns = new Map<EquipSlot, HTMLButtonElement>(
     (["armour", "weapon"] as EquipSlot[]).map((slot) => [slot, document.getElementById(`bp-forge-${slot}`) as HTMLButtonElement])
   );
+  // Q3b.4: the repair job and the repair kit, in the same queue.
+  const bpForgeJobBtns = new Map<ForgeJob, HTMLButtonElement>(
+    (["repair", "kit"] as ForgeJob[]).map((job) => [job, document.getElementById(`bp-forge-${job}`) as HTMLButtonElement])
+  );
+  const forgeQueueLabel = (q: { slot: EquipSlot; tier: number; job?: ForgeJob; n?: number }) =>
+    q.job === "repair" ? `Repair x${q.n ?? 1}` : q.job === "kit" ? "Repair kit" : `${q.slot === "armour" ? "Armour" : "Weapon"} T${q.tier}`;
   // Hero phase 3: the Keep's three recruit buttons (recruitHero) and its hero roster line.
   const bpHeroesRowEl = document.getElementById("bp-heroes-row")!;
   const bpHeroesStateEl = document.getElementById("bp-heroes-state")!;
@@ -896,7 +902,7 @@ export function createBuildingPanel(game: BuildingPanelContext) {
     bpForgeRowEl.hidden = !info.forge;
     if (info.forge) {
       for (const opt of info.forge.options) {
-        const btn = bpForgeBtns.get(opt.slot);
+        const btn = opt.job ? bpForgeJobBtns.get(opt.job) : bpForgeBtns.get(opt.slot);
         if (!btn) continue;
         btn.disabled = !opt.enabled;
         btn.textContent = `${opt.label} (${opt.cost})`;
@@ -908,12 +914,12 @@ export function createBuildingPanel(game: BuildingPanelContext) {
       // A long queue (cap 20) reads as counts per slot / tier: "then Armour T2 x5, Weapon T2 x3".
       const rest = new Map<string, number>();
       for (const q of f.queue.slice(1)) {
-        const k = `${q.slot === "armour" ? "Armour" : "Weapon"} T${q.tier}`;
+        const k = forgeQueueLabel(q);
         rest.set(k, (rest.get(k) ?? 0) + 1);
       }
       const then = rest.size > 0 ? ` · then ${Array.from(rest, ([k, n]) => `${k} x${n}`).join(", ")}` : "";
       bpForgeStateEl.textContent = head
-        ? `Forging: ${head.slot === "armour" ? "Armour" : "Weapon"} T${head.tier} ${Math.round((f.progress ?? 0) * 100)}% · queue ${f.queue.length}/${f.cap}${then}${reason ? ` · ${reason}` : ""}`
+        ? `${head.job ? "Working" : "Forging"}: ${forgeQueueLabel(head)} ${Math.round((f.progress ?? 0) * 100)}% · queue ${f.queue.length}/${f.cap}${then}${reason ? ` · ${reason}` : ""}`
         : `Forges tier ${f.tier} · queue 0/${f.cap}${reason ? ` · ${reason}` : ""}`;
       const auto = f.auto;
       bpForgeAutoBtn.hidden = bpForgeAutoLessBtn.hidden = bpForgeAutoMoreBtn.hidden = bpForgeAutoStateEl.hidden = !auto;
@@ -1035,6 +1041,14 @@ export function createBuildingPanel(game: BuildingPanelContext) {
       btn.blur();
       if (!infoTile) return;
       sendMessage({ type: "queueForge", tileX: infoTile.tx, tileY: infoTile.ty, slot });
+      window.setTimeout(requestBuildingInfo, 150);
+    });
+  }
+  for (const [job, btn] of bpForgeJobBtns) {
+    btn.addEventListener("click", () => {
+      btn.blur();
+      if (!infoTile) return;
+      sendMessage({ type: "queueForge", tileX: infoTile.tx, tileY: infoTile.ty, slot: "weapon", job });
       window.setTimeout(requestBuildingInfo, 150);
     });
   }

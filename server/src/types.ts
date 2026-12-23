@@ -526,7 +526,8 @@ export interface Mob {
   // band took stays with its members.
   band?: string;
 }
-export interface MobGear { weaponTier: number; armourTier: number; weaponCond: number; armourCond: number }
+// Q3b.4: weaponTaken / armourTaken = a piece the mob swapped in from its band's loot (whose it was, BodyGearPiece.taken).
+export interface MobGear { weaponTier: number; armourTier: number; weaponCond: number; armourCond: number; weaponTaken?: string; armourTaken?: string }
 export type ProwlKind = "wolves" | "bandits" | "ambush";
 // Ruins and encampments are the small scattered sites; "castleRuin" is the one Castle Ruin and
 // "miniBoss" a mini-boss pack (ROADMAP Phase 5). All share the dormant-until-provoked wake mechanic.
@@ -1323,7 +1324,8 @@ export interface SpellCaster {
 export type SpellTarget = { targetId?: string; x?: number; y?: number };
 export type FriendlyUnit = { type: "player"; p: Player } | { type: "colonist"; c: Colonist };
 export interface ForgeQueueState {
-  queue: { slot: EquipSlot; tier: number }[];
+  // Q3b.4: job "repair" (n = pieces paid for) / "kit"; missing = forge one piece.
+  queue: { slot: EquipSlot; tier: number; job?: "repair" | "kit"; n?: number }[];
   ticksLeft: number;
 }
 export interface FightHit {

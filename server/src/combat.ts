@@ -62,7 +62,7 @@ import { notePlayerCasualty, noteRegimentCasualty } from "./tactics.js";
 import { engageRaidGroup, stepRaidMobToward } from "./raids.js";
 import { isCampStructure } from "./hearths.js";
 import {
-  armourDamageTakenMult, bodyGearFor, pieceCondition, equipEvent, wearMobArmour, heroEvent, heroKey, heroProfileFor, heroProfileOf,
+  armourDamageTakenMult, bodyGearFor, heroArmourWearMult, wearHeroArmour, wearUnitArmour, pieceCondition, equipEvent, wearMobArmour, heroEvent, heroKey, heroProfileFor, heroProfileOf,
   heroRespawnFee, heroRewardsForKill, playerMaxHp,
 } from "./heroes.js";
 import { bandShareFor, onHeroBeaten } from "./bandLoot.js";
@@ -246,10 +246,10 @@ export function damageMob(mob: Mob, amount: number, attackerKey?: string) {
     const by = colonists.get(attackerKey.slice(2));
     amount *= (by && GOBLIN_RIDER_DAMAGE_TAKEN[by.kind]) || 1;
   }
+  // Q3b.1 / Q3b.4: every blow taken wears the armour it wears (and lies on its body); worn armour lets more through.
+  if (amount > 0) amount *= wearMobArmour(mob);
   mob.hp -= mob.mark === HungerMark.Gorrath && state.cycleTick < mob.furyUntilTick ? amount * GORRATH_FURY_DAMAGE_TAKEN : amount;
   mob.lastDamagedTick = state.cycleTick;
-  // Q3b.1: every blow taken wears the armour it wears (and lies on its body).
-  if (amount > 0) wearMobArmour(mob);
   if (attackerKey?.startsWith("p:")) heroStrikes.set(mob, { player: attackerKey.slice(2), tick: state.cycleTick });
   // Gorrath's frenzy: the first lethal blow is shrugged off into a short wounded fury.
   if (mob.hp <= 0 && mob.mark === HungerMark.Gorrath && mob.furyUntilTick === 0) {
@@ -291,7 +291,10 @@ export function damagePlayer(player: Player, amount: number, indoors = false, so
   amount=defendPlayer(player,amount,source);
   if(amount<=0)return;
   // Hero gear: every blow / poison tick the player takes is scaled (equipment survives death).
-  const mult = heroProfileOf(player).stats.damageTakenMult;
+  // Q3b.4: worn armour lets more through, and every blow wears it.
+  const prof = heroProfileOf(player);
+  const mult = prof.stats.damageTakenMult * heroArmourWearMult(prof);
+  wearHeroArmour(prof);
   if (mult !== 1) heroEvent({ type: "taken", key: player.profileKey, amount: amount * mult, detail: String(amount) });
   // Hero phase 4: a ward shield soaks it first.
   player.hp -= absorbWithWard("p:" + player.id, amount * mult);
@@ -347,8 +350,13 @@ export function damageColonist(colonist: Colonist, amount: number) {
     amount *= armourDamageTakenMult(colonist);
     equipEvent({ type: "taken", id: colonist.id, tier: colonist.armourTier, amount, detail: String(raw) });
   }
-  // Hero phase 3: a hero's own gear + level (the same HeroStats as the player).
-  if (colonist.kind === "hero") amount *= heroProfileFor(heroKey(colonist.id)).stats.damageTakenMult;
+  // Hero phase 3: a hero's own gear + level (the same HeroStats as the player); Q3b.4: worn armour lets more through.
+  if (colonist.kind === "hero") {
+    const prof = heroProfileFor(heroKey(colonist.id));
+    amount *= prof.stats.damageTakenMult * heroArmourWearMult(prof);
+  }
+  // Q3b.4: every blow wears the armour (one subtraction).
+  if (amount > 0) wearUnitArmour(colonist);
   // NPC stats: Strength is health (blows taken shrink; 1 at Strength 5).
   amount *= healthTakenMult(colonist);
   // Hero phase 4: a ward shield soaks it first.

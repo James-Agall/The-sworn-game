@@ -16,7 +16,7 @@ import { createRaidMob, updateRaidGroups } from "./src/raids.js";
 import { updateMob } from "./src/mobs.js";
 import { separateBodies } from "./src/pathfinding.js";
 import { damagePlayer, pruneSlotClaims, withHostileMover } from "./src/combat.js";
-import { resetEquipment } from "./src/heroes.js";
+import { mobGearOf, resetEquipment } from "./src/heroes.js";
 import { lifeOf } from "./src/herolife.js";
 import { pruneBodiesAtDawn, resetSpoilsTimers, spoilsOf, updateSpoils } from "./src/spoils.js";
 import { bandLoot, bandLootForSave, restoreBandLoot } from "./src/bandLoot.js";
@@ -65,8 +65,14 @@ const knightBodies = () => gravestones.filter((g) => fallenKnights.some((k) => k
 ok(knightBodies().length === 3 && knightBodies().every((g) => g.fallen === 0), "each leaves a body marked as the colony's fallen");
 for (let i = 0; i < 5 * TICK_RATE; i++) tick();
 ok(knightBodies().every((g) => !g.gear?.length), "with none of the colony's side near, the band strips the bodies");
-ok(holds(bandLoot.get(BAND), knightKit), "the band holds exactly the knights' six pieces, condition and all");
-ok(bandLoot.get(BAND)!.every((p) => p.taken === "your knight"), "each marked as taken from your knight");
+// Q3b.4: a stripping member swaps in a piece better than its own (its old kit goes into the loot instead).
+const worn = (m: Mob): BodyGearPiece[] => { const g = mobGearOf(m); return g ? [...(g.weaponTaken ? [{ slot: "weapon", tier: g.weaponTier, condition: g.weaponCond, taken: g.weaponTaken }] : []), ...(g.armourTaken ? [{ slot: "armour", tier: g.armourTier, condition: g.armourCond, taken: g.armourTaken }] : [])] as BodyGearPiece[] : []; };
+const taken = () => [...(bandLoot.get(BAND) ?? []).filter((p) => p.taken), ...band.filter((m) => mobs.has(m.id)).flatMap(worn)];
+const swapped = band.flatMap(worn).length;
+ok(swapped > 0, `band members took up better pieces they stripped (${swapped})`);
+ok(holds(taken(), knightKit), "the band (its loot and what its members took up) holds exactly the knights' six pieces, condition and all");
+ok(taken().every((p) => p.taken === "your knight"), "each marked as taken from your knight");
+ok((bandLoot.get(BAND) ?? []).filter((p) => !p.taken).length === swapped, "the members' old kit went into the loot in their place");
 ok(spoilsOf(clans[0]).pile.length === 0, "nothing reached the colony's loot screen");
 function holds(held: BodyGearPiece[] | undefined, want: BodyGearPiece[]) { assert.deepEqual(sorted(held ?? []), sorted(want)); return true; }
 
@@ -81,7 +87,7 @@ damagePlayer(hero, 1e9);
 ok(hero.dead, "the hero is beaten");
 ok(sp.carry.length === 2 && sorted(sp.carry).join() === sorted(carried.slice(2)).join(), "the army keeps the two worse pieces it carried");
 const took = [...knightKit, ...carried.slice(0, 2)];
-ok(holds(bandLoot.get(BAND), took), "the band now holds the knights' kit and the two best carried pieces (8)");
+ok(holds(taken(), took), "the band now holds the knights' kit and the two best carried pieces (8)");
 
 // The band's loot survives a save (its members keep their band on the mob, saved whole).
 const saved = JSON.parse(JSON.stringify(bandLootForSave()));
@@ -89,10 +95,14 @@ const before = structuredClone(bandLoot.get(BAND));
 restoreBandLoot(saved);
 assert.deepEqual(bandLoot.get(BAND), before);
 ok(true, "the band's loot round-trips through a save");
-// A dawn: the held pieces wear a little; the band is still in the world, so it keeps them.
+// A dawn: the held pieces wear a little (those the members wear wear in use instead); the band is still in the world,
+// so it keeps them.
+const inLoot = new Set((bandLoot.get(BAND) ?? []).filter((p) => p.taken).map(key));
+const dawnWorn = taken().map((p) => (inLoot.has(key(p)) ? { ...p, condition: Math.max(MOB_GEAR_MIN_CONDITION, p.condition - BAND_LOOT_WEAR_PER_DAY) } : { ...p }));
 pruneBodiesAtDawn();
-const worn = took.map((p) => ({ ...p, condition: Math.max(MOB_GEAR_MIN_CONDITION, p.condition - BAND_LOOT_WEAR_PER_DAY) }));
-ok(holds(bandLoot.get(BAND), worn), `at dawn each held piece wears ${BAND_LOOT_WEAR_PER_DAY}`);
+ok(holds(taken(), dawnWorn), `at dawn each held piece wears ${BAND_LOOT_WEAR_PER_DAY}`);
+// The pieces the members wear wear further in the next fight: compared by slot and tier from here on.
+const kind = (l: BodyGearPiece[]) => l.map((p) => `${p.slot}:${p.tier}:${p.taken}`).sort();
 
 // ---- 2: the hero beats that band ----
 Object.assign(hero, { dead: false, hp: 100000, x: px(12), y: px(18) });
@@ -106,10 +116,10 @@ ok(alive.every((m) => !mobs.has(m.id)), "the band falls");
 ok(!bandLoot.has(BAND), "the band holds nothing once it is beaten");
 const bandBodies = gravestones.filter((g) => g.id && bandIds.has(g.id));
 const onBodies = bandBodies.flatMap((g) => (g.gear ?? []).filter((p) => p.taken));
-ok(sorted(onBodies).join() === sorted(worn).join(), "its bodies hold what it took, once");
+ok(kind(onBodies).join() === kind(dawnWorn).join(), "its bodies hold what it took, once");
 for (let i = 0; i < 20 * TICK_RATE && gravestones.some((g) => g.gear?.length); i++) tick();
 const wonBack = sp.pile.filter((s) => s.from.endsWith("won back"));
-ok(holds(wonBack, worn), "every piece the band took is on the loot screen, at its worn condition");
+ok(kind(wonBack.map((s) => ({ ...s, taken: s.from.replace(", won back", "") }))).join() === kind(dawnWorn).join() && wonBack.every((s) => dawnWorn.some((p) => p.slot === s.slot && p.tier === s.tier && s.condition <= p.condition)), "every piece the band took is on the loot screen, no better than it went");
 ok(wonBack.length === took.length, `once each (${wonBack.length}), nothing duplicated`);
 ok(wonBack.filter((s) => s.from.startsWith("your knight")).length === 6 && wonBack.filter((s) => s.from.startsWith("your army's carry")).length === 2, "marked won back from your knights and from the army's carry");
 ok(gravestones.every((g) => !g.gear?.length), "no body still holds a piece");

@@ -39,7 +39,8 @@ const input = (action: any, angle = 0, on?: boolean) => handleCombatInput(p, { t
 const stam = () => playerStamina(p)?.cur ?? COMBAT_STAMINA.max;
 function mob(kind: MobKind, x: number, y: number, id: string): Mob {
   const m = createRaidMob(kind, { x: Math.floor(x / 32), y: Math.floor(y / 32) }, '', false);
-  mobs.delete(m.id); m.id = id; Object.assign(m, { x, y, hp: 500, maxHp: 500, groupId: null, mark: HungerMark.None, targetType: 'player', targetId: p.id }); mobs.set(id, m); return m;
+  // Q3b.4: no worn kit (its random condition would shift the damage figures).
+  mobs.delete(m.id); m.id = id; Object.assign(m, { x, y, hp: 500, maxHp: 500, groupId: null, mark: HungerMark.None, targetType: 'player', targetId: p.id, gear: null }); mobs.set(id, m); return m;
 }
 // guard (shield) or brace (none) + Space, then let the shove land; returns the reported outcome
 function shove(angle = 0): string | undefined {
