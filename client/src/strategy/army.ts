@@ -6,7 +6,7 @@ import type { ClientMessage, ServerMessage } from "@colony/shared/protocol";
 import { TROOPS, type ArmyMember, type ArmyPlace, type ArmySnapshot } from "@colony/shared/towns";
 import "./towns.css";
 
-const PLACES: [ArmyPlace | "all", string][] = [["all", "Everyone"], ["follow", "Following"], ["indoors", "Indoors"], ["home", "At home"], ["garrison", "Garrisons"], ["away", "Away"], ["down", "Knocked out"]];
+const PLACES: [ArmyPlace | "all", string][] = [["all", "Everyone"], ["follow", "Following"], ["march", "Marching"], ["indoors", "Indoors"], ["home", "At home"], ["garrison", "Garrisons"], ["away", "Away"], ["down", "Knocked out"]];
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text = ""): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -112,7 +112,7 @@ body.interior-mode #army-strip{display:none}
   function render() {
     if (!data || root.hidden) return;
     const d = data, a = d.army;
-    summary.textContent = `${a.soldiers} soldier${a.soldiers === 1 ? "" : "s"} · ${d.followers} of ${d.followMax} follow you · food ${a.food} a day · wages ${a.wages} gold a day · ${d.gold} gold`;
+    summary.textContent = `${a.soldiers} soldier${a.soldiers === 1 ? "" : "s"} · ${d.followers} of ${d.followMax} follow you · ${d.marching} march with the army · food ${a.food} a day · wages ${a.wages} gold a day · ${d.gold} gold`;
     const counts = new Map<string, number>([["all", d.members.length]]);
     for (const m of d.members) counts.set(m.place, (counts.get(m.place) ?? 0) + 1);
     tabs.replaceChildren(...PLACES.filter(([id]) => id === "all" || counts.get(id)).map(([id, label]) => {
@@ -131,6 +131,12 @@ body.interior-mode #army-strip{display:none}
     const low = [a.foodDays, a.packDays, a.goldDays].some((n) => n !== null && n < 2);
     main.append(el("p", low ? "tw-warn" : "tw-note", `Days left: food ${days(a.foodDays)}${a.packDays === null ? "" : ` · pack for soldiers away ${days(a.packDays)}`} · wages ${days(a.goldDays)}.`));
     main.append(el("p", "tw-note", `Carry: ${a.pack} of ${a.capacity} food packed · spoils ${d.spoils.carried} of ${d.spoils.cap} pieces · ${d.spoils.kits} repair kit${d.spoils.kits === 1 ? "" : "s"}.${a.unpaid || a.unfed ? ` ${[a.unpaid ? `${a.unpaid} unpaid` : "", a.unfed ? `${a.unfed} unfed` : ""].filter(Boolean).join(", ")}: soldiers leave after a few dawns without pay or food.` : ""}`));
+    // Q4.2: one order to the whole army (followers and the regiments marching behind them).
+    if (d.followers || d.marching) {
+      const orders = el("p", "tw-note", "Whole army: ");
+      orders.append(button("Hold", undefined, () => send({ type: "armyOrder", order: "hold" })), " ", button("Follow me", undefined, () => send({ type: "armyOrder", order: "follow" })));
+      main.append(orders);
+    }
     const list = d.members.filter((m) => filter === "all" || m.place === filter);
     if (!d.members.length) main.append(el("p", "tw-note", "No soldiers yet. Train them at your camps or recruit them from towns (Towns window)."));
     const table = el("table", "tw-table");
@@ -145,6 +151,10 @@ body.interior-mode #army-strip{display:none}
       for (const c of cells) tr.append(el("td", "", c));
       if (m.unpaid || m.unfed) tr.className = "tw-warn";
       const acts = el("td");
+      // Q4.2: who marches with the army, who stays; a marcher may step up into the party while there is room.
+      if (m.place === "follow" || m.place === "march") acts.append(button("Stay here", m.noMarch, () => send({ type: "armyMarch", id: m.id, on: false })));
+      else if (m.place !== "down" && m.place !== "indoors") acts.append(button("March with army", m.noMarch, () => send({ type: "armyMarch", id: m.id, on: true })));
+      if (m.place === "march") acts.append(button("Follow me", d.followers >= d.followMax ? `The party is full (${d.followMax})` : m.noMarch, () => send({ type: "follow", unitIds: [m.id], on: true })));
       if (m.kind !== "hero") {
         // A second click to confirm: a dismissed soldier is gone from the army.
         acts.append(button(leaving === m.id ? "Really dismiss?" : "Dismiss", m.noDismiss, () => {
@@ -158,6 +168,7 @@ body.interior-mode #army-strip{display:none}
       table.append(tr);
     }
     if (list.length) main.append(table);
+    main.append(el("p", "tw-note", `Up to ${d.followMax} follow you in person; the rest of the army marches behind them as regiments and takes your army orders. A move order sends a regiment off on its own.`));
     main.append(el("p", "tw-note", "Your own soldiers rise with their camp; hired ones are promoted here. A dismissed mercenary goes home; your own soldier goes back to the village and the gear to the armoury."));
     main.scrollTop = scroll;
   }

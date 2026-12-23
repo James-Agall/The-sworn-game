@@ -14,6 +14,7 @@ import {
 import { FORMATION_SPACING_TILES, LINE_MAX_DEPTH_ROWS, groupStance, planOrderFormation } from "@colony/shared/formation";
 import type { Colonist, Mob, OrderGroup, Player } from "./types.js";
 import {
+  ARMY_MARCH_BEHIND_TILES, ARMY_MARCH_CATCHUP_MULT, ARMY_MARCH_CATCHUP_TILES, ARMY_MARCH_REFORM_TILES,
   ARMY_ORDER_KINDS, ARMY_REGIMENT_REFRESH_TICKS, ATTACK_MOVE_RESUME_TICKS, CATAPULT_BUILDING_MULT,
   CATAPULT_MIN_RANGE, CATAPULT_RANGE, CATAPULT_SPLASH_PX, CHARGE_RECHARGE_GAP_TILES, CHARGE_WITHDRAW_MAX_TICKS,
   CHARGE_WITHDRAW_TILES, COMMANDABLE_KINDS, ENEMY_OUTFLANKED_SHOW_TICKS, FOLLOW_BEHIND_TILES, FOLLOW_REFORM_TILES,
@@ -62,9 +63,10 @@ export function handleCommandMove(unitIds: string[], x: number, y: number, squad
     stopWatch(c);
     // A per-unit order takes the unit out of its regiment order group (strategy mode phase 3).
     leaveOrderGroup(c.id);
-    // Companions: a move order ends following.
+    // Companions: a move order ends following (and Q4.2 marching with the army).
     delete c.follow;
     delete c.followRest;
+    delete c.marchWith;
     rallyUnit(c, x, y, typeof squad === "string" && squad.length > 0 && squad.length <= 64 ? squad : null);
   }
 }
@@ -298,16 +300,55 @@ export function handleRegimentOrder(player: Player, msg: { regimentIds?: unknown
   if ((order.kind === "attack" || order.kind === "charge") && !mobs.has(order.targetId!)) return;
   if (order.kind === "attackHearth" && !attackObjectiveAt(order.tileX!, order.tileY!)) return;
   if (order.kind === "follow" && (!followTargetPos(order.targetId!) || ids.has(order.targetId!))) return;
+  issueRegimentOrder(units, order, msg.queue === true);
+}
+
+// Q4.2: one order to the whole army (the party screen's Hold / Follow me): the hero's followers and the regiments
+// marching with it. Hold also stops a march; Follow me regroups the followers and sends every marcher back into
+// the march behind the hero.
+export function handleArmyOrder(player: Player, kind: unknown) {
+  if (state.simHeldForLoad || player.dead || (kind !== "hold" && kind !== "follow")) return;
+  const units: Colonist[] = [];
+  for (const c of colonists.values()) {
+    if ((c.follow === player.profileKey || c.marchWith === player.profileKey) && isCommandable(c) && inClan(c) && !isRoutedUnit(c.id)) units.push(c);
+  }
+  if (units.length === 0) return;
+  for (const c of units) stopWatch(c);
+  issueRegimentOrder(units, kind === "hold" ? { kind: "hold" } : { kind: "follow", targetId: `p:${player.id}` }, false);
+}
+
+// The checked order to `units`: followers take it in the party (partyTakesOrder); a move order takes marchers out
+// of the army's march, a follow order on a hero puts them in it; the rest form order groups (companies over
+// COMPANY_MAX).
+function issueRegimentOrder(units: Colonist[], order: ArmyOrder, queue: boolean) {
+  units = units.filter((c) => !partyTakesOrder(c, order));
+  if (units.length === 0) return;
+  const hero = order.kind === "follow" && order.targetId!.startsWith("p:") ? players.get(order.targetId!.slice(2)) : undefined;
+  if (hero) {
+    // Into the army's march: followers.ts stepArmyMarch groups them (companies, the march's spacing) next update.
+    // (Another hero's follower leaves that party for this march.)
+    for (const c of units) {
+      delete c.follow;
+      delete c.followRest;
+      delete c.partyOrder;
+      c.marchWith = hero.profileKey;
+      leaveOrderGroup(c.id);
+      commandedTargets.delete(c.id);
+    }
+    return;
+  } else if (order.kind === "move" || order.kind === "attackMove" || (order.kind === "retreat" && order.x !== undefined)) {
+    for (const c of units) delete c.marchWith;
+  }
   // Battle engine: more than COMPANY_MAX units march and fight as several companies side by side.
   if (units.length > COMPANY_MAX) {
-    issueCompanies(units, order, msg.queue === true);
+    issueCompanies(units, order, queue);
     return;
   }
   // The same units as an existing group: Shift appends to its queue (a hold / follow / finished order
   // gives way at once), a plain order replaces its orders but keeps its formation memory.
   const prev = orderGroupOfUnit.get(units[0].id);
   if (prev && prev.unitIds.size === units.length && units.every((c) => orderGroupOfUnit.get(c.id) === prev)) {
-    queueOrStart(prev, order, msg.queue === true);
+    queueOrStart(prev, order, queue);
     return;
   }
   for (const c of units) leaveOrderGroup(c.id);
@@ -863,15 +904,77 @@ export function updateFollowOrder(g: OrderGroup, members: Colonist[]) {
     finishArmyOrder(g, members);
     return;
   }
+  // Q4.2: a regiment marching with its hero (followers.ts stepArmyMarch) forms further back, past the followers, and
+  // keeps the hero's pace.
+  const hero = g.current!.targetId!.startsWith("p:") ? players.get(g.current!.targetId!.slice(2)) : undefined;
+  const march = !!hero && members[0].marchWith === hero.profileKey;
   const from = g.followAt ?? centroidOf(members);
   const moved = Math.hypot(t.x - from.x, t.y - from.y);
-  if (g.followAt && moved <= FOLLOW_REFORM_TILES * TILE_SIZE) return;
+  if (g.followAt && moved <= (march ? ARMY_MARCH_REFORM_TILES : FOLLOW_REFORM_TILES) * TILE_SIZE) return;
   const dx = moved >= 1 ? (t.x - from.x) / moved : Math.cos(g.facing ?? 0);
   const dy = moved >= 1 ? (t.y - from.y) / moved : Math.sin(g.facing ?? 0);
+  const pace = g.followAt && g.followTick !== undefined ? moved / (Math.max(1, state.cycleTick - g.followTick) / TICK_RATE) : 0;
   g.followAt = { x: t.x, y: t.y };
-  const x = clamp(t.x - dx * FOLLOW_BEHIND_TILES * TILE_SIZE, 1, state.WORLD_TILES_X * TILE_SIZE - 1);
-  const y = clamp(t.y - dy * FOLLOW_BEHIND_TILES * TILE_SIZE, 1, state.WORLD_TILES_Y * TILE_SIZE - 1);
+  g.followTick = state.cycleTick;
+  const behind = (march ? ARMY_MARCH_BEHIND_TILES : FOLLOW_BEHIND_TILES) * TILE_SIZE;
+  const x = clamp(t.x - dx * behind, 1, state.WORLD_TILES_X * TILE_SIZE - 1);
+  const y = clamp(t.y - dy * behind, 1, state.WORLD_TILES_Y * TILE_SIZE - 1);
   formGroupAt(g, members, x, y, Math.atan2(dy, dx), g.width);
+  if (march && g.march) {
+    // The hero's pace (a jump through a door is no pace), faster while the block is well behind its spot.
+    const c0 = centroidOf(members);
+    const far = Math.hypot(c0.x - x, c0.y - y) > ARMY_MARCH_CATCHUP_TILES * TILE_SIZE;
+    if (pace < 1000) g.march.speed = Math.max(g.march.speed, pace * (far ? ARMY_MARCH_CATCHUP_MULT : 1));
+  }
+}
+
+// Q4.2: the hero's own followers take a regiment order without leaving the party (followers.ts reads partyOrder):
+// hold stands where they are, retreat falls back behind the hero, follow-the-hero regroups, attack / charge go for
+// the mob (a commanded target). True = handled; any other order (move, attack-move, siege, bombard) takes them out of
+// the party into the order group, as before.
+function partyTakesOrder(c: Colonist, order: ArmyOrder): boolean {
+  if (!c.follow) return false;
+  const regroup = () => {
+    c.partyOrder = "follow";
+    c.holdFire = false;
+    c.path = [];
+  };
+  switch (order.kind) {
+    case "hold":
+      regroup();
+      c.partyOrder = "hold";
+      c.targetMobId = null;
+      commandedTargets.delete(c.id);
+      Object.assign(c, { rallyX: c.x, rallyY: c.y, rallyTileX: Math.floor(c.x / TILE_SIZE), rallyTileY: Math.floor(c.y / TILE_SIZE) });
+      return true;
+    case "retreat":
+      if (order.x !== undefined) return false;
+      regroup();
+      c.partyOrder = "retreat";
+      c.holdFire = true;
+      c.targetMobId = null;
+      commandedTargets.delete(c.id);
+      return true;
+    case "follow": {
+      const p = order.targetId!.startsWith("p:") ? players.get(order.targetId!.slice(2)) : undefined;
+      if (p?.profileKey !== c.follow) return false;
+      regroup();
+      return true;
+    }
+    case "attack":
+    case "charge": {
+      const mob = mobs.get(order.targetId!);
+      if (!mob || (order.kind === "attack" && !isGuardOrMilitiaKind(c.kind) && c.kind !== "hero")) return false;
+      regroup();
+      c.targetMobId = mob.id;
+      c.targetHearthId = null;
+      commandedTargets.set(c.id, mob.id);
+      c.repathCooldown = 0;
+      return true;
+    }
+    default:
+      return false;
+  }
 }
 
 // Per tick: the staggered starts that are due. Every ORDER_UPDATE_TICKS: arrivals, attack-move contact,

@@ -83,12 +83,12 @@ import {
 import { handleCastSpell, handleLearnSpell, handleSetSpellAuto, handleSetSpellSlot, handleUseTome } from "./spells.js";
 import {
   enemyRegimentsNow, handleAssignTaskForce, handleCommandAttack, handleCommandMove, handleCommandStance,
-  handleRegimentOrder, handleRegimentSettings, orderGroupsForSnapshot,
+  handleArmyOrder, handleRegimentOrder, handleRegimentSettings, orderGroupsForSnapshot,
 } from "./orders.js";
 import { stepSimulation } from "./sim.js";
 import { scanRooms } from "./structures.js";
 import { rememberPlace, sessionFrom, takePlace } from "./rejoin.js";
-import { armySnapshot, handleTownDismiss, handleTownHire, handleTownLogistics, handleTownPromote, townsSnapshot } from "./townRecruit.js";
+import { armySnapshot, handleArmyMarch, handleTownDismiss, handleTownHire, handleTownLogistics, handleTownPromote, townsSnapshot } from "./townRecruit.js";
 import { HOST_ONLY_MESSAGES, LISTEN_HOST, accessNote, isHostRequest } from "./access.js";
 
 import { winterSnapshot } from "./winter.js";
@@ -535,6 +535,12 @@ function handleMessage(player: Player, message: ClientMessage) {
     // Q4.1 the party screen asks on opening and once a second while open; same guard as the Towns window.
     if (Date.now() - (armyAsked.get(player) ?? 0) < 150) return;
     armyAsked.set(player, Date.now());
+    sendTo(player, { type: "army", ...armySnapshot(player) });
+  } else if (message.type === "armyMarch") {
+    handleArmyMarch(player, message.id, message.on);
+    sendTo(player, { type: "army", ...armySnapshot(player) });
+  } else if (message.type === "armyOrder") {
+    handleArmyOrder(player, message.order);
     sendTo(player, { type: "army", ...armySnapshot(player) });
   } else if (message.type === "townDismiss") {
     handleTownDismiss(player, message.id);

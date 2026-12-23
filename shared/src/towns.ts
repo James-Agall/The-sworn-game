@@ -114,9 +114,9 @@ export interface ArmyUpkeep extends ArmyDays {
 // Q4.1 the party screen (server/src/townRecruit.ts armyRoster): everyone in the army, where they are and what they
 // cost. `food` and `wage` are the same per-soldier figures the Towns window adds up (armyUpkeep.ts soldierUpkeep), so
 // the screen's totals are `army` itself. Keep heroes are listed too (no wage; `role` from companionRoles.ts).
-// place: follows the hero, in a room with the hero, at home (near an own Town Center), in a garrison (at a town the
+// place: follows the hero, marches with its army (Q4.2: a regiment behind the followers), in a room with the hero, at home (near an own Town Center), in a garrison (at a town the
 // clan holds), away (out on the map) or knocked out (laid up: no food, no wage).
-export type ArmyPlace = "follow" | "indoors" | "home" | "garrison" | "away" | "down";
+export type ArmyPlace = "follow" | "march" | "indoors" | "home" | "garrison" | "away" | "down";
 export interface ArmyMember {
   id: string;
   name: string;
@@ -141,6 +141,8 @@ export interface ArmyMember {
   promotions: { to: TroopKind; cost: number; blocked?: string }[];
   // Why they cannot be dismissed (unset: they can).
   noDismiss?: string;
+  // Q4.2: why they cannot march with the army (unset: they can; heroes and soldiers on the map only).
+  noMarch?: string;
 }
 // Q4.13: the strategy screen's army strip (days are the party screen's; wounded: under half health or knocked out;
 // ammo null: nothing carries any yet).
@@ -151,6 +153,8 @@ export interface ArmySnapshot {
   members: ArmyMember[];
   followers: number;
   followMax: number;
+  // Q4.2: soldiers marching with the hero's army as regiments.
+  marching: number;
   gold: number;
   // Q3b army carry: spoils pieces carried of the cap, repair kits.
   spoils: { carried: number; cap: number; kits: number };
@@ -185,6 +189,9 @@ export type ClientTownMessage =
   | { type: "townPromote"; id: string; to: TroopKind; army?: boolean }
   | { type: "townDismiss"; id: string; army?: boolean }
   | { type: "army" }
+  // Q4.2: march with the hero's army (on) or stay where they stand; one order (Hold / Follow me) to the whole army.
+  | { type: "armyMarch"; id: string; on: boolean }
+  | { type: "armyOrder"; order: "hold" | "follow" }
   | { type: "townLogistics"; buy: "mule" | "wagon" }
   | { type: "townJobs"; work: string; count: number | null };
 export type ColonistTroopKind = Extract<ColonistKind, TroopKind>;

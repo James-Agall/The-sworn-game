@@ -9,7 +9,7 @@ import {stepPartyLife} from './partyLife.js';
 import { updateVisitor, updateVisitors } from "./visitors.js";
 import {conversationHeld,pruneConversations} from './conversationHold.js';
 import {stepCompanions} from "./companions.js";
-import {stepFollowersInside,removeFollower,knockedOutFollowers} from "./followers.js";
+import {stepFollowersInside,removeFollower,knockedOutFollowers,stepArmyMarch} from "./followers.js";
 import { stepPlayerCombat, combatMotion } from "./playerCombat.js";
 import { updatePeacefulGuard } from "./townLife.js";
 // sim.ts: One simulation tick (stepSimulation: everything the pause freezes); index.ts's tick loop and the fastForward test hook run it.
@@ -262,6 +262,8 @@ export function stepSimulation() {
   lap("misc");
   updatePlayerMorale();
   updateOrderGroups();
+  // Q4.2: the army's regiments fall in behind their hero.
+  stepArmyMarch();
   updateSquadMarch();
   // Battle engine phase 2: marching blocks move their anchors and their members' slot targets.
   updateFormationMarch();

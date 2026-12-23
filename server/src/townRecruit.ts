@@ -24,12 +24,12 @@ import { findAdjacentWalkable } from "./pathfinding.js";
 import { spawnSoldierAt } from "./creative.js";
 import { roomForNewcomer } from "./people.js";
 import { desertColonist, foodSnapshot, newPerson, releaseToVillage, settlementOf, spawnVillager, transplantPerson } from "./colonists.js";
-import { FOLLOW_MAX, followerAnywhere, followerInside, followersInsideForSave, followersOf, knockedOutFollowers, removeFollower } from "./followers.js";
+import { FOLLOW_MAX, joinHeroArmy, stopFollowing, followerAnywhere, followerInside, followersInsideForSave, followersOf, knockedOutFollowers, removeFollower } from "./followers.js";
 import { armySoldiers, armyUpkeepView, buyLogistics, isAway, isMercenary, soldierUpkeep, soldierWage, type SoldierUpkeep } from "./armyUpkeep.js";
 import { roleOf } from "./companionRoles.js";
 import { lootCarryCap, spoilsOf } from "./spoils.js";
 import { stockAddPiece } from "./heroes.js";
-import { leaveOrderGroup } from "./orders.js";
+import { haltUnit, isCommandable, leaveOrderGroup } from "./orders.js";
 import { setSoldierLevel, soldierLevelOf } from "./soldierLevels.js";
 import { currentWorldSeed } from "./worldbase.js";
 import { AGGRESSIVE_VOLUNTEER_EXTRA, AGGRESSIVE_VOLUNTEER_LEVEL_BONUS, VOLUNTEER_LEVEL_MAX, isAggressive } from "./townPersonality.js";
@@ -147,6 +147,7 @@ export function armyRoster(player: Player): { snap: ArmySnapshot; food: ReturnTy
     if (down) return { place: "down", where: "Knocked out: laid up" };
     if (followerInside(c.id)) return { place: "indoors", where: "Indoors with the hero" };
     if (c.follow) return { place: "follow", where: c.follow === player.profileKey ? "Follows you" : `Follows ${heroProfiles.get(c.follow)?.heroName ?? "another hero"}` };
+    if (c.marchWith) return { place: "march", where: c.marchWith === player.profileKey ? "Marches with your army" : `Marches with ${heroProfiles.get(c.marchWith)?.heroName ?? "another hero"}` };
     const g = garrisonOf(c, clan);
     if (g) return { place: "garrison", where: `Garrison: ${g.name}` };
     if (!away) return { place: "home", where: `At home: ${settlementOf(c)?.name ?? "your town"}` };
@@ -160,6 +161,7 @@ export function armyRoster(player: Player): { snap: ArmySnapshot; food: ReturnTy
     const role = hero ? roleOf(c.id) : undefined;
     const noDismiss = hero ? "A Keep hero is not paid off" : mercenary ? "" : down ? "Knocked out: revive them first"
       : c.callUp ? "A levy: it stands down at its Town Center" : !colonists.has(c.id) ? "Bring them out into the open first" : "";
+    const noMarch = marchProblem(c);
     return {
       id: c.id, name: c.heroName ?? c.person?.name ?? (hero ? "Hero" : TROOPS[kind as TroopKind]?.label ?? c.kind), kind, level, mercenary,
       ...placeOf(c, u.away ?? (colonists.has(c.id) && isAway(c)), down),
@@ -171,6 +173,7 @@ export function armyRoster(player: Player): { snap: ArmySnapshot; food: ReturnTy
       ...(role ? { role: PARTY_ROLES.find((r) => r.id === role)!.label } : {}),
       promotions: mercenary ? promotionsOf(kind as TroopKind, level, clan) : [],
       ...(noDismiss ? { noDismiss } : {}),
+      ...(noMarch ? { noMarch } : {}),
     };
   };
   const members = list.map((u) => member(u.c, u, false));
@@ -188,10 +191,40 @@ export function armyRoster(player: Player): { snap: ArmySnapshot; food: ReturnTy
   return {
     food,
     snap: {
-      army, strip, members, followers: followersOf(player).length, followMax: FOLLOW_MAX, gold: Math.floor(state.stock.gold ?? 0),
+      army, strip, members, followers: followersOf(player).length, followMax: FOLLOW_MAX,
+      marching: members.filter((m) => m.place === "march").length, gold: Math.floor(state.stock.gold ?? 0),
       spoils: { carried: sp.carry.length, cap: lootCarryCap(), kits: sp.kits ?? 0 },
     },
   };
+}
+// Q4.2: why `c` cannot march with the army now ("" = it can).
+function marchProblem(c: Colonist): string {
+  if (!colonists.has(c.id)) return c.knockedOut ? "Knocked out: revive them first" : "Indoors with the hero";
+  if (c.callUp || c.levyOf) return "A levy: it serves its Town Center";
+  if (c.adventureOwner || !isCommandable(c)) return "Takes no army orders";
+  return "";
+}
+// `armyMarch { id, on }` (the party screen): on, the unit marches with this hero's army (a follower leaves the party
+// for it); off, it stays where it stands (a follower leaves the party too).
+export function handleArmyMarch(player: Player, id: unknown, on: unknown) {
+  if (player.dead || typeof id !== "string") return;
+  withClan(clanById(player.clan ?? 0), () => {
+    const c = colonists.get(id);
+    if (!c || (c.clan ?? 0) !== (player.clan ?? 0) || (c.kind !== "hero" && !armySoldiers([c]).includes(c))) return;
+    const why = marchProblem(c);
+    if (why) return sendEvent(player, "build", why);
+    const name = c.heroName ?? c.person?.name ?? "A soldier";
+    if (c.follow) stopFollowing(c);
+    leaveOrderGroup(c.id);
+    if (on === true) {
+      c.marchWith = player.profileKey;
+      sendEvent(player, "build", `${name} marches with your army`);
+    } else {
+      delete c.marchWith;
+      haltUnit(c);
+      sendEvent(player, "build", `${name} stays here`);
+    }
+  });
 }
 export function armySnapshot(player: Player): ArmySnapshot {
   return withClan(clanById(player.clan ?? 0), () => armyRoster(player).snap);
@@ -263,17 +296,17 @@ export function handleTownHire(player: Player, num: unknown, slot: unknown) {
       const v = spawnVillager(tc, newPerson("immigrant"));
       broadcastEvent("build", `${v.person!.name} leaves ${s.name} to settle with you`);
     } else {
-      // They fall in behind the hero while there is room in the party, else march home to a Town Center.
-      const follows = at.hero && !player.interior && followersOf(player).length < FOLLOW_MAX;
+      // They fall in behind the hero while there is room in the party, else (Q4.2) march with its army; hired by
+      // another of your units, they march home to a Town Center.
       const home = state.townCenters.find((t) => (t.clan ?? 0) === clan);
-      const tile = !follows && home ? findAdjacentWalkable(home.x, home.y) : findAdjacentWalkable(Math.floor(at.x / TILE_SIZE), Math.floor(at.y / TILE_SIZE));
+      const tile = !at.hero && home ? findAdjacentWalkable(home.x, home.y) : findAdjacentWalkable(Math.floor(at.x / TILE_SIZE), Math.floor(at.y / TILE_SIZE));
       const c = tile && spawnSoldierAt(offer.kind, (tile.x + 0.5) * TILE_SIZE, (tile.y + 0.5) * TILE_SIZE, clan, { level: offer.level, gear: offer.level });
       if (!c) return sendEvent(player, "build", "There is no room for them to fall in: move a few steps");
       c.heroName = newPerson("immigrant").name;
       setSoldierLevel(c, offer.level);
-      if (follows) c.follow = player.profileKey;
+      const joined = at.hero ? joinHeroArmy(c, player) : undefined;
       hired.set(c.id, { clan, kind: offer.kind, unpaid: 0 });
-      broadcastEvent("build", `${c.heroName}, a ${TROOPS[offer.kind].label.toLowerCase()} of ${s.name}, ${follows ? "joins your party" : home ? "sets off for your Town Center" : "joins your soldiers there"}`);
+      broadcastEvent("build", `${c.heroName}, a ${TROOPS[offer.kind].label.toLowerCase()} of ${s.name}, ${joined === "follow" ? "joins your party" : joined ? "joins your army's march" : home ? "sets off for your Town Center" : "joins your soldiers there"}`);
     }
     if (!state.creative) state.stock.gold -= offer.cost;
     taken.add(`${clan}|${s.num}|${periodOf(gameDay())}|${offer.slot}`);
@@ -303,6 +336,7 @@ export function handleTownDismiss(player: Player, id: unknown) {
       : c?.callUp ? "A levy: it stands down at its Town Center" : "";
     if (why || !c) return sendEvent(player, "build", why || "They cannot be dismissed now");
     leaveOrderGroup(id);
+    delete c.marchWith;
     for (const slot of ["armour", "weapon"] as const) {
       const tier = slot === "armour" ? c.armourTier : c.weaponTier;
       if (tier) stockAddPiece(slot, tier, slot === "armour" ? c.armourCond : c.weaponCond);

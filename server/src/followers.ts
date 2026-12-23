@@ -13,17 +13,18 @@ import {partyEvent} from './partyLife.js';
 import { TICK_RATE, TILE_SIZE, TileType, type ColonistKind } from "@colony/shared/protocol";
 import { FOLLOW_RECOVER_DAYS, FOLLOW_REVIVE_GOLD, FOLLOW_REVIVE_HP_MULT, FOLLOW_REVIVE_RANGE_TILES, type PartySnapshot } from "@colony/shared/party";
 import type { InteriorNpcSnapshot, InteriorNpcLive } from "@colony/shared/interiors";
-import type { Colonist, Mob, Player } from "./types.js";
+import type { Colonist, Mob, OrderGroup, Player } from "./types.js";
 import { colonists, commandedTargets, followFights, mobs, orderGroupOfUnit, players, sites, state } from "./state.js";
 import { advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
 import { anchorOfTile, inBounds, ownerAt, placedFootprint, tileIndex } from "./tiles.js";
 import { tileIndicesOf } from "./chunks.js";
 import { clanIdAt, clanOf, withClan } from "./clans.js";
-import { GAME_DAY_TICKS, GUARD_ALERT_RANGE_TILES } from "./constants.js";
+import { ARMY_MARCH_BEHIND_TILES, ARMY_MARCH_JUMP_TILES, GAME_DAY_TICKS, GUARD_ALERT_RANGE_TILES, ORDER_UPDATE_TICKS } from "./constants.js";
 import { dropGuardTarget, findNearestInjured, guardLeashTiles, unitStats } from "./units.js";
 import { mobBodyRadius } from "./unitKinds.js";
 import { siteIdNeutral } from "./siteLookup.js";
-import { leaveOrderGroup, isCommandable } from "./orders.js";
+import { COMPANY_MAX, centroidOf, groupMembers, leaveOrderGroup, isCommandable, startGroupOrder } from "./orders.js";
+import { isRoutedUnit } from "./tactics.js";
 import { sendEvent } from "./construction.js";
 import { damageColonist, meleeAttackerCap, targetHasRoom } from "./combat.js";
 import { clearSight, companionInteriorAttack, mineRecAt } from "./mines.js";
@@ -31,7 +32,8 @@ import { companionRoomGrid, refreshInteriorView } from "./interiors.js";
 import { roomPath } from "./companions.js";
 
 // ---- tuning ----
-export const FOLLOW_MAX = 6;
+// Q4.2: 6 -> 20 (the rest of the army marches behind as regiments: stepArmyMarch).
+export const FOLLOW_MAX = 20;
 export const FOLLOW_KINDS: ReadonlySet<ColonistKind> = new Set(["hero", "knight", "cavalry", "archer", "militia", "spearman", "pikeman", "bishop"]);
 export const FOLLOW_CATCHUP_TILES = 3;
 export const FOLLOW_SETTLE_SPEED = 60;
@@ -140,6 +142,7 @@ export function handleFollow(p: Player, unitIds: unknown, on: unknown): string {
       commandedTargets.delete(c.id);
       c.follow = p.profileKey;
       delete c.followRest;
+      delete c.marchWith;
       c.squadId = null;
       c.path = [];
       added++;
@@ -254,7 +257,8 @@ export function followStep(c: Colonist, dt: number): boolean {
   if (!p) return false;
   if (c.followRest && c.hp >= c.maxHp * FOLLOW_RETURN_HP) delete c.followRest;
   const list = followersOf(p);
-  const index=c.adventureOwner?6:Math.max(0,list.indexOf(c));
+  // The adventure companion takes the slot after the last follower (6 while FOLLOW_MAX was 6).
+  const index=c.adventureOwner?list.length:Math.max(0,list.indexOf(c));
   let slot=slotOf(p,index);
   if(c.partyOrder==='hold'){c.path=[];return false;}
   if(!lineWalkable(c,slot)){const trail=paceOf(p).trail;let distance=(1.5+index*.8)*TILE_SIZE;for(let i=trail.length-1;i>0;i--){distance-=Math.hypot(trail[i].x-trail[i-1].x,trail[i].y-trail[i-1].y);if(distance<=0){slot=trail[i-1];break;}}}
@@ -390,6 +394,95 @@ function placeNear(c: Colonist, p: Player) {
   c.x = (t.x + 0.5) * TILE_SIZE;
   c.y = (t.y + 0.5) * TILE_SIZE;
   c.path = [];
+}
+
+// ---- Q4.2: the rest of the army marches with the hero ----
+// Units with `marchWith` (a hero's profile key) march behind it as regiments: an order group (companies of at most
+// COMPANY_MAX) on the follow order at the hero, which orders.ts updateFollowOrder forms ARMY_MARCH_BEHIND_TILES back
+// (past the followers) at the hero's pace: one formation march per company (battle.ts: one route for the block, no
+// path per unit). An army order (hold, attack, charge, siege) takes a regiment off the march until it is done (hold:
+// until Follow me); a move order takes it out of the army (orders.ts issueRegimentOrder). The hero indoors: they wait
+// at the door (its world position; Q4.3). The hero offline or dead: they stay where they are.
+export function marchersOf(p: Player): Colonist[] {
+  const out: Colonist[] = [];
+  for (const c of colonists.values()) if (c.marchWith === p.profileKey && !c.follow && c.hp > 0) out.push(c);
+  return out;
+}
+// A soldier joining this hero (hired in a town, townRecruit.ts): into the party while there is room (not indoors),
+// else into the army's march.
+export function joinHeroArmy(c: Colonist, p: Player): "follow" | "march" {
+  if (!p.interior && canFollow(c, p) && followersOf(p).length < FOLLOW_MAX) {
+    followersVersion++;
+    c.follow = p.profileKey;
+    delete c.marchWith;
+    return "follow";
+  }
+  c.marchWith = p.profileKey;
+  return "march";
+}
+// Once every ORDER_UPDATE_TICKS (sim.ts, after updateOrderGroups): marchers with no order (new, loaded, their order
+// done) join the march; a block hopelessly far behind is brought up.
+export function stepArmyMarch() {
+  if (state.cycleTick % ORDER_UPDATE_TICKS !== 0) return;
+  let by: Map<string, Colonist[]> | undefined;
+  for (const c of colonists.values()) {
+    if (!c.marchWith) continue;
+    if (c.follow) {
+      delete c.marchWith;
+      continue;
+    }
+    // A commanded attack of its own (tactical mode) first; then back into the march.
+    const t = commandedTargets.get(c.id);
+    if (t && (mobs.get(t)?.hp ?? 0) > 0) continue;
+    if (t) commandedTargets.delete(c.id);
+    if (c.hp <= 0 || !isCommandable(c) || isRoutedUnit(c.id)) continue;
+    by ??= new Map();
+    const list = by.get(c.marchWith);
+    if (list) list.push(c);
+    else by.set(c.marchWith, [c]);
+  }
+  if (!by) return;
+  for (const p of players.values()) {
+    const list = by.get(p.profileKey);
+    if (!list || p.dead) continue;
+    const target = `p:${p.id}`;
+    const free: Colonist[] = [], marching = new Set<OrderGroup>();
+    for (const c of list) {
+      const g = orderGroupOfUnit.get(c.id);
+      if (!g || (!g.current && !g.queue.length)) free.push(c);
+      else if (g.current?.kind === "follow" && g.current.targetId === target) marching.add(g);
+    }
+    if (free.length) {
+      // Joined with the blocks already marching and formed afresh (the march re-forms each few tiles anyway).
+      const all = [...free];
+      for (const g of marching) all.push(...groupMembers(g));
+      all.sort((a, b) => (a.id < b.id ? -1 : 1));
+      const n = Math.ceil(all.length / COMPANY_MAX);
+      for (let i = 0; i < n; i++) startGroupOrder(all.slice(Math.floor((i * all.length) / n), Math.floor(((i + 1) * all.length) / n)), { kind: "follow", targetId: target });
+      continue;
+    }
+    for (const g of marching) {
+      const members = groupMembers(g);
+      if (!members.length || members.some((c) => c.targetMobId)) continue;
+      const c0 = centroidOf(members);
+      if (Math.hypot(c0.x - p.x, c0.y - p.y) > ARMY_MARCH_JUMP_TILES * TILE_SIZE) bringUp(g, members, p);
+    }
+  }
+}
+// The whole block, as it stands, moved up to its spot behind the hero (each on a walkable tile); it re-forms next update.
+function bringUp(g: OrderGroup, members: Colonist[], p: Player) {
+  const s = paceOf(p), c0 = centroidOf(members);
+  const ox = p.x - s.hx * ARMY_MARCH_BEHIND_TILES * TILE_SIZE - c0.x, oy = p.y - s.hy * ARMY_MARCH_BEHIND_TILES * TILE_SIZE - c0.y;
+  for (const c of members) {
+    const x = c.x + ox, y = c.y + oy, tx = Math.floor(x / TILE_SIZE), ty = Math.floor(y / TILE_SIZE);
+    const t = inBounds(tx, ty) && isWalkableTile(tx, ty) ? { x: tx, y: ty } : findAdjacentWalkable(inBounds(tx, ty) ? tx : Math.floor(p.x / TILE_SIZE), inBounds(tx, ty) ? ty : Math.floor(p.y / TILE_SIZE));
+    if (!t) continue;
+    c.x = t.x === tx && t.y === ty ? x : (t.x + 0.5) * TILE_SIZE;
+    c.y = t.x === tx && t.y === ty ? y : (t.y + 0.5) * TILE_SIZE;
+    c.path = [];
+  }
+  g.march = undefined;
+  g.followAt = null;
 }
 
 // ---- interiors ----

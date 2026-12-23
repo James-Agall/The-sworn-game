@@ -1,7 +1,7 @@
 // In-process regression for companions that follow the hero (COMPANIONS-2026-11-29.md; server/src/followers.ts).
 // No server, no sockets: a hand-built map, a stub hero moved by hand, followers stepped through the real
 // updateColonist.
-//   C  who may follow and the cap (6), the toggle off, a move order / a regiment order ends following
+//   C  who may follow and the cap (20, Q4.2), the toggle off, a move order / a regiment order ends following
 //   F  formation behind the hero, stopping when it stops
 //   S  pace: never faster than the hero near it, full speed to catch up, placed beside the hero when far
 //   D  defending the hero (the guard AI takes over: a mob attacking it, a hostile near it)
@@ -79,14 +79,15 @@ const tilesTo = (c: Colonist, p: { x: number; y: number }) => Math.hypot(c.x - p
 
 // ---- C: who, the cap, off ----
 freshWorld();
-const eight = Array.from({ length: 8 }, (_, i) => soldier(TCX - 4 + i, TCY + 3, i % 2 ? "archer" : "knight"));
+const eight = Array.from({ length: 22 }, (_, i) => soldier(TCX - 11 + i, TCY + 3, i % 2 ? "archer" : "knight"));
 const peasant = soldier(TCX, TCY + 2, "villager");
 F.handleFollow(hero, [...eight.map((c) => c.id), peasant.id], true);
 const following = eight.filter((c) => c.follow === hero.profileKey);
-ok(following.length === F.FOLLOW_MAX && !peasant.follow, `C: 8 soldiers asked: ${following.length} follow (cap ${F.FOLLOW_MAX}); a villager cannot`);
-ok(toasts().at(-1)!.includes("6 now follow you (6 / 6)") && toasts().at(-1)!.includes("2 left behind"), `C: toast "${toasts().at(-1)}"`);
-F.handleFollow(hero, [eight[6].id], true);
-ok(!eight[6].follow && /party is full/.test(toasts().at(-1)!), "C: a seventh is refused: the party is full");
+ok(following.length === F.FOLLOW_MAX && !peasant.follow, `C: 22 soldiers asked: ${following.length} follow (cap ${F.FOLLOW_MAX}); a villager cannot`);
+ok(toasts().at(-1)!.includes("20 now follow you (20 / 20)") && toasts().at(-1)!.includes("2 left behind"), `C: toast "${toasts().at(-1)}"`);
+const left = eight.find((c) => !c.follow)!;
+F.handleFollow(hero, [left.id], true);
+ok(!left.follow && /party is full/.test(toasts().at(-1)!), "C: a 21st is refused: the party is full");
 F.handleFollow(hero, [following[0].id], false);
 ok(!following[0].follow && following[0].rallyX === following[0].x, "C: toggled off: stays where it stands");
 handleCommandMove([following[1].id], following[1].x + 64, following[1].y);
@@ -343,7 +344,7 @@ tickAll(TICK_RATE);
 ok(!bob.recover && bob.maxHp === bobBase + 20 && unitStats(bob).damage === fullDmg, "K: after 3 game days: full max HP and damage again");
 ok(toasts().some((t) => /has recovered/.test(t)), "K: toast: recovered");
 // knocked out again while the party is full: revived, but stays put (not in the party)
-const full = Array.from({ length: 6 }, (_, i) => soldier(68 + i, 35));
+const full = Array.from({ length: F.FOLLOW_MAX }, (_, i) => soldier(68 + (i % 10), 35 + Math.floor(i / 10)));
 damageColonist(bob, bob.hp + 1);
 F.handleFollow(hero, full.map((c) => c.id), true);
 F.handleReviveFollower(hero, bob.id);
@@ -355,7 +356,7 @@ ok(!loner.knockedOut && respawnQueue.length === 1 && !F.knockedOutFollowers().in
 // a Keep hero follower: knocked out, not fallen (no fee)
 const aldric = soldier(70, 36, "hero");
 aldric.heroClass = "champion"; aldric.heroName = "Aldric";
-F.handleFollow(hero, full.slice(0, 6).map((c) => c.id), false);
+F.handleFollow(hero, full.map((c) => c.id), false);
 F.handleFollow(hero, [aldric.id], true);
 damageColonist(aldric, aldric.hp + 5);
 ok(aldric.knockedOut && respawnQueue.length === 1, "K: a following Keep hero is knocked out (no dawn / dusk fee)");

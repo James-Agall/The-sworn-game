@@ -1242,6 +1242,15 @@ export const RETREAT_TC_OFFSET_TILES = 3;
 export const HOLD_LEASH_TILES = 2.5;
 export const FOLLOW_REFORM_TILES = 2;
 export const FOLLOW_BEHIND_TILES = 2.5;
+// Q4.2 the army's march (followers.ts stepArmyMarch): the regiments form ARMY_MARCH_BEHIND_TILES behind the hero (past
+// the 20 followers' last row, ~8 tiles back), re-form each ARMY_MARCH_REFORM_TILES it walks, march at its pace (x
+// ARMY_MARCH_CATCHUP_MULT while further than ARMY_MARCH_CATCHUP_TILES behind their spot) and are brought up behind it
+// when further than ARMY_MARCH_JUMP_TILES (it rode off or vanished through a door), as followers are.
+export const ARMY_MARCH_BEHIND_TILES = 10;
+export const ARMY_MARCH_REFORM_TILES = 5;
+export const ARMY_MARCH_CATCHUP_TILES = 6;
+export const ARMY_MARCH_CATCHUP_MULT = 1.25;
+export const ARMY_MARCH_JUMP_TILES = 50;
 export const ARMY_ORDER_KINDS: ArmyOrderKind[] = ["move", "attackMove", "retreat", "hold", "follow", "attack", "charge", "bombard", "attackHearth"];
 // Phase 4: cycle charge (see the order list above) and skirmish (updateGuardColonist).
 export const CHARGE_WITHDRAW_TILES = 11;

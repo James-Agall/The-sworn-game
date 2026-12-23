@@ -242,6 +242,9 @@ export interface Colonist {
   // that fell back from a fight inside a building (not going in again until mended).
   follow?: string;
   followRest?: boolean;
+  // Q4.2 (followers.ts stepArmyMarch): the hero profile key whose army this unit marches with as a regiment (saved;
+  // missing = it stays where it is). A follower (`follow`) never has it.
+  marchWith?: string;
   // Companions section 2 (followers.ts): a follower knocked out at 0 HP (never killed): the hero profile it followed
   // and the own Church it lies in (null: none yet). Such a unit is off the map, held in followers.ts (saved).
   knockedOut?: { owner: string; church: { x: number; y: number } | null };
@@ -921,6 +924,8 @@ export interface OrderGroup {
   engaged: boolean;
   clearSince: number;
   followAt: { x: number; y: number } | null;
+  // Q4.2: the tick of the last follow re-form (the followed hero's pace since then sets an army march's speed).
+  followTick?: number;
   // Phase 4: the front centre the group last formed at (a shape change re-forms there).
   lastAt?: { x: number; y: number };
   // Battle engine phase 2 (battle.ts): the members' remembered slots (local offsets of the last formation, with

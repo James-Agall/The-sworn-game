@@ -45,9 +45,9 @@ export interface GuideTopic {
 }
 
 // Server-only numbers, written out here (keep in step with the server):
-//   FOLLOW_MAX 6, FOLLOW_ENTER_TILES 10 (server/src/followers.ts); hero levels 1-10 (HERO_LEVEL_XP, server/src/constants.ts);
+//   FOLLOW_MAX 20, FOLLOW_ENTER_TILES 10 (server/src/followers.ts); hero levels 1-10 (HERO_LEVEL_XP, server/src/constants.ts);
 //   a game day = 450 s of day + 112 s of night (DAY_TICKS / NIGHT_TICKS); 10 starting people (STARTING_PEOPLE).
-const FOLLOW_MAX = 6;
+const FOLLOW_MAX = 20;
 const FOLLOW_ENTER_TILES = 10;
 
 const pct = (mult: number) => `${Math.round(mult * 100)}%`;
@@ -294,7 +294,7 @@ export const TOPICS: GuideTopic[] = [
       {
         heading: "Follow me",
         body: [
-          `In the adventure view, select a few of your soldiers or Keep heroes (right-click one, or drag a box with the right button; with an enemy near hold Ctrl, as the right button is then your shield; Esc lets them go) and press Follow me (Shift+G): up to ${FOLLOW_MAX} of them follow your hero at your pace in a loose formation, fight anything that attacks you or comes near, and catch up if you ride ahead. Press it again (it then reads Stop following), or give them a move order, to let them go. A Keep hero's tab in the hero sheet has the same switch.`,
+          `In the adventure view, select a few of your soldiers or Keep heroes (right-click one, or drag a box with the right button; with an enemy near hold Ctrl, as the right button is then your shield; Esc lets them go) and press Follow me (Shift+G): up to ${FOLLOW_MAX} of them follow your hero at your pace in a loose formation, fight anything that attacks you or comes near, and catch up if you ride ahead. Press it again (it then reads Stop following), or give them a move order, to let them go. A Keep hero's tab in the hero sheet has the same switch. The rest of your army marches behind them as regiments: hire past a full party, or press March with army on the party screen (Shift+P); army orders such as Hold and Charge reach the followers and the regiments alike.`,
         ],
       },
       {
