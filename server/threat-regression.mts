@@ -1,6 +1,7 @@
 // In-process regression for difficulty scaling (DIFFICULTY-2026-11-29.md; shared/src/threat.ts, server/src/threat.ts,
 // server/src/prowlers.ts). No server, no sockets: a hand-built map, a stub hero, units placed by hand.
-//   P  power components: hero level / gear / HP, extra heroes + followers, army, defences, wealth (lightest, capped)
+//   P  power components: hero level / gear / HP, extra heroes, army (+ followers; Q3.10: shown, not in the total),
+//      defences, wealth (lightest, capped)
 //   L  smoothing: threat lags a power rise, falls fast after losses, never acts above power + 5
 //   R  raids: size and composition (unlock shift, captains, toughness) at low vs high power; early raid size unchanged
 //   E  early game: prowler packs from day 0 (count, size, wolves / bandits), tougher tier-1 mobs, waking near the hero,
@@ -58,6 +59,17 @@ function unit(kind: Colonist["kind"], x = TCX + 2, y = TCY + 2): Colonist {
   c.x = (x + 0.5) * TILE_SIZE; c.y = (y + 0.5) * TILE_SIZE;
   return c;
 }
+// A Keep hero of `level` (fame: what raises the threat now that the army does not, Q3.10).
+function fameHero(level: number, x = TCX + 4, y = TCY + 4): Colonist {
+  const c = unit("hero", x, y);
+  heroProfiles.set("hero:" + c.id, { key: "hero:" + c.id, level, equipment: {}, stats: { maxHp: 100 } } as any);
+  return c;
+}
+// Power ~107 without an army (as 40 knights gave before Q3.10): Dread at threat 150.
+function strongFame() {
+  for (let i = 0; i < 5; i++) fameHero(6, TCX - 20 + i, TCY + 6);
+  fameHero(2, TCX - 14, TCY + 6);
+}
 // Steps the threat `days` game days (once a second, like the sim).
 function runDays(days: number) {
   state.cycleTick -= state.cycleTick % TS.THREAT_UPDATE_TICKS;
@@ -90,11 +102,12 @@ heroProfiles.set("hero:" + keepHero.id, { key: "hero:" + keepHero.id, level: 3, 
 const knight = unit("knight");
 knight.follow = hero.profileKey;
 const bHeroes = TH.powerBreakdown(TS.gatherThreatInputs());
-ok(near(bHeroes.heroes, TH.POWER_HERO_BASE + TH.POWER_HERO_PER_LEVEL * 2 + TH.POWER_PER_FOLLOWER), `P: a level-3 Keep hero + 1 follower: heroes ${bHeroes.heroes}`);
+ok(near(bHeroes.heroes, TH.POWER_HERO_BASE + TH.POWER_HERO_PER_LEVEL * 2), `P: a level-3 Keep hero: heroes ${bHeroes.heroes} (its follower counts as army)`);
 for (let i = 0; i < 9; i++) unit("militia");
 unit("cavalry");
 const bArmy = TH.powerBreakdown(TS.gatherThreatInputs());
-ok(near(bArmy.army, 2.5 + 9 * 1 + 3), `P: 1 knight + 9 militia + 1 cavalry: army ${bArmy.army}`);
+ok(near(bArmy.army, 2.5 + 9 * 1 + 3 + TH.POWER_PER_FOLLOWER), `P: 1 knight (a follower) + 9 militia + 1 cavalry: army ${bArmy.army}`);
+ok(near(bArmy.total, bHeroes.total), `P: Q3.10: the army is not in the total (${bArmy.total.toFixed(1)}): big armies scare bandits off instead`);
 for (let i = 0; i < 3; i++) setTile((TCY - 5) * W + TCX + i, T.ArcherTower);
 for (let i = 0; i < 40; i++) setTile((TCY - 8) * W + TCX - 20 + i, T.StoneWall);
 const bDef = TH.powerBreakdown(TS.gatherThreatInputs());
@@ -117,8 +130,11 @@ freshWorld();
 TS.updateThreat();
 const start = TS.threatInfo();
 ok(near(start.threat, start.power, 1e-9) && start.excess === 0 && start.level === 0, `L: a new world starts at its power (${start.power.toFixed(1)}), level 0`);
+for (let i = 0; i < 20; i++) unit("knight", TCX - 10 + i, TCY + 5);
+TS.updateThreat();
+ok(near(TS.threatInfo().power, start.power, 1e-9), "L: Q3.10: 20 knights leave the power as it was");
 const army: Colonist[] = [];
-for (let i = 0; i < 20; i++) army.push(unit("knight", TCX - 10 + i, TCY + 5));
+for (let i = 0; i < 3; i++) army.push(fameHero(6, TCX - 10 + i, TCY + 7));
 TS.updateThreat();
 const powerUp = TS.threatInfo().power;
 runDays(0.5);
@@ -127,20 +143,20 @@ runDays(1);
 const oneHalf = TS.threatInfo().threat;
 runDays(6);
 const settled = TS.threatInfo().threat;
-ok(half < start.power + (powerUp - start.power) * 0.35, `L: 20 knights (power ${powerUp.toFixed(1)}): half a day later threat ${half.toFixed(1)} still lags well behind`);
+ok(half < start.power + (powerUp - start.power) * 0.35, `L: 3 level-6 Keep heroes (power ${powerUp.toFixed(1)}): half a day later threat ${half.toFixed(1)} still lags well behind`);
 ok(oneHalf > half && oneHalf < powerUp, `L: 1.5 days later ${oneHalf.toFixed(1)}, still under power`);
 ok(settled > powerUp - 0.5 && settled <= powerUp + 1e-9, `L: a week later it has caught up (${settled.toFixed(1)}) and never overtakes`);
-for (const c of army.slice(0, 15)) colonists.delete(c.id);
+for (const c of army.slice(0, 2)) colonists.delete(c.id);
 TS.updateThreat();
 const after = TS.threatInfo();
-ok(after.threat <= after.power + TH.THREAT_OVERSHOOT_MAX + 1e-9, `L: 15 knights lost: the acted-on threat drops at once to power + 5 (${after.threat.toFixed(1)} vs power ${after.power.toFixed(1)})`);
+ok(after.threat <= after.power + TH.THREAT_OVERSHOOT_MAX + 1e-9, `L: 2 heroes lost: the acted-on threat drops at once to power + 5 (${after.threat.toFixed(1)} vs power ${after.power.toFixed(1)})`);
 runDays(1);
 ok(TS.threatInfo().threat < after.power + (settled - after.power) * 0.07, `L: a day later it has fallen 94%+ of the way to the new power (${TS.threatInfo().threat.toFixed(1)}): no death spiral`);
 
 // ---- R: raids at low vs high power ----
 function raidAt(day: number, strong: boolean) {
   freshWorld();
-  if (strong) for (let i = 0; i < 40; i++) unit("knight", TCX - 20 + i, TCY + 6);
+  if (strong) strongFame();
   for (let i = 0; i < 20; i++) unit("villager", TCX - 10 + i, TCY - 3);
   TS.updateThreat();
   if (strong) TS.setThreatForTest(0, 150);
@@ -229,7 +245,7 @@ ok(Array.isArray(savedCool.respawnReady) && savedCool.respawnReady.length === 1,
 // Higher threat: more and bigger packs.
 freshWorld();
 state.testProwlersEnabled = true;
-for (let i = 0; i < 40; i++) unit("knight", TCX - 20 + i, TCY + 6);
+strongFame();
 TS.updateThreat();
 TS.setThreatForTest(0, 150);
 for (let i = 1; i <= 10; i++) { state.cycleTick = i * PR.PROWL_SPAWN_CHECK_TICKS; PR.updateProwlers(0.05); }
@@ -281,7 +297,7 @@ ok(PR.prowlPacks().length === 0, "E: off in scripted tests unless setProwlers");
 // ---- D: menu difficulty ----
 freshWorld();
 for (let i = 0; i < 20; i++) unit("villager", TCX - 10 + i, TCY - 3);
-for (let i = 0; i < 30; i++) unit("knight", TCX - 15 + i, TCY + 6);
+for (let i = 0; i < 4; i++) fameHero(6, TCX - 15 + i, TCY + 6);
 TS.updateThreat();
 TS.setThreatForTest(0, 60);
 const normal = raidSizeForDay(10);
@@ -296,7 +312,7 @@ state.difficulty = "normal";
 
 // ---- S: save / load ----
 freshWorld();
-for (let i = 0; i < 10; i++) unit("knight", TCX - 5 + i, TCY + 6);
+fameHero(3, TCX - 5, TCY + 6);
 TS.updateThreat();
 TS.setThreatForTest(0, 17.25);
 state.testProwlersEnabled = true;
@@ -312,7 +328,7 @@ TS.restoreThreat(savedThreat);
 ok(near(TS.threatInfo().threat, 17.25, 0.001), "S: the saved threat comes back");
 state.testProwlersEnabled = false;
 freshWorld();
-for (let i = 0; i < 10; i++) unit("knight", TCX - 5 + i, TCY + 6);
+fameHero(3, TCX - 5, TCY + 6);
 const prowlMob = createRaidMob("wolf", { x: 100, y: 60 }, "", false);
 Object.assign(prowlMob, { siteId: savedProwl.packs[0]?.id ?? "prowl:x", siteKind: "ruin", prowl: "wolves", groupId: null });
 PR.restoreProwlers(savedProwl);
@@ -325,11 +341,12 @@ void keep;
 // ---- B: balance sims (pure functions, printed for the doc) ----
 // Three players over 20 days. Power per day is a scripted trajectory; threat follows with the real smoothing; the raid
 // is the real formula's size (population factor 1 for a 20-person village, tier cap ignored) times the threat size.
-interface Plan { name: string; power: (d: number) => number }
+interface Plan { name: string; power: (d: number) => number; near?: (d: number) => number }
 const plans: Plan[] = [
   { name: "weak start (no growth)", power: () => 8 },
   { name: "strong hero (lvl +1/2 days, gear T3 by day 12)", power: (d) => 8 + Math.min(27, 1.5 * d) + Math.min(13.5, 1.2 * d) },
-  { name: "big army (+3 knights/day from day 3)", power: (d) => 8 + 2 + Math.max(0, d - 2) * 7.5 },
+  // Q3.10: the army is not in the power; the knights at home scare raids and packs off.
+  { name: "big army (+3 knights/day from day 3, at home)", power: () => 8, near: (d) => Math.max(0, d - 2) * 7.5 },
 ];
 const rows: string[] = [];
 for (const plan of plans) {
@@ -340,8 +357,9 @@ for (const plan of plans) {
     const eff = TH.effectiveThreat(threat, plan.power(d));
     const ex = TH.threatExcess(eff);
     const lvl = TH.threatLevelOf(ex);
-    const raid = Math.round((3 + d) * 1 * TH.raidThreatSizeMult(ex));
-    if (d % 4 === 0) line.push(`d${d}: P${plan.power(d).toFixed(0)} T${eff.toFixed(0)} L${lvl} raid ${raid} (x${TH.raidThreatSizeMult(ex).toFixed(2)}, hp x${TH.mobThreatHpMult(ex).toFixed(2)}, capt ${TH.captainCount(Math.ceil(raid * 0.6), lvl)}, packs ${TH.prowlPackTarget(lvl)})`);
+    const nearArmy = plan.near?.(d) ?? 0;
+    const raid = Math.round((3 + d) * 1 * TH.raidThreatSizeMult(ex) * TH.raidArmyScareMult(nearArmy));
+    if (d % 4 === 0) line.push(`d${d}: P${plan.power(d).toFixed(0)} T${eff.toFixed(0)} L${lvl} raid ${raid} (x${TH.raidThreatSizeMult(ex).toFixed(2)}, hp x${TH.mobThreatHpMult(ex).toFixed(2)}, capt ${TH.captainCount(Math.ceil(raid * 0.6), lvl)}, packs ${TH.prowlPackTarget(lvl, nearArmy)})`);
   }
   rows.push(`${plan.name}: ${line.join(" | ")}`);
 }

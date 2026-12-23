@@ -1,18 +1,18 @@
 // threat.ts: difficulty scaling (DIFFICULTY-2026-11-29.md). Gathers each clan's POWER inputs (heroes, followers,
 // army, defences, wealth), keeps the smoothed THREAT per clan (saved), and applies it to freshly spawned hostiles.
 // Every weight and curve is in shared/src/threat.ts.
-import { TileType, isGateTile, type GearSlot } from "@colony/shared/protocol";
+import { TILE_SIZE, TileType, isGateTile, type GearSlot } from "@colony/shared/protocol";
 import {
-  CAPTAIN_DAMAGE_MULT, CAPTAIN_HP_MULT, CAPTAIN_SCALE_MULT, EARLY_TOUGH_DAMAGE_MULT, EARLY_TOUGH_HP_MULT,
+  ARMY_NEAR_TOWN_TILES, POWER_ARMY_BY_KIND, POWER_ARMY_DEFAULT, CAPTAIN_DAMAGE_MULT, CAPTAIN_HP_MULT, CAPTAIN_SCALE_MULT, EARLY_TOUGH_DAMAGE_MULT, EARLY_TOUGH_HP_MULT,
   effectiveThreat, isEarlyToughKind, mobThreatDamageMult, mobThreatHpMult, powerBreakdown, stepThreat, threatExcess,
   threatLevelOf, threatSnapshotOf, type PowerBreakdown, type ThreatHeroInput, type ThreatInputs, type ThreatSnapshot,
 } from "@colony/shared/threat";
 import { isWallTile } from "./buildingTiles.js";
 import { isGuardOrMilitiaKind } from "./unitKinds.js";
-import type { Colonist, HeroProfile, Mob } from "./types.js";
+import type { Colonist, HeroProfile, Mob, TileCoord } from "./types.js";
 import { GAME_DAY_TICKS, HERO_KEY_PREFIX } from "./constants.js";
 import { type Clan, clans, colonists, heroProfiles, players, state } from "./state.js";
-import { clanIdAtIndex, forEachClan, inClan } from "./clans.js";
+import { clanIdAtIndex, clanTownCenters, forEachClan, inClan } from "./clans.js";
 import { tileIndicesOfAny, tileTypesWhere } from "./chunks.js";
 import { ownerAt } from "./tiles.js";
 
@@ -85,6 +85,24 @@ export function gatherThreatInputs(prevPlayerHeroes: ThreatHeroInput[] = []): Th
   };
 }
 
+// Q3.10: the fighting strength (POWER_ARMY_BY_KIND weights) of the active clan's standing soldiers within `tiles` of
+// any of `at` (call inside withClan / forEachClan). It scares bandits off (shared/src/threat.ts armyScare).
+export function armyStrengthNear(at: TileCoord[], tiles: number): number {
+  if (at.length === 0) return 0;
+  const r = tiles * TILE_SIZE;
+  let n = 0;
+  for (const c of colonists.values()) {
+    if (!inClan(c) || c.hp <= 0 || c.knockedOut || !(isGuardOrMilitiaKind(c.kind) || c.kind === "bishop")) continue;
+    if (!at.some((t) => Math.hypot((t.x + 0.5) * TILE_SIZE - c.x, (t.y + 0.5) * TILE_SIZE - c.y) <= r)) continue;
+    n += POWER_ARMY_BY_KIND[c.kind] ?? POWER_ARMY_DEFAULT;
+  }
+  return n;
+}
+// Soldiers at home: within ARMY_NEAR_TOWN_TILES of the active clan's Town Centers (the prowler ring).
+export function homeArmyStrength(): number {
+  return armyStrengthNear(clanTownCenters(), ARMY_NEAR_TOWN_TILES);
+}
+
 function refresh(clan: Clan, dtDays: number): ClanThreat {
   const prev = byClan.get(clan.id);
   const inputs = gatherThreatInputs(prev?.playerHeroes);
@@ -125,6 +143,11 @@ export function threatInfo(clanId = state.clan.id): ThreatInfo {
   const threat = effectiveThreat(rec.threat, rec.breakdown.total);
   const excess = threatExcess(threat);
   return { threat, power: rec.breakdown.total, excess, level: threatLevelOf(excess) };
+}
+
+// Q3.10: a clan's whole army (soldiers + party followers, anywhere), as last read: rival towns answer it (diplomacy.ts).
+export function clanArmyStrength(clanId: number): number {
+  return recordOf(clanId).breakdown.army;
 }
 
 // The highest threat of any clan (world-wide spawns: warbands).

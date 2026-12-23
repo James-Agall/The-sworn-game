@@ -44,6 +44,22 @@ export const CARAVAN_WANT = 60;
 export const CARAVAN_RANGE_TILES = 160;
 export const CARAVAN_PRICE = 0.8;
 
+// Q3.10 rival towns answer a big army (diplomacy.ts settlementsDawn): an aggressive town within
+// RIVAL_ALARM_RANGE_TILES of a clan's Town Center, while that clan's army (shared/src/threat.ts army strength: soldiers
+// by kind weight + party followers) is RIVAL_ALARM_STRENGTH or more, cools toward the clan by RIVAL_ALARM_RELATION_PER_DAY
+// a dawn (no drift back meanwhile; never below RIVAL_ALARM_RELATION_FLOOR, so wary but not hostile; not toward its
+// liege) and may buy one more place beyond AGGRESSIVE_EXTRA_SOLDIERS_MAX per RIVAL_ALARM_STRENGTH_PER_SOLDIER of that
+// army, up to RIVAL_ALARM_EXTRA_MAX more.
+export const RIVAL_ALARM_RANGE_TILES = 160;
+export const RIVAL_ALARM_STRENGTH = 40;
+export const RIVAL_ALARM_RELATION_PER_DAY = 2;
+export const RIVAL_ALARM_RELATION_FLOOR = -40;
+export const RIVAL_ALARM_STRENGTH_PER_SOLDIER = 25;
+export const RIVAL_ALARM_EXTRA_MAX = 6;
+export function rivalAlarmExtraSoldiers(armyStrength: number): number {
+  return armyStrength < RIVAL_ALARM_STRENGTH ? 0 : Math.min(RIVAL_ALARM_EXTRA_MAX, Math.floor(armyStrength / RIVAL_ALARM_STRENGTH_PER_SOLDIER));
+}
+
 const LEAN: Partial<Record<SiteTemplateId, number>> = { ironhold: 0.25, riverwatch: -0.25 };
 
 function hash01(id: string): number {

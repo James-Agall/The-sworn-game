@@ -19,8 +19,9 @@ import {
 import { clans, colonists, sites, state } from "./state.js";
 import { adjustRelation, attackerClan, buyTownSoldier, relationOf } from "./sites.js";
 import { hashId, worldRng } from "./abstract.js";
-import { AGGRESSIVE_CARAVAN_CHANCE, CARAVAN_LOAD, CARAVAN_PRICE, CARAVAN_RANGE_TILES, CARAVAN_WANT, PASSIVE_CARAVAN_CHANCE, PASSIVE_CONSUME_FACTOR, PASSIVE_INVEST_GOLD, PASSIVE_OUTPUT_FACTOR, PASSIVE_STOCK_CAP_FACTOR, isAggressive, isPassive } from "./townPersonality.js";
-import { clanById, withClan } from "./clans.js";
+import { AGGRESSIVE_CARAVAN_CHANCE, CARAVAN_LOAD, CARAVAN_PRICE, CARAVAN_RANGE_TILES, CARAVAN_WANT, PASSIVE_CARAVAN_CHANCE, AGGRESSIVE_EXTRA_SOLDIERS_MAX, PASSIVE_CONSUME_FACTOR, PASSIVE_INVEST_GOLD, PASSIVE_OUTPUT_FACTOR, PASSIVE_STOCK_CAP_FACTOR, RIVAL_ALARM_RANGE_TILES, RIVAL_ALARM_RELATION_FLOOR, RIVAL_ALARM_RELATION_PER_DAY, RIVAL_ALARM_STRENGTH, isAggressive, isPassive, rivalAlarmExtraSoldiers } from "./townPersonality.js";
+import { clanById, townCentersOfClan, withClan } from "./clans.js";
+import { clanArmyStrength } from "./threat.js";
 import { broadcastEvent } from "./net.js";
 import { endVassalage, tryVassalise } from "./vassals.js";
 import { kinBond } from "./family.js";
@@ -157,9 +158,22 @@ export function settlementsDawn() {
       s.stock[good] = planned > 0 ? Math.min(Math.max(cap, have), (s.stock[good] ?? 0) + add) : Math.floor(have * (1 - consume));
     }
     s.stock.gold = Math.min(SETTLEMENT_GOLD_CAP, (s.stock.gold ?? 0) + (made.gold ?? 0));
-    if (isAggressive(s)) buyTownSoldier(s);
+    // Q3.10 (townPersonality.ts RIVAL_ALARM_*): an aggressive town answers the biggest army of a clan near it with
+    // more soldiers, and cools toward every clan whose army alarms it.
+    const alarm = new Map<number, number>();
+    if (isAggressive(s)) {
+      for (const clan of clans) {
+        if (townCentersOfClan(clan.id).some((t) => Math.hypot(t.x - s.keepX, t.y - s.keepY) <= RIVAL_ALARM_RANGE_TILES)) alarm.set(clan.id, clanArmyStrength(clan.id));
+      }
+      buyTownSoldier(s, AGGRESSIVE_EXTRA_SOLDIERS_MAX + rivalAlarmExtraSoldiers(Math.max(0, ...alarm.values())));
+    }
     for (const clan of clans) {
       const v = clan.relations[s.num];
+      if ((alarm.get(clan.id) ?? 0) >= RIVAL_ALARM_STRENGTH && s.vassalOf !== clan.id) {
+        const now = v ?? RELATION_NEUTRAL;
+        if (now > RIVAL_ALARM_RELATION_FLOOR) adjustRelation(clan.id, s.id, -Math.min(RIVAL_ALARM_RELATION_PER_DAY, now - RIVAL_ALARM_RELATION_FLOOR));
+        continue;
+      }
       if (v === undefined || v === RELATION_NEUTRAL) continue;
       const last = s.diplo?.[clan.id]?.lastGainDay ?? 0;
       if (day - last < RELATION_IDLE_DAYS) continue;

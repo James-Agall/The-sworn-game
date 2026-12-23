@@ -1,5 +1,8 @@
 // Difficulty scaling (DIFFICULTY-2026-11-29.md): the player's POWER (heroes, army, defences, wealth) and the world's
-// THREAT, which follows power with a lag. EVERY weight and curve lives here (pure functions); the server gathers the
+// THREAT, which follows power with a lag. Q3.10 (James, Dec 20: big armies scare bandits off): the army (soldiers and
+// party followers) is shown but no longer counts toward the total the threat follows, which is FAME (the heroes: level,
+// gear, HP) + WEALTH (stock, gold, buildings) + defences. Soldiers near a town / a hero instead scare the bandits off:
+// fewer prowler packs, smaller raids, fewer road ambushes (armyScare below). EVERY weight and curve lives here (pure functions); the server gathers the
 // inputs and keeps the state (server/src/threat.ts), the client shows the snapshot, the sims call these directly.
 
 // ---- Power: what counts, and how much ----
@@ -66,6 +69,16 @@ export const EARLY_TOUGH_DAMAGE_MULT = 1.2;
 // Warbands: +1 member per WARBAND_THREAT_EXCESS_PER_MOB excess (their cap rises by as much, to +WARBAND_THREAT_EXTRA_MAX).
 export const WARBAND_THREAT_EXCESS_PER_MOB = 15;
 export const WARBAND_THREAT_EXTRA_MAX = 4;
+// Q3.10: soldiers' fighting strength (POWER_ARMY_BY_KIND weights) within ARMY_NEAR_TOWN_TILES of the clan's Town
+// Centers (the prowler ring's outer edge) / ARMY_NEAR_HERO_TILES of a hero scares bandits off: above ARMY_SCARE_FREE
+// strength, packs / raids / ambushes are x 1 / (1 + (strength - free) / half). Raids never shrink below RAID_SCARE_MIN.
+export const ARMY_NEAR_TOWN_TILES = 45;
+export const ARMY_NEAR_HERO_TILES = 15;
+export const ARMY_SCARE_FREE = 10;
+export const PROWL_SCARE_HALF = 30;
+export const RAID_SCARE_HALF = 60;
+export const RAID_SCARE_MIN = 0.25;
+export const AMBUSH_SCARE_HALF = 20;
 // Prowlers (roaming packs round the clan): count and size.
 export const PROWL_PACKS_BASE = 2;
 export const PROWL_PACKS_PER_LEVEL = 1;
@@ -127,16 +140,17 @@ export function heroPower(h: ThreatHeroInput): number {
     + Math.max(0, h.maxHp - POWER_HERO_HP_BASE) / POWER_HERO_HP_PER_POINT;
 }
 
-// The five components. "hero" is the strongest hero alone; "heroes" every other hero plus the party followers.
+// The five components. "hero" is the strongest hero alone; "heroes" every other hero; "army" the soldiers plus the
+// party followers. Q3.10: the total (what the threat follows) leaves the army out.
 export function powerBreakdown(i: ThreatInputs): PowerBreakdown {
   const each = i.heroes.map(heroPower).sort((a, b) => b - a);
   const hero = each[0] ?? 0;
-  const heroes = each.slice(1).reduce((a, v) => a + v, 0) + POWER_PER_FOLLOWER * i.followers;
-  let army = 0;
+  const heroes = each.slice(1).reduce((a, v) => a + v, 0);
+  let army = POWER_PER_FOLLOWER * i.followers;
   for (const [kind, n] of Object.entries(i.soldiers)) army += (POWER_ARMY_BY_KIND[kind] ?? POWER_ARMY_DEFAULT) * n;
   const defences = POWER_PER_TOWER_TILE * i.towerTiles + POWER_PER_GATE_TILE * i.gateTiles + Math.min(POWER_WALLS_CAP, POWER_PER_WALL_TILE * i.wallTiles);
   const wealth = Math.min(POWER_WEALTH_CAP, i.stock / POWER_STOCK_PER_POINT + i.gold / POWER_GOLD_PER_POINT + i.buildingTiles / POWER_BUILDING_TILES_PER_POINT);
-  return { hero, heroes, army, defences, wealth, total: hero + heroes + army + defences + wealth };
+  return { hero, heroes, army, defences, wealth, total: hero + heroes + defences + wealth };
 }
 
 // One smoothing step of `dtDays` game days: slow rise, fast fall.
@@ -185,16 +199,25 @@ export function warbandThreatExtra(excess: number): number {
 export function warbandThreatSoonerDays(level: number): number {
   return Math.floor(level / 2);
 }
-export function prowlPackTarget(level: number): number {
-  return Math.min(PROWL_PACKS_MAX, PROWL_PACKS_BASE + PROWL_PACKS_PER_LEVEL * level);
+// Q3.10: x this for `strength` of soldiers near (1 up to ARMY_SCARE_FREE).
+export function armyScare(strength: number, half: number): number {
+  return 1 / (1 + Math.max(0, strength - ARMY_SCARE_FREE) / half);
+}
+export function raidArmyScareMult(nearStrength: number): number {
+  return Math.max(RAID_SCARE_MIN, armyScare(nearStrength, RAID_SCARE_HALF));
+}
+// Packs round a clan's towns, with `nearStrength` of its soldiers near them.
+export function prowlPackTarget(level: number, nearStrength = 0): number {
+  return Math.round(Math.min(PROWL_PACKS_MAX, PROWL_PACKS_BASE + PROWL_PACKS_PER_LEVEL * level) * armyScare(nearStrength, PROWL_SCARE_HALF));
 }
 // Pack size range [min, max] at `excess`.
 export function prowlPackSizeRange(excess: number): [number, number] {
   const extra = Math.floor(excess / PROWL_PACK_EXCESS_PER_MOB);
   return [Math.min(PROWL_PACK_SIZE_CAP, PROWL_PACK_SIZE_MIN + extra), Math.min(PROWL_PACK_SIZE_CAP, PROWL_PACK_SIZE_MAX_BASE + extra)];
 }
-export function ambushChance(level: number): number {
-  return AMBUSH_CHANCE_BASE + AMBUSH_CHANCE_PER_LEVEL * level;
+// `nearStrength`: soldiers within ARMY_NEAR_HERO_TILES of the hero.
+export function ambushChance(level: number, nearStrength = 0): number {
+  return (AMBUSH_CHANCE_BASE + AMBUSH_CHANCE_PER_LEVEL * level) * armyScare(nearStrength, AMBUSH_SCARE_HALF);
 }
 export function ambushSizeRange(excess: number): [number, number] {
   const extra = Math.floor(excess / AMBUSH_EXCESS_PER_MOB);
@@ -217,8 +240,8 @@ export function threatSnapshotOf(threat: number, b: PowerBreakdown): ThreatSnaps
 export function threatReasonText(s: ThreatSnapshot): string {
   const p = s.parts;
   const parts = [
-    `hero ${p.hero}`, `other heroes & followers ${p.heroes}`, `army ${p.army}`, `defences ${p.defences}`, `wealth ${p.wealth}`,
+    `hero ${p.hero}`, `other heroes ${p.heroes}`, `defences ${p.defences}`, `wealth ${p.wealth}`,
   ].join(", ");
   const trend = s.threat + 0.5 < s.power ? "rising to meet your strength" : s.threat > s.power + 0.5 ? "falling after your losses" : "matched to your strength";
-  return `${s.line}. Your power ${s.power} (${parts}); the world's threat ${s.threat}, ${trend}. Higher threat: bigger and tougher raids, captains, earlier monsters, more prowlers and road ambushes.`;
+  return `${s.line}. Your power ${s.power} (${parts}); the world's threat ${s.threat}, ${trend}. Higher threat: bigger and tougher raids, captains, earlier monsters, more prowlers and road ambushes. Your army (${p.army}) does not raise it: soldiers near your towns and heroes scare bandits off.`;
 }

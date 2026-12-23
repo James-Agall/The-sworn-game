@@ -48,8 +48,8 @@ import type { ServerMessage } from "@colony/shared/protocol";
 import { campRaidBonus } from "./sites.js";
 import { battleSize, startBattle } from "./battleSize.js";
 import { takeRaidEdgePreference } from "./raidStrategy.js";
-import { applyThreatToMob, threatInfo, threatSnapshot } from "./threat.js";
-import { captainCount, raidThreatSizeMult, threatUnlockShiftDays } from "@colony/shared/threat";
+import { applyThreatToMob, homeArmyStrength, threatInfo, threatSnapshot } from "./threat.js";
+import { captainCount, raidArmyScareMult, raidThreatSizeMult, threatUnlockShiftDays } from "@colony/shared/threat";
 
 // ---- Raid waves ----
 // spawnRaid runs once per day at the day's midpoint and puts the whole of tonight's raid on the map
@@ -76,9 +76,12 @@ export function raidDay(dayIndex: number): number {
   return Math.floor(age + founded * Math.min(1, Math.max(0, age - EARLY_RAID_NIGHTS + 1) / RAID_CATCH_UP_DAYS));
 }
 // The clan's first EARLY_RAID_NIGHTS nights grow at half pace, and later raids carry on from there without a jump.
+// Q3.10: the people (raidPopulationFactor) and the threat (wealth and fame) make a raid bigger; the soldiers at home
+// (homeArmyStrength) scare part of it off.
 export function raidSizeForDay(dayIndex: number): number {
   const early = Math.min(EARLY_RAID_NIGHTS, Math.max(0, dayIndex - foundingDay()));
-  const base = (RAID_BASE_SIZE + RAID_SIZE_PER_DAY * (raidDay(dayIndex) - early / 2)) * raidPopulationFactor() * raidThreatSizeMult(threatInfo().excess);
+  const base = (RAID_BASE_SIZE + RAID_SIZE_PER_DAY * (raidDay(dayIndex) - early / 2)) * raidPopulationFactor() * raidThreatSizeMult(threatInfo().excess)
+    * raidArmyScareMult(homeArmyStrength());
   return Math.max(1, Math.round(base * DIFFICULTY_TUNING[state.difficulty].spawnCount));
 }
 // Clans: spawnRaid runs once per clan; the raid box and goals are that (active) clan's Town Centers.

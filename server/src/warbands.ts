@@ -35,8 +35,8 @@ import { walkMobTo } from "./mobs.js";
 
 import { broadcastEvent } from "./net.js";
 import { chronicle } from "./chronicle.js";
-import { applyThreatToMob, threatInfo, worldThreatInfo } from "./threat.js";
-import { captainCount, raidThreatSizeMult, threatUnlockShiftDays, warbandThreatExtra, warbandThreatSoonerDays } from "@colony/shared/threat";
+import { applyThreatToMob, homeArmyStrength, threatInfo, worldThreatInfo } from "./threat.js";
+import { captainCount, raidArmyScareMult, raidThreatSizeMult, threatUnlockShiftDays, warbandThreatExtra, warbandThreatSoonerDays } from "@colony/shared/threat";
 
 // Q3.8: "town" = soldiers an aggressive town sent out against a camp (fromSite); they never found a camp.
 export type WarbandFaction = "bandit" | "orc" | "town";
@@ -503,7 +503,8 @@ export function spawnCampRaids(dayIndex: number): RaidGroup[] {
     // Difficulty scaling: the camp raid (and its cap) grows with the clan's raid size multiplier; higher kinds earlier.
     const threat = threatInfo();
     const mult = raidThreatSizeMult(threat.excess);
-    const size = Math.round(Math.min(CAMP_RAID_SIZE_CAP * mult, (3 * s.tier + Math.floor(dayIndex / 4)) * mult));
+    // Q3.10: soldiers at home scare part of it off.
+    const size = Math.max(1, Math.round(Math.min(CAMP_RAID_SIZE_CAP * mult, (3 * s.tier + Math.floor(dayIndex / 4)) * mult) * raidArmyScareMult(homeArmyStrength())));
     const edge = compass(tc, anchor).split("-")[0];
     const kindDay = dayIndex + threatUnlockShiftDays(threat.level);
     const kinds = Array.from({ length: size }, () => pickRaidFactionKind(faction.raid, kindDay, {}));

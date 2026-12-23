@@ -4,12 +4,14 @@
 //     PROWL_AGGRO_TILES (or hits them), chase on the "ruin" guardian leash (mobs.ts leashStep), heal and settle when
 //     calm, and wander on. A pack that is gone respawns out of sight. Count and size grow with the clan's threat.
 //   Road ambushes: a hero on a road far from the clan's Town Centers may be jumped by awake bandits.
+//   Q3.10: soldiers scare them off: the clan's soldiers near its towns cut its pack count (a calm pack over the count,
+//     out of sight of every player, moves on), soldiers near a hero cut the ambush chance (shared/src/threat.ts).
 // Members are ordinary site guardians (siteId = the pack id "prowl:...", siteKind "ruin", `prowl` = the pack kind),
 // so saves, parking (abstract.ts), the leash, waking on a hit and the kill rewards all work as for any guardian.
 import { endTiding } from "./tidings.js";
 import { newId } from "./repeatable.js";
 import { TICK_RATE, TILE_SIZE, TileType, isRoadTile, type MobKind } from "@colony/shared/protocol";
-import { ambushChance, ambushSizeRange, captainCount, prowlPackSizeRange, prowlPackTarget } from "@colony/shared/threat";
+import { ARMY_NEAR_HERO_TILES, ambushChance, ambushSizeRange, captainCount, prowlPackSizeRange, prowlPackTarget } from "@colony/shared/threat";
 import { isGuardOrMilitiaKind } from "./unitKinds.js";
 import type { Mob, ProwlKind, TileCoord } from "./types.js";
 import { DIFFICULTY_TUNING, GAME_DAY_TICKS, TEST_HOOKS } from "./constants.js";
@@ -22,7 +24,7 @@ import { activateGuardianSite, walkMobTo } from "./mobs.js";
 import { createRaidMob } from "./raids.js";
 
 import { broadcastEvent } from "./net.js";
-import { applyThreatToMob, threatInfo } from "./threat.js";
+import { applyThreatToMob, armyStrengthNear, homeArmyStrength, threatInfo } from "./threat.js";
 
 // Where packs live: this many tiles (Euclidean) from the nearest Town Center of their clan (Q2.7: was 18-45).
 export const PROWL_RING_MIN_TILES = 21;
@@ -248,7 +250,7 @@ function tryAmbushes() {
       const tcs = clanTownCenters();
       if (tcs.length > 0 && nearestDist(t, tcs) < AMBUSH_MIN_TC_TILES) return;
       const threat = threatInfo();
-      if (Math.random() >= ambushChance(threat.level)) return;
+      if (Math.random() >= ambushChance(threat.level, armyStrengthNear([t], ARMY_NEAR_HERO_TILES))) return;
       for (let attempt = 0; attempt < 30; attempt++) {
         const a = Math.random() * Math.PI * 2;
         const r = AMBUSH_DIST_MIN + Math.random() * (AMBUSH_DIST_MAX - AMBUSH_DIST_MIN);
@@ -303,11 +305,22 @@ export function updateProwlers(dt: number) {
     const away = playerTiles();
     forEachClan((clan) => {
       const centres = centresByClan.get(clan.id) ?? [];
-      if (centres.length === 0 || state.cycleTick < (respawnReady.get(clan.id) ?? 0)) return;
-      let have = 0;
-      for (const p of packs.values()) if (p.clan === clan.id && p.kind !== "ambush") have++;
+      if (centres.length === 0) return;
+      const own = Array.from(packs.values()).filter((p) => p.clan === clan.id && p.kind !== "ambush");
       const threat = threatInfo();
-      if (have >= prowlPackTarget(threat.level)) return;
+      const target = prowlPackTarget(threat.level, homeArmyStrength());
+      // Q3.10: more packs than the soldiers at home allow: one calm pack out of every player's sight moves on.
+      if (own.length > target) {
+        for (const p of own) {
+          const live = members.get(p.id)?.live ?? [];
+          if (live.some((m) => m.guardianActive)) continue;
+          if (live.some((m) => nearestDist(tileOfPixel(m.x, m.y), away) < PROWL_SPAWN_MIN_PLAYER_TILES)) continue;
+          despawn(p, live);
+          break;
+        }
+        return;
+      }
+      if (state.cycleTick < (respawnReady.get(clan.id) ?? 0) || own.length >= target) return;
       const at = ringTile(centres, away);
       if (!at) return;
       const kind: ProwlKind = Math.random() < PROWL_WOLF_SHARE ? "wolves" : "bandits";

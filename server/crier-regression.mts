@@ -108,6 +108,7 @@ ok(crierDigestText([{ kind: "birth", text: "t1", subject: "Ann" }, { kind: "deat
 // ---- K: each kind once ----
 freshWorld();
 for (let i = 0; i < 20; i++) person(TCX + 2 + (i % 5), TCY + 4 + Math.floor(i / 5), "militia").person = undefined;
+state.stock.gold = 2500; // Q3.10: the army no longer raises the power; wealth (capped at 25) lets the threat reach 30
 until(isDay);
 seconds(1); // the first threat read is silent
 ok(calls().length === 0, "K: the first threat read is silent (a loaded / new world does not announce its level)");
@@ -284,6 +285,7 @@ ok(calls().some((t) => t.includes("Saved ruling")), "S: a restored waiting call 
 // An older save in a dangerous world: the threat level is read silently, not announced on load.
 freshWorld();
 for (let i = 0; i < 25; i++) person(TCX + 2 + (i % 5), TCY + 4 + Math.floor(i / 5), "militia").person = undefined;
+state.stock.gold = 2500; // Q3.10: wealth, not the army, lets the threat reach 34
 TS.setThreatForTest(0, 34);
 C.restoreCrier(undefined);
 until(isDay);

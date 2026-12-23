@@ -445,7 +445,8 @@ export function catchUpSite(s: SiteState, now: number) {
 // Q3.8: an aggressive town buys one soldier at dawn when its purse allows (townPersonality.ts): a lost one replaced
 // first (the kind most short of its roster), else a new place, up to AGGRESSIVE_EXTRA_SOLDIERS_MAX beyond its own
 // (guards and archers by turns). Spawned on a post; a COLD town's is parked with the rest. True when it bought one.
-export function buyTownSoldier(s: SiteState): boolean {
+// `extraMax`: places beyond its own it may buy (Q3.10: more while a big army is near).
+export function buyTownSoldier(s: SiteState, extraMax = AGGRESSIVE_EXTRA_SOLDIERS_MAX): boolean {
   if (s.cleared || s.captured || (s.stock.gold ?? 0) < AGGRESSIVE_SOLDIER_GOLD) return false;
   s.garrison = s.garrison.filter((id) => mobs.has(id) || parkedMobs.has(id));
   let kind: MobKind | undefined;
@@ -456,7 +457,7 @@ export function buyTownSoldier(s: SiteState): boolean {
       if (m) living.set(m.kind, (living.get(m.kind) ?? 0) + 1);
     }
     kind = (Object.entries(s.garrisonRoster) as [MobKind, number][]).find(([k, want]) => (living.get(k) ?? 0) < want)?.[0] ?? "townGuard";
-  } else if ((s.troopsRaised ?? 0) < AGGRESSIVE_EXTRA_SOLDIERS_MAX) {
+  } else if ((s.troopsRaised ?? 0) < extraMax) {
     kind = (s.troopsRaised ?? 0) % 2 === 0 ? "townGuard" : "townArcher";
     s.troopsRaised = (s.troopsRaised ?? 0) + 1;
     s.garrisonMax++;
