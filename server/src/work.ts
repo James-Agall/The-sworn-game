@@ -34,7 +34,10 @@ import {
   WORK_PRIORITY_MAX, WORK_PROFESSIONS, WORK_TYPES, type WorkTabRow, type WorkTabSnapshot, type WorkType,
 } from "@colony/shared/work";
 import type { Colonist, Person, Player } from "./types.js";
-import { colonists, constructionSites, respawnQueue, state } from "./state.js";
+import { colonists, constructionSites, players, respawnQueue, state } from "./state.js";
+import { broadcastEvent } from "./net.js";
+import { heroProfileOf } from "./heroes.js";
+import { HERO_SKILL_WORK, TEACH_BONUS_PER_LEVEL, TEACH_FADE_XP, TEACH_MIN_LEVEL } from "@colony/shared/work";
 import { BUILDER_MAX_PER_SITE, CROP_RUSH_MIN_JOBS, HARVEST_KEEP_BUILDERS, WORK_DECIDE_TICKS, WORK_MIN_SHIFT_TICKS, WORK_RECHECK_TICKS, WORK_UNASSIGN_HOLD_TICKS, ZONE_PRIORITY_WORK_RATE } from "./constants.js";
 import { clanById, clanIdAt, withClan } from "./clans.js";
 import { anchorOfTile, getBuildingLevel, inBounds, tileIndex, tileOfPixel } from "./tiles.js";
@@ -76,7 +79,43 @@ export function workSkill(p: Person, t: WorkType): number {
 export function skillSpeed(c: Colonist, t: WorkType): number {
   const level = c.person ? workSkill(c.person, t) : 0;
   // Winter: out in the cold without warm clothes, or a cold home (winter.ts; 1 with seasons off).
-  return (1 + TIER_SPEED_BONUS * Math.max(0, level - 1)) * coldWorkMult(c) * mealWorkMult(c.clan ?? 0) * buildingLevelWorkMult(c);
+  return (1 + TIER_SPEED_BONUS * Math.max(0, level - 1) + taughtBonus(c.person, t)) * coldWorkMult(c) * mealWorkMult(c.clan ?? 0) * buildingLevelWorkMult(c);
+}
+
+// ---- the hero teaches a job (Q3.15) ----
+// A villager who takes over a work type the clan's hero has done often (hero skill level TEACH_MIN_LEVEL or more, the
+// life.skills XP of the player's profile) starts with Person.taught[type]: a work-speed bonus of
+// TEACH_BONUS_PER_LEVEL per hero level above 1. It fades linearly to nothing as the villager earns TEACH_FADE_XP in
+// that work type themselves (typeXp), so it is a head start, never a permanent edge.
+export function taughtBonus(p: Person | undefined, t: WorkType): number {
+  const b = p?.taught?.[t];
+  return b ? b * Math.max(0, 1 - typeXp(p!, t) / TEACH_FADE_XP) : 0;
+}
+// The clan's best-skilled hero at a work type: its level and name (level 0 with no hero).
+function heroTeacher(clan: number, t: WorkType): { level: number; name: string } {
+  let best = { level: 0, name: "" };
+  for (const pl of players.values()) {
+    if ((pl.clan ?? 0) !== clan) continue;
+    const prof = heroProfileOf(pl);
+    for (const [skill, work] of Object.entries(HERO_SKILL_WORK)) {
+      if (work !== t) continue;
+      const level = levelForXp(prof.life?.skills?.[skill as keyof typeof HERO_SKILL_WORK] ?? 0);
+      if (level > best.level) best = { level, name: prof.heroName ?? "the hero" };
+    }
+  }
+  return best;
+}
+// `to` has just taken a post from the free villager `from` (transplantPerson): teach it the job if the hero has done it
+// often and it has not been taught that work type yet. The notice goes to the clan's players and the work log.
+export function teachJob(from: Colonist, to: Colonist) {
+  const p = to.person, t = assignedWorkType(to);
+  if (!p || !t || from.kind !== "villager" || p.taught?.[t] !== undefined || WORK_PROFESSIONS[t].length === 0) return;
+  const { level, name } = heroTeacher(to.clan ?? 0, t);
+  if (level < TEACH_MIN_LEVEL) return;
+  (p.taught ??= {})[t] = TEACH_BONUS_PER_LEVEL * (level - 1);
+  const text = `${p.name} takes over the ${WORK_LABEL[t].toLowerCase()} from ${name}, who taught them`;
+  workLog.push(text);
+  broadcastEvent("milestone", text);
 }
 
 // ---- several workers per work building (2026-12-11) ----

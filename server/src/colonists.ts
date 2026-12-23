@@ -80,7 +80,7 @@ import { PASTURE_YIELDS } from "@colony/shared/buildings";
 import { bestHallOf, infirmaryBedNear, isDuskNow, isUsableBed, roomHappinessBonus, usableBedIndices, warmRoomAt } from "./structures.js";
 import { ROOM_HALL_GATHER_CHANCE, ROOM_HALL_GATHER_RANGE_TILES, ROOM_INFIRMARY_SEEK_HP_FRAC, ROOM_INFIRMARY_SEEK_RANGE_TILES } from "@colony/shared/rooms";
 import { cancelZoneJob, hasZoneJob, homeAreaTileNear, updateZoneWorker } from "./zones.js";
-import { chooseWorkerFor, releaseVillagerForPost, skillSpeed, startPriorityShift, updateVillagerWork, workPriority } from "./work.js";
+import { chooseWorkerFor, releaseVillagerForPost, skillSpeed, teachJob, startPriorityShift, updateVillagerWork, workPriority } from "./work.js";
 import { coveredBy, dropRound, roundsOn, stationRemoved, tryJoinRound, wantsVacancy } from "./rounds.js";
 
 import { tavernCheerHappiness } from "./herolife.js";
@@ -347,6 +347,7 @@ export function transplantPerson(from: Colonist, to: Colonist) {
   to.y = from.y;
   if (from.maxHp > 0) to.hp = Math.max(1, Math.round((to.maxHp * from.hp) / from.maxHp));
   colonists.set(to.id, to);
+  teachJob(from, to);
 }
 
 // The world's first Town Center (and a new clan's): its builder plus free villagers, STARTING_PEOPLE in all.

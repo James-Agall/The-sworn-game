@@ -2,6 +2,7 @@
 // Every adult civilian has a priority per work type: 1 (highest) .. 4, or 0 = off. Free villagers take the
 // best-priority job on offer (ties: nearest); station / building workers keep their post (an override) while its
 // work type is not off. Skills are the existing per-profession XP levels (progression.ts WORKER_XP_LEVELS).
+import type { HeroSkill } from "./herolife.js";
 import type { Profession } from "./progression.js";
 import type { PersonCardView } from "./village.js";
 
@@ -42,6 +43,17 @@ export const WORK_PROFESSIONS: Record<WorkType, Profession[]> = {
 export const PROFESSION_WORK: Record<Profession, WorkType> = Object.fromEntries(
   (Object.entries(WORK_PROFESSIONS) as [WorkType, Profession[]][]).flatMap(([w, ps]) => ps.map((p) => [p, w]))
 ) as Record<Profession, WorkType>;
+
+// Q3.15: the hero teaches a job. The hero skills behind each work type; a hero at level TEACH_MIN_LEVEL or more in one
+// (WORKER_XP_LEVELS, so 100 XP for 2) hands a villager who takes the work over a speed bonus of TEACH_BONUS_PER_LEVEL
+// per level above 1 (+15% at 2, +45% at 4), which fades to nothing as the villager earns TEACH_FADE_XP in that work.
+export const HERO_SKILL_WORK: Partial<Record<HeroSkill, WorkType>> = {
+  woodcutting: "woodcutting", mining: "mining", pottery: "crafting", smithing: "crafting", smelting: "crafting", charcoal: "crafting",
+  farming: "farming", hunting: "hunting", foraging: "hunting", milling: "cooking", baking: "cooking",
+};
+export const TEACH_MIN_LEVEL = 2;
+export const TEACH_BONUS_PER_LEVEL = 0.15;
+export const TEACH_FADE_XP = 300;
 
 export const WORK_PRIORITY_MAX = 4;
 // Default priorities (default mode, and old saves / new people in manual mode): the person's own post 1, a work

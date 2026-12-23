@@ -137,6 +137,8 @@ export interface Person {
   // Progression tree phase 2: XP per profession (one point a second at work; shared WORKER_XP_LEVELS). Saved with
   // the colonist.
   xp?: Partial<Record<Profession, number>>;
+  // Q3.15: work-speed head start the hero taught, by work type (work.ts taughtBonus fades it as xp grows).
+  taught?: Partial<Record<WorkType, number>>;
   // Family (docs PLAN-family-and-succession.md): the spouse's person id (a colonist id or a hero's family selfId),
   // the human settlement this person married in from, and hero-skill XP inherited from a hero parent at birth.
   spouse?: string;
