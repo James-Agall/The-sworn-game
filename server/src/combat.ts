@@ -62,7 +62,7 @@ import { notePlayerCasualty, noteRegimentCasualty } from "./tactics.js";
 import { engageRaidGroup, stepRaidMobToward } from "./raids.js";
 import { isCampStructure } from "./hearths.js";
 import {
-  armourDamageTakenMult, dropEquipmentFor, equipEvent, heroEvent, heroKey, heroProfileFor, heroProfileOf,
+  armourDamageTakenMult, bodyGearFor, equipEvent, wearMobArmour, heroEvent, heroKey, heroProfileFor, heroProfileOf,
   heroRespawnFee, heroRewardsForKill, playerMaxHp,
 } from "./heroes.js";
 import { absorbWithWard, isSummoned, spellDamageTakenMult } from "./spells.js";
@@ -247,6 +247,8 @@ export function damageMob(mob: Mob, amount: number, attackerKey?: string) {
   }
   mob.hp -= mob.mark === HungerMark.Gorrath && state.cycleTick < mob.furyUntilTick ? amount * GORRATH_FURY_DAMAGE_TAKEN : amount;
   mob.lastDamagedTick = state.cycleTick;
+  // Q3b.1: every blow taken wears the armour it wears (and lies on its body).
+  if (amount > 0) wearMobArmour(mob);
   if (attackerKey?.startsWith("p:")) heroStrikes.set(mob, { player: attackerKey.slice(2), tick: state.cycleTick });
   // Gorrath's frenzy: the first lethal blow is shrugged off into a short wounded fury.
   if (mob.hp <= 0 && mob.mark === HungerMark.Gorrath && mob.furyUntilTick === 0) {
@@ -255,12 +257,13 @@ export function damageMob(mob: Mob, amount: number, attackerKey?: string) {
   }
   if (mob.hp <= 0) {
     noteRoomBlood(mob.x, mob.y);
-    gravestones.push({ x: mob.x, y: mob.y, variant: Math.random() < 0.5 ? 0 : 1 });
+    // Q3b.1 corpse looting: the body holds the weapon / armour it wore, at the condition its fight left them.
+    const gear = bodyGearFor(mob);
+    gravestones.push({ x: mob.x, y: mob.y, variant: Math.random() < 0.5 ? 0 : 1, ...(gear ? { gear } : {}) });
     mobs.delete(mob.id);
     chargeRuns.delete(mob.id);
     fallenBloodBanner(mob);noteRegimentCasualty(mob);
     state.stock.gold += goldForKill(mob);
-    dropEquipmentFor(mob);
     heroRewardsForKill(mob, attackerKey);
     noteHostileKill(mob, attackerKey);
     noteQuestKill(mob, attackerKey);

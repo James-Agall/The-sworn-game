@@ -2,7 +2,7 @@
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import {
   DEFAULT_WORLD_TILES, EQUIP_TIERS, TILE_SIZE, TileType, Biome, type AttackEffect, type EquipmentStock, type Difficulty,
-  type GravestoneSnapshot, type GoalSnapshot, type EquipSlot, type SpellId,
+  type GravestoneSnapshot, type BodyGearPiece, type GoalSnapshot, type EquipSlot, type SpellId,
 } from "@colony/shared/protocol";
 import { type ItemId, PROGRESSION } from "@colony/shared/progression";
 import type {
@@ -308,10 +308,6 @@ export interface ConstructionFields {
 
 export interface EquipmentFields {
   lastUnequippedToastTick: number;
-  equipDropToasted: boolean;
-  lastEquipDropToastTick: number;
-  // testHook "equipConfig" {dropChance}: overrides EQUIP_DROP_CHANCE (null = the constant).
-  testEquipDropChance: number | null;
   // testHook "gearPickupConfig" {enabled}: false switches the idle soldiers' gear pickup off (equipment-test).
   testGearPickupOff: boolean;
 }
@@ -613,9 +609,6 @@ const initial: Partial<ServerState> = {
   seasonsOff: process.env.COLONY_TEST_HOOKS === "1" && process.env.COLONY_NO_SEASONS === "1",
   // EquipmentFields
   lastUnequippedToastTick: -Infinity,
-  equipDropToasted: false,
-  lastEquipDropToastTick: -Infinity,
-  testEquipDropChance: null,
   testGearPickupOff: false,
   // SpellsFields
   testTomeChance: null,
@@ -778,7 +771,9 @@ export const mobsAttackingThisTick = new Set<string>();
 // -- combat --
 // Wiped wholesale at each dawn (before that dawn's starvation deaths add new ones), so every entry
 // was placed since the most recent dawn and lasts until the next one.
-export const gravestones: GravestoneSnapshot[] = [];
+// Q3b.1: a killed enemy's body also holds the weapon / armour it wore (gear, heroes.ts bodyGearFor); server-side only,
+// the snapshot sends x / y / variant (index.ts).
+export const gravestones: (GravestoneSnapshot & { gear?: BodyGearPiece[] })[] = [];
 
 // -- orders --
 // Colonist id -> the mob an explicit Attack order sent it after: that chase ignores the line leash

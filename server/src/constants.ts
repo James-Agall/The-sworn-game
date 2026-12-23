@@ -386,11 +386,22 @@ export const FORGE_AUTO_CHECK_TICKS = TICK_RATE;
 // beats its own (never a downgrade). The piece it wore goes back to the stock for the next soldier.
 export const GEAR_PICKUP_INTERVAL_TICKS = 3 * TICK_RATE;
 export const GEAR_PICKUP_PRIORITY: ColonistKind[] = ["knight", "cavalry", "pikeman", "spearman"];
-// Drops: an armoured enemy (EQUIP_ARMOURED_KINDS, any boss / mini-boss elite, any Hunger-marked mob) killed
-// by the colony's side drops one bronze (tier-2) piece (armour / weapon 50/50) with EQUIP_DROP_CHANCE; bosses and
-// marked mobs always drop one.
+// Armoured enemies (relic drop chance, RELIC_ELITE_MOB_CHANCE).
 export const EQUIP_ARMOURED_KINDS: MobKind[] = ["armoredOrc", "banditElite"];
-export const EQUIP_DROP_CHANCE = 0.35;
+// Q3b.1 corpse looting (replaced the old 35% bronze drop straight into the stock): what each kind wears, [weapon tier,
+// armour tier] (0 = none; beasts and siege engines wear nothing). A boss / Hunger-marked mob's pieces are one tier
+// better (max EQUIP_TIERS). Pieces start at MOB_GEAR_START_CONDITION + up to MOB_GEAR_START_SPREAD (raiders' kit is
+// used); each blow taken wears the armour MOB_ARMOUR_WEAR_PER_HIT, each blow struck the weapon MOB_WEAPON_WEAR_PER_STRIKE,
+// never below MOB_GEAR_MIN_CONDITION (gear never breaks). On death the pieces lie on the body (its gravestone).
+export const MOB_WORN_GEAR: Partial<Record<MobKind, [number, number]>> = {
+  goblin: [1, 0], goblinCrossbow: [1, 0], goblinRider: [1, 1], orc: [1, 1], skeleton: [1, 0], armoredOrc: [2, 2],
+  banditClubman: [1, 1], banditArcher: [1, 1], banditElite: [2, 2], townGuard: [2, 2], townArcher: [2, 1], townKnight: [3, 3],
+};
+export const MOB_GEAR_START_CONDITION = 60;
+export const MOB_GEAR_START_SPREAD = 35;
+export const MOB_ARMOUR_WEAR_PER_HIT = 4;
+export const MOB_WEAPON_WEAR_PER_STRIKE = 2;
+export const MOB_GEAR_MIN_CONDITION = 5;
 // Camp / boss loot: pieces of a random tier 1..4 (index tier - 1), weighted EQUIP_LOOT_TIER_WEIGHTS: bronze / iron /
 // steel as before the four tiers, never wood / leather.
 export const EQUIP_DROP_TIER = 2;

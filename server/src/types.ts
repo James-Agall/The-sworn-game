@@ -515,7 +515,11 @@ export interface Mob {
   // ambusher (prowlers.ts; its siteId is the pack id "prowl:...", siteKind "ruin" for the leash).
   captain?: true;
   prowl?: ProwlKind;
+  // Q3b.1 corpse looting: the weapon / armour this mob wears (tier 0 = none) and each piece's condition (1..100),
+  // rolled on first use from MOB_WORN_GEAR (heroes.ts mobGearOf); null = wears nothing. Missing until then and in old saves.
+  gear?: MobGear | null;
 }
+export interface MobGear { weaponTier: number; armourTier: number; weaponCond: number; armourCond: number }
 export type ProwlKind = "wolves" | "bandits" | "ambush";
 // Ruins and encampments are the small scattered sites; "castleRuin" is the one Castle Ruin and
 // "miniBoss" a mini-boss pack (ROADMAP Phase 5). All share the dormant-until-provoked wake mechanic.

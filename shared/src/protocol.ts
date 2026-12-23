@@ -1190,6 +1190,13 @@ export interface GravestoneSnapshot {
   y: number;
   variant: 0 | 1;
 }
+// Q3b.1 corpse looting: one piece a dead enemy wore, left on its body (server Gravestone.gear). tier 1..EQUIP_TIERS as
+// in the colony stock (state.equipment); condition 1..100 (100 = new), worn down by the hits of its last fight.
+export interface BodyGearPiece {
+  slot: EquipSlot;
+  tier: number;
+  condition: number;
+}
 
 // Huntable wild game (server entities, unarmed and non-hostile; a hunted boar may charge its hunter).
 export type WildlifeKind = "deer" | "rabbit" | "boar" | "pheasant";

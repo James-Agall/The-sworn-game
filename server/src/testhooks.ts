@@ -1076,9 +1076,6 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
       tools: { hero: bronzeToolMult("hero"), miner: bronzeToolMult("miner"), woodcutter: bronzeToolMult("woodcutter"), smith: bronzeToolMult("smith") },
       ...(u ? { unit: { weapon: weaponDamageMult(u), armour: armourDamageTakenMult(u), armourTier: u.armourTier ?? 0, weaponTier: u.weaponTier ?? 0 } } : {}),
     })));
-  } else if (msg.op === "equipConfig") {
-    state.testEquipDropChance = typeof msg.dropChance === "number" ? msg.dropChance : null;
-    reply({ dropChance: state.testEquipDropChance });
   } else if (msg.op === "damageColonist" && typeof msg.id === "string" && typeof msg.amount === "number") {
     const c = colonists.get(msg.id);
     const before = c?.hp ?? null;

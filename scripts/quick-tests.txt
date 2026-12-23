@@ -125,3 +125,4 @@ server/teach-job-test.mts
 server/army-upkeep-test.mts
 server/army-days-test.mts
 server/job-groups-test.mts
+server/corpse-loot-test.mts

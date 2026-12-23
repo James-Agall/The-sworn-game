@@ -7,8 +7,8 @@
 //   E a knight spawned with stock takes the highest tier of each slot (stock decremented, tiers recorded);
 //     with an empty stock it spawns unequipped (tier 0) and a toast says so.
 //   D a weapon-T4 knight deals x1.7 its base blow; an armour-T4 knight takes x0.55 of a hit.
-//   L an armoured mob kill drops one tier-2 (bronze) piece (drop chance forced to 1); a goblin drops nothing; a
-//     Hunger-marked goblin always drops; a destroyed hearth pays 1 + floor(garrison / 2) tiered pieces.
+//   L an armoured mob kill leaves its own bronze weapon and armour on its body, nothing in the stock (Q3b.1); a
+//     Hunger-marked goblin's weapon is a tier better; a destroyed hearth pays 1 + floor(garrison / 2) tiered pieces.
 //   S save/load keeps the stock and every unit's tiers.
 import WebSocket from "ws";
 import { spawn } from "node:child_process";
@@ -238,29 +238,20 @@ try {
   const dmg2 = await c.hookCall("damageColonist", { id: k2, amount: 20 });
   result(near(dmg2.before - dmg2.after, 20), `unequipped knight takes the full 20 (${dmg2.before - dmg2.after})`);
 
-  // ---- L: drops ----
-  await c.hookCall("equipConfig", { dropChance: 1 });
+  // ---- L: drops (Q3b.1: a kill's gear lies on its body, corpse-loot-test.mts; nothing goes straight to the stock) ----
   await c.hookCall("setEquipment", { armour: [0, 0, 0], weapon: [0, 0, 0] });
   const mtPx = emptyRowNear(tc.x - 20, tc.y - 20, 1);
   const mt = { tx: Math.floor(mtPx.x / TILE), ty: Math.floor(mtPx.y / TILE) };
-  const ev1 = c.events.length;
   const orc = await c.hookCall("spawnMob", { kind: "armoredOrc", ...mt });
   await c.hookCall("damageMob", { mobId: orc.id, amount: 100000 });
   es = await c.hookCall("equipState");
-  result(es.equipment.armour[1] + es.equipment.weapon[1] === 1 && sum(es.equipment) === 1, `armoured orc kill drops one tier-2 piece ${JSON.stringify(es.equipment)}`);
-  await c.freshSnap();
-  result(c.events.slice(ev1).some((t) => /Salvaged a tier-2/.test(t)), `drop toast: ${c.events.slice(ev1).find((t) => /Salvaged/.test(t))}`);
-  const gob = await c.hookCall("spawnMob", { kind: "goblin", ...mt });
-  await c.hookCall("damageMob", { mobId: gob.id, amount: 100000 });
-  es = await c.hookCall("equipState");
-  result(sum(es.equipment) === 1, `goblin kill drops nothing (${sum(es.equipment)})`);
-  await c.hookCall("equipConfig", { dropChance: 0 });
+  const onBody = es.events.filter((e) => e.type === "drop" && e.id === orc.id);
+  result(sum(es.equipment) === 0 && onBody.length === 2 && onBody.every((e) => e.tier === 2), `armoured orc kill leaves its bronze weapon and armour on its body, not in the stock ${JSON.stringify(es.equipment)}`);
   const marked = await c.hookCall("spawnMob", { kind: "goblin", ...mt, mark: 1 });
   await c.hookCall("damageMob", { mobId: marked.id, amount: 1e7 });
   await c.hookCall("damageMob", { mobId: marked.id, amount: 1e7 });
   es = await c.hookCall("equipState");
-  result(marked.mark !== 0 && sum(es.equipment) === 2, `Hunger-marked goblin always drops (chance 0): total ${sum(es.equipment)}`);
-  await c.hookCall("equipConfig", {});
+  result(marked.mark !== 0 && es.events.some((e) => e.type === "drop" && e.id === marked.id && e.slot === "weapon" && e.tier === 2), `Hunger-marked goblin's weapon is a tier better (T2)`);
 
   const hs = await c.hookCall("hearthState");
   const camp = hs.hearths.find((h) => !h.destroyed);

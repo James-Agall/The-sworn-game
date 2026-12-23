@@ -819,7 +819,7 @@ function serverTick() {
       sownFarmPlots: world.sownFarmPlots,
       fallowFarmPlots: world.fallowFarmPlots,
       wildlife: world.wildlife,
-      gravestones,
+      gravestones: gravestones.map((g) => ({ x: g.x, y: g.y, variant: g.variant })), // Q3b.1: body gear stays server-side
       difficulty: state.difficulty,
       buildingLevels: world.buildingLevels,
       farmStages: world.farmStages,

@@ -17,11 +17,11 @@ import {
   type ColonistKind, type EquipSlot, HungerMark, type Equipment, GEAR_SLOTS, PLAYER_MAX_HP, type HeroStats,
   type ItemStats, type GearItem, type HeroClass, SPELL_SLOT_COUNT, type HeroProfileSnapshot, type GameEventCategory,
   type GearSlot, type ItemSlotKind, HERO_CLASSES, type HeroSheetSnapshot, type BuildingInfo, HERO_CLASS_LABEL,
-  TileType, TICK_RATE,
+  TileType, TICK_RATE, type BodyGearPiece,
 } from "@colony/shared/protocol";
-import type { Colonist, Cost, HeroProfile, Mob, Player } from "./types.js";
+import type { Colonist, Cost, HeroProfile, Mob, MobGear, Player } from "./types.js";
 import {
-  ARMOUR_DAMAGE_TAKEN_MULT, BLACKSMITH_GEAR_TIER_OFFSET, EQUIPPED_KINDS, EQUIP_ARMOURED_KINDS, EQUIP_DROP_CHANCE, EQUIP_DROP_TIER, EQUIP_LOOT_TIER_WEIGHTS,
+  ARMOUR_DAMAGE_TAKEN_MULT, BLACKSMITH_GEAR_TIER_OFFSET, EQUIPPED_KINDS, EQUIP_ARMOURED_KINDS, EQUIP_DROP_TIER, EQUIP_LOOT_TIER_WEIGHTS,
   EQUIP_SLOT_LABEL, EQUIP_TIERS, EQUIP_TOAST_THROTTLE_TICKS, FORGE_ARMOUR_IRON, FORGE_AUTO_CHECK_TICKS,
   FORGE_AUTO_RESERVE, FORGE_AUTO_TARGET_DEFAULT, FORGE_AUTO_TARGET_MAX, FORGE_QUEUE_CAP, FORGE_TICKS,
   GEAR_PICKUP_INTERVAL_TICKS, GEAR_PICKUP_PRIORITY,
@@ -30,7 +30,8 @@ import {
   HERO_NAMES, HERO_POPULATION_COST, HERO_RECRUIT_COST, HERO_RECRUIT_TICKS, HERO_RESPAWN_FEE_BASE,
   HERO_RESPAWN_FEE_PER_LEVEL, HERO_XP_BOSS, HERO_XP_MARKED_MULT, HERO_XP_PER_KILL, PLAIN_GEAR,
   PLAYER_ATTACK_COOLDOWN_TICKS, PLAYER_ATTACK_DAMAGE, RELIC_CATALOGUE, RELIC_ELITE_MOB_CHANCE, RELIC_HEARTH_CHANCE,
-  TEST_HOOKS, TOME_ELITE_CHANCE, TOME_HEARTH_CHANCE, UNARMED_MILITIA_DAMAGE_MULT, WEAPON_DAMAGE_MULT,
+  MOB_ARMOUR_WEAR_PER_HIT, MOB_GEAR_MIN_CONDITION, MOB_GEAR_START_CONDITION, MOB_GEAR_START_SPREAD, MOB_WEAPON_WEAR_PER_STRIKE,
+  MOB_WORN_GEAR, TEST_HOOKS, TOME_ELITE_CHANCE, TOME_HEARTH_CHANCE, UNARMED_MILITIA_DAMAGE_MULT, WEAPON_DAMAGE_MULT,
 } from "./constants.js";
 import {
   colonists, equipEvents, forgeAuto, forgeQueues, heroEvents, heroProfiles, heroRecruits, players, respawnQueue,
@@ -61,8 +62,6 @@ export function resetEquipment() {
   forgeQueues.clear();
   forgeAuto.clear();
   state.lastUnequippedToastTick = -Infinity;
-  state.equipDropToasted = false;
-  state.lastEquipDropToastTick = -Infinity;
 }
 
 export function isEquippedKind(kind: ColonistKind): boolean {
@@ -181,25 +180,40 @@ export function grantTieredEquipment(count: number, source: string): string {
     .join(", ");
 }
 
-// From damageMob on a kill: armoured kinds drop a bronze piece (EQUIP_DROP_TIER) EQUIP_DROP_CHANCE of the time, bosses /
-// mini-boss elites / Hunger-marked mobs always. Deserters (former colonists) drop nothing.
-export function dropEquipmentFor(mob: Mob) {
-  if (mob.isDeserter) return;
-  const guaranteed = !!mob.boss || mob.mark !== HungerMark.None;
-  if (!guaranteed && !EQUIP_ARMOURED_KINDS.includes(mob.kind)) return;
-  if (!guaranteed && Math.random() >= (state.testEquipDropChance ?? EQUIP_DROP_CHANCE)) return;
-  const slot: EquipSlot = Math.random() < 0.5 ? "armour" : "weapon";
-  state.equipment[slot][EQUIP_DROP_TIER - 1]++;
-  equipEvent({ type: "drop", id: mob.id, slot, tier: EQUIP_DROP_TIER, detail: mob.kind });
-  const first = !state.equipDropToasted;
-  if (!first && state.cycleTick - state.lastEquipDropToastTick < EQUIP_TOAST_THROTTLE_TICKS) return;
-  state.equipDropToasted = true;
-  state.lastEquipDropToastTick = state.cycleTick;
-  const name = mob.kind.replace(/[A-Z]/g, (ch) => " " + ch.toLowerCase());
-  broadcastEvent(
-    first ? "milestone" : "build",
-    `Salvaged a tier-${EQUIP_DROP_TIER} ${EQUIP_SLOT_LABEL[slot]} from a fallen ${name}${first ? " — it goes to the colony's stock" : ""}`
-  );
+// Q3b.1 corpse looting: what a mob wears (MOB_WORN_GEAR, a tier up on a boss / Hunger-marked mob), rolled once on first
+// use so every spawn path is covered; null = it wears nothing (beasts, siege engines, deserters).
+export function mobGearOf(mob: Mob): MobGear | null {
+  if (mob.gear !== undefined) return mob.gear;
+  const worn = mob.isDeserter ? undefined : MOB_WORN_GEAR[mob.kind];
+  if (!worn) return (mob.gear = null);
+  const up = mob.boss || mob.mark !== HungerMark.None ? 1 : 0;
+  const tier = (t: number) => (t > 0 ? Math.min(EQUIP_TIERS, t + up) : 0);
+  const cond = () => MOB_GEAR_START_CONDITION + Math.round(Math.random() * MOB_GEAR_START_SPREAD);
+  return (mob.gear = { weaponTier: tier(worn[0]), armourTier: tier(worn[1]), weaponCond: cond(), armourCond: cond() });
+}
+
+// From damageMob: a blow taken wears the mob's armour.
+export function wearMobArmour(mob: Mob) {
+  const g = mobGearOf(mob);
+  if (g?.armourTier) g.armourCond = Math.max(MOB_GEAR_MIN_CONDITION, g.armourCond - MOB_ARMOUR_WEAR_PER_HIT);
+}
+
+// From the mob's strikes (mobs.ts, landed, blocked or parried alike): each wears its weapon.
+export function wearMobWeapon(mob: Mob) {
+  const g = mobGearOf(mob);
+  if (g?.weaponTier) g.weaponCond = Math.max(MOB_GEAR_MIN_CONDITION, g.weaponCond - MOB_WEAPON_WEAR_PER_STRIKE);
+}
+
+// From damageMob on a kill: the pieces the mob wore, to lie on its body (its gravestone) until looted (Q3b.2).
+// Replaces the old 35% bronze drop straight into the stock, so nothing is counted twice.
+export function bodyGearFor(mob: Mob): BodyGearPiece[] | undefined {
+  const g = mobGearOf(mob);
+  if (!g) return undefined;
+  const out: BodyGearPiece[] = [];
+  if (g.weaponTier) out.push({ slot: "weapon", tier: g.weaponTier, condition: g.weaponCond });
+  if (g.armourTier) out.push({ slot: "armour", tier: g.armourTier, condition: g.armourCond });
+  for (const p of out) equipEvent({ type: "drop", id: mob.id, slot: p.slot, tier: p.tier, detail: mob.kind });
+  return out.length ? out : undefined;
 }
 export function heroEvent(e: Omit<(typeof heroEvents)[number], "tick">) {
   if (!TEST_HOOKS) return;
