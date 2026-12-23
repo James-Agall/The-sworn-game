@@ -80,6 +80,7 @@ import { restoreSites, sitesForSave } from "./sites.js";
 import { questsForSave, restoreQuests } from "./quests.js";
 import { restoreWagons, wagonsForSave } from "./wagons.js";
 import { restoreWarbands, warbandsForSave } from "./warbands.js";
+import { bandLootForSave, restoreBandLoot } from "./bandLoot.js";
 import { restoreThreat, threatForSave } from "./threat.js";
 import { prowlersForSave, restoreProwlers } from "./prowlers.js";
 import { crierForSave, restoreCrier } from "./crier.js";
@@ -213,6 +214,7 @@ function resetWorldAfter() {
   wardStonesActiveLastTick.clear();
   wardStoneLastTended.clear();
   gravestones.length = 0;
+  restoreBandLoot(undefined);
   state.wardPriestId = null;
   state.wardPriestTendTicks = 0;
   state.wardPriestRespawnTicks = -1;
@@ -410,6 +412,8 @@ function snapshotWorldInner(diffLayer: boolean) {
     shops: { configs: storeConfigsForSave(), lodgers: lodgersForSave() } as { configs: unknown; lodgers: unknown } | undefined,
     // Forts phase G: warbands on the move (abstract) and the spawn timer (optional: older saves have none).
     warbands: warbandsForSave() as ReturnType<typeof warbandsForSave> | undefined,
+    // Q3b.3: what each enemy band took from the colony's side (optional: older saves have none).
+    bandLoot: bandLootForSave() as ReturnType<typeof bandLootForSave> | undefined,
     // Difficulty scaling: each clan's smoothed threat and the prowler packs / ambush cooldowns (optional: older saves
     // start their threat at their current power and get packs from the spawner).
     threat: threatForSave() as ReturnType<typeof threatForSave> | undefined,
@@ -743,6 +747,7 @@ function applyWorldInner(s: WorldState) {
   if(!s.regionPlan)expandKeepFootprints();
   // Forts phase G: after the mobs (warband bodies are dropped; warbands come back abstract).
   restoreWarbands(s.warbands);
+  restoreBandLoot(s.bandLoot);
   // Worker shops phase B: after the mobs (visitors on the road ride on them).
   restoreVisitors(s.shops?.lodgers);
   // Difficulty scaling: after the mobs (prowler members are saved mobs) and the clans.

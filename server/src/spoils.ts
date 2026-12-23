@@ -10,15 +10,18 @@
 //   heroes.ts stockAddPiece), equip (on the hero, tier 2+ as a plain pack item with its condition, or on a chosen
 //   soldier, whose old piece comes back onto the pile), carry (with the army) or leave (left on the field: gone).
 // - Bodies holding gear outlast the dawn that clears the other graves (pruneBodiesAtDawn) up to LOOT_BODY_KEEP_TICKS.
+// - Q3b.3 both ways (bandLoot.ts): a fallen soldier's body (`fallen`) is gathered like the rest while its side holds
+//   the field; with none of its side's fighters near, a band mob near strips it into its band's loot (stripFallen). A
+//   hero beaten by a band loses the best BAND_HERO_CARRY_SHARE of the army's carried pieces to it (heroBeaten).
 // Cost: nothing unless a body with gear exists; then one pass over the bodies (and, with bodies near a hero, the mobs)
 // per hero a second.
-import { TILE_SIZE, TICK_RATE, type EquipSlot, type LootAct, type LootPieceView, type LootTargetView, type LootView } from "@colony/shared/protocol";
+import { TILE_SIZE, TICK_RATE, type BodyGearPiece, type EquipSlot, type LootAct, type LootPieceView, type LootTargetView, type LootView } from "@colony/shared/protocol";
 import {
-  EQUIP_TIERS, LOOT_BODY_KEEP_TICKS, LOOT_BODY_MAX, LOOT_CARRY_HERO, LOOT_CARRY_PER_MULE, LOOT_CARRY_PER_SOLDIER,
+  BAND_HERO_CARRY_SHARE, BAND_STRIP_REACH_TILES, EQUIP_TIERS, LOOT_BODY_KEEP_TICKS, LOOT_BODY_MAX, LOOT_CARRY_HERO, LOOT_CARRY_PER_MULE, LOOT_CARRY_PER_SOLDIER,
   LOOT_CARRY_PER_WAGON, LOOT_GATHER_RADIUS_TILES, LOOT_HAND_REACH_TILES, LOOT_PILE_MAX, LOOT_QUIET_TICKS,
 } from "./constants.js";
 import { colonists, gravestones, mobs, players, state, type Clan } from "./state.js";
-import type { Colonist, Player } from "./types.js";
+import type { Colonist, Mob, Player } from "./types.js";
 import { clanById, clanOf, withClan } from "./clans.js";
 import { sendTo } from "./net.js";
 import { equipEvent, grantFoundEquipment, handleEquipItem, isEquippedKind, pieceCondition, setPieceCondition, stockAddPiece } from "./heroes.js";
@@ -28,6 +31,8 @@ import { isSoldierKind } from "./unitKinds.js";
 import { armySoldiers, logisticsOf } from "./armyUpkeep.js";
 import { setBodyLooter } from "./groundItems.js";
 import { emptyWear, type SpoilsPiece, type SpoilsState } from "./spoilsData.js";
+import { addBandLoot, bandKeyOf, bandLoot, bandLootAtDawn, setHeroBeaten } from "./bandLoot.js";
+import { warbands } from "./warbands.js";
 
 type Body = (typeof gravestones)[number];
 const RADIUS_PX = LOOT_GATHER_RADIUS_TILES * TILE_SIZE;
@@ -40,6 +45,11 @@ export function spoilsOf(c: Clan = state.clan): SpoilsState {
   return (c.progress.spoils ??= { pile: [], carry: [], wear: emptyWear(), next: 1 });
 }
 const newPiece = (sp: SpoilsState, p: Omit<SpoilsPiece, "id">): SpoilsPiece => ({ id: `s${sp.next++}`, ...p });
+// A body's piece as a spoils piece: what it came off (Q3b.3: a piece a band took is "won back" off the band's body).
+const bodyPiece = (sp: SpoilsState, b: Body, g: BodyGearPiece): SpoilsPiece => newPiece(sp, {
+  slot: g.slot, tier: g.tier, condition: g.condition, ...(b.id ? { body: b.id } : {}),
+  from: g.taken ? (b.fallen !== undefined ? g.taken : `${g.taken}, won back`) : kindLabel(b.kind ?? "body").trim(),
+});
 
 // Pieces the army can carry: the hero's own, each soldier's back, pack mules and army wagons (Q3.4 logistics).
 export function lootCarryCap(c: Clan = state.clan): number {
@@ -73,7 +83,7 @@ export function handLootNearest(p: Player, within?: number): boolean {
     }
     const taken = body.gear!.splice(0, room);
     for (const g of taken) {
-      sp.carry.push(newPiece(sp, { slot: g.slot, tier: g.tier, condition: g.condition, from: kindLabel(body.kind ?? "body").trim(), ...(body.id ? { body: body.id } : {}) }));
+      sp.carry.push(bodyPiece(sp, body, g));
       equipEvent({ type: "loot", slot: g.slot, tier: g.tier, detail: `hand ${body.id ?? ""}` });
     }
     if (!body.gear!.length) delete body.gear;
@@ -88,10 +98,10 @@ setBodyLooter(handLootNearest);
 const lastFight = new Map<string, number>();
 const sentCount = new WeakMap<Player, number>();
 
-// Bodies of the hero's clan's kills, still holding gear, within the gather radius of the hero.
+// Bodies of the hero's clan's kills (Q3b.3: and of its own fallen), still holding gear, within the gather radius of the hero.
 function bodiesNear(p: Player, clan: number): Body[] {
   const out: Body[] = [];
-  for (const g of gravestones) if (g.gear?.length && g.clan === clan && Math.abs(g.x - p.x) <= RADIUS_PX && Math.abs(g.y - p.y) <= RADIUS_PX && Math.hypot(g.x - p.x, g.y - p.y) <= RADIUS_PX) out.push(g);
+  for (const g of gravestones) if (g.gear?.length && (g.clan === clan || g.fallen === clan) && Math.abs(g.x - p.x) <= RADIUS_PX && Math.abs(g.y - p.y) <= RADIUS_PX && Math.hypot(g.x - p.x, g.y - p.y) <= RADIUS_PX) out.push(g);
   return out;
 }
 // An enemy fighting near the hero: one with a target, or hit within the last two seconds.
@@ -116,7 +126,7 @@ export function gatherBodies(clan: Clan, bodies: Body[]): number {
   for (const b of bodies) {
     while (b.gear?.length && sp.pile.length < LOOT_PILE_MAX) {
       const g = b.gear.shift()!;
-      sp.pile.push(newPiece(sp, { slot: g.slot, tier: g.tier, condition: g.condition, from: kindLabel(b.kind ?? "body").trim(), ...(b.id ? { body: b.id } : {}) }));
+      sp.pile.push(bodyPiece(sp, b, g));
       n++;
     }
     if (b.gear && !b.gear.length) delete b.gear;
@@ -124,10 +134,70 @@ export function gatherBodies(clan: Clan, bodies: Body[]): number {
   return n;
 }
 
+// ---- Q3b.3: the other way ----
+// The nearest mob within `r` px that can carry loot off (not a shopper or a Creative dummy).
+function nearestBandMob(x: number, y: number, r: number): Mob | null {
+  let best: Mob | null = null, bestD = r;
+  for (const m of mobs.values()) {
+    if (m.hp <= 0 || m.visitor || m.creativeNeutral || Math.abs(m.x - x) > r || Math.abs(m.y - y) > r) continue;
+    const d = Math.hypot(m.x - x, m.y - y);
+    if (d <= bestD) { best = m; bestD = d; }
+  }
+  return best;
+}
+// The clan's side holds the field round (x, y): one of its heroes, the heroes' followers or its soldiers is near.
+function sideHolds(x: number, y: number, clan: number): boolean {
+  const near = (o: { x: number; y: number }) => Math.hypot(o.x - x, o.y - y) <= RADIUS_PX;
+  for (const p of players.values()) {
+    if ((p.clan ?? 0) !== clan || p.dead) continue;
+    if (!p.interior && near(p)) return true;
+    if (followersOf(p).some((c) => c.hp > 0 && near(c))) return true;
+  }
+  for (const c of colonists.values()) if ((c.clan ?? 0) === clan && c.hp > 0 && (isSoldierKind(c.kind) || c.kind === "hero") && near(c)) return true;
+  return false;
+}
+// Fallen soldiers' bodies the enemy holds the field round: a band mob near strips them into its band's loot (as much
+// as it has room for; the rest stay on the body). At most STRIP_PER_SECOND bodies a second, round the list.
+const STRIP_PER_SECOND = 16;
+let stripCursor = 0;
+function stripFallen() {
+  const fallen = gravestones.filter((g) => g.fallen !== undefined && g.gear?.length);
+  if (!fallen.length) return;
+  for (let i = 0; i < Math.min(STRIP_PER_SECOND, fallen.length); i++) {
+    const b = fallen[stripCursor++ % fallen.length];
+    const m = nearestBandMob(b.x, b.y, BAND_STRIP_REACH_TILES * TILE_SIZE);
+    if (!m || sideHolds(b.x, b.y, b.fallen!)) continue;
+    const before = b.gear!.length, rest = addBandLoot(bandKeyOf(m), b.gear!);
+    if (rest.length === before) continue;
+    for (const g of b.gear!) if (!rest.includes(g)) equipEvent({ type: "loot", slot: g.slot, tier: g.tier, detail: `band ${bandKeyOf(m)} ${b.id ?? ""}` });
+    if (rest.length) b.gear = rest;
+    else delete b.gear;
+  }
+}
+
+// combat.ts damagePlayer (bandLoot.ts onHeroBeaten): the hero fell with a band near. It takes the best share of the
+// army's carried pieces (as many as it has room for). Equipped gear and the hero's pack items are untouched (the pack's
+// goods are halved as before, people.ts loseCarriedGoods).
+setHeroBeaten((p) => {
+  const sp = clanOf(p).progress.spoils;
+  if (!sp?.carry.length || p.interior) return;
+  const m = nearestBandMob(p.x, p.y, RADIUS_PX);
+  if (!m) return;
+  const best = [...sp.carry].sort((a, b) => b.tier - a.tier || b.condition - a.condition).slice(0, Math.ceil(sp.carry.length * BAND_HERO_CARRY_SHARE));
+  const asBody = new Map(best.map((s) => [{ slot: s.slot, tier: s.tier, condition: s.condition, taken: "your army's carry" } as BodyGearPiece, s]));
+  const rest = new Set(addBandLoot(bandKeyOf(m), [...asBody.keys()]));
+  const lost = [...asBody].filter(([g]) => !rest.has(g)).map(([, s]) => s);
+  if (!lost.length) return;
+  for (const s of lost) sp.carry.splice(sp.carry.indexOf(s), 1);
+  toast(p, `The enemy takes ${lost.length} piece${lost.length === 1 ? "" : "s"} the army carried: beat that band to win them back`);
+  sendCounts(clanOf(p));
+});
+
 // Once a second (sim.ts): each hero near bodies of their side's making gathers them when the field is quiet.
 export function updateSpoils() {
   if (state.cycleTick % TICK_RATE !== 0) return;
   const anyBody = gravestones.some((g) => g.gear?.length);
+  if (anyBody) stripFallen();
   for (const p of players.values()) {
     const clan = clanOf(p);
     const count = (clan.progress.spoils?.pile.length ?? 0) + (clan.progress.spoils?.carry.length ?? 0);
@@ -149,6 +219,8 @@ export function updateSpoils() {
 // At dawn (sim.ts, in place of clearing every grave): only bodies still holding gear stay, LOOT_BODY_KEEP_TICKS at
 // most, the newest LOOT_BODY_MAX.
 export function pruneBodiesAtDawn() {
+  // Q3b.3: bands gone from the world lose their loot; the rest wears a little.
+  bandLootAtDawn((id) => warbands.has(id));
   const keep = gravestones.filter((g) => g.gear?.length && state.cycleTick - (g.t ?? -Infinity) < LOOT_BODY_KEEP_TICKS);
   gravestones.length = 0;
   gravestones.push(...keep.slice(-LOOT_BODY_MAX));
@@ -269,10 +341,12 @@ export function spoilsDebug(clanId = 0) {
   const sp = clanById(clanId).progress.spoils;
   return {
     pile: structuredClone(sp?.pile ?? []), carry: structuredClone(sp?.carry ?? []), wear: structuredClone(sp?.wear ?? emptyWear()),
-    bodies: gravestones.filter((g) => g.gear?.length).map((g) => ({ id: g.id, x: g.x, y: g.y, clan: g.clan, gear: structuredClone(g.gear!) })),
+    bodies: gravestones.filter((g) => g.gear?.length).map((g) => ({ id: g.id, x: g.x, y: g.y, clan: g.clan, fallen: g.fallen, gear: structuredClone(g.gear!) })),
+    bands: Object.fromEntries(Array.from(bandLoot, ([k, l]) => [k, structuredClone(l)])),
     tiers: EQUIP_TIERS,
   };
 }
 export function resetSpoilsTimers() {
   lastFight.clear();
+  stripCursor = 0;
 }

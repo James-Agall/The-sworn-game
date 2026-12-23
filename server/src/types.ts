@@ -522,6 +522,9 @@ export interface Mob {
   // Q3b.1 corpse looting: the weapon / armour this mob wears (tier 0 = none) and each piece's condition (1..100),
   // rolled on first use from MOB_WORN_GEAR (heroes.ts mobGearOf); null = wears nothing. Missing until then and in old saves.
   gear?: MobGear | null;
+  // Q3b.3 (bandLoot.ts): the band this mob belonged to once its warband broke up (`w:<warband id>`), so the loot the
+  // band took stays with its members.
+  band?: string;
 }
 export interface MobGear { weaponTier: number; armourTier: number; weaponCond: number; armourCond: number }
 export type ProwlKind = "wolves" | "bandits" | "ambush";

@@ -87,6 +87,10 @@ export const MIGRATIONS: Record<number, MigrationStep> = {
   // armourCond / weaponCond and a pack item its condition. An older save has none: no spoils, every piece in the
   // stock and on a soldier as new, and its bodies (cleared at its next dawn as before) are looted by hand only.
   5: () => {},
+  // 6 -> 7 (Q3b.3): looting both ways. The world may hold band loot (bandLoot: what each enemy band took from the
+  // colony's side), a body `fallen` (the clan of a fallen soldier whose gear it holds), a body piece `taken` and a mob
+  // `band` (its broken-up warband). An older save has none: no band holds anything, and its fallen left no gear.
+  6: () => {},
 };
 // What step 2 reads and writes, as a version-2 file holds it.
 type OldOwner = { clan: number; profile?: string } | null;

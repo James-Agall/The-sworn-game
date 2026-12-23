@@ -293,6 +293,7 @@ function dematerialise(w: Warband) {
 // Hit or closed in on: the members become ordinary hostile mobs (updateMob) and the warband is gone.
 function engage(w: Warband) {
   for (const m of members(w)) {
+    m.band ??= `w:${w.id}`; // Q3b.3: the loot the band took stays with its members (bandLoot.ts)
     m.warbandId = undefined;
     m.path = [];
     m.targetType = null;
@@ -677,6 +678,7 @@ function townBandArrived(w: Warband) {
 function rejoinTown(w: Warband, home: SiteState) {
   if (w.materialised) {
     for (const m of members(w)) {
+      m.band ??= `w:${w.id}`; // Q3b.3: the loot the band took stays with its members (bandLoot.ts)
       m.warbandId = undefined;
       m.path = [];
       home.garrison.push(m.id);
@@ -699,6 +701,7 @@ function rejoinTown(w: Warband, home: SiteState) {
 function releaseTownBand(w: Warband) {
   const home = sites.get(w.fromSite!);
   for (const m of members(w)) {
+    m.band ??= `w:${w.id}`; // Q3b.3: the loot the band took stays with its members (bandLoot.ts)
     m.warbandId = undefined;
     m.path = [];
     if (home) home.garrison.push(m.id);

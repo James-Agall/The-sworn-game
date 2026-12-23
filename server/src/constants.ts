@@ -1876,7 +1876,7 @@ export const PORT = Number.parseInt(process.env.PORT ?? "", 10) || 8080;
 // arrays/typed arrays are cleared and refilled, so nothing that holds a reference to them goes stale).
 // Not saved: player sessions (connected players respawn at a Town Center, as after a restart),
 // pendingEffects / pendingExplored / visionTile (per-tick transients) and client-only blood.
-export const SAVE_VERSION = 6; // 2: Q1.1 family names (saveMigrations.ts step 1); 3: Q3.0b owners (step 2); 4: Q3.14 roles (step 3); 5: Q3.4 logistics (step 4); 6: Q3b.2 spoils (step 5)
+export const SAVE_VERSION = 7; // 2: Q1.1 family names (saveMigrations.ts step 1); 3: Q3.0b owners (step 2); 4: Q3.14 roles (step 3); 5: Q3.4 logistics (step 4); 6: Q3b.2 spoils (step 5); 7: Q3b.3 band loot (step 6)
 // Slot labels: saveSlotLabel (shared/src/protocol.ts); numbered autosaves: server/src/autosaves.ts.
 export const SAVE_DIR = process.env.COLONY_SAVE_DIR
   ? path.resolve(process.env.COLONY_SAVE_DIR)
@@ -2307,6 +2307,16 @@ export const LOOT_CARRY_HERO = 6;
 export const LOOT_CARRY_PER_SOLDIER = 2;
 export const LOOT_CARRY_PER_MULE = 10;
 export const LOOT_CARRY_PER_WAGON = 30;
+// Q3b.3 looting both ways (server/src/bandLoot.ts). A fallen soldier's body holds its gear; with none of its side's
+// fighters within LOOT_GATHER_RADIUS_TILES (the enemy holds the field) a band mob within BAND_STRIP_REACH_TILES strips it
+// into its band's loot (BAND_LOOT_MAX pieces a band, the best kept; the rest stay on the body). A hero beaten by a band
+// loses BAND_HERO_CARRY_SHARE of the army's carried spoils (the best first) to it. Each dawn a held piece wears by
+// BAND_LOOT_WEAR_PER_DAY (not below MOB_GEAR_MIN_CONDITION). Each band member killed drops its share of the band's loot
+// on its body (the last one all of it); a band gone from the world loses it.
+export const BAND_STRIP_REACH_TILES = 6;
+export const BAND_LOOT_MAX = 16;
+export const BAND_HERO_CARRY_SHARE = 0.5;
+export const BAND_LOOT_WEAR_PER_DAY = 2;
 export const QM_RESUPPLY_PER_LEVEL = 0.15;
 // One sheet tab per hero: at most this many in the colony.
 export const HERO_MAX_TOTAL = 9;

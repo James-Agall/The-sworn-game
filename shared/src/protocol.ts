@@ -1200,6 +1200,9 @@ export interface BodyGearPiece {
   slot: EquipSlot;
   tier: number;
   condition: number;
+  // Q3b.3: a piece an enemy band took from the colony's side (what it came off, e.g. "your swordsman"); it shows as
+  // won back when the band's body is looted.
+  taken?: string;
 }
 // Q3b.2 the loot screen (server/src/spoils.ts): pieces the troops gathered after a battle (`pile`, to sort) and pieces
 // carried with the army (`carried`: hand-looted, or sent there from the pile). Each can be kept (into the colony

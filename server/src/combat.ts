@@ -25,7 +25,7 @@ import { wakeNeutral } from "./creative.js";
 import { noteWagonHit, onWagonDestroyed } from "./wagons.js";
 import {
   TILE_SIZE, HungerMark, TileType, isGateTile, PLAYER_HALF_SIZE, TICK_RATE, GATE_FLAG_OPEN, GATE_FLAG_LOCK_OPEN,
-  GATE_FLAG_LOCK_CLOSED, GATE_FLAG_OVERRUN, GATE_FLAG_FOREIGN,
+  GATE_FLAG_LOCK_CLOSED, GATE_FLAG_OVERRUN, GATE_FLAG_FOREIGN, type BodyGearPiece,
 } from "@colony/shared/protocol";
 import type { Colonist, Cost, GateState, Mob, Player, TileCoord, TownCenter } from "./types.js";
 import {
@@ -62,9 +62,10 @@ import { notePlayerCasualty, noteRegimentCasualty } from "./tactics.js";
 import { engageRaidGroup, stepRaidMobToward } from "./raids.js";
 import { isCampStructure } from "./hearths.js";
 import {
-  armourDamageTakenMult, bodyGearFor, equipEvent, wearMobArmour, heroEvent, heroKey, heroProfileFor, heroProfileOf,
+  armourDamageTakenMult, bodyGearFor, pieceCondition, equipEvent, wearMobArmour, heroEvent, heroKey, heroProfileFor, heroProfileOf,
   heroRespawnFee, heroRewardsForKill, playerMaxHp,
 } from "./heroes.js";
+import { bandShareFor, onHeroBeaten } from "./bandLoot.js";
 import { absorbWithWard, isSummoned, spellDamageTakenMult } from "./spells.js";
 import { broadcastEvent, broadcastTileUpdate, recordFightHit } from "./net.js";
 import { clanIdAtIndex, enterClan, resetClan, townCentersOfClan } from "./clans.js";
@@ -258,7 +259,9 @@ export function damageMob(mob: Mob, amount: number, attackerKey?: string) {
   if (mob.hp <= 0) {
     noteRoomBlood(mob.x, mob.y);
     // Q3b.1 corpse looting: the body holds the weapon / armour it wore, at the condition its fight left them.
-    const gear = bodyGearFor(mob);
+    // Q3b.3: plus its share of the loot its band took from the colony's side (bandLoot.ts), won back with the body.
+    const won = bandShareFor(mob);
+    const gear = won.length ? [...(bodyGearFor(mob) ?? []), ...won] : bodyGearFor(mob);
     // Q3b.2: a body with gear also notes who it was and, killed by the colony's side, that side's clan (spoils.ts).
     const side = attackerKey && /^[pcb]:/.test(attackerKey) ? attackerClan(attackerKey) : undefined;
     gravestones.push({ x: mob.x, y: mob.y, variant: Math.random() < 0.5 ? 0 : 1, ...(gear ? { gear, id: mob.id, kind: mob.kind, t: state.cycleTick, ...(side !== undefined ? { clan: side } : {}) } : {}) });
@@ -294,6 +297,8 @@ export function damagePlayer(player: Player, amount: number, indoors = false, so
   player.hp -= absorbWithWard("p:" + player.id, amount * mult);
   if (player.hp <= 0) {
     player.poisonTicksRemaining = 0;
+    // Q3b.3: a band that beat the hero takes part of the army's carried spoils (spoils.ts).
+    onHeroBeaten(player);
     // Village life phase 5: heir choice or game over (people.ts); the instant respawn below is the legacy rule.
     if (!state.legacyHeroRespawn) {
       onHeroDeath(player);
@@ -373,7 +378,14 @@ export function damageColonist(colonist: Colonist, amount: number) {
     // A trainee killed mid-training: the gear taken for it goes back to the stock.
     if (colonist.training) cancelTraining(colonist);
     noteRoomBlood(colonist.x, colonist.y);
-    gravestones.push({ x: colonist.x, y: colonist.y, variant: Math.random() < 0.5 ? 0 : 1 });
+    // Q3b.3: a soldier's body holds the gear it wore (whoever holds the field loots it: spoils.ts / bandLoot.ts).
+    const kit: BodyGearPiece[] = [];
+    if (!colonist.creativeSpawned && !colonist.levyOf) {
+      const taken = `your ${colonist.kind.replace(/[A-Z]/g, (ch) => " " + ch.toLowerCase())}`;
+      if (colonist.weaponTier) kit.push({ slot: "weapon", tier: colonist.weaponTier, condition: pieceCondition(colonist, "weapon"), taken });
+      if (colonist.armourTier) kit.push({ slot: "armour", tier: colonist.armourTier, condition: pieceCondition(colonist, "armour"), taken });
+    }
+    gravestones.push({ x: colonist.x, y: colonist.y, variant: Math.random() < 0.5 ? 0 : 1, ...(kit.length ? { gear: kit, id: colonist.id, kind: colonist.kind, t: state.cycleTick, fallen: colonist.clan ?? 0 } : {}) });
     // Creative mode: spawned units die quietly and never respawn.
     if (!colonist.creativeSpawned) {
       broadcastEvent("death", colonistDeathText(colonist));
