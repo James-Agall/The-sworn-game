@@ -47,10 +47,10 @@ for (const [t, p] of Object.entries(SETTLEMENT_PRODUCTION)) {
 }
 
 // Fed and paid: 6 soldiers (4 guards as spearmen, 2 archers) eat 6 rations, grain first, and draw 6 own wages.
-const rich = town({ grain: 30, fruit: 100, gold: 50 });
+const rich = town({ grain: 3 * troopRation("spearman"), fruit: 100, gold: 50 });
 assert.equal(townUpkeep(rich), true, "a town with stores to spare can keep one more");
 close(rich.stock.grain ?? 0, 0, "grain eaten first");
-close(rich.stock.fruit ?? 0, 130 - 6 * troopRation("spearman"), "then fruit");
+close(rich.stock.fruit ?? 0, 100 - 3 * troopRation("spearman"), "then fruit");
 close(rich.stock.gold ?? 0, 50 - 4 * troopWage("spearman", false) - 2 * troopWage("archer", false), "wages from the purse");
 assert.deepEqual({ ...townUpkeepStats.get(rich.id)!, day: 0 }, { day: 0, soldiers: 6, fed: 6, paid: 6, left: 0 });
 assert.equal(living(rich), 6);

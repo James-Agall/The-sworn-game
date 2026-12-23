@@ -2246,30 +2246,34 @@ export const STEWARD_XP_PER_DAY = 20;
 export const CAPTAIN_XP_PER_MEMBER = 2;
 // ---- Q3.4 army upkeep and logistics (armyUpkeep.ts). Every number of the army's upkeep is here, except the
 // mercenary wage per tier, which is TROOPS[kind].wage in shared/src/towns.ts (militia 1, spearman / archer 2,
-// pikeman 3, knight 4, cavalry 5 gold a dawn). Rough fit to Q3.13's targets (40 soldiers by day 10, 120 by day 30),
-// not tuned: Q3.13 tunes them.
+// pikeman 3, knight 4, cavalry 5 gold a dawn). Q3.13 targets (QUEUE-2026-12-19.md): one town feeds and pays 40
+// soldiers by day 10 and 120 by day 30 (mostly own militia / spearmen / archers, a tenth knights: 40 eat 118 food and
+// draw 38 gold a day, 120 eat 354 and draw 114). The NPC towns' soldiers use the same rates (Q3.11 townUpkeep).
 // Wages: a soldier hired from a town (a mercenary) draws the full TROOPS wage; your own trained soldiers (barracks,
 // posts) draw this share of it. Unpaid this many dawns running, your own desert (mercenaries go home after
 // UNPAID_DAYS_BEFORE_LEAVING, 2).
 export const OWN_WAGE_SHARE = 0.5;
 export const OWN_UNPAID_DAYS_BEFORE_LEAVING = 3;
 // Food: each soldier eats FOOD_PER_COLONIST_PER_DAY x this ration by kind (riders feed a horse too), then x the
-// quartermaster's quartermasterFoodMult. Unfed this many dawns running and a soldier leaves (a mercenary goes home,
-// your own desert), on top of the starvation damage everyone takes.
+// quartermaster's quartermasterFoodMult. Q3.13: a foot soldier's field ration is half a working villager's share (at a
+// full share a town of 50 feeds only about 50 soldiers the year round); riders eat more for the horse. Unfed this
+// many dawns running and a soldier leaves (a mercenary goes home, your own desert), on top of the starvation damage
+// everyone takes.
 export const ARMY_RATION: Record<"militia" | "spearman" | "archer" | "pikeman" | "knight" | "cavalry", number> = {
-  militia: 1, spearman: 1, archer: 1, pikeman: 1, knight: 1.25, cavalry: 2,
+  militia: 0.5, spearman: 0.5, archer: 0.5, pikeman: 0.5, knight: 0.75, cavalry: 1,
 };
 export const UNFED_DAYS_BEFORE_LEAVING = 2;
-// Carry capacity: how much food (in soldier-days, x FOOD_PER_COLONIST_PER_DAY) the army can have packed for soldiers
+// Carry capacity: how much food (in a villager's days of food, x FOOD_PER_COLONIST_PER_DAY; a foot soldier eats half
+// that, so Q3.13 halved these to keep the days an army away can go) the army can have packed for soldiers
 // away from home. What it limits today: soldiers farther than ARMY_HOME_RANGE_TILES from every Town Center of the clan
 // eat from the army's pack, not the stores; the pack refills from the stores each dawn by a share of the capacity.
 // Each soldier carries ARMY_CARRY_PER_SOLDIER on their back; pack mules and army wagons are bought in the Towns
 // window (gold, once); each Cellar at home is a storehouse that keeps food packed for the army.
 export const ARMY_HOME_RANGE_TILES = 48;
-export const ARMY_CARRY_PER_SOLDIER = 2;
-export const ARMY_CARRY_PER_MULE = 10;
-export const ARMY_CARRY_PER_WAGON = 40;
-export const ARMY_CARRY_PER_STOREHOUSE = 20;
+export const ARMY_CARRY_PER_SOLDIER = 1;
+export const ARMY_CARRY_PER_MULE = 5;
+export const ARMY_CARRY_PER_WAGON = 20;
+export const ARMY_CARRY_PER_STOREHOUSE = 10;
 export const ARMY_MULE_COST = 40;
 export const ARMY_WAGON_COST = 150;
 // Resupply: each dawn the pack refills by this share of the capacity, plus the quartermaster's share per role level
