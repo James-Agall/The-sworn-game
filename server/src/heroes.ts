@@ -53,6 +53,7 @@ import { applyHeroStatEffects, heroStatsOf } from "./personStats.js";
 import { personStatsView, sanitizeStats } from "@colony/shared/npcStats";
 import { broadcastEvent, sendTo } from "./net.js";
 import { clanIdAt, clanOf, enterClan, forEachClan, resetClan, withClan } from "./clans.js";
+import { renownOf } from "./renown.js";
 
 export function equipEvent(e: Omit<(typeof equipEvents)[number], "tick">) {
   if (!TEST_HOOKS) return;
@@ -808,10 +809,11 @@ export function restoreHeroProfiles(saved: unknown) {
 
 // Appended to this player's snapshot payload only when their profile changed since the last one sent.
 export function withPlayerProfile(payload: string, player: Player): string {
-  const prof = heroProfileOf(player);
-  if (player.profileSentVersion === prof.version) return payload;
+  const prof = heroProfileOf(player), renown = renownOf(clanOf(player));
+  if (player.profileSentVersion === prof.version && player.renownSent === renown) return payload;
   player.profileSentVersion = prof.version;
-  return payload.slice(0, -1) + ',"profile":' + JSON.stringify(heroProfileSnapshot(prof)) + "}";
+  player.renownSent = renown;
+  return payload.slice(0, -1) + ',"profile":' + JSON.stringify({ ...heroProfileSnapshot(prof), clanRenown: renown }) + "}";
 }
 
 export function heroKey(id: string): string {

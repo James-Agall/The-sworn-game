@@ -27,6 +27,7 @@ import { endVassalage, tryVassalise } from "./vassals.js";
 import { kinBond } from "./family.js";
 import { settlementDawnOutput } from "./shops.js";
 import { townUpkeep } from "./warbands.js";
+import { renownOf, renownStanding } from "./renown.js";
 
 export const standingTown = (s: SiteState | undefined): s is SiteState => !!s && s.faction === "human" && !s.cleared && !s.captured;
 
@@ -177,11 +178,13 @@ export function settlementsDawn() {
         if (now > RIVAL_ALARM_RELATION_FLOOR) adjustRelation(clan.id, s.id, -Math.min(RIVAL_ALARM_RELATION_PER_DAY, now - RIVAL_ALARM_RELATION_FLOOR));
         continue;
       }
-      if (v === undefined || v === RELATION_NEUTRAL) continue;
+      // Q3b.6: towns drift back toward a higher standing for a clan of renown (renown.ts).
+      const rest = RELATION_NEUTRAL + renownStanding(renownOf(clan)), now = v ?? RELATION_NEUTRAL;
+      if (now === rest || (v === undefined && rest === RELATION_NEUTRAL)) continue;
       const last = s.diplo?.[clan.id]?.lastGainDay ?? 0;
       if (day - last < RELATION_IDLE_DAYS) continue;
-      const step = Math.min(RELATION_DRIFT_PER_DAY, Math.abs(v - RELATION_NEUTRAL));
-      adjustRelation(clan.id, s.id, v > RELATION_NEUTRAL ? -step : step);
+      const step = Math.min(RELATION_DRIFT_PER_DAY, Math.abs(now - rest));
+      adjustRelation(clan.id, s.id, now > rest ? -step : step);
     }
   }
   townCaravansDawn();

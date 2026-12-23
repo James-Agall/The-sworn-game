@@ -40,10 +40,11 @@ export function wantFrom(t: Traits, r: () => number): ArgumentId {
 }
 
 // The wanderers sitting in a tavern during a given refresh period. `worldSeed` keeps different worlds different.
-export function tavernCandidates(worldSeed: number, tavernKey: string, day: number, taken: ReadonlySet<string> = new Set()): Candidate[] {
+// `extra` seats (Q3b.6 renown, renown.ts renownTavernSeats) add wanderers after the first POOL_SIZE (the same ones stay).
+export function tavernCandidates(worldSeed: number, tavernKey: string, day: number, taken: ReadonlySet<string> = new Set(), extra = 0): Candidate[] {
   const period = Math.floor(Math.max(0, day) / REFRESH_DAYS);
   const out: Candidate[] = [];
-  for (let i = 0; i < POOL_SIZE; i++) {
+  for (let i = 0; i < POOL_SIZE + Math.max(0, Math.floor(extra)); i++) {
     const id = `tav:${tavernKey}:${period}:${i}`;
     if (taken.has(id)) continue;
     const r = rng(hash(`${worldSeed}|${id}`)), t = () => Math.floor(r() * 101);

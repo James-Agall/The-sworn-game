@@ -34,6 +34,7 @@ import { broadcastEvent } from "./net.js";
 import { crierAnnounce } from "./crier.js";
 import { attackerClan } from "./sites.js";
 import { sendEvent } from "./construction.js";
+import { queueCaptives } from "./raidRewards.js";
 import { heroKey, heroProfileFor, heroProfileOf, playerMaxHp, recomputeHeroProfile } from "./heroes.js";
 import { releaseResourceReservation } from "./economy.js";
 import { isSummoned } from "./spells.js";
@@ -259,9 +260,9 @@ function admitPrisoners(n: number, px: number, py: number): { names: string[]; w
   return { names, where };
 }
 
-// A bandit / monster camp, fort or lair falls: its prisoners (HearthState.prisoners) are freed and join the
-// attacker's clan where it has beds; the rest wait at the fallen camp (prisonersWaiting) and come in at dawn
-// (prisonersDawnForClan). Human settlements hold no prisoners.
+// A bandit / monster camp, fort or lair falls: its prisoners (HearthState.prisoners) are freed. Freed by a hero
+// (Q3b.6), they wait on the clan's loot screen for the hero to settle, recruit or send them home (spoils.ts; settled at
+// dawn if no choice is made); freed by anyone else, they settle at once (settleCaptives). Human settlements hold none.
 export function rescuePrisoners(h: HearthState, attackerKey?: string) {
   if (h.siteKind === "fort" && sites.get(h.siteId)?.faction === "human") return;
   const clanId = attackerClan(attackerKey);
@@ -270,8 +271,21 @@ export function rescuePrisoners(h: HearthState, attackerKey?: string) {
   if (n <= 0) return;
   h.prisoners = 0;
   if(h.campTemplate?.startsWith('region-bandit-')){const r=h.campRadius??9;for(let y=h.y-r;y<=h.y+r;y++)for(let x=h.x-r;x<=h.x+r;x++)if(inBounds(x,y)&&state.tiles[tileIndex(x,y)]===TileType.PrisonCage){setTile(tileIndex(x,y),TileType.Empty);broadcastTileUpdate(x,y,TileType.Empty);}}
+  const hero = attackerKey?.startsWith("p:") ? players.get(attackerKey.slice(2)) : undefined;
+  if (hero && (hero.clan ?? 0) === clanId) {
+    const from = sites.get(h.siteId)?.name ?? `the ${h.faction || "bandit"} camp`;
+    const g = queueCaptives(clanById(clanId), h, n, from, hero.id);
+    sendEvent(hero, "build", `${n} captive${n > 1 ? "s" : ""} freed${g.homeName ? `, folk of ${g.homeName}` : ""}: settle, recruit or send them home on the Spoils screen`);
+    return;
+  }
+  settleCaptives(h, clanId, n);
+}
+
+// `n` freed captives of camp `h` join clan `clanId` where it has beds; the rest wait at the fallen camp
+// (prisonersWaiting) and come in at dawn (prisonersDawnForClan). Returns how many came in now.
+export function settleCaptives(h: HearthState, clanId: number, n: number): number {
   const p = tileToPixelCenter(h);
-  withClan(clanById(clanId), () => {
+  return withClan(clanById(clanId), () => {
     const { names, where } = admitPrisoners(n, p.x, p.y);
     const left = n - names.length;
     if (names.length > 0) {
@@ -279,10 +293,11 @@ export function rescuePrisoners(h: HearthState, attackerKey?: string) {
       crierAnnounce(clanId, "arrival", `Prisoners freed: ${names.join(", ")} join ${settlementLabel(where!)}`, { subject: names.join(", ") });
     }
     if (left > 0) {
-      h.prisonersWaiting = left;
+      h.prisonersWaiting = (h.prisonersClan === clanId ? h.prisonersWaiting ?? 0 : 0) + left;
       h.prisonersClan = clanId;
       broadcastEvent("build", `${left} freed prisoner${left > 1 ? "s wait" : " waits"} at the camp: build houses (or a Keep) and they will come at dawn`);
     }
+    return names.length;
   });
 }
 

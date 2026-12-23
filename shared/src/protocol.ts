@@ -923,6 +923,8 @@ export interface HeroProfileSnapshot {
   spells?: SpellBookSnapshot;
   // NPC stats (npcStats.ts): the hero's Intelligence / Strength / Spirit (additive).
   npcStats?: import("./npcStats.js").PersonStatsView;
+  // Q3b.6: the clan's renown (a player's own sheet).
+  clanRenown?: number;
 }
 
 // ---- Hero phase 4: spells (ROADMAP "Hero phase 4: spells", 2026-10-28) ----
@@ -1246,8 +1248,14 @@ export interface LootView {
   stockWorn?: EquipmentStock;
   kits?: number;
   result?: string;
+  // Q3b.6: freed captives waiting for a choice (settle / recruit / return: LootAct "captive", `to`) or on their way
+  // home (`returning` seconds left); the clan's renown and the free places in the hero's party.
+  captives?: LootCaptiveView[];
+  renown?: number;
+  partyRoom?: number;
 }
-export type LootAct = "open" | "close" | "keep" | "equip" | "carry" | "leave" | "keepAll";
+export interface LootCaptiveView { id: string; n: number; from: string; home?: string; returning?: number }
+export type LootAct = "open" | "close" | "keep" | "equip" | "carry" | "leave" | "keepAll" | "captive";
 
 // Huntable wild game (server entities, unarmed and non-hostile; a hunted boar may charge its hunter).
 export type WildlifeKind = "deer" | "rabbit" | "boar" | "pheasant";

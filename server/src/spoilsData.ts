@@ -21,6 +21,28 @@ export interface SpoilsState {
   next: number;
   // Q3b.4: repair kits the smith made, carried with the army (heroes.ts handleUseRepairKit).
   kits?: number;
+  // Q3b.6: freed captives waiting for the hero's choice on the loot screen (settle, recruit or return home), or on
+  // their way home (`returnIn` seconds left).
+  captives?: CaptiveGroup[];
+}
+export interface CaptiveGroup {
+  id: string;
+  n: number;
+  // The fallen camp's hearth (siteId) and where it stood; the camp's name for the screen.
+  hearth: string;
+  x: number;
+  y: number;
+  from: string;
+  // Their home town (a human site id) and its name; missing when no town stands.
+  home?: string;
+  homeName?: string;
+  returnIn?: number;
+  // The hero (player id) who freed them, and whether the screen was put before that hero (not saved: shown again
+  // after a load).
+  by?: string;
+  shown?: boolean;
+  // A dawn has passed since they were freed (the next one settles them; not saved).
+  dawn?: boolean;
 }
 
 export const emptyWear = (): Record<EquipSlot, number[][]> => ({
@@ -42,6 +64,24 @@ function piece(raw: unknown): SpoilsPiece | null {
   };
 }
 
+function captive(raw: unknown): CaptiveGroup | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const n = Math.floor(Number(r.n)), x = Math.floor(Number(r.x)), y = Math.floor(Number(r.y));
+  if (typeof r.id !== "string" || typeof r.hearth !== "string" || !(n > 0) || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+  const back = Math.floor(Number(r.returnIn));
+  return {
+    id: r.id.slice(0, 24), n: Math.min(50, n), hearth: r.hearth.slice(0, 64), x, y, from: typeof r.from === "string" ? r.from.slice(0, 48) : "",
+    ...(typeof r.home === "string" ? { home: r.home.slice(0, 64), homeName: typeof r.homeName === "string" ? r.homeName.slice(0, 48) : "" } : {}),
+    ...(back >= 0 && r.home ? { returnIn: Math.min(999, back) } : {}), ...(typeof r.by === "string" ? { by: r.by.slice(0, 64) } : {}),
+  };
+}
+
+// The clan's spoils, made empty on first use.
+export function spoilsOfClan(c: { progress: { spoils?: SpoilsState } }): SpoilsState {
+  return (c.progress.spoils ??= { pile: [], carry: [], wear: emptyWear(), next: 1 });
+}
+
 // Save / load: malformed pieces dropped; nothing kept when it is all empty.
 export function sanitizeSpoils(raw: unknown): SpoilsState | undefined {
   if (!raw || typeof raw !== "object") return undefined;
@@ -59,6 +99,8 @@ export function sanitizeSpoils(raw: unknown): SpoilsState | undefined {
   const out: SpoilsState = { pile: list(r.pile), carry: list(r.carry), wear, next: Math.max(1, Math.floor(Number(r.next)) || 1) };
   const kits = Math.max(0, Math.min(999, Math.floor(Number(r.kits)) || 0));
   if (kits) out.kits = kits;
+  const captives = Array.isArray(r.captives) ? r.captives.slice(0, 50).map(captive).filter((g): g is CaptiveGroup => !!g) : [];
+  if (captives.length) out.captives = captives;
   const anyWear = Object.values(wear).some((tiers) => tiers.some((l) => l.length));
-  return out.pile.length || out.carry.length || anyWear || kits ? out : undefined;
+  return out.pile.length || out.carry.length || anyWear || kits || captives.length ? out : undefined;
 }

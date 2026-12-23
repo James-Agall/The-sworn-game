@@ -613,6 +613,9 @@ export function createHeroSheet(game: HeroSheetContext) {
     (document.getElementById("hs-xpfill") as HTMLElement).style.width = `${Math.round(Math.min(1, into / span) * 100)}%`;
     document.getElementById("hs-xptext")!.textContent =
       prof.nextLevelXp === null ? `${prof.xp} XP · max level` : `${prof.xp} / ${prof.nextLevelXp} XP · +4% damage and +6${hero ? "%" : ""} HP per level`;
+    // Q3b.6: the clan's renown (the player's own profile carries it).
+    const renownEl = document.getElementById("hs-renown");
+    if (renownEl) renownEl.textContent = pack.clanRenown !== undefined ? `Clan renown ${pack.clanRenown}` : "";
 
     // Stat summary (multipliers include gear and level).
     const s = prof.stats;

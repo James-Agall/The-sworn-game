@@ -59,6 +59,8 @@ export interface Player {
   profileKey: string;
   // heroProfile.version last sent in this player's snapshot (-1 = send it on the next one).
   profileSentVersion: number;
+  // Q3b.6: the clan renown last sent with the profile (a change resends it).
+  renownSent?: number;
   // Hero phase 3: heroRosterVersion last sent as snapshot `heroes` (-1 = send it on the next one).
   heroesSentVersion: number;
   // Strategy mode phase 1: the free camera's view rect (px, centre + half extents) while the player is in

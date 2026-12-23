@@ -84,7 +84,7 @@ import { minesDawn, updateMines } from "./mines.js";
 import { updateWinter } from "./winter.js";
 import { updateWhiteWater } from "./wading.js";
 import { updateGroundItems } from "./groundItems.js";
-import { pruneBodiesAtDawn, updateSpoils } from "./spoils.js";
+import { captivesAtDawn, pruneBodiesAtDawn, updateSpoils } from "./spoils.js";
 import { updateVillage, villageDawn } from "./village.js";
 import { courtDawn, updateCourt } from "./court.js";
 import { festivalsDawn, updateFestivals } from "./festivals.js";
@@ -106,6 +106,7 @@ export function stepSimulation() {
   if (!nightNow && state.wasNight) {
     // Q3b.2: bodies still holding gear stay to be looted (spoils.ts); every other grave goes at dawn.
     pruneBodiesAtDawn();
+    captivesAtDawn();
     broadcastEvent("dawn", "Dawn breaks — the colony survived the night");
     // Clans: each clan feeds its own colonists from its own stock, and its own soldiers may desert.
     forEachClan(() => {

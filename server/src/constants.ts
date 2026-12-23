@@ -1532,6 +1532,38 @@ export const CAMP_GUARD_WEIGHTS_BY_TIER: { kind: MobKind; weight: number }[][] =
 ];
 // Each loot chest ("L") adds this to the plunder when the camp's hearth falls.
 export const CAMP_CHEST_LOOT = { gold: 25, wood: 10, rock: 0, iron: 5 };
+// ---- Q3b.6 raid rewards (raidRewards.ts) ----
+// A fallen camp's difficulty, 1..RAID_DIFFICULTY_MAX: a templated camp's tier (an old-style camp 1), a fort 2 + its
+// tier, +1 for a garrison of RAID_BIG_GARRISON or more.
+export const RAID_DIFFICULTY_MAX = 6;
+export const RAID_BIG_GARRISON = 8;
+// The leader's chest: RAID_CHEST_GOLD_PER_LEVEL x difficulty gold, x 0.75..1.25 (on top of the camp's stockpile).
+export const RAID_CHEST_GOLD_PER_LEVEL = 40;
+// Its chance (by difficulty - 1) of a rare piece (RARE_GEAR, tier at most difficulty + 1), and of a lead: a map or
+// notes marking a stronger standing camp or a hidden dungeon (cave / ruin / camp entrance) within RAID_LEAD_RANGE_TILES.
+export const RAID_CHEST_RARE_CHANCE = [0.03, 0.06, 0.1, 0.15, 0.2, 0.25];
+export const RAID_LEAD_CHANCE = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8];
+export const RAID_LEAD_RANGE_TILES = 160;
+// Revealed on the map round a lead's place (tiles).
+export const RAID_LEAD_REVEAL_TILES = 4;
+// Freed captives (spoils.ts): settle, recruit (level-1 militia following the hero) or return home. Returning walks
+// them home in RAID_RETURN_SECONDS, then gives the clan RENOWN_PER_CAPTIVE each and their home town
+// RELATION_PER_CAPTIVE each (at most RELATION_CAPTIVES_MAX a group). Left a whole day without a choice, they settle.
+export const RAID_RETURN_SECONDS = 20;
+export const RELATION_PER_CAPTIVE = 4;
+export const RELATION_CAPTIVES_MAX = 20;
+// ---- Q3b.6 clan renown (renown.ts): one number per clan, never lost. Gained from returning captives, clearing camps
+// (RENOWN_PER_CAMP_LEVEL x difficulty) and won battles (1 per RENOWN_BATTLE_BODIES bodies gathered, at most
+// RENOWN_BATTLE_MAX). Raises the standing towns drift back to (+1 per RENOWN_PER_STANDING, at most RENOWN_STANDING_MAX)
+// and the tavern's wanderers (+1 per RENOWN_PER_TAVERN_SEAT, at most RENOWN_TAVERN_SEATS_MAX). Phase 4 clan tiers.
+export const RENOWN_PER_CAPTIVE = 3;
+export const RENOWN_PER_CAMP_LEVEL = 2;
+export const RENOWN_BATTLE_BODIES = 4;
+export const RENOWN_BATTLE_MAX = 5;
+export const RENOWN_PER_STANDING = 10;
+export const RENOWN_STANDING_MAX = 30;
+export const RENOWN_PER_TAVERN_SEAT = 30;
+export const RENOWN_TAVERN_SEATS_MAX = 3;
 // World-gen clamps a template's minStartDist to this fraction of the world's width (small worlds).
 export const CAMP_MIN_START_DIST_MAX_FRACTION = 0.35;
 // Aggressive-stance soldiers with no enemy in reach go for a standing hearth this close to them.
@@ -1900,7 +1932,7 @@ export const PORT = Number.parseInt(process.env.PORT ?? "", 10) || 8080;
 // arrays/typed arrays are cleared and refilled, so nothing that holds a reference to them goes stale).
 // Not saved: player sessions (connected players respawn at a Town Center, as after a restart),
 // pendingEffects / pendingExplored / visionTile (per-tick transients) and client-only blood.
-export const SAVE_VERSION = 9; // 2: Q1.1 family names (saveMigrations.ts step 1); 3: Q3.0b owners (step 2); 4: Q3.14 roles (step 3); 5: Q3.4 logistics (step 4); 6: Q3b.2 spoils (step 5); 7: Q3b.3 band loot (step 6); 8: Q3b.4 repair kits (step 7); 9: Q3b.5 loot tables and rare pieces (step 8)
+export const SAVE_VERSION = 10; // 2: Q1.1 family names (saveMigrations.ts step 1); 3: Q3.0b owners (step 2); 4: Q3.14 roles (step 3); 5: Q3.4 logistics (step 4); 6: Q3b.2 spoils (step 5); 7: Q3b.3 band loot (step 6); 8: Q3b.4 repair kits (step 7); 9: Q3b.5 loot tables and rare pieces (step 8); 10: Q3b.6 captives and renown (step 9)
 // Slot labels: saveSlotLabel (shared/src/protocol.ts); numbered autosaves: server/src/autosaves.ts.
 export const SAVE_DIR = process.env.COLONY_SAVE_DIR
   ? path.resolve(process.env.COLONY_SAVE_DIR)

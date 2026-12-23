@@ -50,6 +50,7 @@ async function inner() {
   const { markTileRegistryStale } = await import("./src/chunks.ts");
   const { findPath } = await import("./src/pathfinding.ts");
   const { hearthApproachTile, destroyHearth } = await import("./src/hearths.ts");
+  const { rollLeaderChest } = await import("./src/raidRewards.ts");
   const { CAMP_HEARTH_HP_BY_TIER, CAMP_CHEST_LOOT, HEARTH_LOOT_PER_GUARDIAN } = await import("./src/constants.ts");
 
   // ---- V ----
@@ -173,12 +174,12 @@ async function inner() {
       return n;
     };
     const before = count();
-    const gold0 = state.stock.gold;
+    const gold0 = state.stock.gold, chestGold = rollLeaderChest(h).gold;
     destroyHearth(h, "test");
     const gold = state.stock.gold - gold0;
-    const want = HEARTH_LOOT_PER_GUARDIAN.gold * Math.max(1, h.garrison) + CAMP_CHEST_LOOT.gold * h.campChests;
+    const want = HEARTH_LOOT_PER_GUARDIAN.gold * Math.max(1, h.garrison) + CAMP_CHEST_LOOT.gold * h.campChests + chestGold; // Q3b.6: + the leader's chest
     result(before > 0 && count() === 0 && state.tiles[idx(h.x, h.y)] === TileType.RuinRubble, `B ${before} props burned within radius ${r}, hearth to rubble`);
-    result(gold === want, `B plunder gold ${gold} (want ${want}, ${h.campChests} chests)`);
+    result(gold === want, `B plunder gold ${gold} (want ${want}, ${h.campChests} chests, leader's chest ${chestGold})`);
   }
 
   // ---- E ---- the camp editor's creativeSet ops (index.ts refuses them outside creative games)

@@ -89,6 +89,30 @@ export function setupLootPanel(deps: { send: (m: ClientMessage) => void }): Loot
     head.append(el("span", "", "Spoils"), x);
     panel.append(head);
     if (v.result) panel.append(el("div", "bp-row store-result", v.result));
+    // Q3b.6: freed captives: settle them, recruit them (militia following you) or send them home (renown and standing
+    // with their town).
+    if (v.captives?.length) {
+      panel.append(el("div", "bp-row", `Freed captives${v.renown !== undefined ? ` · clan renown ${v.renown}` : ""}`));
+      const t = el("table", "store-goods loot-captives");
+      const body = el("tbody");
+      for (const g of v.captives) {
+        const tr = el("tr");
+        const name = el("td");
+        name.append(el("span", "", `${g.n} captive${g.n === 1 ? "" : "s"}`), el("div", "store-why", `from ${g.from}${g.home ? `; folk of ${g.home}` : ""}`));
+        const cell = el("td", "loot-acts");
+        if (g.returning !== undefined) cell.append(el("span", "store-why", `On the road to ${g.home} (${g.returning} s)`));
+        else
+          cell.append(
+            button("Settle", "They join your village where there are beds (the rest wait at the camp)", () => act("captive", g.id, "settle")),
+            button("Recruit", `They follow you as level-1 militia (room for ${v.partyRoom ?? 0} in your party; the rest settle)`, () => act("captive", g.id, "recruit"), (v.partyRoom ?? 0) > 0),
+            button("Return home", g.home ? `Send them home to ${g.home}: renown for your clan and standing with ${g.home}` : "No town stands to take them home", () => act("captive", g.id, "return"), !!g.home),
+          );
+        tr.append(name, cell);
+        body.append(tr);
+      }
+      t.append(body);
+      panel.append(t);
+    }
     const who = el("div", "bp-row");
     const sel = el("select");
     sel.id = "loot-target";
@@ -131,7 +155,7 @@ export function setupLootPanel(deps: { send: (m: ClientMessage) => void }): Loot
         badge.textContent = `Spoils (${m.count})`;
       }
       if (m.view) {
-        const n = m.view.pile.length + m.view.carried.length;
+        const n = m.view.pile.length + m.view.carried.length + (m.view.captives?.filter((g) => g.returning === undefined).length ?? 0);
         badge.hidden = n <= 0;
         badge.textContent = `Spoils (${n})`;
         render(m.view);

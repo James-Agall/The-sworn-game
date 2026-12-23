@@ -99,6 +99,10 @@ export const MIGRATIONS: Record<number, MigrationStep> = {
   // spoils piece `rare` (a RARE_GEAR id) and a pack item `rareId`. An older save has none: its mobs keep the gear they
   // were made with, and new mobs roll on the loot tables.
   8: () => {},
+  // 9 -> 10 (Q3b.6): raid rewards. A clan's progress may hold `renown` and its spoils `captives` (freed captives
+  // waiting for a choice or on their way home); a spoils piece may come from a leader's chest. An older save has none:
+  // its clans start with no renown, and prisoners it freed have already settled.
+  9: () => {},
 };
 // What step 2 reads and writes, as a version-2 file holds it.
 type OldOwner = { clan: number; profile?: string } | null;

@@ -20,6 +20,8 @@ import {rescuePrisoners} from './people.js';
 import {interiorBlast,interiorAlarm} from "./mines.js";
 import {hasAdventureTrait} from "@colony/shared/expeditions";
 import {landmarkHearth} from './mines.js';
+import {pickLead,raidRand} from './raidRewards.js';
+import {revealLead} from './hearths.js';
 interface Loot {goods:Partial<Record<PackGood,number>>;items:Partial<Record<ItemId,number>>;gold:number;relic:boolean}
 interface ObjectState {hp?:number;opened?:boolean;loot?:Loot}
 export interface ExplorationSave {version:1;objects:Record<string,ObjectState>}
@@ -75,7 +77,9 @@ function rollLoot(r:Room,o:ExplorationObject):Loot{
  else{goods[(['grain','meat','fruit','fish'] as const)[n%4]]=1+n%3;if(treasure||cache)items[n%2?'bones':'gems']=1+n%2;}
  // Hero's garden: a chest / cache in a camp, cave or ruin (not a mine) may hold a rare seed (shared/src/cooking.ts).
  if((treasure||cache)&&r.kind!=='mine'&&!r.plan.map.underground?.rockOnly&&Math.floor(n/7)%3!==2)items[RARE_SEED_ITEMS[Math.floor(n/21)%3]]=1;
- return{goods,items,gold:treasure?12+n%14:cache?5+n%7:n%4,relic:treasure&&!!o.locked};
+ // Q3b.6: a deeper dungeon's chest holds more gold (+50% a level below the first).
+ const level=Math.max(1,r.plan.map.underground?.depth??1);
+ return{goods,items,gold:treasure?Math.round((12+n%14)*(1+.5*(level-1))):cache?5+n%7:n%4,relic:treasure&&!!o.locked};
 }
 // Test hook (farming-regression): the loot of one object in a room of `kind` (no room state touched).
 export function debugRollLoot(kind:ExplorationKind,key:string,id:string,objectKind:ExplorationObject['kind']):Loot{return rollLoot({key,li:0,kind,plan:{map:{}}} as unknown as Room,{id,kind:objectKind} as ExplorationObject);}
@@ -103,9 +107,11 @@ export function explorationInteract(p:Player,x?:number,y?:number,hooks?:Explorat
   if(o.kind==='lever'){if(!s.opened){s.opened=true;for(const gate of r.plan.objects.filter(q=>['gate','barricade'].includes(q.kind)))stateOf(r,gate).opened=true;storyEvent(p,'unlock',r.key,o.id);toast(p,'The winch opens the side passage.');change(r);}return true;}
 
  if(o.kind==='note'){
-  life.flags[flag(r,o)]=1;life.flags[`clue:${r.key}`]=1;storyEvent(p,'clue',r.key,o.id);
-  const [tx,ty]=r.key.split(',').map(Number),cast=specialAt(tx,ty,true);for(const c of cast){life.flags[`known:${c.id}`]=1;life.flags[`lore:${c.id}`]=1;}const hint=cast.map(c=>`${c.name}: ${BOSS_PROFILES[c.id]?.hint??c.hook}`).join('\n\n');
-  furnitureTalk(p,o.label,`The writing describes ${r.kind==='camp'?'stolen supplies and captives':r.kind==='cave'?'a lost expedition and an iron-locked store':'burial records and a sealed treasury'}. A marked key opens the storeroom and its coffer.\n\n${hint}`,[],{key:I.key,x:I.x,y:I.y,anchor:{x:I.tx,y:I.ty}});sendJournal(p);return true;
+  const first=!life.flags[flag(r,o)];life.flags[flag(r,o)]=1;life.flags[`clue:${r.key}`]=1;storyEvent(p,'clue',r.key,o.id);
+  const [tx,ty]=r.key.split(',').map(Number),cast=specialAt(tx,ty,true);
+  // Q3b.6: the writing may mark a richer camp or a hidden dungeon nearby (seeded by the note), uncovered on the map.
+  const lead=first?pickLead({x:tx,y:ty},Math.max(1,r.plan.map.underground?.depth??1),raidRand(`note:${r.key}:${o.id}`)):null,leadText=lead?`\n\nA rough sketch in the margin: ${revealLead(lead,tx,ty)}.`:'';for(const c of cast){life.flags[`known:${c.id}`]=1;life.flags[`lore:${c.id}`]=1;}const hint=cast.map(c=>`${c.name}: ${BOSS_PROFILES[c.id]?.hint??c.hook}`).join('\n\n');
+  furnitureTalk(p,o.label,`The writing describes ${r.kind==='camp'?'stolen supplies and captives':r.kind==='cave'?'a lost expedition and an iron-locked store':'burial records and a sealed treasury'}. A marked key opens the storeroom and its coffer.\n\n${hint}${leadText}`,[],{key:I.key,x:I.x,y:I.y,anchor:{x:I.tx,y:I.ty}});sendJournal(p);return true;
  }
  if(o.kind==='key'){life.flags[`keys:${r.key}`]=1;life.flags[flag(r,o)]=1;toast(p,'Collected the iron key ring. It opens this locations locks.');change(r);sendJournal(p);return true;}
  if(o.locked&&!s.opened&&!life.flags[`keys:${r.key}`]){toast(p,'Locked. Search this location for its iron key ring.');return true;}
@@ -123,7 +129,7 @@ function freeCage(p:Player,r:Room,o:ExplorationObject,s:ObjectState,alreadyRescu
  if(s.opened)return;s.opened=true;lifeOf(p).flags[`rescue:${r.key}`]=1;
  if(!alreadyRescued){const [x,y]=r.key.split(',').map(Number),h=hearths.get(`landmark:${x},${y}`)??landmarkHearth(x,y,true);h.prisoners=2;hearths.set(h.siteId,h);rescuePrisoners(h,'p:'+p.id);}
  const [rx,ry]=r.key.split(',').map(Number),waiting=hearths.get(`landmark:${rx},${ry}`);if(waiting&&(waiting.prisoners??0)>0){waiting.prisonersWaiting=(waiting.prisonersWaiting??0)+(waiting.prisoners??0);waiting.prisonersClan=p.clan??0;waiting.prisoners=0;}
- toast(p,'The captives are free. They will seek shelter with your people.');storyEvent(p,'rescue',r.key,o.id);change(r);sendJournal(p);
+ toast(p,'The captives are free. Settle, recruit or send them home on the Spoils screen.');storyEvent(p,'rescue',r.key,o.id);change(r);sendJournal(p);
 }
 export function explorationRescued(key:string){const id=roomKey(key,0),r=rooms.get(id);return !!r?.plan.objects.some(o=>o.kind==='cage'&&r.states[o.id]?.opened)||Object.entries(saved.get(id)?.objects??{}).some(([id,s])=>id.startsWith('cage:')&&s.opened);}
 export function explorationClear(key:string,p?:Player|null){

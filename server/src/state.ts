@@ -402,6 +402,8 @@ export interface ClanProgress {
   // Q3b.2 looting (server/src/spoils.ts, spoilsData.ts): the loot screen's pile, pieces carried with the army and the
   // condition of worn pieces in the stock (optional: older saves have none).
   spoils?: import("./spoilsData.js").SpoilsState;
+  // Q3b.6 clan renown (server/src/renown.ts; optional: older saves have none, i.e. 0).
+  renown?: number;
 }
 export interface AgriState {
   untended: number;

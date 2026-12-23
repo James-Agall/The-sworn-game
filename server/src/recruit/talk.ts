@@ -2,7 +2,8 @@
 // code (negotiate.ts, promises.ts). It works with the language model off; a model may only reword the lines later.
 import { ARGUMENTS, ARGUMENT_LABEL, MAX_EXCHANGES_PER_DAY, SOURCE_LABEL, classifyArgument, offerText, offerValue, parseOffer, pledgesOf, type ArgumentId, type Candidate, type Negotiation, type Offer, type RecruitCard } from "@colony/shared/recruit";
 import { canAfford } from "../costs.js";
-import { state } from "../state.js";
+import { clans, state } from "../state.js";
+import { renownOf, renownTavernSeats } from "../renown.js";
 import { LOYALTY, addRecruit, brokenPenalty, changeLoyalty, loyaltyDawn, loyaltyForSave, noteDeath, recruitByColonist, removeRecruit, restoreLoyalty } from "./loyalty.js";
 
 import { banditCandidates, mercenaryCandidates, settlementCandidates, tavernCandidates, REFRESH_DAYS, SETTLEMENT_PERIOD_DAYS } from "./candidates.js";
@@ -34,7 +35,7 @@ const worldSeed = () => seed || (seed = 1 + Math.floor(Math.random() * 2 ** 30))
 const poolFor = (c: Ctx) => {
   const taken = new Set(hired.keys()), s = worldSeed();
   if (c.site) return poachCount(c.day, c.site.id) >= POACH_PER_SITE_PER_WEEK || poachCount(c.day) >= POACH_PER_WEEK ? [] : settlementCandidates(s, c.site.id, c.day, taken);
-  return [...tavernCandidates(s, c.tavernKey, c.day, taken), ...mercenaryCandidates(s, c.tavernKey, c.day, taken), ...banditCandidates(s, c.tavernKey, c.day, state.campsDestroyed ?? 0, taken)];
+  return [...tavernCandidates(s, c.tavernKey, c.day, taken, renownTavernSeats(renownOf(clans.find((k) => k.id === c.clan) ?? state.clan))), ...mercenaryCandidates(s, c.tavernKey, c.day, taken), ...banditCandidates(s, c.tavernKey, c.day, state.campsDestroyed ?? 0, taken)];
 };
 const find = (c: Ctx, id: string) => poolFor(c).find((x) => x.id === id);
 const back: Choice = { label: "Leave them be.", action: "recruit", arg: "list" };

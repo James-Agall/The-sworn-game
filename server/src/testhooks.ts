@@ -23,6 +23,7 @@ import { paddocksDebug } from "./paddocks.js";
 import { childrenOf, spouseOf } from "./family.js";
 import { handleDropGear, handleDropGood, handlePickupGround, groundDebug, resetGroundItems } from "./groundItems.js";
 import { gatherBodies, lootView, spoilsDebug } from "./spoils.js";
+import { queueCaptives } from "./raidRewards.js";
 import { PACK_GOODS, type PackGood } from "@colony/shared/herolife";
 import { handleDialogueChoice, handleGatherStop, handleHeroAction, handleHeroTool, handleInteract, heroLifeDebug, heroSpeedMult, lifeOf, setNeedsOverride } from "./herolife.js";
 import { dressFromStores, heroCold, updateWinter, winterDawn, winterDebug } from "./winter.js";
@@ -1459,6 +1460,11 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
       const a = (i / Math.max(1, n)) * Math.PI * 2, r = TILE_SIZE * (2 + (i % 3));
       gravestones.push({ x: player.x + Math.cos(a) * r, y: player.y + Math.sin(a) * r, variant: (i % 2) as 0 | 1, id: `seed${state.cycleTick}-${i}`, kind: i % 2 ? "banditElite" : "banditClubman", t: state.cycleTick, clan: player.clan ?? 0,
         gear: [{ slot: "weapon", tier: 1 + (i % 3), condition: 40 + ((i * 17) % 55) }, { slot: "armour", tier: 1 + ((i + 1) % 3), condition: 30 + ((i * 23) % 65) }] });
+    }
+    // Q3b.6: `captives` n: a group of n freed captives from a camp at the player's tile waits for the player's choice.
+    if (typeof msg.captives === "number" && msg.captives > 0) {
+      const t = tileOfPixel(player.x, player.y);
+      queueCaptives(clanOf(player), { siteId: `test-camp-${state.cycleTick}`, x: t.x, y: t.y }, Math.min(20, Math.floor(msg.captives)), "the test camp", player.id);
     }
     if (msg.gather === true) {
       gatherBodies(clanOf(player), gravestones.filter((g) => g.gear?.length && g.clan === (player.clan ?? 0)));

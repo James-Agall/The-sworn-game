@@ -7,7 +7,7 @@ import { isGuardOrMilitiaKind } from "./unitKinds.js";
 import type { AttackObjective, Colonist, HearthState, Mob, PoiSiteKind, TileCoord } from "./types.js";
 import {
   BREACH_WALL_COST, CAMP_CHEST_LOOT, CATAPULT_BUILDING_MULT, HEARTH_AUTO_TARGET_TILES, HEARTH_DEFAULT_HP, HEARTH_GUARD_RADIUS_TILES,
-  PRISONER_WALKUP_TILES,
+  PRISONER_WALKUP_TILES, RAID_LEAD_REVEAL_TILES, RENOWN_PER_CAMP_LEVEL,
   HEARTH_LOOT_PER_GUARDIAN, LINE_LEASH_TILES, NEIGHBORS_8, POI_SITE_FOOTPRINT_RADIUS, RAID_LEAVE_MAX_TICKS,
   SIEGE_BUILDING_MULT, SITE_KIND_HAS_HEARTH, STRUCTURE_TARGET_PREFIX, TACTICS_SCAN_TILES,
 } from "./constants.js";
@@ -40,6 +40,13 @@ import { noteSettlementAttacked, onFortKeepDestroyed, plunderSiteStock, siteName
 import { noteCampCleared } from "./diplomacy.js";
 import { noteQuestCampCleared } from "./quests.js";
 import { rescuePrisoners, rollPrisoners } from "./people.js";
+import { pickLead, rollLeaderChest, type RaidLead } from "./raidRewards.js";
+import { addRenown } from "./renown.js";
+import { spoilsOfClan } from "./spoilsData.js";
+import { circleOffsets, revealAround } from "./net.js";
+import { bearing } from "./rumours.js";
+import { attackerClan } from "./sites.js";
+import { clanById } from "./clans.js";
 
 export function hearthEvent(siteId: string, type: string, detail?: string) {
   hearthEvents.push({ tick: state.cycleTick, type, siteId, detail });
@@ -340,6 +347,20 @@ export function destroyHearth(h: HearthState, attackerKey?: string) {
   // Camp templates: each loot chest adds CAMP_CHEST_LOOT.
   const chests = h.campChests ?? 0;
   for (const k of ["gold", "wood", "rock", "iron"] as const) loot[k] += CAMP_CHEST_LOOT[k] * chests;
+  // Q3b.6 the leader's chest (raidRewards.ts): gold by the camp's difficulty, maybe a rare piece (onto the loot screen)
+  // and a lead; renown for the clan that broke it.
+  const chest = rollLeaderChest(h);
+  loot.gold += chest.gold;
+  const byClan = !!attackerKey && (attackerKey.startsWith("p:") || attackerKey.startsWith("c:"));
+  const clan = clanById(attackerClan(attackerKey));
+  const chestNotes: string[] = [`the leader's chest held ${chest.gold} gold`];
+  if (chest.rare && byClan) {
+    const sp = spoilsOfClan(clan);
+    sp.pile.push({ id: `s${sp.next++}`, slot: chest.rare.slot, tier: chest.rare.tier, condition: 100, rare: chest.rare.rareId, from: "the leader's chest" });
+    chestNotes.push(`and the ${chest.rare.name} (on the Spoils screen)`);
+  }
+  const fame = byClan ? addRenown(clan, RENOWN_PER_CAMP_LEVEL * chest.difficulty) : 0;
+  const lead = chest.lead && byClan ? pickLead(h, chest.difficulty, chest.rand) : null;
   state.stock.gold += loot.gold;
   state.stock.wood += loot.wood;
   state.stock.rock += loot.rock;
@@ -355,10 +376,18 @@ export function destroyHearth(h: HearthState, attackerKey?: string) {
   const extra = Object.entries(loot).filter(([k]) => !["gold", "wood", "rock", "iron"].includes(k)).map(([k, v]) => `, ${v} ${k}`).join("");
   broadcastEvent(
     "milestone",
-    `${fortName ? `${fortName} falls!` : `The ${h.faction} camp breaks and scatters!`} Plundered ${loot.gold} gold, ${loot.wood} wood, ${loot.rock} rock, ${loot.iron} iron${extra}, ${gear}`
+    `${fortName ? `${fortName} falls!` : `The ${h.faction} camp breaks and scatters!`} Plundered ${loot.gold} gold, ${loot.wood} wood, ${loot.rock} rock, ${loot.iron} iron${extra}, ${gear}; ${chestNotes.join(" ")}${fame ? `. Renown +${fame}` : ""}`
   );
+  if (lead) broadcastEvent("milestone", `Among the leader's papers: ${revealLead(lead, h.x, h.y)}`);
   // Hero phases 1-2: RELIC_HEARTH_CHANCE of a relic (after the plunder toast).
   heroRelicForHearth(attackerKey);
+}
+
+// Q3b.6: a lead's place is uncovered on the map (RAID_LEAD_REVEAL_TILES round it); returns the line telling where.
+export function revealLead(lead: RaidLead, fromX: number, fromY: number): string {
+  revealAround(lead.x, lead.y, circleOffsets(RAID_LEAD_REVEAL_TILES));
+  const d = Math.round(Math.hypot(lead.x - fromX, lead.y - fromY));
+  return `a ${lead.kind === "camp" ? "map" : "note"} marking ${lead.label}, ${d} tiles ${bearing(lead.x - fromX, lead.y - fromY)} (shown on your map)`;
 }
 
 // Flattened [tile index, hp permille] per standing hearth (snapshot `hearths`, HEARTH_SNAPSHOT_STRIDE).

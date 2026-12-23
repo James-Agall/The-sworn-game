@@ -2,6 +2,7 @@
 // of shared/src/progression.ts. Clan items (per quality grade), the sticky unlocked set, placement / upgrade
 // gates, hand crafting, the `progression` snapshot and old-save grandfathering.
 import { sanitizeSpoils } from "./spoilsData.js";
+import { sanitizeRenown } from "./renown.js";
 import { sanitizeRoles } from "./companionRoles.js";
 import { sanitizeLogistics } from "./armyUpkeep.js";
 import { snapshotDirty, GEAR_ITEMS, itemCount, takeItem, addItem } from "./items.js";
@@ -799,6 +800,7 @@ export function progressForSave(c: Clan): ClanProgress {
     ...(sanitizeRoles(c.progress.roles) ? { roles: sanitizeRoles(c.progress.roles) } : {}),
     ...(sanitizeLogistics(c.progress.logistics) ? { logistics: sanitizeLogistics(c.progress.logistics) } : {}),
     ...(sanitizeSpoils(c.progress.spoils) ? { spoils: sanitizeSpoils(c.progress.spoils) } : {}),
+    ...(sanitizeRenown(c.progress.renown) ? { renown: sanitizeRenown(c.progress.renown) } : {}),
   };
 }
 
@@ -824,6 +826,8 @@ export function restoreProgress(c: Clan, saved: ClanProgress | undefined) {
     if (logistics) c.progress.logistics = logistics;
     const spoils = sanitizeSpoils(saved.spoils);
     if (spoils) c.progress.spoils = spoils;
+    const renown = sanitizeRenown(saved.renown);
+    if (renown) c.progress.renown = renown;
     for (const [k, v] of Object.entries(saved.items ?? {})) c.progress.items[k as ItemId] = [0, 1, 2].map((i) => v?.[i] ?? 0);
     return;
   }
