@@ -26,9 +26,18 @@ export const diceState = (): number | null => dice;
 // A game that must be repeatable cannot let the computer's speed decide anything.
 export const repeatable = (): boolean => dice !== null;
 
+// World-gen's own id stream (worldbase.ts withWorldSeed sets it from the world seed): the ids made while a world is
+// generated (sites, camps, hearths, its first mobs) follow from the seed, so the same seed gives the same world (town
+// personalities hash the site id). A stream of its own, so the world-gen draws (and so the tiles) stay as they were.
+let idStream: (() => number) | null = null;
+export function setWorldgenIdStream(rng: (() => number) | null) {
+  idStream = rng;
+}
+
 export function newId(): string {
-  if (dice === null) return randomUUID();
-  const hex = () => Math.floor(Math.random() * 0x100000000).toString(16).padStart(8, "0");
+  if (dice === null && idStream === null) return randomUUID();
+  const rng = dice !== null ? Math.random : idStream!;
+  const hex = () => Math.floor(rng() * 0x100000000).toString(16).padStart(8, "0");
   const a = hex(), b = hex(), c = hex(), d = hex();
   return `${a}-${b.slice(0, 4)}-4${b.slice(5)}-8${c.slice(1, 4)}-${c.slice(4)}${d}`;
 }

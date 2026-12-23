@@ -8,8 +8,8 @@
 //   DATA_PROBE=content print "DATACONTENT {json}": the deep contents of the site templates, POI pools, the Castle Ruin
 //                      and every building interior table, and per interior template x variant x level x storey the
 //                      sha256 of buildInteriorMap's output and of its validation result.
-// Random ids (crypto randomUUID: site / mob / hearth ids) are not seeded, so the hashes replace every UUID by its
-// order of first appearance.
+// World-gen ids (site / mob / hearth ids) follow from the seed (repeatable.ts newId on the world-gen id stream); the
+// hashes still replace every UUID by its order of first appearance, so the id format does not matter.
 import { createHash } from "node:crypto";
 import { state, sites, hearths, mobs, tileOwner, ownerSiteIds } from "./src/state.js";
 
@@ -25,8 +25,7 @@ const canon = (v: unknown): unknown => {
   if (v instanceof Set) return { $set: Array.from(v, canon) };
   if (Array.isArray(v)) return v.map(canon);
   const o: Record<string, unknown> = {};
-  // A town's personality (Q3.8) follows a hash of its random site id, so it differs run to run: left out.
-  for (const [k, x] of Object.entries(v)) if (k !== "personality") o[k] = canon(x);
+  for (const [k, x] of Object.entries(v)) o[k] = canon(x);
   return o;
 };
 const sha = (v: unknown) => createHash("sha256").update(typeof v === "string" ? v : JSON.stringify(canon(v))).digest("hex").slice(0, 16);

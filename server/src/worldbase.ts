@@ -11,6 +11,7 @@ import { deflateRawSync, gunzip, gzip, inflateRawSync } from "node:zlib";
 import { SAVE_DIR } from "./constants.js";
 import { CHUNK_TILES } from "./chunks.js";
 import { state } from "./state.js";
+import { setWorldgenIdStream } from "./repeatable.js";
 
 // Bump when worldgen changes what a seed produces (old diff saves then need their base cache file, which is
 // named by the save's own worldgenVersion). 3: bandit camp templates (2026-11-06). 7: gap closure G7 (settlements
@@ -52,6 +53,8 @@ function seeded(seed: number): () => number {
 // The seeded stream of the generation in progress (null: none) and the real Math.random it replaced.
 let seededRandom: (() => number) | null = null;
 let realRandom: () => number = Math.random;
+// The world-gen id stream (repeatable.ts newId), seeded from the world seed apart from the tile stream.
+let idStream: (() => number) | null = null;
 
 // Runs fn (generateWorld's body) on a seeded Math.random, then captures the base layer. COLONY_WORLD_SEED (tests):
 // every new world uses that seed (a fixed map layout). fn may await yieldWorldgen() between stages.
@@ -61,11 +64,15 @@ export async function withWorldSeed(seed: number | undefined, fn: () => Promise<
   realRandom = Math.random;
   seededRandom = seeded(s);
   Math.random = seededRandom;
+  idStream = seeded((s ^ 0x5eed1d5) >>> 0);
+  setWorldgenIdStream(idStream);
   try {
     await fn();
   } finally {
     Math.random = realRandom;
     seededRandom = null;
+    idStream = null;
+    setWorldgenIdStream(null);
   }
   worldSeed = s;
   base = { seed: s, size: state.WORLD_TILES_X, tiles: state.tiles.slice(), biomes: state.biomes.slice(), sum: 0, version };
@@ -77,8 +84,10 @@ export async function withWorldSeed(seed: number | undefined, fn: () => Promise<
 export async function yieldWorldgen() {
   const rng = seededRandom;
   if (rng) Math.random = realRandom;
+  if (rng) setWorldgenIdStream(null);
   await new Promise<void>((resolve) => setImmediate(resolve));
   if (rng) Math.random = rng;
+  if (rng) setWorldgenIdStream(idStream);
 }
 
 // Loading screen "Saving base cache": a streamed world's base file is written right after generation (async gzip),
