@@ -82,8 +82,8 @@ const STATS_SUITES = new Set(["npc-stats"]);
 // Q1.9: suites that failed now and then on some maps run on one fixed map (the world seed is pinned). Not every map
 // suits every suite: cavalry-siege needs open ground on one side of the Town Center (seed 13 has none, so its
 // regenerate-until-clear loop gave the same crowded map 60 times), warbands needs room for camps on its 256 map
-// (seed 13 has ~200 spots where one fits, seed 16 ~460: fewer "no free camp spot" draws).
-const PINNED_SEEDS = { warbands: "16", "cavalry-siege": "10", "combat-line": "13", "army-damage": "13", "raid-morale": "13", "economy-goods": "13", "save-load": "13", "raid-march": "13" };
+// (worldgen 27 moved the maps: seed 10 no longer has open ground, seed 2 does) (seed 13 has ~200 spots where one fits, seed 16 ~460: fewer "no free camp spot" draws).
+const PINNED_SEEDS = { warbands: "16", "cavalry-siege": "2", "combat-line": "13", "army-damage": "13", "raid-morale": "13", "economy-goods": "13", "save-load": "13", "raid-march": "13" };
 const serverEnvFor = (name) => ({
   ...(PINNED_SEEDS[name] ? { COLONY_WORLD_SEED: PINNED_SEEDS[name] } : {}),
   ...(STATS_SUITES.has(name) ? {} : FLAT_STATS),

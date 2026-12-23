@@ -140,7 +140,7 @@ const postState = async () => (await hook("wagonState")).posts.find((p) => p.key
 let p = await postState();
 const kinds = (q) => q.escorts.map((e) => e.kind).sort().join(",");
 await sleep(150);
-result(p?.wagon?.maxHp === 120 && kinds(p) === "militia,militia,spearman" && c.snap.population === pop0, `E Lv1: wagon ${p?.wagon?.maxHp} HP, escort [${p && kinds(p)}], population ${pop0} -> ${c.snap.population}`);
+result(p?.wagon?.maxHp === 120 && kinds(p) === "militia,militia,spearman" && c.snap.population === pop0 - 3, `E Lv1: wagon ${p?.wagon?.maxHp} HP, escort [${p && kinds(p)}], population ${pop0} -> ${c.snap.population} (Q3.2: the 3 escorts were villagers; soldiers no longer count toward population)`);
 const wagonSnap = c.snap.colonists.find((u) => u.kind === "wagon");
 result(wagonSnap?.wagon?.level === 1 && wagonSnap.wagon.leg === "home" && wagonSnap.wagon.escorts === 3, `E snapshot wagon ${JSON.stringify(wagonSnap?.wagon)}`);
 await hook("wagonPost", { tx: px, ty: py, level: 2 });
@@ -182,7 +182,11 @@ let expect = 0;
 for (const [g, n] of Object.entries(sold)) {
   const base = { wood: 1, rock: 1.5, iron: 1.8, grain: 2, meat: 3, fruit: 3, wool: 2, clothes: 6, tools: 8 }[g] ?? 0;
   let sum = 0;
-  for (let i = 0; i < n; i++) sum += Math.min(g === "wood" ? 0.95 : Infinity, base * (2.4 - 2 * Math.min(1, (Math.floor(theirs[g] ?? 0) + i) / 200)) * (1 - 0.35 * 0.85));
+  // A town counts what it makes itself as 150 more than it holds (TRADE_SPECIALTY_STOCK, diplomacy.ts heldFor). The partner is a
+  // world-gen settlement, so its template (and what it makes) depends on the seed: Riverwatch makes wood, Hearthmoor does not.
+  const made = { hearthmoor: ["grain", "fruit", "meat", "wool"], ironhold: ["iron", "rock", "tools", "grain", "meat"], riverwatch: ["grain", "wood", "iron", "fruit", "meat", "wool", "clothes"] }[site.template] ?? [];
+  const held0 = Math.floor(theirs[g] ?? 0) + (made.includes(g) ? 150 : 0);
+  for (let i = 0; i < n; i++) sum += Math.min(g === "wood" ? 0.95 : Infinity, base * (2.4 - 2 * Math.min(1, (held0 + i) / 200)) * (1 - 0.35 * 0.85));
   expect += Math.floor(sum);
 }
 const rel1 = (await hook("diploSet", { siteId: sid })).relation;

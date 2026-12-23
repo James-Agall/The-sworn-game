@@ -1,5 +1,5 @@
 // Scripted test: neighbourhood synergies. (1) +1 population cap per orthogonal (house, house) / (house, building) pair,
-// (2) extra guards for a unit building per adjacent house, (3) a solid placement that would seal in a unit
+// (2) a unit building's headcount no longer grows with adjacent houses (Q3.2: no troop caps), (3) a solid placement that would seal in a unit
 // building's last open side is rejected (3 houses around a unit building allowed, the 4th rejected).
 // industrialSynergyMultiplier is covered by industrial-synergy-test.mjs, armyDamageMultiplier by
 // army-damage-test.mjs, Town Center overflow sheltering by shelter-overflow-test.mjs.
@@ -267,7 +267,7 @@ let ljPos = null, houses1 = [];
   }
 }
 
-// ---- (2) extra guards for a militia camp next to a house ----
+// ---- (2) no extra guards for a militia camp next to a house (Q3.2) ----
 {
   const s = await gotoNewSite(a, "(2)");
   if (s) {
@@ -283,7 +283,7 @@ let ljPos = null, houses1 = [];
     await placeExpectAt(a, H.x, H.y, T.House, H.x, H.y, T.House);
     await sleep(300);
     const n1 = atPost().length;
-    result(n1 === 5, `(2) House placed next to the camp: ${n1} units (expected 5 = 4 + 1 per adjacent house)`);
+    result(n1 === 4, `(2) House placed next to the camp: ${n1} units (expected 4: Q3.2 removed the +1 per adjacent house)`);
     // Village life: military buildings no longer add housing, so the house-camp pair adds nothing.
     result(a.snap.populationCap === cap0 + 5 + 1, `(2) cap ${a.snap.populationCap} (expected ${cap0 + 6}: earlier +5, this house +1, no house-camp pair)`);
   }
@@ -335,7 +335,7 @@ let ljPos = null, houses1 = [];
     const [side, last] = [...sides].sort((p, q) => colonistOnTile(a, p.x, p.y) - colonistOnTile(a, q.x, q.y));
     if ((await placeExpectAt(a, side.x, side.y, T.House, side.x, side.y, T.House)).hit.length) placed++;
     await sleep(300);
-    result(placed === 3 && knights().length === 4, `(3) 3 houses around the KnightPost accepted (${placed}); knights=${knights().length} (expected 4 = 1 + 3)`);
+    result(placed === 3 && knights().length === 1, `(3) 3 houses around the KnightPost accepted (${placed}); knights=${knights().length} (expected 1: Q3.2 removed the +1 per adjacent house)`);
     // Village life: military buildings add no housing, so the gain is the 3 houses + their house-house pairs
     // (diagonals count); the effective cap is clamped by the Town Center's tier ceiling.
     const all = [...diags, side];

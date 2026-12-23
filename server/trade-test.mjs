@@ -213,7 +213,11 @@ d = await hook("diploSet", { siteId: id });
 // Q3.11: town food is on the colony's scale (20 x DAY_LENGTH_SCALE 5.62 = 112 grain a dawn) and the town's 6 guards eat
 // the player's ration first (Q3.13: 6 x half of 5.62, grain first).
 const grainAfter = Math.round((50 + Math.round(20 * 5.62) - 6 * 0.5 * 5.62) * 10) / 10;
-result(d.stock.grain === grainAfter && d.stock.wood === 90, `D dawn: grain 50 -> ${d.stock.grain} (+112 produced, -16.9 eaten: ${grainAfter}), wood 100 -> ${d.stock.wood} (-10% used)`);
+// Q3.8: a nearby town may ship this one a caravan at the same dawn (30 x 5.62 = 169 grain when it holds under 60 x 5.62): the
+// dawn's own result is the same either way, so accept it with or without the caravan.
+const caravanGrain = Math.round(30 * 5.62);
+const grainOk = d.stock.grain === grainAfter || Math.abs(d.stock.grain - (grainAfter + caravanGrain)) < 0.11;
+result(grainOk && d.stock.wood === 90, `D dawn: grain 50 -> ${d.stock.grain} (+112 produced, -16.9 eaten: ${grainAfter}), wood 100 -> ${d.stock.wood} (-10% used)`);
 result(d.relation === 19, `D drift after idle days: 20 -> ${d.relation}`);
 await sleep(200);
 const r = (c.relations ?? []).find((x) => x.num === site.num);

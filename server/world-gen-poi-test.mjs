@@ -511,31 +511,53 @@ if (ONLY.has("E")) {
 // isWalkableTile both go through the same protocol isSolidTile).
 if (ONLY.has("G")) {
   await restart();
+  // Q3.0f wading: shallow water (a band along the banks, a whole small river or pond) is walkable, deep water is not
+  // (shared/src/water.ts waterDepthAt). So the player is pushed from a bank toward DEEP water: a straight run of water
+  // tiles whose first deep tile is `reach` tiles from the shore; the player may wade the shallows but stops at the deep edge.
+  const isWaterT = (t) => t === T.Water || t === 193 || t === 194 || t === 195;
+  const isDeep = (x, y) => {
+    const t = inB(x, y) ? tileAt(x, y) : -1;
+    if (!isWaterT(t)) return false;
+    if (t === 195) return true;
+    const band = t === T.Water ? 2 : 1;
+    for (let dy = -band; dy <= band; dy++) for (let dx = -band; dx <= band; dx++) {
+      if (!(dx || dy)) continue;
+      const n = inB(x + dx, y + dy) ? tileAt(x + dx, y + dy) : 0;
+      if (!isWaterT(n) && n !== 196 && n !== 197) return false;
+    }
+    return true;
+  };
   let dir = null;
+  let reach = 0;
   const path = bfs(tileOf(a.me()), (t) => {
+    if (isWaterT(tileAt(t.x, t.y))) return false;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      if (inB(t.x + dx, t.y + dy) && tileAt(t.x + dx, t.y + dy) === T.Water) { dir = { dx, dy }; return true; }
+      for (let k = 1; k <= 4; k++) {
+        const x = t.x + dx * k, y = t.y + dy * k;
+        if (!inB(x, y) || !isWaterT(tileAt(x, y))) break;
+        if (isDeep(x, y)) { dir = { dx, dy }; reach = k; return true; }
+      }
     }
     return false;
   });
   if (!path) {
-    result(false, "G: no reachable water");
+    result(false, "G: no reachable deep water");
   } else {
     const shore = path[path.length - 1];
     await followPath(path);
     a.send({ type: "input", dx: dir.dx, dy: dir.dy });
-    await sleep(1500);
+    await sleep(1500 + 1000 * reach);
     a.send({ type: "input", dx: 0, dy: 0 });
     await a.nextSnap();
     const me = a.me();
     const at = tileOf(me);
-    const water = { x: shore.x + dir.dx, y: shore.y + dir.dy };
+    const water = { x: shore.x + dir.dx * reach, y: shore.y + dir.dy * reach };
     const shoreCenter = center(shore);
-    // How far past the shore tile's center the player got toward the water (max 16 - 10 = 6px
-    // before its 10px half-size box would touch the water tile).
+    // How far past the shore tile's center the player got toward the water: the box (10px half-size) stops at the first
+    // deep tile, whose edge is reach x 32 - 16 past the shore center (reach 1: the old max of 6px).
     const pushed = (me.x - shoreCenter.x) * dir.dx + (me.y - shoreCenter.y) * dir.dy;
-    result(tileAt(at.x, at.y) !== T.Water && pushed <= 6.01,
-      `G: pushing into water at (${water.x},${water.y}) for 1.5s from shore (${shore.x},${shore.y}) stops at the edge: now at tile (${at.x},${at.y}), ${pushed.toFixed(1)}px past shore center`);
+    result(!isDeep(at.x, at.y) && pushed <= reach * TILE - 26 + 0.01,
+      `G: pushing into deep water at (${water.x},${water.y}) (${reach} tiles out) from shore (${shore.x},${shore.y}) stops at the edge: now at tile (${at.x},${at.y}), ${pushed.toFixed(1)}px past shore center`);
   }
 }
 

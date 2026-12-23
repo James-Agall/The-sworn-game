@@ -17,7 +17,7 @@ const result = (ok, msg) => {
   console.log(`${ok ? "PASS" : "FAIL"} [${el()}] ${msg}`);
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const T = { Empty: 0, Water: 35, House: 13 };
+const T = { Empty: 0, Water: 35, Sea: 195, House: 13 };
 const TILE = 32;
 const px = (t) => t * TILE + 16;
 
@@ -242,7 +242,8 @@ result(hit?.dead === true && (await ground()).length === 0 && (await lifeOf(A)).
 // Back to 5 wood for the drops below (the despawn check drops the last one).
 await A.call("heroLife", { pack: { wood: 5 } });
 await stand(A, px(S.x), px(S.y));
-for (let y = S.y - 1; y <= S.y + 1; y++) for (let x = S.x - 1; x <= S.x + 1; x++) await A.call("setTileRaw", { tx: x, ty: y, tile: T.Water });
+// Phase 3 wading: shallow water is walkable (drops land there), so the test floods the 3x3 with deep sea water.
+for (let y = S.y - 1; y <= S.y + 1; y++) for (let x = S.x - 1; x <= S.x + 1; x++) await A.call("setTileRaw", { tx: x, ty: y, tile: T.Sea });
 ev = A.events.length;
 A.send({ type: "dropGood", good: "wood", qty: 1 });
 await sleep(100);
