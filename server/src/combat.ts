@@ -53,7 +53,7 @@ import {
   findTownCenterAt, isHouseTile, queueRespawn, spawnPointNearTownCenter, townCenterMaxHp,
 } from "./colonists.js";
 
-import { noteSettlementAttacked, noteSiteHit, } from "./sites.js";
+import { attackerClan, noteSettlementAttacked, noteSiteHit, } from "./sites.js";
 import { activateGuardianSite, goldForKill, keyToTile } from "./mobs.js";
 import {
   currentBuildingLevel, demolishTile, destroyTownCenter, tryLevelUpInPlace,
@@ -259,7 +259,9 @@ export function damageMob(mob: Mob, amount: number, attackerKey?: string) {
     noteRoomBlood(mob.x, mob.y);
     // Q3b.1 corpse looting: the body holds the weapon / armour it wore, at the condition its fight left them.
     const gear = bodyGearFor(mob);
-    gravestones.push({ x: mob.x, y: mob.y, variant: Math.random() < 0.5 ? 0 : 1, ...(gear ? { gear } : {}) });
+    // Q3b.2: a body with gear also notes who it was and, killed by the colony's side, that side's clan (spoils.ts).
+    const side = attackerKey && /^[pcb]:/.test(attackerKey) ? attackerClan(attackerKey) : undefined;
+    gravestones.push({ x: mob.x, y: mob.y, variant: Math.random() < 0.5 ? 0 : 1, ...(gear ? { gear, id: mob.id, kind: mob.kind, t: state.cycleTick, ...(side !== undefined ? { clan: side } : {}) } : {}) });
     mobs.delete(mob.id);
     chargeRuns.delete(mob.id);
     fallenBloodBanner(mob);noteRegimentCasualty(mob);

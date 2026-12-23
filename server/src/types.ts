@@ -313,6 +313,10 @@ export interface Colonist {
   // Missing in old saves = 0 (unequipped, today's stats).
   armourTier?: number;
   weaponTier?: number;
+  // Q3b.2: the condition (1..99) of the worn armour / weapon this unit took (from the stock or the loot screen);
+  // missing = as new (100). Goes back to the stock with the piece.
+  armourCond?: number;
+  weaponCond?: number;
   // A basic militiaman trained with no weapon or armour: fists and clubs (UNARMED_MILITIA_DAMAGE_MULT), no armour.
   unarmed?: boolean;
   // Soldier levels (soldierLevels.ts, SOLDIER_XP_LEVELS): total soldier XP. Missing (old saves, non-soldiers) = the

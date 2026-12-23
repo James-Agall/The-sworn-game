@@ -22,6 +22,7 @@ import { livestockDebug } from "./animals.js";
 import { paddocksDebug } from "./paddocks.js";
 import { childrenOf, spouseOf } from "./family.js";
 import { handleDropGear, handleDropGood, handlePickupGround, groundDebug, resetGroundItems } from "./groundItems.js";
+import { gatherBodies, lootView, spoilsDebug } from "./spoils.js";
 import { PACK_GOODS, type PackGood } from "@colony/shared/herolife";
 import { handleDialogueChoice, handleGatherStop, handleHeroAction, handleHeroTool, handleInteract, heroLifeDebug, heroSpeedMult, lifeOf, setNeedsOverride } from "./herolife.js";
 import { dressFromStores, heroCold, updateWinter, winterDawn, winterDebug } from "./winter.js";
@@ -29,7 +30,7 @@ import type { Wardrobe } from "@colony/shared/winter";
 import { bronzeToolMult, professionOf, progressionDebug, progressionSnapshot, resetProgressCache, restoreProgress } from "./progression.js";
 import { type ItemId, PROGRESSION } from "@colony/shared/progression";
 import { recallWagon, sendWagon, setWagonAbstractRadius, wagonDebugState } from "./wagons.js";
-import { newClanProgress } from "./state.js";
+import { gravestones, newClanProgress } from "./state.js";
 import { tileIndicesOf } from "./chunks.js";
 import { pathSearchStats } from "./pathfinding.js";
 import { auditTileRegistry, chunkStateAtPixel, chunkStateOf, chunkStateSummary, pathCacheStats, resetChunkStates, setTile, updateChunkStates } from "./chunks.js";
@@ -107,7 +108,7 @@ import {
 import { grantTome, isSpellId, learnSpell, spellBookSnapshot } from "./spells.js";
 import { stepSimulation } from "./sim.js";
 import { battleRegimentsForTest } from "./battle.js";
-import { broadcastTileUpdate, fightsForPlayer } from "./net.js";
+import { broadcastTileUpdate, fightsForPlayer, sendTo } from "./net.js";
 import { noteDeed, tierOf } from "./diplomacy.js";
 import { endVassalage, forceTribute, updateVassals, vassalDebugState, vassalsDawn } from "./vassals.js";
 import { forceVassal, placeTradingPost, spawnMobAt, spawnRaidGroupAt, spawnSoldierAt, stampSiteSearch } from "./creative.js";
@@ -1450,6 +1451,20 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
       ? Array.from(tileIndicesOf(msg.find as TileType), (i) => ({ tx: i % state.WORLD_TILES_X, ty: Math.floor(i / state.WORLD_TILES_X), owner: ownerAt(i), clan: clanIdAt(i % state.WORLD_TILES_X, Math.floor(i / state.WORLD_TILES_X)) }))
       : undefined;
     reply({ ...(why !== undefined ? { why } : {}), ...(found ? { found } : {}), ...interiorDebug(player), world: { x: player.x, y: player.y }, cycleTick: state.cycleTick, night: isNightNow() });
+  } else if (msg.op === "spoils") {
+    // Q3b.2: the clan's spoils and the bodies holding gear. `seed` n: n bandit bodies (a worn weapon and armour each)
+    // killed by the player's clan round the player; `gather`: the troops gather every such body near now.
+    const n = typeof msg.seed === "number" ? Math.max(0, Math.min(40, Math.floor(msg.seed))) : 0;
+    for (let i = 0; i < n; i++) {
+      const a = (i / Math.max(1, n)) * Math.PI * 2, r = TILE_SIZE * (2 + (i % 3));
+      gravestones.push({ x: player.x + Math.cos(a) * r, y: player.y + Math.sin(a) * r, variant: (i % 2) as 0 | 1, id: `seed${state.cycleTick}-${i}`, kind: i % 2 ? "banditElite" : "banditClubman", t: state.cycleTick, clan: player.clan ?? 0,
+        gear: [{ slot: "weapon", tier: 1 + (i % 3), condition: 40 + ((i * 17) % 55) }, { slot: "armour", tier: 1 + ((i + 1) % 3), condition: 30 + ((i * 23) % 65) }] });
+    }
+    if (msg.gather === true) {
+      gatherBodies(clanOf(player), gravestones.filter((g) => g.gear?.length && g.clan === (player.clan ?? 0)));
+      sendTo(player, { type: "loot", view: lootView(player) });
+    }
+    reply(spoilsDebug(player.clan ?? 0));
   } else if (msg.op === "groundItems") {
     // Inventory 2026-11-26: the ground stacks (+ caps); `clear` empties them, `spawn` {n, good, x, y} adds n stacks
     // of 1 without the drop rules (the per-world cap), `drop` {good, qty} / `dropGear` / `pickup` act as the messages

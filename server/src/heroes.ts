@@ -19,6 +19,7 @@ import {
   type GearSlot, type ItemSlotKind, HERO_CLASSES, type HeroSheetSnapshot, type BuildingInfo, HERO_CLASS_LABEL,
   TileType, TICK_RATE, type BodyGearPiece,
 } from "@colony/shared/protocol";
+import { emptyWear } from "./spoilsData.js";
 import type { Colonist, Cost, HeroProfile, Mob, MobGear, Player } from "./types.js";
 import {
   ARMOUR_DAMAGE_TAKEN_MULT, BLACKSMITH_GEAR_TIER_OFFSET, EQUIPPED_KINDS, EQUIP_ARMOURED_KINDS, EQUIP_DROP_TIER, EQUIP_LOOT_TIER_WEIGHTS,
@@ -79,10 +80,49 @@ export function takeBestEquipment(slot: EquipSlot): number {
   return 0;
 }
 
+// ---- Q3b.2: condition in the stock ----
+// state.equipment keeps counts; the active clan's spoils.wear lists the condition of the worn pieces among them (the
+// rest are as new). A piece put in keeps its condition; a piece taken out is the best one of its tier (a new one
+// first). A count lowered elsewhere without stockTakeCondition just drops the best worn conditions (trimmed here).
+export function stockConditions(slot: EquipSlot, tier: number): number[] {
+  const sp = state.clan.progress.spoils;
+  const list = sp?.wear[slot][tier - 1];
+  if (!list) return [];
+  const n = Math.max(0, state.equipment[slot][tier - 1] ?? 0);
+  if (list.length > n) list.sort((a, b) => a - b).length = n;
+  return list;
+}
+export function stockAddPiece(slot: EquipSlot, tier: number, condition = 100) {
+  if (tier < 1 || tier > EQUIP_TIERS) return;
+  stockConditions(slot, tier);
+  state.equipment[slot][tier - 1]++;
+  if (condition >= 100) return;
+  const sp = (state.clan.progress.spoils ??= { pile: [], carry: [], wear: emptyWear(), next: 1 });
+  sp.wear[slot][tier - 1].push(Math.max(1, Math.round(condition)));
+}
+// Right after a piece of `tier` left the stock (its count already lowered): that piece's condition.
+export function stockTakeCondition(slot: EquipSlot, tier: number): number {
+  const list = state.clan.progress.spoils?.wear[slot][tier - 1];
+  const n = Math.max(0, state.equipment[slot][tier - 1] ?? 0);
+  if (!list || list.length <= n) return 100;
+  list.sort((a, b) => a - b);
+  const taken = list.pop()!;
+  list.length = Math.min(list.length, n);
+  return taken;
+}
+const COND_KEY: Record<EquipSlot, "armourCond" | "weaponCond"> = { armour: "armourCond", weapon: "weaponCond" };
+// A unit's piece condition (100 when as new or none).
+export const pieceCondition = (c: Colonist, slot: EquipSlot) => c[COND_KEY[slot]] ?? 100;
+export function setPieceCondition(c: Colonist, slot: EquipSlot, condition: number) {
+  if (condition >= 100) delete c[COND_KEY[slot]];
+  else c[COND_KEY[slot]] = Math.max(1, Math.round(condition));
+}
+
 // Called by spawnColonistForPost for every EQUIPPED_KINDS unit (posts, upgrades, respawns, house extras).
 export function equipNewUnit(c: Colonist) {
   c.armourTier = takeBestEquipment("armour");
   c.weaponTier = takeBestEquipment("weapon");
+  for (const slot of ["armour", "weapon"] as EquipSlot[]) if (c[GEAR_TIER_KEY[slot]]) setPieceCondition(c, slot, stockTakeCondition(slot, c[GEAR_TIER_KEY[slot]]!));
   equipEvent({ type: "equip", id: c.id, detail: `${c.kind} armour ${c.armourTier} weapon ${c.weaponTier}` });
   if (c.armourTier > 0 && c.weaponTier > 0) return;
   equipEvent({ type: "unequipped", id: c.id, detail: `${c.armourTier === 0 ? "armour " : ""}${c.weaponTier === 0 ? "weapon" : ""}`.trim() });
@@ -132,7 +172,9 @@ export function updateGearPickup() {
         const best = bestTierInStock(slot, soldierGearTierCap(c));
         if (best <= cur) continue;
         state.equipment[slot][best - 1]--;
-        if (cur > 0) state.equipment[slot][cur - 1]++;
+        const cond = stockTakeCondition(slot, best);
+        if (cur > 0) stockAddPiece(slot, cur, pieceCondition(c, slot));
+        setPieceCondition(c, slot, cond);
         c[key] = best;
         if (slot === "weapon") c.unarmed = undefined;
         equipped.add(c.id);
@@ -505,9 +547,10 @@ export function handleTakeFromArmoury(player: Player, slot: unknown, tier: unkno
   if (state.equipment[slot][tier - 1] <= 0) return refuseGear(player, `No tier-${tier} ${EQUIP_SLOT_LABEL[slot]} in the colony's stock`);
   if (prof.inventory.length >= HERO_INVENTORY_CAP) return refuseGear(player, "Your pack is full (40 items)");
   state.equipment[slot][tier - 1]--;
+  const cond = stockTakeCondition(slot, tier);
   const def = PLAIN_GEAR[slot];
   const it = (tier - 1) as 1 | 2 | 3;
-  const item: GearItem = { id: newId(), slot: def.slot, name: def.names[it - 1], tier: it, stats: def.stats(it), kind: def.kind, icon: `icon-${slot}T${it}` };
+  const item: GearItem = { id: newId(), slot: def.slot, name: def.names[it - 1], tier: it, stats: def.stats(it), kind: def.kind, icon: `icon-${slot}T${it}`, ...(cond < 100 ? { condition: cond } : {}) };
   if (slot === "weapon" && typeof weaponKind === "string") {
     item.kind = weaponKind;
     item.name = `${["Iron", "Steel", "Tempered Steel"][it - 1]} ${weaponKind[0].toUpperCase() + weaponKind.slice(1)}`;

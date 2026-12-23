@@ -212,11 +212,19 @@ export function nearestGround(p: Player): { it: GroundItem; d: number } | null {
   }
   return best;
 }
+// Q3b.2: E with no stack in reach loots the nearest body by hand (spoils.ts handLootNearest, registered here so this
+// file needs no import of the looting code).
+// `within`: only a body nearer than this many tiles (herolife.ts: nearer than whoever E would talk to).
+let bodyLooter: ((p: Player, within?: number) => boolean) | null = null;
+export function setBodyLooter(fn: (p: Player, within?: number) => boolean) {
+  bodyLooter = fn;
+}
+export const lootBodyWithin = (p: Player, tiles: number) => !p.interior && !!bodyLooter?.(p, tiles);
 // E (herolife.ts handleInteract after talking; interiors.ts interiorInteract by distance): picks up the nearest
-// stack within reach, if any. True if one was there.
+// stack within reach, if any, else (overworld) loots the nearest body. True if one was there.
 export function tryPickupNearest(p: Player): boolean {
   const near = nearestGround(p);
-  if (!near) return false;
+  if (!near) return !p.interior && !!bodyLooter?.(p);
   pickUp(p, near.it);
   return true;
 }

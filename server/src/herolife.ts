@@ -90,7 +90,7 @@ import {
 } from "@colony/shared/namedRoles";
 import { distinctLabels, fullNameFor } from "@colony/shared/personNames";
 import { tradeToolSpeed,missingTradeTool,bronzeToolMult, produceItem, gatesOpen, professionOf, workerLevel } from "./progression.js";
-import { equipEvent, forgeCost, forgedTier, forgeItems, heroProfileOf, playerMaxHp, recomputeHeroProfile, refuseGear } from "./heroes.js";
+import { equipEvent, forgeCost, forgedTier, forgeItems, heroProfileOf, playerMaxHp, recomputeHeroProfile, refuseGear, stockAddPiece } from "./heroes.js";
 import {
   bringKinHome, cachedFamilySnapshot, childrenOf, courtable, familyOf, familySnapshot, heroTaken, kinBond, kinRelation, marry, partWays, resetFamilyCache,
 } from "./family.js";
@@ -107,7 +107,7 @@ import { spawnMobAt } from "./creative.js";
 import { refreshGoalSnapshot } from "./goals.js";
 import { SOLO_SCOUT_DIST_TILES, SOLO_SCOUT_FIRST_DAY, SOLO_SCOUT_KIND } from "@colony/shared/herolife";
 import { heroCold, heroColdRestGain, heroColdSpeedMult, heroColdWorkMult } from "./winter.js";
-import { tryPickupNearest } from "./groundItems.js";
+import { lootBodyWithin, tryPickupNearest } from "./groundItems.js";
 import { recruitAction, recruitTyped, recruitActive, recruitEnd, type Ctx as RecruitCtx, type Page as RecruitPage } from "./recruit/talk.js";
 import { hireRecruit } from "./recruit/hire.js";
 import { heroSkillXp } from "./personStats.js";
@@ -1564,6 +1564,8 @@ export function handleInteract(p: Player, m: Record<string, unknown> = {}) {
     if(!target)return toast(p,'Walk closer to talk to them');
     return startTalk(p,target);
   }
+  // Q3b.2: a body to loot nearer than anyone to talk to (followers crowd round after a battle) is looted first.
+  if (near.length && lootBodyWithin(p, near[0].d)) return;
   if (near.length) {
     b.gather = undefined;
     b.tool = undefined;
@@ -1888,7 +1890,7 @@ export function handleDepositGear(p: Player, itemId: unknown, all: unknown, item
   let last: ArmouryDeposit | null = null;
   for (const item of picked) {
     const to = armouryDepositOf(item) as ArmouryDeposit;
-    state.equipment[to.stock][to.tier - 1]++;
+    stockAddPiece(to.stock, to.tier, item.condition ?? 100); // Q3b.2: a worn piece keeps its condition
     equipEvent({ type: "deposit", slot: to.stock, tier: to.tier, detail: `${item.name} (${to.why})` });
     touched.add(`${to.stock === "weapon" ? 0 : 1}${to.tier}`);
     last = to;

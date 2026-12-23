@@ -110,6 +110,7 @@ import { handleMineAssault } from "./mines.js";
 import { closeTalk, handleDepositGear, handleDialogueChoice, handleGatherStop, handleHeroAction, handleHeroTool, handleInteract, withPlayerLife } from "./herolife.js";
 import { handleInteriorEdit,handleInteriorUse,handleInteriorExit, playerInside } from "./interiors.js";
 import { groundPayloadFor, handleDropGear, handleDropGood, handlePickupGround } from "./groundItems.js";
+import { handleLootAct } from "./spoils.js";
 import { callFestival, festivalPayloadFor, handleMarketTrade } from "./festivals.js";
 
 setTile(tileIndex(TOWN_CENTER_TILE.x, TOWN_CENTER_TILE.y), TileType.TownCenter);
@@ -454,6 +455,9 @@ function handleMessage(player: Player, message: ClientMessage) {
   } else if (message.type === "repairBuilding") {
     if (!Number.isInteger(message.tileX) || !Number.isInteger(message.tileY)) return;
     handleRepairBuilding(player, message.tileX, message.tileY);
+  } else if (message.type === "lootAct") {
+    // Q3b.2: the loot screen (keep / equip / carry / leave per piece).
+    handleLootAct(player, message);
   } else if (message.type === "storeAct") {
     // Worker shops phase B: the store panel (a settlement worker's, or a clan workplace's).
     handleStoreAct(player, message);
@@ -819,7 +823,7 @@ function serverTick() {
       sownFarmPlots: world.sownFarmPlots,
       fallowFarmPlots: world.fallowFarmPlots,
       wildlife: world.wildlife,
-      gravestones: gravestones.map((g) => ({ x: g.x, y: g.y, variant: g.variant })), // Q3b.1: body gear stays server-side
+      gravestones: gravestones.map((g) => (g.gear?.length ? { x: g.x, y: g.y, variant: g.variant, loot: 1 as const } : { x: g.x, y: g.y, variant: g.variant })), // Q3b.1: body gear stays server-side (Q3b.2: `loot` marks a body to loot)
       difficulty: state.difficulty,
       buildingLevels: world.buildingLevels,
       farmStages: world.farmStages,

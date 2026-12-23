@@ -4,7 +4,7 @@
 // through the server's interact priority: talking first); hovering a stack shows "Click: pick up ..." and a click
 // sends pickupGround.
 import { Container, Graphics, Sprite, Text, Texture } from "pixi.js";
-import type { GroundItemSnapshot } from "@colony/shared/protocol";
+import type { GravestoneSnapshot, GroundItemSnapshot } from "@colony/shared/protocol";
 import { PACK_LABEL } from "@colony/shared/herolife";
 import { loadTexture } from "./atlas";
 import { gearIconUrl } from "./heroAppearance";
@@ -22,6 +22,8 @@ export interface GroundItemsUi {
   sync: (list: GroundItemSnapshot[] | undefined) => void;
   // The hero's position (world px), after each snapshot: updates the E prompt.
   near: (x: number, y: number) => void;
+  // Q3b.2: the snapshot's gravestones; those marked `loot` get an "E: loot the body" prompt when nearest.
+  bodies: (list: GravestoneSnapshot[] | undefined) => void;
   hover: (x: number, y: number) => void;
   // The stack under a click (world px), if any.
   hit: (x: number, y: number) => GroundItemSnapshot | null;
@@ -48,6 +50,9 @@ export function createGroundItems(tileSize: () => number): GroundItemsUi {
   overlay.addChild(label);
   let nearId: string | null = null;
   let hoverId: string | null = null;
+  // Q3b.2: lootable bodies (world px) and the one in reach when no stack is.
+  let lootBodies: { x: number; y: number }[] = [];
+  let nearBody: { x: number; y: number } | null = null;
 
   const urlOf = (s: GroundItemSnapshot) =>
     s.k === "g" ? `/sprites/icon-${s.good}.png` : gearIconUrl({ slot: s.slot ?? "", kind: s.kind, tier: s.tier ?? 1 }) ?? (s.icon ? `/sprites/${s.icon}.png` : undefined);
@@ -102,7 +107,11 @@ export function createGroundItems(tileSize: () => number): GroundItemsUi {
     const id = hoverId ?? nearId;
     const it = id ? items.get(id) : undefined;
     if (!it) {
-      label.visible = false;
+      label.visible = !!nearBody;
+      if (nearBody) {
+        if (label.text !== "E: loot the body") label.text = "E: loot the body";
+        label.position.set(nearBody.x, nearBody.y - 14);
+      }
       return;
     }
     const text = `${id === nearId ? "E" : "Click"}: pick up ${groundItemName(it.snap)}`;
@@ -154,8 +163,27 @@ export function createGroundItems(tileSize: () => number): GroundItemsUi {
           bestD = d;
         }
       }
-      if (best !== nearId) {
+      let body: { x: number; y: number } | null = null;
+      if (!best) {
+        let bd = REACH_TILES * tileSize();
+        for (const b of lootBodies) {
+          const d = Math.hypot(b.x - x, b.y - y);
+          if (d <= bd) { body = b; bd = d; }
+        }
+      }
+      if (best !== nearId || body !== nearBody) {
         nearId = best;
+        nearBody = body;
+        showLabel();
+      }
+    },
+    bodies(list) {
+      if (!list) return;
+      const next = list.filter((g) => g.loot);
+      if (next.length === lootBodies.length && next.every((g, i) => g.x === lootBodies[i].x && g.y === lootBodies[i].y)) return;
+      lootBodies = next.map((g) => ({ x: g.x, y: g.y }));
+      if (nearBody && !lootBodies.some((b) => b.x === nearBody!.x && b.y === nearBody!.y)) {
+        nearBody = null;
         showLabel();
       }
     },
@@ -182,6 +210,8 @@ export function createGroundItems(tileSize: () => number): GroundItemsUi {
       for (const it of items.values()) it.node.destroy({ children: true });
       items.clear();
       nearId = hoverId = null;
+      nearBody = null;
+      lootBodies = [];
       label.visible = false;
     },
   };

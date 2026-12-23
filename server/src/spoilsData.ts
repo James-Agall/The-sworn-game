@@ -1,0 +1,60 @@
+// spoilsData.ts: Q3b.2 the shape of a clan's spoils (progress.spoils) and its save check. Data only, so the save code
+// (progression.ts) and the equipment code (heroes.ts) can use it without importing the looting logic (spoils.ts).
+import { EQUIP_TIERS, type BodyGearPiece, type EquipSlot } from "@colony/shared/protocol";
+
+// One looted piece waiting on the loot screen or carried with the army.
+export interface SpoilsPiece extends BodyGearPiece {
+  id: string;
+  // What it came off (a mob kind, or "<name>'s old kit").
+  from: string;
+  // The body (gravestone id = the dead mob's id) it came off; missing for a soldier's old kit.
+  body?: string;
+}
+export interface SpoilsState {
+  // Gathered by the troops after a battle, to sort on the loot screen.
+  pile: SpoilsPiece[];
+  // Going with the army (hand-looted, or sent here from the pile), at most the carry capacity.
+  carry: SpoilsPiece[];
+  // The condition (1..99) of each worn piece in the colony stock, by slot and tier - 1; every other piece in
+  // state.equipment is as new (100). Never longer than the stock count (heroes.ts stockConditions trims it).
+  wear: Record<EquipSlot, number[][]>;
+  next: number;
+}
+
+export const emptyWear = (): Record<EquipSlot, number[][]> => ({
+  armour: Array.from({ length: EQUIP_TIERS }, () => []),
+  weapon: Array.from({ length: EQUIP_TIERS }, () => []),
+});
+
+const cond = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.max(1, Math.min(100, Math.round(v))) : 100);
+
+function piece(raw: unknown): SpoilsPiece | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  if (r.slot !== "armour" && r.slot !== "weapon") return null;
+  const tier = Number(r.tier);
+  if (!Number.isInteger(tier) || tier < 1 || tier > EQUIP_TIERS || typeof r.id !== "string") return null;
+  return {
+    id: r.id.slice(0, 24), slot: r.slot, tier, condition: cond(r.condition), from: typeof r.from === "string" ? r.from.slice(0, 48) : "",
+    ...(typeof r.body === "string" ? { body: r.body.slice(0, 48) } : {}),
+  };
+}
+
+// Save / load: malformed pieces dropped; nothing kept when it is all empty.
+export function sanitizeSpoils(raw: unknown): SpoilsState | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  const list = (v: unknown) => (Array.isArray(v) ? v.slice(0, 1000).map(piece).filter((p): p is SpoilsPiece => !!p) : []);
+  const wear = emptyWear();
+  const rw = r.wear as Record<string, unknown> | undefined;
+  for (const slot of ["armour", "weapon"] as EquipSlot[]) {
+    const tiers = rw && Array.isArray(rw[slot]) ? (rw[slot] as unknown[]) : [];
+    for (let t = 0; t < EQUIP_TIERS; t++) {
+      const l = Array.isArray(tiers[t]) ? (tiers[t] as unknown[]) : [];
+      wear[slot][t] = l.slice(0, 5000).map(cond).filter((c) => c < 100);
+    }
+  }
+  const out: SpoilsState = { pile: list(r.pile), carry: list(r.carry), wear, next: Math.max(1, Math.floor(Number(r.next)) || 1) };
+  const anyWear = Object.values(wear).some((tiers) => tiers.some((l) => l.length));
+  return out.pile.length || out.carry.length || anyWear ? out : undefined;
+}

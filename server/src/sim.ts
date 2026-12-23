@@ -22,7 +22,7 @@ import {
   FIGHT_SCAN_TICKS, LUMBERJACK_TREE_INTERVAL_TICKS,
   TREE_RESPAWN_INTERVAL_TICKS, dt, GAME_DAY_TICKS, AUTOSAVE_INTERVAL_TICKS,
 } from "./constants.js";
-import { clans, colonists, gravestones, lap, lapReset, mobs, players, state, tileOwner } from "./state.js";
+import { clans, colonists, lap, lapReset, mobs, players, state, tileOwner } from "./state.js";
 import { mobFrozenByStreaming, updateChunkStates, warmMobStride } from "./chunks.js";
 import { updateAbstractWorld } from "./abstract.js";
 import { clamp, isNightNow, siteNumber, dayIndexAt, dayTicksFor } from "./tiles.js";
@@ -84,6 +84,7 @@ import { minesDawn, updateMines } from "./mines.js";
 import { updateWinter } from "./winter.js";
 import { updateWhiteWater } from "./wading.js";
 import { updateGroundItems } from "./groundItems.js";
+import { pruneBodiesAtDawn, updateSpoils } from "./spoils.js";
 import { updateVillage, villageDawn } from "./village.js";
 import { courtDawn, updateCourt } from "./court.js";
 import { festivalsDawn, updateFestivals } from "./festivals.js";
@@ -103,7 +104,8 @@ export function stepSimulation() {
   const nightNow = isNightNow();
 
   if (!nightNow && state.wasNight) {
-    gravestones.length = 0;
+    // Q3b.2: bodies still holding gear stay to be looted (spoils.ts); every other grave goes at dawn.
+    pruneBodiesAtDawn();
     broadcastEvent("dawn", "Dawn breaks — the colony survived the night");
     // Clans: each clan feeds its own colonists from its own stock, and its own soldiers may desert.
     forEachClan(() => {
@@ -289,6 +291,8 @@ export function stepSimulation() {
   updateSoldierDrill();
   // Inventory 2026-11-26: dropped stacks rot away after 3 game days (checked once a second).
   updateGroundItems();
+  // Q3b.2: after a battle the troops gather the bodies' gear onto the loot screen (once a second).
+  updateSpoils();
   // Worker shops phase B: visitors come to shop, lodgers pay at dawn (one decision per clan every few seconds).
   updateVisitors();
   updateHeroRecruits();

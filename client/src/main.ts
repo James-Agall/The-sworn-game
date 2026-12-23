@@ -1,5 +1,6 @@
 import { showStrategyDebug } from "./strategyDebug";
 import { setupStorePanel } from "./storePanel";
+import { setupLootPanel } from "./lootPanel";
 import {setupPartyUi} from './party';
 import { ROLE_RULES } from "@colony/shared/enemyCombat";
 import { rightMouseSelects, attackSpec, combatWeapon } from "@colony/shared/combatRules";
@@ -836,6 +837,7 @@ async function main() {
   // Worker shops phase B: the store panel.
   let townsRef: ReturnType<typeof setupTownsWindow> | undefined;
   const storeUi = setupStorePanel({ send: (m) => sendMessage(m) });
+  const lootUi = setupLootPanel({ send: (m) => sendMessage(m) });
   const zonesUi = setupZones({ tileSize: () => tileSize, worldTilesX: () => worldTilesX, send: (m) => sendMessage(m) });
   worldLayer.addChild(zonesUi.ground);
   worldLayer.addChild(zonesUi.overlay);
@@ -2281,6 +2283,8 @@ async function main() {
       }
       festivalProps.sync(message.festival);
       const meNow = message.players.find((pl) => pl.id === myId);
+      // Q3b.2: bodies that still hold gear (E loots them by hand).
+      groundUi.bodies(message.gravestones);
       if (meNow && !meNow.inside) groundUi.near(meNow.x, meNow.y);
       if (message.sites) syncFortMarkers(message.sites);
       if (message.relations) siteRelations = new Map(message.relations.map((r) => [r.num, r]));
@@ -2469,6 +2473,8 @@ async function main() {
       if (message.type === "dialogue" && message.close) storeUi.closeWorker();
     } else if (message.type === "towns") {
       townsRef?.onMessage(message);
+    } else if (message.type === "loot") {
+      lootUi.onLoot(message);
     } else if (message.type === "store") {
       storeUi.onStore(message);
     } else if (message.type === "buildingInfo") {

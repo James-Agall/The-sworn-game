@@ -126,3 +126,4 @@ server/army-upkeep-test.mts
 server/army-days-test.mts
 server/job-groups-test.mts
 server/corpse-loot-test.mts
+server/loot-screen-test.mts

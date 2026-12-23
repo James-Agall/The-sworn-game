@@ -82,6 +82,11 @@ export const MIGRATIONS: Record<number, MigrationStep> = {
   // empty pack (it fills from the stores at the next dawn), and every soldier starts fed and paid. Your own soldiers
   // draw wages from the first dawn after loading.
   4: () => {},
+  // 5 -> 6 (Q3b.2): looting. A clan may hold spoils (progress.spoils: the loot screen's pile, pieces carried with the
+  // army, the condition of worn pieces in the stock), a body (gravestone) its id / kind / killer clan, a soldier
+  // armourCond / weaponCond and a pack item its condition. An older save has none: no spoils, every piece in the
+  // stock and on a soldier as new, and its bodies (cleared at its next dawn as before) are looted by hand only.
+  5: () => {},
 };
 // What step 2 reads and writes, as a version-2 file holds it.
 type OldOwner = { clan: number; profile?: string } | null;

@@ -399,6 +399,9 @@ export interface ClanProgress {
   // Q3.4 logistics (server/src/armyUpkeep.ts): pack mules and army wagons bought, and the food packed for soldiers
   // away from home (optional: older saves have none).
   logistics?: { mules: number; wagons: number; pack: number };
+  // Q3b.2 looting (server/src/spoils.ts, spoilsData.ts): the loot screen's pile, pieces carried with the army and the
+  // condition of worn pieces in the stock (optional: older saves have none).
+  spoils?: import("./spoilsData.js").SpoilsState;
 }
 export interface AgriState {
   untended: number;
@@ -773,7 +776,9 @@ export const mobsAttackingThisTick = new Set<string>();
 // was placed since the most recent dawn and lasts until the next one.
 // Q3b.1: a killed enemy's body also holds the weapon / armour it wore (gear, heroes.ts bodyGearFor); server-side only,
 // the snapshot sends x / y / variant (index.ts).
-export const gravestones: (GravestoneSnapshot & { gear?: BodyGearPiece[] })[] = [];
+// Q3b.2: a body with gear also carries its id (the dead mob's id), kind, death tick and the clan that killed it (missing
+// = not the colony's side); it outlasts the dawn until looted or LOOT_BODY_KEEP_TICKS old (spoils.ts).
+export const gravestones: (GravestoneSnapshot & { gear?: BodyGearPiece[]; id?: string; kind?: string; t?: number; clan?: number })[] = [];
 
 // -- orders --
 // Colonist id -> the mob an explicit Attack order sent it after: that chase ignores the line leash

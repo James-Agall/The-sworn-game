@@ -805,6 +805,8 @@ export interface GearItem {
   icon?: string;
   // Hero phase 4: Spell Tomes only - the spell it teaches.
   spellId?: SpellId;
+  // Q3b.2: a looted (worn) piece's condition 1..99, kept through the pack and the armoury; missing = 100 (as new).
+  condition?: number;
 }
 // Interior fixes 2026-11-27 (`depositGear`): the colony armoury stock (`EquipmentStock`) counts only tiers, so a pack
 // item goes in as a tier and the armoury "Take" later hands back a plain piece of that tier (the weapon kind is picked
@@ -1189,6 +1191,8 @@ export interface GravestoneSnapshot {
   x: number;
   y: number;
   variant: 0 | 1;
+  // Q3b.2: 1 = a body that still holds gear (E loots it by hand); omitted otherwise.
+  loot?: 1;
 }
 // Q3b.1 corpse looting: one piece a dead enemy wore, left on its body (server Gravestone.gear). tier 1..EQUIP_TIERS as
 // in the colony stock (state.equipment); condition 1..100 (100 = new), worn down by the hits of its last fight.
@@ -1197,6 +1201,31 @@ export interface BodyGearPiece {
   tier: number;
   condition: number;
 }
+// Q3b.2 the loot screen (server/src/spoils.ts): pieces the troops gathered after a battle (`pile`, to sort) and pieces
+// carried with the army (`carried`: hand-looted, or sent there from the pile). Each can be kept (into the colony
+// stock, condition kept), equipped (on the hero or a chosen soldier), carried or left on the field.
+export interface LootPieceView {
+  id: string;
+  slot: EquipSlot;
+  tier: number;
+  condition: number;
+  // What it came off ("bandit clubman", "Aldo's old kit").
+  from: string;
+}
+export interface LootTargetView {
+  // "hero" (your own character) or a colonist id.
+  id: string;
+  label: string;
+}
+export interface LootView {
+  pile: LootPieceView[];
+  carried: LootPieceView[];
+  carryCap: number;
+  targets: LootTargetView[];
+  stock: EquipmentStock;
+  result?: string;
+}
+export type LootAct = "open" | "close" | "keep" | "equip" | "carry" | "leave" | "keepAll";
 
 // Huntable wild game (server entities, unarmed and non-hostile; a hunted boar may charge its hunter).
 export type WildlifeKind = "deer" | "rabbit" | "boar" | "pheasant";
@@ -1488,6 +1517,8 @@ export interface BuildingInfo {
 export type CreativeSpawnSide = "own" | "enemy" | "army" | "guardians" | "neutral" | "folk" | "wildlife";
 
 export type ClientMessage =
+  // Q3b.2: the loot screen (to: "hero" or a colonist id, for equip).
+  | { type: "lootAct"; act: LootAct; id?: string; to?: string }
   | { type: "storeAct"; store: string; act: "open" | "close" | "buy" | "sell" | "offer" | "haggle" | "config"; key?: string; qty?: number; forSale?: boolean; price?: StorePriceSetting; reserve?: number }
   | {type:"partyCommand";id:string;command:PartyCommand}
   // Q3.14: give a companion role to a Keep hero (heroId "" empties it); slot: the task force a captain leads.
@@ -1720,6 +1751,8 @@ export interface GroundItemSnapshot {
 }
 
 export type ServerMessage =
+  // Q3b.2: the loot screen (view: open / refresh it), and `count` = pieces waiting on it (pile + carried) for the button.
+  | { type: "loot"; view?: LootView; count?: number }
   | { type: "store"; view?: StoreView; close?: true }
   | {type:"partyState";party:PartyView}
   | {type:"interiorSpell";effect:InteriorSpellEffect}
