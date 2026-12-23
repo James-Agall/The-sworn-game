@@ -3,7 +3,8 @@
 // armour and blows struck the weapon, so a piece hit more often has lower condition; nothing goes straight to the stock.
 import assert from "node:assert/strict";
 import { TILE_SIZE as TS, TICK_RATE } from "@colony/shared/protocol";
-import { GAME_DAY_TICKS, MOB_ARMOUR_WEAR_PER_HIT, MOB_WEAPON_WEAR_PER_STRIKE, MOB_WORN_GEAR } from "./src/constants.js";
+import { GAME_DAY_TICKS, MOB_ARMOUR_WEAR_PER_HIT, MOB_WEAPON_WEAR_PER_STRIKE } from "./src/constants.js";
+import { mobKitTiers } from "./src/mobLoot.js";
 import { attackerSlots, battleRegiments, buildingHp, colonists, commandedTargets, gravestones, hearths, mobs, orderGroupOfUnit, orderGroups, players, raidGroups, regiments, respawnQueue, sites, slotClaims, state } from "./src/state.js";
 import { markTileRegistryStale } from "./src/chunks.js";
 import { updateColonist } from "./src/colonists.js";
@@ -40,7 +41,6 @@ function tick(keep: () => void) {
 const bandit = (x: number, y: number): Mob => { const m = createRaidMob("banditClubman", { x, y }, "", false); m.groupId = null; m.passive = false; return m; };
 const stockSum = () => [...state.equipment.armour, ...state.equipment.weapon].reduce((a, b) => a + b, 0);
 const piece = (g: (typeof gravestones)[number] | undefined, slot: "weapon" | "armour") => g?.gear?.find((p) => p.slot === slot);
-const [wT, aT] = MOB_WORN_GEAR.banditClubman!;
 
 // 1: a real seeded fight: a knight (kept alive) against two bandits until both fall.
 {
@@ -65,7 +65,8 @@ const [wT, aT] = MOB_WORN_GEAR.banditClubman!;
   foes.forEach((m, i) => {
     const g = gravestones[i], s0 = start.get(m.id)!, w = piece(g, "weapon"), a = piece(g, "armour");
     console.log(`bandit ${i}: ${hits.get(m.id)} blows taken; weapon T${w?.tier} ${s0.weaponCond} -> ${w?.condition}, armour T${a?.tier} ${s0.armourCond} -> ${a?.condition}`);
-    ok(w?.tier === wT && a?.tier === aT && g.gear!.length === 2, `bandit ${i}'s body holds its own weapon (T${wT}) and armour (T${aT})`);
+    // Q3b.5: worn tiers are rolled on the loot tables (loot-tables-test.mts); the body holds what this bandit wore.
+    ok(w?.tier === s0.weaponTier && a?.tier === s0.armourTier && g.gear!.length === 2 + (s0.extra?.length ?? 0), `bandit ${i}'s body holds its own weapon (T${s0.weaponTier}) and armour (T${s0.armourTier})`);
     ok(a!.condition === Math.max(5, s0.armourCond - MOB_ARMOUR_WEAR_PER_HIT * hits.get(m.id)!), `bandit ${i}: its armour wore ${MOB_ARMOUR_WEAR_PER_HIT} per blow taken`);
     ok(w!.condition < s0.weaponCond && (s0.weaponCond - w!.condition) % MOB_WEAPON_WEAR_PER_STRIKE === 0, `bandit ${i}: its weapon wore with the blows it struck`);
   });
@@ -99,7 +100,8 @@ const [wT, aT] = MOB_WORN_GEAR.banditClubman!;
   const marked = bandit(25, 25);
   marked.mark = 1 as any;
   delete marked.gear;
-  ok(mobGearOf(marked)!.weaponTier === wT + 1 && mobGearOf(marked)!.armourTier === aT + 1, "a Hunger-marked bandit wears a tier better");
+  const [wT, aT] = mobKitTiers(a);
+  ok(mobKitTiers(marked)[0] === wT + 1 && mobKitTiers(marked)[1] === aT + 1, "a Hunger-marked bandit's kit is a tier better");
 }
 console.log(`PASS corpse-loot (${passed} checks)`);
 process.exit(0);

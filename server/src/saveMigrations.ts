@@ -95,6 +95,10 @@ export const MIGRATIONS: Record<number, MigrationStep> = {
   // kit (slot "kit") and conditions may be fractional (gear wears in use). An older save has none: no kits, and its
   // worn pieces keep their condition (now weaker and cheaper until repaired).
   7: () => {},
+  // 8 -> 9 (Q3b.5): loot tables. A mob's gear may hold `extra` (a spare or rare piece it carries), a body, band or
+  // spoils piece `rare` (a RARE_GEAR id) and a pack item `rareId`. An older save has none: its mobs keep the gear they
+  // were made with, and new mobs roll on the loot tables.
+  8: () => {},
 };
 // What step 2 reads and writes, as a version-2 file holds it.
 type OldOwner = { clan: number; profile?: string } | null;

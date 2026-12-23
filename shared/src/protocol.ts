@@ -802,6 +802,8 @@ export interface GearItem {
   kind?: string;
   // Relic catalogue key (relics only).
   relicId?: string;
+  // Q3b.5: rare piece key (server RARE_GEAR): found on bodies only, never sold by a shop or bought by a trader.
+  rareId?: string;
   // Optional sprite basename under /sprites/ (SPRITES.md #49 / #51); the client falls back to a placeholder.
   icon?: string;
   // Hero phase 4: Spell Tomes only - the spell it teaches.
@@ -869,7 +871,7 @@ export function armouryDepositOf(item: GearItem): ArmouryDeposit | { refuse: str
   if (item.slot === "weapon") {
     const score = gearPowerScore(item.stats);
     const own = validTier(item.tier) ? item.tier : null;
-    const special = !own || item.tier === "relic" || !!item.relicId || !!item.adventureTrait || score > PLAIN_WEAPON_POWER[own - 1];
+    const special = !own || item.tier === "relic" || !!item.relicId || !!item.rareId || !!item.adventureTrait || score > PLAIN_WEAPON_POWER[own - 1];
     if (!special) return { stock: "weapon", tier: own! + 1, boosted: false, baseTier: own!, why: `tier ${own! + 1}` };
     const baseTier = own ?? plainWeaponTierFor(score);
     const tier = Math.min(EQUIP_TIERS, baseTier + 2);
@@ -881,7 +883,7 @@ export function armouryDepositOf(item: GearItem): ArmouryDeposit | { refuse: str
   if (item.slot === "head" || item.slot === "chest" || item.slot === "legs" || item.slot === "offhand") {
     const score = gearPowerScore(item.stats);
     const own = validTier(item.tier) ? item.tier : null;
-    const special = !own || item.tier === "relic" || !!item.relicId || !!item.adventureTrait || score > PLAIN_ARMOUR_POWER[own - 1];
+    const special = !own || item.tier === "relic" || !!item.relicId || !!item.rareId || !!item.adventureTrait || score > PLAIN_ARMOUR_POWER[own - 1];
     if (!special) return { stock: "armour", tier: own! + 1, boosted: false, baseTier: own!, why: `tier ${own! + 1}` };
     const baseTier = own ?? plainArmourTierFor(score);
     const tier = Math.min(EQUIP_TIERS, baseTier + 2);
@@ -1213,6 +1215,8 @@ export interface BodyGearPiece {
   // Q3b.3: a piece an enemy band took from the colony's side (what it came off, e.g. "your swordsman"); it shows as
   // won back when the band's body is looted.
   taken?: string;
+  // Q3b.5: a rare piece (server RARE_GEAR id): hero-only, never sold or bought.
+  rare?: string;
 }
 // Q3b.2 the loot screen (server/src/spoils.ts): pieces the troops gathered after a battle (`pile`, to sort) and pieces
 // carried with the army (`carried`: hand-looted, or sent there from the pile). Each can be kept (into the colony
@@ -1224,6 +1228,8 @@ export interface LootPieceView {
   condition: number;
   // What it came off ("bandit clubman", "Aldo's old kit").
   from: string;
+  // Q3b.5: a rare piece's name (hero-only: Keep puts it in your pack).
+  name?: string;
 }
 export interface LootTargetView {
   // "hero" (your own character) or a colonist id.

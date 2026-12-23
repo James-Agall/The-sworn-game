@@ -1510,13 +1510,14 @@ export function packToStock(life: HeroLife, arg?: string, packGood?: PackGood): 
 }
 
 // Q3b.4: what a trader would buy from the hero: plain pack gear and the army's carried pieces, dearest first.
-function gearForSale(p: Player): { id: string; label: string; price: number }[] {
+export function gearForSale(p: Player): { id: string; label: string; price: number }[] {
   const out: { id: string; label: string; price: number }[] = [];
   for (const it of heroProfileOf(p).inventory) {
     const price = packItemSale(it);
     if (price !== null) out.push({ id: `p:${it.id}`, label: `${it.name} (${Math.round(it.condition ?? 100)}%, ${conditionLabel(it.condition)})`, price });
   }
-  for (const sp of withClan(clanOf(p), () => state.clan.progress.spoils?.carry ?? []))
+  // Q3b.5: rare pieces are never sold.
+  for (const sp of withClan(clanOf(p), () => state.clan.progress.spoils?.carry ?? []).filter((sp) => !sp.rare))
     out.push({ id: `c:${sp.id}`, label: `the army's tier-${sp.tier} ${sp.slot} (${Math.round(sp.condition)}%, ${conditionLabel(sp.condition)})`, price: gearSellPrice(sp.slot, sp.tier, sp.condition) });
   return out.sort((a, b) => b.price - a.price);
 }

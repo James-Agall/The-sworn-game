@@ -77,7 +77,8 @@ for (let i = 0; i < 240 * TICK_RATE && foes.some((m) => mobs.has(m.id)); i++) ti
   }
 });
 ok(foes.every((m) => !mobs.has(m.id)), "every bandit falls");
-ok(fell.size === 10 && [...fell.values()].every((g) => g.length === 2), `ten bodies, each with its weapon and armour (${fell.size})`);
+// Q3b.5: a body may also hold a spare or rare piece (loot-tables-test.mts).
+ok(fell.size === 10 && [...fell.values()].every((g) => g.some((p) => p.slot === "weapon") && g.some((p) => p.slot === "armour")), `ten bodies, each with its weapon and armour (${fell.size})`);
 ok(gravestones.every((g) => !g.id || g.clan === 0), "each body notes the colony's side killed it");
 const total = [...fell.values()].reduce((n, g) => n + g.length, 0);
 const sp = spoilsOf(clans[0]);

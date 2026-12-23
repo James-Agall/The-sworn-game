@@ -38,7 +38,7 @@ function piece(raw: unknown): SpoilsPiece | null {
   if (!Number.isInteger(tier) || tier < 1 || tier > EQUIP_TIERS || typeof r.id !== "string") return null;
   return {
     id: r.id.slice(0, 24), slot: r.slot, tier, condition: cond(r.condition), from: typeof r.from === "string" ? r.from.slice(0, 48) : "",
-    ...(typeof r.body === "string" ? { body: r.body.slice(0, 48) } : {}),
+    ...(typeof r.body === "string" ? { body: r.body.slice(0, 48) } : {}), ...(typeof r.rare === "string" ? { rare: r.rare.slice(0, 32) } : {}),
   };
 }
 

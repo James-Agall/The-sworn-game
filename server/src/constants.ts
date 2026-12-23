@@ -388,15 +388,39 @@ export const GEAR_PICKUP_INTERVAL_TICKS = 3 * TICK_RATE;
 export const GEAR_PICKUP_PRIORITY: ColonistKind[] = ["knight", "cavalry", "pikeman", "spearman"];
 // Armoured enemies (relic drop chance, RELIC_ELITE_MOB_CHANCE).
 export const EQUIP_ARMOURED_KINDS: MobKind[] = ["armoredOrc", "banditElite"];
-// Q3b.1 corpse looting (replaced the old 35% bronze drop straight into the stock): what each kind wears, [weapon tier,
-// armour tier] (0 = none; beasts and siege engines wear nothing). A boss / Hunger-marked mob's pieces are one tier
-// better (max EQUIP_TIERS). Pieces start at MOB_GEAR_START_CONDITION + up to MOB_GEAR_START_SPREAD (raiders' kit is
+// Q3b.1 corpse looting (replaced the old 35% bronze drop straight into the stock) and Q3b.5 loot tables (mobLoot.ts):
+// what each kind wears. `kit` = [weapon tier, armour tier] its stats are made for (0 = none; beasts and siege engines
+// wear nothing; a boss / Hunger-marked mob's kit is one tier better, max EQUIP_TIERS). Each worn piece's tier is the
+// mob's kit tier plus an offset rolled (rollLootTier) on MOB_LOOT_SHIFT_WEIGHTS by the mob's loot rank, so a captain,
+// a stronghold's garrison and above all a boss wear better than their kit on average. `spare` = the chance its body
+// also holds a spare piece (a second blade or a bundled hauberk, MOB_LOOT_SPARE_CONDITION_CUT more worn; bosses
+// MOB_LOOT_SPARE_BOSS more). Pieces start at MOB_GEAR_START_CONDITION + up to MOB_GEAR_START_SPREAD (raiders' kit is
 // used); each blow taken wears the armour MOB_ARMOUR_WEAR_PER_HIT, each blow struck the weapon MOB_WEAPON_WEAR_PER_STRIKE,
 // never below MOB_GEAR_MIN_CONDITION (gear never breaks). On death the pieces lie on the body (its gravestone).
-export const MOB_WORN_GEAR: Partial<Record<MobKind, [number, number]>> = {
-  goblin: [1, 0], goblinCrossbow: [1, 0], goblinRider: [1, 1], orc: [1, 1], skeleton: [1, 0], armoredOrc: [2, 2],
-  banditClubman: [1, 1], banditArcher: [1, 1], banditElite: [2, 2], townGuard: [2, 2], townArcher: [2, 1], townKnight: [3, 3],
+export const MOB_LOOT_TABLE: Partial<Record<MobKind, { kit: [number, number]; spare: number }>> = {
+  goblin: { kit: [1, 0], spare: 0.04 }, goblinCrossbow: { kit: [1, 0], spare: 0.04 }, goblinRider: { kit: [1, 1], spare: 0.06 },
+  orc: { kit: [1, 1], spare: 0.06 }, skeleton: { kit: [1, 0], spare: 0.03 }, armoredOrc: { kit: [2, 2], spare: 0.1 },
+  banditClubman: { kit: [1, 1], spare: 0.1 }, banditArcher: { kit: [1, 1], spare: 0.1 }, banditElite: { kit: [2, 2], spare: 0.15 },
+  townGuard: { kit: [2, 2], spare: 0.08 }, townArcher: { kit: [2, 1], spare: 0.08 }, townKnight: { kit: [3, 3], spare: 0.12 },
 };
+// Weights (rollLootTier) of the offset -1 / 0 / +1 / +2 on a worn piece's tier, by loot rank: +1 a captain, +1 a fort or
+// Castle Ruin garrison, +1 a mini-boss elite, +2 the Warlord (at most 4).
+export const MOB_LOOT_SHIFT_WEIGHTS = [
+  [0.15, 0.75, 0.1, 0],
+  [0.05, 0.6, 0.3, 0.05],
+  [0, 0.35, 0.55, 0.1],
+  [0, 0.15, 0.6, 0.25],
+  [0, 0, 0.5, 0.5],
+];
+// Regional flavour: every cell belongs to its nearest town (REGIONS-PLAN.md). Near an aggressive town (Q3.8) the band
+// is better armed (this much weight moves from "no offset" to +1 on weapons), near a passive one better armoured.
+export const MOB_LOOT_REGION_BIAS = 0.1;
+export const MOB_LOOT_SPARE_CONDITION_CUT = 20;
+export const MOB_LOOT_SPARE_BOSS = 0.5;
+// Q3b.5 rare pieces (RARE_GEAR): the chance a mob carries one, by the best tier it wears (index tier - 1), plus a
+// boss's bonus. Rolled once with the rest of its gear; the piece lies on its body with the rest.
+export const RARE_DROP_CHANCE_BY_TIER = [0.005, 0.01, 0.02, 0.03];
+export const RARE_DROP_BOSS_BONUS: Record<BossTier, number> = { elite: 0.15, warlord: 0.4 };
 export const MOB_GEAR_START_CONDITION = 60;
 export const MOB_GEAR_START_SPREAD = 35;
 export const MOB_ARMOUR_WEAR_PER_HIT = 4;
@@ -1876,7 +1900,7 @@ export const PORT = Number.parseInt(process.env.PORT ?? "", 10) || 8080;
 // arrays/typed arrays are cleared and refilled, so nothing that holds a reference to them goes stale).
 // Not saved: player sessions (connected players respawn at a Town Center, as after a restart),
 // pendingEffects / pendingExplored / visionTile (per-tick transients) and client-only blood.
-export const SAVE_VERSION = 8; // 2: Q1.1 family names (saveMigrations.ts step 1); 3: Q3.0b owners (step 2); 4: Q3.14 roles (step 3); 5: Q3.4 logistics (step 4); 6: Q3b.2 spoils (step 5); 7: Q3b.3 band loot (step 6); 8: Q3b.4 repair kits (step 7)
+export const SAVE_VERSION = 9; // 2: Q1.1 family names (saveMigrations.ts step 1); 3: Q3.0b owners (step 2); 4: Q3.14 roles (step 3); 5: Q3.4 logistics (step 4); 6: Q3b.2 spoils (step 5); 7: Q3b.3 band loot (step 6); 8: Q3b.4 repair kits (step 7); 9: Q3b.5 loot tables and rare pieces (step 8)
 // Slot labels: saveSlotLabel (shared/src/protocol.ts); numbered autosaves: server/src/autosaves.ts.
 export const SAVE_DIR = process.env.COLONY_SAVE_DIR
   ? path.resolve(process.env.COLONY_SAVE_DIR)
@@ -2238,6 +2262,19 @@ export const RELIC_CATALOGUE: { relicId: string; slot: ItemSlotKind; kind: strin
   { relicId: "gunneTooth", slot: "weapon", kind: "spear", name: "Gunne's Tooth", icon: "relicSpear", stats: { damagePct: 55, moveSpeedPct: 10 } },
   { relicId: "morvainWhisper", slot: "weapon", kind: "bow", name: "Morvain's Whisper", icon: "relicBow", stats: { damagePct: 40, attackSpeedPct: 30 } },
   { relicId: "abbeyEmberstaff", slot: "weapon", kind: "staff", name: "Abbey Emberstaff", icon: "relicStaff", stats: { damagePct: 35, spellPowerPct: 40 } },
+];
+// Q3b.5 rare pieces: named gear no shop or smith sells and no trader buys, found only on bodies (RARE_DROP_*). `tier` is
+// the armoury tier (2-4); as a hero's pack item it is tier - 1 (as plain gear) with a modest edge over the plain piece
+// of that tier (PLAIN_GEAR: +20 / 40 / 70% damage, -15 / 30 / 45% damage taken), and its condition applies as on any
+// piece. Hero-only: a soldier's kit counts tiers alone, so it would lose what makes it rare.
+export const RARE_GEAR: { rareId: string; slot: EquipSlot; heroSlot: ItemSlotKind; kind: string; tier: number; name: string; stats: ItemStats }[] = [
+  { rareId: "hookjawFalchion", slot: "weapon", heroSlot: "weapon", kind: "sword", tier: 2, name: "Hookjaw Falchion", stats: { damagePct: 28, attackSpeedPct: 5 } },
+  { rareId: "wolfpeltBrigandine", slot: "armour", heroSlot: "chest", kind: "cuirass", tier: 2, name: "Wolfpelt Brigandine", stats: { damageTakenPct: -19, maxHp: 8 } },
+  { rareId: "blackPineSpear", slot: "weapon", heroSlot: "weapon", kind: "spear", tier: 3, name: "Black Pine Spear", stats: { damagePct: 48, moveSpeedPct: 5 } },
+  { rareId: "hollowmoorWarbow", slot: "weapon", heroSlot: "weapon", kind: "bow", tier: 3, name: "Hollowmoor Warbow", stats: { damagePct: 46, attackSpeedPct: 8 } },
+  { rareId: "ironholdScale", slot: "armour", heroSlot: "chest", kind: "cuirass", tier: 3, name: "Ironhold Scale", stats: { damageTakenPct: -34, maxHp: 10 } },
+  { rareId: "gravewardLongsword", slot: "weapon", heroSlot: "weapon", kind: "sword", tier: 4, name: "Graveward Longsword", stats: { damagePct: 80, attackSpeedPct: 5 } },
+  { rareId: "captainsHarness", slot: "armour", heroSlot: "chest", kind: "cuirass", tier: 4, name: "Knight-Captain's Harness", stats: { damageTakenPct: -50, maxHp: 15 } },
 ];
 // ---- Hero phase 3: heroes (ROADMAP "Hero phase 3: heroes") ----
 // A hero is a colonist of kind "hero" with a class (HERO_CLASS_STATS) and a name; its id is stable across

@@ -20,9 +20,10 @@ import {
   TileType, TICK_RATE, type BodyGearPiece, type ForgeJob, armouryDepositOf,
 } from "@colony/shared/protocol";
 import { emptyWear } from "./spoilsData.js";
+import { mobKitTiers, rollLootTier, rollMobGear } from "./mobLoot.js";
 import type { Colonist, Cost, ForgeQueueState, HeroProfile, Mob, MobGear, Player } from "./types.js";
 import {
-  ARMOUR_DAMAGE_TAKEN_MULT, BLACKSMITH_GEAR_TIER_OFFSET, EQUIPPED_KINDS, EQUIP_ARMOURED_KINDS, EQUIP_DROP_TIER, EQUIP_LOOT_TIER_WEIGHTS,
+  ARMOUR_DAMAGE_TAKEN_MULT, BLACKSMITH_GEAR_TIER_OFFSET, EQUIPPED_KINDS, EQUIP_ARMOURED_KINDS,
   EQUIP_SLOT_LABEL, EQUIP_TIERS, EQUIP_TOAST_THROTTLE_TICKS, FORGE_ARMOUR_IRON, FORGE_AUTO_CHECK_TICKS,
   FORGE_AUTO_RESERVE, FORGE_AUTO_TARGET_DEFAULT, FORGE_AUTO_TARGET_MAX, FORGE_QUEUE_CAP, FORGE_TICKS,
   GEAR_PICKUP_INTERVAL_TICKS, GEAR_PICKUP_PRIORITY,
@@ -31,8 +32,8 @@ import {
   HERO_NAMES, HERO_POPULATION_COST, HERO_RECRUIT_COST, HERO_RECRUIT_TICKS, HERO_RESPAWN_FEE_BASE,
   HERO_RESPAWN_FEE_PER_LEVEL, HERO_XP_BOSS, HERO_XP_MARKED_MULT, HERO_XP_PER_KILL, PLAIN_GEAR,
   PLAYER_ATTACK_COOLDOWN_TICKS, PLAYER_ATTACK_DAMAGE, RELIC_CATALOGUE, RELIC_ELITE_MOB_CHANCE, RELIC_HEARTH_CHANCE,
-  MOB_ARMOUR_WEAR_PER_HIT, MOB_GEAR_MIN_CONDITION, MOB_GEAR_START_CONDITION, MOB_GEAR_START_SPREAD, MOB_WEAPON_WEAR_PER_STRIKE,
-  MOB_WORN_GEAR, GEAR_SELL_SHARE, GEAR_VALUE_FLOOR, GEAR_VALUE_NEW, HERO_ARMOUR_WEAR_PER_HIT, HERO_WEAPON_WEAR_PER_STRIKE,
+  MOB_ARMOUR_WEAR_PER_HIT, MOB_GEAR_MIN_CONDITION, MOB_WEAPON_WEAR_PER_STRIKE,
+  RARE_GEAR, GEAR_SELL_SHARE, GEAR_VALUE_FLOOR, GEAR_VALUE_NEW, HERO_ARMOUR_WEAR_PER_HIT, HERO_WEAPON_WEAR_PER_STRIKE,
   REPAIR_BATCH, REPAIR_GOLD_PER_TIER, REPAIR_KIT_COST, REPAIR_KIT_RESTORE, REPAIR_KIT_TICKS, REPAIR_TICKS, REPAIR_WOOD,
   SOLDIER_ARMOUR_WEAR_PER_HIT, SOLDIER_WEAPON_WEAR_PER_STRIKE, WEAR_ARMOUR_FLOOR, WEAR_WEAPON_FLOOR, TEST_HOOKS, TOME_ELITE_CHANCE, TOME_HEARTH_CHANCE, UNARMED_MILITIA_DAMAGE_MULT, WEAPON_DAMAGE_MULT,
 } from "./constants.js";
@@ -206,15 +207,6 @@ export function armourDamageTakenMult(c: Colonist): number {
   return c.armourCond === undefined || !c.armourTier ? full : wornArmour(full, c.armourCond);
 }
 
-export function rollLootTier(): number {
-  let r = Math.random();
-  for (let i = 0; i < EQUIP_LOOT_TIER_WEIGHTS.length; i++) {
-    r -= EQUIP_LOOT_TIER_WEIGHTS[i];
-    if (r < 0) return i + 1;
-  }
-  return EQUIP_DROP_TIER;
-}
-
 // `count` pieces (armour or weapon at random) of a weighted random tier, straight into the stock.
 // Returns the toast text, e.g. "2 armour (T1, T3), 1 weapon (T2)".
 export function grantTieredEquipment(count: number, source: string): string {
@@ -232,22 +224,11 @@ export function grantTieredEquipment(count: number, source: string): string {
     .join(", ");
 }
 
-// Q3b.1 corpse looting: what a mob wears (MOB_WORN_GEAR, a tier up on a boss / Hunger-marked mob), rolled once on first
-// use so every spawn path is covered; null = it wears nothing (beasts, siege engines, deserters).
-// The tiers a mob's kind wears as new kit ([weapon, armour], 0 = none): its stats are made for these.
-function mobKitTiers(mob: Mob): [number, number] {
-  const worn = mob.isDeserter ? undefined : MOB_WORN_GEAR[mob.kind];
-  if (!worn) return [0, 0];
-  const up = mob.boss || mob.mark !== HungerMark.None ? 1 : 0;
-  const tier = (t: number) => (t > 0 ? Math.min(EQUIP_TIERS, t + up) : 0);
-  return [tier(worn[0]), tier(worn[1])];
-}
+// Q3b.1 corpse looting: what a mob wears, rolled once on first use so every spawn path is covered (Q3b.5 loot tables,
+// mobLoot.ts rollMobGear: by kind, rank and region, seeded); null = it wears nothing (beasts, siege engines, deserters).
 export function mobGearOf(mob: Mob): MobGear | null {
   if (mob.gear !== undefined) return mob.gear;
-  if (mob.isDeserter || !MOB_WORN_GEAR[mob.kind]) return (mob.gear = null);
-  const [weaponTier, armourTier] = mobKitTiers(mob);
-  const cond = () => MOB_GEAR_START_CONDITION + Math.round(Math.random() * MOB_GEAR_START_SPREAD);
-  return (mob.gear = { weaponTier, armourTier, weaponCond: cond(), armourCond: cond() });
+  return (mob.gear = rollMobGear(mob));
 }
 
 // From damageMob: a blow taken wears the mob's armour. Returns the blow's multiplier (Q3b.4): what its armour, worn
@@ -281,7 +262,7 @@ export function mobTakeBetterPiece(mob: Mob, pieces: BodyGearPiece[]): BodyGearP
     const score = (tier: number, cond: number) => (!tier ? 0 : w ? wornWeapon(WEAPON_DAMAGE_MULT[tier], cond) : 1 - wornArmour(ARMOUR_DAMAGE_TAKEN_MULT[tier], cond));
     const tier = w ? g.weaponTier : g.armourTier, cond = w ? g.weaponCond : g.armourCond;
     let best = -1, bestScore = score(tier, cond) + 1e-9;
-    out.forEach((p, i) => { if (p.slot === slot && score(p.tier, p.condition) > bestScore) { best = i; bestScore = score(p.tier, p.condition); } });
+    out.forEach((p, i) => { if (p.slot === slot && !p.rare && score(p.tier, p.condition) > bestScore) { best = i; bestScore = score(p.tier, p.condition); } });
     if (best < 0) continue;
     const take = out[best], had = w ? g.weaponTaken : g.armourTaken;
     if (tier) out[best] = { slot, tier, condition: cond, ...(had ? { taken: had } : {}) };
@@ -368,6 +349,8 @@ export function gearValue(slot: EquipSlot, tier: number, condition = 100): numbe
 export const gearSellPrice = (slot: EquipSlot, tier: number, condition = 100) => Math.max(1, Math.round(gearValue(slot, tier, condition) * GEAR_SELL_SHARE));
 // A pack item a trader buys: plain weapons and armour only (as the armoury takes them), at its stock tier.
 export function packItemSale(item: GearItem): number | null {
+  // Q3b.5: rare pieces are never sold (armouryDepositOf counts them special too).
+  if (item.rareId) return null;
   const to = armouryDepositOf(item);
   if ("refuse" in to || to.boosted) return null;
   return gearSellPrice(to.stock, to.tier, item.condition ?? 100);
@@ -456,6 +439,8 @@ export function bodyGearFor(mob: Mob): BodyGearPiece[] | undefined {
   const out: BodyGearPiece[] = [];
   if (g.weaponTier) out.push({ slot: "weapon", tier: g.weaponTier, condition: g.weaponCond, ...(g.weaponTaken ? { taken: g.weaponTaken } : {}) });
   if (g.armourTier) out.push({ slot: "armour", tier: g.armourTier, condition: g.armourCond, ...(g.armourTaken ? { taken: g.armourTaken } : {}) });
+  // Q3b.5: a spare piece or a rare one it carried.
+  for (const p of g.extra ?? []) out.push({ ...p });
   for (const p of out) equipEvent({ type: "drop", id: mob.id, slot: p.slot, tier: p.tier, detail: mob.kind });
   return out.length ? out : undefined;
 }
@@ -1295,3 +1280,18 @@ export function grantFoundEquipment(player:Player,slot:'weapon'|'head'|'chest'|'
  const item:GearItem={id:newId(),slot,name:`${['Iron','Steel','Tempered steel'][tier-1]} ${kind==='cuirass'?'body armour':kind==='helm'?'helmet':kind}`,tier,kind,stats,icon:slot==='weapon'?`icon-weaponT${tier}`:`icon-armourT${tier}`};
  prof.inventory.push(item);recomputeHeroProfile(prof);return item;
 }
+// Q3b.5: a rare piece (RARE_GEAR) from the loot screen into the hero's pack, at its condition. Null if the pack is full
+// or the id is unknown. Hero-only: shops, smiths and traders never make or take one (packItemSale).
+export function grantRareItem(player: Player, rareId: string, condition = 100): GearItem | null {
+  const r = RARE_GEAR.find((x) => x.rareId === rareId), prof = heroProfileOf(player);
+  if (!r || prof.inventory.length >= HERO_INVENTORY_CAP) return null;
+  const t = Math.max(1, Math.min(3, r.tier - 1)) as 1 | 2 | 3;
+  const item: GearItem = {
+    id: newId(), slot: r.heroSlot, name: r.name, tier: t, kind: r.kind, stats: { ...r.stats }, rareId: r.rareId,
+    icon: r.slot === "weapon" ? `icon-weaponT${t}` : `icon-armourT${t}`, ...(condition < 100 ? { condition } : {}),
+  };
+  prof.inventory.push(item);
+  recomputeHeroProfile(prof);
+  return item;
+}
+export const rareName = (rareId: string | undefined) => RARE_GEAR.find((x) => x.rareId === rareId)?.name;

@@ -129,3 +129,4 @@ server/corpse-loot-test.mts
 server/loot-screen-test.mts
 server/worn-gear-test.mts
 server/band-loot-test.mts
+server/loot-tables-test.mts

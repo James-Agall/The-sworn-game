@@ -53,12 +53,13 @@ export function setupLootPanel(deps: { send: (m: ClientMessage) => void }): Loot
   function row(p: LootPieceView, carried: boolean, v: LootView): HTMLTableRowElement {
     const tr = el("tr");
     const name = el("td");
-    name.append(el("span", "", `T${p.tier} ${p.slot === "weapon" ? "weapon" : "armour"}`), el("div", "store-why", p.from));
+    // Q3b.5: a rare piece shows its name (hero-only; Keep puts it in your pack).
+    name.append(el("span", p.name ? "loot-rare" : "", `${p.name ? `${p.name}, rare ` : ""}T${p.tier} ${p.slot === "weapon" ? "weapon" : "armour"}`), el("div", "store-why", p.from));
     // Q3b.4: worn pieces are weaker and worth less until repaired.
     const cond = el("td", p.condition < 40 ? "loot-worn" : "", `${p.condition}% ${conditionLabel(p.condition)}`);
     const cell = el("td", "loot-acts");
     cell.append(
-      button("Keep", "Send it to the colony's armoury (its condition stays with it)", () => act("keep", p.id)),
+      button("Keep", p.name ? "Put it in your pack (a rare piece: no shop sells one and no trader buys it)" : "Send it to the colony's armoury (its condition stays with it)", () => act("keep", p.id)),
       button("Equip", "Put it on whoever is chosen above", () => act("equip", p.id, target)),
     );
     if (!carried) cell.append(button("Carry", "It goes with the army", () => act("carry", p.id), v.carried.length < v.carryCap));
