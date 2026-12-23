@@ -152,14 +152,17 @@ await ff(TICK);
 await sleep(300);
 const reg = (c.snap.armyRegiments ?? []).find((r) => r.id === `v:${sid}`);
 result(reg?.unitIds.length === levyIds.length && /Levy$/.test(reg.name) && c.snap.population === pop0, `C regiment "${reg?.name}" ${reg?.unitIds.length} units, population ${pop0} -> ${c.snap.population}`);
-// A regiment order 20 tiles further south of the keep.
-send({ type: "regimentOrder", regimentIds: [`v:${sid}`], order: { kind: "move", x: kx * TILE + 16, y: (ky + 20) * TILE + 16 } });
+// A regiment order 20 tiles from the keep toward the middle of the map (inland: since Q3.0d the sea runs along one
+// edge, and on this map 20 tiles south of the keep is sea, where the levies stopped at the shore).
+const toMid = Math.hypot(128 - kx, 128 - ky) || 1;
+const ox = Math.round(kx + (20 * (128 - kx)) / toMid), oy = Math.round(ky + (20 * (128 - ky)) / toMid);
+send({ type: "regimentOrder", regimentIds: [`v:${sid}`], order: { kind: "move", x: ox * TILE + 16, y: oy * TILE + 16 } });
 for (let i = 0; i < 8; i++) {
   await ff(TICK * 5);
   v = await vs();
-  if (Math.max(...v.levies.map((l) => Math.hypot(l.x / TILE - kx, l.y / TILE - (ky + 20)))) < 4) break;
+  if (Math.max(...v.levies.map((l) => Math.hypot(l.x / TILE - ox, l.y / TILE - oy))) < 4) break;
 }
-const dOrder = Math.max(...v.levies.map((l) => Math.hypot(l.x / TILE - kx, l.y / TILE - (ky + 20))));
+const dOrder = Math.max(...v.levies.map((l) => Math.hypot(l.x / TILE - ox, l.y / TILE - oy)));
 result(dOrder < 6, `C levies obey a regiment order (max ${dOrder.toFixed(1)} tiles from its point)`);
 // Leash: ordered 100 tiles away, they never end up beyond 60 of the keep.
 // Toward the Town Center and beyond (the mobs on the way cleared first, so nobody dies in the test).
