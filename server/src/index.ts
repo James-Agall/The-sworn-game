@@ -74,7 +74,7 @@ import {handleInteriorTalk} from './interiors.js';
 import { handleQuestMessage, hasQuestsFor, questsForSnapshot, questsVersion } from "./quests.js";
 import { handleZoneEdit, zonesPayloadFor } from "./zones.js";
 import { handleUnassignAt } from "./rounds.js";
-import { handleAssignWorker, handleWorkMode, handleWorkPosts, handleWorkSet, sendWorkTab } from "./work.js";
+import { handleAssignWorker, handleJobTarget, handleWorkMode, handleWorkPosts, handleWorkSet, sendWorkTab } from "./work.js";
 import "./goals.js";
 import {
   forgeBusyForSnapshot, handleEquipItem, handleQueueForge, handleSetForgeAuto, handleRecruitHero, handleTakeFromArmoury,
@@ -531,6 +531,9 @@ function handleMessage(player: Player, message: ClientMessage) {
     sendTo(player, { type: "towns", ...townsSnapshot(player) });
   } else if (message.type === "townLogistics") {
     handleTownLogistics(player, message.buy);
+    sendTo(player, { type: "towns", ...townsSnapshot(player) });
+  } else if (message.type === "townJobs") {
+    handleJobTarget(player, message);
     sendTo(player, { type: "towns", ...townsSnapshot(player) });
   } else if (message.type === "townPromote") {
     handleTownPromote(player, message.id, message.to);

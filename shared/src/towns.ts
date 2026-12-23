@@ -111,6 +111,15 @@ export interface ArmyUpkeep extends ArmyDays {
   foodMult: number;
   quartermaster?: { name: string; level: number };
 }
+// Q3.17: one job of the Jobs tab: post workers now, the target (null: none set), places the buildings offer, free villagers.
+export interface JobGroupRow {
+  work: string;
+  label: string;
+  have: number;
+  target: number | null;
+  places: number;
+  idle: number;
+}
 export interface TownsSnapshot {
   towns: TownSnapshot[];
   soldiers: PartySoldier[];
@@ -124,11 +133,13 @@ export interface TownsSnapshot {
   // The clan's trade goods: how many it holds and the average it paid for the ones it bought.
   holdings: { good: TradeGood; have: number; paid?: number }[];
   caravans: CaravanSnapshot[];
+  jobs: JobGroupRow[];
 }
 export type ClientTownMessage =
   | { type: "towns" }
   | { type: "townHire"; num: number; slot: string }
   | { type: "townPromote"; id: string; to: TroopKind }
   | { type: "townDismiss"; id: string }
-  | { type: "townLogistics"; buy: "mule" | "wagon" };
+  | { type: "townLogistics"; buy: "mule" | "wagon" }
+  | { type: "townJobs"; work: string; count: number | null };
 export type ColonistTroopKind = Extract<ColonistKind, TroopKind>;

@@ -33,6 +33,7 @@ import {
   PROFESSION_WORK, WORK_DEFAULT, WORK_DEFAULT_ASSIGNED, WORK_DEFAULT_LEVEL_SKILLED, WORK_DEFAULT_SKILLED, WORK_LABEL,
   WORK_PRIORITY_MAX, WORK_PROFESSIONS, WORK_TYPES, type WorkTabRow, type WorkTabSnapshot, type WorkType,
 } from "@colony/shared/work";
+import type { JobGroupRow } from "@colony/shared/towns";
 import type { Colonist, Person, Player } from "./types.js";
 import { colonists, constructionSites, players, respawnQueue, state } from "./state.js";
 import { broadcastEvent } from "./net.js";
@@ -462,6 +463,7 @@ export function updateWorkAssignments() {
       }
     }
   }
+  updateJobGroups();
   for (const id of villagerJobs.keys()) if (!colonists.has(id)) villagerJobs.delete(id);
   for (const id of decideWait.keys()) if (!colonists.has(id)) decideWait.delete(id);
   for (const id of shiftStart.keys()) if (!colonists.has(id)) shiftStart.delete(id);
@@ -685,7 +687,7 @@ export function buildingPostsInfo(clan: number, tx: number, ty: number): Buildin
 }
 
 // Hand-assign the free villager `id` to the post at (tx, ty): "" when done, else why not.
-export function assignWorkerTo(clan: number, id: string, tx: number, ty: number): string {
+export function assignWorkerTo(clan: number, id: string, tx: number, ty: number, placed?: (unit: Colonist) => void): string {
   if (!inBounds(tx, ty)) return "No building there";
   ({ x: tx, y: ty } = anchorOfTile(tx, ty));
   if (clanIdAt(tx, ty) !== clan) return "Not your building";
@@ -720,6 +722,7 @@ export function assignWorkerTo(clan: number, id: string, tx: number, ty: number)
   unit.person!.byPriority = undefined;
   unit.person!.pinned = true;
   shiftStart.delete(unit.id);
+  placed?.(unit);
   workLog.push(`${name}: assigned to ${postName(p)} by hand`);
   return "";
 }
@@ -786,12 +789,107 @@ export function handleWorkPosts(player: Player, m: { id?: unknown }) {
   send(player, { type: "workPosts", id: m.id, posts: workPostsFor(player.clan ?? 0, m.id) });
 }
 
+// ---- job groups (Q3.17) ----
+// A target number of post workers per work type for a clan (the Towns window's Jobs tab), instead of assigning people
+// one by one. Once a second the gap to the target is filled with hand-style placements (pinned, like assignWorkerTo):
+// idle free villagers first, then ones busy on a village job, into open vacancies and the building's extra places.
+// Above the target, only workers the groups placed are sent back (people the village or the player placed stay, so a
+// target below that count is a floor). Targets are saved (workTargets); who the groups placed is not.
+export const JOB_GROUP_TYPES: readonly WorkType[] = ["farming", "woodcutting", "mining", "hunting", "cooking", "crafting"];
+export const JOB_GROUP_MAX = 200;
+const JOB_GROUP_FILLS_PER_SECOND = 4;
+const jobTargets = new Map<number, Partial<Record<WorkType, number>>>();
+const groupPlaced = new Set<string>();
+
+function updateJobGroups() {
+  for (const id of groupPlaced) if (!colonists.has(id)) groupPlaced.delete(id);
+  for (const [clan, targets] of jobTargets) {
+    const posts = Array.from(clanPosts(clan).values());
+    let free: Colonist[] | undefined;
+    for (const t of JOB_GROUP_TYPES) {
+      const target = targets[t];
+      if (target === undefined) continue;
+      const mine = posts.filter((p) => p.work === t);
+      const have = mine.reduce((n, p) => n + p.workers.length, 0);
+      if (have > target) {
+        let extra = have - target;
+        for (const p of mine) {
+          for (const w of p.workers) {
+            if (extra <= 0 || !groupPlaced.has(w.id)) continue;
+            if (unassignWorker(clan, w.id) !== "") continue;
+            groupPlaced.delete(w.id);
+            // The post it leaves is not offered to the village again: that would refill the group.
+            const qi = respawnQueue.findIndex((q) => !q.hero && q.tx === p.tx && q.ty === p.ty && q.kind === p.kind);
+            if (qi >= 0) respawnQueue.splice(qi, 1);
+            extra--;
+          }
+        }
+        continue;
+      }
+      let need = Math.min(target - have, JOB_GROUP_FILLS_PER_SECOND);
+      if (need <= 0) continue;
+      free ??= Array.from(colonists.values()).filter((c) => (c.clan ?? 0) === clan && isFreeVillager(c) && !!c.person);
+      // Open vacancies first, then the extra places.
+      for (const p of mine.filter((q) => q.open > 0 || hasRoom(q)).sort((a, b) => b.open - a.open)) {
+        while (need > 0) {
+          const cands = free.filter((c) => workPriority(c, t) > 0);
+          // Idle first (no village job), then the one nearest the post.
+          let pick: Colonist | undefined;
+          let pickKey: number[] | null = null;
+          for (const c of cands) {
+            const key = [villagerJobs.has(c.id) ? 1 : 0, dist2(c, p.tx, p.ty)];
+            if (!pickKey || keyBefore(key, pickKey)) { pick = c; pickKey = key; }
+          }
+          if (!pick) return;
+          free.splice(free.indexOf(pick), 1);
+          const why = assignWorkerTo(clan, pick.id, p.tx, p.ty, (u) => groupPlaced.add(u.id));
+          if (why === "") need--;
+          else if (why.startsWith("No free")) break;
+        }
+        if (need <= 0) break;
+      }
+    }
+  }
+}
+
+// The Jobs tab: per job the post workers now, the target (null: not set), the places the buildings offer and the
+// free villagers who could take one.
+export function jobGroupRows(clan: number): JobGroupRow[] {
+  const posts = Array.from(clanPosts(clan).values());
+  const idle = Array.from(colonists.values()).filter((c) => (c.clan ?? 0) === clan && isFreeVillager(c) && !!c.person).length;
+  return JOB_GROUP_TYPES.map((t) => {
+    const mine = posts.filter((p) => p.work === t);
+    const target = jobTargets.get(clan)?.[t];
+    return {
+      work: t, label: WORK_LABEL[t], have: mine.reduce((n, p) => n + p.workers.length, 0), target: target ?? null,
+      places: mine.reduce((n, p) => n + (p.cap ?? p.workers.length + p.open), 0), idle,
+    };
+  });
+}
+export function handleJobTarget(player: Player, m: { work?: unknown; count?: unknown }) {
+  const t = m.work as WorkType;
+  if (!JOB_GROUP_TYPES.includes(t)) return;
+  const clan = player.clan ?? 0;
+  const targets = jobTargets.get(clan) ?? {};
+  if (m.count === null) delete targets[t];
+  else if (typeof m.count === "number" && Number.isFinite(m.count)) targets[t] = Math.min(JOB_GROUP_MAX, Math.max(0, Math.floor(m.count)));
+  else return;
+  if (Object.keys(targets).length) jobTargets.set(clan, targets);
+  else jobTargets.delete(clan);
+}
+export function jobTargetsForSave(): Record<number, Partial<Record<WorkType, number>>> | undefined {
+  return jobTargets.size ? Object.fromEntries(jobTargets) : undefined;
+}
+
 // ---- saves ----
 export function workForSave(): number[] | undefined {
   return manualClans.size ? Array.from(manualClans) : undefined;
 }
-export function restoreWork(manual: number[] | undefined) {
+export function restoreWork(manual: number[] | undefined, targets?: Record<number, Partial<Record<WorkType, number>>>) {
   manualClans.clear();
+  jobTargets.clear();
+  groupPlaced.clear();
+  for (const [clan, t] of Object.entries(targets ?? {})) jobTargets.set(Number(clan), { ...t });
   for (const id of manual ?? []) if (typeof id === "number") manualClans.add(id);
   villagerJobs.clear();
   decideWait.clear();

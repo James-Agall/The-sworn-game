@@ -3,8 +3,8 @@ import { TRADE_GOODS, type ClientMessage, type ServerMessage, type TradeGood } f
 import { TROOPS, loadGold, type TownSnapshot, type TownsSnapshot } from "@colony/shared/towns";
 import "./towns.css";
 
-type Tab = "recruit" | "trade" | "caravans" | "party";
-const TABS: [Tab, string][] = [["recruit", "Recruit"], ["trade", "Trade"], ["caravans", "Caravans"], ["party", "Soldiers"]];
+type Tab = "recruit" | "trade" | "caravans" | "party" | "jobs";
+const TABS: [Tab, string][] = [["recruit", "Recruit"], ["trade", "Trade"], ["caravans", "Caravans"], ["party", "Soldiers"], ["jobs", "Jobs"]];
 
 export interface TownsWindowHooks {
   send: (m: ClientMessage) => void;
@@ -232,6 +232,32 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
     into.append(el("h3", "tw-gap", "Hired soldiers"));
   }
 
+  // Q3.17: how many villagers work each job, one number per job (a big town: no assigning people one by one).
+  function jobs(d: TownsSnapshot, into: HTMLElement) {
+    const workers = d.jobs.reduce((n, j) => n + j.have, d.jobs[0]?.idle ?? 0);
+    into.append(el("h3", "", "Jobs"));
+    into.append(el("p", "tw-note", `Set how many villagers work each job. Gaps are filled once a second from idle villagers first, into open posts and the buildings' extra places; people the groups placed are sent back if you lower the number. ${workers >= 20 ? "" : "Optional in a small town: villagers pick work by themselves. "}Clear the box to stop managing a job.`));
+    for (const j of d.jobs) {
+      const row = el("div", "tw-row");
+      const input = el("input");
+      input.type = "number";
+      input.min = "0";
+      input.max = "200";
+      input.value = j.target === null ? "" : String(j.target);
+      input.placeholder = "-";
+      input.setAttribute("aria-label", `${j.label}: how many`);
+      input.addEventListener("change", () => {
+        const n = input.value.trim() === "" ? null : Math.max(0, Math.floor(Number(input.value)));
+        if (n !== null && !Number.isFinite(n)) return;
+        hooks.send({ type: "townJobs", work: j.work, count: n });
+      });
+      const short = j.target !== null && j.target > j.places;
+      row.append(el("span", "tw-name", j.label), input, el("span", "tw-meta", `${j.have} working${j.target === null ? "" : ` of ${j.target}`} · ${j.places} post${j.places === 1 ? "" : "s"} · ${j.idle} idle villager${j.idle === 1 ? "" : "s"}`));
+      if (short) row.append(el("span", "tw-warn", `only ${j.places} post${j.places === 1 ? "" : "s"}: build or upgrade more`));
+      into.append(row);
+    }
+  }
+
   function party(d: TownsSnapshot, into: HTMLElement) {
     upkeep(d, into);
     if (!d.soldiers.length) into.append(el("p", "tw-note", "No hired soldiers yet. Recruit them from towns: they take no bed, but are paid every dawn and eat like anyone."));
@@ -273,6 +299,7 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
         else trade(d, t, main);
       }
     } else if (tab === "caravans") caravans(d, main);
+    else if (tab === "jobs") jobs(d, main);
     else party(d, main);
     body.append(main);
     main.scrollTop = scroll;

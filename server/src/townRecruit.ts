@@ -6,6 +6,7 @@ import { TILE_SIZE, TRADE_GOODS, TileType } from "@colony/shared/protocol";
 import { recruitGone } from "./recruit/talk.js";
 import { hired, paidFor, round2, seen, taken } from "./townLedger.js";
 import { caravansFor } from "./wagons.js";
+import { jobGroupRows } from "./work.js";
 import {
   PROMOTIONS, TROOPS, UNPAID_DAYS_BEFORE_LEAVING, VOLUNTEERS, VOLUNTEER_REFRESH_DAYS,
   type MarketPrice, type PartySoldier, type TownOffer, type TownSnapshot, type TownsSnapshot, type TroopKind,
@@ -147,7 +148,7 @@ export function townsSnapshot(player: Player): TownsSnapshot {
     return {
       foodPerDay: food.perDay, foodDays: food.days,
       towns, soldiers, wages: army.wages, army, gold: Math.floor(state.stock.gold ?? 0),
-      holdings, caravans: caravansFor(clan),
+      holdings, caravans: caravansFor(clan), jobs: jobGroupRows(clan),
     };
   });
 }

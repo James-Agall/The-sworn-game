@@ -66,7 +66,7 @@ import { courtForSave, restoreCourt } from "./court.js";
 import { festivalsForSave, restoreFestivals } from "./festivals.js";
 import { restoreRooms, roomsForSave } from "./structures.js";
 import { type ZonesSave, restoreZones, zonesForSave } from "./zones.js";
-import { restoreWork, workForSave } from "./work.js";
+import { jobTargetsForSave, restoreWork, workForSave } from "./work.js";
 import {
   type TileDiffs, deflateBase64, diffTilesForSave, prepareDiffSave, ensureBaseCacheFile, expandTiles, forgetWorldSeed, inflateBase64, loadBase, pruneBaseFiles, regeneratedBaseMatches, baseFileNameOf,
 } from "./worldbase.js";
@@ -451,6 +451,8 @@ function snapshotWorldInner(diffLayer: boolean) {
     // Modular building phase 4: the clans in manual work-priority mode (optional: older saves are all default mode;
     // the priorities themselves are Person.work, saved with the colonists).
     workManual: workForSave() as number[] | undefined,
+    // Q3.17: job group targets per clan (optional: older saves have none).
+    workTargets: jobTargetsForSave() as ReturnType<typeof jobTargetsForSave>,
     // Stardew phase 5d: animal houses (feed / water / products waiting) and every animal (optional: older saves none).
     livestock: livestockForSave() as LivestockSave | undefined,
     stock: { ...state.stock },
@@ -774,7 +776,7 @@ function applyWorldInner(s: WorldState) {
   restoreMines(s.mines);
   restoreOrchards(s.orchards);
   // Modular building phase 4: work mode (runtime jobs are re-decided).
-  restoreWork(s.workManual);
+  restoreWork(s.workManual, s.workTargets);
   // Stardew phase 5d: after the tiles (houses are re-found from them).
   restoreLivestock(s.livestock);
   // After the owners: a fort's campfires (owned tiles) never get a backfilled hearth.
