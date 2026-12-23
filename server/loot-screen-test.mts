@@ -82,7 +82,9 @@ ok(fell.size === 10 && [...fell.values()].every((g) => g.some((p) => p.slot === 
 ok(gravestones.every((g) => !g.id || g.clan === 0), "each body notes the colony's side killed it");
 const total = [...fell.values()].reduce((n, g) => n + g.length, 0);
 const sp = spoilsOf(clans[0]);
-ok(handLooted.size === 3 && sp.carry.length === 6 && sp.carry.every((s) => handLooted.has(s.body!)), "the three hand-looted bodies' six pieces go with the army");
+// Q3b.5: a hand-looted body may hold a third (spare) piece, so count what those bodies actually held.
+const handPieces = [...handLooted].reduce((n, id) => n + (fell.get(id)?.length ?? 0), 0);
+ok(handLooted.size === 3 && handPieces >= 6 && sp.carry.length === handPieces && sp.carry.every((s) => handLooted.has(s.body!)), `the three hand-looted bodies' pieces (${handPieces}) go with the army (${sp.carry.length})`);
 ok(sp.pile.length === 0, "nothing gathered while the fight went on");
 ok(stockSum() === stock0, "nothing went straight into the stock");
 
@@ -119,7 +121,7 @@ const kept: BodyGearPiece[] = [];
 // Equip on a knight: a piece within the knight's level tier; the knight's old piece comes back onto the pile.
 const knight = knights[0];
 const capTier = soldierGearTierCap(knight);
-const forKnight = sp.pile.filter((s) => s.slot === "weapon" && s.tier <= capTier).sort((a, b) => b.tier - a.tier || b.condition - a.condition)[0];
+const forKnight = sp.pile.filter((s) => s.slot === "weapon" && !s.rare && s.tier <= capTier).sort((a, b) => b.tier - a.tier || b.condition - a.condition)[0];
 // Q3b.4: a piece wears in fractions in use and comes off whole.
 const oldWeapon = { tier: knight.weaponTier!, cond: Math.round(knight.weaponCond ?? 100) };
 act("equip", forKnight.id, knight.id);
@@ -148,8 +150,8 @@ ok(stockAfter - stockBefore === kept.length, `the stock grew by exactly the ${ke
 const tally = { keep: 0, equip: 0, carry: 0, leave: 0 } as Record<string, number>;
 for (const o of outcome.values()) tally[o]++;
 console.log("sorted:", JSON.stringify(tally), `carried ${sp.carry.length}`);
-ok(outcome.size === total - 6 + 1, `each of the ${total - 6} gathered pieces (and the knight's old weapon) was sorted exactly once`);
-ok(sp.carry.length === 6 + tally.carry, "carried: the six hand-looted pieces and the two sent there");
+ok(outcome.size === total - handPieces + 1, `each of the ${total - handPieces} gathered pieces (and the knight's old weapon) was sorted exactly once`);
+ok(sp.carry.length === handPieces + tally.carry, "carried: the hand-looted pieces and the two sent there");
 ok(tally.keep + tally.equip + tally.leave + sp.carry.length === total + 1, `totals reconcile: ${tally.keep} kept + ${tally.equip} equipped + ${tally.leave} left + ${sp.carry.length} carried = ${total} looted + the old weapon`);
 // Condition survives into the stock: the kept worn pieces' conditions are listed by tier.
 for (const slot of ["armour", "weapon"] as const) for (let t = 1; t <= 4; t++) {
