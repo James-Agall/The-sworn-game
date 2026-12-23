@@ -143,6 +143,7 @@ import { isTradeTile, openCraftWindow, setCraftHeroInside } from "./craftWindow"
 import { buildProblem, inOrderRange } from "./strategy/buildCheck";
 import { setupManageBar } from "./strategy/manage";
 import { setupTownsWindow } from "./strategy/towns";
+import { setupArmyWindow } from "./strategy/army";
 import { createStrategyView } from "./game/strategyView";
 import { createSelection } from "./game/selection";
 import { createToolbar } from "./game/toolbar";
@@ -836,6 +837,7 @@ async function main() {
   // Modular building phase 3: growing-zone crops and loose goods (ground), then the zone overlay, under buildings.
   // Worker shops phase B: the store panel.
   let townsRef: ReturnType<typeof setupTownsWindow> | undefined;
+  let armyRef: ReturnType<typeof setupArmyWindow> | undefined;
   const storeUi = setupStorePanel({ send: (m) => sendMessage(m) });
   const lootUi = setupLootPanel({ send: (m) => sendMessage(m) });
   const zonesUi = setupZones({ tileSize: () => tileSize, worldTilesX: () => worldTilesX, send: (m) => sendMessage(m) });
@@ -2473,6 +2475,8 @@ async function main() {
       if (message.type === "dialogue" && message.close) storeUi.closeWorker();
     } else if (message.type === "towns") {
       townsRef?.onMessage(message);
+    } else if (message.type === "army") {
+      armyRef?.onMessage(message);
     } else if (message.type === "loot") {
       lootUi.onLoot(message);
     } else if (message.type === "store") {
@@ -2518,8 +2522,8 @@ async function main() {
     // Ctrl/Alt + digit is reserved for task forces; never let it change the build tool. Nor does a plain
     // digit that recalls a control group in strategy mode.
     if (e.ctrlKey || e.altKey || isStrategyGroupRecall(e) || strategyOrderKey(e) || strategySettingKey(e) || adventurePartyKey(e)) return;
-    // Shift+C opens the Crafting panel (not the C build tool).
-    if (e.shiftKey && e.code === "KeyC") return;
+    // Shift+C opens the Crafting panel (not the C build tool), Shift+P the party screen (strategy/army.ts).
+    if (e.shiftKey && (e.code === "KeyC" || e.code === "KeyP")) return;
     const match = key ? TOOLS.find((t) => t.key === key && (!t.legacy || creativeWorld)) : undefined;
     if (match) {
       if (match.tile !== TileType.Empty && match.category !== activeCategory) {
@@ -3019,8 +3023,11 @@ async function main() {
     show: (tx, ty) => strategyCam.jumpTo((tx + 0.5) * tileSize, (ty + 0.5) * tileSize),
   });
   townsRef = townsWindow;
+  const armyWindow = setupArmyWindow((msg) => sendMessage(msg));
+  armyRef = armyWindow;
   setupManageBar([
     { label: "Towns", title: "Recruit, trade, caravans and your hired soldiers", open: () => townsWindow.toggle() },
+    { label: "Army", title: "Party screen: everyone in your army, where they are, wages and food (Shift+P)", open: () => armyWindow.toggle() },
     { label: "Build", title: "Buildings, walls and furniture (right-click places)", open: () => openBuild("Civic") },
     { label: "Zones", title: "Fields, stockpiles, home and animal areas, patrols", open: () => openBuild("Zones") },
     { label: "Work", title: "Who does which job", open: () => document.getElementById("work-btn")!.click() },

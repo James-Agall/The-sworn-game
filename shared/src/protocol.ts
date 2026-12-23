@@ -10,7 +10,7 @@ import type { FoodSnapshot } from "./food.js";
 import type { AgriSnapshot } from "./agri.js";
 import type { DialogueSnapshot, HeroActionKind, HeroLifeSnapshot, HeroTool, PackGood, PersonalBuild } from "./herolife.js";
 import type { CropId, StockCategory, ZoneKind, ZonesSnapshot } from "./zones.js";
-import type { ClientTownMessage, TownsSnapshot } from "./towns.js";
+import type { ArmySnapshot, ClientTownMessage, TownsSnapshot } from "./towns.js";
 import type { BuildingPostsInfo, WorkPostOption, WorkTabSnapshot, WorkType } from "./work.js";
 import type { InteriorView } from "./interiors.js";
 import type { LoadStageId } from "./streaming.js";
@@ -1979,6 +1979,7 @@ export type ServerMessage =
   | { type: "explored"; tiles: number[] }
   | { type: "buildingInfo"; tileX: number; tileY: number; info: BuildingInfo | null }
   | ({ type: "towns" } & TownsSnapshot)
+  | ({ type: "army" } & ArmySnapshot)
   // Reply to listSaves (also served as JSON by GET /saves on the same port, for the main menu).
   | { type: "saveList"; saves: SaveInfo[] }
   // Reply to saveGame / loadGame, to the requesting client only (`action` says which).

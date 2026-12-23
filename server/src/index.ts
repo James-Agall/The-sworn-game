@@ -88,7 +88,7 @@ import {
 import { stepSimulation } from "./sim.js";
 import { scanRooms } from "./structures.js";
 import { rememberPlace, sessionFrom, takePlace } from "./rejoin.js";
-import { handleTownDismiss, handleTownHire, handleTownLogistics, handleTownPromote, townsSnapshot } from "./townRecruit.js";
+import { armySnapshot, handleTownDismiss, handleTownHire, handleTownLogistics, handleTownPromote, townsSnapshot } from "./townRecruit.js";
 import { HOST_ONLY_MESSAGES, LISTEN_HOST, accessNote, isHostRequest } from "./access.js";
 
 import { winterSnapshot } from "./winter.js";
@@ -298,6 +298,7 @@ function clearCreativeTargets(player: Player, ids: unknown) {
 
 // Clans: tile actions (upgrade, repair, gate lock, siege / forge queue, recruit, learn) only on own buildings.
 const townsAsked = new WeakMap<object, number>();
+const armyAsked = new WeakMap<object, number>();
 const TILE_ACTIONS = new Set(["mineAssault", "trainUnit", "callVillagers", "callFestival", "upgradeBuilding", "repairBuilding", "setGateLock", "queueSiege", "queueForge", "setForgeAuto", "recruitHero", "learnSpell", "wagonCommand"]);
 
 function handleMessage(player: Player, message: ClientMessage) {
@@ -530,9 +531,15 @@ function handleMessage(player: Player, message: ClientMessage) {
   } else if (message.type === "townHire") {
     handleTownHire(player, message.num, message.slot);
     sendTo(player, { type: "towns", ...townsSnapshot(player) });
+  } else if (message.type === "army") {
+    // Q4.1 the party screen asks on opening and once a second while open; same guard as the Towns window.
+    if (Date.now() - (armyAsked.get(player) ?? 0) < 150) return;
+    armyAsked.set(player, Date.now());
+    sendTo(player, { type: "army", ...armySnapshot(player) });
   } else if (message.type === "townDismiss") {
     handleTownDismiss(player, message.id);
-    sendTo(player, { type: "towns", ...townsSnapshot(player) });
+    if (message.army) sendTo(player, { type: "army", ...armySnapshot(player) });
+    else sendTo(player, { type: "towns", ...townsSnapshot(player) });
   } else if (message.type === "townLogistics") {
     handleTownLogistics(player, message.buy);
     sendTo(player, { type: "towns", ...townsSnapshot(player) });
@@ -541,7 +548,8 @@ function handleMessage(player: Player, message: ClientMessage) {
     sendTo(player, { type: "towns", ...townsSnapshot(player) });
   } else if (message.type === "townPromote") {
     handleTownPromote(player, message.id, message.to);
-    sendTo(player, { type: "towns", ...townsSnapshot(player) });
+    if (message.army) sendTo(player, { type: "army", ...armySnapshot(player) });
+    else sendTo(player, { type: "towns", ...townsSnapshot(player) });
   } else if (message.type === "recruitHero") {
     if (!Number.isInteger(message.tx) || !Number.isInteger(message.ty)) return;
     handleRecruitHero(player, message.tx, message.ty, message.class);

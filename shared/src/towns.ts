@@ -111,6 +111,46 @@ export interface ArmyUpkeep extends ArmyDays {
   foodMult: number;
   quartermaster?: { name: string; level: number };
 }
+// Q4.1 the party screen (server/src/townRecruit.ts armyRoster): everyone in the army, where they are and what they
+// cost. `food` and `wage` are the same per-soldier figures the Towns window adds up (armyUpkeep.ts soldierUpkeep), so
+// the screen's totals are `army` itself. Keep heroes are listed too (no wage; `role` from companionRoles.ts).
+// place: follows the hero, in a room with the hero, at home (near an own Town Center), in a garrison (at a town the
+// clan holds), away (out on the map) or knocked out (laid up: no food, no wage).
+export type ArmyPlace = "follow" | "indoors" | "home" | "garrison" | "away" | "down";
+export interface ArmyMember {
+  id: string;
+  name: string;
+  kind: TroopKind | "hero";
+  level: number;
+  mercenary: boolean;
+  place: ArmyPlace;
+  where: string;
+  hp: number;
+  maxHp: number;
+  food: number;
+  wage: number;
+  unpaid: number;
+  unfed: number;
+  // Gear tier and condition (0 tier: none; condition 100: as new). Q3b soldiers' armourCond / weaponCond.
+  armour: number;
+  armourCond: number;
+  weapon: number;
+  weaponCond: number;
+  role?: string;
+  // Mercenaries only (PROMOTIONS); own soldiers rise with their building.
+  promotions: { to: TroopKind; cost: number; blocked?: string }[];
+  // Why they cannot be dismissed (unset: they can).
+  noDismiss?: string;
+}
+export interface ArmySnapshot {
+  army: ArmyUpkeep;
+  members: ArmyMember[];
+  followers: number;
+  followMax: number;
+  gold: number;
+  // Q3b army carry: spoils pieces carried of the cap, repair kits.
+  spoils: { carried: number; cap: number; kits: number };
+}
 // Q3.17: one job of the Jobs tab: post workers now, the target (null: none set), places the buildings offer, free villagers.
 export interface JobGroupRow {
   work: string;
@@ -138,8 +178,9 @@ export interface TownsSnapshot {
 export type ClientTownMessage =
   | { type: "towns" }
   | { type: "townHire"; num: number; slot: string }
-  | { type: "townPromote"; id: string; to: TroopKind }
-  | { type: "townDismiss"; id: string }
+  | { type: "townPromote"; id: string; to: TroopKind; army?: boolean }
+  | { type: "townDismiss"; id: string; army?: boolean }
+  | { type: "army" }
   | { type: "townLogistics"; buy: "mule" | "wagon" }
   | { type: "townJobs"; work: string; count: number | null };
 export type ColonistTroopKind = Extract<ColonistKind, TroopKind>;

@@ -221,7 +221,7 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
       const warn = [a.unpaid ? `${a.unpaid} unpaid` : "", a.unfed ? `${a.unfed} unfed` : ""].filter(Boolean).join(", ");
       if (warn) into.append(el("p", "tw-warn", `${warn}: soldiers leave after a few dawns without pay or food.`));
     }
-    const qm = a.quartermaster ? `${a.quartermaster.name}, level ${a.quartermaster.level}: the army eats ${Math.round(a.foodMult * 100)}% of its ration` : "none (give a Keep hero the role in the party screen)";
+    const qm = a.quartermaster ? `${a.quartermaster.name}, level ${a.quartermaster.level}: the army eats ${Math.round(a.foodMult * 100)}% of its ration` : "none (give a Keep hero the role under Roles in the Party panel)";
     into.append(el("p", "tw-note", `Quartermaster: ${qm}.`));
     const carry = el("div", "tw-row");
     carry.append(el("span", "tw-name", "Carry capacity"), el("span", "tw-meta",
@@ -229,7 +229,7 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
     carry.append(button(`Buy pack mule (${a.muleCost} gold)`, d.gold < a.muleCost ? `Needs ${a.muleCost} gold` : undefined, () => hooks.send({ type: "townLogistics", buy: "mule" })),
       button(`Buy wagon (${a.wagonCost} gold)`, d.gold < a.wagonCost ? `Needs ${a.wagonCost} gold` : undefined, () => hooks.send({ type: "townLogistics", buy: "wagon" })));
     into.append(carry, el("p", "tw-note", `Soldiers away from home (${a.away} now) eat from the pack, not the stores.`));
-    into.append(el("h3", "tw-gap", "Hired soldiers"));
+    into.append(el("h3", "tw-gap", "Hired soldiers"), el("p", "tw-note", "Everyone in the army, your own soldiers too, is on the party screen (Army in the top bar, Shift+P)."));
   }
 
   // Q3.17: how many villagers work each job, one number per job (a big town: no assigning people one by one).

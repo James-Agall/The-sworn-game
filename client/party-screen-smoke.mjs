@@ -1,0 +1,86 @@
+#!/usr/bin/env node
+// Q4.1 the party screen: opens from the strategy top bar (Army) and from Shift+P; its totals match the Towns window's
+// Soldiers tab; a screenshot. 12 soldiers, half hired, three following the hero, two far from home, a Keep hero.
+// Browser check (Playwright + Chromium, see client/browser-harness.mjs); not part of `npm test` / test:quick.
+//   node client/party-screen-smoke.mjs --out <screenshot dir> [--port 31990]
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+import { startBrowserGame, sleep } from "./browser-harness.mjs";
+
+const args = process.argv.slice(2);
+const arg = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : def; };
+const OUT = path.resolve(arg("out", "party-screen-shots"));
+mkdirSync(OUT, { recursive: true });
+const g = await startBrowserGame({ port: Number(arg("port", "31990")), width: 1366, height: 768, shotDir: OUT });
+const { page, send, hook, check, shot } = g;
+const T = 32;
+
+let tcs = (await hook("placeTownCenter", { tx: -1, ty: -1 })).townCenters;
+if (!tcs.length) tcs = (await hook("placeTownCenter", { tx: 80, ty: 80 })).townCenters;
+const tc = tcs[0];
+await hook("teleportPlayer", { x: (tc.x + 3) * T, y: (tc.y + 4) * T });
+const kinds = ["militia", "spearman", "archer", "pikeman", "knight", "cavalry"];
+const ids = [];
+for (let i = 0; i < 12; i++) {
+  const away = i >= 10;
+  const r = await hook("spawnSoldier", { kind: kinds[i % 6], x: (tc.x + (away ? 60 : -5 + (i % 6)) + 0.5) * T, y: (tc.y + 6 + Math.floor(i / 6)) * T });
+  if (r.id) ids.push(r.id);
+}
+check(ids.length === 12, `12 soldiers spawned (${ids.length})`);
+await hook("markHired", { ids: ids.filter((_, i) => i % 2 === 0) });
+await hook("spawnHero", { heroClass: "champion", x: (tc.x + 2) * T, y: (tc.y + 3) * T });
+await send({ type: "follow", unitIds: ids.slice(0, 3), on: true });
+await hook("peopleState", { creative: false });
+await hook("setStock", { stock: { grain: 2000, gold: 300 } });
+await sleep(1500);
+
+const tableText = () => page.evaluate(() => document.getElementById("army-window")?.innerText ?? "");
+const summary = () => page.evaluate(() => document.querySelector("#army-window .tw-sub")?.textContent ?? "");
+
+// From the strategy top bar.
+await page.keyboard.press("Tab");
+await sleep(800);
+await page.evaluate(() => [...document.querySelectorAll("#manage-bar button")].find((b) => b.textContent === "Army")?.click());
+await page.waitForSelector("#army-window:not([hidden])", { timeout: 10000 });
+await sleep(1500);
+let text = await tableText();
+check(/Everyone \(13\)/.test(text), `top bar opens the party screen with everyone (13) listed: ${text.slice(0, 120)}`);
+check(/Follows you/.test(text) && /At home/.test(text) && /Away from home/.test(text), "shows who follows, who waits at home and who is away");
+check(/\(hired\)/.test(text) && /Dismiss/.test(text), "hired soldiers and the dismiss buttons are there");
+const armySummary = await summary();
+await shot("q4.1-party-screen.png");
+await page.evaluate(() => document.querySelector("#army-window .tw-close")?.click());
+check(await page.evaluate(() => document.getElementById("army-window").hidden), "the close button closes it");
+
+// Same figures as the Towns window.
+await page.evaluate(() => [...document.querySelectorAll("#manage-bar button")].find((b) => b.textContent === "Towns")?.click());
+await page.waitForSelector("#towns-window:not([hidden])", { timeout: 10000 });
+await page.evaluate(() => [...document.querySelectorAll("#towns-window .tw-tabs button")].find((b) => b.textContent === "Soldiers")?.click());
+await sleep(1500);
+const towns = await page.evaluate(() => {
+  const total = [...document.querySelectorAll("#towns-window .tw-total td")].map((td) => td.textContent);
+  return { total, sub: document.querySelector("#towns-window .tw-sub")?.textContent ?? "" };
+});
+const food = /food (\d+) a day/.exec(armySummary)?.[1], wages = /wages (\d+) gold a day/.exec(armySummary)?.[1];
+check(towns.total[3] === food, `food a day matches the Towns window (${food} vs ${towns.total[3]})`);
+check(towns.total[4] === `${wages} gold`, `wages a day match the Towns window (${wages} vs ${towns.total[4]})`);
+check(new RegExp(`soldiers ${/^(\d+) soldier/.exec(armySummary)?.[1]} `).test(towns.sub), `soldier count matches (${armySummary} | ${towns.sub})`);
+await page.evaluate(() => document.querySelector("#towns-window .tw-close")?.click());
+
+// From the hotkey, in the adventure view too.
+await page.keyboard.press("Tab");
+await sleep(800);
+await page.keyboard.press("Shift+P");
+await page.waitForSelector("#army-window:not([hidden])", { timeout: 10000 });
+await sleep(1200);
+text = await tableText();
+check(/Everyone \(13\)/.test(text), "Shift+P opens the party screen");
+await page.evaluate(() => [...document.querySelectorAll("#army-window .tw-tabs button")].find((b) => b.textContent.startsWith("Following"))?.click());
+await sleep(300);
+const rows = await page.evaluate(() => document.querySelectorAll("#army-window tr[data-id]").length);
+check(rows === 3, `the Following filter shows the 3 who follow (${rows})`);
+await shot("q4.1-party-screen-hotkey.png");
+await page.keyboard.press("Shift+P");
+await sleep(300);
+check(await page.evaluate(() => document.getElementById("army-window").hidden), "Shift+P closes it again");
+await g.finish();

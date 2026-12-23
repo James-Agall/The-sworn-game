@@ -257,13 +257,14 @@ export const TOPICS: GuideTopic[] = [
     id: "army",
     title: "Army and strategy",
     blurb: "Training soldiers, regiments, task forces, stances and the strategy view's orders.",
-    bindings: ["tab", "select", "rightselect", "box", "order", "orderline", "orderqueue", "ordermove", "stance", "taskforce", "recall", "orders", "settings", "cycle", "cards", "wheel", "pan", "middrag", "home", "minimap"],
+    bindings: ["tab", "select", "rightselect", "box", "order", "orderline", "orderqueue", "ordermove", "stance", "taskforce", "recall", "orders", "settings", "cycle", "cards", "partyscreen", "wheel", "pan", "middrag", "home", "minimap"],
     sections: [
       {
         heading: "Soldiers",
         body: [
           "Unit buildings (Hall of the Sworn for knights, Archery Range, Militia Camp, Stables for cavalry) have a Train unit button: it turns a free adult villager into a soldier at once. Militia can start with no gear (they hit harder with a spear and leather); every other soldier needs one weapon and one armour of the building's tier from your stock, forged at your Blacksmith. Each house built right beside a unit building makes room for one more soldier.",
           "The Siege Workshop builds battering rams and catapults from its panel. In an emergency the Town Center's Call to arms turns villagers into militia for a while.",
+          "The party screen (Shift+P, or Army in the strategy top bar) lists everyone in your army: who follows you, who waits at home, in a garrison or away, and who is knocked out, with each one's level, food and wage a day, unpaid days and gear. Dismiss pays off a hired soldier, or sends one of your own back to the village with the gear returned to the armoury; hired soldiers with enough experience can be promoted there for gold.",
         ],
       },
       {

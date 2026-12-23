@@ -9,21 +9,27 @@ import { caravansFor } from "./wagons.js";
 import { jobGroupRows } from "./work.js";
 import {
   PROMOTIONS, TROOPS, UNPAID_DAYS_BEFORE_LEAVING, VOLUNTEERS, VOLUNTEER_REFRESH_DAYS,
-  type MarketPrice, type PartySoldier, type TownOffer, type TownSnapshot, type TownsSnapshot, type TroopKind,
+  type ArmyMember, type ArmyPlace, type ArmySnapshot, type MarketPrice, type PartySoldier, type TownOffer, type TownSnapshot,
+  type TownsSnapshot, type TroopKind,
 } from "@colony/shared/towns";
-import { colonists, sites, state } from "./state.js";
+import { PARTY_ROLES } from "@colony/shared/partyLife";
+import { colonists, heroProfiles, sites, state } from "./state.js";
 import { clanById, clanIdAtIndex, withClan } from "./clans.js";
 import { tileIndicesOfAny } from "./chunks.js";
 import { broadcastEvent } from "./net.js";
 import { clanInRange, discountOf, heldFor, priceTierOf, sellCeiling, standingTown, tilesToWalls, unitPrice } from "./diplomacy.js";
 import { relationOf } from "./sites.js";
-import { OWN_UNPAID_DAYS_BEFORE_LEAVING, TRADE_BASE_PRICE, TRADE_RANGE_TILES } from "./constants.js";
+import { HERO_KEY_PREFIX, OWN_UNPAID_DAYS_BEFORE_LEAVING, TRADE_BASE_PRICE, TRADE_RANGE_TILES } from "./constants.js";
 import { findAdjacentWalkable } from "./pathfinding.js";
 import { spawnSoldierAt } from "./creative.js";
 import { roomForNewcomer } from "./people.js";
-import { desertColonist, foodSnapshot, newPerson, spawnVillager, transplantPerson } from "./colonists.js";
-import { FOLLOW_MAX, followerAnywhere, followersInsideForSave, followersOf, removeFollower } from "./followers.js";
-import { armySoldiers, armyUpkeepView, buyLogistics, isMercenary, soldierWage } from "./armyUpkeep.js";
+import { desertColonist, foodSnapshot, newPerson, releaseToVillage, settlementOf, spawnVillager, transplantPerson } from "./colonists.js";
+import { FOLLOW_MAX, followerAnywhere, followerInside, followersInsideForSave, followersOf, knockedOutFollowers, removeFollower } from "./followers.js";
+import { armySoldiers, armyUpkeepView, buyLogistics, isAway, isMercenary, soldierUpkeep, soldierWage, type SoldierUpkeep } from "./armyUpkeep.js";
+import { roleOf } from "./companionRoles.js";
+import { lootCarryCap, spoilsOf } from "./spoils.js";
+import { stockAddPiece } from "./heroes.js";
+import { leaveOrderGroup } from "./orders.js";
 import { setSoldierLevel, soldierLevelOf } from "./soldierLevels.js";
 import { currentWorldSeed } from "./worldbase.js";
 import { AGGRESSIVE_VOLUNTEER_EXTRA, AGGRESSIVE_VOLUNTEER_LEVEL_BONUS, VOLUNTEER_LEVEL_MAX, isAggressive } from "./townPersonality.js";
@@ -112,6 +118,78 @@ function trainerProblem(to: TroopKind, clan: number): string {
   return `Needs your own ${t.name}`;
 }
 
+// A mercenary's promotions (PROMOTIONS: level, own trainer building, gold).
+function promotionsOf(kind: TroopKind, level: number, clan: number): PartySoldier["promotions"] {
+  return (PROMOTIONS[kind] ?? []).map((p) => {
+    const blocked = level < p.level ? `Needs level ${p.level}` : trainerProblem(p.to, clan) || ((state.stock.gold ?? 0) < p.cost && !state.creative ? `Needs ${p.cost} gold` : "");
+    return { to: p.to, cost: p.cost, ...(blocked ? { blocked } : {}) };
+  });
+}
+
+// Soldiers in rooms with a hero draw wages; knocked-out ones are laid up (no wage, no food).
+const armyExtra = () => followersInsideForSave().filter((x) => !x.knockedOut);
+// A town the clan holds that `c` stands at (its garrison), else undefined.
+function garrisonOf(c: Colonist, clan: number): SiteState | undefined {
+  const tx = Math.floor(c.x / TILE_SIZE), ty = Math.floor(c.y / TILE_SIZE);
+  for (const s of sites.values()) if (s.captured && (s.owner?.clan ?? -1) === clan && tilesToWalls(s, tx, ty) <= 2) return s;
+  return undefined;
+}
+
+// Q4.1 the party screen: everyone in the army in one place. Built in the active clan's context from the same
+// per-soldier upkeep the Towns window adds up (armyUpkeep.ts soldierUpkeep), so `army` is that window's figure exactly.
+export function armyRoster(player: Player): { snap: ArmySnapshot; food: ReturnType<typeof foodSnapshot> } {
+  const clan = state.clan.id;
+  const food = foodSnapshot();
+  const extra = armyExtra();
+  const list = soldierUpkeep(extra);
+  const army = armyUpkeepView(extra, food.days, list);
+  const placeOf = (c: Colonist, away: boolean, down: boolean): { place: ArmyPlace; where: string } => {
+    if (down) return { place: "down", where: "Knocked out: laid up" };
+    if (followerInside(c.id)) return { place: "indoors", where: "Indoors with the hero" };
+    if (c.follow) return { place: "follow", where: c.follow === player.profileKey ? "Follows you" : `Follows ${heroProfiles.get(c.follow)?.heroName ?? "another hero"}` };
+    const g = garrisonOf(c, clan);
+    if (g) return { place: "garrison", where: `Garrison: ${g.name}` };
+    if (!away) return { place: "home", where: `At home: ${settlementOf(c)?.name ?? "your town"}` };
+    return { place: "away", where: "Away from home" };
+  };
+  const member = (c: Colonist, u: Partial<SoldierUpkeep>, down: boolean): ArmyMember => {
+    const hero = c.kind === "hero";
+    const kind = (hired.get(c.id)?.kind ?? c.kind) as TroopKind | "hero";
+    const level = hero ? heroProfiles.get(HERO_KEY_PREFIX + c.id)?.level ?? 1 : soldierLevelOf(c);
+    const mercenary = !hero && hired.has(c.id);
+    const role = hero ? roleOf(c.id) : undefined;
+    const noDismiss = hero ? "A Keep hero is not paid off" : mercenary ? "" : down ? "Knocked out: revive them first"
+      : c.callUp ? "A levy: it stands down at its Town Center" : !colonists.has(c.id) ? "Bring them out into the open first" : "";
+    return {
+      id: c.id, name: c.heroName ?? c.person?.name ?? (hero ? "Hero" : TROOPS[kind as TroopKind]?.label ?? c.kind), kind, level, mercenary,
+      ...placeOf(c, u.away ?? (colonists.has(c.id) && isAway(c)), down),
+      hp: Math.max(0, Math.ceil(c.hp)), maxHp: c.maxHp,
+      food: Math.round((u.food ?? 0) * 10) / 10, wage: Math.round((u.wage ?? 0) * 10) / 10,
+      unpaid: hired.get(c.id)?.unpaid ?? c.unpaidDays ?? 0, unfed: c.unfedDays ?? 0,
+      armour: c.armourTier ?? 0, armourCond: c.armourTier ? Math.round(c.armourCond ?? 100) : 0,
+      weapon: c.weaponTier ?? 0, weaponCond: c.weaponTier ? Math.round(c.weaponCond ?? 100) : 0,
+      ...(role ? { role: PARTY_ROLES.find((r) => r.id === role)!.label } : {}),
+      promotions: mercenary ? promotionsOf(kind as TroopKind, level, clan) : [],
+      ...(noDismiss ? { noDismiss } : {}),
+    };
+  };
+  const members = list.map((u) => member(u.c, u, false));
+  const ours = (c: Colonist) => (c.clan ?? 0) === clan;
+  for (const c of knockedOutFollowers()) if (ours(c) && (c.kind === "hero" || armySoldiers([c]).includes(c))) members.push(member(c, {}, true));
+  for (const c of [...colonists.values(), ...extra]) if (c.kind === "hero" && ours(c)) members.push(member(c, {}, false));
+  const sp = spoilsOf();
+  return {
+    food,
+    snap: {
+      army, members, followers: followersOf(player).length, followMax: FOLLOW_MAX, gold: Math.floor(state.stock.gold ?? 0),
+      spoils: { carried: sp.carry.length, cap: lootCarryCap(), kits: sp.kits ?? 0 },
+    },
+  };
+}
+export function armySnapshot(player: Player): ArmySnapshot {
+  return withClan(clanById(player.clan ?? 0), () => armyRoster(player).snap);
+}
+
 export function townsSnapshot(player: Player): TownsSnapshot {
   const clan = player.clan ?? 0;
   return withClan(clanById(clan), () => {
@@ -128,23 +206,23 @@ export function townsSnapshot(player: Player): TownsSnapshot {
         offers: offersOf(s, clan).map((o) => ({ ...o, ...(reason || offerProblem(o) ? { blocked: reason || offerProblem(o) } : {}) })),
       });
     }
+    // Q4.1: the hired soldiers and the army's upkeep come from the party screen's roster.
+    const { snap, food } = armyRoster(player);
+    const byId = new Map(snap.members.map((m) => [m.id, m]));
     const soldiers: PartySoldier[] = hiredOf(clan).map(([id, h]) => {
+      const m = byId.get(id);
       const c = followerAnywhere(id)!.c;
-      const level = soldierLevelOf(c);
+      const level = m?.level ?? soldierLevelOf(c);
       return {
-        id, name: c.heroName ?? c.person?.name ?? TROOPS[h.kind].label, kind: h.kind, level, wage: TROOPS[h.kind].wage, unpaid: h.unpaid,
-        promotions: (PROMOTIONS[h.kind] ?? []).map((p) => {
-          const blocked = level < p.level ? `Needs level ${p.level}` : trainerProblem(p.to, clan) || ((state.stock.gold ?? 0) < p.cost && !state.creative ? `Needs ${p.cost} gold` : "");
-          return { to: p.to, cost: p.cost, ...(blocked ? { blocked } : {}) };
-        }),
+        id, name: m?.name ?? c.heroName ?? TROOPS[h.kind].label, kind: h.kind, level, wage: TROOPS[h.kind].wage, unpaid: h.unpaid,
+        promotions: m?.promotions ?? promotionsOf(h.kind, level, clan),
       };
     });
     const holdings = TRADE_GOODS.map((good) => {
       const paid = paidFor(clan, good);
       return { good, have: Math.floor(state.stock[good] ?? 0), ...(paid === undefined ? {} : { paid }) };
     });
-    const food = foodSnapshot();
-    const army = armyUpkeepView(followersInsideForSave().filter((x) => !x.knockedOut), food.days);
+    const army = snap.army;
     return {
       foodPerDay: food.perDay, foodDays: food.days,
       towns, soldiers, wages: army.wages, army, gold: Math.floor(state.stock.gold ?? 0),
@@ -195,17 +273,38 @@ export function handleTownHire(player: Player, num: unknown, slot: unknown) {
   });
 }
 
+// Dismiss from the Towns window or the party screen (Q4.1). A mercenary is paid off and goes home; one of your own
+// trained soldiers stands down and goes back to the village as a villager, the gear back in the armoury (as worn as
+// it was). Either way the wage stops.
 export function handleTownDismiss(player: Player, id: unknown) {
   if (player.dead || typeof id !== "string") return;
   const clan = player.clan ?? 0;
   withClan(clanById(clan), () => {
     const h = hired.get(id);
     const who = followerAnywhere(id);
-    if (!h || h.clan !== clan || !who) return;
-    hired.delete(id);
-    removeFollower(id);
-    recruitGone(id, false);
-    broadcastEvent("build", `${who.c.heroName ?? "A soldier"} is paid off and goes home`);
+    if (!who || (who.c.clan ?? 0) !== clan) return;
+    if (h) {
+      if (h.clan !== clan) return;
+      hired.delete(id);
+      removeFollower(id);
+      recruitGone(id, false);
+      broadcastEvent("build", `${who.c.heroName ?? "A soldier"} is paid off and goes home`);
+      return;
+    }
+    const c = colonists.get(id);
+    const why = !armySoldiers().some((x) => x.id === id) ? (who.downed ? "Knocked out: revive them first" : "Bring them out into the open first")
+      : c?.callUp ? "A levy: it stands down at its Town Center" : "";
+    if (why || !c) return sendEvent(player, "build", why || "They cannot be dismissed now");
+    leaveOrderGroup(id);
+    for (const slot of ["armour", "weapon"] as const) {
+      const tier = slot === "armour" ? c.armourTier : c.weaponTier;
+      if (tier) stockAddPiece(slot, tier, slot === "armour" ? c.armourCond : c.weaponCond);
+    }
+    delete c.armourTier;
+    delete c.weaponTier;
+    const name = c.person?.name ?? c.heroName ?? "A soldier";
+    releaseToVillage(c);
+    broadcastEvent("build", `${name} stands down and goes back to the village`);
   });
 }
 

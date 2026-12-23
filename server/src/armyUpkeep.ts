@@ -89,41 +89,52 @@ export function packMeal(away: Colonist[], soldiers: number): Set<Colonist> {
   return unfed;
 }
 
-// The Towns window's army upkeep: food and wages a day for the whole army, by kind and by mercenary / own.
+// Q4.1: one soldier's upkeep. The party screen's rows and every total of the Towns window come from this one list,
+// so the two cannot differ. Soldiers off the map in a room draw wages but eat nothing; `unpaid` is the mercenary's
+// ledger count, else the own soldier's.
+export interface SoldierUpkeep { c: Colonist; mercenary: boolean; onMap: boolean; away: boolean; food: number; wage: number; unpaid: number; unfed: number }
+export function soldierUpkeep(extra: Colonist[] = []): SoldierUpkeep[] {
+  return armySoldiers(extra).map((c) => {
+    const onMap = colonists.has(c.id);
+    return {
+      c, mercenary: isMercenary(c), onMap, away: onMap && isAway(c), food: onMap ? soldierRation(c) : 0, wage: soldierWage(c),
+      unpaid: hired.get(c.id)?.unpaid ?? c.unpaidDays ?? 0, unfed: c.unfedDays ?? 0,
+    };
+  });
+}
+
 // Q3.12: days of food (the stores' days, `storeDays`, from the food snapshot), of pack for soldiers away, and of gold.
-export function armyDays(storeDays: number | null, extra: Colonist[] = []): ArmyDays {
-  const all = armySoldiers(extra), onMap = new Set(colonists.keys());
+export function armyDays(storeDays: number | null, extra: Colonist[] = [], rows = soldierUpkeep(extra)): ArmyDays {
   let awayFood = 0, wages = 0;
-  for (const c of all) {
-    if (onMap.has(c.id) && isAway(c)) awayFood += soldierRation(c);
-    wages += soldierWage(c);
+  for (const r of rows) {
+    if (r.away) awayFood += r.food;
+    wages += r.wage;
   }
   const days = (have: number, need: number) => (need > 0 ? Math.floor((Math.max(0, have) / need) * 10) / 10 : null);
   return { foodDays: storeDays, packDays: days(logisticsOf().pack, awayFood), goldDays: state.creative ? null : days(state.stock.gold ?? 0, wages) };
 }
 
-export function armyUpkeepView(extra: Colonist[] = [], storeDays: number | null = null): ArmyUpkeep {
-  const all = armySoldiers(extra), onMap = new Set(colonists.keys());
+// The Towns window's army upkeep: food and wages a day for the whole army, by kind and by mercenary / own.
+export function armyUpkeepView(extra: Colonist[] = [], storeDays: number | null = null, list = soldierUpkeep(extra)): ArmyUpkeep {
   const rows = new Map<string, ArmyUpkeep["rows"][number]>();
   let food = 0, wages = 0, away = 0, unpaid = 0, unfed = 0;
-  for (const c of all) {
-    const row = rows.get(c.kind) ?? { kind: c.kind as TroopKind, hired: 0, own: 0, food: 0, wages: 0 };
-    const eats = onMap.has(c.id) ? soldierRation(c) : 0, pay = soldierWage(c);
-    if (isMercenary(c)) row.hired++;
+  for (const s of list) {
+    const row = rows.get(s.c.kind) ?? { kind: s.c.kind as TroopKind, hired: 0, own: 0, food: 0, wages: 0 };
+    if (s.mercenary) row.hired++;
     else row.own++;
-    row.food += eats;
-    row.wages += pay;
-    food += eats;
-    wages += pay;
-    if (onMap.has(c.id) && isAway(c)) away++;
-    if ((hired.get(c.id)?.unpaid ?? c.unpaidDays ?? 0) > 0) unpaid++;
-    if ((c.unfedDays ?? 0) > 0) unfed++;
-    rows.set(c.kind, row);
+    row.food += s.food;
+    row.wages += s.wage;
+    food += s.food;
+    wages += s.wage;
+    if (s.away) away++;
+    if (s.unpaid > 0) unpaid++;
+    if (s.unfed > 0) unfed++;
+    rows.set(s.c.kind, row);
   }
-  const cap = carryCapacity(all.length), l = logisticsOf(), qm = roleHolder("quartermaster");
+  const cap = carryCapacity(list.length), l = logisticsOf(), qm = roleHolder("quartermaster");
   return {
     rows: [...rows.values()].map((r) => ({ ...r, food: round1(r.food), wages: round1(r.wages) })),
-    ...armyDays(storeDays, extra), soldiers: all.length, food: Math.ceil(food), wages: Math.ceil(wages), away, unpaid, unfed,
+    ...armyDays(storeDays, extra, list), soldiers: list.length, food: Math.ceil(food), wages: Math.ceil(wages), away, unpaid, unfed,
     pack: Math.floor(l.pack), capacity: Math.floor(cap.total), resupply: Math.floor(cap.total * resupplyShare()),
     carry: { backs: Math.floor(cap.backs), mules: Math.floor(cap.mules), wagons: Math.floor(cap.wagons), stores: Math.floor(cap.stores) },
     mules: l.mules, wagons: l.wagons, storehouses: cap.storehouses, muleCost: ARMY_MULE_COST, wagonCost: ARMY_WAGON_COST,

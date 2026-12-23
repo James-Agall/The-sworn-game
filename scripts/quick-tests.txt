@@ -131,3 +131,4 @@ server/worn-gear-test.mts
 server/band-loot-test.mts
 server/loot-tables-test.mts
 server/raid-rewards-test.mts
+server/party-screen-test.mts

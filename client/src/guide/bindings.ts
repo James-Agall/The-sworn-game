@@ -103,6 +103,7 @@ export const BINDINGS: Binding[] = [
   { id: "settings", keys: ["Shift", "T V Q"], context: "army", action: "Strategy view, soldiers selected: hold fire, skirmish, formation shape (Line / Block / Wedge / Loose)", check: { file: "game/strategyView.ts", has: 't: "holdFire", v: "skirmish", q: "shape"' } },
   { id: "cycle", keys: ["Alt", "C"], context: "army", action: "Strategy view, cavalry selected: cycle charge (withdraw after the blow, charge again)", check: { file: "game/strategyView.ts", has: 'e.code === "KeyC" ? "cycleCharge"' } },
   { id: "cards", keys: ["Left click", "card"], context: "army", action: "Strategy view card bar: select a regiment (Shift adds, double-click centres on it)", check: { file: "strategy/cards.ts", has: '"dblclick"' } },
+  { id: "partyscreen", keys: ["Shift", "P"], context: "army", action: "Party screen: everyone in your army, where they are, food, wages, unpaid days and gear; dismiss and promote (also Army in the strategy top bar)", check: { file: "strategy/army.ts", has: 'e.code === "KeyP" && e.shiftKey' } },
   // ---- interiors ----
   { id: "exit", keys: ["Esc", "near the exit"], context: "interior", action: "Leave (or walk onto the mat / through the tunnel). In a mine, Esc at the tunnel goes up one level", check: { file: "interior.ts", has: "Esc near the exit mat leaves" } },
 ];
