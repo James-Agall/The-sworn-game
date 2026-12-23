@@ -40,7 +40,7 @@ function fresh(seed: number) {
   players.set(hero.id, hero); lifeOf(hero).pack = {};
 }
 // A target bandit with its kit as new, so only the striker's weapon differs.
-const target = (): Mob => { const m = createRaidMob("banditClubman", { x: px(21), y: px(20) }, "", false); m.groupId = null; m.hp = m.maxHp = 1e6; const g = mobGearOf(m)!; g.armourCond = g.weaponCond = 100; return m; };
+const target = (): Mob => { const m = createRaidMob("banditClubman", { x: px(21), y: px(20) }, "", false); m.groupId = null; m.hp = m.maxHp = 1e6; const g = mobGearOf(m)!; g.armourCond = g.weaponCond = 100; g.armourTier = g.weaponTier = 1; return m; };
 const stats = { damage: 10, cooldown: 1, melee: true };
 const strike = (c: Colonist) => { const m = target(); c.attackCooldownTicks = 0; guardStrike(c, m, stats); return 1e6 - m.hp; };
 
