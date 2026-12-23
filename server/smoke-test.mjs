@@ -478,6 +478,10 @@ await check("people growth: birth, child grows up, immigrant, freed prisoners", 
   ps = await hook("peopleState", { dawn: { immigrant: true } });
   const immigrant = ps.persons.filter((p) => p.origin === "immigrant").length >= 3 && ps.persons.length >= before + 1;
   ps = await hook("peopleState", { rescueAt: { x: tc.x + 20, y: tc.y } });
+  // Q3b.6: freed by the hero, the captives wait on the Spoils screen for the choice: settle them (as the camp check above).
+  for (const g of (await hook("spoils", {})).captives ?? []) send({ type: "lootAct", act: "captive", id: g.id, to: "settle" });
+  await sleep(300);
+  ps = await hook("peopleState");
   const rescued = ps.persons.filter((p) => p.origin === "rescued").length;
   await hook("peopleState", { creative: true });
   return [born && grown && immigrant && rescued >= 1 && rescued <= 10, `born ${born} (${kid?.name}), grown ${grown}, immigrant ${immigrant}, ${rescued} rescued, pop ${ps.population}/${ps.cap}`];

@@ -95,7 +95,7 @@ export function spawnSoldierAt(
 // awake guardian of siteId. null for an unknown kind / tile.
 export function spawnMobAt(
   kind: string, tx: number, ty: number,
-  opts: { mark?: unknown; boss?: unknown; regimentId?: unknown; siteId?: unknown } = {},
+  opts: { mark?: unknown; boss?: unknown; regimentId?: unknown; siteId?: unknown; gear?: unknown } = {},
 ): Mob | null {
   if (!(kind in MOB_KIND_CONFIG) || !inBounds(tx, ty)) return null;
   const isBoss = opts.boss === "warlord" || opts.boss === "elite";
@@ -106,6 +106,7 @@ export function spawnMobAt(
   if (typeof opts.regimentId === "string") mob.regimentId = opts.regimentId;
   if (typeof opts.siteId === "string") Object.assign(mob, { siteId: opts.siteId, siteKind: "encampment", guardianActive: true });
   if (opts.boss === "warlord" || opts.boss === "elite") makeBoss(mob, opts.boss);
+  if (opts.gear === false) mob.gear = null; // Q3b: a test mob wearing nothing (its random kit condition would perturb damage figures)
   return mob;
 }
 

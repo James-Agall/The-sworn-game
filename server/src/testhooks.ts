@@ -652,7 +652,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     reply({ value: state.testForceMarkChance });
   } else if (msg.op === "spawnMob" && typeof msg.kind === "string" && typeof msg.tx === "number" && typeof msg.ty === "number") {
     // An already-released (non-raid) mob at a tile, optionally Hunger-marked.
-    const mob = spawnMobAt(msg.kind, msg.tx, msg.ty, { mark: msg.mark, boss: msg.boss, regimentId: msg.regimentId, siteId: msg.siteId });
+    const mob = spawnMobAt(msg.kind, msg.tx, msg.ty, { mark: msg.mark, boss: msg.boss, regimentId: msg.regimentId, siteId: msg.siteId, gear: msg.gear });
     if (!mob) reply({ id: null });
     else reply({ id: mob.id, mark: mob.mark, hp: mob.hp, maxHp: mob.maxHp, damage: mob.damage, scale: mob.scale ?? 1, speed: mob.speed, range: mob.range, bodyRadius: mobBodyRadius(mob) });
   } else if (msg.op === "spawnRaidGroup" && Array.isArray(msg.kinds) && typeof msg.tx === "number" && typeof msg.ty === "number") {

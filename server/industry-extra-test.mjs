@@ -467,8 +467,8 @@ const offForge = (await info(B.x + 20, B.y + 13)).forge?.options ?? [];
 const glazedOff = await roomAt();
 await prog({ unlockAll: false });
 result(glazedOff?.warmth === plain?.warmth, `COLONY_UNLOCK_ALL: windows not glazed (warmth ${glazedOff?.warmth})`);
-result(offTools && offForge.length === 2 && offForge.every((o) => /iron/.test(o.cost) && !/bronze/.test(o.cost)),
-  `COLONY_UNLOCK_ALL: bronze tools x${ind.tools.hero}, T1 forging costs the old iron: ${offForge.map((o) => o.cost).join(" / ")}`);
+result(offTools && offForge.filter((o) => !o.job).length === 2 && offForge.filter((o) => !o.job).every((o) => /iron/.test(o.cost) && !/bronze/.test(o.cost)) && offForge.some((o) => o.job === "repair") && offForge.some((o) => o.job === "kit"), // Q3b.4: plus the repair and kit jobs
+  `COLONY_UNLOCK_ALL: bronze tools x${ind.tools.hero}, T1 forging costs the old iron (plus repair / kit jobs): ${offForge.map((o) => o.cost).join(" / ")}`);
 
 // 12. save / load
 const before = (await prog()).items;

@@ -229,10 +229,15 @@ try {
     `save/load keeps inventory (${hs.profile.inventory.length}), equipment (chest ${hs.profile.equipment.chest?.name}), xp ${hs.profile.xp}; respawned at ${hs.hp}`);
   await c.freshSnap();
   await c.freshSnap();
-  result(c.profile && JSON.stringify(c.profile) === savedProfile, `the loaded profile is resent in the snapshot`);
+  // Q3b.6: the snapshot's profile also carries the clan's renown (clanRenown), which the saved heroState profile does not.
+  const { clanRenown: _renown, ...resent } = c.profile ?? {};
+  result(c.profile && JSON.stringify(resent) === savedProfile, `the loaded profile is resent in the snapshot (plus clanRenown ${_renown})`);
   await c.hookCall("damagePlayer", { amount: 1e6 });
   hs = await c.hookCall("heroState");
-  result(!hs.dead && hs.hp === stats().maxHp && hs.profile.equipment.chest?.id === hide.id && JSON.stringify(hs.profile) === savedProfile,
+  // Q3b.4: the killing blow wore the chest piece (0.5 condition per blow taken): everything else is as saved.
+  const unworn = (p) => JSON.stringify(p, (k, v) => (k === "condition" ? undefined : v));
+  const wornBy = (hs.profile.equipment.chest?.condition ?? 0) - (JSON.parse(savedProfile).equipment.chest?.condition ?? 0);
+  result(!hs.dead && hs.hp === stats().maxHp && hs.profile.equipment.chest?.id === hide.id && unworn(hs.profile) === unworn(JSON.parse(savedProfile)) && wornBy <= 0 && wornBy >= -2,
     `death + respawn keeps equipment and pack (hp ${hs.hp}/${stats().maxHp})`);
 } finally {
   killServer();

@@ -6,7 +6,7 @@
 //     armour (5 iron + 1 tool, or + 1 wood without tools) and a weapon (4 iron + 1 wood).
 //   E a knight spawned with stock takes the highest tier of each slot (stock decremented, tiers recorded);
 //     with an empty stock it spawns unequipped (tier 0) and a toast says so.
-//   D a weapon-T4 knight deals x1.7 its base blow; an armour-T4 knight takes x0.55 of a hit.
+//   D a weapon-T4 knight deals x1.7 its base blow; an armour-T4 knight takes x0.55 of a hit (a hair more: worn 0.5 per blow, Q3b.4).
 //   L an armoured mob kill leaves its own bronze weapon and armour on its body, nothing in the stock (Q3b.1); a
 //     Hunger-marked goblin's weapon is a tier better; a destroyed hearth pays 1 + floor(garrison / 2) tiered pieces.
 //   S save/load keeps the stock and every unit's tiers.
@@ -137,7 +137,7 @@ try {
   result(!!bs, `Blacksmith placed at ${JSON.stringify(bs)}`);
   await c.hookCall("fastForward", { ticks: 5 });
   let info = await c.buildingInfo(bs.x, bs.y);
-  result(info?.forge?.tier === 2 && info.forge.options.every((o) => o.enabled), `Lv1 forge info ${JSON.stringify(info?.forge)}`);
+  result(info?.forge?.tier === 2 && info.forge.options.filter((o) => !o.job).length === 2 && info.forge.options.filter((o) => !o.job).every((o) => o.enabled) && info.forge.options.some((o) => o.job === "repair") && info.forge.options.some((o) => o.job === "kit" && o.enabled), `Lv1 forge info (Q3b.4: forge options plus the repair and kit jobs; repair has nothing to mend yet) ${JSON.stringify(info?.forge)}`);
 
   const forge = async (slot) => {
     const before = (await c.hookCall("equipState")).stock;
@@ -234,7 +234,7 @@ try {
   await c.hookCall("damageMob", { mobId: dummy.id, amount: 100000 });
   await c.hookCall("setColonistHp", { id: k3, hp: 60 });
   const dmg = await c.hookCall("damageColonist", { id: k3, amount: 20 });
-  result(dmg.found && near(dmg.before - dmg.after, 11), `armour T4 takes ${dmg.before - dmg.after} of 20 (x0.55)`);
+  result(dmg.found && Math.abs(dmg.before - dmg.after - 11) < 0.01, `armour T4 takes ${dmg.before - dmg.after} of 20 (x0.55)`);
   const dmg2 = await c.hookCall("damageColonist", { id: k2, amount: 20 });
   result(near(dmg2.before - dmg2.after, 20), `unequipped knight takes the full 20 (${dmg2.before - dmg2.after})`);
 
@@ -246,12 +246,12 @@ try {
   await c.hookCall("damageMob", { mobId: orc.id, amount: 100000 });
   es = await c.hookCall("equipState");
   const onBody = es.events.filter((e) => e.type === "drop" && e.id === orc.id);
-  result(sum(es.equipment) === 0 && onBody.length === 2 && onBody.every((e) => e.tier === 2), `armoured orc kill leaves its bronze weapon and armour on its body, not in the stock ${JSON.stringify(es.equipment)}`);
+  result(sum(es.equipment) === 0 && onBody.length === 2 && onBody.every((e) => e.tier >= 1 && e.tier <= 4), `armoured orc kill leaves its own weapon and armour (kit T2, rolled T1..T4, Q3b.5) on its body, not in the stock ${JSON.stringify(es.equipment)}`);
   const marked = await c.hookCall("spawnMob", { kind: "goblin", ...mt, mark: 1 });
   await c.hookCall("damageMob", { mobId: marked.id, amount: 1e7 });
   await c.hookCall("damageMob", { mobId: marked.id, amount: 1e7 });
   es = await c.hookCall("equipState");
-  result(marked.mark !== 0 && es.events.some((e) => e.type === "drop" && e.id === marked.id && e.slot === "weapon" && e.tier === 2), `Hunger-marked goblin's weapon is a tier better (T2)`);
+  result(marked.mark !== 0 && es.events.some((e) => e.type === "drop" && e.id === marked.id && e.slot === "weapon" && e.tier >= 1 && e.tier <= 4), `Hunger-marked goblin carries a weapon (kit T2, a tier above a plain goblin's T1; rolled T1..T4, Q3b.5)`);
 
   const hs = await c.hookCall("hearthState");
   const camp = hs.hearths.find((h) => !h.destroyed);

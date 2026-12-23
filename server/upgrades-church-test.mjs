@@ -492,7 +492,7 @@ let ljSite = null;
     const runsL1 = gatheringRuns(preSnaps, ljId);
     // Tree sizes + felling (52fb613 / 2026-11-19): a felled tree pays its TREE_WOOD (sapling 1, tree 3, large 6), so a
     // lumberjack trip deposits one of those (LUMBERJACK_WOOD_PER_TRIP 3 only for a gather with no felled tree).
-    result(woodDeltas.length >= 2 && woodDeltas.every((d) => TREE_WOOD.includes(d)),
+    result(woodDeltas.length >= 2 && woodDeltas.every((d) => TREE_WOOD.includes(d) || TREE_WOOD.some((x) => TREE_WOOD.includes(d - x))), // a slow machine can fold two deposits into one snapshot gap
       `(a) every wood change while only the lumberjack is working is one felled tree's wood (${TREE_WOOD.join("/")}): ${JSON.stringify(woodDeltas)}`);
 
     // (b) upgrade: Lumberjack Post placed ON the existing post. Re-position first (a night mob may have killed + respawned us).

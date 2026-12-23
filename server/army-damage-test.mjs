@@ -28,6 +28,8 @@ const T = { Empty: 0, FarmPlot: 4, KnightPost: 5, ArcherPost: 6, Blacksmith: 26,
 // Server isMilitaryTile: KnightPost, CastleLevel2/3, ArcherPost, MilitiaPost, MilitiaCamp2/3.
 const MILITARY = new Set([5, 17, 18, 6, 32, 33, 34]);
 const TILE = 32;
+// Q3b.4: a soldier's weapon wears 0.25 per blow struck, so later hits are a hair under base x multiplier (about 1e-4 each).
+const WEAR_TOL = 5e-3;
 const BASE_DAMAGE = { knight: 12, militia: 6, archer: 8 }; // level-1 stats (KNIGHT_LEVEL_STATS[0], MILITIA_LEVEL_STATS[0], ARCHER_DAMAGE)
 
 function connect() {
@@ -183,7 +185,7 @@ a.onSnap = (prev, cur) => {
     const mult = armyMult(a, attacker.postX, attacker.postY);
     const drop = (before.hp - after.hp) / WEAPON_MULT[attacker.weaponTier ?? 0];
     hits.push({ post, kind: attacker.kind, mob: before.kind, drop, base: BASE_DAMAGE[cls], expected: BASE_DAMAGE[cls] * mult, mult });
-    if (Math.abs(drop - BASE_DAMAGE[cls] * mult) > 1e-6)
+    if (Math.abs(drop - BASE_DAMAGE[cls] * mult) > WEAR_TOL)
       info(`MISMATCH detail: effects=${JSON.stringify(cur.effects)} prevMobs@pos=${JSON.stringify(prev.mobs.filter((m) => Math.hypot(m.x - before.x, m.y - before.y) < 40))} curMob=${JSON.stringify(after)} attackers=${JSON.stringify(cur.colonists.filter((k) => cur.effects.some((e) => e.fromX === k.x && e.fromY === k.y)))}`);
   }
 };
@@ -200,7 +202,7 @@ while (!enough() && Date.now() < deadline) {
     // A soldier its orc has beaten is replaced.
     if (!a.snap.colonists.some((k) => k.kind === p.kind && Math.floor(k.postX) === p.x && Math.floor(k.postY) === p.y)) await hook(a, { op: "spawnSoldier", kind: p.kind, x: p.x * TILE + TILE / 2, y: p.y * TILE + TILE / 2 });
     const busy = a.snap.mobs.some((m) => m.kind === "orc" && Math.abs(m.x / TILE - p.x) < 6 && Math.abs(m.y / TILE - p.y) < 6);
-    if (!busy) await hook(a, { op: "spawnMob", kind: "orc", tx: p.x + 2, ty: p.y });
+    if (!busy) await hook(a, { op: "spawnMob", kind: "orc", tx: p.x + 2, ty: p.y, gear: false });
   }
   await sleep(500);
 }
@@ -209,15 +211,15 @@ a.onSnap = null;
 
 for (const h of hits) info(`hit ${h.post} ${h.kind} -> ${h.mob}: drop ${h.drop.toFixed(4)} (expected ${h.expected.toFixed(4)} = ${h.base} x ${h.mult.toFixed(2)})`);
 info(`skipped effects: ${JSON.stringify(unmatched)}`);
-const bad = hits.filter((h) => Math.abs(h.drop - h.expected) > 1e-6);
+const bad = hits.filter((h) => Math.abs(h.drop - h.expected) > WEAR_TOL);
 result(hits.length > 0 && bad.length === 0, `all ${hits.length} isolated hits dealt exactly base x multiplier (mismatches: ${bad.length}${bad.length ? " " + JSON.stringify(bad.slice(0, 5)) : ""})`);
 const lHits = hitsOf("L", "knight");
 const kHits = hitsOf("K", "knight");
-result(lHits.length > 0 && lHits.every((h) => Math.abs(h.drop - 12) < 1e-6), `lone knight (no army neighbours): ${lHits.length} hits, all 12 (${[...new Set(lHits.map((h) => +h.drop.toFixed(4)))]})`);
-result(kHits.length > 0 && kHits.every((h) => Math.abs(h.drop - 13.8) < 1e-6), `clustered knight (Militia + Archer + Blacksmith adjacent): ${kHits.length} hits, all 13.8 = 12 x 1.15 (${[...new Set(kHits.map((h) => +h.drop.toFixed(4)))]})`);
+result(lHits.length > 0 && lHits.every((h) => Math.abs(h.drop - 12) < WEAR_TOL), `lone knight (no army neighbours): ${lHits.length} hits, all 12 (${[...new Set(lHits.map((h) => +h.drop.toFixed(4)))]})`);
+result(kHits.length > 0 && kHits.every((h) => Math.abs(h.drop - 13.8) < WEAR_TOL), `clustered knight (Militia + Archer + Blacksmith adjacent): ${kHits.length} hits, all 13.8 = 12 x 1.15 (${[...new Set(kHits.map((h) => +h.drop.toFixed(4)))]})`);
 const mHits = hitsOf("M", "militia"), aHits = hitsOf("A", "archer");
-result(mHits.length > 0 && mHits.every((h) => Math.abs(h.drop - 6.6) < 1e-6), `clustered militia: ${mHits.length} hits, all 6.6 = 6 x 1.10`);
-result(aHits.length > 0 && aHits.every((h) => Math.abs(h.drop - 8.8) < 1e-6), `clustered archer: ${aHits.length} hits, all 8.8 = 8 x 1.10`);
+result(mHits.length > 0 && mHits.every((h) => Math.abs(h.drop - 6.6) < WEAR_TOL), `clustered militia: ${mHits.length} hits, all 6.6 = 6 x 1.10`);
+result(aHits.length > 0 && aHits.every((h) => Math.abs(h.drop - 8.8) < WEAR_TOL), `clustered archer: ${aHits.length} hits, all 8.8 = 8 x 1.10`);
 
 console.log(`\n${fails === 0 ? "ALL PASS" : `${fails} FAIL(S)`} in ${el()}`);
 a.ws.close();

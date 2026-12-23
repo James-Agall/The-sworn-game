@@ -182,7 +182,7 @@ result(hpBad.length === 0 && hpOk > 0, `raid mob maxHp scaled x${HARD.mobHp} (${
 const me0 = a.snap.players.find((p) => p.id === a.id());
 await hook("setRaids", { enabled: false });
 await hook("ignorePlayers", { value: false });
-const g = await hook("spawnMob", { kind: "goblin", tx: Math.floor(me0.x / 32), ty: Math.floor(me0.y / 32) });
+const g = await hook("spawnMob", { kind: "goblin", tx: Math.floor(me0.x / 32), ty: Math.floor(me0.y / 32), gear: false });
 let firstDrop = 0;
 let lastHp = a.snap.players.find((p) => p.id === a.id()).hp;
 for (let i = 0; i < 150 && !firstDrop; i++) {

@@ -24,7 +24,7 @@ import {
   RAID_RETURN_SECONDS, RELATION_CAPTIVES_MAX, RELATION_PER_CAPTIVE, RENOWN_BATTLE_BODIES, RENOWN_BATTLE_MAX, RENOWN_PER_CAPTIVE,
 } from "./constants.js";
 import { clans, colonists, gravestones, hearths, mobs, players, sites, state, type Clan } from "./state.js";
-import type { Colonist, Mob, Player } from "./types.js";
+import type { Colonist, HearthState, Mob, Player } from "./types.js";
 import { clanById, clanOf, withClan } from "./clans.js";
 import { equipEvent, grantFoundEquipment, grantRareItem, handleEquipItem, rareName, isEquippedKind, mobTakeBetterPiece, pieceCondition, setPieceCondition, stockAddPiece, stockConditions } from "./heroes.js";
 import { FOLLOW_MAX, followersOf } from "./followers.js";
@@ -389,7 +389,8 @@ function captiveAct(p: Player, id: string, to: unknown): string {
   const sp = spoilsOf(), list = sp.captives ?? [], g = list.find((x) => x.id === id);
   if (!g) return "They have gone";
   if (g.returnIn !== undefined) return `They are on their way home to ${g.homeName}`;
-  const clanId = state.clan.id, h = hearths.get(g.hearth);
+  // A group whose camp's hearth is no longer on the books still settles (from where it was freed), not vanishes.
+  const clanId = state.clan.id, h = hearths.get(g.hearth) ?? ({ siteId: g.hearth, siteKind: "encampment", x: g.x, y: g.y } as unknown as HearthState);
   const gone = () => list.splice(list.indexOf(g), 1);
   const label = `${g.n} captive${g.n === 1 ? "" : "s"}`;
   if (to === "return") {

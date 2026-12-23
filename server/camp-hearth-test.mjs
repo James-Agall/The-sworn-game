@@ -270,8 +270,11 @@ try {
   result(dead.guardians.length > 0 && dead.guardians.every((g) => g.tactic === "leave"), `all ${dead.guardians.length} guardians rout (leave): ${dead.guardians.map((g) => g.tactic).join(",")}`);
   result(tactics.events.some((e) => e.regiment === camp.siteId && e.type === "rout"), "rout went through startRout (tactics event)");
   // Camp templates: each loot chest in the camp adds CAMP_CHEST_LOOT (25 gold) on top of 15 per guardian.
-  const loot = 15 * camp.garrison + 25 * (camp.campChests ?? 0);
-  result(goal.stock.gold - goldBefore === loot, `loot ${goal.stock.gold - goldBefore} gold (= 15 x garrison ${camp.garrison} + 25 x ${camp.campChests ?? 0} chest(s))`);
+  // Q3b.6: plus the leader's chest, 40 gold x the camp's difficulty (x0.75..1.25, seeded), told in the toast.
+  const leaderGold = Number(/the leader's chest held (\d+) gold/.exec(toast)?.[1] ?? NaN);
+  const loot = 15 * camp.garrison + 25 * (camp.campChests ?? 0) + leaderGold;
+  result(Number.isFinite(leaderGold) && leaderGold >= 30 && leaderGold <= 40 * 6 * 1.25, `the leader's chest held ${leaderGold} gold (Q3b.6, in the toast)`);
+  result(goal.stock.gold - goldBefore === loot, `loot ${goal.stock.gold - goldBefore} gold (= 15 x garrison ${camp.garrison} + 25 x ${camp.campChests ?? 0} chest(s) + leader's chest ${leaderGold})`);
   result(/^The bandit camp breaks and scatters!/.test(toast), `toast: "${toast}"`);
   result(hs.campsDestroyed === 1 && goal.campsDestroyed === 1, `campsDestroyed ${hs.campsDestroyed}`);
   result(!standingIn(c.snap.hearths ?? []).has(camp.y * c.W() + camp.x), "snapshot `hearths` drops it");

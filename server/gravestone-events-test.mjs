@@ -5,7 +5,7 @@
 //   B) One death: one "death" event and exactly one new gravestone, where the colonist stood (<= 8px), variant 0/1.
 //   C) Several deaths in one tick (4 knights on one spot, so look-alike stones; then knights + builders back to
 //      back): per snapshot, new gravestones == "death" events == colonists that vanished, positions matched 1:1.
-//   D) Gravestones persist across snapshots, and are removed only on the dawn snapshot, all at once.
+//   D) Gravestones persist across snapshots, and are removed only on the dawn snapshot, all at once (Q3b: except bodies still holding gear, which wait to be looted).
 //   E) Night/dawn events arrive in the same snapshot as the isNight flip, one each.
 // Sends "restart" first, which resets the world for every connected client.
 import WebSocket from "ws";
@@ -83,7 +83,9 @@ c.listeners.push((s, prev, evs) => {
 
   if (dawnFlip) {
     // Everything from before the dawn is wiped; stones from deaths in the dawn tick itself may follow.
-    if (s.gravestones.length > deathEvs.length) bad.dawnLeft.push(`${s.gravestones.length} left, ${deathEvs.length} deaths`);
+    // Q3b.2/3: a body still holding gear (`loot` in the snapshot) is kept for LOOT_BODY_KEEP_TICKS: only the bare stones go.
+    const bare = s.gravestones.filter((g) => !g.loot).length;
+    if (bare > deathEvs.length) bad.dawnLeft.push(`${bare} bare left, ${deathEvs.length} deaths`);
     return;
   }
   const added = s.gravestones.slice(prev.gravestones.length);
@@ -157,7 +159,8 @@ await nextSnaps(1);
 jumping = false;
 await wait((m) => m.type === "snapshot" && !m.isNight && dawnFlips >= 1, 15000).catch(() => {});
 await nextSnaps(2);
-result(stones() === 0 && dawnFlips >= 1, `D: all gravestones gone after the dawn (now ${stones()}, dawnFlips=${dawnFlips})`);
+const bareLeft = c.snap.gravestones.filter((g) => !g.loot).length; // Q3b.2/3: bodies holding gear (`loot`) outlast the dawn
+result(bareLeft === 0 && dawnFlips >= 1, `D: all bare gravestones gone after the dawn (${bareLeft} bare, ${stones() - bareLeft} bodies holding gear kept, dawnFlips=${dawnFlips})`);
 
 // ---------------------------------------------------------------- invariants over the whole run
 result(bad.count.length === 0, `C: per snapshot, colonist gravestones == death events (${bad.count.slice(0, 3).join(" / ") || "no mismatches"})`);

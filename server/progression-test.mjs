@@ -153,7 +153,7 @@ await place(S.x, S.y, T.Blacksmith);
 result(tileAt(S.x, S.y) === T.Blacksmith, "Blacksmith built once the anvil, hammer & tongs and a Bloomery exist");
 await until(() => c.snap.colonists.some((u) => u.kind === "artisan" && u.postX === S.x && u.postY === S.y), 5000);
 const f0 = (await info(S.x, S.y)).forge;
-result(f0 && f0.options.every((o) => !o.enabled && /level-2 Smith/.test(o.reason)), `level-1 smith can't forge: ${f0?.options.map((o) => o.reason).join(" / ")}`);
+result(f0 && f0.options.filter((o) => !o.job).length === 2 && f0.options.filter((o) => !o.job).every((o) => !o.enabled && /level-2 Smith/.test(o.reason)) && f0.options.some((o) => o.job === "repair" && !o.enabled) && f0.options.some((o) => o.job === "kit"), `level-1 smith can't forge gear (Q3b.4: the repair and kit jobs are listed too, repair idle with nothing worn): ${f0?.options.map((o) => o.reason).join(" / ")}`);
 await hook("progression", { xpAt: { x: S.x, y: S.y, xp: 100 } });
 const f1 = (await info(S.x, S.y)).forge;
 result(f1 && f1.options.some((o) => o.enabled), `level-2 smith can forge T1: ${f1?.options.map((o) => o.reason || "ok").join(" / ")}`);

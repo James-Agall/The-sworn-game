@@ -128,7 +128,7 @@ await clearArena();
     `C: riders unlock on day ${rs.unlockDays.goblinRider}, ride as a riderPack faction and a non-core greenskin extra`);
 
   const knight = (await hook("spawnSoldier", { kind: "knight", x: px(A.x), y: px(A.y), stance: "defensive" })).id;
-  const rider = await hook("spawnMob", { kind: "goblinRider", tx: A.x + 8, ty: A.y });
+  const rider = await hook("spawnMob", { kind: "goblinRider", tx: A.x + 8, ty: A.y, gear: false });
   result(rider.maxHp === Math.round(BASE.goblinRider.maxHp * rider.scale), `C: rider spawned (${rider.maxHp} hp, ${rider.damage} dmg, size ${rider.scale}, speed ${rider.speed.toFixed(1)})`);
   const since = sg.cycleTick;
   let charge = null;
@@ -156,7 +156,7 @@ await clearArena();
   result(chargeDist !== null && maxAfter > chargeDist + TILE * 2, `C: then it rides off (hit and run): ${chargeDist?.toFixed(1)}px -> ${maxAfter.toFixed(1)}px`);
 
   // Pikemen are its bane: a pikeman's blow lands x1.6, a knight's x1.
-  const rider2 = await hook("spawnMob", { kind: "goblinRider", tx: A.x + 14, ty: A.y + 8 });
+  const rider2 = await hook("spawnMob", { kind: "goblinRider", tx: A.x + 14, ty: A.y + 8, gear: false });
   const pike = (await hook("spawnSoldier", { kind: "pikeman", x: px(A.x - 10), y: px(A.y + 10), stance: "defensive" })).id;
   await hook("damageMob", { mobId: rider2.id, amount: 10, byColonist: pike });
   const afterPike = (await mobState()).find((m) => m.id === rider2.id).hp;
