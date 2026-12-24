@@ -16,7 +16,7 @@ Copied from the Claude Doc "Sworn work queue" (https://claude.ai/artifact/32yahh
 - [x] Q7b.5 Brewery
 - [x] Q7b.6 Dairy
 - [x] Q7b.7 Harvest and sowing
-- [ ] Q7b.8 Milking
+- [x] Q7b.8 Milking
 - [ ] Q7b.9 Shearing
 - [ ] Q7b.10 Truffle hunt
 - [ ] Q7b.11 Orchard
