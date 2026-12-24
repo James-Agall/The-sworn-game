@@ -29,11 +29,31 @@ export const unitOnRoad = (id: string): Colonist | undefined => {
 export function leaveRoad(id: string) {
   for (const j of journeys.values()) j.units = j.units.filter((c) => c.id !== id);
 }
-export function roadPosition(j: Journey, tick: number): { x: number; y: number } {
+export function roadPosition(j: Pick<Journey, "start" | "path">, tick: number): { x: number; y: number } {
   const t = tick - j.start, i = j.path.findIndex((p) => p.t >= t);
   if (i < 0) return j.path[j.path.length - 1];
   const b = j.path[i], a = j.path[Math.max(0, i - 1)], f = b.t > a.t ? Math.max(0, (t - a.t) / (b.t - a.t)) : 1;
   return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+}
+
+// Q4b.7 supply caravans on their way from a town to the host (supplyCaravans.ts), numbers only like the host itself.
+export interface CaravanGoods { food: number; ammo: number; kits: number; medicine: number }
+export interface SupplyCaravan {
+  id: string;
+  clan: number;
+  from: string;
+  goods: CaravanGoods;
+  start: number;
+  path: RoadPoint[];
+  // The chance of being raided on this leg, and the tick at which it is (undefined: it gets through).
+  risk: number;
+  raidAt?: number;
+}
+export const supplyCaravans = new Map<string, SupplyCaravan>();
+export const caravansForSave = () => [...supplyCaravans.values()].map((c) => structuredClone(c));
+export function restoreCaravans(saved: SupplyCaravan[] | undefined) {
+  supplyCaravans.clear();
+  for (const c of saved ?? []) supplyCaravans.set(c.id, structuredClone(c));
 }
 
 // ---- saves ---- (the units are saved with the colonists, saves.ts)

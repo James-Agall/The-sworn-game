@@ -9,7 +9,7 @@ import { townLedgerForSave, restoreTownMarket, restoreTownRecruit } from "./town
 import {cleanTalkMemory,cleanPersona} from '@colony/shared/llmTalk';
 import { restoreStoreConfigs, storeConfigsForSave } from "./shops.js";
 import { lodgersForSave, restoreVisitors } from "./visitors.js";
-import { journeys, journeysForSave, restoreJourneys } from "./onRoad.js";
+import { caravansForSave, journeys, journeysForSave, restoreCaravans, restoreJourneys } from "./onRoad.js";
 import { followersInsideForSave, resetFollowers, restoreFollowers } from "./followers.js";
 import { battleReservesForSave, battles } from "./battleSize.js";
 import { resetPlayerCombat } from "./playerCombat.js";
@@ -411,6 +411,7 @@ function snapshotWorldInner(diffLayer: boolean) {
     // Forts phase D2: open settlement quests (optional: older saves have none).
     // Q4b.2: hosts on the road.
     journeys: journeysForSave() as ReturnType<typeof journeysForSave> | undefined,
+    supplyCaravans: caravansForSave() as ReturnType<typeof caravansForSave> | undefined,
     quests: questsForSave() as ReturnType<typeof questsForSave> | undefined,
     // Forts phase E: Trading Posts (auto-send, rebuild timers) and recent raid anchors (optional; the wagons
     // themselves are colonists).
@@ -682,6 +683,7 @@ function applyWorldInner(s: WorldState) {
   // Companions section 2: knocked-out followers back off the map into their list.
   restoreFollowers();
   restoreJourneys(s.journeys);
+  restoreCaravans(s.supplyCaravans);
   // Q3.0c: a fight's waiting units were saved with the live ones and are on the map now.
   battles.clear();
   // Saves from before settlements: attach every unit to the Town Center nearest its post (never rejects).

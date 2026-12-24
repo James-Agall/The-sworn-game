@@ -1,3 +1,5 @@
+import { logisticsOf } from "./armyUpkeep.js";
+import { sendCaravan } from "./supplyCaravans.js";
 import type { TroopKind } from "@colony/shared/towns";
 import { townWagesDawn } from "./townRecruit.js";
 import { followerIndoors } from "./followers.js";
@@ -612,6 +614,13 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     const st = sites.get(msg.siteId);
     if (st) st.sighted = true;
     reply({ found: !!st });
+  } else if (msg.op === "supplyCaravan") {
+    // Q4b.7: one leaves for the host now, with full stores and an empty pack.
+    Object.assign(state.stock, { grain: 2000, wood: 500 });
+    logisticsOf().pack = 0;
+    const v = sendCaravan(state.clan);
+    if (v) v.raidAt = undefined;
+    reply({ sent: !!v });
   } else if (msg.op === "townAway" && typeof msg.id === "string") {
     // Town recruiting: the soldier steps into a building with the hero (off the world's unit list) and back.
     followerIndoors(msg.id, msg.away === true);

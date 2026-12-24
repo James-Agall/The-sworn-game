@@ -164,7 +164,7 @@ function reroster(post: TradingPostState, tx: number, ty: number, lv: number) {
 
 // ---- Destinations, hazards, routes ----
 
-function hazardsNow(): Hazard[] {
+export function hazardsNow(): Hazard[] {
   const out: Hazard[] = [];
   for (const s of sites.values()) {
     if (s.faction === "human" || s.cleared || s.captured) continue;
@@ -529,7 +529,7 @@ export function noteWagonHit(w: Colonist) {
   withClan(clanById(w.clan ?? 0), () => broadcastEvent("raid", "Trader wagon under attack!"));
 }
 
-function nearestPlaceName(tx: number, ty: number): string {
+export function nearestPlaceName(tx: number, ty: number): string {
   let best = "";
   let bestD = Infinity;
   for (const s of sites.values()) {

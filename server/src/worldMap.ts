@@ -8,7 +8,7 @@ import { colonists, sites, state } from "./state.js";
 import { townCentersOfClan } from "./clans.js";
 import { tierOf } from "./diplomacy.js";
 import { isSoldierKind } from "./unitKinds.js";
-import { journeys } from "./onRoad.js";
+import { journeys, roadPosition, supplyCaravans } from "./onRoad.js";
 import { warbandName, warbandSize, warbandTile, warbands } from "./warbands.js";
 
 const STEP = 4;
@@ -80,6 +80,11 @@ export function worldMapSnapshot(player: Player): WorldMapSnapshot {
   for (const b of warbands.values()) {
     const at = warbandTile(b);
     if (b.sighted && eyes.some((e) => Math.hypot(e.x - at.x, e.y - at.y) <= BAND_SHOWN_TILES)) places.push({ id: b.id, kind: "band", name: warbandName(b), x: at.x, y: at.y, faction: b.fromSite ? "human" : b.faction, count: warbandSize(b) });
+  }
+  // Q4b.7 the clan's supply caravans.
+  for (const v of supplyCaravans.values()) if (v.clan === clan) {
+    const at = roadPosition(v, state.cycleTick);
+    places.push({ id: v.id, kind: "caravan", name: `Supply caravan from ${v.from}`, x: Math.floor(at.x), y: Math.floor(at.y), seconds: Math.max(0, Math.ceil((v.start + v.path[v.path.length - 1].t - state.cycleTick) / TICK_RATE)), risk: Math.round(v.risk * 100) });
   }
   // On the road they are off the map (onRoad.ts).
   let soldiers = journeys.get(player.profileKey)?.units.filter((c) => c.hp > 0).length ?? 0;

@@ -5,12 +5,12 @@
 // the army's pack, which holds at most the carry capacity (backs, pack mules, army wagons, Cellars at home) and
 // refills from the stores each dawn. Campaign (Q4b.5) builds its supplies on this. The dawn itself runs in
 // colonists.ts (meal: armyFoodDawn) and townRecruit.ts (wages: townWagesDawn); the numbers are in constants.ts.
-import { TILE_SIZE, TileType } from "@colony/shared/protocol";
+import { TICK_RATE, TILE_SIZE, TileType } from "@colony/shared/protocol";
 import { TROOPS, type ArmyDays, type ArmyUpkeep, type SupplyRow, type TroopKind } from "@colony/shared/towns";
 import type { Colonist } from "./types.js";
 import { colonists, heroProfiles, state, type Clan } from "./state.js";
 import { hired } from "./townLedger.js";
-import { unitOnRoad } from "./onRoad.js";
+import { type CaravanGoods, supplyCaravans, unitOnRoad } from "./onRoad.js";
 import { tileIndicesOf } from "./chunks.js";
 import { clanIdAtIndex, inClan } from "./clans.js";
 import { spoilsOfClan } from "./spoilsData.js";
@@ -137,6 +137,25 @@ export function packUp(host: Colonist[], share: number) {
     food -= take;
   }
 }
+// Q4b.7: what a caravan to this host takes from the stores: what the pack lacks, counting those already on the way.
+export function packCaravan(host: Colonist[], coming: CaravanGoods[]): CaravanGoods {
+  const l = logisticsOf(), sp = spoilsOfClan(state.clan), sum = (k: keyof CaravanGoods) => coming.reduce((n, g) => n + g[k], 0);
+  const was = { pack: l.pack, ammo: l.ammo ?? 0, medicine: l.medicine ?? 0, kits: sp.kits ?? 0 };
+  const put = (food: number, ammo: number, medicine: number, kits: number) => { l.pack = food; l.ammo = ammo; l.medicine = medicine; sp.kits = kits; };
+  const from = { food: was.pack + sum("food"), ammo: was.ammo + sum("ammo"), medicine: was.medicine + sum("medicine"), kits: was.kits + sum("kits") };
+  put(from.food, from.ammo, from.medicine, from.kits);
+  packUp(host, resupplyShare());
+  const goods = { food: round1(l.pack - from.food), ammo: round1(l.ammo! - from.ammo), medicine: round1(l.medicine! - from.medicine), kits: sp.kits! - from.kits };
+  put(was.pack, was.ammo, was.medicine, was.kits);
+  return goods;
+}
+export function unpackCaravan(g: CaravanGoods) {
+  const l = logisticsOf(), sp = spoilsOfClan(state.clan);
+  l.pack = round1(l.pack + g.food);
+  l.ammo = round1((l.ammo ?? 0) + g.ammo);
+  l.medicine = round1((l.medicine ?? 0) + g.medicine);
+  sp.kits = (sp.kits ?? 0) + g.kits;
+}
 // A host leaving home: food over the fill chosen goes back to the stores, and the rest is packed at once.
 export function packForRoad(host: Colonist[]) {
   const l = logisticsOf(), over = Math.floor(Math.min(l.pack, packLoad() - carryCapacity(host.length).total * packFill()));
@@ -200,8 +219,9 @@ export function setPackFill(fill: unknown): boolean {
 // Dawn, after the home meal: the pack refills from the stores toward the capacity (packUp), then the soldiers away eat
 // from it, in order, while it lasts, and use the rest of the kit. Returns those it could not feed, and what ran out.
 export function packMeal(away: Colonist[], soldiers: Colonist[]): { unfed: Set<Colonist>; out: string[] } {
-  const l = logisticsOf(), unfed = new Set<Colonist>();
-  packUp(hostOf(soldiers), resupplyShare());
+  const l = logisticsOf(), unfed = new Set<Colonist>(), host = hostOf(soldiers);
+  // Q4b.7: a host away is resupplied by caravan (supplyCaravans.ts), not out of thin air.
+  if (!host.some((c) => isAway(c))) packUp(host, resupplyShare());
   for (const c of away) {
     const want = soldierRation(c);
     if (l.pack + 1e-9 >= want) l.pack -= want;
@@ -263,6 +283,8 @@ export function armyUpkeepView(extra: Colonist[] = [], storeDays: number | null 
     carry: { backs: Math.floor(cap.backs), mules: Math.floor(cap.mules), wagons: Math.floor(cap.wagons), stores: Math.floor(cap.stores) },
     mules: l.mules, wagons: l.wagons, storehouses: cap.storehouses, muleCost: ARMY_MULE_COST, wagonCost: ARMY_WAGON_COST,
     supplies: supplyRows(list.map((s) => s.c)), host: host.length, load: Math.round(packLoad()), pace: Math.round(loadPace(host.length) * 100) / 100, fill: packFill(), fills: PACK_FILLS,
+    caravans: [...supplyCaravans.values()].filter((v) => v.clan === state.clan.id).map((v) => ({ from: v.from, seconds: Math.max(0, Math.ceil((v.start + v.path[v.path.length - 1].t - state.cycleTick) / TICK_RATE)), risk: Math.round(v.risk * 100), food: Math.floor(v.goods.food) })),
+    caravansHeld: !!l.noCaravans,
     foodMult: round1(quartermasterFoodMult() * 100) / 100,
     ...(qm ? { quartermaster: { name: heroProfiles.get(HERO_KEY_PREFIX + qm)?.heroName ?? "Your quartermaster", level: roleLevel("quartermaster") } } : {}),
   };
@@ -287,6 +309,8 @@ export function sanitizeLogistics(raw: unknown): Clan["progress"]["logistics"] |
   const out: NonNullable<Clan["progress"]["logistics"]> = { mules: Math.floor(n(r.mules)), wagons: Math.floor(n(r.wagons)), pack: round1(n(r.pack)) };
   for (const k of ["ammo", "medicine"] as const) if (n(r[k])) out[k] = round1(n(r[k]));
   if (n(r.kitWear)) out.kitWear = Math.min(1, n(r.kitWear));
+  if (typeof r.sentDay === "number" && Number.isInteger(r.sentDay)) out.sentDay = r.sentDay;
+  if (r.noCaravans === true) out.noCaravans = true;
   if (PACK_FILLS.includes(r.fill as number) && r.fill !== 1) out.fill = r.fill as number;
   return Object.values(out).some(Boolean) ? out : undefined;
 }

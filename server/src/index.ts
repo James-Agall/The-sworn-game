@@ -580,7 +580,7 @@ function handleMessage(player: Player, message: ClientMessage) {
     if (message.army) sendTo(player, { type: "army", ...armySnapshot(player) });
     else sendTo(player, { type: "towns", ...townsSnapshot(player) });
   } else if (message.type === "townLogistics") {
-    handleTownLogistics(player, message.buy, message.fill);
+    handleTownLogistics(player, message.buy, message.fill, message.caravans);
     if (message.army) sendTo(player, { type: "army", ...armySnapshot(player) });
     else sendTo(player, { type: "towns", ...townsSnapshot(player) });
   } else if (message.type === "townJobs") {

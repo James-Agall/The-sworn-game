@@ -116,6 +116,9 @@ export interface ArmyUpkeep extends ArmyDays {
   pace: number;
   fill: number;
   fills: number[];
+  // Q4b.7 supply caravans on the way (`risk`: percent), and whether the player holds them back.
+  caravans: { from: string; seconds: number; risk: number; food: number }[];
+  caravansHeld: boolean;
   rows: { kind: TroopKind; hired: number; own: number; food: number; wages: number }[];
   soldiers: number;
   food: number;
@@ -233,6 +236,6 @@ export type ClientTownMessage =
   // Q4.7: how many soldiers stay in a town of yours (its id).
   | { type: "armyGarrison"; town: string; count: number }
   | { type: "armyOrder"; order: "hold" | "follow" }
-  | { type: "townLogistics"; buy?: "mule" | "wagon"; fill?: number; army?: boolean }
+  | { type: "townLogistics"; buy?: "mule" | "wagon"; fill?: number; caravans?: boolean; army?: boolean }
   | { type: "townJobs"; work: string; count: number | null };
 export type ColonistTroopKind = Extract<ColonistKind, TroopKind>;

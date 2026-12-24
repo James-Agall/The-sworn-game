@@ -86,12 +86,20 @@ await sleep(2500);
 const strip = await page.evaluate(() => { const e = document.getElementById("army-strip"), r = e.getBoundingClientRect(); return { text: e.innerText.replace(/\s+/g, " "), on: getComputedStyle(e).display !== "none" && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest("#army-strip") === e }; });
 check(strip.on && /Pack food/.test(strip.text) && /Ammo/.test(strip.text) && /Load/.test(strip.text), `the strip on the world map: ${strip.text}`);
 await shot("q4b.5-strip.png");
+// Q4b.7: a supply caravan on its way to the host.
+const sent = await hook("supplyCaravan", {});
+await sleep(2500);
+const cart = await page.evaluate(() => window.__map.places.find((p) => p.kind === "caravan"));
+check(sent?.sent !== false && cart, `on the map: ${cart?.name}`);
+if (cart) { await page.mouse.move(...px(cart.x, cart.y)); await sleep(300); check((await page.locator(".wm-tip").innerText()).startsWith("Supply caravan"), await page.locator(".wm-tip").innerText()); }
+await shot("q4b.7-caravan.png");
 await page.keyboard.press("Shift+M");
 await sleep(500);
 await page.keyboard.press("Shift+P");
 await sleep(1500);
 const kit = await page.evaluate(() => document.querySelector(".army-kit")?.innerText ?? "");
 check(/Food/.test(kit) && /Ammunition/.test(kit) && /Repair kits/.test(kit) && /Medicine/.test(kit), "the party screen lists the four supplies");
+check(await page.evaluate(() => /Supply caravans: from/.test(document.body.innerText)), "the party screen tells of the caravan");
 await shot("q4b.5-party.png");
 await page.keyboard.press("Shift+P");
 await sleep(500);

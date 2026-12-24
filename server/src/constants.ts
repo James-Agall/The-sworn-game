@@ -2421,6 +2421,14 @@ export const KIT_MEND = 5;
 export const KIT_WEAR = 4;
 export const KIT_WEAR_FLOOR = 20;
 export const NO_AMMO_DAMAGE = 0.6;
+// Q4b.7 supply caravans: one leaves the nearest town at dawn for a host away, with what the pack lacks (at most the
+// resupply share of the capacity). The chance of a raid adds up over the road: RISK_PER_TILE everywhere, and near a
+// hostile place RISK_PER_HAZARD x its weight (WAGON_HAZARD_*; a hostile town, and a band on the march, count as a camp).
+// Raiders carry CARAVAN_TAKEN of the goods off to the nearest camp within CARAVAN_CAMP_TILES; the rest is spoilt.
+export const CARAVAN_RISK_PER_TILE = 0.0002;
+export const CARAVAN_RISK_PER_HAZARD = 0.0006;
+export const CARAVAN_TAKEN = 0.5;
+export const CARAVAN_CAMP_TILES = 60;
 // How full the player has the army packed (x capacity). Over the capacity the host is slower on the world map: by the
 // same measure it is overloaded, down to OVERLOAD_MIN_PACE.
 export const PACK_FILLS = [0.5, 1, 1.5];

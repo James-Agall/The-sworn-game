@@ -28,7 +28,7 @@ import { roomForNewcomer } from "./people.js";
 import { desertColonist, foodSnapshot, newPerson, releaseToVillage, settlementOf, spawnVillager, transplantPerson } from "./colonists.js";
 import { unitOnRoad } from "./onRoad.js";
 import { FOLLOW_MAX, joinHeroArmy, stopFollowing, followerAnywhere, followerInside, followersInsideForSave, followersOf, knockedOutFollowers, removeFollower } from "./followers.js";
-import { armySoldiers, armyUpkeepView, buyLogistics, setPackFill, shortageMorale, isAway, isMercenary, soldierUpkeep, soldierWage, type SoldierUpkeep } from "./armyUpkeep.js";
+import { armySoldiers, armyUpkeepView, buyLogistics, logisticsOf, setPackFill, shortageMorale, isAway, isMercenary, soldierUpkeep, soldierWage, type SoldierUpkeep } from "./armyUpkeep.js";
 import { roleOf } from "./companionRoles.js";
 import { lootCarryCap, spoilsOf } from "./spoils.js";
 import { stockAddPiece } from "./heroes.js";
@@ -442,11 +442,13 @@ export function townWagesDawn(clan: number) {
 }
 
 // Q3.4: buy a pack mule or an army wagon for the army's carry capacity.
-export function handleTownLogistics(player: Player, buy: unknown, fill?: unknown) {
+export function handleTownLogistics(player: Player, buy: unknown, fill?: unknown, caravans?: unknown) {
   if (player.dead && !player.onRoad) return;
   withClan(clanById(player.clan ?? 0), () => {
     // Q4b.5: how full the army is packed.
     if (fill !== undefined) return void setPackFill(fill);
+    // Q4b.7: hold the supply caravans back, or let them go.
+    if (typeof caravans === "boolean") { logisticsOf().noCaravans = caravans ? undefined : true; return; }
     const text = buyLogistics(buy);
     if (text) sendEvent(player, "build", text);
   });

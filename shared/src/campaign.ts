@@ -14,10 +14,13 @@ export const landOfCode = (c: string): Land => LANDS.find((l) => LAND_CODE[l] ==
 export interface CampaignRegion { id: number; col: number; row: number; x0: number; y0: number; x1: number; y1: number; name: string; land: Land }
 export interface MapPlace {
   id: string;
-  kind: "home" | "town" | "camp" | "band";
+  kind: "home" | "town" | "camp" | "band" | "caravan";
   name: string;
   x: number;
   y: number;
+  // A supply caravan of yours: seconds to go, and the chance (percent) of a raid on its way.
+  seconds?: number;
+  risk?: number;
   // A town: how it stands with you; a camp or a band on the march: its folk, and a band's number.
   count?: number;
   tier?: string;

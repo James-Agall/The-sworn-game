@@ -50,6 +50,13 @@ export function placeIcon(ctx: CanvasRenderingContext2D, p: Pick<MapPlace, "kind
   ctx.lineWidth = 1.4;
   ctx.strokeStyle = INK;
   ctx.beginPath();
+  if (p.kind === "caravan") {
+    // A covered cart.
+    ctx.fillStyle = "#efe0b8"; ctx.moveTo(x - s, y + s * 0.3); ctx.quadraticCurveTo(x - s, y - s, x, y - s); ctx.quadraticCurveTo(x + s, y - s, x + s, y + s * 0.3); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = INK;
+    for (const d of [-0.55, 0.55]) { ctx.beginPath(); ctx.arc(x + d * s, y + s * 0.6, s * 0.32, 0, Math.PI * 2); ctx.fill(); }
+    return;
+  }
   if (p.kind === "band") {
     // Crossed swords on the march.
     ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.strokeStyle = p.faction === "orc" ? "#4c5a26" : p.faction === "human" ? "#2c5a78" : "#8a2b1a";
@@ -210,7 +217,7 @@ export function setupWorldMap(hooks: WorldMapHooks) {
     go.textContent = data.journey ? "Turn there" : "Set out";
     halt.hidden = !data.journey;
     const p = aim?.place;
-    fight.hidden = !p || p.kind === "home" || (p.kind === "town" && p.tier !== "hostile") || (p.kind === "band" && p.faction === "human");
+    fight.hidden = !p || p.kind === "home" || p.kind === "caravan" || (p.kind === "town" && p.tier !== "hostile") || (p.kind === "band" && p.faction === "human");
     fight.disabled = go.disabled;
   }
 
@@ -224,6 +231,7 @@ export function setupWorldMap(hooks: WorldMapHooks) {
     return { place, region: data.regions[regionIndexAt(data.width, data.height, tx, ty)], tx, ty };
   }
   function describe(place: MapPlace | undefined, r: CampaignRegion): string {
+    if (place?.kind === "caravan") return `${place.name}: ${Math.floor(place.seconds! / 60)}:${String(place.seconds! % 60).padStart(2, "0")} to go, ${place.risk! < 10 ? "a quiet road" : `about ${place.risk}% chance of a raid`}`;
     if (place?.kind === "band") return `${place.name}, about ${place.count} strong, on the march`;
     if (place) return `${place.name}: ${place.kind === "home" ? "your town" : place.kind === "town" ? `town, ${place.tier}` : `${place.faction === "orc" ? "orc" : "bandit"} camp`}`;
     const n = (k: MapPlace["kind"]) => data!.places.filter((p) => p.kind === k && regionIndexAt(data!.width, data!.height, p.x, p.y) === r.id).length;

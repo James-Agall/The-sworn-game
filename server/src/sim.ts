@@ -4,6 +4,7 @@ import { planHomeDawn } from "./zones.js";
 import { draftDawn } from "./draft.js";
 import { townWagesDawn } from "./townRecruit.js";
 import { stepSteward } from "./steward.js";
+import { stepSupplyCaravans } from "./supplyCaravans.js";
 import { recruitDawn } from "./recruit/talk.js";
 import { adviseRaidEdge } from "./raidStrategy.js";
 import {stepPartyLife} from './partyLife.js';
@@ -191,6 +192,8 @@ export function stepSimulation() {
   stepDowned();
   // Q4b.2: hosts on the world map move on and arrive.
   stepHostTravel();
+  // Q4b.7: supply caravans leave, arrive or are raided.
+  stepSupplyCaravans();
   // Q4b.4: the steward runs the town while the host is away.
   stepSteward();
   updateTavernTip();
