@@ -27,3 +27,8 @@ export function batchReward(only?: (recipeId: string) => boolean): MiniReward {
     pay: (c, r) => payMiniBatch(c.p, c.recipe ?? "", c.game.pays === "grade" ? { grade: r.falloff > 0 ? r.grade : 1 } : { bonus: r.bonus }, r.score, c.game.seconds),
   };
 }
+
+// Work out of doors: `base` is about what a minute of it by hand brings. A middling round brings that, the best one
+// MINI bonus more, a bad one half; it falls off with the rounds of the day like every bonus.
+export const TIRED = "Nothing more comes of it here today: you have done your share.";
+export const handYield = (base: number, r: MiniResult) => Math.round(base * r.falloff * (0.5 + r.score / 100));

@@ -45,6 +45,8 @@ export const RESOURCE_CATEGORY: Record<string, StockCategory> = {
   clothes: "cloth", tools: "tools", luxuryItems: "other", gold: "other", alcohol: "other",
 };
 // Loose goods on the wire / in saves: an index into this list.
+// Crop code bit (ZonesSnapshot.crops): sown with gaps, a thin patch.
+export const THIN_CROP = 256;
 export const PILE_RESOURCES = ["grain", "meat", "fruit", "wood", "rock", "iron", "wool", "cotton", "clothes", "tools", "luxuryItems", "gold", "alcohol"] as const;
 
 // ---- Gap closure G2 (2026-11-10): stockpile capacity, overflow, tallies ----

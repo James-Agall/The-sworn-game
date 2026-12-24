@@ -6,7 +6,7 @@ import { Container, Graphics, Sprite, Texture } from "pixi.js";
 import { loadTexture } from "./atlas";
 import type { ClientMessage } from "@colony/shared/protocol";
 import { iconImg, stockIconUrl } from "./spriteRegistry";
-import {
+import { THIN_CROP,
   CROP_LABEL, CROPS, CropStage, isRareCrop, PILE_RESOURCES, STOCK_CATEGORIES, STOCK_CATEGORY_LABEL, ZONE_KIND_COLOR, ZONE_KIND_LABEL, rleDecode,
   type CropId, type StockCategory, type ZoneSnapshot, type ZonesSnapshot,
 } from "@colony/shared/zones";
@@ -253,7 +253,7 @@ export function setupZones(opts: { tileSize: () => number; worldTilesX: () => nu
       cropCodes.set(i, code);
       const stage = code & 7;
       const watered = (code & 8) !== 0;
-      const own = code >> 4 ? CROPS[(code >> 4) - 1] : undefined;
+      const own = (code >> 4) & 15 ? CROPS[((code >> 4) & 15) - 1] : undefined;
       const x = (i % W) * ts;
       const y = Math.floor(i / W) * ts;
       const species = own ?? cropOf.get(i) ?? "wheat";
@@ -264,7 +264,7 @@ export function setupZones(opts: { tileSize: () => number; worldTilesX: () => nu
       const names = rare ? rare.names : species === "hemp" || species === "hops" ? ["hemp_sown", "hemp_growing", "hemp_ripe"] : ["crop_wheat_stage1", "crop_wheat_stage3", "crop_wheat_stage5"];
       const name = stage < CropStage.Sown ? (watered ? "soil_watered_dark" : "soil_tilled") : names[Math.min(2, stage - CropStage.Sown)];
       if (rare && stage >= CropStage.Sown && place(`/sprites/crops/${species}_${RARE_STAGES[Math.min(2, stage - CropStage.Sown)]}.png`, x, y, ts)) continue;
-      const tint = rare && stage >= CropStage.Sown ? rare.tint : species === "hops" && stage >= CropStage.Sown ? 0xc8f0a0 : watered && stage >= CropStage.Sown ? 0xb8c3b3 : 0xffffff;
+      const tint = code & THIN_CROP && stage >= CropStage.Sown ? 0xc9a87c : rare && stage >= CropStage.Sown ? rare.tint : species === "hops" && stage >= CropStage.Sown ? 0xc8f0a0 : watered && stage >= CropStage.Sown ? 0xb8c3b3 : 0xffffff;
       if (place(`/sprites/crops/${name}.png`, x, y, ts, tint)) continue;
       cropG.rect(x + 1, y + 1, ts - 2, ts - 2).fill({ color: watered ? 0x4a3220 : 0x6b4a2a, alpha: 0.9 });
       for (let r = 0; r < 4; r++) cropG.rect(x + 3, y + 5 + r * 7, ts - 6, 2).fill({ color: watered ? 0x2e1e10 : 0x4a3018, alpha: 0.9 });

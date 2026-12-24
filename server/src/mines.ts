@@ -542,6 +542,15 @@ function heroPresenceHazard(r: MineRec, li: number, p: Player) {
     : "Bad air! The deep shaft has no Air vent in store: you stagger, choking");
 }
 
+// Q7b.17: the hero's own digging (the mining game) breaks into a nest, or brings the roof down on them.
+export function mineBreakNest(tx: number, ty: number, layer: number): boolean {
+  const r = mineRecAt(tx, ty);
+  if (!r || !r.layers[layer - 1] || r.layers[layer - 1].status === "infested") return false;
+  infest(r, layer - 1, "dug");
+  return true;
+}
+export function mineRoofFalls(p: Player) { p.hp = Math.max(1, p.hp - playerMaxHp(p) * MINE_HERO_CAVE_IN_HURT); }
+
 // ---- dawn: props wear (cave-ins), floods, re-infestation ----
 export function minesDawn() {
   if (gatesOff()) return;

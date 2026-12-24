@@ -4,6 +4,7 @@
 // pickup, heroes.ts); levels from SOLDIER_BONUS_FROM_LEVEL on add damage (unitStats) and a chance to block an enemy's
 // blow (mobs.ts). The building's troop level (castleLevel: the unit kind, base HP / damage) is untouched: it is the
 // floor of the soldier level, so existing soldiers start at their troop level and an upgraded camp raises them.
+import { miniEffect } from "./minigames/save.js";
 import { TILE_SIZE } from "@colony/shared/protocol";
 import { isSoldierKind } from "./unitKinds.js";
 import {
@@ -76,6 +77,22 @@ function gainSoldierXp(c: Colonist, amount: number, cap = Infinity): number {
   return after > before ? after : 0;
 }
 
+// Phase 7b: soldiers who trained with the hero: XP for each of the active clan that `who` picks; returns how many.
+export function trainSoldiers(who: (c: Colonist) => boolean, xp: number): number {
+  let n = 0;
+  for (const c of colonists.values()) {
+    if (!isSoldierKind(c.kind) || c.levyOf || c.hp <= 0 || (c.clan ?? 0) !== state.clan.id || !who(c)) continue;
+    gainSoldierXp(c, xp);
+    n++;
+  }
+  return n;
+}
+// Q7b.12: a horseman mustered while the hero's drill is fresh starts with more XP.
+export function drillStart(c: Colonist) {
+  const xp = c.kind === "cavalry" ? withClan(clanById(c.clan ?? 0), () => miniEffect("cavalryDrill")) : 0;
+  if (xp > 0) gainSoldierXp(c, xp);
+}
+
 const kindLabel = (c: Colonist) => c.kind.replace(/[A-Z]/g, (ch) => " " + ch.toLowerCase());
 
 // damageMob: a blow by "c:<id>" landed (and killed). Fighting has no level cap but SOLDIER_MAX_LEVEL.
@@ -99,7 +116,8 @@ export function updateSoldierDrill() {
   for (const c of colonists.values()) {
     if (!isSoldierKind(c.kind) || c.levyOf) continue;
     const floorXp = SOLDIER_XP_LEVELS[troopLevelFloor(c) - 1];
-    if (c.soldierXp === undefined || c.soldierXp < floorXp) c.soldierXp = floorXp;
+    if (c.soldierXp === undefined) { c.soldierXp = floorXp; drillStart(c); }
+    else if (c.soldierXp < floorXp) c.soldierXp = floorXp;
     if (c.soldierXp >= drillCap || c.hp <= 0 || c.state !== "idle" || c.targetMobId !== null) continue;
     if (c.watch || c.follow || c.callUp || c.training || c.creativeDummy || c.ghost) continue;
     const px = (c.postX + 0.5) * TILE_SIZE, py = (c.postY + 0.5) * TILE_SIZE;

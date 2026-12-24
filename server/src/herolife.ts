@@ -1,3 +1,4 @@
+import { fineWool } from "./minigames/save.js";
 import { readUnsure, stewardHears, stewardId, type StewardLine, stewardNode } from "./stewardOrders.js";
 import { clockMs } from "./repeatable.js";
 import { addItem, itemCount, takeItem } from "./items.js";
@@ -2320,6 +2321,8 @@ function stepWork(p: Player, b: Busy, w: WorkJob) {
 function completeBatch(p:Player,skill:HeroSkill,r:PersonalRecipe,seconds:number,tier:number,grade=Math.min(3,tier+(r.gradeBonus??0)),gearGrade=2){
   const life=lifeOf(p);
   if(!state.creative)for(const[k,n]of Object.entries(r.stock??{}))state.stock[k as ResourceKey]-=n??0;
+  // Q7b.9: Fine wool makes the Tailor's work a grade better.
+  if(r.stock?.wool&&!r.gear)grade=Math.min(3,grade+fineWool(r.stock.wool,state.stock.wool+r.stock.wool));
   for(const[id,n]of Object.entries(r.items??{}))takeItem(id as ItemId,n??0);
   if(r.adventureGear)grantAdventureGear(p,r.adventureGear);
    if(r.questGear)grantStoryShield(p,r.id==='hesta-shield'?'Hestas Riveted Shield':'Dains Watch Shield');

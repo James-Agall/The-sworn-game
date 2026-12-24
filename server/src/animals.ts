@@ -988,6 +988,29 @@ export function heroHandProduct(p: Player, tool: "shears" | "milkPail"): string 
   return "";
 }
 
+// Phase 7b: the animals of the house at (tx, ty) whose product is due by hand, and taking it from up to `max` of them:
+// mult: the work's share of a full yield; mood: what it does to their happiness.
+export function miniDue(tx: number, ty: number): number {
+  const h = houseAt(tx, ty);
+  return h ? residents(h).filter((a) => handBlock(a) === "").length : 0;
+}
+export function miniTake(tx: number, ty: number, max: number, mult: number, mood: number): { heads: number; n: number; product: string } {
+  const h = houseAt(tx, ty), due = h ? residents(h).filter((a) => handBlock(a) === "").slice(0, max) : [];
+  let n = 0;
+  for (const a of due) {
+    const prod = PRODUCT_OF[a.species]!;
+    const amount = prod.amount * HAND_PRODUCT_MULT * (winterNow() ? WINTER_PRODUCT_MULT : 1) * (a.happiness >= HAPPY_FLAG ? PRODUCT_HAPPY_MULT : 1) * mult + a.productFrac;
+    const whole = Math.floor(amount), grade = 1 + (a.happiness >= QUALITY_HAPPINESS_2 ? 1 : 0) + (a.happiness >= QUALITY_HAPPINESS_3 && keeperSkill(h!) >= QUALITY_SKILL_3 ? 1 : 0);
+    a.productFrac = amount - whole;
+    a.handDone = true;
+    a.happiness = Math.max(0, Math.min(100, a.happiness + mood));
+    n += whole;
+    if (prod.product === "wool") state.stock.wool += whole;
+    else if (whole) addItem(prod.product, whole, grade);
+  }
+  return { heads: due.length, n, product: due.length ? PRODUCT_LABEL[PRODUCT_OF[due[0].species]!.product].toLowerCase() : "" };
+}
+
 // E: shears / pail in hand on a sheep / cow; mount an own adult horse outdoors next to the hero; tame a wild animal
 // next to the hero; else tend an own animal house within reach (or the house of an own animal next to the hero). True
 // when it did something (or said why not).

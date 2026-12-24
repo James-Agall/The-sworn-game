@@ -62,6 +62,7 @@ export const SHOP_TRADES: Record<ShopTrade, ShopTradeDef> = {
     o("goldenBeetSeeds", "Rare seeds: golden beet (2)", 50, { item: "goldenBeetSeeds", n: 2 }),
     o("honeyMelonSeeds", "Rare seeds: honey melon (2)", 50, { item: "honeyMelonSeeds", n: 2 }),
     o("saffronBulbs", "Rare saffron bulbs (2)", 46, { opinion: 30, item: "saffronBulbs", n: 2 }),
+    o("truffles", "Truffles (2)", 60, { opinion: 30, item: "truffles", n: 2 }),
   ] },
   shepherd: { label: "Shepherd", place: "fold", sells: ["wool", "meat"], buys: ["grain"], offers: [
     o("hide", "Sheepskins (3 hides)", 12, { item: "hide", n: 3 }),
@@ -72,6 +73,7 @@ export const SHOP_TRADES: Record<ShopTrade, ShopTradeDef> = {
     o("warmFurs", "Warm furs (4 hides)", 16, { item: "hide", n: 4 }),
     o("smokedMeat", "Smoked venison (4)", 14, { item: "smokedMeat", n: 4 }),
     o("fineBoots", "Fur-lined boots (Fine)", 24, { opinion: 30, item: "boots", n: 1, grade: 3 }),
+    o("truffles", "Truffles (2)", 60, { opinion: 30, item: "truffles", n: 2 }),
   ] },
   brewer: { label: "Brewer", place: "brew house", sells: [], buys: ["grain", "fruit"], offers: [
     o("ale", "Ale (3, Good)", 15, { item: "ale", n: 3, grade: 2 }),

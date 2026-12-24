@@ -18,6 +18,8 @@ export interface MiniSave {
   homes?: Record<string, number>;
   // Q7b.25: carvings set up in the town: [good, fine].
   carvings?: [number, number];
+  // Q7b.18: cut blocks waiting for the Mason: each makes one carving a grade better.
+  blocks?: number;
 }
 export const WHEEL_TURNS = 3;
 export const WHEEL_DAYS = 6;
@@ -65,6 +67,13 @@ export function gradedWorth(good: string, n: number, have: number): number {
   if (!g[0] && !g[1]) delete state.progress.minigames!.graded![good];
   return n + fine * (QUALITY_GRADES[2].value - 1) + fair * (QUALITY_GRADES[1].value - 1);
 }
+// Q7b.9: Fine wool in a batch about to use `n` wool (have: all in the stockpile) makes the Tailor's work a grade better.
+export function fineWool(n: number, have: number): number {
+  const g = state.progress.minigames?.graded?.wool;
+  if (!n || !g || g[1] < n) return 0;
+  gradedWorth("wool", n, have);
+  return 1;
+}
 // Happiness: homes furnished with Good and Fine pieces (the average over the upgraded houses, up to HOME_COMFORT_MAX).
 export const HOME_COMFORT_MAX = 4;
 export function noteHome(key: string, grades: number[]) {
@@ -100,6 +109,7 @@ export function sanitizeMini(raw: unknown): MiniSave | undefined {
   if (graded.length) out.graded = Object.fromEntries(graded) as MiniSave["graded"];
   const homes = Object.entries(r.homes ?? {}).slice(0, 5000).filter(([, v]) => typeof v === "number");
   if (homes.length) out.homes = Object.fromEntries(homes.map(([k, v]) => [k, num(v, 1, 3)]));
+  if (typeof r.blocks === "number" && r.blocks >= 1) out.blocks = Math.floor(num(r.blocks, 0, 999));
   const carved = pairs(r.carvings);
   if (carved && carved[0] + carved[1]) out.carvings = carved;
   return out;
