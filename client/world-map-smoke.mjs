@@ -78,6 +78,23 @@ await sleep(2500);
 check((await mode()) === "adventure-mode" || (await mode()) === "strategy-mode", `then on the ground again: ${await mode()}`);
 await shot("q4b.2-arrived.png");
 
+// Q4b.5: soldiers with the host: the army strip on the world map, and the kit on the party screen.
+const spot = await page.evaluate(() => window.__map.host);
+for (let i = 0; i < 12; i++) await hook("spawnSoldier", { kind: i % 3 ? "spearman" : "archer", x: (spot.x + 2 + (i % 4)) * 32, y: (spot.y + 2 + Math.floor(i / 4)) * 32 });
+await page.keyboard.press("Shift+M");
+await sleep(2500);
+const strip = await page.evaluate(() => { const e = document.getElementById("army-strip"), r = e.getBoundingClientRect(); return { text: e.innerText.replace(/\s+/g, " "), on: getComputedStyle(e).display !== "none" && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest("#army-strip") === e }; });
+check(strip.on && /Pack food/.test(strip.text) && /Ammo/.test(strip.text) && /Load/.test(strip.text), `the strip on the world map: ${strip.text}`);
+await shot("q4b.5-strip.png");
+await page.keyboard.press("Shift+M");
+await sleep(500);
+await page.keyboard.press("Shift+P");
+await sleep(1500);
+const kit = await page.evaluate(() => document.querySelector(".army-kit")?.innerText ?? "");
+check(/Food/.test(kit) && /Ammunition/.test(kit) && /Repair kits/.test(kit) && /Medicine/.test(kit), "the party screen lists the four supplies");
+await shot("q4b.5-party.png");
+await page.keyboard.press("Shift+P");
+await sleep(500);
 // Q4b.3: march on the nearest camp known: the map gives way to the ground when the battle begins.
 await page.keyboard.press("Shift+M");
 await sleep(1300);

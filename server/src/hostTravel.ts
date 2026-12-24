@@ -28,6 +28,9 @@ import { warbandName, warbandSize, warbandStands, warbandTile, warbands } from "
 import { tierOf } from "./diplomacy.js";
 import { attackObjectiveAt, hearthApproachTile, hostileStructureAt, nearestHostileStructure } from "./hearths.js";
 import { unitStats } from "./units.js";
+import { isAway, loadPace, packForRoad } from "./armyUpkeep.js";
+import { clanById, withClan } from "./clans.js";
+import { isSoldierKind } from "./unitKinds.js";
 import { sendEvent } from "./construction.js";
 
 // How much longer a tile of each land takes than open country. The sea is no way at all; a lake is gone round where it can be.
@@ -49,7 +52,8 @@ const withHero = (p: Player) => [...colonists.values()].filter((c) => c.hp > 0 &
 // Pixels a second: the slowest of the host.
 function paceOf(p: Player, units: Colonist[]): number {
   const hero = PLAYER_SPEED * heroProfileOf(p).stats.moveSpeedMult * heroSpeedMult(p) * (isMounted(p) ? MOUNTED_PACE : 1);
-  return Math.max(20, units.reduce((v, c) => Math.min(v, unitStats(c).speed), hero));
+  // Q4b.5: an overloaded host is slower.
+  return Math.max(20, units.reduce((v, c) => Math.min(v, unitStats(c).speed), hero)) * loadPace(units.filter((c) => isSoldierKind(c.kind)).length, clanById(p.clan ?? 0));
 }
 
 // The cheapest way over the cells from one tile to another (Dijkstra, eight ways), or null when the sea lies between.
@@ -96,13 +100,14 @@ export function planRoute(from: { x: number; y: number }, to: { x: number; y: nu
   return path;
 }
 
-// Open ground for `n` people round a tile: the walkable tiles joined to the nearest good one, outwards from it.
-function campGround(tx: number, ty: number, n: number): { x: number; y: number }[] | null {
+// Open ground for `n` people round a tile: the walkable tiles joined to the nearest good one, outwards from it. `reach`:
+// only ground among these tiles.
+function campGround(tx: number, ty: number, n: number, reach?: Set<number>): { x: number; y: number }[] | null {
   const want = Math.max(40, n + 10), key = (x: number, y: number) => y * state.WORLD_TILES_X + x, tried = new Set<number>();
   for (let r = 0; r <= 96; r++) {
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx += Math.abs(dy) === r ? 1 : 2 * r) {
       const x = Math.floor(tx) + dx, y = Math.floor(ty) + dy;
-      if (!inBounds(x, y) || tried.has(key(x, y)) || !isWalkableTile(x, y) || nearSiteGrounds(x, y, 4)) continue;
+      if (!inBounds(x, y) || tried.has(key(x, y)) || (reach && !reach.has(key(x, y))) || !isWalkableTile(x, y) || nearSiteGrounds(x, y, 4)) continue;
       const out = [{ x, y }], seen = new Set([key(x, y)]);
       for (let i = 0; i < out.length && out.length < want; i++) {
         for (const [ax, ay] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
@@ -170,7 +175,10 @@ export function handleHostTravel(p: Player, to: unknown, attack?: unknown) {
   if (to === null) { if (j) arrive(p, j, true); return; }
   const foe = attack === undefined ? undefined : foeOf(p, attack), at = foe?.at();
   if (attack !== undefined && !at) return sendEvent(p, "build", "There is nobody there you can attack");
-  const why = held(p), r = why || routeTo(p, at ?? to);
+  const why = held(p);
+  // From home the wagons are loaded before the host leaves (armyUpkeep.ts).
+  if (!why && !j && !isAway({ x: p.x, y: p.y, clan: p.clan } as Colonist)) withClan(clanById(p.clan ?? 0), () => packForRoad(withHero(p).filter((c) => isSoldierKind(c.kind))));
+  const r = why || routeTo(p, at ?? to);
   if (typeof r === "string") return sendEvent(p, "build", r);
   if (foe) r.name = foe.name;
   const bound = foe ? `to attack ${foe.name}` : `for ${r.name}`;
@@ -203,7 +211,7 @@ function setOut(p: Player) {
 
 function arrive(p: Player, j: Journey, halt = false, foe?: { x: number; y: number; name: string }) {
   const at = roadPosition(j, state.cycleTick), end = foe ? standOff(at, foe) : halt ? at : j.path[j.path.length - 1];
-  const units = j.units.filter((c) => c.hp > 0), ground = campGround(end.x, end.y, units.length);
+  const units = j.units.filter((c) => c.hp > 0), ground = (foe && campGround(end.x, end.y, units.length, groundTo(foe, end))) || campGround(end.x, end.y, units.length);
   if (!ground) return halt ? sendEvent(p, "build", "There is nowhere to halt here") : undefined;
   journeys.delete(j.key);
   const put = (c: { x: number; y: number }, i: number) => { c.x = (ground[i].x + 0.5) * TILE_SIZE; c.y = (ground[i].y + 0.5) * TILE_SIZE; };
@@ -256,6 +264,32 @@ function standOff(from: { x: number; y: number }, foe: { x: number; y: number })
   const back = gate ? { x: s.keepX, y: s.keepY } : foe, out = gate ?? from;
   const dx = out.x - back.x, dy = out.y - back.y, d = Math.hypot(dx, dy) || 1;
   return { x: aim.x + (dx / d) * BATTLE_TILES, y: aim.y + (dy / d) * BATTLE_TILES };
+}
+// The ground within a short walk of the foe (of the open side of its gate), so that no river lies between the two hosts.
+function groundTo(foe: { x: number; y: number }, end: { x: number; y: number }): Set<number> {
+  const s = siteRound(foe), W = state.WORLD_TILES_X, out = new Set<number>();
+  // From the foe's own tile, or walking in from the drawing-up spot: the first open tile outside its walls.
+  let from: { x: number; y: number } | undefined;
+  for (let r = 0; r <= BATTLE_TILES && !from; r++) {
+    const f = r / BATTLE_TILES, q = s ? { x: Math.round(end.x + (foe.x - end.x) * (1 - f)), y: Math.round(end.y + (foe.y - end.y) * (1 - f)) } : { x: Math.round(foe.x + (end.x - foe.x) * f), y: Math.round(foe.y + (end.y - foe.y) * f) };
+    if (inBounds(q.x, q.y) && isWalkableTile(q.x, q.y) && !(s && q.x >= s.x0 && q.x <= s.x1 && q.y >= s.y0 && q.y <= s.y1)) from = q;
+  }
+  if (!from) return out;
+  let edge = [from];
+  out.add(from.y * W + from.x);
+  for (let step = 0; step < 3 * BATTLE_TILES; step++) {
+    const next: typeof edge = [];
+    for (const q of edge) for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+      const x = q.x + dx, y = q.y + dy, k = y * W + x;
+      if (!inBounds(x, y) || out.has(k) || !isWalkableTile(x, y)) continue;
+      out.add(k);
+      next.push({ x, y });
+    }
+    edge = next;
+  }
+  // Right on top of a band is no place to draw up.
+  if (!s) for (const k of [...out]) if (Math.hypot((k % W) - foe.x, Math.floor(k / W) - foe.y) < BATTLE_TILES - 4) out.delete(k);
+  return out;
 }
 // Once a second on the road: bands near by are seen, the prey is followed, and a meeting becomes a battle.
 function meet(p: Player, j: Journey, at: { x: number; y: number }): boolean {

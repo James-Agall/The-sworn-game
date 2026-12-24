@@ -245,7 +245,7 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
     into.append(el("p", "tw-note", `Quartermaster: ${qm}.`));
     const carry = el("div", "tw-row");
     carry.append(el("span", "tw-name", "Carry capacity"), el("span", "tw-meta",
-      `${a.pack} of ${a.capacity} food packed, +${a.resupply} each dawn · backs ${a.carry.backs}, ${a.mules} mule${a.mules === 1 ? "" : "s"} ${a.carry.mules}, ${a.wagons} wagon${a.wagons === 1 ? "" : "s"} ${a.carry.wagons}, ${a.storehouses} cellar${a.storehouses === 1 ? "" : "s"} ${a.carry.stores}`));
+      `load ${a.load} of ${a.capacity}, ${a.pack} of it food, +${a.resupply} food each dawn · backs ${a.carry.backs}, ${a.mules} mule${a.mules === 1 ? "" : "s"} ${a.carry.mules}, ${a.wagons} wagon${a.wagons === 1 ? "" : "s"} ${a.carry.wagons}, ${a.storehouses} cellar${a.storehouses === 1 ? "" : "s"} ${a.carry.stores}`));
     carry.append(button(`Buy pack mule (${a.muleCost} gold)`, d.gold < a.muleCost ? `Needs ${a.muleCost} gold` : undefined, () => hooks.send({ type: "townLogistics", buy: "mule" })),
       button(`Buy wagon (${a.wagonCost} gold)`, d.gold < a.wagonCost ? `Needs ${a.wagonCost} gold` : undefined, () => hooks.send({ type: "townLogistics", buy: "wagon" })));
     into.append(carry, el("p", "tw-note", `Soldiers away from home (${a.away} now) eat from the pack, not the stores.`));

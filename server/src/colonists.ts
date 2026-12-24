@@ -1047,7 +1047,8 @@ export function applyDailyFoodConsumption() {
 // desert).
 function armyFoodDawn(homeShort: boolean) {
   const soldiers = armySoldiers(roadUnits()), away = soldiers.filter((c) => isAway(c));
-  const unfedAway = packMeal(away, soldiers.length);
+  const { unfed: unfedAway, out } = packMeal(away, soldiers);
+  if (out.length) broadcastEvent("build", `The army is out of ${out.join(" and ")}`);
   let gone = 0;
   for (const c of soldiers) {
     const unfed = unfedAway.has(c) || (homeShort && !away.includes(c));

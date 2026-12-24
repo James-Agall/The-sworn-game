@@ -105,7 +105,17 @@ export interface PartySoldier { id: string; name: string; kind: TroopKind; troop
 // Q3.12 days left before troops leave: the home stores' food (null: nobody eats), the pack for soldiers away (null:
 // none away) and the gold for wages (null: no wages).
 export interface ArmyDays { foodDays: number | null; packDays: number | null; goldDays: number | null }
+// Q4b.5 one supply the host carries: pieces packed, what the host uses a day, the days that lasts, its share of the load.
+export interface SupplyRow { id: "food" | "ammo" | "kits" | "medicine"; label: string; have: number; use: number; days: number | null; load: number }
 export interface ArmyUpkeep extends ArmyDays {
+  supplies: SupplyRow[];
+  // The soldiers the pack is for, its load (against `capacity`), the pace on the world map that leaves (1: full), how
+  // full the player has it packed, and the choices.
+  host: number;
+  load: number;
+  pace: number;
+  fill: number;
+  fills: number[];
   rows: { kind: TroopKind; hired: number; own: number; food: number; wages: number }[];
   soldiers: number;
   food: number;
@@ -163,7 +173,7 @@ export interface ArmyMember {
 }
 // Q4.13: the strategy screen's army strip (days are the party screen's; wounded: under half health or knocked out;
 // ammo null: nothing carries any yet).
-export interface ArmyStrip extends ArmyDays { soldiers: number; morale: number; wounded: number; down: number; ammo: number | null }
+export interface ArmyStrip extends ArmyDays { soldiers: number; morale: number; wounded: number; down: number; /* days of ammunition */ ammo: number | null; /* load against the capacity, and the pace left */ load: number; capacity: number; pace: number; medicine: number | null }
 // Q4.7: one town's garrison: soldiers in it, the number the player keeps there, its food and wages a day.
 export interface GarrisonRow { id: string; name: string; have: number; want: number; food: number; wage: number; /* Q4.11: a town taken lately: soldiers it needs, days left */ hold?: { need: number; days: number } }
 export interface ArmySnapshot {
@@ -223,6 +233,6 @@ export type ClientTownMessage =
   // Q4.7: how many soldiers stay in a town of yours (its id).
   | { type: "armyGarrison"; town: string; count: number }
   | { type: "armyOrder"; order: "hold" | "follow" }
-  | { type: "townLogistics"; buy: "mule" | "wagon" }
+  | { type: "townLogistics"; buy?: "mule" | "wagon"; fill?: number; army?: boolean }
   | { type: "townJobs"; work: string; count: number | null };
 export type ColonistTroopKind = Extract<ColonistKind, TroopKind>;

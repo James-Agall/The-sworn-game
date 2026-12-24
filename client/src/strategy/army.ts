@@ -56,15 +56,17 @@ export function setupArmyWindow(send: (m: ClientMessage) => void) {
   strip.addEventListener("pointerdown", (e) => e.stopPropagation());
   const style = document.createElement("style");
   style.textContent = `#army-strip{position:fixed;left:50%;top:calc(var(--manage-top) + 42px);transform:translateX(-50%);z-index:9;display:none;gap:14px;white-space:nowrap;padding:3px 12px;border-radius:3px;background:#241b10ee;color:#e8d9b8;font:13px Georgia,serif}
-body.strategy-mode #army-strip:not([hidden]){display:flex}
+body.strategy-mode #army-strip:not([hidden]),body.campaign-mode #army-strip:not([hidden]){display:flex}
+body.campaign-mode #army-strip{z-index:96;top:auto;bottom:14px}
 body.interior-mode #army-strip{display:none}
 #army-strip .warn{color:#ffb4a0}`;
   document.head.append(style);
   document.body.append(strip);
   window.setInterval(() => {
-    if (document.body.classList.contains("strategy-mode") && root.hidden) send({ type: "army" });
+    if ((document.body.classList.contains("strategy-mode") || document.body.classList.contains("campaign-mode")) && root.hidden) send({ type: "army" });
   }, 1000);
   function renderStrip(d: ArmySnapshot) {
+    const low = (n: number | null) => n !== null && n < 2;
     const s = d.strip, left = (n: number | null) => (n === null ? "-" : n > 99 ? "99+d" : `${n}d`);
     const item = (label: string, value: string, warn = false, title = "") => {
       const e = el("span", warn ? "warn" : "", `${label} ${value}`);
@@ -73,11 +75,16 @@ body.interior-mode #army-strip{display:none}
     };
     strip.hidden = !s.soldiers;
     strip.replaceChildren(
-      item("Food", left(s.foodDays), s.foodDays !== null && s.foodDays < 2, "Days of food left for the army"),
+      // On the world map the host lives from its pack; at home from the stores.
+      ...(document.body.classList.contains("campaign-mode")
+        ? [item("Pack food", left(d.army.supplies[0].days), low(d.army.supplies[0].days), "Days of food the host carries")]
+        : [item("Food", left(s.foodDays), low(s.foodDays), "Days of food left for the army")]),
       item("Wages", left(s.goldDays), s.goldDays !== null && s.goldDays < 2, "Days of gold left for wages"),
       item("Morale", String(s.morale), s.morale < 40, "The army's morale: its soldiers' average (a regiment breaks when its own runs out); the clan's happiness sets where it settles"),
       item("Wounded", `${s.wounded}${s.down ? ` (${s.down} down)` : ""}`, s.wounded > 0, "Under half health or knocked out"),
-      item("Ammo", s.ammo === null ? "-" : String(s.ammo), false, "No unit carries ammunition yet"),
+      item("Ammo", left(s.ammo), low(s.ammo), "Days of ammunition the host carries"),
+      item("Medicine", left(s.medicine), low(s.medicine), "Days of medicine the host carries"),
+      item("Load", `${s.load}/${s.capacity}${s.pace < 1 ? ` (pace ${Math.round(s.pace * 100)}%)` : ""}`, s.pace < 1, "What the host carries against what it can: over that it is slower on the world map"),
     );
   }
 
@@ -131,7 +138,24 @@ body.interior-mode #army-strip{display:none}
     main.replaceChildren();
     const low = [a.foodDays, a.packDays, a.goldDays].some((n) => n !== null && n < 2);
     main.append(el("p", low ? "tw-warn" : "tw-note", `Days left: food ${days(a.foodDays)}${a.packDays === null ? "" : ` · pack for soldiers away ${days(a.packDays)}`} · wages ${days(a.goldDays)}.`));
-    main.append(el("p", "tw-note", `Carry: ${a.pack} of ${a.capacity} food packed · spoils ${d.spoils.carried} of ${d.spoils.cap} pieces · ${d.spoils.kits} repair kit${d.spoils.kits === 1 ? "" : "s"}.${a.unpaid || a.unfed ? ` ${[a.unpaid ? `${a.unpaid} unpaid` : "", a.unfed ? `${a.unfed} unfed` : ""].filter(Boolean).join(", ")}: soldiers leave after a few dawns without pay or food.` : ""}`));
+    main.append(el("p", "tw-note", `Carry: load ${a.load} of ${a.capacity} · spoils ${d.spoils.carried} of ${d.spoils.cap} pieces · ${d.spoils.kits} repair kit${d.spoils.kits === 1 ? "" : "s"}.${a.unpaid || a.unfed ? ` ${[a.unpaid ? `${a.unpaid} unpaid` : "", a.unfed ? `${a.unfed} unfed` : ""].filter(Boolean).join(", ")}: soldiers leave after a few dawns without pay or food.` : ""}`));
+    // Q4b.5: the full kit: each supply, the days it lasts, its load; how full to pack.
+    const kit = el("table", "tw-table army-kit"), kitHead = el("tr");
+    for (const h of ["Supply", "Packed", "Used a day", "Days left", "Load"]) kitHead.append(el("th", "", h));
+    kit.append(kitHead);
+    for (const s of a.supplies) {
+      const tr = el("tr", s.days !== null && s.days < 2 ? "tw-warn" : "");
+      for (const c of [s.label[0].toUpperCase() + s.label.slice(1), String(Math.floor(s.have * 10) / 10), String(s.use), s.days === null ? "-" : String(s.days), String(s.load)]) tr.append(el("td", "", c));
+      kit.append(tr);
+    }
+    const pack = el("p", a.pace < 1 ? "tw-warn" : "tw-note", `Packed for ${a.host} soldier${a.host === 1 ? "" : "s"}: load ${a.load} of ${a.capacity}${a.pace < 1 ? `, overloaded: ${Math.round(a.pace * 100)}% pace on the world map` : ""}. Pack: `);
+    for (const f of a.fills) {
+      const b = button(f < 1 ? "Light" : f === 1 ? "Full" : "Heavy", undefined, () => send({ type: "townLogistics", fill: f, army: true }));
+      b.title = f < 1 ? "Half of what the army can carry" : f === 1 ? "All the army can carry" : "Half as much again: more days, but slower";
+      b.setAttribute("aria-pressed", String(f === a.fill));
+      pack.append(b, " ");
+    }
+    main.append(kit, pack);
     // Q4.2: one order to the whole army (followers and the regiments marching behind them).
     if (d.followers || d.marching) {
       const orders = el("p", "tw-note", "Whole army: ");

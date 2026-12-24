@@ -149,3 +149,4 @@ server/campaign-regions-test.mts
 server/host-travel-test.mts
 server/campaign-battle-test.mts
 server/steward-test.mts
+server/supplies-test.mts

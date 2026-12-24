@@ -28,7 +28,7 @@ import { roomForNewcomer } from "./people.js";
 import { desertColonist, foodSnapshot, newPerson, releaseToVillage, settlementOf, spawnVillager, transplantPerson } from "./colonists.js";
 import { unitOnRoad } from "./onRoad.js";
 import { FOLLOW_MAX, joinHeroArmy, stopFollowing, followerAnywhere, followerInside, followersInsideForSave, followersOf, knockedOutFollowers, removeFollower } from "./followers.js";
-import { armySoldiers, armyUpkeepView, buyLogistics, isAway, isMercenary, soldierUpkeep, soldierWage, type SoldierUpkeep } from "./armyUpkeep.js";
+import { armySoldiers, armyUpkeepView, buyLogistics, setPackFill, isAway, isMercenary, soldierUpkeep, soldierWage, type SoldierUpkeep } from "./armyUpkeep.js";
 import { roleOf } from "./companionRoles.js";
 import { lootCarryCap, spoilsOf } from "./spoils.js";
 import { stockAddPiece } from "./heroes.js";
@@ -197,13 +197,14 @@ export function armyRoster(player: Player): { snap: ArmySnapshot; food: ReturnTy
   const sp = spoilsOf();
   // Q4.13 the strategy screen's army strip: the party screen's own numbers, small enough to send once a second.
   // Q4.12: morale is the soldiers' average regiment morale (tactics.ts; one in no regiment stands at the clan's base
-  // morale, set by its happiness); wounded is under half health or knocked out; no unit carries ammo yet.
+  // morale, set by its happiness); wounded is under half health or knocked out; ammo and medicine in days.
   const base = playerMoraleBase();
   let moraleSum = 0;
   for (const u of list) moraleSum += playerMorale.get(moraleRegimentOfUnit.get(u.c.id) ?? "")?.morale ?? base;
   const strip: ArmyStrip = {
     foodDays: army.foodDays, packDays: army.packDays, goldDays: army.goldDays, soldiers: army.soldiers, morale: Math.round(list.length > 0 ? moraleSum / list.length : base),
-    wounded: members.filter((m) => m.place === "down" || m.hp < m.maxHp * 0.5).length, down: members.filter((m) => m.place === "down").length, ammo: null,
+    wounded: members.filter((m) => m.place === "down" || m.hp < m.maxHp * 0.5).length, down: members.filter((m) => m.place === "down").length, ammo: army.supplies.find((s) => s.id === "ammo")!.days,
+    medicine: army.supplies.find((s) => s.id === "medicine")!.days, load: army.load, capacity: army.capacity, pace: army.pace,
   };
   return {
     food,
@@ -441,9 +442,11 @@ export function townWagesDawn(clan: number) {
 }
 
 // Q3.4: buy a pack mule or an army wagon for the army's carry capacity.
-export function handleTownLogistics(player: Player, buy: unknown) {
-  if (player.dead) return;
+export function handleTownLogistics(player: Player, buy: unknown, fill?: unknown) {
+  if (player.dead && !player.onRoad) return;
   withClan(clanById(player.clan ?? 0), () => {
+    // Q4b.5: how full the army is packed.
+    if (fill !== undefined) return void setPackFill(fill);
     const text = buyLogistics(buy);
     if (text) sendEvent(player, "build", text);
   });

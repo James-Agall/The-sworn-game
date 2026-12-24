@@ -1,3 +1,4 @@
+import { NO_AMMO_DAMAGE } from "./constants.js";
 import { TROOP_LINES } from "@colony/shared/troopLines";
 import { isWithdrawingMob } from "./regimentState.js";
 import { siteIdNeutral } from "./siteLookup.js";
@@ -172,6 +173,8 @@ export function unitStats(c: Colonist) {
   if (c.line) { const l = TROOP_LINES[c.line]; if (l.damage !== 1 || l.speed !== 1) s = { ...s, damage: s.damage * l.damage, speed: s.speed * l.speed }; }
   // Companions section 2: a revived follower strikes at FOLLOW_REVIVE_DAMAGE_MULT while it recovers.
   if (c.recover) s = { ...s, damage: s.damage * FOLLOW_REVIVE_DAMAGE_MULT };
+  // Q4b.5: an archer of an army out of ammunition (armyUpkeep.ts).
+  if (c.noAmmo) s = { ...s, damage: s.damage * NO_AMMO_DAMAGE };
   // Hero phase 4: a Rally Banner buff speeds the unit up.
   const buff = spellBuffSpeedMult("c:" + c.id);
   return buff === 1 ? s : { ...s, speed: s.speed * buff };

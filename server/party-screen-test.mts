@@ -80,7 +80,7 @@ withClan(clans[0], () => {
     assert.deepEqual([st.foodDays, st.packDays, st.goldDays, st.soldiers], [army.army.foodDays, army.army.packDays, army.army.goldDays, army.army.soldiers], "strip days are the party screen's");
     assert.equal(st.morale, Math.round(state.colonyHappiness));
     assert.equal(st.wounded, 0);
-    assert.equal(st.ammo, null);
+    assert.equal(st.ammo, 0, "no ammunition packed: 0 days"); assert.equal(st.medicine, 0);
     own[0].hp = own[0].maxHp * 0.3;
     own[2].hp = own[2].maxHp * 0.9;
     const hurt = armySnapshot(player).strip;

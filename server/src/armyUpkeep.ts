@@ -6,19 +6,21 @@
 // refills from the stores each dawn. Campaign (Q4b.5) builds its supplies on this. The dawn itself runs in
 // colonists.ts (meal: armyFoodDawn) and townRecruit.ts (wages: townWagesDawn); the numbers are in constants.ts.
 import { TILE_SIZE, TileType } from "@colony/shared/protocol";
-import { TROOPS, type ArmyDays, type ArmyUpkeep, type TroopKind } from "@colony/shared/towns";
+import { TROOPS, type ArmyDays, type ArmyUpkeep, type SupplyRow, type TroopKind } from "@colony/shared/towns";
 import type { Colonist } from "./types.js";
 import { colonists, heroProfiles, state, type Clan } from "./state.js";
 import { hired } from "./townLedger.js";
 import { unitOnRoad } from "./onRoad.js";
 import { tileIndicesOf } from "./chunks.js";
 import { clanIdAtIndex, inClan } from "./clans.js";
+import { spoilsOfClan } from "./spoilsData.js";
 import { quartermasterFoodMult, roleHolder, roleLevel } from "./companionRoles.js";
 import { isAbbeyClergy, isSoldierKind } from "./unitKinds.js";
 import {
   ARMY_CARRY_PER_MULE, ARMY_CARRY_PER_SOLDIER, ARMY_CARRY_PER_STOREHOUSE, ARMY_CARRY_PER_WAGON, ARMY_HOME_RANGE_TILES,
   ARMY_MULE_COST, ARMY_RATION, ARMY_RESUPPLY_SHARE, ARMY_WAGON_COST, FOOD_PER_COLONIST_PER_DAY, HERO_KEY_PREFIX,
-  OWN_WAGE_SHARE, QM_RESUPPLY_PER_LEVEL,
+  KIT_MEND, KIT_WEAR, KIT_WEAR_FLOOR, MEDICINE_HEAL_FRAC, OVERLOAD_MIN_PACE, OWN_WAGE_SHARE, PACK_FILLS, QM_RESUPPLY_PER_LEVEL, REPAIR_KIT_COST,
+  SUPPLY_DAYS, SUPPLY_FROM, SUPPLY_LOAD, SUPPLY_USE, WOUNDED_FRAC,
 } from "./constants.js";
 
 type SoldierKind = keyof typeof ARMY_RATION;
@@ -68,26 +70,138 @@ export function carryCapacity(soldiers: number, c: Clan = state.clan) {
 // Share of the capacity the pack refills each dawn: faster with a better quartermaster.
 export const resupplyShare = (c: Clan = state.clan) => Math.min(1, ARMY_RESUPPLY_SHARE + QM_RESUPPLY_PER_LEVEL * roleLevel("quartermaster", c));
 
-// Dawn, after the home meal: the pack refills from the stores (grain, fruit, then meat) toward the capacity, then the
-// soldiers away eat from it, in order, while it lasts. Returns those it could not feed.
-export function packMeal(away: Colonist[], soldiers: number): Set<Colonist> {
-  const l = logisticsOf(), unfed = new Set<Colonist>();
-  const cap = carryCapacity(soldiers).total;
+// ---- Q4b.5 supplies: food, ammunition, repair kits and medicine ----
+type Kit = "ammo" | "kits" | "medicine";
+const KIT: Kit[] = ["ammo", "kits", "medicine"];
+const loadOf = (k: Kit) => SUPPLY_LOAD[k] * FOOD_PER_COLONIST_PER_DAY;
+const haveOf = (k: Kit, c: Clan = state.clan) => (k === "kits" ? spoilsOfClan(c).kits ?? 0 : logisticsOf(c)[k] ?? 0);
+const wounded = (c: Colonist) => c.hp > 0 && c.hp < c.maxHp * WOUNDED_FRAC;
+// The soldiers the pack is for: those away, following or marching with a hero; with none of them, the whole army.
+export function hostOf(soldiers: Colonist[]): Colonist[] {
+  const out = soldiers.filter((c) => c.follow || c.marchWith || isAway(c));
+  return out.length ? out : soldiers;
+}
+// What these soldiers use a day, after the quartermaster's saving.
+export function kitUse(host: Colonist[]): Record<Kit, number> {
+  const m = quartermasterFoodMult(), n = host.length;
+  return {
+    ammo: m * host.reduce((v, c) => v + (c.kind === "archer" ? SUPPLY_USE.ammoRanged : SUPPLY_USE.ammo), 0),
+    kits: m * n * SUPPLY_USE.kits,
+    medicine: m * (n * SUPPLY_USE.medicine + host.filter(wounded).length * SUPPLY_USE.wounded),
+  };
+}
+export const packFill = (c: Clan = state.clan) => logisticsOf(c).fill ?? 1;
+export const packLoad = (c: Clan = state.clan) => logisticsOf(c).pack + KIT.reduce((n, k) => n + haveOf(k, c) * loadOf(k), 0);
+// x pace on the world map: 1 up to the capacity, slower by as much as the load is over it.
+export function loadPace(soldiers: number, c: Clan = state.clan): number {
+  const over = packLoad(c) / Math.max(1, carryCapacity(soldiers, c).total);
+  return over <= 1.001 ? 1 : Math.max(OVERLOAD_MIN_PACE, 1 / over);
+}
+// Packs from the stores toward the fill chosen, at most `share` of the capacity: the kit first, then food.
+export function packUp(host: Colonist[], share: number) {
+  const l = logisticsOf(), cap = carryCapacity(host.length).total, fill = packFill(), use = kitUse(host);
+  let room = Math.max(0, cap * fill - packLoad());
+  for (const k of KIT) {
+    const want = Math.ceil(use[k] * SUPPLY_DAYS * Math.max(1, fill)) - haveOf(k);
+    let n = Math.floor(Math.min(want, Math.max(1, want * share), room / loadOf(k)));
+    if (n <= 0) continue;
+    if (k === "ammo") {
+      const wood = Math.min(Math.ceil(n / SUPPLY_FROM.ammo), Math.max(0, Math.floor(state.stock.wood)));
+      state.stock.wood -= wood;
+      n = Math.min(n, wood * SUPPLY_FROM.ammo);
+      l.ammo = round1((l.ammo ?? 0) + n);
+    } else if (k === "medicine") {
+      const herbs = state.progress.items.herbs;
+      let took = 0;
+      for (let i = 0; herbs && i < herbs.length; i++) while (herbs[i] >= 1 && took < Math.ceil(n / SUPPLY_FROM.medicine)) { herbs[i]--; took++; }
+      n = Math.min(n, took * SUPPLY_FROM.medicine);
+      l.medicine = round1((l.medicine ?? 0) + n);
+    } else {
+      // The smith makes them, at the forge's own price.
+      if (!tileIndicesOf(TileType.Blacksmith).some((i) => clanIdAtIndex(i) === state.clan.id)) continue;
+      n = Math.max(0, Math.min(n, Math.floor(state.stock.gold / REPAIR_KIT_COST.gold), Math.floor(state.stock.wood / REPAIR_KIT_COST.wood)));
+      state.stock.gold -= n * REPAIR_KIT_COST.gold;
+      state.stock.wood -= n * REPAIR_KIT_COST.wood;
+      const sp = spoilsOfClan(state.clan);
+      sp.kits = (sp.kits ?? 0) + n;
+    }
+    room = Math.max(0, room - n * loadOf(k));
+  }
   // Whole food units only: the stores stay whole numbers.
-  let room = Math.floor(Math.min(Math.max(0, cap - l.pack), cap * resupplyShare()));
+  let food = Math.floor(Math.min(room, cap * Math.max(1, fill) * share));
   for (const key of ["grain", "fruit", "meat"] as const) {
-    const take = Math.min(room, Math.max(0, Math.floor(state.stock[key])));
+    const take = Math.min(food, Math.max(0, Math.floor(state.stock[key])));
     state.stock[key] -= take;
     l.pack += take;
-    room -= take;
+    food -= take;
   }
+}
+// A host leaving home: food over the fill chosen goes back to the stores, and the rest is packed at once.
+export function packForRoad(host: Colonist[]) {
+  const l = logisticsOf(), over = Math.floor(Math.min(l.pack, packLoad() - carryCapacity(host.length).total * packFill()));
+  if (over > 0) { l.pack = round1(l.pack - over); state.stock.grain += over; }
+  packUp(host, 1);
+}
+// A day away: what the soldiers use of the kit, and what having it or not does. Returns what ran out.
+function useKit(away: Colonist[]): Kit[] {
+  const l = logisticsOf(), use = kitUse(away), out: Kit[] = [], sp = spoilsOfClan(state.clan);
+  const hurt = away.filter(wounded);
+  const ammo = l.ammo ?? 0;
+  l.ammo = round1(Math.max(0, ammo - use.ammo));
+  for (const c of away) if (c.kind === "archer") { if (ammo > 0) delete c.noAmmo; else c.noAmmo = true; }
+  if (ammo > 0 && ammo <= use.ammo) out.push("ammo");
+  // Doses for the wounded first; the worst hurt get them.
+  const doses = l.medicine ?? 0, m = quartermasterFoodMult();
+  let left = doses;
+  for (const c of hurt.sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)) {
+    if (left < m) break;
+    left -= m;
+    c.hp = Math.min(c.maxHp, c.hp + c.maxHp * MEDICINE_HEAL_FRAC);
+  }
+  l.medicine = round1(Math.max(0, left - away.length * SUPPLY_USE.medicine * m));
+  if (doses > 0 && l.medicine <= 0) out.push("medicine");
+  const kits = sp.kits ?? 0, worn = (l.kitWear ?? 0) + use.kits, used = Math.min(kits, Math.floor(worn));
+  if (kits > 0) {
+    sp.kits = kits - used;
+    l.kitWear = worn - Math.floor(worn);
+    if (!sp.kits) out.push("kits");
+  }
+  for (const c of away) for (const key of ["armourCond", "weaponCond"] as const) {
+    if (!c[key === "armourCond" ? "armourTier" : "weaponTier"]) continue;
+    const now = c[key] ?? 100;
+    if (kits > 0) { if (now < 100) c[key] = Math.min(100, now + KIT_MEND); }
+    else c[key] = Math.min(now, Math.max(KIT_WEAR_FLOOR, now - KIT_WEAR));
+  }
+  return out;
+}
+const SUPPLY_LABEL: Record<Kit, string> = { ammo: "ammunition", kits: "repair kits", medicine: "medicine" };
+export function supplyRows(soldiers: Colonist[]): SupplyRow[] {
+  const host = hostOf(soldiers), use = kitUse(host), l = logisticsOf();
+  const row = (id: SupplyRow["id"], label: string, have: number, a: number, load: number): SupplyRow => ({
+    id, label, have: round1(have), use: Math.round(a * 100) / 100, days: a > 0 ? Math.floor((have / a) * 10) / 10 : null, load: round1(have * load),
+  });
+  return [row("food", "food", l.pack, host.reduce((n, c) => n + soldierRation(c), 0), 1), ...KIT.map((k) => row(k, SUPPLY_LABEL[k], haveOf(k), use[k], loadOf(k)))];
+}
+// The player's choice of how full to pack (PACK_FILLS).
+export function setPackFill(fill: unknown): boolean {
+  if (!PACK_FILLS.includes(fill as number)) return false;
+  logisticsOf().fill = fill === 1 ? undefined : (fill as number);
+  return true;
+}
+
+// Dawn, after the home meal: the pack refills from the stores toward the capacity (packUp), then the soldiers away eat
+// from it, in order, while it lasts, and use the rest of the kit. Returns those it could not feed, and what ran out.
+export function packMeal(away: Colonist[], soldiers: Colonist[]): { unfed: Set<Colonist>; out: string[] } {
+  const l = logisticsOf(), unfed = new Set<Colonist>();
+  packUp(hostOf(soldiers), resupplyShare());
   for (const c of away) {
     const want = soldierRation(c);
     if (l.pack + 1e-9 >= want) l.pack -= want;
     else unfed.add(c);
   }
   l.pack = round1(l.pack);
-  return unfed;
+  for (const c of soldiers) if (c.noAmmo && !away.includes(c)) delete c.noAmmo;
+  return { unfed, out: (away.length ? useKit(away) : []).map((k) => SUPPLY_LABEL[k]) };
 }
 
 // Q4.1: one soldier's upkeep. The party screen's rows and every total of the Towns window come from this one list,
@@ -133,13 +247,14 @@ export function armyUpkeepView(extra: Colonist[] = [], storeDays: number | null 
     if (s.unfed > 0) unfed++;
     rows.set(s.c.kind, row);
   }
-  const cap = carryCapacity(list.length), l = logisticsOf(), qm = roleHolder("quartermaster");
+  const host = hostOf(list.map((s) => s.c)), cap = carryCapacity(host.length), l = logisticsOf(), qm = roleHolder("quartermaster");
   return {
     rows: [...rows.values()].map((r) => ({ ...r, food: round1(r.food), wages: round1(r.wages) })),
     ...armyDays(storeDays, extra, list), soldiers: list.length, food: Math.ceil(food), wages: Math.ceil(wages), away, unpaid, unfed,
     pack: Math.floor(l.pack), capacity: Math.floor(cap.total), resupply: Math.floor(cap.total * resupplyShare()),
     carry: { backs: Math.floor(cap.backs), mules: Math.floor(cap.mules), wagons: Math.floor(cap.wagons), stores: Math.floor(cap.stores) },
     mules: l.mules, wagons: l.wagons, storehouses: cap.storehouses, muleCost: ARMY_MULE_COST, wagonCost: ARMY_WAGON_COST,
+    supplies: supplyRows(list.map((s) => s.c)), host: host.length, load: Math.round(packLoad()), pace: Math.round(loadPace(host.length) * 100) / 100, fill: packFill(), fills: PACK_FILLS,
     foodMult: round1(quartermasterFoodMult() * 100) / 100,
     ...(qm ? { quartermaster: { name: heroProfiles.get(HERO_KEY_PREFIX + qm)?.heroName ?? "Your quartermaster", level: roleLevel("quartermaster") } } : {}),
   };
@@ -161,6 +276,9 @@ export function buyLogistics(what: unknown): string {
 export function sanitizeLogistics(raw: unknown): Clan["progress"]["logistics"] | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const r = raw as Record<string, unknown>, n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0);
-  const out = { mules: Math.floor(n(r.mules)), wagons: Math.floor(n(r.wagons)), pack: round1(n(r.pack)) };
-  return out.mules || out.wagons || out.pack ? out : undefined;
+  const out: NonNullable<Clan["progress"]["logistics"]> = { mules: Math.floor(n(r.mules)), wagons: Math.floor(n(r.wagons)), pack: round1(n(r.pack)) };
+  for (const k of ["ammo", "medicine"] as const) if (n(r[k])) out[k] = round1(n(r[k]));
+  if (n(r.kitWear)) out.kitWear = Math.min(1, n(r.kitWear));
+  if (PACK_FILLS.includes(r.fill as number) && r.fill !== 1) out.fill = r.fill as number;
+  return Object.values(out).some(Boolean) ? out : undefined;
 }

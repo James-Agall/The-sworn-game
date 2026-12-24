@@ -2392,6 +2392,27 @@ export const ARMY_WAGON_COST = 150;
 // (level 4: 85%), before the soldiers away eat. With no quartermaster a full pack of backs alone feeds an army away
 // for 3 days, then half of it.
 export const ARMY_RESUPPLY_SHARE = 0.25;
+// Q4b.5 full kit: beside food the army packs ammunition, repair kits (the army's own, spoils.kits) and medicine, for
+// SUPPLY_DAYS days of its use; food takes the rest of the room. Use is per soldier a day away from home, before the
+// quartermaster's saving (which counts for all of it): every soldier uses a little of each, archers most of the
+// ammunition, a wounded soldier (under WOUNDED_FRAC health) one dose of medicine. Load is per piece, in a villager's
+// days of food like the capacity. SUPPLY_FROM: pieces made from one wood / one herbs when packing at home.
+export const SUPPLY_DAYS = 5;
+export const SUPPLY_USE = { ammo: 0.1, ammoRanged: 0.5, kits: 0.02, medicine: 0.05, wounded: 1 };
+export const SUPPLY_LOAD = { ammo: 0.1, kits: 1, medicine: 0.1 };
+export const SUPPLY_FROM = { ammo: 5, medicine: 2 };
+export const WOUNDED_FRAC = 0.8;
+// What they do each day away: a dose heals MEDICINE_HEAL_FRAC of full health; with kits worn gear mends by
+// KIT_MEND, without it wears by KIT_WEAR (never under KIT_WEAR_FLOOR); archers out of ammunition do NO_AMMO_DAMAGE.
+export const MEDICINE_HEAL_FRAC = 0.3;
+export const KIT_MEND = 5;
+export const KIT_WEAR = 4;
+export const KIT_WEAR_FLOOR = 20;
+export const NO_AMMO_DAMAGE = 0.6;
+// How full the player has the army packed (x capacity). Over the capacity the host is slower on the world map: by the
+// same measure it is overloaded, down to OVERLOAD_MIN_PACE.
+export const PACK_FILLS = [0.5, 1, 1.5];
+export const OVERLOAD_MIN_PACE = 0.4;
 // Q3b.2 looting (server/src/spoils.ts). The hero loots a body by hand (E within LOOT_HAND_REACH_TILES): its pieces go
 // with the army (carried). After a battle (bodies the colony's side made within LOOT_GATHER_RADIUS_TILES of the hero,
 // no enemy fighting within that radius for LOOT_QUIET_TICKS, and at least one of the hero's followers or the clan's

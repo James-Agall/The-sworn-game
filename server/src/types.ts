@@ -340,6 +340,8 @@ export interface Colonist {
   // Q3.4 upkeep (armyUpkeep.ts): dawns running a soldier went unfed, and (your own trained soldiers; a mercenary's
   // count is townLedger.ts Hired.unpaid) unpaid. Missing = 0.
   unfedDays?: number;
+  // Q4b.5: an archer whose army ran out of ammunition (set each dawn away, armyUpkeep.ts).
+  noAmmo?: boolean;
   unpaidDays?: number;
   // Hero phase 3: heroes only (kind "hero"). The colonist id is the hero's stable id (profile "hero:<id>",
   // which holds its XP / level / equipment). Missing on every other unit and in old saves.
