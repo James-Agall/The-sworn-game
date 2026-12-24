@@ -55,7 +55,7 @@ export function setupArmyWindow(send: (m: ClientMessage) => void) {
   strip.setAttribute("aria-label", "Army");
   strip.addEventListener("pointerdown", (e) => e.stopPropagation());
   const style = document.createElement("style");
-  style.textContent = `#army-strip{position:fixed;left:50%;top:252px;transform:translateX(-50%);z-index:9;display:none;gap:14px;white-space:nowrap;padding:3px 12px;border-radius:3px;background:#241b10ee;color:#e8d9b8;font:13px Georgia,serif}
+  style.textContent = `#army-strip{position:fixed;left:50%;top:calc(var(--manage-top) + 42px);transform:translateX(-50%);z-index:9;display:none;gap:14px;white-space:nowrap;padding:3px 12px;border-radius:3px;background:#241b10ee;color:#e8d9b8;font:13px Georgia,serif}
 body.strategy-mode #army-strip:not([hidden]){display:flex}
 body.interior-mode #army-strip{display:none}
 #army-strip .warn{color:#ffb4a0}`;

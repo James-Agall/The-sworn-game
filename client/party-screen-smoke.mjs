@@ -95,4 +95,22 @@ await shot("q4.1-party-screen-hotkey.png");
 await page.keyboard.press("Shift+P");
 await sleep(300);
 check(await page.evaluate(() => document.getElementById("army-window").hidden), "Shift+P closes it again");
+// Last, as it takes time and soldiers far from home can die meanwhile. Back in the strategy view:
+await page.keyboard.press("Tab");
+await sleep(1500);
+// Neither the strip nor the top-bar buttons cover each other, the header, the health bar or the goal box at any size.
+for (const [w, h] of [[1280, 720], [1920, 1080], [1366, 768]]) {
+  await page.setViewportSize({ width: w, height: h });
+  await sleep(700);
+  const hits = await page.evaluate(() => {
+    const box = (id) => { const e = document.getElementById(id), r = e?.getBoundingClientRect(); return r && r.width && r.height ? { id, r } : null; };
+    const all = ["army-strip", "manage-bar", "colony-header", "control-buttons", "player-bar", "goal-tracker"].map(box).filter(Boolean);
+    const out = all.length < 5 ? [`only ${all.map((b) => b.id)} shown`] : [];
+    for (const a of all.filter((x) => x.id === "army-strip" || x.id === "manage-bar"))
+      for (const b of all) if (a.id !== b.id && a.r.left < b.r.right && a.r.right > b.r.left && a.r.top < b.r.bottom && a.r.bottom > b.r.top) out.push(`${a.id} over ${b.id}`);
+    return out;
+  });
+  check(!hits.length, `${w}x${h}: strip and top-bar buttons overlap nothing ${hits.join(", ")}`);
+  await shot(`q4.13-army-strip-${w}.png`);
+}
 await g.finish();
