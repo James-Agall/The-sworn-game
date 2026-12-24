@@ -25,6 +25,7 @@ import { colonists, constructionSites, gates, hearths, mobs, parkedMobs, players
 import { isColdAtPixel, setTile as setTileRaw } from "./chunks.js";
 import { inBounds, isNightNow, resourceKey, setOwner, siteNumber, tileIndex, tileToPixelCenter } from "./tiles.js";
 import { clanById, clanTownCenters, setTileClan } from "./clans.js";
+import { worldNews } from "./worldNews.js";
 import { findAdjacentWalkable, isWalkableTile } from "./pathfinding.js";
 import type { SiteSnapshot } from "@colony/shared/protocol";
 import { isInAbbeyGrounds, isInCastleRuinGrounds, shuffled, spawnGuardian } from "./worldgen.js";
@@ -346,6 +347,7 @@ export function onFortKeepDestroyed(siteId: string) {
   // Forts phase C: razing a human settlement's keep: its folk flee (the rout) and the clan pays in relation.
   if (s.faction === "human") {
     s.provoked = false;
+    worldNews("settlement", `fall:${s.id}`, `${s.name} has fallen: its keep is a ruin`, { x: s.keepX, y: s.keepY });
     adjustRelation(state.clan.id, s.id, -RELATION_RAZE_PENALTY);
     broadcastEvent("raid", `You attacked a settlement: ${s.name} will not forget (relation ${relationOf(state.clan.id, s.id)})`);
   }
@@ -589,6 +591,7 @@ export function captureSite(s: SiteState, owner: NonNullable<Owner>): string {
   rebuildSiteGrounds();
   // Forts phase C: taking a human settlement: every other settlement thinks less of the "Conqueror".
   if (s.faction === "human") {
+    worldNews("settlement", `taken:${s.id}`, `${s.name} has a new lord: ${clan === 0 ? "your people" : "a clan"} rebuilt its keep`, { x: s.keepX, y: s.keepY });
     for (const o of sites.values()) if (o !== s && o.faction === "human" && !o.cleared) adjustRelation(clan, o.id, -RELATION_CONQUEROR_PENALTY);
   }
   return `${s.name} Outpost`;

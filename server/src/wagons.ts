@@ -25,6 +25,7 @@ import { colonists, hearths, mobs, players, sites, state, tradingPosts } from ".
 import { CHUNK_ACTIVATE, CHUNK_TILES, streamingOn } from "./chunks.js";
 import { hashId, wagonAbstractStats, worldRng } from "./abstract.js";
 import { chronicle } from "./chronicle.js";
+import { worldNews } from "./worldNews.js";
 import { getBuildingLevel, inBounds, isNightNow, resourceKey, tileIndex, tileOfPixel, tileToPixelCenter, dayTicksAt } from "./tiles.js";
 import { advanceAlongPath, findPath, isWalkableTile } from "./pathfinding.js";
 import { freeVillagerFor, respawnWindowAt, settlementKeyNear, spawnColonistForPost, tilesOfType, transplantPerson, trySpendFood } from "./colonists.js";
@@ -549,6 +550,7 @@ export function onWagonDestroyed(w: Colonist) {
   withClan(clanById(w.clan ?? 0), () => {
     const where = nearestPlaceName(Math.floor(w.x / TILE_SIZE), Math.floor(w.y / TILE_SIZE));
     broadcastEvent("death", `Our trader wagon was plundered ${where}: its ${wg?.value ?? 0} gold of goods are lost`);
+    worldNews("wagon", `wagon:${w.id}`, `A trader wagon was plundered ${where} and all it carried is gone`, { x: w.x / TILE_SIZE, y: w.y / TILE_SIZE }, { clan: w.clan ?? 0 });
     const outbound = wg && (wg.leg === "out" || wg.leg === "unload" || (wg.leg === "camp" && wg.resume === "out"));
     if (outbound && wg.dest.startsWith("s:") && sites.has(wg.dest.slice(2))) {
       adjustRelation(w.clan ?? 0, wg.dest.slice(2), -WAGON_LOSS_RELATION);
@@ -770,7 +772,7 @@ function stepAbstractWagon(w: Colonist & { wagon: NonNullable<Colonist["wagon"]>
       wagonAbstractStats.waylaid++;
       const where = nearestPlaceName(Math.floor(w.x / TILE_SIZE), Math.floor(w.y / TILE_SIZE));
       broadcastEvent("raid", `Our trader wagon was waylaid ${where}: half its ${wg.leg === "out" ? "goods" : "takings"} are lost`);
-      chronicle("wagon", `A trader wagon was waylaid ${where}; half its ${wg.leg === "out" ? "goods" : "takings"} were lost`, { x: w.x / TILE_SIZE, y: w.y / TILE_SIZE });
+      worldNews("wagon", `wagon:${w.id}`, `A trader wagon was waylaid ${where}; half its ${wg.leg === "out" ? "goods" : "takings"} were lost`, { x: w.x / TILE_SIZE, y: w.y / TILE_SIZE }, { clan: w.clan ?? 0 });
     }
   });
   if (u >= loss && u < loss + WAGON_ABSTRACT_DELAY) {

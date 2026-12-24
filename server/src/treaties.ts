@@ -22,7 +22,7 @@ import { isAggressive, isPassive } from "./townPersonality.js";
 import { launchRaid } from "./warbands.js";
 import { sendEvent } from "./construction.js";
 import { broadcastEvent } from "./net.js";
-import { chronicle } from "./chronicle.js";
+import { worldNews } from "./worldNews.js";
 import { gameDay } from "./today.js";
 
 export const WAR_RELATION = -60;
@@ -68,7 +68,7 @@ function goToWar(s: SiteState, clan: number) {
   state.ownerVersion++;
   const now = relationOf(clan, s.id);
   if (now > WAR_RELATION) adjustRelation(clan, s.id, WAR_RELATION - now);
-  chronicle("feud", `${s.name} and ${clan === 0 ? "your people" : "a clan"} are at war`, { x: s.keepX, y: s.keepY });
+  worldNews("feud", `war:${s.id}`, `${s.name} and ${clan === 0 ? "your people" : "a clan"} are at war`, { x: s.keepX, y: s.keepY }, { clan, said: `We are at war with ${s.name}` });
 }
 function makePeace(s: SiteState, clan: number) {
   const p = pactOf(s, clan);
@@ -78,7 +78,7 @@ function makePeace(s: SiteState, clan: number) {
   if (s.provoked && !s.hostileClans.length) calmSettlement(s);
   const now = relationOf(clan, s.id);
   if (now < PEACE_RELATION) adjustRelation(clan, s.id, PEACE_RELATION - now);
-  chronicle("feud", `${s.name} and ${clan === 0 ? "your people" : "a clan"} make peace`, { x: s.keepX, y: s.keepY });
+  worldNews("feud", `peace:${s.id}`, `${s.name} and ${clan === 0 ? "your people" : "a clan"} make peace`, { x: s.keepX, y: s.keepY }, { clan, said: `We have made peace with ${s.name}` });
 }
 
 // Why `act` cannot be done now ("" = it can). In the clan's context.

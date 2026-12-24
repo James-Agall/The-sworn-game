@@ -3,7 +3,8 @@
 // the nearest standing human settlement that is COLD too (never a clan's vassal): one strength roll, a chronicle
 // line, stock and parked-garrison losses. A much stronger raider besieges it instead: the settlement posts every
 // clan a "help us" quest (break the camp) and may fall after STRIFE_SIEGE_DAYS if the camp still stands and the
-// settlement is still out of sight. Neighbouring COLD settlements now and then feud (stock only, never a fall).
+// settlement is still out of sight. Neighbouring settlements out of sight now and then feud (stock only, never a fall); Q4.17: a
+// quarrel an aggressive one starts may turn into a war of some days (a clash each dawn: goods and a soldier lost).
 // Dice from worldRng (site id, day), so a reload rolls the same. Nothing here touches a player unit or building.
 import { TileType } from "@colony/shared/protocol";
 import { gameDay } from "./today.js";
@@ -16,6 +17,7 @@ import { standingTown } from "./diplomacy.js";
 import { tileIndex } from "./tiles.js";
 import { broadcastTileUpdate } from "./net.js";
 import { chronicle } from "./chronicle.js";
+import { worldNews } from "./worldNews.js";
 import { postHelpQuest } from "./quests.js";
 import { AGGRESSIVE_FEUD_FACTOR, AGGRESSIVE_FEUD_WIN, isAggressive } from "./townPersonality.js";
 
@@ -28,6 +30,9 @@ export const STRIFE_SIEGE_DAYS = 2;
 export const STRIFE_FALL_CHANCE = 0.5;
 export const STRIFE_FEUD_RANGE_TILES = 110;
 export const STRIFE_FEUD_CHANCE = 0.01;
+// Q4.17: how often a quarrel with an aggressive side becomes a war, and how long it lasts.
+export const STRIFE_WAR_CHANCE = 0.35;
+export const STRIFE_WAR_DAYS = { min: 3, max: 6 };
 // A settlement's walls / militia count as this many garrison members.
 const STRIFE_WALL_STRENGTH = 4;
 
@@ -36,11 +41,16 @@ export interface StrifeOptions {
   forceRaid?: boolean;
   forceSiege?: boolean;
   forceFall?: boolean;
+  // Every close pair quarrels, and every quarrel becomes a war.
+  forceWar?: boolean;
 }
-export const strifeStats = { raids: 0, repelled: 0, sieges: 0, fallen: 0, relieved: 0, feuds: 0 };
+export const strifeStats = { raids: 0, repelled: 0, sieges: 0, fallen: 0, relieved: 0, feuds: 0, wars: 0, peaces: 0 };
 
 const isCamp = (s: SiteState) => (s.faction === "bandit" || s.faction === "orc") && !s.cleared && !s.captured;
 const coldSite = (s: SiteState) => chunkStateOf(chunkOfIndex(tileIndex(s.keepX, s.keepY))) === ChunkState.Cold;
+// Q4.17: quarrels and wars only move goods and parked soldiers, so a town merely out of the ACTIVE chunks will do (round a
+// village in the middle of a small map few towns are ever COLD).
+const unseen = (s: SiteState) => chunkStateOf(chunkOfIndex(tileIndex(s.keepX, s.keepY))) !== ChunkState.Active;
 const where = (s: SiteState) => (s.sighted ? s.name : "a distant settlement");
 const campName = (s: SiteState) => (s.sighted ? s.name : `${s.faction === "orc" ? "an orc" : "a bandit"} camp`);
 
@@ -99,7 +109,36 @@ function fall(t: SiteState, by: SiteState) {
   dropParkedSiteMobs(t.id);
   t.garrison = t.garrison.filter((id) => mobs.has(id));
   strifeStats.fallen++;
-  chronicle("settlement", `${where(t)} has fallen to raiders from ${campName(by)}`, { x: t.keepX, y: t.keepY });
+  worldNews("settlement", `fall:${t.id}`, `${where(t)} has fallen to raiders from ${campName(by)}`, { x: t.keepX, y: t.keepY });
+}
+
+const aWinShare = (a: SiteState, b: SiteState) => (isAggressive(a) === isAggressive(b) ? 0.5 : isAggressive(a) ? AGGRESSIVE_FEUD_WIN : 1 - AGGRESSIVE_FEUD_WIN);
+
+function warsDawn(day: number, now: number) {
+  for (const a of sites.values()) {
+    if (!a.war) continue;
+    const b = sites.get(a.war.foe);
+    // A side that fell or was taken: that was the news; the war is simply over.
+    if (!b || !standingTown(a) || !standingTown(b)) {
+      delete a.war;
+      if (b) delete b.war;
+      continue;
+    }
+    if (a.num > b.num) continue; // each war once
+    if (now >= a.war.until) {
+      delete a.war;
+      delete b.war;
+      strifeStats.peaces++;
+      worldNews("feud", `peace:${a.id}`, `${where(a)} and ${where(b)} have made peace`, { x: a.keepX, y: a.keepY });
+      continue;
+    }
+    if (!unseen(a) || !unseen(b)) continue;
+    const rng = worldRng(hashId(a.id), hashId(b.id), day, 4);
+    const [winner, loser] = rng() < aWinShare(a, b) ? [a, b] : [b, a];
+    const took = plunder(loser, winner, 0.1);
+    lose(loser, 1);
+    chronicle("feud", `${where(winner)} beat ${where(loser)} in a skirmish${took > 0 ? ` and carried off ${took} goods` : ""}`, { x: loser.keepX, y: loser.keepY });
+  }
 }
 
 // sim.ts at dawn (and the strifeDawn test hook).
@@ -118,14 +157,14 @@ export function strifeDawn(opts: StrifeOptions = {}) {
     if (!by || !isCamp(by) || !coldSite(t)) {
       delete t.threat;
       strifeStats.relieved++;
-      chronicle("settlement", `The siege of ${where(t)} is lifted`, { x: t.keepX, y: t.keepY });
+      worldNews("settlement", `held:${t.id}`, `The siege of ${where(t)} is lifted`, { x: t.keepX, y: t.keepY });
       continue;
     }
     if (now < t.threat.fallTick && !opts.forceFall) continue;
     if (opts.forceFall || worldRng(hashId(t.id), day, 3)() < STRIFE_FALL_CHANCE) fall(t, by);
     else {
       delete t.threat;
-      chronicle("settlement", `${where(t)} held out against ${campName(by)}`, { x: t.keepX, y: t.keepY });
+      worldNews("settlement", `held:${t.id}`, `${where(t)} held out against ${campName(by)}`, { x: t.keepX, y: t.keepY });
     }
   }
   for (const c of sites.values()) {
@@ -147,7 +186,7 @@ export function strifeDawn(opts: StrifeOptions = {}) {
       // Telegraphed: no fall without a "help us" first.
       t.threat = { by: c.id, fallTick: now + STRIFE_SIEGE_DAYS * GAME_DAY_TICKS };
       strifeStats.sieges++;
-      chronicle("settlement", `Raiders from ${campName(c)} besiege ${where(t)}; it begs the clans for help`, { x: t.keepX, y: t.keepY });
+      worldNews("settlement", `siege:${t.id}`, `Raiders from ${campName(c)} besiege ${where(t)}; it begs the clans for help`, { x: t.keepX, y: t.keepY });
       for (const clan of clans) postHelpQuest(t, clan.id, c.id, t.threat.fallTick);
       continue;
     }
@@ -156,21 +195,30 @@ export function strifeDawn(opts: StrifeOptions = {}) {
     strifeStats.raids++;
     chronicle("raid", `Raiders from ${campName(c)} sacked the outskirts of ${where(t)}${took > 0 ? ` and carried off ${took} goods` : ""}`, { x: t.keepX, y: t.keepY });
   }
-  // Settlement feuds: each close COLD pair rolls once a day.
-  const towns = [...sites.values()].filter((t) => standingTown(t) && coldSite(t));
+  warsDawn(day, now);
+  // Settlement feuds: each close pair out of sight rolls once a day.
+  const towns = [...sites.values()].filter((t) => standingTown(t) && unseen(t));
   for (let i = 0; i < towns.length; i++) {
     for (let j = i + 1; j < towns.length; j++) {
       const a = towns[i];
       const b = towns[j];
+      if (a.war || b.war) continue;
       if (Math.hypot(a.keepX - b.keepX, a.keepY - b.keepY) > STRIFE_FEUD_RANGE_TILES) continue;
       const rng = worldRng(hashId(a.id), hashId(b.id), day, 2);
       // Q3.8: an aggressive side picks quarrels more often and wins them more often against a passive one.
       const fierce = isAggressive(a) || isAggressive(b);
-      if (rng() >= STRIFE_FEUD_CHANCE * (fierce ? AGGRESSIVE_FEUD_FACTOR : 1)) continue;
-      const aWins = isAggressive(a) === isAggressive(b) ? 0.5 : isAggressive(a) ? AGGRESSIVE_FEUD_WIN : 1 - AGGRESSIVE_FEUD_WIN;
-      const [winner, loser] = rng() < aWins ? [a, b] : [b, a];
+      if (!opts.forceWar && rng() >= STRIFE_FEUD_CHANCE * (fierce ? AGGRESSIVE_FEUD_FACTOR : 1)) continue;
+      const [winner, loser] = rng() < aWinShare(a, b) ? [a, b] : [b, a];
       plunder(loser, winner, 0.1);
       strifeStats.feuds++;
+      if (opts.forceWar || (fierce && rng() < STRIFE_WAR_CHANCE)) {
+        const until = now + (STRIFE_WAR_DAYS.min + Math.floor(rng() * (STRIFE_WAR_DAYS.max - STRIFE_WAR_DAYS.min + 1))) * GAME_DAY_TICKS;
+        a.war = { foe: b.id, until };
+        b.war = { foe: a.id, until };
+        strifeStats.wars++;
+        worldNews("feud", `war:${a.id}`, `${where(winner)} and ${where(loser)} have gone to war over their grazing`, { x: loser.keepX, y: loser.keepY });
+        continue;
+      }
       chronicle("feud", `${where(winner)} and ${where(loser)} quarrel over grazing; ${where(winner)} comes out ahead`, { x: loser.keepX, y: loser.keepY });
     }
   }

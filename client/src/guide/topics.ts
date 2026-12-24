@@ -418,6 +418,7 @@ export const TOPICS: GuideTopic[] = [
         heading: "Tavern talk",
         body: [
           `Ask a tavern patron "Any trouble on the roads?" for news of the real world near you: a camp and how strong it is, camps within a day's walk, a settlement or one under siege, iron or gold in the rocks, a cavern with ore and loot, a trade wagon on the road, a prowling wolf pack or bandits, and the colony's own sweethearts and feuds. The place named is revealed on your minimap. The talk is fresh each day and again in the evening.`,
+          "The Chronicle also tells what happens elsewhere: towns besieged, fallen or at war with each other, peace made, caravans lost. Half a day later your villagers have heard it (ask for news) and so has the tavern.",
           `About ${Math.round(RUMOUR_WRONG_SHARE * 100)}% of tavern talk is wrong: stale or exaggerated (a weakened camp told as strong, iron told as gold, a cavern long picked clean). It only ever overstates, so going to look costs you the walk. The innkeeper's paid rumour (${INN_RUMOUR_GOLD} gold) is always true.`,
         ],
       },

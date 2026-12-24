@@ -183,7 +183,7 @@ function suggestions(c: Colonist, p: Player, th: Thread, move: MoveKind): string
   const out: string[] = [];
   if (t && !t.ended && ["mind", "news", "more", "where", "why", "greet"].includes(move)) {
     if (canPromise(t)) out.push("I'll deal with it.");
-    if (move !== "where" && ["camp", "raid", "wolves"].includes(t.kind)) out.push("Where is that?");
+    if (move !== "where" && ["camp", "raid", "wolves", "news"].includes(t.kind)) out.push("Where is that?");
     if (move !== "why") out.push("Why does it matter?");
   } else if (move === "family") out.push("And your friends?");
   else if (move === "friends") out.push("Is there anyone you don't get on with?");

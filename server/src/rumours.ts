@@ -4,6 +4,7 @@
 //   camps     how many camps lie within a day's walk
 //   town      the nearest other settlement
 //   strife    a settlement under siege by a camp (strife.ts)
+//   news      the latest from elsewhere: a town fallen, a war, a caravan lost (worldNews.ts)
 //   ore       the nearest iron / gold ore in the rocks
 //   cave      a cavern not yet cleared (ore and old loot), from the world's cave entrances and their mine records
 //   wagon     a trade wagon on the road (wagons.ts) and where it is bound
@@ -26,9 +27,10 @@ import { mineRecAt } from "./mines.js";
 import { prowlPacks } from "./prowlers.js";
 import { namedVillagers, rivalsOf, friendsOf } from "./village.js";
 import { sweetheartOf } from "./romance.js";
+import { newsHeard } from "./tidings.js";
 import type { SiteState } from "./types.js";
 
-export type RumourTopic = "ruin" | "camp" | "camps" | "town" | "strife" | "ore" | "cave" | "wagon" | "prowlers" | "gossip";
+export type RumourTopic = "news" | "ruin" | "camp" | "camps" | "town" | "strife" | "ore" | "cave" | "wagon" | "prowlers" | "gossip";
 export interface Rumour { topic: RumourTopic; text: string; wrong: boolean; at?: { x: number; y: number; r: number } }
 interface Topic { topic: RumourTopic; at?: { x: number; y: number; r: number }; truth: () => string; lie: () => { text: string; at?: { x: number; y: number; r: number } } }
 
@@ -113,6 +115,12 @@ export function rumourTopics(px: number, py: number, clan: number): Topic[] {
     const at = { x: t.keepX, y: t.keepY, r: 4 };
     out.push({ topic: "strife", at, truth: () => `"${t.name}, ${where(t.keepX, t.keepY)}, is under siege${by ? ` by the ${by.faction === "orc" ? "orcs" : "bandits"}` : ""}. They beg the clans for help."`,
       lie: () => ({ text: `"${t.name}, ${where(t.keepX, t.keepY)}, has fallen, they say. Burned to the ground."`, at }) });
+  }
+  // Q4.17 news from elsewhere. Wrong: the danger is said to be on its way here.
+  const news = newsHeard(clan)[0];
+  if (news) {
+    const at = { x: news.x, y: news.y, r: 4 }, line = `"Have you heard? ${news.what} That was ${where(news.x, news.y)} of here.`;
+    out.push({ topic: "news", at, truth: () => `${line}"`, lie: () => ({ text: `${line} And we are next, mark my words."`, at }) });
   }
   // Ore.
   let ore: { x: number; y: number; gold: boolean } | null = null;

@@ -8,7 +8,7 @@ import { colonists, sites, state } from "./state.js";
 import { GAME_DAY_TICKS } from "./constants.js";
 import { townCentersOfClan } from "./clans.js";
 
-export type TidingKind = "raid" | "death" | "camp" | "word" | "food" | "cold" | "homes" | "wolves" | "quarrel" | "wedding" | "festival" | "lead";
+export type TidingKind = "raid" | "death" | "camp" | "word" | "food" | "cold" | "homes" | "wolves" | "quarrel" | "wedding" | "festival" | "lead" | "news";
 export interface Tiding {
   id: number; clan: number; kind: TidingKind; key: string; tick: number; x: number; y: number;
   what: string; // a plain sentence, true when recorded
@@ -62,7 +62,7 @@ export function knowsHow(t: Tiding, c: Colonist): "saw" | "heard" | null {
 }
 
 const live = (t: Tiding) => (t.ended ? state.cycleTick - t.ended.tick < ENDED_KEEP_TICKS : OPEN_KINDS.has(t.kind) || state.cycleTick - t.tick < KEEP_TICKS);
-const WEIGHT: Record<TidingKind, number> = { death: 6, food: 5, raid: 4, cold: 4, wolves: 3, camp: 2, homes: 2, quarrel: 1, wedding: 1, festival: 0, word: 0, lead: 0 };
+const WEIGHT: Record<TidingKind, number> = { death: 6, food: 5, raid: 4, cold: 4, wolves: 3, camp: 2, homes: 2, quarrel: 1, wedding: 1, festival: 0, word: 0, lead: 0, news: 2 };
 // What this person has on their mind, most pressing first: unsettled, then weight, then newest.
 export function tidingsKnownBy(c: Colonist): Tiding[] {
   return tidings.filter((t) => t.kind !== "lead" && live(t) && !t.about?.includes(c.id) && knowsHow(t, c))
@@ -81,6 +81,7 @@ function angle(t: Tiding, c: Colonist): string {
   if (t.kind === "quarrel") return trait === "gossip" ? " Ask me what it was about. No, better not." : " It makes for a sour evening.";
   if (t.kind === "wedding") return trait === "greedy" ? " The ale was free, at least." : " It did us all good to see.";
   if (t.kind === "festival") return " We could do with more of those.";
+  if (t.kind === "news") return trait === "gossip" ? " There is more to it, there always is." : trait === "devout" ? " I pray for them all." : " I wonder what it will mean for us.";
   const raid = t.kind === "raid";
   if (trait === "brave") return raid ? " Next time I want a spear in my hand." : " Someone ought to go out and meet them, and I would.";
   if (c.kind === "farmer" || c.kind === "farmhand") return raid ? " We were lucky it was not the fields." : " I fear for the fields and the beasts.";
@@ -98,6 +99,8 @@ export const tidingFacts = (c: Colonist): string[] => tidingsKnownBy(c).slice(0,
 
 export const newsFor = (c: Colonist, hero: string): Tiding | undefined => tidingsKnownBy(c).find((t) => !t.told.includes(hero));
 export function markTold(t: Tiding, hero: string) { if (!t.told.includes(hero)) t.told.push(hero); }
+// Q4.17: news from elsewhere the clan has heard by now, newest first (tavern rumours).
+export const newsHeard = (clan: number): Tiding[] => tidings.filter((t) => t.clan === clan && t.kind === "news" && live(t) && state.cycleTick - t.tick >= SPREAD_TICKS).sort((a, b) => b.tick - a.tick);
 export const tidingById = (id: number) => tidings.find((t) => t.id === id);
 
 // Where it is, from where this person stands.
@@ -116,6 +119,7 @@ export const WHY: Partial<Record<TidingKind, string>> = {
   quarrel: "Those two have to work side by side. It sours everyone around them.",
   wedding: "A wedding means children one day, and a village that lasts.",
   festival: "People work better when they have something to look forward to.",
+  news: "What happens to them can happen to us. And it is them we trade with.",
 };
 // The lore (shared/src/lore.ts) that explains why this matters.
 export const campLoreFor = (t: Tiding): string[] =>
@@ -153,6 +157,7 @@ const VIEW: Record<TidingKind, { title: string; topic: string; todo: string; lab
   quarrel: { title: "A quarrel", topic: "the quarrel", todo: "Talk to one of them and ask them to make peace." },
   wedding: { title: "News of a wedding", topic: "the wedding", todo: "Nothing more to do." },
   festival: { title: "News of a festival", topic: "the festival", todo: "Nothing more to do." },
+  news: { title: "News from elsewhere", topic: "the news from elsewhere", todo: "Nothing more to do.", label: "Where it happened" },
   lead: { title: "Something worth a look", topic: "what I told you of", todo: "Go and see for yourself.", label: "Worth a look" },
 };
 // A few words for it, for looking back on a talk.
