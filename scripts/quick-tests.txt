@@ -164,3 +164,4 @@ server/mini-pottery-test.mts
 server/mini-glass-test.mts
 server/mini-joinery-test.mts
 server/mini-carving-test.mts
+server/mini-tailoring-test.mts
