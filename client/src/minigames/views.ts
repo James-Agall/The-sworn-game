@@ -16,6 +16,7 @@ import { view as gems } from "./gems";
 import { view as striking } from "./striking";
 import { view as harvest } from "./harvest";
 import { view as milking } from "./milking";
+import { view as shearing } from "./shearing";
 
 export const MINI_VIEWS: Record<string, View> = {
   bakery,
@@ -34,4 +35,5 @@ export const MINI_VIEWS: Record<string, View> = {
   striking,
   harvest,
   milking,
+  shearing,
 };

@@ -169,3 +169,4 @@ server/mini-gems-test.mts
 server/mini-striking-test.mts
 server/mini-harvest-test.mts
 server/mini-milking-test.mts
+server/mini-shearing-test.mts
