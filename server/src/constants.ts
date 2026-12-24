@@ -2458,6 +2458,11 @@ export const CAMP_KIT_POINTS = 100;
 export const CAMP_LOOKOUT_TILES = 64;
 export const CAMP_LOOKOUT_BAND_TILES = 160;
 export const CAMP_DECAY_DAYS = 3;
+// Q4b.11 the roads by season and weather (today.ts roadsNow): how much longer a host and a supply caravan take. Rain or a
+// storm leaves mud for the rest of the day and the next morning; snow lies the rest of the day and all the next. Soldiers
+// away from home eat WINTER_RATION_MULT x their ration in winter.
+export const ROAD_SLOW = { dry: { host: 1, caravan: 1 }, mud: { host: 1.2, caravan: 1.5 }, winter: { host: 1.25, caravan: 1.4 }, snow: { host: 1.5, caravan: 2 } };
+export const WINTER_RATION_MULT = 1.25;
 // How full the player has the army packed (x capacity). Over the capacity the host is slower on the world map: by the
 // same measure it is overloaded, down to OVERLOAD_MIN_PACE.
 export const PACK_FILLS = [0.5, 1, 1.5];

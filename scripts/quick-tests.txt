@@ -153,3 +153,4 @@ server/supplies-test.mts
 server/supply-caravans-test.mts
 server/forage-test.mts
 server/host-camp-test.mts
+server/campaign-weather-test.mts

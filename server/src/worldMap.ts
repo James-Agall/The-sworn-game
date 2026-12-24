@@ -1,6 +1,7 @@
 // Q4b.1 the world map (shared campaign.ts): the campaign regions of the world and the snapshot the client draws: the lie of
 // the land in MAP_CELL_TILES cells, the regions, the clan's own towns, the towns and camps it has sighted, and the hero's host.
 // The land is read from the biomes and tiles once per world (generated, loaded or restarted), so old saves have it too.
+import { roadsNow } from "./today.js";
 import { Biome, TICK_RATE, TILE_SIZE, TileType, isWaterTile } from "@colony/shared/protocol";
 import { LAND_CODE, LANDS, MAP_CELL_TILES, regionGrid, regionIndexAt, regionNames, landOfCode, type CampaignRegion, type Land, type MapPlace, type WorldMapSnapshot } from "@colony/shared/campaign";
 import type { Player } from "./types.js";
@@ -95,7 +96,7 @@ export function worldMapSnapshot(player: Player): WorldMapSnapshot {
   for (const c of colonists.values()) if (c.hp > 0 && (c.follow === player.profileKey || c.marchWith === player.profileKey) && (isSoldierKind(c.kind) || c.kind === "hero")) soldiers++;
   const x = Math.floor(player.x / TILE_SIZE), y = Math.floor(player.y / TILE_SIZE);
   return {
-    width: state.WORLD_TILES_X, height: state.WORLD_TILES_Y, ...regionGrid(state.WORLD_TILES_X, state.WORLD_TILES_Y), cellColumns: w.cellColumns, land: w.land, regions: w.regions, places,
+    width: state.WORLD_TILES_X, height: state.WORLD_TILES_Y, ...regionGrid(state.WORLD_TILES_X, state.WORLD_TILES_Y), roads: roadsNow(), cellColumns: w.cellColumns, land: w.land, regions: w.regions, places,
     host: { x, y, region: regionIndexAt(state.WORLD_TILES_X, state.WORLD_TILES_Y, x, y), soldiers, ...(player.battleAt !== undefined && state.cycleTick - player.battleAt < 5 * TICK_RATE ? { battle: true } : {}) },
   };
 }

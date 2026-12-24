@@ -39,6 +39,8 @@ export interface HostCampView {
 }
 export interface WorldMapSnapshot {
   camp?: HostCampView;
+  // Q4b.11 what the roads are like.
+  roads?: "dry" | "mud" | "winter" | "snow";
   width: number;
   height: number;
   columns: number;

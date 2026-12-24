@@ -1,10 +1,10 @@
 // today.ts: what day, season and weather it is. Only read from the clock; calendar.ts makes the days turn.
 import {
   DAYS_PER_SEASON, GREENHOUSE_GROWTH_MULT, ORCHARD_FRUIT_SEASONS, WATERING_WEATHER, WEATHER_KINDS, WINTER, WINTER_FORAGE_REGROW_MULT,
-  calendarOf, cropInSeason, weatherAt, type CalendarDate, type CalendarSnapshot, type WeatherKind,
+  calendarOf, cropInSeason, weatherAt, weatherForDay, type CalendarDate, type CalendarSnapshot, type WeatherKind,
 } from "@colony/shared/calendar";
 import type { CropId } from "@colony/shared/zones";
-import { DAY_TICKS, GAME_DAY_TICKS, NIGHT_TICKS } from "./constants.js";
+import { DAY_TICKS, GAME_DAY_TICKS, NIGHT_TICKS, ROAD_SLOW } from "./constants.js";
 import { state } from "./state.js";
 
 export function gameDay(): number {
@@ -32,6 +32,22 @@ export function weatherNow(): WeatherKind {
   const o = state.weatherOverride;
   if (o && o.day === day && (WEATHER_KINDS as readonly string[]).includes(o.kind)) return o.kind as WeatherKind;
   return weatherAt(state.worldNoiseSalt, day, (state.cycleTick % GAME_DAY_TICKS) / GAME_DAY_TICKS);
+}
+
+// Q4b.11: what the roads are like (ROAD_SLOW): snow or mud from what has fallen today and yesterday, else the winter.
+export type Roads = keyof typeof ROAD_SLOW;
+export function roadsNow(): Roads {
+  if (!seasonsOn()) return "dry";
+  const day = calendarDayNow(), frac = (state.cycleTick % GAME_DAY_TICKS) / GAME_DAY_TICKS, o = state.weatherOverride;
+  const fell = (d: number, upTo: number): WeatherKind => {
+    if (o && o.day === d) return o.kind as WeatherKind;
+    const w = d < 0 ? undefined : weatherForDay(state.worldNoiseSalt, d);
+    return w && w.from <= upTo ? w.kind : "clear";
+  };
+  const today = fell(day, frac), before = fell(day - 1, 1), wet = (k: WeatherKind) => WATERING_WEATHER.includes(k);
+  if (today === "snow" || (before === "snow" && winterNow())) return "snow";
+  if (wet(today) || (wet(before) && frac < 0.5)) return "mud";
+  return winterNow() ? "winter" : "dry";
 }
 
 // Rain / storm right now (waters unroofed crops; zones.ts once a second).

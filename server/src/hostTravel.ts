@@ -9,12 +9,14 @@
 // Q4b.3: a host can go to fight a camp, a hostile town or a band it has seen (a band is followed as it moves), and a band or
 // raid that is a match for it bars the road; either way the host is set down there, facing the foe, and the army attacks.
 // A journey is saved. It belongs to the hero's profile: a player who drops out finds it again, and it ends only with them there.
+import { ROAD_SLOW } from "./constants.js";
+import { roadsNow } from "./today.js";
 import { PLAYER_SPEED, TICK_RATE, TILE_SIZE, isGateTile, type ArmyOrder } from "@colony/shared/protocol";
 import { MAP_CELL_TILES, type HostRoute, type Land } from "@colony/shared/campaign";
 import { GAME_DAY_TICKS } from "./constants.js";
 import type { Colonist, Mob, Player, SiteState } from "./types.js";
 import { colonists, hearths, heroProfiles, mobs, orderGroupOfUnit, players, sites, state } from "./state.js";
-import { journeys, roadPosition, type Journey, type RoadPoint } from "./onRoad.js";
+import { journeys, roadPosition, type Journey, type RoadPoint, repace } from "./onRoad.js";
 import { campaignRegions, landCells, regionAt } from "./worldMap.js";
 import { heroProfileOf } from "./heroes.js";
 import { heroSpeedMult } from "./herolife.js";
@@ -49,11 +51,12 @@ const BATTLE_TILES = 14;
 const tilesFrom = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y) / TILE_SIZE;
 
 const withHero = (p: Player) => [...colonists.values()].filter((c) => c.hp > 0 && !c.ghost && (c.follow === p.profileKey || c.marchWith === p.profileKey));
+const roadSlow = () => ROAD_SLOW[roadsNow()].host;
 // Pixels a second: the slowest of the host.
 function paceOf(p: Player, units: Colonist[]): number {
   const hero = PLAYER_SPEED * heroProfileOf(p).stats.moveSpeedMult * heroSpeedMult(p) * (isMounted(p) ? MOUNTED_PACE : 1);
-  // Q4b.5: an overloaded host is slower.
-  return Math.max(20, units.reduce((v, c) => Math.min(v, unitStats(c).speed), hero)) * loadPace(units.filter((c) => isSoldierKind(c.kind)).length, clanById(p.clan ?? 0));
+  // Q4b.5: an overloaded host is slower; Q4b.11: so is one in mud, snow or winter.
+  return Math.max(20, units.reduce((v, c) => Math.min(v, unitStats(c).speed), hero)) * loadPace(units.filter((c) => isSoldierKind(c.kind)).length, clanById(p.clan ?? 0)) / roadSlow();
 }
 
 // The cheapest way over the cells from one tile to another (Dijkstra, eight ways), or null when the sea lies between.
@@ -184,7 +187,7 @@ export function handleHostTravel(p: Player, to: unknown, attack?: unknown) {
   const bound = foe ? `to attack ${foe.name}` : `for ${r.name}`;
   if (j) {
     // Turned on the way.
-    Object.assign(j, { path: r.route, start: state.cycleTick, region: r.region, name: r.name, attack: foe && String(attack) });
+    Object.assign(j, { path: r.route, slow: roadSlow(), start: state.cycleTick, region: r.region, name: r.name, attack: foe && String(attack) });
     return sendEvent(p, "build", `Your host turns ${bound}`);
   }
   const all = withHero(p), units = all.filter((c) => tilesFrom(c, p) <= GATHER_TILES), left = all.length - units.length;
@@ -197,7 +200,7 @@ export function handleHostTravel(p: Player, to: unknown, attack?: unknown) {
     colonists.delete(c.id);
     c.state = "idle";
   }
-  journeys.set(p.profileKey, { key: p.profileKey, clan: p.clan ?? 0, units, start: state.cycleTick, path: r.route, region: r.region, name: r.name, attack: foe && String(attack) });
+  journeys.set(p.profileKey, { key: p.profileKey, clan: p.clan ?? 0, units, start: state.cycleTick, path: r.route, slow: roadSlow(), region: r.region, name: r.name, attack: foe && String(attack) });
   setOut(p);
   sendEvent(p, "build", `You set out ${bound}${units.length ? ` with ${units.length} ${units.length === 1 ? "other" : "others"}` : ""}${left ? `. ${left} too far away ${left === 1 ? "stays" : "stay"} behind` : ""}`);
 }
@@ -313,7 +316,7 @@ function meet(p: Player, j: Journey, at: { x: number; y: number }): boolean {
     const to = warbandTile(w), end = j.path[j.path.length - 1];
     if (Math.hypot(end.x - to.x, end.y - to.y) > MEET_TILES / 2) {
       const route = planRoute(at, to, paceOf(p, j.units));
-      if (route) Object.assign(j, { path: route, start: state.cycleTick, region: regionAt(to.x, to.y).id });
+      if (route) Object.assign(j, { path: route, slow: roadSlow(), start: state.cycleTick, region: regionAt(to.x, to.y).id });
     }
   }
   return false;
@@ -326,6 +329,8 @@ export function stepHostTravel() {
     const mine = [...players.values()].filter((p) => p.profileKey === j.key);
     for (const p of mine) if (!p.onRoad) setOut(p);
     if (state.cycleTick % TICK_RATE !== 0) continue;
+    // Q4b.11: the weather turned on the way.
+    repace(j, roadSlow(), state.cycleTick);
     const at = roadPosition(j, state.cycleTick), px = { x: at.x * TILE_SIZE, y: at.y * TILE_SIZE };
     for (const who of [...mine, ...j.units]) Object.assign(who, px);
     if (!mine.length || meet(mine[0], j, at)) continue;

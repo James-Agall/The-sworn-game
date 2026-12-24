@@ -3,9 +3,9 @@
 // pack lacks (armyUpkeep.ts packCaravan), follows the host if it has moved on, and may be raided: the chance adds up
 // over the road, faster near hostile places (the trade wagons' own hazards, wagons.ts).
 import { TICK_RATE, TILE_SIZE } from "@colony/shared/protocol";
-import { COLONIST_SPEED, CARAVAN_CAMP_TILES, CARAVAN_RISK_PER_HAZARD, CARAVAN_RISK_PER_TILE, CARAVAN_TAKEN, WAGON_HAZARD_CAMP, WAGON_HAZARD_SITE } from "./constants.js";
+import { COLONIST_SPEED, CARAVAN_CAMP_TILES, CARAVAN_RISK_PER_HAZARD, CARAVAN_RISK_PER_TILE, CARAVAN_TAKEN, ROAD_SLOW, WAGON_HAZARD_CAMP, WAGON_HAZARD_SITE } from "./constants.js";
 import type { Colonist } from "./types.js";
-import { type CaravanGoods, type RoadPoint, type SupplyCaravan, roadPosition, roadUnits, supplyCaravans } from "./onRoad.js";
+import { type CaravanGoods, type RoadPoint, type SupplyCaravan, repace, roadPosition, roadUnits, supplyCaravans } from "./onRoad.js";
 import { armySoldiers, hostOf, isAway, logisticsOf, packCaravan, unpackCaravan } from "./armyUpkeep.js";
 import { hashId, worldRng } from "./abstract.js";
 import { type Clan, sites, state } from "./state.js";
@@ -14,11 +14,13 @@ import { tierOf } from "./diplomacy.js";
 import { hazardsNow, nearestPlaceName } from "./wagons.js";
 import { planRoute } from "./hostTravel.js";
 import { warbandTile, warbands } from "./warbands.js";
-import { gameDay } from "./today.js";
+import { gameDay, roadsNow } from "./today.js";
 import { newId } from "./repeatable.js";
 import { broadcastEvent } from "./net.js";
 
 const FOLLOW_TILES = 12;
+// Q4b.11: carts are slower than people in mud and snow.
+const cartSlow = () => ROAD_SLOW[roadsNow()].caravan;
 type Hazard = ReturnType<typeof hazardsNow>[number];
 
 // What threatens this clan's caravans: the wagons' hazards, hostile towns, and bands on the march.
@@ -46,7 +48,7 @@ const list = (g: CaravanGoods) => [[g.food, "food"], [g.ammo, "ammunition"], [g.
 
 function setPath(v: SupplyCaravan, path: RoadPoint[]) {
   const roll = raidOn(path, caravanHazards(v.clan), worldRng(hashId(v.id), state.cycleTick)());
-  Object.assign(v, { path, start: state.cycleTick, risk: roll.risk, raidAt: roll.at === undefined ? undefined : state.cycleTick + roll.at });
+  Object.assign(v, { path, slow: cartSlow(), start: state.cycleTick, risk: roll.risk, raidAt: roll.at === undefined ? undefined : state.cycleTick + roll.at });
 }
 const tile = (c: Colonist) => ({ x: c.x / TILE_SIZE, y: c.y / TILE_SIZE });
 // Where the active clan's host is (its first soldier away), if it is away.
@@ -57,7 +59,7 @@ export function sendCaravan(clan: Clan): SupplyCaravan | undefined {
   const lead = hostAt();
   if (!lead) return undefined;
   const to = tile(lead), from = state.townCenters.filter((t) => (t.clan ?? 0) === clan.id).sort((a, b) => Math.hypot(a.x - to.x, a.y - to.y) - Math.hypot(b.x - to.x, b.y - to.y))[0];
-  const path = from && planRoute(from, to, COLONIST_SPEED);
+  const path = from && planRoute(from, to, COLONIST_SPEED / cartSlow());
   if (!path) return undefined;
   const goods = packCaravan(hostOf(armySoldiers(roadUnits())), [...supplyCaravans.values()].filter((v) => v.clan === clan.id).map((v) => v.goods));
   if (goods.food + goods.ammo + goods.kits + goods.medicine < 1) return undefined;
@@ -89,12 +91,14 @@ export function stepSupplyCaravans() {
     l.sentDay = gameDay();
   });
   for (const v of [...supplyCaravans.values()]) withClan(clanById(v.clan), () => {
+    const moved = repace(v, cartSlow(), state.cycleTick);
+    if (v.raidAt !== undefined) v.raidAt = moved(v.raidAt);
     if (v.raidAt !== undefined && state.cycleTick >= v.raidAt) return raided(v);
     if (state.cycleTick < v.start + v.path[v.path.length - 1].t) return;
     const lead = hostAt(), end = v.path[v.path.length - 1];
     // The host has moved on: after it.
     if (lead && Math.hypot(tile(lead).x - end.x, tile(lead).y - end.y) > FOLLOW_TILES) {
-      const path = planRoute(end, tile(lead), COLONIST_SPEED);
+      const path = planRoute(end, tile(lead), COLONIST_SPEED / cartSlow());
       if (path) return setPath(v, path);
     }
     supplyCaravans.delete(v.id);

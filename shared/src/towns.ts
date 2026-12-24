@@ -119,6 +119,8 @@ export interface ArmyUpkeep extends ArmyDays {
   // Q4b.7 supply caravans on the way (`risk`: percent), and whether the player holds them back.
   caravans: { from: string; seconds: number; risk: number; food: number }[];
   caravansHeld: boolean;
+  // Q4b.11 the roads now, how much longer a host and a caravan take on them, and x the food soldiers away eat.
+  roads: { kind: "dry" | "mud" | "winter" | "snow"; host: number; caravan: number; food: number };
   rows: { kind: TroopKind; hired: number; own: number; food: number; wages: number }[];
   soldiers: number;
   food: number;

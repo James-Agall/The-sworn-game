@@ -17,6 +17,8 @@ export interface Journey {
   name: string;
   // Q4b.3: what it goes to fight: a site's id or a warband's.
   attack?: string;
+  // Q4b.11: how slow the roads were when its times were reckoned.
+  slow?: number;
 }
 export const journeys = new Map<string, Journey>();
 
@@ -48,12 +50,24 @@ export interface SupplyCaravan {
   // The chance of being raided on this leg, and the tick at which it is (undefined: it gets through).
   risk: number;
   raidAt?: number;
+  slow?: number;
 }
 export const supplyCaravans = new Map<string, SupplyCaravan>();
 export const caravansForSave = () => [...supplyCaravans.values()].map((c) => structuredClone(c));
 export function restoreCaravans(saved: SupplyCaravan[] | undefined) {
   supplyCaravans.clear();
   for (const c of saved ?? []) supplyCaravans.set(c.id, structuredClone(c));
+}
+
+// Q4b.11: the rest of a way takes `slow` instead of what it was reckoned at (the weather turned). Returns the tick shift of
+// a moment on it.
+export function repace(j: Pick<Journey, "start" | "path"> & { slow?: number }, slow: number, tick: number): (at: number) => number {
+  const by = slow / (j.slow ?? slow), now = tick - j.start;
+  j.slow = slow;
+  if (Math.abs(by - 1) < 1e-6 || now >= j.path[j.path.length - 1].t) return (at) => at;
+  const here = { ...roadPosition(j, tick), t: now };
+  j.path = [here, ...j.path.filter((p) => p.t > now).map((p) => ({ ...p, t: Math.round(now + (p.t - now) * by) }))];
+  return (at) => Math.round(tick + (at - tick) * by);
 }
 
 // ---- saves ---- (the units are saved with the colonists, saves.ts)

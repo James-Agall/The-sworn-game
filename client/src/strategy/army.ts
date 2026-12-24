@@ -159,7 +159,10 @@ body.interior-mode #army-strip{display:none}
     const carts = el("p", "tw-note", a.caravans.length ? `Supply caravans: ${a.caravans.map((v) => `from ${v.from} with ${v.food} food, ${Math.floor(v.seconds / 60)}:${String(v.seconds % 60).padStart(2, "0")} to go${v.risk >= 10 ? `, ${v.risk}% chance of a raid` : ""}`).join("; ")}. `
       : a.caravansHeld ? "Supply caravans are held back. " : "While the army is away a supply caravan leaves your nearest town each dawn. ");
     carts.append(button(a.caravansHeld ? "Send caravans" : "Hold caravans back", undefined, () => send({ type: "townLogistics", caravans: a.caravansHeld, army: true })));
-    main.append(kit, pack, carts);
+    // Q4b.11: the season and the weather.
+    const r = a.roads, more = (n: number) => `${Math.round((n - 1) * 100)}%`;
+    const roads = r.kind === "dry" ? null : el("p", "tw-note", `${{ mud: "Mud on the roads", winter: "Winter", snow: "Snow on the roads" }[r.kind]}: the host's way takes ${more(r.host)} longer and a caravan's ${more(r.caravan)}${r.food > 1 ? `; soldiers away eat ${more(r.food)} more, counted in the days left` : ""}.`);
+    main.append(kit, pack, carts, ...(roads ? [roads] : []));
     // Q4.2: one order to the whole army (followers and the regiments marching behind them).
     if (d.followers || d.marching) {
       const orders = el("p", "tw-note", "Whole army: ");

@@ -5,6 +5,7 @@
 // the army's pack, which holds at most the carry capacity (backs, pack mules, army wagons, Cellars at home) and
 // refills from the stores each dawn. Campaign (Q4b.5) builds its supplies on this. The dawn itself runs in
 // colonists.ts (meal: armyFoodDawn) and townRecruit.ts (wages: townWagesDawn); the numbers are in constants.ts.
+import { roadsNow, winterNow } from "./today.js";
 import { TICK_RATE, TILE_SIZE, TileType } from "@colony/shared/protocol";
 import { TROOPS, type ArmyDays, type ArmyUpkeep, type SupplyRow, type TroopKind } from "@colony/shared/towns";
 import type { Colonist } from "./types.js";
@@ -18,7 +19,7 @@ import { quartermasterFoodMult, roleHolder, roleLevel } from "./companionRoles.j
 import { isAbbeyClergy, isSoldierKind } from "./unitKinds.js";
 import {
   ARMY_CARRY_PER_MULE, ARMY_CARRY_PER_SOLDIER, ARMY_CARRY_PER_STOREHOUSE, ARMY_CARRY_PER_WAGON, ARMY_HOME_RANGE_TILES,
-  ARMY_MULE_COST, CAMP_STORE, ARMY_RATION, ARMY_RESUPPLY_SHARE, ARMY_WAGON_COST, FOOD_PER_COLONIST_PER_DAY, HERO_KEY_PREFIX,
+  ARMY_MULE_COST, CAMP_STORE, ROAD_SLOW, WINTER_RATION_MULT, ARMY_RATION, ARMY_RESUPPLY_SHARE, ARMY_WAGON_COST, FOOD_PER_COLONIST_PER_DAY, HERO_KEY_PREFIX,
   HUNGER_MORALE, HUNGER_MORALE_MAX, KIT_MEND, KIT_WEAR, KIT_WEAR_FLOOR, MEDICINE_HEAL_FRAC, OVERLOAD_MIN_PACE, OWN_WAGE_SHARE, PACK_FILLS, QM_RESUPPLY_PER_LEVEL, REPAIR_KIT_COST,
   SHORTAGE_MORALE, SUPPLY_DAYS, SUPPLY_FROM, SUPPLY_LOAD, SUPPLY_USE, WOUNDED_FRAC,
 } from "./constants.js";
@@ -46,7 +47,8 @@ export const troopRation = (kind: string) => (ARMY_RATION[kind as SoldierKind] ?
 // Gold a dawn: a mercenary's full wage, your own soldier's share of it (fractions add up over the army).
 export const soldierWage = (c: Colonist) => troopWage(c.kind, isMercenary(c));
 // Food units a dawn, after the quartermaster's saving.
-export const soldierRation = (c: Colonist) => troopRation(c.kind) * quartermasterFoodMult();
+// Q4b.11: more in winter, away from a warm house.
+export const soldierRation = (c: Colonist) => troopRation(c.kind) * quartermasterFoodMult() * (winterNow() && isAway(c) ? WINTER_RATION_MULT : 1);
 
 // Away: farther than ARMY_HOME_RANGE_TILES from every Town Center of the clan. A clan with none is home everywhere.
 export function isAway(c: Colonist): boolean {
@@ -287,6 +289,7 @@ export function armyUpkeepView(extra: Colonist[] = [], storeDays: number | null 
     supplies: supplyRows(list.map((s) => s.c)), host: host.length, load: Math.round(packLoad()), pace: Math.round(loadPace(host.length) * 100) / 100, fill: packFill(), fills: PACK_FILLS,
     caravans: [...supplyCaravans.values()].filter((v) => v.clan === state.clan.id).map((v) => ({ from: v.from, seconds: Math.max(0, Math.ceil((v.start + v.path[v.path.length - 1].t - state.cycleTick) / TICK_RATE)), risk: Math.round(v.risk * 100), food: Math.floor(v.goods.food) })),
     caravansHeld: !!l.noCaravans,
+    roads: { kind: roadsNow(), ...ROAD_SLOW[roadsNow()], food: winterNow() ? WINTER_RATION_MULT : 1 },
     foodMult: round1(quartermasterFoodMult() * 100) / 100,
     ...(qm ? { quartermaster: { name: heroProfiles.get(HERO_KEY_PREFIX + qm)?.heroName ?? "Your quartermaster", level: roleLevel("quartermaster") } } : {}),
   };
