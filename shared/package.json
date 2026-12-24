@@ -37,6 +37,7 @@
     "./rooms": "./src/rooms.ts",
     "./zones": "./src/zones.ts",
     "./towns": "./src/towns.ts",
+    "./overlays": "./src/overlays.ts",
     "./cooking": "./src/cooking.ts",
     "./work": "./src/work.ts",
     "./npcStats": "./src/npcStats.ts",

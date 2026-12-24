@@ -2,6 +2,7 @@ import { gatePassable } from "./gateRules.js";
 import { isWardPriest, isGuardOrMilitiaKind, isDormantGuardian, mobBodyRadius } from "./unitKinds.js";
 import { coldSpeedMult, biomeSpeedMultiplier, roadSpeedMultiplier } from "./groundSpeed.js";
 import {conversationHeld} from './conversationHold.js';
+import { noteStep } from "./traffic.js";
 import {compactObstacle,sceneryRadius} from "@colony/shared/sceneryCollision";
 import { isFortPart, isLargeGate, fortAnchor, rampartTransition } from "@colony/shared/fortifications";
 // pathfinding.ts: Walkability, quickest paths (A*), path following, and body separation (spatial hash).
@@ -437,12 +438,14 @@ export function advanceAlongPath(
     entity.x = target.x;
     entity.y = target.y;
     entity.path.shift();
+    if (isColonist) noteStep((entity as { clan?: number }).clan ?? 0, nextTile.x, nextTile.y);
   } else if (entity.path.length > 1 && dist <= PATH_WAYPOINT_TOLERANCE_PX) {
     // Close enough to a waypoint that isn't the last: move on toward the next one. Bodies pushing each
     // other apart can never all stand on one tile centre, and used to orbit it forever (a squad stuck
     // in a knot on its way to its formation). Tile centres of a 4-connected path are edge-adjacent, so
     // the straight line from anywhere in this tile to the next centre stays on those two tiles.
     entity.path.shift();
+    if (isColonist) noteStep((entity as { clan?: number }).clan ?? 0, nextTile.x, nextTile.y);
     const next = tileToPixelCenter(entity.path[0]);
     const nd = Math.hypot(next.x - entity.x, next.y - entity.y);
     if (nd > 0) {

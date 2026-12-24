@@ -17,6 +17,7 @@ import type { ArmyOrder, ArmyOrderGroupSnapshot, ArmyOrderKind, FormationShape }
 import { FORMATION_SHAPES } from "@colony/shared/protocol";
 import { ORDER_LABEL, OrderMarkers } from "../strategy/orders";
 import { CaravanRoutes, ROUTE_ASK_MS } from "../strategy/caravans";
+import { StrategyOverlays } from "../strategy/overlays";
 import { BAND_COLORS, enemyBannerLabel, IntelOverlay, strengthBand } from "../strategy/intel";
 import type { ObjectiveMarker, Threat } from "../strategy/intel";
 import type { EnemyRegimentSnapshot } from "@colony/shared/protocol";
@@ -169,6 +170,7 @@ export function createStrategyView(game: StrategyViewContext) {
   const orderMarkers = new OrderMarkers();
   const caravanRoutes = new CaravanRoutes();
   let caravansAskedAt = 0;
+  const overlays = new StrategyOverlays(sendMessage, () => strategyCam.inStrategy);
   function armOrder(kind: ArmedOrder | null) {
     armedOrder = kind;
     app.canvas.style.cursor = kind ? "crosshair" : "";
@@ -370,6 +372,7 @@ export function createStrategyView(game: StrategyViewContext) {
     intel.layer.visible = active;
     orderMarkers.layer.visible = active;
     caravanRoutes.layer.visible = active;
+    overlays.layer.visible = active;
     if (map && game.strategicMapDirty) {
       strategicMapSprite.texture.source.update();
       game.strategicMapDirty = false;
@@ -384,6 +387,7 @@ export function createStrategyView(game: StrategyViewContext) {
         sendMessage({ type: "caravanRoutes" });
       }
       caravanRoutes.draw(game.camZoom);
+      overlays.draw(game.camZoom);
     }
     if (map && (dotsDirty || dotsZoom !== game.camZoom)) redrawStrategyDots();
     if (changed) {
@@ -726,6 +730,7 @@ export function createStrategyView(game: StrategyViewContext) {
     setOrderGroups([]);
     orderMarkers.clear();
     caravanRoutes.clear();
+    overlays.show(null);
     armOrder(null);
     regimentCards.render([]);
     strategyDots.clear();
@@ -734,6 +739,7 @@ export function createStrategyView(game: StrategyViewContext) {
     enemyBanners.clear();
     intel.clear();
     worldLayer.addChild(strategyDots);
+    worldLayer.addChild(overlays.layer);
     worldLayer.addChild(caravanRoutes.layer);
     worldLayer.addChild(orderMarkers.layer);
     worldLayer.addChild(intel.layer);
@@ -768,5 +774,5 @@ export function createStrategyView(game: StrategyViewContext) {
     viewSent = v;
     viewSentAt = now;
   }
-  return { setCaravanRoutes: caravanRoutes.set.bind(caravanRoutes), toggleStrategy, strategyCameraView, strategyAfterCamera, strategyOrderKey, strategySeesEnemy, refreshSettingButtons, issueOrder, applyStrategySetting, buildStrategyBanners, redrawOrderMarkers, strategyOnWelcome, strategyOnSnapshot, isStrategyGroupRecall, strategySettingKey, recallControlGroup, selectedCommandable, sendRegimentOrder, strategyBtn, STRATEGY_HIT_SCREEN_PX, enemyBanners, armOrder, followTargetAt, strategyLine, keptFormation, cancelPanDrag, wholeRegiments, intel, STRATEGY_CLASH_ZOOM, get regimentOfUnit() { return regimentOfUnit; }, get enemyRegiments() { return enemyRegiments; }, get armedOrder() { return armedOrder; }, get armyRegiments() { return armyRegiments; } };
+  return { overlays, setCaravanRoutes: caravanRoutes.set.bind(caravanRoutes), toggleStrategy, strategyCameraView, strategyAfterCamera, strategyOrderKey, strategySeesEnemy, refreshSettingButtons, issueOrder, applyStrategySetting, buildStrategyBanners, redrawOrderMarkers, strategyOnWelcome, strategyOnSnapshot, isStrategyGroupRecall, strategySettingKey, recallControlGroup, selectedCommandable, sendRegimentOrder, strategyBtn, STRATEGY_HIT_SCREEN_PX, enemyBanners, armOrder, followTargetAt, strategyLine, keptFormation, cancelPanDrag, wholeRegiments, intel, STRATEGY_CLASH_ZOOM, get regimentOfUnit() { return regimentOfUnit; }, get enemyRegiments() { return enemyRegiments; }, get armedOrder() { return armedOrder; }, get armyRegiments() { return armyRegiments; } };
 }

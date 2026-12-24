@@ -196,6 +196,7 @@ export type ClientTownMessage =
   | { type: "townDismiss"; id: string; army?: boolean }
   | { type: "army" }
   | { type: "caravanRoutes" }
+  | { type: "overlay"; kind: import("./overlays.js").OverlayKind }
   // Q4.2: march with the hero's army (on) or stay where they stand; one order (Hold / Follow me) to the whole army.
   | { type: "armyMarch"; id: string; on: boolean }
   | { type: "armyOrder"; order: "hold" | "follow" }

@@ -2477,6 +2477,8 @@ async function main() {
       townsRef?.onMessage(message);
     } else if (message.type === "army") {
       armyRef?.onMessage(message);
+    } else if (message.type === "overlay") {
+      strategyApi.overlays.onMessage(message.overlay);
     } else if (message.type === "caravanRoutes") {
       strategyApi.setCaravanRoutes(message.routes);
     } else if (message.type === "loot") {
@@ -3033,6 +3035,7 @@ async function main() {
     { label: "Build", title: "Buildings, walls and furniture (right-click places)", open: () => openBuild("Civic") },
     { label: "Zones", title: "Fields, stockpiles, home and animal areas, patrols", open: () => openBuild("Zones") },
     { label: "Work", title: "Who does which job", open: () => document.getElementById("work-btn")!.click() },
+    { label: "Overlay", title: "Next map overlay: happiness (F6), food reach (F7), weak points (F8), work cover (F9), road traffic (F10)", open: () => strategyApi.overlays.next() },
     { label: "Craft", title: "Orders for every workshop (Shift+C)", open: () => document.getElementById("craft-btn")!.click() },
   ]);
 

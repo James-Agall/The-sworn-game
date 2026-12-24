@@ -16,12 +16,12 @@ import { TileType, isGateTile } from "@colony/shared/protocol";
 import { isWallTile } from "../buildingTiles.js";
 import { state } from "../state.js";
 
-import { findAdjacentWalkable, findPath } from "../pathfinding.js";
+import { findAdjacentWalkable, findPath, isWalkableTile } from "../pathfinding.js";
 import { raidTargets, type RaidTarget } from "../raidStrategy.js";
 import { townCentersOfClan } from "../clans.js";
 import { inBounds, tileIndex } from "../tiles.js";
 import type { RaidGroup, TileCoord } from "../types.js";
-import { pickWeakPoint, type BreachJudge, type WeakPoint } from "./weakPoint.js";
+import { pickWeakPoint, weakSpots, type BreachJudge, type WeakPoint, type WeakSpot } from "./weakPoint.js";
 
 export const SIEGE_WALL_TILES = 12;
 export const SIEGE_MIN_WALLS = 24;
@@ -106,6 +106,31 @@ function aimAtWeakPoint(groups: RaidGroup[], clan: number, random: () => number,
     out.push(w);
   }
   return out;
+}
+
+// Q4.14: where a night raid may strike the clan's walls (aimAtWeakPoint's own rules), for raids gathering anywhere round
+// `box` (raids.ts raidBox); `why` = no raid goes for the walls.
+export function colonyWeakSpots(clan: number, box: { x0: number; y0: number; x1: number; y1: number }, judge: BreachJudge): { spots: WeakSpot[]; why?: string } {
+  const tc = townCentersOfClan(clan)[0];
+  if (!tc) return { spots: [], why: "No Town Center to defend" };
+  if (state.difficulty === "easy") return { spots: [], why: "On Easy, raiders do not look for weak points" };
+  if (wallsAround(tc) < SIEGE_MIN_WALLS) return { spots: [], why: `Too few walls round the Town Center (under ${SIEGE_MIN_WALLS}): raiders walk straight in` };
+  const prev = state.hostileMover;
+  state.hostileMover = true;
+  try {
+    const froms: TileCoord[] = [];
+    for (let k = 0; k <= 4; k++) {
+      const x = Math.round(box.x0 + ((box.x1 - box.x0) * k) / 4), y = Math.round(box.y0 + ((box.y1 - box.y0) * k) / 4);
+      for (const t of [{ x, y: box.y0 }, { x, y: box.y1 }, { x: box.x0, y }, { x: box.x1, y }]) {
+        const at = isWalkableTile(t.x, t.y) ? t : findAdjacentWalkable(t.x, t.y);
+        if (at && !froms.some((f) => f.x === at.x && f.y === at.y)) froms.push(at);
+      }
+    }
+    const spots = weakSpots(froms, tc, SIEGE_WALL_TILES, judge);
+    return spots.length ? { spots } : { spots, why: "The walls do not stand in a raid's way" };
+  } finally {
+    state.hostileMover = prev;
+  }
 }
 
 function choose(groups: RaidGroup[], clan: number, random: () => number): AssaultPick {

@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { TileType as T, TILE_SIZE } from "@colony/shared/protocol";
 import { buildingHp, colonists, gates, mobs, players, raidGroups, state } from "./src/state.js";
 import { markTileRegistryStale, setTile } from "./src/chunks.js";
-import { pickRaidAssault } from "./src/groupTactics/assault.js";
+import { colonyWeakSpots, pickRaidAssault } from "./src/groupTactics/assault.js";
 import { pickBuildingTarget } from "./src/mobs.js";
 import { breachStepCost, isBreachObstacle } from "./src/combat.js";
 import { findAdjacentWalkable, findPath } from "./src/pathfinding.js";
@@ -131,6 +131,37 @@ state.difficulty = "easy";
   const g = raid({ x: 1, y: TCY });
   pickRaidAssault([g], 0, "r", rng(1), judge);
   ok(!g.objective, "easy: no weak-point objective");
+}
+
+// 5 (Q4.14): the player's weak-point overlay shows every spot a raid goes for, wherever it gathers and however its
+// leader misjudges; with a gap it shows only gaps.
+{
+  const box = { x0: 1, y0: 1, x1: W - 2, y1: H - 2 };
+  let raids = 0, shown = 0, first = 0, most = 0, gapsOnly = true;
+  for (let s = 1; s <= SEEDS * 3; s++) {
+    const r = rng(s * 15485863);
+    freshWorld();
+    const spot = ringTile(r);
+    setTile(spot.y * W + spot.x, s % 3 === 0 ? T.Rubble : T.Gate);
+    if (s % 3 === 1) buildingHp.set(`${spot.x},${spot.y}`, Math.round(BUILDING_HP_GATE / 4));
+    const { spots } = colonyWeakSpots(0, box, judge);
+    most = Math.max(most, spots.length);
+    if (s % 3 === 0 && spots.some((w) => w.kind !== "gap")) gapsOnly = false;
+    for (let k = 0; k < 6; k++) {
+      raidGroups.clear();
+      const g = raid(edgeTile(r));
+      pickRaidAssault([g], 0, "r", r, judge);
+      if (!g.objective) continue;
+      raids++;
+      const on = spots.find((w) => w.x === g.objective!.x && w.y === g.objective!.y);
+      if (on) shown++;
+      if (on?.first) first++;
+    }
+  }
+  ok(raids >= SEEDS * 12 && shown === raids && gapsOnly, `the overlay shows where every raid strikes (${shown} of ${raids} raids; ${first} at a red spot; at most ${most} spots shown)`);
+  freshWorld();
+  state.difficulty = "easy";
+  ok(colonyWeakSpots(0, box, judge).spots.length === 0, "easy: the overlay shows no weak points");
 }
 
 console.log(`\nALL PASS (${passed})`);

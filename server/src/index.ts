@@ -21,6 +21,7 @@ import { handleHeroAppearance, playerVisual } from "./heroes.js";
 // routes client messages, and runs the tick loop (stepSimulation in sim.ts) that sends the snapshots.
 import { handleAnimalAction, isMounted, livestockPayloadFor } from "./animals.js";
 import { caravanRoutes, handleWagonCommand } from "./wagons.js";
+import { isOverlayKind, strategyOverlay } from "./overlays.js";
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import type { RawData, WebSocket } from "ws";
@@ -300,6 +301,7 @@ function clearCreativeTargets(player: Player, ids: unknown) {
 const townsAsked = new WeakMap<object, number>();
 const armyAsked = new WeakMap<object, number>();
 const caravansAsked = new WeakMap<object, number>();
+const overlayAsked = new WeakMap<object, number>();
 const TILE_ACTIONS = new Set(["mineAssault", "trainUnit", "callVillagers", "callFestival", "upgradeBuilding", "repairBuilding", "setGateLock", "queueSiege", "queueForge", "setForgeAuto", "recruitHero", "learnSpell", "wagonCommand"]);
 
 function handleMessage(player: Player, message: ClientMessage) {
@@ -532,6 +534,11 @@ function handleMessage(player: Player, message: ClientMessage) {
   } else if (message.type === "townHire") {
     handleTownHire(player, message.num, message.slot);
     sendTo(player, { type: "towns", ...townsSnapshot(player) });
+  } else if (message.type === "overlay") {
+    // Q4.14: asked every two seconds while an overlay is on.
+    if (!isOverlayKind(message.kind) || Date.now() - (overlayAsked.get(player) ?? 0) < 150) return;
+    overlayAsked.set(player, Date.now());
+    sendTo(player, { type: "overlay", overlay: strategyOverlay(message.kind) });
   } else if (message.type === "caravanRoutes") {
     // Q4.6: the strategy view asks every two seconds (client/src/strategy/caravans.ts).
     if (Date.now() - (caravansAsked.get(player) ?? 0) < 150) return;

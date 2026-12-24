@@ -41,7 +41,8 @@ import { heroProfileOf } from "./heroes.js";
 import { HERO_SKILL_WORK, TEACH_BONUS_PER_LEVEL, TEACH_FADE_XP, TEACH_MIN_LEVEL } from "@colony/shared/work";
 import { BUILDER_MAX_PER_SITE, CROP_RUSH_MIN_JOBS, HARVEST_KEEP_BUILDERS, WORK_DECIDE_TICKS, WORK_MIN_SHIFT_TICKS, WORK_RECHECK_TICKS, WORK_UNASSIGN_HOLD_TICKS, ZONE_PRIORITY_WORK_RATE } from "./constants.js";
 import { clanById, clanIdAt, withClan } from "./clans.js";
-import { anchorOfTile, getBuildingLevel, inBounds, tileIndex, tileOfPixel } from "./tiles.js";
+import { tileIndicesOf } from "./chunks.js";
+import { ownerAt, anchorOfTile, getBuildingLevel, inBounds, tileIndex, tileOfPixel } from "./tiles.js";
 import {
   freeVillagerFor, isCivilianKind, isFreeVillager, isValidPostTile, queueRespawn, releaseToVillage, spawnColonistForPost, transplantPerson, updateBuilder,
 } from "./colonists.js";
@@ -865,6 +866,26 @@ export function jobGroupRows(clan: number): JobGroupRow[] {
       places: mine.reduce((n, p) => n + (p.cap ?? p.workers.length + p.open), 0), idle,
     };
   });
+}
+// Q4.14: each workplace of the clan with its workers and places (the work cover overlay).
+// Counts whoever works there, villagers with a job or not (creative mode's workers), and the work buildings with nobody.
+export function workCover(clan: number): { x: number; y: number; have: number; places: number }[] {
+  const out = new Map<string, { x: number; y: number; have: number; places: number }>();
+  for (const p of clanPosts(clan).values()) out.set(`${p.tx},${p.ty}`, { x: p.tx, y: p.ty, have: p.workers.length, places: p.cap ?? p.workers.length + p.open });
+  const at = (x: number, y: number) => {
+    let p = out.get(`${x},${y}`);
+    if (!p) out.set(`${x},${y}`, (p = { x, y, have: 0, places: workPlacesAt(x, y) ?? 0 }));
+    return p;
+  };
+  for (const c of colonists.values()) {
+    if ((c.clan ?? 0) === clan && !isPostWorker(c) && !c.person && c.kind !== "villager" && isCivilianKind(c.kind) && workTypeOfPost(c.kind, c.postX, c.postY)) at(c.postX, c.postY).have++;
+  }
+  for (const type of Object.keys(PROGRESSION.stations).map(Number)) for (const i of tileIndicesOf(type as TileType)) {
+    const x = i % state.WORLD_TILES_X, y = Math.floor(i / state.WORLD_TILES_X);
+    if (ownerAt(i) === 0 && clanIdAt(x, y) === clan && isWorkBuilding(x, y)) at(x, y);
+  }
+  for (const p of out.values()) p.places = Math.max(p.places, p.have);
+  return Array.from(out.values());
 }
 export function handleJobTarget(player: Player, m: { work?: unknown; count?: unknown }) {
   const t = m.work as WorkType;

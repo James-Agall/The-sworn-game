@@ -1989,6 +1989,7 @@ export type ServerMessage =
   | { type: "buildingInfo"; tileX: number; tileY: number; info: BuildingInfo | null }
   | ({ type: "towns" } & TownsSnapshot)
   | ({ type: "army" } & ArmySnapshot)
+  | { type: "overlay"; overlay: import("./overlays.js").StrategyOverlay }
   | { type: "caravanRoutes"; routes: import("./towns.js").CaravanRoute[] }
   // Reply to listSaves (also served as JSON by GET /saves on the same port, for the main menu).
   | { type: "saveList"; saves: SaveInfo[] }

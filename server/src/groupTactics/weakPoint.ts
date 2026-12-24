@@ -68,6 +68,21 @@ export function pickWeakPoint(from: TileCoord, tc: TileCoord, radius: number, ra
   }
   if (!judge) return null;
   let best: WeakPoint | null = null, bestCost = Infinity;
+  for (const w of wallSpots(tc, radius, judge)) {
+    const judged = w.cost * (1 + WEAK_JUDGE_ERROR * (2 * random() - 1));
+    const cost = judged + WEAK_WALK_COST * Math.hypot(w.at.x - from.x, w.at.y - from.y);
+    if (cost < bestCost) {
+      bestCost = cost;
+      best = { kind: w.kind, x: w.x, y: w.y, at: w.at };
+    }
+  }
+  return best;
+}
+
+// Every wall / closed gate that can be struck from outside, with what breaking it costs (no error of judgement).
+function wallSpots(tc: TileCoord, radius: number, judge: BreachJudge): (WeakPoint & { cost: number })[] {
+  const ring = (x: number, y: number) => Math.max(Math.abs(x - tc.x), Math.abs(y - tc.y));
+  const out: (WeakPoint & { cost: number })[] = [];
   for (let y = tc.y - radius; y <= tc.y + radius; y++) for (let x = tc.x - radius; x <= tc.x + radius; x++) {
     if (!judge.obstacle(x, y)) continue;
     // Struck from outside: the open tile beside it farthest from the Town Center.
@@ -77,12 +92,37 @@ export function pickWeakPoint(from: TileCoord, tc: TileCoord, radius: number, ra
       if (isWalkableTile(nx, ny) && ring(nx, ny) > ring(x, y) && (!at || ring(nx, ny) > ring(at.x, at.y))) at = { x: nx, y: ny };
     }
     if (!at) continue;
-    const judged = (judge.cost(x, y) + WEAK_DEFENDER_COST * defendersNear(x, y)) * (1 + WEAK_JUDGE_ERROR * (2 * random() - 1));
-    const cost = judged + WEAK_WALK_COST * Math.hypot(at.x - from.x, at.y - from.y);
-    if (cost < bestCost) {
-      bestCost = cost;
-      best = { kind: isGateTile(state.tiles[tileIndex(x, y)] as TileType) ? "gate" : "wall", x, y, at };
-    }
+    out.push({ kind: isGateTile(state.tiles[tileIndex(x, y)] as TileType) ? "gate" : "wall", x, y, at, cost: judge.cost(x, y) + WEAK_DEFENDER_COST * defendersNear(x, y) });
   }
-  return best;
+  return out;
+}
+
+// Q4.14, the player's overlay: every spot pickWeakPoint could answer for raiders at any of `froms`, whatever their error
+// of judgement; `first` = the answer without one.
+export interface WeakSpot { kind: WeakPoint["kind"]; x: number; y: number; first: boolean }
+export function weakSpots(froms: TileCoord[], tc: TileCoord, radius: number, judge: BreachJudge): WeakSpot[] {
+  const out = new Map<number, WeakSpot>();
+  const add = (w: WeakPoint, first: boolean) => {
+    const i = tileIndex(w.x, w.y);
+    out.set(i, { kind: w.kind, x: w.x, y: w.y, first: first || out.get(i)?.first === true });
+  };
+  const beside = findAdjacentWalkable(tc.x, tc.y);
+  if (!beside) return [];
+  let spots: (WeakPoint & { cost: number })[] | undefined;
+  for (const from of froms) {
+    if (findPath(from, beside)) {
+      const gap = pickWeakPoint(from, tc, radius, () => 0.5);
+      if (gap) add(gap, true);
+      continue;
+    }
+    spots ??= wallSpots(tc, radius, judge);
+    const costs = spots.map((w) => ({ w, walk: WEAK_WALK_COST * Math.hypot(w.at.x - from.x, w.at.y - from.y) }));
+    let surest = Infinity, best = Infinity, first: WeakPoint | null = null;
+    for (const { w, walk } of costs) {
+      surest = Math.min(surest, w.cost * (1 + WEAK_JUDGE_ERROR) + walk);
+      if (w.cost + walk < best) { best = w.cost + walk; first = w; }
+    }
+    for (const { w, walk } of costs) if (w.cost * (1 - WEAK_JUDGE_ERROR) + walk <= surest) add(w, w === first);
+  }
+  return Array.from(out.values());
 }
