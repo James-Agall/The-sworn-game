@@ -106,6 +106,7 @@ import { broadcastEvent, flushExplored, handleSetView, sendChunks, sendWelcome, 
 import { handleTestHook } from "./testhooks.js";
 import { handleCreativeSet, handleCreativeSpawn, isSleepingNeutral, topUpCreative } from "./creative.js";
 import { clanOf, clanTilesForSnapshot, clanTownCenters, forEachClan, isForeignClanTile, withClan } from "./clans.js";
+import { downedSnapshot, handleDowned } from "./downed.js";
 import { handleCallVillagers, handleChooseHeir, handleTrainUnit, heirChoicesFor } from "./people.js";
 import { setStationOrder, setTradeOrder, handleCraftItem, handleProspect, progressionSnapshot } from "./progression.js";
 import { handleMineAssault } from "./mines.js";
@@ -236,8 +237,8 @@ function acceptConnection(socket: WebSocket, req: IncomingMessage, as?: string) 
   players.set(id, player);
   player.hp = playerMaxHp(player);
   if (back) {
-    const { hp, dead, heirPending, creativeGod, poisonTicksRemaining, poisonDamagePerTick } = back;
-    Object.assign(player, { hp: Math.min(hp, player.hp), dead, heirPending, creativeGod, poisonTicksRemaining, poisonDamagePerTick });
+    const { hp, dead, heirPending, downed, creativeGod, poisonTicksRemaining, poisonDamagePerTick } = back;
+    Object.assign(player, { hp: Math.min(hp, player.hp), dead, heirPending, downed, creativeGod, poisonTicksRemaining, poisonDamagePerTick });
   }
   state.anyPlayerSinceBoot = true;
 
@@ -494,6 +495,8 @@ function handleMessage(player: Player, message: ClientMessage) {
   } else if (message.type === "queueSiege") {
     if (!Number.isInteger(message.tileX) || !Number.isInteger(message.tileY)) return;
     handleQueueSiege(message.tileX, message.tileY, message.kind);
+  } else if (message.type === "downed") {
+    handleDowned(player, message.act);
   } else if (message.type === "chooseHeir") {
     // Village life phase 5: a dead hero's successor.
     handleChooseHeir(player, message.id);
@@ -788,6 +791,7 @@ function serverTick() {
     ...(playerStamina(p)?{stamina:playerStamina(p)}:{}),
     dead: p.dead,
     ...(p.clan ? { clan: p.clan } : {}),
+    ...(p.downed ? { downed: downedSnapshot(p) } : {}),
     ...(p.dead && p.heirPending ? { heirs: heirChoicesFor(p) } : {}),
     ...(p.interior ? { inside: playerInside(p) } : {}),
     ...(isMounted(p) ? { mounted: true } : {}),

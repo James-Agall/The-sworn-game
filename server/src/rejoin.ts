@@ -7,11 +7,11 @@ import { players } from "./state.js";
 
 export const REJOIN_MS = 10 * 60_000;
 
-type Place = Pick<Player, "x" | "y" | "hp" | "clan" | "profileKey" | "dead" | "heirPending" | "creativeGod" | "poisonTicksRemaining" | "poisonDamagePerTick">;
+type Place = Pick<Player, "x" | "y" | "hp" | "clan" | "profileKey" | "dead" | "heirPending" | "downed" | "creativeGod" | "poisonTicksRemaining" | "poisonDamagePerTick">;
 const away = new Map<string, { place: Place; until: number }>();
 
 const placeOf = (p: Player): Place => ({
-  x: p.x, y: p.y, hp: p.hp, clan: p.clan, profileKey: p.profileKey, dead: p.dead, heirPending: p.heirPending, creativeGod: p.creativeGod,
+  x: p.x, y: p.y, hp: p.hp, clan: p.clan, profileKey: p.profileKey, dead: p.dead, heirPending: p.heirPending, downed: p.downed, creativeGod: p.creativeGod,
   poisonTicksRemaining: p.poisonTicksRemaining, poisonDamagePerTick: p.poisonDamagePerTick,
 });
 

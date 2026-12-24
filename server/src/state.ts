@@ -300,6 +300,9 @@ export interface ConstructionFields {
   // for the suites written before it: a fallen rider rises at once at a Town Center (none standing = dead until one
   // is built). Off: the heir choice (people.ts onHeroDeath).
   legacyHeroRespawn: boolean;
+  // Q4.16: a hardcore world: a hero who loses a fight dies (people.ts onHeroDeath) instead of falling (downed.ts). Chosen with
+  // the new world (its setting comes in Q6.4) and saved.
+  hardcore: boolean;
   // Modular building phases 2-3 (COLONY_LEGACY_BUILD=1, test hooks only): suites written before rooms and zones may
   // still place Bakeries / Blacksmiths outside a roofed room and new Farm Plots / Hemp Fields (normal play: no).
   legacyBuild: boolean;
@@ -613,6 +616,7 @@ const initial: Partial<ServerState> = {
   solo: false,
   soloSpawn: null,
   testUnlockAll: process.env.COLONY_TEST_HOOKS === "1" && process.env.COLONY_UNLOCK_ALL === "1",
+  hardcore: false,
   legacyHeroRespawn: process.env.COLONY_TEST_HOOKS === "1" && process.env.COLONY_HERO_RESPAWN === "1",
   legacyBuild: process.env.COLONY_TEST_HOOKS === "1" && process.env.COLONY_LEGACY_BUILD === "1",
   seasonsOff: process.env.COLONY_TEST_HOOKS === "1" && process.env.COLONY_NO_SEASONS === "1",

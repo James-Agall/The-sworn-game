@@ -709,8 +709,9 @@ export function loseCarriedGoods(player: Player) {
   const pack = lifeOf(player).pack;
   for (const k of Object.keys(pack) as (keyof typeof pack)[]) pack[k] = Math.floor((pack[k] ?? 0) * (1 - DEATH_PACK_LOSS));
 }
-export function onHeroDeath(player: Player) {
-  loseCarriedGoods(player);
+// `loseGoods` false: they were lost when the hero fell (downed.ts).
+export function onHeroDeath(player: Player, loseGoods = true) {
+  if (loseGoods) loseCarriedGoods(player);
   player.hp = 0;
   player.dead = true;
   player.input = { dx: 0, dy: 0 };

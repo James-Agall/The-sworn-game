@@ -98,7 +98,9 @@ export const TOPICS: GuideTopic[] = [
       {
         heading: "If your hero falls",
         body: [
-          "Another adult of your clan can take up the mantle: pick an heir from the list (the heir keeps part of the hero's experience and the clan part of its gold; gear and spells stay). With a Church of your own and the gold you can instead be raised at the Church. Nobody left to carry on ends the game.",
+          "A hero who loses a fight is down, not dead. Bandits, goblins, orcs and town guards rob you of everything in your pack, or take you to a camp of theirs if one stands near. Beasts only leave you wounded, and so does any foe while your own fighters are close: they drag you off the field. Wounded or robbed, you come to after a few seconds, at home if you have a town.",
+          "Captured, you can have your people pay the ransom, call for rescue (your followers, companions and idle soldiers march to the camp and must beat its guards) or slip away hurt after a minute. A hero who falls again before the wounds have healed, with nobody near, bleeds out: call for help, or you die within a minute.",
+          "If your hero does die, another adult of your clan can take up the mantle: pick an heir from the list (the heir keeps part of the hero's experience and the clan part of its gold; gear and spells stay). With a Church of your own and the gold you can instead be raised at the Church. Nobody left to carry on ends the game.",
         ],
       },
     ],

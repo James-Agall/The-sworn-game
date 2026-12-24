@@ -229,13 +229,13 @@ await A.call("interior", { exit: true });
 await A.call("setTileRaw", { tx: H.x, ty: H.y, tile: T.Empty });
 await stand(A, px(S.x), px(S.y));
 // The heir rule (not the instant test respawn) keeps the hero lying dead while paused.
-await A.call("heroDeath", { legacy: false });
+await A.call("heroDeath", { legacy: false, hardcore: true });
 const hit = await A.call("damagePlayer", { amount: 99999 });
 A.send({ type: "dropGood", good: "wood", qty: 1 });
 A.send({ type: "dropGear", itemId: sword1.id });
 await sleep(100);
 const deadInv = (await invOf(A)).length;
-await A.call("heroDeath", { revive: true, legacy: true });
+await A.call("heroDeath", { revive: true, legacy: true, hardcore: false });
 // Death cost (COMBAT-DEPTH Phase B, people.ts DEATH_PACK_LOSS): the fallen hero loses half of the carried goods
 // (5 -> 2 wood); nothing lands on the ground and the gear stays.
 result(hit?.dead === true && (await ground()).length === 0 && (await lifeOf(A)).pack.wood === 2 && deadInv === 3, `dead: nothing dropped (dead ${hit?.dead}, pack wood ${(await lifeOf(A)).pack.wood}, ${deadInv} items)`);

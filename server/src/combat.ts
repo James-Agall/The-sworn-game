@@ -74,7 +74,8 @@ import { noteQuestKill } from "./quests.js";
 import { noteVillageBuildingLost, noteVillageKill, noteVillagerDeath } from "./village.js";
 import { noteLevyDied } from "./vassals.js";
 import { noteRoomBlood } from "./structures.js";
-import { cancelTraining, onHeroDeath, updateHeirChoices } from "./people.js";
+import { cancelTraining, updateHeirChoices } from "./people.js";
+import { heroFalls } from "./heroFall.js";
 import { bakeryBurned } from "./agri.js";
 
 export function getMobById(id: string): Mob | undefined {
@@ -302,9 +303,9 @@ export function damagePlayer(player: Player, amount: number, indoors = false, so
     player.poisonTicksRemaining = 0;
     // Q3b.3: a band that beat the hero takes part of the army's carried spoils (spoils.ts).
     onHeroBeaten(player);
-    // Village life phase 5: heir choice or game over (people.ts); the instant respawn below is the legacy rule.
+    // Q4.16: the hero is down: captured, robbed or wounded, seldom dead (downed.ts); the instant respawn below is the legacy rule.
     if (!state.legacyHeroRespawn) {
-      onHeroDeath(player);
+      heroFalls(player);
       return;
     }
     if (townCentersOfClan(player.clan).length > 0) {

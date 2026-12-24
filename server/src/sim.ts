@@ -51,6 +51,7 @@ import { heroProfileOf, updateForges, updateGearPickup, updateHeroRecruits } fro
 import { spellBuffSpeedMult, updateSpellStatuses } from "./spells.js";
 import { updateOrderGroups } from "./orders.js";
 import { stepGarrisons } from "./garrison.js";
+import { stepDowned } from "./downed.js";
 import { lookouts, raidSpottedTick } from "./foresight.js";
 import { updateBattleBrains, updateFormationMarch } from "./battle.js";
 import { broadcastEvent, scanFights } from "./net.js";
@@ -178,6 +179,8 @@ export function stepSimulation() {
   updateThreat();
   // Town crier: the dusk forecast + news digest, the dawn raid outcome, threat changes, the next waiting call.
   updateCrier();
+  // Q4.16: fallen heroes rise, are freed or bleed out (once a second).
+  stepDowned();
   updateTavernTip();
 
   // Clans: with several clans each clan's happiness is recomputed once a second (one map scan per clan).

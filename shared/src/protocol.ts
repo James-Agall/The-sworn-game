@@ -1680,6 +1680,8 @@ export type ClientMessage =
   | { type: "trainUnit"; tileX: number; tileY: number; count?: number | "max"; cancel?: boolean }
   // Village life phase 5: a dead hero's player picks the colonist `id` (snapshot heirs) to carry on as the hero.
   | { type: "chooseHeir"; id: string }
+  // Q4.16: what a captured or bleeding hero does about it.
+  | { type: "downed"; act: "ransom" | "escape" | "rescue" }
   // Village life phase 4: call the Town Center's adult civilians to arms as militia for half a day (dismiss: stand
   // them down early).
   | { type: "callVillagers"; tileX: number; tileY: number; dismiss?: boolean }
@@ -2042,6 +2044,8 @@ export interface PlayerSnapshot {
   // Village life phase 5: set while dead and choosing an heir (adult villagers / companions of the clan); a dead
   // player without it is game over.
   heirs?: HeirCandidateSnapshot[];
+  // Q4.16: down, not dead (`dead` is true too; no heirs, not game over).
+  downed?: DownedSnapshot;
   // Stardew phase 5c: inside a building interior (key = its anchor "x,y"; x / y = interior px). The world x / y stay
   // at the door; the world view hides the rider.
   inside?: { key: string; x: number; y: number };
@@ -2225,3 +2229,7 @@ export interface StoreView {
   sales?: string[];
   result?: string;
 }
+
+// Q4.16: a fallen hero (server/src/downed.ts). `left`: seconds until they rise, bleed out (`bleeding`) or can escape
+// (captured). `coming`: how many are on their way to help. `ransom`: what the captors ask.
+export interface DownedSnapshot { kind: "wounded" | "robbed" | "captured"; left: number; bleeding?: boolean; coming?: number; ransom?: number; canPay?: boolean }

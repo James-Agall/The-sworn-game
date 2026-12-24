@@ -1556,6 +1556,28 @@
         font-family: var(--font-serif);
       }
       #heir-picker[hidden] { display: none; }
+      /* Q4.16: down but not dead: a plate over the scene, which stays in view (help may be on its way). */
+      #downed-panel {
+        position: fixed;
+        left: 50%;
+        top: 38%;
+        transform: translateX(-50%);
+        z-index: 60;
+        width: min(420px, 92vw);
+        padding: 14px 18px;
+        text-align: center;
+        background: var(--burn-sm), var(--paper);
+        background-color: var(--parch-mid);
+        border: 1px solid var(--wood-dark);
+        border-radius: 3px;
+        box-shadow: var(--paper-edge), 0 6px 20px rgba(0, 0, 0, 0.6);
+        font-family: var(--font-serif);
+        color: #3b2a18;
+      }
+      #downed-panel[hidden] { display: none; }
+      #downed-panel h2 { margin: 0 0 6px; font-size: 22px; }
+      #downed-panel p { margin: 0 0 10px; }
+      #downed-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
       #heir-list { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow-y: auto; }
       #heir-list .heir-btn { width: 100%; text-align: left; }
       /* Village life phase 5: adventure view (close camera): compact hero bar bottom-left, party commands. */
@@ -2206,6 +2228,11 @@
         <p class="menu-sub">Choose an heir to carry on. They keep half the hero's experience and half the colony's gold.</p>
         <div id="heir-list"></div>
       </div>
+    </div>
+    <div id="downed-panel" role="status" aria-label="You are down" hidden>
+      <h2 id="downed-title"></h2>
+      <p id="downed-text"></p>
+      <div id="downed-acts"></div>
     </div>
     <div id="game-over" hidden>
       <div class="menu-scroll" role="dialog" aria-modal="true" aria-label="Game over">

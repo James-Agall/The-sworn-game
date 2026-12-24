@@ -133,6 +133,7 @@ async function resetWorldOnce(nextDifficulty: unknown, nextSize: unknown, creati
   const wasCreative = state.creative;
   state.creative = creative;
   state.solo = solo && !creative;
+  state.hardcore = false;
   state.soloSpawn = null;
   state.creativeAllowAttack = false;
   state.creativeUnlockAll = true;
@@ -297,6 +298,7 @@ export function respawnPlayersAndWelcome() {
     player.input = { dx: 0, dy: 0 };
     player.dead = false;
     player.heirPending = false;
+    player.downed = undefined;
     // Stardew phase 5c: everyone starts a new / loaded world outside.
     player.interior = undefined;
   }
@@ -540,6 +542,7 @@ function snapshotWorldInner(diffLayer: boolean) {
     creativeUnlockAll: state.creativeUnlockAll as boolean | undefined,
     // Solo hero phase 4 (optional: older saves are settlement games).
     solo: state.solo as boolean | undefined,
+    hardcore: state.hardcore as boolean | undefined,
     soloSpawn: state.soloSpawn as { x: number; y: number } | null | undefined,
     // Progression tree: clan 0's items and unlocked types (optional: older saves are grandfathered).
     progress: progressForSave(clans[0]) as ClanProgress | undefined,
@@ -798,6 +801,7 @@ function applyWorldInner(s: WorldState) {
   state.creativeAllowAttack = s.creativeAllowAttack ?? false;
   state.creativeUnlockAll = s.creativeUnlockAll ?? true;
   state.solo = s.solo ?? false;
+  state.hardcore = s.hardcore ?? false;
   state.soloSpawn = s.soloSpawn ?? null;
   towerCooldowns.clear();
   migrateSaveDayLength(s.dayTicks ?? LEGACY_DAY_TICKS, s.nightTicks ?? LEGACY_NIGHT_TICKS);

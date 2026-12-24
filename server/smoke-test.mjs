@@ -731,7 +731,7 @@ await check("progression: locked needs, hand craft unlocks, sticky unlock", asyn
 await check("hero death: heir choice, then game over with no heir; creative people", async () => {
   await hook("peopleState", { creative: false, spawn: 2 });
   await hook("setStock", { stock: { gold: 101 } });
-  await hook("heroDeath", { legacy: false });
+  await hook("heroDeath", { legacy: false, hardcore: true });
   await hook("damagePlayer", { amount: 1e6 });
   let s = await snapNow();
   const me = () => c.snap.players.find((p) => p.id === c.welcome.id);
@@ -904,7 +904,7 @@ await check("solo hero: resurrection at a Church", async () => {
   await hook("peopleState", { creative: false });
   await hook("setStock", { stock: { gold: 500 } });
   await hook("heroLife", { skills: { woodcutting: 100 } });
-  await hook("heroDeath", { legacy: false });
+  await hook("heroDeath", { legacy: false, hardcore: true });
   await hook("damagePlayer", { amount: 1e6 });
   await snapNow();
   const me = () => c.snap.players.find((p) => p.id === c.welcome.id);
@@ -1002,7 +1002,7 @@ await check("family: succession order + inheritance, widowed, parting", async ()
   await hook("heroLife", { growChildren: true, skills: { woodcutting: 400 } });
   await hook("peopleState", { creative: false });
   await hook("setStock", { stock: { gold: 100 } });
-  await hook("heroDeath", { legacy: false });
+  await hook("heroDeath", { legacy: false, hardcore: true });
   await hook("damagePlayer", { amount: 1e6 });
   await snapNow();
   const me = () => c.snap.players.find((p) => p.id === c.welcome.id);

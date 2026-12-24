@@ -161,7 +161,7 @@ await check("epitaph: death with a family and deeds, then heir adds a house line
   await hook("diploSet", { siteId: sid, deeds: { quests: 4, defended: 1 } });
   await hook("setCycleTick", { tick: DAY * 3 });
   const before = (await chron()).length;
-  await hook("heroDeath", { legacy: false });
+  await hook("heroDeath", { legacy: false, hardcore: true });
   await hook("damagePlayer", { amount: 1e6 });
   await snapNow();
   const ep = (await chron()).slice(before).find((e) => e.kind === "epitaph");

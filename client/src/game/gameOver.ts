@@ -1,7 +1,7 @@
 // Builders / respawn status lines, the game-over overlay and the heir picker. Split out of main.ts (2026-11-26).
 import { menuPrefs } from "../menu";
 import { setupCreative } from "../creative";
-import type { PlayerSnapshot, ColonistSnapshot } from "@colony/shared/protocol";
+import type { PlayerSnapshot, ColonistSnapshot, DownedSnapshot } from "@colony/shared/protocol";
 
 // Closure state from main.ts. Plain fields are fixed references (objects mutated in place, functions); the
 // readonly / settable ones are live getters (or setters) onto main's `let` variables.
@@ -30,9 +30,47 @@ export function createGameOver(game: GameOverContext) {
   const heirPickerEl = document.getElementById("heir-picker")!;
   const heirListEl = document.getElementById("heir-list")!;
   let heirListKey = "";
+  // Q4.16: down, not dead (server/src/downed.ts): what happened, how long, and what can be done about it.
+  const downedEl = document.getElementById("downed-panel")!;
+  const downedTitle = document.getElementById("downed-title")!, downedText = document.getElementById("downed-text")!, downedActs = document.getElementById("downed-acts")!;
+  const downedButton = (label: string, title: string, act: "ransom" | "escape" | "rescue") => {
+    const b = document.createElement("button");
+    b.className = "econ-btn";
+    b.dataset.act = act;
+    b.textContent = label;
+    b.title = title;
+    b.addEventListener("click", () => {
+      b.blur();
+      sendMessage({ type: "downed", act });
+    });
+    return b;
+  };
+  const ransomBtn = downedButton("", "Your people pay and you wake at home", "ransom");
+  const rescueBtn = downedButton("Call for rescue", "Your followers, companions and idle soldiers march to you, up to twenty", "rescue");
+  const escapeBtn = downedButton("", "You get away alone, badly hurt", "escape");
+  downedActs.append(ransomBtn, rescueBtn, escapeBtn);
+  const setText = (e: HTMLElement, t: string) => { if (e.textContent !== t) e.textContent = t; };
+  function refreshDowned(d: DownedSnapshot | undefined) {
+    downedEl.hidden = !d;
+    if (!d) return;
+    const held = d.kind === "captured", coming = d.coming ? ` ${d.coming} of your people ${d.coming === 1 ? "is" : "are"} on the way.` : "";
+    setText(downedTitle, held ? "Captured" : d.bleeding ? "Bleeding Out" : d.kind === "robbed" ? "Beaten and Robbed" : "Wounded");
+    setText(downedText, held
+      ? `You are held in their camp. Your people can pay for you, or fight their way to you.${coming}`
+      : d.bleeding ? `You fell again before your wounds had healed, and nobody is near. If no help reaches you in ${d.left} s, you die.${coming}`
+      : d.kind === "robbed" ? `Everything in your pack is gone. You come to in ${d.left} s.` : `You come to in ${d.left} s.`);
+    ransomBtn.hidden = escapeBtn.hidden = !held;
+    rescueBtn.hidden = !held && !d.bleeding;
+    if (!held) return;
+    setText(ransomBtn, `Pay the ransom (${d.ransom} gold)`);
+    ransomBtn.disabled = !d.canPay;
+    setText(escapeBtn, d.left ? `Escape (in ${d.left} s)` : "Escape");
+    escapeBtn.disabled = d.left > 0;
+  }
   function refreshGameOver(me: PlayerSnapshot | undefined) {
     const heirs = me?.dead ? me.heirs ?? [] : [];
-    gameOverEl.hidden = !(me?.dead && heirs.length === 0);
+    refreshDowned(me?.dead ? me.downed : undefined);
+    gameOverEl.hidden = !(me?.dead && !me.downed && heirs.length === 0);
     heirPickerEl.hidden = heirs.length === 0;
     const key = JSON.stringify(heirs);
     if (key === heirListKey) return;

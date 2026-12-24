@@ -54,6 +54,8 @@ export interface Player {
   dead: boolean;
   // Village life phase 5: dead and waiting for the player to pick an heir (people.ts onHeroDeath / handleChooseHeir).
   heirPending?: boolean;
+  // Q4.16: down but not dead (downed.ts); `dead` is true too. `until`: rises / bleeds out / can escape. `rescuers`: colonist ids.
+  downed?: { kind: "wounded" | "robbed" | "captured"; since: number; until: number; bleeding?: boolean; camp?: string; rescuers?: string[] };
   // Hero phases 1-2: the persistent profile (gear, inventory, XP) this session plays as: the ws URL's
   // `?profile=` (the client's stored id), else "default". Several sessions with one key share it.
   profileKey: string;

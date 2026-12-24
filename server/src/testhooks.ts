@@ -807,13 +807,22 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     // Village life phase 5: `legacy` sets the old instant-respawn rule (COLONY_HERO_RESPAWN); `clan` moves this player
     // to that clan id (e.g. one with nobody in it, for game over); `revive` brings a dead player back where it lies.
     if (typeof msg.legacy === "boolean") state.legacyHeroRespawn = msg.legacy;
+    // Q4.16: `hardcore`: a lost fight kills (downed.ts).
+    if (typeof msg.hardcore === "boolean") state.hardcore = msg.hardcore;
+    // `held`: the player is down and held here by a made-up standing camp, able to escape in that many seconds.
+    if (typeof msg.held === "number") {
+      const t = tileOfPixel(player.x, player.y);
+      hearths.set("test-held", { siteId: "test-held", siteKind: "encampment", x: t.x, y: t.y, hp: 1, maxHp: 1, destroyed: false, faction: "bandit", garrison: 0, prisoners: 0 } as never);
+      Object.assign(player, { hp: 0, dead: true, heirPending: false, downed: { kind: "captured", since: state.cycleTick, until: state.cycleTick + msg.held * 20, camp: "test-held" } });
+    }
     if (typeof msg.clan === "number") player.clan = msg.clan;
     if (msg.revive === true) {
+      player.downed = undefined;
       player.dead = false;
       player.heirPending = false;
       player.hp = playerMaxHp(player);
     }
-    reply({ legacy: state.legacyHeroRespawn, dead: player.dead, heirPending: !!player.heirPending, hp: player.hp, x: player.x, y: player.y, heirs: heirSnapshot(player.clan ?? 0) });
+    reply({ legacy: state.legacyHeroRespawn, downed: player.downed ?? null, dead: player.dead, heirPending: !!player.heirPending, hp: player.hp, x: player.x, y: player.y, heirs: heirSnapshot(player.clan ?? 0) });
   } else if (msg.op === "damageTownCenter" && typeof msg.tx === "number" && typeof msg.ty === "number" && typeof msg.amount === "number") {
     const tc = findTownCenterAt(msg.tx, msg.ty);
     if (tc) damageTownCenter(tc, msg.amount);
