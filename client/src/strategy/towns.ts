@@ -1,12 +1,13 @@
 // Strategy view's Towns window: recruit volunteers, trade, send caravans and look after hired soldiers.
+import { BOATS } from "@colony/shared/boats";
 import { TRADE_GOODS, type ClientMessage, type ServerMessage, type TradeGood } from "@colony/shared/protocol";
 import { TROOP_LINES } from "@colony/shared/troopLines";
 import { TROOPS, loadGold, type TownSnapshot, type TownsSnapshot } from "@colony/shared/towns";
 import { tripText } from "./caravans";
 import "./towns.css";
 
-type Tab = "recruit" | "trade" | "talks" | "caravans" | "party" | "jobs";
-const TABS: [Tab, string][] = [["recruit", "Recruit"], ["trade", "Trade"], ["talks", "Diplomacy"], ["caravans", "Caravans"], ["party", "Soldiers"], ["jobs", "Jobs"]];
+type Tab = "recruit" | "trade" | "talks" | "boats" | "caravans" | "party" | "jobs";
+const TABS: [Tab, string][] = [["recruit", "Recruit"], ["trade", "Trade"], ["talks", "Diplomacy"], ["boats", "Boats"], ["caravans", "Caravans"], ["party", "Soldiers"], ["jobs", "Jobs"]];
 
 export interface TownsWindowHooks {
   send: (m: ClientMessage) => void;
@@ -110,6 +111,25 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
       into.append(row);
     }
     if (!t.offers.length) into.append(el("p", "tw-note", "Nobody is offering to join just now."));
+  }
+
+  // Q4c.2: a port's boats to buy or hire, then the clan's own.
+  function boats(d: TownsSnapshot, t: TownSnapshot, into: HTMLElement) {
+    if (!t.boats) into.append(el("p", "tw-note", `${t.name} is no port: only towns by a big river, a lake or the sea sell boats.`));
+    for (const o of t.boats ?? []) {
+      const row = el("div", "tw-row"), send = (hire: boolean) => hooks.send({ type: "townBoat", num: t.num, kind: o.kind, ...(hire ? { hire } : {}) });
+      row.append(el("span", "tw-name", BOATS[o.kind].label), button(`Buy (${o.price} gold)`, o.noBuy, () => send(false)),
+        button(`Hire with crew, ${o.days} days (${o.hire} gold)`, o.noHire, () => send(true)));
+      into.append(row);
+    }
+    into.append(el("h3", "", "Your boats"));
+    if (!d.boats.length) into.append(el("p", "tw-note", "None yet. Build a Dock or a Shipyard on a shore, or buy one in a port."));
+    for (const b of d.boats) {
+      const row = el("div", "tw-row");
+      row.append(el("span", "tw-name", BOATS[b.kind].label), el("span", "tw-meta", `${b.near} · hull ${b.hp}/${b.maxHp}${b.hired ? ` · hired from ${b.hired.from}, ${b.hired.days} days left` : ""}`),
+        button("Show", undefined, () => hooks.show(b.x, b.y)));
+      into.append(row);
+    }
   }
 
   // Q4.10: war, peace, gifts, tribute and work. War asks twice.
@@ -305,7 +325,7 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
     const main = el("div", "tw-main");
     body.replaceChildren();
     const t = d.towns.find((x) => x.num === town);
-    if (tab === "recruit" || tab === "trade" || tab === "talks") {
+    if (tab === "recruit" || tab === "trade" || tab === "talks" || tab === "boats") {
       if (!t) main.append(el("p", "tw-note", "You have not discovered any towns yet. Explore to find them."));
       else {
         body.append(townList(d));
@@ -317,6 +337,7 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
         main.append(title);
         if (tab === "recruit") recruit(t, main);
         else if (tab === "talks") talks(t, main);
+        else if (tab === "boats") boats(d, t, main);
         else trade(d, t, main);
       }
     } else if (tab === "caravans") caravans(d, main);

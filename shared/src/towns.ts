@@ -96,6 +96,8 @@ export interface TownSnapshot {
   daysToRefresh: number;
   offers: TownOffer[];
   // Prices as last seen (age in days; 0 and live = someone of yours is there now). Unset: never visited.
+  // Q4c.2 a port's boats, to buy or to hire (server/src/ports.ts).
+  boats?: import("./boats.js").BoatOffer[];
   market?: { age: number; live: boolean; discount: number; prices: MarketPrice[] };
 }
 export interface PartySoldier { id: string; name: string; kind: TroopKind; troop: string; level: number; wage: number; unpaid: number; promotions: { to: TroopKind; name: string; cost: number; blocked?: string }[] }
@@ -217,10 +219,12 @@ export interface TownsSnapshot {
   holdings: { good: TradeGood; have: number; paid?: number }[];
   caravans: CaravanSnapshot[];
   jobs: JobGroupRow[];
+  boats: import("./boats.js").BoatRow[];
 }
 export type ClientTownMessage =
   | { type: "towns" }
   | { type: "townHire"; num: number; slot: string }
+  | { type: "townBoat"; num: number; kind: import("./boats.js").BoatKind; hire?: boolean }
   | { type: "townTalk"; num: number; act: TalkAct }
   | { type: "townPromote"; id: string; to: TroopKind; army?: boolean }
   | { type: "townDismiss"; id: string; army?: boolean }

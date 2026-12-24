@@ -93,7 +93,8 @@ import {
 import { stepSimulation } from "./sim.js";
 import { scanRooms } from "./structures.js";
 import { rememberPlace, sessionFrom, takePlace } from "./rejoin.js";
-import { armySnapshot, handleArmyMarch, handleTownDismiss, handleTownHire, handleTownLogistics, handleTownPromote, townsSnapshot } from "./townRecruit.js";
+import { armySnapshot, handleArmyMarch, handleTownDismiss, handleTownHire, handleTownLogistics, handleTownPromote, townProblem, townsSnapshot } from "./townRecruit.js";
+import { handleTownBoat } from "./ports.js";
 import { HOST_ONLY_MESSAGES, LISTEN_HOST, accessNote, isHostRequest } from "./access.js";
 
 import { winterSnapshot } from "./winter.js";
@@ -557,6 +558,9 @@ function handleMessage(player: Player, message: ClientMessage) {
     sendWorldMap(player);
   } else if (message.type === "townTalk") {
     handleTownTalk(player, message.num, message.act);
+    sendTo(player, { type: "towns", ...townsSnapshot(player) });
+  } else if (message.type === "townBoat") {
+    handleTownBoat(player, message.num, message.kind, message.hire, townProblem);
     sendTo(player, { type: "towns", ...townsSnapshot(player) });
   } else if (message.type === "townHire") {
     handleTownHire(player, message.num, message.slot);

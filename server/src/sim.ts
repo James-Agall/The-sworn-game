@@ -4,6 +4,7 @@ import { planHomeDawn } from "./zones.js";
 import { draftDawn } from "./draft.js";
 import { townWagesDawn } from "./townRecruit.js";
 import { stepSteward } from "./steward.js";
+import { stepBoats } from "./ports.js";
 import { stepHostCamps } from "./hostCamps.js";
 import { stepForage } from "./forage.js";
 import { stepSupplyCaravans } from "./supplyCaravans.js";
@@ -200,6 +201,8 @@ export function stepSimulation() {
   stepForage();
   // Q4b.9: temporary camps.
   stepHostCamps();
+  // Q4c.2: hired boats go back when their time is up.
+  stepBoats();
   // Q4b.4: the steward runs the town while the host is away.
   stepSteward();
   updateTavernTip();

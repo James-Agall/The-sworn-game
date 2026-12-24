@@ -13,11 +13,13 @@ export interface Boat {
   x: number;
   y: number;
   hp: number;
+  // Q4c.2 hired in a port (ports.ts): goes back there at this tick.
+  hired?: { from: string; until: number; warned?: true };
 }
 // How far from its yard a new boat may be moored when the nearer water is taken.
 const BERTH_RADIUS_TILES = 8;
 
-const floats = (x: number, y: number) => isBoatWater(tileAtOrNone(x, y)) && waterDepth(x, y) === WaterDepth.Deep;
+export const floats = (x: number, y: number) => isBoatWater(tileAtOrNone(x, y)) && waterDepth(x, y) === WaterDepth.Deep;
 
 // Deep water tiles round a yard, nearest first. A Shipyard wants the sea.
 export function berths(tx: number, ty: number, yard: TileType, radius = YARD_DEEP_RADIUS_TILES): [number, number][] {
@@ -39,12 +41,15 @@ export function yardShoreProblem(tx: number, ty: number, yard: TileType): string
 // A finished boat goes into the nearest free water by its yard.
 export function launchBoat(kind: BoatKind, tx: number, ty: number, yard: TileType): Boat | null {
   const near = berths(tx, ty, yard, BERTH_RADIUS_TILES);
-  if (!near.length) return null;
+  return near.length ? addBoat(kind, near) : null;
+}
+// A new boat on the first of `spots` that is free.
+export function addBoat(kind: BoatKind, spots: [number, number][], extra: Partial<Boat> = {}): Boat {
   const boats = (state.progress.boats ??= []);
-  const [x, y] = near.find(([bx, by]) => !boats.some((b) => b.x === bx && b.y === by)) ?? near[0];
+  const [x, y] = spots.find(([bx, by]) => !boats.some((b) => Math.floor(b.x) === bx && Math.floor(b.y) === by)) ?? spots[0];
   let n = 1;
   while (boats.some((b) => b.id === `boat-${n}`)) n++;
-  const boat: Boat = { id: `boat-${n}`, kind, x, y, hp: BOATS[kind].hp };
+  const boat: Boat = { id: `boat-${n}`, kind, x, y, hp: BOATS[kind].hp, ...extra };
   boats.push(boat);
   snapshotDirty.add(state.clan.id);
   return boat;
@@ -60,6 +65,8 @@ export function mooredLine(tx: number, ty: number): string {
 export function sanitizeBoats(raw: unknown): Boat[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const out = raw.filter((b) => b && typeof b.id === "string" && isBoatKind(b.kind) && Number.isFinite(b.x) && Number.isFinite(b.y) && Number.isFinite(b.hp))
-    .map((b): Boat => ({ id: b.id, kind: b.kind, x: b.x, y: b.y, hp: Math.max(1, Math.min(BOATS[b.kind as BoatKind].hp, b.hp)) }));
+    .map((b): Boat => ({ id: b.id, kind: b.kind, x: b.x, y: b.y, hp: Math.max(1, Math.min(BOATS[b.kind as BoatKind].hp, b.hp)),
+      ...(b.hired && typeof b.hired.from === "string" && Number.isFinite(b.hired.until) ? { hired: { from: b.hired.from, until: b.hired.until, ...(b.hired.warned === true ? { warned: true as const } : {}) } } : {}),
+    }));
   return out.length ? out : undefined;
 }

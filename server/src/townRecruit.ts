@@ -42,6 +42,7 @@ import type { Colonist, Player, SiteState } from "./types.js";
 import { TROOP_LINES, promotionsFor, troopName, type TroopLineId } from "@colony/shared/troopLines";
 import { joinLine, lineOfTown } from "./townLines.js";
 import { talksFor } from "./treaties.js";
+import { boatOffers, boatRows } from "./ports.js";
 
 // `live`: someone of the clan is there now, so what it sees is written down.
 function marketOf(s: SiteState, clan: number, live: boolean): TownSnapshot["market"] {
@@ -97,7 +98,7 @@ function offersOf(s: SiteState, clan: number): TownOffer[] {
 const hiredOf = (clan: number) => Array.from(hired).filter(([id, h]) => h.clan === clan && followerAnywhere(id));
 
 // Why this town will not give up volunteers to the clan right now ("" = it will).
-function townProblem(s: SiteState, clan: number, player: Player): string {
+export function townProblem(s: SiteState, clan: number, player: Player): string {
   if (s.provoked) return "Up in arms: they will not send anyone";
   const tier = priceTierOf(clan, s);
   if (tier === "hostile" || tier === "wary") return "They do not trust you enough (reach Neutral)";
@@ -261,6 +262,7 @@ export function townsSnapshot(player: Player): TownsSnapshot {
         ...(s.personality ? { personality: s.personality } : {}),
         daysToRefresh: (periodOf(gameDay()) + 1) * VOLUNTEER_REFRESH_DAYS - gameDay(),
         ...(market ? { market } : {}),
+        ...(boatOffers(s, reason) ? { boats: boatOffers(s, reason) } : {}),
         offers: offersOf(s, clan).map((o) => ({ ...o, ...(reason || offerProblem(o) ? { blocked: reason || offerProblem(o) } : {}) })),
       });
     }
@@ -284,7 +286,7 @@ export function townsSnapshot(player: Player): TownsSnapshot {
     return {
       foodPerDay: food.perDay, foodDays: food.days,
       towns, soldiers, wages: army.wages, army, gold: Math.floor(state.stock.gold ?? 0),
-      holdings, caravans: caravansFor(clan), jobs: jobGroupRows(clan),
+      holdings, caravans: caravansFor(clan), jobs: jobGroupRows(clan), boats: boatRows(),
     };
   });
 }

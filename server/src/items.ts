@@ -14,7 +14,7 @@ export function itemCount(id: ItemId): number {
   const slot = GEAR_ITEMS[id];
   if (slot) return state.equipment[slot][0] ?? 0;
   // A boat lies on the water (progress.boats, boats.ts): counted here, never taken from or added to the store.
-  if (isBoatKind(id)) return (state.progress.boats ?? []).filter((b) => b.kind === id).length;
+  if (isBoatKind(id)) return (state.progress.boats ?? []).filter((b) => b.kind === id && !b.hired).length;
   return (state.progress.items[id] ?? []).reduce((a, b) => a + b, 0);
 }
 
