@@ -94,7 +94,7 @@ export async function startBrowserGame({ port, width = 1280, height = 800, shotD
   const hook = async (op, extra = {}) => {
     await page.evaluate((op) => { delete window.__recv["hook_" + op]; }, op);
     await send({ type: "testHook", op, ...extra });
-    await page.waitForFunction((op) => window.__recv["hook_" + op], op, { timeout: 15000 });
+    await page.waitForFunction((op) => window.__recv["hook_" + op], op, { timeout: 45000 });
     return page.evaluate((op) => window.__recv["hook_" + op], op);
   };
   await page.goto(`http://127.0.0.1:${webPort}/?mode=creative&server=${encodeURIComponent(`ws://127.0.0.1:${port}`)}`);

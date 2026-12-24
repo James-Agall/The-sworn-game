@@ -229,6 +229,7 @@ export type ClientTownMessage =
   // Q4b.2: the host sets out, turns for somewhere else, or halts where it is (null).
   // `attack` (Q4b.3): the id of the camp, hostile town or band on the map it goes to fight.
   | { type: "hostForage"; on: boolean }
+  | { type: "hostCamp"; do: "make" | "healer" | "smithy" | "lookout" | "repair" }
   | { type: "hostTravel"; to: number | { x: number; y: number } | null; attack?: string }
   | { type: "caravanRoutes" }
   | { type: "overlay"; kind: import("./overlays.js").OverlayKind }

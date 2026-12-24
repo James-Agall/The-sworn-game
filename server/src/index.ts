@@ -20,6 +20,7 @@ import { handleHeroAppearance, playerVisual } from "./heroes.js";
 // first; see ROADMAP "Server module split"), generates the world, starts the HTTP/WebSocket server (net.ts),
 // routes client messages, and runs the tick loop (stepSimulation in sim.ts) that sends the snapshots.
 import { handleAnimalAction, isMounted, livestockPayloadFor } from "./animals.js";
+import { handleHostCamp, hostCampView } from "./hostCamps.js";
 import { forageView, handleForage } from "./forage.js";
 import { caravanRoutes, handleWagonCommand } from "./wagons.js";
 import { handleArmyGarrison } from "./garrison.js";
@@ -121,7 +122,7 @@ import { groundPayloadFor, handleDropGear, handleDropGood, handlePickupGround } 
 import { handleLootAct } from "./spoils.js";
 import { callFestival, festivalPayloadFor, handleMarketTrade } from "./festivals.js";
 
-const sendWorldMap = (player: Player, to?: unknown) => sendTo(player, { type: "worldMap", ...worldMapSnapshot(player), ...travelView(player, to), forage: withClan(clanOf(player), () => forageView(player)) });
+const sendWorldMap = (player: Player, to?: unknown) => sendTo(player, { type: "worldMap", ...worldMapSnapshot(player), ...travelView(player, to), ...withClan(clanOf(player), () => ({ forage: forageView(player), camp: hostCampView(player) })) });
 
 setTile(tileIndex(TOWN_CENTER_TILE.x, TOWN_CENTER_TILE.y), TileType.TownCenter);
 
@@ -545,6 +546,9 @@ function handleMessage(player: Player, message: ClientMessage) {
     sendTo(player, { type: "towns", ...townsSnapshot(player) });
   } else if (message.type === "worldMap") {
     sendWorldMap(player, message.to);
+  } else if (message.type === "hostCamp") {
+    withClan(clanOf(player), () => handleHostCamp(player, message.do));
+    sendWorldMap(player);
   } else if (message.type === "hostForage") {
     withClan(clanOf(player), () => handleForage(player, message.on));
     sendWorldMap(player);

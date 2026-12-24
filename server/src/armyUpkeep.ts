@@ -18,7 +18,7 @@ import { quartermasterFoodMult, roleHolder, roleLevel } from "./companionRoles.j
 import { isAbbeyClergy, isSoldierKind } from "./unitKinds.js";
 import {
   ARMY_CARRY_PER_MULE, ARMY_CARRY_PER_SOLDIER, ARMY_CARRY_PER_STOREHOUSE, ARMY_CARRY_PER_WAGON, ARMY_HOME_RANGE_TILES,
-  ARMY_MULE_COST, ARMY_RATION, ARMY_RESUPPLY_SHARE, ARMY_WAGON_COST, FOOD_PER_COLONIST_PER_DAY, HERO_KEY_PREFIX,
+  ARMY_MULE_COST, CAMP_STORE, ARMY_RATION, ARMY_RESUPPLY_SHARE, ARMY_WAGON_COST, FOOD_PER_COLONIST_PER_DAY, HERO_KEY_PREFIX,
   HUNGER_MORALE, HUNGER_MORALE_MAX, KIT_MEND, KIT_WEAR, KIT_WEAR_FLOOR, MEDICINE_HEAL_FRAC, OVERLOAD_MIN_PACE, OWN_WAGE_SHARE, PACK_FILLS, QM_RESUPPLY_PER_LEVEL, REPAIR_KIT_COST,
   SHORTAGE_MORALE, SUPPLY_DAYS, SUPPLY_FROM, SUPPLY_LOAD, SUPPLY_USE, WOUNDED_FRAC,
 } from "./constants.js";
@@ -65,7 +65,9 @@ export function carryCapacity(soldiers: number, c: Clan = state.clan) {
     wagons: l.wagons * ARMY_CARRY_PER_WAGON * FOOD_PER_COLONIST_PER_DAY,
     stores: stores * ARMY_CARRY_PER_STOREHOUSE * FOOD_PER_COLONIST_PER_DAY,
   };
-  return { ...parts, storehouses: stores, total: parts.backs + parts.mules + parts.wagons + parts.stores };
+  // Q4b.9: a camp the host is in holds more.
+  const camp = c.progress.hostCamps?.some((k) => k.up && k.here && k.worn < 1) ? CAMP_STORE : 0;
+  return { ...parts, storehouses: stores, camp, total: parts.backs + parts.mules + parts.wagons + parts.stores + camp };
 }
 // Share of the capacity the pack refills each dawn: faster with a better quartermaster.
 export const resupplyShare = (c: Clan = state.clan) => Math.min(1, ARMY_RESUPPLY_SHARE + QM_RESUPPLY_PER_LEVEL * roleLevel("quartermaster", c));

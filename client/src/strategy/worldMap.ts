@@ -57,6 +57,14 @@ export function placeIcon(ctx: CanvasRenderingContext2D, p: Pick<MapPlace, "kind
     for (const d of [-0.55, 0.55]) { ctx.beginPath(); ctx.arc(x + d * s, y + s * 0.6, s * 0.32, 0, Math.PI * 2); ctx.fill(); }
     return;
   }
+  if (p.kind === "hostcamp") {
+    // Two tents behind a palisade.
+    ctx.fillStyle = "#e9dcb4";
+    for (const d of [-0.5, 0.5]) { ctx.beginPath(); ctx.moveTo(x + (d - 0.6) * s, y + s * 0.4); ctx.lineTo(x + d * s, y - s * 0.7); ctx.lineTo(x + (d + 0.6) * s, y + s * 0.4); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    ctx.strokeStyle = "#2c5a78"; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(x - s * 1.2, y + s * 0.75); ctx.lineTo(x + s * 1.2, y + s * 0.75); ctx.stroke();
+    return;
+  }
   if (p.kind === "band") {
     // Crossed swords on the march.
     ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.strokeStyle = p.faction === "orc" ? "#4c5a26" : p.faction === "human" ? "#2c5a78" : "#8a2b1a";
@@ -99,7 +107,10 @@ export function setupWorldMap(hooks: WorldMapHooks) {
   const bar = el("footer", "wm-bar"), barText = el("span", "wm-way"), look = el("button", "", "Look there"), fight = el("button", "wm-fight", "Attack"), go = el("button", "wm-go", "Set out"), halt = el("button", "", "Halt here"), forage = el("button", "wm-forage");
   for (const b of [look, fight, go, halt]) b.type = "button";
   bar.append(barText, forage, look, fight, go, halt);
-  root.append(head, stage, bar);
+  // Q4b.9 the camp where the host stands.
+  const camp = el("div", "wm-bar wm-camp");
+  let campKey = "";
+  root.append(head, stage, camp, bar);
   root.addEventListener("pointerdown", (e) => e.stopPropagation());
   root.addEventListener("wheel", (e) => e.stopPropagation());
   document.body.append(root);
@@ -212,6 +223,21 @@ export function setupWorldMap(hooks: WorldMapHooks) {
     const say = parts.join(" ") || "Choose a region, a town or a camp to travel to.";
     if (barText.textContent !== say) barText.textContent = say;
     look.hidden = !aim?.place;
+    const v = data.camp;
+    camp.hidden = !v || !!data.journey || (!v.here && !v.options.some((o) => !o.blocked) && !data.host.soldiers);
+    const key = JSON.stringify(v);
+    if (v && key !== campKey) {
+      campKey = key;
+      const h = v.here, name = { healer: "healer's tent", smithy: "smithy", lookout: "lookout", make: "camp" } as Record<string, string>;
+      camp.replaceChildren(el("span", "wm-camp-text", h ? `${h.name}${h.parts.length ? ` with ${h.parts.map((q) => name[q]).join(", ")}` : ""}${h.worn ? `, ${h.worn}% fallen apart` : ""}.${h.work ? ` Your soldiers make the ${name[h.work.what]}: ${Math.floor(h.work.seconds / 60)}:${String(h.work.seconds % 60).padStart(2, "0")} to go.` : ""}` : "The host has no camp here."));
+      const label = { make: "Make camp", healer: "Healer's tent", smithy: "Smithy", lookout: "Lookout", repair: "Repair" };
+      for (const o of v.options) {
+        const b = el("button", "", `${label[o.do]} (${o.cost} wood)`);
+        b.type = "button"; b.disabled = !!o.blocked; b.title = o.blocked ?? `You have ${v.wood} wood`; b.dataset.camp = o.do;
+        b.addEventListener("click", () => hooks.send({ type: "hostCamp", do: o.do }));
+        camp.append(b);
+      }
+    }
     // Q4b.8 foraging where the host stands.
     const f = data.forage, out = f?.seconds !== undefined;
     forage.hidden = !f || !!data.journey || !!aim || (!out && !data.host.soldiers && !!f.blocked);
@@ -226,7 +252,7 @@ export function setupWorldMap(hooks: WorldMapHooks) {
     go.textContent = data.journey ? "Turn there" : "Set out";
     halt.hidden = !data.journey;
     const p = aim?.place;
-    fight.hidden = !p || p.kind === "home" || p.kind === "caravan" || (p.kind === "town" && p.tier !== "hostile") || (p.kind === "band" && p.faction === "human");
+    fight.hidden = !p || p.kind === "home" || p.kind === "caravan" || p.kind === "hostcamp" || (p.kind === "town" && p.tier !== "hostile") || (p.kind === "band" && p.faction === "human");
     fight.disabled = go.disabled;
   }
 
@@ -241,6 +267,7 @@ export function setupWorldMap(hooks: WorldMapHooks) {
   }
   function describe(place: MapPlace | undefined, r: CampaignRegion): string {
     if (place?.kind === "caravan") return `${place.name}: ${Math.floor(place.seconds! / 60)}:${String(place.seconds! % 60).padStart(2, "0")} to go, ${place.risk! < 10 ? "a quiet road" : `about ${place.risk}% chance of a raid`}`;
+    if (place?.kind === "hostcamp") return `${place.name}: your camp${place.worn ? `, ${place.worn}% fallen apart` : ""}`;
     if (place?.kind === "band") return `${place.name}, about ${place.count} strong, on the march`;
     if (place) return `${place.name}: ${place.kind === "home" ? "your town" : place.kind === "town" ? `town, ${place.tier}` : `${place.faction === "orc" ? "orc" : "bandit"} camp`}`;
     const n = (k: MapPlace["kind"]) => data!.places.filter((p) => p.kind === k && regionIndexAt(data!.width, data!.height, p.x, p.y) === r.id).length;

@@ -28,7 +28,10 @@ check(map.regions.length === 64, `64 regions on a ${map.width} x ${map.height} w
 const note = await page.locator(".wm-note").innerText();
 check(note.includes(map.regions[map.host.region].name), note);
 check(map.places.length > 20, `${map.places.length} known places`);
-const box = await page.locator(".wm-canvas").boundingBox(), k = Math.min((box.width - 16) / map.width, (box.height - 16) / map.height);
+// Measured afresh: the camp's row under the map changes its size.
+let box, k;
+const measure = async () => { box = await page.locator(".wm-canvas").boundingBox(); k = Math.min((box.width - 16) / map.width, (box.height - 16) / map.height); };
+await measure();
 const px = (tx, ty) => [box.x + (box.width - map.width * k) / 2 + tx * k, box.y + (box.height - map.height * k) / 2 + ty * k];
 const town = map.places.find((p) => p.kind === "town");
 await page.mouse.move(...px(town.x, town.y));
@@ -54,6 +57,7 @@ await sleep(1300);
 const now = await page.evaluate(() => window.__map), from = now.regions[now.host.region];
 const mid = (r) => [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2];
 const next = now.regions.filter((r) => r.id !== from.id && r.land !== "sea").sort((a, b) => Math.hypot(mid(a)[0] - now.host.x, mid(a)[1] - now.host.y) - Math.hypot(mid(b)[0] - now.host.x, mid(b)[1] - now.host.y))[0];
+await measure();
 await page.mouse.click(...px(next.x0 + 60, next.y1 - 20));
 await sleep(700);
 const offer = await page.locator(".wm-way").innerText();
@@ -91,7 +95,7 @@ const sent = await hook("supplyCaravan", {});
 await sleep(2500);
 const cart = await page.evaluate(() => window.__map.places.find((p) => p.kind === "caravan"));
 check(sent?.sent !== false && cart, `on the map: ${cart?.name}`);
-if (cart) { await page.mouse.move(...px(cart.x, cart.y)); await sleep(300); check((await page.locator(".wm-tip").innerText()).startsWith("Supply caravan"), await page.locator(".wm-tip").innerText()); }
+if (cart) { await measure(); await page.mouse.move(...px(cart.x, cart.y)); await sleep(300); check((await page.locator(".wm-tip").innerText()).startsWith("Supply caravan"), await page.locator(".wm-tip").innerText()); }
 await shot("q4b.7-caravan.png");
 // Q4b.8: foraging from the map.
 const offered = await page.locator(".wm-forage").innerText();
@@ -104,13 +108,29 @@ await shot("q4b.8-forage.png");
 await page.click(".wm-forage");
 await sleep(1200);
 check(/about \d+ food/.test(await page.locator(".wm-forage").innerText()), "called back");
+// Q4b.9: a camp where the host stands, with its three upgrades.
+for (const k of ["make", "healer", "smithy", "lookout"]) {
+  await page.click(`[data-camp="${k}"]`);
+  await sleep(1500);
+  const stop = Date.now() + 75000;
+  while (Date.now() < stop && await page.evaluate(() => !!window.__map.camp?.here?.work)) await sleep(500);
+}
+const made = await page.evaluate(() => window.__map.camp?.here);
+check(made?.parts.length === 3 && !made.work, `${made?.name} with ${made?.parts.join(", ")}`);
+await shot("q4b.9-camp-map.png");
+await page.keyboard.press("Shift+M");
+await sleep(2500);
+if ((await mode()) !== "adventure-mode") { await page.keyboard.press("Tab"); await sleep(2500); }
+await shot("q4b.9-camp.png");
+await page.keyboard.press("Shift+M");
+await sleep(1000);
 await page.keyboard.press("Shift+M");
 await sleep(500);
 await page.keyboard.press("Shift+P");
 await sleep(1500);
 const kit = await page.evaluate(() => document.querySelector(".army-kit")?.innerText ?? "");
 check(/Food/.test(kit) && /Ammunition/.test(kit) && /Repair kits/.test(kit) && /Medicine/.test(kit), "the party screen lists the four supplies");
-check(await page.evaluate(() => /Supply caravans: from/.test(document.body.innerText)), "the party screen tells of the caravan");
+check(await page.evaluate(() => /Supply caravans: from|a supply caravan leaves/.test(document.body.innerText)), "the party screen tells of the caravan");
 await shot("q4b.5-party.png");
 await page.keyboard.press("Shift+P");
 await sleep(500);
@@ -119,6 +139,7 @@ await page.keyboard.press("Shift+M");
 await sleep(1300);
 const m2 = await page.evaluate(() => window.__map);
 const camp = m2.places.filter((p) => p.kind === "camp").sort((a, b) => Math.hypot(a.x - m2.host.x, a.y - m2.host.y) - Math.hypot(b.x - m2.host.x, b.y - m2.host.y))[0];
+await measure();
 await page.mouse.click(...px(camp.x, camp.y));
 await sleep(700);
 const way = await page.locator(".wm-way").innerText();

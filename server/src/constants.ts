@@ -2441,6 +2441,23 @@ export const FORAGE_REGION_FOOD = 400;
 export const FORAGE_REGROW = 0.1;
 export const FORAGE_FOOD_PER_RELATION = 12;
 export const FORAGE_RELATION_MAX = 15;
+// Q4b.9 temporary camps (hostCamps.ts): what each part costs in wood and takes in game hours with the host there. While
+// the host is in camp its store adds CAMP_STORE to what the army can carry; the healer brings a soldier from nothing to
+// full health in 1 / CAMP_HEAL_PER_DAY days; the smithy mends CAMP_MEND_PER_HOUR points a game hour on every worn piece, a
+// repair kit for each CAMP_KIT_POINTS of them; the lookout sees CAMP_LOOKOUT_TILES far. A camp nobody is at falls apart in
+// CAMP_DECAY_DAYS days; under half, its healer, smithy and lookout are of no use until it is repaired.
+export const CAMP_COST = { make: 60, healer: 40, smithy: 60, lookout: 50 };
+export const CAMP_HOURS = { make: 2, healer: 1, smithy: 1.5, lookout: 1 };
+export const CAMP_MAX = 3;
+export const CAMP_NEAR_TILES = 20;
+export const CAMP_APART_TILES = 40;
+export const CAMP_STORE = 150;
+export const CAMP_HEAL_PER_DAY = 1;
+export const CAMP_MEND_PER_HOUR = 3;
+export const CAMP_KIT_POINTS = 100;
+export const CAMP_LOOKOUT_TILES = 64;
+export const CAMP_LOOKOUT_BAND_TILES = 160;
+export const CAMP_DECAY_DAYS = 3;
 // How full the player has the army packed (x capacity). Over the capacity the host is slower on the world map: by the
 // same measure it is overloaded, down to OVERLOAD_MIN_PACE.
 export const PACK_FILLS = [0.5, 1, 1.5];

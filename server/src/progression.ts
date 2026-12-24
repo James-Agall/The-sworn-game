@@ -5,6 +5,7 @@ import { sanitizeSpoils } from "./spoilsData.js";
 import { sanitizeRenown } from "./renown.js";
 import { sanitizeRoles } from "./companionRoles.js";
 import { sanitizeSteward } from "./stewardWords.js";
+import { sanitizeHostCamps } from "./hostCampData.js";
 import { sanitizeLogistics } from "./armyUpkeep.js";
 import { snapshotDirty, GEAR_ITEMS, itemCount, takeItem, addItem } from "./items.js";
 import { houseHasChores, isAnimalHouseTile } from "./animals.js";
@@ -801,6 +802,7 @@ export function progressForSave(c: Clan): ClanProgress {
     ...(c.progress.winterPrepYear !== undefined ? { winterPrepYear: c.progress.winterPrepYear } : {}),
     ...(sanitizeRoles(c.progress.roles) ? { roles: sanitizeRoles(c.progress.roles) } : {}),
     ...(sanitizeSteward(c.progress.steward) ? { steward: sanitizeSteward(c.progress.steward) } : {}),
+    ...(sanitizeHostCamps(c.progress.hostCamps) ? { hostCamps: sanitizeHostCamps(c.progress.hostCamps) } : {}),
     ...(sanitizeLogistics(c.progress.logistics) ? { logistics: sanitizeLogistics(c.progress.logistics) } : {}),
     ...(sanitizeSpoils(c.progress.spoils) ? { spoils: sanitizeSpoils(c.progress.spoils) } : {}),
     ...(sanitizeRenown(c.progress.renown) ? { renown: sanitizeRenown(c.progress.renown) } : {}),
@@ -828,6 +830,8 @@ export function restoreProgress(c: Clan, saved: ClanProgress | undefined) {
     if (roles) c.progress.roles = roles;
     const steward = sanitizeSteward(saved.steward);
     if (steward) c.progress.steward = steward;
+    const hostCamps = sanitizeHostCamps(saved.hostCamps);
+    if (hostCamps) c.progress.hostCamps = hostCamps;
     const logistics = sanitizeLogistics(saved.logistics);
     if (logistics) c.progress.logistics = logistics;
     const spoils = sanitizeSpoils(saved.spoils);

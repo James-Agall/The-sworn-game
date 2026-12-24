@@ -4,7 +4,8 @@
 import { Biome, TICK_RATE, TILE_SIZE, TileType, isWaterTile } from "@colony/shared/protocol";
 import { LAND_CODE, LANDS, MAP_CELL_TILES, regionGrid, regionIndexAt, regionNames, landOfCode, type CampaignRegion, type Land, type MapPlace, type WorldMapSnapshot } from "@colony/shared/campaign";
 import type { Player } from "./types.js";
-import { colonists, sites, state } from "./state.js";
+import { CAMP_LOOKOUT_BAND_TILES } from "./constants.js";
+import { clans, colonists, sites, state } from "./state.js";
 import { townCentersOfClan } from "./clans.js";
 import { tierOf } from "./diplomacy.js";
 import { isSoldierKind } from "./unitKinds.js";
@@ -75,11 +76,14 @@ export function worldMapSnapshot(player: Player): WorldMapSnapshot {
       ? { id: s.id, kind: "town", name: s.name, x: s.keepX, y: s.keepY, tier: tierOf(clan, s) }
       : { id: s.id, kind: "camp", name: s.name, x: s.keepX, y: s.keepY, faction: s.faction });
   }
+  // Q4b.9 temporary camps.
+  const camps = (clans.find((c) => c.id === clan)?.progress.hostCamps ?? []).filter((c) => c.up);
+  for (const c of camps) places.push({ id: c.id, kind: "hostcamp", name: c.name, x: c.x, y: c.y, worn: Math.round(c.worn * 100) });
   // Q4b.3 bands on the march: those seen, while they are near the host or a town of the clan.
   const eyes = [{ x: player.x / TILE_SIZE, y: player.y / TILE_SIZE }, ...townCentersOfClan(clan)];
   for (const b of warbands.values()) {
     const at = warbandTile(b);
-    if (b.sighted && eyes.some((e) => Math.hypot(e.x - at.x, e.y - at.y) <= BAND_SHOWN_TILES)) places.push({ id: b.id, kind: "band", name: warbandName(b), x: at.x, y: at.y, faction: b.fromSite ? "human" : b.faction, count: warbandSize(b) });
+    if (b.sighted && (eyes.some((e) => Math.hypot(e.x - at.x, e.y - at.y) <= BAND_SHOWN_TILES) || camps.some((c) => c.parts.lookout && c.worn < 0.5 && Math.hypot(c.x - at.x, c.y - at.y) <= CAMP_LOOKOUT_BAND_TILES))) places.push({ id: b.id, kind: "band", name: warbandName(b), x: at.x, y: at.y, faction: b.fromSite ? "human" : b.faction, count: warbandSize(b) });
   }
   // Q4b.7 the clan's supply caravans.
   for (const v of supplyCaravans.values()) if (v.clan === clan) {
