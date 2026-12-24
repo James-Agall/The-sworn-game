@@ -291,6 +291,74 @@ export const TOPICS: GuideTopic[] = [
       },
     ],
   },
+  // server/src/constants.ts (SUPPLY_*, HUNGER_*, CARAVAN_*, FORAGE_*, CAMP_*, ROAD_SLOW), hostTravel.ts, steward.ts.
+  {
+    id: "campaign",
+    title: "Campaign",
+    blurb: "The world map: travelling with a host, supplies, caravans, foraging, camps and the steward at home.",
+    bindings: ["campaign", "mapchoose", "mapclose", "tab", "partyscreen"],
+    sections: [
+      {
+        heading: "The world map",
+        body: [
+          "Shift+M (or the Campaign button) opens the world map from anywhere: the regions with their names and kind of land, your towns, the towns and camps you have sighted, bands on the march near you, your caravans and your camps. It is the same world you walk through, seen from far above.",
+          "- Choose a region or a place, then Set out: your hero, followers and marching army travel there together, at the pace of the slowest. Those farther than 60 tiles from the hero stay behind.",
+          "- Turn there sends a host on the road somewhere else; Halt here sets it down where it is. Look there shows the place in the strategy view.",
+          "- Hills, woods and above all marsh are slower than open country, and there is no way over the sea. You can't set out with enemies close by.",
+          "- The world goes on meanwhile, and so do your towns.",
+        ],
+      },
+      {
+        heading: "Battles",
+        body: [
+          "Attack marches on a camp, a hostile town or a band you have sighted; a band is followed as it moves. A band at least half as strong as your host stops you on the road. The battle is fought on the ground of the region where you meet: your army goes at the gate and then the hearth of a camp, and you can give orders and fight yourself as in any other battle.",
+        ],
+      },
+      {
+        heading: "Supplies",
+        body: [
+          "Leaving home, the army packs food, ammunition, repair kits and medicine from your stores. The Army screen (Shift+P) and the strip on the map show how many days each lasts and the load against what the army can carry: more soldiers, pack mules, wagons and cellars carry more, and a quartermaster saves on everything.",
+          "- Light, Full and Heavy set how much is packed. Over the full load the host is slower on the map.",
+          "- Without ammunition archers do little harm; without repair kits gear wears down; without medicine the wounded don't mend.",
+          "- Without food morale falls from the first dawn. From the second, some soldiers leave each day, hired ones first. From the fourth, those who stay starve.",
+        ],
+      },
+      {
+        heading: "Supply caravans",
+        body: [
+          "While the army is away, a supply caravan leaves your nearest town each dawn with what the pack lacks, and follows the host if it moves on. The map shows where it is, how long it needs and how likely a raid is: more on long roads and near camps, hostile towns and bands. A raided caravan is lost, and part of its food may end up in a camp near by, to be won back there. Hold caravans back on the Army screen keeps them at home.",
+        ],
+      },
+      {
+        heading: "Foraging",
+        body: [
+          "Forage here, on the map, sends the soldiers of a resting host out for four hours. How much they find goes by the land and the season: most in autumn, little in winter. A region runs bare and grows back over the days. The town of the region dislikes it, by as much as the button says; a region with a town of your own costs nothing. Call them back at any time and keep what they have.",
+        ],
+      },
+      {
+        heading: "Camps",
+        body: [
+          "Make camp builds one of wood where the host stands, away from home: tents, a palisade and a supply store that holds more than the army can carry. What you can't take along stays in the store until you are back.",
+          "- Healer's tent: the wounded get well while the host is there. Smithy: mends worn gear, using repair kits. Lookout: sees far around and warns of bands.",
+          "- An empty camp falls apart in three days; under half, its healer, smithy and lookout are of no use until you Repair it. Leave soldiers there to keep it up. You can have three.",
+        ],
+      },
+      {
+        heading: "Weather and seasons",
+        body: [
+          "Rain leaves mud, and snow lies for a day or so: both slow the host, and caravans even more. Winter roads are slow even without snow, and soldiers away from home eat a quarter more. The map and the Army screen say how the roads are; the days left already count it.",
+        ],
+      },
+      {
+        heading: "The steward",
+        body: [
+          "A Keep hero left at home as steward (Party button, adventure view) runs your towns once nobody of yours is within 100 tiles: repairs first, then what you asked for, and always leaving a reserve in the stores. A report comes each morning.",
+          "- Industry: better workplaces, then homes. Army: soldiers for the garrison, weapons and armour, better camps. Taxes: half a gold for each working adult a day, for 8 happiness. Repairs only: nothing else.",
+          "- Give the order in the Party panel, or just tell the steward in talk; the steward repeats it back, and a yes settles it.",
+        ],
+      },
+    ],
+  },
   {
     id: "party",
     title: "Your party",

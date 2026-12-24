@@ -239,7 +239,8 @@ await hook("setCycleTick", { tick: dawn - 2 });
 await ff(4);
 p = await postState();
 const wood = (await hook("setStock", { stock: {} })).stock.wood;
-result(!!p.wagon && p.wagon.leg === "home" && wood === 80, `A replacement at dawn: wagon ${!!p.wagon}, wood 100 -> ${wood}`);
+// 20 wood for the wagon; since Q4b.5 the dawn also packs a little ammunition for the soldiers from the same wood.
+result(!!p.wagon && p.wagon.leg === "home" && wood <= 80 && wood >= 75, `A replacement at dawn: wagon ${!!p.wagon}, wood 100 -> ${wood}`);
 
 // ---- S: save / load with the wagon on the road ----
 await hook("setStock", { stock: { ...zero, wood: 200 } });

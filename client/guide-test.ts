@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { BINDINGS, BINDING_BY_ID, BINDING_CONTEXT_LABEL } from "./src/guide/bindings.js";
 import { toolHotkeys } from "./src/guide/hotkeys.js";
 import { TOPICS, TOPIC_BY_ID } from "./src/guide/topics.js";
+import { STEWARD_OBJECTIVES } from "@colony/shared/partyLife";
 import { TOOLS } from "./src/tools.js";
 
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), "src");
@@ -92,6 +93,13 @@ const panelSrc = readFileSync(path.join(SRC, "guide/guidePanel.ts"), "utf8");
 check(panelSrc.includes("toolHotkeys()"), "the All controls page renders toolHotkeys()");
 // The ? key must stay free: no build tool may take it.
 check(!TOOLS.some((t) => t.key === "?"), 'no build tool uses "?"');
+
+// Q4b.10: every button of the world map, and every steward order, is named on the Campaign page.
+const campaign = TOPIC_BY_ID.get("campaign")!.sections.flatMap((s) => [s.heading, ...s.body]).join("\n").toLowerCase();
+const mapSrc = readFileSync(path.join(SRC, "strategy/worldMap.ts"), "utf8");
+const labels = [...mapSrc.matchAll(/el\("button", "[^"]*", "([A-Z][^"]+)"\)/g)].map((m) => m[1]).concat(["Turn there", "Forage here", "Make camp", "Healer's tent", "Smithy", "Lookout", "Repair", "Light", "Full", "Heavy", "Hold caravans back"], STEWARD_OBJECTIVES.map((o) => o.label));
+check(labels.length >= 19, `the world map's buttons were found (${labels.length})`);
+for (const l of labels) check(campaign.includes(l.toLowerCase()), `the Campaign page names "${l}"`);
 
 // 6. The HUD and main-menu buttons exist in index.html and main.ts sets the guide up.
 const html = readFileSync(path.join(SRC, "../index.html"), "utf8");
