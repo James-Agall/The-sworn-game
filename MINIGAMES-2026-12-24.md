@@ -39,7 +39,7 @@ Copied from the Claude Doc "Sworn work queue" (https://claude.ai/artifact/32yahh
 - [x] Q7b.28 Striking
 - [x] Q7b.29 Training yard
 - [x] Q7b.30 Archery Range
-- [ ] Q7b.31 Siege engines
+- [x] Q7b.31 Siege engines
 - [ ] Q7b.32 Gate watch
 - [ ] Q7b.33 Healer’s tent
 - [x] Q7b.34 Haggling
