@@ -10,7 +10,7 @@ Copied from the Claude Doc "Sworn work queue" (https://claude.ai/artifact/32yahh
 
 ## Progress
 - [x] Q7b.1 Mini game frame
-- [ ] Q7b.2 Tavern kitchen
+- [x] Q7b.2 Tavern kitchen
 - [ ] Q7b.3 Tavern games
 - [x] Q7b.4 Bakery
 - [x] Q7b.5 Brewery
