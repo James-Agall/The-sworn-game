@@ -166,3 +166,4 @@ server/mini-joinery-test.mts
 server/mini-carving-test.mts
 server/mini-tailoring-test.mts
 server/mini-gems-test.mts
+server/mini-striking-test.mts
