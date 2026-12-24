@@ -35,6 +35,7 @@ import { view as archery } from "./archery";
 import { view as siege } from "./siege";
 import { view as gatewatch } from "./gatewatch";
 import { view as healing } from "./healing";
+import { view as bells } from "./bells";
 
 export const MINI_VIEWS: Record<string, View> = {
   bakery,
@@ -72,4 +73,5 @@ export const MINI_VIEWS: Record<string, View> = {
   siege,
   gatewatch,
   healing,
+  bells,
 };

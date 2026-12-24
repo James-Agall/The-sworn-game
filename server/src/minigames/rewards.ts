@@ -35,6 +35,7 @@ import { reward as archery } from "./archery.js";
 import { reward as siege } from "./siege.js";
 import { reward as gatewatch } from "./gatewatch.js";
 import { reward as healing } from "./healing.js";
+import { reward as bells } from "./bells.js";
 
 export const MINI_REWARDS: Record<string, MiniReward> = {
   bakery,
@@ -72,4 +73,5 @@ export const MINI_REWARDS: Record<string, MiniReward> = {
   siege,
   gatewatch,
   healing,
+  bells,
 };

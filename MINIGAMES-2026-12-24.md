@@ -43,7 +43,7 @@ Copied from the Claude Doc "Sworn work queue" (https://claude.ai/artifact/32yahh
 - [x] Q7b.32 Gate watch
 - [x] Q7b.33 Healer’s tent
 - [x] Q7b.34 Haggling
-- [ ] Q7b.35 Bell ringing
+- [x] Q7b.35 Bell ringing
 - [x] Q7b.36 Festival games
 
 ## The plan

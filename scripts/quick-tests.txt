@@ -188,3 +188,4 @@ server/mini-archery-test.mts
 server/mini-siege-test.mts
 server/mini-gatewatch-test.mts
 server/mini-healing-test.mts
+server/mini-bells-test.mts
