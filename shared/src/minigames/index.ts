@@ -1,8 +1,11 @@
-// Phase 7b: every mini game, by id. One line per game.
+// Phase 7b: every mini game, by id. One import and one line in MODULES per game.
 import type { TileType } from "../protocol.js";
 import type { MiniGame } from "./engine.js";
 export * from "./engine.js";
 
-export const MINI_GAMES: Record<string, MiniGame> = Object.fromEntries(([
-] as MiniGame[]).map((g) => [g.id, g]));
+// sample: a made-up round's data, for the games whose rounds need some (tests, drawings).
+const MODULES: { game: MiniGame; sample?: unknown }[] = [
+];
+export const MINI_GAMES: Record<string, MiniGame> = Object.fromEntries(MODULES.map((m) => [m.game.id, m.game]));
+export const MINI_SAMPLES: Record<string, unknown> = Object.fromEntries(MODULES.map((m) => [m.game.id, m.sample]));
 export const miniGamesAt = (tile: TileType): MiniGame[] => Object.values(MINI_GAMES).filter((g) => g.tiles.includes(tile));

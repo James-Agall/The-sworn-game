@@ -23,7 +23,7 @@ export const seeded = (a: number) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; l
 export function hand(id = "hero1", x = px(BX), y = px(BY + 1)): Player {
   const p = { id, profileKey: id, clan: 0, dead: false, hp: 100, x, y, input: { dx: 0, dy: 0 }, poisonTicksRemaining: 0, attackCooldownTicks: 0, socket: { readyState: 1, OPEN: 1, bufferedAmount: 0, send: (s: string) => sent.push(JSON.parse(s)) } } as unknown as Player;
   players.set(id, p);
-  lifeOf(p).pack = {};
+  Object.assign(lifeOf(p), { pack: {}, meals: undefined });
   return p;
 }
 // A fresh world with `tile` at (BX, BY); inside: the hero stands at its crafting block.
@@ -82,7 +82,7 @@ export const now = () => clock;
 // The score the bot gets over a few seeds, played well and played badly.
 export function spread(game: string, data?: any, seeds = 6): { good: number; bad: number; worst: number } {
   const run = (g: number) => Array.from({ length: seeds }, (_, i) => botRound(MINI_GAMES[game], { seed: 1000 + i * 77, ease: 1, data }, g).score());
-  const a = run(1), b = run(0.35), mean = (v: number[]) => v.reduce((x, y) => x + y, 0) / v.length;
+  const a = run(1), b = run(0), mean = (v: number[]) => v.reduce((x, y) => x + y, 0) / v.length;
   return { good: mean(a), bad: mean(b), worst: Math.min(...a) };
 }
 export function skillShows(game: string, data?: any) {

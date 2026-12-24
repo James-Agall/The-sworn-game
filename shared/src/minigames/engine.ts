@@ -155,14 +155,27 @@ export function replayMini<S>(game: MiniGame<S>, cfg: MiniCfg, log: readonly Min
   while (i < log.length && log[i].t <= r.t) { const q = log[i++]; r.push(q.e, q.e === "move" ? undefined : q.k, q.x, q.y); }
   return r;
 }
-// The tests' player. good: 1 plays the bot's moves; less drops that share of them.
+// The tests' player. good: 1 plays the bot's moves as they come; less is a clumsy hand, that much later and wider of
+// the mark, which now and then does nothing.
 export function botRound<S>(game: MiniGame<S>, cfg: MiniCfg, good = 1): MiniRound<S> {
-  const r = new MiniRound(game, cfg), miss = miniRng(cfg.seed ^ 0x5bd1e995);
+  const r = new MiniRound(game, cfg), luck = miniRng(cfg.seed ^ 0x5bd1e995), off = 1 - good;
+  let late: { at: number; acts: BotAct[] } | undefined;
+  const aim = (v: number) => v + (luck() - 0.5) * 60 * off;
+  const play = (acts: BotAct[]) => {
+    for (const a of acts) {
+      if (a[0] === "move") r.push("move", undefined, off ? aim(a[1]) : a[1], off ? aim(a[2]) : a[2]);
+      else r.push(a[0], a[1], a[2] === undefined ? r.io.x : off ? aim(a[2]) : a[2], a[3] === undefined ? r.io.y : off ? aim(a[3]) : a[3]);
+    }
+  };
   while (!r.over) {
-    for (const a of game.bot(r.s, r.t, r.io)) {
-      if (miss() >= good) continue;
-      if (a[0] === "move") r.push("move", undefined, a[1], a[2]);
-      else r.push(a[0], a[1], a[2] ?? r.io.x, a[3] ?? r.io.y);
+    if (!off) play(game.bot(r.s, r.t, r.io));
+    else if (late) {
+      if (r.t >= late.at) { play(late.acts); late = undefined; }
+    } else {
+      const acts = game.bot(r.s, r.t, r.io);
+      play(acts.filter((a) => a[0] === "move"));
+      const keys = acts.filter((a) => a[0] !== "move");
+      if (keys.length && luck() > off * 0.2) late = { at: r.t + Math.round(luck() * 14 * off), acts: keys };
     }
     r.step();
   }

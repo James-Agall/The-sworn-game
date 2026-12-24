@@ -23,10 +23,10 @@ import {
   SHOP_TRADES, SHOP_TRADE_BY_TILE, SHOP_TRADE_BY_VILLAGER, SHOP_WINTER_CROP_OUTPUT, STORE_PRICES, haggleChance, offerPrice, opinionWord,
   ownShelfEntries, personalShare, shopUnitFromHall, specialPeriod, specialsFor, type ShelfEntry, type ShopOffer, type ShopTrade, type StorePrice,
 } from "@colony/shared/shops";
-import { PROGRESSION, type ItemId } from "@colony/shared/progression";
+import { PROGRESSION, QUALITY_GRADES, type ItemId } from "@colony/shared/progression";
 import { villagerTrade } from "@colony/shared/villagerTalk";
 import { nameHash, namedRoleName } from "@colony/shared/namedRoles";
-import { addItem, itemCount, takeItem } from "./items.js";
+import { addItem, itemCount, takeBestItem, takeItem } from "./items.js";
 import { gameDay, winterNow } from "./today.js";
 import type { Player, ResourceKey, ShopTally, SiteState } from "./types.js";
 import { colonists, sites, state } from "./state.js";
@@ -427,9 +427,14 @@ export function sellFromColonyStore(tx: number, ty: number, key: string, qty: nu
   if (!e) return { qty: 0, gold: 0 };
   const n = Math.max(0, Math.min(Math.floor(qty), onShelf(c, e)));
   if (n <= 0) return { qty: 0, gold: 0 };
-  const gold = Math.floor(n * unitOf(c, e) * priceFactor);
+  // Phase 7b: the best pieces go first, and a buyer pays for their quality (QUALITY_GRADES: Good x1.25, Fine x1.5).
+  let worth = n;
   if (e.kind === "good") state.stock[key as TradeGood] = (state.stock[key as TradeGood] ?? 0) - n;
-  else takeItem(key as ItemId, n);
+  else {
+    worth = 0;
+    for (let i = 0; i < n; i++) worth += QUALITY_GRADES[(takeBestItem(key as ItemId) || 1) - 1].value;
+  }
+  const gold = Math.floor(worth * unitOf(c, e) * priceFactor);
   state.stock.gold = (state.stock.gold ?? 0) + gold;
   c.earned += gold;
   if (newBuyer) c.buyers++;

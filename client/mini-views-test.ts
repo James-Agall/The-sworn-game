@@ -1,7 +1,6 @@
 // See mini-views-test.mjs.
 import assert from "node:assert/strict";
-import { MINI_GAMES, MiniRound, botRound } from "@colony/shared/minigames";
-import { MINI_SAMPLES } from "@colony/shared/minigames/samples";
+import { MINI_GAMES, MINI_SAMPLES, MiniRound, botRound } from "@colony/shared/minigames";
 import { MINI_VIEWS } from "./src/minigames/views";
 let calls = 0;
 const grad = { addColorStop() {} };

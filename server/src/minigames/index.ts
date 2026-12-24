@@ -4,14 +4,16 @@
 import { MINI_FALLOFF, MINI_GAMES, MINI_HZ, cleanMiniLog, miniBonus, miniFalloff, miniGamesAt, miniGrade, miniRng, replayMini, type MiniCfg } from "@colony/shared/minigames";
 import { TILE_SIZE, TileType, type Difficulty, type MiniOffer } from "@colony/shared/protocol";
 import { HERO_SKILL_LABEL } from "@colony/shared/herolife";
-import { clanIdAt } from "../clans.js";
+import { clanIdAt, forEachClan } from "../clans.js";
+import { gameDay } from "../today.js";
 import { raidWarnings } from "../raids.js";
 import { lifeOf, skillLevel, stopHeroBusy } from "../herolife.js";
 import { players, state } from "../state.js";
 import { inBounds, tileIndex } from "../tiles.js";
 import { sendTo } from "../net.js";
 import type { Player } from "../types.js";
-import { MINI_REWARDS, type MiniCtx } from "./rewards.js";
+import type { MiniCtx } from "./reward.js";
+import { MINI_REWARDS } from "./rewards.js";
 import { miniSave } from "./save.js";
 
 const REACH_TILES = 3.6;
@@ -23,6 +25,7 @@ interface Session { ctx: MiniCtx; cfg: MiniCfg; startedAt: number; tick: number;
 const sessions = new Map<string, Session>();
 // The player whose round holds the world still.
 let pausedFor: string | null = null;
+let lastDay = -1;
 
 const roundKey = (c: MiniCtx) => `${c.game.id}:${c.tx},${c.ty}`;
 export function miniEase(p: Player, c: MiniCtx): number {
@@ -116,6 +119,11 @@ export function endSession(p: Player) {
 }
 // Once a tick: somebody joined, so the world may not stand still any longer; a player who fell or left loses the round.
 export function checkMiniSessions() {
+  // The day turns for what the games left behind (wheels on the rack, lasting effects), played today or not.
+  if (gameDay() !== lastDay) {
+    lastDay = gameDay();
+    forEachClan(() => { if (state.progress.minigames) miniSave(); });
+  }
   if (pausedFor && (players.size > 1 || !players.has(pausedFor))) {
     const who = pausedFor;
     pausedFor = null;

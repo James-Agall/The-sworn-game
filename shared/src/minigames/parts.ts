@@ -1,6 +1,6 @@
 // Phase 7b mini games: the parts the games share (rhythm track, needle on a bar, heat band, tracing a line, an outline to
 // shape to). Each is a small state plus pure functions; the matching drawings are in client/src/minigames/draw.ts.
-import { MINI_DT, type Rng, clamp } from "./engine.js";
+import { MINI_DT, type BotAct, type MiniKey, type Rng, clamp } from "./engine.js";
 
 // ---- rhythm: beats come at set times; a press near one is a hit ----
 export interface Beat { at: number; lane: number; hit?: number }
@@ -119,3 +119,25 @@ export function shapeScore(s: Shape): number {
   return clamp(1.04 - off * 4, 0, 1);
 }
 export const avg = (a: readonly number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+
+// ---- marks: spots that light up for a while, one after another; strike each near its beat ----
+export interface Mark { x: number; y: number; at: number; hit?: number }
+export interface Marks { list: Mark[]; time: number; window: number; reach: number; wild: number; last?: { x: number; y: number; q: number; time: number } }
+export const makeMarks = (list: Mark[], window: number, reach: number): Marks => ({ list, time: 0, window, reach, wild: 0 });
+export function stepMarks(m: Marks) {
+  m.time += MINI_DT;
+  for (const k of m.list) if (k.hit === undefined && m.time > k.at + m.window) k.hit = 0;
+}
+// A strike at (x, y): its quality from the timing and the aim, 0 for a miss.
+export function strikeMarks(m: Marks, x: number, y: number): number {
+  const k = m.list.find((q) => q.hit === undefined && Math.abs(q.at - m.time) <= m.window && Math.hypot(q.x - x, q.y - y) <= m.reach);
+  const q = k ? 1 - 0.35 * (Math.abs(k.at - m.time) / m.window) - 0.25 * (Math.hypot(k.x - x, k.y - y) / m.reach) : 0;
+  if (k) k.hit = q; else m.wild++;
+  m.last = { x, y, q, time: m.time };
+  return q;
+}
+export const marksDone = (m: Marks) => m.list.every((k) => k.hit !== undefined);
+export const marksScore = (m: Marks) => clamp((m.list.reduce((a, k) => a + (k.hit ?? 0), 0) - m.wild * 0.3) / Math.max(1, m.list.length), 0, 1);
+export const marksCue = (m: Marks) => m.list.find((k) => k.hit === undefined && Math.abs(k.at - m.time) <= MINI_DT * 0.6);
+// The bot's press: down now, up at the next step.
+export const tap = (io: { held: Set<string> }, now: boolean, k: MiniKey = "a", x?: number, y?: number): BotAct[] => (io.held.has(k) ? [["up", k]] : now ? [["down", k, x, y]] : []);

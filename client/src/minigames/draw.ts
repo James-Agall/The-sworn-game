@@ -1,7 +1,7 @@
 // Phase 7b mini games: the drawings the games share, on a 640 x 380 canvas in the parchment's colours. Each part here
 // draws a part of shared/src/minigames/parts.ts.
 import { MINI_H, MINI_W, type MiniIo } from "@colony/shared/minigames";
-import type { Heat, Needle, Pt, Rhythm, Trace } from "@colony/shared/minigames/parts";
+import type { Heat, Marks, Needle, Pt, Rhythm, Trace } from "@colony/shared/minigames/parts";
 
 export type G = CanvasRenderingContext2D;
 export interface View<S = any> { (g: G, s: S, io: MiniIo, t: number, ease: number): void }
@@ -135,7 +135,7 @@ export function drawRhythm(g: G, r: Rhythm, y: number, labels: string[] = ["Spac
     disc(g, x, y + lane * (b.lane + 0.5), 11, b.hit === undefined ? colors[b.lane % colors.length] : b.hit > 0 ? GOOD : "#a02a1c55", INK);
   }
   g.restore();
-  if (r.last && r.time - r.last.time < 0.4) text(g, r.last.q > 0.85 ? "Perfect" : r.last.q > 0 ? "Good" : "Off the beat", x0, y - 16, 15, r.last.q > 0 ? GOOD : BAD, "center", true);
+  if (r.last && r.time - r.last.time < 0.4) text(g, r.last.q > 0.85 ? "Perfect" : r.last.q > 0 ? "Good" : "Off the beat", x0, y - 16, 15, r.last.q > 0 ? "#efffc4" : "#ffc9b8", "center", true);
 }
 export function drawNeedle(g: G, n: Needle, x: number, y: number, w: number, h = 22) {
   box(g, x, y, w, h, "#fff4d8dd", BROWN);
@@ -182,3 +182,14 @@ export function note(g: G, s: string, y = 24, color = INK) {
   text(g, s, MINI_W / 2, y, 16, color, "center", true);
 }
 export function pointer(g: G, io: MiniIo, r = 7, color = "#fff1cfcc") { disc(g, io.x, io.y, r, "#00000000", color); }
+// Marks to strike: a ring closes on each as its moment comes.
+export function drawMarks(g: G, m: Marks, color = "#ffe08a") {
+  for (const k of m.list) {
+    const left = k.at - m.time;
+    if (k.hit !== undefined) { if (left > -0.6) disc(g, k.x, k.y, 10, k.hit > 0 ? `rgba(255,240,190,${Math.max(0, 0.9 + left)})` : `rgba(60,20,12,${Math.max(0, 0.9 + left)})`); continue; }
+    if (left > 1.3) continue;
+    disc(g, k.x, k.y, m.reach * 0.5, color, INK);
+    disc(g, k.x, k.y, m.reach * 0.5 + Math.max(0, left) * 42, "#00000000", Math.abs(left) <= m.window ? "#b8f27a" : CREAM, 3);
+  }
+  if (m.last && m.time - m.last.time < 0.4) text(g, m.last.q > 0.8 ? "Perfect" : m.last.q > 0 ? "Good" : "Miss", m.last.x, m.last.y - 34 - (m.time - m.last.time) * 30, 15, m.last.q > 0 ? "#d8f7a4" : "#ffb09a", "center", true);
+}
