@@ -1,5 +1,6 @@
 // The Towns window: what each discovered settlement offers (volunteers for hire, after Mount & Blade), the party of
 // hired soldiers and their daily wages. The server owns every number; the client only shows them.
+import type { TroopLineId } from "./troopLines.js";
 import type { ColonistKind, RelationTier, TradeGood, DangerBand, WagonLeg } from "./protocol.js";
 
 // A town's price follows what it holds: with none of a good it asks TRADE_PRICE_SCARCE x the base price, with
@@ -72,7 +73,7 @@ export const PROMOTIONS: Partial<Record<TroopKind, { to: TroopKind; level: numbe
   knight: [{ to: "cavalry", level: 3, cost: 60 }],
 };
 
-export interface TownOffer { slot: string; kind: TroopKind; level: number; cost: number; wage: number; blocked?: string }
+export interface TownOffer { slot: string; kind: TroopKind; name: string; level: number; cost: number; wage: number; blocked?: string }
 export interface TownSnapshot {
   num: number;
   name: string;
@@ -82,6 +83,8 @@ export interface TownSnapshot {
   relation: number;
   // Q3.8: what the town spends on (server/src/townPersonality.ts); unset for a town without one.
   personality?: "aggressive" | "passive";
+  // Q4.9: the way it raises its soldiers (troopLines.ts).
+  line: TroopLineId;
   // Why nobody can be recruited here now ("" = someone of yours is at its walls).
   reason: string;
   daysToRefresh: number;
@@ -89,7 +92,7 @@ export interface TownSnapshot {
   // Prices as last seen (age in days; 0 and live = someone of yours is there now). Unset: never visited.
   market?: { age: number; live: boolean; discount: number; prices: MarketPrice[] };
 }
-export interface PartySoldier { id: string; name: string; kind: TroopKind; level: number; wage: number; unpaid: number; promotions: { to: TroopKind; cost: number; blocked?: string }[] }
+export interface PartySoldier { id: string; name: string; kind: TroopKind; troop: string; level: number; wage: number; unpaid: number; promotions: { to: TroopKind; name: string; cost: number; blocked?: string }[] }
 // Q3.4 the whole army's upkeep a day (server/src/armyUpkeep.ts): per kind, mercenaries (hired from towns) and your
 // own trained soldiers; food in food units, wages in gold. Carry capacity and the pack are food for soldiers away
 // from home (`away`); `resupply` is what the pack refills by each dawn.
@@ -144,7 +147,9 @@ export interface ArmyMember {
   weaponCond: number;
   role?: string;
   // Mercenaries only (PROMOTIONS); own soldiers rise with their building.
-  promotions: { to: TroopKind; cost: number; blocked?: string }[];
+  promotions: { to: TroopKind; name: string; cost: number; blocked?: string }[];
+  // Q4.9: what a soldier of a town's own line is called ("Hill bowman"; unset: the plain kind).
+  troop?: string;
   // Why they cannot be dismissed (unset: they can).
   noDismiss?: string;
   // Q4.2: why they cannot march with the army (unset: they can; heroes and soldiers on the map only).

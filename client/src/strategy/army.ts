@@ -24,7 +24,7 @@ function button(text: string, blocked: string | undefined, onClick: () => void) 
 }
 // Q4.12: a huge figure (a test world showed 21073.6 days) reads "99+".
 const days = (n: number | null) => (n === null ? "-" : n > 99 ? "99+ days" : `${n} day${n === 1 ? "" : "s"}`);
-const troop = (m: ArmyMember) => (m.kind === "hero" ? (m.role ? `Hero, ${m.role.toLowerCase()}` : "Hero") : TROOPS[m.kind].label);
+const troop = (m: ArmyMember) => (m.kind === "hero" ? (m.role ? `Hero, ${m.role.toLowerCase()}` : "Hero") : m.troop ?? TROOPS[m.kind].label);
 // "A2 80%": armour tier 2 at 80%; nothing when the piece is missing.
 const gear = (m: ArmyMember) => [m.armour ? `A${m.armour} ${m.armourCond}%` : "", m.weapon ? `W${m.weapon} ${m.weaponCond}%` : ""].filter(Boolean).join(" · ") || "-";
 
@@ -175,7 +175,7 @@ body.interior-mode #army-strip{display:none}
           leaving = leaving === m.id ? "" : m.id;
           render();
         }));
-        for (const p of m.promotions) acts.append(button(`Make ${TROOPS[p.to].label.toLowerCase()} (${p.cost} gold)`, p.blocked, () => send({ type: "townPromote", id: m.id, to: p.to, army: true })));
+        for (const p of m.promotions) acts.append(button(`Make ${p.name.toLowerCase()} (${p.cost} gold)`, p.blocked, () => send({ type: "townPromote", id: m.id, to: p.to, army: true })));
       }
       tr.append(acts);
       table.append(tr);

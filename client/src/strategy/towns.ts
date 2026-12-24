@@ -1,5 +1,6 @@
 // Strategy view's Towns window: recruit volunteers, trade, send caravans and look after hired soldiers.
 import { TRADE_GOODS, type ClientMessage, type ServerMessage, type TradeGood } from "@colony/shared/protocol";
+import { TROOP_LINES } from "@colony/shared/troopLines";
 import { TROOPS, loadGold, type TownSnapshot, type TownsSnapshot } from "@colony/shared/towns";
 import { tripText } from "./caravans";
 import "./towns.css";
@@ -99,9 +100,11 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
   function recruit(t: TownSnapshot, into: HTMLElement) {
     if (t.reason) into.append(el("p", "tw-note", t.reason));
     into.append(el("p", "tw-note", `New volunteers in ${t.daysToRefresh} day${t.daysToRefresh === 1 ? "" : "s"}. Better standing brings better troops.`));
+    const line = TROOP_LINES[t.line];
+    into.append(el("p", "tw-note", `${line.label}: ${line.about}`));
     for (const o of t.offers) {
       const row = el("div", "tw-row");
-      row.append(el("span", "tw-name", `${TROOPS[o.kind].label}${o.level > 1 ? ` (level ${o.level})` : ""}`),
+      row.append(el("span", "tw-name", `${o.name}${o.level > 1 ? ` (level ${o.level})` : ""}`),
         el("span", "tw-meta", `${o.cost} gold${o.wage ? ` · ${o.wage} a day` : " · settles in a free bed"}`),
         button("Hire", o.blocked, () => hooks.send({ type: "townHire", num: t.num, slot: o.slot })));
       into.append(row);
@@ -266,14 +269,14 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
     if (!d.soldiers.length) into.append(el("p", "tw-note", "No hired soldiers yet. Recruit them from towns: they take no bed, but are paid every dawn and eat like anyone."));
     for (const s of d.soldiers) {
       const row = el("div", "tw-row");
-      row.append(el("span", "tw-name", s.name), el("span", "tw-meta", `${TROOPS[s.kind].label} · level ${s.level} · ${s.wage} a day${s.unpaid ? " · UNPAID" : ""}`));
+      row.append(el("span", "tw-name", s.name), el("span", "tw-meta", `${s.troop} · level ${s.level} · ${s.wage} a day${s.unpaid ? " · UNPAID" : ""}`));
       // A second click to confirm: a dismissed soldier is gone for good.
       row.append(button(leaving === s.id ? "Really dismiss?" : "Dismiss", undefined, () => {
         if (leaving === s.id) hooks.send({ type: "townDismiss", id: s.id });
         leaving = leaving === s.id ? "" : s.id;
         render();
       }));
-      for (const p of s.promotions) row.append(button(`Make ${TROOPS[p.to].label.toLowerCase()} (${p.cost} gold)`, p.blocked, () => hooks.send({ type: "townPromote", id: s.id, to: p.to })));
+      for (const p of s.promotions) row.append(button(`Make ${p.name.toLowerCase()} (${p.cost} gold)`, p.blocked, () => hooks.send({ type: "townPromote", id: s.id, to: p.to })));
       into.append(row);
     }
   }

@@ -118,7 +118,8 @@ try {
 
   await hook("diploSet", { siteId: site.id, relation: 100 });
   await ask();
-  result(kinds().includes("knight"), `the better the standing, the better the volunteers (${mine().tier})`);
+  // Q4.9: which kinds depends on the town's own troop line; every line has better ones than militia at allied.
+  result(kinds().some((k) => ["spearman", "pikeman", "archer", "knight", "cavalry"].includes(k)), `the better the standing, the better the volunteers (${mine().tier})`);
 
   const id = towns.soldiers[0].id;
   await ask({ type: "townPromote", id, to: "spearman" });
@@ -158,11 +159,11 @@ try {
   await sleep(6000);
   await ask();
   result(towns.soldiers.length === 1 && towns.soldiers[0].id === id && towns.soldiers[0].kind === "cavalry", "the hired soldier survives save and load");
-  // A full party: no more than six follow, hired soldiers take no bed, and any can be dismissed.
+  // Q4.2: twenty may follow, so everyone hired here falls in; hired soldiers take no bed, and any can be dismissed.
   const population = () => snap.stats?.population ?? snap.population;
   await hook("teleportPlayer", { x: (site.x0 - 2 + 0.5) * ts, y: (site.keepY + 0.5) * ts });
   await sleep(400);
-  // Six of the clan's own already follow: anyone hired now has to march home instead.
+  // Six of the clan's own already follow.
   const own = [];
   for (let i = 0; i < 6; i++) own.push((await hook("spawnSoldier", { kind: "militia", x: me().x, y: me().y })).id);
   send({ type: "follow", unitIds: own.filter(Boolean), on: true });
@@ -174,7 +175,7 @@ try {
   await sleep(500);
   const mineNow = () => towns.soldiers.map((s) => snap.colonists.find((c) => c.id === s.id)).filter(Boolean);
   const following = mineNow().filter((c) => c.follow).length;
-  result(towns.soldiers.length >= 4 && following === 1, `party full: ${towns.soldiers.length} hired, only the first still follows (${following})`);
+  result(towns.soldiers.length >= 4 && following === towns.soldiers.length, `room in the party: ${towns.soldiers.length} hired, all follow (${following})`);
   result(population() <= before7, `hired soldiers take no bed (population ${before7} -> ${population()})`);
   result(towns.foodPerDay > 0, `upkeep shown: food ${towns.foodPerDay} a day`);
   // Q3.2: no party cap. Hire through new volunteer periods (every 3 days) past the old limit (8 + 4 per Town Center

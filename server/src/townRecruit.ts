@@ -8,7 +8,7 @@ import { hired, paidFor, round2, seen, taken } from "./townLedger.js";
 import { caravansFor } from "./wagons.js";
 import { jobGroupRows } from "./work.js";
 import {
-  PROMOTIONS, TROOPS, UNPAID_DAYS_BEFORE_LEAVING, VOLUNTEERS, VOLUNTEER_REFRESH_DAYS,
+  TROOPS, UNPAID_DAYS_BEFORE_LEAVING, VOLUNTEERS, VOLUNTEER_REFRESH_DAYS,
   type ArmyMember, type ArmyPlace, type ArmyStrip, type ArmySnapshot, type MarketPrice, type PartySoldier, type TownOffer, type TownSnapshot,
   type TownsSnapshot, type TroopKind,
 } from "@colony/shared/towns";
@@ -38,6 +38,8 @@ import { AGGRESSIVE_VOLUNTEER_EXTRA, AGGRESSIVE_VOLUNTEER_LEVEL_BONUS, VOLUNTEER
 import { gameDay } from "./today.js";
 import { sendEvent } from "./construction.js";
 import type { Colonist, Player, SiteState } from "./types.js";
+import { TROOP_LINES, promotionsFor, troopName, type TroopLineId } from "@colony/shared/troopLines";
+import { joinLine, lineOfTown } from "./townLines.js";
 
 // `live`: someone of the clan is there now, so what it sees is written down.
 function marketOf(s: SiteState, clan: number, live: boolean): TownSnapshot["market"] {
@@ -68,20 +70,23 @@ function hash(s: string) {
 // The town's volunteers today. Each kind has its own slots, so a change of standing never brings a taken one back.
 // Which of them turned up varies a little by town and period: one in five of a kind's extra places stays empty.
 function offersOf(s: SiteState, clan: number): TownOffer[] {
-  const table = VOLUNTEERS[priceTierOf(clan, s)];
+  const tier = priceTierOf(clan, s), table = VOLUNTEERS[tier];
   if (!table) return [];
+  // Q4.9: villagers as everywhere, soldiers of the town's own line.
+  const line = lineOfTown(s);
+  const list: [TroopKind, number][] = [...table.list.filter(([k]) => k === "villager"), ...(TROOP_LINES[line].offers[tier] ?? [])];
   const period = periodOf(gameDay());
   const out: TownOffer[] = [];
   // Q3.8: an aggressive town has one more of each soldier kind, a level higher.
   const fierce = isAggressive(s);
   const level = fierce ? Math.min(VOLUNTEER_LEVEL_MAX, table.level + AGGRESSIVE_VOLUNTEER_LEVEL_BONUS) : table.level;
-  for (const [kind, n] of table.list) {
+  for (const [kind, n] of list) {
     const count = fierce && kind !== "villager" ? n + AGGRESSIVE_VOLUNTEER_EXTRA : n;
     for (let i = 0; i < count; i++) {
       const slot = `${kind}${i}`;
       if (i > 0 && hash(`${currentWorldSeed()}|${s.id}|${period}|${slot}`) % 5 === 0) continue;
       if (taken.has(`${clan}|${s.num}|${period}|${slot}`)) continue;
-      out.push({ slot, kind, level: kind === "villager" ? 0 : level, cost: TROOPS[kind].cost, wage: TROOPS[kind].wage });
+      out.push({ slot, kind, name: troopName(kind, line), level: kind === "villager" ? 0 : level, cost: TROOPS[kind].cost, wage: TROOPS[kind].wage });
     }
   }
   return out;
@@ -121,10 +126,10 @@ function trainerProblem(to: TroopKind, clan: number): string {
 }
 
 // A mercenary's promotions (PROMOTIONS: level, own trainer building, gold).
-function promotionsOf(kind: TroopKind, level: number, clan: number): PartySoldier["promotions"] {
-  return (PROMOTIONS[kind] ?? []).map((p) => {
+function promotionsOf(kind: TroopKind, level: number, clan: number, line?: TroopLineId): PartySoldier["promotions"] {
+  return promotionsFor(kind, line).map((p) => {
     const blocked = level < p.level ? `Needs level ${p.level}` : trainerProblem(p.to, clan) || ((state.stock.gold ?? 0) < p.cost && !state.creative ? `Needs ${p.cost} gold` : "");
-    return { to: p.to, cost: p.cost, ...(blocked ? { blocked } : {}) };
+    return { to: p.to, name: troopName(p.to, line), cost: p.cost, ...(blocked ? { blocked } : {}) };
   });
 }
 
@@ -176,7 +181,8 @@ export function armyRoster(player: Player): { snap: ArmySnapshot; food: ReturnTy
       armour: c.armourTier ?? 0, armourCond: c.armourTier ? Math.round(c.armourCond ?? 100) : 0,
       weapon: c.weaponTier ?? 0, weaponCond: c.weaponTier ? Math.round(c.weaponCond ?? 100) : 0,
       ...(role ? { role: PARTY_ROLES.find((r) => r.id === role)!.label } : {}),
-      promotions: mercenary ? promotionsOf(kind as TroopKind, level, clan) : [],
+      promotions: mercenary ? promotionsOf(kind as TroopKind, level, clan, c.line) : [],
+      ...(c.line && !hero ? { troop: troopName(kind as TroopKind, c.line) } : {}),
       ...(noDismiss ? { noDismiss } : {}),
       ...(noMarch ? { noMarch } : {}),
     };
@@ -247,7 +253,7 @@ export function townsSnapshot(player: Player): TownsSnapshot {
       const reason = townProblem(s, clan, player);
       const market = marketOf(s, clan, reason === "");
       towns.push({
-        num: s.num, name: s.name, x: s.keepX, y: s.keepY, tier: priceTierOf(clan, s), relation: Math.round(relationOf(clan, s.id)), reason,
+        num: s.num, name: s.name, x: s.keepX, y: s.keepY, line: lineOfTown(s), tier: priceTierOf(clan, s), relation: Math.round(relationOf(clan, s.id)), reason,
         ...(s.personality ? { personality: s.personality } : {}),
         daysToRefresh: (periodOf(gameDay()) + 1) * VOLUNTEER_REFRESH_DAYS - gameDay(),
         ...(market ? { market } : {}),
@@ -262,8 +268,8 @@ export function townsSnapshot(player: Player): TownsSnapshot {
       const c = followerAnywhere(id)!.c;
       const level = m?.level ?? soldierLevelOf(c);
       return {
-        id, name: m?.name ?? c.heroName ?? TROOPS[h.kind].label, kind: h.kind, level, wage: TROOPS[h.kind].wage, unpaid: h.unpaid,
-        promotions: m?.promotions ?? promotionsOf(h.kind, level, clan),
+        id, name: m?.name ?? c.heroName ?? TROOPS[h.kind].label, kind: h.kind, troop: troopName(h.kind, c.line), level, wage: TROOPS[h.kind].wage, unpaid: h.unpaid,
+        promotions: m?.promotions ?? promotionsOf(h.kind, level, clan, c.line),
       };
     });
     const holdings = TRADE_GOODS.map((good) => {
@@ -312,9 +318,10 @@ export function handleTownHire(player: Player, num: unknown, slot: unknown) {
       if (!c) return sendEvent(player, "build", "There is no room for them to fall in: move a few steps");
       c.heroName = newPerson("immigrant").name;
       setSoldierLevel(c, offer.level);
+      joinLine(c, lineOfTown(s));
       const joined = at.hero ? joinHeroArmy(c, player) : undefined;
       hired.set(c.id, { clan, kind: offer.kind, unpaid: 0 });
-      broadcastEvent("build", `${c.heroName}, a ${TROOPS[offer.kind].label.toLowerCase()} of ${s.name}, ${joined === "follow" ? "joins your party" : joined ? "joins your army's march" : home ? "sets off for your Town Center" : "joins your soldiers there"}`);
+      broadcastEvent("build", `${c.heroName}, a ${offer.name.toLowerCase()} of ${s.name}, ${joined === "follow" ? "joins your party" : joined ? "joins your army's march" : home ? "sets off for your Town Center" : "joins your soldiers there"}`);
     }
     if (!state.creative) state.stock.gold -= offer.cost;
     taken.add(`${clan}|${s.num}|${periodOf(gameDay())}|${offer.slot}`);
@@ -365,7 +372,7 @@ export function handleTownPromote(player: Player, id: unknown, to: unknown) {
     const old = colonists.get(id);
     if (!h || h.clan !== clan) return;
     if (!old) return sendEvent(player, "build", "They must be out on their feet to be promoted");
-    const p = PROMOTIONS[h.kind]?.find((x) => x.to === to);
+    const p = promotionsFor(h.kind, old.line).find((x) => x.to === to);
     if (!p) return;
     if (soldierLevelOf(old) < p.level) return sendEvent(player, "build", `Needs level ${p.level}`);
     const noTrainer = trainerProblem(p.to, clan);
@@ -378,9 +385,10 @@ export function handleTownPromote(player: Player, id: unknown, to: unknown) {
     const keep: Partial<Colonist> = { heroName: old.heroName, follow: old.follow, soldierXp: old.soldierXp, weaponTier: old.weaponTier, armourTier: old.armourTier };
     transplantPerson(old, fresh);
     Object.assign(fresh, keep);
+    joinLine(fresh, old.line);
     h.kind = p.to;
     if (!state.creative) state.stock.gold -= p.cost;
-    broadcastEvent("build", `${fresh.heroName} is now a ${TROOPS[p.to].label.toLowerCase()}`);
+    broadcastEvent("build", `${fresh.heroName} is now a ${troopName(p.to, old.line).toLowerCase()}`);
   });
 }
 

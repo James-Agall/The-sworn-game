@@ -1,3 +1,4 @@
+import { TROOP_LINES } from "@colony/shared/troopLines";
 import { isWithdrawingMob } from "./regimentState.js";
 import { siteIdNeutral } from "./siteLookup.js";
 import { biomeSpeedMultiplier, roadSpeedMultiplier } from "./groundSpeed.js";
@@ -167,6 +168,8 @@ export function unitStats(c: Colonist) {
   if(c.watchXp&&isSoldierKind(c.kind))s={...s,damage:s.damage*(1+.05*(watchLevel(c.watchXp)-1))};
   // Soldier levels: +SOLDIER_DAMAGE_PER_LEVEL per level from SOLDIER_BONUS_FROM_LEVEL (1 below it).
   if(c.soldierXp!==undefined&&isSoldierKind(c.kind)){const m=soldierDamageMult(c);if(m!==1)s={...s,damage:s.damage*m};}
+  // Q4.9: a soldier of a town's own line (its health is set when it is raised).
+  if (c.line) { const l = TROOP_LINES[c.line]; if (l.damage !== 1 || l.speed !== 1) s = { ...s, damage: s.damage * l.damage, speed: s.speed * l.speed }; }
   // Companions section 2: a revived follower strikes at FOLLOW_REVIVE_DAMAGE_MULT while it recovers.
   if (c.recover) s = { ...s, damage: s.damage * FOLLOW_REVIVE_DAMAGE_MULT };
   // Hero phase 4: a Rally Banner buff speeds the unit up.

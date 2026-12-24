@@ -331,6 +331,8 @@ export interface Colonist {
   // Soldier levels (soldierLevels.ts, SOLDIER_XP_LEVELS): total soldier XP. Missing (old saves, non-soldiers) = the
   // start of the post's troop level; set on the first drill pass.
   soldierXp?: number;
+  // Q4.9: the troop line it was raised in (hired from a town; shared troopLines.ts): name, promotions, damage, speed.
+  line?: import("@colony/shared/troopLines").TroopLineId;
   // Q3.4 upkeep (armyUpkeep.ts): dawns running a soldier went unfed, and (your own trained soldiers; a mercenary's
   // count is townLedger.ts Hired.unpaid) unpaid. Missing = 0.
   unfedDays?: number;
