@@ -174,3 +174,4 @@ server/mini-truffles-test.mts
 server/mini-orchard-test.mts
 server/mini-stables-test.mts
 server/mini-felling-test.mts
+server/mini-hunting-test.mts

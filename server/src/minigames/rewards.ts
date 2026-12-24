@@ -21,6 +21,7 @@ import { reward as truffles } from "./truffles.js";
 import { reward as orchard } from "./orchard.js";
 import { reward as stables } from "./stables.js";
 import { reward as felling } from "./felling.js";
+import { reward as hunting } from "./hunting.js";
 
 export const MINI_REWARDS: Record<string, MiniReward> = {
   bakery,
@@ -44,4 +45,5 @@ export const MINI_REWARDS: Record<string, MiniReward> = {
   orchard,
   stables,
   felling,
+  hunting,
 };
