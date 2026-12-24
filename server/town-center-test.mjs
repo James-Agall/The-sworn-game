@@ -476,19 +476,18 @@ if (ONLY.has("f")) {
 }
 
 if (ONLY.has("g2")) {
-  // TC becomes the target only when no guards and no players exist: disconnect for the night.
+  // TC becomes the target only when no guards and no players exist: the mobs ignore the players for the night (Q4.5: the
+  // world pauses while nobody is connected).
   const hp0 = a.snap.townCenterHp;
   const nightWait = Date.now();
   while (!a.snap.isNight && Date.now() - nightWait < 55000) await sleep(100);
-  console.log(`[${el()}] (g2) night fell (tcHp=${hp0}); disconnecting all players for 30s`);
-  a.ws.close();
+  console.log(`[${el()}] (g2) night fell (tcHp=${hp0}); players ignored for 30s`);
+  a.send({ type: "testHook", op: "ignorePlayers", value: true });
   await sleep(30000);
-  const r = connect();
-  await r.ready();
-  const s = r.firstSnap;
-  console.log(`[${el()}] (g2) reconnected: isNight=${s.isNight} tcHp=${s.townCenterHp} mobs=${s.mobs.map((m) => `${tileStr(m)} d=${tilesFromTc(m).toFixed(1)}`).join(" ")}`);
+  const s = a.snap;
+  console.log(`[${el()}] (g2) after: isNight=${s.isNight} tcHp=${s.townCenterHp} mobs=${s.mobs.map((m) => `${tileStr(m)} d=${tilesFromTc(m).toFixed(1)}`).join(" ")}`);
   result(s.townCenterHp < hp0, `(g2) with no guards/players, mobs damaged the Town Center: ${hp0} -> ${s.townCenterHp}`);
-  r.ws.close();
+  a.ws.close();
   process.exit(fails ? 1 : 0);
 }
 

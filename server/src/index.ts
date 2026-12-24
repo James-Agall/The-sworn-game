@@ -704,11 +704,22 @@ function settlementStatsFor(big: boolean) {
   return statsKept.stats;
 }
 
+let emptyWorld = false;
 function serverTick() {
   // Loading screen: no ticks while a world is being made or loaded; then the messages that waited.
   if (worldBusy()) return;
   if (deferred.length) drainDeferred();
   if (worldBusy()) return;
+  // Q4.5: the world stands still while nobody is connected (no steps, nobody to send a snapshot to); the first to join
+  // finds it as it was left. An autosave that fell due with the last step is still written.
+  if (players.size === 0) {
+    if (!emptyWorld && state.anyPlayerSinceBoot) console.log("[world] nobody connected: paused");
+    emptyWorld = true;
+    runDueAutosave();
+    return;
+  }
+  if (emptyWorld && state.anyPlayerSinceBoot) console.log("[world] running");
+  emptyWorld = false;
   const tickStart = TEST_HOOKS ? performance.now() : 0;
   // Strategy mode phase 5: time scale (see timeScale). Paused / loading: no steps, snapshots every tick.
   let stepped = false;
