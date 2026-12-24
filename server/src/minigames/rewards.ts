@@ -12,6 +12,7 @@ import { reward as glass } from "./glass.js";
 import { reward as joinery } from "./joinery.js";
 import { reward as carving } from "./carving.js";
 import { reward as tailoring } from "./tailoring.js";
+import { reward as gems } from "./gems.js";
 
 export const MINI_REWARDS: Record<string, MiniReward> = {
   bakery,
@@ -26,4 +27,5 @@ export const MINI_REWARDS: Record<string, MiniReward> = {
   joinery,
   carving,
   tailoring,
+  gems,
 };

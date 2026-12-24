@@ -14,6 +14,7 @@ import * as glass from "./glass.js";
 import * as joinery from "./joinery.js";
 import * as carving from "./carving.js";
 import * as tailoring from "./tailoring.js";
+import * as gems from "./gems.js";
 
 // sample: a made-up round's data, for the games whose rounds need some (tests, drawings).
 const MODULES: { game: MiniGame; sample?: unknown }[] = [
@@ -29,6 +30,7 @@ const MODULES: { game: MiniGame; sample?: unknown }[] = [
   joinery,
   carving,
   tailoring,
+  gems,
 ];
 export const MINI_GAMES: Record<string, MiniGame> = Object.fromEntries(MODULES.map((m) => [m.game.id, m.game]));
 export const MINI_SAMPLES: Record<string, unknown> = Object.fromEntries(MODULES.map((m) => [m.game.id, m.sample]));

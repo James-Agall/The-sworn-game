@@ -35,7 +35,7 @@ Copied from the Claude Doc "Sworn work queue" (https://claude.ai/artifact/32yahh
 - [x] Q7b.24 Joinery
 - [x] Q7b.25 Carving
 - [x] Q7b.26 Tailoring
-- [ ] Q7b.27 Gem cutting
+- [x] Q7b.27 Gem cutting
 - [ ] Q7b.28 Striking
 - [ ] Q7b.29 Training yard
 - [ ] Q7b.30 Archery Range
