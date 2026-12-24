@@ -180,3 +180,4 @@ server/mini-mining-test.mts
 server/mini-quarry-test.mts
 server/mini-panning-test.mts
 server/mini-haggling-test.mts
+server/mini-strength-test.mts

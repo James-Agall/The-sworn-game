@@ -44,7 +44,7 @@ Copied from the Claude Doc "Sworn work queue" (https://claude.ai/artifact/32yahh
 - [ ] Q7b.33 Healer’s tent
 - [x] Q7b.34 Haggling
 - [ ] Q7b.35 Bell ringing
-- [ ] Q7b.36 Festival games
+- [x] Q7b.36 Festival games
 
 ## The plan
 Added Dec 21 by James: a mini game for each interesting work building, for depth like fishing. Q7b.1 builds the frame; the other 35 games reuse it. It comes after Phase 7, because the tavern kitchen needs Q7.1’s visitor meals and the fishing contest needs Q7.4. The playtests and the itch.io upload still come last.
