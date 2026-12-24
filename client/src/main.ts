@@ -144,6 +144,7 @@ import { buildProblem, inOrderRange } from "./strategy/buildCheck";
 import { setupManageBar } from "./strategy/manage";
 import { setupTownsWindow } from "./strategy/towns";
 import { setupArmyWindow } from "./strategy/army";
+import { setupWorldMap } from "./strategy/worldMap";
 import { createStrategyView } from "./game/strategyView";
 import { createSelection } from "./game/selection";
 import { createToolbar } from "./game/toolbar";
@@ -837,6 +838,7 @@ async function main() {
   // Modular building phase 3: growing-zone crops and loose goods (ground), then the zone overlay, under buildings.
   // Worker shops phase B: the store panel.
   let townsRef: ReturnType<typeof setupTownsWindow> | undefined;
+  let worldMapRef: ReturnType<typeof setupWorldMap> | undefined;
   let armyRef: ReturnType<typeof setupArmyWindow> | undefined;
   const storeUi = setupStorePanel({ send: (m) => sendMessage(m) });
   const lootUi = setupLootPanel({ send: (m) => sendMessage(m) });
@@ -2477,6 +2479,8 @@ async function main() {
       townsRef?.onMessage(message);
     } else if (message.type === "army") {
       armyRef?.onMessage(message);
+    } else if (message.type === "worldMap") {
+      worldMapRef?.onMessage(message);
     } else if (message.type === "overlay") {
       strategyApi.overlays.onMessage(message.overlay);
     } else if (message.type === "caravanRoutes") {
@@ -2918,7 +2922,7 @@ async function main() {
   window.addEventListener(
     "keydown",
     (e) => {
-      if (e.key !== "Escape" || !strategyCam.inStrategy) return;
+      if (e.key !== "Escape" || !strategyCam.inStrategy || worldMapRef?.open) return;
       if (spellBarApi.spellAim || buildingPanelApi.infoTile || selectedIds.size > 0 || !settingsModalEl.hidden || !heroModal.hidden) return;
       e.stopImmediatePropagation();
       strategyCam.exit(performance.now());
@@ -3029,7 +3033,10 @@ async function main() {
   townsRef = townsWindow;
   const armyWindow = setupArmyWindow((msg) => sendMessage(msg));
   armyRef = armyWindow;
+  const worldMap = setupWorldMap({ send: (msg) => sendMessage(msg), show: (tx, ty) => strategyCam.jumpTo((tx + 0.5) * tileSize, (ty + 0.5) * tileSize) });
+  worldMapRef = worldMap;
   setupManageBar([
+    { label: "World", title: "World map: every region, the towns and camps you know, and your host", open: () => worldMap.toggle() },
     { label: "Towns", title: "Recruit, trade, caravans and your hired soldiers", open: () => townsWindow.toggle() },
     { label: "Army", title: "Party screen: everyone in your army, where they are, wages and food (Shift+P)", open: () => armyWindow.toggle() },
     { label: "Build", title: "Buildings, walls and furniture (right-click places)", open: () => openBuild("Civic") },

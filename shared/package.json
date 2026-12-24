@@ -81,6 +81,7 @@
     "./workplaces": "./src/workplaces.ts",
     "./banditInteriors": "./src/banditInteriors.ts",
     "./bridgePieces": "./src/bridgePieces.ts",
-    "./partyLife": "./src/partyLife.ts"
+    "./partyLife": "./src/partyLife.ts",
+    "./campaign": "./src/campaign.ts"
   }
 }

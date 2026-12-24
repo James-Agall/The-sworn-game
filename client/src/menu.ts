@@ -3,6 +3,7 @@ import { ADVENTURE_CAM_PREF, START_STRATEGY_PREF } from "./adventure";
 import { DEFAULT_HERO_APPEARANCE, autosaveNumber, saveSlotLabel } from "@colony/shared/protocol";
 import type { Difficulty, SaveInfo, SaveSlot } from "@colony/shared/protocol";
 import {matchAddress,matchHttpUrl,latestSave,isMatchInfo,type StartupPrefs} from "./startup";
+import { CAMPAIGN_WORLD_SIZE } from "@colony/shared/campaign";
 import { sound } from "./soundTriggers";
 
 // State the main menu sets and main() reads (one shared object, read live, never copied).
@@ -249,7 +250,9 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
   const newPanel=document.getElementById('menu-new-panel')!,joinPanel=document.getElementById('menu-join-panel')!,loadPanel=document.getElementById('menu-load-panel')!;
   const panels=[mainPanel,newPanel,joinPanel,loadPanel,settingsPanel];
   let settingsReturn=mainPanel;
-  const newSummary=()=>{document.getElementById('menu-new-summary')!.textContent=`${DIFFICULTY_LABEL[menuPrefs.preferredDifficulty]} difficulty · ${menuPrefs.preferredWorldSize} × ${menuPrefs.preferredWorldSize} world`;};
+  // Q4b.1: a campaign is played on a Colossal world, whatever the map size setting (kept for this session's restarts).
+  const newSize=()=>(document.getElementById('menu-mode') as HTMLSelectElement).value==='campaign'?CAMPAIGN_WORLD_SIZE:menuPrefs.preferredWorldSize;
+  const newSummary=()=>{document.getElementById('menu-new-summary')!.textContent=`${DIFFICULTY_LABEL[menuPrefs.preferredDifficulty]} difficulty · ${newSize()} × ${newSize()} world`;};
   const showPanel=(panel:HTMLElement)=>{for(const p of panels)p.hidden=p!==panel;newSummary();};
   const startGame=(entry:StartupPrefs['entry'],loadSlot:SaveSlot|null=null)=>{
     if(gameStarted)return;
@@ -266,9 +269,10 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
   const mode=document.getElementById('menu-mode') as HTMLSelectElement;
   mode.value=menuPrefs.preferredCreative?'creative':menuPrefs.preferredSolo?'solo':'colony';
   document.getElementById('menu-start')!.addEventListener('click',()=>showPanel(newPanel));
+  mode.addEventListener('change',newSummary);
   document.getElementById('menu-new-back')!.addEventListener('click',()=>showPanel(mainPanel));
   document.getElementById('menu-new-settings')!.addEventListener('click',()=>{settingsReturn=newPanel;showPanel(settingsPanel);});
-  document.getElementById('menu-new-go')!.addEventListener('click',()=>{menuPrefs.preferredCreative=mode.value==='creative';menuPrefs.preferredSolo=mode.value==='solo';startGame('new');});
+  document.getElementById('menu-new-go')!.addEventListener('click',()=>{menuPrefs.preferredCreative=mode.value==='creative';menuPrefs.preferredSolo=mode.value==='solo';menuPrefs.preferredWorldSize=newSize();startGame('new');});
   let continueSlot:SaveSlot|null=null;
   const continueBtn=document.getElementById('menu-continue') as HTMLButtonElement,continueNote=document.getElementById('menu-continue-note')!;
   continueBtn.addEventListener('click',()=>{if(continueSlot)startGame('continue',continueSlot);});

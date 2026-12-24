@@ -210,6 +210,8 @@ export type ClientTownMessage =
   | { type: "townPromote"; id: string; to: TroopKind; army?: boolean }
   | { type: "townDismiss"; id: string; army?: boolean }
   | { type: "army" }
+  // Q4b.1 the world map (campaign.ts): answered with a `worldMap` message.
+  | { type: "worldMap" }
   | { type: "caravanRoutes" }
   | { type: "overlay"; kind: import("./overlays.js").OverlayKind }
   // Q4.2: march with the hero's army (on) or stay where they stand; one order (Hold / Follow me) to the whole army.

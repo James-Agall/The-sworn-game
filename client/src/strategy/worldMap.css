@@ -1,0 +1,13 @@
+/* Q4b.1 the world map (worldMap.ts): a parchment sheet over the whole screen. */
+#world-map {
+  position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; box-sizing: border-box; padding: 10px 16px 14px;
+  background-color: var(--parch-mid); background-image: var(--burn-sm), var(--paper); color: #392b1d; font-family: Georgia, var(--font-serif);
+}
+#world-map[hidden] { display: none; }
+.wm-head { display: flex; align-items: baseline; gap: 14px; padding: 0 6px 6px; }
+.wm-head h2 { margin: 0; font-size: 22px; font-weight: normal; }
+.wm-note { flex: 1; font-style: italic; color: #6a5436; }
+#world-map .wm-close { background: none; border: 0; font: 26px Georgia, serif; line-height: 1; color: #392b1d; cursor: pointer; padding: 0 6px; }
+.wm-stage { position: relative; flex: 1; min-height: 0; }
+.wm-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wm-tip { position: absolute; max-width: 240px; padding: 4px 9px; background: #f4e3b9; border: 1px solid #9b794e; border-radius: 3px; font-size: 13px; pointer-events: none; }

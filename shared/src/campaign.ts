@@ -1,0 +1,64 @@
+// Q4b.1 the world map: the world stays one map of tiles; campaign mode sees it as regions of CAMPAIGN_REGION_TILES a side
+// (64 on a Colossal world, 16 on a Vast one), each with a name and the kind of land it mostly is. Worked out from the
+// land itself (server/src/worldMap.ts), never saved: every world has them, old ones too.
+export const CAMPAIGN_WORLD_SIZE = 2048;
+export const CAMPAIGN_REGION_TILES = 256;
+// The map's drawing cell, in tiles, and what a cell mostly is (one letter each in WorldMapSnapshot.land).
+export const MAP_CELL_TILES = 32;
+export type Land = "plains" | "forest" | "hills" | "marsh" | "lake" | "sea";
+export const LAND_CODE: Record<Land, string> = { plains: "p", forest: "f", hills: "h", marsh: "m", lake: "l", sea: "s" };
+export const LANDS = Object.keys(LAND_CODE) as Land[];
+export const landOfCode = (c: string): Land => LANDS.find((l) => LAND_CODE[l] === c) ?? "plains";
+
+// Tile bounds, the end tile included.
+export interface CampaignRegion { id: number; col: number; row: number; x0: number; y0: number; x1: number; y1: number; name: string; land: Land }
+export interface MapPlace {
+  id: string;
+  kind: "home" | "town" | "camp";
+  name: string;
+  x: number;
+  y: number;
+  // A town: how it stands with you; a camp: its folk.
+  tier?: string;
+  faction?: string;
+}
+export interface WorldMapSnapshot {
+  width: number;
+  height: number;
+  columns: number;
+  rows: number;
+  // Drawing cells, row by row.
+  cellColumns: number;
+  land: string;
+  regions: CampaignRegion[];
+  places: MapPlace[];
+  // The hero and those with them.
+  host: { x: number; y: number; region: number; soldiers: number };
+}
+
+export function regionGrid(width: number, height: number) {
+  return { columns: Math.max(1, Math.round(width / CAMPAIGN_REGION_TILES)), rows: Math.max(1, Math.round(height / CAMPAIGN_REGION_TILES)) };
+}
+export function regionIndexAt(width: number, height: number, tx: number, ty: number): number {
+  const { columns, rows } = regionGrid(width, height);
+  const c = Math.max(0, Math.min(columns - 1, Math.floor((tx * columns) / width))), r = Math.max(0, Math.min(rows - 1, Math.floor((ty * rows) / height)));
+  return r * columns + c;
+}
+
+const FIRST = ["Alder", "Amber", "Ash", "Black", "Bracken", "Cold", "Crow", "Dun", "Elder", "Fair", "Fallow", "Fern", "Grey", "Hart", "Hollow", "Iron", "Kestrel", "Lark", "Long", "Mist", "Moon", "Oak", "Old", "Raven", "Red", "Rook", "Rowan", "Silver", "Stone", "Thorn", "White", "Wolf"];
+const LAST: Record<Land, string[]> = {
+  plains: ["vale", "field", "mead", "dale"], forest: ["wood", "holt", "weald", "shaw"], hills: ["fell", "moor", "down", "tor"],
+  marsh: ["fen", "mire", "marsh", "carr"], lake: ["mere", "water"], sea: ["sound", "bay"],
+};
+// A name for every region of a world, none twice: `seed` is the world's own.
+export function regionNames(lands: Land[], seed: number): string[] {
+  const used = new Set<string>();
+  return lands.map((land, i) => {
+    let h = (Math.imul(seed ^ 0x9e3779b9, 2654435761) ^ Math.imul(i + 1, 1597334677)) >>> 0;
+    for (;;) {
+      h = (Math.imul(h ^ (h >>> 15), 2246822519) + 374761393) >>> 0;
+      const g = (h ^ (h >>> 16)) >>> 0, name = FIRST[(g >>> 5) % FIRST.length] + LAST[land][(g >>> 14) % LAST[land].length];
+      if (!used.has(name) || used.size >= FIRST.length * LAST[land].length) { used.add(name); return name; }
+    }
+  });
+}

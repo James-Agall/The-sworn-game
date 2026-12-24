@@ -11,6 +11,7 @@ import type { AgriSnapshot } from "./agri.js";
 import type { DialogueSnapshot, HeroActionKind, HeroLifeSnapshot, HeroTool, PackGood, PersonalBuild } from "./herolife.js";
 import type { CropId, StockCategory, ZoneKind, ZonesSnapshot } from "./zones.js";
 import type { ArmySnapshot, ClientTownMessage, TownsSnapshot } from "./towns.js";
+import type { WorldMapSnapshot } from "./campaign.js";
 import type { BuildingPostsInfo, WorkPostOption, WorkTabSnapshot, WorkType } from "./work.js";
 import type { InteriorView } from "./interiors.js";
 import type { LoadStageId } from "./streaming.js";
@@ -1992,6 +1993,7 @@ export type ServerMessage =
   | { type: "buildingInfo"; tileX: number; tileY: number; info: BuildingInfo | null }
   | ({ type: "towns" } & TownsSnapshot)
   | ({ type: "army" } & ArmySnapshot)
+  | ({ type: "worldMap" } & WorldMapSnapshot)
   | { type: "overlay"; overlay: import("./overlays.js").StrategyOverlay }
   | { type: "caravanRoutes"; routes: import("./towns.js").CaravanRoute[] }
   // Reply to listSaves (also served as JSON by GET /saves on the same port, for the main menu).
