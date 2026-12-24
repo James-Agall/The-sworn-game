@@ -184,3 +184,4 @@ server/mini-strength-test.mts
 server/mini-kitchen-test.mts
 server/mini-wagers-test.mts
 server/mini-sparring-test.mts
+server/mini-archery-test.mts

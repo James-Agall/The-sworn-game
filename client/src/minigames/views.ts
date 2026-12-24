@@ -31,6 +31,7 @@ import { view as strength } from "./strength";
 import { view as kitchen } from "./kitchen";
 import { view as wagers } from "./wagers";
 import { view as sparring } from "./sparring";
+import { view as archery } from "./archery";
 
 export const MINI_VIEWS: Record<string, View> = {
   bakery,
@@ -64,4 +65,5 @@ export const MINI_VIEWS: Record<string, View> = {
   kitchen,
   wagers,
   sparring,
+  archery,
 };
