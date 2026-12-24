@@ -594,7 +594,7 @@ export function captureSite(s: SiteState, owner: NonNullable<Owner>): string {
     worldNews("settlement", `taken:${s.id}`, `${s.name} has a new lord: ${clan === 0 ? "your people" : "a clan"} rebuilt its keep`, { x: s.keepX, y: s.keepY });
     for (const o of sites.values()) if (o !== s && o.faction === "human" && !o.cleared) adjustRelation(clan, o.id, -RELATION_CONQUEROR_PENALTY);
   }
-  return `${s.name} Outpost`;
+  return s.faction === "human" ? s.name : `${s.name} Outpost`;
 }
 
 // Snapshot `sites`: every sighted fort.

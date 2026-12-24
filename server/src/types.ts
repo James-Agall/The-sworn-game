@@ -644,6 +644,8 @@ export interface SiteState {
   clearedTick?: number;
   // World streaming phase 5 (strife.ts): besieged by the camp `by` (a site id) until fallTick.
   threat?: { by: string; fallTick: number };
+  // Q4.11 (conquest.ts): residents left after it rose against the clan that took it.
+  folk?: number;
   // Q4.17 (strife.ts): at war with another town (both carry it) until this tick.
   war?: { foe: string; until: number };
   // Settlement templates (settlementTemplates.ts): the layout it was stamped from (`template` stays the behaviour
@@ -823,6 +825,8 @@ export interface TownCenter {
   levyReadyTick?: number;
   // Q4.7: how many soldiers its owner keeps here (missing: none).
   garrisonWant?: number;
+  // Q4.11 (conquest.ts): a town taken lately needs `need` soldiers in it until day `until`; `strikes` = dawns without them.
+  hold?: { until: number; need: number; strikes: number };
 }
 // Difficulty (chosen on the client's main menu). Scales RAID-WAVE mobs only (createRaidMob and the
 // raid size); POI guardians, deserters and the Half-Latch are untouched.

@@ -165,7 +165,7 @@ export interface ArmyMember {
 // ammo null: nothing carries any yet).
 export interface ArmyStrip extends ArmyDays { soldiers: number; morale: number; wounded: number; down: number; ammo: number | null }
 // Q4.7: one town's garrison: soldiers in it, the number the player keeps there, its food and wages a day.
-export interface GarrisonRow { id: string; name: string; have: number; want: number; food: number; wage: number }
+export interface GarrisonRow { id: string; name: string; have: number; want: number; food: number; wage: number; /* Q4.11: a town taken lately: soldiers it needs, days left */ hold?: { need: number; days: number } }
 export interface ArmySnapshot {
   garrisons: GarrisonRow[];
   army: ArmyUpkeep;

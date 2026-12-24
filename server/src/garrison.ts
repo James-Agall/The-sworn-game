@@ -4,6 +4,7 @@
 // is topped up from soldiers standing idle at home (never from a hero's army passing by), and raiders near the town are
 // attacked together, after which it goes back to the Town Center. Garrison soldiers eat and draw wages like any other
 // (armyUpkeep.ts armySoldiers). Joining a hero, or being ordered far off, ends a soldier's garrison duty.
+import { gameDay } from "./today.js";
 import { TICK_RATE, TILE_SIZE, TileType } from "@colony/shared/protocol";
 import type { GarrisonRow } from "@colony/shared/towns";
 import type { Colonist, Mob, Player, TownCenter } from "./types.js";
@@ -88,7 +89,7 @@ export function garrisonRows(): GarrisonRow[] {
   return townCentersOfClan(state.clan.id).map((tc) => {
     const list = garrisonOfTown(tc);
     const sum = (f: (c: Colonist) => number) => Math.round(list.reduce((n, c) => n + f(c), 0) * 10) / 10;
-    return { id: tc.id, name: nameOf(tc), have: list.length, want: tc.garrisonWant ?? 0, food: sum(soldierRation), wage: sum(soldierWage) };
+    return { id: tc.id, name: nameOf(tc), have: list.length, want: tc.garrisonWant ?? 0, food: sum(soldierRation), wage: sum(soldierWage), ...(tc.hold ? { hold: { need: tc.hold.need, days: Math.max(1, tc.hold.until - gameDay()) } } : {}) };
   });
 }
 

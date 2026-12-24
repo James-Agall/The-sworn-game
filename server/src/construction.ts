@@ -72,6 +72,7 @@ import { churchSpellShop } from "./spells.js";
 import { START_VISION_OFFSETS, broadcastEvent, broadcastTileUpdate, revealAround } from "./net.js";
 import { tierOf, tradeInfoFor } from "./diplomacy.js";
 import { clanPower, sitePower, vassalInfoFor } from "./vassals.js";
+import { HOLD_DAYS, townTaken } from "./townTaken.js";
 import { captureSite, isInSiteGrounds, nearSiteGrounds, rebuildKeepBlocker, relationOf, siteAtKeep, } from "./sites.js";
 import { SITE_TEMPLATES } from "./siteTemplates.js";
 import { clanById, clanIdAt, clanTownCenters, enterClan, isForeignClanTile, makeTownCenter, resetClan, setTileClan, townCentersOfClan, withClan } from "./clans.js";
@@ -486,6 +487,8 @@ export function resolveTownCenterPlacement(tx: number, ty: number, profile?: str
   broadcastTileUpdate(tx, ty, TileType.TownCenter);
   revealAround(tx, ty, START_VISION_OFFSETS);
   topUpTownCenterBuilders(tc);
+  // Q4.11: a town, not a camp: its people and stores come with it.
+  if (fort?.captured && fort.faction === "human" && tc.name) return townTaken.run(fort, tc);
   broadcastEvent("build", tc.name ? `${tc.name} stands: the fort is yours` : "A new Town Center stands");
 }
 
@@ -1636,7 +1639,8 @@ function siteTileInfo(tx: number, ty: number, t: TileType, forPlayer?: Player): 
   if (t === TileType.RuinedKeep && !s.captured) {
     const reason = rebuildKeepProblem(s.id, tx, ty, forPlayer) ?? "";
     keep = { cost: formatCost(SITE_TEMPLATES[s.template].rebuildCost), enabled: reason === "", reason };
-    bonuses.push(`Rebuild it as your outpost: a level-1 Town Center named "${s.name} Outpost" with its own population cap; the walls, gates and towers become yours`);
+    if (human) bonuses.push(`Rebuild it to take ${s.name}: a level-1 Town Center; its houses, shops, fields and walls become yours, and about half of its people stay. Then hold it with a garrison for ${HOLD_DAYS} days`);
+    else bonuses.push(`Rebuild it as your outpost: a level-1 Town Center named "${s.name} Outpost" with its own population cap; the walls, gates and towers become yours`);
   }
   const title = human && !s.captured && !s.cleared ? `${s.provoked ? "Hostile" : "Neutral"} settlement: ${s.name}` : `${s.name}: ${label}`;
   return {

@@ -53,6 +53,7 @@ import { updateOrderGroups } from "./orders.js";
 import { stepGarrisons } from "./garrison.js";
 import { stepDowned } from "./downed.js";
 import { treatiesDawn } from "./treaties.js";
+import { holdDawnForClan } from "./conquest.js";
 import { lookouts, raidSpottedTick } from "./foresight.js";
 import { updateBattleBrains, updateFormationMarch } from "./battle.js";
 import { broadcastEvent, scanFights } from "./net.js";
@@ -148,6 +149,8 @@ export function stepSimulation() {
     vassalsDawn();
     // Q4.10: tribute paid to towns, wars going on.
     treatiesDawn();
+    // Q4.11: towns taken lately must be held.
+    forEachClan(() => holdDawnForClan());
     // Forts phase G: a wandering warband now and then.
     warbandsDawn();
     townWarbandsDawn();

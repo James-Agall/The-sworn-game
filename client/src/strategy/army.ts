@@ -148,6 +148,7 @@ body.interior-mode #army-strip{display:none}
           row.append(b, " ");
         }
         main.append(row);
+        if (g.hold) main.append(el("p", g.have < g.hold.need ? "tw-warn" : "tw-note", `${g.name} was taken lately: it needs ${g.hold.need} soldiers for ${g.hold.days} more day${g.hold.days === 1 ? "" : "s"}, or its people leave and then rise.`));
       }
     }
     const list = d.members.filter((m) => filter === "all" || m.place === filter);

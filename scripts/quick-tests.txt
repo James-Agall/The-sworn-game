@@ -144,3 +144,4 @@ server/downed-test.mts
 server/troop-lines-test.mts
 server/treaties-test.mts
 server/world-news-test.mts
+server/conquest-test.mts
