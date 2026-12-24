@@ -15,7 +15,8 @@ import {
 import { PARTY_ROLES } from "@colony/shared/partyLife";
 import { colonists, heroProfiles, moraleRegimentOfUnit, playerMorale, sites, state } from "./state.js";
 import { playerMoraleBase } from "./tactics.js";
-import { clanById, clanIdAtIndex, withClan } from "./clans.js";
+import { clanById, clanIdAtIndex, townCentersOfClan, withClan } from "./clans.js";
+import { garrisonRows } from "./garrison.js";
 import { tileIndicesOfAny } from "./chunks.js";
 import { broadcastEvent } from "./net.js";
 import { clanInRange, discountOf, heldFor, priceTierOf, sellCeiling, standingTown, tilesToWalls, unitPrice } from "./diplomacy.js";
@@ -143,12 +144,15 @@ export function armyRoster(player: Player): { snap: ArmySnapshot; food: ReturnTy
   const food = foodSnapshot();
   const extra = armyExtra();
   const list = soldierUpkeep(extra);
+  const garrisons = garrisonRows();
   const army = armyUpkeepView(extra, food.days, list);
   const placeOf = (c: Colonist, away: boolean, down: boolean): { place: ArmyPlace; where: string } => {
     if (down) return { place: "down", where: "Knocked out: laid up" };
     if (followerInside(c.id)) return { place: "indoors", where: "Indoors with the hero" };
     if (c.follow) return { place: "follow", where: c.follow === player.profileKey ? "Follows you" : `Follows ${heroProfiles.get(c.follow)?.heroName ?? "another hero"}` };
     if (c.marchWith) return { place: "march", where: c.marchWith === player.profileKey ? "Marches with your army" : `Marches with ${heroProfiles.get(c.marchWith)?.heroName ?? "another hero"}` };
+    const duty = c.garrison && townCentersOfClan(clan).find((t) => t.id === c.garrison);
+    if (duty) return { place: "garrison", where: `Garrison: ${garrisons.find((r) => r.id === duty.id)!.name}` };
     const g = garrisonOf(c, clan);
     if (g) return { place: "garrison", where: `Garrison: ${g.name}` };
     if (!away) return { place: "home", where: `At home: ${settlementOf(c)?.name ?? "your town"}` };
@@ -195,7 +199,7 @@ export function armyRoster(player: Player): { snap: ArmySnapshot; food: ReturnTy
   return {
     food,
     snap: {
-      army, strip, members, followers: followersOf(player).length, followMax: FOLLOW_MAX,
+      garrisons, army, strip, members, followers: followersOf(player).length, followMax: FOLLOW_MAX,
       marching: members.filter((m) => m.place === "march").length, gold: Math.floor(state.stock.gold ?? 0),
       spoils: { carried: sp.carry.length, cap: lootCarryCap(), kits: sp.kits ?? 0 },
     },

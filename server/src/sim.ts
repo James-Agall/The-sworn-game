@@ -50,6 +50,7 @@ import { evaluateGoals } from "./goals.js";
 import { heroProfileOf, updateForges, updateGearPickup, updateHeroRecruits } from "./heroes.js";
 import { spellBuffSpeedMult, updateSpellStatuses } from "./spells.js";
 import { updateOrderGroups } from "./orders.js";
+import { stepGarrisons } from "./garrison.js";
 import { updateBattleBrains, updateFormationMarch } from "./battle.js";
 import { broadcastEvent, scanFights } from "./net.js";
 import { clanTownCenters, enterClan, forEachClan, resetClan } from "./clans.js";
@@ -262,6 +263,7 @@ export function stepSimulation() {
   lap("misc");
   updatePlayerMorale();
   updateOrderGroups();
+  stepGarrisons();
   // Q4.2: the army's regiments fall in behind their hero.
   stepArmyMarch();
   updateSquadMarch();

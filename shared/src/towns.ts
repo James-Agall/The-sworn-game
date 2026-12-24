@@ -153,7 +153,10 @@ export interface ArmyMember {
 // Q4.13: the strategy screen's army strip (days are the party screen's; wounded: under half health or knocked out;
 // ammo null: nothing carries any yet).
 export interface ArmyStrip extends ArmyDays { soldiers: number; morale: number; wounded: number; down: number; ammo: number | null }
+// Q4.7: one town's garrison: soldiers in it, the number the player keeps there, its food and wages a day.
+export interface GarrisonRow { id: string; name: string; have: number; want: number; food: number; wage: number }
 export interface ArmySnapshot {
+  garrisons: GarrisonRow[];
   army: ArmyUpkeep;
   strip: ArmyStrip;
   members: ArmyMember[];
@@ -199,6 +202,8 @@ export type ClientTownMessage =
   | { type: "overlay"; kind: import("./overlays.js").OverlayKind }
   // Q4.2: march with the hero's army (on) or stay where they stand; one order (Hold / Follow me) to the whole army.
   | { type: "armyMarch"; id: string; on: boolean }
+  // Q4.7: how many soldiers stay in a town of yours (its id).
+  | { type: "armyGarrison"; town: string; count: number }
   | { type: "armyOrder"; order: "hold" | "follow" }
   | { type: "townLogistics"; buy: "mule" | "wagon" }
   | { type: "townJobs"; work: string; count: number | null };

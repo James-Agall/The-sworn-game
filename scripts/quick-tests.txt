@@ -137,3 +137,4 @@ server/army-march-test.mts
 server/army-indoors-test.mts
 server/town-lost-test.mjs
 server/empty-world-test.mjs
+server/garrison-test.mts

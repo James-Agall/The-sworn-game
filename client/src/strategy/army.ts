@@ -138,6 +138,18 @@ body.interior-mode #army-strip{display:none}
       orders.append(button("Hold", undefined, () => send({ type: "armyOrder", order: "hold" })), " ", button("Follow me", undefined, () => send({ type: "armyOrder", order: "follow" })));
       main.append(orders);
     }
+    // Q4.7: how many soldiers stay in each town of yours.
+    if (d.garrisons.length) {
+      main.append(el("p", "tw-note", "Garrisons: soldiers who stay in a town, meet raiders there, and eat and draw wages as ever. They come from soldiers idle at the town, then from your army while it is near."));
+      for (const g of d.garrisons) {
+        const row = el("p", "tw-note army-garrison", `${g.name}: ${g.have} of ${g.want} soldiers${g.have ? ` (${g.food} food, ${g.wage} gold a day)` : ""} `);
+        for (const n of [-5, -1, 1, 5]) {
+          const b = button(n > 0 ? `+${n}` : `\u2212${-n}`, g.want + n < 0 && g.want === 0 ? "Nobody stays here yet" : undefined, () => send({ type: "armyGarrison", town: g.id, count: Math.max(0, g.want + n) }));
+          row.append(b, " ");
+        }
+        main.append(row);
+      }
+    }
     const list = d.members.filter((m) => filter === "all" || m.place === filter);
     if (!d.members.length) main.append(el("p", "tw-note", "No soldiers yet. Train them at your camps or recruit them from towns (Towns window)."));
     const table = el("table", "tw-table");

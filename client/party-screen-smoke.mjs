@@ -86,12 +86,22 @@ await page.keyboard.press("Shift+P");
 await page.waitForSelector("#army-window:not([hidden])", { timeout: 10000 });
 await sleep(1200);
 text = await tableText();
-check(/Everyone \(13\)/.test(text), `Shift+P opens the party screen: ${text.slice(0, 160).replace(/\s+/g, " ")}`);
+// The soldier left far from home may have been killed by now: everyone = the soldiers still counted + the hero.
+const alive = Number(/(\d+) soldiers/.exec(await summary())?.[1]);
+check(alive >= 11 && text.includes(`Everyone (${alive + 1})`), `Shift+P opens the party screen: ${text.slice(0, 160).replace(/\s+/g, " ")}`);
 await page.evaluate(() => [...document.querySelectorAll("#army-window .tw-tabs button")].find((b) => b.textContent.startsWith("Following"))?.click());
 await sleep(300);
 const rows = await page.evaluate(() => document.querySelectorAll("#army-window tr[data-id]").length);
 check(rows === 3, `the Following filter shows the 3 who follow (${rows})`);
 await shot("q4.1-party-screen-hotkey.png");
+// Q4.7: one soldier more in the first town's garrison.
+const garrison = () => page.evaluate(() => document.querySelector("#army-window .army-garrison")?.firstChild?.textContent ?? "");
+const g0 = await garrison();
+await page.evaluate(() => [...document.querySelectorAll("#army-window .army-garrison button")].find((b) => b.textContent === "+1")?.click());
+await sleep(1500);
+const g1 = await garrison();
+check(/: 0 of 0 soldiers/.test(g0) && /: 1 of 1 soldiers \(/.test(g1), `the garrison row: "${g0.trim()}", after +1 "${g1.trim()}"`);
+await shot("q4.7-garrison.png");
 await page.keyboard.press("Shift+P");
 await sleep(300);
 check(await page.evaluate(() => document.getElementById("army-window").hidden), "Shift+P closes it again");

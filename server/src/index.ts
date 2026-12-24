@@ -21,6 +21,7 @@ import { handleHeroAppearance, playerVisual } from "./heroes.js";
 // routes client messages, and runs the tick loop (stepSimulation in sim.ts) that sends the snapshots.
 import { handleAnimalAction, isMounted, livestockPayloadFor } from "./animals.js";
 import { caravanRoutes, handleWagonCommand } from "./wagons.js";
+import { handleArmyGarrison } from "./garrison.js";
 import { isOverlayKind, strategyOverlay } from "./overlays.js";
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage } from "node:http";
@@ -548,6 +549,9 @@ function handleMessage(player: Player, message: ClientMessage) {
     // Q4.1 the party screen asks on opening and once a second while open; same guard as the Towns window.
     if (Date.now() - (armyAsked.get(player) ?? 0) < 150) return;
     armyAsked.set(player, Date.now());
+    sendTo(player, { type: "army", ...armySnapshot(player) });
+  } else if (message.type === "armyGarrison") {
+    handleArmyGarrison(player, message.town, message.count);
     sendTo(player, { type: "army", ...armySnapshot(player) });
   } else if (message.type === "armyMarch") {
     handleArmyMarch(player, message.id, message.on);

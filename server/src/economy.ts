@@ -334,7 +334,7 @@ const raiderHeld = new Set<number>();
 const cutOffFields = new Set<string>();
 export const isFieldCutOff = (tx: number, ty: number) => cutOffFields.has(resourceKey(tx, ty));
 // A raid's mob (a nightly raid's group, or one that marched in one), not a visitor, a garrison or a camp's guard.
-const isRaider = (m: Mob) => !m.visitor && m.hp > 0 && (m.groupId !== null || m.regimentId != null || m.raidClan !== undefined);
+export const isRaider = (m: Mob) => !m.visitor && m.hp > 0 && (m.groupId !== null || m.regimentId != null || m.raidClan !== undefined);
 // True while a raider holds any tile of the building anchored at (tx, ty).
 export function heldByRaiders(tx: number, ty: number): boolean {
   if (raiderHeld.size === 0) return false;

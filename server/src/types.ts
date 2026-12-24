@@ -245,6 +245,8 @@ export interface Colonist {
   // Q4.2 (followers.ts stepArmyMarch): the hero profile key whose army this unit marches with as a regiment (saved;
   // missing = it stays where it is). A follower (`follow`) never has it.
   marchWith?: string;
+  // Q4.7: the Town Center (its id) whose garrison this soldier is in.
+  garrison?: string;
   // Companions section 2 (followers.ts): a follower knocked out at 0 HP (never killed): the hero profile it followed
   // and the own Church it lies in (null: none yet). Such a unit is off the map, held in followers.ts (saved).
   knockedOut?: { owner: string; church: { x: number; y: number } | null };
@@ -810,6 +812,8 @@ export interface TownCenter {
   lastBirthTick?: number;
   // Village life phase 4: when its villagers may next be called to arms (VILLAGE_LEVY_COOLDOWN_TICKS).
   levyReadyTick?: number;
+  // Q4.7: how many soldiers its owner keeps here (missing: none).
+  garrisonWant?: number;
 }
 // Difficulty (chosen on the client's main menu). Scales RAID-WAVE mobs only (createRaidMob and the
 // raid size); POI guardians, deserters and the Half-Latch are untouched.
