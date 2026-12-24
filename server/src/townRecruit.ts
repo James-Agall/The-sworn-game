@@ -42,7 +42,7 @@ import type { Colonist, Player, SiteState } from "./types.js";
 import { TROOP_LINES, promotionsFor, troopName, type TroopLineId } from "@colony/shared/troopLines";
 import { joinLine, lineOfTown } from "./townLines.js";
 import { talksFor } from "./treaties.js";
-import { boatOffers, boatRows } from "./ports.js";
+import { boatOffers, boatRows, havens } from "./ports.js";
 
 // `live`: someone of the clan is there now, so what it sees is written down.
 function marketOf(s: SiteState, clan: number, live: boolean): TownSnapshot["market"] {
@@ -286,7 +286,7 @@ export function townsSnapshot(player: Player): TownsSnapshot {
     return {
       foodPerDay: food.perDay, foodDays: food.days,
       towns, soldiers, wages: army.wages, army, gold: Math.floor(state.stock.gold ?? 0),
-      holdings, caravans: caravansFor(clan), jobs: jobGroupRows(clan), boats: boatRows(),
+      holdings, caravans: caravansFor(clan), jobs: jobGroupRows(clan), boats: boatRows(), havens: havens().map((h) => h.name),
     };
   });
 }

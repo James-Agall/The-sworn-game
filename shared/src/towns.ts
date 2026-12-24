@@ -220,11 +220,14 @@ export interface TownsSnapshot {
   caravans: CaravanSnapshot[];
   jobs: JobGroupRow[];
   boats: import("./boats.js").BoatRow[];
+  // Q4c.3 where a boat can be sent.
+  havens: string[];
 }
 export type ClientTownMessage =
   | { type: "towns" }
   | { type: "townHire"; num: number; slot: string }
   | { type: "townBoat"; num: number; kind: import("./boats.js").BoatKind; hire?: boolean }
+  | { type: "boatOrder"; id: string; to: string | null }
   | { type: "townTalk"; num: number; act: TalkAct }
   | { type: "townPromote"; id: string; to: TroopKind; army?: boolean }
   | { type: "townDismiss"; id: string; army?: boolean }

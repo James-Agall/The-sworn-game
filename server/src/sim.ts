@@ -4,6 +4,7 @@ import { planHomeDawn } from "./zones.js";
 import { draftDawn } from "./draft.js";
 import { townWagesDawn } from "./townRecruit.js";
 import { stepSteward } from "./steward.js";
+import { sailHero, stepSailing } from "./sailing.js";
 import { stepBoats } from "./ports.js";
 import { stepHostCamps } from "./hostCamps.js";
 import { stepForage } from "./forage.js";
@@ -274,6 +275,8 @@ export function stepSimulation() {
       stepInteriorMovement(player);
       continue;
     }
+    // Q4c.3: at the helm the keys steer the boat.
+    if (sailHero(player, dt)) continue;
     const free = unstuckSpot(player.x, player.y);
     if (free) { player.x = free.x; player.y = free.y; }
     const { dx, dy, mult:combatSpeed } = combatMotion(player);
@@ -379,6 +382,7 @@ export function stepSimulation() {
   updateTowers();
   // Q3.0f: white water carries waders downstream (and hurts them a little).
   updateWhiteWater(dt, state.cycleTick);
+  stepSailing(dt);
   separateBodies();
   lap("separate");
   if (state.cycleTick % TICK_RATE === 0) pruneSlotClaims();

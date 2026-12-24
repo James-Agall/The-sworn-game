@@ -2715,6 +2715,13 @@ export const VILLAGER_BUILD_RATE = 0.5;
 export const VILLAGE_LEVY_TICKS = Math.round(GAME_DAY_TICKS / 2);
 export const VILLAGE_LEVY_COOLDOWN_TICKS = GAME_DAY_TICKS;
 // Q1.1: person names (first + family name, unique among the living) are in shared/src/personNames.ts.
+// Q4c.3 boats (sailing.ts). Boarding and stepping ashore reach this far (over the shallows); white water carries a hull along at
+// RAPIDS_PUSH tiles a second, and a rock takes this share of the hull and, half the time, of the cargo. A yard mends the boats
+// moored by it: BOAT_MEND_HP a second for BOAT_MEND_WOOD wood.
+export const BOAT_BOARD_TILES = 4;
+export const RAPIDS_PUSH = 1.5, RAPIDS_CARGO_LOSS = 0.3;
+export const RAPIDS_HULL_DAMAGE: [number, number] = [0.1, 0.3];
+export const BOAT_MEND_HP = 4, BOAT_MEND_WOOD = 0.25, BOAT_MEND_RADIUS_TILES = 8;
 // Village life phase 5: hero death -> heir. The heir keeps this share of the hero's XP (level re-derived) and of the
 // clan's gold (the rest is the cost of the succession).
 export const HEIR_SKILL_SHARE = 0.5;

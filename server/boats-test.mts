@@ -100,8 +100,8 @@ withClan(clans[0], () => {
     assert.equal(itemCount(kind), 1, `one ${kind} is built`);
     assert.deepEqual([state.stock.wood, state.stock.iron, itemCount("rope")], [0, 0, rope - r.items!.rope!], `${kind}: its wood, iron and rope are used`);
     const boat = state.progress.boats!.find((b) => b.kind === kind)!;
-    assert.ok(isBoatWater(at(boat.x, boat.y)) && waterDepth(boat.x, boat.y) === WaterDepth.Deep, `${kind} lies on deep water`);
-    assert.ok(Math.hypot(boat.x - x, boat.y - y) <= 8, `${kind} lies by its yard`);
+    assert.ok(isBoatWater(at(Math.floor(boat.x), Math.floor(boat.y))) && waterDepth(Math.floor(boat.x), Math.floor(boat.y)) === WaterDepth.Deep, `${kind} lies on deep water`);
+    assert.ok(Math.hypot(boat.x - x, boat.y - y) <= 9, `${kind} lies by its yard`);
     assert.equal(boat.hp, BOATS[kind].hp);
   }
   assert.equal(new Set(state.progress.boats!.map((b) => `${b.x},${b.y}`)).size, 4, "each boat has its own berth");
@@ -142,7 +142,7 @@ withClan(clans[0], () => {
   deal(port.num, "rowboat");
   assert.equal(state.stock.gold, 5000 - BOATS.rowboat.price);
   const own = state.progress.boats![0];
-  assert.ok(own.kind === "rowboat" && !own.hired && waterDepth(own.x, own.y) === WaterDepth.Deep, "the bought boat lies in the harbour, for good");
+  assert.ok(own.kind === "rowboat" && !own.hired && waterDepth(Math.floor(own.x), Math.floor(own.y)) === WaterDepth.Deep, "the bought boat lies in the harbour, for good");
 
   const big = offers[offers.length - 1], had = state.stock.gold;
   deal(port.num, big.kind, true);

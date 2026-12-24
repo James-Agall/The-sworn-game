@@ -6,6 +6,7 @@ import { colonists, mobs, players } from "./state.js";
 import { playerMaxHp } from "./heroes.js";
 import { canStepPixel, collidesAt } from "./pathfinding.js";
 import { tileAtPixel } from "./tiles.js";
+import { boatOfHero } from "./boats.js";
 import { worldWater } from "./worldWater.js";
 
 // The current at (px, py) as a push [dx, dy] in pixels for dt seconds, or null where the water is not white.
@@ -26,7 +27,7 @@ export function updateWhiteWater(dt: number, tick: number) {
   if (!worldWater?.fast?.length) return;
   const beat = tick % TICK_RATE === 0;
   for (const p of players.values()) {
-    if (p.dead || p.interior) continue;
+    if (p.dead || p.interior || boatOfHero(p)) continue;
     const push = whiteWaterPush(p.x, p.y, dt);
     if (!push) continue;
     const nx = p.x + push[0], ny = p.y + push[1];

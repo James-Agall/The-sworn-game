@@ -19,6 +19,7 @@ import { handleHeroAppearance, playerVisual } from "./heroes.js";
 // index.ts: boot and wiring. Imports every server module in evaluation order (types, constants and state
 // first; see ROADMAP "Server module split"), generates the world, starts the HTTP/WebSocket server (net.ts),
 // routes client messages, and runs the tick loop (stepSimulation in sim.ts) that sends the snapshots.
+import { boatOfHero } from "./boats.js";
 import { handleAnimalAction, isMounted, livestockPayloadFor } from "./animals.js";
 import { handleHostCamp, hostCampView } from "./hostCamps.js";
 import { forageView, handleForage } from "./forage.js";
@@ -94,7 +95,8 @@ import { stepSimulation } from "./sim.js";
 import { scanRooms } from "./structures.js";
 import { rememberPlace, sessionFrom, takePlace } from "./rejoin.js";
 import { armySnapshot, handleArmyMarch, handleTownDismiss, handleTownHire, handleTownLogistics, handleTownPromote, townProblem, townsSnapshot } from "./townRecruit.js";
-import { handleTownBoat } from "./ports.js";
+import { handleTownBoat, havens } from "./ports.js";
+import { boatsPayloadFor, handleBoatOrder } from "./sailing.js";
 import { HOST_ONLY_MESSAGES, LISTEN_HOST, accessNote, isHostRequest } from "./access.js";
 
 import { winterSnapshot } from "./winter.js";
@@ -559,6 +561,9 @@ function handleMessage(player: Player, message: ClientMessage) {
   } else if (message.type === "townTalk") {
     handleTownTalk(player, message.num, message.act);
     sendTo(player, { type: "towns", ...townsSnapshot(player) });
+  } else if (message.type === "boatOrder") {
+    handleBoatOrder(player, message.id, message.to, havens);
+    sendTo(player, { type: "towns", ...townsSnapshot(player) });
   } else if (message.type === "townBoat") {
     handleTownBoat(player, message.num, message.kind, message.hire, townProblem);
     sendTo(player, { type: "towns", ...townsSnapshot(player) });
@@ -824,6 +829,7 @@ function serverTick() {
     ...(p.dead && p.heirPending ? { heirs: heirChoicesFor(p) } : {}),
     ...(p.interior ? { inside: playerInside(p) } : {}),
     ...(isMounted(p) ? { mounted: true } : {}),
+    ...(boatOfHero(p) ? { afloat: true } : {}),
     ...(p.inputSeq !== undefined ? { seq: p.inputSeq, sa: Math.max(-150, Math.min(150, Math.round(netTickT0 + netTick * NET_TICK_MS - (p.inputRecvAt ?? 0)))) } : {}),
     // Prediction speed only while walking in the open world (interior movement has its own rules).
     ...(p.moveSpeed && !p.interior && !p.dead ? { spd: Math.round(p.moveSpeed * 10) / 10 } : {}),
@@ -1006,6 +1012,12 @@ function serverTick() {
           : null;
         const lj = livestockPayloadFor(player, nearFn);
         if (lj !== null) payload = payload.slice(0, -1) + ',"livestock":' + lj + "}";
+        // Q4c.3 boats near the player, when they moved or changed.
+        const bj = JSON.stringify(boatsPayloadFor(nearFn));
+        if (bj !== (player.boatsSent ?? "[]")) {
+          player.boatsSent = bj;
+          payload = payload.slice(0, -1) + ',"boats":' + bj + "}";
+        }
         const dots = minimapDotsFor(player, nearFn);
         if (dots !== null) payload = payload.slice(0, -1) + ',"enemyDots":' + dots + "}";
         // Inventory 2026-11-26: dropped stacks near the player, only when that list changed.

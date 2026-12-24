@@ -82,6 +82,8 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
     return b;
   });
 
+  // Q4c.3: the harbour chosen for each boat (the list is drawn again every second).
+  const bound = new Map<string, string>();
   function townList(d: TownsSnapshot) {
     const list = el("div", "tw-list");
     for (const t of d.towns) {
@@ -113,6 +115,18 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
     if (!t.offers.length) into.append(el("p", "tw-note", "Nobody is offering to join just now."));
   }
 
+  // Q4c.3: where to send a boat; one under way can be stopped.
+  function sail(d: TownsSnapshot, b: TownsSnapshot["boats"][number]): HTMLElement[] {
+    if (b.state.startsWith("Bound")) return [button("Stop", undefined, () => hooks.send({ type: "boatOrder", id: b.id, to: null }))];
+    if (!d.havens.length) return [];
+    const to = el("select");
+    to.setAttribute("aria-label", "Harbour");
+    for (const h of d.havens) to.append(new Option(h, h));
+    to.value = bound.get(b.id) ?? d.havens[0];
+    to.addEventListener("change", () => bound.set(b.id, to.value));
+    return [to, button("Send there", b.blocked, () => hooks.send({ type: "boatOrder", id: b.id, to: to.value }))];
+  }
+
   // Q4c.2: a port's boats to buy or hire, then the clan's own.
   function boats(d: TownsSnapshot, t: TownSnapshot, into: HTMLElement) {
     if (!t.boats) into.append(el("p", "tw-note", `${t.name} is no port: only towns by a big river, a lake or the sea sell boats.`));
@@ -126,7 +140,8 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
     if (!d.boats.length) into.append(el("p", "tw-note", "None yet. Build a Dock or a Shipyard on a shore, or buy one in a port."));
     for (const b of d.boats) {
       const row = el("div", "tw-row");
-      row.append(el("span", "tw-name", BOATS[b.kind].label), el("span", "tw-meta", `${b.near} · hull ${b.hp}/${b.maxHp}${b.hired ? ` · hired from ${b.hired.from}, ${b.hired.days} days left` : ""}`),
+      row.append(el("span", "tw-name", BOATS[b.kind].label), el("span", "tw-meta", `${b.near} · hull ${b.hp}/${b.maxHp}${b.hired ? ` · hired from ${b.hired.from}, ${b.hired.days} days left` : ""} · ${b.state}`),
+        ...sail(d, b),
         button("Show", undefined, () => hooks.show(b.x, b.y)));
       into.append(row);
     }

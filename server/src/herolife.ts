@@ -33,6 +33,7 @@ import { treeAt } from "@colony/shared/trees";
 // hero's pack (carry weight), mild needs (food + rest slow you and block healing, never kill), skills by use (worker
 // XP pace), personal builds (campfire, lean-to, storage chest). State: HeroProfile.life (saved with the profile);
 // per-session transient work lives here. Messages run in the sender's clan context (index.ts handleMessage).
+import { boatHands, boatOfHero } from "./boats.js";
 import { animalsForSale, dismountHero, heroAnimalInteract, nearbyAnimalChores, heroHandProduct, isMounted, sellAnimalTo } from "./animals.js";
 import { MOUNT_REST_DECAY_MULT, MOUNT_SPEED_MULT } from "@colony/shared/animals";
 import { heroInfirmaryHealMult, heroRestMultAt, isDuskNow, roomAtIndex, warmRoomAt } from "./structures.js";
@@ -1626,6 +1627,8 @@ export function handleInteract(p: Player, m: Record<string, unknown> = {}) {
   if (p.dead) return;
   // Stardew phase 5c: inside an interior E talks / uses the bed or chest / leaves.
   if (p.interior) return interiorInteract(p);
+  // Q4c.3: at the helm E steps ashore.
+  if (boatOfHero(p)) return void boatHands.interact(p);
   if(Number.isInteger(m.animalId)&&(m.animalId as number)<0){if(isMounted(p))return toast(p,'Dismount first (X) to lead livestock');if(!heroAnimalInteract(p,m.tool,m.animalId as number))toast(p,'Walk closer to that animal');return;}
   if(!isMounted(p)&&tryWorldChest(p,m.tx,m.ty))return;
   if(!Number.isInteger(m.tx)&&!Number.isInteger(m.ty)){const q=questBoardNear(p);if(q)return handleInteract(p,{tx:q.x,ty:q.y});}
@@ -1661,6 +1664,7 @@ export function handleInteract(p: Player, m: Record<string, unknown> = {}) {
   // Gap closure G6: a rider only talks; doors, tools, animals and work need the hero on foot.
   if (isMounted(p)) return toast(p, "Dismount first (X): no doors, tools or work from the saddle");
   // Stardew phase 5c: nobody to talk to: at a prefab building's door E enters it (walking into it always does).
+  if (boatHands.interact(p, m.tool && Number.isInteger(m.tx) && Number.isInteger(m.ty) ? { x: m.tx as number, y: m.ty as number } : undefined)) return;
   if(nearbyAnimalChores(p)&&heroAnimalInteract(p,m.tool))return;
   if (tryEnterAtDoor(p, false)) return;
   // Stardew phase 5d: tame a wild animal, or tend an own animal house (feeder, trough, collect).

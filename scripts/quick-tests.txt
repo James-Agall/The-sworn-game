@@ -155,3 +155,4 @@ server/forage-test.mts
 server/host-camp-test.mts
 server/campaign-weather-test.mts
 server/boats-test.mts
+server/sailing-test.mts

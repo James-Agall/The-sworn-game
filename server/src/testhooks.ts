@@ -2,6 +2,11 @@ import { logisticsOf } from "./armyUpkeep.js";
 import { sendCaravan } from "./supplyCaravans.js";
 import type { TroopKind } from "@colony/shared/towns";
 import { townWagesDawn } from "./townRecruit.js";
+import { BOAT_KINDS } from "@colony/shared/boats";
+import { addBoat } from "./boats.js";
+import { portOf } from "./ports.js";
+import { shoreNear } from "./sailing.js";
+import { standingTown } from "./diplomacy.js";
 import { followerIndoors } from "./followers.js";
 import { newId } from "./repeatable.js";
 import { calendarDayNow, calendarNow, calendarSnapshot, rainingNow, winterNow, snowSlowNow, forageRegrowTicksBetween } from "./today.js";
@@ -614,6 +619,19 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     const st = sites.get(msg.siteId);
     if (st) st.sighted = true;
     reply({ found: !!st });
+  } else if (msg.op === "boats") {
+    // Q4c: the hero on the shore by a port's harbour, with one of each boat there, and what the clan has now.
+    const player = players.values().next().value!;
+    if (msg.make) {
+      const s = [...sites.values()].filter((q) => standingTown(q) && portOf(q)).sort((a, b) => Number(portOf(b)!.sea) - Number(portOf(a)!.sea))[0];
+      s.sighted = true;
+      const inside = (q: [number, number]) => Math.min(q[0], q[1], state.WORLD_TILES_X - q[0], state.WORLD_TILES_Y - q[1]) > 24;
+      const spots = [...portOf(s)!.berths].sort((a, b) => Number(inside(b)) - Number(inside(a))), at = shoreNear(spots[0][0] + 0.5, spots[0][1] + 0.5, 20)!;
+      player.x = at.x; player.y = at.y;
+      const by = [...spots].sort((a, b) => Math.hypot(a[0] - at.x / TILE_SIZE, a[1] - at.y / TILE_SIZE) - Math.hypot(b[0] - at.x / TILE_SIZE, b[1] - at.y / TILE_SIZE));
+      BOAT_KINDS.forEach((k, i) => { const b = addBoat(k, by); b.dir = 0.3; if (i === 1) b.hp /= 2; });
+    }
+    reply({ boats: state.progress.boats ?? [], hero: { x: player.x / TILE_SIZE, y: player.y / TILE_SIZE } });
   } else if (msg.op === "supplyCaravan") {
     // Q4b.7: one leaves for the host now, with full stores and an empty pack.
     Object.assign(state.stock, { grain: 2000, wood: 500 });

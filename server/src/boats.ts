@@ -1,18 +1,25 @@
 // Q4c.1 a clan's boats (progress.boats): built at a Dock or Shipyard (progression.ts recipes), then moored at its shore.
-import { BOATS, YARD_DEEP_RADIUS_TILES, isBoatKind, isBoatWater, type BoatKind } from "@colony/shared/boats";
+import { BOATS, YARD_DEEP_RADIUS_TILES, isBoatKind, isBoatWater, isBoatYard, type BoatKind } from "@colony/shared/boats";
 import { TileType, isWaterTile } from "@colony/shared/protocol";
 import { WaterDepth } from "@colony/shared/water";
-import { state } from "./state.js";
+import { clans, state, tileClan } from "./state.js";
 import { snapshotDirty } from "./items.js";
-import { tileAtOrNone, waterDepth } from "./tiles.js";
+import { inBounds, tileAtOrNone, waterDepth } from "./tiles.js";
+import type { Player, ResourceKey } from "./types.js";
 
 export interface Boat {
   id: string;
   kind: BoatKind;
-  // The water tile it lies on.
+  // Where its middle is, in tiles.
   x: number;
   y: number;
   hp: number;
+  // Q4c.3 (sailing.ts) the way it points, the profile key of the hero at the helm, the way it is sent and where to, its load.
+  dir?: number;
+  pilot?: string;
+  route?: [number, number][];
+  bound?: string;
+  cargo?: Partial<Record<ResourceKey, number>>;
   // Q4c.2 hired in a port (ports.ts): goes back there at this tick.
   hired?: { from: string; until: number; warned?: true };
 }
@@ -20,6 +27,17 @@ export interface Boat {
 const BERTH_RADIUS_TILES = 8;
 
 export const floats = (x: number, y: number) => isBoatWater(tileAtOrNone(x, y)) && waterDepth(x, y) === WaterDepth.Deep;
+
+// Whether a Dock or Shipyard (of `clan`, or anyone's) stands within `r` tiles.
+export function nearYard(tx: number, ty: number, r = YARD_DEEP_RADIUS_TILES, clan?: number): boolean {
+  for (let y = ty - r; y <= ty + r; y++) for (let x = tx - r; x <= tx + r; x++)
+    if (inBounds(x, y) && isBoatYard(tileAtOrNone(x, y)) && (clan === undefined || (tileClan.get(y * state.WORLD_TILES_X + x) ?? 0) === clan)) return true;
+  return false;
+}
+// E near a boat: sailing.ts puts its handler here, so that herolife.ts need not import it (an import loop).
+export const boatHands = { interact: (_p: Player, _target?: { x: number; y: number }): boolean => false };
+// The boat this hero has the helm of.
+export const boatOfHero = (p: Player): Boat | undefined => clans[p.clan ?? 0]?.progress.boats?.find((b) => b.pilot === p.profileKey);
 
 // Deep water tiles round a yard, nearest first. A Shipyard wants the sea.
 export function berths(tx: number, ty: number, yard: TileType, radius = YARD_DEEP_RADIUS_TILES): [number, number][] {
@@ -43,13 +61,20 @@ export function launchBoat(kind: BoatKind, tx: number, ty: number, yard: TileTyp
   const near = berths(tx, ty, yard, BERTH_RADIUS_TILES);
   return near.length ? addBoat(kind, near) : null;
 }
+// The first of `spots` with clear water round the hull and no other boat close by; short of that, the first not taken.
+const BERTH_CLEAR: Record<BoatKind, number> = { rowboat: 1, fishingBoat: 1, riverBarge: 2, seaShip: 2 };
+export function freeBerth(kind: BoatKind, spots: [number, number][]): [number, number] {
+  const boats = state.progress.boats ?? [], r = BERTH_CLEAR[kind], gap = ([x, y]: [number, number]) => Math.min(Infinity, ...boats.map((b) => Math.hypot(b.x - x - 0.5, b.y - y - 0.5)));
+  const clear = ([x, y]: [number, number]) => { for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (!isWaterTile(tileAtOrNone(x + a, y + b))) return false; return true; };
+  return spots.find((s) => gap(s) >= 4 && clear(s)) ?? spots.find((s) => gap(s) >= 2) ?? spots.find((s) => gap(s) > 0.5) ?? spots[0];
+}
 // A new boat on the first of `spots` that is free.
 export function addBoat(kind: BoatKind, spots: [number, number][], extra: Partial<Boat> = {}): Boat {
   const boats = (state.progress.boats ??= []);
-  const [x, y] = spots.find(([bx, by]) => !boats.some((b) => Math.floor(b.x) === bx && Math.floor(b.y) === by)) ?? spots[0];
+  const [x, y] = freeBerth(kind, spots);
   let n = 1;
   while (boats.some((b) => b.id === `boat-${n}`)) n++;
-  const boat: Boat = { id: `boat-${n}`, kind, x, y, hp: BOATS[kind].hp, ...extra };
+  const boat: Boat = { id: `boat-${n}`, kind, x: x + 0.5, y: y + 0.5, hp: BOATS[kind].hp, ...extra };
   boats.push(boat);
   snapshotDirty.add(state.clan.id);
   return boat;
@@ -66,6 +91,9 @@ export function sanitizeBoats(raw: unknown): Boat[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const out = raw.filter((b) => b && typeof b.id === "string" && isBoatKind(b.kind) && Number.isFinite(b.x) && Number.isFinite(b.y) && Number.isFinite(b.hp))
     .map((b): Boat => ({ id: b.id, kind: b.kind, x: b.x, y: b.y, hp: Math.max(1, Math.min(BOATS[b.kind as BoatKind].hp, b.hp)),
+      ...(Number.isFinite(b.dir) ? { dir: b.dir } : {}), ...(typeof b.pilot === "string" ? { pilot: b.pilot } : {}),
+      ...(Array.isArray(b.route) && b.route.length && b.route.every((q: unknown) => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite)) ? { route: b.route.map((q: [number, number]) => [...q] as [number, number]) } : {}),
+      ...(typeof b.bound === "string" ? { bound: b.bound } : {}), ...(b.cargo && typeof b.cargo === "object" ? { cargo: Object.fromEntries(Object.entries(b.cargo).filter(([, n]) => Number.isFinite(n) && (n as number) > 0)) } : {}),
       ...(b.hired && typeof b.hired.from === "string" && Number.isFinite(b.hired.until) ? { hired: { from: b.hired.from, until: b.hired.until, ...(b.hired.warned === true ? { warned: true as const } : {}) } } : {}),
     }));
   return out.length ? out : undefined;

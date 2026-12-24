@@ -74,6 +74,8 @@ export interface Player {
   orderWindowCount: number;
   // Q4b.2: on the road with their host (hostTravel.ts); `dead` is set as well.
   onRoad?: boolean;
+  // Q4c.3 the boats last sent to this player (index.ts), as JSON.
+  boatsSent?: string;
   // Q4b.3: the tick a battle on the world map set them down.
   battleAt?: number;
   // Creative mode: this player takes no damage (creativeSet godmode).

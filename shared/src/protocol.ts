@@ -1954,6 +1954,8 @@ export type ServerMessage =
       zones?: ZonesSnapshot;
       // Stardew phase 5d: animals outdoors and the clan's animal-house need flags (per player; omitted with none).
       livestock?: LivestockSnapshot;
+      // Q4c.3 boats near the player, only when the list changed: id, kind, x, y (px), heading, hull 0-1, clan, 1 = under way.
+      boats?: [string, import("./boats.js").BoatKind, number, number, number, number, number, 0 | 1][];
       // Inventory 2026-11-26: the ground stacks near this player (outdoors; per player, only when the list changed;
       // a full replacement; [] = none).
       ground?: GroundItemSnapshot[];
@@ -2060,6 +2062,8 @@ export interface PlayerSnapshot {
   inside?: { key: string; x: number; y: number };
   // Gap closure G6: riding a horse (livestock draws the horse under the rider; X dismounts).
   mounted?: boolean;
+  // Q4c.3: at the helm of a boat.
+  afloat?: boolean;
   // Companions section 2: this hero's knocked-out followers and whether it stands at an own Church (missing: none).
   party?: import("./party.js").PartySnapshot;
 }
