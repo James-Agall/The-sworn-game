@@ -74,7 +74,7 @@ const g = STAT_TRAIT_BY_ID.get("genius")!, slow = STAT_TRAIT_BY_ID.get("slow")!,
 ok(g.mods.join() === "3,0,0" && STAT_TRAIT_BY_ID.get("brawler")!.mods.join() === "-2,2,1" && STAT_TRAIT_BY_ID.get("humble")!.mods.join() === "1,1,-1", "A: trait numbers as agreed (Genius +3/0/0, Brawler -2/+2/+1, Humble +1/+1/-1)");
 ok(traitsClash(g, slow) && traitsClash(ox, sickly) && traitsClash(STAT_TRAIT_BY_ID.get("courageous")!, STAT_TRAIT_BY_ID.get("coward")!), "A: opposites clash (Genius / Slow, Ox-strong / Sickly, Courageous / Coward)");
 ok(traitsClash(STAT_TRAIT_BY_ID.get("bookish")!, STAT_TRAIT_BY_ID.get("brawler")!) && !traitsClash(g, ox), "A: a hard pull both ways clashes across kinds (Bookish / Brawler); Genius + Ox-strong may meet");
-ok(PASSIONS.length === 30 && PASSION_RULE.soldier && PASSION_RULE.builder && PASSION_RULE.priest, `A: one passion per profession plus Soldier, Builder, Priest (${PASSIONS.length})`);
+ok(PASSIONS.length === 31 && PASSION_RULE.soldier && PASSION_RULE.builder && PASSION_RULE.priest, `A: one passion per profession plus Soldier, Builder, Priest (${PASSIONS.length})`);
 const s = (int: number, str: number, spi: number) => ({ int, str, spi });
 ok(passionFits("miner", s(5, 6, 5)) && !passionFits("miner", s(9, 5, 9)), "A: miner needs Strength 6+");
 ok(passionFits("smith", s(6, 6, 1)) && !passionFits("smith", s(7, 4, 5)) && !passionFits("smith", s(6, 5, 5)), "A: smith needs Str 5+, Int 5+, total 12+");
@@ -108,7 +108,7 @@ ok(passionFits("soldier", s(1, 6, 1)) && passionFits("soldier", s(1, 1, 6)) && !
   const passionate = people.filter((p) => p.p);
   ok(Math.abs(passionate.length / N - NPC_STATS.PASSION_CHANCE) < 0.03, `B: about 1 in 5 has a passion (${((passionate.length / N) * 100).toFixed(1)}%)`);
   ok(passionate.every((p) => passionFits(p.p!, p)), "B: every passion suits its person's stats");
-  ok(new Set(passionate.map((p) => p.p)).size === 30, "B: every passion turns up, nobody guaranteed one");
+  ok(new Set(passionate.map((p) => p.p)).size === 31, "B: every passion turns up, nobody guaranteed one");
   // Children: a strong couple's children are stronger than average, but closer to 5 than their parents.
   const strong = s(5, 9, 5);
   const kids = Array.from({ length: 4000 }, () => rollPersonStats(rand, [strong, strong]));

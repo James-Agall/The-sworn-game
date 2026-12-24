@@ -271,6 +271,9 @@ export enum TileType {
   SeaWater = 195,
   // Q3.0g: a stone bridge (shared/src/bridgePieces.ts). RiverBridge is the wooden one; a long stone span shows piers.
   StoneBridge = 196,
+  // Q4c.1 boat yards (shared/src/boats.ts): the Dock on any shore, the Shipyard on the coast.
+  Dock = 197,
+  Shipyard = 198,
 
 }
 
@@ -461,6 +464,7 @@ export function isSolidTile(tile: TileType): boolean {
     tile === TileType.Cellar ||
     tile === TileType.Foundry ||
     tile === TileType.CarpentersShop || tile === TileType.MasonsYard || tile === TileType.StampMill ||
+    tile === TileType.Dock || tile === TileType.Shipyard ||
     tile === TileType.Limestone ||
     tile === TileType.GoldOre ||
     tile === TileType.LimeQuarry ||

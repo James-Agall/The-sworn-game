@@ -51,7 +51,9 @@ export type ItemId =
   | "goldenBeetSeeds" | "saffronBulbs" | "honeyMelonSeeds" | "goldenBeet" | "saffron" | "honeyMelon"
   | "beetStew" | "saffronBroth" | "melonTart"
   // Furniture (PLAN-CRAFTING-2026-12-10 step 4): made to order by the Carpenter, used up by house upgrades.
-  | "bed" | "table" | "chair" | "chest" | "shelf";
+  | "bed" | "table" | "chair" | "chest" | "shelf"
+  // Q4c.1 rope, and the boats: a built boat is no item in the store, it lies on the water (server/src/boats.ts).
+  | "rope" | import("./boats.js").BoatKind;
 
 export type StockKey = "wood" | "rock" | "iron" | "grain" | "meat" | "fruit" | "wool" | "cotton" | "clothes" | "tools";
 
@@ -125,10 +127,10 @@ export interface Recipe {
   category?: RecipeCategory;
 }
 
-export type RecipeCategory = "arms" | "tools" | "gear" | "materials" | "goods" | "furniture" | "clothing" | "food" | "seeds";
+export type RecipeCategory = "arms" | "tools" | "gear" | "materials" | "goods" | "furniture" | "clothing" | "food" | "seeds" | "boats";
 // Grid order and headings in the crafting window.
 export const RECIPE_CATEGORY_LABEL: Record<RecipeCategory, string> = {
-  arms: "Weapons and armour", tools: "Tools", gear: "Workshop gear", materials: "Materials", goods: "Goods", furniture: "Furniture", clothing: "Clothing", food: "Food", seeds: "Seeds",
+  arms: "Weapons and armour", tools: "Tools", gear: "Workshop gear", materials: "Materials", goods: "Goods", furniture: "Furniture", clothing: "Clothing", food: "Food", seeds: "Seeds", boats: "Boats",
 };
 
 // One step of a Progression panel chain: a building type or an item.
@@ -150,7 +152,7 @@ export function chainBuildingTiles(): TileType[] {
 export type Profession =
   | "woodcutter" | "miner" | "farmer" | "farmhand" | "tailor" | "smith" | "smelter" | "collier" | "miller" | "baker" | "jeweler"
   | "brewer" | "innkeeper" | "hunter" | "forager" | "herder" | "digger" | "potter" | "salter" | "smoker" | "dairyman"
-  | "carpenter" | "mason" | "founder" | "washer" | "glassblower" | "minter";
+  | "carpenter" | "mason" | "founder" | "washer" | "glassblower" | "minter" | "boatwright";
 
 // Worker XP: one point per second at work. Level L needs WORKER_XP_LEVELS[L - 1] XP (level 1 at 0).
 export const WORKER_XP_LEVELS = [0, 100, 300, 700];
@@ -194,6 +196,11 @@ export const PROGRESSION = {
     woodenMallet: { label: "Wooden mallet", desc: "Carved by the Carpenter. Keep one in store to operate the Mason’s Yard.", group: "tool" },
     stonePick: { label: "Stone pick", desc: "Opens surface outcrops: the Quarry (on grey rock) and a Mine's first level (on an ore outcrop), and lets the hero mine their outcrops by hand; with a knife, prospecting iron ore and rock.", group: "tool" },
     stoneKnife: { label: "Stone knife", desc: "Skins game: Hunter's Hut (hides). With a pick, prospecting.", group: "tool" },
+    rope: { label: "Rope", desc: "Twisted from hemp at a Dock. Every boat needs some.", group: "material" },
+    rowboat: { label: "Rowboat", desc: "A small open boat, light and quick. Built at a Dock and moored there.", group: "tool" },
+    fishingBoat: { label: "Fishing boat", desc: "A broad boat with room for nets and a catch. Built at a Dock and moored there.", group: "tool" },
+    riverBarge: { label: "River barge", desc: "A flat, heavy hull that carries far more than a wagon. Built at a Shipyard and moored there.", group: "tool" },
+    seaShip: { label: "Sea ship", desc: "A tall-sided ship that can carry a whole host. Built at a Shipyard and moored there.", group: "tool" },
     timberProps: { label: "Timber props", desc: "Pit supports: a mine can be sunk to level 2 (shaft). Shafts wear one out every few days (none in store: cave-ins); props in store also keep nests away.", group: "tool" },
     hide: { label: "Hide", desc: "From a Hunter's Hut's kills (also pasture animals and game you hunt yourself). Bellows leather (the Blast furnace).", group: "material" },
     bellows: { label: "Bellows", desc: "Leather and wood. Blows the Blast furnace: the Bloomery's level 2 needs it.", group: "tool" },
@@ -324,6 +331,12 @@ export const PROGRESSION = {
     { id: "mineLamps", label: "Make miner's lamps", output: "mineLamps", amount: 1, stock: { iron: 2, wood: 2 }, station: TileType.Blacksmith, seconds: 30, cap: 1 },
     { id: "mineVent", label: "Build an air vent", output: "mineVent", amount: 1, stock: { wood: 6, rock: 6 }, needs: { stoneAxe: 1 }, station: TileType.CarpentersShop, seconds: 30, cap: 1 },
     { id: "minePump", label: "Build a bucket pump", output: "minePump", amount: 1, stock: { wood: 8, iron: 4 }, needs: { stoneAxe: 1, carpenterTools: 1 }, station: TileType.CarpentersShop, seconds: 30, cap: 1 },
+    // Q4c.1 boats: rope is kept in store, boats are only made to order (a finished one is moored at the yard's shore).
+    { id: "rope", label: "Twist rope", output: "rope", amount: 1, stock: { cotton: 2 }, station: TileType.Dock, seconds: 15, cap: 60, autoCap: 10 },
+    { id: "rowboat", label: "Build a rowboat", output: "rowboat", amount: 1, stock: { wood: 12 }, items: { rope: 1 }, station: TileType.Dock, seconds: 60, cap: 8, orderOnly: true },
+    { id: "fishingBoat", label: "Build a fishing boat", output: "fishingBoat", amount: 1, stock: { wood: 24 }, items: { rope: 3 }, station: TileType.Dock, seconds: 100, cap: 8, orderOnly: true },
+    { id: "riverBarge", label: "Build a river barge", output: "riverBarge", amount: 1, stock: { wood: 50, iron: 6 }, items: { rope: 6 }, station: TileType.Shipyard, seconds: 180, cap: 6, orderOnly: true },
+    { id: "seaShip", label: "Build a sea ship", output: "seaShip", amount: 1, stock: { wood: 110, iron: 20 }, items: { rope: 16 }, station: TileType.Shipyard, seconds: 360, cap: 6, orderOnly: true },
     // Furniture (crafting plan step 4): only to order (house upgrades use it up: HOUSE_UPGRADE_FURNITURE).
     { id: "bed", label: "Make a bed", output: "bed", amount: 1, stock: { wood: 6 }, station: TileType.CarpentersShop, seconds: 40, orderOnly: true },
     { id: "table", label: "Make a table", output: "table", amount: 1, stock: { wood: 5 }, station: TileType.CarpentersShop, seconds: 30, orderOnly: true },
@@ -496,6 +509,9 @@ export const PROGRESSION = {
     // The Stamp Mill is millwork on a miner's know-how (carpenter's tools, a Mine; water near to wash:
     // STAMP_MILL_WATER_RADIUS_TILES).
     [TileType.StampMill]: { requires: { items: { carpenterTools: 1 }, buildings: [{ tile: TileType.IronMinePost }] } },
+    // Q4c.1: both also need the right shore (server/src/boats.ts yardShoreProblem). The Dock twists the Shipyard's rope.
+    [TileType.Dock]: { requires: { items: { stoneAxe: 1 } } },
+    [TileType.Shipyard]: { requires: { items: { carpenterTools: 1 }, buildings: [{ tile: TileType.Dock }] } },
     // The Glassworks: a kiln-builder's furnace, fed with the Stamp Mill's sand.
     [TileType.Glassworks]: { requires: { buildings: [{ tile: TileType.Kiln }, { tile: TileType.StampMill }] } },
     // The Mint: gold dust from a Stamp Mill, dies cut at a Blacksmith.
@@ -540,6 +556,8 @@ export const PROGRESSION = {
     [TileType.StampMill]: "washer",
     [TileType.Glassworks]: "glassblower",
     [TileType.Mint]: "minter",
+    [TileType.Dock]: "boatwright",
+    [TileType.Shipyard]: "boatwright",
   } as Partial<Record<TileType, Profession>>,
   // The Progression panel's chains (order only: every step's needs come from `buildings` / `recipes` above).
   chains: [
@@ -547,6 +565,7 @@ export const PROGRESSION = {
     // Layered mines: Quarry -> Mine L1 (copper, tin, lime) -> Bloomery / bronze -> Blacksmith -> bronze pickaxe -> Mine L2
     // (iron, coal) -> iron blooms -> iron pickaxe -> Mine L3 (gold, lead).
     { id: "mining", label: "Mining & ore", steps: [{ item: "stonePick" }, { building: TileType.RockMinePost }, { building: TileType.IronMinePost }, { item: "copperOre" }, { item: "tinOre" }, { item: "limestone" }, { building: TileType.Bloomery }, { item: "bronze" }, { building: TileType.Blacksmith }, { item: "bronzePick" }, { item: "timberProps" }, { item: "coal" }, { item: "ironBloom" }, { item: "ironPick" }, { item: "mineVent" }, { item: "minePump" }, { item: "goldOre" }, { item: "leadOre" }, { item: "mineLamps" }] },
+    { id: "boats", label: "Boats", steps: [{ building: TileType.Dock }, { item: "rope" }, { item: "rowboat" }, { item: "fishingBoat" }, { building: TileType.Shipyard }, { item: "riverBarge" }, { item: "seaShip" }] },
     { id: "ore", label: "Crushing & washing", steps: [{ item: "carpenterTools" }, { building: TileType.StampMill }, { item: "washedTin" }, { item: "goldDust" }, { item: "crushedIron" }, { item: "sand" }] },
     { id: "glass", label: "Glass", steps: [{ item: "limestone" }, { item: "sand" }, { building: TileType.Glassworks }, { item: "glass" }, { item: "glassPanes" }, { item: "bottles" }] },
     { id: "gold", label: "Gold & lead", steps: [{ item: "goldOre" }, { item: "goldDust" }, { building: TileType.Mint }, { item: "coins" }, { item: "leadOre" }, { item: "lead" }] },
@@ -570,7 +589,7 @@ export const PROFESSION_LABEL: Record<Profession, string> = {
   woodcutter: "Woodcutter", miner: "Miner", farmer: "Farmer", farmhand: "Farmhand", tailor: "Tailor", smith: "Smith",
   smelter: "Smelter", collier: "Collier", miller: "Miller", baker: "Baker", jeweler: "Jeweler", brewer: "Brewer", innkeeper: "Innkeeper",
   hunter: "Hunter", forager: "Forager", herder: "Animal Keeper", digger: "Digger", potter: "Potter", salter: "Salter",
-  carpenter: "Carpenter", mason: "Mason", smoker: "Smoker", dairyman: "Dairy hand", founder: "Founder", washer: "Ore washer", glassblower: "Glassblower", minter: "Minter",
+  carpenter: "Carpenter", mason: "Mason", smoker: "Smoker", dairyman: "Dairy hand", founder: "Founder", washer: "Ore washer", glassblower: "Glassblower", minter: "Minter", boatwright: "Boatwright",
 };
 
 // Names for the buildings the table refers to (needs text).
@@ -605,6 +624,7 @@ export const PROGRESSION_BUILDING_LABEL: Partial<Record<TileType, string>> = {
   [TileType.Foundry]: "Foundry",
   [TileType.CarpentersShop]: "Carpenter’s Shop", [TileType.MasonsYard]: "Mason’s Yard", [TileType.TailorShop]: "Tailor Shop",
   [TileType.StampMill]: "Stamp Mill",
+  [TileType.Dock]: "Dock", [TileType.Shipyard]: "Shipyard",
   [TileType.Glassworks]: "Glassworks",
   [TileType.Mint]: "Mint",
   [TileType.LimeQuarry]: "Lime Quarry",
@@ -662,6 +682,8 @@ export const TRADE_TOOLS:Partial<Record<TileType,Partial<Record<ItemId,number>>>
  [TileType.Mill]:{millstone:1},
  [TileType.Bakery]:{clayOven:1},
  [TileType.StampMill]:{carpenterTools:1},
+ [TileType.Dock]:{stoneAxe:1},
+ [TileType.Shipyard]:{carpenterTools:1},
  [TileType.SaltWorks]:{clayPot:2},
  [TileType.LivestockBarn]:{milkPail:1},
  [TileType.Dairy]:{milkPail:1},
@@ -691,6 +713,7 @@ const RECIPE_CATEGORY_BY_OUTPUT: Partial<Record<ItemId, RecipeCategory>> = {
   mineLamps: "gear", mineVent: "gear", minePump: "gear", brewingVat: "gear", smokingRacks: "gear",
   tableware: "goods", clayPot: "goods", glassPanes: "goods", bottles: "goods", coins: "goods", roofTiles: "goods", bricks: "goods",
   bed: "furniture", table: "furniture", chair: "furniture", chest: "furniture", shelf: "furniture",
+  rowboat: "boats", fishingBoat: "boats", riverBarge: "boats", seaShip: "boats",
 };
 // Crafting plan step 4: the furniture a house upgrade uses up ([House -> level 2, level 2 -> 3]); it then stands in the
 // house (server interiors.ts). The wood / rock / clothes are HOUSE_UPGRADE_COSTS (server constants.ts).

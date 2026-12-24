@@ -407,6 +407,8 @@ export interface ClanProgress {
   steward?: import("./stewardWords.js").StewardState;
   // Q4b.9 the host's temporary camps (hostCamps.ts).
   hostCamps?: import("./hostCampData.js").HostCamp[];
+  // Q4c.1 the clan's boats and ships (boats.ts).
+  boats?: import("./boats.js").Boat[];
   // Q3.4 logistics (server/src/armyUpkeep.ts): pack mules and army wagons bought, and the food packed for soldiers
   // away from home (optional: older saves have none).
   // Q4b.5: ammunition, medicine, the part of a repair kit used up, and how full the player has it packed (1: full).

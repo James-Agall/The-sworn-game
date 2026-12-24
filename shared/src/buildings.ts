@@ -114,6 +114,7 @@ export const BUILD_COSTS = {
   [TileType.Foundry]: { wood: 15, rock: 15 },
   [TileType.CarpentersShop]: { wood: 20 }, [TileType.MasonsYard]: { wood: 20, rock: 10 },
   [TileType.StampMill]: { wood: 25, rock: 10, iron: 4 },
+  [TileType.Dock]: { wood: 25, rock: 5 }, [TileType.Shipyard]: { wood: 60, rock: 20, iron: 10 },
   [TileType.Glassworks]: { wood: 15, rock: 20 },
   [TileType.Mint]: { wood: 10, rock: 25, iron: 6 },
   [TileType.LimeQuarry]: { wood: 15, rock: 5 },

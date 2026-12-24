@@ -12,6 +12,8 @@ import { houseHasChores, isAnimalHouseTile } from "./animals.js";
 import { roundInfoLines } from "./rounds.js";
 import {KEEPER_XP_PER_SECOND} from '@colony/shared/animals';
 import {keeperHasAnimals} from './animals.js';
+import { BOAT_KINDS, isBoatKind, isBoatYard } from "@colony/shared/boats";
+import { launchBoat, mooredLine, sanitizeBoats } from "./boats.js";
 import { mealWorkMult } from "./cooking.js";
 import { TICK_RATE, TileType, type ProgressionSnapshot } from "@colony/shared/protocol";
 import {
@@ -68,6 +70,7 @@ function itemTotals(): Partial<Record<ItemId, number>> {
   const out: Partial<Record<ItemId, number>> = {};
   for (const id of Object.keys(state.progress.items) as ItemId[]) out[id] = itemCount(id);
   for (const id of Object.keys(GEAR_ITEMS) as ItemId[]) out[id] = itemCount(id);
+  for (const id of BOAT_KINDS) out[id] = itemCount(id);
   return out;
 }
 
@@ -155,6 +158,7 @@ export function progressionInfo(tx: number, ty: number, t: TileType): string[] |
     if (workers.length > 0 && stationRecipes(t).length > 0 && ![...workers].some((c) => c.postX === tx && c.postY === ty && stationJobs.has(c.id))) lines.push(`${CRAFT_RECIPES[t] && [...workers].some((c) => c.state === "crafting") ? CRAFT_MEANWHILE[CRAFT_RECIPES[t]!.output] ?? "Meanwhile" : "Idle"}: ${stationIdleReason(t, level)}`);
     if (t === TileType.IronMinePost || t === TileType.RockMinePost) lines.push(depositLine(tx, ty));
     const tool=missingTradeTool(t);if(tool)lines.push("Waiting for "+PROGRESSION.items[tool].label);
+    if (isBoatYard(t) && mooredLine(tx, ty)) lines.push(mooredLine(tx, ty));
     if(t===TileType.CarpentersShop) lines.push("Level 2: one in five batches saves one wood.");
     if(t===TileType.Blacksmith) lines.push("Level 3: 15% chance to improve a batch grade.");
     if (workers.length > 0) lines.push(`Works at tier ${tier} of ${level}: speed x${tierSpeed(tier).toFixed(2)}, quality ${QUALITY_GRADES[Math.min(tier, MAX_QUALITY) - 1].label}`);
@@ -555,6 +559,12 @@ export function updateStationWork(c: Colonist): boolean {
       xp[prof]=(xp[prof]??0)+batchXp(job.recipe,job.units)*Math.max(job.recipe.workerLevel??1,job.recipe.stationLevel??1)*xpGainMult(c,prof);
       const after=workerLevel(c); if(after>before) broadcastEvent("build", c.person.name+" is now a level-"+after+" "+PROFESSION_LABEL[prof]);
     }
+    const made = job.recipe.output;
+    if (isBoatKind(made)) {
+      for (let i = 0; i < job.units; i++) launchBoat(made, c.postX, c.postY, trade);
+      broadcastEvent("build", `${PROGRESSION.items[made].label} finished: it is moored by the ${buildingLabel(trade)}`);
+      return true;
+    }
     // NPC stats: Intelligence now and then lifts (or, below 5, drops) the grade (personStats.ts qualityShift).
     produceItem(job.recipe.output, job.units + depositExtra(c), Math.min(3, effectiveTier(c) + room.grade + (job.recipe.gradeBonus ?? 0) + (prof==="smith" && workerLevel(c)>=3 && Math.random()<.15?1:0) + qualityShift(c)));
   }
@@ -746,6 +756,7 @@ function buildSnapshot(): ProgressionSnapshot {
   const items: Record<string, number[]> = {};
   for (const [k, v] of Object.entries(state.progress.items)) if (v && v.some((n) => n > 0)) items[k] = [...v];
   for (const id of Object.keys(GEAR_ITEMS) as ItemId[]) if (itemCount(id) > 0) items[id] = [itemCount(id), 0, 0];
+  for (const id of BOAT_KINDS) if (itemCount(id) > 0) items[id] = [itemCount(id), 0, 0];
   const locked: Record<number, string[]> = {};
   const next: string[] = [];
   if (!open) {
@@ -803,6 +814,7 @@ export function progressForSave(c: Clan): ClanProgress {
     ...(sanitizeRoles(c.progress.roles) ? { roles: sanitizeRoles(c.progress.roles) } : {}),
     ...(sanitizeSteward(c.progress.steward) ? { steward: sanitizeSteward(c.progress.steward) } : {}),
     ...(sanitizeHostCamps(c.progress.hostCamps) ? { hostCamps: sanitizeHostCamps(c.progress.hostCamps) } : {}),
+    ...(sanitizeBoats(c.progress.boats) ? { boats: sanitizeBoats(c.progress.boats) } : {}),
     ...(sanitizeLogistics(c.progress.logistics) ? { logistics: sanitizeLogistics(c.progress.logistics) } : {}),
     ...(sanitizeSpoils(c.progress.spoils) ? { spoils: sanitizeSpoils(c.progress.spoils) } : {}),
     ...(sanitizeRenown(c.progress.renown) ? { renown: sanitizeRenown(c.progress.renown) } : {}),
@@ -832,6 +844,8 @@ export function restoreProgress(c: Clan, saved: ClanProgress | undefined) {
     if (steward) c.progress.steward = steward;
     const hostCamps = sanitizeHostCamps(saved.hostCamps);
     if (hostCamps) c.progress.hostCamps = hostCamps;
+    const boats = sanitizeBoats(saved.boats);
+    if (boats) c.progress.boats = boats;
     const logistics = sanitizeLogistics(saved.logistics);
     if (logistics) c.progress.logistics = logistics;
     const spoils = sanitizeSpoils(saved.spoils);

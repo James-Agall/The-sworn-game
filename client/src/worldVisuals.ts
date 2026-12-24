@@ -148,7 +148,7 @@ export const TILE_SPRITE_FILES: Partial<Record<TileType, string>> = {
   // (inert legacy) mines.
   [TileType.Foundry]: "blacksmith",
   [TileType.CarpentersShop]: "barn", [TileType.MasonsYard]: "blacksmith",
-  [TileType.StampMill]: "barn",
+  [TileType.StampMill]: "barn", [TileType.Dock]: "barn", [TileType.Shipyard]: "barn",
   [TileType.Glassworks]: "blacksmith",
   [TileType.Mint]: "tavern",
   [TileType.LimeQuarry]: "quarry",
@@ -167,6 +167,7 @@ export const TILE_SPRITE_FILES: Partial<Record<TileType, string>> = {
 export const TILE_OPTIONAL_ART: Partial<Record<TileType, string>> = {
   ...COMPLETED_BUILDING_ART,
   [TileType.CarpentersShop]:"trades/carpenter", [TileType.MasonsYard]:"trades/mason",
+  [TileType.Dock]:"trades/dock", [TileType.Shipyard]:"trades/shipyard",
   [TileType.CityWatch]:"industry-complete/city-watch",
   [TileType.HunterHut]: "hunterHut",
   [TileType.ForagerHut]: "foragerHut",

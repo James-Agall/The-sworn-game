@@ -88,7 +88,7 @@ export const STATION_SKILL: Partial<Record<TileType, HeroSkill>> = {
   [TileType.Foundry]: "smelting",
   // Crushing / washing ore and the new mines are mining work.
   [TileType.CarpentersShop]: "woodcutting", [TileType.MasonsYard]: "mining",
-  [TileType.StampMill]: "mining",
+  [TileType.StampMill]: "mining", [TileType.Dock]: "woodcutting", [TileType.Shipyard]: "woodcutting",
   // Glassblowing is furnace craft like the Kiln.
   [TileType.Glassworks]: "pottery",
   // Minting is the trader's craft.

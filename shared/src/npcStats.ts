@@ -121,7 +121,7 @@ export const PASSION_LABEL: Record<PassionId, string> = { ...PROFESSION_LABEL, s
 type PassionRule = "str" | "craft" | "mind" | "spirit" | "wild" | "soldier";
 export const PASSION_RULE: Record<PassionId, PassionRule> = {
   woodcutter: "str", miner: "str", digger: "str", farmer: "str", farmhand: "str", mason: "str", collier: "str", builder: "str",
-  smith: "craft", smelter: "craft", founder: "craft", carpenter: "craft", potter: "craft", washer: "craft",
+  smith: "craft", smelter: "craft", founder: "craft", carpenter: "craft", boatwright: "craft", potter: "craft", washer: "craft",
   jeweler: "mind", glassblower: "mind", minter: "mind", tailor: "mind", brewer: "mind", baker: "mind", miller: "mind",
   dairyman: "mind", salter: "mind", smoker: "mind",
   innkeeper: "spirit", priest: "spirit",

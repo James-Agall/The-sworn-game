@@ -83,6 +83,8 @@ import { buildingPostsInfo } from "./work.js";
 import { stationOrdersAt, markUnlocked, progressionBlocker, progressionInfo, gatesOpen, houseFurnitureRows, } from "./progression.js";
 import { BUILDING_LEVEL_WORK_BONUS, CLAY_PIT_DRY_SECONDS_MULT, CLAY_PIT_WATER_RADIUS_TILES, HOUSE_UPGRADE_FURNITURE, PROGRESSION, type ItemId } from "@colony/shared/progression";
 import { AGRI_BUILDING_TILES, SALT_WORKS_WATER_RADIUS_TILES } from "@colony/shared/agri";
+import { isBoatYard } from "@colony/shared/boats";
+import { yardShoreProblem } from "./boats.js";
 import { ANVIL_TIER_TEXT, INDUSTRY_STATION_TILES, STAMP_MILL_WATER_RADIUS_TILES } from "@colony/shared/industry";
 import { noteOrchardPlanted } from "./agri.js";
 import { mineInfo } from "./mines.js";
@@ -623,6 +625,8 @@ export function placementCost(tile: TileType, current: TileType, tx: number, ty:
     case TileType.CarpentersShop:
     case TileType.MasonsYard:
     case TileType.StampMill:
+    case TileType.Dock:
+    case TileType.Shipyard:
     case TileType.Glassworks:
     case TileType.Mint:
     case TileType.LimeQuarry:
@@ -1208,6 +1212,15 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
   if (!upgradeInPlace && tile === TileType.StampMill && !state.creative && !clayPitWaterNear(tx, ty, STAMP_MILL_WATER_RADIUS_TILES)) {
     sendEvent(player, "build", `A Stamp Mill needs water within ${STAMP_MILL_WATER_RADIUS_TILES} tiles to wash its ore: a pond, a river or a dug Moat`);
     return;
+  }
+
+  // Q4c.1: a boat yard needs its shore, in creative mode too (its boats must reach the water).
+  if (!upgradeInPlace && isBoatYard(tile)) {
+    const problem = yardShoreProblem(tx, ty, tile);
+    if (problem) {
+      sendEvent(player, "build", problem);
+      return;
+    }
   }
 
   // Progression tree: tools, buildings and (phase 2) worker levels gate new buildings and upgrades.

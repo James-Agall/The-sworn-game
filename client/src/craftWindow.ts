@@ -30,7 +30,7 @@ export interface CraftWindowUi {
 
 // Tab groups; a trade not listed here goes under Craft.
 const TRADE_GROUPS: { label: string; tiles: TileType[] }[] = [
-  { label: "Craft", tiles: [TileType.CarpentersShop, TileType.MasonsYard, TileType.TailorShop, TileType.ClayPit, TileType.Kiln, TileType.Glassworks] },
+  { label: "Craft", tiles: [TileType.CarpentersShop, TileType.MasonsYard, TileType.TailorShop, TileType.ClayPit, TileType.Kiln, TileType.Glassworks, TileType.Dock, TileType.Shipyard] },
   { label: "Metal", tiles: [TileType.CharcoalBurner, TileType.Bloomery, TileType.Blacksmith, TileType.StampMill, TileType.Mint] },
   { label: "Food", tiles: [TileType.Mill, TileType.Bakery, TileType.Brewery, TileType.Smokehouse, TileType.Dairy, TileType.SaltWorks, TileType.ForagerHut] },
 ];

@@ -6,7 +6,7 @@ export type FieldId = "metal" | "pottery" | "wood" | "livestock" | "bread" | "pr
 export const WORK_FIELDS: Record<FieldId, { label: string; worker: string; tiles: TileType[] }> = {
   metal: { label: "Metal", worker: "Metalworker", tiles: [TileType.CharcoalBurner, TileType.StampMill, TileType.Bloomery, TileType.Blacksmith] },
   pottery: { label: "Pottery and masonry", worker: "Potter and mason", tiles: [TileType.ClayPit, TileType.Kiln, TileType.MasonsYard] },
-  wood: { label: "Wood", worker: "Woodwright", tiles: [TileType.LumberjackPost, TileType.CarpentersShop] },
+  wood: { label: "Wood", worker: "Woodwright", tiles: [TileType.LumberjackPost, TileType.CarpentersShop, TileType.Dock, TileType.Shipyard] },
   livestock: { label: "Livestock", worker: "Shepherd", tiles: [TileType.ChickenCoop, TileType.LivestockBarn, TileType.PigSty, TileType.SheepPen, TileType.Pasture, TileType.PigPasture, TileType.WoolFarm] },
   bread: { label: "Bread and drink", worker: "Victualler", tiles: [TileType.Mill, TileType.Bakery, TileType.Brewery] },
   preserving: { label: "Preserving and dairy", worker: "Larderer", tiles: [TileType.SaltWorks, TileType.Smokehouse, TileType.Dairy] },

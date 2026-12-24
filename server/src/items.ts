@@ -1,5 +1,6 @@
 // items.ts: the acting clan's store of made things: how many, take, add.
 import { MAX_QUALITY, type ItemId } from "@colony/shared/progression";
+import { isBoatKind } from "@colony/shared/boats";
 import { state } from "./state.js";
 import type { EquipSlot } from "@colony/shared/protocol";
 
@@ -12,12 +13,14 @@ export const snapshotDirty = new Set<number>();
 export function itemCount(id: ItemId): number {
   const slot = GEAR_ITEMS[id];
   if (slot) return state.equipment[slot][0] ?? 0;
+  // A boat lies on the water (progress.boats, boats.ts): counted here, never taken from or added to the store.
+  if (isBoatKind(id)) return (state.progress.boats ?? []).filter((b) => b.kind === id).length;
   return (state.progress.items[id] ?? []).reduce((a, b) => a + b, 0);
 }
 
 // Takes n of `id`, poorest grade first. False (nothing taken) when the stock is short.
 export function takeItem(id: ItemId, n: number): boolean {
-  if (itemCount(id) < n) return false;
+  if (isBoatKind(id) || itemCount(id) < n) return false;
   const slot = GEAR_ITEMS[id];
   if (slot) {
     state.equipment[slot][0] -= n;
