@@ -1,6 +1,7 @@
 import { showStrategyDebug } from "./strategyDebug";
 import { setupStorePanel } from "./storePanel";
 import { setupLootPanel } from "./lootPanel";
+import { setupMiniOverlay } from "./minigames/overlay";
 import {setupPartyUi} from './party';
 import { ROLE_RULES } from "@colony/shared/enemyCombat";
 import { rightMouseSelects, attackSpec, combatWeapon } from "@colony/shared/combatRules";
@@ -842,6 +843,11 @@ async function main() {
   let armyRef: ReturnType<typeof setupArmyWindow> | undefined;
   const storeUi = setupStorePanel({ send: (m) => sendMessage(m) });
   const lootUi = setupLootPanel({ send: (m) => sendMessage(m) });
+  // Phase 7b mini games.
+  const miniUi = setupMiniOverlay({
+    send: (m) => sendMessage(m), sound: (key) => sound.play(key), tileAt: (tx, ty) => tileAt(tx, ty),
+    order: (tile, recipeId) => { if (isTradeTile(tile)) sendMessage({ type: "setTradeOrder", tile, recipeId, mode: "make", amount: 1, add: true }); },
+  });
   const zonesUi = setupZones({ tileSize: () => tileSize, worldTilesX: () => worldTilesX, send: (m) => sendMessage(m) });
   worldLayer.addChild(zonesUi.ground);
   worldLayer.addChild(zonesUi.overlay);
@@ -2487,6 +2493,8 @@ async function main() {
       strategyApi.setCaravanRoutes(message.routes);
     } else if (message.type === "loot") {
       lootUi.onLoot(message);
+    } else if (message.type === "miniGame") {
+      miniUi.onMessage(message);
     } else if (message.type === "store") {
       storeUi.onStore(message);
     } else if (message.type === "buildingInfo") {

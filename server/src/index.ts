@@ -15,6 +15,7 @@ import { handleBuySeed, handleCook } from "./cooking.js";
 import { handleFollow, handleReviveFollower, partySnapshot } from "./followers.js";
 import { handleCombatInput, playerCombatLive, playerStamina } from "./playerCombat.js";
 import { handlePersonalCraft, handleStockWithdraw } from "./herolife.js";
+import { checkMiniSessions, endSession, handleMiniGame } from "./minigames/index.js";
 import { handleHeroAppearance, playerVisual } from "./heroes.js";
 // index.ts: boot and wiring. Imports every server module in evaluation order (types, constants and state
 // first; see ROADMAP "Server module split"), generates the world, starts the HTTP/WebSocket server (net.ts),
@@ -281,6 +282,7 @@ function leaveGame(player: Player) {
   // Already gone: a newer connection of the same page took over.
   if (players.get(player.id) !== player) return;
   releaseConversation(player);
+  endSession(player);
   rememberPlace(player);
   players.delete(player.id);
   recordLeave(player);
@@ -623,6 +625,8 @@ function handleMessage(player: Player, message: ClientMessage) {
     sendChunks(player, message.chunks);
   } else if (message.type === "chronicleSeen") {
     markChronicleSeen(player, message.id);
+  } else if (message.type === "miniGame") {
+    handleMiniGame(player, message);
   } else if(message.type === "heroCraft") {
     handlePersonalCraft(player,message.recipe);
   } else if(message.type === "stockWithdraw") {
@@ -763,6 +767,7 @@ function serverTick() {
   const tickStart = TEST_HOOKS ? performance.now() : 0;
   // Strategy mode phase 5: time scale (see timeScale). Paused / loading: no steps, snapshots every tick.
   let stepped = false;
+  checkMiniSessions();
   if (!state.isPaused && !state.simHeldForLoad) {
     state.simAccum += state.timeScale;
     while (state.simAccum >= 1) {

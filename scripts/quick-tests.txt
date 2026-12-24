@@ -152,3 +152,5 @@ server/steward-test.mts
 server/supplies-test.mts
 server/supply-caravans-test.mts
 server/forage-test.mts
+server/mini-frame-test.mts
+client/mini-views-test.mjs

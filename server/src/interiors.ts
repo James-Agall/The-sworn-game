@@ -4,6 +4,7 @@ import { siteByNum } from "./siteLookup.js";
 import { collidesAt } from "./pathfinding.js";
 import {partyActors,partyPosition,openPartyTalk} from './partyLife.js';
 import {interiorConversationHeld} from './conversationHold.js';
+import {miniGamesAt} from '@colony/shared/minigames';
 import {buildWorkplaceMap,STATION_PROPS,craftBlockOf} from '@colony/shared/workplaces';
 import { combatMotion } from "./playerCombat.js";
 import { weddingGuestsAt } from "./romance.js";
@@ -957,6 +958,7 @@ export function interiorInteract(p: Player) {
     if (d > INTERIOR_USE_RANGE_TILES) continue;
     if (q.prop === "bed" || q.prop === "bedFine") offer(d, () => bedTalk(p, v.view.canSleep, v.view.threat, inside(q.x, q.y)));
     else if (WORK_PROPS.has(q.prop) && interiorWorkstation(p)) offer(d + 1, () => handlePersonalCraft(p));
+    else if (WORK_PROPS.has(q.prop) && miniHere(p)) offer(d + 1, () => askMini(p));
     // Stairs travel by stepping onto them (E there only says so): a chest / bed beside them comes first.
     else if(v.view.furniture?.some(f=>f.x===q.x&&f.y===q.y))offer(d+(v.view.furniture.find(f=>f.x===q.x&&f.y===q.y)?.action==='travel'?0.5:0),()=>handleInteriorUse(p,q.x,q.y));
     else if (q.prop === "chest") offer(d, () => (v.view.chest ? chestTalk(p, "", inside(q.x, q.y)) : toast(p, "This chest is not yours")));
@@ -1218,6 +1220,7 @@ export function handleInteriorUse(p:Player,x:number,y:number){
  const at={key:I.key,x:px(x),y:px(y),anchor:{x:I.tx,y:I.ty}};
  if(q.prop==='chest'){if(v.view.chest)chestTalk(p,'',at);else toast(p,'This chest is not yours');}
  else if(WORK_PROPS.has(q.prop)&&interiorWorkstation(p))handlePersonalCraft(p);
+ else if(WORK_PROPS.has(q.prop)&&miniHere(p))askMini(p);
  else if(q.prop==='bed'||q.prop==='bedFine')bedTalk(p,v.view.canSleep,v.view.threat,at);
 }
 export const homeDesignsForSave=()=>Array.from(homeDesigns.entries());
@@ -1265,6 +1268,9 @@ export function standAtCraftBlock(p:Player):boolean{
   for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,j=ny*m.w+nx;if(nx<0||ny<0||nx>=m.w||ny>=m.h||solid[j]||seen.has(j))continue;seen.add(j);queue.push(j);}}
  return false;
 }
+// Phase 7b: a building of the hero's clan with a mini game but no crafting block of its own (stables, hunter's hut ...).
+const miniHere=(p:Player)=>{const I=p.interior;return !!I&&miniGamesAt(I.tile as TileType).length>0&&'kind'in accessFor(p,I.tx,I.ty,I.tile as TileType);};
+const askMini=(p:Player)=>sendTo(p,{type:'miniGame',op:'ask',tx:p.interior!.tx,ty:p.interior!.ty});
 export function interiorWorkstation(p:Player){
  const I=p.interior;
  if(!I||p.dead||encounterKind(I.tile)||!STATION_SKILL[I.tile as TileType]||state.tiles[tileIndex(I.tx,I.ty)]!==I.tile)return null;const acc=accessFor(p,I.tx,I.ty,I.tile as TileType);if(!('kind'in acc))return null;return mapOf(I).map.props.some(q=>WORK_PROPS.has(q.prop)&&Math.hypot(px(q.x)-I.x,px(q.y)-I.y)<=INTERIOR_USE_RANGE_TILES*TILE_SIZE)?{tx:I.tx,ty:I.ty,tile:I.tile as TileType}:null;

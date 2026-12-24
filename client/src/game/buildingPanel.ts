@@ -3,6 +3,8 @@
 // Split out of main.ts (2026-11-26).
 import { setupChronicle } from "../chronicle";
 import { isTradeTile, openCraftWindow } from "../craftWindow";
+import { miniGamesAt } from "@colony/shared/minigames";
+import { openMiniGame } from "../minigames/overlay";
 import { Application, Container, Graphics } from "pixi.js";
 import { createAnimalPanel } from "../animals";
 import { ROOM_STAT_ICON, iconImg, roomRoleIconUrl } from "../spriteRegistry";
@@ -98,6 +100,9 @@ export function createBuildingPanel(game: BuildingPanelContext) {
   // Crafting window: a workshop's orders are its trade's, shared by every workshop of the type.
   const ordersBtn=document.createElement("button");ordersBtn.className="econ-btn";ordersBtn.textContent="Crafting orders";ordersBtn.hidden=true;bpBonusesEl.after(ordersBtn);
   let ordersTile=0;ordersBtn.addEventListener("click",()=>{ordersBtn.blur();openCraftWindow(ordersTile);});
+  // Phase 7b: the building's mini games (the server checks the hero stands at it).
+  const miniBtn=document.createElement("button");miniBtn.className="econ-btn";miniBtn.id="bp-mini";miniBtn.textContent="Work by hand (mini game)";miniBtn.hidden=true;ordersBtn.after(miniBtn);
+  miniBtn.addEventListener("click",()=>{miniBtn.blur();if(infoTile)openMiniGame(infoTile.tx,infoTile.ty);});
   // House upgrades (crafting plan step 4): the furniture the next level uses up, each missing piece with a button that
   // orders it from the Carpenter (the Carpenter's Shop trade order list).
   const bpFurnitureEl = document.createElement("div");
@@ -781,6 +786,7 @@ export function createBuildingPanel(game: BuildingPanelContext) {
       })
     );
     ordersTile=info.tile;ordersBtn.hidden=!isTradeTile(info.tile);
+    miniBtn.hidden=!infoTile||miniGamesAt(info.tile).length===0;
     bpUpgradeRowEl.hidden = info.upgrade === null;
     if (info.upgrade) {
       bpUpgradeBtn.disabled = !info.upgrade.enabled;

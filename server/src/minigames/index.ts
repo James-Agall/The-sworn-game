@@ -1,0 +1,137 @@
+// Phase 7b mini games (Q7b.1), server side: offers the games at a building, starts a round with a seed, replays the
+// player's input log to get the score and pays. A round pauses the world while its player is alone in it; in co-op the
+// world runs on and a raid warning ends the round.
+import { MINI_FALLOFF, MINI_GAMES, MINI_HZ, cleanMiniLog, miniBonus, miniFalloff, miniGamesAt, miniGrade, miniRng, replayMini, type MiniCfg } from "@colony/shared/minigames";
+import { TILE_SIZE, TileType, type Difficulty, type MiniOffer } from "@colony/shared/protocol";
+import { HERO_SKILL_LABEL } from "@colony/shared/herolife";
+import { clanIdAt } from "../clans.js";
+import { raidWarnings } from "../raids.js";
+import { lifeOf, skillLevel, stopHeroBusy } from "../herolife.js";
+import { players, state } from "../state.js";
+import { inBounds, tileIndex } from "../tiles.js";
+import { sendTo } from "../net.js";
+import type { Player } from "../types.js";
+import { MINI_REWARDS, type MiniCtx } from "./rewards.js";
+import { miniSave } from "./save.js";
+
+const REACH_TILES = 3.6;
+// How far a client's clock may run ahead of ours (steps).
+const CLOCK_SLACK = MINI_HZ * 2;
+const DIFFICULTY_EASE: Record<Difficulty, number> = { easy: 1.3, normal: 1, hard: 0.8 };
+const SKILL_EASE = 0.15;
+interface Session { ctx: MiniCtx; cfg: MiniCfg; startedAt: number; tick: number; told?: boolean }
+const sessions = new Map<string, Session>();
+// The player whose round holds the world still.
+let pausedFor: string | null = null;
+
+const roundKey = (c: MiniCtx) => `${c.game.id}:${c.tx},${c.ty}`;
+export function miniEase(p: Player, c: MiniCtx): number {
+  return DIFFICULTY_EASE[state.difficulty] * (1 + SKILL_EASE * (skillLevel(lifeOf(p), c.game.skill) - 1));
+}
+function contextAt(p: Player, id: unknown, tx: unknown, ty: unknown): MiniCtx | string {
+  const game = typeof id === "string" && Object.hasOwn(MINI_GAMES, id) ? MINI_GAMES[id] : undefined;
+  if (!game || !Number.isInteger(tx) || !Number.isInteger(ty) || !inBounds(tx as number, ty as number)) return "No such work here";
+  const x = tx as number, y = ty as number, tile = state.tiles[tileIndex(x, y)] as TileType;
+  if (!game.tiles.includes(tile) || clanIdAt(x, y) !== (p.clan ?? 0)) return "That is not your building";
+  const near = p.interior ? p.interior.tx === x && p.interior.ty === y : Math.hypot((x + 0.5) * TILE_SIZE - p.x, (y + 0.5) * TILE_SIZE - p.y) <= REACH_TILES * TILE_SIZE;
+  if (!near) return "Walk closer first";
+  return { p, game, tx: x, ty: y, tile };
+}
+function offerOf(c: MiniCtx): MiniOffer {
+  const r = MINI_REWARDS[c.game.id], played = miniSave().rounds[roundKey(c)] ?? 0;
+  const recipes = r?.recipes?.(c);
+  return {
+    game: c.game.id, tx: c.tx, ty: c.ty, why: r ? r.why?.(c) ?? "" : "Nothing to do here yet",
+    ...(recipes ? { recipes } : {}), falloff: miniFalloff(played), left: Math.max(0, MINI_FALLOFF.length - played),
+    skill: `${HERO_SKILL_LABEL[c.game.skill]} level ${skillLevel(lifeOf(c.p), c.game.skill)}`,
+  };
+}
+export const miniSession = (p: Player) => sessions.get(p.id);
+
+export function handleMiniGame(p: Player, m: Record<string, unknown>, now = Date.now()) {
+  const say = (why: string) => sendTo(p, { type: "miniGame", op: "refused", why });
+  if (m.op === "cancel") return endSession(p);
+  if (m.op === "finish") return finish(p, m, now);
+  if (p.dead || p.downed) return say("Not now");
+  if (m.op === "open") {
+    if (!Number.isInteger(m.tx) || !Number.isInteger(m.ty) || !inBounds(m.tx as number, m.ty as number)) return;
+    const games = miniGamesAt(state.tiles[tileIndex(m.tx as number, m.ty as number)] as TileType);
+    const cs = games.map((g) => contextAt(p, g.id, m.tx, m.ty));
+    const ok = cs.filter((c): c is MiniCtx => typeof c !== "string");
+    if (!ok.length) return say(cs.length ? (cs[0] as string) : "No such work here");
+    return sendTo(p, { type: "miniGame", op: "offer", offers: ok.map(offerOf) });
+  }
+  if (m.op !== "start") return;
+  const c = contextAt(p, m.game, m.tx, m.ty);
+  if (typeof c === "string") return say(c);
+  const offer = offerOf(c);
+  if (offer.why) return say(offer.why);
+  if (offer.recipes) {
+    const r = offer.recipes.find((q) => q.id === m.recipe);
+    if (!r || r.why) return say(r?.why || "Pick what to make first");
+    c.recipe = r.id;
+  }
+  endSession(p);
+  const seed = Math.floor(Math.random() * 0x7fffffff);
+  c.data = MINI_REWARDS[c.game.id].data?.(c, miniRng(seed ^ 0x2f6b));
+  const cfg: MiniCfg = { seed, ease: Math.round(miniEase(p, c) * 100) / 100, ...(c.data !== undefined ? { data: c.data } : {}) };
+  // Both sides must start from the same numbers: the server keeps what the wire carries.
+  const wire = JSON.parse(JSON.stringify(cfg)) as MiniCfg;
+  stopHeroBusy(p);
+  p.input = { dx: 0, dy: 0 };
+  sessions.set(p.id, { ctx: c, cfg: wire, startedAt: now, tick: state.cycleTick });
+  if (players.size === 1 && !state.isPaused) {
+    state.isPaused = true;
+    state.pausedBy = p.id;
+    pausedFor = p.id;
+  }
+  sendTo(p, { type: "miniGame", op: "round", game: c.game.id, cfg: wire, paused: pausedFor === p.id });
+}
+
+function finish(p: Player, m: Record<string, unknown>, now: number) {
+  const s = sessions.get(p.id);
+  if (!s) return;
+  endSession(p);
+  const refuse = (why: string) => sendTo(p, { type: "miniGame", op: "refused", why });
+  const log = cleanMiniLog(m.log), end = m.end;
+  if (!log || !Number.isInteger(end) || (end as number) < 0) return refuse("The round could not be read");
+  // Nobody plays faster than the clock.
+  if ((end as number) > ((now - s.startedAt) / 1000) * MINI_HZ * 1.05 + CLOCK_SLACK) return refuse("The round could not be read");
+  const c = s.ctx, at = contextAt(p, c.game.id, c.tx, c.ty);
+  if (p.dead || p.downed || typeof at === "string") return refuse(typeof at === "string" ? at : "Not now");
+  const round = replayMini(c.game, s.cfg, log, end as number), score = round.score();
+  const save = miniSave(), key = roundKey(c), falloff = miniFalloff(save.rounds[key] ?? 0);
+  save.rounds[key] = (save.rounds[key] ?? 0) + 1;
+  const grade = miniGrade(score), bonus = miniBonus(score, falloff);
+  const text = MINI_REWARDS[c.game.id].pay(c, { score, grade, bonus, falloff, round });
+  sendTo(p, { type: "miniGame", op: "result", score, grade, text });
+}
+
+// The round is over or dropped: the world goes on if it stood still for it.
+export function endSession(p: Player) {
+  sessions.delete(p.id);
+  if (pausedFor !== p.id) return;
+  pausedFor = null;
+  if (state.pausedBy === p.id) state.isPaused = false;
+}
+// Once a tick: somebody joined, so the world may not stand still any longer; a player who fell or left loses the round.
+export function checkMiniSessions() {
+  if (pausedFor && (players.size > 1 || !players.has(pausedFor))) {
+    const who = pausedFor;
+    pausedFor = null;
+    if (state.pausedBy === who) state.isPaused = false;
+  }
+  for (const [id, s] of sessions) {
+    if (!players.has(id)) sessions.delete(id);
+    else if (s.ctx.p.dead || s.ctx.p.downed) { sendTo(s.ctx.p, { type: "miniGame", op: "stop", why: "You are hurt" }); endSession(s.ctx.p); }
+    // A raid is coming: its clan's players leave their rounds, and are paid for what they did.
+    else if (!s.told && [...raidWarnings.values()].some((r) => r.clan === (s.ctx.p.clan ?? 0) && r.startTick >= s.tick)) {
+      s.told = true;
+      sendTo(s.ctx.p, { type: "miniGame", op: "stop", why: "Raid! You drop your work", pay: true });
+    }
+  }
+}
+export function resetMiniSessions() {
+  sessions.clear();
+  pausedFor = null;
+}

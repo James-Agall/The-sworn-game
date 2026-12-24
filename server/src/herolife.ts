@@ -80,6 +80,7 @@ import { setTile, tileIndicesOf } from "./chunks.js";
 import { chopTree, treeChopsDone } from "./economy.js";
 import { broadcastTileUpdate, circleOffsets, revealAround, sendTo } from "./net.js";
 
+import { miniGamesAt } from "@colony/shared/minigames";
 import { clanIdAt, clanOf, clanTownCenters, townCentersOfClan, withClan } from "./clans.js";
 import { handleTradeWithSite, standingTown, tierOf, tilesToWalls } from "./diplomacy.js";
 import { shopChoice, shopTradeOf } from "./shops.js";
@@ -1227,6 +1228,10 @@ export function handleDialogueChoice(p: Player, idx: unknown) {
     case "craftRecipe":
       return handlePersonalCraft(p, String(c.arg ?? ""));
     // Crafting plan step 5: from the crafting block, the crafting window on this workshop's tab ("Make it myself" works here).
+    case "miniGame":
+      closeTalk(p);
+      if (t.inside) sendTo(p, { type: "miniGame", op: "ask", tx: t.inside.anchor.x, ty: t.inside.anchor.y });
+      return;
     case "openCraftWindow":
       closeTalk(p);
       if (t.inside && !t.inside.world) sendTo(p, { type: "interiorPanel", panel: "craft", tileX: t.inside.anchor.x, tileY: t.inside.anchor.y });
@@ -1680,6 +1685,9 @@ export function handleInteract(p: Player, m: Record<string, unknown> = {}) {
     }
     return handlePersonalCraft(p);
   }
+  // Phase 7b: beside an own building with a mini game (one without a crafting block).
+  const mini = findMiniBuilding(p);
+  if (mini) return void sendTo(p, { type: "miniGame", op: "ask", ...mini });
   if (toolWhy && toolWhy !== "-") return toast(p, toolWhy);
   sendTo(p, { type: "interactNone" });
 }
@@ -1821,6 +1829,13 @@ function findGatherSource(p: Player): { tx: number; ty: number; kind: GatherKind
   return best;
 }
 
+function findMiniBuilding(p: Player): { tx: number; ty: number } | null {
+  const mx = Math.floor(p.x / TILE_SIZE), my = Math.floor(p.y / TILE_SIZE);
+  for (let ty = my - 1; ty <= my + 1; ty++) for (let tx = mx - 1; tx <= mx + 1; tx++) {
+    if (inBounds(tx, ty) && clanIdAt(tx, ty) === (p.clan ?? 0) && miniGamesAt(state.tiles[tileIndex(tx, ty)] as TileType).length) return { tx, ty };
+  }
+  return null;
+}
 function findOwnStation(p: Player, target?: { tx: number; ty: number }): { tx: number; ty: number; tile: TileType } | null {
   if (target) {
     if (!inBounds(target.tx, target.ty)) return null;
@@ -2297,19 +2312,45 @@ function stepWork(p: Player, b: Busy, w: WorkJob) {
    spendEnergy(life,2);
    return toast(p,`${r.label} complete: +${r.amount} to your stockpile.`);
   }
-  // Pay and produce together: interrupted work never destroys inputs, simultaneous crafters cannot double-spend.
+  completeBatch(p,w.skill,r,Math.round(w.job.total/TICK_RATE),tier);
+  toast(p,`${r.label} complete. Added to your ${r.questGear?'equipment inventory':'stockpile'}.`);
+}
+// Pay and produce together: interrupted work never destroys inputs, simultaneous crafters cannot double-spend.
+// grade / extra: a mini game's quality (else the hero's tier) and its extra output.
+function completeBatch(p:Player,skill:HeroSkill,r:PersonalRecipe,seconds:number,tier:number,grade=Math.min(3,tier+(r.gradeBonus??0)),extra=0){
+  const life=lifeOf(p);
   if(!state.creative)for(const[k,n]of Object.entries(r.stock??{}))state.stock[k as ResourceKey]-=n??0;
   for(const[id,n]of Object.entries(r.items??{}))takeItem(id as ItemId,n??0);
   if(r.adventureGear)grantAdventureGear(p,r.adventureGear);
    if(r.questGear)grantStoryShield(p,r.id==='hesta-shield'?'Hestas Riveted Shield':'Dains Watch Shield');
-  if(r.item)produceItem(r.item,r.amount,Math.min(3,tier+(r.gradeBonus??0)));
-  if(r.stockOutput)state.stock[r.stockOutput]+=r.amount;
+  if(r.item)produceItem(r.item,r.amount+extra,grade);
+  if(r.stockOutput)state.stock[r.stockOutput]+=r.amount+extra;
   // Industry extras: Fine steel in store forges each piece a tier better (forgedTier).
   if(r.gear)for(let i=0;i<r.amount;i++)state.equipment[r.gear][forgedTier(r.tier!)-1]++;
-  gainSkill(p,w.skill,Math.max(1,Math.round(w.job.total/TICK_RATE)));
+  gainSkill(p,skill,Math.max(1,seconds));
   spendEnergy(life,2);
   storyEvent(p,'craft',r.item??r.stockOutput??r.id);
-  toast(p,`${r.label} complete. Added to your ${r.questGear?'equipment inventory':'stockpile'}.`);
+}
+// ---- Phase 7b mini games: a round at the crafting block makes two to four batches of one recipe ----
+const miniBatches=(r:PersonalRecipe,seconds:number)=>r.gear?1:Math.max(2,Math.min(4,Math.round(seconds/Math.max(1,r.seconds))));
+export function miniBatchRows(p:Player):{id:string;label:string;why:string}[]{
+ const st=personalStation(p);if(!st||st.tile===TileType.IronMinePost)return[];
+ return personalRecipes(p,st).filter(r=>!r.questGear&&!r.adventureGear&&!r.mineLayer).map(r=>({id:r.id,label:`${r.label} ×${r.amount}`,why:personalRecipeBlock(p,r,st)}));
+}
+export function payMiniBatch(p:Player,id:string,o:{grade?:1|2|3;bonus?:number},score:number,seconds:number):string{
+ const st=personalStation(p),r=st&&personalRecipes(p,st).find(r=>r.id===id);
+ if(!st||!r)return 'You left the crafting block: nothing was made and nothing was used.';
+ const skill=STATION_SKILL[st.tile]!,tier=Math.min(skillLevel(lifeOf(p),skill),Math.max(1,getBuildingLevel(st.tx,st.ty)));
+ let made=0,why='';const most=miniBatches(r,seconds);
+ // Never below one grade under what the hero makes without playing.
+ const grade=o.grade===undefined?undefined:Math.min(3,Math.max(o.grade+(r.gradeBonus??0),Math.min(3,tier)-1)) as 1|2|3;
+ while(made<most&&!(why=personalRecipeBlock(p,r,st))){completeBatch(p,skill,r,Math.round(r.seconds*(0.5+score/200)),tier,grade);made++;}
+ if(!made)return why;
+ // Rounded down but for a near miss: never over the bonus's cap.
+ const extra=Math.floor(r.amount*made*(o.bonus??0)+0.15);
+ if(extra&&r.item)produceItem(r.item,extra,Math.min(3,tier));
+ if(extra&&r.stockOutput)state.stock[r.stockOutput]+=extra;
+ return `${r.label}: ${r.amount*made}${extra?` + ${extra} extra`:''} made${grade&&r.item?`, ${QUALITY_GRADES[grade-1].label} quality`:''}. In your stores.`;
 }
 
 function stepNeeds(p: Player, b: Busy) {
@@ -2543,7 +2584,7 @@ export function handlePersonalCraft(p:Player,id?:string) {
  const I=p.interior;
  const at:TalkInside=I?{key:I.key,x:I.x,y:I.y,anchor:{x:st.tx,y:st.ty}}:{world:true,key:`${st.tx},${st.ty}`,x:(st.tx+.5)*TILE_SIZE,y:(st.ty+.5)*TILE_SIZE,anchor:{x:st.tx,y:st.ty}};
  const panel:ChoiceRt[]=I?[{label:'Crafting window (recipes and orders)',action:'openCraftWindow'}]:[{label:'Building panel',action:'openBuilding'}];
- furnitureTalk(p,'Craft at workstation','Choose a batch to make yourself. Stay at the station while you work. Inputs are taken only when the batch completes; output goes to your stockpile.',([...recipes.map(r=>({label:`${r.label} ×${r.amount} — ${r.seconds}s; ${[...Object.entries(r.stock??{}),...Object.entries(r.items??{})].map(([k,n])=>`${n} ${k}`).join(' + ')}`,action:'craftRecipe' as const,arg:r.id,disabled:personalRecipeBlock(p,r,st)||undefined})),...panel] as ChoiceRt[]),at);
+ furnitureTalk(p,'Craft at workstation','Choose a batch to make yourself. Stay at the station while you work. Inputs are taken only when the batch completes; output goes to your stockpile.',([...recipes.map(r=>({label:`${r.label} ×${r.amount} — ${r.seconds}s; ${[...Object.entries(r.stock??{}),...Object.entries(r.items??{})].map(([k,n])=>`${n} ${k}`).join(' + ')}`,action:'craftRecipe' as const,arg:r.id,disabled:personalRecipeBlock(p,r,st)||undefined})),...panel,...miniGamesAt(st.tile).map(g=>({label:`${g.label}: do it by hand (mini game)`,action:'miniGame' as const}))] as ChoiceRt[]),at);
 }
 export function handleStockWithdraw(p:Player,good:unknown,amount:unknown){
  if(p.dead||isMounted(p)||!nearOwnStore(p,3,true))return toast(p,'Stand beside your stockpile chest or Town Hall (dismount first)');
