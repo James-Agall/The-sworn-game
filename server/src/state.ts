@@ -372,6 +372,8 @@ export interface ClanFields {
   progress: ClanProgress;
 }
 export interface ClanProgress {
+  // Q4.15: the day whose raid lookouts spotted before midday (none is sent again at midday).
+  raidDay?: number;
   bloodRaid?:{day:number;theme:string;id:string;groups?:string[];banner?:string;losses:number};
   // Old saves only: per-building orders ("x,y"), carried into tradeOrders on load (progression.ts restoreProgress).
   orders?:Record<string,import("@colony/shared/protocol").StationOrder[]>;

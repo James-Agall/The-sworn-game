@@ -227,6 +227,7 @@ export const TOPICS: GuideTopic[] = [
         heading: "Night raids",
         body: [
           `Each day raiders gather and march on your Town Center to arrive around nightfall. Once they have gathered, the forecast line says how big the raid is (small up to ${RAID_FORECAST_BAND_MAX.small}, medium up to ${RAID_FORECAST_BAND_MAX.medium}, large up to ${RAID_FORECAST_BAND_MAX.large}, then huge) and who is coming; a banner then shows their direction, distance and time to arrival, with a red dot on the minimap.`,
+          "Without a lookout you learn of the raid at midday. Every watchtower spots it 40 seconds sooner, and every rider in a garrison, who scouts, 15 seconds sooner. The raid still comes around nightfall: you only gain time to prepare.",
           "Raiders on the march may stop to wreck a building right on their path, then march on. Raids grow with the days and your population. Only one nightly raid comes at a time, and none while you have nothing they could attack.",
         ],
       },

@@ -788,6 +788,7 @@ export function progressForSave(c: Clan): ClanProgress {
   return {
     items: Object.fromEntries(Object.entries(c.progress.items).map(([k, v]) => [k, [...(v ?? [])]])),
     ...(c.progress.bloodRaid?{bloodRaid:{...c.progress.bloodRaid}}:{}),
+    ...(c.progress.raidDay !== undefined ? { raidDay: c.progress.raidDay } : {}),
     ...(c.progress.tradeOrders?{tradeOrders:structuredClone(c.progress.tradeOrders)}:{}),
     unlocked: [...c.progress.unlocked],
     prospected: [...(c.progress.prospected ?? [])],
@@ -811,6 +812,7 @@ export function restoreProgress(c: Clan, saved: ClanProgress | undefined) {
   if (saved) {
     c.progress = { items: {}, orders:structuredClone(saved.orders??{}), tradeOrders:structuredClone(saved.tradeOrders??{}), unlocked: [...(saved.unlocked ?? [])], prospected: [...(saved.prospected ?? [])], prospecting: saved.prospecting };
     if(saved.bloodRaid)c.progress.bloodRaid={...saved.bloodRaid};
+    if (typeof saved.raidDay === "number") c.progress.raidDay = saved.raidDay;
     // Crafting window: old per-building orders join their trade's list (the map is loaded by now).
     migrateStationOrders(c.progress);
     const w = saved.winter;

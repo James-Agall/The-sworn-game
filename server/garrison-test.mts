@@ -18,6 +18,7 @@ import { separateBodies } from "./src/pathfinding.js";
 import { pruneSlotClaims } from "./src/combat.js";
 import { hired } from "./src/townLedger.js";
 import { armySnapshot, handleArmyMarch, townWagesDawn } from "./src/townRecruit.js";
+import { FORESIGHT_SCOUT_TICKS, raidSpottedTick } from "./src/foresight.js";
 import { GARRISON_DEFEND_TILES, handleArmyGarrison, stepGarrisons } from "./src/garrison.js";
 import { clanById, withClan } from "./src/clans.js";
 import * as F from "./src/followers.js";
@@ -114,6 +115,15 @@ for (let i = before; i < 5; i++) hire(1, 9, 30);
 const spare = hire(1, 10, 30);
 run(3);
 ok(inTown().length === 5 && F.followersOf(hero).length === following && !spare.garrison, `a loss is made up from soldiers standing at home (${before} back to ${inTown().length}); one spare stays free and the army keeps its ${following}`);
+
+// ---- Q4.15: a rider in a garrison is a scout: the raid is spotted sooner; a rider elsewhere is not ----
+withClan(clanById(0)!, () => {
+  const midday = 225 * TICK_RATE, rider = spawnSoldierAt("cavalry" as any, px(8), px(20), 0)!;
+  const free = raidSpottedTick(midday);
+  rider.garrison = home.id;
+  ok(free === midday && raidSpottedTick(midday) === midday - FORESIGHT_SCOUT_TICKS, `a garrison's rider spots a raid ${FORESIGHT_SCOUT_TICKS / TICK_RATE} s sooner`);
+  colonists.delete(rider.id);
+});
 
 // ---- Fewer, moving on, and a second town ----
 handleArmyGarrison(hero, home.id, 2);
