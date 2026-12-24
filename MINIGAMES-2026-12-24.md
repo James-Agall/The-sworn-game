@@ -46,6 +46,11 @@ Copied from the Claude Doc "Sworn work queue" (https://claude.ai/artifact/32yahh
 - [x] Q7b.35 Bell ringing
 - [x] Q7b.36 Festival games
 
+## End of phase checks
+- Full suite (325 files, four parts at once): green but for three tests that fail on the untouched base too: data-templates (save hashes), settlements (gate at night), wagons (wood at dawn). Three more slipped under load and passed when run alone (animals, creative, cavalry-siege). raid-morale fails now and then, on the base as well.
+- Speed scene: avg 3.99 ms, p95 6.27 ms, max 41.45 ms (one spike; another session was busy on the machine). Before: 3.86 / 6.17 / 12.65.
+- Played in a real browser: client/minigames-smoke.mjs. One review pass, its findings fixed.
+
 ## Left out, and why
 - Q7b.16 Net hauling: skipped. It needs the Dock (Q4c.1), which is not built.
 - Q7b.2: the dishes are the game's own, since visitors' meals (Q7.1) are not built; no second cook in co-op (a round belongs to one player).
