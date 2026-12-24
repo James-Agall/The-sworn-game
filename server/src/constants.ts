@@ -2375,6 +2375,18 @@ export const ARMY_RATION: Record<"militia" | "spearman" | "archer" | "pikeman" |
   militia: 0.5, spearman: 0.5, archer: 0.5, pikeman: 0.5, knight: 0.75, cavalry: 1,
 };
 export const UNFED_DAYS_BEFORE_LEAVING = 2;
+// Q4b.6: a player's army short of food goes through three stages by the dawns running a soldier went unfed. From the
+// first, its morale falls by HUNGER_MORALE a dawn (and by SHORTAGE_MORALE for each of ammunition, repair kits and
+// medicine the host is out of). From UNFED_DAYS_BEFORE_LEAVING, a share of the unfed leave each dawn, growing by
+// DESERT_SHARE_STEP. From STARVE_FROM_DAY those still there lose STARVE_FRAC of full health a dawn. (NPC towns keep
+// their own rule: warbands.ts townUpkeep.)
+export const HUNGER_MORALE = 15;
+export const HUNGER_MORALE_MAX = 60;
+export const SHORTAGE_MORALE = 5;
+export const DESERT_SHARE = 0.2;
+export const DESERT_SHARE_STEP = 0.1;
+export const STARVE_FROM_DAY = 4;
+export const STARVE_FRAC = 0.3;
 // Carry capacity: how much food (in a villager's days of food, x FOOD_PER_COLONIST_PER_DAY; a foot soldier eats half
 // that, so Q3.13 halved these to keep the days an army away can go) the army can have packed for soldiers
 // away from home. What it limits today: soldiers farther than ARMY_HOME_RANGE_TILES from every Town Center of the clan

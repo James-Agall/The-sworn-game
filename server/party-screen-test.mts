@@ -17,7 +17,7 @@ import { spawnColonistForPost } from "./src/colonists.js";
 import { spawnHeroColonist } from "./src/heroes.js";
 import { hired } from "./src/townLedger.js";
 import { armySnapshot, handleTownDismiss, handleTownPromote, townWagesDawn, townsSnapshot } from "./src/townRecruit.js";
-import { armySoldiers } from "./src/armyUpkeep.js";
+import { armySoldiers, isAway } from "./src/armyUpkeep.js";
 import { setSoldierLevel, soldierLevelOf } from "./src/soldierLevels.js";
 import { setTile } from "./src/chunks.js";
 import { ARMY_HOME_RANGE_TILES } from "./src/constants.js";
@@ -78,7 +78,9 @@ withClan(clans[0], () => {
   {
     const st = army.strip;
     assert.deepEqual([st.foodDays, st.packDays, st.goldDays, st.soldiers], [army.army.foodDays, army.army.packDays, army.army.goldDays, army.army.soldiers], "strip days are the party screen's");
-    assert.equal(st.morale, Math.round(state.colonyHappiness));
+    // Q4b.6: a soldier away with no ammunition, repair kits or medicine is 3 x 5 points down.
+    const gone = armySoldiers().filter((c) => isAway(c)).length;
+    assert.equal(st.morale, Math.round(state.colonyHappiness - (15 * gone) / st.soldiers));
     assert.equal(st.wounded, 0);
     assert.equal(st.ammo, 0, "no ammunition packed: 0 days"); assert.equal(st.medicine, 0);
     own[0].hp = own[0].maxHp * 0.3;

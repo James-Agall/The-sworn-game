@@ -1,5 +1,7 @@
 // tactics.ts: Monster tactics (regiments, flanking, cover, morale, routs) and player regiment morale.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
+import { shortageMorale } from "./armyUpkeep.js";
+import { isSoldierKind } from "./unitKinds.js";
 import { isWallTile } from "./buildingTiles.js";
 import { isRearMob, mobRole } from "./mobRoles.js";
 import { regimentKey, isMoraleAnchor, tacticsEvent } from "./regimentState.js";
@@ -846,7 +848,9 @@ export function updatePlayerMorale() {
     for (const r of armyRegimentsNow()) {
       const e = state.clan.id === 0 ? r : { ...r, id: moraleKey(r.id) };
       all.push(e);
-      bases.set(e.id, base);
+      // Q4b.6: hunger and shortages weigh on it.
+      const short = shortageMorale(r.unitIds.flatMap((id) => colonists.get(id) ?? []).filter((c) => isSoldierKind(c.kind)));
+      bases.set(e.id, Math.max(0, base - short));
     }
   });
   for (const r of all) {

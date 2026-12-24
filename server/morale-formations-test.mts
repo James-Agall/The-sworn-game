@@ -8,6 +8,8 @@
 //   S: archers cannot stand in a shield wall; a shield wall moves slower; fatigue rises while fighting and shows in the
 //      army regiment snapshot (the banners); the clan's happiness sets the morale its soldiers stand at.
 import assert from "node:assert/strict";
+import { logisticsOf } from "./src/armyUpkeep.js";
+import { spoilsOfClan } from "./src/spoilsData.js";
 import { TILE_SIZE as TS, TICK_RATE } from "@colony/shared/protocol";
 import { GAME_DAY_TICKS, SHIELD_WALL_SPEED_MULT } from "./src/constants.js";
 import "./src/groupTactics/index.js";
@@ -211,6 +213,9 @@ const RUNS = 4;
   fresh(3);
   state.colonyHappiness = 50;
   const u = regiment("militia", 6, 70, 40);
+  // Q4b.6: with their kit packed, so no shortage weighs on them.
+  Object.assign(logisticsOf(), { ammo: 10, medicine: 10 });
+  spoilsOfClan(state.clan).kits = 2;
   secs(30);
   const r = regOf(u[0])!;
   ok(Math.abs(r.morale - 80) < 0.5, `S: a clan at 50 happiness stands at morale 80 out of a fight (${r.morale.toFixed(1)})`);

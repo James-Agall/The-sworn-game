@@ -24,13 +24,14 @@ withClan(clans[0], () => {
   const soldiers = Array.from({ length: 4 }, () => spawnColonistForPost(tc.x, tc.y, "spearman")!);
   assert.equal(armySoldiers().length, 4);
 
-  // Food: stores empty, so nobody is fed. Dawn 1 warns (one dawn from leaving); dawn 2 they leave.
+  // Food: stores empty, so nobody is fed. Dawn 1 warns (one dawn from leaving); from dawn 2 some leave each dawn (Q4b.6).
   Object.assign(state.stock, { grain: 0, meat: 0, fruit: 0 });
   applyDailyFoodConsumption();
   assert.equal(armySoldiers().length, 4, "nobody leaves on the first unfed dawn");
-  assert.ok(events.some((e) => /Food runs out: 4 soldiers leave at next dawn unless fed/.test(e)), `food warning a day before: ${events.join(" | ")}`);
+  assert.ok(events.some((e) => /4 soldiers went unfed, and morale falls\. Some will leave at the next dawn unless fed/.test(e)), `food warning a day before: ${events.join(" | ")}`);
   applyDailyFoodConsumption();
-  assert.equal(armySoldiers().length, 0, "they leave the dawn after the warning");
+  assert.equal(armySoldiers().length, 3, "the first leaves the dawn after the warning");
+  for (const c of armySoldiers()) colonists.delete(c.id);
 
   // Gold: mercenaries unpaid: warning on the first unpaid dawn, gone on the second.
   events.length = 0;

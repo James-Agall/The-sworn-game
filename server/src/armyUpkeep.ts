@@ -19,8 +19,8 @@ import { isAbbeyClergy, isSoldierKind } from "./unitKinds.js";
 import {
   ARMY_CARRY_PER_MULE, ARMY_CARRY_PER_SOLDIER, ARMY_CARRY_PER_STOREHOUSE, ARMY_CARRY_PER_WAGON, ARMY_HOME_RANGE_TILES,
   ARMY_MULE_COST, ARMY_RATION, ARMY_RESUPPLY_SHARE, ARMY_WAGON_COST, FOOD_PER_COLONIST_PER_DAY, HERO_KEY_PREFIX,
-  KIT_MEND, KIT_WEAR, KIT_WEAR_FLOOR, MEDICINE_HEAL_FRAC, OVERLOAD_MIN_PACE, OWN_WAGE_SHARE, PACK_FILLS, QM_RESUPPLY_PER_LEVEL, REPAIR_KIT_COST,
-  SUPPLY_DAYS, SUPPLY_FROM, SUPPLY_LOAD, SUPPLY_USE, WOUNDED_FRAC,
+  HUNGER_MORALE, HUNGER_MORALE_MAX, KIT_MEND, KIT_WEAR, KIT_WEAR_FLOOR, MEDICINE_HEAL_FRAC, OVERLOAD_MIN_PACE, OWN_WAGE_SHARE, PACK_FILLS, QM_RESUPPLY_PER_LEVEL, REPAIR_KIT_COST,
+  SHORTAGE_MORALE, SUPPLY_DAYS, SUPPLY_FROM, SUPPLY_LOAD, SUPPLY_USE, WOUNDED_FRAC,
 } from "./constants.js";
 
 type SoldierKind = keyof typeof ARMY_RATION;
@@ -75,7 +75,8 @@ type Kit = "ammo" | "kits" | "medicine";
 const KIT: Kit[] = ["ammo", "kits", "medicine"];
 const loadOf = (k: Kit) => SUPPLY_LOAD[k] * FOOD_PER_COLONIST_PER_DAY;
 const haveOf = (k: Kit, c: Clan = state.clan) => (k === "kits" ? spoilsOfClan(c).kits ?? 0 : logisticsOf(c)[k] ?? 0);
-const wounded = (c: Colonist) => c.hp > 0 && c.hp < c.maxHp * WOUNDED_FRAC;
+// Medicine is no cure for hunger.
+const wounded = (c: Colonist) => !c.unfedDays && c.hp > 0 && c.hp < c.maxHp * WOUNDED_FRAC;
 // The soldiers the pack is for: those away, following or marching with a hero; with none of them, the whole army.
 export function hostOf(soldiers: Colonist[]): Colonist[] {
   const out = soldiers.filter((c) => c.follow || c.marchWith || isAway(c));
@@ -181,6 +182,13 @@ export function supplyRows(soldiers: Colonist[]): SupplyRow[] {
     id, label, have: round1(have), use: Math.round(a * 100) / 100, days: a > 0 ? Math.floor((have / a) * 10) / 10 : null, load: round1(have * load),
   });
   return [row("food", "food", l.pack, host.reduce((n, c) => n + soldierRation(c), 0), 1), ...KIT.map((k) => row(k, SUPPLY_LABEL[k], haveOf(k), use[k], loadOf(k)))];
+}
+// Q4b.6: morale points a soldier is down by for want of food and, away from home, of the rest of the kit.
+export function shortageMorale(soldiers: Colonist[], c: Clan = state.clan): number {
+  if (!soldiers.length) return 0;
+  const hunger = soldiers.reduce((n, u) => n + Math.min(HUNGER_MORALE_MAX, (u.unfedDays ?? 0) * HUNGER_MORALE), 0) / soldiers.length;
+  const out = isAway(soldiers[0]) ? KIT.filter((k) => haveOf(k, c) <= 0).length : 0;
+  return hunger + out * SHORTAGE_MORALE;
 }
 // The player's choice of how full to pack (PACK_FILLS).
 export function setPackFill(fill: unknown): boolean {

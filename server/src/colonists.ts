@@ -33,7 +33,7 @@ import type {
 import {
   BISHOP_MAX_HP, BISHOP_SPEED, BUILDER_IDLE_RETRY_TICKS, BUILDER_MAX_PER_SITE, BUILDER_ROUTE_CANDIDATES,
   BUILDER_WORK_RANGE_PX, CIVILIAN_MAX_HP, COLONIST_SPEED, CRAFT_RECIPES,
-  FARMER_PLOT_DWELL_TICKS, FARMHAND_YIELD_PER_CYCLE, FOOD_FARM_TILES, FOOD_OUTPUT_MULT, FARM_PRODUCE_BY_TILE, FOOD_PER_COLONIST_PER_DAY, GAME_DAY_TICKS, QM_XP_PER_SOLDIER, UNFED_DAYS_BEFORE_LEAVING,
+  FARMER_PLOT_DWELL_TICKS, FARMHAND_YIELD_PER_CYCLE, FOOD_FARM_TILES, FOOD_OUTPUT_MULT, FARM_PRODUCE_BY_TILE, FOOD_PER_COLONIST_PER_DAY, GAME_DAY_TICKS, QM_XP_PER_SOLDIER, UNFED_DAYS_BEFORE_LEAVING, DESERT_SHARE, DESERT_SHARE_STEP, STARVE_FROM_DAY, STARVE_FRAC,
   GARRISON_LOITER_PX, GATHER_RESOURCE_TILE, HAPPINESS_DESERTION_CHANCE, HAPPINESS_DESERTION_THRESHOLD,
   HAPPINESS_MUTINY_THRESHOLD, HAPPINESS_SCENERY_TREE_BASELINE, HERO_POPULATION_COST, IDLE_RETRY_TICKS,
   KEEP_POPULATION_PER_LEVEL, MOB_ATTACK_RANGE, MOB_DAMAGE, MOB_KIND_CONFIG,
@@ -1043,30 +1043,40 @@ export function applyDailyFoodConsumption() {
 }
 
 // Q3.4, after the home meal (`homeShort`: it fell short): soldiers away eat from the army's pack and the pack refills
-// from the stores; a soldier unfed UNFED_DAYS_BEFORE_LEAVING dawns running leaves (a mercenary goes home, your own
-// desert).
+// from the stores. Q4b.6: a soldier unfed goes through three stages (HUNGER_MORALE in constants.ts): morale first, then a
+// share of the unfed leave each dawn (a mercenary goes home, your own desert), then those left starve.
 function armyFoodDawn(homeShort: boolean) {
   const soldiers = armySoldiers(roadUnits()), away = soldiers.filter((c) => isAway(c));
   const { unfed: unfedAway, out } = packMeal(away, soldiers);
   if (out.length) broadcastEvent("build", `The army is out of ${out.join(" and ")}`);
-  let gone = 0;
+  const here = (c: Colonist) => colonists.has(c.id) || !!unitOnRoad(c.id);
+  const unfed: Colonist[] = [];
   for (const c of soldiers) {
-    const unfed = unfedAway.has(c) || (homeShort && !away.includes(c));
-    if (!unfed) { delete c.unfedDays; continue; }
-    if (unfedAway.has(c)) damageColonist(c, STARVATION_DAMAGE);
+    if (!unfedAway.has(c) && !(homeShort && !away.includes(c))) { delete c.unfedDays; continue; }
     c.unfedDays = (c.unfedDays ?? 0) + 1;
-    const road = !!unitOnRoad(c.id);
-    if (c.unfedDays < UNFED_DAYS_BEFORE_LEAVING || c.hp <= 0 || (!colonists.has(c.id) && !road)) continue;
-    gone++;
+    if (c.hp > 0 && here(c)) unfed.push(c);
+  }
+  const days = unfed.reduce((n, c) => Math.max(n, c.unfedDays!), 0), men = (n: number) => `${n} soldier${n === 1 ? "" : "s"}`;
+  if (days) broadcastEvent("build", `${unfedAway.size ? "The army's pack is empty" : "The stores are empty"}: ${men(unfed.length)} went unfed, and morale falls${days === UNFED_DAYS_BEFORE_LEAVING - 1 ? ". Some will leave at the next dawn unless fed" : ""}`);
+  // The second stage: the longest unfed first, hired ones before your own.
+  const ready = unfed.filter((c) => c.unfedDays! >= UNFED_DAYS_BEFORE_LEAVING).sort((a, b) => b.unfedDays! - a.unfedDays! || Number(hired.has(b.id)) - Number(hired.has(a.id)));
+  const gone = ready.slice(0, Math.ceil(ready.length * Math.min(1, DESERT_SHARE + DESERT_SHARE_STEP * (days - UNFED_DAYS_BEFORE_LEAVING))));
+  for (const c of gone) {
     leaveRoad(c.id);
     if (hired.delete(c.id)) removeFollower(c.id);
     else desertColonist(c);
   }
-  if (unfedAway.size) broadcastEvent("build", `The army's pack is empty: ${unfedAway.size} soldier${unfedAway.size === 1 ? "" : "s"} away from home went unfed`);
-  if (gone) broadcastEvent("build", `${gone} soldier${gone === 1 ? "" : "s"} left the army: no food for ${UNFED_DAYS_BEFORE_LEAVING} days`);
-  // Q3.12: a day before, those one unfed dawn from leaving.
-  const next = soldiers.filter((c) => (colonists.has(c.id) || unitOnRoad(c.id)) && (c.unfedDays ?? 0) === UNFED_DAYS_BEFORE_LEAVING - 1).length;
-  if (next) broadcastEvent("build", `Food runs out: ${next} soldier${next === 1 ? "" : "s"} leave${next === 1 ? "s" : ""} at next dawn unless fed`);
+  if (gone.length) broadcastEvent("build", `${men(gone.length)} left the army: no food for ${days} days. ${unfed.length - gone.length} hungry soldier${unfed.length - gone.length === 1 ? " stays" : "s stay"}`);
+  // The third.
+  const starving = unfed.filter((c) => c.unfedDays! >= STARVE_FROM_DAY && !gone.includes(c));
+  let dead = 0;
+  for (const c of starving) {
+    // No blow: armour is no help against it.
+    if (c.hp > c.maxHp * STARVE_FRAC) c.hp -= c.maxHp * STARVE_FRAC;
+    else damageColonist(c, 1e6);
+    if (c.hp <= 0) { dead++; leaveRoad(c.id); }
+  }
+  if (starving.length) broadcastEvent("death", `The army starves: ${men(starving.length)} ${starving.length === 1 ? "weakens" : "weaken"} from hunger${dead ? `, ${dead} died` : ""}`);
   foodDawnTotal.set(state.clan.id, foodStockNow());
   foodSnapCache.delete(state.clan.id);
 }

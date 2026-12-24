@@ -115,7 +115,35 @@ withClan(clans[0], () => {
   handleTownLogistics(p, undefined, 0.5);
   leave();
   const v2 = rows();
-  ok(v2.load <= v2.capacity * 0.5 + 6 && v2.pace === 1, `packed light, the rest goes back to the stores: ${v2.load} of ${v2.capacity}`);
+  const light = () => ok(v2.load <= v2.capacity * 0.5 + 6 && v2.pace === 1, `packed light, the rest goes back to the stores: ${v2.load} of ${v2.capacity}`);
+  light();
+
+  // Q4b.6: the food is cut: morale first, then soldiers leave, then those left starve; each stage is told.
+  for (const c of men) c.hp = c.maxHp;
+  const stages = (road: boolean) => {
+    const units = journeys.get(p.profileKey)?.units ?? men;
+    if (!road) { back(); for (const c of men) { c.x = goal.x0 * TILE_SIZE + 64; c.y = goal.y0 * TILE_SIZE + 64; c.hp = c.maxHp; delete c.unfedDays; colonists.set(c.id, c); } }
+    const alive = () => (journeys.get(p.profileKey)?.units ?? [...colonists.values()].filter((c) => men.includes(c))).filter((c) => c.hp > 0);
+    const days: { left: number; morale: number; hurt: number; said: string[] }[] = [];
+    const before = { left: alive().length, morale: armySnapshot(p).strip.morale };
+    for (let d = 1; d <= 9 && alive().length; d++) {
+      empty();
+      for (const c of units) { c.x = goal.x0 * TILE_SIZE + 64; c.y = goal.y0 * TILE_SIZE + 64; }
+      l.pack = 0; l.ammo = 100; l.medicine = 50; sp.kits = 9;
+      const n = said.length;
+      mobs.clear();
+      dawn();
+      days.push({ left: alive().length, morale: armySnapshot(p).strip.morale, hurt: alive().filter((c) => c.hp < c.maxHp).length, said: said.slice(n) });
+    }
+    console.log(`${road ? "on the road" : "on the ground"}: ${before.left} soldiers, morale ${before.morale}; ${days.map((x, i) => `day ${i + 1}: ${x.left} left, morale ${x.morale}, ${x.hurt} weakened`).join("; ")}`);
+    const [a, b, c, e] = days;
+    ok(before.left === 30 && a.left === 30 && a.hurt === 0 && a.morale < before.morale - 10 && a.said.some((s) => /went unfed, and morale falls/.test(s)), `first morale: ${a.said.find((s) => /unfed/.test(s))}`);
+    ok(b.left < 30 && b.left > 15 && c.left < b.left && !b.hurt && !c.hurt && b.said.some((s) => /left the army/.test(s)), `then desertion: ${b.said.find((s) => /left the army/.test(s))}`);
+    ok(e.left > 0 && e.hurt === e.left && e.said.some((s) => /starves/.test(s)), `then hunger itself: ${e.said.find((s) => /starves/.test(s))}`);
+    ok(days.some((x) => x.said.some((s) => /died/.test(s))) || !alive().length, `at the end ${alive().length} are left after ${days.length} days`);
+  };
+  stages(true);
+  stages(false);
 });
 console.log(`ALL PASS (${passed})`);
 process.exit(0);
