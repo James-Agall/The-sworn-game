@@ -186,3 +186,4 @@ server/mini-wagers-test.mts
 server/mini-sparring-test.mts
 server/mini-archery-test.mts
 server/mini-siege-test.mts
+server/mini-gatewatch-test.mts
