@@ -2,8 +2,12 @@
 import type { View } from "./draw";
 import { view as bakery } from "./bakery";
 import { view as brewery } from "./brewery";
+import { view as dairy } from "./dairy";
+import { view as wheels } from "./wheels";
 
 export const MINI_VIEWS: Record<string, View> = {
   bakery,
   brewery,
+  dairy,
+  wheels,
 };

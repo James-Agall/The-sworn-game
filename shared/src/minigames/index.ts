@@ -4,11 +4,15 @@ import type { MiniGame } from "./engine.js";
 export * from "./engine.js";
 import * as bakery from "./bakery.js";
 import * as brewery from "./brewery.js";
+import * as dairy from "./dairy.js";
+import * as wheels from "./wheels.js";
 
 // sample: a made-up round's data, for the games whose rounds need some (tests, drawings).
 const MODULES: { game: MiniGame; sample?: unknown }[] = [
   bakery,
   brewery,
+  dairy,
+  wheels,
 ];
 export const MINI_GAMES: Record<string, MiniGame> = Object.fromEntries(MODULES.map((m) => [m.game.id, m.game]));
 export const MINI_SAMPLES: Record<string, unknown> = Object.fromEntries(MODULES.map((m) => [m.game.id, m.sample]));

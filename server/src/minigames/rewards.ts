@@ -2,8 +2,12 @@
 import type { MiniReward } from "./reward.js";
 import { reward as bakery } from "./bakery.js";
 import { reward as brewery } from "./brewery.js";
+import { reward as dairy } from "./dairy.js";
+import { reward as wheels } from "./wheels.js";
 
 export const MINI_REWARDS: Record<string, MiniReward> = {
   bakery,
   brewery,
+  dairy,
+  wheels,
 };
