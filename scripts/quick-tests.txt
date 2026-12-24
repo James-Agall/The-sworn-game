@@ -176,3 +176,4 @@ server/mini-stables-test.mts
 server/mini-felling-test.mts
 server/mini-hunting-test.mts
 server/mini-foraging-test.mts
+server/mini-mining-test.mts

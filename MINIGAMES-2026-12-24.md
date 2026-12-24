@@ -25,7 +25,7 @@ Copied from the Claude Doc "Sworn work queue" (https://claude.ai/artifact/32yahh
 - [x] Q7b.14 Hunting
 - [x] Q7b.15 Foraging
 - [ ] Q7b.16 Net hauling
-- [ ] Q7b.17 Mining
+- [x] Q7b.17 Mining
 - [ ] Q7b.18 Quarry
 - [ ] Q7b.19 Panning
 - [x] Q7b.20 Charcoal clamp
