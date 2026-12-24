@@ -66,7 +66,7 @@ interface Node { i: number; g: number; f: number }
 const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 const MAX_SEARCH = 900_000;
 // The quickest water way between two tiles, as tile centres where it turns; null: there is none for this hull.
-export function planSail(kind: BoatKind, from: [number, number], to: [number, number]): { path: [number, number][]; seconds: number } | null {
+export function planSail(kind: BoatKind, from: [number, number], to: [number, number], most = MAX_SEARCH): { path: [number, number][]; seconds: number } | null {
   const W = state.WORLD_TILES_X, H = state.WORLD_TILES_Y, goal = to[1] * W + to[0], start = from[1] * W + from[0];
   if (!inBounds(...from) || !inBounds(...to) || !hullFits(kind, ...to)) return null;
   const top = BOATS[kind].speed * 1.5, est = (x: number, y: number) => Math.hypot(x - to[0], y - to[1]) / top;
@@ -80,7 +80,7 @@ export function planSail(kind: BoatKind, from: [number, number], to: [number, nu
   };
   const fit = new Map<number, boolean>();
   const ok = (x: number, y: number) => { const i = y * W + x; let v = fit.get(i); if (v === undefined) fit.set(i, v = x >= 0 && y >= 0 && x < W && y < H && hullFits(kind, x, y)); return v; };
-  while (heap.length && done.size < MAX_SEARCH) {
+  while (heap.length && done.size < most) {
     const n = pop();
     if (done.has(n.i)) continue;
     done.add(n.i);
@@ -217,10 +217,10 @@ export function heroBoatInteract(p: Player, target?: { x: number; y: number }): 
   }
   const px = p.x / TILE_SIZE, py = p.y / TILE_SIZE, d = (b: Boat) => Math.hypot(b.x - px, b.y - py);
   const near = (clanById(p.clan ?? 0).progress.boats ?? []).filter((b) => d(b) <= BOAT_BOARD_TILES && (!target || Math.hypot(b.x - target.x - 0.5, b.y - target.y - 0.5) <= 2)).sort((a, b) => d(a) - d(b));
-  const b = near.find((q) => !q.pilot);
+  const b = near.find((q) => !q.pilot && !q.errand);
   if (!b) { if (near.length) sendEvent(p, "build", "Someone else has the helm"); return near.length > 0; }
   b.pilot = p.profileKey;
-  delete b.route; delete b.bound;
+  delete b.route; delete b.bound; delete b.trade;
   // Followers beside the hero come along, as many as there are seats.
   for (const c of colonists.values()) if (c.follow === p.profileKey && c.hp > 0 && !c.ghost && Math.hypot(c.x - p.x, c.y - p.y) < 8 * TILE_SIZE) boardUnit(b, c);
   sendEvent(p, "build", `You take the helm of the ${label(b)}: steer with the walking keys, E by the shore to step out`);
@@ -268,7 +268,7 @@ function followRoute(b: Boat, dt: number) {
     b.route!.shift();
     if (b.route!.length) return;
     delete b.route;
-    if (!b.ferry) broadcastEvent("build", `The ${label(b)} reaches ${b.bound ?? "its berth"}`);
+    if (!b.ferry && !b.trade && !b.errand && b.bound !== "home") broadcastEvent("build", `The ${label(b)} reaches ${b.bound ?? "its berth"}`);
     delete b.bound;
     return;
   }
@@ -293,7 +293,7 @@ export function handleBoatOrder(p: Player, id: unknown, to: unknown, havens: (ki
     const b = state.progress.boats?.find((q) => q.id === id);
     if (!b) return;
     if (to === null) { delete b.route; delete b.bound; return; }
-    if (b.ferry) return;
+    if (b.ferry || b.trade || b.errand) return sendEvent(p, "build", "That boat is busy");
     if (b.pilot) return sendEvent(p, "build", "Someone has the helm of that boat");
     const h = to === FAR_BANK ? farBank(b) : havens(b.kind).find((q) => q.name === to);
     if (!h) { if (to === FAR_BANK) sendEvent(p, "build", "There is no far bank near here that wants a boat"); return; }

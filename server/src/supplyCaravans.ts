@@ -7,6 +7,8 @@ import { COLONIST_SPEED, CARAVAN_CAMP_TILES, CARAVAN_RISK_PER_HAZARD, CARAVAN_RI
 import type { Colonist } from "./types.js";
 import { type CaravanGoods, type RoadPoint, type SupplyCaravan, repace, roadPosition, roadUnits, supplyCaravans } from "./onRoad.js";
 import { armySoldiers, hostOf, isAway, logisticsOf, packCaravan, unpackCaravan } from "./armyUpkeep.js";
+import { BOATS } from "@colony/shared/boats";
+import { sendBoatHome, waterRun, type WaterRun } from "./barges.js";
 import { hashId, worldRng } from "./abstract.js";
 import { type Clan, sites, state } from "./state.js";
 import { clanById, forEachClan, withClan } from "./clans.js";
@@ -19,6 +21,7 @@ import { newId } from "./repeatable.js";
 import { broadcastEvent } from "./net.js";
 
 const FOLLOW_TILES = 12;
+const BARGE_WORTH = 1.4;
 // Q4b.11: carts are slower than people in mud and snow.
 const cartSlow = () => ROAD_SLOW[roadsNow()].caravan;
 type Hazard = ReturnType<typeof hazardsNow>[number];
@@ -34,7 +37,10 @@ export function caravanHazards(clan: number): Hazard[] {
 export function raidOn(path: RoadPoint[], hz: Hazard[], u: number): { risk: number; at?: number } {
   let safe = 1, at: number | undefined;
   for (let i = 1; i < path.length; i++) {
-    const a = path[i - 1], b = path[i], tiles = Math.hypot(b.x - a.x, b.y - a.y), steps = Math.max(1, Math.round(tiles / 4));
+    const a = path[i - 1], b = path[i];
+    // Q4c.5: nobody raids a boat out on the water.
+    if (b.wet) continue;
+    const tiles = Math.hypot(b.x - a.x, b.y - a.y), steps = Math.max(1, Math.round(tiles / 4));
     for (let k = 1; k <= steps; k++) {
       const f = k / steps, x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f;
       const near = hz.reduce((n, h) => n + ((x - h.x) ** 2 + (y - h.y) ** 2 <= h.r * h.r ? h.w : 0), 0);
@@ -59,17 +65,46 @@ export function sendCaravan(clan: Clan): SupplyCaravan | undefined {
   const lead = hostAt();
   if (!lead) return undefined;
   const to = tile(lead), from = state.townCenters.filter((t) => (t.clan ?? 0) === clan.id).sort((a, b) => Math.hypot(a.x - to.x, a.y - to.y) - Math.hypot(b.x - to.x, b.y - to.y))[0];
-  const path = from && planRoute(from, to, COLONIST_SPEED / cartSlow());
+  const road = from && planRoute(from, to, COLONIST_SPEED / cartSlow());
+  // Q4c.5: by a barge moored near the town where water comes near the host: it carries all the pack lacks at once, and saves
+  // the raids. Only where the way by road is much quicker is it left lying.
+  const run = from && waterRun(from, to), wet = run && byWater(from, to, run);
+  const path = wet && (!road || wet.path[wet.path.length - 1].t <= road[road.length - 1].t * BARGE_WORTH) ? wet.path : road;
   if (!path) return undefined;
-  const goods = packCaravan(hostOf(armySoldiers(roadUnits())), [...supplyCaravans.values()].filter((v) => v.clan === clan.id).map((v) => v.goods));
+  const barge = path === wet?.path ? run : undefined;
+  const goods = packCaravan(hostOf(armySoldiers(roadUnits())), [...supplyCaravans.values()].filter((v) => v.clan === clan.id).map((v) => v.goods), barge ? 1 : undefined);
   if (goods.food + goods.ammo + goods.kits + goods.medicine < 1) return undefined;
   const v: SupplyCaravan = { id: newId(), clan: clan.id, from: from.name ?? "home", goods, start: state.cycleTick, path, risk: 0 };
   setPath(v, path);
+  if (barge) {
+    barge.boat.errand = v.id;
+    v.boat = { id: barge.boat.id, home: barge.from, sailAt: state.cycleTick + wet!.sailAt, sail: barge.path };
+  }
   supplyCaravans.set(v.id, v);
-  broadcastEvent("build", `A supply caravan leaves ${v.from} for the host: ${list(goods)}. ${v.risk < 0.1 ? "The road is quiet" : v.risk < 0.3 ? "The road is risky" : "The road is dangerous"}`);
+  broadcastEvent("build", `A supply caravan leaves ${v.from} for the host${barge ? ` by ${BOATS[barge.boat.kind].label.toLowerCase()}` : ""}: ${list(goods)}. ${v.risk < 0.1 ? "The road is quiet" : v.risk < 0.3 ? "The road is risky" : "The road is dangerous"}`);
   return v;
 }
+// The way there with the water leg in it: by cart to the berth, by boat, and by cart from the landing.
+function byWater(from: { x: number; y: number }, to: { x: number; y: number }, run: WaterRun): { path: RoadPoint[]; sailAt: number } | undefined {
+  const pace = COLONIST_SPEED / cartSlow(), a = planRoute(from, run.from, pace), c = planRoute(run.to, to, pace);
+  if (!a || !c) return undefined;
+  const sailAt = a[a.length - 1].t, whole = run.path.reduce((n, q, i) => n + (i ? Math.hypot(q[0] - run.path[i - 1][0], q[1] - run.path[i - 1][1]) : 0), 0) || 1;
+  let made = 0;
+  const sea = run.path.map((q, i): RoadPoint => {
+    if (i) made += Math.hypot(q[0] - run.path[i - 1][0], q[1] - run.path[i - 1][1]);
+    return { x: q[0], y: q[1], t: Math.round(sailAt + (run.seconds * TICK_RATE * made) / whole), wet: true };
+  });
+  const land = sailAt + run.seconds * TICK_RATE;
+  return { path: [...a, ...sea, ...c.map((q) => ({ ...q, t: Math.round(land + q.t) }))], sailAt };
+}
+const boatOf = (v: SupplyCaravan) => state.progress.boats?.find((b) => b.id === v.boat?.id && b.errand === v.id);
+function releaseBoat(v: SupplyCaravan) {
+  const b = boatOf(v);
+  if (b) sendBoatHome(b, v.boat!.home);
+  delete v.boat;
+}
 function raided(v: SupplyCaravan) {
+  releaseBoat(v);
   supplyCaravans.delete(v.id);
   const at = roadPosition(v, state.cycleTick);
   // Raiders carry a part off to their camp, to be won back there; the rest is spoilt.
@@ -91,10 +126,17 @@ export function stepSupplyCaravans() {
     l.sentDay = gameDay();
   });
   for (const v of [...supplyCaravans.values()]) withClan(clanById(v.clan), () => {
-    const moved = repace(v, cartSlow(), state.cycleTick);
+    if (v.boat) {
+      const b = boatOf(v);
+      if (!b) { supplyCaravans.delete(v.id); return broadcastEvent("raid", `The boat with the supplies from ${v.from} is lost, and ${list(v.goods)} with it`); }
+      if (v.boat.sail && state.cycleTick >= v.boat.sailAt) { b.route = v.boat.sail; b.bound = "the host"; delete v.boat.sail; }
+    }
+    // The weather slows carts, not boats.
+    const moved = v.boat ? (t: number) => t : repace(v, cartSlow(), state.cycleTick);
     if (v.raidAt !== undefined) v.raidAt = moved(v.raidAt);
     if (v.raidAt !== undefined && state.cycleTick >= v.raidAt) return raided(v);
     if (state.cycleTick < v.start + v.path[v.path.length - 1].t) return;
+    releaseBoat(v);
     const lead = hostAt(), end = v.path[v.path.length - 1];
     // The host has moved on: after it.
     if (lead && Math.hypot(tile(lead).x - end.x, tile(lead).y - end.y) > FOLLOW_TILES) {

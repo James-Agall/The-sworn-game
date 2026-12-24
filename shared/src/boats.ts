@@ -20,7 +20,7 @@ export const BOAT_HIRE_DAYS = 3;
 export interface BoatOffer { kind: BoatKind; price: number; hire: number; days: number; noBuy?: string; noHire?: string }
 export interface BoatRow { id: string; kind: BoatKind; x: number; y: number; near: string; hp: number; maxHp: number; hired?: { from: string; days: number };
   // What it is doing ("Moored", "Bound for Ashwick"), and why it cannot be sent now.
-  state: string; blocked?: string; ferry?: true }
+  state: string; blocked?: string; ferry?: true; trade?: "out" | "sell" | "back"; cargo?: string }
 // Q4c.4 besides the harbours, a boat may be sent straight over the water, or run as a ferry there.
 export const FAR_BANK = "the far bank";
 export const isBoatKind = (id: string): id is BoatKind => (BOAT_KINDS as readonly string[]).includes(id);

@@ -4,7 +4,8 @@ import type { Colonist } from "./types.js";
 import { colonists } from "./state.js";
 
 // A point of the way, in tiles, and the ticks from the start at which the host is there.
-export interface RoadPoint { x: number; y: number; t: number }
+// `wet`: reached by water (Q4c.5).
+export interface RoadPoint { x: number; y: number; t: number; wet?: true }
 export interface Journey {
   // The hero's profile key and clan.
   key: string;
@@ -51,6 +52,8 @@ export interface SupplyCaravan {
   risk: number;
   raidAt?: number;
   slow?: number;
+  // Q4c.5: it goes by this boat, which leaves its berth (`home`) at the tick `sailAt` on the way `sail`.
+  boat?: { id: string; home: { x: number; y: number }; sailAt: number; sail?: [number, number][] };
 }
 export const supplyCaravans = new Map<string, SupplyCaravan>();
 export const caravansForSave = () => [...supplyCaravans.values()].map((c) => structuredClone(c));

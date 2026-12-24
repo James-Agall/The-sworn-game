@@ -3,6 +3,7 @@
 import { BOATS, BOAT_HIRE_DAYS, BOAT_KINDS, BOAT_YARD_TILES, type BoatKind, type BoatOffer, type BoatRow, isBoatWater } from "@colony/shared/boats";
 import { TILE_SIZE, TICK_RATE, TileType } from "@colony/shared/protocol";
 import { GAME_DAY_TICKS } from "./constants.js";
+import { landCargo } from "./barges.js";
 import { addBoat, berths, floats, freeBerth, nearYard } from "./boats.js";
 import { leaveBoat } from "./sailing.js";
 import { tileIndicesOfAny } from "./chunks.js";
@@ -77,7 +78,7 @@ const whereabouts = (x: number, y: number) => {
 export function boatRows(): BoatRow[] {
   return (state.progress.boats ?? []).map((b) => ({
     id: b.id, kind: b.kind, x: Math.floor(b.x), y: Math.floor(b.y), near: whereabouts(b.x, b.y), hp: Math.round(b.hp), maxHp: BOATS[b.kind].hp,
-    state: b.pilot ? "A hero has the helm" : b.ferry ? `Ferry to ${b.ferry.name}` : b.route ? `Bound for ${b.bound}` : "Moored", ...(b.pilot ? { blocked: "Someone has the helm" } : {}), ...(b.ferry ? { ferry: true as const } : {}),
+    state: b.pilot ? "A hero has the helm" : b.ferry ? `Ferry to ${b.ferry.name}` : b.trade ? { out: `Trading: bound for ${b.trade.name}`, sell: `Trading in ${b.trade.name}`, back: `Trading: home from ${b.trade.name}` }[b.trade.leg] : b.errand ? "Carrying supplies to the host" : b.route ? `Bound for ${b.bound}` : "Moored", ...(b.pilot ? { blocked: "Someone has the helm" } : {}), ...(b.ferry ? { ferry: true as const } : {}), ...(b.trade ? { trade: b.trade.leg } : {}), ...(b.errand ? { blocked: "It carries supplies to the host" } : {}), ...(b.cargo ? { cargo: Object.entries(b.cargo).map(([k, n]) => `${n} ${k}`).join(", ") } : {}),
     ...(b.hired ? { hired: { from: b.hired.from, days: Math.max(0, Math.round(10 * (b.hired.until - state.cycleTick) / GAME_DAY_TICKS) / 10) } } : {}),
   }));
 }
@@ -112,6 +113,7 @@ export function stepBoats() {
         if (left <= 0) {
           // Its crew puts the hero ashore first.
           leaveBoat(b, true);
+          landCargo(b);
           state.progress.boats = state.progress.boats!.filter((x) => x !== b);
           if (!state.progress.boats.length) delete state.progress.boats;
           broadcastEvent("build", `The hired ${what} goes back to ${b.hired.from}: its time is up`);

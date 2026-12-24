@@ -287,8 +287,7 @@ function cachedRoute(postKey: string, d: Dest, start: TileCoord, compute: boolea
 // ---- Cargo and prices ----
 
 // Up to the level's cargo value of the clan's 2 most-stocked trade goods, keeping WAGON_EXPORT_RESERVE of each.
-function planCargo(lv: number, only?: TradeGood): { cargo: Partial<Record<TradeGood, number>>; value: number } {
-  const budget = tier(lv).cargo;
+export function planCargo(budget: number, only?: TradeGood): { cargo: Partial<Record<TradeGood, number>>; value: number } {
   // Only food beyond several days of meals is surplus.
   let food = foodBeyond(WAGON_FOOD_DAYS);
   const isFood = (g: TradeGood) => g === "grain" || g === "meat" || g === "fruit";
@@ -337,7 +336,7 @@ function quoteSale(s: SiteState, clanId: number, cargo: Partial<Record<ResourceK
 }
 
 function expectedProfit(d: Dest, lv: number, only?: TradeGood): number {
-  const { cargo, value } = planCargo(lv, only);
+  const { cargo, value } = planCargo(tier(lv).cargo, only);
   if (value <= 0) return 0;
   const f = tier(lv).profit;
   if (d.kind === "own") return Math.floor(value * WAGON_INTERNAL_VALUE * f);
@@ -360,7 +359,7 @@ export function sendWagon(postKey: string, destId: string, manual: boolean, igno
   if (!ignoreLimits && trips >= (manual ? TRIPS_PER_DAY_MANUAL : TRIPS_PER_DAY_AUTO)) return "No more trips today";
   const lv = levelOf(tx, ty);
   if (!manual && escortsAt(tx, ty).length < tier(lv).escort.length) return "Waiting for its full escort";
-  const { cargo, value } = planCargo(lv, post.good);
+  const { cargo, value } = planCargo(tier(lv).cargo, post.good);
   if (value <= 0) return `Nothing to sell (it keeps ${WAGON_EXPORT_RESERVE} of ${post.good ?? "every good"})`;
   // The route chosen in the Towns window stands until the player changes it.
   // While that place will not have them (or is gone) they go wherever pays best.
@@ -417,33 +416,38 @@ export function recallWagon(w: Colonist, why = ""): boolean {
 }
 
 export function completeTrade(w: Colonist, post: TradingPostState) {
-  const wg = w.wagon!;
-  const f = tier(wg.level).profit;
-  const clanId = post.clan;
+  const wg = w.wagon!, sale = sellCargo(post.clan, wg.dest, wg.cargo, wg.value, tier(wg.level).profit);
+  if (!sale) return broadcastEvent("raid", `${wg.destName} turned our trader wagon away: it comes back with its goods`);
+  const { gold, bought, sold, relation } = sale;
+  wg.proceeds = { ...bought, gold };
+  post.lastTrip = { dest: wg.destName, sold, gold, bought, relation: Math.round(relation * 100) / 100 };
+  const goods = Object.entries(bought).map(([k, n]) => `${n} ${k}`).join(", ");
+  broadcastEvent("build", `Trader wagon sold its goods at ${wg.destName}: ${gold} gold${goods ? ` + ${goods}` : ""}${relation >= 0.05 ? ` (relation +${relation.toFixed(1)})` : ""}, heading home`);
+}
+// Sells `cargo` (what is sold is taken out of it) at a place, by a wagon or a boat (barges.ts); half the takings buy a good
+// there. Null: they will not have us.
+export function sellCargo(clanId: number, dest: string, cargo: Partial<Record<ResourceKey, number>>, value: number, f: number): { gold: number; bought: Partial<Record<ResourceKey, number>>; sold: Partial<Record<ResourceKey, number>>; relation: number } | null {
   let gold = 0;
   let bought: Partial<Record<ResourceKey, number>> = {};
   let sold: Partial<Record<ResourceKey, number>> = {};
   let relation = 0;
-  if (wg.dest.startsWith("t:")) {
+  if (dest.startsWith("t:")) {
     // Worker shops decision 4: own people use the goods up and pay gold; nothing is stocked anywhere (shops.ts).
-    sold = { ...wg.cargo };
-    gold = ownPeopleSale(wg.cargo, wg.value, f);
-    internalDay.set(wg.dest, gameDay());
+    sold = { ...cargo };
+    gold = ownPeopleSale(cargo, value, f);
+    internalDay.set(dest, gameDay());
   } else {
-    const s = sites.get(wg.dest.slice(2));
+    const s = sites.get(dest.slice(2));
     const t = s ? tierOf(clanId, s) : "hostile";
-    if (!s || !standingTown(s) || (t !== "friendly" && t !== "allied" && t !== "vassal") || (s.provoked && s.hostileClans?.includes(clanId))) {
-      broadcastEvent("raid", `${wg.destName} turned our trader wagon away: it comes back with its goods`);
-      return;
-    }
+    if (!s || !standingTown(s) || (t !== "friendly" && t !== "allied" && t !== "vassal") || (s.provoked && s.hostileClans?.includes(clanId))) return null;
     const d = diploOf(s, clanId);
-    const q = quoteSale(s, clanId, wg.cargo);
+    const q = quoteSale(s, clanId, cargo);
     for (const [g, n] of Object.entries(q.sold) as [TradeGood, number][]) {
       d.sold[g] = (d.sold[g] ?? 0) + n;
       s.stock[g] = Math.floor(s.stock[g] ?? 0) + n;
-      wg.cargo[g] = (wg.cargo[g] ?? 0) - n;
+      cargo[g] = (cargo[g] ?? 0) - n;
       noteTrade(clanId, g, -n, 0);
-      if ((wg.cargo[g] ?? 0) <= 0) delete wg.cargo[g];
+      if ((cargo[g] ?? 0) <= 0) delete cargo[g];
     }
     s.stock.gold = Math.floor(s.stock.gold ?? 0) - q.gold;
     sold = q.sold;
@@ -469,10 +473,7 @@ export function completeTrade(w: Colonist, post: TradingPostState) {
     }
     relation = gainRelation(clanId, s, WAGON_DELIVERY_RELATION + (q.gold + cost) / TRADE_GOLD_PER_RELATION, "trade");
   }
-  wg.proceeds = { ...bought, gold };
-  post.lastTrip = { dest: wg.destName, sold, gold, bought, relation: Math.round(relation * 100) / 100 };
-  const goods = Object.entries(bought).map(([k, n]) => `${n} ${k}`).join(", ");
-  broadcastEvent("build", `Trader wagon sold its goods at ${wg.destName}: ${gold} gold${goods ? ` + ${goods}` : ""}${relation >= 0.05 ? ` (relation +${relation.toFixed(1)})` : ""}, heading home`);
+  return { gold, bought, sold, relation };
 }
 
 // Q4.6: a trip is over: home again with its takings, or lost on the way (nothing came home).

@@ -142,13 +142,13 @@ export function packUp(host: Colonist[], share: number) {
   }
 }
 // Q4b.7: what a caravan to this host takes from the stores: what the pack lacks, counting those already on the way.
-export function packCaravan(host: Colonist[], coming: CaravanGoods[]): CaravanGoods {
+export function packCaravan(host: Colonist[], coming: CaravanGoods[], share = resupplyShare()): CaravanGoods {
   const l = logisticsOf(), sp = spoilsOfClan(state.clan), sum = (k: keyof CaravanGoods) => coming.reduce((n, g) => n + g[k], 0);
   const was = { pack: l.pack, ammo: l.ammo ?? 0, medicine: l.medicine ?? 0, kits: sp.kits ?? 0 };
   const put = (food: number, ammo: number, medicine: number, kits: number) => { l.pack = food; l.ammo = ammo; l.medicine = medicine; sp.kits = kits; };
   const from = { food: was.pack + sum("food"), ammo: was.ammo + sum("ammo"), medicine: was.medicine + sum("medicine"), kits: was.kits + sum("kits") };
   put(from.food, from.ammo, from.medicine, from.kits);
-  packUp(host, resupplyShare());
+  packUp(host, share);
   const goods = { food: round1(l.pack - from.food), ammo: round1(l.ammo! - from.ammo), medicine: round1(l.medicine! - from.medicine), kits: sp.kits! - from.kits };
   put(was.pack, was.ammo, was.medicine, was.kits);
   return goods;

@@ -6,6 +6,7 @@ import { townWagesDawn } from "./townRecruit.js";
 import { stepSteward } from "./steward.js";
 import { rides, sailHero, stepSailing } from "./sailing.js";
 import { stepFerries } from "./ferries.js";
+import { stepBarges } from "./barges.js";
 import { stepBoats } from "./ports.js";
 import { stepHostCamps } from "./hostCamps.js";
 import { stepForage } from "./forage.js";
@@ -205,6 +206,7 @@ export function stepSimulation() {
   stepHostCamps();
   // Q4c.2: hired boats go back when their time is up.
   stepBoats();
+  stepBarges();
   // Q4b.4: the steward runs the town while the host is away.
   stepSteward();
   updateTavernTip();

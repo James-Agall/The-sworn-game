@@ -91,7 +91,7 @@ export function handleBoatFerry(p: Player, id: unknown, to: unknown, havens: (ki
     const b = state.progress.boats?.find((q) => q.id === id);
     if (!b) return;
     if (to === null) { if (b.aboard) unloadAshore(b); delete b.ferry; delete b.route; delete b.bound; return; }
-    if (b.pilot || b.route) return sendEvent(p, "build", "That boat is under way");
+    if (b.pilot || b.route || b.trade || b.errand) return sendEvent(p, "build", "That boat is under way");
     const h = to === FAR_BANK ? farBank(b) : havens(b.kind).find((q) => q.name === to);
     if (!h) { if (to === FAR_BANK) sendEvent(p, "build", "There is no far bank near here that wants a ferry"); return; }
     const berth: [[number, number], [number, number]] = [[Math.floor(b.x), Math.floor(b.y)], [h.x, h.y]];

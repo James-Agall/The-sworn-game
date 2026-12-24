@@ -2724,6 +2724,9 @@ export const RAPIDS_HULL_DAMAGE: [number, number] = [0.1, 0.3];
 // Q4c.4 ferries: how far a landing may lie from the berth, how long a boat waits for more to board, the longest crossing (s),
 // how much shorter than the way on foot the ferry must be, the seats a cart takes, the widest water to "the far bank".
 export const FERRY_LAND_TILES = 8, FERRY_LOAD_TICKS = 60, FERRY_MAX_SECONDS = 120, FERRY_SHORTER = 1.5, FERRY_WAGON_SEATS = 8, FAR_BANK_TILES = 90;
+// Q4c.5 goods on the water: the gold of goods a boat loads per unit of its hold (a barge 1000; the best wagon 350), the time to
+// unload, how far a barge may lie from the town it supplies from, and how far from a host there may be water to land at.
+export const BOAT_CARGO_GOLD = 2.5, BOAT_LOAD_TICKS = 20 * TICK_RATE, BARGE_SEARCH_TILES = 40, BARGE_LANDING_TILES = 24;
 export const BOAT_MEND_HP = 4, BOAT_MEND_WOOD = 0.25, BOAT_MEND_RADIUS_TILES = 8;
 // Village life phase 5: hero death -> heir. The heir keeps this share of the hero's XP (level re-derived) and of the
 // clan's gold (the rest is the cost of the succession).

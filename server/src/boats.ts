@@ -23,6 +23,9 @@ export interface Boat {
   // Q4c.4 (ferries.ts) who is on it, by colonist id; the two berths and landings a ferry runs between, the side it carries them to.
   aboard?: string[];
   ferry?: { name: string; berth: [[number, number], [number, number]]; land: [TileCoord, TileCoord]; seconds: number; to?: number; since?: number };
+  // Q4c.5 (barges.ts) on a trade run to a port town, or carrying a host's supplies (the caravan's id).
+  trade?: { site: string; name: string; home: [number, number]; value: number; leg: "out" | "sell" | "back"; until?: number };
+  errand?: string;
   // Q4c.2 hired in a port (ports.ts): goes back there at this tick.
   hired?: { from: string; until: number; warned?: true };
 }
@@ -92,6 +95,7 @@ export function mooredLine(tx: number, ty: number): string {
 
 const ferryOk = (f: Boat["ferry"]) => !!f && typeof f.name === "string" && Number.isFinite(f.seconds) && (f.to === undefined || f.to === 0 || f.to === 1)
   && [f.berth, f.land].every((q) => Array.isArray(q) && q.length === 2) && f.berth.every((q) => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite)) && f.land.every((q) => Number.isFinite(q?.x) && Number.isFinite(q?.y));
+const tradeOk = (t: Boat["trade"]) => !!t && typeof t.site === "string" && typeof t.name === "string" && Number.isFinite(t.value) && ["out", "sell", "back"].includes(t.leg) && Array.isArray(t.home) && t.home.length === 2 && t.home.every(Number.isFinite);
 export function sanitizeBoats(raw: unknown): Boat[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const out = raw.filter((b) => b && typeof b.id === "string" && isBoatKind(b.kind) && Number.isFinite(b.x) && Number.isFinite(b.y) && Number.isFinite(b.hp))
@@ -100,6 +104,7 @@ export function sanitizeBoats(raw: unknown): Boat[] | undefined {
       ...(Array.isArray(b.route) && b.route.length && b.route.every((q: unknown) => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite)) ? { route: b.route.map((q: [number, number]) => [...q] as [number, number]) } : {}),
       ...(typeof b.bound === "string" ? { bound: b.bound } : {}), ...(b.cargo && typeof b.cargo === "object" ? { cargo: Object.fromEntries(Object.entries(b.cargo).filter(([, n]) => Number.isFinite(n) && (n as number) > 0)) } : {}),
       ...(Array.isArray(b.aboard) && b.aboard.every((q: unknown) => typeof q === "string") ? { aboard: b.aboard } : {}), ...(ferryOk(b.ferry) ? { ferry: b.ferry } : {}),
+      ...(tradeOk(b.trade) ? { trade: b.trade } : {}), ...(typeof b.errand === "string" ? { errand: b.errand } : {}),
       ...(b.hired && typeof b.hired.from === "string" && Number.isFinite(b.hired.until) ? { hired: { from: b.hired.from, until: b.hired.until, ...(b.hired.warned === true ? { warned: true as const } : {}) } } : {}),
     }));
   return out.length ? out : undefined;
