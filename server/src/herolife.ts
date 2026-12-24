@@ -1687,12 +1687,12 @@ export function handleInteract(p: Player, m: Record<string, unknown> = {}) {
     }
     return handlePersonalCraft(p);
   }
+  if (toolWhy && toolWhy !== "-") return toast(p, toolWhy);
   // Phase 7b: beside an own building with a mini game (one without a crafting block).
   const mini = findMiniBuilding(p);
   if (mini) return void sendTo(p, { type: "miniGame", op: "ask", ...mini });
   // Q7b.31: beside an own catapult: lay it yourself.
   if (catapultNear(p.clan ?? 0, p.x, p.y, TILE_SIZE * 3)) return void sendTo(p, { type: "miniGame", op: "ask", tx: Math.floor(p.x / TILE_SIZE), ty: Math.floor(p.y / TILE_SIZE) });
-  if (toolWhy && toolWhy !== "-") return toast(p, toolWhy);
   sendTo(p, { type: "interactNone" });
 }
 
@@ -2353,7 +2353,7 @@ export function payMiniBatch(p:Player,id:string,o:{grade?:1|2|3;bonus?:number},s
  // Never below one grade under what the hero makes without playing.
  const grade=o.grade===undefined?undefined:Math.min(3,Math.max(o.grade+(r.gradeBonus??0),Math.min(3,tier)-1)) as 1|2|3;
  while(made<most&&!(why=personalRecipeBlock(p,r,st))){completeBatch(p,skill,r,Math.round(r.seconds*(0.5+score/200)),tier,grade,grade);made++;}
- if(!made)return why;
+ if(!made)return why||'You left too soon: nothing was made and nothing was used.';
  // Rounded down but for a near miss: never over the bonus's cap.
  const extra=Math.floor(r.amount*made*(o.bonus??0)+0.15);
  if(extra&&r.item)produceItem(r.item,extra,Math.min(3,tier));
@@ -2470,14 +2470,14 @@ export function withPlayerLife(payload: string, p: Player): string {
 }
 
 // Stardew phase 5c: entering / leaving an interior drops gathering, tool use, station work and the conversation.
-export function stopHeroBusy(p: Player) {
+export function stopHeroBusy(p: Player, keepTalk = false) {
   const b = busy.get(p.id);
   if (!b) return;
   b.gather = undefined;
   b.tool = undefined;
   b.work = undefined;
   b.resting = false;
-  if (b.talk) closeTalk(p);
+  if (b.talk && !keepTalk) closeTalk(p);
 }
 // Interiors: the bed's nap (resting, x the bed's multiplier) / a full night's sleep.
 export function setHeroResting(p: Player, on: boolean) {

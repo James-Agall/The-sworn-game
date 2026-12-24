@@ -61,6 +61,8 @@ export function setupMiniOverlay(deps: MiniOverlayDeps): MiniOverlay {
 
   const show = () => { shade.hidden = false; panel.classList.toggle("playing", !!round); };
   function close() {
+    // Money on the table: up and away means settling as it stands (the server keeps the stakes otherwise).
+    if (round && !sent && ["wagers", "haggling"].includes(round.game.id)) { finish(); return; }
     if (round || !shade.hidden) deps.send({ type: "miniGame", op: "cancel" });
     round = undefined;
     cancelAnimationFrame(frame);
@@ -232,7 +234,11 @@ export function setupMiniOverlay(deps: MiniOverlayDeps): MiniOverlay {
       } else if (m.op === "refused") {
         round = undefined;
         panel.classList.remove("playing");
-        if (offer && !shade.hidden) { offer = { ...offer, why: m.why }; renderOffer(); }
+        const text = pending;
+        pending = "";
+        // Played, and nothing more to play here: only what came of it.
+        if (text) { offers = []; offer = undefined; title.textContent = "Well worked"; sub.textContent = ""; body.replaceChildren(el("p", "mini-result-text", text), button("Close", () => close())); show(); }
+        else if (offer && !shade.hidden) { offer = { ...offer, why: m.why }; renderOffer(); }
         else { offers = []; offer = undefined; title.textContent = "Work by hand"; sub.textContent = ""; body.replaceChildren(el("p", "mini-bad", m.why), button("Close", () => close())); show(); }
       }
     },

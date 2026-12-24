@@ -22,4 +22,10 @@ const edge = RAID_EDGES[miniEffect("raidEdge") - 1];
 ok(edge && rumour(0).includes(edge), `told the same again: the ${edge}`);
 const sides = Array.from({ length: 12 }, () => randomRaidAnchorInBox(false)?.edge);
 ok(sides.every((s) => s === edge), `and raids do gather in the ${edge}`);
+// Walking out of a bad table.
+const q = bench(TileType.Tavern, { inside: false }), had = state.stock.gold;
+for (let i = 0; i < 3; i++) { handleMiniGame(q, { op: "start", game: "wagers", tx: BX, ty: BY }, now()); handleMiniGame(q, { op: "cancel" }, now()); }
+ok(state.stock.gold === had - 3 * STAKES_CAP, "walking out leaves the stakes on the table");
+handleMiniGame(q, { op: "start", game: "wagers", tx: BX, ty: BY }, now());
+ok(/enough/.test(lastOf("refused")?.why ?? ""), "and it counts as a table");
 finishTest();

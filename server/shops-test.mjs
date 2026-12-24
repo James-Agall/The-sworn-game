@@ -256,7 +256,14 @@ async function inner() {
     mg.handleMiniGame(player, { op: "open", tx: ask.tx, ty: ask.ty }, 1000);
     const offer = sent.filter((m) => m.type === "miniGame").at(-1);
     result(JSON.stringify(offer).includes("haggling"), "H the game offered is the haggling with this keeper");
-    mg.handleMiniGame(player, { op: "close" }, 1000);
+    const { botRound, MINI_GAMES } = await import("../shared/src/minigames/index.ts");
+    mg.handleMiniGame(player, { op: "start", game: "haggling", tx: ask.tx, ty: ask.ty }, 1000);
+    const cfg = sent.filter((m) => m.type === "miniGame" && m.op === "round").at(-1)?.cfg, played = botRound(MINI_GAMES.haggling, cfg, 1);
+    mg.handleMiniGame(player, { op: "finish", end: played.t, log: JSON.parse(JSON.stringify(played.log)) }, 1000 + played.t * 40);
+    const done = sent.filter((m) => m.type === "miniGame").at(-1);
+    result(done.op === "result" && tf.haggle > 0 && /gives way/.test(done.text), `H a round of haggling played to its end holds for the day: ${done.text ?? done.why}`);
+    tf.haggle = 0;
+    tf.haggleDay = -1;
     let said = SHS0.agreeHaggle(player, ref, 1);
     const p1 = rowOf(storeAct("refresh"), "fruit")?.buy;
     result(tf.haggle === Math.round(width * 1000) / 1000 && p1 <= p0 && /gives way/.test(said), `H the best deal: fruit ${p0} -> ${p1} for the rest of the day (${said})`);

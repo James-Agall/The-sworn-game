@@ -4,11 +4,10 @@ import { ROUNDS, sample, type Nature, type Wagers } from "@colony/shared/minigam
 import { TRADE_GOODS } from "@colony/shared/protocol";
 import type { Rng } from "@colony/shared/minigames";
 import { gainSkill } from "../herolife.js";
-import { RAID_EDGES } from "../raids.js";
+import { RAID_EDGES, raidEdgeOpen } from "../raids.js";
 import { shopUnitPrice } from "../shops.js";
 import { standingTown, tierOf } from "../diplomacy.js";
 import { sites, state } from "../state.js";
-
 import { namedVillagers } from "../village.js";
 import { miniSave, setMiniEffect } from "./save.js";
 import type { MiniCtx, MiniReward } from "./reward.js";
@@ -24,7 +23,7 @@ export function rumour(clan: number, rng: () => number = Math.random): string {
     const cheap = TRADE_GOODS.map((g) => ({ g, buy: shopUnitPrice(s, clan, g, "buy", 0), sell: shopUnitPrice(s, clan, g, "sell", 0) })).sort((a, b) => b.sell / b.buy - a.sell / a.buy)[0];
     return `"In ${s.name} the stores ask ${cheap.buy.toFixed(1)} gold for ${cheap.g === "rock" ? "stone" : cheap.g}, and pay ${cheap.sell.toFixed(1)} for it."`;
   }
-  const k = Math.floor(rng() * RAID_EDGES.length);
+  const open = RAID_EDGES.filter(raidEdgeOpen), k = RAID_EDGES.indexOf(open[Math.floor(rng() * open.length)] ?? "north");
   // Heard already: it is the same raid.
   const told = setRaidEdge(k + 1);
   return `"The next raid comes from the ${RAID_EDGES[told - 1]}. I would swear to it."`;
@@ -41,6 +40,8 @@ export const reward: MiniReward = {
     const v = namedVillagers(c.p.clan ?? 0), who = v.length ? rng.pick(v) : undefined;
     return who?.person ? { name: who.person.name, nature: NATURE_OF[who.person.village?.trait ?? ""] ?? "honest" } : sample;
   },
+  // Up and away from the table: the stakes stay on it.
+  forfeit() { state.stock.gold = Math.max(0, (state.stock.gold ?? 0) - STAKES_CAP); },
   pay(c, r) {
     const s = r.round.s as Wagers;
     // Walking out before the last hand forfeits the rest.

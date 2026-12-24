@@ -377,18 +377,19 @@ function finish(f: Festival) {
   }
   withClan(clanById(f.clan), () => {
     // Contest first (the winner's opinion on top of everyone's).
-    let heroWon = false;
+    let heroWon = false, playedWell = false;
     if (f.entrants) {
       const r = resolveContest(f.kind as ContestKind, f.entrants);
       if (!r) parts.push(`the ${label} was called off: too few contestants`);
       else {
         const w = r.winner;
         heroWon = !!w.hero;
+        playedWell = heroWon && w.score !== undefined;
         const prize = def.cost.gold ?? 0;
         if (heroWon) {
           if (prize) state.stock.gold = stockOf("gold") + prize;
-          addRenown(clanById(f.clan), FESTIVAL.WIN_RENOWN);
-          parts.push(`${w.name} won the ${label} (+${FESTIVAL.WIN_RENOWN} renown) and gave the ${prize} gold purse back to the stores`);
+          if (playedWell) addRenown(clanById(f.clan), FESTIVAL.WIN_RENOWN);
+          parts.push(`${w.name} won the ${label}${playedWell ? ` (+${FESTIVAL.WIN_RENOWN} renown)` : ""} and gave the ${prize} gold purse back to the stores`);
         } else {
           const c = colonists.get(w.id);
           if (c) addOpinion(c, FESTIVAL.WINNER_OPINION, `you crowned them champion of the ${label}`, true);
@@ -404,7 +405,7 @@ function finish(f: Festival) {
       addOpinion(c, d, heroWon ? `the ${label}, which you won yourself` : `the ${label} at the hall`, true);
     }
     // The hero's win is talked about: likelier that somebody comes to stay.
-    if (roll() < def.settlerChance * (heroWon ? 1.5 : 1)) {
+    if (roll() < def.settlerChance * (playedWell ? 1.5 : 1)) {
       const v = welcomeImmigrant(undefined, `drawn by word of the ${label}`);
       if (v) parts.push(`${v.person!.name} came for it and stayed`);
     }

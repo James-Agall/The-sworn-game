@@ -12,7 +12,7 @@ export const reward: MiniReward = {
   why: () => (larder() >= PER_EVENING ? "" : `An evening's cooking takes ${PER_EVENING} food from the stores`),
   pay(c, r) {
     if (!r.falloff) return TIRED;
-    const s = r.round.s as Kitchen, served = s.tickets.filter((t) => t.q), lost = s.tickets.length - served.length - waiting(s).length;
+    const s = r.round.s as Kitchen, had = larder(), served = s.tickets.filter((t) => t.q).slice(0, had), lost = s.tickets.length - served.length - waiting(s).length;
     let left = served.length;
     for (const f of FOOD) { const n = Math.min(left, Math.floor(state.stock[f] ?? 0)); state.stock[f] -= n; left -= n; }
     const gold = Math.round(served.reduce((a, t) => a + PRICE + TIP * t.q!, 0) * r.falloff);

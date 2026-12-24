@@ -165,11 +165,13 @@ export function handleQueueSiege(tx: number, ty: number, kind: unknown) {
 
 // Q7b.31: the hero fits the engine under way at the workshop: `share` of the time left is saved.
 export const engineUnderWay = (tx: number, ty: number) => siegeWorkshops.get(resourceKey(tx, ty))?.building ?? null;
+export const engineFitted = (tx: number, ty: number) => !!siegeWorkshops.get(resourceKey(tx, ty))?.fitted;
 export function fitEngine(tx: number, ty: number, share: number): number {
   const s = siegeWorkshops.get(resourceKey(tx, ty));
   if (!s?.building) return 0;
   const saved = Math.floor(s.ticksLeft * share);
   s.ticksLeft = Math.max(1, s.ticksLeft - saved);
+  s.fitted = true;
   return saved;
 }
 // The clan's catapult nearest (x, y), within `r` px.
@@ -231,6 +233,7 @@ export function updateSiegeWorkshops() {
     resetClan();
     siegeEvent("built", c.id, undefined, localState.building);
     localState.building = null;
+    localState.fitted = undefined;
   }
 }
 // Per raid, each siege kind is capped at raidSiegeCap(day): 1 from its unlock day, +1 every 6 days.

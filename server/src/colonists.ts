@@ -140,7 +140,7 @@ export function countTilesOfType(tileType: TileType): number {
 
 export function computeColonyHappiness(): number {
   const h = colonyHappinessParts();
-  const happiness = h.taxes + h.foodVariety + h.scenery + h.tavern + h.food + h.tableware + h.rooms + h.drink + h.ale + h.friends + h.court + h.festival + h.passion + h.comfort + h.carvings - h.winterCold - h.coldHomes - h.sickness;
+  const happiness = h.taxes + h.foodVariety + h.scenery + h.tavern + h.food + h.tableware + h.rooms + h.drink + h.ale + h.friends + h.court + h.festival + h.passion + h.comfort + h.carvings + h.bells - h.winterCold - h.coldHomes - h.sickness;
   return Math.max(0, Math.min(100, Math.round(happiness)));
 }
 

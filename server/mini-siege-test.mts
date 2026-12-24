@@ -24,7 +24,11 @@ const field = (good: number) => {
   const r = playRound(p, "siege", { good, at: [10, 10] });
   return { hurt: 9000 - mobs.get("m")!.hp, text: r.text };
 };
-const a = field(1), b = field(0);
+handleMiniGame(p, { op: "start", game: "siege", tx: BX, ty: BY }, now());
+ok(/fitted already/.test(lastOf("refused")?.why ?? ""), "an engine is fitted once");
+const a = field(1);
+ok(colonists.get("k")!.attackCooldownTicks >= 5 * 60, "the engine must be wound again after the hero's stones");
+const b = field(0);
 ok(a.hurt > 0 && a.hurt > b.hurt, `${a.text} ${a.hurt.toFixed(0)} damage against ${b.hurt.toFixed(0)}`);
 mobs.clear();
 handleMiniGame(p, { op: "start", game: "siege", tx: 10, ty: 10 }, now());

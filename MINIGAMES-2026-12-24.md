@@ -46,6 +46,20 @@ Copied from the Claude Doc "Sworn work queue" (https://claude.ai/artifact/32yahh
 - [x] Q7b.35 Bell ringing
 - [x] Q7b.36 Festival games
 
+## Left out, and why
+- Q7b.16 Net hauling: skipped. It needs the Dock (Q4c.1), which is not built.
+- Q7b.2: the dishes are the game's own, since visitors' meals (Q7.1) are not built; no second cook in co-op (a round belongs to one player).
+- Q7b.3: no quest hooks among the rumours (Q7.11 is not built).
+- Q7b.26 and Q7b.27: no dyed-cloth order from nobles (no dye vat) and no jewellery trade to rich towns (Q7.8 is not built).
+- Q7b.10: truffles are sold through hunters' and farmers' stores.
+- Q7b.29: the training yard only; there is no Hall of the Sworn.
+- Q7b.31: ram and catapult; there is no ballista.
+- Q7b.32: scouts and smugglers exist only inside the game, not as people walking up to the gate.
+- Q7b.33: the medicine chest only; the camp tent waits for campaigns.
+- Q7b.34: keepers' own stores; there is no Bazaar or Trading Post.
+- Q7b.35: there is no faith, so a good peal pleases devout villagers instead; every seventh day and any festival counts as a holy day.
+- Q7b.36: archery, strength, sparring, joust and harvest race; the fishing contest waits for Q7.4.
+
 ## The plan
 Added Dec 21 by James: a mini game for each interesting work building, for depth like fishing. Q7b.1 builds the frame; the other 35 games reuse it. It comes after Phase 7, because the tavern kitchen needs Q7.1’s visitor meals and the fishing contest needs Q7.4. The playtests and the itch.io upload still come last.
 Every mini game is optional. Villagers keep doing the job at today’s rate, and the hero playing lifts the result above that. Q7b.1 builds these rules in:

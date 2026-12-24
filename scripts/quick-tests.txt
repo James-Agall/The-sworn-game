@@ -153,6 +153,7 @@ server/supplies-test.mts
 server/supply-caravans-test.mts
 server/forage-test.mts
 server/mini-frame-test.mts
+server/mini-reach-test.mts
 client/mini-views-test.mjs
 server/mini-bakery-test.mts
 server/mini-brewery-test.mts

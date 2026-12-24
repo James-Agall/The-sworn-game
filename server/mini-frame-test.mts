@@ -11,6 +11,7 @@ import { batchReward } from "./src/minigames/reward.js";
 import { MINI_REWARDS } from "./src/minigames/rewards.js";
 import { raidWarnings } from "./src/raids.js";
 import { players, state } from "./src/state.js";
+import { miniSave } from "./src/minigames/save.js";
 import { BX, BY, bench, finishTest, hand, lastOf, now, ok, playRound, restock, sent } from "./mini-lab.mts";
 
 const game: MiniGame<Rhythm> = {
@@ -43,6 +44,8 @@ handleMiniGame(p, { op: "start", game: "test", tx: BX, ty: BY, recipe: "charcoal
 ok(state.isPaused && lastOf("round").paused, "alone: the world waits during a round");
 handleMiniGame(p, { op: "cancel" });
 ok(!state.isPaused && state.stock.wood === wood && !miniSession(p), "leaving the round costs nothing and the world goes on");
+ok(Object.values(miniSave().rounds)[0] === 1, "but it counts as one of the day's");
+miniSave().rounds = {};
 const made: number[] = [];
 for (let i = 0; i < 6; i++) {
   const before = itemCount("charcoal");

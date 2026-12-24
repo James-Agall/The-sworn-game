@@ -20,7 +20,7 @@ export const view: View<Archery> = (g, s, _io, t) => {
   const w = b.wind, len = 14 + Math.abs(w) * 17, dir = Math.sign(w) || 1;
   line(g, [{ x: 560, y: 200 }, { x: 560, y: 90 }], "#6e5436", 5);
   poly(g, [{ x: 560, y: 92 }, { x: 560 + dir * len, y: 100 + 3 * Math.sin(t * 8) + (30 - Math.abs(w) * 9) }, { x: 560, y: 114 }], "#b8402c", INK);
-  text(g, `Wind ${Math.abs(w).toFixed(1)} ${w < 0 ? "left" : "right"}`, 560, 216, 14, INK, "center", true);
+  text(g, `Wind ${Math.abs(w).toFixed(1)} ${w < 0 ? "left" : "right"}`, 560, 74, 14, INK, "center", true);
   if (!fresh) {
     const { x, y } = s.aim, ready = s.draw >= 1;
     disc(g, x, y, 13, "#00000000", ready ? "#fff1cf" : "#fff1cf88", 2.5);

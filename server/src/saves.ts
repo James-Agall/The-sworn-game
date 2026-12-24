@@ -21,6 +21,7 @@ import {migrateNeutralSpriteHomes} from './settlementMigration.js';
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { type LivestockSave, livestockForSave, restoreLivestock } from "./animals.js";
 import { applySoloStart, resetHeroLifeSessions } from "./herolife.js";
+import { resetMiniSessions } from "./minigames/sessions.js";
 import { homeDesignsForSave,restoreHomeDesigns,type InteriorChestsSave, interiorChestsForSave, resetInteriors, restoreInteriorChests } from "./interiors.js";
 import {furnitureSave,restoreFurniture} from "./furniture.js";
 import { groundItemsForSave, resetGroundItems, restoreGroundItems, type GroundItemsSave } from "./groundItems.js";
@@ -235,6 +236,7 @@ function resetWorldAfter() {
   if (state.creative) topUpCreative();
   heroProfiles.clear();
   resetHeroLifeSessions();
+  resetMiniSessions();
   // Stardew phase 5c: chest contents (interiors themselves are never saved).
   resetInteriors();
   // Inventory 2026-11-26: no dropped stacks in a new world.

@@ -258,7 +258,7 @@ export function handleZoneEdit(player: Player, m: Record<string, unknown>) {
         own.crop = m.crop as CropId;
         for (const i of own.tiles) {
           const c = crops.get(i);
-          if (c && c.stage > CropStage.Tilled) Object.assign(c, { stage: CropStage.Tilled, progress: 0, tended: false, crop: undefined });
+          if (c && c.stage > CropStage.Tilled) Object.assign(c, { stage: CropStage.Tilled, progress: 0, tended: false, crop: undefined, stand: undefined });
         }
       }
       break;
@@ -336,7 +336,7 @@ export function frostCrops(): number {
   let n = 0;
   for (const [i, c] of crops) {
     if ((c.stage !== CropStage.Sown && c.stage !== CropStage.Growing) || roomAtIndex(i) !== null) continue;
-    Object.assign(c, { stage: CropStage.Tilled, progress: 0, tended: false, crop: undefined });
+    Object.assign(c, { stage: CropStage.Tilled, progress: 0, tended: false, crop: undefined, stand: undefined });
     n++;
   }
   if (n > 0) bump();
