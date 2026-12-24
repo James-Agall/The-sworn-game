@@ -209,7 +209,8 @@ try {
   await ff(600);
   units = (await body()).filter((u) => rest.includes(u.id));
   const fc = centroid(units);
-  result(Math.hypot(fc.x - rider.x, fc.y - rider.y) < 6 * ts, `follow: re-formed near the rider (${(Math.hypot(fc.x - rider.x, fc.y - rider.y) / ts).toFixed(1)} tiles)`);
+  // Q4.2: regiments following the hero form ARMY_MARCH_BEHIND_TILES (10) behind, past the party.
+  result(Math.hypot(fc.x - rider.x, fc.y - rider.y) < 13 * ts, `follow: re-formed near the rider (${(Math.hypot(fc.x - rider.x, fc.y - rider.y) / ts).toFixed(1)} tiles)`);
 
   // G: junk is ignored.
   gs = await groups();
