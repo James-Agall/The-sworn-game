@@ -45,10 +45,11 @@ export interface GuideTopic {
 }
 
 // Server-only numbers, written out here (keep in step with the server):
-//   FOLLOW_MAX 20, FOLLOW_ENTER_TILES 10 (server/src/followers.ts); hero levels 1-10 (HERO_LEVEL_XP, server/src/constants.ts);
+//   FOLLOW_MAX 20, FOLLOW_ENTER_TILES 10, INDOOR_PARTY_MAX 20 (server/src/followers.ts); hero levels 1-10 (HERO_LEVEL_XP, server/src/constants.ts);
 //   a game day = 450 s of day + 112 s of night (DAY_TICKS / NIGHT_TICKS); 10 starting people (STARTING_PEOPLE).
 const FOLLOW_MAX = 20;
 const FOLLOW_ENTER_TILES = 10;
+const INDOOR_PARTY_MAX = 20;
 
 const pct = (mult: number) => `${Math.round(mult * 100)}%`;
 const list = (xs: readonly string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
@@ -300,7 +301,7 @@ export const TOPICS: GuideTopic[] = [
       {
         heading: "Indoors",
         body: [
-          `Followers within ${FOLLOW_ENTER_TILES} tiles of the door come into buildings with you: houses, the tavern, upstairs, bandit camps, caves, ruins and down the levels of a mine. In hostile places they fight beside you, and one badly hurt falls back to the door.`,
+          `Followers within ${FOLLOW_ENTER_TILES} tiles of the door come into buildings with you: houses, the tavern, upstairs, bandit camps, caves, ruins and down the levels of a mine. In hostile places they fight beside you, and one badly hurt falls back to the door. At most ${INDOOR_PARTY_MAX} go in with you; the rest of your army waits at the entrance and falls in behind you when you come out.`,
         ],
       },
       {

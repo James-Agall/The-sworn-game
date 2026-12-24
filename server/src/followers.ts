@@ -14,7 +14,7 @@ import { TICK_RATE, TILE_SIZE, TileType, type ColonistKind } from "@colony/share
 import { FOLLOW_RECOVER_DAYS, FOLLOW_REVIVE_GOLD, FOLLOW_REVIVE_HP_MULT, FOLLOW_REVIVE_RANGE_TILES, type PartySnapshot } from "@colony/shared/party";
 import type { InteriorNpcSnapshot, InteriorNpcLive } from "@colony/shared/interiors";
 import type { Colonist, Mob, OrderGroup, Player } from "./types.js";
-import { colonists, commandedTargets, followFights, mobs, orderGroupOfUnit, players, sites, state } from "./state.js";
+import { colonists, commandedTargets, followFights, heroProfiles, mobs, orderGroupOfUnit, players, sites, state } from "./state.js";
 import { advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
 import { anchorOfTile, inBounds, ownerAt, placedFootprint, tileIndex } from "./tiles.js";
 import { tileIndicesOf } from "./chunks.js";
@@ -43,6 +43,9 @@ export const FOLLOW_STOP_TILES = 0.35;
 export const FOLLOW_TELEPORT_TILES = 40;
 export const FOLLOW_DEFEND_TILES = 6;
 export const FOLLOW_ENTER_TILES = 10;
+// Q4.3: at most this many units in a building, cave or mine with their hero (the adventure companion is one of them).
+// The rest wait at the entrance: a follower without room by its post at the door, the regiments where they march.
+export const INDOOR_PARTY_MAX = 20;
 // A hero this far off has left the fight: the follower breaks off and runs after it until this near.
 export const FOLLOW_BREAK_TILES = 10;
 export const FOLLOW_REJOIN_TILES = 4;
@@ -515,13 +518,28 @@ function goIn(c: Colonist, p: Player, i: number) {
   c.y = p.y;
   inside.set(c.id, { c, key: I.key, variant: I.variant, storey: I.storey, ...partyRoomSlot(p, i), path: [], repath: 0, act: "idle" });
 }
+// Places around the hero in a room, nearest first: the eight tiles beside it, then rings two and three tiles out.
+const ROOM_SLOTS: [number, number][] = [[-1, 0], [0, 1], [-1, 1], [0, -1], [-1, -1], [1, -1], [1, 1], [1, 0]];
+for (let r = 2; r <= 3; r++) {
+  const ring: [number, number][] = [];
+  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (Math.max(Math.abs(x), Math.abs(y)) === r) ring.push([x, y]);
+  ROOM_SLOTS.push(...ring.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)));
+}
+// The free ones where the hero stands now, worked out once a tick per hero (a party of 20 asks for all of them).
+let roomSlots = new WeakMap<Player, { tick: number; at: string; list: { x: number; y: number }[] }>();
 export function partyRoomSlot(p: Player, i: number) {
-  const I = p.interior!;
-  const off = [[-1,0],[0,1],[-1,1],[0,-1],[-1,-1],[1,-1],[1,1],[1,0]][i % 8];
-  const grid = companionRoomGrid(p);
-  const x = I.x / TILE_SIZE - 0.5 + off[0], y = I.y / TILE_SIZE - 0.5 + off[1];
-  if (grid && x >= 0 && y >= 0 && x < grid.map.w && y < grid.map.h && !grid.solid[Math.round(y) * grid.map.w + Math.round(x)]&&clearSight(grid,{x:I.x/TILE_SIZE-.5,y:I.y/TILE_SIZE-.5},{x,y})) return { x, y };
-  return { x: I.x / TILE_SIZE - 0.5, y: I.y / TILE_SIZE - 0.5 };
+  const I = p.interior!, hx = I.x / TILE_SIZE - 0.5, hy = I.y / TILE_SIZE - 0.5, at = `${insideKey(p)}:${hx},${hy}`;
+  let s = roomSlots.get(p);
+  if (!s || s.tick !== state.cycleTick || s.at !== at) {
+    const grid = companionRoomGrid(p), list: { x: number; y: number }[] = [];
+    if (grid) for (const [dx, dy] of ROOM_SLOTS) {
+      const x = hx + dx, y = hy + dy;
+      if (x >= 0 && y >= 0 && x < grid.map.w && y < grid.map.h && !grid.solid[Math.round(y) * grid.map.w + Math.round(x)] && clearSight(grid, { x: hx, y: hy }, { x, y })) list.push({ x, y });
+    }
+    roomSlots.set(p, (s = { tick: state.cycleTick, at, list }));
+  }
+  // A small room: they double up.
+  return s.list.length ? { ...s.list[i % s.list.length] } : { x: hx, y: hy };
 }
 // Back on the world map beside the hero (or where its body waited).
 function comeOut(a: Inside, p: Player | undefined) {
@@ -557,10 +575,14 @@ export function stepFollowersInside() {
     const list = followersOf(p);
     if (!list.length) continue;
     const I = p.interior;
+    const companion = heroProfiles.get(p.profileKey)?.companion;
+    let room = INDOOR_PARTY_MAX - (companion && companion.injuredUntil === undefined ? 1 : 0);
+    for (const c of list) if (inside.has(c.id)) room--;
     list.forEach((c, i) => {
       const a = inside.get(c.id);
       if (!a) {
-        if (c.followRest || Math.hypot(c.x - p.x, c.y - p.y) > FOLLOW_ENTER_TILES * TILE_SIZE) return;
+        if (room <= 0 || c.followRest || Math.hypot(c.x - p.x, c.y - p.y) > FOLLOW_ENTER_TILES * TILE_SIZE) return;
+        room--;
         goIn(c, p, i);
         dirtyRooms.add(I.key);
         return;
@@ -586,8 +608,10 @@ function stepInside(a: Inside, p: Player) {
   const grid = companionRoomGrid(p);
   a.act = "idle";
   const index=Math.max(0,followersOf(p).findIndex(q=>q.id===c.id));
-  let goal=hostileRoom(p)?{x:I.x/32-.5,y:I.y/32-.5}:partyRoomSlot(p,index);
-  if(grid&&!hostileRoom(p)&&!p.input.dx&&!p.input.dy){const props=grid.map.props.filter(q=>/^(bench|chair|campfire|table|shelf)$/.test(q.prop)&&Math.hypot(q.x-goal.x,q.y-goal.y)<3);const prop=props[index%Math.max(1,props.length)];if(prop){const off=[[-1,0],[1,0],[0,1],[-1,1],[1,1],[0,-1]][index%6],q={x:prop.x+off[0],y:prop.y+off[1]};if(q.x>0&&q.y>0&&q.x<grid.map.w-1&&q.y<grid.map.h-1&&!grid.solid[q.y*grid.map.w+q.x]&&Math.hypot(q.x-grid.map.exit.x,q.y-grid.map.exit.y)>1.5&&Math.hypot(q.x-(I.x/32-.5),q.y-(I.y/32-.5))<=1.4&&clearSight(grid,{x:I.x/32-.5,y:I.y/32-.5},q)&&!grid.map.props.some(p=>Math.hypot(p.x-q.x,p.y-q.y)<.8))goal=q;}}
+  // In a hostile room the first eight press round the hero, the others keep places of their own behind them.
+  const press=hostileRoom(p)&&index<8;
+  let goal=press?{x:I.x/32-.5,y:I.y/32-.5}:partyRoomSlot(p,index);
+  if(grid&&!hostileRoom(p)&&!p.input.dx&&!p.input.dy){const props=grid.map.props.filter(q=>/^(bench|chair|campfire|table|shelf)$/.test(q.prop)&&Math.hypot(q.x-goal.x,q.y-goal.y)<3);const prop=props[index%Math.max(1,props.length)];if(prop){const off=[[-1,0],[1,0],[0,1],[-1,1],[1,1],[0,-1]][index%6],q={x:prop.x+off[0],y:prop.y+off[1]};if(q.x>0&&q.y>0&&q.x<grid.map.w-1&&q.y<grid.map.h-1&&!grid.solid[q.y*grid.map.w+q.x]&&Math.hypot(q.x-grid.map.exit.x,q.y-grid.map.exit.y)>1.5&&Math.hypot(q.x-(I.x/32-.5),q.y-(I.y/32-.5))<=1.4&&clearSight(grid,{x:I.x/32-.5,y:I.y/32-.5},q)&&!grid.map.props.some(p=>Math.hypot(p.x-q.x,p.y-q.y)<.8)&&![...inside.values()].some(o=>o!==a&&o.key===a.key&&o.storey===a.storey&&o.variant===a.variant&&Math.hypot(o.x-q.x,o.y-q.y)<.6))goal=q;}}
 
   if (!grid) {
     a.x = goal.x;
@@ -602,7 +626,7 @@ function stepInside(a: Inside, p: Player) {
     return;
   }
   const d = Math.hypot(a.x - goal.x, a.y - goal.y);
-  if (d > (hostileRoom(p)?1.5:.55)&&c.partyOrder!=='hold') {
+  if (d > (press?1.5:.55)&&c.partyOrder!=='hold') {
     if (state.cycleTick >= a.repath || !a.path.length) {
       a.path = roomPath(grid, a, goal);
       a.repath = state.cycleTick + 10;
@@ -723,6 +747,7 @@ export function restoreFollowers() {
 }
 export function resetFollowers() {
   inside.clear();
+  roomSlots = new WeakMap();
   pace = new WeakMap<Player,Pace>();
   followersVersion++;
   downed.clear();

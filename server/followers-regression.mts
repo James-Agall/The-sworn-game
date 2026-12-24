@@ -231,7 +231,8 @@ for (let y = 1; y < grid.map.h - 1 && dest === from; y++) for (let x = 1; x < gr
 hero.interior!.x = (dest.x + 0.5) * TILE_SIZE; hero.interior!.y = (dest.y + 0.5) * TILE_SIZE;
 tickAll(TICK_RATE * 6);
 const goal = () => ({ x: hero.interior!.x / TILE_SIZE - 0.5, y: hero.interior!.y / TILE_SIZE - 0.5 });
-ok(guests.every((c) => { const a = inAt(c)!; return Math.hypot(a.x - goal().x, a.y - goal().y) <= 1.6; }), `I: the hero walks ${Math.hypot(dest.x - from.x, dest.y - from.y).toFixed(1)} tiles across the room: they walk after it (${guests.map((c) => Math.hypot(inAt(c)!.x - goal().x, inAt(c)!.y - goal().y).toFixed(1)).join(", ")} tiles)`);
+// Q4.3: in a corner they stand on the nearest free tiles (up to the second ring), no longer on top of the hero.
+ok(guests.every((c) => { const a = inAt(c)!; return Math.hypot(a.x - goal().x, a.y - goal().y) <= 2.9; }), `I: the hero walks ${Math.hypot(dest.x - from.x, dest.y - from.y).toFixed(1)} tiles across the room: they walk after it (${guests.map((c) => Math.hypot(inAt(c)!.x - goal().x, inAt(c)!.y - goal().y).toFixed(1)).join(", ")} tiles)`);
 ok(guests.every((c) => c.hp === c.maxHp), "I: peaceful: nobody fights, nobody is hurt");
 void I0;
 changeStorey(hero, 1);

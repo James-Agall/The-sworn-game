@@ -1,7 +1,7 @@
 import { gameDay } from "./today.js";
 import {partyEvent} from './partyLife.js';
 import {conversationHeld} from './conversationHold.js';
-import {startRecovery,recoverDaysLeft,partyRoomSlot} from './followers.js';
+import {startRecovery,recoverDaysLeft,followersOf,partyRoomSlot} from './followers.js';
 import {FOLLOW_REVIVE_DAMAGE_MULT,FOLLOW_REVIVE_HP_MULT} from '@colony/shared/party';
 import {COMPANIONS,type CompanionRole} from '@colony/shared/expeditions';
 import {SPECIAL_BY_ID} from '@colony/shared/specialCast';
@@ -54,8 +54,8 @@ export function stepCompanions(){
  const active=new Map<string,Player>();for(const p of players.values())if(!p.dead&&!active.has(p.profileKey))active.set(p.profileKey,p);
  for(const prof of heroProfiles.values()){
   const r=prof.companion;if(!r)continue;const p=active.get(prof.key),c=colonists.get(r.actor.id)??r.actor;r.actor=c;if(!p&&r.inside){delete r.inside;c.path=[];}if(r.injuredUntil!==undefined){colonists.delete(c.id);continue;}
-  if(p?.interior){const I=p.interior,key=`${I.key}:${I.variant}:${I.storey}`;colonists.delete(c.id);c.state='idle';if(!r.inside||`${r.inside.key}:${r.inside.variant}:${r.inside.storey}`!==key)r.inside={key:I.key,variant:I.variant,storey:I.storey,...partyRoomSlot(p,6),path:[],repath:0,act:'idle'};
-   const a=r.inside;if(conversationHeld(c)){a.act='idle';continue;}const grid=companionRoomGrid(p);if(!grid){a.x=I.x/32-.5;a.y=I.y/32-.5;continue;}const goal=partyRoomSlot(p,6),d=Math.hypot(a.x-goal.x,a.y-goal.y);a.act='idle';
+  if(p?.interior){const I=p.interior,key=`${I.key}:${I.variant}:${I.storey}`;colonists.delete(c.id);c.state='idle';if(!r.inside||`${r.inside.key}:${r.inside.variant}:${r.inside.storey}`!==key)r.inside={key:I.key,variant:I.variant,storey:I.storey,...partyRoomSlot(p,followersOf(p).length),path:[],repath:0,act:'idle'};
+   const a=r.inside;if(conversationHeld(c)){a.act='idle';continue;}const grid=companionRoomGrid(p);if(!grid){a.x=I.x/32-.5;a.y=I.y/32-.5;continue;}const goal=partyRoomSlot(p,followersOf(p).length),d=Math.hypot(a.x-goal.x,a.y-goal.y);a.act='idle';
    if(r.command!=='hold'&&d>1.3){if(state.spellTick>=a.repath){a.path=roomPath(grid,a,goal);a.repath=state.spellTick+10;}const next=a.path[0];if(next){const dx=next.x-a.x,dy=next.y-a.y,dist=Math.hypot(dx,dy),step=Math.min(dist,.15),x=a.x+dx/Math.max(.001,dist)*step,y=a.y+dy/Math.max(.001,dist)*step;if(clearSight(grid,a,{x,y})){a.x=x;a.y=y;a.act='walk';if(dist<.18)a.path.shift();}else a.path=[];}}
    if(c.attackCooldownTicks>0)c.attackCooldownTicks--;if(r.command!=='retreat'&&!p.adventureSneak&&c.attackCooldownTicks<=0){if(r.role==='healer'){if(d<4&&clearSight(grid,a,goal)&&p.hp<playerMaxHp(p)){p.hp=Math.min(playerMaxHp(p),p.hp+4);c.attackCooldownTicks=100;a.act='work';}}else if(companionInteriorAttack(p,a.x,a.y,r.role==='ranger'?5:1.5,(r.role==='ranger'?4:6)*(1+Math.max(0,(c.weaponTier??0)-1)*.15)*(c.recover?FOLLOW_REVIVE_DAMAGE_MULT:1))){c.attackCooldownTicks=r.role==='ranger'?30:24;a.act='work';}}continue;
   }
