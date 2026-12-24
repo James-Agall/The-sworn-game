@@ -5,7 +5,7 @@
 //   Center it routs (toast, "routing" state, units flee toward the Town Center and ignore a move order),
 //   then rallies once the field is clear; two knights (a regiment under 3) never rout or show morale.
 import WebSocket from "ws";
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
 import { mkdtempSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -28,7 +28,9 @@ proc.stdout.on("data", (d) => (log += d));
 proc.stderr.on("data", (d) => (log += d));
 const kill = () => {
   try {
-    process.kill(-proc.pid, "SIGKILL");
+    // Windows has no process groups: kill the tsx tree by pid (a leftover server on the port polluted later runs).
+    if (process.platform === "win32") execFileSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
+    else process.kill(-proc.pid, "SIGKILL");
   } catch {
     /* already gone */
   }
@@ -95,10 +97,11 @@ try {
   const state = () => c.hook("bodyState");
   const morale = (data = {}) => c.hook("playerMoraleState", data);
 
-  // Militia 34 tiles out, two knights 30 tiles out on another row (separate regiments by class).
+  // Militia 34 tiles out, two knights 18 tiles out on another row (separate regiments by class, far enough apart that
+  // the knights' orcs are outside the militia's morale scan and cannot shift which way it flees).
   const mil = [];
   for (let i = 0; i < 5; i++) mil.push(await spawn1("militia", px(34, -2 + i)));
-  const kn = [await spawn1("knight", px(26, 6)), await spawn1("knight", px(26, 7))];
+  const kn = [await spawn1("knight", px(18, 6)), await spawn1("knight", px(18, 7))];
   await ff(25);
   let ms = await morale();
   const milReg = ms.unitRegiment[mil[0]];
@@ -106,13 +109,20 @@ try {
   await sleep(700);
   const snapMil = (c.army ?? []).find((r) => r.id === milReg);
   const snapKn = (c.army ?? []).find((r) => r.id === knReg);
-  result(!!milReg && snapMil?.morale === 100, `militia regiment ${milReg} shows morale ${snapMil?.morale}`);
+  // Q4.12: out of a fight the soldiers rest at 60 + 40 x happiness / 100, not a flat 100.
+  const hap = (await c.hook("farmState")).happiness ?? 100;
+  const restMorale = 60 + 0.4 * hap;
+  result(!!milReg && snapMil?.morale !== undefined && Math.abs(snapMil.morale - restMorale) <= 2, `militia regiment ${milReg} shows rest morale ${snapMil?.morale} (happiness ${hap} -> ${restMorale.toFixed(0)})`);
   result(!!knReg && snapKn && snapKn.morale === undefined, `2-knight regiment ${knReg} carries no morale (${snapKn?.morale})`);
 
-  // Contact: a pack of orcs beside the militia (and the knights), morale forced near the rout line.
+  // The militia holds its ground, so the orcs stay on its outer side: a broken regiment runs for the Town Center only
+  // when the enemy is not in between (Q4.12), and a charge through the orcs would turn the flight outward.
+  c.send({ type: "regimentOrder", unitIds: mil, order: { kind: "hold" } });
+  // Contact: a pack of orcs beside the militia (and the knights), morale forced near the rout line. Four orcs, not
+  // more: enough of the five militia must live through the rout to rally.
   const orcs = [];
-  for (let i = 0; i < 6; i++) orcs.push(await mob("orc", 38, -2 + i));
-  const orcsK = [await mob("orc", 29, 6), await mob("orc", 29, 7)];
+  for (let i = 0; i < 4; i++) orcs.push(await mob("orc", 38, -2 + i));
+  const orcsK = [await mob("orc", 21, 6), await mob("orc", 21, 7)];
   const set = {};
   // 12: even a winning +2 / s keeps it under the rout line (15) at the next evaluation in contact.
   set[milReg] = 12;
