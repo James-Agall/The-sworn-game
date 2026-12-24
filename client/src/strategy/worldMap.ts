@@ -8,6 +8,8 @@ export interface WorldMapHooks {
   send: (m: ClientMessage) => void;
   // Look at a tile in the strategy view.
   show: (tx: number, ty: number) => void;
+  // A battle began where the host stands.
+  battle: () => void;
   // Campaign mode begins / ends (Q4b.2).
   changed: (open: boolean) => void;
 }
@@ -48,6 +50,14 @@ export function placeIcon(ctx: CanvasRenderingContext2D, p: Pick<MapPlace, "kind
   ctx.lineWidth = 1.4;
   ctx.strokeStyle = INK;
   ctx.beginPath();
+  if (p.kind === "band") {
+    // Crossed swords on the march.
+    ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.strokeStyle = p.faction === "orc" ? "#4c5a26" : p.faction === "human" ? "#2c5a78" : "#8a2b1a";
+    ctx.moveTo(x - s, y - s); ctx.lineTo(x + s * 0.8, y + s * 0.8); ctx.moveTo(x + s, y - s); ctx.lineTo(x - s * 0.8, y + s * 0.8);
+    ctx.moveTo(x + s * 0.2, y + s); ctx.lineTo(x + s, y + s * 0.2); ctx.moveTo(x - s * 0.2, y + s); ctx.lineTo(x - s, y + s * 0.2);
+    ctx.stroke(); ctx.lineCap = "butt";
+    return;
+  }
   if (p.kind === "camp") {
     ctx.moveTo(x - s, y + s * 0.7); ctx.lineTo(x, y - s * 0.8); ctx.lineTo(x + s, y + s * 0.7); ctx.closePath();
     ctx.fillStyle = p.faction === "orc" ? "#5d6b34" : "#8a2b1a";
@@ -79,9 +89,9 @@ export function setupWorldMap(hooks: WorldMapHooks) {
   tip.hidden = true;
   stage.append(canvas, tip);
   // Q4b.2: where the host is going, or could go.
-  const bar = el("footer", "wm-bar"), barText = el("span", "wm-way"), look = el("button", "", "Look there"), go = el("button", "wm-go", "Set out"), halt = el("button", "", "Halt here");
-  for (const b of [look, go, halt]) b.type = "button";
-  bar.append(barText, look, go, halt);
+  const bar = el("footer", "wm-bar"), barText = el("span", "wm-way"), look = el("button", "", "Look there"), fight = el("button", "wm-fight", "Attack"), go = el("button", "wm-go", "Set out"), halt = el("button", "", "Halt here");
+  for (const b of [look, fight, go, halt]) b.type = "button";
+  bar.append(barText, look, fight, go, halt);
   root.append(head, stage, bar);
   root.addEventListener("pointerdown", (e) => e.stopPropagation());
   root.addEventListener("wheel", (e) => e.stopPropagation());
@@ -199,6 +209,9 @@ export function setupWorldMap(hooks: WorldMapHooks) {
     go.disabled = !plan || !!plan.blocked;
     go.textContent = data.journey ? "Turn there" : "Set out";
     halt.hidden = !data.journey;
+    const p = aim?.place;
+    fight.hidden = !p || p.kind === "home" || (p.kind === "town" && p.tier !== "hostile") || (p.kind === "band" && p.faction === "human");
+    fight.disabled = go.disabled;
   }
 
   // The place under the pointer, else the region.
@@ -211,6 +224,7 @@ export function setupWorldMap(hooks: WorldMapHooks) {
     return { place, region: data.regions[regionIndexAt(data.width, data.height, tx, ty)], tx, ty };
   }
   function describe(place: MapPlace | undefined, r: CampaignRegion): string {
+    if (place?.kind === "band") return `${place.name}, about ${place.count} strong, on the march`;
     if (place) return `${place.name}: ${place.kind === "home" ? "your town" : place.kind === "town" ? `town, ${place.tier}` : `${place.faction === "orc" ? "orc" : "bandit"} camp`}`;
     const n = (k: MapPlace["kind"]) => data!.places.filter((p) => p.kind === k && regionIndexAt(data!.width, data!.height, p.x, p.y) === r.id).length;
     const known = [[n("home"), "of your towns"], [n("town"), "towns"], [n("camp"), "camps"]].filter(([c]) => c).map(([c, t]) => (c === 1 && t !== "of your towns" ? `1 ${String(t).slice(0, -1)}` : `${c} ${t}`));
@@ -239,6 +253,7 @@ export function setupWorldMap(hooks: WorldMapHooks) {
   const ask = () => hooks.send({ type: "worldMap", ...(aim ? { to: aim.to } : {}) });
   look.addEventListener("click", () => { const p = aim?.place; if (p) { setOpen(false); hooks.show(p.x, p.y); } });
   go.addEventListener("click", () => { if (aim) hooks.send({ type: "hostTravel", to: aim.to }); aim = null; });
+  fight.addEventListener("click", () => { if (aim?.place) hooks.send({ type: "hostTravel", to: aim.to, attack: aim.place.id }); aim = null; });
   halt.addEventListener("click", () => { hooks.send({ type: "hostTravel", to: null }); });
   function setOpen(open: boolean) {
     root.hidden = !open;
@@ -257,6 +272,12 @@ export function setupWorldMap(hooks: WorldMapHooks) {
   return {
     toggle: () => setOpen(root.hidden),
     get open() { return !root.hidden; },
-    onMessage(d: WorldMapSnapshot) { data = d; draw(); },
+    onMessage(d: WorldMapSnapshot) {
+      const met = !root.hidden && !!data && !data.host.battle && !!d.host.battle;
+      data = d;
+      draw();
+      // Q4b.3: a battle has begun: down to the ground.
+      if (met) { setOpen(false); hooks.battle(); }
+    },
   };
 }

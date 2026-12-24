@@ -15,6 +15,8 @@ export interface Journey {
   // The region it is bound for (its id) and the name shown.
   region: number;
   name: string;
+  // Q4b.3: what it goes to fight: a site's id or a warband's.
+  attack?: string;
 }
 export const journeys = new Map<string, Journey>();
 

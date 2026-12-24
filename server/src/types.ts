@@ -74,6 +74,8 @@ export interface Player {
   orderWindowCount: number;
   // Q4b.2: on the road with their host (hostTravel.ts); `dead` is set as well.
   onRoad?: boolean;
+  // Q4b.3: the tick a battle on the world map set them down.
+  battleAt?: number;
   // Creative mode: this player takes no damage (creativeSet godmode).
   creativeGod?: boolean;
   // World streaming phase 4: connected with `?chunks=1` (takes a chunked welcome on streamed worlds).
@@ -542,6 +544,8 @@ export interface Mob {
   // Q3b.3 (bandLoot.ts): the band this mob belonged to once its warband broke up (`w:<warband id>`), so the loot the
   // band took stays with its members.
   band?: string;
+  // Q4b.3: its band met a host on the world map: it goes for the host over the whole field (mobs.ts aggroTiles).
+  fieldBattle?: boolean;
 }
 // Q3b.4: weaponTaken / armourTaken = a piece the mob swapped in from its band's loot (whose it was, BodyGearPiece.taken).
 // Q3b.5 (mobLoot.ts): extra = pieces it carries besides what it wears (a spare, a rare piece), onto its body on death.

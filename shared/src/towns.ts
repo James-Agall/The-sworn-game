@@ -214,7 +214,8 @@ export type ClientTownMessage =
   // `to`: also the way there, a region's id or a tile (a place on the map).
   | { type: "worldMap"; to?: number | { x: number; y: number } }
   // Q4b.2: the host sets out, turns for somewhere else, or halts where it is (null).
-  | { type: "hostTravel"; to: number | { x: number; y: number } | null }
+  // `attack` (Q4b.3): the id of the camp, hostile town or band on the map it goes to fight.
+  | { type: "hostTravel"; to: number | { x: number; y: number } | null; attack?: string }
   | { type: "caravanRoutes" }
   | { type: "overlay"; kind: import("./overlays.js").OverlayKind }
   // Q4.2: march with the hero's army (on) or stay where they stand; one order (Hold / Follow me) to the whole army.

@@ -6,21 +6,27 @@
 //    and `onRoad` tells the two apart; they see the country they pass;
 //  - the soldiers are off the map (onRoad.ts): they draw wages and eat from the army's pack as when away from home;
 //  - nothing wakes along the way (a chunk is kept awake by a living hero or unit only).
+// Q4b.3: a host can go to fight a camp, a hostile town or a band it has seen (a band is followed as it moves), and a band or
+// raid that is a match for it bars the road; either way the host is set down there, facing the foe, and the army attacks.
 // A journey is saved. It belongs to the hero's profile: a player who drops out finds it again, and it ends only with them there.
-import { PLAYER_SPEED, TICK_RATE, TILE_SIZE } from "@colony/shared/protocol";
+import { PLAYER_SPEED, TICK_RATE, TILE_SIZE, isGateTile, type ArmyOrder } from "@colony/shared/protocol";
 import { MAP_CELL_TILES, type HostRoute, type Land } from "@colony/shared/campaign";
 import { GAME_DAY_TICKS } from "./constants.js";
-import type { Colonist, Mob, Player } from "./types.js";
-import { colonists, heroProfiles, mobs, players, sites, state } from "./state.js";
+import type { Colonist, Mob, Player, SiteState } from "./types.js";
+import { colonists, hearths, heroProfiles, mobs, orderGroupOfUnit, players, sites, state } from "./state.js";
 import { journeys, roadPosition, type Journey, type RoadPoint } from "./onRoad.js";
 import { campaignRegions, landCells, regionAt } from "./worldMap.js";
 import { heroProfileOf } from "./heroes.js";
 import { heroSpeedMult } from "./herolife.js";
 import { isMounted } from "./animals.js";
-import { isWalkableTile } from "./pathfinding.js";
+import { findPath, isWalkableTile } from "./pathfinding.js";
 import { inBounds } from "./tiles.js";
 import { nearSiteGrounds } from "./sites.js";
-import { leaveOrderGroup } from "./orders.js";
+import { isCommandable, issueCompanies, leaveOrderGroup } from "./orders.js";
+import { abstractRaids } from "./abstract.js";
+import { warbandName, warbandSize, warbandStands, warbandTile, warbands } from "./warbands.js";
+import { tierOf } from "./diplomacy.js";
+import { attackObjectiveAt, hearthApproachTile, hostileStructureAt, nearestHostileStructure } from "./hearths.js";
 import { unitStats } from "./units.js";
 import { sendEvent } from "./construction.js";
 
@@ -31,6 +37,12 @@ const MOUNTED_PACE = 1.6;
 // Who comes along: those within this of the hero. An enemy nearer than FOE_TILES keeps the host where it is.
 const GATHER_TILES = 60;
 const FOE_TILES = 12;
+// On the road: a band is seen within SPOT_TILES; within MEET_TILES the host's prey is caught, or a band of at least
+// BAR_SHARE of the host's number stops it. The two sides then stand BATTLE_TILES apart.
+const SPOT_TILES = 40;
+const MEET_TILES = 10;
+const BAR_SHARE = 0.5;
+const BATTLE_TILES = 14;
 const tilesFrom = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y) / TILE_SIZE;
 
 const withHero = (p: Player) => [...colonists.values()].filter((c) => c.hp > 0 && !c.ghost && (c.follow === p.profileKey || c.marchWith === p.profileKey));
@@ -143,15 +155,29 @@ export function travelView(p: Player, to?: unknown): { journey?: HostRoute; plan
   return out;
 }
 
-export function handleHostTravel(p: Player, to: unknown) {
+// Where a camp or town is won: its hearth while that stands, else its keep.
+function heartOf(s: SiteState) { const h = hearths.get(s.id); return h && !h.destroyed ? { x: h.x, y: h.y } : { x: s.keepX, y: s.keepY }; }
+// The foe `id` names, if this hero may march on it: a camp or hostile town the clan has sighted, or a band seen on the march.
+function foeOf(p: Player, id: unknown): { name: string; at: () => { x: number; y: number } | undefined } | undefined {
+  if (typeof id !== "string") return undefined;
+  const s = sites.get(id), w = warbands.get(id);
+  if (s) return s.sighted && !s.cleared && !s.captured && (s.faction !== "human" || tierOf(p.clan ?? 0, s) === "hostile") ? { name: s.name, at: () => heartOf(s) } : undefined;
+  return w?.sighted && !w.fromSite ? { name: `the ${warbandName(w).toLowerCase()}`, at: () => (warbands.has(id) ? warbandTile(w) : undefined) } : undefined;
+}
+
+export function handleHostTravel(p: Player, to: unknown, attack?: unknown) {
   const j = journeys.get(p.profileKey);
   if (to === null) { if (j) arrive(p, j, true); return; }
-  const why = held(p), r = why || routeTo(p, to);
+  const foe = attack === undefined ? undefined : foeOf(p, attack), at = foe?.at();
+  if (attack !== undefined && !at) return sendEvent(p, "build", "There is nobody there you can attack");
+  const why = held(p), r = why || routeTo(p, at ?? to);
   if (typeof r === "string") return sendEvent(p, "build", r);
+  if (foe) r.name = foe.name;
+  const bound = foe ? `to attack ${foe.name}` : `for ${r.name}`;
   if (j) {
     // Turned on the way.
-    Object.assign(j, { path: r.route, start: state.cycleTick, region: r.region, name: r.name });
-    return sendEvent(p, "build", `Your host turns for ${r.name}`);
+    Object.assign(j, { path: r.route, start: state.cycleTick, region: r.region, name: r.name, attack: foe && String(attack) });
+    return sendEvent(p, "build", `Your host turns ${bound}`);
   }
   const all = withHero(p), units = all.filter((c) => tilesFrom(c, p) <= GATHER_TILES), left = all.length - units.length;
   for (const c of all) {
@@ -163,9 +189,9 @@ export function handleHostTravel(p: Player, to: unknown) {
     colonists.delete(c.id);
     c.state = "idle";
   }
-  journeys.set(p.profileKey, { key: p.profileKey, clan: p.clan ?? 0, units, start: state.cycleTick, path: r.route, region: r.region, name: r.name });
+  journeys.set(p.profileKey, { key: p.profileKey, clan: p.clan ?? 0, units, start: state.cycleTick, path: r.route, region: r.region, name: r.name, attack: foe && String(attack) });
   setOut(p);
-  sendEvent(p, "build", `You set out for ${r.name}${units.length ? ` with ${units.length} ${units.length === 1 ? "other" : "others"}` : ""}${left ? `. ${left} too far away ${left === 1 ? "stays" : "stay"} behind` : ""}`);
+  sendEvent(p, "build", `You set out ${bound}${units.length ? ` with ${units.length} ${units.length === 1 ? "other" : "others"}` : ""}${left ? `. ${left} too far away ${left === 1 ? "stays" : "stay"} behind` : ""}`);
 }
 function setOut(p: Player) {
   p.onRoad = true;
@@ -175,8 +201,8 @@ function setOut(p: Player) {
   p.input = { dx: 0, dy: 0 };
 }
 
-function arrive(p: Player, j: Journey, halt = false) {
-  const at = roadPosition(j, state.cycleTick), end = halt ? at : j.path[j.path.length - 1];
+function arrive(p: Player, j: Journey, halt = false, foe?: { x: number; y: number; name: string }) {
+  const at = roadPosition(j, state.cycleTick), end = foe ? standOff(at, foe) : halt ? at : j.path[j.path.length - 1];
   const units = j.units.filter((c) => c.hp > 0), ground = campGround(end.x, end.y, units.length);
   if (!ground) return halt ? sendEvent(p, "build", "There is nowhere to halt here") : undefined;
   journeys.delete(j.key);
@@ -191,7 +217,72 @@ function arrive(p: Player, j: Journey, halt = false) {
   });
   const friend = heroProfiles.get(j.key)?.companion;
   if (friend && friend.injuredUntil === undefined && friend.command !== "hold") put(friend.actor, 1);
+  if (foe) {
+    p.battleAt = state.cycleTick;
+    // The marching army goes at them; those who follow the hero fight beside the hero.
+    const army = units.filter((c) => c.marchWith === j.key && !c.follow && isCommandable(c));
+    const [first, ...then] = assault(ground[0], foe);
+    issueCompanies(army, first, false);
+    for (const g of new Set(army.map((c) => orderGroupOfUnit.get(c.id)))) g?.queue.push(...then);
+    return sendEvent(p, "raid", `Battle: your host meets ${foe.name}`);
+  }
   sendEvent(p, "build", halt ? `Your host halts in ${regionAt(ground[0].x, ground[0].y).name}` : `Your host arrives in ${j.name}`);
+}
+
+const siteRound = (q: { x: number; y: number }) => [...sites.values()].find((s) => q.x >= s.x0 && q.x <= s.x1 && q.y >= s.y0 && q.y <= s.y1);
+// The gate of a hostile place nearest to `from` that still bars the way.
+function gateOf(s: SiteState, from: { x: number; y: number }) {
+  let best: { x: number; y: number; d: number } | undefined;
+  for (let y = s.y0; y <= s.y1; y++) for (let x = s.x0; x <= s.x1; x++) {
+    const i = y * state.WORLD_TILES_X + x, d = Math.hypot(x - from.x, y - from.y);
+    if (isGateTile(state.tiles[i]) && hostileStructureAt(i) && (!best || d < best.d)) best = { x, y, d };
+  }
+  return best;
+}
+// The army's orders: at a band by attack-move; into a camp or town to its hearth, first through its gate where no way in
+// stands open.
+function assault(from: { x: number; y: number }, foe: { x: number; y: number }): ArmyOrder[] {
+  const heart = attackObjectiveAt(foe.x, foe.y), s = siteRound(foe);
+  if (!heart || !s) return [{ kind: "attackMove", x: (foe.x + 0.5) * TILE_SIZE, y: (foe.y + 0.5) * TILE_SIZE }];
+  const orders: ArmyOrder[] = [{ kind: "attackHearth", tileX: foe.x, tileY: foe.y }];
+  const door = hearthApproachTile(heart, from.x * TILE_SIZE, from.y * TILE_SIZE);
+  if (door && findPath(from, door)) return orders;
+  const first = gateOf(s, from) ?? nearestHostileStructure(from.x * TILE_SIZE, from.y * TILE_SIZE, 60 * TILE_SIZE);
+  return first ? [{ kind: "attackHearth", tileX: first.x, tileY: first.y }, ...orders] : orders;
+}
+// BATTLE_TILES from the foe, on the side the host comes from; before a walled place, out in front of its gate.
+function standOff(from: { x: number; y: number }, foe: { x: number; y: number }) {
+  const s = siteRound(foe), gate = s && gateOf(s, from), aim = gate ?? foe;
+  const back = gate ? { x: s.keepX, y: s.keepY } : foe, out = gate ?? from;
+  const dx = out.x - back.x, dy = out.y - back.y, d = Math.hypot(dx, dy) || 1;
+  return { x: aim.x + (dx / d) * BATTLE_TILES, y: aim.y + (dy / d) * BATTLE_TILES };
+}
+// Once a second on the road: bands near by are seen, the prey is followed, and a meeting becomes a battle.
+function meet(p: Player, j: Journey, at: { x: number; y: number }): boolean {
+  const near = (q: { x: number; y: number }) => Math.hypot(q.x - at.x, q.y - at.y), host = 1 + j.units.length;
+  // Who bars the road: bandits and greenskins on the march, and raiders on their way to the clan.
+  const foes = [
+    ...[...warbands.values()].map((w) => ({ id: w.id, ...warbandTile(w), n: warbandSize(w), name: `a ${warbandName(w).toLowerCase()} of ${warbandSize(w)}`, w })).filter((f) => !f.w.fromSite),
+    ...[...abstractRaids.values()].filter((r) => r.clan === (p.clan ?? 0) && state.cycleTick >= r.aggroTick).map((r) => ({ id: r.id, x: r.x, y: r.y, n: r.kinds.length, name: `${r.kinds.length} raiders on their way to your town`, w: undefined })),
+  ];
+  // Raiders and broken-up bands already on the ground.
+  const loose = [...mobs.values()].filter((m) => m.hp > 0 && !m.warbandId && !m.visitor && (m.groupId || (m.band && !m.passive)) && isFoe(m) && near({ x: m.x / TILE_SIZE, y: m.y / TILE_SIZE }) <= MEET_TILES);
+  if (loose.length) foes.push({ id: "", x: Math.floor(loose[0].x / TILE_SIZE), y: Math.floor(loose[0].y / TILE_SIZE), n: loose.length, name: `${loose.length} raiders`, w: undefined });
+  for (const f of foes) {
+    const d = near(f);
+    if (f.w && d <= SPOT_TILES && !f.w.sighted) { f.w.sighted = true; sendEvent(p, "raid", `Your scouts see ${f.name}`); }
+    if (d <= MEET_TILES && (f.id === j.attack || f.n >= host * BAR_SHARE)) { arrive(p, j, false, f); if (f.w && !journeys.has(j.key)) warbandStands(f.w); return true; }
+  }
+  if (j.attack && !sites.has(j.attack)) {
+    const w = warbands.get(j.attack);
+    if (!w) { sendEvent(p, "build", `${j.name.replace(/^./, (c) => c.toUpperCase())} is gone`); arrive(p, j, true); return true; }
+    const to = warbandTile(w), end = j.path[j.path.length - 1];
+    if (Math.hypot(end.x - to.x, end.y - to.y) > MEET_TILES / 2) {
+      const route = planRoute(at, to, paceOf(p, j.units));
+      if (route) Object.assign(j, { path: route, start: state.cycleTick, region: regionAt(to.x, to.y).id });
+    }
+  }
+  return false;
 }
 
 // Every tick (sim.ts): heroes with a journey are on the road (also after a load or a dropped line); once a second they move on.
@@ -203,6 +294,9 @@ export function stepHostTravel() {
     if (state.cycleTick % TICK_RATE !== 0) continue;
     const at = roadPosition(j, state.cycleTick), px = { x: at.x * TILE_SIZE, y: at.y * TILE_SIZE };
     for (const who of [...mine, ...j.units]) Object.assign(who, px);
-    if (mine.length && state.cycleTick - j.start >= j.path[j.path.length - 1].t) arrive(mine[0], j);
+    if (!mine.length || meet(mine[0], j, at)) continue;
+    if (state.cycleTick - j.start < j.path[j.path.length - 1].t) continue;
+    const s = j.attack ? sites.get(j.attack) : undefined;
+    arrive(mine[0], j, false, s && !s.cleared && !s.captured ? { ...heartOf(s), name: s.name } : undefined);
   }
 }

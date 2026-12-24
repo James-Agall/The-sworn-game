@@ -200,8 +200,13 @@ function heroAsNear(mob: Mob, distance: number, wards: ReturnType<typeof activeW
   return p && Math.hypot(p.x - mob.x, p.y - mob.y) <= distance + MOB_HERO_GRUDGE_PX ? p : null;
 }
 
+// Q4b.3: in a battle begun on the world map the foe goes for the host over the whole field, not only what comes near.
+const FIELD_BATTLE_TILES = 32;
+const aggroTiles = (mob: Mob, base: number) => (mob.fieldBattle ? FIELD_BATTLE_TILES : base);
+
 export function pickMobTarget(mob: Mob): PickedTarget | null {
   const wards = activeWardSources();
+  const guardReach = aggroTiles(mob, MOB_AGGRO_RANGE_GUARD_TILES) * TILE_SIZE, heroReach = aggroTiles(mob, MOB_AGGRO_RANGE_PLAYER_TILES) * TILE_SIZE;
   if (mob.mark === HungerMark.Nemri) {
     const tc = nearestUnwardedTownCenterTarget(mob, wards);
     if (tc) return tc;
@@ -215,9 +220,9 @@ export function pickMobTarget(mob: Mob): PickedTarget | null {
   // spreads along the defenders' line instead of piling onto the first man; otherwise it queues on the
   // nearest (see updateMob).
   let bestGuard: Colonist | null = null;
-  let bestGuardDist = MOB_AGGRO_RANGE_GUARD_TILES * TILE_SIZE;
+  let bestGuardDist = guardReach;
   let roomGuard: Colonist | null = null;
-  let roomGuardDist = MOB_AGGRO_RANGE_GUARD_TILES * TILE_SIZE;
+  let roomGuardDist = guardReach;
   const guardCap = meleeAttackerCap(COLONIST_BODY_RADIUS);
   // Forts phase E: a trader wagon counts as a soldier drawing aggro from WAGON_AGGRO_BONUS_TILES further;
   // bandits go for one in range before anything else (loot).
@@ -230,12 +235,12 @@ export function pickMobTarget(mob: Mob): PickedTarget | null {
   if (paired && !heroAsNear(mob, Math.hypot(paired.x - mob.x, paired.y - mob.y), wards) && !isWarded(paired.x, paired.y, wards) && Math.hypot(paired.x - mob.x, paired.y - mob.y) < bestGuardDist && (mob.melee ? targetHasRoom(mob.id, `c:${paired.id}`, guardCap) : Math.hypot(paired.x - mob.x, paired.y - mob.y) <= mob.range)) {
     return { type: "colonist", id: paired.id };
   }
-  for (const c of colonistsNear(mob.x, mob.y, MOB_AGGRO_RANGE_GUARD_TILES * TILE_SIZE + wagonBonus)) {
+  for (const c of colonistsNear(mob.x, mob.y, guardReach + wagonBonus)) {
     const wagon = c.kind === "wagon";
     if (!wagon && !isGuardOrMilitiaKind(c.kind)) continue;
     if (isWarded(c.x, c.y, wards)) continue;
     const d = Math.hypot(c.x - mob.x, c.y - mob.y) - (wagon ? wagonBonus : 0);
-    if (wagon && bandit && d < MOB_AGGRO_RANGE_GUARD_TILES * TILE_SIZE) return { type: "colonist", id: c.id };
+    if (wagon && bandit && d < guardReach) return { type: "colonist", id: c.id };
     if (d < bestGuardDist) {
       bestGuardDist = d;
       bestGuard = c;
@@ -252,7 +257,7 @@ export function pickMobTarget(mob: Mob): PickedTarget | null {
   if (bestGuard) return { type: "colonist", id: bestGuard.id };
 
   let bestPlayer: Player | null = null;
-  let bestPlayerDist = MOB_AGGRO_RANGE_PLAYER_TILES * TILE_SIZE;
+  let bestPlayerDist = heroReach;
   for (const p of players.values()) {
     if (p.dead || p.interior || state.testPlayersIgnored || isWarded(p.x, p.y, wards)) continue;
     const d = Math.hypot(p.x - mob.x, p.y - mob.y);
@@ -327,8 +332,8 @@ const sharedPickCache = new Map<string, { tick: number; pick: PickedTarget | nul
 // True while a guard / militia / player is targetable (unwarded) within the mob's aggro range: a mob on
 // a building drops it then.
 export function unitInAggroRange(mob: Mob, wards: TileCoord[]): boolean {
-  const guardPx = MOB_AGGRO_RANGE_GUARD_TILES * TILE_SIZE;
-  const playerPx = MOB_AGGRO_RANGE_PLAYER_TILES * TILE_SIZE;
+  const guardPx = aggroTiles(mob, MOB_AGGRO_RANGE_GUARD_TILES) * TILE_SIZE;
+  const playerPx = aggroTiles(mob, MOB_AGGRO_RANGE_PLAYER_TILES) * TILE_SIZE;
   for (const c of colonistsNear(mob.x, mob.y, guardPx + WAGON_AGGRO_BONUS_TILES * TILE_SIZE)) {
     const reach = c.kind === "wagon" ? guardPx + WAGON_AGGRO_BONUS_TILES * TILE_SIZE : guardPx;
     if ((c.kind === "wagon" || isGuardOrMilitiaKind(c.kind)) && Math.hypot(c.x - mob.x, c.y - mob.y) <= reach && !isWarded(c.x, c.y, wards)) return true;
@@ -766,7 +771,7 @@ function updateMobInner(mob: Mob, dt: number) {
       else if (mobTargetNeedsRepick(mob)) targetPos = null;
       else if (mob.targetType === "townCenter" && buildingNearby(mob.x, mob.y, Math.hypot(targetPos.x - mob.x, targetPos.y - mob.y), wards)) targetPos = null;
     } else if (mob.mark === HungerMark.None) {
-      const aggro = mob.targetType === "player" ? MOB_AGGRO_RANGE_PLAYER_TILES : MOB_AGGRO_RANGE_GUARD_TILES;
+      const aggro = aggroTiles(mob, mob.targetType === "player" ? MOB_AGGRO_RANGE_PLAYER_TILES : MOB_AGGRO_RANGE_GUARD_TILES);
       if (Math.hypot(targetPos.x - mob.x, targetPos.y - mob.y) > aggro * TILE_SIZE * MOB_AGGRO_DROP_FACTOR) targetPos = null;
       // A hero hitting it, about as near as the soldier it is on: pickMobTarget turns it on them.
       else if (mob.targetType === "colonist" && heroAsNear(mob, Math.hypot(targetPos.x - mob.x, targetPos.y - mob.y), wards)) targetPos = null;

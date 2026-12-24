@@ -14,11 +14,12 @@ export const landOfCode = (c: string): Land => LANDS.find((l) => LAND_CODE[l] ==
 export interface CampaignRegion { id: number; col: number; row: number; x0: number; y0: number; x1: number; y1: number; name: string; land: Land }
 export interface MapPlace {
   id: string;
-  kind: "home" | "town" | "camp";
+  kind: "home" | "town" | "camp" | "band";
   name: string;
   x: number;
   y: number;
-  // A town: how it stands with you; a camp: its folk.
+  // A town: how it stands with you; a camp or a band on the march: its folk, and a band's number.
+  count?: number;
   tier?: string;
   faction?: string;
 }
@@ -35,7 +36,8 @@ export interface WorldMapSnapshot {
   regions: CampaignRegion[];
   places: MapPlace[];
   // The hero and those with them.
-  host: { x: number; y: number; region: number; soldiers: number };
+  // `battle`: a battle has just begun here (Q4b.3).
+  host: { x: number; y: number; region: number; soldiers: number; battle?: boolean };
   // The journey under way, and the way asked for (`blocked`: why the host can't take it now).
   journey?: HostRoute;
   plan?: HostRoute & { blocked?: string };

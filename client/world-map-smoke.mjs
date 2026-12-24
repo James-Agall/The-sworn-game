@@ -77,4 +77,24 @@ await page.keyboard.press("Shift+M");
 await sleep(2500);
 check((await mode()) === "adventure-mode" || (await mode()) === "strategy-mode", `then on the ground again: ${await mode()}`);
 await shot("q4b.2-arrived.png");
+
+// Q4b.3: march on the nearest camp known: the map gives way to the ground when the battle begins.
+await page.keyboard.press("Shift+M");
+await sleep(1300);
+const m2 = await page.evaluate(() => window.__map);
+const camp = m2.places.filter((p) => p.kind === "camp").sort((a, b) => Math.hypot(a.x - m2.host.x, a.y - m2.host.y) - Math.hypot(b.x - m2.host.x, b.y - m2.host.y))[0];
+await page.mouse.click(...px(camp.x, camp.y));
+await sleep(700);
+const way = await page.locator(".wm-way").innerText();
+check(way.startsWith(camp.name) && await page.locator(".wm-fight").isVisible(), way);
+await page.click(".wm-fight");
+await sleep(1500);
+const left = await page.evaluate(() => window.__map.journey?.seconds ?? 0);
+check(left > 0, `on the way to ${camp.name}, ${left} s`);
+await shot("q4b.3-marching.png");
+const until = Date.now() + (left + 25) * 1000;
+while (Date.now() < until && !(await page.evaluate(() => document.getElementById("world-map").hidden))) await sleep(300);
+await sleep(1500);
+check(await page.evaluate(() => document.getElementById("world-map").hidden) && (await mode()) === "adventure-mode", `the battle is on the ground: ${await mode()}`);
+await shot("q4b.3-battle.png");
 await g.finish();

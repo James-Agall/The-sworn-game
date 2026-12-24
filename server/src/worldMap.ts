@@ -1,7 +1,7 @@
 // Q4b.1 the world map (shared campaign.ts): the campaign regions of the world and the snapshot the client draws: the lie of
 // the land in MAP_CELL_TILES cells, the regions, the clan's own towns, the towns and camps it has sighted, and the hero's host.
 // The land is read from the biomes and tiles once per world (generated, loaded or restarted), so old saves have it too.
-import { Biome, TILE_SIZE, TileType, isWaterTile } from "@colony/shared/protocol";
+import { Biome, TICK_RATE, TILE_SIZE, TileType, isWaterTile } from "@colony/shared/protocol";
 import { LAND_CODE, LANDS, MAP_CELL_TILES, regionGrid, regionIndexAt, regionNames, landOfCode, type CampaignRegion, type Land, type MapPlace, type WorldMapSnapshot } from "@colony/shared/campaign";
 import type { Player } from "./types.js";
 import { colonists, sites, state } from "./state.js";
@@ -9,8 +9,11 @@ import { townCentersOfClan } from "./clans.js";
 import { tierOf } from "./diplomacy.js";
 import { isSoldierKind } from "./unitKinds.js";
 import { journeys } from "./onRoad.js";
+import { warbandName, warbandSize, warbandTile, warbands } from "./warbands.js";
 
 const STEP = 4;
+// A sighted band is on the map within this of the host or a town of the clan.
+const BAND_SHOWN_TILES = 90;
 let cache: { biomes: unknown; salt: number; regions: CampaignRegion[]; land: string; lands?: Land[]; cellColumns: number } | undefined;
 
 function build(): NonNullable<typeof cache> {
@@ -72,12 +75,18 @@ export function worldMapSnapshot(player: Player): WorldMapSnapshot {
       ? { id: s.id, kind: "town", name: s.name, x: s.keepX, y: s.keepY, tier: tierOf(clan, s) }
       : { id: s.id, kind: "camp", name: s.name, x: s.keepX, y: s.keepY, faction: s.faction });
   }
+  // Q4b.3 bands on the march: those seen, while they are near the host or a town of the clan.
+  const eyes = [{ x: player.x / TILE_SIZE, y: player.y / TILE_SIZE }, ...townCentersOfClan(clan)];
+  for (const b of warbands.values()) {
+    const at = warbandTile(b);
+    if (b.sighted && eyes.some((e) => Math.hypot(e.x - at.x, e.y - at.y) <= BAND_SHOWN_TILES)) places.push({ id: b.id, kind: "band", name: warbandName(b), x: at.x, y: at.y, faction: b.fromSite ? "human" : b.faction, count: warbandSize(b) });
+  }
   // On the road they are off the map (onRoad.ts).
   let soldiers = journeys.get(player.profileKey)?.units.filter((c) => c.hp > 0).length ?? 0;
   for (const c of colonists.values()) if (c.hp > 0 && (c.follow === player.profileKey || c.marchWith === player.profileKey) && (isSoldierKind(c.kind) || c.kind === "hero")) soldiers++;
   const x = Math.floor(player.x / TILE_SIZE), y = Math.floor(player.y / TILE_SIZE);
   return {
     width: state.WORLD_TILES_X, height: state.WORLD_TILES_Y, ...regionGrid(state.WORLD_TILES_X, state.WORLD_TILES_Y), cellColumns: w.cellColumns, land: w.land, regions: w.regions, places,
-    host: { x, y, region: regionIndexAt(state.WORLD_TILES_X, state.WORLD_TILES_Y, x, y), soldiers },
+    host: { x, y, region: regionIndexAt(state.WORLD_TILES_X, state.WORLD_TILES_Y, x, y), soldiers, ...(player.battleAt !== undefined && state.cycleTick - player.battleAt < 5 * TICK_RATE ? { battle: true } : {}) },
   };
 }

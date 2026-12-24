@@ -379,7 +379,7 @@ function queueOrStart(prev: OrderGroup, order: ArmyOrder, queue: boolean) {
 // line forms a block instead, so a 1000-unit line becomes a row of company blocks, not a 350-tile string.
 export const COMPANY_MAX = 150;
 const COMPANY_GAP_TILES = 2;
-function issueCompanies(units: Colonist[], order: ArmyOrder, queue: boolean) {
+export function issueCompanies(units: Colonist[], order: ArmyOrder, queue: boolean) {
   const c0 = centroidOf(units);
   const positional = order.x !== undefined && order.y !== undefined;
   const target = positional ? { x: order.x!, y: order.y! } : order.targetId ? mobs.get(order.targetId) ?? null : null;

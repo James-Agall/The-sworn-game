@@ -147,3 +147,4 @@ server/world-news-test.mts
 server/conquest-test.mts
 server/campaign-regions-test.mts
 server/host-travel-test.mts
+server/campaign-battle-test.mts

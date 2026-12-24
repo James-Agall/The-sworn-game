@@ -3049,6 +3049,9 @@ async function main() {
       if (!strategyCam.inStrategy) toggleStrategy();
       strategyCam.jumpTo((tx + 0.5) * tileSize, (ty + 0.5) * tileSize);
     },
+    battle: () => {
+      if (strategyCam.inStrategy) toggleStrategy();
+    },
     changed: (open) => {
       document.body.classList.toggle("campaign-mode", open);
       campaignBtn.classList.toggle("active", open);

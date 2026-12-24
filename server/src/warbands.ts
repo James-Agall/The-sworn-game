@@ -114,6 +114,10 @@ function liveRoster(w: Warband): Partial<Record<MobKind, number>> {
   return r;
 }
 
+// Q4b.3 (world map): its size now, and what it is called.
+export const warbandSize = (w: Warband) => (w.materialised ? members(w).length : sumRoster(w.roster));
+export const warbandName = (w: Warband) => (w.fromSite ? `Soldiers of ${sites.get(w.fromSite)?.name ?? "a town"}` : `${w.faction === "orc" ? "Greenskin" : "Bandit"} warband`);
+
 // Tile the warband stands on: its leader's while it has bodies, else its place on the route.
 export function warbandTile(w: Warband): TileCoord {
   const leader = w.materialised ? mobs.get(w.memberIds[0] ?? "") : undefined;
@@ -302,6 +306,13 @@ function engage(w: Warband) {
   }
   warbands.delete(w.id);
   broadcastEvent("raid", `The ${FACTIONS[w.faction].label} warband turns to fight!`);
+}
+
+// Q4b.3: a host has met it on the world map: it takes shape where it is and fights.
+export function warbandStands(w: Warband) {
+  if (!w.materialised) materialise(w);
+  for (const m of members(w)) m.fieldBattle = true;
+  engage(w);
 }
 
 function disband(w: Warband) {

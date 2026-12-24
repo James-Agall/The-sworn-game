@@ -18,3 +18,4 @@
 #world-map .wm-bar button[hidden] { display: none; }
 #world-map .wm-bar button:disabled { opacity: 0.45; cursor: default; }
 #world-map .wm-bar .wm-go { background: #6e5436; color: #fff1cf; }
+#world-map .wm-bar .wm-fight { background: #8a2b1a; color: #fff1cf; }

@@ -541,7 +541,7 @@ function handleMessage(player: Player, message: ClientMessage) {
   } else if (message.type === "worldMap") {
     sendTo(player, { type: "worldMap", ...worldMapSnapshot(player), ...travelView(player, message.to) });
   } else if (message.type === "hostTravel") {
-    withClan(clanOf(player), () => handleHostTravel(player, message.to));
+    withClan(clanOf(player), () => handleHostTravel(player, message.to, message.attack));
     sendTo(player, { type: "worldMap", ...worldMapSnapshot(player), ...travelView(player) });
   } else if (message.type === "townTalk") {
     handleTownTalk(player, message.num, message.act);
