@@ -13,7 +13,7 @@ Copied from the Claude Doc "Sworn work queue" (https://claude.ai/artifact/32yahh
 - [ ] Q7b.2 Tavern kitchen
 - [ ] Q7b.3 Tavern games
 - [x] Q7b.4 Bakery
-- [ ] Q7b.5 Brewery
+- [x] Q7b.5 Brewery
 - [ ] Q7b.6 Dairy
 - [ ] Q7b.7 Harvest and sowing
 - [ ] Q7b.8 Milking

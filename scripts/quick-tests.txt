@@ -155,3 +155,4 @@ server/forage-test.mts
 server/mini-frame-test.mts
 client/mini-views-test.mjs
 server/mini-bakery-test.mts
+server/mini-brewery-test.mts
