@@ -1,3 +1,4 @@
+import { miniGameOpen } from "./minigames/overlay";
 import { vitalMeter, updateVitals } from "./vitals";
 // Solo hero phases 1-3 (docs PLAN-solo-hero.md; server/src/herolife.ts): the client side. Self-contained DOM: the
 // dialogue panel (portrait, short lines, 2-6 choices; 1-6 picks, Esc says farewell), needs meters + a Pack button in
@@ -463,6 +464,8 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
   window.addEventListener(
     "keydown",
     (e) => {
+      // Phase 7b: a mini game over the talk (haggling) has the keys.
+      if (miniGameOpen()) return;
       if (current && !e.ctrlKey && !e.altKey && !e.metaKey) {
         // The interact key still held as the box opens must not type into it.
         if(e.target===input&&e.repeat&&input.value===''&&e.code==='KeyE'){e.preventDefault();return;}

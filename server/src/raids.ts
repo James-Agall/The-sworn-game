@@ -1,3 +1,4 @@
+import { miniEffect } from "./minigames/save.js";
 import { foundingDay } from "./state.js";
 import { newId } from "./repeatable.js";
 import { isWithdrawingMob } from "./regimentState.js";
@@ -136,6 +137,7 @@ export function isRaidEdgeTile(tx: number, ty: number): boolean {
   return Math.min(tx - b.x0, b.x1 - tx, ty - b.y0, b.y1 - ty) < RAID_EDGE_BAND_TILES;
 }
 
+export const RAID_EDGES: RaidEdge[] = ["north", "south", "west", "east"];
 export function randomRaidAnchor(): { tile: TileCoord; edge: RaidEdge } | null {
   // Try the full spawn distance first, then closer boxes, until an anchor can path to the colony in budget.
   for (const dist of RAID_SPAWN_DIST_STEPS) {
@@ -149,8 +151,9 @@ export function randomRaidAnchor(): { tile: TileCoord; edge: RaidEdge } | null {
 
 export function randomRaidAnchorInBox(requireBudget: boolean): { tile: TileCoord; edge: RaidEdge } | null {
   for (let attempt = 0; attempt < (requireBudget ? 16 : 40); attempt++) {
-    const advised = takeRaidEdgePreference();
-    const side = advised !== null && attempt < 10 ? ["north", "south", "west", "east"].indexOf(advised) : Math.floor(Math.random() * 4);
+    // Q7b.3: a rumour heard at the tavern comes true.
+    const told = miniEffect("raidEdge"), advised = told ? RAID_EDGES[told - 1] : takeRaidEdgePreference();
+    const side = advised !== null && (told || attempt < 10) ? ["north", "south", "west", "east"].indexOf(advised) : Math.floor(Math.random() * 4);
     const b = raidBox();
     const along = side < 2 ? randInt(b.x0, b.x1) : randInt(b.y0, b.y1);
     const tile =

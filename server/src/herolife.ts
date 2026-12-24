@@ -1,3 +1,4 @@
+import { catapultNear } from "./siege.js";
 import { fineWool } from "./minigames/save.js";
 import { readUnsure, stewardHears, stewardId, type StewardLine, stewardNode } from "./stewardOrders.js";
 import { clockMs } from "./repeatable.js";
@@ -1689,6 +1690,8 @@ export function handleInteract(p: Player, m: Record<string, unknown> = {}) {
   // Phase 7b: beside an own building with a mini game (one without a crafting block).
   const mini = findMiniBuilding(p);
   if (mini) return void sendTo(p, { type: "miniGame", op: "ask", ...mini });
+  // Q7b.31: beside an own catapult: lay it yourself.
+  if (catapultNear(p.clan ?? 0, p.x, p.y, TILE_SIZE * 3)) return void sendTo(p, { type: "miniGame", op: "ask", tx: Math.floor(p.x / TILE_SIZE), ty: Math.floor(p.y / TILE_SIZE) });
   if (toolWhy && toolWhy !== "-") return toast(p, toolWhy);
   sendTo(p, { type: "interactNone" });
 }

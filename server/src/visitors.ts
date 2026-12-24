@@ -6,6 +6,7 @@
 // (one path per leg, the long home <-> colony legs cached per day), state changes only on arrival; lodgers are records.
 // Visitors walk from their home settlement and back as friendly movers: the clan's gates on "auto" open for them
 // (combat.ts friendlyNearGate), a gate the player closed keeps them out (they wait, then go home).
+import { fameChance, fameVisitors } from "./minigames/save.js";
 import { TICK_RATE, TILE_SIZE, TileType, type MobKind } from "@colony/shared/protocol";
 import {
   LODGING_GOLD, LODGING_MAX_NIGHTS, LODGING_ROOMS_PER_LEVEL, MEAL_GOLD, SHOP_DEFAULT_RESERVE, SHOP_ITEM_RESERVE, SHOP_TRADE_BY_TILE,
@@ -133,6 +134,8 @@ export function visitorCap(clan: number, tc: TownCenter, sources: { w: number }[
   if (roadNear(tc)) cap++;
   if (festivalOf(clan)) cap += 2;
   if (taverns(clan).some((t) => t.level >= 2) && withClan(clanById(clan), wellStocked)) cap++;
+  // Q7b.2: the tavern's good name.
+  cap += withClan(clanById(clan), fameVisitors);
   return sources.length ? Math.min(VISITOR_HARD_CAP, cap) : 0;
 }
 
@@ -157,7 +160,7 @@ function decide(clan: number) {
   if (!tc) return;
   const sources = sourcesFor(clan, tc);
   if (visitorsOf(clan).length >= visitorCap(clan, tc, sources)) return;
-  if (Math.random() > VISITOR_SPAWN_CHANCE) return;
+  if (Math.random() > VISITOR_SPAWN_CHANCE * withClan(clanById(clan), fameChance)) return;
   spawnVisitor(clan, tc, sources);
 }
 

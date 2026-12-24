@@ -1,4 +1,4 @@
-import { carvingHappiness, homeComfortHappiness } from "./minigames/save.js";
+import { carvingHappiness, homeComfortHappiness, miniEffect } from "./minigames/save.js";
 import { taxMood } from "./stewardWords.js";
 import { hired } from "./townLedger.js";
 import { clockMs } from "./repeatable.js";
@@ -181,6 +181,8 @@ export function colonyHappinessParts() {
     taxes: taxMood(state.clan.progress.steward),
     // Q7b.24 / Q7b.25: well furnished homes, carvings in the town.
     comfort: homeComfortHappiness(), carvings: carvingHappiness(),
+    // Q7b.35: well rung bells.
+    bells: miniEffect("bells"),
     foodVariety: foodVarietyScore * 0.4, scenery: sceneryScore * 0.3, tavern: tavernCoverageScore * 0.3,
     food: foodHappinessBonus(), tableware: tablewareHappinessBonus(), rooms: roomHappinessBonus(), winterCold: winterColdPenalty(),
     // Winter (winter.ts): homes left without fuel today.

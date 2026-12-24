@@ -179,3 +179,4 @@ server/mini-foraging-test.mts
 server/mini-mining-test.mts
 server/mini-quarry-test.mts
 server/mini-panning-test.mts
+server/mini-haggling-test.mts

@@ -1,3 +1,4 @@
+import { takeMiniEffect } from "./minigames/save.js";
 import { biomeSpeedMultiplier, roadSpeedMultiplier } from "./groundSpeed.js";
 import { updateSoldierDrill } from "./soldierLevels.js";
 import { planHomeDawn } from "./zones.js";
@@ -97,6 +98,13 @@ import { captivesAtDawn, pruneBodiesAtDawn, updateSpoils } from "./spoils.js";
 import { updateVillage, villageDawn } from "./village.js";
 import { courtDawn, updateCourt } from "./court.js";
 import { festivalsDawn, updateFestivals } from "./festivals.js";
+
+// Q7b.32: the watch caught the raiders' scout: they lose their way, and the clan's raid is put off for a day.
+export function raidPutOff(): boolean {
+  if (!takeMiniEffect("raidDelay")) return false;
+  broadcastEvent("raid", "No raid gathers: the raiders wait for a scout who is sitting in your watch house");
+  return true;
+}
 import "./groupTactics/index.js"; // tells tactics.ts which tactics there are
 
 // One simulation tick (everything the pause freezes). The testHook "fastForward" runs it in a loop.
@@ -216,6 +224,7 @@ export function stepSimulation() {
       if (clan.progress.raidDay === dayIndex || clanTownCenters().length === 0 || phase < raidSpottedTick(raidTick)) return;
       if (!raidTargetExists() || nightlyRaidActive(clan.id)) return;
       clan.progress.raidDay = dayIndex;
+      if (raidPutOff()) return;
       const { towers } = lookouts();
       broadcastEvent("raid", `${towers ? "The watchtower" : "Your scouts"} spotted raiders gathering, ${Math.round((raidTick - phase) / TICK_RATE)} s before anyone else would have`);
       spawnRaid(dayIndex);
@@ -231,7 +240,7 @@ export function stepSimulation() {
         if ((clan.id === 0 && !state.solo) || clanTownCenters().length > 0) {
           // Raid cap (RAIDS-2026-11-26.md): one nightly raid at a time per clan, and none at all while the
           // colony has nothing a raid could attack (no unwarded Town Center or building).
-          if (clan.progress.raidDay !== dayIndex && raidTargetExists() && !nightlyRaidActive(clan.id)) spawnRaid(dayIndex);
+          if (clan.progress.raidDay !== dayIndex && raidTargetExists() && !nightlyRaidActive(clan.id) && !raidPutOff()) spawnRaid(dayIndex);
           // Forts phase G: overgrown founded camps raid their nearest clan too.
           spawnCampRaids(dayIndex);
         } else if (clan.id === 0) spawnSoloScout(dayIndex);

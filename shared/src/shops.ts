@@ -252,19 +252,15 @@ export const SHOP_RESERVE_MAX = 9999;
 // settlement's pool at the first look of a day; it is empty for the day after the town was attacked / besieged.
 export const SHOP_SHELF_MAX = 25;
 
-// Haggling: once per worker per game day. Chance = base + per Speech level above 1 + per Trading level above 1 + opinion
-// share, capped. Success: SHOP_HAGGLE_SHARE more personal share for the rest of the day; failure: -SHOP_HAGGLE_SOUR
-// opinion. Worst case shares: buy 0.35 + 0.14 + 0.05, sell 0.25 + 0.14 + 0.05: still under 1 (no profit loop).
-export const SHOP_HAGGLE_BASE = 0.25;
-export const SHOP_HAGGLE_SPEECH = 0.08;
-export const SHOP_HAGGLE_TRADING = 0.05;
-export const SHOP_HAGGLE_OPINION = 0.3;
-export const SHOP_HAGGLE_MAX_CHANCE = 0.85;
+// Haggling (Q7b.34, a mini game): once per worker per game day. A deal: up to haggleWidth more personal share for the
+// rest of the day, by how well it was struck; a deal that falls through: -SHOP_HAGGLE_SOUR opinion. Worst case shares: buy 0.35 + 0.14 + 0.05, sell 0.25 + 0.14 + 0.05: still under 1 (no profit loop).
 export const SHOP_HAGGLE_SHARE = 0.05;
 export const SHOP_HAGGLE_SOUR = 2;
-export function haggleChance(speechLevel: number, tradingLevel: number, opinion: number): number {
-  return Math.min(SHOP_HAGGLE_MAX_CHANCE, SHOP_HAGGLE_BASE + SHOP_HAGGLE_SPEECH * Math.max(0, speechLevel - 1) + SHOP_HAGGLE_TRADING * Math.max(0, tradingLevel - 1) + SHOP_HAGGLE_OPINION * Math.max(0, Math.min(SHOP_OPINION_MAX, opinion)) / SHOP_OPINION_MAX);
-}
+// Q7b.34: the most a hero can talk off a price: Speech and Trading widen the deal, never past SHOP_HAGGLE_SHARE.
+export const SHOP_HAGGLE_BASE = 0.025;
+export const SHOP_HAGGLE_LEVEL = 0.003;
+export const haggleWidth = (speechLevel: number, tradingLevel: number) =>
+  Math.min(SHOP_HAGGLE_SHARE, SHOP_HAGGLE_BASE + SHOP_HAGGLE_LEVEL * (Math.max(0, speechLevel - 1) + Math.max(0, tradingLevel - 1)));
 
 // Visitors (server/src/visitors.ts). A decision every VISITOR_DECIDE_SECONDS per clan; at most visitorCap() on the map
 // per clan (hard cap VISITOR_HARD_CAP). Sources: standing settlements within VISITOR_RANGE_TILES of a Town Center at

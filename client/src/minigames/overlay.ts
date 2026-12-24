@@ -21,6 +21,8 @@ let instance: MiniOverlay | undefined;
 // The building panel's button (game/buildingPanel.ts). No-op before setup.
 export const openMiniGame = (tx: number, ty: number) => instance?.openAt(tx, ty);
 
+export const miniGameOpen = () => !!instance?.isOpen();
+
 export function setupMiniOverlay(deps: MiniOverlayDeps): MiniOverlay {
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text = ""): HTMLElementTagNameMap[K] => {
     const e = document.createElement(tag);

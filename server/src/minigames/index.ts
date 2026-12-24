@@ -15,6 +15,8 @@ import type { Player } from "../types.js";
 import type { MiniCtx } from "./reward.js";
 import { MINI_REWARDS } from "./rewards.js";
 import { miniSave } from "./save.js";
+import { CONTEST_REWARD, PLACES, gamesHere } from "./places.js";
+import { contestGameAt } from "../festivals.js";
 
 const REACH_TILES = 3.6;
 // How far a client's clock may run ahead of ours (steps).
@@ -27,7 +29,8 @@ const sessions = new Map<string, Session>();
 let pausedFor: string | null = null;
 let lastDay = -1;
 
-const roundKey = (c: MiniCtx) => `${c.game.id}:${c.tx},${c.ty}`;
+const rewardOf = (c: MiniCtx) => (c.contest ? CONTEST_REWARD : MINI_REWARDS[c.game.id]);
+const roundKey = (c: MiniCtx) => `${c.contest ? "contest" : c.game.id}:${c.tx},${c.ty}`;
 export function miniEase(p: Player, c: MiniCtx): number {
   return DIFFICULTY_EASE[state.difficulty] * (1 + SKILL_EASE * (skillLevel(lifeOf(p), c.game.skill) - 1));
 }
@@ -35,13 +38,15 @@ function contextAt(p: Player, id: unknown, tx: unknown, ty: unknown): MiniCtx | 
   const game = typeof id === "string" && Object.hasOwn(MINI_GAMES, id) ? MINI_GAMES[id] : undefined;
   if (!game || !Number.isInteger(tx) || !Number.isInteger(ty) || !inBounds(tx as number, ty as number)) return "No such work here";
   const x = tx as number, y = ty as number, tile = state.tiles[tileIndex(x, y)] as TileType;
+  if (contestGameAt(p, x, y) === game.id) return { p, game, tx: x, ty: y, tile, contest: true };
+  if (PLACES[game.id]?.(p, x, y)) return { p, game, tx: x, ty: y, tile };
   if (!game.tiles.includes(tile) || clanIdAt(x, y) !== (p.clan ?? 0)) return "That is not your building";
   const near = p.interior ? p.interior.tx === x && p.interior.ty === y : Math.hypot((x + 0.5) * TILE_SIZE - p.x, (y + 0.5) * TILE_SIZE - p.y) <= REACH_TILES * TILE_SIZE;
   if (!near) return "Walk closer first";
   return { p, game, tx: x, ty: y, tile };
 }
 function offerOf(c: MiniCtx): MiniOffer {
-  const r = MINI_REWARDS[c.game.id], played = miniSave().rounds[roundKey(c)] ?? 0;
+  const r = rewardOf(c), played = miniSave().rounds[roundKey(c)] ?? 0;
   const recipes = r?.recipes?.(c);
   return {
     game: c.game.id, tx: c.tx, ty: c.ty, why: r ? r.why?.(c) ?? "" : "Nothing to do here yet",
@@ -58,8 +63,8 @@ export function handleMiniGame(p: Player, m: Record<string, unknown>, now = Date
   if (p.dead || p.downed) return say("Not now");
   if (m.op === "open") {
     if (!Number.isInteger(m.tx) || !Number.isInteger(m.ty) || !inBounds(m.tx as number, m.ty as number)) return;
-    const games = miniGamesAt(state.tiles[tileIndex(m.tx as number, m.ty as number)] as TileType);
-    const cs = games.map((g) => contextAt(p, g.id, m.tx, m.ty));
+    const ids = new Set([...gamesHere(p, m.tx as number, m.ty as number), ...miniGamesAt(state.tiles[tileIndex(m.tx as number, m.ty as number)] as TileType).map((g) => g.id)]);
+    const cs = [...ids].map((id) => contextAt(p, id, m.tx, m.ty));
     const ok = cs.filter((c): c is MiniCtx => typeof c !== "string");
     if (!ok.length) return say(cs.length ? (cs[0] as string) : "No such work here");
     return sendTo(p, { type: "miniGame", op: "offer", offers: ok.map(offerOf) });
@@ -76,7 +81,7 @@ export function handleMiniGame(p: Player, m: Record<string, unknown>, now = Date
   }
   endSession(p);
   const seed = Math.floor(Math.random() * 0x7fffffff);
-  c.data = MINI_REWARDS[c.game.id].data?.(c, miniRng(seed ^ 0x2f6b));
+  c.data = rewardOf(c).data?.(c, miniRng(seed ^ 0x2f6b));
   const cfg: MiniCfg = { seed, ease: Math.round(miniEase(p, c) * 100) / 100, ...(c.data !== undefined ? { data: c.data } : {}) };
   // Both sides must start from the same numbers: the server keeps what the wire carries.
   const wire = JSON.parse(JSON.stringify(cfg)) as MiniCfg;
@@ -101,12 +106,14 @@ function finish(p: Player, m: Record<string, unknown>, now: number) {
   // Nobody plays faster than the clock.
   if ((end as number) > ((now - s.startedAt) / 1000) * MINI_HZ * 1.05 + CLOCK_SLACK) return refuse("The round could not be read");
   const c = s.ctx, at = contextAt(p, c.game.id, c.tx, c.ty);
+  if (typeof at !== "string" && c.contest && !at.contest) return refuse("The contest is over");
   if (p.dead || p.downed || typeof at === "string") return refuse(typeof at === "string" ? at : "Not now");
   const round = replayMini(c.game, s.cfg, log, end as number), score = round.score();
   const save = miniSave(), key = roundKey(c), falloff = miniFalloff(save.rounds[key] ?? 0);
   save.rounds[key] = (save.rounds[key] ?? 0) + 1;
   const grade = miniGrade(score), bonus = miniBonus(score, falloff);
-  const text = MINI_REWARDS[c.game.id].pay(c, { score, grade, bonus, falloff, round });
+  c.contest = at.contest;
+  const text = rewardOf(c).pay(c, { score, grade, bonus, falloff, round });
   sendTo(p, { type: "miniGame", op: "result", score, grade, text });
 }
 

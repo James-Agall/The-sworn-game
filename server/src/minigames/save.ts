@@ -20,6 +20,8 @@ export interface MiniSave {
   carvings?: [number, number];
   // Q7b.18: cut blocks waiting for the Mason: each makes one carving a grade better.
   blocks?: number;
+  // Q7b.2: the tavern's name among travellers, 0-10; it fades by one a day.
+  fame?: number;
 }
 export const WHEEL_TURNS = 3;
 export const WHEEL_DAYS = 6;
@@ -32,6 +34,7 @@ export function miniSave(): MiniSave {
 function newDay(m: MiniSave) {
   m.day = gameDay();
   m.rounds = {};
+  if (m.fame) m.fame = Math.max(0, m.fame - 1);
   // Ripe wheels, and those left lying too long, go into the stores.
   for (const w of m.wheels ?? []) if (wheelDone(w)) addItem("cheese", w.n, w.turns.length >= WHEEL_TURNS ? w.grade + 1 : w.grade);
   if (m.wheels) m.wheels = m.wheels.filter((w) => !wheelDone(w));
@@ -49,6 +52,17 @@ export function setMiniEffect(name: string, v: number, days = 1) {
   const m = miniSave(), old = miniEffect(name);
   (m.effects ??= {})[name] = { v: Math.max(old, v), until: gameDay() + days - 1 };
 }
+
+// Its strength, and it is over.
+export function takeMiniEffect(name: string): number {
+  const v = miniEffect(name);
+  if (v) delete state.progress.minigames!.effects![name];
+  return v;
+}
+// Q7b.2: a famous tavern: more visitors at once (0-2), and likelier guests (x1-1.5).
+export const tavernFame = () => state.progress.minigames?.fame ?? 0;
+export const fameVisitors = () => Math.floor(tavernFame() / 4);
+export const fameChance = () => 1 + tavernFame() / 20;
 
 // Goods the stockpile keeps without a grade: the mini games note how many are Good or Fine.
 export function noteGraded(good: string, n: number, grade: number) {
@@ -109,6 +123,7 @@ export function sanitizeMini(raw: unknown): MiniSave | undefined {
   if (graded.length) out.graded = Object.fromEntries(graded) as MiniSave["graded"];
   const homes = Object.entries(r.homes ?? {}).slice(0, 5000).filter(([, v]) => typeof v === "number");
   if (homes.length) out.homes = Object.fromEntries(homes.map(([k, v]) => [k, num(v, 1, 3)]));
+  if (typeof r.fame === "number") out.fame = num(r.fame, 0, 10);
   if (typeof r.blocks === "number" && r.blocks >= 1) out.blocks = Math.floor(num(r.blocks, 0, 999));
   const carved = pairs(r.carvings);
   if (carved && carved[0] + carved[1]) out.carvings = carved;

@@ -4,7 +4,7 @@ import type { TileType } from "@colony/shared/protocol";
 import type { Player } from "../types.js";
 import { miniBatchRows, payMiniBatch } from "../herolife.js";
 
-export interface MiniCtx { p: Player; game: MiniGame; tx: number; ty: number; tile: TileType; recipe?: string; data?: any }
+export interface MiniCtx { p: Player; game: MiniGame; tx: number; ty: number; tile: TileType; recipe?: string; data?: any; contest?: boolean }
 export interface MiniResult { score: number; grade: 1 | 2 | 3; bonus: number; falloff: number; round: MiniRound }
 export interface MiniReward {
   // Why it can't be played here now ("" = it can).

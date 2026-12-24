@@ -786,7 +786,8 @@ export function createBuildingPanel(game: BuildingPanelContext) {
       })
     );
     ordersTile=info.tile;ordersBtn.hidden=!isTradeTile(info.tile);
-    miniBtn.hidden=!infoTile||miniGamesAt(info.tile).length===0;
+    miniBtn.hidden=!infoTile||(miniGamesAt(info.tile).length===0&&!info.festival?.active?.heroPlays);
+    miniBtn.textContent=info.festival?.active?.heroPlays?"Take your part in the contest":"Work by hand (mini game)";
     bpUpgradeRowEl.hidden = info.upgrade === null;
     if (info.upgrade) {
       bpUpgradeBtn.disabled = !info.upgrade.enabled;

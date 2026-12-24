@@ -19,9 +19,9 @@ import { unitGold } from "@colony/shared/towns";
 import { RELATION_TIER_NAMES, TILE_SIZE, TileType, type BuildingInfo, type StorePriceSetting, type StoreRow, type StoreView, type TradeGood } from "@colony/shared/protocol";
 import { PACK_CAP, PACK_LABEL, PACK_WEIGHT, type NpcRole, type PackGood } from "@colony/shared/herolife";
 import {
-  SHOP_CRAFT_INPUTS, SHOP_DAILY_CAP_PER_GOOD, SHOP_DEFAULT_RESERVE, SHOP_GOLD_PER_OPINION, SHOP_HAGGLE_SHARE, SHOP_HAGGLE_SOUR,
+  SHOP_CRAFT_INPUTS, SHOP_DAILY_CAP_PER_GOOD, SHOP_DEFAULT_RESERVE, SHOP_GOLD_PER_OPINION, SHOP_HAGGLE_SOUR,
   SHOP_ITEM_RESERVE, SHOP_OFFER_OPINION, SHOP_OPINION_DAILY_CAP, SHOP_OPINION_MAX, SHOP_RAIDED_OUTPUT, SHOP_RESERVE_MAX, SHOP_SHELF_MAX,
-  SHOP_TRADES, SHOP_TRADE_BY_TILE, SHOP_TRADE_BY_VILLAGER, SHOP_WINTER_CROP_OUTPUT, STORE_PRICES, haggleChance, offerPrice, opinionWord,
+  SHOP_TRADES, SHOP_TRADE_BY_TILE, SHOP_TRADE_BY_VILLAGER, SHOP_WINTER_CROP_OUTPUT, STORE_PRICES, haggleWidth, offerPrice, opinionWord,
   ownShelfEntries, personalShare, shopUnitFromHall, specialPeriod, specialsFor, type ShelfEntry, type ShopOffer, type ShopTrade, type StorePrice,
 } from "@colony/shared/shops";
 import { PROGRESSION, QUALITY_GRADES, type ItemId } from "@colony/shared/progression";
@@ -31,7 +31,7 @@ import { addItem, itemCount, takeBestItem, takeItem } from "./items.js";
 import { gameDay, winterNow } from "./today.js";
 import type { Player, ResourceKey, ShopTally, SiteState } from "./types.js";
 import { colonists, sites, state } from "./state.js";
-import { anchorOfTile, inBounds, isNightNow, tileIndex } from "./tiles.js";
+import { anchorOfTile, inBounds, isNightNow, tileIndex, tileOfPixel } from "./tiles.js";
 import { discountOf, diploOf, gainRelation, heldFor, priceTierOf, sellCeiling, standingTown, tierOf, unitPrice } from "./diplomacy.js";
 import { GAME_DAY_TICKS, SETTLEMENT_GOLD_CAP, TRADE_BASE_PRICE, settlementStockCap, tradeDailyCap, TRADE_GOLD_PER_RELATION, TRADE_RANGE_TILES, WAGON_INTERNAL_VALUE } from "./constants.js";
 import { activeShopTalk, gainSkill, lifeOf, packWeight, skillLevel, type ChoiceRt } from "./herolife.js";
@@ -190,12 +190,11 @@ export function workerStoreView(p: Player, ref: ShopRef, result = ""): StoreView
     const why = problem || offerBlock(t, offer, special, price);
     rows.push({ key: offer.id, label: offer.label + (offer.opinion > 0 ? ` (for friends: ${offer.opinion})` : ""), kind: "item", stock: why ? 0 : 1, buy: price, buyLeft: why ? 0 : 1, sellLeft: 0, carried: 0, offer: special ? "special" : "ware", ...(why ? { disabled: why } : {}) });
   }
-  const chance = haggleChance(skillLevel(life, "speech"), skillLevel(life, "trading"), t.opinion);
   return {
     id: "w", title: `${ref.name}'s ${def.place}`, lines, own: false, gold: Math.floor(state.stock.gold ?? 0),
     pack: { weight: Math.round(packWeight(life) * 10) / 10, cap: PACK_CAP }, rows,
     ...(problem ? { reason: problem } : {}),
-    haggle: { label: `Haggle (${Math.round(chance * 100)}% chance)`, ...(problem || haggleBlock(t) ? { disabled: problem || haggleBlock(t) } : {}) },
+    haggle: { label: "Haggle", ...(problem || haggleBlock(t) ? { disabled: problem || haggleBlock(t) } : {}) },
     ...(result ? { result } : {}),
   };
 }
@@ -303,32 +302,39 @@ function buyOffer(p: Player, ref: ShopRef, s: SiteState, trade: ShopTrade, t: Sh
 
 // Haggle: once per keeper per game day; the code decides (Speech, Trading, opinion; `roll` 0-1, Math.random by default).
 // Won: better prices with them for the rest of the day; lost: their opinion sours a little.
-export function haggle(p: Player, ref: ShopRef, roll = Math.random()): string {
-  const s = ref.siteId ? sites.get(ref.siteId) : undefined;
-  if (!s || !shopTradeOf(ref)) return "";
-  const problem = shopProblem(s, ref);
-  if (problem) return `"${problem}."`;
+export function haggleSetup(p: Player, ref: ShopRef): { why: string; name: string; width: number; opinion: number } {
+  const s = ref.siteId ? sites.get(ref.siteId) : undefined, life = lifeOf(p);
+  if (!s || !shopTradeOf(ref)) return { why: "They keep no store", name: ref.name, width: 0, opinion: 0 };
   const t = tallyOf(s, state.clan.id, ref.name);
-  const blocked = haggleBlock(t);
-  if (blocked) return `"${blocked}."`;
-  const life = lifeOf(p);
-  const chance = haggleChance(skillLevel(life, "speech"), skillLevel(life, "trading"), t.opinion);
+  return { why: shopProblem(s, ref) || haggleBlock(t), name: ref.name, width: haggleWidth(skillLevel(life, "speech"), skillLevel(life, "trading")), opinion: t.opinion };
+}
+// Q7b.34: the haggling is done (minigames/haggling.ts): deal: the share of the widest deal won (0-1), or null when it
+// fell through. One try a keeper a day.
+export function agreeHaggle(p: Player, ref: ShopRef, deal: number | null): string {
+  const q = haggleSetup(p, ref);
+  if (q.why) return `"${q.why}."`;
+  const t = tallyOf(sites.get(ref.siteId!)!, state.clan.id, ref.name);
   t.haggleDay = gameDay();
   gainSkill(p, "speech", 4);
-  if (roll < chance) {
-    t.haggle = SHOP_HAGGLE_SHARE;
-    return `You haggle, and ${ref.name} gives way: "Fine, fine. For you, a better price today."`;
-  }
-  t.haggle = 0;
-  t.opinion = round2(Math.max(0, t.opinion - SHOP_HAGGLE_SOUR));
-  return `You haggle, and ${ref.name} bristles: "My prices are fair. Take them or leave them." (opinion -${SHOP_HAGGLE_SOUR})`;
+  t.haggle = deal === null ? 0 : Math.round(q.width * Math.max(0, Math.min(1, deal)) * 1000) / 1000;
+  if (t.haggle > 0) return `${ref.name} gives way: ${(t.haggle * 100).toFixed(1)}% better prices for the rest of the day.`;
+  if (deal === null) t.opinion = round2(Math.max(0, t.opinion - SHOP_HAGGLE_SOUR));
+  return deal === null ? `${ref.name} bristles: "My prices are fair. Take them or leave them." (opinion -${SHOP_HAGGLE_SOUR})` : `${ref.name} shakes your hand on the usual price.`;
+}
+// Opens the haggling (the mini game asks for it at the hero's own tile: minigames/places.ts).
+function startHaggle(p: Player, ref: ShopRef): string {
+  const { why } = haggleSetup(p, ref);
+  if (why) return `"${why}."`;
+  const at = tileOfPixel(p.x, p.y);
+  sendTo(p, { type: "miniGame", op: "ask", tx: at.x, ty: at.y });
+  return "";
 }
 
 // herolife.ts handleDialogueChoice: "shop" opens the store (the panel and the page beside it); "shopHaggle" haggles.
 // undefined when this person keeps no store.
 export function shopChoice(p: Player, ref: ShopRef, action: string, _arg?: unknown): { text: string; choices: ChoiceRt[] } | undefined {
   if (!shopTradeOf(ref)) return undefined;
-  const head = action === "shopHaggle" ? haggle(p, ref) : "";
+  const head = action === "shopHaggle" ? startHaggle(p, ref) : "";
   const view = workerStoreView(p, ref, head);
   if (view) sendTo(p, { type: "store", view });
   return shopPage(p, ref, head);
@@ -542,7 +548,7 @@ export function handleStoreAct(p: Player, m: { store?: unknown; act?: unknown; k
     const s = sites.get(ref.siteId!)!;
     const trade = shopTradeOf(ref)!;
     const problem = shopProblem(s, ref);
-    if (m.act === "haggle") result = haggle(p, ref);
+    if (m.act === "haggle") result = startHaggle(p, ref);
     else if (m.act === "buy" || m.act === "sell" || m.act === "offer") {
       if (problem) result = `"${problem}."`;
       else {
