@@ -1,6 +1,7 @@
 // Strategy view's Towns window: recruit volunteers, trade, send caravans and look after hired soldiers.
 import { TRADE_GOODS, type ClientMessage, type ServerMessage, type TradeGood } from "@colony/shared/protocol";
 import { TROOPS, loadGold, type TownSnapshot, type TownsSnapshot } from "@colony/shared/towns";
+import { tripText } from "./caravans";
 import "./towns.css";
 
 type Tab = "recruit" | "trade" | "caravans" | "party" | "jobs";
@@ -193,6 +194,8 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
         button(c.auto ? "Daily run: on" : "Daily run: off", undefined, () => command("auto", { value: !c.auto })),
         button("Show", undefined, () => hooks.show(c.x, c.y)));
       into.append(row);
+      // Q4.6: what its last trips brought home, newest first (the same figures as on the strategy map).
+      if (c.trips.length) into.append(el("p", "tw-note", `Last trips: ${[...c.trips].reverse().map((t) => `day ${t.day + 1}, ${t.dest}: ${tripText(t)}`).join(" · ")}. ${c.earned} gold brought home in all.`));
     }
   }
 

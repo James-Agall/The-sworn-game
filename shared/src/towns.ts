@@ -1,6 +1,6 @@
 // The Towns window: what each discovered settlement offers (volunteers for hire, after Mount & Blade), the party of
 // hired soldiers and their daily wages. The server owns every number; the client only shows them.
-import type { ColonistKind, RelationTier, TradeGood } from "./protocol.js";
+import type { ColonistKind, RelationTier, TradeGood, DangerBand, WagonLeg } from "./protocol.js";
 
 // A town's price follows what it holds: with none of a good it asks TRADE_PRICE_SCARCE x the base price, with
 // TRADE_STOCK_PLENTY or more only TRADE_PRICE_GLUT x, and every unit traded moves it. A town counts what it makes itself
@@ -25,7 +25,13 @@ export function loadGold(base: number, side: "buy" | "sell", discount: number, h
 }
 
 export interface MarketPrice { good: TradeGood; buy: number; sell: number; stock: number; held: number; base: number; ceiling?: number }
+// Q4.6: a caravan's finished trip: what came home (gold and goods), or the wagon lost on the way with `value` gold of goods.
+export interface CaravanTrip { day: number; dest: string; gold: number; goods: Partial<Record<TradeGood, number>>; value: number; lost?: true }
+// Its road on the strategy map: tiles x, y, x, y... from the post to where it trades, and its last trips (newest last).
+export interface CaravanRoute { x: number; y: number; dest: string; leg: WagonLeg; danger: DangerBand; route: number[]; trips: CaravanTrip[]; earned: number }
 export interface CaravanSnapshot {
+  trips: CaravanTrip[];
+  earned: number;
   x: number;
   y: number;
   auto: boolean;
@@ -189,6 +195,7 @@ export type ClientTownMessage =
   | { type: "townPromote"; id: string; to: TroopKind; army?: boolean }
   | { type: "townDismiss"; id: string; army?: boolean }
   | { type: "army" }
+  | { type: "caravanRoutes" }
   // Q4.2: march with the hero's army (on) or stay where they stand; one order (Hold / Follow me) to the whole army.
   | { type: "armyMarch"; id: string; on: boolean }
   | { type: "armyOrder"; order: "hold" | "follow" }

@@ -20,7 +20,7 @@ import { handleHeroAppearance, playerVisual } from "./heroes.js";
 // first; see ROADMAP "Server module split"), generates the world, starts the HTTP/WebSocket server (net.ts),
 // routes client messages, and runs the tick loop (stepSimulation in sim.ts) that sends the snapshots.
 import { handleAnimalAction, isMounted, livestockPayloadFor } from "./animals.js";
-import { handleWagonCommand } from "./wagons.js";
+import { caravanRoutes, handleWagonCommand } from "./wagons.js";
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import type { RawData, WebSocket } from "ws";
@@ -299,6 +299,7 @@ function clearCreativeTargets(player: Player, ids: unknown) {
 // Clans: tile actions (upgrade, repair, gate lock, siege / forge queue, recruit, learn) only on own buildings.
 const townsAsked = new WeakMap<object, number>();
 const armyAsked = new WeakMap<object, number>();
+const caravansAsked = new WeakMap<object, number>();
 const TILE_ACTIONS = new Set(["mineAssault", "trainUnit", "callVillagers", "callFestival", "upgradeBuilding", "repairBuilding", "setGateLock", "queueSiege", "queueForge", "setForgeAuto", "recruitHero", "learnSpell", "wagonCommand"]);
 
 function handleMessage(player: Player, message: ClientMessage) {
@@ -531,6 +532,11 @@ function handleMessage(player: Player, message: ClientMessage) {
   } else if (message.type === "townHire") {
     handleTownHire(player, message.num, message.slot);
     sendTo(player, { type: "towns", ...townsSnapshot(player) });
+  } else if (message.type === "caravanRoutes") {
+    // Q4.6: the strategy view asks every two seconds (client/src/strategy/caravans.ts).
+    if (Date.now() - (caravansAsked.get(player) ?? 0) < 150) return;
+    caravansAsked.set(player, Date.now());
+    sendTo(player, { type: "caravanRoutes", routes: caravanRoutes(player.clan ?? 0) });
   } else if (message.type === "army") {
     // Q4.1 the party screen asks on opening and once a second while open; same guard as the Towns window.
     if (Date.now() - (armyAsked.get(player) ?? 0) < 150) return;

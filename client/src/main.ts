@@ -2477,6 +2477,8 @@ async function main() {
       townsRef?.onMessage(message);
     } else if (message.type === "army") {
       armyRef?.onMessage(message);
+    } else if (message.type === "caravanRoutes") {
+      strategyApi.setCaravanRoutes(message.routes);
     } else if (message.type === "loot") {
       lootUi.onLoot(message);
     } else if (message.type === "store") {

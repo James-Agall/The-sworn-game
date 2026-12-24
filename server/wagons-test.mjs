@@ -52,6 +52,7 @@ function connect() {
     else if (m.type === "event") c.events.push(m.text);
     else if (m.type === "testHookResult") c.hook.set(m.op, m);
     else if (m.type === "saveResult") c.saves.push(m);
+    else if (m.type === "caravanRoutes") c.routes = m.routes;
   });
 }
 const send = (m) => c.ws.send(JSON.stringify(m));
@@ -198,6 +199,14 @@ for (let i = 0; i < 80 && p?.wagon?.leg !== "home"; i++) {
   p = await postState();
 }
 const gold1 = (await hook("setStock", { stock: {} })).stock.gold;
+// Q4.6: the strategy map's road and the trip's earnings are what reached the stores.
+c.routes = null;
+send({ type: "caravanRoutes" });
+for (let i = 0; i < 200 && !c.routes; i++) await sleep(10);
+const road = c.routes?.find((q) => q.x === px && q.y === py), trip = road?.trips.at(-1);
+result(trip?.gold === gold1 - gold0 && trip.dest === site.name && road.earned === trip.gold && !trip.lost, `T earnings on the map match the stores: ${JSON.stringify(trip)}, stores +${gold1 - gold0}`);
+const endOff = road ? Math.max(site.x0 - road.route.at(-2), road.route.at(-2) - site.x1, site.y0 - road.route.at(-1), road.route.at(-1) - site.y1) : Infinity;
+result(road?.route.length >= 8 && Math.hypot(road.route[0] - px, road.route[1] - py) <= 3 && !(endOff > 5), `T the road on the map runs from the post to ${site.name} (${road?.route.length / 2} points)`);
 result(p?.wagon?.leg === "home" && gold1 - gold0 === expect && c.events.some((e) => e.includes("Trader wagon is home")), `T home: leg ${p?.wagon?.leg}, gold ${gold0} -> ${gold1}`);
 
 // ---- A: attacked on the way out, then destroyed ----

@@ -8,7 +8,7 @@
 // gone, the destination relation drops, a replacement is bought after a day at a dawn / dusk window.
 import { noteTrade } from "./townLedger.js";
 import { foodBeyond } from "./colonists.js";
-import type { CaravanSnapshot } from "@colony/shared/towns";
+import type { CaravanRoute, CaravanSnapshot, CaravanTrip } from "@colony/shared/towns";
 import { gameDay } from "./today.js";
 import { canAfford, spend } from "./costs.js";
 import { ownPeopleSale } from "./shops.js";
@@ -391,6 +391,7 @@ export function sendWagon(postKey: string, destId: string, manual: boolean, igno
   w.path = route.slice(1);
   post.lastTripDay = day;
   post.tripsToday = trips + 1;
+  post.road = { dest: pick.d.name, route: thinRoute(route), danger: pick.plan.danger };
   ensureFollowGroup(escortsAt(tx, ty), w.id);
   broadcastEvent("build", `Trader wagon leaves for ${pick.d.name} with ${value} gold of goods (road: ${dangerBand(pick.plan.danger)})`);
   return "";
@@ -467,8 +468,35 @@ export function completeTrade(w: Colonist, post: TradingPostState) {
   broadcastEvent("build", `Trader wagon sold its goods at ${wg.destName}: ${gold} gold${goods ? ` + ${goods}` : ""}${relation >= 0.05 ? ` (relation +${relation.toFixed(1)})` : ""}, heading home`);
 }
 
+// Q4.6: a trip is over: home again with its takings, or lost on the way (nothing came home).
+const TRIPS_KEPT = 5;
+function noteTrip(post: TradingPostState, wg: NonNullable<Colonist["wagon"]>, lost = false) {
+  const { gold = 0, ...goods } = lost ? {} : wg.proceeds;
+  const trip: CaravanTrip = { day: gameDay(), dest: wg.destName, gold, goods, value: wg.value, ...(lost ? { lost: true as const } : {}) };
+  post.trips = [...(post.trips ?? []), trip].slice(-TRIPS_KEPT);
+  post.earned = (post.earned ?? 0) + gold;
+}
+// Every fourth tile of a road and its end, as x, y, x, y...
+function thinRoute(route: TileCoord[]): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < route.length; i += 4) out.push(route[i].x, route[i].y);
+  if ((route.length - 1) % 4 !== 0) out.push(route[route.length - 1].x, route[route.length - 1].y);
+  return out;
+}
+// The clan's caravan roads for the strategy map: the road each wagon is on, or last took.
+export function caravanRoutes(clanId: number): CaravanRoute[] {
+  const out: CaravanRoute[] = [];
+  for (const [key, post] of tradingPosts) {
+    if (post.clan !== clanId || !post.road) continue;
+    const [x, y] = keyXY(key);
+    out.push({ x, y, dest: post.road.dest, leg: wagonOfPost(post)?.wagon.leg ?? "home", danger: dangerBand(post.road.danger), route: post.road.route, trips: post.trips ?? [], earned: post.earned ?? 0 });
+  }
+  return out;
+}
+
 function arriveHome(w: Colonist, post: TradingPostState) {
   const wg = w.wagon!;
+  noteTrip(post, wg);
   const gains: string[] = [];
   for (const src of [wg.proceeds, wg.cargo]) {
     for (const [k, n] of Object.entries(src)) {
@@ -481,7 +509,6 @@ function arriveHome(w: Colonist, post: TradingPostState) {
   Object.assign(wg, { leg: "home", route: [], cargo: {}, value: 0, proceeds: {}, resume: undefined, fleeing: undefined });
   w.path = [];
   releaseEscorts(w.postX, w.postY);
-  void post;
 }
 
 function releaseEscorts(tx: number, ty: number) {
@@ -529,6 +556,7 @@ export function onWagonDestroyed(w: Colonist) {
     }
   });
   if (post) {
+    if (wg && wg.leg !== "home") noteTrip(post, wg, true);
     post.wagonId = null;
     post.rebuildAtTick = state.cycleTick + GAME_DAY_TICKS;
   }
@@ -881,7 +909,7 @@ export function caravansFor(clanId: number): CaravanSnapshot[] {
     const [tx, ty] = keyXY(key);
     const w = wagonOfPost(post);
     out.push({
-      x: tx, y: ty, auto: post.auto, ...(post.dest ? { dest: post.dest } : {}), ...(post.good ? { good: post.good } : {}),
+      x: tx, y: ty, trips: post.trips ?? [], earned: post.earned ?? 0, auto: post.auto, ...(post.dest ? { dest: post.dest } : {}), ...(post.good ? { good: post.good } : {}),
       status: !w ? "Wagon being replaced" : w.wagon.leg === "home" ? "At its post" : w.wagon.leg === "back" ? "Coming home" : `On the road to ${w.wagon.destName ?? "market"}`,
       destinations: destinationsFor(tx, ty).map((d) => ({ id: d.id, name: d.name, ...(d.ok ? {} : { blocked: d.reason }) })),
     });

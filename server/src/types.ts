@@ -421,6 +421,10 @@ export interface TradingPostState {
   good?: TradeGood;
   // The last finished trade (panel status, tests): destination, gold earned, goods bought, relation gained.
   lastTrip?: { dest: string; sold: Partial<Record<ResourceKey, number>>; gold: number; bought: Partial<Record<ResourceKey, number>>; relation: number };
+  // Q4.6: the road of the last trip (tiles x, y, x, y...), its danger score, the last finished trips and all gold brought home.
+  road?: { dest: string; route: number[]; danger: number };
+  trips?: import("@colony/shared/towns").CaravanTrip[];
+  earned?: number;
 }
 // "building": any damageable non-Town-Center building, keyed by its tile ("x,y"), walls included
 // (a wall is only targeted to breach it; see pickBuildingTarget).

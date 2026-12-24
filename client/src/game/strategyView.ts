@@ -16,6 +16,7 @@ import type { ArmyRegimentSnapshot } from "@colony/shared/protocol";
 import type { ArmyOrder, ArmyOrderGroupSnapshot, ArmyOrderKind, FormationShape } from "@colony/shared/protocol";
 import { FORMATION_SHAPES } from "@colony/shared/protocol";
 import { ORDER_LABEL, OrderMarkers } from "../strategy/orders";
+import { CaravanRoutes, ROUTE_ASK_MS } from "../strategy/caravans";
 import { BAND_COLORS, enemyBannerLabel, IntelOverlay, strengthBand } from "../strategy/intel";
 import type { ObjectiveMarker, Threat } from "../strategy/intel";
 import type { EnemyRegimentSnapshot } from "@colony/shared/protocol";
@@ -166,6 +167,8 @@ export function createStrategyView(game: StrategyViewContext) {
   let orderGroups: ArmyOrderGroupSnapshot[] = [];
   let orderGroupOfUnit = new Map<string, ArmyOrderGroupSnapshot>();
   const orderMarkers = new OrderMarkers();
+  const caravanRoutes = new CaravanRoutes();
+  let caravansAskedAt = 0;
   function armOrder(kind: ArmedOrder | null) {
     armedOrder = kind;
     app.canvas.style.cursor = kind ? "crosshair" : "";
@@ -366,6 +369,7 @@ export function createStrategyView(game: StrategyViewContext) {
     enemyBanners.layer.visible = active;
     intel.layer.visible = active;
     orderMarkers.layer.visible = active;
+    caravanRoutes.layer.visible = active;
     if (map && game.strategicMapDirty) {
       strategicMapSprite.texture.source.update();
       game.strategicMapDirty = false;
@@ -375,6 +379,11 @@ export function createStrategyView(game: StrategyViewContext) {
     if (active) {
       enemyBanners.setZoom(game.camZoom);
       drawIntel(map);
+      if (performance.now() - caravansAskedAt >= ROUTE_ASK_MS) {
+        caravansAskedAt = performance.now();
+        sendMessage({ type: "caravanRoutes" });
+      }
+      caravanRoutes.draw(game.camZoom);
     }
     if (map && (dotsDirty || dotsZoom !== game.camZoom)) redrawStrategyDots();
     if (changed) {
@@ -716,6 +725,7 @@ export function createStrategyView(game: StrategyViewContext) {
     setArmyRegiments([]);
     setOrderGroups([]);
     orderMarkers.clear();
+    caravanRoutes.clear();
     armOrder(null);
     regimentCards.render([]);
     strategyDots.clear();
@@ -724,6 +734,7 @@ export function createStrategyView(game: StrategyViewContext) {
     enemyBanners.clear();
     intel.clear();
     worldLayer.addChild(strategyDots);
+    worldLayer.addChild(caravanRoutes.layer);
     worldLayer.addChild(orderMarkers.layer);
     worldLayer.addChild(intel.layer);
     worldLayer.addChild(enemyBanners.layer);
@@ -757,5 +768,5 @@ export function createStrategyView(game: StrategyViewContext) {
     viewSent = v;
     viewSentAt = now;
   }
-  return { toggleStrategy, strategyCameraView, strategyAfterCamera, strategyOrderKey, strategySeesEnemy, refreshSettingButtons, issueOrder, applyStrategySetting, buildStrategyBanners, redrawOrderMarkers, strategyOnWelcome, strategyOnSnapshot, isStrategyGroupRecall, strategySettingKey, recallControlGroup, selectedCommandable, sendRegimentOrder, strategyBtn, STRATEGY_HIT_SCREEN_PX, enemyBanners, armOrder, followTargetAt, strategyLine, keptFormation, cancelPanDrag, wholeRegiments, intel, STRATEGY_CLASH_ZOOM, get regimentOfUnit() { return regimentOfUnit; }, get enemyRegiments() { return enemyRegiments; }, get armedOrder() { return armedOrder; }, get armyRegiments() { return armyRegiments; } };
+  return { setCaravanRoutes: caravanRoutes.set.bind(caravanRoutes), toggleStrategy, strategyCameraView, strategyAfterCamera, strategyOrderKey, strategySeesEnemy, refreshSettingButtons, issueOrder, applyStrategySetting, buildStrategyBanners, redrawOrderMarkers, strategyOnWelcome, strategyOnSnapshot, isStrategyGroupRecall, strategySettingKey, recallControlGroup, selectedCommandable, sendRegimentOrder, strategyBtn, STRATEGY_HIT_SCREEN_PX, enemyBanners, armOrder, followTargetAt, strategyLine, keptFormation, cancelPanDrag, wholeRegiments, intel, STRATEGY_CLASH_ZOOM, get regimentOfUnit() { return regimentOfUnit; }, get enemyRegiments() { return enemyRegiments; }, get armedOrder() { return armedOrder; }, get armyRegiments() { return armyRegiments; } };
 }
