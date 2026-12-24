@@ -6,6 +6,7 @@
 // order is copied in when it starts, see noteRegimentOrder) and the morale models, and keeps the regiment's
 // anchor, facing, strength, morale, STATE (the state machine of the plan, derived from what the existing
 // per-unit code is doing) and nearest hostile regiment. Later phases move decisions up into this tick.
+import { ferryHop, hasHop } from "./ferryHop.js";
 import { isWithdrawingMob, regimentKey, tacticsEvent } from "./regimentState.js";
 import {findGroundRoute,groundLineClear,needsTravelColumn} from './groundNavigation.js';
 import {createTravelColumn,rememberTrail,followTrail,stepTravelColumn,clearColumnDetour,type ColumnSteer} from './travelColumn.js';
@@ -473,6 +474,8 @@ export function startFormationMarch(g: OrderGroup, members: Colonist[], targets:
   if (Math.hypot(x - s0.x, y - s0.y) < MARCH_MIN_TILES * TILE_SIZE) return false;
   // One route for the anchor (from a walkable tile near the centre), string-pulled to its corners.
   const startTile = walkablePx(s0.x, s0.y) ? tileOfPixel(s0.x, s0.y) : walkablePx(cx, cy) ? tileOfPixel(cx, cy) : tileOfPixel(members[0].x, members[0].y);
+  // Q4c.4: a block does not cross a river in step: where the way goes by ferry, each finds it for itself.
+  if (ferryHop.running() && hasHop(findPath(startTile, tileOfPixel(x, y)) ?? [])) return false;
   const groundRoute=findGroundRoute({x:s0.x,y:s0.y},{x,y});
   const route = groundRoute ? null : findPath(startTile, tileOfPixel(x, y));
   const pts: { x: number; y: number }[] = groundRoute ? groundRoute.slice(1) : route ? route.map((t) => tileToPixelCenter(t)) : [];

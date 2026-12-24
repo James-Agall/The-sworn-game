@@ -5,7 +5,7 @@ import { WaterDepth } from "@colony/shared/water";
 import { clans, state, tileClan } from "./state.js";
 import { snapshotDirty } from "./items.js";
 import { inBounds, tileAtOrNone, waterDepth } from "./tiles.js";
-import type { Player, ResourceKey } from "./types.js";
+import type { Player, ResourceKey, TileCoord } from "./types.js";
 
 export interface Boat {
   id: string;
@@ -20,6 +20,9 @@ export interface Boat {
   route?: [number, number][];
   bound?: string;
   cargo?: Partial<Record<ResourceKey, number>>;
+  // Q4c.4 (ferries.ts) who is on it, by colonist id; the two berths and landings a ferry runs between, the side it carries them to.
+  aboard?: string[];
+  ferry?: { name: string; berth: [[number, number], [number, number]]; land: [TileCoord, TileCoord]; seconds: number; to?: number; since?: number };
   // Q4c.2 hired in a port (ports.ts): goes back there at this tick.
   hired?: { from: string; until: number; warned?: true };
 }
@@ -87,6 +90,8 @@ export function mooredLine(tx: number, ty: number): string {
   return parts.length ? `Moored here: ${parts.join(", ")}` : "";
 }
 
+const ferryOk = (f: Boat["ferry"]) => !!f && typeof f.name === "string" && Number.isFinite(f.seconds) && (f.to === undefined || f.to === 0 || f.to === 1)
+  && [f.berth, f.land].every((q) => Array.isArray(q) && q.length === 2) && f.berth.every((q) => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite)) && f.land.every((q) => Number.isFinite(q?.x) && Number.isFinite(q?.y));
 export function sanitizeBoats(raw: unknown): Boat[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const out = raw.filter((b) => b && typeof b.id === "string" && isBoatKind(b.kind) && Number.isFinite(b.x) && Number.isFinite(b.y) && Number.isFinite(b.hp))
@@ -94,6 +99,7 @@ export function sanitizeBoats(raw: unknown): Boat[] | undefined {
       ...(Number.isFinite(b.dir) ? { dir: b.dir } : {}), ...(typeof b.pilot === "string" ? { pilot: b.pilot } : {}),
       ...(Array.isArray(b.route) && b.route.length && b.route.every((q: unknown) => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite)) ? { route: b.route.map((q: [number, number]) => [...q] as [number, number]) } : {}),
       ...(typeof b.bound === "string" ? { bound: b.bound } : {}), ...(b.cargo && typeof b.cargo === "object" ? { cargo: Object.fromEntries(Object.entries(b.cargo).filter(([, n]) => Number.isFinite(n) && (n as number) > 0)) } : {}),
+      ...(Array.isArray(b.aboard) && b.aboard.every((q: unknown) => typeof q === "string") ? { aboard: b.aboard } : {}), ...(ferryOk(b.ferry) ? { ferry: b.ferry } : {}),
       ...(b.hired && typeof b.hired.from === "string" && Number.isFinite(b.hired.until) ? { hired: { from: b.hired.from, until: b.hired.until, ...(b.hired.warned === true ? { warned: true as const } : {}) } } : {}),
     }));
   return out.length ? out : undefined;

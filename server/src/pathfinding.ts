@@ -3,6 +3,7 @@ import { isWardPriest, isGuardOrMilitiaKind, isDormantGuardian, mobBodyRadius } 
 import { coldSpeedMult, biomeSpeedMultiplier, roadSpeedMultiplier } from "./groundSpeed.js";
 import {conversationHeld} from './conversationHold.js';
 import { noteStep } from "./traffic.js";
+import { atFerry, ferryHop } from "./ferryHop.js";
 import {compactObstacle,sceneryRadius} from "@colony/shared/sceneryCollision";
 import { isFortPart, isLargeGate, fortAnchor, rampartTransition } from "@colony/shared/fortifications";
 // pathfinding.ts: Walkability, quickest paths (A*), path following, and body separation (spatial hash).
@@ -143,7 +144,13 @@ export function adjacentTilesOfType(tx: number, ty: number, type: TileType): Til
   return neighbors.filter((n) => inBounds(n.x, n.y) && state.tiles[tileIndex(n.x, n.y)] === type);
 }
 // blocked (optional, forts phase E wagon detours): extra tiles this search treats as unwalkable.
+// Q4c.4: over the water by one of the clan's ferries when there is no way on foot, or a much longer one.
 export function findPath(start: TileCoord, goal: TileCoord, blocked?: (x: number, y: number) => boolean): TileCoord[] | null {
+  const walk = walkPath(start, goal, blocked);
+  if (blocked || (walk && !ferryHop.shorter(start, goal, walk.length))) return walk;
+  return ferryHop.path(start, goal, walkPath) ?? walk;
+}
+export function walkPath(start: TileCoord, goal: TileCoord, blocked?: (x: number, y: number) => boolean): TileCoord[] | null {
   if (start.x === goal.x && start.y === goal.y) return [];
   // A tile-centre search cannot end inside a static solid. Compact scenery now has usable edges,
   // but those require a pixel route; do not flood the whole map looking for its blocked centre.
@@ -415,7 +422,7 @@ export function advanceAlongPath(
   dt: number,
   speed: number
 ) {
-  if (entity.path.length === 0) return;
+  if (entity.path.length === 0 || atFerry(entity, TILE_SIZE)) return;
   // A gate on the path closed (or was locked) since it was planned: drop the path so the mover replans.
   const nextTile = entity.path[0];
   if (inBounds(nextTile.x, nextTile.y) && isGateTile(state.tiles[tileIndex(nextTile.x, nextTile.y)]) && !canStepTile(Math.floor(entity.x/TILE_SIZE),Math.floor(entity.y/TILE_SIZE),nextTile.x,nextTile.y)) {

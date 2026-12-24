@@ -1,18 +1,18 @@
 // Q4c.3 boats on the water: where a hull may go, how the current helps or holds it, white water, a hero at the helm, and
 // boats sent somewhere on their own. A boat keeps to deep water; only by a Dock or Shipyard may it come into the shallows.
-import { BOATS, isBoatWater, sailSpeed, type BoatKind } from "@colony/shared/boats";
+import { BOATS, FAR_BANK, isBoatWater, sailSpeed, type BoatKind } from "@colony/shared/boats";
 import { TILE_SIZE, isWaterTile } from "@colony/shared/protocol";
-import { waterFastAt, waterFlowAt } from "@colony/shared/water";
-import { BOAT_BOARD_TILES, BOAT_MEND_HP, BOAT_MEND_RADIUS_TILES, BOAT_MEND_WOOD, RAPIDS_CARGO_LOSS, RAPIDS_HULL_DAMAGE, RAPIDS_PUSH } from "./constants.js";
+import { WaterDepth, waterFastAt, waterFlowAt } from "@colony/shared/water";
+import { BOAT_BOARD_TILES, BOAT_MEND_HP, BOAT_MEND_RADIUS_TILES, BOAT_MEND_WOOD, FAR_BANK_TILES, FERRY_LAND_TILES, FERRY_WAGON_SEATS, RAPIDS_CARGO_LOSS, RAPIDS_HULL_DAMAGE, RAPIDS_PUSH } from "./constants.js";
 import { boatHands, boatOfHero, floats, nearYard, type Boat } from "./boats.js";
 import { clanById, withClan } from "./clans.js";
 import { sendEvent } from "./construction.js";
 import { broadcastEvent } from "./net.js";
 import { isWalkableTile } from "./pathfinding.js";
-import { clans, players, state } from "./state.js";
-import { inBounds, tileAtOrNone } from "./tiles.js";
+import { clans, colonists, players, state } from "./state.js";
+import { inBounds, tileAtOrNone, waterDepth } from "./tiles.js";
 import { worldWater } from "./worldWater.js";
-import type { Player } from "./types.js";
+import type { Colonist, Player } from "./types.js";
 
 const label = (b: Boat) => BOATS[b.kind].label.toLowerCase();
 const flowAt = (x: number, y: number) => (worldWater ? waterFlowAt(worldWater, x, y) : ([0, 0] as const));
@@ -118,14 +118,93 @@ export function shoreNear(x: number, y: number, r: number): { x: number; y: numb
   return best;
 }
 const FAR_SHORE_TILES = 400;
+// ---- who is aboard (Q4c.4) ----
+export const seatsOf = (c: Colonist) => (c.kind === "wagon" ? FERRY_WAGON_SEATS : 1);
+export const seatsTaken = (b: Boat) => (b.pilot ? 1 : 0) + (b.aboard ?? []).reduce((n, id) => n + (colonists.has(id) ? seatsOf(colonists.get(id)!) : 0), 0);
+export function boardUnit(b: Boat, c: Colonist): boolean {
+  if (c.aboard || seatsTaken(b) + seatsOf(c) > BOATS[b.kind].seats) return false;
+  (b.aboard ??= []).push(c.id);
+  c.aboard = b.id;
+  c.targetMobId = null;
+  return true;
+}
+// Everyone steps out at (x, y) px; `on`: they walk on from there along their way (a ferry's far landing).
+export function unloadBoat(b: Boat, x: number, y: number, on = false) {
+  (b.aboard ?? []).forEach((id, i) => {
+    const c = colonists.get(id);
+    if (!c) return;
+    delete c.aboard;
+    c.x = x + ((i % 5) - 2) * 2; c.y = y + ((Math.floor(i / 5) % 5) - 2) * 2;
+    if (on) c.path.shift(); else c.path = [];
+  });
+  delete b.aboard;
+}
+// Wherever the boat is, its passengers go to the nearest ground.
+export function unloadAshore(b: Boat) {
+  const at = b.aboard && shoreNear(b.x, b.y, FAR_SHORE_TILES);
+  if (at) unloadBoat(b, at.x, at.y);
+}
+// sim.ts: a unit on a boat does nothing else. One whose boat is gone is a walker again.
+export function rides(c: Colonist): boolean {
+  if (!c.aboard) return false;
+  if (clans[c.clan ?? 0]?.progress.boats?.some((b) => b.id === c.aboard && b.aboard?.includes(c.id))) return true;
+  delete c.aboard;
+  return false;
+}
+function carry(b: Boat) {
+  b.aboard = b.aboard!.filter((id) => (colonists.get(id)?.hp ?? 0) > 0);
+  if (!b.aboard.length) { delete b.aboard; return; }
+  const cos = Math.cos(b.dir ?? 0), sin = Math.sin(b.dir ?? 0);
+  b.aboard.forEach((id, i) => {
+    const c = colonists.get(id)!, along = ((i % 6) - 2.5) * 0.3, across = ((Math.floor(i / 6) % 4) - 1.5) * 0.25;
+    c.aboard = b.id;
+    c.x = (b.x + along * cos - across * sin) * TILE_SIZE; c.y = (b.y + along * sin + across * cos) * TILE_SIZE;
+  });
+}
+// Tiles from (x, y) round the water, trees and walls not counted, up to `limit`: is a far shore really over the water?
+function dryWay(x: number, y: number, limit: number): (x: number, y: number) => number {
+  const W = state.WORLD_TILES_X, steps = new Map<number, number>([[y * W + x, 0]]);
+  for (const i of steps.keys()) {
+    const n = steps.get(i)! + 1, cx = i % W, cy = Math.floor(i / W);
+    if (n <= limit) for (const [dx, dy] of STEPS.slice(0, 4)) {
+      const nx = cx + dx, ny = cy + dy;
+      if (inBounds(nx, ny) && !steps.has(ny * W + nx) && waterDepth(nx, ny) !== WaterDepth.Deep) steps.set(ny * W + nx, n);
+    }
+  }
+  return (a, b) => steps.get(b * W + a) ?? Infinity;
+}
+// The nearest shore over the water that cannot be walked to (or only a long way round): its berth.
+export function farBank(b: Boat): { name: string; x: number; y: number } | null {
+  const home = shoreNear(b.x, b.y, FERRY_LAND_TILES);
+  if (!home) return null;
+  const round = dryWay(Math.floor(home.x / TILE_SIZE), Math.floor(home.y / TILE_SIZE), 160), found: { x: number; y: number; d: number }[] = [];
+  for (let k = 0; k < 24; k++) {
+    const a = (k * Math.PI) / 12;
+    let last: { x: number; y: number; d: number } | null = null;
+    for (let d = 1; d <= FAR_BANK_TILES; d++) {
+      const x = Math.floor(b.x + Math.cos(a) * d), y = Math.floor(b.y + Math.sin(a) * d);
+      if (!inBounds(x, y) || !isWaterTile(tileAtOrNone(x, y))) break;
+      if (d >= 4 && hullFits(b.kind, x, y)) last = { x, y, d };
+    }
+    if (last) found.push(last);
+  }
+  for (const f of found.sort((p, q) => p.d - q.d)) {
+    const at = shoreNear(f.x + 0.5, f.y + 0.5, FERRY_LAND_TILES);
+    if (!at || Math.hypot(at.x - home.x, at.y - home.y) < 6 * TILE_SIZE) continue;
+    if (round(Math.floor(at.x / TILE_SIZE), Math.floor(at.y / TILE_SIZE)) > Math.min(160, 4 * f.d + 30)) return { name: FAR_BANK, x: f.x, y: f.y };
+  }
+  return null;
+}
 // The hero leaves the helm: ashore within reach, or (`wash`: the boat is lost or goes home) wherever land is nearest.
 export function leaveBoat(b: Boat, wash = false): boolean {
+  if (wash) unloadAshore(b);
   const p = [...players.values()].find((q) => q.profileKey === b.pilot);
   if (!p) { delete b.pilot; return true; }
   const at = shoreNear(b.x, b.y, wash ? FAR_SHORE_TILES : BOAT_BOARD_TILES);
   if (!at) return false;
   delete b.pilot;
   p.x = at.x; p.y = at.y; p.moveSpeed = 0;
+  if (b.aboard) unloadBoat(b, at.x, at.y);
   return true;
 }
 // E by the water: take the helm of the nearest boat of the clan, or step ashore. False: nothing to do with a boat.
@@ -142,6 +221,8 @@ export function heroBoatInteract(p: Player, target?: { x: number; y: number }): 
   if (!b) { if (near.length) sendEvent(p, "build", "Someone else has the helm"); return near.length > 0; }
   b.pilot = p.profileKey;
   delete b.route; delete b.bound;
+  // Followers beside the hero come along, as many as there are seats.
+  for (const c of colonists.values()) if (c.follow === p.profileKey && c.hp > 0 && !c.ghost && Math.hypot(c.x - p.x, c.y - p.y) < 8 * TILE_SIZE) boardUnit(b, c);
   sendEvent(p, "build", `You take the helm of the ${label(b)}: steer with the walking keys, E by the shore to step out`);
   return true;
 }
@@ -175,6 +256,7 @@ export function stepSailing(dt: number) {
   for (const c of clans) if (c?.progress.boats?.length) withClan(c, () => {
     for (const b of [...state.progress.boats!]) {
       if (b.route && !b.pilot) followRoute(b, dt);
+      if (b.aboard) carry(b);
       // Nobody aboard ties a boat up: it only drifts in white water while someone sails it.
       if (state.cycleTick % 20 === 0) mend(b);
     }
@@ -186,7 +268,7 @@ function followRoute(b: Boat, dt: number) {
     b.route!.shift();
     if (b.route!.length) return;
     delete b.route;
-    broadcastEvent("build", `The ${label(b)} reaches ${b.bound ?? "its berth"}`);
+    if (!b.ferry) broadcastEvent("build", `The ${label(b)} reaches ${b.bound ?? "its berth"}`);
     delete b.bound;
     return;
   }
@@ -211,9 +293,10 @@ export function handleBoatOrder(p: Player, id: unknown, to: unknown, havens: (ki
     const b = state.progress.boats?.find((q) => q.id === id);
     if (!b) return;
     if (to === null) { delete b.route; delete b.bound; return; }
+    if (b.ferry) return;
     if (b.pilot) return sendEvent(p, "build", "Someone has the helm of that boat");
-    const h = havens(b.kind).find((q) => q.name === to);
-    if (!h) return;
+    const h = to === FAR_BANK ? farBank(b) : havens(b.kind).find((q) => q.name === to);
+    if (!h) { if (to === FAR_BANK) sendEvent(p, "build", "There is no far bank near here that wants a boat"); return; }
     const way = planSail(b.kind, [Math.floor(b.x), Math.floor(b.y)], [h.x, h.y]);
     if (!way) return sendEvent(p, "build", `There is no water way for a ${label(b)} from here to ${h.name}${BOATS[b.kind].rapids ? "" : " without rapids"}`);
     b.route = way.path; b.bound = h.name;

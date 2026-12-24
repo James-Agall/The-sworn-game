@@ -7,20 +7,22 @@ export const BOAT_KINDS: readonly BoatKind[] = ["rowboat", "fishingBoat", "river
 // price: to buy in a port (gold); hire: a day with its crew.
 export interface BoatDef { label: string; plural: string; hp: number; price: number; hire: number;
   // Q4c.3 speed: tiles a second on still water; rapids: the chance of striking a rock per tile of white water (0: a hull too big
-  // for rapids); hold: goods it carries.
-  speed: number; rapids: number; hold: number }
+  // for rapids); hold: goods it carries; seats: people it carries (Q4c.4).
+  speed: number; rapids: number; hold: number; seats: number }
 export const BOATS: Record<BoatKind, BoatDef> = {
-  rowboat: { label: "Rowboat", plural: "Rowboats", hp: 60, price: 40, hire: 6, speed: 4.2, rapids: 0.05, hold: 30 },
-  fishingBoat: { label: "Fishing boat", plural: "Fishing boats", hp: 100, price: 90, hire: 12, speed: 4, rapids: 0.05, hold: 60 },
-  riverBarge: { label: "River barge", plural: "River barges", hp: 220, price: 260, hire: 30, speed: 4, rapids: 0.08, hold: 400 },
-  seaShip: { label: "Sea ship", plural: "Sea ships", hp: 400, price: 700, hire: 75, speed: 6, rapids: 0, hold: 800 },
+  rowboat: { label: "Rowboat", plural: "Rowboats", hp: 60, price: 40, hire: 6, speed: 4.2, rapids: 0.05, hold: 30, seats: 4 },
+  fishingBoat: { label: "Fishing boat", plural: "Fishing boats", hp: 100, price: 90, hire: 12, speed: 4, rapids: 0.05, hold: 60, seats: 6 },
+  riverBarge: { label: "River barge", plural: "River barges", hp: 220, price: 260, hire: 30, speed: 4, rapids: 0.08, hold: 400, seats: 24 },
+  seaShip: { label: "Sea ship", plural: "Sea ships", hp: 400, price: 700, hire: 75, speed: 6, rapids: 0, hold: 800, seats: 60 },
 };
 export const BOAT_HIRE_DAYS = 3;
 // Q4c.2 the Boats tab of the Towns window: what a port offers, and the clan's boats.
 export interface BoatOffer { kind: BoatKind; price: number; hire: number; days: number; noBuy?: string; noHire?: string }
 export interface BoatRow { id: string; kind: BoatKind; x: number; y: number; near: string; hp: number; maxHp: number; hired?: { from: string; days: number };
   // What it is doing ("Moored", "Bound for Ashwick"), and why it cannot be sent now.
-  state: string; blocked?: string }
+  state: string; blocked?: string; ferry?: true }
+// Q4c.4 besides the harbours, a boat may be sent straight over the water, or run as a ferry there.
+export const FAR_BANK = "the far bank";
 export const isBoatKind = (id: string): id is BoatKind => (BOAT_KINDS as readonly string[]).includes(id);
 
 // Water must lie right beside the yard (the shore), and water deep enough for a hull within this many tiles.

@@ -27,6 +27,7 @@ import { hashId, wagonAbstractStats, worldRng } from "./abstract.js";
 import { chronicle } from "./chronicle.js";
 import { worldNews } from "./worldNews.js";
 import { getBuildingLevel, inBounds, isNightNow, resourceKey, tileIndex, tileOfPixel, tileToPixelCenter, dayTicksAt } from "./tiles.js";
+import { ferryHop, hasHop } from "./ferryHop.js";
 import { advanceAlongPath, findPath, isWalkableTile } from "./pathfinding.js";
 import { freeVillagerFor, respawnWindowAt, settlementKeyNear, spawnColonistForPost, tilesOfType, transplantPerson, trySpendFood } from "./colonists.js";
 import { ensureFollowGroup, leaveOrderGroup, rallyUnit } from "./orders.js";
@@ -193,9 +194,14 @@ export function dangerBand(score: number): DangerBand {
   return score <= WAGON_DANGER_RISKY ? "safe" : score <= WAGON_DANGER_DEADLY ? "risky" : "deadly";
 }
 
+// A way a cart can take: over the water only by a boat with room for one.
+function cartPath(from: TileCoord, to: TileCoord) {
+  ferryHop.wagon = true;
+  try { return findPath(from, to); } finally { ferryHop.wagon = false; }
+}
 // The direct path, or one detour with every hazard disc unwalkable for this search: lowest length + 4 x danger.
 function planRoute(start: TileCoord, goal: TileCoord): { route: TileCoord[]; danger: number } | null {
-  const direct = findPath(start, goal);
+  const direct = cartPath(start, goal);
   if (!direct) return null;
   const hz = hazardsNow();
   let best = { route: [start, ...direct], danger: 0 };
@@ -610,7 +616,7 @@ function moveWagon(w: Colonist & { wagon: NonNullable<Colonist["wagon"]> }, post
     return;
   }
   w.repathCooldown = 2 * TICK_RATE;
-  const p = findPath(at, goal);
+  const p = cartPath(at, goal);
   if (p) w.path = p;
   else if (wg.leg === "out") recallWagon(w, `Trader wagon found no road to ${wg.destName}: it turns back`);
   else {
@@ -717,7 +723,7 @@ function stepAbstractWagon(w: Colonist & { wagon: NonNullable<Colonist["wagon"]>
   const wg = w.wagon;
   const second = state.cycleTick % TICK_RATE === 0;
   if (!wg.abstract) {
-    if (!second || (wg.leg !== "out" && wg.leg !== "back") || wg.fleeing || w.path.length === 0) return false;
+    if (!second || (wg.leg !== "out" && wg.leg !== "back") || wg.fleeing || w.path.length === 0 || hasHop(w.path) || w.aboard) return false;
     if (wg.alertTick !== undefined && state.cycleTick - wg.alertTick < WAGON_ALERT_TICKS * 2) return false;
     const convoy = convoyOf(w);
     if (convoy.some((u) => Math.max(Math.abs(u.x - w.x), Math.abs(u.y - w.y)) > 8 * TILE_SIZE)) return false;

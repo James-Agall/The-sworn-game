@@ -227,7 +227,7 @@ export type ClientTownMessage =
   | { type: "towns" }
   | { type: "townHire"; num: number; slot: string }
   | { type: "townBoat"; num: number; kind: import("./boats.js").BoatKind; hire?: boolean }
-  | { type: "boatOrder"; id: string; to: string | null }
+  | { type: "boatOrder"; id: string; to: string | null; ferry?: boolean }
   | { type: "townTalk"; num: number; act: TalkAct }
   | { type: "townPromote"; id: string; to: TroopKind; army?: boolean }
   | { type: "townDismiss"; id: string; army?: boolean }

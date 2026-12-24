@@ -374,6 +374,8 @@ export interface Colonist {
   // World streaming phase 3: travelling abstractly with a far wagon convoy (the wagon and its escort): no chunk
   // anchor, no updateColonist; wagons.ts moves it. Missing = a normal unit.
   ghost?: boolean;
+  // Q4c.4 the id of the boat it is on (sailing.ts moves it with the boat). The boat's own list is what is saved.
+  aboard?: string;
   // Forts phase F: a vassal's levy (vassals.ts): the settlement it came from, the garrison mob kind it turns
   // back into at home, and true once it marches home (no orders then). Saved with the colonist.
   // Creative mode: spawned from the creative panel (never respawns, no death toast); a dummy stands still and

@@ -2721,6 +2721,9 @@ export const VILLAGE_LEVY_COOLDOWN_TICKS = GAME_DAY_TICKS;
 export const BOAT_BOARD_TILES = 4;
 export const RAPIDS_PUSH = 1.5, RAPIDS_CARGO_LOSS = 0.3;
 export const RAPIDS_HULL_DAMAGE: [number, number] = [0.1, 0.3];
+// Q4c.4 ferries: how far a landing may lie from the berth, how long a boat waits for more to board, the longest crossing (s),
+// how much shorter than the way on foot the ferry must be, the seats a cart takes, the widest water to "the far bank".
+export const FERRY_LAND_TILES = 8, FERRY_LOAD_TICKS = 60, FERRY_MAX_SECONDS = 120, FERRY_SHORTER = 1.5, FERRY_WAGON_SEATS = 8, FAR_BANK_TILES = 90;
 export const BOAT_MEND_HP = 4, BOAT_MEND_WOOD = 0.25, BOAT_MEND_RADIUS_TILES = 8;
 // Village life phase 5: hero death -> heir. The heir keeps this share of the hero's XP (level re-derived) and of the
 // clan's gold (the rest is the cost of the succession).

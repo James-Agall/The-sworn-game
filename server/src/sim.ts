@@ -4,7 +4,8 @@ import { planHomeDawn } from "./zones.js";
 import { draftDawn } from "./draft.js";
 import { townWagesDawn } from "./townRecruit.js";
 import { stepSteward } from "./steward.js";
-import { sailHero, stepSailing } from "./sailing.js";
+import { rides, sailHero, stepSailing } from "./sailing.js";
+import { stepFerries } from "./ferries.js";
 import { stepBoats } from "./ports.js";
 import { stepHostCamps } from "./hostCamps.js";
 import { stepForage } from "./forage.js";
@@ -323,7 +324,7 @@ export function stepSimulation() {
   stepPartyLife();
   for (const colonist of colonists.values()) {
     // World streaming phase 3: a far wagon convoy's units are moved by wagons.ts.
-    if (colonist.ghost) continue;
+    if (colonist.ghost || rides(colonist)) continue;
     enterClan(colonist.clan);
     updateColonist(colonist, dt);
   }
@@ -383,6 +384,7 @@ export function stepSimulation() {
   // Q3.0f: white water carries waders downstream (and hurts them a little).
   updateWhiteWater(dt, state.cycleTick);
   stepSailing(dt);
+  stepFerries();
   separateBodies();
   lap("separate");
   if (state.cycleTick % TICK_RATE === 0) pruneSlotClaims();

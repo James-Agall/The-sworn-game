@@ -1,5 +1,5 @@
 // Strategy view's Towns window: recruit volunteers, trade, send caravans and look after hired soldiers.
-import { BOATS } from "@colony/shared/boats";
+import { BOATS, FAR_BANK } from "@colony/shared/boats";
 import { TRADE_GOODS, type ClientMessage, type ServerMessage, type TradeGood } from "@colony/shared/protocol";
 import { TROOP_LINES } from "@colony/shared/troopLines";
 import { TROOPS, loadGold, type TownSnapshot, type TownsSnapshot } from "@colony/shared/towns";
@@ -118,13 +118,15 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
   // Q4c.3: where to send a boat; one under way can be stopped.
   function sail(d: TownsSnapshot, b: TownsSnapshot["boats"][number]): HTMLElement[] {
     if (b.state.startsWith("Bound")) return [button("Stop", undefined, () => hooks.send({ type: "boatOrder", id: b.id, to: null }))];
-    if (!d.havens.length) return [];
+    if (b.ferry) return [button("Stop the ferry", undefined, () => hooks.send({ type: "boatOrder", id: b.id, to: null, ferry: true }))];
+    const places = [...d.havens, FAR_BANK];
     const to = el("select");
     to.setAttribute("aria-label", "Harbour");
-    for (const h of d.havens) to.append(new Option(h, h));
-    to.value = bound.get(b.id) ?? d.havens[0];
+    for (const h of places) to.append(new Option(h === FAR_BANK ? "The far bank" : h, h));
+    to.value = bound.get(b.id) ?? places[0];
     to.addEventListener("change", () => bound.set(b.id, to.value));
-    return [to, button("Send there", b.blocked, () => hooks.send({ type: "boatOrder", id: b.id, to: to.value }))];
+    return [to, button("Send there", b.blocked, () => hooks.send({ type: "boatOrder", id: b.id, to: to.value })),
+      button("Run a ferry", b.blocked, () => hooks.send({ type: "boatOrder", id: b.id, to: to.value, ferry: true }))];
   }
 
   // Q4c.2: a port's boats to buy or hire, then the clan's own.
