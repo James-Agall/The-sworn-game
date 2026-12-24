@@ -24,6 +24,7 @@ import * as orchard from "./orchard.js";
 import * as stables from "./stables.js";
 import * as felling from "./felling.js";
 import * as hunting from "./hunting.js";
+import * as foraging from "./foraging.js";
 
 // sample: a made-up round's data, for the games whose rounds need some (tests, drawings).
 const MODULES: { game: MiniGame; sample?: unknown }[] = [
@@ -49,6 +50,7 @@ const MODULES: { game: MiniGame; sample?: unknown }[] = [
   stables,
   felling,
   hunting,
+  foraging,
 ];
 export const MINI_GAMES: Record<string, MiniGame> = Object.fromEntries(MODULES.map((m) => [m.game.id, m.game]));
 export const MINI_SAMPLES: Record<string, unknown> = Object.fromEntries(MODULES.map((m) => [m.game.id, m.sample]));
