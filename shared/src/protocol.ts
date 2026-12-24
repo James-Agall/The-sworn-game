@@ -1263,7 +1263,8 @@ export interface LootView {
   renown?: number;
   partyRoom?: number;
 }
-export interface LootCaptiveView { id: string; n: number; from: string; home?: string; returning?: number }
+// Q4.8: `enemy`: these are prisoners from a battle (ransom / recruit / free), what they pay and who they are.
+export interface LootCaptiveView { id: string; n: number; from: string; home?: string; returning?: number; enemy?: { ransom: number; who: string } }
 export type LootAct = "open" | "close" | "keep" | "equip" | "carry" | "leave" | "keepAll" | "captive";
 
 // Huntable wild game (server entities, unarmed and non-hostile; a hunted boar may charge its hunter).

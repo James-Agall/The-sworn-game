@@ -38,4 +38,14 @@ await shot("loot-screen-sorted.png");
 await page.keyboard.press("Escape");
 await sleep(300);
 check(!(await visible("#loot-panel")), "Esc closes it");
+// Q4.8: prisoners on the same screen, which opens on them: ransom pays, the group leaves the list.
+await hook("spoils", { prisoners: 4 });
+await sleep(1500);
+await page.waitForSelector("#loot-panel .loot-prisoners", { timeout: 10000 });
+const held = await page.locator("#loot-panel .loot-prisoners").innerText();
+check(/4 prisoners/.test(held) && /Ransom \(34 gold\)/.test(held) && /Recruit/.test(held) && /Let go/.test(held), `the prisoners' row: ${held.replace(/\s+/g, " ")}`);
+await shot("q4.8-prisoners.png");
+await page.locator("#loot-panel .loot-prisoners").getByRole("button", { name: /Ransom/ }).click();
+await sleep(600);
+check(/4 prisoners ransomed for 34 gold/.test(await page.locator("#loot-panel .store-result").innerText()) && (await page.locator("#loot-panel .loot-prisoners").count()) === 0, "Ransom pays and the row goes");
 await g.finish();

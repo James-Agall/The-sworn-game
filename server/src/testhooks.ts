@@ -22,7 +22,7 @@ import { livestockDebug } from "./animals.js";
 import { paddocksDebug } from "./paddocks.js";
 import { childrenOf, spouseOf } from "./family.js";
 import { handleDropGear, handleDropGood, handlePickupGround, groundDebug, resetGroundItems } from "./groundItems.js";
-import { gatherBodies, lootView, spoilsDebug } from "./spoils.js";
+import { gatherBodies, lootView, spoilsDebug, spoilsOf } from "./spoils.js";
 import { queueCaptives } from "./raidRewards.js";
 import { PACK_GOODS, type PackGood } from "@colony/shared/herolife";
 import { handleDialogueChoice, handleGatherStop, handleHeroAction, handleHeroTool, handleInteract, heroLifeDebug, heroSpeedMult, lifeOf, setNeedsOverride } from "./herolife.js";
@@ -1462,6 +1462,11 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
         gear: [{ slot: "weapon", tier: 1 + (i % 3), condition: 40 + ((i * 17) % 55) }, { slot: "armour", tier: 1 + ((i + 1) % 3), condition: 30 + ((i * 23) % 65) }] });
     }
     // Q3b.6: `captives` n: a group of n freed captives from a camp at the player's tile waits for the player's choice.
+    // Q4.8: `prisoners` n: a group of n bandit prisoners waits for the player's choice.
+    if (typeof msg.prisoners === "number" && msg.prisoners > 0) {
+      const sp = spoilsOf(clanOf(player)), n = Math.min(20, Math.floor(msg.prisoners));
+      (sp.captives ??= []).push({ id: `c${sp.next++}`, n, enemy: Array.from({ length: n }, (_, i) => (i % 3 === 2 ? "banditArcher" : "banditClubman")), hearth: "", x: 0, y: 0, from: "the battle", by: player.id });
+    }
     if (typeof msg.captives === "number" && msg.captives > 0) {
       const t = tileOfPixel(player.x, player.y);
       queueCaptives(clanOf(player), { siteId: `test-camp-${state.cycleTick}`, x: t.x, y: t.y }, Math.min(20, Math.floor(msg.captives)), "the test camp", player.id);

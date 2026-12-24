@@ -1,6 +1,7 @@
 // spoilsData.ts: Q3b.2 the shape of a clan's spoils (progress.spoils) and its save check. Data only, so the save code
 // (progression.ts) and the equipment code (heroes.ts) can use it without importing the looting logic (spoils.ts).
-import { EQUIP_TIERS, type BodyGearPiece, type EquipSlot } from "@colony/shared/protocol";
+import { EQUIP_TIERS, type BodyGearPiece, type EquipSlot, type MobKind } from "@colony/shared/protocol";
+import { canBePrisoner } from "./prisoners.js";
 
 // One looted piece waiting on the loot screen or carried with the army.
 export interface SpoilsPiece extends BodyGearPiece {
@@ -28,6 +29,8 @@ export interface SpoilsState {
 export interface CaptiveGroup {
   id: string;
   n: number;
+  // Q4.8: beaten enemies taken prisoner, the kind of each (n of them); missing for freed captives.
+  enemy?: MobKind[];
   // The fallen camp's hearth (siteId) and where it stood; the camp's name for the screen.
   hearth: string;
   x: number;
@@ -70,8 +73,10 @@ function captive(raw: unknown): CaptiveGroup | null {
   const n = Math.floor(Number(r.n)), x = Math.floor(Number(r.x)), y = Math.floor(Number(r.y));
   if (typeof r.id !== "string" || typeof r.hearth !== "string" || !(n > 0) || !Number.isFinite(x) || !Number.isFinite(y)) return null;
   const back = Math.floor(Number(r.returnIn));
+  const enemy = Array.isArray(r.enemy) ? r.enemy.slice(0, 50).filter(canBePrisoner) : null;
+  if (enemy && !enemy.length) return null;
   return {
-    id: r.id.slice(0, 24), n: Math.min(50, n), hearth: r.hearth.slice(0, 64), x, y, from: typeof r.from === "string" ? r.from.slice(0, 48) : "",
+    id: r.id.slice(0, 24), n: enemy ? enemy.length : Math.min(50, n), ...(enemy ? { enemy } : {}), hearth: r.hearth.slice(0, 64), x, y, from: typeof r.from === "string" ? r.from.slice(0, 48) : "",
     ...(typeof r.home === "string" ? { home: r.home.slice(0, 64), homeName: typeof r.homeName === "string" ? r.homeName.slice(0, 48) : "" } : {}),
     ...(back >= 0 && r.home ? { returnIn: Math.min(999, back) } : {}), ...(typeof r.by === "string" ? { by: r.by.slice(0, 64) } : {}),
   };

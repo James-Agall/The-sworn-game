@@ -91,11 +91,31 @@ export function setupLootPanel(deps: { send: (m: ClientMessage) => void }): Loot
     if (v.result) panel.append(el("div", "bp-row store-result", v.result));
     // Q3b.6: freed captives: settle them, recruit them (militia following you) or send them home (renown and standing
     // with their town).
-    if (v.captives?.length) {
+    const freed = v.captives?.filter((g) => !g.enemy) ?? [], held = v.captives?.filter((g) => g.enemy) ?? [];
+    // Q4.8: beaten enemies the troops took alive: ransom them, recruit them or let them go.
+    if (held.length) {
+      panel.append(el("div", "bp-row", `Prisoners${v.renown !== undefined ? ` · clan renown ${v.renown}` : ""}`));
+      const t = el("table", "store-goods loot-captives loot-prisoners");
+      const body = el("tbody");
+      for (const g of held) {
+        const tr = el("tr"), name = el("td"), cell = el("td", "loot-acts");
+        name.append(el("span", "", `${g.n} prisoner${g.n === 1 ? "" : "s"}`), el("div", "store-why", `${g.enemy!.who}; undecided, they slip away at the second dawn`));
+        cell.append(
+          button(`Ransom (${g.enemy!.ransom} gold)`, "Their own people pay for them and they go home", () => act("captive", g.id, "ransom")),
+          button("Recruit", `They follow you as level-1 soldiers (room for ${v.partyRoom ?? 0} in your party; the rest stay prisoners)`, () => act("captive", g.id, "recruit"), (v.partyRoom ?? 0) > 0),
+          button("Let go", "Mercy is talked about: renown for your clan", () => act("captive", g.id, "free")),
+        );
+        tr.append(name, cell);
+        body.append(tr);
+      }
+      t.append(body);
+      panel.append(t);
+    }
+    if (freed.length) {
       panel.append(el("div", "bp-row", `Freed captives${v.renown !== undefined ? ` · clan renown ${v.renown}` : ""}`));
       const t = el("table", "store-goods loot-captives");
       const body = el("tbody");
-      for (const g of v.captives) {
+      for (const g of freed) {
         const tr = el("tr");
         const name = el("td");
         name.append(el("span", "", `${g.n} captive${g.n === 1 ? "" : "s"}`), el("div", "store-why", `from ${g.from}${g.home ? `; folk of ${g.home}` : ""}`));

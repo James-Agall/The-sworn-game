@@ -17,7 +17,7 @@
 //   Equip wears it on the hero; no soldier wears one and no trader buys one.
 // Cost: nothing unless a body with gear exists; then one pass over the bodies (and, with bodies near a hero, the mobs)
 // per hero a second.
-import { TILE_SIZE, TICK_RATE, type BodyGearPiece, type EquipSlot, type LootAct, type LootPieceView, type LootTargetView, type LootView } from "@colony/shared/protocol";
+import { TILE_SIZE, TICK_RATE, type BodyGearPiece, type EquipSlot, type LootAct, type LootPieceView, type LootTargetView, type LootView, type MobKind } from "@colony/shared/protocol";
 import {
   BAND_HERO_CARRY_SHARE, BAND_STRIP_REACH_TILES, EQUIP_TIERS, LOOT_BODY_KEEP_TICKS, LOOT_BODY_MAX, LOOT_CARRY_HERO, LOOT_CARRY_PER_MULE, LOOT_CARRY_PER_SOLDIER,
   LOOT_CARRY_PER_WAGON, LOOT_GATHER_RADIUS_TILES, LOOT_HAND_REACH_TILES, LOOT_PILE_MAX, LOOT_QUIET_TICKS,
@@ -30,6 +30,7 @@ import { equipEvent, grantFoundEquipment, grantRareItem, handleEquipItem, rareNa
 import { FOLLOW_MAX, followersOf } from "./followers.js";
 import { addRenown, renownOf } from "./renown.js";
 import { settleCaptives } from "./people.js";
+import { canBePrisoner, prisonersFrom, prisonerTroop, ransomOf, RENOWN_PER_FREED } from "./prisoners.js";
 import { spawnSoldierAt } from "./creative.js";
 import { findAdjacentWalkable } from "./pathfinding.js";
 import { tileOfPixel } from "./tiles.js";
@@ -41,7 +42,7 @@ import { soldierGearTierCap } from "./soldierLevels.js";
 import { isSoldierKind } from "./unitKinds.js";
 import { armySoldiers, logisticsOf } from "./armyUpkeep.js";
 import { setBodyLooter } from "./groundItems.js";
-import { emptyWear, spoilsOfClan, type SpoilsPiece, type SpoilsState } from "./spoilsData.js";
+import { emptyWear, spoilsOfClan, type CaptiveGroup, type SpoilsPiece, type SpoilsState } from "./spoilsData.js";
 import { addBandLoot, bandKeyOf, bandLoot, bandLootAtDawn, setHeroBeaten } from "./bandLoot.js";
 import { warbands } from "./warbands.js";
 
@@ -145,6 +146,18 @@ export function gatherBodies(clan: Clan, bodies: Body[]): number {
   return n;
 }
 
+// Q4.8: the beaten human enemies among `bodies` who are still alive, taken prisoner by `p`'s troops. Call after
+// gatherBodies: they were stripped like the rest; their bodies leave the field.
+function takePrisoners(clan: Clan, bodies: Body[], p: Player): number {
+  const beaten = bodies.filter((b) => b.clan === clan.id && b.fallen === undefined && canBePrisoner(b.kind) && !b.gear?.length);
+  const taken = beaten.slice(0, prisonersFrom(beaten.length));
+  if (!taken.length) return 0;
+  const sp = spoilsOf(clan), at = tileOfPixel(p.x, p.y);
+  for (const b of taken) gravestones.splice(gravestones.indexOf(b), 1);
+  (sp.captives ??= []).push({ id: `c${sp.next++}`, n: taken.length, enemy: taken.map((b) => b.kind as MobKind), hearth: "", x: at.x, y: at.y, from: "the battle", by: p.id, shown: true });
+  return taken.length;
+}
+
 // ---- Q3b.3: the other way ----
 // The nearest mob within `r` px that can carry loot off (not a shopper or a Creative dummy).
 function nearestBandMob(x: number, y: number, r: number): Mob | null {
@@ -224,12 +237,12 @@ export function updateSpoils() {
     if (!bodies.length) { lastFight.delete(p.id); continue; }
     if (fightingNear(p) || !lastFight.has(p.id)) { lastFight.set(p.id, state.cycleTick); continue; }
     if (state.cycleTick - lastFight.get(p.id)! < LOOT_QUIET_TICKS || !troopsNear(p, clan.id)) continue;
-    const n = gatherBodies(clan, bodies);
+    const n = gatherBodies(clan, bodies), held = takePrisoners(clan, bodies, p);
     lastFight.delete(p.id);
     if (!n) continue;
     // Q3b.6: a won field adds to the clan's renown.
     const fame = addRenown(clan, Math.min(RENOWN_BATTLE_MAX, Math.floor(bodies.length / RENOWN_BATTLE_BODIES)));
-    toast(p, `The battle is over: your troops gather ${n} piece${n === 1 ? "" : "s"} from ${bodies.length} bod${bodies.length === 1 ? "y" : "ies"}${fame ? ` (renown +${fame})` : ""}`);
+    toast(p, `The battle is over: your troops gather ${n} piece${n === 1 ? "" : "s"} from ${bodies.length} bod${bodies.length === 1 ? "y" : "ies"}${fame ? ` (renown +${fame})` : ""}${held ? ` and hold ${held} prisoner${held === 1 ? "" : "s"}` : ""}`);
     sendCounts(clan);
     sendTo(p, { type: "loot", view: lootView(p) });
   }
@@ -282,7 +295,7 @@ export function lootView(p: Player, result?: string): LootView {
       stockWorn: { armour: state.equipment.armour.map((_, i) => stockConditions("armour", i + 1).length), weapon: state.equipment.weapon.map((_, i) => stockConditions("weapon", i + 1).length) },
       kits: sp.kits ?? 0, ...(result ? { result } : {}),
       // Q3b.6: freed captives waiting for a choice, and those on their way home.
-      ...(sp.captives?.length ? { captives: sp.captives.map((g) => ({ id: g.id, n: g.n, from: g.from, ...(g.homeName ? { home: g.homeName } : {}), ...(g.returnIn !== undefined ? { returning: g.returnIn } : {}) })) } : {}),
+      ...(sp.captives?.length ? { captives: sp.captives.map((g) => ({ id: g.id, n: g.n, from: g.from, ...(g.enemy ? { enemy: { ransom: ransomOf(g.enemy), who: prisonerNames(g.enemy) } } : {}), ...(g.homeName ? { home: g.homeName } : {}), ...(g.returnIn !== undefined ? { returning: g.returnIn } : {}) })) } : {}),
       renown: renownOf(state.clan), partyRoom: Math.max(0, FOLLOW_MAX - followersOf(p).length),
     };
   });
@@ -381,6 +394,47 @@ export function handleLootAct(p: Player, msg: { act?: unknown; id?: unknown; to?
   sendTo(p, { type: "loot", view: lootView(p, result || undefined) });
 }
 
+// ---- Q4.8 prisoners ----
+function prisonerNames(kinds: MobKind[]): string {
+  const count = new Map<string, number>();
+  for (const k of kinds) { const l = kindLabel(k).trim(); count.set(l, (count.get(l) ?? 0) + 1); }
+  return [...count].map(([l, n]) => `${n} ${l}`).join(", ");
+}
+// New level-1 soldiers of `kinds`, standing by the hero and following. Returns how many found a place.
+function recruitBeside(p: Player, kinds: ("militia" | "archer")[], clanId: number): number {
+  const tile = tileOfPixel(p.x, p.y);
+  let n = 0;
+  for (const kind of kinds) {
+    const at = findAdjacentWalkable(tile.x, tile.y);
+    const c = at && spawnSoldierAt(kind, (at.x + 0.5) * TILE_SIZE, (at.y + 0.5) * TILE_SIZE, clanId, { level: 1 });
+    if (!c) break;
+    c.follow = p.profileKey;
+    n++;
+  }
+  return n;
+}
+// The hero's choice for a group of prisoners: ransom them (gold now), recruit them (they follow the hero, as many as the
+// party has room for; the rest stay prisoners) or let them go (renown).
+function prisonerAct(p: Player, g: CaptiveGroup, to: unknown): string {
+  const list = spoilsOf().captives!, kinds = g.enemy!, label = `${g.n} prisoner${g.n === 1 ? "" : "s"}`;
+  if (to === "recruit") {
+    const room = Math.max(0, FOLLOW_MAX - followersOf(p).length);
+    if (!room) return `Your party is full (${FOLLOW_MAX}): ransom them or let them go`;
+    const n = recruitBeside(p, kinds.slice(0, room).map(prisonerTroop), state.clan.id);
+    if (!n) return "There is no room beside you for them to stand";
+    kinds.splice(0, n);
+    g.n = kinds.length;
+    if (!g.n) list.splice(list.indexOf(g), 1);
+    return `${n} prisoner${n === 1 ? " swears" : "s swear"} to you and follow${n === 1 ? "s" : ""}${g.n ? `; ${g.n} still held` : ""}`;
+  }
+  if (to !== "ransom" && to !== "free") return "";
+  list.splice(list.indexOf(g), 1);
+  if (to === "free") return `${label} let go: renown +${addRenown(state.clan, RENOWN_PER_FREED * g.n)}`;
+  const gold = ransomOf(kinds);
+  state.stock.gold += gold;
+  return `${label} ransomed for ${gold} gold`;
+}
+
 // ---- Q3b.6 freed captives ----
 // The hero's choice for a group of freed captives: settle them in the village (as before), recruit them (level-1
 // militia following the hero, as many as the party has room for; the rest settle) or send them home (they reach it in
@@ -388,6 +442,7 @@ export function handleLootAct(p: Player, msg: { act?: unknown; id?: unknown; to?
 function captiveAct(p: Player, id: string, to: unknown): string {
   const sp = spoilsOf(), list = sp.captives ?? [], g = list.find((x) => x.id === id);
   if (!g) return "They have gone";
+  if (g.enemy) return prisonerAct(p, g, to);
   if (g.returnIn !== undefined) return `They are on their way home to ${g.homeName}`;
   // A group whose camp's hearth is no longer on the books still settles (from where it was freed), not vanishes.
   const clanId = state.clan.id, h = hearths.get(g.hearth) ?? ({ siteId: g.hearth, siteKind: "encampment", x: g.x, y: g.y } as unknown as HearthState);
@@ -401,15 +456,7 @@ function captiveAct(p: Player, id: string, to: unknown): string {
   if (to === "recruit") {
     const room = Math.max(0, FOLLOW_MAX - followersOf(p).length);
     if (!room) return `Your party is full (${FOLLOW_MAX}): settle them or send them home`;
-    const tile = tileOfPixel(p.x, p.y);
-    let n = 0;
-    while (n < Math.min(room, g.n)) {
-      const at = findAdjacentWalkable(tile.x, tile.y);
-      const c = at && spawnSoldierAt("militia", (at.x + 0.5) * TILE_SIZE, (at.y + 0.5) * TILE_SIZE, clanId, { level: 1 });
-      if (!c) break;
-      c.follow = p.profileKey;
-      n++;
-    }
+    const n = recruitBeside(p, Array.from({ length: Math.min(room, g.n) }, () => "militia" as const), clanId);
     if (!n) return "There is no room beside you for them to stand";
     gone();
     const rest = g.n - n;
@@ -454,6 +501,11 @@ export function captivesAtDawn() {
         continue;
       }
       list.splice(list.indexOf(g), 1);
+      // Q4.8: prisoners nobody decided on slip away in the night.
+      if (g.enemy) {
+        withClan(clan, () => broadcastEvent("build", `${g.n} prisoner${g.n === 1 ? "" : "s"} slipped away in the night`));
+        continue;
+      }
       const h = hearths.get(g.hearth);
       if (h) settleCaptives(h, clan.id, g.n);
     }
