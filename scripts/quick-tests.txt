@@ -157,3 +157,4 @@ client/mini-views-test.mjs
 server/mini-bakery-test.mts
 server/mini-brewery-test.mts
 server/mini-dairy-test.mts
+server/mini-charcoal-test.mts

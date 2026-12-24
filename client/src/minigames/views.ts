@@ -4,10 +4,12 @@ import { view as bakery } from "./bakery";
 import { view as brewery } from "./brewery";
 import { view as dairy } from "./dairy";
 import { view as wheels } from "./wheels";
+import { view as charcoal } from "./charcoal";
 
 export const MINI_VIEWS: Record<string, View> = {
   bakery,
   brewery,
   dairy,
   wheels,
+  charcoal,
 };

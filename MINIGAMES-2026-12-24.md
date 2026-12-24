@@ -28,7 +28,7 @@ Copied from the Claude Doc "Sworn work queue" (https://claude.ai/artifact/32yahh
 - [ ] Q7b.17 Mining
 - [ ] Q7b.18 Quarry
 - [ ] Q7b.19 Panning
-- [ ] Q7b.20 Charcoal clamp
+- [x] Q7b.20 Charcoal clamp
 - [ ] Q7b.21 Bloomery
 - [ ] Q7b.22 Forge
 - [ ] Q7b.23 Shaping
