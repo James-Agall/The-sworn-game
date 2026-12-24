@@ -354,7 +354,7 @@ function traineesListAt(tx: number, ty: number): Colonist[] {
 function trainGearTiers(level: number, basicMilitia: boolean): number[] {
   return basicMilitia ? MILITIA_BASIC_GEAR_TIERS : [TROOP_LEVEL_GEAR_TIER[level - 1]];
 }
-function trainGearInStock(slot: EquipSlot, tiers: number[]): number {
+export function trainGearInStock(slot: EquipSlot, tiers: number[]): number {
   return tiers.reduce((n, t) => n + (state.equipment[slot][t - 1] ?? 0), 0);
 }
 // Takes the best of `tiers` in stock (its tier; 0 = none).

@@ -1,3 +1,4 @@
+import { readUnsure, stewardHears, stewardId, type StewardLine, stewardNode } from "./stewardOrders.js";
 import { clockMs } from "./repeatable.js";
 import { addItem, itemCount, takeItem } from "./items.js";
 import { gameDay, calendarNow, cropGrowthMult, seasonsOn, weatherNow, winterNow } from "./today.js";
@@ -322,6 +323,8 @@ function talkTargets(p: Player): Target[] {
     if (!c.person || c.person.child || (c.clan ?? 0) !== p.clan || c.hp <= 0) continue;
     offer({ role: "folk", name: c.person.name, d: dist(c.x, c.y), colonist: c });
   }
+  const steward = colonists.get(stewardId(clanOf(p)) ?? "");
+  if (steward && steward.hp > 0 && !steward.person) offer({ role: "villager", name: `${steward.heroName ?? "Hero"}, steward`, d: dist(steward.x, steward.y), colonist: steward });
   for(const c of partyActors(p))if(!out.some(t=>t.colonist===c)&&c.hp>0)offer({partyId:c.id,role:'villager',name:c.heroName??c.person?.name??c.kind,d:Math.hypot(c.x-p.x,c.y-p.y)/TILE_SIZE,colonist:c});
   for(const target of out)if(target.colonist&&partyActor(p,target.colonist.id))target.partyId=target.colonist.id;
   return out.sort((a, b) => a.d - b.d);
@@ -604,7 +607,16 @@ function renderSpecialTalk(p:Player,t:Talk,node:string,prefix=''){
 }
 
 
+const stewardTalk = (p: Player, t: Talk) => { const id = stewardId(clanOf(p)); return !!id && (t.partyId ?? t.colonistId) === id; };
+function showSteward(p: Player, t: Talk, x: StewardLine) {
+  t.narration = undefined; t.typedPending = false; t.typedWording = false;
+  if (t.chat) t.chat.reply = x.line.slice(0, 400);
+  t.choices = [...x.choices, ...(t.partyId ? [{ label: "Back.", action: "back" as const }] : []), { label: "Farewell.", action: "bye" }];
+  sendTalk(p, t, x.line, true);
+}
 function renderTalk(p: Player, t: Talk, nodeId: string, prefix = "") {
+  // Q4b.4: the steward takes orders for the town (steward.ts); one who travels with you is a companion first.
+  if (stewardTalk(p, t) && (nodeId.startsWith("steward:") || !t.partyId)) return showSteward(p, t, withClan(clanOf(p), () => stewardNode(clanOf(p), nodeId)));
   if(t.partyId){const response=partyTalk(p,t.partyId,nodeId);if(!response)return closeTalk(p);t.choices=response.choices;sendTalk(p,t,response.text,true);return;}
 
   t.narration=undefined;t.typedQuestion=undefined;
@@ -754,7 +766,7 @@ function canTypeTalk(p:Player,t:Talk){
   const site=siteOf(t);
   if(site&&upInArms(site,p))return false;
  const speaker=talkSpeaker(t);
- return (!!t.recruitId||llm.getMode()==='talk')&&!(t.specialId&&SPECIAL_BY_ID.get(t.specialId)?.child)&&!t.picks&&t.role!=='furniture'&&!!speaker&&speaker.hp>0&&!p.dead
+ return (!!t.recruitId||stewardTalk(p,t)||llm.getMode()==='talk')&&!(t.specialId&&SPECIAL_BY_ID.get(t.specialId)?.child)&&!t.picks&&t.role!=='furniture'&&!!speaker&&speaker.hp>0&&!p.dead
   &&(!t.colonistId||(colonists.get(t.colonistId)?.person?.village?.opinion??0)>VILLAGE.AVOID_AT);
 }
 function chatHistory(t:Talk,speaker:Speaker,p:Player):{speaker:'player'|'npc';text:string}[]{
@@ -839,6 +851,16 @@ export async function handleTypedTalk(p:Player,value:unknown){
  t.llmActs=false;t.typedWording=false;t.narration=undefined;
  if(instructionAttempt(value)){sendTalk(p,t,'That is not mine to give, nor to change.',true);return;}
  if(t.recruitId&&recruitActive(p.profileKey)){const page=recruitTyped(recruitCtx(p,t),value.trim());if(page)return showRecruitPage(p,t,page);}
+ if(stewardTalk(p,t)){
+  const clan=clanOf(p),said=value.trim(),model=llm.getMode()==='talk',heard=withClan(clan,()=>stewardHears(clan,said,model));
+  if(heard){
+   touchConversation(p);t.chat={history:[],question:said,reply:''};t.chatVisible=true;
+   if(heard!=='unsure')return showSteward(p,t,heard);
+   t.typedPending=true;sendTalk(p,t,'',true,true);const revision=t.llmRevision!;
+   void readUnsure(clan,said).then(x=>{if(talkReplyLive(p,t,revision))withClan(clan,()=>showSteward(p,t,x));}).catch(()=>typedTalkFailed(p));
+   return;
+  }
+ }
  touchConversation(p);t.typedPending=true;t.typedQuestion=undefined;
  const history=t.chat?[...t.chat.history,...(t.chat.reply?[{speaker:'player' as const,text:t.chat.question},{speaker:'npc' as const,text:t.chat.reply}]:[])].slice(-8):chatHistory(t,speaker,p);
  t.chat={history,question:value.trim(),reply:''};t.chatVisible=true;

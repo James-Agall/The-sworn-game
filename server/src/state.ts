@@ -403,6 +403,8 @@ export interface ClanProgress {
   // Q3.14 companion roles (server/src/companionRoles.ts): the Keep hero holding each role, and the task force slot
   // the captain leads (optional: older saves have none).
   roles?: Partial<Record<import("@colony/shared/partyLife").PartyRoleId, string>> & { captainSlot?: number };
+  // Q4b.4: the steward's order, work and reports (steward.ts).
+  steward?: import("./stewardWords.js").StewardState;
   // Q3.4 logistics (server/src/armyUpkeep.ts): pack mules and army wagons bought, and the food packed for soldiers
   // away from home (optional: older saves have none).
   logistics?: { mules: number; wagons: number; pack: number };

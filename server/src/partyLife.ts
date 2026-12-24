@@ -1,3 +1,4 @@
+import { stewardView } from './stewardOrders.js';
 import { gameDay } from "./today.js";
 import { sendTo, broadcastEvent } from "./net.js";
 import {PARTY_ROLES,type PartyRolesView} from '@colony/shared/partyLife';
@@ -66,7 +67,7 @@ function observation(p:Player,c:Colonist){
 }
 export function partyTalk(p:Player,id:string,node='start'):{text:string;choices:{label:string;next?:string;action?:'bye'}[]}|undefined{
  const c=partyActor(p,id);if(!c||!partyNear(p,c))return;const sharedStory=node==='start'&&castOf(c)?storyOnMeet(p,castOf(c)!):'';const b=partyBond(p,c),cast=SPECIAL_BY_ID.get(castOf(c)??''),memory=b.memories.at(-1);
- const choices=[{label:'How are you holding up?',next:'party:condition'},{label:'What do you think of this place?',next:'party:place'},{label:'What should we do next?',next:'party:next'},{label:'Tell me about yourself.',next:'party:background'},{label:'About what happened earlier…',next:'party:memory'},{label:'Let us take a rest.',next:'party:rest'},{label:'Do you know anyone here?',next:'party:introduce'},...(b.bond>=60?[{label:'Could you teach me something?',next:'party:lesson'}]:[])];
+ const choices=[{label:'How are you holding up?',next:'party:condition'},{label:'What do you think of this place?',next:'party:place'},{label:'What should we do next?',next:'party:next'},{label:'Tell me about yourself.',next:'party:background'},...(roleHolder('steward',clanOf(p))===c.id?[{label:'About the town at home.',next:'steward:start'}]:[]),{label:'About what happened earlier…',next:'party:memory'},{label:'Let us take a rest.',next:'party:rest'},{label:'Do you know anyone here?',next:'party:introduce'},...(b.bond>=60?[{label:'Could you teach me something?',next:'party:lesson'}]:[])];
  let text=[sharedStory,cast?cast.hook:'I am with you. What is on your mind?'].filter(Boolean).join('\n\n');
  if(node==='party:condition')text=c.recover?`Still recovering. Give me ${recoverDaysLeft(c)} more days before expecting my full strength.`:c.hp<c.maxHp*.5?'I am hurt. We should find somewhere safe to recover.':'I can keep going. Thank you for asking.';
  if(node==='party:place')text=observation(p,c);
@@ -126,7 +127,8 @@ export function checkRoleHolders(){forEachClan(clan=>withClan(clan,()=>{const ro
 export function sendParty(p:Player){
  const actors=partyActors(p),r=rt(p),native=partySnapshot(p).party,roles=rolesView(p);
  const days=withClan(clanOf(p),()=>{const extra=followersInsideForSave().filter(x=>!x.knockedOut),n=armySoldiers(extra).length;return n?{soldiers:n,...armyDays(foodSnapshot().days,extra)}:undefined;});
- const view:PartyView={...(roles?{roles}:{}),...(days?{days}:{}),members:actors.map(c=>{const b=partyBond(p,c),comp=heroProfileOf(p).companion,named=comp?.actor.id===c.id;return {id:c.id,...(castOf(c)?{castId:castOf(c)}:{}),name:nameOf(c),role:named?comp!.role:c.kind,hp:Math.ceil(c.hp),maxHp:c.maxHp,order:named?comp!.command:c.partyOrder??'follow',status:c.hp<=0?'Injured':c.recover?'Recovering':c.followRest?'Resting outside':conversationHeld(c)?'Talking':partyPosition(p,c)?'With you':'Waiting at the entrance',bond:b.bond,stage:bondStage(b.bond),near:partyNear(p,c)};}),muted:social(p).muted,...(r.remark?{remark:r.remark}:{}),down:native?.down??[],atChurch:native?.atChurch??false};
+ const steward=withClan(clanOf(p),()=>stewardView(clanOf(p)));
+ const view:PartyView={...(roles?{roles}:{}),...(steward?{steward}:{}),...(days?{days}:{}),members:actors.map(c=>{const b=partyBond(p,c),comp=heroProfileOf(p).companion,named=comp?.actor.id===c.id;return {id:c.id,...(castOf(c)?{castId:castOf(c)}:{}),name:nameOf(c),role:named?comp!.role:c.kind,hp:Math.ceil(c.hp),maxHp:c.maxHp,order:named?comp!.command:c.partyOrder??'follow',status:c.hp<=0?'Injured':c.recover?'Recovering':c.followRest?'Resting outside':conversationHeld(c)?'Talking':partyPosition(p,c)?'With you':'Waiting at the entrance',bond:b.bond,stage:bondStage(b.bond),near:partyNear(p,c)};}),muted:social(p).muted,...(r.remark?{remark:r.remark}:{}),down:native?.down??[],atChurch:native?.atChurch??false};
  const json=JSON.stringify(view);if(json===r.sent)return;r.sent=json;sendTo(p,{type:'partyState',party:view});
 }
 export function stepPartyLife(){

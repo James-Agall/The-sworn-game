@@ -11,12 +11,21 @@ export interface PartyMember {id:string;castId?:string;name:string;role:string;h
 export type PartyRoleId='quartermaster'|'steward'|'captain';
 export const PARTY_ROLES:{id:PartyRoleId;label:string;skills:HeroSkill[];text:string}[]=[
  {id:'quartermaster',label:'Quartermaster',skills:['trading','farming'],text:'Less of the army\u2019s food is wasted.'},
- {id:'steward',label:'Steward',skills:['building','speech'],text:'Runs the home town while you are away (orders come later).'},
+ {id:'steward',label:'Steward',skills:['building','speech'],text:'Runs the home town while you are away.'},
  {id:'captain',label:'Captain',skills:['speech'],text:'Leads a task force that is not following you.'},
 ];
+// Q4b.4 What the steward puts first while the host is away: the order as the player says it, and as it is repeated back.
+export type StewardObjective='industry'|'army'|'taxes'|'steady';
+export const STEWARD_OBJECTIVES:{id:StewardObjective;label:string;order:string;repeat:string}[]=[
+ {id:'industry',label:'Industry',order:'Put industry first.',repeat:'You want industry put first: I spend our spare goods on better workplaces, then homes.'},
+ {id:'army',label:'Army',order:'Put the army first.',repeat:'You want the army put first: I train soldiers for the garrison and spend on weapons and armour.'},
+ {id:'taxes',label:'Taxes',order:'Raise taxes.',repeat:'You want gold in the treasury: I tax the households each day and spend nothing but repairs. The people will not like it.'},
+ {id:'steady',label:'Repairs only',order:'Only keep the town in repair.',repeat:'You want no spending: I keep the town in repair and touch nothing else.'},
+];
+export interface StewardView {objective:StewardObjective;asked?:StewardObjective;problem?:string;away?:boolean;log:{day:number;text:string}[]}
 export interface PartyRoleView {id:PartyRoleId;holderId?:string;holderName?:string;level:number;skills:{id:HeroSkill;level:number}[];slot?:number;effect:string}
 export interface PartyRolesView {roles:PartyRoleView[];heroes:{id:string;name:string;level:number;role?:PartyRoleId}[];slots:number[]}
-export interface PartyView {members:PartyMember[];muted:boolean;remark?:{id:string;text:string};down:{id:string;name:string;church:{x:number;y:number}|null}[];atChurch:boolean;roles?:PartyRolesView;days?:ArmyDays&{soldiers:number}}
+export interface PartyView {members:PartyMember[];muted:boolean;remark?:{id:string;text:string};down:{id:string;name:string;church:{x:number;y:number}|null}[];atChurch:boolean;steward?:StewardView;roles?:PartyRolesView;days?:ArmyDays&{soldiers:number}}
 export const bondStage=(n:number)=>n>=60?'Trusted':n>=25?'Companion':'Acquainted';
 export function cleanPartyLife(raw:unknown):PartyLife{
  const r=raw&&typeof raw==='object'?raw as Partial<PartyLife>:{};

@@ -127,8 +127,8 @@ const bar = (size: number) => {
   return Math.hypot(at().x - stay.x, at().y - stay.y);
 };
 muster(6);
-const men = soldiers();
-ok(bar(3) > 30 && /arrives/.test(said.at(-1)!), `3 greenskins don't stop ${men} soldiers`);
+const men = soldiers(), heard = said.length, gap = bar(3), since3 = said.slice(heard);
+ok(gap > 30 && since3.some((s) => /arrives/.test(s)) && !since3.some((s) => s.startsWith("Battle")), `3 greenskins don't stop ${men} soldiers (${Math.round(gap)} tiles off; ${since3.slice(-3).join(" | ")})`);
 go({ x: town.keepX, y: town.keepY });
 warbands.clear();
 travel();

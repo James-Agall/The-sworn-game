@@ -1,4 +1,4 @@
-import {PARTY_ROLES,type PartyView,type PartyCommand,type PartyRolesView} from '@colony/shared/partyLife';
+import {PARTY_ROLES,STEWARD_OBJECTIVES,type StewardView,type PartyView,type PartyCommand,type PartyRolesView} from '@colony/shared/partyLife';
 import {HERO_SKILL_LABEL} from '@colony/shared/herolife';
 import {SPECIAL_BY_ID,specialSheetUrl} from '@colony/shared/specialCast';
 export function setupPartyUi(send:(m:object)=>void){
@@ -34,7 +34,15 @@ export function setupPartyUi(send:(m:object)=>void){
    for(const h of v.heroes)pick.append(new Option(`${h.name} (Lv ${h.level})${h.role&&h.role!==r.id?' · '+PARTY_ROLES.find(d=>d.id===h.role)!.label:''}`,h.id,false,h.id===r.holderId));
    const slot=document.createElement('select');slot.setAttribute('aria-label','Task force led');slot.append(new Option('No task force',''));for(const n of v.slots)slot.append(new Option(`Task force ${n}`,String(n),false,n===r.slot));
    const assign=()=>send({type:'assignRole',role:r.id,heroId:pick.value,...(r.id==='captain'&&slot.value?{slot:Number(slot.value)}:{})});pick.onchange=assign;slot.onchange=assign;slot.disabled=!r.holderId;
-   const actions=document.createElement('div');actions.className='party-actions';actions.append(pick);if(r.id==='captain')actions.append(slot);row.append(actions);panel.append(row);}
+   const actions=document.createElement('div');actions.className='party-actions';actions.append(pick);if(r.id==='captain')actions.append(slot);row.append(actions);if(r.id==='steward'&&view?.steward)renderSteward(view.steward,row);panel.append(row);}
+ };
+ // Q4b.4 the steward's order: chosen here, repeated back, given only on Yes; then the last reports.
+ const renderSteward=(v:StewardView,row:HTMLElement)=>{const line=(s:string)=>{const p=el('p',s);p.className='party-status';row.append(p);return p;};
+  const acts=document.createElement('div');acts.className='party-actions steward-orders';
+  const btn=(label:string,on:()=>void)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=on;acts.append(b);return b;};
+  if(v.asked){const d=STEWARD_OBJECTIVES.find(d=>d.id===v.asked)!;line(`\u201c${d.repeat} Is that your order?\u201d`).id='steward-asks';btn('Yes, that is my order',()=>send({type:'stewardOrder',answer:true}));btn('No, not that',()=>send({type:'stewardOrder',answer:false}));}
+  else{line('Put first while you are away:');for(const d of STEWARD_OBJECTIVES){const b=btn(d.label,()=>send({type:'stewardOrder',objective:d.id}));b.setAttribute('aria-pressed',String(d.id===v.objective));}}
+  row.append(acts);if(v.problem)line(v.problem+'.');else if(v.away)line('Running the town now.');for(const l of [...v.log].reverse())line(`Day ${l.day}: ${l.text}`);
  };
  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){panel.hidden=true;button.setAttribute('aria-expanded','false');e.stopImmediatePropagation();}},true);
  return {reset(){view=undefined;lastRemark='';downPage=0;panel.hidden=true;button.hidden=true;button.setAttribute('aria-expanded','false');notice.hidden=true;clearTimeout(noticeTimer);},update(next:PartyView){view=next;button.hidden=!next.members.length&&!next.down.length&&!next.roles;button.textContent=`Party (${next.members.length+next.down.length})`;if(!panel.hidden)render();button.onclick=()=>{toggle();if(!panel.hidden)render();};if(next.muted){notice.hidden=true;clearTimeout(noticeTimer);}else if(next.remark&&next.remark.id!==lastRemark){lastRemark=next.remark.id;notice.textContent=next.remark.text;notice.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.hidden=true,6500);}}};

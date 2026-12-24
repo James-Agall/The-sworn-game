@@ -4,7 +4,7 @@ import { calendarSnapshot } from "./today.js";
 import { foundClan } from "./clanFounding.js";
 import { httpServer, wss } from "./webServer.js";
 import { siteByNum } from "./siteLookup.js";
-import {handlePartyCommand,handleAssignRole} from './partyLife.js';
+import {handlePartyCommand,handleAssignRole,sendParty} from './partyLife.js';
 import { handleStoreAct } from "./shops.js";
 import { releaseConversation } from './conversationHold.js';
 import {handleTypedTalk,typedTalkFailed} from './herolife.js';
@@ -70,6 +70,7 @@ import { threatSnapshot } from "./threat.js";
 import { handleCommandAttackHearth, hearthsForSnapshot } from "./hearths.js";
 import { sitesForSnapshot } from "./sites.js";
 import { handleTradeWithSite, relationsForSnapshot } from "./diplomacy.js";
+import { handleStewardOrder } from "./stewardOrders.js";
 import { handleCallToArms, handleSetTax } from "./vassals.js";
 import {handleJournal} from './story.js';
 import {handleInteriorTalk} from './interiors.js';
@@ -316,6 +317,7 @@ function handleMessage(player: Player, message: ClientMessage) {
   }
   if(message.type==='dialogueClose'){closeTalk(player);return;}
   if(message.type==='partyCommand'){handlePartyCommand(player,message.id,message.command);return;}
+  if(message.type==='stewardOrder'){handleStewardOrder(player,message.objective,message.answer);sendParty(player);return;}
   if(message.type==='assignRole'){handleAssignRole(player,message.role,message.heroId,message.slot);return;}
   const socket = player.socket;
   if(message.type==="dialogueText"){void handleTypedTalk(player,message.text).catch(()=>typedTalkFailed(player));return;}

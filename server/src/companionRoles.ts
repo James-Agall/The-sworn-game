@@ -81,12 +81,12 @@ export function quartermasterFoodMult(c: Clan = state.clan): number {
 }
 
 // ---- dawn practice of the steward and the captain (the quartermaster's is at the meal: colonists.ts) ----
-// Steward: a day of running the town (Q4b.4 will count only the days the host is away). Captain: the living members
+// Steward: a day of running the town, so only while the host is away (steward.ts). Captain: the living members
 // of the task force it leads.
 export function rolesDawn() {
   const roles = state.clan.progress.roles;
   if (!roles) return;
-  practiseRole("steward", STEWARD_XP_PER_DAY);
+  if (state.clan.progress.steward?.away) practiseRole("steward", STEWARD_XP_PER_DAY);
   const slot = roles.captainSlot, ids = slot !== undefined ? state.taskForces.get(slot) : undefined;
   if (ids) practiseRole("captain", ids.filter((id) => id !== roles.captain && (colonists.get(id)?.hp ?? 0) > 0).length * CAPTAIN_XP_PER_MEMBER);
 }

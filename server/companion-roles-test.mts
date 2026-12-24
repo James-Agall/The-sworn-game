@@ -14,6 +14,7 @@ import { applyDailyFoodConsumption, queueRespawn, spawnColonistForPost } from ".
 import { spawnHeroColonist } from "./src/heroes.js";
 import { handleAssignTaskForce, isCommandable } from "./src/orders.js";
 import { heroRoleLevel, quartermasterFoodMult, roleHolder, rolesDawn } from "./src/companionRoles.js";
+import { newTally } from "./src/stewardWords.js";
 import { checkRoleHolders, setPartyRole } from "./src/partyLife.js";
 import { logisticsOf } from "./src/armyUpkeep.js";
 import { applyWorld, saveFileFor, saveText } from "./src/saves.js";
@@ -65,6 +66,8 @@ withClan(clan, () => {
   assert.match(setPartyRole(clan, "captain", cora.id, 1).text, /task force 1/);
   assert.equal(state.clan.progress.roles?.captainSlot, 1);
   const stew0 = skills(ana.id).building ?? 0, cap0 = skills(cora.id).speech ?? 0;
+  // Q4b.4: only a day the host is away is practice for the steward.
+  state.clan.progress.steward = { objective: "steady", away: true, tally: newTally(), today: [], log: [] };
   rolesDawn();
   assert.equal((skills(ana.id).building ?? 0) - stew0, 20, "the steward practises each dawn");
   assert.equal((skills(cora.id).speech ?? 0) - cap0, 10, "the captain practises with the task force led");
