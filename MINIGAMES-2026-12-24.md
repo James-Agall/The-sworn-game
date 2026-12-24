@@ -18,7 +18,7 @@ Copied from the Claude Doc "Sworn work queue" (https://claude.ai/artifact/32yahh
 - [x] Q7b.7 Harvest and sowing
 - [x] Q7b.8 Milking
 - [x] Q7b.9 Shearing
-- [ ] Q7b.10 Truffle hunt
+- [x] Q7b.10 Truffle hunt
 - [ ] Q7b.11 Orchard
 - [ ] Q7b.12 Stables
 - [ ] Q7b.13 Felling

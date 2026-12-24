@@ -17,6 +17,7 @@ import { reward as striking } from "./striking.js";
 import { reward as harvest } from "./harvest.js";
 import { reward as milking } from "./milking.js";
 import { reward as shearing } from "./shearing.js";
+import { reward as truffles } from "./truffles.js";
 
 export const MINI_REWARDS: Record<string, MiniReward> = {
   bakery,
@@ -36,4 +37,5 @@ export const MINI_REWARDS: Record<string, MiniReward> = {
   harvest,
   milking,
   shearing,
+  truffles,
 };
