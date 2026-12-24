@@ -38,7 +38,7 @@ import { MOUNT_REST_DECAY_MULT, MOUNT_SPEED_MULT } from "@colony/shared/animals"
 import { heroInfirmaryHealMult, heroRestMultAt, isDuskNow, roomAtIndex, warmRoomAt } from "./structures.js";
 import { tellRumour } from "./rumours.js";
 import { STAY_SPEECH, askToStay, creditTalk } from "./talkDeals.js";
-import { GEAR_SLOTS, TICK_RATE, TILE_SIZE, TileType, isWaterTile, TRADE_GOODS, armouryDepositOf, conditionLabel, type ArmouryDeposit, type GearItem, type TradeGood, type RelationTier } from "@colony/shared/protocol";
+import { EQUIP_TIERS, GEAR_SLOTS, TICK_RATE, TILE_SIZE, TileType, isWaterTile, TRADE_GOODS, armouryDepositOf, conditionLabel, type ArmouryDeposit, type GearItem, type TradeGood, type RelationTier } from "@colony/shared/protocol";
 import {
   ALLIANCE_ASK_MIN, AUTO_EAT_BELOW, BRIDE_GIFT_GOLD, CEREMONY_FEE, COURT_GIFT_GOLD, COURT_NEEDED, FOUND_CAMP_COST, DIALOGUE, GATHER, GIFT_GOLD, GIFT_RELATION, HERO_SKILLS, HERO_SKILL_LABEL,
   MASTER_FEE, MASTER_MAX_LEVEL, NEED_LOW, NEED_MAX, NPC_ROLE_LABEL, PACK_CAP, PACK_FOOD, PACK_GOODS, PACK_LABEL,
@@ -2316,22 +2316,24 @@ function stepWork(p: Player, b: Busy, w: WorkJob) {
   toast(p,`${r.label} complete. Added to your ${r.questGear?'equipment inventory':'stockpile'}.`);
 }
 // Pay and produce together: interrupted work never destroys inputs, simultaneous crafters cannot double-spend.
-// grade / extra: a mini game's quality (else the hero's tier) and its extra output.
-function completeBatch(p:Player,skill:HeroSkill,r:PersonalRecipe,seconds:number,tier:number,grade=Math.min(3,tier+(r.gradeBonus??0)),extra=0){
+// grade: a mini game's quality (else the hero's tier). gearGrade: for weapons and armour, Poor is flawed, Fine a tier better.
+function completeBatch(p:Player,skill:HeroSkill,r:PersonalRecipe,seconds:number,tier:number,grade=Math.min(3,tier+(r.gradeBonus??0)),gearGrade=2){
   const life=lifeOf(p);
   if(!state.creative)for(const[k,n]of Object.entries(r.stock??{}))state.stock[k as ResourceKey]-=n??0;
   for(const[id,n]of Object.entries(r.items??{}))takeItem(id as ItemId,n??0);
   if(r.adventureGear)grantAdventureGear(p,r.adventureGear);
    if(r.questGear)grantStoryShield(p,r.id==='hesta-shield'?'Hestas Riveted Shield':'Dains Watch Shield');
-  if(r.item)produceItem(r.item,r.amount+extra,grade);
-  if(r.stockOutput)state.stock[r.stockOutput]+=r.amount+extra;
+  if(r.item)produceItem(r.item,r.amount,grade);
+  if(r.stockOutput)state.stock[r.stockOutput]+=r.amount;
   // Industry extras: Fine steel in store forges each piece a tier better (forgedTier).
-  if(r.gear)for(let i=0;i<r.amount;i++)state.equipment[r.gear][forgedTier(r.tier!)-1]++;
+  if(r.gear)for(let i=0;i<r.amount;i++)stockAddPiece(r.gear,Math.min(EQUIP_TIERS,forgedTier(r.tier!)+(gearGrade===3?1:0)),gearGrade===1?FLAWED_GEAR_CONDITION:100);
   gainSkill(p,skill,Math.max(1,seconds));
   spendEnergy(life,2);
   storyEvent(p,'craft',r.item??r.stockOutput??r.id);
 }
 // ---- Phase 7b mini games: a round at the crafting block makes two to four batches of one recipe ----
+// A Poor piece of forging: sound enough to wear, worn sooner.
+export const FLAWED_GEAR_CONDITION=65;
 const miniBatches=(r:PersonalRecipe,seconds:number)=>r.gear?1:Math.max(2,Math.min(4,Math.round(seconds/Math.max(1,r.seconds))));
 export function miniBatchRows(p:Player):{id:string;label:string;why:string}[]{
  const st=personalStation(p);if(!st||st.tile===TileType.IronMinePost)return[];
@@ -2344,13 +2346,13 @@ export function payMiniBatch(p:Player,id:string,o:{grade?:1|2|3;bonus?:number},s
  let made=0,why='';const most=miniBatches(r,seconds);
  // Never below one grade under what the hero makes without playing.
  const grade=o.grade===undefined?undefined:Math.min(3,Math.max(o.grade+(r.gradeBonus??0),Math.min(3,tier)-1)) as 1|2|3;
- while(made<most&&!(why=personalRecipeBlock(p,r,st))){completeBatch(p,skill,r,Math.round(r.seconds*(0.5+score/200)),tier,grade);made++;}
+ while(made<most&&!(why=personalRecipeBlock(p,r,st))){completeBatch(p,skill,r,Math.round(r.seconds*(0.5+score/200)),tier,grade,grade);made++;}
  if(!made)return why;
  // Rounded down but for a near miss: never over the bonus's cap.
  const extra=Math.floor(r.amount*made*(o.bonus??0)+0.15);
  if(extra&&r.item)produceItem(r.item,extra,Math.min(3,tier));
  if(extra&&r.stockOutput)state.stock[r.stockOutput]+=extra;
- return `${r.label}: ${r.amount*made}${extra?` + ${extra} extra`:''} made${grade&&r.item?`, ${QUALITY_GRADES[grade-1].label} quality`:''}. In your stores.`;
+ return `${r.label}: ${r.amount*made}${extra?` + ${extra} extra`:''} made${grade&&(r.item||r.gear)?`, ${QUALITY_GRADES[grade-1].label} quality`:''}. In your stores.`;
 }
 
 function stepNeeds(p: Player, b: Busy) {

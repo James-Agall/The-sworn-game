@@ -13,6 +13,7 @@
 //   keep-in-stock reserve, the ones marked for sale, at a price setting (cheap / fair / dear). Visitors (visitors.ts) and
 //   other clans' heroes buy there; a sale turns goods into gold, nothing is stocked anywhere. Own-people trade (wagons to
 //   your own Town Centers) is the same rule (ownPeopleSale).
+import { gradedWorth } from "./minigames/save.js";
 import { noteTrade } from "./townLedger.js";
 import { unitGold } from "@colony/shared/towns";
 import { RELATION_TIER_NAMES, TILE_SIZE, TileType, type BuildingInfo, type StorePriceSetting, type StoreRow, type StoreView, type TradeGood } from "@colony/shared/protocol";
@@ -257,6 +258,8 @@ export function sellGood(p: Player, ref: ShopRef, s: SiteState, t: ShopTally, g:
   while (qty > 0 && gold > purse) gold = shopBatch(s, clan, g, "sell", personal, --qty);
   if (qty <= 0) return `"I can't pay for it: the town's purse is down to ${purse} gold."`;
   if (gold <= 0) return `"Too little to be worth the counting: bring more at once."`;
+  // Phase 7b: Good and Fine work fetches more, as far as the town's purse goes.
+  gold = Math.min(purse, Math.floor((gold * gradedWorth(g, qty, Math.floor(state.stock[g] ?? 0) + carried(p, g))) / qty));
   let left = qty;
   for (const k of (g === "meat" ? ["meat", "fish"] : [g]) as PackGood[]) {
     const take = Math.min(left, life.pack[k] ?? 0);
@@ -429,6 +432,7 @@ export function sellFromColonyStore(tx: number, ty: number, key: string, qty: nu
   if (n <= 0) return { qty: 0, gold: 0 };
   // Phase 7b: the best pieces go first, and a buyer pays for their quality (QUALITY_GRADES: Good x1.25, Fine x1.5).
   let worth = n;
+  if (e.kind === "good") worth = gradedWorth(key, n, Math.floor(state.stock[key as TradeGood] ?? 0));
   if (e.kind === "good") state.stock[key as TradeGood] = (state.stock[key as TradeGood] ?? 0) - n;
   else {
     worth = 0;

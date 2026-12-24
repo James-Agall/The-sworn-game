@@ -20,7 +20,7 @@ import { workCover } from "./work.js";
 const TRAFFIC_TILES = 1200;
 const PART_LABEL: Record<string, string> = {
   foodVariety: "Kinds of food", scenery: "Trees", tavern: "Taverns near work", food: "Cooked food", tableware: "Tableware", rooms: "Homes",
-  drink: "Drinks", ale: "Ale", friends: "Friends", court: "Court", festival: "Festival", passion: "Loved work",
+  drink: "Drinks", ale: "Ale", friends: "Friends", court: "Court", festival: "Festival", passion: "Loved work", comfort: "Fine furniture", carvings: "Carvings",
   winterCold: "Winter cold", coldHomes: "Homes without fuel", sickness: "Sickness",
 };
 const COLD = new Set(["winterCold", "coldHomes", "sickness"]);

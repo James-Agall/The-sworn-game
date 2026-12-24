@@ -159,3 +159,4 @@ server/mini-brewery-test.mts
 server/mini-dairy-test.mts
 server/mini-charcoal-test.mts
 server/mini-bloomery-test.mts
+server/mini-forge-test.mts

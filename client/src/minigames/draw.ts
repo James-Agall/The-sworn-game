@@ -193,3 +193,21 @@ export function drawMarks(g: G, m: Marks, color = "#ffe08a") {
   }
   if (m.last && m.time - m.last.time < 0.4) text(g, m.last.q > 0.8 ? "Perfect" : m.last.q > 0 ? "Good" : "Miss", m.last.x, m.last.y - 34 - (m.time - m.last.time) * 30, 15, m.last.q > 0 ? "#d8f7a4" : "#ffb09a", "center", true);
 }
+// Hand tools drawn flat, the working end at (x, y).
+export function tool(g: G, kind: "hammer" | "chisel" | "needle", x: number, y: number, angle = 0) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(angle);
+  if (kind === "hammer") {
+    box(g, 4, -44, 10, 62, "#8a5a30", INK, 4);
+    box(g, -14, -54, 44, 22, "#7b7d82", INK, 4);
+  } else if (kind === "chisel") {
+    poly(g, [{ x: 0, y: 0 }, { x: 8, y: -34 }, { x: 18, y: -30 }], "#b9bcc0", INK);
+    box(g, 7, -58, 13, 28, "#8a5a30", INK, 4);
+  } else {
+    line(g, [{ x: 0, y: 0 }, { x: 14, y: -40 }], INK, 5);
+    line(g, [{ x: 0, y: 0 }, { x: 14, y: -40 }], "#e6e8ea", 3);
+    disc(g, 13, -36, 1.5, INK);
+  }
+  g.restore();
+}

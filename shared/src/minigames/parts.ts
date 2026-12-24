@@ -113,10 +113,10 @@ export function smoothPath(knots: Pt[], step = 9, closed = false): Pt[] {
 
 // ---- shaping: a turned profile (radius per band, bottom to top) worked towards an outline ----
 export interface Shape { r: number[]; want: number[]; min: number; max: number }
-export function shapeScore(s: Shape): number {
+export function shapeScore(s: Shape, strict = 4): number {
   const span = s.max - s.min;
   const off = s.r.reduce((a, r, i) => a + Math.abs(r - s.want[i]) / span, 0) / s.r.length;
-  return clamp(1.04 - off * 4, 0, 1);
+  return clamp(1.04 - off * strict, 0, 1);
 }
 export const avg = (a: readonly number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 
@@ -141,3 +141,19 @@ export const marksScore = (m: Marks) => clamp((m.list.reduce((a, k) => a + (k.hi
 export const marksCue = (m: Marks) => m.list.find((k) => k.hit === undefined && Math.abs(k.at - m.time) <= MINI_DT * 0.6);
 // The bot's press: down now, up at the next step.
 export const tap = (io: { held: Set<string> }, now: boolean, k: MiniKey = "a", x?: number, y?: number): BotAct[] => (io.held.has(k) ? [["up", k]] : now ? [["down", k, x, y]] : []);
+
+// Working a turned shape by hand: the band at height y (y0 = foot, y1 = rim) moves towards radius `to`, its neighbours a little.
+export function workShape(s: Shape, y: number, y0: number, y1: number, to: number, rate: number) {
+  const at = ((y - y0) / (y1 - y0)) * (s.r.length - 1);
+  s.r.forEach((r, i) => {
+    const d = to - r, k = Math.exp(-(((i - at) / 0.75) ** 2)) * rate * MINI_DT;
+    s.r[i] = clamp(r + clamp(d, -k, k), s.min, s.max);
+  });
+}
+// A wavy outline between min and max for `n` bands.
+export function makeOutline(rng: Rng, n: number, min: number, max: number): number[] {
+  const mid = rng.range(0.42, 0.58), a = rng.range(0.18, 0.32) * (rng() < 0.5 ? -1 : 1), b = rng.range(0.05, 0.14), ph = rng.range(0, 6);
+  return Array.from({ length: n }, (_, i) => min + (max - min) * clamp(mid + a * Math.sin((i / (n - 1)) * Math.PI) - a * 0.4 + b * Math.sin((i / (n - 1)) * 5 + ph), 0.05, 0.95));
+}
+// The band furthest from the outline (-1: all near enough).
+export const worstBand = (s: Shape, near: number) => s.r.reduce((w, r, i) => { const d = Math.abs(r - s.want[i]); return d > near && (w < 0 || d > Math.abs(s.r[w] - s.want[w])) ? i : w; }, -1);

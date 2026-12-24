@@ -83,7 +83,8 @@ export type Wardrobe = Partial<Record<GarmentId, WornGarment>>;
 
 export function wardrobeWarmth(w: Wardrobe | undefined): number {
   let n = 0;
-  for (const g of GARMENTS) if (w?.[g]) n += GARMENT_WARMTH[g];
+  // Q7b.26: a Fine garment is a point warmer (Fine boots or a Fine tunic alone keep the cold out).
+  for (const g of GARMENTS) if (w?.[g]) n += GARMENT_WARMTH[g] + (w[g]!.grade >= 3 ? 1 : 0);
   return n;
 }
 export function warmlyDressed(w: Wardrobe | undefined): boolean {
