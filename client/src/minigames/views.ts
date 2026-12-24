@@ -24,6 +24,7 @@ import { view as felling } from "./felling";
 import { view as hunting } from "./hunting";
 import { view as foraging } from "./foraging";
 import { view as mining } from "./mining";
+import { view as quarry } from "./quarry";
 
 export const MINI_VIEWS: Record<string, View> = {
   bakery,
@@ -50,4 +51,5 @@ export const MINI_VIEWS: Record<string, View> = {
   hunting,
   foraging,
   mining,
+  quarry,
 };
