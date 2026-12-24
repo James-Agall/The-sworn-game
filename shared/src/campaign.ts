@@ -41,6 +41,9 @@ export interface WorldMapSnapshot {
   // The hero and those with them.
   // `battle`: a battle has just begun here (Q4b.3).
   host: { x: number; y: number; region: number; soldiers: number; battle?: boolean };
+  // Q4b.8 foraging where the host stands: what a full go would bring, the town it angers and by how much; `seconds` left
+  // and `got` so far while they are out; `blocked`: why not now.
+  forage?: { food: number; hours: number; anger: number; town?: string; own?: boolean; seconds?: number; got?: number; blocked?: string };
   // The journey under way, and the way asked for (`blocked`: why the host can't take it now).
   journey?: HostRoute;
   plan?: HostRoute & { blocked?: string };

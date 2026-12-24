@@ -151,3 +151,4 @@ server/campaign-battle-test.mts
 server/steward-test.mts
 server/supplies-test.mts
 server/supply-caravans-test.mts
+server/forage-test.mts

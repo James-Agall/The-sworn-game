@@ -136,7 +136,7 @@ function routeTo(p: Player, to: unknown): { route: RoadPoint[]; region: number; 
   return route ? { route, region: region.id, name: region.name } : `There is no way to ${region.name} by land`;
 }
 // Why the host can't set out now, or "".
-function held(p: Player): string {
+export function held(p: Player): string {
   if (p.dead && !p.onRoad) return "You are in no state to travel";
   if (p.interior) return "Step outside first";
   if (!p.onRoad && [...mobs.values()].some((m) => m.hp > 0 && !m.passive && !m.visitor && !m.creativeNeutral && m.tactic !== "rout" && tilesFrom(m, p) <= FOE_TILES && isFoe(m))) return "Enemies are too near to set out";

@@ -93,6 +93,17 @@ const cart = await page.evaluate(() => window.__map.places.find((p) => p.kind ==
 check(sent?.sent !== false && cart, `on the map: ${cart?.name}`);
 if (cart) { await page.mouse.move(...px(cart.x, cart.y)); await sleep(300); check((await page.locator(".wm-tip").innerText()).startsWith("Supply caravan"), await page.locator(".wm-tip").innerText()); }
 await shot("q4b.7-caravan.png");
+// Q4b.8: foraging from the map.
+const offered = await page.locator(".wm-forage").innerText();
+check(/about \d+ food/.test(offered), offered);
+await page.click(".wm-forage");
+await sleep(2500);
+const outNow = await page.locator(".wm-forage").innerText();
+check(/Call the foragers back/.test(outNow), outNow);
+await shot("q4b.8-forage.png");
+await page.click(".wm-forage");
+await sleep(1200);
+check(/about \d+ food/.test(await page.locator(".wm-forage").innerText()), "called back");
 await page.keyboard.press("Shift+M");
 await sleep(500);
 await page.keyboard.press("Shift+P");

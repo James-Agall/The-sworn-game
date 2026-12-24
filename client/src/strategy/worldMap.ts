@@ -96,9 +96,9 @@ export function setupWorldMap(hooks: WorldMapHooks) {
   tip.hidden = true;
   stage.append(canvas, tip);
   // Q4b.2: where the host is going, or could go.
-  const bar = el("footer", "wm-bar"), barText = el("span", "wm-way"), look = el("button", "", "Look there"), fight = el("button", "wm-fight", "Attack"), go = el("button", "wm-go", "Set out"), halt = el("button", "", "Halt here");
+  const bar = el("footer", "wm-bar"), barText = el("span", "wm-way"), look = el("button", "", "Look there"), fight = el("button", "wm-fight", "Attack"), go = el("button", "wm-go", "Set out"), halt = el("button", "", "Halt here"), forage = el("button", "wm-forage");
   for (const b of [look, fight, go, halt]) b.type = "button";
-  bar.append(barText, look, fight, go, halt);
+  bar.append(barText, forage, look, fight, go, halt);
   root.append(head, stage, bar);
   root.addEventListener("pointerdown", (e) => e.stopPropagation());
   root.addEventListener("wheel", (e) => e.stopPropagation());
@@ -212,6 +212,15 @@ export function setupWorldMap(hooks: WorldMapHooks) {
     const say = parts.join(" ") || "Choose a region, a town or a camp to travel to.";
     if (barText.textContent !== say) barText.textContent = say;
     look.hidden = !aim?.place;
+    // Q4b.8 foraging where the host stands.
+    const f = data.forage, out = f?.seconds !== undefined;
+    forage.hidden = !f || !!data.journey || !!aim || (!out && !data.host.soldiers && !!f.blocked);
+    if (f) {
+      forage.disabled = !out && !!f.blocked;
+      const offer = `Forage here ${f.hours} hours: about ${f.food} food, ${f.own ? "your own land" : f.town ? `angers ${f.town} (\u2212${f.anger})` : "nobody's land"}`;
+      const words = out ? `Call the foragers back (${f.got} food so far, ${Math.floor(f.seconds! / 60)}:${String(f.seconds! % 60).padStart(2, "0")} left)` : f.blocked ? `Forage here: ${f.blocked.toLowerCase()}` : offer;
+      if (forage.textContent !== words) forage.textContent = words;
+    }
     go.hidden = !aim;
     go.disabled = !plan || !!plan.blocked;
     go.textContent = data.journey ? "Turn there" : "Set out";
@@ -262,6 +271,7 @@ export function setupWorldMap(hooks: WorldMapHooks) {
   look.addEventListener("click", () => { const p = aim?.place; if (p) { setOpen(false); hooks.show(p.x, p.y); } });
   go.addEventListener("click", () => { if (aim) hooks.send({ type: "hostTravel", to: aim.to }); aim = null; });
   fight.addEventListener("click", () => { if (aim?.place) hooks.send({ type: "hostTravel", to: aim.to, attack: aim.place.id }); aim = null; });
+  forage.addEventListener("click", () => { hooks.send({ type: "hostForage", on: data?.forage?.seconds === undefined }); });
   halt.addEventListener("click", () => { hooks.send({ type: "hostTravel", to: null }); });
   function setOpen(open: boolean) {
     root.hidden = !open;

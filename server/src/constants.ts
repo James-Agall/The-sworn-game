@@ -2429,6 +2429,18 @@ export const CARAVAN_RISK_PER_TILE = 0.0002;
 export const CARAVAN_RISK_PER_HAZARD = 0.0006;
 export const CARAVAN_TAKEN = 0.5;
 export const CARAVAN_CAMP_TILES = 60;
+// Q4b.8 foraging (forage.ts): a host at rest gathers for FORAGE_HOURS game hours. Each soldier brings FORAGE_DAYS days'
+// food for one, x the land's and the season's yield. A region holds FORAGE_REGION_FOOD (x the land's yield) and grows
+// FORAGE_REGROW of it back a day. The town there dislikes it: 1 relation for each FORAGE_FOOD_PER_RELATION, at most
+// FORAGE_RELATION_MAX at a time; a region with a town of your own costs nothing.
+export const FORAGE_HOURS = 4;
+export const FORAGE_DAYS = 1.5;
+export const FORAGE_LAND: Record<"plains" | "forest" | "hills" | "marsh" | "lake" | "sea", number> = { plains: 1, forest: 1.1, hills: 0.5, marsh: 0.6, lake: 0.9, sea: 0.4 };
+export const FORAGE_SEASON = [0.8, 1, 1.3, 0.3];
+export const FORAGE_REGION_FOOD = 400;
+export const FORAGE_REGROW = 0.1;
+export const FORAGE_FOOD_PER_RELATION = 12;
+export const FORAGE_RELATION_MAX = 15;
 // How full the player has the army packed (x capacity). Over the capacity the host is slower on the world map: by the
 // same measure it is overloaded, down to OVERLOAD_MIN_PACE.
 export const PACK_FILLS = [0.5, 1, 1.5];

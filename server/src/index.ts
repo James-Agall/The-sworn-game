@@ -20,6 +20,7 @@ import { handleHeroAppearance, playerVisual } from "./heroes.js";
 // first; see ROADMAP "Server module split"), generates the world, starts the HTTP/WebSocket server (net.ts),
 // routes client messages, and runs the tick loop (stepSimulation in sim.ts) that sends the snapshots.
 import { handleAnimalAction, isMounted, livestockPayloadFor } from "./animals.js";
+import { forageView, handleForage } from "./forage.js";
 import { caravanRoutes, handleWagonCommand } from "./wagons.js";
 import { handleArmyGarrison } from "./garrison.js";
 import { isOverlayKind, strategyOverlay } from "./overlays.js";
@@ -119,6 +120,8 @@ import { handleInteriorEdit,handleInteriorUse,handleInteriorExit, playerInside }
 import { groundPayloadFor, handleDropGear, handleDropGood, handlePickupGround } from "./groundItems.js";
 import { handleLootAct } from "./spoils.js";
 import { callFestival, festivalPayloadFor, handleMarketTrade } from "./festivals.js";
+
+const sendWorldMap = (player: Player, to?: unknown) => sendTo(player, { type: "worldMap", ...worldMapSnapshot(player), ...travelView(player, to), forage: withClan(clanOf(player), () => forageView(player)) });
 
 setTile(tileIndex(TOWN_CENTER_TILE.x, TOWN_CENTER_TILE.y), TileType.TownCenter);
 
@@ -541,10 +544,13 @@ function handleMessage(player: Player, message: ClientMessage) {
     townsAsked.set(player, Date.now());
     sendTo(player, { type: "towns", ...townsSnapshot(player) });
   } else if (message.type === "worldMap") {
-    sendTo(player, { type: "worldMap", ...worldMapSnapshot(player), ...travelView(player, message.to) });
+    sendWorldMap(player, message.to);
+  } else if (message.type === "hostForage") {
+    withClan(clanOf(player), () => handleForage(player, message.on));
+    sendWorldMap(player);
   } else if (message.type === "hostTravel") {
     withClan(clanOf(player), () => handleHostTravel(player, message.to, message.attack));
-    sendTo(player, { type: "worldMap", ...worldMapSnapshot(player), ...travelView(player) });
+    sendWorldMap(player);
   } else if (message.type === "townTalk") {
     handleTownTalk(player, message.num, message.act);
     sendTo(player, { type: "towns", ...townsSnapshot(player) });

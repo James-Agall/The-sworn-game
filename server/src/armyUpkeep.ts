@@ -311,6 +311,10 @@ export function sanitizeLogistics(raw: unknown): Clan["progress"]["logistics"] |
   if (n(r.kitWear)) out.kitWear = Math.min(1, n(r.kitWear));
   if (typeof r.sentDay === "number" && Number.isInteger(r.sentDay)) out.sentDay = r.sentDay;
   if (r.noCaravans === true) out.noCaravans = true;
+  const f = r.forage as NonNullable<typeof out.forage> | undefined;
+  if (f && typeof f.hero === "string" && [f.region, f.x, f.y, f.end, f.got].every(Number.isFinite)) out.forage = { hero: f.hero, region: f.region, x: f.x, y: f.y, end: f.end, got: f.got };
+  const gone = Object.entries((r.foraged ?? {}) as NonNullable<typeof out.foraged>).filter(([, g]) => n(g?.food) && Number.isInteger(g.day)).map(([k, g]) => [k, { food: g.food, day: g.day }]);
+  if (gone.length) out.foraged = Object.fromEntries(gone);
   if (PACK_FILLS.includes(r.fill as number) && r.fill !== 1) out.fill = r.fill as number;
   return Object.values(out).some(Boolean) ? out : undefined;
 }
