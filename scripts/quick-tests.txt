@@ -135,3 +135,4 @@ server/raid-rewards-test.mts
 server/party-screen-test.mts
 server/army-march-test.mts
 server/army-indoors-test.mts
+server/town-lost-test.mjs

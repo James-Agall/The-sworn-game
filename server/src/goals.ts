@@ -78,9 +78,10 @@ export const SOLO_GOALS: GoalDef[] = [
   { title: "Found a camp", progress: () => flagGoal(clanTownCenters().length > 0), reward: {} },
 ];
 
-// A Solo hero without a Town Center follows the Solo track; founding a camp switches to the normal one.
+// A Solo hero who has not settled yet follows the Solo track; founding a camp switches to the normal one for good
+// (Q4.4: a settler who loses the town keeps the normal track and its place on it).
 export function activeGoals(): GoalDef[] {
-  return state.solo && clanTownCenters().length === 0 ? SOLO_GOALS : GOALS;
+  return state.solo && clanTownCenters().length === 0 && state.progress.settledDay === undefined ? SOLO_GOALS : GOALS;
 }
 
 export const GOALS: GoalDef[] = [

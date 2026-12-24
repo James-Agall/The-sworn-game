@@ -20,7 +20,7 @@ import {
 import { bridgeSpanFrom, type BridgeAxis } from "@colony/shared/bridgePieces";
 import { BUILD_COSTS, FOOD_OUTPUT_MULT, footprintOf, footprintPartOffsets, PASTURE_YIELDS } from "@colony/shared/buildings";
 import type { ConstructionSiteState, Cost, Player, ResourceKey, TileCoord, TownCenter } from "./types.js";
-import {
+import { GAME_DAY_TICKS,
   ABBEY_GROUNDS_RADIUS, ARCHER_WOOD_COST, BARN_FARM_RADIUS_TILES, BARN_WOOD_COST, BIG_BUILD_TILES, BLACKSMITH_TOOLS_STOCK_CAP,
   BREAKABLE_TILES, BUILD_SECONDS_BRIDGE_TILE, BUILDERS_GUILD_WOOD_COST, BUILDER_MAX_PER_SITE, BUILDING_NAMES, BUILD_SECONDS_BIG,
   BUILD_SECONDS_COBBLE_ROAD, BUILD_SECONDS_DEFAULT, BUILD_SECONDS_DRAWBRIDGE, BUILD_SECONDS_GATE, BUILD_SECONDS_MOAT, BUILD_SECONDS_HOUSE, BUILD_SECONDS_ROAD,
@@ -476,6 +476,12 @@ export function resolveTownCenterPlacement(tx: number, ty: number, profile?: str
   // Forts phase B: a Town Center on a razed fort's keep tile captures the fort (its outpost).
   const fort = siteAtKeep(tx, ty);
   if (fort && fort.cleared && !fort.captured) tc.name = captureSite(fort, tc.owner!);
+  // A Solo hero's first Town Center, however it was placed: they are settled, and the normal goal track starts from its
+  // first goal. Later ones (Q4.4: a new town after the old one fell) change neither.
+  if (state.solo && state.progress.settledDay === undefined && clanTownCenters().length === 0) {
+    state.progress.settledDay = Math.floor(state.cycleTick / GAME_DAY_TICKS);
+    state.goalIndex = 0;
+  }
   state.townCenters.push(tc);
   broadcastTileUpdate(tx, ty, TileType.TownCenter);
   revealAround(tx, ty, START_VISION_OFFSETS);
@@ -492,7 +498,7 @@ export function destroyTownCenter(tc: TownCenter) {
   broadcastTileUpdate(tc.x, tc.y, TileType.Empty);
   broadcastEvent(
     "death",
-    townCentersOfClan(tc.clan).length > 0 ? "A Town Center has been destroyed" : "The last Town Center has been destroyed — build a new one"
+    townCentersOfClan(tc.clan).length > 0 ? "A Town Center has been destroyed" : "The last Town Center has been destroyed. You carry on: found a new town wherever you like, or raise a Town Center on the ruined keep of a cleared fort"
   );
 }
 

@@ -85,7 +85,7 @@ export const TOPICS: GuideTopic[] = [
           "- Paint a Wheat field (Zones) so your villagers have food, and a Stockpile for the harvest.",
           "- The Progression button (top right) shows what each building needs first. The colony bar (top left) shows people, the time, food days and the threat; the Stockpile tab (left edge) lists your goods.",
           "- Walk to the nearest town's tavern (its direction is called out on the first morning) and ask the keeper for the travellers at the tables: fighters for hire come armed and need no camp. Find out what each one wants; two wrong reasons and they are gone for good, and most want weekly pay.",
-          "- Before dusk a raid forecast appears. Train a few soldiers (see Army) and keep your hero near the Town Center for the first night. Raiders go home at dawn for the first five nights, a little bolder each time; after that they stay until they are beaten.",
+          "- Before dusk a raid forecast appears. Train a few soldiers (see Army) and keep your hero near the Town Center for the first night. If your last Town Center falls the game goes on: your hero, the soldiers and the stores that are left are still yours, and a new Town Center goes up at once wherever you found it. Raiders go home at dawn for the first five nights, a little bolder each time; after that they stay until they are beaten.",
           "- There may be a small camp close by that holds prisoners behind two guards. Beat the guards and the freed people join your village.",
         ],
       },

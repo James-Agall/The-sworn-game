@@ -69,7 +69,7 @@ import {SPECIAL_BY_ID} from "@colony/shared/specialCast";
 import {specialAddress} from "./specialCast.js";
 import { mineDigBlock, mineDigRows, mineHeroCaveIn, mineHeroDigSpeed } from "./mines.js";
 import type { ResourceKey, Colonist, HeroLife, Mob, Player, SiteState } from "./types.js";
-import { HERO_INVENTORY_CAP, REPAIR_KIT_PRICE, GAME_DAY_TICKS, CRAFT_RECIPES, FORGE_TICKS, FORAGE_RIPE_TO_PICKED, FORAGE_REGROW_TICKS, QUEST_MAX_PER_SITE, RELATION_ALLIED_MIN } from "./constants.js";
+import { HERO_INVENTORY_CAP, REPAIR_KIT_PRICE, CRAFT_RECIPES, FORGE_TICKS, FORAGE_RIPE_TO_PICKED, FORAGE_REGROW_TICKS, QUEST_MAX_PER_SITE, RELATION_ALLIED_MIN } from "./constants.js";
 import { colonists, forageRegrow, hearths, mobs, players, sites, state } from "./state.js";
 import { anchorOfTile, getBuildingLevel, inBounds, isNightNow, ownerAt, tileIndex } from "./tiles.js";
 import { isWalkableTile } from "./pathfinding.js";
@@ -2085,10 +2085,7 @@ function foundCamp(p: Player) {
   const tc = state.townCenters.find((t) => t.x === spot.x && t.y === spot.y);
   if (tc) for (let i = 0; i < 2; i++) spawnVillager(tc, newPerson("immigrant"));
   gainSkill(p, "building", 25);
-  state.progress.settledDay = Math.floor(state.cycleTick / GAME_DAY_TICKS);
-  // The Solo goal track ends here: the normal track starts from its first goal.
-  state.goalIndex = 0;
-  refreshGoalSnapshot();
+  refreshGoalSnapshot(); // the Solo goal track ends with the first camp (resolveTownCenterPlacement)
   toast(p, "You found a camp: two settlers join you");
 }
 
