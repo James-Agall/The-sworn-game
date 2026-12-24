@@ -37,7 +37,7 @@ Copied from the Claude Doc "Sworn work queue" (https://claude.ai/artifact/32yahh
 - [x] Q7b.26 Tailoring
 - [x] Q7b.27 Gem cutting
 - [x] Q7b.28 Striking
-- [ ] Q7b.29 Training yard
+- [x] Q7b.29 Training yard
 - [ ] Q7b.30 Archery Range
 - [ ] Q7b.31 Siege engines
 - [ ] Q7b.32 Gate watch

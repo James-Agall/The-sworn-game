@@ -30,6 +30,7 @@ import { reward as haggling } from "./haggling.js";
 import { reward as strength } from "./strength.js";
 import { reward as kitchen } from "./kitchen.js";
 import { reward as wagers } from "./wagers.js";
+import { reward as sparring } from "./sparring.js";
 
 export const MINI_REWARDS: Record<string, MiniReward> = {
   bakery,
@@ -62,4 +63,5 @@ export const MINI_REWARDS: Record<string, MiniReward> = {
   strength,
   kitchen,
   wagers,
+  sparring,
 };
