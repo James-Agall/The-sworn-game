@@ -107,6 +107,7 @@ import { handleTestHook } from "./testhooks.js";
 import { handleCreativeSet, handleCreativeSpawn, isSleepingNeutral, topUpCreative } from "./creative.js";
 import { clanOf, clanTilesForSnapshot, clanTownCenters, forEachClan, isForeignClanTile, withClan } from "./clans.js";
 import { downedSnapshot, handleDowned } from "./downed.js";
+import { handleTownTalk } from "./treaties.js";
 import { handleCallVillagers, handleChooseHeir, handleTrainUnit, heirChoicesFor } from "./people.js";
 import { setStationOrder, setTradeOrder, handleCraftItem, handleProspect, progressionSnapshot } from "./progression.js";
 import { handleMineAssault } from "./mines.js";
@@ -534,6 +535,9 @@ function handleMessage(player: Player, message: ClientMessage) {
     // The window asks once a second; a snapshot walks every town and trading post, so anything faster is ignored.
     if (Date.now() - (townsAsked.get(player) ?? 0) < 150) return;
     townsAsked.set(player, Date.now());
+    sendTo(player, { type: "towns", ...townsSnapshot(player) });
+  } else if (message.type === "townTalk") {
+    handleTownTalk(player, message.num, message.act);
     sendTo(player, { type: "towns", ...townsSnapshot(player) });
   } else if (message.type === "townHire") {
     handleTownHire(player, message.num, message.slot);

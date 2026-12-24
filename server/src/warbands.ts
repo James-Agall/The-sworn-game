@@ -480,7 +480,6 @@ export function warbandsDawn() {
 export function spawnCampRaids(dayIndex: number): RaidGroup[] {
   const out: RaidGroup[] = [];
   if (isEarlyRaidDay(dayIndex)) return out; // not among a clan's first nights
-  const nightfall = dayIndex * GAME_DAY_TICKS + dayTicksFor(dayIndex); // gap closure G4: seasonal daylight
   for (const s of sites.values()) {
     if (!s.founded || s.cleared || s.captured) continue;
     catchUpCampGrowth(s);
@@ -493,37 +492,45 @@ export function spawnCampRaids(dayIndex: number): RaidGroup[] {
     }
     const own = state.townCenters.find((t) => t === tc);
     if (!tc || !own || best > CAMP_RAID_RANGE_TILES || (own.clan ?? 0) !== state.clan.id) continue;
-    const dx = (tc.x - s.keepX) / best;
-    const dy = (tc.y - s.keepY) / best;
-    let anchor: TileCoord | null = null;
-    for (let r = (Math.max(s.x1 - s.x0, s.y1 - s.y0) >> 1) + SITE_APRON_TILES; r < best && !anchor; r++) {
-      const p = { x: Math.round(s.keepX + dx * r), y: Math.round(s.keepY + dy * r) };
-      if (inBounds(p.x, p.y) && isWalkableTile(p.x, p.y) && !isInSiteGrounds(p.x, p.y)) anchor = p;
-    }
-    if (!anchor || !raidAnchorWithinPathBudget(anchor)) anchor = randomRaidAnchor()?.tile ?? anchor;
-    if (!anchor) continue;
     const faction = FACTIONS[s.faction as WarbandFaction] ?? FACTIONS.bandit;
     // Difficulty scaling: the camp raid (and its cap) grows with the clan's raid size multiplier; higher kinds earlier.
     const threat = threatInfo();
     const mult = raidThreatSizeMult(threat.excess);
     // Q3.10: soldiers at home scare part of it off.
     const size = Math.max(1, Math.round(Math.min(CAMP_RAID_SIZE_CAP * mult, (3 * s.tier + Math.floor(dayIndex / 4)) * mult) * raidArmyScareMult(homeArmyStrength())));
-    const edge = compass(tc, anchor).split("-")[0];
     const kindDay = dayIndex + threatUnlockShiftDays(threat.level);
     const kinds = Array.from({ length: size }, () => pickRaidFactionKind(faction.raid, kindDay, {}));
-    // World streaming phase 3: mustering outside the ACTIVE chunks, the raid is an abstract record that marches by
-    // ETA and materialises (musterRaidGroup) when it reaches an ACTIVE chunk (abstract.ts).
-    if (streamingOn() && chunkStateAtPixel((anchor.x + 0.5) * TILE_SIZE, (anchor.y + 0.5) * TILE_SIZE) !== ChunkState.Active) {
-      addAbstractRaid({ faction: faction.raid, kinds, x: anchor.x, y: anchor.y, tx: tc.x, ty: tc.y, edge, nightfall, clan: state.clan.id });
-      broadcastEvent("raid", s.sighted ? `Raiders muster at ${s.name}` : `Raiders muster to the ${compass(tc, anchor)}`);
-      continue;
-    }
-    const group = musterRaidGroup(anchor, kinds, faction.raid, edge, nightfall);
-    if (!state.testHoldRaidAggro) group.aggroTick = raidDepartureTick(anchor, group, nightfall);
-    out.push(group);
-    broadcastEvent("raid", s.sighted ? `Raiders muster at ${s.name}` : `Raiders muster to the ${compass(tc, anchor)}`);
+    const sent = launchRaid(s, tc, kinds, faction.raid, dayIndex, s.sighted ? `Raiders muster at ${s.name}` : undefined);
+    if (sent && sent !== "afar") out.push(sent);
   }
   return out;
+}
+
+// `kinds` muster on the side of `s` toward the Town Center `tc` of the active clan, to reach it round the nightfall of
+// day `dayIndex` (camp raids above; Q4.10 a town at war, treaties.ts). `text` unset: only the direction is told. null:
+// no place to muster; "afar": they march by numbers until they come near.
+export function launchRaid(s: SiteState, tc: TileCoord, kinds: MobKind[], raid: RaidFactionId, dayIndex: number, text?: string): RaidGroup | "afar" | null {
+  const nightfall = dayIndex * GAME_DAY_TICKS + dayTicksFor(dayIndex); // gap closure G4: seasonal daylight
+  const far = Math.hypot(tc.x - s.keepX, tc.y - s.keepY), dx = (tc.x - s.keepX) / far, dy = (tc.y - s.keepY) / far;
+  let anchor: TileCoord | null = null;
+  for (let r = (Math.max(s.x1 - s.x0, s.y1 - s.y0) >> 1) + SITE_APRON_TILES; r < far && !anchor; r++) {
+    const p = { x: Math.round(s.keepX + dx * r), y: Math.round(s.keepY + dy * r) };
+    if (inBounds(p.x, p.y) && isWalkableTile(p.x, p.y) && !isInSiteGrounds(p.x, p.y)) anchor = p;
+  }
+  if (!anchor || !raidAnchorWithinPathBudget(anchor)) anchor = randomRaidAnchor()?.tile ?? anchor;
+  if (!anchor) return null;
+  const edge = compass(tc, anchor).split("-")[0], told = text ?? `Raiders muster to the ${compass(tc, anchor)}`;
+  // World streaming phase 3: mustering outside the ACTIVE chunks, the raid is an abstract record that marches by
+  // ETA and materialises (musterRaidGroup) when it reaches an ACTIVE chunk (abstract.ts).
+  if (streamingOn() && chunkStateAtPixel((anchor.x + 0.5) * TILE_SIZE, (anchor.y + 0.5) * TILE_SIZE) !== ChunkState.Active) {
+    addAbstractRaid({ faction: raid, kinds, x: anchor.x, y: anchor.y, tx: tc.x, ty: tc.y, edge, nightfall, clan: state.clan.id });
+    broadcastEvent("raid", told);
+    return "afar";
+  }
+  const group = musterRaidGroup(anchor, kinds, raid, edge, nightfall);
+  if (!state.testHoldRaidAggro) group.aggroTick = raidDepartureTick(anchor, group, nightfall);
+  broadcastEvent("raid", told);
+  return group;
 }
 
 // A camp raid's group on the ground: `kinds` round `anchor` (flood fill outside site grounds), passive until aggroTick.

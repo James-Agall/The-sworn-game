@@ -5,8 +5,8 @@ import { TROOPS, loadGold, type TownSnapshot, type TownsSnapshot } from "@colony
 import { tripText } from "./caravans";
 import "./towns.css";
 
-type Tab = "recruit" | "trade" | "caravans" | "party" | "jobs";
-const TABS: [Tab, string][] = [["recruit", "Recruit"], ["trade", "Trade"], ["caravans", "Caravans"], ["party", "Soldiers"], ["jobs", "Jobs"]];
+type Tab = "recruit" | "trade" | "talks" | "caravans" | "party" | "jobs";
+const TABS: [Tab, string][] = [["recruit", "Recruit"], ["trade", "Trade"], ["talks", "Diplomacy"], ["caravans", "Caravans"], ["party", "Soldiers"], ["jobs", "Jobs"]];
 
 export interface TownsWindowHooks {
   send: (m: ClientMessage) => void;
@@ -110,6 +110,20 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
       into.append(row);
     }
     if (!t.offers.length) into.append(el("p", "tw-note", "Nobody is offering to join just now."));
+  }
+
+  // Q4.10: war, peace, gifts, tribute and work. War asks twice.
+  function talks(t: TownSnapshot, into: HTMLElement) {
+    into.append(el("p", t.talks.war ? "tw-warn" : "tw-note", t.talks.state));
+    for (const o of t.talks.options) {
+      const row = el("div", "tw-row"), key = `${t.num}:${o.act}`, sure = o.act === "war" && leaving !== key;
+      row.append(button(o.act === "war" && !sure ? "Really go to war?" : o.label, o.blocked, () => {
+        leaving = sure ? key : "";
+        if (!sure) hooks.send({ type: "townTalk", num: t.num, act: o.act });
+        render();
+      }), el("span", "tw-meta", o.blocked ? `${o.note}. ${o.blocked}` : o.note));
+      into.append(row);
+    }
   }
 
   function trade(d: TownsSnapshot, t: TownSnapshot, into: HTMLElement) {
@@ -291,7 +305,7 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
     const main = el("div", "tw-main");
     body.replaceChildren();
     const t = d.towns.find((x) => x.num === town);
-    if (tab === "recruit" || tab === "trade") {
+    if (tab === "recruit" || tab === "trade" || tab === "talks") {
       if (!t) main.append(el("p", "tw-note", "You have not discovered any towns yet. Explore to find them."));
       else {
         body.append(townList(d));
@@ -302,6 +316,7 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
         title.append(el("h3", "", t.name), meta, button("Show on map", undefined, () => hooks.show(t.x, t.y)));
         main.append(title);
         if (tab === "recruit") recruit(t, main);
+        else if (tab === "talks") talks(t, main);
         else trade(d, t, main);
       }
     } else if (tab === "caravans") caravans(d, main);

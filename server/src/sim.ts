@@ -52,6 +52,7 @@ import { spellBuffSpeedMult, updateSpellStatuses } from "./spells.js";
 import { updateOrderGroups } from "./orders.js";
 import { stepGarrisons } from "./garrison.js";
 import { stepDowned } from "./downed.js";
+import { treatiesDawn } from "./treaties.js";
 import { lookouts, raidSpottedTick } from "./foresight.js";
 import { updateBattleBrains, updateFormationMarch } from "./battle.js";
 import { broadcastEvent, scanFights } from "./net.js";
@@ -145,6 +146,8 @@ export function stepSimulation() {
     void reinforceDawn().catch(() => {});
     // Forts phase F: fealty at relation 100, breakaways, tribute.
     vassalsDawn();
+    // Q4.10: tribute paid to towns, wars going on.
+    treatiesDawn();
     // Forts phase G: a wandering warband now and then.
     warbandsDawn();
     townWarbandsDawn();

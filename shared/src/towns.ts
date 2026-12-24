@@ -74,6 +74,10 @@ export const PROMOTIONS: Partial<Record<TroopKind, { to: TroopKind; level: numbe
 };
 
 export interface TownOffer { slot: string; kind: TroopKind; name: string; level: number; cost: number; wage: number; blocked?: string }
+// Q4.10: what stands between you and a town, and what can be done about it (`blocked`: why not now).
+export type TalkAct = "war" | "peace" | "gift" | "tribute" | "untribute" | "demand" | "work";
+export interface TalkOption { act: TalkAct; label: string; note: string; blocked?: string }
+export interface TownTalks { state: string; war: boolean; options: TalkOption[] }
 export interface TownSnapshot {
   num: number;
   name: string;
@@ -85,6 +89,8 @@ export interface TownSnapshot {
   personality?: "aggressive" | "passive";
   // Q4.9: the way it raises its soldiers (troopLines.ts).
   line: TroopLineId;
+  // Q4.10 the Diplomacy tab (server/src/treaties.ts).
+  talks: TownTalks;
   // Why nobody can be recruited here now ("" = someone of yours is at its walls).
   reason: string;
   daysToRefresh: number;
@@ -200,6 +206,7 @@ export interface TownsSnapshot {
 export type ClientTownMessage =
   | { type: "towns" }
   | { type: "townHire"; num: number; slot: string }
+  | { type: "townTalk"; num: number; act: TalkAct }
   | { type: "townPromote"; id: string; to: TroopKind; army?: boolean }
   | { type: "townDismiss"; id: string; army?: boolean }
   | { type: "army" }

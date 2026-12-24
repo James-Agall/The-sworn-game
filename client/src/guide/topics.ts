@@ -464,6 +464,7 @@ export const TOPICS: GuideTopic[] = [
         heading: "Settlements and relations",
         body: [
           `Human settlements (hamlets, villages and towns with a keep) each hold a relation with your clan: ${list(["hostile", "wary", "neutral", "friendly", "allied", "vassal"].map((t) => RELATION_TIER_NAMES[t as keyof typeof RELATION_TIER_NAMES]))}. Trading with them, killing monsters near their walls and clearing camps nearby raise it; attacking them lowers it.`,
+          "Towns > Diplomacy (strategy view) is where you deal with a town by word: send a gift, pay it tribute, demand tribute from a weaker one, ask for work, declare war or sue for peace. Passive towns like gifts and tire of war within days. Aggressive towns like regular tribute, take a weak demand as an insult, and at war send hired blades against you every second day.",
           "Talk to the Elder at a settlement's keep to trade, offer help, give a gift or ask for an alliance; the priest gives quests, and villagers share rumours that mark camps and towns on your minimap.",
         ],
       },

@@ -18,7 +18,7 @@ const result = (ok, msg) => {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SERVER_DIR = path.dirname(fileURLToPath(import.meta.url));
 const TSX = [path.join(SERVER_DIR, "node_modules/tsx/dist/cli.mjs"), path.join(SERVER_DIR, "../node_modules/tsx/dist/cli.mjs")].find((p) => existsSync(p));
-const env = { ...process.env, PORT: String(PORT), COLONY_TEST_HOOKS: "1", COLONY_WORLD_SIZE: "256", COLONY_SAVE_DIR: mkdtempSync(path.join(tmpdir(), "townr-")) };
+const env = { ...process.env, PORT: String(PORT), COLONY_TEST_HOOKS: "1", COLONY_WORLD_SIZE: "256", COLONY_WORLD_SEED: process.env.COLONY_WORLD_SEED ?? "20261110", COLONY_SAVE_DIR: mkdtempSync(path.join(tmpdir(), "townr-")) };
 const proc = spawn(process.execPath, [TSX, "src/index.ts"], { cwd: SERVER_DIR, env, stdio: ["ignore", "pipe", "pipe"] });
 let log = "";
 proc.stdout.on("data", (d) => (log += d));
@@ -91,6 +91,8 @@ try {
   let t = await ask();
   const mine = () => towns.towns.find((x) => x.num === site.num);
   result(!!mine(), "the discovered town is listed");
+  // Q4.9: the land decides a town's troop line, and only the Vale Riders go militia, spearman, knight, cavalry: hence the fixed seed.
+  result(mine().line === "riders", `its troop line has knights and riders (${mine().line})`);
   const kinds = () => mine().offers.map((o) => o.kind);
   result(kinds().includes("villager") && kinds().includes("militia") && !kinds().includes("knight"), `neutral: villagers and militia only (${kinds().join(",")})`);
   result(/walls/.test(mine().reason), `far away: says to go there (${mine().reason})`);

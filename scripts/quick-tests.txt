@@ -142,3 +142,4 @@ server/raid-foresight-test.mjs
 server/prisoners-test.mts
 server/downed-test.mts
 server/troop-lines-test.mts
+server/treaties-test.mts

@@ -40,6 +40,7 @@ import { sendEvent } from "./construction.js";
 import type { Colonist, Player, SiteState } from "./types.js";
 import { TROOP_LINES, promotionsFor, troopName, type TroopLineId } from "@colony/shared/troopLines";
 import { joinLine, lineOfTown } from "./townLines.js";
+import { talksFor } from "./treaties.js";
 
 // `live`: someone of the clan is there now, so what it sees is written down.
 function marketOf(s: SiteState, clan: number, live: boolean): TownSnapshot["market"] {
@@ -253,7 +254,7 @@ export function townsSnapshot(player: Player): TownsSnapshot {
       const reason = townProblem(s, clan, player);
       const market = marketOf(s, clan, reason === "");
       towns.push({
-        num: s.num, name: s.name, x: s.keepX, y: s.keepY, line: lineOfTown(s), tier: priceTierOf(clan, s), relation: Math.round(relationOf(clan, s.id)), reason,
+        num: s.num, name: s.name, x: s.keepX, y: s.keepY, line: lineOfTown(s), talks: talksFor(s, clan, player), tier: priceTierOf(clan, s), relation: Math.round(relationOf(clan, s.id)), reason,
         ...(s.personality ? { personality: s.personality } : {}),
         daysToRefresh: (periodOf(gameDay()) + 1) * VOLUNTEER_REFRESH_DAYS - gameDay(),
         ...(market ? { market } : {}),

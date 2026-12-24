@@ -173,7 +173,8 @@ export function settlementsDawn() {
     }
     for (const clan of clans) {
       const v = clan.relations[s.num];
-      if ((alarm.get(clan.id) ?? 0) >= RIVAL_ALARM_STRENGTH && s.vassalOf !== clan.id) {
+      // Q4.10: a clan that pays it tribute does not alarm it.
+      if ((alarm.get(clan.id) ?? 0) >= RIVAL_ALARM_STRENGTH && s.vassalOf !== clan.id && !s.diplo?.[clan.id]?.pact?.pays) {
         const now = v ?? RELATION_NEUTRAL;
         if (now > RIVAL_ALARM_RELATION_FLOOR) adjustRelation(clan.id, s.id, -Math.min(RIVAL_ALARM_RELATION_PER_DAY, now - RIVAL_ALARM_RELATION_FLOOR));
         continue;

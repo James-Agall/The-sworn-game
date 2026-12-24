@@ -668,7 +668,7 @@ export function noteSettlementAttacked(siteId: string | null | undefined, attack
 }
 
 // The hostile spell ran out: neutral again, the garrison stands down where it is.
-function calmSettlement(s: SiteState) {
+export function calmSettlement(s: SiteState) {
   s.provoked = false;
   s.hostileClans = [];
   s.hostileUntilTick = undefined;

@@ -708,6 +708,9 @@ export interface SiteDiplo {
   // each may ask this clan again.
   favour?: Partial<Record<"trader" | "priest" | "smith" | "captain", number>>;
   roleNext?: Partial<Record<"trader" | "priest" | "smith" | "captain", number>>;
+  // Q4.10 (treaties.ts): days (game days) the war began, a sworn peace ends, of the last gift / demand / asking for work;
+  // `pays`: the clan pays the town tribute every dawn.
+  pact?: { war?: number; truce?: number; gift?: number; demand?: number; asked?: number; pays?: boolean };
   // Worker shops (server/src/shops.ts): per keeper (by name) this clan's standing with that person.
   shops?: Record<string, ShopTally>;
 }
