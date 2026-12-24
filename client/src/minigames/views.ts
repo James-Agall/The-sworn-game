@@ -7,6 +7,8 @@ import { view as wheels } from "./wheels";
 import { view as charcoal } from "./charcoal";
 import { view as bloomery } from "./bloomery";
 import { view as forge } from "./forge";
+import { view as pottery } from "./pottery";
+import { view as glass } from "./glass";
 
 export const MINI_VIEWS: Record<string, View> = {
   bakery,
@@ -16,4 +18,6 @@ export const MINI_VIEWS: Record<string, View> = {
   charcoal,
   bloomery,
   forge,
+  pottery,
+  glass,
 };

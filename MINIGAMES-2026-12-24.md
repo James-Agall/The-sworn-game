@@ -31,7 +31,7 @@ Copied from the Claude Doc "Sworn work queue" (https://claude.ai/artifact/32yahh
 - [x] Q7b.20 Charcoal clamp
 - [x] Q7b.21 Bloomery
 - [x] Q7b.22 Forge
-- [ ] Q7b.23 Shaping
+- [x] Q7b.23 Shaping
 - [ ] Q7b.24 Joinery
 - [ ] Q7b.25 Carving
 - [ ] Q7b.26 Tailoring
