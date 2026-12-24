@@ -2530,8 +2530,8 @@ async function main() {
     // Ctrl/Alt + digit is reserved for task forces; never let it change the build tool. Nor does a plain
     // digit that recalls a control group in strategy mode.
     if (e.ctrlKey || e.altKey || isStrategyGroupRecall(e) || strategyOrderKey(e) || strategySettingKey(e) || adventurePartyKey(e)) return;
-    // Shift+C opens the Crafting panel (not the C build tool), Shift+P the party screen (strategy/army.ts).
-    if (e.shiftKey && (e.code === "KeyC" || e.code === "KeyP")) return;
+    // Shift+C opens the Crafting panel (not the C build tool), Shift+P the party screen (strategy/army.ts), Shift+M the world map.
+    if (e.shiftKey && (e.code === "KeyC" || e.code === "KeyP" || e.code === "KeyM")) return;
     const match = key ? TOOLS.find((t) => t.key === key && (!t.legacy || creativeWorld)) : undefined;
     if (match) {
       if (match.tile !== TileType.Empty && match.category !== activeCategory) {
@@ -2693,8 +2693,8 @@ async function main() {
     if (!me) return;
     const hpFrac = me.maxHp > 0 ? Math.max(0, Math.min(1, me.hp / me.maxHp)) : 0;
     const hpWidth=`${hpFrac * 100}%`;if(heroBarHp.style.width!==hpWidth)heroBarHp.style.width=hpWidth;
-    updateVitals("health",hpFrac*100,me.dead?"Fallen":`${Math.ceil(me.hp)} / ${me.maxHp}`);
-    const hpText=me.dead ? "Fallen" : `${Math.ceil(me.hp)} / ${me.maxHp}`;if(heroBarHpText.textContent!==hpText)heroBarHpText.textContent=hpText;
+    updateVitals("health",hpFrac*100,me.dead&&!me.road?"Fallen":`${Math.ceil(me.hp)} / ${me.maxHp}`);
+    const hpText=me.dead && !me.road ? "Fallen" : `${Math.ceil(me.hp)} / ${me.maxHp}`;if(heroBarHpText.textContent!==hpText)heroBarHpText.textContent=hpText;
     const st = me.stamina, stamWidth = `${st ? Math.max(0, Math.min(1, st.cur / st.max)) * 100 : 100}%`;
     if (heroBarStam.style.width !== stamWidth) heroBarStam.style.width = stamWidth;
     heroBarStam.classList.toggle("exhausted", !!st?.exhausted); heroBarStam.classList.toggle("wounded", !!st?.wounded);
@@ -2910,7 +2910,13 @@ async function main() {
   window.addEventListener("keydown", (e) => {
     if (e.key === "Tab") {
       e.preventDefault();
-      if (!e.repeat && myId) toggleStrategy();
+      if (e.repeat || !myId) return;
+      // From the world map Tab goes to the strategy view, and on the road the strategy view has no adventure view to go back to.
+      if (worldMapRef?.open) {
+        worldMapRef.toggle();
+        if (!strategyCam.inStrategy) toggleStrategy();
+      } else if (strategyCam.inStrategy && latestPlayersForSpells.find((pl) => pl.id === myId)?.road) worldMapRef?.toggle();
+      else toggleStrategy();
     } else if (e.key === "Home" && strategyCam.inStrategy && myId) {
       const me = playerSprites.get(myId);
       if (me) strategyCam.jumpTo(me.sprite.position.x, me.sprite.position.y);
@@ -3033,10 +3039,37 @@ async function main() {
   townsRef = townsWindow;
   const armyWindow = setupArmyWindow((msg) => sendMessage(msg));
   armyRef = armyWindow;
-  const worldMap = setupWorldMap({ send: (msg) => sendMessage(msg), show: (tx, ty) => strategyCam.jumpTo((tx + 0.5) * tileSize, (ty + 0.5) * tileSize) });
+  // Q4b.2 campaign mode, the third beside adventure and strategy: closing it goes back to the one it was opened from,
+  // or to the strategy view while the host is on the road (there is no hero on the ground to follow).
+  const onRoad = () => !!latestPlayersForSpells.find((pl) => pl.id === myId)?.road;
+  const campaignBtn = document.getElementById("campaign-btn") as HTMLButtonElement;
+  const worldMap = setupWorldMap({
+    send: (msg) => sendMessage(msg),
+    show: (tx, ty) => {
+      if (!strategyCam.inStrategy) toggleStrategy();
+      strategyCam.jumpTo((tx + 0.5) * tileSize, (ty + 0.5) * tileSize);
+    },
+    changed: (open) => {
+      document.body.classList.toggle("campaign-mode", open);
+      campaignBtn.classList.toggle("active", open);
+      if (!open && onRoad() && !strategyCam.inStrategy) toggleStrategy();
+    },
+  });
+  const toggleCampaign = () => {
+    if (!myId) return;
+    if (!worldMap.open && interiorRef.ui?.active()) return pushEventToast("build", "Step outside to see the world map");
+    worldMap.toggle();
+  };
+  campaignBtn.addEventListener("click", () => { campaignBtn.blur(); toggleCampaign(); });
+  window.addEventListener("keydown", (e) => {
+    if (e.code !== "KeyM" || !e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+    if (e.target instanceof HTMLElement && e.target.closest("input, textarea, select")) return;
+    e.preventDefault();
+    toggleCampaign();
+  });
   worldMapRef = worldMap;
   setupManageBar([
-    { label: "World", title: "World map: every region, the towns and camps you know, and your host", open: () => worldMap.toggle() },
+    { label: "World", title: "World map: every region, the towns and camps you know, and your host", open: toggleCampaign },
     { label: "Towns", title: "Recruit, trade, caravans and your hired soldiers", open: () => townsWindow.toggle() },
     { label: "Army", title: "Party screen: everyone in your army, where they are, wages and food (Shift+P)", open: () => armyWindow.toggle() },
     { label: "Build", title: "Buildings, walls and furniture (right-click places)", open: () => openBuild("Civic") },

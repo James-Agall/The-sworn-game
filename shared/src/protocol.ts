@@ -2048,6 +2048,8 @@ export interface PlayerSnapshot {
   heirs?: HeirCandidateSnapshot[];
   // Q4.16: down, not dead (`dead` is true too; no heirs, not game over).
   downed?: DownedSnapshot;
+  // Q4b.2: travelling on the world map with their host (`dead` is set too, but they are not).
+  road?: boolean;
   // Stardew phase 5c: inside a building interior (key = its anchor "x,y"; x / y = interior px). The world x / y stay
   // at the door; the world view hides the rider.
   inside?: { key: string; x: number; y: number };

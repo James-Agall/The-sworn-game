@@ -11,3 +11,10 @@
 .wm-stage { position: relative; flex: 1; min-height: 0; }
 .wm-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .wm-tip { position: absolute; max-width: 240px; padding: 4px 9px; background: #f4e3b9; border: 1px solid #9b794e; border-radius: 3px; font-size: 13px; pointer-events: none; }
+/* Q4b.2: the journey. */
+.wm-bar { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 8px 6px 0; font-size: 15px; }
+.wm-way { flex: 1; }
+#world-map .wm-bar button { background: #f4e3b9; border: 1px solid #9b794e; border-radius: 3px; padding: 5px 16px; font: 15px Georgia, serif; color: #392b1d; cursor: pointer; }
+#world-map .wm-bar button[hidden] { display: none; }
+#world-map .wm-bar button:disabled { opacity: 0.45; cursor: default; }
+#world-map .wm-bar .wm-go { background: #6e5436; color: #fff1cf; }

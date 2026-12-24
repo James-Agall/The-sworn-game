@@ -328,7 +328,7 @@ export function respawnDeadPlayers() {
   if (!state.legacyHeroRespawn) return updateHeirChoices();
   if (state.townCenters.length === 0) return;
   for (const p of players.values()) {
-    if (!p.dead || townCentersOfClan(p.clan).length === 0) continue;
+    if (!p.dead || p.onRoad || townCentersOfClan(p.clan).length === 0) continue;
     p.dead = false;
     p.hp = playerMaxHp(p);
     const spawn = spawnPointNearTownCenter(p);

@@ -131,7 +131,7 @@ export interface ArmyUpkeep extends ArmyDays {
 // the screen's totals are `army` itself. Keep heroes are listed too (no wage; `role` from companionRoles.ts).
 // place: follows the hero, marches with its army (Q4.2: a regiment behind the followers), in a room with the hero, at home (near an own Town Center), in a garrison (at a town the
 // clan holds), away (out on the map) or knocked out (laid up: no food, no wage).
-export type ArmyPlace = "follow" | "march" | "indoors" | "home" | "garrison" | "away" | "down";
+export type ArmyPlace = "follow" | "march" | "indoors" | "road" | "home" | "garrison" | "away" | "down";
 export interface ArmyMember {
   id: string;
   name: string;
@@ -211,7 +211,10 @@ export type ClientTownMessage =
   | { type: "townDismiss"; id: string; army?: boolean }
   | { type: "army" }
   // Q4b.1 the world map (campaign.ts): answered with a `worldMap` message.
-  | { type: "worldMap" }
+  // `to`: also the way there, a region's id or a tile (a place on the map).
+  | { type: "worldMap"; to?: number | { x: number; y: number } }
+  // Q4b.2: the host sets out, turns for somewhere else, or halts where it is (null).
+  | { type: "hostTravel"; to: number | { x: number; y: number } | null }
   | { type: "caravanRoutes" }
   | { type: "overlay"; kind: import("./overlays.js").OverlayKind }
   // Q4.2: march with the hero's army (on) or stay where they stand; one order (Hold / Follow me) to the whole army.

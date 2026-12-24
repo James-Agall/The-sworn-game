@@ -2,17 +2,18 @@
 // the land in MAP_CELL_TILES cells, the regions, the clan's own towns, the towns and camps it has sighted, and the hero's host.
 // The land is read from the biomes and tiles once per world (generated, loaded or restarted), so old saves have it too.
 import { Biome, TILE_SIZE, TileType, isWaterTile } from "@colony/shared/protocol";
-import { LAND_CODE, LANDS, MAP_CELL_TILES, regionGrid, regionIndexAt, regionNames, type CampaignRegion, type Land, type MapPlace, type WorldMapSnapshot } from "@colony/shared/campaign";
+import { LAND_CODE, LANDS, MAP_CELL_TILES, regionGrid, regionIndexAt, regionNames, landOfCode, type CampaignRegion, type Land, type MapPlace, type WorldMapSnapshot } from "@colony/shared/campaign";
 import type { Player } from "./types.js";
 import { colonists, sites, state } from "./state.js";
 import { townCentersOfClan } from "./clans.js";
 import { tierOf } from "./diplomacy.js";
 import { isSoldierKind } from "./unitKinds.js";
+import { journeys } from "./onRoad.js";
 
 const STEP = 4;
-let cache: { biomes: unknown; salt: number; regions: CampaignRegion[]; land: string; cellColumns: number } | undefined;
+let cache: { biomes: unknown; salt: number; regions: CampaignRegion[]; land: string; lands?: Land[]; cellColumns: number } | undefined;
 
-function build() {
+function build(): NonNullable<typeof cache> {
   const W = state.WORLD_TILES_X, H = state.WORLD_TILES_Y, cellColumns = Math.ceil(W / MAP_CELL_TILES), cellRows = Math.ceil(H / MAP_CELL_TILES);
   const { columns, rows } = regionGrid(W, H);
   const tally = Array.from({ length: columns * rows }, () => ({}) as Partial<Record<Land, number>>);
@@ -57,6 +58,8 @@ function build() {
   return { biomes: state.biomes, salt: state.worldNoiseSalt, regions, land, cellColumns };
 }
 const world = () => (cache && cache.biomes === state.biomes && cache.salt === state.worldNoiseSalt ? cache : (cache = build()));
+// What each drawing cell is, row by row.
+export const landCells = () => { const w = world(); return { land: (w.lands ??= [...w.land].map(landOfCode)), columns: w.cellColumns }; };
 export const campaignRegions = (): CampaignRegion[] => world().regions;
 export const regionAt = (tx: number, ty: number): CampaignRegion => world().regions[regionIndexAt(state.WORLD_TILES_X, state.WORLD_TILES_Y, tx, ty)];
 
@@ -69,7 +72,8 @@ export function worldMapSnapshot(player: Player): WorldMapSnapshot {
       ? { id: s.id, kind: "town", name: s.name, x: s.keepX, y: s.keepY, tier: tierOf(clan, s) }
       : { id: s.id, kind: "camp", name: s.name, x: s.keepX, y: s.keepY, faction: s.faction });
   }
-  let soldiers = 0;
+  // On the road they are off the map (onRoad.ts).
+  let soldiers = journeys.get(player.profileKey)?.units.filter((c) => c.hp > 0).length ?? 0;
   for (const c of colonists.values()) if (c.hp > 0 && (c.follow === player.profileKey || c.marchWith === player.profileKey) && (isSoldierKind(c.kind) || c.kind === "hero")) soldiers++;
   const x = Math.floor(player.x / TILE_SIZE), y = Math.floor(player.y / TILE_SIZE);
   return {

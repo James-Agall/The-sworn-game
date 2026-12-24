@@ -52,6 +52,7 @@ import { spellBuffSpeedMult, updateSpellStatuses } from "./spells.js";
 import { updateOrderGroups } from "./orders.js";
 import { stepGarrisons } from "./garrison.js";
 import { stepDowned } from "./downed.js";
+import { stepHostTravel } from "./hostTravel.js";
 import { treatiesDawn } from "./treaties.js";
 import { holdDawnForClan } from "./conquest.js";
 import { lookouts, raidSpottedTick } from "./foresight.js";
@@ -187,6 +188,8 @@ export function stepSimulation() {
   updateCrier();
   // Q4.16: fallen heroes rise, are freed or bleed out (once a second).
   stepDowned();
+  // Q4b.2: hosts on the world map move on and arrive.
+  stepHostTravel();
   updateTavernTip();
 
   // Clans: with several clans each clan's happiness is recomputed once a second (one map scan per clan).

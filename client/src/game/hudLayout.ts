@@ -12,7 +12,7 @@ export function setupHudLayout() {
   colonyHeader.setAttribute('aria-label', 'Colony status and time');
   const colonyCommands = document.createElement('div');
   colonyCommands.id = 'colony-commands';
-  for (const id of ['strategy-btn', 'pause-btn', 'time-controls']) colonyCommands.append(document.getElementById(id)!);
+  for (const id of ['strategy-btn', 'campaign-btn', 'pause-btn', 'time-controls']) colonyCommands.append(document.getElementById(id)!);
   colonyHeader.append(colonyCommands, document.getElementById('colony-stats')!);
   document.body.append(colonyHeader);
   document.getElementById('control-buttons')!.append(document.getElementById('next-bar')!);

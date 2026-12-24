@@ -26,6 +26,7 @@ import { findAdjacentWalkable } from "./pathfinding.js";
 import { spawnSoldierAt } from "./creative.js";
 import { roomForNewcomer } from "./people.js";
 import { desertColonist, foodSnapshot, newPerson, releaseToVillage, settlementOf, spawnVillager, transplantPerson } from "./colonists.js";
+import { unitOnRoad } from "./onRoad.js";
 import { FOLLOW_MAX, joinHeroArmy, stopFollowing, followerAnywhere, followerInside, followersInsideForSave, followersOf, knockedOutFollowers, removeFollower } from "./followers.js";
 import { armySoldiers, armyUpkeepView, buyLogistics, isAway, isMercenary, soldierUpkeep, soldierWage, type SoldierUpkeep } from "./armyUpkeep.js";
 import { roleOf } from "./companionRoles.js";
@@ -154,6 +155,7 @@ export function armyRoster(player: Player): { snap: ArmySnapshot; food: ReturnTy
   const army = armyUpkeepView(extra, food.days, list);
   const placeOf = (c: Colonist, away: boolean, down: boolean): { place: ArmyPlace; where: string } => {
     if (down) return { place: "down", where: "Knocked out: laid up" };
+    if (unitOnRoad(c.id)) return { place: "road", where: "On the road with your host" };
     if (followerInside(c.id)) return { place: "indoors", where: "Indoors with the hero" };
     if (c.follow) return { place: "follow", where: c.follow === player.profileKey ? "Follows you" : `Follows ${heroProfiles.get(c.follow)?.heroName ?? "another hero"}` };
     if (c.marchWith) return { place: "march", where: c.marchWith === player.profileKey ? "Marches with your army" : `Marches with ${heroProfiles.get(c.marchWith)?.heroName ?? "another hero"}` };
@@ -171,7 +173,7 @@ export function armyRoster(player: Player): { snap: ArmySnapshot; food: ReturnTy
     const mercenary = !hero && hired.has(c.id);
     const role = hero ? roleOf(c.id) : undefined;
     const noDismiss = hero ? "A Keep hero is not paid off" : mercenary ? "" : down ? "Knocked out: revive them first"
-      : c.callUp ? "A levy: it stands down at its Town Center" : !colonists.has(c.id) ? "Bring them out into the open first" : "";
+      : c.callUp ? "A levy: it stands down at its Town Center" : unitOnRoad(c.id) ? "Halt your host first" : !colonists.has(c.id) ? "Bring them out into the open first" : "";
     const noMarch = marchProblem(c);
     return {
       id: c.id, name: c.heroName ?? c.person?.name ?? (hero ? "Hero" : TROOPS[kind as TroopKind]?.label ?? c.kind), kind, level, mercenary,

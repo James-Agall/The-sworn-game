@@ -6,7 +6,7 @@ import type { ClientMessage, ServerMessage } from "@colony/shared/protocol";
 import { TROOPS, type ArmyMember, type ArmyPlace, type ArmySnapshot } from "@colony/shared/towns";
 import "./towns.css";
 
-const PLACES: [ArmyPlace | "all", string][] = [["all", "Everyone"], ["follow", "Following"], ["march", "Marching"], ["indoors", "Indoors"], ["home", "At home"], ["garrison", "Garrisons"], ["away", "Away"], ["down", "Knocked out"]];
+const PLACES: [ArmyPlace | "all", string][] = [["all", "Everyone"], ["follow", "Following"], ["march", "Marching"], ["indoors", "Indoors"], ["road", "On the road"], ["home", "At home"], ["garrison", "Garrisons"], ["away", "Away"], ["down", "Knocked out"]];
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text = ""): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -167,7 +167,7 @@ body.interior-mode #army-strip{display:none}
       const acts = el("td");
       // Q4.2: who marches with the army, who stays; a marcher may step up into the party while there is room.
       if (m.place === "follow" || m.place === "march") acts.append(button("Stay here", m.noMarch, () => send({ type: "armyMarch", id: m.id, on: false })));
-      else if (m.place !== "down" && m.place !== "indoors") acts.append(button("March with army", m.noMarch, () => send({ type: "armyMarch", id: m.id, on: true })));
+      else if (m.place !== "down" && m.place !== "indoors" && m.place !== "road") acts.append(button("March with army", m.noMarch, () => send({ type: "armyMarch", id: m.id, on: true })));
       if (m.place === "march") acts.append(button("Follow me", d.followers >= d.followMax ? `The party is full (${d.followMax})` : m.noMarch, () => send({ type: "follow", unitIds: [m.id], on: true })));
       if (m.kind !== "hero") {
         // A second click to confirm: a dismissed soldier is gone from the army.

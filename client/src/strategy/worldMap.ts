@@ -8,6 +8,8 @@ export interface WorldMapHooks {
   send: (m: ClientMessage) => void;
   // Look at a tile in the strategy view.
   show: (tx: number, ty: number) => void;
+  // Campaign mode begins / ends (Q4b.2).
+  changed: (open: boolean) => void;
 }
 const TINT: Record<Land, string> = { plains: "#e3cd97", forest: "#b9bd84", hills: "#cdb086", marsh: "#aeb491", lake: "#9db8b8", sea: "#84a5ad" };
 const INK = "#4a3520";
@@ -76,7 +78,11 @@ export function setupWorldMap(hooks: WorldMapHooks) {
   const stage = el("div", "wm-stage"), canvas = el("canvas", "wm-canvas"), tip = el("div", "wm-tip");
   tip.hidden = true;
   stage.append(canvas, tip);
-  root.append(head, stage);
+  // Q4b.2: where the host is going, or could go.
+  const bar = el("footer", "wm-bar"), barText = el("span", "wm-way"), look = el("button", "", "Look there"), go = el("button", "wm-go", "Set out"), halt = el("button", "", "Halt here");
+  for (const b of [look, go, halt]) b.type = "button";
+  bar.append(barText, look, go, halt);
+  root.append(head, stage, bar);
   root.addEventListener("pointerdown", (e) => e.stopPropagation());
   root.addEventListener("wheel", (e) => e.stopPropagation());
   document.body.append(root);
@@ -85,6 +91,8 @@ export function setupWorldMap(hooks: WorldMapHooks) {
   // The land and regions, drawn once per world and size.
   let ground: { key: string; canvas: HTMLCanvasElement } | null = null;
   let hover = -1;
+  // The chosen destination: a region, or a place in it.
+  let aim: { to: number | { x: number; y: number }; region: number; name: string; place?: MapPlace } | null = null;
   let timer = 0;
   // Where the map lies in the canvas (CSS px), and px per tile.
   let box = { x: 0, y: 0, k: 1 };
@@ -160,12 +168,37 @@ export function setupWorldMap(hooks: WorldMapHooks) {
       ctx.strokeStyle = "#8a2b1a"; ctx.lineWidth = 2; ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
     }
     for (const p of [...data.places].sort((a, b) => a.y - b.y)) { const q = at(p.x, p.y); placeIcon(ctx, p, q.x, q.y, p.kind === "home" ? 9 : 7); }
+    const chosen = aim && data.regions[aim.region];
+    if (chosen) { const a = at(chosen.x0, chosen.y0), b = at(chosen.x1 + 1, chosen.y1 + 1); ctx.strokeStyle = "#8a2b1a"; ctx.lineWidth = 3; ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y); }
+    // The way: the chosen one thin, the one under way bold, a cross where it ends.
+    const way = (path: [number, number][] | undefined, width: number) => {
+      if (!path?.length) return;
+      ctx.setLineDash([width * 3, width * 2.5]); ctx.lineCap = "round"; ctx.strokeStyle = "#8a2b1a"; ctx.lineWidth = width;
+      ctx.beginPath();
+      path.forEach(([tx, ty], i) => { const q = at(tx, ty); if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); });
+      ctx.stroke(); ctx.setLineDash([]);
+      const e = path[path.length - 1], q = at(e[0], e[1]);
+      ctx.beginPath(); ctx.moveTo(q.x - 6, q.y - 6); ctx.lineTo(q.x + 6, q.y + 6); ctx.moveTo(q.x + 6, q.y - 6); ctx.lineTo(q.x - 6, q.y + 6); ctx.stroke(); ctx.lineCap = "butt";
+    };
+    way(data.journey?.path, 3);
+    way(data.plan?.path, 2);
     // The host: a banner on a disc.
     const me = at(data.host.x, data.host.y);
     ctx.beginPath(); ctx.arc(me.x, me.y, 10, 0, Math.PI * 2); ctx.fillStyle = "#2c5a78"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#fff1cf"; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(me.x - 3, me.y + 6); ctx.lineTo(me.x - 3, me.y - 6); ctx.lineTo(me.x + 5, me.y - 3); ctx.lineTo(me.x - 3, me.y); ctx.stroke(); ctx.fillStyle = "#fff1cf"; ctx.fill();
-    const here = data.regions[data.host.region], text = `You are in ${here.name}, ${LAND_NAME[here.land]}, with ${data.host.soldiers} soldier${data.host.soldiers === 1 ? "" : "s"}`;
+    const here = data.regions[data.host.region], text = `${data.journey ? "On the road through" : "You are in"} ${here.name}, ${LAND_NAME[here.land]}, with ${data.host.soldiers} soldier${data.host.soldiers === 1 ? "" : "s"}`;
     if (note.textContent !== text) note.textContent = text;
+    const time = (r: { seconds: number; hours: number }) => `${r.hours < 1 ? "under an hour" : r.hours < 36 ? `${Math.round(r.hours)} hour${Math.round(r.hours) === 1 ? "" : "s"}` : `${Math.round(r.hours / 2.4) / 10} days`} (${Math.floor(r.seconds / 60)}:${String(r.seconds % 60).padStart(2, "0")})`;
+    const plan = aim ? data.plan : undefined, parts: string[] = [];
+    if (data.journey) parts.push(`Your host is bound for ${data.journey.name}: ${time(data.journey)} to go.`);
+    if (plan) parts.push(plan.blocked ? `${plan.blocked}.` : `${aim!.name}: ${time(plan)} on the road.`);
+    const say = parts.join(" ") || "Choose a region, a town or a camp to travel to.";
+    if (barText.textContent !== say) barText.textContent = say;
+    look.hidden = !aim?.place;
+    go.hidden = !aim;
+    go.disabled = !plan || !!plan.blocked;
+    go.textContent = data.journey ? "Turn there" : "Set out";
+    halt.hidden = !data.journey;
   }
 
   // The place under the pointer, else the region.
@@ -197,12 +230,20 @@ export function setupWorldMap(hooks: WorldMapHooks) {
   canvas.addEventListener("pointerleave", () => { hover = -1; tip.hidden = true; draw(); });
   canvas.addEventListener("click", (e) => {
     const u = under(e as PointerEvent);
-    if (u?.place) { setOpen(false); hooks.show(u.place.x, u.place.y); }
+    if (!u?.region) return;
+    aim = u.place ? { to: { x: u.place.x, y: u.place.y }, region: u.region.id, name: u.place.name, place: u.place } : { to: u.region.id, region: u.region.id, name: u.region.name };
+    if (data) data.plan = undefined;
+    ask();
+    draw();
   });
-  const ask = () => hooks.send({ type: "worldMap" });
+  const ask = () => hooks.send({ type: "worldMap", ...(aim ? { to: aim.to } : {}) });
+  look.addEventListener("click", () => { const p = aim?.place; if (p) { setOpen(false); hooks.show(p.x, p.y); } });
+  go.addEventListener("click", () => { if (aim) hooks.send({ type: "hostTravel", to: aim.to }); aim = null; });
+  halt.addEventListener("click", () => { hooks.send({ type: "hostTravel", to: null }); });
   function setOpen(open: boolean) {
     root.hidden = !open;
-    document.body.classList.toggle("world-map-open", open);
+    hooks.changed(open);
+    aim = null;
     clearInterval(timer);
     if (!open) return;
     ask();

@@ -22,6 +22,8 @@ export interface MapPlace {
   tier?: string;
   faction?: string;
 }
+// Q4b.2: a way over the map, in tiles, and the time left on it: real seconds at normal speed, and game hours.
+export interface HostRoute { region: number; name: string; path: [number, number][]; seconds: number; hours: number }
 export interface WorldMapSnapshot {
   width: number;
   height: number;
@@ -34,6 +36,9 @@ export interface WorldMapSnapshot {
   places: MapPlace[];
   // The hero and those with them.
   host: { x: number; y: number; region: number; soldiers: number };
+  // The journey under way, and the way asked for (`blocked`: why the host can't take it now).
+  journey?: HostRoute;
+  plan?: HostRoute & { blocked?: string };
 }
 
 export function regionGrid(width: number, height: number) {

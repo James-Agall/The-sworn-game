@@ -72,6 +72,8 @@ export interface Player {
   // Strategy mode phase 3: regimentOrder rate limit (REGIMENT_ORDER_MAX_PER_S per one-second window).
   orderWindowAt: number;
   orderWindowCount: number;
+  // Q4b.2: on the road with their host (hostTravel.ts); `dead` is set as well.
+  onRoad?: boolean;
   // Creative mode: this player takes no damage (creativeSet godmode).
   creativeGod?: boolean;
   // World streaming phase 4: connected with `?chunks=1` (takes a chunked welcome on streamed worlds).

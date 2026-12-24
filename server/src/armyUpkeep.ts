@@ -10,6 +10,7 @@ import { TROOPS, type ArmyDays, type ArmyUpkeep, type TroopKind } from "@colony/
 import type { Colonist } from "./types.js";
 import { colonists, heroProfiles, state, type Clan } from "./state.js";
 import { hired } from "./townLedger.js";
+import { unitOnRoad } from "./onRoad.js";
 import { tileIndicesOf } from "./chunks.js";
 import { clanIdAtIndex, inClan } from "./clans.js";
 import { quartermasterFoodMult, roleHolder, roleLevel } from "./companionRoles.js";
@@ -95,7 +96,8 @@ export function packMeal(away: Colonist[], soldiers: number): Set<Colonist> {
 export interface SoldierUpkeep { c: Colonist; mercenary: boolean; onMap: boolean; away: boolean; food: number; wage: number; unpaid: number; unfed: number }
 export function soldierUpkeep(extra: Colonist[] = []): SoldierUpkeep[] {
   return armySoldiers(extra).map((c) => {
-    const onMap = colonists.has(c.id);
+    // Q4b.2: a host on the road eats like one on the map.
+    const onMap = colonists.has(c.id) || !!unitOnRoad(c.id);
     return {
       c, mercenary: isMercenary(c), onMap, away: onMap && isAway(c), food: onMap ? soldierRation(c) : 0, wage: soldierWage(c),
       unpaid: hired.get(c.id)?.unpaid ?? c.unpaidDays ?? 0, unfed: c.unfedDays ?? 0,

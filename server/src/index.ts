@@ -109,6 +109,7 @@ import { clanOf, clanTilesForSnapshot, clanTownCenters, forEachClan, isForeignCl
 import { downedSnapshot, handleDowned } from "./downed.js";
 import { handleTownTalk } from "./treaties.js";
 import { worldMapSnapshot } from "./worldMap.js";
+import { handleHostTravel, travelView } from "./hostTravel.js";
 import { handleCallVillagers, handleChooseHeir, handleTrainUnit, heirChoicesFor } from "./people.js";
 import { setStationOrder, setTradeOrder, handleCraftItem, handleProspect, progressionSnapshot } from "./progression.js";
 import { handleMineAssault } from "./mines.js";
@@ -538,7 +539,10 @@ function handleMessage(player: Player, message: ClientMessage) {
     townsAsked.set(player, Date.now());
     sendTo(player, { type: "towns", ...townsSnapshot(player) });
   } else if (message.type === "worldMap") {
-    sendTo(player, { type: "worldMap", ...worldMapSnapshot(player) });
+    sendTo(player, { type: "worldMap", ...worldMapSnapshot(player), ...travelView(player, message.to) });
+  } else if (message.type === "hostTravel") {
+    withClan(clanOf(player), () => handleHostTravel(player, message.to));
+    sendTo(player, { type: "worldMap", ...worldMapSnapshot(player), ...travelView(player) });
   } else if (message.type === "townTalk") {
     handleTownTalk(player, message.num, message.act);
     sendTo(player, { type: "towns", ...townsSnapshot(player) });
@@ -797,6 +801,7 @@ function serverTick() {
     ...(playerCombatLive(p)?{combat:playerCombatLive(p)}:{}),
     ...(playerStamina(p)?{stamina:playerStamina(p)}:{}),
     dead: p.dead,
+    ...(p.onRoad ? { road: true } : {}),
     ...(p.clan ? { clan: p.clan } : {}),
     ...(p.downed ? { downed: downedSnapshot(p) } : {}),
     ...(p.dead && p.heirPending ? { heirs: heirChoicesFor(p) } : {}),

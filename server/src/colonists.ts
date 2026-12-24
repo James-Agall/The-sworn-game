@@ -14,6 +14,7 @@ import {conversationHeld} from './conversationHold.js';
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { mealWorkMult } from "./cooking.js";
 import { followStep, followersInsideForSave, removeFollower } from "./followers.js";
+import { leaveRoad, roadUnits, unitOnRoad } from "./onRoad.js";
 import { coupleEveningTarget, weddingStep } from "./romance.js";
 import { friendsHappiness, walkStep } from "./village.js";
 import { newsStep } from "./runners.js";
@@ -1042,7 +1043,7 @@ export function applyDailyFoodConsumption() {
 // from the stores; a soldier unfed UNFED_DAYS_BEFORE_LEAVING dawns running leaves (a mercenary goes home, your own
 // desert).
 function armyFoodDawn(homeShort: boolean) {
-  const soldiers = armySoldiers(), away = soldiers.filter((c) => isAway(c));
+  const soldiers = armySoldiers(roadUnits()), away = soldiers.filter((c) => isAway(c));
   const unfedAway = packMeal(away, soldiers.length);
   let gone = 0;
   for (const c of soldiers) {
@@ -1050,15 +1051,17 @@ function armyFoodDawn(homeShort: boolean) {
     if (!unfed) { delete c.unfedDays; continue; }
     if (unfedAway.has(c)) damageColonist(c, STARVATION_DAMAGE);
     c.unfedDays = (c.unfedDays ?? 0) + 1;
-    if (c.unfedDays < UNFED_DAYS_BEFORE_LEAVING || !colonists.has(c.id)) continue;
+    const road = !!unitOnRoad(c.id);
+    if (c.unfedDays < UNFED_DAYS_BEFORE_LEAVING || c.hp <= 0 || (!colonists.has(c.id) && !road)) continue;
     gone++;
+    leaveRoad(c.id);
     if (hired.delete(c.id)) removeFollower(c.id);
     else desertColonist(c);
   }
   if (unfedAway.size) broadcastEvent("build", `The army's pack is empty: ${unfedAway.size} soldier${unfedAway.size === 1 ? "" : "s"} away from home went unfed`);
   if (gone) broadcastEvent("build", `${gone} soldier${gone === 1 ? "" : "s"} left the army: no food for ${UNFED_DAYS_BEFORE_LEAVING} days`);
   // Q3.12: a day before, those one unfed dawn from leaving.
-  const next = soldiers.filter((c) => colonists.has(c.id) && (c.unfedDays ?? 0) === UNFED_DAYS_BEFORE_LEAVING - 1).length;
+  const next = soldiers.filter((c) => (colonists.has(c.id) || unitOnRoad(c.id)) && (c.unfedDays ?? 0) === UNFED_DAYS_BEFORE_LEAVING - 1).length;
   if (next) broadcastEvent("build", `Food runs out: ${next} soldier${next === 1 ? "" : "s"} leave${next === 1 ? "s" : ""} at next dawn unless fed`);
   foodDawnTotal.set(state.clan.id, foodStockNow());
   foodSnapCache.delete(state.clan.id);

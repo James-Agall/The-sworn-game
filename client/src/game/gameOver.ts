@@ -70,7 +70,7 @@ export function createGameOver(game: GameOverContext) {
   function refreshGameOver(me: PlayerSnapshot | undefined) {
     const heirs = me?.dead ? me.heirs ?? [] : [];
     refreshDowned(me?.dead ? me.downed : undefined);
-    gameOverEl.hidden = !(me?.dead && !me.downed && heirs.length === 0);
+    gameOverEl.hidden = !(me?.dead && !me.downed && !me.road && heirs.length === 0);
     heirPickerEl.hidden = heirs.length === 0;
     const key = JSON.stringify(heirs);
     if (key === heirListKey) return;

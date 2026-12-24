@@ -13,6 +13,7 @@ import {partyEvent} from './partyLife.js';
 import { TICK_RATE, TILE_SIZE, TileType, type ColonistKind } from "@colony/shared/protocol";
 import { FOLLOW_RECOVER_DAYS, FOLLOW_REVIVE_GOLD, FOLLOW_REVIVE_HP_MULT, FOLLOW_REVIVE_RANGE_TILES, type PartySnapshot } from "@colony/shared/party";
 import type { InteriorNpcSnapshot, InteriorNpcLive } from "@colony/shared/interiors";
+import { leaveRoad, roadUnits, unitOnRoad } from "./onRoad.js";
 import type { Colonist, Mob, OrderGroup, Player } from "./types.js";
 import { colonists, commandedTargets, followFights, heroProfiles, mobs, orderGroupOfUnit, players, sites, state } from "./state.js";
 import { advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from "./pathfinding.js";
@@ -709,7 +710,7 @@ export function followerIndoors(id: string, away: boolean) {
 }
 // Anyone in service wherever they are: on the map, in a room with the hero, or knocked out.
 export function followerAnywhere(id: string): { c: Colonist; downed: boolean } | undefined {
-  const c = colonists.get(id) ?? inside.get(id)?.c;
+  const c = colonists.get(id) ?? inside.get(id)?.c ?? unitOnRoad(id);
   if (c) return { c, downed: false };
   const hurt = downed.get(id);
   return hurt ? { c: hurt, downed: true } : undefined;
@@ -721,13 +722,14 @@ export function removeFollower(id: string) {
   inside.delete(id);
   downed.delete(id);
   colonists.delete(id);
+  leaveRoad(id);
   followersVersion++;
 }
 
 // saves.ts: followers inside (their world body at the door) and knocked-out ones (`knockedOut` set) are saved with
-// the colonists.
+// the colonists. Q4b.2: so are the soldiers of a host on the road (onRoad.ts).
 export function followersInsideForSave(): Colonist[] {
-  return [...inside.values()].map((a) => a.c).concat([...downed.values()]);
+  return [...inside.values()].map((a) => a.c).concat([...downed.values()], roadUnits());
 }
 // saves.ts, after the colonists are restored: knocked-out followers back into their list (off the map). Saves from
 // before section 2 have none.
