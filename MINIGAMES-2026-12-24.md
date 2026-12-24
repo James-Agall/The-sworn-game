@@ -21,7 +21,7 @@ Copied from the Claude Doc "Sworn work queue" (https://claude.ai/artifact/32yahh
 - [x] Q7b.10 Truffle hunt
 - [x] Q7b.11 Orchard
 - [x] Q7b.12 Stables
-- [ ] Q7b.13 Felling
+- [x] Q7b.13 Felling
 - [ ] Q7b.14 Hunting
 - [ ] Q7b.15 Foraging
 - [ ] Q7b.16 Net hauling
