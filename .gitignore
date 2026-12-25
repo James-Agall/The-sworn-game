@@ -21,4 +21,5 @@ art-sources/autumn-style-v1/colony2d-autumn-complete.zip
 # desktop app build output
 desktop/app/
 desktop/dist/
+desktop/pack/
 desktop/node_modules/

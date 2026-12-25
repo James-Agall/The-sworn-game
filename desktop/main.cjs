@@ -10,6 +10,8 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 
 const RES = app.isPackaged ? path.join(process.resourcesPath, "app") : path.join(__dirname, "app");
+// Developer self-test (selfTest.cjs, play-test.mjs): a data folder of its own, never the player's.
+if (process.env.SWORN_SELFTEST_USER) app.setPath("userData", path.resolve(process.env.SWORN_SELFTEST_USER));
 const USER = app.getPath("userData");
 const SAVES = path.join(USER, "saves");
 const TEMPLATES = path.join(USER, "templates");
@@ -105,11 +107,13 @@ async function start() {
   await import(pathToFileURL(path.join(RES, "server", "dist", "server.mjs")).href);
   await serveClient(path.join(RES, "client"), clientPort);
 
+  const selfTestPlay = process.env.SWORN_SELFTEST_USER ? process.env.SWORN_SELFTEST_PLAY : undefined;
   const win = new BrowserWindow({
     width: 1600, height: 900, minWidth: 1024, minHeight: 640,
     title: "The Sworn Game", backgroundColor: "#000000", autoHideMenuBar: true, show: false,
     icon: path.join(__dirname, "build", "icon.ico"),
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true,
+      ...(selfTestPlay ? { offscreen: true } : {}) }, // a hidden window draws about once a second, an off-screen one normally
   });
   win.removeMenu();
   win.on("page-title-updated", (e) => e.preventDefault()); // keep "The Sworn Game", not the page's <title>
@@ -122,7 +126,9 @@ async function start() {
   // Developer self-test: SWORN_SELFTEST_SHOT=<png path> renders without ever showing a window, saves a
   // picture of the page after a few seconds, then quits (used to check a build without disturbing the screen).
   const selfTestShot = process.env.SWORN_SELFTEST_SHOT;
-  if (selfTestShot) {
+  if (selfTestPlay) {
+    win.webContents.once("did-finish-load", () => void require("./selfTest.cjs")(win, selfTestPlay, process.env.SWORN_SELFTEST_OUT || path.join(USER, "shots")).finally(saveAndQuit));
+  } else if (selfTestShot) {
     win.webContents.setBackgroundThrottling(false);
     win.webContents.once("did-finish-load", () => setTimeout(async () => {
       try { fs.writeFileSync(selfTestShot, (await win.webContents.capturePage()).toPNG()); console.log(`[selftest] saved ${selfTestShot}`); }

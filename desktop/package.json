@@ -8,6 +8,7 @@
   "scripts": {
     "prepare-app": "node build.mjs",
     "start": "node build.mjs && electron .",
+    "pack": "node build.mjs && electron-builder --win --dir -c.directories.output=pack",
     "dist": "node build.mjs && electron-builder --win"
   },
   "build": {
@@ -19,6 +20,7 @@
     },
     "files": [
       "main.cjs",
+      "selfTest.cjs",
       "package.json",
       "build/icon.ico"
     ],

@@ -1863,6 +1863,12 @@ async function main() {
         Math.floor((app.screen.height - worldLayer.position.y) / camZoom / span) + 1,
       );
     }
+    // Nearest the hero first: that is what the player is looking at when a game opens.
+    if (mine) {
+      const hx = mine.sprite.position.x / span - 0.5, hy = mine.sprite.position.y / span - 0.5;
+      const far = (c: number) => Math.hypot((c % sm.chunksX) - hx, Math.floor(c / sm.chunksX) - hy);
+      want.sort((a, b) => far(a) - far(b));
+    }
     const batch = want.slice(0, MAX_CHUNKS_PER_REQUEST);
     if (!batch.length) return;
     for (const c of batch) chunkRequestedAt.set(c, now);
@@ -1871,7 +1877,17 @@ async function main() {
 
   function applyStreamChunks(list:{c:number;tiles:string;biomes:string}[]){chunkInbox.push(list);}
   const streamChunkJob=(chunk:{c:number;tiles:string;biomes:string},overrides?:Map<number,number>)=>installStreamChunks([chunk],overrides);
-  app.ticker.add(()=>{if(!streamed){chunkInbox.clear();return;}const start=perf.now();chunkInbox.drain(2,streamChunkJob);perf.phase('chunk art',start);perf.setQueue(chunkInbox.size);});
+  // 2 ms a frame keeps travelling smooth; while the ground on screen is still missing (a game just opened) nothing is
+  // smooth to look at yet, so the pieces go in much faster.
+  const CHUNK_MS=2,CHUNK_MS_OPENING=30;
+  function groundMissing(){
+    const sm=streamed,mine=myId?playerSprites.get(myId):undefined;if(!sm||!mine)return false;
+    const span=sm.chunkTiles*tileSize,x=mine.sprite.position.x,y=mine.sprite.position.y,w=app.screen.width/2/camZoom,h=app.screen.height/2/camZoom;
+    for(let cy=Math.max(0,Math.floor((y-h)/span));cy<=Math.min(sm.chunksY-1,Math.floor((y+h)/span));cy++)
+      for(let cx=Math.max(0,Math.floor((x-w)/span));cx<=Math.min(sm.chunksX-1,Math.floor((x+w)/span));cx++)if(!chunkLoaded[cy*sm.chunksX+cx])return true;
+    return false;
+  }
+  app.ticker.add(()=>{if(!streamed){chunkInbox.clear();return;}const start=perf.now();chunkInbox.drain(chunkInbox.size&&strategyBand==='tactical'&&groundMissing()?CHUNK_MS_OPENING:CHUNK_MS,streamChunkJob);perf.phase('chunk art',start);perf.setQueue(chunkInbox.size);});
   function* installStreamChunks(list: { c: number; tiles: string; biomes: string }[],overrides?:Map<number,number>) {
     const sm = streamed;
     if (!sm) return;
