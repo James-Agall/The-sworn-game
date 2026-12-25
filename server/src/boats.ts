@@ -29,6 +29,10 @@ export interface Boat {
   // Q4c.7 (seaFight.ts; neither is saved) the fight it is grappled in, and until when pirates that robbed it leave it alone.
   fight?: string;
   robbedUntil?: number;
+  // Q4c.8 (crews.ts) no crew aboard; the dawns its crew went unpaid and unfed.
+  laidUp?: true;
+  unpaid?: number;
+  unfed?: number;
   // Q4c.2 hired in a port (ports.ts): goes back there at this tick.
   hired?: { from: string; until: number; warned?: true };
 }
@@ -107,6 +111,7 @@ export function sanitizeBoats(raw: unknown): Boat[] | undefined {
       ...(Array.isArray(b.route) && b.route.length && b.route.every((q: unknown) => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite)) ? { route: b.route.map((q: [number, number]) => [...q] as [number, number]) } : {}),
       ...(typeof b.bound === "string" ? { bound: b.bound } : {}), ...(b.cargo && typeof b.cargo === "object" ? { cargo: Object.fromEntries(Object.entries(b.cargo).filter(([, n]) => Number.isFinite(n) && (n as number) > 0)) } : {}),
       ...(Array.isArray(b.aboard) && b.aboard.every((q: unknown) => typeof q === "string") ? { aboard: b.aboard } : {}), ...(ferryOk(b.ferry) ? { ferry: b.ferry } : {}),
+      ...(b.laidUp === true ? { laidUp: true as const } : {}), ...(Number.isInteger(b.unpaid) && b.unpaid > 0 ? { unpaid: b.unpaid } : {}), ...(Number.isInteger(b.unfed) && b.unfed > 0 ? { unfed: b.unfed } : {}),
       ...(tradeOk(b.trade) ? { trade: b.trade } : {}), ...(typeof b.errand === "string" ? { errand: b.errand } : {}),
       ...(b.hired && typeof b.hired.from === "string" && Number.isFinite(b.hired.until) ? { hired: { from: b.hired.from, until: b.hired.until, ...(b.hired.warned === true ? { warned: true as const } : {}) } } : {}),
     }));

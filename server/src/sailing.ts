@@ -5,6 +5,7 @@ import { bridgePieceAt } from "@colony/shared/bridgePieces";
 import { TILE_SIZE, TileType, isBridgeTile, isWaterTile } from "@colony/shared/protocol";
 import { WaterDepth, waterFastAt, waterFlowAt } from "@colony/shared/water";
 import { BOAT_BOARD_TILES, BOAT_MEND_HP, BOAT_MEND_RADIUS_TILES, BOAT_MEND_WOOD, FAR_BANK_TILES, FERRY_LAND_TILES, FERRY_WAGON_SEATS, RAPIDS_CARGO_LOSS, RAPIDS_HULL_DAMAGE, RAPIDS_PUSH } from "./constants.js";
+import { noCrew } from "./crews.js";
 import { boatHands, boatOfHero, floats, nearYard, type Boat } from "./boats.js";
 import { clanById, withClan } from "./clans.js";
 import { sendEvent } from "./construction.js";
@@ -256,6 +257,8 @@ export function heroBoatInteract(p: Player, target?: { x: number; y: number }): 
   const near = (clanById(p.clan ?? 0).progress.boats ?? []).filter((b) => d(b) <= BOAT_BOARD_TILES && (!target || Math.hypot(b.x - target.x - 0.5, b.y - target.y - 0.5) <= 2)).sort((a, b) => d(a) - d(b));
   const b = near.find((q) => !q.pilot && !q.errand && !q.fight);
   if (!b) { if (near.length) sendEvent(p, "build", "Someone else has the helm"); return near.length > 0; }
+  // A rowboat the hero can row alone.
+  if (b.laidUp && b.kind !== "rowboat") { sendEvent(p, "build", noCrew(b)); return true; }
   b.pilot = p.profileKey;
   delete b.route; delete b.bound; delete b.trade;
   // Followers beside the hero come along, as many as there are seats.
@@ -337,6 +340,7 @@ export function handleBoatOrder(p: Player, id: unknown, to: unknown, havens: (ki
     if (to === null) { delete b.route; delete b.bound; return; }
     if (b.fight || b.ferry || b.trade || b.errand) return sendEvent(p, "build", "That boat is busy");
     if (b.pilot) return sendEvent(p, "build", "Someone has the helm of that boat");
+    if (b.laidUp) return sendEvent(p, "build", noCrew(b));
     const h = to === FAR_BANK ? farBank(b) : havens(b.kind).find((q) => q.name === to);
     if (!h) { if (to === FAR_BANK) sendEvent(p, "build", "There is no far bank near here that wants a boat"); return; }
     const way = planSail(b.kind, [Math.floor(b.x), Math.floor(b.y)], [h.x, h.y]);

@@ -8,6 +8,7 @@
 import { roadsNow, winterNow } from "./today.js";
 import { TICK_RATE, TILE_SIZE, TileType } from "@colony/shared/protocol";
 import { TROOPS, type ArmyDays, type ArmyUpkeep, type SupplyRow, type TroopKind } from "@colony/shared/towns";
+import type { BoatFleetRow } from "@colony/shared/boats";
 import type { Colonist } from "./types.js";
 import { colonists, heroProfiles, state, type Clan } from "./state.js";
 import { hired } from "./townLedger.js";
@@ -236,6 +237,9 @@ export function packMeal(away: Colonist[], soldiers: Colonist[]): { unfed: Set<C
   return { unfed, out: (away.length ? useKit(away) : []).map((k) => SUPPLY_LABEL[k]) };
 }
 
+// Q4c.8: the boats' crews in the totals (crews.ts puts them here; it reads the rates above).
+export const fleet = { wages: () => 0, food: () => 0, rows: (): BoatFleetRow[] => [] };
+
 // Q4.1: one soldier's upkeep. The party screen's rows and every total of the Towns window come from this one list,
 // so the two cannot differ. Soldiers off the map in a room draw wages but eat nothing; `unpaid` is the mercenary's
 // ledger count, else the own soldier's.
@@ -253,7 +257,7 @@ export function soldierUpkeep(extra: Colonist[] = []): SoldierUpkeep[] {
 
 // Q3.12: days of food (the stores' days, `storeDays`, from the food snapshot), of pack for soldiers away, and of gold.
 export function armyDays(storeDays: number | null, extra: Colonist[] = [], rows = soldierUpkeep(extra)): ArmyDays {
-  let awayFood = 0, wages = 0;
+  let awayFood = 0, wages = fleet.wages();
   for (const r of rows) {
     if (r.away) awayFood += r.food;
     wages += r.wage;
@@ -265,7 +269,7 @@ export function armyDays(storeDays: number | null, extra: Colonist[] = [], rows 
 // The Towns window's army upkeep: food and wages a day for the whole army, by kind and by mercenary / own.
 export function armyUpkeepView(extra: Colonist[] = [], storeDays: number | null = null, list = soldierUpkeep(extra)): ArmyUpkeep {
   const rows = new Map<string, ArmyUpkeep["rows"][number]>();
-  let food = 0, wages = 0, away = 0, unpaid = 0, unfed = 0;
+  let food = fleet.food(), wages = fleet.wages(), away = 0, unpaid = 0, unfed = 0;
   for (const s of list) {
     const row = rows.get(s.c.kind) ?? { kind: s.c.kind as TroopKind, hired: 0, own: 0, food: 0, wages: 0 };
     if (s.mercenary) row.hired++;
@@ -282,7 +286,7 @@ export function armyUpkeepView(extra: Colonist[] = [], storeDays: number | null 
   const host = hostOf(list.map((s) => s.c)), cap = carryCapacity(host.length), l = logisticsOf(), qm = roleHolder("quartermaster");
   return {
     rows: [...rows.values()].map((r) => ({ ...r, food: round1(r.food), wages: round1(r.wages) })),
-    ...armyDays(storeDays, extra, list), soldiers: list.length, food: Math.ceil(food), wages: Math.ceil(wages), away, unpaid, unfed,
+    ...armyDays(storeDays, extra, list), fleet: fleet.rows(), soldiers: list.length, food: Math.ceil(food), wages: Math.ceil(wages), away, unpaid, unfed,
     pack: Math.floor(l.pack), capacity: Math.floor(cap.total), resupply: Math.floor(cap.total * resupplyShare()),
     carry: { backs: Math.floor(cap.backs), mules: Math.floor(cap.mules), wagons: Math.floor(cap.wagons), stores: Math.floor(cap.stores) },
     mules: l.mules, wagons: l.wagons, storehouses: cap.storehouses, muleCost: ARMY_MULE_COST, wagonCost: ARMY_WAGON_COST,

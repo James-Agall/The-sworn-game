@@ -2,6 +2,7 @@
 // or away, who is laid up), each with tier, wage, food, unpaid days and gear, plus dismiss and promote. The server
 // sends it only on request (opening, then once a second while open: townRecruit.ts armyRoster); its totals are the
 // Towns window's own (armyUpkeep.ts soldierUpkeep). Opened from the strategy top bar ("Army") or Shift+P.
+import { BOATS } from "@colony/shared/boats";
 import type { ClientMessage, ServerMessage } from "@colony/shared/protocol";
 import { TROOPS, type ArmyMember, type ArmyPlace, type ArmySnapshot } from "@colony/shared/towns";
 import "./towns.css";
@@ -181,6 +182,21 @@ body.interior-mode #army-strip{display:none}
         main.append(row);
         if (g.hold) main.append(el("p", g.have < g.hold.need ? "tw-warn" : "tw-note", `${g.name} was taken lately: it needs ${g.hold.need} soldiers for ${g.hold.days} more day${g.hold.days === 1 ? "" : "s"}, or its people leave and then rise.`));
       }
+    }
+    // Q4c.8: the clan's boats, each with its crew and what the crew costs.
+    if (a.fleet.length) {
+      const ships = el("table", "tw-table army-ships"), shipHead = el("tr");
+      for (const h of ["Boat", "Crew", "Food a day", "Wages a day", "Brings in", ""]) shipHead.append(el("th", "", h));
+      ships.append(shipHead);
+      for (const b of a.fleet) {
+        const tr = el("tr", b.unpaid || b.unfed ? "tw-warn" : ""), late = [b.unpaid ? "unpaid" : "", b.unfed ? "unfed" : ""].filter(Boolean).join(", ");
+        for (const c of [BOATS[b.kind].label, b.crew ? `${b.crew}${late ? ` (${late})` : ""}` : "none, laid up", b.hired ? "in its hire" : String(b.food), b.hired ? "in its hire" : `${b.wages} gold`, b.fish ? `${b.fish} fish` : "-"]) tr.append(el("td", "", c));
+        const act = el("td");
+        if (!b.hired) act.append(button(b.crew ? "Pay off crew" : `Take on ${BOATS[b.kind].crew}`, undefined, () => send({ type: "boatCrew", id: b.id, on: !b.crew, army: true })));
+        tr.append(act);
+        ships.append(tr);
+      }
+      main.append(ships);
     }
     const list = d.members.filter((m) => filter === "all" || m.place === filter);
     if (!d.members.length) main.append(el("p", "tw-note", "No soldiers yet. Train them at your camps or recruit them from towns (Towns window)."));

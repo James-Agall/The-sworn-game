@@ -5,6 +5,7 @@ import { BOATS, FAR_BANK } from "@colony/shared/boats";
 import { TICK_RATE, TILE_SIZE } from "@colony/shared/protocol";
 import { FERRY_LAND_TILES, FERRY_LOAD_TICKS, FERRY_MAX_SECONDS, FERRY_SHORTER, FERRY_WAGON_SEATS } from "./constants.js";
 import { type Boat } from "./boats.js";
+import { noCrew } from "./crews.js";
 import { clanById, withClan } from "./clans.js";
 import { sendEvent } from "./construction.js";
 import { ferryHop } from "./ferryHop.js";
@@ -92,6 +93,7 @@ export function handleBoatFerry(p: Player, id: unknown, to: unknown, havens: (ki
     if (!b) return;
     if (to === null) { if (b.aboard) unloadAshore(b); delete b.ferry; delete b.route; delete b.bound; return; }
     if (b.pilot || b.route || b.trade || b.errand || b.fight) return sendEvent(p, "build", "That boat is under way");
+    if (b.laidUp) return sendEvent(p, "build", noCrew(b));
     const h = to === FAR_BANK ? farBank(b) : havens(b.kind).find((q) => q.name === to);
     if (!h) { if (to === FAR_BANK) sendEvent(p, "build", "There is no far bank near here that wants a ferry"); return; }
     const berth: [[number, number], [number, number]] = [[Math.floor(b.x), Math.floor(b.y)], [h.x, h.y]];

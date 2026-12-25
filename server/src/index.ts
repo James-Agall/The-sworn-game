@@ -97,6 +97,7 @@ import { rememberPlace, sessionFrom, takePlace } from "./rejoin.js";
 import { armySnapshot, handleArmyMarch, handleTownDismiss, handleTownHire, handleTownLogistics, handleTownPromote, townProblem, townsSnapshot } from "./townRecruit.js";
 import { handleTownBoat, havens } from "./ports.js";
 import { piratesPayloadFor } from "./seaFight.js";
+import { handleBoatCrew } from "./crews.js";
 import { handleBoatTrade } from "./barges.js";
 import { handleBoatFerry } from "./ferries.js";
 import { boatsPayloadFor, handleBoatOrder } from "./sailing.js";
@@ -564,6 +565,10 @@ function handleMessage(player: Player, message: ClientMessage) {
   } else if (message.type === "townTalk") {
     handleTownTalk(player, message.num, message.act);
     sendTo(player, { type: "towns", ...townsSnapshot(player) });
+  } else if (message.type === "boatCrew") {
+    handleBoatCrew(player, message.id, message.on);
+    if (message.army !== true) sendTo(player, { type: "towns", ...townsSnapshot(player) });
+    else sendTo(player, { type: "army", ...armySnapshot(player) });
   } else if (message.type === "boatOrder") {
     (message.ferry === true ? handleBoatFerry : message.trade === true ? handleBoatTrade : handleBoatOrder)(player, message.id, message.to, havens);
     sendTo(player, { type: "towns", ...townsSnapshot(player) });

@@ -120,6 +120,7 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
     if (b.state.startsWith("Bound")) return [button("Stop", undefined, () => hooks.send({ type: "boatOrder", id: b.id, to: null }))];
     if (b.trade) return b.trade === "back" ? [] : [button("Call it home", undefined, () => hooks.send({ type: "boatOrder", id: b.id, to: null, trade: true }))];
     if (b.ferry) return [button("Stop the ferry", undefined, () => hooks.send({ type: "boatOrder", id: b.id, to: null, ferry: true }))];
+    if (b.laidUp) return [button(`Take on a crew of ${BOATS[b.kind].crew}`, undefined, () => hooks.send({ type: "boatCrew", id: b.id, on: true }))];
     const places = [...d.havens, FAR_BANK];
     const to = el("select");
     to.setAttribute("aria-label", "Harbour");
@@ -271,6 +272,7 @@ export function setupTownsWindow(hooks: TownsWindowHooks) {
         table.append(tr);
       };
       for (const r of a.rows) line([TROOPS[r.kind].label, String(r.hired), String(r.own), String(r.food), `${r.wages} gold`]);
+      if (a.fleet.length) line(["Ships' crews", "-", String(a.fleet.reduce((n, b) => n + (b.hired ? 0 : b.crew), 0)), String(Math.round(10 * a.fleet.reduce((n, b) => n + b.food, 0)) / 10), `${Math.round(10 * a.fleet.reduce((n, b) => n + b.wages, 0)) / 10} gold`]);
       const hiredN = a.rows.reduce((n, r) => n + r.hired, 0);
       line(["Whole army", String(hiredN), String(a.soldiers - hiredN), String(a.food), `${a.wages} gold`], "tw-total");
       into.append(table);

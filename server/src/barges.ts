@@ -3,6 +3,7 @@
 import { BOATS, type BoatKind } from "@colony/shared/boats";
 import { TICK_RATE } from "@colony/shared/protocol";
 import { BARGE_LANDING_TILES, BARGE_SEARCH_TILES, BOAT_CARGO_GOLD, BOAT_LOAD_TICKS, WAGON_EXPORT_RESERVE } from "./constants.js";
+import { noCrew } from "./crews.js";
 import { floats, nearYard, type Boat } from "./boats.js";
 import { clanById, withClan } from "./clans.js";
 import { sendEvent } from "./construction.js";
@@ -17,7 +18,7 @@ const label = (b: Boat) => BOATS[b.kind].label.toLowerCase();
 const at = (b: Boat): [number, number] => [Math.floor(b.x), Math.floor(b.y)];
 export const cargoBudget = (kind: BoatKind) => BOATS[kind].hold * BOAT_CARGO_GOLD;
 const atHome = (b: Boat) => nearYard(...at(b), 8, state.clan.id);
-export const idle = (b: Boat) => !b.pilot && !b.route && !b.ferry && !b.aboard && !b.trade && !b.errand && !b.fight;
+export const idle = (b: Boat) => !b.pilot && !b.route && !b.ferry && !b.aboard && !b.trade && !b.errand && !b.fight && !b.laidUp;
 
 function unload(b: Boat): string {
   const gains: string[] = [];
@@ -37,6 +38,7 @@ export function handleBoatTrade(p: Player, id: unknown, to: unknown, havens: (ki
     const b = state.progress.boats?.find((q) => q.id === id), say = (t: string) => sendEvent(p, "build", t);
     if (!b) return;
     if (to === null) { if (b.trade && b.trade.leg !== "back") goHome(b); return; }
+    if (b.laidUp) return say(noCrew(b));
     if (!idle(b)) return say("That boat is busy");
     if (!atHome(b)) return say("It must lie by one of your own yards to load");
     const h = havens(b.kind).find((q) => q.name === to), s = [...sites.values()].find((q) => q.name === to);

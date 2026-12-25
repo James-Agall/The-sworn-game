@@ -42,6 +42,14 @@ await sleep(1200);
 const text = await page.evaluate(() => document.querySelector(".tw-main")?.innerText ?? "");
 check(/Your boats/.test(text) && /Sea ship/.test(text), "the Boats tab lists the clan's boats");
 await shot("q4c.3-boats-tab.png");
+// Q4c.8 the party screen: each boat's crew and what it costs.
+await page.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "\u00d7" && b.offsetParent)?.click());
+await page.keyboard.press("Shift+P");
+await sleep(1500);
+const ships = await page.evaluate(() => document.querySelector(".army-ships")?.innerText ?? "");
+check(/Sea ship\s+10\s+[\d.]+\s+5 gold/.test(ships), `the party screen shows the crews (${ships.split("\n").slice(-1)[0]})`);
+await shot("q4c.8-crews.png");
+await page.keyboard.press("Shift+P");
 // Q4c.7 pirates come alongside: the decks are ground, and the winners have the ship.
 await page.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "×" && b.offsetParent)?.click());
 await sleep(300);

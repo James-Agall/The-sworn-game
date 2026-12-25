@@ -8,7 +8,7 @@ import { canAfford, spend } from "./costs.js";
 import { biomeSpeedMultiplier, roadSpeedMultiplier, coldSpeedMult } from "./groundSpeed.js";
 import { TOWN_CENTER_TILE } from "./tiles.js";
 import { practiseRole } from "./companionRoles.js";
-import { armySoldiers, isAway, packMeal, soldierRation } from "./armyUpkeep.js";
+import { armySoldiers, fleet, isAway, packMeal, soldierRation } from "./armyUpkeep.js";
 import { isWardPriest, isAbbeyClergy, isGuardOrMilitiaKind, isMilitiaLineKind, isSoldierKind, isDormantGuardian, isSiegeKind } from "./unitKinds.js";
 import {conversationHeld} from './conversationHold.js';
 // colonists.ts: Colonists: workers, builders, repair, farmers, housing/shelter, population, settlements, town centers, respawn windows, food, ward priest, the colonist tick.
@@ -974,14 +974,14 @@ export function foodSnapshot(): FoodSnapshot {
   const now = clockMs();
   if (hit && now - hit.at < 1000) return hit.snap;
   const stock = foodStockNow();
-  const perDay = foodPerDay(foodEaters());
+  const perDay = foodPerDay(foodEaters()) + Math.ceil(fleet.food());
   const snap: FoodSnapshot = { stock, perDay, days: foodDays(stock, perDay), trend: stock - (foodDawnTotal.get(state.clan.id) ?? stock) };
   foodSnapCache.set(state.clan.id, { at: now, snap });
   return snap;
 }
 
 // Whole days the active clan's stores last, counted now (null: nobody eats).
-export const foodDaysNow = () => foodDays(foodStockNow(), foodPerDay(foodEaters()));
+export const foodDaysNow = () => foodDays(foodStockNow(), foodPerDay(foodEaters()) + Math.ceil(fleet.food()));
 
 // Food the stores hold beyond `days` days of meals (what a caravan may carry off).
 export const foodBeyond = (days: number) => Math.max(0, foodStockNow() - days * foodPerDay(foodEaters()));

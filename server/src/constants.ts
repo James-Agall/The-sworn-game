@@ -2733,6 +2733,8 @@ export const FLEET_NEAR_TILES = 40, EMBARK_TICKS = 100, SEA_WORTH = 0.8;
 // Q4c.7 pirates: from which day, how many of a crew, at most so many ships and one per so many tiles of sea; how far they see
 // and grapple; their pace (x a sea ship's); the share they take of a cargo nobody guards; the longest fight.
 export const PIRATE_DAY = 6, PIRATE_CREW: [number, number] = [6, 14], PIRATE_MAX = 5, PIRATE_SEA_TILES = 100_000, PIRATE_SIGHT_TILES = 30, PIRATE_GRAPPLE_TILES = 3, PIRATE_PACE = 0.85, PIRATE_PLUNDER = 0.5, SEA_FIGHT_SECONDS = 240;
+// Q4c.8 what a fishing boat at a yard of yours brings in a day: meals for so many people (its own crew of two eat one).
+export const FISH_CATCH_RATIONS = 6;
 export const BOAT_MEND_HP = 4, BOAT_MEND_WOOD = 0.25, BOAT_MEND_RADIUS_TILES = 8;
 // Village life phase 5: hero death -> heir. The heir keeps this share of the hero's XP (level re-derived) and of the
 // clan's gold (the rest is the cost of the succession).

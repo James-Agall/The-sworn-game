@@ -6,6 +6,7 @@ import { townWagesDawn } from "./townRecruit.js";
 import { stepSteward } from "./steward.js";
 import { rides, sailHero, stepSailing } from "./sailing.js";
 import { stepPirates } from "./seaFight.js";
+import { crewsDawn } from "./crews.js";
 import { stepFerries } from "./ferries.js";
 import { stepBarges } from "./barges.js";
 import { stepBoats } from "./ports.js";
@@ -133,6 +134,7 @@ export function stepSimulation() {
       for (const id of recruitDawn(state.clan.id, Math.floor(state.cycleTick / GAME_DAY_TICKS), (text) => broadcastEvent("build", text), (id) => laidUp.has(id))) removeFollower(id);
       townWagesDawn(state.clan.id);
       applyDailyFoodConsumption();
+      crewsDawn();
       applyMoraleCheck();
       rolesDawn();
     });

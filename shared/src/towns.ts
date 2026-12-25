@@ -124,6 +124,8 @@ export interface ArmyUpkeep extends ArmyDays {
   // Q4b.11 the roads now, how much longer a host and a caravan take on them, and x the food soldiers away eat.
   roads: { kind: "dry" | "mud" | "winter" | "snow"; host: number; caravan: number; food: number };
   rows: { kind: TroopKind; hired: number; own: number; food: number; wages: number }[];
+  // Q4c.8 the clan's boats with their crews; `food` and `wages` below count them too.
+  fleet: import("./boats.js").BoatFleetRow[];
   soldiers: number;
   food: number;
   wages: number;
@@ -227,6 +229,7 @@ export type ClientTownMessage =
   | { type: "towns" }
   | { type: "townHire"; num: number; slot: string }
   | { type: "townBoat"; num: number; kind: import("./boats.js").BoatKind; hire?: boolean }
+  | { type: "boatCrew"; id: string; on: boolean; army?: boolean }
   | { type: "boatOrder"; id: string; to: string | null; ferry?: boolean; trade?: boolean }
   | { type: "townTalk"; num: number; act: TalkAct }
   | { type: "townPromote"; id: string; to: TroopKind; army?: boolean }
