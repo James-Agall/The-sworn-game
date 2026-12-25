@@ -281,7 +281,9 @@ export function createTileSprites(game: TileSpritesContext) {
       sprite.zIndex=(ty+fp.h-1)*game.worldTilesX+tx+fp.w-1;return;
     }
     if(natureTexture){
-      if(artTile===TileType.MarshGround||isBridgeTile(artTile)){sprite.anchor.set(0,0);sprite.scale.set(game.tileSize/natureTexture.width,game.tileSize/natureTexture.height);sprite.position.set(tx*game.tileSize,ty*game.tileSize);sprite.zIndex=-1;return;}
+      if(artTile===TileType.MarshGround||isBridgeTile(artTile)){sprite.anchor.set(0,0);sprite.scale.set(game.tileSize/natureTexture.width,game.tileSize/natureTexture.height);sprite.position.set(tx*game.tileSize,ty*game.tileSize);
+      // Q4c.6: boats (game/boats.ts, at -0.5) pass under a bridge.
+      sprite.zIndex=isBridgeTile(artTile)?-0.25:-1;return;}
       const box=opaqueBox(natureTexture),width=game.tileSize*(scenery?scenery.w:landmarkName?2.5:artTile===TileType.Tree?1.4:artTile===TileType.MarshReeds?.75:artTile===TileType.PrisonCage?1.8:1.85),scale=Math.min(width/box.w,game.tileSize*(scenery?scenery.h:landmarkName?3:artTile===TileType.Tree?2:1.85)/box.h)*(artTile===TileType.Tree?treeAt(tx,ty).scale:1);
       sprite.anchor.set((box.x+box.w/2)/natureTexture.width,(box.y+box.h)/natureTexture.height);sprite.scale.set(scale);sprite.position.set((tx+.5)*game.tileSize,(ty+1)*game.tileSize);sprite.zIndex=index;return;
     }

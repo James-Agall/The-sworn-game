@@ -29,7 +29,9 @@ export interface MapPlace {
   faction?: string;
 }
 // Q4b.2: a way over the map, in tiles, and the time left on it: real seconds at normal speed, and game hours.
-export interface HostRoute { region: number; name: string; path: [number, number][]; seconds: number; hours: number }
+export interface HostRoute { region: number; name: string; path: [number, number][]; seconds: number; hours: number;
+  // Q4c.6 the port it sails to, when it goes by ship.
+  ship?: string }
 // Q4b.9 the temporary camp the host is in, and what can be made (wood; `blocked`: why not now).
 type CampWork = "make" | "healer" | "smithy" | "lookout";
 export interface HostCampView {

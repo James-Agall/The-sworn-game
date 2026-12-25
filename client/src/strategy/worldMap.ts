@@ -214,12 +214,12 @@ export function setupWorldMap(hooks: WorldMapHooks) {
     const me = at(data.host.x, data.host.y);
     ctx.beginPath(); ctx.arc(me.x, me.y, 10, 0, Math.PI * 2); ctx.fillStyle = "#2c5a78"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#fff1cf"; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(me.x - 3, me.y + 6); ctx.lineTo(me.x - 3, me.y - 6); ctx.lineTo(me.x + 5, me.y - 3); ctx.lineTo(me.x - 3, me.y); ctx.stroke(); ctx.fillStyle = "#fff1cf"; ctx.fill();
-    const here = data.regions[data.host.region], text = `${data.journey ? "On the road through" : "You are in"} ${here.name}, ${LAND_NAME[here.land]}, with ${data.host.soldiers} soldier${data.host.soldiers === 1 ? "" : "s"}${{ dry: "", mud: ". Mud on the roads", winter: ". Winter roads", snow: ". Snow on the roads" }[data.roads ?? "dry"]}`;
+    const here = data.regions[data.host.region], text = `${data.journey ? "On the way through" : "You are in"} ${here.name}, ${LAND_NAME[here.land]}, with ${data.host.soldiers} soldier${data.host.soldiers === 1 ? "" : "s"}${{ dry: "", mud: ". Mud on the roads", winter: ". Winter roads", snow: ". Snow on the roads" }[data.roads ?? "dry"]}`;
     if (note.textContent !== text) note.textContent = text;
     const time = (r: { seconds: number; hours: number }) => `${r.hours < 1 ? "under an hour" : r.hours < 36 ? `${Math.round(r.hours)} hour${Math.round(r.hours) === 1 ? "" : "s"}` : `${Math.round(r.hours / 2.4) / 10} days`} (${Math.floor(r.seconds / 60)}:${String(r.seconds % 60).padStart(2, "0")})`;
     const plan = aim ? data.plan : undefined, parts: string[] = [];
     if (data.journey) parts.push(`Your host is bound for ${data.journey.name}: ${time(data.journey)} to go.`);
-    if (plan) parts.push(plan.blocked ? `${plan.blocked}.` : `${aim!.name}: ${time(plan)} on the road.`);
+    if (plan) parts.push(plan.blocked ? `${plan.blocked}.` : `${aim!.name}: ${time(plan)} ${plan.ship ? `by ship to ${plan.ship} and on by land` : "on the road"}.`);
     const say = parts.join(" ") || "Choose a region, a town or a camp to travel to.";
     if (barText.textContent !== say) barText.textContent = say;
     look.hidden = !aim?.place;

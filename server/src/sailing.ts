@@ -1,7 +1,8 @@
 // Q4c.3 boats on the water: where a hull may go, how the current helps or holds it, white water, a hero at the helm, and
 // boats sent somewhere on their own. A boat keeps to deep water; only by a Dock or Shipyard may it come into the shallows.
 import { BOATS, FAR_BANK, isBoatWater, sailSpeed, type BoatKind } from "@colony/shared/boats";
-import { TILE_SIZE, isWaterTile } from "@colony/shared/protocol";
+import { bridgePieceAt } from "@colony/shared/bridgePieces";
+import { TILE_SIZE, TileType, isBridgeTile, isWaterTile } from "@colony/shared/protocol";
 import { WaterDepth, waterFastAt, waterFlowAt } from "@colony/shared/water";
 import { BOAT_BOARD_TILES, BOAT_MEND_HP, BOAT_MEND_RADIUS_TILES, BOAT_MEND_WOOD, FAR_BANK_TILES, FERRY_LAND_TILES, FERRY_WAGON_SEATS, RAPIDS_CARGO_LOSS, RAPIDS_HULL_DAMAGE, RAPIDS_PUSH } from "./constants.js";
 import { boatHands, boatOfHero, floats, nearYard, type Boat } from "./boats.js";
@@ -18,9 +19,19 @@ const label = (b: Boat) => BOATS[b.kind].label.toLowerCase();
 const flowAt = (x: number, y: number) => (worldWater ? waterFlowAt(worldWater, x, y) : ([0, 0] as const));
 export const whiteAt = (x: number, y: number) => !!worldWater && isWaterTile(tileAtOrNone(Math.floor(x), Math.floor(y))) && waterFastAt(worldWater, x, y);
 
+// Under the arches of a bridge: across its span lies deep water on both sides. A sea ship's mast does not pass.
+const BRIDGE_WIDEST = 6;
+export function underBridge(tx: number, ty: number): boolean {
+  if (!isBridgeTile(tileAtOrNone(tx, ty))) return false;
+  const [dx, dy] = bridgePieceAt(tileAtOrNone, tx, ty).axis === "h" ? [0, 1] : [1, 0];
+  return [1, -1].every((s) => {
+    for (let k = 1; k <= BRIDGE_WIDEST; k++) if (!isBridgeTile(tileAtOrNone(tx + dx * s * k, ty + dy * s * k))) return floats(tx + dx * s * k, ty + dy * s * k);
+    return false;
+  });
+}
 // May a hull of this kind lie on this tile? White water stops a big hull.
 export function hullFits(kind: BoatKind, tx: number, ty: number): boolean {
-  if (!isBoatWater(tileAtOrNone(tx, ty))) return false;
+  if (!isBoatWater(tileAtOrNone(tx, ty))) return kind !== "seaShip" && underBridge(tx, ty);
   if (!floats(tx, ty) && !nearYard(tx, ty)) return false;
   return BOATS[kind].rapids > 0 || !whiteAt(tx + 0.5, ty + 0.5);
 }
@@ -62,44 +73,65 @@ export function rapidsRoll(b: Boat, tiles: number, rng: () => number = Math.rand
 }
 
 // ---- finding a way ----
-interface Node { i: number; g: number; f: number }
 const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 const MAX_SEARCH = 900_000;
+// The search's scratch, kept between searches and told apart by a stamp: a long way on a big world looks at half a million
+// tiles. `mark`: stamp x 4, +1 looked at, +2 done; `fits`: 1 a hull fits, 0 not.
+let scratch: { n: number; stamp: number; mark: Uint32Array; g: Float32Array; came: Int32Array; fits: Uint8Array } | undefined;
+const heapF: number[] = [], heapI: number[] = [];
+function heapPush(f: number, i: number) {
+  let k = heapF.length;
+  while (k > 0) { const p = (k - 1) >> 1; if (heapF[p] <= f) break; heapF[k] = heapF[p]; heapI[k] = heapI[p]; k = p; }
+  heapF[k] = f; heapI[k] = i;
+}
+function heapPop(): number {
+  const first = heapI[0], f = heapF.pop()!, i = heapI.pop()!, n = heapF.length;
+  if (n) {
+    let k = 0;
+    for (;;) { let c = 2 * k + 1; if (c >= n) break; if (c + 1 < n && heapF[c + 1] < heapF[c]) c++; if (heapF[c] >= f) break; heapF[k] = heapF[c]; heapI[k] = heapI[c]; k = c; }
+    heapF[k] = f; heapI[k] = i;
+  }
+  return first;
+}
 // The quickest water way between two tiles, as tile centres where it turns; null: there is none for this hull.
 export function planSail(kind: BoatKind, from: [number, number], to: [number, number], most = MAX_SEARCH): { path: [number, number][]; seconds: number } | null {
   const W = state.WORLD_TILES_X, H = state.WORLD_TILES_Y, goal = to[1] * W + to[0], start = from[1] * W + from[0];
   if (!inBounds(...from) || !inBounds(...to) || !hullFits(kind, ...to)) return null;
-  const top = BOATS[kind].speed * 1.5, est = (x: number, y: number) => Math.hypot(x - to[0], y - to[1]) / top;
-  const g = new Map<number, number>([[start, 0]]), came = new Map<number, number>(), done = new Set<number>();
-  const heap: Node[] = [{ i: start, g: 0, f: est(...from) }];
-  const push = (n: Node) => { let k = heap.push(n) - 1; while (k > 0) { const p = (k - 1) >> 1; if (heap[p].f <= n.f) break; heap[k] = heap[p]; k = p; } heap[k] = n; };
-  const pop = () => {
-    const first = heap[0], last = heap.pop()!;
-    if (heap.length) { let k = 0; for (;;) { let c = 2 * k + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1].f < heap[c].f) c++; if (heap[c].f >= last.f) break; heap[k] = heap[c]; k = c; } heap[k] = last; }
-    return first;
+  if (scratch?.n !== W * H || scratch.stamp > 1e9) scratch = { n: W * H, stamp: 0, mark: new Uint32Array(W * H), g: new Float32Array(W * H), came: new Int32Array(W * H), fits: new Uint8Array(W * H) };
+  const { mark, g, came, fits } = scratch, seen = ++scratch.stamp * 4 - 3, done = seen + 1, still = BOATS[kind].speed;
+  // On a long way the guess is held to the boat's own speed: far fewer tiles are looked at, for a way at most a little longer.
+  const top = still * (Math.hypot(from[0] - to[0], from[1] - to[1]) > 150 ? 1 : 1.5), est = (x: number, y: number) => Math.sqrt((x - to[0]) ** 2 + (y - to[1]) ** 2) / top;
+  const ok = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= W || y >= H) return false;
+    const i = y * W + x;
+    if (mark[i] < seen) { mark[i] = seen; g[i] = Infinity; fits[i] = hullFits(kind, x, y) ? 1 : 0; }
+    return fits[i] === 1;
   };
-  const fit = new Map<number, boolean>();
-  const ok = (x: number, y: number) => { const i = y * W + x; let v = fit.get(i); if (v === undefined) fit.set(i, v = x >= 0 && y >= 0 && x < W && y < H && hullFits(kind, x, y)); return v; };
-  while (heap.length && done.size < most) {
-    const n = pop();
-    if (done.has(n.i)) continue;
-    done.add(n.i);
-    if (n.i === goal) {
-      const tiles = [goal];
-      while (tiles[0] !== start) tiles.unshift(came.get(tiles[0])!);
-      const at = tiles.map((i): [number, number] => [(i % W) + 0.5, Math.floor(i / W) + 0.5]);
-      const path = at.filter((p, k) => k === 0 || k === at.length - 1 || at[k + 1][0] - p[0] !== p[0] - at[k - 1][0] || at[k + 1][1] - p[1] !== p[1] - at[k - 1][1]);
-      return { path, seconds: n.g };
+  heapF.length = heapI.length = 0;
+  ok(...from);
+  g[start] = 0; came[start] = -1;
+  heapPush(est(...from), start);
+  for (let looked = 0; heapF.length && looked < most;) {
+    const at = heapPop();
+    if (mark[at] === done) continue;
+    mark[at] = done; looked++;
+    if (at === goal) {
+      const tiles: [number, number][] = [];
+      for (let i = goal; i >= 0; i = came[i]) tiles.push([(i % W) + 0.5, Math.floor(i / W) + 0.5]);
+      tiles.reverse();
+      const path = tiles.filter((p, k) => k === 0 || k === tiles.length - 1 || tiles[k + 1][0] - p[0] !== p[0] - tiles[k - 1][0] || tiles[k + 1][1] - p[1] !== p[1] - tiles[k - 1][1]);
+      return { path, seconds: g[goal] };
     }
-    const x = n.i % W, y = Math.floor(n.i / W), flow = flowAt(x + 0.5, y + 0.5), white = whiteAt(x + 0.5, y + 0.5);
-    for (const [dx, dy] of STEPS) {
-      const nx = x + dx, ny = y + dy, i = ny * W + nx;
-      if (!ok(nx, ny) || done.has(i) || (dx && dy && !(ok(x + dx, y) && ok(x, y + dy)))) continue;
+    // Lakes and the sea lie still.
+    const x = at % W, y = (at - x) / W, runs = state.tiles[at] === TileType.DeepWater, flow = runs ? flowAt(x + 0.5, y + 0.5) : null, white = runs && whiteAt(x + 0.5, y + 0.5);
+    for (let s = 0; s < 8; s++) {
+      const dx = STEPS[s][0], dy = STEPS[s][1], nx = x + dx, ny = y + dy, i = ny * W + nx;
+      if (!ok(nx, ny) || mark[i] === done || (s > 3 && !(ok(nx, y) && ok(x, ny)))) continue;
       // A crew takes white water only where the calm way is much longer.
-      const c = n.g + Math.hypot(dx, dy) / sailSpeed(kind, flow, dx, dy, white) + (white ? 2 : 0);
-      if (c >= (g.get(i) ?? Infinity)) continue;
-      g.set(i, c); came.set(i, n.i);
-      push({ i, g: c, f: c + est(nx, ny) });
+      const c = Math.fround(g[at] + (s > 3 ? Math.SQRT2 : 1) / (flow ? sailSpeed(kind, flow, dx, dy, white) : still) + (white ? 2 : 0));
+      if (c >= g[i]) continue;
+      g[i] = c; came[i] = at;
+      heapPush(c + est(nx, ny), i);
     }
   }
   return null;

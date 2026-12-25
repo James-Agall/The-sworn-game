@@ -20,6 +20,8 @@ export interface Journey {
   attack?: string;
   // Q4b.11: how slow the roads were when its times were reckoned.
   slow?: number;
+  // Q4c.6: the ships it goes by (boat ids).
+  ships?: string[];
 }
 export const journeys = new Map<string, Journey>();
 
@@ -69,7 +71,9 @@ export function repace(j: Pick<Journey, "start" | "path"> & { slow?: number }, s
   j.slow = slow;
   if (Math.abs(by - 1) < 1e-6 || now >= j.path[j.path.length - 1].t) return (at) => at;
   const here = { ...roadPosition(j, tick), t: now };
-  j.path = [here, ...j.path.filter((p) => p.t > now).map((p) => ({ ...p, t: Math.round(now + (p.t - now) * by) }))];
+  // (A leg by water takes as long as before.)
+  let was = now, at = now;
+  j.path = [here, ...j.path.filter((p) => p.t > now).map((p) => { at += (p.t - was) * (p.wet ? 1 : by); was = p.t; return { ...p, t: Math.round(at) }; })];
   return (at) => Math.round(tick + (at - tick) * by);
 }
 

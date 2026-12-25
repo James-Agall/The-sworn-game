@@ -2727,6 +2727,9 @@ export const FERRY_LAND_TILES = 8, FERRY_LOAD_TICKS = 60, FERRY_MAX_SECONDS = 12
 // Q4c.5 goods on the water: the gold of goods a boat loads per unit of its hold (a barge 1000; the best wagon 350), the time to
 // unload, how far a barge may lie from the town it supplies from, and how far from a host there may be water to land at.
 export const BOAT_CARGO_GOLD = 2.5, BOAT_LOAD_TICKS = 20 * TICK_RATE, BARGE_SEARCH_TILES = 40, BARGE_LANDING_TILES = 24;
+// Q4c.6 the host by sea: its ships lie within this of it; the time to board and to land; by sea only where that takes at most
+// this share of the time by land.
+export const FLEET_NEAR_TILES = 40, EMBARK_TICKS = 100, SEA_WORTH = 0.8;
 export const BOAT_MEND_HP = 4, BOAT_MEND_WOOD = 0.25, BOAT_MEND_RADIUS_TILES = 8;
 // Village life phase 5: hero death -> heir. The heir keeps this share of the hero's XP (level re-derived) and of the
 // clan's gold (the rest is the cost of the succession).

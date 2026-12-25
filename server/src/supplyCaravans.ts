@@ -5,7 +5,7 @@
 import { TICK_RATE, TILE_SIZE } from "@colony/shared/protocol";
 import { COLONIST_SPEED, CARAVAN_CAMP_TILES, CARAVAN_RISK_PER_HAZARD, CARAVAN_RISK_PER_TILE, CARAVAN_TAKEN, ROAD_SLOW, WAGON_HAZARD_CAMP, WAGON_HAZARD_SITE } from "./constants.js";
 import type { Colonist } from "./types.js";
-import { type CaravanGoods, type RoadPoint, type SupplyCaravan, repace, roadPosition, roadUnits, supplyCaravans } from "./onRoad.js";
+import { type CaravanGoods, type RoadPoint, type SupplyCaravan, journeys, repace, roadPosition, roadUnits, supplyCaravans } from "./onRoad.js";
 import { armySoldiers, hostOf, isAway, logisticsOf, packCaravan, unpackCaravan } from "./armyUpkeep.js";
 import { BOATS } from "@colony/shared/boats";
 import { sendBoatHome, waterRun, type WaterRun } from "./barges.js";
@@ -14,6 +14,7 @@ import { type Clan, sites, state } from "./state.js";
 import { clanById, forEachClan, withClan } from "./clans.js";
 import { tierOf } from "./diplomacy.js";
 import { hazardsNow, nearestPlaceName } from "./wagons.js";
+import { atSea } from "./seaVoyage.js";
 import { planRoute } from "./hostTravel.js";
 import { warbandTile, warbands } from "./warbands.js";
 import { gameDay, roadsNow } from "./today.js";
@@ -60,10 +61,12 @@ const tile = (c: Colonist) => ({ x: c.x / TILE_SIZE, y: c.y / TILE_SIZE });
 // Where the active clan's host is (its first soldier away), if it is away.
 const hostAt = () => hostOf(armySoldiers(roadUnits())).find((c) => isAway(c));
 
+const hostAtSea = (clan: number) => [...journeys.values()].some((j) => j.clan === clan && atSea(j, state.cycleTick));
 // Sends one from the town nearest the host. Undefined: nothing to send, or no way.
 export function sendCaravan(clan: Clan): SupplyCaravan | undefined {
   const lead = hostAt();
-  if (!lead) return undefined;
+  // Q4c.6: out at sea the host lives on what it took along.
+  if (!lead || hostAtSea(clan.id)) return undefined;
   const to = tile(lead), from = state.townCenters.filter((t) => (t.clan ?? 0) === clan.id).sort((a, b) => Math.hypot(a.x - to.x, a.y - to.y) - Math.hypot(b.x - to.x, b.y - to.y))[0];
   const road = from && planRoute(from, to, COLONIST_SPEED / cartSlow());
   // Q4c.5: by a barge moored near the town where water comes near the host: it carries all the pack lacks at once, and saves
@@ -136,6 +139,8 @@ export function stepSupplyCaravans() {
     if (v.raidAt !== undefined) v.raidAt = moved(v.raidAt);
     if (v.raidAt !== undefined && state.cycleTick >= v.raidAt) return raided(v);
     if (state.cycleTick < v.start + v.path[v.path.length - 1].t) return;
+    // The host has sailed: they wait for it to land.
+    if (hostAtSea(v.clan)) return;
     releaseBoat(v);
     const lead = hostAt(), end = v.path[v.path.length - 1];
     // The host has moved on: after it.

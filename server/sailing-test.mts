@@ -14,7 +14,7 @@ import { loadSettlementTemplates } from "./src/settlementTemplates.js";
 import { loadCampTemplates } from "./src/camps.js";
 import { setTile } from "./src/chunks.js";
 import { addBoat, boatOfHero, floats, nearYard, type Boat } from "./src/boats.js";
-import { heroBoatInteract, hullFits, leaveBoat, planSail, rapidsRoll, sailHero, sailStep, stepSailing, whiteAt } from "./src/sailing.js";
+import { heroBoatInteract, hullFits, leaveBoat, planSail, rapidsRoll, sailHero, sailStep, stepSailing, underBridge, whiteAt } from "./src/sailing.js";
 import { worldRng } from "./src/abstract.js";
 import { tileAtOrNone, waterDepth } from "./src/tiles.js";
 import { worldWater } from "./src/worldWater.js";
@@ -28,7 +28,7 @@ const DT = 1 / 20;
 const hero = { id: "hero", profileKey: "sailing-test", clan: 0, dead: false, hp: 100, x: 0, y: 0, input: { dx: 0, dy: 0 }, socket: { readyState: 1, OPEN: 1, bufferedAmount: 0, send: () => {} } } as unknown as Player;
 players.set(hero.id, hero);
 state.creative = false;
-const wet = (b: { x: number; y: number }) => { const x = Math.floor(b.x), y = Math.floor(b.y); return floats(x, y) || (nearYard(x, y) && waterDepth(x, y) === WaterDepth.Shallow); };
+const wet = (b: { x: number; y: number }) => { const x = Math.floor(b.x), y = Math.floor(b.y); return floats(x, y) || underBridge(x, y) || (nearYard(x, y) && waterDepth(x, y) === WaterDepth.Shallow); };
 // Every tile of white water a hull can reach, and a calm stretch of big river.
 const scan = (ok: (x: number, y: number) => boolean) => { const out: [number, number][] = [], W = state.WORLD_TILES_X; for (let i = 0; i < W * state.WORLD_TILES_Y; i++) { const x = i % W, y = (i / W) | 0; if (ok(x, y)) out.push([x, y]); } return out; };
 const run = (b: Boat, path: [number, number][], limit = 40000) => {
@@ -56,6 +56,19 @@ await withClan(clans[0], async () => {
   const down = trip(best.from, best.to), up = trip(best.to, best.from);
   assert.ok(down < up * 0.75, `the same river trip: ${down.toFixed(1)} s down, ${up.toFixed(1)} s up`);
   log(`PASS the same river trip takes ${down.toFixed(1)} s downstream and ${up.toFixed(1)} s upstream`);
+
+  // ---- under a bridge ----
+  const span = scan((x, y) => underBridge(x, y)).map((q) => {
+    for (const [dx, dy] of [[1, 0], [0, 1]]) { let a = 1, z = 1; while (underBridge(q[0] - dx * a, q[1] - dy * a)) a++; while (underBridge(q[0] + dx * z, q[1] + dy * z)) z++;
+      const from: [number, number] = [q[0] - dx * a, q[1] - dy * a], to: [number, number] = [q[0] + dx * z, q[1] + dy * z]; if (floats(...from) && floats(...to)) return { from, to }; }
+    return null;
+  }).find((q) => q);
+  assert.ok(span, "a bridge over a big river");
+  const under = planSail("riverBarge", span.from, span.to), mast = planSail("seaShip", span.from, span.to);
+  assert.ok(under && under.path.length < 6, "a barge goes under it");
+  assert.ok(!mast || mast.seconds > under.seconds * 2, "a sea ship does not");
+  trip(span.from, span.to);
+  log("PASS a barge passes under a bridge, a sea ship does not");
 
   // ---- the helm: a hero steering blindly about never leaves the water ----
   delete state.progress.boats;
