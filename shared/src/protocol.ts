@@ -2106,6 +2106,8 @@ export function saveSlotLabel(slot: SaveSlot): string {
 }
 
 // Read-only pre-connection match summary. No hidden map, stock, profiles or save data.
+// Q5.2: GET /dialogue: the local NPC dialogue setting, and whether Ollama and the game's model were found.
+export interface DialogueStatus { mode: "off" | "talk"; model: string; ollama: boolean; hasModel: boolean }
 export interface MatchInfo {
  worldSize:{width:number;height:number};difficulty:Difficulty;creative:boolean;players:number;
  clans:{id:number;name:string;players:number}[];

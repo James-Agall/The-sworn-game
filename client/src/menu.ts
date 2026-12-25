@@ -1,3 +1,4 @@
+import { setupDialogueSetting } from "./dialogueSetting";
 import { CRIER_MUTE_PREF } from "@colony/shared/crier";
 import { ADVENTURE_CAM_PREF, START_STRATEGY_PREF } from "./adventure";
 import { DEFAULT_HERO_APPEARANCE, autosaveNumber, saveSlotLabel } from "@colony/shared/protocol";
@@ -114,6 +115,7 @@ export function renderSaveRows(
 }
 
 export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }) {
+  setupDialogueSetting(deps.serverUrl);
   const QUIT_URL = `${deps.serverUrl.replace(/^ws/, "http")}/quit`;
   const SAVES_URL = `${deps.serverUrl.replace(/^ws/, "http")}/saves`;
   const menu = document.getElementById("main-menu")!;

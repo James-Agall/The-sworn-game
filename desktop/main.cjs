@@ -32,12 +32,23 @@ function setupLog() {
   }
 }
 
-function freePort() {
+// The page keeps its settings by its address, port included: the same port each launch, or they are all lost. The one
+// used last time is kept in client-port.txt; another is taken (and kept) only when something else holds it.
+async function clientPortKept() {
+  const file = path.join(USER, "client-port.txt");
+  let port = 0;
+  try { port = Number(fs.readFileSync(file, "utf8")) || 0; } catch { /* first launch */ }
+  if (port > 1023 && port < 65536 && await freePort(port).catch(() => 0)) return port;
+  port = await freePort();
+  try { fs.writeFileSync(file, String(port)); } catch (err) { console.warn("client port not kept", err); }
+  return port;
+}
+function freePort(wanted = 0) {
   return new Promise((resolve, reject) => {
     const s = net.createServer();
     s.unref();
     s.on("error", reject);
-    s.listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => resolve(port)); });
+    s.listen(wanted, "127.0.0.1", () => { const { port } = s.address(); s.close(() => resolve(port)); });
   });
 }
 
@@ -57,7 +68,7 @@ function serveClient(root, port) {
       if (file !== root && !file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
       try { if (fs.statSync(file).isDirectory()) file = path.join(file, "index.html"); fs.statSync(file); }
       catch { res.writeHead(404).end("Not found"); return; }
-      res.writeHead(200, { "Content-Type": TYPES[path.extname(file).toLowerCase()] || "application/octet-stream" });
+      res.writeHead(200, { "Content-Type": TYPES[path.extname(file).toLowerCase()] || "application/octet-stream", "Cache-Control": "no-cache" }); // the address stays the same after an update
       fs.createReadStream(file).pipe(res);
     }).listen(port, "127.0.0.1", resolve);
   });
@@ -75,7 +86,7 @@ function saveAndQuit() {
 async function start() {
   setupLog();
   const serverPort = await freePort();
-  const clientPort = await freePort();
+  const clientPort = await clientPortKept();
   Object.assign(process.env, {
     PORT: String(serverPort),
     COLONY_HOST: "127.0.0.1",

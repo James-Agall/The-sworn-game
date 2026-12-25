@@ -10,6 +10,7 @@ import { releaseConversation } from './conversationHold.js';
 import {handleTypedTalk,typedTalkFailed} from './herolife.js';
 import { llm } from './llm/client.js';
 import { startLlm } from './llm/startup.js';
+import { chooseDialogueMode } from './llm/remembered.js';
 import {handleWatchAction} from './watch.js';
 import { handleBuySeed, handleCook } from "./cooking.js";
 import { handleFollow, handleReviveFollower, partySnapshot } from "./followers.js";
@@ -334,9 +335,7 @@ function handleMessage(player: Player, message: ClientMessage) {
   if(message.type==="dialogueText"){void handleTypedTalk(player,message.text).catch(()=>typedTalkFailed(player));return;}
   if(message.type==="llmSetting"){
     if(message.mode!=="off"&&message.mode!=="talk")return;
-    const changed=message.mode!==llm.getMode();llm.setMode(message.mode);
-    if(changed&&message.mode==="talk")void llm.preload();
-
+    chooseDialogueMode(message.mode,player.isHost);
     return;
   }
   // Multi-tile buildings: a message addressed to a part tile acts on its anchor (setTile does this itself,

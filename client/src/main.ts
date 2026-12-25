@@ -2117,7 +2117,6 @@ async function main() {
     },
   });
   const llmSelect=document.getElementById("set-llm") as HTMLSelectElement;
-  llmSelect.onchange=()=>{if(socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type:"llmSetting",mode:llmSelect.value}));};
   // Loading screen (loadingScreen.ts): big worlds being made / loaded / sent. Cancel asks the server to stop; the
   // menu is a page reload, as with the in-game Menu button.
   const loadingUi = createLoadingScreen({

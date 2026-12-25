@@ -1092,6 +1092,7 @@
         text-align: left;
       }
       .menu-section:first-child { margin-top: 0; }
+      #set-llm-note { max-width: 330px; user-select: text; }
       .set-note { display: block; font-size: 11.5px; font-style: italic; color: var(--ink-faint); }
       /* Segmented control (Difficulty): parchment chips, the chosen one sealed in red. */
       .seg {
@@ -1944,7 +1945,7 @@
           </div>
           <div class="menu-section">Display</div>
           <label class="menu-setting"><span>Show minimap</span><input type="checkbox" id="set-minimap" checked /></label>
-          <label class="menu-setting"><span>Local NPC dialogue</span><select id="set-llm" disabled title="Available after starting the game; shared server setting"><option value="off">Off</option><option value="talk">Talk</option></select></label>
+          <label class="menu-setting"><span>Local NPC dialogue<small id="set-llm-note" class="set-note" role="status"></small></span><select id="set-llm" disabled><option value="off">Off</option><option value="talk">Talk</option></select></label>
           <label class="menu-setting"><span>Show event notifications</span><input type="checkbox" id="set-events" checked /></label>
           <label class="menu-setting" title="The town crier's calls (raids, births, deaths, weddings, rulings). The Chronicle keeps them either way"><span>Town crier calls</span><input type="checkbox" id="set-crier" checked /></label>
           <label class="menu-setting" title="Close top-down camera locked on your hero (off: the older, wider tactical camera). Applies after a reload"><span>Close adventure camera</span><input type="checkbox" id="set-adventure-cam" checked /></label>

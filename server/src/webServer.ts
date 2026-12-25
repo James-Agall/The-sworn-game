@@ -5,6 +5,7 @@ import { SERVER_RUN, setSockets } from "./net.js";
 import type { MatchInfo } from "@colony/shared/protocol";
 import { MAX_MESSAGE_BYTES, checkAccess, isHostRequest, originAllowed } from "./access.js";
 import { strategyLog } from "./llm/strategy.js";
+import { chooseDialogueMode, dialogueStatus } from "./llm/remembered.js";
 import { clans, players, state } from "./state.js";
 import { listSaves, saveOnShutdown } from "./saves.js";
 
@@ -27,6 +28,17 @@ export const httpServer = createServer((req, res) => {
     res.end("stopping");
     console.log("[quit] Exit pressed on the main menu");
     setTimeout(() => saveOnShutdown("quit"), 150);
+    return;
+  }
+  // Q5.2 the dialogue setting, read and changed from Settings (also before a game starts). The host only, guarded as /quit is.
+  if (req.url?.split("?")[0] === "/dialogue") {
+    const ok = isHostRequest(req) && originAllowed(req);
+    if (req.method === "OPTIONS") { res.writeHead(ok ? 204 : 403, ok ? { ...readable, "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "X-Colony-Quit" } : {}); res.end(); return; }
+    const mode = new URL(req.url, "http://x").searchParams.get("mode");
+    const set = req.method === "POST" && req.headers["x-colony-quit"] === "1" && (mode === "off" || mode === "talk");
+    if (!ok || (req.method !== "GET" && !set)) { res.writeHead(403, json); res.end("{}"); return; }
+    if (set) chooseDialogueMode(mode, true);
+    void dialogueStatus().then((status) => { res.writeHead(200, json); res.end(JSON.stringify(status)); });
     return;
   }
   // Developer panel: the strategy engine's last decisions. Only with SWORN_STRATEGY_DEBUG=1.
