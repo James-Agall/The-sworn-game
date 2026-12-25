@@ -1092,7 +1092,8 @@
         text-align: left;
       }
       .menu-section:first-child { margin-top: 0; }
-      #set-llm-note, #copy-log-note { max-width: 330px; user-select: text; }
+      #set-llm-note, #copy-log-note, #set-ui-scale-note { max-width: 330px; user-select: text; }
+      .key-settings { text-align: left; } .key-settings summary { cursor: pointer; padding: 8px 4px; font-size: 15px; } .key-btn { min-width: 84px; } #keys-reset { margin: 10px 4px; }
       .set-note { display: block; font-size: 11.5px; font-style: italic; color: var(--ink-faint); }
       /* Segmented control (Difficulty): parchment chips, the chosen one sealed in red. */
       .seg {
@@ -1953,6 +1954,13 @@
           <label class="menu-setting" title="The town crier's calls (raids, births, deaths, weddings, rulings). The Chronicle keeps them either way"><span>Town crier calls</span><input type="checkbox" id="set-crier" checked /></label>
           <label class="menu-setting" title="Close top-down camera locked on your hero (off: the older, wider tactical camera). Applies after a reload"><span>Close adventure camera</span><input type="checkbox" id="set-adventure-cam" checked /></label>
           <label class="menu-setting" title="Start each game in the bird's-eye strategy view (Tab toggles). Applies after a reload"><span>Start in strategy view</span><input type="checkbox" id="set-start-strategy" /></label>
+          <div class="menu-setting"><span>Interface size<small id="set-ui-scale-note" class="set-note">Panels and text; the world stays as large as it is</small></span><select id="set-ui-scale" aria-label="Interface size"></select></div>
+          <div class="menu-section">Keys</div>
+          <details class="key-settings"><summary>Change keys</summary>
+            <p class="set-note">Click a key, then press the new one (Esc: leave it). The two keys swap places, so whatever else the new key did moves to the old one.</p>
+            <div id="key-list"></div>
+            <button id="keys-reset" type="button" class="cmd-btn">Back to the usual keys</button>
+          </details>
           <div class="menu-section">Sound</div>
           <label class="menu-setting"><span>Master</span><input type="range" id="set-vol-master" min="0" max="100" step="1" /></label>
           <label class="menu-setting"><span>Music</span><input type="range" id="set-vol-music" min="0" max="100" step="1" /></label>

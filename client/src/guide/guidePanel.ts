@@ -2,6 +2,7 @@
 // or the Guide button on the main menu. Pages: "All controls" (bindings.ts grouped by context, plus the build-tool
 // hotkeys read live from TOOLS) and one page per topic (topics.ts). A search box looks across every page. The last
 // page is remembered in localStorage (wrapped: private windows and blocked storage just start on the first page).
+import { keyHint } from "../keymap";
 import { BINDINGS, BINDING_BY_ID, BINDING_CONTEXT_LABEL, type Binding, type BindingContext } from "./bindings";
 import { toolHotkeys, TOOL_CATEGORY_LABEL } from "./hotkeys";
 import { TOPICS, TOPIC_BY_ID, type GuideSection, type GuideTopic } from "./topics";
@@ -93,7 +94,7 @@ function keyChips(keys: string[]): HTMLElement {
   keys.forEach((k, i) => {
     const note = i > 0 && /^[a-z+]/.test(k);
     if (i > 0) span.append(note ? " " : " + ");
-    span.append(note ? el("span", "guide-note", k) : el("kbd", undefined, k));
+    span.append(note ? el("span", "guide-note", k) : el("kbd", undefined, keyHint(k)));
   });
   return span;
 }

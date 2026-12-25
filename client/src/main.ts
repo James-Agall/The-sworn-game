@@ -1,4 +1,6 @@
 import "./clientLog"; // first: keeps early page errors for Settings > Copy log
+import { installKeymap } from "./keymap";
+import { scaleCanvas, uiScale } from "./uiScale";
 import { showStrategyDebug } from "./strategyDebug";
 import { setupStorePanel } from "./storePanel";
 import { setupLootPanel } from "./lootPanel";
@@ -178,7 +180,8 @@ async function main() {
   let bloodBannerId:string|undefined;
   const app = new Application();
   // roundPixels: sprites land on whole screen pixels (no shimmer while panning); the adventure zoom is whole-number too.
-  await app.init({ background: "#1a1a1a", resizeTo: window, roundPixels: true });
+  await app.init({ background: "#1a1a1a", resizeTo: window, roundPixels: true, resolution: uiScale(), autoDensity: true });
+  scaleCanvas(app);
   const perf = initPerfOverlay(app);
   document.getElementById("app")!.appendChild(app.canvas);
 
@@ -776,7 +779,7 @@ async function main() {
   // view waits for the first frame with the rider.
   const advCam = new AdventureCamera();
   let pendingStartStrategy = false;
-  const homeZoom = () => (adventurePrefs.on ? advCam.zoom : TACTICAL_ZOOM);
+  const homeZoom = () => (adventurePrefs.on ? advCam.zoom : TACTICAL_ZOOM) / uiScale(); // the interface size leaves the world as it is
   // LOD band drawn this frame ("tactical" whenever the strategy camera is inactive).
   let strategyBand: LodBand = "tactical";
   // Map band unit dots and the regiment banners (strategy mode only; see strategy/lod.ts).
@@ -3754,6 +3757,8 @@ async function main() {
   app.canvas.addEventListener("pointerleave", () => { buildTip.hidden = true; });
 }
 
+// Before every other key listener on the window: the player's own keys (Settings).
+installKeymap();
 // The in-game guide (? / the Guide buttons): set up first, so it also opens from the main menu and its Esc wins.
 setupGuide();
 // Developer panel for the NPC strategy engine: ?strategyDebug=1 (the server also needs SWORN_STRATEGY_DEBUG=1).

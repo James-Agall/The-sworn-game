@@ -112,7 +112,7 @@ async function start() {
     width: 1600, height: 900, minWidth: 1024, minHeight: 640,
     title: "The Sworn Game", backgroundColor: "#000000", autoHideMenuBar: true, show: false,
     icon: path.join(__dirname, "build", "icon.ico"),
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true,
+    webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, nodeIntegration: false, sandbox: true,
       ...(selfTestPlay ? { offscreen: true } : {}) }, // a hidden window draws about once a second, an off-screen one normally
   });
   win.removeMenu();

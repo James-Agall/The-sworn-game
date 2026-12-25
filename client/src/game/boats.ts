@@ -1,5 +1,6 @@
 // Q4c.3 boats near the player (snapshot `boats`): the hulls seen from above, turned to their heading and gliding between
 // snapshots, a hull bar once damaged, and the E prompt beside one the hero can take or leave.
+import { keyName } from "../keymap";
 import { Assets, Container, Graphics, Sprite, Text, type Application, type Texture } from "pixi.js";
 import { BOATS, BOAT_KINDS, type BoatKind } from "@colony/shared/boats";
 import type { ServerMessage } from "@colony/shared/protocol";
@@ -76,7 +77,7 @@ export function createBoats(deps: {
     }
     prompt.visible = !!near;
     if (near) {
-      prompt.text = mine ? "E  Step ashore" : near.row[7] ? "" : `E  Take the helm: ${BOATS[near.row[1]].label.toLowerCase()}`;
+      prompt.text = mine ? `${keyName("E")}  Step ashore` : near.row[7] ? "" : `${keyName("E")}  Take the helm: ${BOATS[near.row[1]].label.toLowerCase()}`;
       prompt.position.set(near.x, near.y - 40);
     }
   });

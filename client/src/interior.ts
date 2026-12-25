@@ -1,3 +1,4 @@
+import { keyName } from "./keymap";
 import { drawPlayerCombat, drawDuelCue, combatFx } from "./playerCombat";
 import type { CombatLive } from "@colony/shared/combatRules";
 import {EXPLORATION_REACH} from "@colony/shared/adventure";
@@ -823,7 +824,7 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
     interactionOutline.clear();interactionHint.hidden=true;highlighted=undefined;
     const hx=target.x/T-.5,hy=target.y/T-.5,objects=[...(view.exploration?.objects??[]),...(view.furniture??[]).filter(o=>!o.cleared).map(o=>({...o,available:true,secret:false}))],hovered=hover?objects.find(o=>o.available&&o.x===hover!.x&&o.y===hover!.y&&(!o.secret||Math.hypot(o.x-hx,o.y-hy)<1.8)):undefined;
     const nearby=objects.filter(o=>o.available&&Math.hypot(o.x-hx,o.y-hy)<=EXPLORATION_REACH).sort((a,b)=>Math.hypot(a.x-hx,a.y-hy)-Math.hypot(b.x-hx,b.y-hy))[0],use=hovered??nearby;
-    if(use&&!decorating){highlighted={x:use.x,y:use.y};const near=Math.hypot(use.x-hx,use.y-hy)<=EXPLORATION_REACH;interactionOutline.roundRect(use.x*T+2,use.y*T+2,T-4,T-4,3).stroke({width:2,color:near?0xf4db95:0xc0b69a,alpha:.8});interactionHint.textContent=near?`E · ${use.prompt} ${use.label}`:`${use.label} · Walk closer to ${use.prompt.toLowerCase()}`;interactionHint.hidden=false;}
+    if(use&&!decorating){highlighted={x:use.x,y:use.y};const near=Math.hypot(use.x-hx,use.y-hy)<=EXPLORATION_REACH;interactionOutline.roundRect(use.x*T+2,use.y*T+2,T-4,T-4,3).stroke({width:2,color:near?0xf4db95:0xc0b69a,alpha:.8});interactionHint.textContent=near?`${keyName("E")} · ${use.prompt} ${use.label}`:`${use.label} · Walk closer to ${use.prompt.toLowerCase()}`;interactionHint.hidden=false;}
     // The nearest dropped stack gets "E: pick up" (not while a container / door is highlighted: E uses that first).
     if(highlighted||decorating)drops.near(NaN,NaN);else drops.near(target.x,target.y);
     animateNpcs(performance.now());

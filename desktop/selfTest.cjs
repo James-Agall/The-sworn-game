@@ -18,7 +18,7 @@ module.exports = async function play(win, mode, outDir) {
     console.log(`[selftest] ${name}`);
   };
   const inGame = `document.getElementById("main-menu").hidden && !document.getElementById("next-bar").hidden && !document.getElementById("loading-title")?.offsetParent`;
-  const facts = () => js(`({ title: document.title, minimap: document.getElementById("set-minimap").checked, origin: location.origin })`);
+  const facts = () => js(`({ title: document.title, minimap: document.getElementById("set-minimap").checked, origin: location.origin, width: innerWidth, canvas: document.querySelector("canvas")?.width ?? 0 })`);
   fs.mkdirSync(outDir, { recursive: true });
   win.webContents.setBackgroundThrottling(false);
   const result = { mode, ok: false };
@@ -33,6 +33,7 @@ module.exports = async function play(win, mode, outDir) {
       await sleep(5000);
       await shot("2-new-game");
       await click("#set-minimap");
+      await js(`(() => { const s = document.getElementById("set-ui-scale"); s.value = "1.25"; s.dispatchEvent(new Event("change")); })()`);
       await click("#settings-btn");
       await until(`document.querySelector("#save-slot-list button")`, "the save slots");
       await click("#save-slot-list button");

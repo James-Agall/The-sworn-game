@@ -4,6 +4,7 @@
 // "Starting" until the first snapshot. Server work fills the bar to SERVER_SHARE %, the map transfer the rest.
 // Cancel (only while the server says the job is cancellable) asks the server to stop; the server then makes a small
 // stand-in world and this browser goes back to the main menu. Tips rotate every TIP_MS.
+import { keyHint } from "./keymap";
 import { LOAD_STAGES, LOADING_SCREEN_MIN_WORLD_TILES, type LoadStageId } from "@colony/shared/streaming";
 import type { ServerMessage } from "@colony/shared/protocol";
 
@@ -76,7 +77,7 @@ export function createLoadingScreen(opts: { onCancel: () => void; onBackToMenu: 
     tipEl.classList.remove("tip-in");
     // Restart the fade-in.
     void tipEl.offsetWidth;
-    tipEl.textContent = TIPS[tipIndex % TIPS.length];
+    tipEl.textContent = keyHint(TIPS[tipIndex % TIPS.length]);
     tipEl.classList.add("tip-in");
     tipIndex++;
   }

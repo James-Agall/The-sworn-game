@@ -1,3 +1,4 @@
+import { keyName } from "./keymap";
 import { vitalMeter, updateVitals } from "./vitals";
 // Solo hero phases 1-3 (docs PLAN-solo-hero.md; server/src/herolife.ts): the client side. Self-contained DOM: the
 // dialogue panel (portrait, short lines, 2-6 choices; 1-6 picks, Esc says farewell), needs meters + a Pack button in
@@ -520,7 +521,7 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
       life = l;
       // "" : two or more about equally near (E asks which).
       talkPrompt.hidden = l.talkName === undefined;
-      if (l.talkName !== undefined) talkPrompt.textContent = l.talkName ? `E: Talk to ${l.talkName}` : "E: Talk";
+      if (l.talkName !== undefined) talkPrompt.textContent = `${keyName("E")}: Talk${l.talkName ? ` to ${l.talkName}` : ""}`;
       foodF.style.width = `${l.food}%`;
       restF.style.width = `${l.rest}%`;
       updateVitals("food",l.food);updateVitals("rest",l.rest);updateVitals("energy",staminaPct(l));

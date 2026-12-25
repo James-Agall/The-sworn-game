@@ -20,6 +20,7 @@
     },
     "files": [
       "main.cjs",
+      "preload.cjs",
       "selfTest.cjs",
       "package.json",
       "build/icon.ico"

@@ -15,6 +15,7 @@
 // Interior fixes 2026-11-27: inside a HOSTILE interior (cave, ruin, bandit camp, mine / quarry) the hotbar shows
 // (interior.ts body.interior-hostile); weapons and spells work, the tool slots are dimmed ("Not usable in here": the
 // server refuses every tool indoors) and cannot be armed, so Space always attacks there (deps.toolsOff).
+import { keyName } from "./keymap";
 import { Graphics } from "pixi.js";
 import { TileType, isWaterTile, type GearItem } from "@colony/shared/protocol";
 import { CROPS, CropStage, type CropId } from "@colony/shared/zones";
@@ -497,7 +498,7 @@ export function setupHeroTools(deps: HeroToolsDeps): HeroToolsUi {
       const ts = deps.tileSize();
       highlight.rect(tg.tx * ts + 1, tg.ty * ts + 1, ts - 2, ts - 2).stroke({ width: 2, color: what ? 0xf2c94c : 0xffffff, alpha: what ? 0.95 : 0.35 });
     }
-    const text = t ? `${HERO_TOOL_LABEL[t]}${what ? `: ${what} (E / Space / click)` : ""}` : what ? `${what} (E)` : "";
+    const text = t ? `${HERO_TOOL_LABEL[t]}${what ? `: ${what} (${keyName("E")} / ${keyName("Space")} / click)` : ""}` : what ? `${what} (${keyName("E")})` : "";
     if (text !== hintSig) {
       hintSig = text;
       hint.textContent = text;

@@ -3,6 +3,7 @@
 // small shadow, static (nothing per frame). The nearest stack within reach gets a "E  Pick up ..." prompt (E picks up
 // through the server's interact priority: talking first); hovering a stack shows "Click: pick up ..." and a click
 // sends pickupGround.
+import { keyName } from "./keymap";
 import { Container, Graphics, Sprite, Text, Texture } from "pixi.js";
 import type { GravestoneSnapshot, GroundItemSnapshot } from "@colony/shared/protocol";
 import { PACK_LABEL } from "@colony/shared/herolife";
@@ -109,12 +110,12 @@ export function createGroundItems(tileSize: () => number): GroundItemsUi {
     if (!it) {
       label.visible = !!nearBody;
       if (nearBody) {
-        if (label.text !== "E: loot the body") label.text = "E: loot the body";
+        const say = `${keyName("E")}: loot the body`; if (label.text !== say) label.text = say;
         label.position.set(nearBody.x, nearBody.y - 14);
       }
       return;
     }
-    const text = `${id === nearId ? "E" : "Click"}: pick up ${groundItemName(it.snap)}`;
+    const text = `${id === nearId ? keyName("E") : "Click"}: pick up ${groundItemName(it.snap)}`;
     if (label.text !== text) label.text = text;
     label.position.set(it.node.x, it.node.y - 11);
     label.visible = true;

@@ -51,7 +51,9 @@ try {
   assert.equal(first.origin, again.origin, "the page keeps its address");
   assert.equal(first.minimap, false);
   assert.equal(again.minimap, false, "a setting changed in the first run is still changed");
-  console.log("PASS a changed setting is kept after a restart");
+  assert.equal(first.width, again.width);
+  assert(Math.abs(again.width - 1600 / 1.25) < 3 && Math.abs(again.canvas - 1600) < 4, `the interface at 125% (${again.width} wide), the world still at full sharpness (${again.canvas})`);
+  console.log("PASS changed settings, the interface size too, are kept after a restart");
   console.log(`pictures in ${OUT}`);
 } finally {
   if (OUT.startsWith(user)) console.log("(pictures removed: pass --out to keep them)");

@@ -109,7 +109,7 @@ export const BINDINGS: Binding[] = [
   { id: "overlays", keys: ["F6-F10"], context: "camera", action: "Strategy view: map overlays, one key each: happiness, food reach, weak points in the walls, work cover, road traffic (the same key hides it; also Overlay in the top bar)", check: { file: "strategy/overlays.ts", has: "OVERLAYS.find((x) => x.key === e.code)" } },
   { id: "partyscreen", keys: ["Shift", "P"], context: "army", action: "Party screen: everyone in your army, where they are, food, wages, unpaid days and gear; dismiss and promote (also Army in the strategy top bar)", check: { file: "strategy/army.ts", has: 'e.code === "KeyP" && e.shiftKey' } },
   // ---- boats ----
-  { id: "helm", keys: ["E", "by a boat"], context: "hero", action: "Take the helm of a boat of yours; at the helm: step ashore, close to land", check: { file: "game/boats.ts", has: "E  Take the helm" } },
+  { id: "helm", keys: ["E", "by a boat"], context: "hero", action: "Take the helm of a boat of yours; at the helm: step ashore, close to land", check: { file: "game/boats.ts", has: "  Take the helm: " } },
   { id: "steer", keys: ["Walking keys", "at the helm"], context: "hero", action: "Steer the boat", check: { file: "main.ts", has: "myAfloat = !!meSnap?.afloat" } },
   { id: "boatstab", keys: ["Towns", "Boats tab"], context: "army", action: "Strategy view: buy and hire boats in a port, and send, trade, ferry, call home or show your own", check: { file: "strategy/towns.ts", has: '["boats", "Boats"]' } },
   // ---- interiors ----

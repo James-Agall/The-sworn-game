@@ -70,6 +70,7 @@ export const TOPICS: GuideTopic[] = [
           "The Progression panel (top centre) opens with your first days: a house, food, a tavern and the first raid. Each line ticks itself when done, and the list goes once all four are.",
           `- New Game (Solo): just your hero, a few stone tools and some gold, near a human settlement. Gather, trade and take work, then found a camp from the Pack panel (${costText(FOUND_CAMP_COST)}): a Town Center and two settlers. Until then there are no night raids, but from day 2 a lone bandit scout may come for you.`,
           "- Creative: a test world with endless resources and instant building.",
+          "Settings, Keys changes the keys: the lists in this guide then show yours, while its text goes on naming the usual ones. Interface size makes the panels and text larger or smaller.",
           "Settings on the menu pick the map size and the difficulty (easy / normal / hard: more or fewer, weaker or stronger enemies).",
         ],
       },
