@@ -111,6 +111,21 @@ const labels = [...mapSrc.matchAll(/el\("button", "[^"]*", "([A-Z][^"]+)"\)/g)].
 check(labels.length >= 19, `the world map's buttons were found (${labels.length})`);
 for (const l of labels) check(campaign.includes(l.toLowerCase()), `the Campaign page names "${l}"`);
 
+// Q5.11: the Strategy mode page names every button of the bar, every Towns tab and every order key; the party screen's
+// page every tab and button of that screen; both tips open a page that exists.
+const pageText = (id: string) => TOPIC_BY_ID.get(id)!.sections.flatMap((s) => [s.heading, ...s.body]).join("\n");
+const strategyPage = pageText("strategy"), partyPage = pageText("partyscreen"), mainSrc = readFileSync(path.join(SRC, "main.ts"), "utf8");
+const bar = [...mainSrc.slice(mainSrc.indexOf("setupManageBar([")).split("]);")[0].matchAll(/label: "([^"]+)"/g)].map((m) => m[1]);
+const pairs = (src: string, name: string) => [...src.split(`const ${name}`)[1].split(";")[0].split("= ")[1].matchAll(/\["\w+", "([^"]+)"\]/g)].map((m) => m[1]);
+const townTabs = pairs(boatTab, "TABS"), places = pairs(armyScreen, "PLACES");
+check(bar.length >= 8 && townTabs.length >= 7 && places.length >= 9, `the bar, tabs and places are found (${bar.length}, ${townTabs.length}, ${places.length})`);
+for (const l of [...bar, ...townTabs]) check(strategyPage.includes(l), `the Strategy mode page names "${l}"`);
+for (const id of ["orders", "settings"]) for (const k of BINDING_BY_ID.get(id)!.keys[1].split(" ")) check(strategyPage.includes(`Shift+${k} `), `the Strategy mode page names Shift+${k}`);
+const armyButtons = new Set([...armyScreen.matchAll(/button\(([^\n]*?), (?:undefined|m\.|d\.|p\.|g\.)/g)].flatMap((m) => [...m[1].matchAll(/["`]([A-Z][A-Za-z ?]+)/g)].map((n) => n[1].trim())));
+check(armyButtons.size >= 13, `the party screen's buttons are found (${[...armyButtons].join(", ")})`);
+for (const l of [...places, ...armyButtons]) check(partyPage.includes(l), `the party screen's page names "${l}"`);
+for (const m of readFileSync(path.join(SRC, "modeTips.ts"), "utf8").matchAll(/page: "(\w+)"/g)) check(TOPIC_BY_ID.has(m[1]), `the tip's page "${m[1]}" exists`);
+
 // 6. The HUD and main-menu buttons exist in index.html and main.ts sets the guide up.
 const html = readFileSync(path.join(SRC, "../index.html"), "utf8");
 check(html.includes('id="guide-btn"'), "index.html has the HUD Guide button");

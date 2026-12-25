@@ -166,3 +166,4 @@ server/dialogue-setting-test.mjs
 server/first-days-test.mts
 client/keymap-test.mjs
 client/about-test.mjs
+server/mode-tips-test.mts

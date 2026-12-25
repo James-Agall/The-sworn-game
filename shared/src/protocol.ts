@@ -1356,8 +1356,12 @@ export interface TownCenterSnapshot {
 // building types still locked and what each needs, the Next steps lines and the hand recipes.
 // Q5.3: the first days' list (server/src/firstDays.ts); gone once every line is done.
 export interface FirstDaysGoal { label: string; hint: string; done: boolean }
+// Q5.11: the first-use tips of strategy mode and campaign mode (server/src/modeTips.ts); gone once both are seen.
+export const MODE_TIPS = ["strategy", "campaign"] as const;
+export type ModeTip = (typeof MODE_TIPS)[number];
 export interface ProgressionSnapshot {
   firstDays?: FirstDaysGoal[];
+  modeTips?: { id: ModeTip; due: boolean }[];
   // true: no gates (creative "unlock all", or the test-only unlock).
   open: boolean;
   items: Record<string, number[]>;
@@ -1573,6 +1577,7 @@ export type ClientMessage =
   | { type: "storeAct"; store: string; act: "open" | "close" | "buy" | "sell" | "offer" | "haggle" | "config"; key?: string; qty?: number; forSale?: boolean; price?: StorePriceSetting; reserve?: number }
   | {type:"partyCommand";id:string;command:PartyCommand}
   // Q3.14: give a companion role to a Keep hero (heroId "" empties it); slot: the task force a captain leads.
+  | {type:"modeTipSeen";tip:ModeTip}
   | {type:"stewardOrder";objective?:StewardObjective;answer?:boolean}
   | {type:"assignRole";role:PartyRoleId;heroId:string;slot?:number}
   | { type: "join"; name?: string }

@@ -137,6 +137,9 @@ export interface GuideApi {
   isOpen(): boolean;
 }
 
+// Opens the guide from elsewhere (modeTips.ts); set by setupGuide.
+export let openGuide: (page?: string) => void = () => {};
+
 export function setupGuide(): GuideApi {
   const style = el("style");
   style.textContent = CSS;
@@ -331,5 +334,6 @@ export function setupGuide(): GuideApi {
     });
   }
 
+  openGuide = open;
   return { open, close, isOpen: () => !modal.hidden };
 }

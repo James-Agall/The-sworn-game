@@ -1,4 +1,5 @@
 import "./recentLog.js"; // first: keeps the log lines of everything below
+import { modeTipSeen } from "./modeTips.js";
 import { EventEmitter } from "node:events";
 import { REPLAY, recordJoin, recordLeave, recordMessage, recordStep, replay } from "./recording.js";
 import { calendarSnapshot } from "./today.js";
@@ -599,6 +600,8 @@ function handleMessage(player: Player, message: ClientMessage) {
   } else if (message.type === "armyMarch") {
     handleArmyMarch(player, message.id, message.on);
     sendTo(player, { type: "army", ...armySnapshot(player) });
+  } else if (message.type === "modeTipSeen") {
+    modeTipSeen(message.tip);
   } else if (message.type === "armyOrder") {
     handleArmyOrder(player, message.order);
     sendTo(player, { type: "army", ...armySnapshot(player) });

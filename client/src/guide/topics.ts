@@ -263,33 +263,94 @@ export const TOPICS: GuideTopic[] = [
   },
   {
     id: "army",
-    title: "Army and strategy",
-    blurb: "Training soldiers, regiments, task forces, stances and the strategy view's orders.",
-    bindings: ["tab", "select", "rightselect", "box", "order", "orderline", "orderqueue", "ordermove", "stance", "taskforce", "recall", "orders", "settings", "cycle", "cards", "partyscreen", "wheel", "pan", "middrag", "home", "minimap"],
+    title: "Soldiers and battle",
+    blurb: "Training and hiring soldiers, stances, and what wins a fight.",
+    bindings: ["select", "rightselect", "box", "order", "stance"],
     sections: [
       {
         heading: "Soldiers",
         body: [
           "Unit buildings (Hall of the Sworn for knights, Archery Range, Militia Camp, Stables for cavalry) have a Train unit button: it turns a free adult villager into a soldier at once. Militia can start with no gear (they hit harder with a spear and leather); every other soldier needs one weapon and one armour of the building's tier from your stock, forged at your Blacksmith. Each house built right beside a unit building makes room for one more soldier.",
           "The Siege Workshop builds battering rams and catapults from its panel. In an emergency the Town Center's Call to arms turns villagers into militia for a while.",
-          "The party screen (Shift+P, or Army in the strategy top bar) lists everyone in your army: who follows you, who waits at home, in a garrison or away, and who is knocked out, with each one's level, food and wage a day, unpaid days and gear. Dismiss pays off a hired soldier, or sends one of your own back to the village with the gear returned to the armoury; hired soldiers with enough experience can be promoted there for gold.",
-        ],
-      },
-      {
-        heading: "Regiments and orders",
-        body: [
-          "Soldiers fight as regiments: a front line, archers behind, riders on the wings. In the strategy view a click selects a whole regiment (Alt: just that soldier), a right-click moves or attacks, and a right-drag lays the formation out along a line. Shift queues waypoints; Ctrl makes an attack-move.",
           "Each town raises soldiers in its region's way: Hill Clans hit hard and breed bowmen, Marsh Wardens fight with spears and pikes, Vale Riders are quick and take to the saddle, and the Free Guard is tough and well armoured. The Recruit tab says which. A soldier keeps the names, strength and promotions of the town it came from.",
           "Towns > Recruit (strategy view): each discovered town offers villagers and soldiers, better ones the better it likes you, with new faces every few days. Someone of yours must be at its walls. Soldiers cost a fee and a daily wage, eat like anyone but take no bed, follow you while your party has room (else they march home), can be dismissed, leave after two unpaid days, count against a party limit that grows with your Town Centers, and can be promoted once experienced (Soldiers tab).",
-          "You can build and paint zones straight from strategy view, up to 40 tiles from your hero or one of your Town Centers: the bar at the top opens Build, Zones, Work and Craft. The Army window sets how many soldiers stay in each of your towns as its garrison: they meet raiders there while you are away. The roads of your caravans are drawn on the map, coloured by danger, with what the last trip brought home. A red preview says why a spot is refused.",
-          "Shift+F / G / H / R / C / B arm attack-move, follow, hold, retreat, charge and bombard; Shift+T / V / Q toggle hold fire, skirmish and the formation shape. Z / X / E set the Defensive, Normal or Aggressive stance.",
-          "Ctrl+1-9 saves the selection as a task force; 1-9 in the strategy view (or Alt+1-9 anywhere) selects it again, a second tap centres on it. The card bar along the bottom lists your regiments.",
         ],
       },
       {
         heading: "Battle",
         body: [
           "Morale matters: flanked, tired or leaderless regiments break and run, and rally again later. Cavalry charge hard after a straight run; rams break walls and gates; catapults shell from range.",
+        ],
+      },
+    ],
+  },
+  // Q5.11. The guide test checks that this page names every button of the bar at the top, every tab of the Towns
+  // window and every order key, and that the next one names every tab and button of the party screen.
+  {
+    id: "strategy",
+    title: "Strategy mode",
+    blurb: "The town and its army from above: building, work, towns and orders.",
+    bindings: ["tab", "wheel", "pan", "middrag", "home", "minimap", "select", "box", "order", "orderline", "orderqueue", "ordermove", "orders", "settings", "cycle", "taskforce", "recall", "cards"],
+    sections: [
+      {
+        heading: "Going up and coming back",
+        body: [
+          "Tab (or the Command button) lifts the view above your hero; Tab again brings you back down. The game goes on meanwhile, and your hero stands where you left them.",
+          "Move the view with W A S D, the edges of the screen or a middle-button drag, scroll to zoom, and click the minimap to jump there. Zoomed far out, soldiers become markers.",
+        ],
+      },
+      {
+        heading: "The bar at the top",
+        body: [
+          "- World: the world map of campaign mode.",
+          "- Towns: the towns you know, in seven tabs. Recruit (villagers and soldiers for hire), Trade, Diplomacy, Boats, Caravans, Soldiers (your hired ones and their promotions) and Jobs.",
+          "- Army: the party screen, with everyone in your army.",
+          "- Build and Zones: place buildings and paint fields, stockpiles, home areas and patrols, up to 40 tiles from your hero or one of your Town Centers. A red preview says why a spot is refused.",
+          "- Work: who does which job. Craft: orders for every workshop.",
+          "- Overlay: colours the map by happiness, food reach, weak points, work cover or road traffic, one after the other (F6 to F10).",
+          "The strip under the bar shows how long the army's food, wages, ammunition and medicine last, its morale, its wounded and its load. The roads of your caravans are drawn on the map, coloured by danger, with what the last trip brought home.",
+        ],
+      },
+      {
+        heading: "Regiments and orders",
+        body: [
+          "Soldiers fight as regiments: a front line, archers behind, riders on the wings. In the strategy view a click selects a whole regiment (Alt: just that soldier), a right-click moves or attacks, and a right-drag lays the formation out along a line. Shift queues waypoints; Ctrl makes an attack-move.",
+          "Orders for the selected soldiers, each followed by a right-click on the target where it needs one: Shift+F attack-move, Shift+G follow, Shift+H hold, Shift+R retreat, Shift+C charge, Shift+B bombard.",
+          "Settings of the selected soldiers: Shift+T hold fire, Shift+V skirmish, Shift+Q the formation shape (line, block, wedge, loose or shield wall), Alt+C cycle charge for cavalry. Z / X / E set the Defensive, Normal or Aggressive stance.",
+          "Ctrl+1-9 saves the selection as a task force; 1-9 in the strategy view (or Alt+1-9 anywhere) selects it again, a second tap centres on it. The card bar along the bottom lists your regiments.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "partyscreen",
+    title: "The party screen",
+    blurb: "Everyone in your army on one page: food, wages, gear, garrisons, boats and orders.",
+    bindings: ["partyscreen"],
+    sections: [
+      {
+        heading: "Who is where",
+        body: [
+          "Shift+P opens it anywhere (also Army at the top of strategy mode). The tabs sort your soldiers and Keep heroes: Everyone, Following (with your hero), Marching (behind them, with the army), Indoors, On the road, At home, Garrisons, Away and Knocked out. Each line shows level, health, food and wage a day, unpaid days and gear.",
+          "- March with army: this soldier comes along when your hero travels. Stay here: they wait where they are. Follow me: a marching soldier steps up into the party at your side while there is room.",
+          "- Make archer, and the like: promote a hired soldier with enough experience, for gold. Your own soldiers rise with their camp.",
+          "- Dismiss, then Really dismiss?: a hired soldier goes home for good; your own goes back to the village and the gear to the armoury.",
+          "- Whole army: Hold or Follow me gives everyone who follows or marches one order at once.",
+        ],
+      },
+      {
+        heading: "Food, wages and the pack",
+        body: [
+          "The top lines tell how many days of food and wages are left, then list each supply the army packed: how much, its use a day, the days it lasts and its load. Unpaid or unfed soldiers lose heart, and leave after a while.",
+          "- Pack: Light, Full or Heavy. Heavy lasts more days, but an overloaded army is slower on the world map. Mules and wagons, bought under Towns, Caravans, carry more.",
+          "- While the army is away a supply caravan leaves your nearest town each dawn. Hold caravans back keeps them home when the road is dangerous; Send caravans lets them go again.",
+        ],
+      },
+      {
+        heading: "Garrisons and boats",
+        body: [
+          "The + and \u2212 buttons set how many soldiers stay in each of your towns. They meet raiders there while you are away, and a town taken by force needs them, or its people leave and then rise.",
+          "Your boats are listed with their crews, what the crews cost and what fishing brings in. Pay off crew lays a boat up; Take on (and the number) crews it again.",
         ],
       },
     ],

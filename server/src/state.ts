@@ -396,6 +396,8 @@ export interface ClanProgress {
   // whether the nearest tavern has been called out (tavernTip.ts). Both optional.
   settledDay?: number;
   tavernTold?: boolean;
+  // Q5.11 (modeTips.ts): the mode tips already seen.
+  modeTips?: string[];
   // Q5.3 (firstDays.ts): the first days' goals done, and the day the first raid set out.
   firstDays?: string[];
   firstRaid?: number;

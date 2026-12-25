@@ -1,4 +1,5 @@
 import "./clientLog"; // first: keeps early page errors for Settings > Copy log
+import { setupModeTips } from "./modeTips";
 import { installKeymap } from "./keymap";
 import { scaleCanvas, uiScale } from "./uiScale";
 import { showStrategyDebug } from "./strategyDebug";
@@ -2182,6 +2183,7 @@ async function main() {
   let lastGoalIndex = -1;
 
   const partyUi=setupPartyUi(sendMessage);
+  let modeTips: ReturnType<typeof setupModeTips> | undefined;
   let wasNight = false;
   let minimapTurn = false;
   socket.addEventListener("message", (event) => {
@@ -2204,6 +2206,7 @@ async function main() {
       socket.welcomed(message.run);
       heroPredictor.reset(); serverClock.reset(); lastSnapshotTick = -1; predictionOn = false;
       partyUi.reset();
+      modeTips?.reset();
       clearRaidWarnings();
       groundUi.clear();
       festivalProps.clear();
@@ -2279,6 +2282,7 @@ async function main() {
       loadingSnapshotSeen = true;
       creativeUi.onSnapshot(message);
       applyProgression(message.progression);
+      modeTips?.update(message.progression);
       interpBeforeSnapshot(message.tick);
       syncPlayers(message.players);
       interiorRef.ui?.onPlayers(message.players);
@@ -3101,6 +3105,12 @@ async function main() {
     toggleCampaign();
   });
   worldMapRef = worldMap;
+  modeTips = setupModeTips({
+    send: (msg) => sendMessage(msg),
+    open: { strategy: toggleStrategy, campaign: toggleCampaign },
+    inMode: (id) => (id === "strategy" ? strategyCam.inStrategy : worldMap.open),
+    busy: () => !!interiorRef.ui?.active() || !document.getElementById("main-menu")!.hidden,
+  });
   setupManageBar([
     { label: "World", title: "World map: every region, the towns and camps you know, and your host", open: toggleCampaign },
     { label: "Towns", title: "Recruit, trade, caravans and your hired soldiers", open: () => townsWindow.toggle() },
