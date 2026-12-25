@@ -1,5 +1,7 @@
 // clientLog.ts (Q5.6): the page's newest warnings and errors, and Settings > Copy log, which puts them on the clipboard
 // with the server's newest lines (server/src/recentLog.ts) for a bug report. Imported first, so early errors are kept.
+import { APP_VERSION } from "./about";
+
 const KEEP = 100;
 const lines: string[] = [];
 const keep = (level: string, text: string) => {
@@ -21,7 +23,7 @@ async function reportText(serverUrl: string): Promise<string> {
     server = res.ok ? ((await res.json()) as { lines: string[] }).lines.join("\n") : "(only the host can read the server's log)";
   } catch { server = "(the server did not answer)"; }
   return [
-    `The Sworn Game, ${new Date().toISOString()}`,
+    `The Sworn Game ${APP_VERSION}, ${new Date().toISOString()}`,
     `${navigator.userAgent}; screen ${innerWidth}x${innerHeight} at ${devicePixelRatio}`,
     "", "== page ==", lines.join("\n") || "(no warnings or errors)", "", "== server ==", server,
   ].join("\n");

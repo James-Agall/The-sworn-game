@@ -1,8 +1,9 @@
 {
   "name": "the-sworn-game",
   "productName": "The Sworn Game",
-  "version": "0.1.0",
-  "description": "The Sworn Game",
+  "version": "0.9.0",
+  "description": "A colony at the edge of the Hunger",
+  "author": "James Argall",
   "private": true,
   "main": "main.cjs",
   "scripts": {
