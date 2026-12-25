@@ -1,6 +1,6 @@
 // Q7b.22 Forge: the drawing.
 import { HEATS, QUENCH, type Forge } from "@colony/shared/minigames/forge";
-import { CREAM, INK, box, disc, drawMarks, ground, icon, note, pointer, poly, sprite, text, tool, type View } from "./draw";
+import { box, CREAM, disc, drawMarks, fit, flame, ground, icon, INK, note, pointer, poly, puff, sprite, text, tool, type View } from "./draw";
 
 // The colour of iron at heat v.
 export const ironColor = (v: number) => {
@@ -18,16 +18,19 @@ function gauge(g: CanvasRenderingContext2D, v: number, want: number, half: numbe
 export const view: View<Forge> = (g, s, io, t) => {
   ground(g, "dark");
   const v = s.phase === "quench" ? s.cool : s.v;
+  // The painted bar passes from one heat to the next: grey, red, orange, yellow-white.
+  const at = Math.max(0, Math.min(3, v < 0.45 ? v / 0.45 : v < 0.72 ? 1 + (v - 0.45) / 0.27 : 2 + (v - 0.72) / 0.2)), lo = Math.min(2, Math.floor(at));
   const bar = (x: number, y: number) => {
+    const part = (n: number, alpha: number) => fit(g, `forge/bar${n}`, x - 415, y - 66, 577, 116, { alpha });
+    if (part(lo, 1)) { part(lo + 1, at - lo); return; }
     box(g, x - 150, y - 15, 300, 30, ironColor(v), INK, 6);
     box(g, x + 146, y - 7, 90, 14, "#5b5a5e", INK, 4);
   };
   if (s.phase === "heat") {
     note(g, `Heat ${s.n + 1} of ${HEATS}: let go when the colour is right`);
-    disc(g, 330, 235, 120, "#1a0f0a", "#5a4636", 8);
-    for (let i = 0; i < 26; i++) disc(g, 240 + ((i * 47) % 180), 215 + ((i * 29) % 70), 13, i % 3 ? "#7a2414" : io.held.has("a") ? "#f2872a" : "#b8421a");
+    if (!fit(g, `forge/coals${s.v > 0.75 ? 2 : io.held.has("a") || s.v > 0.35 ? 1 : 0}`, 190, 178, 290, 150)) disc(g, 330, 235, 120, "#1a0f0a", "#5a4636", 8), Array.from({ length: 26 }, (_, i) => disc(g, 240 + ((i * 47) % 180), 215 + ((i * 29) % 70), 13, i % 3 ? "#7a2414" : io.held.has("a") ? "#f2872a" : "#b8421a"));
     bar(330, 225);
-    if (io.held.has("a")) for (let i = 0; i < 8; i++) { const h = 40 + 20 * Math.sin(t * 14 + i); poly(g, [{ x: 240 + i * 24, y: 260 }, { x: 252 + i * 24, y: 260 - h }, { x: 264 + i * 24, y: 260 }], "#ff9a3088"); }
+    if (io.held.has("a")) for (let i = 0; i < 8; i++) { const h = 40 + 20 * Math.sin(t * 14 + i); if (i > 4) break; flame(g, 250 + i * 42, 262, h + 12, t, i) || poly(g, [{ x: 240 + i * 24, y: 260 }, { x: 252 + i * 24, y: 260 - h }, { x: 264 + i * 24, y: 260 }], "#ff9a3088"); }
     gauge(g, s.v, s.want, s.half);
     return;
   }
@@ -43,9 +46,9 @@ export const view: View<Forge> = (g, s, io, t) => {
     return;
   }
   note(g, s.quench === undefined ? "Quench as the colour meets the green" : s.quench > 0.7 ? "A clean quench" : "It hisses badly");
-  box(g, 200, 250, 260, 100, "#4a6f85", INK, 14, 5);
+  fit(g, "forge/quench_trough", 190, 238, 280, 128) || box(g, 200, 250, 260, 100, "#4a6f85", INK, 14, 5);
   bar(320, s.quench === undefined ? 170 : 275);
-  if (s.quench !== undefined) for (let i = 0; i < 10; i++) disc(g, 220 + i * 24, 235 - ((t * 60 + i * 17) % 80), 14, "#ffffff44");
+  if (s.quench !== undefined) for (let i = 0; i < 10; i++) { const up = (t * 60 + i * 17) % 80; puff(g, 220 + i * 24, 235 - up, up / 80, 54) || disc(g, 220 + i * 24, 235 - up, 14, "#ffffff44"); }
   gauge(g, s.cool, QUENCH, s.half);
   text(g, "Press!", 330, 120, 18, Math.abs(s.cool - QUENCH) < s.half ? "#c9f28a" : "#ffffff33", "center", true);
 };

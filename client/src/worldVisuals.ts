@@ -12,7 +12,7 @@ import { artUrl, frameUrls } from "./unitVisuals";
 export const TILE_SPRITE_FILES: Partial<Record<TileType, string>> = {
   [TileType.CityWatch]:"barracks",
   [TileType.BanditTent]: "regions-v2/tent",
-  [TileType.BanditHall]: "regions-v2/tent",
+  [TileType.BanditHall]: "regions-v2/bandit-hall",
   [TileType.CampSideEntrance]: "regions-v4/bandit-gate",
   [TileType.RuinTower]: "regions-v4/ruin-tower",
   [TileType.RuinMasonry]: "regions-v4/ruin-masonry",
@@ -22,7 +22,7 @@ export const TILE_SPRITE_FILES: Partial<Record<TileType, string>> = {
   [TileType.Overgrowth]: "regions-v4/brambles",
   [TileType.BanditTower]: "regions-v4/watchtower",
 
-  [TileType.CampEntrance]: "regions-v2/tent",
+  [TileType.CampEntrance]: "regions-v2/camp-entrance",
   [TileType.CaveEntrance]: "regions-v3/cave-entrance",
   [TileType.RuinEntrance]: "regions-v3/ruin-entrance",
   [TileType.RuinSideEntrance]: "regions-v3/ruin-entrance",
@@ -30,7 +30,7 @@ export const TILE_SPRITE_FILES: Partial<Record<TileType, string>> = {
   [TileType.MarshGround]: "regions-v2/marsh",
   [TileType.MarshReeds]: "regions-v2/reeds",
   [TileType.RiverBridge]: "regions-v2/bridge-h",
-  [TileType.StoneBridge]: "regions-v2/bridge-h",
+  [TileType.StoneBridge]: "regions-v2/stone-bridge-h",
   [TileType.PrisonCage]: "regions-v2/cage",
   [TileType.Rampart]: "fortifications/rampart_00",
   [TileType.WallLadder]: "fortifications/ladder_v",

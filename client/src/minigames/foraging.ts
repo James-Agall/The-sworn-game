@@ -1,9 +1,10 @@
 // Q7b.15 Foraging: the drawing.
 import { KINDS, type Foraging, type Kind } from "@colony/shared/minigames/foraging";
-import { BAD, CREAM, GOOD, INK, box, disc, ground, line, meter, sprite, text, type G, type View } from "./draw";
+import { art, BAD, box, CREAM, disc, GOOD, ground, INK, line, meter, sprite, text, type G, type View } from "./draw";
 
 const COLORS = ["#8a5a30", "#a8402c", "#ece2c4", "#f7f3e4", "#6a62b4", "#b84a8c"];
 export function plant(g: G, k: Kind, x: number, y: number, s: number) {
+  if (art(g, `foraging/${k.name.toLowerCase().replace(/'/g, "").replace(/ /g, "_")}`, x, y - 8, 46 * s)) return;
   g.save();
   g.translate(x, y);
   g.scale(s, s);

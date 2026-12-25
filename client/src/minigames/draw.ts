@@ -1,6 +1,7 @@
 // Phase 7b mini games: the drawings the games share, on a 640 x 380 canvas in the parchment's colours. Each part here
 // draws a part of shared/src/minigames/parts.ts.
 import { MINI_H, MINI_W, type MiniIo } from "@colony/shared/minigames";
+import { MINI_ART, miniUrl } from "./art";
 import type { Heat, Marks, Needle, Pt, Rhythm, Trace } from "@colony/shared/minigames/parts";
 
 export type G = CanvasRenderingContext2D;
@@ -8,21 +9,82 @@ export interface View<S = any> { (g: G, s: S, io: MiniIo, t: number, ease: numbe
 export const INK = "#392b1d", BROWN = "#6e5436", TAN = "#a88856", CREAM = "#fff1cf", GOOD = "#4f7a2a", BAD = "#a02a1c", GOLD = "#d9a020";
 
 const images = new Map<string, HTMLImageElement>();
-// A sprite centred on (x, y), h high; nothing until it has loaded (or if the file is missing).
-export function sprite(g: G, url: string, x: number, y: number, h: number, angle = 0, alpha = 1, flip = false): boolean {
+function load(url: string): HTMLImageElement | undefined {
   let img = images.get(url);
   if (!img) { img = new Image(); img.src = url; images.set(url, img); }
-  if (!img.complete || !img.naturalWidth) return false;
+  return img.complete && img.naturalWidth ? img : undefined;
+}
+// Fetch a game's painted pieces while its offer is read, so that the round opens with them.
+export const warm = (game: string) => { for (const k of ["shared", game]) for (const n of MINI_ART[k] ?? []) load(miniUrl(`${k}/${n}`)); };
+// A sprite centred on (x, y), h high; nothing until it has loaded (or if the file is missing).
+export function sprite(g: G, url: string, x: number, y: number, h: number, angle = 0, alpha = 1, flip = false, dyeing?: string): boolean {
+  const img = load(url);
+  if (!img) return false;
   const w = (h * img.naturalWidth) / img.naturalHeight;
   g.save();
   g.translate(x, y);
   g.rotate(angle);
   if (flip) g.scale(-1, 1);
   g.globalAlpha *= alpha;
-  g.drawImage(img, -w / 2, -h / 2, w, h);
+  g.drawImage(dyeing ? dye(url, img, dyeing) : img, -w / 2, -h / 2, w, h);
   g.restore();
   return true;
 }
+// A painted piece (art.ts) centred on (x, y), its whole canvas h high.
+export const art = (g: G, name: string, x: number, y: number, h: number, angle = 0, alpha = 1, flip = false, dyeing?: string) => sprite(g, miniUrl(name), x, y, h, angle, alpha, flip, dyeing);
+// The drawn part of a picture, without its clear edge: x, y, w, h.
+const drawn = new Map<string, [number, number, number, number]>();
+function boundsOf(name: string, img: HTMLImageElement) {
+  let b = drawn.get(name);
+  if (b) return b;
+  const c = document.createElement("canvas"), w = (c.width = img.naturalWidth), h = (c.height = img.naturalHeight), q = c.getContext("2d", { willReadFrequently: true })!;
+  q.drawImage(img, 0, 0);
+  const d = q.getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = 0, y1 = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 7) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
+  drawn.set(name, (b = x1 > x0 ? [x0, y0, x1 - x0, y1 - y0] : [0, 0, w, h]));
+  return b;
+}
+const dyed = new Map<string, HTMLCanvasElement>();
+function dye(name: string, img: HTMLImageElement, color: string) {
+  const key = name + color;
+  let c = dyed.get(key);
+  if (!c) {
+    dyed.set(key, (c = document.createElement("canvas")));
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const q = c.getContext("2d")!;
+    q.drawImage(img, 0, 0);
+    q.globalCompositeOperation = "multiply";
+    q.fillStyle = color;
+    q.fillRect(0, 0, c.width, c.height);
+    q.globalCompositeOperation = "destination-in";
+    q.drawImage(img, 0, 0);
+  }
+  return c;
+}
+// A painted piece whose drawn part fills the box from (x, y), w by h. `part` takes only a share of it (left, top, right,
+// bottom, 0-1); `dye` colours it. False while it has not loaded.
+export function fit(g: G, name: string, x: number, y: number, w: number, h: number, o: { alpha?: number; angle?: number; flip?: boolean; part?: [number, number, number, number]; dye?: string } = {}): boolean {
+  const img = load(miniUrl(name));
+  if (!img) return false;
+  const [bx, by, bw, bh] = boundsOf(name, img), [l, t, r, b] = o.part ?? [0, 0, 1, 1];
+  g.save();
+  g.translate(x + w / 2, y + h / 2);
+  if (o.angle) g.rotate(o.angle);
+  if (o.flip) g.scale(-1, 1);
+  g.globalAlpha *= Math.max(0, Math.min(1, o.alpha ?? 1));
+  g.drawImage(o.dye ? dye(name, img, o.dye) : img, bx + l * bw, by + t * bh, (r - l) * bw, (b - t) * bh, -w / 2, -h / 2, w, h);
+  g.restore();
+  return true;
+}
+// A small fire standing on (x, base), h high; `i` sets fires side by side out of step.
+export const flame = (g: G, x: number, base: number, h: number, t: number, i = 0) => fit(g, `shared/flame${Math.floor(t * 9 + i * 1.7) % 4}`, x - h * 0.42, base - h, h * 0.84, h);
+// A puff of smoke or steam at k of its life (0-1).
+export const puff = (g: G, x: number, y: number, k: number, size: number, alpha = 1) => art(g, `shared/smoke_puff${Math.max(0, Math.min(3, Math.floor(k * 4)))}`, x, y, size, 0, alpha);
+// The wind's pennant: its pole foot at (x, base), h high, `force` 0-1, blowing right (dir 1) or left.
+export const windFlag = (g: G, x: number, base: number, h: number, force: number, dir: number) =>
+  art(g, `shared/wind_flag${Math.max(0, Math.min(3, Math.round(force * 3)))}`, x + dir * h * 0.41, base - h * 0.45, h, 0, 1, dir < 0);
 export const icon = (name: string) => `/sprites/icons/${name}.png`;
 export const station = (name: string) => `/sprites/workstations/${name}.png`;
 
@@ -76,7 +138,10 @@ const GROUND: Record<Ground, [string, string]> = {
   dark: ["#3a2d25", "#251c17"], water: ["#4f86a0", "#3a6b85"], sky: ["#b9cfd2", "#8fb0b8"], cloth: ["#d9c9a4", "#bfa97c"],
 };
 const grounds = new Map<Ground, HTMLCanvasElement>();
-export function ground(g: G, kind: Ground) {
+// True once it is the painted one.
+export function ground(g: G, kind: Ground): boolean {
+  const painted = load(miniUrl(`shared/bg_${kind}`));
+  if (painted) { g.drawImage(painted, 0, 0, MINI_W, MINI_H); return true; }
   let c = grounds.get(kind);
   if (!c) {
     c = document.createElement("canvas");
@@ -113,6 +178,7 @@ export function ground(g: G, kind: Ground) {
     grounds.set(kind, c);
   }
   g.drawImage(c, 0, 0);
+  return false;
 }
 
 // ---- the parts ----
@@ -198,6 +264,7 @@ export function tool(g: G, kind: "hammer" | "chisel" | "needle", x: number, y: n
   g.save();
   g.translate(x, y);
   g.rotate(angle);
+  if (kind === "hammer" ? art(g, "shared/hammer", 8, -20, 86) : kind === "chisel" ? art(g, "shared/chisel", 0, -30, 68) : art(g, "shared/needle", 16, -25, 56)) { g.restore(); return; }
   if (kind === "hammer") {
     box(g, 4, -44, 10, 62, "#8a5a30", INK, 4);
     box(g, -14, -54, 44, 22, "#7b7d82", INK, 4);

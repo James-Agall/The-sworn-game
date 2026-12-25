@@ -1,12 +1,15 @@
 // Q7b.7 Harvest and sowing: the drawing, the field seen from above.
 import { STAND, SWING, spot, tileCut, type Harvest } from "@colony/shared/minigames/harvest";
-import { INK, box, disc, ground, icon, line, meter, note, sprite, type View } from "./draw";
+import { box, disc, fit, ground, icon, INK, line, meter, note, sprite, type View } from "./draw";
 
 export const view: View<Harvest> = (g, s, io, t) => {
   ground(g, "grass");
   const c = s.size / STAND;
   s.tiles.forEach((q, i) => {
     const x = s.ox + q.x * s.size, y = s.oy + q.y * s.size;
+    let sown = 0;
+    for (let k = 0; k < STAND * STAND; k++) if (s.seed[i * STAND * STAND + k] > 0.3) sown++;
+    if (fit(g, `harvest/soil${sown > (STAND * STAND) / 2 ? 1 : 0}`, x, y, s.size, s.size)) return;
     box(g, x, y, s.size, s.size, "#7a5836", "#5f4328", 2, 1);
     for (let k = 1; k < STAND; k++) line(g, [{ x: x + 2, y: y + k * c }, { x: x + s.size - 2, y: y + k * c }], "#5f432888", 1.5);
   });
@@ -14,10 +17,11 @@ export const view: View<Harvest> = (g, s, io, t) => {
     for (let k = 0; k < STAND * STAND; k++) {
       const p = spot(s, i, k), n = i * STAND * STAND + k;
       if (q.ripe && !s.cut[n]) {
-        const sway = 2 * Math.sin(t * 2 + p.x * 0.05);
+        const sway = 2 * Math.sin(t * 2 + p.x * 0.05), bent = n % 6 === 0;
+        if (fit(g, `harvest/wheat${bent ? 1 : 0}`, p.x - c * 0.6 + sway, p.y - c * (bent ? 0.35 : 0.8), c * 1.2, c * (bent ? 0.9 : 1.35))) continue;
         line(g, [{ x: p.x, y: p.y + c * 0.5 }, { x: p.x + sway, y: p.y - c * 0.45 }], "#c99a2e", Math.max(2, c * 0.22));
         disc(g, p.x + sway, p.y - c * 0.5, Math.max(2, c * 0.24), "#ecc654");
-      } else if (q.ripe && s.phase === "cut") line(g, [{ x: p.x - c * 0.3, y: p.y + 2 }, { x: p.x + c * 0.3, y: p.y - 1 }], "#d9b45a99", 2);
+      } else if (q.ripe && s.phase === "cut" && !fit(g, "harvest/stubble", p.x - c * 0.45, p.y - c * 0.1, c * 0.9, c * 0.42)) line(g, [{ x: p.x - c * 0.3, y: p.y + 2 }, { x: p.x + c * 0.3, y: p.y - 1 }], "#d9b45a99", 2);
       if (s.seed[n] > 0) for (let j = 0; j < Math.min(4, Math.ceil(s.seed[n] * 7)); j++) disc(g, p.x + ((j * 7) % 9) - 4, p.y + ((j * 5) % 9) - 4, 1.6, "#f4e3b0");
     }
   });

@@ -1,10 +1,10 @@
 // Q7b.34 Haggling: the drawing.
 import { BAR, look, offerAt, type Haggling } from "@colony/shared/minigames/haggling";
-import { BAD, CREAM, GOLD, GOOD, INK, box, disc, ground, line, meter, note, sprite, text, type View } from "./draw";
+import { art, BAD, box, CREAM, disc, GOLD, GOOD, ground, INK, line, meter, note, sprite, text, type View } from "./draw";
 
 export const view: View<Haggling> = (g, s, io, t) => {
   ground(g, "wood");
-  sprite(g, "/sprites/festival/stall_red.png", 110, 130, 130);
+  art(g, `haggling/merchant${s.over === "gone" ? 3 : s.over === "deal" ? 0 : s.mood < 0.3 ? 2 : s.mood < 0.6 ? 1 : 0}`, 104, 126, 180, 0, 1, s.over !== "gone") || sprite(g, "/sprites/festival/stall_red.png", 110, 130, 130);
   note(g, s.over === "deal" ? "A deal!" : s.over === "gone" ? "No deal" : `Haggling with ${s.name}`);
   box(g, 200, 52, 410, 58, "#fff4d8", INK, 12, 3);
   text(g, `"${s.say}"`, 405, 81, 16, INK, "center", true);

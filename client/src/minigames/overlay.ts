@@ -3,6 +3,7 @@
 // to check and shows the pay. Server text goes in with textContent only.
 import { MINI_DT, MINI_GAMES, MINI_H, MINI_W, MiniRound, type MiniKey } from "@colony/shared/minigames";
 import type { ClientMessage, MiniOffer, ServerMessage } from "@colony/shared/protocol";
+import { warm } from "./draw";
 import { MINI_VIEWS } from "./views";
 import "./overlay.css";
 
@@ -71,6 +72,7 @@ export function setupMiniOverlay(deps: MiniOverlayDeps): MiniOverlay {
 
   function renderOffer(text = "") {
     const o = offer!, game = MINI_GAMES[o.game];
+    warm(o.game);
     title.textContent = game.label;
     sub.textContent = o.skill;
     body.replaceChildren();

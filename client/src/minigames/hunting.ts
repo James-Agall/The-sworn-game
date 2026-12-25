@@ -1,8 +1,9 @@
 // Q7b.14 Hunting: the drawing.
 import { SHOT_RANGE, heart, scent, type Hunting } from "@colony/shared/minigames/hunting";
-import { BAD, CREAM, GOOD, INK, disc, ground, line, meter, note, poly, sprite, text, type G, type View } from "./draw";
+import { art, BAD, CREAM, disc, GOOD, ground, INK, line, meter, note, poly, sprite, text, type G, type View } from "./draw";
 
 function print(g: G, x: number, y: number, a: number, dark: number, sharp: number) {
+  if (art(g, `hunting/track${sharp > 0.8 ? 0 : 1}`, x, y, 26, a + Math.PI / 2, Math.min(1, dark + 0.12))) return;
   g.save();
   g.translate(x, y);
   g.rotate(a + Math.PI / 2);
@@ -35,8 +36,7 @@ export const view: View<Hunting> = (g, s, io, t) => {
   if (s.result === "clean") sprite(g, "/sprites/deerFallen.png", d.x, d.y, 62, 0, 1, d.face > 0);
   else sprite(g, s.phase === "end" ? `/sprites/deerRun${Math.floor(t * 10) % 4}.png` : `/sprites/deerGraze${s.alarm > 0.5 ? 0 : 1}.png`, d.x, d.y, 62, 0, 1, d.face > 0);
   if (s.alarm > 0.5 && s.phase === "stalk") text(g, "!", d.x, d.y - 46, 26, "#ffdf7a", "center", true);
-  disc(g, s.you.x, s.you.y, 12, "#4a5a2c", INK, 3);
-  disc(g, s.you.x, s.you.y, 5, "#7c8f4a");
+  if (!art(g, "hunting/hunter_top", s.you.x, s.you.y, 46, Math.atan2(d.y - s.you.y, d.x - s.you.x) + Math.PI / 2)) disc(g, s.you.x, s.you.y, 12, "#4a5a2c", INK, 3), disc(g, s.you.x, s.you.y, 5, "#7c8f4a");
   disc(g, s.you.x, s.you.y, SHOT_RANGE, "#00000000", gap < SHOT_RANGE ? "#c9f28a88" : "#fff1cf44", 2);
   if (s.phase === "stalk" && gap < SHOT_RANGE) {
     const h = heart(s), r = 11 * s.ease + (1 - s.steady) * 9;

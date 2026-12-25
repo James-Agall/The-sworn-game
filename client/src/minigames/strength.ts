@@ -1,6 +1,6 @@
 // Q7b.36 The contest of strength: the drawing.
 import { HOLD, LIFTS, type Strength } from "@colony/shared/minigames/strength";
-import { BAD, CREAM, GOOD, INK, box, disc, ground, line, meter, note, sprite, text, type View } from "./draw";
+import { art, BAD, box, CREAM, disc, GOOD, ground, INK, line, meter, note, sprite, text, type View } from "./draw";
 
 export const view: View<Strength> = (g, s, io, t) => {
   ground(g, "grass");
@@ -12,6 +12,7 @@ export const view: View<Strength> = (g, s, io, t) => {
   // The posts it is measured against, and the line to clear.
   for (const x of [200, 440]) line(g, [{ x, y: 320 }, { x, y: 110 }], "#6e5436", 9);
   line(g, [{ x: 200, y: 165 }, { x: 440, y: 165 }], up ? "#c9f28a" : "#fff1cf88", 3, [8, 6]);
+  art(g, `strength/lifter${up ? 3 : s.up < 0.2 ? 0 : s.up < 0.55 ? 1 : 2}`, 320, 326 - 87, 174);
   sprite(g, "/sprites/festival/strength_stone.png", 320 + (up ? s.tilt * 34 : 0), y, 80 + s.lift * 14, a) || disc(g, 320, y, 40, "#8f8a80", INK, 4);
   if (up) {
     const w = 0.28 * s.ease;

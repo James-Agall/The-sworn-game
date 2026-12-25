@@ -1,7 +1,7 @@
 import {TileType} from './protocol.js';
 export const LANDMARK_ART:Partial<Record<TileType,{url:string;w:number;h:number}>>={
  [TileType.BanditTent]:{url:'/sprites/regions-v2/tent.png',w:3.1,h:3},
- [TileType.BanditHall]:{url:'/sprites/regions-v2/tent.png',w:4.3,h:4},
+ [TileType.BanditHall]:{url:'/sprites/regions-v2/bandit-hall.png',w:4.3,h:4},
  [TileType.CaveEntrance]:{url:'/sprites/regions-v4/great-cave.png',w:8,h:8},
  [TileType.CampEntrance]:{url:'/sprites/regions-v4/bandit-gate.png',w:3.3,h:3.5},
  [TileType.CampSideEntrance]:{url:'/sprites/regions-v4/bandit-gate.png',w:3.3,h:3.5},

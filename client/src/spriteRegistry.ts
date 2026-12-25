@@ -92,7 +92,7 @@ export const ITEM_ICON: Record<string, string> = {
   // Stardew phase 5d: animal feed and products.
   "item:hay": iconUrl("item_hay_bale"),
   "item:egg": iconUrl("item_egg"),
-  "item:milk": iconUrl("item_milk_pail"),
+  "item:milk": iconUrl("item_milk"),
   "item:carpenterTools": iconUrl("item_carpenterTools"),
   // Dedicated animal-care item icons.
   "item:shears": iconUrl("item_shears"),
@@ -102,7 +102,7 @@ export const ITEM_ICON: Record<string, string> = {
   ...Object.fromEntries(["pitchfork","smelterTools","potterTools","brewingVat","smokingRacks","foragingBasket","jewelerTools","blowpipe","coinDies","woodenMallet"].map(id=>["item:"+id,"/sprites/trades/"+id+".png"])),
   // Furniture (crafting plan step 4): the house interior's own furniture art, front view.
   ...Object.fromEntries(["bed","table","chair","chest","shelf"].map(id=>["item:"+id,`/sprites/interiors-v2/${id}_s.png`])),
-  ...Object.fromEntries([1, 2, 3, 4].flatMap((t) => [[`gear:weapon:${t}`, iconUrl("stock_weapons")], [`gear:armour:${t}`, iconUrl("stock_armour")]])),
+  ...Object.fromEntries([1, 2, 3, 4].flatMap((t) => [[`gear:weapon:${t}`, iconUrl(`gear/stock_weapon_t${t}`)], [`gear:armour:${t}`, iconUrl(`gear/stock_armour_t${t}`)]])),
 };
 // An <img> for a small HUD icon that removes itself if the file is missing.
 // Work tab (modular building phase 4): a column icon per work type (WorkType), priority badges 1-4 / off.

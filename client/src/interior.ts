@@ -512,6 +512,8 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
     }
     for (const p of m.props){const f=v.furniture?.find(f=>f.x===p.x&&f.y===p.y);if(f?.cleared)continue;
       if(f?.empty&&['weaponRack','armourStand'].includes(p.prop)||f?.off||v.exploration?.objects.some(o=>o.kind==='lamp'&&o.opened&&o.x===p.x&&o.y===p.y)){
+        const bare=p.prop==='weaponRack'?'weapon_rack_empty':p.prop==='armourStand'?'armour_stand_empty':p.prop==='hearth'?'hearth_cold':p.prop==='lamp'?'lamp_unlit':undefined,art=bare?extraTexture(`/sprites/interiors-v2/${bare}.png`):undefined;
+        if(art){const b=opaqueBox(art),sp=new Sprite(art);sp.anchor.set((b.x+b.w/2)/art.width,(b.y+b.h)/art.height);sp.scale.set(Math.min((PROP_HEIGHT_PX[p.prop]??PROP_DEFAULT_HEIGHT_PX)/b.h,T*1.05/b.w));sp.position.set((p.x+.5)*T,(p.y+1)*T-1);sp.zIndex=(p.y+1)*T;room.addChild(sp);continue;}
         const g=new Graphics(),x=p.x*T,y=p.y*T,wood=0x785237,edge=0x38261d,hi=0xa77b4a;
         if(p.prop==='weaponRack'){g.rect(x+4,y+9,3,22).rect(x+25,y+9,3,22).rect(x+3,y+12,26,4).rect(x+3,y+24,26,3).fill(wood);g.rect(x+4,y+9,1,22).rect(x+25,y+9,1,22).rect(x+3,y+12,26,1).fill(hi);}
         else if(p.prop==='armourStand'){g.rect(x+14,y+5,4,24).rect(x+7,y+12,18,3).rect(x+7,y+28,18,3).fill(wood);g.circle(x+16,y+5,3).fill(hi);}

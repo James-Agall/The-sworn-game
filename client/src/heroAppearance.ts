@@ -21,7 +21,9 @@ export function renderAppearancePanel(root: HTMLElement, prof: HeroProfileSnapsh
 
 export function gearIconUrl(item: { slot: string; kind?: string; tier: number | "relic" }): string | undefined {
   const tier = item.tier === "relic" ? 3 : Math.max(1, Math.min(3, item.tier));
-  if(item.slot==='weapon'&&['sword','axe','spear','pike','club','mace','bow','staff'].includes(item.kind??''))return `/hero-sprites/icons/${item.kind}.png`;
+  if(item.slot==='trinket')return '/sprites/icons/gear/trinket.png';
+  if(item.slot==='kit')return '/sprites/icons/gear/repair_kit.png';
+  if(item.slot==='weapon'&&['sword','axe','spear','pike','club','mace','bow','staff'].includes(item.kind??''))return item.tier==='relic'?`/hero-sprites/icons/${item.kind}.png`:`/sprites/icons/gear/${item.kind}_t${Math.max(1,Math.min(4,item.tier))}.png`;
   const base="/sprites/autumn/frames/equipment-relic-icons/";
   let row=item.tier === "relic" ? "relic" : `tier${item.tier}`;
   let col: number | undefined;
