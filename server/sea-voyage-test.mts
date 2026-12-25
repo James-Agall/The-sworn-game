@@ -21,7 +21,7 @@ import { applyDailyFoodConsumption } from "./src/colonists.js";
 import { logisticsOf } from "./src/armyUpkeep.js";
 import { handleHostTravel, planRoute, stepHostTravel, travelView } from "./src/hostTravel.js";
 import { addPirate, stepPirates } from "./src/seaFight.js";
-import { fights } from "./src/pirates.js";
+import { fights, pirates } from "./src/pirates.js";
 import { atSea } from "./src/seaVoyage.js";
 import { journeys, journeysForSave, restoreJourneys } from "./src/onRoad.js";
 import type { Player, SiteState } from "./src/types.js";
@@ -95,6 +95,13 @@ withClan(clans[0], () => {
   addPirate(Math.floor(ship.x), Math.floor(ship.y), 24);
   for (let n = 0; n < 5 * TICK_RATE && !fights.size; n++) { state.cycleTick++; stepHostTravel(); stepPirates(1 / TICK_RATE); }
   assert.ok(fights.size === 1 && !journeys.size && !p.onRoad && ship.aboard?.length === 40 && men.every((c) => colonists.has(c.id)), `grappled: ${said.at(-1)}`);
+  // Undecided for too long, the ships part and the host goes on; met again, the pirates are beaten.
+  [...fights.values()][0].since -= 1e6;
+  for (let n = 0; n < 2 * TICK_RATE && fights.size; n++) { state.cycleTick++; stepPirates(1 / TICK_RATE); }
+  assert.ok(!fights.size && journeys.get(p.profileKey)?.ships?.[0] === ship.id && pirates.size >= 1, `parted: ${said.at(-1)}`);
+  mobs.clear(); [...pirates.values()][0].restUntil = 0;
+  for (let n = 0; n < 5 * TICK_RATE && !fights.size; n++) { state.cycleTick++; stepHostTravel(); stepPirates(1 / TICK_RATE); }
+  assert.equal(fights.size, 1, "met again");
   mobs.clear();
   for (let n = 0; n < 2 * TICK_RATE && fights.size; n++) { state.cycleTick++; stepPirates(1 / TICK_RATE); }
   const on = journeys.get(p.profileKey);

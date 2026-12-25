@@ -94,8 +94,6 @@ import { clearOrderGroups } from "./orders.js";
 import { broadcastEvent, clearFights, packExplored, sendWelcome } from "./net.js";
 import { clanById, clanIdAt, clanOf, resetClan, withClan } from "./clans.js";
 import { migrateSave } from "./saveMigrations.js";
-// An empty list is left out of the save.
-const some = <T>(list: T[]): T[] | undefined => (list.length ? list : undefined);
 
 // Clans: a restart / load is clan 0's world again (every founded clan is dropped, every player rejoins clan 0).
 export function resetClans() {
@@ -415,9 +413,10 @@ function snapshotWorldInner(diffLayer: boolean) {
     sites: sitesForSave() as SiteState[] | undefined,
     // Forts phase D2: open settlement quests (optional: older saves have none).
     // Q4b.2: hosts on the road.
-    journeys: some(journeysForSave()),
-    supplyCaravans: some(caravansForSave()),
-    pirates: some(piratesForSave()),
+    // Left out while there are none, not kept as undefined: data-templates-test hashes the fields.
+    ...(journeys.size ? { journeys: journeysForSave() } : {}),
+    ...(caravansForSave().length ? { supplyCaravans: caravansForSave() } : {}),
+    ...(piratesForSave().length ? { pirates: piratesForSave() } : {}),
     quests: questsForSave() as ReturnType<typeof questsForSave> | undefined,
     // Forts phase E: Trading Posts (auto-send, rebuild timers) and recent raid anchors (optional; the wagons
     // themselves are colonists).

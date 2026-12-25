@@ -78,6 +78,16 @@ for (const b of BINDINGS) {
   check(inTopics.has(b.id), `binding "${b.id}" is listed by at least one topic`);
 }
 
+// Q4c.9: the Boats page names every button of the Boats tab and of the boats on the Army screen, and both keys.
+const boats = TOPIC_BY_ID.get("boats")!, boatText = boats.sections.flatMap((s) => s.body).join(" ");
+const boatTab = readFileSync(path.join(SRC, "strategy/towns.ts"), "utf8"), armyScreen = readFileSync(path.join(SRC, "strategy/army.ts"), "utf8");
+const boatParts = [boatTab.slice(boatTab.indexOf("function sail("), boatTab.indexOf('into.append(el("h3", "", "Your boats")') + 1500), armyScreen.slice(armyScreen.indexOf("for (const b of a.fleet)"), armyScreen.indexOf("main.append(ships)"))];
+const boatButtons = new Set(boatParts.flatMap((t) => [...t.matchAll(/button\((?:b\.crew \? )?["`]([A-Z][A-Za-z ]+)/g)].map((m) => m[1].trim().replace(/ of$/, ""))));
+console.log(`boat buttons: ${[...boatButtons].join(", ")}`);
+check(boatButtons.size >= 9, `the boat buttons are found (${[...boatButtons].join(", ")})`);
+for (const l of boatButtons) check(boatText.includes(l), `the Boats page names the button "${l}"`);
+check(["helm", "steer"].every((id) => boats.bindings.includes(id)), "the Boats page lists the helm and steering keys");
+
 // 5. Every TOOLS hotkey is shown, and no two tools share a key.
 const shown = toolHotkeys();
 const toolKeys = new Map<string, string>();

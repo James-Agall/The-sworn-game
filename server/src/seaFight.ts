@@ -95,6 +95,11 @@ export function startBoarding(clan: Clan, boats: Boat[], pirate: Pirate, resume?
   broadcastEvent("raid", `Pirates! ${pirate.crew.length} of them grapple your ${label(own[0])} and come over the side`);
   return true;
 }
+// A host met on its voyage goes on with it.
+function sailOn(f: Fight) {
+  const p = f.resume && [...players.values()].find((q) => q.profileKey === f.resume!.key && !q.dead);
+  if (p) handleHostTravel(p, f.resume!.to, f.resume!.attack);
+}
 function endFight(f: Fight, won: boolean | null) {
   fights.delete(f.id);
   for (const i of f.tiles) { decks.delete(i); touchTile(i); }
@@ -115,13 +120,11 @@ function endFight(f: Fight, won: boolean | null) {
     }
     const mine = label(f.boats[0]), theirs = label(f.pirate.boat);
     if (won === false) return broadcastEvent("raid", `The pirates take your ${mine}${f.boats.length > 1 ? " and the ship beside it" : ""}`);
-    if (won === null) return broadcastEvent("raid", "The ships are cut loose: neither side could take the other");
+    if (won === null) { broadcastEvent("raid", "The ships are cut loose: neither side could take the other"); return sailOn(f); }
     pirates.delete(f.pirate.id);
     addBoat(f.pirate.boat.kind, [[Math.floor(f.pirate.boat.x), Math.floor(f.pirate.boat.y)]], { hp: Math.max(1, f.pirate.boat.hp), x: f.pirate.boat.x, y: f.pirate.boat.y, cargo: { gold: f.pirate.gold } });
     broadcastEvent("raid", `The deck is yours: you take the pirates' ${theirs}, with ${f.pirate.gold} gold in its hold (bring it to a yard of yours)`);
-    // The host sails on.
-    const p = f.resume && [...players.values()].find((q) => q.profileKey === f.resume!.key && !q.dead);
-    if (p) { handleHostTravel(p, f.resume!.to, f.resume!.attack); }
+    sailOn(f);
   });
 }
 function stepFight(f: Fight) {
@@ -204,7 +207,7 @@ export function stepPirates(dt: number) {
 // A new ship now and then, once somebody has boats to rob.
 function spawnPirates() {
   const day = gameDay();
-  if (day < PIRATE_DAY || day === spawnedDay || !clans.some((c) => c?.progress.boats?.length)) return;
+  if (state.creative || day < PIRATE_DAY || day === spawnedDay || !clans.some((c) => c?.progress.boats?.length)) return;
   spawnedDay = day;
   const W = state.WORLD_TILES_X, H = state.WORLD_TILES_Y, spots: [number, number][] = [];
   let sea = 0;

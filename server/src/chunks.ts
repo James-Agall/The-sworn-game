@@ -400,16 +400,16 @@ export function isColdAtPixel(px: number, py: number): boolean {
 
 // A mob that stands still this tick: an idle free mob in a COLD chunk (raid groups, warbands and anything
 // with a target are on a mission and keep running).
-export function mobFrozenByStreaming(m: { x: number; y: number; groupId: string | null; warbandId?: string; targetId: string | null }): boolean {
-  return !m.groupId && !m.warbandId && !m.targetId && isColdAtPixel(m.x, m.y);
+export function mobFrozenByStreaming(m: { x: number; y: number; groupId: string | null; warbandId?: string; deck?: string; targetId: string | null }): boolean {
+  return !m.deck && !m.groupId && !m.warbandId && !m.targetId && isColdAtPixel(m.x, m.y);
 }
 
 // Phase 3 (d): the WARM band's low-rate tick. An idle free mob in a WARM chunk runs one tick in WARM_TICK_EVERY
 // (staggered by id) with that many ticks of dt: no per-tick targeting / pathing, same distance walked. Returns the
 // dt multiplier, 0 = skip this tick (always 1 outside WARM, so never below 768 tiles).
 export const WARM_TICK_EVERY = 4;
-export function warmMobStride(m: { id: string; x: number; y: number; groupId: string | null; warbandId?: string; targetId: string | null }): number {
-  if (m.groupId || m.warbandId || m.targetId || chunkStateAtPixel(m.x, m.y) !== ChunkState.Warm) return 1;
+export function warmMobStride(m: { id: string; x: number; y: number; groupId: string | null; warbandId?: string; deck?: string; targetId: string | null }): number {
+  if (m.deck || m.groupId || m.warbandId || m.targetId || chunkStateAtPixel(m.x, m.y) !== ChunkState.Warm) return 1;
   return (state.cycleTick + m.id.charCodeAt(m.id.length - 1)) % WARM_TICK_EVERY === 0 ? WARM_TICK_EVERY : 0;
 }
 

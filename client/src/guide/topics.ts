@@ -19,6 +19,7 @@ import { MINE_LAYERS, mineLayerResourcesText } from "@colony/shared/mines";
 import {
   FOLLOW_RECOVER_DAYS, FOLLOW_REVIVE_DAMAGE_MULT, FOLLOW_REVIVE_GOLD, FOLLOW_REVIVE_HP_MULT, FOLLOW_REVIVE_RANGE_TILES,
 } from "@colony/shared/party";
+import { BOATS, BOAT_HIRE_DAYS, BOAT_KINDS } from "@colony/shared/boats";
 import { HERO_CLASS_LABEL, HERO_CLASSES, RELATION_TIER_NAMES, SPELLS, SPELL_IDS } from "@colony/shared/protocol";
 import { RAID_FORECAST_BAND_MAX } from "@colony/shared/raidForecast";
 import {
@@ -291,6 +292,69 @@ export const TOPICS: GuideTopic[] = [
       },
     ],
   },
+  // server/src/boats.ts, ports.ts, sailing.ts, ferries.ts, barges.ts, seaVoyage.ts, seaFight.ts, crews.ts, locks.ts. The guide test
+  // checks that every button of the Boats tab is named here.
+  {
+    id: "boats",
+    title: "Boats",
+    blurb: "Docks, ports, sailing, ferries, trade by water, voyages, crews, pirates and locks.",
+    bindings: ["helm", "steer", "boatstab", "partyscreen", "campaign"],
+    sections: [
+      {
+        heading: "Getting a boat",
+        body: [
+          "A Dock stands right beside a big river, a lake or the sea. Its boatwright twists rope and builds rowboats and fishing boats to order. A Shipyard, on the coast only, builds river barges and sea ships. A finished boat is moored at the shore beside its yard.",
+          `Towns by big water are ports. In the Towns window (strategy view), the Boats tab lists what a port offers: Buy, or Hire with crew for ${BOAT_HIRE_DAYS} days.`,
+          ...BOAT_KINDS.map((k) => { const b = BOATS[k]; return `- ${b.label}: carries ${b.seats} people or ${b.hold} goods; crew ${b.crew}; ${b.price} gold in a port.`; }),
+        ],
+      },
+      {
+        heading: "Sailing it yourself",
+        body: [
+          "Stand by a boat of yours and press E to take the helm. The walking keys steer it, and those of your followers beside you come along while there is room. Press E again close to land to step ashore.",
+          "- Boats need deep water: a big river, a lake or the sea. With the current you are faster than against it.",
+          "- White water is rapids: small boats may strike rocks, lose hull and cargo, and sink. A sea ship can't enter them. A damaged boat mends at a yard.",
+          "- Every boat but the sea ship passes under bridges.",
+        ],
+      },
+      {
+        heading: "Orders in the Boats tab",
+        body: [
+          "- Send: the boat sails by itself to the harbour you choose, or to the far bank. Stop halts it where it is.",
+          "- Trade: from a yard of yours a boat takes goods to a friendly port town, sells them and comes back with the gold. Call it home turns it round.",
+          "- Ferry: the boat goes back and forth between here and there. Villagers, soldiers and, on big boats, carts use it by themselves whenever that way is shorter. Stop the ferry ends it.",
+          "- Show moves the view to the boat.",
+        ],
+      },
+      {
+        heading: "Voyages",
+        body: [
+          "On the world map (Shift+M) a host goes by ship when sea ships or river barges with room for everyone lie idle near it and the way by water is clearly quicker, or the only one. The map then says by ship, and to which port. The ships stay where the host lands. A free barge also carries supplies to a host near the water.",
+        ],
+      },
+      {
+        heading: "Crews",
+        body: [
+          "The crew of each boat eats and is paid at dawn like your own soldiers; a hired boat's crew is in its price. The Army screen (Shift+P) lists every boat with its crew and what it costs.",
+          "- Pay off crew lays a boat up at no cost. Take on a crew makes it ready again. Without a crew only a rowboat moves, with you at the oars.",
+          "- A crew left without food or wages for days goes ashore by itself.",
+          "- A fishing boat with a crew, moored at a yard of yours, brings in fish every day.",
+        ],
+      },
+      {
+        heading: "Pirates",
+        body: [
+          "Once you have boats, pirates come to the open sea. They rob a boat nobody defends. One with you or soldiers aboard they grapple: the two decks lie side by side and you fight across them as on land. Win, and their ship is yours, with the gold in its hold. Lose, and they take yours. They leave a strong ship alone, and keep away from towns.",
+        ],
+      },
+      {
+        heading: "Locks",
+        body: [
+          "A Lock, on the bank of a big river right beside rapids, is dear, but from then on every boat passes those rapids unharmed, sea ships too.",
+        ],
+      },
+    ],
+  },
   // server/src/constants.ts (SUPPLY_*, HUNGER_*, CARAVAN_*, FORAGE_*, CAMP_*, ROAD_SLOW), hostTravel.ts, steward.ts.
   {
     id: "campaign",
@@ -304,7 +368,7 @@ export const TOPICS: GuideTopic[] = [
           "Shift+M (or the Campaign button) opens the world map from anywhere: the regions with their names and kind of land, your towns, the towns and camps you have sighted, bands on the march near you, your caravans and your camps. It is the same world you walk through, seen from far above.",
           "- Choose a region or a place, then Set out: your hero, followers and marching army travel there together, at the pace of the slowest. Those farther than 60 tiles from the hero stay behind.",
           "- Turn there sends a host on the road somewhere else; Halt here sets it down where it is. Look there shows the place in the strategy view.",
-          "- Hills, woods and above all marsh are slower than open country, and there is no way over the sea. You can't set out with enemies close by.",
+          "- Hills, woods and above all marsh are slower than open country. Over the sea the host needs ships (see Boats). You can't set out with enemies close by.",
           "- The world goes on meanwhile, and so do your towns.",
         ],
       },

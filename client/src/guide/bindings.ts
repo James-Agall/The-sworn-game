@@ -108,6 +108,10 @@ export const BINDINGS: Binding[] = [
   { id: "cards", keys: ["Left click", "card"], context: "army", action: "Strategy view card bar: select a regiment (Shift adds, double-click centres on it)", check: { file: "strategy/cards.ts", has: '"dblclick"' } },
   { id: "overlays", keys: ["F6-F10"], context: "camera", action: "Strategy view: map overlays, one key each: happiness, food reach, weak points in the walls, work cover, road traffic (the same key hides it; also Overlay in the top bar)", check: { file: "strategy/overlays.ts", has: "OVERLAYS.find((x) => x.key === e.code)" } },
   { id: "partyscreen", keys: ["Shift", "P"], context: "army", action: "Party screen: everyone in your army, where they are, food, wages, unpaid days and gear; dismiss and promote (also Army in the strategy top bar)", check: { file: "strategy/army.ts", has: 'e.code === "KeyP" && e.shiftKey' } },
+  // ---- boats ----
+  { id: "helm", keys: ["E", "by a boat"], context: "hero", action: "Take the helm of a boat of yours; at the helm: step ashore, close to land", check: { file: "game/boats.ts", has: "E  Take the helm" } },
+  { id: "steer", keys: ["Walking keys", "at the helm"], context: "hero", action: "Steer the boat", check: { file: "main.ts", has: "myAfloat = !!meSnap?.afloat" } },
+  { id: "boatstab", keys: ["Towns", "Boats tab"], context: "army", action: "Strategy view: buy and hire boats in a port, and send, trade, ferry, call home or show your own", check: { file: "strategy/towns.ts", has: '["boats", "Boats"]' } },
   // ---- interiors ----
   { id: "exit", keys: ["Esc", "near the exit"], context: "interior", action: "Leave (or walk onto the mat / through the tunnel). In a mine, Esc at the tunnel goes up one level", check: { file: "interior.ts", has: "Esc near the exit mat leaves" } },
 ];
