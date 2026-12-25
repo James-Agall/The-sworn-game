@@ -279,6 +279,7 @@ export const TOOLS: ToolDef[] = [
   { tile: TileType.MasonsYard, label: "Mason's Yard", key: "", cost: `${buildCostText(TileType.MasonsYard)}. Needs a wooden mallet from the Carpenter to work stone.`, category: "industry" },
   { tile: TileType.Dock, label: "Dock", key: "", cost: `${buildCostText(TileType.Dock)}. Stands right beside a big river, a lake or the sea. A boatwright twists hemp into rope and builds rowboats and fishing boats to order; they are moored at its shore.`, category: "industry" },
   { tile: TileType.Shipyard, label: "Shipyard", key: "", cost: `${buildCostText(TileType.Shipyard)}. Stands on the coast, right beside the sea, and needs a Dock. Builds river barges and sea ships to order from wood, iron and rope.`, category: "industry" },
+  { tile: TileType.RiverLock, label: "Lock", key: "", cost: `${buildCostText(TileType.RiverLock)}. Stands on the bank of a big river, right beside rapids. Needs a Dock and Carpenter's tools, but no worker: every boat, sea ships too, then passes the rapids beside it without harm.`, category: "industry" },
   {
     tile: TileType.StampMill,
     label: "Stamp Mill",

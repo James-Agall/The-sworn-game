@@ -6,9 +6,10 @@ import { BOAT_KINDS } from "@colony/shared/boats";
 import { addBoat, floats } from "./boats.js";
 import { boardUnit } from "./sailing.js";
 import { addPirate } from "./seaFight.js";
+import { lockShoreProblem } from "./locks.js";
 import { fights, pirates } from "./pirates.js";
 import { portOf } from "./ports.js";
-import { shoreNear } from "./sailing.js";
+import { hullFits, shoreNear } from "./sailing.js";
 import { standingTown } from "./diplomacy.js";
 import { followerIndoors } from "./followers.js";
 import { newId } from "./repeatable.js";
@@ -633,6 +634,21 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
       player.x = at.x; player.y = at.y;
       const by = [...spots].sort((a, b) => Math.hypot(a[0] - at.x / TILE_SIZE, a[1] - at.y / TILE_SIZE) - Math.hypot(b[0] - at.x / TILE_SIZE, b[1] - at.y / TILE_SIZE));
       BOAT_KINDS.forEach((k, i) => { const b = addBoat(k, by); b.dir = 0.3; if (i === 1) b.hp /= 2; });
+    }
+    if (msg.lock) {
+      // Q4c.10: a Lock beside the first deep rapids, with a sea ship on them and the hero on the bank.
+      const W = state.WORLD_TILES_X;
+      for (let i = 0; i < W * W; i++) {
+        const x = i % W, y = Math.floor(i / W);
+        if (state.tiles[i] !== TileType.Empty || Math.min(x, y, W - x, W - y) < 24 || lockShoreProblem(x, y)) continue;
+        setTile(i, TileType.RiverLock); broadcastTileUpdate(x, y, TileType.RiverLock);
+        const spots: [number, number][] = [];
+        for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) if (floats(x + a, y + b) && hullFits("seaShip", x + a, y + b)) spots.push([x + a, y + b]);
+        if (spots.length) addBoat("seaShip", spots);
+        const at = shoreNear(x + 0.5, y + 0.5, 6)!;
+        player.x = at.x; player.y = at.y;
+        break;
+      }
     }
     if (msg.fight) {
       // Q4c.7: the hero's sea ship, out on open sea with eight knights aboard, and pirates close by.

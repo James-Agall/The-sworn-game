@@ -961,7 +961,7 @@ export const NO_COLONIST_TILES = [
   TileType.CobbleRoad,
   TileType.Keep,
   // Agriculture extras: the Cellar has no worker.
-  TileType.Cellar,
+  TileType.Cellar, TileType.RiverLock,
   ...NEW_STRUCTURE_TILES,
 ];
 // Event-feed names for tier upgrades, matching the client's build-panel labels.
@@ -996,7 +996,7 @@ export const UPGRADE_NAMES: Partial<Record<TileType, string>> = {
   [TileType.SaltWorks]: "Salt Works",
   [TileType.Foundry]: "Foundry",
   [TileType.CarpentersShop]: "Carpenter�s Shop", [TileType.MasonsYard]: "Mason�s Yard",
-  [TileType.StampMill]: "Stamp Mill", [TileType.Dock]: "Dock", [TileType.Shipyard]: "Shipyard",
+  [TileType.StampMill]: "Stamp Mill", [TileType.Dock]: "Dock", [TileType.Shipyard]: "Shipyard", [TileType.RiverLock]: "Lock",
   [TileType.Glassworks]: "Glassworks",
   [TileType.Mint]: "Mint",
   [TileType.LimeQuarry]: "Lime Quarry",
@@ -2012,7 +2012,7 @@ export const PLACEABLE_TILES = [
   TileType.Kiln,
   TileType.SaltWorks,
   // The Foundry is retired (2026-11-19: the Bloomery smelts every metal): no longer placeable; old ones stand inert.
-  TileType.CarpentersShop, TileType.MasonsYard, TileType.StampMill, TileType.Dock, TileType.Shipyard,
+  TileType.CarpentersShop, TileType.MasonsYard, TileType.StampMill, TileType.Dock, TileType.Shipyard, TileType.RiverLock,
   TileType.Glassworks,
   TileType.Mint,
   TileType.Smokehouse,
@@ -2091,7 +2091,7 @@ export const BREAKABLE_TILES = [
   TileType.TinMine,
   TileType.SaltWorks,
   TileType.Foundry,
-  TileType.CarpentersShop, TileType.MasonsYard, TileType.StampMill, TileType.Dock, TileType.Shipyard,
+  TileType.CarpentersShop, TileType.MasonsYard, TileType.StampMill, TileType.Dock, TileType.Shipyard, TileType.RiverLock,
   TileType.Glassworks,
   TileType.Mint,
   TileType.LimeQuarry,
@@ -2733,6 +2733,8 @@ export const FLEET_NEAR_TILES = 40, EMBARK_TICKS = 100, SEA_WORTH = 0.8;
 // Q4c.7 pirates: from which day, how many of a crew, at most so many ships and one per so many tiles of sea; how far they see
 // and grapple; their pace (x a sea ship's); the share they take of a cargo nobody guards; the longest fight.
 export const PIRATE_DAY = 6, PIRATE_CREW: [number, number] = [6, 14], PIRATE_MAX = 5, PIRATE_SEA_TILES = 100_000, PIRATE_SIGHT_TILES = 30, PIRATE_GRAPPLE_TILES = 3, PIRATE_PACE = 0.85, PIRATE_PLUNDER = 0.5, SEA_FIGHT_SECONDS = 240;
+// Q4c.10 how far along the rapids beside it a Lock works.
+export const LOCK_REACH_TILES = 48;
 // Q4c.8 what a fishing boat at a yard of yours brings in a day: meals for so many people (its own crew of two eat one).
 export const FISH_CATCH_RATIONS = 6;
 export const BOAT_MEND_HP = 4, BOAT_MEND_WOOD = 0.25, BOAT_MEND_RADIUS_TILES = 8;

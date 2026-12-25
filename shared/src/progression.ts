@@ -511,6 +511,7 @@ export const PROGRESSION = {
     [TileType.StampMill]: { requires: { items: { carpenterTools: 1 }, buildings: [{ tile: TileType.IronMinePost }] } },
     // Q4c.1: both also need the right shore (server/src/boats.ts yardShoreProblem). The Dock twists the Shipyard's rope.
     [TileType.Dock]: { requires: { items: { stoneAxe: 1 } } },
+    [TileType.RiverLock]: { requires: { items: { carpenterTools: 1 }, buildings: [{ tile: TileType.Dock }] } },
     [TileType.Shipyard]: { requires: { items: { carpenterTools: 1 }, buildings: [{ tile: TileType.Dock }] } },
     // The Glassworks: a kiln-builder's furnace, fed with the Stamp Mill's sand.
     [TileType.Glassworks]: { requires: { buildings: [{ tile: TileType.Kiln }, { tile: TileType.StampMill }] } },
@@ -565,7 +566,7 @@ export const PROGRESSION = {
     // Layered mines: Quarry -> Mine L1 (copper, tin, lime) -> Bloomery / bronze -> Blacksmith -> bronze pickaxe -> Mine L2
     // (iron, coal) -> iron blooms -> iron pickaxe -> Mine L3 (gold, lead).
     { id: "mining", label: "Mining & ore", steps: [{ item: "stonePick" }, { building: TileType.RockMinePost }, { building: TileType.IronMinePost }, { item: "copperOre" }, { item: "tinOre" }, { item: "limestone" }, { building: TileType.Bloomery }, { item: "bronze" }, { building: TileType.Blacksmith }, { item: "bronzePick" }, { item: "timberProps" }, { item: "coal" }, { item: "ironBloom" }, { item: "ironPick" }, { item: "mineVent" }, { item: "minePump" }, { item: "goldOre" }, { item: "leadOre" }, { item: "mineLamps" }] },
-    { id: "boats", label: "Boats", steps: [{ building: TileType.Dock }, { item: "rope" }, { item: "rowboat" }, { item: "fishingBoat" }, { building: TileType.Shipyard }, { item: "riverBarge" }, { item: "seaShip" }] },
+    { id: "boats", label: "Boats", steps: [{ building: TileType.Dock }, { item: "rope" }, { item: "rowboat" }, { item: "fishingBoat" }, { building: TileType.Shipyard }, { item: "riverBarge" }, { item: "seaShip" }, { building: TileType.RiverLock }] },
     { id: "ore", label: "Crushing & washing", steps: [{ item: "carpenterTools" }, { building: TileType.StampMill }, { item: "washedTin" }, { item: "goldDust" }, { item: "crushedIron" }, { item: "sand" }] },
     { id: "glass", label: "Glass", steps: [{ item: "limestone" }, { item: "sand" }, { building: TileType.Glassworks }, { item: "glass" }, { item: "glassPanes" }, { item: "bottles" }] },
     { id: "gold", label: "Gold & lead", steps: [{ item: "goldOre" }, { item: "goldDust" }, { building: TileType.Mint }, { item: "coins" }, { item: "leadOre" }, { item: "lead" }] },
@@ -624,7 +625,7 @@ export const PROGRESSION_BUILDING_LABEL: Partial<Record<TileType, string>> = {
   [TileType.Foundry]: "Foundry",
   [TileType.CarpentersShop]: "Carpenter’s Shop", [TileType.MasonsYard]: "Mason’s Yard", [TileType.TailorShop]: "Tailor Shop",
   [TileType.StampMill]: "Stamp Mill",
-  [TileType.Dock]: "Dock", [TileType.Shipyard]: "Shipyard",
+  [TileType.Dock]: "Dock", [TileType.Shipyard]: "Shipyard", [TileType.RiverLock]: "Lock",
   [TileType.Glassworks]: "Glassworks",
   [TileType.Mint]: "Mint",
   [TileType.LimeQuarry]: "Lime Quarry",
@@ -684,6 +685,7 @@ export const TRADE_TOOLS:Partial<Record<TileType,Partial<Record<ItemId,number>>>
  [TileType.StampMill]:{carpenterTools:1},
  [TileType.Dock]:{stoneAxe:1},
  [TileType.Shipyard]:{carpenterTools:1},
+ [TileType.RiverLock]:{carpenterTools:1},
  [TileType.SaltWorks]:{clayPot:2},
  [TileType.LivestockBarn]:{milkPail:1},
  [TileType.Dairy]:{milkPail:1},

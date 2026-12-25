@@ -274,6 +274,8 @@ export enum TileType {
   // Q4c.1 boat yards (shared/src/boats.ts): the Dock on any shore, the Shipyard on the coast.
   Dock = 197,
   Shipyard = 198,
+  // Q4c.10: on the bank beside rapids; boats pass that stretch as calm water (server/src/locks.ts).
+  RiverLock = 199,
 
 }
 
@@ -464,7 +466,7 @@ export function isSolidTile(tile: TileType): boolean {
     tile === TileType.Cellar ||
     tile === TileType.Foundry ||
     tile === TileType.CarpentersShop || tile === TileType.MasonsYard || tile === TileType.StampMill ||
-    tile === TileType.Dock || tile === TileType.Shipyard ||
+    tile === TileType.Dock || tile === TileType.Shipyard || tile === TileType.RiverLock ||
     tile === TileType.Limestone ||
     tile === TileType.GoldOre ||
     tile === TileType.LimeQuarry ||

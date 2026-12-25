@@ -85,6 +85,7 @@ import { BUILDING_LEVEL_WORK_BONUS, CLAY_PIT_DRY_SECONDS_MULT, CLAY_PIT_WATER_RA
 import { AGRI_BUILDING_TILES, SALT_WORKS_WATER_RADIUS_TILES } from "@colony/shared/agri";
 import { isBoatYard } from "@colony/shared/boats";
 import { yardShoreProblem } from "./boats.js";
+import { lockShoreProblem } from "./locks.js";
 import { ANVIL_TIER_TEXT, INDUSTRY_STATION_TILES, STAMP_MILL_WATER_RADIUS_TILES } from "@colony/shared/industry";
 import { noteOrchardPlanted } from "./agri.js";
 import { mineInfo } from "./mines.js";
@@ -627,6 +628,7 @@ export function placementCost(tile: TileType, current: TileType, tx: number, ty:
     case TileType.StampMill:
     case TileType.Dock:
     case TileType.Shipyard:
+    case TileType.RiverLock:
     case TileType.Glassworks:
     case TileType.Mint:
     case TileType.LimeQuarry:
@@ -1215,8 +1217,8 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
   }
 
   // Q4c.1: a boat yard needs its shore, in creative mode too (its boats must reach the water).
-  if (!upgradeInPlace && isBoatYard(tile)) {
-    const problem = yardShoreProblem(tx, ty, tile);
+  if (!upgradeInPlace && (isBoatYard(tile) || tile === TileType.RiverLock)) {
+    const problem = tile === TileType.RiverLock ? lockShoreProblem(tx, ty) : yardShoreProblem(tx, ty, tile);
     if (problem) {
       sendEvent(player, "build", problem);
       return;

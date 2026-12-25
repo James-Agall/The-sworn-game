@@ -5,6 +5,7 @@ import { bridgePieceAt } from "@colony/shared/bridgePieces";
 import { TILE_SIZE, TileType, isBridgeTile, isWaterTile } from "@colony/shared/protocol";
 import { WaterDepth, waterFastAt, waterFlowAt } from "@colony/shared/water";
 import { BOAT_BOARD_TILES, BOAT_MEND_HP, BOAT_MEND_RADIUS_TILES, BOAT_MEND_WOOD, FAR_BANK_TILES, FERRY_LAND_TILES, FERRY_WAGON_SEATS, RAPIDS_CARGO_LOSS, RAPIDS_HULL_DAMAGE, RAPIDS_PUSH } from "./constants.js";
+import { lockCalms } from "./locks.js";
 import { noCrew } from "./crews.js";
 import { boatHands, boatOfHero, floats, nearYard, type Boat } from "./boats.js";
 import { clanById, withClan } from "./clans.js";
@@ -18,7 +19,7 @@ import type { Colonist, Player } from "./types.js";
 
 const label = (b: Boat) => BOATS[b.kind].label.toLowerCase();
 const flowAt = (x: number, y: number) => (worldWater ? waterFlowAt(worldWater, x, y) : ([0, 0] as const));
-export const whiteAt = (x: number, y: number) => !!worldWater && isWaterTile(tileAtOrNone(Math.floor(x), Math.floor(y))) && waterFastAt(worldWater, x, y);
+export const whiteAt = (x: number, y: number) => !!worldWater && isWaterTile(tileAtOrNone(Math.floor(x), Math.floor(y))) && waterFastAt(worldWater, x, y) && !lockCalms(Math.floor(x), Math.floor(y));
 
 // Under the arches of a bridge: across its span lies deep water on both sides. A sea ship's mast does not pass.
 const BRIDGE_WIDEST = 6;
@@ -344,7 +345,7 @@ export function handleBoatOrder(p: Player, id: unknown, to: unknown, havens: (ki
     const h = to === FAR_BANK ? farBank(b) : havens(b.kind).find((q) => q.name === to);
     if (!h) { if (to === FAR_BANK) sendEvent(p, "build", "There is no far bank near here that wants a boat"); return; }
     const way = planSail(b.kind, [Math.floor(b.x), Math.floor(b.y)], [h.x, h.y]);
-    if (!way) return sendEvent(p, "build", `There is no water way for a ${label(b)} from here to ${h.name}${BOATS[b.kind].rapids ? "" : " without rapids"}`);
+    if (!way) return sendEvent(p, "build", `There is no water way for a ${label(b)} from here to ${h.name}${BOATS[b.kind].rapids ? "" : " without rapids: a Lock built beside them opens a river to it"}`);
     b.route = way.path; b.bound = h.name;
     sendEvent(p, "build", `The ${label(b)} sets out for ${h.name}, about ${Math.max(1, Math.round(way.seconds))} seconds away`);
   });
