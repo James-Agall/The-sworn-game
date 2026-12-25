@@ -34,6 +34,7 @@ import { buildingLevelWorkMult, villagerJobProfession } from "./work.js";
 import { mineWorkMult } from "./mines.js";
 import { coldWorkMult } from "./winter.js";
 import { CRAFT_RECIPES } from "./constants.js";
+import { firstDaysList, sanitizeFirstDays } from "./firstDays.js";
 import { tavernTip } from "./tavernTip.js";
 import { agriForSave, agriInfo, sanitizeAgri } from "./agri.js";
 import { BRONZE_TOOL_SPEED, MINT_GOLD_PER_COIN } from "@colony/shared/industry";
@@ -793,7 +794,8 @@ function buildSnapshot(): ProgressionSnapshot {
   for (const t of CHAIN_TILES) if (tileIndicesOf(t).some((i) => clanIdAtIndex(i) === state.clan.id && ownerAt(i) === 0)) built.push(t);
   const why = prospectShort();
   const prospect = { label: state.progress.prospecting ? "Prospector out surveying" : "Send a prospector (stone pick + knife)", ok: why === "", reason: why };
-  return { open, items, locked, next, crafts, prospect, built, trades: tradeInfos() };
+  const firstDays = firstDaysList();
+  return { ...(firstDays ? { firstDays } : {}), open, items, locked, next, crafts, prospect, built, trades: tradeInfos() };
 }
 
 // ---- saves ----
@@ -810,6 +812,8 @@ export function progressForSave(c: Clan): ClanProgress {
     ...(c.progress.agri ? { agri: agriForSave(c.progress.agri) } : {}),
     ...(c.progress.settledDay !== undefined ? { settledDay: c.progress.settledDay } : {}),
     ...(c.progress.tavernTold ? { tavernTold: true } : {}),
+    ...(c.progress.firstDays?.length ? { firstDays: [...c.progress.firstDays] } : {}),
+    ...(c.progress.firstRaid !== undefined ? { firstRaid: c.progress.firstRaid } : {}),
     ...(c.progress.winterPrepYear !== undefined ? { winterPrepYear: c.progress.winterPrepYear } : {}),
     ...(sanitizeRoles(c.progress.roles) ? { roles: sanitizeRoles(c.progress.roles) } : {}),
     ...(sanitizeSteward(c.progress.steward) ? { steward: sanitizeSteward(c.progress.steward) } : {}),
@@ -835,6 +839,8 @@ export function restoreProgress(c: Clan, saved: ClanProgress | undefined) {
     if (w && typeof w.day === "number" && Array.isArray(w.cold)) c.progress.winter = { day: w.day, cold: w.cold.filter((k) => typeof k === "string"), carry: Number(w.carry) || 0 };
     if (typeof saved.settledDay === "number") c.progress.settledDay = saved.settledDay;
     if (saved.tavernTold === true) c.progress.tavernTold = true;
+    if (sanitizeFirstDays(saved.firstDays).length) c.progress.firstDays = sanitizeFirstDays(saved.firstDays);
+    if (typeof saved.firstRaid === "number") c.progress.firstRaid = saved.firstRaid;
     if (typeof saved.winterPrepYear === "number") c.progress.winterPrepYear = saved.winterPrepYear;
     const agri = sanitizeAgri(saved.agri);
     if (agri) c.progress.agri = agri;

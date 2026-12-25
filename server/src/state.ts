@@ -396,6 +396,9 @@ export interface ClanProgress {
   // whether the nearest tavern has been called out (tavernTip.ts). Both optional.
   settledDay?: number;
   tavernTold?: boolean;
+  // Q5.3 (firstDays.ts): the first days' goals done, and the day the first raid set out.
+  firstDays?: string[];
+  firstRaid?: number;
   // Agriculture extras (server/src/agri.ts; optional: older saves have none): dawns the sourdough starter has gone
   // untended, food units spoiled at the last dawn, sick people (colonist id -> dawns left) and the spoilage remainders
   // carried per item.

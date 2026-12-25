@@ -1354,7 +1354,10 @@ export interface TownCenterSnapshot {
 
 // Progression tree (shared/src/progression.ts): the active clan's items (count per quality grade 1-3), the
 // building types still locked and what each needs, the Next steps lines and the hand recipes.
+// Q5.3: the first days' list (server/src/firstDays.ts); gone once every line is done.
+export interface FirstDaysGoal { label: string; hint: string; done: boolean }
 export interface ProgressionSnapshot {
+  firstDays?: FirstDaysGoal[];
   // true: no gates (creative "unlock all", or the test-only unlock).
   open: boolean;
   items: Record<string, number[]>;

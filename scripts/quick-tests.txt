@@ -163,3 +163,4 @@ server/sea-fight-test.mts
 server/boat-crew-test.mts
 server/lock-test.mts
 server/dialogue-setting-test.mjs
+server/first-days-test.mts

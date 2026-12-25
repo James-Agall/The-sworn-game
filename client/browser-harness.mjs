@@ -97,9 +97,9 @@ export async function startBrowserGame({ port, width = 1280, height = 800, shotD
     await page.waitForFunction((op) => window.__recv["hook_" + op], op, { timeout: 45000 });
     return page.evaluate((op) => window.__recv["hook_" + op], op);
   };
-  await page.goto(`http://127.0.0.1:${webPort}/?mode=creative&server=${encodeURIComponent(`ws://127.0.0.1:${port}`)}`);
+  await page.goto(`http://127.0.0.1:${webPort}/?mode=${process.env.SWORN_MODE ?? "creative"}&server=${encodeURIComponent(`ws://127.0.0.1:${port}`)}`);
   await page.locator("#menu-start").click();
-  await page.locator("#menu-mode").selectOption("creative");
+  await page.locator("#menu-mode").selectOption(process.env.SWORN_MODE ?? "creative");
   await page.locator("#menu-new-go").click();
   await page.waitForFunction(() => window.__ws && window.__ws.readyState === 1, null, { timeout: 120000 });
   await page.waitForFunction(() => { const l = document.getElementById("loading-screen"); const t = document.body.innerText; return (!l || l.hidden || getComputedStyle(l).display === "none") && !/Forging a new world/.test(t); }, null, { timeout: 180000 });

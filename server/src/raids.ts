@@ -346,6 +346,7 @@ export function spawnRaid(dayIndex: number, forceBlood=false) {
   const siegeLeft: Partial<Record<SiegeKind, number>> = {};
   for (const k of SIEGE_KINDS) siegeLeft[k] = isRaidKindUnlocked(k, age) ? raidSiegeCap(age, k) : 0;
   const raidId = newId();
+  state.progress.firstRaid ??= Math.floor(state.cycleTick / GAME_DAY_TICKS);
   const event=blood>1 ? {id:raidId,day:dayIndexAt(state.cycleTick),theme:bloodTheme(dayIndex),losses:0,groups:[] as string[],banner:undefined as string|undefined}:undefined;
   const markChance = hungerMarkChance(kindDay);
   let marksLeft = markChance > 0 ? Math.max(1, Math.floor(combined / HUNGER_MARK_RAIDERS_PER_MARK)) : 0;
