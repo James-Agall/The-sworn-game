@@ -495,6 +495,7 @@ export function setupHeroTools(deps: HeroToolsDeps): HeroToolsUi {
     const tg = target();
     const t = tool();
     const what = tg ? actionHint(t, tg.tx, tg.ty) : "";
+    document.body.classList.toggle("facing-site", what === "Hold to build"); // E builds there: no "E: Talk"
     if (tg && (t || what)) {
       const ts = deps.tileSize();
       highlight.rect(tg.tx * ts + 1, tg.ty * ts + 1, ts - 2, ts - 2).stroke({ width: 2, color: what ? 0xf2c94c : 0xffffff, alpha: what ? 0.95 : 0.35 });

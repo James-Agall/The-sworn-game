@@ -8,7 +8,8 @@ import { loadBuildingTemplates } from "./src/buildingTemplates.js";
 import { loadSettlementTemplates } from "./src/settlementTemplates.js";
 import { loadSiteTemplates } from "./src/siteTemplates.js";
 import { generateWorld } from "./src/worldgen.js";
-import { clans, colonists, constructionSites, hearths, mobs, raidGroups, state } from "./src/state.js";
+import { runPacing } from "./pacing-run.mjs";
+import { clans, colonists, constructionSites, hearths, mobs, players, raidGroups, state } from "./src/state.js";
 import { withClan } from "./src/clans.js";
 import { setTile } from "./src/chunks.js";
 import { tileIndex } from "./src/tiles.js";
@@ -166,6 +167,14 @@ const who = (over: Partial<Candidate> = {}): Candidate => ({ ...tavernCandidates
 }
 assert.ok(mercenaryCandidates(3, "t", 0).every((c) => c.cls === "healer" ? (c.wage ?? 0) > 0 : !c.wage), "sellsword soldiers draw the army daily wage, healers ask weekly pay");
 console.log("PASS recruits may refuse and want pay");
+// Q6.1: two raided days of the scripted player (pacing-run.mts; the full runs are in the PACING file): the town works and stands.
+{
+  const r = await runPacing({ seed: 1, days: 2 });
+  assert.ok(!r.fell && r.days.length === 2, "the town stands after two raids");
+  assert.ok(r.days[1].people >= 6 && r.days[1].goldIn > 0 && r.milestones.copperOre && (r.milestones.bricks || r.milestones.charcoal), `it works: ${JSON.stringify(r)}`);
+  players.clear();
+}
+console.log("PASS two scripted days");
 // New Game: the food and the first militia's gear are there (not only in the world made at boot).
 await resetWorld("normal");
 inClan0(() => {

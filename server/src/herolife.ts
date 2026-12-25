@@ -1653,6 +1653,16 @@ export function handleInteract(p: Player, m: Record<string, unknown> = {}) {
     if(!target)return toast(p,'Walk closer to talk to them');
     return startTalk(p,target);
   }
+  // Q5.12: facing one of his own sites, E builds even with the builders standing round him (they are talked to facing away).
+  if (!isMounted(p) && Number.isInteger(m.tx) && Number.isInteger(m.ty)) {
+    const f = anchorOfTile(m.tx as number, m.ty as number), own = siteBesideHero(p, { x: m.tx as number, y: m.ty as number });
+    if (own && own.site.tx === f.x && own.site.ty === f.y) {
+      b.gather = b.tool = b.work = undefined;
+      b.resting = false;
+      b.build = { key: own.key, ticks: 0 };
+      return;
+    }
+  }
   // Q3b.2: a body to loot nearer than anyone to talk to (followers crowd round after a battle) is looted first.
   if (near.length && lootBodyWithin(p, near[0].d)) return;
   if (near.length) {

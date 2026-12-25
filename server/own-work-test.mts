@@ -10,6 +10,7 @@ import { loadSiteTemplates } from "./src/siteTemplates.js";
 import { generateWorld } from "./src/worldgen.js";
 import { clans, colonists, constructionSites, players, state } from "./src/state.js";
 import { withClan } from "./src/clans.js";
+import { newPerson, spawnColonistForPost } from "./src/colonists.js";
 import { setTile } from "./src/chunks.js";
 import { tileIndex } from "./src/tiles.js";
 import { startConstruction, updateConstructionSites } from "./src/construction.js";
@@ -50,6 +51,13 @@ withClan(clans[0], () => {
   assert.ok(site.progress === at && !work(), "letting go of E stops");
   handleInteract(p); p.input.dx = 1; step(1); p.input.dx = 0; step(5);
   assert.equal(work(), undefined, "walking off stops");
+  // A builder at his elbow: facing the site E builds, facing away E talks to them.
+  const mate = spawnColonistForPost(hx, hy + 1, "villager"); mate.person = newPerson("immigrant"); mate.x = p.x; mate.y = p.y + 20;
+  handleInteract(p, { tx: hx + 1, ty: hy }); step(5);
+  assert.equal(work()?.work?.act, "build", "facing the site");
+  handleGatherStop(p); handleInteract(p, { tx: hx - 1, ty: hy }); step(5);
+  assert.equal(work(), undefined, "facing away: a talk");
+  colonists.delete(mate.id);
   life.energy = 100;
   handleInteract(p); step(site.totalTicks * 3);
   assert.equal(state.tiles[tileIndex(hx + 1, hy)], TileType.House, "the hero alone can finish a house");
