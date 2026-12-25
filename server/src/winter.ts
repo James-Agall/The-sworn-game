@@ -11,6 +11,7 @@
 //  - The Colony panel's `winter` snapshot: heat in store, burn per day, days left, cold homes, clothes needed, and the
 //    autumn "Winter needs" warning (also an event at each autumn dawn).
 import { clockMs } from "./repeatable.js";
+import { setWinterStores, type WinterStores } from "./winterCheck.js";
 import { itemCount, takeBestItem, takeItem } from "./items.js";
 import { calendarDayNow, calendarNow, seasonsOn, snowSlowNow, winterNow } from "./today.js";
 import { isAbbeyClergy } from "./unitKinds.js";
@@ -33,7 +34,7 @@ import { clanById, withClan } from "./clans.js";
 
 import { roomAt } from "./structures.js";
 import { inHomeArea } from "./zones.js";
-import { isAtShelter } from "./colonists.js";
+import { foodDaysNow, isAtShelter } from "./colonists.js";
 import { heroProfileOf, playerMaxHp } from "./heroes.js";
 import { lifeOf } from "./herolife.js";
 import { broadcastEvent } from "./net.js";
@@ -285,7 +286,8 @@ function wearClothes(winter: boolean) {
 }
 
 // ---- daily (calendar.ts, each new calendar day with seasons on, under each clan) ----
-export function winterDawn(day: number) {
+// `told`: the first-snow notice (winterCheck.ts) went out today in place of the autumn line.
+export function winterDawn(day: number, told = false) {
   const season = calendarOf(day).season;
   wearClothes(season === WINTER);
   dressFromStores();
@@ -295,7 +297,7 @@ export function winterDawn(day: number) {
     heatPoints.delete(state.clan.id);
   }
   snapCache.delete(state.clan.id);
-  if (season === WINTER - 1) {
+  if (season === WINTER - 1 && !told) {
     const w = winterNeeds();
     if (w) broadcastEvent("season", w);
   }
@@ -328,6 +330,21 @@ export function winterPrepStatus(): WinterPrepSnapshot & { done: boolean } {
   const reward = Object.entries(WINTER_PREP_REWARD).map(([k, n]) => `${n} ${k}`).join(", ");
   return { fuelDays, target: WINTER_PREP_FUEL_DAYS, needClothes: needClothesCount(), reward, done: burn > 0 && fuelDays >= WINTER_PREP_FUEL_DAYS };
 }
+
+// Q5.12 (winterCheck.ts): days of heat for the homes there are, who is warmly dressed, how long the first of those
+// outfits lasts in winter, and the outfits in store.
+function winterStores(): WinterStores {
+  const burn = heatUnits().units.reduce((n, u) => n + u.need, 0);
+  const order = dressOrder(), warm = order.map((o) => o.wardrobe()).filter((w): w is Wardrobe => warmlyDressed(w));
+  const lasts = warm.map((w) => Math.min(...GARMENTS.flatMap((g) => (w[g] ? [w[g]!.cond / garmentWearPerDay(w[g]!.grade, true)] : []))));
+  return {
+    foodDays: foodDaysNow(),
+    fuelDays: burn > 0 ? (heatInStore() + (state.progress.winter?.carry ?? 0)) / burn : null,
+    dressed: warm.length, people: order.length, clothesDays: lasts.length ? Math.floor(Math.min(...lasts)) : null, spare: warmSetsInStore(),
+  };
+}
+
+setWinterStores(winterStores);
 
 // People (and heroes) not warmly dressed.
 function needClothesCount(): number {

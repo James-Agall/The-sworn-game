@@ -502,6 +502,7 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     eDown = false;
   });
 
+  const WORLD_BAR = new Set<string>(["chop", "quarry", "mine", "build"]);
   let lastPanel = "";
   let lastNeeds = "";
   let lastFamily = "";
@@ -536,8 +537,10 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
         renderNeeds();
       }
       const job = l.gather ?? l.work;
-      ring.hidden = !job;
-      ringLabel.hidden = !job;
+      // The hero's own labour has its bar over the tree, rock or site (game/heroWork.ts).
+      const inWorld = !!l.gather?.work && WORLD_BAR.has(l.gather.work.act);
+      ring.hidden = !job || inWorld;
+      ringLabel.hidden = !job || inWorld;
       if (job) {
         ring.style.setProperty("--p", `${Math.round(job.p * 100)}%`);
         ringLabel.textContent = job.label;

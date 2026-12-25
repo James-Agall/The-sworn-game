@@ -1,4 +1,5 @@
 import "./clientLog"; // first: keeps early page errors for Settings > Copy log
+import { createHeroWork } from "./game/heroWork";
 import { setupModeTips } from "./modeTips";
 import { installKeymap } from "./keymap";
 import { scaleCanvas, uiScale } from "./uiScale";
@@ -825,6 +826,16 @@ async function main() {
   let questMarkIds = new Set<string>();
   // Village people: "!" and greeting bubbles over your named villagers (game/villageMarks.ts).
   const villageMarks = createVillageMarks(worldLayer);
+  // Starts the hero's swing with a tool at a tile; how long it takes.
+  const swingTool = (tool: HeroTool, tx: number, ty: number): number => {
+    const row = ({ axe: 0, pick: 1, hoe: 2, scythe: 3, wateringCan: 4 } as Record<string, number>)[tool];
+    const player = latestPlayersForSpells.find((p) => p.id === myId);
+    if (!player || player.mounted) return 600;
+    const duration = heroToolDuration(player.visual ?? heroVisuals.get(player.id), tool);
+    heroToolPose = { tool, row, facing: movementFacing((tx + .5) * tileSize - player.x, (ty + .5) * tileSize - player.y), started: performance.now(), duration };
+    return duration;
+  };
+  const heroWork = createHeroWork({ worldLayer, tileSize: () => tileSize, spriteAt: (tx, ty) => tileSprites.get(ty * worldTilesX + tx), swing: swingTool });
 
   // Grass floor art, one Sprite per tile, alternating two textures for visual variety. Bottom of
   // the stack: everything else (Town Center, buildings, entities) draws over it.
@@ -2207,6 +2218,7 @@ async function main() {
       heroPredictor.reset(); serverClock.reset(); lastSnapshotTick = -1; predictionOn = false;
       partyUi.reset();
       modeTips?.reset();
+      heroWork.reset();
       clearRaidWarnings();
       groundUi.clear();
       festivalProps.clear();
@@ -2293,6 +2305,7 @@ async function main() {
         lifeAtStore = !!message.life.atStore;
         heroLifeRef.ui?.onLife(message.life);
         heroToolsRef.ui?.onLife(message.life);
+        heroWork.onLife(message.life);
       }
       syncColonists(message.colonists, message.isNight);
       syncMobs(message.mobs);
@@ -2761,11 +2774,7 @@ async function main() {
   }
   // Stardew phase 5a (herotools.ts): the tool hotbar, the faced-tile highlight and the energy bar.
   const heroTools = setupHeroTools({
-    onUse: (tool, tx, ty) => {
-      const row = ({ axe: 0, pick: 1, hoe: 2, scythe: 3, wateringCan: 4 } as Record<string, number>)[tool];
-      const player = latestPlayersForSpells.find((p) => p.id === myId);
-      if(player&&!player.mounted)heroToolPose={tool,row,facing:movementFacing((tx+.5)*tileSize-player.x,(ty+.5)*tileSize-player.y),started:performance.now(),duration:heroToolDuration(player.visual??heroVisuals.get(player.id),tool)};
-    },
+    onUse: (tool, tx, ty) => void swingTool(tool, tx, ty),
     send: sendMessage,
     active: () => !strategyCam.inStrategy && !!myId && heroModal.hidden && !!latestPlayersForSpells.find((pl) => pl.id === myId && !pl.dead),
     buildOpen: () => !buildPanel.classList.contains("collapsed"),
@@ -2830,6 +2839,7 @@ async function main() {
   });
   app.ticker.add(() => {
     heroTools.frame(performance.now());
+    heroWork.frame(performance.now());
     // Over the ground layers that are added later (they are all at 0), under the labels and cues (1e7). Set once:
     // putting it last again every frame made Pixi rebuild its whole draw list every frame.
     if (heroTools.highlight.parent === worldLayer && heroTools.highlight.zIndex !== 0.5) heroTools.highlight.zIndex = 0.5;

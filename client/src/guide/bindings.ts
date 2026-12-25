@@ -54,7 +54,7 @@ export const BINDINGS: Binding[] = [
   { id: "minimap", keys: ["Left click", "minimap"], context: "camera", action: "Strategy view: jump the camera there (click or drag)", check: { file: "main.ts", has: "function minimapJump" } },
   // ---- hero ----
   { id: "move", keys: ["W A S D", "Arrows"], context: "hero", action: "Walk (adventure view). Your hero faces the way it moves, or the mouse", check: { file: "main.ts", has: 'keys.has("w")' } },
-  { id: "interact", keys: ["E"], context: "hero", action: "Interact: talk to someone near, enter / leave a building, cave, camp or mine, open a chest, pick up a stack, work a station. Hold E to gather (trees, rock, bushes)", check: { file: "herolife.ts", has: 'e.code !== "KeyE"' } },
+  { id: "interact", keys: ["E"], context: "hero", action: "Interact: talk to someone near, enter / leave a building, cave, camp or mine, open a chest, pick up a stack, work a station. Hold E to help at a building site or gather (trees, rock, bushes)", check: { file: "herolife.ts", has: 'e.code !== "KeyE"' } },
   { id: "enter", keys: ["Enter"], context: "hero", action: "Open the building next to you (also the Interact button on the hero bar)", check: { file: "main.ts", has: 'e.key === "Enter" && !e.shiftKey' } },
   { id: "dialogue", keys: ["1-6"], context: "hero", action: "While talking: pick an answer. Esc says farewell and closes the talk", check: { file: "herolife.ts", has: "n <= current.choices.length" } },
   { id: "talkclick", keys: ["Left click", "townsfolk"], context: "hero", action: "Talk to a farmer, miner, priest or herald of a town", check: { file: "main.ts", has: "sendMessage({type:'interact',npcId:person.id})" } },

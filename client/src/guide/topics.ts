@@ -131,7 +131,7 @@ export const TOPICS: GuideTopic[] = [
       {
         heading: "Gathering, pack and needs",
         body: [
-          `Hold E next to a tree, rock, ore or bush to gather into your pack (it holds ${PACK_CAP} weight; a full pack slows you). Deposit at your Town Center or a storage chest. You can build a campfire, a lean-to or a storage chest by hand (up to ${PERSONAL_BUILD_MAX}).`,
+          `Hold E next to a tree, rock, ore or bush to gather, or beside one of your building sites to help build it. What you gather goes into your pack (it holds ${PACK_CAP} weight; a full pack slows you). Deposit at your Town Center or a storage chest. You can build a campfire, a lean-to or a storage chest by hand (up to ${PERSONAL_BUILD_MAX}).`,
           `Food and rest run down over the day. Below ${NEED_LOW} you are slower and stop healing; the pack's food is eaten for you when you get hungry. Needs never kill.`,
         ],
       },

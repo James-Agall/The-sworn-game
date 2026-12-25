@@ -1356,12 +1356,16 @@ export interface TownCenterSnapshot {
 // building types still locked and what each needs, the Next steps lines and the hand recipes.
 // Q5.3: the first days' list (server/src/firstDays.ts); gone once every line is done.
 export interface FirstDaysGoal { label: string; hint: string; done: boolean }
+// Q5.12: the first winter's check (server/src/winterCheck.ts). snowIn 0: it is winter; winterDays: what must still last.
+export interface WinterCheckLine { label: string; text: string; ok: boolean }
+export interface WinterCheckSnapshot { snowIn: number; winterDays: number; lines: WinterCheckLine[] }
 // Q5.11: the first-use tips of strategy mode and campaign mode (server/src/modeTips.ts); gone once both are seen.
 export const MODE_TIPS = ["strategy", "campaign"] as const;
 export type ModeTip = (typeof MODE_TIPS)[number];
 export interface ProgressionSnapshot {
   firstDays?: FirstDaysGoal[];
   modeTips?: { id: ModeTip; due: boolean }[];
+  winterCheck?: WinterCheckSnapshot;
   // true: no gates (creative "unlock all", or the test-only unlock).
   open: boolean;
   items: Record<string, number[]>;

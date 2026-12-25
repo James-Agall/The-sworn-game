@@ -339,7 +339,8 @@ if (ONLY.has("C")) {
       await sleep(400);
     }
     result(tileAt(church.x, church.y) === T.ChurchPost, `C: Church placed at (${church.x},${church.y}); wood=${a.snap.wood}`);
-    // Rejected without tools.
+    // Rejected without tools. (First the "Place a building" goal pays its 20 wood for the Church, within a second.)
+    await sleep(1500);
     const w0 = a.snap.wood;
     const tools0 = a.snap.tools;
     a.send({ type: "setTile", tileX: stone.x, tileY: stone.y, tile: T.WardStone });

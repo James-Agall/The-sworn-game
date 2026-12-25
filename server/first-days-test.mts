@@ -35,7 +35,7 @@ withClan(clans[0], () => {
   assert.equal(ticked()!.length, 2);
   setTile(tileIndex(tc.x + 5, tc.y + 5), TileType.Empty);
   assert.equal(ticked()!.length, 2, "a ticked goal stays ticked");
-  const hero = { id: "h", clan: 0, x: tc.x * 32, y: tc.y * 32, dead: false, socket: { readyState: 3, OPEN: 1, send() {} } };
+  const hero = { id: "h", profileKey: "h", clan: 0, x: tc.x * 32, y: tc.y * 32, dead: false, socket: { readyState: 3, OPEN: 1, send() {} } };
   players.set("h", hero as never);
   assert.equal(ticked()!.length, 2);
   Object.assign(hero, { x: (tavern.x + 3) * 32, y: tavern.y * 32 });

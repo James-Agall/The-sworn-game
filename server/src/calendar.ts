@@ -18,6 +18,7 @@ import { frostCrops, resetCropWatering } from "./zones.js";
 import { spoilFood } from "./structures.js";
 import { clans } from "./state.js";
 import { withClan } from "./clans.js";
+import { firstSnowNotice } from "./winterCheck.js";
 import { winterDawn } from "./winter.js";
 import { agriDawn, agriOn, spoilFoodAgri } from "./agri.js";
 
@@ -47,7 +48,7 @@ export function updateCalendar() {
     }
   }
   // Winter (winter.ts): clothes wear, people dress from the stores, winter homes burn fuel, the autumn warning.
-  for (const c of clans) withClan(c, () => winterDawn(day));
+  for (const c of clans) withClan(c, () => winterDawn(day, firstSnowNotice(day)));
   // Agriculture extras (agri.ts): the sourdough starter goes bad when no baker tends it.
   for (const c of clans) withClan(c, agriDawn);
 }

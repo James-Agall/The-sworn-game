@@ -34,6 +34,7 @@ import { buildingLevelWorkMult, villagerJobProfession } from "./work.js";
 import { mineWorkMult } from "./mines.js";
 import { coldWorkMult } from "./winter.js";
 import { CRAFT_RECIPES } from "./constants.js";
+import { winterCheck } from "./winterCheck.js";
 import { modeTipsLeft, sanitizeModeTips } from "./modeTips.js";
 import { firstDaysList, sanitizeFirstDays } from "./firstDays.js";
 import { tavernTip } from "./tavernTip.js";
@@ -795,8 +796,8 @@ function buildSnapshot(): ProgressionSnapshot {
   for (const t of CHAIN_TILES) if (tileIndicesOf(t).some((i) => clanIdAtIndex(i) === state.clan.id && ownerAt(i) === 0)) built.push(t);
   const why = prospectShort();
   const prospect = { label: state.progress.prospecting ? "Prospector out surveying" : "Send a prospector (stone pick + knife)", ok: why === "", reason: why };
-  const firstDays = firstDaysList(), modeTips = modeTipsLeft();
-  return { ...(firstDays ? { firstDays } : {}), ...(modeTips ? { modeTips } : {}), open, items, locked, next, crafts, prospect, built, trades: tradeInfos() };
+  const firstDays = firstDaysList(), modeTips = modeTipsLeft(), check = winterCheck();
+  return { ...(firstDays ? { firstDays } : {}), ...(modeTips ? { modeTips } : {}), ...(check ? { winterCheck: check } : {}), open, items, locked, next, crafts, prospect, built, trades: tradeInfos() };
 }
 
 // ---- saves ----

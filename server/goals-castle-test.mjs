@@ -318,7 +318,7 @@ try {
     let st = await waitGoal(c, (s) => s.goalIndex >= 2);
     result(c.tileAt(hut.x, hut.y) === T.HunterHut, `B: Hunter's Hut placed at (${hut.x},${hut.y})`);
     result(st.goalIndex === 2, `B: placing it completed "Place a building" and (its hunter) "Assign a worker" -> goal ${st.goalIndex + 1} "${st.goal.title}"`);
-    const ms = () => c.events.filter((e) => e.category === "milestone").map((e) => e.text);
+    const ms = () => c.events.filter((e) => e.category === "milestone" && !e.text.startsWith("First days:")).map((e) => e.text); // (firstDays.ts: its own test)
     result(ms()[0]?.startsWith("Goal complete: Place a building") && ms()[1]?.startsWith("Goal complete: Assign a worker"),
       `B: milestone toasts in order: ${JSON.stringify(ms())}`);
     const post = free.find((t) => Math.abs(t.x - hut.x) + Math.abs(t.y - hut.y) > 1) ?? free[1];

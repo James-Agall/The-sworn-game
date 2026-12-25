@@ -78,6 +78,7 @@ import { isWalkableTile } from "./pathfinding.js";
 import { clayDigSecondsMult, resolveTownCenterPlacement } from "./construction.js";
 import { newPerson, spawnVillager } from "./colonists.js";
 import { setTile, tileIndicesOf } from "./chunks.js";
+import { heroBuildSnapshot, siteBesideHero, stepHeroBuild, type BuildJob } from "./heroBuild.js";
 import { chopTree, treeChopsDone } from "./economy.js";
 import { broadcastTileUpdate, circleOffsets, revealAround, sendTo } from "./net.js";
 
@@ -247,6 +248,8 @@ interface Talk {
 }
 interface Busy {
   gather?: GatherJob;
+  // Q5.12: lending a hand at a construction site.
+  build?: BuildJob;
   tool?: ToolJob;
   work?: WorkJob;
   resting?: boolean;
@@ -1674,6 +1677,13 @@ export function handleInteract(p: Player, m: Record<string, unknown> = {}) {
     toolWhy = useTool(p, (HERO_TOOLS as unknown[]).includes(m.tool) ? (m.tool as HeroTool) : null, m.tx as number, m.ty as number, m.crop, false);
     if (toolWhy === "") return;
   }
+  const own = siteBesideHero(p, Number.isInteger(m.tx) && Number.isInteger(m.ty) ? { x: m.tx as number, y: m.ty as number } : undefined);
+  if (own) {
+    b.gather = b.tool = b.work = undefined;
+    b.resting = false;
+    b.build = { key: own.key, ticks: 0 };
+    return;
+  }
   const src = findGatherSource(p);
   if (src) return startGather(p, src.tx, src.ty, src.kind);
   const st = findOwnStation(p);
@@ -1859,6 +1869,13 @@ function gatherBlock(p: Player, kind: GatherKind, tx?: number, ty?: number): str
   return "";
 }
 
+function gatherSnapshot(g: GatherJob): NonNullable<HeroLifeSnapshot["gather"]> {
+  const now = 1 - g.left / g.total, work = { act: g.kind, tx: g.tx, ty: g.ty };
+  if (g.kind !== "chop") return { label: GATHER[g.kind].label, p: Math.round(100 * now) / 100, work };
+  const done = treeChopsDone(g.tx, g.ty), need = treeAt(g.tx, g.ty).chops;
+  return { label: `${GATHER.chop.label} ${done + 1}/${need}`, p: Math.round((100 * (done + now)) / need) / 100, work };
+}
+
 function startGather(p: Player, tx: number, ty: number, kind: GatherKind) {
   const b = busyOf(p);
   const why = gatherBlock(p, kind, tx, ty);
@@ -1871,7 +1888,8 @@ function startGather(p: Player, tx: number, ty: number, kind: GatherKind) {
 }
 
 export function handleGatherStop(p: Player) {
-  busyOf(p).gather = undefined;
+  const b = busyOf(p);
+  b.gather = b.build = undefined;
 }
 
 // ---- hero actions ----
@@ -2222,6 +2240,7 @@ function stepPlayer(p: Player, b: Busy, second: boolean) {
   }
   if (b.talk && (((b.talk.entity||b.talk.interiorNpcId)&&!conversationActive(p,b.talk.entity))||second&&!talkInRange(p,b.talk))) closeTalk(p);
   if (b.gather) stepGather(p, b, b.gather);
+  if (b.build) stepBuild(p, b, b.build, moving);
   if (b.tool) stepTool(p, b, b.tool);
   if (b.work && isMounted(p)) b.work = undefined;
   if (b.work) stepWork(p, b, b.work);
@@ -2231,6 +2250,16 @@ function stepPlayer(p: Player, b: Busy, second: boolean) {
     if (regen > 0) addEnergy(lifeOf(p), regen);
     stepNeeds(p, b);
   }
+}
+
+function stepBuild(p: Player, b: Busy, job: BuildJob, moving: boolean) {
+  const life = lifeOf(p);
+  const step = moving || b.talk || b.gather || b.tool || b.work || p.interior || isMounted(p) ? "stop"
+    : stepHeroBuild(p, job, skillSpeed(skillLevel(life, "building")) * energySpeed(life) * heroColdWorkMult(p));
+  if (step === "stop") b.build = undefined;
+  if (step !== "lesson") return;
+  gainSkill(p, "building", 3);
+  spendEnergy(life, ENERGY_COST.chop);
 }
 
 function stepGather(p: Player, b: Busy, g: GatherJob) {
@@ -2367,7 +2396,7 @@ export function noteHeroHunt(p: Player) {
 const clanTownCentersOf = (p: Player) => townCentersOfClan(p.clan ?? 0);
 
 // ---- snapshot ----
-function lifeSnapshot(p: Player): HeroLifeSnapshot {
+export function lifeSnapshot(p: Player): HeroLifeSnapshot {
   const life = lifeOf(p);
   const b = busy.get(p.id);
   const slow: string[] = [];
@@ -2392,7 +2421,8 @@ function lifeSnapshot(p: Player): HeroLifeSnapshot {
       const xp = Math.floor(life.skills[id] ?? 0);
       return { id, level: levelForXp(xp), xp, next: xpToNext(xp) };
     }),
-    ...(b?.gather ? { gather: { label: b.gather.kind === "chop" ? `${GATHER.chop.label} ${treeChopsDone(b.gather.tx, b.gather.ty) + 1}/${treeAt(b.gather.tx, b.gather.ty).chops}` : GATHER[b.gather.kind].label, p: Math.round(100 * (1 - b.gather.left / b.gather.total)) / 100 } } : {}),
+    ...(b?.gather ? { gather: gatherSnapshot(b.gather) } : {}),
+    ...(b?.build && heroBuildSnapshot(b.build) ? { gather: heroBuildSnapshot(b.build)! } : {}),
     ...(b?.tool ? { gather: { label: TOOL_ACT_LABEL[b.tool.act], p: Math.round(100 * (1 - b.tool.left / b.tool.total)) / 100 } } : {}),
     energy: Math.round(energyOf(life)),
     water: waterOf(life),

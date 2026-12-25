@@ -440,6 +440,7 @@ export function setupHeroTools(deps: HeroToolsDeps): HeroToolsUi {
     const tile = deps.tileAt(i);
     const c = deps.cropAt(i);
     const stage = c?.stage ?? CropStage.Untilled;
+    if (tile === TileType.ConstructionSite) return "Hold to build";
     if (stage === CropStage.Ripe && t !== "axe" && t !== "pick" && t !== "hoe") return "Harvest";
     switch (t) {
       case "hoe":
@@ -498,7 +499,7 @@ export function setupHeroTools(deps: HeroToolsDeps): HeroToolsUi {
       const ts = deps.tileSize();
       highlight.rect(tg.tx * ts + 1, tg.ty * ts + 1, ts - 2, ts - 2).stroke({ width: 2, color: what ? 0xf2c94c : 0xffffff, alpha: what ? 0.95 : 0.35 });
     }
-    const text = t ? `${HERO_TOOL_LABEL[t]}${what ? `: ${what} (${keyName("E")} / ${keyName("Space")} / click)` : ""}` : what ? `${what} (${keyName("E")})` : "";
+    const text = t ? `${HERO_TOOL_LABEL[t]}${what === "Hold to build" ? ` \u00b7 ${what} (${keyName("E")})` : what ? `: ${what} (${keyName("E")} / ${keyName("Space")} / click)` : ""}` : what ? `${what} (${keyName("E")})` : "";
     if (text !== hintSig) {
       hintSig = text;
       hint.textContent = text;

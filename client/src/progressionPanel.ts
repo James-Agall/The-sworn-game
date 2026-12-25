@@ -277,6 +277,22 @@ export function setupProgressionPanel(deps: ProgressionPanelDeps): ProgressionPa
       }));
       progressTreeEl.append(box);
     }
+    if (p.winterCheck) {
+      const c = p.winterCheck, box = document.createElement("div"), name = document.createElement("div"), note = document.createElement("div");
+      box.className = "pt-chain pt-winter";
+      name.className = "pt-name";
+      name.textContent = c.snowIn > 0 ? `Your first winter: snow in ${c.snowIn} day${c.snowIn === 1 ? "" : "s"}` : "Your first winter is here";
+      note.className = "pt-goal";
+      note.textContent = c.snowIn > 0 ? `It lasts ${c.winterDays} days. What you have now:` : `${c.winterDays} day${c.winterDays === 1 ? "" : "s"} to go. What you have now:`;
+      box.append(name, note, ...c.lines.map((l) => {
+        const line = document.createElement("div"), label = document.createElement("b");
+        line.className = l.ok ? "pt-goal done" : "pt-goal";
+        label.textContent = `${l.ok ? "\u2713" : "\u25CB"} ${l.label}`;
+        line.append(label, `: ${l.text}`);
+        return line;
+      }));
+      progressTreeEl.append(box);
+    }
     const legend = document.createElement("div");
     legend.className = "pt-legend";
     for (const [cls, text] of [["done", "done"], ["avail", "available now"], ["locked", "locked (needs shown)"]]) {

@@ -126,6 +126,8 @@ export interface GatherDef {
   // A clan item that must be in the clan's store (the progression tool gates); none = bare hands.
   tool?: ItemId;
 }
+export type HeroWorkAct = GatherKind | "build";
+export interface HeroWork { act: HeroWorkAct; tx: number; ty: number }
 export const GATHER: Record<GatherKind, GatherDef> = {
   chop: { label: "Chopping", skill: "woodcutting", good: "wood", amount: 2, seconds: 3, tool: "stoneAxe" },
   quarry: { label: "Quarrying", skill: "mining", good: "rock", amount: 1, seconds: 3, tool: "stonePick" },
@@ -526,7 +528,9 @@ export interface HeroLifeSnapshot {
   needs: boolean;
   skills: { id: HeroSkill; level: number; xp: number; next: number | null }[];
   // Hold-E progress (0-1) and what is being done (also a tool use).
-  gather?: { label: string; p: number };
+  // Q5.12 `work`: the hero's own labour on a tile, for its swings, sounds and bar (client game/heroWork.ts); a tree's `p`
+  // then counts all its chops.
+  gather?: { label: string; p: number; work?: HeroWork };
   // Stardew phase 5a: energy (stamina) and the watering can's charges.
   energy: number;
   water: number;
