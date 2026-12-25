@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sworn · Animation trial</title>
+<style>
+body{margin:auto;padding:24px;max-width:1100px;background:#211e1a;color:#efe5cc;font:16px system-ui}
+h1,h2{font-family:Georgia,serif;font-weight:normal;margin:.7em 0 .35em}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap}h1{margin:0 auto 0 0}
+button{background:#493d31;color:inherit;border:1px solid #9b8464;padding:8px 18px;border-radius:5px;cursor:pointer}
+section{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+article{background:#6b7051;color:white;text-align:center;border-radius:6px;min-width:0;padding-top:10px}
+img{image-rendering:pixelated;vertical-align:bottom;max-width:100%;height:auto}
+.small{display:block;background:#383429;padding:6px}
+</style>
+<header><h1>Sworn · Animation trial</h1><button id="play">Pause</button><button id="next">Step</button><button id="speed">Half speed</button></header>
+<main></main>
+<script>
+const rows = [
+  ['Stag walk','deerWalk',4,179,165],
+  ['Armoured orc attack','armoredOrcAttack',3,153,215],
+  ['Goblin death','goblinDeath',4,160,190]
+];
+const main = document.querySelector('main');
+const sections = rows.map(([title,name,count,width,ms]) => {
+  const h = document.createElement('h2');
+  h.textContent=title;
+  const section=document.createElement('section');
+  main.append(h,section);
+  const pairs=[false,true].map(trial=>{
+    const card=document.createElement('article');
+    const ref=!trial && name==='goblinDeath';
+    card.textContent=trial?'Trial':ref?'Original · Walk0':'Original';
+    const imgs = Array.from({length:ref?1:count},(_,i)=>{
+      const img=new Image();
+      img.alt=ref?'goblinWalk0':name+i;
+      img.src=trial?'frames/'+img.alt+'.png':'../../../client/public/sprites/'+img.alt+'.png';
+      img.width=(ref?150:width)*2;
+      const small=img.cloneNode();
+      small.width=Math.round((ref?150:width)*.23);
+      const box=document.createElement('div');
+      const foot=document.createElement('span');
+      foot.className='small';
+      foot.append(small);
+      box.append(img,foot);
+      card.append(box);
+      box.hidden=i!==0;
+      return box;
+    });
+    section.append(card);
+    return imgs;
+  });
+  return {pairs,index:0,count,ms,elapsed:0,hold:name==='goblinDeath'?1250:name==='armoredOrcAttack'?440:0};
+});
+function step(s){
+  s.index=(s.index+1)%s.count;
+  s.elapsed=0;
+  for(const pair of s.pairs)pair.forEach((el,i)=>el.hidden=i!==s.index%pair.length);
+}
+let running=true,slow=false,last=performance.now();
+const play=document.getElementById('play');
+function pause(on){running=!on;play.textContent=on?'Play':'Pause'}
+play.onclick=()=>pause(running);
+document.getElementById('next').onclick=()=>{pause(true);sections.forEach(step)};
+document.getElementById('speed').onclick=e=>{slow=!slow;e.target.textContent=slow?'Normal speed':'Half speed'};
+function tick(now){
+  if(running)for(const s of sections){
+    s.elapsed+=(now-last)*(slow ? .5 : 1);
+    if(s.elapsed>=s.ms+(s.index===s.count-1?s.hold:0))step(s);
+  }
+  last=now;
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</html>
