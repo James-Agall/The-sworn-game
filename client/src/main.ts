@@ -1,3 +1,4 @@
+import "./clientLog"; // first: keeps early page errors for Settings > Copy log
 import { showStrategyDebug } from "./strategyDebug";
 import { setupStorePanel } from "./storePanel";
 import { setupLootPanel } from "./lootPanel";

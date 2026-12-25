@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { SERVER_RUN, setSockets } from "./net.js";
 import type { MatchInfo } from "@colony/shared/protocol";
 import { MAX_MESSAGE_BYTES, checkAccess, isHostRequest, originAllowed } from "./access.js";
+import { recentLog } from "./recentLog.js";
 import { strategyLog } from "./llm/strategy.js";
 import { chooseDialogueMode, dialogueStatus } from "./llm/remembered.js";
 import { clans, players, state } from "./state.js";
@@ -39,6 +40,13 @@ export const httpServer = createServer((req, res) => {
     if (!ok || (req.method !== "GET" && !set)) { res.writeHead(403, json); res.end("{}"); return; }
     if (set) chooseDialogueMode(mode, true);
     void dialogueStatus().then((status) => { res.writeHead(200, json); res.end(JSON.stringify(status)); });
+    return;
+  }
+  // Q5.6 Settings > Copy log: the newest server lines, for a bug report. The host only: they can name files and players.
+  if (req.method === "GET" && req.url?.split("?")[0] === "/log") {
+    const ok = isHostRequest(req) && originAllowed(req);
+    res.writeHead(ok ? 200 : 403, json);
+    res.end(JSON.stringify({ lines: ok ? recentLog() : [] }));
     return;
   }
   // Developer panel: the strategy engine's last decisions. Only with SWORN_STRATEGY_DEBUG=1.

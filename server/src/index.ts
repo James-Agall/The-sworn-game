@@ -1,3 +1,4 @@
+import "./recentLog.js"; // first: keeps the log lines of everything below
 import { EventEmitter } from "node:events";
 import { REPLAY, recordJoin, recordLeave, recordMessage, recordStep, replay } from "./recording.js";
 import { calendarSnapshot } from "./today.js";

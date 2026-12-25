@@ -1092,7 +1092,7 @@
         text-align: left;
       }
       .menu-section:first-child { margin-top: 0; }
-      #set-llm-note { max-width: 330px; user-select: text; }
+      #set-llm-note, #copy-log-note { max-width: 330px; user-select: text; }
       .set-note { display: block; font-size: 11.5px; font-style: italic; color: var(--ink-faint); }
       /* Segmented control (Difficulty): parchment chips, the chosen one sealed in red. */
       .seg {
@@ -1958,6 +1958,8 @@
           <label class="menu-setting"><span>Music</span><input type="range" id="set-vol-music" min="0" max="100" step="1" /></label>
           <label class="menu-setting"><span>Effects</span><input type="range" id="set-vol-sfx" min="0" max="100" step="1" /></label>
           <label class="menu-setting"><span>Mute all sound</span><input type="checkbox" id="set-mute" /></label>
+          <div class="menu-section">Help</div>
+          <div class="menu-setting"><span>Report a bug<small id="copy-log-note" class="set-note" role="status">Copies the game's newest log lines, to paste into a bug report</small></span><button id="copy-log" type="button" class="cmd-btn">Copy log</button></div>
           <button id="menu-back" class="menu-btn secondary">Back</button>
         </div>
       </div>

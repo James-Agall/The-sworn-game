@@ -8,7 +8,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync } from "node:fs";
 import http from "node:http";
 import net from "node:net";
-import { networkInterfaces, tmpdir } from "node:os";
+import { homedir, networkInterfaces, tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -116,6 +116,9 @@ await withServer({ COLONY_HOST: "0.0.0.0", SWORN_PASSWORD: "correct horse" }, as
   result(guest.count("welcome") === 1 && host.count("welcome") === 1 && guest.count("saveResult") === 0 && !readdirSync(s.dir).includes("slot1.json"), "a guest cannot restart, save or load");
   result(guest.got.some((m) => m.type === "event" && /Only the host/.test(m.text)), "and is told why");
   result((await get("/saves", { headers: GUEST })).status === 403, "a guest cannot list the saves");
+  result((await get("/log", { headers: GUEST })).status === 403, "a guest cannot read the server log");
+  const log = JSON.parse((await get("/log")).body);
+  result(log.lines.some((l) => /server listening/.test(l)) && !log.lines.some((l) => l.includes(homedir())), "the host can, without the home folder in it");
   result((await get("/quit", { method: "POST", headers: { ...GUEST, "X-Colony-Quit": "1" } })).status === 403, "a guest cannot stop the server");
   const welcomes = host.count("welcome");
   host.send({ type: "saveGame", slot: "slot1" });
