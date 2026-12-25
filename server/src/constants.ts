@@ -2730,6 +2730,9 @@ export const BOAT_CARGO_GOLD = 2.5, BOAT_LOAD_TICKS = 20 * TICK_RATE, BARGE_SEAR
 // Q4c.6 the host by sea: its ships lie within this of it; the time to board and to land; by sea only where that takes at most
 // this share of the time by land.
 export const FLEET_NEAR_TILES = 40, EMBARK_TICKS = 100, SEA_WORTH = 0.8;
+// Q4c.7 pirates: from which day, how many of a crew, at most so many ships and one per so many tiles of sea; how far they see
+// and grapple; their pace (x a sea ship's); the share they take of a cargo nobody guards; the longest fight.
+export const PIRATE_DAY = 6, PIRATE_CREW: [number, number] = [6, 14], PIRATE_MAX = 5, PIRATE_SEA_TILES = 100_000, PIRATE_SIGHT_TILES = 30, PIRATE_GRAPPLE_TILES = 3, PIRATE_PACE = 0.85, PIRATE_PLUNDER = 0.5, SEA_FIGHT_SECONDS = 240;
 export const BOAT_MEND_HP = 4, BOAT_MEND_WOOD = 0.25, BOAT_MEND_RADIUS_TILES = 8;
 // Village life phase 5: hero death -> heir. The heir keeps this share of the hero's XP (level re-derived) and of the
 // clan's gold (the rest is the cost of the succession).

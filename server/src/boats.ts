@@ -26,6 +26,9 @@ export interface Boat {
   // Q4c.5 (barges.ts) on a trade run to a port town, or carrying a host's supplies (the caravan's id).
   trade?: { site: string; name: string; home: [number, number]; value: number; leg: "out" | "sell" | "back"; until?: number };
   errand?: string;
+  // Q4c.7 (seaFight.ts; neither is saved) the fight it is grappled in, and until when pirates that robbed it leave it alone.
+  fight?: string;
+  robbedUntil?: number;
   // Q4c.2 hired in a port (ports.ts): goes back there at this tick.
   hired?: { from: string; until: number; warned?: true };
 }

@@ -17,7 +17,7 @@ const label = (b: Boat) => BOATS[b.kind].label.toLowerCase();
 const at = (b: Boat): [number, number] => [Math.floor(b.x), Math.floor(b.y)];
 export const cargoBudget = (kind: BoatKind) => BOATS[kind].hold * BOAT_CARGO_GOLD;
 const atHome = (b: Boat) => nearYard(...at(b), 8, state.clan.id);
-export const idle = (b: Boat) => !b.pilot && !b.route && !b.ferry && !b.aboard && !b.trade && !b.errand;
+export const idle = (b: Boat) => !b.pilot && !b.route && !b.ferry && !b.aboard && !b.trade && !b.errand && !b.fight;
 
 function unload(b: Boat): string {
   const gains: string[] = [];
@@ -67,7 +67,7 @@ export function stepBarges() {
       const t = b.trade;
       // A hero at the helm takes it off its trade; what it carries stays aboard until it lies by a yard again.
       if (b.pilot) { delete b.trade; continue; }
-      if (b.route) continue;
+      if (b.route || b.fight) continue;
       if (!t) { if (b.cargo && !b.errand && atHome(b)) { const got = unload(b); broadcastEvent("build", `The ${label(b)} is unloaded: +${got}`); } continue; }
       if (t.leg === "back") { const got = unload(b); delete b.trade; broadcastEvent("build", `The ${label(b)} is home from ${t.name}${got ? `: +${got}` : ""}`); continue; }
       if (t.leg === "out") { t.leg = "sell"; t.until = state.cycleTick + BOAT_LOAD_TICKS; continue; }

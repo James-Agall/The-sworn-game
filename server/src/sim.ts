@@ -5,6 +5,7 @@ import { draftDawn } from "./draft.js";
 import { townWagesDawn } from "./townRecruit.js";
 import { stepSteward } from "./steward.js";
 import { rides, sailHero, stepSailing } from "./sailing.js";
+import { stepPirates } from "./seaFight.js";
 import { stepFerries } from "./ferries.js";
 import { stepBarges } from "./barges.js";
 import { stepBoats } from "./ports.js";
@@ -387,6 +388,7 @@ export function stepSimulation() {
   updateWhiteWater(dt, state.cycleTick);
   stepSailing(dt);
   stepFerries();
+  stepPirates(dt);
   separateBodies();
   lap("separate");
   if (state.cycleTick % TICK_RATE === 0) pruneSlotClaims();

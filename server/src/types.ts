@@ -446,6 +446,8 @@ export interface TradingPostState {
 // (a wall is only targeted to breach it; see pickBuildingTarget).
 export type MobTargetType = "colonist" | "player" | "townCenter" | "building";
 export interface Mob {
+  // Q4c.7 a pirate on a deck: its ship's id (seaFight.ts). Not saved: the ship knows its crew.
+  deck?: string;
   llmTalk?:TalkMemory;
   // Worker shops phase B: a visitor come to shop (visitors.ts drives it instead of updateMob).
   visitor?: VisitorState;

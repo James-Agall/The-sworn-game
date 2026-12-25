@@ -73,7 +73,7 @@ export function planVoyage(from: Spot, to: Spot, people: number, land: LandRoute
 
 // The ships of a journey are kept for it, go where the host sails, and lie at the landing afterwards.
 export function takeShips(j: Journey) {
-  for (const b of journeyShips(j)) { b.errand = j.key; delete b.route; delete b.bound; }
+  for (const b of journeyShips(j)) { b.errand = j.key; delete b.route; delete b.bound; delete b.pilot; delete b.aboard; }
 }
 export function freeShips(j: Journey) {
   for (const b of journeyShips(j)) if (b.errand === j.key) delete b.errand;

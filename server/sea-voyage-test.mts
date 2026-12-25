@@ -3,7 +3,7 @@
 // eaten from the pack, the ship lies in the new port afterwards; without room for all there is no voyage; a save on the way
 // keeps it; the host can turn at sea, and the way never leaves the water. `npm test -- sea-voyage`.
 import assert from "node:assert/strict";
-import { TILE_SIZE as TS, TICK_RATE } from "@colony/shared/protocol";
+import { TILE_SIZE as TS, TICK_RATE, TileType } from "@colony/shared/protocol";
 import { GAME_DAY_TICKS } from "./src/constants.js";
 import { clans, colonists, mobs, players, sites, state } from "./src/state.js";
 import { withClan } from "./src/clans.js";
@@ -20,6 +20,8 @@ import { spawnSoldierAt } from "./src/creative.js";
 import { applyDailyFoodConsumption } from "./src/colonists.js";
 import { logisticsOf } from "./src/armyUpkeep.js";
 import { handleHostTravel, planRoute, stepHostTravel, travelView } from "./src/hostTravel.js";
+import { addPirate, stepPirates } from "./src/seaFight.js";
+import { fights } from "./src/pirates.js";
 import { atSea } from "./src/seaVoyage.js";
 import { journeys, journeysForSave, restoreJourneys } from "./src/onRoad.js";
 import type { Player, SiteState } from "./src/types.js";
@@ -88,6 +90,16 @@ withClan(clans[0], () => {
   assert.ok(back.ships?.length === 1 && atSea(back, state.cycleTick + 1), `turned: ${said.at(-1)}`);
   pass(() => false, 2);
   handleHostTravel(p, to);
+  // Q4c.7: pirates meet them half way: the host stands on its deck again, and with the pirates dead it sails on by itself.
+  pass(() => atSea(journeys.get(p.profileKey)!, state.cycleTick + 10 * TICK_RATE) && state.tiles[Math.floor(ship.y) * state.WORLD_TILES_X + Math.floor(ship.x)] === TileType.SeaWater, 60);
+  addPirate(Math.floor(ship.x), Math.floor(ship.y), 24);
+  for (let n = 0; n < 5 * TICK_RATE && !fights.size; n++) { state.cycleTick++; stepHostTravel(); stepPirates(1 / TICK_RATE); }
+  assert.ok(fights.size === 1 && !journeys.size && !p.onRoad && ship.aboard?.length === 40 && men.every((c) => colonists.has(c.id)), `grappled: ${said.at(-1)}`);
+  mobs.clear();
+  for (let n = 0; n < 2 * TICK_RATE && fights.size; n++) { state.cycleTick++; stepPirates(1 / TICK_RATE); }
+  const on = journeys.get(p.profileKey);
+  assert.ok(!fights.size && on?.ships?.[0] === ship.id && on.units.length === 40 && !ship.pilot && !ship.aboard && state.progress.boats!.length === 2, `sails on: ${said.at(-1)}`);
+  log("PASS pirates grapple the ship on its way; once they are beaten the host sails on");
   const took = pass(() => !journeys.size, 900);
   assert.ok(!journeys.size && !p.onRoad, `landed after ${took} s`);
   const live = [...colonists.values()].filter((c) => c.marchWith === p.profileKey);

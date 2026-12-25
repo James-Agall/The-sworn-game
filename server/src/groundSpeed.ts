@@ -1,10 +1,12 @@
 // groundSpeed.ts: how fast the ground and the weather let anyone walk.
 import { Biome, TILE_SIZE, isRoadTile, isWaterTile } from "@colony/shared/protocol";
+import { decks } from "./decks.js";
 import { wadeSpeedMult, waterFlowAt } from "@colony/shared/water";
 import { SNOW_ROADS_CLEAR, SNOW_SPEED_MULT } from "@colony/shared/calendar";
 import { COLD_SPEED_MULT } from "@colony/shared/winter";
 import { ROAD_SPEED_BONUS, SWAMP_SPEED_PENALTY } from "./constants.js";
 import { biomeAt, tileAtPixel, tileOfPixel } from "./tiles.js";
+import { state } from "./state.js";
 import { worldWater } from "./worldWater.js";
 
 // Whether a tile is under a roof. structures.ts keeps the rooms, and needs most of the game for it: it says so here.
@@ -25,7 +27,7 @@ export function setSnowSlow(on: boolean) {
 // Q3.0f: in water (only shallow water can be stood in) the wading speed takes the ground's place, by the heading
 // (hx, hy) against the current; no heading, the still-water speed.
 export function biomeSpeedMultiplier(px: number, py: number, hx = 0, hy = 0): number {
-  if (isWaterTile(tileAtPixel(px, py))) return wadeSpeedMult(worldWater ? waterFlowAt(worldWater, px / TILE_SIZE, py / TILE_SIZE) : [0, 0], hx, hy);
+  if (isWaterTile(tileAtPixel(px, py))) return decks.size && decks.has(Math.floor(py / TILE_SIZE) * state.WORLD_TILES_X + Math.floor(px / TILE_SIZE)) ? 1 : wadeSpeedMult(worldWater ? waterFlowAt(worldWater, px / TILE_SIZE, py / TILE_SIZE) : [0, 0], hx, hy);
   const t = tileOfPixel(px, py);
   const biome = biomeAt(t.x, t.y) === Biome.Swamp ? 1 - SWAMP_SPEED_PENALTY : 1;
   // Snow slows everyone outdoors (roads are cleared; roofed rooms are indoors).

@@ -41,13 +41,15 @@ export function createBoats(deps: {
         const sprite = new Sprite(textures.get(row[1])), bar = new Graphics();
         sprite.anchor.set(0.5);
         sprite.scale.set(SCALE);
+        // Pirates (clan -1): a dark hull under a red name.
+        if (row[6] < 0) { sprite.tint = 0x9a7a78; const name = new Text({ text: "Pirates", style: { fontSize: 13, fill: 0xf0a090, stroke: { color: 0x302019, width: 3 } } }); name.anchor.set(0.5, 1); name.position.set(0, -4); bar.addChild(name); }
         hulls.addChild(sprite);
         box.addChild(bar);
         drawn.set(key, d = { sprite, bar, x: row[2], y: row[3], dir: row[4], row, barOf: 1 });
       }
       d.row = row;
     }
-    for (const [key, d] of drawn) if (!seen.has(key)) { d.sprite.destroy(); d.bar.destroy(); drawn.delete(key); }
+    for (const [key, d] of drawn) if (!seen.has(key)) { d.sprite.destroy(); d.bar.destroy({ children: true }); drawn.delete(key); }
   }
 
   deps.app.ticker.add(() => {

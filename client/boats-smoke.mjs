@@ -42,4 +42,21 @@ await sleep(1200);
 const text = await page.evaluate(() => document.querySelector(".tw-main")?.innerText ?? "");
 check(/Your boats/.test(text) && /Sea ship/.test(text), "the Boats tab lists the clan's boats");
 await shot("q4c.3-boats-tab.png");
+// Q4c.7 pirates come alongside: the decks are ground, and the winners have the ship.
+await page.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "×" && b.offsetParent)?.click());
+await sleep(300);
+await page.keyboard.press("Tab");
+await sleep(500);
+await hook("boats", { fight: true });
+await sleep(700);
+await shot("q4c.7-pirates.png");
+let f = await hook("boats");
+for (let i = 0; i < 20 && !f.fights; i++) { await sleep(200); f = await hook("boats"); }
+check(f.fights === 1, "pirates grapple the ship");
+await sleep(600);
+await shot("q4c.7-boarding.png");
+for (let i = 0; i < 60 && f.fights; i++) { await sleep(500); f = await hook("boats"); }
+check(!f.fights && f.boats.filter((b) => b.kind === "seaShip").length === 2, "their ship is taken");
+await sleep(900);
+await shot("q4c.7-prize.png");
 await g.finish();

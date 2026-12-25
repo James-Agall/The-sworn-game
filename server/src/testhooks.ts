@@ -3,7 +3,10 @@ import { sendCaravan } from "./supplyCaravans.js";
 import type { TroopKind } from "@colony/shared/towns";
 import { townWagesDawn } from "./townRecruit.js";
 import { BOAT_KINDS } from "@colony/shared/boats";
-import { addBoat } from "./boats.js";
+import { addBoat, floats } from "./boats.js";
+import { boardUnit } from "./sailing.js";
+import { addPirate } from "./seaFight.js";
+import { fights, pirates } from "./pirates.js";
 import { portOf } from "./ports.js";
 import { shoreNear } from "./sailing.js";
 import { standingTown } from "./diplomacy.js";
@@ -631,7 +634,23 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
       const by = [...spots].sort((a, b) => Math.hypot(a[0] - at.x / TILE_SIZE, a[1] - at.y / TILE_SIZE) - Math.hypot(b[0] - at.x / TILE_SIZE, b[1] - at.y / TILE_SIZE));
       BOAT_KINDS.forEach((k, i) => { const b = addBoat(k, by); b.dir = 0.3; if (i === 1) b.hp /= 2; });
     }
-    reply({ boats: state.progress.boats ?? [], hero: { x: player.x / TILE_SIZE, y: player.y / TILE_SIZE } });
+    if (msg.fight) {
+      // Q4c.7: the hero's sea ship, out on open sea with eight knights aboard, and pirates close by.
+      const W = state.WORLD_TILES_X, b = state.progress.boats!.find((q) => q.kind === "seaShip")!;
+      let best = Infinity, at = [b.x, b.y];
+      for (let y = 12; y < W - 12; y += 2) for (let x = 12; x < W - 12; x += 2) {
+        const d = Math.hypot(x - b.x, y - b.y);
+        let ok = d < best;
+        for (let j = -8; ok && j <= 8; j += 2) for (let i = -8; ok && i <= 8; i += 2) ok = floats(x + i, y + j) && state.tiles[(y + j) * W + x + i] === TileType.SeaWater;
+        if (ok) { best = d; at = [x + 0.5, y + 0.5]; }
+      }
+      for (const q of state.progress.boats!) delete q.pilot;
+      const quay = shoreNear(b.x, b.y, 60)!, men = Array.from({ length: 12 }, () => spawnSoldierAt("knight", quay.x, quay.y, player.clan ?? 0)).filter((c) => !!c);
+      [b.x, b.y] = at; b.pilot = player.profileKey; player.x = b.x * TILE_SIZE; player.y = b.y * TILE_SIZE;
+      for (const c of men) boardUnit(b, c);
+      addPirate(Math.floor(b.x) + 5, Math.floor(b.y), 10);
+    }
+    reply({ fights: fights.size, pirates: pirates.size, boats: state.progress.boats ?? [], hero: { x: player.x / TILE_SIZE, y: player.y / TILE_SIZE } });
   } else if (msg.op === "supplyCaravan") {
     // Q4b.7: one leaves for the host now, with full stores and an empty pack.
     Object.assign(state.stock, { grain: 2000, wood: 500 });

@@ -9,6 +9,7 @@ import { townLedgerForSave, restoreTownMarket, restoreTownRecruit } from "./town
 import {cleanTalkMemory,cleanPersona} from '@colony/shared/llmTalk';
 import { restoreStoreConfigs, storeConfigsForSave } from "./shops.js";
 import { lodgersForSave, restoreVisitors } from "./visitors.js";
+import { piratesForSave, restorePirates } from "./pirates.js";
 import { caravansForSave, journeys, journeysForSave, restoreCaravans, restoreJourneys } from "./onRoad.js";
 import { followersInsideForSave, resetFollowers, restoreFollowers } from "./followers.js";
 import { battleReservesForSave, battles } from "./battleSize.js";
@@ -246,6 +247,8 @@ function resetWorldAfter() {
   // Companions: nobody inside with a hero, knocked out or measured.
   resetFollowers();
   journeys.clear();
+  restoreCaravans(undefined);
+  restorePirates();
   // Q3.0c: no fights over the battle size limit.
   battles.clear();
   // Agriculture extras: no orchards planted yet.
@@ -414,6 +417,7 @@ function snapshotWorldInner(diffLayer: boolean) {
     // Q4b.2: hosts on the road.
     journeys: some(journeysForSave()),
     supplyCaravans: some(caravansForSave()),
+    pirates: some(piratesForSave()),
     quests: questsForSave() as ReturnType<typeof questsForSave> | undefined,
     // Forts phase E: Trading Posts (auto-send, rebuild timers) and recent raid anchors (optional; the wagons
     // themselves are colonists).
@@ -506,7 +510,7 @@ function snapshotWorldInner(diffLayer: boolean) {
     // Companions: followers inside a building (at the door) and knocked-out ones (`knockedOut`) are off the map.
     colonists: [...Array.from(colonists.values()).filter((c) => !summonedUntil.has(c.id)), ...followersInsideForSave(), ...battleReservesForSave().colonists],
     // World streaming phase 3: parked (COLD chunk) mobs are saved with the live ones and re-parked after a load.
-    mobs: [...Array.from(mobs.values(), (m) => (unslowedSpeed(m) === m.speed ? m : { ...m, speed: unslowedSpeed(m) })), ...parkedMobs.values(), ...battleReservesForSave().mobs],
+    mobs: [...Array.from([...mobs.values()].filter((m) => !m.deck), (m) => (unslowedSpeed(m) === m.speed ? m : { ...m, speed: unslowedSpeed(m) })), ...parkedMobs.values(), ...battleReservesForSave().mobs],
     wildlife: Array.from(wildlife.values()),
     respawnQueue,
     farmPlots: Array.from(farmPlots),
@@ -686,6 +690,7 @@ function applyWorldInner(s: WorldState) {
   restoreFollowers();
   restoreJourneys(s.journeys);
   restoreCaravans(s.supplyCaravans);
+  restorePirates(s.pirates);
   // Q3.0c: a fight's waiting units were saved with the live ones and are on the map now.
   battles.clear();
   // Saves from before settlements: attach every unit to the Town Center nearest its post (never rejects).

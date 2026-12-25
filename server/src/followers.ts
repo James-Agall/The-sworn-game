@@ -251,7 +251,8 @@ function stuckOn(c: Colonist, id: string, busy: boolean): boolean {
 }
 // True when this tick's movement was handled here (the kind AI is skipped).
 export function followStep(c: Colonist, dt: number): boolean {
-  if (!c.follow&&!c.adventureOwner) return false;
+  // (On a boat it keeps to the deck.)
+  if ((!c.follow&&!c.adventureOwner)||c.aboard) return false;
   // Any other order (a regiment order group) ends following.
   if (!c.adventureOwner&&orderGroupOfUnit.has(c.id)) {
     stopFollowing(c);
@@ -409,7 +410,7 @@ function placeNear(c: Colonist, p: Player) {
 // at the door (its world position; Q4.3). The hero offline or dead: they stay where they are.
 export function marchersOf(p: Player): Colonist[] {
   const out: Colonist[] = [];
-  for (const c of colonists.values()) if (c.marchWith === p.profileKey && !c.follow && c.hp > 0) out.push(c);
+  for (const c of colonists.values()) if (c.marchWith === p.profileKey && !c.follow && !c.aboard && c.hp > 0) out.push(c);
   return out;
 }
 // A soldier joining this hero (hired in a town, townRecruit.ts): into the party while there is room (not indoors),

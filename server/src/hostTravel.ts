@@ -9,6 +9,7 @@
 // Q4b.3: a host can go to fight a camp, a hostile town or a band it has seen (a band is followed as it moves), and a band or
 // raid that is a match for it bars the road; either way the host is set down there, facing the foe, and the army attacks.
 // A journey is saved. It belongs to the hero's profile: a player who drops out finds it again, and it ends only with them there.
+import { boatOfHero, type Boat } from "./boats.js";
 import { atSea, freeShips, journeyShips, landShips, moveShips, planVoyage, takeShips } from "./seaVoyage.js";
 import { ROAD_SLOW, SEA_WORTH } from "./constants.js";
 import { roadsNow } from "./today.js";
@@ -128,6 +129,13 @@ function campGround(tx: number, ty: number, n: number, reach?: Set<number>): { x
   return null;
 }
 
+// The hero has the helm out on the water: that boat, and those beside it with soldiers of the host.
+function shipsUnder(p: Player): Boat[] {
+  const lead = boatOfHero(p);
+  if (!lead) return [];
+  const host = new Set(withHero(p).map((c) => c.id));
+  return [lead, ...(clanById(p.clan ?? 0).progress.boats ?? []).filter((b) => b !== lead && !b.pilot && Math.hypot(b.x - lead.x, b.y - lead.y) < 12 && b.aboard?.length && b.aboard.every((id) => host.has(id)))];
+}
 interface Way { route: RoadPoint[]; region: number; name: string; ships?: string[]; port?: string }
 // The way for this hero to a region (its middle), or to a place on the map.
 function routeTo(p: Player, to: unknown): Way | string {
@@ -141,8 +149,9 @@ function routeTo(p: Player, to: unknown): Way | string {
   if (j) landShips(j, state.cycleTick);
   const units = j?.units ?? withHero(p), pace = paceOf(p, units), from = { x: p.x / TILE_SIZE, y: p.y / TILE_SIZE };
   // Q4c.6: out at sea only the ships it is on take it anywhere; on land, by ships that lie near where that is much quicker.
-  const afloat = !!j && atSea(j, state.cycleTick), route = afloat ? null : planRoute(from, ground, pace), end = { region: region.id, name: region.name };
-  const sail = withClan(clanById(p.clan ?? 0), () => planVoyage(from, ground, 1 + units.length, (a, b) => planRoute(a, b, pace), afloat ? journeyShips(j) : undefined));
+  // Q4c.7: so too when hero and host stand on their ships already (after a fight, or taken aboard at the helm).
+  const own = j ? [] : shipsUnder(p), afloat = own.length > 0 || (!!j && atSea(j, state.cycleTick)), route = afloat ? null : planRoute(from, ground, pace), end = { region: region.id, name: region.name };
+  const sail = withClan(clanById(p.clan ?? 0), () => planVoyage(from, ground, 1 + units.length, (a, b) => planRoute(a, b, pace), afloat ? (j ? journeyShips(j) : own) : undefined));
   if (sail && (!route || sail.path[sail.path.length - 1].t < route[route.length - 1].t * SEA_WORTH)) return { route: sail.path, ships: sail.ships, port: sail.name, ...end };
   return route ? { route, ...end } : `There is no way to ${region.name} ${afloat ? "from here by ship" : "by land, and no ships of yours near by with room for all"}`;
 }
@@ -208,6 +217,7 @@ export function handleHostTravel(p: Player, to: unknown, attack?: unknown) {
     // Too far off to come along: they stay where they are.
     if (!units.includes(c)) { delete c.marchWith; delete c.follow; c.state = "idle"; continue; }
     colonists.delete(c.id);
+    delete c.aboard;
     c.state = "idle";
   }
   journeys.set(p.profileKey, { key: p.profileKey, clan: p.clan ?? 0, units, start: state.cycleTick, path: r.route, slow: roadSlow(), region: r.region, name: r.name, attack: foe && String(attack), ...(r.ships ? { ships: r.ships } : {}) });

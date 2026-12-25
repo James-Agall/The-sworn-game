@@ -159,3 +159,4 @@ server/sailing-test.mts
 server/ferry-test.mts
 server/barge-test.mts
 server/sea-voyage-test.mts
+server/sea-fight-test.mts

@@ -3,6 +3,7 @@ import { isWardPriest, isGuardOrMilitiaKind, isDormantGuardian, mobBodyRadius } 
 import { coldSpeedMult, biomeSpeedMultiplier, roadSpeedMultiplier } from "./groundSpeed.js";
 import {conversationHeld} from './conversationHold.js';
 import { noteStep } from "./traffic.js";
+import { decks } from "./decks.js";
 import { atFerry, ferryHop } from "./ferryHop.js";
 import {compactObstacle,sceneryRadius} from "@colony/shared/sceneryCollision";
 import { isFortPart, isLargeGate, fortAnchor, rampartTransition } from "@colony/shared/fortifications";
@@ -41,7 +42,7 @@ export function isWalkableTile(tx: number, ty: number): boolean {
     sawGate = true;
     return gatePassable(tileIndex(tx, ty), state.hostileMover);
   }
-  if (WATER[t]) return waterDepth(tx, ty) === WaterDepth.Shallow;
+  if (WATER[t]) return (decks.size > 0 && decks.has(tileIndex(tx, ty))) || waterDepth(tx, ty) === WaterDepth.Shallow;
   return t === undefined ? !isSolidTile(t) : WALKABLE[t] === 1;
 }
 export function canStepTile(fx:number,fy:number,tx:number,ty:number,allowCompact=false):boolean {

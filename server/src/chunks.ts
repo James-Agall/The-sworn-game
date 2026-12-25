@@ -87,6 +87,8 @@ export function ensureTileRegistry() {
   }
 }
 
+// Q4c.7: whether this tile can be walked changed without its type (a deck): paths through its chunk are stale.
+export function touchTile(i: number) { ensureTileRegistry(); regionVersion[chunkOfIndex(i)]++; }
 // The one way to write a tile (outside worldgen's bulk fill and save loading).
 export function setTile(i: number, t: TileType) {
   ensureTileRegistry();

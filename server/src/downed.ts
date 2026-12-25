@@ -145,6 +145,9 @@ function rise(p: Player, where: "town" | "here" | "clear", hp: number, text: str
   }
 }
 
+// Q4c.7 (seaFight.ts): the ship was held, and the crew sees to its fallen hero there and then.
+export function riseAboard(p: Player) { rise(p, "here", RISE_HP, "The deck is held: your crew gets you back on your feet"); }
+
 // Once a second (sim.ts).
 export function stepDowned() {
   if (state.cycleTick % TICK_RATE !== 0) return;

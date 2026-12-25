@@ -96,6 +96,7 @@ import { scanRooms } from "./structures.js";
 import { rememberPlace, sessionFrom, takePlace } from "./rejoin.js";
 import { armySnapshot, handleArmyMarch, handleTownDismiss, handleTownHire, handleTownLogistics, handleTownPromote, townProblem, townsSnapshot } from "./townRecruit.js";
 import { handleTownBoat, havens } from "./ports.js";
+import { piratesPayloadFor } from "./seaFight.js";
 import { handleBoatTrade } from "./barges.js";
 import { handleBoatFerry } from "./ferries.js";
 import { boatsPayloadFor, handleBoatOrder } from "./sailing.js";
@@ -831,7 +832,7 @@ function serverTick() {
     ...(p.dead && p.heirPending ? { heirs: heirChoicesFor(p) } : {}),
     ...(p.interior ? { inside: playerInside(p) } : {}),
     ...(isMounted(p) ? { mounted: true } : {}),
-    ...(boatOfHero(p) ? { afloat: true } : {}),
+    ...(boatOfHero(p) && !boatOfHero(p)!.fight ? { afloat: true } : {}),
     ...(p.inputSeq !== undefined ? { seq: p.inputSeq, sa: Math.max(-150, Math.min(150, Math.round(netTickT0 + netTick * NET_TICK_MS - (p.inputRecvAt ?? 0)))) } : {}),
     // Prediction speed only while walking in the open world (interior movement has its own rules).
     ...(p.moveSpeed && !p.interior && !p.dead ? { spd: Math.round(p.moveSpeed * 10) / 10 } : {}),
@@ -1015,7 +1016,7 @@ function serverTick() {
         const lj = livestockPayloadFor(player, nearFn);
         if (lj !== null) payload = payload.slice(0, -1) + ',"livestock":' + lj + "}";
         // Q4c.3 boats near the player, when they moved or changed.
-        const bj = JSON.stringify(boatsPayloadFor(nearFn));
+        const bj = JSON.stringify([...boatsPayloadFor(nearFn), ...piratesPayloadFor(nearFn)]);
         if (bj !== (player.boatsSent ?? "[]")) {
           player.boatsSent = bj;
           payload = payload.slice(0, -1) + ',"boats":' + bj + "}";

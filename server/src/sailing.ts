@@ -166,6 +166,8 @@ export function unloadBoat(b: Boat, x: number, y: number, on = false) {
     const c = colonists.get(id);
     if (!c) return;
     delete c.aboard;
+    // A post out on the water (a deck it fought on) is no post.
+    if (floats(c.rallyTileX, c.rallyTileY)) Object.assign(c, { rallyX: x, rallyY: y, rallyTileX: Math.floor(x / TILE_SIZE), rallyTileY: Math.floor(y / TILE_SIZE) });
     c.x = x + ((i % 5) - 2) * 2; c.y = y + ((Math.floor(i / 5) % 5) - 2) * 2;
     if (on) c.path.shift(); else c.path = [];
   });
@@ -179,7 +181,9 @@ export function unloadAshore(b: Boat) {
 // sim.ts: a unit on a boat does nothing else. One whose boat is gone is a walker again.
 export function rides(c: Colonist): boolean {
   if (!c.aboard) return false;
-  if (clans[c.clan ?? 0]?.progress.boats?.some((b) => b.id === c.aboard && b.aboard?.includes(c.id))) return true;
+  const on = clans[c.clan ?? 0]?.progress.boats?.find((b) => b.id === c.aboard && b.aboard?.includes(c.id));
+  // Q4c.7: in a boarding fight they act for themselves.
+  if (on) return !on.fight;
   delete c.aboard;
   return false;
 }
@@ -242,6 +246,7 @@ export function leaveBoat(b: Boat, wash = false): boolean {
 // E by the water: take the helm of the nearest boat of the clan, or step ashore. False: nothing to do with a boat.
 export function heroBoatInteract(p: Player, target?: { x: number; y: number }): boolean {
   const mine = boatOfHero(p);
+  if (mine?.fight) { sendEvent(p, "build", "The ships are grappled: fight them off first"); return true; }
   if (mine) {
     if (leaveBoat(mine)) sendEvent(p, "build", `You step ashore from the ${label(mine)}`);
     else sendEvent(p, "build", "Too far from the shore to step out: steer closer to land");
@@ -249,7 +254,7 @@ export function heroBoatInteract(p: Player, target?: { x: number; y: number }): 
   }
   const px = p.x / TILE_SIZE, py = p.y / TILE_SIZE, d = (b: Boat) => Math.hypot(b.x - px, b.y - py);
   const near = (clanById(p.clan ?? 0).progress.boats ?? []).filter((b) => d(b) <= BOAT_BOARD_TILES && (!target || Math.hypot(b.x - target.x - 0.5, b.y - target.y - 0.5) <= 2)).sort((a, b) => d(a) - d(b));
-  const b = near.find((q) => !q.pilot && !q.errand);
+  const b = near.find((q) => !q.pilot && !q.errand && !q.fight);
   if (!b) { if (near.length) sendEvent(p, "build", "Someone else has the helm"); return near.length > 0; }
   b.pilot = p.profileKey;
   delete b.route; delete b.bound; delete b.trade;
@@ -262,7 +267,7 @@ boatHands.interact = heroBoatInteract;
 // sim.ts, in place of walking: true while the hero is on a boat.
 export function sailHero(p: Player, dt: number): boolean {
   const b = boatOfHero(p);
-  if (!b) return false;
+  if (!b || b.fight) return false;
   if (p.dead) { leaveBoat(b, true); return true; }
   const made = sail(b, p.input.dx, p.input.dy, dt);
   if (boatOfHero(p) !== b) return true;
@@ -271,15 +276,19 @@ export function sailHero(p: Player, dt: number): boolean {
   return true;
 }
 
+// Sunk or taken: whoever is on it gets to the nearest shore.
+export function boatLost(b: Boat) {
+  leaveBoat(b, true);
+  state.progress.boats = state.progress.boats!.filter((q) => q !== b);
+  if (!state.progress.boats.length) delete state.progress.boats;
+}
 // ---- each tick ----
 function sail(b: Boat, hx: number, hy: number, dt: number): number {
   const white = whiteAt(b.x, b.y), made = sailStep(b, hx, hy, dt), hit = white ? rapidsRoll(b, made) : "";
   if (!hit) return made;
   if (b.hp > 0) broadcastEvent("build", hit);
   else {
-    leaveBoat(b, true);
-    state.progress.boats = state.progress.boats!.filter((q) => q !== b);
-    if (!state.progress.boats.length) delete state.progress.boats;
+    boatLost(b);
     broadcastEvent("build", `${hit}. It breaks up and sinks`);
   }
   return made;
@@ -287,6 +296,7 @@ function sail(b: Boat, hx: number, hy: number, dt: number): number {
 export function stepSailing(dt: number) {
   for (const c of clans) if (c?.progress.boats?.length) withClan(c, () => {
     for (const b of [...state.progress.boats!]) {
+      if (b.fight) continue;
       if (b.route && !b.pilot) followRoute(b, dt);
       if (b.aboard) carry(b);
       // Nobody aboard ties a boat up: it only drifts in white water while someone sails it.
@@ -325,7 +335,7 @@ export function handleBoatOrder(p: Player, id: unknown, to: unknown, havens: (ki
     const b = state.progress.boats?.find((q) => q.id === id);
     if (!b) return;
     if (to === null) { delete b.route; delete b.bound; return; }
-    if (b.ferry || b.trade || b.errand) return sendEvent(p, "build", "That boat is busy");
+    if (b.fight || b.ferry || b.trade || b.errand) return sendEvent(p, "build", "That boat is busy");
     if (b.pilot) return sendEvent(p, "build", "Someone has the helm of that boat");
     const h = to === FAR_BANK ? farBank(b) : havens(b.kind).find((q) => q.name === to);
     if (!h) { if (to === FAR_BANK) sendEvent(p, "build", "There is no far bank near here that wants a boat"); return; }
@@ -340,7 +350,7 @@ export function boatsPayloadFor(near: ((x: number, y: number) => boolean) | null
   const out: ReturnType<typeof boatsPayloadFor> = [];
   for (const c of clans) for (const b of c?.progress.boats ?? []) {
     const x = Math.round(b.x * TILE_SIZE * 10) / 10, y = Math.round(b.y * TILE_SIZE * 10) / 10;
-    if (!near || near(x, y)) out.push([b.id, b.kind, x, y, Math.round((b.dir ?? 0) * 100) / 100, Math.round((b.hp / BOATS[b.kind].hp) * 100) / 100, c.id, b.pilot || b.route ? 1 : 0]);
+    if (!near || near(x, y)) out.push([b.id, b.kind, x, y, Math.round((b.dir ?? 0) * 100) / 100, Math.round((b.hp / BOATS[b.kind].hp) * 100) / 100, c.id, b.pilot || b.route || b.fight ? 1 : 0]);
   }
   return out;
 }
