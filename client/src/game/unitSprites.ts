@@ -17,6 +17,7 @@ import { type HeroTool } from "@colony/shared/herolife";
 import type { setupHeroTools } from "../herotools";
 import type { createVillageMarks } from "./villageMarks";
 
+import { heroAction, forgetHero } from "../heroActions";
 export interface UnitSpritesContext {
   deaths: ReturnType<typeof import("./deaths").deathLayer>;
   COLONIST_TEXTURES: Record<ColonistKind, Texture>;
@@ -230,7 +231,9 @@ export function createUnitSprites(game: UnitSpritesContext) {
       const baseFrame = stepAnim(anim, PLAYER_ANIM, mode) ?? PLAYER_ANIM.walk[0];
       const mountedFrame = p.mounted ? autumnFrame("mounted-units-v2", 3, mode === "action" ? 4 + anim.frame % 3 : mode === "walk" ? anim.frame % 4 : 0) : undefined;
       const visual = p.visual ?? heroVisuals.get(p.id);
-      const heroSprite = visual ? heroFrame(visual, { state: (entry.hitSplashUntil ?? 0) > performance.now() ? "hurt" : mode === "action" ? "attack" : mode === "walk" ? "walk" : "idle", phase: (entry.hitSplashUntil ?? 0) > performance.now() ? 1 - ((entry.hitSplashUntil ?? 0) - performance.now()) / 220 : mode === "action" ? combat?.phase ?? (anim.attackDuration-anim.attackTicks-1)/Math.max(1,anim.attackDuration-1) : mode === "walk" ? heroTravel.get(p.id) ?? 0 : performance.now()/3000, tool:p.id===game.myId?heroToolsRef.ui?.selectedTool()??undefined:undefined }, !!p.mounted) : undefined;
+      const extra = heroAction(p,p.id===game.myId);
+      const heroSprite = visual ? heroFrame(visual, { extra, state: (entry.hitSplashUntil ?? 0) > performance.now() ? "hurt" : mode === "action" ? "attack" : mode === "walk" ? "walk" : "idle", phase: (entry.hitSplashUntil ?? 0) > performance.now() ? 1 - ((entry.hitSplashUntil ?? 0) - performance.now()) / 220 : mode === "action" ? combat?.phase ?? (anim.attackDuration-anim.attackTicks-1)/Math.max(1,anim.attackDuration-1) : mode === "walk" ? heroTravel.get(p.id) ?? 0 : performance.now()/3000, tool:p.id===game.myId?heroToolsRef.ui?.selectedTool()??undefined:undefined }, !!p.mounted) : undefined;
+      if (p.downed && !p.inside && heroSprite?.setId.endsWith("-fall")) entry.sprite.visible=true;
       const art = heroSprite ?? (visual ? heroArt(visual, !!p.mounted, mode === "action" ? Math.floor((PLAYER_ATTACK_ANIM_TICKS - anim.attackTicks - 1) / ANIM_TICKS_PER_FRAME) : mode ? anim.frame : 0, mode === "action") : undefined);
       // One scale per look (measured on its standing walk frame), so swings and steps do not resize the hero.
       const stand = art && !heroSprite && !p.mounted ? heroArt(visual!, false, 0, false) : undefined;
@@ -238,7 +241,7 @@ export function createUnitSprites(game: UnitSpritesContext) {
       else showAnimFrame(entry.sprite, mountedFrame ? { ...PLAYER_ANIM, scale: 50 / 128 } : PLAYER_ANIM, mountedFrame ?? baseFrame);
     }
     applyFacing(entry.sprite, facingRight);
-    if(p.id===game.myId&&game.heroToolPose&&!p.mounted){
+    if(p.id===game.myId&&game.heroToolPose&&!p.mounted&&!p.dead&&p.combat?.phase!=="dodge"&&p.combat?.phase!=="shove"){
       const elapsed=performance.now()-game.heroToolPose.started;
       if(elapsed>=game.heroToolPose.duration)game.heroToolPose=null;
       else{
@@ -257,7 +260,7 @@ export function createUnitSprites(game: UnitSpritesContext) {
   function syncPlayers(snapshot: PlayerSnapshot[]) {
     const seenIds = new Set(snapshot.map((p) => p.id));
     pruneMissing(playerSprites, seenIds);
-    for(const id of heroVisuals.keys()) if(!seenIds.has(id)) {heroVisuals.delete(id);heroTravel.delete(id);heroInteriorTravel.delete(id);}
+    for(const id of heroVisuals.keys()) if(!seenIds.has(id)) {forgetHero(id);heroVisuals.delete(id);heroTravel.delete(id);heroInteriorTravel.delete(id);}
     pruneFacing(playerFacing, seenIds);
     for (const id of Array.from(playerAnim.keys())) {
       if (!seenIds.has(id)) playerAnim.delete(id);

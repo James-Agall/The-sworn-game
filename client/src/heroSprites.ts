@@ -2,6 +2,7 @@ import {Texture} from 'pixi.js';
 import type {HeroVisual} from '@colony/shared/protocol';
 import type {HeroTool} from '@colony/shared/herolife';
 import type {HeroPose,HeroSpriteFrame,HeroSpriteManifest,HeroSpriteSet} from './heroSpriteTypes';
+import {warmOutfit,extraFrame} from "./heroExtraFrames";
 import {heroSpriteChoice,heroClipFrame} from './heroSpriteSelection';
 
 const base='/hero-sprites/',images=new Map<string,HTMLImageElement>(),pending=new Map<string,Promise<void>>(),failed=new Set<string>(),frames=new Map<string,HeroSpriteFrame>();
@@ -35,6 +36,13 @@ export function paintedHeroFrame(v:HeroVisual,pose:HeroPose,mounted:boolean):Her
  if(!manifest){void loadHeroSprites();return;}
  const choice=heroSpriteChoice(manifest,v,pose,mounted);let set=manifest.sets[choice.key],key=choice.key;
  if(!set)return;
+ if(!mounted) {
+  warmOutfit(choice.tier);
+  if(pose.extra) {
+   const extra=extraFrame(choice.tier,pose.extra);
+   if(extra)return extra;
+  }
+ }
  let image=getImage(set.atlas);
  if(!image){void request(set.atlas);
   // During an optional atlas load, keep a complete sprite of the same outfit.

@@ -10,7 +10,7 @@ for (const line of table.split(/\r?\n/)){
  let m=line.match(/^\| .(.+?)\.png. \| (\d+)x(\d+) \| (\d+) /);
  if(!m)continue;
  let [_,f,w,h,n]=m,name=f.replace(/\{0-\d+\}$/,'').replace(/^cavalryCharge0$/,'cavalryCharge');
- spec[name]={folder:name.startsWith('boats/')?out+'for-queue-branch/':group==='D1'?'client/public/hero-sprites/':refs,group,w:+w,h:+h,n:+n,f}
+ spec[name]={folder:name.startsWith('boats/')?out+'for-queue-branch/':group==='D1'?'client/public/hero-sprites/extra/':refs,group,w:+w,h:+h,n:+n,f}
 }
 
 const expectations = JSON.parse(fs.readFileSync(out+'measurements.json','utf8'));

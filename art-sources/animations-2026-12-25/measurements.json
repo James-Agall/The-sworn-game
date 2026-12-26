@@ -649,5 +649,275 @@
         3
       ]
     }
+  },
+  "D1": {
+    "t0-fall": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "t1-fall": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "t2-fall": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "t3-fall": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "t0-rise": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2
+      ]
+    },
+    "t1-rise": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2
+      ]
+    },
+    "t2-rise": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2
+      ]
+    },
+    "t3-rise": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2
+      ]
+    },
+    "t0-dodge": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "t1-dodge": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "t2-dodge": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "t3-dodge": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "t0-kick": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": []
+    },
+    "t1-kick": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": []
+    },
+    "t2-kick": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": []
+    },
+    "t3-kick": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": []
+    },
+    "t0-cast": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        4
+      ]
+    },
+    "t1-cast": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        4
+      ]
+    },
+    "t2-cast": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        4
+      ]
+    },
+    "t3-cast": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        4
+      ]
+    },
+    "t0-build": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        4
+      ],
+      "crown": [
+        null,
+        null,
+        [
+          151,
+          166
+        ]
+      ]
+    },
+    "t1-build": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        4
+      ],
+      "crown": [
+        null,
+        null,
+        [
+          151,
+          166
+        ]
+      ]
+    },
+    "t2-build": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        4
+      ],
+      "crown": [
+        null,
+        null,
+        [
+          151,
+          166
+        ]
+      ]
+    },
+    "t3-build": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        4
+      ],
+      "crown": [
+        null,
+        null,
+        [
+          151,
+          166
+        ]
+      ]
+    },
+    "t0-gather": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "t1-gather": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "t2-gather": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "t3-gather": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
   }
 }

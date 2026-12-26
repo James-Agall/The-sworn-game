@@ -21,6 +21,7 @@ import { isLargeGate,isWideBridge,fortPartner } from "@colony/shared/fortificati
 import { loadTexture, loadTextures } from "./atlas";
 import "./characterCreator.css";
 import { initPerfOverlay } from "./perfOverlay";
+import { heroAction, updateHeroActions, resetHeroActions, noteHeroInput } from "./heroActions";
 import {heroFrame,loadHeroArt,heroSpriteScale,heroToolDuration} from "./heroRenderer";
 import type {HeroTool} from "@colony/shared/herolife";
 import {startupMessages} from "./startup";
@@ -1983,7 +1984,10 @@ async function main() {
 
 
   function sendMessage(msg: object) {
-    if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(msg));
+    if (socket.readyState === socket.OPEN) {
+      socket.send(JSON.stringify(msg));
+      noteHeroInput(msg);
+    }
   }
   // Creative mode panel (shown only in creative worlds).
   const creativeUi = setupCreative({
@@ -2245,6 +2249,7 @@ async function main() {
       resetMinimap(ck ? ck.exploredRuns : message.explored);
       suppressDeathPoofs = true;
       deaths.clear();
+      resetHeroActions();
       resetSoundState();
       bloodOnNewGravestones = false;
       clearBlood();
@@ -2276,6 +2281,7 @@ async function main() {
       creativeUi.onSnapshot(message);
       applyProgression(message.progression);
       interpBeforeSnapshot(message.tick);
+      updateHeroActions(message.players, heroToolPose ? undefined : message.life?.gather?.p);
       syncPlayers(message.players);
       interiorRef.ui?.onPlayers(message.players);
       latestPlayersForSpells = message.players;
@@ -2796,7 +2802,7 @@ async function main() {
       const v=heroVisuals.get(id),now=performance.now(),c=combatPose(latestPlayersForSpells.find(p=>p.id===id)?.combat),hurt=playerSprites.get(id)?.hitSplashUntil??0;
       heroInteriorTravel.set(id,(heroInteriorTravel.get(id)??0)+Math.min(distance,12)/11);
       const pose=hurt>now?{state:"hurt" as const,phase:1-(hurt-now)/220}:c??{state:moving?"walk" as const:"idle" as const,phase:moving?heroInteriorTravel.get(id)!:now/3000};
-      return v?(heroFrame(v,pose)??heroArt(v,false,moving?Math.floor(now/150)%4:0))?.texture:undefined;
+      return v?(heroFrame(v,{...pose,extra:heroAction(latestPlayersForSpells.find(p=>p.id===id),id===myId)})??heroArt(v,false,moving?Math.floor(now/150)%4:0))?.texture:undefined;
     },
     playerHeight: PLAYER_SPRITE_HEIGHT,
     humanScale: (tex) => heroSpriteScale(tex) ?? HUMAN_CHAR_PX / charHeightPx(tex),
