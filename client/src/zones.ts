@@ -8,7 +8,7 @@ import type { ClientMessage } from "@colony/shared/protocol";
 import { iconImg, stockIconUrl } from "./spriteRegistry";
 import {
   CROP_LABEL, CROPS, CropStage, isRareCrop, PILE_RESOURCES, STOCK_CATEGORIES, STOCK_CATEGORY_LABEL, ZONE_KIND_COLOR, ZONE_KIND_LABEL, rleDecode,
-  type CropId, type StockCategory, type ZoneSnapshot, type ZonesSnapshot,
+  type CropId, type StockCategory, type ZoneSnapshot, type ZonesSnapshot, ROTATION_YIELD
 } from "@colony/shared/zones";
 
 // Hero's garden rare crops: stand-in crop art (sown / growing / ripe) and tint until their own art lands. A painted file
@@ -147,6 +147,14 @@ export function setupZones(opts: { tileSize: () => number; worldTilesX: () => nu
         sel.addEventListener("click", (e) => e.stopPropagation());
         sel.addEventListener("change", () => opts.send({ type: "zoneEdit", op: "setCrop", zoneId: z.id, crop: sel.value as CropId }));
         row.append(sel);
+        const rot = document.createElement("label"), box = document.createElement("input");
+        box.type = "checkbox";
+        box.checked = z.rotate === true;
+        box.addEventListener("click", (e) => e.stopPropagation());
+        box.addEventListener("change", () => opts.send({ type: "zoneEdit", op: "setRotate", zoneId: z.id, rotate: box.checked }));
+        rot.title = `Every other sowing is another crop in season (peas, turnips, pumpkins, hemp or wheat). A tile that changes crop gives ${Math.round((ROTATION_YIELD - 1) * 100)}% more`;
+        rot.append(box, " Rotate crops");
+        row.append(rot);
       }
       if (z.kind === "stockpile") {
         const box = document.createElement("div");

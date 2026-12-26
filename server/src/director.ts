@@ -18,7 +18,8 @@ const HARD_LOSSES = 4; // people lost, and half a point for each building
 const EVENT_PHASE = 0.12; // of the day: mid-morning
 // Buildings of timber and thatch that hold a hearth, a kiln or dry stores.
 const BURNS: TileType[] = [
-  TileType.House, TileType.CharcoalBurner, TileType.Kiln, TileType.Bakery, TileType.Bloomery, TileType.Blacksmith, TileType.CarpentersShop,
+  // (A house's top level has a roof of tiles or lead: sparks do not catch on it.)
+  TileType.House, TileType.BigHouse, TileType.CharcoalBurner, TileType.Kiln, TileType.Bakery, TileType.Bloomery, TileType.Blacksmith, TileType.CarpentersShop,
   TileType.Brewery, TileType.Tavern, TileType.LumberjackPost,
 ];
 

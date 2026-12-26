@@ -19,7 +19,7 @@ import {
 } from "@colony/shared/agri";
 import {
   BRONZE_ARMOUR_FORGE_BRONZE, BRONZE_TOOL_SPEED, BRONZE_WEAPON_FORGE_BRONZE, STAMP_MILL_WATER_RADIUS_TILES, STEEL_FINE_TIER_BONUS,
-  BOTTLED_ALE_BONUS, BOTTLES_MIN, GLAZED_WINDOWS_MIN, LEAD_GLAZE_GRADE_BONUS, MINT_COINS_PER_BATCH, MINT_GOLD_PER_COIN,
+  BOTTLED_ALE_BONUS, BOTTLES_MIN, GLAZED_WINDOWS_MIN, LEAD_GLAZE_GRADE_BONUS, MINT_COINS_PER_BATCH, MINT_GOLD_PER_COIN, JEWELLERY_LUXURIES
 } from "@colony/shared/industry";
 import {
   ROOM_BARRACKS_MIN_BEDS, ROOM_BEAUTY_POINTS, ROOM_WARMTH_AREA_TILES, ROOM_WARMTH_PER_HEARTH, ROOM_WARMTH_PER_LAMP, ROOM_WORKBENCH_MAX,
@@ -240,7 +240,7 @@ export const TOOLS: ToolDef[] = [
     tile: TileType.LuxuryWorkshop,
     label: "Jeweler's Workshop",
     key: "l",
-    cost: `${buildCostText(TileType.LuxuryWorkshop)} (upgradeable). Crafts 1 Rock + 1 Fruit → 1 Luxury Item`,
+    cost: `${buildCostText(TileType.LuxuryWorkshop)} (upgradeable). Crafts 1 Rock + 1 Fruit → 1 Luxury Item; sets a rough gem in gold dust → jewellery, ${JEWELLERY_LUXURIES} luxury items or more. Plain gold rings to order`,
     category: "industry",
   },
   // Progression tree phase 3: the metal chain (z / x were free).

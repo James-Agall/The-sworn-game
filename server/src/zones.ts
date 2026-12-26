@@ -26,7 +26,7 @@ import {
   CROP_ITEM, CROP_RESOURCE, CROP_SOWN_FRACTION, CROPS, CropStage, isRareCrop, PILE_RESOURCES, RESOURCE_CATEGORY, STOCK_CATEGORIES, ZONE_EDIT_MAX_TILES,
   STOCKPILE_CAPACITY_PER_TILE, STOCKPILE_POT_BONUS_MAX, STOCKPILE_POT_BONUS_PER_POT, STOCKPILE_STOREROOM_CAPACITY_MULT, stockWeight,
   ZONE_EDIT_RANGE_TILES, ZONE_KIND_LABEL, ZONE_KINDS, rleDecode, rleEncode, type CropId, type StockCategory, type ZoneKind,
-  type ZonesSnapshot,
+  type ZonesSnapshot, ROTATION_CROPS, ROTATION_YIELD
 } from "@colony/shared/zones";
 import type { Colonist, Player, TileCoord } from "./types.js";
 import { players, constructionSites, clans, colonists, sites, state } from "./state.js";
@@ -57,6 +57,8 @@ export interface ZoneRec {
   kind: ZoneKind;
   name: string;
   crop?: CropId;
+  // Q7.8: every other sowing is another crop.
+  rotate?: boolean;
   filters?: StockCategory[];
   tiles: Set<number>;
   // Stockpiles: goods delivered here (a tally; the stock spends them like any other).
@@ -73,6 +75,8 @@ interface CropRec {
   crop?: CropId;
   // Gap closure G6: manured (x (1 + FERTILISER_GROWTH_BONUS) growth) until harvested.
   fert?: boolean;
+  // Q7.8: the crop last harvested here (another one now yields ROTATION_YIELD more).
+  last?: CropId;
 }
 interface Pile {
   res: string;
@@ -259,6 +263,9 @@ export function handleZoneEdit(player: Player, m: Record<string, unknown>) {
           if (c && c.stage > CropStage.Tilled) Object.assign(c, { stage: CropStage.Tilled, progress: 0, tended: false, crop: undefined });
         }
       }
+      break;
+    case "setRotate":
+      if (own?.kind === "growing") own.rotate = m.rotate === true || undefined;
       break;
     case 'pauseHousing':
       if(own?.kind==='home' && typeof m.homePaused==='boolean') own.homePaused=m.homePaused;
@@ -701,7 +708,7 @@ export function updateZoneWorker(c: Colonist, dt: number, rate: number, filter: 
       // (A hero plot inside the zone stays a plot; it now grows the zone's crop.)
       // Gap closure G6: with manure in the stores the sower fertilises the tile (one manure).
       const fert = crop?.fert || withClan(clanById(clan), () => itemCount("manure") > 0 && takeItem("manure", 1));
-      if (crop) Object.assign(crop, { stage: CropStage.Sown, progress: 0, tended: false, crop: undefined, fert });
+      if (crop) Object.assign(crop, { stage: CropStage.Sown, progress: 0, tended: false, crop: z && rotationCrop(z, i, crop.last), fert });
       else crops.set(i, { stage: CropStage.Sown, progress: 0, tended: false, fert });
       break;
     }
@@ -709,11 +716,11 @@ export function updateZoneWorker(c: Colonist, dt: number, rate: number, filter: 
       if (crop) crop.tended = true;
       break;
     case "harvest": {
-      const cropId = crop?.crop ?? z?.crop ?? "wheat";
+      const cropId = crop?.crop ?? z?.crop ?? "wheat", rotated = rotationMult(crop, cropId);
       // Back to tilled soil: sow again.
-      if (crop) Object.assign(crop, { stage: CropStage.Tilled, progress: 0, tended: false, crop: undefined, fert: false });
-      else crops.set(i, { stage: CropStage.Tilled, progress: 0, tended: false });
-      harvestYield(i, cropId, clan);
+      if (crop) Object.assign(crop, { stage: CropStage.Tilled, progress: 0, tended: false, crop: undefined, fert: false, last: cropId });
+      else crops.set(i, { stage: CropStage.Tilled, progress: 0, tended: false, last: cropId });
+      harvestYield(i, cropId, clan, rotated);
       addHay(clan, cropId);
       break;
     }
@@ -777,11 +784,22 @@ export function animalAreaTilesNear(clan: number, tx: number, ty: number, r: num
 }
 
 // A zone tile's harvest: a pile of its stock good (x the iron plow), or (hops) the item straight into the stores.
-function harvestYield(i: number, crop: CropId, clan: number) {
-  const n = ZONE_CROP_YIELD[crop] * plowYieldMult(clan);
+// Q7.8 crop rotation: what a harvest of `crop` is multiplied by on this tile, and what a rotating zone sows on it now
+// (undefined: the zone's own crop).
+const rotationMult = (c: CropRec | undefined, crop: CropId) => (c?.last !== undefined && c.last !== crop ? ROTATION_YIELD : 1);
+// (Two peas and a quarter more: now and then a third.)
+const whole = (n: number, mult: number) => (mult > 1 ? Math.floor(n + Math.random()) : Math.round(n));
+function rotationCrop(z: ZoneRec, i: number, last: CropId | undefined): CropId | undefined {
+  const own = z.crop ?? "wheat";
+  if (!z.rotate || last !== own) return undefined;
+  const roofed = roomAtIndex(i) !== null;
+  return ROTATION_CROPS.find((c) => c !== own && cropGrowthMult(c, roofed) > 0);
+}
+function harvestYield(i: number, crop: CropId, clan: number, mult = 1) {
+  const n = ZONE_CROP_YIELD[crop] * plowYieldMult(clan) * mult;
   const item = CROP_ITEM[crop];
   const res = CROP_RESOURCE[crop];
-  if (item) withClan(clanById(clan), () => addItem(item, Math.round(n)));
+  if (item) withClan(clanById(clan), () => addItem(item, whole(n, mult)));
   else if (res) addPile(i, res, n, clan);
 }
 
@@ -803,7 +821,7 @@ export function zonesSnapshotFor(clan: number): ZonesSnapshot {
     const stored: Record<string, number> = {};
     for (const [k, v] of Object.entries(z.stored)) if ((v ?? 0) >= 1) stored[k] = Math.floor(Math.min(v ?? 0, stock[k] ?? 0));
     out.zones.push({
-      id: z.id, kind: z.kind, name: z.name, ...(z.homePaused ? {homePaused:true} : {}), ...(z.patrol?{patrol:z.patrol}:{}), ...(z.crop ? { crop: z.crop } : {}), ...(z.filters ? { filters: z.filters } : {}),
+      id: z.id, kind: z.kind, name: z.name, ...(z.homePaused ? {homePaused:true} : {}), ...(z.patrol?{patrol:z.patrol}:{}), ...(z.crop ? { crop: z.crop } : {}), ...(z.rotate ? { rotate: true } : {}), ...(z.filters ? { filters: z.filters } : {}),
       tiles: rleEncode(Array.from(z.tiles).sort((a, b) => a - b)),
       ...(z.kind === "stockpile" ? { stored, capacity: Math.round(zoneCapacity(z)), used: Math.round(zoneUsed(z)) } : {}),
       ...(z.kind === "animal" ? { paddock: paddockSnapshot(z.id) } : {}),
@@ -853,14 +871,17 @@ export function zonesForSave() {
     orchardTrees:Array.from(orchardTrees.entries()),
     nextId: nextZoneId,
     zones: Array.from(zones.values()).map((z) => ({
-      id: z.id, clan: z.clan, ...(z.siteNum?{siteNum:z.siteNum}:{}),...(z.ruralKey?{ruralKey:z.ruralKey,worldAnchor:z.worldAnchor}:{}), kind: z.kind, name: z.name, ...(z.homePaused ? {homePaused:true} : {}), crop: z.crop, filters: z.filters, stored: z.stored,
+      id: z.id, clan: z.clan, ...(z.siteNum?{siteNum:z.siteNum}:{}),...(z.ruralKey?{ruralKey:z.ruralKey,worldAnchor:z.worldAnchor}:{}), kind: z.kind, name: z.name, ...(z.homePaused ? {homePaused:true} : {}), crop: z.crop, ...(z.rotate ? { rotate: true } : {}), filters: z.filters, stored: z.stored,
       tiles: rleEncode(Array.from(z.tiles).sort((a, b) => a - b)),
     })),
     // Hero plots add [plot clan, crop index or -1] (older saves: 4-tuples, zone tiles only).
     crops: Array.from(crops, ([i, c]) => {
       // Gap closure G6: bit 2 of the tended field = fertilised.
       const base = [i, c.stage, Math.round(c.progress), (c.tended ? 1 : 0) | (c.fert ? 2 : 0)];
-      return c.plot === undefined ? base : [...base, c.plot, c.crop ? CROPS.indexOf(c.crop) : -1];
+      // Q7.8: a zone tile that rotates adds [-1 (no plot), its crop], and the crop it bore last comes seventh.
+      if (c.plot === undefined && !c.crop && !c.last) return base;
+      const more = [...base, c.plot ?? -1, c.crop ? CROPS.indexOf(c.crop) : -1];
+      return c.last ? [...more, CROPS.indexOf(c.last)] : more;
     }),
     piles: savedPiles,
     // Animal paddocks: grass short of full, flattened [tile, permille] (older saves: none = full).
@@ -884,6 +905,7 @@ export function restoreZones(s: ZonesSave | undefined) {
   for (const z of s?.zones ?? []) {
     const rec: ZoneRec = { id: z.id, clan: z.clan, ...(z.siteNum?{siteNum:z.siteNum}:{}),...(z.ruralKey?{ruralKey:z.ruralKey,worldAnchor:z.worldAnchor}:{}), kind: z.kind, name: z.name, ...(z.homePaused ? {homePaused:true} : {}), tiles: new Set(), stored: { ...(z.stored ?? {}) } };
     if (z.crop) rec.crop = z.crop;
+    if (z.rotate) rec.rotate = true;
     if (z.filters) rec.filters = [...z.filters];
     for (const i of rleDecode(z.tiles)) {
       if (i < 0 || i >= state.tiles.length || zoneOfTile.has(i)) continue;
@@ -894,12 +916,13 @@ export function restoreZones(s: ZonesSave | undefined) {
     if (rec.tiles.size > 0) zones.set(rec.id, rec);
     nextZoneId = Math.max(nextZoneId, rec.id + 1);
   }
-  for (const [i, stage, progress, tended, plot, cropIdx] of s?.crops ?? []) {
+  for (const [i, stage, progress, tended, plot, cropIdx, lastIdx] of s?.crops ?? []) {
     if (!Number.isInteger(i) || i < 0 || i >= state.tiles.length) continue;
     const rec: CropRec = { stage, progress, tended: (tended & 1) === 1, ...((tended & 2) !== 0 ? { fert: true } : {}) };
-    if (typeof plot === "number") {
+    if (typeof cropIdx === "number" && CROPS[cropIdx]) rec.crop = CROPS[cropIdx];
+    if (typeof lastIdx === "number" && CROPS[lastIdx]) rec.last = CROPS[lastIdx];
+    if (typeof plot === "number" && plot >= 0) {
       rec.plot = plot;
-      if (typeof cropIdx === "number" && CROPS[cropIdx]) rec.crop = CROPS[cropIdx];
     } else if (!zoneOfTile.has(i)) continue;
     crops.set(i, rec);
   }
@@ -972,23 +995,23 @@ export function heroFarmApply(act: HeroFarmAct, i: number, clan: number, crop: C
   const c = crops.get(i);
   let out: FarmYield | null = null;
   if (act === "till") crops.set(i, { stage: CropStage.Tilled, progress: 0, tended: false, ...(z ? {} : { plot: clan }) });
-  else if (c && act === "sow") Object.assign(c, { stage: CropStage.Sown, progress: 0, crop: z ? undefined : crop });
+  else if (c && act === "sow") Object.assign(c, { stage: CropStage.Sown, progress: 0, crop: z ? rotationCrop(z, i, c.last) : crop });
   else if (c && act === "water") c.tended = true;
   else if (c && act === "harvest") {
     const id = c.crop ?? z?.crop ?? "wheat";
-    const item = CROP_ITEM[id];
+    const item = CROP_ITEM[id], rotated = rotationMult(c, id);
     const grade = !z && c.plot === clan ? gardenGrade(!!c.fert, farmLevel) : 1;
     if (item) {
-      const n = isRareCrop(id) ? ZONE_CROP_YIELD[id] : Math.round(ZONE_CROP_YIELD[id] * plowYieldMult(clan));
+      const n = isRareCrop(id) ? ZONE_CROP_YIELD[id] : whole(ZONE_CROP_YIELD[id] * plowYieldMult(clan) * rotated, rotated);
       const seed = isRareCrop(id) && grade === 3;
       withClan(clanById(clan), () => {
         addItem(item, n, grade);
         if (seed) addItem(RARE_SEED[id]!, 1);
       });
       out = { res: "hops", crop: id, n, grade, ...(seed ? { seed } : {}) };
-    } else out = { res: CROP_RESOURCE[id] ?? "grain", crop: id, n: ZONE_CROP_YIELD[id] * plowYieldMult(clan) * QUALITY_GRADES[grade - 1].value, grade };
+    } else out = { res: CROP_RESOURCE[id] ?? "grain", crop: id, n: ZONE_CROP_YIELD[id] * plowYieldMult(clan) * rotated * QUALITY_GRADES[grade - 1].value, grade };
     addHay(clan, id);
-    Object.assign(c, { stage: CropStage.Tilled, progress: 0, tended: false, crop: undefined, fert: false });
+    Object.assign(c, { stage: CropStage.Tilled, progress: 0, tended: false, crop: undefined, fert: false, last: id });
   }
   bump();
   return out;

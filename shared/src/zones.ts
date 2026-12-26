@@ -17,6 +17,10 @@ export const ZONE_KIND_COLOR: Record<ZoneKind, number> = { growing: 0x6fcf4f, st
 // seeds come from caves, ruins, bandit camps and traders, and their produce (an item, graded 1-3) is cooked into dishes.
 export type CropId = "wheat" | "hemp" | "hops" | "goldenBeet" | "saffron" | "honeyMelon" | "peas" | "turnip" | "pumpkin";
 export const CROPS: readonly CropId[] = ["wheat", "hemp", "hops", "goldenBeet", "saffron", "honeyMelon", "peas", "turnip", "pumpkin"];
+// Q7.8 crop rotation: a tile that bore another crop last time gives this much more. A growing zone set to rotate sows
+// every other time the first of these that is in season (its own crop when none is).
+export const ROTATION_YIELD = 1.25;
+export const ROTATION_CROPS: readonly CropId[] = ["peas", "turnip", "pumpkin", "hemp", "wheat"];
 export const RARE_CROPS: readonly CropId[] = ["goldenBeet", "saffron", "honeyMelon"];
 export const isRareCrop = (c: CropId) => RARE_CROPS.includes(c);
 export const CROP_LABEL: Record<CropId, string> = {
@@ -110,6 +114,8 @@ export interface ZoneSnapshot {
   kind: ZoneKind;
   name: string;
   crop?: CropId;
+  // Q7.8: every other sowing is another crop (ROTATION_CROPS).
+  rotate?: boolean;
   filters?: StockCategory[];
   // RLE tile indices.
   tiles: number[];

@@ -67,3 +67,9 @@ export const ANVIL_TIER_TEXT = [
   "iron: iron pickaxe, iron plow, tier-3 gear",
   "steel: tier-4 gear",
 ];
+
+// ---- Q7.8: jewellery and mine carts ----
+// A piece of jewellery (a gem set in gold, or a plain gold ring to order) goes into the stores as this many luxury
+// items x its grade's value (a gem ring comes out a grade better: 4). A Mine cart and its rails in store: a shaft of level 2+ works this much faster.
+export const JEWELLERY_LUXURIES = 3;
+export const MINE_CART_SPEED = 1.25;

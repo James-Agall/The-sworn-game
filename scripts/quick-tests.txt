@@ -179,3 +179,4 @@ server/heir-test.mts
 server/role-talk-test.mts
 server/life-events-test.mts
 server/garrison-tactics-test.mts
+server/industry-more-test.mts

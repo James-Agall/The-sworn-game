@@ -74,6 +74,7 @@ import { lifeOf, packWeight, toast } from "./herolife.js";
 import { clanOf } from "./clans.js";
 import { PACK_CAP, PACK_WEIGHT } from "@colony/shared/herolife";
 import { PROGRESSION } from "@colony/shared/progression";
+import { MINE_CART_SPEED } from "@colony/shared/industry";
 import { undergroundNodeOre } from "@colony/shared/undergroundArt";
 
 interface MineMob extends BossAgent {
@@ -377,14 +378,16 @@ function syncMines() {
 // ---- production (colonists.ts / progression.ts) ----
 // Work speed at a mine post: 0 while infested (a Mine: every open layer) or closed today (cave-in / flood),
 // MINE_BAD_AIR_SPEED in a deep shaft without a vent, else 1. Posts that are not mines: 1.
+// Q7.8: a cart on rails takes the ore out of a shaft (level 2+): its miners dig on instead of carrying.
+const cartSpeed = (r: MineRec) => (r.level >= 2 && itemsOf(clanAt(r), "mineCart") > 0 ? MINE_CART_SPEED : 1);
 export function mineWorkMult(tx: number, ty: number): number {
   const r = mineRecAt(tx, ty);
   if (!r) return 1;
   if (workable(r).length === 0) return 0;
   if (gatesOff()) return 1;
   if (r.closedDay === today()) return 0;
-  if (r.level >= 3 && itemsOf(clanAt(r), "mineVent") < 1) return MINE_BAD_AIR_SPEED;
-  return 1;
+  if (r.level >= 3 && itemsOf(clanAt(r), "mineVent") < 1) return MINE_BAD_AIR_SPEED * cartSpeed(r);
+  return cartSpeed(r);
 }
 // colonists.ts: a civilian posted at a mine with no layer to work flees (shelters) by day.
 export function minerFlees(c: Colonist): boolean {
@@ -926,6 +929,7 @@ export function mineInfo(tx: number, ty: number): MineInfo | undefined {
     else lines.push(r.level >= 2 ? "Clear: no monsters in the shaft" : "Clear (a surface adit: never infested)");
   }
   lines.push(...hazardLines(r, clan));
+  if (!gatesOff() && r.level >= 2) lines.push(itemsOf(clan, "mineCart") > 0 ? `Mine cart and rails: worked x${MINE_CART_SPEED}` : `No mine cart: order one from the Carpenter to work it x${MINE_CART_SPEED}`);
   if (!gatesOff() && r.level >= 2) lines.push(`Timber props: one worn out every ${MINE_PROPS_WEAR_DAYS} days while worked (${itemsOf(clan, "timberProps")} in store)`);
   if (!gatesOff() && !anyInfested(r)) {
     const deep = r.layered ? r.layers.findIndex((_, li) => (MINE_LAYER_REINFEST_CHANCE[li] ?? 0) > 0 && li < r.layers.length) : r.level >= 3 ? 0 : -1;

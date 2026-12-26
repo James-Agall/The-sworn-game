@@ -44,7 +44,7 @@ import { modeTipsLeft, sanitizeModeTips } from "./modeTips.js";
 import { firstDaysList, sanitizeFirstDays } from "./firstDays.js";
 import { tavernTip } from "./tavernTip.js";
 import { agriForSave, agriInfo, sanitizeAgri } from "./agri.js";
-import { BRONZE_TOOL_SPEED, MINT_GOLD_PER_COIN } from "@colony/shared/industry";
+import { BRONZE_TOOL_SPEED, MINT_GOLD_PER_COIN, JEWELLERY_LUXURIES } from "@colony/shared/industry";
 import { complexWorkMult, professionLabourMult, qualityShift, xpGainMult } from "./personStats.js";
 
 // A station with old CRAFT_RECIPES work too (Tailor, Blacksmith, Brewery) does that while no tree recipe is ready.
@@ -60,8 +60,9 @@ export function gatesOpen(): boolean {
 // Industry extras: a station's output into the stores; coins struck at the Mint go straight into the treasury
 // (MINT_GOLD_PER_COIN gold each x the grade's value, rounded down).
 export function produceItem(id: ItemId, n: number, grade: number) {
-  if (id !== "coins") return addItem(id, n, grade);
+  if (id !== "coins" && id !== "jewellery") return addItem(id, n, grade);
   const q = Math.min(Math.max(Math.round(grade), 1), MAX_QUALITY);
+  if (id === "jewellery") return void (state.stock.luxuryItems += Math.round(n * JEWELLERY_LUXURIES * QUALITY_GRADES[q - 1].value));
   state.stock.gold += Math.floor(n * MINT_GOLD_PER_COIN * QUALITY_GRADES[q - 1].value);
 }
 

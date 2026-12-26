@@ -10,7 +10,7 @@ import { MINE_IRON_RESERVE } from "./mines.js";
 // Iron the Bloomery leaves in the stores while it smelts on its own (militia camps, the Tailor and upgrades need raw
 // iron, and a new village has only its starting iron until the Mine reaches level 2). A player's order may use it.
 export const BLOOMERY_IRON_RESERVE = 20;
-import { LEAD_GLAZE_GRADE_BONUS, MINT_COINS_PER_BATCH } from "./industry.js";
+import { JEWELLERY_LUXURIES, LEAD_GLAZE_GRADE_BONUS, MINE_CART_SPEED, MINT_COINS_PER_BATCH } from "./industry.js";
 
 export type ItemId =
   | "ironAxe" | "ironShovel" | "ironScythe" | "ironShears"
@@ -28,7 +28,7 @@ export type ItemId =
   | "woodenShovel" | "clay" | "clayPot" | "bricks" | "roofTiles" | "tableware" | "crucible"
   // Deep mines (PLAN-agri-industry-winter-mines.md phase 3, shared/src/mines.ts): new ores and fuel, encounter loot, and
   // the mine fittings (lamps lower re-infestation; the vent and pump are the deep-shaft gates).
-  | "coal" | "copperOre" | "tinOre" | "bones" | "gems" | "mineLamps" | "mineVent" | "minePump"
+  | "coal" | "copperOre" | "tinOre" | "bones" | "gems" | "jewellery" | "mineCart" | "mineLamps" | "mineVent" | "minePump"
   // Winter (phase 4, shared/src/winter.ts): the Tailor's garments, worn by people (wardrobes) against the cold.
   | "tunic" | "coat" | "boots"
   // Gear tiers 2026-12-10: tier-1 soldier gear. Not kept as items: making one adds it to the armoury stock
@@ -81,6 +81,8 @@ export const MAX_QUALITY = 3;
 export interface Requires {
   // Items that must be in stock (any grade). Not consumed: a tool in the store opens the building for good.
   items?: Partial<Record<ItemId, number>>;
+  // Any one of these is enough (Q7.8: a top house is roofed with tiles or with lead). Not consumed either.
+  oneOf?: Partial<Record<ItemId, number>>;
   // Buildings of at least `level` (default 1) standing in the clan's lands.
   buildings?: { tile: TileType; level?: number }[];
   // The assigned worker's level (station upgrades always need level = the new tier; see WORKER_LEVEL_RULE).
@@ -252,6 +254,8 @@ export const PROGRESSION = {
     tinOre: { label: "Tin ore", desc: "Dug on a Mine's level 1. Kept for bronze.", group: "material" },
     bones: { label: "Bones", desc: "Picked from the monsters cleared out of an infested mine.", group: "material" },
     gems: { label: "Rough gems", desc: "Rare finds in an infested mine's nests.", group: "material" },
+    jewellery: { label: "Jewellery", desc: `Made at the Jeweler's Workshop from gold dust and rough gems. It goes into the stores as luxury items: ${JEWELLERY_LUXURIES} a piece, more when well made.`, group: "material" },
+    mineCart: { label: "Mine cart and rails", desc: `Ordered at the Carpenter. With one in store, miners in a shaft of level 2 or deeper work ${Math.round((MINE_CART_SPEED - 1) * 100)}% faster: the ore rolls out.`, group: "tool" },
     mineLamps: { label: "Miner's lamps", desc: "Kept in store, they light every deep shaft: nests come back half as often.", group: "tool" },
     mineVent: { label: "Air vent", desc: "A deep shaft (mine level 3) needs one in store; without it the air goes bad (half speed).", group: "tool" },
     minePump: { label: "Bucket pump", desc: "A deep shaft (mine level 3) needs one in store; without it the shaft floods now and then.", group: "tool" },
@@ -299,7 +303,7 @@ export const PROGRESSION = {
     glassPanes: { label: "Window glass", desc: "Blown at the Glassworks. 4+ in store: every window of your rooms is glazed (no heat lost, prettier).", group: "tool" },
     bottles: { label: "Bottles", desc: "Blown at the Glassworks. 4+ in store with ale: the ale's happiness bonus is higher (bottled ale).", group: "tool" },
     coins: { label: "Coins", desc: "Struck at the Mint from gold dust: they go straight into the treasury as gold.", group: "material" },
-    lead: { label: "Lead", desc: "Smelted at the Bloomery from lead ore. The Kiln glazes tableware with it (a grade better).", group: "material" },
+    lead: { label: "Lead", desc: "Smelted at the Bloomery from lead ore. The Kiln glazes tableware with it (a grade better), and it roofs a house's top level in place of roof tiles.", group: "material" },
     sand: { label: "Sand", desc: "Stone crushed at the Stamp Mill. Glass is melted from it.", group: "material" },
     bronzePick: { label: "Bronze pickaxe", desc: "Forged at the Blacksmith (tier-1 anvil) from bronze. In store: a Mine can be dug to level 2 (iron ore, coal).", group: "tool" },
     ironPick: { label: "Iron pickaxe", desc: "Forged at the Blacksmith (tier-2 anvil) from iron blooms. In store: a Mine can be dug to level 3 (gold, lead).", group: "tool" },
@@ -350,6 +354,10 @@ export const PROGRESSION = {
     // Deep mines: the fittings.
     { id: "mineLamps", label: "Make miner's lamps", output: "mineLamps", amount: 1, stock: { iron: 2, wood: 2 }, station: TileType.Blacksmith, seconds: 30, cap: 1 },
     { id: "mineVent", label: "Build an air vent", output: "mineVent", amount: 1, stock: { wood: 6, rock: 6 }, needs: { stoneAxe: 1 }, station: TileType.CarpentersShop, seconds: 30, cap: 1 },
+    { id: "mineCart", label: "Build a mine cart and rails", output: "mineCart", amount: 1, stock: { wood: 20, iron: 8 }, needs: { stoneAxe: 1, carpenterTools: 1 }, station: TileType.CarpentersShop, seconds: 60, cap: 1, orderOnly: true },
+    // Jewellery (Q7.8): gems are set as they come; plain gold only to order, for the Mint wants the dust too.
+    { id: "gemRing", label: "Set a gem in gold", output: "jewellery", amount: 1, items: { goldDust: 1, gems: 1 }, station: TileType.LuxuryWorkshop, seconds: 45, gradeBonus: 1 },
+    { id: "goldRing", label: "Make a gold ring", output: "jewellery", amount: 1, items: { goldDust: 2 }, station: TileType.LuxuryWorkshop, seconds: 40, orderOnly: true },
     { id: "minePump", label: "Build a bucket pump", output: "minePump", amount: 1, stock: { wood: 8, iron: 4 }, needs: { stoneAxe: 1, carpenterTools: 1 }, station: TileType.CarpentersShop, seconds: 30, cap: 1 },
     // Q4c.1 boats: rope is kept in store, boats are only made to order (a finished one is moored at the yard's shore).
     { id: "rope", label: "Twist rope", output: "rope", amount: 1, stock: { cotton: 2 }, station: TileType.Dock, seconds: 15, cap: 60, autoCap: 10 },
@@ -524,7 +532,7 @@ export const PROGRESSION = {
     [TileType.Kiln]: { requires: { buildings: [{ tile: TileType.ClayPit }] } },
     // A house's top tier (Cottage level 3) needs a tiled roof (the level-2 row is the BigHouse's: upgrades read the
     // row of the tile being upgraded).
-    [TileType.BigHouse]: { levels: { 3: { items: { roofTiles: 4 } } } },
+    [TileType.BigHouse]: { levels: { 3: { oneOf: { roofTiles: 4, lead: 6 } } } },
     // Agriculture extras: salt pans are clay-lined (pots kept), the Smokehouse hangs a hunter's meat, the Dairy needs
     // cows (a Livestock Barn), the Cellar is brick-vaulted.
     [TileType.SaltWorks]: { requires: { items: { clayPot: 2 } } },
@@ -595,7 +603,7 @@ export const PROGRESSION = {
     { id: "boats", label: "Boats", steps: [{ building: TileType.Dock }, { item: "rope" }, { item: "rowboat" }, { item: "fishingBoat" }, { building: TileType.Shipyard }, { item: "riverBarge" }, { item: "seaShip" }, { building: TileType.RiverLock }] },
     { id: "ore", label: "Crushing & washing", steps: [{ item: "carpenterTools" }, { building: TileType.StampMill }, { item: "washedTin" }, { item: "goldDust" }, { item: "crushedIron" }, { item: "sand" }] },
     { id: "glass", label: "Glass", steps: [{ item: "limestone" }, { item: "sand" }, { building: TileType.Glassworks }, { item: "glass" }, { item: "glassPanes" }, { item: "bottles" }] },
-    { id: "gold", label: "Gold & lead", steps: [{ item: "goldOre" }, { item: "goldDust" }, { building: TileType.Mint }, { item: "coins" }, { item: "leadOre" }, { item: "lead" }] },
+    { id: "gold", label: "Gold & lead", steps: [{ item: "goldOre" }, { item: "goldDust" }, { building: TileType.Mint }, { item: "coins" }, { item: "jewellery" }, { item: "leadOre" }, { item: "lead" }] },
     { id: "bronze", label: "Bronze", steps: [{ item: "copperOre" }, { item: "tinOre" }, { building: TileType.Bloomery }, { item: "bronze" }, { item: "anvil" }, { item: "smithTools" }, { building: TileType.Blacksmith }, { item: "bronzePick" }, { item: "bronzeTools" }] },
     { id: "metal", label: "Metal", steps: [{ building: TileType.CharcoalBurner }, { item: "charcoal" }, { item: "bricks" }, { building: TileType.Bloomery }, { item: "bronze" }, { item: "ironBloom" }, { item: "ironPick" }, { item: "bellows" }, { item: "crucible" }, { item: "limestone" }, { item: "steel" }, { item: "lead" }] },
     { id: "clay", label: "Clay & pottery", steps: [{ item: "woodenShovel" }, { building: TileType.ClayPit }, { item: "clay" }, { building: TileType.Kiln }, { item: "bricks" }, { item: "clayPot" }, { item: "roofTiles" }, { item: "tableware" }, { item: "crucible" }] },
@@ -683,6 +691,8 @@ export function unmetRequirements(req: Requires | undefined, ctx: ProgressContex
   for (const [id, n] of Object.entries(req.items ?? {}) as [ItemId, number][]) {
     if ((ctx.items[id] ?? 0) < n) out.push(n > 1 ? `${n} ${PROGRESSION.items[id].label}` : PROGRESSION.items[id].label);
   }
+  const any = Object.entries(req.oneOf ?? {}) as [ItemId, number][];
+  if (any.length > 0 && !any.some(([id, n]) => (ctx.items[id] ?? 0) >= n)) out.push(any.map(([id, n]) => `${n} ${PROGRESSION.items[id].label}`).join(" or "));
   for (const b of req.buildings ?? []) {
     const lvl = b.level ?? 1;
     if ((ctx.buildings[b.tile] ?? 0) < lvl) {
@@ -738,8 +748,8 @@ const RECIPE_CATEGORY_BY_OUTPUT: Partial<Record<ItemId, RecipeCategory>> = {
   tunic: "clothing", coat: "clothing", boots: "clothing", woodenSpear: "arms", leatherArmour: "arms",
   wheatSeeds: "seeds", hempSeeds: "seeds", hopSeeds: "seeds",
   timberProps: "gear", bellows: "gear", anvil: "gear", smithTools: "gear", millstone: "gear", clayOven: "gear", crucible: "gear",
-  mineLamps: "gear", mineVent: "gear", minePump: "gear", brewingVat: "gear", smokingRacks: "gear",
-  tableware: "goods", clayPot: "goods", glassPanes: "goods", bottles: "goods", coins: "goods", roofTiles: "goods", bricks: "goods",
+  mineCart: "gear", mineLamps: "gear", mineVent: "gear", minePump: "gear", brewingVat: "gear", smokingRacks: "gear",
+  tableware: "goods", clayPot: "goods", glassPanes: "goods", bottles: "goods", coins: "goods", jewellery: "goods", roofTiles: "goods", bricks: "goods",
   bed: "furniture", table: "furniture", chair: "furniture", chest: "furniture", shelf: "furniture",
   rowboat: "boats", fishingBoat: "boats", riverBarge: "boats", seaShip: "boats",
 };
