@@ -37,6 +37,8 @@ export function conversationActive(player:Player,speaker?:Speaker,now=performanc
  const h=byPlayer.get(player.id);if(!h)return false;
  if(!valid(h,now)){releaseConversation(player);return false;}return !speaker||h.speaker===speaker;
 }
+// Q7.6: people out walking with a hero (village.ts walkStep) keep walking while they talk.
+export const walkingAndTalking=new Set<string>();
 export function conversationHeld(speaker:Speaker){
  const group=bySpeaker.get(speaker);if(!group)return false;const now=performance.now();
  for(const h of group)if(!valid(h,now))releaseConversation(h.player);

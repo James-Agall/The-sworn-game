@@ -253,6 +253,14 @@ async function inner() {
     Math.random = rnd0;
     const p1 = rowOf(hv, "fruit")?.buy;
     result(tf.haggle === SH.SHOP_HAGGLE_SHARE && p1 < p0 && /gives way/.test(hv?.result ?? ""), `H a won haggle: fruit ${p0} -> ${p1} for the rest of the day (${hv?.result})`);
+    // Q7.6: the same in words, typed to the keeper; a second try the same day is turned down.
+    {
+      const { llm } = await import("./src/llm/client.ts"), mode0 = llm.getMode;
+      tf.haggleDay = undefined; tf.haggle = 0; llm.getMode = () => "talk"; Math.random = () => 0;
+      await HL.handleTypedTalk(player, "That is too dear. Take a little off for a friend?");
+      Math.random = rnd0; llm.getMode = mode0;
+      result(tf.haggle === SH.SHOP_HAGGLE_SHARE && /gives way/.test(last()?.text ?? ""), `H a haggle by talk: ${last()?.text}`);
+    }
     const op0 = tf.opinion;
     hv = storeAct("haggle");
     result(/Already agreed|Not again/.test(hv?.result ?? "") && tf.opinion === op0 && !!hv.haggle?.disabled, `H once a day per keeper: ${hv?.result}`);

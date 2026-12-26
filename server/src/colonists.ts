@@ -2198,7 +2198,10 @@ export function updateColonist(c: Colonist, dt: number) {
     }
     if (!colonists.has(c.id)) return;
   }
-  if (conversationHeld(c)) return;
+  if (conversationHeld(c)) {
+    walkStep(c, dt, true); // out walking with the hero: they talk as they go
+    return;
+  }
   // Creative mode: a dummy (Test clan worker / standing soldier) never acts.
   if (c.creativeDummy) {
     c.state = "idle";

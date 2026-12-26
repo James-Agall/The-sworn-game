@@ -11,6 +11,7 @@ const ex: SpeakInput[] = [
   { ...base, facts: ["News you saw yourself: Bandits stopped a cart on the east road."], talk: [{ hero: "Good morning, Aldo.", you: "Good morning to you, friend." }], heroSaid: "How are things?", substance: "Bandits stopped a cart on the east road. I saw it myself." },
   { ...base, name: "Wenna", role: "weaver", speech: "gruff but kind underneath", facts: ["Your family: Piers is your spouse."], family: "Your family: Piers is your spouse.", heroSaid: "Tell me about your family.", substance: "My family is my own business." },
   { ...base, name: "Gil", role: "farmhand", speech: "cheerful, jokes often", facts: ["You like: roast apples; your pastime: whittling."], heroSaid: "Have you ever seen a dragon?", tone: "warm" },
+  { ...base, name: "Dunstan", role: "potter", speech: "plain and dry", facts: ["Someone took a goat from the west pen. You only heard of it."], tone: "warm", heroSaid: "Did anyone see who did it?" },
   { ...base, name: "Mora", role: "farmer", speech: "gentle and slow", facts: ["Your family: Tam is your spouse."], family: "Your family: Tam is your spouse. married wed", tone: "warm", heroSaid: "Who were your parents?" },
 ];
 // A warm villager does not turn the hero away, offer "more" or drag in her stew; a cold one may be curt.
@@ -117,12 +118,41 @@ console.log("PASS review cases: questions, hero words, named deaths, danger, dir
 const off = { getMode: () => "off", model: "qwen3:4b" } as unknown as LlmClient;
 assert.deepEqual(await speak(edda, hero, "What's on your mind?", r, off), { line: r.line, asked: false });
 let rejected = 0;
-const liar = { getMode: () => "talk", model: "qwen3:4b", rejectGuard: () => rejected++, chat: async () => JSON.stringify({ line: "My daughter Gwen saw the wolves at the mill." }) } as unknown as LlmClient;
+const liar = { getMode: () => "talk", model: "qwen3:4b", rejectGuard: () => rejected++, chatStream: async () => JSON.stringify({ line: "My daughter Gwen saw the wolves at the mill." }) } as unknown as LlmClient;
 const s = await speak(edda, hero, "What's on your mind?", r, liar);
 assert.equal(s.line, r.line); assert.ok(s.fault); assert.equal(rejected, 1);
-const good = { getMode: () => "talk", model: "gemma3:4b", rejectGuard: () => rejected++, chat: async (m: { content: string }[]) => (m.at(-1)!.content.includes("Get across") ? "Oh, " + r.line.charAt(0).toLowerCase() + r.line.slice(1) : null) } as unknown as LlmClient;
+const good = { getMode: () => "talk", model: "gemma3:4b", rejectGuard: () => rejected++, chatStream: async (m: { content: string }[]) => (m.at(-1)!.content.includes("Get across") ? "Oh, " + r.line.charAt(0).toLowerCase() + r.line.slice(1) : null) } as unknown as LlmClient;
 assert.notEqual((await speak(edda, hero, "What's on your mind?", r, good)).line, r.line, "gemma answers in plain text and is used");
 console.log("PASS off and refused replies fall back to the written line");
+
+// Q7.6: no going off with the hero, no bargains, no made-up source; the hero's own word for a parent on record is fine.
+{
+  const w: SpeakInput = { ...base, tone: "warm", heroSaid: "Would you walk with me tonight?" };
+  assert.equal(speakFault("I'd rather not, but I'll walk with you if you promise to help me tomorrow.", w), "offer");
+  assert.equal(speakFault("King Aldwin the Second. I had it from the elders.", { ...w, heroSaid: "whats the kings name", facts: ["What everyone knows: King Aldwin the Second sits the throne."], substance: "King Aldwin the Second sits the throne." }), "event");
+}
+// A reply is read as it is written: what stands is shown at once, and the model is stopped at the first bad sentence.
+{
+  const { createServer } = await import("node:http"), { LlmClient: Client } = await import("./src/llm/client.js");
+  let line = "", sent = 0;
+  const srv = createServer((req, res) => {
+    req.resume(); sent = 0;
+    const parts = ('{"line":"' + line + '"}').match(/.{1,6}/g)!;
+    const next = () => { if (res.destroyed || sent >= parts.length) return void res.end(); res.write(JSON.stringify({ message: { content: parts[sent++] } }) + "\n"); setTimeout(next, 4); };
+    next();
+  }).listen(0);
+  await new Promise((r) => srv.once("listening", r));
+  const model = new Client({ url: `http://127.0.0.1:${(srv.address() as { port: number }).port}`, model: "qwen3:4b", mode: "talk" });
+  const q = "Have you ever seen a dragon?", turn = async (text: string) => { resetThreads(); line = text; const shown: string[] = []; const d = await speak(edda, hero, q, converse(edda, hero, q), model, 0, (x) => shown.push(x)); return { d, shown, all: Math.ceil((text.length + 11) / 6) }; };
+  const bad = await turn("A dragon? Not in all my days, friend. My sister Gwen saw one burn the mill last night. " + "It was as big as a barn and twice as loud. ".repeat(5));
+  assert.equal(bad.d.line, "A dragon? Not in all my days, friend.", "the good part is kept");
+  assert.ok(bad.shown.includes("A dragon? Not in all my days, friend."), "and was shown before the rest came");
+  assert.ok(sent < bad.all * 0.6, `the model was stopped early (${sent} of ${bad.all} pieces)`);
+  const fine = await turn("A dragon? Not in all my days, friend.");
+  assert.ok(fine.d.line === "A dragon? Not in all my days, friend." && !fine.d.fault);
+  srv.close(); srv.closeAllConnections();
+}
+console.log("PASS a reply is shown and judged sentence by sentence");
 
 // The owner's talk-chat failures, written lines (model off): each gets a real answer.
 resetThreads();
@@ -140,7 +170,7 @@ console.log("PASS the owner's questions get real written answers");
 {
   const { addTalkFacts, memoryOf } = await import("./src/llm/facts.js");
   const { cleanTalkMemory } = await import("@colony/shared/llmTalk");
-  const says = (line: string) => ({ getMode: () => "talk", model: "gemma3:4b", rejectGuard: () => {}, chat: async () => line }) as unknown as LlmClient;
+  const says = (line: string) => ({ getMode: () => "talk", model: "gemma3:4b", rejectGuard: () => {}, chatStream: async () => line }) as unknown as LlmClient;
   const ask = async (q: string, line: string) => { const r = converse(edda, hero, q); return { r, d: await speak(edda, hero, q, r, says(line)) }; };
   resetThreads();
   const first = await ask("Who were your parents?", "My mother was a weaver up in the hills, and she taught me to spin.");
@@ -177,7 +207,7 @@ console.log("PASS the owner's questions get real written answers");
 {
   const { addTalkFacts, memoryOf } = await import("./src/llm/facts.js");
   const { cleanTalkMemory } = await import("@colony/shared/llmTalk");
-  const model = (line: string) => ({ getMode: () => "talk", model: "gemma3:4b", rejectGuard: () => {}, chat: async () => line }) as unknown as LlmClient;
+  const model = (line: string) => ({ getMode: () => "talk", model: "gemma3:4b", rejectGuard: () => {}, chatStream: async () => line }) as unknown as LlmClient;
   const ask = async (q: string, line: string) => { resetThreads(); const r = converse(edda, hero, q); return { r, d: await speak(edda, hero, q, r, model(line)) }; };
   const keep = (d: { remarks?: string[] }) => addTalkFacts(edda, hero, { selfClaims: [], heroFacts: [], remarks: d.remarks });
   for (const [q, line, kept] of [

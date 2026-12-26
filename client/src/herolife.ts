@@ -109,11 +109,16 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
   const choicesEl = el("div", { id: "hl-choices" });
   const thinking=el('div',{role:'status','aria-live':'polite'});
   const form=document.createElement('form');form.hidden=true;form.style.cssText='display:flex;gap:6px;margin-top:10px';
-  const input=document.createElement('input');input.type='text';input.maxLength=120;input.setAttribute('aria-label','Talk');input.placeholder='What would you like to say?';input.style.cssText='flex:1;min-width:0;padding:8px';
+  const input=document.createElement('input');input.type='text';input.maxLength=120;input.setAttribute('aria-label','Talk');input.placeholder='What would you like to say? (Enter: talk or walk on)';input.style.cssText='flex:1;min-width:0;padding:8px';
   const speak=el('button',{type:'submit',class:'cmd-btn'},'Talk');form.append(input,speak);
-  form.addEventListener('submit',e=>{e.preventDefault();if(!current?.canType||current.thinking||!input.value.trim())return;focusAfterReply=true;deps.send({type:'dialogueText',text:input.value.slice(0,120)});input.value='';});
+  form.addEventListener('submit',e=>{e.preventDefault();if(!input.value.trim()){focusAfterReply=false;input.blur();return;} // Enter with nothing typed: hands free, to walk on while you talk
+    if(!current?.canType||current.thinking)return;focusAfterReply=true;deps.send({type:'dialogueText',text:input.value.slice(0,120)});input.value='';});
   // Releases are let through, so a movement key held as the box took focus is not left stuck down.
   input.addEventListener('keydown',e=>{if(e.key!=='Escape')e.stopPropagation();});
+  window.addEventListener('keydown',e=>{
+    if(e.key!=='Enter'||e.repeat||dlg.hidden||form.hidden||e.target instanceof HTMLElement&&e.target.closest('input,textarea,select,button'))return;
+    e.preventDefault();e.stopImmediatePropagation();input.focus({preventScroll:true});
+  },true);
   const deal=el('div',{id:'hl-recruit',hidden:''});
   body.append(who, deal, text, thinking, choicesEl,form);
   dlg.append(portrait, body);

@@ -3,6 +3,7 @@ import { DISH_IDS, DISHES } from "@colony/shared/cooking";
 import { MOOD } from "@colony/shared/village";
 import { moodHooks, noteMood } from "./moodMult.js";
 import { gameDay } from "./today.js";
+import { walkingAndTalking } from "./conversationHold.js";
 import {llm} from './llm/client.js';
 import { addTiding, knowsHow, newsFor, tellingLine, tidingsKnownBy } from "./tidings.js";
 import {phraseLine,templateIntent} from './llm/talk.js';
@@ -533,9 +534,28 @@ export function shareMeal(p: Player, c: Colonist): string {
   rememberEvent(c, gameDay(), "The hero sat and ate with you.");
   return `You sit down together over ${food} from your ${from}. "It tastes better with company." (opinion ${fmt(applied)})`;
 }
+// Q7.6: away from their work, they walk there with you first, and you can talk on the way. Who is out: not saved.
+const HELP_NEAR_TILES = 6, HELP_WALK_TICKS = TICK_RATE * 150;
+const helpWalks = new Map<string, { hero: string; x: number; y: number; until: number }>();
 export function lendHand(p: Player, c: Colonist): string {
   const why = choreBlock(p, c, "help");
   if (why) return why + ".";
+  if (helpWalks.has(c.id)) return `"Come along, then. It is not far."`;
+  if (!p.interior && c.postX >= 0 && distTiles(c, tileToPixelCenter({ x: c.postX, y: c.postY })) > HELP_NEAR_TILES) {
+    const spot = standBy(c, c.postX, c.postY);
+    if (spot) {
+      helpWalks.set(c.id, { hero: p.profileKey, ...spot, until: state.cycleTick + HELP_WALK_TICKS });
+      return `"I was about to head over there. Walk with me, and we can talk on the way." (Walk with ${c.person!.name} to their work.)`;
+    }
+  }
+  return workTogether(p, c);
+}
+function standBy(c: Colonist, px: number, py: number): { x: number; y: number } | undefined {
+  for (let r = 1; r <= 4; r++) for (let y = py - r; y <= py + r; y++) for (let x = px - r; x <= px + r; x++)
+    if (Math.max(Math.abs(x - px), Math.abs(y - py)) === r && inBounds(x, y) && isWalkableTile(x, y) && findPath(tileOf(c), { x, y })) return { x, y };
+  return undefined;
+}
+function workTogether(p: Player, c: Colonist): string {
   c.person!.village!.helpDay = gameDay();
   const skill = skillFor(c);
   gainSkill(p, skill, HELP_XP);
@@ -763,22 +783,40 @@ function walkSpot(c: Colonist, tc: { x: number; y: number }): { x: number; y: nu
   }
   return undefined;
 }
-const WALK_TILES = 11, WALK_ARRIVE_TILES = 3, WALK_WAIT_TILES = 6;
+const WALK_TILES = 11, WALK_ARRIVE_TILES = 3, WALK_WAIT_TILES = 6, WALK_TALK_TILES = 3; // the last: in talk, so the hero stays in earshot
 // colonists.ts, per tick: a villager on an accepted walk heads for the spot, waiting whenever the hero falls behind.
 // The favour is done when both are there. Returns false (normal life) at night or without a walk.
-export function walkStep(c: Colonist, dt: number): boolean {
+export function walkStep(c: Colonist, dt: number, talking = false): boolean {
+  const before = c.state, out = walkOn(c, dt, talking);
+  if (talking && out && c.state === "returning") walkingAndTalking.add(c.id);
+  else { walkingAndTalking.delete(c.id); if (talking && !out) c.state = before; }
+  return out;
+}
+function walkOn(c: Colonist, dt: number, talking: boolean): boolean {
+  const help = helpWalks.get(c.id);
+  if (help) {
+    const hero = heroesOf(c.clan ?? 0).find((h) => h.profileKey === help.hero);
+    if (!hero || hero.interior || state.cycleTick > help.until || isNightNow() || c.training || c.callUp) helpWalks.delete(c.id);
+    else return walkTogether(c, hero, help, dt, talking, () => {
+      helpWalks.delete(c.id);
+      if (!choreBlock(hero, c, "help")) sendEvent(hero, "milestone", `${c.person!.name}: ${workTogether(hero, c)}`);
+    });
+  }
   const r = villageRequests.find((x) => x.kind === "walk" && x.status === "active" && x.colonistId === c.id);
   if (!r || isNightNow() || c.training || c.callUp) return false;
   const hero = heroesOf(r.clan).sort((a, b) => distTiles(c, a) - distTiles(c, b))[0];
   if (!hero) return false;
-  const spot = { x: r.tx, y: r.ty }, at = tileToPixelCenter(spot);
+  return walkTogether(c, hero, { x: r.tx, y: r.ty }, dt, talking, () => finishWalk(r, c, hero));
+}
+function walkTogether(c: Colonist, hero: Player, to: { x: number; y: number }, dt: number, talking: boolean, arrived: () => void): boolean {
+  const spot = { x: to.x, y: to.y }, at = tileToPixelCenter(spot);
   if (distTiles(c, at) <= WALK_ARRIVE_TILES && distTiles(hero, at) <= WALK_ARRIVE_TILES) {
     c.path = [];
     c.state = "idle";
-    finishWalk(r, c, hero);
+    arrived();
     return true;
   }
-  if (distTiles(c, hero) > WALK_WAIT_TILES || distTiles(c, at) <= 1) {
+  if (distTiles(c, hero) > (talking ? WALK_TALK_TILES : WALK_WAIT_TILES) || distTiles(c, at) <= 1) {
     c.state = "idle";
     return true;
   }

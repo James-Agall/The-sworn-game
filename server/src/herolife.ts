@@ -24,6 +24,7 @@ import {speakerIntent,remember,rememberTalk,addTalkFacts,noteOwnEvents,memoryOf,
 import {buildKnowledge} from './llm/knowledge.js';
 import {streamReply,extractFacts,askPlan} from './llm/converse.js';
 import {effectIntent,topicIntent} from './llm/intents.js';
+import { givesReason, innPrices, roleFacts, roleWant, type RoleWant } from "./llm/roleTalk.js";
 import {pickAct,instructionAttempt,type AllowedAct} from './llm/acts.js';
 import type {TalkIntentId} from '@colony/shared/llmTalk';
 import { releaseTownSpeaker } from "./townLife.js";
@@ -87,7 +88,7 @@ import { broadcastTileUpdate, circleOffsets, revealAround, sendTo } from "./net.
 
 import { clanIdAt, clanOf, clanTownCenters, townCentersOfClan, withClan } from "./clans.js";
 import { handleTradeWithSite, standingTown, tierOf, tilesToWalls } from "./diplomacy.js";
-import { shopChoice, shopTradeOf } from "./shops.js";
+import { shopChoice, shopTalkFacts, shopTradeOf } from "./shops.js";
 import { adjustRelation, relationOf, removeResident } from "./sites.js";
 import { boardQuestsFor, campNear, forcePostQuest, handleQuestMessage, postRoleQuest, quests, questsForSnapshot } from "./quests.js";
 import {
@@ -730,7 +731,10 @@ function speak(p: Player, t: Talk, c: Colonist, said: string, decided?: Reply, m
   if (llm.getMode() !== "talk" || EXACT_MOVES.has(r.move)) return show(r.line);
   const speaker = c.id, revision = t.llmRevision = (t.llmRevision ?? 0) + 1;
   t.typedPending = true;
-  void (speakOff() ? revoice(c, said, r.line, r.move, llm, !!r.loreId).then((line) => ({ line, keep: [] as string[], remarks: [] as string[] })) : speakLine(c, p, said, r, llm, spentMs)).then(({ line, keep, remarks }) => {
+  void (speakOff() ? revoice(c, said, r.line, r.move, llm, !!r.loreId).then((line) => ({ line, keep: [] as string[], remarks: [] as string[] })) : speakLine(c, p, said, r, llm, spentMs, (part) => {
+    // Q7.6: the first sentence that stands on its own is shown while the rest is written.
+    if (talkReplyLive(p, t, revision) && t.colonistId === speaker) withClan(clanOf(p), () => sendTo(p, { type: "dialogue", dialogue: dialogueSnapshot(p, t, part, true, true) }));
+  })).then(({ line, keep, remarks }) => {
     if (talkReplyLive(p, t, revision) && t.colonistId === speaker) withClan(clanOf(p), () => show(line, keep, remarks));
   }).catch(() => { if (talkReplyLive(p, t, revision) && t.colonistId === speaker) withClan(clanOf(p), () => show(r.line)); else typedTalkFailed(p); });
 }
@@ -852,6 +856,23 @@ function kindTalk(p:Player,c:Colonist){
  if((c.clan??0)!==(p.clan??0)||!c.person?.llmTalk||!c.person.village)return;
  creditTalk(c,1,'a friendly conversation');
 }
+// Q7.6: an order given in words to a smith, an innkeeper or any shopkeeper is their menu's own choice; false: just talk.
+function orderByTalk(p:Player,t:Talk,want:RoleWant,reason:boolean):boolean{
+ const s=siteOf(t),tier=s?tierOf(p.clan,s):undefined,inn=!!t.inside?.tavern&&(t.role==='keeper'||t.role==='trader');
+ const named=namedRoleOf(t),can=want==='shop'||want==='shopHaggle'?tier!=='hostile'&&!!shopTradeOf(t):want==='roleWork'?(named==='smith'||named==='captain')&&tier!=='hostile':inn;
+ if(!can)return false;
+ t.typedPending=false;t.chatVisible=false;
+ const blocked=actionBlock(p,t,want);
+ if(blocked){sayThen(p,t,`"${blocked}."`);return true;}
+ t.choices=[{label:'',action:want,...(want==='shopHaggle'&&reason?{arg:'reason'}:{})}];
+ handleDialogueChoice(p,0);
+ return true;
+}
+function tradeTalkFacts(p:Player,t:Talk):string[]{
+ if(t.inside?.tavern&&(t.role==='keeper'||t.role==='trader'))return[...roleFacts('innkeeper'),innPrices(),...shopTalkFacts(p,t)];
+ const role=t.role==='smith'?'smith':t.role==='priest'||namedRoleOf(t)==='priest'?'priest':undefined;
+ return[...(role?roleFacts(role):[]),...shopTalkFacts(p,t)];
+}
 const typed=new ConversationLimit();
 export async function handleTypedTalk(p:Player,value:unknown){
  const t=busy.get(p.id)?.talk;if(!t||!canTypeTalk(p,t)||!talkInRange(p,t))return;
@@ -879,6 +900,8 @@ export async function handleTypedTalk(p:Player,value:unknown){
  sendTalk(p,t,'',true,true);const revision=t.llmRevision!;
  // NPC talk v2: clear-cut effect intents are decided in code (llm/intents.ts) and keep their code-owned paths; every
  // other message gets a reply streamed from the model.
+ const want=roleWant(value);
+ if(want&&withClan(clanOf(p),()=>orderByTalk(p,t,want,givesReason(value))))return;
  const question=value.trim(),effect=effectIntent(question),seq=t.typedSeq=(t.typedSeq??0)+1;
  if(!effect&&!t.partyId&&'person' in speaker&&ownVillager(p,speaker)&&!(speakOff()&&llm.getMode()==='talk'&&understand(question,{names:peopleNames(speaker)})==='other'&&!awaitingWord(speaker,p)))return withClan(clanOf(p),()=>speak(p,t,speaker,question));
  if(!effect){void streamTyped(p,t,speaker,question,revision,seq).catch(()=>typedTalkFailed(p));return;}
@@ -911,7 +934,7 @@ export async function handleTypedTalk(p:Player,value:unknown){
 // replaces the streamed text with the native answer), then low-priority bookkeeping that a newer message cancels.
 const STREAM_SEND_MS=150;
 async function streamTyped(p:Player,t:Talk,speaker:Speaker,question:string,revision:number,seq:number){
- const intent=topicIntent(question),extra=t.partyId&&t.entity?partyFacts(p,t.entity as Colonist):[];
+ const intent=topicIntent(question),extra=t.partyId&&t.entity?partyFacts(p,t.entity as Colonist):withClan(clanOf(p),()=>tradeTalkFacts(p,t));
  if(!('siteId' in speaker))noteOwnEvents(speaker);
  const k=buildKnowledge(speaker,p,t.name,t.role,question,extra),plan=askPlan(k);
  let lastSent=0,shown='';

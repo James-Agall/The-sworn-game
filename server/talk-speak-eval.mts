@@ -14,6 +14,7 @@ import { effectIntent } from "./src/llm/intents.js";
 import { stanceLine } from "./src/llm/stance.js";
 import { makeLongVillage } from "./talk-long-lib.mjs";
 
+const first: number[] = [];
 const TALKS: { kind: string; who: string; turns: string[] }[] = [
   { kind: "cold", who: "Mabel", turns: ["Good morning, Mabel.", "How are you?", "Why are you so cold with me?", "What would it take to change your mind?", "Tell me about your family.", "Fine. Good day."] },
   { kind: "warm", who: "Edda", turns: ["Hello Edda, how are you?", "How is Bram?", "What do you do all day?", "What do you hope for?", "I'm from the coast, you know.", "What did I just tell you?", "Farewell."] },
@@ -45,6 +46,7 @@ for (let run = 1; run <= runs; run++) for (const talk of TALKS.filter((t) => !on
     const r = effect ? { move: "stance" as const, line: stanceLine(effect, { opinion: mind.opinion, trait: mind.trait }), suggest: [] } : converse(c, hero, heroSaid), d = await speak(c, hero, heroSaid, r, client);
     tally.turns++;
     if (d.ms) tally.ms.push(d.ms);
+    if (d.ms) first.push(d.firstMs ?? d.ms);
     const flags: string[] = [];
     if (d.line !== r.line) {
       tally.spoken++;
@@ -62,8 +64,9 @@ for (let run = 1; run <= runs; run++) for (const talk of TALKS.filter((t) => !on
     if (d.keep?.length || d.remarks?.length) addTalkFacts(c, hero, { selfClaims: d.keep ?? [], heroFacts: [], remarks: d.remarks });
   }
 }
+const fs = [...first].sort((a, b) => a - b); // until something could be read
 const ms = [...tally.ms].sort((a, b) => a - b), med = ms[Math.floor(ms.length / 2)] ?? 0, p90 = ms[Math.floor(ms.length * 0.9)] ?? 0;
-const summary = { model, runs, turns: tally.turns, spoken: tally.spoken, refused: tally.faults, flaggedKin: tally.kin, flaggedWitness: tally.witness, flaggedPersona: tally.persona, nearRepeats: tally.repeats, medianMs: med, p90Ms: p90 };
+const summary = { model, runs, turns: tally.turns, spoken: tally.spoken, refused: tally.faults, flaggedKin: tally.kin, flaggedWitness: tally.witness, flaggedPersona: tally.persona, nearRepeats: tally.repeats, medianMs: med, p90Ms: p90, firstWordsMs: fs[Math.floor(fs.length / 2)] ?? 0, firstWordsP90Ms: fs[Math.floor(fs.length * 0.9)] ?? 0 };
 lines.splice(1, 0, JSON.stringify(summary));
 writeFileSync(out, lines.join("\n") + "\n");
 console.log(JSON.stringify(summary));

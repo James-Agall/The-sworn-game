@@ -300,7 +300,8 @@ function buyOffer(p: Player, ref: ShopRef, s: SiteState, trade: ShopTrade, t: Sh
 
 // Haggle: once per keeper per game day; the code decides (Speech, Trading, opinion; `roll` 0-1, Math.random by default).
 // Won: better prices with them for the rest of the day; lost: their opinion sours a little.
-export function haggle(p: Player, ref: ShopRef, roll = Math.random()): string {
+const REASON_BONUS = 0.1; // Q7.6: a good reason, given in words
+export function haggle(p: Player, ref: ShopRef, roll = Math.random(), reason = false): string {
   const s = ref.siteId ? sites.get(ref.siteId) : undefined;
   if (!s || !shopTradeOf(ref)) return "";
   const problem = shopProblem(s, ref);
@@ -312,7 +313,7 @@ export function haggle(p: Player, ref: ShopRef, roll = Math.random()): string {
   const chance = haggleChance(skillLevel(life, "speech"), skillLevel(life, "trading"), t.opinion);
   t.haggleDay = gameDay();
   gainSkill(p, "speech", 4);
-  if (roll < chance) {
+  if (roll < Math.min(0.95, chance + (reason ? REASON_BONUS : 0))) {
     t.haggle = SHOP_HAGGLE_SHARE;
     return `You haggle, and ${ref.name} gives way: "Fine, fine. For you, a better price today."`;
   }
@@ -321,11 +322,23 @@ export function haggle(p: Player, ref: ShopRef, roll = Math.random()): string {
   return `You haggle, and ${ref.name} bristles: "My prices are fair. Take them or leave them." (opinion -${SHOP_HAGGLE_SOUR})`;
 }
 
+// Q7.6: what the keeper can tell of their own shelves, for talk: real goods and today's prices.
+export function shopTalkFacts(p: Player, ref: ShopRef): string[] {
+  const trade = shopTradeOf(ref), s = ref.siteId ? sites.get(ref.siteId) : undefined;
+  if (!trade || !s) return [];
+  const def = SHOP_TRADES[trade], clan = state.clan.id, t = tallyOf(s, clan, ref.name), personal = personalOf(p, t);
+  const { ware, specials } = offersOf(trade, s, ref), disc = discountOf(priceTierOf(clan, s));
+  const sells = [...def.sells.map((g) => `${label(g).toLowerCase()} at ${round2(shopUnitPrice(s, clan, g, "buy", personal))} gold each`),
+    ...[ware, ...specials].filter((o) => o.opinion <= t.opinion).map((o) => `${o.label.toLowerCase()} for ${offerPrice(o, disc, personal)} gold`)];
+  return [...(sells.length ? [`You sell ${sells.join(", ")}.`] : []), ...(def.buys.length ? [`You buy ${def.buys.map((g) => label(g).toLowerCase()).join(" and ")}.`] : []),
+    t.haggleDay === gameDay() ? "You and the hero have already haggled today; you will not again before tomorrow." : "The hero may haggle with you over your prices once a day."];
+}
+
 // herolife.ts handleDialogueChoice: "shop" opens the store (the panel and the page beside it); "shopHaggle" haggles.
 // undefined when this person keeps no store.
 export function shopChoice(p: Player, ref: ShopRef, action: string, _arg?: unknown): { text: string; choices: ChoiceRt[] } | undefined {
   if (!shopTradeOf(ref)) return undefined;
-  const head = action === "shopHaggle" ? haggle(p, ref) : "";
+  const head = action === "shopHaggle" ? haggle(p, ref, undefined, _arg === "reason") : "";
   const view = workerStoreView(p, ref, head);
   if (view) sendTo(p, { type: "store", view });
   return shopPage(p, ref, head);

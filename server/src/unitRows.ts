@@ -6,7 +6,7 @@ import { HungerMark, type ColonistSnapshot, type MobSnapshot } from "@colony/sha
 import { isSoldierKind } from "./unitKinds.js";
 import { followOwnerId, recoverDaysLeft } from "./followers.js";
 import { isAtShelter } from "./colonists.js";
-import { conversationHeld } from "./conversationHold.js";
+import { conversationHeld, walkingAndTalking } from "./conversationHold.js";
 import { duelLive } from "./duelCombat.js";
 import { heroKey, heroProfileFor } from "./heroes.js";
 import { weddingInside } from "./romance.js";
@@ -22,7 +22,7 @@ export function colonistRows(big: boolean): ColonistSnapshot[] {
   const out: ColonistSnapshot[] = [];
   for (const c of colonists.values()) {
     const r = {
-      id: c.id, kind: c.kind, x: big ? tenth(c.x) : c.x, y: big ? tenth(c.y) : c.y, state: conversationHeld(c) ? "idle" : c.state, hp: c.hp, maxHp: c.maxHp,
+      id: c.id, kind: c.kind, x: big ? tenth(c.x) : c.x, y: big ? tenth(c.y) : c.y, state: conversationHeld(c) && !walkingAndTalking.has(c.id) ? "idle" : c.state, hp: c.hp, maxHp: c.maxHp,
       postX: c.postX, postY: c.postY, stance: c.stance,
     } as ColonistSnapshot;
     if (c.partyCastId) { r.partyCastId = c.partyCastId; r.heroName = c.heroName; }
