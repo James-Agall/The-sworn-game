@@ -170,3 +170,4 @@ server/mode-tips-test.mts
 server/own-work-test.mts
 server/world-rules-test.mts
 server/starts-test.mts
+server/director-test.mts

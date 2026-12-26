@@ -216,10 +216,10 @@ export function roomForNewcomer(stats = settlementStats()) {
 
 // One immigrant for the active clan in its least crowded settlement with a free bed (null: no room). `why` is told
 // after the arrival ("drawn by the harvest feast"). Festivals (festivals.ts) call it too.
-export function welcomeImmigrant(stats = settlementStats(), why = ""): Colonist | null {
+export function welcomeImmigrant(stats = settlementStats(), why = "", name = ""): Colonist | null {
   const tc = roomForNewcomer(stats);
   if (!tc) return null;
-  const v = spawnVillager(tc, newPerson("immigrant"));
+  const v = spawnVillager(tc, { ...newPerson("immigrant"), ...(name ? { name } : {}) });
   const text = `${v.person!.name} arrives from afar${why ? `, ${why},` : ""} and settles in ${settlementLabel(tc)}`;
   broadcastEvent("build", text);
   crierAnnounce(state.clan.id, "arrival", text, { subject: v.person!.name, key: `arrival:${v.id}` });

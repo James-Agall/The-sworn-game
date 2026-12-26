@@ -110,7 +110,7 @@ import { buildingTargetCandidates, rollMobSize } from "./mobs.js";
 import { placementCost, resolveTownCenterPlacement } from "./construction.js";
 
 import { friendlyTacticsState } from "./groupTactics/friendly.js";
-import { createRaidMob, raidSizeForDay, raidTargetExists, spawnRaid } from "./raids.js";
+import { createRaidMob, nightSwing, raidSizeForDay, raidTargetExists, spawnRaid } from "./raids.js";
 import { damageHearth } from "./hearths.js";
 import { activeGoals, nightsSurvived, refreshGoalSnapshot } from "./goals.js";
 import {
@@ -728,7 +728,8 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     reply({ value: state.testForceRaidSiege });
   } else if (msg.op === "raidSize" && typeof msg.dayIndex === "number") {
     // Village life phase 4: tonight's raid size for a day (population- and tier-scaled), for the player's clan.
-    reply({ size: withClan(clanById(player.clan ?? 0), () => raidSizeForDay(Math.max(0, Math.floor(msg.dayIndex as number)))) });
+    const d = Math.max(0, Math.floor(msg.dayIndex));
+    reply({ size: withClan(clanById(player.clan ?? 0), () => Math.round(nightSwing(d) * raidSizeForDay(d))) });
   } else if (msg.op === "spawnRaidNow" && typeof msg.dayIndex === "number") {
     const size = raidSizeForDay(Math.max(0, Math.floor(msg.dayIndex)));
     spawnRaid(Math.max(0, Math.floor(msg.dayIndex)));

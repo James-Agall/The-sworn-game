@@ -1,4 +1,6 @@
 import { gameDay } from "./today.js";
+import { roomForNewcomer, welcomeImmigrant } from "./people.js";
+import { newPerson } from "./colonists.js";
 import {llm} from './llm/client.js';
 import type {Narration} from './llm/narration.js';
 // court.ts: holding court (COURT-2026-11-29.md; tuning and reputation words in shared/src/court.ts). Every
@@ -31,7 +33,7 @@ import { addBond, addOpinion, bondOf, familyLinks, hash, kinWord, namedVillagers
 // ---- state ----
 export type CaseKind =
   | "boundary" | "granaryTheft" | "ironFirstPick" | "inheritance" | "betrothal" | "brawl" | "debt" | "livestock" | "poacher"
-  | "widow" | "tithe";
+  | "widow" | "tithe" | "wanderer"; // wanderer: only when the event director sends one (Q6.6)
 export const CASE_KINDS: CaseKind[] = ["boundary", "granaryTheft", "ironFirstPick", "inheritance", "betrothal", "brawl", "debt", "livestock", "poacher", "widow", "tithe"];
 
 export interface Dispute {
@@ -195,6 +197,7 @@ interface Template {
   kind: CaseKind;
   title: (d: Dispute) => string;
   theft?: boolean;
+  asked?: true; // never by itself: only when postDispute names it
   bind: (clan: number, people: Colonist[], salt: string) => Binding | null;
   ask: (d: Dispute) => string;
   pleas: (d: Dispute) => [string, string];
@@ -410,6 +413,24 @@ const TEMPLATES: Template[] = [
     ],
   },
   {
+    kind: "wanderer",
+    asked: true,
+    title: (d) => `${s(d, "name")} asks to join`,
+    bind(clan, people, salt) {
+      if (!withClan(clanById(clan), () => roomForNewcomer())) return null;
+      const a = pick(people, salt + ":a")!, b = otherSide(a, people, salt + ":b", (c) => traitOf(c) === "greedy");
+      return b ? { a, b, data: { name: newPerson("immigrant").name, from: pick(["a burned farm", "a war in the east", "a lord who paid nobody", "a hungry valley"], salt + ":from")! } } : null;
+    },
+    ask: (d) => `${s(d, "name")} came to the gate out of ${s(d, "from")} and asks to join you. ${d.aName} speaks for them: another pair of hands. ${d.bName} says there are mouths enough.`,
+    pleas: (d) => [`${s(d, "name")} has walked from ${s(d, "from")}. We can use another pair of hands.`, "We have mouths enough to feed already."],
+    rulings: (d) => [
+      { id: "join", label: `${s(d, "name")} may stay.`, a: 6, b: -4, rep: { generous: 6 }, note: "a new villager", cry: `${s(d, "name")} is one of us now`,
+        act: (q) => void withClan(clanById(q.clan), () => welcomeImmigrant(undefined, "", String(q.data.name))) },
+      { id: "feed", label: "Give them bread for the road (4 grain).", a: 2, b: 2, goods: { grain: -4 }, rep: { generous: 4, fair: 2 }, cry: `${s(d, "name")} goes on with bread in the bag` },
+      { id: "away", label: "Send them on.", a: -6, b: 4, firm: true, rep: { harsh: 6 }, cry: `${s(d, "name")} is turned away at the gate` },
+    ],
+  },
+  {
     kind: "widow",
     title: (d) => `${d.aName}'s house`,
     bind(clan, people, salt) {
@@ -466,6 +487,7 @@ function caseOptions(clan: number, people: Colonist[], salt: string, kind?: Case
   const c = courtOf(clan);
   const options: { t: Template; bound: Binding; w: number }[] = [];
   for (const t of TEMPLATES) {
+    if (t.asked && kind !== t.kind) continue;
     if (kind && t.kind !== kind) continue;
     const bound = t.bind(clan, people, `${salt}:${t.kind}`);
     if (!bound || bound.a.id === bound.b.id) continue;
@@ -796,11 +818,11 @@ export function restoreCourt(saved: ReturnType<typeof courtForSave> | undefined)
     byClan.set(c.id, {
       rep: { fair: num(c.rep?.fair), harsh: num(c.rep?.harsh), generous: num(c.rep?.generous) },
       nextDay: num(c.nextDay),
-      recent: Array.isArray(c.recent) ? c.recent.filter((k) => CASE_KINDS.includes(k)) : [],
+      recent: Array.isArray(c.recent) ? c.recent.filter((k) => TEMPLATE_BY_KIND.has(k)) : [],
       moods: Array.isArray(c.moods) ? c.moods.filter((m) => typeof m?.pts === "number" && typeof m?.until === "number").map((m) => ({ ...m })) : [],
     });
   }
-  for (const d of saved?.disputes ?? []) if (d && CASE_KINDS.includes(d.kind) && typeof d.a === "string" && typeof d.b === "string") disputes.push({ ...d, data: { ...(d.data ?? {}) } });
+  for (const d of saved?.disputes ?? []) if (d && TEMPLATE_BY_KIND.has(d.kind) && typeof d.a === "string" && typeof d.b === "string") disputes.push({ ...d, data: { ...(d.data ?? {}) } });
   for (const x of saved?.done ?? []) if (x && typeof x.id === "number") done.push({ ...x });
   for (const x of saved?.deaths ?? []) if (x && Array.isArray(x.kin)) deaths.push({ ...x, kin: x.kin.map((k) => [...k] as [string, string]) });
 }

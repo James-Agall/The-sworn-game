@@ -1,6 +1,7 @@
 // Progression tree (docs/colony2d/PLAN-progression-tree.md; ROADMAP "Progression tree — landed"): the server side
 // of shared/src/progression.ts. Clan items (per quality grade), the sticky unlocked set, placement / upgrade
 // gates, hand crafting, the `progression` snapshot and old-save grandfathering.
+import { sanitizeDirector } from "./directorPlan.js";
 import { sanitizeSpoils } from "./spoilsData.js";
 import { sanitizeRenown } from "./renown.js";
 import { sanitizeRoles } from "./companionRoles.js";
@@ -815,6 +816,7 @@ export function progressForSave(c: Clan): ClanProgress {
     ...(c.progress.agri ? { agri: agriForSave(c.progress.agri) } : {}),
     ...(c.progress.settledDay !== undefined ? { settledDay: c.progress.settledDay } : {}),
     ...(c.progress.smallDays ? { smallDays: c.progress.smallDays } : {}),
+    ...(sanitizeDirector(c.progress.director) ? { director: sanitizeDirector(c.progress.director) } : {}),
     ...(c.progress.tavernTold ? { tavernTold: true } : {}),
     ...(c.progress.firstDays?.length ? { firstDays: [...c.progress.firstDays] } : {}),
     ...(sanitizeModeTips(c.progress.modeTips).length ? { modeTips: sanitizeModeTips(c.progress.modeTips) } : {}),
@@ -844,6 +846,7 @@ export function restoreProgress(c: Clan, saved: ClanProgress | undefined) {
     if (w && typeof w.day === "number" && Array.isArray(w.cold)) c.progress.winter = { day: w.day, cold: w.cold.filter((k) => typeof k === "string"), carry: Number(w.carry) || 0 };
     if (typeof saved.settledDay === "number") c.progress.settledDay = saved.settledDay;
     if (typeof saved.smallDays === "number") c.progress.smallDays = saved.smallDays;
+    if (sanitizeDirector(saved.director)) c.progress.director = sanitizeDirector(saved.director);
     if (saved.tavernTold === true) c.progress.tavernTold = true;
     if (sanitizeFirstDays(saved.firstDays).length) c.progress.firstDays = sanitizeFirstDays(saved.firstDays);
     if (sanitizeModeTips(saved.modeTips).length) c.progress.modeTips = sanitizeModeTips(saved.modeTips);

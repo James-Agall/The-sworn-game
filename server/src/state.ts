@@ -1,5 +1,6 @@
 // state.ts: The mutable world state: the `state` object (every module-level value that is reassigned after init) and the in-place-mutated containers (Maps / Sets / arrays). Imports only constants at runtime.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
+import type { DirectorState } from "./directorPlan.js";
 import {
   DEFAULT_WORLD_TILES, EQUIP_TIERS, TILE_SIZE, TileType, Biome, type AttackEffect, type EquipmentStock, type Difficulty,
   type GravestoneSnapshot, type BodyGearPiece, type GoalSnapshot, type EquipSlot, type SpellId, type WorldRules,
@@ -399,6 +400,7 @@ export interface ClanProgress {
   settledDay?: number;
   // Q6.5: the days that camp was too small to be worth a real raid (people.ts); its raids are that much younger.
   smallDays?: number;
+  director?: DirectorState; // Q6.6 (director.ts)
   tavernTold?: boolean;
   // Q5.11 (modeTips.ts): the mode tips already seen.
   modeTips?: string[];

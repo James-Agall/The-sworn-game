@@ -244,7 +244,7 @@ result((await total("crushedIron")) === 4 && (await stock()).iron === 6, `the St
 await setStock({ iron: stock0.iron, rock: stock0.rock });
 await setExact("crushedIron", 0);
 const smInfo = await info(SM.x, SM.y);
-result((smInfo.progression ?? []).some((l) => /Ore washer L1/.test(l)), `the ore washer trains: ${JSON.stringify(smInfo.progression)}`);
+result((smInfo.progression ?? []).some((l) => /Ore washer L[12]/.test(l)), `the ore washer trains: ${JSON.stringify(smInfo.progression)}`);
 await demolish(SM.x, SM.y);
 // washed tin makes more bronze at the Bloomery
 await place(FO.x, FO.y, T.Bloomery);

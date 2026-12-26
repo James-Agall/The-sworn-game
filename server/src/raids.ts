@@ -1,4 +1,5 @@
 import { raidFoundingDay } from "./state.js";
+import { HARD_NIGHT_SIZE, quietNight, raidSwing } from "./directorPlan.js";
 import { newId } from "./repeatable.js";
 import { isWithdrawingMob } from "./regimentState.js";
 import { isRearMob, mobRole } from "./mobRoles.js";
@@ -316,17 +317,23 @@ export function raidDepartureTick(from: TileCoord, group: RaidGroup, nightfallTi
 // Q6.4: how many bands a night brings by the world's rules: "fewer" every other night (the first is quiet), "more" a
 // second band every third night, once the clan's gentle first nights are over.
 export function raidsOnDay(dayIndex: number): number {
+  // Q6.6: a quiet spell after a hard night (a Blood Night comes all the same).
+  if (quietNight(dayIndex) && bloodNightMultiplier(dayIndex, process.env.SWORN_BLOOD_NIGHT !== "0") <= 1) return 0;
   if (state.rules.raids === "fewer") return dayIndex % 2;
   return state.rules.raids === "more" && !isEarlyRaidDay(dayIndex) && dayIndex % 3 === 0 ? 2 : 1;
 }
 
+// Q6.6: the director's rise and fall; a clan's gentle first nights keep their size.
+export const nightSwing = (dayIndex: number) => (isEarlyRaidDay(dayIndex) ? 1 : raidSwing(dayIndex));
 export function spawnRaid(dayIndex: number, forceBlood=false) {
   // Gap closure G4: nightfall of that day's seasonal daylight.
   const nightfallTick = dayIndex * GAME_DAY_TICKS + dayTicksFor(dayIndex);
   // Forts phase G: overgrown (tier 3+) founded camps near this clan swell its night raid.
   // No Blood Night among a clan's first nights.
   const blood = forceBlood?1.5:isEarlyRaidDay(dayIndex)?1:bloodNightMultiplier(dayIndex, process.env.SWORN_BLOOD_NIGHT !== "0");
-  const total = Math.round(blood * raidSizeForDay(dayIndex) * (1 + campRaidBonus()));
+  const swing = blood * nightSwing(dayIndex);
+  if (swing >= HARD_NIGHT_SIZE) (state.progress.director ??= {}).big = true;
+  const total = Math.max(1, Math.round(swing * raidSizeForDay(dayIndex) * (1 + campRaidBonus())));
   // Difficulty scaling: higher kinds (and Hunger marks) arrive earlier as threat grows; siege stays on the real day.
   const threat = threatInfo();
   const age = raidDay(dayIndex), kindDay = age + threatUnlockShiftDays(threat.level);

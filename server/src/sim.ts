@@ -56,6 +56,7 @@ import { updatePlayerMorale, updateRegiments } from "./tactics.js";
 import { updateTavernTip } from "./tavernTip.js";
 import { updateBattles } from "./battleSize.js";
 import { earlyRaidersGoHome, nightlyRaidActive, raidTargetExists, raidsOnDay, spawnRaid, updateRaidGroups } from "./raids.js";
+import { directorDawn, updateDirector } from "./director.js";
 import { evaluateGoals } from "./goals.js";
 import { heroProfileOf, updateForges, updateGearPickup, updateHeroRecruits } from "./heroes.js";
 import { spellBuffSpeedMult, updateSpellStatuses } from "./spells.js";
@@ -126,6 +127,7 @@ export function stepSimulation() {
     broadcastEvent("dawn", "Dawn breaks — the colony survived the night");
     // Clans: each clan feeds its own colonists from its own stock, and its own soldiers may desert.
     forEachClan(() => {
+      directorDawn(Math.floor(state.cycleTick / GAME_DAY_TICKS));
       earlyRaidersGoHome();
       planHomeDawn();
       draftDawn();
@@ -251,6 +253,8 @@ export function stepSimulation() {
       });
     }
   }
+
+  updateDirector();
 
   if (state.treeRespawnCooldown > 0) {
     state.treeRespawnCooldown--;

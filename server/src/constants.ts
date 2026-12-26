@@ -2684,6 +2684,7 @@ export const BIRTH_MIN_FOOD_DAYS = 2;
 export const IMMIGRANTS_PER_WEEK = 5;
 // Tuning 2026-11-03: 40 -> 25 (a fresh colony sits at 43-57 %, which gave almost no immigrants).
 export const IMMIGRATION_MIN_HAPPINESS = 15;
+export const DAYS_BEFORE_EVENTS = 2; // Q6.6 (director.ts)
 export const YOUNG_CAMP_DAYS = 10;
 export const YOUNG_CAMP_PEOPLE = 8; // Q6.5 (people.ts peopleDawnForClan)
 // Prisoners held at a bandit / monster camp or fort hearth (rolled when the hearth is registered, saved with it):

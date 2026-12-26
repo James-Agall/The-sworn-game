@@ -1060,7 +1060,7 @@ await check("solo hero: Solo start and found a camp", async () => {
   const alone = s0.townCenters.length === 0 && !s0.colonists.some((u) => u.name && !u.clan) && s0.gold === 30;
   await snapNow();
   const offer = c.life?.canFound === true;
-  await hook("heroLife", { pack: { wood: 20, rock: 10 } });
+  await hook("heroLife", { pack: { wood: 15, rock: 8 } });
   await hook("heroLife", { action: "foundCamp" });
   await snapNow();
   await snapNow();

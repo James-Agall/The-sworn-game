@@ -1,4 +1,5 @@
 import { gameDay } from "./today.js";
+import { noteLoss } from "./directorPlan.js";
 import { isWallTile, isDamageableBuilding } from "./buildingTiles.js";
 import { siteGateWelcomes, siteNumAsleep, siteNumNeutral, siteTowerRangeBonus } from "./siteLookup.js";
 import { isWardPriest, isGuardOrMilitiaKind, isDormantGuardian, isSiegeKind } from "./unitKinds.js";
@@ -387,6 +388,7 @@ export function damageColonist(colonist: Colonist, amount: number) {
     // A trainee killed mid-training: the gear taken for it goes back to the stock.
     if (colonist.training) cancelTraining(colonist);
     noteRoomBlood(colonist.x, colonist.y);
+    if (!colonist.creativeSpawned) noteLoss(colonist.clan ?? 0, 1); // Q6.6: a hard night?
     // Q3b.3: a soldier's body holds the gear it wore (whoever holds the field loots it: spoils.ts / bandLoot.ts).
     const kit: BodyGearPiece[] = [];
     if (!colonist.creativeSpawned && !colonist.levyOf) {
@@ -518,7 +520,7 @@ export function damageBuilding(tx: number, ty: number, amount: number) {
   const index = tileIndex(tx, ty);
   const owner = ownerAt(index);
   // Village people: named villagers whose home / workplace / Church this was remember it.
-  if (owner === 0) noteVillageBuildingLost(tx, ty, t);
+  if (owner === 0) { noteLoss(clanIdAtIndex(tileIndex(tx, ty)), 0.5); noteVillageBuildingLost(tx, ty, t); }
   demolishTile(tx, ty, t);
   if (owner !== 0) {
     // Forts phase A: an NPC site's wall / gate leaves walkable Rubble (a breach gap); whatever it was,

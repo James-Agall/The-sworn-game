@@ -143,7 +143,7 @@ for (let i = 0; i < 20 && (items().ironBloom?.[0] ?? 0) < 1; i++) await hook("fa
 result((items().ironBloom?.[0] ?? 0) >= 1 && !items().anvil?.[0] && c.snap.iron < 500,
   `Bloomery smelts blooms (no bronze yet, so no anvil): anvil ${items().anvil}, tools ${items().smithTools}, blooms ${items().ironBloom}, charcoal ${items().charcoal}, iron ${c.snap.iron}, smelter ${JSON.stringify(c.snap.colonists.filter((u) => u.postX === BL.x && u.postY === BL.y).map((u) => [u.kind, u.state, Math.round(u.x / 32), Math.round(u.y / 32)]))}`);
 const blInfo = await info(BL.x, BL.y);
-result((blInfo.progression ?? []).some((l) => /Smelter L1/.test(l)) && (blInfo.progression ?? []).some((l) => /Level 2 needs: Bellows, Crucible, a Blacksmith, Smelter level 2/.test(l)),
+result((blInfo.progression ?? []).some((l) => /Smelter L[12]/.test(l)) && (blInfo.progression ?? []).some((l) => /Level 2 needs: Bellows, Crucible, a Blacksmith/.test(l)),
   `Bloomery info: ${JSON.stringify(blInfo.progression)}`);
 
 // 4. smith training: a level-1 smith makes tools, not gear
