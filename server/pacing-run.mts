@@ -36,7 +36,7 @@ import { updateVision } from "./src/net.js";
 import { GAME_DAY_TICKS } from "./src/constants.js";
 import type { Player } from "./src/types.js";
 
-export interface PacingDay { day: number; people: number; soldiers: number; gold: number; goldIn: number; goldOut: number; food: number; wood: number; rock: number; iron: number }
+export interface PacingDay { day: number; people: number; soldiers: number; gold: number; goldIn: number; goldOut: number; food: number; wood: number; rock: number; iron: number; foodIn: number }
 export interface PacingRun { seed: number; milestones: Record<string, number>; days: PacingDay[]; deaths: number; fell?: number }
 export interface PacingOptions { seed: number; days?: number; difficulty?: string; raids?: boolean; hire?: boolean; log?: boolean; size?: number }
 
@@ -333,13 +333,16 @@ function play(o: PacingOptions, days: number): PacingRun {
   const adults = () => [...colonists.values()].filter((c) => (c.clan ?? 0) === 0 && c.hp > 0 && c.person && !c.person.child).length;
   const soldiers = () => [...colonists.values()].filter((c) => (c.clan ?? 0) === 0 && c.hp > 0 && isSoldierKind(c.kind));
   const FIELD = 8; // wheat field side
-  let field = false, goldIn = 0, goldOut = 0, gold = state.stock.gold, wasDead = false;
+  let field = false, goldIn = 0, goldOut = 0, foodIn = 0, eaten = FOOD.reduce((n, k) => n + state.stock[k], 0), gold = state.stock.gold, wasDead = false;
   const end = days * GAME_DAY_TICKS;
   while (state.cycleTick < end) {
     setMessageTime(state.cycleTick * 50);
     stepSimulation();
     const g = state.stock.gold - gold;
     if (g > 0) goldIn += g; else goldOut -= g;
+    const larderNow = FOOD.reduce((n, k) => n + state.stock[k], 0);
+    if (larderNow > eaten) foodIn += larderNow - eaten;
+    eaten = larderNow;
     gold = state.stock.gold;
     if (state.cycleTick % (TICK_RATE / 4) === 0) fight();
     if (state.cycleTick % TICK_RATE !== 0) continue;
@@ -378,8 +381,8 @@ function play(o: PacingOptions, days: number): PacingRun {
     if (o.log && state.cycleTick % (GAME_DAY_TICKS / 10 - (GAME_DAY_TICKS / 10) % TICK_RATE) === 0) log(`  sites ${[...constructionSites.values()].map((s) => `${T[s.target]} ${Math.round((100 * s.progress) / s.totalTicks)}%`).join(", ") || "none"}; ${[...colonists.values()].filter((c) => (c.clan ?? 0) === 0 && c.kind === "builder").length} builders; last "${last.slice(0, 80)}"; wood ${Math.round(state.stock.wood)}, charcoal ${n("charcoal")}, clay ${n("clay")}, hero ${p.dead ? "down" : away ? "away" : `energy ${Math.round(lifeOf(p).energy ?? 100)}`}`);
     if (state.cycleTick % GAME_DAY_TICKS === 0) {
       const s = state.stock, st = settlementStats()[0];
-      const row = { day: Math.round(day()) - 1, people: st?.used ?? 0, soldiers: soldiers().length, gold: Math.round(gold), goldIn: Math.round(goldIn), goldOut: Math.round(goldOut), food: Math.round(FOOD.reduce((n, k) => n + s[k], 0)), wood: Math.round(s.wood), rock: Math.round(s.rock), iron: Math.round(s.iron) };
-      run.days.push(row); goldIn = goldOut = 0;
+      const row = { day: Math.round(day()) - 1, people: st?.used ?? 0, soldiers: soldiers().length, gold: Math.round(gold), goldIn: Math.round(goldIn), goldOut: Math.round(goldOut), food: Math.round(FOOD.reduce((n, k) => n + s[k], 0)), wood: Math.round(s.wood), rock: Math.round(s.rock), iron: Math.round(s.iron), foodIn: Math.round(foodIn) };
+      run.days.push(row); goldIn = goldOut = foodIn = 0;
       log(`day ${row.day}: ${JSON.stringify(row)}`);
       const idle = [...colonists.values()].filter((c) => (c.clan ?? 0) === 0 && c.kind === "villager" && !c.person?.child).length;
       log(`  staff: ${own.filter((b) => standing(b) && !siteAt(b)).map((b) => `${T[b.t]} L${level(b)} ${[...colonists.values()].filter((c) => c.postX === b.x && c.postY === b.y).length}w${workerLevelAt(b.x, b.y)}`).join(", ")}; ${idle} without a post; ${adults()} adults, cap ${settlementStats()[0]?.cap}; xp ${JSON.stringify([...colonists.values()].filter((c) => (c.clan ?? 0) === 0 && c.person?.xp).map((c) => c.person!.xp))}`);
