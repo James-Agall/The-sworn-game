@@ -21,10 +21,12 @@ import {
   ROOM_HALL_DUSK_SECONDS, ROOM_HALL_GATHER_FULL, ROOM_HALL_HAPPINESS_MAX, ROOM_INFIRMARY_HEAL_FRAC_PER_SEC, ROOM_INFIRMARY_HERO_HEAL_MULT,
   ROOM_INFIRMARY_MEDICINE_BONUS, ROOM_INFIRMARY_MEDICINE_ITEM, ROOM_INFIRMARY_MEDICINE_SECONDS, ROOM_INFIRMARY_PRIEST_BONUS,
   ROOM_INFIRMARY_PRIEST_RANGE_TILES, ROOM_STOREROOM_PROTECT_MAX, chapelHasDevotions, infirmaryHealMult, storeroomProtection,
-  FOOD_SPOIL_PER_DAY, FOOD_SPOIL_RESOURCES, RAID_THEFT_RESOURCES, RAID_THEFT_SHARE,
+  REST_HEAL_CALM_SECONDS, REST_HEAL_DAYS, FOOD_SPOIL_PER_DAY, FOOD_SPOIL_RESOURCES, RAID_THEFT_RESOURCES, RAID_THEFT_SHARE,
 } from "@colony/shared/rooms";
 import { GAME_DAY_TICKS } from "./constants.js";
 import { clanById, withClan } from "./clans.js";
+import { isSoldierKind } from "./unitKinds.js";
+import { ARMY_NEAR_TOWN_TILES } from "@colony/shared/threat";
 import { GLAZED_WINDOWS_MIN } from "@colony/shared/industry";
 
 import type { ItemId } from "@colony/shared/progression";
@@ -201,6 +203,7 @@ export function usableBedIndices(): number[] {
 // Once a second (sim.ts): traffic dirt (every unit / hero standing inside), cleaning, fresh stats.
 export function updateRooms() {
   if (state.cycleTick % TICK_RATE !== 0) return;
+  updateResting();
   refresh();
   if (rooms.size === 0) return;
   const W = state.WORLD_TILES_X;
@@ -396,6 +399,20 @@ function updateInfirmaries() {
     }
     c.hp = Math.min(c.maxHp, c.hp + c.maxHp * ROOM_INFIRMARY_HEAL_FRAC_PER_SEC * mult);
     infirmaryStats.healed++;
+  }
+}
+// Once a second: hurt soldiers mend slowly at home (REST_HEAL_DAYS). A fight or a fresh wound starts the wait again.
+const resting = new Map<string, { hp: number; calm: number }>();
+function updateResting() {
+  for (const id of resting.keys()) if (!colonists.has(id)) resting.delete(id);
+  for (const c of colonists.values()) {
+    if (c.hp <= 0 || c.hp >= c.maxHp || !isSoldierKind(c.kind)) { resting.delete(c.id); continue; }
+    const r = resting.get(c.id) ?? { hp: c.hp, calm: 0 };
+    r.calm = c.hp < r.hp || c.state === "attacking" ? 0 : r.calm + 1;
+    if (r.calm > REST_HEAL_CALM_SECONDS && !c.unfedDays && state.townCenters.some((t) => (t.clan ?? 0) === (c.clan ?? 0) && Math.hypot(t.x - c.x / TILE_SIZE, t.y - c.y / TILE_SIZE) <= ARMY_NEAR_TOWN_TILES))
+      c.hp = Math.min(c.maxHp, c.hp + (c.maxHp * TICK_RATE) / (GAME_DAY_TICKS * REST_HEAL_DAYS));
+    r.hp = c.hp;
+    resting.set(c.id, r);
   }
 }
 // The heal rate (fraction of max HP a second) a patient gets at a pixel now (0 outside an infirmary; no medicine).

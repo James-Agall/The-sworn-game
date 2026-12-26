@@ -142,6 +142,10 @@ export const ROOM_CHAPEL_REVIVE_DISCOUNT = 0.3;
 // ROOM_INFIRMARY_MEDICINE_SECONDS of treatment). Idle villagers below ROOM_INFIRMARY_SEEK_HP_FRAC of max HP walk
 // there. The hero resting in one heals x ROOM_INFIRMARY_HERO_HEAL_MULT (on top of the rest bonus).
 export const ROOM_INFIRMARY_HEAL_FRAC_PER_SEC = 0.01;
+// Q6.2 (James, 2026-12-26): a soldier at rest in town, fed and out of a fight for REST_HEAL_CALM_SECONDS, is whole again in
+// this many game days without a Church, an infirmary or medicine (those are far faster).
+export const REST_HEAL_DAYS = 3;
+export const REST_HEAL_CALM_SECONDS = 30;
 export const ROOM_INFIRMARY_MIN_MULT = 0.25;
 export const ROOM_INFIRMARY_QUALITY_MULT = 0.5;
 export const ROOM_INFIRMARY_PRIEST_BONUS = 0.5;

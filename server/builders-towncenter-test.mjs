@@ -145,7 +145,7 @@ for (let i = 0; i < snap.buildingLevels.length; i += 2) levels.set(snap.building
 result(levels.get(hutIndex) === 2, `Hunter's Hut level 2 is in snapshot.buildingLevels (${levels.get(hutIndex)})`);
 await c.hookCall("setInstantBuild", { enabled: false });
 
-// 4. No builder alive: placement is rejected with a toast.
+// 4. No builder alive: the hero can still build (Q6.2), so the site goes up as a site, with a word on who builds it.
 await c.hookCall("killColonists", { kind: "builder" });
 // Freeze the simulation (placements are still handled) so the dead builders don't respawn mid-test.
 c.send({ type: "pause" });
@@ -154,8 +154,8 @@ c.events.length = 0;
 c.send({ type: "setTile", tileX: wallSpot.x, tileY: wallSpot.y, tile: T.Wall });
 await c.freshSnap();
 await c.freshSnap();
-result(c.tileAt(wallSpot.x, wallSpot.y) === T.Empty, "no builders: the wall was not placed");
-result(c.events.some((e) => e.text === "No builders available"), "no builders: 'No builders available' event");
+result(c.tileAt(wallSpot.x, wallSpot.y) === T.ConstructionSite, "no builders: the wall waits as a site for the hero");
+result(c.events.some((e) => e.text.includes("nobody is free to build")), "no builders: told to build it himself");
 
 // 5. Town Center: placeable (instant while no builder lives), upgradeable, multiplier applied.
 const tcSpot = await placeTownCenter(c, townCenterSpots(c, snap.townCenters));

@@ -46,7 +46,7 @@ import {
 } from "./constants.js";
 import {
   buildingHp, colonists, constructionSites, farmPlots, heroProfiles, mobs, repairPaid, repairQueue, reservedResourceTiles,
-  clans, respawnQueue, state, summonedUntil, tileClan, wardStoneLastTended, wardStonesActiveLastTick,
+  clans, respawnQueue, state, summonedUntil, tileClan, wardStoneLastTended, wardStonesActiveLastTick, players,
 } from "./state.js";
 import { tileMutationVersion, byColumn, tileCountOf, tileIndicesOf, tileIndicesOfAny, tileTypesWhere } from "./chunks.js";
 import {
@@ -1400,6 +1400,11 @@ export function anyBuilderAlive(): boolean {
   // Village life phase 4: a free adult villager can build too (at VILLAGER_BUILD_RATE).
   for (const c of colonists.values()) if ((c.kind === "builder" || isFreeVillager(c)) && inClan(c)) return true;
   return false;
+}
+
+// Someone to put up a new site: a builder or free villager, or (since Q5.12) the clan's hero with his own hands.
+export function anyoneToBuild(): boolean {
+  return anyBuilderAlive() || Array.from(players.values()).some((p) => !p.dead && (p.clan ?? 0) === state.clan.id);
 }
 
 export function siteBuilderCount(key: string, onlyWorking = false): number {

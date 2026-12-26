@@ -8,6 +8,9 @@ import { loadBuildingTemplates } from "./src/buildingTemplates.js";
 import { loadSettlementTemplates } from "./src/settlementTemplates.js";
 import { loadSiteTemplates } from "./src/siteTemplates.js";
 import { generateWorld } from "./src/worldgen.js";
+import { PROFESSION_WORK } from "@colony/shared/work";
+import { spawnSoldierAt } from "./src/creative.js";
+import { updateRooms } from "./src/structures.js";
 import { runPacing } from "./pacing-run.mjs";
 import { clans, colonists, constructionSites, hearths, mobs, players, raidGroups, state } from "./src/state.js";
 import { withClan } from "./src/clans.js";
@@ -86,8 +89,8 @@ inClan0(() => {
   colonists.delete(c.id);
 
   const r = (id: string) => PROGRESSION.recipes.find((q) => q.id === id) as Recipe;
-  assert.equal(batchXp(r("woodenSpear"), 1), 3, "a 30 s piece teaches 3");
-  assert.equal(batchXp(r("crushedIron"), 4), 4, "never less than one per unit");
+  assert.equal(batchXp(r("woodenSpear"), 1), 6, "a 30 s piece teaches 6");
+  assert.equal(batchXp(r("crushedIron"), 4), 6, "by the work, not the units");
   state.progress.items.charcoal = [50, 0, 0];
   state.progress.items.smelterTools = [1, 0, 0];
   state.stock.iron = BLOOMERY_IRON_RESERVE + 2;
@@ -167,14 +170,35 @@ const who = (over: Partial<Candidate> = {}): Candidate => ({ ...tavernCandidates
 }
 assert.ok(mercenaryCandidates(3, "t", 0).every((c) => c.cls === "healer" ? (c.wage ?? 0) > 0 : !c.wage), "sellsword soldiers draw the army daily wage, healers ask weekly pay");
 console.log("PASS recruits may refuse and want pay");
+// Every trade counts as a kind of work: one that did not (carpenter, mason, boatwright until Q6.2) could not be taken off its post.
+for (const prof of new Set(Object.values(PROGRESSION.stations))) assert.ok(PROFESSION_WORK[prof!], `${prof} is a kind of work`);
+console.log("PASS every trade is a kind of work");
 // Q6.1: two raided days of the scripted player (pacing-run.mts; the full runs are in the PACING file): the town works and stands.
 {
   const r = await runPacing({ seed: 1, days: 2 });
   assert.ok(!r.fell && r.days.length === 2, "the town stands after two raids");
   assert.ok(r.days[1].people >= 6 && r.days[1].goldIn > 0 && r.milestones.copperOre && (r.milestones.bricks || r.milestones.charcoal), `it works: ${JSON.stringify(r)}`);
   players.clear();
+  // Q6.2: a hurt soldier at home mends in about three days; away from town, or freshly hurt, he does not.
+  const tc = state.townCenters[0];
+  const man = (tiles: number) => {
+    for (let r = 0; r < 60; r++) for (const s of [1, -1]) for (const dx of [tiles + r, -tiles - r]) {
+      const c = spawnSoldierAt("militia", (tc.x + dx + 0.5) * 32, (tc.y + s * (r % 20) + 0.5) * 32, 0);
+      if (c) { c.hp = 1; c.state = "idle"; return c; }
+    }
+    throw new Error("no open ground");
+  };
+  const rest = (seconds: number) => { for (let s = 0; s < seconds; s++) { state.cycleTick += TICK_RATE - (state.cycleTick % TICK_RATE); updateRooms(); } };
+  const home = man(4), away = man(100), daySeconds = GAME_DAY_TICKS / TICK_RATE;
+  rest(20);
+  assert.equal(home.hp, 1, "not straight after a fight");
+  rest(daySeconds * 1.5);
+  assert.ok(home.hp > home.maxHp * 0.45 && home.hp < home.maxHp * 0.6, `about half well after a day and a half: ${home.hp} of ${home.maxHp}`);
+  rest(daySeconds * 1.6);
+  assert.equal(home.hp, home.maxHp, "whole after three");
+  assert.equal(away.hp, 1, "not far from town");
 }
-console.log("PASS two scripted days");
+console.log("PASS two scripted days; soldiers mend at home");
 // New Game: the food and the first militia's gear are there (not only in the world made at boot).
 await resetWorld("normal");
 inClan0(() => {

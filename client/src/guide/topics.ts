@@ -4,6 +4,7 @@
 // by itself; the few numbers that only exist on the server are written out and named in a comment.
 //
 // A section body is a list of strings: a string starting with "- " is a bullet, anything else a paragraph.
+import { REST_HEAL_DAYS } from "@colony/shared/rooms";
 import { DISH_IDS, DISHES, GARDEN, dishCostText, mealEffectText } from "@colony/shared/cooking";
 import { CROP_LABEL, RARE_CROPS } from "@colony/shared/zones";
 import { SEASON_LABEL, SEASONS, DAYS_PER_SEASON } from "@colony/shared/calendar";
@@ -334,6 +335,7 @@ export const TOPICS: GuideTopic[] = [
           "Shift+P opens it anywhere (also Army at the top of strategy mode). The tabs sort your soldiers and Keep heroes: Everyone, Following (with your hero), Marching (behind them, with the army), Indoors, On the road, At home, Garrisons, Away and Knocked out. Each line shows level, health, food and wage a day, unpaid days and gear.",
           "- March with army: this soldier comes along when your hero travels. Stay here: they wait where they are. Follow me: a marching soldier steps up into the party at your side while there is room.",
           "- Make archer, and the like: promote a hired soldier with enough experience, for gold. Your own soldiers rise with their camp.",
+          `- Wounded soldiers mend slowly while they rest in your town: about ${REST_HEAL_DAYS} days from nothing to full health, if they are fed. A Church, an infirmary or medicine is far quicker.`,
           "- Dismiss, then Really dismiss?: a hired soldier goes home for good; your own goes back to the village and the gear to the armoury.",
           "- Whole army: Hold or Follow me gives everyone who follows or marches one order at once.",
         ],

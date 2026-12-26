@@ -147,7 +147,7 @@ await runUntil(fired, 60);
 const it4 = (await prog()).items;
 const wood1 = (await stock()).wood;
 result((await fired()) && wood1 < wood0, `Kiln fires bricks ${it4.bricks}, pots ${it4.clayPot}, roof tiles ${it4.roofTiles}, tableware ${it4.tableware} (wood ${wood0} -> ${wood1})`);
-result(!it4.crucible, "a level-1 potter fires no crucible");
+result(!it4.crucible, "no charcoal, no crucible");
 // No fuel: idle, and the panel says why.
 await hook("setStock", { stock: { wood: 0 } });
 await setItems({ bricks: -100, clayPot: -100, roofTiles: -100, tableware: -100 });

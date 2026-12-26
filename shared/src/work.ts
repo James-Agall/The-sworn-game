@@ -37,7 +37,7 @@ export const WORK_HELP: Record<WorkType, string> = {
 export const WORK_PROFESSIONS: Record<WorkType, Profession[]> = {
   building: [], farming: ["farmer", "farmhand"], woodcutting: ["woodcutter"], mining: ["miner", "digger", "washer"], hunting: ["hunter", "forager"],
   cooking: ["miller", "baker", "brewer", "innkeeper", "smoker", "dairyman"],
-  crafting: ["tailor", "smith", "smelter", "collier", "jeweler", "potter", "salter", "founder", "glassblower", "minter"],
+  crafting: ["tailor", "smith", "smelter", "collier", "jeweler", "potter", "salter", "founder", "glassblower", "minter", "carpenter", "mason", "boatwright"],
   animals: ["herder"], hauling: [], fighting: [],
 };
 export const PROFESSION_WORK: Record<Profession, WorkType> = Object.fromEntries(

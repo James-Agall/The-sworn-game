@@ -235,7 +235,7 @@ export const PROGRESSION = {
     bricks: { label: "Bricks", desc: "Fired at the Kiln. The Bloomery needs 8 in store; a clay oven is built from them.", group: "material" },
     roofTiles: { label: "Roof tiles", desc: "Fired at the Kiln. A house's top tier needs 4 in store (a tiled roof).", group: "material" },
     tableware: { label: "Tableware", desc: "Plates and cups from the Kiln. 4+ in store: a small happiness bonus (more for Good / Fine).", group: "tool" },
-    crucible: { label: "Crucible", desc: "A level-2 potter fires it hot with charcoal. The Blast furnace (Bloomery level 2) needs one.", group: "tool" },
+    crucible: { label: "Crucible", desc: "A potter fires it hot with charcoal. The Blast furnace (Bloomery level 2) needs one.", group: "tool" },
     coal: { label: "Coal", desc: "Dug on a Mine's level 2. Smelting fuel like charcoal: the Bloomery burns it when charcoal runs out.", group: "material" },
     copperOre: { label: "Copper ore", desc: "Dug on a Mine's level 1. Kept for bronze.", group: "material" },
     tinOre: { label: "Tin ore", desc: "Dug on a Mine's level 1. Kept for bronze.", group: "material" },
@@ -297,10 +297,10 @@ export const PROGRESSION = {
     {id:"brewingVat",label:"Make Brewing vat",output:"brewingVat",amount:1,station:TileType.CarpentersShop,stock:{wood:4,rock:1},seconds:25,cap:1},
     {id:"smokingRacks",label:"Make Smoking racks",output:"smokingRacks",amount:1,station:TileType.CarpentersShop,stock:{wood:4,rock:1},seconds:25,cap:1},
     {id:"foragingBasket",label:"Make Foraging basket",output:"foragingBasket",amount:1,station:TileType.CarpentersShop,stock:{wood:4,rock:1},seconds:25,cap:1},
-    {id:"ironAxe",label:"Forge iron axe",output:"ironAxe",amount:1,station:TileType.Blacksmith,stock:{iron:3,wood:1},seconds:40,workerLevel:2,cap:1},
-    {id:"ironShovel",label:"Forge iron shovel",output:"ironShovel",amount:1,station:TileType.Blacksmith,stock:{iron:3,wood:1},seconds:40,workerLevel:2,cap:1},
-    {id:"ironScythe",label:"Forge iron scythe",output:"ironScythe",amount:1,station:TileType.Blacksmith,stock:{iron:3,wood:1},seconds:40,workerLevel:2,cap:1},
-    {id:"ironShears",label:"Forge iron shears",output:"ironShears",amount:1,station:TileType.Blacksmith,stock:{iron:3,wood:1},seconds:40,workerLevel:2,cap:1},
+    {id:"ironAxe",label:"Forge iron axe",output:"ironAxe",amount:1,station:TileType.Blacksmith,stock:{iron:3,wood:1},seconds:40,cap:1},
+    {id:"ironShovel",label:"Forge iron shovel",output:"ironShovel",amount:1,station:TileType.Blacksmith,stock:{iron:3,wood:1},seconds:40,cap:1},
+    {id:"ironScythe",label:"Forge iron scythe",output:"ironScythe",amount:1,station:TileType.Blacksmith,stock:{iron:3,wood:1},seconds:40,cap:1},
+    {id:"ironShears",label:"Forge iron shears",output:"ironShears",amount:1,station:TileType.Blacksmith,stock:{iron:3,wood:1},seconds:40,cap:1},
     {id:"jewelerTools",label:"Make Jeweler tools",output:"jewelerTools",amount:1,station:TileType.Blacksmith,items:{bronze:1},seconds:25,cap:1},
     {id:"blowpipe",label:"Make Blowpipe",output:"blowpipe",amount:1,station:TileType.Blacksmith,items:{bronze:1},seconds:25,cap:1},
     {id:"coinDies",label:"Make Coin dies",output:"coinDies",amount:1,station:TileType.Blacksmith,items:{bronze:1},seconds:25,cap:1},
@@ -364,9 +364,9 @@ export const PROGRESSION = {
     { id: "crushedIron", label: "Crush iron ore", output: "crushedIron", amount: 4, stock: { iron: 3 }, stockReserve: { iron: MINE_IRON_RESERVE }, station: TileType.StampMill, seconds: 30, cap: 20 },
     { id: "sand", label: "Crush stone to sand", output: "sand", amount: 2, stock: { rock: 3 }, station: TileType.StampMill, seconds: 20, cap: 30 },
     // Clay pit and pottery. The Clay Pit's digger digs clay (no inputs); the Kiln's potter fires it with wood (the
-    // crucible hot, with charcoal, by a level-2 potter), the first ready recipe under its cap in this order.
+    // crucible hot, with charcoal), the first ready recipe under its cap in this order.
     { id: "clay", label: "Dig clay", output: "clay", amount: 2, station: TileType.ClayPit, seconds: 20, cap: 60 },
-    { id: "crucible", label: "Fire a crucible", output: "crucible", amount: 1, items: { clay: 3, charcoal: 2 }, station: TileType.Kiln, seconds: 40, cap: 2, workerLevel: 2 },
+    { id: "crucible", label: "Fire a crucible", output: "crucible", amount: 1, items: { clay: 3, charcoal: 2 }, station: TileType.Kiln, seconds: 40, cap: 2 }, // Q6.2: any potter (was level 2, which one who fires 8 bricks never reached)
     { id: "bricks", label: "Fire bricks", output: "bricks", amount: 4, stock: { wood: 1 }, items: { clay: 2 }, station: TileType.Kiln, seconds: 30, cap: 20, autoCap: 8 },
     { id: "clayPot", label: "Fire clay pots", output: "clayPot", amount: 2, stock: { wood: 1 }, items: { clay: 3 }, station: TileType.Kiln, seconds: 30, cap: 25, autoCap: 8 },
     { id: "roofTiles", label: "Fire roof tiles", output: "roofTiles", amount: 3, stock: { wood: 1 }, items: { clay: 2 }, station: TileType.Kiln, seconds: 30, cap: 8, autoCap: 4 },

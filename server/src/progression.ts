@@ -509,7 +509,8 @@ export function stationDemand(x: number, y: number, level: number): { kind: "non
 
 // XP for a finished batch: 1 per STATION_XP_SECONDS of its work (at least 1 per unit), so a trade of few, slow pieces
 // (Carpenter, Mason) learns too, not only one that makes many.
-export const STATION_XP_SECONDS = 10;
+// Q6.2 (was 10): a smith or potter at steady work is level 2 in a little over a day; a woodcutter was there in half of one.
+export const STATION_XP_SECONDS = 5;
 export const batchXp = (r: Recipe, units: number) => Math.max(units, Math.round((r.seconds ?? 30) / STATION_XP_SECONDS));
 
 // Called by updateArtisan; false when the post is not a tree station (the old CRAFT_RECIPES path runs).

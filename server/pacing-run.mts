@@ -16,7 +16,7 @@ import { withClan } from "./src/clans.js";
 import { seedDice, setMessageTime, unseedDice } from "./src/repeatable.js";
 import { getBuildingLevel, ownerAt, tileIndex } from "./src/tiles.js";
 import { handleSetTile, handleUpgradeBuilding, placementCost, upgradePlacementTile } from "./src/construction.js";
-import { settlementStats } from "./src/colonists.js";
+import { anyBuilderAlive, settlementStats } from "./src/colonists.js";
 import { isSoldierKind } from "./src/unitKinds.js";
 import { handleZoneEdit } from "./src/zones.js";
 import { handleTrainUnit, handleChooseHeir, heirCandidates } from "./src/people.js";
@@ -64,7 +64,8 @@ const ORDERS: [T, string, number, (() => boolean)?][] = [
   [T.Bloomery, "bronze", 6, () => !has("anvil") || !has("smithTools")], [T.Bloomery, "bronze", 3, () => has("smithTools") && !has("bronzePick")],
   [T.Bloomery, "anvil", 1], [T.Bloomery, "smithTools", 1], [T.Bloomery, "steel", 2],
   [T.Bloomery, "ironBloom", 5, () => has("bronzePick")], [T.Blacksmith, "bronzePick", 1], [T.Blacksmith, "ironPick", 1],
-  [T.CarpentersShop, "woodenSpear", 2], [T.TailorShop, "leatherArmour", 2], [T.MasonsYard, "shears", 1], [T.TailorShop, "bellows", 1],
+  [T.Blacksmith, "ironAxe", 1, () => has("bronzePick")], [T.Blacksmith, "ironShovel", 1, () => has("bronzePick")], [T.Blacksmith, "ironScythe", 1, () => has("bronzePick")], [T.Blacksmith, "ironShears", 1, () => has("bronzePick")], // (a smith with work learns)
+  [T.CarpentersShop, "woodenSpear", 4], [T.TailorShop, "leatherArmour", 4], [T.MasonsYard, "shears", 1], [T.TailorShop, "bellows", 1],
 ];
 
 let loaded = false;
@@ -264,7 +265,7 @@ function play(o: PacingOptions, days: number): PacingRun {
       return;
     }
     const site = [...constructionSites.values()].find((s) => beside({ x: s.tx, y: s.ty }) && ![...mobs.values()].some((m) => Math.hypot(m.x / TILE_SIZE - s.tx, m.y / TILE_SIZE - s.ty) < 12));
-    const want = state.stock.wood < 60 ? T.Tree : site ? null : state.stock.rock < 100 || state.stock.wood > 400 ? T.Rock : T.Tree;
+    const want = site && !anyBuilderAlive() ? null : state.stock.wood < 60 ? T.Tree : site ? null : state.stock.rock < 100 || state.stock.wood > 400 ? T.Rock : T.Tree;
     const at = want === null ? { x: site!.tx, y: site!.ty } : near(want, 30).find((q) => beside(q) && ownerAt(tileIndex(q.x, q.y)) === 0 && ![...mobs.values()].some((m) => Math.hypot(m.x / TILE_SIZE - q.x, m.y / TILE_SIZE - q.y) < 12));
     if (!at) return;
     const s = beside(at)!, from = { x: p.x / TILE_SIZE, y: p.y / TILE_SIZE }, walk = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.round((Math.hypot(a.x - b.x, a.y - b.y) * TILE_SIZE) / PLAYER_SPEED);
@@ -297,28 +298,34 @@ function play(o: PacingOptions, days: number): PacingRun {
   // The town: with gold to spend the hero walks to the nearest friendly town: food if the stores run low, settlers for the
   // free beds, iron for the smith, then soldiers; and walks back.
   let hiredOn = -1;
+  type SiteRow = typeof sites extends Map<unknown, infer V> ? V : never;
   const hire = () => {
     const today = Math.floor(day());
     if (o.hire === false || away > 0 || hiredOn === today || p.dead || state.stock.gold < 60 || state.cycleTick % GAME_DAY_TICKS > GAME_DAY_TICKS * 0.35) return;
-    const town = [...sites.values()].filter((s) => s.faction === "human" && !s.cleared && !s.captured && !s.provoked).map((s) => ({ s, d: Math.hypot((s.x0 + s.x1) / 2 - tc0.x, (s.y0 + s.y1) / 2 - tc0.y) })).sort((a, b) => a.d - b.d)[0];
-    if (!town) return;
+    const near2 = [...sites.values()].filter((s) => s.faction === "human" && !s.cleared && !s.captured && !s.provoked).map((s) => ({ s, d: Math.hypot((s.x0 + s.x1) / 2 - tc0.x, (s.y0 + s.y1) / 2 - tc0.y) })).sort((a, b) => a.d - b.d).slice(0, 3);
+    if (!near2.length) return;
     hiredOn = today;
+    // The nearest town; and with gold left over, the next ones too.
+    for (const town of near2) if (town === near2[0] || state.stock.gold > 120) visit(town);
+  };
+  const visit = (town: { s: SiteRow; d: number }) => {
     town.s.sighted = true;
     const back = { x: p.x, y: p.y }, gold = state.stock.gold;
     p.x = town.s.homeX; p.y = town.s.homeY; // (its yard)
     let n = 0;
     const row = townsSnapshot(p).towns.find((t) => t.num === town.s.num) as unknown as { offers: { slot: string; kind: string; cost: number }[] } | undefined;
     const buy = (good: string, upTo: number) => { for (let k = 0; k < 20 && (state.stock as Record<string, number>)[good] < upTo && state.stock.gold > 40; k++) if (!handleTradeWithSite(p, town.s, good, 5, "buy").ok) break; };
-    if (FOOD.reduce((k, f) => k + state.stock[f], 0) < 200) for (const f of FOOD) buy(f, 100);
-    if (SMITHY(own)) buy("iron", 60);
+    const larder = () => FOOD.reduce((k, f) => k + state.stock[f], 0), days = (k: number) => k * (adults() * 6 + soldiers().length * 3);
+    if (larder() < days(1.5)) for (let k = 0; k < 12 && larder() < days(2.5) && state.stock.gold > 40; k++) buy("grain", state.stock.grain + 5);
     for (const f of (row?.offers ?? []).sort((a, b) => Number(b.kind === "villager") - Number(a.kind === "villager") || a.cost - b.cost)) {
       if (state.stock.gold - f.cost < 15) break;
       last = ""; const g = state.stock.gold;
       handleTownHire(p, town.s.num, f.slot);
       if (state.stock.gold < g) n++; else log(`hire: ${last}`);
     }
+    if (SMITHY(own)) buy("iron", 60); // (with what is left: hands and soldiers first)
     Object.assign(p, back);
-    away = Math.round((2 * town.d * TILE_SIZE) / PLAYER_SPEED);
+    away += Math.round((2 * town.d * TILE_SIZE) / PLAYER_SPEED);
     log(`hires ${n} in ${town.s.name}, ${Math.round(town.d)} tiles off, for ${Math.round(gold - state.stock.gold)} gold`);
     if (n) mark("first hire");
   };

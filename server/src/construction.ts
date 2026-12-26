@@ -51,7 +51,7 @@ import { findAdjacentWalkable, isWalkableTile } from "./pathfinding.js";
 import {
   armyDamageMultiplier, barnFarmerCap, barnFarmerCount, barnFieldRoom, farmPlotCountForBarn, fieldStatus, industrialSynergyMultiplier, markFarmFieldsDirty, newFarmPlot, } from "./economy.js";
 import {
-  anyBuilderAlive, findTownCenterAt, getColonistsAtPost, happinessSpeedMultiplier,
+  anyBuilderAlive, anyoneToBuild, findTownCenterAt, getColonistsAtPost, happinessSpeedMultiplier,
   highestTownCenterLevel, houseCapacity, houseOccupancy, isHouseTile, isMilitaryTile,
   isSynergyBuilding, productionSpeedMultiplier, removeColonistForPost, repairCost,
   settlementKeyNear, settlementStats, settlementTierCap, siteBuilderCount, staffPost, vacancyCountAt,
@@ -1284,10 +1284,11 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
     state.instantBuild ||
     tile === TileType.FarmPlot ||
     (tile === TileType.TownCenter && (clanTownCenters().length === 0 || !anyBuilderAlive()));
-  if (!instant && !anyBuilderAlive()) {
+  if (!instant && !anyoneToBuild()) {
     sendEvent(player, "build", "No builders available");
     return;
   }
+  if (!instant && !anyBuilderAlive()) refuse(player, NOBODY_FREE);
 
   spend(cost);
   if (upgradeInPlace && tile === TileType.House && !state.creative && !gatesOpen()) {
@@ -1330,6 +1331,7 @@ function refund(cost: Cost) {
 // ---- Modular building phase 1: blueprint orders ----
 const TOO_FAR_ORDER = `Too far: order within ${STRUCTURE_ORDER_RANGE_TILES} tiles of your hero or a Town Center`;
 const toldRefused = new WeakMap<Player, { text: string; at: number }>();
+const NOBODY_FREE = "Everyone has a job: nobody is free to build. Hold E beside the site to build it yourself, or take someone off their work (click a workplace)";
 // Why an order was refused, once every couple of seconds per reason (a drag asks for many tiles at once).
 function refuse(player: Player, text: string) {
   const last = toldRefused.get(player);
@@ -1618,7 +1620,7 @@ function rebuildKeepProblem(siteId: string, tx: number, ty: number, player?: Pla
   }
   if (townCenterTooClose(tx, ty)) return `Too close to a Town Center (${TOWN_CENTER_MIN_SPACING_TILES} tiles)`;
   if (!canAfford(SITE_TEMPLATES[s.template].rebuildCost)) return "Not enough materials";
-  if (!state.instantBuild && !anyBuilderAlive()) return "No builders available";
+  if (!state.instantBuild && !anyoneToBuild()) return "No builders available";
   return null;
 }
 
@@ -1826,7 +1828,7 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
       else if (!canAfford(cost)) reason = "Not enough resources";
       else if (!isInPlaceUpgrade(placeTile, t, tx, ty)) reason = "Can't upgrade yet";
       else if (furniture?.rows.some((r) => r.have < r.need)) reason = "Missing furniture: order it below";
-      else if (!state.instantBuild && !anyBuilderAlive() && placeTile !== TileType.TownCenter) reason = "No builders available";
+      else if (!state.instantBuild && !anyoneToBuild() && placeTile !== TileType.TownCenter) reason = "No builders available";
       const tierNote =
         t === TileType.TownCenter
           ? ` (max pop ${settlementTierCap(level + 1)})`

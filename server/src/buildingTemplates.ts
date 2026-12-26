@@ -17,7 +17,7 @@ import { isInSiteGrounds } from "./sites.js";
 import { isForeignClanTile, setTileClan } from "./clans.js";
 import { progressionBlocker } from "./progression.js";
 import { formatCost, handleSetTile, inOrderRange, keepPlacementBlocker, placementCost, resolvePlacement, sendEvent } from "./construction.js";
-import { anyBuilderAlive } from "./colonists.js";
+import { anyoneToBuild } from "./colonists.js";
 import { setTile } from "./chunks.js";
 import { broadcastTileUpdate } from "./net.js";
 import { campGroundClearable } from "./camps.js";
@@ -108,7 +108,7 @@ function blueprintProblem(player: Player, plan: ReturnType<typeof planBuilding>)
     for (const [k, v] of Object.entries(placementCost(p.tile, cur, p.x, p.y)) as [ResourceKey, number][]) total[k] = (total[k] ?? 0) + v;
   }
   if (!canAfford(total)) return `Not enough materials: needs ${formatCost(total)}`;
-  if (!state.instantBuild && !anyBuilderAlive()) return "No builders available";
+  if (!state.instantBuild && !anyoneToBuild()) return "No builders available";
   return null;
 }
 
