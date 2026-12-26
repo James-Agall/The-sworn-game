@@ -1,4 +1,5 @@
 import "./clientLog"; // first: keeps early page errors for Settings > Copy log
+import { onAchievements, onReignEnd, setupReignEnd } from "./reign";
 import { createHeroWork } from "./game/heroWork";
 import { setupModeTips } from "./modeTips";
 import { installKeymap } from "./keymap";
@@ -2491,6 +2492,10 @@ async function main() {
       loadingUi.onProgress(message);
     } else if (message.type === "chunks") {
       applyStreamChunks(message.chunks);
+    } else if (message.type === "achievements") {
+      onAchievements(message.got);
+    } else if (message.type === "reignEnd") {
+      onReignEnd(message.reign);
     } else if (message.type === "chronicle") {
       chronicleUi.onChronicle(message);
     } else if (message.type === "workTab") {
@@ -2848,6 +2853,7 @@ async function main() {
     if (heroTools.highlight.parent === worldLayer && heroTools.highlight.zIndex !== 0.5) heroTools.highlight.zIndex = 0.5;
   });
   // Solo hero: E (talk / gather / work), the dialogue panel, needs and the Pack panel.
+  setupReignEnd();
   heroLifeRef.ui = setupHeroLife({
     send: sendMessage,
     openBuildingInfo,

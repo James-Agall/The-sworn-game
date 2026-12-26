@@ -13,6 +13,7 @@
 //                 POWER_PER_WALL per wall / gate tile it owns.
 // Per-tick cost: updateVassals runs at 1 Hz and only touches settlements with a levy on the field; clan power
 // is a map scan cached POWER_CACHE_TICKS and only computed for panels, calls and the dawn pass.
+import { reignLine } from "./reignLog.js";
 import { gameDay } from "./today.js";
 import { isGuardOrMilitiaKind } from "./unitKinds.js";
 import { kinBond } from "./family.js";
@@ -121,6 +122,7 @@ export function tryVassalise(clanId: number, s: SiteState): boolean {
   Object.assign(v, { tax: false, nextTaxDay: gameDay() + 1, levyIds: [], levyUntilTick: 0, levyReturnByTick: undefined });
   state.relationsVersion++;
   state.ownerVersion++;
+  reignLine(clanId, `${s.name} swears fealty`);
   withClan(clanById(clanId), () => broadcastEvent("milestone", `${s.name} swears fealty: it is now your vassal! Open its panel to call its troops to arms or demand tribute`));
   return true;
 }

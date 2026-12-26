@@ -1,5 +1,6 @@
 // goals.ts: The goal track.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
+import { reignHooks } from "./reignLog.js";
 import { TileType, isGateTile } from "@colony/shared/protocol";
 import {
   ENDGAME_TROPHIES, ENDGAME_CAMPS_REWARD, ENDGAME_CAMPS_TARGET, ENDGAME_GOLD_REWARD, ENDGAME_GOLD_TARGET,
@@ -140,7 +141,7 @@ export function refreshGoalSnapshot(progress?: { progress: number; target: numbe
 
 // silent: catch up without rewards or toasts (an old save loaded with no goal state).
 export function evaluateGoals(silent = false) {
-  if (!silent) { evaluateWinterPrep(); updateFirstDays(); }
+  if (!silent) { evaluateWinterPrep(); updateFirstDays(); reignHooks.update(); }
   const goals = activeGoals();
   while (state.goalIndex < goals.length) {
     const goal = goals[state.goalIndex];

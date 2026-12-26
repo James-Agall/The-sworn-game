@@ -1,4 +1,5 @@
 import "./recentLog.js"; // first: keeps the log lines of everything below
+import { sendReign } from "./reign.js";
 import { modeTipSeen } from "./modeTips.js";
 import { EventEmitter } from "node:events";
 import { REPLAY, recordJoin, recordLeave, recordMessage, recordStep, replay } from "./recording.js";
@@ -262,6 +263,7 @@ function acceptConnection(socket: WebSocket, req: IncomingMessage, as?: string) 
   state.anyPlayerSinceBoot = true;
 
   sendWelcome(player);
+  withClan(clanOf(player), () => sendReign(player));
   socket.send(JSON.stringify({type:"llmSetting",mode:llm.getMode()}));
 
   socket.on("message", (raw) => {

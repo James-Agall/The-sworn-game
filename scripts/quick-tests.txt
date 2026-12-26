@@ -174,3 +174,4 @@ server/director-test.mts
 server/meals-test.mts
 server/moods-test.mts
 server/fishing-test.mts
+server/reign-test.mts

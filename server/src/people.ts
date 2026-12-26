@@ -1,6 +1,7 @@
 // people.ts: Village life (docs/colony2d/PLAN-village-life.md). Phase 2: homes, children, aging, immigrants and
 // rescued prisoners; phase 3: training soldiers at unit buildings from a free villager + tier-matched gear.
 // The person model itself (Colonist.person, free villagers, staffPost / vacancies) lives in colonists.ts.
+import { reignHooks } from "./reignLog.js";
 import { TICK_RATE, TileType, type ColonistKind, type EquipSlot } from "@colony/shared/protocol";
 import type { HeirCandidateSnapshot } from "@colony/shared/protocol";
 import { familyNameOf } from "@colony/shared/personNames";
@@ -729,6 +730,7 @@ export function onHeroDeath(player: Player, loseGoods = true) {
   } else {
     player.heirPending = false;
     broadcastEvent("death", "The hero has fallen and nobody is left to carry on: game over");
+    withClan(clanById(player.clan ?? 0), () => reignHooks.show(player));
   }
 }
 
@@ -738,6 +740,7 @@ export function updateHeirChoices() {
     if (!p.dead || !p.heirPending || heirCandidates(p.clan ?? 0).length > 0 || canRevive(p)) continue;
     p.heirPending = false;
     broadcastEvent("death", "No heir is left to carry on: game over");
+    withClan(clanById(p.clan ?? 0), () => reignHooks.show(p));
   }
 }
 
@@ -766,6 +769,7 @@ export function handleChooseHeir(player: Player, id: unknown) {
     }
     recomputeHeroProfile(prof);
     state.stock.gold = Math.floor((state.stock.gold ?? 0) * (kin ? FAMILY_HEIR_GOLD_SHARE : HEIR_GOLD_SHARE));
+    reignHooks.close(player, name);
     succeedFamily(player, c);
     releaseResourceReservation(c);
     leaveOrderGroup(c.id);

@@ -1,4 +1,5 @@
 import { readUnsure, stewardHears, stewardId, type StewardLine, stewardNode } from "./stewardOrders.js";
+import { resetReignSpells } from "./reignLog.js";
 import { FISH, FISHING, FISH_IDS, type FishGear, type FishId } from "@colony/shared/fish";
 import { biteAt, biteWait, fishInStore, fishList, fishOffers, gearInStore, landFish, landWindow, sellFish } from "./fishing.js";
 import { clockMs } from "./repeatable.js";
@@ -2557,6 +2558,7 @@ export function resetHeroLifeSessions() {
   busy.clear();
   talkPrompts.clear();
   resetFamilyCache();
+  resetReignSpells();
 }
 
 // ---- creative / test hooks ----

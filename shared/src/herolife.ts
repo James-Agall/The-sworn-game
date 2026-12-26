@@ -733,6 +733,8 @@ export function sanitizeFamily(raw: unknown): HeroFamilyData | undefined {
   if (str(r.kinOf)) out.kinOf = str(r.kinOf);
   if (str(r.spouseKin)) out.spouseKin = str(r.spouseKin);
   if (typeof r.lastBirthTick === "number" && Number.isFinite(r.lastBirthTick)) out.lastBirthTick = r.lastBirthTick;
+  if (typeof r.since === "number" && Number.isFinite(r.since) && r.since > 0) out.since = r.since;
+  if (str(r.house)) out.house = str(r.house);
   return out;
 }
 export function sanitizeHeroLife(raw: unknown): HeroLifeData | null {

@@ -1,4 +1,5 @@
 import { gameDay } from "./today.js";
+import { noteDeath } from "./reignLog.js";
 import { noteLoss } from "./directorPlan.js";
 import { isWallTile, isDamageableBuilding } from "./buildingTiles.js";
 import { siteGateWelcomes, siteNumAsleep, siteNumNeutral, siteTowerRangeBonus } from "./siteLookup.js";
@@ -267,6 +268,7 @@ export function damageMob(mob: Mob, amount: number, attackerKey?: string) {
     // Q3b.2: a body with gear also notes who it was and, killed by the colony's side, that side's clan (spoils.ts).
     const side = attackerKey && /^[pcb]:/.test(attackerKey) ? attackerClan(attackerKey) : undefined;
     gravestones.push({ x: mob.x, y: mob.y, variant: Math.random() < 0.5 ? 0 : 1, ...(gear ? { gear, id: mob.id, kind: mob.kind, t: state.cycleTick, ...(side !== undefined ? { clan: side } : {}) } : {}) });
+    if (side !== undefined && !mob.creativeNeutral) noteDeath(side, true);
     mobs.delete(mob.id);
     chargeRuns.delete(mob.id);
     fallenBloodBanner(mob);noteRegimentCasualty(mob);
@@ -388,7 +390,7 @@ export function damageColonist(colonist: Colonist, amount: number) {
     // A trainee killed mid-training: the gear taken for it goes back to the stock.
     if (colonist.training) cancelTraining(colonist);
     noteRoomBlood(colonist.x, colonist.y);
-    if (!colonist.creativeSpawned) noteLoss(colonist.clan ?? 0, 1); // Q6.6: a hard night?
+    if (!colonist.creativeSpawned) { noteLoss(colonist.clan ?? 0, 1); noteDeath(colonist.clan ?? 0, false); } // Q6.6: a hard night? Q7.5: the reign's tally
     // Q3b.3: a soldier's body holds the gear it wore (whoever holds the field loots it: spoils.ts / bandLoot.ts).
     const kit: BodyGearPiece[] = [];
     if (!colonist.creativeSpawned && !colonist.levyOf) {

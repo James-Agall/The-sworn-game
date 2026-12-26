@@ -137,6 +137,13 @@ export const TOPICS: GuideTopic[] = [
         ],
       },
       {
+        heading: "Achievements and the end of a reign",
+        body: [
+          "Achievements are kept on this computer, across all your worlds: see them in the main menu or behind the Chronicle. A Creative world earns none.",
+          "When a hero dies for good and an heir takes over, or nobody is left to, a summary of the reign shows: how long it lasted, the most people you had, battles, and what happened when. You can save it as a picture.",
+        ],
+      },
+      {
         heading: "Fishing",
         body: [
           "Hold E beside water to fish. After a while one bites: the ring turns red and grows. Let go of E at once to land it; hold on, or let go too soon, and you have nothing. From the helm of a fishing boat, away from the shore, E fishes too, and brings up more.",

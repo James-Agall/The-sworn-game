@@ -1,6 +1,7 @@
 // Progression tree (docs/colony2d/PLAN-progression-tree.md; ROADMAP "Progression tree — landed"): the server side
 // of shared/src/progression.ts. Clan items (per quality grade), the sticky unlocked set, placement / upgrade
 // gates, hand crafting, the `progression` snapshot and old-save grandfathering.
+import { sanitizeReign } from "./reignLog.js";
 import { dockLands, fishInStore } from "./fishing.js";
 import { DISH_IDS, KNOWN_DISHES, type DishId } from "@colony/shared/cooking";
 import { sanitizeDirector } from "./directorPlan.js";
@@ -831,6 +832,7 @@ export function progressForSave(c: Clan): ClanProgress {
     ...(c.progress.smallDays ? { smallDays: c.progress.smallDays } : {}),
     ...(sanitizeDirector(c.progress.director) ? { director: sanitizeDirector(c.progress.director) } : {}),
     ...(c.progress.tavernTold ? { tavernTold: true } : {}),
+    ...(sanitizeReign(c.progress.reign) ? { reign: sanitizeReign(c.progress.reign) } : {}),
     ...(c.progress.recipeBook?.length ? { recipeBook: [...c.progress.recipeBook] } : {}),
     ...(c.progress.firstDays?.length ? { firstDays: [...c.progress.firstDays] } : {}),
     ...(sanitizeModeTips(c.progress.modeTips).length ? { modeTips: sanitizeModeTips(c.progress.modeTips) } : {}),
@@ -860,6 +862,7 @@ export function restoreProgress(c: Clan, saved: ClanProgress | undefined) {
     if (w && typeof w.day === "number" && Array.isArray(w.cold)) c.progress.winter = { day: w.day, cold: w.cold.filter((k) => typeof k === "string"), carry: Number(w.carry) || 0 };
     if (typeof saved.settledDay === "number") c.progress.settledDay = saved.settledDay;
     if (typeof saved.smallDays === "number") c.progress.smallDays = saved.smallDays;
+    if (sanitizeReign(saved.reign)) c.progress.reign = sanitizeReign(saved.reign);
     if (sanitizeDirector(saved.director)) c.progress.director = sanitizeDirector(saved.director);
     if (saved.tavernTold === true) c.progress.tavernTold = true;
     const book = Array.isArray(saved.recipeBook) ? DISH_IDS.filter((d) => saved.recipeBook!.includes(d)) : [];

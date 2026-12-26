@@ -2,6 +2,7 @@
 // comes alongside a boat with soldiers or a hero aboard grapples it. The two hulls then lie side by side and their decks are
 // ground (decks.ts): both crews are put on them and fight as on land, with nothing special to it, until one side has
 // nobody left standing. The winners take the losers' ship. A boat with no fighters aboard is only robbed.
+import { reignOf } from "./reignLog.js";
 import { BOATS, type BoatKind } from "@colony/shared/boats";
 import { TICK_RATE, TILE_SIZE, TileType, type MobKind } from "@colony/shared/protocol";
 import { GAME_DAY_TICKS, PIRATE_CREW, PIRATE_DAY, PIRATE_GRAPPLE_TILES, PIRATE_MAX, PIRATE_PACE, PIRATE_PLUNDER, PIRATE_SEA_TILES, PIRATE_SIGHT_TILES, SEA_FIGHT_SECONDS } from "./constants.js";
@@ -123,6 +124,7 @@ function endFight(f: Fight, won: boolean | null) {
     if (won === null) { broadcastEvent("raid", "The ships are cut loose: neither side could take the other"); return sailOn(f); }
     pirates.delete(f.pirate.id);
     addBoat(f.pirate.boat.kind, [[Math.floor(f.pirate.boat.x), Math.floor(f.pirate.boat.y)]], { hp: Math.max(1, f.pirate.boat.hp), x: f.pirate.boat.x, y: f.pirate.boat.y, cargo: { gold: f.pirate.gold } });
+    reignOf(state.clan.id).prize = true;
     broadcastEvent("raid", `The deck is yours: you take the pirates' ${theirs}, with ${f.pirate.gold} gold in its hold (bring it to a yard of yours)`);
     sailOn(f);
   });

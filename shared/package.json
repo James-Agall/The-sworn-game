@@ -30,6 +30,7 @@
     "./regions": "./src/regions.ts",
     "./boats": "./src/boats.ts",
     "./fish": "./src/fish.ts",
+    "./reign": "./src/reign.ts",
     "./water": "./src/water.ts",
     "./streaming": "./src/streaming.ts",
     "./camps": "./src/camps.ts",

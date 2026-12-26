@@ -2033,6 +2033,9 @@ export type ServerMessage =
   | { type: "loadProgress"; stage: LoadStageId | "cancelled"; pct: number; size: number; kind: "new" | "load"; cancellable?: boolean }
   // World streaming phase 5: chronicle entries. full: the whole list (after each welcome; replaces the old
   // one) with since = the last id this profile read; else new entries to append.
+  // Q7.5: what this world has earned, and the summary of a reign that ended.
+  | { type: "achievements"; got: import("./reign.js").AchievementId[] }
+  | { type: "reignEnd"; reign: import("./reign.js").ReignSummary }
   | { type: "chronicle"; entries: ChronicleEntry[]; since?: number; full?: boolean }
   // Tile indices newly explored since the last one (batched a few times a second, never empty).
   | { type: "explored"; tiles: number[] }

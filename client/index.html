@@ -1093,7 +1093,7 @@
       }
       .menu-section:first-child { margin-top: 0; }
       #set-llm-note, #copy-log-note, #set-ui-scale-note { max-width: 330px; user-select: text; }
-      #menu-about { display: block; grid-column: 1 / -1; margin: 12px auto 0; padding: 2px 8px; font: inherit; font-size: 12.5px; color: var(--ink-soft); background: none; border: 0; cursor: pointer; } #menu-about:hover { text-decoration: underline; }
+      #menu-about, #menu-achievements { display: block; grid-column: 1 / -1; margin: 12px auto 0; padding: 2px 8px; font: inherit; font-size: 12.5px; color: var(--ink-soft); background: none; border: 0; cursor: pointer; } #menu-about:hover { text-decoration: underline; }
       #about-credits { text-align: left; font-size: 13px; user-select: text; } #about-credits h3 { margin: 14px 0 2px; font-size: 14px; } #about-credits ul { margin: 0; padding-left: 18px; }
       .key-settings { text-align: left; } .key-settings summary { cursor: pointer; padding: 8px 4px; font-size: 15px; } .key-btn { min-width: 84px; } #keys-reset { margin: 10px 4px; }
       .set-note { display: block; font-size: 11.5px; font-style: italic; color: var(--ink-faint); }
@@ -1552,6 +1552,15 @@
         font-family: var(--font-serif);
       }
       #game-over[hidden] { display: none; }
+      /* Q7.5: the summary of a reign, above the game over and heir screens. */
+      #reign-end { position: fixed; inset: 0; z-index: 95; display: flex; align-items: center; justify-content: center; background: rgba(18, 11, 5, 0.65); font-family: var(--font-serif); }
+      #reign-end[hidden] { display: none; }
+      #reign-lines { max-height: 34vh; overflow-y: auto; text-align: left; margin: 8px 0; }
+      .achievement-list { max-height: 52vh; overflow-y: auto; text-align: left; }
+      .achievement-list[hidden] { display: none; }
+      .ach-row { display: flex; flex-direction: column; padding: 4px 6px; border-bottom: 1px solid rgba(90, 60, 30, 0.25); opacity: 0.6; font-size: 13px; }
+      .ach-row.got { opacity: 1; } .ach-row.got b::after { content: " \2713"; color: #3f7a2a; }
+      .ach-count { margin: 4px 0; font-size: 13px; }
       /* Village life phase 5: the heir picker (a dead hero with adults left to carry on). */
       #heir-picker {
         position: fixed;
@@ -1881,6 +1890,7 @@
           <button id="menu-guide" class="menu-btn secondary" title="How the game works and every control (? in game)">Guide</button>
           <button id="menu-settings" class="menu-btn secondary">Settings</button>
           <button id="menu-exit" class="menu-btn secondary">Exit</button>
+          <button id="menu-achievements" type="button">Achievements</button>
           <button id="menu-about" type="button">About</button>
           <p id="menu-bye" class="menu-note" hidden>The game has stopped. Thanks for playing, you can close this tab now.</p>
         </div>
@@ -1895,6 +1905,11 @@
           <p class="menu-note">Creates a fresh world on this host. Anyone already playing here will move to the new world.</p>
           <button id="menu-new-go" class="menu-btn">Create World</button>
           <button id="menu-new-back" class="menu-btn secondary">Back</button>
+        </div>
+        <div id="menu-achievements-panel" class="menu-panel" hidden>
+          <div class="menu-section">Achievements</div>
+          <div class="achievement-list"></div>
+          <button id="menu-achievements-back" class="menu-btn secondary">Back</button>
         </div>
         <div id="menu-about-panel" class="menu-panel" hidden>
           <div class="menu-section">About</div>
@@ -2263,8 +2278,20 @@
     <div id="chronicle-panel" role="dialog" aria-label="Chronicle" hidden>
       <div class="bp-head"><span id="cp-title">Chronicle</span><button id="cp-close" aria-label="Close">×</button></div>
       <div id="cp-empty" class="bp-row">Nothing of note has reached you yet. News from far-off camps, caravans and settlements is written here.</div>
+      <button id="cp-achievements" class="econ-btn">Achievements</button>
+      <div id="cp-achievement-list" class="achievement-list" hidden></div>
       <div id="cp-list"></div>
       <div id="cp-foot" class="bp-row">Most recent first. Entries marked "while you were away" arrived since you last read the chronicle.</div>
+    </div>
+    <div id="reign-end" hidden>
+      <div class="menu-scroll" role="dialog" aria-modal="true" aria-label="The end of a reign">
+        <h1 id="reign-title" class="menu-title"></h1>
+        <div id="reign-facts"></div>
+        <p id="reign-earned" class="menu-note"></p>
+        <div id="reign-lines"></div>
+        <button id="reign-save" class="menu-btn secondary">Save as a picture</button>
+        <button id="reign-close" class="menu-btn">Close</button>
+      </div>
     </div>
     <div id="heir-picker" hidden>
       <div class="menu-scroll" role="dialog" aria-modal="true" aria-label="Choose an heir">

@@ -1,4 +1,5 @@
 import { setupKeySettings } from "./keymap";
+import { setupAchievementsPage } from "./reign";
 import { setupAbout } from "./about";
 import { setupUiScale } from "./uiScale";
 import { setupCopyLog } from "./clientLog";
@@ -131,6 +132,8 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
   setupCopyLog(deps.serverUrl);
   setupUiScale();
   setupAbout(() => showPanel(document.getElementById("menu-about-panel")!));
+  setupAchievementsPage(() => showPanel(document.getElementById("menu-achievements-panel")!));
+  document.getElementById("menu-achievements-back")!.addEventListener("click", () => showPanel(mainPanel));
   document.getElementById("menu-about-back")!.addEventListener("click", () => showPanel(mainPanel));
   setupKeySettings();
   const QUIT_URL = `${deps.serverUrl.replace(/^ws/, "http")}/quit`;
@@ -296,7 +299,7 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
     settingsModal.hidden = true;
   };
   const newPanel=document.getElementById('menu-new-panel')!,joinPanel=document.getElementById('menu-join-panel')!,loadPanel=document.getElementById('menu-load-panel')!;
-  const panels=[mainPanel,newPanel,joinPanel,loadPanel,settingsPanel,document.getElementById('menu-about-panel')!];
+  const panels=[mainPanel,newPanel,joinPanel,loadPanel,settingsPanel,document.getElementById('menu-about-panel')!,document.getElementById('menu-achievements-panel')!];
   let settingsReturn=mainPanel;
   // Q4b.1: a campaign is played on a Colossal world, whatever the map size setting (kept for this session's restarts).
   const newSize=()=>(document.getElementById('menu-mode') as HTMLSelectElement).value==='campaign'?CAMPAIGN_WORLD_SIZE:menuPrefs.preferredWorldSize;

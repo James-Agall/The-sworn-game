@@ -1,4 +1,5 @@
 import { ENEMY_DUEL_DAMAGE_MULT } from "@colony/shared/enemyCombat";
+import { reignOf } from "./reignLog.js";
 import { attackSpec, combatWeapon, strikeContains, type CombatStrike, type ShoveKind, type ShoveResult } from "@colony/shared/combatRules";
 import { addItem, itemCount, takeItem } from "./items.js";
 import { isSoldierKind } from "./unitKinds.js";
@@ -296,6 +297,7 @@ function clearLayer(r: MineRec, li: number, by: string, p?:Player|null) {
   if(p)storyEvent(p,'clear',keyOf(r.tx,r.ty));
   L.status = "cleared";
   L.mobs = [];
+  if (!r.encounter) reignOf(clanAt(r).id).mined = true;
   L.clearedDay = today();
   L.rollDay = today();
   if(r.encounter){

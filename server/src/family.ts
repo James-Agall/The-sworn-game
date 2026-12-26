@@ -2,6 +2,7 @@
 // landed"). The hero is a person (HeroLife.family, saved with the hero profile): `selfId` is what other persons'
 // `parents` / `spouse` point at. Children and siblings are derived from the living colonists. Dialogue for courtship
 // and marriage lives in herolife.ts and calls the state changes here.
+import { reignLine } from "./reignLog.js";
 import { gameDay } from "./today.js";
 import { onHeroMarried, onHeroParted } from "./romance.js";
 import { BLOOD_CLAIM_RELATION, CHILD_TALENT_SHARE, COURT_NEEDED, FEUD_DAYS, MARRIAGE_BREAK_RELATION, SPOUSE_DEATH_RELATION, HERO_BIRTH_CHANCE, HERO_BIRTH_COOLDOWN_DAYS, KIN_LABEL, MARRIAGE_RELATION_JUMP, NEED_MAX, epitaphText, houseLineText, type EpitaphDeeds, type FamilyMemberSnapshot, type FamilySnapshot, type HeroFamilyData, type KinRelation } from "@colony/shared/herolife";
@@ -134,6 +135,7 @@ function widowCheck(p: Player) {
   delete f.spouseKin;
   withClan(clanById(p.clan ?? 0), () => {
     if (standingTown(s)) adjustRelation(p.clan ?? 0, s.id, SPOUSE_DEATH_RELATION);
+    reignLine(p.clan ?? 0, `${name} has died: ${heroName(p)} is widowed`);
     broadcastEvent("death", `${name} has died: ${heroName(p)} is widowed${standingTown(s) ? `; ${s.name} mourns (relation ${SPOUSE_DEATH_RELATION}) and the marriage bond ends` : ""}`);
   });
 }
@@ -259,6 +261,7 @@ export function marry(p: Player, c: Colonist, s?: SiteState) {
     const clan = p.clan ?? 0;
     adjustRelation(clan, s.id, Math.max(MARRIAGE_RELATION_JUMP, RELATION_ALLIED_MIN - relationOf(clan, s.id)));
   }
+  reignLine(p.clan ?? 0, `${heroName(p)} and ${c.person!.name} are wed`);
   broadcastEvent("milestone", `${heroName(p)} and ${c.person!.name} are wed${s ? `: ${s.name} is bound to you by marriage` : ""}`);
   crierAnnounce(p.clan ?? 0, "wedding", `${heroName(p)} and ${c.person!.name} are wed`, { subject: `${heroName(p)} and ${c.person!.name}`, key: `wed:${c.id}` });
   // Village people: the spouse and their family react; their family and friends gather at the Church.
@@ -285,6 +288,7 @@ export function heroChild(p: Player, sp: Colonist): Colonist | null {
   if (Object.keys(xp).length) person.xp = xp;
   f.lastBirthTick = state.cycleTick;
   const c = spawnVillager(tc, person);
+  reignLine(p.clan ?? 0, `A child is born: ${person.name}`);
   broadcastEvent("milestone", `A child is born to ${heroName(p)} and ${sp.person!.name}: ${person.name}`);
   crierAnnounce(p.clan ?? 0, "birth", `A child is born to ${heroName(p)} and ${sp.person!.name}: ${person.name}`, { subject: person.name, key: `birth:${c.id}` });
   return c;

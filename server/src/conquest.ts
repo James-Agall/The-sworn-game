@@ -5,6 +5,7 @@
 //   - it must be held (TownCenter.hold): for HOLD_DAYS dawns a taken town needs `need` soldiers in it (a garrison, Q4.7,
 //     or any others). Each dawn without them some of its folk leave; on the HOLD_STRIKES th it rises and is lost: the folk
 //     go, the keep is a ruin and the town its own again, to be taken anew. After that it is a town like your others.
+import { reignLine } from "./reignLog.js";
 import { TILE_SIZE, TileType, type ColonistKind } from "@colony/shared/protocol";
 import type { Colonist, ResourceKey, SiteState, TownCenter } from "./types.js";
 import { broadcastEvent, broadcastTileUpdate } from "./net.js";
@@ -79,6 +80,7 @@ export function takeTown(s: SiteState, tc: TownCenter) {
   delete s.war;
   const need = Math.min(HOLD_SOLDIERS.max, HOLD_SOLDIERS.min + Math.floor(homes / HOLD_SOLDIERS.homesPer));
   tc.hold = { until: gameDay() + HOLD_DAYS, need, strikes: 0 };
+  reignLine(state.clan.id, `${s.name} is taken`);
   broadcastEvent("milestone", `${s.name} is yours: ${total} of its people stay on${got.length ? `, its stores hold ${got.join(", ")}` : ""}`);
   broadcastEvent("raid", `Hold ${s.name}: keep ${need} soldiers there for ${HOLD_DAYS} days, or its people leave and then rise (Army window, Garrisons)`);
 }
@@ -113,6 +115,7 @@ function rise(s: SiteState, tc: TownCenter) {
   s.owner = null;
   state.ownerVersion++;
   rebuildSiteGrounds();
+  reignLine(state.clan.id, `${s.name} rises and is lost`);
   broadcastEvent("death", `${s.name} has risen against you: the town is lost. Its keep can be rebuilt to take it again`);
   worldNews("settlement", `rise:${s.id}`, `${s.name} has risen and thrown out ${clan === 0 ? "your people" : "its new lords"}`, { x: s.keepX, y: s.keepY });
 }
