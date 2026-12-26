@@ -1,4 +1,5 @@
 import { keyName } from "./keymap";
+import { sound } from "./soundTriggers";
 import { vitalMeter, updateVitals } from "./vitals";
 // Solo hero phases 1-3 (docs PLAN-solo-hero.md; server/src/herolife.ts): the client side. Self-contained DOM: the
 // dialogue panel (portrait, short lines, 2-6 choices; 1-6 picks, Esc says farewell), needs meters + a Pack button in
@@ -68,6 +69,8 @@ body.strategy-mode #hl-talk-prompt, body.facing-site #hl-talk-prompt { display: 
 #hl-ring-label { position: fixed; left: 50%; top: calc(42% + 22px); transform: translateX(-50%); z-index: 25; pointer-events: none;
   font-size: 11px; color: #fff; text-shadow: 0 0 3px #000; white-space: nowrap; }
 #hl-ring-label[hidden] { display: none; }
+#hl-ring.bite { width: 52px; height: 52px; margin: -26px 0 0 -26px; background: #e2542c; }
+#hl-ring-label.bite { font-size: 17px; font-weight: 700; color: #ffd9a0; }
 .hl-needs { display: flex; gap: 4px; align-items: center; font-size: 10px; }
 .hl-needs .hb-meter { flex: 1; height: 6px; }
 #hl-food { background: #e69138; }
@@ -184,7 +187,7 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
   document.getElementById('goods-scroll')!.prepend(carried);
   const withdraw=el('section',{id:'stock-withdraw'});
   const goodSelect=document.createElement('select');goodSelect.setAttribute('aria-label','Resource to withdraw');
-  for(const g of PACK_GOODS.filter(g=>g!=='fish')){const o=document.createElement('option');o.value=g;o.textContent=PACK_LABEL[g];goodSelect.append(o);}
+  for(const g of PACK_GOODS){const o=document.createElement('option');o.value=g;o.textContent=PACK_LABEL[g];goodSelect.append(o);}
   withdraw.append(el('small',{},'Take from stockpile at a Town Hall or chest'),goodSelect);
   for(const n of [1,10]){const b=el('button',{class:'cmd-btn'},`Take ${n}`);b.addEventListener('click',()=>deps.send({type:'stockWithdraw',good:goodSelect.value,amount:n}));withdraw.append(b);}
   carried.after(withdraw);
@@ -527,6 +530,7 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
 
   const WORLD_BAR = new Set<string>(["chop", "quarry", "mine", "build"]);
   let lastPanel = "";
+  let biting = false;
   let lastNeeds = "";
   let lastFamily = "";
   return {
@@ -567,6 +571,12 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
       if (job) {
         ring.style.setProperty("--p", `${Math.round(job.p * 100)}%`);
         ringLabel.textContent = job.label;
+        // Q7.4: a fish is on.
+        const bite = !!l.gather?.bite;
+        if (bite && !biting) sound.play("arrow_hit", { priority: true, cooldownMs: 0 });
+        biting = bite;
+        ring.classList.toggle("bite", bite);
+        ringLabel.classList.toggle("bite", bite);
       }
       const fk = JSON.stringify([l.family ?? null, l.court ?? null]);
       if (fk !== lastFamily) {

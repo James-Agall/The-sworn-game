@@ -48,7 +48,7 @@ export function nearYard(tx: number, ty: number, r = YARD_DEEP_RADIUS_TILES, cla
   return false;
 }
 // E near a boat: sailing.ts puts its handler here, so that herolife.ts need not import it (an import loop).
-export const boatHands = { interact: (_p: Player, _target?: { x: number; y: number }): boolean => false };
+export const boatHands = { interact: (_p: Player, _target?: { x: number; y: number }): boolean => false, canLand: (_p: Player): boolean => false };
 // The boat this hero has the helm of.
 export const boatOfHero = (p: Player): Boat | undefined => clans[p.clan ?? 0]?.progress.boats?.find((b) => b.pilot === p.profileKey);
 

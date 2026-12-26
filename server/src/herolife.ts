@@ -1,4 +1,6 @@
 import { readUnsure, stewardHears, stewardId, type StewardLine, stewardNode } from "./stewardOrders.js";
+import { FISH, FISHING, FISH_IDS, type FishGear, type FishId } from "@colony/shared/fish";
+import { biteAt, biteWait, fishInStore, fishList, fishOffers, gearInStore, landFish, landWindow, sellFish } from "./fishing.js";
 import { clockMs } from "./repeatable.js";
 import { addItem, itemCount, takeItem } from "./items.js";
 import { gameDay, calendarNow, cropGrowthMult, seasonsOn, weatherNow, winterNow } from "./today.js";
@@ -173,6 +175,10 @@ interface GatherJob {
   total: number;
   // A tool use (Space / click): one yield, then stop.
   once?: boolean;
+  // Q7.4 fishing: the gear, and once one bites the fish and the ticks left to let go of E.
+  gear?: FishGear;
+  hooked?: FishId;
+  bite?: number;
 }
 // Stardew phase 5a: one tool use on a tile (till / sow / water / refill / harvest).
 interface ToolJob {
@@ -552,6 +558,7 @@ function actionBlock(p: Player, t: Talk, a: DialogueAction): string {
     if (life.flags[`perk:${s.id}:${r}`] === day) return "Not again today";
   }
   if (a === "sellAnimals" && animalsForSale(p.clan ?? 0).length === 0) return "You have no animals to sell";
+  if (a === "sellFish" && fishInStore() === 0) return "You have no fish in your stores";
   if (a === "sellGear" && gearForSale(p).length === 0) return "You carry no spare weapons or armour";
   if (a === "buyRepairKit") {
     if ((state.stock.gold ?? 0) < REPAIR_KIT_PRICE) return `Needs ${REPAIR_KIT_PRICE} gold`;
@@ -1110,6 +1117,16 @@ export function handleDialogueChoice(p: Player, idx: unknown) {
       const more: ChoiceRt[] = list.slice(0, 10).map((x) => ({ label: `Sell ${x.label} (${x.price} gold).`, action: "sellGearPiece", arg: x.id }));
       return sayThen(p, t, (said ? said + "\n\n" : "") + (list.length ? `"Worn kit fetches less, mind. What are you selling?"` : `"Nothing left I'd buy, then."`), more);
     }
+    // Q7.4: fish from the stores, ten of a kind at a time; every town has its own prices.
+    case "sellFish":
+    case "sellFishKind": {
+      if (!s) return closeTalk(p);
+      const sale = c.action === "sellFishKind" ? sellFish(s, String(c.arg ?? "")) : null;
+      if (sale?.gold) gainSkill(p, "trading", Math.max(1, Math.round(sale.gold / 2)));
+      const list = fishOffers(s);
+      const more: ChoiceRt[] = list.slice(0, 12).map((o) => ({ label: `Sell ${o.n} ${FISH[o.id].label.toLowerCase()} (${o.gold} gold).`, action: "sellFishKind", arg: o.id }));
+      return sayThen(p, t, (sale ? sale.text + "\n\n" : "") + (list.length ? `"Fresh, are they? What we don't catch here ourselves fetches the better price."` : `"No more fish, then."`), more);
+    }
     case "buyRepairKit": {
       if (!s) return closeTalk(p);
       state.stock.gold -= REPAIR_KIT_PRICE;
@@ -1519,14 +1536,14 @@ function learnSkill(p: Player, t: Talk, s: SiteState, k: HeroSkill) {
   showMasters(p, t, s, `You train for a while. ${HERO_SKILL_LABEL[k]} is now level ${MASTER_MAX_LEVEL}.`);
 }
 
-// Pack goods into the clan stock (fish keeps as meat). Only `good` when given ("<id>:<good>" from a quest choice);
+// Pack goods into the clan stock. Only `good` when given ("<id>:<good>" from a quest choice);
 // only the carried good `packGood` when given (Inventory 2026-11-26: per-good deposit).
 export function packToStock(life: HeroLife, arg?: string, packGood?: PackGood): number {
   const only = arg?.includes(":") ? arg.split(":")[1] : undefined;
   let n = 0;
   for (const g of PACK_GOODS) {
     const q = life.pack[g] ?? 0;
-    const key = g === "fish" ? "meat" : g;
+    const key = g;
     if (q <= 0 || (only && key !== only) || (packGood && g !== packGood)) continue;
     state.stock[key] = (state.stock[key] ?? 0) + q;
     delete life.pack[g];
@@ -1580,7 +1597,7 @@ function sellPack(p: Player, s: SiteState): string {
   let gold = 0;
   for (const g of PACK_GOODS) {
     const q = life.pack[g] ?? 0;
-    const key = (g === "fish" ? "meat" : g) as TradeGood;
+    const key = g as TradeGood;
     if (q <= 0 || !TRADE_GOODS.includes(key)) continue;
     const before = state.stock[key] ?? 0;
     const goldBefore = state.stock.gold ?? 0;
@@ -1630,8 +1647,12 @@ export function handleInteract(p: Player, m: Record<string, unknown> = {}) {
   if (p.dead) return;
   // Stardew phase 5c: inside an interior E talks / uses the bed or chest / leaves.
   if (p.interior) return interiorInteract(p);
-  // Q4c.3: at the helm E steps ashore.
-  if (boatOfHero(p)) return void boatHands.interact(p);
+  // Q4c.3: at the helm E steps ashore. Q7.4: with no land in reach, a fishing boat fishes where it lies.
+  if (boatOfHero(p)) {
+    const x = Math.floor(p.x / TILE_SIZE), y = Math.floor(p.y / TILE_SIZE);
+    if (boatOfHero(p)!.kind !== "fishingBoat" || !inBounds(x, y) || !isWaterTile(state.tiles[tileIndex(x, y)] as TileType) || boatHands.canLand(p)) return void boatHands.interact(p);
+    return startGather(p, x, y, "fish");
+  }
   if(Number.isInteger(m.animalId)&&(m.animalId as number)<0){if(isMounted(p))return toast(p,'Dismount first (X) to lead livestock');if(!heroAnimalInteract(p,m.tool,m.animalId as number))toast(p,'Walk closer to that animal');return;}
   if(!isMounted(p)&&tryWorldChest(p,m.tx,m.ty))return;
   if(!Number.isInteger(m.tx)&&!Number.isInteger(m.ty)){const q=questBoardNear(p);if(q)return handleInteract(p,{tx:q.x,ty:q.y});}
@@ -1872,6 +1893,7 @@ function findOwnStation(p: Player, target?: { tx: number; ty: number }): { tx: n
 
 function gatherBlock(p: Player, kind: GatherKind, tx?: number, ty?: number): string {
   const def = GATHER[kind];
+  if (kind === "fish") return "";
   if (def.tool && !gatesOpen() && itemCount(def.tool) <= 0) return `${def.label} needs a ${def.tool === "stoneAxe" ? "stone axe" : "stone pick"} in your stores`;
   // Felling: only the chop that fells the tree needs room for its wood.
   const amount = kind === "chop" && tx !== undefined && ty !== undefined ? (treeChopsDone(tx, ty) + 1 >= treeAt(tx, ty).chops ? treeAt(tx, ty).wood : 0) : def.amount;
@@ -1881,6 +1903,11 @@ function gatherBlock(p: Player, kind: GatherKind, tx?: number, ty?: number): str
 
 function gatherSnapshot(g: GatherJob): NonNullable<HeroLifeSnapshot["gather"]> {
   const now = 1 - g.left / g.total, work = { act: g.kind, tx: g.tx, ty: g.ty };
+  if (g.kind === "fish") {
+    if (g.bite) return { label: "A bite! Let go!", p: 1, work, bite: true };
+    // The wait shows no end, or it would give the bite away.
+    return { label: FISHING[g.gear!].label, p: g.gear === "net" ? Math.round(100 * now) / 100 : (g.total - g.left) % 40 / 40, work };
+  }
   if (g.kind !== "chop") return { label: GATHER[g.kind].label, p: Math.round(100 * now) / 100, work };
   const done = treeChopsDone(g.tx, g.ty), need = treeAt(g.tx, g.ty).chops;
   return { label: `${GATHER.chop.label} ${done + 1}/${need}`, p: Math.round((100 * (done + now)) / need) / 100, work };
@@ -1890,15 +1917,45 @@ function startGather(p: Player, tx: number, ty: number, kind: GatherKind) {
   const b = busyOf(p);
   const why = gatherBlock(p, kind, tx, ty);
   if (why) return toast(p, why);
-  const total = Math.round(GATHER[kind].seconds * TICK_RATE);
-  b.gather = { tx, ty, kind, left: total, total };
+  const gear = kind === "fish" ? gearInStore() : undefined;
+  const total = gear ? biteWait(gear) : Math.round(GATHER[kind].seconds * TICK_RATE);
+  b.gather = { tx, ty, kind, left: total, total, ...(gear ? { gear } : {}) };
   b.tool = undefined;
   b.work = undefined;
   b.resting = false;
 }
 
+// Q7.4: the hero at the water. One bites after a while; E let go in time lands it (handleGatherStop), held on it gets away.
+function stepFishing(p: Player, g: GatherJob) {
+  const life = lifeOf(p), gear = g.gear!;
+  const recast = () => { g.left = g.total = biteWait(gear); delete g.bite; delete g.hooked; };
+  if (g.bite !== undefined) {
+    if (--g.bite > 0) return;
+    toast(p, "It got away: let go of E as soon as one bites");
+    return recast();
+  }
+  g.left -= skillSpeed(skillLevel(life, "fishing")) * energySpeed(life) * heroColdWorkMult(p);
+  if (g.left > 0) return;
+  const boat = boatOfHero(p)?.kind === "fishingBoat";
+  if (gear === "net") {
+    const got = landFish(g.tx, g.ty, FISHING.net.amount + (boat ? 1 : 0), FISHING.net.rare);
+    gainSkill(p, "fishing", 8);
+    toast(p, `The net comes up with ${fishList(got)}`);
+    return recast();
+  }
+  g.hooked = biteAt(g.tx, g.ty, (FISHING[gear].rare + 0.01 * (skillLevel(life, "fishing") - 1)) * (boat ? 2 : 1));
+  g.bite = landWindow(gear, g.hooked);
+}
+function landHooked(p: Player, g: GatherJob) {
+  const f = g.hooked!, n = FISH[f].rare ? 1 : FISHING[g.gear!].amount + (boatOfHero(p)?.kind === "fishingBoat" ? 1 : 0);
+  addItem(f, n);
+  gainSkill(p, "fishing", FISH[f].rare ? 25 : 5);
+  toast(p, FISH[f].rare ? `What a catch! A ${FISH[f].label.toLowerCase().replace(" (rare)", "")}: a town will pay well for it` : `Caught ${n} ${FISH[f].label.toLowerCase()}`);
+}
+
 export function handleGatherStop(p: Player) {
   const b = busyOf(p);
+  if (b.gather?.bite && b.gather.hooked) { const g = b.gather; withClan(clanOf(p), () => landHooked(p, g)); }
   b.gather = b.build = undefined;
 }
 
@@ -2045,6 +2102,12 @@ function eatOnce(p: Player, manual: boolean): boolean {
       return true;
     }
   }
+  for (const f of FISH_IDS) {
+    if (FISH[f].rare || !takeItem(f, 1)) continue;
+    life.food = Math.min(NEED_MAX, life.food + 22);
+    addEnergy(life, 22 * ENERGY_PER_FOOD);
+    return true;
+  }
   for (const [k, v] of [["meat", 25], ["fruit", 15], ["grain", 10]] as const) {
     if ((state.stock[k] ?? 0) >= 1) {
       state.stock[k] -= 1;
@@ -2076,7 +2139,7 @@ function personalBuild(p: Player, kind: PersonalBuild) {
 const costText = (cost: Partial<Record<PackGood, number>>) => Object.entries(cost).map(([k, v]) => `${v} ${k}`).join(" + ");
 function canPay(life: HeroLife, cost: Partial<Record<PackGood, number>>): boolean {
   if (state.creative) return true;
-  return (Object.entries(cost) as [PackGood, number][]).every(([g, n]) => (life.pack[g] ?? 0) + (g === "fish" ? 0 : state.stock[g] ?? 0) >= n);
+  return (Object.entries(cost) as [PackGood, number][]).every(([g, n]) => (life.pack[g] ?? 0) + (state.stock[g] ?? 0) >= n);
 }
 function pay(life: HeroLife, cost: Partial<Record<PackGood, number>>) {
   if (state.creative) return;
@@ -2084,7 +2147,7 @@ function pay(life: HeroLife, cost: Partial<Record<PackGood, number>>) {
     const fromPack = Math.min(n0, life.pack[g] ?? 0);
     if (fromPack > 0) life.pack[g]! -= fromPack;
     if (life.pack[g] === 0) delete life.pack[g];
-    if (n0 - fromPack > 0 && g !== "fish") state.stock[g] -= n0 - fromPack;
+    if (n0 - fromPack > 0) state.stock[g] -= n0 - fromPack;
   }
 }
 // An empty, unclaimed tile next to the hero with nobody standing on it.
@@ -2279,6 +2342,7 @@ function stepGather(p: Player, b: Busy, g: GatherJob) {
     b.gather = undefined;
     return;
   }
+  if (g.kind === "fish") return stepFishing(p, g);
   const def = GATHER[g.kind];
   const life = lifeOf(p);
   // Industry extras: bronze tools in the stores (felling, quarrying, mining).
@@ -2544,11 +2608,11 @@ function craftRefusal(p:Player,id?:string):string {
  const tile=id?(Object.keys(STATION_SKILL).map(Number) as TileType[]).find(t=>playerStationRecipes(t).some(r=>r.id===id)||STORY_RECIPES.some(r=>r.id===id&&r.station===t)||(t===TileType.Blacksmith&&id.startsWith('adventure-'))||(t===TileType.IronMinePost&&id.startsWith('mine:'))):here??(I?undefined:findOwnStation(p)?.tile);
  if(tile!==undefined&&tile===here)return `Walk up to the ${craftBlockLabel(tile)} to craft here.`;
  if(tile!==undefined)return `To make this yourself, ${craftWhere(tile)}.`;
- return 'To craft yourself, go inside a workshop and use its crafting block (a workbench, anvil, oven ...). The stone axe you can knap by hand anywhere.';
+ return 'To craft yourself, go inside a workshop and use its crafting block (a workbench, anvil, oven ...). A stone axe or a fishing rod you can make by hand anywhere (Progression window).';
 }
 export function playerStationRecipes(tile:TileType):PersonalRecipe[] {
  // The hero chooses each craft, so the workshops' reserves (stockReserve) do not hold the hero back.
- const rows:PersonalRecipe[]=stationRecipes(tile).map(r=>({id:r.id,label:r.label,amount:r.amount,seconds:r.seconds??30,level:r.workerLevel,stationLevel:r.stationLevel,gradeBonus:r.gradeBonus,stock:r.stock,items:r.items,needs:r.needs,item:r.output,cap:r.cap??outputCap(r.output)}));
+ const rows:PersonalRecipe[]=stationRecipes(tile).filter(r=>r.output!=="fishCatch").map(r=>({id:r.id,label:r.label,amount:r.amount,seconds:r.seconds??30,level:r.workerLevel,stationLevel:r.stationLevel,gradeBonus:r.gradeBonus,stock:r.stock,items:r.items,needs:r.needs,item:r.output,cap:r.cap??outputCap(r.output)}));
  const r=CRAFT_RECIPES[tile];
  if(r)rows.push({id:'artisan:'+tile,label:tile===TileType.MasonsYard?'Carve stone for sale':({clothes:'Sew clothes',tools:'Forge tools',luxuryItems:'Craft luxury goods',alcohol:'Brew ale',gold:'Serve drinks'} as Record<string,string>)[r.output]??r.output,amount:r.outputAmount??1,seconds:30,stock:r.inputs,stockOutput:r.output,cap:r.stockCap});
  // Gear tiers 2026-12-10: the anvil forges tiers 2-4 (bronze / iron / steel) at level tier - 1.
@@ -2591,8 +2655,8 @@ export function handlePersonalCraft(p:Player,id?:string) {
 }
 export function handleStockWithdraw(p:Player,good:unknown,amount:unknown){
  if(p.dead||isMounted(p)||!nearOwnStore(p,3,true))return toast(p,'Stand beside your stockpile chest or Town Hall (dismount first)');
- if(typeof good!=='string'||!PACK_GOODS.includes(good as PackGood)||good==='fish'||typeof amount!=='number'||!Number.isInteger(amount)||amount<1||amount>999)return;
- const g=good as Exclude<PackGood,'fish'>,life=lifeOf(p);
+ if(typeof good!=='string'||!PACK_GOODS.includes(good as PackGood)||typeof amount!=='number'||!Number.isInteger(amount)||amount<1||amount>999)return;
+ const g=good as PackGood,life=lifeOf(p);
  const n=Math.max(0,Math.min(amount,Math.floor(state.stock[g]??0),Math.floor((PACK_CAP-packWeight(life)+1e-9)/PACK_WEIGHT[g])));
  state.stock[g]=(state.stock[g]??0)-n;life.pack[g]=(life.pack[g]??0)+n;
  toast(p,n?`Took ${n} ${PACK_LABEL[g].toLowerCase()} from stockpile`:'No room, or none in stockpile');

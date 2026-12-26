@@ -114,10 +114,10 @@ function shopBatch(s: SiteState, clan: number, g: TradeGood, side: "buy" | "sell
   return side === "buy" ? Math.ceil(sum) : Math.floor(sum);
 }
 
-// What the hero carries of a good the keeper buys (fish sells as meat).
+// What the hero carries of a good the keeper buys.
 function carried(p: Player, g: TradeGood): number {
   const pack = lifeOf(p).pack;
-  return (pack[g as PackGood] ?? 0) + (g === "meat" ? pack.fish ?? 0 : 0);
+  return (pack[g as PackGood] ?? 0);
 }
 
 // Attacked or besieged within the last game day.
@@ -258,7 +258,7 @@ export function sellGood(p: Player, ref: ShopRef, s: SiteState, t: ShopTally, g:
   if (qty <= 0) return `"I can't pay for it: the town's purse is down to ${purse} gold."`;
   if (gold <= 0) return `"Too little to be worth the counting: bring more at once."`;
   let left = qty;
-  for (const k of (g === "meat" ? ["meat", "fish"] : [g]) as PackGood[]) {
+  for (const k of [g] as PackGood[]) {
     const take = Math.min(left, life.pack[k] ?? 0);
     life.pack[k] = (life.pack[k] ?? 0) - take;
     if (!life.pack[k]) delete life.pack[k];

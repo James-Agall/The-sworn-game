@@ -20,6 +20,7 @@ import { MINE_LAYERS, mineLayerResourcesText } from "@colony/shared/mines";
 import {
   FOLLOW_RECOVER_DAYS, FOLLOW_REVIVE_DAMAGE_MULT, FOLLOW_REVIVE_GOLD, FOLLOW_REVIVE_HP_MULT, FOLLOW_REVIVE_RANGE_TILES,
 } from "@colony/shared/party";
+import { FISH, fishIn } from "@colony/shared/fish";
 import { BOATS, BOAT_HIRE_DAYS, BOAT_KINDS } from "@colony/shared/boats";
 import { HERO_CLASS_LABEL, HERO_CLASSES, RELATION_TIER_NAMES, SPELLS, SPELL_IDS, UPKEEP_RULE_MULT } from "@colony/shared/protocol";
 import { RAID_FORECAST_BAND_MAX } from "@colony/shared/raidForecast";
@@ -133,6 +134,16 @@ export const TOPICS: GuideTopic[] = [
         body: [
           "With the Build panel closed, 1-9 take out a farm tool (hoe, watering can, seed bag, scythe, axe, pickaxe, shears, milk pail, manure); Space or a left click uses it on the tile in front of you. The same key puts it away. Shift+5-9 wield your weapons, 0 cycles them, Esc puts the tool away and readies a weapon.",
           "Tools use energy. Eat and rest to get it back.",
+        ],
+      },
+      {
+        heading: "Fishing",
+        body: [
+          "Hold E beside water to fish. After a while one bites: the ring turns red and grows. Let go of E at once to land it; hold on, or let go too soon, and you have nothing. From the helm of a fishing boat, away from the shore, E fishes too, and brings up more.",
+          "With a fishing rod in your stores (made by hand from wood and hemp fibre) you wait less, have longer to let go, and hook a rare fish more often. With only a net in the stores you cast that: no game, two common fish at a time.",
+          ...(["river", "lake", "sea"] as const).map((w) => `- ${w === "sea" ? "The sea" : `A ${w}`}: ${SEASONS.map((x, i) => `${SEASON_LABEL[x].toLowerCase()} ${fishIn(w, i).map((f) => FISH[f].label.toLowerCase()).join(" and ")}`).join("; ")}. Rare, all year: ${fishIn(w, 0, true).map((f) => FISH[f].label.replace(" (rare)", "").toLowerCase()).join(", ")}.`),
+          "Workers at a Dock fish when there is nothing to build, and land far more than you do once the Dock has knotted a net. Fish go to your stores and are eaten at dawn, all but the rare ones.",
+          "Town traders buy fish. Each town has its own prices: fish it can catch itself are cheap there, fish from another water dear, and every ten you sell lower the price until tomorrow.",
         ],
       },
       {

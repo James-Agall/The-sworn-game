@@ -4,6 +4,7 @@
 // here (the new items / recipes / gates are in shared/src/progression.ts). The daily rules run at each calendar dawn,
 // so with seasons off (COLONY_NO_SEASONS) they never run; under COLONY_UNLOCK_ALL (older suites) the new spoilage,
 // sickness and orchard ages are off too.
+import { FISH_IDS } from "./fish.js";
 import { TileType } from "./protocol.js";
 
 // ---- spoilage (once a calendar day, per clan) ----
@@ -14,7 +15,7 @@ export const SPOIL_PER_DAY: Record<SpoilClass, number> = { raw: 0.05, fresh: 0.0
 export const SPOIL_CLASS_LABEL: Record<SpoilClass, string> = { raw: "Raw", fresh: "Fresh", dry: "Dry", preserved: "Preserved" };
 // Stock goods (state.stock keys) and items (ItemId) that spoil, by class. Anything not listed keeps.
 export const SPOIL_CLASS: Record<string, SpoilClass> = {
-  meat: "raw", milk: "raw",
+  meat: "raw", milk: "raw", ...Object.fromEntries(FISH_IDS.map((f) => [f, "raw" as const])),
   fruit: "fresh", egg: "fresh", bread: "fresh", flatbread: "fresh", gruel: "fresh",
   grain: "dry", flour: "dry", hops: "dry", peas: "dry", turnip: "dry", pumpkin: "fresh",
   cheese: "preserved", smokedMeat: "preserved", saltedMeat: "preserved", ale: "preserved",

@@ -268,6 +268,7 @@ export function heroBoatInteract(p: Player, target?: { x: number; y: number }): 
   return true;
 }
 boatHands.interact = heroBoatInteract;
+boatHands.canLand = (p) => { const b = boatOfHero(p); return !b || !!b.fight || !!shoreNear(b.x, b.y, BOAT_BOARD_TILES); };
 // sim.ts, in place of walking: true while the hero is on a boat.
 export function sailHero(p: Player, dt: number): boolean {
   const b = boatOfHero(p);

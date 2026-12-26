@@ -69,12 +69,12 @@ function rollLoot(r:Room,o:ExplorationObject):Loot{
   // by design). Caves and mines give food, iron and the rarer ores by depth; chests and caches add a second, rarer find.
   if(quarry){goods.rock=2+n%4;if(treasure||cache)goods.rock+=2+n%3;}
   else{
-   if(n%3===0)goods[depth>=2?'iron':(n%2?'meat':'fruit')]=2+n%3;else goods[(['meat','fruit','grain','fish'] as const)[n%4]]=1+n%3;
+   if(n%3===0)goods[depth>=2?'iron':(n%2?'meat':'fruit')]=2+n%3;else goods[(['meat','fruit','grain','meat'] as const)[n%4]]=1+n%3;
    const common=depth>=3?'tinOre':depth===2?'coal':'copperOre',rare=depth>=3?(n%2?'goldOre':'gems'):depth===2?(n%2?'tinOre':'limestone'):(n%2?'tinOre':'coal');
    if(n%4===0)items[common]=1+n%2;
    if(treasure||cache){items[rare]=1+n%2;if(treasure&&n%5===0)items.gems=1;}
   }}
- else{goods[(['grain','meat','fruit','fish'] as const)[n%4]]=1+n%3;if(treasure||cache)items[n%2?'bones':'gems']=1+n%2;}
+ else{goods[(['grain','meat','fruit','meat'] as const)[n%4]]=1+n%3;if(treasure||cache)items[n%2?'bones':'gems']=1+n%2;}
  // Hero's garden: a chest / cache in a camp, cave or ruin (not a mine) may hold a rare seed (shared/src/cooking.ts).
  if((treasure||cache)&&r.kind!=='mine'&&!r.plan.map.underground?.rockOnly&&Math.floor(n/7)%3!==2)items[RARE_SEED_ITEMS[Math.floor(n/21)%3]]=1;
  // Q3b.6: a deeper dungeon's chest holds more gold (+50% a level below the first).

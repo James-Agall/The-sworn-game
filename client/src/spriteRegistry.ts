@@ -3,6 +3,7 @@
 // the structure art loads through loadOptionalTextures (a missing png keeps the procedural stand-in in
 // structureArt.ts), icons are <img>s that hide themselves if missing, and STAGED art is not loaded at all until a
 // later phase asks for it (loadStaged).
+import { FISH_IDS } from "@colony/shared/fish";
 import {COMPLETED_ITEM_ICONS} from './completedArt';
 import { loadTexture } from "./atlas";
 import { Assets, Texture } from "pixi.js";
@@ -88,6 +89,8 @@ export const ITEM_ICON: Record<string, string> = {
   // Hero's garden + cooking stand-ins (SPRITES.md #117): seed bag for rare seeds, crop / food icons for produce and dishes.
   "item:goldenBeetSeeds": iconUrl("tool_seedbag"), "item:saffronBulbs": iconUrl("tool_seedbag"), "item:honeyMelonSeeds": iconUrl("tool_seedbag"),
   "item:goldenBeet": "/sprites/crops/crop_root_turnip.png", "item:saffron": iconUrl("item_herbs"), "item:honeyMelon": "/sprites/crops/crop_berry_orange.png",
+  // Q7.4: one picture for every fish, a tool's for the rod and net (stand-ins, ART-OWED)
+  ...Object.fromEntries([...FISH_IDS, "fishCatch"].map((f) => ["item:" + f, "/sprites/icon-fish.png"])), "item:fishingRod": iconUrl("tool_hoe"), "item:fishingNet": "/sprites/trades/foragingBasket.png",
   // Q7.1 (stand-ins, for Q7.2)
   "item:peas": "/sprites/crops/crop_veg_leafy.png", "item:turnip": "/sprites/crops/crop_root_turnip.png", "item:pumpkin": "/sprites/crops/crop_berry_orange.png",
   "item:meatPie": iconUrl("item_flatbread"), "item:peasePottage": iconUrl("item_gruel"), "item:turnipStew": iconUrl("work_cooking"), "item:pumpkinBread": iconUrl("item_flatbread"), "item:fruitTart": iconUrl("item_flatbread"),

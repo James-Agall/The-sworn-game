@@ -1,6 +1,7 @@
 // Progression tree (docs/colony2d/PLAN-progression-tree.md; ROADMAP "Progression tree — landed"): the server side
 // of shared/src/progression.ts. Clan items (per quality grade), the sticky unlocked set, placement / upgrade
 // gates, hand crafting, the `progression` snapshot and old-save grandfathering.
+import { dockLands, fishInStore } from "./fishing.js";
 import { DISH_IDS, KNOWN_DISHES, type DishId } from "@colony/shared/cooking";
 import { sanitizeDirector } from "./directorPlan.js";
 import { sanitizeSpoils } from "./spoilsData.js";
@@ -308,13 +309,15 @@ export function dropLostStationJobs() {
     else stationJobs.delete(id);
   }
 }
+// Q7.4: what the stores hold of a recipe's output (a fishers' recipe: of every fish).
+const stored = (r: Recipe) => (r.output === "fishCatch" ? fishInStore() : itemCount(r.output));
 // Units the order still wants started (<= 0: nothing more to start now).
 function orderWants(t: TileType, o: Order, r: Recipe): number {
-  const left = o.mode === "make" ? o.amount : o.mode === "keep" ? o.amount - itemCount(r.output) : 0;
+  const left = o.mode === "make" ? o.amount : o.mode === "keep" ? o.amount - stored(r) : 0;
   return left - orderedPending(t, r.id);
 }
 // Enough made already for nobody's order (autoCap).
-const autoFull = (r: Recipe) => r.autoCap !== undefined && itemCount(r.output) >= r.autoCap;
+const autoFull = (r: Recipe) => r.autoCap !== undefined && stored(r) >= r.autoCap;
 // What a worker of the trade `t` considers, in order: the open player orders, then auto-crafting.
 function tradeQueue(t: TileType): { recipe: Recipe; order?: Order }[] {
   const recipes = stationRecipes(t), orders = tradeOrders(t), out: { recipe: Recipe; order?: Order }[] = [];
@@ -366,7 +369,7 @@ function tradeRecipeBlocker(r: Recipe, info: { built: number; level: number; cra
   if ((r.workerLevel ?? 1) > info.crafterLevel) return `Needs a level-${r.workerLevel} ${prof ? PROFESSION_LABEL[prof] : "worker"}`;
   if ((r.stationLevel ?? 1) > info.level) return `Needs a level-${r.stationLevel} ${buildingLabel(t)}`;
   if (r.seasonsOnly && state.seasonsOff) return "Not needed (no winters)";
-  if (r.cap !== undefined && itemCount(r.output) >= r.cap) return `Store full (${itemCount(r.output)}/${r.cap})`;
+  if (r.cap !== undefined && stored(r) >= r.cap) return `Store full (${stored(r)}/${r.cap})`;
   const short = Object.entries(r.stock ?? {}).filter(([k, n]) => !state.creative && state.stock[k as ResourceKey] < (n ?? 0) + reserveOf(r, k, ordered)).map(([k]) => k);
   for (const [id, n] of Object.entries({ ...(r.items ?? {}), ...(r.needs ?? {}) }) as [ItemId, number][]) if (itemCount(id) < n) short.push(PROGRESSION.items[id].label);
   return short.length > 0 ? `Short of ${short.join(", ")}` : "";
@@ -374,7 +377,7 @@ function tradeRecipeBlocker(r: Recipe, info: { built: number; level: number; cra
 function orderStatus(t: TileType, o: Order, r: Recipe, info: Parameters<typeof tradeRecipeBlocker>[1]): string {
   const making = orderedPending(t, r.id);
   if (making > 0) return `Making ${making}`;
-  if (o.mode === "keep" && itemCount(r.output) >= o.amount) return `Stocked (${itemCount(r.output)} in store)`;
+  if (o.mode === "keep" && stored(r) >= o.amount) return `Stocked (${stored(r)} in store)`;
   return tradeRecipeBlocker(r, info, true) || "Ready, waiting for a free crafter";
 }
 // The active clan's trades for the crafting window.
@@ -415,7 +418,7 @@ function tradeInfos(): import("@colony/shared/protocol").TradeInfo[] {
 export function stationOrdersAt(x:number,y:number,t:TileType){
   const recipes=stationRecipes(t), orders=tradeOrders(t);
   const info={built:1,level:getBuildingLevel(x,y),crafters:Math.max(1,workersAt(x,y).length),crafterLevel:Math.max(1,workerLevelAt(x,y))};
-  return [...orders.filter(o=>recipes.some(r=>r.id===o.recipeId)),...recipes.filter(r=>!orders.some(o=>o.recipeId===r.id)).map(r=>({recipeId:r.id,mode:"auto" as const,amount:0}))].map(o=>{const r=recipes.find(q=>q.id===o.recipeId)!;return {...o,label:r.label,status:o.mode==="auto"?(r.orderOnly?"Made to order":tradeRecipeBlocker(r,info)||(autoFull(r)?`Enough (${itemCount(r.output)}/${r.autoCap} made unasked; order more)`:"Ready")):orderStatus(t,o,r,info)};});
+  return [...orders.filter(o=>recipes.some(r=>r.id===o.recipeId)),...recipes.filter(r=>!orders.some(o=>o.recipeId===r.id)).map(r=>({recipeId:r.id,mode:"auto" as const,amount:0}))].map(o=>{const r=recipes.find(q=>q.id===o.recipeId)!;return {...o,label:r.label,status:o.mode==="auto"?(r.orderOnly?"Made to order":tradeRecipeBlocker(r,info)||(autoFull(r)?`Enough (${stored(r)}/${r.autoCap} made unasked; order more)`:"Ready")):orderStatus(t,o,r,info)};});
 }
 // House upgrades (crafting plan step 4): each furniture piece the next level uses up, what is in store and what the
 // Carpenter has on order; `note` says why the Carpenter can't make it yet ("" when it can).
@@ -458,7 +461,7 @@ export const dishKnown = (id: DishId) => KNOWN_DISHES.includes(id) || !!state.pr
 export function recipeReady(r: Recipe, ordered = false): boolean {
   if (r.dish && !dishKnown(r.dish)) return false;
   if (r.seasonsOnly && state.seasonsOff) return false;
-  if (r.cap !== undefined && itemCount(r.output) >= r.cap) return false;
+  if (r.cap !== undefined && stored(r) >= r.cap) return false;
   if (!state.creative) for (const [k, n] of Object.entries(r.stock ?? {})) if (state.stock[k as ResourceKey] < (n ?? 0) + reserveOf(r, k, ordered)) return false;
   for (const [id, n] of Object.entries({ ...(r.items ?? {}), ...(r.needs ?? {}) }) as [ItemId, number][]) if (itemCount(id) < n) return false;
   return true;
@@ -471,7 +474,7 @@ export function stationIdleReason(t: TileType, level = 1): string {
     const name = PROGRESSION.items[r.output].label;
     if (r.seasonsOnly && state.seasonsOff) return `${name}: not needed (no winters)`;
     if ((r.stationLevel ?? 1) > 1 && level < r.stationLevel!) return `${name}: needs a level-${r.stationLevel} ${buildingLabel(t)}`;
-    if ((r.cap !== undefined && itemCount(r.output) >= r.cap) || (autoFull(r) && !tradeOrders(t).some((o) => o.recipeId === r.id && o.mode !== "auto"))) return `${name}: ${itemCount(r.output)} in store (enough)`;
+    if ((r.cap !== undefined && stored(r) >= r.cap) || (autoFull(r) && !tradeOrders(t).some((o) => o.recipeId === r.id && o.mode !== "auto"))) return `${name}: ${stored(r)} in store (enough)`;
     const ordered = tradeOrders(t).some((o) => o.recipeId === r.id && o.mode !== "auto");
     const short = Object.entries(r.stock ?? {}).filter(([k, n]) => !state.creative && state.stock[k as ResourceKey] < (n ?? 0) + reserveOf(r, k, ordered)).map(([k]) => k);
     for (const [id, n] of Object.entries({ ...(r.items ?? {}), ...(r.needs ?? {}) }) as [ItemId, number][]) if (itemCount(id) < n) short.push(PROGRESSION.items[id].label);
@@ -571,6 +574,10 @@ export function updateStationWork(c: Colonist): boolean {
       const after=workerLevel(c); if(after>before) broadcastEvent("build", c.person.name+" is now a level-"+after+" "+PROFESSION_LABEL[prof]);
     }
     const made = job.recipe.output;
+    if (made === "fishCatch") {
+      dockLands(c.postX, c.postY, job.units);
+      return true;
+    }
     if (isBoatKind(made)) {
       for (let i = 0; i < job.units; i++) launchBoat(made, c.postX, c.postY, trade);
       broadcastEvent("build", `${PROGRESSION.items[made].label} finished: it is moored by the ${buildingLabel(trade)}`);
@@ -729,7 +736,7 @@ function recipeShort(r: Recipe): string {
   for (const [id, n] of Object.entries(r.needs ?? {}) as [ItemId, number][]) if (itemCount(id) < n) return `Needs a ${PROGRESSION.items[id].label} in the stores`;
   // The same cap as a station's worker (no uncapped fallback by hand).
   const cap = outputCap(r.output);
-  if (cap !== undefined && itemCount(r.output) >= cap) return `${PROGRESSION.items[r.output].label}: ${itemCount(r.output)} in store (enough: the cap is ${cap})`;
+  if (cap !== undefined && stored(r) >= cap) return `${PROGRESSION.items[r.output].label}: ${stored(r)} in store (enough: the cap is ${cap})`;
   return "";
 }
 

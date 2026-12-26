@@ -29,6 +29,7 @@
     "./regionNature": "./src/regionNature.ts",
     "./regions": "./src/regions.ts",
     "./boats": "./src/boats.ts",
+    "./fish": "./src/fish.ts",
     "./water": "./src/water.ts",
     "./streaming": "./src/streaming.ts",
     "./camps": "./src/camps.ts",

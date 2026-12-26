@@ -3,6 +3,7 @@
 // requires. The server checks placements / upgrades / crafts against it (server/src/progression.ts); the client
 // builds its locked "needs: X" build-menu text, Next steps and Craft-by-hand panel from the server's
 // `progression` snapshot, which is computed from this table.
+import { FISH, FISH_IDS, type FishId } from "./fish.js";
 import { COMMON_DISHES, DISHES, type DishId } from "./cooking.js";
 import { TileType } from "./protocol.js";
 import { MINE_IRON_RESERVE } from "./mines.js";
@@ -51,6 +52,8 @@ export type ItemId =
   // Hero's garden + cooking (FARMING-2026-11-30.md, shared/src/cooking.ts): rare seeds, their graded produce, dishes.
   | "goldenBeetSeeds" | "saffronBulbs" | "honeyMelonSeeds" | "goldenBeet" | "saffron" | "honeyMelon"
   | "beetStew" | "saffronBroth" | "melonTart"
+  // Q7.4 fish (shared/src/fish.ts), the hero's rod and the net; fishCatch is what the Dock's fishers bring in (it becomes fish).
+  | import("./fish.js").FishId | "fishingRod" | "fishingNet" | "fishCatch"
   | "peas" | "turnip" | "pumpkin" | "meatPie" | "peasePottage" | "turnipStew" | "pumpkinBread" | "fruitTart"
   // Furniture (PLAN-CRAFTING-2026-12-10 step 4): made to order by the Carpenter, used up by house upgrades.
   | "bed" | "table" | "chair" | "chest" | "shelf"
@@ -226,6 +229,10 @@ export const PROGRESSION = {
     wheatSeeds: { label: "Wheat seeds", desc: "A seed bag: the hero sows one per tilled tile (hotbar 3).", group: "material" },
     hempSeeds: { label: "Hemp seeds", desc: "A seed bag: the hero sows one per tilled tile (hotbar 3, press again for hemp).", group: "material" },
     hay: { label: "Hay", desc: "Straw left by every wheat harvest. Animal feed (2 feed each); grain feeds them too.", group: "material" },
+    ...(Object.fromEntries(FISH_IDS.map((f) => [f, { label: FISH[f].label, desc: `From ${FISH[f].water === "sea" ? "the sea" : `a ${FISH[f].water}`}${FISH[f].rare ? ". Too fine to eat at home: sell it in a town" : ". Food (eaten at dawn), and it sells in towns"}.`, group: "food" }])) as Record<FishId, ItemDef>),
+    fishingRod: { label: "Fishing rod", desc: "Hold E by the water, and let go when a fish bites. Quicker than bare hands, and rare fish take it more often.", group: "tool" },
+    fishingNet: { label: "Fishing net", desc: "The Dock's fishers land more than twice as much with one. The hero casts it too, if there is no rod in the stores.", group: "tool" },
+    fishCatch: { label: "Fish", desc: "What the Dock's fishers bring in: the fish of its water, by the season.", group: "food" },
     egg: { label: "Eggs", desc: "Laid daily by chickens in a Chicken Coop. Food (eaten at dawn).", group: "food" },
     milk: { label: "Milk", desc: "From cows in a Livestock Barn, daily. Food (eaten at dawn).", group: "food" },
     carpenterTools: { label: "Carpenter's tools", desc: "Saw, adze and mallet: the Livestock Barn, Pig Sty and Sheep Pen need them.", group: "tool" },
@@ -317,6 +324,7 @@ export const PROGRESSION = {
     {id:"blowpipe",label:"Make Blowpipe",output:"blowpipe",amount:1,station:TileType.Blacksmith,items:{bronze:1},seconds:25,cap:1},
     {id:"coinDies",label:"Make Coin dies",output:"coinDies",amount:1,station:TileType.Blacksmith,items:{bronze:1},seconds:25,cap:1},
     { id: "woodenMallet", label: "Carve a wooden mallet", output: "woodenMallet", amount: 1, stock: { wood: 3 }, needs: { stoneAxe: 1 }, station: TileType.CarpentersShop, seconds: 20, cap: 1 },
+    { id: "fishingRod", label: "Make a fishing rod", output: "fishingRod", amount: 1, stock: { wood: 4, cotton: 2 }, station: "hand" },
     { id: "stoneAxe", label: "Knap a stone axe", output: "stoneAxe", amount: 1, stock: { wood: 2, rock: 3 }, station: "hand" },
     // The same axe from a Mason's Yard, so villagers can replace it (the hand recipe stays for the hero).
     { id: "stoneAxeMason", label: "Knap a stone axe", output: "stoneAxe", amount: 1, stock: { wood: 2, rock: 3 }, needs: { woodenMallet: 1 }, station: TileType.MasonsYard, seconds: 30, cap: 1 },
@@ -345,6 +353,10 @@ export const PROGRESSION = {
     { id: "minePump", label: "Build a bucket pump", output: "minePump", amount: 1, stock: { wood: 8, iron: 4 }, needs: { stoneAxe: 1, carpenterTools: 1 }, station: TileType.CarpentersShop, seconds: 30, cap: 1 },
     // Q4c.1 boats: rope is kept in store, boats are only made to order (a finished one is moored at the yard's shore).
     { id: "rope", label: "Twist rope", output: "rope", amount: 1, stock: { cotton: 2 }, station: TileType.Dock, seconds: 15, cap: 60, autoCap: 10 },
+    // Q7.4: fishers at the Dock, better with a net (kept). fishing.ts decides which fish.
+    { id: "fishingNet", label: "Knot a fishing net", output: "fishingNet", amount: 1, stock: { cotton: 6 }, station: TileType.Dock, seconds: 40, cap: 2, autoCap: 1 },
+    { id: "netFish", label: "Fish with the net", output: "fishCatch", amount: 5, needs: { fishingNet: 1 }, station: TileType.Dock, seconds: 28, cap: 200, autoCap: 60 },
+    { id: "lineFish", label: "Fish with lines", output: "fishCatch", amount: 2, station: TileType.Dock, seconds: 28, cap: 200, autoCap: 60 },
     { id: "rowboat", label: "Build a rowboat", output: "rowboat", amount: 1, stock: { wood: 12 }, items: { rope: 1 }, station: TileType.Dock, seconds: 60, cap: 8, orderOnly: true },
     { id: "fishingBoat", label: "Build a fishing boat", output: "fishingBoat", amount: 1, stock: { wood: 24 }, items: { rope: 3 }, station: TileType.Dock, seconds: 100, cap: 8, orderOnly: true },
     { id: "riverBarge", label: "Build a river barge", output: "riverBarge", amount: 1, stock: { wood: 50, iron: 6 }, items: { rope: 6 }, station: TileType.Shipyard, seconds: 180, cap: 6, orderOnly: true },
@@ -779,6 +791,8 @@ export const FOOD_ITEMS: { id: ItemId; food: number; happiness: number; preserve
   // Stardew phase 5d: animal products.
   { id: "milk", food: 1, happiness: 2 },
   { id: "egg", food: 0.5, happiness: 2 },
+  // Q7.4: the common fish (rare ones are kept to sell).
+  ...FISH_IDS.filter((f) => !FISH[f].rare).map((id) => ({ id: id as ItemId, food: FISH[id].food, happiness: 3 })),
   { id: "cheese", food: 2, happiness: 4, preserved: true },
   { id: "smokedMeat", food: 2, happiness: 3, preserved: true },
   { id: "saltedMeat", food: 2, happiness: 2, preserved: true },

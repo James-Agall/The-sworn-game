@@ -1,7 +1,8 @@
 // Q4c.8 the crews of the clan's own boats: so many hands to a kind (BOATS crew), who eat and draw wages each dawn at the rates of
 // your own militia (armyUpkeep.ts), after the soldiers. Unpaid or unfed for as long as a soldier would bear it, they go
 // ashore, and the boat lies idle until a crew is taken on again. A crew can be paid off to lay a boat up at no cost. A hired
-// boat's crew is in its hire. A fishing boat lying at a yard of yours brings in fish (it keeps as meat).
+// boat's crew is in its hire. A fishing boat lying at a yard of yours brings in fish (fishing.ts).
+import { boatLands } from "./fishing.js";
 import { BOATS, type BoatFleetRow } from "@colony/shared/boats";
 import { fleet, troopRation, troopWage, upkeepRule } from "./armyUpkeep.js";
 import type { Boat } from "./boats.js";
@@ -37,9 +38,7 @@ export const noCrew = (b: Boat) => (b.laidUp ? `The ${label(b)} has no crew: tak
 export function crewsDawn() {
   const boats = state.progress.boats;
   if (!boats) return;
-  let catches = 0;
-  for (const b of boats) if (fishes(b)) catches += fishCatch();
-  state.stock.meat += catches;
+  for (const b of boats) if (fishes(b)) boatLands(Math.floor(b.x), Math.floor(b.y), fishCatch()); // Q7.4: the fish of that water
   let gold = 0, food = 0;
   const store = () => Math.max(0, state.stock.grain) + Math.max(0, state.stock.fruit) + Math.max(0, state.stock.meat);
   for (const b of boats) {

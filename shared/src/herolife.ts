@@ -16,17 +16,17 @@ import { ROLE_PERKS } from "./namedRoles.js";
 // ---- pack (carried goods) ----
 // cotton (Stardew phase 5a): hemp fibre the hero harvests (the stock's cotton when deposited).
 // Worker shops (shared/src/shops.ts): wool, cloth and tools bought from a worker ride in the pack too.
-export type PackGood = "wood" | "rock" | "iron" | "grain" | "meat" | "fruit" | "fish" | "cotton" | "wool" | "clothes" | "tools";
-export const PACK_GOODS: PackGood[] = ["wood", "rock", "iron", "grain", "meat", "fruit", "fish", "cotton", "wool", "clothes", "tools"];
+export type PackGood = "wood" | "rock" | "iron" | "grain" | "meat" | "fruit" | "cotton" | "wool" | "clothes" | "tools";
+export const PACK_GOODS: PackGood[] = ["wood", "rock", "iron", "grain", "meat", "fruit", "cotton", "wool", "clothes", "tools"];
 export const PACK_LABEL: Record<PackGood, string> = {
-  wood: "Wood", rock: "Stone", iron: "Iron ore", grain: "Grain", meat: "Meat", fruit: "Fruit", fish: "Fish", cotton: "Hemp fibre",
+  wood: "Wood", rock: "Stone", iron: "Iron ore", grain: "Grain", meat: "Meat", fruit: "Fruit", cotton: "Hemp fibre",
   wool: "Wool", clothes: "Cloth", tools: "Tools",
 };
-export const PACK_WEIGHT: Record<PackGood, number> = { wood: 1, rock: 2, iron: 2, grain: 0.5, meat: 0.5, fruit: 0.5, fish: 0.5, cotton: 0.5, wool: 0.5, clothes: 0.5, tools: 1 };
+export const PACK_WEIGHT: Record<PackGood, number> = { wood: 1, rock: 2, iron: 2, grain: 0.5, meat: 0.5, fruit: 0.5, cotton: 0.5, wool: 0.5, clothes: 0.5, tools: 1 };
 // Carry capacity (weight units). Over half full the hero slows down, to x0.75 when full; full = no more gathering.
 export const PACK_CAP = 40;
 // Food value of one unit eaten from the pack (needs are 0-100).
-export const PACK_FOOD: Partial<Record<PackGood, number>> = { meat: 25, fish: 22, fruit: 15, grain: 10 };
+export const PACK_FOOD: Partial<Record<PackGood, number>> = { meat: 25, fruit: 15, grain: 10 };
 
 // ---- needs (mild: they slow you down and block healing, never kill) ----
 export const NEED_MAX = 100;
@@ -133,7 +133,7 @@ export const GATHER: Record<GatherKind, GatherDef> = {
   quarry: { label: "Quarrying", skill: "mining", good: "rock", amount: 1, seconds: 3, tool: "stonePick" },
   mine: { label: "Mining ore", skill: "mining", good: "iron", amount: 1, seconds: 4, tool: "stonePick" },
   forage: { label: "Foraging", skill: "foraging", good: "fruit", amount: 2, seconds: 2 },
-  fish: { label: "Fishing", skill: "fishing", good: "fish", amount: 1, seconds: 5 },
+  fish: { label: "Fishing", skill: "fishing", good: "meat", amount: 0, seconds: 5 }, // Q7.4: fish.ts FISHING has its times; the catch goes to the stores
 };
 export function gatherKindOf(tile: TileType, ripeForage: boolean): GatherKind | null {
   if (tile === TileType.Tree) return "chop";
@@ -204,7 +204,7 @@ export const PERSONAL_BUILD_MAX = 6;
 // outdoors, or the barracks inside).
 export type NpcRole = "leader" | "trader" | "villager" | "questGiver" | "folk" | "priest" | "keeper" | "furniture" | "patron" | "herald" | "smith" | "captain";
 export type DialogueAction =
-  | "directions" | "bye" | "trade" | "sellPack" | "askWork" | "quests" | "gift" | "rumour" | "alliance" | "train" | "fare" | "lodging"
+  | "directions" | "bye" | "trade" | "sellPack" | "sellFish" | "sellFishKind" | "askWork" | "quests" | "gift" | "rumour" | "alliance" | "train" | "fare" | "lodging"
   // Family: the Elder's kin (courtship / the in-law levy), courting, proposing, the ceremony, parting.
   | "kin" | "court" | "courtGift" | "propose" | "marry" | "kinLevy" | "part"
   // Stardew phase 5c (interiors): open the building's panel, the bed (sleep to dawn / nap), the chest (store / take).
@@ -271,6 +271,7 @@ export const DIALOGUE: Record<NpcRole, Record<string, DialogueNodeDef>> = {
       choices: [
         { label: "Show me your goods.", action: "trade", tiers: TRADING },
         { label: "Buy what I carry.", action: "sellPack", tiers: TRADING },
+        { label: "Buy my fish.", action: "sellFish", tiers: TRADING },
         { label: "Sell animals.", action: "sellAnimals", tiers: TRADING },
         { label: "Buy my spare gear.", action: "sellGear", tiers: TRADING },
         { label: "Sell me a repair kit.", action: "buyRepairKit", tiers: TRADING },
@@ -531,7 +532,8 @@ export interface HeroLifeSnapshot {
   // Hold-E progress (0-1) and what is being done (also a tool use).
   // Q5.12 `work`: the hero's own labour on a tile, for its swings, sounds and bar (client game/heroWork.ts); a tree's `p`
   // then counts all its chops.
-  gather?: { label: string; p: number; work?: HeroWork };
+  // bite: a fish is on (Q7.4): let go of E now.
+  gather?: { label: string; p: number; work?: HeroWork; bite?: true };
   // Stardew phase 5a: energy (stamina) and the watering can's charges.
   energy: number;
   water: number;

@@ -28,7 +28,8 @@ const ok = (cond: unknown, msg: string) => { assert(cond, msg); passed++; };
 // ---- A: coverage and reachable blocks (pure) ----
 const heroTiles = (Object.keys(STATION_SKILL).map(Number) as T[]).filter((t) => playerStationRecipes(t).length > 0);
 for (const r of PROGRESSION.recipes) {
-  if (r.station === "hand") { ok(r.output === "stoneAxe", `${r.id}: the only hand recipe is the stone axe`); continue; }
+  if (r.station === "hand") { ok(r.output === "stoneAxe" || r.output === "fishingRod", `${r.id}: the only hand recipes are the stone axe and the fishing rod`); continue; }
+  if (r.output === "fishCatch") continue; // Q7.4: the hero fishes at the water, not at a bench
   ok(playerStationRecipes(r.station).some((q) => q.id === r.id), `${r.id}: the hero can make it at ${T[r.station]}`);
 }
 for (const t of Object.keys(CRAFT_RECIPES).map(Number) as T[]) ok(heroTiles.includes(t), `artisan ${T[t]}: a hero workshop`);

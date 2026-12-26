@@ -13,6 +13,7 @@ import { loadBuildingTemplates } from "./src/buildingTemplates.js";
 import { loadSettlementTemplates } from "./src/settlementTemplates.js";
 import { loadCampTemplates } from "./src/camps.js";
 import { addBoat, floats, sanitizeBoats } from "./src/boats.js";
+import { fishInStore } from "./src/fishing.js";
 import { crewsDawn, fishCatch, handleBoatCrew } from "./src/crews.js";
 import { armyUpkeepView, troopRation, troopWage } from "./src/armyUpkeep.js";
 import { handleBoatOrder } from "./src/sailing.js";
@@ -67,14 +68,14 @@ withClan(clans[0], () => {
   const net = addBoat("fishingBoat", [sea!]);
   Object.assign(state.stock, { gold: 100, grain: 100, fruit: 0, meat: 0 });
   crewsDawn();
-  assert.equal(state.stock.meat, 0, "no fish without a yard to land them");
+  assert.equal(fishInStore(), 0, "no fish without a yard to land them");
   let land = -1;
   for (let y = sea![1] - 8; y <= sea![1] + 8 && land < 0; y++) for (let x = sea![0] - 8; x <= sea![0] + 8; x++) if (!floats(x, y)) { land = y * W + x; break; }
   assert.ok(land >= 0, "a shore near");
   setTile(land, TileType.Dock);
   assert.equal(view().fleet[0].fish, fishCatch());
   crewsDawn();
-  assert.ok(state.stock.meat === fishCatch() && net.kind === "fishingBoat", `${state.stock.meat} fish`);
+  assert.ok(fishInStore() === fishCatch() && net.kind === "fishingBoat", `${fishInStore()} fish`);
   log(`PASS a fishing boat at a Dock lands ${fishCatch()} fish a day (its crew eats ${view().fleet[0].food})`);
 });
 process.exit(0);

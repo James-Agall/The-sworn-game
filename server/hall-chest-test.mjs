@@ -1,7 +1,7 @@
 // Scripted test: Inventory 2026-11-26 (INVENTORY-2026-11-26.md), the Town Center's Great hall chest. The hero walks
 // into their Town Center through its door (walking north into it, the real `input` message); every hall layout (the 3
 // variants) validates and has a chest that can be walked up to from the entrance; E by the chest opens "Hall chest"
-// with "Deposit carried goods" (deposit one good, deposit all: into the shared stockpile, fish counting as meat) and
+// with "Deposit carried goods" (deposit one good, deposit all: into the shared stockpile) and
 // the private chest one choice further; the hall keeps its last chest when redecorated; the per-good `deposit` hero
 // action next to the Town Center; and depositing away from any own store gives the existing refusal.
 // Needs a FRESH private server: `npm test -- hall-chest`.
@@ -113,11 +113,11 @@ for (const variant of [0, 1, 2]) {
 const { map, spots } = layouts[0];
 await ins({ variant: 0 });
 await ins({ enter: { tx: tc.x, ty: tc.y } });
-await life({ pack: { wood: 5, rock: 3, fish: 2 } });
+await life({ pack: { wood: 5, rock: 3, meat: 2 } });
 await ins({ at: { x: px(spots[0][0]), y: px(spots[0][1]) } });
 const s0 = await stock();
 await pressE();
-result(dlg()?.npc?.name === "Hall chest" && /Deposit carried goods/.test(dlg().text) && choiceIdx(/Deposit all carried goods/) >= 0 && choiceIdx(/^Deposit 5 wood/) >= 0 && choiceIdx(/^Deposit 2 fish/) >= 0,
+result(dlg()?.npc?.name === "Hall chest" && /Deposit carried goods/.test(dlg().text) && choiceIdx(/Deposit all carried goods/) >= 0 && choiceIdx(/^Deposit 5 wood/) >= 0 && choiceIdx(/^Deposit 2 meat/) >= 0,
   `E by the chest: ${dlg()?.npc?.name}: ${dlg()?.text?.replace(/\n/g, " / ")} [${dlg()?.choices?.map((x) => x.label).join(" | ")}]`);
 let L = await life({ choice: choiceIdx(/^Deposit 5 wood/) });
 let s1 = await stock();
@@ -125,7 +125,7 @@ result(s1.wood === s0.wood + 5 && !L.life.pack.wood && L.life.pack.rock === 3 &&
 L = await life({ choice: choiceIdx(/Deposit all carried goods/) });
 const s2 = await stock();
 result(s2.rock === s1.rock + 3 && s2.meat === s1.meat + 2 && Object.keys(L.life.pack).length === 0 && choiceIdx(/Deposit all/) >= 0 && dlg().choices[choiceIdx(/Deposit all/)].disabled,
-  `deposit all: rock ${s1.rock} -> ${s2.rock}, meat ${s1.meat} -> ${s2.meat} (fish), pack empty; "Deposit all" now disabled (${dlg().choices[choiceIdx(/Deposit all/)]?.disabled})`);
+  `deposit all: rock ${s1.rock} -> ${s2.rock}, meat ${s1.meat} -> ${s2.meat}, pack empty; "Deposit all" now disabled (${dlg().choices[choiceIdx(/Deposit all/)]?.disabled})`);
 await life({ pack: { grain: 4 } });
 await life({ choice: choiceIdx(/private storage/) });
 result(dlg()?.npc?.name === "Chest" && choiceIdx(/Store everything/) >= 0, `"Use the hall chest" opens the private chest (${dlg()?.choices?.map((x) => x.label).join(" | ")})`);
