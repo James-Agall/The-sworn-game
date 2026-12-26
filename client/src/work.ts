@@ -386,6 +386,12 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
       line.textContent = why;
       el.append(line);
     }
+    for (const what of v.life ?? []) {
+      const line = document.createElement("div");
+      line.className = "pcv-reason pcv-life";
+      line.textContent = `Their life, ${what.replace(/^Day/, "day")}`;
+      el.append(line);
+    }
     if (!v.reasons.length) {
       const line = document.createElement("div");
       line.className = "pcv-reason";

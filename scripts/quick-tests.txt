@@ -177,3 +177,4 @@ server/fishing-test.mts
 server/reign-test.mts
 server/heir-test.mts
 server/role-talk-test.mts
+server/life-events-test.mts

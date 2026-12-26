@@ -179,6 +179,8 @@ export interface Person {
 export interface VillagerMemory {
   trait: VillagerTrait;
   opinion: number;
+  // Q7.14: the big things in their life (lifeEvents.ts), oldest first.
+  life?: import("./lifeEvents.js").LifeEvent[];
   // sorry: the hero has apologised for this one.
   reasons: { d: number; text: string; day: number; sorry?: boolean }[];
   // Dawns in a row at or below VILLAGE.LEAVE_AT.

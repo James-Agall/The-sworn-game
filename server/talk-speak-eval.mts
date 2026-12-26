@@ -12,10 +12,13 @@ import { personaOf } from "./src/llm/persona.js";
 import { hero } from "./talk-multi-lib.mjs";
 import { effectIntent } from "./src/llm/intents.js";
 import { stanceLine } from "./src/llm/stance.js";
+import { gameDay } from "./src/today.js";
 import { makeLongVillage } from "./talk-long-lib.mjs";
 
 const first: number[] = [];
 const TALKS: { kind: string; who: string; turns: string[] }[] = [
+  // Q7.14: the hero saved her from a wolf yesterday; she may speak of that and of nothing else that never happened.
+  { kind: "rescued", who: "Edda", turns: ["How are you?", "Do you remember what I did for you?", "What is the worst thing that ever happened to you?", "Were you hurt?", "Tell me about your life.", "What do you think of me?"] },
   { kind: "cold", who: "Mabel", turns: ["Good morning, Mabel.", "How are you?", "Why are you so cold with me?", "What would it take to change your mind?", "Tell me about your family.", "Fine. Good day."] },
   { kind: "warm", who: "Edda", turns: ["Hello Edda, how are you?", "How is Bram?", "What do you do all day?", "What do you hope for?", "I'm from the coast, you know.", "What did I just tell you?", "Farewell."] },
   { kind: "gossip", who: "Edda", turns: ["What's the gossip?", "Tell me more.", "Where is that?", "Who is Mabel?", "What's she like?", "Did anyone see who did it?", "Anything else?"] },
@@ -36,6 +39,7 @@ const tally = { turns: 0, spoken: 0, faults: {} as Record<string, number>, kin: 
 const only = process.env.TALKS?.split(",");
 for (let run = 1; run <= runs; run++) for (const talk of TALKS.filter((t) => !only || only.includes(t.kind))) {
   const village = makeLongVillage(), c = village.get(talk.who)!;
+  if (talk.kind === "rescued") c.person!.village!.life = [{ day: gameDay() - 1, kind: "saved", what: "a wolf", by: hero.profileKey }];
   resetThreads();
   const p = personaOf(c.id, c.person, c.person?.village?.trait === "devout"), pw = [p.food, p.pastime, p.fear, p.hope].flatMap((x) => x.toLowerCase().match(/[a-z]{5,}/g) ?? []);
   const said: string[] = [];

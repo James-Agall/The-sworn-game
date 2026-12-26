@@ -1,6 +1,8 @@
 // Conversations with a shape (PLAN-CONVERSATIONS-2026-12-08.md, QUEUE-ALL C3/C7/C8). Code decides what each reply is
 // about (the MOVE), writes the line from true facts, keeps the thread, and offers replies. With the model on it only
 // re-voices that line (llm/revoice.ts). Used for the clan's own named villagers.
+import { ASKS_LIFE, lifeAnswer, lifeLine, lifeOfVillager, savedBy } from "./lifeEvents.js";
+import { gameDay } from "./today.js";
 import { LORE, type LoreEntry } from "@colony/shared/lore";
 import { firstNameOf } from "@colony/shared/personNames";
 import type { Colonist, Player } from "./types.js";
@@ -20,7 +22,7 @@ export type MoveKind =
   | "memory" | "lore" | "react" | "promiseAsk" | "promise" | "noPromise" | "opinion" | "self" | "meta" | "stance" | "other" | "offer" | "comfort" | "apologise" | "thanks" | "unsure" | "lead" | "jobAsk" | "jobYes" | "peace";
 // ask: the suggested replies are buttons the player needs now, also when typing leads.
 export interface Reply { move: MoveKind; line: string; suggest: string[]; loreId?: string; tidingId?: number; ask?: boolean; note?: string }
-interface Thread { tidingId?: number; person?: string; loreId?: string; told?: string; awaitingWord?: boolean; wordOn?: "request"; job?: JobPlace; mourned?: boolean; turns: number; last?: MoveKind; asked?: MoveKind[]; loreTold?: string[]; remarked?: string[]; offered?: boolean }
+interface Thread { tidingId?: number; person?: string; loreId?: string; told?: string; awaitingWord?: boolean; wordOn?: "request"; job?: JobPlace; mourned?: boolean; savedTold?: boolean; lifeTold?: string[]; turns: number; last?: MoveKind; asked?: MoveKind[]; loreTold?: string[]; remarked?: string[]; offered?: boolean }
 
 const threads = new Map<string, Thread>();
 const threadKey = (c: Colonist, p: Player) => `${p.profileKey}:${c.id}`;
@@ -237,6 +239,19 @@ export function converse(c: Colonist, p: Player, said: string, meant?: Meaning |
     return done(personal + (again ? `As I said: ${parts[0].trim()}` : parts.slice(0, 2).join("").trim()), { loreId: l.id });
   };
 
+  // Q7.14: the big things in their life. Asked outright, the one that weighs most; a rescue of the last day comes up unasked.
+  if (ASKS_LIFE.test(said) && opinion > COLD && !["promise", "comfort", "apologise", "meta"].includes(move)) {
+    move = "memory";
+    const e = lifeAnswer(c, said, p);
+    if (e) credit(1, "you asked about their life");
+    const line = e && lifeLine(e, hero), again = !!line && !!th.lifeTold?.includes(line);
+    if (line) th.lifeTold = [...(th.lifeTold ?? []), line].slice(-8);
+    return done(line ? (again ? "As I said: " : "") + line : "Nothing to make a tale of. Quiet years, thank the Saint.");
+  }
+  if (/\b(?:(?:were|are|did) you (?:get )?(?:badly )?(?:hurt|harmed|wounded|injured|all ?right|frightened|scared)|did it (?:hurt|bite))\b/i.test(said)) {
+    const e = savedBy(c, hero);
+    if (e && gameDay() - e.day < 7) return done("More frightened than hurt. It would have been worse without you.");
+  }
   if (move === "promise") {
     const req = wordOn === "request" ? offeredRequest(c) : undefined;
     if (req) { acceptRequest(req, true); credit(1, "you gave them your word"); return done("Then I will hold you to it. It is in your journal."); }
@@ -320,6 +335,8 @@ export function converse(c: Colonist, p: Player, said: string, meant?: Meaning |
   if (move === "mind") {
     // Grief comes before the village's news, once.
     if (v?.mourning && !th.mourned) { th.mourned = true; const r = done("I am still mourning. Some days are easier than others."); return r.suggest[0] === SORRY_LOSS ? { ...r, ask: true } : r; }
+    const saved = savedBy(c, hero);
+    if (saved && gameDay() - saved.day <= 1 && !th.savedTold) { th.savedTold = true; th.lifeTold = [lifeLine(saved, hero)]; return done(lifeLine(saved, hero)); }
     const known = tidingsKnownBy(c), t = known.find((x) => !x.told.includes(hero)) ?? known[0];
     if (t) return done(th.tidingId === t.id ? "It is that same business that troubles me." : tell(t));
     if (v?.request) return done(`There is something. ${v.request.replace(/^(Asking|Your errand): /, "I could use a hand: ")}.`);
@@ -376,8 +393,11 @@ export function converse(c: Colonist, p: Player, said: string, meant?: Meaning |
     if (opinion <= COLD) return done("My family is my own business.");
     credit(1, "you asked after their family");
     if (!kin.length && /\b(?:parents?|mother|father|mum|mom|dad)\b/i.test(said)) return done("My parents are long gone. I do not talk of them much.");
+    const gone = lifeOfVillager(c).filter((e) => e.kind === "lost").at(-1);
+    if (!kin.length && gone) return done(lifeLine(gone));
     if (!kin.length) return done(v?.sweetheart ? `No family to speak of yet, but there is ${v.sweetheart.name}.` : "I have no family here.");
-    const known = kin.slice(0, 4).map((k) => `${KIN[k.rel ?? ""] ?? "There is also"} ${k.name}.`).join(" ");
+    const lost = lifeOfVillager(c).filter((e) => e.kind === "lost").at(-1);
+    const known = kin.slice(0, lost ? 3 : 4).map((k) => `${KIN[k.rel ?? ""] ?? "There is also"} ${k.name}.`).join(" ") + (lost ? ` ${lifeLine(lost)}` : "");
     const askedChild = /child|son|daughter|kids?\b/i.test(said) && !kin.some((k) => k.rel === "child");
     const plans = askedChild && /\b(?:plan\w*|want\w*|hop\w*|think\w*|ever|one day|someday)\b/i.test(said);
     const askedParent = /\b(?:parents?|mother|father|mum|mom|dad)\b/i.test(said) && !kin.some((k) => k.rel === "parent");
@@ -451,6 +471,8 @@ export function converse(c: Colonist, p: Player, said: string, meant?: Meaning |
     const heard = memoryOf(c)?.heroFacts?.filter((x) => x.hero === hero).at(-1)?.text;
     if (!bits.length && before.length) bits.push(`You told me ${before.slice(-2).join(", and ")}.`);
     else if (!bits.length && heard) bits.push(heard.replace(/^The hero/, "You"));
+    const saved = savedBy(c, hero);
+    if (saved && (deeds || !bits.length)) return done(`${lifeLine(saved, hero)}${bits.length ? ` ${bits[0]}` : ""}`);
     const reason = lastDeed(c);
     if (reason && /for you|i done|did i do/i.test(said)) bits.unshift(`I remember: ${recall(reason.text)}.`);
     return done(bits.join(" ") || "We have not spoken of much yet.");
@@ -467,6 +489,8 @@ export function converse(c: Colonist, p: Player, said: string, meant?: Meaning |
     const r = (c.person?.village?.reasons ?? []).filter((x) => !x.text.startsWith("heard"));
     const good = r.find((x) => x.d > 0), bad = r.find((x) => x.d < 0), cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
     if (opinion <= COLD) return done(bad ? `Not much. ${cap(recall(bad.text))}, and I have not forgotten.` : "Not much, so far. You will have to earn better.");
+    const saved = savedBy(c, hero);
+    if (saved && opinion > COLD) return done(`${opinion >= WARM ? "I think well of you." : "Better than of most."} ${lifeLine(saved, hero)}`);
     if (opinion >= WARM) return done(good ? `I think well of you. ${cap(recall(good.text))}.` : "I think well of you.");
     return done(good ? `Well enough. ${cap(recall(good.text))}, and that counts for something.` : "I hardly know you yet. Give it time.");
   }

@@ -2,6 +2,7 @@
 // landed"). The hero is a person (HeroLife.family, saved with the hero profile): `selfId` is what other persons'
 // `parents` / `spouse` point at. Children and siblings are derived from the living colonists. Dialogue for courtship
 // and marriage lives in herolife.ts and calls the state changes here.
+import { noteLife } from "./lifeEvents.js";
 import { reignLine } from "./reignLog.js";
 import { gameDay } from "./today.js";
 import { onHeroMarried, onHeroParted } from "./romance.js";
@@ -287,6 +288,7 @@ export function heroChild(p: Player, sp: Colonist): Colonist | null {
   for (const [k, v] of Object.entries(sp.person?.xp ?? {})) if (v && v > 0) xp[k] = Math.floor(v * CHILD_TALENT_SHARE);
   if (Object.keys(xp).length) person.xp = xp;
   f.lastBirthTick = state.cycleTick;
+  noteLife(sp, "child", person.name);
   const c = spawnVillager(tc, person);
   reignLine(p.clan ?? 0, `A child is born: ${person.name}`);
   broadcastEvent("milestone", `A child is born to ${heroName(p)} and ${sp.person!.name}: ${person.name}`);

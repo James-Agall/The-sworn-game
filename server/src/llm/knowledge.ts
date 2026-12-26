@@ -1,3 +1,4 @@
+import {lifeFact,lifeOfVillager} from '../lifeEvents.js';
 import { calendarNow, weatherNow } from "../today.js";
 import { STOP, words } from "./words.js";
 import type {Colonist,Player} from '../types.js';
@@ -77,6 +78,7 @@ export function buildKnowledge(s:Speaker,p:Player,name:string,role:string,questi
  // Tidings: what they saw or heard of what has happened (server/src/tidings.ts).
  if(c)for(const f of tidingFacts(c))add(f,[...NEWS,...DANGER,...words(f)],2);
  const memory=memoryOf(s);
+ if(c)for(const e of lifeOfVillager(c).slice(-4))add(lifeFact(e,p.profileKey),['remember','life','happened','worst','best','saved','lost',...words(e.what)],1);
  for(const x of memory?.events??[])add(`You witnessed: ${x.text}`,[...NEWS,...words(x.text)],1);
  if(c){
   const news=crierLog().filter(x=>x.clan===(c.clan??0)).slice(-8).reverse();

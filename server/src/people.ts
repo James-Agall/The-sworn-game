@@ -1,6 +1,7 @@
 // people.ts: Village life (docs/colony2d/PLAN-village-life.md). Phase 2: homes, children, aging, immigrants and
 // rescued prisoners; phase 3: training soldiers at unit buildings from a free villager + tier-matched gear.
 // The person model itself (Colonist.person, free villagers, staffPost / vacancies) lives in colonists.ts.
+import { noteLife } from "./lifeEvents.js";
 import { reignHooks } from "./reignLog.js";
 import { TICK_RATE, TileType, type ColonistKind, type EquipSlot } from "@colony/shared/protocol";
 import type { HeirCandidateSnapshot } from "@colony/shared/protocol";
@@ -125,6 +126,7 @@ function bornChild(tc: TownCenter, parents: Colonist[]): Colonist {
   p.parents = parents.map((c) => c.id);
   // NPC stats: a child takes after its parents.
   p.stats = newPersonStats(parents.map((c) => c.person?.stats));
+  for (const c of parents) noteLife(c, "child", p.name);
   return spawnVillager(tc, p);
 }
 

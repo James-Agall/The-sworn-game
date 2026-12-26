@@ -19,6 +19,7 @@ import { BUILDING_NAMES } from "../constants.js";
 import type { TileType } from "@colony/shared/protocol";
 import { has, loaded, namedIn, remarkFault, remarksOf, sentencesOf, type Neighbour } from "./remarks.js";
 import { roleFacts, tradeAt } from "./roleTalk.js";
+import { lifeFact, lifeLine, lifeOfVillager } from "../lifeEvents.js";
 import { tidingById, tidingFacts } from "../tidings.js";
 import { colonists, state } from "../state.js";
 import type { Reply } from "../conversation.js";
@@ -116,6 +117,10 @@ export function speakInput(c: Colonist, p: Player, heroSaid: string, r: Reply): 
   // Q7.6: your own smith, priest or innkeeper knows their trade.
   const craft = c.person?.child || c.postX < 0 ? undefined : tradeAt(state.tiles[c.postY * state.WORLD_TILES_X + c.postX]);
   if (craft && (r.move === "job" || CRAFT_TALK.test(heroSaid))) facts.push(...roleFacts(craft));
+  // Q7.14: what they lived through, when the talk is about it; it is also the only kin and danger they may speak of.
+  const lived = lifeOfVillager(c).filter((e) => { const line = lifeLine(e, p.profileKey), w = words(e.what);
+    return r.line.includes(line) || LIFE_MOVES.has(r.move) || w.some((x) => heard.has(x)); }).slice(-4).map((e) => lifeFact(e, p.profileKey));
+  if (lived.length) { facts.push("What you lived through: " + lived.join(" ")); }
   if (r.loreId) { const l = LORE.find((x) => x.id === r.loreId); if (l) facts.push("What everyone knows: " + l.text); }
   // A villager without children may still have the made-up hope "to see my children grow up safe": not given then.
   const kin = facts[0] + (c.person?.child ? "" : " ");
@@ -129,7 +134,7 @@ export function speakInput(c: Colonist, p: Player, heroSaid: string, r: Reply): 
   const feeling = `You feel ${mood} towards the hero${why.length ? ` (${why.join("; ")})` : ""}. People know you as ${v?.trait ?? "ordinary"}.`;
   const hero = p.profileKey, talk = (memoryOf(c)?.exchanges ?? []).filter((x) => x.hero === hero && x.question && x.reply).slice(-6).map((x) => ({ hero: x.question!, you: x.reply! }));
   // Kin words the villager may use: the plain words for the relations on record (no sex is recorded, so no "husband").
-  let family = [facts[0], v?.sweetheart ? `sweetheart ${v.sweetheart.name}` : ""].join(" ");
+  let family = [facts[0], v?.sweetheart ? `sweetheart ${v.sweetheart.name}` : "", ...lived].join(" ");
   for (const [rel, also] of [["spouse", "married wed"], ["child", "children kids kid"], ["parent", "parents"], ["sibling", "siblings"]]) if (family.includes(`is your ${rel}`)) family += " " + also;
   // Asked after "your mother", a child may call its parent that: the hero's own word for the kin on record.
   for (const [rel, re] of [["parent", /\b(?:mother|father|mum|dad)\b/gi], ["spouse", /\b(?:husband|wife)\b/gi], ["sibling", /\b(?:brother|sister)\b/gi]] as const) if (family.includes(`is your ${rel}`)) family += " " + (heroSaid.match(re) ?? []).join(" ").toLowerCase();
@@ -202,7 +207,9 @@ const GIFT = /\btake this\b|\bhave this\b|\bhere,? (?:take|have)\b|\bI(?:['’]l
 // Going somewhere with the hero, or a bargain: only the line to get across may agree to it.
 const PLANS = /\bI(?:['’]ll| will|['’]d| would)(?: gladly| happily| love to| like to)? (?:walk|go|come|meet|ride|travel|join|wait for) (?:(?:along |out )?with )?you\b|\bif you (?:promise|agree|help me|give me|bring me)\b/i;
 const CRAFT_TALK = /\b(?:forge|smithy|iron|blades?|swords?|hammer|charcoal|church|altar|pray\w*|bless\w*|saint|resurrect\w*|die|death|wedding|tavern|inn|ale|travell?ers?|beds?|trade|craft|work|job)\b/i;
+const LIFE_MOVES = new Set<string>(["memory", "opinion", "family"]);
 const MY_KIN = /\b(?:my|our) (?:own |little |dear |eldest |youngest )?(sons?|daughters?|child|children|kids?|husband|wife|babes?|baby)\b/gi;
+const HERO_DEED = /\byou(?:['’]ve| have)? (healed|carried|cured|bandaged|nursed|killed|slew|slain|fought|paid|gave|brought|built|mended|married|rescued|freed|robbed|stole|burned|hit|struck|wounded)\b/gi;
 const SOURCE = /\b(?:elders?|travell?ers?|pedd?lars?|merchants?|strangers?|apprentice)\b/gi;
 // The worked examples' people must not walk into the village.
 const EXAMPLE_NAMES = /\b(?:Aldo|Wenna|Piers|Gil|Mora|Tam|Dunstan)\b/g;
@@ -263,7 +270,11 @@ export function speakFault(out: string, i: SpeakInput): string | null {
   if ([...out.matchAll(MY_KIN)].some((m) => !new RegExp(`\\b${m[1].toLowerCase()}\\b`).test(i.family.toLowerCase()))) return "family";
   if (PLANS.test(out) && !PLANS.test(i.substance ?? "")) return "offer";
   // Where a story came from is a fact too ("I heard it from the town's elders"), and so is a place in someone's trade.
+  if (/\bthe hero\b/i.test(out)) return "swapped"; // said to the hero's face
   if (missing(claimed, SOURCE, evidence)) return "event";
+  // What the hero did for them is on record: "you healed me" is not theirs to add.
+  const did = evidence + " " + i.heroSaid + " " + i.talk.map((x) => x.hero).join(" ");
+  if ([...claimed.matchAll(HERO_DEED)].some((m) => !new RegExp(`\\b${m[1].toLowerCase()}\\b`).test(did.toLowerCase()))) return "event";
   if ((QUEST.test(out) && !QUEST.test(i.substance ?? "")) || (GIFT.test(out) && !GIFT.test(i.substance ?? ""))) return "offer";
   // Other villagers: small everyday remarks only (remarks.ts).
   const aside = remarkFault(out, i);

@@ -9,6 +9,7 @@
 //   - The hero's courtship (family.ts / herolife.ts) needs the person to be fond of the hero; gifts count by trait; a
 //     married hero's spouse keeps an opinion (neglect lowers it) and their family reacts to the marriage.
 // State: Person.village (sweetheart, dates; saved with the colonist) and the weddings under way (saved in `village`).
+import { noteLife } from "./lifeEvents.js";
 import { MOOD } from "@colony/shared/village";
 import { noteMood } from "./moodMult.js";
 import { TICK_RATE, TILE_SIZE, TileType } from "@colony/shared/protocol";
@@ -86,6 +87,7 @@ export function marryVillagers(a: Colonist, b: Colonist) {
     delete x.person!.village!.sweetheart;
     delete x.person!.village!.sweetSince;
     x.person!.village!.marriedDay = day;
+    noteLife(x, "married", y.person!.name);
   }
   addBond(a, b, 10);
   shareHome(a, b);
@@ -409,6 +411,7 @@ export function onHeroMarried(p: Player, c: Colonist) {
   m.marriedDay = gameDay();
   m.heroTalkDay = gameDay();
   delete m.sweetheart;
+  noteLife(c, "married", "the hero", p.profileKey);
   addOpinion(c, VILLAGE.MARRIED_HERO_OPINION, "married you");
   for (const f of familyLinks(c)) {
     const k = colonists.get(f.id);

@@ -3,6 +3,7 @@ import { DISH_IDS, DISHES } from "@colony/shared/cooking";
 import { MOOD } from "@colony/shared/village";
 import { moodHooks, noteMood } from "./moodMult.js";
 import { gameDay } from "./today.js";
+import { lifeNote, lifeOfVillager, noteLife } from "./lifeEvents.js";
 import { walkingAndTalking } from "./conversationHold.js";
 import {llm} from './llm/client.js';
 import { addTiding, knowsHow, newsFor, tellingLine, tidingsKnownBy } from "./tidings.js";
@@ -346,6 +347,7 @@ function isActiveHostile(m: Mob): boolean {
   return isHostile(m) && !m.passive && !(m.siteId && !m.guardianActive) && m.hp > 0;
 }
 const mobWord = (m: Mob) => m.kind.replace(/[A-Z]/g, (ch) => " " + ch.toLowerCase());
+const aMob = (m: Mob) => `${/^[aeiou]/.test(mobWord(m)) ? "an" : "a"} ${mobWord(m)}`;
 
 // ---- deed hooks ----
 // combat.ts damageMob: a hostile died. The hero's kills rescue villagers it threatened, impress the brave and count
@@ -366,6 +368,7 @@ export function noteVillageKill(mob: Mob, attackerKey?: string) {
       m.thanks = true;
       noteMood(c, MOOD.saved, "you saved their life", MOOD.savedDays);
       addOpinion(c, VILLAGE.RESCUE_OPINION * (m.trait === "brave" ? VILLAGE.BRAVE_RESCUE_MULT : 1), `you saved them from a ${mobWord(mob)}`);
+      noteLife(c, "saved", aMob(mob), p.profileKey);
       chronicle("village", `${c.person!.name} was saved from a ${mobWord(mob)} by the hero.`, tileOf(c));
     } else if (m.trait === "brave" && d <= VILLAGE.BRAVE_KILL_RANGE_TILES) {
       if (m.braveDay !== day) {
@@ -419,12 +422,16 @@ export function noteVillagerDeath(dead: Colonist) {
   const day = gameDay();
   if (!dead.creativeSpawned) addTiding(clan, "death", `death:${dead.id}`, `${dead.person.name} was killed.`, tileOf(dead), { notWitness: dead.id });
   const friends = new Set(friendsOf(dead).map((f) => f.id));
+  // Who was upon them: said of it later ("I lost my child Tom to an orc").
+  let killer: Mob | undefined;
+  for (const m of mobs.values()) if (m.hp > 0 && isHostile(m) && distTiles(dead, m) <= 4 && (!killer || distTiles(dead, m) < distTiles(dead, killer))) killer = m;
   for (const c of namedVillagers(clan)) {
     if (c.id === dead.id) continue;
     const rel = kinWord(c, dead) ?? (c.person!.village!.sweetheart === dead.id ? "sweetheart" : null);
     if (!rel && (friends.has(c.id) || bondOf(c, dead.id) >= VILLAGE.FRIEND_AT)) {
       c.person!.village!.mourningUntil = day + VILLAGE.MOURNING_DAYS;
       delete c.person!.village!.comfortedBy;
+      noteLife(c, "friend", dead.person.name);
       noteMood(c, MOOD.friendDeath, `their friend ${dead.person.name} was killed`, MOOD.friendDays);
       addOpinion(c, near ? VILLAGE.FRIEND_DEATH_NEAR_OPINION : VILLAGE.FRIEND_DEATH_OPINION, `lost their friend ${dead.person.name}`);
       continue;
@@ -433,6 +440,7 @@ export function noteVillagerDeath(dead: Colonist) {
     const m = c.person!.village!;
     m.mourningUntil = day + VILLAGE.MOURNING_DAYS;
     delete m.comfortedBy;
+    noteLife(c, "lost", `${rel} ${dead.person.name}${killer ? ` to ${aMob(killer)}` : ""}`);
     noteMood(c, MOOD.familyDeath, `their ${rel} ${dead.person.name} was killed`, MOOD.familyDays);
     addOpinion(c, near ? VILLAGE.FAMILY_DEATH_NEAR_OPINION : VILLAGE.FAMILY_DEATH_OPINION, near ? `lost their ${rel} ${dead.person.name}, though you fought` : `lost their ${rel} ${dead.person.name} while you were away`);
     chronicle("village", `${c.person!.name} mourns their ${rel}, ${dead.person.name}.`, tileOf(c));
@@ -449,6 +457,7 @@ export function noteVillageBuildingLost(tx: number, ty: number, t: TileType) {
   for (const c of namedVillagers(clan)) {
     const p = c.person!;
     if ((p.homeX === tx && p.homeY === ty) || (c.kind !== "villager" && c.postX === tx && c.postY === ty)) noteMood(c, MOOD.lost, "their home or workplace was destroyed", MOOD.lostDays);
+    if (p.homeX === tx && p.homeY === ty) noteLife(c, "home", "home");
     if (p.homeX === tx && p.homeY === ty) addOpinion(c, VILLAGE.HOUSE_LOST_OPINION * half, near ? "their home was destroyed, though you fought" : "their home was destroyed");
     else if (c.kind !== "villager" && c.postX === tx && c.postY === ty) addOpinion(c, VILLAGE.WORK_LOST_OPINION * half, "their workplace was destroyed");
     if (t === TileType.ChurchPost && p.village!.trait === "devout") addOpinion(c, VILLAGE.CHURCH_LOST_OPINION, "the Church was destroyed");
@@ -1190,6 +1199,7 @@ export function villagerView(c: Colonist): VillagerView | undefined {
     rivals: rivalsOf(c).map((f) => ({ id: f.id, name: f.person!.name, rel: String(Math.round(bondOf(c, f.id))) })),
     ...(sweetheartOf(c) ? { sweetheart: { id: sweetheartOf(c)!.id, name: sweetheartOf(c)!.person!.name } } : {}),
     ...(isHeroSpouse(c) ? { heroSpouse: true } : {}),
+    ...(m.life?.length ? { life: lifeOfVillager(c).map(lifeNote).reverse() } : {}),
   };
 }
 // The person card for anyone of the clan (workTab.card).

@@ -238,6 +238,8 @@ export interface VillagerView {
   // Romance: their sweetheart, or "married to you" (the hero).
   sweetheart?: PersonLink;
   heroSpouse?: boolean;
+  // Q7.14: the big things in their life, newest first ("Day 12: saved from a wolf by a hero").
+  life?: string[];
 }
 export interface PersonLink {
   id: string;
