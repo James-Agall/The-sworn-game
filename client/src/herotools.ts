@@ -87,8 +87,7 @@ export interface HeroToolsUi {
 const ICON: Record<HeroTool, string> = {
   hoe: iconUrl("tool_hoe"), wateringCan: iconUrl("tool_watering_can"), seeds: iconUrl("tool_seedbag"), scythe: iconUrl("tool_scythe"),
   axe: iconUrl("tool_axe"), pick: iconUrl("tool_pickaxe"),
-  // Gap closure G6 stand-ins (SPRITES.md: shears / manure icons needed).
-  shears: iconUrl("tool_scythe"), milkPail: iconUrl("item_milk_pail"), manure: iconUrl("item_hay_bale"),
+  shears: iconUrl("item_shears"), milkPail: iconUrl("item_milk_pail"), manure: iconUrl("item_manure"),
 };
 
 const CSS = `

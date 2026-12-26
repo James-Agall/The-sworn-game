@@ -95,7 +95,7 @@ export const ITEM_ICON: Record<string, string> = {
   // Stardew phase 5d: animal feed and products.
   "item:hay": iconUrl("item_hay_bale"),
   "item:egg": iconUrl("item_egg"),
-  "item:milk": iconUrl("item_milk_pail"),
+  "item:milk": iconUrl("item_milk_bucket"),
   "item:carpenterTools": iconUrl("item_carpenterTools"),
   // Dedicated animal-care item icons.
   "item:shears": iconUrl("item_shears"),
