@@ -3,6 +3,7 @@ import { updateSoldierDrill } from "./soldierLevels.js";
 import { planHomeDawn } from "./zones.js";
 import { draftDawn } from "./draft.js";
 import { townWagesDawn } from "./townRecruit.js";
+import { troopMealsDawn } from "./troopMeals.js";
 import { stepSteward } from "./steward.js";
 import { rides, sailHero, stepSailing } from "./sailing.js";
 import { stepPirates } from "./seaFight.js";
@@ -135,6 +136,7 @@ export function stepSimulation() {
       const laidUp = new Set(knockedOutFollowers().map((c) => c.id));
       for (const id of recruitDawn(state.clan.id, Math.floor(state.cycleTick / GAME_DAY_TICKS), (text) => broadcastEvent("build", text), (id) => laidUp.has(id))) removeFollower(id);
       townWagesDawn(state.clan.id);
+      troopMealsDawn();
       applyDailyFoodConsumption();
       crewsDawn();
       applyMoraleCheck();

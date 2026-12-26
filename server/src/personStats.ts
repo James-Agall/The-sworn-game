@@ -5,6 +5,7 @@
 //
 // Tests: COLONY_FLAT_STATS=1 (scripts/run-tests.mjs gives it to every suite but the stats suite) makes every new
 // person 5 / 5 / 5 with no trait or passion, so the older suites keep today's numbers (and no extra dice are thrown).
+import { mealDamageMult, mealTakenMult } from "./mealMult.js";
 import {
   COMBAT_LABEL, NPC_STATS, STAT_MAX, attackMultFor, defenceBlockFor, defenceGuardMultFor, growSecondsFor, toughTakenMultFor, type CombatSkill, STAT_MID, refreshStats, complexSpeedFor, damageMultFor, flatStats, healthMultFor, jobFitText, jobSuitability, labourMultFor, makeCourageous,
   nerveMultFor, personStatsView, rollPersonStats, sanitizeStats, startValues, swayMultFor, xpMultFor, type PassionId, type PersonStats, type PersonStatsView,
@@ -213,12 +214,12 @@ export function professionLabourMult(c: Colonist, prof: Profession | undefined):
 // Strength: every blow taken shrinks as health grows (max HP itself is unchanged, like armour); Q3.16 Toughness too.
 export function healthTakenMult(c: Colonist): number {
   const st = c.person?.stats, str = st?.str ?? STAT_MID, t = st?.c?.[2] ?? 0;
-  return (str === STAT_MID ? 1 : 1 / healthMultFor(str)) * (t ? toughTakenMultFor(t) : 1);
+  return (str === STAT_MID ? 1 : 1 / healthMultFor(str)) * (t ? toughTakenMultFor(t) : 1) * mealTakenMult(c);
 }
 // Strength: damage dealt; Q3.16 Attack too.
 export function strengthDamageMult(c: Colonist): number {
   const st = c.person?.stats, str = st?.str ?? STAT_MID, a = st?.c?.[0] ?? 0;
-  return (str === STAT_MID ? 1 : damageMultFor(str)) * (a ? attackMultFor(a) : 1);
+  return (str === STAT_MID ? 1 : damageMultFor(str)) * (a ? attackMultFor(a) : 1) * mealDamageMult(c);
 }
 // Spirit: a regiment's morale drain (members' mean Spirit = nerve, its best = the one who leads; a nearby hero's own
 // Spirit counts as a member's for leading).

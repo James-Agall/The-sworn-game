@@ -1,6 +1,7 @@
 // Progression tree (docs/colony2d/PLAN-progression-tree.md; ROADMAP "Progression tree — landed"): the server side
 // of shared/src/progression.ts. Clan items (per quality grade), the sticky unlocked set, placement / upgrade
 // gates, hand crafting, the `progression` snapshot and old-save grandfathering.
+import { DISH_IDS, KNOWN_DISHES, type DishId } from "@colony/shared/cooking";
 import { sanitizeDirector } from "./directorPlan.js";
 import { sanitizeSpoils } from "./spoilsData.js";
 import { sanitizeRenown } from "./renown.js";
@@ -357,6 +358,7 @@ function migrateStationOrders(store: ClanProgress) {
 function tradeRecipeBlocker(r: Recipe, info: { built: number; level: number; crafters: number; crafterLevel: number }, ordered = false): string {
   const t = r.station as TileType, prof = PROGRESSION.stations[t];
   if (info.built === 0) return `No ${buildingLabel(t)} built`;
+  if (r.dish && !dishKnown(r.dish)) return "Not in your recipe book yet (try goods in the pot at a hearth)";
   const tool = missingTradeTool(t);
   if (tool) return `Waiting for a ${PROGRESSION.items[tool].label}`;
   if (info.crafters === 0) return `No ${prof ? PROFESSION_LABEL[prof] : "worker"} posted`;
@@ -450,7 +452,10 @@ export function setTradeOrder(p:Player,m:Extract<import("@colony/shared/protocol
 }
 // What auto-crafting leaves in the stores (stockReserve). A player's own order may use it up.
 const reserveOf = (r: Recipe, k: string, ordered: boolean) => (ordered ? 0 : r.stockReserve?.[k as StockKey] ?? 0);
+// Q7.1: the active clan's recipe book.
+export const dishKnown = (id: DishId) => KNOWN_DISHES.includes(id) || !!state.progress.recipeBook?.includes(id);
 export function recipeReady(r: Recipe, ordered = false): boolean {
+  if (r.dish && !dishKnown(r.dish)) return false;
   if (r.seasonsOnly && state.seasonsOff) return false;
   if (r.cap !== undefined && itemCount(r.output) >= r.cap) return false;
   if (!state.creative) for (const [k, n] of Object.entries(r.stock ?? {})) if (state.stock[k as ResourceKey] < (n ?? 0) + reserveOf(r, k, ordered)) return false;
@@ -461,7 +466,7 @@ export function recipeReady(r: Recipe, ordered = false): boolean {
 // "Iron bloom: short of Charcoal; Anvil: 1 in store (enough)".
 // `level`: the station's (industry extras: recipes that need a higher one say so).
 export function stationIdleReason(t: TileType, level = 1): string {
-  const parts = stationRecipes(t).filter((r) => !r.orderOnly || tradeOrders(t).some((o) => o.recipeId === r.id && o.mode !== "auto")).map((r) => {
+  const parts = stationRecipes(t).filter((r) => !r.dish || dishKnown(r.dish)).filter((r) => !r.orderOnly || tradeOrders(t).some((o) => o.recipeId === r.id && o.mode !== "auto")).map((r) => {
     const name = PROGRESSION.items[r.output].label;
     if (r.seasonsOnly && state.seasonsOff) return `${name}: not needed (no winters)`;
     if ((r.stationLevel ?? 1) > 1 && level < r.stationLevel!) return `${name}: needs a level-${r.stationLevel} ${buildingLabel(t)}`;
@@ -818,6 +823,7 @@ export function progressForSave(c: Clan): ClanProgress {
     ...(c.progress.smallDays ? { smallDays: c.progress.smallDays } : {}),
     ...(sanitizeDirector(c.progress.director) ? { director: sanitizeDirector(c.progress.director) } : {}),
     ...(c.progress.tavernTold ? { tavernTold: true } : {}),
+    ...(c.progress.recipeBook?.length ? { recipeBook: [...c.progress.recipeBook] } : {}),
     ...(c.progress.firstDays?.length ? { firstDays: [...c.progress.firstDays] } : {}),
     ...(sanitizeModeTips(c.progress.modeTips).length ? { modeTips: sanitizeModeTips(c.progress.modeTips) } : {}),
     ...(c.progress.firstRaid !== undefined ? { firstRaid: c.progress.firstRaid } : {}),
@@ -848,6 +854,8 @@ export function restoreProgress(c: Clan, saved: ClanProgress | undefined) {
     if (typeof saved.smallDays === "number") c.progress.smallDays = saved.smallDays;
     if (sanitizeDirector(saved.director)) c.progress.director = sanitizeDirector(saved.director);
     if (saved.tavernTold === true) c.progress.tavernTold = true;
+    const book = Array.isArray(saved.recipeBook) ? DISH_IDS.filter((d) => saved.recipeBook!.includes(d)) : [];
+    if (book.length) c.progress.recipeBook = book;
     if (sanitizeFirstDays(saved.firstDays).length) c.progress.firstDays = sanitizeFirstDays(saved.firstDays);
     if (sanitizeModeTips(saved.modeTips).length) c.progress.modeTips = sanitizeModeTips(saved.modeTips);
     if (typeof saved.firstRaid === "number") c.progress.firstRaid = saved.firstRaid;

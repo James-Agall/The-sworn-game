@@ -49,6 +49,10 @@ export const CROP_SEASONS: Record<CropId, { from: number; to: number }> = {
   goldenBeet: { from: 0, to: 3 }, // spring to autumn
   saffron: { from: 2, to: 3 }, // autumn
   honeyMelon: { from: 1, to: 2 }, // summer
+  // Q7.1: vegetables for the Bakery's dishes, each in its own time of the year.
+  peas: { from: 0, to: 1.5 }, // spring, early summer
+  turnip: { from: 2, to: 3 }, // autumn
+  pumpkin: { from: 1.5, to: 3 }, // late summer, autumn
 };
 export const GREENHOUSE_GROWTH_MULT = 0.5;
 export function cropInSeason(crop: CropId, dayOfYear: number): boolean {

@@ -1732,6 +1732,7 @@ export type ClientMessage =
   | { type: "callFestival"; tileX: number; tileY: number; kind: FestivalKind; hero?: boolean }
   // Cooking (server/src/cooking.ts): cook a dish at a hearth or eat one; buy a rare seed from traders.
   | { type: "cook"; op: "cook" | "eat"; dish: DishId }
+  | { type: "cook"; op: "try"; dish: string } // goods joined by "+" (Q7.1)
   | { type: "buySeed"; tileX: number; tileY: number; item: ItemId }
   // Forge autocraft (2026-10-30, additive): turns the Blacksmith's autocraft on / off and optionally sets its
   // stock target (items of each slot at its tier, 1..FORGE_AUTO_TARGET_MAX); saved per Blacksmith.

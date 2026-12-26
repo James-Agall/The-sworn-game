@@ -163,6 +163,7 @@ export const HERO_TOOL_ITEM: Record<Exclude<HeroTool, "seeds">, ItemId> = {
 };
 export const SEED_ITEM: Record<CropId, ItemId> = {
   wheat: "wheatSeeds", hemp: "hempSeeds", hops: "hopSeeds", goldenBeet: "goldenBeetSeeds", saffron: "saffronBulbs", honeyMelon: "honeyMelonSeeds",
+  peas: "peas", turnip: "turnip", pumpkin: "pumpkin", // sown from the vegetable itself
 };
 // What a tool use does on a tile ("harvest" with no scythe = by hand, slower).
 export type ToolAct = "till" | "sow" | "water" | "refill" | "harvest";

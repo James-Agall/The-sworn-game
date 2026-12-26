@@ -19,6 +19,10 @@ const RARE_CROP_ART: Record<string, { names: string[]; tint: number }> = {
   goldenBeet: { names: ["crop_seedling_green", "crop_veg_leafy", "crop_root_turnip"], tint: 0xffe070 },
   saffron: { names: ["crop_seedling_b", "crop_flax_young", "crop_flax_ready"], tint: 0xd8a8ff },
   honeyMelon: { names: ["crop_seedling_green", "crop_veg_leafy", "crop_berry_orange"], tint: 0xfff0b0 },
+  // Q7.1 (stand-ins from the same crop art, for Q7.2)
+  peas: { names: ["crop_seedling_b", "crop_flax_young", "crop_veg_leafy"], tint: 0xc8ff9a },
+  turnip: { names: ["crop_seedling_green", "crop_veg_leafy", "crop_root_turnip"], tint: 0xffffff },
+  pumpkin: { names: ["crop_seedling_b", "crop_veg_leafy", "crop_berry_orange"], tint: 0xffc070 },
 };
 
 export interface ZonesUi {

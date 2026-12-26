@@ -16,7 +16,7 @@ export const SPOIL_CLASS_LABEL: Record<SpoilClass, string> = { raw: "Raw", fresh
 export const SPOIL_CLASS: Record<string, SpoilClass> = {
   meat: "raw", milk: "raw",
   fruit: "fresh", egg: "fresh", bread: "fresh", flatbread: "fresh", gruel: "fresh",
-  grain: "dry", flour: "dry", hops: "dry",
+  grain: "dry", flour: "dry", hops: "dry", peas: "dry", turnip: "dry", pumpkin: "fresh",
   cheese: "preserved", smokedMeat: "preserved", saltedMeat: "preserved", ale: "preserved",
 };
 // What keeps food (each cuts the day's share; they multiply): the storerooms' protection (shared/src/rooms.ts, as

@@ -263,6 +263,7 @@ export interface Colonist {
   id: string;
   kind: ColonistKind;
   person?: Person;
+  meal?: { dish: import("@colony/shared/cooking").DishId; until: number }; // Q7.1 (troopMeals.ts)
   training?: Training;
   // Village life phase 4: a civilian called to arms (people.ts levy) fights as militia until untilTick, then goes
   // back to its old job (kind + post) if it survives.

@@ -140,7 +140,7 @@ freshWorld();
   CK.handleCook(hero, "cook", "melonTart");
   ok((state.progress.items.melonTart ?? [])[2] === 1, "C6 Fine melon tart");
   const k = CK.kitchenSnapshot(hero);
-  ok(k.dishes.length === 3 && k.dishes.find((d) => d.id === "beetStew")!.stock[1] === 1, "C7 the Kitchen snapshot lists dishes and graded stock");
+  ok(k.dishes.length === 8 && k.dishes.find((d) => d.id === "beetStew")!.stock[1] === 1, "C7 the Kitchen snapshot lists dishes and graded stock");
 }
 
 // ---- D: buffs apply and expire ----

@@ -11,7 +11,7 @@ import {
 import type { ServerMessage } from "@colony/shared/protocol";
 import type { FamilyMemberSnapshot } from "@colony/shared/herolife";
 import { COURT_AXES, COURT_AXIS_HELP, COURT_AXIS_LABEL } from "@colony/shared/court";
-import { MEAL_LABEL, mealEffectText, type MealBuff } from "@colony/shared/cooking";
+import { DISHES, MEAL_LABEL, mealEffectText, type MealBuff } from "@colony/shared/cooking";
 import { QUALITY_GRADES } from "@colony/shared/progression";
 
 // Meal buff icons: optional painted /sprites/icons/buff_<kind>.png, else these stand-ins (SPRITES.md #117).
@@ -255,7 +255,7 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     const k = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-cook]");
     if (k) {
       k.blur();
-      deps.send({ type: "cook", op: k.dataset.cook, dish: k.dataset.dish });
+      deps.send({ type: "cook", op: k.dataset.cook, dish: k.dataset.cook === "try" ? potChoice.filter(Boolean).join("+") : k.dataset.dish });
       return;
     }
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-act]");
@@ -305,15 +305,38 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
       return chip;
     }));
   }
+  const potChoice = ["", "", ""];
   function renderKitchen() {
     const k = life?.kitchen;
     if (!k) return;
     const box = el("div", { class: "hl-kitchen" });
     box.append(el("h4", {}, "Kitchen"), el("div", { class: "hl-hint" }, k.station ? `Cooking at ${k.station}. Garden produce sets the dish's grade (best first).` : "To cook, go inside your hall, a house, the tavern, bakery or smokehouse and stand at its hearth or oven."));
+    // Q7.1: goods in the pot: the way to find a dish that is not in the book yet.
+    if (k.dishes.some((d) => d.hint !== undefined)) {
+      const pots: string[] = k.pot ?? [];
+      const sel = [0, 1, 2].map((i) => {
+        const s = el("select", { "aria-label": `Goods ${i + 1} for the pot`, "data-pot": String(i) }) as HTMLSelectElement;
+        s.append(new Option(i < 2 ? "Goods" : "(nothing more)", ""), ...pots.map((g) => new Option(g[0].toUpperCase() + g.slice(1), g)));
+        s.value = pots.includes(potChoice[i]) ? potChoice[i] : "";
+        s.addEventListener("change", () => { potChoice[i] = s.value; });
+        return s;
+      });
+      const go = el("button", { class: "cmd-btn", "data-cook": "try", title: "The right goods make a new dish; the wrong ones are wasted, one of each" }, "Try it");
+      go.disabled = !k.station;
+      const row = el("div", { class: "hl-dish" }), pot = el("div", {});
+      pot.append(...sel, go);
+      row.append(el("strong", {}, "Try something new"), pot);
+      box.append(row);
+    }
     for (const d of k.dishes) {
       const row = el("div", { class: "hl-dish" });
+      if (d.hint !== undefined) {
+        row.append(el("strong", {}, "Not found yet"), el("div", {}, d.hint));
+        box.append(row);
+        continue;
+      }
       const have = d.stock.map((n, i) => (n > 0 ? `${n} ${QUALITY_GRADES[i].label}` : "")).filter(Boolean).join(", ") || "none";
-      row.append(el("strong", {}, d.label), el("div", {}, `${d.cost} · ${d.effect} (stronger when Good / Fine)`), el("div", {}, `In store: ${have}`));
+      row.append(el("strong", {}, d.label), el("div", {}, `${d.cost} · ${d.effect}${DISHES[d.id].produce ? " (stronger when Good / Fine)" : ""}`), el("div", {}, `In store: ${have}`));
       const cook = el("button", { class: "cmd-btn", "data-cook": "cook", "data-dish": d.id, title: d.cook || `Cook ${d.label.toLowerCase()}` }, "Cook");
       cook.disabled = d.cook !== "";
       const eat = el("button", { class: "cmd-btn", "data-cook": "eat", "data-dish": d.id, title: `Eat the best ${d.label.toLowerCase()} in store` }, "Eat");

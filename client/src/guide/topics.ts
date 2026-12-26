@@ -5,9 +5,9 @@
 //
 // A section body is a list of strings: a string starting with "- " is a bullet, anything else a paragraph.
 import { REST_HEAL_DAYS } from "@colony/shared/rooms";
-import { DISH_IDS, DISHES, GARDEN, dishCostText, mealEffectText } from "@colony/shared/cooking";
+import { DISH_IDS, DISHES, GARDEN, KNOWN_DISHES, TROOP_MEAL_SOLDIERS, dishCostText, mealEffectText } from "@colony/shared/cooking";
 import { CROP_LABEL, RARE_CROPS } from "@colony/shared/zones";
-import { SEASON_LABEL, SEASONS, DAYS_PER_SEASON } from "@colony/shared/calendar";
+import { cropSeasonLabel, SEASON_LABEL, SEASONS, DAYS_PER_SEASON } from "@colony/shared/calendar";
 import { COURT, COURT_AXES, COURT_AXIS_HELP, COURT_AXIS_LABEL } from "@colony/shared/court";
 import { FESTIVAL, FESTIVALS, FESTIVAL_KINDS, festivalCostText } from "@colony/shared/festivals";
 import { CRIER_GAP_SECONDS, RUMOUR_WRONG_SHARE } from "@colony/shared/crier";
@@ -645,8 +645,12 @@ export const TOPICS: GuideTopic[] = [
       {
         heading: "Cooking and meal buffs",
         body: [
-          "Open the hero sheet (the Inventory button): the Kitchen under your pack lists the dishes. To cook, stand at a hearth: in your hall or a house, or next to your Town Center, Keep, a house, the Tavern, Bakery or Smokehouse. The dish takes the grade of the garden produce used (the best first). Eat a dish from the Kitchen to get its buff.",
-          ...DISH_IDS.map((id) => `- ${DISHES[id].label} (${dishCostText(DISHES[id])}): ${mealEffectText(DISHES[id].buff, 1)} (Poor), up to ${mealEffectText(DISHES[id].buff, 3)} (Fine).`),
+          "Open the hero sheet (the Inventory button): the Kitchen under your pack lists the dishes. To cook, stand at a hearth: in your hall or a house, or inside a Keep, Bakery or Smokehouse. The dish takes the grade of the garden produce used (the best first). Eat a dish from the Kitchen to get its buff.",
+          ...DISH_IDS.filter((id) => KNOWN_DISHES.includes(id)).map((id) => `- ${DISHES[id].label} (${dishCostText(DISHES[id])}): ${mealEffectText(DISHES[id].buff, 1)} (Poor), up to ${mealEffectText(DISHES[id].buff, 3)} (Fine).`),
+          `The recipe book: there are ${DISH_IDS.length - KNOWN_DISHES.length} more dishes from common goods. The Kitchen gives a hint for each. Put two or three goods in the pot at a hearth and try: the right ones make the dish and write it down, the wrong ones are wasted, one of each.`,
+          `The Bakery cooks the dishes in your book too, once there is bread enough. Every dawn one pot feeds ${TROOP_MEAL_SOLDIERS} soldiers for the day: they hit harder or stand firmer, by the dish. The last pot of each dish stays for you.`,
+          "The Tavern cooks from the same book, but only for its lodgers: it uses goods you can spare and the guests pay well. It gives your own people nothing but the gold.",
+          `Vegetables grow in Growing zones, each in its own season: ${(["peas", "turnip", "pumpkin"] as const).map((c) => `${CROP_LABEL[c].split(" (")[0].toLowerCase()} in ${cropSeasonLabel(c).toLowerCase()}`).join(", ")}. Your hero can sow them too, from the vegetable itself.`,
           "Buffs show under your health and stamina with the time left, and last across a save. Eating the same kind again starts its timer over and keeps the better grade.",
         ],
       },

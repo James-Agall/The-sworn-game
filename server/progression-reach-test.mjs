@@ -81,7 +81,7 @@ async function inner() {
     for (;;) {
       pending = new Set();
       // Base sources: hand gathering and the hero's farming (hoe, can and seeds in the kit).
-      for (const k of ["stock:wood", "stock:rock", "stock:grain", "stock:cotton", "item:hay", "item:hops"]) add(k);
+      for (const k of ["stock:wood", "stock:rock", "stock:grain", "stock:cotton", "item:hay", "item:hops", "item:peas", "item:turnip", "item:pumpkin"]) add(k);
       // Gold from day one: quest rewards and selling goods to a settlement trader. Traders sell the rare seeds
       // (shops.ts); the hero grows them in a garden plot (cooking.ts RARE_SEED) and cooks the dishes at any hearth
       // (the Town Center's from the start; cooking.ts DISHES).

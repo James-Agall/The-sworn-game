@@ -182,7 +182,7 @@ function removeTile(i: number) {
 function defaultName(kind: ZoneKind, crop?: CropId): string {
   let n = 1;
   for (const z of zones.values()) if (z.kind === kind) n++;
-  return `${kind === "growing" && crop === "hemp" ? "Hemp field" : kind === "growing" && crop === "hops" ? "Hop field" : kind === "growing" ? "Wheat field" : ZONE_KIND_LABEL[kind]} ${n}`;
+  return `${kind === "growing" && crop === "hemp" ? "Hemp field" : kind === "growing" && crop === "hops" ? "Hop field" : kind === "growing" && crop && crop !== "wheat" ? `${crop[0].toUpperCase()}${crop.slice(1)} field` : kind === "growing" ? "Wheat field" : ZONE_KIND_LABEL[kind]} ${n}`;
 }
 
 export function createZone(clan: number, kind: ZoneKind, crop?: CropId): ZoneRec {

@@ -11,7 +11,7 @@ import { TileType, type BuildingInfo } from "@colony/shared/protocol";
 import { ENERGY_MAX } from "@colony/shared/herolife";
 import { QUALITY_GRADES, type ItemId, PROGRESSION } from "@colony/shared/progression";
 import {
-  DISH_IDS, DISHES, GARDEN, MEAL, MEAL_LABEL, RARE_SEED_ITEMS, dishCostText, mealEffectText, type DishId, type KitchenSnapshot,
+  DISH_IDS, DISHES, GARDEN, MEAL, MEAL_LABEL, RARE_SEED_ITEMS, dishCostText, mealEffectText, type DishId, type KitchenSnapshot, POT_GOODS, type PotGood, dishFrom, troopEffectText,
   type MealBuffState,
 } from "@colony/shared/cooking";
 import { addItem, itemCount, takeBestItem, takeItem } from "./items.js";
@@ -19,7 +19,7 @@ import { siteByNum } from "./siteLookup.js";
 import type { HeroLife, Player } from "./types.js";
 import { players, state } from "./state.js";
 import { heroProfileOf } from "./heroes.js";
-import { gatesOpen, } from "./progression.js";
+import { dishKnown, gatesOpen } from "./progression.js";
 import { inBounds, ownerAt, tileIndex } from "./tiles.js";
 import { ownInteriorNear } from "./interiors.js";
 
@@ -28,7 +28,8 @@ import { marketTradeInfo } from "./festivals.js";
 
 const HEARTH_TILES = new Map<TileType, string>([
   [TileType.TownCenter, "the hall's hearth"], [TileType.Keep, "the keep's hearth"], [TileType.House, "a house hearth"],
-  [TileType.Tavern, "the tavern kitchen"], [TileType.Bakery, "the bakery oven"], [TileType.Smokehouse, "the smokehouse fire"],
+  // (not the Tavern: its kitchen cooks for paying guests, visitors.ts)
+  [TileType.Bakery, "the bakery oven"], [TileType.Smokehouse, "the smokehouse fire"],
 ]);
 
 // ---- buffs ----
@@ -67,7 +68,7 @@ export function mealWorkMult(clan: number): number {
 // ---- kitchen ----
 // The cooking station the hero stands at ("" = none): inside an own hearth building, beside its hearth or oven.
 const COOK_PROPS = new Set(["hearth", "oven"]);
-export const COOK_WHERE = "Go inside your hall, a house, the tavern, bakery or smokehouse and stand at its hearth or oven to cook";
+export const COOK_WHERE = "Go inside your hall, a house, a bakery or smokehouse and stand at its hearth or oven to cook";
 export function cookingStationNear(p: Player): string {
   return p.interior && ownInteriorNear(p, COOK_PROPS) ? HEARTH_TILES.get(p.interior.tile as TileType) ?? "" : "";
 }
@@ -76,19 +77,22 @@ export function cookingStationNear(p: Player): string {
 function missing(id: DishId): string {
   if (gatesOpen()) return "";
   const d = DISHES[id];
-  if (itemCount(d.produce) < 1) return `No ${PROGRESSION.items[d.produce].label.toLowerCase()} in your stores (grow it in your garden)`;
+  if (d.produce && itemCount(d.produce) < 1) return `No ${PROGRESSION.items[d.produce].label.toLowerCase()} in your stores (grow it in your garden)`;
   for (const [k, n] of Object.entries(d.items ?? {}) as [ItemId, number][]) if (itemCount(k) < n) return `Needs ${n} ${PROGRESSION.items[k].label.toLowerCase()}`;
   for (const [k, n] of Object.entries(d.stock ?? {})) if ((state.stock[k as keyof typeof state.stock] ?? 0) < n!) return `Needs ${n} ${k}`;
   return "";
 }
 
+const potHas = (g: PotGood): number => Math.floor(g in state.stock ? state.stock[g as keyof typeof state.stock] : itemCount(g as ItemId));
 export function kitchenSnapshot(p: Player): KitchenSnapshot {
   const station = cookingStationNear(p);
   return {
     station,
+    pot: POT_GOODS.filter((g) => potHas(g) > 0),
     dishes: DISH_IDS.map((id) => ({
-      id, label: DISHES[id].label, cost: dishCostText(DISHES[id]), effect: mealEffectText(DISHES[id].buff, 1),
-      cook: station ? missing(id) : COOK_WHERE,
+      ...(dishKnown(id) ? {} : { hint: DISHES[id].hint ?? "" }),
+      id, label: DISHES[id].label, cost: dishCostText(DISHES[id]), effect: mealEffectText(DISHES[id].buff, 1) + (DISHES[id].troop ? `; soldiers: ${troopEffectText(id)}` : ""),
+      cook: !station ? COOK_WHERE : dishKnown(id) ? missing(id) : "Not in your recipe book yet",
       stock: [...(state.progress.items[id] ?? [0, 0, 0])],
     })),
   };
@@ -96,13 +100,15 @@ export function kitchenSnapshot(p: Player): KitchenSnapshot {
 
 // Cook or eat one dish. Runs in the hero's clan context. Returns the toast ("" never).
 export function handleCook(p: Player, op: unknown, dish: unknown): string {
+  if (!p.dead && op === "try") return tryPot(p, dish);
   if (p.dead || !DISH_IDS.includes(dish as DishId)) return "Nothing to cook";
   const id = dish as DishId, d = DISHES[id];
   if (op === "cook") {
     if (!cookingStationNear(p)) return COOK_WHERE;
+    if (!dishKnown(id)) return "That is not in your recipe book yet: try goods in the pot";
     const why = missing(id);
     if (why) return why;
-    const grade = takeBestItem(d.produce) || 1;
+    const grade = d.produce ? takeBestItem(d.produce) || 1 : 1;
     for (const [k, n] of Object.entries(d.items ?? {}) as [ItemId, number][]) takeItem(k, n);
     for (const [k, n] of Object.entries(d.stock ?? {})) state.stock[k as keyof typeof state.stock] -= n!;
     addItem(id, 1, grade);
@@ -114,6 +120,26 @@ export function handleCook(p: Player, op: unknown, dish: unknown): string {
     return eatMeal(p, id, grade as 1 | 2 | 3);
   }
   return "Nothing to cook";
+}
+
+// Q7.1: two or three goods in the pot ("flour+meat"). The right ones make a dish and write it in the recipe book; the
+// wrong ones are wasted, one of each.
+function tryPot(p: Player, raw: unknown): string {
+  if (!cookingStationNear(p)) return COOK_WHERE;
+  const goods = typeof raw === "string" ? [...new Set(raw.split("+"))] : [];
+  if (goods.length < 2 || goods.length > 3 || !goods.every((g) => (POT_GOODS as readonly string[]).includes(g))) return "Put two or three different goods in the pot";
+  const short = (goods as PotGood[]).find((g) => potHas(g) < 1);
+  if (short) return `No ${short} in your stores`;
+  const id = dishFrom(goods);
+  if (!id) {
+    for (const g of goods as PotGood[]) if (g in state.stock) state.stock[g as keyof typeof state.stock] -= 1; else takeItem(g as ItemId, 1);
+    return `${goods.join(", ")}: nobody would eat that. The pot is wasted`;
+  }
+  if (dishKnown(id)) return `That makes ${DISHES[id].label.toLowerCase()}: you know it already`;
+  const why = missing(id);
+  if (why) return `This smells promising, but there is too little of it. ${why}`;
+  state.progress.recipeBook = [...(state.progress.recipeBook ?? []), id];
+  return `New in your recipe book: ${DISHES[id].label.toLowerCase()} (${dishCostText(DISHES[id])}). ${handleCook(p, "cook", id)}`;
 }
 
 // The meal buff itself (also the test hook): the stronger of the old and new grade, the full time of the new one.

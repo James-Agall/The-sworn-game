@@ -88,6 +88,9 @@ export const ITEM_ICON: Record<string, string> = {
   // Hero's garden + cooking stand-ins (SPRITES.md #117): seed bag for rare seeds, crop / food icons for produce and dishes.
   "item:goldenBeetSeeds": iconUrl("tool_seedbag"), "item:saffronBulbs": iconUrl("tool_seedbag"), "item:honeyMelonSeeds": iconUrl("tool_seedbag"),
   "item:goldenBeet": "/sprites/crops/crop_root_turnip.png", "item:saffron": iconUrl("item_herbs"), "item:honeyMelon": "/sprites/crops/crop_berry_orange.png",
+  // Q7.1 (stand-ins, for Q7.2)
+  "item:peas": "/sprites/crops/crop_veg_leafy.png", "item:turnip": "/sprites/crops/crop_root_turnip.png", "item:pumpkin": "/sprites/crops/crop_berry_orange.png",
+  "item:meatPie": iconUrl("item_flatbread"), "item:peasePottage": iconUrl("item_gruel"), "item:turnipStew": iconUrl("work_cooking"), "item:pumpkinBread": iconUrl("item_flatbread"), "item:fruitTart": iconUrl("item_flatbread"),
   "item:beetStew": iconUrl("work_cooking"), "item:saffronBroth": iconUrl("item_gruel"), "item:melonTart": iconUrl("item_flatbread"),
   // Stardew phase 5d: animal feed and products.
   "item:hay": iconUrl("item_hay_bale"),

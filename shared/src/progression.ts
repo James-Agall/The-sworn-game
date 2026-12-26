@@ -3,6 +3,7 @@
 // requires. The server checks placements / upgrades / crafts against it (server/src/progression.ts); the client
 // builds its locked "needs: X" build-menu text, Next steps and Craft-by-hand panel from the server's
 // `progression` snapshot, which is computed from this table.
+import { COMMON_DISHES, DISHES, type DishId } from "./cooking.js";
 import { TileType } from "./protocol.js";
 import { MINE_IRON_RESERVE } from "./mines.js";
 // Iron the Bloomery leaves in the stores while it smelts on its own (militia camps, the Tailor and upgrades need raw
@@ -50,6 +51,7 @@ export type ItemId =
   // Hero's garden + cooking (FARMING-2026-11-30.md, shared/src/cooking.ts): rare seeds, their graded produce, dishes.
   | "goldenBeetSeeds" | "saffronBulbs" | "honeyMelonSeeds" | "goldenBeet" | "saffron" | "honeyMelon"
   | "beetStew" | "saffronBroth" | "melonTart"
+  | "peas" | "turnip" | "pumpkin" | "meatPie" | "peasePottage" | "turnipStew" | "pumpkinBread" | "fruitTart"
   // Furniture (PLAN-CRAFTING-2026-12-10 step 4): made to order by the Carpenter, used up by house upgrades.
   | "bed" | "table" | "chair" | "chest" | "shelf"
   // Q4c.1 rope, and the boats: a built boat is no item in the store, it lies on the water (server/src/boats.ts).
@@ -123,6 +125,8 @@ export interface Recipe {
   gradeBonus?: number;
   // Made only for a player order (Make N / Keep N), never auto-crafted (furniture: no wood spent on stock nobody asked for).
   orderOnly?: boolean;
+  // Made only once this dish is in the recipe book.
+  dish?: DishId;
   // Crafting window grid group. Filled in below from RECIPE_CATEGORY_BY_OUTPUT, else the output's item group.
   category?: RecipeCategory;
 }
@@ -265,6 +269,14 @@ export const PROGRESSION = {
     beetStew: { label: "Golden beet stew", desc: "A dish (hero sheet, Kitchen): eaten, more stamina and faster stamina regain for a while. Better grade, stronger.", group: "food" },
     saffronBroth: { label: "Saffron broth", desc: "A dish (hero sheet, Kitchen): eaten, the hero stays warm in winter cold for a while. Better grade, longer.", group: "food" },
     melonTart: { label: "Honey melon tart", desc: "A dish (hero sheet, Kitchen): eaten, your villagers work faster for a while. Better grade, faster.", group: "food" },
+    peas: { label: "Peas", desc: "From a Growing zone set to Peas (spring, early summer). For the kitchen and the Bakery.", group: "material" },
+    turnip: { label: "Turnips", desc: "From a Growing zone set to Turnips (autumn). For the kitchen and the Bakery.", group: "material" },
+    pumpkin: { label: "Pumpkins", desc: "From a Growing zone set to Pumpkins (late summer, autumn). For the kitchen and the Bakery.", group: "material" },
+    meatPie: { label: "Meat pie", desc: "Baked from flour and meat. At dawn it goes to your soldiers: more damage for the day.", group: "food" },
+    peasePottage: { label: "Pease pottage", desc: "Peas and grain. At dawn it goes to your soldiers: a little more damage, a little less taken.", group: "food" },
+    turnipStew: { label: "Turnip stew", desc: "Turnips and meat. At dawn it goes to your soldiers: less damage taken for the day.", group: "food" },
+    pumpkinBread: { label: "Pumpkin bread", desc: "Pumpkin and flour. At dawn it goes to your soldiers: more damage, less taken.", group: "food" },
+    fruitTart: { label: "Fruit tart", desc: "Fruit, flour and eggs. At dawn it goes to your soldiers: a little more damage, a little less taken.", group: "food" },
     hopSeeds: { label: "Hop cuttings", desc: "The hero plants one per tilled tile (seed bag, press again for hops).", group: "material" },
     ale: { label: "Ale", desc: "Hopped ale from the Brewery (grain + hops). In store: a happiness bonus by its best grade; drunk at dawn.", group: "food" },
     bronze: { label: "Bronze", desc: "Smelted at the Bloomery from copper ore and tin with charcoal (or coal). The Bloomery casts the anvil, hammer & tongs and bronze tools from it; the Blacksmith forges the bronze pickaxe and all tier-1 weapons and armour from it.", group: "material" },
@@ -357,6 +369,8 @@ export const PROGRESSION = {
     { id: "sourdoughStarter", label: "Culture a sourdough starter", output: "sourdoughStarter", amount: 1, items: { flour: 1 }, station: TileType.Bakery, seconds: 900, cap: 1, workerLevel: 2 },
     { id: "bread", label: "Bake bread", output: "bread", amount: 2, items: { flour: 2 }, needs: { sourdoughStarter: 1 }, station: TileType.Bakery, seconds: 40, cap: 40 },
     { id: "flatbread", label: "Bake flatbread", output: "flatbread", amount: 2, items: { flour: 2 }, station: TileType.Bakery, seconds: 20, cap: 40 },
+    // Q7.1: dishes for the soldiers (cooking.ts DISHES: the same goods), once they are in the recipe book. Bread comes first.
+    ...COMMON_DISHES.map((id): Recipe => ({ id, label: `Cook ${DISHES[id].label.toLowerCase()}`, output: id, amount: 1, ...(DISHES[id].items ? { items: DISHES[id].items } : {}), ...(DISHES[id].stock ? { stock: DISHES[id].stock, stockReserve: Object.fromEntries(Object.keys(DISHES[id].stock!).map((k) => [k, 40])) } : {}), station: TileType.Bakery, seconds: 45, cap: 20, autoCap: 6, dish: id })),
     // Layered mines: the ores come from a Mine's miners by layer (shared/src/mines.ts MINE_LAYER_YIELDS), no recipes.
     // The Stamp Mill's ore washer: gold first, then tin, then sand from stone.
     { id: "goldDust", label: "Crush and wash gold ore", output: "goldDust", amount: 1, items: { goldOre: 3 }, station: TileType.StampMill, seconds: 40, cap: 20 },

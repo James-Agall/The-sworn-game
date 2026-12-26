@@ -30,25 +30,52 @@ export function gardenGrade(fertilised: boolean, farmLevel: number): 1 | 2 | 3 {
 }
 
 export type MealBuff = "stamina" | "warmth" | "work";
-export type DishId = "beetStew" | "saffronBroth" | "melonTart";
-export const DISH_IDS: DishId[] = ["beetStew", "saffronBroth", "melonTart"];
+export type DishId = "beetStew" | "saffronBroth" | "melonTart" | CommonDishId;
+// Q7.1: dishes from common crops. Baked at the Bakery too, where they feed the soldiers (troopMeals.ts); the Tavern cooks
+// them for its lodgers, for gold (visitors.ts). All but the first must be found: put the right goods in the pot at a hearth.
+export type CommonDishId = "meatPie" | "peasePottage" | "turnipStew" | "pumpkinBread" | "fruitTart";
+export const COMMON_DISHES: CommonDishId[] = ["meatPie", "peasePottage", "turnipStew", "pumpkinBread", "fruitTart"];
+export const DISH_IDS: DishId[] = ["beetStew", "saffronBroth", "melonTart", ...COMMON_DISHES];
+// Known from the start; the others go into the clan's recipe book (progress.recipeBook) when they are found.
+export const KNOWN_DISHES: DishId[] = ["beetStew", "saffronBroth", "melonTart", "meatPie"];
 
 export interface DishDef {
   label: string;
   buff: MealBuff;
   // The garden produce that sets the dish's grade (one used, best grade first).
-  produce: ItemId;
+  produce?: ItemId;
   // Other ingredients: animal goods (items, any grade) and stock.
   items?: Partial<Record<ItemId, number>>;
   stock?: Partial<Record<StockKey, number>>;
+  // Common dishes: what a soldier who ate it gains for the day (shares), what a tavern guest pays, and the book's hint.
+  troop?: { dealt?: number; taken?: number };
+  price?: number;
+  hint?: string;
 }
 export const DISHES: Record<DishId, DishDef> = {
   beetStew: { label: "Golden beet stew", buff: "stamina", produce: "goldenBeet", stock: { meat: 2 } },
   saffronBroth: { label: "Saffron broth", buff: "warmth", produce: "saffron", items: { milk: 1 } },
   melonTart: { label: "Honey melon tart", buff: "work", produce: "honeyMelon", items: { egg: 1, flour: 1 } },
+  meatPie: { label: "Meat pie", buff: "stamina", items: { flour: 2 }, stock: { meat: 2 }, troop: { dealt: 0.12 }, price: 8, hint: "Flour and meat" },
+  peasePottage: { label: "Pease pottage", buff: "stamina", items: { peas: 2 }, stock: { grain: 2 }, troop: { dealt: 0.06, taken: 0.06 }, price: 6, hint: "Something green from the spring fields, and grain" },
+  turnipStew: { label: "Turnip stew", buff: "warmth", items: { turnip: 2 }, stock: { meat: 1 }, troop: { taken: 0.12 }, price: 7, hint: "A root that likes the cold, and meat" },
+  pumpkinBread: { label: "Pumpkin bread", buff: "work", items: { pumpkin: 1, flour: 2 }, troop: { dealt: 0.08, taken: 0.08 }, price: 9, hint: "The big orange fruit of autumn, and flour" },
+  fruitTart: { label: "Fruit tart", buff: "work", items: { flour: 1, egg: 1 }, stock: { fruit: 2 }, troop: { dealt: 0.05, taken: 0.05 }, price: 7, hint: "Fruit, flour and something from the coop" },
 };
+export const TROOP_MEAL_SOLDIERS = 4; // one pot feeds this many for a day
+export function troopEffectText(id: DishId): string {
+  const t = DISHES[id].troop;
+  return [t?.dealt ? `${Math.round(t.dealt * 100)}% more damage` : "", t?.taken ? `${Math.round(t.taken * 100)}% less damage taken` : ""].filter(Boolean).join(", ");
+}
+// What can go into the pot, and the dish a set of goods makes (their amounts are the recipe's).
+export const POT_GOODS = ["flour", "peas", "turnip", "pumpkin", "egg", "milk", "cheese", "hops", "grain", "meat", "fruit"] as const;
+export type PotGood = (typeof POT_GOODS)[number];
+export function dishFrom(goods: readonly string[]): CommonDishId | null {
+  const key = [...new Set(goods)].sort().join();
+  return COMMON_DISHES.find((id) => [...Object.keys(DISHES[id].items ?? {}), ...Object.keys(DISHES[id].stock ?? {})].sort().join() === key) ?? null;
+}
 export function dishCostText(d: DishDef): string {
-  const parts = [`1 ${d.produce === "goldenBeet" ? "golden beet" : d.produce === "honeyMelon" ? "honey melon" : "saffron"}`];
+  const parts = d.produce ? [`1 ${d.produce === "goldenBeet" ? "golden beet" : d.produce === "honeyMelon" ? "honey melon" : "saffron"}`] : [];
   for (const [k, n] of Object.entries(d.items ?? {})) parts.push(`${n} ${k}`);
   for (const [k, n] of Object.entries(d.stock ?? {})) parts.push(`${n} ${k}`);
   return parts.join(" + ");
@@ -95,5 +122,6 @@ export function sanitizeMeals(raw: unknown): MealBuffState[] | undefined {
 // Snapshot (HeroLifeSnapshot.kitchen): where the hero can cook now ("" = no station near) and each dish's state.
 export interface KitchenSnapshot {
   station: string;
-  dishes: { id: DishId; label: string; cost: string; effect: string; cook: string; stock: number[] }[];
+  dishes: { id: DishId; label: string; cost: string; effect: string; cook: string; stock: number[]; hint?: string }[]; // hint: not in the recipe book yet
+  pot?: PotGood[]; // the goods in store that can go into the pot
 }
