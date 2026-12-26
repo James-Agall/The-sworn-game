@@ -1284,5 +1284,71 @@
         3
       ]
     }
+  },
+  "D2": {
+    "npc-variants/0_n_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/0_e_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/0_s_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/0_w_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/1_n_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/1_e_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/1_s_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/1_w_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/2_n_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/2_e_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/2_s_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/2_w_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/3_n_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/3_e_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/3_s_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/3_w_3": {
+      "ref": 72,
+      "baseline": 75
+    }
   }
 }
