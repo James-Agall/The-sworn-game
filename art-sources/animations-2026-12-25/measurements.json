@@ -1053,5 +1053,106 @@
       "ref": 103,
       "loop": true
     }
+  },
+  "E1": {
+    "boats/rowboatRow": {
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": true
+    },
+    "boats/fishingBoatSail": {
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": true
+    },
+    "boats/riverBargeMove": {
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": true
+    },
+    "boats/seaShipSail": {
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": true
+    },
+    "boats/pirateShipSail": {
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": true
+    },
+    "boats/rowboatSink": {
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": false
+    },
+    "boats/fishingBoatSink": {
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": false
+    },
+    "boats/riverBargeSink": {
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": false
+    },
+    "boats/seaShipSink": {
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": false
+    },
+    "boats/pirateShipSink": {
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": false
+    },
+    "boats/boatWake": {
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": true
+    }
   }
 }
