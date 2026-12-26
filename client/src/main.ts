@@ -2350,7 +2350,7 @@ async function main() {
       for (let i = 0; i + HEARTH_SNAPSHOT_STRIDE <= hearthFlat.length; i += HEARTH_SNAPSHOT_STRIDE) if (hearthFlat[i + 1] >= 0) latestHearths.add(hearthFlat[i]);
       syncCaptives(hearthFlat);
       syncTownCenterBars(message.townCenters);
-      syncWildlife(message.wildlife);
+      syncWildlife(message.wildlife, deaths, falls);
       // Stardew phase 5d: livestock outdoors and the clan's animal-house need icons.
       livestock.sync(message.livestock);
       for (const index of syncAutumnHouses(message.livestock?.h)) {

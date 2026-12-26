@@ -1350,5 +1350,103 @@
       "ref": 72,
       "baseline": 75
     }
+  },
+  "B3": {
+    "townGuardDeath": {
+      "ref": 96,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "townArcherDeath": {
+      "ref": 94,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "townKnightDeath": {
+      "ref": 96,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "townFarmerDeath": {
+      "ref": 96,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "townMinerDeath": {
+      "ref": 95,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "townPriestDeath": {
+      "ref": 96,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "townHeraldDeath": {
+      "ref": 96,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "deerDeath": {
+      "ref": 114,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "boarDeath": {
+      "ref": 112,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "rabbitDeath": {
+      "ref": 110,
+      "bent": [
+        1,
+        2,
+        3
+      ],
+      "free": [
+        0,
+        1
+      ]
+    },
+    "pheasantDeath": {
+      "ref": 114,
+      "bent": [
+        1,
+        2,
+        3
+      ],
+      "free": [
+        0,
+        1
+      ]
+    }
   }
 }

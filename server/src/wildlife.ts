@@ -236,6 +236,7 @@ export function startWildlifeFlee(a: Wildlife, fromX: number, fromY: number) {
 export function damageWildlife(a: Wildlife, amount: number, fromX: number, fromY: number, hunterId: string | null): boolean {
   a.hp -= amount;
   if (a.hp <= 0) {
+    if (state.pendingFalls.length < 128) state.pendingFalls.push("w:"+a.id);
     wildlife.delete(a.id);
     return true;
   }

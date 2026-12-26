@@ -1,6 +1,7 @@
 import { Container, Sprite, type Texture } from "pixi.js";
 
 const enemies = [
+  "townGuard", "townArcher", "townKnight", "townFarmer", "townMiner", "townPriest", "townHerald", "deer", "boar", "rabbit", "pheasant",
   "knight", "spearman", "pikeman", "archer", "militia", "bishop", "cavalry", "lumberjack", "farmer", "farmhand", "ironMiner", "rockMiner", "builder", "hunter", "forager", "artisan",
   "goblin", "goblinCrossbow", "bandit", "banditClubman", "banditArcher", "orc",
   "armoredOrc", "darkShaman", "troll", "ogre", "ogreWarlord", "skeleton",
