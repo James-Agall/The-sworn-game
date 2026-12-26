@@ -919,5 +919,139 @@
         3
       ]
     }
+  },
+  "C1": {
+    "knightIdle": {
+      "ref": 108,
+      "loop": true
+    },
+    "knightT1Idle": {
+      "ref": 103,
+      "loop": true
+    },
+    "knightT2Idle": {
+      "ref": 103,
+      "loop": true
+    },
+    "knightT3Idle": {
+      "ref": 103,
+      "loop": true
+    },
+    "spearmanIdle": {
+      "ref": 97,
+      "loop": true,
+      "crown": [
+        [
+          78,
+          89
+        ],
+        [
+          78,
+          89
+        ],
+        [
+          78,
+          89
+        ],
+        [
+          78,
+          89
+        ]
+      ]
+    },
+    "pikemanIdle": {
+      "ref": 81,
+      "loop": true,
+      "crown": [
+        [
+          60,
+          80
+        ],
+        [
+          60,
+          80
+        ],
+        [
+          60,
+          80
+        ],
+        [
+          60,
+          80
+        ]
+      ]
+    },
+    "archerIdle": {
+      "ref": 112,
+      "loop": true
+    },
+    "militiaIdle": {
+      "ref": 107,
+      "loop": true
+    },
+    "bishopIdle": {
+      "ref": 112,
+      "loop": true
+    },
+    "cavalryIdle": {
+      "ref": 103,
+      "loop": true
+    },
+    "goblinIdle": {
+      "ref": 113,
+      "loop": true
+    },
+    "goblinCrossbowIdle": {
+      "ref": 114,
+      "loop": true
+    },
+    "goblinRiderIdle": {
+      "ref": 114,
+      "loop": true
+    },
+    "banditIdle": {
+      "ref": 109,
+      "loop": true
+    },
+    "banditClubmanIdle": {
+      "ref": 111,
+      "loop": true
+    },
+    "banditArcherIdle": {
+      "ref": 112,
+      "loop": true
+    },
+    "orcIdle": {
+      "ref": 92,
+      "loop": true
+    },
+    "armoredOrcIdle": {
+      "ref": 106,
+      "loop": true
+    },
+    "trollIdle": {
+      "ref": 103,
+      "loop": true
+    },
+    "ogreIdle": {
+      "ref": 97,
+      "loop": true
+    },
+    "skeletonIdle": {
+      "ref": 111,
+      "loop": true
+    },
+    "darkShamanIdle": {
+      "ref": 111,
+      "loop": true
+    },
+    "giantSpiderIdle": {
+      "ref": 102,
+      "loop": true
+    },
+    "wolfIdle": {
+      "ref": 103,
+      "loop": true
+    }
   }
 }

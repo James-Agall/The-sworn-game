@@ -1,3 +1,4 @@
+import { idlePose } from "./game/idles";
 import { deathLayer } from "./game/deaths";
 import { drawPlayerCombat, drawDuelCue, combatFx } from "./playerCombat";
 import type { CombatLive } from "@colony/shared/combatRules";
@@ -656,6 +657,9 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
           const pose=m.duel?.phase==="windup"?.1+m.duel.progress*.3:m.duel?.phase==="recovery"?.5+m.duel.progress*.5:undefined;
           tex = a.action[pose===undefined?Math.floor(t / 160) % a.action.length:Math.min(a.action.length-1,Math.floor(pose*a.action.length))];
           k = a.walkScale;
+        } else {
+          const resting = idlePose(m.kind,m.id,now);
+          if (resting) { tex = resting; k = a.walkScale; }
         }
         if (b.texture !== tex) b.texture = tex;
         k*=interiorMonsterScale(m.kind);b.scale.set(k * (m.face === "l" ? -1 : 1), k);

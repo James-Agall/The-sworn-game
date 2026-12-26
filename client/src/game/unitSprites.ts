@@ -17,6 +17,7 @@ import { type HeroTool } from "@colony/shared/herolife";
 import type { setupHeroTools } from "../herotools";
 import type { createVillageMarks } from "./villageMarks";
 
+import { idlePose } from "./idles";
 import { heroAction, forgetHero } from "../heroActions";
 export interface UnitSpritesContext {
   deaths: ReturnType<typeof import("./deaths").deathLayer>;
@@ -359,7 +360,9 @@ export function createUnitSprites(game: UnitSpritesContext) {
       // ratio, so using it here made units visibly pop in size on every idle<->walk/action
       // transition (i.e. every time they started or stopped moving).
       // The couched-lance pose and the battered pose are base-set art, so a tier set keeps its own frames.
-      showAnimFrame(entry.sprite, set, charging && mode === "walk" && !tierSet ? CAVALRY_CHARGE_TEXTURE! : (frame ?? set.walk[0]));
+      const idleKind = vk === "knight" && c.armourTier ? "knightT"+c.armourTier : vk;
+      const resting = !mode && !c.summoned && (!tierSet || vk==="knight") ? idlePose(idleKind,c.id) : undefined;
+      showAnimFrame(entry.sprite, set, charging && mode === "walk" && !tierSet ? CAVALRY_CHARGE_TEXTURE! : (frame ?? resting ?? set.walk[0]));
       let ownFrame: Texture | undefined;
       let ownSheet = "", ownRow = 0;
       if (c.kind === "hero") { ownSheet = "heroes"; ownRow = c.heroClass === "mage" ? 3 : c.heroClass === "marksman" ? 2 : 1; ownFrame = autumnFrame(ownSheet, ownRow, mode === "action" ? 4 + anim.frame % 3 : mode === "walk" ? anim.frame % 4 : 0); }
@@ -755,7 +758,7 @@ export function createUnitSprites(game: UnitSpritesContext) {
     // Same fix as the colonist idle fallback above: use the walk cycle's own first frame instead
     // of `variant.idle` (a separately-extracted static texture) so idle<->animated transitions
     // don't pop in size. The Warlord's idle pose shares its walk canvas, so it doesn't pop either.
-    showAnimFrame(sprite, set, frame ?? warlordIdleFrame(m.id, variant) ?? set.walk[0]);
+    showAnimFrame(sprite, set, frame ?? warlordIdleFrame(m.id, variant) ?? (m.kind === "goblinRider" && m.mark ? undefined : idlePose(m.kind,m.id)) ?? set.walk[0]);
     const battered = BATTERED_TINT_KINDS.has(m.kind) && m.hp < m.maxHp * BATTERED_HP_FRACTION;
     const posed =
       battered && !frame && showBatteredPose(sprite, set, m.kind, (MOB_VISUALS[m.kind] ?? MOB_VISUALS.goblin).radius * MOB_SPRITE_SIZE_PER_RADIUS);

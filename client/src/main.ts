@@ -44,6 +44,7 @@ import { setupCreative } from "./creative";
 import { createLoadingScreen } from "./loadingScreen";
 import { GameConnection, createConnectionNotice } from "./connection";
 import { makeStructureTextures } from "./structureArt";
+import { idleUrls, loadIdles } from "./game/idles";
 import { deathUrls, loadDeaths, deathLayer } from "./game/deaths";
 import { STRUCTURE_ART_URLS } from "./spriteRegistry";
 import { setupZones } from "./zones";
@@ -246,7 +247,7 @@ async function main() {
     return out;
   }
   const optionalTexturesPromise = loadOptionalTextures([
-    ...deathUrls,
+    ...deathUrls, ...idleUrls,
     ...Object.values(COLONIST_OPTIONAL_ANIM_URLS).flatMap((a) => [...a!.walk, ...a!.action, ...a!.carry]),
     ...Object.values(COLONIST_TIER_ANIM_URLS).flatMap((tiers) => tiers.flatMap((a) => [...a.walk, ...a.action])),
     ...BLACKSMITH_FORGE_URLS,
@@ -300,6 +301,7 @@ async function main() {
   for (const texture of Object.values(loadedTextures)) texture.source.scaleMode = "nearest";
   const optionalTextures = await optionalTexturesPromise;
   loadDeaths(optionalTextures);
+  loadIdles(optionalTextures);
   const deaths = deathLayer();
   app.ticker.add(() => deaths.tick(performance.now()));
   await Promise.all([loadAutumnPeople(), loadAutumnBuildings()]);
