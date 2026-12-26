@@ -126,7 +126,7 @@ import { endVassalage, forceTribute, updateVassals, vassalDebugState, vassalsDaw
 import { forceVassal, placeTradingPost, spawnMobAt, spawnRaidGroupAt, spawnSoldierAt, stampSiteSearch } from "./creative.js";
 import { forcePostQuest, quests, questsForSnapshot, scanQuests } from "./quests.js";
 import { BARN_FIELD_SHARES_BY_LEVEL, BARN_FIELD_RADIUS_TILES, FIELDS_PER_FARMER, FOOD_OUTPUT_MULT, FOOD_TIME_MULT, PASTURE_YIELDS } from "@colony/shared/buildings";
-import { assignHomes, handleCallVillagers, heirSnapshot, peopleDawnForClan, rescuePrisoners, trainInfo, villageLevyInfo } from "./people.js";
+import { assignHomes, handleCallVillagers, heirChoicesFor, peopleDawnForClan, rescuePrisoners, trainInfo, villageLevyInfo } from "./people.js";
 import { setCalendar, setWeatherOverride, updateCalendar, } from "./calendar.js";
 import { weatherForDay } from "@colony/shared/calendar";
 import { enterInterior, exitInterior, handleInteriorExit, hostileInteriorScope, interiorDebug, setForcedInteriorVariant, standAtCraftBlock } from "./interiors.js";
@@ -885,7 +885,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
       player.heirPending = false;
       player.hp = playerMaxHp(player);
     }
-    reply({ legacy: state.legacyHeroRespawn, downed: player.downed ?? null, dead: player.dead, heirPending: !!player.heirPending, hp: player.hp, x: player.x, y: player.y, heirs: heirSnapshot(player.clan ?? 0) });
+    reply({ legacy: state.legacyHeroRespawn, downed: player.downed ?? null, dead: player.dead, heirPending: !!player.heirPending, hp: player.hp, x: player.x, y: player.y, heirs: heirChoicesFor(player) });
   } else if (msg.op === "damageTownCenter" && typeof msg.tx === "number" && typeof msg.ty === "number" && typeof msg.amount === "number") {
     const tc = findTownCenterAt(msg.tx, msg.ty);
     if (tc) damageTownCenter(tc, msg.amount);

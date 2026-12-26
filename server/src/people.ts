@@ -39,7 +39,9 @@ import { queueCaptives } from "./raidRewards.js";
 import { heroKey, heroProfileFor, heroProfileOf, playerMaxHp, recomputeHeroProfile } from "./heroes.js";
 import { releaseResourceReservation } from "./economy.js";
 import { isSummoned } from "./spells.js";
-import { heroBirthsDawn, kinRelation, succeedFamily, writeEpitaph } from "./family.js";
+import { spawnPointNearTownCenter } from "./colonists.js";
+import { followersInsideForSave, removeFollower } from "./followers.js";
+import { childrenOf, heroBirthsDawn, kinRelation, succeedFamily, writeEpitaph } from "./family.js";
 import { freeFighterCount, freeFighterFor, releaseVillagerForPost, workPriority } from "./work.js";
 import { lifeOf } from "./herolife.js";
 import { WOUNDED_TICKS } from "./playerCombat.js";
@@ -639,31 +641,38 @@ export function heirCandidates(clan: number): Colonist[] {
 }
 
 // Family (PLAN-family-and-succession.md): eldest adult child, spouse, sibling (eldest first), parent, then everyone
-// else in the old order.
+// else in the old order (Q7.15: the companions first).
 const KIN_RANK: Record<KinRelation, number> = { child: 0, spouse: 1, sibling: 2, parent: 3 };
+const rankOf = (h: { c: Colonist; rel: KinRelation | null }) => (h.rel ? KIN_RANK[h.rel] : h.c.kind === "hero" ? 4 : 9);
+// Q7.15: a child of the hero, however young, or a companion, also one knocked out or in a room with the hero (off the map),
+// can always carry on.
+function heirsOf(player: Player): Colonist[] {
+  const out = heirCandidates(player.clan ?? 0), own = (c: Colonist) => (c.clan ?? 0) === (player.clan ?? 0);
+  for (const c of childrenOf(player)) if (!out.includes(c)) out.push(c);
+  for (const c of followersInsideForSave()) if (c.kind === "hero" && own(c) && !out.some((q) => q.id === c.id)) out.push(c);
+  return out;
+}
 export function rankedHeirs(player: Player): { c: Colonist; rel: KinRelation | null }[] {
-  return heirCandidates(player.clan ?? 0)
+  return heirsOf(player)
     .map((c, i) => ({ c, rel: kinRelation(player, c), i }))
     .sort((a, b) => {
-      const ra = a.rel ? KIN_RANK[a.rel] : 9;
-      const rb = b.rel ? KIN_RANK[b.rel] : 9;
+      const ra = rankOf(a);
+      const rb = rankOf(b);
       if (ra !== rb) return ra - rb;
-      return ra < 9 ? (a.c.person?.born ?? 0) - (b.c.person?.born ?? 0) : a.i - b.i;
+      return ra < 4 ? (a.c.person?.born ?? 0) - (b.c.person?.born ?? 0) : a.i - b.i;
     });
 }
 export function heirOrderNames(p: Player): { name: string; rel: KinRelation | null }[] {
   return rankedHeirs(p).map((h) => ({ name: h.c.person?.name ?? h.c.heroName ?? h.c.kind, rel: h.rel }));
 }
 
-export function heirSnapshot(clan: number): HeirCandidateSnapshot[] {
-  return heirCandidates(clan).map((c) => ({
+const heirSnapshot = (c: Colonist): HeirCandidateSnapshot => ({
     id: c.id,
     name: c.person?.name ?? c.heroName ?? c.kind,
     kind: c.kind,
     ...(c.person ? { ageDays: Math.floor(personAgeDays(c.person)) } : {}),
     ...(c.kind === "hero" ? { heroLevel: heroProfileFor(heroKey(c.id)).level } : {}),
-  }));
-}
+});
 
 // Solo hero: resurrection at the clan's Church (PLAN-solo-hero.md "Death, resurrection and heirs"). The best-tier own
 // Church; gold = (REVIVE_GOLD_BASE + REVIVE_GOLD_PER_LEVEL x hero level) x the tier's price factor; the hero's XP and
@@ -697,10 +706,9 @@ function canRevive(player: Player): boolean {
 // The heir picker's rows: "Resurrect at the Church" first when it can be paid, then the heirs.
 export function heirChoicesFor(player: Player): HeirCandidateSnapshot[] {
   const r = reviveOption(player);
-  const all = heirSnapshot(player.clan ?? 0);
   const out: HeirCandidateSnapshot[] = rankedHeirs(player).map((h, i) => {
-    const base = all.find((x) => x.id === h.c.id)!;
-    const tags = [...(h.rel ? [`your ${KIN_LABEL[h.rel].toLowerCase()}`] : []), ...(i === 0 ? ["the heir"] : [])];
+    const base = heirSnapshot(h.c);
+    const tags = [...(h.rel ? [`your ${KIN_LABEL[h.rel].toLowerCase()}`] : h.c.kind === "hero" ? ["your companion"] : []), ...(h.c.person?.child ? ["still a child"] : []), ...(i === 0 ? ["the heir"] : [])];
     return tags.length ? { ...base, name: `${base.name} (${tags.join(", ")})` } : base;
   });
   if (r && canRevive(player)) out.unshift({ id: "church", name: `Resurrect at the Church (${r.cost} gold, skills -${Math.round(r.loss * 100)}%)`, kind: "church" });
@@ -724,7 +732,7 @@ export function onHeroDeath(player: Player, loseGoods = true) {
   player.dead = true;
   player.input = { dx: 0, dy: 0 };
   writeEpitaph(player);
-  if (canRevive(player) || heirCandidates(player.clan ?? 0).length > 0) {
+  if (canRevive(player) || heirsOf(player).length > 0) {
     player.heirPending = true;
     sendEvent(player, "death", "You have fallen. Choose an heir to carry on");
   } else {
@@ -737,7 +745,7 @@ export function onHeroDeath(player: Player, loseGoods = true) {
 // Every tick: a player choosing an heir whose last candidate died meanwhile is game over.
 export function updateHeirChoices() {
   for (const p of players.values()) {
-    if (!p.dead || !p.heirPending || heirCandidates(p.clan ?? 0).length > 0 || canRevive(p)) continue;
+    if (!p.dead || !p.heirPending || heirsOf(p).length > 0 || canRevive(p)) continue;
     p.heirPending = false;
     broadcastEvent("death", "No heir is left to carry on: game over");
     withClan(clanById(p.clan ?? 0), () => reignHooks.show(p));
@@ -749,8 +757,8 @@ export function updateHeirChoices() {
 export function handleChooseHeir(player: Player, id: unknown) {
   if (!player.dead || !player.heirPending || typeof id !== "string") return;
   if (id === "church") return reviveAtChurch(player);
-  const c = colonists.get(id);
-  if (!c || !heirCandidates(player.clan ?? 0).includes(c)) {
+  const c = heirsOf(player).find((q) => q.id === id);
+  if (!c) {
     sendEvent(player, "build", "That heir can no longer take over");
     return;
   }
@@ -774,18 +782,19 @@ export function handleChooseHeir(player: Player, id: unknown) {
     releaseResourceReservation(c);
     leaveOrderGroup(c.id);
     if (c.kind !== "hero" && c.kind !== "villager") queueRespawn(c);
-    colonists.delete(c.id);
+    removeFollower(c.id); // from the map, a room, or the knocked-out list
     chargeRuns.delete(c.id);
     if (c.kind === "hero") state.heroRosterVersion++;
-    player.x = c.x;
-    player.y = c.y;
+    const at = c.knockedOut && clanTownCenters().length ? spawnPointNearTownCenter(player) : c;
+    player.x = at.x;
+    player.y = at.y;
     player.dead = false;
     player.heirPending = false;
     player.hp = Math.ceil(playerMaxHp(player) * DEATH_RISE_HP_FRAC);
     player.woundedUntil = state.cycleTick + WOUNDED_TICKS;
     player.attackCooldownTicks = 0;
     player.poisonTicksRemaining = 0;
-    broadcastEvent("milestone", `${name} takes up the hero's mantle`);
+    broadcastEvent("milestone", c.person?.child ? `${name}, still a child, takes up the hero's mantle` : `${name} takes up the hero's mantle`);
   });
 }
 
