@@ -1,0 +1,50 @@
+{
+  "A1": {
+    "deerWalk": {
+      "ref": 114,
+      "loop": true
+    },
+    "creatures-complete/caveSpiderWalk": {
+      "ref": 62,
+      "loop": true
+    },
+    "creatures-complete/caveSpiderAttack": {
+      "ref": 61,
+      "bent": [
+        0,
+        1
+      ]
+    },
+    "creatures-complete/skeletonMinerWalk": {
+      "ref": 95,
+      "loop": true
+    },
+    "creatures-complete/skeletonMinerAttack": {
+      "ref": 95,
+      "bent": [
+        1
+      ],
+      "crown": [
+        [
+          63,
+          90
+        ]
+      ]
+    },
+    "festival/bonfire": {
+      "loop": true
+    },
+    "pikemanAttack": {
+      "ref": 81,
+      "bent": [
+        1
+      ]
+    },
+    "pikemanT2Attack": {
+      "ref": 84,
+      "bent": [
+        1
+      ]
+    }
+  }
+}
