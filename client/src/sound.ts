@@ -213,6 +213,10 @@ interface MusicVoice {
 
 type FetchLike = (url: string) => Promise<{ ok: boolean; json(): Promise<unknown>; arrayBuffer(): Promise<ArrayBuffer> }>;
 
+// Q7.3 (musicMood.ts picks the mode): pieces that play once, and the ones that must come in at once.
+const MUSIC_ONCE = new Set(["victory", "defeat"]);
+const QUICK_MUSIC = new Set(["battle", "raid"]);
+
 export class SoundManager {
   readonly baseUrl: string;
   tileSize = 32;
@@ -222,7 +226,7 @@ export class SoundManager {
   private musicBus: GainNode | null = null;
   private sfxBus: GainNode | null = null;
   private manifest: SoundManifest = emptyManifest();
-  private manifestRequested = false;
+  private manifestLoad: Promise<SoundManifest> | null = null;
   // url -> decoded buffer, or null when it failed (never retried).
   private buffers = new Map<string, AudioBuffer | null>();
   private pending = new Map<string, Promise<AudioBuffer | null>>();
@@ -234,6 +238,7 @@ export class SoundManager {
   private loops = new Map<string, LoopVoice>();
   private musicMode: string | null = null;
   private musicVoice: MusicVoice | null = null;
+  private lastTrack = "";
   private fetchFn: FetchLike | null;
   private storage: Pick<Storage, "getItem" | "setItem"> | null;
 
@@ -294,9 +299,11 @@ export class SoundManager {
     void this.loadManifest();
   }
 
-  async loadManifest(): Promise<SoundManifest> {
-    if (this.manifestRequested) return this.manifest;
-    this.manifestRequested = true;
+  // Everyone who asks waits for the one request.
+  loadManifest(): Promise<SoundManifest> {
+    return (this.manifestLoad ??= this.fetchManifest());
+  }
+  private async fetchManifest(): Promise<SoundManifest> {
     let raw: unknown = null;
     try {
       const res = this.fetchFn ? await this.fetchFn(`${this.baseUrl}manifest.json`) : null;
@@ -467,6 +474,7 @@ export class SoundManager {
 
   // "day" / "night" (keys of manifest.music). Crossfades over MUSIC_CROSSFADE_SECONDS; a mode with
   // no track just fades the old one out. No-op until unlocked.
+  get mode(): string | null { return this.musicMode; }
   setMusicMode(mode: string | null) {
     if (!this.ctx || mode === this.musicMode) return;
     this.musicMode = mode;
@@ -478,7 +486,10 @@ export class SoundManager {
     if (!ctx || !this.musicBus) return;
     await this.loadManifest();
     const list = mode ? this.manifest.music[mode] : undefined;
-    const path = list && list.length > 0 ? list[Math.floor(Math.random() * list.length)] : null;
+    // Q7.3: several tracks take turns (never the same one twice running); the short pieces for a win or a death play once.
+    const pick = list && list.length > 1 ? list.filter((p) => p !== this.lastTrack) : list;
+    const path = pick && pick.length > 0 ? pick[Math.floor(Math.random() * pick.length)] : null;
+    if (path) this.lastTrack = path;
     const buffer = path ? await this.load(path) : null;
     // A newer mode change won the race while this one was loading.
     if (this.musicMode !== mode) return;
@@ -502,10 +513,12 @@ export class SoundManager {
     if (!buffer) return;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    source.loop = true;
+    const once = MUSIC_ONCE.has(mode!), turns = !once && list!.length > 1, fade = once || QUICK_MUSIC.has(mode!) ? 0.4 : MUSIC_CROSSFADE_SECONDS;
+    source.loop = !once && !turns;
+    if (turns) source.onended = () => { if (this.musicVoice?.source === source) void this.startMusic(mode); };
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(1, now + MUSIC_CROSSFADE_SECONDS);
+    gain.gain.linearRampToValueAtTime(1, now + fade);
     source.connect(gain).connect(this.musicBus);
     source.start(now);
     this.musicVoice = { source, gain };

@@ -30,6 +30,19 @@ OGA = OpenGameArt.org. License text for CC0: https://creativecommons.org/publicd
 | OGA-RIVER | Sea and river wave sounds (Vistula river recording) | RandomMind | https://opengameart.org/content/sea-and-river-wave-sounds | CC0 |
 | OGA-HORSE | Horse gallop on different surfaces | congusbongus (compiler); originals by D4XX, StephenSaldanha, MrFizzywig on freesound.org | https://opengameart.org/content/horse-gallop-on-different-surfaces | Used clips derive from CC0 originals; listing tagged CC-BY 4.0 (see notes) |
 | OGA-BARD | Medieval: The Bard's Tale | RandomMind | https://opengameart.org/content/medieval-the-bards-tale | CC0 |
+| OGA-BATTLE | Medieval: Battle | RandomMind | https://opengameart.org/content/medieval-battle | CC0 |
+| OGA-DEFEAT | Medieval: Defeat Theme | RandomMind | https://opengameart.org/content/medieval-defeat-theme | CC0 |
+| OGA-EXPLORE | Medieval: Exploration | RandomMind | https://opengameart.org/content/medieval-exploration | CC0 |
+| OGA-HARVEST | Medieval: Harvest Season | RandomMind | https://opengameart.org/content/medieval-harvest-season | CC0 |
+| OGA-FEAST | Medieval: King's Feast | RandomMind | https://opengameart.org/content/medieval-kings-feast | CC0 |
+| OGA-MARKET | Medieval: Market Day | RandomMind | https://opengameart.org/content/medieval-market-day | CC0 |
+| OGA-MINSTREL | Medieval: Minstrel Dance | RandomMind | https://opengameart.org/content/medieval-minstrel-dance | CC0 |
+| OGA-REJOICE | Medieval: Rejoicing | RandomMind | https://opengameart.org/content/medieval-rejoicing | CC0 |
+| OGA-INN | Medieval: The Old Tower Inn | RandomMind | https://opengameart.org/content/medieval-the-old-tower-inn | CC0 |
+| OGA-VICTORY | Medieval: Victory Theme | RandomMind | https://opengameart.org/content/medieval-victory-theme | CC0 |
+| OGA-LAMENT | Fantasy: Lament for a Warrior's Soul | RandomMind | https://opengameart.org/content/fantasy-lament-for-a-warriors-soul | CC0 |
+| OGA-MOON | Fantasy: Rising Moon | RandomMind | https://opengameart.org/content/fantasy-rising-moon | CC0 |
+| OGA-STANDOFF | Medieval Standoff | Umplix | https://opengameart.org/content/medieval-standoff | CC0 |
 | OGA-PURSUIT | Determined Pursuit (epic orchestra loop) | Emma_MA | https://opengameart.org/content/determined-pursuit-epic-orchestra-loop | CC0 |
 | OGA-SFX2 | 100 CC0 SFX #2 | rubberduck | https://opengameart.org/content/100-cc0-sfx-2 | CC0 |
 | OGA-MAGIC | Magic Spell SFX | JaggedStone | https://opengameart.org/content/magic-spell-sfx | CC0 |
@@ -97,6 +110,19 @@ OGA = OpenGameArt.org. License text for CC0: https://creativecommons.org/publicd
 | sfx/water_ambient_1.ogg | OGA-RIVER | Vistula.mp3 (11 s excerpt from 10:00, cross-faded into a seamless loop) | CC0 |
 | sfx/fire_crackle_1.ogg | OGA-FIRE | fire.wav (9 s excerpt, cross-faded into a seamless loop) | CC0 |
 | music/day_bards_tale.ogg | OGA-BARD | Loop_The_Bards_Tale.wav (the author's loop version) | CC0 |
+| music/day_exploration.ogg | OGA-EXPLORE | Exploration_0.mp3 | CC0 |
+| music/autumn_harvest_season.ogg | OGA-HARVEST | harvestseason_2.mp3 | CC0 |
+| music/winter_rising_moon.ogg | OGA-MOON | Rising_Moon_0.mp3 | CC0 |
+| music/raid_standoff.ogg | OGA-STANDOFF | medieval_standoff.wav | CC0 |
+| music/battle.ogg | OGA-BATTLE | battle_8.mp3 | CC0 |
+| music/festival_market_day.ogg | OGA-MARKET | Loop_Market_Day_0.mp3 | CC0 |
+| music/festival_rejoicing.ogg | OGA-REJOICE | Rejoicing_0.mp3 | CC0 |
+| music/tavern_old_tower_inn.ogg | OGA-INN | The_Old_Tower_Inn.mp3 | CC0 |
+| music/tavern_minstrel_dance.ogg | OGA-MINSTREL | Minstrel_Dance_0.mp3 | CC0 |
+| music/interior_kings_feast.ogg | OGA-FEAST | Kings_Feast_0.mp3 | CC0 |
+| music/menu_lament.ogg | OGA-LAMENT | Lament_for_a_Warriors_Soul_REUPLOAD.mp3 | CC0 |
+| music/sting_victory.ogg | OGA-VICTORY | victory_0.mp3, first 16 s | CC0 |
+| music/sting_defeat.ogg | OGA-DEFEAT | defeat_0.mp3, first 22 s | CC0 |
 | music/night_determined_pursuit.ogg | OGA-PURSUIT | determined_pursuit_loop.wav | CC0 |
 | sfx/horse_whinny_1.ogg | WC-NEIGH | Wiehern.ogg | Public domain |
 | sfx/spell_fire_1..3.ogg | OGA-RPG | spell_fire_03 / 04 / 06.ogg | CC0 |

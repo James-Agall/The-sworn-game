@@ -161,11 +161,45 @@
     ]
   },
   "music": {
+    "menu": [
+      "music/menu_lament.ogg"
+    ],
     "day": [
+      "music/day_bards_tale.ogg",
+      "music/day_exploration.ogg"
+    ],
+    "autumn": [
+      "music/autumn_harvest_season.ogg",
       "music/day_bards_tale.ogg"
+    ],
+    "winter": [
+      "music/winter_rising_moon.ogg"
     ],
     "night": [
       "music/night_determined_pursuit.ogg"
+    ],
+    "raid": [
+      "music/raid_standoff.ogg"
+    ],
+    "battle": [
+      "music/battle.ogg"
+    ],
+    "festival": [
+      "music/festival_market_day.ogg",
+      "music/festival_rejoicing.ogg"
+    ],
+    "tavern": [
+      "music/tavern_old_tower_inn.ogg",
+      "music/tavern_minstrel_dance.ogg"
+    ],
+    "interior": [
+      "music/interior_kings_feast.ogg"
+    ],
+    "victory": [
+      "music/sting_victory.ogg"
+    ],
+    "defeat": [
+      "music/sting_defeat.ogg"
     ]
   }
 }

@@ -19,6 +19,7 @@ import {
   SOUND_SILENT_RADIUS_TILES,
   SOUND_MAX_PAN,
 } from "./src/sound.ts";
+import { MusicMood } from "./src/musicMood.ts";
 
 let fails = 0;
 const check = (ok, msg) => {
@@ -119,6 +120,30 @@ try {
 }
 check(!threw, "nothing threw");
 
+// ---- Q7.3: the music fits the moment ----
+{
+  const mood = new MusicMood();
+  const none = new Map(), foes = (n, hp) => new Map(Array.from({ length: n }, (_, i) => [`m${i}`, hp]));
+  const at = (now, o = {}) => mood.mode({ now, night: false, season: 0, festival: false, inside: null, dead: false, foes: none, ...o });
+  check(at(0) === "day" && at(1, { night: true }) === "night", "day and night");
+  check(at(2, { season: 3 }) === "winter" && at(3, { season: 2 }) === "autumn" && at(4, { season: 3, night: true }) === "night", "winter and autumn by day");
+  check(at(5, { festival: true, night: true }) === "festival", "a festival, into the night");
+  check(at(6, { inside: "tavern", festival: true }) === "tavern" && at(7, { inside: "house" }) === "interior" && at(8, { inside: "" }) === "day", "tavern, house; a mine has none of its own");
+  mood.raidSeen("r", 100, 5000, false);
+  check(at(200) === "raid" && at(100 + 50000) === "day", "a raid is called out, then the day goes on");
+  mood.raidSeen("r", 60000, 900, true); check(at(60001) === "day", "raiders waiting for dark: quiet");
+  mood.raidSeen("r", 70000, 900, false); check(at(70001, { inside: "house" }) === "raid", "the last minute of their march");
+  mood.raidOver("r"); check(at(70100) === "day", "the raid is over");
+  check(at(80000, { foes: foes(2, 50) }) === "day" && at(80100, { foes: foes(2, 40) }) === "day", "two wolves are no battle");
+  check(at(81000, { foes: foes(5, 50) }) === "day" && at(81100, { foes: foes(5, 40) }) === "battle", "blows among five foes: battle");
+  check(at(85000, { foes: foes(5, 40) }) === "battle" && at(86000, { foes: foes(5, 10) }) === "battle", "it carries on between blows");
+  check(at(87000) === "battle" && at(89000) === "victory", "all five fell: the victory piece");
+  check(at(89000 + 16000) === "day", "then back to the day");
+  at(200000, { foes: foes(5, 50) }); at(200100, { foes: foes(5, 40) });
+  check(at(200100 + 9500, { foes: foes(5, 40) }) === "day", "walking off from a fight is no victory");
+  check(at(300000, { dead: true }) === "defeat" && at(310000, { dead: true }) === "defeat" && at(330000, { dead: true, night: true }) === "night", "the hero's death, once");
+}
+
 // ---- on-disk manifest (if the audio has landed) ----
 const here = dirname(fileURLToPath(import.meta.url));
 const manifestPath = join(here, "public/audio/manifest.json");
@@ -143,6 +168,8 @@ if (existsSync(manifestPath)) {
       }
     }
     console.log(`INFO manifest: sfx keys [${Object.keys(parsed.sfx).join(", ")}]; music keys [${Object.keys(parsed.music).join(", ")}]; ${files} files`);
+    const credits = readFileSync(join(here, "public/audio/CREDITS.md"), "utf8"), bare = Object.values(parsed.music).flat().filter((p) => !credits.includes(`| ${p} |`));
+    check(bare.length === 0, `every track has a credit line${bare.length ? ": not " + bare.join(", ") : ""}`);
     check(missing.length === 0, `every manifest file exists and is non-empty${missing.length ? ": missing " + missing.join(", ") : ""}`);
   }
 } else {

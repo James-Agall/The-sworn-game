@@ -185,6 +185,7 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
     "pointerdown",
     () => {
       if (!sound.unlocked) sound.unlock();
+      if (!gameStarted && !sound.mode) sound.setMusicMode("menu"); // Q7.3
     },
     { capture: true }
   );

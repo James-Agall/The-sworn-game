@@ -1,6 +1,7 @@
 // Sound triggers driven by snapshots / events / tile updates (work loops, growls, horse, ambience, placement
 // confirms) and the upgrade sparkle FX. Split out of main.ts (2026-11-26).
 import type { ServerMessage, GameEventCategory } from "@colony/shared/protocol";
+import { MusicMood } from "../musicMood";
 import { PLAYER_SPEED, TileType, isWaterTile } from "@colony/shared/protocol";
 import { SOUND_SILENT_RADIUS_TILES, proximityGain } from "../sound";
 import { sound, WORK_SOUND_INTERVAL_MS, CRAFT_VOLUME_NON_SMITH, MOB_GROWL_RADIUS_TILES, MOB_GROWL_CHANCE, HORSE_MOVING_MIN_SPEED, HORSE_RATE_MIN, HORSE_RATE_MAX, HORSE_TELEPORT_SPEED, HORSE_WHINNY_IDLE_MS, HORSE_WHINNY_CHANCE, AMBIENT_SCAN_MS, AMBIENT_TILE_LOOPS, DAWN_BELL_DELAY_S, PLACEMENT_CONFIRM_MS, workSoundKey } from "../soundTriggers";
@@ -18,6 +19,14 @@ export interface SoundHooksContext {
   readonly tiles: number[];
 }
 
+export const musicMood = new MusicMood();
+const BATTLE_EAR_TILES = 14;
+let lastCalendar: Extract<ServerMessage, { type: "snapshot" }>["calendar"];
+let festivalOn = false;
+let insideOf: string | null = null;
+export const setMusicFestival = (on: boolean) => { festivalOn = on; };
+export const setMusicInside = (template: string | null) => { insideOf = template; };
+
 export function createSoundHooks(game: SoundHooksContext) {
   const { tileCenter, spawnFxAnim } = game;
   // ---- Sound triggers driven by snapshots ----
@@ -32,6 +41,10 @@ export function createSoundHooks(game: SoundHooksContext) {
   // tile index -> {tile, at}: setTile requests we sent, so their tileUpdate can sound as ours.
   const pendingPlacements = new Map<number, { tile: number; at: number }>();
   function resetSoundState() {
+    musicMood.reset();
+    lastCalendar = undefined;
+    festivalOn = false;
+    insideOf = null;
     game.soundSuppressed = true;
     workSoundTimers.clear();
     growledMobs.clear();
@@ -41,9 +54,14 @@ export function createSoundHooks(game: SoundHooksContext) {
   }
   function soundOnSnapshot(snap: Extract<ServerMessage, { type: "snapshot" }>) {
     sound.tileSize = game.tileSize;
-    sound.setMusicMode(snap.isNight ? "night" : "day");
     const now = performance.now();
     const me = snap.players.find((p) => p.id === game.myId);
+    // Q7.3: the music fits the moment.
+    const foes = new Map<string, number>();
+    if (me) for (const m of snap.mobs) if (!/^town(Farmer|Miner|Priest|Herald)$/.test(m.kind) && Math.hypot(m.x - me.x, m.y - me.y) < BATTLE_EAR_TILES * game.tileSize) foes.set(m.id, m.hp);
+    const calendar = snap.calendar ?? lastCalendar;
+    lastCalendar = calendar;
+    sound.setMusicMode(musicMood.mode({ now, night: snap.isNight, season: calendar && !calendar.off ? calendar.season : undefined, festival: festivalOn, inside: insideOf, dead: !!me?.dead, foes }));
     if (me) {
       sound.setListener(me.x, me.y);
       if (lastMyHp !== null && me.hp < lastMyHp && !game.soundSuppressed) sound.play("player_hurt");

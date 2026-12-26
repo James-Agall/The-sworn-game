@@ -1,5 +1,6 @@
 // HUD status rows: the PAUSED banner, weather overlay, calendar, food, winter, raid forecast and agriculture lines.
 // Split out of main.ts (2026-11-26).
+import { musicMood } from "./soundHooks";
 import { Application, Text } from "pixi.js";
 import { setupWeatherOverlay } from "../weather";
 import { SEASONS, WEATHER_LABEL, calendarLabel, type CalendarSnapshot } from "@colony/shared/calendar";
@@ -164,6 +165,7 @@ export function createHudStatus(game: HudStatusContext) {
     if (!isRaidWarning(w)) return;
     const first = !raidWarningsLive.has(w.id);
     raidWarningsLive.set(w.id, w);
+    musicMood.raidSeen(w.id, performance.now(), w.etaTicks, !!w.waiting);
     if (first) {
       game.pushEventToast("raid", raidWarningText(w));
       sound.play("raid_horn", { priority: true });
@@ -173,6 +175,7 @@ export function createHudStatus(game: HudStatusContext) {
   function onRaidWarningCleared(c: unknown) {
     if (!isRaidWarningCleared(c) || !raidWarningsLive.delete(c.id)) return;
     raidWarningDismissed.delete(c.id);
+    musicMood.raidOver(c.id);
     game.pushEventToast("raid", raidClearedText(c));
     refreshRaidWarning();
   }

@@ -136,7 +136,7 @@ import { setupHudLayout } from "./game/hudLayout";
 import { createSavePanel } from "./game/savePanel";
 import { createGameOver } from "./game/gameOver";
 import { createHudStatus } from "./game/hudStatus";
-import { createSoundHooks } from "./game/soundHooks";
+import { createSoundHooks, setMusicFestival, setMusicInside } from "./game/soundHooks";
 import { createFightArrows } from "./game/fightArrows";
 import { createMinimap } from "./game/minimap";
 import { createHeroSheet } from "./game/heroSheet";
@@ -2328,6 +2328,7 @@ async function main() {
         interiorRef.ui?.onGround(message.ground.filter((s) => s.in));
       }
       festivalProps.sync(message.festival);
+      setMusicFestival(!!message.festival);
       const meNow = message.players.find((pl) => pl.id === myId);
       // Q3b.2: bodies that still hold gear (E loots them by hand).
       groundUi.bodies(message.gravestones);
@@ -2507,6 +2508,7 @@ async function main() {
       const interiorKey = message.view?.key ?? null;
       if (interiorKey !== lastInteriorKey) sound.play("door");
       lastInteriorKey = interiorKey;
+      setMusicInside(message.view ? (message.view.map.underground || message.view.map.templateId === "mine" ? "" : message.view.map.templateId) : null);
       setCraftHeroInside(message.view ? tileAt(message.view.tx, message.view.ty) : null);
       interiorRef.ui?.onMessage(message.view);
     } else if (message.type === "interiorNpcs") {
