@@ -1290,6 +1290,26 @@ export enum WildlifeState {
 
 // Night-mob tuning chosen on the main menu (server applies the multipliers; see DIFFICULTY_* there).
 export type Difficulty = "easy" | "normal" | "hard";
+// Q6.4: a world's own rules, chosen with a new game and saved with it. A rule left out is the ordinary one.
+export interface WorldRules {
+  raids?: "fewer" | "more"; // every other night / two bands every third night once the first nights are over
+  upkeep?: "light" | "strict"; // soldiers' and crews' food and wages x UPKEEP_RULE_MULT
+  hardcore?: true; // a hero who loses a fight dies (Q4.16)
+}
+export const UPKEEP_RULE_MULT = { light: 0.5, strict: 1.5 } as const;
+export function cleanWorldRules(raw: unknown): WorldRules {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  return {
+    ...(r.raids === "fewer" || r.raids === "more" ? { raids: r.raids } : {}),
+    ...(r.upkeep === "light" || r.upkeep === "strict" ? { upkeep: r.upkeep } : {}),
+    ...(r.hardcore === true ? { hardcore: true as const } : {}),
+  };
+}
+export const worldRulesText = (r: WorldRules): string => [
+  r.raids === "fewer" ? "raids every other night" : r.raids === "more" ? "more raids" : "",
+  r.upkeep === "light" ? "light upkeep" : r.upkeep === "strict" ? "strict upkeep" : "",
+  r.hardcore ? "permanent death" : "",
+].filter(Boolean).join(", ");
 
 export type GameEventCategory =
   | "night" | "dawn" | "upgrade" | "death" | "ward" | "deserter" | "raid" | "build"
@@ -1630,7 +1650,7 @@ export type ClientMessage =
   | { type: "setTimeScale"; scale: number }
   // Optional difficulty: the restarting client's choice becomes the new world's difficulty.
   // creative (optional): the new world is a creative-mode game (main menu "Creative" / ?mode=creative).
-  | { type: "restart"; difficulty?: Difficulty; worldSize?: number; creative?: boolean; solo?: boolean }
+  | { type: "restart"; difficulty?: Difficulty; worldSize?: number; creative?: boolean; solo?: boolean; rules?: WorldRules }
   // Creative mode only (refused in normal games with a creativeResult ok: false): spawn units / set world state.
   // Fields per side / op: see the server's creative.ts handleCreativeSpawn / handleCreativeSet.
   | { type: "creativeSpawn"; side: CreativeSpawnSide; kind: string; count: number; x: number; y: number; formation?: "none" | "line" | "block" | "column"; level?: number; gear?: number; heroClass?: HeroClass; stance?: Stance; mark?: number; boss?: "elite" | "warlord"; faction?: string; aggressive?: boolean }
@@ -1841,6 +1861,7 @@ export type ServerMessage =
       // encodeByteRuns of one MinimapClass per minimapFactor x minimapFactor cell (shared/streaming.ts).
       chunked?: { chunkTiles: number; minimapFactor: number; minimap: string; exploredRuns: string };
       difficulty: Difficulty;
+      rules?: WorldRules; // Q6.4
       // Centre tile of this world's Castle Ruin (null if world-gen couldn't fit one, or an old save).
       // The minimap marks it once that tile is explored.
       castleRuin?: { x: number; y: number } | null;

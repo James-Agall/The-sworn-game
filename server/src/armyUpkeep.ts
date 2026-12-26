@@ -6,7 +6,7 @@
 // refills from the stores each dawn. Campaign (Q4b.5) builds its supplies on this. The dawn itself runs in
 // colonists.ts (meal: armyFoodDawn) and townRecruit.ts (wages: townWagesDawn); the numbers are in constants.ts.
 import { roadsNow, winterNow } from "./today.js";
-import { TICK_RATE, TILE_SIZE, TileType } from "@colony/shared/protocol";
+import { TICK_RATE, TILE_SIZE, TileType, UPKEEP_RULE_MULT } from "@colony/shared/protocol";
 import { TROOPS, type ArmyDays, type ArmyUpkeep, type SupplyRow, type TroopKind } from "@colony/shared/towns";
 import type { BoatFleetRow } from "@colony/shared/boats";
 import type { Colonist } from "./types.js";
@@ -43,13 +43,15 @@ export function troopWage(kind: string, mercenary: boolean): number {
   const base = TROOPS[kind as TroopKind]?.wage ?? 0;
   return mercenary ? base : base * OWN_WAGE_SHARE;
 }
+// Q6.4: a player's soldiers and crews cost more or less by the world's rules; the towns of others keep the plain rates.
+export const upkeepRule = () => (state.rules.upkeep ? UPKEEP_RULE_MULT[state.rules.upkeep] : 1);
 export const troopRation = (kind: string) => (ARMY_RATION[kind as SoldierKind] ?? 1) * FOOD_PER_COLONIST_PER_DAY;
 
 // Gold a dawn: a mercenary's full wage, your own soldier's share of it (fractions add up over the army).
-export const soldierWage = (c: Colonist) => troopWage(c.kind, isMercenary(c));
+export const soldierWage = (c: Colonist) => troopWage(c.kind, isMercenary(c)) * upkeepRule();
 // Food units a dawn, after the quartermaster's saving.
 // Q4b.11: more in winter, away from a warm house.
-export const soldierRation = (c: Colonist) => troopRation(c.kind) * quartermasterFoodMult() * (winterNow() && isAway(c) ? WINTER_RATION_MULT : 1);
+export const soldierRation = (c: Colonist) => upkeepRule() * troopRation(c.kind) * quartermasterFoodMult() * (winterNow() && isAway(c) ? WINTER_RATION_MULT : 1);
 
 // Away: farther than ARMY_HOME_RANGE_TILES from every Town Center of the clan. A clan with none is home everywhere.
 export function isAway(c: Colonist): boolean {

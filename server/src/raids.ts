@@ -313,6 +313,13 @@ export function raidDepartureTick(from: TileCoord, group: RaidGroup, nightfallTi
   return Math.max(state.cycleTick, arrival - travel);
 }
 
+// Q6.4: how many bands a night brings by the world's rules: "fewer" every other night (the first is quiet), "more" a
+// second band every third night, once the clan's gentle first nights are over.
+export function raidsOnDay(dayIndex: number): number {
+  if (state.rules.raids === "fewer") return dayIndex % 2;
+  return state.rules.raids === "more" && !isEarlyRaidDay(dayIndex) && dayIndex % 3 === 0 ? 2 : 1;
+}
+
 export function spawnRaid(dayIndex: number, forceBlood=false) {
   // Gap closure G4: nightfall of that day's seasonal daylight.
   const nightfallTick = dayIndex * GAME_DAY_TICKS + dayTicksFor(dayIndex);

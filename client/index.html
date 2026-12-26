@@ -1957,6 +1957,24 @@
               <button type="button" role="radio" data-size="2048" title="2048 x 2048, streamed. Long load, needs a strong PC">Colossal</button>
             </div>
           </div>
+          <div class="menu-setting">
+            <span>Raids<small class="set-note">How many nights raiders come</small></span>
+            <div id="set-raids" class="seg" role="radiogroup" aria-label="Raids">
+              <button type="button" role="radio" data-rule="fewer" title="Every other night; the first night is quiet">Fewer</button>
+              <button type="button" role="radio" data-rule="" title="Every night">Normal</button>
+              <button type="button" role="radio" data-rule="more" title="Every night, and a second band every third night once the first five nights are over">More</button>
+            </div>
+          </div>
+          <div class="menu-setting">
+            <span>Army upkeep<small class="set-note">Food and wages your soldiers and crews cost</small></span>
+            <div id="set-upkeep" class="seg" role="radiogroup" aria-label="Army upkeep">
+              <button type="button" role="radio" data-rule="light" title="Half the food and wages">Light</button>
+              <button type="button" role="radio" data-rule="">Normal</button>
+              <button type="button" role="radio" data-rule="strict" title="Half as much again">Strict</button>
+            </div>
+          </div>
+          <label class="menu-setting"><span>Permanent death<small class="set-note">A hero who loses a fight dies, instead of being wounded or captured</small></span><input type="checkbox" id="set-hardcore" /></label>
+          <p id="set-rules-note" class="set-note" hidden></p>
           <div class="menu-section">Display</div>
           <label class="menu-setting"><span>Show minimap</span><input type="checkbox" id="set-minimap" checked /></label>
           <label class="menu-setting"><span>Local NPC dialogue<small id="set-llm-note" class="set-note" role="status"></small></span><select id="set-llm" disabled><option value="off">Off</option><option value="talk">Talk</option></select></label>

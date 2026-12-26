@@ -168,3 +168,4 @@ client/keymap-test.mjs
 client/about-test.mjs
 server/mode-tips-test.mts
 server/own-work-test.mts
+server/world-rules-test.mts

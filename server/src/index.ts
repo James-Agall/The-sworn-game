@@ -416,7 +416,7 @@ function handleMessage(player: Player, message: ClientMessage) {
     state.timeScaleBy = player.id;
     state.simAccum = 0;
   } else if (message.type === "restart") {
-    void resetWorld(message.difficulty, message.worldSize, message.creative === true, message.solo === true);
+    void resetWorld(message.difficulty, message.worldSize, message.creative === true, message.solo === true, message.rules);
   } else if (message.type === "setDifficulty") {
     handleSetDifficulty(message.difficulty, message.worldSize);
   } else if (message.type === "creativeSpawn" || message.type === "creativeSet") {

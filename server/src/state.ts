@@ -2,7 +2,7 @@
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import {
   DEFAULT_WORLD_TILES, EQUIP_TIERS, TILE_SIZE, TileType, Biome, type AttackEffect, type EquipmentStock, type Difficulty,
-  type GravestoneSnapshot, type BodyGearPiece, type GoalSnapshot, type EquipSlot, type SpellId,
+  type GravestoneSnapshot, type BodyGearPiece, type GoalSnapshot, type EquipSlot, type SpellId, type WorldRules,
 } from "@colony/shared/protocol";
 import { type ItemId, PROGRESSION } from "@colony/shared/progression";
 import type {
@@ -301,8 +301,10 @@ export interface ConstructionFields {
   // is built). Off: the heir choice (people.ts onHeroDeath).
   legacyHeroRespawn: boolean;
   // Q4.16: a hardcore world: a hero who loses a fight dies (people.ts onHeroDeath) instead of falling (downed.ts). Chosen with
-  // the new world (its setting comes in Q6.4) and saved.
+  // the new world (rules.hardcore below) and saved.
   hardcore: boolean;
+  // Q6.4: how often raids come and what soldiers cost (hardcore is kept above).
+  rules: Pick<WorldRules, "raids" | "upkeep">;
   // Modular building phases 2-3 (COLONY_LEGACY_BUILD=1, test hooks only): suites written before rooms and zones may
   // still place Bakeries / Blacksmiths outside a roofed room and new Farm Plots / Hemp Fields (normal play: no).
   legacyBuild: boolean;
@@ -629,6 +631,7 @@ const initial: Partial<ServerState> = {
   soloSpawn: null,
   testUnlockAll: process.env.COLONY_TEST_HOOKS === "1" && process.env.COLONY_UNLOCK_ALL === "1",
   hardcore: false,
+  rules: {},
   legacyHeroRespawn: process.env.COLONY_TEST_HOOKS === "1" && process.env.COLONY_HERO_RESPAWN === "1",
   legacyBuild: process.env.COLONY_TEST_HOOKS === "1" && process.env.COLONY_LEGACY_BUILD === "1",
   seasonsOff: process.env.COLONY_TEST_HOOKS === "1" && process.env.COLONY_NO_SEASONS === "1",

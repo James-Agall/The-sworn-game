@@ -188,6 +188,7 @@ export function sendWelcome(player: Player) {
     explored: chunked ? "" : packExplored(),
     ...(chunked ? chunkedWelcomeFields() : {}),
     difficulty: state.difficulty,
+    rules: { ...state.rules, ...(state.hardcore ? { hardcore: true as const } : {}) },
     castleRuin: state.castleRuinCenter,
     ...(state.creative ? { creative: true } : {}),
     ...(worldWater ? { water: worldWater } : {}),

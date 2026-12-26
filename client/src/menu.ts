@@ -5,8 +5,8 @@ import { setupCopyLog } from "./clientLog";
 import { setupDialogueSetting } from "./dialogueSetting";
 import { CRIER_MUTE_PREF } from "@colony/shared/crier";
 import { ADVENTURE_CAM_PREF, START_STRATEGY_PREF } from "./adventure";
-import { DEFAULT_HERO_APPEARANCE, autosaveNumber, saveSlotLabel } from "@colony/shared/protocol";
-import type { Difficulty, SaveInfo, SaveSlot } from "@colony/shared/protocol";
+import { DEFAULT_HERO_APPEARANCE, autosaveNumber, cleanWorldRules, saveSlotLabel, worldRulesText } from "@colony/shared/protocol";
+import type { Difficulty, SaveInfo, SaveSlot, WorldRules } from "@colony/shared/protocol";
 import {matchAddress,matchHttpUrl,latestSave,isMatchInfo,type StartupPrefs} from "./startup";
 import { CAMPAIGN_WORLD_SIZE } from "@colony/shared/campaign";
 import { sound } from "./soundTriggers";
@@ -15,6 +15,7 @@ import { sound } from "./soundTriggers";
 export const menuPrefs:StartupPrefs={
  entry:'join',joinClan:'0',preferredDifficulty:'normal',preferredWorldSize:1024,pendingLoadSlot:null,
  preferredCreative:new URLSearchParams(location.search).get('mode')==='creative',
+ preferredRules:{},
  preferredSolo:new URLSearchParams(location.search).get('mode')==='solo',
  enforceGameMode:false,pendingCreatorAppearance:null,
 };
@@ -27,6 +28,7 @@ const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: "Easy", normal: "No
 // Difficulty and map size are applied when explicitly creating/restarting a world.
 // Map size (tiles per side) chosen in the menu; New Game / Restart regenerate the world at it.
 const MAP_SIZE_PREF_KEY = "sworn.mapSize";
+const RULES_PREF_KEY = "sworn.worldRules";
 // Clan selection belongs only to joining an existing match, never Continue or New Game.
 let preferredClan:'join'|'new'=new URLSearchParams(location.search).get('clan')==='new'?'new':'join';
 export function clanParam():string{return menuPrefs.entry==='join'?menuPrefs.joinClan:'';}
@@ -52,6 +54,12 @@ function renderDifficultyChoice(value: Difficulty) {
 }
 
 // Called from main() on every welcome/snapshot; cheap no-op unless the value changed.
+// The running world's own rules, under the choices for the next one.
+export function setActiveRules(rules: WorldRules) {
+  const note = document.getElementById("set-rules-note")!;
+  note.hidden = false;
+  note.textContent = `This world: ${worldRulesText(rules) || "ordinary raids and upkeep"}. Your choices here are for the next new world.`;
+}
 export function setActiveDifficulty(value: Difficulty) {
   if (value === activeDifficulty) return;
   activeDifficulty = value;
@@ -240,6 +248,34 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
       /* private mode: setting just won't persist */
     }
   });
+  // Q6.4: the rules of the next new world. A running world keeps its own (setActiveRules says which).
+  try {
+    menuPrefs.preferredRules = cleanWorldRules(JSON.parse(localStorage.getItem(RULES_PREF_KEY) ?? "{}"));
+  } catch {
+    /* the ordinary rules */
+  }
+  const hardcore = document.getElementById("set-hardcore") as HTMLInputElement;
+  const showRules = () => {
+    for (const k of ["raids", "upkeep"] as const)
+      document.querySelectorAll<HTMLButtonElement>(`#set-${k} button`).forEach((b) => b.setAttribute("aria-checked", String((b.dataset.rule ?? "") === (menuPrefs.preferredRules[k] ?? ""))));
+    hardcore.checked = menuPrefs.preferredRules.hardcore === true;
+  };
+  const setRules = (patch: Record<string, unknown>) => {
+    menuPrefs.preferredRules = cleanWorldRules({ ...menuPrefs.preferredRules, ...patch });
+    showRules();
+    try {
+      localStorage.setItem(RULES_PREF_KEY, JSON.stringify(menuPrefs.preferredRules));
+    } catch {
+      /* private mode: setting just won't persist */
+    }
+  };
+  for (const k of ["raids", "upkeep"] as const)
+    document.getElementById(`set-${k}`)!.addEventListener("click", (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-rule]");
+      if (btn) setRules({ [k]: btn.dataset.rule });
+    });
+  hardcore.addEventListener("change", () => setRules({ hardcore: hardcore.checked }));
+  showRules();
   difficultySeg.addEventListener("click", (e) => {
     // Read-only once the game is running: the world's difficulty is fixed until a restart.
     if (gameStarted) return;
@@ -263,7 +299,7 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
   let settingsReturn=mainPanel;
   // Q4b.1: a campaign is played on a Colossal world, whatever the map size setting (kept for this session's restarts).
   const newSize=()=>(document.getElementById('menu-mode') as HTMLSelectElement).value==='campaign'?CAMPAIGN_WORLD_SIZE:menuPrefs.preferredWorldSize;
-  const newSummary=()=>{document.getElementById('menu-new-summary')!.textContent=`${DIFFICULTY_LABEL[menuPrefs.preferredDifficulty]} difficulty · ${newSize()} × ${newSize()} world`;};
+  const newSummary=()=>{const own=worldRulesText(menuPrefs.preferredRules);document.getElementById('menu-new-summary')!.textContent=`${DIFFICULTY_LABEL[menuPrefs.preferredDifficulty]} difficulty · ${newSize()} × ${newSize()} world${own?` · ${own}`:''}`;};
   const showPanel=(panel:HTMLElement)=>{for(const p of panels)p.hidden=p!==panel;newSummary();};
   const startGame=(entry:StartupPrefs['entry'],loadSlot:SaveSlot|null=null)=>{
     if(gameStarted)return;

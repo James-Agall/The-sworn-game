@@ -28,7 +28,7 @@ import { initPerfOverlay } from "./perfOverlay";
 import {heroFrame,loadHeroArt,heroSpriteScale,heroToolDuration} from "./heroRenderer";
 import type {HeroTool} from "@colony/shared/herolife";
 import {startupMessages} from "./startup";
-import { menuPrefs, setupMainMenu, setActiveDifficulty, saveSlotLabel, clanParam } from "./menu";
+import { menuPrefs, setupMainMenu, setActiveDifficulty, setActiveRules, saveSlotLabel, clanParam } from "./menu";
 import { setupGuide } from "./guide/guidePanel";
 import { setupEconomyPanel } from "./economyPanel";
 import "./economySkin.css";
@@ -2235,6 +2235,7 @@ async function main() {
       zonesUi.reset();
       sendMessage({ type: "listSaves" });
       setActiveDifficulty(message.difficulty);
+      setActiveRules(message.rules ?? {});
       tileSize = message.tileSize;
       worldWater = message.water ?? null;
       worldTilesX = message.worldTilesX;

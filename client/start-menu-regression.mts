@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import {startupMessages,matchAddress,matchHttpUrl,latestSave,isMatchInfo,type StartupPrefs} from './src/startup.ts';
 import {DEFAULT_HERO_APPEARANCE,type SaveInfo} from '@colony/shared/protocol';
-const prefs=(patch:Partial<StartupPrefs>={}):StartupPrefs=>({entry:'join',joinClan:'0',preferredDifficulty:'hard',preferredWorldSize:160,pendingLoadSlot:null,preferredCreative:false,preferredSolo:false,enforceGameMode:false,pendingCreatorAppearance:null,...patch});
+const prefs=(patch:Partial<StartupPrefs>={}):StartupPrefs=>({entry:'join',joinClan:'0',preferredDifficulty:'hard',preferredWorldSize:160,pendingLoadSlot:null,preferredCreative:false,preferredSolo:false,preferredRules:{raids:'fewer'},enforceGameMode:false,pendingCreatorAppearance:null,...patch});
 for(const joinClan of ['0','1','new']){
  const p=prefs({joinClan});for(let i=0;i<3;i++)assert.deepEqual(startupMessages(p),[],'joining or a later welcome must not reset, claim settings, load saves or change appearance');
 }
 for(const mode of ['colony','solo','creative']){
  const p=prefs({entry:'new',enforceGameMode:true,preferredCreative:mode==='creative',preferredSolo:mode==='solo',pendingCreatorAppearance:{...DEFAULT_HERO_APPEARANCE}});
- assert.deepEqual(startupMessages(p),[{type:'restart',difficulty:'hard',worldSize:160,creative:mode==='creative',solo:mode==='solo'}],'every New Game must create a world even when the server is already in the same mode');
+ assert.deepEqual(startupMessages(p),[{type:'restart',difficulty:'hard',worldSize:160,creative:mode==='creative',solo:mode==='solo',rules:{raids:'fewer'}}],'every New Game must create a world even when the server is already in the same mode');
  assert.deepEqual(startupMessages(p),[{type:'setHeroAppearance',appearance:DEFAULT_HERO_APPEARANCE}],'appearance applies after the restart welcome, never to the old world');
  assert.deepEqual(startupMessages(p),[],'later welcomes must not trigger another restart');
 }

@@ -21,7 +21,7 @@ import {
   FOLLOW_RECOVER_DAYS, FOLLOW_REVIVE_DAMAGE_MULT, FOLLOW_REVIVE_GOLD, FOLLOW_REVIVE_HP_MULT, FOLLOW_REVIVE_RANGE_TILES,
 } from "@colony/shared/party";
 import { BOATS, BOAT_HIRE_DAYS, BOAT_KINDS } from "@colony/shared/boats";
-import { HERO_CLASS_LABEL, HERO_CLASSES, RELATION_TIER_NAMES, SPELLS, SPELL_IDS } from "@colony/shared/protocol";
+import { HERO_CLASS_LABEL, HERO_CLASSES, RELATION_TIER_NAMES, SPELLS, SPELL_IDS, UPKEEP_RULE_MULT } from "@colony/shared/protocol";
 import { RAID_FORECAST_BAND_MAX } from "@colony/shared/raidForecast";
 import {
   AMBUSH_SIZE_MAX_BASE, AMBUSH_SIZE_MIN, CAPTAIN_DAMAGE_MULT, CAPTAIN_HP_MULT, EARLY_TOUGH_DAMAGE_MULT, EARLY_TOUGH_HP_MULT,
@@ -73,6 +73,7 @@ export const TOPICS: GuideTopic[] = [
           "- Creative: a test world with endless resources and instant building.",
           "Settings, Keys changes the keys: the lists in this guide then show yours, while its text goes on naming the usual ones. Interface size makes the panels and text larger or smaller.",
           "Settings on the menu pick the map size and the difficulty (easy / normal / hard: more or fewer, weaker or stronger enemies).",
+          `World rules for a new game, on the same page: Raids (Fewer: every other night. More: every night, and a second band every third night after the first five). Army upkeep (Light: soldiers and crews cost ${UPKEEP_RULE_MULT.light * 100}% of the usual food and wages. Strict: ${UPKEEP_RULE_MULT.strict * 100}%). Permanent death: a hero who loses a fight dies. They are saved with the world and stay with it.`,
         ],
       },
       {

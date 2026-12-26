@@ -83,7 +83,7 @@ export function createTimeControls(game: TimeControlsContext) {
     restartBtn.blur();
     if (!window.confirm("Restart the world for everyone connected?")) return;
     if (socket.readyState === socket.OPEN) {
-      socket.send(JSON.stringify({ type: "restart", difficulty: menuPrefs.preferredDifficulty, worldSize: menuPrefs.preferredWorldSize, creative: creativeUi.on, solo: menuPrefs.preferredSolo && !creativeUi.on }));
+      socket.send(JSON.stringify({ type: "restart", difficulty: menuPrefs.preferredDifficulty, worldSize: menuPrefs.preferredWorldSize, creative: creativeUi.on, solo: menuPrefs.preferredSolo && !creativeUi.on, rules: menuPrefs.preferredRules }));
     }
   });
   return { pauseBtn, syncTimeControls, get currentPaused() { return currentPaused; } };

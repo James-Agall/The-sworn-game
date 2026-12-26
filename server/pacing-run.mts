@@ -2,7 +2,7 @@
 // metal chain needs, works by hand, trains the first militia and hires soldiers in the nearest town; raids are on. Prints
 // the day of each milestone and a line per day. Not a test by itself: npm run -s test never picks it up.
 // Run: node node_modules/tsx/dist/cli.mjs server/pacing-run.mts [--seeds 1,2,3,4] [--days 13] [--difficulty normal]
-//      [--no-raids] [--no-hire] [--log] [--json <file>]
+//      [--raids fewer|more] [--upkeep light|strict] [--no-raids] [--no-hire] [--log] [--json <file>]
 import { writeFileSync } from "node:fs";
 import { TICK_RATE, TILE_SIZE, TileType as T, PLAYER_SPEED } from "@colony/shared/protocol";
 import { PROGRESSION, type ItemId } from "@colony/shared/progression";
@@ -38,7 +38,7 @@ import type { Player } from "./src/types.js";
 
 export interface PacingDay { day: number; people: number; soldiers: number; gold: number; goldIn: number; goldOut: number; food: number; wood: number; rock: number; iron: number; foodIn: number }
 export interface PacingRun { seed: number; milestones: Record<string, number>; days: PacingDay[]; deaths: number; fell?: number }
-export interface PacingOptions { seed: number; days?: number; difficulty?: string; raids?: boolean; hire?: boolean; log?: boolean; size?: number }
+export interface PacingOptions { seed: number; days?: number; difficulty?: string; raids?: boolean; hire?: boolean; log?: boolean; size?: number; rules?: unknown }
 
 const FOOD = ["grain", "meat", "fruit"] as const;
 type Step =
@@ -77,7 +77,7 @@ export async function runPacing(o: PacingOptions): Promise<PacingRun> {
   performance.now = () => state.cycleTick * 50;
   try {
     players.clear();
-    await resetWorld(o.difficulty ?? "normal", o.size ?? 512);
+    await resetWorld(o.difficulty ?? "normal", o.size ?? 512, false, false, o.rules);
     state.testRaidsDisabled = o.raids === false;
     return withClan(clans[0], () => play(o, days));
   } finally { unseedDice(); setMessageTime(null); performance.now = clock; }
@@ -397,7 +397,8 @@ if (process.argv[1]?.replace(/\\/g, "/").endsWith("pacing-run.mts")) {
   const runs: PacingRun[] = [];
   for (const seed of (arg("--seeds") ?? "1,2,3,4").split(",").map(Number)) {
     const t = performance.now();
-    const r = await runPacing({ seed, days: Number(arg("--days") ?? 13), difficulty: arg("--difficulty"), raids: !process.argv.includes("--no-raids"), hire: !process.argv.includes("--no-hire"), log: process.argv.includes("--log") });
+    const r = await runPacing({ seed, days: Number(arg("--days") ?? 13), difficulty: arg("--difficulty"), raids: !process.argv.includes("--no-raids"), rules: { raids: arg("--raids"), upkeep: arg("--upkeep") }, // (fewer | more, light | strict)
+      hire: !process.argv.includes("--no-hire"), log: process.argv.includes("--log") });
     runs.push(r);
     console.log(`seed ${seed} (${Math.round((performance.now() - t) / 1000)} s): ${JSON.stringify(r.milestones)}${r.fell ? ` FELL day ${r.fell}` : ""}, hero fell ${r.deaths} times`);
     if (arg("--json")) writeFileSync(arg("--json")!, JSON.stringify(runs));

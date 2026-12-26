@@ -28,7 +28,7 @@ import { roomForNewcomer } from "./people.js";
 import { desertColonist, foodSnapshot, newPerson, releaseToVillage, settlementOf, spawnVillager, transplantPerson } from "./colonists.js";
 import { unitOnRoad } from "./onRoad.js";
 import { FOLLOW_MAX, joinHeroArmy, stopFollowing, followerAnywhere, followerInside, followersInsideForSave, followersOf, knockedOutFollowers, removeFollower } from "./followers.js";
-import { armySoldiers, armyUpkeepView, buyLogistics, logisticsOf, setPackFill, shortageMorale, isAway, isMercenary, soldierUpkeep, soldierWage, type SoldierUpkeep } from "./armyUpkeep.js";
+import { armySoldiers, armyUpkeepView, buyLogistics, logisticsOf, setPackFill, shortageMorale, isAway, isMercenary, soldierUpkeep, soldierWage, type SoldierUpkeep, upkeepRule } from "./armyUpkeep.js";
 import { roleOf } from "./companionRoles.js";
 import { lootCarryCap, spoilsOf } from "./spoils.js";
 import { stockAddPiece } from "./heroes.js";
@@ -89,7 +89,7 @@ function offersOf(s: SiteState, clan: number): TownOffer[] {
       const slot = `${kind}${i}`;
       if (i > 0 && hash(`${currentWorldSeed()}|${s.id}|${period}|${slot}`) % 5 === 0) continue;
       if (taken.has(`${clan}|${s.num}|${period}|${slot}`)) continue;
-      out.push({ slot, kind, name: troopName(kind, line), level: kind === "villager" ? 0 : level, cost: TROOPS[kind].cost, wage: TROOPS[kind].wage });
+      out.push({ slot, kind, name: troopName(kind, line), level: kind === "villager" ? 0 : level, cost: TROOPS[kind].cost, wage: TROOPS[kind].wage * upkeepRule() });
     }
   }
   return out;
@@ -274,7 +274,7 @@ export function townsSnapshot(player: Player): TownsSnapshot {
       const c = followerAnywhere(id)!.c;
       const level = m?.level ?? soldierLevelOf(c);
       return {
-        id, name: m?.name ?? c.heroName ?? TROOPS[h.kind].label, kind: h.kind, troop: troopName(h.kind, c.line), level, wage: TROOPS[h.kind].wage, unpaid: h.unpaid,
+        id, name: m?.name ?? c.heroName ?? TROOPS[h.kind].label, kind: h.kind, troop: troopName(h.kind, c.line), level, wage: TROOPS[h.kind].wage * upkeepRule(), unpaid: h.unpaid,
         promotions: m?.promotions ?? promotionsOf(h.kind, level, clan, c.line),
       };
     });

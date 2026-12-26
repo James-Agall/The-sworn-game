@@ -3,7 +3,7 @@
 // ashore, and the boat lies idle until a crew is taken on again. A crew can be paid off to lay a boat up at no cost. A hired
 // boat's crew is in its hire. A fishing boat lying at a yard of yours brings in fish (it keeps as meat).
 import { BOATS, type BoatFleetRow } from "@colony/shared/boats";
-import { fleet, troopRation, troopWage } from "./armyUpkeep.js";
+import { fleet, troopRation, troopWage, upkeepRule } from "./armyUpkeep.js";
 import type { Boat } from "./boats.js";
 import { nearYard } from "./boats.js";
 import { clanById, withClan } from "./clans.js";
@@ -16,8 +16,8 @@ import type { Player } from "./types.js";
 
 const label = (b: Boat) => BOATS[b.kind].label.toLowerCase();
 const paid = (b: Boat) => !b.hired && !b.laidUp;
-const crewWage = (b: Boat) => (paid(b) ? BOATS[b.kind].crew * troopWage("militia", false) : 0);
-const crewFood = (b: Boat) => (paid(b) ? BOATS[b.kind].crew * troopRation("militia") * quartermasterFoodMult() : 0);
+const crewWage = (b: Boat) => (paid(b) ? BOATS[b.kind].crew * troopWage("militia", false) * upkeepRule() : 0);
+const crewFood = (b: Boat) => (paid(b) ? BOATS[b.kind].crew * troopRation("militia") * upkeepRule() * quartermasterFoodMult() : 0);
 const sum = (f: (b: Boat) => number) => (state.progress.boats ?? []).reduce((n, b) => n + f(b), 0);
 export const fleetWages = () => sum(crewWage);
 export const fleetFood = () => sum(crewFood);

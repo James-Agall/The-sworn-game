@@ -55,7 +55,7 @@ import { updateConstructionSites } from "./construction.js";
 import { updatePlayerMorale, updateRegiments } from "./tactics.js";
 import { updateTavernTip } from "./tavernTip.js";
 import { updateBattles } from "./battleSize.js";
-import { earlyRaidersGoHome, nightlyRaidActive, raidTargetExists, spawnRaid, updateRaidGroups } from "./raids.js";
+import { earlyRaidersGoHome, nightlyRaidActive, raidTargetExists, raidsOnDay, spawnRaid, updateRaidGroups } from "./raids.js";
 import { evaluateGoals } from "./goals.js";
 import { heroProfileOf, updateForges, updateGearPickup, updateHeroRecruits } from "./heroes.js";
 import { spellBuffSpeedMult, updateSpellStatuses } from "./spells.js";
@@ -226,12 +226,12 @@ export function stepSimulation() {
   const phase = state.cycleTick % GAME_DAY_TICKS;
   if (!nightNow && phase < raidTick && phase % TICK_RATE === 0 && state.raidSpawnedForDay !== dayIndex && !state.testRaidsDisabled) {
     forEachClan((clan) => {
-      if (clan.progress.raidDay === dayIndex || clanTownCenters().length === 0 || phase < raidSpottedTick(raidTick)) return;
+      if (raidsOnDay(dayIndex) === 0 || clan.progress.raidDay === dayIndex || clanTownCenters().length === 0 || phase < raidSpottedTick(raidTick)) return;
       if (!raidTargetExists() || nightlyRaidActive(clan.id)) return;
       clan.progress.raidDay = dayIndex;
       const { towers } = lookouts();
       broadcastEvent("raid", `${towers ? "The watchtower" : "Your scouts"} spotted raiders gathering, ${Math.round((raidTick - phase) / TICK_RATE)} s before anyone else would have`);
-      spawnRaid(dayIndex);
+      for (let n = raidsOnDay(dayIndex); n > 0; n--) spawnRaid(dayIndex);
     });
   }
   if (!nightNow && state.cycleTick % GAME_DAY_TICKS >= raidTick && state.raidSpawnedForDay !== dayIndex) {
@@ -244,7 +244,7 @@ export function stepSimulation() {
         if ((clan.id === 0 && !state.solo) || clanTownCenters().length > 0) {
           // Raid cap (RAIDS-2026-11-26.md): one nightly raid at a time per clan, and none at all while the
           // colony has nothing a raid could attack (no unwarded Town Center or building).
-          if (clan.progress.raidDay !== dayIndex && raidTargetExists() && !nightlyRaidActive(clan.id)) spawnRaid(dayIndex);
+          if (clan.progress.raidDay !== dayIndex && raidTargetExists() && !nightlyRaidActive(clan.id)) for (let n = raidsOnDay(dayIndex); n > 0; n--) spawnRaid(dayIndex);
           // Forts phase G: overgrown founded camps raid their nearest clan too.
           spawnCampRaids(dayIndex);
         } else if (clan.id === 0) spawnSoloScout(dayIndex);

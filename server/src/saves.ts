@@ -32,7 +32,7 @@ import { type Stats, promises as fsp, mkdirSync, readdirSync, renameSync, statSy
 import { promisify } from "node:util";
 import { deflateRaw, gunzip, gzip, gzipSync } from "node:zlib";
 import path from "node:path";
-import { type SaveSlot, SAVE_SLOTS, TileType, type SaveInfo, autosaveNumber, isSaveSlot, saveSlotLabel } from "@colony/shared/protocol";
+import { type SaveSlot, SAVE_SLOTS, TileType, type SaveInfo, autosaveNumber, cleanWorldRules, isSaveSlot, type WorldRules, saveSlotLabel } from "@colony/shared/protocol";
 import { forgetPlaces } from "./rejoin.js";
 import { scanRooms } from "./structures.js";
 import { autosaveFileNumber, autosaveFilesToDelete, nextAutosaveNumber } from "./autosaves.js";
@@ -108,14 +108,14 @@ export function resetClans() {
 // regeneration keeps the current one). Async since the loading screen: generation yields between stages (the
 // world job in worldgen.ts holds the sim and queues messages meanwhile); runs after any save / load in flight.
 // A world of LOADING_SCREEN_MIN_WORLD_TILES+ can be cancelled (`cancelLoad`): a small stand-in world is made instead.
-export function resetWorld(nextDifficulty?: unknown, nextSize?: unknown, creative = false, solo = false): Promise<void> {
+export function resetWorld(nextDifficulty?: unknown, nextSize?: unknown, creative = false, solo = false, rules: unknown = undefined): Promise<void> {
   worldJob.pending++;
   return serialized(async () => {
     const prevSize = state.WORLD_TILES_X;
     const size = typeof nextSize === "number" && Number.isFinite(nextSize) ? clampWorldSize(nextSize) : prevSize;
     beginWorldJob("new", size, size >= LOADING_SCREEN_MIN_WORLD_TILES);
     try {
-      await resetWorldOnce(nextDifficulty, nextSize, creative, solo);
+      await resetWorldOnce(nextDifficulty, nextSize, creative, solo, rules);
     } catch (err) {
       if (!(err instanceof WorldgenCancelled)) throw err;
       console.log(`[world] ${size}x${size} generation cancelled`);
@@ -123,7 +123,7 @@ export function resetWorld(nextDifficulty?: unknown, nextSize?: unknown, creativ
       // The stand-in: the previous size if that was small, else the default (its progress is its own small job's).
       const standIn = prevSize < LOADING_SCREEN_MIN_WORLD_TILES ? prevSize : 160;
       Object.assign(worldJob, { cancellable: false, size: standIn, pct: 0, sent: "" });
-      await resetWorldOnce(nextDifficulty, standIn, creative, solo);
+      await resetWorldOnce(nextDifficulty, standIn, creative, solo, rules);
     } finally {
       endWorldJob();
       worldJob.pending--;
@@ -131,11 +131,13 @@ export function resetWorld(nextDifficulty?: unknown, nextSize?: unknown, creativ
   });
 }
 
-async function resetWorldOnce(nextDifficulty: unknown, nextSize: unknown, creative: boolean, solo: boolean) {
+async function resetWorldOnce(nextDifficulty: unknown, nextSize: unknown, creative: boolean, solo: boolean, rules: unknown) {
   const wasCreative = state.creative;
   state.creative = creative;
   state.solo = solo && !creative;
-  state.hardcore = false;
+  const { hardcore, ...others } = cleanWorldRules(rules);
+  state.hardcore = hardcore === true;
+  state.rules = others;
   state.soloSpawn = null;
   state.creativeAllowAttack = false;
   state.creativeUnlockAll = true;
@@ -554,6 +556,7 @@ function snapshotWorldInner(diffLayer: boolean) {
     // Solo hero phase 4 (optional: older saves are settlement games).
     solo: state.solo as boolean | undefined,
     hardcore: state.hardcore as boolean | undefined,
+    ...(Object.keys(state.rules).length ? { rules: state.rules } : {}) as { rules?: WorldRules },
     soloSpawn: state.soloSpawn as { x: number; y: number } | null | undefined,
     // Progression tree: clan 0's items and unlocked types (optional: older saves are grandfathered).
     progress: progressForSave(clans[0]) as ClanProgress | undefined,
@@ -816,6 +819,7 @@ function applyWorldInner(s: WorldState) {
   state.creativeUnlockAll = s.creativeUnlockAll ?? true;
   state.solo = s.solo ?? false;
   state.hardcore = s.hardcore ?? false;
+  { const { hardcore: _, ...rules } = cleanWorldRules(s.rules); state.rules = rules; }
   state.soloSpawn = s.soloSpawn ?? null;
   towerCooldowns.clear();
   migrateSaveDayLength(s.dayTicks ?? LEGACY_DAY_TICKS, s.nightTicks ?? LEGACY_NIGHT_TICKS);
