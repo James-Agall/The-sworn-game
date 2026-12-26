@@ -1448,5 +1448,71 @@
         1
       ]
     }
+  },
+  "C2": {
+    "lumberjackIdle": {
+      "ref": 112,
+      "loop": true
+    },
+    "farmerIdle": {
+      "ref": 111,
+      "loop": true
+    },
+    "farmhandIdle": {
+      "ref": 116,
+      "loop": true
+    },
+    "ironMinerIdle": {
+      "ref": 107,
+      "loop": true
+    },
+    "rockMinerIdle": {
+      "ref": 109,
+      "loop": true
+    },
+    "builderIdle": {
+      "ref": 112,
+      "loop": true
+    },
+    "hunterIdle": {
+      "ref": 113,
+      "loop": true
+    },
+    "foragerIdle": {
+      "ref": 106,
+      "loop": true
+    },
+    "artisanIdle": {
+      "ref": 114,
+      "loop": true
+    },
+    "townGuardIdle": {
+      "ref": 96,
+      "loop": true
+    },
+    "townArcherIdle": {
+      "ref": 94,
+      "loop": true
+    },
+    "townKnightIdle": {
+      "ref": 96,
+      "loop": true
+    },
+    "townFarmerIdle": {
+      "ref": 96,
+      "loop": true
+    },
+    "townMinerIdle": {
+      "ref": 95,
+      "loop": true
+    },
+    "townPriestIdle": {
+      "ref": 96,
+      "loop": true
+    },
+    "townHeraldIdle": {
+      "ref": 96,
+      "loop": true
+    }
   }
 }
