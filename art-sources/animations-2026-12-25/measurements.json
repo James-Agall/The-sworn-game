@@ -1514,5 +1514,18 @@
       "ref": 96,
       "loop": true
     }
+  },
+  "E2": {
+    "chimneySmoke": {
+      "loop": true,
+      "free": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    }
   }
 }

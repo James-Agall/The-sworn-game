@@ -44,6 +44,7 @@ import { setupCreative } from "./creative";
 import { createLoadingScreen } from "./loadingScreen";
 import { GameConnection, createConnectionNotice } from "./connection";
 import { makeStructureTextures } from "./structureArt";
+const chimneyUrls = Array.from({length: 6}, (_,i)=>`/sprites/chimneySmoke${i}.png`);
 import { idleUrls, loadIdles } from "./game/idles";
 import { deathUrls, loadDeaths, deathLayer } from "./game/deaths";
 import { STRUCTURE_ART_URLS } from "./spriteRegistry";
@@ -250,7 +251,7 @@ async function main() {
     ...deathUrls, ...idleUrls,
     ...Object.values(COLONIST_OPTIONAL_ANIM_URLS).flatMap((a) => [...a!.walk, ...a!.action, ...a!.carry]),
     ...Object.values(COLONIST_TIER_ANIM_URLS).flatMap((tiers) => tiers.flatMap((a) => [...a.walk, ...a.action])),
-    ...BLACKSMITH_FORGE_URLS,
+    ...BLACKSMITH_FORGE_URLS, ...chimneyUrls,
     ...WAGON_ART_URLS.flatMap((u) => [...u.walk, u.idle, ...u.hit]),
     ...[...Object.values(TILE_OPTIONAL_ART), ...Object.values(TILE_OPTIONAL_ALT_ART)].map((name) => `/sprites/${name}.png`),
     ...Object.values(FARM_STAGE_ART).flatMap((stages) => Object.values(stages!).map(artUrl)),
@@ -963,6 +964,38 @@ async function main() {
   let buildingLevels = new Map<number, number>();
   // Blacksmith tile indices forging right now (snapshot `forgeBusy`).
   let forgeBusy = new Set<number>();
+  const chimneyFrames = chimneyUrls.map(url => optionalTextures[url]);
+  const chimneys = new Map<number, Sprite>();
+  // The painted forge chimney is at 21% across, 17% down. Only active forges smoke.
+  if (chimneyFrames.every(Boolean)) {
+    let lastFrame = -1;
+    app.ticker.add(() => {
+      const step = Math.floor(performance.now() / 155);
+      if (step === lastFrame) return;
+      lastFrame = step;
+      for (const [index, puff] of chimneys) {
+        if (forgeBusy.has(index) && tileSprites.has(index) && !puff.destroyed) continue;
+        if (!puff.destroyed) puff.destroy();
+        chimneys.delete(index);
+      }
+      for (const index of forgeBusy) {
+        const art = tileSprites.get(index);
+        if (!art || art.destroyed) continue;
+        let puff = chimneys.get(index);
+        if (!puff) {
+          puff = new Sprite(chimneyFrames[0]);
+          puff.anchor.set(.5,1);
+          tileSpriteLayer.addChild(puff);
+          chimneys.set(index,puff);
+        }
+        puff.visible = art.visible && (damagedBuildings.get(index) ?? 1000) >= 750;
+        puff.texture = chimneyFrames[(step + stableHash(String(index))) % chimneyFrames.length];
+        puff.scale.set(art.height * .48 / 96);
+        puff.position.set(art.x + (.21-art.anchor.x)*art.width, art.y + (.18-art.anchor.y)*art.height);
+        puff.zIndex = art.zIndex + .05;
+      }
+    });
+  }
   // Q3.0e: the welcome's water summary (river flow, white water), for the water's look.
   let worldWater: WaterSummary | null = null;
   let constructionSites = new Map<number, SiteView>();
@@ -2257,6 +2290,8 @@ async function main() {
       clearBlood();
       farmStages = new Map();
       buildingLevels = new Map();
+      for (const puff of chimneys.values()) if (!puff.destroyed) puff.destroy();
+      chimneys.clear();
       forgeBusy = new Set();
       constructionSites = new Map();
       clearFires();
