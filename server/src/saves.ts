@@ -134,9 +134,11 @@ export function resetWorld(nextDifficulty?: unknown, nextSize?: unknown, creativ
 async function resetWorldOnce(nextDifficulty: unknown, nextSize: unknown, creative: boolean, solo: boolean, rules: unknown) {
   const wasCreative = state.creative;
   state.creative = creative;
-  state.solo = solo && !creative;
+  const start = creative ? undefined : cleanWorldRules(rules).start;
+  state.solo = (solo || start === "wanderer" || start === "knight") && !creative;
   const { hardcore, ...others } = cleanWorldRules(rules);
   state.hardcore = hardcore === true;
+  if (creative) delete others.start;
   state.rules = others;
   state.soloSpawn = null;
   state.creativeAllowAttack = false;
@@ -176,6 +178,8 @@ function resetWorldBefore(nextDifficulty?: unknown, nextSize?: unknown) {
   respawnQueue.length = 0;
 }
 
+// How the story begins: starts.ts puts the start scenarios (Q6.5) here.
+export const newWorldStart = { run: () => { if (state.solo) applySoloStart(); } };
 function resetWorldAfter() {
   resetPlayerCombat();resetDuels();
   respawnQueue.length = 0;
@@ -283,7 +287,7 @@ function resetWorldAfter() {
   state.simAccum = 0;
 
   // Solo hero phase 4: no Town Center or people of your own, a few tools, near a settlement.
-  if (state.solo) applySoloStart();
+  newWorldStart.run();
   respawnPlayersAndWelcome();
 }
 
@@ -556,7 +560,7 @@ function snapshotWorldInner(diffLayer: boolean) {
     // Solo hero phase 4 (optional: older saves are settlement games).
     solo: state.solo as boolean | undefined,
     hardcore: state.hardcore as boolean | undefined,
-    ...(Object.keys(state.rules).length ? { rules: state.rules } : {}) as { rules?: WorldRules },
+    ...(Object.keys(state.rules).length ? { rules: state.rules } : {}) as { rules?: WorldRules & { seat?: string } },
     soloSpawn: state.soloSpawn as { x: number; y: number } | null | undefined,
     // Progression tree: clan 0's items and unlocked types (optional: older saves are grandfathered).
     progress: progressForSave(clans[0]) as ClanProgress | undefined,
@@ -819,7 +823,7 @@ function applyWorldInner(s: WorldState) {
   state.creativeUnlockAll = s.creativeUnlockAll ?? true;
   state.solo = s.solo ?? false;
   state.hardcore = s.hardcore ?? false;
-  { const { hardcore: _, ...rules } = cleanWorldRules(s.rules); state.rules = rules; }
+  { const { hardcore: _, ...rules } = cleanWorldRules(s.rules); state.rules = { ...rules, ...(typeof s.rules?.seat === "string" ? { seat: s.rules.seat } : {}) }; }
   state.soloSpawn = s.soloSpawn ?? null;
   towerCooldowns.clear();
   migrateSaveDayLength(s.dayTicks ?? LEGACY_DAY_TICKS, s.nightTicks ?? LEGACY_NIGHT_TICKS);

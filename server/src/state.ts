@@ -304,7 +304,7 @@ export interface ConstructionFields {
   // the new world (rules.hardcore below) and saved.
   hardcore: boolean;
   // Q6.4: how often raids come and what soldiers cost (hardcore is kept above).
-  rules: Pick<WorldRules, "raids" | "upkeep">;
+  rules: Pick<WorldRules, "raids" | "upkeep" | "start"> & { seat?: string }; // seat: the exiled lord's old town (starts.ts)
   // Modular building phases 2-3 (COLONY_LEGACY_BUILD=1, test hooks only): suites written before rooms and zones may
   // still place Bakeries / Blacksmiths outside a roofed room and new Farm Plots / Hemp Fields (normal play: no).
   legacyBuild: boolean;
@@ -397,6 +397,8 @@ export interface ClanProgress {
   // The day a wanderer (Solo) founded their camp: the gentle first nights count from it (state.ts foundingDay), and
   // whether the nearest tavern has been called out (tavernTip.ts). Both optional.
   settledDay?: number;
+  // Q6.5: the days that camp was too small to be worth a real raid (people.ts); its raids are that much younger.
+  smallDays?: number;
   tavernTold?: boolean;
   // Q5.11 (modeTips.ts): the mode tips already seen.
   modeTips?: string[];
@@ -915,4 +917,5 @@ export const forgeQueues = new Map<string, ForgeQueueState>();
 export const forgeAuto = new Map<string, number>();
 
 // The day a clan's village began (a wanderer's camp: the day it was founded).
+export const raidFoundingDay = (clan: Clan = state.clan) => foundingDay(clan) + (clan.progress.smallDays ?? 0);
 export const foundingDay = (clan: Clan = state.clan) => clan.progress.settledDay ?? clan.foundedDay;

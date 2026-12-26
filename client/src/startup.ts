@@ -1,4 +1,4 @@
-import type {ClientMessage, Difficulty, HeroAppearance, MatchInfo, SaveInfo, SaveSlot, WorldRules} from '@colony/shared/protocol';
+import type {ClientMessage, Difficulty, HeroAppearance, MatchInfo, SaveInfo, SaveSlot, StartId, WorldRules} from '@colony/shared/protocol';
 
 export interface StartupPrefs {
  entry:'new'|'continue'|'join';
@@ -11,14 +11,16 @@ export interface StartupPrefs {
  preferredCreative:boolean;
  preferredSolo:boolean;
  preferredRules:WorldRules;
+ preferredStart?:StartId; // Q6.5: this session's restarts begin the same way
  enforceGameMode:boolean;
  pendingCreatorAppearance:HeroAppearance|null;
 }
+export const newWorldRules=(p:Pick<StartupPrefs,'preferredRules'|'preferredStart'>):WorldRules=>({...p.preferredRules,...(p.preferredStart?{start:p.preferredStart}:{})});
 // Consume startup effects once. Merely joining must never reset a world, claim settings or change a hero.
 export function startupMessages(p:StartupPrefs):ClientMessage[]{
  if(p.entry==='join')return [];
  if(p.pendingLoadSlot){const slot=p.pendingLoadSlot;p.pendingLoadSlot=null;return [{type:'loadGame',slot}];}
- if(p.enforceGameMode){p.enforceGameMode=false;return [{type:'restart',difficulty:p.preferredDifficulty,worldSize:p.preferredWorldSize,creative:p.preferredCreative,solo:p.preferredSolo&&!p.preferredCreative,rules:p.preferredRules}];}
+ if(p.enforceGameMode){p.enforceGameMode=false;return [{type:'restart',difficulty:p.preferredDifficulty,worldSize:p.preferredWorldSize,creative:p.preferredCreative,solo:p.preferredSolo&&!p.preferredCreative,rules:newWorldRules(p)}];}
  if(p.pendingCreatorAppearance){const appearance=p.pendingCreatorAppearance;p.pendingCreatorAppearance=null;return [{type:'setHeroAppearance',appearance}];}
  return [];
 }

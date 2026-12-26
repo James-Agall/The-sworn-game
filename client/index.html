@@ -1887,7 +1887,7 @@
           <div class="menu-section">New Game</div>
           <p class="menu-note">Choose how your story begins.</p>
           <label class="menu-field" for="menu-mode">Starting mode
-            <select id="menu-mode"><option value="colony">Colony — begin with a settlement</option><option value="solo">Solo adventure — begin alone</option><option value="campaign">Campaign — a Colossal world of many regions to lead a host across</option><option value="creative">Creative — build and experiment</option></select>
+            <select id="menu-mode"><option value="colony">Colony — begin with a settlement</option><option value="solo">Wanderer — begin alone, with a few coins and basic tools</option><option value="knight">Knight with a retinue — a horse, iron gear and five soldiers, but no home</option><option value="exile">Exiled lord — a half-burned town, and a rival who holds your old seat</option><option value="campaign">Campaign — a Colossal world of many regions to lead a host across</option><option value="creative">Creative — build and experiment</option></select>
           </label>
           <p id="menu-new-summary" class="set-note"></p>
           <button id="menu-new-settings" class="menu-btn secondary">World Settings</button>
@@ -2281,6 +2281,7 @@
       <div class="menu-scroll" role="dialog" aria-modal="true" aria-label="Game over">
         <h1 class="menu-title">The Colony Has Fallen</h1>
         <p class="menu-sub">You fell, and nobody is left to carry on.</p>
+        <p id="game-over-aim" class="menu-note" hidden></p>
         <button id="game-over-restart" class="menu-btn">Restart</button>
       </div>
     </div>

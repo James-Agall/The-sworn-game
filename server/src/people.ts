@@ -8,7 +8,7 @@ import { isSoldierKind } from "./unitKinds.js";
 import type { Colonist, HearthState, Player, TownCenter, Training } from "./types.js";
 import {
   BIRTH_CHANCE_PER_COUPLE, BIRTH_MIN_FOOD, BIRTH_MIN_FOOD_DAYS, FOOD_PER_COLONIST_PER_DAY, COUPLE_BIRTH_COOLDOWN_DAYS, HEIR_GOLD_SHARE, HEIR_SKILL_SHARE, CHILD_MATURE_DAYS, GAME_DAY_TICKS,
-  IMMIGRANTS_PER_WEEK, IMMIGRATION_MIN_HAPPINESS, KEEP_POPULATION_PER_LEVEL, PRISONERS_PER_CAMP, REFUGEE_OVERFLOW,
+  IMMIGRANTS_PER_WEEK, IMMIGRATION_MIN_HAPPINESS, YOUNG_CAMP_DAYS, YOUNG_CAMP_PEOPLE, KEEP_POPULATION_PER_LEVEL, PRISONERS_PER_CAMP, REFUGEE_OVERFLOW,
   PRISONER_DISTANCE_MAX_BONUS, PRISONER_DISTANCE_STEP_TILES,
   TOWN_CENTER_BASE_POPULATION, TOWN_CENTER_LEVEL_POPULATION_BONUS, TRAIN_BATCH_MAX, VILLAGE_LEVY_COOLDOWN_TICKS,
   VILLAGE_LEVY_TICKS, MILITIA_BASIC_GEAR_TIERS, TROOP_LEVEL_GEAR_TIER,
@@ -196,7 +196,14 @@ export function peopleDawnForClan(force: { birth?: boolean; immigrant?: boolean;
   }
   // Immigrants: ~IMMIGRANTS_PER_WEEK a week at happiness 100, none at or below IMMIGRATION_MIN_HAPPINESS.
   const happy = Math.max(0, (state.colonyHappiness - IMMIGRATION_MIN_HAPPINESS) / (100 - IMMIGRATION_MIN_HAPPINESS));
-  if (force.immigrant || Math.random() < (IMMIGRANTS_PER_WEEK / 7) * happy) welcomeImmigrant(stats);
+  // Q6.5 (James): a camp founded by a Wanderer or Knight meets only first-night raids until it has YOUNG_CAMP_PEOPLE people
+  // or YOUNG_CAMP_DAYS have passed; from then on raids grow as they would for a village founded that day.
+  const pr = state.progress, held = pr.smallDays ?? 0;
+  if (state.solo && state.rules.start && pr.settledDay !== undefined && eaters < YOUNG_CAMP_PEOPLE && held < YOUNG_CAMP_DAYS &&
+    Math.floor(state.cycleTick / GAME_DAY_TICKS) - pr.settledDay === held + 1) pr.smallDays = held + 1;
+  // Q6.5: a young camp of a start scenario, with food in store, draws a settler every dawn until it can stand by itself.
+  const young = !!state.rules.start && state.clan.id === 0 && happy > 0 && eaters < YOUNG_CAMP_PEOPLE && food >= eaters * FOOD_PER_COLONIST_PER_DAY;
+  if (force.immigrant || young || Math.random() < (IMMIGRANTS_PER_WEEK / 7) * happy) welcomeImmigrant(stats, young ? "having heard of your new camp" : "");
   prisonersDawnForClan();
 }
 

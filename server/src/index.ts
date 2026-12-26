@@ -130,6 +130,7 @@ import { closeTalk, handleDepositGear, handleDialogueChoice, handleGatherStop, h
 import { handleInteriorEdit,handleInteriorUse,handleInteriorExit, playerInside } from "./interiors.js";
 import { groundPayloadFor, handleDropGear, handleDropGood, handlePickupGround } from "./groundItems.js";
 import { handleLootAct } from "./spoils.js";
+import { reignGoal } from "./starts.js";
 import { callFestival, festivalPayloadFor, handleMarketTrade } from "./festivals.js";
 
 const sendWorldMap = (player: Player, to?: unknown) => sendTo(player, { type: "worldMap", ...worldMapSnapshot(player), ...travelView(player, to), ...withClan(clanOf(player), () => ({ forage: forageView(player), camp: hostCampView(player) })) });
@@ -838,6 +839,7 @@ function serverTick() {
     ...(p.clan ? { clan: p.clan } : {}),
     ...(p.downed ? { downed: downedSnapshot(p) } : {}),
     ...(p.dead && p.heirPending ? { heirs: heirChoicesFor(p) } : {}),
+    ...(p.dead && !p.downed && reignGoal() ? { reign: reignGoal()! } : {}),
     ...(p.interior ? { inside: playerInside(p) } : {}),
     ...(isMounted(p) ? { mounted: true } : {}),
     ...(boatOfHero(p) && !boatOfHero(p)!.fight ? { afloat: true } : {}),

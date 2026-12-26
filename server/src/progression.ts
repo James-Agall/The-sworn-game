@@ -814,6 +814,7 @@ export function progressForSave(c: Clan): ClanProgress {
     ...(c.progress.winter ? { winter: { day: c.progress.winter.day, cold: [...c.progress.winter.cold], carry: c.progress.winter.carry } } : {}),
     ...(c.progress.agri ? { agri: agriForSave(c.progress.agri) } : {}),
     ...(c.progress.settledDay !== undefined ? { settledDay: c.progress.settledDay } : {}),
+    ...(c.progress.smallDays ? { smallDays: c.progress.smallDays } : {}),
     ...(c.progress.tavernTold ? { tavernTold: true } : {}),
     ...(c.progress.firstDays?.length ? { firstDays: [...c.progress.firstDays] } : {}),
     ...(sanitizeModeTips(c.progress.modeTips).length ? { modeTips: sanitizeModeTips(c.progress.modeTips) } : {}),
@@ -842,6 +843,7 @@ export function restoreProgress(c: Clan, saved: ClanProgress | undefined) {
     const w = saved.winter;
     if (w && typeof w.day === "number" && Array.isArray(w.cold)) c.progress.winter = { day: w.day, cold: w.cold.filter((k) => typeof k === "string"), carry: Number(w.carry) || 0 };
     if (typeof saved.settledDay === "number") c.progress.settledDay = saved.settledDay;
+    if (typeof saved.smallDays === "number") c.progress.smallDays = saved.smallDays;
     if (saved.tavernTold === true) c.progress.tavernTold = true;
     if (sanitizeFirstDays(saved.firstDays).length) c.progress.firstDays = sanitizeFirstDays(saved.firstDays);
     if (sanitizeModeTips(saved.modeTips).length) c.progress.modeTips = sanitizeModeTips(saved.modeTips);

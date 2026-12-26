@@ -2,6 +2,7 @@
 import { menuPrefs } from "../menu";
 import { setupCreative } from "../creative";
 import type { PlayerSnapshot, ColonistSnapshot, DownedSnapshot } from "@colony/shared/protocol";
+import { newWorldRules } from "../startup";
 
 // Closure state from main.ts. Plain fields are fixed references (objects mutated in place, functions); the
 // readonly / settable ones are live getters (or setters) onto main's `let` variables.
@@ -71,6 +72,9 @@ export function createGameOver(game: GameOverContext) {
     const heirs = me?.dead ? me.heirs ?? [] : [];
     refreshDowned(me?.dead ? me.downed : undefined);
     gameOverEl.hidden = !(me?.dead && !me.downed && !me.road && heirs.length === 0);
+    const aim = document.getElementById("game-over-aim")!;
+    aim.hidden = !me?.reign;
+    if (me?.reign) setText(aim, `Your aim was to ${me.reign.text}. ${me.reign.done ? "You did it." : "It is left undone."}`);
     heirPickerEl.hidden = heirs.length === 0;
     const key = JSON.stringify(heirs);
     if (key === heirListKey) return;
@@ -91,7 +95,7 @@ export function createGameOver(game: GameOverContext) {
   }
   document.getElementById("game-over-restart")!.addEventListener("click", (e) => {
     (e.currentTarget as HTMLButtonElement).blur();
-    sendMessage({ type: "restart", difficulty: menuPrefs.preferredDifficulty, worldSize: menuPrefs.preferredWorldSize, creative: creativeUi.on, solo: menuPrefs.preferredSolo && !creativeUi.on, rules: menuPrefs.preferredRules });
+    sendMessage({ type: "restart", difficulty: menuPrefs.preferredDifficulty, worldSize: menuPrefs.preferredWorldSize, creative: creativeUi.on, solo: menuPrefs.preferredSolo && !creativeUi.on, rules: newWorldRules(menuPrefs) });
   });
   return { refreshGameOver, refreshBuilderCount, statRespawnEl };
 }

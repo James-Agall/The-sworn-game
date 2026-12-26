@@ -5,6 +5,7 @@ import { Text } from "pixi.js";
 import { setupCreative } from "../creative";
 import type { PlayerSnapshot } from "@colony/shared/protocol";
 import { TIME_SCALES } from "@colony/shared/protocol";
+import { newWorldRules } from "../startup";
 
 // Closure state from main.ts. Plain fields are fixed references (objects mutated in place, functions); the
 // readonly / settable ones are live getters (or setters) onto main's `let` variables.
@@ -83,7 +84,7 @@ export function createTimeControls(game: TimeControlsContext) {
     restartBtn.blur();
     if (!window.confirm("Restart the world for everyone connected?")) return;
     if (socket.readyState === socket.OPEN) {
-      socket.send(JSON.stringify({ type: "restart", difficulty: menuPrefs.preferredDifficulty, worldSize: menuPrefs.preferredWorldSize, creative: creativeUi.on, solo: menuPrefs.preferredSolo && !creativeUi.on, rules: menuPrefs.preferredRules }));
+      socket.send(JSON.stringify({ type: "restart", difficulty: menuPrefs.preferredDifficulty, worldSize: menuPrefs.preferredWorldSize, creative: creativeUi.on, solo: menuPrefs.preferredSolo && !creativeUi.on, rules: newWorldRules(menuPrefs) }));
     }
   });
   return { pauseBtn, syncTimeControls, get currentPaused() { return currentPaused; } };

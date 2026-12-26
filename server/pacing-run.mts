@@ -2,7 +2,7 @@
 // metal chain needs, works by hand, trains the first militia and hires soldiers in the nearest town; raids are on. Prints
 // the day of each milestone and a line per day. Not a test by itself: npm run -s test never picks it up.
 // Run: node node_modules/tsx/dist/cli.mjs server/pacing-run.mts [--seeds 1,2,3,4] [--days 13] [--difficulty normal]
-//      [--raids fewer|more] [--upkeep light|strict] [--no-raids] [--no-hire] [--log] [--json <file>]
+//      [--raids fewer|more] [--upkeep light|strict] [--start wanderer|knight|exile] [--no-raids] [--no-hire] [--log] [--json <file>]
 import { writeFileSync } from "node:fs";
 import { TICK_RATE, TILE_SIZE, TileType as T, PLAYER_SPEED } from "@colony/shared/protocol";
 import { PROGRESSION, type ItemId } from "@colony/shared/progression";
@@ -34,6 +34,8 @@ import { itemCount } from "./src/items.js";
 import { stepSimulation } from "./src/sim.js";
 import { updateVision } from "./src/net.js";
 import { GAME_DAY_TICKS } from "./src/constants.js";
+import "./src/starts.js";
+import { FOUND_CAMP_COST } from "@colony/shared/herolife";
 import type { Player } from "./src/types.js";
 
 export interface PacingDay { day: number; people: number; soldiers: number; gold: number; goldIn: number; goldOut: number; food: number; wood: number; rock: number; iron: number; foodIn: number }
@@ -84,7 +86,8 @@ export async function runPacing(o: PacingOptions): Promise<PacingRun> {
 }
 
 function play(o: PacingOptions, days: number): PacingRun {
-  const tc0 = { ...state.townCenters[0] };
+  // (a start with no town: where he stands, until he founds one below)
+  const tc0 = { ...(state.townCenters[0] ?? state.soloSpawn!) } as { x: number; y: number };
   const run: PacingRun = { seed: o.seed, milestones: {}, days: [], deaths: 0 };
   let last = "";
   const day = () => state.cycleTick / GAME_DAY_TICKS + 1;
@@ -132,12 +135,16 @@ function play(o: PacingOptions, days: number): PacingRun {
     return false;
   };
   own.push({ t: T.TownCenter, x: tc0.x, y: tc0.y });
+  // (an exiled lord's four burned buildings)
+  for (const t of [T.House, T.LumberjackPost, T.HunterHut, T.RockMinePost]) if ((o.rules as { start?: string } | undefined)?.start === "exile") for (const b of near(t, 12)) if (ownerAt(tileIndex(b.x, b.y)) === 0) own.push({ t, ...b });
 
   const said = new Set<string>();
+  const smallCamp = () => [...colonists.values()].filter((c) => (c.clan ?? 0) === 0 && c.person).length < 7;
+  const freeHands = () => (smallCamp() ? 1 : 2);
   const plan = () => {
     const kept: Record<string, number> = {};
     let open = 0;
-    for (const s of PLAN) {
+    for (const s of smallCamp() ? [{ build: T.HunterHut }, { build: T.ForagerHut }, ...PLAN] : PLAN) {
       if (s.when && !s.when(own)) continue;
       if (constructionSites.size + open >= 3) break; // a few sites at a time: the builders do the work
       const t = "build" in s ? s.build : s.up;
@@ -181,8 +188,9 @@ function play(o: PacingOptions, days: number): PacingRun {
   const wants = (): { t: T; n: number }[] => {
     const metal = done(T.Bloomery).length > 0, s = state.stock, food = FOOD.reduce((k, f) => k + s[f], 0), pots = has("potterTools");
     const clay = metal ? !has("crucible") : n("bricks") < 8;
-    // First what the next step of the chain waits for, then the rest.
+    // First what the next step of the chain waits for, then the rest (a camp of a few people: food before anything).
     return [
+      ...(smallCamp() ? [{ t: T.HunterHut, n: 1 }, { t: T.ForagerHut, n: 1 }] : []),
       { t: T.LumberjackPost, n: s.wood < 400 ? 1 : 0 }, { t: T.HunterHut, n: 1 },
       { t: T.CarpentersShop, n: !pots || !has("smelterTools") || !has("woodenMallet") || !has("timberProps") ? 1 : 0 },
       { t: T.CharcoalBurner, n: n("charcoal") < (metal ? 6 : 2) ? 1 : 0 },
@@ -196,7 +204,6 @@ function play(o: PacingOptions, days: number): PacingRun {
       { t: T.RockMinePost, n: s.rock < 150 ? 1 : 0 }, { t: T.IronMinePost, n: 2 }, { t: T.CarpentersShop, n: 1 }, { t: T.TailorShop, n: 1 }, { t: T.CharcoalBurner, n: 1 },
     ];
   };
-  const FREE_HANDS = 2;
   const since = new Map<string, number>(); // when each was put at their post: a batch is finished before they move on
   const staff = () => {
     const people = () => [...colonists.values()].filter((c) => (c.clan ?? 0) === 0 && c.hp > 0 && c.person && !c.person.child);
@@ -209,14 +216,14 @@ function play(o: PacingOptions, days: number): PacingRun {
       const from = [...new Set(own.map((b) => b.t))].flatMap((t) => at(t).map((c, k) => ({ c, r: rank(t, k) }))).filter((q) => q.r > below && state.cycleTick - (since.get(q.c.person!.name) ?? 0) > 150 * TICK_RATE).sort((x, y) => y.r - x.r)[0];
       if (from) unassignWorker(0, from.c.id);
     };
-    if (free() < FREE_HANDS) release(-1);
+    if (free() < freeHands()) release(-1);
     for (const [i, w] of list.entries()) {
       const open = done(w.t).filter((b) => !(w.t === T.IronMinePost && isMineInfested(b.x, b.y)));
       if (w.n === 0 || at(w.t).length >= Math.min(w.n, open.length)) continue;
       const post = open.find((b) => !people().some((c) => c.postX === b.x && c.postY === b.y));
       if (!post) continue;
       const prof = PROGRESSION.stations[w.t]!, xp = (c: { person?: { xp?: Partial<Record<string, number>> } }) => c.person?.xp?.[prof] ?? 0;
-      const hand = free() > FREE_HANDS ? people().filter((c) => c.kind === "villager" && !c.training).sort((x, y) => xp(y) - xp(x))[0] : undefined;
+      const hand = free() > freeHands() ? people().filter((c) => c.kind === "villager" && !c.training).sort((x, y) => xp(y) - xp(x))[0] : undefined;
       if (!hand) { release(i); break; } // free next time round
       const why = assignWorkerTo(0, hand.id, post.x, post.y);
       if (!why) since.set(hand.person!.name, state.cycleTick);
@@ -265,7 +272,8 @@ function play(o: PacingOptions, days: number): PacingRun {
       return;
     }
     const site = [...constructionSites.values()].find((s) => beside({ x: s.tx, y: s.ty }) && ![...mobs.values()].some((m) => Math.hypot(m.x / TILE_SIZE - s.tx, m.y / TILE_SIZE - s.ty) < 12));
-    const want = site && !anyBuilderAlive() ? null : state.stock.wood < 60 ? T.Tree : site ? null : state.stock.rock < 100 || state.stock.wood > 400 ? T.Rock : T.Tree;
+    const hungry = smallCamp() && FOOD.reduce((k, f) => k + state.stock[f], 0) < 40 && near(T.BerryBush, 30).some((q) => beside(q));
+    const want = site && !anyBuilderAlive() ? null : hungry ? T.BerryBush : state.stock.wood < 60 ? T.Tree : site ? null : state.stock.rock < 100 || state.stock.wood > 400 ? T.Rock : T.Tree;
     const at = want === null ? { x: site!.tx, y: site!.ty } : near(want, 30).find((q) => beside(q) && ownerAt(tileIndex(q.x, q.y)) === 0 && ![...mobs.values()].some((m) => Math.hypot(m.x / TILE_SIZE - q.x, m.y / TILE_SIZE - q.y) < 12));
     if (!at) return;
     const s = beside(at)!, from = { x: p.x / TILE_SIZE, y: p.y / TILE_SIZE }, walk = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.round((Math.hypot(a.x - b.x, a.y - b.y) * TILE_SIZE) / PLAYER_SPEED);
@@ -335,6 +343,39 @@ function play(o: PacingOptions, days: number): PacingRun {
   const FIELD = 8; // wheat field side
   let field = false, goldIn = 0, goldOut = 0, foodIn = 0, eaten = FOOD.reduce((n, k) => n + state.stock[k], 0), gold = state.stock.gold, wasDead = false;
   const end = days * GAME_DAY_TICKS;
+  // No town yet: he chops and quarries by hand near where he starts, then founds a camp and builds on from there.
+  // (first out of the way of the nearest town: a camp at its gate has its fights among the townsfolk)
+  if (!state.townCenters[0]) {
+    const far = (x: number, y: number) => Math.min(...[...sites.values()].map((s) => Math.hypot(s.keepX - x, s.keepY - y)));
+    let best = { x: tc0.x, y: tc0.y };
+    for (let r = 0; r <= 60 && far(best.x, best.y) < 45; r += 5) for (let a = 0; a < 16; a++) {
+      const x = Math.round(tc0.x + r * Math.cos((a * Math.PI) / 8)), y = Math.round(tc0.y + r * Math.sin((a * Math.PI) / 8));
+      if (x > 20 && y > 20 && x < state.WORLD_TILES_X - 20 && y < state.WORLD_TILES_Y - 20 && state.tiles[tileIndex(x, y)] === T.Empty && far(x, y) > far(best.x, best.y)) best = { x, y };
+    }
+    Object.assign(tc0, best);
+    stand(best.x, best.y);
+  }
+  let walk = 0, at: { x: number; y: number; t: number } | null = null;
+  while (state.townCenters.length === 0 && state.cycleTick < end) {
+    setMessageTime(state.cycleTick * 50);
+    stepSimulation();
+    if (state.cycleTick % TICK_RATE !== 0) continue;
+    updateVision();
+    if (p.dead || --walk > 0) continue;
+    const pack = lifeOf(p).pack as Record<string, number | undefined>, need = FOUND_CAMP_COST;
+    if ((pack.wood ?? 0) >= need.wood! && (pack.rock ?? 0) >= need.rock!) { handleHeroAction(p, "foundCamp"); if (state.townCenters.length === 0) { log(last); const f = beside({ x: Math.floor(p.x / TILE_SIZE) + 3, y: Math.floor(p.y / TILE_SIZE) }); if (f) stand(f.x, f.y); } continue; }
+    if (!at || state.tiles[tileIndex(at.x, at.y)] !== at.t || ((pack.wood ?? 0) >= need.wood! && at.t === T.Tree)) {
+      const want = (pack.wood ?? 0) < need.wood! ? T.Tree : T.Rock, q = near(want, 60).find((g) => beside(g) && ownerAt(tileIndex(g.x, g.y)) === 0);
+      if (!q) { log(`no ${T[want]} near`); break; }
+      const s = beside(q)!;
+      walk = Math.round((Math.hypot(p.x / TILE_SIZE - s.x, p.y / TILE_SIZE - s.y) * TILE_SIZE) / PLAYER_SPEED);
+      stand(s.x, s.y);
+      at = { ...q, t: want };
+      continue;
+    }
+    if (!lifeSnapshot(p).gather?.work) swing(at);
+  }
+  if (state.townCenters[0]) { Object.assign(tc0, { x: state.townCenters[0].x, y: state.townCenters[0].y }); if (o.rules && (o.rules as { start?: string }).start) mark("a town"); }
   while (state.cycleTick < end) {
     setMessageTime(state.cycleTick * 50);
     stepSimulation();
@@ -397,7 +438,7 @@ if (process.argv[1]?.replace(/\\/g, "/").endsWith("pacing-run.mts")) {
   const runs: PacingRun[] = [];
   for (const seed of (arg("--seeds") ?? "1,2,3,4").split(",").map(Number)) {
     const t = performance.now();
-    const r = await runPacing({ seed, days: Number(arg("--days") ?? 13), difficulty: arg("--difficulty"), raids: !process.argv.includes("--no-raids"), rules: { raids: arg("--raids"), upkeep: arg("--upkeep") }, // (fewer | more, light | strict)
+    const r = await runPacing({ seed, days: Number(arg("--days") ?? 13), difficulty: arg("--difficulty"), raids: !process.argv.includes("--no-raids"), rules: { raids: arg("--raids"), upkeep: arg("--upkeep"), start: arg("--start") }, // (fewer | more, light | strict)
       hire: !process.argv.includes("--no-hire"), log: process.argv.includes("--log") });
     runs.push(r);
     console.log(`seed ${seed} (${Math.round((performance.now() - t) / 1000)} s): ${JSON.stringify(r.milestones)}${r.fell ? ` FELL day ${r.fell}` : ""}, hero fell ${r.deaths} times`);

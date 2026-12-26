@@ -1295,7 +1295,9 @@ export interface WorldRules {
   raids?: "fewer" | "more"; // every other night / two bands every third night once the first nights are over
   upkeep?: "light" | "strict"; // soldiers' and crews' food and wages x UPKEEP_RULE_MULT
   hardcore?: true; // a hero who loses a fight dies (Q4.16)
+  start?: StartId; // Q6.5: how the story begins (server/src/starts.ts); left out: a hero founding a fresh town
 }
+export type StartId = "wanderer" | "knight" | "exile";
 export const UPKEEP_RULE_MULT = { light: 0.5, strict: 1.5 } as const;
 export function cleanWorldRules(raw: unknown): WorldRules {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
@@ -1303,6 +1305,7 @@ export function cleanWorldRules(raw: unknown): WorldRules {
     ...(r.raids === "fewer" || r.raids === "more" ? { raids: r.raids } : {}),
     ...(r.upkeep === "light" || r.upkeep === "strict" ? { upkeep: r.upkeep } : {}),
     ...(r.hardcore === true ? { hardcore: true as const } : {}),
+    ...(r.start === "wanderer" || r.start === "knight" || r.start === "exile" ? { start: r.start } : {}),
   };
 }
 export const worldRulesText = (r: WorldRules): string => [
@@ -2088,6 +2091,8 @@ export interface PlayerSnapshot {
   // Village life phase 5: set while dead and choosing an heir (adult villagers / companions of the clan); a dead
   // player without it is game over.
   heirs?: HeirCandidateSnapshot[];
+  // Q6.5: the reign goal of a start scenario, sent with the end of the reign.
+  reign?: { text: string; done: boolean };
   // Q4.16: down, not dead (`dead` is true too; no heirs, not game over).
   downed?: DownedSnapshot;
   // Q4b.2: travelling on the world map with their host (`dead` is set too, but they are not).

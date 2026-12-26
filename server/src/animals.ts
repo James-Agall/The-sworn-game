@@ -69,6 +69,9 @@ interface AnimalRec {
   // Calendar day of birth (a bought / tamed animal is born ADULT_AGE_DAYS ago).
   born: number;
   house: string;
+  // Q6.5: a horse with no stable yet (house "") is its clan's all the same: it stands where its rider left it, and moves
+  // into the clan's first stable with room.
+  clan?: number;
   // Last day's share of its feed / water (0-1), happiness / health 0-100.
   fed: number;
   watered: number;
@@ -594,7 +597,7 @@ function houseExit(h: HouseRec): { x: number; y: number } | null {
 }
 function wander(dt: number) {
   if (indoorsNow()) {
-    if (pos.size > 0) pos.clear();
+    for (const id of pos.keys()) if (animals.get(id)?.clan === undefined) pos.delete(id);
     return;
   }
   const streaming = streamingOn();
@@ -903,12 +906,31 @@ export function dismountHero(p: Player, quiet = false): boolean {
     const door = houseExit(h);
     pos.set(a.id, { x: p.x, y: p.y, tx: door ? door.x * TILE_SIZE + TILE_SIZE / 2 : p.x, ty: door ? door.y * TILE_SIZE + TILE_SIZE / 2 : p.y, rest: 0, moving: true });
   }
+  if (a && !h) pos.set(a.id, { x: p.x, y: p.y, tx: p.x, ty: p.y, rest: 0, moving: false });
   if (!quiet) sendText(p, `You dismount${h ? `; the horse heads back to the ${HOUSE_LABEL[h.kind]}` : ""}`);
   return true;
+}
+// Q6.5: a grown horse for a clan with no stable (a start scenario).
+export function giveHeroHorse(clan: number) {
+  newAnimal("horse", false, "", calendarDayNow() - ADULT_AGE_DAYS.horse).clan = clan;
+}
+// Once a second: such a horse waits by its hero until there is a stable for it.
+function updateStableless() {
+  for (const a of animals.values()) {
+    if (a.clan === undefined) continue;
+    const home = [...houses.values()].find((h) => h.kind === "stable" && h.clan === a.clan && residents(h).length < capacityOf(h));
+    const p = [...players.values()].find((q) => (q.clan ?? 0) === a.clan && !q.dead && !q.interior);
+    if (home) {
+      a.house = home.key;
+      delete a.clan;
+      if (p) sendText(p, "Your horse moves into the stable");
+    } else if (p && !pos.has(a.id) && ![...riders.values()].includes(a.id)) pos.set(a.id, { x: p.x + TILE_SIZE, y: p.y, tx: p.x + TILE_SIZE, ty: p.y, rest: 0, moving: false });
+  }
 }
 // Once a second: riders that left / died / went indoors, or whose horse is gone, are dismounted; each ridden horse
 // loses RIDE_HAPPINESS_PER_S a second.
 function updateRiders() {
+  updateStableless();
   for (const [pid, id] of riders) {
     const p = players.get(pid);
     const a = animals.get(id);
@@ -1014,7 +1036,7 @@ export function heroAnimalInteract(p: Player, tool?: unknown, animalId?:number):
       const a = animals.get(id);
       const h = a ? houses.get(a.house) : undefined;
       const d = Math.hypot(q.x - p.x, q.y - p.y);
-      if (a && h && h.clan === clan && a.species === "horse" && !isBaby(a) && d <= bestH) {
+      if (a && (h?.clan ?? a.clan) === clan && a.species === "horse" && !isBaby(a) && d <= bestH) {
         horse = a;
         bestH = d;
       }
@@ -1367,7 +1389,7 @@ export function restoreLivestock(s: LivestockSave | undefined) {
     if (h) Object.assign(h, { feed, water, waiting: waiting ?? {}, paddockChoice: typeof paddock === "number" ? paddock : null, keep: typeof keep === "number" && keep >= 0 ? Math.floor(keep) : null });
   }
   for (const a of s.animals ?? []) {
-    if (!houses.has(a.house) || !SPECIES.includes(a.species)) continue;
+    if ((!houses.has(a.house) && a.clan === undefined) || !SPECIES.includes(a.species)) continue;
     animals.set(a.id, { ...a });
     nextId = Math.max(nextId, a.id + 1);
   }

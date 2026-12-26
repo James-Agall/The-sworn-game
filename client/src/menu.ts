@@ -15,7 +15,7 @@ import { sound } from "./soundTriggers";
 export const menuPrefs:StartupPrefs={
  entry:'join',joinClan:'0',preferredDifficulty:'normal',preferredWorldSize:1024,pendingLoadSlot:null,
  preferredCreative:new URLSearchParams(location.search).get('mode')==='creative',
- preferredRules:{},
+ preferredRules:{},preferredStart:undefined,
  preferredSolo:new URLSearchParams(location.search).get('mode')==='solo',
  enforceGameMode:false,pendingCreatorAppearance:null,
 };
@@ -319,7 +319,7 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
   mode.addEventListener('change',newSummary);
   document.getElementById('menu-new-back')!.addEventListener('click',()=>showPanel(mainPanel));
   document.getElementById('menu-new-settings')!.addEventListener('click',()=>{settingsReturn=newPanel;showPanel(settingsPanel);});
-  document.getElementById('menu-new-go')!.addEventListener('click',()=>{menuPrefs.preferredCreative=mode.value==='creative';menuPrefs.preferredSolo=mode.value==='solo';menuPrefs.preferredWorldSize=newSize();startGame('new');});
+  document.getElementById('menu-new-go')!.addEventListener('click',()=>{menuPrefs.preferredCreative=mode.value==='creative';menuPrefs.preferredSolo=mode.value==='solo'||mode.value==='knight';menuPrefs.preferredStart=mode.value==='solo'?'wanderer':mode.value==='knight'||mode.value==='exile'?mode.value:undefined;menuPrefs.preferredWorldSize=newSize();startGame('new');});
   let continueSlot:SaveSlot|null=null;
   const continueBtn=document.getElementById('menu-continue') as HTMLButtonElement,continueNote=document.getElementById('menu-continue-note')!;
   continueBtn.addEventListener('click',()=>{if(continueSlot)startGame('continue',continueSlot);});

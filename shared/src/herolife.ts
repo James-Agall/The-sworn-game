@@ -577,7 +577,8 @@ export interface DialogueSnapshot {
 }
 export type HeroActionKind = "eat" | "rest" | "deposit" | "build" | "stopWork" | "foundCamp" | "dismount";
 // Solo hero phase 4: founding a camp (a Town Center where you stand; two settlers join) costs this (pack, then stores).
-export const FOUND_CAMP_COST: Partial<Record<PackGood, number>> = { wood: 20, rock: 10 };
+// Q6.5: was 20 and 10, exactly a full pack (PACK_CAP): one log too many and the last stone could not be carried.
+export const FOUND_CAMP_COST: Partial<Record<PackGood, number>> = { wood: 15, rock: 8 };
 
 // Save / load: a HeroLife from untrusted saved data (null: none / malformed). Kept here (pure) so heroes.ts restores
 // it without importing the server module.
@@ -767,8 +768,8 @@ export function sanitizeHeroLife(raw: unknown): HeroLifeData | null {
 
 // Solo opening (2026-11-20): the Solo goal track's gather target and the lone bandit scout that gives a campless
 // Solo hero some pressure (one per day from SOLO_SCOUT_FIRST_DAY, spawned SOLO_SCOUT_DIST_TILES from the hero).
-export const SOLO_GATHER_WOOD = 20;
-export const SOLO_GATHER_ROCK = 10;
+export const SOLO_GATHER_WOOD = 15;
+export const SOLO_GATHER_ROCK = 8;
 export const SOLO_SCOUT_FIRST_DAY = 2;
 export const SOLO_SCOUT_DIST_TILES = 6;
 export const SOLO_SCOUT_KIND = "banditClubman";

@@ -1,4 +1,4 @@
-import { foundingDay } from "./state.js";
+import { raidFoundingDay } from "./state.js";
 import { newId } from "./repeatable.js";
 import { isWithdrawingMob } from "./regimentState.js";
 import { isRearMob, mobRole } from "./mobRoles.js";
@@ -72,14 +72,14 @@ export function raidPopulationFactor(): number {
 // How old the raids on the active clan are (size, kinds, siege): its own age during its first EARLY_RAID_NIGHTS nights,
 // then catching up with the world's day over RAID_CATCH_UP_DAYS. A village as old as the world: the world's day.
 export function raidDay(dayIndex: number): number {
-  const founded = foundingDay(), age = Math.max(0, dayIndex - founded);
+  const founded = raidFoundingDay(), age = Math.max(0, dayIndex - founded);
   return Math.floor(age + founded * Math.min(1, Math.max(0, age - EARLY_RAID_NIGHTS + 1) / RAID_CATCH_UP_DAYS));
 }
 // The clan's first EARLY_RAID_NIGHTS nights grow at half pace, and later raids carry on from there without a jump.
 // Q3.10: the people (raidPopulationFactor) and the threat (wealth and fame) make a raid bigger; the soldiers at home
 // (homeArmyStrength) scare part of it off.
 export function raidSizeForDay(dayIndex: number): number {
-  const early = Math.min(EARLY_RAID_NIGHTS, Math.max(0, dayIndex - foundingDay()));
+  const early = Math.min(EARLY_RAID_NIGHTS, Math.max(0, dayIndex - raidFoundingDay()));
   const base = (RAID_BASE_SIZE + RAID_SIZE_PER_DAY * (raidDay(dayIndex) - early / 2)) * raidPopulationFactor() * raidThreatSizeMult(threatInfo().excess)
     * raidArmyScareMult(homeArmyStrength());
   return Math.max(1, Math.round(base * DIFFICULTY_TUNING[state.difficulty].spawnCount));
@@ -1117,12 +1117,14 @@ export function startRaiderLeave(m: Mob) {
 
 // Whole days since the active clan was founded < EARLY_RAID_NIGHTS: its first, gentler raids.
 export function isEarlyRaidDay(dayIndex: number): boolean {
-  return dayIndex - foundingDay() < EARLY_RAID_NIGHTS;
+  return dayIndex - raidFoundingDay() < EARLY_RAID_NIGHTS;
 }
 // What a raider's blow does to a building: less during the first nights of the clan it raids.
 export function earlyRaidBuildingMult(m: Mob): number {
-  if (m.raidClan === undefined) return 1;
-  const clan = clans.find((c) => c.id === m.raidClan), founded = clan ? foundingDay(clan) : 0;
+  // (Q6.5: a pack prowling about the small camp of a start scenario likewise)
+  const by = m.raidClan ?? (m.prowl && state.rules.start && state.solo ? 0 : undefined);
+  if (by === undefined) return 1;
+  const clan = clans.find((c) => c.id === by), founded = clan ? raidFoundingDay(clan) : 0;
   return EARLY_RAID_BUILDING_DAMAGE[Math.max(0, Math.floor(state.cycleTick / GAME_DAY_TICKS) - founded)] ?? 1;
 }
 // Dawn after one of the active clan's first nights: every raider still about goes home.
