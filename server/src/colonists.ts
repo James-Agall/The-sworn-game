@@ -14,6 +14,7 @@ import {conversationHeld} from './conversationHold.js';
 // colonists.ts: Colonists: workers, builders, repair, farmers, housing/shelter, population, settlements, town centers, respawn windows, food, ward priest, the colonist tick.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { mealWorkMult } from "./cooking.js";
+import { moodWorkMult } from "./moodMult.js";
 import { followStep, followersInsideForSave, removeFollower } from "./followers.js";
 import { leaveRoad, roadUnits, unitOnRoad } from "./onRoad.js";
 import { coupleEveningTarget, weddingStep } from "./romance.js";
@@ -1189,7 +1190,7 @@ export function updateFarmer(c: Colonist, dt: number) {
   // Modular building phase 3: a farmer busy with a growing-zone job finishes it (away from the Barn meanwhile).
   // Phase 4: farm jobs always (it is a farmer), hauling only with hauling on; skill speeds farm work.
   const zoneFilter = { farm: true, haul: workPriority(c, "hauling") > 0 };
-  const zoneRate = ZONE_FARMER_WORK_RATE * skillSpeed(c, "farming") * labourMult(c);
+  const zoneRate = ZONE_FARMER_WORK_RATE * skillSpeed(c, "farming") * labourMult(c) * moodWorkMult(c);
   if (hasZoneJob(c)) {
     c.farmTouring = updateZoneWorker(c, dt, zoneRate, zoneFilter) && hasZoneJob(c);
     return;
@@ -1424,7 +1425,7 @@ export function builderRate(c: Colonist): number {
   // Winter: out in the cold without warm clothes, or a cold home.
   rate *= coldWorkMult(c) * mealWorkMult(c.clan ?? 0);
   // NPC stats: Strength.
-  rate *= labourMult(c);
+  rate *= labourMult(c) * moodWorkMult(c);
   if (state.tiles[tileIndex(c.postX, c.postY)] === TileType.BuildersGuild) {
     rate *= (1 + levelBonus(getBuildingLevel(c.postX, c.postY))) * industrialSynergyMultiplier(c.postX, c.postY);
   }

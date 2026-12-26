@@ -9,7 +9,7 @@
 import type { ClientMessage } from "@colony/shared/protocol";
 import { WORK_HELP, WORK_LABEL, WORK_PRIORITY_MAX, WORK_SHORT, WORK_TYPES, type WorkPostOption, type WorkTabRow, type WorkTabSnapshot } from "@colony/shared/work";
 import { WORK_ICON, iconImg, priorityIconUrl } from "./spriteRegistry";
-import { TRAIT_HELP, TRAIT_LABEL } from "@colony/shared/village";
+import { MOOD, TRAIT_HELP, TRAIT_LABEL } from "@colony/shared/village";
 import { COMBAT_LABEL, STAT_HELP, STAT_KEYS, STAT_LABEL, modText, statEffectLines } from "@colony/shared/npcStats";
 
 export interface WorkUi {
@@ -181,6 +181,10 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
       name.className = "wp-name";
       const strong = document.createElement("b");
       strong.textContent = r.name;
+      // Q7.13: the name opens their card (on the map a left click strikes).
+      strong.className = "wp-open";
+      strong.title = `Open ${r.name}'s card: mood, opinion of you, family`;
+      strong.addEventListener("click", () => showPerson(r.id, r.name, false));
       const role = document.createElement("small");
       role.textContent = r.role;
       name.append(strong, role);
@@ -361,6 +365,21 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
     fill.style.background = v.opinion >= 0 ? "#5a8a3a" : "#a83a2a";
     bar.append(fill, document.createElement("i"));
     el.append(head, bar);
+    // Q7.13: their mood, and what lifts or lowers it.
+    if (v.mood) {
+      const mood = document.createElement("div");
+      mood.className = "pcv-head";
+      mood.dataset.mood = String(v.mood.v);
+      mood.textContent = `Mood: ${v.mood.word} (${v.mood.v})${v.mood.burst ? " · working fast" : v.mood.v <= MOOD.low ? " · working slowly" : ""}`;
+      mood.title = "Very low: slower work, and in the end they leave. Very high: a burst of faster, better work";
+      el.append(mood);
+      for (const why of v.mood.why) {
+        const line = document.createElement("div");
+        line.className = "pcv-reason";
+        line.textContent = why;
+        el.append(line);
+      }
+    }
     for (const why of v.reasons) {
       const line = document.createElement("div");
       line.className = "pcv-reason";

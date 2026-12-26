@@ -27,7 +27,7 @@ import {
   AMBUSH_SIZE_MAX_BASE, AMBUSH_SIZE_MIN, CAPTAIN_DAMAGE_MULT, CAPTAIN_HP_MULT, EARLY_TOUGH_DAMAGE_MULT, EARLY_TOUGH_HP_MULT,
   PROWL_PACKS_BASE, PROWL_PACKS_MAX, PROWL_PACKS_PER_LEVEL, THREAT_LEVELS,
 } from "@colony/shared/threat";
-import { TRAIT_HELP, TRAIT_LABEL, VILLAGE, VILLAGER_TRAITS } from "@colony/shared/village";
+import { MOOD, TRAIT_HELP, TRAIT_LABEL, VILLAGE, VILLAGER_TRAITS } from "@colony/shared/village";
 import { FUEL_HEAT, FUEL_LABEL, GARMENT_LABEL, GARMENT_WARMTH, GARMENTS, WARM_CLOTHES_MIN, WINTER_PREP_FUEL_DAYS } from "@colony/shared/winter";
 import { COMPANIONS, CONTRACTS } from "@colony/shared/expeditions";
 import { ENDGAME_CAMPS_TARGET, ENDGAME_GOLD_TARGET, ENDGAME_NIGHTS_TARGET } from "@colony/shared/endgame";
@@ -561,6 +561,14 @@ export const TOPICS: GuideTopic[] = [
     blurb: "Every villager's opinion of you, their requests, friends and rivals, romance and weddings, holding court, festivals, the town crier and tavern talk.",
     bindings: ["interact", "dialogue", "journal", "talkclick"],
     sections: [
+      {
+        heading: "Moods",
+        body: [
+          `Apart from what they think of you, every villager has a mood from 0 to 100 (${MOOD.base} is ordinary). Click a name in the Work panel for their card: it lists each thing that lifts or lowers it: a fine meal, a good or warm bedroom, fine decor, a friend close by, work they love, a wedding; or no home, a cold house, sickness, a friend killed.`,
+          `At ${MOOD.low} or lower they work ${Math.round((1 - MOOD.lowWork) * 100)}% slower and want to be left alone; after ${MOOD.leaveDays} dawns at ${MOOD.leave} or lower they leave. At ${MOOD.high} or higher they have a short burst of faster work, and now and then make a better piece.`,
+          "Dishes left over after the soldiers eat at dawn feed your villagers, four to a pot. Sharing a meal yourself uses a dish if you have one.",
+        ],
+      },
       {
         heading: "Opinions",
         body: [

@@ -9,6 +9,8 @@
 //   - The hero's courtship (family.ts / herolife.ts) needs the person to be fond of the hero; gifts count by trait; a
 //     married hero's spouse keeps an opinion (neglect lowers it) and their family reacts to the marriage.
 // State: Person.village (sweetheart, dates; saved with the colonist) and the weddings under way (saved in `village`).
+import { MOOD } from "@colony/shared/village";
+import { noteMood } from "./moodMult.js";
 import { TICK_RATE, TILE_SIZE, TileType } from "@colony/shared/protocol";
 import { VILLAGE, opinionWord, romanceCompat } from "@colony/shared/village";
 import { INTERIOR_TEMPLATE_BY_TILE } from "@colony/shared/interiors";
@@ -78,6 +80,7 @@ export function marryVillagers(a: Colonist, b: Colonist) {
   for (const [x, y] of [[a, b], [b, a]] as const) {
     const old = x.person!.partner ? colonists.get(x.person!.partner) : undefined;
     if (old && old !== y && old.person?.partner === x.id) delete old.person.partner;
+    noteMood(x, MOOD.wedding, `married ${y.person!.name}`, MOOD.weddingDays);
     x.person!.spouse = y.id;
     x.person!.partner = y.id;
     delete x.person!.village!.sweetheart;

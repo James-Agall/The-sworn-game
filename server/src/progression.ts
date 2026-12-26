@@ -17,6 +17,7 @@ import {keeperHasAnimals} from './animals.js';
 import { BOAT_KINDS, isBoatKind, isBoatYard } from "@colony/shared/boats";
 import { launchBoat, mooredLine, sanitizeBoats } from "./boats.js";
 import { mealWorkMult } from "./cooking.js";
+import { moodGradeBonus, moodWorkMult } from "./moodMult.js";
 import { TICK_RATE, TileType, type ProgressionSnapshot } from "@colony/shared/protocol";
 import {
   TRADE_TOOLS, type ItemId, type Profession, type ProgressContext, type Recipe, type StockKey, MAX_QUALITY, PROFESSION_LABEL, PROGRESSION,
@@ -233,8 +234,8 @@ export function tradeToolSpeed(t:TileType){
 // Several workers per work building: x buildingLevelWorkMult (+15% per building level above 1), outside the 1.6 clamp
 // on tier + tool speed so a level-2 / level-3 building always adds its bonus.
 export function workSpeed(c: Colonist): number {
-  if (state.testUnlockAll || !c.person) return coldWorkMult(c) * mealWorkMult(c.clan ?? 0) * professionLabourMult(c, professionOf(c));
-  return Math.min(1.6,tierSpeed(effectiveTier(c)) + tradeToolSpeed(state.tiles[tileIndex(c.postX,c.postY)] as TileType)) * buildingLevelWorkMult(c) * coldWorkMult(c) * mealWorkMult(c.clan ?? 0) * bronzeToolMult(professionOf(c)) * professionLabourMult(c, professionOf(c));
+  if (state.testUnlockAll || !c.person) return coldWorkMult(c) * moodWorkMult(c) * mealWorkMult(c.clan ?? 0) * professionLabourMult(c, professionOf(c));
+  return Math.min(1.6,tierSpeed(effectiveTier(c)) + tradeToolSpeed(state.tiles[tileIndex(c.postX,c.postY)] as TileType)) * buildingLevelWorkMult(c) * coldWorkMult(c) * moodWorkMult(c) * mealWorkMult(c.clan ?? 0) * bronzeToolMult(professionOf(c)) * professionLabourMult(c, professionOf(c));
 }
 
 // Industry extras: x BRONZE_TOOL_SPEED for tool work (felling, mining, digging) while bronze tools are in store.
@@ -576,7 +577,7 @@ export function updateStationWork(c: Colonist): boolean {
       return true;
     }
     // NPC stats: Intelligence now and then lifts (or, below 5, drops) the grade (personStats.ts qualityShift).
-    produceItem(job.recipe.output, job.units + depositExtra(c), Math.min(3, effectiveTier(c) + room.grade + (job.recipe.gradeBonus ?? 0) + (prof==="smith" && workerLevel(c)>=3 && Math.random()<.15?1:0) + qualityShift(c)));
+    produceItem(job.recipe.output, job.units + depositExtra(c), Math.min(3, effectiveTier(c) + room.grade + (job.recipe.gradeBonus ?? 0) + (prof==="smith" && workerLevel(c)>=3 && Math.random()<.15?1:0) + qualityShift(c) + moodGradeBonus(c)));
   }
   return true;
 }

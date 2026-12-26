@@ -1,4 +1,7 @@
-import { itemCount, takeItem } from "./items.js";
+import { takeBestItem, itemCount, takeItem } from "./items.js";
+import { DISH_IDS, DISHES } from "@colony/shared/cooking";
+import { MOOD } from "@colony/shared/village";
+import { moodHooks, noteMood } from "./moodMult.js";
 import { gameDay } from "./today.js";
 import {llm} from './llm/client.js';
 import { addTiding, knowsHow, newsFor, tellingLine, tidingsKnownBy } from "./tidings.js";
@@ -360,6 +363,7 @@ export function noteVillageKill(mob: Mob, attackerKey?: string) {
     if (threatened && m.rescueDay !== day) {
       m.rescueDay = day;
       m.thanks = true;
+      noteMood(c, MOOD.saved, "you saved their life", MOOD.savedDays);
       addOpinion(c, VILLAGE.RESCUE_OPINION * (m.trait === "brave" ? VILLAGE.BRAVE_RESCUE_MULT : 1), `you saved them from a ${mobWord(mob)}`);
       chronicle("village", `${c.person!.name} was saved from a ${mobWord(mob)} by the hero.`, tileOf(c));
     } else if (m.trait === "brave" && d <= VILLAGE.BRAVE_KILL_RANGE_TILES) {
@@ -420,6 +424,7 @@ export function noteVillagerDeath(dead: Colonist) {
     if (!rel && (friends.has(c.id) || bondOf(c, dead.id) >= VILLAGE.FRIEND_AT)) {
       c.person!.village!.mourningUntil = day + VILLAGE.MOURNING_DAYS;
       delete c.person!.village!.comfortedBy;
+      noteMood(c, MOOD.friendDeath, `their friend ${dead.person.name} was killed`, MOOD.friendDays);
       addOpinion(c, near ? VILLAGE.FRIEND_DEATH_NEAR_OPINION : VILLAGE.FRIEND_DEATH_OPINION, `lost their friend ${dead.person.name}`);
       continue;
     }
@@ -427,6 +432,7 @@ export function noteVillagerDeath(dead: Colonist) {
     const m = c.person!.village!;
     m.mourningUntil = day + VILLAGE.MOURNING_DAYS;
     delete m.comfortedBy;
+    noteMood(c, MOOD.familyDeath, `their ${rel} ${dead.person.name} was killed`, MOOD.familyDays);
     addOpinion(c, near ? VILLAGE.FAMILY_DEATH_NEAR_OPINION : VILLAGE.FAMILY_DEATH_OPINION, near ? `lost their ${rel} ${dead.person.name}, though you fought` : `lost their ${rel} ${dead.person.name} while you were away`);
     chronicle("village", `${c.person!.name} mourns their ${rel}, ${dead.person.name}.`, tileOf(c));
   }
@@ -441,6 +447,7 @@ export function noteVillageBuildingLost(tx: number, ty: number, t: TileType) {
   const half = near ? 0.5 : 1;
   for (const c of namedVillagers(clan)) {
     const p = c.person!;
+    if ((p.homeX === tx && p.homeY === ty) || (c.kind !== "villager" && c.postX === tx && c.postY === ty)) noteMood(c, MOOD.lost, "their home or workplace was destroyed", MOOD.lostDays);
     if (p.homeX === tx && p.homeY === ty) addOpinion(c, VILLAGE.HOUSE_LOST_OPINION * half, near ? "their home was destroyed, though you fought" : "their home was destroyed");
     else if (c.kind !== "villager" && c.postX === tx && c.postY === ty) addOpinion(c, VILLAGE.WORK_LOST_OPINION * half, "their workplace was destroyed");
     if (t === TileType.ChurchPost && p.village!.trait === "devout") addOpinion(c, VILLAGE.CHURCH_LOST_OPINION, "the Church was destroyed");
@@ -501,14 +508,24 @@ function mealSource(p: Player): { food: (typeof MEAL_FOODS)[number]; from: "pack
 export function choreBlock(p: Player, c: Colonist, what: "meal" | "help"): string {
   const m = memoryOf(c);
   if (!m || (c.clan ?? 0) !== (p.clan ?? 0)) return "Only your own villagers";
-  if (what === "meal") return m.mealDay === gameDay() ? "You have already eaten together today" : mealSource(p) ? "" : `Needs ${MEAL_QTY} grain, fruit or meat`;
+  if (what === "meal") return m.mealDay === gameDay() ? "You have already eaten together today" : mealSource(p) || withClan(clanById(p.clan ?? 0), () => DISH_IDS.some((d) => itemCount(d) > 0)) ? "" : `Needs ${MEAL_QTY} grain, fruit or meat`;
   if (c.person!.child || !isCivilianKind(c.kind)) return "They have no work you can share";
   return m.helpDay === gameDay() ? "You have already helped them today" : isNightNow() ? "Their work is done for the day" : "";
 }
 export function shareMeal(p: Player, c: Colonist): string {
   const why = choreBlock(p, c, "meal");
   if (why) return why + ".";
+  // Q7.13: a dish from the stores, if there is one, is a fine meal (Q7.1).
+  const dish = withClan(clanById(p.clan ?? 0), () => DISH_IDS.find((d) => takeBestItem(d) > 0));
+  if (dish) {
+    c.person!.village!.mealDay = gameDay();
+    noteMood(c, MOOD.fineMeal, `a fine meal: ${DISHES[dish].label.toLowerCase()}`, MOOD.mealDays);
+    const got = addOpinion(c, MEAL_OPINION, "you shared a meal with them");
+    rememberEvent(c, gameDay(), "The hero sat and ate with you.");
+    return `You sit down together over ${DISHES[dish].label.toLowerCase()}. "Now that is a meal!" (opinion ${fmt(got)}, and a lighter heart)`;
+  }
   const { food, from } = mealSource(p)!;
+  noteMood(c, MOOD.meal, "a meal with you", MOOD.mealDays);
   if (from === "pack") (lifeOf(p).pack as Record<string, number>)[food] -= MEAL_QTY;
   else withClan(clanById(p.clan ?? 0), () => (state.stock[food] -= MEAL_QTY));
   c.person!.village!.mealDay = gameDay();
@@ -561,6 +578,9 @@ function greetingFor(c: Colonist): string {
     m.thanks = false;
     return pick(["Thank you. I owe you my life.", "Bless you for coming.", "I won't forget what you did."]);
   }
+  const mood = moodHooks.view(c);
+  if (mood && mood.v <= MOOD.low) return pick(["What's the use.", "Leave me to it.", "I'm in no mood for it."]);
+  if (mood && mood.v >= MOOD.high) return pick(["What a day!", "I could lift the hall itself!", "Life is good here."]);
   const w = opinionWord(m.opinion);
   if (w === "Devoted") return pick(["There's our hero!", "Good to see you, my lord.", "Anything you need, just ask."]);
   if (w === "Friendly") return pick(["Good day to you!", "Well met.", "Fine weather for it."]);
@@ -682,6 +702,7 @@ export function villageDawn() {
       if (!m.bonds.length) delete m.bonds;
     }
     if (m.lowDays >= VILLAGE.LEAVE_DAYS) leaveColony(c);
+    else if (moodHooks.dawn(c)) leaveColony(c, "saying there was nothing but sorrow left for them here");
   }
   romanceDawn();
   heroSpouseDawn();
@@ -689,7 +710,7 @@ export function villageDawn() {
 }
 
 // A villager who has had enough leaves for good: its post (if any) becomes a vacancy, its gear goes back to the stock.
-export function leaveColony(c: Colonist) {
+export function leaveColony(c: Colonist, why = "saying they could no longer bear its hero") {
   const name = c.person?.name ?? "A villager";
   withClan(clanById(c.clan ?? 0), () => {
     if (c.armourTier) state.equipment.armour[c.armourTier - 1]++;
@@ -701,7 +722,7 @@ export function leaveColony(c: Colonist) {
   colonists.delete(c.id);
   bubbles.delete(c.id);
   for (const r of villageRequests.filter((x) => x.colonistId === c.id)) closeRequest(r, "dropped");
-  chronicle("village", `${name} has left the colony, saying they could no longer bear its hero.`, tileOf(c));
+  chronicle("village", `${name} has left the colony, ${why}.`, tileOf(c));
   broadcastEvent("death", `${name} has left the colony`);
   crierAnnounce(c.clan ?? 0, "leaving", `${name} has left the colony`, { subject: name, key: `leaving:${c.id}`, at: tileOf(c) });
 }
@@ -1125,6 +1146,7 @@ export function villagerView(c: Colonist): VillagerView | undefined {
     trait: m.trait, opinion: m.opinion, word: opinionWord(m.opinion), reasons: m.reasons.map((x) => `${fmt(x.d)} ${x.text}`),
     ...(r ? { request: `${r.status === "offered" ? "Asking: " : "Your errand: "}${requestTitle(r)}` } : {}),
     ...((m.mourningUntil ?? -1) >= gameDay() ? { mourning: true } : {}),
+    mood: moodHooks.view(c),
     family: familyLinks(c),
     friends: friendsOf(c).map((f) => ({ id: f.id, name: f.person!.name, rel: String(Math.round(bondOf(c, f.id))) })),
     rivals: rivalsOf(c).map((f) => ({ id: f.id, name: f.person!.name, rel: String(Math.round(bondOf(c, f.id))) })),

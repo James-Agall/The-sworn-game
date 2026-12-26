@@ -4,6 +4,7 @@ import { planHomeDawn } from "./zones.js";
 import { draftDawn } from "./draft.js";
 import { townWagesDawn } from "./townRecruit.js";
 import { troopMealsDawn } from "./troopMeals.js";
+import { updateMoods } from "./moods.js";
 import { stepSteward } from "./steward.js";
 import { rides, sailHero, stepSailing } from "./sailing.js";
 import { stepPirates } from "./seaFight.js";
@@ -257,6 +258,7 @@ export function stepSimulation() {
   }
 
   updateDirector();
+  updateMoods();
 
   if (state.treeRespawnCooldown > 0) {
     state.treeRespawnCooldown--;

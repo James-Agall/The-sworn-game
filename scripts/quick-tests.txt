@@ -172,3 +172,4 @@ server/world-rules-test.mts
 server/starts-test.mts
 server/director-test.mts
 server/meals-test.mts
+server/moods-test.mts

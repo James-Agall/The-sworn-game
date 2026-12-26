@@ -193,6 +193,12 @@ export interface VillagerMemory {
   helpDay?: number;
   askedDay?: number;
   mourningUntil?: number;
+  // Q7.13 moods (moods.ts): what happened lately ([on the mood, words, until day]), dawns spent very low, and the burst of
+  // high spirits (ticks).
+  moods?: [number, string, number][];
+  sadDays?: number;
+  burstUntil?: number;
+  burstNext?: number;
   // Heroes (profile keys) who have comforted them in this mourning.
   comfortedBy?: string[];
   // A thank-you greeting is due (after a rescue / a finished request).

@@ -211,6 +211,15 @@ export function opinionWord(op: number): OpinionWord {
   return "Resentful";
 }
 
+// Q7.13: moods (server/src/moods.ts), 0 to 100.
+export const MOOD = {
+  base: 50, low: 25, high: 80, leave: 12, leaveDays: 4,
+  lowWork: 0.75, burstWork: 1.25, burstSeconds: 150, burstEveryDays: 2,
+  friendDeath: -28, friendDays: 4, familyDeath: -36, familyDays: 6, lost: -10, lostDays: 3, saved: 12, savedDays: 2,
+  meal: 5, fineMeal: 15, mealDays: 1, wedding: 20, weddingDays: 5,
+} as const;
+export const moodWord = (v: number) => (v >= MOOD.high ? "In high spirits" : v >= 62 ? "Cheerful" : v > 38 ? "Content" : v > MOOD.low ? "Low" : "Miserable");
+export interface MoodView { v: number; word: string; why: string[]; burst?: true }
 // The person card's section (WorkTabRow.village).
 export interface VillagerView {
   trait: VillagerTrait;
@@ -221,6 +230,7 @@ export interface VillagerView {
   // A short line about their open request, if any.
   request?: string;
   mourning?: boolean;
+  mood?: MoodView;
   // Relationships (names; ids for the person card's links).
   family?: PersonLink[];
   friends?: PersonLink[];
