@@ -1154,5 +1154,135 @@
       ],
       "loop": true
     }
+  },
+  "B2": {
+    "knightDeath": {
+      "ref": 108,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "spearmanDeath": {
+      "ref": 97,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "pikemanDeath": {
+      "ref": 81,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "archerDeath": {
+      "ref": 112,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "militiaDeath": {
+      "ref": 107,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "bishopDeath": {
+      "ref": 112,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "cavalryDeath": {
+      "ref": 103,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "lumberjackDeath": {
+      "ref": 112,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "farmerDeath": {
+      "ref": 111,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "farmhandDeath": {
+      "ref": 116,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "ironMinerDeath": {
+      "ref": 107,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "rockMinerDeath": {
+      "ref": 109,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "builderDeath": {
+      "ref": 112,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "hunterDeath": {
+      "ref": 113,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "foragerDeath": {
+      "ref": 106,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "artisanDeath": {
+      "ref": 114,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    }
   }
 }
