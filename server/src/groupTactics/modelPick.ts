@@ -26,6 +26,7 @@ const LABEL: Record<GroupTacticId, string> = {
   pincer: "close in from both sides", target_archers: "run at their archers", hold_choke: "hold the narrows",
   feigned_retreat: "fake a retreat into a trap", ambush: "wait in the trees and strike", harass: "shoot and fall back",
   night_raid: "use the dark, leave before day",
+  hold_breach: "hold the gap in the walls", sally: "run out at their engines and archers", lure_in: "let them into the camp and close in", last_stand: "stand round the fire to the end",
 };
 const TELL: Partial<Record<GroupTacticId, string>> = {
   flank: "The raiders split: some circle round the side!",
@@ -38,6 +39,14 @@ const TELL: Partial<Record<GroupTacticId, string>> = {
   ambush: "The raiders melt into the trees.",
   harass: "Raider archers shoot and fall back.",
   night_raid: "The raiders pull back into the dark.",
+};
+
+// Q7.7: a camp or fort under attack.
+const GARRISON_TELL: Partial<Record<GroupTacticId, string>> = {
+  hold_breach: "They close up behind the gap in their walls.",
+  sally: "The gate is thrown open: they run out at our engines and archers!",
+  lure_in: "The camp falls quiet... they have slipped to the sides.",
+  last_stand: "What is left of them makes a stand round the fire.",
 };
 
 let client: LlmClient = llm;
@@ -122,6 +131,12 @@ export function possibleTactics(ranked: readonly GroupTacticId[], byId: Map<Grou
 // A new plan for a raid group: tell the players (a captain leads it; any raid on easy).
 export function tellPlan(reg: RegimentState, members: Mob[], plan: GroupPlan) {
   const text = TELL[plan.id];
+  const garrison = GARRISON_TELL[plan.id];
+  if (garrison && !reg.raid && state.cycleTick - lastTell >= TELL_GAP_TICKS && members.some((m) => m.siteId)) {
+    lastTell = state.cycleTick;
+    broadcastEvent("raid", garrison);
+    return;
+  }
   if (!text || !reg.raid || state.cycleTick - lastTell < TELL_GAP_TICKS) return;
   if (!members.some((m) => m.raidClan !== undefined)) return;
   if (state.difficulty !== "easy" && !members.some(isMoraleAnchor)) return;

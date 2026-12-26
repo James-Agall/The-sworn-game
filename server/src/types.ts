@@ -1144,7 +1144,7 @@ export interface RegimentState {
 }
 // Battle tactics (PLAN-local-llm-npcs.md Phase 4b steps 1-2): the tactics a mob regiment can run.
 export type GroupTacticId = "pitched" | "withdraw" | "rally" | "flank" | "pincer" | "target_archers" | "hold_choke"
-  | "feigned_retreat" | "ambush" | "harass" | "night_raid";
+  | "feigned_retreat" | "ambush" | "harass" | "night_raid" | "hold_breach" | "sally" | "lure_in" | "last_stand";
 export interface GroupPlan {
   id: GroupTacticId;
   // Tick picked, members then (the 30%-losses re-plan trigger), leader already lost then, why (debug).

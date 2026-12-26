@@ -11,7 +11,7 @@ const view = (o: Partial<TacticView>): TacticView => ({
 });
 const pick = (o: Partial<TacticView>) => pickTactic(view(o), TACTIC_LIBRARY);
 
-assert.deepEqual(TACTIC_LIBRARY.map((t) => t.id), ["pitched", "withdraw", "rally", "flank", "pincer", "target_archers", "hold_choke", "feigned_retreat", "ambush", "harass", "night_raid"]);
+assert.deepEqual(TACTIC_LIBRARY.map((t) => t.id), ["pitched", "withdraw", "rally", "flank", "pincer", "target_archers", "hold_choke", "feigned_retreat", "ambush", "harass", "night_raid", "hold_breach", "sally", "lure_in", "last_stand"]);
 assert.equal(pick({}).id, "pitched", "even fight, no losses: pitched");
 assert.deepEqual(pick({}).legal, ["pitched"]);
 assert.equal(pick({ ratio: 3, losses: 0.45 }).id, "pitched", "winning clearly: no rally despite losses");

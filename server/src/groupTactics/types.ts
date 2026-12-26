@@ -35,6 +35,10 @@ export interface TacticView {
   toDawn: number;
   toDusk: number;
   used: readonly GroupTacticId[];
+  // Q7.7: a camp's or fort's own garrison; whether walls stand round its home; the enemy's engines near.
+  site?: boolean;
+  walled?: boolean;
+  enemySiege?: number;
 }
 
 // Where the group and the enemy stand (pixels): centroids from evaluateRegiment.

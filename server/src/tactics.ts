@@ -422,6 +422,13 @@ export function tryFlank(reg: RegimentState, members: Mob[], units: EnemyUnit[],
   if (r) sendFlankers(reg, r.flankers, r.waypoints, r.target.id, "flank", `side ${r.side}`);
 }
 
+// Whether a last stand is open to it: its own site's garrison, near home, two fifths of it lost, not made one yet.
+export const LAST_STAND_LOSSES = 0.4, LAST_STAND_MORALE = 60, LAST_STAND_HOME_TILES = 5;
+function standsAtHome(reg: RegimentState, members: Mob[], cx: number, cy: number): boolean {
+  return !reg.raid && !reg.usedOnce?.includes("last_stand") && members.some((m) => m.siteId) && members.filter((m) => !isMoraleAnchor(m)).length >= 2
+    && members.length <= reg.peak * (1 - LAST_STAND_LOSSES) && reg.ratio < 0.8 && Math.hypot(cx - reg.homeX, cy - reg.homeY) <= LAST_STAND_HOME_TILES * TILE_SIZE;
+}
+
 export function evaluateRegiment(reg: RegimentState, members: Mob[]) {
   let cx = 0;
   let cy = 0;
@@ -507,6 +514,11 @@ export function evaluateRegiment(reg: RegimentState, members: Mob[]) {
   // Rout / rally.
   // A raid breaks on morale only below its lower line, or once crushed (few left / its anchor dead).
   const crushed = reg.raid && contact && !state.testMoraleFrozen && (members.length <= RAID_CRUSHED_FRACTION * reg.peak || (reg.hadAnchor && !anchored));
+  // Q7.7: a garrison about to break in its own camp makes its last stand there first (groupTactics/garrison.ts), once.
+  if (!reg.routed && !reg.sheltering && contact && reg.morale < MORALE_ROUT && standsAtHome(reg, members, cx, cy)) {
+    reg.morale = LAST_STAND_MORALE;
+    groupTactics().endPlan(reg, members);
+  }
   if (!reg.routed && !reg.sheltering && (reg.morale < (reg.raid ? RAID_MORALE_ROUT : MORALE_ROUT) || crushed)) startRout(reg, members, ex, ey);
   else if (reg.routed && !reg.raid && reg.morale > MORALE_RALLY && state.cycleTick - reg.lastContactTick >= MORALE_RALLY_QUIET_TICKS) {
     reg.routed = false;

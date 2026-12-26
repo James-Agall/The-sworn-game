@@ -25,11 +25,13 @@ import { feignedRetreat } from "./feignedRetreat.js";
 import { ambush } from "./ambush.js";
 import { harass } from "./harass.js";
 import { nightRaid } from "./nightRaid.js";
+import { GARRISON_TACTICS, enginesIn, garrisonHome, wallsRound } from "./garrison.js";
 import { askModel, hasModelChoice, modelOn, possibleTactics, takeModelChoice, tellPlan } from "./modelPick.js";
 import type { BattleSense, GroupTactic, TacticView } from "./types.js";
 
 export const TACTIC_LIBRARY: readonly GroupTactic[] = [
   pitched, withdraw, rally, flank, pincer, targetArchers, holdChoke, feignedRetreat, ambush, harass, nightRaid,
+  ...GARRISON_TACTICS,
 ];
 const BY_ID = new Map<GroupTacticId, GroupTactic>(TACTIC_LIBRARY.map((t) => [t.id, t]));
 export const RE_PLAN_TICKS = 20 * TICK_RATE;
@@ -37,7 +39,7 @@ export const RE_PLAN_LOSSES = 0.3;
 // Smaller groups (a lone wolf, a pair of bandits) just fight.
 export const TACTIC_MIN_GROUP = 3;
 const AMBUSH_WINDOW_TICKS = 4 * TICK_RATE;
-const KEEPS_OUT_OF_CONTACT = new Set<GroupTacticId>(["withdraw", "rally", "night_raid", "feigned_retreat", "ambush"]);
+const KEEPS_OUT_OF_CONTACT = new Set<GroupTacticId>(["withdraw", "rally", "night_raid", "feigned_retreat", "ambush", "lure_in", "last_stand"]);
 
 export function tacticView(reg: RegimentState, members: Mob[], at: BattleSense, contact: boolean): TacticView {
   let fast = 0, ranged = 0, enemySoldiers = 0, enemyRear = 0;
@@ -75,6 +77,7 @@ export function tacticView(reg: RegimentState, members: Mob[], at: BattleSense, 
     toDawn: inDay >= dayLen ? (GAME_DAY_TICKS - inDay) / TICK_RATE : Infinity,
     toDusk: inDay < dayLen ? (dayLen - inDay) / TICK_RATE : Infinity,
     used: reg.usedOnce ?? [],
+    ...(!reg.raid && members.some((m) => m.siteId) ? { site: true, walled: wallsRound(garrisonHome(reg, members)), enemySiege: enginesIn(at.units) } : {}),
   };
 }
 
