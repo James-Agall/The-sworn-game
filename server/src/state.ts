@@ -43,6 +43,7 @@ export interface EconomyFields {}
 
 export interface CombatFields {
   pendingEffects: AttackEffect[];
+  pendingFalls: string[]; // Visual events only, cleared on broadcast.
 }
 
 export interface GatesFields {
@@ -526,6 +527,7 @@ const initial: Partial<ServerState> = {
   WORLD_TILES_X: clampWorldSize(Number.parseInt(process.env.COLONY_WORLD_SIZE ?? "", 10) || DEFAULT_WORLD_TILES),
   // CombatFields
   pendingEffects: [],
+  pendingFalls: [],
   // GatesFields
   hostileMover: false,
   gateTilesDirty: true,

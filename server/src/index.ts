@@ -882,6 +882,7 @@ function serverTick() {
       ...(state.pausedBy ? { pausedBy: state.pausedBy } : {}),
       timeScale: state.timeScale,
       ...(state.timeScaleBy ? { timeScaleBy: state.timeScaleBy } : {}),
+      ...(state.pendingFalls.length ? { falls: state.pendingFalls } : {}),
       effects: big ? state.pendingEffects.map((e) => ({ ...e, fromX: q(e.fromX), fromY: q(e.fromY), toX: q(e.toX), toY: q(e.toY) })) : state.pendingEffects,
       // The clan's first standing Town Center (the starting one unless it fell); townCenters has them all.
       townCenterHp: ownTownCenters[0] ? Math.max(0, ownTownCenters[0].hp) : 0,
@@ -931,6 +932,7 @@ function serverTick() {
   const clansNow = clans.length > 1 ? clans.map((c) => ({ id: c.id, name: c.name, color: c.color })) : [];
   const snapshots = clans.length === 1 ? [clanSnapshot()] : clans.map((c) => withClan(c, clanSnapshot));
   state.pendingEffects = [];
+  state.pendingFalls = [];
 
   // Small/medium worlds send everyone the same payload. On big worlds each player only gets the mobs and
   // wildlife within view distance + margin (their camera never shows more), keeping snapshots small.

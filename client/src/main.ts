@@ -43,6 +43,7 @@ import { setupCreative } from "./creative";
 import { createLoadingScreen } from "./loadingScreen";
 import { GameConnection, createConnectionNotice } from "./connection";
 import { makeStructureTextures } from "./structureArt";
+import { deathUrls, loadDeaths, deathLayer } from "./game/deaths";
 import { STRUCTURE_ART_URLS } from "./spriteRegistry";
 import { setupZones } from "./zones";
 import { setupBlueprints } from "./blueprints";
@@ -244,6 +245,7 @@ async function main() {
     return out;
   }
   const optionalTexturesPromise = loadOptionalTextures([
+    ...deathUrls,
     ...Object.values(COLONIST_OPTIONAL_ANIM_URLS).flatMap((a) => [...a!.walk, ...a!.action, ...a!.carry]),
     ...Object.values(COLONIST_TIER_ANIM_URLS).flatMap((tiers) => tiers.flatMap((a) => [...a.walk, ...a.action])),
     ...BLACKSMITH_FORGE_URLS,
@@ -296,6 +298,9 @@ async function main() {
   );
   for (const texture of Object.values(loadedTextures)) texture.source.scaleMode = "nearest";
   const optionalTextures = await optionalTexturesPromise;
+  loadDeaths(optionalTextures);
+  const deaths = deathLayer();
+  app.ticker.add(() => deaths.tick(performance.now()));
   await Promise.all([loadAutumnPeople(), loadAutumnBuildings()]);
   const COLONIST_TEXTURES = Object.fromEntries(
     COLONIST_KINDS.map((kind, i) => [kind, loadedTextures[colonistUrls[i]]])
@@ -1714,6 +1719,7 @@ async function main() {
   const {
     syncPlayers, drawWagonRoutes, syncColonists, syncMobs,
   } = createUnitSprites({
+    deaths,
     heroToolsRef,
     COLONIST_TEXTURES, PLAYER_TEXTURE, MOB_TEXTURES, WAGON_TEXTURES, WOUND_TEXTURES, WOUND_LARGE_TEXTURES,
     HUNGER_SIGIL_TEXTURES, HUNGER_AURA_TEXTURES, BATTERED_POSE_TEXTURES, showAnimFrame, colonistFacing, mobFacing,
@@ -2238,6 +2244,7 @@ async function main() {
       clearFightArrows();
       resetMinimap(ck ? ck.exploredRuns : message.explored);
       suppressDeathPoofs = true;
+      deaths.clear();
       resetSoundState();
       bloodOnNewGravestones = false;
       clearBlood();
@@ -2279,8 +2286,9 @@ async function main() {
         heroLifeRef.ui?.onLife(message.life);
         heroToolsRef.ui?.onLife(message.life);
       }
-      syncColonists(message.colonists, message.isNight);
-      syncMobs(message.mobs);
+      const falls = message.falls?.length ? new Set(message.falls) : undefined;
+      syncColonists(message.colonists, message.isNight, falls);
+      syncMobs(message.mobs, falls);
       const meSnap = myId ? message.players.find((pl) => pl.id === myId) : undefined;
       predictionOn = !!meSnap && !meSnap.dead && !meSnap.inside && meSnap.seq !== undefined;
       if (meSnap) heroPredictor.onServer(meSnap.x, meSnap.y, predictionOn ? meSnap.seq : undefined, meSnap.sa, meSnap.spd, performance.now());
@@ -2481,7 +2489,7 @@ async function main() {
     } else if (message.type === "interiorNpcs") {
       interiorRef.ui?.onNpcs(message.key, message.storey, message.npcs);
     } else if (message.type === "interiorMobs") {
-      interiorRef.ui?.onMobs(message.key, message.mobs);
+      interiorRef.ui?.onMobs(message.key, message.mobs, message.falls);
     } else if (message.type === "llmSetting") {
       llmSelect.disabled=false;llmSelect.value=message.mode;
       heroLifeRef.ui?.onMessage(message);

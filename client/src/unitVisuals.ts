@@ -247,8 +247,7 @@ export const CHARGE_DUST_MS = 200;
 // A destroyed siege engine leaves its wreck at the spot for this long (fading over the last quarter).
 export const SIEGE_WRECK_URLS: Record<"colonist" | "mob", Partial<Record<string, string>>> = {
   colonist: { batteringRam: "/sprites/batteringRamDestroyed.png", catapult: "/sprites/catapultDestroyed.png" },
-  // Batch 2 (SPRITES.md #83): the goblin wolf rider leaves its last death frame (wolf down) the same way.
-  mob: { batteringRam: "/sprites/mobBatteringRamDestroyed.png", catapult: "/sprites/mobCatapultDestroyed.png", goblinRider: "/sprites/goblinRiderDeath2.png" },
+  mob: { batteringRam: "/sprites/mobBatteringRamDestroyed.png", catapult: "/sprites/mobCatapultDestroyed.png" },
 };
 export const SIEGE_WRECK_MS = 4000;
 export const COLONIST_STANDIN_TINT: Partial<Record<ColonistKind, number>> = {

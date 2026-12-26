@@ -18,6 +18,7 @@ import type { setupHeroTools } from "../herotools";
 import type { createVillageMarks } from "./villageMarks";
 
 export interface UnitSpritesContext {
+  deaths: ReturnType<typeof import("./deaths").deathLayer>;
   COLONIST_TEXTURES: Record<ColonistKind, Texture>;
   PLAYER_TEXTURE: Texture;
   MOB_TEXTURES: Partial<Record<MobKind, Texture>>;
@@ -150,16 +151,21 @@ export function createUnitSprites(game: UnitSpritesContext) {
     wound.visible = true;
   }
 
+  const deathArt = new WeakMap<EntityVisual, string>();
   function pruneMissing(
     map: Map<string, EntityVisual>,
     seenIds: Set<string>,
-    poofOnRemove = false,
+    falls?: Set<string>,
     deathSound?: string
   ) {
     for (const [id, entry] of Array.from(map)) {
       if (seenIds.has(id)) continue;
-      if (poofOnRemove && !game.suppressDeathPoofs && entry.sprite.visible) {
-        game.spawnDeathPoof(entry.sprite.position.x, entry.sprite.position.y);
+      const prefix = map === mobSprites ? "m:" : "c:";
+      if (falls?.has(prefix + id) && !game.suppressDeathPoofs && entry.sprite.visible) {
+        const s = entry.sprite;
+        const played = s instanceof Sprite && game.deaths.play(deathArt.get(entry) ?? "", decorSpriteLayer,
+          s.x, s.y + s.height * (1-s.anchor.y), Math.abs(s.scale.y), s.scale.x < 0);
+        if (!played) game.spawnDeathPoof(s.x, s.y);
         if (deathSound) sound.play(deathSound, { x: entry.sprite.position.x, y: entry.sprite.position.y });
       }
       destroyVisual(map, id);
@@ -503,10 +509,11 @@ export function createUnitSprites(game: UnitSpritesContext) {
   }
   // Last known siege-engine kind per id (colonists / mobs), so a removed one can leave its wreck.
   const siegeIds = { colonist: new Map<string, string>(), mob: new Map<string, string>() };
-  function dropSiegeWrecks(which: "colonist" | "mob", sprites: Map<string, EntityVisual>, seenIds: Set<string>, facing: FacingMap) {
+  function dropSiegeWrecks(which: "colonist" | "mob", sprites: Map<string, EntityVisual>, seenIds: Set<string>, facing: FacingMap, falls?: Set<string>) {
     for (const [id, kind] of siegeIds[which]) {
       if (seenIds.has(id)) continue;
       siegeIds[which].delete(id);
+      if (!falls?.has((which === "mob" ? "m:" : "c:") + id)) continue;
       const entry = sprites.get(id);
       const texture = SIEGE_WRECK_TEXTURES[which][kind];
       const set = which === "colonist" ? COLONIST_ANIMS[kind as ColonistKind] : MOB_VARIANTS[kind as MobKind]?.[0]?.anim;
@@ -530,11 +537,11 @@ export function createUnitSprites(game: UnitSpritesContext) {
     return true;
   }
 
-  function syncColonists(snapshot: ColonistSnapshot[], isNight: boolean) {
+  function syncColonists(snapshot: ColonistSnapshot[], isNight: boolean, falls?: Set<string>) {
     const seenIds = new Set(snapshot.map((c) => c.id));
     for (const id of autumnDirections.keys()) if (!seenIds.has(id)) autumnDirections.delete(id);
-    dropSiegeWrecks("colonist", colonistSprites, seenIds, colonistFacing);
-    pruneMissing(colonistSprites, seenIds, true, "colonist_death");
+    dropSiegeWrecks("colonist", colonistSprites, seenIds, colonistFacing, falls);
+    pruneMissing(colonistSprites, seenIds, falls, "colonist_death");
     for (const id of Array.from(colonistAnim.keys())) {
       if (!seenIds.has(id)) colonistAnim.delete(id);
     }
@@ -548,7 +555,9 @@ export function createUnitSprites(game: UnitSpritesContext) {
     }
     const now = performance.now();
     for (const c of snapshot) {
-      upsertColonist(c, isNight);const e=colonistSprites.get(c.id)!;e.groundX=c.x;e.groundY=wallWalkLift(tileAt(Math.floor(c.x/game.tileSize),Math.floor(c.y/game.tileSize)))>0?(Math.floor(c.y/game.tileSize)+1)*game.tileSize+.1:c.y+COLONIST_SPRITE_HEIGHT*.4;
+      upsertColonist(c, isNight);const e=colonistSprites.get(c.id)!;
+      deathArt.set(e, c.summoned ? "summonedSkeleton" : c.kind);
+      e.groundX=c.x;e.groundY=wallWalkLift(tileAt(Math.floor(c.x/game.tileSize),Math.floor(c.y/game.tileSize)))>0?(Math.floor(c.y/game.tileSize)+1)*game.tileSize+.1:c.y+COLONIST_SPRITE_HEIGHT*.4;
       game.stateFx(c, now);
     }
     villageMarks.update(snapshot, (id) => colonistSprites.get(id)?.sprite.visible ?? false);
@@ -773,11 +782,11 @@ export function createUnitSprites(game: UnitSpritesContext) {
     return variant.idlePose;
   }
 
-  function syncMobs(snapshot: MobSnapshot[]) {
+  function syncMobs(snapshot: MobSnapshot[], falls?: Set<string>) {
     friendsMoved();
     const seenIds = new Set(snapshot.map((m) => m.id));
-    dropSiegeWrecks("mob", mobSprites, seenIds, mobFacing);
-    pruneMissing(mobSprites, seenIds, true, "monster_death");
+    dropSiegeWrecks("mob", mobSprites, seenIds, mobFacing, falls);
+    pruneMissing(mobSprites, seenIds, falls, "monster_death");
     for (const id of Array.from(mobAnim.keys())) {
       if (!seenIds.has(id)) mobAnim.delete(id);
     }
@@ -786,7 +795,9 @@ export function createUnitSprites(game: UnitSpritesContext) {
     }
     for (const m of snapshot) if (SIEGE_WRECK_URLS.mob[m.kind]) siegeIds.mob.set(m.id, m.kind);
     pruneFacing(mobFacing, seenIds);
-    for (const m of snapshot){upsertMob(m);const e=mobSprites.get(m.id)!;e.groundX=m.x;e.groundY=m.y+(MOB_VISUALS[m.kind]??MOB_VISUALS.goblin).radius;}
+    for (const m of snapshot){upsertMob(m);const e=mobSprites.get(m.id)!;
+      deathArt.set(e, m.boss==="warlord" ? "ogreWarlord" : m.kind==="goblinRider" && m.mark ? "goblinRiderVet" : m.kind);
+      e.groundX=m.x;e.groundY=m.y+(MOB_VISUALS[m.kind]??MOB_VISUALS.goblin).radius;}
   }
 
   return {

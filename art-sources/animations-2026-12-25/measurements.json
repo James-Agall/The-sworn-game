@@ -469,5 +469,185 @@
       "ref": 103,
       "loop": true
     }
+  },
+  "B1": {
+    "goblinCrossbowDeath": {
+      "ref": 114,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "banditDeath": {
+      "ref": 109,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "banditClubmanDeath": {
+      "ref": 111,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "banditArcherDeath": {
+      "ref": 112,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "orcDeath": {
+      "ref": 92,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "armoredOrcDeath": {
+      "ref": 106,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "darkShamanDeath": {
+      "ref": 111,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "trollDeath": {
+      "ref": 103,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "ogreDeath": {
+      "ref": 97,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "ogreWarlordDeath": {
+      "ref": 112,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "skeletonDeath": {
+      "ref": 111,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "summonedSkeletonDeath": {
+      "ref": 95,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "creatures-complete/skeletonMinerDeath": {
+      "ref": 95,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "giantSpiderDeath": {
+      "ref": 102,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "creatures-complete/caveSpiderDeath": {
+      "ref": 61,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "creatures-complete/caveBatDeath": {
+      "ref": 81,
+      "bent": [
+        1,
+        2,
+        3
+      ],
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "halfLatchDeath": {
+      "ref": 105,
+      "bent": [
+        1,
+        2,
+        3
+      ],
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "wolfDeath": {
+      "ref": 103,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "goblinRiderDeath": {
+      "ref": 114,
+      "bent": [
+        1,
+        2
+      ]
+    },
+    "goblinRiderVetDeath": {
+      "ref": 95,
+      "bent": [
+        1,
+        2
+      ]
+    },
+    "goblinDeath": {
+      "ref": 113,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    }
   }
 }
