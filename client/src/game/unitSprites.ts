@@ -355,8 +355,8 @@ export function createUnitSprites(game: UnitSpritesContext) {
       let ownSheet = "", ownRow = 0;
       if (c.kind === "hero") { ownSheet = "heroes"; ownRow = c.heroClass === "mage" ? 3 : c.heroClass === "marksman" ? 2 : 1; ownFrame = autumnFrame(ownSheet, ownRow, mode === "action" ? 4 + anim.frame % 3 : mode === "walk" ? anim.frame % 4 : 0); }
       else if (c.kind === "villager") { ownSheet = "village-life"; ownRow = c.child ? 2 : 0; ownFrame = autumnFrame(ownSheet, ownRow, mode === "walk" ? anim.frame % 4 : 0); }
-      if (mode === "action" && ["builder", "lumberjack", "ironMiner", "rockMiner", "farmer", "farmhand"].includes(vk)) {
-        const farm = vk === "farmer" || vk === "farmhand";
+      if (mode === "action" && ["builder", "lumberjack", "ironMiner", "rockMiner", "farmer"].includes(vk)) {
+        const farm = vk === "farmer";
         ownSheet = farm ? "human-tasks-directions-a" : "human-tasks-directions-b";
         ownRow = farm ? 2 : vk === "builder" ? 0 : vk === "lumberjack" ? 1 : 2;
         ownFrame = directionalFrame(ownSheet, ownRow, direction, anim.frame);
@@ -377,7 +377,7 @@ export function createUnitSprites(game: UnitSpritesContext) {
     }
     if (entry.sprite instanceof Sprite) {
       const right = getFacing(colonistFacing, c.id, c.x);
-      const directionalWork = COLONIST_ACTION_STATES.has(c.state) && ["builder", "lumberjack", "ironMiner", "rockMiner", "farmer", "farmhand"].includes(vk);
+      const directionalWork = COLONIST_ACTION_STATES.has(c.state) && ["builder", "lumberjack", "ironMiner", "rockMiner", "farmer"].includes(vk);
       applyFacing(entry.sprite, c.kind==="villager"&&!c.child&&!COLONIST_ACTION_STATES.has(c.state)?true: directionalWork ? autumnDirections.get(c.id) !== "w" : right);
     }
   }

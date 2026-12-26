@@ -98,5 +98,376 @@
     },
     "mobCatapultLoad": {},
     "mobCatapultFire": {}
+  },
+  "A4": {
+    "armoredOrcWalk": {
+      "ref": 106,
+      "loop": true
+    },
+    "armoredOrcAttack": {
+      "ref": 106,
+      "crown": [
+        [
+          65,
+          93
+        ],
+        [
+          50,
+          83
+        ]
+      ],
+      "bent": [
+        2
+      ]
+    },
+    "trollAttack": {
+      "ref": 103,
+      "crown": [
+        [
+          63,
+          115
+        ]
+      ],
+      "bent": [
+        2
+      ]
+    },
+    "farmhandWalk": {
+      "ref": 113,
+      "crown": [
+        [
+          48,
+          85
+        ],
+        [
+          48,
+          85
+        ],
+        [
+          48,
+          85
+        ],
+        [
+          48,
+          85
+        ]
+      ],
+      "loop": true
+    },
+    "farmhandTend": {
+      "ref": 113,
+      "bent": [
+        0,
+        2
+      ]
+    },
+    "builderCarry": {
+      "ref": 112,
+      "loop": true
+    },
+    "hunterCarry": {
+      "ref": 113,
+      "crown": [
+        [
+          66,
+          100
+        ],
+        [
+          66,
+          100
+        ],
+        [
+          66,
+          100
+        ],
+        [
+          66,
+          100
+        ]
+      ],
+      "loop": true
+    },
+    "foragerCarry": {
+      "ref": 106,
+      "loop": true
+    }
+  },
+  "A5": {
+    "knightT1Walk": {
+      "ref": 103,
+      "loop": true,
+      "crown": [
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ]
+      ]
+    },
+    "knightT1Attack": {
+      "ref": 103,
+      "bent": [
+        1
+      ],
+      "crown": [
+        [
+          74,
+          92
+        ]
+      ]
+    },
+    "knightT3Walk": {
+      "ref": 103,
+      "loop": true,
+      "crown": [
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ]
+      ]
+    },
+    "knightT3Attack": {
+      "ref": 103,
+      "bent": [
+        1
+      ],
+      "crown": [
+        [
+          74,
+          92
+        ]
+      ]
+    },
+    "spearmanT1Walk": {
+      "ref": 98,
+      "loop": true,
+      "crown": [
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ]
+      ]
+    },
+    "spearmanT1Attack": {
+      "ref": 98,
+      "bent": [
+        1
+      ],
+      "crown": [
+        [
+          60,
+          85
+        ]
+      ]
+    },
+    "spearmanT3Walk": {
+      "ref": 98,
+      "loop": true,
+      "crown": [
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ]
+      ]
+    },
+    "spearmanT3Attack": {
+      "ref": 98,
+      "bent": [
+        1
+      ],
+      "crown": [
+        [
+          60,
+          85
+        ]
+      ]
+    },
+    "pikemanT1Walk": {
+      "ref": 84,
+      "loop": true,
+      "crown": [
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ]
+      ]
+    },
+    "pikemanT1Attack": {
+      "ref": 84,
+      "bent": [
+        1
+      ],
+      "crown": [
+        null,
+        null,
+        [
+          54,
+          88
+        ]
+      ]
+    },
+    "pikemanT3Walk": {
+      "ref": 84,
+      "loop": true,
+      "crown": [
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ]
+      ]
+    },
+    "pikemanT3Attack": {
+      "ref": 84,
+      "bent": [
+        1
+      ],
+      "crown": [
+        null,
+        null,
+        [
+          54,
+          88
+        ]
+      ]
+    },
+    "cavalryT1Walk": {
+      "ref": 102,
+      "loop": true,
+      "crown": [
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ]
+      ]
+    },
+    "cavalryT1Attack": {
+      "ref": 102,
+      "bent": [],
+      "crown": [
+        [
+          52,
+          85
+        ]
+      ]
+    },
+    "cavalryT3Walk": {
+      "ref": 102,
+      "loop": true,
+      "crown": [
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ]
+      ]
+    },
+    "cavalryT3Attack": {
+      "ref": 102,
+      "bent": [],
+      "crown": [
+        [
+          52,
+          85
+        ]
+      ]
+    },
+    "knightT2Walk": {
+      "ref": 103,
+      "loop": true
+    }
   }
 }
