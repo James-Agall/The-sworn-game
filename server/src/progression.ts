@@ -3,7 +3,8 @@
 // gates, hand crafting, the `progression` snapshot and old-save grandfathering.
 import { sanitizeReign } from "./reignLog.js";
 import { dockLands, fishInStore } from "./fishing.js";
-import { DISH_IDS, KNOWN_DISHES, type DishId } from "@colony/shared/cooking";
+import { DISH_IDS, type DishId } from "@colony/shared/cooking";
+import { dishKnown } from "./tavernDishes.js";
 import { sanitizeDirector } from "./directorPlan.js";
 import { sanitizeCrusade } from "./crusadeView.js";
 import { sanitizeModBuildings } from "./modBuildings.js";
@@ -462,7 +463,7 @@ export function setTradeOrder(p:Player,m:Extract<import("@colony/shared/protocol
 // What auto-crafting leaves in the stores (stockReserve). A player's own order may use it up.
 const reserveOf = (r: Recipe, k: string, ordered: boolean) => (ordered ? 0 : r.stockReserve?.[k as StockKey] ?? 0);
 // Q7.1: the active clan's recipe book.
-export const dishKnown = (id: DishId) => KNOWN_DISHES.includes(id) || !!state.progress.recipeBook?.includes(id);
+export { dishKnown };
 export function recipeReady(r: Recipe, ordered = false): boolean {
   if (r.dish && !dishKnown(r.dish)) return false;
   if (r.seasonsOnly && state.seasonsOff) return false;

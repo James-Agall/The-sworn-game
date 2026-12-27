@@ -6,10 +6,8 @@
 // (one path per leg, the long home <-> colony legs cached per day), state changes only on arrival; lodgers are records.
 // Visitors walk from their home settlement and back as friendly movers: the clan's gates on "auto" open for them
 // (combat.ts friendlyNearGate), a gate the player closed keeps them out (they wait, then go home).
-import { COMMON_DISHES, type CommonDishId, DISHES } from "@colony/shared/cooking";
-import type { ItemId } from "@colony/shared/progression";
-import type { TradeGood } from "@colony/shared/protocol";
-import { dishKnown } from "./progression.js";
+import { DISHES } from "@colony/shared/cooking";
+import { menuFor, takeDish } from "./tavernDishes.js";
 import { fameChance, fameVisitors } from "./minigames/save.js";
 import { TICK_RATE, TILE_SIZE, TileType, type MobKind } from "@colony/shared/protocol";
 import {
@@ -375,14 +373,8 @@ function takeRoom(m: Mob) {
 // Q7.1: the tavern cooks the dearest dish of the recipe book the stores can spare; the guest pays its price. It is made from
 // the goods, for the guest alone: the soldiers' dishes are left, and nobody of yours gains by it.
 export function tavernDish(): number {
-  const spare = (id: CommonDishId) =>
-    Object.entries(DISHES[id].items ?? {}).every(([k, n]) => itemCount(k as ItemId) >= n + SHOP_ITEM_RESERVE) &&
-    Object.entries(DISHES[id].stock ?? {}).every(([k, n]) => (state.stock[k as TradeGood] ?? 0) >= n + SHOP_DEFAULT_RESERVE[k as TradeGood]);
-  const id = COMMON_DISHES.filter((d) => dishKnown(d) && spare(d)).sort((a, b) => DISHES[b].price! - DISHES[a].price!)[0];
-  if (!id) return 0;
-  for (const [k, n] of Object.entries(DISHES[id].items ?? {})) takeItem(k as ItemId, n);
-  for (const [k, n] of Object.entries(DISHES[id].stock ?? {})) state.stock[k as TradeGood] -= n;
-  return DISHES[id].price!;
+  const id = menuFor(1, 1)[0]?.id;
+  return id && takeDish(id) ? DISHES[id].price! : 0;
 }
 // Dawn: each lodger pays for every night spent since it last paid (once per night), with a meal and a mug of ale when
 // the colony has them above their reserves; one whose stay is over comes out to shop, then goes home.
