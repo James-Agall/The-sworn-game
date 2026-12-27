@@ -72,4 +72,7 @@ export const ANVIL_TIER_TEXT = [
 // A piece of jewellery (a gem set in gold, or a plain gold ring to order) goes into the stores as this many luxury
 // items x its grade's value (a gem ring comes out a grade better: 4). A Mine cart and its rails in store: a shaft of level 2+ works this much faster.
 export const JEWELLERY_LUXURIES = 3;
+// Q7b.27: what a rich town (one with this much in its purse, or that lives by trade) pays for a luxury item; each one sold
+// that day lowers it. A ring brings more than the coins its gold would make, and less than its goods cost to buy.
+export const JEWELLERY_PRICE = 3, JEWELLERY_SLIDE = 0.02, JEWELLERY_RICH_PURSE = 300;
 export const MINE_CART_SPEED = 1.25;

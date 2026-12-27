@@ -204,7 +204,7 @@ export const PERSONAL_BUILD_MAX = 6;
 // outdoors, or the barracks inside).
 export type NpcRole = "leader" | "trader" | "villager" | "questGiver" | "folk" | "priest" | "keeper" | "furniture" | "patron" | "herald" | "smith" | "captain";
 export type DialogueAction =
-  | "directions" | "bye" | "trade" | "sellPack" | "sellFish" | "sellFishKind" | "askWork" | "quests" | "gift" | "rumour" | "alliance" | "train" | "fare" | "lodging"
+  | "directions" | "bye" | "trade" | "sellPack" | "sellFish" | "sellFishKind" | "sellJewels" | "sellJewelsLot" | "askWork" | "quests" | "gift" | "rumour" | "alliance" | "train" | "fare" | "lodging"
   // Family: the Elder's kin (courtship / the in-law levy), courting, proposing, the ceremony, parting.
   | "kin" | "court" | "courtGift" | "propose" | "marry" | "kinLevy" | "part"
   // Stardew phase 5c (interiors): open the building's panel, the bed (sleep to dawn / nap), the chest (store / take).
@@ -272,6 +272,7 @@ export const DIALOGUE: Record<NpcRole, Record<string, DialogueNodeDef>> = {
         { label: "Show me your goods.", action: "trade", tiers: TRADING },
         { label: "Buy what I carry.", action: "sellPack", tiers: TRADING },
         { label: "Buy my fish.", action: "sellFish", tiers: TRADING },
+        { label: "Buy my jewellery.", action: "sellJewels", tiers: TRADING },
         { label: "Sell animals.", action: "sellAnimals", tiers: TRADING },
         { label: "Buy my spare gear.", action: "sellGear", tiers: TRADING },
         { label: "Sell me a repair kit.", action: "buyRepairKit", tiers: TRADING },

@@ -1,0 +1,87 @@
+// Q7b.27 / Q7b.3 against real towns: rich ones buy jewellery, by its sparkle and as far as their purse goes; and a tale at
+// the dice table is a real quest, or the envoy who is truly on his way.
+import assert from "node:assert/strict";
+process.env.COLONY_WORLD_SIZE ??= "512";
+const { MINT_COINS_PER_BATCH, JEWELLERY_LUXURIES } = await import("@colony/shared/industry");
+const { loadCampTemplates } = await import("./src/camps.js");
+const { loadBuildingTemplates } = await import("./src/buildingTemplates.js");
+const { loadSettlementTemplates } = await import("./src/settlementTemplates.js");
+const { loadSiteTemplates } = await import("./src/siteTemplates.js");
+const { generateWorld } = await import("./src/worldgen.js");
+const { TILE_SIZE } = await import("@colony/shared/protocol");
+const { handleDialogueChoice, startTalk } = await import("./src/herolife.js");
+const { clans, players, sites, state } = await import("./src/state.js");
+const { withClan } = await import("./src/clans.js");
+const { GAME_DAY_TICKS, TRADE_BASE_PRICE, TRADE_BUY_MARKUP, TRADE_TIER_DISCOUNT } = await import("./src/constants.js");
+const { jewelOffers, richTown, sellJewels } = await import("./src/jewellery.js");
+const { noteGraded } = await import("./src/minigames/save.js");
+const { quests, questsForSnapshot } = await import("./src/quests.js");
+const { rumour } = await import("./src/minigames/wagers.js");
+const { envoyNear } = await import("./src/crusadeView.js");
+let passed = 0;
+const ok = (cond: unknown, msg: string) => { assert(cond, msg); passed++; console.log(`PASS ${msg}`); };
+loadCampTemplates(); loadBuildingTemplates(); loadSettlementTemplates(); loadSiteTemplates();
+await generateWorld(4242, (fn) => withClan(clans[0], fn));
+withClan(clans[0], () => {
+  const towns = [...sites.values()].filter((s) => s.faction === "human");
+  const rich = towns.filter(richTown), poor = towns.filter((s) => !richTown(s));
+  ok(rich.length > 0 && poor.length > 0, `${rich.length} rich towns and ${poor.length} others: ${rich.map((s) => s.name).slice(0, 4).join(", ")}`);
+  const s = rich[0];
+  s.stock.gold = 500;
+  state.stock.luxuryItems = 40;
+  const plain = jewelOffers(1, s), gold = state.stock.gold;
+  ok(plain.map((o) => o.n).join() === "5,10,20" && plain[1].gold < plain[0].gold * 2, `offers: ${plain.map((o) => `${o.n} for ${o.gold}`).join(", ")}`);
+  const a = sellJewels(1, s, 10);
+  ok(a.gold === plain[1].gold && state.stock.gold === gold + a.gold && s.stock.gold === 500 - a.gold && state.stock.luxuryItems === 30, a.text);
+  ok(jewelOffers(1, s)[1].gold < plain[1].gold, "what was sold today lowers the price");
+  state.cycleTick += GAME_DAY_TICKS;
+  noteGraded("luxuryItems", 10, 3);
+  const b = sellJewels(1, s, 10);
+  ok(b.gold === Math.floor((plain[1].gold * 1.5)) || Math.abs(b.gold - plain[1].gold * 1.5) <= 1, `fine work: ${b.text}`);
+  s.stock.gold = 3;
+  ok(sellJewels(1, s, 10).gold === 0 && state.stock.luxuryItems === 20, "an empty purse buys nothing");
+  s.stock.gold = 500;
+  state.cycleTick += GAME_DAY_TICKS;
+  const ring = jewelOffers(1, s)[0].gold / 5 * JEWELLERY_LUXURIES, dearest = 1.5 * (2 - TRADE_TIER_DISCOUNT.vassal) * 3, cheapest = (TRADE_BASE_PRICE.rock + TRADE_BASE_PRICE.fruit) * TRADE_BUY_MARKUP;
+  ok(ring > MINT_COINS_PER_BATCH && dearest < cheapest, `a ring of two gold dust brings ${ring.toFixed(1)}, the Mint ${MINT_COINS_PER_BATCH}; luxuries made of bought goods never pay (${dearest.toFixed(1)} at best for ${cheapest.toFixed(1)})`);
+  // The same through the talk with the town's trader; another town's trader says why not.
+  const sent: any[] = [];
+  const p = { id: "h", profileKey: "profile:h", clan: 0, x: (s.keepX + 0.5) * TILE_SIZE, y: (s.keepY + 1.5) * TILE_SIZE, hp: 100, dead: false, input: { dx: 0, dy: 0 }, view: { x: 0, y: 0, halfW: 640, halfH: 400 },
+    socket: { readyState: 1, OPEN: 1, bufferedAmount: 0, send: (t: string) => sent.push(JSON.parse(t)) } } as any;
+  players.set(p.id, p);
+  const said = () => sent.filter((m) => m.type === "dialogue" && m.dialogue).at(-1).dialogue;
+  const pick = (t: RegExp) => { const i = said().choices.findIndex((c: any) => t.test(c.label ?? c)); assert(i >= 0, `${t} in ${JSON.stringify(said().choices)}`); const c = said().choices[i]; handleDialogueChoice(p, i); return c; };
+  startTalk(p, { role: "trader", name: "Tess", d: 1, site: s });
+  pick(/jewellery/);
+  const purse = state.stock.gold;
+  const deal = pick(/Sell 10 luxury/);
+  ok(state.stock.gold > purse && state.stock.luxuryItems === 10 && /Sold 10/.test(said().text), `${deal.label} ${said().text.split("\n")[0]}`);
+  p.x = (poor[0].keepX + 0.5) * TILE_SIZE; p.y = (poor[0].keepY + 1.5) * TILE_SIZE;
+  startTalk(p, { role: "trader", name: "Tom", d: 1, site: poor[0] });
+  const no = said().choices.find((c: any) => /jewellery/.test(c.label));
+  ok(/rich town/.test(JSON.stringify(no)), `elsewhere: ${JSON.stringify(no)}`);
+  poor[0].stock.gold = 400;
+  ok(richTown(poor[0]), "a full purse makes a town rich");
+
+  // Rumours: a third of them something to do.
+  for (const t of towns) t.sighted = true;
+  quests.length = 0;
+  let seed = 9;
+  const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const told = Array.from({ length: 60 }, () => rumour(0, rng)), asks = told.filter((t) => /asking for help/.test(t));
+  ok(asks.length > 8 && quests.length === 1, `${asks.length} of 60 rumours are about ${quests.length} new quest: ${asks[0]}`);
+  const q = quests[0];
+  ok(asks.every((t) => t.includes(sites.get(q.siteId)!.name) && t.includes(`${q.reward} gold`)) && questsForSnapshot(0).some((o) => o.id === q.id), "it is on the list of quests, with that pay");
+  q.accepted = true;
+  ok(!Array.from({ length: 30 }, () => rumour(0, rng)).some((t) => /asking for help/.test(t)), "taken up, it is no news, and there is one new request a day");
+  state.cycleTick += GAME_DAY_TICKS;
+  ok(Array.from({ length: 30 }, () => rumour(0, rng)).some((t) => /asking for help/.test(t)) && quests.length === 2, "another the next day");
+  state.cycleTick = 5 * GAME_DAY_TICKS;
+  ok(!envoyNear(0, 20), "no envoy is heard of on the fifth day");
+  state.cycleTick = 10 * GAME_DAY_TICKS;
+  ok(envoyNear(0, 20) && !envoyNear(0, 5), "he is by the tenth, if the town is big enough for him to come");
+  clans[0].progress.crusade = { stage: "called" } as any;
+  ok(!envoyNear(0, 20), "and not once he has come");
+});
+console.log(`${passed} checks passed`);
+process.exit(0);

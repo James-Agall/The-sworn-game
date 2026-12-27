@@ -222,3 +222,4 @@ server/mini-siege-test.mts
 server/mini-gatewatch-test.mts
 server/mini-healing-test.mts
 server/mini-bells-test.mts
+server/rich-town-test.mts

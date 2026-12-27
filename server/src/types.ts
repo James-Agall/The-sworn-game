@@ -604,6 +604,8 @@ export interface SiteTemplate {
 // Gap closure G7: "herald" = the settlement's quest giver (stands at the template's quest slot "q", never walks off).
 export type SiteWorkerRole = "farm" | "mine" | "priest" | "herald";
 export interface SiteState {
+  // Q7b.27: luxury items sold here today (jewellery.ts).
+  jewelsSold?: { day: number; n: number };
   // Q7.4: fish sold here today, by kind (fishing.ts).
   fishSold?: { day: number; n: Record<string, number> };
   // = the mobs' siteId (and the hearth's); num = its owner-map site number (ownerSiteIds index + 1).

@@ -90,8 +90,9 @@ import { broadcastTileUpdate, circleOffsets, revealAround, sendTo } from "./net.
 
 import { miniGamesOn } from "./modBuildings.js";
 import { healerTentNear } from "./hostCampTent.js";
+import { jewelOffers, jewelsInStore, richTown, sellJewels } from "./jewellery.js";
 import { clanIdAt, clanOf, clanTownCenters, townCentersOfClan, withClan } from "./clans.js";
-import { handleTradeWithSite, standingTown, tierOf, tilesToWalls } from "./diplomacy.js";
+import { discountOf, handleTradeWithSite, priceTierOf, standingTown, tierOf, tilesToWalls } from "./diplomacy.js";
 import { shopChoice, shopTalkFacts, shopTradeOf } from "./shops.js";
 import { adjustRelation, relationOf, removeResident } from "./sites.js";
 import { boardQuestsFor, campNear, forcePostQuest, handleQuestMessage, postRoleQuest, quests, questsForSnapshot } from "./quests.js";
@@ -564,6 +565,8 @@ function actionBlock(p: Player, t: Talk, a: DialogueAction): string {
     if (life.flags[`perk:${s.id}:${r}`] === day) return "Not again today";
   }
   if (a === "sellAnimals" && animalsForSale(p.clan ?? 0).length === 0) return "You have no animals to sell";
+  if (a === "sellJewels" && s && !richTown(s)) return "Only a rich town buys jewellery: one that lives by trade, or has a full purse";
+  if (a === "sellJewels" && jewelsInStore() === 0) return "You have no luxury items in your stores";
   if (a === "sellFish" && fishInStore() === 0) return "You have no fish in your stores";
   if (a === "sellGear" && gearForSale(p).length === 0) return "You carry no spare weapons or armour";
   if (a === "buyRepairKit") {
@@ -1154,6 +1157,15 @@ export function handleDialogueChoice(p: Player, idx: unknown) {
       const list = fishOffers(s);
       const more: ChoiceRt[] = list.slice(0, 12).map((o) => ({ label: `Sell ${o.n} ${FISH[o.id].label.toLowerCase()} (${o.gold} gold).`, action: "sellFishKind", arg: o.id }));
       return sayThen(p, t, (sale ? sale.text + "\n\n" : "") + (list.length ? `"Fresh, are they? What we don't catch here ourselves fetches the better price."` : `"No more fish, then."`), more);
+    }
+    // Q7b.27: jewellery and other luxuries, in rich towns only.
+    case "sellJewels":
+    case "sellJewelsLot": {
+      if (!s || !richTown(s) && c.action === "sellJewels") return closeTalk(p);
+      const favour = 2 - discountOf(priceTierOf(p.clan ?? 0, s)), sale = c.action === "sellJewelsLot" ? sellJewels(favour, s, Number(c.arg)) : null;
+      if (sale?.gold) gainSkill(p, "trading", Math.max(1, Math.round(sale.gold / 4)));
+      const more: ChoiceRt[] = jewelOffers(favour, s).map((o) => ({ label: `Sell ${o.n} luxury item${o.n === 1 ? "" : "s"} (${o.gold} gold, more for fine work).`, action: "sellJewelsLot", arg: String(o.n) }));
+      return sayThen(p, t, (sale ? sale.text + "\n\n" : "") + (more.length ? `"Let me hold it to the light. There are people here who pay for a thing like that."` : `"No more? A pity."`), more);
     }
     case "buyRepairKit": {
       if (!s) return closeTalk(p);
