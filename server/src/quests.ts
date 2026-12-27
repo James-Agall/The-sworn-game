@@ -244,6 +244,24 @@ export function postHelpQuest(s: SiteState, clanId: number, campId: string, unti
   return q;
 }
 
+// Q7b.3: a town's trouble as they tell it at the dice table: a quest nobody took yet, or (`fresh`) a new one, put on its
+// town's board like any other. Undefined: nothing to tell.
+export function questTalk(clanId: number, rng: () => number, fresh: boolean): string | undefined {
+  const pick = <T>(xs: T[]): T | undefined => xs[Math.floor(rng() * xs.length)];
+  let q = pick(quests.filter((o) => o.clan === clanId && !o.accepted && sites.has(o.siteId)));
+  for (const s of q || !fresh ? [] : [...sites.values()].filter((t) => t.sighted && !postBlock(t, clanId) && boardQuestsFor(clanId, t.id).length < QUEST_MAX_PER_SITE).sort(() => rng() - 0.5)) {
+    for (const kind of ["clearCamp", "deliver"] as QuestKind[]) {
+      const made = q ? "" : postQuest(s, clanId, kind);
+      if (typeof made !== "string") q = made;
+    }
+    if (q) break;
+  }
+  const s = q && sites.get(q.siteId);
+  if (!q || !s) return undefined;
+  const what = q.kind === "defend" ? "They bar their gates tonight" : q.kind === "clearCamp" ? "There is a camp on their doorstep, and nobody to clear it" : `They are short of ${GOOD_LABEL[q.good ?? "grain"]}`;
+  return `"${s.name} is asking for help. ${what}. ${q.reward} gold to whoever sees to it." (In your quests.)`;
+}
+
 // Test hook questPost: post one quest of `kind` now (ignores chance, cooldown and the per-settlement cap).
 export function forcePostQuest(siteId: string, clanId: number, kind: QuestKind): Quest | string {
   const s = sites.get(siteId);

@@ -1,5 +1,5 @@
 // Q7b.3: small stakes against one of your own people, three tables a night. A win, or a round bought after a loss, gets
-// a rumour, and the rumour is true: raids.ts takes the side it named, prices are read as they stand.
+// a rumour, and the rumour is true: raids.ts takes the side it named, prices are read as they stand, and a town's trouble is a real quest.
 import { ROUNDS, sample, type Nature, type Wagers } from "@colony/shared/minigames/wagers";
 import { TRADE_GOODS } from "@colony/shared/protocol";
 import type { Rng } from "@colony/shared/minigames";
@@ -9,13 +9,21 @@ import { shopUnitPrice } from "../shops.js";
 import { standingTown, tierOf } from "../diplomacy.js";
 import { sites, state } from "../state.js";
 import { namedVillagers } from "../village.js";
-import { miniSave, setMiniEffect } from "./save.js";
+import { CRUSADE, envoyNear } from "../crusadeView.js";
+import { questTalk } from "../quests.js";
+import { miniEffect, miniSave, setMiniEffect } from "./save.js";
 import type { MiniCtx, MiniReward } from "./reward.js";
 
 export const STAKES_CAP = 15, TABLES = 3, ROUND_COST = 3;
 const NATURE_OF: Record<string, Nature> = { brave: "bold", greedy: "sly", devout: "honest", gossip: "timid" };
 const played = (c: MiniCtx) => miniSave().rounds[`${c.game.id}:${c.tx},${c.ty}`] ?? 0;
 export function rumour(clan: number, rng: () => number = Math.random): string {
+  // Something to do: the envoy on the road (Q7.11), or a town that asks for help. One new request a day at most.
+  if (rng() < 1 / 3) {
+    if (envoyNear(clan, namedVillagers(clan).length) && rng() < 0.5) return `"A rider with a tithe-book is on the road from the abbey. ${CRUSADE.ENVOY}, they call him. He asks towns for more than coin, and yours is next."`;
+    const quest = questTalk(clan, rng, !miniEffect("questTalk"));
+    if (quest) { setMiniEffect("questTalk", 1); return quest; }
+  }
   const towns = [...sites.values()].filter((s) => standingTown(s) && !["hostile", "wary"].includes(tierOf(clan, s)));
   if (towns.length && rng() < 0.5) {
     const s = towns[Math.floor(rng() * towns.length)];

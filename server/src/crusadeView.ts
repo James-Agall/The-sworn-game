@@ -3,7 +3,7 @@
 import type { JournalEntry } from "@colony/shared/adventure";
 import { TILE_SIZE } from "@colony/shared/protocol";
 import type { Colonist, Player } from "./types.js";
-import { mobs } from "./state.js";
+import { foundingDay, mobs, state } from "./state.js";
 import { clanById } from "./clans.js";
 import { gameDay } from "./today.js";
 
@@ -28,6 +28,9 @@ export function sanitizeCrusade(c: CrusadeState | undefined): CrusadeState | und
 }
 export const CRUSADE = { DAY: 12, PEOPLE: 12, LETTER_AFTER: 5, HOME_AFTER: 6, HUNT_AFTER: 1, HUNT_HOUR: 0.55, HUNT_REWARD: 40, ENVOY: "Canon Osmund" };
 export const crusadeOf = (clan: number) => clanById(clan).progress.crusade;
+// Q7b.3: the envoy is heard of before he comes, once nothing but the day is wanting.
+export const ENVOY_TALK_DAYS = 4;
+export const envoyNear = (clan: number, people: number) => !state.creative && !crusadeOf(clan) && people >= CRUSADE.PEOPLE && gameDay() - foundingDay() >= CRUSADE.DAY - ENVOY_TALK_DAYS;
 export const list = (xs: string[]) => (xs.length < 2 ? xs[0] ?? "" : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 export const travellers = (c: CrusadeState) => ({ who: list(c.names), many: c.names.length > 1 });
 
