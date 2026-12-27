@@ -12,8 +12,7 @@ For each one:
 3. If a thing is missing, touching another or cut off, say so and ask for it again. Small mistakes are fine: I can cut pieces from two versions.
 4. Save the picture as a PNG in `C:\Users\maxim\projects\the-sworn-game\art-sources\q72` under the name given. More versions: add -2, -3.
 
-Then tell Claude which ones are there. Still open after these: the end and corner pieces of the wood and stone bridges, which have to fit the
-existing bridge exactly, so I'll try to make those from the bridge itself first.
+Then tell Claude which ones are there. (The bridges need nothing: their end pieces were already in the game.)
 
 ## 1. Dishes
 

@@ -24,7 +24,7 @@ Copied from the Claude Doc "Sworn work queue" (https://claude.ai/artifact/32yahh
 - [x] Q7b.13 Felling
 - [x] Q7b.14 Hunting
 - [x] Q7b.15 Foraging
-- [ ] Q7b.16 Net hauling
+- [x] Q7b.16 Net hauling (2026-12-27, on queue-2026-12-19)
 - [x] Q7b.17 Mining
 - [x] Q7b.18 Quarry
 - [x] Q7b.19 Panning
@@ -52,7 +52,7 @@ Copied from the Claude Doc "Sworn work queue" (https://claude.ai/artifact/32yahh
 - Played in a real browser: client/minigames-smoke.mjs. One review pass, its findings fixed.
 
 ## Left out, and why
-- Q7b.16 Net hauling: skipped. It needs the Dock (Q4c.1), which is not built.
+- Q7b.16 Net hauling: skipped on the branch, for it needs the Dock (Q4c.1); built after the merge.
 - Q7b.2: the dishes are the game's own, since visitors' meals (Q7.1) are not built; no second cook in co-op (a round belongs to one player).
 - Q7b.3: no quest hooks among the rumours (Q7.11 is not built).
 - Q7b.26 and Q7b.27: no dyed-cloth order from nobles (no dye vat) and no jewellery trade to rich towns (Q7.8 is not built).

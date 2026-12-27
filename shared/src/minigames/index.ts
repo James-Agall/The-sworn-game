@@ -17,6 +17,7 @@ import * as tailoring from "./tailoring.js";
 import * as gems from "./gems.js";
 import * as striking from "./striking.js";
 import * as harvest from "./harvest.js";
+import * as nethaul from "./nethaul.js";
 import * as milking from "./milking.js";
 import * as shearing from "./shearing.js";
 import * as truffles from "./truffles.js";
@@ -57,6 +58,7 @@ const MODULES: { game: MiniGame; sample?: unknown }[] = [
   striking,
   harvest,
   milking,
+  nethaul,
   shearing,
   truffles,
   orchard,

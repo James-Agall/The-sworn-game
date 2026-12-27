@@ -22,9 +22,11 @@ export function createBoats(deps: {
   const hulls = new Container();
   hulls.zIndex = -0.5;
   deps.water.addChild(hulls);
+  let pirates: Texture | undefined;
+  void Assets.load("/sprites/boats/pirateShip.png").then((t: Texture) => { pirates = t; for (const d of drawn.values()) if (d.row[6] < 0) { d.sprite.texture = t; d.sprite.tint = 0xffffff; } }).catch(() => {});
   for (const kind of BOAT_KINDS) void Assets.load(`/sprites/boats/${kind}.png`).then((t: Texture) => {
     textures.set(kind, t);
-    for (const d of drawn.values()) if (d.row[1] === kind) d.sprite.texture = t;
+    for (const d of drawn.values()) if (d.row[1] === kind && !(pirates && d.row[6] < 0)) d.sprite.texture = t;
   }).catch(() => {});
   const prompt = new Text({ text: "", style: { fontSize: 13, fill: 0xffefcb, stroke: { color: 0x302019, width: 3 } } });
   prompt.anchor.set(0.5, 1);
@@ -42,8 +44,8 @@ export function createBoats(deps: {
         const sprite = new Sprite(textures.get(row[1])), bar = new Graphics();
         sprite.anchor.set(0.5);
         sprite.scale.set(SCALE);
-        // Pirates (clan -1): a dark hull under a red name.
-        if (row[6] < 0) { sprite.tint = 0x9a7a78; const name = new Text({ text: "Pirates", style: { fontSize: 13, fill: 0xf0a090, stroke: { color: 0x302019, width: 3 } } }); name.anchor.set(0.5, 1); name.position.set(0, -4); bar.addChild(name); }
+        // Pirates (clan -1): their own dark ship (tinted until it has loaded) under a red name.
+        if (row[6] < 0) { if (pirates) sprite.texture = pirates; else sprite.tint = 0x9a7a78; const name = new Text({ text: "Pirates", style: { fontSize: 13, fill: 0xf0a090, stroke: { color: 0x302019, width: 3 } } }); name.anchor.set(0.5, 1); name.position.set(0, -4); bar.addChild(name); }
         hulls.addChild(sprite);
         box.addChild(bar);
         drawn.set(key, d = { sprite, bar, x: row[2], y: row[3], dir: row[4], row, barOf: 1 });

@@ -201,6 +201,7 @@ server/mini-gems-test.mts
 server/mini-striking-test.mts
 server/mini-harvest-test.mts
 server/mini-milking-test.mts
+server/mini-nethaul-test.mts
 server/mini-shearing-test.mts
 server/mini-truffles-test.mts
 server/mini-orchard-test.mts

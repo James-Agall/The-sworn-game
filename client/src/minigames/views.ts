@@ -15,6 +15,7 @@ import { view as tailoring } from "./tailoring";
 import { view as gems } from "./gems";
 import { view as striking } from "./striking";
 import { view as harvest } from "./harvest";
+import { view as nethaul } from "./nethaul";
 import { view as milking } from "./milking";
 import { view as shearing } from "./shearing";
 import { view as truffles } from "./truffles";
@@ -54,6 +55,7 @@ export const MINI_VIEWS: Record<string, View> = {
   striking,
   harvest,
   milking,
+  nethaul,
   shearing,
   truffles,
   orchard,
