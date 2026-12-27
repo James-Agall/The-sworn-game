@@ -89,6 +89,7 @@ import { chopTree, treeChopsDone } from "./economy.js";
 import { broadcastTileUpdate, circleOffsets, revealAround, sendTo } from "./net.js";
 
 import { miniGamesOn } from "./modBuildings.js";
+import { healerTentNear } from "./hostCampTent.js";
 import { clanIdAt, clanOf, clanTownCenters, townCentersOfClan, withClan } from "./clans.js";
 import { handleTradeWithSite, standingTown, tierOf, tilesToWalls } from "./diplomacy.js";
 import { shopChoice, shopTalkFacts, shopTradeOf } from "./shops.js";
@@ -1760,6 +1761,9 @@ export function handleInteract(p: Player, m: Record<string, unknown> = {}) {
   // Phase 7b: beside an own building with a mini game (one without a crafting block).
   const mini = findMiniBuilding(p);
   if (mini) return void sendTo(p, { type: "miniGame", op: "ask", ...mini });
+  // Q7b.33: by a camp's healer's tent: tend the wounded.
+  const tent = healerTentNear(p, 2.5);
+  if (tent) return void sendTo(p, { type: "miniGame", op: "ask", ...tent });
   // Q7b.31: beside an own catapult: lay it yourself.
   if (catapultNear(p.clan ?? 0, p.x, p.y, TILE_SIZE * 3)) return void sendTo(p, { type: "miniGame", op: "ask", tx: Math.floor(p.x / TILE_SIZE), ty: Math.floor(p.y / TILE_SIZE) });
   sendTo(p, { type: "interactNone" });

@@ -37,7 +37,8 @@ type CampWork = "make" | "healer" | "smithy" | "lookout";
 export interface HostCampView {
   wood: number;
   options: { do: CampWork | "repair"; cost: number; blocked?: string }[];
-  here?: { name: string; worn: number; parts: string[]; work?: { what: CampWork; seconds: number } };
+  // tent: the healer's tent within reach, where the hero can tend the wounded (Q7b.33).
+  here?: { tent?: { tx: number; ty: number }; name: string; worn: number; parts: string[]; work?: { what: CampWork; seconds: number } };
 }
 export interface WorldMapSnapshot {
   camp?: HostCampView;

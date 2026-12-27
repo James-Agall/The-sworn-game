@@ -16,6 +16,9 @@ const { GAME_DAY_TICKS } = await import("./src/constants.js");
 const { campaignRegions } = await import("./src/worldMap.js");
 const { carryCapacity, logisticsOf } = await import("./src/armyUpkeep.js");
 const H = await import("./src/hostCamps.js");
+const { handleMiniGame } = await import("./src/minigames/index.js");
+const { MINI_GAMES, MINI_HZ, botRound } = await import("@colony/shared/minigames");
+const { healerTentNear } = await import("./src/hostCampTent.js");
 const { sanitizeHostCamps } = await import("./src/hostCampData.js");
 const { spoilsOfClan } = await import("./src/spoilsData.js");
 const { worldMapSnapshot } = await import("./src/worldMap.js");
@@ -67,6 +70,28 @@ withClan(clans[0], () => {
   const hp = men[0].hp;
   step(DAY / 4);
   ok(men[0].hp > hp + men[0].maxHp * 0.2, `the healer: ${Math.round(hp)} to ${Math.round(men[0].hp)} of ${men[0].maxHp} health in six hours`);
+
+  // Q7b.33: the hero tends the wounded there by hand; a plain tent or a fallen camp has nobody to treat.
+  const got: any[] = [], send = p.socket.send;
+  p.socket.send = ((t: string) => got.push(JSON.parse(t))) as any;
+  const tent = healerTentNear(p)!;
+  ok(tent && state.tiles[tent.ty * W + tent.tx] === TileType.Tent && H.hostCampView(p).here?.tent, "the healer's tent is offered in the camp and on the map");
+  for (const m of men.slice(0, 10)) m.hp = m.maxHp * 0.1;
+  const cots = men.filter((m) => m.hp < m.maxHp * 0.95).length;
+  handleMiniGame(p, { op: "open", ...tent });
+  ok(got.at(-1)?.offers?.[0]?.game === "healing" && !got.at(-1).offers[0].why, "its mini game opens");
+  handleMiniGame(p, { op: "start", game: "healing", ...tent }, 1e6);
+  const round = got.findLast((m) => m.op === "round"), r = botRound(MINI_GAMES.healing, round.cfg, 1);
+  handleMiniGame(p, { op: "finish", end: r.t, log: JSON.parse(JSON.stringify(r.log)) }, 1e6 + (r.t / MINI_HZ) * 1000 + 50);
+  const paid0 = got.findLast((m) => m.op === "result");
+  ok(paid0?.score > 80 && men.slice(0, 10).filter((m) => m.hp > m.maxHp * 0.6).length >= 8, `${cots} hurt: ${paid0?.text}`);
+  const crate = c.tiles.map((q) => q[0]).find((k) => state.tiles[k] === TileType.Tent && Math.abs((k % W) - tent.tx) > 2)!;
+  handleMiniGame(p, { op: "open", tx: crate % W, ty: Math.floor(crate / W) });
+  ok(got.at(-1).op === "refused", `another tent: ${got.at(-1).why}`);
+  c.worn = 0.6;
+  ok(!healerTentNear(p), "nor in a camp more than half fallen");
+  c.worn = 0;
+  p.socket.send = send;
 
   // The smithy: kits for worn gear, nothing without them.
   for (const m of men) { m.armourTier = 2; m.armourCond = 40; }

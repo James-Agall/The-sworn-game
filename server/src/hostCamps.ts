@@ -26,24 +26,9 @@ import { newId } from "./repeatable.js";
 import { regionAt } from "./worldMap.js";
 import { held } from "./hostTravel.js";
 import { sendEvent } from "./construction.js";
-import { CAMP_PARTS, type CampPart, type HostCamp } from "./hostCampData.js";
+import { CAMP_PARTS, HALF_X, HALF_Y, PLAN, works, type CampPart, type HostCamp } from "./hostCampData.js";
+import { healerTentNear } from "./hostCampTent.js";
 
-// w palisade, H fire, T tent, x b c the supply store; h m l the healer's tent, the smithy and the lookout, once made.
-const PLAN = [
-  "wwwwwwwwwwwww",
-  "w...........w",
-  "w.T.T...T.T.w",
-  "w...........w",
-  "w.h...H...m.w",
-  "w.h.......n.w",
-  "w...........w",
-  "w.T.xb....l.w",
-  "w...c.......w",
-  "w.T.......T.w",
-  "w...........w",
-  "wwwww...wwwww",
-];
-const HALF_X = 6, HALF_Y = 6;
 const TILE: Record<string, { tile: TileType; part?: CampPart }> = {
   w: { tile: TileType.Wall }, H: { tile: TileType.PropCampfire }, T: { tile: TileType.Tent }, x: { tile: TileType.PropCrate }, b: { tile: TileType.PropBarrel }, c: { tile: TileType.PropCart },
   h: { tile: TileType.Tent, part: "healer" }, m: { tile: TileType.Tent, part: "smithy" }, n: { tile: TileType.PropBarrel, part: "smithy" }, l: { tile: TileType.BanditTower, part: "lookout" },
@@ -53,7 +38,6 @@ const HOUR = GAME_DAY_TICKS / 24;
 const SIGHT = circleOffsets(CAMP_LOOKOUT_TILES);
 export const campsOf = (): HostCamp[] => (state.progress.hostCamps ??= []);
 const near = (c: HostCamp, u: { x: number; y: number }, tiles = CAMP_NEAR_TILES) => Math.hypot(u.x / TILE_SIZE - c.x, u.y / TILE_SIZE - c.y) <= tiles;
-const works = (c: HostCamp, part: CampPart) => c.up && c.parts[part] && c.worn < 0.5;
 
 // The nearest spot to the hero with room for one, or none.
 function campSpot(px: number, py: number): { x: number; y: number } | undefined {
@@ -131,12 +115,12 @@ export function handleHostCamp(p: Player, what: unknown) {
   sendEvent(p, "build", `Your soldiers begin ${k === "make" ? "a camp" : k === "healer" ? "a healer's tent" : `a ${PART_NAME[k]}`}: ${CAMP_HOURS[k]} hour${CAMP_HOURS[k] === 1 ? "" : "s"}, ${cost} wood`);
 }
 export function hostCampView(p: Player): HostCampView {
-  const c = p.onRoad ? undefined : hereNow(p);
+  const c = p.onRoad ? undefined : hereNow(p), tent = healerTentNear(p);
   const opts = (c?.up ? [...CAMP_PARTS.filter((k) => !c.parts[k]), ...(c.worn > 0 ? ["repair"] : [])] : c ? [] : ["make"]) as HostCampView["options"][number]["do"][];
   return {
     wood: Math.floor(state.stock.wood ?? 0),
     options: opts.map((k) => { const { cost, why } = whyNot(p, k); return { do: k, cost, ...(why ? { blocked: why } : {}) }; }),
-    ...(c ? { here: { name: c.name, worn: Math.round(c.worn * 100), parts: CAMP_PARTS.filter((k) => c.parts[k]), ...(c.work ? { work: { what: c.work.what, seconds: Math.max(0, Math.ceil((c.work.end - state.cycleTick) / TICK_RATE)) } } : {}) } } : {}),
+    ...(c ? { here: { ...(tent ? { tent } : {}), name: c.name, worn: Math.round(c.worn * 100), parts: CAMP_PARTS.filter((k) => c.parts[k]), ...(c.work ? { work: { what: c.work.what, seconds: Math.max(0, Math.ceil((c.work.end - state.cycleTick) / TICK_RATE)) } } : {}) } } : {}),
   };
 }
 

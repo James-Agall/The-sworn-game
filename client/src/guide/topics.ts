@@ -492,7 +492,7 @@ export const TOPICS: GuideTopic[] = [
         heading: "Camps",
         body: [
           "Make camp builds one of wood where the host stands, away from home: tents, a palisade and a supply store that holds more than the army can carry. What you can't take along stays in the store until you are back.",
-          "- Healer's tent: the wounded get well while the host is there. Smithy: mends worn gear, using repair kits. Lookout: sees far around and warns of bands.",
+          "- Healer's tent: the wounded get well while the host is there, and Tend the wounded (or E beside the tent) lets you treat them yourself. Smithy: mends worn gear, using repair kits. Lookout: sees far around and warns of bands.",
           "- An empty camp falls apart in three days; under half, its healer, smithy and lookout are of no use until you Repair it. Leave soldiers there to keep it up. You can have three.",
         ],
       },

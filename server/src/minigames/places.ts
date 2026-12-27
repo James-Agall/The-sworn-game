@@ -1,10 +1,12 @@
-// Games that are not played at a building's own block: haggling with a keeper, laying a catapult in the field, and the
+// Games that are not played at a building's own block: haggling with a keeper, laying a catapult in the field, tending the
+// wounded in a camp's healer's tent, and the
 // hero's part in a festival contest at the hall.
 import { MINI_GAMES } from "@colony/shared/minigames";
 import { sample as strip } from "@colony/shared/minigames/harvest";
 import { TILE_SIZE } from "@colony/shared/protocol";
 import { contestGameAt, playContest } from "../festivals.js";
 import { activeShopTalk } from "../herolife.js";
+import { healerTentNear } from "../hostCampTent.js";
 import { shopTradeOf } from "../shops.js";
 import { catapultNear } from "../siege.js";
 import { tileOfPixel } from "../tiles.js";
@@ -16,6 +18,7 @@ const ownTile = (p: Player, x: number, y: number) => { const t = tileOfPixel(p.x
 export const PLACES: Record<string, (p: Player, x: number, y: number) => boolean> = {
   haggling: (p) => { const ref = activeShopTalk(p); return !!ref && !!shopTradeOf(ref); },
   siege: (p, x, y) => !p.interior && ownTile(p, x, y) && !!catapultNear(p.clan ?? 0, p.x, p.y, ENGINE_REACH),
+  healing: (p, x, y) => { const t = healerTentNear(p); return !!t && t.tx === x && Math.abs(t.ty - y) <= 1; },
 };
 export function gamesHere(p: Player, x: number, y: number): string[] {
   const contest = contestGameAt(p, x, y);

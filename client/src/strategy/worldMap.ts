@@ -1,5 +1,6 @@
 // Q4b.1 the world map: the whole world zoomed out, drawn in ink on parchment from the server's WorldMapSnapshot: the lie of
 // the land, the campaign regions with their names, the clan's towns, the towns and camps it has sighted, and the host.
+import { openMiniGame } from "../minigames/overlay";
 import { landOfCode, regionIndexAt, type CampaignRegion, type Land, type MapPlace, type WorldMapSnapshot } from "@colony/shared/campaign";
 import type { ClientMessage } from "@colony/shared/protocol";
 import { hostArt, landArt, mapArtLoaded, placeArt } from "./mapArt";
@@ -240,6 +241,12 @@ export function setupWorldMap(hooks: WorldMapHooks) {
         const b = el("button", "", `${label[o.do]} (${o.cost} wood)`);
         b.type = "button"; b.disabled = !!o.blocked; b.title = o.blocked ?? `You have ${v.wood} wood`; b.dataset.camp = o.do;
         b.addEventListener("click", () => hooks.send({ type: "hostCamp", do: o.do }));
+        camp.append(b);
+      }
+      if (h?.tent) {
+        const { tx, ty } = h.tent, b = el("button", "", "Tend the wounded");
+        b.type = "button"; b.dataset.camp = "tend"; b.title = "Treat the wounded in the healer's tent yourself (mini game)";
+        b.addEventListener("click", () => { setOpen(false); openMiniGame(tx, ty); });
         camp.append(b);
       }
     }

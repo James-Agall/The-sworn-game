@@ -30,3 +30,21 @@ export function sanitizeHostCamps(raw: unknown): HostCamp[] | undefined {
   }));
   return out.length ? out : undefined;
 }
+
+// w palisade, H fire, T tent, x b c the supply store; h m l the healer's tent, the smithy and the lookout, once made.
+export const PLAN = [
+  "wwwwwwwwwwwww",
+  "w...........w",
+  "w.T.T...T.T.w",
+  "w...........w",
+  "w.h...H...m.w",
+  "w.h.......n.w",
+  "w...........w",
+  "w.T.xb....l.w",
+  "w...c.......w",
+  "w.T.......T.w",
+  "w...........w",
+  "wwwww...wwwww",
+];
+export const HALF_X = 6, HALF_Y = 6;
+export const works = (c: HostCamp, part: CampPart) => c.up && c.parts[part] && c.worn < 0.5;
