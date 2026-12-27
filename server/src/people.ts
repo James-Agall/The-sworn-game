@@ -30,7 +30,7 @@ import {
 import { leaveOrderGroup } from "./orders.js";
 import { newPersonStats } from "./personStats.js";
 import { troopsAtPost, unitBuildingSlots } from "./units.js";
-import { setSoldierLevel } from "./soldierLevels.js";
+import { drillStart, setSoldierLevel } from "./soldierLevels.js";
 import { clanIdAt, clanTownCenters, forEachClan, inClan, townCentersOfClan, withClan, clanById } from "./clans.js";
 import { broadcastEvent } from "./net.js";
 import { crierAnnounce } from "./crier.js";
@@ -430,6 +430,7 @@ function finishTraining(c: Colonist | null, tx: number, ty: number, kind: Coloni
   } else unit.person = newPerson("immigrant");
   // Soldier levels: out of training at the building's troop level (1-3).
   setSoldierLevel(unit, level);
+  drillStart(unit);
   // One open soldier post at this building is now filled.
   const i = respawnQueue.findIndex((q) => q.tx === tx && q.ty === ty && !q.hero && isSoldierKind(q.kind));
   if (i >= 0) respawnQueue.splice(i, 1);

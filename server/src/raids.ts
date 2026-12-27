@@ -1,5 +1,6 @@
 import { raidFoundingDay } from "./state.js";
 import { HARD_NIGHT_SIZE, quietNight, raidSwing } from "./directorPlan.js";
+import { miniEffect } from "./minigames/save.js";
 import { newId } from "./repeatable.js";
 import { isWithdrawingMob } from "./regimentState.js";
 import { isRearMob, mobRole } from "./mobRoles.js";
@@ -137,6 +138,14 @@ export function isRaidEdgeTile(tx: number, ty: number): boolean {
   return Math.min(tx - b.x0, b.x1 - tx, ty - b.y0, b.y1 - ty) < RAID_EDGE_BAND_TILES;
 }
 
+export const RAID_EDGES: RaidEdge[] = ["north", "south", "west", "east"];
+// Can raiders gather along this side at all? (No rumour names a side of open water.)
+export function raidEdgeOpen(edge: RaidEdge): boolean {
+  const b = raidBox();
+  if (edge === "north" || edge === "south") { for (let x = b.x0; x <= b.x1; x++) if (isWalkableTile(x, edge === "north" ? b.y0 : b.y1)) return true; }
+  else for (let y = b.y0; y <= b.y1; y++) if (isWalkableTile(edge === "west" ? b.x0 : b.x1, y)) return true;
+  return false;
+}
 export function randomRaidAnchor(): { tile: TileCoord; edge: RaidEdge } | null {
   // Try the full spawn distance first, then closer boxes, until an anchor can path to the colony in budget.
   for (const dist of RAID_SPAWN_DIST_STEPS) {
@@ -150,8 +159,9 @@ export function randomRaidAnchor(): { tile: TileCoord; edge: RaidEdge } | null {
 
 export function randomRaidAnchorInBox(requireBudget: boolean): { tile: TileCoord; edge: RaidEdge } | null {
   for (let attempt = 0; attempt < (requireBudget ? 16 : 40); attempt++) {
-    const advised = takeRaidEdgePreference();
-    const side = advised !== null && attempt < 10 ? ["north", "south", "west", "east"].indexOf(advised) : Math.floor(Math.random() * 4);
+    // Q7b.3: a rumour heard at the tavern comes true.
+    const told = attempt < (requireBudget ? 12 : 30) ? miniEffect("raidEdge") : 0, advised = told ? RAID_EDGES[told - 1] : takeRaidEdgePreference();
+    const side = advised !== null && (told || attempt < 10) ? ["north", "south", "west", "east"].indexOf(advised) : Math.floor(Math.random() * 4);
     const b = raidBox();
     const along = side < 2 ? randInt(b.x0, b.x1) : randInt(b.y0, b.y1);
     const tile =

@@ -10,10 +10,11 @@
 // entered) and the colony's best, scored from damage, HP, armour, bows, levels and skills with some luck.
 // The town crier calls each festival and its outcome (kind "festival"; each call is also a Chronicle line).
 // Saved as `festivals` (saves.ts); older saves start with none.
+import { addRenown } from "./renown.js";
 import { noteTrade } from "./townLedger.js";
 import { TICK_RATE, TileType, TRADE_GOODS, type BuildingInfo, type TradeGood } from "@colony/shared/protocol";
 import {
-  FESTIVAL, FESTIVAL_KINDS, FESTIVALS, festivalCostText, isContestKind, marketUnitPrice,
+  FESTIVAL, FESTIVAL_KINDS, CONTEST_GAME, FESTIVALS, festivalCostText, isContestKind, marketUnitPrice,
   type ContestKind, type FestivalCost, type FestivalKind, type FestivalPanelInfo, type FestivalPropKind, type FestivalSnapshot,
 } from "@colony/shared/festivals";
 import { SEASON_LABEL, SEASONS, calendarOf } from "@colony/shared/calendar";
@@ -44,7 +45,9 @@ interface Entrant {
   // A colonist id, or "p:<profile key>" for the hero who called it.
   id: string;
   name: string;
-  hero?: true;
+  hero?: true; 
+  // Q7b.36: the hero's mini game score (0-100), once played.
+  score?: number;
 }
 interface Prop { k: FestivalPropKind; x: number; y: number; v: number }
 export interface Festival {
@@ -196,6 +199,8 @@ function profileScore(prof: HeroProfile, kind: ContestKind): number {
   const weapon = prof.equipment.weapon?.kind;
   if (kind === "archery") return 4 + lv * 1.5 + skillOf(prof, "hunting") * 2.5 + (weapon === "bow" ? 6 : 0) + (prof.heroClass === "marksman" ? 4 : 0);
   if (kind === "strength") return 4 + lv * 1.5 + st.maxHp / 25 + (skillOf(prof, "woodcutting") + skillOf(prof, "mining")) * 1.5;
+  if (kind === "joust") return 5 + lv * 1.5 + (weapon ? 2 : 0);
+  if (kind === "harvestRace") return 5 + lv * 0.5 + levelForXp(prof.life?.skills.farming ?? 0) * 2.5;
   const base = prof.heroClass ? HERO_CLASS_STATS[prof.heroClass].damage : PLAYER_ATTACK_DAMAGE * (weapon === "axe" ? 1.25 : 1);
   return Math.sqrt((st.maxHp / st.damageTakenMult) * base * st.damageMult);
 }
@@ -212,6 +217,8 @@ function colonistScore(c: Colonist, kind: ContestKind): number {
     const dmg = soldier ? unitStats(c).damage : 0;
     return c.maxHp / 25 + (STRONG_KINDS.has(c.kind) ? 4 : 0) + workerLevel(c) * 1.5 + dmg / 6;
   }
+  if (kind === "joust") return (c.kind === "cavalry" ? 9 : c.kind === "knight" ? 6 : soldier ? 3 : 1.5) + workerLevel(c);
+  if (kind === "harvestRace") return (/farm/i.test(c.kind) ? 8 : soldier ? 2 : 4) + workerLevel(c) * 1.5;
   // Sparring: soldiers fight with their real stats, gear and level; civilians with fists.
   if (soldier) {
     const s = unitStats(c);
@@ -260,16 +267,19 @@ export interface ContestResult { winner: Entrant; lines: string[]; ranking: Entr
 export function resolveContest(kind: ContestKind, entrants: Entrant[]): ContestResult | null {
   const field = entrants.map((e) => ({ e, s: entrantScore(e, kind) })).filter((x): x is { e: Entrant; s: number } => x.s !== null);
   if (field.length < FESTIVAL.CONTEST_MIN) return null;
+  // Q7b.36: a hero who played their part stands by that alone: no stats, no luck.
+  const best = Math.max(...field.filter((x) => x.e.score === undefined).map((x) => x.s), 1);
+  for (const x of field) if (x.e.score !== undefined) x.s = best * (FESTIVAL.HERO_LOW + ((FESTIVAL.HERO_HIGH - FESTIVAL.HERO_LOW) * x.e.score) / 100);
   const lines: string[] = [];
   if (kind !== "sparring") {
-    const rounds = kind === "archery" ? 3 : 2;
+    const rounds = kind === "strength" ? 2 : 3;
     const tot = field.map((x) => {
       let t = 0;
-      for (let r = 0; r < rounds; r++) t += luck(x.s);
+      for (let r = 0; r < rounds; r++) t += x.e.score === undefined ? luck(x.s) : x.s;
       return { e: x.e, t: Math.round(t * 10) };
     });
     tot.sort((a, b) => b.t - a.t);
-    const unit = kind === "archery" ? "points" : "lbs";
+    const unit = kind === "strength" ? "lbs" : "points";
     lines.push(tot.slice(0, 3).map((x, i) => `${["1st", "2nd", "3rd"][i]} ${x.e.name} (${x.t} ${unit})`).join(", "));
     return { winner: tot[0].e, lines, ranking: tot.map((x) => x.e) };
   }
@@ -284,7 +294,9 @@ export function resolveContest(kind: ContestKind, entrants: Entrant[]): ContestR
     for (let i = 0; i < rest.length / 2; i++) {
       const a = rest[i], b = rest[rest.length - 1 - i];
       const pa = a.s ** FESTIVAL.SPAR_POWER / (a.s ** FESTIVAL.SPAR_POWER + b.s ** FESTIVAL.SPAR_POWER);
-      const [w, l] = roll() < pa ? [a, b] : [b, a];
+      // a (seeded higher) is at least as strong: a bout the hero fought themselves has no luck in it.
+      const played = a.e.score !== undefined || b.e.score !== undefined;
+      const [w, l] = (played ? a.s >= b.s : roll() < pa) ? [a, b] : [b, a];
       next.push(w);
       out.unshift(l.e);
       bouts.push(`${w.e.name} beat ${l.e.name}`);
@@ -294,6 +306,23 @@ export function resolveContest(kind: ContestKind, entrants: Entrant[]): ContestR
   }
   out.unshift(round[0].e);
   return { winner: round[0].e, lines, ranking: out };
+}
+
+// Q7b.36: the running contest at the hall (tx, ty) in which this hero still has their part to play.
+function heroEntry(p: Player, tx: number, ty: number): { f: Festival; e: Entrant } | null {
+  const f = festivals.find((q) => q.clan === (p.clan ?? 0) && q.entrants), hall = f && ownHallAt(tx, ty, f.clan);
+  const e = f?.entrants?.find((q) => q.id === `p:${p.profileKey}`);
+  return f && e && e.score === undefined && hall && hall.x === f.tx && hall.y === f.ty ? { f, e } : null;
+}
+export function contestGameAt(p: Player, tx: number, ty: number): string | null {
+  const q = heroEntry(p, tx, ty);
+  return q ? CONTEST_GAME[q.f.kind as ContestKind] : null;
+}
+export function playContest(p: Player, tx: number, ty: number, score: number): string {
+  const q = heroEntry(p, tx, ty);
+  if (!q) return "The contest is over";
+  q.e.score = Math.round(score);
+  return `Your part in the ${FESTIVALS[q.f.kind].label.toLowerCase()} is done: ${q.e.score} of 100. The winner is called when it ends.`;
 }
 
 // ---- calling ----
@@ -335,7 +364,7 @@ export function callFestival(p: Player, tx: number, ty: number, kind: unknown, h
 }
 
 // ---- ending ----
-const TRAIT_LIKES: Partial<Record<FestivalKind, string>> = { marketDay: "greedy", midwinterFire: "devout", archery: "brave", strength: "brave", sparring: "brave" };
+const TRAIT_LIKES: Partial<Record<FestivalKind, string>> = { marketDay: "greedy", midwinterFire: "devout", archery: "brave", strength: "brave", sparring: "brave", joust: "brave" };
 function finish(f: Festival) {
   const i = festivals.indexOf(f);
   if (i >= 0) festivals.splice(i, 1);
@@ -348,17 +377,19 @@ function finish(f: Festival) {
   }
   withClan(clanById(f.clan), () => {
     // Contest first (the winner's opinion on top of everyone's).
-    let heroWon = false;
+    let heroWon = false, playedWell = false;
     if (f.entrants) {
       const r = resolveContest(f.kind as ContestKind, f.entrants);
       if (!r) parts.push(`the ${label} was called off: too few contestants`);
       else {
         const w = r.winner;
         heroWon = !!w.hero;
+        playedWell = heroWon && w.score !== undefined;
         const prize = def.cost.gold ?? 0;
         if (heroWon) {
           if (prize) state.stock.gold = stockOf("gold") + prize;
-          parts.push(`${w.name} won the ${label} and gave the ${prize} gold purse back to the stores`);
+          if (playedWell) addRenown(clanById(f.clan), FESTIVAL.WIN_RENOWN);
+          parts.push(`${w.name} won the ${label}${playedWell ? ` (+${FESTIVAL.WIN_RENOWN} renown)` : ""} and gave the ${prize} gold purse back to the stores`);
         } else {
           const c = colonists.get(w.id);
           if (c) addOpinion(c, FESTIVAL.WINNER_OPINION, `you crowned them champion of the ${label}`, true);
@@ -373,7 +404,8 @@ function finish(f: Festival) {
       if (like && c.person!.village!.trait === like) d += FESTIVAL.TRAIT_BONUS;
       addOpinion(c, d, heroWon ? `the ${label}, which you won yourself` : `the ${label} at the hall`, true);
     }
-    if (roll() < def.settlerChance) {
+    // The hero's win is talked about: likelier that somebody comes to stay.
+    if (roll() < def.settlerChance * (playedWell ? 1.5 : 1)) {
       const v = welcomeImmigrant(undefined, `drawn by word of the ${label}`);
       if (v) parts.push(`${v.person!.name} came for it and stayed`);
     }
@@ -488,7 +520,7 @@ export function festivalHallInfo(tx: number, ty: number, clan: number): Festival
     info.active = {
       kind: run.kind, label: def.label, secondsLeft: Math.max(0, Math.ceil((run.endTick - state.cycleTick) / TICK_RATE)),
       line: run.kind === "marketDay" ? `Traders' stalls at ${run.hall}: use Trade for better prices` : run.entrants ? `At ${run.hall}: the contest is decided when it ends` : `Celebrating at ${run.hall}`,
-      ...(run.entrants ? { entrants: run.entrants.map((e) => e.name) } : {}),
+      ...(run.entrants ? { entrants: run.entrants.map((e) => e.name), heroPlays: run.entrants.some((e) => e.id.startsWith("p:") && e.score === undefined) } : {}),
     };
   }
   return info;

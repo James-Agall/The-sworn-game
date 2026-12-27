@@ -62,6 +62,7 @@ export const SHOP_TRADES: Record<ShopTrade, ShopTradeDef> = {
     o("goldenBeetSeeds", "Rare seeds: golden beet (2)", 50, { item: "goldenBeetSeeds", n: 2 }),
     o("honeyMelonSeeds", "Rare seeds: honey melon (2)", 50, { item: "honeyMelonSeeds", n: 2 }),
     o("saffronBulbs", "Rare saffron bulbs (2)", 46, { opinion: 30, item: "saffronBulbs", n: 2 }),
+    o("truffles", "Truffles (2)", 60, { opinion: 30, item: "truffles", n: 2 }),
   ] },
   shepherd: { label: "Shepherd", place: "fold", sells: ["wool", "meat"], buys: ["grain"], offers: [
     o("hide", "Sheepskins (3 hides)", 12, { item: "hide", n: 3 }),
@@ -72,6 +73,7 @@ export const SHOP_TRADES: Record<ShopTrade, ShopTradeDef> = {
     o("warmFurs", "Warm furs (4 hides)", 16, { item: "hide", n: 4 }),
     o("smokedMeat", "Smoked venison (4)", 14, { item: "smokedMeat", n: 4 }),
     o("fineBoots", "Fur-lined boots (Fine)", 24, { opinion: 30, item: "boots", n: 1, grade: 3 }),
+    o("truffles", "Truffles (2)", 60, { opinion: 30, item: "truffles", n: 2 }),
   ] },
   brewer: { label: "Brewer", place: "brew house", sells: [], buys: ["grain", "fruit"], offers: [
     o("ale", "Ale (3, Good)", 15, { item: "ale", n: 3, grade: 2 }),
@@ -250,19 +252,25 @@ export const SHOP_RESERVE_MAX = 9999;
 // settlement's pool at the first look of a day; it is empty for the day after the town was attacked / besieged.
 export const SHOP_SHELF_MAX = 25;
 
-// Haggling: once per worker per game day. Chance = base + per Speech level above 1 + per Trading level above 1 + opinion
-// share, capped. Success: SHOP_HAGGLE_SHARE more personal share for the rest of the day; failure: -SHOP_HAGGLE_SOUR
-// opinion. Worst case shares: buy 0.35 + 0.14 + 0.05, sell 0.25 + 0.14 + 0.05: still under 1 (no profit loop).
-export const SHOP_HAGGLE_BASE = 0.25;
+// Haggling (Q7b.34, a mini game): once per worker per game day. A deal: up to haggleWidth more personal share for the
+// rest of the day, by how well it was struck; a deal that falls through: -SHOP_HAGGLE_SOUR opinion. Worst case shares: buy 0.35 + 0.14 + 0.05, sell 0.25 + 0.14 + 0.05: still under 1 (no profit loop).
+export const SHOP_HAGGLE_SHARE = 0.05;
+export const SHOP_HAGGLE_SOUR = 2;
+// Q7.6: haggling in words instead, typed to the keeper: one roll. Chance = base + per Speech level above 1 + per Trading
+// level above 1 + opinion share, capped. Success: SHOP_HAGGLE_SHARE; failure sours their opinion as well.
+export const HAGGLE_CHANCE_BASE = 0.25;
 export const SHOP_HAGGLE_SPEECH = 0.08;
 export const SHOP_HAGGLE_TRADING = 0.05;
 export const SHOP_HAGGLE_OPINION = 0.3;
 export const SHOP_HAGGLE_MAX_CHANCE = 0.85;
-export const SHOP_HAGGLE_SHARE = 0.05;
-export const SHOP_HAGGLE_SOUR = 2;
 export function haggleChance(speechLevel: number, tradingLevel: number, opinion: number): number {
-  return Math.min(SHOP_HAGGLE_MAX_CHANCE, SHOP_HAGGLE_BASE + SHOP_HAGGLE_SPEECH * Math.max(0, speechLevel - 1) + SHOP_HAGGLE_TRADING * Math.max(0, tradingLevel - 1) + SHOP_HAGGLE_OPINION * Math.max(0, Math.min(SHOP_OPINION_MAX, opinion)) / SHOP_OPINION_MAX);
+  return Math.min(SHOP_HAGGLE_MAX_CHANCE, HAGGLE_CHANCE_BASE + SHOP_HAGGLE_SPEECH * Math.max(0, speechLevel - 1) + SHOP_HAGGLE_TRADING * Math.max(0, tradingLevel - 1) + SHOP_HAGGLE_OPINION * Math.max(0, Math.min(SHOP_OPINION_MAX, opinion)) / SHOP_OPINION_MAX);
 }
+// Q7b.34: the most a hero can talk off a price: Speech and Trading widen the deal, never past SHOP_HAGGLE_SHARE.
+export const SHOP_HAGGLE_BASE = 0.025;
+export const SHOP_HAGGLE_LEVEL = 0.003;
+export const haggleWidth = (speechLevel: number, tradingLevel: number) =>
+  Math.min(SHOP_HAGGLE_SHARE, SHOP_HAGGLE_BASE + SHOP_HAGGLE_LEVEL * (Math.max(0, speechLevel - 1) + Math.max(0, tradingLevel - 1)));
 
 // Visitors (server/src/visitors.ts). A decision every VISITOR_DECIDE_SECONDS per clan; at most visitorCap() on the map
 // per clan (hard cap VISITOR_HARD_CAP). Sources: standing settlements within VISITOR_RANGE_TILES of a Town Center at

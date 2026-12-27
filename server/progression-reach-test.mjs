@@ -112,6 +112,7 @@ async function inner() {
       if (built(T.HunterHut)) for (const k of ["stock:meat", "item:hide"]) add(k);
       if (built(T.ChickenCoop)) add("item:egg");
       if (built(T.LivestockBarn)) add("item:milk");
+      if (built(T.PigSty)) add("item:truffles"); // Q7b.10: the truffle hunt
       if (built(T.SheepPen) || built(T.WoolFarm)) add("stock:wool");
       if ([T.ChickenCoop, T.LivestockBarn, T.PigSty, T.SheepPen].some(built)) add("item:manure");
       if (built(T.ForagerHut) || built(T.Orchard)) for (const k of ["stock:fruit", "item:herbs"]) add(k);

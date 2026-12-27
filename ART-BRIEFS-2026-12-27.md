@@ -1,7 +1,8 @@
 # Picture briefs for ChatGPT (Q7.2), 2026-12-27
 
-James makes the pictures, Claude cuts, colour-matches and places them. Eight pictures in all; do as many as you like, in any order. The
-ones you see most in play are 7, 8 and 6.
+James makes the pictures, Claude cuts, colour-matches and places them. Seven pictures in all; do as many as you like, in any order. The
+one you see most in play is 6. (Boats, the pirate ship, the Dock, the Shipyard and the weapon and armour tiers came with the mini games'
+pictures on Dec 27, so their briefs are gone: 7 is no longer needed, 5 and 8 are down to one thing each.)
 
 For each one:
 
@@ -58,15 +59,15 @@ Row 1, four whole fish seen from the side, facing left: a blue-green mackerel wi
 Hand-painted game icons for a medieval village game, matching the attached picture: soft painted shading, rich warm autumn colours, light from the upper left, a thin dark brown edge around each object, no black cartoon outline, no pixel art. Transparent background: no scene, no ground, no shadow on the floor, no frame, no text, no numbers. Eight objects in 2 rows of 4. Wide empty gaps between the objects, nothing touching or cut off, every object the same visual size, each one simple and bold enough to be recognised when it is shrunk to a very small icon.
 ```
 
-## 5. Weapons, armour and animals
+## 5. Tending animals
 
-Attach: `client/public/sprites/icons/stock_weapons.png`  
-Save as: `gear.png`
+Attach: `client/public/sprites/icons/item_bread.png`  
+Save as: `tending.png`
 
 ```text
-Row 1: a plain iron sword; a bright steel sword; a fine steel sword with a brass guard. Row 2: a master's sword with a gold guard and a blue gem; a plain iron breastplate; a bright steel breastplate. Row 3: a fine steel breastplate with brass edges; a master's breastplate with gold trim and a blue gem; a hand holding a bundle of hay out to a cow's head.
+A hand holding a bundle of hay out to a cow's head.
 
-Hand-painted game icons for a medieval village game, matching the attached picture: soft painted shading, rich warm autumn colours, light from the upper left, a thin dark brown edge around each object, no black cartoon outline, no pixel art. Transparent background: no scene, no ground, no shadow on the floor, no frame, no text, no numbers. Nine objects in 3 rows of 3. Wide empty gaps between the objects, nothing touching or cut off, every object the same visual size, each one simple and bold enough to be recognised when it is shrunk to a very small icon.
+Hand-painted game icons for a medieval village game, matching the attached picture: soft painted shading, rich warm autumn colours, light from the upper left, a thin dark brown edge around each object, no black cartoon outline, no pixel art. Transparent background: no scene, no ground, no shadow on the floor, no frame, no text, no numbers. One object only, simple and bold enough to be recognised when it is shrunk to a very small icon.
 ```
 
 ## 6. Growing crops
@@ -80,24 +81,13 @@ Row 1, a pea plant: a seedling with two leaves; a half-grown plant climbing one 
 Hand-painted game art for a medieval village game, matching the attached picture exactly in style, colours and viewing angle: soft painted shading, warm autumn colours, light from the upper left, a thin dark brown edge, no pixel art. Transparent background: no ground, no water, no shadow, no text. Nine small plants in 3 rows of 3, seen from above at a three-quarter angle, each one growing from a small patch of dark soil that fades out at the edge. Wide empty gaps between the pieces, nothing touching or cut off.
 ```
 
-## 7. Boats
+## 8. River lock
 
 Attach: `client/public/sprites/trades/dock.png`  
-Save as: `boats.png`
+Save as: `lock.png`
 
 ```text
-Top left: a small open rowboat with two oars. Top right: a fishing boat with one short mast, a rolled brown sail and a net over the side. Bottom left: a long flat river barge with crates and barrels, and a low cabin at the back. Bottom right: a broad sea trading ship with one tall mast and a full cream sail with no emblem on it.
+A river lock: two heavy wooden lock gates between stone walls, with a winch and a small keeper's hut.
 
-Hand-painted game art for a medieval village game, matching the attached picture exactly in style, colours and viewing angle: soft painted shading, warm autumn colours, light from the upper left, a thin dark brown edge, no pixel art. Transparent background: no ground, no water, no shadow, no text. Four wooden boats, one in each quarter of the picture, each seen from the side and slightly from above, facing right, empty, with no people and no water. Wide empty gaps between the pieces, nothing touching or cut off.
-```
-
-## 8. Waterside buildings
-
-Attach: `client/public/sprites/trades/carpenter.png`  
-Save as: `waterside.png`
-
-```text
-Left: a fishing dock, a small timber hut with a shingle roof on a wooden landing stage, with nets hung to dry and a barrel of fish. Middle: a shipyard, an open timber shed with a half-built wooden hull on a slip, planks and a pot of tar. Right: a river lock, two heavy wooden lock gates between stone walls, with a winch and a small keeper's hut.
-
-Hand-painted game art for a medieval village game, matching the attached picture exactly in style, colours and viewing angle: soft painted shading, warm autumn colours, light from the upper left, a thin dark brown edge, no pixel art. Transparent background: no ground, no water, no shadow, no text. Three separate buildings side by side, all at the same scale, seen from the front and slightly above. Wide empty gaps between the pieces, nothing touching or cut off.
+Hand-painted game art for a medieval village game, matching the attached picture exactly in style, colours and viewing angle: soft painted shading, warm autumn colours, light from the upper left, a thin dark brown edge, no pixel art. Transparent background: no ground, no water, no shadow, no text. One building, seen from the front and slightly above, whole and not cut off.
 ```

@@ -7,6 +7,7 @@ import { DISH_IDS, KNOWN_DISHES, type DishId } from "@colony/shared/cooking";
 import { sanitizeDirector } from "./directorPlan.js";
 import { sanitizeCrusade } from "./crusadeView.js";
 import { sanitizeModBuildings } from "./modBuildings.js";
+import { fineWool, sanitizeMini } from "./minigames/save.js";
 import { sanitizeSpoils } from "./spoilsData.js";
 import { sanitizeRenown } from "./renown.js";
 import { sanitizeRoles } from "./companionRoles.js";
@@ -588,7 +589,7 @@ export function updateStationWork(c: Colonist): boolean {
       return true;
     }
     // NPC stats: Intelligence now and then lifts (or, below 5, drops) the grade (personStats.ts qualityShift).
-    produceItem(job.recipe.output, job.units + depositExtra(c), Math.min(3, effectiveTier(c) + room.grade + (job.recipe.gradeBonus ?? 0) + (prof==="smith" && workerLevel(c)>=3 && Math.random()<.15?1:0) + qualityShift(c) + moodGradeBonus(c)));
+    produceItem(job.recipe.output, job.units + depositExtra(c), Math.min(3, effectiveTier(c) + room.grade + (job.recipe.stock?.wool ? fineWool(job.recipe.stock.wool, state.stock.wool + job.recipe.stock.wool) : 0) + (job.recipe.gradeBonus ?? 0) + (prof==="smith" && workerLevel(c)>=3 && Math.random()<.15?1:0) + qualityShift(c) + moodGradeBonus(c)));
   }
   return true;
 }
@@ -850,6 +851,7 @@ export function progressForSave(c: Clan): ClanProgress {
     ...(sanitizeLogistics(c.progress.logistics) ? { logistics: sanitizeLogistics(c.progress.logistics) } : {}),
     ...(sanitizeSpoils(c.progress.spoils) ? { spoils: sanitizeSpoils(c.progress.spoils) } : {}),
     ...(sanitizeRenown(c.progress.renown) ? { renown: sanitizeRenown(c.progress.renown) } : {}),
+    ...(sanitizeMini(c.progress.minigames) ? { minigames: sanitizeMini(c.progress.minigames) } : {}),
   };
 }
 
@@ -894,6 +896,8 @@ export function restoreProgress(c: Clan, saved: ClanProgress | undefined) {
     if (spoils) c.progress.spoils = spoils;
     const renown = sanitizeRenown(saved.renown);
     if (renown) c.progress.renown = renown;
+    const mini = sanitizeMini(saved.minigames);
+    if (mini) c.progress.minigames = mini;
     for (const [k, v] of Object.entries(saved.items ?? {})) c.progress.items[k as ItemId] = [0, 1, 2].map((i) => v?.[i] ?? 0);
     return;
   }

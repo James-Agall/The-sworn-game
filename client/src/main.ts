@@ -8,6 +8,7 @@ import { scaleCanvas, uiScale } from "./uiScale";
 import { showStrategyDebug } from "./strategyDebug";
 import { setupStorePanel } from "./storePanel";
 import { setupLootPanel } from "./lootPanel";
+import { setupMiniOverlay } from "./minigames/overlay";
 import {setupPartyUi} from './party';
 import { ROLE_RULES } from "@colony/shared/enemyCombat";
 import { rightMouseSelects, attackSpec, combatWeapon } from "@colony/shared/combatRules";
@@ -112,7 +113,7 @@ import {
   artUrl, COLONIST_ANIM_URLS, COLONIST_OPTIONAL_ANIM_URLS, TIER_ART_KINDS, COLONIST_TIER_ANIM_URLS,
   CAVALRY_CHARGE_URL, CHARGE_DUST_URL, SIEGE_WRECK_URLS, COLONIST_STANDIN_TINT, COLONIST_KIND_HEIGHT, COLONIST_STATIC_URL_OVERRIDES, PLAYER_ANIM_URLS,
   MOB_VARIANT_URLS, MOB_OPTIONAL_VARIANT_URLS,
-  GOBLIN_RIDER_VET_URLS, WARLORD_URLS, WARLORD_ANIM_SIZE, MOB_ANIM_FIT_LONGER_SIDE, stableHash,
+  GOBLIN_RIDER_VET_URLS, SUMMONED_URLS, WARLORD_URLS, WARLORD_ANIM_SIZE, MOB_ANIM_FIT_LONGER_SIDE, stableHash,
   MOB_SPRITE_SIZE_PER_RADIUS, mobHitRadius,
 } from "./unitVisuals";
 import {
@@ -269,6 +270,8 @@ async function main() {
     ...Object.values(MOB_OPTIONAL_VARIANT_URLS).flatMap((v) => [...v!.walk, ...v!.action]),
     ...GOBLIN_RIDER_VET_URLS.walk,
     ...GOBLIN_RIDER_VET_URLS.action,
+    ...SUMMONED_URLS.walk,
+    ...SUMMONED_URLS.action,
     ...WARLORD_URLS.walk,
     ...WARLORD_URLS.action,
     ...WARLORD_URLS.roar,
@@ -645,7 +648,12 @@ async function main() {
   );
   // Gear tiers 2026-12-10: the art sets are bronze / iron / steel = armour tiers 2-4; tier-1 leather keeps the base set
   // (and the armour-tier ring).
+  const summonedWalk = SUMMONED_URLS.walk.map((u) => optionalTextures[u]), summonedAction = SUMMONED_URLS.action.map((u) => optionalTextures[u]);
+  const SUMMONED_ANIM: AnimSet | undefined = [...summonedWalk, ...summonedAction].every(Boolean)
+    ? { walk: summonedWalk, action: summonedAction, scale: HUMAN_CHAR_PX / charHeightPx(summonedWalk[0]), refHeight: summonedWalk[0].height }
+    : undefined;
   const colonistTierSet = (c: ColonistSnapshot): AnimSet | undefined =>
+    c.summoned && SUMMONED_ANIM ? SUMMONED_ANIM :
     c.kind === "hero" || !c.armourTier || c.armourTier < 2 ? undefined : COLONIST_TIER_ANIMS.get(c.kind)?.[c.armourTier - 2];
   const BLACKSMITH_FORGE_TEXTURES = BLACKSMITH_FORGE_URLS.every((u) => optionalTextures[u])
     ? BLACKSMITH_FORGE_URLS.map((u) => optionalTextures[u])
@@ -864,6 +872,11 @@ async function main() {
   let armyRef: ReturnType<typeof setupArmyWindow> | undefined;
   const storeUi = setupStorePanel({ send: (m) => sendMessage(m) });
   const lootUi = setupLootPanel({ send: (m) => sendMessage(m) });
+  // Phase 7b mini games.
+  const miniUi = setupMiniOverlay({
+    send: (m) => sendMessage(m), sound: (key) => sound.play(key), tileAt: (tx, ty) => tileAt(tx, ty),
+    order: (tile, recipeId) => { if (isTradeTile(tile)) sendMessage({ type: "setTradeOrder", tile, recipeId, mode: "make", amount: 1, add: true }); },
+  });
   const zonesUi = setupZones({ tileSize: () => tileSize, worldTilesX: () => worldTilesX, send: (m) => sendMessage(m) });
   worldLayer.addChild(zonesUi.ground);
   worldLayer.addChild(zonesUi.overlay);
@@ -2540,6 +2553,8 @@ async function main() {
       strategyApi.setCaravanRoutes(message.routes);
     } else if (message.type === "loot") {
       lootUi.onLoot(message);
+    } else if (message.type === "miniGame") {
+      miniUi.onMessage(message);
     } else if (message.type === "store") {
       storeUi.onStore(message);
     } else if (message.type === "buildingInfo") {

@@ -1,3 +1,4 @@
+import { carvingHappiness, homeComfortHappiness, miniEffect } from "./minigames/save.js";
 import { taxMood } from "./stewardWords.js";
 import { modHappiness } from "./modBuildings.js";
 import { hired } from "./townLedger.js";
@@ -141,7 +142,7 @@ export function countTilesOfType(tileType: TileType): number {
 
 export function computeColonyHappiness(): number {
   const h = colonyHappinessParts();
-  const happiness = h.taxes + h.foodVariety + h.scenery + h.tavern + h.food + h.tableware + h.rooms + h.drink + h.ale + h.friends + h.court + h.festival + h.passion + h.mods - h.winterCold - h.coldHomes - h.sickness;
+  const happiness = h.taxes + h.foodVariety + h.scenery + h.tavern + h.food + h.tableware + h.rooms + h.drink + h.ale + h.friends + h.court + h.festival + h.passion + h.comfort + h.carvings + h.bells + h.mods - h.winterCold - h.coldHomes - h.sickness;
   return Math.max(0, Math.min(100, Math.round(happiness)));
 }
 
@@ -181,6 +182,10 @@ export function colonyHappinessParts() {
     mods: modHappiness(), // Q7.12
     // Q4b.4: the steward taxing the households.
     taxes: taxMood(state.clan.progress.steward),
+    // Q7b.24 / Q7b.25: well furnished homes, carvings in the town.
+    comfort: homeComfortHappiness(), carvings: carvingHappiness(),
+    // Q7b.35: well rung bells.
+    bells: miniEffect("bells"),
     foodVariety: foodVarietyScore * 0.4, scenery: sceneryScore * 0.3, tavern: tavernCoverageScore * 0.3,
     food: foodHappinessBonus(), tableware: tablewareHappinessBonus(), rooms: roomHappinessBonus(), winterCold: winterColdPenalty(),
     // Winter (winter.ts): homes left without fuel today.

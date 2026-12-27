@@ -11,7 +11,7 @@ import { FOOD_ITEMS, PROGRESSION, recipeById, stationRecipes } from "@colony/sha
 import { applyMods, modFiles, modOffers } from "@colony/shared/mods";
 import { TROOP_LINES, troopName } from "@colony/shared/troopLines";
 import { loadMods, modsStatus } from "./src/mods.js";
-import { modHappiness, modWorkMult, placeWithMod, withModInfo } from "./src/modBuildings.js";
+import { modHappiness, miniGamesOn, modWorkMult, placeWithMod, withModInfo } from "./src/modBuildings.js";
 import { applyWorld, resetWorld, saveFileFor, saveText, type SaveFile } from "./src/saves.js";
 import { clans, colonists, players, sites, state } from "./src/state.js";
 import { withClan } from "./src/clans.js";
@@ -123,6 +123,8 @@ const info = withModInfo(buildingInfoFor(at.x, at.y), at.x, at.y)!;
 assert.equal(info.name, "Ferry inn");
 assert.ok(info.bonuses.includes("+2 happiness for the town"));
 assert.equal(modWorkMult(at.x, at.y), 1.15);
+assert.equal(info.mod, true);
+assert.equal(miniGamesOn(at.x, at.y).length, 0, "a mod's Tavern has no mini games");
 assert.equal(in0(() => colonyHappinessParts().mods), 2);
 order(at.x, at.y, T.Bakery, "ferry-inn");
 assert.match(heard.at(-1)!, /mod is not on/);

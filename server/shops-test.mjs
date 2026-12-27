@@ -247,30 +247,44 @@ async function inner() {
     choose(last(), /see your wares/);
     const tf = s.diplo[0].shops[farmerName];
     const p0 = rowOf(sv(), "fruit")?.buy;
-    const rnd0 = Math.random;
-    Math.random = () => 0;
-    let hv = storeAct("haggle");
-    Math.random = rnd0;
-    const p1 = rowOf(hv, "fruit")?.buy;
-    result(tf.haggle === SH.SHOP_HAGGLE_SHARE && p1 < p0 && /gives way/.test(hv?.result ?? ""), `H a won haggle: fruit ${p0} -> ${p1} for the rest of the day (${hv?.result})`);
-    // Q7.6: the same in words, typed to the keeper; a second try the same day is turned down.
+    // Q7.6: haggling in words, typed to the keeper, is a roll.
     {
-      const { llm } = await import("./src/llm/client.ts"), mode0 = llm.getMode;
+      const rnd0 = Math.random, { llm } = await import("./src/llm/client.ts"), mode0 = llm.getMode;
       tf.haggleDay = undefined; tf.haggle = 0; llm.getMode = () => "talk"; Math.random = () => 0;
       await HL.handleTypedTalk(player, "That is too dear. Take a little off for a friend?");
       Math.random = rnd0; llm.getMode = mode0;
       result(tf.haggle === SH.SHOP_HAGGLE_SHARE && /gives way/.test(last()?.text ?? ""), `H a haggle by talk: ${last()?.text}`);
+      result(SH.haggleChance(1, 1, 0) < SH.haggleChance(2, 1, 50) && SH.haggleChance(9, 9, 100) === SH.SHOP_HAGGLE_MAX_CHANCE, "H words win more often with Speech and a good opinion");
+      tf.haggleDay = undefined; tf.haggle = 0;
     }
+    // Q7b.34: the haggling is a mini game; asking opens it, its outcome is handed to agreeHaggle.
+    const ref = { role: "villager", siteId: s.id, name: farmerName, mobId: farmer.id }, width = SH.haggleWidth(HL.skillLevel(life, "speech"), HL.skillLevel(life, "trading"));
+    const mg = await import("./src/minigames/index.ts");
+    storeAct("haggle");
+    const ask = sent.filter((m) => m.type === "miniGame" && m.op === "ask").at(-1);
+    result(!!ask, "H Haggle in the store opens the mini game");
+    mg.handleMiniGame(player, { op: "open", tx: ask.tx, ty: ask.ty }, 1000);
+    const offer = sent.filter((m) => m.type === "miniGame").at(-1);
+    result(JSON.stringify(offer).includes("haggling"), "H the game offered is the haggling with this keeper");
+    const { botRound, MINI_GAMES } = await import("../shared/src/minigames/index.ts");
+    mg.handleMiniGame(player, { op: "start", game: "haggling", tx: ask.tx, ty: ask.ty }, 1000);
+    const cfg = sent.filter((m) => m.type === "miniGame" && m.op === "round").at(-1)?.cfg, played = botRound(MINI_GAMES.haggling, cfg, 1);
+    mg.handleMiniGame(player, { op: "finish", end: played.t, log: JSON.parse(JSON.stringify(played.log)) }, 1000 + played.t * 40);
+    const done = sent.filter((m) => m.type === "miniGame").at(-1);
+    result(done.op === "result" && tf.haggle > 0 && /gives way/.test(done.text), `H a round of haggling played to its end holds for the day: ${done.text ?? done.why}`);
+    tf.haggle = 0;
+    tf.haggleDay = -1;
+    let said = SHS0.agreeHaggle(player, ref, 1);
+    const p1 = rowOf(storeAct("refresh"), "fruit")?.buy;
+    result(tf.haggle === Math.round(width * 1000) / 1000 && p1 <= p0 && /gives way/.test(said), `H the best deal: fruit ${p0} -> ${p1} for the rest of the day (${said})`);
     const op0 = tf.opinion;
-    hv = storeAct("haggle");
-    result(/Already agreed|Not again/.test(hv?.result ?? "") && tf.opinion === op0 && !!hv.haggle?.disabled, `H once a day per keeper: ${hv?.result}`);
+    said = SHS0.agreeHaggle(player, ref, 1);
+    result(/Already agreed|Not again/.test(said) && tf.opinion === op0 && !!storeAct("refresh").haggle?.disabled, `H once a day per keeper: ${said}`);
     state.cycleTick += GAME_DAY_TICKS;
     tf.opinion = 10;
-    Math.random = () => 0.99;
-    hv = storeAct("haggle");
-    Math.random = rnd0;
-    result(tf.haggle === 0 && tf.opinion === 10 - SH.SHOP_HAGGLE_SOUR && /bristles/.test(hv?.result ?? ""), `H a lost haggle sours their opinion a little (10 -> ${tf.opinion})`);
-    result(SH.haggleChance(1, 1, 0) === SH.SHOP_HAGGLE_BASE && SH.haggleChance(9, 9, 100) === SH.SHOP_HAGGLE_MAX_CHANCE && SH.haggleChance(2, 1, 50) > SH.haggleChance(1, 1, 0), `H chance ${SH.SHOP_HAGGLE_BASE} for a stranger, up with Speech / Trading / opinion, capped at ${SH.SHOP_HAGGLE_MAX_CHANCE}`);
+    said = SHS0.agreeHaggle(player, ref, null);
+    result(tf.haggle === 0 && tf.opinion === 10 - SH.SHOP_HAGGLE_SOUR && /bristles/.test(said), `H talks that fall through sour their opinion a little (10 -> ${tf.opinion})`);
+    result(SH.haggleWidth(1, 1) === SH.SHOP_HAGGLE_BASE && SH.haggleWidth(99, 99) === SH.SHOP_HAGGLE_SHARE && SH.haggleWidth(2, 1) > SH.haggleWidth(1, 1), `H up to ${SH.SHOP_HAGGLE_BASE} off for a stranger to haggling, wider with Speech and Trading, at most ${SH.SHOP_HAGGLE_SHARE}`);
     // Per-worker stock: after an attack the keeper's shelf is empty for the day, the pool is not.
     state.cycleTick += GAME_DAY_TICKS;
     s.hostileUntilTick = state.cycleTick;

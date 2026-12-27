@@ -1,11 +1,12 @@
 // siege.ts: Cavalry charges, siege strikes, the Siege Workshop, and the raids' siege engines.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
+import { damageHearth, hostileStructureAt } from "./hearths.js";
 import { TILE_SIZE, type SiegeKind, type BuildingInfo, SIEGE_KINDS, TileType, isGateTile } from "@colony/shared/protocol";
 import { isWallTile } from "./buildingTiles.js";
 import { canAfford, spend } from "./costs.js";
 import { gatePassable } from "./gateRules.js";
 import { isAbbeyClergy, isSiegeKind } from "./unitKinds.js";
-import type { Mob, PickedTarget } from "./types.js";
+import type { Colonist, HearthState, Mob, PickedTarget } from "./types.js";
 import {
   CATAPULT_BUILDING_MULT, CATAPULT_MIN_RANGE, CATAPULT_RELOAD_TICKS, CATAPULT_SPLASH_PX,
   CAVALRY_CHARGE_COOLDOWN_TICKS, CAVALRY_CHARGE_IDLE_GRACE_TICKS, CAVALRY_CHARGE_MULT, CAVALRY_CHARGE_TILES,
@@ -14,18 +15,18 @@ import {
   SIEGE_RETARGET_TICKS, SIEGE_UNIT_COST, SIEGE_WORKSHOP_CAP,
 } from "./constants.js";
 import {
-  chargeRuns, colonists, gates, mobs, mobsAttackingThisTick, players, siegeEvents, siegeWorkshops, state,
+  chargeRuns, colonists, gates, hearths, mobs, mobsAttackingThisTick, ownerSiteIds, players, siegeEvents, siegeWorkshops, state,
 } from "./state.js";
-import { inBounds, ownerAt, resourceKey, tileIndex, tileOfPixel, tileToPixelCenter } from "./tiles.js";
+import { footprintHitPoint, inBounds, ownerAt, resourceKey, tileIndex, tileOfPixel, tileToPixelCenter } from "./tiles.js";
 import { advanceAlongPath, findPath } from "./pathfinding.js";
 import { activeWardSources, isWarded, settlementBlocker, spawnColonistForPost } from "./colonists.js";
-import { nearestMeleeSoldier } from "./units.js";
+import { nearestMeleeSoldier, unitStats } from "./units.js";
 import {
   damageBuilding, damageColonist, damageMob, damagePlayer, isTowerTarget, isTowerTile, 
   mobTargetNeedsRepick, structureHp,
 } from "./combat.js";
 import {
-  keyToTile, pickBuildingTarget, regimentFrontDistance, resolveTargetPosition, routeToBuilding, stepMobAwayFrom,
+  activateGuardianSite, keyToTile, pickBuildingTarget, regimentFrontDistance, resolveTargetPosition, routeToBuilding, stepMobAwayFrom,
 } from "./mobs.js";
 import { formatCost, } from "./construction.js";
 import { broadcastEvent, recordFightHit, recordMobStrike } from "./net.js";
@@ -162,6 +163,60 @@ export function handleQueueSiege(tx: number, ty: number, kind: unknown) {
   siegeWorkshops.set(resourceKey(tx, ty), { building: kind, ticksLeft: state.instantBuild ? 1 : SIEGE_BUILD_TICKS });
 }
 
+// Q7b.31: the hero fits the engine under way at the workshop: `share` of the time left is saved.
+export const engineUnderWay = (tx: number, ty: number) => siegeWorkshops.get(resourceKey(tx, ty))?.building ?? null;
+export const engineFitted = (tx: number, ty: number) => !!siegeWorkshops.get(resourceKey(tx, ty))?.fitted;
+export function fitEngine(tx: number, ty: number, share: number): number {
+  const s = siegeWorkshops.get(resourceKey(tx, ty));
+  if (!s?.building) return 0;
+  const saved = Math.floor(s.ticksLeft * share);
+  s.ticksLeft = Math.max(1, s.ticksLeft - saved);
+  s.fitted = true;
+  return saved;
+}
+// The clan's catapult nearest (x, y), within `r` px.
+export function catapultNear(clan: number, x: number, y: number, r: number): Colonist | null {
+  let best: Colonist | null = null, bd = r;
+  for (const c of colonists.values()) {
+    if (c.kind !== "catapult" || c.hp <= 0 || (c.clan ?? 0) !== clan) continue;
+    const d = Math.hypot(c.x - x, c.y - y);
+    if (d <= bd) { bd = d; best = c; }
+  }
+  return best;
+}
+// What it could be laid on: the nearest enemy in range, else a camp, else an enemy building.
+export function catapultTarget(c: Colonist): { x: number; y: number; hearth?: HearthState; tile?: number } | null {
+  const range = unitStats(c).range + TILE_SIZE;
+  let best: { x: number; y: number; hearth?: HearthState; tile?: number } | null = null, bd = range;
+  const near = (x: number, y: number, more: object = {}) => { const d = Math.hypot(x - c.x, y - c.y); if (d <= bd) { bd = d; best = { x, y, ...more }; } };
+  for (const m of mobs.values()) if (isTowerTarget(m)) near(m.x, m.y);
+  if (!best) for (const h of hearths.values()) if (!h.destroyed) { const q = footprintHitPoint(h.x, h.y, c.x, c.y); near(q.x, q.y, { hearth: h }); }
+  if (best) return best;
+  const t = tileOfPixel(c.x, c.y), r = Math.ceil(range / TILE_SIZE);
+  for (let y = t.y - r; y <= t.y + r; y++) for (let x = t.x - r; x <= t.x + r; x++) {
+    if (!inBounds(x, y) || !hostileStructureAt(tileIndex(x, y))) continue;
+    const q = tileToPixelCenter({ x, y });
+    near(q.x, q.y, { tile: tileIndex(x, y) });
+  }
+  return best;
+}
+// One stone laid by hand: q (0-1) of twice a common shot, on what stands there now. False: nothing left to hit, or a miss.
+export function heroStone(c: Colonist, q: number, key: string): boolean {
+  const at = catapultTarget(c);
+  if (!at) return false;
+  if (q <= 0) { state.pendingEffects.push({ fromX: c.x, fromY: c.y, toX: at.x + TILE_SIZE * 2, toY: at.y + TILE_SIZE, boulder: true }); return false; }
+  const damage = unitStats(c).damage * 2 * q;
+  if (!at.hearth && at.tile === undefined) { catapultImpact(c.x, c.y, at.x, at.y, damage, "colony", key); return true; }
+  state.pendingEffects.push({ fromX: c.x, fromY: c.y, toX: at.x, toY: at.y, boulder: true });
+  if (at.hearth) damageHearth(at.hearth, damage * CATAPULT_BUILDING_MULT, key);
+  else {
+    const siteId = ownerSiteIds[ownerAt(at.tile!) - 1];
+    if (siteId) activateGuardianSite(siteId);
+    damageBuilding(at.tile! % state.WORLD_TILES_X, Math.floor(at.tile! / state.WORLD_TILES_X), damage * CATAPULT_BUILDING_MULT);
+  }
+  return true;
+}
+
 // Once per tick: an engine under way rolls out when its timer runs down.
 export function updateSiegeWorkshops() {
   for (const [key, localState] of siegeWorkshops) {
@@ -178,6 +233,7 @@ export function updateSiegeWorkshops() {
     resetClan();
     siegeEvent("built", c.id, undefined, localState.building);
     localState.building = null;
+    localState.fitted = undefined;
   }
 }
 // Per raid, each siege kind is capped at raidSiegeCap(day): 1 from its unlock day, +1 every 6 days.

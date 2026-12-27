@@ -1287,6 +1287,8 @@ export interface ChargeRun {
 export interface SiegeWorkshopState {
   building: SiegeKind | null;
   ticksLeft: number;
+  // Q7b.31: the hero has fitted the joints of the engine on the stocks (once an engine).
+  fitted?: boolean;
 }
 // ---- Hero phases 1-2: items, inventory, XP for the PLAYER (ROADMAP "Hero phases 1-2") ----
 // A HeroProfile is the player's persistent gear + XP, keyed by Player.profileKey, saved with the world

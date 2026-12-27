@@ -2,6 +2,7 @@
 // everything that knows Taverns knows a mod's Tavern; the clan's progress keeps the place and the mod's id beside it, and
 // from that come its name, faster work and happiness. Without the mod it is the plain building.
 import { TileType, type BuildingInfo } from "@colony/shared/protocol";
+import { miniGamesAt } from "@colony/shared/minigames";
 import { type ModBuilding, modBuildings, modBuildingTile } from "@colony/shared/mods";
 import type { Player } from "./types.js";
 import { constructionSites, state } from "./state.js";
@@ -21,6 +22,8 @@ export function modBuildingAt(tx: number, ty: number): ModBuilding | undefined {
   return b && stands(b, a.x, a.y) ? b : undefined;
 }
 export const modWorkMult = (tx: number, ty: number): number => modBuildingAt(tx, ty)?.work ?? 1;
+// The mini games at a building (Phase 7b): none at a mod's own.
+export const miniGamesOn = (tx: number, ty: number) => (inBounds(tx, ty) && !modBuildingAt(tx, ty) ? miniGamesAt(state.tiles[tileIndex(tx, ty)] as TileType) : []);
 // colonists.ts colonyHappinessParts, in the clan's context: finished ones only.
 export function modHappiness(): number {
   let sum = 0;
@@ -34,7 +37,7 @@ export function withModInfo(info: BuildingInfo | null, tx: number, ty: number): 
   const b = info && modBuildingAt(tx, ty);
   if (!info || !b) return info;
   const gifts = [b.about, ...(b.work && b.work !== 1 ? [`Work here goes x${b.work}`] : []), ...(b.happiness ? [`+${b.happiness} happiness for the town`] : [])];
-  return { ...info, name: info.construction != null ? `Construction: ${b.name}` : b.name, bonuses: [...gifts, ...info.bonuses] };
+  return { ...info, mod: true, name: info.construction != null ? `Construction: ${b.name}` : b.name, bonuses: [...gifts, ...info.bonuses] };
 }
 
 // index.ts setTile: `place` is the plain order (construction.ts); `id` the mod's building it was given for, if any.

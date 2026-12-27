@@ -35,6 +35,7 @@ export type ItemId =
   // (state.equipment tier 1), and its count is that stock (server/src/progression.ts GEAR_ITEMS).
   | "woodenSpear" | "leatherArmour"
   // Agriculture extras (phase 5, shared/src/agri.ts): preserved foods and their inputs, the iron plow, hops and ale.
+  | "truffles"
   | "salt" | "smokedMeat" | "saltedMeat" | "rennet" | "cheese" | "ironPlow" | "hops" | "hopSeeds" | "ale"
   // Industry extras (phase 6, shared/src/industry.ts): bronze and the tools the Bloomery casts from it (tier-1 weapons
   // and armour are forged from bronze at the Blacksmith: the armoury stock, no item).
@@ -238,6 +239,7 @@ export const PROGRESSION = {
     egg: { label: "Eggs", desc: "Laid daily by chickens in a Chicken Coop. Food (eaten at dawn).", group: "food" },
     milk: { label: "Milk", desc: "From cows in a Livestock Barn, daily. Food (eaten at dawn).", group: "food" },
     carpenterTools: { label: "Carpenter's tools", desc: "Saw, adze and mallet: the Livestock Barn, Pig Sty and Sheep Pen need them.", group: "tool" },
+    truffles: { label: "Truffles", desc: "Rooted up in the woods with a pig (the Pig Sty's truffle hunt). A luxury: hunters' and farmers' stores sell them dearly.", group: "material" },
     herbs: { label: "Herbs", desc: "Brought home by foragers, or dried from fruit by hand. Infirmary medicine: patients heal faster.", group: "material" },
     shears: { label: "Shears", desc: "The hero shears a sheep whose wool is due (hotbar 7) for x1.25 wool; Sheep Pen chores go faster.", group: "tool" },
     milkPail: { label: "Milk pail", desc: "The hero milks a cow (hotbar 8) for x1.25 milk; Livestock Barn chores go faster.", group: "tool" },

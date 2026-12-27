@@ -1,5 +1,6 @@
+import { noteHome } from "./minigames/save.js";
 import { clockMs } from "./repeatable.js";
-import { itemCount, takeItem } from "./items.js";
+import { itemCount, takeBestItem, takeItem } from "./items.js";
 import { siteByNum } from "./siteLookup.js";
 import { isAbbeyClergy, isMilitiaLineKind } from "./unitKinds.js";
 import { canAfford, spend } from "./costs.js";
@@ -1292,7 +1293,8 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
 
   spend(cost);
   if (upgradeInPlace && tile === TileType.House && !state.creative && !gatesOpen()) {
-    for (const [id, n] of Object.entries(houseUpgradeFurniture(current) ?? {}) as [ItemId, number][]) takeItem(id, n);
+    // Q7b.24: the best pieces go in; their quality is the home's comfort.
+    noteHome(siteKey, (Object.entries(houseUpgradeFurniture(current) ?? {}) as [ItemId, number][]).flatMap(([id, n]) => Array.from({ length: n }, () => takeBestItem(id) || 1)));
   }
   markUnlocked(tile);
   // A new building (e.g. a house over a cleared, damaged tile) starts at full HP.

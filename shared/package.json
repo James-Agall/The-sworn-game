@@ -86,6 +86,9 @@
     "./banditInteriors": "./src/banditInteriors.ts",
     "./bridgePieces": "./src/bridgePieces.ts",
     "./partyLife": "./src/partyLife.ts",
-    "./campaign": "./src/campaign.ts"
+    "./campaign": "./src/campaign.ts",
+    "./minigames": "./src/minigames/index.ts",
+    "./minigames/parts": "./src/minigames/parts.ts",
+    "./minigames/*": "./src/minigames/*.ts"
   }
 }

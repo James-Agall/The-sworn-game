@@ -1,3 +1,4 @@
+import type { MiniCfg, MiniInput } from "./minigames/engine.js";
 import type {PartyCommand,PartyRoleId,StewardObjective,PartyView} from './partyLife.js';
 import type { CombatLive, DuelLive } from './combatRules.js';
 import type { AnimalHouseInfo, LivestockSnapshot, Species } from "./animals.js";
@@ -1289,6 +1290,8 @@ export enum WildlifeState {
 }
 
 // Night-mob tuning chosen on the main menu (server applies the multipliers; see DIFFICULTY_* there).
+// Phase 7b: one mini game a building offers the hero. why: not now; falloff: what is left of the bonus today.
+export interface MiniOffer { game: string; tx: number; ty: number; why: string; recipes?: { id: string; label: string; why: string }[]; falloff: number; left: number; skill: string }
 export type Difficulty = "easy" | "normal" | "hard";
 // Q6.4: a world's own rules, chosen with a new game and saved with it. A rule left out is the ordinary one.
 export interface WorldRules {
@@ -1444,6 +1447,8 @@ export interface TradeInfo {
 // orderMode: the Carpenter's current order for the piece ("make" / "keep"), when there is one.
 export interface HouseFurnitureRow { item: string; label: string; need: number; have: number; ordered: number; recipeId: string; orderMode?: "make" | "keep" }
 export interface BuildingInfo {
+  // A mod's building (Q7.12): it has no mini games.
+  mod?: true;
   stationOrders?: (StationOrder & {label:string;status:string})[];
   watch?:import('./watch.js').WatchInfo;
   name: string;
@@ -1784,6 +1789,11 @@ export type ClientMessage =
   | ({ type: "setTradeOrder"; tile: number; at?: number; add?: boolean } & StationOrder)
   | { type: "craftItem"; recipe: string }
   | { type: "heroCraft"; recipe?: string }
+  // Phase 7b mini games (server/src/minigames): the games at a building, a round, its input log.
+  | { type: "miniGame"; op: "open"; tx: number; ty: number }
+  | { type: "miniGame"; op: "start"; game: string; tx: number; ty: number; recipe?: string }
+  | { type: "miniGame"; op: "finish"; end: number; log: MiniInput[] }
+  | { type: "miniGame"; op: "cancel" }
   | { type: "stockWithdraw"; good: string; amount: number }
   // Progression tree phase 3: send a prospector to survey around the nearest Town Center.
   | { type: "prospect" }
@@ -2059,6 +2069,13 @@ export type ServerMessage =
   | { type: "dialogue"; dialogue?: DialogueSnapshot; close?: boolean; openStockpile?: boolean; openTrade?: { tileX: number; tileY: number } }
   // Solo hero: E found nothing to talk to / gather / work (the client falls back to the building panel).
   | { type: "interactNone" }
+  // Phase 7b mini games. ask: the hero is at a building with games (the client opens them); stop: a raid or a wound.
+  | { type: "miniGame"; op: "ask"; tx: number; ty: number }
+  | { type: "miniGame"; op: "offer"; offers: MiniOffer[] }
+  | { type: "miniGame"; op: "round"; game: string; cfg: MiniCfg; paused: boolean }
+  | { type: "miniGame"; op: "result"; score: number; grade: 1 | 2 | 3; text: string }
+  | { type: "miniGame"; op: "refused"; why: string }
+  | { type: "miniGame"; op: "stop"; why: string; pay?: boolean }
   // Stardew phase 5c: the interior the hero is in (view; refreshed when its NPCs / chest / threat change), or null
   // when the hero is back in the world.
   | { type: "interior"; view: InteriorView | null }

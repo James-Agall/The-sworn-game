@@ -2,6 +2,7 @@
 // the land, the campaign regions with their names, the clan's towns, the towns and camps it has sighted, and the host.
 import { landOfCode, regionIndexAt, type CampaignRegion, type Land, type MapPlace, type WorldMapSnapshot } from "@colony/shared/campaign";
 import type { ClientMessage } from "@colony/shared/protocol";
+import { hostArt, landArt, mapArtLoaded, placeArt } from "./mapArt";
 import "./worldMap.css";
 
 export interface WorldMapHooks {
@@ -29,6 +30,7 @@ const roll = (i: number, k: number) => { const h = Math.imul(i * 31 + k * 977 + 
 
 // One land mark (a tree, a hill, reeds, a wave), its foot at (x, y), `s` px tall.
 function mark(ctx: CanvasRenderingContext2D, land: Land, x: number, y: number, s: number) {
+  if (landArt(ctx, land, x, y, s)) return;
   ctx.beginPath();
   if (land === "forest") {
     ctx.moveTo(x, y); ctx.lineTo(x, y - s * 0.35);
@@ -47,6 +49,7 @@ function mark(ctx: CanvasRenderingContext2D, land: Land, x: number, y: number, s
 }
 // A place's icon, centred on (x, y).
 export function placeIcon(ctx: CanvasRenderingContext2D, p: Pick<MapPlace, "kind" | "tier" | "faction">, x: number, y: number, s: number) {
+  if (placeArt(ctx, p, x, y, s, p.kind === "town" ? TIER_INK[p.tier ?? "neutral"] : undefined)) return;
   ctx.lineWidth = 1.4;
   ctx.strokeStyle = INK;
   ctx.beginPath();
@@ -127,7 +130,7 @@ export function setupWorldMap(hooks: WorldMapHooks) {
   const at = (tx: number, ty: number) => ({ x: box.x + tx * box.k, y: box.y + ty * box.k });
 
   function drawGround(d: WorldMapSnapshot, w: number, h: number, dpr: number): HTMLCanvasElement {
-    const key = `${w}x${h}x${dpr}:${d.width}:${d.land}:${d.regions[0]?.name}`;
+    const key = `${w}x${h}x${dpr}:${d.width}:${d.land}:${d.regions[0]?.name}:${mapArtLoaded()}`;
     if (ground?.key === key) return ground.canvas;
     const c = el("canvas");
     c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
@@ -212,8 +215,10 @@ export function setupWorldMap(hooks: WorldMapHooks) {
     way(data.plan?.path, 2);
     // The host: a banner on a disc.
     const me = at(data.host.x, data.host.y);
+    if (!hostArt(ctx, me.x, me.y)) {
     ctx.beginPath(); ctx.arc(me.x, me.y, 10, 0, Math.PI * 2); ctx.fillStyle = "#2c5a78"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#fff1cf"; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(me.x - 3, me.y + 6); ctx.lineTo(me.x - 3, me.y - 6); ctx.lineTo(me.x + 5, me.y - 3); ctx.lineTo(me.x - 3, me.y); ctx.stroke(); ctx.fillStyle = "#fff1cf"; ctx.fill();
+    }
     const here = data.regions[data.host.region], text = `${data.journey ? "On the way through" : "You are in"} ${here.name}, ${LAND_NAME[here.land]}, with ${data.host.soldiers} soldier${data.host.soldiers === 1 ? "" : "s"}${{ dry: "", mud: ". Mud on the roads", winter: ". Winter roads", snow: ". Snow on the roads" }[data.roads ?? "dry"]}`;
     if (note.textContent !== text) note.textContent = text;
     const time = (r: { seconds: number; hours: number }) => `${r.hours < 1 ? "under an hour" : r.hours < 36 ? `${Math.round(r.hours)} hour${Math.round(r.hours) === 1 ? "" : "s"}` : `${Math.round(r.hours / 2.4) / 10} days`} (${Math.floor(r.seconds / 60)}:${String(r.seconds % 60).padStart(2, "0")})`;

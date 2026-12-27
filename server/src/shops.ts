@@ -13,24 +13,25 @@
 //   keep-in-stock reserve, the ones marked for sale, at a price setting (cheap / fair / dear). Visitors (visitors.ts) and
 //   other clans' heroes buy there; a sale turns goods into gold, nothing is stocked anywhere. Own-people trade (wagons to
 //   your own Town Centers) is the same rule (ownPeopleSale).
+import { gradedWorth } from "./minigames/save.js";
 import { noteTrade } from "./townLedger.js";
 import { unitGold } from "@colony/shared/towns";
 import { RELATION_TIER_NAMES, TILE_SIZE, TileType, type BuildingInfo, type StorePriceSetting, type StoreRow, type StoreView, type TradeGood } from "@colony/shared/protocol";
 import { PACK_CAP, PACK_LABEL, PACK_WEIGHT, type NpcRole, type PackGood } from "@colony/shared/herolife";
 import {
-  SHOP_CRAFT_INPUTS, SHOP_DAILY_CAP_PER_GOOD, SHOP_DEFAULT_RESERVE, SHOP_GOLD_PER_OPINION, SHOP_HAGGLE_SHARE, SHOP_HAGGLE_SOUR,
+  SHOP_CRAFT_INPUTS, SHOP_DAILY_CAP_PER_GOOD, SHOP_DEFAULT_RESERVE, SHOP_GOLD_PER_OPINION, SHOP_HAGGLE_SOUR,
   SHOP_ITEM_RESERVE, SHOP_OFFER_OPINION, SHOP_OPINION_DAILY_CAP, SHOP_OPINION_MAX, SHOP_RAIDED_OUTPUT, SHOP_RESERVE_MAX, SHOP_SHELF_MAX,
-  SHOP_TRADES, SHOP_TRADE_BY_TILE, SHOP_TRADE_BY_VILLAGER, SHOP_WINTER_CROP_OUTPUT, STORE_PRICES, haggleChance, offerPrice, opinionWord,
+  SHOP_TRADES, SHOP_TRADE_BY_TILE, SHOP_TRADE_BY_VILLAGER, SHOP_WINTER_CROP_OUTPUT, STORE_PRICES, SHOP_HAGGLE_SHARE, haggleChance, haggleWidth, offerPrice, opinionWord,
   ownShelfEntries, personalShare, shopUnitFromHall, specialPeriod, specialsFor, type ShelfEntry, type ShopOffer, type ShopTrade, type StorePrice,
 } from "@colony/shared/shops";
-import { PROGRESSION, type ItemId } from "@colony/shared/progression";
+import { PROGRESSION, QUALITY_GRADES, type ItemId } from "@colony/shared/progression";
 import { villagerTrade } from "@colony/shared/villagerTalk";
 import { nameHash, namedRoleName } from "@colony/shared/namedRoles";
-import { addItem, itemCount, takeItem } from "./items.js";
+import { addItem, itemCount, takeBestItem, takeItem } from "./items.js";
 import { gameDay, winterNow } from "./today.js";
 import type { Player, ResourceKey, ShopTally, SiteState } from "./types.js";
 import { colonists, sites, state } from "./state.js";
-import { anchorOfTile, inBounds, isNightNow, tileIndex } from "./tiles.js";
+import { anchorOfTile, inBounds, isNightNow, tileIndex, tileOfPixel } from "./tiles.js";
 import { discountOf, diploOf, gainRelation, heldFor, priceTierOf, sellCeiling, standingTown, tierOf, unitPrice } from "./diplomacy.js";
 import { GAME_DAY_TICKS, SETTLEMENT_GOLD_CAP, TRADE_BASE_PRICE, settlementStockCap, tradeDailyCap, TRADE_GOLD_PER_RELATION, TRADE_RANGE_TILES, WAGON_INTERNAL_VALUE } from "./constants.js";
 import { activeShopTalk, gainSkill, lifeOf, packWeight, skillLevel, type ChoiceRt } from "./herolife.js";
@@ -189,12 +190,11 @@ export function workerStoreView(p: Player, ref: ShopRef, result = ""): StoreView
     const why = problem || offerBlock(t, offer, special, price);
     rows.push({ key: offer.id, label: offer.label + (offer.opinion > 0 ? ` (for friends: ${offer.opinion})` : ""), kind: "item", stock: why ? 0 : 1, buy: price, buyLeft: why ? 0 : 1, sellLeft: 0, carried: 0, offer: special ? "special" : "ware", ...(why ? { disabled: why } : {}) });
   }
-  const chance = haggleChance(skillLevel(life, "speech"), skillLevel(life, "trading"), t.opinion);
   return {
     id: "w", title: `${ref.name}'s ${def.place}`, lines, own: false, gold: Math.floor(state.stock.gold ?? 0),
     pack: { weight: Math.round(packWeight(life) * 10) / 10, cap: PACK_CAP }, rows,
     ...(problem ? { reason: problem } : {}),
-    haggle: { label: `Haggle (${Math.round(chance * 100)}% chance)`, ...(problem || haggleBlock(t) ? { disabled: problem || haggleBlock(t) } : {}) },
+    haggle: { label: "Haggle", ...(problem || haggleBlock(t) ? { disabled: problem || haggleBlock(t) } : {}) },
     ...(result ? { result } : {}),
   };
 }
@@ -257,6 +257,8 @@ export function sellGood(p: Player, ref: ShopRef, s: SiteState, t: ShopTally, g:
   while (qty > 0 && gold > purse) gold = shopBatch(s, clan, g, "sell", personal, --qty);
   if (qty <= 0) return `"I can't pay for it: the town's purse is down to ${purse} gold."`;
   if (gold <= 0) return `"Too little to be worth the counting: bring more at once."`;
+  // Phase 7b: Good and Fine work fetches more, as far as the town's purse goes.
+  gold = Math.min(purse, Math.floor((gold * gradedWorth(g, qty, Math.floor(state.stock[g] ?? 0) + carried(p, g))) / qty));
   let left = qty;
   for (const k of [g] as PackGood[]) {
     const take = Math.min(left, life.pack[k] ?? 0);
@@ -298,18 +300,20 @@ function buyOffer(p: Player, ref: ShopRef, s: SiteState, trade: ShopTrade, t: Sh
   return text + (offer.gear ? ". It is in your pack." : ". It is in your stores.");
 }
 
-// Haggle: once per keeper per game day; the code decides (Speech, Trading, opinion; `roll` 0-1, Math.random by default).
+// Haggle: once per keeper per game day, by the mini game or in words (Speech, Trading and opinion widen both).
 // Won: better prices with them for the rest of the day; lost: their opinion sours a little.
-const REASON_BONUS = 0.1; // Q7.6: a good reason, given in words
-export function haggle(p: Player, ref: ShopRef, roll = Math.random(), reason = false): string {
-  const s = ref.siteId ? sites.get(ref.siteId) : undefined;
-  if (!s || !shopTradeOf(ref)) return "";
-  const problem = shopProblem(s, ref);
-  if (problem) return `"${problem}."`;
+export function haggleSetup(p: Player, ref: ShopRef): { why: string; name: string; width: number; opinion: number } {
+  const s = ref.siteId ? sites.get(ref.siteId) : undefined, life = lifeOf(p);
+  if (!s || !shopTradeOf(ref)) return { why: "They keep no store", name: ref.name, width: 0, opinion: 0 };
   const t = tallyOf(s, state.clan.id, ref.name);
-  const blocked = haggleBlock(t);
-  if (blocked) return `"${blocked}."`;
-  const life = lifeOf(p);
+  return { why: shopProblem(s, ref) || haggleBlock(t), name: ref.name, width: haggleWidth(skillLevel(life, "speech"), skillLevel(life, "trading")), opinion: t.opinion };
+}
+const REASON_BONUS = 0.1; // Q7.6: a good reason, given in words
+// Haggling in words (Q7.6): one roll. The Haggle button opens the mini game instead (startHaggle).
+export function haggle(p: Player, ref: ShopRef, roll = Math.random(), reason = false): string {
+  const q = haggleSetup(p, ref);
+  if (q.why) return `"${q.why}."`;
+  const life = lifeOf(p), t = tallyOf(sites.get(ref.siteId!)!, state.clan.id, ref.name);
   const chance = haggleChance(skillLevel(life, "speech"), skillLevel(life, "trading"), t.opinion);
   t.haggleDay = gameDay();
   gainSkill(p, "speech", 4);
@@ -320,6 +324,27 @@ export function haggle(p: Player, ref: ShopRef, roll = Math.random(), reason = f
   t.haggle = 0;
   t.opinion = round2(Math.max(0, t.opinion - SHOP_HAGGLE_SOUR));
   return `You haggle, and ${ref.name} bristles: "My prices are fair. Take them or leave them." (opinion -${SHOP_HAGGLE_SOUR})`;
+}
+// Q7b.34: the haggling is done (minigames/haggling.ts): deal: the share of the widest deal won (0-1), or null when it
+// fell through. One try a keeper a day.
+export function agreeHaggle(p: Player, ref: ShopRef, deal: number | null): string {
+  const q = haggleSetup(p, ref);
+  if (q.why) return `"${q.why}."`;
+  const t = tallyOf(sites.get(ref.siteId!)!, state.clan.id, ref.name);
+  t.haggleDay = gameDay();
+  gainSkill(p, "speech", 4);
+  t.haggle = deal === null ? 0 : Math.round(q.width * Math.max(0, Math.min(1, deal)) * 1000) / 1000;
+  if (t.haggle > 0) return `${ref.name} gives way: ${(t.haggle * 100).toFixed(1)}% better prices for the rest of the day.`;
+  if (deal === null) t.opinion = round2(Math.max(0, t.opinion - SHOP_HAGGLE_SOUR));
+  return deal === null ? `${ref.name} bristles: "My prices are fair. Take them or leave them." (opinion -${SHOP_HAGGLE_SOUR})` : `${ref.name} shakes your hand on the usual price.`;
+}
+// Opens the haggling (the mini game asks for it at the hero's own tile: minigames/places.ts).
+function startHaggle(p: Player, ref: ShopRef): string {
+  const { why } = haggleSetup(p, ref);
+  if (why) return `"${why}."`;
+  const at = tileOfPixel(p.x, p.y);
+  sendTo(p, { type: "miniGame", op: "ask", tx: at.x, ty: at.y });
+  return "";
 }
 
 // Q7.6: what the keeper can tell of their own shelves, for talk: real goods and today's prices.
@@ -338,7 +363,7 @@ export function shopTalkFacts(p: Player, ref: ShopRef): string[] {
 // undefined when this person keeps no store.
 export function shopChoice(p: Player, ref: ShopRef, action: string, _arg?: unknown): { text: string; choices: ChoiceRt[] } | undefined {
   if (!shopTradeOf(ref)) return undefined;
-  const head = action === "shopHaggle" ? haggle(p, ref, undefined, _arg === "reason") : "";
+  const head = action !== "shopHaggle" ? "" : _arg === "reason" || _arg === "said" ? haggle(p, ref, undefined, _arg === "reason") : startHaggle(p, ref);
   const view = workerStoreView(p, ref, head);
   if (view) sendTo(p, { type: "store", view });
   return shopPage(p, ref, head);
@@ -440,9 +465,15 @@ export function sellFromColonyStore(tx: number, ty: number, key: string, qty: nu
   if (!e) return { qty: 0, gold: 0 };
   const n = Math.max(0, Math.min(Math.floor(qty), onShelf(c, e)));
   if (n <= 0) return { qty: 0, gold: 0 };
-  const gold = Math.floor(n * unitOf(c, e) * priceFactor);
+  // Phase 7b: the best pieces go first, and a buyer pays for their quality (QUALITY_GRADES: Good x1.25, Fine x1.5).
+  let worth = n;
+  if (e.kind === "good") worth = gradedWorth(key, n, Math.floor(state.stock[key as TradeGood] ?? 0));
   if (e.kind === "good") state.stock[key as TradeGood] = (state.stock[key as TradeGood] ?? 0) - n;
-  else takeItem(key as ItemId, n);
+  else {
+    worth = 0;
+    for (let i = 0; i < n; i++) worth += QUALITY_GRADES[(takeBestItem(key as ItemId) || 1) - 1].value;
+  }
+  const gold = Math.floor(worth * unitOf(c, e) * priceFactor);
   state.stock.gold = (state.stock.gold ?? 0) + gold;
   c.earned += gold;
   if (newBuyer) c.buyers++;
@@ -546,7 +577,7 @@ export function handleStoreAct(p: Player, m: { store?: unknown; act?: unknown; k
     const s = sites.get(ref.siteId!)!;
     const trade = shopTradeOf(ref)!;
     const problem = shopProblem(s, ref);
-    if (m.act === "haggle") result = haggle(p, ref);
+    if (m.act === "haggle") result = startHaggle(p, ref);
     else if (m.act === "buy" || m.act === "sell" || m.act === "offer") {
       if (problem) result = `"${problem}."`;
       else {

@@ -12,10 +12,12 @@
 //                  is crowned, the prize purse paid
 // Called by the town crier (kind "festival"): the call and the outcome (both also Chronicle lines).
 
-export type FestivalKind = "harvestFeast" | "midwinterFire" | "marketDay" | "archery" | "strength" | "sparring";
-export const FESTIVAL_KINDS: readonly FestivalKind[] = ["harvestFeast", "midwinterFire", "marketDay", "archery", "strength", "sparring"];
-export type ContestKind = "archery" | "strength" | "sparring";
-export const isContestKind = (k: FestivalKind): k is ContestKind => k === "archery" || k === "strength" || k === "sparring";
+export type FestivalKind = "harvestFeast" | "midwinterFire" | "marketDay" | "archery" | "strength" | "sparring" | "joust" | "harvestRace";
+export const FESTIVAL_KINDS: readonly FestivalKind[] = ["harvestFeast", "midwinterFire", "marketDay", "archery", "strength", "sparring", "joust", "harvestRace"];
+export type ContestKind = "archery" | "strength" | "sparring" | "joust" | "harvestRace";
+// Q7b.36: the mini game the hero plays for their part in each contest.
+export const CONTEST_GAME: Record<ContestKind, string> = { archery: "archery", strength: "strength", sparring: "sparring", joust: "stables", harvestRace: "harvest" };
+export const isContestKind = (k: FestivalKind): k is ContestKind => k in CONTEST_GAME;
 
 // Props placed around the hall while a festival runs (client draws them; missing art -> a stand-in, see the client's
 // festivals.ts and SPRITES.md #117).
@@ -88,6 +90,18 @@ export const FESTIVALS: Record<FestivalKind, FestivalDef> = {
     props: ["ring", "bunting", "bunting", "lantern", "lantern"],
     cry: "a sparring tourney at the hall! Blunted blades, a purse of 20 gold",
   },
+  joust: {
+    label: "Joust", blurb: "Any season. Rings on the lance and the quintain struck square: horsemen shine, and so may you.",
+    season: null, cost: { food: 15, gold: 25 }, seconds: 90, mood: 6, moodDays: 2, opinion: 2, settlerChance: 0.3,
+    props: ["ring", "bunting", "bunting", "maypole", "lantern"],
+    cry: "a joust at the hall! Couch your lances, the purse is 25 gold",
+  },
+  harvestRace: {
+    label: "Harvest race", blurb: "Autumn only. Who reaps and sows a strip of field the fastest and cleanest? Farmers shine, and so may you.",
+    season: 2, cost: { food: 15, gold: 15 }, seconds: 90, mood: 5, moodDays: 2, opinion: 2, settlerChance: 0.3,
+    props: ["crates", "crates", "feastTable", "bunting", "bunting"],
+    cry: "a harvest race at the hall! Bring your scythe, the purse is 15 gold",
+  },
 };
 
 export const FESTIVAL = {
@@ -102,6 +116,10 @@ export const FESTIVAL = {
   // purse back to the stores.
   WINNER_OPINION: 6,
   HERO_WIN_OPINION: 2,
+  // Q7b.36: the hero who plays their part scores this share of the best rival's skill at 0 and at 100; renown for winning.
+  HERO_LOW: 0.45,
+  HERO_HIGH: 1.3,
+  WIN_RENOWN: 2,
   // Trait colouring of the closing opinion: greedy villagers like a market, devout ones the midwinter fire (an old
   // feast), brave ones a contest.
   TRAIT_BONUS: 2,
@@ -131,7 +149,7 @@ export function festivalCostText(c: FestivalCost): string {
 export interface FestivalPanelInfo {
   // The season line ("Autumn: one festival a season (none held yet)").
   season: string;
-  active?: { kind: FestivalKind; label: string; secondsLeft: number; line: string; entrants?: string[] };
+  active?: { kind: FestivalKind; label: string; secondsLeft: number; line: string; entrants?: string[]; heroPlays?: boolean };
   options: { kind: FestivalKind; label: string; cost: string; enabled: boolean; reason: string; blurb: string; contest: boolean }[];
   // The last festivals' outcomes (newest first).
   recent: string[];

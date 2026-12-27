@@ -149,15 +149,14 @@ export const MOB_SPRITE_URL_OVERRIDES: Partial<Record<MobKind, string>> = {
   batteringRam: "/sprites/cart.png",
   catapult: "/sprites/crate.png",
   goblinRider: "/sprites/wolf.png",
-  // Settlement folk have no art of their own; borrow the colonist sprites (tinted via MOB_TINT below).
-  townGuard: "/sprites/militia.png",
-  townArcher: "/sprites/archer.png",
-  townKnight: "/sprites/knight.png",
-  townFarmer: "/sprites/farmer.png",
-  townMiner: "/sprites/rockMiner.png",
-  townPriest: "/sprites/bishop.png",
-  // Gap closure G7: the quest giver borrows the artisan (gold tint) until it has art (SPRITES.md #104).
-  townHerald: "/sprites/artisan.png",
+  // Settlement folk, in their own blue livery.
+  townGuard: "/sprites/townGuardWalk0.png",
+  townArcher: "/sprites/townArcherWalk0.png",
+  townKnight: "/sprites/townKnightWalk0.png",
+  townFarmer: "/sprites/townFarmerWalk0.png",
+  townMiner: "/sprites/townMinerWalk0.png",
+  townPriest: "/sprites/townPriestWalk0.png",
+  townHerald: "/sprites/townHeraldWalk0.png",
   // Deep mines stand-ins (SPRITES.md #111).
   caveSpider: "/sprites/giantSpider.png",
   caveBat: "/sprites/halfLatch0.png",
@@ -166,9 +165,6 @@ export const MOB_SPRITE_URL_OVERRIDES: Partial<Record<MobKind, string>> = {
 // warm brown until its own set (SPRITES.md #83, MOB_OPTIONAL_VARIANT_URLS) lands.
 export const MOB_TINT: Partial<Record<MobKind, number>> = {
   batteringRam: 0xb07a4a, catapult: 0x9a7048, goblinRider: 0xd89a60,
-  // Forts phase C: settlement guards in blue livery (borrowed colonist art); workers lightly cooled.
-  townGuard: 0x9ab4ff, townArcher: 0x9ab4ff, townKnight: 0x9ab4ff, townFarmer: 0xd8e0ff, townMiner: 0xd8e0ff, townPriest: 0xd8e0ff,
-  townHerald: 0xffd890,
   // Deep mines: a brown cave spider, a dusky bat.
   caveSpider: 0xc89070, caveBat: 0x9a7a8a,
 };
@@ -338,13 +334,13 @@ export const MOB_VARIANT_URLS: Partial<Record<MobKind, MobVariantUrls[]>> = {
   ],
   halfLatch: frameUrls("halfLatch", 5).map((idle) => ({ idle })),
   // Forts phase C: human settlement folk borrow the colonist sets (tinted by MOB_TINT).
-  townGuard: [{ walk: frameUrls("militiaWalk", 4), action: frameUrls("militiaAttack", 3) }],
-  townArcher: [{ walk: frameUrls("archerWalk", 4), action: frameUrls("archerAttack", 6) }],
-  townKnight: [{ walk: frameUrls("knightWalk", 4), action: frameUrls("knightAttack", 4) }],
-  townFarmer: [{ walk: frameUrls("farmerWalk", 4), action: frameUrls("farmerHarvest", 3) }],
-  townMiner: [{ walk: frameUrls("ironMinerWalk", 4), action: frameUrls("ironMinerMine", 3) }],
-  townPriest: [{ walk: frameUrls("bishopWalk", 4), action: frameUrls("bishopHeal", 3) }],
-  townHerald: [{ walk: frameUrls("artisanWalk", 4), action: frameUrls("artisanCraft", 3) }],
+  townGuard: [{ walk: frameUrls("townGuardWalk", 4), action: frameUrls("townGuardAttack", 3) }],
+  townArcher: [{ walk: frameUrls("townArcherWalk", 4), action: frameUrls("townArcherAttack", 3) }],
+  townKnight: [{ walk: frameUrls("townKnightWalk", 4), action: frameUrls("townKnightAttack", 3) }],
+  townFarmer: [{ walk: frameUrls("townFarmerWalk", 4), action: frameUrls("townFarmerAttack", 3) }],
+  townMiner: [{ walk: frameUrls("townMinerWalk", 4), action: frameUrls("townMinerAttack", 3) }],
+  townPriest: [{ walk: frameUrls("townPriestWalk", 4), action: frameUrls("townPriestAttack", 3) }],
+  townHerald: [{ walk: frameUrls("townHeraldWalk", 4), action: frameUrls("townHeraldAttack", 3) }],
   // The monster roster: one look each, 4 walk + 3 attack frames, idle = walk frame 0. The static
   // /sprites/<kind>.png stays as the fallback texture only.
   goblin: [{ walk: frameUrls("goblinWalk", 4), action: frameUrls("goblinAttack", 3) }],
@@ -377,6 +373,8 @@ export const MOB_OPTIONAL_VARIANT_URLS: Partial<Record<MobKind, { walk: string[]
 // Batch 2 (SPRITES.md #83): veteran wolf riders (darker fur, bone trophies) for Hunger-marked riders, only
 // with the base set loaded. The sheet has no veteran attack row: VetAttack is its levelled-spear charge row.
 export const GOBLIN_RIDER_VET_URLS = { walk: frameUrls("goblinRiderVetWalk", 4), action: frameUrls("goblinRiderVetAttack", 3) };
+// A skeleton raised by a spell: a militiaman on the server (`summoned`), drawn as what it is.
+export const SUMMONED_URLS = { walk: frameUrls("summonedSkeletonWalk", 4), action: frameUrls("summonedSkeletonAttack", 3) };
 // The Ogre Warlord boss (an ogre with boss "warlord"; SPRITES.md #15), loaded optionally: without it the
 // boss stays the plain ogre set drawn BOSS_RENDER_SCALE larger. Walk / attack as usual; standing still it
 // shows `idle`, and plays its `roar` when first seen and then every WARLORD_ROAR_EVERY_MS while idle.

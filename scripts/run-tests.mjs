@@ -38,7 +38,8 @@ const TSX = [path.join(SERVER_DIR, "node_modules/tsx/dist/cli.mjs"), path.join(R
   existsSync(p),
 );
 const LOG_DIR = path.join(os.tmpdir(), "colony-test-logs");
-const PORT_BASE = 31000;
+// COLONY_TEST_PORT_BASE: runs side by side (chunks, another checkout) each take their own range.
+const PORT_BASE = Number(process.env.COLONY_TEST_PORT_BASE) || 31000;
 const PORT_BLOCK = 10;
 const NEVER_PORTS = new Set([8080, 5173, 5175]);
 const DEFAULT_TIMEOUT_S = 900;

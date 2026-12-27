@@ -1,3 +1,4 @@
+import {miniGamesOn} from './modBuildings.js';
 import { gameDay } from "./today.js";
 import { itemCount, addItem } from "./items.js";
 import { sendTo } from "./net.js";
@@ -34,6 +35,11 @@ export function furnitureView(p:Player,map:InteriorMap,own:boolean,excluded:{x:n
   const node=d.action==='mine'?mineNodeLive(p,q.x,q.y,q.prop):undefined;if(node)return{...q,label:node.label,action:d.action,prompt:node.prompt,empty:node.empty,...(node.ore?{ore:node.ore}:{})};
   const empty=d.action==='equipment'?(own?withClan(clanOf(p),()=>state.equipment[q.prop==='weaponRack'?'weapon':'armour'].slice(1).every(n=>n<=0)):count(s,q.prop)<=0):s?.itemTaken===true;return{...q,label:d.label,action:d.action,prompt:empty?'Examine empty storage':d.prompt,empty,off:!!s?.off,cleared:!!s?.cleared};});
 }
+const MINI_PROP:Partial<Record<TileType,string>>={
+ [TileType.BarnPost]:'hay',[TileType.LivestockBarn]:'hay',[TileType.SheepPen]:'hay',[TileType.PigSty]:'hay',[TileType.Stables]:'hay',
+ [TileType.LumberjackPost]:'timberProp',[TileType.SiegeWorkshop]:'timberProp',[TileType.RockMinePost]:'oreFace',[TileType.HunterHut]:'weaponRack',
+ [TileType.MilitiaPost]:'weaponRack',[TileType.ArcherPost]:'weaponRack',[TileType.CityWatch]:'weaponRack',[TileType.ChurchPost]:'altar',
+};
 export function useFurniture(p:Player,q:InteriorMap['props'][number],ctx:FurnitureContext,op='',arg=''){
  const I=p.interior,d=FURNITURE[q.prop];if(!I||p.dead||!d)return false;
  const hx=I.x/TILE_SIZE-.5,hy=I.y/TILE_SIZE-.5,solid=interiorSolidGrid(ctx.map);solid[q.y*ctx.map.w+q.x]=0;
@@ -41,7 +47,10 @@ export function useFurniture(p:Player,q:InteriorMap['props'][number],ctx:Furnitu
  const id=key(p,q),s=objects.get(id)??{},at={key:I.key,x:(q.x+.5)*TILE_SIZE,y:(q.y+.5)*TILE_SIZE,anchor:{x:I.tx,y:I.ty}};
  const save=()=>{objects.set(id,s);furnitureVersion++;ctx.refresh();};
  const choice=(label:string,action:string,value='',disabled?:string):ChoiceRt=>({label,action:'interiorObject' as any,arg:JSON.stringify({x:q.x,y:q.y,op:action,arg:value}),disabled});
- const show=(text:string,choices:ChoiceRt[]=[],narration?:Narration)=>furnitureTalk(p,d.label,text,choices,at,narration);
+ // Phase 7b: the prop where the work of a building without a crafting block is done by hand; one more choice on it.
+ const mini:ChoiceRt[]=ctx.own&&MINI_PROP[I.tile as TileType]===q.prop?miniGamesOn(I.tx,I.ty).map(g=>({label:`${g.label}: do it by hand (mini game)`,action:'miniGame' as const})):[];
+ const show=(text:string,choices:ChoiceRt[]=[],narration?:Narration)=>furnitureTalk(p,d.label,text,[...mini,...choices],at,narration);
+ if(mini.length&&!op&&q.prop==='hay'){show('Fodder for the animals, and work for willing hands.',[choice('Open the stores','stockpile')]);return true;}
  const safe=()=>!ctx.hostile||!interiorEnemiesNear(p,q.x,q.y,4);
  const reveal=()=>{const lore=loreFor(p,q.prop);lifeOf(p).flags[`worldLore:${lore.id}`]=1;sendJournal(p);return `${lore.title}\n\n${lore.text}`;};
  if(ctx.own&&['workbench','clayTrough','cheeseRack'].includes(q.prop)&&interiorAnimalWork(p))return true;
