@@ -5,6 +5,7 @@ import { sanitizeReign } from "./reignLog.js";
 import { dockLands, fishInStore } from "./fishing.js";
 import { DISH_IDS, KNOWN_DISHES, type DishId } from "@colony/shared/cooking";
 import { sanitizeDirector } from "./directorPlan.js";
+import { sanitizeCrusade } from "./crusadeView.js";
 import { sanitizeSpoils } from "./spoilsData.js";
 import { sanitizeRenown } from "./renown.js";
 import { sanitizeRoles } from "./companionRoles.js";
@@ -832,6 +833,7 @@ export function progressForSave(c: Clan): ClanProgress {
     ...(c.progress.settledDay !== undefined ? { settledDay: c.progress.settledDay } : {}),
     ...(c.progress.smallDays ? { smallDays: c.progress.smallDays } : {}),
     ...(sanitizeDirector(c.progress.director) ? { director: sanitizeDirector(c.progress.director) } : {}),
+    ...(sanitizeCrusade(c.progress.crusade) ? { crusade: sanitizeCrusade(c.progress.crusade) } : {}),
     ...(c.progress.tavernTold ? { tavernTold: true } : {}),
     ...(sanitizeReign(c.progress.reign) ? { reign: sanitizeReign(c.progress.reign) } : {}),
     ...(c.progress.recipeBook?.length ? { recipeBook: [...c.progress.recipeBook] } : {}),
@@ -865,6 +867,7 @@ export function restoreProgress(c: Clan, saved: ClanProgress | undefined) {
     if (typeof saved.smallDays === "number") c.progress.smallDays = saved.smallDays;
     if (sanitizeReign(saved.reign)) c.progress.reign = sanitizeReign(saved.reign);
     if (sanitizeDirector(saved.director)) c.progress.director = sanitizeDirector(saved.director);
+    if (sanitizeCrusade(saved.crusade)) c.progress.crusade = sanitizeCrusade(saved.crusade);
     if (saved.tavernTold === true) c.progress.tavernTold = true;
     const book = Array.isArray(saved.recipeBook) ? DISH_IDS.filter((d) => saved.recipeBook!.includes(d)) : [];
     if (book.length) c.progress.recipeBook = book;

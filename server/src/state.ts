@@ -403,6 +403,7 @@ export interface ClanProgress {
   reign?: import("./reignLog.js").ReignLog; // Q7.5
   recipeBook?: import("@colony/shared/cooking").DishId[]; // Q7.1: dishes found (KNOWN_DISHES are known anyway)
   director?: DirectorState; // Q6.6 (director.ts)
+  crusade?: import("./crusadeView.js").CrusadeState; // Q7.11
   tavernTold?: boolean;
   // Q5.11 (modeTips.ts): the mode tips already seen.
   modeTips?: string[];

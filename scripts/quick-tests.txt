@@ -181,3 +181,4 @@ server/life-events-test.mts
 server/garrison-tactics-test.mts
 server/industry-more-test.mts
 server/friends-test.mts
+server/crusade-test.mts

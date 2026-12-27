@@ -106,6 +106,7 @@ import { updateGroundItems } from "./groundItems.js";
 import { captivesAtDawn, pruneBodiesAtDawn, updateSpoils } from "./spoils.js";
 import { updateVillage, villageDawn } from "./village.js";
 import { courtDawn, updateCourt } from "./court.js";
+import { updateCrusade } from "./crusade.js";
 import { festivalsDawn, updateFestivals } from "./festivals.js";
 import "./groupTactics/index.js"; // tells tactics.ts which tactics there are
 
@@ -196,6 +197,7 @@ export function stepSimulation() {
   updateVillage();
   // Holding court: cases lapse, new cases arise every few days (once a second).
   updateCourt();
+  updateCrusade();
   // Festivals: running festivals end on time (once a second).
   updateFestivals();
   // Difficulty scaling: each clan's power re-read and its threat stepped (once a second).

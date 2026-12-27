@@ -412,19 +412,21 @@ export function kinWord(of: Colonist, dead: Colonist): string | null {
 }
 // combat.ts damageColonist: a person was killed. Their named family mourn (and blame an absent hero more); their own
 // requests are dropped.
-export function noteVillagerDeath(dead: Colonist) {
+// `how`: a death far from here ("died in the Hallowlands"), with nobody near to have seen or stopped it.
+export function noteVillagerDeath(dead: Colonist, how = "was killed") {
+  const far = how !== "was killed";
   if (!dead.person) return;
   // Holding court: who they left behind (before the romance links are cleared below).
   noteCourtDeath(dead);
   if (!dead.creativeSpawned) chronicle("village", "In memory of " + dead.person.name + ", " + workRoleLabel(dead) + ".", tileOf(dead));
   const clan = dead.clan ?? 0;
-  const near = heroNear(clan, dead, VILLAGE.HERO_NEAR_TILES);
+  const near = !far && heroNear(clan, dead, VILLAGE.HERO_NEAR_TILES);
   const day = gameDay();
-  if (!dead.creativeSpawned) addTiding(clan, "death", `death:${dead.id}`, `${dead.person.name} was killed.`, tileOf(dead), { notWitness: dead.id });
+  if (!dead.creativeSpawned && !far) addTiding(clan, "death", `death:${dead.id}`, `${dead.person.name} was killed.`, tileOf(dead), { notWitness: dead.id });
   const friends = new Set(friendsOf(dead).map((f) => f.id));
   // Who was upon them: said of it later ("I lost my child Tom to an orc").
   let killer: Mob | undefined;
-  for (const m of mobs.values()) if (m.hp > 0 && isHostile(m) && distTiles(dead, m) <= 4 && (!killer || distTiles(dead, m) < distTiles(dead, killer))) killer = m;
+  if (!far) for (const m of mobs.values()) if (m.hp > 0 && isHostile(m) && distTiles(dead, m) <= 4 && (!killer || distTiles(dead, m) < distTiles(dead, killer))) killer = m;
   for (const c of namedVillagers(clan)) {
     if (c.id === dead.id) continue;
     const rel = kinWord(c, dead) ?? (c.person!.village!.sweetheart === dead.id ? "sweetheart" : null);
@@ -432,7 +434,7 @@ export function noteVillagerDeath(dead: Colonist) {
       c.person!.village!.mourningUntil = day + VILLAGE.MOURNING_DAYS;
       delete c.person!.village!.comfortedBy;
       noteLife(c, "friend", dead.person.name);
-      noteMood(c, MOOD.friendDeath, `their friend ${dead.person.name} was killed`, MOOD.friendDays);
+      noteMood(c, MOOD.friendDeath, `their friend ${dead.person.name} ${how}`, MOOD.friendDays);
       addOpinion(c, near ? VILLAGE.FRIEND_DEATH_NEAR_OPINION : VILLAGE.FRIEND_DEATH_OPINION, `lost their friend ${dead.person.name}`);
       continue;
     }
@@ -441,7 +443,7 @@ export function noteVillagerDeath(dead: Colonist) {
     m.mourningUntil = day + VILLAGE.MOURNING_DAYS;
     delete m.comfortedBy;
     noteLife(c, "lost", `${rel} ${dead.person.name}${killer ? ` to ${aMob(killer)}` : ""}`);
-    noteMood(c, MOOD.familyDeath, `their ${rel} ${dead.person.name} was killed`, MOOD.familyDays);
+    noteMood(c, MOOD.familyDeath, `their ${rel} ${dead.person.name} ${how}`, MOOD.familyDays);
     addOpinion(c, near ? VILLAGE.FAMILY_DEATH_NEAR_OPINION : VILLAGE.FAMILY_DEATH_OPINION, near ? `lost their ${rel} ${dead.person.name}, though you fought` : `lost their ${rel} ${dead.person.name} while you were away`);
     chronicle("village", `${c.person!.name} mourns their ${rel}, ${dead.person.name}.`, tileOf(c));
   }

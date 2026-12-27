@@ -33,7 +33,7 @@ import { addBond, addOpinion, bondOf, familyLinks, hash, kinWord, namedVillagers
 // ---- state ----
 export type CaseKind =
   | "boundary" | "granaryTheft" | "ironFirstPick" | "inheritance" | "betrothal" | "brawl" | "debt" | "livestock" | "poacher"
-  | "widow" | "tithe" | "wanderer"; // wanderer: only when the event director sends one (Q6.6)
+  | "widow" | "tithe" | "wanderer" | "crusadeCall" | "crusadeLetter" | "crusadeRelic"; // the last three: crusade.ts; wanderer: only when the event director sends one (Q6.6)
 export const CASE_KINDS: CaseKind[] = ["boundary", "granaryTheft", "ironFirstPick", "inheritance", "betrothal", "brawl", "debt", "livestock", "poacher", "widow", "tithe"];
 
 export interface Dispute {
@@ -166,8 +166,8 @@ const traitOf = (c: Colonist) => c.person!.village!.trait;
 const stockOf = (clan: number, k: ResourceKey) => withClan(clanById(clan), () => state.stock[k] ?? 0);
 
 // ---- the cases ----
-interface Binding { a: Colonist; b: Colonist; place?: Spot; data?: Record<string, string | number> }
-interface Ruling {
+export interface Binding { a: Colonist; b: Colonist; place?: Spot; data?: Record<string, string | number> }
+export interface Ruling {
   id: string;
   label: string;
   // Base change of each party's opinion of the hero (before traits and reputation).
@@ -193,7 +193,7 @@ interface Ruling {
   cry: string;
   act?: (d: Dispute, a: Colonist, b: Colonist) => void;
 }
-interface Template {
+export interface Template {
   kind: CaseKind;
   title: (d: Dispute) => string;
   theft?: boolean;
@@ -475,6 +475,12 @@ const TEMPLATES: Template[] = [
   },
 ];
 const TEMPLATE_BY_KIND = new Map(TEMPLATES.map((t) => [t.kind, t]));
+// Other files' cases (crusade.ts), heard like the rest.
+export function addCases(more: Template[]) {
+  for (const t of more) { TEMPLATES.push(t); TEMPLATE_BY_KIND.set(t.kind, t); }
+}
+// Happiness for MOOD_DAYS from something that is no ruling.
+export const clanMood = (clan: number, pts: number) => void courtOf(clan).moods.push({ pts, until: gameDay() + COURT.MOOD_DAYS - 1 });
 export const caseTitle = (d: Dispute) => TEMPLATE_BY_KIND.get(d.kind)!.title(d);
 export function rulingsOf(d: Dispute): Ruling[] {
   return TEMPLATE_BY_KIND.get(d.kind)!.rulings(d);

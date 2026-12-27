@@ -1,3 +1,4 @@
+import {crusadeFact} from "../crusadeView.js";
 import {lifeFact,lifeOfVillager} from '../lifeEvents.js';
 import { calendarNow, weatherNow } from "../today.js";
 import { STOP, words } from "./words.js";
@@ -43,6 +44,7 @@ export function buildKnowledge(s:Speaker,p:Player,name:string,role:string,questi
  for(const f of extra)add(f,words(f),0,{always:true});
  if('virtual' in s)for(const f of s.publicFacts)add(f,words(f),0,{always:true});
  const cal=calendarNow();add(`The season is ${cal.season}; the weather is ${weatherNow()}.`,['season','weather','rain','snow','cold','warm','winter','summer','spring','autumn','harvest'],0,{always:true});
+ const away=c?crusadeFact(c.clan??0):"";if(away)add(away,[...words(away),"crusade","war","gone","sea","news"],1);
  if(v){
   add(`You feel ${v.word} towards the hero (opinion ${v.opinion}). People know you as ${v.trait}.`,['hero','opinion','think','trust'],0,{always:true});
   if(v.mourning)add('You are in mourning for someone who died recently.',['sad','grief','mourning','dead','died','feel'],2);

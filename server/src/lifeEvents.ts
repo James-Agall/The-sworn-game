@@ -3,12 +3,12 @@
 import type { Colonist, Player } from "./types.js";
 import { gameDay } from "./today.js";
 
-export type LifeKind = "saved" | "lost" | "friend" | "married" | "child" | "home";
+export type LifeKind = "saved" | "lost" | "friend" | "married" | "child" | "home" | "crusade";
 // what: the danger, the person's name or the kin word with the name ("son Tom to a wolf"); by: the hero's profile key.
 export interface LifeEvent { day: number; kind: LifeKind; what: string; by?: string }
 export const LIFE_KEPT = 8;
 // What goes first when the list is full: the smallest matters, then the oldest.
-const WEIGHT: Record<LifeKind, number> = { lost: 5, married: 4, child: 4, saved: 3, friend: 2, home: 1 };
+const WEIGHT: Record<LifeKind, number> = { lost: 5, married: 4, child: 4, saved: 3, friend: 2, home: 1, crusade: 5 };
 
 export function noteLife(c: Colonist, kind: LifeKind, what: string, by?: string) {
   const m = c.person?.village;
@@ -31,6 +31,7 @@ export function lifeLine(e: LifeEvent, hero?: string): string {
   if (e.kind === "friend") return `My friend ${e.what} was killed ${when}. I still look for that face.`;
   if (e.kind === "married") return `${e.what === "the hero" ? "You and I" : `${e.what} and I`} were married ${when}. That was a good day.`;
   if (e.kind === "child") return `My child ${e.what} was born ${when}. Nothing was the same after.`;
+  if (e.kind === "crusade") return `I stood on the wall at the First Wound, ${e.what}. I came home ${when}. The songs leave most of it out.`;
   return `My home was destroyed ${when}. You do not forget the sound of it.`;
 }
 // The same as a fact for the model, told to the villager.
@@ -41,12 +42,13 @@ export function lifeFact(e: LifeEvent, hero?: string): string {
   if (e.kind === "friend") return `Your friend ${e.what} was killed ${when}.`;
   if (e.kind === "married") return `You and ${e.what} were married ${when}.`;
   if (e.kind === "child") return `Your child ${e.what} was born ${when}.`;
+  if (e.kind === "crusade") return `You went to the Hallowlands with the Crusade, stood on the wall at the First Wound, ${e.what.replace("us", "you")}, and came home ${when}.`;
   return `Your home was destroyed ${when}.`;
 }
 // For the person card.
 export function lifeNote(e: LifeEvent): string {
   const text = e.kind === "saved" ? `saved from ${e.what} by a hero` : e.kind === "lost" ? `lost their ${e.what}` : e.kind === "friend" ? `lost their friend ${e.what}`
-    : e.kind === "married" ? `married ${e.what === "the hero" ? "the hero" : e.what}` : e.kind === "child" ? `their child ${e.what} was born` : "their home was destroyed";
+    : e.kind === "married" ? `married ${e.what === "the hero" ? "the hero" : e.what}` : e.kind === "child" ? `their child ${e.what} was born` : e.kind === "crusade" ? "came home from the Crusade" : "their home was destroyed";
   return `Day ${e.day}: ${text}`;
 }
 export const ASKS_LIFE = /\b(?:worst|best|biggest|hardest|happiest|saddest|proudest) (?:thing|day|time|moment|memory)\b|\btell me (?:about |of )?your life\b|\bwhat has happened to you\b|\bhow has life (?:treated|been)\b|\bwhat (?:have you|you(?:'|’)ve) been through\b|\byour (?:life )?story\b|\bever been in danger\b|\bwho saved you\b/i;
