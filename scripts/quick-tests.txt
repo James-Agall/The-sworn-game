@@ -182,3 +182,4 @@ server/garrison-tactics-test.mts
 server/industry-more-test.mts
 server/friends-test.mts
 server/crusade-test.mts
+server/mods-test.mts

@@ -170,7 +170,7 @@ export function unitStats(c: Colonist) {
   // Soldier levels: +SOLDIER_DAMAGE_PER_LEVEL per level from SOLDIER_BONUS_FROM_LEVEL (1 below it).
   if(c.soldierXp!==undefined&&isSoldierKind(c.kind)){const m=soldierDamageMult(c);if(m!==1)s={...s,damage:s.damage*m};}
   // Q4.9: a soldier of a town's own line (its health is set when it is raised).
-  if (c.line) { const l = TROOP_LINES[c.line]; if (l.damage !== 1 || l.speed !== 1) s = { ...s, damage: s.damage * l.damage, speed: s.speed * l.speed }; }
+  if (c.line && TROOP_LINES[c.line]) { const l = TROOP_LINES[c.line]; if (l.damage !== 1 || l.speed !== 1) s = { ...s, damage: s.damage * l.damage, speed: s.speed * l.speed }; }
   // Companions section 2: a revived follower strikes at FOLLOW_REVIVE_DAMAGE_MULT while it recovers.
   if (c.recover) s = { ...s, damage: s.damage * FOLLOW_REVIVE_DAMAGE_MULT };
   // Q4b.5: an archer of an army out of ammunition (armyUpkeep.ts).

@@ -79,6 +79,7 @@
     "./expeditions": "./src/expeditions.ts",
     "./village": "./src/village.ts",
     "./court": "./src/court.ts",
+    "./mods": "./src/mods.ts",
     "./festivals": "./src/festivals.ts",
     "./watch": "./src/watch.ts",
     "./workplaces": "./src/workplaces.ts",

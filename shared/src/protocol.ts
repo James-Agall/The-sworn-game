@@ -1610,7 +1610,7 @@ export type ClientMessage =
   | { type: "join"; name?: string }
   // seq: the client's input counter, echoed back as PlayerSnapshot.seq (client-side prediction).
   | { type: "input"; dx: number; dy: number; seq?: number }
-  | { type: "setTile"; tileX: number; tileY: number; tile: TileType }
+  | { type: "setTile"; tileX: number; tileY: number; tile: TileType; mod?: string } // mod: a mod's building (mods.ts)
   // Modular building phase 1: blueprints for a structure piece (shared/src/structures.ts STRUCTURE_TILES, or
   // Empty to cancel blueprints) on many tiles at once, flattened [x, y, ...] (a painted wall line, a room
   // outline, a floor rectangle). No reach limit: tiles within STRUCTURE_ORDER_RANGE_TILES of the hero or an own
@@ -1876,6 +1876,7 @@ export type ServerMessage =
       water?: import("./water.js").WaterSummary;
       // MatchInfo.run.
       run?: string;
+      mods?: import("./mods.js").ModFile[]; // Q7.12: what is on, for the client to add too
     }
   | {
       type: "snapshot";

@@ -1,4 +1,5 @@
 import { clockMs } from "./repeatable.js";
+import { modFiles } from "@colony/shared/mods";
 import type { WebSocket } from "ws";
 import { randomUUID } from "node:crypto";
 // net.ts: Networking: the HTTP/WebSocket server objects, broadcasts, welcome, fog of war, fight notifiers, view culling.
@@ -193,6 +194,7 @@ export function sendWelcome(player: Player) {
     ...(state.creative ? { creative: true } : {}),
     ...(worldWater ? { water: worldWater } : {}),
     run: SERVER_RUN,
+    ...(modFiles().length ? { mods: modFiles() } : {}),
   };
   player.socket.send(JSON.stringify(welcome));
   sendChronicle(player);

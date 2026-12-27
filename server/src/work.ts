@@ -17,6 +17,7 @@
 //    and stays until Unassign (unassignWorker: back to the village, not refilled onto that post by priorities for
 //    WORK_UNASSIGN_HOLD_TICKS) or its work type is set off. Sleep, meals and shelter are unchanged.
 // Runtime job state is not saved (a load re-decides); priorities and the mode are.
+import { modWorkMult } from "./modBuildings.js";
 import { giveUpStation, roundOf, roundRoleLabel } from "./rounds.js";
 import { mealWorkMult } from "./cooking.js";
 import { moodWorkMult } from "./moodMult.js";
@@ -138,7 +139,7 @@ export function workPlacesAt(tx: number, ty: number): number | undefined {
 // COLONY_UNLOCK_ALL (like the tier speed); free villagers (posted at a Town Center) get none.
 export function buildingLevelWorkMult(c: Colonist): number {
   if (state.testUnlockAll || c.kind === "villager" || !isWorkBuilding(c.postX, c.postY)) return 1;
-  return 1 + BUILDING_LEVEL_WORK_BONUS * (Math.min(Math.max(getBuildingLevel(c.postX, c.postY), 1), 3) - 1);
+  return modWorkMult(c.postX, c.postY) * (1 + BUILDING_LEVEL_WORK_BONUS * (Math.min(Math.max(getBuildingLevel(c.postX, c.postY), 1), 3) - 1));
 }
 // The kind of worker a work building takes (for a building with nobody on it and no vacancy queued).
 const POST_KINDS: ColonistKind[] = ["lumberjack", "farmer", "ironMiner", "rockMiner", "hunter", "forager", "farmhand", "artisan"];

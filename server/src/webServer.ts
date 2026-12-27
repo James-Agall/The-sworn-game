@@ -5,6 +5,7 @@ import { SERVER_RUN, setSockets } from "./net.js";
 import type { MatchInfo } from "@colony/shared/protocol";
 import { MAX_MESSAGE_BYTES, checkAccess, isHostRequest, originAllowed } from "./access.js";
 import { recentLog } from "./recentLog.js";
+import { modsStatus } from "./mods.js";
 import { strategyLog } from "./llm/strategy.js";
 import { chooseDialogueMode, dialogueStatus } from "./llm/remembered.js";
 import { clans, players, state } from "./state.js";
@@ -54,6 +55,13 @@ export const answer: RequestListener = (req, res) => {
       if (set) await openToFriends(open === "1");
       res.writeHead(200, json); res.end(JSON.stringify(friendsStatus()));
     })().catch((err) => { console.error("[friends]", err); res.writeHead(500, json); res.end("{}"); });
+    return;
+  }
+  // Q7.12 Settings > Mods: what is on and what was refused. The host only: it names a folder.
+  if (req.method === "GET" && req.url?.split("?")[0] === "/mods") {
+    const ok = isHostRequest(req) && originAllowed(req);
+    res.writeHead(ok ? 200 : 403, json);
+    res.end(ok ? JSON.stringify(modsStatus()) : "{}");
     return;
   }
   // Q5.6 Settings > Copy log: the newest server lines, for a bug report. The host only: they can name files and players.

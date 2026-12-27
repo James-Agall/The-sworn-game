@@ -55,6 +55,8 @@ import "./pathfinding.js";
 import { farmPlotIndices, farmStagesForSnapshot, handleBuyWithGold, handleExchangeResource } from "./economy.js";
 import { generateWorld, worldBusy, worldJob } from "./worldgen.js";
 import { loadCampTemplates } from "./camps.js";
+import { loadMods } from "./mods.js";
+import { placeWithMod, withModInfo } from "./modBuildings.js";
 import { loadBuildingTemplates } from "./buildingTemplates.js";
 import { loadSettlementTemplates } from "./settlementTemplates.js";
 import { loadSiteTemplates } from "./siteTemplates.js";
@@ -140,6 +142,7 @@ setTile(tileIndex(TOWN_CENTER_TILE.x, TOWN_CENTER_TILE.y), TileType.TownCenter);
 
 // Camp templates: a broken built-in fails the boot here, before any world is made.
 loadCampTemplates();
+loadMods();
 loadBuildingTemplates();
 loadSettlementTemplates();
 loadSiteTemplates();
@@ -382,7 +385,7 @@ function handleMessage(player: Player, message: ClientMessage) {
       player.inputRecvAt = performance.now();
     }
   } else if (message.type === "setTile") {
-    handleSetTile(player, message.tileX, message.tileY, message.tile);
+    placeWithMod(player, message.tileX, message.tileY, message.tile, message.mod, () => handleSetTile(player, message.tileX, message.tileY, message.tile), (text) => sendTo(player, { type: "event", category: "build", text }));
   } else if (message.type === "placeStructure") {
     handlePlaceStructure(player, message.tile, message.tiles, message.rot);
   } else if (message.type === "blueprintList") {
@@ -467,7 +470,7 @@ function handleMessage(player: Player, message: ClientMessage) {
       type: "buildingInfo",
       tileX: message.tileX,
       tileY: message.tileY,
-      info: buildingInfoFor(message.tileX, message.tileY, player),
+      info: withModInfo(buildingInfoFor(message.tileX, message.tileY, player), message.tileX, message.tileY),
     };
     socket.send(JSON.stringify(reply));
   } else if(message.type==="watchAction"){

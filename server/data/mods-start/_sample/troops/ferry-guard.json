@@ -1,0 +1,12 @@
+{
+  "id": "ferry-guard",
+  "name": "Ferry guard",
+  "about": "Boatmen who learned the spear keeping thieves off the crossing.",
+  "kind": "spearman",
+  "standing": "neutral",
+  "count": 2,
+  "cost": 45,
+  "health": 1.1,
+  "damage": 1.05,
+  "speed": 1
+}

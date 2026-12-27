@@ -6,6 +6,7 @@ import { Sprite } from "pixi.js";
 import { STRUCTURE_FURNITURE_ART, iconImg } from "../spriteRegistry";
 import { setupZones } from "../zones";
 import { setupBlueprints } from "../blueprints";
+import { type ModBuilding, modBuildings, modBuildingTile } from "@colony/shared/mods";
 import { BLUEPRINT_TOOL } from "@colony/shared/buildingTemplates";
 import { ZONE_TOOL_ANIMAL, ZONE_TOOL_ERASE, ZONE_TOOL_HEMP, ZONE_TOOL_HOME, ZONE_TOOL_STOCKPILE, ZONE_TOOL_WHEAT, isZoneTool } from "@colony/shared/zones";
 import { ROOM_TOOL_STONE, ROOM_TOOL_WOOD } from "@colony/shared/structures";
@@ -38,6 +39,25 @@ export function createToolbar(game: ToolbarContext) {
   const { zonesUi, blueprintsUi, placementGhost, configurePlacementGhost, buildRequirementsEl, sendMessage, GOODS_GROUPS, latestStock, setGoodCount } = game;
   const toolButtonEls = new Map<TileType, HTMLButtonElement>();
   const categoryTabEls = new Map<ToolCategory, HTMLButtonElement>();
+  // Q7.12: the mods' buildings, each a button of its own beside the plain ones; `mod` is the one picked.
+  const modButtons = new Map<string, { b: ModBuilding; btn: HTMLButtonElement }>();
+  let mod: ModBuilding | undefined;
+  function showModBuildings() {
+    for (const { btn } of modButtons.values()) btn.remove();
+    modButtons.clear();
+    mod = undefined;
+    for (const b of modBuildings()) {
+      const base = modBuildingTile(b), btn = document.createElement("button");
+      btn.className = "tool-btn";
+      const icon = toolButtonEls.get(base)?.querySelector("img")?.cloneNode() as HTMLImageElement | undefined;
+      btn.append(...(icon ? [icon] : []), document.createTextNode(b.name));
+      btn.addEventListener("click", () => { selectTool(base, true, b); btn.blur(); });
+      document.getElementById("toolbar")!.appendChild(btn);
+      modButtons.set(b.id, { b, btn });
+    }
+    refreshToolbarVisibility();
+    refreshToolbarSelection();
+  }
   function setupToolbar() {
     const container = document.getElementById("toolbar")!;
     for (const tool of TOOLS) {
@@ -95,6 +115,7 @@ export function createToolbar(game: ToolbarContext) {
       const visible = (tool.tile === TileType.Empty || tool.category === game.activeCategory) && (!tool.legacy || game.creativeWorld);
       btn.style.display = visible ? "" : "none";
     }
+    for (const { b, btn } of modButtons.values()) btn.style.display = (TOOLS.find((t) => t.tile === modBuildingTile(b))?.category ?? "civic") === game.activeCategory ? "" : "none";
     // The building templates (Blueprints) are hidden for now outside creative mode: the buildings are single sprites.
     if (game.activeCategory === "blueprints") game.activeCategory = TOOL_CATEGORIES[0].key;
     categoryTabEls.get("blueprints")?.style.setProperty("display", "none");
@@ -103,10 +124,12 @@ export function createToolbar(game: ToolbarContext) {
   }
   function refreshToolbarSelection() {
     for (const [tile, btn] of toolButtonEls) {
-      btn.classList.toggle("selected", tile === game.currentTool);
+      btn.classList.toggle("selected", tile === game.currentTool && !mod);
     }
+    for (const [id, { btn }] of modButtons) btn.classList.toggle("selected", mod?.id === id);
   }
-  function selectTool(tile: TileType, fromUser = false) {
+  function selectTool(tile: TileType, fromUser = false, modBuilding?: ModBuilding) {
+    mod = modBuilding;
     game.currentTool = tile;
     zonesUi.setActive(tile !== TOOL_NONE && (game.activeCategory === "zones" || isZoneTool(tile)));
     blueprintsUi.setActive(false);
@@ -124,6 +147,12 @@ export function createToolbar(game: ToolbarContext) {
     }
     const def = TOOLS.find((t) => t.tile === game.currentTool);
     const text = def && def.cost ? def.cost : "No requirements.";
+    if (mod) {
+      const extra = Object.entries(mod.extraCost ?? {}).map(([k, n]) => `${n} ${k}`).join(", ");
+      const needsFirst = progressionUi.locked()[game.currentTool];
+      buildRequirementsEl.textContent = `${needsFirst ? `Locked. Needs: ${needsFirst.join(", ")}. ` : ""}${mod.name}: ${mod.about}${extra ? ` Costs ${extra} more than a plain ${def?.label ?? mod.like}.` : ""} ${text}`;
+      return;
+    }
     const needs = progressionUi.locked()[game.currentTool];
     buildRequirementsEl.textContent = needs ? `Locked. Needs: ${needs.join(", ")}. ${text}` : text;
   }
@@ -141,5 +170,5 @@ export function createToolbar(game: ToolbarContext) {
   setupCategoryTabs();
   refreshToolbarVisibility();
   selectTool(game.currentTool);
-  return { selectTool, progressionUi, toolButtonEls, refreshToolbarVisibility, applyProgression, refreshCategoryTabSelection, itemTotal };
+  return { showModBuildings, pickedMod: () => mod?.id, selectTool, progressionUi, toolButtonEls, refreshToolbarVisibility, applyProgression, refreshCategoryTabSelection, itemTotal };
 }

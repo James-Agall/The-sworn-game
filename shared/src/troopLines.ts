@@ -49,5 +49,5 @@ export const TROOP_LINES: Record<TroopLineId, TroopLine> = {
   },
 };
 export const isTroopLine = (v: unknown): v is TroopLineId => typeof v === "string" && Object.hasOwn(TROOP_LINES, v);
-export const troopName = (kind: TroopKind, line?: TroopLineId): string => (line && kind !== "villager" ? TROOP_LINES[line].names[kind] : undefined) ?? TROOPS[kind].label;
-export const promotionsFor = (kind: TroopKind, line?: TroopLineId): { to: TroopKind; level: number; cost: number }[] => (line ? TROOP_LINES[line].promotions : PROMOTIONS)[kind] ?? [];
+export const troopName = (kind: TroopKind, line?: TroopLineId): string => (line && kind !== "villager" ? TROOP_LINES[line]?.names[kind] : undefined) ?? TROOPS[kind].label;
+export const promotionsFor = (kind: TroopKind, line?: TroopLineId): { to: TroopKind; level: number; cost: number }[] => ((line && TROOP_LINES[line]?.promotions) || PROMOTIONS)[kind] ?? [];

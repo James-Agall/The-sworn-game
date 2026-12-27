@@ -41,6 +41,7 @@ import { sendEvent } from "./construction.js";
 import type { Colonist, Player, SiteState } from "./types.js";
 import { TROOP_LINES, promotionsFor, troopName, type TroopLineId } from "@colony/shared/troopLines";
 import { joinLine, lineOfTown } from "./townLines.js";
+import { modOffers } from "@colony/shared/mods";
 import { talksFor } from "./treaties.js";
 import { boatOffers, boatRows, havens } from "./ports.js";
 
@@ -91,6 +92,11 @@ function offersOf(s: SiteState, clan: number): TownOffer[] {
       if (taken.has(`${clan}|${s.num}|${period}|${slot}`)) continue;
       out.push({ slot, kind, name: troopName(kind, line), level: kind === "villager" ? 0 : level, cost: TROOPS[kind].cost, wage: TROOPS[kind].wage * upkeepRule() });
     }
+  }
+  // Q7.12: a mod's soldiers come beside the town's own, as many as the mod says.
+  for (const { line: own, troop } of modOffers(line, tier)) for (let i = 0; i < troop.count; i++) {
+    const slot = `${own}:${i}`;
+    if (!taken.has(`${clan}|${s.num}|${period}|${slot}`)) out.push({ slot, kind: troop.kind, name: troop.name, line: own, level, cost: troop.cost, wage: TROOPS[troop.kind].wage * upkeepRule() });
   }
   return out;
 }
@@ -324,7 +330,7 @@ export function handleTownHire(player: Player, num: unknown, slot: unknown) {
       if (!c) return sendEvent(player, "build", "There is no room for them to fall in: move a few steps");
       c.heroName = newPerson("immigrant").name;
       setSoldierLevel(c, offer.level);
-      joinLine(c, lineOfTown(s));
+      joinLine(c, offer.line ?? lineOfTown(s));
       const joined = at.hero ? joinHeroArmy(c, player) : undefined;
       hired.set(c.id, { clan, kind: offer.kind, unpaid: 0 });
       broadcastEvent("build", `${c.heroName}, a ${offer.name.toLowerCase()} of ${s.name}, ${joined === "follow" ? "joins your party" : joined ? "joins your army's march" : home ? "sets off for your Town Center" : "joins your soldiers there"}`);

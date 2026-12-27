@@ -73,7 +73,8 @@ export const PROMOTIONS: Partial<Record<TroopKind, { to: TroopKind; level: numbe
   knight: [{ to: "cavalry", level: 3, cost: 60 }],
 };
 
-export interface TownOffer { slot: string; kind: TroopKind; name: string; level: number; cost: number; wage: number; blocked?: string }
+// line: a mod's soldier (mods.ts).
+export interface TownOffer { line?: import("./troopLines.js").TroopLineId; slot: string; kind: TroopKind; name: string; level: number; cost: number; wage: number; blocked?: string }
 // Q4.10: what stands between you and a town, and what can be done about it (`blocked`: why not now).
 export type TalkAct = "war" | "peace" | "gift" | "tribute" | "untribute" | "demand" | "work";
 export interface TalkOption { act: TalkAct; label: string; note: string; blocked?: string }

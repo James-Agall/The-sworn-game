@@ -1,4 +1,5 @@
 import { taxMood } from "./stewardWords.js";
+import { modHappiness } from "./modBuildings.js";
 import { hired } from "./townLedger.js";
 import { clockMs } from "./repeatable.js";
 import { newId } from "./repeatable.js";
@@ -140,7 +141,7 @@ export function countTilesOfType(tileType: TileType): number {
 
 export function computeColonyHappiness(): number {
   const h = colonyHappinessParts();
-  const happiness = h.taxes + h.foodVariety + h.scenery + h.tavern + h.food + h.tableware + h.rooms + h.drink + h.ale + h.friends + h.court + h.festival + h.passion - h.winterCold - h.coldHomes - h.sickness;
+  const happiness = h.taxes + h.foodVariety + h.scenery + h.tavern + h.food + h.tableware + h.rooms + h.drink + h.ale + h.friends + h.court + h.festival + h.passion + h.mods - h.winterCold - h.coldHomes - h.sickness;
   return Math.max(0, Math.min(100, Math.round(happiness)));
 }
 
@@ -177,6 +178,7 @@ export function colonyHappinessParts() {
 
   // Modular building phase 2: bedrooms (residents' sleep) and the best kitchen (meals), shared/src/rooms.ts.
   return {
+    mods: modHappiness(), // Q7.12
     // Q4b.4: the steward taxing the households.
     taxes: taxMood(state.clan.progress.steward),
     foodVariety: foodVarietyScore * 0.4, scenery: sceneryScore * 0.3, tavern: tavernCoverageScore * 0.3,

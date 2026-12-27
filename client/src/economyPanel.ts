@@ -1,5 +1,6 @@
 // Economy panel (DOM): goods stockpile + Market / Gold Shop, left side. Lifted verbatim from main.ts.
 import { PROGRESSION, type ItemId } from "@colony/shared/progression";
+import { modItems } from "@colony/shared/mods";
 import { TileType } from "@colony/shared/protocol";
 import type { ClientMessage, ServerMessage } from "@colony/shared/protocol";
 import { ITEM_ICON } from "./spriteRegistry";
@@ -28,6 +29,7 @@ export interface EconomyPanelDeps {
 }
 
 export interface EconomyPanelUi {
+  showModItems: () => void;
   GOODS_GROUPS: { heading: string; goods: { key: GoodKey; label: string }[] }[];
   latestStock: Partial<Record<GoodKey, number>>;
   setGoodCount(key: string, n: number): void;
@@ -238,6 +240,7 @@ export function setupEconomyPanel(deps: EconomyPanelDeps): EconomyPanelUi {
       { key: `gear:armour:${t}`, label: `Armour T${t}`, icon: ITEM_ICON[`gear:armour:${t}`] },
     ]),
   });
+  const groupBodies = new Map<string, HTMLElement>();
   for (const group of groupRows) {
     const heading = document.createElement("div");
     heading.className = "econ-heading econ-fold";
@@ -264,7 +267,10 @@ export function setupEconomyPanel(deps: EconomyPanelDeps): EconomyPanelUi {
     });
     goodsListEl.append(heading, body);
     if (group.heading === "Gear") body.append(document.getElementById("stat-equipment")!);
-    for (const good of group.rows) {
+    groupBodies.set(group.heading, body);
+    for (const good of group.rows) addGoodRow(body, good);
+  }
+  function addGoodRow(body: HTMLElement, good: (typeof groupRows)[number]["rows"][number]) {
       const row = document.createElement("div");
       row.className = "econ-row zero";
       const label = document.createElement("span");
@@ -296,6 +302,15 @@ export function setupEconomyPanel(deps: EconomyPanelDeps): EconomyPanelUi {
       row.append(label, value);
       body.appendChild(row);
       goodsRows.set(good.key, { row, value });
+  }
+  // Q7.12: the rows of the mods' items, in place of those of the world before.
+  let modRows: string[] = [];
+  function showModItems() {
+    for (const key of modRows) { goodsRows.get(key)?.row.remove(); goodsRows.delete(key); }
+    modRows = modItems().map((id) => `item:${id}`);
+    for (const id of modItems() as ItemId[]) {
+      const def = PROGRESSION.items[id];
+      addGoodRow(groupBodies.get(ITEM_GROUP_HEADING[def.group])!, { key: `item:${id}`, label: def.label, icon: ITEM_ICON[`item:${id}`] });
     }
   }
 
@@ -376,5 +391,5 @@ export function setupEconomyPanel(deps: EconomyPanelDeps): EconomyPanelUi {
     for (const { btn, from, give } of marketButtons) btn.disabled = snap[from] < give;
     for (const { btn, cost } of goldShopButtons) btn.disabled = snap.gold < cost;
   }
-  return { GOODS_GROUPS, latestStock, setGoodCount, refreshWorkerCounts, refreshEconomyPanel };
+  return { GOODS_GROUPS, latestStock, setGoodCount, refreshWorkerCounts, refreshEconomyPanel, showModItems };
 }

@@ -2,6 +2,7 @@ import "./clientLog"; // first: keeps early page errors for Settings > Copy log
 import { onAchievements, onReignEnd, setupReignEnd } from "./reign";
 import { createHeroWork } from "./game/heroWork";
 import { setupModeTips } from "./modeTips";
+import { useMods } from "./mods";
 import { installKeymap } from "./keymap";
 import { scaleCanvas, uiScale } from "./uiScale";
 import { showStrategyDebug } from "./strategyDebug";
@@ -1982,7 +1983,7 @@ async function main() {
   // ---- Economy panel (DOM): goods stockpile + Market / Gold Shop, left side ----
   // The canvas HUD keeps the core numbers (wood/iron/rock/gold/pop/time); everything else lives here.
 
-  const { GOODS_GROUPS, latestStock, setGoodCount, refreshWorkerCounts, refreshEconomyPanel } = setupEconomyPanel({
+  const { GOODS_GROUPS, latestStock, setGoodCount, refreshWorkerCounts, refreshEconomyPanel, showModItems } = setupEconomyPanel({
     send: (m) => sendMessage(m),
     tileAt,
     craftPanelHidden: () => progressionUi.craftPanelEl.hidden && !progressionUi.craftWindowOpen(),
@@ -2033,7 +2034,7 @@ async function main() {
   let creativeWorld = false;
   // Declared before createToolbar: its initial setup reads it.
   let activeCategory: ToolCategory = TOOL_CATEGORIES[0].key;
-  const { selectTool, progressionUi, toolButtonEls, refreshToolbarVisibility, applyProgression, refreshCategoryTabSelection, itemTotal } = createToolbar({
+  const { showModBuildings, pickedMod, selectTool, progressionUi, toolButtonEls, refreshToolbarVisibility, applyProgression, refreshCategoryTabSelection, itemTotal } = createToolbar({
     zonesUi, blueprintsUi, placementGhost, configurePlacementGhost, buildRequirementsEl, sendMessage, GOODS_GROUPS,
     latestStock, setGoodCount,
     get activeCategory() { return activeCategory; }, set activeCategory(v) { activeCategory = v; },
@@ -2216,6 +2217,7 @@ async function main() {
     }
     if (message.type === "welcome") {
       socket.welcomed(message.run);
+      useMods(message.mods ?? []); showModItems(); showModBuildings();
       heroPredictor.reset(); serverClock.reset(); lastSnapshotTick = -1; predictionOn = false;
       partyUi.reset();
       modeTips?.reset();
@@ -3377,7 +3379,7 @@ async function main() {
     if (value !== TileType.Empty) {
       pendingPlacements.set(tileY * worldTilesX + tileX, { tile: value, at: performance.now() });
     }
-    socket.send(JSON.stringify({ type: "setTile", tileX, tileY, tile: value }));
+    socket.send(JSON.stringify({ type: "setTile", tileX, tileY, tile: value, ...(value !== TileType.Empty && pickedMod() ? { mod: pickedMod() } : {}) }));
   }
   // Modular building phase 3: what each zone tool paints.
   const ZONE_TOOL_KIND: Record<number, { kind: ZoneKind; crop?: "wheat" | "hemp" }> = {

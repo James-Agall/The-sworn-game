@@ -98,6 +98,7 @@ async function start() {
     COLONY_SETTLEMENT_USER_DIR: path.join(TEMPLATES, "settlements"),
     COLONY_SITE_USER_DIR: path.join(TEMPLATES, "sites"),
     COLONY_POI_USER_DIR: path.join(TEMPLATES, "pois"),
+    SWORN_MODS_DIR: path.join(USER, "mods"),
     COLONY_CASTLE_RUIN_USER_DIR: path.join(TEMPLATES, "castle-ruins"),
   });
   delete process.env.COLONY_TEST_HOOKS;

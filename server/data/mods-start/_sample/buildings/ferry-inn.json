@@ -1,0 +1,9 @@
+{
+  "id": "ferry-inn",
+  "name": "Ferry inn",
+  "about": "A tavern by the crossing, with a bed for anyone who missed the boat.",
+  "like": "Tavern",
+  "extraCost": { "wood": 15, "clothes": 2 },
+  "work": 1.15,
+  "happiness": 2
+}

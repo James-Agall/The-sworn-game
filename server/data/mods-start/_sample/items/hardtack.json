@@ -1,0 +1,15 @@
+{
+  "id": "hardtack",
+  "name": "Hardtack",
+  "about": "A biscuit baked twice. It keeps for a year and tastes like it.",
+  "group": "food",
+  "picture": "flatbread",
+  "food": { "food": 2, "happiness": 1, "keeps": true },
+  "recipe": {
+    "station": "Bakery",
+    "makes": 3,
+    "seconds": 30,
+    "upTo": 30,
+    "items": { "flour": 2 }
+  }
+}
