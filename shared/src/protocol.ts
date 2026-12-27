@@ -2292,3 +2292,6 @@ export interface StoreView {
 // Q4.16: a fallen hero (server/src/downed.ts). `left`: seconds until they rise, bleed out (`bleeding`) or can escape
 // (captured). `coming`: how many are on their way to help. `ransom`: what the captors ask.
 export interface DownedSnapshot { kind: "wounded" | "robbed" | "captured"; left: number; bleeding?: boolean; coming?: number; ransom?: number; canPay?: boolean }
+
+// Q7.9 Settings > Play with a friend (GET /friends, the host only): addresses are host:port, the likeliest first.
+export interface FriendsStatus { open: boolean; addresses: string[]; password: string; guests: number }

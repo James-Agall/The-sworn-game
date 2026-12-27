@@ -17,7 +17,7 @@ export const FIRST_TOKEN_BUDGET_MS=Number(process.env.SWORN_LLM_FIRST_TOKEN_BUDG
 export const FIRST_TOKEN_CUTOFF_MS=Number(process.env.SWORN_LLM_FIRST_TOKEN_CUTOFF_MS)||3000;
 // Past this long without an answer the model may have unloaded (keep_alive 30m): wait for it to load instead.
 const WARM_FOR_MS=25*60_000;
-interface Job { enough?:(text:string)=>boolean; timedOut?:boolean; text?:boolean; firstTokenMs?:number; onDelta?:(text:string)=>void; current?:()=>boolean; cancelled?:boolean; kind:JobKind; body:unknown; validate:(v:unknown)=>boolean; resolve:(v:any)=>void; deadline:number; timer:ReturnType<typeof setTimeout>; controller:AbortController; settled:boolean }
+interface Job { begin?:()=>void; enough?:(text:string)=>boolean; timedOut?:boolean; text?:boolean; firstTokenMs?:number; onDelta?:(text:string)=>void; current?:()=>boolean; cancelled?:boolean; kind:JobKind; body:unknown; validate:(v:unknown)=>boolean; resolve:(v:any)=>void; deadline:number; timer:ReturnType<typeof setTimeout>; controller:AbortController; settled:boolean }
 export interface LlmOptions { url?:string; model?:string; mode?:LlmMode; timeoutMs?:number; preloadMs?:number; maxQueue?:number; breakMs?:number; failures?:number }
 export class LlmClient {
   readonly url:string; readonly model:string;
@@ -68,20 +68,24 @@ export class LlmClient {
     // A typed reply never waits behind cosmetic wording or bookkeeping.
     if(kind==='reply'&&this.active&&(this.active.kind==='talk'||this.active.kind==='extract'))this.cancel(this.active);
     if(this.active&&this.queue.length>=this.opts.maxQueue){
-      const oldest=this.queue.find(j=>j.kind==='talk');this.counters.overflow++;
+      const oldest=this.queue.find(j=>j.kind==='talk'&&!j.enough)??this.queue.find(j=>j.kind==='talk');this.counters.overflow++;
       if(!oldest)return Promise.resolve(null);this.finish(oldest,null);
     }
     return new Promise(resolve=>{
       const ms=kind==='preload'?this.opts.preloadMs:timeoutMs??this.opts.timeoutMs;
       const j={} as Job;Object.assign(j,{...extra,kind,body,validate,resolve,deadline:Date.now()+ms,controller:new AbortController(),settled:false});
-      j.timer=setTimeout(()=>{this.counters.timedOut++;j.timedOut=true;this.finish(j,null);j.controller.abort();},ms);
-      if(kind==='classify'||kind==='reply')this.queue.unshift(j);else this.queue.push(j);void this.pump();
+      const wait=()=>{clearTimeout(j.timer);j.deadline=Date.now()+ms;j.timer=setTimeout(()=>{this.counters.timedOut++;j.timedOut=true;this.finish(j,null);j.controller.abort();},ms);};
+      wait();
+      // Q7.9: two players talk to two villagers. An answer someone waits for comes after the ones asked for before it and
+      // ahead of all other talk, and its time starts anew when its turn comes.
+      if(j.enough){j.begin=wait;let at=this.queue.length;while(at>0&&this.queue[at-1].kind==='talk'&&!this.queue[at-1].enough||at>0&&this.queue[at-1].kind==='extract')at--;this.queue.splice(at,0,j);}
+      else if(kind==='classify'||kind==='reply')this.queue.unshift(j);else this.queue.push(j);void this.pump();
     });
   }
   private async pump(){
     if(this.active)return;const j=this.queue.shift();if(!j)return;
     if(j.settled||this.getMode()==='off'||Date.now()<this.until||(j.current&&!j.current())){if(j.current&&!j.current()&&!j.settled)this.counters.cancelled++;this.finish(j,null);void this.pump();return;}
-    this.active=j;this.counters.started++;const start=performance.now();let invalid=false;
+    this.active=j;j.begin?.();this.counters.started++;const start=performance.now();let invalid=false;
     let first=false;const slow=j.firstTokenMs&&Date.now()-this.lastOkAt<WARM_FOR_MS?setTimeout(()=>{if(first||j.settled)return;this.counters.slowStart++;console.log(`[llm] no first words after ${j.firstTokenMs} ms: using the template`);this.cancel(j);},j.firstTokenMs):undefined;
     const arrived=(t:string)=>{if(first||!t||j.kind!=='reply')return;first=true;clearTimeout(slow);const ms=Math.round(performance.now()-start);this.counters.lastFirstTokenMs=ms;if(ms>FIRST_TOKEN_BUDGET_MS){this.counters.overBudget++;console.log(`[llm] first words took ${ms} ms (budget ${FIRST_TOKEN_BUDGET_MS} ms)`);}};
     try{

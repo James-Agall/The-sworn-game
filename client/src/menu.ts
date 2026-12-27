@@ -4,6 +4,7 @@ import { setupAbout } from "./about";
 import { setupUiScale } from "./uiScale";
 import { setupCopyLog } from "./clientLog";
 import { setupDialogueSetting } from "./dialogueSetting";
+import { setupFriendsSetting } from "./friendsSetting";
 import { CRIER_MUTE_PREF } from "@colony/shared/crier";
 import { ADVENTURE_CAM_PREF, START_STRATEGY_PREF } from "./adventure";
 import { DEFAULT_HERO_APPEARANCE, autosaveNumber, cleanWorldRules, saveSlotLabel, worldRulesText } from "@colony/shared/protocol";
@@ -129,6 +130,7 @@ export function renderSaveRows(
 
 export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }) {
   setupDialogueSetting(deps.serverUrl);
+  setupFriendsSetting(deps.serverUrl);
   setupCopyLog(deps.serverUrl);
   setupUiScale();
   setupAbout(() => showPanel(document.getElementById("menu-about-panel")!));

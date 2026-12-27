@@ -19,7 +19,11 @@ export const listensLocally = () => isLocalName(LISTEN_HOST);
 // No look-alike letters or digits.
 const CODE_CHARS = "abcdefghjkmnpqrstuvwxyz23456789";
 const madeUp = !process.env.SWORN_PASSWORD && !listensLocally();
-const PASSWORD = process.env.SWORN_PASSWORD || (madeUp ? Array.from({ length: 10 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join("") : "");
+export const madeUpCode = () => Array.from({ length: 10 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join("");
+const START_PASSWORD = process.env.SWORN_PASSWORD || (madeUp ? madeUpCode() : "");
+let PASSWORD = START_PASSWORD;
+// friends.ts: open to the home network with this password; null: as it was at the start.
+export function setGuestPassword(p: string | null) { PASSWORD = p ?? START_PASSWORD; }
 
 export function accessNote(): string {
   if (!PASSWORD) return "this computer only";

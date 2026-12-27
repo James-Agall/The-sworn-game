@@ -1,6 +1,6 @@
 // webServer.ts: the HTTP server and the websocket server on it (net.ts has what is sent over them).
 import { WebSocketServer } from "ws";
-import { createServer } from "node:http";
+import { type RequestListener, createServer } from "node:http";
 import { SERVER_RUN, setSockets } from "./net.js";
 import type { MatchInfo } from "@colony/shared/protocol";
 import { MAX_MESSAGE_BYTES, checkAccess, isHostRequest, originAllowed } from "./access.js";
@@ -14,7 +14,7 @@ import { listSaves, saveOnShutdown } from "./saves.js";
 // the main menu (which has no websocket open yet).
 // Main menu Exit: POST /quit autosaves and stops the server. The host only (access.ts); the custom header makes browsers
 // preflight it, and the preflight is answered only for an allowed page, so no other website can trigger it.
-export const httpServer = createServer((req, res) => {
+export const answer: RequestListener = (req, res) => {
   // A page that may not connect gets no readable answer either.
   const pageOrigin = req.headers.origin;
   const readable: Record<string, string> = pageOrigin && originAllowed(req) ? { "Access-Control-Allow-Origin": pageOrigin, Vary: "Origin" } : {};
@@ -40,6 +40,20 @@ export const httpServer = createServer((req, res) => {
     if (!ok || (req.method !== "GET" && !set)) { res.writeHead(403, json); res.end("{}"); return; }
     if (set) chooseDialogueMode(mode, true);
     void dialogueStatus().then((status) => { res.writeHead(200, json); res.end(JSON.stringify(status)); });
+    return;
+  }
+  // Q7.9 Settings > Play with a friend (friends.ts). The host only, guarded as /quit is.
+  if (req.url?.split("?")[0] === "/friends") {
+    const ok = isHostRequest(req) && originAllowed(req);
+    if (req.method === "OPTIONS") { res.writeHead(ok ? 204 : 403, ok ? { ...readable, "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "X-Colony-Quit" } : {}); res.end(); return; }
+    const open = new URL(req.url, "http://x").searchParams.get("open");
+    const set = req.method === "POST" && req.headers["x-colony-quit"] === "1" && (open === "0" || open === "1");
+    if (!ok || (req.method !== "GET" && !set)) { res.writeHead(403, json); res.end("{}"); return; }
+    (async () => {
+      const { friendsStatus, openToFriends } = await import("./friends.js");
+      if (set) await openToFriends(open === "1");
+      res.writeHead(200, json); res.end(JSON.stringify(friendsStatus()));
+    })().catch((err) => { console.error("[friends]", err); res.writeHead(500, json); res.end("{}"); });
     return;
   }
   // Q5.6 Settings > Copy log: the newest server lines, for a bug report. The host only: they can name files and players.
@@ -70,7 +84,8 @@ export const httpServer = createServer((req, res) => {
   }
   res.writeHead(404, readable);
   res.end();
-});
+};
+export const httpServer = createServer(answer);
 
 export const wss = new WebSocketServer({
   server: httpServer,
