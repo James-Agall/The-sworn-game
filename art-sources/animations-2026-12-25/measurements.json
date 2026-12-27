@@ -1492,7 +1492,25 @@
     },
     "townGuardIdle": {
       "ref": 96,
-      "loop": true
+      "loop": true,
+      "crown": [
+        [
+          66,
+          87
+        ],
+        [
+          66,
+          87
+        ],
+        [
+          66,
+          87
+        ],
+        [
+          66,
+          87
+        ]
+      ]
     },
     "townArcherIdle": {
       "ref": 94,
