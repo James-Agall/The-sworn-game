@@ -807,6 +807,12 @@ export interface ItemStats {
   attackSpeedPct?: number;
   spellPowerPct?: number;
 }
+// The town cultures (SiteSnapshot.townStyle). Armour a town made keeps its culture, and the hero wears that culture's
+// helmet (hero-sprites/helmets/). Looks only: no stat, price or tier depends on it. Your own smith's armour has none.
+export const ARMOUR_CULTURES = ["hearthmoor", "riverwatch", "ironhold"] as const;
+export type ArmourCulture = (typeof ARMOUR_CULTURES)[number];
+export const armourCultureOf = (v: unknown): ArmourCulture | undefined => (ARMOUR_CULTURES.includes(v as ArmourCulture) ? (v as ArmourCulture) : undefined);
+export const cultureName = (c: ArmourCulture): string => c[0].toUpperCase() + c.slice(1);
 export interface GearItem {
   adventureTrait?:import("./expeditions.js").AdventureGearId;
   // Unique per instance.
@@ -828,6 +834,8 @@ export interface GearItem {
   // Q3b.2: a looted (worn) piece's condition 1..99, kept through the pack and the armoury; missing = 100 (as new).
   // Q3b.4: it also wears in use (never below 5), weakens the piece (server heroes.ts "worn gear") and lowers its price.
   condition?: number;
+  // Armour only: the town culture that made it.
+  culture?: ArmourCulture;
 }
 // Q3b.4: a short word for a piece's condition (tooltips, the loot screen, the pack).
 export function conditionLabel(condition: number | undefined): string {
@@ -1236,6 +1244,8 @@ export interface BodyGearPiece {
   taken?: string;
   // Q3b.5: a rare piece (server RARE_GEAR id): hero-only, never sold or bought.
   rare?: string;
+  // Armour only: the town culture that made it.
+  culture?: ArmourCulture;
 }
 // Q3b.2 the loot screen (server/src/spoils.ts): pieces the troops gathered after a battle (`pile`, to sort) and pieces
 // carried with the army (`carried`: hand-looted, or sent there from the pile). Each can be kept (into the colony
@@ -1249,6 +1259,7 @@ export interface LootPieceView {
   from: string;
   // Q3b.5: a rare piece's name (hero-only: Keep puts it in your pack).
   name?: string;
+  culture?: ArmourCulture;
 }
 export interface LootTargetView {
   // "hero" (your own character) or a colonist id.
@@ -2261,10 +2272,13 @@ export interface HeroVisual {
   shieldTier: number;
   helmet: boolean;
   shield: boolean;
+  // Whose helmet shows: the worn helmet's maker, else the body armour's. Missing = the outfit's own look.
+  culture?: ArmourCulture;
 }
 export function heroVisualFromEquipment(equipment: Equipment, appearance?: HeroAppearance): HeroVisual {
   const tier = (item: GearItem | null) => item?.tier === "relic" ? 3 : item?.tier ?? 0;
-  return { appearance: sanitizeHeroAppearance(appearance), armour: tier(equipment.chest), weapon: equipment.weapon?.kind ?? "unarmed", weaponTier: tier(equipment.weapon), helmTier: tier(equipment.head), shieldTier: tier(equipment.offhand), helmet: !!equipment.head, shield: !!equipment.offhand };
+  const culture = armourCultureOf((equipment.head ?? equipment.chest)?.culture);
+  return { ...(culture ? { culture } : {}), appearance: sanitizeHeroAppearance(appearance), armour: tier(equipment.chest), weapon: equipment.weapon?.kind ?? "unarmed", weaponTier: tier(equipment.weapon), helmTier: tier(equipment.head), shieldTier: tier(equipment.offhand), helmet: !!equipment.head, shield: !!equipment.offhand };
 }
 export const HERO_WEAPON_KINDS = ["sword", "axe", "spear", "club", "bow", "staff"] as const;
 

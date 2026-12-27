@@ -166,6 +166,7 @@ export const TOPICS: GuideTopic[] = [
           "Kills give experience: each level adds damage and health (levels 1 to 10). Your trade skills (woodcutting, mining, building, trading, speech ...) grow by doing them, and a settlement's Elder can name masters who teach for gold " +
             `(${MASTER_FEE} gold a level, up to level ${MASTER_MAX_LEVEL}).`,
           "The hero sheet (` or the Hero button) shows your equipment: head, chest, legs, weapon and off hand (a shield). Better tiers come from your Blacksmith (bronze, then iron, then steel). Take pieces from the armoury, equip from the pack, and see what each piece does on its tooltip.",
+          "Body armour and helmets bought, taken or looted remember the town culture that made them, and your hero wears its helmet: Hearthmoor a nasal helm or a sallet with a chin guard, Riverwatch an open sallet or one with a face plate, Ironhold a grilled visor or a closed knight's helm (the second of each on heavy armour). A helmet you wear decides the look before your body armour does. It is looks only. Pieces from your own smith or armoury keep the plain look.",
         ],
       },
       {

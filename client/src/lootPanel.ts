@@ -2,7 +2,7 @@
 // pieces are carried with the army. One row per piece (tier, slot, condition, what it came off) with Keep / Equip on
 // (the hero or a soldier with you) / Carry / Leave; "Keep all" sends the whole pile to the armoury. Built like the
 // store panel (parchment, left side). The "Spoils (N)" button shows while pieces wait and opens it.
-import { conditionLabel, type ClientMessage, type LootAct, type LootPieceView, type LootView } from "@colony/shared/protocol";
+import { conditionLabel, cultureName, type ClientMessage, type LootAct, type LootPieceView, type LootView } from "@colony/shared/protocol";
 
 export interface LootPanelUi {
   onLoot(m: { view?: LootView; count?: number }): void;
@@ -54,12 +54,12 @@ export function setupLootPanel(deps: { send: (m: ClientMessage) => void }): Loot
     const tr = el("tr");
     const name = el("td");
     // Q3b.5: a rare piece shows its name (hero-only; Keep puts it in your pack).
-    name.append(el("span", p.name ? "loot-rare" : "", `${p.name ? `${p.name}, rare ` : ""}T${p.tier} ${p.slot === "weapon" ? "weapon" : "armour"}`), el("div", "store-why", p.from));
+    name.append(el("span", p.name ? "loot-rare" : "", `${p.name ? `${p.name}, rare ` : p.culture ? `${cultureName(p.culture)} ` : ""}T${p.tier} ${p.slot === "weapon" ? "weapon" : "armour"}`), el("div", "store-why", p.from));
     // Q3b.4: worn pieces are weaker and worth less until repaired.
     const cond = el("td", p.condition < 40 ? "loot-worn" : "", `${p.condition}% ${conditionLabel(p.condition)}`);
     const cell = el("td", "loot-acts");
     cell.append(
-      button("Keep", p.name ? "Put it in your pack (a rare piece: no shop sells one and no trader buys it)" : "Send it to the colony's armoury (its condition stays with it)", () => act("keep", p.id)),
+      button("Keep", p.name ? "Put it in your pack (a rare piece: no shop sells one and no trader buys it)" : "Send it to the colony's armoury (its condition stays with it" + (p.culture ? `, but not its ${cultureName(p.culture)} look)` : ")"), () => act("keep", p.id)),
       button("Equip", "Put it on whoever is chosen above", () => act("equip", p.id, target)),
     );
     if (!carried) cell.append(button("Carry", "It goes with the army", () => act("carry", p.id), v.carried.length < v.carryCap));

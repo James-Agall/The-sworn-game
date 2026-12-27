@@ -1,6 +1,6 @@
 // spoilsData.ts: Q3b.2 the shape of a clan's spoils (progress.spoils) and its save check. Data only, so the save code
 // (progression.ts) and the equipment code (heroes.ts) can use it without importing the looting logic (spoils.ts).
-import { EQUIP_TIERS, type BodyGearPiece, type EquipSlot, type MobKind } from "@colony/shared/protocol";
+import { EQUIP_TIERS, armourCultureOf, type BodyGearPiece, type EquipSlot, type MobKind } from "@colony/shared/protocol";
 import { canBePrisoner } from "./prisoners.js";
 
 // One looted piece waiting on the loot screen or carried with the army.
@@ -64,6 +64,7 @@ function piece(raw: unknown): SpoilsPiece | null {
   return {
     id: r.id.slice(0, 24), slot: r.slot, tier, condition: cond(r.condition), from: typeof r.from === "string" ? r.from.slice(0, 48) : "",
     ...(typeof r.body === "string" ? { body: r.body.slice(0, 48) } : {}), ...(typeof r.rare === "string" ? { rare: r.rare.slice(0, 32) } : {}),
+    ...(r.slot === "armour" && armourCultureOf(r.culture) ? { culture: armourCultureOf(r.culture) } : {}),
   };
 }
 

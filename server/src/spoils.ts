@@ -17,7 +17,7 @@
 //   Equip wears it on the hero; no soldier wears one and no trader buys one.
 // Cost: nothing unless a body with gear exists; then one pass over the bodies (and, with bodies near a hero, the mobs)
 // per hero a second.
-import { TILE_SIZE, TICK_RATE, type BodyGearPiece, type EquipSlot, type LootAct, type LootPieceView, type LootTargetView, type LootView, type MobKind } from "@colony/shared/protocol";
+import { TILE_SIZE, TICK_RATE, cultureName, type ArmourCulture, type BodyGearPiece, type EquipSlot, type LootAct, type LootPieceView, type LootTargetView, type LootView, type MobKind } from "@colony/shared/protocol";
 import {
   BAND_HERO_CARRY_SHARE, BAND_STRIP_REACH_TILES, EQUIP_TIERS, LOOT_BODY_KEEP_TICKS, LOOT_BODY_MAX, LOOT_CARRY_HERO, LOOT_CARRY_PER_MULE, LOOT_CARRY_PER_SOLDIER,
   LOOT_CARRY_PER_WAGON, LOOT_GATHER_RADIUS_TILES, LOOT_HAND_REACH_TILES, LOOT_PILE_MAX, LOOT_QUIET_TICKS,
@@ -50,7 +50,7 @@ type Body = (typeof gravestones)[number];
 const RADIUS_PX = LOOT_GATHER_RADIUS_TILES * TILE_SIZE;
 const toast = (p: Player, text: string) => sendTo(p, { type: "event", category: "build", text });
 const kindLabel = (k: string) => k.replace(/[A-Z]/g, (ch) => " " + ch.toLowerCase());
-const pieceLabel = (s: { slot: EquipSlot; tier: number; condition: number; rare?: string }) => `${s.rare ? `${rareName(s.rare) ?? "a rare piece"}, ` : ""}tier ${s.tier} ${s.slot === "weapon" ? "weapon" : "armour"} (${Math.round(s.condition)}%)`;
+const pieceLabel = (s: { slot: EquipSlot; tier: number; condition: number; rare?: string; culture?: ArmourCulture }) => `${s.rare ? `${rareName(s.rare) ?? "a rare piece"}, ` : s.culture ? `${cultureName(s.culture)} ` : ""}tier ${s.tier} ${s.slot === "weapon" ? "weapon" : "armour"} (${Math.round(s.condition)}%)`;
 const GEAR_TIER_KEY: Record<EquipSlot, "armourTier" | "weaponTier"> = { armour: "armourTier", weapon: "weaponTier" };
 
 export function spoilsOf(c: Clan = state.clan): SpoilsState {
@@ -59,7 +59,7 @@ export function spoilsOf(c: Clan = state.clan): SpoilsState {
 const newPiece = (sp: SpoilsState, p: Omit<SpoilsPiece, "id">): SpoilsPiece => ({ id: `s${sp.next++}`, ...p });
 // A body's piece as a spoils piece: what it came off (Q3b.3: a piece a band took is "won back" off the band's body).
 const bodyPiece = (sp: SpoilsState, b: Body, g: BodyGearPiece): SpoilsPiece => newPiece(sp, {
-  slot: g.slot, tier: g.tier, condition: g.condition, ...(b.id ? { body: b.id } : {}), ...(g.rare ? { rare: g.rare } : {}),
+  slot: g.slot, tier: g.tier, condition: g.condition, ...(b.id ? { body: b.id } : {}), ...(g.rare ? { rare: g.rare } : {}), ...(g.culture ? { culture: g.culture } : {}),
   from: g.taken ? (b.fallen !== undefined ? g.taken : `${g.taken}, won back`) : kindLabel(b.kind ?? "body").trim(),
 });
 
@@ -210,7 +210,7 @@ setHeroBeaten((p) => {
   const m = nearestBandMob(p.x, p.y, RADIUS_PX);
   if (!m) return;
   const best = [...sp.carry].sort((a, b) => b.tier - a.tier || b.condition - a.condition).slice(0, Math.ceil(sp.carry.length * BAND_HERO_CARRY_SHARE));
-  const asBody = new Map(best.map((s) => [{ slot: s.slot, tier: s.tier, condition: s.condition, taken: "your army's carry", ...(s.rare ? { rare: s.rare } : {}) } as BodyGearPiece, s]));
+  const asBody = new Map(best.map((s) => [{ slot: s.slot, tier: s.tier, condition: s.condition, taken: "your army's carry", ...(s.rare ? { rare: s.rare } : {}), ...(s.culture ? { culture: s.culture } : {}) } as BodyGearPiece, s]));
   const rest = new Set(addBandLoot(bandKeyOf(m), [...asBody.keys()]));
   const lost = [...asBody].filter(([g]) => !rest.has(g)).map(([, s]) => s);
   if (!lost.length) return;
@@ -281,7 +281,7 @@ const unitLabel = (c: Colonist) => {
   const g = (slot: EquipSlot) => (c[GEAR_TIER_KEY[slot]] ? `T${c[GEAR_TIER_KEY[slot]]} ${Math.round(pieceCondition(c, slot))}%` : "none");
   return `${kindLabel(c.kind).trim()} ${c.id.replace(/\D/g, "").slice(-3)} (wears up to T${soldierGearTierCap(c)}; armour ${g("armour")}, weapon ${g("weapon")})`;
 };
-const view = (s: SpoilsPiece): LootPieceView => ({ id: s.id, slot: s.slot, tier: s.tier, condition: Math.round(s.condition), from: s.from, ...(s.rare ? { name: rareName(s.rare) ?? "Rare piece" } : {}) });
+const view = (s: SpoilsPiece): LootPieceView => ({ id: s.id, slot: s.slot, tier: s.tier, condition: Math.round(s.condition), from: s.from, ...(s.rare ? { name: rareName(s.rare) ?? "Rare piece" } : {}), ...(s.culture ? { culture: s.culture } : {}) });
 const order = (a: SpoilsPiece, b: SpoilsPiece) => (a.slot === b.slot ? 0 : a.slot === "weapon" ? -1 : 1) || b.tier - a.tier || b.condition - a.condition;
 
 export function lootView(p: Player, result?: string): LootView {
@@ -313,7 +313,7 @@ function equipPiece(p: Player, s: SpoilsPiece, to: string, sp: SpoilsState): str
   }
   if (to === "hero") {
     if (s.tier < 2) return "Wood and leather are soldiers' kit: give it to a soldier or keep it";
-    const item = grantFoundEquipment(p, s.slot === "weapon" ? "weapon" : "chest", Math.min(3, s.tier - 1) as 1 | 2 | 3);
+    const item = grantFoundEquipment(p, s.slot === "weapon" ? "weapon" : "chest", Math.min(3, s.tier - 1) as 1 | 2 | 3, undefined, s.culture);
     if (!item) return "Your pack is full";
     if (s.condition < 100) item.condition = s.condition;
     handleEquipItem(p, item.id, s.slot === "weapon" ? "weapon" : "chest");

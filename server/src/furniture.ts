@@ -7,7 +7,7 @@ import {FURNITURE,WORLD_LORE,type FurnitureLive} from '@colony/shared/interactab
 import {interiorSolidGrid,type InteriorMap,type InteriorProp} from '@colony/shared/interiors';
 import {interiorAnimalWork} from './animals.js';
 import {STATION_SKILL} from '@colony/shared/herolife';
-import {TileType,TILE_SIZE} from '@colony/shared/protocol';
+import {TileType,TILE_SIZE,armourCultureOf} from '@colony/shared/protocol';
 import {PACK_CAP,PACK_WEIGHT,PACK_LABEL,type PackGood} from '@colony/shared/herolife';
 import {type ItemId} from '@colony/shared/progression';
 import {adventureHash} from '@colony/shared/adventure';
@@ -73,7 +73,7 @@ export function useFurniture(p:Player,q:InteriorMap['props'][number],ctx:Furnitu
     if(chosenTier!==tier)return true;
     const paid=ctx.hostile?0:price;
     if(withClan(clanOf(p),()=>state.stock.gold)<paid){toast(p,`The owner asks ${paid} gold. Nothing has been taken.`);return true;}
-    const item=grantFoundEquipment(p,weapon?'weapon':kind==='head'?'head':kind==='offhand'?'offhand':'chest',tier,weapon?kind:undefined);
+    const item=grantFoundEquipment(p,weapon?'weapon':kind==='head'?'head':kind==='offhand'?'offhand':'chest',tier,weapon?kind:undefined,armourCultureOf(ctx.siteId?sites.get(ctx.siteId)?.template:undefined));
     if(!item)return true;
     withClan(clanOf(p),()=>{state.stock.gold-=paid;});const owner=ctx.siteId?sites.get(ctx.siteId):undefined;if(owner)owner.stock.gold=(owner.stock.gold??0)+paid;
     s.remaining=count(s,q.prop)-1;save();toast(p,`${paid?'Bought':'Collected'} ${item.name}. Added to your inventory.`);

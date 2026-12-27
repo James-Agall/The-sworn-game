@@ -10,7 +10,7 @@
 //   loses its loot for good (bandLootAtDawn).
 // Data and leaf logic only (state, constants and battleSize), so combat.ts can call it without an import loop.
 import type { BodyGearPiece } from "@colony/shared/protocol";
-import { EQUIP_TIERS } from "@colony/shared/protocol";
+import { EQUIP_TIERS, armourCultureOf } from "@colony/shared/protocol";
 import { BAND_LOOT_MAX, BAND_LOOT_WEAR_PER_DAY, MOB_GEAR_MIN_CONDITION } from "./constants.js";
 import { mobs, parkedMobs } from "./state.js";
 import { battleReservesForSave } from "./battleSize.js";
@@ -89,7 +89,7 @@ export function restoreBandLoot(raw: unknown) {
     for (const r of e[1] as Record<string, unknown>[]) {
       const tier = Number(r?.tier), cond = Number(r?.condition);
       if ((r?.slot !== "armour" && r?.slot !== "weapon") || !Number.isInteger(tier) || tier < 1 || tier > EQUIP_TIERS) continue;
-      list.push({ slot: r.slot, tier, condition: Number.isFinite(cond) ? Math.max(1, Math.min(100, Math.round(cond))) : 100, ...(typeof r.taken === "string" ? { taken: r.taken.slice(0, 32) } : {}), ...(typeof r.rare === "string" ? { rare: r.rare.slice(0, 32) } : {}) });
+      list.push({ slot: r.slot, tier, condition: Number.isFinite(cond) ? Math.max(1, Math.min(100, Math.round(cond))) : 100, ...(typeof r.taken === "string" ? { taken: r.taken.slice(0, 32) } : {}), ...(typeof r.rare === "string" ? { rare: r.rare.slice(0, 32) } : {}), ...(r.slot === "armour" && armourCultureOf(r.culture) ? { culture: armourCultureOf(r.culture) } : {}) });
     }
     if (list.length) bandLoot.set(e[0].slice(0, 64), list.slice(0, BAND_LOOT_MAX));
   }

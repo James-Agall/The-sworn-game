@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import {
   HungerMark, TICK_RATE, type Stance, TILE_SIZE, type MobKind, type HeroClass, type SiegeKind, type ColonistKind,
   type EquipSlot, type BossTier, type Difficulty, TileType, WildlifeState, type RegimentClass, type ArmyOrderKind,
-  type CombatRole, type ItemSlotKind, type ItemStats, type SpellId, FIGHT_WINDOW_SECONDS, EQUIP_TIERS as SHARED_EQUIP_TIERS,
+  type CombatRole, type ItemSlotKind, type ItemStats, type ArmourCulture, type SpellId, FIGHT_WINDOW_SECONDS, EQUIP_TIERS as SHARED_EQUIP_TIERS,
 } from "@colony/shared/protocol";
 import {
   BARN_FIELD_SHARES_BY_LEVEL, BARN_FULLTIME_FARMERS, BARN_FIELD_RADIUS_TILES, BLACKSMITH_TOOLS_STOCK_CAP as SHARED_BLACKSMITH_TOOLS_STOCK_CAP, BUILD_COSTS, FIELDS_PER_FARMER,
@@ -2329,16 +2329,18 @@ export const RELIC_CATALOGUE: { relicId: string; slot: ItemSlotKind; kind: strin
   { relicId: "morvainWhisper", slot: "weapon", kind: "bow", name: "Morvain's Whisper", icon: "relicBow", stats: { damagePct: 40, attackSpeedPct: 30 } },
   { relicId: "abbeyEmberstaff", slot: "weapon", kind: "staff", name: "Abbey Emberstaff", icon: "relicStaff", stats: { damagePct: 35, spellPowerPct: 40 } },
 ];
+// The chance that a body's armour was made by the nearest town's culture; else it is stolen from any of them.
+export const MOB_ARMOUR_LOCAL_CHANCE = 0.6;
 // Q3b.5 rare pieces: named gear no shop or smith sells and no trader buys, found only on bodies (RARE_DROP_*). `tier` is
 // the armoury tier (2-4); as a hero's pack item it is tier - 1 (as plain gear) with a modest edge over the plain piece
 // of that tier (PLAIN_GEAR: +20 / 40 / 70% damage, -15 / 30 / 45% damage taken), and its condition applies as on any
 // piece. Hero-only: a soldier's kit counts tiers alone, so it would lose what makes it rare.
-export const RARE_GEAR: { rareId: string; slot: EquipSlot; heroSlot: ItemSlotKind; kind: string; tier: number; name: string; stats: ItemStats }[] = [
+export const RARE_GEAR: { rareId: string; slot: EquipSlot; heroSlot: ItemSlotKind; kind: string; tier: number; name: string; stats: ItemStats; culture?: ArmourCulture }[] = [
   { rareId: "hookjawFalchion", slot: "weapon", heroSlot: "weapon", kind: "sword", tier: 2, name: "Hookjaw Falchion", stats: { damagePct: 28, attackSpeedPct: 5 } },
   { rareId: "wolfpeltBrigandine", slot: "armour", heroSlot: "chest", kind: "cuirass", tier: 2, name: "Wolfpelt Brigandine", stats: { damageTakenPct: -19, maxHp: 8 } },
   { rareId: "blackPineSpear", slot: "weapon", heroSlot: "weapon", kind: "spear", tier: 3, name: "Black Pine Spear", stats: { damagePct: 48, moveSpeedPct: 5 } },
   { rareId: "hollowmoorWarbow", slot: "weapon", heroSlot: "weapon", kind: "bow", tier: 3, name: "Hollowmoor Warbow", stats: { damagePct: 46, attackSpeedPct: 8 } },
-  { rareId: "ironholdScale", slot: "armour", heroSlot: "chest", kind: "cuirass", tier: 3, name: "Ironhold Scale", stats: { damageTakenPct: -34, maxHp: 10 } },
+  { rareId: "ironholdScale", slot: "armour", heroSlot: "chest", kind: "cuirass", tier: 3, name: "Ironhold Scale", culture: "ironhold", stats: { damageTakenPct: -34, maxHp: 10 } },
   { rareId: "gravewardLongsword", slot: "weapon", heroSlot: "weapon", kind: "sword", tier: 4, name: "Graveward Longsword", stats: { damagePct: 80, attackSpeedPct: 5 } },
   { rareId: "captainsHarness", slot: "armour", heroSlot: "chest", kind: "cuirass", tier: 4, name: "Knight-Captain's Harness", stats: { damageTakenPct: -50, maxHp: 15 } },
 ];

@@ -5,14 +5,14 @@
 // - a spare piece at the kind's `spare` chance (more on a boss);
 // - a rare piece (RARE_GEAR) at RARE_DROP_CHANCE_BY_TIER of its best worn tier, plus a boss's bonus.
 // The spare and the rare lie on its body with the rest (MobGear.extra). A leaf module: data, state and the world seed.
-import { EQUIP_TIERS, HungerMark, TILE_SIZE, type BodyGearPiece, type EquipSlot } from "@colony/shared/protocol";
+import { ARMOUR_CULTURES, EQUIP_TIERS, HungerMark, TILE_SIZE, armourCultureOf, type ArmourCulture, type BodyGearPiece, type EquipSlot } from "@colony/shared/protocol";
 import {
-  EQUIP_DROP_TIER, EQUIP_LOOT_TIER_WEIGHTS, MOB_GEAR_MIN_CONDITION, MOB_GEAR_START_CONDITION, MOB_GEAR_START_SPREAD, MOB_LOOT_REGION_BIAS,
+  MOB_ARMOUR_LOCAL_CHANCE, EQUIP_DROP_TIER, EQUIP_LOOT_TIER_WEIGHTS, MOB_GEAR_MIN_CONDITION, MOB_GEAR_START_CONDITION, MOB_GEAR_START_SPREAD, MOB_LOOT_REGION_BIAS,
   MOB_LOOT_SHIFT_WEIGHTS, MOB_LOOT_SPARE_BOSS, MOB_LOOT_SPARE_CONDITION_CUT, MOB_LOOT_TABLE, RARE_DROP_BOSS_BONUS, RARE_DROP_CHANCE_BY_TIER, RARE_GEAR,
 } from "./constants.js";
 import { sites } from "./state.js";
 import { currentWorldSeed } from "./worldbase.js";
-import type { Mob, MobGear } from "./types.js";
+import type { Mob, MobGear, SiteState } from "./types.js";
 
 // A tier 1..weights.length (index tier - 1), weighted (camp / boss loot: EQUIP_LOOT_TIER_WEIGHTS).
 export function rollLootTier(weights: readonly number[] = EQUIP_LOOT_TIER_WEIGHTS, rand: () => number = Math.random): number {
@@ -25,9 +25,9 @@ export function rollLootTier(weights: readonly number[] = EQUIP_LOOT_TIER_WEIGHT
 }
 
 // A mob's own random stream: the world seed and its id.
-function mobRand(mob: Mob): () => number {
+function mobRand(mob: Mob, stream = "loot"): () => number {
   let a = 2166136261;
-  const key = `${currentWorldSeed() ?? 0}:${mob.id}:loot`;
+  const key = `${currentWorldSeed() ?? 0}:${mob.id}:${stream}`;
   for (let i = 0; i < key.length; i++) a = Math.imul(a ^ key.charCodeAt(i), 16777619);
   return () => {
     a = (a + 0x6d2b79f5) | 0;
@@ -54,14 +54,26 @@ export function mobLootRank(mob: Mob): number {
   return Math.min(MOB_LOOT_SHIFT_WEIGHTS.length - 1, r);
 }
 
-// The region's lean (REGIONS-PLAN.md: a cell belongs to its nearest town): the nearest human town's personality.
-export function regionLeanAt(x: number, y: number): EquipSlot | null {
-  let best: { personality?: string } | null = null, bestD = Infinity;
+function nearestTown(x: number, y: number) {
+  let best: SiteState | null = null, bestD = Infinity;
   for (const s of sites.values()) {
     if (s.faction !== "human") continue;
     const d = Math.hypot(((s.x0 + s.x1) / 2) * TILE_SIZE - x, ((s.y0 + s.y1) / 2) * TILE_SIZE - y);
     if (d < bestD) { best = s; bestD = d; }
   }
+  return best;
+}
+// Who made the armour on a mob's body: mostly the nearest town, else any town culture (stolen elsewhere). None in a
+// world without towns.
+export function mobArmourCulture(mob: Mob): ArmourCulture | undefined {
+  const rand = mobRand(mob, "maker"), local = armourCultureOf(nearestTown(mob.x, mob.y)?.template);
+  if (!local || rand() < MOB_ARMOUR_LOCAL_CHANCE) return local;
+  return ARMOUR_CULTURES[Math.floor(rand() * ARMOUR_CULTURES.length)];
+}
+
+// The region's lean (REGIONS-PLAN.md: a cell belongs to its nearest town): the nearest human town's personality.
+export function regionLeanAt(x: number, y: number): EquipSlot | null {
+  const best = nearestTown(x, y);
   return best?.personality === "aggressive" ? "weapon" : best?.personality === "passive" ? "armour" : null;
 }
 

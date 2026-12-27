@@ -1,21 +1,23 @@
 import {Texture} from 'pixi.js';
 import type {HeroVisual} from '@colony/shared/protocol';
 import type {HeroTool} from '@colony/shared/herolife';
-import type {HeroPose,HeroSpriteFrame,HeroSpriteManifest,HeroSpriteSet} from './heroSpriteTypes';
+import type {HeroHelmetIndex,HeroPose,HeroSpriteFrame,HeroSpriteManifest,HeroSpriteSet} from './heroSpriteTypes';
 import {heroSpriteChoice,heroClipFrame} from './heroSpriteSelection';
 
 const base='/hero-sprites/',images=new Map<string,HTMLImageElement>(),pending=new Map<string,Promise<void>>(),failed=new Set<string>(),frames=new Map<string,HeroSpriteFrame>();
 const pinned=new Set<string>();
 const MAX_IMAGES=12,MAX_FRAMES=128;
+let helmets:HeroHelmetIndex|undefined;
 let manifest:HeroSpriteManifest|undefined,loading:Promise<void>|undefined,finished=false,lastSet='';
 function getImage(path:string){const image=images.get(path);if(image){images.delete(path);images.set(path,image);}return image;}
 function request(path:string){
  if(images.has(path)||failed.has(path))return Promise.resolve();
  const existing=pending.get(path);if(existing)return existing;
- if(!/^atlases\/[a-zA-Z0-9-]+\.(png|webp)$/.test(path)){failed.add(path);return Promise.resolve();}
+ if(!/^(atlases|helmets)\/[a-zA-Z0-9-]+\.(png|webp)$/.test(path)){failed.add(path);return Promise.resolve();}
  const task=new Promise<void>(resolve=>{const image=new Image();image.onload=()=>{
   images.set(path,image);
-  while(images.size>MAX_IMAGES){const victim=Array.from(images.keys()).find(key=>!pinned.has(key));if(!victim)break;images.delete(victim);}
+  // The small helmet sheets stay loaded and take none of the room the weapon sheets share.
+  while(Array.from(images.keys()).filter(key=>!key.startsWith('helmets/')).length>MAX_IMAGES){const victim=Array.from(images.keys()).find(key=>!pinned.has(key));if(!victim)break;images.delete(victim);}
   resolve();
  };image.onerror=()=>{failed.add(path);resolve();};image.src=base+path;}).finally(()=>{pending.delete(path);});
  pending.set(path,task);return task;
@@ -27,8 +29,20 @@ export function loadHeroSprites(){return loading??=(async()=>{
   const keys=Array.from({length:4},(_,tier)=>[`foot-t${tier}-unarmed`,`mounted-t${tier}-unarmed-bay`]).flat();
   for(const key of keys){const set=data.sets[key];if(set)pinned.add(set.atlas);}
   await Promise.all(Array.from(pinned,request));
+  void loadHelmets();
  }catch{manifest=undefined;}finally{finished=true;}
 })();}
+// The culture helmets: optional small pictures of only the pixels a helmet changes. Without them the hero keeps his own look.
+async function loadHelmets(){
+ try{const response=await fetch(base+'helmets/helmets.json');if(!response.ok)return;const data=await response.json() as HeroHelmetIndex;if(data.version===1&&data.looks)helmets=data;}catch{/* optional art */}
+}
+// The patch that puts `culture`'s helmet on drawing `index` of a set, once its sheet is here.
+function helmetPatch(culture:string|undefined,key:string,set:HeroSpriteSet,index:number){
+ const look=culture&&helmets?.looks[`${culture}-t${set.tier}`];if(!look)return;
+ const at=look.frames[set.coat?key.slice(0,-set.coat.length-1):key]?.[index],tile=at&&look.tiles[at[0]];if(!at||!tile)return;
+ pinned.add(look.sheet);const sheet=getImage(look.sheet);if(!sheet){void request(look.sheet);return;}
+ return {sheet,tile,x:at[1],y:at[2]};
+}
 export const heroSpritesReady=()=>!!manifest&&images.has(manifest.sets['foot-t0-unarmed'].atlas);
 export const heroSpriteLoadFinished=()=>finished;
 export function paintedHeroFrame(v:HeroVisual,pose:HeroPose,mounted:boolean):HeroSpriteFrame|undefined{
@@ -44,13 +58,19 @@ export function paintedHeroFrame(v:HeroVisual,pose:HeroPose,mounted:boolean):Her
  }
  if(!image)return;
  const clip=set.clips[choice.clip]??set.clips.idle;if(!clip)return;
- const index=heroClipFrame(clip,pose.phase,pose.state==='attack'||pose.state==='hurt'),factor=[.93,1,1.07][choice.build],facing=pose.facing===-1?-1:1,id=`${key}/${index}/${choice.build}/${facing}`;
+ const index=heroClipFrame(clip,pose.phase,pose.state==='attack'||pose.state==='hurt'),factor=[.93,1,1.07][choice.build],facing=pose.facing===-1?-1:1,helm=helmetPatch(v.culture,key,set,index),id=`${key}/${index}/${choice.build}/${facing}${helm?`/${v.culture}`:''}`;
  const cached=frames.get(id);if(cached){frames.delete(id);frames.set(id,cached);lastSet=key;return cached;}
  const [w,h]=manifest.cell,padX=32,padY=24,canvas=document.createElement('canvas');canvas.width=w+padX*2;canvas.height=h+padY*2;
  const g=canvas.getContext('2d');if(!g)return;
  const groundX=manifest.rootX+padX,groundY=(mounted?manifest.horseGround:manifest.footGround)+padY;
+ let source:CanvasImageSource=image,sx=index%manifest.columns*w,sy=Math.floor(index/manifest.columns)*h;
+ if(helm){
+  // The whole drawing at its own size first, so it is scaled and turned as one finished picture.
+  const whole=document.createElement('canvas');whole.width=w;whole.height=h;const p=whole.getContext('2d');
+  if(p){const [tx,ty,tw,th]=helm.tile;p.drawImage(image,sx,sy,w,h,0,0,w,h);p.globalCompositeOperation='destination-out';p.drawImage(helm.sheet,tx,ty,tw,th,helm.x,helm.y,tw,th);p.globalCompositeOperation='source-over';p.drawImage(helm.sheet,tx+tw,ty,tw,th,helm.x,helm.y,tw,th);source=whole;sx=0;sy=0;}
+ }
  g.imageSmoothingEnabled=false;g.translate(groundX,groundY);g.scale(facing*factor,factor);g.translate(-groundX,-groundY);
- g.drawImage(image,index%manifest.columns*w,Math.floor(index/manifest.columns)*h,w,h,padX,padY,w,h);
+ g.drawImage(source,sx,sy,w,h,padX,padY,w,h);
  const texture=Texture.from(canvas,true);texture.source.scaleMode='nearest';
  const frame:HeroSpriteFrame={canvas,texture,bodyHeight:manifest.bodyHeight,buildScale:factor,groundX,groundY,anchorX:groundX/w,anchorY:groundY/h,renderer:'painted-sprite',setId:key,frameIndex:index};
  frames.set(id,frame);if(frames.size>MAX_FRAMES){const victim=frames.keys().next().value!;frames.get(victim)!.texture.destroy(true);frames.delete(victim);}lastSet=key;return frame;

@@ -8,6 +8,8 @@ Do not add, restore or enable a hero rig, a rig preference, a URL bypass such as
 
 Four matched outfits remain selected: linen; bareheaded mail; reinforced mail with brown gloves; fitted plate with steel gauntlets. Tools are carried mounted and used on foot. Keep runtime sprite atlases optional with complete-sprite fallbacks, never a rig. Preserve the live-game and worktree rules in `HANDOVER-CODEX.md` section 3.
 
+One exception, approved by James on 2026-12-27 (his answer to "Is it OK for The Sworn Game to draw culture armour as small painted patches over the hero's existing pictures": "Yes, helmets first"): the culture helmets in `/hero-sprites/helmets/`. Each is baked by painting the whole hero in that helmet and keeping only the pixels that differ, so drawing plus patch equals the full painting (`node scripts/hero-helmets-bake.mjs --check`). Rebake them after any change to the hero sheets. Nothing bends or moves on joints. Body details as patches need his yes to pictures first.
+
 # Clean up after yourself (tests and screenshots)
 
 James, 2026-12-14: test agents must clean up after themselves. Leftover test folders had filled about 19 GB of the disk.

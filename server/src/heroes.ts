@@ -6,7 +6,7 @@ import { followersInsideForSave } from "./followers.js";
 import { WEAPON_RULES, combatWeapon } from "@colony/shared/combatRules";
 import {restoreCompanion} from "./companions.js";
 import { PLAYER_GEAR_SLOTS, PLAYER_WEAPON_KINDS } from "@colony/shared/protocol";
-import { sanitizeHeroAppearance, HERO_WEAPON_KINDS, heroVisualFromEquipment } from "@colony/shared/protocol";
+import { sanitizeHeroAppearance, HERO_WEAPON_KINDS, heroVisualFromEquipment, cultureName, type ArmourCulture } from "@colony/shared/protocol";
 // heroes.ts: Hero phases 1-4 support: equipment, hero profiles, items, relics, recruitable heroes, Blacksmith forging.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { gatesOpen, takeItemOfGrade, workerLevelAt } from "./progression.js";
@@ -20,7 +20,7 @@ import {
   TileType, TICK_RATE, type BodyGearPiece, type ForgeJob, armouryDepositOf,
 } from "@colony/shared/protocol";
 import { emptyWear } from "./spoilsData.js";
-import { mobKitTiers, rollLootTier, rollMobGear } from "./mobLoot.js";
+import { mobArmourCulture, mobKitTiers, rollLootTier, rollMobGear } from "./mobLoot.js";
 import type { Colonist, Cost, ForgeQueueState, HeroProfile, Mob, MobGear, Player } from "./types.js";
 import {
   ARMOUR_DAMAGE_TAKEN_MULT, BLACKSMITH_GEAR_TIER_OFFSET, EQUIPPED_KINDS, EQUIP_ARMOURED_KINDS,
@@ -437,11 +437,11 @@ export function handleUseRepairKit(player: Player, itemId?: unknown, heroId?: un
 export function bodyGearFor(mob: Mob): BodyGearPiece[] | undefined {
   const g = mobGearOf(mob);
   if (!g) return undefined;
-  const out: BodyGearPiece[] = [];
+  const out: BodyGearPiece[] = [], culture = mobArmourCulture(mob);
   if (g.weaponTier) out.push({ slot: "weapon", tier: g.weaponTier, condition: g.weaponCond, ...(g.weaponTaken ? { taken: g.weaponTaken } : {}) });
-  if (g.armourTier) out.push({ slot: "armour", tier: g.armourTier, condition: g.armourCond, ...(g.armourTaken ? { taken: g.armourTaken } : {}) });
+  if (g.armourTier) out.push({ slot: "armour", tier: g.armourTier, condition: g.armourCond, ...(g.armourTaken ? { taken: g.armourTaken } : culture ? { culture } : {}) });
   // Q3b.5: a spare piece or a rare one it carried.
-  for (const p of g.extra ?? []) out.push({ ...p });
+  for (const p of g.extra ?? []) out.push({ ...p, ...(p.slot === "armour" && !p.rare && !p.taken && culture ? { culture } : {}) });
   for (const p of out) equipEvent({ type: "drop", id: mob.id, slot: p.slot, tier: p.tier, detail: mob.kind });
   return out.length ? out : undefined;
 }
@@ -1275,11 +1275,12 @@ export function grantStoryShield(player:Player,name:string){
 }
 
 // Finite equipment displayed in an actual rack; capacity is checked before the source is consumed.
-export function grantFoundEquipment(player:Player,slot:'weapon'|'head'|'chest'|'offhand',tier:1|2|3,weaponKind?:string):GearItem|null{
+export function grantFoundEquipment(player:Player,slot:'weapon'|'head'|'chest'|'offhand',tier:1|2|3,weaponKind?:string,culture?:ArmourCulture):GearItem|null{
  const prof=heroProfileOf(player);if(prof.inventory.length>=HERO_INVENTORY_CAP)return null;
  const base=PLAIN_GEAR[slot==='weapon'?'weapon':'armour'],kind=slot==='weapon'?(weaponKind??'sword'):slot==='head'?'helm':slot==='offhand'?'shield':'cuirass';
  const stats={...base.stats(tier)};if(slot==='head'||slot==='offhand')stats.damageTakenPct=Math.round((stats.damageTakenPct??0)*.4);
- const item:GearItem={id:newId(),slot,name:`${['Iron','Steel','Tempered steel'][tier-1]} ${kind==='cuirass'?'body armour':kind==='helm'?'helmet':kind}`,tier,kind,stats,icon:slot==='weapon'?`icon-weaponT${tier}`:`icon-armourT${tier}`};
+ const made=slot==='head'||slot==='chest'?culture:undefined,metal=['Iron','Steel','Tempered steel'][tier-1];
+ const item:GearItem={id:newId(),slot,...(made?{culture:made}:{}),name:`${made?`${cultureName(made)} ${metal.toLowerCase()}`:metal} ${kind==='cuirass'?'body armour':kind==='helm'?'helmet':kind}`,tier,kind,stats,icon:slot==='weapon'?`icon-weaponT${tier}`:`icon-armourT${tier}`};
  prof.inventory.push(item);recomputeHeroProfile(prof);return item;
 }
 // Q3b.5: a rare piece (RARE_GEAR) from the loot screen into the hero's pack, at its condition. Null if the pack is full
@@ -1289,7 +1290,7 @@ export function grantRareItem(player: Player, rareId: string, condition = 100): 
   if (!r || prof.inventory.length >= HERO_INVENTORY_CAP) return null;
   const t = Math.max(1, Math.min(3, r.tier - 1)) as 1 | 2 | 3;
   const item: GearItem = {
-    id: newId(), slot: r.heroSlot, name: r.name, tier: t, kind: r.kind, stats: { ...r.stats }, rareId: r.rareId,
+    id: newId(), slot: r.heroSlot, name: r.name, tier: t, kind: r.kind, stats: { ...r.stats }, rareId: r.rareId, ...(r.culture ? { culture: r.culture } : {}),
     icon: r.slot === "weapon" ? `icon-weaponT${t}` : `icon-armourT${t}`, ...(condition < 100 ? { condition } : {}),
   };
   prof.inventory.push(item);

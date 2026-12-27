@@ -16,7 +16,7 @@
 import { gradedWorth } from "./minigames/save.js";
 import { noteTrade } from "./townLedger.js";
 import { unitGold } from "@colony/shared/towns";
-import { RELATION_TIER_NAMES, TILE_SIZE, TileType, type BuildingInfo, type StorePriceSetting, type StoreRow, type StoreView, type TradeGood } from "@colony/shared/protocol";
+import { RELATION_TIER_NAMES, TILE_SIZE, TileType, armourCultureOf, type BuildingInfo, type StorePriceSetting, type StoreRow, type StoreView, type TradeGood } from "@colony/shared/protocol";
 import { PACK_CAP, PACK_LABEL, PACK_WEIGHT, type NpcRole, type PackGood } from "@colony/shared/herolife";
 import {
   SHOP_CRAFT_INPUTS, SHOP_DAILY_CAP_PER_GOOD, SHOP_DEFAULT_RESERVE, SHOP_GOLD_PER_OPINION, SHOP_HAGGLE_SOUR,
@@ -287,7 +287,7 @@ function buyOffer(p: Player, ref: ShopRef, s: SiteState, trade: ShopTrade, t: Sh
   const why = offerBlock(t, offer, !!special, price);
   if (why) return `${why}.`;
   if (offer.gear) {
-    const item = grantFoundEquipment(p, offer.gear.slot, offer.gear.tier, offer.gear.kind);
+    const item = grantFoundEquipment(p, offer.gear.slot, offer.gear.tier, offer.gear.kind, armourCultureOf(s.template));
     if (!item) return "Your pack is full (40 items).";
   } else if (offer.item) addItem(offer.item, offer.n ?? 1, offer.grade ?? 1);
   state.stock.gold -= price;
