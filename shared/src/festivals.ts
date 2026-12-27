@@ -12,11 +12,11 @@
 //                  is crowned, the prize purse paid
 // Called by the town crier (kind "festival"): the call and the outcome (both also Chronicle lines).
 
-export type FestivalKind = "harvestFeast" | "midwinterFire" | "marketDay" | "archery" | "strength" | "sparring" | "joust" | "harvestRace";
-export const FESTIVAL_KINDS: readonly FestivalKind[] = ["harvestFeast", "midwinterFire", "marketDay", "archery", "strength", "sparring", "joust", "harvestRace"];
-export type ContestKind = "archery" | "strength" | "sparring" | "joust" | "harvestRace";
+export type FestivalKind = "harvestFeast" | "midwinterFire" | "marketDay" | "archery" | "strength" | "sparring" | "joust" | "harvestRace" | "fishing";
+export const FESTIVAL_KINDS: readonly FestivalKind[] = ["harvestFeast", "midwinterFire", "marketDay", "archery", "strength", "sparring", "joust", "harvestRace", "fishing"];
+export type ContestKind = "archery" | "strength" | "sparring" | "joust" | "harvestRace" | "fishing";
 // Q7b.36: the mini game the hero plays for their part in each contest.
-export const CONTEST_GAME: Record<ContestKind, string> = { archery: "archery", strength: "strength", sparring: "sparring", joust: "stables", harvestRace: "harvest" };
+export const CONTEST_GAME: Record<ContestKind, string> = { archery: "archery", strength: "strength", sparring: "sparring", joust: "stables", harvestRace: "harvest", fishing: "nethaul" };
 export const isContestKind = (k: FestivalKind): k is ContestKind => k in CONTEST_GAME;
 
 // Props placed around the hall while a festival runs (client draws them; missing art -> a stand-in, see the client's
@@ -102,6 +102,12 @@ export const FESTIVALS: Record<FestivalKind, FestivalDef> = {
     props: ["crates", "crates", "feastTable", "bunting", "bunting"],
     cry: "a harvest race at the hall! Bring your scythe, the purse is 15 gold",
   },
+  fishing: {
+    label: "Fishing contest", blurb: "Any season, by a river, a lake or the sea. One net each, and the heaviest catch wins: the Dock's people shine, and so may you.",
+    season: null, cost: { food: 15, gold: 20 }, seconds: 90, mood: 5, moodDays: 2, opinion: 2, settlerChance: 0.25,
+    props: ["crates", "crates", "feastTable", "bunting", "bunting", "lantern"],
+    cry: "a fishing contest! Bring your nets to the water, the purse is 20 gold",
+  },
 };
 
 export const FESTIVAL = {
@@ -110,6 +116,8 @@ export const FESTIVAL = {
   CONTEST_MIN: 2,
   // A contestant's score each round = its skill x (1 +- this, uniform): skill decides most, luck some.
   CONTEST_LUCK: 0.35,
+  // The fishing contest needs water this near the hall (tiles).
+  FISHING_WATER: 24,
   // Sparring bouts: P(a beats b) = a^k / (a^k + b^k).
   SPAR_POWER: 1.5,
   // The winning villager's opinion ("you crowned them champion"); the hero winning: every villager's opinion, and the

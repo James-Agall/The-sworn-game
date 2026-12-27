@@ -2,14 +2,14 @@
 import { TileType } from "@colony/shared/protocol";
 import { CONTEST_GAME, FESTIVAL_KINDS, isContestKind, type ContestKind } from "@colony/shared/festivals";
 import { MINI_GAMES } from "@colony/shared/minigames";
-import { festivals, restoreFestivals, resolveContest, setFestivalRoll, festivalsForSave } from "./src/festivals.js";
+import { callFestival, festivalHallInfo, festivals, restoreFestivals, resolveContest, setFestivalRoll, festivalsForSave, updateFestivals } from "./src/festivals.js";
 import { handleMiniGame } from "./src/minigames/index.js";
-import { colonists } from "./src/state.js";
-import { BX, BY, bench, finishTest, lastOf, now, ok, playRound, skillShows } from "./mini-lab.mts";
+import { colonists, state } from "./src/state.js";
+import { BX, BY, W, bench, finishTest, lastOf, now, ok, playRound, skillShows } from "./mini-lab.mts";
 
 skillShows("strength");
 const kinds = FESTIVAL_KINDS.filter(isContestKind) as ContestKind[];
-ok(kinds.length === 5 && kinds.every((k) => MINI_GAMES[CONTEST_GAME[k]]), `five contests, each with its game: ${kinds.join(", ")}`);
+ok(kinds.length === 6 && kinds.every((k) => MINI_GAMES[CONTEST_GAME[k]]), `six contests, each with its game: ${kinds.join(", ")}`);
 const held = (kind: ContestKind) => {
   const p = bench(TileType.TownCenter, { inside: false });
   const rivals = ["archer", "knight", "farmer", "cavalry"].map((k, i) => { const c = { id: `r${i}`, clan: 0, kind: k, hp: 60, maxHp: 60, postX: 1, postY: 1, x: 0, y: 0, castleLevel: 1, person: { name: `Rival ${i}` } } as any; colonists.set(c.id, c); return { id: c.id, name: c.person.name }; });
@@ -35,5 +35,22 @@ for (const k of kinds) {
   ok(wins[0] >= 0.6 && wins[1] < wins[0] - 0.3, `${k}: a well played part wins ${(wins[0] * 100).toFixed(0)}% of the time, a poor one ${(wins[1] * 100).toFixed(0)}%`);
   n++;
 }
-ok(n === 5, "all five");
+ok(n === 6, "all six");
+// The fishing contest wants water near the hall, and is held from calling it to the winner's purse.
+const p = held("fishing");
+restoreFestivals(undefined);
+const call = () => callFestival(p, BX, BY, "fishing", true);
+ok(/No water/.test(call().text) && !festivals.length, `inland: ${call().text}`);
+for (let x = 0; x < W; x++) state.tiles[(BY + 12) * W + x] = TileType.LakeWater;
+ok(festivalHallInfo(BX, BY, 0)?.options.find((o) => o.kind === "fishing")?.enabled, "by a lake it can be called");
+const gold = state.stock.gold, called = call();
+ok(called.ok && state.stock.gold === gold - 20 && festivals[0]?.entrants?.[0].hero, called.text);
+playRound(p, "nethaul");
+const said: string[] = [];
+p.socket.send = ((t: string) => { const m = JSON.parse(t); if (m.type === "event") said.push(m.text); }) as any;
+setFestivalRoll(() => 0.5);
+state.cycleTick = Math.ceil(festivals[0].endTick / 20) * 20;
+updateFestivals();
+setFestivalRoll(null);
+ok(!festivals.length && state.stock.gold === gold && said.some((s) => /won the fishing contest.*lbs of fish/.test(s)), said.find((s) => /won the/.test(s)) ?? said.join("; "));
 finishTest();

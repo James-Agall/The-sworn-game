@@ -32,6 +32,7 @@ import { crierAnnounce } from "./crier.js";
 import { addTiding } from "./tidings.js";
 import { sendEvent } from "./construction.js";
 import { nightlyRaidActive } from "./raids.js";
+import { waterAt } from "./fishing.js";
 import { familyOf } from "./family.js";
 import { heroKey, heroProfileFor, weaponDamageMult, armourDamageTakenMult } from "./heroes.js";
 import { guardStats, unitStats } from "./units.js";
@@ -145,12 +146,13 @@ function pay(c: FestivalCost) {
 }
 
 // Why `kind` can't be called now at the clan's hall ("" = it can). In the clan's context.
-function callBlock(clan: number, kind: FestivalKind): string {
+function callBlock(clan: number, kind: FestivalKind, hall: { x: number; y: number }): string {
   const def = FESTIVALS[kind];
   const run = festivalOf(clan);
   if (run) return `${FESTIVALS[run.kind].label} is under way`;
   if (festOf(clan).lastSeason === seasonKey()) return `One festival a season: the next in ${SEASON_LABEL[SEASONS[(calendarOf(calendarDayNow()).season + 1) % 4]]}`;
   if (def.season !== null && calendarOf(calendarDayNow()).season !== def.season) return `Only in ${SEASON_LABEL[SEASONS[def.season]]}`;
+  if (kind === "fishing" && !waterAt(hall.x, hall.y, FESTIVAL.FISHING_WATER)) return `No water within ${FESTIVAL.FISHING_WATER} tiles of the hall`;
   if (nightlyRaidActive(clan)) return "Not while raiders are about";
   if (isContestKind(kind) && contestCandidates(clan).length < FESTIVAL.CONTEST_MIN - 1) return "Too few people to hold a contest";
   return costBlock(def.cost);
@@ -192,7 +194,7 @@ function placeProps(hx: number, hy: number, kinds: FestivalPropKind[]): Prop[] {
 }
 
 // ---- contests: scores from the current combat numbers ----
-const skillOf = (prof: HeroProfile, s: "hunting" | "woodcutting" | "mining") => levelForXp(prof.life?.skills[s] ?? 0);
+const skillOf = (prof: HeroProfile, s: "hunting" | "woodcutting" | "mining" | "fishing") => levelForXp(prof.life?.skills[s] ?? 0);
 // A hero profile (the player, or a recruited hero colonist "hero:<id>").
 function profileScore(prof: HeroProfile, kind: ContestKind): number {
   const lv = prof.level, st = prof.stats;
@@ -200,6 +202,7 @@ function profileScore(prof: HeroProfile, kind: ContestKind): number {
   if (kind === "archery") return 4 + lv * 1.5 + skillOf(prof, "hunting") * 2.5 + (weapon === "bow" ? 6 : 0) + (prof.heroClass === "marksman" ? 4 : 0);
   if (kind === "strength") return 4 + lv * 1.5 + st.maxHp / 25 + (skillOf(prof, "woodcutting") + skillOf(prof, "mining")) * 1.5;
   if (kind === "joust") return 5 + lv * 1.5 + (weapon ? 2 : 0);
+  if (kind === "fishing") return 5 + lv * 0.5 + skillOf(prof, "fishing") * 2.5;
   if (kind === "harvestRace") return 5 + lv * 0.5 + levelForXp(prof.life?.skills.farming ?? 0) * 2.5;
   const base = prof.heroClass ? HERO_CLASS_STATS[prof.heroClass].damage : PLAYER_ATTACK_DAMAGE * (weapon === "axe" ? 1.25 : 1);
   return Math.sqrt((st.maxHp / st.damageTakenMult) * base * st.damageMult);
@@ -218,6 +221,7 @@ function colonistScore(c: Colonist, kind: ContestKind): number {
     return c.maxHp / 25 + (STRONG_KINDS.has(c.kind) ? 4 : 0) + workerLevel(c) * 1.5 + dmg / 6;
   }
   if (kind === "joust") return (c.kind === "cavalry" ? 9 : c.kind === "knight" ? 6 : soldier ? 3 : 1.5) + workerLevel(c);
+  if (kind === "fishing") return (c.kind === "artisan" && state.tiles[tileIndex(c.postX, c.postY)] === TileType.Dock ? 8 : soldier ? 2 : 4) + workerLevel(c) * 1.5;
   if (kind === "harvestRace") return (/farm/i.test(c.kind) ? 8 : soldier ? 2 : 4) + workerLevel(c) * 1.5;
   // Sparring: soldiers fight with their real stats, gear and level; civilians with fists.
   if (soldier) {
@@ -279,7 +283,7 @@ export function resolveContest(kind: ContestKind, entrants: Entrant[]): ContestR
       return { e: x.e, t: Math.round(t * 10) };
     });
     tot.sort((a, b) => b.t - a.t);
-    const unit = kind === "strength" ? "lbs" : "points";
+    const unit = kind === "strength" ? "lbs" : kind === "fishing" ? "lbs of fish" : "points";
     lines.push(tot.slice(0, 3).map((x, i) => `${["1st", "2nd", "3rd"][i]} ${x.e.name} (${x.t} ${unit})`).join(", "));
     return { winner: tot[0].e, lines, ranking: tot.map((x) => x.e) };
   }
@@ -338,7 +342,7 @@ export function callFestival(p: Player, tx: number, ty: number, kind: unknown, h
   const hall = ownHallAt(tx, ty, clan);
   if (!hall) return { ok: false, text: "Festivals are called from your own hall (Town Center, Castle or Keep)" };
   return withClan(clanById(clan), (): { ok: boolean; text: string } => {
-    const why = callBlock(clan, k);
+    const why = callBlock(clan, k, hall);
     if (why) return { ok: false, text: `Cannot hold the ${FESTIVALS[k].label.toLowerCase()}: ${why}` };
     const def = FESTIVALS[k];
     const f: Festival = {
@@ -509,7 +513,7 @@ export function festivalHallInfo(tx: number, ty: number, clan: number): Festival
   const info: FestivalPanelInfo = {
     season: `${seasonName()}: one festival a season${used ? " (held)" : " (not yet held)"}`,
     options: FESTIVAL_KINDS.map((k) => {
-      const why = callBlock(clan, k);
+      const why = callBlock(clan, k, hall);
       const def = FESTIVALS[k];
       return { kind: k, label: def.label, cost: festivalCostText(def.cost), enabled: why === "", reason: why, blurb: def.blurb, contest: isContestKind(k) };
     }),

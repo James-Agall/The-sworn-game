@@ -631,7 +631,7 @@ export const TOPICS: GuideTopic[] = [
           "Click your Town Center, Castle or Keep: the Festivals row calls a festival at your hall. One festival a season; it costs food (grain, meat and fruit, the fullest first), wood or gold, never during a raid. Props go up around the hall while it runs and come down after; the crier calls it, and its outcome.",
           ...FESTIVAL_KINDS.map((k) => `- ${FESTIVALS[k].label} (${festivalCostText(FESTIVALS[k].cost)}): ${FESTIVALS[k].blurb}`),
           `When it ends every villager thinks better of you (a greedy one likes a market, a devout one the midwinter fire, a brave one a contest), the colony is happier for a few days, and a newcomer may come and stay if there is a free bed.`,
-          `Contests are decided at the end from real strength: damage, health, armour and weapons, bows, levels and skills, with some luck. The colony's best (up to ${FESTIVAL.CONTEST_FIELD}) enter; switch "Hero enters contests" on to compete yourself. A villager who wins is proud of it; if you win, everyone cheers and the purse goes back to the stores.`,
+          `Contests are decided at the end from real strength: damage, health, armour and weapons, bows, levels and skills, with some luck. The colony's best (up to ${FESTIVAL.CONTEST_FIELD}) enter; switch "Hero enters contests" on to compete yourself, and play your part in the hall's panel while it runs. A villager who wins is proud of it; if you win, everyone cheers and the purse goes back to the stores.`,
           "On market day the hall's Trade button opens the visiting traders' stalls: better prices than any neutral town, until the market ends.",
         ],
       },
