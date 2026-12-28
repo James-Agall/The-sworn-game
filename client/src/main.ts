@@ -117,7 +117,7 @@ import {
   MOB_SPRITE_SIZE_PER_RADIUS, mobHitRadius,
 } from "./unitVisuals";
 import {
-  TILE_SPRITE_FILES, TILE_OPTIONAL_ART, SITE_VARIANT_ART_NAMES, TILE_OPTIONAL_ALT_ART, WALL_PIECE_SETS, type WallPieceSet, wallPieceUrl, moatPieceUrl, MOAT_ART_URLS,
+  ORCHARD_TREE_URLS, TILE_SPRITE_FILES, TILE_OPTIONAL_ART, SITE_VARIANT_ART_NAMES, TILE_OPTIONAL_ALT_ART, WALL_PIECE_SETS, type WallPieceSet, wallPieceUrl, moatPieceUrl, MOAT_ART_URLS,
   WALL_ART_URLS, TILE_STANDIN_TINT, TILE_ANIM, FIRE_FLAME_WIDTH, BUILDING_FLAME_URLS, BUILDING_FLAME_MS,
   MAX_FIRE_OVERLAYS, FARM_STAGE_ART, TILE_LEVEL_ART, WAGON_ART_URLS, BLACKSMITH_FORGE_URLS, BLACKSMITH_FORGE_FRAME_MS, TOWN_CENTER_LEVEL_FIT,
   TOWN_CENTER_MARKER_URL, DEER_FALLEN_URL, GRAVESTONE_URLS,
@@ -262,6 +262,7 @@ async function main() {
     ...Object.values(FARM_STAGE_ART).flatMap((stages) => Object.values(stages!).map(artUrl)),
     ...Object.values(TILE_LEVEL_ART).flatMap((names) => names!.map(artUrl)),
     ...SITE_VARIANT_ART_NAMES.map(artUrl),
+    ...ORCHARD_TREE_URLS,
     TOWN_CENTER_MARKER_URL,
     DEER_FALLEN_URL,
     ...Object.values(WILDLIFE_OPTIONAL_URLS).flatMap((a) => [...a.walk, ...a.idle, ...a.run]),
@@ -878,7 +879,7 @@ async function main() {
     send: (m) => sendMessage(m), sound: (key) => sound.play(key), tileAt: (tx, ty) => tileAt(tx, ty),
     order: (tile, recipeId) => { if (isTradeTile(tile)) sendMessage({ type: "setTradeOrder", tile, recipeId, mode: "make", amount: 1, add: true }); },
   });
-  const zonesUi = setupZones({ tileSize: () => tileSize, worldTilesX: () => worldTilesX, send: (m) => sendMessage(m) });
+  const zonesUi = setupZones({ tileSize: () => tileSize, worldTilesX: () => worldTilesX, send: (m) => sendMessage(m), orchardTrees: (tiles) => setOrchardTrees(tiles) });
   worldLayer.addChild(zonesUi.ground);
   worldLayer.addChild(zonesUi.overlay);
   // Inventory 2026-11-26: stacks dropped on the ground (snapshot `ground`), over the floor and zone goods.
@@ -1406,7 +1407,7 @@ async function main() {
   const dragBox = new Graphics();
 
   const {
-    setTileSprite, townCenterArtAbove, footTile, footSize, anchorOfClient, applySeason, playerHomeDesigns,
+    setTileSprite, townCenterArtAbove, footTile, footSize, anchorOfClient, applySeason, setOrchardTrees, showOrchardTree, playerHomeDesigns,
     fenceJoins, tileAt, isMoatTile, isRoadAt, FLOOR_CHUNK_TILES, floorChunks, setFloorSprites, updateFloorChunks,
     setDecorSprites, addDecorIn, WILDLIFE_TEXTURES, critters, critterTileOk, refreshWaterAround,
   } = createTileSprites({
@@ -1481,6 +1482,7 @@ async function main() {
     const previous=tiles[index];tiles[index] = tile;chunkInbox.patch(chunkOfTile(tx,ty),index,tile);
     if(isRoomBoundaryTile(previous)||isRoomBoundaryTile(tile))roofDirty=true;
     setTileSprite(tx, ty, tile);
+    showOrchardTree(tx, ty);
     if (isWaterTile(previous) !== isWaterTile(tile)) refreshWaterAround(tx, ty);
     const decor = decorSprites.get(index);
     if (decor) decor.visible = tile === TileType.Empty;
@@ -2083,6 +2085,14 @@ async function main() {
   });
   const buildingPanelApi = createBuildingPanel({
     sendMessage, strategyCam, worldLayer, app, interiorRef, get selectedIds() { return selectedIds; },
+    paintZone: (tool) => {
+      activeCategory = "zones";
+      refreshToolbarVisibility();
+      refreshCategoryTabSelection();
+      selectTool(tool, true);
+      // With the Build panel shut and a weapon drawn, a right-drag would select soldiers instead of painting.
+      if (buildPanel.classList.contains("collapsed")) buildPanelToggle.click();
+    },
     get pushEventToast() { return pushEventToast; },
     get fightPeek() { return fightPeek; }, set fightPeek(v) { fightPeek = v; }, get tileSize() { return tileSize; },
     get questCycleTicks() { return questCycleTicks; }, get latestQuests() { return latestQuests; },

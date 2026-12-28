@@ -407,12 +407,15 @@ await staffed(OR.x, OR.y, "farmhand");
 a = await agri();
 const orch = a.orchards.find((o) => o.x === OR.x && o.y === OR.y);
 let orInfo = await info(OR.x, OR.y);
-result(tileAt(OR.x, OR.y) === T.Orchard && !!orch && (orInfo.progression ?? []).some((l) => /Orchard age: 0 years: fruit x0.25; x0.6 at 1 year/.test(l)),
-  `a new orchard is a sapling (planted day ${orch?.day}): ${JSON.stringify(orInfo.progression)}`);
+result(tileAt(OR.x, OR.y) === T.Orchard && !!orch && ["No fruit trees in reach: paint an Orchard zone close by", "A tree bears more with age: fruit x0.25 when planted, x0.6 at 1 year, x1 at 2 years, x1.2 at 3 years"].every((l) => (orInfo.progression ?? []).includes(l)),
+  `a new Lodge asks for an Orchard zone (built day ${orch?.day}): ${JSON.stringify(orInfo.progression)}`);
 // The Lodge harvests painted trees and leaves a fruit pile for haulers.
 const tree={x:OR.x+2+(OR.x%2),y:OR.y+2+(OR.y%2)};
 await hook("calendar",{set:{season:1,day:2}});
 send({type:"zoneEdit",op:"paint",kind:"orchard",tiles:[tree.x,tree.y]});
+await ff(5);
+orInfo=await info(OR.x,OR.y);
+result((orInfo.progression??[]).includes("Fruit trees in reach: 1"),`the Lodge counts the painted tree: ${JSON.stringify(orInfo.progression)}`);
 const fruitTotal=async()=>{const z=await hook("zoneState");return z.stock.fruit+z.piles.filter(p=>p.res==="fruit").reduce((n,p)=>n+p.n,0)+z.jobs.filter(j=>j.carry?.res==="fruit").reduce((n,j)=>n+j.carry.n,0);};
 const batch=async(daysAgo)=>{
  await agri({orchard:{...tree,daysAgo}});

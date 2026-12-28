@@ -3,7 +3,7 @@ import { Biome, GATE_FLAG_OPEN, GATE_FLAG_OVERRUN, isBridgeTile, isRoadTile, isW
 import { type Footprint, FOOTPRINT_BY_TILE, footprintAnchorOf, placedFootprintAt } from "@colony/shared/buildings";
 import { connectionMask, fortAnchor, fortPartner, isFortPart, isLargeGate, isWideBridge, moatConnects, wallConnects } from "@colony/shared/fortifications";
 import { Application, Container, Sprite, Texture } from "pixi.js";
-import { BUILDING_VISUAL_SCALE, COBBLE_FILL, COBBLE_STRAIGHT, CONSTRUCTION_ALPHA, type DrawbridgeArtState, drawbridgeArtUrl, type GateArtState, gateArtUrl, KEEP_SCAFFOLD_ART, MOAT_DIGGING_URL, NATURE_DECOR_ONE_IN, ROAD_AUTOTILE, SITE_KEEP_RUIN_ART, SITE_RUBBLE_ART, SITE_TENT_ART, TILE_SPRITE_FILL_TILE, TILE_SPRITE_MAX_HEIGHT_TILES, TILE_SPRITE_MAX_WIDTH_TILES, TILE_SPRITE_SIZE_FACTOR, tileHash01, TOWN_CENTER_ANCHOR, TOWN_CENTER_LEVEL_FIT, TOWN_CENTER_WIDTH_TILES, WALL_ART_PX_PER_TILE, WALL_DAMAGED_PERMILLE, WILDLIFE } from "../worldVisuals";
+import { orchardTreeUrl, BUILDING_VISUAL_SCALE, COBBLE_FILL, COBBLE_STRAIGHT, CONSTRUCTION_ALPHA, type DrawbridgeArtState, drawbridgeArtUrl, type GateArtState, gateArtUrl, KEEP_SCAFFOLD_ART, MOAT_DIGGING_URL, NATURE_DECOR_ONE_IN, ROAD_AUTOTILE, SITE_KEEP_RUIN_ART, SITE_RUBBLE_ART, SITE_TENT_ART, TILE_SPRITE_FILL_TILE, TILE_SPRITE_MAX_HEIGHT_TILES, TILE_SPRITE_MAX_WIDTH_TILES, TILE_SPRITE_SIZE_FACTOR, tileHash01, TOWN_CENTER_ANCHOR, TOWN_CENTER_LEVEL_FIT, TOWN_CENTER_WIDTH_TILES, WALL_ART_PX_PER_TILE, WALL_DAMAGED_PERMILLE, WILDLIFE } from "../worldVisuals";
 import { artUrl } from "../unitVisuals";
 import { SEASON_TREE_TINT, SEASONS } from "@colony/shared/calendar";
 import { SceneryIndex, staticDepth } from "../sceneDepth";
@@ -137,14 +137,43 @@ export function createTileSprites(game: TileSpritesContext) {
   // Stardew phase 5b: season tints (ground layers: their container tint; trees: per sprite in setTileSprite).
   const SEASON_TREE_TILES = new Set<number>([TileType.Tree, TileType.FruitTree, TileType.FruitTreePicked]);
   let seasonTreeTint = 0xffffff;
-  let shownSeason = -1;
+  let shownSeason = -1, seasonsOff = false;
+  // The fruit trees standing in the Orchard zones (zones.ts), by tile index: sorted with the people and buildings round them.
+  const orchardTrees = new Map<number, Sprite>();
+  function setOrchardTrees(indices: number[]) {
+    const keep = new Set(indices);
+    for (const [index, sprite] of orchardTrees) if (!keep.has(index)) { scenery.remove("o:" + index); sprite.destroy(); orchardTrees.delete(index); }
+    for (const index of keep) {
+      const tx = index % game.worldTilesX, ty = Math.floor(index / game.worldTilesX);
+      const texture = optionalTextures[orchardTreeUrl(shownSeason, ty, seasonsOff)];
+      const old = orchardTrees.get(index);
+      if (!texture || old?.texture === texture) continue;
+      const sprite = old ?? new Sprite();
+      sprite.texture = texture;
+      const box = opaqueBox(texture);
+      sprite.anchor.set((box.x + box.w / 2) / texture.width, (box.y + box.h) / texture.height);
+      sprite.scale.set(game.tileSize * 1.35 / box.w);
+      sprite.position.set((tx + 0.5) * game.tileSize, (ty + 0.95) * game.tileSize);
+      sprite.zIndex = staticDepth(index, game.worldTilesX);
+      orchardTrees.set(index, sprite);
+      showOrchardTree(tx, ty);
+      scenery.track("o:" + index, sprite, tileSpriteLayer, true);
+    }
+  }
+  // Something was built on (or cleared from) a tree's tile.
+  function showOrchardTree(tx: number, ty: number) {
+    const sprite = orchardTrees.get(ty * game.worldTilesX + tx);
+    if (sprite) sprite.visible = tileAt(tx, ty) === TileType.Empty;
+  }
   const mulTint = (a: number, b: number) =>
     (Math.round((((a >> 16) & 255) * ((b >> 16) & 255)) / 255) << 16) |
     (Math.round((((a >> 8) & 255) * ((b >> 8) & 255)) / 255) << 8) |
     Math.round(((a & 255) * (b & 255)) / 255);
-  function applySeason(season: number) {
-    if (season === shownSeason) return;
+  function applySeason(season: number, off = false) {
+    if (season === shownSeason && off === seasonsOff) return;
     shownSeason = season;
+    seasonsOff = off;
+    setOrchardTrees([...orchardTrees.keys()]);
     const name = SEASONS[season] ?? "summer";
     floorSpriteLayer.tint = 0xffffff;
     decorSpriteLayer.tint = 0xffffff;
@@ -198,8 +227,10 @@ export function createTileSprites(game: TileSpritesContext) {
     const artTile = site ? site.target : tile;
     const level = site ? 1 : (game.buildingLevels.get(index) ?? 1);
     const stage = game.farmStages.get(index);
-    const stageTexture = !site && stage !== undefined ? FARM_STAGE_TEXTURES.get(tile)?.get(stage) : undefined;
-    const levelTexture = TILE_LEVEL_TEXTURES.get(artTile)?.[level - 1];
+    // An Orchard tile alone is a fruit tree in a town's rows (or an old save); the 2x2 one is the Orchard Lodge, a house.
+    const orchardTree = artTile === TileType.Orchard && placedFootprintClient(tx, ty).w === 1;
+    const stageTexture = !site && stage !== undefined && (artTile !== TileType.Orchard || orchardTree) ? FARM_STAGE_TEXTURES.get(tile)?.get(stage) : undefined;
+    const levelTexture = orchardTree ? optionalTextures[artUrl("orchard")] : TILE_LEVEL_TEXTURES.get(artTile)?.[level - 1];
     const forging =
       tile === TileType.Blacksmith && BLACKSMITH_FORGE_TEXTURES !== undefined && game.forgeBusy.has(index) && (level === 1 || !levelTexture) && (game.damagedBuildings.get(index) ?? 1000) >= 750;
     const gateOpen = (tile === TileType.Gate || tile === TileType.FenceGate) && ((game.gateFlags.get(index) ?? 0) & (GATE_FLAG_OPEN | GATE_FLAG_OVERRUN)) !== 0;
@@ -726,7 +757,7 @@ export function createTileSprites(game: TileSpritesContext) {
   }
 
   return {
-    setTileSprite, townCenterArtAbove, footTile, footSize, anchorOfClient, applySeason, playerHomeDesigns,
+    setTileSprite, townCenterArtAbove, footTile, footSize, anchorOfClient, applySeason, setOrchardTrees, showOrchardTree, playerHomeDesigns,
     fenceJoins, tileAt, isMoatTile, isRoadAt, FLOOR_CHUNK_TILES, floorChunks, setFloorSprites, updateFloorChunks,
     setDecorSprites, addDecorIn, WILDLIFE_TEXTURES, critters, critterTileOk, refreshWaterAround,
   };

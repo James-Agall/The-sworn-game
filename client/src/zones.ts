@@ -44,7 +44,7 @@ const PILE_COLOR: Record<string, number> = {
   cotton: 0xd8e0c0, clothes: 0x6080c0, tools: 0x707070, luxuryItems: 0xc0a0e0, gold: 0xf0d040, alcohol: 0xa06030,
 };
 
-export function setupZones(opts: { tileSize: () => number; worldTilesX: () => number; send: (m: ClientMessage) => void }): ZonesUi {
+export function setupZones(opts: { tileSize: () => number; worldTilesX: () => number; send: (m: ClientMessage) => void; orchardTrees: (tiles: number[]) => void }): ZonesUi {
   const ground = new Container();
   const cropG = new Graphics();
   const pileG = new Graphics();
@@ -321,13 +321,15 @@ export function setupZones(opts: { tileSize: () => number; worldTilesX: () => nu
         if (tx === W - 1 || !area.has(i + 1)) overlay.rect((tx + 1) * ts - 3, ty * ts, 3, ts).fill({ color: PADDOCK_OUTLINE, alpha: a });
       }
     }
+    // The fruit trees of the Orchard zones: every other tile (server zones.ts), drawn with the scenery (tileSprites.ts).
+    const trees: number[] = [];
     for (const z of latest.zones) {
       const color = ZONE_KIND_COLOR[z.kind];
       const sel = z.id === selectedId && active;
       for (const i of rleDecode(z.tiles)) {
         const tx = i % W;
         const ty = Math.floor(i / W);
-        if(z.kind==="orchard" && (tx+ty)%2===0){overlay.rect((tx+.46)*ts,(ty+.48)*ts,ts*.12,ts*.35).fill(0x765234);overlay.circle((tx+.5)*ts,(ty+.38)*ts,ts*.24).fill(0x608743);overlay.circle((tx+.59)*ts,(ty+.4)*ts,ts*.055).fill(ty%2?0xcf5950:0xe1b25c);}
+        if (z.kind === "orchard" && (tx + ty) % 2 === 0) trees.push(i);
         overlay.rect(tx * ts, ty * ts, ts, ts).fill({ color, alpha: sel ? fillA + 0.12 : fillA });
         const edge = (j: number, ok: boolean, x0: number, y0: number, w: number, h: number) => {
           if (ok && zoneOf.get(j) === z.id) return;
@@ -339,6 +341,7 @@ export function setupZones(opts: { tileSize: () => number; worldTilesX: () => nu
         edge(i + 1, tx < W - 1, (tx + 1) * ts - 2, ty * ts, 2, ts);
       }
     }
+    opts.orchardTrees(trees);
     if(active)for(const z of latest.zones)if(z.patrol?.route.length&&(selectedId===null||selectedId===z.id)){
       z.patrol.route.forEach((i,n)=>{const x=(i%W+.5)*ts,y=(Math.floor(i/W)+.5)*ts;if(n===0)overlay.moveTo(x,y);else overlay.lineTo(x,y);});
       const first=z.patrol.route[0];overlay.lineTo((first%W+.5)*ts,(Math.floor(first/W)+.5)*ts).stroke({color:0xffe4a0,width:2,alpha:.8});

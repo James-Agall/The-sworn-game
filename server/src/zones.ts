@@ -44,7 +44,7 @@ import { tileIndicesOf } from "./chunks.js";
 import { roomAtIndex } from "./structures.js";
 
 import { ensurePaddocks, paddockGrassForSave, paddockSnapshot, restorePaddocks } from "./paddocks.js";
-import { plowGrowthMult, plowYieldMult } from "./agri.js";
+import { plowGrowthMult, plowYieldMult, setOrchardTreesNear } from "./agri.js";
 
 export interface ZoneRec {
   homePaused?: boolean;
@@ -1069,6 +1069,14 @@ export function zoneCarryOf(c: Colonist): string | undefined {
   const j = jobs.get(c.id);
   return j?.phase === "carry" && j.carry ? j.carry.res : undefined;
 }
+
+// The fruit trees of its own clan's Orchard zones that the Lodge at (tx, ty) reaches (the same square as its worker's).
+setOrchardTreesNear((tx, ty, clan) => {
+  const reach = ORCHARD_RANGE_PER_LEVEL * getBuildingLevel(tx, ty);
+  let n = 0;
+  for (const i of orchardTrees.keys()) if (state.tiles[i] === TileType.Empty && zones.get(zoneOfTile.get(i) ?? -1)?.clan === clan && Math.max(Math.abs(i % W() - tx), Math.abs(Math.floor(i / W()) - ty)) <= reach) n++;
+  return n;
+});
 
 // ---- test hooks ----
 // Gap closure G2: drop loose goods on a tile (haul tests).

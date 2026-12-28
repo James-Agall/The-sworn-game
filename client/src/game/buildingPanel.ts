@@ -7,6 +7,7 @@ import { miniGamesAt } from "@colony/shared/minigames";
 import { openMiniGame } from "../minigames/overlay";
 import { Application, Container, Graphics } from "pixi.js";
 import { createAnimalPanel } from "../animals";
+import { ZONE_TOOL_ORCHARD } from "@colony/shared/zones";
 import { ROOM_STAT_ICON, iconImg, roomRoleIconUrl } from "../spriteRegistry";
 import { setupWork } from "../work";
 import { WORK_LABEL } from "@colony/shared/work";
@@ -34,6 +35,8 @@ export interface BuildingPanelContext {
   app: Application;
   interiorRef: { ui: InteriorUi | null };
   readonly selectedIds: Set<string>;
+  // Opens the build bar at Zones with this zone tool in hand.
+  paintZone: (tool: TileType) => void;
   readonly pushEventToast: (category: GameEventCategory, text: string) => void;
   fightPeek: { x: number; y: number; until: number } | null;
   readonly tileSize: number;
@@ -102,6 +105,9 @@ export function createBuildingPanel(game: BuildingPanelContext) {
   let ordersTile=0;ordersBtn.addEventListener("click",()=>{ordersBtn.blur();openCraftWindow(ordersTile);});
   // Phase 7b: the building's mini games (the server checks the hero stands at it).
   const miniBtn=document.createElement("button");miniBtn.className="econ-btn";miniBtn.id="bp-mini";miniBtn.textContent="Work by hand (mini game)";miniBtn.hidden=true;ordersBtn.after(miniBtn);
+  // The Orchard Lodge: its worker picks the trees of the Orchard zones round it, painted from here.
+  const orchardBtn=document.createElement("button");orchardBtn.className="econ-btn";orchardBtn.id="bp-orchard";orchardBtn.textContent="Paint an Orchard zone";orchardBtn.title="Right-drag over open ground near the Lodge to plant rows of fruit trees";orchardBtn.hidden=true;miniBtn.after(orchardBtn);
+  orchardBtn.addEventListener("click",()=>{orchardBtn.blur();closeBuildingInfo();game.paintZone(ZONE_TOOL_ORCHARD as TileType);});
   miniBtn.addEventListener("click",()=>{miniBtn.blur();if(infoTile)openMiniGame(infoTile.tx,infoTile.ty);});
   // House upgrades (crafting plan step 4): the furniture the next level uses up, each missing piece with a button that
   // orders it from the Carpenter (the Carpenter's Shop trade order list).
@@ -785,6 +791,7 @@ export function createBuildingPanel(game: BuildingPanelContext) {
         return li;
       })
     );
+    orchardBtn.hidden=info.tile!==TileType.Orchard;
     ordersTile=info.tile;ordersBtn.hidden=!isTradeTile(info.tile);
     miniBtn.hidden=!infoTile||((info.mod||miniGamesAt(info.tile).length===0)&&!info.festival?.active?.heroPlays);
     miniBtn.textContent=info.festival?.active?.heroPlays?"Take your part in the contest":"Work by hand (mini game)";

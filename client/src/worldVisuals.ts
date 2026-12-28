@@ -61,7 +61,7 @@ export const TILE_SPRITE_FILES: Partial<Record<TileType, string>> = {
   [TileType.FarmPlot]: "farmPlotGrowing",
   [TileType.BarnPost]: "barn",
   [TileType.Pasture]: "pasture",
-  [TileType.Orchard]: "orchard",
+  [TileType.Orchard]: "orchardLodge",
   [TileType.WoolFarm]: "sheepPasture",
   [TileType.CottonFarm]: "hempField",
   [TileType.IronMinePost]: "ironMine",
@@ -342,10 +342,19 @@ export const FARM_STAGE_ART: Partial<Record<TileType, Partial<Record<FarmStage, 
   },
   [TileType.Orchard]: { [FarmStage.Blossoming]: "orchardBlossoming", [FarmStage.Fruiting]: "orchardFruiting" },
 };
+// The fruit trees of an Orchard zone, by season. One row in two bears in summer, the others in autumn (server zones.ts jobFor).
+const ORCHARD_TREE = { plain: "orchard", blossom: "orchardBlossoming", unripe: "orchardFruiting", autumn: "seasons/tree_autumn_orange", winter: "seasons/tree_winter_snow" };
+export const ORCHARD_TREE_URLS = Object.values(ORCHARD_TREE).map(artUrl);
+export function orchardTreeUrl(season: number, ty: number, seasonsOff = false): string {
+  const bears = 1 + (ty % 2);
+  return artUrl(seasonsOff || season === bears ? ORCHARD_TREE.plain : season === 0 ? ORCHARD_TREE.blossom : season === 3 ? ORCHARD_TREE.winter : season < bears ? ORCHARD_TREE.unripe : ORCHARD_TREE.autumn);
+}
 // Tier art by building level (snapshot `buildingLevels`; level 1 = index 0). Missing files fall back to
 // the tile's TILE_SPRITE_FILES art.
 export const TILE_LEVEL_ART: Partial<Record<TileType, string[]>> = {
   [TileType.HunterHut]: ["hunterHut", "hunterHutLv2", "hunterHutLv3"],
+  // Your 2x2 Orchard Lodge is a house; a lone 1x1 Orchard tile (town orchards, old saves) is still a fruit tree (tileSprites.ts).
+  [TileType.Orchard]: ["orchardLodge", "orchardLodgeLv2", "orchardLodgeLv3"],
   [TileType.ForagerHut]: ["foragerHut", "foragerHutLv2", "foragerHutLv3"],
   [TileType.BuildersGuild]: ["buildersGuild", "buildersGuildLv2", "buildersGuildLv3"],
   // Lv3 reuses the Lv2 plaza: the keep art (castleKeep.png) now belongs to the separate Keep building.

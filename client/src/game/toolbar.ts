@@ -8,7 +8,7 @@ import { setupZones } from "../zones";
 import { setupBlueprints } from "../blueprints";
 import { type ModBuilding, modBuildings, modBuildingTile } from "@colony/shared/mods";
 import { BLUEPRINT_TOOL } from "@colony/shared/buildingTemplates";
-import { ZONE_TOOL_ANIMAL, ZONE_TOOL_ERASE, ZONE_TOOL_HEMP, ZONE_TOOL_HOME, ZONE_TOOL_STOCKPILE, ZONE_TOOL_WHEAT, isZoneTool } from "@colony/shared/zones";
+import { ZONE_TOOL_ANIMAL, ZONE_TOOL_ERASE, ZONE_TOOL_HEMP, ZONE_TOOL_HOME, ZONE_TOOL_ORCHARD, ZONE_TOOL_STOCKPILE, ZONE_TOOL_WHEAT, isZoneTool } from "@colony/shared/zones";
 import { ROOM_TOOL_STONE, ROOM_TOOL_WOOD } from "@colony/shared/structures";
 import { isRoadTile, TileType } from "@colony/shared/protocol";
 import { type ToolCategory, TOOL_CATEGORIES, TOOLS, TOOL_NONE } from "../tools";
@@ -65,7 +65,7 @@ export function createToolbar(game: ToolbarContext) {
       btn.className = "tool-btn";
       const toolIcons:Record<number,string>={
         [ZONE_TOOL_WHEAT]:'crops/crop_wheat_stage5',[ZONE_TOOL_HEMP]:'crops/hemp_ripe',
-        [ZONE_TOOL_STOCKPILE]:'structure/chest',[ZONE_TOOL_HOME]:'cottage',[ZONE_TOOL_ANIMAL]:'fortifications/fence_h',
+        [ZONE_TOOL_STOCKPILE]:'structure/chest',[ZONE_TOOL_HOME]:'cottage',[ZONE_TOOL_ORCHARD]:'orchard',[ZONE_TOOL_ANIMAL]:'fortifications/fence_h',
         [ZONE_TOOL_ERASE]:'icons/tool_hoe',[TileType.Empty]:'icons/tool_pickaxe',[BLUEPRINT_TOOL]:'icons/work_building',
         [ROOM_TOOL_WOOD]:'woodWall',[ROOM_TOOL_STONE]:'stoneWall',
         [TileType.WoodFloor]:'structure/floor_wood_1',[TileType.StoneFloor]:'structure/floor_stone_1',

@@ -18,7 +18,7 @@ import type { GameEventCategory } from "@colony/shared/protocol";
 // readonly / settable ones are live getters (or setters) onto main's `let` variables.
 export interface HudStatusContext {
   app: Application;
-  applySeason: (season: number) => void;
+  applySeason: (season: number, off?: boolean) => void;
   readonly pushEventToast: (category: GameEventCategory, text: string) => void;
 }
 
@@ -54,7 +54,7 @@ export function createHudStatus(game: HudStatusContext) {
   let shownCalendar = "";
   function refreshCalendar(cal: CalendarSnapshot | undefined) {
     if (!cal) return;
-    applySeason(cal.season);
+    applySeason(cal.season, cal.off);
     weatherUi.set(cal.weather);
     const key = `${cal.year}/${cal.season}/${cal.day}/${cal.weather}`;
     if (key === shownCalendar) return;

@@ -203,6 +203,7 @@ export const TOPICS: GuideTopic[] = [
           "- Wheat / Hemp field: villagers and Barn farmers till, sow, tend and harvest it.",
           "- Stockpile: haulers bring loose goods there.",
           "- Home area: idle villagers stroll there.",
+          "- Orchard zone: rows of fruit trees. Build an Orchard Lodge beside it; its worker picks half the rows in summer, the rest in autumn.",
           "- Animal area: grazing for your coops, barns, sties and pens; fence it in for a paddock.",
           "Shift+right-drag (or Erase zone) removes zone tiles.",
         ],

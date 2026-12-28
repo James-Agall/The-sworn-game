@@ -301,6 +301,11 @@ export function resetAgri() {
 }
 
 // ---- building panel lines (progression.ts progressionInfo) ----
+// How many fruit trees an Orchard Lodge can pick (zones.ts, which imports this file, sets it).
+let orchardTreesNear: (tx: number, ty: number, clan: number) => number = () => 0;
+export function setOrchardTreesNear(fn: typeof orchardTreesNear) {
+  orchardTreesNear = fn;
+}
 export function agriInfo(tx: number, ty: number, t: TileType): string[] {
   const clanId = clanIdAt(tx, ty);
   const lines: string[] = [];
@@ -308,9 +313,10 @@ export function agriInfo(tx: number, ty: number, t: TileType): string[] {
     const lvl = Math.min(CELLAR_SPOIL_CUT.length, getBuildingLevel(tx, ty));
     lines.push(`Cellar level ${lvl}: food spoils ${Math.round(CELLAR_SPOIL_CUT[lvl - 1] * 100)}% slower (the clan's best Cellar counts)`);
   } else if (t === TileType.Orchard && agriOn()) {
-    const age = orchardAgeYears(tx, ty);
-    const next = age + 1 < ORCHARD_YIELD_BY_AGE.length ? `; x${ORCHARD_YIELD_BY_AGE[age + 1]} at ${age + 1} year${age + 1 === 1 ? "" : "s"}` : " (mature)";
-    lines.push(`Orchard age: ${age} year${age === 1 ? "" : "s"}: fruit x${orchardYieldMult(tx, ty)}${next}`);
+    // The Lodge is a house: the trees stand in the Orchard zones round it, each with its own age.
+    const trees = orchardTreesNear(tx, ty, clanId);
+    lines.push(trees === 0 ? "No fruit trees in reach: paint an Orchard zone close by" : `Fruit trees in reach: ${trees}`);
+    lines.push(`A tree bears more with age: fruit ${ORCHARD_YIELD_BY_AGE.map((m, y) => `x${m} ${y === 0 ? "when planted" : `at ${y} year${y === 1 ? "" : "s"}`}`).join(", ")}`);
   } else if (t === TileType.Bakery) {
     const a = clanById(clanId).progress.agri;
     const kept = itemsOf(clanById(clanId), "sourdoughStarter") > 0;
