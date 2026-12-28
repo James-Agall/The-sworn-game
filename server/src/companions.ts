@@ -2,7 +2,7 @@ import {journeys} from './onRoad.js';
 import { gameDay } from "./today.js";
 import {partyEvent} from './partyLife.js';
 import {conversationHeld} from './conversationHold.js';
-import {startRecovery,recoverDaysLeft,followersOf,partyRoomSlot} from './followers.js';
+import {startRecovery,recoverDaysLeft,partyRoomPlace,walkInRoom,type RoomWalker} from './followers.js';
 import {FOLLOW_REVIVE_DAMAGE_MULT,FOLLOW_REVIVE_HP_MULT} from '@colony/shared/party';
 import {COMPANIONS,type CompanionRole} from '@colony/shared/expeditions';
 import {SPECIAL_BY_ID} from '@colony/shared/specialCast';
@@ -22,7 +22,7 @@ import {clearSight,companionInteriorAttack} from './mines.js';
 import {damageColonist} from './combat.js';
 
 import {companionRoomGrid,refreshInteriorView} from './interiors.js';
-export interface CompanionRecord {version:1;castId:string;role:CompanionRole;command:'follow'|'hold'|'retreat';actor:Colonist;injuredUntil?:number;inside?:{key:string;variant:number;storey:number;x:number;y:number;path:{x:number;y:number}[];repath:number;act:'idle'|'walk'|'work'}}
+export interface CompanionRecord {version:1;castId:string;role:CompanionRole;command:'follow'|'hold'|'retreat';actor:Colonist;injuredUntil?:number;inside?:{key:string;variant:number;storey:number;x:number;y:number;path:{x:number;y:number}[];repath:number;act:RoomWalker['act'];face?:RoomWalker['face'];moving?:boolean}}
 const record=(p:Player)=>heroProfileOf(p).companion;
 function nearHome(p:Player,id:string){const h=specialResidences().find(h=>h.id===id);return h&&(p.interior?p.interior.tx===h.tx&&p.interior.ty===h.ty:Math.hypot(p.x/32-.5-h.tx,p.y/32-.5-h.ty)<=3);}
 export function companionResidences<T extends {id:string}>(homes:T[]){const hired=new Set([...heroProfiles.values()].flatMap(p=>p.companion?[p.companion.castId]:[]));return hired.size?homes.filter(h=>!hired.has(h.id)):homes;}
@@ -55,9 +55,9 @@ export function stepCompanions(){
  const active=new Map<string,Player>();for(const p of players.values())if(!p.dead&&!active.has(p.profileKey))active.set(p.profileKey,p);
  for(const prof of heroProfiles.values()){
   const r=prof.companion;if(!r)continue;const p=active.get(prof.key),c=colonists.get(r.actor.id)??r.actor;r.actor=c;if(!p&&r.inside){delete r.inside;c.path=[];}if(r.injuredUntil!==undefined||(journeys.has(prof.key)&&r.command!=='hold')){colonists.delete(c.id);continue;}
-  if(p?.interior){const I=p.interior,key=`${I.key}:${I.variant}:${I.storey}`;colonists.delete(c.id);c.state='idle';if(!r.inside||`${r.inside.key}:${r.inside.variant}:${r.inside.storey}`!==key)r.inside={key:I.key,variant:I.variant,storey:I.storey,...partyRoomSlot(p,followersOf(p).length),path:[],repath:0,act:'idle'};
-   const a=r.inside;if(conversationHeld(c)){a.act='idle';continue;}const grid=companionRoomGrid(p);if(!grid){a.x=I.x/32-.5;a.y=I.y/32-.5;continue;}const goal=partyRoomSlot(p,followersOf(p).length),d=Math.hypot(a.x-goal.x,a.y-goal.y);a.act='idle';
-   if(r.command!=='hold'&&d>1.3){if(state.spellTick>=a.repath){a.path=roomPath(grid,a,goal);a.repath=state.spellTick+10;}const next=a.path[0];if(next){const dx=next.x-a.x,dy=next.y-a.y,dist=Math.hypot(dx,dy),step=Math.min(dist,.15),x=a.x+dx/Math.max(.001,dist)*step,y=a.y+dy/Math.max(.001,dist)*step;if(clearSight(grid,a,{x,y})){a.x=x;a.y=y;a.act='walk';if(dist<.18)a.path.shift();}else a.path=[];}}
+  if(p?.interior){const I=p.interior,key=`${I.key}:${I.variant}:${I.storey}`;colonists.delete(c.id);c.state='idle';if(!r.inside||`${r.inside.key}:${r.inside.variant}:${r.inside.storey}`!==key)r.inside={key:I.key,variant:I.variant,storey:I.storey,...partyRoomPlace(p,c.id),path:[],repath:0,act:'idle'};
+   const a=r.inside;if(conversationHeld(c)){a.act='idle';continue;}const grid=companionRoomGrid(p);if(!grid){a.x=I.x/32-.5;a.y=I.y/32-.5;continue;}const goal=partyRoomPlace(p,c.id,a),d=Math.hypot(a.x-goal.x,a.y-goal.y);a.act='idle';
+   if(r.command!=='hold')walkInRoom(a,grid,goal,.1,.9);
    if(c.attackCooldownTicks>0)c.attackCooldownTicks--;if(r.command!=='retreat'&&!p.adventureSneak&&c.attackCooldownTicks<=0){if(r.role==='healer'){if(d<4&&clearSight(grid,a,goal)&&p.hp<playerMaxHp(p)){p.hp=Math.min(playerMaxHp(p),p.hp+4);c.attackCooldownTicks=100;a.act='work';}}else if(companionInteriorAttack(p,a.x,a.y,r.role==='ranger'?5:1.5,(r.role==='ranger'?4:6)*(1+Math.max(0,(c.weaponTier??0)-1)*.15)*(c.recover?FOLLOW_REVIVE_DAMAGE_MULT:1))){c.attackCooldownTicks=r.role==='ranger'?30:24;a.act='work';}}continue;
   }
   if(r.inside){delete r.inside;c.path=[];if(p){c.x=p.x;c.y=p.y;}}
@@ -69,6 +69,6 @@ export function stepCompanions(){
  }
 }
 export function companionSnapshots(p:Player):InteriorNpcSnapshot[]{const I=p.interior;if(!I)return [];return [...heroProfiles.values()].flatMap(prof=>{const r=prof.companion,a=r?.inside;if(!r||!a||r.injuredUntil!==undefined||a.key!==I.key||a.variant!==I.variant||a.storey!==I.storey)return [];return[{id:'ally:'+r.actor.id,name:SPECIAL_BY_ID.get(r.castId)?.name??r.castId,roleLabel:r.role+' companion',x:a.x,y:a.y,color:0xd9cfac,kind:r.actor.kind,specialId:r.castId,act:'resident' as const}];});}
-export function companionLive(p:Player):InteriorNpcLive[]{return companionSnapshots(p).map(n=>{const r=[...heroProfiles.values()].find(prof=>'ally:'+prof.companion?.actor.id===n.id)!.companion!;return{id:n.id,x:n.x,y:n.y,face:'d',pose:r.inside?.act==='work'?'work':r.inside?.act==='walk'?'walk':'idle'};});}
+export function companionLive(p:Player):InteriorNpcLive[]{return companionSnapshots(p).map(n=>{const r=[...heroProfiles.values()].find(prof=>'ally:'+prof.companion?.actor.id===n.id)!.companion!;return{id:n.id,x:n.x,y:n.y,face:r.inside?.face??'d',pose:r.inside?.act==='work'?'work':r.inside?.act==='walk'?'walk':'idle'};});}
 export function companionTargets(inside:Player[]){const targets=[...inside],seen=new Set<string>();for(const p of inside){const r=record(p),a=r?.inside;if(!r||!a||r.injuredUntil!==undefined||seen.has(r.actor.id))continue;seen.add(r.actor.id);targets.push({...p,id:'ally:'+r.actor.id,adventureAllyId:r.actor.id,hp:r.actor.hp,interior:{...p.interior!,x:(a.x+.5)*32,y:(a.y+.5)*32}});}return targets;}
 export function hurtCompanionProxy(p:Player,amount:number){if(!p.adventureAllyId)return false;const r=record(p);if(r?.actor.id===p.adventureAllyId){damageColonist(r.actor,amount);p.hp=r.actor.hp;p.dead=r.injuredUntil!==undefined;}return true;}

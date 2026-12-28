@@ -12,7 +12,7 @@ import {partyEvent} from './partyLife.js';
 // FOLLOW_REVIVE_GOLD, then recovering at reduced stats for FOLLOW_RECOVER_DAYS (shared/src/party.ts).
 import { TICK_RATE, TILE_SIZE, TileType, type ColonistKind } from "@colony/shared/protocol";
 import { FOLLOW_RECOVER_DAYS, FOLLOW_REVIVE_GOLD, FOLLOW_REVIVE_HP_MULT, FOLLOW_REVIVE_RANGE_TILES, type PartySnapshot } from "@colony/shared/party";
-import type { InteriorNpcSnapshot, InteriorNpcLive } from "@colony/shared/interiors";
+import type { InteriorFacing, InteriorNpcSnapshot, InteriorNpcLive } from "@colony/shared/interiors";
 import { leaveRoad, roadUnits, unitOnRoad } from "./onRoad.js";
 import type { Colonist, Mob, OrderGroup, Player } from "./types.js";
 import { colonists, commandedTargets, followFights, heroProfiles, mobs, orderGroupOfUnit, players, sites, state } from "./state.js";
@@ -501,14 +501,25 @@ interface Inside {
   path: { x: number; y: number }[];
   repath: number;
   act: "idle" | "walk" | "work" | "sit";
+  face?: InteriorFacing;
+  // On its way (it starts once it is well behind, and then goes all the way).
+  moving?: boolean;
+  // How long the hero has stood still, in ticks, and the place by a bench or table it took meanwhile.
+  calm?: number;
+  seat?: { x: number; y: number };
 }
+type RoomGrid = NonNullable<ReturnType<typeof companionRoomGrid>>;
+export type RoomWalker = Pick<Inside, "x" | "y" | "path" | "repath" | "act" | "face" | "moving">;
+// A little faster than the hero indoors (3.5 tiles a second), so nobody trails behind.
+const ROOM_STEP_TILES = 4.2 / TICK_RATE;
+const ROOM_FOLLOW_SLACK_TILES = 0.9;
 // Followers inside a building with their hero (off the world map), by colonist id.
 const inside = new Map<string, Inside>();
 export const followerInside = (id: string) => inside.get(id);
 const insideKey = (p: Player) => `${p.interior!.key}:${p.interior!.variant}:${p.interior!.storey}`;
 const hostileRoom = (p: Player) => !!p.interior && !!mineRecAt(p.interior.tx, p.interior.ty);
 
-function goIn(c: Colonist, p: Player, i: number) {
+function goIn(c: Colonist, p: Player) {
   const I = p.interior!;
   leaveOrderGroup(c.id);
   colonists.delete(c.id);
@@ -518,7 +529,7 @@ function goIn(c: Colonist, p: Player, i: number) {
   // The world body waits at the door (the hero's world position).
   c.x = p.x;
   c.y = p.y;
-  inside.set(c.id, { c, key: I.key, variant: I.variant, storey: I.storey, ...partyRoomSlot(p, i), path: [], repath: 0, act: "idle" });
+  inside.set(c.id, { c, key: I.key, variant: I.variant, storey: I.storey, ...partyRoomPlace(p, c.id), path: [], repath: 0, act: "idle" });
 }
 // Places around the hero in a room, nearest first: the eight tiles beside it, then rings two and three tiles out.
 const ROOM_SLOTS: [number, number][] = [[-1, 0], [0, 1], [-1, 1], [0, -1], [-1, -1], [1, -1], [1, 1], [1, 0]];
@@ -527,21 +538,78 @@ for (let r = 2; r <= 3; r++) {
   for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (Math.max(Math.abs(x), Math.abs(y)) === r) ring.push([x, y]);
   ROOM_SLOTS.push(...ring.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)));
 }
-// The free ones where the hero stands now, worked out once a tick per hero (a party of 20 asks for all of them).
-let roomSlots = new WeakMap<Player, { tick: number; at: string; list: { x: number; y: number }[] }>();
-export function partyRoomSlot(p: Player, i: number) {
-  const I = p.interior!, hx = I.x / TILE_SIZE - 0.5, hy = I.y / TILE_SIZE - 0.5, at = `${insideKey(p)}:${hx},${hy}`;
-  let s = roomSlots.get(p);
-  if (!s || s.tick !== state.cycleTick || s.at !== at) {
-    const grid = companionRoomGrid(p), list: { x: number; y: number }[] = [];
-    if (grid) for (const [dx, dy] of ROOM_SLOTS) {
+interface RoomPlaces { tick: number; at: string; room: string; free: Map<number, { x: number; y: number }>; by: Map<string, number> }
+let roomPlaces = new WeakMap<Player, RoomPlaces>();
+// This one's place beside the hero in a room. It keeps the place it has while that is free, else takes a free one
+// close to the hero: places counted off afresh each step made the whole party change places at every wall.
+export function partyRoomPlace(p: Player, id: string, from?: { x: number; y: number }) {
+  const I = p.interior!, room = insideKey(p), hx = I.x / TILE_SIZE - 0.5, hy = I.y / TILE_SIZE - 0.5, at = `${hx},${hy}`;
+  let s = roomPlaces.get(p);
+  if (!s || s.room !== room) roomPlaces.set(p, (s = { tick: -1, at: "", room, free: new Map(), by: new Map() }));
+  if (s.tick !== state.cycleTick || s.at !== at) {
+    const grid = companionRoomGrid(p);
+    s.tick = state.cycleTick; s.at = at; s.free.clear();
+    if (grid) ROOM_SLOTS.forEach(([dx, dy], n) => {
       const x = hx + dx, y = hy + dy;
-      if (x >= 0 && y >= 0 && x < grid.map.w && y < grid.map.h && !grid.solid[Math.round(y) * grid.map.w + Math.round(x)] && clearSight(grid, { x: hx, y: hy }, { x, y })) list.push({ x, y });
-    }
-    roomSlots.set(p, (s = { tick: state.cycleTick, at, list }));
+      if (x >= 0 && y >= 0 && x < grid.map.w && y < grid.map.h && !grid.solid[Math.round(y) * grid.map.w + Math.round(x)] && clearSight(grid, { x: hx, y: hy }, { x, y })) s!.free.set(n, { x, y });
+    });
+    // The places of those who left the room.
+    const companion = heroProfiles.get(p.profileKey)?.companion?.actor.id;
+    for (const k of s.by.keys()) if (k !== companion && !inside.has(k)) s.by.delete(k);
   }
+  const mine = s.by.get(id);
+  const ring = (n: number) => Math.max(Math.abs(ROOM_SLOTS[n][0]), Math.abs(ROOM_SLOTS[n][1]));
+  const taken = new Set(s.by.values());
+  // Kept on the walk; once the hero stands, one further out moves up to a free place nearer to it.
+  if (mine !== undefined && s.free.has(mine) && (p.input.dx || p.input.dy || ![...s.free.keys()].some((n) => ring(n) < ring(mine) && !taken.has(n)))) return { ...s.free.get(mine)! };
+  let best: number | undefined, bestD = Infinity;
+  for (const [n, q] of s.free) {
+    if (taken.has(n)) continue;
+    // The ring nearest to the hero first, and there the place nearest to this one.
+    const d = from ? ring(n) * 100 + Math.hypot(q.x - from.x, q.y - from.y) : n;
+    if (d < bestD) { best = n; bestD = d; }
+  }
+  if (best !== undefined) { s.by.set(id, best); return { ...s.free.get(best)! }; }
   // A small room: they double up.
-  return s.list.length ? { ...s.list[i % s.list.length] } : { x: hx, y: hy };
+  const all = [...s.free.values()];
+  s.by.delete(id);
+  return all.length ? { ...all[[...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 0) % all.length] } : { x: hx, y: hy };
+}
+// One tick's walk towards `goal`, to within `stop` tiles; one standing still sets off only when more than `slack` away.
+// Straight there when nothing is in the way, else tile by tile. Sets act and face.
+export function walkInRoom(a: RoomWalker, grid: RoomGrid, goal: { x: number; y: number }, stop: number, slack: number) {
+  const d = Math.hypot(a.x - goal.x, a.y - goal.y);
+  a.moving = d > (a.moving ? stop : Math.max(stop, slack));
+  if (!a.moving) { a.path = []; return; }
+  if (clearSight(grid, a, goal)) a.path = [goal];
+  else if (state.cycleTick >= a.repath || !a.path.length) {
+    a.path = roomPath(grid, a, goal);
+    a.repath = state.cycleTick + 10;
+  }
+  let left = Math.min(ROOM_STEP_TILES, Math.max(0, d - stop));
+  while (left > 0.001 && a.path.length) {
+    const next = a.path[0], dx = next.x - a.x, dy = next.y - a.y, dist = Math.hypot(dx, dy);
+    if (dist < 0.001) { a.path.shift(); continue; }
+    const step = Math.min(dist, left), x = a.x + (dx / dist) * step, y = a.y + (dy / dist) * step;
+    if (!clearSight(grid, a, { x, y })) { a.path = []; break; }
+    a.x = x; a.y = y; a.act = "walk";
+    a.face = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? "l" : "r") : dy < 0 ? "u" : "d";
+    left -= step;
+    if (step === dist) a.path.shift();
+  }
+}
+// A free spot beside a bench, chair, table, shelf or campfire by the hero, or none.
+function seatNear(a: Inside, p: Player, grid: RoomGrid, index: number): { x: number; y: number } | undefined {
+  const { map, solid } = grid, I = p.interior!, hero = { x: I.x / TILE_SIZE - 0.5, y: I.y / TILE_SIZE - 0.5 };
+  const props = map.props.filter((q) => /^(bench|chair|campfire|table|shelf)$/.test(q.prop) && Math.hypot(q.x - a.x, q.y - a.y) < 3);
+  const prop = props[index % Math.max(1, props.length)];
+  if (!prop) return undefined;
+  const [ox, oy] = [[-1, 0], [1, 0], [0, 1], [-1, 1], [1, 1], [0, -1]][index % 6], q = { x: prop.x + ox, y: prop.y + oy };
+  if (q.x <= 0 || q.y <= 0 || q.x >= map.w - 1 || q.y >= map.h - 1 || solid[q.y * map.w + q.x]) return undefined;
+  if (Math.hypot(q.x - map.exit.x, q.y - map.exit.y) <= 1.5 || Math.hypot(q.x - hero.x, q.y - hero.y) > 1.4 || !clearSight(grid, hero, q)) return undefined;
+  if (map.props.some((o) => Math.hypot(o.x - q.x, o.y - q.y) < 0.8)) return undefined;
+  for (const o of inside.values()) if (o !== a && o.key === a.key && o.storey === a.storey && o.variant === a.variant && Math.hypot((o.seat ?? o).x - q.x, (o.seat ?? o).y - q.y) < 0.6) return undefined;
+  return q;
 }
 // Back on the world map beside the hero (or where its body waited).
 function comeOut(a: Inside, p: Player | undefined) {
@@ -580,18 +648,18 @@ export function stepFollowersInside() {
     const companion = heroProfiles.get(p.profileKey)?.companion;
     let room = INDOOR_PARTY_MAX - (companion && companion.injuredUntil === undefined ? 1 : 0);
     for (const c of list) if (inside.has(c.id)) room--;
-    list.forEach((c, i) => {
+    list.forEach((c) => {
       const a = inside.get(c.id);
       if (!a) {
         if (room <= 0 || c.followRest || Math.hypot(c.x - p.x, c.y - p.y) > FOLLOW_ENTER_TILES * TILE_SIZE) return;
         room--;
-        goIn(c, p, i);
+        goIn(c, p);
         dirtyRooms.add(I.key);
         return;
       }
       // Up / down the stairs or to another mine layer: along with the hero.
       if (`${a.key}:${a.variant}:${a.storey}` !== insideKey(p)) {
-        Object.assign(a, { key: I.key, variant: I.variant, storey: I.storey, path: [], ...partyRoomSlot(p, i) });
+        Object.assign(a, { key: I.key, variant: I.variant, storey: I.storey, path: [], seat: undefined, moving: false, ...partyRoomPlace(p, c.id) });
         dirtyRooms.add(I.key);
       }
       stepInside(a, p);
@@ -609,11 +677,14 @@ function stepInside(a: Inside, p: Player) {
   if(conversationHeld(c)){a.act='idle';return;}
   const grid = companionRoomGrid(p);
   a.act = "idle";
-  const index=Math.max(0,followersOf(p).findIndex(q=>q.id===c.id));
+  const index = Math.max(0, followersOf(p).findIndex((q) => q.id === c.id));
   // In a hostile room the first eight press round the hero, the others keep places of their own behind them.
-  const press=hostileRoom(p)&&index<8;
-  let goal=press?{x:I.x/32-.5,y:I.y/32-.5}:partyRoomSlot(p,index);
-  if(grid&&!hostileRoom(p)&&!p.input.dx&&!p.input.dy){const props=grid.map.props.filter(q=>/^(bench|chair|campfire|table|shelf)$/.test(q.prop)&&Math.hypot(q.x-goal.x,q.y-goal.y)<3);const prop=props[index%Math.max(1,props.length)];if(prop){const off=[[-1,0],[1,0],[0,1],[-1,1],[1,1],[0,-1]][index%6],q={x:prop.x+off[0],y:prop.y+off[1]};if(q.x>0&&q.y>0&&q.x<grid.map.w-1&&q.y<grid.map.h-1&&!grid.solid[q.y*grid.map.w+q.x]&&Math.hypot(q.x-grid.map.exit.x,q.y-grid.map.exit.y)>1.5&&Math.hypot(q.x-(I.x/32-.5),q.y-(I.y/32-.5))<=1.4&&clearSight(grid,{x:I.x/32-.5,y:I.y/32-.5},q)&&!grid.map.props.some(p=>Math.hypot(p.x-q.x,p.y-q.y)<.8)&&![...inside.values()].some(o=>o!==a&&o.key===a.key&&o.storey===a.storey&&o.variant===a.variant&&Math.hypot(o.x-q.x,o.y-q.y)<.6))goal=q;}}
+  const press = hostileRoom(p) && index < 8;
+  const still = !p.input.dx && !p.input.dy;
+  if (!still || hostileRoom(p)) { a.seat = undefined; a.calm = 0; }
+  // The hero stands about in a peaceful room: after a second it looks for a seat near it, once, and keeps it.
+  else if ((a.calm = (a.calm ?? 0) + 1) === TICK_RATE && grid) a.seat = seatNear(a, p, grid, index);
+  const goal = press ? { x: I.x / TILE_SIZE - 0.5, y: I.y / TILE_SIZE - 0.5 } : a.seat ?? partyRoomPlace(p, c.id, a);
 
   if (!grid) {
     a.x = goal.x;
@@ -627,25 +698,8 @@ function stepInside(a: Inside, p: Player) {
     sendEvent(p, "build", `${nameOf(c)} is badly hurt and falls back outside`);
     return;
   }
-  const d = Math.hypot(a.x - goal.x, a.y - goal.y);
-  if (d > (press?1.5:.55)&&c.partyOrder!=='hold') {
-    if (state.cycleTick >= a.repath || !a.path.length) {
-      a.path = roomPath(grid, a, goal);
-      a.repath = state.cycleTick + 10;
-    }
-    const next = a.path[0];
-    if (next) {
-      const dx = next.x - a.x, dy = next.y - a.y, dist = Math.hypot(dx, dy), step = Math.min(dist, 0.15);
-      const x = a.x + (dx / Math.max(0.001, dist)) * step, y = a.y + (dy / Math.max(0.001, dist)) * step;
-      if (clearSight(grid, a, { x, y })) {
-        a.x = x;
-        a.y = y;
-        a.act = "walk";
-        if (dist < 0.18) a.path.shift();
-      } else a.path = [];
-    }
-  }
-  if(!hostileRoom(p)&&d<.6&&!p.input.dx&&!p.input.dy)a.act="sit";
+  if (c.partyOrder !== "hold") walkInRoom(a, grid, goal, press ? 1.5 : 0.1, press || a.seat ? 0 : ROOM_FOLLOW_SLACK_TILES);
+  if (a.seat && a.act === "idle" && Math.hypot(a.x - a.seat.x, a.y - a.seat.y) < 0.2) a.act = "sit";
   if (c.attackCooldownTicks > 0) c.attackCooldownTicks--;
   if (!hostileRoom(p) || c.holdFire || c.attackCooldownTicks > 0) return;
   const stats = unitStats(c); // its damage carries the recovering multiplier (units.ts)
@@ -665,14 +719,14 @@ export function followerSnapshots(p: Player): InteriorNpcSnapshot[] {
   const out: InteriorNpcSnapshot[] = [];
   for (const a of inside.values()) {
     if (`${a.key}:${a.variant}:${a.storey}` !== key) continue;
-    out.push({ id: "ally:" + a.c.id, name: nameOf(a.c), roleLabel: a.c.follow === p.profileKey ? "Follows you" : "Follower", x: a.x, y: a.y, color: 0xd9cfac, kind: a.c.kind === "hero" ? "knight" : a.c.kind, act: "resident" });
+    out.push({ id: "ally:" + a.c.id, name: nameOf(a.c), roleLabel: a.c.follow === p.profileKey ? "Follows you" : "Follower", x: a.x, y: a.y, color: 0xd9cfac, kind: a.c.kind, act: "resident", ...(a.c.armourTier ? { armourTier: a.c.armourTier } : {}), ...(a.c.kind === "hero" ? { heroClass: a.c.heroClass ?? "champion" } : {}) });
   }
   return out;
 }
 export function followerLive(p: Player): InteriorNpcLive[] {
   return followerSnapshots(p).map((n) => {
     const a = inside.get(n.id.slice(5))!;
-    return { id: n.id, x: n.x, y: n.y, face: "d", pose: a.act === "work" ? "work" : a.act === "walk" ? "walk" : a.act === "sit" ? "sit" : "idle" };
+    return { id: n.id, x: n.x, y: n.y, face: a.face ?? "d", pose: a.act === "work" ? "work" : a.act === "walk" ? "walk" : a.act === "sit" ? "sit" : "idle" };
   });
 }
 // mines.ts monster targets: a player proxy per follower inside with its hero (the companion's mechanism).
@@ -750,7 +804,7 @@ export function restoreFollowers() {
 }
 export function resetFollowers() {
   inside.clear();
-  roomSlots = new WeakMap();
+  roomPlaces = new WeakMap();
   pace = new WeakMap<Player,Pace>();
   followersVersion++;
   downed.clear();

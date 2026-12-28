@@ -33,6 +33,7 @@ server/fair-start-test.mts
 server/farming-test.mjs
 server/festival-prices-test.mts
 server/festivals-test.mjs
+server/followers-indoors-test.mts
 server/followers-test.mjs
 server/forest-collision-test.mjs
 server/wood-supply-test.mts

@@ -26,10 +26,10 @@ import {PLAYER_BASES,HOME_PROPS} from "@colony/shared/playerBases";
 import { loadTexture } from "./atlas";
 import { createGroundItems } from "./groundItems";
 import { Assets, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
-import { TileType, SPELLS, type GroundItemSnapshot, type SpellId, type InteriorSpellEffect, type PlayerSnapshot } from "@colony/shared/protocol";
+import { TICK_RATE, TileType, SPELLS, type GroundItemSnapshot, type SpellId, type InteriorSpellEffect, type PlayerSnapshot } from "@colony/shared/protocol";
 import {
-  INTERIOR_BOB_MS, INTERIOR_BOB_PX, INTERIOR_ESC_EXIT_TILES, INTERIOR_FADE_MS, INTERIOR_TILE_PX, INTERIOR_VIGNETTE_ALPHA,
-  INTERIOR_WALK_FRAME_MS, INTERIOR_WORK_MS, INTERIOR_ZOOM, type InteriorMap, type InteriorNpcLive, type InteriorProp, type InteriorView,
+  INTERIOR_BOB_MS, INTERIOR_BOB_PX, INTERIOR_ESC_EXIT_TILES, INTERIOR_FADE_MS, INTERIOR_NPC_SEND_TICKS, INTERIOR_TILE_PX, INTERIOR_VIGNETTE_ALPHA,
+  INTERIOR_WALK_FRAME_MS, INTERIOR_WORK_MS, INTERIOR_ZOOM, type InteriorMap, type InteriorNpcLive, type InteriorNpcSnapshot, type InteriorProp, type InteriorView,
 } from "@colony/shared/interiors";
 import type { StructureTextures } from "./structureArt";
 import { MINE_STATUS_LABEL, type MineMobLive, type MineResource } from "@colony/shared/mines";
@@ -124,7 +124,7 @@ export interface InteriorDeps {
   humanScale?: (tex: Texture) => number;
   npcTexture: (kind: string) => Texture | undefined;
   // Gap closure G5: the kind's walk / action frames and their scale (missing: the still texture, stand-in motion).
-  npcAnim?: (kind: string) => { walk: Texture[]; action: Texture[]; scale: number } | undefined;
+  npcAnim?: (npc: InteriorNpcSnapshot) => { walk: Texture[]; action: Texture[]; scale: number } | undefined;
   npcHeight: number;
   // Deep mines: a cave monster's art (idle texture and scale, walk / attack frames and their scale, stand-in tint).
   mobArt?: (kind: string) => { idle: Texture; scale: number; walk: Texture[]; action: Texture[]; walkScale: number; tint?: number } | undefined;
@@ -307,11 +307,16 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
     zzz: Text;
     anim?: { walk: Texture[]; action: Texture[]; scale: number };
     variant?:boolean;
+    own?:boolean;
     still?: Texture;
     k: number;
     right: boolean;
     sx: number;
     sy: number;
+    // Where it was drawn when its last live state came, and when: it glides from there at an even pace.
+    fx: number;
+    fy: number;
+    at: number;
     live: InteriorNpcLive;
     phase: number;
   }
@@ -530,7 +535,7 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
     npcViews.clear();
     for (const n of v.npcs) {
       if(n.specialId)loadSpecialArt(n.specialId,()=>{rebuildPending=true;});
-      const anim = deps.npcAnim?.(n.kind);
+      const anim = deps.npcAnim?.(n);
       const special=n.specialId?specialTexture(n.specialId,"idle",0):undefined;
       const tex = special??anim?.walk[0] ?? deps.npcTexture(n.kind);
       let body: Container;
@@ -567,9 +572,11 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
       const live: InteriorNpcLive = prev?.live ?? { id: n.id, x: n.x, y: n.y, face: "d", pose: "idle" };
       npcViews.set(n.id, {
         specialId:n.specialId,
-        variant:!n.specialId&&(["villager","farmer","trader","elder"].includes(n.kind)||n.act==="resident"||n.act==="patron"),
+        // Your own people keep their own look (a soldier is no villager for standing in a room).
+        variant:!n.specialId&&(n.id.startsWith("ally:")?n.kind==="villager":["villager","farmer","trader","elder"].includes(n.kind)||n.act==="resident"||n.act==="patron"),
+        own:n.id.startsWith("ally:")&&n.kind!=="villager",
         body, label, bubble, bubbleText, zzz, anim, still: tex, k, right: prev?.right ?? true,
-        sx: prev?.sx ?? live.x, sy: prev?.sy ?? live.y, live, phase: (n.id.length * 97) % 1000,
+        sx: prev?.sx ?? live.x, sy: prev?.sy ?? live.y, fx: prev?.fx ?? live.x, fy: prev?.fy ?? live.y, at: prev?.at ?? 0, live, phase: (n.id.length * 97) % 1000,
       });
     }
     if (pendingLive && pendingLive.key === v.key && pendingLive.storey === m.storey) applyLive(pendingLive.npcs);
@@ -687,7 +694,7 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
     }
     slash.visible = true;slash.clear();drawPlayerCombat(slash,shown,heroCombat,true);
   }
-  const keyOf = (v: InteriorView) => `${v.key}:${v.map.templateId}:${v.map.level}:${v.map.variant}:${v.map.storey}:${JSON.stringify(v.npcs)}:${JSON.stringify(v.map)}:${JSON.stringify(v.furniture)}:${JSON.stringify(v.exploration?.objects.filter(o=>o.kind==='lamp'||o.kind==='key'))}`;
+  const keyOf = (v: InteriorView) => `${v.key}:${v.map.templateId}:${v.map.level}:${v.map.variant}:${v.map.storey}:${JSON.stringify(v.npcs.map(({x:_x,y:_y,...n})=>n))}:${JSON.stringify(v.map)}:${JSON.stringify(v.furniture)}:${JSON.stringify(v.exploration?.objects.filter(o=>o.kind==='lamp'||o.kind==='key'))}`;
 
   function applyLive(npcs: InteriorNpcLive[]) {
     for (const n of npcs) {
@@ -697,6 +704,7 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
         nv.sx = n.x;
         nv.sy = n.y;
       }
+      if (n.x !== nv.live.x || n.y !== nv.live.y) { nv.fx = nv.sx; nv.fy = nv.sy; nv.at = performance.now(); }
       if (n.face === "l") nv.right = false;
       else if (n.face === "r") nv.right = true;
       if (n.say !== nv.live.say) {
@@ -715,12 +723,15 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
   }
 
   // Each frame: ease toward the live position, pick the pose's frame, bob / swing / sit / lie down.
+  const NPC_GLIDE_MS = (INTERIOR_NPC_SEND_TICKS / TICK_RATE) * 1000 * 1.1;
   function animateNpcs(now: number) {
     void loadAutumnSheet("human-life-directions");
     for (const nv of npcViews.values()) {
       const n = nv.live;
-      nv.sx += (n.x - nv.sx) * 0.3;
-      nv.sy += (n.y - nv.sy) * 0.3;
+      const glide = Math.min(1, (now - nv.at) / NPC_GLIDE_MS);
+      nv.sx = nv.fx + (n.x - nv.fx) * glide;
+      nv.sy = nv.fy + (n.y - nv.fy) * glide;
+      const pose = n.pose === "idle" && glide < 1 && Math.hypot(n.x - nv.fx, n.y - nv.fy) > 0.05 ? "walk" : n.pose;
       let x = (nv.sx + 0.5) * T;
       let y = (nv.sy + 0.5) * T;
       const t = now + nv.phase;
@@ -728,27 +739,27 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
       let rot = 0;
       let dy = 0;
       let sy = 1;
-      if (n.pose === "walk") {
+      if (pose === "walk") {
         if (nv.anim?.walk.length) tex = nv.anim.walk[Math.floor(t / INTERIOR_WALK_FRAME_MS) % nv.anim.walk.length];
         else dy = -Math.abs(Math.sin(t / INTERIOR_WALK_FRAME_MS)) * 2;
-      } else if (n.pose === "work") {
+      } else if (pose === "work") {
         // Tool swing: the action frames, else a 2-frame tilt.
         if (nv.anim?.action.length) tex = nv.anim.action[Math.floor((t / INTERIOR_WORK_MS) * nv.anim.action.length) % nv.anim.action.length];
         else rot = Math.floor(t / (INTERIOR_WORK_MS / 2)) % 2 ? 0.12 : -0.05;
-      } else if (n.pose === "sit") {
-        const seated = directionalFrame("human-life-directions",1,n.face==="u"?"n":n.face==="d"?"s":n.face==="l"?"w":"e",Math.floor(t/250));
+      } else if (pose === "sit") {
+        const seated = nv.own ? undefined : directionalFrame("human-life-directions",1,n.face==="u"?"n":n.face==="d"?"s":n.face==="l"?"w":"e",Math.floor(t/250));
         if (seated) tex = seated;
         else { dy = 3; sy = 0.86; }
-      } else if (n.pose === "sleep") {
+      } else if (pose === "sleep") {
         const sleeping = directionalFrame("human-life-directions",2,n.face==="u"?"n":n.face==="d"?"s":n.face==="l"?"w":"e",Math.floor(t/600));
         if (sleeping) tex = sleeping;
         else rot = -Math.PI / 2;
         y -= 4;
         x += 2;
       } else dy = Math.sin((t / INTERIOR_BOB_MS) * Math.PI * 2) * INTERIOR_BOB_PX;
-      const custom=nv.specialId?specialTexture(nv.specialId,n.pose==='walk'?'walk':n.pose==='work'||n.pose==='idle'&&Math.floor(t/7000)%3===2?'action':'idle',t):undefined;
-      if(custom){tex=custom;dy=0;rot=n.pose==='sleep'?-Math.PI/2:0;sy=n.pose==='sit'?.88:1;if(nv.body instanceof Sprite)nv.body.anchor.set(specialAnchor.x,specialAnchor.y);}
-      const varied=nv.variant&&['idle','walk'].includes(n.pose)?npcVariantFrame(n.id,n.face==='u'?'n':n.face==='d'?'s':n.face==='l'?'w':'e',n.pose==='walk'?Math.floor(t/160):1):undefined;
+      const custom=nv.specialId?specialTexture(nv.specialId,pose==='walk'?'walk':pose==='work'||pose==='idle'&&Math.floor(t/7000)%3===2?'action':'idle',t):undefined;
+      if(custom){tex=custom;dy=0;rot=pose==='sleep'?-Math.PI/2:0;sy=pose==='sit'?.88:1;if(nv.body instanceof Sprite)nv.body.anchor.set(specialAnchor.x,specialAnchor.y);}
+      const varied=nv.variant&&['idle','walk'].includes(pose)?npcVariantFrame(n.id.replace(/^ally:/,""),n.face==='u'?'n':n.face==='d'?'s':n.face==='l'?'w':'e',pose==='walk'?Math.floor(t/160):1):undefined;
       if(varied)tex=varied;
       const b = nv.body;
       if (b instanceof Sprite && tex && b.texture !== tex) b.texture = tex;
@@ -756,12 +767,12 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
       b.scale.set((custom?specialScale(nv.specialId!):varied?25/72:nv.k)*sxSign,(custom?specialScale(nv.specialId!):varied?25/72:nv.k)*sy);
       b.rotation = rot;
       b.position.set(x, y + dy);
-      b.zIndex = n.pose === "sleep" ? (nv.sy + 0.5) * T - 8 : y;
-      nv.label.position.set(x, n.pose === "sleep" ? y - 14 : y - (nv.specialId?(SPECIAL_BY_ID.get(nv.specialId)?.height??25)+5:22) + dy);
-      nv.label.visible = n.pose !== "sleep";
-      nv.zzz.visible = n.pose === "sleep";
+      b.zIndex = pose === "sleep" ? (nv.sy + 0.5) * T - 8 : y;
+      nv.label.position.set(x, pose === "sleep" ? y - 14 : y - (nv.specialId?(SPECIAL_BY_ID.get(nv.specialId)?.height??25)+5:22) + dy);
+      nv.label.visible = pose !== "sleep";
+      nv.zzz.visible = pose === "sleep";
       nv.zzz.position.set(x + 6, y - 12 - (Math.floor(t / 600) % 3));
-      nv.bubble.visible = !!n.say && n.pose !== "sleep";
+      nv.bubble.visible = !!n.say && pose !== "sleep";
       nv.bubble.position.set(x, y - 34 + dy);
     }
   }

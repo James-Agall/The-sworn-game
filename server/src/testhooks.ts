@@ -1016,7 +1016,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
   } else if (msg.op === "spawnSoldier" && typeof msg.kind === "string" && typeof msg.x === "number" && typeof msg.y === "number") {
     // A soldier standing at pixel (x, y) with its rally slot there (post = that tile; no building).
     // Clans: the soldier is the requesting player's clan's. Heroes: the spawnHero hook.
-    const c = msg.kind === "hero" ? null : spawnSoldierAt(msg.kind as ColonistKind, msg.x, msg.y, player.clan, { stance: msg.stance, level: typeof msg.level === "number" ? msg.level : undefined });
+    const c = msg.kind === "hero" ? null : spawnSoldierAt(msg.kind as ColonistKind, msg.x, msg.y, player.clan, { stance: msg.stance, level: typeof msg.level === "number" ? msg.level : undefined, gear: typeof msg.gear === "number" ? msg.gear : undefined });
     reply({ id: c?.id ?? null });
   } else if (msg.op === "spawnVillagers" && typeof msg.count === "number" && msg.count >= 1) {
     // Speed scene (scripts/speed-scene.mjs): `count` adult villagers at the sender's clan's first Town Center, like the creative `people` op.

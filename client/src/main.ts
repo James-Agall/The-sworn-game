@@ -117,7 +117,7 @@ import {
   MOB_SPRITE_SIZE_PER_RADIUS, mobHitRadius,
 } from "./unitVisuals";
 import {
-  ORCHARD_TREE_URLS, TILE_SPRITE_FILES, TILE_OPTIONAL_ART, SITE_VARIANT_ART_NAMES, TILE_OPTIONAL_ALT_ART, WALL_PIECE_SETS, type WallPieceSet, wallPieceUrl, moatPieceUrl, MOAT_ART_URLS,
+  HERO_VISUAL_KIND, ORCHARD_TREE_URLS, TILE_SPRITE_FILES, TILE_OPTIONAL_ART, SITE_VARIANT_ART_NAMES, TILE_OPTIONAL_ALT_ART, WALL_PIECE_SETS, type WallPieceSet, wallPieceUrl, moatPieceUrl, MOAT_ART_URLS,
   WALL_ART_URLS, TILE_STANDIN_TINT, TILE_ANIM, FIRE_FLAME_WIDTH, BUILDING_FLAME_URLS, BUILDING_FLAME_MS,
   MAX_FIRE_OVERLAYS, FARM_STAGE_ART, TILE_LEVEL_ART, WAGON_ART_URLS, BLACKSMITH_FORGE_URLS, BLACKSMITH_FORGE_FRAME_MS, TOWN_CENTER_LEVEL_FIT,
   TOWN_CENTER_MARKER_URL, DEER_FALLEN_URL, GRAVESTONE_URLS,
@@ -2860,7 +2860,15 @@ async function main() {
     playerHeight: PLAYER_SPRITE_HEIGHT,
     humanScale: (tex) => heroSpriteScale(tex) ?? HUMAN_CHAR_PX / charHeightPx(tex),
     npcTexture: (kind) => COLONIST_TEXTURES[kind as ColonistKind],
-    npcAnim: (kind) => (COLONIST_TINT.has(kind) ? undefined : COLONIST_ANIMS[kind as ColonistKind]),
+    // As units are drawn outside (unitSprites.ts): a Keep hero by class, a soldier in its armour's own art.
+    npcAnim: ({ kind, armourTier, heroClass }) => {
+      if (heroClass) {
+        const row = heroClass === "mage" ? 3 : heroClass === "marksman" ? 2 : 1, frames = [0, 1, 2, 3, 4, 5, 6].map((c) => autumnFrame("heroes", row, c)), scale = autumnHumanScale("heroes", row);
+        if (scale && frames.every((f): f is Texture => !!f)) return { walk: frames.slice(0, 4), action: frames.slice(4), scale };
+        return COLONIST_ANIMS[HERO_VISUAL_KIND[heroClass]];
+      }
+      return (armourTier && armourTier >= 2 ? COLONIST_TIER_ANIMS.get(kind)?.[armourTier - 2] : undefined) ?? (COLONIST_TINT.has(kind) ? undefined : COLONIST_ANIMS[kind as ColonistKind]);
+    },
     npcHeight: COLONIST_SPRITE_HEIGHT,
     // Deep mines: a cave monster's look (its first variant: idle, walk / attack frames, their scale; stand-in tint).
     mobArt: (kind) => {

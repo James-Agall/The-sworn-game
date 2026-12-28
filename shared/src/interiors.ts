@@ -580,6 +580,9 @@ export interface InteriorNpcSnapshot {
   act: InteriorNpcAct;
   // Named roles: this named person has work for you (the client marks the name with a gold "!").
   quest?: boolean;
+  // A follower looks as it does outside: its armour, a Keep hero's class.
+  armourTier?: number;
+  heroClass?: import("./protocol.js").HeroClass;
 }
 export type InteriorNpcAct = "keeper" | "resident" | "patron" | "sleeper";
 export type InteriorFacing = "l" | "r" | "u" | "d";
