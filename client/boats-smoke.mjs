@@ -37,7 +37,7 @@ await page.keyboard.press("Tab");
 await sleep(1200);
 await page.evaluate(() => [...document.querySelectorAll("#manage-bar button")].find((b) => b.textContent === "Towns")?.click());
 await sleep(1200);
-await page.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent === "Boats")?.click());
+await page.evaluate(() => [...document.querySelectorAll('[aria-label="Towns"] button')].find((b) => b.textContent === "Boats")?.click());
 await sleep(1200);
 const text = await page.evaluate(() => document.querySelector(".tw-main")?.innerText ?? "");
 check(/Your boats/.test(text) && /Sea ship/.test(text), "the Boats tab lists the clan's boats");

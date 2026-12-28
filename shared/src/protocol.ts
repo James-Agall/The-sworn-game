@@ -2015,8 +2015,8 @@ export type ServerMessage =
       zones?: ZonesSnapshot;
       // Stardew phase 5d: animals outdoors and the clan's animal-house need flags (per player; omitted with none).
       livestock?: LivestockSnapshot;
-      // Q4c.3 boats near the player, only when the list changed: id, kind, x, y (px), heading, hull 0-1, clan, 1 = under way.
-      boats?: [string, import("./boats.js").BoatKind, number, number, number, number, number, 0 | 1][];
+      // Q4c.3 boats near the player, only when the list changed: id, kind, x, y (px), heading, hull 0-1, clan, and 1 = under way, 2 = grappled in a boarding fight, 3 = sinking.
+      boats?: [string, import("./boats.js").BoatKind, number, number, number, number, number, 0 | 1 | 2 | 3][];
       // Inventory 2026-11-26: the ground stacks near this player (outdoors; per player, only when the list changed;
       // a full replacement; [] = none).
       ground?: GroundItemSnapshot[];

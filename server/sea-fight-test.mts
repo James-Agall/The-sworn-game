@@ -14,9 +14,9 @@ import { loadBuildingTemplates } from "./src/buildingTemplates.js";
 import { loadSettlementTemplates } from "./src/settlementTemplates.js";
 import { loadCampTemplates } from "./src/camps.js";
 import { addBoat, floats, type Boat } from "./src/boats.js";
-import { boardUnit, rides, stepSailing } from "./src/sailing.js";
+import { boardUnit, boatsPayloadFor, rides, stepSailing } from "./src/sailing.js";
 import { stepBarges } from "./src/barges.js";
-import { addPirate, startBoarding, stepPirates } from "./src/seaFight.js";
+import { addPirate, piratesPayloadFor, startBoarding, stepPirates } from "./src/seaFight.js";
 import { fights, hands, pirates, piratesForSave, restorePirates } from "./src/pirates.js";
 import { decks } from "./src/decks.js";
 import { updateColonist } from "./src/colonists.js";
@@ -64,6 +64,7 @@ withClan(clans[0], () => {
   const ship = crewed("knight", 12), foe = addPirate(mid[0], mid[1], 9);
   assert.ok(startBoarding(clans[0], [ship], foe), "they grapple");
   assert.ok(mobs.size === 9 && decks.size === 20 && [...colonists.values()].every(on), "both crews stand on the decks");
+  assert.deepEqual([...boatsPayloadFor(null), ...piratesPayloadFor(null)].map((r) => r[7]), [2, 2], "both are sent as grappled");
   let hurt = 0, t = 0;
   for (; t < 240 * TICK_RATE && fights.size; t++) { tick(); hurt = Math.max(hurt, [...colonists.values()].filter((c) => c.hp < c.maxHp).length); }
   assert.ok(!fights.size && !pirates.size && state.progress.boats!.length === 2, `the ship is taken (${said.at(-1)})`);

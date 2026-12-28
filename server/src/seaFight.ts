@@ -28,8 +28,8 @@ import { isSoldierKind } from "./unitKinds.js";
 
 let spawnedDay = -1;
 
-// The deck of each hull, in tiles along and across.
-const DECK: Record<BoatKind, [number, number]> = { rowboat: [2, 1], fishingBoat: [2, 1], riverBarge: [4, 2], seaShip: [5, 2] };
+// The deck of each hull, in tiles along and across (the client draws them as large: boatLooks.ts FIGHT_DECK).
+export const DECK: Record<BoatKind, [number, number]> = { rowboat: [2, 1], fishingBoat: [2, 1], riverBarge: [4, 2], seaShip: [5, 2] };
 const KINDS: MobKind[] = ["banditClubman", "banditClubman", "banditArcher"];
 
 const fighter = (c: Colonist | undefined): c is Colonist => !!c && c.hp > 0 && (isSoldierKind(c.kind) || c.kind === "hero");
@@ -228,7 +228,7 @@ export function piratesPayloadFor(near: ((x: number, y: number) => boolean) | nu
   const out: ReturnType<typeof boatsPayloadFor> = [];
   for (const p of pirates.values()) {
     const b = p.boat, x = Math.round(b.x * TILE_SIZE * 10) / 10, y = Math.round(b.y * TILE_SIZE * 10) / 10;
-    if (!near || near(x, y)) out.push([p.id, b.kind, x, y, Math.round((b.dir ?? 0) * 100) / 100, b.hp / BOATS[b.kind].hp, -1, 1]);
+    if (!near || near(x, y)) out.push([p.id, b.kind, x, y, Math.round((b.dir ?? 0) * 100) / 100, b.hp / BOATS[b.kind].hp, -1, b.fight ? 2 : 1]);
   }
   return out;
 }

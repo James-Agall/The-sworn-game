@@ -14,7 +14,7 @@ import { loadSettlementTemplates } from "./src/settlementTemplates.js";
 import { loadCampTemplates } from "./src/camps.js";
 import { setTile } from "./src/chunks.js";
 import { addBoat, boatOfHero, floats, nearYard, type Boat } from "./src/boats.js";
-import { heroBoatInteract, hullFits, leaveBoat, planSail, rapidsRoll, sailHero, sailStep, stepSailing, underBridge, whiteAt } from "./src/sailing.js";
+import { boatsPayloadFor, heroBoatInteract, hullFits, leaveBoat, planSail, rapidsRoll, sailHero, sailStep, stepSailing, underBridge, whiteAt } from "./src/sailing.js";
 import { worldRng } from "./src/abstract.js";
 import { tileAtOrNone, waterDepth } from "./src/tiles.js";
 import { worldWater } from "./src/worldWater.js";
@@ -131,6 +131,9 @@ withClan(clans[0], () => {
   hero.input = { ...hero.input, dx: flow[0], dy: flow[1] };
   for (let i = 0; i < 60000 && state.progress.boats; i++) { b.x = rx + 0.5; b.y = ry + 0.5; sailHero(hero, DT); }
   assert.equal(state.progress.boats, undefined, "it sinks");
+  assert.deepEqual(boatsPayloadFor(null).map((r) => [r[0], r[5], r[7]]), [[b.id, 0, 3]], "and is sent as going down");
+  state.cycleTick += 60;
+  assert.equal(boatsPayloadFor(null).length, 0, "for three seconds");
   assert.ok(waterDepth(Math.floor(hero.x / TILE_SIZE), Math.floor(hero.y / TILE_SIZE)) === WaterDepth.Land, "the hero swims ashore");
 
   // Mending at a yard.
