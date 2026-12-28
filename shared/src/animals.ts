@@ -320,3 +320,7 @@ export interface AnimalHouseInfo {
   // Auto-slaughter: grown animals kept per species (null = off; absent for the Stables).
   keep?: number | null;
 }
+
+// What skinning a dead wolf gives, and a pack leader (a wolf mini-boss). A deer gives 6 meat and a hide.
+export const WOLF_CARCASS = { meat: 3, hide: 1 };
+export const WOLF_LEADER_CARCASS = { meat: 10, hide: 3 };

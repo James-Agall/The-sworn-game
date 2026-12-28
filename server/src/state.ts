@@ -814,7 +814,8 @@ export const mobsAttackingThisTick = new Set<string>();
 // Q3b.2: a body with gear also carries its id (the dead mob's id), kind, death tick and the clan that killed it (missing
 // = not the colony's side); it outlasts the dawn until looted or LOOT_BODY_KEEP_TICKS old (spoils.ts).
 // Q3b.3: a fallen soldier's body holds its own gear and `fallen`, its clan (bandLoot.ts: whoever holds the field loots it).
-export const gravestones: (GravestoneSnapshot & { gear?: BodyGearPiece[]; id?: string; kind?: string; t?: number; clan?: number; fallen?: number })[] = [];
+// A wolf's body holds its meat and hide instead (`carcass`), skinned by hand or by the troops (spoils.ts).
+export const gravestones: (GravestoneSnapshot & { gear?: BodyGearPiece[]; carcass?: { meat: number; hide: number }; id?: string; kind?: string; t?: number; clan?: number; fallen?: number })[] = [];
 
 // -- orders --
 // Colonist id -> the mob an explicit Attack order sent it after: that chase ignores the line leash

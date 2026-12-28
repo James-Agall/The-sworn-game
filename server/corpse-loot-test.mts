@@ -3,7 +3,7 @@
 // armour and blows struck the weapon, so a piece hit more often has lower condition; nothing goes straight to the stock.
 import assert from "node:assert/strict";
 import { TILE_SIZE as TS, TICK_RATE } from "@colony/shared/protocol";
-import { GAME_DAY_TICKS, MOB_ARMOUR_WEAR_PER_HIT, MOB_WEAPON_WEAR_PER_STRIKE } from "./src/constants.js";
+import { GAME_DAY_TICKS, MOB_ARMOUR_WEAR_PER_HIT, MOB_WEAPON_WEAR_PER_STRIKE, LOOT_QUIET_TICKS } from "./src/constants.js";
 import { mobKitTiers } from "./src/mobLoot.js";
 import { attackerSlots, battleRegiments, buildingHp, colonists, commandedTargets, gravestones, hearths, mobs, orderGroupOfUnit, orderGroups, players, raidGroups, regiments, respawnQueue, sites, slotClaims, state } from "./src/state.js";
 import { markTileRegistryStale } from "./src/chunks.js";
@@ -15,6 +15,8 @@ import { separateBodies } from "./src/pathfinding.js";
 import { damageMob, pruneSlotClaims, withHostileMover } from "./src/combat.js";
 import { mobGearOf } from "./src/heroes.js";
 import * as F from "./src/followers.js";
+import { handLootNearest, pruneBodiesAtDawn, spoilsOf, updateSpoils } from "./src/spoils.js";
+import { WOLF_CARCASS, WOLF_LEADER_CARCASS } from "@colony/shared/animals";
 import type { Mob } from "./src/types.js";
 
 const W = 60, H = 40, px = (t: number) => (t + 0.5) * TS;
@@ -102,6 +104,32 @@ const piece = (g: (typeof gravestones)[number] | undefined, slot: "weapon" | "ar
   delete marked.gear;
   const [wT, aT] = mobKitTiers(a);
   ok(mobKitTiers(marked)[0] === wT + 1 && mobKitTiers(marked)[1] === aT + 1, "a Hunger-marked bandit's kit is a tier better");
+}
+// 4: a dead wolf is skinned: by hand with E, or by the troops once the fight is over; the goods go to the clan's stores.
+{
+  fresh(11);
+  const hides = () => state.progress.items.hide!.reduce((a, b) => a + b, 0), wolf = (x: number, y: number) => { const m = createRaidMob("wolf", { x, y }, "", false); m.passive = false; return m; };
+  state.progress.items.hide = [0, 0, 0]; state.stock.meat = 0;
+  const p = { id: "h1", x: px(20), y: px(20), clan: 0, dead: false, interior: null, socket: { readyState: 3, send() {} } } as any;
+  players.set(p.id, p);
+  damageMob(wolf(20, 20), 1e6, "c:x");
+  ok(gravestones.length === 1 && gravestones[0].carcass?.meat === WOLF_CARCASS.meat, "a killed wolf leaves a carcass");
+  ok(handLootNearest(p) && state.stock.meat === WOLF_CARCASS.meat && hides() === WOLF_CARCASS.hide, `E skins it: ${state.stock.meat} meat, ${hides()} hide`);
+  ok(!handLootNearest(p) && state.stock.meat === WOLF_CARCASS.meat, "a skinned wolf gives nothing more");
+  const alpha = wolf(20, 21); alpha.boss = true;
+  damageMob(alpha, 1e6, "c:x");
+  handLootNearest(p);
+  ok(hides() === WOLF_CARCASS.hide + WOLF_LEADER_CARCASS.hide, "a pack leader gives more hides");
+  // Two wolves out of the hero's own reach, a knight near: the troops skin them when it is quiet, with no loot screen or renown.
+  gravestones.length = 0; state.stock.meat = 0; state.progress.items.hide = [0, 0, 0];
+  spawnSoldierAt("knight", px(21), px(20), 0, { gear: 1 });
+  for (const x of [25, 26]) damageMob(wolf(x, 20), 1e6, "c:x");
+  for (let i = 0; i <= LOOT_QUIET_TICKS + 3 * TICK_RATE; i++) { state.cycleTick++; updateSpoils(); }
+  ok(state.stock.meat === 2 * WOLF_CARCASS.meat && hides() === 2 * WOLF_CARCASS.hide && spoilsOf().pile.length === 0, `the troops skin both: ${state.stock.meat} meat, ${hides()} hides`);
+  // Kept over the dawn like a body with gear, and saved with it (saves.ts writes the graves whole).
+  damageMob(wolf(20, 25), 1e6, "c:x");
+  pruneBodiesAtDawn();
+  ok(gravestones.length === 1 && !!gravestones[0].carcass, "an unskinned wolf outlasts the dawn, the skinned ones do not");
 }
 console.log(`PASS corpse-loot (${passed} checks)`);
 process.exit(0);

@@ -42,11 +42,13 @@ import { soldierGearTierCap } from "./soldierLevels.js";
 import { isSoldierKind } from "./unitKinds.js";
 import { armySoldiers, logisticsOf } from "./armyUpkeep.js";
 import { setBodyLooter } from "./groundItems.js";
+import { addItem } from "./items.js";
 import { emptyWear, spoilsOfClan, type CaptiveGroup, type SpoilsPiece, type SpoilsState } from "./spoilsData.js";
 import { addBandLoot, bandKeyOf, bandLoot, bandLootAtDawn, setHeroBeaten } from "./bandLoot.js";
 import { warbands } from "./warbands.js";
 
 type Body = (typeof gravestones)[number];
+const holds = (b: Body) => !!b.gear?.length || !!b.carcass;
 const RADIUS_PX = LOOT_GATHER_RADIUS_TILES * TILE_SIZE;
 const toast = (p: Player, text: string) => sendTo(p, { type: "event", category: "build", text });
 const kindLabel = (k: string) => k.replace(/[A-Z]/g, (ch) => " " + ch.toLowerCase());
@@ -74,18 +76,35 @@ function nearestBody(p: Player, within = LOOT_HAND_REACH_TILES): Body | null {
   if (p.dead || p.interior) return null;
   let best: Body | null = null, bestD = Math.min(within, LOOT_HAND_REACH_TILES) * TILE_SIZE;
   for (const g of gravestones) {
-    if (!g.gear?.length) continue;
+    if (!holds(g)) continue;
     const d = Math.hypot(g.x - p.x, g.y - p.y);
     if (d <= bestD) { best = g; bestD = d; }
   }
   return best;
 }
 
+// Skins the wolves among `bodies`: their meat and hides go to the clan's stores. What it came to, or null with none.
+export function skinBodies(clan: Clan, bodies: Body[]): { n: number; meat: number; hide: number } | null {
+  const got = { n: 0, meat: 0, hide: 0 };
+  for (const b of bodies) {
+    if (!b.carcass) continue;
+    got.n++; got.meat += b.carcass.meat; got.hide += b.carcass.hide;
+    delete b.carcass;
+  }
+  if (!got.n) return null;
+  withClan(clan, () => { state.stock.meat += got.meat; addItem("hide", got.hide); });
+  return got;
+}
+const goodsLabel = (g: { meat: number; hide: number }) => `${g.meat} meat and ${g.hide} hide${g.hide === 1 ? "" : "s"} to your stores`;
+
 // E (groundItems.ts tryPickupNearest): strips the nearest body within reach into the army's carry. True if a body
 // was there (even when the carry is full).
 export function handLootNearest(p: Player, within?: number): boolean {
   const body = nearestBody(p, within);
   if (!body) return false;
+  const skinned = skinBodies(clanOf(p), [body]);
+  if (skinned) toast(p, `You skin the wolf: ${goodsLabel(skinned)}`);
+  if (!body.gear?.length) return true;
   return withClan(clanOf(p), () => {
     const sp = spoilsOf();
     const room = lootCarryCap() - sp.carry.length;
@@ -113,7 +132,7 @@ const sentCount = new WeakMap<Player, number>();
 // Bodies of the hero's clan's kills (Q3b.3: and of its own fallen), still holding gear, within the gather radius of the hero.
 function bodiesNear(p: Player, clan: number): Body[] {
   const out: Body[] = [];
-  for (const g of gravestones) if (g.gear?.length && (g.clan === clan || g.fallen === clan) && Math.abs(g.x - p.x) <= RADIUS_PX && Math.abs(g.y - p.y) <= RADIUS_PX && Math.hypot(g.x - p.x, g.y - p.y) <= RADIUS_PX) out.push(g);
+  for (const g of gravestones) if (holds(g) && (g.clan === clan || g.fallen === clan) && Math.abs(g.x - p.x) <= RADIUS_PX && Math.abs(g.y - p.y) <= RADIUS_PX && Math.hypot(g.x - p.x, g.y - p.y) <= RADIUS_PX) out.push(g);
   return out;
 }
 // An enemy fighting near the hero: one with a target, or hit within the last two seconds.
@@ -223,7 +242,7 @@ setHeroBeaten((p) => {
 export function updateSpoils() {
   if (state.cycleTick % TICK_RATE !== 0) return;
   for (const clan of clans) if (clan.progress.spoils?.captives?.length) stepCaptivesHome(clan);
-  const anyBody = gravestones.some((g) => g.gear?.length);
+  const anyBody = gravestones.some(holds);
   if (anyBody) stripFallen();
   for (const p of players.values()) {
     const clan = clanOf(p);
@@ -237,23 +256,28 @@ export function updateSpoils() {
     if (!bodies.length) { lastFight.delete(p.id); continue; }
     if (fightingNear(p) || !lastFight.has(p.id)) { lastFight.set(p.id, state.cycleTick); continue; }
     if (state.cycleTick - lastFight.get(p.id)! < LOOT_QUIET_TICKS || !troopsNear(p, clan.id)) continue;
-    const n = gatherBodies(clan, bodies), held = takePrisoners(clan, bodies, p);
+    const skinned = skinBodies(clan, bodies);
+    if (skinned) toast(p, `Your troops skin ${skinned.n === 1 ? "the wolf" : `${skinned.n} wolves`}: ${goodsLabel(skinned)}`);
+    const stripped = bodies.filter((b) => b.gear?.length);
+    const n = gatherBodies(clan, stripped), held = takePrisoners(clan, bodies, p);
     lastFight.delete(p.id);
     if (!n) continue;
     // Q3b.6: a won field adds to the clan's renown.
-    const fame = addRenown(clan, Math.min(RENOWN_BATTLE_MAX, Math.floor(bodies.length / RENOWN_BATTLE_BODIES)));
-    toast(p, `The battle is over: your troops gather ${n} piece${n === 1 ? "" : "s"} from ${bodies.length} bod${bodies.length === 1 ? "y" : "ies"}${fame ? ` (renown +${fame})` : ""}${held ? ` and hold ${held} prisoner${held === 1 ? "" : "s"}` : ""}`);
+    const fame = addRenown(clan, Math.min(RENOWN_BATTLE_MAX, Math.floor(stripped.length / RENOWN_BATTLE_BODIES)));
+    toast(p, `The battle is over: your troops gather ${n} piece${n === 1 ? "" : "s"} from ${stripped.length} bod${stripped.length === 1 ? "y" : "ies"}${fame ? ` (renown +${fame})` : ""}${held ? ` and hold ${held} prisoner${held === 1 ? "" : "s"}` : ""}`);
     sendCounts(clan);
     sendTo(p, { type: "loot", view: lootView(p) });
   }
 }
 
-// At dawn (sim.ts, in place of clearing every grave): only bodies still holding gear stay, LOOT_BODY_KEEP_TICKS at
+// At dawn (sim.ts, in place of clearing every grave): only bodies still holding gear or a carcass stay, LOOT_BODY_KEEP_TICKS at
 // most, the newest LOOT_BODY_MAX.
 export function pruneBodiesAtDawn() {
   // Q3b.3: bands gone from the world lose their loot; the rest wears a little.
   bandLootAtDawn((id) => warbands.has(id));
-  const keep = gravestones.filter((g) => g.gear?.length && state.cycleTick - (g.t ?? -Infinity) < LOOT_BODY_KEEP_TICKS);
+  const keep = gravestones.filter((g) => holds(g) && state.cycleTick - (g.t ?? -Infinity) < LOOT_BODY_KEEP_TICKS);
+  // Over the limit, wolves go before gear.
+  keep.sort((a, b) => +!!a.gear?.length - +!!b.gear?.length);
   gravestones.length = 0;
   gravestones.push(...keep.slice(-LOOT_BODY_MAX));
 }

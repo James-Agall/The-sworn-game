@@ -930,7 +930,7 @@ function serverTick() {
       sownFarmPlots: world.sownFarmPlots,
       fallowFarmPlots: world.fallowFarmPlots,
       wildlife: world.wildlife,
-      gravestones: gravestones.map((g) => (g.gear?.length ? { x: g.x, y: g.y, variant: g.variant, loot: 1 as const } : { x: g.x, y: g.y, variant: g.variant })), // Q3b.1: body gear stays server-side (Q3b.2: `loot` marks a body to loot)
+      gravestones: gravestones.map((g) => (g.gear?.length || g.carcass ? { x: g.x, y: g.y, variant: g.variant, loot: g.gear?.length ? 1 as const : 2 as const } : { x: g.x, y: g.y, variant: g.variant })), // Q3b.1: body gear stays server-side (Q3b.2: `loot` marks a body to loot)
       difficulty: state.difficulty,
       buildingLevels: world.buildingLevels,
       farmStages: world.farmStages,

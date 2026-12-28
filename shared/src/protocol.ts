@@ -1234,8 +1234,8 @@ export interface GravestoneSnapshot {
   x: number;
   y: number;
   variant: 0 | 1;
-  // Q3b.2: 1 = a body that still holds gear (E loots it by hand); omitted otherwise.
-  loot?: 1;
+  // Q3b.2: 1 = a body that still holds gear (E loots it by hand), 2 = a wolf to skin (E too); omitted otherwise.
+  loot?: 1 | 2;
 }
 // Q3b.1 corpse looting: one piece a dead enemy wore, left on its body (server Gravestone.gear). tier 1..EQUIP_TIERS as
 // in the colony stock (state.equipment); condition 1..100 (100 = new), worn down by the hits of its last fight.

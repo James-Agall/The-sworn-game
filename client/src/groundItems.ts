@@ -52,8 +52,8 @@ export function createGroundItems(tileSize: () => number): GroundItemsUi {
   let nearId: string | null = null;
   let hoverId: string | null = null;
   // Q3b.2: lootable bodies (world px) and the one in reach when no stack is.
-  let lootBodies: { x: number; y: number }[] = [];
-  let nearBody: { x: number; y: number } | null = null;
+  let lootBodies: { x: number; y: number; skin: boolean }[] = [];
+  let nearBody: { x: number; y: number; skin: boolean } | null = null;
 
   const urlOf = (s: GroundItemSnapshot) =>
     s.k === "g" ? `/sprites/icon-${s.good}.png` : gearIconUrl({ slot: s.slot ?? "", kind: s.kind, tier: s.tier ?? 1 }) ?? (s.icon ? `/sprites/${s.icon}.png` : undefined);
@@ -110,7 +110,7 @@ export function createGroundItems(tileSize: () => number): GroundItemsUi {
     if (!it) {
       label.visible = !!nearBody;
       if (nearBody) {
-        const say = `${keyName("E")}: loot the body`; if (label.text !== say) label.text = say;
+        const say = `${keyName("E")}: ${nearBody.skin ? "skin the wolf" : "loot the body"}`; if (label.text !== say) label.text = say;
         label.position.set(nearBody.x, nearBody.y - 14);
       }
       return;
@@ -164,7 +164,7 @@ export function createGroundItems(tileSize: () => number): GroundItemsUi {
           bestD = d;
         }
       }
-      let body: { x: number; y: number } | null = null;
+      let body: (typeof lootBodies)[number] | null = null;
       if (!best) {
         let bd = REACH_TILES * tileSize();
         for (const b of lootBodies) {
@@ -181,8 +181,8 @@ export function createGroundItems(tileSize: () => number): GroundItemsUi {
     bodies(list) {
       if (!list) return;
       const next = list.filter((g) => g.loot);
-      if (next.length === lootBodies.length && next.every((g, i) => g.x === lootBodies[i].x && g.y === lootBodies[i].y)) return;
-      lootBodies = next.map((g) => ({ x: g.x, y: g.y }));
+      if (next.length === lootBodies.length && next.every((g, i) => g.x === lootBodies[i].x && g.y === lootBodies[i].y && (g.loot === 2) === lootBodies[i].skin)) return;
+      lootBodies = next.map((g) => ({ x: g.x, y: g.y, skin: g.loot === 2 }));
       if (nearBody && !lootBodies.some((b) => b.x === nearBody!.x && b.y === nearBody!.y)) {
         nearBody = null;
         showLabel();

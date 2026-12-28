@@ -6,6 +6,7 @@
 // A section body is a list of strings: a string starting with "- " is a bullet, anything else a paragraph.
 import { REST_HEAL_DAYS } from "@colony/shared/rooms";
 import { DISH_IDS, DISHES, GARDEN, KNOWN_DISHES, TROOP_MEAL_SOLDIERS, dishCostText, mealEffectText } from "@colony/shared/cooking";
+import { WOLF_CARCASS, WOLF_LEADER_CARCASS } from "@colony/shared/animals";
 import { CROP_LABEL, RARE_CROPS } from "@colony/shared/zones";
 import { cropSeasonLabel, SEASON_LABEL, SEASONS, DAYS_PER_SEASON } from "@colony/shared/calendar";
 import { COURT, COURT_AXES, COURT_AXIS_HELP, COURT_AXIS_LABEL } from "@colony/shared/court";
@@ -259,6 +260,7 @@ export const TOPICS: GuideTopic[] = [
         body: [
           `Each day raiders gather and march on your Town Center to arrive around nightfall. Once they have gathered, the forecast line says how big the raid is (small up to ${RAID_FORECAST_BAND_MAX.small}, medium up to ${RAID_FORECAST_BAND_MAX.medium}, large up to ${RAID_FORECAST_BAND_MAX.large}, then huge) and who is coming; a banner then shows their direction, distance and time to arrival, with a red dot on the minimap.`,
           "Without a lookout you learn of the raid at midday. Every watchtower spots it 40 seconds sooner, and every rider in a garrison, who scouts, 15 seconds sooner. The raid still comes around nightfall: you only gain time to prepare.",
+          `A dead wolf gives ${WOLF_CARCASS.meat} meat and a hide (a pack leader ${WOLF_LEADER_CARCASS.meat} meat and ${WOLF_LEADER_CARCASS.hide} hides): stand by it and press E, or let your troops skin it after the fight.`,
           "After a won battle your troops gather the gear and may hold human enemies who are still alive. On the Spoils screen you ransom them for gold, recruit them, or let them go for renown. Leave it undecided and they slip away at the second dawn.",
           "Raiders on the march may stop to wreck a building right on their path, then march on. Raids grow with the days and your population. Only one nightly raid comes at a time, and none while you have nothing they could attack.",
         ],

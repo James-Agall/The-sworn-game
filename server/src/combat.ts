@@ -1,3 +1,4 @@
+import { WOLF_CARCASS, WOLF_LEADER_CARCASS } from "@colony/shared/animals";
 import { gameDay } from "./today.js";
 import { noteDeath } from "./reignLog.js";
 import { noteLoss } from "./directorPlan.js";
@@ -268,7 +269,8 @@ export function damageMob(mob: Mob, amount: number, attackerKey?: string) {
     const gear = won.length ? [...(bodyGearFor(mob) ?? []), ...won] : bodyGearFor(mob);
     // Q3b.2: a body with gear also notes who it was and, killed by the colony's side, that side's clan (spoils.ts).
     const side = attackerKey && /^[pcb]:/.test(attackerKey) ? attackerClan(attackerKey) : undefined;
-    if (!isSeaBeast(mob.kind)) gravestones.push({ x: mob.x, y: mob.y, variant: Math.random() < 0.5 ? 0 : 1, ...(gear ? { gear, id: mob.id, kind: mob.kind, t: state.cycleTick, ...(side !== undefined ? { clan: side } : {}) } : {}) });
+    const carcass = mob.kind === "wolf" && !mob.creativeNeutral ? { ...(mob.boss ? WOLF_LEADER_CARCASS : WOLF_CARCASS) } : undefined;
+    if (!isSeaBeast(mob.kind)) gravestones.push({ x: mob.x, y: mob.y, variant: Math.random() < 0.5 ? 0 : 1, ...(gear || carcass ? { ...(gear ? { gear } : {}), ...(carcass ? { carcass } : {}), id: mob.id, kind: mob.kind, t: state.cycleTick, ...(side !== undefined ? { clan: side } : {}) } : {}) });
     if (side !== undefined && !mob.creativeNeutral) noteDeath(side, true);
     mobs.delete(mob.id);
     chargeRuns.delete(mob.id);
