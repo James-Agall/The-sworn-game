@@ -18,6 +18,7 @@ export function watchInfoFor(p:Player,x:number,y:number):WatchInfo|undefined{
 }
 export function handleWatchAction(p:Player,m:{tileX:number;tileY:number;ids:string[];zoneId?:number;op:'assign'|'release'}){
  if((m.op!=='assign'&&m.op!=='release')||p.dead||!ownWatch(p.clan??0,m.tileX,m.tileY)||!Array.isArray(m.ids))return 'Choose your City Watch house.';
+ if(!m.ids.length)return 'Pick the soldiers first: click their names in the list.';
  const ids=[...new Set(m.ids)].slice(0,WATCH_CAPACITY),z=watchZones(p.clan??0).find(z=>z.id===m.zoneId);
  if(m.op==='assign'&&(!z?.patrol||z.patrol.route.length<2))return 'Paint a connected Watch patrol zone with at least two reachable tiles first.';
  let free=WATCH_CAPACITY-[...colonists.values()].filter(c=>c.watch?.x===m.tileX&&c.watch?.y===m.tileY).length,n=0;

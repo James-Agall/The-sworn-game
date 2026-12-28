@@ -662,6 +662,9 @@ export function createBuildingPanel(game: BuildingPanelContext) {
   });
   // Tile the panel shows; re-requested every second while open so numbers stay live.
   let infoTile: { tx: number; ty: number } | null = null;
+  // City Watch: the soldiers picked in its list and the route chosen.
+  const watchPicked = new Set<string>();
+  let watchZone = "", watchAt = "";
   const BUILDING_INFO_REFRESH_MS = 1000;
   function requestBuildingInfo() {
     if (infoTile) sendMessage({ type: "buildingInfo", tileX: infoTile.tx, tileY: infoTile.ty });
@@ -999,18 +1002,29 @@ export function createBuildingPanel(game: BuildingPanelContext) {
         }
       }
     }
+    // The panel is built afresh every second: the route, the soldiers picked and the list's scroll carry over.
+    const watchHad=document.getElementById('city-watch-panel'),watchTile=infoTile?`${infoTile.tx},${infoTile.ty}`:"";
+    if(watchAt!==watchTile){watchAt=watchTile;watchPicked.clear();watchZone="";}
+    const watchScroll=watchHad?.querySelector<HTMLSelectElement>("select[multiple]")?.scrollTop??0;
     let watchPanel=document.getElementById('city-watch-panel');
     if(!watchPanel){watchPanel=document.createElement('section');watchPanel.id='city-watch-panel';buildingPanelEl.append(watchPanel);}
     watchPanel.replaceChildren();watchPanel.hidden=!info.watch;
     if(info.watch){const w=info.watch,h=document.createElement('h4');h.textContent=`City Watch · ${w.members.length}/${w.capacity}`;watchPanel.append(h);
       const help=document.createElement('p');help.textContent='Paint a Watch patrol zone in Zones. Duty follows its preset loop and trains soldiers to experience level 3 (+5% damage per level). Direct orders end watch duty.';watchPanel.append(help);
-      const zones=document.createElement('select');for(const z of w.zones){const o=document.createElement('option');o.value=String(z.id);o.textContent=`${z.name} (${z.steps} steps${z.unreachable?', '+z.unreachable+' disconnected tiles':''})`;o.disabled=z.steps<2;zones.append(o);}watchPanel.append(zones);
+      const zones=document.createElement('select');for(const z of w.zones){const o=document.createElement('option');o.value=String(z.id);o.textContent=`${z.name} (${z.steps} steps${z.unreachable?', '+z.unreachable+' disconnected tiles':''})`;o.disabled=z.steps<2;zones.append(o);}if(w.zones.some(z=>String(z.id)===watchZone))zones.value=watchZone;zones.onchange=()=>{watchZone=zones.value;};watchPanel.append(zones);
       if(!w.zones.length)watchPanel.append(' No Watch zone yet.');
       const send=(op:'assign'|'release',ids:string[])=>{if(!infoTile)return;sendMessage({type:'watchAction',tileX:infoTile.tx,tileY:infoTile.ty,op,ids,zoneId:Number(zones.value)});setTimeout(requestBuildingInfo,150);};
       const button=(text:string,fn:()=>void)=>{const b=document.createElement('button');b.className='cmd-btn';b.textContent=text;b.onclick=fn;return b;};
       for(const member of w.members){const row=document.createElement('div');row.textContent=`${member.name} · L${member.level} (${member.xp}/300 XP) · ${member.zone} `;row.append(button('Release',()=>send('release',[member.id])));watchPanel.append(row);}
       const selected=[...game.selectedIds].filter(id=>w.candidates.some(c=>c.id===id));if(selected.length)watchPanel.append(button(`Assign selected (${selected.length})`,()=>send('assign',selected)));
-      const candidates=document.createElement('select');candidates.multiple=true;candidates.size=Math.min(6,Math.max(2,w.candidates.length));for(const c of w.candidates){const o=document.createElement('option');o.value=c.id;o.textContent=`${c.name} · ${c.kind} · L${c.level}`;candidates.append(o);}watchPanel.append(candidates,button('Assign to route',()=>send('assign',Array.from(candidates.selectedOptions).map(o=>o.value))));
+      const candidates=document.createElement('select');candidates.multiple=true;candidates.size=Math.min(6,Math.max(2,w.candidates.length));for(const c of w.candidates){const o=document.createElement('option');o.value=c.id;o.textContent=`${c.name} · ${c.kind} · L${c.level}`;o.selected=watchPicked.has(c.id);candidates.append(o);}
+      const assign=button('',()=>{const ids=[...watchPicked];watchPicked.clear();send('assign',ids);});
+      const show=()=>{assign.textContent=watchPicked.size?`Assign to route (${watchPicked.size})`:'Assign to route: click the names first';assign.disabled=!watchPicked.size;};
+      for(const id of watchPicked)if(!w.candidates.some(c=>c.id===id))watchPicked.delete(id);
+      // A click picks a soldier or drops them again, without Ctrl.
+      candidates.addEventListener('mousedown',e=>{const o=e.target;if(!(o instanceof HTMLOptionElement))return;e.preventDefault();const top=candidates.scrollTop;o.selected=!o.selected;if(o.selected)watchPicked.add(o.value);else watchPicked.delete(o.value);candidates.scrollTop=top;show();});
+      candidates.addEventListener('change',()=>{watchPicked.clear();for(const o of Array.from(candidates.selectedOptions))watchPicked.add(o.value);show();});
+      show();watchPanel.append(candidates,assign);candidates.scrollTop=watchScroll;
     }
     animalPanel.render(info.animals);
     let stableLinks=document.getElementById('army-stables');
