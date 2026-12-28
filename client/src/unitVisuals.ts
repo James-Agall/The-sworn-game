@@ -1,6 +1,6 @@
 // Unit visuals: colonist / mob colours, roles, sprite URLs and animation tables (split out of main.ts, no behaviour change).
 import {
-  type ColonistKind, type CombatRole, type FormationShape, type MobKind, type Stance, TILE_SIZE, TileType,
+  isSeaBeast, type ColonistKind, type CombatRole, type FormationShape, type MobKind, type Stance, TILE_SIZE, TileType,
 } from "@colony/shared/protocol";
 
 export const COLONIST_COLORS: Record<string, number> = {
@@ -138,8 +138,11 @@ export const MOB_VISUALS: Record<MobKind, { color: number; radius: number }> = {
   // Deep mines: the cave kinds (stand-ins, SPRITES.md #111): a small giant spider and a half-latch "bat".
   caveSpider: { color: 0x3a2a22, radius: 6.5 },
   caveBat: { color: 0x2a2028, radius: 5 },
+  // Sea beasts are drawn by game/seaBeasts.ts; here only their hp bar (radius: how high above them it stands).
+  shark: { color: 0x5a6a74, radius: 14 },
+  seaSerpent: { color: 0x3a5a4a, radius: 70 },
 };
-export const MOB_KINDS = Object.keys(MOB_VISUALS) as MobKind[];
+export const MOB_KINDS = (Object.keys(MOB_VISUALS) as MobKind[]).filter((k) => !isSeaBeast(k));
 // Mob kinds whose texture isn't /sprites/<kind>.png.
 export const MOB_SPRITE_URL_OVERRIDES: Partial<Record<MobKind, string>> = {
   halfLatch: "/sprites/halfLatch0.png",

@@ -5,10 +5,10 @@ import { keyName } from "../keymap";
 import { Assets, Container, Graphics, Rectangle, Sprite, Text, Texture, type Application } from "pixi.js";
 import { BOATS, type BoatKind } from "@colony/shared/boats";
 import type { ServerMessage } from "@colony/shared/protocol";
-import { boatFrame, boatLook, gangplanks, LOOKS, PLANE, type BoatLook } from "./boatLooks";
+import { boatFrame, boatLook, FIGHT_DECK, gangplanks, LOOKS, PLANE, type BoatLook } from "./boatLooks";
 
 type BoatRowPx = NonNullable<Extract<ServerMessage, { type: "snapshot" }>["boats"]>[number];
-interface Drawn { look: BoatLook; hull: Sprite; mast: Sprite; sail: Sprite; wake: Sprite; water: Container; planks: Sprite[]; bar: Graphics;
+interface Drawn { look: BoatLook; hull: Sprite; mast: Sprite; sail: Sprite; wake: Sprite; water: Container; planks: Sprite[]; flames: Sprite[]; bar: Graphics;
   x: number; y: number; dir: number; row: BoatRowPx; barOf: number; pace: number; lastX: number; lastY: number; sinking: number }
 // The sprites are drawn at 48 px a tile, a little larger than the world's 32.
 const SCALE = 0.72, PROMPT_PX = 130;
@@ -21,6 +21,8 @@ export function createBoats(deps: {
   water: Container; layer: Container;
   // The hero as drawn now, whether it has a helm, and its clan.
   hero: () => { x: number; y: number; afloat: boolean; clan: number } | null;
+  // A storm is blowing: moored boats pitch.
+  storm: () => boolean;
 }) {
   const drawn = new Map<string, Drawn>(), wakes = new Container(), hulls = new Container(), before = new Container(), box = new Container();
   wakes.zIndex = -0.6; hulls.zIndex = -0.5; hulls.sortableChildren = before.sortableChildren = true;
@@ -31,7 +33,7 @@ export function createBoats(deps: {
   const sheets = new Map<string, Texture | null>(), cut = new Map<string, Texture>();
   function picture(sheet: string, frame?: [number, number, number, number]): Texture | undefined {
     const whole = sheets.get(sheet);
-    if (whole === undefined) { sheets.set(sheet, null); void Assets.load(`/sprites/boats/raised/${sheet}.png`).then((t: Texture) => sheets.set(sheet, t)).catch(() => {}); }
+    if (whole === undefined) { sheets.set(sheet, null); void Assets.load(`/sprites/${sheet === "fire" ? "sea" : "boats/raised"}/${sheet}.png`).then((t: Texture) => sheets.set(sheet, t)).catch(() => {}); }
     if (!whole || !frame) return whole ?? undefined;
     const key = sheet + frame[0] + "," + frame[1];
     let t = cut.get(key);
@@ -51,7 +53,7 @@ export function createBoats(deps: {
   box.addChild(prompt);
 
   function remove(key: string, d: Drawn) {
-    for (const s of [d.hull, d.mast, d.sail, ...d.planks]) s.destroy();
+    for (const s of [d.hull, d.mast, d.sail, ...d.planks, ...d.flames]) s.destroy();
     d.water.destroy({ children: true }); d.bar.destroy({ children: true });
     drawn.delete(key);
   }
@@ -71,18 +73,33 @@ export function createBoats(deps: {
       // Pirates (clan -1) sail under a red name.
       if (row[6] < 0) { const name = new Text({ text: "Pirates", style: { fontSize: 13, fill: 0xf0a090, stroke: { color: 0x302019, width: 3 } } }); name.anchor.set(0.5, 1); name.position.set(0, -4); bar.addChild(name); }
       box.addChildAt(bar, 0);
-      drawn.set(key, { look: boatLook(row[0], row[1], row[6]), hull: part(hulls), mast: part(hulls), sail: part(hulls), wake, water, planks: [], bar, x: row[2], y: row[3], dir: row[4], row, barOf: 1, pace: 0, lastX: row[2], lastY: row[3], sinking: 0 });
+      drawn.set(key, { look: boatLook(row[0], row[1], row[6]), hull: part(hulls), mast: part(hulls), sail: part(hulls), wake, water, planks: [], flames: [], bar, x: row[2], y: row[3], dir: row[4], row, barOf: 1, pace: 0, lastX: row[2], lastY: row[3], sinking: 0 });
     }
     for (const [key, d] of drawn) if (!seen.has(key)) remove(key, d);
   }
 
   let clock = 0;
+  // Flames along the deck, more and taller the further it burns, and smoke over them.
+  const burn = (d: Drawn, deck: number, fire: number) => {
+    const [l, h] = FIGHT_DECK[d.row[1] as BoatKind], n = fire > 0 ? Math.ceil(fire * (4 + l * h * 0.8)) : 0;
+    while (d.flames.length < n * 2) d.flames.push(part(hulls), part(before));
+    for (let i = 0; i < d.flames.length; i += 2) {
+      const [flame, smoke] = [d.flames[i], d.flames[i + 1]], k = i / 2;
+      if (k >= n) { flame.visible = smoke.visible = false; continue; }
+      // (Golden steps spread them over the deck without a pattern.)
+      const x = d.x + (((k * 0.618 + 0.3) % 1) - 0.5) * l * 30, y = d.y + (((k * 0.382 + 0.2) % 1) - 0.5) * h * 28 - deck * 0.3, t = (clock / 1500 + k * 0.37) % 1;
+      show(flame, picture("fire", [((Math.floor(clock / 95) + k * 3) % 8) * 40, 0, 40, 56]), 0.5, 0.95, x, y);
+      flame.scale.set(0.55 + fire * 0.55 + (k % 3) * 0.1); flame.zIndex = d.y + 0.25 + y / 1e5;
+      show(smoke, picture("fire", [(k % 4) * 40, 56, 40, 56]), 0.5, 0.5, x + t * 16, y - 26 - t * 46);
+      smoke.scale.set(0.6 + t * 1.1); smoke.alpha = Math.sin(t * Math.PI) * 0.6;
+    }
+  };
   function draw(d: Drawn, mine: boolean, ms: number) {
     const look = LOOKS[d.look], [w, h, ox, oy] = look.cell, state = d.row[7], pace = Math.hypot(d.x - d.lastX, d.y - d.lastY) / Math.max(1, ms) * 1000;
     // (A jump, or the first picture, is no movement.)
     d.pace += ((pace < 600 ? pace : 0) - d.pace) * Math.min(1, ms / 250);
     d.lastX = d.x; d.lastY = d.y;
-    const f = ((Math.round(d.dir / (Math.PI / 8)) % 16) + 16) % 16, moving = d.pace > MOVING, y = d.y + look.deck * SCALE + (mine || state >= 2 ? 0 : Math.sin(clock / 620 + d.row[2]) * 0.8);
+    const f = ((Math.round(d.dir / (Math.PI / 8)) % 16) + 16) % 16, moving = d.pace > MOVING, y = d.y + look.deck * SCALE + (mine || state >= 2 ? 0 : deps.storm() ? Math.sin(clock / 380 + d.row[2]) * 3 : Math.sin(clock / 620 + d.row[2]) * 0.8);
     const cell = (sheet: string, i: number, cols: number) => picture(`${d.look}-${sheet}`, boatFrame(look.cell, i, cols));
     d.hull.zIndex = d.y; d.hull.alpha = 1;
     d.mast.visible = d.sail.visible = false;
@@ -91,7 +108,7 @@ export function createBoats(deps: {
       d.sinking += ms;
       show(d.hull, cell("sink", Math.min(5, Math.floor(d.sinking / SINK_MS * 6)) * 8 + (Math.round(d.dir / (Math.PI / 4)) % 8 + 8) % 8, 8), ox / w, oy / h, d.x, y);
       d.hull.alpha = Math.max(0, Math.min(1, 1 - (d.sinking - SINK_MS) / FADE_MS));
-    } else if (state === 2) {
+    } else if (state === 2 || state === 4) {
       const [fw, fh, fx, fy] = look.fight;
       show(d.hull, picture(`${d.look}-fight`), fx / fw, fy / fh, d.x, y);
     } else {
@@ -115,6 +132,7 @@ export function createBoats(deps: {
       show(d.wake, whole && picture(sheet, [0, Math.floor(clock / WAKE_MS) % 4 * whole.height / 4, whole.width, whole.height / 4]), 1 - 1.14 / 1.9 / 2, 0.5, 0, 0);
       d.wake.rotation = f * Math.PI / 8;
     } else d.wake.visible = false;
+    burn(d, look.deck, state === 3 ? 0 : d.row[8] ?? 0);
     d.bar.visible = state !== 3;
     d.bar.position.set(d.x, d.y - 34);
   }
@@ -136,7 +154,7 @@ export function createBoats(deps: {
       }
     }
     // The hero's own boat goes with the hero as drawn (predicted), so that the two never part. (Grappled, it lies still.)
-    if (hero?.afloat && near && near.row[7] !== 2) { mine = near; mine.x = hero.x; mine.y = hero.y; }
+    if (hero?.afloat && near && near.row[7] !== 2 && near.row[7] !== 4) { mine = near; mine.x = hero.x; mine.y = hero.y; }
     for (const d of drawn.values()) draw(d, d === mine, ms);
     // Boarding planks over the rails where two grappled hulls meet.
     const spots = gangplanks([...drawn.values()].filter((d) => d.row[7] === 2).map((d) => ({ of: d, kind: d.row[1] as BoatKind, x: d.x, y: d.y })));
@@ -147,7 +165,7 @@ export function createBoats(deps: {
     }
     prompt.visible = !!near;
     if (near) {
-      prompt.text = mine ? `${keyName("E")}  Step ashore` : near.row[7] ? "" : `${keyName("E")}  Take the helm: ${BOATS[near.row[1]].label.toLowerCase()}`;
+      prompt.text = near.row[7] === 2 ? `${keyName("E")}  Loose fire arrows at their ship` : mine ? `${keyName("E")}  Step ashore` : near.row[7] ? "" : `${keyName("E")}  Take the helm: ${BOATS[near.row[1]].label.toLowerCase()}`;
       prompt.position.set(near.x, near.y - 40);
     }
   });

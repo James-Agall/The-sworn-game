@@ -76,6 +76,7 @@ export interface Player {
   onRoad?: boolean;
   // Q4c.3 the boats last sent to this player (index.ts), as JSON.
   boatsSent?: string;
+  beastsSent?: string;
   // Q4b.3: the tick a battle on the world map set them down.
   battleAt?: number;
   // Creative mode: this player takes no damage (creativeSet godmode).

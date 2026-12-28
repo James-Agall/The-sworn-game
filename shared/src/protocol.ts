@@ -1058,7 +1058,11 @@ export type MobKind =
   // Deep mines (shared/src/mines.ts): encounter monsters inside an infested mine (with skeletons and giant
   // spiders). Never in raids; stand-in art (tinted giant spider / half-latch frames, SPRITES.md).
   | "caveSpider"
-  | "caveBat";
+  | "caveBat"
+  // Sea beasts (server/src/seaBeasts.ts moves them, client/src/game/seaBeasts.ts draws them): never in raids, never ashore.
+  | "shark"
+  | "seaSerpent";
+export const isSeaBeast = (kind: string) => kind === "shark" || kind === "seaSerpent";
 
 // Regiments & roles (ROADMAP "Regiments & roles"): every combat unit kind fights in a role.
 //   frontline - the melee line: holds the front rank and engages what is in front of its slot.
@@ -1096,6 +1100,8 @@ export const MOB_ROLE: Record<MobKind, CombatRole> = {
   townHerald: "frontline",
   caveSpider: "fast",
   caveBat: "fast",
+  shark: "fast",
+  seaSerpent: "shock",
 };
 // Soldier kinds only (civilians and bishops have no combat role).
 export const COLONIST_ROLE: Partial<Record<ColonistKind, CombatRole>> = {
@@ -2015,8 +2021,12 @@ export type ServerMessage =
       zones?: ZonesSnapshot;
       // Stardew phase 5d: animals outdoors and the clan's animal-house need flags (per player; omitted with none).
       livestock?: LivestockSnapshot;
-      // Q4c.3 boats near the player, only when the list changed: id, kind, x, y (px), heading, hull 0-1, clan, and 1 = under way, 2 = grappled in a boarding fight, 3 = sinking.
-      boats?: [string, import("./boats.js").BoatKind, number, number, number, number, number, 0 | 1 | 2 | 3][];
+      // Q4c.3 boats near the player, only when the list changed: id, kind, x, y (px), heading, hull 0-1, clan, and 1 = under way, 2 = grappled in a boarding fight, 3 = sinking,
+      // 4 = held by the sea serpent; then how far it burns (0-1), if it does.
+      boats?: [string, import("./boats.js").BoatKind, number, number, number, number, number, 0 | 1 | 2 | 3 | 4, number?][];
+      // Sharks and the sea serpent near the player, only when the list changed: id, kind, x, y (px), heading (the serpent: the side it
+      // strikes at, -1 to 1), and 0 = under the water, 1 = biting, 2 = risen, 3 = going down.
+      beasts?: [string, "shark" | "seaSerpent", number, number, number, 0 | 1 | 2 | 3][];
       // Inventory 2026-11-26: the ground stacks near this player (outdoors; per player, only when the list changed;
       // a full replacement; [] = none).
       ground?: GroundItemSnapshot[];

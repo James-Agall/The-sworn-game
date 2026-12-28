@@ -160,6 +160,7 @@ import { createEffects } from "./game/effects";
 import { createUnitSprites } from "./game/unitSprites";
 import { createWildlife } from "./game/wildlife";
 import { createBoats } from "./game/boats";
+import { createSeaBeasts } from "./game/seaBeasts";
 import { createTileSprites } from "./game/tileSprites";
 
 // ?server=ws://127.0.0.1:<port> overrides the built-in address (the desktop app runs its server on a free port).
@@ -853,7 +854,7 @@ async function main() {
   worldLayer.addChild(floorSpriteLayer);
   // Q4c.3 boats: their bars and the E prompt (the hulls lie in tileSpriteLayer, just over the water).
   const boatLayer = new Container();
-  let myAfloat = false;
+  let myAfloat = false, stormy = false;
   const floorSprites: Sprite[] = [];
   // Strategy mode Map band: the minimap's 1 px/tile static canvas stretched over the world (nearest
   // scaling) stands in for the floor, decor and tile layers, which are hidden at that zoom.
@@ -2384,6 +2385,7 @@ async function main() {
       // Stardew phase 5d: livestock outdoors and the clan's animal-house need icons.
       livestock.sync(message.livestock);
       boats.sync(message.boats);
+      seaBeasts.sync(message.beasts);
       myAfloat = !!meSnap?.afloat;
       for (const index of syncAutumnHouses(message.livestock?.h)) {
         if (index >= 0 && index < tiles.length) setTileSprite(index % worldTilesX, Math.floor(index / worldTilesX), tiles[index]);
@@ -2433,6 +2435,7 @@ async function main() {
       setActiveDifficulty(message.difficulty);
       statTimeEl.textContent = message.isNight ? "Night" : "Day";
       refreshCalendar(message.calendar);
+      if (message.calendar) stormy = message.calendar.weather === "storm";
       refreshFood(message.foodDays);
       refreshWinter(message.winter);
       refreshAgri(message.agri);
@@ -2589,7 +2592,8 @@ async function main() {
     e.stopImmediatePropagation();
     sendMessage({ type: "heroAction", action: "dismount" });
   }, true);
-  const boats = createBoats({ app, water: tileSpriteLayer, layer: boatLayer, hero: () => {
+  const seaBeasts = createSeaBeasts({ app, water: tileSpriteLayer, layer: boatLayer });
+  const boats = createBoats({ app, water: tileSpriteLayer, layer: boatLayer, storm: () => stormy, hero: () => {
     const at = myId ? playerSprites.get(myId)?.sprite.position : undefined;
     return at ? { x: at.x, y: at.y, afloat: myAfloat, clan: myClan } : null;
   } });

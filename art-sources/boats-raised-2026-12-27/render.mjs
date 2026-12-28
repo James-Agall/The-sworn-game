@@ -20,7 +20,7 @@ const flat = (c, a = .12) => (u, v) => { const n = 1 - a / 2 + a * noise(u * .5,
 const cloth = (c, stripe) => Object.assign((u, v) => { const q = ((u % 14) + 14) % 14, n = .93 + .12 * noise(u * .12, v * .1) - (q < .8 ? .16 : 0); const k = stripe && Math.floor(u / 14) % 2 ? stripe : c; return k.map((x) => x * n); }, { cloth: 1 });
 const mats = (dark) => { const t = dark ? pirTex : deckTex, b = deckTex, h = dark ? 1.05 : .98; return { deck: wood(t, dark ? 1.15 : 1.12), side: wood(dark ? pirTex : b, h, 6.2), inner: wood(t, .8, 6.2), rail: wood(b, dark ? 1.05 : 1.38), beam: wood(b, dark ? .85 : 1.16), mast: wood(b, dark ? 1 : 1.28), crate: wood(b, 1.5, 4), keg: wood(b, .95, 3.2), rope: flat([196, 160, 104]), iron: flat([88, 88, 96]), darkhole: flat([30, 22, 20]) }; };
 
-class Mesh {
+export class Mesh {
   constructor() { this.t = []; this.id = 0; this.rig = 0; }
   part() { return ++this.id; }
   quad(a, b, c, d, ua, ub, uc, ud, m) { for (const [p, q] of [[[a, b, c], [ua, ub, uc]], [[a, c, d], [ua, uc, ud]]]) this.t.push({ p, q, m, id: this.id, rig: this.rig }); }
@@ -158,9 +158,10 @@ export function render(boat, th, W, H, ox, oy, layers, sink = 0) {
 function seethe(im, W, H, ox, oy, len, sink) { const r = len * (1.02 - .3 * sink); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = (y*W+x)*4, A = im[p+3]/255; if (A >= 1) continue; const d = Math.hypot(x-ox, (y-oy)/KY) / r, n = noise(x*.22 + sink*9, y*.3), ring = Math.exp(-(((d - .55 - .4*sink) / .13) ** 2)) * n * 1.1, mid = d < .8 ? sink * Math.max(0, n * 1.7 - .75) * (1 - d) * 1.6 : 0, a = Math.min(.85, ring + mid) * (sink > .95 ? .7 : 1) * (1-A); if (a < .02) continue; const o = A + a; [214,232,236].forEach((c, i) => { im[p+i] = Math.round((im[p+i]*A + c*a) / o); }); im[p+3] = Math.round(o*255); } }
 export const SIZE = (n) => /ship/i.test(n) ? [256, 260, 128, 168] : /barge/i.test(n) ? [190, 190, 95, 118] : [132, 132, 66, 82];
 const FIGHT = (n) => /ship/i.test(n) ? [300, 236, 150, 168] : /barge/i.test(n) ? [240, 176, 120, 110] : [136, 120, 68, 80];
-const sheet = (file, W, H, n, cols, draw) => { const w = W*cols, h = H*Math.ceil(n/cols), A = new Uint8Array(w*h*4); for (let i = 0; i < n; i++) { const im = draw(i); for (let y = 0; y < H; y++) A.set(im.subarray(y*W*4, (y+1)*W*4), ((Math.floor(i/cols)*H+y)*w+(i%cols)*W)*4); } writePNG(OUT + file + ".png", { w, h, width: w, height: h, data: A }); };
+const sheet = (file, W, H, n, cols, draw) => { if (process.argv[3] && !file.includes(process.argv[3])) return; const w = W*cols, h = H*Math.ceil(n/cols), A = new Uint8Array(w*h*4); for (let i = 0; i < n; i++) { const im = draw(i); for (let y = 0; y < H; y++) A.set(im.subarray(y*W*4, (y+1)*W*4), ((Math.floor(i/cols)*H+y)*w+(i%cols)*W)*4); } writePNG(OUT + file + ".png", { w, h, width: w, height: h, data: A }); };
 const HULL = { parts: [0], shade: [0, 1, 3], sea: 1 }, MAST = { parts: [1], over: [0], shade: [0, 1, 3] }, SET = { parts: [2], over: [0, 1], shade: [0, 1, 2] }, ROLLED = { parts: [3], over: [0, 1], shade: [0, 1, 3] };
-const n = process.argv[2];
+// (Read by ../sea-beasts-2026-12-28 too: then it draws nothing itself.) A second word draws only the sheets whose name holds it.
+const n = process.argv[1]?.includes("boats-raised") ? process.argv[2] : undefined;
 if (n === "wake") { // seen from straight above, bow to the right: the game turns it and flattens it to the view. [length, half width] of each hull
   [["rowboat", 75, 16], ["fishingBoat", 99, 20], ["riverBarge", 153, 27], ["seaShip", 184, 38]].forEach(([k, len, wid]) => { const W = Math.ceil(len*1.9), H = Math.ceil(wid*4.6), bow = W - len*.1, P = 48;
     const loop = (x, y) => { const X = ((x % P) + P) % P, q = X / P; return noise(X*.25, y*.25)*(1-q) + noise((X-P)*.25, y*.25)*q; };
@@ -171,7 +172,7 @@ if (n === "wake") { // seen from straight above, bow to the right: the game turn
   sheet(n + "-hull", W, H, 16, 8, (i) => one(b, i, HULL));
   if (n === "rowboat") { const B = Array.from({ length: 6 }, (_, k) => make(0, k)); sheet(n + "-row", W, H, 96, 16, (i) => one(B[i>>4], i&15, HULL)); }
   if (sails) { sheet(n + "-mast", W, H, 16, 8, (i) => one(b, i, MAST)); sheet(n + "-rolled", W, H, 16, 8, (i) => one(b, i, ROLLED)); const B = Array.from({ length: 4 }, (_, k) => make(k/4*T)); sheet(n + "-sail", W, H, 64, 16, (i) => one(B[i>>4], i&15, SET)); }
-  // Only rocks in rapids sink a boat, and no sea ship goes there.
-  if (!/ship/i.test(n)) { const all = [0, 1, sails ? 2 : 0]; sheet(n + "-sink", W, H, 48, 8, (i) => render(b, (i&7)/8*T, W, H, ox, oy, [{ parts: all, shade: all, sea: 1 }], ((i>>3)+1)/6)[0]); }
+  // Going down: rocks, storms, fire, sharks and the serpent (server seaPerils.ts, seaBeasts.ts).
+  { const all = [0, 1, sails ? 2 : 0]; sheet(n + "-sink", W, H, 48, 8, (i) => render(b, (i&7)/8*T, W, H, ox, oy, [{ parts: all, shade: all, sea: 1 }], ((i>>3)+1)/6)[0]); }
   const [w, h, x, y] = FIGHT(n), fb = fightBoat(n, m); sheet(n + "-fight", w, h, 1, 1, () => render(fb, 0, w, h, x, y, [{ parts: [0, 1, 3], shade: [0, 1, 3], sea: 1 }])[0]); console.log(n, "decks", b.deck, fb.deck);
 }

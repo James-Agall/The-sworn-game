@@ -4,7 +4,7 @@ import { Application, Graphics } from "pixi.js";
 import { RoleRingCache } from "./roleRingCache";
 import type { ColonistSnapshot, ColonistKind, MobSnapshot, Stance } from "@colony/shared/protocol";
 import { TileType } from "@colony/shared/protocol";
-import { MOB_ROLE, unitRole, HERO_CLASS_LABEL } from "@colony/shared/protocol";
+import { isSeaBeast, MOB_ROLE, unitRole, HERO_CLASS_LABEL } from "@colony/shared/protocol";
 import type { CombatRole } from "@colony/shared/protocol";
 import { LINE_FACE_ENEMY_TILES, computeFormationTargets, computeLineFormationTargets as sharedLineFormation } from "@colony/shared/formation";
 import type { FormationPlan } from "@colony/shared/formation";
@@ -63,7 +63,7 @@ export function createSelection(game: SelectionContext) {
         (c.clan ?? 0) !== game.myClan ? game.clanColors.get(c.clan ?? 0) ?? 0xffffff : undefined,
         tier > 0 && !colonistTierSet(c) ? ARMOUR_TIER_COLORS[tier - 1] : undefined, c.kind === "hero");
     }
-    for (const m of game.latestMobs) if (game.strategySeesEnemy(m.x, m.y)) {
+    for (const m of game.latestMobs) if (!isSeaBeast(m.kind) && game.strategySeesEnemy(m.x, m.y)) {
       const role = MOB_ROLE[m.kind];
       ringCache.draw('m:' + m.id, m.x, m.y, 10, role ? ROLE_COLORS[role] : undefined);
     }

@@ -10,7 +10,7 @@ import { isFortPart, isLargeGate, fortAnchor, rampartTransition } from "@colony/
 // pathfinding.ts: Walkability, quickest paths (A*), path following, and body separation (spatial hash).
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 
-import { Biome, TileType, isGateTile, isRoadTile, isSolidTile, isWaterTile, PLAYER_HALF_SIZE, TILE_SIZE } from "@colony/shared/protocol";
+import { Biome, TileType, isGateTile, isSeaBeast, isRoadTile, isSolidTile, isWaterTile, PLAYER_HALF_SIZE, TILE_SIZE } from "@colony/shared/protocol";
 import { WADE_ENTRY_TILES, WADE_STILL, WHITE_WATER_TILES, WaterDepth, waterFastAt } from "@colony/shared/water";
 import { worldWater } from "./worldWater.js";
 import type { Body, Mob, TileCoord } from "./types.js";
@@ -475,7 +475,7 @@ export function collectBodies() {
     bodies.push({ e: c, r: COLONIST_BODY_RADIUS, w: conversationHeld(c) ? 0 : still ? SEPARATION_WEIGHT_STILL : SEPARATION_WEIGHT_MOVING });
   }
   for (const m of mobs.values()) {
-    if (isDormantGuardian(m) || (m.isDeserter && !m.deserterActive) || m.passive) continue;
+    if (isDormantGuardian(m) || (m.isDeserter && !m.deserterActive) || m.passive || isSeaBeast(m.kind)) continue;
     const still = mobsAttackingThisTick.has(m.id);
     bodies.push({ e: m, r: mobBodyRadius(m), w: conversationHeld(m) ? 0 : still ? SEPARATION_WEIGHT_STILL : SEPARATION_WEIGHT_MOVING, mob: true });
   }

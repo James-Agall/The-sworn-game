@@ -248,7 +248,7 @@ export function leaveBoat(b: Boat, wash = false): boolean {
 // E by the water: take the helm of the nearest boat of the clan, or step ashore. False: nothing to do with a boat.
 export function heroBoatInteract(p: Player, target?: { x: number; y: number }): boolean {
   const mine = boatOfHero(p);
-  if (mine?.fight) { sendEvent(p, "build", "The ships are grappled: fight them off first"); return true; }
+  if (mine?.fight) { boatHands.inFight(p, mine); return true; }
   if (mine) {
     if (leaveBoat(mine)) sendEvent(p, "build", `You step ashore from the ${label(mine)}`);
     else sendEvent(p, "build", "Too far from the shore to step out: steer closer to land");
@@ -290,8 +290,9 @@ export function boatLost(b: Boat) {
 // Broken up in the last moments, sent as going down (not saved; the client draws it).
 const WRECK_TICKS = 3 * TICK_RATE;
 let wrecks: { until: number; row: ReturnType<typeof boatsPayloadFor>[number] }[] = [];
+export const wreckOf = (b: Boat, id: string, clan: number) => { wrecks.push({ until: state.cycleTick + WRECK_TICKS, row: [id, b.kind, Math.round(b.x * TILE_SIZE), Math.round(b.y * TILE_SIZE), b.dir ?? 0, 0, clan, 3] }); };
 export function boatSinks(b: Boat) {
-  wrecks.push({ until: state.cycleTick + WRECK_TICKS, row: [b.id, b.kind, Math.round(b.x * TILE_SIZE), Math.round(b.y * TILE_SIZE), b.dir ?? 0, 0, state.clan.id, 3] });
+  wreckOf(b, b.id, state.clan.id);
   boatLost(b);
 }
 // ---- each tick ----
@@ -359,11 +360,11 @@ export function handleBoatOrder(p: Player, id: unknown, to: unknown, havens: (ki
   });
 }
 // The nearest boats for drawing: [id, kind, x, y (px), heading, hull 0-1, clan, 1 = someone at the helm].
-export function boatsPayloadFor(near: ((x: number, y: number) => boolean) | null): [string, BoatKind, number, number, number, number, number, 0 | 1 | 2 | 3][] {
+export function boatsPayloadFor(near: ((x: number, y: number) => boolean) | null): [string, BoatKind, number, number, number, number, number, 0 | 1 | 2 | 3 | 4, number?][] {
   const out: ReturnType<typeof boatsPayloadFor> = [];
   for (const c of clans) for (const b of c?.progress.boats ?? []) {
     const x = Math.round(b.x * TILE_SIZE * 10) / 10, y = Math.round(b.y * TILE_SIZE * 10) / 10;
-    if (!near || near(x, y)) out.push([b.id, b.kind, x, y, Math.round((b.dir ?? 0) * 100) / 100, Math.round((b.hp / BOATS[b.kind].hp) * 100) / 100, c.id, b.fight ? 2 : b.pilot || b.route ? 1 : 0]);
+    if (!near || near(x, y)) out.push([b.id, b.kind, x, y, Math.round((b.dir ?? 0) * 100) / 100, Math.round((b.hp / BOATS[b.kind].hp) * 100) / 100, c.id, b.fight ? (b.fight.startsWith("beast") ? 4 : 2) : b.pilot || b.route ? 1 : 0, ...(b.fire ? [Math.round(b.fire * 20) / 20] : []) as [number?]]);
   }
   wrecks = wrecks.filter((w) => w.until > state.cycleTick && w.until <= state.cycleTick + WRECK_TICKS);
   for (const { row } of wrecks) if (!near || near(row[2], row[3])) out.push(row);

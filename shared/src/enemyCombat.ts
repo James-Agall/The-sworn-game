@@ -21,7 +21,7 @@ export const ENEMY_ROLE: Record<MobKind, EnemyRole> = {
   batteringRam: 'brute', catapult: 'archer', goblinRider: 'flanker',
   townGuard: 'grunt', townArcher: 'archer', townKnight: 'shielded',
   townFarmer: 'grunt', townMiner: 'grunt', townPriest: 'grunt', townHerald: 'grunt',
-  caveSpider: 'flanker', caveBat: 'flanker',
+  caveSpider: 'flanker', caveBat: 'flanker', shark: 'flanker', seaSerpent: 'brute',
 };
 
 // ---- attacks ----
@@ -133,7 +133,7 @@ export const ENEMY_WEIGHT: Record<MobKind, EnemyWeight> = {
   banditClubman: 'light', banditArcher: 'light', halfLatch: 'light', townArcher: 'light',
   townFarmer: 'light', townMiner: 'light', townPriest: 'light', townHerald: 'light',
   orc: 'medium', skeleton: 'medium', armoredOrc: 'medium', banditElite: 'medium', townGuard: 'medium', townKnight: 'medium', goblinRider: 'medium',
-  troll: 'heavy', ogre: 'heavy', batteringRam: 'heavy', catapult: 'heavy',
+  troll: 'heavy', ogre: 'heavy', shark: 'heavy', seaSerpent: 'heavy', batteringRam: 'heavy', catapult: 'heavy',
 };
 // The hero's shove: guard (shield) or brace (no shield: right mouse) + tap Space. A shield bash, or a shorter kick without a shield.
 //   reach / arc        the short cone in front (px from the hero, full angle in radians)

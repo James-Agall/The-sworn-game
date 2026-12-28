@@ -8,6 +8,7 @@ import { boardUnit } from "./sailing.js";
 import { addPirate } from "./seaFight.js";
 import { lockShoreProblem } from "./locks.js";
 import { fights, pirates } from "./pirates.js";
+import { addBeast, beastsPayloadFor } from "./seaBeasts.js";
 import { portOf } from "./ports.js";
 import { hullFits, shoreNear } from "./sailing.js";
 import { standingTown } from "./diplomacy.js";
@@ -666,7 +667,17 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
       for (const c of men) boardUnit(b, c);
       addPirate(Math.floor(b.x) + 5, Math.floor(b.y), 10);
     }
-    reply({ fights: fights.size, pirates: pirates.size, boats: state.progress.boats ?? [], hero: { x: player.x / TILE_SIZE, y: player.y / TILE_SIZE } });
+    // The perils of the sea: a boat of the clan (`kind`) with the hero, and what is to happen to it.
+    if (typeof msg.beast === "string" || msg.sink || typeof msg.storm === "boolean" || msg.fire) {
+      const b = state.progress.boats!.find((q) => q.pilot) ?? state.progress.boats![0];
+      if (typeof msg.kind === "string" && b.kind !== msg.kind) { const to = state.progress.boats!.find((q) => q.kind === msg.kind)!; delete b.pilot; to.pilot = player.profileKey; to.x = b.x + 6; to.y = b.y; player.x = to.x * TILE_SIZE; player.y = to.y * TILE_SIZE; return reply({ kind: to.kind }); }
+      if (msg.beast === "shark" || msg.beast === "seaSerpent") for (let i = 0; i < (Number(msg.n) || 1); i++) addBeast(msg.beast, player.clan ?? 0, { boat: b.id }, b.x + 6 + i, b.y + 1);
+      if (typeof msg.storm === "boolean") state.weatherOverride = { kind: msg.storm ? "storm" : "clear", day: calendarDayNow() };
+      if (msg.sink) b.hp = 1;
+      if (msg.fire) for (const q of [...mobs.values()].filter((m) => m.deck)) q.hp = q.maxHp = 1e5;
+      if (msg.fire) for (const f of fights.values()) for (const q of [f.pirate.boat, ...f.boats]) q.fire = Number(msg.fire);
+    }
+    reply({ beasts: beastsPayloadFor(null), fights: fights.size, pirates: pirates.size, boats: state.progress.boats ?? [], hero: { x: player.x / TILE_SIZE, y: player.y / TILE_SIZE } });
   } else if (msg.op === "supplyCaravan") {
     // Q4b.7: one leaves for the host now, with full stores and an empty pack.
     Object.assign(state.stock, { grain: 2000, wood: 500 });

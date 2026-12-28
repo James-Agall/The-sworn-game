@@ -20,6 +20,7 @@ import { blowMultOnColonist, bracedAgainst, regimentFoeFor, colonistsNear, fatig
 import {
   mobSizeScale, HungerMark, HUNGER_MARK_NAMES, type MobKind, type Difficulty, MOB_SIZE_RANGE, TILE_SIZE, TileType,
   TICK_RATE, isGateTile, isSolidTile, isWaterTile, type AttackEffect,
+  isSeaBeast,
 } from "@colony/shared/protocol";
 import type { Colonist, Mob, MobTargetType, PickedTarget, Player, TileCoord } from "./types.js";
 import {
@@ -678,6 +679,7 @@ export function updateMob(mob: Mob, dt: number) {
   }
 }
 function updateMobInner(mob: Mob, dt: number) {
+  if (isSeaBeast(mob.kind)) return;
   if (mob.isDeserter && !mob.deserterActive) return;
   if (isDormantGuardian(mob)) return;
   // Creative mode: a neutral unit stands until woken (hit, or "allow attacking neutrals" with fight back on).

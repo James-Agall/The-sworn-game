@@ -14,6 +14,7 @@ import {
 } from "@colony/shared/buildings";
 export { BARN_FIELD_SHARES_BY_LEVEL, BARN_FULLTIME_FARMERS, FIELDS_PER_FARMER, FOOD_OUTPUT_MULT, FOOD_TIME_MULT };
 import { NEW_STRUCTURE_TILES } from "@colony/shared/structures";
+import type { BoatKind } from "@colony/shared/boats";
 import { MINE_MOB_STATS } from "@colony/shared/mines";
 import { HOPS_PER_TILE } from "@colony/shared/agri";
 import type { CropId } from "@colony/shared/zones";
@@ -234,6 +235,8 @@ export const MOB_BODY_RADIUS: Record<MobKind, number> = {
   townHerald: 7,
   caveSpider: 6.5,
   caveBat: 5,
+  shark: 9,
+  seaSerpent: 12,
 };
 // Scale pass: the body grows with the mob's size (mobSizeScale: kind x roll x boss tier), capped so a
 // boss still fits the one-cell neighbour scan of separateBodies.
@@ -539,6 +542,9 @@ export const MOB_KIND_CONFIG: Record<MobKind, MobKindConfig> = {
   // Deep mines (shared/src/mines.ts MINE_MOB_STATS): the cave kinds live in infested mines (never in raids); these are
   // their stats if creative spawns one outside.
   caveSpider: { maxHp: MINE_MOB_STATS.caveSpider!.hp, damage: MINE_MOB_STATS.caveSpider!.damage, speed: MINE_MOB_STATS.caveSpider!.speed * TILE_SIZE, range: TILE_SIZE * 0.8, melee: true, unlockDay: Number.POSITIVE_INFINITY },
+  // Sea beasts: seaBeasts.ts moves them and deals their bites (damage: the serpent's strike on one of the crew).
+  shark: { maxHp: 40, damage: 4, speed: 150, range: TILE_SIZE, melee: true, unlockDay: Number.POSITIVE_INFINITY },
+  seaSerpent: { maxHp: 1200, damage: 14, speed: 170, range: TILE_SIZE, melee: true, unlockDay: Number.POSITIVE_INFINITY },
   caveBat: { maxHp: MINE_MOB_STATS.caveBat!.hp, damage: MINE_MOB_STATS.caveBat!.damage, speed: MINE_MOB_STATS.caveBat!.speed * TILE_SIZE, range: TILE_SIZE * 0.8, melee: true, unlockDay: Number.POSITIVE_INFINITY },
 };
 // ---- Scale pass: size variation ----
@@ -2742,6 +2748,22 @@ export const FLEET_NEAR_TILES = 40, EMBARK_TICKS = 100, SEA_WORTH = 0.8;
 export const PIRATE_DAY = 6, PIRATE_CREW: [number, number] = [6, 14], PIRATE_MAX = 5, PIRATE_SEA_TILES = 100_000, PIRATE_SIGHT_TILES = 30, PIRATE_GRAPPLE_TILES = 3, PIRATE_PACE = 0.85, PIRATE_PLUNDER = 0.5, SEA_FIGHT_SECONDS = 240;
 // Q4c.10 how far along the rapids beside it a Lock works.
 export const LOCK_REACH_TILES = 48;
+// Storms at sea (seaPerils.ts): open sea lies farther than so many tiles from land. After the grace a storm takes this share of a
+// hull each second it is out there (a sound sea ship lasts out even the longest), in waves of so many seconds' worth.
+export const STORM_SHELTER_TILES = 8, STORM_GRACE_TICKS = 20 * TICK_RATE, STORM_WAVE = 6;
+export const STORM_HULL_PER_S: Record<BoatKind, number> = { rowboat: 0.0065, fishingBoat: 0.0042, riverBarge: 0.0032, seaShip: 0.0022 };
+// A boat lost out at sea: each soldier's chance to drown (sharks about: more), and what is left of the hero's health.
+export const DROWN_CHANCE = 0.35, DROWN_SHARKS = 0.15, WASHED_ASHORE_HP = 0.6;
+// Fire in a boarding fight (seaFight.ts): what one volley of fire arrows lights (0-1) and how often; how it grows and how much of it each
+// hand puts out a second; the share of the hull a full blaze eats a second; the chance a second to jump to the ship alongside;
+// the pirates' own fire arrows (a second, once they are losing).
+export const FIRE_LIT = 0.3, FIRE_AGAIN_TICKS = 6 * TICK_RATE, FIRE_GROWS = 0.024, FIRE_DOUSE = 0.0014, FIRE_HULL = 0.032, FIRE_JUMP = 0.012, PIRATE_FIRE = 0.03;
+// Sea beasts (seaBeasts.ts). Every BEAST_ROLL_TICKS a boat with somebody aboard, out at sea, may meet some: sharks the small boats,
+// the serpent anything bigger than a rowboat, far from land, oftener in a storm.
+export const BEAST_ROLL_TICKS = 5 * TICK_RATE;
+export const SHARK = { day: 2, chance: 0.12, rest: GAME_DAY_TICKS / 4, offshore: 5, speed: 4.8, bite: 3, biteHero: 4, every: 3 * TICK_RATE, stay: 45 * TICK_RATE, meat: 6 };
+export const SERPENT = { day: 6, chance: 0.04, chanceStorm: 0.12, rest: GAME_DAY_TICKS, offshore: 12, speed: 5.4, stalk: 12 * TICK_RATE, giveUp: 45 * TICK_RATE,
+  every: 52, windup: 12, reachPx: 38, hull: 0.02, stay: 90 * TICK_RATE, stayUnarmed: 25 * TICK_RATE, meat: 60, gold: 60 };
 // Q4c.8 what a fishing boat at a yard of yours brings in a day: meals for so many people (its own crew of two eat one).
 export const FISH_CATCH_RATIONS = 6;
 export const BOAT_MEND_HP = 4, BOAT_MEND_WOOD = 0.25, BOAT_MEND_RADIUS_TILES = 8;

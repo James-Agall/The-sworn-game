@@ -161,6 +161,7 @@ server/ferry-test.mts
 server/barge-test.mts
 server/sea-voyage-test.mts
 server/sea-fight-test.mts
+server/sea-perils-test.mts
 server/boat-crew-test.mts
 server/lock-test.mts
 server/dialogue-setting-test.mjs

@@ -28,6 +28,7 @@ import { noteWagonHit, onWagonDestroyed } from "./wagons.js";
 import {
   TILE_SIZE, HungerMark, TileType, isGateTile, PLAYER_HALF_SIZE, TICK_RATE, GATE_FLAG_OPEN, GATE_FLAG_LOCK_OPEN,
   GATE_FLAG_LOCK_CLOSED, GATE_FLAG_OVERRUN, GATE_FLAG_FOREIGN, type BodyGearPiece,
+  isSeaBeast,
 } from "@colony/shared/protocol";
 import type { Colonist, Cost, GateState, Mob, Player, TileCoord, TownCenter } from "./types.js";
 import {
@@ -267,7 +268,7 @@ export function damageMob(mob: Mob, amount: number, attackerKey?: string) {
     const gear = won.length ? [...(bodyGearFor(mob) ?? []), ...won] : bodyGearFor(mob);
     // Q3b.2: a body with gear also notes who it was and, killed by the colony's side, that side's clan (spoils.ts).
     const side = attackerKey && /^[pcb]:/.test(attackerKey) ? attackerClan(attackerKey) : undefined;
-    gravestones.push({ x: mob.x, y: mob.y, variant: Math.random() < 0.5 ? 0 : 1, ...(gear ? { gear, id: mob.id, kind: mob.kind, t: state.cycleTick, ...(side !== undefined ? { clan: side } : {}) } : {}) });
+    if (!isSeaBeast(mob.kind)) gravestones.push({ x: mob.x, y: mob.y, variant: Math.random() < 0.5 ? 0 : 1, ...(gear ? { gear, id: mob.id, kind: mob.kind, t: state.cycleTick, ...(side !== undefined ? { clan: side } : {}) } : {}) });
     if (side !== undefined && !mob.creativeNeutral) noteDeath(side, true);
     mobs.delete(mob.id);
     chargeRuns.delete(mob.id);

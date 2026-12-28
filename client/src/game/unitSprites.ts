@@ -2,7 +2,7 @@
 import { BATTERED_HP_FRACTION, BATTERED_TINT_KINDS, BOSS_HP_BAR_SCALE, BOSS_LABEL_COLORS, COLONIST_SPRITE_HEIGHT, COLONIST_WOUND_SIZE, type EntityVisual, HERO_VISUAL_KIND, hexToHue, HUMAN_CHAR_PX, HUNGER_AURA_WIDTH, HUNGER_LABEL_COLORS, HUNGER_SIGIL_SIZE, MARKED_MOB_SCALE, MOB_WOUND_SIZE_FACTOR, mobRenderScale, PLAYER_SPRITE_HEIGHT, WAGON_DANGER_COLORS, WAGON_HEIGHT, WOUND_LARGE_KINDS, WOUND_THRESHOLDS } from "../worldVisuals";
 import { Container, Filter, GlProgram, Graphics, Sprite, Text, Texture } from "pixi.js";
 import { sound } from "../soundTriggers";
-import { bossTitle, type ColonistKind, type ColonistSnapshot, type HeroVisual, HUNGER_MARK_NAMES, HungerMark, type MobKind, type MobSnapshot, type PlayerSnapshot, TILE_SIZE } from "@colony/shared/protocol";
+import { bossTitle, isSeaBeast, type ColonistKind, type ColonistSnapshot, type HeroVisual, HUNGER_MARK_NAMES, HungerMark, type MobKind, type MobSnapshot, type PlayerSnapshot, TILE_SIZE } from "@colony/shared/protocol";
 import { combatPose } from "../playerCombat";
 import { autumnFrame, type Cardinal, directionalFrame, movementFacing } from "../autumnAnimations";
 import { heroFrame } from "../heroRenderer";
@@ -158,7 +158,7 @@ export function createUnitSprites(game: UnitSpritesContext) {
   ) {
     for (const [id, entry] of Array.from(map)) {
       if (seenIds.has(id)) continue;
-      if (poofOnRemove && !game.suppressDeathPoofs && entry.sprite.visible) {
+      if (poofOnRemove && !game.suppressDeathPoofs && entry.sprite.visible && entry.sprite.alpha > 0) {
         game.spawnDeathPoof(entry.sprite.position.x, entry.sprite.position.y);
         if (deathSound) sound.play(deathSound, { x: entry.sprite.position.x, y: entry.sprite.position.y });
       }
@@ -617,6 +617,8 @@ export function createUnitSprites(game: UnitSpritesContext) {
     // Bar just above the sprite's top edge, matching the player's "height / 2 + 4" convention.
     const topOffset = texture ? (texture.height * scale * mobRenderScale(m)) / 2 + 4 : visual.radius + 9;
     entry.hpBar.position.set(m.x, m.y - topOffset);
+    // Sharks and the serpent are drawn by seaBeasts.ts: only their bar here.
+    if (isSeaBeast(m.kind)) { entry.sprite.alpha = 0; return; }
     if (m.boss) drawHpBar(entry.hpBar, m.hp, m.maxHp, 0xe03020);
     updateWound(entry, m.hp, m.maxHp, m.x, m.y, woundSize, WOUND_LARGE_KINDS.has(m.kind), !entry.sprite.visible);
     updateMarkVisuals(entry, m);

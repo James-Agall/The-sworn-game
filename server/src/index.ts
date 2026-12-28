@@ -104,6 +104,7 @@ import { rememberPlace, sessionFrom, takePlace } from "./rejoin.js";
 import { armySnapshot, handleArmyMarch, handleTownDismiss, handleTownHire, handleTownLogistics, handleTownPromote, townProblem, townsSnapshot } from "./townRecruit.js";
 import { handleTownBoat, havens } from "./ports.js";
 import { piratesPayloadFor } from "./seaFight.js";
+import { beastsPayloadFor } from "./seaBeasts.js";
 import { handleBoatCrew } from "./crews.js";
 import { handleBoatTrade } from "./barges.js";
 import { handleBoatFerry } from "./ferries.js";
@@ -1040,6 +1041,11 @@ function serverTick() {
         if (bj !== (player.boatsSent ?? "[]")) {
           player.boatsSent = bj;
           payload = payload.slice(0, -1) + ',"boats":' + bj + "}";
+        }
+        const sj = JSON.stringify(beastsPayloadFor(nearFn));
+        if (sj !== (player.beastsSent ?? "[]")) {
+          player.beastsSent = sj;
+          payload = payload.slice(0, -1) + ',"beasts":' + sj + "}";
         }
         const dots = minimapDotsFor(player, nearFn);
         if (dots !== null) payload = payload.slice(0, -1) + ',"enemyDots":' + dots + "}";

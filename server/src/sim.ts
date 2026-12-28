@@ -9,6 +9,8 @@ import { updateMoods } from "./moods.js";
 import { stepSteward } from "./steward.js";
 import { rides, sailHero, stepSailing } from "./sailing.js";
 import { stepPirates } from "./seaFight.js";
+import { stepStorms } from "./seaPerils.js";
+import { stepSeaBeasts } from "./seaBeasts.js";
 import { crewsDawn } from "./crews.js";
 import { stepFerries } from "./ferries.js";
 import { stepBarges } from "./barges.js";
@@ -410,6 +412,8 @@ export function stepSimulation() {
   stepSailing(dt);
   stepFerries();
   stepPirates(dt);
+  stepStorms();
+  stepSeaBeasts(dt);
   separateBodies();
   lap("separate");
   if (state.cycleTick % TICK_RATE === 0) pruneSlotClaims();
