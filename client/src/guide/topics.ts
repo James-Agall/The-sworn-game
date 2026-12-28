@@ -387,7 +387,7 @@ export const TOPICS: GuideTopic[] = [
   {
     id: "boats",
     title: "Boats",
-    blurb: "Docks, ports, sailing, ferries, trade by water, voyages, crews, pirates and locks.",
+    blurb: "Docks, ports, sailing, ferries, trade by water, voyages, crews, pirates, dangers of the sea and locks.",
     bindings: ["helm", "steer", "boatstab", "partyscreen", "campaign"],
     sections: [
       {
@@ -435,6 +435,16 @@ export const TOPICS: GuideTopic[] = [
         heading: "Pirates",
         body: [
           "Once you have boats, pirates come to the open sea. They rob a boat nobody defends. One with you or soldiers aboard they grapple: the two decks lie side by side and you fight across them as on land. Win, and their ship is yours, with the gold in its hold. Lose, and they take yours. They leave a strong ship alone, and keep away from towns.",
+        ],
+      },
+      {
+        heading: "Dangers of the sea",
+        body: [
+          "- Storms wear down any boat out on the open sea. Within 8 tiles of land, or on a lake or river, it is safe: you have a short while to get there.",
+          "- Fire: in a fight with pirates, press E to loose fire arrows at their ship. If it burns down, its gold is lost, and the fire may jump to yours. Losing pirates may set yours alight. The more hands aboard, the sooner a fire is out.",
+          "- Sharks circle rowboats and fishing boats and bite at the hull. Strike back when they come close, or make for land. A dead one is meat.",
+          "- The sea serpent follows bigger boats far from land, oftener in a storm, first as a long shadow. Outrun it or reach the shallows, or it holds the ship fast until you fight it off. A dead one brings meat and gold.",
+          "- When a boat goes down at sea you wash ashore hurt, and some of the soldiers aboard may drown.",
         ],
       },
       {
