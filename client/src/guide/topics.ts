@@ -190,6 +190,8 @@ export const TOPICS: GuideTopic[] = [
         body: [
           "Building is done in strategy mode (Tab). Open the Build tab (right edge of the screen), pick a category and a building (or press its hotkey, listed under All controls), then click the map. One click places one; hold Shift to place several, right-click or Esc to put it away. If it cannot go there, a line says why and it stays in hand. The whole cost is paid at once and the spot becomes a building site: your builders carry the materials over and raise it. With no builder alive nothing can be placed.",
           "Walls, windows and floors take a drag (a line or a rectangle). Some buildings have needs first (a Quarry before stone pieces, a Barn near fields ...): the tooltip and the Progression tree say what is missing.",
+          "A wall drawn across a road gets a gate where they cross. Your own people open it as they come; enemies have to break it.",
+          "A mine outside the town can be walled in the same way: draw the wall round it across its road, paint a Watch patrol zone over it, and put soldiers of your City Watch on that zone. The miners come and go through the gate, and the patrol fights whoever comes for them.",
         ],
       },
       {
