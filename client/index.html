@@ -176,6 +176,8 @@
         pointer-events: none;
       }
 
+      /* F5: no build menu in adventure mode. */
+      body:not(.strategy-mode) :is(#build-panel, #build-panel-toggle, #build-tip) { display: none !important; }
       #build-panel.collapsed {
         transform: translateX(100%);
       }

@@ -33,6 +33,8 @@ import type { GameEventCategory, FightSnapshot } from "@colony/shared/protocol";
 // readonly / settable ones are live getters (or setters) onto main's `let` variables.
 export interface StrategyViewContext {
   setSelection: (ids: Iterable<string>) => void;
+  // Strategy mode has opened / closed.
+  onMode: (strategy: boolean) => void;
   app: Application;
   commandBarEl: HTMLElement;
   sendMessage: (msg: object) => void;
@@ -94,7 +96,7 @@ export function createStrategyView(game: StrategyViewContext) {
   // ---- Strategy mode phase 1 (docs PLAN-strategy-mode.md §1): Tab toggles a free bird's-eye camera
   // (strategy/camera.ts) with LOD bands, fog and stand-in banners (strategy/lod.ts). While it is on:
   // WASD / arrows / edge scroll / middle-drag pan, the wheel zooms about the cursor, a minimap click
-  // jumps there, Home centres on the rider; building is off and the rider stands idle. The server gets
+  // jumps there, Home centres on the rider; the rider stands idle. Building is done here and nowhere else (F5). The server gets
   // the view as `setView` so it sends the mobs inside it, not only those near the rider.
   const STRATEGY_HIT_SCREEN_PX = 6;
   // Phase 5: clicking a clash icon zooms here (the Field band).
@@ -405,6 +407,7 @@ export function createStrategyView(game: StrategyViewContext) {
       applyStrategyVisibility();
       document.body.classList.toggle("strategy-mode", active);
       if (!active) setSelection([]);
+      game.onMode(active);
     }
     const label = strategyCam.inStrategy ? (adventurePrefs.on ? "Adventure" : "Exit") : adventurePrefs.on ? "Strategy" : "Command";
     if (strategyBtn.textContent !== label) strategyBtn.textContent = label;

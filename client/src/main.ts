@@ -2043,7 +2043,7 @@ async function main() {
 
   // ---- Toolbar (real DOM elements, not canvas-drawn) ----
 
-  let currentTool: TileType = TileType.Wall;
+  let currentTool: TileType = TOOL_NONE;
   // Gap closure G1: the turn (0 / 1) of the next 2-tile furniture piece (R).
   let furnitureRot = 0;
   // Phase 3: a creative world shows the retired build tools.
@@ -2086,6 +2086,7 @@ async function main() {
   const buildingPanelApi = createBuildingPanel({
     sendMessage, strategyCam, worldLayer, app, interiorRef, get selectedIds() { return selectedIds; },
     paintZone: (tool) => {
+      if (!strategyCam.inStrategy) toggleStrategy();
       activeCategory = "zones";
       refreshToolbarVisibility();
       refreshCategoryTabSelection();
@@ -2620,7 +2621,8 @@ async function main() {
     if (e.ctrlKey || e.altKey || isStrategyGroupRecall(e) || strategyOrderKey(e) || strategySettingKey(e)) return;
     // Shift+C opens the Crafting panel (not the C build tool), Shift+P the party screen (strategy/army.ts), Shift+M the world map.
     if (e.shiftKey && (e.code === "KeyC" || e.code === "KeyP" || e.code === "KeyM")) return;
-    const match = key ? TOOLS.find((t) => t.key === key && (!t.legacy || creativeWorld)) : undefined;
+    // F5: building belongs to strategy mode; in adventure mode the letters are the hero's.
+    const match = key && strategyCam.inStrategy ? TOOLS.find((t) => t.key === key && (!t.legacy || creativeWorld)) : undefined;
     if (match) {
       if (match.tile !== TileType.Empty && match.category !== activeCategory) {
         activeCategory = match.category;
@@ -2730,6 +2732,15 @@ async function main() {
     if (dx !== lastSentDx || dy !== lastSentDy) sendInput();
   });
   const strategyApi = createStrategyView({
+    // F5: leaving strategy mode puts the build tool away and folds the Build panel up.
+    onMode: (strategy) => {
+      if (strategy) return;
+      if (currentTool !== TOOL_NONE) selectTool(TOOL_NONE);
+      structDrag = null;
+      moatDrag = null;
+      cursorHighlight.clear();
+      if (!buildPanel.classList.contains("collapsed")) buildPanelToggle.click();
+    },
     setSelection, app, commandBarEl, sendMessage, computeLineFormationTargets, findNearest, strategyCam,
     isCommandable, pushEventToast, worldLayer, cancelLeftPress, cancelOrderPress, placementGhost, cursorHighlight,
     currentInput, decorSpriteLayer, tileSpriteLayer, strategicMapSprite, roleRings, strategyDots, strategyFog,
@@ -3085,6 +3096,7 @@ async function main() {
   buildTip.hidden = true;
   document.body.append(buildTip);
   const openBuild = (category?: string) => {
+    if (!strategyCam.inStrategy) toggleStrategy();
     if (buildPanel.classList.contains("collapsed")) buildPanelToggle.click();
     if (category) Array.from(document.querySelectorAll<HTMLButtonElement>("#build-category-tabs .category-tab")).find((b) => b.textContent === category)?.click();
   };
@@ -3291,7 +3303,8 @@ async function main() {
       }
       return;
     }
-    const tile = pointerTile(x, y);
+    // F5: placing and tearing down only from strategy mode.
+    const tile = strategyCam.inStrategy ? pointerTile(x, y) : null;
     if (!tile) return;
     if (socket.readyState !== socket.OPEN || currentTool === TOOL_NONE) return;
     const value = e.button === 2 ? currentTool : TileType.Empty;
@@ -3602,8 +3615,8 @@ async function main() {
       openBuildingInfo(tile.tileX, tile.tileY);
       return;
     }
-    // In strategy view only the Demolish tool takes things down: a stray left click must not.
-    if (!tile || showInfo || currentTool === TOOL_NONE || (strategyCam.inStrategy && currentTool !== TileType.Empty)) return;
+    // Only the Demolish tool takes things down, in strategy mode: a stray left click must not.
+    if (!tile || showInfo || !strategyCam.inStrategy || currentTool !== TileType.Empty) return;
     requestDemolish([{ x: tile.tileX, y: tile.tileY }]);
   });
 

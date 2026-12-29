@@ -133,7 +133,7 @@ export const TOPICS: GuideTopic[] = [
       {
         heading: "Hotbar and tools",
         body: [
-          "With the Build panel closed, 1-9 take out a farm tool (hoe, watering can, seed bag, scythe, axe, pickaxe, shears, milk pail, manure); Space or a left click uses it on the tile in front of you. The same key puts it away. Shift+5-9 wield your weapons, 0 cycles them, Esc puts the tool away and readies a weapon.",
+          "In adventure mode 1-9 take out a farm tool (hoe, watering can, seed bag, scythe, axe, pickaxe, shears, milk pail, manure); Space or a left click uses it on the tile in front of you. The same key puts it away. Shift+5-9 wield your weapons, 0 cycles them, Esc puts the tool away and readies a weapon.",
           "Tools use energy. Eat and rest to get it back.",
         ],
       },
@@ -187,7 +187,7 @@ export const TOPICS: GuideTopic[] = [
       {
         heading: "Placing",
         body: [
-          "Open the Build tab (right edge of the screen), pick a category and a building (or press its hotkey, listed under All controls), then right-click the map. The whole cost is paid at once and the spot becomes a building site: your builders carry the materials over and raise it. With no builder alive nothing can be placed.",
+          "Building is done in strategy mode (Tab). Open the Build tab (right edge of the screen), pick a category and a building (or press its hotkey, listed under All controls), then right-click the map. The whole cost is paid at once and the spot becomes a building site: your builders carry the materials over and raise it. With no builder alive nothing can be placed.",
           "Walls, windows and floors take a right-drag (a line or a rectangle). Some buildings have needs first (a Quarry before stone pieces, a Barn near fields ...): the tooltip and the Progression tree say what is missing.",
         ],
       },

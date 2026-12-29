@@ -13,6 +13,7 @@ process.env.SWORN_PLAN_PAUSE = "1";
 const g = await startBrowserGame({ port: Number(arg("port", "32301")), width: 1366, height: 768, shotDir: OUT });
 const { page, check } = g;
 const inStrategy = () => page.evaluate(() => document.body.classList.contains("strategy-mode"));
+const placeAt = (x, y) => page.mouse.click(x, y, { button: "right" });
 const label = () => page.locator("#pause-btn").textContent();
 const tick = () => page.evaluate(() => window.__snap?.cycleProgress);
 const runs = async () => { const a = await tick(); await sleep(1500); return (await tick()) !== a; };
@@ -45,6 +46,23 @@ try {
   await g.shot("f2-strategy-selected.png");
   await page.keyboard.press("Tab"); await sleep(1500);
   check(!(await ring()), "back in adventure mode they are let go");
+  // F5: building only from strategy mode.
+  const built = () => page.evaluate(() => window.__sent.filter((m) => m.type === "setTile" || m.type === "placeStructure").length);
+  await page.evaluate(() => { window.__sent.length = 0; });
+  for (const k of ["h", "f", "b", "r", "t", "y"]) await page.keyboard.press(k);
+  for (const button of ["left", "right"]) await page.mouse.click(centre.x - 120, centre.y + 90, { button });
+  check((await built()) === 0 && !(await g.visible("#build-panel")) && !(await g.visible("#build-panel-toggle")), "adventure mode: build keys and clicks place nothing, no build menu");
+  await g.shot("f5-adventure.png");
+  await page.keyboard.press("Tab"); await sleep(1500);
+  check(await g.visible("#build-panel-toggle"), "strategy mode has the build menu");
+  await page.locator("#build-panel-toggle").click();
+  await page.locator("#build-category-tabs .category-tab", { hasText: "Civic" }).click();
+  await page.locator("#build-panel .tool-btn", { hasText: /^Cottage/ }).first().click();
+  await placeAt(centre.x - 60, centre.y + 90); await sleep(1200);
+  check((await built()) === 1, "strategy mode: a click with the cottage in hand places it");
+  await g.shot("f5-strategy.png");
+  await page.keyboard.press("Tab"); await sleep(1500);
+  check(!(await g.visible("#build-panel")), "back with the hero the build menu is gone");
 } catch (e) {
   check(false, `stopped early: ${e.message}`);
 }
