@@ -100,6 +100,24 @@ const once = held()[0].done;
 handleDialogueChoice(hero, 0);
 ok(held()[0].done === once, "a second talk the same day changes nothing");
 
+// F15: one a worker, one a soldier.
+fresh();
+lockUp(clan, ["banditClubman", "banditArcher", "banditElite"]);
+updatePrisons();
+const [a, b, c] = held();
+ok(/not ready/.test(prisonAct(hero, a.id, "worker")) && held().length === 3, "nobody joins before they have come over");
+a.done = b.done = 1;
+const people = colonists.size;
+handleInteract(hero, {});
+choose(new RegExp(a.person!.name));
+choose(/as a worker/);
+prisonAct(hero, b.id, "soldier");
+const who = (h: typeof a) => [...colonists.values()].find((x) => x.person?.name === h.person!.name)!;
+ok(colonists.size === people + 2 && who(a).kind === "villager" && who(b).kind === "archer" && isSoldierKind(who(b).kind) && held().length === 1, `one a ${who(a).kind}, one an ${who(b).kind}, each with their own name`);
+const gold = state.stock.gold;
+prisonAct(hero, c.id, "ransom");
+ok(state.stock.gold > gold && !held().length, "a prisoner can still be ransomed");
+
 // Saved; and gone with the prison.
 fresh();
 lockUp(clan, ["banditClubman", "banditArcher"]);

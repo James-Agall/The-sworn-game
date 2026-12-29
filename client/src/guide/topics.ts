@@ -227,7 +227,7 @@ export const TOPICS: GuideTopic[] = [
         heading: "People and jobs",
         body: [
           "Every colonist is a person with a name and a home. A new workplace takes the nearest free villager; a dead worker leaves a vacancy that the next free villager fills. Villagers with no work find some themselves: while food is short most of them pick berries or fish near the town, then they cut wood, then gather stone, until there is a fair store of each. Town, Work gives one villager a job (it comes before the town's need and stays until you change it), or sets each villager's job priorities (farming, building, hauling, woodcutting ...), and a building's panel can hand-assign workers.",
-          "Beaten enemies your troops take alive wait on the Spoils screen: ransom them, let them go, or send them to a Prison (2x2, six cells) while it has a cell free. There they eat from the town stores.",
+          "Beaten enemies your troops take alive wait on the Spoils screen: ransom them, let them go, or send them to a Prison (2x2, six cells) while it has a cell free. There they eat from the town stores, and fed they come over to you in about six days; hungry they do not. Talk to them once a day (E at the prison door) and it goes quicker, more so with renown or a small gift of gold. One who is ready becomes a worker or a soldier: your choice, at the door or in the building panel.",
           "Homes come from Cottages, the Town Center, the Keep and bedrooms. A settlement with room and food has children (they grow up in a few days), and happy colonies attract immigrants.",
         ],
       },

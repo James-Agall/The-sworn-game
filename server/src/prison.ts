@@ -45,7 +45,7 @@ function comeOver(h: Held, by: number) {
   h.done = Math.min(1, h.done + by);
   if (h.done > 1 - 1e-9) {
     h.done = 1;
-    broadcastEvent("build", `${nameOf(h)}, a prisoner, is ready to join you`);
+    broadcastEvent("build", `${nameOf(h)}, a prisoner, is ready to join you. Choose at the Prison: a worker or a soldier`);
   }
 }
 
@@ -74,7 +74,23 @@ export function prisonAct(p: Player, id: unknown, act: PrisonAct): string {
       drop(clan, h);
       return `${name} is let go: renown +${addRenown(clan, RENOWN_PER_FREED)}`;
     }
-    return "";
+    if (act !== "worker" && act !== "soldier") return "";
+    if (h.done < 1) return `${name} is not ready to join you yet`;
+    const i = prisonTiles(clan.id)[0], x = i % state.WORLD_TILES_X, y = Math.floor(i / state.WORLD_TILES_X), at = findAdjacentWalkable(x, y);
+    const tc = clanTownCenters().sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+    if (!at || !tc) return "There is no way out of the prison for them";
+    const px = (at.x + 0.5) * TILE_SIZE, py = (at.y + 0.5) * TILE_SIZE;
+    if (act === "worker") {
+      const c = spawnVillager(tc, h.person!);
+      Object.assign(c, { x: px, y: py });
+      drop(clan, h);
+      return `${name} walks free and joins your town as a worker`;
+    }
+    const kind = prisonerTroop(h.kind), c = spawnSoldierAt(kind, px, py, clan.id, { level: 1 });
+    if (!c) return "There is no room before the prison for them to stand";
+    c.person = h.person;
+    drop(clan, h);
+    return `${name} takes your oath and joins your soldiers (${kind === "archer" ? "archer" : "militia"})`;
   });
 }
 
@@ -108,7 +124,7 @@ function page(p: Player, arg = ""): ReturnType<typeof prisonHooks.page> {
     return {
       text: `${said ? `${said}\n\n` : ""}${v.name}, ${v.who}. ${v.ready ? "Ready to join you." : `${Math.floor(v.done * 100)}% won over${v.hungry ? "; hungry, and will not listen until fed" : `, ${v.daysLeft} day${v.daysLeft === 1 ? "" : "s"} more at most`}.`}`,
       choices: [
-        ...(v.ready ? []
+        ...(v.ready ? [one("Join us as a worker.", "worker"), one(`Join us as a soldier (${v.soldier}).`, "soldier")]
           : [one("Join us. You would be welcome here.", "talk", h.talked === day ? "You have talked today: come back tomorrow" : undefined), one(`Here, for your trouble (${PRISON.GIFT_GOLD} gold).`, "gift", h.gift === day ? "One gift a day" : undefined)]),
         one(`Your people may buy you back (${v.ransom} gold).`, "ransom"), one("You are free to go.", "free"),
         { label: "Speak to another.", action: "prison", arg: "" },

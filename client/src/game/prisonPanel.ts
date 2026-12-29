@@ -31,6 +31,7 @@ export function showPrison(parent: HTMLElement, info: PrisonInfo | undefined, ac
       b.onclick = () => { b.blur(); act(h.id, what); };
       acts.append(b);
     };
+    if (h.ready) (button("Worker", "worker"), button(`Soldier (${h.soldier})`, "soldier"));
     button(`Ransom (${h.ransom} gold)`, "ransom");
     button("Let go", "free");
     return row;
