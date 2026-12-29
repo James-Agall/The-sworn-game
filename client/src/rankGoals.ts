@@ -10,6 +10,7 @@ export function setupRankGoals() {
   box.hidden = true;
   const style = document.createElement("style");
   style.textContent = `#rank-goals{pointer-events:auto;margin-bottom:7px;padding-bottom:6px;border-bottom:1px dashed var(--wood-dark)}
+body.strategy-mode #goal-tracker{z-index:30}
 #rank-goals[hidden],body.goals-off #goal-tracker{display:none}
 #rank-goals ul{list-style:none;margin:4px 0 0;padding:0}
 #rank-goals li{display:flex;gap:6px;font-size:13px;line-height:1.35;padding:1px 0}

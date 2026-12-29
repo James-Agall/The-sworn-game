@@ -46,7 +46,7 @@ import { coldWorkMult } from "./winter.js";
 import { CRAFT_RECIPES } from "./constants.js";
 import { winterCheck } from "./winterCheck.js";
 import { modeTipsLeft, sanitizeModeTips } from "./modeTips.js";
-import { RANK_GOALS, RANK_NAMES, RANK_UNLOCKS, rankLine } from "@colony/shared/ranks";
+import { RANK_GOALS, RANK_NAMES, RANK_UNLOCKS, RANK_UPGRADES, rankLine } from "@colony/shared/ranks";
 import { rankHooks, ranksOn } from "./rankHooks.js";
 import { firstDaysList, sanitizeFirstDays } from "./firstDays.js";
 import { tavernTip } from "./tavernTip.js";
@@ -128,6 +128,8 @@ function buildingLabel(tile: TileType): string {
 }
 
 // ---- gates ----
+// F22: no building is raised to a higher level before the first rank.
+const upgradeRank = () => (ranksOn() && RANK_UPGRADES > (state.progress.rank ?? 0) ? [rankLine(RANK_UPGRADES)] : []);
 // F24: the town rank a building waits for ("" = none, or reached).
 function rankNeeded(tile: TileType): string {
   const rank = RANK_UNLOCKS[tile] ?? 0;
@@ -146,7 +148,7 @@ export function progressionBlocker(tile: TileType, current: TileType, tx: number
     return unmet.length > 0 ? `${buildingLabel(tile)} needs: ${unmet.join(", ")}` : "";
   }
   const next = currentBuildingLevel(tx, ty, current) + 1;
-  const unmet = unmetUpgrade(tx, ty, current, next);
+  const unmet = [...upgradeRank(), ...unmetUpgrade(tx, ty, current, next)];
   return unmet.length > 0 ? `Level ${next} ${buildingLabel(tile)} needs: ${unmet.join(", ")}` : "";
 }
 
@@ -187,7 +189,7 @@ export function progressionInfo(tx: number, ty: number, t: TileType): string[] |
     if (workers.length > 0) lines.push(`Works at tier ${tier} of ${level}: speed x${tierSpeed(tier).toFixed(2)}, quality ${QUALITY_GRADES[Math.min(tier, MAX_QUALITY) - 1].label}`);
   }
   if (!gatesOpen() && level < 3 && (prof || PROGRESSION.buildings[t]?.levels)) {
-    const unmet = unmetUpgrade(tx, ty, t, level + 1);
+    const unmet = [...upgradeRank(), ...unmetUpgrade(tx, ty, t, level + 1)];
     if (unmet.length > 0) lines.push(`Level ${level + 1} needs: ${unmet.join(", ")}`);
   }
   // Agriculture extras: the Cellar's protection, an orchard's age, the starter, the iron plow.

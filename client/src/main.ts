@@ -108,7 +108,7 @@ import {
   MAX_CHUNKS_PER_REQUEST, decodeByteRuns,
 } from "@colony/shared/streaming";
 
-import { type ToolCategory, TOOL_CATEGORIES, TOOLS, TOOL_NONE } from "./tools";
+import { inCategory, type ToolCategory, TOOL_CATEGORIES, TOOLS, TOOL_NONE } from "./tools";
 import {
   WORKER_KINDS, GARRISON_TILES, SELECTION_COLOR,
   DRAG_THRESHOLD_PX, UNIT_HIT_RADIUS, STANCE_HOTKEYS, COMMANDABLE_KINDS, MOB_VISUALS, MOB_KINDS, MOB_SPRITE_URL_OVERRIDES, MOB_TINT,
@@ -2628,7 +2628,7 @@ async function main() {
     // F5: building belongs to strategy mode; in adventure mode the letters are the hero's.
     const match = key && strategyCam.inStrategy ? TOOLS.find((t) => t.key === key && (!t.legacy || creativeWorld)) : undefined;
     if (match) {
-      if (match.tile !== TileType.Empty && match.category !== activeCategory) {
+      if (match.tile !== TileType.Empty && !inCategory(match, activeCategory)) {
         activeCategory = match.category;
         refreshToolbarVisibility();
         refreshCategoryTabSelection();

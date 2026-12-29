@@ -50,7 +50,7 @@ const ANIMAL_TOOLS: ToolDef[] = [
   },
 ];
 
-export type ToolCategory = "structure" | "blueprints" | "zones" | "combat" | "farming" | "industry" | "civic" | "trade";
+export type ToolCategory = "structure" | "blueprints" | "zones" | "combat" | "farming" | "industry" | "civic" | "trade" | "first";
 
 export interface ToolDef {
   tile: TileType;
@@ -65,9 +65,15 @@ export interface ToolDef {
   legacy?: boolean;
 }
 
+// F22: what the first stage is about (soldiers, houses, farms and what they need), in one tab while the town is a Hamlet.
+// Each tool stands in its own category as well.
+export const FIRST_TOOLS = [TileType.House, ZONE_TOOL_WHEAT as TileType, TileType.MilitiaPost, TileType.LumberjackPost, TileType.HunterHut, TileType.ForagerHut, TileType.RockMinePost, ZONE_TOOL_STOCKPILE as TileType];
+export const inCategory = (t: ToolDef, c: ToolCategory) => (c === "first" ? FIRST_TOOLS.includes(t.tile) : t.category === c);
+
 // Break has no category of its own — it's pinned so it's always visible regardless of
 // which category tab is active (see refreshToolbarVisibility).
 export const TOOL_CATEGORIES: { key: ToolCategory; label: string }[] = [
+  { key: "first", label: "First steps" },
   { key: "farming", label: "Farming" },
   { key: "combat", label: "Combat" },
   { key: "industry", label: "Industry" },

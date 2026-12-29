@@ -35,6 +35,11 @@ import { stepSimulation } from "./src/sim.js";
 import { updateVision } from "./src/net.js";
 import { GAME_DAY_TICKS } from "./src/constants.js";
 import "./src/starts.js";
+import { RANK_NAMES } from "@colony/shared/ranks";
+import { rankView } from "./src/ranks.js";
+import { ranksOn } from "./src/rankHooks.js";
+import { waitingNewcomers } from "./src/newcomers.js";
+import { newcomerHooks } from "./src/newcomerHooks.js";
 import { FOUND_CAMP_COST } from "@colony/shared/herolife";
 import type { Player } from "./src/types.js";
 
@@ -42,6 +47,8 @@ export interface PacingDay { day: number; people: number; soldiers: number; gold
 export interface PacingRun { seed: number; milestones: Record<string, number>; days: PacingDay[]; deaths: number; fell?: number }
 export interface PacingOptions { seed: number; days?: number; difficulty?: string; raids?: boolean; hire?: boolean; log?: boolean; size?: number; rules?: unknown }
 
+// F22: what a player who follows the goal card builds before the town is a Village.
+const FIRST: Step[] = [{ build: T.LumberjackPost }, { build: T.MilitiaPost }, { build: T.House }, { build: T.HunterHut }, { build: T.House, n: 2 }, { build: T.RockMinePost }, { build: T.House, n: 3 }];
 const FOOD = ["grain", "meat", "fruit"] as const;
 type Step =
   | { build: T; n?: number; near?: T; when?: (own: { t: T }[]) => boolean }
@@ -144,7 +151,7 @@ function play(o: PacingOptions, days: number): PacingRun {
   const plan = () => {
     const kept: Record<string, number> = {};
     let open = 0;
-    for (const s of smallCamp() ? [{ build: T.HunterHut }, { build: T.ForagerHut }, ...PLAN] : PLAN) {
+    for (const s of ranksOn() && !state.progress.rank ? [...FIRST, ...PLAN] : smallCamp() ? [{ build: T.HunterHut }, { build: T.ForagerHut }, ...PLAN] : PLAN) {
       if (s.when && !s.when(own)) continue;
       if (constructionSites.size + open >= 3) break; // a few sites at a time: the builders do the work
       const t = "build" in s ? s.build : s.up;
@@ -303,6 +310,15 @@ function play(o: PacingOptions, days: number): PacingRun {
     else if (state.cycleTick > marching) { marching = state.cycleTick + 60 * TICK_RATE; startGroupOrder(men, { kind: "attackMove", x: (b.x + 0.5) * TILE_SIZE, y: (b.y + 1.5) * TILE_SIZE }); }
   };
 
+  // People looking for a home: he walks out to them, hears them and takes them in.
+  const welcome = () => {
+    const m = away > 0 || p.dead ? undefined : waitingNewcomers(0).find((q) => q.visitor!.leg === "stay");
+    if (!m) return;
+    away += Math.round((2 * Math.hypot(m.x - p.x, m.y - p.y)) / PLAYER_SPEED);
+    newcomerHooks.answer(m, true);
+    log(`takes in ${m.visitor?.newcomer?.person.name}`);
+  };
+
   // The town: with gold to spend the hero walks to the nearest friendly town: food if the stores run low, settlers for the
   // free beds, iron for the smith, then soldiers; and walks back.
   let hiredOn = -1;
@@ -402,6 +418,7 @@ function play(o: PacingOptions, days: number): PacingRun {
     }
     if (!p.dead) {
       if (state.cycleTick % (2 * TICK_RATE) === 0) { plan(); orders(); }
+      welcome();
       hire();
       nests();
       muster();
@@ -413,6 +430,9 @@ function play(o: PacingOptions, days: number): PacingRun {
     for (const id of ["charcoal", "bricks", "copperOre", "tinOre", "bronze", "anvil", "smithTools", "bronzePick", "ironBloom", "bellows", "crucible", "ironPick", "steel"] as ItemId[]) if (has(id)) mark(id);
     for (const t of [T.Bloomery, T.Blacksmith, T.Keep]) if (done(t).some((b) => state.tiles[tileIndex(b.x, b.y)] !== T.ConstructionSite)) mark(T[t]);
     if (done(T.IronMinePost).some((b) => level(b) >= 2)) mark("mine level 2");
+    for (const g of rankView()?.goals ?? []) if (g.progress >= g.target && !state.progress.rank) mark(`goal: ${g.label}`);
+    if (state.progress.rank) mark(RANK_NAMES[1]);
+    if (state.progress.rank === 2) mark(RANK_NAMES[2]);
     if (state.townCenters.length === 0) { run.fell = Math.round(day() * 100) / 100; log("the Town Center falls"); break; }
     if (o.log && state.cycleTick % (10 * TICK_RATE) === 0 && (state.cycleTick % GAME_DAY_TICKS) / GAME_DAY_TICKS > 0.72) {
       const r = [...mobs.values()].filter((m) => !m.siteId && !m.passive && Math.hypot(m.x / TILE_SIZE - tc0.x, m.y / TILE_SIZE - tc0.y) < 40), kinds: Record<string, number> = {};

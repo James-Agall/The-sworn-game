@@ -4,7 +4,7 @@
 // by itself; the few numbers that only exist on the server are written out and named in a comment.
 //
 // A section body is a list of strings: a string starting with "- " is a bullet, anything else a paragraph.
-import { RANK_GOALS, RANK_NAMES, RANK_UNLOCKS } from "@colony/shared/ranks";
+import { RANK_GOALS, RANK_NAMES, RANK_UNLOCKS, RANK_UPGRADES } from "@colony/shared/ranks";
 import { PROGRESSION_BUILDING_LABEL } from "@colony/shared/progression";
 import type { TileType } from "@colony/shared/protocol";
 import { REST_HEAL_DAYS } from "@colony/shared/rooms";
@@ -96,6 +96,7 @@ export const TOPICS: GuideTopic[] = [
         heading: "The first day",
         body: [
           `- The goal card (top right) lists what makes your ${RANK_NAMES[0]} a ${RANK_NAMES[1]}: ${RANK_GOALS[0].map((g) => g.label[0].toLowerCase() + g.label.slice(1)).join(", ")}. A goal ticks off when it is met and stays so; . hides or shows the card.`,
+          `While the town is a ${RANK_NAMES[0]}, the Build panel opens on First steps: houses, a wheat field, the Militia Camp and the first workshops. Raising a building to level 2 or 3 waits for a ${RANK_NAMES[RANK_UPGRADES]}.`,
           `Each rank opens buildings (${[1, 2].map((r) => `${RANK_NAMES[r]}: ${Object.entries(RANK_UNLOCKS).filter(([, n]) => n === r).map(([t]) => PROGRESSION_BUILDING_LABEL[Number(t) as TileType]).join(", ")}`).join("; ")}) and brings more people looking for a home. A ${RANK_NAMES[2]} needs: ${RANK_GOALS[1].map((g) => g.label[0].toLowerCase() + g.label.slice(1)).join(", ")}.`,
           "- Below it runs a longer track: place a building, assign a worker, arm a unit, then survive the nights. Each goal pays a reward into your stores.",
           "- Open the Build tab (right edge of the screen) and place a Lumberjack and some Cottages. Builders carry the materials and raise each site. Some buildings need a tool or another building first (a Quarry needs a stone pickaxe in store): the tooltip says what is missing.",

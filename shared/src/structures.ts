@@ -18,8 +18,8 @@ export const STRUCTURE_ORDER_RANGE_TILES = 40;
 export const STRUCTURE_ORDER_MAX_TILES = 400;
 
 // Client-only build tools (never sent as tiles): the room rectangle tools (a wall outline in one drag).
-export const ROOM_TOOL_WOOD = 200 as TileType;
-export const ROOM_TOOL_STONE = 201 as TileType;
+export const ROOM_TOOL_WOOD = 230 as TileType;
+export const ROOM_TOOL_STONE = 231 as TileType;
 
 // Modular building phase 2: furniture (walkable 1x1 pieces; shared/src/rooms.ts gives them their room effects).
 export const FURNITURE_TILES: readonly TileType[] = [

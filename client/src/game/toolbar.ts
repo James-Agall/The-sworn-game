@@ -11,7 +11,7 @@ import { BLUEPRINT_TOOL } from "@colony/shared/buildingTemplates";
 import { ZONE_TOOL_ANIMAL, ZONE_TOOL_ERASE, ZONE_TOOL_HEMP, ZONE_TOOL_HOME, ZONE_TOOL_ORCHARD, ZONE_TOOL_STOCKPILE, ZONE_TOOL_WHEAT, isZoneTool } from "@colony/shared/zones";
 import { ROOM_TOOL_STONE, ROOM_TOOL_WOOD } from "@colony/shared/structures";
 import { isRoadTile, TileType } from "@colony/shared/protocol";
-import { type ToolCategory, TOOL_CATEGORIES, TOOLS, TOOL_NONE } from "../tools";
+import { FIRST_TOOLS, inCategory, type ToolCategory, TOOL_CATEGORIES, TOOLS, TOOL_NONE } from "../tools";
 import { TILE_SPRITE_FILES, TILE_OPTIONAL_ART } from "../worldVisuals";
 import type { ArmyOrderKind } from "@colony/shared/protocol";
 
@@ -112,12 +112,13 @@ export function createToolbar(game: ToolbarContext) {
       const btn = toolButtonEls.get(tool.tile);
       if (!btn) continue;
       // Phase 3: retired tools (Farm Plot, Hemp Field) only in creative mode.
-      const visible = (tool.tile === TileType.Empty || tool.category === game.activeCategory) && (!tool.legacy || game.creativeWorld);
+      const visible = (tool.tile === TileType.Empty || inCategory(tool, game.activeCategory)) && (!tool.legacy || game.creativeWorld);
       btn.style.display = visible ? "" : "none";
+      btn.style.order = game.activeCategory === "first" ? String(FIRST_TOOLS.indexOf(tool.tile) + 1 || 99) : "";
     }
     for (const { b, btn } of modButtons.values()) btn.style.display = (TOOLS.find((t) => t.tile === modBuildingTile(b))?.category ?? "civic") === game.activeCategory ? "" : "none";
     // The building templates (Blueprints) are hidden for now outside creative mode: the buildings are single sprites.
-    if (game.activeCategory === "blueprints") game.activeCategory = TOOL_CATEGORIES[0].key;
+    if (game.activeCategory === "blueprints") game.activeCategory = "farming";
     categoryTabEls.get("blueprints")?.style.setProperty("display", "none");
     zonesUi.setActive(game.activeCategory === "zones" || isZoneTool(game.currentTool));
     blueprintsUi.setActive(false);
@@ -165,7 +166,19 @@ export function createToolbar(game: ToolbarContext) {
     refreshBuildRequirements: () => refreshBuildRequirements(),
     strategyOrderKey: (e) => game.strategyOrderKey(e),
   });
-  const { applyProgression, itemTotal } = progressionUi;
+  const { itemTotal } = progressionUi;
+  // F22: the First steps tab is there while the town is a Hamlet, and goes when it is a Village.
+  let firstSteps: boolean | undefined;
+  const applyProgression: typeof progressionUi.applyProgression = (p) => {
+    progressionUi.applyProgression(p);
+    const on = p?.rank?.rank === 0;
+    if (on === firstSteps) return;
+    firstSteps = on;
+    categoryTabEls.get("first")?.style.setProperty("display", on ? "" : "none");
+    if (on || game.activeCategory === "first") game.activeCategory = on ? "first" : "farming";
+    refreshToolbarVisibility();
+    refreshCategoryTabSelection();
+  };
   setupToolbar();
   setupCategoryTabs();
   refreshToolbarVisibility();

@@ -1,7 +1,7 @@
 // ranks.ts: F24 (FIXES-2026-12-28.md). Counts what a clan's towns have toward the next rank (shared/src/ranks.ts) and
 // raises them: a message, new buildings in the Build menu, people looking for a home more often.
 import { TileType } from "@colony/shared/protocol";
-import { RANK_GOALS, RANK_NAMES, RANK_UNLOCKS, type RankCount, type RankView } from "@colony/shared/ranks";
+import { RANK_GOALS, RANK_NAMES, RANK_UNLOCKS, RANK_UPGRADES, type RankCount, type RankView } from "@colony/shared/ranks";
 import { tileIndicesOfAny } from "./chunks.js";
 import { clanIdAtIndex, clanTownCenters, inClan } from "./clans.js";
 import { BUILDING_NAMES, VISION_BUILDING_TILES } from "./constants.js";
@@ -25,7 +25,7 @@ const COUNT: Record<RankCount, () => number> = {
   market: () => own([TileType.Market]),
 };
 export const rankCount = (what: RankCount) => COUNT[what]();
-const opensAt = (rank: number) => Object.entries(RANK_UNLOCKS).filter(([, r]) => r === rank).map(([t]) => BUILDING_NAMES[Number(t) as TileType] ?? "");
+const opensAt = (rank: number) => Object.entries(RANK_UNLOCKS).filter(([, r]) => r === rank).map(([t]) => BUILDING_NAMES[Number(t) as TileType] ?? "").concat(rank === RANK_UPGRADES ? ["level 2 and 3 of every building"] : []);
 
 // The active clan's standing; undefined before it has a town.
 export function rankView(): RankView | undefined {
