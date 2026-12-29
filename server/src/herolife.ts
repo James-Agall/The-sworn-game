@@ -1,3 +1,4 @@
+import { prisonHooks, prisonTiles } from "./prisonStore.js";
 import { newcomerHooks } from "./newcomerHooks.js";
 import { catapultNear } from "./siege.js";
 import { fineWool } from "./minigames/save.js";
@@ -212,7 +213,7 @@ export interface ChoiceRt {
   // A plain-words line shown under the choice (court rulings).
   hint?: string;
   next?: string;
-  action?: DialogueAction | "accept" | "deliver" | "learn" | "back" | "pick" | "sellAnimal" | "sellGearPiece" | "worldChestPut" | "worldChestTake" | "village" | "recruit" | "newcomer";
+  action?: DialogueAction | "accept" | "deliver" | "learn" | "back" | "pick" | "sellAnimal" | "sellGearPiece" | "worldChestPut" | "worldChestTake" | "village" | "recruit" | "newcomer" | "prison";
   arg?: number | string;
 }
 // Stardew phase 5c: a talk inside a building interior (the NPC / bed / chest stands at interior px x / y of the
@@ -1110,6 +1111,9 @@ export function handleDialogueChoice(p: Player, idx: unknown) {
   switch (c.action) {
     case "bye":
       return closeTalk(p);
+    // F14: the prisoners in the hero's own prison.
+    case "prison":
+      return prisonTalk(p, t.inside!, String(c.arg ?? ""));
     case "newcomer": {
       const m = t.mobId ? mobs.get(t.mobId) : undefined;
       closeTalk(p);
@@ -1678,6 +1682,17 @@ function sellPack(p: Player, s: SiteState): string {
 }
 
 // A town noticeboard in talking range (E reads it before anyone is talked to).
+function ownPrisonNear(p: Player): { x: number; y: number } | undefined {
+  for (const i of prisonTiles(p.clan ?? 0)) {
+    const x = i % state.WORLD_TILES_X, y = Math.floor(i / state.WORLD_TILES_X);
+    if (Math.hypot(p.x / TILE_SIZE - x - 1, p.y / TILE_SIZE - y - 1) <= 2.2) return { x, y };
+  }
+  return undefined;
+}
+function prisonTalk(p: Player, at: TalkInside, arg = "") {
+  const page = prisonHooks.page(p, arg);
+  furnitureTalk(p, "Prison", page.text, page.choices, at);
+}
 function questBoardNear(p: Player): { x: number; y: number } | undefined {
   const px = Math.floor(p.x / TILE_SIZE), py = Math.floor(p.y / TILE_SIZE);
   for (let y = py - 2; y <= py + 2; y++) for (let x = px - 2; x <= px + 2; x++) if (inBounds(x, y) && state.tiles[tileIndex(x, y)] === TileType.TownQuestBoard && tileCenterDist(p, x, y) <= TALK_RANGE_TILES) return { x, y };
@@ -1761,6 +1776,8 @@ export function handleInteract(p: Player, m: Record<string, unknown> = {}) {
   if (boatHands.interact(p, m.tool && Number.isInteger(m.tx) && Number.isInteger(m.ty) ? { x: m.tx as number, y: m.ty as number } : undefined)) return;
   if(nearbyAnimalChores(p)&&heroAnimalInteract(p,m.tool))return;
   if (tryEnterAtDoor(p, false)) return;
+  const cell = ownPrisonNear(p);
+  if (cell) return prisonTalk(p, { world: true, x: p.x, y: p.y, key: "prison", anchor: cell });
   // Stardew phase 5d: tame a wild animal, or tend an own animal house (feeder, trough, collect).
   if (heroAnimalInteract(p, m.tool)) return;
   let toolWhy = "";

@@ -36,6 +36,6 @@ export function showPrison(parent: HTMLElement, info: PrisonInfo | undefined, ac
     return row;
   });
   root.replaceChildren(el("h4", `Cells · ${info.held.length}/${info.cells}`),
-    el("p", info.held.length ? "Prisoners eat from the town stores. Fed, they come over in time." : "Beaten enemies are sent here from the Spoils screen."), ...rows);
+    el("p", info.held.length ? "Prisoners eat from the town stores. Fed, they come over in time; the hero can talk to them once a day (E at the door)." : "Beaten enemies are sent here from the Spoils screen."), ...rows);
   root.scrollTop = top;
 }

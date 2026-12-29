@@ -78,4 +78,47 @@ export function prisonAct(p: Player, id: unknown, act: PrisonAct): string {
   });
 }
 
-Object.assign(prisonHooks, { info: prisonInfo });
+// One talk a day with each prisoner; a gift may go with it.
+export function persuade(p: Player, h: Held, gift = false): string {
+  const clan = clanById(p.clan ?? 0), day = gameDay();
+  if (h.hungry) return `"Talk to me when I have eaten."`;
+  if ((gift ? h.gift : h.talked) === day) return gift ? `"You have been good to me today already."` : `"I heard you the first time. Come back tomorrow."`;
+  return withClan(clan, () => {
+    if (gift) {
+      if (state.stock.gold < PRISON.GIFT_GOLD) return "You have no gold to spare";
+      state.stock.gold -= PRISON.GIFT_GOLD;
+      h.gift = day;
+    } else h.talked = day;
+    const sway = renownSway(renownOf(clan));
+    comeOver(h, (gift ? PRISON.GIFT : PRISON.TALK) * sway);
+    return h.done >= 1 ? `"All right. I am with you."` : gift ? `"That is more than my last captain ever gave me."` : sway >= 1.6 ? `"I have heard what they say of you. Perhaps it is true."` : `"I will think about what you said."`;
+  });
+}
+
+// The hero at the prison door (herolife.ts): "" the list, "<id>" one prisoner, "<id>:<act>" something said or done.
+function page(p: Player, arg = ""): ReturnType<typeof prisonHooks.page> {
+  const clan = clanById(p.clan ?? 0), [id, act] = arg.split(":");
+  let said = "";
+  let h = heldBy(clan).find((x) => x.id === id);
+  if (h && (act === "talk" || act === "gift")) said = persuade(p, h, act === "gift");
+  else if (h && act) said = prisonAct(p, id, act as PrisonAct);
+  h = heldBy(clan).find((x) => x.id === id);
+  if (h) {
+    const v = viewOf(h), day = gameDay(), one = (label: string, what: string, disabled?: string) => ({ label, action: "prison" as const, arg: `${id}:${what}`, ...(disabled ? { disabled } : {}) });
+    return {
+      text: `${said ? `${said}\n\n` : ""}${v.name}, ${v.who}. ${v.ready ? "Ready to join you." : `${Math.floor(v.done * 100)}% won over${v.hungry ? "; hungry, and will not listen until fed" : `, ${v.daysLeft} day${v.daysLeft === 1 ? "" : "s"} more at most`}.`}`,
+      choices: [
+        ...(v.ready ? []
+          : [one("Join us. You would be welcome here.", "talk", h.talked === day ? "You have talked today: come back tomorrow" : undefined), one(`Here, for your trouble (${PRISON.GIFT_GOLD} gold).`, "gift", h.gift === day ? "One gift a day" : undefined)]),
+        one(`Your people may buy you back (${v.ransom} gold).`, "ransom"), one("You are free to go.", "free"),
+        { label: "Speak to another.", action: "prison", arg: "" },
+      ],
+    };
+  }
+  const info = prisonInfo(clan.id);
+  return {
+    text: `${said ? `${said}\n\n` : ""}${info.held.length ? `${info.held.length} of ${info.cells} cells taken.` : "The cells are empty. Beaten enemies can be sent here from the Spoils screen."}`,
+    choices: info.held.map((v) => ({ label: `Speak to ${v.name} (${v.ready ? "ready to join" : v.hungry ? "hungry" : `${Math.floor(v.done * 100)}%`}).`, action: "prison" as const, arg: v.id })),
+  };
+}
+Object.assign(prisonHooks, { page, info: prisonInfo });

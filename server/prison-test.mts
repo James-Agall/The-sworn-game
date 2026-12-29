@@ -80,6 +80,26 @@ fresh(0, 0);
 lockUp(clan, ["banditClubman"]);
 ok(days(12) === Infinity && held()[0].hungry && held()[0].done === 0 && prisonInfo(0).hungry === 1, "hungry: not a step closer after 12 days");
 
+// F14: a talk a day, through the dialogue at the prison door; a hero with a name; a gift.
+const talkDaily = (gift = false) => () => {
+  handleInteract(hero, {});
+  choose(/^Speak to /);
+  choose(/^Join us\. You/);
+  if (gift) choose(/gold\)\.$/);
+};
+fresh(0); lockUp(clan, ["banditClubman"]);
+const talked = days(20, talkDaily());
+fresh(PRISON.RENOWN_FULL); lockUp(clan, ["banditClubman"]);
+const famed = days(20, talkDaily());
+fresh(PRISON.RENOWN_FULL); lockUp(clan, ["banditClubman"]);
+const gifted = days(20, talkDaily(true));
+ok(talked < fed - 1 && famed < talked - 0.3 && gifted < famed - 0.3, `days to come over: alone ${fed.toFixed(1)}, talked to daily ${talked.toFixed(1)}, by a hero of renown ${famed.toFixed(1)}, with gifts ${gifted.toFixed(1)}`);
+fresh(); lockUp(clan, ["banditClubman"]); updatePrisons();
+talkDaily()();
+const once = held()[0].done;
+handleDialogueChoice(hero, 0);
+ok(held()[0].done === once, "a second talk the same day changes nothing");
+
 // Saved; and gone with the prison.
 fresh();
 lockUp(clan, ["banditClubman", "banditArcher"]);
