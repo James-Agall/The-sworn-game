@@ -530,6 +530,7 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
       const o=v.exploration?.objects.find(o=>o.x===p.x&&o.y===p.y);if(o?.kind==='key'&&!o.available)continue;
       // A worked-out mineral / rock node (mining rework) is drawn faded until it grows back.
       const sp=propSprite(p.prop,p.x,p.y,p.facing,f?.ore);if(f?.empty&&(p.prop==='mineralNode'||p.prop==='rockBlock'))sp.alpha=.35;room.addChild(sp);}
+    for(const o of v.exploration?.objects??[])if(o.marked&&o.available){const g=new Graphics(),x=(o.x+.5)*T,y=o.y*T-6;g.poly([x-5,y-9,x+5,y-9,x,y]).fill(0xf4db95).stroke({width:1.5,color:0x38261d});g.zIndex=1e6;room.addChild(g);}
     for(const o of v.exploration?.objects??[]){if(o.opened&&!o.empty&&['crate','barrel','pot','cache'].includes(o.kind)){const tex=extraTexture('/sprites/adventure/pouch.png');if(tex){const b=opaqueBox(tex),sp=new Sprite(tex),k=12/b.h;sp.anchor.set((b.x+b.w/2)/tex.width,(b.y+b.h)/tex.height);sp.scale.set(k);sp.position.set((o.x+.5)*T,(o.y+1)*T);sp.zIndex=(o.y+1)*T;room.addChild(sp);}}if(o.kind==='gate'&&o.opened){const tex=extraTexture('/sprites/structure/extra/door_wood_stonearch_open_b.png');if(tex){const sp=new Sprite(tex);sp.anchor.set(.5,1);sp.width=1.3*T;sp.height=1.4*T;sp.position.set((o.x+.5)*T,(o.y+1)*T);sp.zIndex=(o.y+1)*T;room.addChild(sp);}}}
     const old = new Map(npcViews);
     npcViews.clear();

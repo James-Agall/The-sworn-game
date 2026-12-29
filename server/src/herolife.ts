@@ -213,7 +213,7 @@ export interface ChoiceRt {
   // A plain-words line shown under the choice (court rulings).
   hint?: string;
   next?: string;
-  action?: DialogueAction | "accept" | "deliver" | "learn" | "back" | "pick" | "sellAnimal" | "sellGearPiece" | "worldChestPut" | "worldChestTake" | "village" | "recruit" | "newcomer" | "prison";
+  action?: DialogueAction | "accept" | "deliver" | "learn" | "back" | "pick" | "sellAnimal" | "sellGearPiece" | "worldChestPut" | "worldChestTake" | "village" | "recruit" | "newcomer" | "prison" | "wardenBribe";
   arg?: number | string;
 }
 // Stardew phase 5c: a talk inside a building interior (the NPC / bed / chest stands at interior px x / y of the
@@ -1114,6 +1114,10 @@ export function handleDialogueChoice(p: Player, idx: unknown) {
     // F14: the prisoners in the hero's own prison.
     case "prison":
       return prisonTalk(p, t.inside!, String(c.arg ?? ""));
+    // F17: gold for a prison warden's keys.
+    case "wardenBribe":
+      closeTalk(p);
+      return wardenHooks.bribe(p);
     case "newcomer": {
       const m = t.mobId ? mobs.get(t.mobId) : undefined;
       closeTalk(p);
@@ -2701,6 +2705,7 @@ export function heroLifeDebug(p: Player) {
 }
 
 // Player crafting uses the existing progression, artisan and forge definitions.
+import { wardenHooks } from './wardenHooks.js';
 import {adventureRecipes,grantAdventureGear} from './expeditions.js';
 interface PersonalRecipe {
  adventureGear?:import('@colony/shared/expeditions').AdventureGearId;

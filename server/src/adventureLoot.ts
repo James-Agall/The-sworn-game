@@ -59,6 +59,17 @@ export function dropWardenKey(key:string,li:number,x:number,y:number){
  const free=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]].map(([dx,dy])=>({x:Math.round(x)+dx,y:Math.round(y)+dy})).find(t=>r.plan.map.cells[t.y*r.plan.map.w+t.x]==='.'&&!r.plan.map.props.some(q=>q.x===t.x&&q.y===t.y))??{x:Math.round(x),y:Math.round(y)};
  layKey(r,free.x,free.y);change(r);
 }
+// F17: with the warden out, his keys hang in the guard room.
+export function hangWardenKey(key:string,li:number){
+ const r=rooms.get(roomKey(key,li)),m=r?.plan.map;if(!r||!m)return;
+ const a=m.camp?.areas.find(a=>a.id==='barracks')??m.ruin?.areas.find(a=>a.role==='barracks')??m.ruin?.areas.find(a=>a.role==='gatehouse');
+ if(a)dropWardenKey(key,li,a.x+(a.w>>1),a.y+(a.h>>1));
+}
+export function stepKeySeen(p:Player){
+ const r=current(p);if(!r?.dropped||state.cycleTick%10)return;const o=r.plan.objects.find(o=>o.kind==='key'),f=lifeOf(p).flags;
+ if(!o||f[`keys:${r.key}`]||f[`seen:${flag(r,o)}`]||!reach(p,r,o,9))return;
+ f[`seen:${flag(r,o)}`]=1;toast(p,'An iron key ring! It is marked from now on.');change(r);
+}
 export const hasKeys=(p:Player,key:string)=>!!lifeOf(p).flags[`keys:${key}`];
 export function takeKeys(p:Player,key:string,li:number){lifeOf(p).flags[`keys:${key}`]=1;const r=rooms.get(roomKey(key,li));if(r)change(r);sendJournal(p);}
 function current(p:Player){const I=p.interior;return I?rooms.get(roomKey(I.key,encounterKind(I.tile)?0:I.variant)):undefined;}
@@ -66,7 +77,7 @@ function flag(r:Room,o:ExplorationObject){return `explore:${r.key}:${r.li}:${o.i
 function prompt(p:Player,r:Room,o:ExplorationObject){const s=stateOf(r,o),flags=lifeOf(p).flags;if(o.kind==='lamp')return s.opened?'Light':'Extinguish';if(o.kind==='lever')return s.opened?'Passage open':'Use';if(o.kind==='alarm')return s.opened?'Silenced':'Destroy';if(o.kind==='oil')return s.opened?'Spent':'Break';if(o.kind==='barricade')return s.opened?'Passage open':'Break';if(o.kind==='note')return flags[flag(r,o)]?'Read again':'Read';if(o.kind==='key')return flags[`keys:${r.key}`]?'Keys collected':'Take keys';if(o.kind==='gate')return s.opened?'Open':'Unlock';if(o.kind==='cage')return s.opened?'Prisoners freed':'Free prisoners';if(empty(s))return 'Empty';if(['crate','barrel','pot','barricade','oil','alarm'].includes(o.kind)&&!s.opened)return 'Break';if(o.kind==='cache'&&!s.opened)return 'Search';return o.locked&&!s.opened?'Unlock':'Loot';}
 export function explorationView(p:Player,cleared:boolean):ExplorationView|undefined{
  const r=current(p);if(!r)return;const flags=lifeOf(p).flags;
- return{pattern:['Guarded doorway','Crossfire','Alarm position','Occupied courtyard'][Math.floor(adventureHash(`${state.worldNoiseSalt}:${roomKey(r.key,r.li)}`)/3)%4]+' '+(adventureHash(`${state.worldNoiseSalt}:${roomKey(r.key,r.li)}`)%3+1),stealth:explorationStealth(p),keys:flags[`keys:${r.key}`]?1:0,cleared,objects:r.plan.objects.map(o=>{const s=stateOf(r,o);return{...o,hp:s.hp,opened:!!s.opened,empty:empty(s),read:!!flags[flag(r,o)],available:!(empty(s)||['gate','cage','oil','alarm','barricade','lever'].includes(o.kind)&&s.opened||o.kind==='key'&&flags[`keys:${r.key}`]),prompt:prompt(p,r,o)};})};
+ return{pattern:['Guarded doorway','Crossfire','Alarm position','Occupied courtyard'][Math.floor(adventureHash(`${state.worldNoiseSalt}:${roomKey(r.key,r.li)}`)/3)%4]+' '+(adventureHash(`${state.worldNoiseSalt}:${roomKey(r.key,r.li)}`)%3+1),stealth:explorationStealth(p),keys:flags[`keys:${r.key}`]?1:0,cleared,objects:r.plan.objects.map(o=>{const s=stateOf(r,o);return{...o,hp:s.hp,opened:!!s.opened,empty:empty(s),read:!!flags[flag(r,o)],...(o.kind==='key'&&flags[`seen:${flag(r,o)}`]?{marked:true}:{}),available:!(empty(s)||['gate','cage','oil','alarm','barricade','lever'].includes(o.kind)&&s.opened||o.kind==='key'&&flags[`keys:${r.key}`]),prompt:prompt(p,r,o)};})};
 }
 function reach(p:Player,r:Room,o:ExplorationObject,max=EXPLORATION_REACH,origin=p.interior!){
  const hx=origin.x/TILE_SIZE-.5,hy=origin.y/TILE_SIZE-.5,d=Math.hypot(hx-o.x,hy-o.y);if(d>max)return false;

@@ -5,7 +5,8 @@ import { addItem, itemCount, takeItem } from "./items.js";
 import { isSoldierKind } from "./unitKinds.js";
 import {companionTargets,hurtCompanionProxy} from "./companions.js";
 import {followerTargets,hurtFollowerProxy} from "./followers.js";
-import {explorationDetection,stepExplorationAlarms,dropWardenKey,takeKeys,hasKeys} from "./adventureLoot.js";
+import { WARDEN_EXTRAS, wardenExtras, wardenHooks } from "./wardenHooks.js";
+import {explorationDetection,stepExplorationAlarms,dropWardenKey,takeKeys,hasKeys,hangWardenKey,stepKeySeen} from "./adventureLoot.js";
 import { stepDuel, duelLive, enemyGuardMultiplier, clearDuel } from "./duelCombat.js";
 import { playerFacing, playerTurtling, shovePlayerGuard, type CombatDamageSource } from "./playerCombat.js";
 import { shoveBody, shoveStrike, stepPush, type ShoveArena } from "./shove.js";
@@ -70,7 +71,7 @@ import { heroProfileOf, heroRewardsForKill, playerDamage, playerMaxHp } from "./
 import { unitStats } from "./units.js";
 import { bronzeToolMult, workerLevel } from "./progression.js";
 import { exitInterior, refreshInteriorView } from "./interiors.js";
-import { lifeOf, packWeight, toast } from "./herolife.js";
+import { furnitureTalk, lifeOf, packWeight, toast } from "./herolife.js";
 import { clanOf } from "./clans.js";
 import { PACK_CAP, PACK_WEIGHT } from "@colony/shared/herolife";
 import { PROGRESSION } from "@colony/shared/progression";
@@ -769,6 +770,8 @@ function stepMobs(r: MineRec, li: number, inside: Player[]) {
       continue;
     }
     if (!m.awake) {
+      // F17: a warden who can be bought waits to hear the offer; his men do not.
+      if(m.warden&&!m.robbed&&wardenExtras()){m.act='sleep';continue;}
       if (near.d > (near.p.adventureSneak&&!explorationDetection(near.p)&&(m.warden||!m.specialId)?m.warden?WARDEN_NOTICES:2.25:MINE_MOB_AGGRO_TILES)||!clearSight(grid,m,near)) {
         m.act = "sleep";
         continue;
@@ -847,7 +850,7 @@ const liveOf = (L: LayerRec | undefined): MineMobLive[] =>
 // sim.ts, once a tick: records (once a second), the monsters of every mine layer a hero is in, their positions out.
 export function updateMines() {
   if (state.cycleTick % TICK_RATE === 0) syncMines();
-  for(const p of players.values())if(p.interior&&!p.dead)stepExplorationAlarms(p);
+  for(const p of players.values())if(p.interior&&!p.dead){stepExplorationAlarms(p);stepKeySeen(p);}
   const inMine = new Map<string, { r: MineRec | undefined; li: number; ps: Player[] }>();
   for (const p of players.values()) {
     const I = p.interior;
@@ -1213,6 +1216,7 @@ function appointWarden(r:MineRec){
  if(r.warden||r.encounter!=='camp'&&r.encounter!=='ruin')return;const L=r.layers[0],men=aliveIn(L);if(!men.length)return;
  const cage=layerMap(r,0).map.props.find(q=>q.prop==='prisonCage');if(!cage)return;
  const rank=(m:MineMob)=>(m.specialId==='harrow-pike'?-1e3:m.specialId?1e3:0)+Math.hypot(m.x-cage.x,m.y-cage.y);
+ if(wardenExtras()&&roll()<WARDEN_EXTRAS.AWAY){r.warden=1;hangWardenKey(keyOf(r.tx,r.ty),0);return;}
  const w=men.sort((a,b)=>rank(a)-rank(b))[0],{map,solid}=layerMap(r,0);w.warden=true;r.warden=1;
  // At his post by the cages, as far from the others as that allows.
  let best=-1;for(let y=cage.y-3;y<=cage.y+3;y++)for(let x=cage.x-3;x<=cage.x+3;x++){
@@ -1225,11 +1229,22 @@ export const WARDEN_NOTICES=.9,PICKPOCKET={REACH:1.8,CHANCE:.8};
 function pickWarden(p:Player,r:MineRec,li:number):boolean{
  const h=heroTile(p),m=aliveIn(r.layers[li]).find(m=>m.warden&&!m.robbed&&Math.hypot(m.x-h.x,m.y-h.y)<=PICKPOCKET.REACH);
  if(!m||m.awake||hasKeys(p,keyOf(r.tx,r.ty)))return false;
+ if(!p.adventureSneak&&wardenExtras()){
+  furnitureTalk(p,'Prison warden','\u201CThe chief does not pay me enough for this. What are my keys worth to you?\u201D',[{label:`Give him ${WARDEN_EXTRAS.BRIBE_GOLD} gold for the keys.`,action:'wardenBribe',...(withClan(clanById(p.clan),()=>state.stock.gold)<WARDEN_EXTRAS.BRIBE_GOLD?{disabled:`Needs ${WARDEN_EXTRAS.BRIBE_GOLD} gold`}:{})}],{key:p.interior!.key,x:p.interior!.x,y:p.interior!.y,anchor:{x:p.interior!.tx,y:p.interior!.ty}});
+  return true;
+ }
  if(!p.adventureSneak){sendEvent(p,'build','Sneak up on the warden to pick his pocket.');return true;}
  if(roll()<PICKPOCKET.CHANCE){m.robbed=true;takeKeys(p,keyOf(r.tx,r.ty),li);sendEvent(p,'build','You lift the iron key ring from the warden\u2019s belt. It opens the cages and the storeroom.');}
  else{p.adventureSneak=false;wake(r.layers[li],m);sendEvent(p,'build','The warden feels your hand at his belt!');}
  return true;
 }
+wardenHooks.bribe=(p)=>{
+ const I=p.interior,r=I&&mineRecAt(I.tx,I.ty);if(!r||p.dead)return;const li=layerOfPlayer(r,p),h=heroTile(p);
+ const m=aliveIn(r.layers[li]).find(m=>m.warden&&!m.robbed&&!m.awake&&Math.hypot(m.x-h.x,m.y-h.y)<=PICKPOCKET.REACH+1);if(!m)return;
+ const paid=withClan(clanById(p.clan),()=>state.stock.gold>=WARDEN_EXTRAS.BRIBE_GOLD&&(state.stock.gold-=WARDEN_EXTRAS.BRIBE_GOLD,true));
+ if(!paid){sendEvent(p,'build',`The warden wants ${WARDEN_EXTRAS.BRIBE_GOLD} gold.`);return;}
+ m.robbed=true;takeKeys(p,keyOf(r.tx,r.ty),li);sendEvent(p,'build','The warden slips you the key ring and looks the other way.');
+};
 export function specialCharacterDefeated(id:string){for(const r of mines.values())if(r.defeatedSpecials?.includes(id))return true;return false;}
 export function ensureEnteredEncounter(tx:number,ty:number){
  const kind=encounterKind(state.tiles[tileIndex(tx,ty)]);if(!kind)return;

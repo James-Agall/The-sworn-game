@@ -2,7 +2,7 @@ import {interiorSolidGrid,interiorLayoutAccessible,type InteriorMap,type Interio
 export type ExplorationKind='camp'|'cave'|'ruin'|'mine';
 export type ExplorationObjectKind='crate'|'barrel'|'pot'|'chest'|'cache'|'note'|'key'|'gate'|'cage'|'barricade'|'oil'|'alarm'|'lever'|'lamp';
 export interface ExplorationObject {id:string;kind:ExplorationObjectKind;x:number;y:number;prop:InteriorProp;label:string;locked?:boolean;secret?:boolean;maxHp?:number}
-export interface ExplorationObjectLive extends ExplorationObject {hp?:number;opened?:boolean;empty?:boolean;read?:boolean;available:boolean;prompt:string}
+export interface ExplorationObjectLive extends ExplorationObject {hp?:number;opened?:boolean;empty?:boolean;read?:boolean;/** F17: keys seen hanging: pointed out from then on. */marked?:boolean;available:boolean;prompt:string}
 export interface ExplorationView {objects:ExplorationObjectLive[];keys:number;cleared:boolean;pattern?:string;stealth?:string}
 export interface ExplorationPlan {map:InteriorMap;objects:ExplorationObject[];lockedRoom:boolean}
 export const EXPLORATION_REACH=1.65;
