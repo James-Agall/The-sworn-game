@@ -12,11 +12,12 @@ export const KEY_ACTIONS: KeyAction[] = [
   { code: "Tab", label: "Strategy view" },
   { code: "Backquote", label: "Hero sheet" },
   { code: "KeyJ", label: "Adventure journal" },
-  { code: "KeyC", label: "With Shift: crafting" },
+  { code: "KeyF", label: "Troops: follow" },
+  { code: "KeyC", label: "Troops: charge; with Shift: crafting" },
   { code: "KeyM", label: "With Shift: campaign map" },
   { code: "KeyP", label: "With Shift: party screen" },
-  { code: "KeyG", label: "With Shift: follow me" },
-  { code: "KeyH", label: "With Shift: hold here" },
+  { code: "KeyG", label: "Strategy mode, with Shift: follow" },
+  { code: "KeyH", label: "Troops: hold" },
   { code: "KeyQ", label: "With Shift: formation shape" },
 ];
 

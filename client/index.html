@@ -780,6 +780,9 @@
         box-shadow: var(--paper-edge), 0 3px 10px rgba(0, 0, 0, 0.55);
       }
       #command-bar[hidden] { display: none; }
+      #squad-hotbar { position: fixed; z-index: 18; display: flex; gap: 4px; }
+      #squad-hotbar .cmd-btn { flex-direction: row; align-items: center; gap: 5px; padding: 3px 9px; opacity: 1; }
+      #squad-hotbar[hidden] { display: none; }
       /* Hero phase 4: the player's spell bar, above the command bar (Shift+1-4 / F1-F4). */
       #spell-bar {
         position: fixed;

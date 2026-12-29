@@ -65,7 +65,7 @@ export function stepCompanions(){
   if(!p||r.command==='hold')continue;
   c.clan=p.clan;
   if(state.spellTick%5===0&&Math.hypot(c.x-p.x,c.y-p.y)>48){const at={x:Math.floor(p.x/32),y:Math.floor(p.y/32)};if(isWalkableTile(at.x,at.y)){c.rallyTileX=at.x;c.rallyTileY=at.y;c.rallyX=p.x;c.rallyY=p.y;c.postX=at.x;c.postY=at.y;}}
-  c.adventureRetreat=r.command==='retreat';c.holdFire=r.command==='retreat';c.stance='defensive';if(r.command==='retreat'){c.targetMobId=null;c.targetResourceX=-1;c.targetResourceY=-1;}
+  c.adventureRetreat=r.command==='retreat';c.holdFire=r.command==='retreat';if(r.command==='retreat'){c.stance='defensive';c.targetMobId=null;c.targetResourceX=-1;c.targetResourceY=-1;}
  }
 }
 export function companionSnapshots(p:Player):InteriorNpcSnapshot[]{const I=p.interior;if(!I)return [];return [...heroProfiles.values()].flatMap(prof=>{const r=prof.companion,a=r?.inside;if(!r||!a||r.injuredUntil!==undefined||a.key!==I.key||a.variant!==I.variant||a.storey!==I.storey)return [];return[{id:'ally:'+r.actor.id,name:SPECIAL_BY_ID.get(r.castId)?.name??r.castId,roleLabel:r.role+' companion',x:a.x,y:a.y,color:0xd9cfac,kind:r.actor.kind,specialId:r.castId,act:'resident' as const}];});}

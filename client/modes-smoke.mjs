@@ -32,7 +32,8 @@ try {
   check(!(await inStrategy()) && (await runs()), "going back without Play starts the day again");
   // F2: adventure mode controls only the hero.
   const me = await page.evaluate(() => { const p = window.__snap.players[0]; return { x: p.x, y: p.y }; });
-  for (const [dx, dy] of [[60, 0], [60, 40]]) await g.hook("spawnSoldier", { x: me.x + dx, y: me.y + dy, kind: "knight" });
+  const ids = [];
+  for (const [dx, dy] of [[60, 0], [60, 40]]) ids.push((await g.hook("spawnSoldier", { x: me.x + dx, y: me.y + dy, kind: "knight" })).id);
   await sleep(1500);
   const centre = { x: 683, y: 384 };
   const ring = () => page.evaluate(() => !document.getElementById("stat-selected").hidden || !document.getElementById("command-bar").hidden);
@@ -46,6 +47,16 @@ try {
   await g.shot("f2-strategy-selected.png");
   await page.keyboard.press("Tab"); await sleep(1500);
   check(!(await ring()), "back in adventure mode they are let go");
+  // F3: one key each for everyone with the hero.
+  await g.send({ type: "follow", unitIds: ids, on: true }); await sleep(1500);
+  const standing = () => page.evaluate(() => window.__snap.players[0].troops);
+  await page.keyboard.down("s"); await sleep(1300); await page.keyboard.up("s"); await sleep(1500);
+  for (const [key, order] of [["h", "hold"], ["c", "charge"], ["f", "follow"]]) {
+    await page.keyboard.press(key); await sleep(500);
+    const t = await standing();
+    check(t?.n === 2 && t.order === order && (await page.locator("#squad-hotbar .active").getAttribute("data-order")) === order, `${key.toUpperCase()}: both soldiers have the order ${order}, and the bar shows it`);
+    if (order === "charge") await g.shot("f3-charge.png");
+  }
   // F5: building only from strategy mode.
   const built = () => page.evaluate(() => window.__sent.filter((m) => m.type === "setTile" || m.type === "placeStructure").length);
   await page.evaluate(() => { window.__sent.length = 0; });

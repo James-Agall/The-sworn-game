@@ -306,15 +306,18 @@ export function handleRegimentOrder(player: Player, msg: { regimentIds?: unknown
 // Q4.2: one order to the whole army (the party screen's Hold / Follow me): the hero's followers and the regiments
 // marching with it. Hold also stops a march; Follow me regroups the followers and sends every marcher back into
 // the march behind the hero.
-export function handleArmyOrder(player: Player, kind: unknown) {
-  if (state.simHeldForLoad || player.dead || (kind !== "hold" && kind !== "follow")) return;
+// (F3, quickOrder.ts: each with its stance; a charge without an enemy in reach is a regroup.)
+export function handleArmyOrder(player: Player, kind: "hold" | "follow" | "charge", stance?: Stance, targetId?: string) {
   const units: Colonist[] = [];
   for (const c of colonists.values()) {
     if ((c.follow === player.profileKey || c.marchWith === player.profileKey) && isCommandable(c) && inClan(c) && !isRoutedUnit(c.id)) units.push(c);
   }
   if (units.length === 0) return;
-  for (const c of units) stopWatch(c);
-  issueRegimentOrder(units, kind === "hold" ? { kind: "hold" } : { kind: "follow", targetId: `p:${player.id}` }, false);
+  for (const c of units) {
+    stopWatch(c);
+    if (stance) c.stance = stance;
+  }
+  issueRegimentOrder(units, kind === "hold" ? { kind: "hold" } : targetId ? { kind: "charge", targetId } : { kind: "follow", targetId: `p:${player.id}` }, false);
 }
 
 // The checked order to `units`: followers take it in the party (partyTakesOrder); a move order takes marchers out

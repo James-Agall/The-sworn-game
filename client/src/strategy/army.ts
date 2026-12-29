@@ -167,7 +167,7 @@ body.interior-mode #army-strip{display:none}
     // Q4.2: one order to the whole army (followers and the regiments marching behind them).
     if (d.followers || d.marching) {
       const orders = el("p", "tw-note", "Whole army: ");
-      orders.append(button("Hold", undefined, () => send({ type: "armyOrder", order: "hold" })), " ", button("Follow me", undefined, () => send({ type: "armyOrder", order: "follow" })));
+      orders.append(button("Follow", undefined, () => send({ type: "armyOrder", order: "follow" })), " ", button("Hold", undefined, () => send({ type: "armyOrder", order: "hold" })), " ", button("Charge", undefined, () => send({ type: "armyOrder", order: "charge" })));
       main.append(orders);
     }
     // Q4.7: how many soldiers stay in each town of yours.

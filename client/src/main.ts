@@ -2,6 +2,7 @@ import "./clientLog"; // first: keeps early page errors for Settings > Copy log
 import { onAchievements, onReignEnd, setupReignEnd } from "./reign";
 import { createHeroWork } from "./game/heroWork";
 import { setupModeTips } from "./modeTips";
+import { setupQuickOrders } from "./quickOrders";
 import { useMods } from "./mods";
 import { installKeymap } from "./keymap";
 import { scaleCanvas, uiScale } from "./uiScale";
@@ -2935,15 +2936,15 @@ async function main() {
     for(const m of latestMobs){if(m.id===bloodBannerId){combatCues.moveTo(m.x-4,m.y-8).lineTo(m.x-4,m.y-37).stroke({width:2,color:0xc69a61});combatCues.poly([m.x-4,m.y-37,m.x+10,m.y-34,m.x-4,m.y-29]).fill(0xba3038);}
       if(m.duel)drawDuelCue(combatCues,m.duel,0,m.id,()=>sound.play("sword_swing",{x:m.x,y:m.y}));if(m.kind==='darkShaman')combatCues.circle(m.x,m.y,ROLE_RULES.caller.buffRangePx).stroke({width:1,color:0x9a6bd1,alpha:.28});}
   });
-  const commands=document.createElement("div");commands.id="squad-hotbar";commands.style.cssText="position:fixed;bottom:66px;left:50%;transform:translateX(-50%);z-index:16";document.body.append(commands);
-  for(const name of ["Focus","Hold","Rally"] as const){const b=document.createElement("button");b.textContent=name;b.onclick=()=>{
-    const me=latestPlayersForSpells.find(p=>p.id===myId);if(!me||me.dead||me.inside)return;
-    const unitIds=latestColonists.filter(c=>c.follow===myId).map(c=>c.id);if(!unitIds.length)return;
-    const target=name==="Focus"?latestMobs.filter(m=>m.hp>0&&!m.kind.startsWith("town") && Math.hypot(m.x-me.x,m.y-me.y)<240).sort((a,b)=>Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y))[0]:undefined;
-    if(name==="Focus"&&!target)return;
-    sendMessage({type:"regimentOrder",unitIds,order:target?{kind:"attack",targetId:target.id}:name==="Rally"?{kind:"move",x:me.x,y:me.y}:{kind:"hold"}});
-  };commands.append(b);}
-  let nextSquadCheck=0;app.ticker.add(()=>{const now=performance.now();if(now<nextSquadCheck)return;nextSquadCheck=now+250;commands.hidden=strategyCam.active||!!interiorRef.ui?.active()||!myId||!latestColonists.some(c=>c.follow===myId);});
+  const quickOrders = setupQuickOrders({
+    worldLayer, send: sendMessage,
+    // Adventure mode, somebody with the hero, and nothing open that wants the keys.
+    on: () => !strategyCam.active && !!myId && !!heroModal.hidden && (document.getElementById("hl-dialogue")?.hidden ?? true),
+    indoors: () => !!interiorRef.ui?.active(),
+    me: () => latestPlayersForSpells.find((p) => p.id === myId && !p.dead),
+    at: () => (myId ? playerSprites.get(myId)?.sprite.position : undefined),
+  });
+  app.ticker.add(quickOrders.frame);
   // Strategy mode: the selected units join the hero's own following, or leave it (server followers.ts).
   commandBarEl.addEventListener("click", (e) => {
     if ((e.target as HTMLElement).closest<HTMLElement>(".cmd-btn")?.dataset.party !== "followMe" || !strategyCam.inStrategy) return;

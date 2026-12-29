@@ -30,6 +30,7 @@ import { updateMines, mineRecAt, mineDebug } from "./src/mines.js";
 import { FOLLOW_RECOVER_DAYS, FOLLOW_REVIVE_DAMAGE_MULT, FOLLOW_REVIVE_GOLD, FOLLOW_REVIVE_HP_MULT } from "@colony/shared/party";
 import * as F from "./src/followers.js";
 import { roomPath } from "./src/companions.js";
+import { handleQuickOrder, troopsWith } from "./src/quickOrder.js";
 import type { Colonist, Player } from "./src/types.js";
 
 const W = 120, H = 80, TCX = 60, TCY = 40;
@@ -189,6 +190,27 @@ tick();
 ok(ten.filter((c) => band.some((b) => b.id === c.targetMobId)).length >= 8, `F2: ten followers take on the bandits attacking the hero, unordered (${ten.filter((c) => c.targetMobId).length} have a target)`);
 for (let i = 0; i < TICK_RATE * 40 && band.some((b) => mobs.has(b.id) && b.hp > 0); i++) tick();
 ok(band.every((b) => !mobs.has(b.id) || b.hp <= 0), "F2: and beat them");
+mobs.clear();
+// F3: one key, one order for all of them.
+const inStance = (s: string) => ten.filter((c) => c.hp > 0).every((c) => c.stance === s);
+handleQuickOrder(hero, "hold");
+ok(inStance("defensive") && troopsWith(hero).troops?.order === "hold", "F3: Hold: every follower on the Defensive stance");
+const stood = ten.filter((c) => c.hp > 0).map((c) => ({ c, x: c.x, y: c.y }));
+for (let i = 0; i < TICK_RATE * 3; i++) tick(0, 80);
+ok(stood.every((s) => Math.hypot(s.c.x - s.x, s.c.y - s.y) < 1.5 * TILE_SIZE), "F3: and they stay when the hero walks off");
+handleQuickOrder(hero, "follow");
+ok(inStance("normal") && troopsWith(hero).troops?.order === "follow", "F3: Follow: every follower on the Normal stance");
+for (let i = 0; i < TICK_RATE * 8; i++) tick();
+ok(stood.every((s) => tilesTo(s.c, hero) < 7), "F3: and they come along again");
+const lone = createRaidMob("banditClubman", { x: Math.floor(hero.x / TILE_SIZE) + 8, y: Math.floor(hero.y / TILE_SIZE) }, "g", false);
+Object.assign(lone, { groupId: null, passive: false, targetType: null, targetId: null });
+tick();
+ok(ten.every((c) => c.targetMobId !== lone.id), "F3: an enemy 8 tiles off that leaves the hero be is left alone while they follow");
+handleQuickOrder(hero, "charge");
+tick();
+ok(inStance("aggressive") && troopsWith(hero).troops?.order === "charge" && ten.some((c) => c.targetMobId === lone.id), "F3: Charge: every follower on the Aggressive stance, and they go for it");
+for (let i = 0; i < TICK_RATE * 20 && mobs.has(lone.id) && lone.hp > 0; i++) tick();
+ok(!mobs.has(lone.id) || lone.hp <= 0, "F3: and strike it down");
 mobs.clear();
 
 // ---- O: owner offline; save ----

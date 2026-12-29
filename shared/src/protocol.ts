@@ -2123,6 +2123,8 @@ export interface PlayerSnapshot {
   // Combat stamina; omitted when full and rested. `exhausted`: no heavy / sidestep / spells; `wounded`: battle-worn after a death (smaller pool).
   stamina?: { cur: number; max: number; exhausted?: boolean; wounded?: boolean };
   visual?: HeroVisual;
+  // F3: how many are with this hero (followers, companion) and the order they have.
+  troops?: { n: number; order: import("./towns.js").TroopOrder };
   id: string;
   x: number;
   y: number;

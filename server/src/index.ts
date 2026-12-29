@@ -96,7 +96,7 @@ import {
 import { handleCastSpell, handleLearnSpell, handleSetSpellAuto, handleSetSpellSlot, handleUseTome } from "./spells.js";
 import {
   enemyRegimentsNow, handleAssignTaskForce, handleCommandAttack, handleCommandMove, handleCommandStance,
-  handleArmyOrder, handleRegimentOrder, handleRegimentSettings, orderGroupsForSnapshot,
+  handleRegimentOrder, handleRegimentSettings, orderGroupsForSnapshot,
 } from "./orders.js";
 import { stepSimulation } from "./sim.js";
 import { scanRooms } from "./structures.js";
@@ -137,6 +137,7 @@ import { groundPayloadFor, handleDropGear, handleDropGood, handlePickupGround } 
 import { handleLootAct } from "./spoils.js";
 import { reignGoal } from "./starts.js";
 import { callFestival, festivalPayloadFor, handleMarketTrade } from "./festivals.js";
+import { handleQuickOrder, troopsWith } from "./quickOrder.js";
 import { checkPlanning, planPaused, setPlanning } from "./planning.js";
 
 const sendWorldMap = (player: Player, to?: unknown) => sendTo(player, { type: "worldMap", ...worldMapSnapshot(player), ...travelView(player, to), ...withClan(clanOf(player), () => ({ forage: forageView(player), camp: hostCampView(player) })) });
@@ -615,7 +616,7 @@ function handleMessage(player: Player, message: ClientMessage) {
   } else if (message.type === "modeTipSeen") {
     modeTipSeen(message.tip);
   } else if (message.type === "armyOrder") {
-    handleArmyOrder(player, message.order);
+    handleQuickOrder(player, message.order);
     sendTo(player, { type: "army", ...armySnapshot(player) });
   } else if (message.type === "townDismiss") {
     handleTownDismiss(player, message.id);
@@ -862,6 +863,7 @@ function serverTick() {
     // Prediction speed only while walking in the open world (interior movement has its own rules).
     ...(p.moveSpeed && !p.interior && !p.dead ? { spd: Math.round(p.moveSpeed * 10) / 10 } : {}),
     ...partySnapshot(p),
+    ...troopsWith(p),
   }));
   const q = big ? (v: number) => Math.round(v * 10) / 10 : (v: number) => v;
   const colonistsNow = colonistRows(big);

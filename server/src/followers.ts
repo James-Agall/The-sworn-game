@@ -177,14 +177,15 @@ const isHostile = (m: Mob) => !m.siteWorker && !m.creativeNeutral && !(m.siteId 
 const active = (m: Mob) => isHostile(m) && !m.passive && !(m.siteId && !m.guardianActive) && m.hp > 0 && m.tactic !== "rout" && m.tactic !== "leave";
 // The hostiles to fight for the hero now: the ones attacking it or its party, and any within FOLLOW_DEFEND_TILES.
 // Looked up once a tick per hero.
-const threatCache = new WeakMap<Player, { tick: number; list: Mob[]; party: Colonist[] }>();
+const threatCache = new WeakMap<Player, { tick: number; list: Mob[]; wide: Mob[]; party: Colonist[] }>();
 function threatsTo(p: Player): Mob[] {
   return lookAround(p).list;
 }
-function lookAround(p: Player): { list: Mob[]; party: Colonist[] } {
+// `wide`: every hostile short of breaking off, for followers on the Aggressive stance (F3: a charge).
+function lookAround(p: Player): { list: Mob[]; wide: Mob[]; party: Colonist[] } {
   const had = threatCache.get(p);
   if (had && had.tick === state.cycleTick) return had;
-  const near = FOLLOW_DEFEND_TILES * TILE_SIZE, members = [...followersOf(p)], list: Mob[] = [];
+  const near = FOLLOW_DEFEND_TILES * TILE_SIZE, members = [...followersOf(p)], list: Mob[] = [], wide: Mob[] = [];
   // The hired companion of the adventures is one of them.
   for (const c of colonists.values()) if (c.adventureOwner === p.profileKey && !members.includes(c)) members.push(c);
   const party = new Set(members.map((c) => c.id));
@@ -193,8 +194,9 @@ function lookAround(p: Player): { list: Mob[]; party: Colonist[] } {
     // None so far off that going for it would mean breaking off at once.
     if (d > (FOLLOW_BREAK_TILES - 0.5) * TILE_SIZE || !active(m)) continue;
     if (d < near || (m.targetType === "player" && m.targetId === p.id) || (m.targetType === "colonist" && !!m.targetId && party.has(m.targetId))) list.push(m);
+    wide.push(m);
   }
-  const seen = { tick: state.cycleTick, list, party: members };
+  const seen = { tick: state.cycleTick, list, wide, party: members };
   threatCache.set(p, seen);
   return seen;
 }
@@ -211,7 +213,7 @@ function threatFor(c: Colonist, p: Player): Mob | undefined {
   const melee = unitStats(c).melee;
   let best: Mob | undefined, bestD = Infinity;
   const tired = outOfReach.get(c);
-  for (const m of threatsTo(p)) {
+  for (const m of c.stance === "aggressive" ? lookAround(p).wide : threatsTo(p)) {
     if (leftToShoot(c, m, p)) continue;
     if (tired && tired.id === m.id && state.cycleTick < tired.until && state.cycleTick >= tired.until - FOLLOW_SKIP_TICKS) continue;
     const cap = meleeAttackerCap(mobBodyRadius(m));

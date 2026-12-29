@@ -226,6 +226,8 @@ export interface TownsSnapshot {
   // Q4c.3 where a boat can be sent.
   havens: string[];
 }
+// F3: the one order to everyone with the hero (server quickOrder.ts).
+export type TroopOrder = "follow" | "hold" | "charge";
 export type ClientTownMessage =
   | { type: "towns" }
   | { type: "townHire"; num: number; slot: string }
@@ -250,7 +252,7 @@ export type ClientTownMessage =
   | { type: "armyMarch"; id: string; on: boolean }
   // Q4.7: how many soldiers stay in a town of yours (its id).
   | { type: "armyGarrison"; town: string; count: number }
-  | { type: "armyOrder"; order: "hold" | "follow" }
+  | { type: "armyOrder"; order: TroopOrder }
   | { type: "townLogistics"; buy?: "mule" | "wagon"; fill?: number; caravans?: boolean; army?: boolean }
   | { type: "townJobs"; work: string; count: number | null };
 export type ColonistTroopKind = Extract<ColonistKind, TroopKind>;

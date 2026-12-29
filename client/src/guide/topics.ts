@@ -365,7 +365,7 @@ export const TOPICS: GuideTopic[] = [
           "- Make archer, and the like: promote a hired soldier with enough experience, for gold. Your own soldiers rise with their camp.",
           `- Wounded soldiers mend slowly while they rest in your town: about ${REST_HEAL_DAYS} days from nothing to full health, if they are fed. A Church, an infirmary or medicine is far quicker.`,
           "- Dismiss, then Really dismiss?: a hired soldier goes home for good; your own goes back to the village and the gear to the armoury.",
-          "- Whole army: Hold or Follow gives everyone who follows or marches one order at once.",
+          "- Whole army: Follow, Hold or Charge gives everyone who follows or marches one order at once (F, H and C in adventure mode).",
         ],
       },
       {
@@ -530,12 +530,12 @@ export const TOPICS: GuideTopic[] = [
     id: "party",
     title: "Your party",
     blurb: "Followers who walk with your hero, go indoors with you, and are knocked out instead of killed.",
-    bindings: ["select", "box", "partyfollow", "order"],
+    bindings: ["select", "box", "quickorders", "partyfollow", "order"],
     sections: [
       {
         heading: "Who comes along",
         body: [
-          `In adventure mode you play your hero and nobody else: your troops follow and fight by their stance, without being clicked. To choose who comes along, open strategy mode (Tab), select soldiers or Keep heroes and press Join hero: up to ${FOLLOW_MAX} of them follow your hero at your pace in a loose formation, fight anything that attacks you or comes near, and catch up if you ride ahead. Press it again (it then reads Leave hero), or give them a move order, to send them back. A Keep hero's tab in the hero sheet has the same switch. The rest of your army marches behind them as regiments: hire past a full party, or press March with army on the party screen (Shift+P); army orders such as Hold and Charge reach the followers and the regiments alike.`,
+          `In adventure mode you play your hero and nobody else: your troops follow and fight by their stance, without being clicked. Three keys order them all at once: F Follow, H Hold, C Charge; the sign beside your hero shows which stands. To choose who comes along, open strategy mode (Tab), select soldiers or Keep heroes and press Join hero: up to ${FOLLOW_MAX} of them follow your hero at your pace in a loose formation, fight anything that attacks you or comes near, and catch up if you ride ahead. Press it again (it then reads Leave hero), or give them a move order, to send them back. A Keep hero's tab in the hero sheet has the same switch. The rest of your army marches behind them as regiments: hire past a full party, or press March with army on the party screen (Shift+P); army orders such as Hold and Charge reach the followers and the regiments alike.`,
         ],
       },
       {
