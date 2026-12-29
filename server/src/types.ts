@@ -162,6 +162,9 @@ export interface Person {
   // Modular building phase 4 (work.ts): work priorities by work type, 0 = off, 1-4 (manual mode). Missing type =
   // the default (shared/src/work.ts); in default mode only 0 (off) matters. Missing on old saves = all defaults.
   work?: Partial<Record<WorkType, number>>;
+  // F6 (work.ts handleWorkJob): the job the player gave this person: it comes first, they take no post of another kind,
+  // and the town's need (F4) does not send them elsewhere. Missing = they see to it themselves.
+  job?: WorkType;
   // Phase 4: put on its current post by the work priorities (may leave it for a better job); missing = assigned
   // (an old save's worker, or placed by hand): keeps the post while its work type is not off.
   byPriority?: boolean;

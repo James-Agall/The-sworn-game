@@ -55,6 +55,11 @@ export const TEACH_MIN_LEVEL = 2;
 export const TEACH_BONUS_PER_LEVEL = 0.15;
 export const TEACH_FADE_XP = 300;
 
+// F6: the jobs a player can give one person. Building, fields, wood, stone and food can be done by hand; the others need a
+// workplace with a free place.
+export const JOB_CHOICES: WorkType[] = ["farming", "hunting", "woodcutting", "mining", "building", "hauling", "animals", "cooking", "crafting"];
+export const JOB_CHOICE_LABEL: Partial<Record<WorkType, string>> = { hunting: "Finding food (forage, fish, hunt)", mining: "Stone and mining" };
+
 export const WORK_PRIORITY_MAX = 4;
 // Default priorities (default mode, and old saves / new people in manual mode): the person's own post 1, a work
 // type it has reached skill level 2+ in 2, everything else 3.
@@ -79,6 +84,8 @@ export interface WorkTabRow {
   assigned?: WorkType;
   // Gap closure G3: put on that post by hand (pinned: priorities never move it; only Unassign or the work type off).
   pinned?: boolean;
+  // F6: the job the player gave them (missing: they choose for themselves).
+  own?: WorkType;
   // Winter (seasons on): the garments worn ("Winter coat (Good, 80%)" / "nothing warm") and the cold flags ("Needs warm
   // clothes", "Cold home: no fuel"); the person card shows them.
   wardrobe?: string;

@@ -1662,6 +1662,8 @@ export type ClientMessage =
   | { type: "workTab"; card?: string }
   | { type: "workSet"; ids: string[]; work: WorkType; priority: number }
   | { type: "workMode"; manual: boolean }
+  // F6: give these people a job (null: let them choose).
+  | { type: "workJob"; ids: string[]; work: WorkType | null }
   // Gap closure G3: hand-assign a free villager to the post at a building (pinned until unassigned / work type off),
   // send a post worker back to the village, or ask for the open posts near a person (answered with workPosts).
   | { type: "assignWorker"; id: string; tileX: number; tileY: number }

@@ -1497,6 +1497,9 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
       // Gap closure G2: haulers carrying a load (the colonist snapshot's `haul`).
       haulers: Array.from(colonists.values()).filter((c) => zoneCarryOf(c)).map((c) => ({ id: c.id, haul: zoneCarryOf(c) })),
     });
+  } else if (msg.op === "unitsAt" && Array.isArray(msg.ids)) {
+    // F6: where these units stand (world px), in the order asked.
+    reply({ at: (msg.ids as string[]).map((id) => { const c = colonists.get(id); return c ? { x: c.x, y: c.y } : null; }) });
   } else if (msg.op === "workState") {
     // Modular building phase 4: the Work tab table, runtime jobs, the post-change log and the open vacancies.
     // setXp {id, prof, xp}: set a person's profession XP; assignments: run the once-a-second post check now.

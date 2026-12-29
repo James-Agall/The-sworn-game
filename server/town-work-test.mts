@@ -11,7 +11,7 @@ import { generateWorld } from "./src/worldgen.js";
 import { clans, colonists, forageRegrow, reservedResourceTiles, state } from "./src/state.js";
 import { withClan } from "./src/clans.js";
 import { applyDailyFoodConsumption, foodDaysNow, newPerson, spawnColonistForPost, updateColonist } from "./src/colonists.js";
-import { handleWorkMode, handleWorkSet, workJobLabel, workTabFor } from "./src/work.js";
+import { handleWorkJob, handleWorkSet, workJobLabel, workTabFor } from "./src/work.js";
 import { ownWorkType, resetOwnWork } from "./src/ownWork.js";
 import { updateForageRegrow } from "./src/wildlife.js";
 import { isNightNow } from "./src/tiles.js";
@@ -88,8 +88,7 @@ assert.ok(out.length === 5 && out.every((t) => t === "woodcutting" || t === "min
 five = await town(true, { grain: 5, wood: 0, rock: 0 });
 const p = { id: "h", profileKey: "h", clan: 0, socket: { readyState: 1, OPEN: 1, send: () => {} } } as unknown as Player;
 withClan(clans[0], () => {
-  handleWorkMode(p, true);
-  handleWorkSet(p, { ids: [five[0].id], work: "mining", priority: 1 });
+  handleWorkJob(p, { ids: [five[0].id], work: "mining" });
   for (const t of ["hunting", "woodcutting", "mining"]) handleWorkSet(p, { ids: [five[1].id], work: t, priority: 0 });
 });
 state.cycleTick = 0; run(200);

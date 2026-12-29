@@ -7,7 +7,7 @@
 // Gap closure G3: the card's "Assign to..." lists nearby open posts (workPosts) for a free villager, "Unassign" sends a
 // post worker back to the village; hand-assigned (pinned) workers carry a ⚑ in their post's cell.
 import type { ClientMessage } from "@colony/shared/protocol";
-import { WORK_HELP, WORK_LABEL, WORK_PRIORITY_MAX, WORK_SHORT, WORK_TYPES, type WorkPostOption, type WorkTabRow, type WorkTabSnapshot } from "@colony/shared/work";
+import { JOB_CHOICES, JOB_CHOICE_LABEL, WORK_HELP, WORK_LABEL, WORK_PRIORITY_MAX, WORK_SHORT, WORK_TYPES, type WorkPostOption, type WorkTabRow, type WorkTabSnapshot } from "@colony/shared/work";
 import { WORK_ICON, iconImg, priorityIconUrl } from "./spriteRegistry";
 import { MOOD, TRAIT_HELP, TRAIT_LABEL } from "@colony/shared/village";
 import { COMBAT_LABEL, STAT_HELP, STAT_KEYS, STAT_LABEL, modText, statEffectLines } from "@colony/shared/npcStats";
@@ -51,6 +51,17 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
     o.textContent = `${WORK_LABEL[t]} skill`;
     sortSel.append(o);
   }
+  // F6: the job given to one person ("" = they choose).
+  const ownSel = document.getElementById("pc-own-sel") as HTMLSelectElement;
+  const fillJobs = (sel: HTMLSelectElement) => {
+    sel.append(new Option("Their own choice", ""), ...JOB_CHOICES.map((t) => new Option(JOB_CHOICE_LABEL[t] ?? WORK_LABEL[t], t)));
+  };
+  const giveJob = (id: string, v: string) => opts.send({ type: "workJob", ids: [id], work: (v || null) as (typeof JOB_CHOICES)[number] | null });
+  fillJobs(ownSel);
+  ownSel.addEventListener("change", () => {
+    if (cardId) giveJob(cardId, ownSel.value);
+    ownSel.blur();
+  });
   sortSel.addEventListener("change", () => render());
   modeBtn.addEventListener("click", () => {
     modeBtn.blur();
@@ -137,6 +148,8 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
   }
 
   function renderTable() {
+    // A list open under the pointer is left alone.
+    if (document.activeElement?.classList.contains("wp-own")) return;
     body.replaceChildren();
     if (!tab) return;
     const sortBy = sortSel.value;
@@ -170,6 +183,10 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
       });
       head.append(th);
     });
+    const ownTh = document.createElement("th");
+    ownTh.textContent = "Job";
+    ownTh.title = "A job you give comes first and stays; left to themselves, people see to what the town needs";
+    head.append(ownTh);
     const jobTh = document.createElement("th");
     jobTh.textContent = "Doing now";
     head.append(jobTh);
@@ -219,6 +236,16 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
         });
         tr.append(td);
       });
+      const own = document.createElement("td"), sel = document.createElement("select");
+      sel.className = "wp-own";
+      fillJobs(sel);
+      sel.value = r.own ?? "";
+      sel.addEventListener("change", () => {
+        sel.blur();
+        giveJob(r.id, sel.value);
+      });
+      own.append(sel);
+      tr.append(own);
       const job = document.createElement("td");
       job.className = "wp-job";
       job.textContent = r.job;
@@ -244,6 +271,7 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
       renderVillage();
       role.textContent = cardFallback.child ? "A child: too young to work" : "Not on the work roster (a soldier, priest or levy)";
       job.textContent = "";
+      ownSel.parentElement!.hidden = true;
       pri.replaceChildren();
       assignBtn.hidden = unassignBtn.hidden = postsEl.hidden = true;
       return;
@@ -257,6 +285,8 @@ export function setupWork(opts: { send: (m: ClientMessage) => void; button: HTML
     postsEl.hidden = postsFor !== r.id;
     role.textContent = r.role;
     job.textContent = `Doing now: ${r.job}`;
+    ownSel.parentElement!.hidden = false;
+    if (document.activeElement !== ownSel) ownSel.value = r.own ?? "";
     renderWinter(r);
     renderVillage();
     pri.replaceChildren();

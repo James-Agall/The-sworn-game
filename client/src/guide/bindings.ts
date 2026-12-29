@@ -91,7 +91,7 @@ export const BINDINGS: Binding[] = [
   { id: "mirror", keys: ["M"], context: "building", action: "Creative mode: mirror the armed blueprint", check: { file: "blueprints.ts", has: 'else if (k === "m")' } },
   { id: "zoneerase", keys: ["Shift", "Right drag"], context: "building", action: "With a zone tool: erase zone tiles instead of painting", check: { file: "main.ts", has: '(plan.tile as number) === ZONE_TOOL_ERASE || e.shiftKey' } },
   // ---- army ----
-  { id: "select", keys: ["Left click", "unit"], context: "army", action: "Strategy mode: select its whole regiment (Alt+click: just that soldier, Shift+click: add)", check: { file: "main.ts", has: "wholeRegiments([unit.id])" } },
+  { id: "select", keys: ["Left click", "unit"], context: "army", action: "Strategy mode: select that soldier (click again at once: the whole regiment; Shift+click: add)", check: { file: "main.ts", has: "wholeRegiments([unit.id])" } },
   { id: "box", keys: ["Left drag"], context: "army", action: "Strategy mode: box select (whole regiments; Alt: only the boxed units; Shift adds)", check: { file: "main.ts", has: "const picked = e.altKey ? boxed : wholeRegiments(boxed)" } },
   { id: "order", keys: ["Right click"], context: "army", action: "Strategy mode, soldiers selected: move there, or attack the enemy / camp hearth / enemy banner under the cursor", check: { file: "main.ts", has: 'type: "commandMove"' } },
   { id: "orderline", keys: ["Right drag"], context: "army", action: "Strategy view: lay the formation out along the drag, facing away from you (hold Alt on release to face the other way)", check: { file: "main.ts", has: "a drag lays out a line" } },

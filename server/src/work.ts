@@ -33,7 +33,7 @@ import {
 } from "@colony/shared/progression";
 import {
   WORK_POST_CANDIDATES_MAX, WORK_POST_OPTIONS_MAX, type BuildingPostsInfo, type WorkPostOption,
-  PROFESSION_WORK, WORK_DEFAULT, WORK_DEFAULT_ASSIGNED, WORK_DEFAULT_LEVEL_SKILLED, WORK_DEFAULT_SKILLED, WORK_LABEL,
+  JOB_CHOICES, PROFESSION_WORK, WORK_DEFAULT, WORK_DEFAULT_ASSIGNED, WORK_DEFAULT_LEVEL_SKILLED, WORK_DEFAULT_SKILLED, WORK_LABEL,
   WORK_PRIORITY_MAX, WORK_PROFESSIONS, WORK_TYPES, type WorkTabRow, type WorkTabSnapshot, type WorkType,
 } from "@colony/shared/work";
 import type { JobGroupRow } from "@colony/shared/towns";
@@ -167,13 +167,16 @@ export function workPriority(c: Colonist, t: WorkType): number {
   const p = c.person;
   if (!p || p.child) return 0;
   const stored = p.work?.[t];
+  // F6: the job the player gave them comes first; the rest only when there is none of it.
+  if (p.job === t) return 1;
   if (stored === 0) return 0;
+  if (p.job && t !== "fighting") return WORK_PRIORITY_MAX;
   if (stored !== undefined && manualClans.has(c.clan ?? 0)) return Math.min(WORK_PRIORITY_MAX, Math.max(1, Math.round(stored)));
   return defaultWorkPriority(c, t);
 }
 
-// F6: the player has given this person numbers of their own (manual mode): those decide, not the town's need (F4).
-const setByHand = (c: Colonist) => manualClans.has(c.clan ?? 0) && Object.values(c.person?.work ?? {}).some((n) => (n ?? 0) > 0);
+// F6: the player has given this person a job, or numbers of their own (manual mode): those decide, not the town's need (F4).
+const setByHand = (c: Colonist) => !!c.person?.job || manualClans.has(c.clan ?? 0) && Object.values(c.person?.work ?? {}).some((n) => (n ?? 0) > 0);
 
 // ---- per-tick caches (cheap "is there any X work" checks) ----
 let cacheTick = -1;
@@ -389,7 +392,7 @@ export function chooseWorkerFor(clanId: number, tx: number, ty: number, kind: Co
   for (const c of colonists.values()) {
     if ((c.clan ?? 0) !== clanId || !isFreeVillager(c) || heldOffPost(c.id, tx, ty)) continue;
     const p = workPriority(c, t);
-    if (p === 0 || currentJobPriority(c) < p) continue;
+    if (p === 0 || currentJobPriority(c) < p || (c.person!.job && c.person!.job !== t)) continue;
     const fit = jobFit(c, job), xp = typeXp(c.person!, t);
     const key = [p, -fit.love, -levelForXp(xp), -fit.suit, -xp, (c.postX - tx) ** 2 + (c.postY - ty) ** 2];
     if (!bestKey || keyBefore(key, bestKey)) {
@@ -471,6 +474,11 @@ export function updateWorkAssignments() {
     const p = workPriority(c, t);
     if (p === 0) {
       leavePost(c, `${WORK_LABEL[t]} is off`);
+      continue;
+    }
+    // F6: given another job.
+    if (c.person.job && c.person.job !== t) {
+      leavePost(c, `is to do ${WORK_LABEL[c.person.job].toLowerCase()}`);
       continue;
     }
     if (!c.person.byPriority || c.sheltering) continue;
@@ -557,6 +565,7 @@ export function workTabFor(clan: number): WorkTabSnapshot {
       skill: WORK_TYPES.map((t) => workSkill(p, t)),
       xp: WORK_TYPES.map((t) => typeXp(p, t)),
       ...(assigned ? { assigned } : {}),
+      ...(p.job ? { own: p.job } : {}),
       ...(assigned && p.pinned ? { pinned: true } : {}),
       ...(personWinterInfo(c) ?? {}),
       ...(isSick(c) ? { sick: true } : {}),
@@ -594,6 +603,25 @@ export function handleWorkSet(player: Player, m: { ids?: unknown; work?: unknown
     if (Object.keys(work).length === 0) delete c.person.work;
     // Off now: a free villager drops that job at once (posts are left in updateWorkAssignments).
     if (pr === 0 && villagerJobs.get(c.id)?.type === t) stopVillagerJob(c);
+  }
+  updateWorkAssignments();
+  sendWorkTab(player);
+}
+
+// workJob {ids, work}: give these people a job, or (null) let them see to it themselves (F6). A work type that was off
+// for them is on again; whoever holds a post of another kind leaves it.
+export function handleWorkJob(player: Player, m: { ids?: unknown; work?: unknown }) {
+  const t = m.work as WorkType | null;
+  if ((t !== null && !JOB_CHOICES.includes(t)) || !Array.isArray(m.ids)) return;
+  for (const id of m.ids.slice(0, 500)) {
+    const c = typeof id === "string" ? colonists.get(id) : undefined;
+    if (!c?.person || c.person.child || (c.clan ?? 0) !== (player.clan ?? 0)) continue;
+    if (t) {
+      c.person.job = t;
+      if (c.person.work?.[t] === 0) delete c.person.work[t];
+    } else delete c.person.job;
+    if (c.kind === "villager") stopVillagerJob(c);
+    decideWait.set(c.id, 0);
   }
   updateWorkAssignments();
   sendWorkTab(player);
@@ -743,6 +771,8 @@ export function assignWorkerTo(clan: number, id: string, tx: number, ty: number,
   transplantPerson(v, unit);
   unit.person!.byPriority = undefined;
   unit.person!.pinned = true;
+  // A place given by hand is the later word.
+  delete unit.person!.job;
   shiftStart.delete(unit.id);
   placed?.(unit);
   workLog.push(`${name}: assigned to ${postName(p)} by hand`);

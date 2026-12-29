@@ -225,7 +225,7 @@ export const TOPICS: GuideTopic[] = [
       {
         heading: "People and jobs",
         body: [
-          "Every colonist is a person with a name and a home. A new workplace takes the nearest free villager; a dead worker leaves a vacancy that the next free villager fills. Villagers with no work find some themselves: while food is short most of them pick berries or fish near the town, then they cut wood, then gather stone, until there is a fair store of each. The Work button sets each villager's job priorities (farming, building, hauling, woodcutting ...), and a building's panel can hand-assign workers.",
+          "Every colonist is a person with a name and a home. A new workplace takes the nearest free villager; a dead worker leaves a vacancy that the next free villager fills. Villagers with no work find some themselves: while food is short most of them pick berries or fish near the town, then they cut wood, then gather stone, until there is a fair store of each. The Work button gives one villager a job (it comes before the town's need and stays until you change it), or sets each villager's job priorities (farming, building, hauling, woodcutting ...), and a building's panel can hand-assign workers.",
           "Homes come from Cottages, the Town Center, the Keep and bedrooms. A settlement with room and food has children (they grow up in a few days), and happy colonies attract immigrants.",
         ],
       },
@@ -343,7 +343,7 @@ export const TOPICS: GuideTopic[] = [
       {
         heading: "Regiments and orders",
         body: [
-          "Soldiers fight as regiments: a front line, archers behind, riders on the wings. In the strategy view a click selects a whole regiment (Alt: just that soldier), a right-click moves or attacks, and a right-drag lays the formation out along a line. Shift queues waypoints; Ctrl makes an attack-move.",
+          "Soldiers fight as regiments: a front line, archers behind, riders on the wings. In the strategy view a click selects one soldier and a double click the whole regiment, a right-click moves or attacks, and a right-drag lays the formation out along a line. Shift queues waypoints; Ctrl makes an attack-move.",
           "Orders for the selected soldiers, each followed by a right-click on the target where it needs one: Shift+F attack-move, Shift+G follow, Shift+H hold, Shift+R retreat, Shift+C charge, Shift+B bombard.",
           "Settings of the selected soldiers: Shift+T hold fire, Shift+V skirmish, Shift+Q the formation shape (line, block, wedge, loose or shield wall), Alt+C cycle charge for cavalry. Z / X / E set the Defensive, Normal or Aggressive stance.",
           "Ctrl+1-9 saves the selection as a task force; 1-9 in the strategy view (or Alt+1-9) selects it again, a second tap centres on it. The card bar along the bottom lists your regiments.",

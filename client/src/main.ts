@@ -3376,6 +3376,7 @@ async function main() {
     if (e.key === "Escape" && !demolishConfirmEl.hidden) closeDemolishConfirm();
   });
 
+  let lastUnitClick = { id: "", at: 0 };
   function placeTile(tileX: number, tileY: number, value: number) {
     if (value !== TileType.Empty) {
       pendingPlacements.set(tileY * worldTilesX + tileX, { tile: value, at: performance.now() });
@@ -3570,12 +3571,13 @@ async function main() {
     // (Not on a building: a worker standing at its post must not hide the building's own panel.)
     const underTile = buildingTileAt(x, y);
     const onBuilding = !!underTile && INFO_TILES.has(tiles[underTile.tileY * worldTilesX + underTile.tileX]);
-    if (!unit && !strategyCam.inStrategy && !onBuilding) {
+    // F6: from strategy mode, where people are given their work.
+    if (!unit && strategyCam.inStrategy && !onBuilding) {
       const person = findNearest(
         latestColonists.filter((c) => c.name !== undefined && (c.clan ?? 0) === myClan && !isCommandable(c) && !c.sheltered),
         x,
         y,
-        UNIT_HIT_RADIUS
+        Math.max(UNIT_HIT_RADIUS, STRATEGY_HIT_SCREEN_PX / camZoom)
       );
       if (person) {
         workUi.showPerson(person.id, person.name ?? "", !!person.child);
@@ -3584,8 +3586,10 @@ async function main() {
     }
     // F2: adventure mode commands the hero alone; soldiers are picked in strategy mode.
     if (unit && strategyCam.inStrategy) {
-      // A unit stands for its whole regiment (Alt+click = just that unit), Shift adds.
-      const picked = e.altKey ? [unit.id] : wholeRegiments([unit.id]);
+      // F6: one click picks that soldier, a second one straight after its whole regiment; Shift adds.
+      const again = lastUnitClick.id === unit.id && performance.now() - lastUnitClick.at < 400;
+      lastUnitClick = { id: unit.id, at: performance.now() };
+      const picked = again ? wholeRegiments([unit.id]) : [unit.id];
       setSelection(e.shiftKey ? [...selectedIds, ...picked] : picked);
       return;
     }

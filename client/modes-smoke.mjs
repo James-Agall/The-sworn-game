@@ -45,7 +45,28 @@ try {
   await page.mouse.move(620, 520); await page.mouse.down(); await page.mouse.move(800, 372, { steps: 5 }); await page.mouse.up(); await sleep(400);
   check(await ring(), "the same box in strategy mode picks them");
   await g.shot("f2-strategy-selected.png");
+  // F6: one click is one soldier; his order moves nobody else. A villager's job is given on their card and stays.
+  // Zoomed out the hero stands in the middle; half a screen pixel to a world pixel (F2's picture).
+  const at = async () => (await g.hook("unitsAt", { ids })).at;
+  const spot = (u) => ({ x: centre.x + (u.x - me.x) / 2, y: centre.y + (u.y - me.y) / 2 });
+  await page.keyboard.press("Escape"); await sleep(300);
+  if (!(await inStrategy())) { await page.keyboard.press("Tab"); await sleep(1500); }
+  await page.locator("#pause-btn").click(); await sleep(400);
+  const was = await at(), p0 = spot(was[1]);
+  await page.mouse.click(p0.x, p0.y - 4); await sleep(500);
+  check(/Selected: Knight/.test(await page.locator("#stat-selected").textContent()), `one click picks one soldier (${await page.locator("#stat-selected").textContent()})`);
+  await page.mouse.click(p0.x + 60, p0.y + 60, { button: "right" }); await sleep(3500);
+  const now = await at(), went = now.map((u, i) => Math.round(Math.hypot(u.x - was[i].x, u.y - was[i].y)));
+  check(Math.max(...went) > 40 && Math.min(...went) < 12, `one soldier moves, the other stays (${went} px)`);
+  await page.locator("#work-btn").click(); await sleep(1500);
+  await page.locator("#wp-table .wp-own").first().selectOption("mining"); await sleep(1500);
+  await g.shot("f6-work.png");
+  await page.locator("#wp-close").click();
   await page.keyboard.press("Tab"); await sleep(1500);
+  if (await inStrategy()) { await page.keyboard.press("Tab"); await sleep(1500); }
+  await page.evaluate(() => document.getElementById("work-btn").click()); await sleep(1500);
+  check((await page.locator("#wp-table .wp-own").first().inputValue()) === "mining", "the job given in strategy mode stands back in adventure mode");
+  await page.evaluate(() => document.getElementById("wp-close").click());
   check(!(await ring()), "back in adventure mode they are let go");
   // F3: one key each for everyone with the hero.
   await g.send({ type: "follow", unitIds: ids, on: true }); await sleep(1500);

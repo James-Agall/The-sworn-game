@@ -1381,7 +1381,7 @@
       #wp-title { font-size: 19px; font-weight: bold; }
       #wp-close, #pc-close { font: inherit; font-size: 18px; line-height: 1; padding: 0 4px; color: var(--ink); background: none; border: 0; cursor: pointer; }
       .wp-bar { display: flex; gap: 12px; align-items: center; margin: 6px 0; }
-      #wp-mode, #pc-open, #wp-sort { font: inherit; font-size: 12px; padding: 2px 8px; color: var(--ink); background: rgba(255, 236, 180, 0.35); border: 1px solid var(--wood-dark); border-radius: 3px; cursor: pointer; }
+      #wp-mode, #pc-open, #wp-sort, #pc-own-sel, .wp-own { font: inherit; font-size: 12px; padding: 2px 8px; color: var(--ink); background: rgba(255, 236, 180, 0.35); border: 1px solid var(--wood-dark); border-radius: 3px; cursor: pointer; }
       #wp-mode.active { background: rgba(242, 201, 76, 0.6); }
       #wp-foot { font-size: 12px; color: var(--ink-soft); margin-top: 6px; }
       .wp-grid { border-collapse: collapse; width: 100%; }
@@ -2270,6 +2270,7 @@
       <div class="bp-head"><span id="pc-name"></span><button id="pc-close" aria-label="Close">×</button></div>
       <div id="pc-role"></div>
       <div id="pc-job"></div>
+      <label id="pc-own" title="A job you give stays theirs, in both modes, until you change it here">Job <select id="pc-own-sel"></select></label>
       <div id="pc-stats" hidden></div>
       <div id="pc-winter" hidden></div>
       <div id="pc-village" hidden></div>
