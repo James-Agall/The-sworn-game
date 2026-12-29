@@ -1586,13 +1586,11 @@ export const RAID_LEAD_CHANCE = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8];
 export const RAID_LEAD_RANGE_TILES = 160;
 // Revealed on the map round a lead's place (tiles).
 export const RAID_LEAD_REVEAL_TILES = 4;
-// Freed captives (spoils.ts): settle, recruit (level-1 militia following the hero) or return home. Returning walks
-// them home in RAID_RETURN_SECONDS, then gives the clan RENOWN_PER_CAPTIVE each and their home town
-// RELATION_PER_CAPTIVE each (at most RELATION_CAPTIVES_MAX a group). Left a whole day without a choice, they settle.
-export const RAID_RETURN_SECONDS = 20;
+// Freed captives (people.ts rescuePrisoners) join at once; the clan gets RENOWN_PER_CAPTIVE each and their home town
+// RELATION_PER_CAPTIVE each (at most RELATION_CAPTIVES_MAX a group).
 export const RELATION_PER_CAPTIVE = 4;
 export const RELATION_CAPTIVES_MAX = 20;
-// ---- Q3b.6 clan renown (renown.ts): one number per clan, never lost. Gained from returning captives, clearing camps
+// ---- Q3b.6 clan renown (renown.ts): one number per clan, never lost. Gained from freeing captives, clearing camps
 // (RENOWN_PER_CAMP_LEVEL x difficulty) and won battles (1 per RENOWN_BATTLE_BODIES bodies gathered, at most
 // RENOWN_BATTLE_MAX). Raises the standing towns drift back to (+1 per RENOWN_PER_STANDING, at most RENOWN_STANDING_MAX)
 // and the tavern's wanderers (+1 per RENOWN_PER_TAVERN_SEAT, at most RENOWN_TAVERN_SEATS_MAX). Phase 4 clan tiers.
@@ -2699,15 +2697,11 @@ export const YOUNG_CAMP_DAYS = 10;
 export const YOUNG_CAMP_PEOPLE = 8; // Q6.5 (people.ts peopleDawnForClan)
 // Prisoners held at a bandit / monster camp or fort hearth (rolled when the hearth is registered, saved with it):
 // PRISONERS_PER_CAMP, +1 per PRISONER_DISTANCE_STEP_TILES from the start (at most +PRISONER_DISTANCE_MAX_BONUS).
-// Freed when it falls; they join only where there is room (houses + Town Centers + Keeps), the rest wait at the
-// burnt-out camp (HearthState.prisonersWaiting) and come in at dawn as beds open up.
+// Freed when it falls; they join the nearest settlement at once, beds or not (F10).
 // Tuning 2026-11-06: [1, 3] -> [2, 4], plus the distance bonus (getting people was too hard).
 export const PRISONERS_PER_CAMP: [number, number] = [3, 6];
 export const PRISONER_DISTANCE_STEP_TILES = 35;
 export const PRISONER_DISTANCE_MAX_BONUS = 4;
-// Freed prisoners may take beds the settlement does not have yet: up to this many people over the population cap
-// (2026-12-06). Nobody is evicted afterwards; births and immigrants simply wait until the cap catches up.
-export const REFUGEE_OVERFLOW = 6;
 // A few small camps (with prisoners) a short march from the start: NEAR_START_CAMPS of them, NEAR_START_CAMP_RING
 // tiles from the first Town Center (not scaled with the map).
 export const NEAR_START_CAMPS: [number, number] = [2, 3];

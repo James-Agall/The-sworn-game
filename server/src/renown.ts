@@ -1,5 +1,5 @@
 // renown.ts: Q3b.6 clan renown (QUEUE-2026-12-19.md; James, 2026-12-23: a new clan stat, Bannerlord-style). One whole
-// number per clan (ClanProgress.renown, saved), only ever growing. Gained from returning freed captives (spoils.ts),
+// number per clan (ClanProgress.renown, saved), only ever growing. Gained from freeing captives (people.ts),
 // clearing camps (hearths.ts destroyHearth) and won battles (spoils.ts, when the troops gather the field). For now it
 // raises the standing towns drift back to (diplomacy.ts settlementsDawn) and the wanderers in a tavern
 // (recruit/talk.ts); Phase 4 builds clan tiers on it. A leaf: no other server module but state and constants.

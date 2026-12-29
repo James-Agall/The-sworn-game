@@ -10,7 +10,7 @@ import { isSoldierKind } from "./unitKinds.js";
 import type { Colonist, HearthState, Player, TownCenter, Training } from "./types.js";
 import {
   BIRTH_CHANCE_PER_COUPLE, BIRTH_MIN_FOOD, BIRTH_MIN_FOOD_DAYS, FOOD_PER_COLONIST_PER_DAY, COUPLE_BIRTH_COOLDOWN_DAYS, HEIR_GOLD_SHARE, HEIR_SKILL_SHARE, CHILD_MATURE_DAYS, GAME_DAY_TICKS,
-  IMMIGRANTS_PER_WEEK, IMMIGRATION_MIN_HAPPINESS, YOUNG_CAMP_DAYS, YOUNG_CAMP_PEOPLE, KEEP_POPULATION_PER_LEVEL, PRISONERS_PER_CAMP, REFUGEE_OVERFLOW,
+  IMMIGRANTS_PER_WEEK, IMMIGRATION_MIN_HAPPINESS, YOUNG_CAMP_DAYS, YOUNG_CAMP_PEOPLE, KEEP_POPULATION_PER_LEVEL, PRISONERS_PER_CAMP, RELATION_CAPTIVES_MAX, RELATION_PER_CAPTIVE, RENOWN_PER_CAPTIVE,
   PRISONER_DISTANCE_MAX_BONUS, PRISONER_DISTANCE_STEP_TILES,
   TOWN_CENTER_BASE_POPULATION, TOWN_CENTER_LEVEL_POPULATION_BONUS, TRAIN_BATCH_MAX, VILLAGE_LEVY_COOLDOWN_TICKS,
   VILLAGE_LEVY_TICKS, MILITIA_BASIC_GEAR_TIERS, TROOP_LEVEL_GEAR_TIER,
@@ -34,9 +34,10 @@ import { drillStart, setSoldierLevel } from "./soldierLevels.js";
 import { clanIdAt, clanTownCenters, forEachClan, inClan, townCentersOfClan, withClan, clanById } from "./clans.js";
 import { broadcastEvent } from "./net.js";
 import { crierAnnounce } from "./crier.js";
-import { attackerClan } from "./sites.js";
+import { adjustRelation, attackerClan } from "./sites.js";
 import { sendEvent } from "./construction.js";
-import { queueCaptives } from "./raidRewards.js";
+import { captiveHome } from "./raidRewards.js";
+import { addRenown } from "./renown.js";
 import { heroKey, heroProfileFor, heroProfileOf, playerMaxHp, recomputeHeroProfile } from "./heroes.js";
 import { releaseResourceReservation } from "./economy.js";
 import { isSummoned } from "./spells.js";
@@ -251,12 +252,12 @@ export function rollPrisoners(at: { x: number; y: number }): number {
   return lo + Math.floor(Math.random() * (hi - lo + 1)) + Math.min(PRISONER_DISTANCE_MAX_BONUS, Math.floor(far / PRISONER_DISTANCE_STEP_TILES));
 }
 
-// Up to `n` freed prisoners join the active clan where there is room (houses + Town Centers + Keeps; creative
-// ignores the cap), nearest to (px, py) first. Returns their names.
+// `n` freed prisoners join the active clan's nearest settlement to (px, py), whether it has beds for them or not (F10:
+// they come at once; births and settlers wait until the houses catch up). Returns their names.
 function admitPrisoners(n: number, px: number, py: number): { names: string[]; where: TownCenter | null } {
   const names: string[] = [];
   let where: TownCenter | null = null;
-  const stats = settlementStats().map((st) => ({ tc: st.tc, room: state.creative ? n : Math.max(0, st.cap + REFUGEE_OVERFLOW - st.used) }));
+  const stats = settlementStats().map((st) => ({ tc: st.tc, room: n }));
   stats.sort((a, b) => {
     const ca = tileToPixelCenter(a.tc);
     const cb = tileToPixelCenter(b.tc);
@@ -272,9 +273,9 @@ function admitPrisoners(n: number, px: number, py: number): { names: string[]; w
   return { names, where };
 }
 
-// A bandit / monster camp, fort or lair falls: its prisoners (HearthState.prisoners) are freed. Freed by a hero
-// (Q3b.6), they wait on the clan's loot screen for the hero to settle, recruit or send them home (spoils.ts; settled at
-// dawn if no choice is made); freed by anyone else, they settle at once (settleCaptives). Human settlements hold none.
+// A bandit / monster camp, fort or lair falls: its prisoners (HearthState.prisoners) are freed and join the clan at once
+// as townsfolk (F10), who find their own work (ownWork.ts). Freed by a hero, their thanks bring the clan renown and
+// standing with the nearest town, whose folk they were. Human settlements hold none.
 export function rescuePrisoners(h: HearthState, attackerKey?: string) {
   if (h.siteKind === "fort" && sites.get(h.siteId)?.faction === "human") return;
   const clanId = attackerClan(attackerKey);
@@ -285,15 +286,14 @@ export function rescuePrisoners(h: HearthState, attackerKey?: string) {
   if(h.campTemplate?.startsWith('region-bandit-')){const r=h.campRadius??9;for(let y=h.y-r;y<=h.y+r;y++)for(let x=h.x-r;x<=h.x+r;x++)if(inBounds(x,y)&&state.tiles[tileIndex(x,y)]===TileType.PrisonCage){setTile(tileIndex(x,y),TileType.Empty);broadcastTileUpdate(x,y,TileType.Empty);}}
   const hero = attackerKey?.startsWith("p:") ? players.get(attackerKey.slice(2)) : undefined;
   if (hero && (hero.clan ?? 0) === clanId) {
-    const from = sites.get(h.siteId)?.name ?? `the ${h.faction || "bandit"} camp`;
-    const g = queueCaptives(clanById(clanId), h, n, from, hero.id);
-    sendEvent(hero, "build", `${n} captive${n > 1 ? "s" : ""} freed${g.homeName ? `, folk of ${g.homeName}` : ""}: settle, recruit or send them home on the Spoils screen`);
-    return;
+    const town = captiveHome(h.x, h.y), rel = Math.min(RELATION_CAPTIVES_MAX, RELATION_PER_CAPTIVE * n);
+    if (town) adjustRelation(clanId, town.id, rel);
+    sendEvent(hero, "build", `${n} captive${n > 1 ? "s" : ""} freed: renown +${addRenown(clanById(clanId), RENOWN_PER_CAPTIVE * n)}${town ? `, ${town.name} +${rel}` : ""}`);
   }
   settleCaptives(h, clanId, n);
 }
 
-// `n` freed captives of camp `h` join clan `clanId` where it has beds; the rest wait at the fallen camp
+// `n` freed captives of camp `h` join clan `clanId`; with no settlement standing they wait at the fallen camp
 // (prisonersWaiting) and come in at dawn (prisonersDawnForClan). Returns how many came in now.
 export function settleCaptives(h: HearthState, clanId: number, n: number): number {
   const p = tileToPixelCenter(h);

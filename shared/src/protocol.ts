@@ -1282,14 +1282,14 @@ export interface LootView {
   stockWorn?: EquipmentStock;
   kits?: number;
   result?: string;
-  // Q3b.6: freed captives waiting for a choice (settle / recruit / return: LootAct "captive", `to`) or on their way
-  // home (`returning` seconds left); the clan's renown and the free places in the hero's party.
+  // Q4.8: prisoners waiting for a choice (LootAct "captive", `to`); the clan's renown and the free places in the hero's
+  // party.
   captives?: LootCaptiveView[];
   renown?: number;
   partyRoom?: number;
 }
 // Q4.8: `enemy`: these are prisoners from a battle (ransom / recruit / free), what they pay and who they are.
-export interface LootCaptiveView { id: string; n: number; from: string; home?: string; returning?: number; enemy?: { ransom: number; who: string } }
+export interface LootCaptiveView { id: string; n: number; from: string; enemy: { ransom: number; who: string } }
 export type LootAct = "open" | "close" | "keep" | "equip" | "carry" | "leave" | "keepAll" | "captive";
 
 // Huntable wild game (server entities, unarmed and non-hostile; a hunted boar may charge its hunter).

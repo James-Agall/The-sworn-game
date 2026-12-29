@@ -1,14 +1,13 @@
 // Q3b.6 (QUEUE-2026-12-19.md): raid rewards, in-process and seeded (no server), on a hand-built map as in
 // loot-screen-test.mts. (1) Over many seeded camps the leader's chest pays more gold, and more often holds a rare piece
 // and a lead, the harder the camp (raidRewards.ts campDifficulty / rollLeaderChest), without Math.random. (2) A hero
-// breaks two camps (hearths.ts destroyHearth): their captives wait on the loot screen; one group is recruited (militia
-// following the hero), the other returned home, which raises the clan's renown and the home town's standing; the camp
-// clears add renown too. (3) A lead in a chest reveals a new place on the map: a dungeon entrance on land that was not
+// breaks two camps (hearths.ts destroyHearth): their captives join the town at once (F10), which raises the
+// clan's renown and the home town's standing; the camp clears add renown too. (3) A lead in a chest reveals a new place on the map: a dungeon entrance on land that was not
 // explored before. (4) Renown raises the standing towns drift to and the tavern's wanderers; it is saved.
 import assert from "node:assert/strict";
 import { TILE_SIZE as TS, TICK_RATE, TileType } from "@colony/shared/protocol";
 import {
-  CAMP_CHEST_LOOT, GAME_DAY_TICKS, HEARTH_LOOT_PER_GUARDIAN, RAID_RETURN_SECONDS, RELATION_PER_CAPTIVE, RENOWN_PER_CAMP_LEVEL, RENOWN_PER_CAPTIVE,
+  CAMP_CHEST_LOOT, GAME_DAY_TICKS, HEARTH_LOOT_PER_GUARDIAN, RELATION_PER_CAPTIVE, RENOWN_PER_CAMP_LEVEL, RENOWN_PER_CAPTIVE,
 } from "./src/constants.js";
 import { clans, colonists, gravestones, hearths, mobs, players, sites, state } from "./src/state.js";
 import { markTileRegistryStale, setTile } from "./src/chunks.js";
@@ -90,8 +89,8 @@ const camp = (id: string, x: number, y: number, tier: number, prisoners: number)
   return h;
 };
 
-// 2: two camps fall to the hero; their captives wait for a choice.
-const gold0 = state.stock.gold;
+// 2: two camps fall to the hero; their captives join at once (F10).
+const gold0 = state.stock.gold, rel0 = relationOf(0, "town1");
 const c1 = camp("campA", 50, 30, 1, 3), c2 = camp("campB", 60, 30, 2, 4);
 const chest1 = rollLeaderChest(c1), chest2 = rollLeaderChest(c2);
 destroyHearth(c1, "p:hero1");
@@ -99,34 +98,11 @@ destroyHearth(c2, "p:hero1");
 const sp = spoilsOf(clans[0]);
 ok(state.stock.gold - gold0 === HEARTH_LOOT_PER_GUARDIAN.gold * 10 + chest1.gold + chest2.gold, `the plunder includes both leader's chests (${chest1.gold} + ${chest2.gold} gold)`);
 const renownCamps = RENOWN_PER_CAMP_LEVEL * (campDifficulty(c1) + campDifficulty(c2));
-ok(renownOf(clans[0]) === renownCamps, `clearing the camps gives renown ${renownCamps} (difficulty ${campDifficulty(c1)} and ${campDifficulty(c2)})`);
-ok(sp.captives?.length === 2 && sp.captives.every((g) => g.home === "town1" && g.homeName === "Ashford"), "both groups of captives wait on the loot screen, folk of Ashford");
-ok(c1.prisoners === 0 && c2.prisoners === 0 && ![...colonists.values()].length, "nobody was settled or recruited before the choice");
-for (let i = 0; i < TICK_RATE; i++) { state.cycleTick++; updateSpoils(); }
-const opened = sent.filter((m) => m.type === "loot" && m.view?.captives?.length);
-ok(opened.length >= 1 && opened.at(-1).view.captives.length === 2, "the loot screen opens on the freed captives for the hero who freed them");
-const view = lootView(hero);
-ok(view.captives?.length === 2 && view.partyRoom === F.FOLLOW_MAX && view.renown === renownCamps, "the view lists them with the party's room and the clan's renown");
-
-// Recruit the first group: they follow the hero as level-1 militia.
-const [gA, gB] = sp.captives!;
-handleLootAct(hero, { act: "captive", id: gA.id, to: "recruit" });
-const followers = F.followersOf(hero);
-ok(followers.length === gA.n && followers.every((c) => c.kind === "militia" && (c.clan ?? 0) === 0), `the ${gA.n} recruited captives follow the hero as militia (${followers.map((c) => c.kind).join(", ")})`);
-ok(sp.captives!.length === 1 && sp.captives![0].id === gB.id, "the recruited group leaves the screen");
-
-// Return the second: after the walk home, renown and Ashford's standing rise.
-const rel0 = relationOf(0, "town1");
-handleLootAct(hero, { act: "captive", id: gB.id, to: "return" });
-ok(sp.captives![0].returnIn === RAID_RETURN_SECONDS, "the returned group sets off home");
-handleLootAct(hero, { act: "captive", id: gB.id, to: "recruit" });
-ok(F.followersOf(hero).length === gA.n, "a group on its way home can't be recruited as well");
-for (let i = 0; i < (RAID_RETURN_SECONDS - 1) * TICK_RATE; i++) { state.cycleTick++; updateSpoils(); }
-ok(renownOf(clans[0]) === renownCamps, "nothing is given before they arrive");
-for (let i = 0; i < TICK_RATE; i++) { state.cycleTick++; updateSpoils(); }
-ok(renownOf(clans[0]) === renownCamps + RENOWN_PER_CAPTIVE * gB.n, `returning ${gB.n} captives raises the clan's renown by ${RENOWN_PER_CAPTIVE * gB.n} (now ${renownOf(clans[0])})`);
-ok(relationOf(0, "town1") - rel0 === RELATION_PER_CAPTIVE * gB.n, `and Ashford's standing toward the clan by ${relationOf(0, "town1") - rel0}`);
-ok(!sp.captives!.length, "every group is settled one way or the other");
+const people = [...colonists.values()], n = 3 + 4;
+ok(people.length === n && people.every((c) => c.kind === "villager" && c.person?.origin === "rescued" && (c.clan ?? 0) === 0), `F10: the ${n} freed captives join the town at once as townsfolk, more than it has beds for`);
+ok(!sp.captives?.length && c1.prisoners === 0 && c2.prisoners === 0 && !c1.prisonersWaiting, "with no choice to make on the loot screen");
+ok(renownOf(clans[0]) === renownCamps + RENOWN_PER_CAPTIVE * n, `their thanks raise the clan's renown by ${RENOWN_PER_CAPTIVE * n}`);
+ok(relationOf(0, "town1") >= RELATION_PER_CAPTIVE * n + rel0, `and Ashford's standing by ${relationOf(0, "town1") - rel0}`);
 
 // 3: a lead reveals a new place: a cave entrance and a stronger camp on unexplored land.
 setTile(30 * W + 85, TileType.CaveEntrance);
@@ -168,8 +144,5 @@ const saved = JSON.parse(JSON.stringify(progressForSave(clans[0])));
 ok(saved.renown === 100, "renown is saved");
 restoreProgress(clans[0], saved);
 ok(renownOf(clans[0]) === 100 && sanitizeRenown("x") === 0 && sanitizeRenown(-4) === 0, "and loaded; junk loads as 0");
-const spSave = sanitizeSpoils({ pile: [], carry: [], next: 3, captives: [{ id: "c1", n: 2, hearth: "h", x: 1, y: 2, from: "camp", home: "town1", homeName: "Ashford", returnIn: 5 }, { id: "bad" }] });
-ok(spSave?.captives?.length === 1 && spSave.captives[0].returnIn === 5, "captives on the road are saved; malformed ones dropped");
-
 console.log(`\nraid-rewards-test: ${passed} checks passed`);
 process.exit(0);

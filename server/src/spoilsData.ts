@@ -22,29 +22,22 @@ export interface SpoilsState {
   next: number;
   // Q3b.4: repair kits the smith made, carried with the army (heroes.ts handleUseRepairKit).
   kits?: number;
-  // Q3b.6: freed captives waiting for the hero's choice on the loot screen (settle, recruit or return home), or on
-  // their way home (`returnIn` seconds left).
+  // Q4.8: beaten enemies taken prisoner, waiting for the hero's choice on the loot screen.
   captives?: CaptiveGroup[];
 }
 export interface CaptiveGroup {
   id: string;
   n: number;
-  // Q4.8: beaten enemies taken prisoner, the kind of each (n of them); missing for freed captives.
-  enemy?: MobKind[];
-  // The fallen camp's hearth (siteId) and where it stood; the camp's name for the screen.
-  hearth: string;
+  // The kind of each (n of them).
+  enemy: MobKind[];
   x: number;
   y: number;
   from: string;
-  // Their home town (a human site id) and its name; missing when no town stands.
-  home?: string;
-  homeName?: string;
-  returnIn?: number;
-  // The hero (player id) who freed them, and whether the screen was put before that hero (not saved: shown again
+  // The hero (player id) who took them, and whether the screen was put before that hero (not saved: shown again
   // after a load).
   by?: string;
   shown?: boolean;
-  // A dawn has passed since they were freed (the next one settles them; not saved).
+  // A dawn has passed since they were taken (they slip away at the next one; not saved).
   dawn?: boolean;
 }
 
@@ -71,16 +64,10 @@ function piece(raw: unknown): SpoilsPiece | null {
 function captive(raw: unknown): CaptiveGroup | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
-  const n = Math.floor(Number(r.n)), x = Math.floor(Number(r.x)), y = Math.floor(Number(r.y));
-  if (typeof r.id !== "string" || typeof r.hearth !== "string" || !(n > 0) || !Number.isFinite(x) || !Number.isFinite(y)) return null;
-  const back = Math.floor(Number(r.returnIn));
-  const enemy = Array.isArray(r.enemy) ? r.enemy.slice(0, 50).filter(canBePrisoner) : null;
-  if (enemy && !enemy.length) return null;
-  return {
-    id: r.id.slice(0, 24), n: enemy ? enemy.length : Math.min(50, n), ...(enemy ? { enemy } : {}), hearth: r.hearth.slice(0, 64), x, y, from: typeof r.from === "string" ? r.from.slice(0, 48) : "",
-    ...(typeof r.home === "string" ? { home: r.home.slice(0, 64), homeName: typeof r.homeName === "string" ? r.homeName.slice(0, 48) : "" } : {}),
-    ...(back >= 0 && r.home ? { returnIn: Math.min(999, back) } : {}), ...(typeof r.by === "string" ? { by: r.by.slice(0, 64) } : {}),
-  };
+  const x = Math.floor(Number(r.x)), y = Math.floor(Number(r.y));
+  const enemy = Array.isArray(r.enemy) ? r.enemy.slice(0, 50).filter(canBePrisoner) : [];
+  if (typeof r.id !== "string" || !enemy.length || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+  return { id: r.id.slice(0, 24), n: enemy.length, enemy, x, y, from: typeof r.from === "string" ? r.from.slice(0, 48) : "", ...(typeof r.by === "string" ? { by: r.by.slice(0, 64) } : {}) };
 }
 
 // The clan's spoils, made empty on first use.

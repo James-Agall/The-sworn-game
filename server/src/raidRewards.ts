@@ -17,7 +17,6 @@ import {
 import { hearths, sites, state, type Clan } from "./state.js";
 import { tileIndicesOf } from "./chunks.js";
 import { currentWorldSeed } from "./worldbase.js";
-import { spoilsOfClan, type CaptiveGroup } from "./spoilsData.js";
 import type { HearthState, SiteState } from "./types.js";
 
 // A random stream from the world seed and `key`.
@@ -86,12 +85,4 @@ export function captiveHome(x: number, y: number): SiteState | undefined {
     if (d < bestD) (best = s), (bestD = d);
   }
   return best;
-}
-
-// `n` freed captives of camp `h` wait on the clan's loot screen for the hero `by` (a player id) to choose.
-export function queueCaptives(clan: Clan, h: Pick<HearthState, "siteId" | "x" | "y">, n: number, from: string, by: string): CaptiveGroup {
-  const sp = spoilsOfClan(clan), home = captiveHome(h.x, h.y);
-  const g: CaptiveGroup = { id: `c${sp.next++}`, n, hearth: h.siteId, x: h.x, y: h.y, from, ...(home ? { home: home.id, homeName: home.name } : {}), by };
-  (sp.captives ??= []).push(g);
-  return g;
 }

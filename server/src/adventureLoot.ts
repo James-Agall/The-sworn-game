@@ -129,7 +129,7 @@ function freeCage(p:Player,r:Room,o:ExplorationObject,s:ObjectState,alreadyRescu
  if(s.opened)return;s.opened=true;lifeOf(p).flags[`rescue:${r.key}`]=1;
  if(!alreadyRescued){const [x,y]=r.key.split(',').map(Number),h=hearths.get(`landmark:${x},${y}`)??landmarkHearth(x,y,true);h.prisoners=2;hearths.set(h.siteId,h);rescuePrisoners(h,'p:'+p.id);}
  const [rx,ry]=r.key.split(',').map(Number),waiting=hearths.get(`landmark:${rx},${ry}`);if(waiting&&(waiting.prisoners??0)>0){waiting.prisonersWaiting=(waiting.prisonersWaiting??0)+(waiting.prisoners??0);waiting.prisonersClan=p.clan??0;waiting.prisoners=0;}
- toast(p,'The captives are free. Settle, recruit or send them home on the Spoils screen.');storyEvent(p,'rescue',r.key,o.id);change(r);sendJournal(p);
+ toast(p,'The captives are free. They join your town.');storyEvent(p,'rescue',r.key,o.id);change(r);sendJournal(p);
 }
 export function explorationRescued(key:string){const id=roomKey(key,0),r=rooms.get(id);return !!r?.plan.objects.some(o=>o.kind==='cage'&&r.states[o.id]?.opened)||Object.entries(saved.get(id)?.objects??{}).some(([id,s])=>id.startsWith('cage:')&&s.opened);}
 export function explorationClear(key:string,p?:Player|null){

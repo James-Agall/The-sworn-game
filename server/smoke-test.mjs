@@ -478,8 +478,6 @@ await check("people growth: birth, child grows up, immigrant, freed prisoners", 
   ps = await hook("peopleState", { dawn: { immigrant: true } });
   const immigrant = ps.persons.filter((p) => p.origin === "immigrant").length >= 3 && ps.persons.length >= before + 1;
   ps = await hook("peopleState", { rescueAt: { x: tc.x + 20, y: tc.y } });
-  // Q3b.6: freed by the hero, the captives wait on the Spoils screen for the choice: settle them (as the camp check above).
-  for (const g of (await hook("spoils", {})).captives ?? []) send({ type: "lootAct", act: "captive", id: g.id, to: "settle" });
   await sleep(300);
   ps = await hook("peopleState");
   const rescued = ps.persons.filter((p) => p.origin === "rescued").length;
@@ -619,8 +617,6 @@ await check("camp hearth: guarded until the guards fall, walk-up frees the priso
   await tp(h.x + 1, h.y);
   await ff(TICK * 2);
   const after = (await hook("hearthState")).hearths.find((x) => x.siteId === h.siteId);
-  // Q3b.6: freed by the hero, they wait on the Spoils screen: settle them.
-  for (const g of (await hook("spoils", {})).captives ?? []) send({ type: "lootAct", act: "captive", id: g.id, to: "settle" });
   await sleep(300);
   const ps1 = (await hook("peopleState")).persons.filter((p) => p.origin === "rescued").length;
   const freed = after.prisoners === 0 && ps1 >= ps0 + h.prisoners;
