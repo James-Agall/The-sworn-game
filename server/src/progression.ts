@@ -46,6 +46,8 @@ import { coldWorkMult } from "./winter.js";
 import { CRAFT_RECIPES } from "./constants.js";
 import { winterCheck } from "./winterCheck.js";
 import { modeTipsLeft, sanitizeModeTips } from "./modeTips.js";
+import { RANK_GOALS, RANK_NAMES, RANK_UNLOCKS, rankLine } from "@colony/shared/ranks";
+import { rankHooks, ranksOn } from "./rankHooks.js";
 import { firstDaysList, sanitizeFirstDays } from "./firstDays.js";
 import { tavernTip } from "./tavernTip.js";
 import { agriForSave, agriInfo, sanitizeAgri } from "./agri.js";
@@ -126,11 +128,18 @@ function buildingLabel(tile: TileType): string {
 }
 
 // ---- gates ----
+// F24: the town rank a building waits for ("" = none, or reached).
+function rankNeeded(tile: TileType): string {
+  const rank = RANK_UNLOCKS[tile] ?? 0;
+  return ranksOn() && rank > (state.progress.rank ?? 0) ? rankLine(rank) : "";
+}
 // Why placing `tile` on `current` at (tx, ty) is refused by the tree ("" = allowed). upgradeInPlace: a level-up.
 export function progressionBlocker(tile: TileType, current: TileType, tx: number, ty: number, upgradeInPlace: boolean): string {
   if (gatesOpen()) return "";
   const row = PROGRESSION.buildings[tile];
   if (!upgradeInPlace) {
+    const rank = rankNeeded(tile);
+    if (rank && !state.progress.unlocked.includes(tile)) return `${buildingLabel(tile)} needs: ${rank}`;
     if (!row) return "";
     if (!row.requires || state.progress.unlocked.includes(tile)) return "";
     const unmet = unmetRequirements(row.requires, progressContext());
@@ -796,6 +805,10 @@ function buildSnapshot(): ProgressionSnapshot {
         rows.push({ tile, unmet });
       }
     }
+    for (const key of Object.keys(RANK_UNLOCKS)) {
+      const tile = Number(key) as TileType, rank = rankNeeded(tile);
+      if (rank && !state.progress.unlocked.includes(tile)) locked[tile] = [rank, ...(locked[tile] ?? [])];
+    }
     const handLabels = new Set(PROGRESSION.recipes.filter((r) => r.station === "hand").map((r) => PROGRESSION.items[r.output].label));
     // Nearest first: fewest unmet gates; a gate you can craft by hand right now counts half.
     const distance = (r: { unmet: string[] }) => r.unmet.reduce((n, u) => n + (handLabels.has(u) ? 0.5 : 1), 0);
@@ -819,7 +832,8 @@ function buildSnapshot(): ProgressionSnapshot {
   const why = prospectShort();
   const prospect = { label: state.progress.prospecting ? "Prospector out surveying" : "Send a prospector (stone pick + knife)", ok: why === "", reason: why };
   const firstDays = firstDaysList(), modeTips = modeTipsLeft(), check = winterCheck();
-  return { ...(firstDays ? { firstDays } : {}), ...(modeTips ? { modeTips } : {}), ...(check ? { winterCheck: check } : {}), open, items, locked, next, crafts, prospect, built, trades: tradeInfos() };
+  const rank = rankHooks.view();
+  return { ...(rank ? { rank } : {}), ...(firstDays ? { firstDays } : {}), ...(modeTips ? { modeTips } : {}), ...(check ? { winterCheck: check } : {}), open, items, locked, next, crafts, prospect, built, trades: tradeInfos() };
 }
 
 // ---- saves ----
@@ -837,6 +851,8 @@ export function progressForSave(c: Clan): ClanProgress {
     ...(c.progress.settledDay !== undefined ? { settledDay: c.progress.settledDay } : {}),
     ...(c.progress.smallDays ? { smallDays: c.progress.smallDays } : {}),
     ...(c.progress.prison?.length ? { prison: c.progress.prison } : {}),
+    ...(c.progress.rank ? { rank: c.progress.rank } : {}),
+    ...(c.progress.rankDone?.length ? { rankDone: [...c.progress.rankDone] } : {}),
     ...(c.progress.newcomers ? { newcomers: { ...c.progress.newcomers } } : {}),
     ...(sanitizeDirector(c.progress.director) ? { director: sanitizeDirector(c.progress.director) } : {}),
     ...(sanitizeModBuildings(c.progress.modBuildings) ? { modBuildings: sanitizeModBuildings(c.progress.modBuildings) } : {}),
@@ -875,6 +891,8 @@ export function restoreProgress(c: Clan, saved: ClanProgress | undefined) {
     if (typeof saved.smallDays === "number") c.progress.smallDays = saved.smallDays;
     if (sanitizeReign(saved.reign)) c.progress.reign = sanitizeReign(saved.reign);
     c.progress.prison = sanitizePrison(saved.prison);
+    if (typeof saved.rank === "number" && saved.rank > 0) c.progress.rank = Math.min(RANK_NAMES.length - 1, Math.floor(saved.rank));
+    if (Array.isArray(saved.rankDone)) c.progress.rankDone = (RANK_GOALS[c.progress.rank ?? 0] ?? []).map((g) => g.count as string).filter((k) => saved.rankDone!.includes(k));
     if (Number.isFinite(saved.newcomers?.next)) c.progress.newcomers = { next: Number(saved.newcomers!.next), came: Number(saved.newcomers!.came) || 0 };
     if (sanitizeDirector(saved.director)) c.progress.director = sanitizeDirector(saved.director);
     if (sanitizeModBuildings(saved.modBuildings)) c.progress.modBuildings = sanitizeModBuildings(saved.modBuildings);

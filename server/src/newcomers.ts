@@ -18,6 +18,8 @@ import { gameDay } from "./today.js";
 import { broadcastEvent } from "./net.js";
 import { crierAnnounce } from "./crier.js";
 import { walkOn } from "./visitors.js";
+import { RANK_NEWCOMERS } from "@colony/shared/ranks";
+import { ranksOn } from "./rankHooks.js";
 import { newcomerHooks, type NewcomerPage } from "./newcomerHooks.js";
 import type { Colonist, Mob, Person, SiteState, TileCoord } from "./types.js";
 
@@ -99,10 +101,12 @@ export function updateNewcomers() {
     if (!clanTownCenters().length) return;
     const st = (state.progress.newcomers ??= { next: Math.max(day, foundingDay() + NEWCOMERS.FIRST_DAY), came: 0 });
     if (day < st.next) return;
+    // F24: more of them the higher the town's rank.
+    const byRank = ranksOn() ? RANK_NEWCOMERS[state.progress.rank ?? 0] : { gap: 1, pair: NEWCOMERS.PAIR_CHANCE };
     const people = [...colonists.values()].filter((c) => (c.clan ?? 0) === clan.id && c.person).length;
-    const came = sendNewcomers(Math.random() < NEWCOMERS.PAIR_CHANCE ? 2 : 1).length;
+    const came = sendNewcomers(Math.random() < byRank.pair ? 2 : 1).length;
     if (came) st.came++;
-    st.next = day + (!came || st.came < 2 ? 1 : between(people < NEWCOMERS.SMALL_TOWN ? NEWCOMERS.GAP_SMALL : NEWCOMERS.GAP_TOWN));
+    st.next = day + (!came || st.came < 2 ? 1 : Math.max(1, Math.floor(between(people < NEWCOMERS.SMALL_TOWN ? NEWCOMERS.GAP_SMALL : NEWCOMERS.GAP_TOWN) * byRank.gap)));
   });
 }
 

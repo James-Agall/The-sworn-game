@@ -635,6 +635,12 @@ export function zoneJobDistance(c: Colonist, sort: "farm" | "haul", rush = false
 
 // Phase 4: does the clan have any free zone job of that sort (anywhere)? Used to decide whether a better-priority
 // job is waiting (work.ts), so cheap: the first hit returns.
+// F24 (ranks.ts): how many tiles of the clan's fields and garden plots are sown.
+export function sownTiles(clan: number): number {
+  let n = 0;
+  for (const [i, c] of crops) if (c.stage >= CropStage.Sown && (c.plot ?? zones.get(zoneOfTile.get(i) ?? -1)?.clan) === clan) n++;
+  return n;
+}
 export function clanHasZoneWork(clan: number, sort: "farm" | "haul"): boolean {
   if (sort === "haul") {
     for (const [i, p] of piles) if (p.clan === clan && p.n >= 1 && !reservedByOther(i, "")) return true;

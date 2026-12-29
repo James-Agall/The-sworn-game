@@ -90,6 +90,7 @@ import { handleZoneEdit, zonesPayloadFor } from "./zones.js";
 import { handleUnassignAt } from "./rounds.js";
 import { handleAssignWorker, handleJobTarget, handleWorkJob, handleWorkMode, handleWorkPosts, handleWorkSet, sendWorkTab } from "./work.js";
 import "./goals.js";
+import "./ranks.js";
 import {
   forgeBusyForSnapshot, handleEquipItem, handleQueueForge, handleUseRepairKit, handleSetForgeAuto, handleRecruitHero, handleTakeFromArmoury,
   handleUnequipItem, playerMaxHp, withPlayerHeroes, withPlayerProfile,

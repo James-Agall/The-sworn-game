@@ -1407,6 +1407,8 @@ export interface WinterCheckSnapshot { snowIn: number; winterDays: number; lines
 export const MODE_TIPS = ["strategy", "campaign"] as const;
 export type ModeTip = (typeof MODE_TIPS)[number];
 export interface ProgressionSnapshot {
+  // F24: the town's rank and the goals of the next one.
+  rank?: import("./ranks.js").RankView;
   firstDays?: FirstDaysGoal[];
   modeTips?: { id: ModeTip; due: boolean }[];
   winterCheck?: WinterCheckSnapshot;
