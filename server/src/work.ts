@@ -22,6 +22,7 @@ import { cancelOwnWork, foodCallsFirst, foodShort, hasOwnWork, linkOwnWork, ownW
 import { giveUpStation, roundOf, roundRoleLabel } from "./rounds.js";
 import { mealWorkMult } from "./cooking.js";
 import { moodWorkMult } from "./moodMult.js";
+import { workPerk } from "./perkHooks.js";
 import { noteJobTaken, personCard } from "./village.js";
 import { coldWorkMult, personWinterInfo } from "./winter.js";
 import { isSick } from "./agri.js";
@@ -91,7 +92,7 @@ export function workSkill(p: Person, t: WorkType): number {
 export function skillSpeed(c: Colonist, t: WorkType): number {
   const level = c.person ? workSkill(c.person, t) : 0;
   // Winter: out in the cold without warm clothes, or a cold home (winter.ts; 1 with seasons off).
-  return (1 + TIER_SPEED_BONUS * Math.max(0, level - 1) + taughtBonus(c.person, t)) * coldWorkMult(c) * moodWorkMult(c) * mealWorkMult(c.clan ?? 0) * buildingLevelWorkMult(c);
+  return (1 + TIER_SPEED_BONUS * Math.max(0, level - 1) + taughtBonus(c.person, t)) * coldWorkMult(c) * moodWorkMult(c) * mealWorkMult(c.clan ?? 0) * buildingLevelWorkMult(c) * workPerk(c.clan ?? 0, t);
 }
 
 // ---- the hero teaches a job (Q3.15) ----

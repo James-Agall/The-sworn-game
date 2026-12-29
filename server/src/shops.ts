@@ -13,13 +13,14 @@
 //   keep-in-stock reserve, the ones marked for sale, at a price setting (cheap / fair / dear). Visitors (visitors.ts) and
 //   other clans' heroes buy there; a sale turns goods into gold, nothing is stocked anywhere. Own-people trade (wagons to
 //   your own Town Centers) is the same rule (ownPeopleSale).
+import { perkHooks } from "./perkHooks.js";
 import { gradedWorth } from "./minigames/save.js";
 import { noteTrade } from "./townLedger.js";
 import { unitGold } from "@colony/shared/towns";
 import { RELATION_TIER_NAMES, TILE_SIZE, TileType, armourCultureOf, type BuildingInfo, type StorePriceSetting, type StoreRow, type StoreView, type TradeGood } from "@colony/shared/protocol";
 import { PACK_CAP, PACK_LABEL, PACK_WEIGHT, type NpcRole, type PackGood } from "@colony/shared/herolife";
 import {
-  SHOP_CRAFT_INPUTS, SHOP_DAILY_CAP_PER_GOOD, SHOP_DEFAULT_RESERVE, SHOP_GOLD_PER_OPINION, SHOP_HAGGLE_SOUR,
+  SHOP_BUY_SHARE, SHOP_SELL_SHARE, SHOP_CRAFT_INPUTS, SHOP_DAILY_CAP_PER_GOOD, SHOP_DEFAULT_RESERVE, SHOP_GOLD_PER_OPINION, SHOP_HAGGLE_SOUR,
   SHOP_ITEM_RESERVE, SHOP_OFFER_OPINION, SHOP_OPINION_DAILY_CAP, SHOP_OPINION_MAX, SHOP_RAIDED_OUTPUT, SHOP_RESERVE_MAX, SHOP_SHELF_MAX,
   SHOP_TRADES, SHOP_TRADE_BY_TILE, SHOP_TRADE_BY_VILLAGER, SHOP_WINTER_CROP_OUTPUT, STORE_PRICES, SHOP_HAGGLE_SHARE, haggleChance, haggleWidth, offerPrice, opinionWord,
   ownShelfEntries, personalShare, shopUnitFromHall, specialPeriod, specialsFor, type ShelfEntry, type ShopOffer, type ShopTrade, type StorePrice,
@@ -105,6 +106,8 @@ export function shopUnitPrice(s: SiteState, clan: number, g: TradeGood, side: "b
   const held = heldFor(s, g);
   // The worker's margin is worked from the open spread; what a worker pays keeps under the gold shop like the hall.
   const openSell = unitGold(TRADE_BASE_PRICE[g], "sell", discountOf(pt), held + (side === "sell" ? extra : 0));
+  // F23: the clan's trade buildings; never so far that a good sells for what it costs.
+  personal += Math.max(0, Math.min(perkHooks.of(clan).trade / 100, (1 - SHOP_BUY_SHARE - SHOP_SELL_SHARE) / 2 - 0.02 - personal));
   const price = shopUnitFromHall(unitPrice(g, "buy", pt, held - (side === "buy" ? extra : 0)), openSell, side, personal);
   return side === "sell" ? Math.min(price, sellCeiling(g) ?? Infinity) : price;
 }

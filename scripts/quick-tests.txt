@@ -236,3 +236,4 @@ server/field-test.mts
 server/walled-mine-test.mts
 server/first-stage-test.mts
 client/tools-test.mts
+server/perks-test.mts

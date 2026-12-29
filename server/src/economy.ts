@@ -1,5 +1,6 @@
 // economy.ts: Stock, gathering, tree growth, synergies, crafting recipes, farms and farm stages, markets.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
+import { armyPerk } from "./perkHooks.js";
 import { TICK_RATE, TILE_SIZE, TileType, type ColonistKind, FarmStage } from "@colony/shared/protocol";
 import { winterNow } from "./today.js";
 import type { Colonist, FarmPlotState, Mob, ResourceKey, TileCoord } from "./types.js";
@@ -211,7 +212,7 @@ export function armyDamageMultiplier(tx: number, ty: number): number {
     const t = state.tiles[tileIndex(nx, ny)] as TileType;
     if (isMilitaryTile(t) || t === TileType.Blacksmith) bonus += ARMY_SYNERGY_PER_NEIGHBOUR;
   }
-  return 1 + bonus + townCenterBonus();
+  return (1 + bonus + townCenterBonus()) * armyPerk(clanIdAt(tx, ty));
 }
 
 export function effectiveChopTicks(tx: number, ty: number): number {

@@ -18,6 +18,7 @@ import {conversationHeld} from './conversationHold.js';
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { mealWorkMult } from "./cooking.js";
 import { moodWorkMult } from "./moodMult.js";
+import { perkHooks, workPerk } from "./perkHooks.js";
 import { followStep, followersInsideForSave, removeFollower } from "./followers.js";
 import { leaveRoad, roadUnits, unitOnRoad } from "./onRoad.js";
 import { coupleEveningTarget, weddingStep } from "./romance.js";
@@ -143,7 +144,7 @@ export function countTilesOfType(tileType: TileType): number {
 
 export function computeColonyHappiness(): number {
   const h = colonyHappinessParts();
-  const happiness = h.taxes + h.foodVariety + h.scenery + h.tavern + h.food + h.tableware + h.rooms + h.drink + h.ale + h.friends + h.court + h.festival + h.passion + h.comfort + h.carvings + h.bells + h.mods - h.winterCold - h.coldHomes - h.sickness;
+  const happiness = h.taxes + h.foodVariety + h.scenery + h.tavern + h.food + h.tableware + h.rooms + h.drink + h.ale + h.friends + h.court + h.festival + h.passion + h.comfort + h.carvings + h.bells + h.mods + h.perks - h.winterCold - h.coldHomes - h.sickness;
   return Math.max(0, Math.min(100, Math.round(happiness)));
 }
 
@@ -181,6 +182,7 @@ export function colonyHappinessParts() {
   // Modular building phase 2: bedrooms (residents' sleep) and the best kitchen (meals), shared/src/rooms.ts.
   return {
     mods: modHappiness(), // Q7.12
+    perks: perkHooks.of(state.clan.id).mood, // F23
     // Q4b.4: the steward taxing the households.
     taxes: taxMood(state.clan.progress.steward),
     // Q7b.24 / Q7b.25: well furnished homes, carvings in the town.
@@ -1435,7 +1437,7 @@ export function builderRate(c: Colonist): number {
   // Winter: out in the cold without warm clothes, or a cold home.
   rate *= coldWorkMult(c) * mealWorkMult(c.clan ?? 0);
   // NPC stats: Strength.
-  rate *= labourMult(c) * moodWorkMult(c);
+  rate *= labourMult(c) * moodWorkMult(c) * workPerk(c.clan ?? 0, "building");
   if (state.tiles[tileIndex(c.postX, c.postY)] === TileType.BuildersGuild) {
     rate *= (1 + levelBonus(getBuildingLevel(c.postX, c.postY))) * industrialSynergyMultiplier(c.postX, c.postY);
   }

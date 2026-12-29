@@ -1,4 +1,6 @@
 import { wallCrossings } from "@colony/shared/wallGates";
+import { perkHooks } from "./perkHooks.js";
+import { perkInfo } from "./perks.js";
 import { prisonHooks } from "./prisonStore.js";
 import { noteHome } from "./minigames/save.js";
 import { clockMs } from "./repeatable.js";
@@ -817,6 +819,7 @@ export function completeConstruction(key: string, site: ConstructionSiteState) {
   if (site.axis) bridgeAxes.set(key, site.axis);
   resolvePlacement(site.tx, site.ty, site.target, site.prevTile);
   syncGuardBonusAt(site.tx, site.ty);
+  if (!site.upgrade) perkHooks.done(site.target, BUILDING_NAMES[site.target] ?? "A building");
   // Village people: devout villagers are glad of a new (or bigger) Church.
   if (state.tiles[index] === TileType.ChurchPost && ownerAt(index) === 0) noteVillageChurchBuilt(site.tx, site.ty);
 }
@@ -1752,6 +1755,7 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
     bonuses.push(`Lv${level}: ${pct(levelBonus(level))} shorter work cycles`);
   }
 
+  bonuses.push(...perkInfo(clanIdAt(tx, ty), t));
   if (isMilitaryTile(t)) {
     const army = armyDamageMultiplier(tx, ty) - 1;
     if (army > 0) bonuses.push(`Unit damage +${pct(army)} (adjacent army buildings / Blacksmith, Town Center level)`);

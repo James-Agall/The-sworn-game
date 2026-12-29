@@ -1,5 +1,6 @@
 // Toolbar: tool buttons, category tabs, tool selection, build requirements and the progression panel; runs
 // the toolbar's initial setup at its original position. Split out of main.ts (2026-11-27).
+import { perkLine } from "@colony/shared/perks";
 import { type GoodKey } from "../economyPanel";
 import { setupProgressionPanel } from "../progressionPanel";
 import { Sprite } from "pixi.js";
@@ -147,7 +148,7 @@ export function createToolbar(game: ToolbarContext) {
       return;
     }
     const def = TOOLS.find((t) => t.tile === game.currentTool);
-    const text = def && def.cost ? def.cost : "No requirements.";
+    const text = [def?.cost || "No requirements.", perkLine(game.currentTool)].filter(Boolean).join(def?.cost && /[.!)]$/.test(def.cost) ? " " : ". ");
     if (mod) {
       const extra = Object.entries(mod.extraCost ?? {}).map(([k, n]) => `${n} ${k}`).join(", ");
       const needsFirst = progressionUi.locked()[game.currentTool];

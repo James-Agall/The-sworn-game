@@ -25,6 +25,8 @@ import { BOAT_KINDS, isBoatKind, isBoatYard } from "@colony/shared/boats";
 import { launchBoat, mooredLine, sanitizeBoats } from "./boats.js";
 import { mealWorkMult } from "./cooking.js";
 import { moodGradeBonus, moodWorkMult } from "./moodMult.js";
+import { workPerk } from "./perkHooks.js";
+import { PROFESSION_WORK } from "@colony/shared/work";
 import { TICK_RATE, TileType, type ProgressionSnapshot } from "@colony/shared/protocol";
 import {
   TRADE_TOOLS, type ItemId, type Profession, type ProgressContext, type Recipe, type StockKey, MAX_QUALITY, PROFESSION_LABEL, PROGRESSION,
@@ -252,9 +254,10 @@ export function tradeToolSpeed(t:TileType){
 // NPC stats: x Strength for labour trades (personStats.ts; 1 at Strength 5).
 // Several workers per work building: x buildingLevelWorkMult (+15% per building level above 1), outside the 1.6 clamp
 // on tier + tool speed so a level-2 / level-3 building always adds its bonus.
+const perkWork = (c: Colonist) => { const prof = professionOf(c); return workPerk(c.clan ?? 0, prof && PROFESSION_WORK[prof]); }; // F23
 export function workSpeed(c: Colonist): number {
-  if (state.testUnlockAll || !c.person) return coldWorkMult(c) * moodWorkMult(c) * mealWorkMult(c.clan ?? 0) * professionLabourMult(c, professionOf(c));
-  return Math.min(1.6,tierSpeed(effectiveTier(c)) + tradeToolSpeed(state.tiles[tileIndex(c.postX,c.postY)] as TileType)) * buildingLevelWorkMult(c) * coldWorkMult(c) * moodWorkMult(c) * mealWorkMult(c.clan ?? 0) * bronzeToolMult(professionOf(c)) * professionLabourMult(c, professionOf(c));
+  if (state.testUnlockAll || !c.person) return coldWorkMult(c) * moodWorkMult(c) * mealWorkMult(c.clan ?? 0) * perkWork(c) * professionLabourMult(c, professionOf(c));
+  return Math.min(1.6,tierSpeed(effectiveTier(c)) + tradeToolSpeed(state.tiles[tileIndex(c.postX,c.postY)] as TileType)) * buildingLevelWorkMult(c) * coldWorkMult(c) * moodWorkMult(c) * mealWorkMult(c.clan ?? 0) * perkWork(c) * bronzeToolMult(professionOf(c)) * professionLabourMult(c, professionOf(c));
 }
 
 // Industry extras: x BRONZE_TOOL_SPEED for tool work (felling, mining, digging) while bronze tools are in store.

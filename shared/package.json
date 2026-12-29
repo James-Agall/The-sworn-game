@@ -84,6 +84,7 @@
     "./watch": "./src/watch.ts",
     "./prison": "./src/prison.ts",
     "./ranks": "./src/ranks.ts",
+    "./perks": "./src/perks.ts",
     "./wallGates": "./src/wallGates.ts",
     "./workplaces": "./src/workplaces.ts",
     "./banditInteriors": "./src/banditInteriors.ts",
