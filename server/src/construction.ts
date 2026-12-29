@@ -1,3 +1,4 @@
+import { prisonHooks } from "./prisonStore.js";
 import { noteHome } from "./minigames/save.js";
 import { clockMs } from "./repeatable.js";
 import { itemCount, takeBestItem, takeItem } from "./items.js";
@@ -586,6 +587,7 @@ export function placementCost(tile: TileType, current: TileType, tx: number, ty:
   if (tile === TileType.Blacksmith && !state.testUnlockAll) return { ...BUILD_COSTS[TileType.Blacksmith] };
   switch (tile) {
     case TileType.CityWatch:return {...BUILD_COSTS[TileType.CityWatch]};
+    case TileType.Prison: return { ...BUILD_COSTS[TileType.Prison] };
     case TileType.Wall:
       return { wood: WOOD_WALL_COST };
     case TileType.StoneWall:
@@ -1895,11 +1897,12 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
     ...(store ? { store } : {}),
     ...(roomInfo ? { room: roomInfo } : {}),
     ...(posts ? { posts } : {}),
+    ...(forPlayer && t === TileType.Prison && clanIdAt(tx, ty) === (forPlayer.clan ?? 0) ? { prison: prisonHooks.info(forPlayer.clan ?? 0) } : {}),
     ...(forPlayer&&t===TileType.CityWatch?{watch:watchInfoFor(forPlayer,tx,ty)}:{}),
     name: tc?.name ?? name,
     tile: t,
     level,
-    maxLevel: t === TileType.CityWatch || t === TileType.Wall || t === TileType.StoneWall || isStructureTile(t) || isGateTile(t) || t === TileType.Moat || t === TileType.SiegeWorkshop || t === TileType.Market || t === TileType.WardStone || t === TileType.FarmPlot || t === TileType.CottonFarm || isRoadTile(t) ? 1 : 3,
+    maxLevel: t === TileType.CityWatch || t === TileType.Prison || t === TileType.Wall || t === TileType.StoneWall || isStructureTile(t) || isGateTile(t) || t === TileType.Moat || t === TileType.SiegeWorkshop || t === TileType.Market || t === TileType.WardStone || t === TileType.FarmPlot || t === TileType.CottonFarm || isRoadTile(t) ? 1 : 3,
     hp: hpState ? Math.ceil(hpState.hp) : null,
     maxHp: hpState ? hpState.max : null,
     staffing,

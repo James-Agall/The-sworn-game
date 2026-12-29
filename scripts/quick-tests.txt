@@ -229,3 +229,4 @@ server/rich-town-test.mts
 server/planning-test.mts
 server/town-work-test.mts
 server/newcomers-test.mts
+server/prison-test.mts

@@ -3,7 +3,6 @@
 // one taken in joins the town, one turned away walks off the map, one nobody talks to moves on. Refugees come from a
 // sacked town near enough. They survive a save.
 process.env.SWORN_NEWCOMERS = "1";
-process.env.COLONY_FLAT_STATS = "0";
 import assert from "node:assert/strict";
 import { TILE_SIZE as TS, TICK_RATE, TileType } from "@colony/shared/protocol";
 import { GAME_DAY_TICKS } from "./src/constants.js";
@@ -13,6 +12,7 @@ import { answerNewcomer, NEWCOMERS, refugeesFrom, updateNewcomer, updateNewcomer
 import { handleDialogueChoice, handleInteract, lifeOf, questMarksFor } from "./src/herolife.js";
 import { progressForSave, restoreProgress } from "./src/progression.js";
 import { restoreVisitors, visitorsOf } from "./src/visitors.js";
+import { statsConfig } from "./src/personStats.js";
 import type { Mob, Player } from "./src/types.js";
 
 const W = 120, H = 120, px = (t: number) => (t + 0.5) * TS;
@@ -22,6 +22,7 @@ Object.assign(state, { WORLD_TILES_X: W, WORLD_TILES_Y: H, worldWidth: W * TS, w
 for (const m of [colonists, mobs, players, sites, buildingHp] as Map<any, any>[]) m.clear();
 markTileRegistryStale();
 state.creative = false;
+statsConfig.flat = false;
 state.cycleTick = 0;
 state.townCenters = [{ id: "tc:0", x: 60, y: 60, level: 1, hp: 500, owner: { clan: 0 } } as any];
 state.tiles[60 * W + 60] = TileType.TownCenter;

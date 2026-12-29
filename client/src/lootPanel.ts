@@ -89,7 +89,7 @@ export function setupLootPanel(deps: { send: (m: ClientMessage) => void }): Loot
     head.append(el("span", "", "Spoils"), x);
     panel.append(head);
     if (v.result) panel.append(el("div", "bp-row store-result", v.result));
-    // Q4.8: beaten enemies the troops took alive: ransom them, recruit them or let them go.
+    // Q4.8: beaten enemies the troops took alive: ransom them, send them to the prison or let them go.
     const held = v.captives ?? [];
     if (held.length) {
       panel.append(el("div", "bp-row", `Prisoners${v.renown !== undefined ? ` · clan renown ${v.renown}` : ""}`));
@@ -100,7 +100,7 @@ export function setupLootPanel(deps: { send: (m: ClientMessage) => void }): Loot
         name.append(el("span", "", `${g.n} prisoner${g.n === 1 ? "" : "s"}`), el("div", "store-why", `${g.enemy.who}; undecided, they slip away at the second dawn`));
         cell.append(
           button(`Ransom (${g.enemy.ransom} gold)`, "Their own people pay for them and they go home", () => act("captive", g.id, "ransom")),
-          button("Recruit", `They follow you as level-1 soldiers (room for ${v.partyRoom ?? 0} in your party; the rest stay prisoners)`, () => act("captive", g.id, "recruit"), (v.partyRoom ?? 0) > 0),
+          button("Send to prison", v.freeCells ? `They eat from the town stores and come over to you in time (${v.freeCells} cell${v.freeCells === 1 ? "" : "s"} free)` : "No free cell: build a Prison", () => act("captive", g.id, "prison"), !!v.freeCells),
           button("Let go", "Mercy is talked about: renown for your clan", () => act("captive", g.id, "free")),
         );
         tr.append(name, cell);

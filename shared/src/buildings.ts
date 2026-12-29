@@ -13,6 +13,7 @@ const SHOP: BuildCost = { wood: 15 };
 
 export const BUILD_COSTS = {
   [TileType.CityWatch]:{wood:30,rock:45,iron:8},
+  [TileType.Prison]: { wood: 20, rock: 40 },
   // Walls & gates (2026-10-23): walls 3x their old 1 wood / 1 rock.
   [TileType.Wall]: { wood: 3 },
   [TileType.StoneWall]: { rock: 3 },
@@ -151,6 +152,7 @@ export interface Footprint {
 }
 export const FOOTPRINT_BY_TILE: Partial<Record<TileType, Footprint>> = {
   [TileType.CityWatch]:{w:2,h:2},
+  [TileType.Prison]: { w: 2, h: 2 },
   [TileType.Keep]: {w:5,h:5},
   [TileType.SiteKeep]: {w:5,h:5},
   [TileType.RuinedKeep]: {w:5,h:5},

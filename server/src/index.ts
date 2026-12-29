@@ -1,3 +1,4 @@
+import { prisonAct } from "./prison.js";
 import "./recentLog.js"; // first: keeps the log lines of everything below
 import { sendReign } from "./reign.js";
 import { modeTipSeen } from "./modeTips.js";
@@ -482,6 +483,9 @@ function handleMessage(player: Player, message: ClientMessage) {
       info: withModInfo(buildingInfoFor(message.tileX, message.tileY, player), message.tileX, message.tileY),
     };
     socket.send(JSON.stringify(reply));
+  } else if (message.type === "prisonAct") {
+    const text = player.dead ? "" : prisonAct(player, message.id, message.act);
+    if (text) sendTo(player, { type: "event", category: "build", text });
   } else if(message.type==="watchAction"){
     const text=handleWatchAction(player,message);if(text)sendTo(player,{type:"event",category:"build",text});
   } else if (message.type === "animalAction") {

@@ -1,4 +1,5 @@
 // Build tool definitions: categories and the toolbar list (split out of main.ts, no behaviour change).
+import { PRISON } from "@colony/shared/prison";
 import {
   BARN_FIELD_SHARES_BY_LEVEL, BARN_FULLTIME_FARMERS, BARN_FIELD_RADIUS_TILES, BLACKSMITH_TOOLS_STOCK_CAP, buildCostText, FIELDS_PER_FARMER, FOOD_OUTPUT_MULT, PASTURE_YIELDS,
 } from "@colony/shared/buildings";
@@ -136,6 +137,7 @@ export const TOOLS: ToolDef[] = [
     category: "combat",
   },
   {tile:TileType.CityWatch,label:"City Watch",key:"",category:"combat",cost:`${buildCostText(TileType.CityWatch)}. 2×2 watch house. Assign up to 12 soldiers to preset Watch patrol zones. Gate stops, road and wall rounds; experience up to level 3.`},
+  { tile: TileType.Prison, label: "Prison", key: "", category: "combat", cost: `${buildCostText(TileType.Prison)}. 2×2, ${PRISON.CELLS} cells. Beaten enemies are sent here from the Spoils screen. Fed from the town stores.` },
   {tile:TileType.Rampart,label:"Rampart wall",key:"",cost:`${buildCostText(TileType.Rampart)}. Full-tile walkable stone wall. Enter from a ladder or large gate.`,category:"combat"},
   {tile:TileType.WallLadder,label:"Wall ladder",key:"",cost:`${buildCostText(TileType.WallLadder)}. Place beside a rampart to climb onto or descend from its walkway.`,category:"combat"},
   {tile:TileType.LargeGateH,label:"Large gate · horizontal",key:"",cost:`${buildCostText(TileType.LargeGateH)}. Two connected tiles. Gate controls apply to both halves; connects wall-top walkways.`,category:"combat"},

@@ -1,6 +1,7 @@
 // Progression tree (docs/colony2d/PLAN-progression-tree.md; ROADMAP "Progression tree — landed"): the server side
 // of shared/src/progression.ts. Clan items (per quality grade), the sticky unlocked set, placement / upgrade
 // gates, hand crafting, the `progression` snapshot and old-save grandfathering.
+import { sanitizePrison } from "./prisonStore.js";
 import { sanitizeReign } from "./reignLog.js";
 import { dockLands, fishInStore } from "./fishing.js";
 import { DISH_IDS, type DishId } from "@colony/shared/cooking";
@@ -835,6 +836,7 @@ export function progressForSave(c: Clan): ClanProgress {
     ...(c.progress.agri ? { agri: agriForSave(c.progress.agri) } : {}),
     ...(c.progress.settledDay !== undefined ? { settledDay: c.progress.settledDay } : {}),
     ...(c.progress.smallDays ? { smallDays: c.progress.smallDays } : {}),
+    ...(c.progress.prison?.length ? { prison: c.progress.prison } : {}),
     ...(c.progress.newcomers ? { newcomers: { ...c.progress.newcomers } } : {}),
     ...(sanitizeDirector(c.progress.director) ? { director: sanitizeDirector(c.progress.director) } : {}),
     ...(sanitizeModBuildings(c.progress.modBuildings) ? { modBuildings: sanitizeModBuildings(c.progress.modBuildings) } : {}),
@@ -872,6 +874,7 @@ export function restoreProgress(c: Clan, saved: ClanProgress | undefined) {
     if (typeof saved.settledDay === "number") c.progress.settledDay = saved.settledDay;
     if (typeof saved.smallDays === "number") c.progress.smallDays = saved.smallDays;
     if (sanitizeReign(saved.reign)) c.progress.reign = sanitizeReign(saved.reign);
+    c.progress.prison = sanitizePrison(saved.prison);
     if (Number.isFinite(saved.newcomers?.next)) c.progress.newcomers = { next: Number(saved.newcomers!.next), came: Number(saved.newcomers!.came) || 0 };
     if (sanitizeDirector(saved.director)) c.progress.director = sanitizeDirector(saved.director);
     if (sanitizeModBuildings(saved.modBuildings)) c.progress.modBuildings = sanitizeModBuildings(saved.modBuildings);

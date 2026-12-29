@@ -82,6 +82,7 @@
     "./mods": "./src/mods.ts",
     "./festivals": "./src/festivals.ts",
     "./watch": "./src/watch.ts",
+    "./prison": "./src/prison.ts",
     "./workplaces": "./src/workplaces.ts",
     "./banditInteriors": "./src/banditInteriors.ts",
     "./bridgePieces": "./src/bridgePieces.ts",

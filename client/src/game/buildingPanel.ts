@@ -1,6 +1,7 @@
 // Building info panel (staffing, upgrade / repair, gates, mines, levy, training, forge, heroes, keep, wagons,
 // vassals, trading post, rooms, work posts) plus the trade, quest, work and chronicle panels.
 // Split out of main.ts (2026-11-26).
+import { showPrison } from "./prisonPanel";
 import { setupChronicle } from "../chronicle";
 import { isTradeTile, openCraftWindow } from "../craftWindow";
 import { miniGamesAt } from "@colony/shared/minigames";
@@ -52,7 +53,7 @@ export function createBuildingPanel(game: BuildingPanelContext) {
   // ---- Building info panel (left-click a building; see the pointerup handler) ----
   // Buildings that open the panel. Walls, trees, rocks and forage keep the old left-click (break).
   const INFO_TILES = new Set<number>([
-    TileType.CityWatch,
+    TileType.CityWatch, TileType.Prison,
     TileType.TownCenter, TileType.House, TileType.BigHouse, TileType.HouseLevel2, TileType.BarnPost,
     TileType.LumberjackPost, TileType.FarmPlot, TileType.KnightPost, TileType.CastleLevel2, TileType.CastleLevel3,
     TileType.ArcherPost, TileType.Tower, TileType.IronMinePost, TileType.RockMinePost, TileType.ChurchPost,
@@ -1026,6 +1027,7 @@ export function createBuildingPanel(game: BuildingPanelContext) {
       candidates.addEventListener('change',()=>{watchPicked.clear();for(const o of Array.from(candidates.selectedOptions))watchPicked.add(o.value);show();});
       show();watchPanel.append(candidates,assign);candidates.scrollTop=watchScroll;
     }
+    showPrison(buildingPanelEl, info.prison, (id, act) => { sendMessage({ type: "prisonAct", id, act }); window.setTimeout(requestBuildingInfo, 150); });
     animalPanel.render(info.animals);
     let stableLinks=document.getElementById('army-stables');
     if(!stableLinks){stableLinks=document.createElement('section');stableLinks.id='army-stables';buildingPanelEl.append(stableLinks);}

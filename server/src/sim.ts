@@ -1,3 +1,4 @@
+import { updatePrisons } from "./prison.js";
 import { takeMiniEffect } from "./minigames/save.js";
 import { biomeSpeedMultiplier, roadSpeedMultiplier } from "./groundSpeed.js";
 import { updateSoldierDrill } from "./soldierLevels.js";
@@ -272,6 +273,7 @@ export function stepSimulation() {
   }
 
   updateDirector();
+  updatePrisons();
   updateMoods();
 
   if (state.treeRespawnCooldown > 0) {

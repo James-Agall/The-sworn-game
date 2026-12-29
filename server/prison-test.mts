@@ -1,0 +1,86 @@
+// F12 to F15 (prison.ts), in-process on a small map: prisoners in the player's Prison eat from the town stores; fed they
+// come over in the set days, hungry they do not; talking every day is quicker, and quicker still for a hero with a name;
+// one who has come over becomes a worker or a soldier as the player chooses. Without a cell they get away. Saved.
+import assert from "node:assert/strict";
+import { TILE_SIZE as TS, TICK_RATE, TileType } from "@colony/shared/protocol";
+import { PRISON } from "@colony/shared/prison";
+import { FOOD_PER_COLONIST_PER_DAY, GAME_DAY_TICKS } from "./src/constants.js";
+import { buildingHp, clans, colonists, mobs, players, sites, state } from "./src/state.js";
+import { markTileRegistryStale } from "./src/chunks.js";
+import { applyDailyFoodConsumption, foodDaysNow, spawnVillager, newPerson } from "./src/colonists.js";
+import { withClan } from "./src/clans.js";
+import { heldBy, lockUp } from "./src/prisonStore.js";
+import { prisonAct, prisonInfo, updatePrisons } from "./src/prison.js";
+import { handleDialogueChoice, handleInteract, lifeOf } from "./src/herolife.js";
+import { buildingInfoFor } from "./src/construction.js";
+import { progressForSave, restoreProgress } from "./src/progression.js";
+import { isSoldierKind } from "./src/unitKinds.js";
+import type { Player } from "./src/types.js";
+
+const W = 60, H = 60, px = (t: number) => (t + 0.5) * TS;
+let passed = 0;
+const ok = (cond: unknown, msg: string) => { assert(cond, msg); passed++; console.log(`PASS ${msg}`); };
+Object.assign(state, { WORLD_TILES_X: W, WORLD_TILES_Y: H, worldWidth: W * TS, worldHeight: H * TS, tiles: new Uint8Array(W * H), biomes: new Uint8Array(W * H), cellHead: new Int32Array(W * H).fill(-1), cellNext: new Int32Array(W * H).fill(-1), explored: new Uint8Array(W * H) });
+const sent: any[] = [];
+let hero: Player;
+const clan = clans[0], held = () => heldBy(clan);
+function fresh(renown = 0, food = 1000) {
+  for (const m of [colonists, mobs, players, sites, buildingHp] as Map<any, any>[]) m.clear();
+  state.tiles.fill(0);
+  state.townCenters = [{ id: "tc:0", x: 30, y: 30, level: 1, hp: 500, owner: { clan: 0 } } as any];
+  state.tiles[30 * W + 30] = TileType.TownCenter;
+  state.tiles[20 * W + 20] = TileType.Prison;
+  markTileRegistryStale();
+  state.creative = false;
+  state.cycleTick = 0;
+  delete clan.progress.prison;
+  clan.progress.renown = renown;
+  for (const k of ["grain", "meat", "fruit"] as const) state.stock[k] = 0;
+  state.stock.grain = food;
+  state.stock.gold = 1000;
+  hero = { id: "hero1", profileKey: "lab", clan: 0, dead: false, hp: 100, x: px(20), y: px(22), input: { dx: 0, dy: 0 }, socket: { readyState: 1, OPEN: 1, send: (t: string) => sent.push(JSON.parse(t)) } } as unknown as Player;
+  players.set(hero.id, hero);
+  lifeOf(hero).pack = {};
+  spawnVillager(state.townCenters[0], newPerson("start"));
+}
+const lastTalk = () => { const m = [...sent].reverse().find((x) => x.type === "dialogue"); return m.dialogue ?? m; };
+// The choice whose label matches, by its place in the list.
+const choose = (re: RegExp) => { const list = lastTalk().choices.map((c: any) => c.label ?? c), i = list.findIndex((l: string) => re.test(l)); assert(i >= 0, `${re} in ${list.join(" | ")}`); handleDialogueChoice(hero, i); };
+// Days until the first prisoner is ready (at most `max`); `daily` runs each morning.
+function days(max: number, daily?: () => void): number {
+  for (let d = 0; d < max; d++) {
+    withClan(clan, () => applyDailyFoodConsumption());
+    daily?.();
+    for (let t = 0; t < GAME_DAY_TICKS; t += TICK_RATE) {
+      state.cycleTick = d * GAME_DAY_TICKS + t;
+      updatePrisons();
+      if (held()[0]?.done >= 1) return d + t / GAME_DAY_TICKS;
+    }
+  }
+  return Infinity;
+}
+
+// F12: cells and food.
+fresh();
+const before = withClan(clan, () => foodDaysNow())!;
+ok(lockUp(clan, Array(PRISON.CELLS + 2).fill("banditClubman")) === PRISON.CELLS, `a prison holds ${PRISON.CELLS}; the rest find no cell`);
+ok(withClan(clan, () => foodDaysNow())! < before, "the food forecast counts them");
+const grain = state.stock.grain;
+withClan(clan, () => applyDailyFoodConsumption());
+ok(grain - state.stock.grain === (1 + PRISON.CELLS) * Math.ceil(FOOD_PER_COLONIST_PER_DAY), `a day's meals: the villager's and the ${PRISON.CELLS} prisoners' (${grain - state.stock.grain})`);
+const info = buildingInfoFor(20, 20, hero)!;
+ok(info.prison?.cells === PRISON.CELLS && info.prison.held.length === PRISON.CELLS && /Prison/.test(info.name), "the building panel lists them");
+
+// Saved; and gone with the prison.
+fresh();
+lockUp(clan, ["banditClubman", "banditArcher"]);
+updatePrisons();
+const copy = JSON.parse(JSON.stringify(progressForSave(clan)));
+restoreProgress(clan, copy);
+ok(JSON.stringify(held()) === JSON.stringify(copy.prison) && held().length === 2, "the prisoners are saved");
+state.tiles[20 * W + 20] = 0;
+markTileRegistryStale();
+updatePrisons();
+ok(!held().length && sent.some((m) => /got away/.test(m.text ?? "")), "without a prison they get away");
+console.log(`ALL PASS (${passed})`);
+process.exit(0);

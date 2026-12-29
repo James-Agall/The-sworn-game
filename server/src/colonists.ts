@@ -1,3 +1,4 @@
+import { feedPrisoners, prisonFood } from "./prisonStore.js";
 import { carvingHappiness, homeComfortHappiness, miniEffect } from "./minigames/save.js";
 import { taxMood } from "./stewardWords.js";
 import { modHappiness } from "./modBuildings.js";
@@ -982,17 +983,17 @@ export function foodSnapshot(): FoodSnapshot {
   const now = clockMs();
   if (hit && now - hit.at < 1000) return hit.snap;
   const stock = foodStockNow();
-  const perDay = foodPerDay(foodEaters()) + Math.ceil(fleet.food());
+  const perDay = foodPerDay(foodEaters()) + Math.ceil(fleet.food()) + prisonFood();
   const snap: FoodSnapshot = { stock, perDay, days: foodDays(stock, perDay), trend: stock - (foodDawnTotal.get(state.clan.id) ?? stock) };
   foodSnapCache.set(state.clan.id, { at: now, snap });
   return snap;
 }
 
 // Whole days the active clan's stores last, counted now (null: nobody eats).
-export const foodDaysNow = () => foodDays(foodStockNow(), foodPerDay(foodEaters()) + Math.ceil(fleet.food()));
+export const foodDaysNow = () => foodDays(foodStockNow(), foodPerDay(foodEaters()) + Math.ceil(fleet.food()) + prisonFood());
 
 // Food the stores hold beyond `days` days of meals (what a caravan may carry off).
-export const foodBeyond = (days: number) => Math.max(0, foodStockNow() - days * foodPerDay(foodEaters()));
+export const foodBeyond = (days: number) => Math.max(0, foodStockNow() - days * (foodPerDay(foodEaters()) + prisonFood()));
 
 export function applyDailyFoodConsumption() {
   const consumers = foodEaters();
@@ -1047,6 +1048,8 @@ export function applyDailyFoodConsumption() {
       damageColonist(c, STARVATION_DAMAGE);
     }
   }
+  // F12: the prisoners after the town; what the stores lack they go without.
+  feedPrisoners((n) => trySpendFood(eatFoodItems(n)));
   armyFoodDawn(needed > 0);
 }
 

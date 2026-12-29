@@ -1,3 +1,4 @@
+import { heldBy } from "./prisonStore.js";
 import { logisticsOf } from "./armyUpkeep.js";
 import { sendCaravan } from "./supplyCaravans.js";
 import type { TroopKind } from "@colony/shared/towns";
@@ -1544,6 +1545,11 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
       ? Array.from(tileIndicesOf(msg.find as TileType), (i) => ({ tx: i % state.WORLD_TILES_X, ty: Math.floor(i / state.WORLD_TILES_X), owner: ownerAt(i), clan: clanIdAt(i % state.WORLD_TILES_X, Math.floor(i / state.WORLD_TILES_X)) }))
       : undefined;
     reply({ ...(why !== undefined ? { why } : {}), ...(found ? { found } : {}), ...interiorDebug(player), world: { x: player.x, y: player.y }, cycleTick: state.cycleTick, night: isNightNow() });
+  } else if (msg.op === "prison") {
+    // F12: `done`: how far the clan's first prisoners have come over; replies who is held.
+    const held = heldBy(clanOf(player));
+    for (const [i, d] of (Array.isArray(msg.done) ? msg.done : []).entries()) if (held[i]) held[i].done = Number(d);
+    reply({ held });
   } else if (msg.op === "spoils") {
     // Q3b.2: the clan's spoils and the bodies holding gear. `seed` n: n bandit bodies (a worn weapon and armour each)
     // killed by the player's clan round the player; `gather`: the troops gather every such body near now.

@@ -277,6 +277,7 @@ export enum TileType {
   Shipyard = 198,
   // Q4c.10: on the bank beside rapids; boats pass that stretch as calm water (server/src/locks.ts).
   RiverLock = 199,
+  Prison = 200, // F12 (prison.ts)
 
 }
 
@@ -421,6 +422,7 @@ export function isSolidTile(tile: TileType): boolean {
     tile === TileType.Wall ||
     tile === TileType.Tree ||
     tile === TileType.CityWatch ||
+    tile === TileType.Prison ||
     tile === TileType.LumberjackPost ||
     tile === TileType.KnightPost ||
     tile === TileType.ArcherPost ||
@@ -1282,13 +1284,12 @@ export interface LootView {
   stockWorn?: EquipmentStock;
   kits?: number;
   result?: string;
-  // Q4.8: prisoners waiting for a choice (LootAct "captive", `to`); the clan's renown and the free places in the hero's
-  // party.
+  // Q4.8: prisoners waiting for a choice (LootAct "captive", `to`); the clan's renown and the free cells of its prisons.
   captives?: LootCaptiveView[];
   renown?: number;
-  partyRoom?: number;
+  freeCells?: number;
 }
-// Q4.8: `enemy`: these are prisoners from a battle (ransom / recruit / free), what they pay and who they are.
+// Q4.8: `enemy`: these are prisoners from a battle (ransom / prison / free), what they pay and who they are.
 export interface LootCaptiveView { id: string; n: number; from: string; enemy: { ransom: number; who: string } }
 export type LootAct = "open" | "close" | "keep" | "equip" | "carry" | "leave" | "keepAll" | "captive";
 
@@ -1468,6 +1469,7 @@ export interface BuildingInfo {
   mod?: true;
   stationOrders?: (StationOrder & {label:string;status:string})[];
   watch?:import('./watch.js').WatchInfo;
+  prison?: import("./prison.js").PrisonInfo; // F12
   name: string;
   tile: TileType;
   level: number;
@@ -1710,6 +1712,7 @@ export type ClientMessage =
   | { type: "buildingInfo"; tileX: number; tileY: number }
   // Stardew phase 5d (shared/src/animals.ts): an animal house's panel buttons.
   // Animal paddocks: op "paddock" sets the house's paddock (zoneId: a fenced Animal area, null = auto, -1 = none).
+  | { type: "prisonAct"; id: string; act: import("./prison.js").PrisonAct } // F15
   | { type:"watchAction"; tileX:number;tileY:number;ids:string[];zoneId?:number;op:"assign"|"release" }
   | { type: "animalAction"; tileX: number; tileY: number; op: "buy" | "slaughter" | "rename" | "paddock" | "keep"; species?: Species; male?: boolean; id?: number; name?: string; zoneId?: number | null; keep?: number | null }
   // Queues the in-place upgrade of the building at the tile (same rules as placing it on itself, no reach limit).

@@ -169,6 +169,7 @@ export const TILE_OPTIONAL_ART: Partial<Record<TileType, string>> = {
   [TileType.CarpentersShop]:"trades/carpenter", [TileType.MasonsYard]:"trades/mason",
   [TileType.Dock]:"trades/dock", [TileType.Shipyard]:"trades/shipyard", [TileType.RiverLock]:"trades/lock",
   [TileType.CityWatch]:"industry-complete/city-watch",
+  [TileType.Prison]: "prison",
   [TileType.HunterHut]: "hunterHut",
   [TileType.ForagerHut]: "foragerHut",
   [TileType.BerryBush]: "berryBushRipe",

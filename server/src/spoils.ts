@@ -17,6 +17,7 @@
 //   Equip wears it on the hero; no soldier wears one and no trader buys one.
 // Cost: nothing unless a body with gear exists; then one pass over the bodies (and, with bodies near a hero, the mobs)
 // per hero a second.
+import { cellsOf, freeCells, lockUp } from "./prisonStore.js";
 import { TILE_SIZE, TICK_RATE, cultureName, type ArmourCulture, type BodyGearPiece, type EquipSlot, type LootAct, type LootPieceView, type LootTargetView, type LootView, type MobKind } from "@colony/shared/protocol";
 import {
   BAND_HERO_CARRY_SHARE, BAND_STRIP_REACH_TILES, EQUIP_TIERS, LOOT_BODY_KEEP_TICKS, LOOT_BODY_MAX, LOOT_CARRY_HERO, LOOT_CARRY_PER_MULE, LOOT_CARRY_PER_SOLDIER,
@@ -29,7 +30,7 @@ import { clanById, clanOf, withClan } from "./clans.js";
 import { equipEvent, grantFoundEquipment, grantRareItem, handleEquipItem, rareName, isEquippedKind, mobTakeBetterPiece, pieceCondition, setPieceCondition, stockAddPiece, stockConditions } from "./heroes.js";
 import { FOLLOW_MAX, followersOf } from "./followers.js";
 import { addRenown, renownOf } from "./renown.js";
-import { canBePrisoner, prisonersFrom, prisonerTroop, ransomOf, RENOWN_PER_FREED } from "./prisoners.js";
+import { canBePrisoner, prisonersFrom, ransomOf, RENOWN_PER_FREED } from "./prisoners.js";
 import { spawnSoldierAt } from "./creative.js";
 import { findAdjacentWalkable } from "./pathfinding.js";
 import { tileOfPixel } from "./tiles.js";
@@ -318,7 +319,7 @@ export function lootView(p: Player, result?: string): LootView {
       kits: sp.kits ?? 0, ...(result ? { result } : {}),
       // Q4.8: prisoners waiting for a choice.
       ...(sp.captives?.length ? { captives: sp.captives.map((g) => ({ id: g.id, n: g.n, from: g.from, enemy: { ransom: ransomOf(g.enemy), who: prisonerNames(g.enemy) } })) } : {}),
-      renown: renownOf(state.clan), partyRoom: Math.max(0, FOLLOW_MAX - followersOf(p).length),
+      renown: renownOf(state.clan), freeCells: freeCells(state.clan),
     };
   });
 }
@@ -422,32 +423,17 @@ function prisonerNames(kinds: MobKind[]): string {
   for (const k of kinds) { const l = kindLabel(k).trim(); count.set(l, (count.get(l) ?? 0) + 1); }
   return [...count].map(([l, n]) => `${n} ${l}`).join(", ");
 }
-// New level-1 soldiers of `kinds`, standing by the hero and following. Returns how many found a place.
-function recruitBeside(p: Player, kinds: ("militia" | "archer")[], clanId: number): number {
-  const tile = tileOfPixel(p.x, p.y);
-  let n = 0;
-  for (const kind of kinds) {
-    const at = findAdjacentWalkable(tile.x, tile.y);
-    const c = at && spawnSoldierAt(kind, (at.x + 0.5) * TILE_SIZE, (at.y + 0.5) * TILE_SIZE, clanId, { level: 1 });
-    if (!c) break;
-    c.follow = p.profileKey;
-    n++;
-  }
-  return n;
-}
-// The hero's choice for a group of prisoners: ransom them (gold now), recruit them (they follow the hero, as many as the
-// party has room for; the rest stay prisoners) or let them go (renown).
+// The hero's choice for a group of prisoners: ransom them (gold now), send them to the clan's prison (F12: as many as
+// it has cells free; the rest stay) or let them go (renown).
 function prisonerAct(p: Player, g: CaptiveGroup, to: unknown): string {
   const list = spoilsOf().captives!, kinds = g.enemy, label = `${g.n} prisoner${g.n === 1 ? "" : "s"}`;
-  if (to === "recruit") {
-    const room = Math.max(0, FOLLOW_MAX - followersOf(p).length);
-    if (!room) return `Your party is full (${FOLLOW_MAX}): ransom them or let them go`;
-    const n = recruitBeside(p, kinds.slice(0, room).map(prisonerTroop), state.clan.id);
-    if (!n) return "There is no room beside you for them to stand";
+  if (to === "prison") {
+    const n = lockUp(state.clan, kinds);
+    if (!n) return cellsOf(state.clan.id) ? "Every cell is taken: ransom them or let them go" : "You have no Prison: ransom them or let them go";
     kinds.splice(0, n);
     g.n = kinds.length;
     if (!g.n) list.splice(list.indexOf(g), 1);
-    return `${n} prisoner${n === 1 ? " swears" : "s swear"} to you and follow${n === 1 ? "s" : ""}${g.n ? `; ${g.n} still held` : ""}`;
+    return `${n} prisoner${n === 1 ? "" : "s"} sent to your prison${g.n ? `; no cell for the other ${g.n}` : ""}`;
   }
   if (to !== "ransom" && to !== "free") return "";
   list.splice(list.indexOf(g), 1);
