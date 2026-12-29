@@ -294,7 +294,7 @@ export const TOPICS: GuideTopic[] = [
     id: "army",
     title: "Soldiers and battle",
     blurb: "Training and hiring soldiers, stances, and what wins a fight.",
-    bindings: ["select", "rightselect", "box", "order", "stance"],
+    bindings: ["select", "box", "order", "stance"],
     sections: [
       {
         heading: "Soldiers",
@@ -346,7 +346,7 @@ export const TOPICS: GuideTopic[] = [
           "Soldiers fight as regiments: a front line, archers behind, riders on the wings. In the strategy view a click selects a whole regiment (Alt: just that soldier), a right-click moves or attacks, and a right-drag lays the formation out along a line. Shift queues waypoints; Ctrl makes an attack-move.",
           "Orders for the selected soldiers, each followed by a right-click on the target where it needs one: Shift+F attack-move, Shift+G follow, Shift+H hold, Shift+R retreat, Shift+C charge, Shift+B bombard.",
           "Settings of the selected soldiers: Shift+T hold fire, Shift+V skirmish, Shift+Q the formation shape (line, block, wedge, loose or shield wall), Alt+C cycle charge for cavalry. Z / X / E set the Defensive, Normal or Aggressive stance.",
-          "Ctrl+1-9 saves the selection as a task force; 1-9 in the strategy view (or Alt+1-9 anywhere) selects it again, a second tap centres on it. The card bar along the bottom lists your regiments.",
+          "Ctrl+1-9 saves the selection as a task force; 1-9 in the strategy view (or Alt+1-9) selects it again, a second tap centres on it. The card bar along the bottom lists your regiments.",
         ],
       },
     ],
@@ -365,7 +365,7 @@ export const TOPICS: GuideTopic[] = [
           "- Make archer, and the like: promote a hired soldier with enough experience, for gold. Your own soldiers rise with their camp.",
           `- Wounded soldiers mend slowly while they rest in your town: about ${REST_HEAL_DAYS} days from nothing to full health, if they are fed. A Church, an infirmary or medicine is far quicker.`,
           "- Dismiss, then Really dismiss?: a hired soldier goes home for good; your own goes back to the village and the gear to the armoury.",
-          "- Whole army: Hold or Follow me gives everyone who follows or marches one order at once.",
+          "- Whole army: Hold or Follow gives everyone who follows or marches one order at once.",
         ],
       },
       {
@@ -530,12 +530,12 @@ export const TOPICS: GuideTopic[] = [
     id: "party",
     title: "Your party",
     blurb: "Followers who walk with your hero, go indoors with you, and are knocked out instead of killed.",
-    bindings: ["select", "rightselect", "box", "partyfollow", "partyhold", "partyshape", "order"],
+    bindings: ["select", "box", "partyfollow", "order"],
     sections: [
       {
-        heading: "Follow me",
+        heading: "Who comes along",
         body: [
-          `In the adventure view, select a few of your soldiers or Keep heroes (right-click one, or drag a box with the right button; with an enemy near hold Ctrl, as the right button is then your shield; Esc lets them go) and press Follow me (Shift+G): up to ${FOLLOW_MAX} of them follow your hero at your pace in a loose formation, fight anything that attacks you or comes near, and catch up if you ride ahead. Press it again (it then reads Stop following), or give them a move order, to let them go. A Keep hero's tab in the hero sheet has the same switch. The rest of your army marches behind them as regiments: hire past a full party, or press March with army on the party screen (Shift+P); army orders such as Hold and Charge reach the followers and the regiments alike.`,
+          `In adventure mode you play your hero and nobody else: your troops follow and fight by their stance, without being clicked. To choose who comes along, open strategy mode (Tab), select soldiers or Keep heroes and press Join hero: up to ${FOLLOW_MAX} of them follow your hero at your pace in a loose formation, fight anything that attacks you or comes near, and catch up if you ride ahead. Press it again (it then reads Leave hero), or give them a move order, to send them back. A Keep hero's tab in the hero sheet has the same switch. The rest of your army marches behind them as regiments: hire past a full party, or press March with army on the party screen (Shift+P); army orders such as Hold and Charge reach the followers and the regiments alike.`,
         ],
       },
       {

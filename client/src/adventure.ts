@@ -13,9 +13,6 @@ export const ADVENTURE_MAX_ZOOM = 4;
 const FOLLOW_RATE = 10;
 // A focus jump farther than this (world px: teleport, heir, load) snaps instead of gliding.
 const SNAP_PX = 20 * 32;
-// Small party: with more commandable units selected than this (or a task force), adventure view shows the strategy
-// hint instead of the party command bar.
-export const PARTY_COMMAND_MAX = 8;
 
 export const ADVENTURE_CAM_PREF = "sworn.adventureCam";
 export const START_STRATEGY_PREF = "sworn.startStrategy";

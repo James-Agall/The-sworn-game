@@ -188,7 +188,8 @@ export function createSelection(game: SelectionContext) {
   window.addEventListener("resize", placeCommandBar);
   window.setInterval(placeCommandBar, 400);
   function setSelection(ids: Iterable<string>) {
-    game.selectedIds = new Set(ids);
+    // F2: soldiers are only picked (and ordered) in strategy mode; the hero alone is played in adventure mode.
+    game.selectedIds = new Set(strategyCam.inStrategy ? ids : []);
     redrawSelectionRings();
     refreshSelectionHud();
     // Banner borders / card highlights follow the selection without waiting for a snapshot.

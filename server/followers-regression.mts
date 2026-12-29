@@ -174,7 +174,27 @@ ok(Math.hypot(rally.x - hero.x, rally.y - hero.y) <= 3 * TILE_SIZE, "D: their ra
 mobs.clear();
 for (const c of guards) c.targetMobId = null;
 
+// F2 (2026-12-28): nobody is ordered about in adventure mode. Ten followers with the stance they came with, a band of
+// bandits set on the hero: they take it on and beat it without an order.
+freshWorld();
+const ten = Array.from({ length: 10 }, (_, i) => soldier(TCX - 5 + i, TCY + 9, i % 3 === 2 ? "archer" : "knight"));
+F.handleFollow(hero, ten.map((c) => c.id), true);
+for (let i = 0; i < TICK_RATE * 5; i++) tick();
+const band = Array.from({ length: 4 }, (_, i) => {
+  const b = createRaidMob(i ? "banditClubman" : "banditElite", { x: TCX + 3, y: TCY + 5 + i }, "g", false);
+  Object.assign(b, { groupId: null, passive: false, targetType: "player", targetId: hero.id });
+  return b;
+});
+tick();
+ok(ten.filter((c) => band.some((b) => b.id === c.targetMobId)).length >= 8, `F2: ten followers take on the bandits attacking the hero, unordered (${ten.filter((c) => c.targetMobId).length} have a target)`);
+for (let i = 0; i < TICK_RATE * 40 && band.some((b) => mobs.has(b.id) && b.hp > 0); i++) tick();
+ok(band.every((b) => !mobs.has(b.id) || b.hp <= 0), "F2: and beat them");
+mobs.clear();
+
 // ---- O: owner offline; save ----
+freshWorld();
+guards.splice(0, 2, soldier(TCX - 1, TCY + 8), soldier(TCX + 1, TCY + 8, "archer"));
+F.handleFollow(hero, guards.map((c) => c.id), true);
 players.delete(hero.id);
 const gx = guards[0].x;
 for (let i = 0; i < 5; i++) tick();

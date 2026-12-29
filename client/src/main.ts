@@ -11,7 +11,7 @@ import { setupLootPanel } from "./lootPanel";
 import { setupMiniOverlay } from "./minigames/overlay";
 import {setupPartyUi} from './party';
 import { ROLE_RULES } from "@colony/shared/enemyCombat";
-import { rightMouseSelects, attackSpec, combatWeapon } from "@colony/shared/combatRules";
+import { attackSpec, combatWeapon } from "@colony/shared/combatRules";
 import { setupPlayerCombat, combatPose, drawPlayerCombat, drawDuelCue, combatFx } from "./playerCombat";
 import { createVillageMarks } from "./game/villageMarks";
 import {ChunkInbox} from './chunkInbox';
@@ -98,7 +98,7 @@ import {
 import { unitRole } from "@colony/shared/protocol";
 import { planOrderFormation } from "@colony/shared/formation";
 import { StrategyCamera, TACTICAL_ZOOM, WHEEL_ZOOM_STEP } from "./strategy/camera";
-import { AdventureCamera, PARTY_COMMAND_MAX, readAdventurePrefs } from "./adventure";
+import { AdventureCamera, readAdventurePrefs } from "./adventure";
 import { StrategyBanners, StrategyFog } from "./strategy/lod";
 import type { LodBand } from "./strategy/lod";
 import { ORDER_COLORS } from "./strategy/orders";
@@ -2617,7 +2617,7 @@ async function main() {
     keys.add(key);
     // Ctrl/Alt + digit is reserved for task forces; never let it change the build tool. Nor does a plain
     // digit that recalls a control group in strategy mode.
-    if (e.ctrlKey || e.altKey || isStrategyGroupRecall(e) || strategyOrderKey(e) || strategySettingKey(e) || adventurePartyKey(e)) return;
+    if (e.ctrlKey || e.altKey || isStrategyGroupRecall(e) || strategyOrderKey(e) || strategySettingKey(e)) return;
     // Shift+C opens the Crafting panel (not the C build tool), Shift+P the party screen (strategy/army.ts), Shift+M the world map.
     if (e.shiftKey && (e.code === "KeyC" || e.code === "KeyP" || e.code === "KeyM")) return;
     const match = key ? TOOLS.find((t) => t.key === key && (!t.legacy || creativeWorld)) : undefined;
@@ -2669,7 +2669,7 @@ async function main() {
     }
     // e.code is layout/modifier independent (Alt+1 can produce other e.key values on some OSes).
     const digit = /^Digit([1-9])$/.exec(e.code);
-    if (!digit || !(e.ctrlKey || e.altKey)) return;
+    if (!digit || !(e.ctrlKey || e.altKey) || !strategyCam.inStrategy) return;
     e.preventDefault();
     if (e.repeat) return;
     const slot = Number(digit[1]);
@@ -2755,9 +2755,7 @@ async function main() {
   let canvasPointer: { x: number; y: number } | null = null;
 
   // ---- Village life phase 5: adventure view (close camera, adventure.ts). Compact hero bar (HP, XP, Attack / Interact),
-  // Enter interacts with the building next to the rider, and a small-party command bar: Follow me / Hold / Shape
-  // (Shift+G / H / Q) on the regiment order plumbing, right-click moves / attacks as ever. More than
-  // PARTY_COMMAND_MAX commandable units or a task force selected shows the strategy hint instead.
+  // Enter interacts with the building next to the rider. Soldiers are commanded in strategy mode (F2).
   const heroBarName = document.getElementById("hb-name")!;
   const heroBarHp = document.getElementById("hb-hp")!;
   const heroBarHpText = document.getElementById("hb-hp-text")!;
@@ -2765,16 +2763,11 @@ async function main() {
   const heroBarStam = document.getElementById("hb-stam")!;
   const INTERACT_RANGE_TILES = 2;
   const followMeBtn = document.querySelector<HTMLButtonElement>('#command-bar [data-party="followMe"]');
-  function partyCommandsOn(): boolean {
-    return adventurePrefs.on && !strategyCam.active && !document.body.classList.contains("party-large") && selectedCommandable().length > 0;
-  }
   function refreshAdventureHud() {
     const hudStart=perf.now();
     const units = selectedCommandable();
-    const large = units.length > PARTY_COMMAND_MAX || units.some((u) => strategyApi.regimentOfUnit.get(u.id)?.id.startsWith("tf"));
-    if (document.body.classList.contains("party-large") !== large) document.body.classList.toggle("party-large", large);
-    // Companions: "Follow me" reads "Stop following" when everyone selected already follows you.
-    const followText = units.length > 0 && units.every((u) => u.follow === myId) ? "Stop following" : "Follow me";
+    // Companions: "Join hero" reads "Leave hero" when everyone selected already follows you.
+    const followText = units.length > 0 && units.every((u) => u.follow === myId) ? "Leave hero" : "Join hero";
     const followLabel = Array.from(followMeBtn?.childNodes ?? []).find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
     if (followLabel && followLabel.textContent !== followText) followLabel.textContent = followText;
     const me = latestPlayersForSpells.find((p) => p.id === myId);
@@ -2910,17 +2903,6 @@ async function main() {
     const me=latestPlayersForSpells.find(p=>p.id===myId),inside=!!interiorRef.ui?.active();
     const menu=document.getElementById("main-menu"),talk=document.getElementById("hl-dialogue");
     return{me,inside,enabled:!!me&&!me.dead&&!strategyCam.inStrategy&&!timeControlsApi.currentPaused&&heroModal.hidden&&!!menu?.hidden&&(talk?.hidden??true)&&(document.getElementById('party-panel')?.hidden??true)&&!spellBarApi.spellAim&&(inside||(buildPanel.classList.contains("collapsed")||currentTool===TOOL_NONE)&&selectedIds.size===0&&(heroToolsRef.ui?.combatReady()??true))};
-  },selects:(ctrl)=>{
-    const me=latestPlayersForSpells.find(p=>p.id===myId);if(!me||me.dead)return false;
-    let near=Infinity;
-    const foe=(t:{x:number;y:number})=>{near=Math.min(near,Math.hypot(t.x-me.x,t.y-me.y));};
-    // A town's guards only while that town is hostile (as on the minimap: its keep within 40 tiles).
-    const angry=fortMarkers.filter(f=>f.hostile);
-    for(const m of latestMobs)if(m.hp>0&&(!m.kind.startsWith('town')||(['townGuard','townArcher','townKnight'].includes(m.kind)&&angry.some(f=>Math.hypot(f.keepX-m.x/tileSize,f.keepY-m.y/tileSize)<40))))foe(m);
-    // Heroes of other clans, and in creative mode their soldiers.
-    for(const p of latestPlayersForSpells)if(p.id!==myId&&!p.dead&&!p.inside&&(p.clan??0)!==myClan)foe(p);
-    if(creativeWorld)for(const c of latestColonists)if((c.clan??0)!==myClan&&COMMANDABLE_KINDS.has(c.kind))foe(c);
-    return rightMouseSelects(ctrl,near);
   },clickThrough:(e)=>{
     // A left click on one of your buildings opens it (main pointerup) instead of striking, unless something the
     // strike could hit (server resolvePlayerStrike: mobs but townsfolk, wildlife) is in the swing's reach or under the cursor.
@@ -2951,22 +2933,11 @@ async function main() {
     sendMessage({type:"regimentOrder",unitIds,order:target?{kind:"attack",targetId:target.id}:name==="Rally"?{kind:"move",x:me.x,y:me.y}:{kind:"hold"}});
   };commands.append(b);}
   let nextSquadCheck=0;app.ticker.add(()=>{const now=performance.now();if(now<nextSquadCheck)return;nextSquadCheck=now+250;commands.hidden=strategyCam.active||!!interiorRef.ui?.active()||!myId||!latestColonists.some(c=>c.follow===myId);});
-  function partyCommand(cmd: "followMe" | "hold" | "shape") {
-    if (!partyCommandsOn() || !myId) return;
-    // Companions (server followers.ts): one click toggles following the hero (up to 6; they go indoors with it).
-    if (cmd === "followMe") {
-      const units = selectedCommandable();
-      sendMessage({ type: "follow", unitIds: units.map((u) => u.id), on: !units.every((u) => u.follow === myId) });
-    }
-    else if (cmd === "hold") issueOrder("hold", false);
-    else applyStrategySetting("shape");
-  }
+  // Strategy mode: the selected units join the hero's own following, or leave it (server followers.ts).
   commandBarEl.addEventListener("click", (e) => {
-    if (strategyCam.inStrategy) return;
-    const btn = (e.target as HTMLElement).closest<HTMLElement>(".cmd-btn");
-    if (btn?.dataset.party === "followMe") partyCommand("followMe");
-    else if (btn?.dataset.order === "hold") partyCommand("hold");
-    else if (btn?.dataset.setting === "shape") partyCommand("shape");
+    if ((e.target as HTMLElement).closest<HTMLElement>(".cmd-btn")?.dataset.party !== "followMe" || !strategyCam.inStrategy) return;
+    const units = selectedCommandable();
+    if (units.length) sendMessage({ type: "follow", unitIds: units.map((u) => u.id), on: !units.every((u) => u.follow === myId) });
   });
   document.getElementById("hb-attack")!.addEventListener("click", (e) => {
     (e.currentTarget as HTMLButtonElement).blur();
@@ -2977,11 +2948,6 @@ async function main() {
     (e.currentTarget as HTMLButtonElement).blur();
     adventureInteract();
   });
-  // Shift+G / H / Q with a small party selected in adventure view (else the key is a build hotkey as ever).
-  function adventurePartyKey(e: KeyboardEvent): "followMe" | "hold" | "shape" | null {
-    if (!e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || !partyCommandsOn()) return null;
-    return ({ g: "followMe", h: "hold", q: "shape" } as const)[e.key.toLowerCase() as "g" | "h" | "q"] ?? null;
-  }
   window.addEventListener("keydown", (e) => {
     if (!adventurePrefs.on || strategyCam.active || !myId || e.repeat) return;
     if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
@@ -2991,10 +2957,6 @@ async function main() {
       adventureInteract();
       return;
     }
-    const cmd = adventurePartyKey(e);
-    if (!cmd) return;
-    e.preventDefault();
-    partyCommand(cmd);
   });
 
   strategyBtn.addEventListener("click", () => {
@@ -3188,8 +3150,6 @@ async function main() {
   // Adventure view with a weapon drawn: the press the combat controls let through onto your building (clickThrough)
   // only opens that building (no drag box, no unit / garrison selection that would turn the combat controls off).
   let leftPressBuilding = false;
-  // The press is the right button selecting (see pointerdown): it only ever selects units.
-  let rightPress = false;
   let buildingPressId = -1;
   let orderPress: OrderPress | null = null;
   const lineGuide = new Graphics();
@@ -3206,7 +3166,6 @@ async function main() {
       app.canvas.releasePointerCapture(leftPress.pointerId);
     }
     leftPress = null;
-    rightPress = false;
     dragBox.clear();
   }
 
@@ -3249,7 +3208,6 @@ async function main() {
       return;
     }
     if (e.button === 0) {
-      rightPress = false;
       leftPress = {
         pointerId: e.pointerId,
         screenX: e.clientX,
@@ -3265,16 +3223,6 @@ async function main() {
     // Creative mode: Ctrl+right-click on another clan's unit or an animal force-attacks it (before Ctrl+right selects).
     if (e.button === 2 && selectedIds.size > 0 && socket.readyState === socket.OPEN) {
       if (e.ctrlKey && creativeUi.forceAttackAt(x, y, latestColonists, myClan, Math.max(STRATEGY_HIT_SCREEN_PX / camZoom, tileSize * 0.6))) return;
-    }
-    // Adventure view: Ctrl + the right button always selects, also with soldiers selected (a new selection).
-    // Nobody selected and no build tool in hand: the right button alone selects (with a weapon drawn the left
-    // one strikes; the combat controls keep the right one for the shield while a foe is near).
-    if (e.button === 2 && !strategyCam.inStrategy && (e.ctrlKey || selectedIds.size === 0 && (currentTool === TOOL_NONE || (buildPanel.classList.contains("collapsed") && !!combatControls?.active())))) {
-      leftPress = { pointerId: e.pointerId, screenX: e.clientX, screenY: e.clientY, worldX: x, worldY: y, dragging: false };
-      leftPressBuilding = false;
-      rightPress = true;
-      app.canvas.setPointerCapture(e.pointerId);
-      return;
     }
     if (e.button === 2 && selectedIds.size > 0) {
       if (socket.readyState !== socket.OPEN) return;
@@ -3538,8 +3486,8 @@ async function main() {
       cancelPanDrag();
       return;
     }
-    if (!leftPress || e.button !== (rightPress ? 2 : 0) || e.pointerId !== leftPress.pointerId) return;
-    const press = leftPress, right = rightPress;
+    if (!leftPress || e.button !== 0 || e.pointerId !== leftPress.pointerId) return;
+    const press = leftPress;
     cancelLeftPress();
     const rect = app.canvas.getBoundingClientRect();
     const x = (e.clientX - rect.left - worldLayer.position.x) / camZoom;
@@ -3571,12 +3519,8 @@ async function main() {
         )
         .map((c) => c.id);
       // Strategy mode: whole regiments of anything inside, Shift adds; Alt keeps just the boxed units.
-      if (strategyCam.inStrategy) {
-        const picked = e.altKey ? boxed : wholeRegiments(boxed);
-        setSelection(e.shiftKey ? [...selectedIds, ...picked] : picked);
-      } else {
-        setSelection(boxed);
-      }
+      const picked = e.altKey ? boxed : wholeRegiments(boxed);
+      setSelection(e.shiftKey ? [...selectedIds, ...picked] : picked);
       return;
     }
 
@@ -3601,10 +3545,6 @@ async function main() {
       y,
       Math.max(UNIT_HIT_RADIUS, STRATEGY_HIT_SCREEN_PX / camZoom)
     );
-    if (right) {
-      if (unit) setSelection([unit.id]);
-      return;
-    }
     // Clicking your own hero (closer than any unit) opens the hero sheet, in adventure and strategy view alike.
     const meHit = latestPlayersForSpells.find((pl) => pl.id === myId && !pl.dead);
     const heroHitPx = Math.max(UNIT_HIT_RADIUS, STRATEGY_HIT_SCREEN_PX / camZoom);
@@ -3628,14 +3568,11 @@ async function main() {
         return;
       }
     }
-    if (unit) {
-      // Strategy mode: a unit stands for its whole regiment (Alt+click = just that unit), Shift adds.
-      if (strategyCam.inStrategy) {
-        const picked = e.altKey ? [unit.id] : wholeRegiments([unit.id]);
-        setSelection(e.shiftKey ? [...selectedIds, ...picked] : picked);
-      } else {
-        setSelection([unit.id]);
-      }
+    // F2: adventure mode commands the hero alone; soldiers are picked in strategy mode.
+    if (unit && strategyCam.inStrategy) {
+      // A unit stands for its whole regiment (Alt+click = just that unit), Shift adds.
+      const picked = e.altKey ? [unit.id] : wholeRegiments([unit.id]);
+      setSelection(e.shiftKey ? [...selectedIds, ...picked] : picked);
       return;
     }
 
@@ -3649,7 +3586,7 @@ async function main() {
     if (showInfo) openBuildingInfo(tile.tileX, tile.tileY);
     // Crafting window: clicking one of your workshops opens its trade's tab.
     if (showInfo && isTradeTile(tileValue) && !siteOwners.has(tile.tileY * worldTilesX + tile.tileX)) openCraftWindow(tileValue);
-    if (tile && GARRISON_TILES.has(tileValue)) {
+    if (tile && strategyCam.inStrategy && GARRISON_TILES.has(tileValue)) {
       setSelection(
         latestColonists
           .filter((c) => unitRole(c.kind, c.heroClass) !== undefined && c.postX === tile.tileX && c.postY === tile.tileY)
@@ -3729,10 +3666,10 @@ async function main() {
       }
     }
     // Its button was let go while the other one was down (the browser sends no pointerup for that).
-    if (leftPress && e.pointerId === leftPress.pointerId && !(e.buttons & (rightPress ? 2 : 1))) cancelLeftPress();
+    if (leftPress && e.pointerId === leftPress.pointerId && !(e.buttons & 1)) cancelLeftPress();
     if (leftPress && e.pointerId === leftPress.pointerId) {
       if (
-        !leftPress.dragging && !leftPressBuilding &&
+        !leftPress.dragging && !leftPressBuilding && strategyCam.inStrategy &&
         Math.hypot(e.clientX - leftPress.screenX, e.clientY - leftPress.screenY) > DRAG_THRESHOLD_PX
       ) {
         leftPress.dragging = true;

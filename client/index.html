@@ -1630,10 +1630,6 @@
       #hero-bar .hb-keys { display: flex; gap: 4px; align-items: center; }
       #hero-bar .hb-keys .cmd-btn { padding: 2px 6px; font-size: 11px; }
       #hero-bar .hb-hint { margin-left: auto; opacity: 0.7; font-size: 10px; }
-      #command-bar .adventure-only { display: none; }
-      body.adventure-mode:not(.party-large) #command-bar .adventure-only:not(.cmd-hint),
-      body.adventure-mode:not(.party-large) #command-bar .strategy-only.party-ok { display: flex; }
-      body.adventure-mode.party-large #command-bar .cmd-hint { display: flex; align-items: center; font-size: 12px; opacity: 0.8; }
       #stat-builders { font-size: 12.5px; color: var(--ink-soft); }
       body.hide-minimap #minimap-frame { display: none; }
       body.hide-events #event-feed { display: none; }
@@ -2038,10 +2034,8 @@
       <button class="cmd-btn" data-stance="aggressive" title="Aggressive (E)"><img src="/sprites/icon-stance-aggressive.png" alt="" />Aggressive<kbd>E</kbd></button>
       <span class="cmd-sep strategy-only"></span>
       <button class="cmd-btn strategy-only" data-order="attackMove" title="Attack-move: then right-click / right-drag the ground; halts and fights what it meets (Shift+F, or Ctrl+right-click)"><span class="cmd-glyph">&#x2694;</span>Atk-move<kbd>Shift+F</kbd></button>
-      <span class="cmd-sep adventure-only"></span>
-      <button class="cmd-btn adventure-only" data-party="followMe" title="Follow me: the selected party (up to 6) follows your hero at your pace, defends you and goes into buildings with you (Shift+G; again to stop). Right-click the ground to move them elsewhere (stops following), an enemy to attack it"><span class="cmd-glyph">&#x27A4;</span>Follow me<kbd>Shift+G</kbd></button>
-      <span class="cmd-hint adventure-only">Large force: Tab for full regiment orders</span>
-      <button class="cmd-btn strategy-only party-ok" data-order="hold" title="Hold position: stand and fight from the slot (Shift+H; Shift+click queues)"><span class="cmd-glyph">&#x25C6;</span>Hold<kbd>Shift+H</kbd></button>
+      <button class="cmd-btn strategy-only" data-party="followMe" title="Join the hero: the selected soldiers (up to 20) follow your hero at your pace, defend you and go into buildings with you. Press again to send them back to the army"><span class="cmd-glyph">&#x27A4;</span>Join hero</button>
+      <button class="cmd-btn strategy-only" data-order="hold" title="Hold position: stand and fight from the slot (Shift+H; Shift+click queues)"><span class="cmd-glyph">&#x25C6;</span>Hold<kbd>Shift+H</kbd></button>
       <button class="cmd-btn strategy-only" data-order="retreat" title="Retreat to the nearest Town Center, fighting only when cornered (Shift+R; Shift+click queues)"><span class="cmd-glyph">&#x21B6;</span>Retreat<kbd>Shift+R</kbd></button>
       <button class="cmd-btn strategy-only" data-order="follow" title="Follow: then right-click a friendly unit or rider (Shift+G)"><span class="cmd-glyph">&#x27A4;</span>Follow<kbd>Shift+G</kbd></button>
       <button class="cmd-btn strategy-only" data-order="charge" title="Charge: then right-click an enemy; knights / cavalry / champions run at it at full speed (Shift+C)"><span class="cmd-glyph">&#x21E2;</span>Charge<kbd>Shift+C</kbd></button>
@@ -2050,7 +2044,7 @@
       <button class="cmd-btn strategy-only" data-setting="holdFire" title="Hold fire: archers, catapults and hero auto-spells only shoot what they are ordered to (Shift+T)"><span class="cmd-glyph">&#x2298;</span>Hold fire<kbd>Shift+T</kbd></button>
       <button class="cmd-btn strategy-only" data-setting="skirmish" title="Skirmish: ranged units back off from melee within 4 tiles (Shift+V)"><span class="cmd-glyph">&#x21C4;</span>Skirmish<kbd>Shift+V</kbd></button>
       <button class="cmd-btn strategy-only" data-setting="cycleCharge" title="Cycle charge: on a charge order, cavalry withdraw after the blow and charge again (Alt+C)"><span class="cmd-glyph">&#x21BB;</span>Cycle<kbd>Alt+C</kbd></button>
-      <button class="cmd-btn strategy-only party-ok" data-setting="shape" title="Formation: Line / Block / Wedge / Loose (spread out: less arrow damage, weaker in melee) / Shield wall (melee troops: slow, far less arrow damage from the front) (Shift+Q cycles)"><span class="cmd-glyph">&#x25B3;</span><span class="cmd-shape">Shape</span><kbd>Shift+Q</kbd></button>
+      <button class="cmd-btn strategy-only" data-setting="shape" title="Formation: Line / Block / Wedge / Loose (spread out: less arrow damage, weaker in melee) / Shield wall (melee troops: slow, far less arrow damage from the front) (Shift+Q cycles)"><span class="cmd-glyph">&#x25B3;</span><span class="cmd-shape">Shape</span><kbd>Shift+Q</kbd></button>
     </div>
     <div id="spell-bar" hidden></div>
     <div id="hero-bar">

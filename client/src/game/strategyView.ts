@@ -404,6 +404,7 @@ export function createStrategyView(game: StrategyViewContext) {
       strategyWasActive = active;
       applyStrategyVisibility();
       document.body.classList.toggle("strategy-mode", active);
+      if (!active) setSelection([]);
     }
     const label = strategyCam.inStrategy ? (adventurePrefs.on ? "Adventure" : "Exit") : adventurePrefs.on ? "Strategy" : "Command";
     if (strategyBtn.textContent !== label) strategyBtn.textContent = label;

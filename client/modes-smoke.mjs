@@ -29,6 +29,22 @@ try {
   await page.keyboard.press("Tab"); await sleep(1200);
   await page.keyboard.press("Tab"); await sleep(1500);
   check(!(await inStrategy()) && (await runs()), "going back without Play starts the day again");
+  // F2: adventure mode controls only the hero.
+  const me = await page.evaluate(() => { const p = window.__snap.players[0]; return { x: p.x, y: p.y }; });
+  for (const [dx, dy] of [[60, 0], [60, 40]]) await g.hook("spawnSoldier", { x: me.x + dx, y: me.y + dy, kind: "knight" });
+  await sleep(1500);
+  const centre = { x: 683, y: 384 };
+  const ring = () => page.evaluate(() => !document.getElementById("stat-selected").hidden || !document.getElementById("command-bar").hidden);
+  for (const button of ["left", "right"]) for (let dx = 60; dx <= 200; dx += 20) await page.mouse.click(centre.x + dx, centre.y, { button });
+  check(!(await ring()), "clicking around the soldiers beside the hero selects nobody");
+  await page.mouse.move(centre.x + 30, centre.y - 150); await page.mouse.down(); await page.mouse.move(centre.x + 350, centre.y + 200, { steps: 5 }); await page.mouse.up();
+  check(!(await ring()), "a dragged box selects nobody");
+  await page.keyboard.press("Tab"); await sleep(1500);
+  await page.mouse.move(620, 520); await page.mouse.down(); await page.mouse.move(800, 372, { steps: 5 }); await page.mouse.up(); await sleep(400);
+  check(await ring(), "the same box in strategy mode picks them");
+  await g.shot("f2-strategy-selected.png");
+  await page.keyboard.press("Tab"); await sleep(1500);
+  check(!(await ring()), "back in adventure mode they are let go");
 } catch (e) {
   check(false, `stopped early: ${e.message}`);
 }
