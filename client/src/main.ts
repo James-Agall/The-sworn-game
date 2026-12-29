@@ -151,6 +151,7 @@ import { createBuildingPanel } from "./game/buildingPanel";
 import { isTradeTile, openCraftWindow, setCraftHeroInside } from "./craftWindow";
 import { buildProblem, inOrderRange } from "./strategy/buildCheck";
 import { manageStyles } from "./strategy/manage";
+import { setupKeyStrip } from "./keyStrip";
 import { closeWindows, setupMenus, windowsOpen } from "./game/menus";
 import { setupTownsWindow } from "./strategy/towns";
 import { setupArmyWindow } from "./strategy/army";
@@ -3869,6 +3870,7 @@ async function main() {
 
 // Before every other key listener on the window: the player's own keys (Settings).
 installKeymap();
+setupKeyStrip();
 // The in-game guide (? / the Guide buttons): set up first, so it also opens from the main menu and its Esc wins.
 setupGuide();
 // Developer panel for the NPC strategy engine: ?strategyDebug=1 (the server also needs SWORN_STRATEGY_DEBUG=1).

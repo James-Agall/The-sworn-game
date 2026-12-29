@@ -152,6 +152,15 @@ try {
   await page.keyboard.press("Escape"); await sleep(300);
   check(many.length >= 2 && !(await shut()).length && (await inStrategy()), `one Escape closes them all (${many})`);
   await go("Work"); await sleep(300); await page.keyboard.press("Tab"); await sleep(1500);
+  // F9: the key strip shows the mode's keys, F1 hides it and brings it back.
+  const strip = () => page.evaluate(() => { const e = document.getElementById("key-strip"); return e.hidden ? "" : e.innerText.replace(/\s*\n\s*/g, " | "); });
+  await sleep(400); const adv = await strip(); await g.shot("f9-adventure.png");
+  await page.keyboard.press("Tab"); await sleep(1500); const strat = await strip(); await g.shot("f9-strategy.png");
+  await page.keyboard.press("Tab"); await sleep(1500);
+  check(/talk, gather/.test(adv) && /troops/.test(adv) && /strategy mode/.test(adv) && /order, or put away/.test(strat) && /back to your hero/.test(strat), `keys per mode: ${adv} // ${strat}`);
+  await page.keyboard.press("F1"); await sleep(400); const off = await strip();
+  await page.keyboard.press("F1"); await sleep(400);
+  check(off === "" && (await strip()) === adv, "F1 hides the strip and shows it again");
   check(!(await shut()).length && !(await inStrategy()), "town windows close on going back to the hero");
 } catch (e) {
   check(false, `stopped early: ${e.message}`);

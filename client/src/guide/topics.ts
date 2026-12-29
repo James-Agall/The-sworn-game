@@ -64,7 +64,7 @@ export const TOPICS: GuideTopic[] = [
     id: "start",
     title: "Getting started",
     blurb: "Your first day: the menu, the camera, the goal card and what to do before the first night.",
-    bindings: ["guide", "move", "interact", "tab", "herosheet", "pause", "speed"],
+    bindings: ["guide", "keystrip", "move", "interact", "tab", "herosheet", "pause", "speed"],
     sections: [
       {
         heading: "Pick a start",
