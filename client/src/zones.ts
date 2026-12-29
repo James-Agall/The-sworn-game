@@ -2,6 +2,7 @@
 // loose goods (always shown), translucent zone overlays (strong while a Zones tool is in hand), and the zone list
 // panel (rename, crop, stockpile filters, delete, which zone a paint drag extends). Crops and loose goods use
 // sprite art with procedural loading fallbacks; zone outlines remain translucent Graphics.
+import { fieldTiles } from "./fieldTiles";
 import { Container, Graphics, Sprite, Texture } from "pixi.js";
 import { loadTexture } from "./atlas";
 import type { ClientMessage } from "@colony/shared/protocol";
@@ -44,7 +45,7 @@ const PILE_COLOR: Record<string, number> = {
   cotton: 0xd8e0c0, clothes: 0x6080c0, tools: 0x707070, luxuryItems: 0xc0a0e0, gold: 0xf0d040, alcohol: 0xa06030,
 };
 
-export function setupZones(opts: { tileSize: () => number; worldTilesX: () => number; send: (m: ClientMessage) => void; orchardTrees: (tiles: number[]) => void }): ZonesUi {
+export function setupZones(opts: { tileSize: () => number; worldTilesX: () => number; send: (m: ClientMessage) => void; orchardTrees: (tiles: number[]) => void; /** fieldTiles.ts changed. */ fields: () => void }): ZonesUi {
   const ground = new Container();
   const cropG = new Graphics();
   const pileG = new Graphics();
@@ -248,13 +249,28 @@ export function setupZones(opts: { tileSize: () => number; worldTilesX: () => nu
     pileG.clear();
     overlay.clear();
     const cropOf = new Map<number, CropId>();
+    fieldTiles.clear();
     const zoneOf = new Map<number, number>();
     for (const z of latest.zones) {
       const tiles = rleDecode(z.tiles);
       for (const i of tiles) {
         zoneOf.set(i, z.id);
         if (z.crop) cropOf.set(i, z.crop);
+        if (z.kind === "growing" || z.kind === "orchard") fieldTiles.add(i);
       }
+    }
+    opts.fields();
+    // F21: ground of a growing zone nobody has tilled yet already shows as one field, paler than the tilled soil.
+    const known = new Set(latest.crops.filter((_, k) => k % 2 === 0));
+    for (const i of cropOf.keys()) {
+      if (known.has(i)) continue;
+      const soil = art.get("/sprites/crops/soil_tilled.png");
+      if (!soil) break;
+      const s = new Sprite(soil);
+      s.position.set((i % W) * ts, Math.floor(i / W) * ts);
+      s.width = s.height = ts;
+      s.alpha = 0.55;
+      spriteLayer.addChild(s);
     }
     // Crops (stand-ins: tilled soil, seeds, sprouts, ripe heads). Code: stage (bits 0-2), tended / watered (bit 3,
     // darker soil), a hero plot's own crop index + 1 (bits 4+).

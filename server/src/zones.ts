@@ -40,7 +40,9 @@ import { advanceAlongPath, findAdjacentWalkable, findPath, isWalkableTile } from
 import { clanById, clanIdAt, isForeignClanTile, townCentersOfClan, withClan } from "./clans.js";
 import { FERTILISER_GROWTH_BONUS, HAY_PER_WHEAT_HARVEST } from "@colony/shared/animals";
 import { gatesOpen, } from "./progression.js";
-import { tileIndicesOf } from "./chunks.js";
+import { setTile, tileIndicesOf } from "./chunks.js";
+import { broadcastTileUpdate } from "./net.js";
+import { isInOvergrownLandmark } from "./overgrownLandmarks.js";
 import { roomAtIndex } from "./structures.js";
 
 import { ensurePaddocks, paddockGrassForSave, paddockSnapshot, restorePaddocks } from "./paddocks.js";
@@ -165,6 +167,20 @@ function tileOk(kind: ZoneKind, i: number, clan: number): boolean {
   return state.tiles[i] === TileType.Empty || isWalkableTile(x, y);
 }
 
+// F21: what a farm zone clears away under it. Trees and rock stay: they are worth cutting.
+const UNDERGROWTH = new Set<number>([TileType.BerryBush, TileType.BerryBushPicked, TileType.MushroomPatch, TileType.MushroomPatchPicked, TileType.Overgrowth]);
+function clearField(z: ZoneRec, list: number[]) {
+  let stands = 0;
+  for (const i of list) {
+    const x = i % W(), y = Math.floor(i / W()), t = state.tiles[i];
+    if (zoneOfTile.has(i) || t === TileType.Empty || ownerAt(i) !== 0 || isForeignClanTile(x, y, z.clan)) continue;
+    if (!UNDERGROWTH.has(t) || isInOvergrownLandmark(x, y)) { stands++; continue; }
+    setTile(i, TileType.Empty);
+    broadcastTileUpdate(x, y, TileType.Empty);
+  }
+  return stands;
+}
+
 function inEditRange(player: Player, x: number, y: number): boolean {
   const r = ZONE_EDIT_RANGE_TILES;
   const p = tileOfPixel(player.x, player.y);
@@ -242,7 +258,9 @@ export function handleZoneEdit(player: Player, m: Record<string, unknown>) {
         const crop = CROPS.includes(m.crop as CropId) && !isRareCrop(m.crop as CropId) ? (m.crop as CropId) : undefined;
         z = createZone(clan, kind, crop);
       }
+      const stands = z.kind === "growing" || z.kind === "orchard" ? clearField(z, list) : 0;
       addZoneTiles(z, list);
+      if (stands) sendEvent(player, "build", `${stands} tile${stands === 1 ? "" : "s"} of the field ${stands === 1 ? "is" : "are"} taken by trees, rock or buildings: clear them and paint there again`);
       if(z.kind==="home" && process.env.SWORN_HOME_LOTS!=="0" && list.some(i=>homeExposed(i)))sendEvent(player,"build","Some home lots are outside a protective wall. Residents may still build there.");
       if (z.tiles.size === 0) zones.delete(z.id);
       break;

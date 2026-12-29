@@ -53,6 +53,7 @@ import { GameConnection, createConnectionNotice } from "./connection";
 import { makeStructureTextures } from "./structureArt";
 import { STRUCTURE_ART_URLS } from "./spriteRegistry";
 import { setupZones } from "./zones";
+import { fieldTiles } from "./fieldTiles";
 import { setupBlueprints } from "./blueprints";
 import { BLUEPRINT_TOOL } from "@colony/shared/buildingTemplates";
 import {
@@ -882,7 +883,7 @@ async function main() {
     send: (m) => sendMessage(m), sound: (key) => sound.play(key), tileAt: (tx, ty) => tileAt(tx, ty),
     order: (tile, recipeId) => { if (isTradeTile(tile)) sendMessage({ type: "setTradeOrder", tile, recipeId, mode: "make", amount: 1, add: true }); },
   });
-  const zonesUi = setupZones({ tileSize: () => tileSize, worldTilesX: () => worldTilesX, send: (m) => sendMessage(m), orchardTrees: (tiles) => setOrchardTrees(tiles) });
+  const zonesUi = setupZones({ tileSize: () => tileSize, worldTilesX: () => worldTilesX, send: (m) => sendMessage(m), orchardTrees: (tiles) => setOrchardTrees(tiles), fields: () => { for (const [i, s] of decorSprites) s.visible = tiles[i] === TileType.Empty && !fieldTiles.has(i); } });
   worldLayer.addChild(zonesUi.ground);
   worldLayer.addChild(zonesUi.overlay);
   // Inventory 2026-11-26: stacks dropped on the ground (snapshot `ground`), over the floor and zone goods.
@@ -1488,7 +1489,7 @@ async function main() {
     showOrchardTree(tx, ty);
     if (isWaterTile(previous) !== isWaterTile(tile)) refreshWaterAround(tx, ty);
     const decor = decorSprites.get(index);
-    if (decor) decor.visible = tile === TileType.Empty;
+    if (decor) decor.visible = tile === TileType.Empty && !fieldTiles.has(index);
     // Neighbouring roads re-pick their autotile piece (this tile may have become / stopped being road),
     // and neighbouring walls / gates their connector piece / orientation.
     for (const [nx, ny] of [[tx, ty - 1], [tx + 1, ty], [tx, ty + 1], [tx - 1, ty]]) {

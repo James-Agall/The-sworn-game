@@ -231,4 +231,5 @@ server/town-work-test.mts
 server/newcomers-test.mts
 server/prison-test.mts
 server/warden-test.mts
+server/field-test.mts
 server/walled-mine-test.mts

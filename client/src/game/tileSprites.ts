@@ -1,4 +1,5 @@
 // tileSprites.ts: which picture a tile gets and where: buildings, walls, gates, roads, ground and flowers.
+import { fieldTiles } from "../fieldTiles";
 import { Biome, GATE_FLAG_OPEN, GATE_FLAG_OVERRUN, isBridgeTile, isRoadTile, isWaterTile, type SiteFaction, type SiteSnapshot, TileType } from "@colony/shared/protocol";
 import { type Footprint, FOOTPRINT_BY_TILE, footprintAnchorOf, placedFootprintAt } from "@colony/shared/buildings";
 import { connectionMask, fortAnchor, fortPartner, isFortPart, isLargeGate, isWideBridge, moatConnects, wallConnects } from "@colony/shared/fortifications";
@@ -726,7 +727,7 @@ export function createTileSprites(game: TileSpritesContext) {
         const offsetX = (tileHash01(x, y, 3) - 0.5) * game.tileSize * 0.4;
         const offsetY = (tileHash01(x, y, 4) - 0.5) * game.tileSize * 0.3;
         sprite.position.set(x * game.tileSize + game.tileSize / 2 + offsetX, (y + 0.85) * game.tileSize + offsetY);
-        sprite.visible = (game.tiles[index] ?? TileType.Empty) === TileType.Empty;
+        sprite.visible = (game.tiles[index] ?? TileType.Empty) === TileType.Empty && !fieldTiles.has(index);
         decorSpriteLayer.addChild(sprite);
         decorSprites.set(index, sprite);scenery.track("d:"+index,sprite,decorSpriteLayer,false);
       }
