@@ -4,6 +4,9 @@
 // by itself; the few numbers that only exist on the server are written out and named in a comment.
 //
 // A section body is a list of strings: a string starting with "- " is a bullet, anything else a paragraph.
+import { RANK_GOALS, RANK_NAMES, RANK_UNLOCKS } from "@colony/shared/ranks";
+import { PROGRESSION_BUILDING_LABEL } from "@colony/shared/progression";
+import type { TileType } from "@colony/shared/protocol";
 import { REST_HEAL_DAYS } from "@colony/shared/rooms";
 import { DISH_IDS, DISHES, GARDEN, KNOWN_DISHES, TROOP_MEAL_SOLDIERS, dishCostText, mealEffectText } from "@colony/shared/cooking";
 import { WOLF_CARCASS, WOLF_LEADER_CARCASS } from "@colony/shared/animals";
@@ -64,7 +67,7 @@ export const TOPICS: GuideTopic[] = [
     id: "start",
     title: "Getting started",
     blurb: "Your first day: the menu, the camera, the goal card and what to do before the first night.",
-    bindings: ["guide", "keystrip", "move", "interact", "tab", "herosheet", "pause", "speed"],
+    bindings: ["guide", "keystrip", "goals", "move", "interact", "tab", "herosheet", "pause", "speed"],
     sections: [
       {
         heading: "Pick a start",
@@ -92,7 +95,9 @@ export const TOPICS: GuideTopic[] = [
       {
         heading: "The first day",
         body: [
-          "- Follow the goal card: place a building, assign a worker, arm a unit, then survive the nights. Each goal pays a reward into your stores.",
+          `- The goal card (top right) lists what makes your ${RANK_NAMES[0]} a ${RANK_NAMES[1]}: ${RANK_GOALS[0].map((g) => g.label[0].toLowerCase() + g.label.slice(1)).join(", ")}. A goal ticks off when it is met and stays so; . hides or shows the card.`,
+          `Each rank opens buildings (${[1, 2].map((r) => `${RANK_NAMES[r]}: ${Object.entries(RANK_UNLOCKS).filter(([, n]) => n === r).map(([t]) => PROGRESSION_BUILDING_LABEL[Number(t) as TileType]).join(", ")}`).join("; ")}) and brings more people looking for a home. A ${RANK_NAMES[2]} needs: ${RANK_GOALS[1].map((g) => g.label[0].toLowerCase() + g.label.slice(1)).join(", ")}.`,
+          "- Below it runs a longer track: place a building, assign a worker, arm a unit, then survive the nights. Each goal pays a reward into your stores.",
           "- Open the Build tab (right edge of the screen) and place a Lumberjack and some Cottages. Builders carry the materials and raise each site. Some buildings need a tool or another building first (a Quarry needs a stone pickaxe in store): the tooltip says what is missing.",
           "- Paint a Wheat field (Zones) so your villagers have food, and a Stockpile for the harvest.",
           "- Progression (strategy mode, Town menu) shows what each building needs first. The colony bar (top left) shows people, the time, food days and the threat; the Stockpile tab (left edge) lists your goods.",

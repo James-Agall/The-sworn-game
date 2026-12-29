@@ -38,6 +38,7 @@ export const BINDINGS: Binding[] = [
   { id: "pause", keys: ["Shift", "Space"], context: "general", action: "Pause / resume the game for everyone (also the Pause button)", check: { file: "game/timeControls.ts", has: 'e.code === "Space"' } },
   { id: "speed", keys: ["Shift", "[ / ]"], context: "general", action: "Slower / faster game speed: 1/4, 1/2, 1x, 2x (also the speed buttons)", check: { file: "game/timeControls.ts", has: 'e.code === "BracketLeft"' } },
   { id: "keystrip", keys: ["F1"], context: "general", action: "Hide or show the short list of keys under the header", check: { file: "keyStrip.ts", has: 'e.key !== "F1"' } },
+  { id: "goals", keys: ["."], context: "general", action: "Hide or show the goal card (what makes your town a Village, then a Town)", check: { file: "rankGoals.ts", has: 'e.key !== "."' } },
   { id: "herosheet", keys: ["`"], context: "general", action: "Hero sheet: character, equipment stand, pack, armoury, family (also in the Hero menu, or click your hero)", check: { file: "game/heroSheet.ts", has: 'e.code === "Backquote"' } },
   { id: "journal", keys: ["J"], context: "general", action: "Adventure journal: your adventures, objectives and notes", check: { file: "adventureJournal.ts", has: "e.key.toLowerCase()!=='j'" } },
   { id: "craft", keys: ["Shift", "C"], context: "general", action: "Crafting panel: make tools and goods by hand (also Crafting in the Town menu)", check: { file: "progressionPanel.ts", has: 'e.code !== "KeyC" || !e.shiftKey' } },

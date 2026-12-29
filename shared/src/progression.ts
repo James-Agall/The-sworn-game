@@ -632,6 +632,10 @@ export const PROFESSION_LABEL: Record<Profession, string> = {
 // Names for the buildings the table refers to (needs text).
 export const PROGRESSION_BUILDING_LABEL: Partial<Record<TileType, string>> = {
   [TileType.LumberjackPost]: "Lumberjack",
+  [TileType.Market]: "Bazaar",
+  [TileType.Tavern]: "Tavern",
+  [TileType.GoldShop]: "Trading Post",
+  [TileType.LuxuryWorkshop]: "Jeweler's Workshop",
   [TileType.CharcoalBurner]: "Charcoal Burner",
   [TileType.Bloomery]: "Bloomery",
   [TileType.BarnPost]: "Barn",

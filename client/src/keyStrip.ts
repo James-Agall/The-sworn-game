@@ -39,7 +39,7 @@ body.strategy-mode:not(.stockpile-open) #key-strip{left:44px}`;
     const sig = rows.map(([k]) => k).join();
     if (sig === shown && !force) return;
     shown = sig;
-    el.replaceChildren(...[...rows, ["F1", "hide these keys"] as Row].map(([k, what]) => {
+    el.replaceChildren(...[...rows, [".", "goals: hide, show"] as Row, ["F1", "hide these keys"] as Row].map(([k, what]) => {
       const row = document.createElement("div"), b = document.createElement("b");
       b.textContent = keyHint(k);
       row.append(b, ` ${what}`);

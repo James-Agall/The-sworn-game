@@ -1,5 +1,6 @@
 // Progression tree + Crafting panel + the "Progression & crafting" book (the server's `progression` snapshot).
 // Lifted verbatim from main.ts.
+import { setupRankGoals } from "./rankGoals";
 import { type ChainStep, type ItemId, PROGRESSION, PROGRESSION_BUILDING_LABEL, QUALITY_GRADES } from "@colony/shared/progression";
 import { TileType } from "@colony/shared/protocol";
 import type { ClientMessage, ProgressionSnapshot } from "@colony/shared/protocol";
@@ -47,6 +48,7 @@ export function setupProgressionPanel(deps: ProgressionPanelDeps): ProgressionPa
   let progressionLocked: Record<number, string[]> = {};
   let progressionSig = "";
   let latestProgression: ProgressionSnapshot | undefined;
+  const showRankGoals = setupRankGoals();
   const progressPanelEl = document.getElementById("progress-panel")!;
   const progressCraftsEl = document.getElementById("progress-crafts")!;
   const nextBarEl = document.getElementById("next-bar")!;
@@ -98,6 +100,7 @@ export function setupProgressionPanel(deps: ProgressionPanelDeps): ProgressionPa
     if (sig === progressionSig) return;
     progressionSig = sig;
     latestProgression = p;
+    showRankGoals(p?.rank);
     progressionLocked = p && !p.open ? p.locked : {};
     for (const [tile, btn] of toolButtonEls) {
       const needs = progressionLocked[tile];
