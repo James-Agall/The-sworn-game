@@ -3,6 +3,9 @@
 // back. Also the saved part of the steward's work (progress.steward). A leaf file: no imports from the simulation.
 import type { StewardObjective } from "@colony/shared/partyLife";
 
+// F26: what the town needs most now (stewardAdvice.ts fills it in; the active clan).
+export const adviceHooks: { say: () => string } = { say: () => "" };
+
 export interface StewardTally { upgrades: number; soldiers: number; arms: number; tax: number; repairs: number; raids: number }
 export interface StewardState {
   objective: StewardObjective;
@@ -14,7 +17,7 @@ export const STEWARD_TAX_MOOD = 8, STEWARD_LOG = 8;
 // Happiness points while the steward taxes the households.
 export const taxMood = (s: StewardState | undefined) => (s?.objective === "taxes" && s.away ? -STEWARD_TAX_MOOD : 0);
 
-export type StewardWord = { kind: "order"; objective: StewardObjective } | { kind: "yes" | "no" | "report" | "unclear" | "chat" };
+export type StewardWord = { kind: "order"; objective: StewardObjective } | { kind: "yes" | "no" | "report" | "needs" | "unclear" | "chat" };
 
 // The plain name of an objective settles it; other words of its trade count only when no objective is named.
 const NAMED: [StewardObjective, RegExp][] = [
@@ -32,6 +35,7 @@ const YES = /^(?:yes|aye|yep|yeah|ok|okay|do it|do that|do so|go ahead|agreed|ri
 const NO = /^(?:no|nay|nope|wait|hold on|never ?mind|forget it|cancel|not that)\b/;
 const STEADY = /\b(?:no orders?|as you were|stop (?:that|everything|your work)|set (?:the|my|that) orders? aside|only (?:the )?repairs?|just (?:the )?repairs?)\b/;
 const ASKS = /^(?:how|what|why|who|when|where|is|are|did|do|have|has|any)\b/;
+const NEEDS = /\b(?:needs?|lack(?:s|ing)?|short of|advice|advise|counsel|should (?:i|we)|(?:what|which) (?:is )?next)\b/;
 const TOWN = /\b(?:town|home|news|report|happened|done|away|raids?|raiders|doing|going)\b/;
 const COMMAND = /\b(?:orders?|focus|priority|first|see to|look after|take care|run|manage|spend|put|raise|while i|make sure|work on)\b/;
 
@@ -45,6 +49,7 @@ export function readOrder(said: string, pending?: StewardObjective): StewardWord
     if (NO.test(s) && !about.length) return { kind: "no" };
   }
   if (STEADY.test(s)) return { kind: "order", objective: "steady" };
+  if ((ASKS.test(s) || /\b(?:advice|advise|counsel)\b/.test(s)) && NEEDS.test(s)) return { kind: "needs" };
   if (ASKS.test(s)) return { kind: about.length || TOWN.test(s) ? "report" : "chat" };
   // "No, the army": what follows the no is the order.
   const rest = s.replace(NO, "");

@@ -41,9 +41,10 @@ is("Raise taxes!", "order", "taxes"); is("fill the treasury", "order", "taxes");
 is("only repairs, please", "order", "steady");
 is("army or taxes, you choose", "unclear"); is("don't raise taxes", "unclear"); is("look after the town", "unclear"); is("soldiers instead of taxes", "unclear");
 is("How is the army?", "report"); is("what happened while I was away?", "report"); is("nice weather", "chat");
+is("What does the town need?", "needs"); is("what should we build next", "needs"); is("I need your advice", "needs");
 is("yes", "yes", undefined, "army"); is("Aye, the army", "yes", undefined, "army"); is("yes, but not yet", "unclear", undefined, "army");
 is("no", "no", undefined, "army"); is("no, taxes", "order", "taxes", "army"); is("hmm", "unclear", undefined, "army");
-ok(true, "21 lines are read as orders, answers, questions, or unclear");
+ok(true, "24 lines are read as orders, answers, questions, or unclear");
 
 // ---- the town ----
 loadCampTemplates(); loadBuildingTemplates(); loadSettlementTemplates(); loadSiteTemplates();
@@ -93,6 +94,26 @@ handleDialogueChoice(p, choices.indexOf("Raise taxes."));
 ok(/tax the households/.test(line) && objective() === "army", "the menu's order is repeated back too");
 handleDialogueChoice(p, choices.findIndex((c) => c.startsWith("No")));
 ok(objective() === "army", "and a no changes nothing");
+
+// ---- F26: what the town needs most ----
+await import("./src/stewardAdvice.js");
+const asks = () => { talk(); handleDialogueChoice(p, choices.indexOf("What does the town need most?")); return line; };
+const stock = structuredClone(state.stock), people = [...colonists.values()];
+Object.assign(state.stock, { grain: 5, meat: 0, fruit: 0 });
+ok(/^"What we need most: food\. The stores hold/.test(asks()), `short of food: ${line}`);
+Object.assign(state.stock, stock);
+const free = people.filter((c) => c.kind === "villager");
+for (const c of free) c.kind = "farmer";
+ok(/need most: workers\./.test(asks()), `nobody free: ${line}`);
+Object.assign(state.stock, { grain: 5, meat: 0, fruit: 0 });
+ok(/need most: food\..*After that: workers/.test(asks()), `short of both, food comes first: ${line}`);
+Object.assign(state.stock, stock);
+for (const c of free) c.kind = "villager";
+state.stock.wood = 3;
+ok(!/need most: (food|workers)/.test(asks()) && /wood/i.test(line), `short of wood: ${line}`);
+Object.assign(state.stock, stock);
+await say("what does the town need?");
+ok(!/not sure|order/.test(line) && line.length > 20, `asked in words: ${line}`);
 
 // ---- five days away under each objective ----
 const run = (ticks: number) => { for (let i = 0; i < ticks; i++) stepSimulation(); };

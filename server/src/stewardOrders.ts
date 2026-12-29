@@ -7,7 +7,7 @@ import { roleHolder } from "./companionRoles.js";
 import { llm } from "./llm/client.js";
 import { exactObject } from "./llm/guard.js";
 import { type Clan, colonists, players, state } from "./state.js";
-import { newTally, readOrder, type StewardState } from "./stewardWords.js";
+import { adviceHooks, newTally, readOrder, type StewardState } from "./stewardWords.js";
 import type { Player } from "./types.js";
 
 export const STEWARD_AWAY_TILES = 100;
@@ -57,12 +57,13 @@ export function stewardNode(clan: Clan, node: string): StewardLine {
   if (op === "ask" && STEWARD_OBJECTIVES.some((d) => d.id === arg)) return repeat(clan, arg as StewardObjective);
   if (op === "yes") return agree(clan);
   if (op === "no") { asked.delete(clan.id); return { line: `"Then I have changed nothing. What shall I put first?"`, choices: OFFERS }; }
+  if (op === "needs") return { line: `"${adviceHooks.say()}"`, choices: OFFERS };
   if (op === "report") {
     const last = work.log.at(-1);
     return { line: `"My order: ${def(work.objective).label.toLowerCase()}. ${last ? `Last report, day ${last.day}. ${last.text}` : "I have had no days alone with the town yet."}"`, choices: OFFERS };
   }
   asked.delete(clan.id);
-  return { line: `"The town is in good hands. My order is: ${def(work.objective).label.toLowerCase()}. What shall I put first while you are away?"`, choices: [...OFFERS, { label: "What have you to report?", next: "steward:report" }] };
+  return { line: `"The town is in good hands. My order is: ${def(work.objective).label.toLowerCase()}. What shall I put first while you are away?"`, choices: [{ label: "What does the town need most?", next: "steward:needs" }, ...OFFERS, { label: "What have you to report?", next: "steward:report" }] };
 }
 const question = (clan: Clan): StewardLine => {
   const o = asked.get(clan.id);
@@ -75,6 +76,7 @@ export function stewardHears(clan: Clan, said: string, model: boolean): StewardL
   if (w.kind === "order") return repeat(clan, w.objective);
   if (w.kind === "yes") return agree(clan);
   if (w.kind === "no") return stewardNode(clan, "steward:no");
+  if (w.kind === "needs") return stewardNode(clan, "steward:needs");
   if (w.kind === "report") return stewardNode(clan, "steward:report");
   if (w.kind === "chat" && model) return undefined;
   return model && !asked.has(clan.id) ? "unsure" : question(clan);

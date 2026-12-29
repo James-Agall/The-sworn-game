@@ -533,6 +533,7 @@ export const TOPICS: GuideTopic[] = [
         body: [
           "A Keep hero left at home as steward (Hero menu, Companions) runs your towns once nobody of yours is within 100 tiles: repairs first, then what you asked for, and always leaving a reserve in the stores. A report comes each morning.",
           "- Industry: better workplaces, then homes. Army: soldiers for the garrison, weapons and armour, better camps. Taxes: half a gold for each working adult a day, for 8 happiness. Repairs only: nothing else.",
+          "- Ask the steward what the town needs most (food, workers, houses, materials, or the next goal on the goal card): the answer comes from the stores as they stand.",
           "- Give the order in the Party panel, or just tell the steward in talk; the steward repeats it back, and a yes settles it.",
         ],
       },
