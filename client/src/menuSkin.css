@@ -86,7 +86,8 @@ select,input[type=text],input[type=number] { background:#fbf5e5;color:var(--ink)
 #build-panel {top:var(--toolbar-bottom,120px)!important;}
 #goods-scroll {flex:1;min-height:0;}
 #economy-panel-toggle,#build-panel-toggle {background:var(--scroll-paper)!important;color:#392b1d!important;border:1px solid #8d663b!important;box-shadow:0 2px 8px #0006!important;}
-#colony-header {position:fixed;left:12px;top:12px;width:calc(55vw - 24px);max-width:1250px;box-sizing:border-box;padding:6px 12px;z-index:12;}
+/* Hangs from the top edge of the screen. */
+#colony-header {position:fixed;left:12px;top:0;width:calc(55vw - 24px);max-width:1250px;box-sizing:border-box;padding:6px 12px;z-index:12;border-top:0!important;border-top-left-radius:0!important;border-top-right-radius:0!important;}
 #colony-commands {display:flex;align-items:center;gap:4px;float:left;margin:0 14px 4px 0;}
 #colony-commands .control-btn {font:12px Georgia;padding:5px 8px;background:#f6e7c1;color:#392b1d;border:1px solid #9b794e;border-radius:3px;box-shadow:inset 0 1px #fff8;}
 #colony-commands .control-btn.active {background:#725536;color:#fff0cc;}
@@ -123,7 +124,7 @@ body.stockpile-open #hero-bar {left:310px!important;}
 #progression-book .craft-search {background:#fff2d4!important;color:#392b1d!important;border:1px solid #a88856!important;}
 body.interior-mode #colony-header {display:none;}
 @media(max-width:1200px) {
- #colony-header {width:calc(52vw - 20px);left:8px;top:8px;padding:5px 8px;}
+ #colony-header {width:calc(52vw - 20px);left:8px;padding:5px 8px;}
  #control-buttons {width:calc(48vw - 20px);right:8px;top:8px;}
  #hero-hotbar {left:auto!important;right:12px;transform:none!important;max-width:calc(100vw - 620px);}
 }
