@@ -18,6 +18,7 @@
 //    WORK_UNASSIGN_HOLD_TICKS) or its work type is set off. Sleep, meals and shelter are unchanged.
 // Runtime job state is not saved (a load re-decides); priorities and the mode are.
 import { modWorkMult } from "./modBuildings.js";
+import { cancelOwnWork, foodCallsFirst, foodShort, hasOwnWork, linkOwnWork, ownWorkLabel, ownWorkType, pruneOwnWork, resetOwnWork, startOwnWork, stepOwnWork } from "./ownWork.js";
 import { giveUpStation, roundOf, roundRoleLabel } from "./rounds.js";
 import { mealWorkMult } from "./cooking.js";
 import { moodWorkMult } from "./moodMult.js";
@@ -46,9 +47,16 @@ import { clanById, clanIdAt, withClan } from "./clans.js";
 import { tileIndicesOf } from "./chunks.js";
 import { ownerAt, anchorOfTile, getBuildingLevel, inBounds, tileIndex, tileOfPixel } from "./tiles.js";
 import {
-  freeVillagerFor, isCivilianKind, isFreeVillager, isValidPostTile, queueRespawn, releaseToVillage, spawnColonistForPost, transplantPerson, updateBuilder,
+  foodDaysNow, freeVillagerFor, isCivilianKind, isFreeVillager, isValidPostTile, queueRespawn, releaseToVillage, spawnColonistForPost, transplantPerson, updateBuilder,
 } from "./colonists.js";
+import { chopTree, releaseResourceReservation } from "./economy.js";
+import { planForage } from "./wildlife.js";
 import { cancelZoneJob, clanHasCropRush, clanHasZoneWork, hasZoneJob, updateZoneWorker, zoneJobDistance, zoneJobKind } from "./zones.js";
+
+linkOwnWork({
+  chopTree: (x, y) => chopTree(x, y), releaseResourceReservation: (c) => releaseResourceReservation(c), foodDaysNow: () => foodDaysNow(),
+  isFreeVillager: (c) => isFreeVillager(c), planForage: (c) => planForage(c), labourMult: (c) => labourMult(c),
+});
 
 // ---- mode (saved: the clans in manual mode) ----
 const manualClans = new Set<number>();
@@ -164,6 +172,9 @@ export function workPriority(c: Colonist, t: WorkType): number {
   return defaultWorkPriority(c, t);
 }
 
+// F6: the player has given this person numbers of their own (manual mode): those decide, not the town's need (F4).
+const setByHand = (c: Colonist) => manualClans.has(c.clan ?? 0) && Object.values(c.person?.work ?? {}).some((n) => (n ?? 0) > 0);
+
 // ---- per-tick caches (cheap "is there any X work" checks) ----
 let cacheTick = -1;
 let siteCounts = new Map<string, number>();
@@ -248,6 +259,7 @@ function currentJobPriority(c: Colonist): number {
 // Drop whatever free-villager job c has (taking a post, night, set off): carried goods are put down.
 export function stopVillagerJob(c: Colonist) {
   villagerJobs.delete(c.id);
+  cancelOwnWork(c);
   if (hasZoneJob(c)) cancelZoneJob(c);
   if (hasAnimalJob(c)) cancelAnimalJob(c);
   if (c.kind === "villager" && (c.buildSiteKey || c.repairKey || BUILD_STATES.has(c.state))) {
@@ -284,10 +296,12 @@ function decideJob(c: Colonist): VillagerJob | null {
     villagerBuilders.set(clan, builders + 1);
     return { type: "building" };
   }
+  // F4: the fields first while food is short (numbers set by hand stand).
+  const hungry = farmP > 0 && !setByHand(c) && foodShort(clan);
   for (let p = 1; p <= WORK_PRIORITY_MAX; p++) {
     let best: { type: WorkType; d: number } | null = null;
     for (const t of WORK_TYPES) {
-      if (workPriority(c, t) !== p) continue;
+      if ((hungry && t === "farming" ? Math.min(farmP, 1) : workPriority(c, t)) !== p) continue;
       const d = t === "building" ? siteDistance(c) : t === "farming" ? zoneJobDistance(c, "farm") : t === "hauling" ? zoneJobDistance(c, "haul") : t === "animals" ? animalJobDistance(c) : null;
       if (d !== null && (!best || d < best.d)) best = { type: t, d };
     }
@@ -319,14 +333,23 @@ export function updateVillagerWork(c: Colonist, dt: number): boolean {
     villagerJobs.set(c.id, { type: "building" });
     return runJob(c, { type: "building" }, dt);
   }
+  // F4 (ownWork.ts): out for what the town is short of.
+  const may = (t: WorkType) => workPriority(c, t) > 0;
+  if (hasOwnWork(c.id)) {
+    if (may(ownWorkType(c.id)!) && stepOwnWork(c, dt)) return true;
+    cancelOwnWork(c);
+    decideWait.set(c.id, 0);
+    return false;
+  }
   const wait = decideWait.get(c.id) ?? 0;
   if (wait > 0) {
     decideWait.set(c.id, wait - 1);
     return false;
   }
   decideWait.set(c.id, WORK_DECIDE_TICKS);
+  if (!setByHand(c) && foodCallsFirst(c.clan ?? 0) && zoneJobDistance(c, "farm") === null && startOwnWork(c, may)) return true;
   const next = decideJob(c);
-  if (!next) return false;
+  if (!next) return startOwnWork(c, may, setByHand(c) ? (t) => workPriority(c, t) : undefined);
   villagerJobs.set(c.id, next);
   if (next.type === "building") c.idleCooldown = 0;
   if (runJob(c, next, dt)) return true;
@@ -468,6 +491,7 @@ export function updateWorkAssignments() {
   }
   updateJobGroups();
   for (const id of villagerJobs.keys()) if (!colonists.has(id)) villagerJobs.delete(id);
+  pruneOwnWork();
   for (const id of decideWait.keys()) if (!colonists.has(id)) decideWait.delete(id);
   for (const id of shiftStart.keys()) if (!colonists.has(id)) shiftStart.delete(id);
   for (const [id, h] of heldOff) if (h.until <= state.cycleTick || !colonists.has(id)) heldOff.delete(id);
@@ -504,7 +528,7 @@ export function workJobLabel(c: Colonist): string {
     return `${t ? WORK_LABEL[t] : "Working"} at ${postLabel(c)}: ${verb}`;
   }
   const job = villagerJobs.get(c.id);
-  if (!job) return "Idle";
+  if (!job) return ownWorkLabel(c.id) ?? "Idle";
   if (job.type === "animals") return `Animals: ${animalJobLabel(c) || "looking for chores"}`;
   if (job.type === "building") return c.state === "building" ? "Building" : c.state === "repairing" || c.state === "toRepair" ? "Repairing" : "Going to a building site";
   const zone = zoneJobKind(c);
@@ -575,16 +599,11 @@ export function handleWorkSet(player: Player, m: { ids?: unknown; work?: unknown
   sendWorkTab(player);
 }
 
-// workMode {manual}: switching to manual freezes everyone's current priorities as their numbers; back to default keeps
-// only what is off.
+// workMode {manual}: in manual mode the numbers the player gives stand; whoever has none goes on by the defaults and the
+// town's need (F4). Back to default keeps only what is off.
 export function handleWorkMode(player: Player, manual: unknown) {
   const clan = player.clan ?? 0;
   if (manual === true && !manualClans.has(clan)) {
-    for (const c of workRows(clan)) {
-      const work: Partial<Record<WorkType, number>> = {};
-      for (const t of WORK_TYPES) work[t] = workPriority(c, t);
-      c.person!.work = work;
-    }
     manualClans.add(clan);
   } else if (manual === false && manualClans.has(clan)) {
     manualClans.delete(clan);
@@ -910,6 +929,7 @@ export function workForSave(): number[] | undefined {
 }
 export function restoreWork(manual: number[] | undefined, targets?: Record<number, Partial<Record<WorkType, number>>>) {
   manualClans.clear();
+  resetOwnWork();
   jobTargets.clear();
   groupPlaced.clear();
   for (const [clan, t] of Object.entries(targets ?? {})) jobTargets.set(Number(clan), { ...t });
