@@ -205,9 +205,13 @@ await step("strategy-off", async () => {
   await page.keyboard.press("Tab");
   await sleep(800);
 });
-for (const [btn, panel, close] of [["#quests-btn", "#quest-panel", "#qp-close"], ["#work-btn", "#work-panel", "#wp-close"], ["#chronicle-btn", "#chronicle-panel", "#cp-close"]]) {
+// The windows open from the grouped menus (F8); Work is a town window, so only in strategy mode.
+const strategy = async (on) => { if (await page.evaluate(() => document.body.classList.contains("strategy-mode")) !== on) { await page.keyboard.press("Tab"); await sleep(1200); } };
+for (const [btn, panel, close, menu, item, town] of [["#quests-btn", "#quest-panel", "#qp-close", "Hero", "Journal and quests", false], ["#work-btn", "#work-panel", "#wp-close", "Town", "Work", true], ["#chronicle-btn", "#chronicle-panel", "#cp-close", "Map", "Chronicle", false]]) {
   await step(`open-${btn.slice(1)}`, async () => {
-    await page.click(btn);
+    await strategy(town);
+    await page.click(`[data-menu="${menu}"]`);
+    await page.click(`[data-window="${item}"]`);
     await sleep(400);
     check(await visible(panel), `${btn} opens ${panel}`);
   });
@@ -275,6 +279,7 @@ await step("repause", async () => {
   await sleep(500);
 });
 await step("build-house", async () => {
+  await strategy(true); // building is for strategy mode (F5)
   await page.evaluate(() => { window.__recv.tileUpdates.length = 0; });
   // The build panel can sit outside the viewport (collapsed drawer): click the House tool through the DOM.
   const label = await page.evaluate(() => {

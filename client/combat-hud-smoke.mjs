@@ -202,12 +202,13 @@ const px = here.x, py = here.y;
 check(typeof px === "number", `hero placed at (${px},${py})`);
 const tx = Math.floor(px / 32), ty = Math.floor(py / 32);
 await sleep(1500);
-await hook("spawnMob", { kind: "ogre", tx: tx + 2, ty });
-await hook("spawnMob", { kind: "banditArcher", tx: tx - 4, ty: ty + 2 });
+const foes = [await hook("spawnMob", { kind: "ogre", tx: tx + 4, ty }), await hook("spawnMob", { kind: "banditArcher", tx: tx - 4, ty: ty + 2 })];
 // spend stamina with swings (press / release messages, as the client sends them) and sample the HUD meter + screenshots
 let minW = 100, shots = 0;
 for (let i = 0; i < 40; i++) {
   if (i < 12) { await send({ type: "combat", action: "press", angle: 0 }); await send({ type: "combat", action: "release", angle: 0 }); }
+  // The foes go before they beat the hero, who has a shove to show yet.
+  if (i === 6) for (const f of foes) await hook("damageMob", { mobId: f.id, amount: 1e6 });
   await sleep(180);
   const w = await page.evaluate(() => parseFloat(document.getElementById("hb-stam")?.style.width ?? "100"));
   minW = Math.min(minW, w);
