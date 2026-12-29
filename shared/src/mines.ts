@@ -189,6 +189,8 @@ export interface MineMobLive {
   bossAttack?:import("./adventure.js").BossAttackLive;
   hazard?:{x:number;y:number;radius:number;remaining:number};
   specialId?:string;
+  // F16: a camp's prison warden, with the keys on him or not (the name says).
+  warden?: 'keys' | 'robbed';
   name?:string;
   id: string;
   kind: MobKind;

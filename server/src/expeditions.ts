@@ -107,7 +107,7 @@ export function expeditionAction(p:Player,raw:string):boolean{
    state.stock.iron-=cost.iron;state.stock.wood-=cost.wood;state.stock.rock-=cost.rock;for(const i of roads){setTile(i,TileType.CobbleRoad);broadcastTileUpdate(i%state.WORLD_TILES_X,Math.floor(i/state.WORLD_TILES_X),TileType.CobbleRoad);}f['adv:project:'+id]=1;
    const s=[...sites.values()].find(s=>s.num===ownerAt(tileIndex(at.x,at.y)));if(s)adjustRelation(p.clan,s.id,5);toast(p,id==='forge'?'The apprentice’s commission bench is restored.':'The approach road is now cobbled.');change();});return true;
  }
- if(op==='sneak'){if(p.interior?.templateId==='mine'){p.adventureSneak=!p.adventureSneak;toast(p,p.adventureSneak?'Sneaking. Darkness reduces detection; enemies already alerted keep searching.':'Standing.');}return true;}
+ if(op==='sneak'){if(p.interior?.templateId==='mine'){p.adventureSneak=!p.adventureSneak;p.interior.sent='';p.interior.nextRefresh=0;toast(p,p.adventureSneak?'Sneaking. Darkness reduces detection; enemies already alerted keep searching.':'Standing.');}return true;}
  if(op==='trophy'){const I=p.interior;if(!I||!['house','hall'].includes(I.templateId)||ownerAt(tileIndex(I.tx,I.ty))!==0||clanIdAt(I.tx,I.ty)!==p.clan||!CONTRACTS.some(c=>flag(p,c.id,'done'))){toast(p,'Enter your own home after completing an expedition.');return true;}f[`adv:trophy:${I.key}`]=1;change();return true;}
  return true;
 }

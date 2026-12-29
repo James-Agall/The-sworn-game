@@ -838,11 +838,14 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
     const hx=target.x/T-.5,hy=target.y/T-.5,objects=[...(view.exploration?.objects??[]),...(view.furniture??[]).filter(o=>!o.cleared).map(o=>({...o,available:true,secret:false}))],hovered=hover?objects.find(o=>o.available&&o.x===hover!.x&&o.y===hover!.y&&(!o.secret||Math.hypot(o.x-hx,o.y-hy)<1.8)):undefined;
     const nearby=objects.filter(o=>o.available&&Math.hypot(o.x-hx,o.y-hy)<=EXPLORATION_REACH).sort((a,b)=>Math.hypot(a.x-hx,a.y-hy)-Math.hypot(b.x-hx,b.y-hy))[0],use=hovered??nearby;
     if(use&&!decorating){highlighted={x:use.x,y:use.y};const near=Math.hypot(use.x-hx,use.y-hy)<=EXPLORATION_REACH;interactionOutline.roundRect(use.x*T+2,use.y*T+2,T-4,T-4,3).stroke({width:2,color:near?0xf4db95:0xc0b69a,alpha:.8});interactionHint.textContent=near?`${keyName("E")} · ${use.prompt} ${use.label}`:`${use.label} · Walk closer to ${use.prompt.toLowerCase()}`;interactionHint.hidden=false;}
+    // F16: unseen beside a prison warden, E goes for his keys (mines.ts pickWarden).
+    const pocket=view.exploration?.stealth?.startsWith('Sneaking')&&!view.exploration.keys&&mobsLive?.key===view.key&&mobsLive.mobs.some(m=>m.warden==='keys'&&m.hp>0&&m.act==='sleep'&&Math.hypot(m.x-hx,m.y-hy)<1.8);
     // The nearest dropped stack gets "E: pick up" (not while a container / door is highlighted: E uses that first).
     if(highlighted||decorating)drops.near(NaN,NaN);else drops.near(target.x,target.y);
     animateNpcs(performance.now());
     animateMobs(performance.now());
-    if(!use&&view.exploration&&!decorating){interactionHint.textContent=(view.exploration.pattern??'')+' · '+(view.exploration.stealth??'')+' · J: journal';interactionHint.hidden=false;}
+    if(pocket&&!decorating){interactionHint.textContent=`${keyName("E")} · Pick the warden’s pocket`;interactionHint.hidden=false;}
+    else if(!use&&view.exploration&&!decorating){interactionHint.textContent=(view.exploration.pattern??'')+' · '+(view.exploration.stealth??'')+' · J: journal';interactionHint.hidden=false;}
     const aim=deps.spellAim?.();if(aim&&!decorating){interactionHint.textContent=`${SPELLS[aim.spell].name} · Click a target; right click or Esc cancels`;interactionHint.hidden=false;highlighted=undefined;interactionOutline.circle(target.x,target.y,SPELLS[aim.spell].range*T).stroke({width:1.5,color:0xf2c94c,alpha:.5});}
     for(let n=spellFx.length-1;n>=0;n--){const fx=spellFx[n],age=(performance.now()-fx.started)/700,g=fx.g,e=fx.effect;if(age>=1||g.destroyed||view.key!==e.key){if(!g.destroyed)g.destroy();spellFx.splice(n,1);continue;}g.clear();const color=e.spell==='fireBolt'?0xf19432:e.spell==='frost'?0x9bdbec:e.spell==='thunder'?0xf8edb6:e.spell==='heal'?0x8fd07e:e.spell==='curse'?0xc895d2:0xe8d38a;
       if(e.spell==='fireBolt'&&age<.55){const t=age/.55,x=e.fromX+(e.x-e.fromX)*t,y=e.fromY+(e.y-e.fromY)*t;g.moveTo(x-(e.x-e.fromX)*.08,y-(e.y-e.fromY)*.08).lineTo(x,y).stroke({width:4,color,alpha:.7});g.circle(x,y,5).fill(color);g.circle(x,y,2).fill(0xffedab);}
@@ -867,6 +870,14 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
   });
 
   // Esc near the exit mat leaves (the server re-checks the distance).
+  // F16: Z sneaks and stands up again, in camps, caves, ruins and mines (it was only a button in the journal).
+  window.addEventListener("keydown", (e) => {
+    if (!view?.exploration || decorating || e.key.toLowerCase() !== "z" || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target instanceof HTMLElement && (e.target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName))) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (!e.repeat) deps.send({ type: "adventureJournal", op: "act", id: "exp:sneak" });
+  }, true);
   window.addEventListener(
     "keydown",
     (e) => {

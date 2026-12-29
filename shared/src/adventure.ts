@@ -19,7 +19,8 @@ export function explorationPlan(base:InteriorMap,kind:ExplorationKind,seed:numbe
   put('lamp','lamp','Lantern — toggle light');
   if(kind==='camp')put('alarm','candelabra','Signal brazier — destroy to silence',{maxHp:10});
   put('note','adventureNote',kind==='camp'?'Stolen dispatch':kind==='ruin'?'Weathered inscription':kind==='mine'?'Foremans survey':'Lost expedition journal');
- put('key','adventureKey','Iron ring of keys');
+ // F16: in a camp or a ruin the prison warden carries the keys (mines.ts); in a cave or a mine they lie about.
+ if(kind!=='camp'&&kind!=='ruin')put('key','adventureKey','Iron ring of keys');
  put('cache','adventureCache',kind==='cave'?'Loose stones':'Concealed cache',{secret:true});
  for(let n=0;n<3;n++)put('pot','adventurePot',kind==='ruin'?'Ancient pot':'Storage jar',{maxHp:4});
  if(!objects.some(o=>o.kind==='chest'))put('chest','chest','Treasure chest');

@@ -5,7 +5,7 @@ import { addItem, itemCount, takeItem } from "./items.js";
 import { isSoldierKind } from "./unitKinds.js";
 import {companionTargets,hurtCompanionProxy} from "./companions.js";
 import {followerTargets,hurtFollowerProxy} from "./followers.js";
-import {explorationDetection,stepExplorationAlarms} from "./adventureLoot.js";
+import {explorationDetection,stepExplorationAlarms,dropWardenKey,takeKeys,hasKeys} from "./adventureLoot.js";
 import { stepDuel, duelLive, enemyGuardMultiplier, clearDuel } from "./duelCombat.js";
 import { playerFacing, playerTurtling, shovePlayerGuard, type CombatDamageSource } from "./playerCombat.js";
 import { shoveBody, shoveStrike, stepPush, type ShoveArena } from "./shove.js";
@@ -81,6 +81,9 @@ interface MineMob extends BossAgent {
   spell?:{appliedTick?:number;burnUntil?:number;burnNext?:number;burnPower?:number;burnPlayer?:string;slowUntil?:number;slow?:number;curseUntil?:number;curse?:number};
   summon?:boolean;
   specialId?: string;
+  // F16: carries the keys of the camp's cages and storeroom; `robbed`: not any more.
+  warden?: boolean;
+  robbed?: boolean;
   id: string;
   kind: MobKind;
   // Interior tiles (fractional; a whole number is a tile's centre, like the interior NPCs).
@@ -116,6 +119,8 @@ interface LayerRec {
   rollDay: number;
 }
 interface MineRec {
+  // F16: its prison warden was appointed.
+  warden?:1;
   specialCastVersion?:1;
   defeatedSpecials?:string[];
   layoutSeed?:number;
@@ -636,6 +641,7 @@ function lootFor(r: MineRec, li: number, m: MineMob): string[] {
 function killMob(r: MineRec, li: number, m: MineMob, p: Player | null) {
   m.hp = 0;
   if(m.specialId){r.defeatedSpecials??=[];if(!r.defeatedSpecials.includes(m.specialId))r.defeatedSpecials.push(m.specialId);}
+  if(m.warden&&!m.robbed)dropWardenKey(keyOf(r.tx,r.ty),li,m.x,m.y);
   if(p&&m.specialId)storyEvent(p,'defeat',keyOf(r.tx,r.ty),m.specialId);
   const got = withClan(r.encounter?clanById(p?.clan??0):clanAt(r), () => lootFor(r, li, m));
   if (p) {
@@ -763,7 +769,7 @@ function stepMobs(r: MineRec, li: number, inside: Player[]) {
       continue;
     }
     if (!m.awake) {
-      if (near.d > (near.p.adventureSneak&&!explorationDetection(near.p)&&!m.specialId?2.25:MINE_MOB_AGGRO_TILES)||!clearSight(grid,m,near)) {
+      if (near.d > (near.p.adventureSneak&&!explorationDetection(near.p)&&(m.warden||!m.specialId)?m.warden?WARDEN_NOTICES:2.25:MINE_MOB_AGGRO_TILES)||!clearSight(grid,m,near)) {
         m.act = "sleep";
         continue;
       }
@@ -836,7 +842,7 @@ function biteHero(p: Player, damage: number, source?:CombatDamageSource) {
 }
 
 const liveOf = (L: LayerRec | undefined): MineMobLive[] =>
-  aliveIn(L).map((m) => ({ id: m.id, kind: m.kind,...(duelLive(m)?{duel:duelLive(m)}:{}),burning:(m.spell?.burnUntil??0)>state.spellTick,slowed:interiorSlow(m)<1,cursed:interiorCurse(m)>1, bossAttack:bossLive(m),...(m.hazard?{hazard:{x:m.hazard.x,y:m.hazard.y,radius:m.hazard.radius,remaining:Math.max(0,m.hazard.until-state.cycleTick)}}:{}), ...(m.specialId?{specialId:m.specialId,name:SPECIAL_BY_ID.get(m.specialId)?.name}:{}), x: Math.round(m.x * 100) / 100, y: Math.round(m.y * 100) / 100, hp: Math.ceil(m.hp), maxHp: m.maxHp, face: m.face, act: m.act }));
+  aliveIn(L).map((m) => ({ id: m.id, kind: m.kind,...(duelLive(m)?{duel:duelLive(m)}:{}),burning:(m.spell?.burnUntil??0)>state.spellTick,slowed:interiorSlow(m)<1,cursed:interiorCurse(m)>1, bossAttack:bossLive(m),...(m.hazard?{hazard:{x:m.hazard.x,y:m.hazard.y,radius:m.hazard.radius,remaining:Math.max(0,m.hazard.until-state.cycleTick)}}:{}), ...(m.specialId?{specialId:m.specialId,name:SPECIAL_BY_ID.get(m.specialId)?.name}:{}),...(m.warden?{warden:m.robbed?'robbed' as const:'keys' as const,name:`${m.specialId?`${SPECIAL_BY_ID.get(m.specialId)?.name}, prison`:'Prison'} warden${m.robbed?'':' (keys)'}`}:{}), x: Math.round(m.x * 100) / 100, y: Math.round(m.y * 100) / 100, hp: Math.ceil(m.hp), maxHp: m.maxHp, face: m.face, act: m.act }));
 
 // sim.ts, once a tick: records (once a second), the monsters of every mine layer a hero is in, their positions out.
 export function updateMines() {
@@ -1039,11 +1045,12 @@ interface LayerSave {
   exploration?:ExplorationSave;
   summonsSpawned?:number;
   status: MineStatus;
-  mobs: { kind: MobKind; x: number; y: number; hp: number; specialId?:string; rallyUsed?:boolean; summon?:boolean }[];
+  mobs: { kind: MobKind; x: number; y: number; hp: number; specialId?:string; rallyUsed?:boolean; summon?:boolean; warden?:boolean; robbed?:boolean }[];
   clearedDay: number;
   rollDay: number;
 }
 interface MineSave {
+  warden?:1;
   specialCastVersion?:1;
   defeatedSpecials?:string[];
   layoutSeed?:number;
@@ -1064,8 +1071,8 @@ interface MineSave {
 }
 export function minesForSave(): MineSave[] {
   return Array.from(mines.entries(), ([key, r]) => ({
-    key, specialCastVersion:r.specialCastVersion, defeatedSpecials:r.defeatedSpecials??[], level: r.level, layered: r.layered,...(r.layoutSeed!==undefined?{layoutSeed:r.layoutSeed,layoutVersion:2 as const}:{}), ...(r.encounter?{encounter:r.encounter,variant:r.variant,...(r.encounter==='cave'||r.encounter==='ruin'?{encounterContentVersion:HOSTILE_CONTENT_VERSION}:{}),...(r.encounter==='ruin'?{ruinLayoutVersion:2 as const}:{})}:{}),
-    layers: r.layers.map((L,li) => ({ ...(L.nodes ? { nodes: structuredClone(L.nodes) } : {}), exploration:explorationSave(key,li),summonsSpawned:L.summonsSpawned??0, status: L.status, mobs: aliveIn(L).map((m) => ({ kind: m.kind, rallyUsed:m.rallyUsed===true,summon:m.summon===true, ...(m.specialId?{specialId:m.specialId}:{}), x: Math.round(m.x), y: Math.round(m.y), hp: Math.ceil(m.hp) })), clearedDay: L.clearedDay, rollDay: L.rollDay })),
+    key, ...(r.warden?{warden:1 as const}:{}), specialCastVersion:r.specialCastVersion, defeatedSpecials:r.defeatedSpecials??[], level: r.level, layered: r.layered,...(r.layoutSeed!==undefined?{layoutSeed:r.layoutSeed,layoutVersion:2 as const}:{}), ...(r.encounter?{encounter:r.encounter,variant:r.variant,...(r.encounter==='cave'||r.encounter==='ruin'?{encounterContentVersion:HOSTILE_CONTENT_VERSION}:{}),...(r.encounter==='ruin'?{ruinLayoutVersion:2 as const}:{})}:{}),
+    layers: r.layers.map((L,li) => ({ ...(L.nodes ? { nodes: structuredClone(L.nodes) } : {}), exploration:explorationSave(key,li),summonsSpawned:L.summonsSpawned??0, status: L.status, mobs: aliveIn(L).map((m) => ({ kind: m.kind, rallyUsed:m.rallyUsed===true,summon:m.summon===true, ...(m.warden?{warden:true}:{}),...(m.robbed?{robbed:true}:{}), ...(m.specialId?{specialId:m.specialId}:{}), x: Math.round(m.x), y: Math.round(m.y), hp: Math.ceil(m.hp) })), clearedDay: L.clearedDay, rollDay: L.rollDay })),
     propsDay: r.propsDay, closedDay: r.closedDay, closedWhy: r.closedWhy, unpropped: r.unpropped, turn: r.turn,
   }));
 }
@@ -1082,7 +1089,7 @@ export function restoreMines(data: unknown) {
     const [tx, ty] = e.key.split(",").map(Number);
     const layered = e.layered === true;
     const r = newRec(tx, ty, Math.max(0, Math.min(3, num(e.level, 1))), layered);
-    r.specialCastVersion=e.specialCastVersion===1?1:undefined;r.defeatedSpecials=Array.isArray(e.defeatedSpecials)?e.defeatedSpecials.filter(id=>typeof id==='string'&&SPECIAL_BY_ID.get(id)?.hostile):[];
+    if(e.warden===1)r.warden=1;r.specialCastVersion=e.specialCastVersion===1?1:undefined;r.defeatedSpecials=Array.isArray(e.defeatedSpecials)?e.defeatedSpecials.filter(id=>typeof id==='string'&&SPECIAL_BY_ID.get(id)?.hostile):[];
     r.layoutSeed=typeof e.layoutSeed==='number'&&Number.isInteger(e.layoutSeed)&&e.layoutSeed>=0&&e.layoutSeed<=0xffffffff?e.layoutSeed:undefined;
     if(['camp','cave','ruin'].includes(e.encounter??'')){r.encounter=e.encounter;r.variant=Math.max(0,Math.min(3,num(e.variant,0)));}
     const migrate=((!r.encounter||r.encounter==='cave')&&e.layoutVersion!==2)||(r.encounter==='ruin'&&e.ruinLayoutVersion!==2);
@@ -1105,7 +1112,7 @@ export function restoreMines(data: unknown) {
       }
       for (const m of Array.isArray(s?.mobs) ? s.mobs : []) {
         const mob = newMob(m?.kind as MobKind, multOf(r, li)*(m.summon===true ? .65 : 1), num(m?.x, 1), num(m?.y, 1), num(m?.hp, 1e9));
-        if(mob){mob.rallyUsed=m.rallyUsed===true;mob.summon=m.summon===true;}
+        if(mob){mob.rallyUsed=m.rallyUsed===true;mob.summon=m.summon===true;if(m.warden===true)mob.warden=true;if(m.robbed===true)mob.robbed=true;}
         if(mob&&typeof m.specialId==='string'&&SPECIAL_BY_ID.get(m.specialId)?.hostile){const ratio=mob.hp/mob.maxHp;applySpecialMob(mob,m.specialId);mob.hp=Math.min(mob.maxHp,Math.max(1,num(m.hp,ratio*mob.maxHp)));}
         if (mob) L.mobs.push(mob);
       }
@@ -1200,20 +1207,45 @@ function bindSpecialEncounter(r:MineRec){
  if(L.status!=='infested'){for(const c of cast)if(!r.defeatedSpecials.includes(c.id))r.defeatedSpecials.push(c.id);return;}
  const alive=aliveIn(L);for(const [i,c]of cast.entries()){const m=alive[alive.length-1-i];if(m)applySpecialMob(m,c.id);}
 }
+// F16: the enemy nearest the cages of a camp or ruin is their warden (a named jailer first, a named chief only when nobody
+// else is there). Appointed once: a dead warden has no successor.
+function appointWarden(r:MineRec){
+ if(r.warden||r.encounter!=='camp'&&r.encounter!=='ruin')return;const L=r.layers[0],men=aliveIn(L);if(!men.length)return;
+ const cage=layerMap(r,0).map.props.find(q=>q.prop==='prisonCage');if(!cage)return;
+ const rank=(m:MineMob)=>(m.specialId==='harrow-pike'?-1e3:m.specialId?1e3:0)+Math.hypot(m.x-cage.x,m.y-cage.y);
+ const w=men.sort((a,b)=>rank(a)-rank(b))[0],{map,solid}=layerMap(r,0);w.warden=true;r.warden=1;
+ // At his post by the cages, as far from the others as that allows.
+ let best=-1;for(let y=cage.y-3;y<=cage.y+3;y++)for(let x=cage.x-3;x<=cage.x+3;x++){
+  if(x<1||y<1||x>=map.w-1||y>=map.h-1||solid[y*map.w+x]||!clearSight({map,solid},{x,y},{x:cage.x,y:cage.y+1}))continue;
+  const d=Math.min(9,...men.filter(m=>m!==w).map(m=>Math.hypot(m.x-x,m.y-y)))-Math.hypot(x-cage.x,y-cage.y)*.1;if(d>best){best=d;w.x=x;w.y=y;}
+ }
+}
+// Sneaking and unseen, E beside the warden picks his pocket; caught at it, he and the men near him are up.
+export const WARDEN_NOTICES=.9,PICKPOCKET={REACH:1.8,CHANCE:.8};
+function pickWarden(p:Player,r:MineRec,li:number):boolean{
+ const h=heroTile(p),m=aliveIn(r.layers[li]).find(m=>m.warden&&!m.robbed&&Math.hypot(m.x-h.x,m.y-h.y)<=PICKPOCKET.REACH);
+ if(!m||m.awake||hasKeys(p,keyOf(r.tx,r.ty)))return false;
+ if(!p.adventureSneak){sendEvent(p,'build','Sneak up on the warden to pick his pocket.');return true;}
+ if(roll()<PICKPOCKET.CHANCE){m.robbed=true;takeKeys(p,keyOf(r.tx,r.ty),li);sendEvent(p,'build','You lift the iron key ring from the warden\u2019s belt. It opens the cages and the storeroom.');}
+ else{p.adventureSneak=false;wake(r.layers[li],m);sendEvent(p,'build','The warden feels your hand at his belt!');}
+ return true;
+}
 export function specialCharacterDefeated(id:string){for(const r of mines.values())if(r.defeatedSpecials?.includes(id))return true;return false;}
 export function ensureEnteredEncounter(tx:number,ty:number){
  const kind=encounterKind(state.tiles[tileIndex(tx,ty)]);if(!kind)return;
- const a=encounterAnchor(tx,ty,state.tiles[tileIndex(tx,ty)]),key=keyOf(a.x,a.y);let r=mines.get(key);if(r){bindSpecialEncounter(r);return r;}
- r=newRec(a.x,a.y,1,false);r.encounter=kind;if(kind==='cave'||kind==='ruin')r.encounterContentVersion=HOSTILE_CONTENT_VERSION;if(kind==='ruin')r.ruinLayoutVersion=2;if(kind!=='cave')r.layoutSeed=undefined;r.variant=encounterVariant(a.x,a.y);mines.set(key,r);r.layers[0].status='infested';spawnEncounter(r,0,encounterEnemies(kind));bindSpecialEncounter(r);return r;
+ const a=encounterAnchor(tx,ty,state.tiles[tileIndex(tx,ty)]),key=keyOf(a.x,a.y);let r=mines.get(key);if(r){bindSpecialEncounter(r);appointWarden(r);return r;}
+ r=newRec(a.x,a.y,1,false);r.encounter=kind;if(kind==='cave'||kind==='ruin')r.encounterContentVersion=HOSTILE_CONTENT_VERSION;if(kind==='ruin')r.ruinLayoutVersion=2;if(kind!=='cave')r.layoutSeed=undefined;r.variant=encounterVariant(a.x,a.y);mines.set(key,r);r.layers[0].status='infested';spawnEncounter(r,0,encounterEnemies(kind));bindSpecialEncounter(r);appointWarden(r);return r;
 }
 export function landmarkHearth(x:number,y:number,destroyed=false):HearthState{return {siteId:`landmark:${x},${y}`,siteKind:'encampment',x,y,hp:destroyed?0:100,maxHp:100,destroyed,faction:'bandit',garrison:6,prisoners:2};}
 export function encounterInteract(p:Player,x?:number,y?:number){
  const I=p.interior;if(!I||I.templateId!=='mine')return false;
  const r=mineRecAt(I.tx,I.ty);if(!r)return false;const li=layerOfPlayer(r,p),grid=layerMap(r,li);if(!r.encounter&&x===undefined)return false;
+ // (Sneaking, his pocket comes before the cage he stands by.)
+ if((x===undefined||p.adventureSneak)&&pickWarden(p,r,li))return true;
  if(explorationInteract(p,x,y,{hostileNear:(x,y)=>aliveIn(r.layers[li]).some(m=>Math.hypot(m.x-x,m.y-y)<3&&clearSight(grid,m,{x,y}))}))return true;
  if(x!==undefined)return true;
  if(Math.hypot(I.x/TILE_SIZE-.5-grid.map.exit.x,I.y/TILE_SIZE-.5-grid.map.exit.y)<2)return false;
- sendEvent(p,'build','Walk up to a container, note, key ring or prisoner cage; Space fights or breaks nearby containers.');return true;
+ sendEvent(p,'build','Walk up to a container, note, key ring or prisoner cage, or sneak up on a warden for his keys; Space fights or breaks nearby containers.');return true;
 }
 
 export function clearSight(grid:{map:InteriorMap;solid:Uint8Array},a:{x:number;y:number},b:{x:number;y:number}){

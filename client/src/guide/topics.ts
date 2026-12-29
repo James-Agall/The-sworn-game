@@ -559,7 +559,7 @@ export const TOPICS: GuideTopic[] = [
     id: "interiors",
     title: "Interiors, caves and mines",
     blurb: "Going inside buildings, the inn, homes, camps, caves, ruins and the layered Mine.",
-    bindings: ["interact", "enter", "exit", "light", "guard"],
+    bindings: ["interact", "enter", "sneak", "exit", "light", "guard"],
     sections: [
       {
         heading: "Going in",
@@ -577,6 +577,7 @@ export const TOPICS: GuideTopic[] = [
       {
         heading: "Camps, caves and ruins",
         body: [
+          "In a camp or a ruin the prison warden stands by the cages with the keys of the cages and the storeroom: his name says so. Beat him and he drops them, or press Z to sneak, come up beside him in the dark and press E to pick his pocket. A clumsy hand wakes him and those near him.",
           "Hostile interiors have guards and loot. Pitch barrels explode (walls stop the blast), and a signal brazier calls reinforcements unless you break it first. Contracts from the journal send you into them (see Keep heroes and expeditions).",
         ],
       },

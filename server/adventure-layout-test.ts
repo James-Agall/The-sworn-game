@@ -8,7 +8,7 @@ import {STORIES} from '../shared/src/stories.js';
 let rooms=0;
 for(const kind of ['camp','cave','ruin'] as const)for(let seed=0;seed<(kind==='cave'?32:4);seed++){
  const base=kind==='cave'?buildUnderground({seed,kind,depth:1}).map:encounterMap(kind,seed).map,p=explorationPlan(base,kind,seed);
- assert(p.objects.some(o=>o.kind==='note'));assert(p.objects.some(o=>o.kind==='key'));assert(p.objects.some(o=>o.kind==='chest'));assert(p.objects.some(o=>o.kind==='cage'));assert(p.lockedRoom,`${kind} ${seed} gets a real locked room`);
+ assert(p.objects.some(o=>o.kind==='note'));assert.equal(p.objects.some(o=>o.kind==='key'),kind==='cave','a camp\'s or ruin\'s keys are on its warden (F16)');assert(p.objects.some(o=>o.kind==='chest'));assert(p.objects.some(o=>o.kind==='cage'));assert(p.lockedRoom,`${kind} ${seed} gets a real locked room`);
  const open={...p.map,props:p.map.props.filter(p=>p.prop!=='adventureGate')};assert(interiorLayoutAccessible(open),'all floors and objects accessible after unlocking');
  const solid=interiorSolidGrid(p.map),w=p.map.w,start=base.spawn.y*w+base.spawn.x,seen=new Set([start]),q=[start];for(let i=0;i<q.length;i++){const a=q[i],x=a%w,y=Math.floor(a/w);for(const [dx,dy]of [[1,0],[-1,0],[0,1],[0,-1]]){const xx=x+dx,yy=y+dy,j=yy*w+xx;if(xx<0||yy<0||xx>=w||yy>=p.map.h||solid[j]||seen.has(j))continue;seen.add(j);q.push(j);}}
  assert(seen.has(base.exit.y*w+base.exit.x),'exit remains reachable while room locked');for(const a of base.lairs??[])assert(seen.has(a.y*w+a.x),'all original enemy lairs remain reachable');for(const o of p.objects.filter(o=>['key','note'].includes(o.kind)))assert(seen.has(o.y*w+o.x),'keys and notes are outside the lock');rooms++;

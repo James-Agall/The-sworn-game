@@ -31,7 +31,7 @@ export function setupAdventureJournal(deps:Deps){
    const input=make('input') as HTMLInputElement;input.className='aj-search';input.placeholder='Find a name or profession';input.setAttribute('aria-label','Search known people');input.value=search;input.oninput=()=>{search=input.value;render();const next=body.querySelector('input') as HTMLInputElement;next.focus();next.setSelectionRange(search.length,search.length);};body.append(input);
    const list=journal.characters.filter(c=>(c.name+' '+c.title).toLowerCase().includes(search.toLowerCase()));if(!list.length)body.append(make('p','People and named threats appear here when you meet them or learn about them.','aj-empty'));for(const c of list){const a=make('article',undefined,'aj-card');a.append(make('h3',c.name),make('small',c.title),make('p',c.bio),make('small',c.address));body.append(a);}
   }else{
-   body.append(make('h3','Key rings'));if(!journal.keys.length)body.append(make('p','No keys found yet. Search hostile locations for an iron key ring.'));for(const k of journal.keys)body.append(make('div',k,'aj-record'));
+   body.append(make('h3','Key rings'));if(!journal.keys.length)body.append(make('p','No keys found yet. In camps and ruins the prison warden carries them: beat him or pick his pocket. In caves, look for an iron key ring.'));for(const k of journal.keys)body.append(make('div',k,'aj-record'));
    body.append(make('h3','Recovered accounts'));if(!journal.clues.length)body.append(make('p','Read expedition notes, stolen dispatches and ruined inscriptions to preserve their clues here.'));for(const c of journal.clues)body.append(make('div',c,'aj-record'));
   }
  }

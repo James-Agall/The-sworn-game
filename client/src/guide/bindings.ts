@@ -114,6 +114,7 @@ export const BINDINGS: Binding[] = [
   { id: "steer", keys: ["Walking keys", "at the helm"], context: "hero", action: "Steer the boat", check: { file: "main.ts", has: "myAfloat = !!meSnap?.afloat" } },
   { id: "boatstab", keys: ["Towns", "Boats tab"], context: "army", action: "Strategy view: buy and hire boats in a port, and send, trade, ferry, call home or show your own", check: { file: "strategy/towns.ts", has: '["boats", "Boats"]' } },
   // ---- interiors ----
+  { id: "sneak", keys: ["Z"], context: "interior", action: "Camps, caves, ruins and mines: sneak, or stand up again. Out of the light, sleepers do not notice you", check: { file: "interior.ts", has: 'id: "exp:sneak"' } },
   { id: "exit", keys: ["Esc", "near the exit"], context: "interior", action: "Leave (or walk onto the mat / through the tunnel). In a mine, Esc at the tunnel goes up one level", check: { file: "interior.ts", has: "Esc near the exit mat leaves" } },
 ];
 

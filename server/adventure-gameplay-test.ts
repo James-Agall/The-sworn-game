@@ -12,7 +12,7 @@ import {state,players} from './src/state.js';
 import {specialResidences,resetSpecialResidences} from './src/specialCast.js';
 import {enterInterior,exitInterior,handleInteriorUse,handleInteriorTalk} from './src/interiors.js';
 import {ensureEnteredEncounter,mineRecAt,mineInteriorMap,minesForSave,restoreMines,mineHeroAttack,updateMines,specialCharacterDefeated} from './src/mines.js';
-import {explorationView,explorationSave} from './src/adventureLoot.js';
+import {explorationView,explorationSave,takeKeys} from './src/adventureLoot.js';
 import {journalSnapshot,storyDialogue} from './src/story.js';
 import {lifeOf,handleDialogueChoice,playerStationRecipes,handlePersonalCraft,updateHeroLife,heroLifeDebug} from './src/herolife.js';
 import {heroProfileOf,handleEquipItem} from './src/heroes.js';
@@ -29,9 +29,9 @@ function beside(x:number,y:number){const I=p.interior!,grid=mineInteriorMap(I.tx
 function choose(contains:string){const d=messages.filter(m=>m.type==='dialogue'&&m.dialogue).at(-1)?.dialogue;assert(d,'dialogue');const n=d.choices.findIndex((c:any)=>c.label.includes(contains));assert(n>=0,contains+' '+JSON.stringify(d.choices));assert(!d.choices[n].disabled,d.choices[n].disabled);handleDialogueChoice(p,n);}
 function visit(id:string){enter(id);const n=view().npcs.find((n:any)=>n.specialId===id);assert(n,'named resident '+id);at(n.x,n.y);handleInteriorTalk(p,n.id);assert(messages.filter(m=>m.type==='dialogue'&&m.dialogue).at(-1)?.dialogue.npc.name===SPECIAL_BY_ID.get(id)!.name);}
 // Real key and door interactions; full inventories leave remaining contents saved.
-enter('king-rusk');let I=p.interior!,r=mineRecAt(I.tx,I.ty)!,ev=explorationView(p,false)!;const gate=ev.objects.find(o=>o.kind==='gate')!,key=ev.objects.find(o=>o.kind==='key')!,chest=ev.objects.find(o=>o.kind==='chest'&&o.locked)!;
+enter('king-rusk');let I=p.interior!,r=mineRecAt(I.tx,I.ty)!,ev=explorationView(p,false)!;const gate=ev.objects.find(o=>o.kind==='gate')!,chest=ev.objects.find(o=>o.kind==='chest'&&o.locked)!;
 beside(gate.x,gate.y);handleInteriorUse(p,gate.x,gate.y);assert(!explorationView(p,false)!.objects.find(o=>o.id===gate.id)!.opened,'a missing key cannot open a door');
-at(key.x,key.y);handleInteriorUse(p,key.x,key.y);assert(lifeOf(p).flags[`keys:${I.key}`]);beside(gate.x,gate.y);handleInteriorUse(p,gate.x,gate.y);assert(!mineInteriorMap(I.tx,I.ty,1,I.variant).solid[gate.y*view().map.w+gate.x]);
+assert(!ev.objects.some(o=>o.kind==='key'),'a ruin\'s keys are on its warden (F16, warden-test.mts)');takeKeys(p,I.key,0);assert(lifeOf(p).flags[`keys:${I.key}`]);beside(gate.x,gate.y);handleInteriorUse(p,gate.x,gate.y);assert(!mineInteriorMap(I.tx,I.ty,1,I.variant).solid[gate.y*view().map.w+gate.x]);
 assert(interiorLayoutAccessible(mineInteriorMap(I.tx,I.ty,1,I.variant).map));
 // Keep the guards in valid distant floor cells while testing a quiet storeroom.
 const grid=mineInteriorMap(I.tx,I.ty,1,I.variant),safe=[];for(let y=1;y<grid.map.h-1;y++)for(let x=1;x<grid.map.w-1;x++)if(!grid.solid[y*grid.map.w+x]&&Math.hypot(x-chest.x,y-chest.y)>5)safe.push({x,y});r.layers[0].mobs.forEach((m,n)=>Object.assign(m,safe[n%safe.length]));
@@ -43,7 +43,7 @@ const noChange=JSON.stringify(minesForSave());handleInteriorUse(p,-999,999);hand
 enter('king-rusk');let rallyRec=mineRecAt(p.interior!.tx,p.interior!.ty)!,rally=rallyRec.layers[0],captain=rally.mobs.find(m=>m.specialId==='king-rusk')!;
 const rallyGrid=mineInteriorMap(rallyRec.tx,rallyRec.ty,1,0),area=[];for(let y=5;y<rallyGrid.map.h-5;y++)for(let x=5;x<rallyGrid.map.w-5;x++)if(!rallyGrid.solid[y*rallyGrid.map.w+x]&&[1,2,3,4].every(d=>!rallyGrid.solid[y*rallyGrid.map.w+x+d]&&!rallyGrid.solid[y*rallyGrid.map.w+x-d]))area.push({x,y});assert(area.length);const center=area[0];captain.x=center.x;captain.y=center.y;captain.hp=captain.maxHp*.45;captain.awake=true;at(center.x,center.y+1);state.cycleTick++;updateMines();assert(captain.rallyUsed);assert((rally.summonsSpawned??0)>0&&(rally.summonsSpawned??0)<=2);const count=rally.summonsSpawned;
 captain.bossState={phase:'windup',start:state.cycleTick,end:state.cycleTick+10,x:center.x,y:center.y+1,fromX:center.x,fromY:center.y};exitInterior(p);for(let n=0;n<60;n++){state.cycleTick++;updateMines();}enter('king-rusk');const hpBefore=p.hp;state.cycleTick++;updateMines();assert.equal(p.hp,hpBefore,'returning cannot trigger a stale wind-up');assert.equal(captain.bossState,undefined);const summonSave=JSON.parse(JSON.stringify(minesForSave()));restoreMines(summonSave);rallyRec=mineRecAt(p.interior!.tx,p.interior!.ty)!;rally=rallyRec.layers[0];captain=rally.mobs.find(m=>m.specialId==='king-rusk')!;assert(captain.rallyUsed);assert.equal(rally.summonsSpawned,count);state.cycleTick++;updateMines();assert.equal(rally.summonsSpawned,count,'reload cannot repeat the rally');
-const deadSave=JSON.stringify(minesForSave());p.dead=true;handleInteriorUse(p,key.x,key.y);assert.equal(JSON.stringify(minesForSave()),deadSave,'dead heroes cannot take exploration loot');p.dead=false;
+const deadSave=JSON.stringify(minesForSave());p.dead=true;handleInteriorUse(p,chest.x,chest.y);assert.equal(JSON.stringify(minesForSave()),deadSave,'dead heroes cannot take exploration loot');p.dead=false;
 // Exact NPC targeting, individual stories, all thirteen full quest chains and rewards.
 let stages=0;
 for(const story of STORIES){
@@ -66,7 +66,7 @@ for(const story of STORIES){
    }else if(step.kind==='clue'){
     const note=explorationView(p,false)!.objects.find(o=>o.kind==='note')!;at(note.x,note.y);handleInteriorUse(p,note.x,note.y);
    }else{
-    const ev=explorationView(p,false)!,k=ev.objects.find(o=>o.kind==='key')!,cage=ev.objects.find(o=>o.kind==='cage')!;at(k.x,k.y);handleInteriorUse(p,k.x,k.y);
+    const ev=explorationView(p,false)!,k=ev.objects.find(o=>o.kind==='key'),cage=ev.objects.find(o=>o.kind==='cage')!;if(k){at(k.x,k.y);handleInteriorUse(p,k.x,k.y);}else takeKeys(p,p.interior!.key,0);
     const g=mineInteriorMap(h.tx,h.ty,1,p.interior!.variant),far=[];for(let y=1;y<g.map.h-1;y++)for(let x=1;x<g.map.w-1;x++)if(!g.solid[y*g.map.w+x]&&Math.hypot(x-cage.x,y-cage.y)>5)far.push({x,y});rec.layers[0].mobs.forEach((m,i)=>Object.assign(m,far[i%far.length]));beside(cage.x,cage.y);handleInteriorUse(p,cage.x,cage.y);
    }
   }

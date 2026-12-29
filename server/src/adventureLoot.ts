@@ -24,8 +24,8 @@ import {pickLead,raidRand} from './raidRewards.js';
 import {revealLead} from './hearths.js';
 interface Loot {goods:Partial<Record<PackGood,number>>;items:Partial<Record<ItemId,number>>;gold:number;relic:boolean}
 interface ObjectState {hp?:number;opened?:boolean;loot?:Loot}
-export interface ExplorationSave {version:1;objects:Record<string,ObjectState>}
-interface Room {key:string;li:number;kind:ExplorationKind;base:InteriorMap;plan:ExplorationPlan;states:Record<string,ObjectState>;version:number;cache?:{version:number;map:InteriorMap;solid:Uint8Array}}
+export interface ExplorationSave {version:1;objects:Record<string,ObjectState>;dropped?:{x:number;y:number}}
+interface Room {key:string;li:number;kind:ExplorationKind;base:InteriorMap;plan:ExplorationPlan;states:Record<string,ObjectState>;version:number;dropped?:{x:number;y:number};cache?:{version:number;map:InteriorMap;solid:Uint8Array}}
 const rooms=new Map<string,Room>(),saved=new Map<string,ExplorationSave>();
 const roomKey=(key:string,li:number)=>`${key}#${li}`;
 function change(r:Room){r.version++;for(const p of players.values())if(p.interior?.key===r.key){p.interior.sent='';p.interior.nextRefresh=0;}refreshInteriorView(r.key);}
@@ -33,7 +33,7 @@ function stateOf(r:Room,o:ExplorationObject):ObjectState{return r.states[o.id]??
 function empty(s:ObjectState){return !!s.opened&&!!s.loot&&((!s.loot.relic&&!s.loot.gold&&!Object.values(s.loot.goods).some(n=>n!>0)&&!Object.values(s.loot.items).some(n=>n!>0)));}
 export function explorationMap(key:string,li:number,base:{map:InteriorMap;solid:Uint8Array},kind?:ExplorationKind){
  if(!kind)return base;const id=roomKey(key,li);let r=rooms.get(id);
- if(!r){const plan=explorationPlan(base.map,kind,adventureHash(`${state.worldNoiseSalt}:${id}`));r={key,li,kind,base:base.map,plan,states:saved.get(id)?.objects??{},version:0};rooms.set(id,r);}
+ if(!r){const plan=explorationPlan(base.map,kind,adventureHash(`${state.worldNoiseSalt}:${id}`));r={key,li,kind,base:base.map,plan,states:saved.get(id)?.objects??{},version:0};rooms.set(id,r);const at=saved.get(id)?.dropped;if(at)layKey(r,at.x,at.y);}
  // Mine upgrades add a native shaft to an already explored layer. Keep its saved
  // containers and carved storeroom, but refresh access props from the new base.
  if(r.base!==base.map){
@@ -49,6 +49,18 @@ export function explorationMap(key:string,li:number,base:{map:InteriorMap;solid:
  });
  const map={...r.plan.map,props};return r.cache={version:r.version,map,solid:interiorSolidGrid(map)};
 }
+// F16: the keys a beaten warden drops, lying where he fell.
+function layKey(r:Room,x:number,y:number){
+ r.dropped={x,y};r.plan.objects.push({id:`key:${x},${y}`,kind:'key',x,y,prop:'adventureKey',label:'Iron ring of keys'});r.plan.map.props.push({prop:'adventureKey',x,y,facing:'s'});r.version++;
+}
+export function dropWardenKey(key:string,li:number,x:number,y:number){
+ const r=rooms.get(roomKey(key,li));if(!r||r.dropped)return;
+ // Beside him when a prop stands where he fell.
+ const free=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]].map(([dx,dy])=>({x:Math.round(x)+dx,y:Math.round(y)+dy})).find(t=>r.plan.map.cells[t.y*r.plan.map.w+t.x]==='.'&&!r.plan.map.props.some(q=>q.x===t.x&&q.y===t.y))??{x:Math.round(x),y:Math.round(y)};
+ layKey(r,free.x,free.y);change(r);
+}
+export const hasKeys=(p:Player,key:string)=>!!lifeOf(p).flags[`keys:${key}`];
+export function takeKeys(p:Player,key:string,li:number){lifeOf(p).flags[`keys:${key}`]=1;const r=rooms.get(roomKey(key,li));if(r)change(r);sendJournal(p);}
 function current(p:Player){const I=p.interior;return I?rooms.get(roomKey(I.key,encounterKind(I.tile)?0:I.variant)):undefined;}
 function flag(r:Room,o:ExplorationObject){return `explore:${r.key}:${r.li}:${o.id}`;}
 function prompt(p:Player,r:Room,o:ExplorationObject){const s=stateOf(r,o),flags=lifeOf(p).flags;if(o.kind==='lamp')return s.opened?'Light':'Extinguish';if(o.kind==='lever')return s.opened?'Passage open':'Use';if(o.kind==='alarm')return s.opened?'Silenced':'Destroy';if(o.kind==='oil')return s.opened?'Spent':'Break';if(o.kind==='barricade')return s.opened?'Passage open':'Break';if(o.kind==='note')return flags[flag(r,o)]?'Read again':'Read';if(o.kind==='key')return flags[`keys:${r.key}`]?'Keys collected':'Take keys';if(o.kind==='gate')return s.opened?'Open':'Unlock';if(o.kind==='cage')return s.opened?'Prisoners freed':'Free prisoners';if(empty(s))return 'Empty';if(['crate','barrel','pot','barricade','oil','alarm'].includes(o.kind)&&!s.opened)return 'Break';if(o.kind==='cache'&&!s.opened)return 'Search';return o.locked&&!s.opened?'Unlock':'Loot';}
@@ -114,7 +126,7 @@ export function explorationInteract(p:Player,x?:number,y?:number,hooks?:Explorat
   furnitureTalk(p,o.label,`The writing describes ${r.kind==='camp'?'stolen supplies and captives':r.kind==='cave'?'a lost expedition and an iron-locked store':'burial records and a sealed treasury'}. A marked key opens the storeroom and its coffer.\n\n${hint}${leadText}`,[],{key:I.key,x:I.x,y:I.y,anchor:{x:I.tx,y:I.ty}});sendJournal(p);return true;
  }
  if(o.kind==='key'){life.flags[`keys:${r.key}`]=1;life.flags[flag(r,o)]=1;toast(p,'Collected the iron key ring. It opens this locations locks.');change(r);sendJournal(p);return true;}
- if(o.locked&&!s.opened&&!life.flags[`keys:${r.key}`]){toast(p,'Locked. Search this location for its iron key ring.');return true;}
+ if(o.locked&&!s.opened&&!life.flags[`keys:${r.key}`]){toast(p,r.kind==='camp'||r.kind==='ruin'?'Locked. The prison warden carries the keys: beat him, or sneak up on him unseen and pick his pocket (E).':'Locked. Search this location for its iron key ring.');return true;}
  if(o.kind==='gate'){if(!s.opened){s.opened=true;toast(p,'Unlocked the storeroom.');storyEvent(p,'unlock',r.key,o.id);change(r);}return true;}
  if(o.kind==='cage'){
   if(s.opened){toast(p,'The prisoners are already free.');return true;}
@@ -136,11 +148,12 @@ export function explorationClear(key:string,p?:Player|null){
  const r=rooms.get(roomKey(key,0));if(!r)return;if(!p){if(r.kind==='camp'){for(const o of r.plan.objects.filter(o=>o.kind==='cage'))stateOf(r,o).opened=true;change(r);}return;}for(const o of r.plan.objects.filter(o=>o.kind==='cage'))freeCage(p,r,o,stateOf(r,o),r.kind==='camp');
 }
 export function explorationAttack(p:Player,reachTiles:number,strike?:CombatStrike,damageMult=1,origin:{x:number;y:number}=p.interior!){const r=current(p);if(!r||p.dead)return false;const o=r.plan.objects.filter(o=>['crate','barrel','pot','barricade','oil','alarm'].includes(o.kind)&&!stateOf(r,o).opened&&reach(p,r,o,reachTiles,origin as NonNullable<Player["interior"]>)&&(!strike||strikeContains(strike,origin,{x:(o.x+.5)*TILE_SIZE,y:(o.y+.5)*TILE_SIZE},8))).sort((a,b)=>Math.hypot(a.x+.5-p.interior!.x/TILE_SIZE,a.y+.5-p.interior!.y/TILE_SIZE)-Math.hypot(b.x+.5-p.interior!.x/TILE_SIZE,b.y+.5-p.interior!.y/TILE_SIZE))[0];if(!o)return false;const s=stateOf(r,o);s.hp=Math.max(0,(s.hp??o.maxHp??1)-playerDamage(p)*damageMult*(strike?.heavy&&hasAdventureTrait(heroProfileOf(p).equipment,'breach')?2:1));if(s.hp<=0){s.opened=true;if(['barricade','oil','alarm'].includes(o.kind))destroySpecial(p,r,o,s);else collect(p,r,o,s);}else change(r);return true;}
-export function explorationSave(key:string,li:number):ExplorationSave|undefined{const id=roomKey(key,li),r=rooms.get(id);return r?{version:1,objects:Object.fromEntries(Object.entries(r.states).map(([id,s])=>[id,{opened:!!s.opened,...(typeof s.hp==='number'?{hp:s.hp}:{}),...(s.loot?{loot:structuredClone(s.loot)}:{})}]))}:saved.get(id);}
+export function explorationSave(key:string,li:number):ExplorationSave|undefined{const id=roomKey(key,li),r=rooms.get(id);return r?{version:1,...(r.dropped?{dropped:{...r.dropped}}:{}),objects:Object.fromEntries(Object.entries(r.states).map(([id,s])=>[id,{opened:!!s.opened,...(typeof s.hp==='number'?{hp:s.hp}:{}),...(s.loot?{loot:structuredClone(s.loot)}:{})}]))}:saved.get(id);}
 export function restoreExploration(key:string,li:number,raw:unknown){
  if(!raw||typeof raw!=='object')return;const d=raw as ExplorationSave;if(d.version!==1||!d.objects||typeof d.objects!=='object')return;
  const objects:Record<string,ObjectState>={};for(const [id,s]of Object.entries(d.objects).slice(0,100)){if(id.length>60||!s||typeof s!=='object')continue;const num=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)?Math.max(0,Math.min(999,Math.floor(v))):0;const next:ObjectState={opened:s.opened===true,...(typeof s.hp==='number'?{hp:num(s.hp)}:{})};if(s.loot){next.loot={gold:num(s.loot.gold),relic:s.loot.relic===true,goods:{},items:{}};for(const [g,n]of Object.entries(s.loot.goods??{}))if(g in PACK_WEIGHT)next.loot.goods[g as PackGood]=num(n);for(const [g,n]of Object.entries(s.loot.items??{}))if(['hide','copperOre','coal','bones','gems','limestone','goldOre','leadOre','tinOre',...RARE_SEED_ITEMS].includes(g as ItemId))next.loot.items[g as ItemId]=num(n);}objects[id]=next;}
- saved.set(roomKey(key,li),{version:1,objects});
+ const at=d.dropped,whole=(v:unknown)=>typeof v==='number'&&Number.isInteger(v)&&v>=0&&v<500;
+ saved.set(roomKey(key,li),{version:1,objects,...(at&&whole(at.x)&&whole(at.y)?{dropped:{x:at.x,y:at.y}}:{})});
 }
 export function resetExploration(){rooms.clear();saved.clear();}
 
@@ -152,5 +165,5 @@ function destroySpecial(p:Player,r:Room,o:ExplorationObject,s:ObjectState){
  change(r);
 }
 export function explorationDetection(p:Player){const r=current(p);if(!r||!p.interior)return 0;const h={x:p.interior.x/32-.5,y:p.interior.y/32-.5};return r.plan.objects.some(o=>o.kind==='lamp'&&!stateOf(r,o).opened&&Math.hypot(o.x-h.x,o.y-h.y)<4&&reach(p,r,o,4))?1:0;}
-export function explorationStealth(p:Player){return p.adventureSneak?(explorationDetection(p)?'Sneaking — in light':'Sneaking — in shadow'):'Visible — use Sneak in your journal';}
+export function explorationStealth(p:Player){return p.adventureSneak?(explorationDetection(p)?'Sneaking — in light':'Sneaking — in shadow'):'Visible — Z: sneak';}
 export function stepExplorationAlarms(p:Player){const r=current(p);if(!r||r.kind!=='camp'||!p.interior)return;for(const o of r.plan.objects){if(o.kind!=='alarm'||stateOf(r,o).opened)continue;const s=stateOf(r,o),h={x:p.interior.x/32-.5,y:p.interior.y/32-.5};if(Math.hypot(h.x-o.x,h.y-o.y)>5||p.adventureSneak&&!explorationDetection(p)||!reach(p,r,o,5))continue;if((s.hp??10)===1)continue;s.hp=1;interiorAlarm(p,o.x,o.y);storyEvent(p,'alarm',r.key,o.id);toast(p,'The signal sounds: two guards answer. Destroy it to silence it.');change(r);}}
