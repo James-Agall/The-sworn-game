@@ -43,7 +43,7 @@ export const BINDINGS: Binding[] = [
   { id: "clickhero", keys: ["Left click", "your hero"], context: "general", action: "Open the hero sheet", check: { file: "main.ts", has: "Clicking your own hero (closer than any unit) opens the hero sheet" } },
   { id: "perf", keys: ["P"], context: "general", action: "Show / hide the performance overlay (frame times, for reporting slowdowns)", check: { file: "perfOverlay.ts", has: "e.key==='p'" } },
   // ---- camera ----
-  { id: "tab", keys: ["Tab"], context: "camera", action: "Toggle the bird's-eye strategy view and the close adventure view (also the Command button)", check: { file: "main.ts", has: 'e.key === "Tab"' } },
+  { id: "tab", keys: ["Tab"], context: "camera", action: "Switch between adventure mode (your hero) and strategy mode (the town and army from above), also the Strategy button. Alone in the world the day waits while you plan; Play lets it run", check: { file: "main.ts", has: 'e.key === "Tab"' } },
   { id: "campaign", keys: ["Shift", "M"], context: "camera", action: "Campaign: the world map, where your host travels between regions (also the Campaign button); Tab goes on to the strategy view", check: { file: "main.ts", has: 'e.code !== "KeyM" || !e.shiftKey' } },
   { id: "wheel", keys: ["Mouse wheel"], context: "camera", action: "Adventure view: nudge the close zoom. Strategy view: zoom about the cursor", check: { file: "main.ts", has: "advCam.zoomBy" } },
   { id: "pan", keys: ["W A S D", "Arrows"], context: "camera", action: "Strategy view: pan the camera (the hero stands still). The mouse at a screen edge pans too", check: { file: "main.ts", has: "Strategy mode: WASD pans the camera" } },

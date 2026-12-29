@@ -1670,7 +1670,7 @@ export type ClientMessage =
   | { type: "attack" }
   | { type: "combat"; action: "press" | "release" | "guard" | "dodge" | "aim" | "cancel"; angle?: number; on?: boolean }
   // paused (strategy mode phase 5, optional): set it instead of toggling. Global: applies to everyone.
-  | { type: "pause"; paused?: boolean }
+  | { type: "pause"; paused?: boolean; plan?: boolean } // plan (F1): strategy mode opened / closed; stops the day only for a player alone
   // Strategy mode phase 5: global sim speed (TIME_SCALES); like pause, any player's choice applies to all.
   | { type: "setTimeScale"; scale: number }
   // Optional difficulty: the restarting client's choice becomes the new world's difficulty.
@@ -1938,6 +1938,8 @@ export type ServerMessage =
       // by older servers = 1) and who set it. Below 1x the server steps the sim (and sends snapshots) only
       // every 2nd / 4th tick; at 2x it steps twice per tick.
       pausedBy?: string;
+      // F1: paused because the only player opened strategy mode.
+      planPause?: boolean;
       timeScale?: number;
       timeScaleBy?: string;
       // Strategy mode phase 5: enemy regiment summaries in live vision (strategy-mode players only; sent

@@ -86,6 +86,7 @@ export async function startBrowserGame({ port, width = 1280, height = 800, shotD
           if (typeof ev.data !== "string") return;
           let m; try { m = JSON.parse(ev.data); } catch { return; }
           if (m.type === "testHookResult") window.__recv["hook_" + m.op] = m;
+          else if (m.cycleProgress !== undefined) window.__snap = m;
         });
       }
     };
@@ -104,6 +105,8 @@ export async function startBrowserGame({ port, width = 1280, height = 800, shotD
   await page.waitForFunction(() => window.__ws && window.__ws.readyState === 1, null, { timeout: 120000 });
   await page.waitForFunction(() => { const l = document.getElementById("loading-screen"); const t = document.body.innerText; return (!l || l.hidden || getComputedStyle(l).display === "none") && !/Forging a new world/.test(t); }, null, { timeout: 180000 });
   await sleep(4000);
+  // F1: strategy mode stops the day for a player alone; the checks work with it running (SWORN_PLAN_PAUSE=1: as in the game).
+  if (process.env.SWORN_PLAN_PAUSE !== "1") await hook("planPause", { on: false });
   const results = [];
   const check = (ok, what) => { results.push({ ok: !!ok, what }); console.log(`${ok ? "PASS" : "FAIL"} ${what}`); };
   const shot = async (name) => { const f = path.join(shotDir, name); await page.screenshot({ path: f }); console.log("screenshot " + f); return f; };

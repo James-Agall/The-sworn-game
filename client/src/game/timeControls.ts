@@ -64,7 +64,7 @@ export function createTimeControls(game: TimeControlsContext) {
     const i = players.findIndex((p) => p.id === id);
     return i >= 0 ? `Player ${i + 1}` : "a player who left";
   }
-  function syncTimeControls(paused: boolean, pausedBy: string | undefined, scale: number, scaleBy: string | undefined, players: PlayerSnapshot[]) {
+  function syncTimeControls(paused: boolean, pausedBy: string | undefined, scale: number, scaleBy: string | undefined, players: PlayerSnapshot[], planPause = false) {
     currentPaused = paused;
     currentTimeScale = scale;
     for (const b of Array.from(timeControlsEl.querySelectorAll<HTMLButtonElement>("button[data-scale]"))) {
@@ -72,7 +72,8 @@ export function createTimeControls(game: TimeControlsContext) {
     }
     const speed = scale === 1 ? "" : `${scale === 0.25 ? "¼" : scale === 0.5 ? "½" : `${scale}x`} speed`;
     const parts: string[] = [];
-    if (paused) parts.push(`Paused${pausedBy ? ` by ${whoLabel(pausedBy, players)}` : ""}`);
+    if (planPause) parts.push("Planning: the day waits until you press Play or go back to your hero");
+    else if (paused) parts.push(`Paused${pausedBy ? ` by ${whoLabel(pausedBy, players)}` : ""}`);
     if (speed) parts.push(`${speed}${scaleBy ? ` (set by ${whoLabel(scaleBy, players)})` : ""}`);
     const text = parts.join(" · ");
     timeStatusEl.hidden = text === "";
