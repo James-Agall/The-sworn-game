@@ -835,6 +835,7 @@ export function progressForSave(c: Clan): ClanProgress {
     ...(c.progress.agri ? { agri: agriForSave(c.progress.agri) } : {}),
     ...(c.progress.settledDay !== undefined ? { settledDay: c.progress.settledDay } : {}),
     ...(c.progress.smallDays ? { smallDays: c.progress.smallDays } : {}),
+    ...(c.progress.newcomers ? { newcomers: { ...c.progress.newcomers } } : {}),
     ...(sanitizeDirector(c.progress.director) ? { director: sanitizeDirector(c.progress.director) } : {}),
     ...(sanitizeModBuildings(c.progress.modBuildings) ? { modBuildings: sanitizeModBuildings(c.progress.modBuildings) } : {}),
     ...(sanitizeCrusade(c.progress.crusade) ? { crusade: sanitizeCrusade(c.progress.crusade) } : {}),
@@ -871,6 +872,7 @@ export function restoreProgress(c: Clan, saved: ClanProgress | undefined) {
     if (typeof saved.settledDay === "number") c.progress.settledDay = saved.settledDay;
     if (typeof saved.smallDays === "number") c.progress.smallDays = saved.smallDays;
     if (sanitizeReign(saved.reign)) c.progress.reign = sanitizeReign(saved.reign);
+    if (Number.isFinite(saved.newcomers?.next)) c.progress.newcomers = { next: Number(saved.newcomers!.next), came: Number(saved.newcomers!.came) || 0 };
     if (sanitizeDirector(saved.director)) c.progress.director = sanitizeDirector(saved.director);
     if (sanitizeModBuildings(saved.modBuildings)) c.progress.modBuildings = sanitizeModBuildings(saved.modBuildings);
     if (sanitizeCrusade(saved.crusade)) c.progress.crusade = sanitizeCrusade(saved.crusade);

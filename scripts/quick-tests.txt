@@ -228,3 +228,4 @@ server/mini-bells-test.mts
 server/rich-town-test.mts
 server/planning-test.mts
 server/town-work-test.mts
+server/newcomers-test.mts

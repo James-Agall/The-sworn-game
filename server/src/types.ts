@@ -787,6 +787,8 @@ export interface VisitorState {
   // Stuck before a gate that will not open for it (closed by the player): since this tick; gave up and went home.
   blockedSince?: number;
   gaveUp?: boolean;
+  // F11 (newcomers.ts): somebody looking for a home, not a shopper; `fled`: the sacked town they come from.
+  newcomer?: { person: Person; story: string; fled?: string };
 }
 export interface SiteDeeds {
   defended: number;

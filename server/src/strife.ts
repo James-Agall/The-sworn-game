@@ -6,6 +6,7 @@
 // settlement is still out of sight. Neighbouring settlements out of sight now and then feud (stock only, never a fall); Q4.17: a
 // quarrel an aggressive one starts may turn into a war of some days (a clash each dawn: goods and a soldier lost).
 // Dice from worldRng (site id, day), so a reload rolls the same. Nothing here touches a player unit or building.
+import { newcomerHooks } from "./newcomerHooks.js";
 import { TileType } from "@colony/shared/protocol";
 import { gameDay } from "./today.js";
 import type { SiteState } from "./types.js";
@@ -193,6 +194,7 @@ export function strifeDawn(opts: StrifeOptions = {}) {
     const took = plunder(t, c, 0.25);
     lose(t, 1 + Math.floor(rng() * 2));
     strifeStats.raids++;
+    newcomerHooks.sacked(t);
     chronicle("raid", `Raiders from ${campName(c)} sacked the outskirts of ${where(t)}${took > 0 ? ` and carried off ${took} goods` : ""}`, { x: t.keepX, y: t.keepY });
   }
   warsDawn(day, now);

@@ -1,3 +1,4 @@
+import { newcomerHooks } from "./newcomerHooks.js";
 import { catapultNear } from "./siege.js";
 import { fineWool } from "./minigames/save.js";
 import { readUnsure, stewardHears, stewardId, type StewardLine, stewardNode } from "./stewardOrders.js";
@@ -211,7 +212,7 @@ export interface ChoiceRt {
   // A plain-words line shown under the choice (court rulings).
   hint?: string;
   next?: string;
-  action?: DialogueAction | "accept" | "deliver" | "learn" | "back" | "pick" | "sellAnimal" | "sellGearPiece" | "worldChestPut" | "worldChestTake" | "village" | "recruit";
+  action?: DialogueAction | "accept" | "deliver" | "learn" | "back" | "pick" | "sellAnimal" | "sellGearPiece" | "worldChestPut" | "worldChestTake" | "village" | "recruit" | "newcomer";
   arg?: number | string;
 }
 // Stardew phase 5c: a talk inside a building interior (the NPC / bed / chest stands at interior px x / y of the
@@ -321,6 +322,7 @@ function talkTargets(p: Player): Target[] {
     if (near(d)) offer({ role: "leader", name: `Elder ${nameFor(s.id)}`, d, site: s });
   }
   for (const m of mobs.values()) {
+    if (m.visitor?.newcomer && m.visitor.clan === p.clan && m.hp > 0) offer({ role: "folk", name: m.visitor.newcomer.person.name, d: dist(m.x, m.y), mob: m });
     if (!m.siteWorker || !m.siteId || !near(dist(m.x, m.y))) continue;
     const s = sites.get(m.siteId);
     if (!standingTown(s)) continue;
@@ -526,6 +528,8 @@ export function questMarksFor(clan: number): string[] {
     const board = mine.length < QUEST_MAX_PER_SITE && (s.diplo?.[clan]?.questNextTick ?? 0) <= state.cycleTick;
     if (board || mine.some((q) => !q.accepted)) out.push(m.id);
   }
+  // F11: people waiting at the edge of town for an answer.
+  for (const m of newcomerHooks.waiting(clan)) out.push(m.id);
   // Named roles: the merchant, the priest and the captain outdoors, with work of their own for you.
   for (const s of sites.values()) {
     if (!s.awake || !standingTown(s)) continue;
@@ -640,6 +644,12 @@ function renderTalk(p: Player, t: Talk, nodeId: string, prefix = "") {
   if(t.partyId){const response=partyTalk(p,t.partyId,nodeId);if(!response)return closeTalk(p);t.choices=response.choices;sendTalk(p,t,response.text,true);return;}
 
   t.narration=undefined;t.typedQuestion=undefined;
+  const comer = t.mobId ? mobs.get(t.mobId) : undefined;
+  if (comer?.visitor?.newcomer) {
+    const page = newcomerHooks.page(comer);
+    t.choices = [...page.choices, { label: "Farewell.", action: "bye" }];
+    return sendTalk(p, t, page.text);
+  }
   if(t.specialId&&renderSpecialTalk(p,t,nodeId,prefix))return;
   t.recruitId=undefined;recruitEnd(p.profileKey);
   t.llmActs=nodeId==='start'&&!prefix;t.responseAct=undefined;
@@ -1100,6 +1110,12 @@ export function handleDialogueChoice(p: Player, idx: unknown) {
   switch (c.action) {
     case "bye":
       return closeTalk(p);
+    case "newcomer": {
+      const m = t.mobId ? mobs.get(t.mobId) : undefined;
+      closeTalk(p);
+      if (m?.visitor?.newcomer) newcomerHooks.answer(m, c.arg === "take");
+      return;
+    }
     case "back":
       if(t.inside?.key==='town-board'){const s=siteOf(t);if(s)return showQuests(p,t,s,'Town notices');return;}
       return renderTalk(p, t, "start");

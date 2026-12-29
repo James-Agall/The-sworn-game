@@ -298,6 +298,12 @@ export function updateVisitor(m: Mob, dt: number) {
     nextLeg(m);
     m.path = [];
   }
+  walkOn(m, dt, () => blocked(m));
+}
+
+// One tick of the walk to the leg's goal; `stuck` when no way leads there or a gate closed on it (newcomers.ts too).
+export function walkOn(m: Mob, dt: number, stuck: () => void) {
+  const v = m.visitor!;
   const prev = state.hostileMover;
   state.hostileMover = false;
   try {
@@ -305,12 +311,12 @@ export function updateVisitor(m: Mob, dt: number) {
       if (m.repathCooldown > 0) { m.repathCooldown--; return; }
       m.repathCooldown = TICK_RATE;
       const path = routeTo(tileOfPixel(m.x, m.y), tileOfPixel(v.goalX, v.goalY));
-      if (!path || path.length === 0) return blocked(m);
+      if (!path || path.length === 0) return stuck();
       m.path = path;
     }
     advanceAlongPath(m, dt, m.speed * VISITOR_SPEED);
     // The path was dropped in front of a gate that closed on it: wait there, replanning once a second.
-    if (m.path.length === 0 && Math.hypot(v.goalX - m.x, v.goalY - m.y) > TILE_SIZE * 0.9) blocked(m);
+    if (m.path.length === 0 && Math.hypot(v.goalX - m.x, v.goalY - m.y) > TILE_SIZE * 0.9) stuck();
     else v.blockedSince = undefined;
   } finally {
     state.hostileMover = prev;
@@ -322,7 +328,7 @@ export function updateVisitor(m: Mob, dt: number) {
 export function visitorWelcome(m: Mob): boolean {
   const v = m.visitor;
   if (!v || m.hp <= 0) return false;
-  if (v.trader) return true;
+  if (v.trader || v.newcomer) return true;
   const s = sites.get(v.from);
   if (!s || !standingTown(s)) return false;
   const tier = tierOf(v.clan, s);
@@ -435,7 +441,7 @@ export function lodgersForSave(): Lodger[] {
 export function restoreVisitors(saved: unknown) {
   lodgers = Array.isArray(saved) ? (saved as Lodger[]).filter((l) => l && typeof l.id === "string" && typeof l.tavern === "string" && Number.isFinite(l.nights)).map((l) => ({ ...l })) : [];
   active.clear();
-  for (const m of mobs.values()) if (m.visitor) active.add(m.id);
+  for (const m of mobs.values()) if (m.visitor && !m.visitor.newcomer) active.add(m.id);
   nextDecideTick = 0;
   lastDay = -1;
 }

@@ -22,6 +22,7 @@ import { recruitDawn } from "./recruit/talk.js";
 import { adviseRaidEdge } from "./raidStrategy.js";
 import {stepPartyLife} from './partyLife.js';
 import { updateVisitor, updateVisitors } from "./visitors.js";
+import { updateNewcomer, updateNewcomers } from "./newcomers.js";
 import {conversationHeld,pruneConversations} from './conversationHold.js';
 import {stepCompanions} from "./companions.js";
 import {stepFollowersInside,removeFollower,knockedOutFollowers,stepArmyMarch} from "./followers.js";
@@ -370,6 +371,8 @@ export function stepSimulation() {
   updateSpoils();
   // Worker shops phase B: visitors come to shop, lodgers pay at dawn (one decision per clan every few seconds).
   updateVisitors();
+  // F11: people looking for a home come to the edge of town.
+  updateNewcomers();
   updateHeroRecruits();
   updateSpellStatuses();
   for(const player of players.values())stepPlayerCombat(player);
@@ -389,7 +392,8 @@ export function stepSimulation() {
       // Worker shops phase B: a visitor walks its own errands (visitors.ts), never frozen by streaming.
       if (mob.visitor) {
         state.moverOwner = 0;
-        updateVisitor(mob, dt);
+        if (!mob.visitor.newcomer) updateVisitor(mob, dt);
+        else if (!conversationHeld(mob)) updateNewcomer(mob, dt);
         continue;
       }
       // World streaming phase 2: an idle free mob in a COLD chunk stands still (never on 160-512 maps).
