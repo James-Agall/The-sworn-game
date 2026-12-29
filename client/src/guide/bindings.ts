@@ -33,13 +33,13 @@ export interface Binding {
 
 export const BINDINGS: Binding[] = [
   // ---- everywhere ----
-  { id: "guide", keys: ["?"], context: "general", action: "Open / close this guide (Shift + / on most keyboards; also the Guide button in the top bar and on the main menu). Esc, the X or a click outside closes it", check: { file: "guide/guidePanel.ts", has: 'e.key === "?"' } },
+  { id: "guide", keys: ["?"], context: "general", action: "Open / close this guide (Shift + / on most keyboards; also in the Menu, and on the main menu). Esc, the X or a click outside closes it", check: { file: "guide/guidePanel.ts", has: 'e.key === "?"' } },
   { id: "esc", keys: ["Esc"], context: "general", action: "Close the top panel, menu, dialog or aim (one per press). With nothing open: put the hotbar tool and build tool away and ready a weapon", check: { file: "main.ts", has: "Esc = weapon ready" } },
   { id: "pause", keys: ["Shift", "Space"], context: "general", action: "Pause / resume the game for everyone (also the Pause button)", check: { file: "game/timeControls.ts", has: 'e.code === "Space"' } },
   { id: "speed", keys: ["Shift", "[ / ]"], context: "general", action: "Slower / faster game speed: 1/4, 1/2, 1x, 2x (also the speed buttons)", check: { file: "game/timeControls.ts", has: 'e.code === "BracketLeft"' } },
-  { id: "herosheet", keys: ["`"], context: "general", action: "Hero sheet: character, equipment stand, pack, armoury, family (also the Hero button, or click your hero)", check: { file: "game/heroSheet.ts", has: 'e.code === "Backquote"' } },
+  { id: "herosheet", keys: ["`"], context: "general", action: "Hero sheet: character, equipment stand, pack, armoury, family (also in the Hero menu, or click your hero)", check: { file: "game/heroSheet.ts", has: 'e.code === "Backquote"' } },
   { id: "journal", keys: ["J"], context: "general", action: "Adventure journal: your adventures, objectives and notes", check: { file: "adventureJournal.ts", has: "e.key.toLowerCase()!=='j'" } },
-  { id: "craft", keys: ["Shift", "C"], context: "general", action: "Crafting panel: make tools and goods by hand (also the Craft button)", check: { file: "progressionPanel.ts", has: 'e.code !== "KeyC" || !e.shiftKey' } },
+  { id: "craft", keys: ["Shift", "C"], context: "general", action: "Crafting panel: make tools and goods by hand (also Crafting in the Town menu)", check: { file: "progressionPanel.ts", has: 'e.code !== "KeyC" || !e.shiftKey' } },
   { id: "clickhero", keys: ["Left click", "your hero"], context: "general", action: "Open the hero sheet", check: { file: "main.ts", has: "Clicking your own hero (closer than any unit) opens the hero sheet" } },
   { id: "perf", keys: ["P"], context: "general", action: "Show / hide the performance overlay (frame times, for reporting slowdowns)", check: { file: "perfOverlay.ts", has: "e.key==='p'" } },
   // ---- camera ----
@@ -106,8 +106,8 @@ export const BINDINGS: Binding[] = [
   { id: "settings", keys: ["Shift", "T V Q"], context: "army", action: "Strategy view, soldiers selected: hold fire, skirmish, formation shape (Line / Block / Wedge / Loose / Shield wall)", check: { file: "game/strategyView.ts", has: 't: "holdFire", v: "skirmish", q: "shape"' } },
   { id: "cycle", keys: ["Alt", "C"], context: "army", action: "Strategy view, cavalry selected: cycle charge (withdraw after the blow, charge again)", check: { file: "game/strategyView.ts", has: 'e.code === "KeyC" ? "cycleCharge"' } },
   { id: "cards", keys: ["Left click", "card"], context: "army", action: "Strategy view card bar: select a regiment (Shift adds, double-click centres on it)", check: { file: "strategy/cards.ts", has: '"dblclick"' } },
-  { id: "overlays", keys: ["F6-F10"], context: "camera", action: "Strategy view: map overlays, one key each: happiness, food reach, weak points in the walls, work cover, road traffic (the same key hides it; also Overlay in the top bar)", check: { file: "strategy/overlays.ts", has: "OVERLAYS.find((x) => x.key === e.code)" } },
-  { id: "partyscreen", keys: ["Shift", "P"], context: "army", action: "Party screen: everyone in your army, where they are, food, wages, unpaid days and gear; dismiss and promote (also Army in the strategy top bar)", check: { file: "strategy/army.ts", has: 'e.code === "KeyP" && e.shiftKey' } },
+  { id: "overlays", keys: ["F6-F10"], context: "camera", action: "Strategy view: map overlays, one key each: happiness, food reach, weak points in the walls, work cover, road traffic (the same key hides it; also in the Map menu)", check: { file: "strategy/overlays.ts", has: "OVERLAYS.find((x) => x.key === e.code)" } },
+  { id: "partyscreen", keys: ["Shift", "P"], context: "army", action: "Party screen: everyone in your army, where they are, food, wages, unpaid days and gear; dismiss and promote (also Army in the top bar)", check: { file: "strategy/army.ts", has: 'e.code === "KeyP" && e.shiftKey' } },
   // ---- boats ----
   { id: "helm", keys: ["E", "by a boat"], context: "hero", action: "Take the helm of a boat of yours; at the helm: step ashore, close to land", check: { file: "game/boats.ts", has: "  Take the helm: " } },
   { id: "steer", keys: ["Walking keys", "at the helm"], context: "hero", action: "Steer the boat", check: { file: "main.ts", has: "myAfloat = !!meSnap?.afloat" } },

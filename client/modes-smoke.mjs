@@ -58,7 +58,7 @@ try {
   await page.mouse.click(p0.x + 60, p0.y + 60, { button: "right" }); await sleep(3500);
   const now = await at(), went = now.map((u, i) => Math.round(Math.hypot(u.x - was[i].x, u.y - was[i].y)));
   check(Math.max(...went) > 40 && Math.min(...went) < 12, `one soldier moves, the other stays (${went} px)`);
-  await page.locator("#work-btn").click(); await sleep(1500);
+  await page.evaluate(() => document.querySelector(`[data-window="Work"]`).click()); await sleep(1500);
   await page.locator("#wp-table .wp-own").first().selectOption("mining"); await sleep(1500);
   await g.shot("f6-work.png");
   await page.locator("#wp-close").click();
@@ -122,6 +122,37 @@ try {
   await page.mouse.click(centre.x, centre.y + 60, { button: "right" });
   await page.keyboard.press("Tab"); await sleep(1500);
   check(!(await g.visible("#build-panel")), "back with the hero the build menu is gone");
+  // F8: one bar; adventure mode lists the hero's windows only; Escape closes every open window at once.
+  const groups = () => page.evaluate(() => [...document.querySelectorAll("#control-buttons button")].filter((b) => b.offsetParent && !b.closest("#next-bar")).map((b) => b.textContent.replace(/ .$/, "")));
+  const entries = async (name) => {
+    await page.locator(`[data-menu="${name}"]`).click(); await sleep(150);
+    return page.evaluate(() => [...document.querySelectorAll(".menu-group-list:not([hidden]) .menu-item")].filter((b) => b.offsetParent).map((b) => b.textContent));
+  };
+  const shut = () => page.evaluate(() => ["hero-modal", "work-panel", "quest-panel", "chronicle-panel", "progression-book", "craft-window", "towns-window", "army-window", "family-panel"].filter((id) => { const e = document.getElementById(id); return e && !e.hidden && getComputedStyle(e).display !== "none"; }));
+  const go = (name) => page.evaluate((n) => document.querySelector(`[data-window="${n}"]`).click(), name);
+  check(JSON.stringify(await groups()) === JSON.stringify(["Hero", "Map", "Menu"]), `adventure bar: ${await groups()}`);
+  console.log("info adventure:", (await entries("Hero")).join(", "));
+  await g.shot("f8-adventure.png");
+  const mapList = await entries("Map");
+  check(!mapList.includes("Next map colours"), `adventure Map menu: ${mapList}`);
+  await page.keyboard.press("Escape"); await sleep(200);
+  await page.keyboard.press("Tab"); await sleep(1500);
+  check(JSON.stringify(await groups()) === JSON.stringify(["Hero", "Town", "Army", "Map", "Menu"]), `strategy bar: ${await groups()}`);
+  console.log("info strategy:", (await entries("Town")).join(", "));
+  await g.shot("f8-strategy.png");
+  await page.keyboard.press("Escape"); await sleep(200);
+  for (const name of ["Work", "Journal and quests", "Chronicle", "Progression", "Crafting", "Towns and trade", "Army", "Family", "Character and pack"]) {
+    await go(name); await sleep(400);
+    const open = await shut();
+    await page.keyboard.press("Escape"); await sleep(250);
+    check(open.length >= 1 && !(await shut()).length && (await inStrategy()), `${name} opens (${open}) and Escape closes it`);
+  }
+  for (const name of ["Work", "Chronicle", "Towns and trade"]) await go(name);
+  await sleep(300); const many = await shut();
+  await page.keyboard.press("Escape"); await sleep(300);
+  check(many.length >= 2 && !(await shut()).length && (await inStrategy()), `one Escape closes them all (${many})`);
+  await go("Work"); await sleep(300); await page.keyboard.press("Tab"); await sleep(1500);
+  check(!(await shut()).length && !(await inStrategy()), "town windows close on going back to the hero");
 } catch (e) {
   check(false, `stopped early: ${e.message}`);
 }

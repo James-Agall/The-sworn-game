@@ -35,7 +35,7 @@ check(Math.hypot(now.hero.x - mine.x, now.hero.y - mine.y) < 0.6, "the hero is o
 await shot("q4c.3-at-the-helm.png");
 await page.keyboard.press("Tab");
 await sleep(1200);
-await page.evaluate(() => [...document.querySelectorAll("#manage-bar button")].find((b) => b.textContent === "Towns")?.click());
+await page.evaluate(() => document.querySelector(`[data-window="Towns and trade"]`)?.click());
 await sleep(1200);
 await page.evaluate(() => [...document.querySelectorAll('[aria-label="Towns"] button')].find((b) => b.textContent === "Boats")?.click());
 await sleep(1200);

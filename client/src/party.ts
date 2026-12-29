@@ -44,6 +44,6 @@ export function setupPartyUi(send:(m:object)=>void){
   else{line('Put first while you are away:');for(const d of STEWARD_OBJECTIVES){const b=btn(d.label,()=>send({type:'stewardOrder',objective:d.id}));b.setAttribute('aria-pressed',String(d.id===v.objective));}}
   row.append(acts);if(v.problem)line(v.problem+'.');else if(v.away)line('Running the town now.');for(const l of [...v.log].reverse())line(`Day ${l.day}: ${l.text}`);
  };
- window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){panel.hidden=true;button.setAttribute('aria-expanded','false');e.stopImmediatePropagation();}},true);
+ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){panel.hidden=true;button.setAttribute('aria-expanded','false');}});
  return {reset(){view=undefined;lastRemark='';downPage=0;panel.hidden=true;button.hidden=true;button.setAttribute('aria-expanded','false');notice.hidden=true;clearTimeout(noticeTimer);},update(next:PartyView){view=next;button.hidden=!next.members.length&&!next.down.length&&!next.roles;button.textContent=`Party (${next.members.length+next.down.length})`;if(!panel.hidden)render();button.onclick=()=>{toggle();if(!panel.hidden)render();};if(next.muted){notice.hidden=true;clearTimeout(noticeTimer);}else if(next.remark&&next.remark.id!==lastRemark){lastRemark=next.remark.id;notice.textContent=next.remark.text;notice.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.hidden=true,6500);}}};
 }

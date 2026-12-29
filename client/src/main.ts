@@ -150,7 +150,8 @@ import { createTimeControls } from "./game/timeControls";
 import { createBuildingPanel } from "./game/buildingPanel";
 import { isTradeTile, openCraftWindow, setCraftHeroInside } from "./craftWindow";
 import { buildProblem, inOrderRange } from "./strategy/buildCheck";
-import { setupManageBar } from "./strategy/manage";
+import { manageStyles } from "./strategy/manage";
+import { closeWindows, setupMenus, windowsOpen } from "./game/menus";
 import { setupTownsWindow } from "./strategy/towns";
 import { setupArmyWindow } from "./strategy/army";
 import { setupWorldMap } from "./strategy/worldMap";
@@ -2732,14 +2733,24 @@ async function main() {
     const { dx, dy } = strategyCam.inStrategy ? { dx: 0, dy: 0 } : currentInput();
     if (dx !== lastSentDx || dy !== lastSentDy) sendInput();
   });
+  // F8: the stockpile list is for planning; with the hero it is folded up (its tab stays, to hand goods in or take some).
+  let stockpilePlanned = true;
+  function stockpileFor(strategy: boolean) {
+    const panel = document.getElementById("economy-panel")!, open = !panel.classList.contains("collapsed");
+    if (!strategy) stockpilePlanned = open;
+    if (open !== (strategy && stockpilePlanned)) document.getElementById("economy-panel-toggle")!.click();
+  }
+  stockpileFor(false);
   const strategyApi = createStrategyView({
     // F5: leaving strategy mode puts the build tool away and folds the Build panel up.
     onMode: (strategy) => {
+      stockpileFor(strategy);
       if (strategy) return;
       if (currentTool !== TOOL_NONE) selectTool(TOOL_NONE);
       structDrag = null;
       moatDrag = null;
       cursorHighlight.clear();
+      closeWindows();
       if (!buildPanel.classList.contains("collapsed")) buildPanelToggle.click();
     },
     setSelection, app, commandBarEl, sendMessage, computeLineFormationTargets, findNearest, strategyCam,
@@ -3004,6 +3015,8 @@ async function main() {
         return;
       }
       if (spellBarApi.spellAim || buildingPanelApi.infoTile || selectedIds.size > 0 || !settingsModalEl.hidden || !heroModal.hidden) return;
+      // F8: open windows go before the mode does.
+      if (windowsOpen().length || document.querySelector(".menu-group-list:not([hidden])")) return;
       e.stopImmediatePropagation();
       strategyCam.exit(performance.now());
     },
@@ -3152,16 +3165,36 @@ async function main() {
     inMode: (id) => (id === "strategy" ? strategyCam.inStrategy : worldMap.open),
     busy: () => !!interiorRef.ui?.active() || !document.getElementById("main-menu")!.hidden,
   });
-  setupManageBar([
-    { label: "World", title: "World map: every region, the towns and camps you know, and your host", open: toggleCampaign },
-    { label: "Towns", title: "Recruit, trade, caravans and your hired soldiers", open: () => townsWindow.toggle() },
-    { label: "Army", title: "Party screen: everyone in your army, where they are, wages and food (Shift+P)", open: () => armyWindow.toggle() },
-    { label: "Build", title: "Buildings, walls and furniture (click places, right-click or Esc puts it away)", open: () => openBuild("Civic") },
-    { label: "Zones", title: "Fields, stockpiles, home and animal areas, patrols", open: () => openBuild("Zones") },
-    { label: "Work", title: "Who does which job", open: () => document.getElementById("work-btn")!.click() },
-    { label: "Overlay", title: "Next map overlay: happiness (F6), food reach (F7), weak points (F8), work cover (F9), road traffic (F10)", open: () => strategyApi.overlays.next() },
-    { label: "Craft", title: "Orders for every workshop (Shift+C)", open: () => document.getElementById("craft-btn")!.click() },
-  ]);
+  // F8: every window from one bar, in groups (game/menus.ts).
+  const press = (id: string) => () => document.getElementById(id)!.click();
+  manageStyles();
+  setupMenus([
+    { label: "Hero", title: "Your character, pack, family and tasks", items: [
+      { label: "Character and pack", title: "Equipment, pack, skills and spells (`)", open: () => setHeroSheetOpen(true) },
+      { label: "Journal and quests", title: "What you are asked to do, and by whom (J)", open: press("quests-btn") },
+      { label: "Companions", title: "Those who walk with you, their health and their roles", open: press("party-btn"), like: "#party-btn" },
+      { label: "Family", title: "Spouse, children, kin and the succession", open: press("hl-family-btn"), like: "#hl-family-btn" },
+    ] },
+    { label: "Town", title: "Your people, buildings, stores and trade", strategy: true, items: [
+      { label: "Work", title: "Who does which job", open: press("work-btn") },
+      { label: "Build", title: "Buildings, walls and furniture (click places, right-click or Esc puts it away)", open: () => openBuild("Civic") },
+      { label: "Zones", title: "Fields, stockpiles, home and animal areas, patrols", open: () => openBuild("Zones") },
+      { label: "Crafting", title: "Orders for every workshop (Shift+C)", open: press("craft-btn") },
+      { label: "Towns and trade", title: "Recruit, trade, caravans and your hired soldiers", open: () => townsWindow.toggle() },
+      { label: "Progression", title: "What each building needs first", open: press("next-bar-toggle") },
+    ] },
+    { label: "Army", title: "Everyone in your army, where they are, wages and food (Shift+P)", strategy: true, items: [
+      { label: "Army", title: "", open: () => armyWindow.toggle() },
+    ] },
+    { label: "Map", title: "The world and its news", items: [
+      { label: "World map", title: "Every region, the towns and camps you know, and your host (Shift+M)", open: toggleCampaign },
+      { label: "Chronicle", title: "News from the wider world", open: press("chronicle-btn") },
+      { label: "Next map colours", title: "Happiness (F6), food reach (F7), weak points (F8), work cover (F9), road traffic (F10)", open: () => strategyApi.overlays.next(), strategy: true },
+    ] },
+  ], {
+    busy: () => !!spellBarApi.spellAim || !!strategyApi.armedOrder || worldMap.open || !!interiorRef.ui?.active(),
+    toStrategy: () => { if (myId && !strategyCam.inStrategy) toggleStrategy(); },
+  });
 
   app.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 

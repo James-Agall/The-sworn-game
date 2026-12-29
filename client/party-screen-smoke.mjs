@@ -40,7 +40,7 @@ const summary = () => page.evaluate(() => document.querySelector("#army-window .
 // From the strategy top bar.
 await page.keyboard.press("Tab");
 await sleep(800);
-await page.evaluate(() => [...document.querySelectorAll("#manage-bar button")].find((b) => b.textContent === "Army")?.click());
+await page.evaluate(() => document.querySelector(`[data-window="Army"]`)?.click());
 await page.waitForSelector("#army-window:not([hidden])", { timeout: 10000 });
 await sleep(1500);
 let text = await tableText();
@@ -65,7 +65,7 @@ check(/Morale \d+/.test(openStrip) && /Wounded \d+/.test(openStrip) && /Ammo -/.
 await shot("q4.13-army-strip.png");
 
 // Same figures as the Towns window.
-await page.evaluate(() => [...document.querySelectorAll("#manage-bar button")].find((b) => b.textContent === "Towns")?.click());
+await page.evaluate(() => document.querySelector(`[data-window="Towns and trade"]`)?.click());
 await page.waitForSelector("#towns-window:not([hidden])", { timeout: 10000 });
 await page.evaluate(() => [...document.querySelectorAll("#towns-window .tw-tabs button")].find((b) => b.textContent === "Soldiers")?.click());
 await sleep(1500);
@@ -114,9 +114,9 @@ for (const [w, h] of [[1280, 720], [1920, 1080], [1366, 768]]) {
   await sleep(700);
   const hits = await page.evaluate(() => {
     const box = (id) => { const e = document.getElementById(id), r = e?.getBoundingClientRect(); return r && r.width && r.height ? { id, r } : null; };
-    const all = ["army-strip", "manage-bar", "colony-header", "control-buttons", "player-bar", "goal-tracker"].map(box).filter(Boolean);
+    const all = ["army-strip", "colony-header", "control-buttons", "player-bar", "goal-tracker"].map(box).filter(Boolean);
     const out = all.length < 5 ? [`only ${all.map((b) => b.id)} shown`] : [];
-    for (const a of all.filter((x) => x.id === "army-strip" || x.id === "manage-bar"))
+    for (const a of all.filter((x) => x.id === "army-strip"))
       for (const b of all) if (a.id !== b.id && a.r.left < b.r.right && a.r.right > b.r.left && a.r.top < b.r.bottom && a.r.bottom > b.r.top) out.push(`${a.id} over ${b.id}`);
     return out;
   });

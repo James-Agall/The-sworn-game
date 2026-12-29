@@ -65,7 +65,7 @@ await sleep(2500);
 for (let i = 0; i < 4; i++) { await page.mouse.move(683, 420); await page.mouse.wheel(0, 240); await sleep(250); }
 await sleep(1200);
 await shot("q4.6-caravan-routes.png");
-await page.evaluate(() => [...document.querySelectorAll("#manage-bar button")].find((b) => b.textContent === "Towns")?.click());
+await page.evaluate(() => document.querySelector(`[data-window="Towns and trade"]`)?.click());
 await page.waitForSelector("#towns-window:not([hidden])", { timeout: 10000 });
 await page.evaluate(() => [...document.querySelectorAll("#towns-window .tw-tabs button")].find((b) => b.textContent === "Caravans")?.click());
 await sleep(1500);

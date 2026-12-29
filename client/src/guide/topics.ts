@@ -95,7 +95,7 @@ export const TOPICS: GuideTopic[] = [
           "- Follow the goal card: place a building, assign a worker, arm a unit, then survive the nights. Each goal pays a reward into your stores.",
           "- Open the Build tab (right edge of the screen) and place a Lumberjack and some Cottages. Builders carry the materials and raise each site. Some buildings need a tool or another building first (a Quarry needs a stone pickaxe in store): the tooltip says what is missing.",
           "- Paint a Wheat field (Zones) so your villagers have food, and a Stockpile for the harvest.",
-          "- The Progression button (top right) shows what each building needs first. The colony bar (top left) shows people, the time, food days and the threat; the Stockpile tab (left edge) lists your goods.",
+          "- Progression (strategy mode, Town menu) shows what each building needs first. The colony bar (top left) shows people, the time, food days and the threat; the Stockpile tab (left edge) lists your goods.",
           "- Walk to the nearest town's tavern (its direction is called out on the first morning) and ask the keeper for the travellers at the tables: fighters for hire come armed and need no camp. Find out what each one wants; two wrong reasons and they are gone for good, and most want weekly pay.",
           "- Before dusk a raid forecast appears. Train a few soldiers (see Army) and keep your hero near the Town Center for the first night. If your last Town Center falls the game goes on: your hero, the soldiers and the stores that are left are still yours, and a new Town Center goes up at once wherever you found it. Raiders go home at dawn for the first five nights, a little bolder each time; after that they stay until they are beaten.",
           "- There may be a small camp close by that holds prisoners behind two guards. Beat the guards and the freed people join your village.",
@@ -166,7 +166,7 @@ export const TOPICS: GuideTopic[] = [
         body: [
           "Kills give experience: each level adds damage and health (levels 1 to 10). Your trade skills (woodcutting, mining, building, trading, speech ...) grow by doing them, and a settlement's Elder can name masters who teach for gold " +
             `(${MASTER_FEE} gold a level, up to level ${MASTER_MAX_LEVEL}).`,
-          "The hero sheet (` or the Hero button) shows your equipment: head, chest, legs, weapon and off hand (a shield). Better tiers come from your Blacksmith (bronze, then iron, then steel). Take pieces from the armoury, equip from the pack, and see what each piece does on its tooltip.",
+          "The hero sheet (` or Character and pack in the Hero menu) shows your equipment: head, chest, legs, weapon and off hand (a shield). Better tiers come from your Blacksmith (bronze, then iron, then steel). Take pieces from the armoury, equip from the pack, and see what each piece does on its tooltip.",
           "Body armour and helmets bought, taken or looted remember the town culture that made them, and your hero wears its helmet: Hearthmoor a nasal helm or a sallet with a chin guard, Riverwatch an open sallet or one with a face plate, Ironhold a grilled visor or a closed knight's helm (the second of each on heavy armour). A helmet you wear decides the look before your body armour does. It is looks only. Pieces from your own smith or armoury keep the plain look.",
         ],
       },
@@ -225,7 +225,7 @@ export const TOPICS: GuideTopic[] = [
       {
         heading: "People and jobs",
         body: [
-          "Every colonist is a person with a name and a home. A new workplace takes the nearest free villager; a dead worker leaves a vacancy that the next free villager fills. Villagers with no work find some themselves: while food is short most of them pick berries or fish near the town, then they cut wood, then gather stone, until there is a fair store of each. The Work button gives one villager a job (it comes before the town's need and stays until you change it), or sets each villager's job priorities (farming, building, hauling, woodcutting ...), and a building's panel can hand-assign workers.",
+          "Every colonist is a person with a name and a home. A new workplace takes the nearest free villager; a dead worker leaves a vacancy that the next free villager fills. Villagers with no work find some themselves: while food is short most of them pick berries or fish near the town, then they cut wood, then gather stone, until there is a fair store of each. Town, Work gives one villager a job (it comes before the town's need and stays until you change it), or sets each villager's job priorities (farming, building, hauling, woodcutting ...), and a building's panel can hand-assign workers.",
           "Homes come from Cottages, the Town Center, the Keep and bedrooms. A settlement with room and food has children (they grow up in a few days), and happy colonies attract immigrants.",
         ],
       },
@@ -331,12 +331,12 @@ export const TOPICS: GuideTopic[] = [
       {
         heading: "The bar at the top",
         body: [
-          "- World: the world map of campaign mode.",
-          "- Towns: the towns you know, in seven tabs. Recruit (villagers and soldiers for hire), Trade, Diplomacy, Boats, Caravans, Soldiers (your hired ones and their promotions) and Jobs.",
+          "One bar holds every window in groups: Hero (Character and pack, Journal and quests, Companions, Family) and Map (World map, Chronicle, Next map colours) in both modes, Town and Army in strategy mode only. Menu has the Guide, saving and Settings. Esc closes every open window at once.",
+          "- Town, Work: who does which job. Crafting: orders for every workshop. Progression: what each building needs first.",
+          "- Town, Build and Zones: place buildings and paint fields, stockpiles, home areas and patrols, up to 40 tiles from your hero or one of your Town Centers. A red preview says why a spot is refused.",
+          "- Town, Towns and trade: the towns you know, in seven tabs. Recruit (villagers and soldiers for hire), Trade, Diplomacy, Boats, Caravans, Soldiers (your hired ones and their promotions) and Jobs.",
           "- Army: the party screen, with everyone in your army.",
-          "- Build and Zones: place buildings and paint fields, stockpiles, home areas and patrols, up to 40 tiles from your hero or one of your Town Centers. A red preview says why a spot is refused.",
-          "- Work: who does which job. Craft: orders for every workshop.",
-          "- Overlay: colours the map by happiness, food reach, weak points, work cover or road traffic, one after the other (F6 to F10).",
+          "- Map, World map: the world map of campaign mode. Next map colours: colours the map by happiness, food reach, weak points, work cover or road traffic, one after the other (F6 to F10).",
           "The strip under the bar shows how long the army's food, wages, ammunition and medicine last, its morale, its wounded and its load. The roads of your caravans are drawn on the map, coloured by danger, with what the last trip brought home.",
         ],
       },
@@ -468,7 +468,7 @@ export const TOPICS: GuideTopic[] = [
       {
         heading: "The world map",
         body: [
-          "Shift+M (or the Campaign button) opens the world map from anywhere: the regions with their names and kind of land, your towns, the towns and camps you have sighted, bands on the march near you, your caravans and your camps. It is the same world you walk through, seen from far above.",
+          "Shift+M (or Map, World map) opens the world map from anywhere: the regions with their names and kind of land, your towns, the towns and camps you have sighted, bands on the march near you, your caravans and your camps. It is the same world you walk through, seen from far above.",
           "- Choose a region or a place, then Set out: your hero, followers and marching army travel there together, at the pace of the slowest. Those farther than 60 tiles from the hero stay behind.",
           "- Turn there sends a host on the road somewhere else; Halt here sets it down where it is. Look there shows the place in the strategy view.",
           "- Hills, woods and above all marsh are slower than open country. Over the sea the host needs ships (see Boats). You can't set out with enemies close by.",
@@ -519,7 +519,7 @@ export const TOPICS: GuideTopic[] = [
       {
         heading: "The steward",
         body: [
-          "A Keep hero left at home as steward (Party button, adventure view) runs your towns once nobody of yours is within 100 tiles: repairs first, then what you asked for, and always leaving a reserve in the stores. A report comes each morning.",
+          "A Keep hero left at home as steward (Hero menu, Companions) runs your towns once nobody of yours is within 100 tiles: repairs first, then what you asked for, and always leaving a reserve in the stores. A report comes each morning.",
           "- Industry: better workplaces, then homes. Army: soldiers for the garrison, weapons and armour, better camps. Taxes: half a gold for each working adult a day, for 8 happiness. Repairs only: nothing else.",
           "- Give the order in the Party panel, or just tell the steward in talk; the steward repeats it back, and a yes settles it.",
         ],
@@ -596,7 +596,7 @@ export const TOPICS: GuideTopic[] = [
       {
         heading: "Moods",
         body: [
-          `Apart from what they think of you, every villager has a mood from 0 to 100 (${MOOD.base} is ordinary). Click a name in the Work panel for their card: it lists each thing that lifts or lowers it: a fine meal, a good or warm bedroom, fine decor, a friend close by, work they love, a wedding; or no home, a cold house, sickness, a friend killed.`,
+          `Apart from what they think of you, every villager has a mood from 0 to 100 (${MOOD.base} is ordinary). Click a name in the Work window for their card: it lists each thing that lifts or lowers it: a fine meal, a good or warm bedroom, fine decor, a friend close by, work they love, a wedding; or no home, a cold house, sickness, a friend killed.`,
           `At ${MOOD.low} or lower they work ${Math.round((1 - MOOD.lowWork) * 100)}% slower and want to be left alone; after ${MOOD.leaveDays} dawns at ${MOOD.leave} or lower they leave. At ${MOOD.high} or higher they have a short burst of faster work, and now and then make a better piece.`,
           "Dishes left over after the soldiers eat at dawn feed your villagers, four to a pot. Sharing a meal yourself uses a dish if you have one.",
         ],
@@ -722,7 +722,7 @@ export const TOPICS: GuideTopic[] = [
         body: [
           "Trade with a settlement through its Elder or its trader: they deal in every good, but ask about a quarter more and pay about a quarter less than the worker who makes it.",
           "Prices follow what a town holds: a good it has little of is dear, one it makes itself or is piled high with is cheap, and each unit you trade moves the price. Buying and selling back in one town always loses; carry goods from where they are plentiful to where they are scarce.",
-          "In strategy view the Towns button lists every town you have discovered. Trade there while your hero or a soldier stands at its walls; elsewhere you see the prices as you last found them, what you paid for your goods and the best price seen elsewhere. Its Caravans tab sets where each Trading Post wagon goes and what it carries.",
+          "In strategy mode Town, Towns and trade lists every town you have discovered. Trade there while your hero or a soldier stands at its walls; elsewhere you see the prices as you last found them, what you paid for your goods and the best price seen elsewhere. Its Caravans tab sets where each Trading Post wagon goes and what it carries.",
           "Every worker keeps a store. Talk to a smith at the forge, a baker, tailor or brewer at their counter, or a farmer, shepherd, hunter, miner or other villager about town, and choose \"Let me see your wares.\": the store panel opens beside the talk. Pick a quantity and buy their own trade's goods, sell them what their trade uses, or buy the ware of the day and the specials that change every few days (highlighted; the best only for someone they like). Prices get better with your relation to the settlement, their opinion of you (it grows as you trade) and your Trading skill. Once a day you may haggle with each of them: Speech, Trading and their opinion decide it; a win means better prices until tomorrow, a loss sours them a little. What you buy goes into your pack; what you sell comes out of it. Workers trade by day; at night only the tavern keeper does.",
           "With typed talk on, plain words do the same as the buttons: \"show me your wares\", \"that is too dear\" (a haggle, once a day; a good reason helps a little), \"an ale, please\", \"a bed for the night\". Press Enter with nothing typed to walk on while you talk, and Enter again to type. A villager you lend a hand walks with you to their work first.",
           "Each worker has their own shelf, refilled every morning from the settlement's stock (the town hall sells from that stock too). After a raid or a siege the shelves stay empty for a day; in winter crops are short; without iron and wool the smith and tailor make less.",

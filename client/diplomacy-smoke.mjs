@@ -22,7 +22,7 @@ await hook("diploSet", { siteId: town.id, relation: 40 });
 await sleep(500);
 await page.keyboard.press("Tab");
 await sleep(1500);
-await page.evaluate(() => [...document.querySelectorAll("#manage-bar button")].find((b) => b.textContent === "Towns")?.click());
+await page.evaluate(() => document.querySelector(`[data-window="Towns and trade"]`)?.click());
 await page.waitForSelector("#towns-window:not([hidden]) .tw-town", { timeout: 10000 });
 const win = page.locator("#towns-window");
 const text = async () => (await win.innerText()).replace(/\s+/g, " ");

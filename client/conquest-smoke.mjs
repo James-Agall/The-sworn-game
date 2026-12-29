@@ -31,7 +31,7 @@ check(now.captured, `${town.name} is taken`);
 await shot("q4.11-town.png");
 await page.keyboard.press("Tab");
 await sleep(1500);
-await page.evaluate(() => [...document.querySelectorAll("#manage-bar button")].find((b) => b.textContent === "Army")?.click());
+await page.evaluate(() => document.querySelector(`[data-window="Army"]`)?.click());
 await sleep(1500);
 const text = await page.evaluate(() => document.body.innerText.replace(/\s+/g, " "));
 check(new RegExp(`${town.name} was taken lately: it needs \\d soldiers for 6 more days`).test(text), "the Army window says how to hold it");

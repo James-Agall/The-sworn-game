@@ -40,7 +40,7 @@ await sleep(1500);
 
 await page.keyboard.press("Tab");
 await sleep(800);
-await page.evaluate(() => [...document.querySelectorAll("#manage-bar button")].find((b) => b.textContent === "Towns")?.click());
+await page.evaluate(() => document.querySelector(`[data-window="Towns and trade"]`)?.click());
 await page.waitForSelector("#towns-window:not([hidden])", { timeout: 10000 });
 await page.evaluate(() => [...document.querySelectorAll("#towns-window .tw-tabs button")].find((b) => b.textContent === "Soldiers")?.click());
 await sleep(1500);

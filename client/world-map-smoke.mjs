@@ -20,7 +20,7 @@ const all = (await hook("sitesState")).sites.filter((s) => !s.cleared);
 for (const s of all.filter((_, i) => i % 9 === 0).slice(0, 45)) await hook("sightSite", { siteId: s.id });
 await page.keyboard.press("Tab");
 await sleep(1500);
-await page.evaluate(() => [...document.querySelectorAll("#manage-bar button")].find((b) => b.textContent === "World")?.click());
+await page.evaluate(() => document.querySelector(`[data-window="World map"]`)?.click());
 await page.waitForSelector("#world-map:not([hidden])", { timeout: 5000 });
 await sleep(1500);
 const map = await page.evaluate(() => window.__map);
