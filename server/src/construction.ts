@@ -1,3 +1,4 @@
+import { wallCrossings } from "@colony/shared/wallGates";
 import { prisonHooks } from "./prisonStore.js";
 import { noteHome } from "./minigames/save.js";
 import { clockMs } from "./repeatable.js";
@@ -1182,7 +1183,8 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
     if (!structurePlacementOk(tile, current)) return refuse(player, "Something is already there");
   } else {
     // Modular building phase 2: a station that may stand in a room may go on a floor too (the floor goes).
-    if (current !== TileType.Empty && !(isFloorTile(current) && isRoomStationTile(tile))) {
+    // F20: a gate may stand on a road.
+    if (current !== TileType.Empty && !(tile === TileType.Gate && isRoadTile(current) && !isBridgeTile(current)) && !(isFloorTile(current) && isRoomStationTile(tile))) {
       if (!skipReach) refuse(player, "Something is already there");
       return;
     }
@@ -1362,8 +1364,15 @@ export function handlePlaceStructure(player: Player, tile: unknown, flat: unknow
   if (tile !== TileType.Empty && !isStructureTile(tile)) return;
   const n = Math.min(flat.length >> 1, STRUCTURE_ORDER_MAX_TILES);
   let placed = 0;
+  let gatesMade = 0;
   let tried = 0;
   let tooFar = 0;
+  // F20: where a wall crosses a road the tile becomes a gate.
+  const crossings = new Set<number>();
+  if (tile === TileType.Wall || tile === TileType.StoneWall) {
+    const line = Array.from({ length: n }, (_, k) => ({ x: flat[2 * k], y: flat[2 * k + 1] })).filter((t) => Number.isInteger(t.x) && Number.isInteger(t.y) && inBounds(t.x, t.y));
+    for (const g of wallCrossings(line, (x, y) => { const t = tileAtOrNone(x, y); return isRoadTile(t as TileType) && !isBridgeTile(t); })) crossings.add(tileIndex(g.x, g.y));
+  }
   for (let k = 0; k < n; k++) {
     const tx = flat[2 * k];
     const ty = flat[2 * k + 1];
@@ -1376,13 +1385,14 @@ export function handlePlaceStructure(player: Player, tile: unknown, flat: unknow
       if (before === TileType.ConstructionSite && !isStructureTile(constructionSites.get(resourceKey(tx, ty))?.target ?? -1)) continue;
     } else if (before === tile) continue;
     tried++;
-    handleSetTile(player, tx, ty, tile as TileType, true, false, rot);
-    if (state.tiles[tileIndex(tx, ty)] !== before) placed++;
+    const gate = crossings.has(tileIndex(tx, ty));
+    handleSetTile(player, tx, ty, gate ? TileType.Gate : tile as TileType, true, false, rot);
+    if (state.tiles[tileIndex(tx, ty)] !== before) { placed++; if (gate) gatesMade++; }
   }
   if (tooFar > 0) refuse(player, TOO_FAR_ORDER);
   if (tried > 1 || (tried === 1 && placed === 0)) {
     const what = tile === TileType.Empty ? "cleared" : state.instantBuild ? "built" : "blueprints placed";
-    sendEvent(player, "build", `${BUILDING_NAMES[tile as TileType] ?? "Structure"}: ${placed} ${what}${placed < tried ? `, ${tried - placed} refused (cost, ground, tree or locked)` : ""}`);
+    sendEvent(player, "build", `${BUILDING_NAMES[tile as TileType] ?? "Structure"}: ${placed} ${what}${placed < tried ? `, ${tried - placed} refused (cost, ground, tree or locked)` : ""}${gatesMade ? `. Where it crosses the road: ${gatesMade === 1 ? "a gate" : `${gatesMade} gates`}` : ""}`);
   }
 }
 

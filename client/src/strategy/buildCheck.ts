@@ -44,7 +44,8 @@ export function buildProblem(s: BuildSpot): string {
   }
   const ground = s.tool === TileType.RockMinePost ? TileType.Rock : s.tool === TileType.IronMinePost ? TileType.IronOre
     : s.tool === TileType.Drawbridge ? TileType.Moat : TileType.Empty;
-  if (here !== ground) {
+  // F20: a gate may stand on a road.
+  if (here !== ground && !(s.tool === TileType.Gate && (here === TileType.Road || here === TileType.CobbleRoad))) {
     return ground === TileType.Rock ? "A Quarry goes on plain grey rock" : ground === TileType.IronOre ? "A Mine goes on an iron ore outcrop"
       : ground === TileType.Moat ? "A drawbridge goes on a moat" : "Something is in the way";
   }
