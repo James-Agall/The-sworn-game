@@ -895,7 +895,7 @@ export function restoreProgress(c: Clan, saved: ClanProgress | undefined) {
     if (typeof saved.settledDay === "number") c.progress.settledDay = saved.settledDay;
     if (typeof saved.smallDays === "number") c.progress.smallDays = saved.smallDays;
     if (sanitizeReign(saved.reign)) c.progress.reign = sanitizeReign(saved.reign);
-    c.progress.prison = sanitizePrison(saved.prison);
+    c.progress.prison = sanitizePrison(saved.prison, (saved.spoils as { captives?: unknown } | undefined)?.captives);
     if (typeof saved.rank === "number" && saved.rank > 0) c.progress.rank = Math.min(RANK_NAMES.length - 1, Math.floor(saved.rank));
     if (Array.isArray(saved.rankDone)) c.progress.rankDone = (RANK_GOALS[c.progress.rank ?? 0] ?? []).map((g) => g.count as string).filter((k) => saved.rankDone!.includes(k));
     if (Number.isFinite(saved.newcomers?.next)) c.progress.newcomers = { next: Number(saved.newcomers!.next), came: Number(saved.newcomers!.came) || 0 };

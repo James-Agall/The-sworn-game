@@ -100,7 +100,7 @@ ok(state.stock.gold - gold0 === HEARTH_LOOT_PER_GUARDIAN.gold * 10 + chest1.gold
 const renownCamps = RENOWN_PER_CAMP_LEVEL * (campDifficulty(c1) + campDifficulty(c2));
 const people = [...colonists.values()], n = 3 + 4;
 ok(people.length === n && people.every((c) => c.kind === "villager" && c.person?.origin === "rescued" && (c.clan ?? 0) === 0), `F10: the ${n} freed captives join the town at once as townsfolk, more than it has beds for`);
-ok(!sp.captives?.length && c1.prisoners === 0 && c2.prisoners === 0 && !c1.prisonersWaiting, "with no choice to make on the loot screen");
+ok(c1.prisoners === 0 && c2.prisoners === 0 && !c1.prisonersWaiting, "with no choice to make on the loot screen");
 ok(renownOf(clans[0]) === renownCamps + RENOWN_PER_CAPTIVE * n, `their thanks raise the clan's renown by ${RENOWN_PER_CAPTIVE * n}`);
 ok(relationOf(0, "town1") >= RELATION_PER_CAPTIVE * n + rel0, `and Ashford's standing by ${relationOf(0, "town1") - rel0}`);
 

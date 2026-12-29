@@ -1,8 +1,8 @@
-// Q3b.2 (QUEUE-2026-12-19.md): hand looting and the post-battle loot screen, in-process and seeded (no server), on a
-// hand-built map as in corpse-loot-test.mts. A 20-unit battle (the hero, 9 knights, 10 bandits): the hero strips three
-// bodies by hand while it goes on; once the field is quiet the troops gather the rest onto the loot screen. Every body
-// the hero didn't loot is on it exactly once, the hand-looted ones are not; then keep / equip / carry / leave each
-// piece once, and the totals reconcile with nothing counted twice.
+// Q3b.2 (QUEUE-2026-12-19.md): hand looting and the party pack, in-process and seeded (no server), on a hand-built map
+// as in corpse-loot-test.mts. A 20-unit battle (the hero, 9 knights, 10 bandits): the hero strips three bodies by hand
+// while it goes on; once the field is quiet the troops put the rest into the party pack. Every piece is in it exactly
+// once; then deposit / equip / leave each, and the totals reconcile. A full pack takes the best pieces and leaves the
+// rest on the field, or at home sends them to the armoury.
 import assert from "node:assert/strict";
 import { TILE_SIZE as TS, TICK_RATE, type BodyGearPiece } from "@colony/shared/protocol";
 import { GAME_DAY_TICKS, LOOT_BODY_KEEP_TICKS, LOOT_QUIET_TICKS } from "./src/constants.js";
@@ -17,8 +17,9 @@ import { pruneSlotClaims, withHostileMover } from "./src/combat.js";
 import { handleTakeFromArmoury, heroProfileOf, resetEquipment, stockConditions } from "./src/heroes.js";
 import { lifeOf } from "./src/herolife.js";
 import { tryPickupNearest } from "./src/groundItems.js";
-import { handLootNearest, handleLootAct, lootView, pruneBodiesAtDawn, resetSpoilsTimers, spoilsOf, updateSpoils } from "./src/spoils.js";
+import { gatherBodies, handLootNearest, handleLootAct, lootCarryCap, lootView, pruneBodiesAtDawn, resetSpoilsTimers, spoilsOf, updateSpoils } from "./src/spoils.js";
 import { sanitizeSpoils } from "./src/spoilsData.js";
+import { logisticsOf } from "./src/armyUpkeep.js";
 import * as F from "./src/followers.js";
 import { soldierGearTierCap } from "./src/soldierLevels.js";
 import type { Mob, Player } from "./src/types.js";
@@ -82,77 +83,73 @@ ok(fell.size === 10 && [...fell.values()].every((g) => g.some((p) => p.slot === 
 ok(gravestones.every((g) => !g.id || g.clan === 0), "each body notes the colony's side killed it");
 const total = [...fell.values()].reduce((n, g) => n + g.length, 0);
 const sp = spoilsOf(clans[0]);
+logisticsOf(clans[0]).mules = 5; // room for all of it; a full pack is tested below.
 // Q3b.5: a hand-looted body may hold a third (spare) piece, so count what those bodies actually held.
 const handPieces = [...handLooted].reduce((n, id) => n + (fell.get(id)?.length ?? 0), 0);
-ok(handLooted.size === 3 && handPieces >= 6 && sp.carry.length === handPieces && sp.carry.every((s) => handLooted.has(s.body!)), `the three hand-looted bodies' pieces (${handPieces}) go with the army (${sp.carry.length})`);
-ok(sp.pile.length === 0, "nothing gathered while the fight went on");
+ok(handLooted.size === 3 && handPieces >= 6 && sp.carry.length === handPieces && sp.carry.every((s) => handLooted.has(s.body!)), `the three hand-looted bodies' pieces (${handPieces}) are in the party pack (${sp.carry.length}), nothing else while the fight goes on`);
 ok(stockSum() === stock0, "nothing went straight into the stock");
 
 // 2: the field goes quiet; the troops gather the rest after LOOT_QUIET_TICKS.
 Object.assign(hero, { x: px(30), y: px(21) });
 let quietFor = 0;
-while (sp.pile.length === 0 && quietFor < 20 * TICK_RATE) { tick(() => {}); quietFor++; }
+while (sp.carry.length === handPieces && quietFor < 20 * TICK_RATE) { tick(() => {}); quietFor++; }
 console.log(`gathered after ${(quietFor / TICK_RATE).toFixed(1)} s of quiet`);
 ok(quietFor >= LOOT_QUIET_TICKS - TICK_RATE && quietFor <= LOOT_QUIET_TICKS + 2 * TICK_RATE, `the troops gather once the field has been quiet about ${LOOT_QUIET_TICKS / TICK_RATE} s`);
 const notHand = [...fell.keys()].filter((id) => !handLooted.has(id));
-const pileBodies = new Set(sp.pile.map((s) => s.body!));
-ok(notHand.length === 7 && notHand.every((id) => pileBodies.has(id)), "every body the hero didn't loot is on the loot screen");
-ok(sp.pile.every((s) => !handLooted.has(s.body!)), "no hand-looted body is on it");
+const packBodies = new Set(sp.carry.map((s) => s.body!));
+ok(notHand.length === 7 && notHand.every((id) => packBodies.has(id)), "every body the hero didn't loot is stripped too");
 for (const id of notHand) {
-  const want = fell.get(id)!.map(key).sort(), got = sp.pile.filter((s) => s.body === id).map(key).sort();
+  const want = fell.get(id)!.map(key).sort(), got = sp.carry.filter((s) => s.body === id).map(key).sort();
   assert.deepEqual(got, want, `body ${id}: exactly its own pieces, once`);
 }
 ok(true, "each of those bodies shows exactly its own pieces, once");
 for (const id of handLooted) assert.deepEqual(sp.carry.filter((s) => s.body === id).map(key).sort(), fell.get(id)!.map(key).sort());
-ok(sp.pile.length + sp.carry.length === total && gravestones.every((g) => !g.gear?.length), `all ${total} pieces accounted for (${sp.pile.length} on the screen + ${sp.carry.length} carried), none left on a body`);
-const ids = [...sp.pile, ...sp.carry].map((s) => s.id);
+ok(sp.carry.length === total && gravestones.every((g) => !g.gear?.length), `all ${total} pieces are in the party pack, none left on a body`);
+const ids = sp.carry.map((s) => s.id);
 ok(new Set(ids).size === ids.length, "every piece has its own id");
-const v = lastView();
-ok(v && v.pile.length === sp.pile.length && v.carried.length === sp.carry.length, "the loot screen opened with the pile and the carried pieces");
+ok(!lastView() && [...sent].some((m) => m.type === "loot" && m.count >= total), "no window opens by itself; the menu shows the number");
 for (let i = 0; i < 10 * TICK_RATE; i++) tick(() => {});
-ok(sp.pile.length + sp.carry.length === total, "nothing is gathered twice");
+ok(sp.carry.length === total, "nothing is gathered twice");
 ok(!handLootNearest(hero), "a stripped body has nothing left to loot by hand");
 
-// 3: sort every piece once: keep, equip (on a knight and on the hero), carry, leave.
+// 3: every piece once: equip (on a knight and on the hero), leave, deposit.
 const outcome = new Map<string, string>();
-const act = (a: string, id?: string, to?: string) => handleLootAct(hero, { act: a, id, to });
+const act = (a: string, id?: string, to?: string, atStore = true) => handleLootAct(hero, { act: a, id, to }, atStore);
 const stockBefore = stockSum();
 const kept: BodyGearPiece[] = [];
-// Equip on a knight: a piece within the knight's level tier; the knight's old piece comes back onto the pile.
+// Equip on a knight: a piece within the knight's level tier; the knight's old piece goes into the pack.
 const knight = knights[0];
 const capTier = soldierGearTierCap(knight);
-const forKnight = sp.pile.filter((s) => s.slot === "weapon" && !s.rare && s.tier <= capTier).sort((a, b) => b.tier - a.tier || b.condition - a.condition)[0];
+const forKnight = sp.carry.filter((s) => s.slot === "weapon" && !s.rare && s.tier <= capTier).sort((a, b) => b.tier - a.tier || b.condition - a.condition)[0];
 // Q3b.4: a piece wears in fractions in use and comes off whole.
 const oldWeapon = { tier: knight.weaponTier!, cond: Math.round(knight.weaponCond ?? 100) };
 act("equip", forKnight.id, knight.id);
 outcome.set(forKnight.id, "equip");
 ok(knight.weaponTier === forKnight.tier && (knight.weaponCond ?? 100) === forKnight.condition, `the knight wears the looted weapon (T${forKnight.tier}, ${forKnight.condition}%)`);
-const oldKit = sp.pile.find((s) => s.from.endsWith("old kit"));
-ok(oldKit && oldKit.tier === oldWeapon.tier && oldKit.condition === oldWeapon.cond, "the knight's old weapon comes back onto the pile");
+const oldKit = sp.carry.find((s) => s.from.endsWith("old kit"));
+ok(oldKit && oldKit.tier === oldWeapon.tier && oldKit.condition === oldWeapon.cond, "the knight's old weapon goes into the pack");
 // Equip on the hero: a tier-2+ armour becomes a plain body armour with its condition.
-const forHero = sp.pile.find((s) => s.slot === "armour" && s.tier >= 2)!;
+const forHero = sp.carry.find((s) => s.slot === "armour" && s.tier >= 2)!;
 act("equip", forHero.id, "hero");
 outcome.set(forHero.id, "equip");
 const chest = heroProfileOf(hero).equipment.chest;
 ok(chest && chest.tier === forHero.tier - 1 && chest.condition === forHero.condition, `the hero wears it (${chest?.name}, ${chest?.condition}%)`);
-const wood = sp.pile.find((s) => s.tier === 1);
-if (wood) { act("equip", wood.id, "hero"); ok(sp.pile.includes(wood), "wood / leather is refused for the hero and stays on the pile"); }
-// Carry two, leave two, keep the rest one by one.
-for (const s of sp.pile.filter((s) => s !== oldKit).slice(0, 2)) { act("carry", s.id); outcome.set(s.id, "carry"); }
-for (const s of sp.pile.slice(0, 2)) { act("leave", s.id); outcome.set(s.id, "leave"); }
-const keepIds = sp.pile.map((s) => s.id);
-for (const s of [...sp.pile]) { kept.push({ slot: s.slot, tier: s.tier, condition: s.condition }); act("keep", s.id); outcome.set(s.id, "keep"); }
+const wood = sp.carry.find((s) => s.tier === 1);
+if (wood) { act("equip", wood.id, "hero"); ok(sp.carry.includes(wood), "wood / leather is refused for the hero and stays in the pack"); }
+// Leave two, deposit the rest one by one: only at the Town Center or a chest.
+for (const s of sp.carry.slice(0, 2)) { act("leave", s.id); outcome.set(s.id, "leave"); }
+const first = sp.carry.find((s) => !s.rare)!, had = sp.carry.length;
+act("deposit", first.id, undefined, false);
+act("depositAll", undefined, undefined, false);
+ok(sp.carry.length === had && stockSum() === stockBefore && /Town Center/.test(lastView().result) && !lastView().atStore, `away from the stores nothing can be deposited: "${lastView().result}"`);
+const keepIds = [first.id];
+for (const s of [...sp.carry]) { if (!s.rare) kept.push({ slot: s.slot, tier: s.tier, condition: s.condition }); act("deposit", s.id); outcome.set(s.id, "deposit"); }
 const stockAfter = stockSum();
-act("keep", keepIds[0]);
-ok(stockSum() === stockAfter, "keeping a piece already sorted does nothing (it is gone)");
-ok(sp.pile.length === 0, "the pile is empty once every piece is sorted");
+act("deposit", keepIds[0]);
+ok(stockSum() === stockAfter, "depositing a piece twice does nothing (it is gone)");
+ok(sp.carry.length === 0, "the pack is empty at the end");
 ok(stockAfter - stockBefore === kept.length, `the stock grew by exactly the ${kept.length} kept pieces`);
-const tally = { keep: 0, equip: 0, carry: 0, leave: 0 } as Record<string, number>;
-for (const o of outcome.values()) tally[o]++;
-console.log("sorted:", JSON.stringify(tally), `carried ${sp.carry.length}`);
-ok(outcome.size === total - handPieces + 1, `each of the ${total - handPieces} gathered pieces (and the knight's old weapon) was sorted exactly once`);
-ok(sp.carry.length === handPieces + tally.carry, "carried: the hand-looted pieces and the two sent there");
-ok(tally.keep + tally.equip + tally.leave + sp.carry.length === total + 1, `totals reconcile: ${tally.keep} kept + ${tally.equip} equipped + ${tally.leave} left + ${sp.carry.length} carried = ${total} looted + the old weapon`);
+ok(outcome.size === total + 1, `each of the ${total} pieces (and the knight's old weapon) was dealt with exactly once`);
 // Condition survives into the stock: the kept worn pieces' conditions are listed by tier.
 for (const slot of ["armour", "weapon"] as const) for (let t = 1; t <= 4; t++) {
   const want = kept.filter((k) => k.slot === slot && k.tier === t && k.condition < 100).map((k) => k.condition).sort((a, b) => a - b);
@@ -168,10 +165,22 @@ if (t2.length) {
   ok((took.condition ?? 100) === best, `the armoury hands out the best T2 weapon in stock with its condition (${took.condition ?? 100}%)`);
 }
 
-// 4: carried pieces sort the same way; the view lists them.
-const c0 = sp.carry[0];
-act("keep", c0.id);
-ok(!sp.carry.includes(c0) && lootView(hero).carried.length === sp.carry.length, "a carried piece can be kept from the screen");
+// 4: a full pack: the best go in, the rest stay on the field, or at home go to the armoury.
+{
+  logisticsOf(clans[0]).mules = 0;
+  const room = lootCarryCap(clans[0]), field = () => gravestones.push(...Array.from({ length: room }, (_, i) => ({ x: hero.x + i, y: hero.y, variant: 0 as const, id: `f${i}`, kind: "banditClubman", t: state.cycleTick, clan: 0,
+    gear: [{ slot: "weapon" as const, tier: 1, condition: 50 }, { slot: "armour" as const, tier: 3, condition: 60 }] })));
+  gravestones.length = 0; field();
+  const got = gatherBodies(clans[0], gravestones);
+  ok(got.packed === room && got.left === room && sp.carry.length === room && sp.carry.every((s) => s.tier === 3), `room for ${room}: the ${room} best pieces go in, ${got.left} stay on the field`);
+  const before = stockSum(), more = gatherBodies(clans[0], gravestones, true);
+  ok(more.stored === room && stockSum() === before + room && gravestones.every((g) => !g.gear), "in a fight at home the rest goes to the armoury");
+  act("depositAll");
+  ok(!sp.carry.length && stockSum() === before + 2 * room && lootView(hero).carried.length === 0, `Deposit all: "${lastView().result}"`);
+  const old = sanitizeSpoils({ pile: [{ id: "s1", slot: "weapon", tier: 2, condition: 50, from: "x" }], carry: [{ id: "s2", slot: "armour", tier: 2, condition: 50, from: "x" }], next: 3 })!;
+  ok(old.carry.length === 2, "an older save's Spoils pile is in the party pack");
+  sp.carry.push(...old.carry);
+}
 
 // 5: bodies outlast the dawn while they hold gear (not past LOOT_BODY_KEEP_TICKS); other graves go.
 gravestones.length = 0;

@@ -12,7 +12,7 @@ import { findAdjacentWalkable } from "./pathfinding.js";
 import { broadcastEvent } from "./net.js";
 import { gameDay } from "./today.js";
 import { addRenown, renownOf } from "./renown.js";
-import { cellsOf, heldBy, prisonHooks, prisonTiles, type Held } from "./prisonStore.js";
+import { cellsOf, heldBy, inCell, prisonHooks, prisonTiles, type Held } from "./prisonStore.js";
 import { prisonerTroop, ransomOf, RENOWN_PER_FREED } from "./prisoners.js";
 import type { Player } from "./types.js";
 
@@ -27,15 +27,20 @@ export function updatePrisons() {
     const held = heldBy(clan);
     if (!held.length) continue;
     withClan(clan, () => {
-      const cells = cellsOf(clan.id);
-      if (held.length > cells) {
-        const gone = held.length - cells;
-        clan.progress.prison = held.slice(0, cells);
-        broadcastEvent("build", `${gone} prisoner${gone === 1 ? "" : "s"} got away: there is no cell to hold them`);
+      // No cell for them (the prison fell): to the Town Hall; without one either, they get away.
+      const jailed = held.filter((h) => !h.at), over = jailed.slice(cellsOf(clan.id)), s = over.length === 1 ? "" : "s";
+      if (over.length && clanTownCenters().length) {
+        for (const h of over) h.at = "hall";
+        broadcastEvent("build", `${over.length} prisoner${s} kept at the Town Hall: there is no cell to hold them`);
+      }
+      const gone = clanTownCenters().length ? [] : held.filter((h) => h.at === "hall" || over.includes(h));
+      if (gone.length) {
+        clan.progress.prison = held.filter((h) => !gone.includes(h));
+        broadcastEvent("build", `${gone.length} prisoner${gone.length === 1 ? "" : "s"} got away: there is no cell to hold them`);
       }
       for (const h of heldBy(clan)) {
         nameOf(h);
-        if (!h.hungry) comeOver(h, TICK_RATE / GAME_DAY_TICKS / PRISON.CONVERT_DAYS);
+        if (inCell(h) && !h.hungry) comeOver(h, TICK_RATE / GAME_DAY_TICKS / PRISON.CONVERT_DAYS);
       }
     });
   }
@@ -53,9 +58,10 @@ const viewOf = (h: Held): PrisonerView => ({
   id: h.id, name: nameOf(h), who: kindLabel(h.kind).trim(), done: h.done, hungry: !!h.hungry, ready: h.done >= 1,
   daysLeft: Math.ceil((1 - h.done) * PRISON.CONVERT_DAYS - 1e-6), ransom: ransomOf([h.kind]), soldier: prisonerTroop(h.kind) === "archer" ? "archer" : "militia",
 });
-export function prisonInfo(clanId: number): PrisonInfo {
-  const held = heldBy(clanById(clanId)).map(viewOf);
-  return { cells: cellsOf(clanId), held, hungry: held.filter((h) => h.hungry).length };
+// Those in the cells (and on their way there), or, for `hall`, those kept at the Town Hall.
+export function prisonInfo(clanId: number, hall = false): PrisonInfo {
+  const held = heldBy(clanById(clanId)).filter((h) => (hall ? h.at === "hall" : !h.at)).map(viewOf);
+  return { cells: cellsOf(clanId), held, hungry: held.filter((h) => h.hungry).length, ...(hall ? { hall } : {}) };
 }
 
 // The player's choice for one prisoner; what happened, in words.
@@ -76,7 +82,8 @@ export function prisonAct(p: Player, id: unknown, act: PrisonAct): string {
     }
     if (act !== "worker" && act !== "soldier") return "";
     if (h.done < 1) return `${name} is not ready to join you yet`;
-    const i = prisonTiles(clan.id)[0], x = i % state.WORLD_TILES_X, y = Math.floor(i / state.WORLD_TILES_X), at = findAdjacentWalkable(x, y);
+    const i = prisonTiles(clan.id)[0] ?? (clanTownCenters()[0] ? clanTownCenters()[0].y * state.WORLD_TILES_X + clanTownCenters()[0].x : -1);
+    const x = i % state.WORLD_TILES_X, y = Math.floor(i / state.WORLD_TILES_X), at = findAdjacentWalkable(x, y);
     const tc = clanTownCenters().sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
     if (!at || !tc) return "There is no way out of the prison for them";
     const px = (at.x + 0.5) * TILE_SIZE, py = (at.y + 0.5) * TILE_SIZE;
@@ -133,7 +140,7 @@ function page(p: Player, arg = ""): ReturnType<typeof prisonHooks.page> {
   }
   const info = prisonInfo(clan.id);
   return {
-    text: `${said ? `${said}\n\n` : ""}${info.held.length ? `${info.held.length} of ${info.cells} cells taken.` : "The cells are empty. Beaten enemies can be sent here from the Spoils screen."}`,
+    text: `${said ? `${said}\n\n` : ""}${info.held.length ? `${info.held.length} of ${info.cells} cells taken.` : "The cells are empty. Beaten enemies your troops take alive are led here by a guard."}`,
     choices: info.held.map((v) => ({ label: `Speak to ${v.name} (${v.ready ? "ready to join" : v.hungry ? "hungry" : `${Math.floor(v.done * 100)}%`}).`, action: "prison" as const, arg: v.id })),
   };
 }

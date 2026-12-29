@@ -1912,6 +1912,7 @@ export function buildingInfoFor(tx: number, ty: number, forPlayer?: Player): Bui
     ...(roomInfo ? { room: roomInfo } : {}),
     ...(posts ? { posts } : {}),
     ...(forPlayer && t === TileType.Prison && clanIdAt(tx, ty) === (forPlayer.clan ?? 0) ? { prison: prisonHooks.info(forPlayer.clan ?? 0) } : {}),
+    ...(forPlayer && t === TileType.TownCenter && clanIdAt(tx, ty) === (forPlayer.clan ?? 0) && prisonHooks.info(forPlayer.clan ?? 0, true)?.held.length ? { prison: prisonHooks.info(forPlayer.clan ?? 0, true) } : {}),
     ...(forPlayer&&t===TileType.CityWatch?{watch:watchInfoFor(forPlayer,tx,ty)}:{}),
     name: tc?.name ?? name,
     tile: t,

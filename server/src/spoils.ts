@@ -1,32 +1,35 @@
 // spoils.ts: Q3b.2 who loots (QUEUE-2026-12-19.md Phase 3b). Builds on Q3b.1 (a killed enemy's body, its gravestone,
 // holds the weapon / armour it wore at the condition its fight left them).
-// - By hand: E next to a body (groundItems.ts tryPickupNearest, after any dropped stack) strips it; its pieces go
-//   with the army (carried), as many as the carry capacity takes; the rest stay on the body.
+// - One party pack (SpoilsState.carry) holds what comes off the field, up to the carry capacity (lootCarryCap).
+// - By hand: E next to a body (groundItems.ts tryPickupNearest, after any dropped stack) strips it into the pack; what
+//   does not fit stays on the body.
 // - After a battle: once a second per hero, the bodies the colony's side made within LOOT_GATHER_RADIUS_TILES are
-//   gathered by the troops onto the clan's loot pile when no enemy has fought within that radius for LOOT_QUIET_TICKS
-//   and one of the hero's followers or the clan's soldiers is there to do it. Each piece leaves its body as it goes
-//   to the pile or the carry, so nothing is counted twice.
-// - The loot screen (client/src/lootPanel.ts) sorts each piece: keep (into the colony stock, its condition kept:
-//   heroes.ts stockAddPiece), equip (on the hero, tier 2+ as a plain pack item with its condition, or on a chosen
-//   soldier, whose old piece comes back onto the pile), carry (with the army) or leave (left on the field: gone).
+//   stripped by the troops when no enemy has fought within that radius for LOOT_QUIET_TICKS and one of the hero's
+//   followers or the clan's soldiers is there to do it. The best pieces go into the pack first; the rest stays on the
+//   bodies, or in a fight at home goes straight to the armoury. Enemies still alive are taken prisoner (captives.ts).
+// - The party pack window (client/src/lootPanel.ts, Hero menu): deposit into the colony stock at the Town Center or a
+//   storage chest like any goods (condition kept: heroes.ts stockAddPiece), equip (on the hero, tier 2+ as a plain pack
+//   item with its condition, or on a chosen soldier, whose old piece goes into the pack) or leave (gone).
 // - Bodies holding gear outlast the dawn that clears the other graves (pruneBodiesAtDawn) up to LOOT_BODY_KEEP_TICKS.
 // - Q3b.3 both ways (bandLoot.ts): a fallen soldier's body (`fallen`) is gathered like the rest while its side holds
 //   the field; with none of its side's fighters near, a band mob near strips it into its band's loot (stripFallen). A
 //   hero beaten by a band loses the best BAND_HERO_CARRY_SHARE of the army's carried pieces to it (heroBeaten).
-// - Q3b.5 rare pieces (mobLoot.ts, `rare`): hero-only. Keep puts one in the hero's pack (heroes.ts grantRareItem),
+// - Q3b.5 rare pieces (mobLoot.ts, `rare`): hero-only. Deposit puts one in the hero's own pack (heroes.ts grantRareItem),
 //   Equip wears it on the hero; no soldier wears one and no trader buys one.
 // Cost: nothing unless a body with gear exists; then one pass over the bodies (and, with bodies near a hero, the mobs)
 // per hero a second.
-import { cellsOf, freeCells, lockUp } from "./prisonStore.js";
+import { cellsOf, freeCells, heldBy } from "./prisonStore.js";
+import { takeAlong, withHero } from "./captives.js";
+import { MARCH } from "@colony/shared/prison";
 import { TILE_SIZE, TICK_RATE, cultureName, type ArmourCulture, type BodyGearPiece, type EquipSlot, type LootAct, type LootPieceView, type LootTargetView, type LootView, type MobKind } from "@colony/shared/protocol";
 import {
   BAND_HERO_CARRY_SHARE, BAND_STRIP_REACH_TILES, EQUIP_TIERS, LOOT_BODY_KEEP_TICKS, LOOT_BODY_MAX, LOOT_CARRY_HERO, LOOT_CARRY_PER_MULE, LOOT_CARRY_PER_SOLDIER,
-  LOOT_CARRY_PER_WAGON, LOOT_GATHER_RADIUS_TILES, LOOT_HAND_REACH_TILES, LOOT_PILE_MAX, LOOT_QUIET_TICKS,
+  LOOT_CARRY_PER_WAGON, LOOT_GATHER_RADIUS_TILES, LOOT_HAND_REACH_TILES, LOOT_QUIET_TICKS,
   RENOWN_BATTLE_BODIES, RENOWN_BATTLE_MAX,
 } from "./constants.js";
-import { clans, colonists, gravestones, hearths, mobs, players, sites, state, type Clan } from "./state.js";
+import { colonists, gravestones, hearths, mobs, players, sites, state, type Clan } from "./state.js";
 import type { Colonist, HearthState, Mob, Player } from "./types.js";
-import { clanById, clanOf, withClan } from "./clans.js";
+import { clanById, clanOf, clanTownCenters, withClan } from "./clans.js";
 import { equipEvent, grantFoundEquipment, grantRareItem, handleEquipItem, rareName, isEquippedKind, mobTakeBetterPiece, pieceCondition, setPieceCondition, stockAddPiece, stockConditions } from "./heroes.js";
 import { FOLLOW_MAX, followersOf } from "./followers.js";
 import { addRenown, renownOf } from "./renown.js";
@@ -37,13 +40,13 @@ import { tileOfPixel } from "./tiles.js";
 import { adjustRelation } from "./sites.js";
 import { diploOf, standingTown } from "./diplomacy.js";
 import { gameDay } from "./today.js";
-import { broadcastEvent, sendTo } from "./net.js";
+import { sendTo } from "./net.js";
 import { soldierGearTierCap } from "./soldierLevels.js";
 import { isSoldierKind } from "./unitKinds.js";
 import { armySoldiers, logisticsOf } from "./armyUpkeep.js";
 import { setBodyLooter } from "./groundItems.js";
 import { addItem } from "./items.js";
-import { emptyWear, spoilsOfClan, type CaptiveGroup, type SpoilsPiece, type SpoilsState } from "./spoilsData.js";
+import { emptyWear, packHooks, spoilsOfClan, type SpoilsPiece, type SpoilsState } from "./spoilsData.js";
 import { addBandLoot, bandKeyOf, bandLoot, bandLootAtDawn, setHeroBeaten } from "./bandLoot.js";
 import { warbands } from "./warbands.js";
 
@@ -109,7 +112,7 @@ export function handLootNearest(p: Player, within?: number): boolean {
     const sp = spoilsOf();
     const room = lootCarryCap() - sp.carry.length;
     if (room <= 0) {
-      toast(p, `The army carries all it can (${sp.carry.length} pieces): sort the spoils first`);
+      toast(p, `The party pack is full (${sp.carry.length} pieces): deposit it at your Town Center or a storage chest`);
       return true;
     }
     const taken = body.gear!.splice(0, room);
@@ -118,7 +121,7 @@ export function handLootNearest(p: Player, within?: number): boolean {
       equipEvent({ type: "loot", slot: g.slot, tier: g.tier, detail: `hand ${body.id ?? ""}` });
     }
     if (!body.gear!.length) delete body.gear;
-    toast(p, `You strip the body: ${taken.map(pieceLabel).join(", ")}, carried with the army${body.gear?.length ? " (no room for the rest)" : ""}`);
+    toast(p, `You strip the body: ${taken.map(pieceLabel).join(", ")}, into the party pack${body.gear?.length ? " (no room for the rest)" : ""}`);
     sendCounts(clanOf(p));
     return true;
   });
@@ -128,6 +131,8 @@ setBodyLooter(handLootNearest);
 // ---- after a battle ----
 const lastFight = new Map<string, number>();
 const sentCount = new WeakMap<Player, number>();
+// Bodies a won field was counted for already (one the pack had no room for is gathered again later).
+const counted = new WeakSet<Body>();
 
 // Bodies of the hero's clan's kills (Q3b.3: and of its own fallen), still holding gear, within the gather radius of the hero.
 function bodiesNear(p: Player, clan: number): Body[] {
@@ -150,32 +155,36 @@ function troopsNear(p: Player, clan: number): boolean {
   return false;
 }
 
-// Moves every piece of `bodies` onto the clan's pile (up to LOOT_PILE_MAX). Returns how many moved.
-export function gatherBodies(clan: Clan, bodies: Body[]): number {
-  const sp = spoilsOf(clan);
-  let n = 0;
-  for (const b of bodies) {
-    while (b.gear?.length && sp.pile.length < LOOT_PILE_MAX) {
-      const g = b.gear.shift()!;
-      sp.pile.push(bodyPiece(sp, b, g));
-      n++;
-    }
-    if (b.gear && !b.gear.length) delete b.gear;
+// The pieces of `bodies` go into the party pack, the best first, while it has room; `home`: the rest to the armoury (a
+// rare piece never: it waits on its body). How many went where, and how many stay on the bodies.
+export function gatherBodies(clan: Clan, bodies: Body[], home = false): { packed: number; stored: number; left: number } {
+  const sp = spoilsOf(clan), got = { packed: 0, stored: 0, left: 0 };
+  const all = bodies.flatMap((b) => (b.gear ?? []).map((g) => ({ b, g }))).sort((x, y) => +!!y.g.rare - +!!x.g.rare || y.g.tier - x.g.tier || y.g.condition - x.g.condition);
+  let room = lootCarryCap(clan) - sp.carry.length;
+  for (const { b, g } of all) {
+    if (room > 0) { room--; got.packed++; sp.carry.push(bodyPiece(sp, b, g)); }
+    else if (home && !g.rare) { got.stored++; withClan(clan, () => stockAddPiece(g.slot, g.tier, g.condition)); }
+    else { got.left++; continue; }
+    b.gear!.splice(b.gear!.indexOf(g), 1);
+    if (!b.gear!.length) delete b.gear;
   }
-  return n;
+  return got;
 }
 
-// Q4.8: the beaten human enemies among `bodies` who are still alive, taken prisoner by `p`'s troops. Call after
-// gatherBodies: they were stripped like the rest; their bodies leave the field.
+// Q4.8: the beaten human enemies among `bodies` who are still alive, taken prisoner by `p`'s troops. Their bodies leave
+// the field, unless nobody had room for their gear: it lies there still.
 function takePrisoners(clan: Clan, bodies: Body[], p: Player): number {
-  const beaten = bodies.filter((b) => b.clan === clan.id && b.fallen === undefined && canBePrisoner(b.kind) && !b.gear?.length);
-  const taken = beaten.slice(0, prisonersFrom(beaten.length));
+  const beaten = bodies.filter((b) => b.clan === clan.id && b.fallen === undefined && canBePrisoner(b.kind));
+  const taken = beaten.sort((a, b) => (a.gear?.length ?? 0) - (b.gear?.length ?? 0)).slice(0, prisonersFrom(beaten.length));
   if (!taken.length) return 0;
-  const sp = spoilsOf(clan), at = tileOfPixel(p.x, p.y);
-  for (const b of taken) gravestones.splice(gravestones.indexOf(b), 1);
-  (sp.captives ??= []).push({ id: `c${sp.next++}`, n: taken.length, enemy: taken.map((b) => b.kind as MobKind), x: at.x, y: at.y, from: "the battle", by: p.id, shown: true });
+  takeAlong(clan, p, taken.map((b) => ({ kind: b.kind as MobKind, x: b.x, y: b.y })));
+  for (const b of taken) {
+    if (b.gear?.length) b.kind = "prisoner";
+    else gravestones.splice(gravestones.indexOf(b), 1);
+  }
   return taken.length;
 }
+const atHome = (p: Player, clan: Clan) => withClan(clan, () => clanTownCenters().some((t) => Math.hypot((t.x + 0.5) * TILE_SIZE - p.x, (t.y + 0.5) * TILE_SIZE - p.y) <= MARCH.HOME_TILES * TILE_SIZE));
 
 // ---- Q3b.3: the other way ----
 // The nearest mob within `r` px that can carry loot off (not a shopper or a Creative dummy).
@@ -229,12 +238,12 @@ setHeroBeaten((p) => {
   const m = nearestBandMob(p.x, p.y, RADIUS_PX);
   if (!m) return;
   const best = [...sp.carry].sort((a, b) => b.tier - a.tier || b.condition - a.condition).slice(0, Math.ceil(sp.carry.length * BAND_HERO_CARRY_SHARE));
-  const asBody = new Map(best.map((s) => [{ slot: s.slot, tier: s.tier, condition: s.condition, taken: "your army's carry", ...(s.rare ? { rare: s.rare } : {}), ...(s.culture ? { culture: s.culture } : {}) } as BodyGearPiece, s]));
+  const asBody = new Map(best.map((s) => [{ slot: s.slot, tier: s.tier, condition: s.condition, taken: "your party pack", ...(s.rare ? { rare: s.rare } : {}), ...(s.culture ? { culture: s.culture } : {}) } as BodyGearPiece, s]));
   const rest = new Set(addBandLoot(bandKeyOf(m), [...asBody.keys()]));
   const lost = [...asBody].filter(([g]) => !rest.has(g)).map(([, s]) => s);
   if (!lost.length) return;
   for (const s of lost) sp.carry.splice(sp.carry.indexOf(s), 1);
-  toast(p, `The enemy takes ${lost.length} piece${lost.length === 1 ? "" : "s"} the army carried: beat that band to win them back`);
+  toast(p, `The enemy takes ${lost.length} piece${lost.length === 1 ? "" : "s"} from the party pack: beat that band to win them back`);
   sendCounts(clanOf(p));
 });
 
@@ -245,11 +254,8 @@ export function updateSpoils() {
   if (anyBody) stripFallen();
   for (const p of players.values()) {
     const clan = clanOf(p);
-    const count = waitingCount(clan.progress.spoils);
+    const count = waitingCount(clan);
     if (sentCount.get(p) !== count) { sentCount.set(p, count); sendTo(p, { type: "loot", count }); }
-    // Q4.8: prisoners not shown yet: the screen opens on them.
-    const fresh = clan.progress.spoils?.captives?.find((g) => g.by === p.id && !g.shown);
-    if (fresh && !p.dead) { fresh.shown = true; sendTo(p, { type: "loot", view: lootView(p) }); }
     if (!anyBody || p.dead || p.interior) continue;
     const bodies = bodiesNear(p, clan.id);
     if (!bodies.length) { lastFight.delete(p.id); continue; }
@@ -257,15 +263,21 @@ export function updateSpoils() {
     if (state.cycleTick - lastFight.get(p.id)! < LOOT_QUIET_TICKS || !troopsNear(p, clan.id)) continue;
     const skinned = skinBodies(clan, bodies);
     if (skinned) toast(p, `Your troops skin ${skinned.n === 1 ? "the wolf" : `${skinned.n} wolves`}: ${goodsLabel(skinned)}`);
-    const stripped = bodies.filter((b) => b.gear?.length);
-    const n = gatherBodies(clan, stripped), held = takePrisoners(clan, bodies, p);
+    const stripped = bodies.filter((b) => b.gear?.length), fresh = stripped.filter((b) => !counted.has(b));
+    const got = gatherBodies(clan, stripped, atHome(p, clan)), held = takePrisoners(clan, fresh, p);
+    for (const b of fresh) counted.add(b);
     lastFight.delete(p.id);
-    if (!n) continue;
+    if (!got.packed && !got.stored && !fresh.length) continue;
     // Q3b.6: a won field adds to the clan's renown.
-    const fame = addRenown(clan, Math.min(RENOWN_BATTLE_MAX, Math.floor(stripped.length / RENOWN_BATTLE_BODIES)));
-    toast(p, `The battle is over: your troops gather ${n} piece${n === 1 ? "" : "s"} from ${stripped.length} bod${stripped.length === 1 ? "y" : "ies"}${fame ? ` (renown +${fame})` : ""}${held ? ` and hold ${held} prisoner${held === 1 ? "" : "s"}` : ""}`);
+    const fame = addRenown(clan, Math.min(RENOWN_BATTLE_MAX, Math.floor(fresh.length / RENOWN_BATTLE_BODIES)));
+    const did = [
+      ...(got.packed ? [`${got.packed} piece${got.packed === 1 ? "" : "s"} of gear go into the party pack`] : []),
+      ...(got.stored ? [`${got.stored} go${got.stored === 1 ? "es" : ""} to the armoury`] : []),
+      ...(got.left ? [`the pack is full, so ${got.left} stay${got.left === 1 ? "s" : ""} on the field`] : []),
+      ...(held ? [`${held} prisoner${held === 1 ? " follows" : "s follow"} you bound`] : []),
+    ];
+    toast(p, `${fresh.length ? "The battle is over" : "Your troops strip the field"}: ${did.join("; ")}${fame ? ` (renown +${fame})` : ""}`);
     sendCounts(clan);
-    sendTo(p, { type: "loot", view: lootView(p) });
   }
 }
 
@@ -281,11 +293,11 @@ export function pruneBodiesAtDawn() {
   gravestones.push(...keep.slice(-LOOT_BODY_MAX));
 }
 
-// ---- the loot screen ----
-// What the "Spoils (N)" button counts: the pieces and the prisoners waiting for a choice.
-const waitingCount = (sp: SpoilsState | undefined) => (sp?.pile.length ?? 0) + (sp?.carry.length ?? 0) + (sp?.captives?.length ?? 0);
+// ---- the party pack window ----
+// The number the Hero menu shows: the pieces in the pack and the prisoners walking with the hero.
+const waitingCount = (clan: Clan) => (clan.progress.spoils?.carry.length ?? 0) + withHero(clan).length;
 function sendCounts(clan: Clan) {
-  const count = waitingCount(clan.progress.spoils);
+  const count = waitingCount(clan);
   for (const p of players.values()) if (clanOf(p) === clan && sentCount.get(p) !== count) { sentCount.set(p, count); sendTo(p, { type: "loot", count }); }
 }
 const wearsStockGear = (c: Colonist) => isEquippedKind(c.kind) || c.kind === "militia";
@@ -307,19 +319,19 @@ const unitLabel = (c: Colonist) => {
 const view = (s: SpoilsPiece): LootPieceView => ({ id: s.id, slot: s.slot, tier: s.tier, condition: Math.round(s.condition), from: s.from, ...(s.rare ? { name: rareName(s.rare) ?? "Rare piece" } : {}), ...(s.culture ? { culture: s.culture } : {}) });
 const order = (a: SpoilsPiece, b: SpoilsPiece) => (a.slot === b.slot ? 0 : a.slot === "weapon" ? -1 : 1) || b.tier - a.tier || b.condition - a.condition;
 
-export function lootView(p: Player, result?: string): LootView {
+export function lootView(p: Player, result?: string, atStore = false): LootView {
   return withClan(clanOf(p), () => {
-    const sp = spoilsOf();
+    const sp = spoilsOf(), held = withHero(state.clan).map((h) => h.kind);
     const targets: LootTargetView[] = [{ id: "hero", label: "Yourself (tier 2+)" }, ...equipTargets(p).map((c) => ({ id: c.id, label: unitLabel(c) }))];
     return {
-      pile: [...sp.pile].sort(order).map(view), carried: [...sp.carry].sort(order).map(view), carryCap: lootCarryCap(), targets,
+      atStore, carried: [...sp.carry].sort(order).map(view), carryCap: lootCarryCap(), targets,
       stock: { armour: [...state.equipment.armour], weapon: [...state.equipment.weapon] },
       // Q3b.4: worn pieces in the armoury and the army's repair kits.
       stockWorn: { armour: state.equipment.armour.map((_, i) => stockConditions("armour", i + 1).length), weapon: state.equipment.weapon.map((_, i) => stockConditions("weapon", i + 1).length) },
       kits: sp.kits ?? 0, ...(result ? { result } : {}),
-      // Q4.8: prisoners waiting for a choice.
-      ...(sp.captives?.length ? { captives: sp.captives.map((g) => ({ id: g.id, n: g.n, from: g.from, enemy: { ransom: ransomOf(g.enemy), who: prisonerNames(g.enemy) } })) } : {}),
-      renown: renownOf(state.clan), freeCells: freeCells(state.clan),
+      // Q4.8: the prisoners walking with the hero.
+      ...(held.length ? { captives: { n: held.length, who: prisonerNames(held), ransom: ransomOf(held) } } : {}),
+      renown: renownOf(state.clan), freeCells: freeCells(state.clan), cells: cellsOf(state.clan.id),
     };
   });
 }
@@ -328,14 +340,14 @@ export function lootView(p: Player, result?: string): LootView {
 function equipPiece(p: Player, s: SpoilsPiece, to: string, sp: SpoilsState): string {
   // Q3b.5: a rare piece is the hero's alone (a soldier's kit counts tiers only).
   if (s.rare) {
-    if (to !== "hero") return "A rare piece is for a hero: wear it yourself or keep it in your pack";
+    if (to !== "hero") return "A rare piece is for a hero: wear it yourself or put it in your own pack";
     const item = grantRareItem(p, s.rare, s.condition);
     if (!item) return "Your pack is full";
     handleEquipItem(p, item.id, item.slot === "weapon" ? "weapon" : "chest");
     return "";
   }
   if (to === "hero") {
-    if (s.tier < 2) return "Wood and leather are soldiers' kit: give it to a soldier or keep it";
+    if (s.tier < 2) return "Wood and leather are soldiers' kit: give it to a soldier or deposit it";
     const item = grantFoundEquipment(p, s.slot === "weapon" ? "weapon" : "chest", Math.min(3, s.tier - 1) as 1 | 2 | 3, undefined, s.culture);
     if (!item) return "Your pack is full";
     if (s.condition < 100) item.condition = s.condition;
@@ -347,7 +359,7 @@ function equipPiece(p: Player, s: SpoilsPiece, to: string, sp: SpoilsState): str
   if (s.tier > soldierGearTierCap(c)) return `That soldier wears up to tier ${soldierGearTierCap(c)} at their level`;
   const key = GEAR_TIER_KEY[s.slot];
   const cur = c[key] ?? 0;
-  if (cur > 0) sp.pile.push(newPiece(sp, { slot: s.slot, tier: cur, condition: pieceCondition(c, s.slot), from: `${kindLabel(c.kind).trim()}'s old kit` }));
+  if (cur > 0) sp.carry.push(newPiece(sp, { slot: s.slot, tier: cur, condition: pieceCondition(c, s.slot), from: `${kindLabel(c.kind).trim()}'s old kit` }));
   c[key] = s.tier;
   setPieceCondition(c, s.slot, s.condition);
   if (s.slot === "weapon") c.unarmed = undefined;
@@ -355,58 +367,53 @@ function equipPiece(p: Player, s: SpoilsPiece, to: string, sp: SpoilsState): str
   return "";
 }
 
-export function handleLootAct(p: Player, msg: { act?: unknown; id?: unknown; to?: unknown }) {
+const STORE_WHY = "Stand next to your Town Center or a storage chest to deposit";
+// Everything into the armoury; rare pieces into the hero's own pack while it has room. What happened, in words.
+function depositPack(p: Player): string {
+  return withClan(clanOf(p), () => {
+    const sp = spoilsOf(), left = sp.carry.filter((s) => s.rare && !grantRareItem(p, s.rare, s.condition));
+    const plain = sp.carry.filter((s) => !s.rare), n = sp.carry.length - left.length;
+    for (const s of plain) stockAddPiece(s.slot, s.tier, s.condition);
+    sp.carry.splice(0, sp.carry.length, ...left);
+    sendCounts(state.clan);
+    if (!n) return left.length ? "Your own pack is full" : "The party pack is empty";
+    return `${n} piece${n === 1 ? "" : "s"} ${n > plain.length ? "deposited (rare pieces to your own pack)" : "deposited in the armoury"}${left.length ? "; your own pack is full for the rest" : ""}`;
+  });
+}
+packHooks.deposit = depositPack;
+// `atStore`: the hero stands where goods can be deposited (herolife.ts nearOwnStore).
+export function handleLootAct(p: Player, msg: { act?: unknown; id?: unknown; to?: unknown }, atStore = false) {
   const act = msg.act as LootAct;
   if (act === "close") return;
-  if (act === "open") return sendTo(p, { type: "loot", view: lootView(p) });
+  if (act === "open") return sendTo(p, { type: "loot", view: lootView(p, undefined, atStore) });
   const clan = clanOf(p);
   const result = withClan(clan, (): string => {
     const sp = spoilsOf();
-    if (act === "keepAll") {
-      // Q3b.5: rare pieces go to the hero's pack (while it has room), the rest to the armoury.
-      const left = sp.pile.filter((s) => s.rare && !grantRareItem(p, s.rare, s.condition));
-      const plain = sp.pile.filter((s) => !s.rare);
-      for (const s of plain) stockAddPiece(s.slot, s.tier, s.condition);
-      const n = sp.pile.length - left.length;
-      sp.pile.length = 0;
-      sp.pile.push(...left);
-      if (!n) return left.length ? "Your pack is full" : "Nothing to keep";
-      return `${n} piece${n === 1 ? "" : "s"} ${n > plain.length ? "kept (rare pieces to your pack)" : "sent to the armoury"}${left.length ? "; your pack is full for the rest" : ""}`;
-    }
-    if (typeof msg.id !== "string") return "";
-    if (act === "captive") return captiveAct(p, msg.id, msg.to);
-    const inPile = sp.pile.findIndex((s) => s.id === msg.id), inCarry = sp.carry.findIndex((s) => s.id === msg.id);
-    const list = inPile >= 0 ? sp.pile : inCarry >= 0 ? sp.carry : null;
-    if (!list) return "That piece is gone";
-    const idx = inPile >= 0 ? inPile : inCarry;
-    const s = list[idx];
-    if (act === "keep") {
+    if (act === "ransom" || act === "free") return settlePrisoners(act);
+    if (act === "depositAll") return atStore ? depositPack(p) : STORE_WHY;
+    const idx = sp.carry.findIndex((s) => s.id === msg.id), s = sp.carry[idx];
+    if (!s) return "That piece is gone";
+    if (act === "deposit") {
       if (s.rare) {
-        if (!grantRareItem(p, s.rare, s.condition)) return "Your pack is full";
-        list.splice(idx, 1);
-        return `${pieceLabel(s)} put in your pack`;
+        if (!grantRareItem(p, s.rare, s.condition)) return "Your own pack is full";
+        sp.carry.splice(idx, 1);
+        return `${pieceLabel(s)} put in your own pack`;
       }
-      list.splice(idx, 1);
+      if (!atStore) return STORE_WHY;
+      sp.carry.splice(idx, 1);
       stockAddPiece(s.slot, s.tier, s.condition);
-      return `${pieceLabel(s)} sent to the armoury`;
+      return `${pieceLabel(s)} deposited in the armoury`;
     }
     if (act === "leave") {
-      list.splice(idx, 1);
+      sp.carry.splice(idx, 1);
       return `${pieceLabel(s)} left on the field`;
-    }
-    if (act === "carry") {
-      if (list === sp.carry) return "Already carried";
-      if (sp.carry.length >= lootCarryCap()) return "The army carries all it can: buy pack mules or army wagons for more";
-      list.splice(idx, 1);
-      sp.carry.push(s);
-      return `${pieceLabel(s)} goes with the army`;
     }
     if (act === "equip") {
       if (typeof msg.to !== "string") return "Choose who wears it";
-      list.splice(idx, 1);
+      sp.carry.splice(idx, 1);
       const why = equipPiece(p, s, msg.to, sp);
       if (why) {
-        list.splice(idx, 0, s);
+        sp.carry.splice(idx, 0, s);
         return why;
       }
       return `${pieceLabel(s)} equipped`;
@@ -414,7 +421,7 @@ export function handleLootAct(p: Player, msg: { act?: unknown; id?: unknown; to?
     return "";
   });
   sendCounts(clan);
-  sendTo(p, { type: "loot", view: lootView(p, result || undefined) });
+  sendTo(p, { type: "loot", view: lootView(p, result || undefined, atStore) });
 }
 
 // ---- Q4.8 prisoners ----
@@ -423,56 +430,26 @@ function prisonerNames(kinds: MobKind[]): string {
   for (const k of kinds) { const l = kindLabel(k).trim(); count.set(l, (count.get(l) ?? 0) + 1); }
   return [...count].map(([l, n]) => `${n} ${l}`).join(", ");
 }
-// The hero's choice for a group of prisoners: ransom them (gold now), send them to the clan's prison (F12: as many as
-// it has cells free; the rest stay) or let them go (renown).
-function prisonerAct(p: Player, g: CaptiveGroup, to: unknown): string {
-  const list = spoilsOf().captives!, kinds = g.enemy, label = `${g.n} prisoner${g.n === 1 ? "" : "s"}`;
-  if (to === "prison") {
-    const n = lockUp(state.clan, kinds);
-    if (!n) return cellsOf(state.clan.id) ? "Every cell is taken: ransom them or let them go" : "You have no Prison: ransom them or let them go";
-    kinds.splice(0, n);
-    g.n = kinds.length;
-    if (!g.n) list.splice(list.indexOf(g), 1);
-    return `${n} prisoner${n === 1 ? "" : "s"} sent to your prison${g.n ? `; no cell for the other ${g.n}` : ""}`;
-  }
-  if (to !== "ransom" && to !== "free") return "";
-  list.splice(list.indexOf(g), 1);
-  if (to === "free") return `${label} let go: renown +${addRenown(state.clan, RENOWN_PER_FREED * g.n)}`;
-  const gold = ransomOf(kinds);
+// Those walking with the hero: ransomed (gold now) or let go (renown). One by one at the Town Hall or Prison (prison.ts).
+function settlePrisoners(act: "ransom" | "free"): string {
+  const held = withHero(state.clan);
+  if (!held.length) return "They have gone";
+  state.clan.progress.prison = heldBy(state.clan).filter((h) => !held.includes(h));
+  const label = `${held.length} prisoner${held.length === 1 ? "" : "s"}`;
+  if (act === "free") return `${label} let go: renown +${addRenown(state.clan, RENOWN_PER_FREED * held.length)}`;
+  const gold = ransomOf(held.map((h) => h.kind));
   state.stock.gold += gold;
   return `${label} ransomed for ${gold} gold`;
-}
-
-function captiveAct(p: Player, id: string, to: unknown): string {
-  const g = (spoilsOf().captives ?? []).find((x) => x.id === id);
-  return g ? prisonerAct(p, g, to) : "They have gone";
-}
-
-// At dawn (sim.ts): prisoners nobody decided on for a whole day slip away in the night.
-export function captivesAtDawn() {
-  for (const clan of clans) {
-    const list = clan.progress.spoils?.captives;
-    if (!list?.length) continue;
-    for (const g of [...list]) {
-      if (!g.dawn) {
-        g.dawn = true;
-        continue;
-      }
-      list.splice(list.indexOf(g), 1);
-      withClan(clan, () => broadcastEvent("build", `${g.n} prisoner${g.n === 1 ? "" : "s"} slipped away in the night`));
-    }
-    sendCounts(clan);
-  }
 }
 
 // Test hook / tests: the spoils of a clan and the bodies with gear.
 export function spoilsDebug(clanId = 0) {
   const sp = clanById(clanId).progress.spoils;
   return {
-    pile: structuredClone(sp?.pile ?? []), carry: structuredClone(sp?.carry ?? []), wear: structuredClone(sp?.wear ?? emptyWear()),
+    carry: structuredClone(sp?.carry ?? []), wear: structuredClone(sp?.wear ?? emptyWear()),
     bodies: gravestones.filter((g) => g.gear?.length).map((g) => ({ id: g.id, x: g.x, y: g.y, clan: g.clan, fallen: g.fallen, gear: structuredClone(g.gear!) })),
     bands: Object.fromEntries(Array.from(bandLoot, ([k, l]) => [k, structuredClone(l)])),
-    captives: structuredClone(sp?.captives ?? []), renown: clanById(clanId).progress.renown ?? 0,
+    captives: structuredClone(heldBy(clanById(clanId))), renown: clanById(clanId).progress.renown ?? 0,
     tiers: EQUIP_TIERS,
   };
 }

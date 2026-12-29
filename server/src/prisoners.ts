@@ -1,6 +1,6 @@
 // Q4.8: prisoners taken after a won battle, the data half (spoils.ts does the taking and the hero's choice). When the
 // hero's troops gather a won field, one in PRISONER_ONE_IN of the beaten human enemies there (rounded up) turns out to be
-// alive: that body leaves the field and joins a prisoner group on the Spoils screen (a CaptiveGroup with `enemy`, the
+// alive: that body leaves the field and walks bound behind the hero (captives.ts; prisonStore.ts Held keeps the
 // kind of each). Monsters, beasts and engines are never taken.
 import type { MobKind } from "@colony/shared/protocol";
 

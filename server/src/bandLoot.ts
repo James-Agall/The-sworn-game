@@ -5,7 +5,7 @@
 // - A hero beaten by a band loses part of the army's carried spoils to it (spoils.ts, through onHeroBeaten).
 // - The band holds those exact pieces (condition and all; BAND_LOOT_MAX at most, the best kept), keyed by bandKeyOf and
 //   saved with the world. Each member killed drops its share onto its body (bandShareFor, combat.ts damageMob), the last
-//   one all that is left, so they come back through the Q3b.2 loot flow (by hand or gathered onto the loot screen).
+//   one all that is left, so they come back through the Q3b.2 loot flow (by hand or gathered into the party pack).
 // - Each dawn every held piece wears a little; a band no longer in the world (disbanded, despawned, wiped by others)
 //   loses its loot for good (bandLootAtDawn).
 // Data and leaf logic only (state, constants and battleSize), so combat.ts can call it without an import loop.

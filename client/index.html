@@ -1239,9 +1239,9 @@
       #store-panel .store-special td { background: rgba(201, 162, 39, 0.18); }
       #store-panel .store-why { font-size: 12px; color: var(--ink-soft); }
       #store-panel .store-result { font-weight: bold; }
-      /* Q3b.2 the loot screen (client/src/lootPanel.ts): the store panel's parchment, and its "Spoils (N)" button. */
+      /* Q3b.2 the party pack (client/src/lootPanel.ts): the store panel's parchment. */
       #loot-panel {
-        position: fixed; top: 56px; left: 16px; z-index: 22;
+        position: fixed; top: var(--colony-header-bottom, 90px); left: 16px; z-index: 22;
         width: min(460px, calc(100vw - 32px)); max-height: calc(100vh - 200px); overflow-y: auto;
         padding: 12px 14px; color: var(--ink);
         background: var(--burn-lg), var(--paper); background-color: var(--parch-mid);
@@ -1249,7 +1249,7 @@
         box-shadow: var(--paper-edge), 0 6px 20px rgba(0, 0, 0, 0.6);
         font-family: var(--font-serif); font-size: 14px;
       }
-      #loot-panel[hidden], #loot-badge[hidden] { display: none; }
+      #loot-panel[hidden] { display: none; }
       #loot-panel table { width: 100%; border-collapse: collapse; margin-top: 4px; }
       #loot-panel th { text-align: left; font-size: 12px; color: var(--ink-soft); }
       #loot-panel td { padding: 2px 4px; vertical-align: top; }
@@ -1260,7 +1260,6 @@
       #loot-panel .store-why { font-size: 12px; color: var(--ink-soft); }
       #loot-panel .store-result { font-weight: bold; }
       #loot-panel select { max-width: 340px; }
-      #loot-badge { position: fixed; top: 56px; left: 16px; z-index: 21; }
       #bp-store-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
       #bp-store-row[hidden] { display: none; }
       #bp-store-state { font-size: 12.5px; color: var(--ink-soft); }

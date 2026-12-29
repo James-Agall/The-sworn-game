@@ -341,7 +341,7 @@ export interface Colonist {
   // Missing in old saves = 0 (unequipped, today's stats).
   armourTier?: number;
   weaponTier?: number;
-  // Q3b.2: the condition (1..99) of the worn armour / weapon this unit took (from the stock or the loot screen);
+  // Q3b.2: the condition (1..99) of the worn armour / weapon this unit took (from the stock or the party pack);
   // missing = as new (100). Goes back to the stock with the piece.
   armourCond?: number;
   weaponCond?: number;

@@ -1,4 +1,5 @@
 // unitSprites.ts: players, colonists and mobs as sprites: made, dressed, posed and taken away from each snapshot.
+import { isBound, type DrawnMob } from "./boundPrisoners";
 import { BATTERED_HP_FRACTION, BATTERED_TINT_KINDS, BOSS_HP_BAR_SCALE, BOSS_LABEL_COLORS, COLONIST_SPRITE_HEIGHT, COLONIST_WOUND_SIZE, type EntityVisual, HERO_VISUAL_KIND, hexToHue, HUMAN_CHAR_PX, HUNGER_AURA_WIDTH, HUNGER_LABEL_COLORS, HUNGER_SIGIL_SIZE, MARKED_MOB_SCALE, MOB_WOUND_SIZE_FACTOR, mobRenderScale, PLAYER_SPRITE_HEIGHT, WAGON_DANGER_COLORS, WAGON_HEIGHT, WOUND_LARGE_KINDS, WOUND_THRESHOLDS } from "../worldVisuals";
 import { Container, Filter, GlProgram, Graphics, Sprite, Text, Texture } from "pixi.js";
 import { sound } from "../soundTriggers";
@@ -580,7 +581,21 @@ export function createUnitSprites(game: UnitSpritesContext) {
     return false;
   }
 
+  // A prisoner: disarmed, one of the two townsmen's figures (npcVariants.ts rows 1 and 3) in every direction.
+  const boundWay = new Map<string, { x: number; y: number; facing: Cardinal; still: number }>();
+  function upsertBound(m: MobSnapshot) {
+    const entry = ensureVisual(mobSprites, m.id, () => { const s = new Sprite(); s.anchor.set(0.5); return s; });
+    const way = boundWay.get(m.id) ?? { x: m.x, y: m.y, facing: "s" as Cardinal, still: 9 };
+    const dx = m.x - way.x, dy = m.y - way.y;
+    boundWay.set(m.id, { x: m.x, y: m.y, facing: movementFacing(dx, dy, way.facing), still: Math.hypot(dx, dy) > 0.3 ? 0 : way.still + 1 });
+    const now = boundWay.get(m.id)!, row = stableHash(m.id) % 2 ? 3 : 1;
+    // Standing a while they turn to face the front.
+    const frame = npcVariantFrame(m.id, now.still > 20 ? "s" : now.facing, now.still < 3 ? Math.floor(performance.now() / 160) : 1, row);
+    entry.sprite.position.set(m.x, m.y);
+    if (frame) showAnimFrame(entry.sprite as Sprite, { ...COLONIST_ANIMS.villager!, scale: HUMAN_CHAR_PX / 72 }, frame);
+  }
   function upsertMob(m: MobSnapshot) {
+    if ((m as DrawnMob).bound) return upsertBound(m);
     if (m.kind === "halfLatch" && !game.suppressDeathPoofs && !mobSprites.has(m.id)) game.maybeWardLapseFx(m.x, m.y);
     const variants = m.boss === "warlord" && WARLORD_VARIANT ? [WARLORD_VARIANT] : MOB_VARIANTS[m.kind];
     const woundSize = (MOB_VISUALS[m.kind] ?? MOB_VISUALS.goblin).radius * MOB_SPRITE_SIZE_PER_RADIUS * MOB_WOUND_SIZE_FACTOR;
@@ -737,7 +752,7 @@ export function createUnitSprites(game: UnitSpritesContext) {
     anim.lastY = m.y;
     const mode = m.duel ? (m.duel.phase==="windup"||m.duel.phase==="recovery"?"action":null) : moved
       ? "walk"
-      : friendWithin(m.x, m.y, MOB_ATTACK_ANIM_RANGE_OVERRIDES_PX[m.kind] ?? MOB_ATTACK_ANIM_RANGE_PX)
+      : !(m as DrawnMob).bound && friendWithin(m.x, m.y, MOB_ATTACK_ANIM_RANGE_OVERRIDES_PX[m.kind] ?? MOB_ATTACK_ANIM_RANGE_PX)
         ? "action"
         : null;
     const pose=m.duel?(m.duel.phase==="windup"?.1+m.duel.progress*.3:m.duel.phase==="recovery"?.5+m.duel.progress*.5:0):undefined;
@@ -779,6 +794,8 @@ export function createUnitSprites(game: UnitSpritesContext) {
     friendsMoved();
     const seenIds = new Set(snapshot.map((m) => m.id));
     dropSiegeWrecks("mob", mobSprites, seenIds, mobFacing);
+    // A prisoner led into a cell or let go has not died.
+    for (const id of Array.from(mobSprites.keys())) if (isBound(id) && !seenIds.has(id)) { destroyVisual(mobSprites, id); boundWay.delete(id); }
     pruneMissing(mobSprites, seenIds, true, "monster_death");
     for (const id of Array.from(mobAnim.keys())) {
       if (!seenIds.has(id)) mobAnim.delete(id);

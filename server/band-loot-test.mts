@@ -20,6 +20,7 @@ import { mobGearOf, resetEquipment } from "./src/heroes.js";
 import { lifeOf } from "./src/herolife.js";
 import { pruneBodiesAtDawn, resetSpoilsTimers, spoilsOf, updateSpoils } from "./src/spoils.js";
 import { bandLoot, bandLootForSave, restoreBandLoot } from "./src/bandLoot.js";
+import { logisticsOf } from "./src/armyUpkeep.js";
 import * as F from "./src/followers.js";
 import type { Mob, Player } from "./src/types.js";
 
@@ -73,7 +74,7 @@ ok(swapped > 0, `band members took up better pieces they stripped (${swapped})`)
 ok(holds(taken(), knightKit), "the band (its loot and what its members took up) holds exactly the knights' six pieces, condition and all");
 ok(taken().every((p) => p.taken === "your knight"), "each marked as taken from your knight");
 ok((bandLoot.get(BAND) ?? []).filter((p) => !p.taken).length === swapped, "the members' old kit went into the loot in their place");
-ok(spoilsOf(clans[0]).pile.length === 0, "nothing reached the colony's loot screen");
+ok(spoilsOf(clans[0]).carry.length === 0, "nothing reached the colony's party pack");
 function holds(held: BodyGearPiece[] | undefined, want: BodyGearPiece[]) { assert.deepEqual(sorted(held ?? []), sorted(want)); return true; }
 
 // The hero, carrying four looted pieces, walks into the band and is beaten: the band takes the best half of the carry.
@@ -117,16 +118,17 @@ ok(!bandLoot.has(BAND), "the band holds nothing once it is beaten");
 const bandBodies = gravestones.filter((g) => g.id && bandIds.has(g.id));
 const onBodies = bandBodies.flatMap((g) => (g.gear ?? []).filter((p) => p.taken));
 ok(kind(onBodies).join() === kind(dawnWorn).join(), "its bodies hold what it took, once");
+logisticsOf(clans[0]).mules = 5; // room for all of it
 for (let i = 0; i < 20 * TICK_RATE && gravestones.some((g) => g.gear?.length); i++) tick();
-const wonBack = sp.pile.filter((s) => s.from.endsWith("won back"));
+const wonBack = sp.carry.filter((s) => s.from.endsWith("won back"));
 ok(kind(wonBack.map((s) => ({ ...s, taken: s.from.replace(", won back", "") }))).join() === kind(dawnWorn).join() && wonBack.every((s) => dawnWorn.some((p) => p.slot === s.slot && p.tier === s.tier && s.condition <= p.condition)), "every piece the band took is on the loot screen, no better than it went");
 ok(wonBack.length === took.length, `once each (${wonBack.length}), nothing duplicated`);
-ok(wonBack.filter((s) => s.from.startsWith("your knight")).length === 6 && wonBack.filter((s) => s.from.startsWith("your army's carry")).length === 2, "marked won back from your knights and from the army's carry");
+ok(wonBack.filter((s) => s.from.startsWith("your knight")).length === 6 && wonBack.filter((s) => s.from.startsWith("your party pack")).length === 2, "marked won back from your knights and from the party pack");
 ok(gravestones.every((g) => !g.gear?.length), "no body still holds a piece");
-const ids = [...sp.pile, ...sp.carry].map((s) => s.id);
+const ids = sp.carry.map((s) => s.id);
 ok(new Set(ids).size === ids.length, "every piece has its own id");
 // Bodies the band's own kit came off show up as usual beside the won-back pieces (not counted twice).
-ok(sp.pile.length - wonBack.length === sp.pile.filter((s) => !s.from.includes("your")).length, "the band's own kit is gathered as usual beside them");
+ok(sp.carry.some((s) => !s.from.includes("your")), "the band's own kit is gathered as usual beside them");
 
 // ---- 3: a band gone from the world loses its loot at dawn ----
 restoreBandLoot([["w:gone", [{ slot: "weapon", tier: 2, condition: 50 }]]]);

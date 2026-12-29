@@ -19,8 +19,7 @@ import { handlePlaceStructure, handleSetTile } from "./src/construction.js";
 import { handleZoneEdit, watchZones } from "./src/zones.js";
 import { handleWatchAction } from "./src/watch.js";
 import { assignedWorkType } from "./src/work.js";
-import { handleLootAct, spoilsOf } from "./src/spoils.js";
-import { heldBy } from "./src/prisonStore.js";
+import { heldBy, inCell } from "./src/prisonStore.js";
 import { townNeeds } from "./src/stewardAdvice.js";
 import { GAME_DAY_TICKS } from "./src/constants.js";
 
@@ -61,11 +60,10 @@ ok(put(T.Prison, jail.x, jail.y), "a Prison stands");
 Object.assign(p, { x: (tc.x + 0.5) * TS, y: (tc.y + 2.5) * TS, hp: 100, dead: false });
 for (let k = 0; k < 5; k++) spawnSoldierAt("knight", p.x + (k - 2) * TS, p.y + 2 * TS, 0);
 const gang = Array.from({ length: 6 }, (_, k) => spawnMobAt("banditClubman", tc.x - 3 + k, tc.y + 8)!);
-step(GAME_DAY_TICKS / 2, () => !!on(() => spoilsOf().captives?.length));
-const group = on(() => spoilsOf().captives?.[0]);
-ok(gang.every((g) => !mobs.has(g.id)) && group, `six bandits beaten, ${group?.n} taken alive`);
-on(() => handleLootAct(p, { act: "captive", id: group!.id, to: "prison" }));
-ok(heldBy(C).length > 0, `${heldBy(C).length} in the cells`);
+step(GAME_DAY_TICKS / 2, () => heldBy(C).length > 0 && gang.every((g) => !mobs.has(g.id)));
+ok(gang.every((g) => !mobs.has(g.id)) && heldBy(C).length, `six bandits beaten, ${heldBy(C).length} taken alive`);
+step(GAME_DAY_TICKS, () => heldBy(C).length > 0 && heldBy(C).every(inCell));
+ok(heldBy(C).length > 0 && heldBy(C).every(inCell), `a guard leads them to the prison: ${heldBy(C).length} in the cells`);
 
 // ---- a mine, walled in and watched ----
 const ring = (M: { x: number; y: number }) => { const t: number[] = []; for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) if (Math.max(Math.abs(x), Math.abs(y)) === 4) t.push(M.x + x, M.y + y); return t; };

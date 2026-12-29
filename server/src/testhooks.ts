@@ -1,4 +1,4 @@
-import { heldBy } from "./prisonStore.js";
+import { cellsOf, heldBy } from "./prisonStore.js";
 import { logisticsOf } from "./armyUpkeep.js";
 import { sendCaravan } from "./supplyCaravans.js";
 import type { TroopKind } from "@colony/shared/towns";
@@ -35,7 +35,8 @@ import { livestockDebug } from "./animals.js";
 import { paddocksDebug } from "./paddocks.js";
 import { childrenOf, spouseOf } from "./family.js";
 import { handleDropGear, handleDropGood, handlePickupGround, groundDebug, resetGroundItems } from "./groundItems.js";
-import { gatherBodies, lootView, spoilsDebug, spoilsOf } from "./spoils.js";
+import { gatherBodies, spoilsDebug } from "./spoils.js";
+import { takeAlong } from "./captives.js";
 import { PACK_GOODS, type PackGood } from "@colony/shared/herolife";
 import { handleDialogueChoice, handleGatherStop, handleHeroAction, handleHeroTool, handleInteract, heroLifeDebug, heroSpeedMult, lifeOf, setNeedsOverride } from "./herolife.js";
 import { dressFromStores, heroCold, updateWinter, winterDawn, winterDebug } from "./winter.js";
@@ -1549,7 +1550,7 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     // F12: `done`: how far the clan's first prisoners have come over; replies who is held.
     const held = heldBy(clanOf(player));
     for (const [i, d] of (Array.isArray(msg.done) ? msg.done : []).entries()) if (held[i]) held[i].done = Number(d);
-    reply({ held });
+    reply({ held, cells: cellsOf(player.clan ?? 0) });
   } else if (msg.op === "spoils") {
     // Q3b.2: the clan's spoils and the bodies holding gear. `seed` n: n bandit bodies (a worn weapon and armour each)
     // killed by the player's clan round the player; `gather`: the troops gather every such body near now.
@@ -1559,15 +1560,12 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
       gravestones.push({ x: player.x + Math.cos(a) * r, y: player.y + Math.sin(a) * r, variant: (i % 2) as 0 | 1, id: `seed${state.cycleTick}-${i}`, kind: i % 2 ? "banditElite" : "banditClubman", t: state.cycleTick, clan: player.clan ?? 0,
         gear: [{ slot: "weapon", tier: 1 + (i % 3), condition: 40 + ((i * 17) % 55) }, { slot: "armour", tier: 1 + ((i + 1) % 3), condition: 30 + ((i * 23) % 65) }] });
     }
-    // Q4.8: `prisoners` n: a group of n bandit prisoners waits for the player's choice.
+    // Q4.8: `prisoners` n: n bandit prisoners follow the player.
     if (typeof msg.prisoners === "number" && msg.prisoners > 0) {
-      const sp = spoilsOf(clanOf(player)), n = Math.min(20, Math.floor(msg.prisoners));
-      (sp.captives ??= []).push({ id: `c${sp.next++}`, n, enemy: Array.from({ length: n }, (_, i) => (i % 3 === 2 ? "banditArcher" : "banditClubman")), x: 0, y: 0, from: "the battle", by: player.id });
+      const n = Math.min(20, Math.floor(msg.prisoners));
+      takeAlong(clanOf(player), player, Array.from({ length: n }, (_, i) => ({ kind: i % 3 === 2 ? "banditArcher" : "banditClubman", x: player.x, y: player.y })));
     }
-    if (msg.gather === true) {
-      gatherBodies(clanOf(player), gravestones.filter((g) => g.gear?.length && g.clan === (player.clan ?? 0)));
-      sendTo(player, { type: "loot", view: lootView(player) });
-    }
+    if (msg.gather === true) gatherBodies(clanOf(player), gravestones.filter((g) => g.gear?.length && g.clan === (player.clan ?? 0)));
     reply(spoilsDebug(player.clan ?? 0));
   } else if (msg.op === "groundItems") {
     // Inventory 2026-11-26: the ground stacks (+ caps); `clear` empties them, `spawn` {n, good, x, y} adds n stacks

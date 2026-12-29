@@ -1,9 +1,9 @@
 // spoilsData.ts: Q3b.2 the shape of a clan's spoils (progress.spoils) and its save check. Data only, so the save code
 // (progression.ts) and the equipment code (heroes.ts) can use it without importing the looting logic (spoils.ts).
-import { EQUIP_TIERS, armourCultureOf, type BodyGearPiece, type EquipSlot, type MobKind } from "@colony/shared/protocol";
-import { canBePrisoner } from "./prisoners.js";
+import type { Player } from "./types.js";
+import { EQUIP_TIERS, armourCultureOf, type BodyGearPiece, type EquipSlot } from "@colony/shared/protocol";
 
-// One looted piece waiting on the loot screen or carried with the army.
+// One looted piece in the party pack.
 export interface SpoilsPiece extends BodyGearPiece {
   id: string;
   // What it came off (a mob kind, or "<name>'s old kit").
@@ -12,9 +12,7 @@ export interface SpoilsPiece extends BodyGearPiece {
   body?: string;
 }
 export interface SpoilsState {
-  // Gathered by the troops after a battle, to sort on the loot screen.
-  pile: SpoilsPiece[];
-  // Going with the army (hand-looted, or sent here from the pile), at most the carry capacity.
+  // The party pack: gear off the field, going with the army, at most the carry capacity (spoils.ts lootCarryCap).
   carry: SpoilsPiece[];
   // The condition (1..99) of each worn piece in the colony stock, by slot and tier - 1; every other piece in
   // state.equipment is as new (100). Never longer than the stock count (heroes.ts stockConditions trims it).
@@ -22,23 +20,6 @@ export interface SpoilsState {
   next: number;
   // Q3b.4: repair kits the smith made, carried with the army (heroes.ts handleUseRepairKit).
   kits?: number;
-  // Q4.8: beaten enemies taken prisoner, waiting for the hero's choice on the loot screen.
-  captives?: CaptiveGroup[];
-}
-export interface CaptiveGroup {
-  id: string;
-  n: number;
-  // The kind of each (n of them).
-  enemy: MobKind[];
-  x: number;
-  y: number;
-  from: string;
-  // The hero (player id) who took them, and whether the screen was put before that hero (not saved: shown again
-  // after a load).
-  by?: string;
-  shown?: boolean;
-  // A dawn has passed since they were taken (they slip away at the next one; not saved).
-  dawn?: boolean;
 }
 
 export const emptyWear = (): Record<EquipSlot, number[][]> => ({
@@ -61,20 +42,15 @@ function piece(raw: unknown): SpoilsPiece | null {
   };
 }
 
-function captive(raw: unknown): CaptiveGroup | null {
-  if (!raw || typeof raw !== "object") return null;
-  const r = raw as Record<string, unknown>;
-  const x = Math.floor(Number(r.x)), y = Math.floor(Number(r.y));
-  const enemy = Array.isArray(r.enemy) ? r.enemy.slice(0, 50).filter(canBePrisoner) : [];
-  if (typeof r.id !== "string" || !enemy.length || !Number.isFinite(x) || !Number.isFinite(y)) return null;
-  return { id: r.id.slice(0, 24), n: enemy.length, enemy, x, y, from: typeof r.from === "string" ? r.from.slice(0, 48) : "", ...(typeof r.by === "string" ? { by: r.by.slice(0, 64) } : {}) };
-}
+// interiors.ts (the hall chest) empties the party pack through here (spoils.ts fills it in: no import loop).
+export const packHooks: { deposit: (p: Player) => string } = { deposit: () => "" };
 
 // The clan's spoils, made empty on first use.
 export function spoilsOfClan(c: { progress: { spoils?: SpoilsState } }): SpoilsState {
-  return (c.progress.spoils ??= { pile: [], carry: [], wear: emptyWear(), next: 1 });
+  return (c.progress.spoils ??= { carry: [], wear: emptyWear(), next: 1 });
 }
 
+// (`pile`: older saves kept what the troops gathered apart from what the army carried.)
 // Save / load: malformed pieces dropped; nothing kept when it is all empty.
 export function sanitizeSpoils(raw: unknown): SpoilsState | undefined {
   if (!raw || typeof raw !== "object") return undefined;
@@ -89,11 +65,9 @@ export function sanitizeSpoils(raw: unknown): SpoilsState | undefined {
       wear[slot][t] = l.slice(0, 5000).map(cond).filter((c) => c < 100);
     }
   }
-  const out: SpoilsState = { pile: list(r.pile), carry: list(r.carry), wear, next: Math.max(1, Math.floor(Number(r.next)) || 1) };
+  const out: SpoilsState = { carry: [...list(r.carry), ...list(r.pile)], wear, next: Math.max(1, Math.floor(Number(r.next)) || 1) };
   const kits = Math.max(0, Math.min(999, Math.floor(Number(r.kits)) || 0));
   if (kits) out.kits = kits;
-  const captives = Array.isArray(r.captives) ? r.captives.slice(0, 50).map(captive).filter((g): g is CaptiveGroup => !!g) : [];
-  if (captives.length) out.captives = captives;
   const anyWear = Object.values(wear).some((tiers) => tiers.some((l) => l.length));
-  return out.pile.length || out.carry.length || anyWear || kits || captives.length ? out : undefined;
+  return out.carry.length || anyWear || kits ? out : undefined;
 }

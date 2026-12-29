@@ -237,7 +237,7 @@ export const TOPICS: GuideTopic[] = [
         heading: "People and jobs",
         body: [
           "Every colonist is a person with a name and a home. A new workplace takes the nearest free villager; a dead worker leaves a vacancy that the next free villager fills. Villagers with no work find some themselves: while food is short most of them pick berries or fish near the town, then they cut wood, then gather stone, until there is a fair store of each. Town, Work gives one villager a job (it comes before the town's need and stays until you change it), or sets each villager's job priorities (farming, building, hauling, woodcutting ...), and a building's panel can hand-assign workers.",
-          "Beaten enemies your troops take alive wait on the Spoils screen: ransom them, let them go, or send them to a Prison (2x2, six cells) while it has a cell free. There they eat from the town stores, and fed they come over to you in about six days; hungry they do not. Talk to them once a day (E at the prison door) and it goes quicker, more so with renown or a small gift of gold. One who is ready becomes a worker or a soldier: your choice, at the door or in the building panel.",
+          "Beaten enemies your troops take alive follow you bound. Near your town a guard leads them to a Prison (2x2, six cells) with a cell free; without one they are kept at the Town Hall until there is. Click either building to ransom them or let them go. In a cell they eat from the town stores, and fed they come over to you in about six days; hungry they do not. Talk to them once a day (E at the prison door) and it goes quicker, more so with renown or a small gift of gold. One who is ready becomes a worker or a soldier: your choice, at the door or in the building panel.",
           "Homes come from Cottages, the Town Center, the Keep and bedrooms. A settlement with room and food has children (they grow up in a few days), and happy colonies attract immigrants.",
         ],
       },
@@ -274,7 +274,7 @@ export const TOPICS: GuideTopic[] = [
           `Each day raiders gather and march on your Town Center to arrive around nightfall. Once they have gathered, the forecast line says how big the raid is (small up to ${RAID_FORECAST_BAND_MAX.small}, medium up to ${RAID_FORECAST_BAND_MAX.medium}, large up to ${RAID_FORECAST_BAND_MAX.large}, then huge) and who is coming; a banner then shows their direction, distance and time to arrival, with a red dot on the minimap.`,
           "Without a lookout you learn of the raid at midday. Every watchtower spots it 40 seconds sooner, and every rider in a garrison, who scouts, 15 seconds sooner. The raid still comes around nightfall: you only gain time to prepare.",
           `A dead wolf gives ${WOLF_CARCASS.meat} meat and a hide (a pack leader ${WOLF_LEADER_CARCASS.meat} meat and ${WOLF_LEADER_CARCASS.hide} hides): stand by it and press E, or let your troops skin it after the fight.`,
-          "After a won battle your troops gather the gear and may hold human enemies who are still alive. On the Spoils screen you ransom them for gold, recruit them, or let them go for renown. Leave it undecided and they slip away at the second dawn.",
+          "After a won battle your troops put the gear of the fallen into the party pack (Hero menu), as much as the army can carry. Beside your Town Center or a storage chest you deposit it into the armoury; anywhere you can equip it. In a fight at home what does not fit goes straight to the armoury. Human enemies who are still alive follow you bound: ransom them for gold or let them go for renown from the party pack, or bring them home.",
           "Raiders on the march may stop to wreck a building right on their path, then march on. Raids grow with the days and your population. Only one nightly raid comes at a time, and none while you have nothing they could attack.",
         ],
       },
@@ -343,7 +343,7 @@ export const TOPICS: GuideTopic[] = [
       {
         heading: "The bar at the top",
         body: [
-          "One bar holds every window in groups: Hero (Character and pack, Journal and quests, Companions, Family) and Map (World map, Chronicle, Next map colours) in both modes, Town and Army in strategy mode only. Menu has the Guide, saving and Settings. Esc closes every open window at once.",
+          "One bar holds every window in groups: Hero (Character and pack, Party pack, Journal and quests, Companions, Family) and Map (World map, Chronicle, Next map colours) in both modes, Town and Army in strategy mode only. Menu has the Guide, saving and Settings. Esc closes every open window at once.",
           "- Town, Work: who does which job. Crafting: orders for every workshop. Progression: what each building needs first.",
           "- Town, Build and Zones: place buildings and paint fields, stockpiles, home areas and patrols, up to 40 tiles from your hero or one of your Town Centers. A red preview says why a spot is refused.",
           "- Town, Towns and trade: the towns you know, in seven tabs. Recruit (villagers and soldiers for hire), Trade, Diplomacy, Boats, Caravans, Soldiers (your hired ones and their promotions) and Jobs.",

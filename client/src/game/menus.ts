@@ -31,6 +31,11 @@ export function closeWindows() {
   if (buildOpen()) document.getElementById("build-panel-toggle")!.click();
 }
 
+// The number of things waiting behind a menu entry.
+export function setMenuCount(label: string, n: number) {
+  const el = document.querySelector<HTMLElement>(`#menu-groups [data-window="${label}"]`);
+  if (el) el.textContent = n > 0 ? `${label} (${n})` : label;
+}
 export function setupMenus(groups: MenuGroup[], own: { busy: () => boolean; toStrategy: () => void }) {
   const bar = document.getElementById("control-buttons")!, menu = document.getElementById("menu-dropdown")!;
   const nav = document.createElement("nav");

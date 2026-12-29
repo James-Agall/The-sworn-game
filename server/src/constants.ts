@@ -2478,7 +2478,7 @@ export const OVERLOAD_MIN_PACE = 0.4;
 // Q3b.2 looting (server/src/spoils.ts). The hero loots a body by hand (E within LOOT_HAND_REACH_TILES): its pieces go
 // with the army (carried). After a battle (bodies the colony's side made within LOOT_GATHER_RADIUS_TILES of the hero,
 // no enemy fighting within that radius for LOOT_QUIET_TICKS, and at least one of the hero's followers or the clan's
-// soldiers within it) the troops gather the rest onto the loot screen. Bodies that still hold gear outlast the dawn
+// soldiers within it) the troops gather the rest into the party pack. Bodies that still hold gear outlast the dawn
 // that clears the other graves, for LOOT_BODY_KEEP_TICKS (then scavengers have it), at most LOOT_BODY_MAX of them.
 // Carried pieces: LOOT_CARRY_HERO plus LOOT_CARRY_PER_SOLDIER a soldier, per pack mule and per army wagon.
 export const LOOT_HAND_REACH_TILES = 1.5;
@@ -2486,7 +2486,6 @@ export const LOOT_GATHER_RADIUS_TILES = 18;
 export const LOOT_QUIET_TICKS = 5 * TICK_RATE;
 export const LOOT_BODY_KEEP_TICKS = 2 * GAME_DAY_TICKS;
 export const LOOT_BODY_MAX = 300;
-export const LOOT_PILE_MAX = 400;
 export const LOOT_CARRY_HERO = 6;
 export const LOOT_CARRY_PER_SOLDIER = 2;
 export const LOOT_CARRY_PER_MULE = 10;

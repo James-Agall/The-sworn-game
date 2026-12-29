@@ -5,6 +5,7 @@ import { siteIdNeutral } from "./siteLookup.js";
 import { biomeSpeedMultiplier, roadSpeedMultiplier } from "./groundSpeed.js";
 import { isMilitiaLineKind, isGuardOrMilitiaKind, isSoldierKind, isDormantGuardian, mobBodyRadius, mobHitBonus } from "./unitKinds.js";
 import {updateWatchPatrol} from './watch.js';
+import {escortHooks} from './prisonStore.js';
 import {watchLevel} from '@colony/shared/watch';
 import { soldierDamageMult } from "./soldierLevels.js";
 import { FOLLOW_REVIVE_DAMAGE_MULT } from "@colony/shared/party";
@@ -565,6 +566,7 @@ function guardColonistStep(c: Colonist, dt: number) {
       c.state = "idle";
       return;
     }
+    if(!retreating&&escortHooks.step(c,dt,stats.speed))return;
     if(!retreating&&updateWatchPatrol(c,dt,stats.speed))return;
     returnToRally(c, dt, (squadMarchSpeed.get(c.id) ?? stats.speed) * (routed ? PLAYER_ROUT_SPEED_FACTOR : retreating ? RETREAT_SPEED_FACTOR : 1));
     return;

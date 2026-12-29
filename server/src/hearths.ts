@@ -347,7 +347,7 @@ export function destroyHearth(h: HearthState, attackerKey?: string) {
   // Camp templates: each loot chest adds CAMP_CHEST_LOOT.
   const chests = h.campChests ?? 0;
   for (const k of ["gold", "wood", "rock", "iron"] as const) loot[k] += CAMP_CHEST_LOOT[k] * chests;
-  // Q3b.6 the leader's chest (raidRewards.ts): gold by the camp's difficulty, maybe a rare piece (onto the loot screen)
+  // Q3b.6 the leader's chest (raidRewards.ts): gold by the camp's difficulty, maybe a rare piece (into the party pack)
   // and a lead; renown for the clan that broke it.
   const chest = rollLeaderChest(h);
   loot.gold += chest.gold;
@@ -356,8 +356,8 @@ export function destroyHearth(h: HearthState, attackerKey?: string) {
   const chestNotes: string[] = [`the leader's chest held ${chest.gold} gold`];
   if (chest.rare && byClan) {
     const sp = spoilsOfClan(clan);
-    sp.pile.push({ id: `s${sp.next++}`, slot: chest.rare.slot, tier: chest.rare.tier, condition: 100, rare: chest.rare.rareId, from: "the leader's chest" });
-    chestNotes.push(`and the ${chest.rare.name} (on the Spoils screen)`);
+    sp.carry.push({ id: `s${sp.next++}`, slot: chest.rare.slot, tier: chest.rare.tier, condition: 100, rare: chest.rare.rareId, from: "the leader's chest" });
+    chestNotes.push(`and the ${chest.rare.name} (in your party pack)`);
   }
   const fame = byClan ? addRenown(clan, RENOWN_PER_CAMP_LEVEL * chest.difficulty) : 0;
   const lead = chest.lead && byClan ? pickLead(h, chest.difficulty, chest.rand) : null;

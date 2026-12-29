@@ -48,6 +48,7 @@ import { GAME_DAY_TICKS, dt } from "./constants.js";
 import { colonists, houseFurniture, mobs, players, state } from "./state.js";
 import { anchorOfTile, placedFootprint, getBuildingLevel, inBounds, isNightNow, ownerAt, tileIndex } from "./tiles.js";
 import { clanIdAt, clanOf, withClan } from "./clans.js";
+import { packHooks } from "./spoilsData.js";
 
 import { standingTown, tierOf } from "./diplomacy.js";
 import { isTowerTarget } from "./combat.js";
@@ -1034,6 +1035,8 @@ function hallChestTalk(p: Player, head: string, at: TalkInside, confirmId?: stri
   for (const { i, to } of gear.slice(0, 8)) {
     choices.push({ label: `Deposit ${i.name} (goes in as ${armouryDepositLabel(to)}${to.boosted ? `; it comes back as plain ${to.stock === "weapon" ? "weapon" : "armour"}` : to.stock === "weapon" ? "; you pick the kind when you take one" : ""}).`, action: "hallGear", arg: i.id });
   }
+  const party = clanOf(p).progress.spoils?.carry.length ?? 0;
+  if (party) choices.push({ label: `Deposit the party pack (${party} piece${party === 1 ? "" : "s"} of gear) into the armoury.`, action: "hallDeposit", arg: "party" });
   choices.push({ label: "Open shared Stockpile.", action: "openStockpile" }, { label: "Use the hall chest (private storage).", action: "chestPrivate" });
   const text = `${head ? head + "\n\n" : ""}Deposit carried goods into your shared stockpile.\nCarried (${packWeight(life)} / ${PACK_CAP}): ${goodsText(life.pack)}.`;
   furnitureTalk(p, "Hall chest", text, choices, at);
@@ -1114,6 +1117,7 @@ export function interiorFurnitureChoice(p: Player, action: string, arg: unknown)
   }
   if (action === "hallDeposit") {
     if (!sharedStockAccess(p)) return closeTalk(p);
+    if (arg === "party") return hallChestTalk(p, packHooks.deposit(p), at(chestProp));
     const only = (PACK_GOODS as unknown[]).includes(arg) ? (arg as PackGood) : undefined;
     const n = packToStock(lifeOf(p), undefined, only);
     return chestTalk(p, n > 0 ? `You deposit ${n} ${only ? PACK_LABEL[only].toLowerCase() : "goods"} into the stockpile.` : "Nothing to deposit.", at(chestProp));

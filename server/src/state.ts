@@ -433,7 +433,7 @@ export interface ClanProgress {
   // away from home (optional: older saves have none).
   // Q4b.5: ammunition, medicine, the part of a repair kit used up, and how full the player has it packed (1: full).
   logistics?: { mules: number; wagons: number; pack: number; ammo?: number; medicine?: number; kitWear?: number; fill?: number; /* Q4b.7: the day a supply caravan last left, and whether the player holds them back */ sentDay?: number; noCaravans?: boolean; /* Q4b.8 (forage.ts): the foraging under way, and what each region has lost to it */ forage?: { hero: string; region: number; x: number; y: number; end: number; got: number }; foraged?: Record<string, { food: number; day: number }> };
-  // Q3b.2 looting (server/src/spoils.ts, spoilsData.ts): the loot screen's pile, pieces carried with the army and the
+  // Q3b.2 looting (server/src/spoils.ts, spoilsData.ts): the party pack, pieces carried with the army and the
   // condition of worn pieces in the stock (optional: older saves have none).
   spoils?: import("./spoilsData.js").SpoilsState;
   // Phase 7b mini games (server/src/minigames/save.ts): today's rounds and what they left behind.

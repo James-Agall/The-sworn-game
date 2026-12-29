@@ -125,7 +125,7 @@ const piece = (g: (typeof gravestones)[number] | undefined, slot: "weapon" | "ar
   spawnSoldierAt("knight", px(21), px(20), 0, { gear: 1 });
   for (const x of [25, 26]) damageMob(wolf(x, 20), 1e6, "c:x");
   for (let i = 0; i <= LOOT_QUIET_TICKS + 3 * TICK_RATE; i++) { state.cycleTick++; updateSpoils(); }
-  ok(state.stock.meat === 2 * WOLF_CARCASS.meat && hides() === 2 * WOLF_CARCASS.hide && spoilsOf().pile.length === 0, `the troops skin both: ${state.stock.meat} meat, ${hides()} hides`);
+  ok(state.stock.meat === 2 * WOLF_CARCASS.meat && hides() === 2 * WOLF_CARCASS.hide && spoilsOf().carry.length === 0, `the troops skin both: ${state.stock.meat} meat, ${hides()} hides`);
   // Kept over the dawn like a body with gear, and saved with it (saves.ts writes the graves whole).
   damageMob(wolf(20, 25), 1e6, "c:x");
   pruneBodiesAtDawn();

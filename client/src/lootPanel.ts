@@ -1,29 +1,23 @@
-// Q3b.2 the loot screen (server/src/spoils.ts): after a battle the troops gather the bodies' gear here; hand-looted
-// pieces are carried with the army. One row per piece (tier, slot, condition, what it came off) with Keep / Equip on
-// (the hero or a soldier with you) / Carry / Leave; "Keep all" sends the whole pile to the armoury. Built like the
-// store panel (parchment, left side). The "Spoils (N)" button shows while pieces wait and opens it.
+// Q3b.2 the party pack (server/src/spoils.ts): gear off the field, carried with the army. One row per piece (tier, slot,
+// condition, what it came off) with Deposit (next to the Town Center or a storage chest, like any goods) / Equip on (the
+// hero or a soldier with you) / Leave, and the prisoners walking with the hero. Built like the store panel (parchment,
+// left side); opened from the Hero menu, which shows how much waits.
 import { conditionLabel, cultureName, type ClientMessage, type LootAct, type LootPieceView, type LootView } from "@colony/shared/protocol";
+
+const STORE_WHY = "Stand next to your Town Center or a storage chest to deposit";
 
 export interface LootPanelUi {
   onLoot(m: { view?: LootView; count?: number }): void;
+  open(): void;
 }
 
-export function setupLootPanel(deps: { send: (m: ClientMessage) => void }): LootPanelUi {
+export function setupLootPanel(deps: { send: (m: ClientMessage) => void; count: (n: number) => void }): LootPanelUi {
   const panel = document.createElement("div");
   panel.id = "loot-panel";
   panel.setAttribute("role", "dialog");
-  panel.setAttribute("aria-label", "Spoils");
+  panel.setAttribute("aria-label", "Party pack");
   panel.hidden = true;
-  const badge = document.createElement("button");
-  badge.id = "loot-badge";
-  badge.className = "econ-btn";
-  badge.hidden = true;
-  badge.title = "Sort the spoils: keep, equip, carry or leave each piece";
-  badge.addEventListener("click", () => {
-    badge.blur();
-    act("open");
-  });
-  document.body.append(panel, badge);
+  document.body.append(panel);
   let target = "hero";
 
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text = ""): HTMLElementTagNameMap[K] => {
@@ -50,31 +44,31 @@ export function setupLootPanel(deps: { send: (m: ClientMessage) => void }): Loot
     act("close");
   };
 
-  function row(p: LootPieceView, carried: boolean, v: LootView): HTMLTableRowElement {
+  function row(p: LootPieceView, v: LootView): HTMLTableRowElement {
     const tr = el("tr");
     const name = el("td");
-    // Q3b.5: a rare piece shows its name (hero-only; Keep puts it in your pack).
+    // Q3b.5: a rare piece shows its name (hero-only).
     name.append(el("span", p.name ? "loot-rare" : "", `${p.name ? `${p.name}, rare ` : p.culture ? `${cultureName(p.culture)} ` : ""}T${p.tier} ${p.slot === "weapon" ? "weapon" : "armour"}`), el("div", "store-why", p.from));
     // Q3b.4: worn pieces are weaker and worth less until repaired.
     const cond = el("td", p.condition < 40 ? "loot-worn" : "", `${p.condition}% ${conditionLabel(p.condition)}`);
     const cell = el("td", "loot-acts");
     cell.append(
-      button("Keep", p.name ? "Put it in your pack (a rare piece: no shop sells one and no trader buys it)" : "Send it to the colony's armoury (its condition stays with it" + (p.culture ? `, but not its ${cultureName(p.culture)} look)` : ")"), () => act("keep", p.id)),
+      p.name ? button("To your pack", "Put it in your own pack (a rare piece: no shop sells one and no trader buys it)", () => act("deposit", p.id))
+        : button("Deposit", v.atStore ? "Into the town's armoury (its condition stays with it" + (p.culture ? `, but not its ${cultureName(p.culture)} look)` : ")") : STORE_WHY, () => act("deposit", p.id), !!v.atStore),
       button("Equip", "Put it on whoever is chosen above", () => act("equip", p.id, target)),
     );
-    if (!carried) cell.append(button("Carry", "It goes with the army", () => act("carry", p.id), v.carried.length < v.carryCap));
     cell.append(button("Leave", "Leave it on the field", () => act("leave", p.id)));
     tr.append(name, cond, cell);
     return tr;
   }
-  function table(list: LootPieceView[], carried: boolean, v: LootView) {
+  function table(list: LootPieceView[], v: LootView) {
     const t = el("table", "store-goods");
     const hr = el("tr");
     for (const h of ["Piece", "Condition", ""]) hr.append(el("th", "", h));
     const head = el("thead");
     head.append(hr);
     const body = el("tbody");
-    body.append(...list.map((p) => row(p, carried, v)));
+    body.append(...list.map((p) => row(p, v)));
     t.append(head, body);
     return t;
   }
@@ -86,28 +80,20 @@ export function setupLootPanel(deps: { send: (m: ClientMessage) => void }): Loot
     const x = el("button", "", "×");
     x.setAttribute("aria-label", "Close");
     x.addEventListener("click", close);
-    head.append(el("span", "", "Spoils"), x);
+    head.append(el("span", "", "Party pack"), x);
     panel.append(head);
     if (v.result) panel.append(el("div", "bp-row store-result", v.result));
-    // Q4.8: beaten enemies the troops took alive: ransom them, send them to the prison or let them go.
-    const held = v.captives ?? [];
-    if (held.length) {
-      panel.append(el("div", "bp-row", `Prisoners${v.renown !== undefined ? ` · clan renown ${v.renown}` : ""}`));
-      const t = el("table", "store-goods loot-captives loot-prisoners");
-      const body = el("tbody");
-      for (const g of held) {
-        const tr = el("tr"), name = el("td"), cell = el("td", "loot-acts");
-        name.append(el("span", "", `${g.n} prisoner${g.n === 1 ? "" : "s"}`), el("div", "store-why", `${g.enemy.who}; undecided, they slip away at the second dawn`));
-        cell.append(
-          button(`Ransom (${g.enemy.ransom} gold)`, "Their own people pay for them and they go home", () => act("captive", g.id, "ransom")),
-          button("Send to prison", v.freeCells ? `They eat from the town stores and come over to you in time (${v.freeCells} cell${v.freeCells === 1 ? "" : "s"} free)` : "No free cell: build a Prison", () => act("captive", g.id, "prison"), !!v.freeCells),
-          button("Let go", "Mercy is talked about: renown for your clan", () => act("captive", g.id, "free")),
-        );
-        tr.append(name, cell);
-        body.append(tr);
-      }
-      t.append(body);
-      panel.append(t);
+    // Q4.8: beaten enemies the troops took alive walk with the hero, bound.
+    const held = v.captives;
+    if (held) {
+      const s = held.n === 1 ? "" : "s", box = el("div", "bp-row loot-prisoners"), acts = el("div", "loot-acts");
+      box.append(el("b", "", `${held.n} prisoner${s} with you, bound`), el("div", "store-why", `${held.who}. Near your town a guard leads them to ${v.freeCells ? "the Prison" : v.cells ? "the Town Hall: every cell is taken" : "the Town Hall: you have no Prison"}.`));
+      acts.append(
+        button(`Ransom (${held.ransom} gold)`, "Their own people pay for them and they go home", () => act("ransom")),
+        button("Let go", "Mercy is talked about: renown for your clan", () => act("free")),
+      );
+      box.append(acts);
+      panel.append(box);
     }
     const who = el("div", "bp-row");
     const sel = el("select");
@@ -116,16 +102,15 @@ export function setupLootPanel(deps: { send: (m: ClientMessage) => void }): Loot
     for (const t of v.targets) sel.append(new Option(t.label, t.id, false, t.id === target));
     sel.addEventListener("change", () => (target = sel.value));
     who.append(el("span", "", "Equip on: "), sel);
-    panel.append(who);
-    panel.append(el("div", "bp-row", v.pile.length ? `Gathered from the field (${v.pile.length})` : "Nothing gathered from the field"));
-    if (v.pile.length) {
-      panel.append(table(v.pile, false, v));
+    if (v.carried.length) panel.append(who);
+    panel.append(el("div", "bp-row", `Carried ${v.carried.length} / ${v.carryCap} (each soldier with you carries more, pack mules and army wagons most)`));
+    if (v.carried.length) {
+      panel.append(table(v.carried, v));
       const all = el("div", "bp-row");
-      all.append(button("Keep all", "Send every gathered piece to the armoury", () => act("keepAll")));
+      all.append(button("Deposit all", v.atStore ? "Everything into the town's armoury; rare pieces into your own pack" : STORE_WHY, () => act("depositAll"), !!v.atStore));
+      if (!v.atStore) all.append(el("span", "store-why", ` ${STORE_WHY}`));
       panel.append(all);
-    }
-    panel.append(el("div", "bp-row", `Carried with the army (${v.carried.length} / ${v.carryCap})`));
-    if (v.carried.length) panel.append(table(v.carried, true, v));
+    } else panel.append(el("div", "bp-row store-why", "Empty. After a won fight your troops put the gear of the fallen in here; E beside a body strips it yourself."));
     const stock = (s: number[], worn?: number[]) => s.map((n, i) => `T${i + 1} ${n}${worn?.[i] ? ` (${worn[i]} worn)` : ""}`).join(" · ");
     panel.append(el("div", "bp-row store-foot store-why", `Armoury: weapons ${stock(v.stock.weapon, v.stockWorn?.weapon)}; armour ${stock(v.stock.armour, v.stockWorn?.armour)}`));
     // Q3b.4: repair kits the smith made go with the army; one mends what the hero wears.
@@ -146,16 +131,10 @@ export function setupLootPanel(deps: { send: (m: ClientMessage) => void }): Loot
 
   return {
     onLoot(m) {
-      if (m.count !== undefined) {
-        badge.hidden = m.count <= 0;
-        badge.textContent = `Spoils (${m.count})`;
-      }
-      if (m.view) {
-        const n = m.view.pile.length + m.view.carried.length + (m.view.captives?.length ?? 0);
-        badge.hidden = n <= 0;
-        badge.textContent = `Spoils (${n})`;
-        render(m.view);
-      }
+      if (m.count !== undefined) deps.count(m.count);
+      // The answer to something done here: not a window that opens by itself.
+      if (m.view) render(m.view);
     },
+    open: () => (panel.hidden ? act("open") : close()),
   };
 }

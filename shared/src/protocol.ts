@@ -839,7 +839,7 @@ export interface GearItem {
   // Armour only: the town culture that made it.
   culture?: ArmourCulture;
 }
-// Q3b.4: a short word for a piece's condition (tooltips, the loot screen, the pack).
+// Q3b.4: a short word for a piece's condition (tooltips, the party pack).
 export function conditionLabel(condition: number | undefined): string {
   const c = Math.round(condition ?? 100);
   return c >= 100 ? "as new" : c >= 75 ? "lightly worn" : c >= 40 ? "worn" : "battered";
@@ -1255,9 +1255,8 @@ export interface BodyGearPiece {
   // Armour only: the town culture that made it.
   culture?: ArmourCulture;
 }
-// Q3b.2 the loot screen (server/src/spoils.ts): pieces the troops gathered after a battle (`pile`, to sort) and pieces
-// carried with the army (`carried`: hand-looted, or sent there from the pile). Each can be kept (into the colony
-// stock, condition kept), equipped (on the hero or a chosen soldier), carried or left on the field.
+// Q3b.2 the party pack (server/src/spoils.ts): gear off the field, carried with the army. Each piece can be deposited
+// (into the colony stock, condition kept), equipped (on the hero or a chosen soldier) or left.
 export interface LootPieceView {
   id: string;
   slot: EquipSlot;
@@ -1265,7 +1264,7 @@ export interface LootPieceView {
   condition: number;
   // What it came off ("bandit clubman", "Aldo's old kit").
   from: string;
-  // Q3b.5: a rare piece's name (hero-only: Keep puts it in your pack).
+  // Q3b.5: a rare piece's name (hero-only).
   name?: string;
   culture?: ArmourCulture;
 }
@@ -1275,8 +1274,9 @@ export interface LootTargetView {
   label: string;
 }
 export interface LootView {
-  pile: LootPieceView[];
   carried: LootPieceView[];
+  // The hero stands where goods can be deposited.
+  atStore?: boolean;
   carryCap: number;
   targets: LootTargetView[];
   stock: EquipmentStock;
@@ -1284,14 +1284,15 @@ export interface LootView {
   stockWorn?: EquipmentStock;
   kits?: number;
   result?: string;
-  // Q4.8: prisoners waiting for a choice (LootAct "captive", `to`); the clan's renown and the free cells of its prisons.
-  captives?: LootCaptiveView[];
+  // Q4.8: the prisoners walking with the hero (LootAct "ransom" / "free"); the clan's renown and its prisons' cells.
+  captives?: { n: number; who: string; ransom: number };
   renown?: number;
   freeCells?: number;
+  cells?: number;
 }
-// Q4.8: `enemy`: these are prisoners from a battle (ransom / prison / free), what they pay and who they are.
-export interface LootCaptiveView { id: string; n: number; from: string; enemy: { ransom: number; who: string } }
-export type LootAct = "open" | "close" | "keep" | "equip" | "carry" | "leave" | "keepAll" | "captive";
+// A bound prisoner: id, kind, x, y, and the player they follow (none: at the Town Hall, or led by a guard).
+export type BoundView = [id: string, kind: MobKind, x: number, y: number, hero?: string];
+export type LootAct = "open" | "close" | "deposit" | "depositAll" | "equip" | "leave" | "ransom" | "free";
 
 // Huntable wild game (server entities, unarmed and non-hostile; a hunted boar may charge its hunter).
 export type WildlifeKind = "deer" | "rabbit" | "boar" | "pheasant";
@@ -1625,7 +1626,7 @@ export interface BuildingInfo {
 export type CreativeSpawnSide = "own" | "enemy" | "army" | "guardians" | "neutral" | "folk" | "wildlife";
 
 export type ClientMessage =
-  // Q3b.2: the loot screen (to: "hero" or a colonist id, for equip).
+  // Q3b.2: the party pack (to: "hero" or a colonist id, for equip).
   | { type: "lootAct"; act: LootAct; id?: string; to?: string }
   | { type: "storeAct"; store: string; act: "open" | "close" | "buy" | "sell" | "offer" | "haggle" | "config"; key?: string; qty?: number; forSale?: boolean; price?: StorePriceSetting; reserve?: number }
   | {type:"partyCommand";id:string;command:PartyCommand}
@@ -1874,7 +1875,7 @@ export interface GroundItemSnapshot {
 }
 
 export type ServerMessage =
-  // Q3b.2: the loot screen (view: open / refresh it), and `count` = pieces waiting on it (pile + carried) for the button.
+  // Q3b.2: the party pack (view: open / refresh it), and `count` = what the Hero menu shows.
   | { type: "loot"; view?: LootView; count?: number }
   | { type: "store"; view?: StoreView; close?: true }
   | {type:"partyState";party:PartyView}
@@ -1979,6 +1980,8 @@ export type ServerMessage =
       fallowFarmPlots: number[];
       wildlife: number[];
       gravestones: GravestoneSnapshot[];
+      // Prisoners out in the open, bound (server captives.ts).
+      bound?: BoundView[];
       difficulty: Difficulty;
       buildingLevels: number[];
       farmStages: number[];

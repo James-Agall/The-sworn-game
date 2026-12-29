@@ -20,7 +20,7 @@ export function showPrison(parent: HTMLElement, info: PrisonInfo | undefined, ac
     row.style.margin = "6px 0";
     bar.style.cssText = "width:100%;accent-color:#6f8f3a";
     bar.title = `${Math.floor(h.done * 100)}% won over`;
-    row.append(el("b", h.name), ` ${h.who} · ${h.ready ? "ready to join you" : h.hungry ? "hungry: not coming over" : `${h.daysLeft} day${h.daysLeft === 1 ? "" : "s"} more at most`}`, bar);
+    row.append(el("b", h.name), ` ${h.who} · ${h.ready ? "ready to join you" : info.hall ? `${Math.floor(h.done * 100)}% won over` : h.hungry ? "hungry: not coming over" : `${h.daysLeft} day${h.daysLeft === 1 ? "" : "s"} more at most`}`, bar);
     const acts = el("div");
     acts.style.cssText = "display:flex;flex-wrap:wrap;gap:4px";
     row.append(acts);
@@ -36,7 +36,7 @@ export function showPrison(parent: HTMLElement, info: PrisonInfo | undefined, ac
     button("Let go", "free");
     return row;
   });
-  root.replaceChildren(el("h4", `Cells · ${info.held.length}/${info.cells}`),
-    el("p", info.held.length ? "Prisoners eat from the town stores. Fed, they come over in time; the hero can talk to them once a day (E at the door)." : "Beaten enemies are sent here from the Spoils screen."), ...rows);
+  root.replaceChildren(el("h4", info.hall ? `Prisoners kept here · ${info.held.length}` : `Cells · ${info.held.length}/${info.cells}`),
+    el("p", info.hall ? `Bound before the Town Hall and fed from the town stores. ${info.cells ? "Every cell is taken: a guard takes them in when one is free." : "Build a Prison and a guard takes them there."} Only in a cell do they come over to you.` : info.held.length ? "Prisoners eat from the town stores. Fed, they come over in time; the hero can talk to them once a day (E at the door)." : "Beaten enemies your troops take alive are led here by a guard."), ...rows);
   root.scrollTop = top;
 }

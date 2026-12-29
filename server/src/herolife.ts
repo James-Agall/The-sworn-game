@@ -2056,7 +2056,7 @@ export function handleGatherStop(p: Player) {
 }
 
 // ---- hero actions ----
-function nearOwnStore(p: Player, tiles: number, chestOnly = false): boolean {
+export function nearOwnStore(p: Player, tiles: number, chestOnly = false): boolean {
   if(p.interior) return chestOnly ? sharedStockAccess(p) : ownInterior(p);
   for (const tc of clanTownCenters()) if (tileCenterDist(p, tc.x, tc.y) <= tiles + 1) return true;
   const life = lifeOf(p);

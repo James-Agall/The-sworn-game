@@ -59,9 +59,9 @@ const pack = () => heroProfileOf(p).inventory;
 // 4: from the loot screen onto the hero, and through a save.
 {
   const sp = spoilsOfClan(state.clan);
-  sp.pile.push({ id: "s900", slot: "armour", tier: 4, condition: 80, from: "town knight", culture: "ironhold" });
-  const kept = sanitizeSpoils(JSON.parse(JSON.stringify(sp)))!.pile.find((s) => s.id === "s900");
-  ok(kept?.culture === "ironhold" && sanitizeSpoils({ pile: [{ ...kept, culture: "nonsense" }] })!.pile[0].culture === undefined, "the pile keeps a culture through a save and drops an unknown one");
+  sp.carry.push({ id: "s900", slot: "armour", tier: 4, condition: 80, from: "town knight", culture: "ironhold" });
+  const kept = sanitizeSpoils(JSON.parse(JSON.stringify(sp)))!.carry.find((s) => s.id === "s900");
+  ok(kept?.culture === "ironhold" && sanitizeSpoils({ carry: [{ ...kept, culture: "nonsense" }] })!.carry[0].culture === undefined, "the pack keeps a culture through a save and drops an unknown one");
   restoreBandLoot([["w:1", [{ slot: "armour", tier: 3, condition: 50, culture: "riverwatch" }]]]);
   ok(bandLootForSave()![0][1][0].culture === "riverwatch", "so does a band's loot");
   restoreBandLoot([]);

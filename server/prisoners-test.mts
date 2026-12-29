@@ -1,6 +1,7 @@
-// Q4.8 prisoners (prisoners.ts, spoils.ts), in-process: a real fight won by the hero's knights on the hand-built map of
-// loot-screen-test.mts, once per choice. One in three of the beaten bandits is taken alive; ransom pays gold, a prison
-// with a free cell takes them in (F12), letting them go gives renown; undecided they slip away at the second dawn; monsters are never taken.
+// Q4.8 prisoners (prisoners.ts, spoils.ts, captives.ts), in-process: a real fight won by the hero's knights on the
+// hand-built map of loot-screen-test.mts. One in three of the beaten bandits is taken alive and walks bound behind the
+// hero; ransom pays gold, letting go gives renown; near home a guard leads them to a Prison with a cell free, else to the
+// Town Hall, and on to a cell when one is free; with no guard the hero hands them over. Monsters are never taken.
 import assert from "node:assert/strict";
 import { TILE_SIZE as TS, TICK_RATE, TileType, type BodyGearPiece } from "@colony/shared/protocol";
 import { GAME_DAY_TICKS, LOOT_BODY_KEEP_TICKS, LOOT_QUIET_TICKS } from "./src/constants.js";
@@ -15,8 +16,7 @@ import { pruneSlotClaims, withHostileMover } from "./src/combat.js";
 import { handleTakeFromArmoury, heroProfileOf, resetEquipment, stockConditions } from "./src/heroes.js";
 import { lifeOf } from "./src/herolife.js";
 import { tryPickupNearest } from "./src/groundItems.js";
-import { handLootNearest, handleLootAct, lootView, pruneBodiesAtDawn, resetSpoilsTimers, spoilsOf, updateSpoils } from "./src/spoils.js";
-import { sanitizeSpoils } from "./src/spoilsData.js";
+import { handleLootAct, resetSpoilsTimers, updateSpoils } from "./src/spoils.js";
 import * as F from "./src/followers.js";
 import { soldierGearTierCap } from "./src/soldierLevels.js";
 import type { Mob, Player } from "./src/types.js";
@@ -54,71 +54,94 @@ const key = (p: BodyGearPiece) => `${p.slot}:${p.tier}:${p.condition}`;
 const lastView = () => [...sent].reverse().find((m) => m.type === "loot" && m.view)?.view;
 
 
-import { captivesAtDawn } from "./src/spoils.js";
+import { updateCaptives, withHero } from "./src/captives.js";
+import { prisonFood, sanitizePrison, type Held } from "./src/prisonStore.js";
+import { prisonInfo } from "./src/prison.js";
 import { prisonersFrom, ransomOf, RENOWN_PER_FREED } from "./src/prisoners.js";
 import { renownOf } from "./src/renown.js";
-import { PRISON } from "@colony/shared/prison";
+import { MARCH, PRISON } from "@colony/shared/prison";
 
-// A won fight: 6 knights (kept alive) against `kinds`. Returns the prisoners' group, if any.
-function win(seed: number, kinds: string[]) {
+// A won fight: 6 knights (kept alive) against `kinds`. Returns those who follow the hero after it.
+function win(seed: number, kinds: string[]): Held[] {
   fresh(seed);
   delete clans[0].progress.renown;
+  delete clans[0].progress.prison;
   sent.length = 0;
   const knights = Array.from({ length: 6 }, (_, i) => spawnSoldierAt("knight", px(27 + i), px(19), 0, { gear: 2 })!);
   const foes = kinds.map((k, i) => bandit(k as any, 27 + i, 22));
   const done = () => sent.some((m) => m.type === "event" && /The battle is over/.test(m.text));
   for (let i = 0; i < 120 * TICK_RATE && !done(); i++) tick(() => { for (const k of knights) k.hp = k.maxHp; });
   assert(foes.every((m) => !mobs.has(m.id)) && done(), "the fight was won and the field gathered");
-  return spoilsOf(clans[0]).captives?.[0];
+  return withHero(clans[0]);
 }
+const march = (seconds: number, each: () => void = () => {}, until: () => boolean = () => false) => { for (let i = 0; i < seconds * TICK_RATE && !until(); i++) tick(() => { updateCaptives(dt); each(); }); };
+const apart = (h: Held, q: { x: number; y: number }) => Math.hypot(h.x! - q.x, h.y! - q.y) / TS;
+const town = (x: number, y: number) => { state.townCenters = [{ id: "tc:0", x, y, level: 1, hp: 500, owner: { clan: 0 } } as any]; state.tiles[y * W + x] = TileType.TownCenter; markTileRegistryStale(); };
+const jail = (x: number, y: number) => { state.tiles[y * W + x] = TileType.Prison; markTileRegistryStale(); };
 const BANDS = ["banditClubman", "banditClubman", "banditArcher", "banditClubman", "banditElite"];
 const say = () => lastView()?.result as string;
+const held = () => clans[0].progress.prison ?? [];
 
-{ // Ransom.
-  const g = win(3, BANDS)!, view = lastView();
-  ok(g.n === prisonersFrom(5) && g.enemy!.length === 2, `5 bandits beaten: ${g.n} taken prisoner (${g.enemy!.join(", ")})`);
+{ // They follow; ransom.
+  const g = win(3, BANDS), kinds = g.map((h) => h.kind);
+  ok(g.length === prisonersFrom(5) && g.length === 2, `5 bandits beaten: ${g.length} taken prisoner (${kinds.join(", ")})`);
   ok(gravestones.length === 3, "their bodies leave the field, the dead stay");
-  ok(view.captives[0].enemy.ransom === ransomOf(g.enemy!) && view.pile.length > 0, `the Spoils screen opens on them: "${view.captives[0].enemy.who}", ransom ${view.captives[0].enemy.ransom} gold`);
-  const saved = sanitizeSpoils(JSON.parse(JSON.stringify(spoilsOf(clans[0]))))!;
-  ok(JSON.stringify(saved.captives![0].enemy) === JSON.stringify(g.enemy), "they are kept in the save");
-  const gold = state.stock.gold, due = ransomOf(g.enemy!);
-  handleLootAct(hero, { act: "captive", id: g.id, to: "ransom" });
-  ok(state.stock.gold === gold + due && !spoilsOf(clans[0]).captives!.length, `ransom: "${say()}"`);
-  handleLootAct(hero, { act: "captive", id: g.id, to: "ransom" });
-  ok(state.stock.gold === gold + due, "only once");
+  ok(!lastView() && sent.some((m) => /2 prisoners follow you bound/.test(m.text)), "a word about it, and no window that opens by itself");
+  march(3);
+  for (let i = 0; i < 20 * TICK_RATE && hero.x < px(48); i++) { hero.x += 150 * dt; march(dt); }
+  march(2);
+  ok(g.every((h) => apart(h, hero) < 3.5) && apart(g[1], g[0] as any) > 0.4, `they walk behind the hero, in line (${g.map((h) => apart(h, hero).toFixed(1)).join(" and ")} tiles off)`);
+  const saved = sanitizePrison(JSON.parse(JSON.stringify(held())))!;
+  ok(JSON.stringify(saved.map((h) => [h.kind, h.at, h.by])) === JSON.stringify(g.map((h) => [h.kind, "hero", hero.id])), "they are kept in the save, with whom they follow");
+  ok(prisonFood() === 0, "on the march they take nothing from the town stores");
+  handleLootAct(hero, { act: "open" });
+  ok(lastView().captives.n === 2 && lastView().captives.ransom === ransomOf(kinds), `the party pack lists them: "${lastView().captives.who}", ransom ${lastView().captives.ransom} gold`);
+  const gold = state.stock.gold;
+  handleLootAct(hero, { act: "ransom" });
+  ok(state.stock.gold === gold + ransomOf(kinds) && !held().length, `ransom: "${say()}"`);
+  handleLootAct(hero, { act: "ransom" });
+  ok(state.stock.gold === gold + ransomOf(kinds), "only once");
 }
-{ // F12: to the prison: none, then one with a single cell free, then a full one.
-  const g = win(4, BANDS)!, had = colonists.size;
-  handleLootAct(hero, { act: "captive", id: g.id, to: "prison" });
-  ok(g.n === 2 && /no Prison/.test(say()) && lastView().freeCells === 0, `without a prison: "${say()}"`);
-  handleLootAct(hero, { act: "captive", id: g.id, to: "recruit" });
-  ok(g.n === 2 && colonists.size === had, "they can no longer be recruited on the spot");
-  for (let y = 4; y < 6; y++) for (let x = 4; x < 6; x++) state.tiles[y * W + x] = TileType.Prison;
-  state.tiles[4 * W + 5] = state.tiles[5 * W + 4] = state.tiles[5 * W + 5] = TileType.Empty;
-  state.townCenters = [{ id: "tc:0", x: 8, y: 8, level: 1, hp: 500, owner: { clan: 0 } } as any];
-  markTileRegistryStale();
-  clans[0].progress.prison = Array.from({ length: PRISON.CELLS - 1 }, (_, i) => ({ id: `x${i}`, kind: "banditClubman" as const, done: 0 }));
-  handleLootAct(hero, { act: "captive", id: g.id, to: "prison" });
-  ok(g.n === 1 && clans[0].progress.prison!.length === PRISON.CELLS, `one cell free: "${say()}"`);
-  handleLootAct(hero, { act: "captive", id: g.id, to: "prison" });
-  ok(g.n === 1 && /Every cell is taken/.test(say()) && lastView().freeCells === 0, `full: "${say()}"`);
-  handleLootAct(hero, { act: "captive", id: g.id, to: "ransom" });
-  ok(!spoilsOf(clans[0]).captives!.length, "the one left over can still be ransomed");
-  delete clans[0].progress.prison;
+{ // Let go.
+  const g = win(6, BANDS), fame = renownOf(clans[0]), gold = state.stock.gold;
+  handleLootAct(hero, { act: "free" });
+  ok(renownOf(clans[0]) === fame + RENOWN_PER_FREED * g.length && state.stock.gold === gold && !held().length, `let go: "${say()}"`);
 }
-{ // Let go; and undecided.
-  const g = win(6, BANDS)!, fame = renownOf(clans[0]), gold = state.stock.gold, n = g.n;
-  handleLootAct(hero, { act: "captive", id: g.id, to: "settle" });
-  ok(spoilsOf(clans[0]).captives!.length === 1, "prisoners can't be settled like freed captives");
-  handleLootAct(hero, { act: "captive", id: g.id, to: "free" });
-  ok(renownOf(clans[0]) === fame + RENOWN_PER_FREED * n && state.stock.gold === gold && !spoilsOf(clans[0]).captives!.length, `let go: "${say()}"`);
-  win(7, BANDS);
-  const people = colonists.size;
-  captivesAtDawn();
-  ok(spoilsOf(clans[0]).captives!.length === 1, "undecided, they are still held after one dawn");
-  captivesAtDawn();
-  ok(!spoilsOf(clans[0]).captives!.length && colonists.size === people, "and slip away at the second, joining nobody");
+{ // Near home, no prison: a guard fetches them to the Town Hall; then a prison with one cell free, then another.
+  const g = win(4, BANDS), knights = [...colonists.values()];
+  town(30, 8);
+  sent.length = 0;
+  let led = false;
+  march(60, undefined, () => g.every((h) => h.at === "hall" && apart(h, { x: px(30), y: px(8) }) < 6));
+  march(10, () => { led ||= knights.some((k) => Math.hypot(k.x - px(30), k.y - px(8)) < 5 * TS); });
+  ok(g.every((h) => h.at === "hall") && led, "a guard comes for them and leads them to the Town Hall");
+  ok(prisonInfo(0, true).held.length === 2 && prisonInfo(0).held.length === 0 && prisonFood() > 0, "the Town Hall lists them, and the town feeds them");
+  const spots = g.map((h) => ({ x: h.x!, y: h.y! }));
+  march(5);
+  ok(g.every((h, i) => apart(h, spots[i]) < 0.5) && Math.hypot(spots[0].x - spots[1].x, spots[0].y - spots[1].y) > TS / 2, "there they stand, each in their own place");
+  // Clean ground, away from the hall: one cell free.
+  held().push(...Array.from({ length: PRISON.CELLS - 1 }, (_, i) => ({ id: `x${i}`, kind: "banditClubman" as const, done: 0 })));
+  jail(44, 12);
+  march(MARCH.GIVE_UP_S + 60, undefined, () => g.filter((h) => !h.at && h.x === undefined).length === 1);
+  ok(g.filter((h) => !h.at && h.x === undefined).length === 1 && g.filter((h) => h.at === "hall").length === 1, "one cell free: a guard takes one of them there, the other stays");
+  clans[0].progress.prison = held().filter((h) => h.id !== "x0");
+  march(MARCH.GIVE_UP_S + 60, undefined, () => g.every((h) => !h.at && h.x === undefined));
+  ok(g.every((h) => !h.at && h.x === undefined), "a cell comes free: so does the other");
 }
-ok(!win(8, ["orc", "orc", "armoredOrc"]), "orcs are never taken prisoner");
+{ // No soldier to send: the hero brings them in.
+  const g = win(7, BANDS);
+  for (const c of [...colonists.keys()]) colonists.delete(c);
+  town(30, 5);
+  march(5);
+  ok(g.every((h) => h.at === "hero"), "with no soldier to send they stay with the hero");
+  Object.assign(hero, { x: px(30), y: px(8) });
+  march(20, undefined, () => g.every((h) => h.at === "hall"));
+  ok(g.every((h) => h.at === "hall"), "until the hero comes to the Town Hall");
+}
+ok(!win(8, ["orc", "orc", "armoredOrc"]).length, "orcs are never taken prisoner");
+{ // Older saves.
+  const old = sanitizePrison([{ id: "1", kind: "banditClubman", done: 0.5 }], [{ id: "c1", n: 2, enemy: ["banditElite", "townGuard"] }])!;
+  ok(old.length === 3 && !old[0].at && old[1].at === "hall" && old[2].kind === "townGuard", "prisoners an older save kept on the Spoils screen are at the Town Hall");
+}
 console.log(`ALL PASS (${passed})`);
 process.exit(0);

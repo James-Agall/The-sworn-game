@@ -3,7 +3,7 @@
 // - its difficulty (campDifficulty): a templated camp's tier (an old-style camp 1), a fort 2 + its tier, +1 for a big
 //   garrison;
 // - the leader's chest (rollLeaderChest): gold growing with difficulty, a chance at a rare piece (RARE_GEAR, better
-//   with difficulty; it goes onto the loot screen) and a chance at a lead;
+//   with difficulty; it goes into the party pack) and a chance at a lead;
 // - a lead (pickLead): a map or notes marking a stronger standing camp or a hidden dungeon (a cave, ruin or camp
 //   entrance the clan has not explored) near the camp; hearths.ts revealLead uncovers it on the map;
 // - freed captives (queueCaptives): a group on the clan's loot screen, from the nearest standing town, waiting for the

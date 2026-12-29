@@ -101,7 +101,7 @@ export function stockAddPiece(slot: EquipSlot, tier: number, condition = 100) {
   stockConditions(slot, tier);
   state.equipment[slot][tier - 1]++;
   if (condition >= 100) return;
-  const sp = (state.clan.progress.spoils ??= { pile: [], carry: [], wear: emptyWear(), next: 1 });
+  const sp = (state.clan.progress.spoils ??= { carry: [], wear: emptyWear(), next: 1 });
   sp.wear[slot][tier - 1].push(Math.max(1, Math.round(condition)));
 }
 // Right after a piece of `tier` left the stock (its count already lowered): that piece's condition.
@@ -1228,7 +1228,7 @@ export function updateForges() {
       equipEvent({ type: "repaired", amount: n, detail: key });
       broadcastEvent("build", n ? `The Blacksmith repaired ${n} worn piece${n === 1 ? "" : "s"} as good as new` : "The Blacksmith found nothing left to repair");
     } else if (head.job === "kit") {
-      const sp = (state.clan.progress.spoils ??= { pile: [], carry: [], wear: emptyWear(), next: 1 });
+      const sp = (state.clan.progress.spoils ??= { carry: [], wear: emptyWear(), next: 1 });
       sp.kits = (sp.kits ?? 0) + 1;
       equipEvent({ type: "kit", amount: sp.kits, detail: key });
       broadcastEvent("build", `The Blacksmith made a repair kit (${sp.kits} with the army)`);
@@ -1283,7 +1283,7 @@ export function grantFoundEquipment(player:Player,slot:'weapon'|'head'|'chest'|'
  const item:GearItem={id:newId(),slot,...(made?{culture:made}:{}),name:`${made?`${cultureName(made)} ${metal.toLowerCase()}`:metal} ${kind==='cuirass'?'body armour':kind==='helm'?'helmet':kind}`,tier,kind,stats,icon:slot==='weapon'?`icon-weaponT${tier}`:`icon-armourT${tier}`};
  prof.inventory.push(item);recomputeHeroProfile(prof);return item;
 }
-// Q3b.5: a rare piece (RARE_GEAR) from the loot screen into the hero's pack, at its condition. Null if the pack is full
+// Q3b.5: a rare piece (RARE_GEAR) from the party pack into the hero's pack, at its condition. Null if the pack is full
 // or the id is unknown. Hero-only: shops, smiths and traders never make or take one (packItemSale).
 export function grantRareItem(player: Player, rareId: string, condition = 100): GearItem | null {
   const r = RARE_GEAR.find((x) => x.rareId === rareId), prof = heroProfileOf(player);

@@ -153,7 +153,8 @@ import { isTradeTile, openCraftWindow, setCraftHeroInside } from "./craftWindow"
 import { buildProblem, inOrderRange } from "./strategy/buildCheck";
 import { manageStyles } from "./strategy/manage";
 import { setupKeyStrip } from "./keyStrip";
-import { closeWindows, setupMenus, windowsOpen } from "./game/menus";
+import { closeWindows, setMenuCount, setupMenus, windowsOpen } from "./game/menus";
+import { createBoundPrisoners } from "./game/boundPrisoners";
 import { setupTownsWindow } from "./strategy/towns";
 import { setupArmyWindow } from "./strategy/army";
 import { setupWorldMap } from "./strategy/worldMap";
@@ -877,7 +878,7 @@ async function main() {
   let worldMapRef: ReturnType<typeof setupWorldMap> | undefined;
   let armyRef: ReturnType<typeof setupArmyWindow> | undefined;
   const storeUi = setupStorePanel({ send: (m) => sendMessage(m) });
-  const lootUi = setupLootPanel({ send: (m) => sendMessage(m) });
+  const lootUi = setupLootPanel({ send: (m) => sendMessage(m), count: (n) => setMenuCount("Party pack", n) });
   // Phase 7b mini games.
   const miniUi = setupMiniOverlay({
     send: (m) => sendMessage(m), sound: (key) => sound.play(key), tileAt: (tx, ty) => tileAt(tx, ty),
@@ -1569,6 +1570,7 @@ async function main() {
   let interpArmed = false;
   let predictionOn = false;
   const interpMaps = [playerSprites, colonistSprites, mobSprites];
+  const boundPrisoners = createBoundPrisoners({ app, layer: tileSpriteLayer, mobSprites, playerSprites });
   const interpOut = { x: 0, y: 0 };
 
   // Show the carried resource sprite, with a simple category fallback if an asset fails to load.
@@ -2341,7 +2343,7 @@ async function main() {
         heroWork.onLife(message.life);
       }
       syncColonists(message.colonists, message.isNight);
-      syncMobs(message.mobs);
+      syncMobs(boundPrisoners.withMobs(message.mobs, message.bound));
       const meSnap = myId ? message.players.find((pl) => pl.id === myId) : undefined;
       predictionOn = !!meSnap && !meSnap.dead && !meSnap.inside && meSnap.seq !== undefined;
       if (meSnap) heroPredictor.onServer(meSnap.x, meSnap.y, predictionOn ? meSnap.seq : undefined, meSnap.sa, meSnap.spd, performance.now());
@@ -3173,6 +3175,7 @@ async function main() {
   setupMenus([
     { label: "Hero", title: "Your character, pack, family and tasks", items: [
       { label: "Character and pack", title: "Equipment, pack, skills and spells (`)", open: () => setHeroSheetOpen(true) },
+      { label: "Party pack", title: "Gear off the field, carried with the army, and the prisoners with you: deposit it at your Town Center or a storage chest", open: () => lootUi.open() },
       { label: "Journal and quests", title: "What you are asked to do, and by whom (J)", open: press("quests-btn") },
       { label: "Companions", title: "Those who walk with you, their health and their roles", open: press("party-btn"), like: "#party-btn" },
       { label: "Family", title: "Spouse, children, kin and the succession", open: press("hl-family-btn"), like: "#hl-family-btn" },

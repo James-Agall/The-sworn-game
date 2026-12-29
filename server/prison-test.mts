@@ -128,6 +128,9 @@ ok(JSON.stringify(held()) === JSON.stringify(copy.prison) && held().length === 2
 state.tiles[20 * W + 20] = 0;
 markTileRegistryStale();
 updatePrisons();
-ok(!held().length && sent.some((m) => /got away/.test(m.text ?? "")), "without a prison they get away");
+ok(held().length === 2 && held().every((h) => h.at === "hall") && sent.some((m) => /kept at the Town Hall/.test(m.text ?? "")), "without a prison they are kept at the Town Hall");
+state.townCenters = [];
+updatePrisons();
+ok(!held().length && sent.some((m) => /got away/.test(m.text ?? "")), "without a Town Hall either they get away");
 console.log(`ALL PASS (${passed})`);
 process.exit(0);

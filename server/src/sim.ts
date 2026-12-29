@@ -1,4 +1,5 @@
 import { updatePrisons } from "./prison.js";
+import { updateCaptives } from "./captives.js";
 import { takeMiniEffect } from "./minigames/save.js";
 import { biomeSpeedMultiplier, roadSpeedMultiplier } from "./groundSpeed.js";
 import { updateSoldierDrill } from "./soldierLevels.js";
@@ -108,7 +109,7 @@ import { minesDawn, updateMines } from "./mines.js";
 import { updateWinter } from "./winter.js";
 import { updateWhiteWater } from "./wading.js";
 import { updateGroundItems } from "./groundItems.js";
-import { captivesAtDawn, pruneBodiesAtDawn, updateSpoils } from "./spoils.js";
+import { pruneBodiesAtDawn, updateSpoils } from "./spoils.js";
 import { updateVillage, villageDawn } from "./village.js";
 import { courtDawn, updateCourt } from "./court.js";
 import { updateCrusade } from "./crusade.js";
@@ -138,7 +139,6 @@ export function stepSimulation() {
   if (!nightNow && state.wasNight) {
     // Q3b.2: bodies still holding gear stay to be looted (spoils.ts); every other grave goes at dawn.
     pruneBodiesAtDawn();
-    captivesAtDawn();
     broadcastEvent("dawn", "Dawn breaks — the colony survived the night");
     // Clans: each clan feeds its own colonists from its own stock, and its own soldiers may desert.
     forEachClan(() => {
@@ -274,6 +274,7 @@ export function stepSimulation() {
 
   updateDirector();
   updatePrisons();
+  updateCaptives(1 / TICK_RATE);
   updateMoods();
 
   if (state.treeRespawnCooldown > 0) {
@@ -369,7 +370,7 @@ export function stepSimulation() {
   updateSoldierDrill();
   // Inventory 2026-11-26: dropped stacks rot away after 3 game days (checked once a second).
   updateGroundItems();
-  // Q3b.2: after a battle the troops gather the bodies' gear onto the loot screen (once a second).
+  // Q3b.2: after a battle the troops gather the bodies' gear into the party pack (once a second).
   updateSpoils();
   // Worker shops phase B: visitors come to shop, lodgers pay at dawn (one decision per clan every few seconds).
   updateVisitors();
