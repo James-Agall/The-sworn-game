@@ -71,6 +71,15 @@ ok(grain - state.stock.grain === (1 + PRISON.CELLS) * Math.ceil(FOOD_PER_COLONIS
 const info = buildingInfoFor(20, 20, hero)!;
 ok(info.prison?.cells === PRISON.CELLS && info.prison.held.length === PRISON.CELLS && /Prison/.test(info.name), "the building panel lists them");
 
+// F13: fed they come over in the set days; hungry they do not.
+fresh();
+lockUp(clan, ["banditClubman"]);
+const fed = days(20);
+ok(Math.abs(fed - PRISON.CONVERT_DAYS) < 0.1, `fed: over in ${fed.toFixed(1)} days`);
+fresh(0, 0);
+lockUp(clan, ["banditClubman"]);
+ok(days(12) === Infinity && held()[0].hungry && held()[0].done === 0 && prisonInfo(0).hungry === 1, "hungry: not a step closer after 12 days");
+
 // Saved; and gone with the prison.
 fresh();
 lockUp(clan, ["banditClubman", "banditArcher"]);

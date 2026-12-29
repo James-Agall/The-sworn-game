@@ -20,7 +20,7 @@ export function showPrison(parent: HTMLElement, info: PrisonInfo | undefined, ac
     row.style.margin = "6px 0";
     bar.style.cssText = "width:100%;accent-color:#6f8f3a";
     bar.title = `${Math.floor(h.done * 100)}% won over`;
-    row.append(el("b", h.name), ` ${h.who} · ${h.hungry ? "hungry" : "fed"}`);
+    row.append(el("b", h.name), ` ${h.who} · ${h.ready ? "ready to join you" : h.hungry ? "hungry: not coming over" : `${h.daysLeft} day${h.daysLeft === 1 ? "" : "s"} more at most`}`, bar);
     const acts = el("div");
     acts.style.cssText = "display:flex;flex-wrap:wrap;gap:4px";
     row.append(acts);
@@ -36,6 +36,6 @@ export function showPrison(parent: HTMLElement, info: PrisonInfo | undefined, ac
     return row;
   });
   root.replaceChildren(el("h4", `Cells · ${info.held.length}/${info.cells}`),
-    el("p", info.held.length ? "Prisoners eat from the town stores." : "Beaten enemies are sent here from the Spoils screen."), ...rows);
+    el("p", info.held.length ? "Prisoners eat from the town stores. Fed, they come over in time." : "Beaten enemies are sent here from the Spoils screen."), ...rows);
   root.scrollTop = top;
 }

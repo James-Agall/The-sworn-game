@@ -35,10 +35,20 @@ export function updatePrisons() {
       }
       for (const h of heldBy(clan)) {
         nameOf(h);
+        if (!h.hungry) comeOver(h, TICK_RATE / GAME_DAY_TICKS / PRISON.CONVERT_DAYS);
       }
     });
   }
 }
+function comeOver(h: Held, by: number) {
+  if (h.done >= 1) return;
+  h.done = Math.min(1, h.done + by);
+  if (h.done > 1 - 1e-9) {
+    h.done = 1;
+    broadcastEvent("build", `${nameOf(h)}, a prisoner, is ready to join you`);
+  }
+}
+
 const viewOf = (h: Held): PrisonerView => ({
   id: h.id, name: nameOf(h), who: kindLabel(h.kind).trim(), done: h.done, hungry: !!h.hungry, ready: h.done >= 1,
   daysLeft: Math.ceil((1 - h.done) * PRISON.CONVERT_DAYS - 1e-6), ransom: ransomOf([h.kind]), soldier: prisonerTroop(h.kind) === "archer" ? "archer" : "militia",
