@@ -92,7 +92,7 @@ export function setupZones(opts: { tileSize: () => number; worldTilesX: () => nu
     head.append(title, close);
     const help = document.createElement("div");
     help.style.cssText = "opacity: 0.75; margin-bottom: 6px;";
-    help.textContent = "Right-drag paints (extends the selected zone of that kind, else a new zone). Shift + right-drag or the Erase tool erases.";
+    help.textContent = "Drag paints (extends the selected zone of that kind, else a new zone). Shift + drag or the Erase tool erases. Right-click or Esc puts the brush away.";
     const rows: HTMLElement[] = [];
     for (const z of latest.zones) {
       const row = document.createElement("div");
@@ -228,7 +228,7 @@ export function setupZones(opts: { tileSize: () => number; worldTilesX: () => nu
     if (latest.zones.length === 0) {
       const none = document.createElement("div");
       none.style.opacity = "0.7";
-      none.textContent = "No zones yet. Pick a zone tool and right-drag on open ground.";
+      none.textContent = "No zones yet. Pick a zone tool and drag on open ground.";
       rows.push(none);
     }
     panel.replaceChildren(head, help, ...rows, looseEl);

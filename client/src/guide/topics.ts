@@ -182,13 +182,13 @@ export const TOPICS: GuideTopic[] = [
     id: "building",
     title: "Building and zones",
     blurb: "The Build panel, builders, rooms and furniture, zones, upgrades, repair and demolish.",
-    bindings: ["place", "drag", "info", "demolish", "rotate", "zoneerase", "mirror"],
+    bindings: ["place", "placemore", "placecancel", "drag", "info", "demolish", "rotate", "zoneerase", "mirror"],
     sections: [
       {
         heading: "Placing",
         body: [
-          "Building is done in strategy mode (Tab). Open the Build tab (right edge of the screen), pick a category and a building (or press its hotkey, listed under All controls), then right-click the map. The whole cost is paid at once and the spot becomes a building site: your builders carry the materials over and raise it. With no builder alive nothing can be placed.",
-          "Walls, windows and floors take a right-drag (a line or a rectangle). Some buildings have needs first (a Quarry before stone pieces, a Barn near fields ...): the tooltip and the Progression tree say what is missing.",
+          "Building is done in strategy mode (Tab). Open the Build tab (right edge of the screen), pick a category and a building (or press its hotkey, listed under All controls), then click the map. One click places one; hold Shift to place several, right-click or Esc to put it away. If it cannot go there, a line says why and it stays in hand. The whole cost is paid at once and the spot becomes a building site: your builders carry the materials over and raise it. With no builder alive nothing can be placed.",
+          "Walls, windows and floors take a drag (a line or a rectangle). Some buildings have needs first (a Quarry before stone pieces, a Barn near fields ...): the tooltip and the Progression tree say what is missing.",
         ],
       },
       {
@@ -205,7 +205,7 @@ export const TOPICS: GuideTopic[] = [
           "- Home area: idle villagers stroll there.",
           "- Orchard zone: rows of fruit trees. Build an Orchard Lodge beside it; its worker picks half the rows in summer, the rest in autumn.",
           "- Animal area: grazing for your coops, barns, sties and pens; fence it in for a paddock.",
-          "Shift+right-drag (or Erase zone) removes zone tiles.",
+          "Shift+drag (or Erase zone) removes zone tiles.",
         ],
       },
       {

@@ -32,9 +32,9 @@ try {
   g.check(await g.page.evaluate(() => document.getElementById("bp-orchard").offsetParent === null), "the panel closes with the zone tool in hand");
   g.check(await g.page.evaluate(() => !document.getElementById("build-panel").classList.contains("collapsed")), "the Build panel opens, so a right-drag paints");
   await g.page.mouse.move(...at(3, 0));
-  await g.page.mouse.down({ button: "right" });
+  await g.page.mouse.down();
   await g.page.mouse.move(...at(6, 3), { steps: 8 });
-  await g.page.mouse.up({ button: "right" });
+  await g.page.mouse.up();
   await g.sleep(2000);
   const trees = (await g.hook("zoneState")).trees ?? [];
   g.check(trees.length >= 6, `the drag plants an orchard (${trees.length} trees)`);

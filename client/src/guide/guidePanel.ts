@@ -204,7 +204,7 @@ export function setupGuide(): GuideApi {
       body.append(el("h4", undefined, BINDING_CONTEXT_LABEL[ctx]), controlRows(rows));
     }
     body.append(el("h4", undefined, "Build hotkeys"));
-    body.append(el("p", "guide-note", "With the Build panel open (or in the strategy view), a key picks that building tool; right-click then places it. In the adventure view with the Build panel closed, the digits arm hotbar tools instead."));
+    body.append(el("p", "guide-note", "In strategy mode a key picks that building tool; a click then places it. In adventure mode the digits arm hotbar tools instead."));
     const grid = el("div", "guide-ctl");
     for (const h of toolHotkeys()) {
       grid.append(keyChips([h.key === " " ? "Space" : h.key.toUpperCase()]));

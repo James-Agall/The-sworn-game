@@ -13,7 +13,7 @@ process.env.SWORN_PLAN_PAUSE = "1";
 const g = await startBrowserGame({ port: Number(arg("port", "32301")), width: 1366, height: 768, shotDir: OUT });
 const { page, check } = g;
 const inStrategy = () => page.evaluate(() => document.body.classList.contains("strategy-mode"));
-const placeAt = (x, y) => page.mouse.click(x, y, { button: "right" });
+const placeAt = (x, y) => page.mouse.click(x, y);
 const label = () => page.locator("#pause-btn").textContent();
 const tick = () => page.evaluate(() => window.__snap?.cycleProgress);
 const runs = async () => { const a = await tick(); await sleep(1500); return (await tick()) !== a; };
@@ -93,6 +93,33 @@ try {
   await placeAt(centre.x - 60, centre.y + 90); await sleep(1200);
   check((await built()) === 1, "strategy mode: a click with the cottage in hand places it");
   await g.shot("f5-strategy.png");
+  // F7: one placement, then the hand is empty; Escape and right-click put it away; Shift keeps it; a reason when refused.
+  const held = () => page.locator("#build-panel .tool-btn.selected").count();
+  const pick = () => page.locator("#build-panel .tool-btn", { hasText: /^Cottage/ }).first().click();
+  await placeAt(centre.x - 100, centre.y + 90); await sleep(400);
+  check((await built()) === 1 && !(await held()), "the next click places nothing");
+  await pick(); const had = await held();
+  await page.keyboard.press("Escape"); await sleep(300);
+  await placeAt(centre.x - 100, centre.y + 90); await sleep(300);
+  check(had === 1 && !(await held()) && (await built()) === 1 && (await inStrategy()), "Escape puts the cottage away and strategy mode stays");
+  await pick();
+  await page.mouse.click(centre.x - 100, centre.y + 90, { button: "right" }); await sleep(300);
+  check(!(await held()) && (await built()) === 1, "a right-click puts it away and places nothing");
+  await pick();
+  await page.keyboard.down("Shift");
+  await placeAt(centre.x - 100, centre.y + 90); await sleep(300); await placeAt(centre.x - 100, centre.y + 130); await sleep(300);
+  await page.keyboard.up("Shift");
+  check((await built()) === 3 && (await held()) === 1, "with Shift held several go down and it stays in hand");
+  Object.assign(me, await page.evaluate(() => { const p = window.__snap.players[0]; return { x: p.x, y: p.y }; }));
+  // The day waits while planning, so a villager stands still under the pointer.
+  const who = (await g.hook("workState")).people.find((p) => p.kind === "villager").id;
+  const man = spot((await g.hook("unitsAt", { ids: [who], to: { x: Math.floor((me.x + 48) / 32) * 32 + 16, y: Math.floor((me.y + 176) / 32) * 32 + 16 } })).at[0]);
+  await sleep(600);
+  await page.mouse.move(man.x + 3, man.y - 2); await sleep(200);
+  await placeAt(man.x, man.y); await sleep(500);
+  check(/standing there/.test(await page.evaluate(() => document.body.innerText)) && (await held()) === 1, "on a villager: a reason, and it stays in hand");
+  await g.shot("f7-villager.png");
+  await page.mouse.click(centre.x, centre.y + 60, { button: "right" });
   await page.keyboard.press("Tab"); await sleep(1500);
   check(!(await g.visible("#build-panel")), "back with the hero the build menu is gone");
 } catch (e) {

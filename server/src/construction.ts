@@ -573,7 +573,7 @@ export function handleSetTile(player: Player, tx: number, ty: number, tile: Tile
   if (player.dead || isFortPart(tile)) return;
   if (!inBounds(tx, ty)) return;
   if (tile !== TileType.Empty && !PLACEABLE_TILES.includes(tile)) return;
-  if (tile !== TileType.Empty && !isSolidTile(state.tiles[tileIndex(tx, ty)] as TileType) && sealsInSpawner(tx, ty, tile)) return;
+  if (tile !== TileType.Empty && !isSolidTile(state.tiles[tileIndex(tx, ty)] as TileType) && sealsInSpawner(tx, ty, tile)) return refuse(player, "That would wall in the soldiers of the building beside it: leave it a way out");
   handleSetTileInner(player, tx, ty, tile, skipReach, blueprint, rot);
   syncGuardBonusAt(tx, ty);
 }
@@ -938,7 +938,8 @@ export function clearFurnitureParts(tx: number, ty: number) {
 function furnitureBlocker(player: Player, tile: TileType, tx: number, ty: number, rot: number | undefined): string {
   for (const [x, y] of furniturePartCells(tx, ty, furnitureFootprint(tile, rot))) {
     const bad = !inBounds(x, y) || !structurePlacementOk(tile, state.tiles[tileIndex(x, y)]) || ownerAt(tileIndex(x, y)) !== 0 ||
-      isForeignClanTile(x, y, player.clan) || constructionSites.has(resourceKey(x, y)) || someoneStandsOn(x, y);
+      isForeignClanTile(x, y, player.clan) || constructionSites.has(resourceKey(x, y));
+    if (!bad && someoneStandsOn(x, y)) return "Someone is standing there. Try again once they move";
     if (bad) return `${BUILDING_NAMES[tile] ?? "This piece"} needs 2 clear tiles (the one you place on and the one ${x > tx ? "east" : "south"} of it; R turns it)`;
   }
   return "";
@@ -964,7 +965,8 @@ export function footprintBlocker(tile: TileType, tx: number, ty: number): string
     const y = ty + dy;
     const bad =
       !inBounds(x, y) || state.tiles[tileIndex(x, y)] !== TileType.Empty || ownerAt(tileIndex(x, y)) !== 0 ||
-      constructionSites.has(resourceKey(x, y)) || someoneStandsOn(x, y);
+      constructionSites.has(resourceKey(x, y));
+    if (!bad && someoneStandsOn(x, y)) return "Someone is standing there. Try again once they move";
     if (bad) return `${BUILDING_NAMES[tile] ?? "This building"} needs a clear ${fp.w}x${fp.h} block (the tile you place on is its top-left corner)`;
   }
   return "";
@@ -1025,7 +1027,7 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
   const remote = !!player.view;
   if (!skipReach && (remote ? !inOrderRange(player, tx, ty) : dist > REACH)) {
     refuse(player, remote ? TOO_FAR_ORDER
-      : tile === TileType.RockMinePost || tile === TileType.IronMinePost ? "Walk within 2 tiles of the deposit, then right-click it to place this building"
+      : tile === TileType.RockMinePost || tile === TileType.IronMinePost ? "Walk within 2 tiles of the deposit, then click it to place this building"
       : "Too far: walk within 2 tiles, or press Tab and build from strategy view");
     return;
   }
@@ -1121,7 +1123,7 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
     if (current !== TileType.IronOre) {
       sendEvent(player, "build", current === TileType.Rock
         ? "That is plain grey stone: it takes a Quarry. A Mine must be sunk on an ore outcrop (the iron ore tile with rust-red streaks)"
-        : "A Mine must be sunk on an ore outcrop (the iron ore tile with rust-red streaks). Select Mine, walk within 2 tiles and right-click the ore's ground tile");
+        : "A Mine must be sunk on an ore outcrop (the iron ore tile with rust-red streaks). Select Mine, walk within 2 tiles and click the ore's ground tile");
       return;
     }
   } else if (tile === TileType.RockMinePost) {
@@ -1130,21 +1132,21 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
         ? "That is an ore outcrop: it takes a Mine, not a Quarry. A Quarry needs plain grey stone (a rock outcrop)"
         : current === TileType.CaveRock || current === TileType.CaveCliff
           ? "Cave rock cannot take a Quarry. A Quarry needs a plain grey stone outcrop in the open"
-          : "A Quarry needs a plain grey stone outcrop (rock): not ore, cave rock or empty ground. Select Quarry, walk within 2 tiles, then right-click the rock's ground tile");
+          : "A Quarry needs a plain grey stone outcrop (rock): not ore, cave rock or empty ground. Select Quarry, walk within 2 tiles, then click the rock's ground tile");
       return;
     }
   } else if (tile === TileType.FarmPlot) {
-    if (current !== TileType.Empty) return;
+    if (current !== TileType.Empty) return refuse(player, "Something is already there");
   } else if (tile === TileType.ArcherPost) {
-    if (current !== TileType.Empty) return;
+    if (current !== TileType.Empty) return refuse(player, "Something is already there");
   } else if (tile === TileType.WardStone) {
-    if (current !== TileType.Empty) return;
+    if (current !== TileType.Empty) return refuse(player, "Something is already there");
     // Clans: one Ward Priest per world, clan 0's (see ROADMAP "Clans — landed").
     if (player.clan !== 0) {
       sendEvent(player, "build", "Only the colony (the first clan) can raise Ward Stones");
       return;
     }
-    if (colonyChurches().length === 0) return;
+    if (colonyChurches().length === 0) return refuse(player, "A Ward Stone needs a Church first");
   } else if (bridge) {
     // Q3.0g: the crossing was checked above.
   } else if (tile === TileType.Drawbridge || isWideBridge(tile)) {
@@ -1154,20 +1156,20 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
       return;
     }
   } else if (tile === TileType.Moat) {
-    if (current !== TileType.Empty) return;
+    if (current !== TileType.Empty) return refuse(player, "Something is already there");
     if (state.townCenters.some((tc) => Math.max(Math.abs(tc.x - tx), Math.abs(tc.y - ty)) <= 1)) {
       sendEvent(player, "build", "Too close to the Town Center for a moat");
       return;
     }
   } else if (tile === TileType.TownCenter) {
-    if (current !== TileType.Empty) return;
+    if (current !== TileType.Empty) return refuse(player, "Something is already there");
     if (townCenterTooClose(tx, ty)) {
       sendEvent(player, "build", `A new Town Center must stand at least ${TOWN_CENTER_MIN_SPACING_TILES} tiles from another`);
       return;
     }
-    if (!townCenterSpotOk(tx, ty)) return;
+    if (!townCenterSpotOk(tx, ty)) return refuse(player, "Too close to a ruin, a camp or another settlement for a Town Center");
   } else if (tile === TileType.Keep) {
-    if (current !== TileType.Empty) return;
+    if (current !== TileType.Empty) return refuse(player, "Something is already there");
     const keepBlock = keepPlacementBlocker(tx, ty);
     if (keepBlock) {
       sendEvent(player, "build", keepBlock);
@@ -1175,7 +1177,7 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
     }
   } else if (isStructureTile(tile)) {
     // Modular building phase 1: on bare ground or a floor; a door / window may replace a wall.
-    if (!structurePlacementOk(tile, current)) return;
+    if (!structurePlacementOk(tile, current)) return refuse(player, "Something is already there");
   } else {
     // Modular building phase 2: a station that may stand in a room may go on a floor too (the floor goes).
     if (current !== TileType.Empty && !(isFloorTile(current) && isRoomStationTile(tile))) {

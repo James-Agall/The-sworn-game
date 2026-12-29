@@ -2997,6 +2997,12 @@ async function main() {
     "keydown",
     (e) => {
       if (e.key !== "Escape" || !strategyCam.inStrategy || worldMapRef?.open) return;
+      // F7: a building in hand goes first (its panel stays open for the next one).
+      if (currentTool !== TOOL_NONE && !spellBarApi.spellAim && settingsModalEl.hidden && heroModal.hidden && demolishConfirmEl.hidden) {
+        e.stopImmediatePropagation();
+        dropTool();
+        return;
+      }
       if (spellBarApi.spellAim || buildingPanelApi.infoTile || selectedIds.size > 0 || !settingsModalEl.hidden || !heroModal.hidden) return;
       e.stopImmediatePropagation();
       strategyCam.exit(performance.now());
@@ -3150,7 +3156,7 @@ async function main() {
     { label: "World", title: "World map: every region, the towns and camps you know, and your host", open: toggleCampaign },
     { label: "Towns", title: "Recruit, trade, caravans and your hired soldiers", open: () => townsWindow.toggle() },
     { label: "Army", title: "Party screen: everyone in your army, where they are, wages and food (Shift+P)", open: () => armyWindow.toggle() },
-    { label: "Build", title: "Buildings, walls and furniture (right-click places)", open: () => openBuild("Civic") },
+    { label: "Build", title: "Buildings, walls and furniture (click places, right-click or Esc puts it away)", open: () => openBuild("Civic") },
     { label: "Zones", title: "Fields, stockpiles, home and animal areas, patrols", open: () => openBuild("Zones") },
     { label: "Work", title: "Who does which job", open: () => document.getElementById("work-btn")!.click() },
     { label: "Overlay", title: "Next map overlay: happiness (F6), food reach (F7), weak points (F8), work cover (F9), road traffic (F10)", open: () => strategyApi.overlays.next() },
@@ -3204,6 +3210,17 @@ async function main() {
     if (spellBarApi.spellAim && e.button === 2) {
       setSpellAim(null);
       return;
+    }
+    // F7: with something to build in hand the left button places it and the right one puts it away.
+    if (strategyCam.inStrategy && currentTool !== TOOL_NONE) {
+      if (e.button === 2) {
+        dropTool();
+        return;
+      }
+      if (e.button === 0 && currentTool !== TileType.Empty) {
+        beginPlacing(e, x, y);
+        return;
+      }
     }
     // Direct conversations take priority over tools and combat on peaceful townsfolk.
     if(e.button===0&&!strategyCam.inStrategy&&buildPanel.classList.contains('collapsed')){
@@ -3304,15 +3321,14 @@ async function main() {
       }
       return;
     }
-    // F5: placing and tearing down only from strategy mode.
-    const tile = strategyCam.inStrategy ? pointerTile(x, y) : null;
-    if (!tile) return;
-    if (socket.readyState !== socket.OPEN || currentTool === TOOL_NONE) return;
-    const value = e.button === 2 ? currentTool : TileType.Empty;
-    if (value === TileType.Empty) {
-      requestDemolish([{ x: tile.tileX, y: tile.tileY }]);
-      return;
-    }
+  });
+
+  // F5 / F7: placing, only from strategy mode, with the left button. One placement ends it unless Shift is held; a spot
+  // that will not take the building keeps it in hand (the reason shows). Zone brushes stay until put away.
+  function beginPlacing(e: PointerEvent, x: number, y: number) {
+    const tile = pointerTile(x, y);
+    if (!tile || socket.readyState !== socket.OPEN) return;
+    const value = currentTool;
     // Building templates: the picked blueprint, centred on the tile.
     if (value === BLUEPRINT_TOOL) {
       blueprintsUi.place(tile.tileX, tile.tileY);
@@ -3325,9 +3341,43 @@ async function main() {
       app.canvas.setPointerCapture(e.pointerId);
       return;
     }
+    const why = placingProblem(tile.tileX, tile.tileY);
     placeTile(tile.tileX, tile.tileY, value);
-    if (value === TileType.Moat || value === TileType.PropFence) moatDrag = { pointerId: e.pointerId, x: tile.tileX, y: tile.tileY };
-  });
+    if (isLineTile(value)) {
+      moatDrag = { pointerId: e.pointerId, x: tile.tileX, y: tile.tileY };
+      app.canvas.setPointerCapture(e.pointerId);
+    } else if (!why) placed(e);
+  }
+  // Laid tile by tile under the pointer until the button is let go.
+  const isLineTile = (t: number) => t === TileType.Moat || t === TileType.PropFence || isRoadTile(t);
+  function placed(e: { shiftKey: boolean }) {
+    if (!e.shiftKey) dropTool();
+  }
+  function dropTool() {
+    selectTool(TOOL_NONE);
+    structDrag = null;
+    moatDrag = null;
+    placementGhost.visible = false;
+    buildTip.hidden = true;
+    cursorHighlight.clear();
+  }
+  // Why the tool in hand cannot go here ("" = it can, as far as this side knows; the server has the last word).
+  function placingProblem(tx: number, ty: number): string {
+    const why = buildProblem({
+      tool: currentTool, tx, ty,
+      tileAt: (bx, by) => (bx < 0 || by < 0 || bx >= worldTilesX || by >= worldTilesY ? -1 : tiles[by * worldTilesX + bx]),
+      anchors: orderAnchors(), stock: latestStock, locked: progressionUi.locked()[currentTool], creative: creativeWorld,
+      rangeOnly: isZoneTool(currentTool) || isStructureTool(currentTool),
+    });
+    if (why || isZoneTool(currentTool) || currentTool === TileType.Empty) return why;
+    const fp = footprintOf(currentTool), on = (p: { x: number; y: number }) => {
+      const px = Math.floor(p.x / tileSize), py = Math.floor(p.y / tileSize);
+      return px >= tx && py >= ty && px < tx + fp.w && py < ty + fp.h;
+    };
+    const standing = latestColonists.find((c) => !c.sheltered && on(c));
+    if (standing) return `${standing.name ?? "Someone"} is standing there: try again once they move`;
+    return latestPlayersForSpells.some((p) => !p.dead && on(p)) ? "Your hero is standing there" : latestMobs.some(on) ? "Someone is standing there" : "";
+  }
 
   // Demolishing your own building asks first ("Confirm demolish <name>", Cancel / Esc). Instant as before: walls,
   // moats, roads, natural tiles and anything not built from the Build menu (camp hearths are attacked, not demolished).
@@ -3410,7 +3460,7 @@ async function main() {
   function extendMoatDrag(worldX: number, worldY: number) {
     const drag = moatDrag;
     const tile = drag ? pointerTile(worldX, worldY) : null;
-    if (!drag || !tile || socket.readyState !== socket.OPEN || (currentTool !== TileType.Moat && currentTool !== TileType.PropFence)) return;
+    if (!drag || !tile || socket.readyState !== socket.OPEN || !isLineTile(currentTool)) return;
     while (drag.x !== tile.tileX || drag.y !== tile.tileY) {
       if (Math.abs(tile.tileX - drag.x) >= Math.abs(tile.tileY - drag.y)) drag.x += Math.sign(tile.tileX - drag.x);
       else drag.y += Math.sign(tile.tileY - drag.y);
@@ -3453,7 +3503,11 @@ async function main() {
   }, true);
 
   app.canvas.addEventListener("pointerup", (e) => {
-    if (moatDrag && e.pointerId === moatDrag.pointerId) moatDrag = null;
+    if (moatDrag && e.pointerId === moatDrag.pointerId) {
+      moatDrag = null;
+      placed(e);
+      return;
+    }
     if (structDrag && e.pointerId === structDrag.pointerId) {
       const plan = structDragPlan(structDrag);
       structDrag = null;
@@ -3473,6 +3527,7 @@ async function main() {
       // Gap closure G1: 2-tile furniture goes down turned by furnitureRot (R).
       const rot = FURNITURE_FOOTPRINT[plan.tile] ? { rot: furnitureRot } : {};
       if (socket.readyState === socket.OPEN) socket.send(JSON.stringify({ type: "placeStructure", tile: plan.tile, tiles: flat, ...rot }));
+      if (plan.list.length > 1 || !placingProblem(plan.list[0].x, plan.list[0].y)) placed(e);
       return;
     }
     if (e.button === 2 && orderPress && e.pointerId === orderPress.pointerId) {
@@ -3705,6 +3760,8 @@ async function main() {
           .stroke({ width: 1.5, color: SELECTION_COLOR });
       }
     }
+    // F7: the right button during a drag calls it off.
+    if ((structDrag || moatDrag) && e.buttons & 2) dropTool();
     cursorHighlight.clear();
     buildTip.hidden = true;
     const tile = pointerTile(x, y);
@@ -3763,12 +3820,7 @@ async function main() {
     }
     // Strategy view: green where the order will be taken, red with the reason where it will not.
     if (strategyCam.inStrategy && !structDrag) {
-      const why = buildProblem({
-        tool: currentTool, tx: tile.tileX, ty: tile.tileY,
-        tileAt: (bx, by) => (bx < 0 || by < 0 || bx >= worldTilesX || by >= worldTilesY ? -1 : tiles[by * worldTilesX + bx]),
-        anchors: orderAnchors(), stock: latestStock, locked: progressionUi.locked()[currentTool], creative: creativeWorld,
-        rangeOnly: isZoneTool(currentTool) || isStructureTool(currentTool),
-      });
+      const why = placingProblem(tile.tileX, tile.tileY);
       const color = why ? 0xff5040 : 0x6fdc6f;
       cursorHighlight.rect(tile.tileX * tileSize, tile.tileY * tileSize, ghost.w * tileSize, ghost.h * tileSize).fill({ color, alpha: 0.25 });
       if (why) {

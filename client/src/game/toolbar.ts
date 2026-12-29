@@ -133,7 +133,7 @@ export function createToolbar(game: ToolbarContext) {
     game.currentTool = tile;
     zonesUi.setActive(tile !== TOOL_NONE && (game.activeCategory === "zones" || isZoneTool(tile)));
     blueprintsUi.setActive(false);
-    // Picking something to build puts the units down, so right-click places instead of giving orders.
+    // Picking something to build puts the units down, so the right button puts the tool away instead of giving orders.
     if (fromUser && tile !== TileType.Empty && game.selectedIds.size > 0) game.setSelection([]);
     if (tile !== TileType.TownCenter && !isRoadTile(tile)) placementGhost.visible = false;
     configurePlacementGhost(tile);

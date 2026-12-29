@@ -1498,7 +1498,9 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
       haulers: Array.from(colonists.values()).filter((c) => zoneCarryOf(c)).map((c) => ({ id: c.id, haul: zoneCarryOf(c) })),
     });
   } else if (msg.op === "unitsAt" && Array.isArray(msg.ids)) {
-    // F6: where these units stand (world px), in the order asked.
+    // F6: where these units stand (world px), in the order asked. `to` {x, y}: stand them there first.
+    const to = msg.to as { x: number; y: number } | undefined;
+    if (to) for (const id of msg.ids as string[]) { const c = colonists.get(id); if (c) Object.assign(c, { x: to.x, y: to.y, path: [] }); }
     reply({ at: (msg.ids as string[]).map((id) => { const c = colonists.get(id); return c ? { x: c.x, y: c.y } : null; }) });
   } else if (msg.op === "workState") {
     // Modular building phase 4: the Work tab table, runtime jobs, the post-change log and the open vacancies.

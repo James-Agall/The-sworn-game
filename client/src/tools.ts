@@ -41,7 +41,7 @@ const ANIMAL_TOOLS: ToolDef[] = [
   // Animal paddocks: fence an Animal area in (fences, a gate, walls or water all round, up to PADDOCK_MAX_TILES inside).
   {
     tile: TileType.PropFence, label: "Fence", key: "", category: "farming",
-    cost: `${buildCostText(TileType.PropFence)} per piece, ${PADDOCK_FENCE_HP} HP. Right-drag lays a line. Close an Animal area in (fences, a Fence Gate, walls or water all round, up to ${PADDOCK_MAX_TILES} tiles inside) to make a paddock: nearby animals stay inside and graze it (up to ${Math.round(PADDOCK_GRAZE_FEED_SHARE * 100)}% of their feed)`,
+    cost: `${buildCostText(TileType.PropFence)} per piece, ${PADDOCK_FENCE_HP} HP. Drag lays a line. Close an Animal area in (fences, a Fence Gate, walls or water all round, up to ${PADDOCK_MAX_TILES} tiles inside) to make a paddock: nearby animals stay inside and graze it (up to ${Math.round(PADDOCK_GRAZE_FEED_SHARE * 100)}% of their feed)`,
   },
   {
     tile: TileType.FenceGate, label: "Fence Gate", key: "", category: "farming",
@@ -57,7 +57,7 @@ export interface ToolDef {
   key: string;
   cost: string;
   category: ToolCategory;
-  // Modular building phase 1: how a right-drag paints (blueprint orders, placeStructure): a straight wall line, a
+  // Modular building phase 1: how a drag paints (blueprint orders, placeStructure): a straight wall line, a
   // filled rectangle, or a room outline. Without it a tool places one tile per click as before.
   drag?: "line" | "rect" | "room";
   // Modular building phase 3: retired from new play (Farm Plot, Hemp Field): shown only in creative mode.
@@ -87,21 +87,21 @@ function pastureYieldText(tile: TileType): string {
 }
 
 // Esc (weapon ready): no build tool picked. Client-only, never sent; matches no tile and no toolbar button, so the
-// toolbar highlights nothing and the ghost / cursor highlight stay hidden. Right-click places and demolishes nothing.
+// toolbar highlights nothing and the ghost / cursor highlight stay hidden. A click places and demolishes nothing.
 export const TOOL_NONE = -1 as TileType;
 
 export const TOOLS: ToolDef[] = [
-  // Modular building phase 1: walls are the Structure section's wall pieces (right-drag paints a straight line).
-  { tile: TileType.Wall, label: "Wood Wall", key: "1", cost: `${buildCostText(TileType.Wall)}. 200 HP. Right-drag paints a line`, category: "structure", drag: "line" },
-  { tile: TileType.StoneWall, label: "Stone Wall", key: "2", cost: `${buildCostText(TileType.StoneWall)}. 900 HP. Right-drag paints a line`, category: "structure", drag: "line" },
-  { tile: ROOM_TOOL_WOOD, label: "Wood Room", key: "", cost: `Right-drag a rectangle: wood wall outline (${buildCostText(TileType.Wall)} per tile). An enclosed room (up to 144 tiles inside, nothing but floor / beds) gets a roof`, category: "structure", drag: "room" },
-  { tile: ROOM_TOOL_STONE, label: "Stone Room", key: "", cost: `Right-drag a rectangle: stone wall outline (${buildCostText(TileType.StoneWall)} per tile)`, category: "structure", drag: "room" },
+  // Modular building phase 1: walls are the Structure section's wall pieces (a drag paints a straight line).
+  { tile: TileType.Wall, label: "Wood Wall", key: "1", cost: `${buildCostText(TileType.Wall)}. 200 HP. Drag paints a line`, category: "structure", drag: "line" },
+  { tile: TileType.StoneWall, label: "Stone Wall", key: "2", cost: `${buildCostText(TileType.StoneWall)}. 900 HP. Drag paints a line`, category: "structure", drag: "line" },
+  { tile: ROOM_TOOL_WOOD, label: "Wood Room", key: "", cost: `Drag a rectangle: wood wall outline (${buildCostText(TileType.Wall)} per tile). An enclosed room (up to 144 tiles inside, nothing but floor / beds) gets a roof`, category: "structure", drag: "room" },
+  { tile: ROOM_TOOL_STONE, label: "Stone Room", key: "", cost: `Drag a rectangle: stone wall outline (${buildCostText(TileType.StoneWall)} per tile)`, category: "structure", drag: "room" },
   { tile: TileType.WoodDoor, label: "Wood Door", key: "", cost: `${buildCostText(TileType.WoodDoor)}. 160 HP. On ground or cut into a wall: opens for your people, shut to monsters until broken`, category: "structure" },
   { tile: TileType.StoneDoor, label: "Stone Door", key: "", cost: `${buildCostText(TileType.StoneDoor)}. 500 HP. Needs a Quarry`, category: "structure" },
   { tile: TileType.WoodWindow, label: "Wood Window", key: "", cost: `${buildCostText(TileType.WoodWindow)}. 120 HP. A wall piece (blocks like a wall); cut into a wall`, category: "structure", drag: "line" },
   { tile: TileType.StoneWindow, label: "Stone Window", key: "", cost: `${buildCostText(TileType.StoneWindow)}. 500 HP. Needs a Quarry`, category: "structure", drag: "line" },
-  { tile: TileType.WoodFloor, label: "Wood Floor", key: "", cost: `${buildCostText(TileType.WoodFloor)} per tile. Right-drag fills a rectangle`, category: "structure", drag: "rect" },
-  { tile: TileType.StoneFloor, label: "Stone Floor", key: "", cost: `${buildCostText(TileType.StoneFloor)} per tile. Needs a Quarry. Right-drag fills a rectangle`, category: "structure", drag: "rect" },
+  { tile: TileType.WoodFloor, label: "Wood Floor", key: "", cost: `${buildCostText(TileType.WoodFloor)} per tile. Drag fills a rectangle`, category: "structure", drag: "rect" },
+  { tile: TileType.StoneFloor, label: "Stone Floor", key: "", cost: `${buildCostText(TileType.StoneFloor)} per tile. Needs a Quarry. Drag fills a rectangle`, category: "structure", drag: "rect" },
   { tile: TileType.Bed, label: "Bed", key: "", cost: `${buildCostText(TileType.Bed)}. 2 tiles (R turns it). In a roofed room: +1 population and a home for one (a bedroom with N beds = N slots)`, category: "structure" },
   // Modular building phase 2 (shared/src/rooms.ts): furniture sets a room's role and stats (click inside a room).
   { tile: TileType.Table, label: "Table", key: "", cost: `${buildCostText(TileType.Table)}. Table + Hearth in a room = kitchen / dining (meals: +happiness). Beauty +${ROOM_BEAUTY_POINTS[TileType.Table]}`, category: "structure" },
@@ -110,7 +110,7 @@ export const TOOLS: ToolDef[] = [
   { tile: TileType.Shelf, label: "Shelf", key: "", cost: `${buildCostText(TileType.Shelf)}. Makes a room a storeroom. Beauty +${ROOM_BEAUTY_POINTS[TileType.Shelf]}`, category: "structure" },
   { tile: TileType.Hearth, label: "Hearth", key: "", cost: `${buildCostText(TileType.Hearth)}. Needs a Quarry. Warmth +${ROOM_WARMTH_PER_HEARTH} (in a ${ROOM_WARMTH_AREA_TILES}-tile room); with a table: kitchen`, category: "structure" },
   { tile: TileType.Lamp, label: "Lamp", key: "", cost: `${buildCostText(TileType.Lamp)}. Needs an Iron Mine. Warmth +${ROOM_WARMTH_PER_LAMP}, beauty +${ROOM_BEAUTY_POINTS[TileType.Lamp]}`, category: "structure" },
-  { tile: TileType.Rug, label: "Rug", key: "", cost: `${buildCostText(TileType.Rug)} per tile. Needs a Sheep Pasture. Beauty +${ROOM_BEAUTY_POINTS[TileType.Rug]}. Right-drag fills a rectangle`, category: "structure", drag: "rect" },
+  { tile: TileType.Rug, label: "Rug", key: "", cost: `${buildCostText(TileType.Rug)} per tile. Needs a Sheep Pasture. Beauty +${ROOM_BEAUTY_POINTS[TileType.Rug]}. Drag fills a rectangle`, category: "structure", drag: "rect" },
   { tile: TileType.Workbench, label: "Workbench", key: "", cost: `${buildCostText(TileType.Workbench)}. Makes a room a workshop; stations in it work +${Math.round(ROOM_WORKBENCH_SPEED * 100)}% faster per bench (up to ${ROOM_WORKBENCH_MAX})`, category: "structure" },
   { tile: TileType.Statue, label: "Statue", key: "", cost: `${buildCostText(TileType.Statue)}. Needs a Quarry. Beauty +${ROOM_BEAUTY_POINTS[TileType.Statue]}`, category: "structure" },
   { tile: TileType.WeaponRack, label: "Weapon Rack", key: "", cost: `${buildCostText(TileType.WeaponRack)}. Needs an Iron Mine. ${ROOM_BARRACKS_MIN_BEDS}+ beds and a rack in a room = barracks (soldiers' morale)`, category: "structure" },
@@ -118,7 +118,7 @@ export const TOOLS: ToolDef[] = [
   { tile: TileType.LongTable, label: "Long Table", key: "", cost: `${buildCostText(TileType.LongTable)}. 2 tiles (R turns it). Counts as a table (kitchen, hall). Beauty +${ROOM_BEAUTY_POINTS[TileType.LongTable]}`, category: "structure" },
   { tile: TileType.Wardrobe, label: "Wardrobe", key: "", cost: `${buildCostText(TileType.Wardrobe)}. 2 tiles (R turns it). Storage (a storeroom piece). Beauty +${ROOM_BEAUTY_POINTS[TileType.Wardrobe]}`, category: "structure" },
   { tile: TileType.MedicineChest, label: "Medicine Chest", key: "", cost: `${buildCostText(TileType.MedicineChest)}. Needs a Forager's Hut. Beds + a medicine chest in a room = infirmary (the hurt heal faster; herbs help)`, category: "structure" },
-  // Modular building phase 3 (shared/src/zones.ts): zones. Right-drag paints a rectangle (Shift: erases).
+  // Modular building phase 3 (shared/src/zones.ts): zones. Drag paints a rectangle (Shift: erases).
   { tile: ZONE_TOOL_WHEAT as TileType, label: "Wheat field", key: "", cost: `Growing zone, free. Idle villagers / Barn farmers till, sow, tend and harvest each tile; 4 tiles grow what a Farm Plot did (${CROP_LABEL.wheat})`, category: "zones", drag: "rect" },
   { tile: ZONE_TOOL_HEMP as TileType, label: "Hemp field", key: "", cost: `Growing zone, free: hemp for cloth (4 tiles = an old Hemp Field)`, category: "zones", drag: "rect" },
   { tile: ZONE_TOOL_STOCKPILE as TileType, label: "Stockpile", key: "", cost: `Storage zone, free: haulers bring loose goods (harvests) to the nearest stockpile whose filters take them and that has room (${STOCKPILE_CAPACITY_PER_TILE} per tile, x${STOCKPILE_STOREROOM_CAPACITY_MULT} inside a storeroom, +${Math.round(STOCKPILE_POT_BONUS_PER_POT * 100)}% per clay pot in store up to +${Math.round(STOCKPILE_POT_BONUS_MAX * 100)}%; full: the next one, else the Town Center). Set filters in the zone list`, category: "zones", drag: "rect" },
@@ -126,7 +126,7 @@ export const TOOLS: ToolDef[] = [
   { tile: ZONE_TOOL_ANIMAL as TileType, label: "Animal area", key: "", cost: "Grazing for nearby coops, barns, sties, sheep pens and stables. Open, the animals wander out round it; closed in with Fences and a Fence Gate (Farming tab) it is a paddock: they stay inside and graze more", category: "zones", drag: "rect" },
   {tile:ZONE_TOOL_ORCHARD as TileType,label:"Orchard zone",key:"",category:"zones",drag:"rect",cost:"Plant alternating rows of fruit trees within reach of an Orchard Lodge."},
   {tile:ZONE_TOOL_WATCH as TileType,label:"Watch patrol",key:"",category:"zones",drag:"rect",cost:"Paint connected roads, gate approaches, building doors and accessible wall walks. The City Watch plans a fixed loop when painted. Assign soldiers from its panel; duty trains experience to level 3."},
-  { tile: ZONE_TOOL_ERASE as TileType, label: "Erase zone", key: "", cost: "Right-drag removes zone tiles (any of your zones; the selected one only, if one is selected)", category: "zones", drag: "rect" },
+  { tile: ZONE_TOOL_ERASE as TileType, label: "Erase zone", key: "", cost: "Drag removes zone tiles (any of your zones; the selected one only, if one is selected)", category: "zones", drag: "rect" },
   // Walls & gates (2026-10-23). Every letter is taken (and [ is the Tower), so the gate uses ].
   {
     tile: TileType.Gate,
@@ -142,7 +142,7 @@ export const TOOLS: ToolDef[] = [
   {tile:TileType.LargeGateV,label:"Large gate · vertical",key:"",cost:`${buildCostText(TileType.LargeGateV)}. Two connected tiles. Gate controls apply to both halves; connects wall-top walkways.`,category:"combat"},
   {tile:TileType.WideBridgeH,label:"Wide drawbridge · horizontal",key:"",cost:`${buildCostText(TileType.WideBridgeH)}. Two tiles wide. Place on two moat tiles; raises and lowers as one gate.`,category:"combat"},
   {tile:TileType.WideBridgeV,label:"Wide drawbridge · vertical",key:"",cost:`${buildCostText(TileType.WideBridgeV)}. Two tiles wide. Place on two moat tiles; raises and lowers as one gate.`,category:"combat"},
-  // Moats & drawbridges (phase H): , and / are free keys. Right-drag lays a 4-connected moat line.
+  // Moats & drawbridges (phase H): , and / are free keys. Drag lays a 4-connected moat line.
   {
     tile: TileType.Moat,
     label: "Moat",
