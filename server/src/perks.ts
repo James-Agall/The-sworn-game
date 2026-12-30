@@ -9,6 +9,7 @@ import { broadcastEvent } from "./net.js";
 import { NO_PERKS, perkHooks, perksOn, type PerkSum } from "./perkHooks.js";
 import { ownerAt } from "./tiles.js";
 import { state } from "./state.js";
+import { tilesStamp } from "./tilesStamp.js";
 
 export function perkCount(clan: number, t: TileType): number {
   let n = 0;
@@ -17,11 +18,13 @@ export function perkCount(clan: number, t: TileType): number {
   return n;
 }
 
-const sums = new Map<number, { at: number; sum: PerkSum }>();
+const sums = new Map<number, { at: number; stamp: string; sum: PerkSum }>();
 perkHooks.of = (clan) => {
   if (!perksOn()) return NO_PERKS;
   const kept = sums.get(clan);
   if (kept && kept.at === state.cycleTick) return kept.sum;
+  const stamp = tilesStamp();
+  if (kept && kept.stamp === stamp) { kept.at = state.cycleTick; return kept.sum; }
   const sum: PerkSum = { mood: 0, army: 0, trade: 0, work: {} };
   for (const [k, p] of Object.entries(PERKS)) {
     const n = p!.n * Math.min(PERK_MAX_SAME, p!.kind === "homes" ? 0 : perkCount(clan, Number(k) as TileType));
@@ -29,7 +32,7 @@ perkHooks.of = (clan) => {
     if (p!.kind === "work") sum.work[p!.work] = (sum.work[p!.work] ?? 0) + n;
     else sum[p!.kind] += n;
   }
-  sums.set(clan, { at: state.cycleTick, sum });
+  sums.set(clan, { at: state.cycleTick, stamp, sum });
   return sum;
 };
 

@@ -239,10 +239,10 @@ export function backfillHearths() {
 // damaged until they are beaten). A COLD camp's guards are parked, but nobody is there to strike it either.
 // A routed (or leaving) guard is beaten: it no longer shields the hearth. Soldiers never target routed mobs
 // (orders.ts), so a routed guard resting at its camp would otherwise keep the hearth unattackable for good.
-export function hearthGuarded(h: HearthState): boolean {
+export function hearthGuarded(h: HearthState, among: Iterable<Mob> = mobs.values()): boolean {
   const c = tileToPixelCenter(h);
   const r = HEARTH_GUARD_RADIUS_TILES * TILE_SIZE;
-  for (const m of mobs.values()) {
+  for (const m of among) {
     if (m.siteId === h.siteId && m.hp > 0 && m.tactic !== "rout" && m.tactic !== "leave" && Math.abs(m.x - c.x) <= r && Math.abs(m.y - c.y) <= r && Math.hypot(m.x - c.x, m.y - c.y) <= r) return true;
   }
   return false;
@@ -393,8 +393,16 @@ export function revealLead(lead: RaidLead, fromX: number, fromY: number): string
 // Flattened [tile index, hp permille] per standing hearth (snapshot `hearths`, HEARTH_SNAPSHOT_STRIDE).
 export function hearthsForSnapshot(): number[] {
   const out: number[] = [];
+  // Every camp looks only at its own mobs, not at all of them.
+  const bySite = new Map<string, Mob[]>();
+  for (const m of mobs.values()) {
+    if (!m.siteId) continue;
+    const list = bySite.get(m.siteId);
+    if (list) list.push(m);
+    else bySite.set(m.siteId, [m]);
+  }
   for (const h of hearths.values()) {
-    if (!h.destroyed) out.push(tileIndex(h.x, h.y), Math.max(0, Math.floor((h.hp / h.maxHp) * 1000)), h.prisoners ?? 0, hearthGuarded(h) ? 1 : 0);
+    if (!h.destroyed) out.push(tileIndex(h.x, h.y), Math.max(0, Math.floor((h.hp / h.maxHp) * 1000)), h.prisoners ?? 0, hearthGuarded(h, bySite.get(h.siteId) ?? []) ? 1 : 0);
     // A fallen camp where freed prisoners still wait for beds (permille -1: not a target).
     else if (h.prisonersWaiting) out.push(tileIndex(h.x, h.y), -1, h.prisonersWaiting, 0);
   }

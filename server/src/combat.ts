@@ -49,6 +49,7 @@ import {
   anchorOfTile, getBuildingLevel, inBounds, isHostileOwner, ownerAt, resourceKey, setOwner, siteNumber, tileIndex, tileOfPixel,
   tileToPixelCenter,
 } from "./tiles.js";
+import { tilesStamp } from "./tilesStamp.js";
 import { advanceAlongPath, findPath, isWalkableTile } from "./pathfinding.js";
 import { releaseResourceReservation } from "./economy.js";
 import { onBossKilled } from "./worldgen.js";
@@ -631,16 +632,33 @@ type GateGrid = { mobs: Map<number, Mob[]>; colonists: Map<number, Colonist[]> }
 let gateGrid: GateGrid | null = null;
 const gateCell = (x: number, y: number) => Math.floor(x / GATE_GRID_CELL) * 65536 + Math.floor(y / GATE_GRID_CELL);
 
+// The cells some gate looks at: nobody outside them needs a place in the grid.
+let gateCells: { n: number; stamp: string; near: Set<number> } | null = null;
+function cellsNearGates(): Set<number> {
+  const stamp = tilesStamp();
+  if (gateCells && gateCells.n === gates.size && gateCells.stamp === stamp) return gateCells.near;
+  const near = new Set<number>();
+  for (const index of gates.keys()) {
+    const c = tileToPixelCenter({ x: index % state.WORLD_TILES_X, y: Math.floor(index / state.WORLD_TILES_X) });
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) near.add(gateCell(c.x + dx * GATE_GRID_CELL, c.y + dy * GATE_GRID_CELL));
+  }
+  gateCells = { n: gates.size, stamp, near };
+  return near;
+}
+
 function buildGateGrid(): GateGrid {
   const g: GateGrid = { mobs: new Map(), colonists: new Map() };
+  const near = cellsNearGates();
   for (const m of mobs.values()) {
     const k = gateCell(m.x, m.y);
+    if (!near.has(k)) continue;
     const a = g.mobs.get(k);
     if (a) a.push(m);
     else g.mobs.set(k, [m]);
   }
   for (const c of colonists.values()) {
     const k = gateCell(c.x, c.y);
+    if (!near.has(k)) continue;
     const a = g.colonists.get(k);
     if (a) a.push(c);
     else g.colonists.set(k, [c]);

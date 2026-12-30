@@ -2,27 +2,41 @@
 // raises them: a message, new buildings in the Build menu, people looking for a home more often.
 import { TileType } from "@colony/shared/protocol";
 import { RANK_GOALS, RANK_NAMES, RANK_UNLOCKS, RANK_UPGRADES, type RankCount, type RankView } from "@colony/shared/ranks";
-import { tileIndicesOfAny } from "./chunks.js";
+import { tileIndicesOf } from "./chunks.js";
 import { clanIdAtIndex, clanTownCenters, inClan } from "./clans.js";
 import { BUILDING_NAMES, VISION_BUILDING_TILES } from "./constants.js";
 import { broadcastEvent } from "./net.js";
 import { colonists, state } from "./state.js";
 import { gameDay } from "./today.js";
 import { ownerAt } from "./tiles.js";
+import { tilesStamp } from "./tilesStamp.js";
 import { isSoldierKind } from "./unitKinds.js";
 import { sownTiles } from "./zones.js";
 import { rankHooks, ranksOn } from "./rankHooks.js";
 
 const HOMES = [TileType.House, TileType.BigHouse, TileType.HouseLevel2];
 const BUILDINGS = [...VISION_BUILDING_TILES].filter((t) => t !== TileType.TownCenter);
-const own = (tiles: TileType[]) => tileIndicesOfAny(tiles).filter((i) => clanIdAtIndex(i) === state.clan.id && ownerAt(i) === 0).length;
+const MARKETS = [TileType.Market];
+// The view goes out with every snapshot: the map is counted again only when it changed.
+const counted = new Map<TileType[], Map<number, { stamp: string; n: number }>>();
+function own(tiles: TileType[]): number {
+  const clan = state.clan.id, stamp = tilesStamp();
+  let byClan = counted.get(tiles);
+  if (!byClan) counted.set(tiles, (byClan = new Map()));
+  const kept = byClan.get(clan);
+  if (kept?.stamp === stamp) return kept.n;
+  let n = 0;
+  for (const t of tiles) for (const i of tileIndicesOf(t)) if (clanIdAtIndex(i) === clan && ownerAt(i) === 0) n++;
+  byClan.set(clan, { stamp, n });
+  return n;
+}
 const COUNT: Record<RankCount, () => number> = {
   houses: () => own(HOMES),
   field: () => sownTiles(state.clan.id),
   soldiers: () => [...colonists.values()].filter((c) => isSoldierKind(c.kind) && c.hp > 0 && inClan(c)).length,
   people: () => [...colonists.values()].filter((c) => c.person && c.hp > 0 && inClan(c)).length,
   buildings: () => own(BUILDINGS),
-  market: () => own([TileType.Market]),
+  market: () => own(MARKETS),
 };
 export const rankCount = (what: RankCount) => COUNT[what]();
 const opensAt = (rank: number) => Object.entries(RANK_UNLOCKS).filter(([, r]) => r === rank).map(([t]) => BUILDING_NAMES[Number(t) as TileType] ?? "").concat(rank === RANK_UPGRADES ? ["level 2 and 3 of every building"] : []);
