@@ -1,3 +1,4 @@
+import { autosolve, autosolveView } from "./autosolve.js";
 import { heroOrderOf } from "./heroOrders.js";
 import { cellsOf, heldBy } from "./prisonStore.js";
 import { logisticsOf } from "./armyUpkeep.js";
@@ -1550,6 +1551,10 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
       ? Array.from(tileIndicesOf(msg.find as TileType), (i) => ({ tx: i % state.WORLD_TILES_X, ty: Math.floor(i / state.WORLD_TILES_X), owner: ownerAt(i), clan: clanIdAt(i % state.WORLD_TILES_X, Math.floor(i / state.WORLD_TILES_X)) }))
       : undefined;
     reply({ ...(why !== undefined ? { why } : {}), ...(found ? { found } : {}), ...interiorDebug(player), world: { x: player.x, y: player.y }, cycleTick: state.cycleTick, night: isNightNow() });
+  } else if (msg.op === "autosolve") {
+    // autosolve.ts: `on` sets it; replies the fights being worked out.
+    if (typeof msg.on === "boolean") autosolve.on = msg.on;
+    reply({ on: autosolve.on, fights: autosolveView() });
   } else if (msg.op === "clearings") {
     // clearing.ts: the troops out clearing a place and what they carry, as saved; stores, townsfolk, prisoners.
     // `reload`: as after loading a save.

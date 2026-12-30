@@ -6,7 +6,7 @@ import { isSoldierKind } from "./unitKinds.js";
 import {companionTargets,hurtCompanionProxy} from "./companions.js";
 import {followerTargets,hurtFollowerProxy} from "./followers.js";
 import { WARDEN_EXTRAS, wardenExtras, wardenHooks } from "./wardenHooks.js";
-import {explorationDetection,stepExplorationAlarms,dropWardenKey,takeKeys,hasKeys,hangWardenKey,stepKeySeen} from "./adventureLoot.js";
+import {explorationDetection,stepExplorationAlarms,dropWardenKey,takeKeys,hasKeys,hangWardenKey,stepKeySeen,troopLoot} from "./adventureLoot.js";
 import { stepDuel, duelLive, enemyGuardMultiplier, clearDuel } from "./duelCombat.js";
 import { playerFacing, playerTurtling, shovePlayerGuard, type CombatDamageSource } from "./playerCombat.js";
 import { shoveBody, shoveStrike, stepPush, type ShoveArena } from "./shove.js";
@@ -67,7 +67,7 @@ import { chronicle } from "./chronicle.js";
 
 import { sendEvent } from "./construction.js";
 import { damageColonist, damagePlayer } from "./combat.js";
-import { heroProfileOf, heroRewardsForKill, playerDamage, playerMaxHp } from "./heroes.js";
+import { grantRelic, heroProfileOf, heroRewardsForKill, playerDamage, playerMaxHp } from "./heroes.js";
 import { unitStats } from "./units.js";
 import { bronzeToolMult, workerLevel } from "./progression.js";
 import { exitInterior, refreshInteriorView } from "./interiors.js";
@@ -1029,6 +1029,22 @@ export function assaultRound(tx: number, ty: number, squad: Colonist[], led?: Pl
   return { killed, left: r.layers.reduce((n, L) => n + (L.status === "infested" ? aliveIn(L).length : 0), 0) };
 }
 
+// Soldiers who cleared a place search every level of it that has no nest left. Returns the relics found.
+export function searchPlace(tx: number, ty: number): number {
+  const r = mineRecAt(tx, ty);
+  let relics = 0;
+  r?.layers.forEach((L, li) => {
+    if (L.status === "infested") return;
+    layerMap(r, li); // (its containers are laid out when it is first looked at)
+    relics += troopLoot(keyOf(r.tx, r.ty), li);
+  });
+  return relics;
+}
+// Relics soldiers brought: into the hero's pack; one there is no room or use for is sold.
+export function giveRelics(p: Player | undefined, n: number, from: string) {
+  for (let i = 0; i < n; i++) if (!p || !grantRelic(heroProfileOf(p), `troops:${from}:${i}`)) state.stock.gold += 25;
+}
+
 export function handleMineAssault(p: Player, tx: unknown, ty: unknown) {
   if (typeof tx !== "number" || typeof ty !== "number" || !inBounds(tx, ty)) return;
   const r = mineRecAt(tx, ty);
@@ -1048,9 +1064,10 @@ export function handleMineAssault(p: Player, tx: unknown, ty: unknown) {
     }
     const lost = squad.filter((c) => !colonists.has(c.id) || c.hp <= 0).length;
     const left = aliveIn(L).length;
+    if (left === 0) giveRelics(p, searchPlace(tx, ty), keyOf(r.tx, r.ty));
     const went = `${squad.length} soldier${squad.length === 1 ? "" : "s"}`;
     const text = left === 0
-      ? `Your ${went} cleared the ${label} (${killed} monsters slain${lost ? `, ${lost} fell` : ""})`
+      ? `Your ${went} cleared the ${label} (${killed} monsters slain${lost ? `, ${lost} fell` : ""}) and brought up what lay there`
       : `Your ${went} were driven out of the ${label}: ${killed} slain, ${lost} fell, ${left} monsters remain`;
     sendEvent(p, left === 0 ? "milestone" : "death", text);
     chronicle("mine", text, { x: tx, y: ty });

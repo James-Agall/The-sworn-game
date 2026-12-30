@@ -17,6 +17,8 @@ export interface Clearing {
   goods: Record<string, number>;
   items: Record<string, number[]>;
   gear: Gear[];
+  // Relics from the coffers, for the hero.
+  relics?: number;
   freed: XY[];
   // Beaten inside, by kind (the prisoners come out with the troops).
   beaten: MobKind[];
@@ -33,6 +35,7 @@ export function sanitizeClearings(raw: unknown): Clearing[] | undefined {
     goods: Object.fromEntries(obj(c.goods).map(([k, n]) => [k, num(n)])), items: Object.fromEntries(obj(c.items).filter(([, l]) => Array.isArray(l)).map(([k, l]) => [k, (l as unknown[]).slice(0, 5).map(num)])),
     gear: (Array.isArray(c.gear) ? c.gear : []).slice(0, 1000).filter((g: Gear) => g && (g.slot === "armour" || g.slot === "weapon") && Number.isInteger(g.tier)),
     freed: (Array.isArray(c.freed) ? c.freed : []).slice(0, 100).map((f: XY) => ({ x: num(f?.x), y: num(f?.y) })), beaten: (Array.isArray(c.beaten) ? c.beaten : []).filter((k: unknown) => canBePrisoner(k)).slice(0, 100),
+    ...(num(c.relics) ? { relics: Math.min(20, Math.floor(num(c.relics))) } : {}),
     ...(c.held === true ? { held: true } : {}),
   }));
   return out.length ? out : undefined;

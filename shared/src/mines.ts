@@ -178,7 +178,8 @@ export const MINE_CLEAR_GOLD = 20;
 
 // ---- soldiers sent in (mineAssault: resolved at once, in rounds of a second) ----
 export const MINE_ASSAULT_RADIUS_TILES = 12;
-export const MINE_ASSAULT_MAX_SOLDIERS = 6;
+// (As many as a hero takes in: followers.ts INDOOR_PARTY_MAX.)
+export const MINE_ASSAULT_MAX_SOLDIERS = 20;
 export const MINE_ASSAULT_MAX_ROUNDS = 60;
 
 // ---- wire ----

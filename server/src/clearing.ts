@@ -1,7 +1,7 @@
 // clearing.ts: the "clear" order (James, 2026-12-30). Troops sent at a bandit camp, a cave, a ruin or an overrun mine of
-// your own march there, fight whoever stands outside, then break the camp's fire or go in and fight what is inside (six
-// at a time, out of sight), search the place and walk home with it all: goods, gear, prisoners on a rope and the
-// villagers they freed. Nothing is in your stores until they are back. The order itself runs as an order group (orders.ts,
+// your own march there, fight whoever stands outside, then break the camp's fire or go in and fight what is inside
+// (twenty at a time, out of sight), take all there is, locked coffers too, and walk home with it: goods, gear, relics,
+// prisoners on a rope and the villagers they freed. Nothing is in your stores until they are back. The order itself runs as an order group (orders.ts,
 // kind "clear"); what they carry is saved with the clan (ClanProgress.clearings), so a loaded game goes on where it was.
 // Troops given another order midway keep what they carry and hand it over whenever they next come home. If all of them
 // fall, the goods are lost, the prisoners slip away and the freed villagers find their own way home.
@@ -9,15 +9,13 @@ import { PLAYER_SPEED, TICK_RATE, TILE_SIZE, type ArmyOrder, type BoundView, typ
 import { MARCH } from "@colony/shared/prison";
 import { MINE_ASSAULT_MAX_SOLDIERS } from "@colony/shared/mines";
 import { ENCOUNTER_LABEL, encounterAnchor, encounterKind } from "@colony/shared/encounters";
-import { LOOT_CARRY_PER_SOLDIER } from "./constants.js";
 import { clans, colonists, gravestones, hearths, mobs, orderGroups, orderGroupOfUnit, players, state, type Clan } from "./state.js";
 import type { Colonist, HearthState, OrderGroup, Player, TileCoord } from "./types.js";
 import { clanById, clanIdAt, clanTownCenters, withClan } from "./clans.js";
 import { centroidOf, clearHooks, finishArmyOrder, formGroupAt, groupMembers, haltUnit, startGroupOrder, updateAttackMove } from "./orders.js";
 import { campStructureHearth, fallHooks, hearthApproachTile, sendAgainstHearth, standingHearthAt } from "./hearths.js";
 import { isWalledCampPiece } from "./overgrownLandmarks.js";
-import { assaultRound, ensureEnteredEncounter, isMineInfested, mineRecAt } from "./mines.js";
-import { troopLoot } from "./adventureLoot.js";
+import { assaultRound, ensureEnteredEncounter, giveRelics, isMineInfested, mineRecAt, searchPlace } from "./mines.js";
 import { freedHooks, settleCaptives } from "./people.js";
 import { gatherForTroops } from "./spoils.js";
 import type { Clearing, Stage } from "./clearingSave.js";
@@ -83,7 +81,7 @@ function carrying(clan: Clan, c: Clearing, at: XY, fn: () => void) {
   });
 }
 const boundWith = (clan: Clan, c: Clearing) => heldBy(clan).filter((h) => h.at === "troop" && c.units.includes(h.by ?? ""));
-const loaded = (clan: Clan, c: Clearing) => c.gear.length > 0 || c.freed.length > 0 || [...Object.values(c.goods), ...Object.values(c.items).flat()].some((n) => n > 0) || boundWith(clan, c).length > 0;
+const loaded = (clan: Clan, c: Clearing) => c.gear.length > 0 || !!c.relics || c.freed.length > 0 || [...Object.values(c.goods), ...Object.values(c.items).flat()].some((n) => n > 0) || boundWith(clan, c).length > 0;
 
 function carriedText(clan: Clan, c: Clearing): string {
   const out: string[] = [];
@@ -91,6 +89,7 @@ function carriedText(clan: Clan, c: Clearing): string {
   const things = Object.values(c.items).flat().reduce((a, b) => a + b, 0), bound = boundWith(clan, c).length;
   if (things) out.push(plural(things, "other find"));
   if (c.gear.length) out.push(plural(c.gear.length, "piece") + " of gear");
+  if (c.relics) out.push(plural(c.relics, "relic"));
   if (bound) out.push(plural(bound, "prisoner"));
   if (c.freed.length) out.push(plural(c.freed.length, "rescued villager"));
   return out.length > 1 ? `${out.slice(0, -1).join(", ")} and ${out.at(-1)}` : out[0] ?? "nothing";
@@ -104,6 +103,7 @@ function deliver(clan: Clan, c: Clearing) {
     // (A rare piece is the hero's: it waits in the party pack.)
     for (const g of c.gear) if (g.rare) sp.carry.push({ ...g, id: `s${sp.next++}`, from: g.from ?? `the ${c.name}` }); else stockAddPiece(g.slot, g.tier, g.condition);
     if (any) broadcastEvent("milestone", `Your troops are home from the ${c.name} with ${text}`);
+    giveRelics(leaderOf(clan), c.relics ?? 0, `${c.tx},${c.ty}`);
     const bound = boundWith(clan, c);
     if (bound.length) handOver(clan, bound);
   });
@@ -189,6 +189,7 @@ clearHooks.start = (g, order, members) => {
       for (const [k, l] of Object.entries(o.items)) c.items[k] = l.map((n, q) => n + (c!.items[k]?.[q] ?? 0));
       for (const h of boundWith(clan, o)) h.by = members[0].id;
       c.gear.push(...o.gear);
+      if (o.relics) c.relics = (c.relics ?? 0) + o.relics;
       c.freed.push(...o.freed);
       drop(clan, o);
     }
@@ -224,7 +225,7 @@ clearHooks.step = (g, members, order) => {
     if (fight || !run.quiet) run.quiet = state.cycleTick;
     if ((state.cycleTick - run.quiet) / TICK_RATE < QUIET_S && secs < SEARCH_MAX_S) return;
     carrying(clan, c, at, () => {
-      const got = gatherForTroops(clan, at, box, Math.max(0, members.length * LOOT_CARRY_PER_SOLDIER - c.gear.length), members[0].id);
+      const got = gatherForTroops(clan, at, box, Infinity, members[0].id);
       c.gear.push(...got.gear);
     });
     const caught = c.beaten.filter((k) => canBePrisoner(k)), out = tileToPixelCenter(findAdjacentWalkable(c.tx, c.ty) ?? { x: c.tx, y: c.ty });
@@ -245,7 +246,7 @@ clearHooks.inside = (u) => {
   return o?.kind === "clear" && o.stage === "inside";
 };
 
-// A round of the fight inside: there is room for six at the front, who take turns.
+// A round of the fight inside: there is room for twenty at the front, who take turns.
 function fightInside(clan: Clan, c: Clearing, g: OrderGroup, order: ArmyOrder, members: Colonist[]) {
   const door = tileToPixelCenter(findAdjacentWalkable(c.tx, c.ty) ?? { x: c.tx, y: c.ty });
   ensureEnteredEncounter(c.tx, c.ty);
@@ -254,7 +255,7 @@ function fightInside(clan: Clan, c: Clearing, g: OrderGroup, order: ArmyOrder, m
     const r = assaultRound(c.tx, c.ty, shuffled(members).slice(0, MINE_ASSAULT_MAX_SOLDIERS), leaderOf(clan));
     c.beaten.push(...r.killed);
     left = r.left;
-    if (!left) troopLoot(`${c.tx},${c.ty}`, (n) => tell(clan, `${n === 1 ? "A locked coffer is" : `${n} locked coffers are`} left in the ${c.name}: that takes a hero with the keys`));
+    if (!left) c.relics = (c.relics ?? 0) + searchPlace(c.tx, c.ty) || undefined;
   });
   const up = groupMembers(g).filter((m) => m.hp > 0);
   if (!up.length) return;

@@ -1,6 +1,7 @@
 import { updatePrisons } from "./prison.js";
 import { updateCaptives } from "./captives.js";
 import { updateClearings } from "./clearing.js";
+import { autosolved, updateAutosolve } from "./autosolve.js";
 import { takeMiniEffect } from "./minigames/save.js";
 import { biomeSpeedMultiplier, roadSpeedMultiplier } from "./groundSpeed.js";
 import { updateSoldierDrill } from "./soldierLevels.js";
@@ -356,9 +357,11 @@ export function stepSimulation() {
   // Companions: followers go in / come out with their hero, fight inside; knocked-out / recovering ones.
   stepFollowersInside();
   stepPartyLife();
+  // Fights no player is part of: worked out in numbers, their fighters skip the AI below.
+  updateAutosolve();
   for (const colonist of colonists.values()) {
     // World streaming phase 3: a far wagon convoy's units are moved by wagons.ts.
-    if (colonist.ghost || rides(colonist)) continue;
+    if (colonist.ghost || rides(colonist) || autosolved(colonist.id)) continue;
     enterClan(colonist.clan);
     updateColonist(colonist, dt);
   }
@@ -396,6 +399,7 @@ export function stepSimulation() {
     // Difficulty scaling: roaming prowler packs (wander, wake, respawn) and road ambushes.
     updateProwlers(dt);
     for (const mob of mobs.values()) {
+      if (autosolved(mob.id)) continue;
       // Worker shops phase B: a visitor walks its own errands (visitors.ts), never frozen by streaming.
       if (mob.visitor) {
         state.moverOwner = 0;

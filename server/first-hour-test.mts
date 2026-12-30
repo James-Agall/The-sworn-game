@@ -85,10 +85,14 @@ for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) area.push(M.x + x, M
 handleZoneEdit(p, { op: "paint", kind: "watch", tiles: area });
 const zone = watchZones(0).at(-1)!, men = [0, 1, 2].map((k) => spawnSoldierAt("militia", (M.x - 5.5) * TS, (M.y - 1 + k) * TS, 0)!);
 const answer = handleWatchAction(p, { op: "assign", tileX: W.x, tileY: W.y, zoneId: zone.id, ids: men.map((q) => q.id) });
-step(GAME_DAY_TICKS / 4);
+// (One bandit is what this is about: a band that happens to cross the mine is kept off it.)
+const thieves = new Set<string>();
+const quiet = () => { for (const q of [...mobs.values()]) if (!thieves.has(q.id) && !q.visitor && Math.hypot(q.x / TS - M.x, q.y / TS - M.y) < 14) mobs.delete(q.id); };
+step(GAME_DAY_TICKS / 4, () => (quiet(), false));
 ok(men.every((q) => q.watch?.zoneId === zone.id && Math.hypot(q.x / TS - M.x, q.y / TS - M.y) < 9), `three militia walk their round there (${answer})`);
 const thief = spawnMobAt("banditClubman", M.x - 7, M.y)!;
-step(GAME_DAY_TICKS / 4, () => !mobs.has(thief.id));
+thieves.add(thief.id);
+step(GAME_DAY_TICKS / 4, () => (quiet(), !mobs.has(thief.id)));
 ok(!mobs.has(thief.id), "and beat the bandit who comes up the road");
 ok(state.townCenters.length > 0 && tileIndicesOf(T.IronMinePost).includes(tileIndex(M.x, M.y)), "town and mine stand");
 unseedDice();

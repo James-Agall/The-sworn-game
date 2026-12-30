@@ -4,7 +4,7 @@
 import WebSocket from "ws";
 import assert from "node:assert/strict";
 
-const TILE = 32, CAMP = 174, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const TILE = 32, CAMP = 174, CAVE = 175, RUIN = 176, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ws = new WebSocket(`ws://localhost:${process.env.PORT ?? 8080}`), hooks = new Map(), events = [];
 let welcome, snap = {};
 ws.on("message", (raw) => {
@@ -66,6 +66,8 @@ assert.ok((await look()).inside > 0, "out of sight inside");
 r = await until("clears it", (r) => r.list[0]?.stage === "home");
 assert.ok(r.list[0].freed.length > 0 && r.bound > 0, `freed villagers and prisoners come out (${r.list[0].freed.length}, ${r.bound})`);
 assert.ok(r.list[0].goods.gold >= 40, "with the camp's gold");
+assert.ok(!events.some((t) => /locked/.test(t)), "no coffer is left behind");
+if (r.list[0].relics) console.log("     (a relic from the locked coffer)");
 console.log(`     (${Math.round(((await look()).tick - went) / 20)} s, ${r.list[0].units.length} of 12 left)`);
 // Saved with them.
 const saved = r.list[0];
@@ -76,6 +78,30 @@ assert.equal(r.bound, 0, "the prisoners are handed over");
 assert.ok(r.held > before.held, "and kept by the town");
 assert.ok(r.people > before.people && r.stock.gold > before.stock.gold, "villagers and gold are home");
 console.log("PASS a walled camp: fought inside, loot, prisoners and villagers brought home");
+
+// A cave and a ruin the same way.
+let relics = 0;
+for (const [name, tile, x] of [["cave", CAVE, mid + 23], ["ruin", RUIN, mid + 30]]) {
+  const at = { x, y: mid + 14 };
+  await hook("setTileRaw", { tx: at.x, ty: at.y, tile });
+  const band = await troop(24, mid + 23, mid + 2, 10);
+  before = await look();
+  events.length = 0;
+  clear(band, at.x, at.y);
+  r = await until(`clears the ${name}`, (r) => r.list[0]?.stage === "home");
+  relics += r.list[0].relics ?? 0;
+  const goods = Object.values(r.list[0].goods).reduce((a, b) => a + b, 0);
+  assert.ok(goods > 0, `the ${name}'s goods are with the troops`);
+  r = await until("comes home", (r) => !r.list.length);
+  assert.ok(events.some((t) => t.includes(`home from the ${name === "cave" ? "cavern" : "ancient ruins"}`)), "and brought home");
+  await run(40);
+  clear(band, at.x, at.y);
+  await run(10);
+  assert.ok(events.some((t) => /nothing to clear/i.test(t)), `nothing is left in the ${name}`);
+  for (const id of band) await hook("damageColonist", { id, amount: 1e6 });
+  console.log(`PASS a ${name}: cleared and emptied (${goods} goods)`);
+}
+assert.ok(relics > 0, "the locked coffers' relics too");
 
 // Nothing left there.
 events.length = 0;
