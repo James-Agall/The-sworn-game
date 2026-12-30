@@ -177,7 +177,7 @@ export function createBuildingPanel(game: BuildingPanelContext) {
       name.append(iconImg(ROOM_STAT_ICON[label], 14), " ", label);
       name.title = ROOM_STAT_TIPS[label];
       const bar = document.createElement("div");
-      bar.style.cssText = "height: 6px; background: rgba(255,255,255,0.12); border-radius: 3px; overflow: hidden;";
+      bar.style.cssText = "height: 6px; background: #ffffff14; border-radius: 3px; overflow: hidden;";
       bar.title = ROOM_STAT_TIPS[label];
       const fill = document.createElement("div");
       fill.style.cssText = `height: 100%; width: ${v}%; background: ${v >= 70 ? "#7fc97f" : v >= 40 ? "#e0c060" : "#e07060"};`;

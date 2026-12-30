@@ -176,8 +176,9 @@ export function createHudPanels(game: HudPanelsContext) {
   const playerBarFillEl = document.getElementById("player-bar-fill")!;
   function syncPlayerBar(players: PlayerSnapshot[]) {
     const me = players.find((p) => p.id === game.myId);
-    playerBarEl.hidden = !me || me.dead || me.maxHp <= 0;
-    if (!me || me.dead || me.maxHp <= 0) return;
+    // Whole and well: the hero bar says so already.
+    playerBarEl.hidden = !me || me.dead || me.maxHp <= 0 || me.hp >= me.maxHp;
+    if (!me || playerBarEl.hidden) return;
     const frac = Math.max(0, Math.min(1, me.hp / me.maxHp));
     playerBarLabelEl.textContent = `Health ${Math.ceil(me.hp)} / ${Math.ceil(me.maxHp)}`;
     playerBarFillEl.style.width = `${(frac * 100).toFixed(1)}%`;

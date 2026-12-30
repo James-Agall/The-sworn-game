@@ -10,7 +10,7 @@ import {
 import { TileType } from "@colony/shared/protocol";
 import type { ClientMessage, ProgressionSnapshot, StationOrder, TradeInfo } from "@colony/shared/protocol";
 import { craftWhere } from "@colony/shared/workplaces";
-import { ITEM_ICON, iconUrl } from "./spriteRegistry";
+import { goodIconUrl, ITEM_ICON } from "./spriteRegistry";
 import { TOOLS } from "./tools";
 import "./craftWindow.css";
 
@@ -34,10 +34,6 @@ const TRADE_GROUPS: { label: string; tiles: TileType[] }[] = [
   { label: "Metal", tiles: [TileType.CharcoalBurner, TileType.Bloomery, TileType.Blacksmith, TileType.StampMill, TileType.Mint] },
   { label: "Food", tiles: [TileType.Mill, TileType.Bakery, TileType.Brewery, TileType.Smokehouse, TileType.Dairy, TileType.SaltWorks, TileType.ForagerHut] },
 ];
-const STOCK_ICON: Record<string, string> = {
-  wood: "stock_wood", rock: "stock_stone", iron: "stock_ore", grain: "stock_food", meat: "stock_food", fruit: "stock_food",
-  wool: "stock_cloth", cotton: "stock_cloth", clothes: "stock_cloth", tools: "stock_tools",
-};
 const MAX_QTY = 999;
 
 let instance: CraftWindowUi | undefined;
@@ -248,7 +244,7 @@ export function setupCraftWindow(deps: CraftWindowDeps): CraftWindowUi {
       li.append(iconEl, el("span", "cw-ing-name", kept ? `${label} (kept)` : label), el("span", "cw-ing-n", `${Math.floor(have)}/${need}`));
       ing.append(li);
     };
-    for (const [k, n] of Object.entries(r.stock ?? {})) line(icon(STOCK_ICON[k] ? iconUrl(STOCK_ICON[k]) : undefined, deps.stockLabel(k)), deps.stockLabel(k), stock[k] ?? 0, n ?? 0);
+    for (const [k, n] of Object.entries(r.stock ?? {})) line(icon(goodIconUrl(k), deps.stockLabel(k)), deps.stockLabel(k), stock[k] ?? 0, n ?? 0);
     for (const [id, n] of Object.entries(r.items ?? {}) as [ItemId, number][]) line(itemIcon(id), PROGRESSION.items[id].label, itemCount(id), n);
     const tools = TRADE_TOOLS[r.station as TileType] ?? {};
     for (const [id, n] of Object.entries(r.needs ?? {}) as [ItemId, number][]) if (!(id in tools)) line(itemIcon(id), PROGRESSION.items[id].label, itemCount(id), n, true);

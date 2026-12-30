@@ -21,7 +21,7 @@ export function setupKeyStrip() {
   el.id = "key-strip";
   el.setAttribute("aria-label", "Keys");
   const style = document.createElement("style");
-  style.textContent = `#key-strip{position:fixed;left:12px;top:calc(var(--colony-header-bottom,90px) + 2px);z-index:8;pointer-events:none;padding:5px 9px;border-radius:4px;background:#241b10b8;color:#f3e6c6;font:12px/1.55 Georgia,serif}
+  style.textContent = `#key-strip{position:fixed;left:12px;top:calc(var(--colony-header-bottom,90px) + 2px);z-index:8;pointer-events:none;padding:5px 9px;border-radius:4px;background:#241b10b8;color:#f3e6c6;font:12px/1.55 var(--font-sans)}
 #key-strip[hidden],body.interior-mode #key-strip,body.campaign-mode #key-strip{display:none}
 #key-strip b{display:inline-block;min-width:74px;color:#ffe09a;font-weight:600}
 body.strategy-mode #key-strip{top:calc(var(--manage-top) + 34px)}

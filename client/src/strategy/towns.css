@@ -3,39 +3,39 @@
   position: fixed; z-index: 24; left: 50%; transform: translateX(-50%); top: calc(var(--toolbar-bottom, 120px) + 6px);
   width: min(900px, calc(100vw - 48px)); height: min(560px, calc(100vh - var(--toolbar-bottom, 120px) - 30px));
   box-sizing: border-box; padding: 8px 14px 10px; display: flex; flex-direction: column;
-  font-family: Georgia, var(--font-serif); color: #392b1d; font-size: 13px; text-align: left;
+  font-family: var(--font-sans); color: #efe8da; font-size: 13px; text-align: left;
 }
 #towns-window[hidden], #army-window[hidden] { display: none; }
-#towns-window button, #towns-window select, #army-window button { font-family: inherit; color: #392b1d; cursor: pointer; }
+#towns-window button, #towns-window select, #army-window button { font-family: inherit; color: #efe8da; cursor: pointer; }
 #towns-window button:disabled, #army-window button:disabled { cursor: default; opacity: 0.45; }
 #towns-window button[aria-pressed="true"], #army-window button[aria-pressed="true"] { background: #6e5436; color: #fff1cf; }
-.tw-head { display: flex; align-items: baseline; gap: 12px; padding-bottom: 6px; border-bottom: 1px solid #9b794e66; }
+.tw-head { display: flex; align-items: baseline; gap: 12px; padding-bottom: 6px; border-bottom: 1px solid #4c443a80; }
 .tw-head h2 { margin: 0; font-size: 21px; font-weight: normal; }
-.tw-sub { color: #6a5436; font-style: italic; flex: 1; }
+.tw-sub { color: #c3b8a4; font-style: italic; flex: 1; }
 #towns-window .tw-close, #army-window .tw-close { background: none; border: 0; font-size: 22px; line-height: 1; padding: 0 4px; }
 .tw-tabs { display: flex; gap: 4px; padding: 6px 0; }
-.tw-tabs button, .tw-amount button, .tw-act { background: #f4e3b9; border: 1px solid #9b794e; border-radius: 3px; padding: 3px 12px; }
+.tw-tabs button, .tw-amount button, .tw-act { background: #2a2722; border: 1px solid #4c443a; border-radius: 3px; padding: 3px 12px; }
 .tw-body { flex: 1; min-height: 0; display: flex; gap: 12px; }
 .tw-list { width: 170px; flex: none; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
-.tw-town { display: flex; flex-direction: column; text-align: left; padding: 3px 7px; background: #f4e3b955; border: 1px solid transparent; border-radius: 3px; }
+.tw-town { display: flex; flex-direction: column; text-align: left; padding: 3px 7px; background: #2a272280; border: 1px solid transparent; border-radius: 3px; }
 .tw-town span { font-size: 11px; opacity: 0.85; }
 .tw-main { flex: 1; min-width: 0; overflow: auto; }
 .tw-main h3 { margin: 0; font-size: 17px; font-weight: normal; }
-.tw-note { margin: 4px 0; font-style: italic; color: #6a5436; }
-.tw-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 3px 0; border-bottom: 1px solid #9b794e33; }
+.tw-note { margin: 4px 0; font-style: italic; color: #c3b8a4; }
+.tw-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 3px 0; border-bottom: 1px solid #4c443a80; }
 .tw-name { min-width: 150px; font-weight: bold; }
 .tw-meta { flex: 1; }
 .tw-amount { display: flex; align-items: center; gap: 4px; margin: 4px 0; }
 .tw-table { width: 100%; border-collapse: collapse; }
-.tw-table th, .tw-table td { text-align: left; padding: 2px 6px; border-bottom: 1px solid #9b794e33; white-space: nowrap; }
-.tw-table th { font-size: 11px; text-transform: uppercase; color: #7a5f3c; }
+.tw-table th, .tw-table td { text-align: left; padding: 2px 6px; border-bottom: 1px solid #4c443a80; white-space: nowrap; }
+.tw-table th { font-size: 11px; text-transform: uppercase; color: #c3b8a4; }
 .tw-table .tw-act { padding: 1px 8px; }
 .tw-deal { background: #cfe0a466; }
-.tw-total td { font-weight: bold; border-top: 1px solid #9b794e88; }
-.tw-warn { margin: 4px 0; color: #8a2b1a; font-weight: bold; }
+.tw-total td { font-weight: bold; border-top: 1px solid #4c443a88; }
+.tw-warn { margin: 4px 0; color: #f0917c; font-weight: bold; }
 .tw-main h3.tw-gap { margin-top: 10px; }
 /* Q4.1 party screen: one table, filtered by where people are. */
 #army-window { width: min(1040px, calc(100vw - 48px)); }
 #army-window .tw-main { flex: 1; min-height: 0; }
-#army-window tr.tw-warn td { color: #8a2b1a; }
+#army-window tr.tw-warn td { color: #f0917c; }
 #army-window .tw-table td:last-child { white-space: normal; }

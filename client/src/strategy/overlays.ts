@@ -28,7 +28,7 @@ export class StrategyOverlays {
     this.legend.id = "overlay-legend";
     this.legend.hidden = true;
     const style = document.createElement("style");
-    style.textContent = `#overlay-legend{position:fixed;right:44px;top:var(--manage-top);z-index:8;width:210px;padding:8px 10px;border:1px solid #7a5a2c;border-radius:4px;background:#241b10e0;color:#fbecc8;font:13px/1.45 Georgia,serif;pointer-events:none}
+    style.textContent = `#overlay-legend{position:fixed;right:44px;top:var(--manage-top);z-index:8;width:210px;padding:8px 10px;border:1px solid #4c443a;border-radius:4px;background:#241b10e0;color:#fbecc8;font:13px/1.45 var(--font-sans);pointer-events:none}
 #overlay-legend b{display:block;margin-bottom:3px;color:#f3da98}
 #overlay-legend div{overflow-wrap:anywhere}
 body:not(.strategy-mode) #overlay-legend,body.interior-mode #overlay-legend{display:none}`;

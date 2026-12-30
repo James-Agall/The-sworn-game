@@ -1,3 +1,4 @@
+import { goodIconUrl } from "./spriteRegistry";
 import { keyName } from "./keymap";
 import { sound } from "./soundTriggers";
 import { miniGameOpen } from "./minigames/overlay";
@@ -76,7 +77,7 @@ body.strategy-mode #hl-talk-prompt, body.facing-site #hl-talk-prompt { display: 
 .hl-needs .hb-meter { flex: 1; height: 6px; }
 #hl-food { background: #e69138; }
 #hl-rest { background: #6fa8dc; }
-#hl-status { font-size: 10px; color: #8b1a1a; min-height: 0; }
+#hl-status { font-size: 10px; color: #f0917c; min-height: 0; }
 #hs-needs .hl-food { background: #e69138; }
 #hs-needs .hl-rest { background: #6fa8dc; }
 #hs-needs .hl-energy { background: #5cc34a; }
@@ -416,7 +417,7 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
       const n = l.pack[g] ?? 0;
       const row = el("div", { class: "hs-good" });
       const icon = el("span", { class: "hs-good-icon", "aria-hidden": "true" }, PACK_LABEL[g].charAt(0));
-      const img = el("img", { src: `/sprites/icon-${g}.png`, alt: "" });
+      const img = el("img", { src: goodIconUrl(g), alt: "" });
       img.addEventListener("error", () => img.remove());
       icon.append(img);
       const info = el("span", { class: "hs-good-info" });

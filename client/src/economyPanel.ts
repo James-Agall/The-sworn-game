@@ -3,7 +3,7 @@ import { PROGRESSION, type ItemId } from "@colony/shared/progression";
 import { modItems } from "@colony/shared/mods";
 import { TileType } from "@colony/shared/protocol";
 import type { ClientMessage, ServerMessage } from "@colony/shared/protocol";
-import { ITEM_ICON } from "./spriteRegistry";
+import { goodIconUrl, ITEM_ICON } from "./spriteRegistry";
 import { COLONIST_ACTION_STATES, FOOD_WORKER_BUSY_STATES } from "./unitVisuals";
 
 export type GoodKey =
@@ -227,7 +227,7 @@ export function setupEconomyPanel(deps: EconomyPanelDeps): EconomyPanelUi {
     heading: g.heading,
     label: g.heading === "Crafted" ? "Crafted & tools" : g.heading,
     // The resource is Hemp (internal key "cotton" is kept so the protocol stays unchanged).
-    rows: g.goods.map((good) => ({ key: good.key, label: good.label, icon: `/sprites/icon-${good.key === "cotton" ? "hemp" : good.key}.png`, good: good.key })),
+    rows: g.goods.map((good) => ({ key: good.key, label: good.label, icon: goodIconUrl(good.key), good: good.key })),
   }));
   for (const [id, def] of Object.entries(PROGRESSION.items) as [ItemId, (typeof PROGRESSION.items)[ItemId]][]) {
     groupRows.find((g) => g.heading === ITEM_GROUP_HEADING[def.group])!.rows.push({ key: `item:${id}`, label: def.label, icon: ITEM_ICON[`item:${id}`] });
@@ -383,6 +383,12 @@ export function setupEconomyPanel(deps: EconomyPanelDeps): EconomyPanelUi {
     for (const g of GOODS_GROUPS) for (const good of g.goods) {
       setGoodCount(good.key, snap[good.key]);
       latestStock[good.key] = snap[good.key];
+    }
+    // The strip along the top (hudLayout.ts).
+    const store: Record<string, number> = { food: snap.grain + snap.meat + snap.fruit, wood: snap.wood, rock: snap.rock, iron: snap.iron };
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>("#strip-stores [data-store]"))) {
+      const n = String(Math.floor(store[el.dataset.store!]));
+      if (el.textContent !== n) el.textContent = n;
     }
     if (!deps.craftPanelHidden()) deps.renderCraftPanel();
     // Sections stay hidden (not greyed out) until their building exists.

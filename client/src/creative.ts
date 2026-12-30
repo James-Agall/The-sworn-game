@@ -41,18 +41,18 @@ const HELP = [
 const CSS = `
 #creative-panel { position: fixed; top: 52px; right: 12px; z-index: 60; width: 340px; max-height: calc(100vh - 80px); overflow-y: auto;
   background: #ead9b0; color: #3b2a14; border: 2px solid #7a5a2a; border-radius: 6px; box-shadow: 0 4px 18px rgba(0,0,0,.45);
-  font: 13px/1.35 Georgia, serif; padding: 8px 10px; }
+  font: 13px/1.35 var(--font-sans); padding: 8px 10px; }
 #creative-panel[hidden] { display: none; }
 #creative-panel h3 { margin: 2px 0 6px; font-size: 15px; display: flex; justify-content: space-between; }
 #creative-panel .cr-tabs { display: flex; gap: 3px; flex-wrap: wrap; margin-bottom: 6px; }
-#creative-panel button { font: inherit; background: #d8c08a; color: #3b2a14; border: 1px solid #7a5a2a; border-radius: 4px; padding: 2px 7px; cursor: pointer; }
-#creative-panel button:hover { background: #e9d39f; }
+#creative-panel button { font: inherit; background: #38332e; color: #efe8da; border: 1px solid #4c443a; border-radius: 4px; padding: 2px 7px; cursor: pointer; }
+#creative-panel button:hover { background: #38332e; }
 #creative-panel button.on { background: #7a5a2a; color: #f6ecd2; }
-#creative-panel select, #creative-panel input { font: inherit; background: #f6ecd2; color: #3b2a14; border: 1px solid #7a5a2a; border-radius: 3px; }
+#creative-panel select, #creative-panel input { font: inherit; background: #2a2722; color: #efe8da; border: 1px solid #4c443a; border-radius: 3px; }
 #creative-panel input[type=number] { width: 60px; }
 #creative-panel .cr-row { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
 #creative-panel .cr-row > span:first-child { min-width: 64px; font-weight: bold; }
-#creative-panel .cr-sec { border-top: 1px solid #b89a62; margin-top: 6px; padding-top: 4px; }
+#creative-panel .cr-sec { border-top: 1px solid #4c443a; margin-top: 6px; padding-top: 4px; }
 #creative-panel ul { margin: 4px 0 0 16px; padding: 0; font-size: 12px; }
 `;
 

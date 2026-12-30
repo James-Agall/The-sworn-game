@@ -21,21 +21,21 @@ const CANVAS_PX = 434;
 const CSS = `
 #camp-editor { position: fixed; top: 52px; left: 12px; z-index: 61; width: 470px; max-height: calc(100vh - 80px); overflow-y: auto;
   background: #ead9b0; color: #3b2a14; border: 2px solid #7a5a2a; border-radius: 6px; box-shadow: 0 4px 18px rgba(0,0,0,.45);
-  font: 13px/1.35 Georgia, serif; padding: 8px 10px; }
+  font: 13px/1.35 var(--font-sans); padding: 8px 10px; }
 #camp-editor[hidden] { display: none; }
 #camp-editor h3 { margin: 2px 0 6px; font-size: 15px; display: flex; justify-content: space-between; }
-#camp-editor button { font: inherit; background: #d8c08a; color: #3b2a14; border: 1px solid #7a5a2a; border-radius: 4px; padding: 2px 7px; cursor: pointer; }
-#camp-editor button:hover { background: #e9d39f; }
+#camp-editor button { font: inherit; background: #38332e; color: #efe8da; border: 1px solid #4c443a; border-radius: 4px; padding: 2px 7px; cursor: pointer; }
+#camp-editor button:hover { background: #38332e; }
 #camp-editor button.on { background: #7a5a2a; color: #f6ecd2; }
-#camp-editor select, #camp-editor input { font: inherit; background: #f6ecd2; color: #3b2a14; border: 1px solid #7a5a2a; border-radius: 3px; }
+#camp-editor select, #camp-editor input { font: inherit; background: #2a2722; color: #efe8da; border: 1px solid #4c443a; border-radius: 3px; }
 #camp-editor input[type=number] { width: 52px; }
 #camp-editor .ce-row { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
 #camp-editor .ce-row > span:first-child { min-width: 58px; font-weight: bold; }
 #camp-editor .ce-pal button { padding: 1px 5px; font-size: 12px; }
 #camp-editor .ce-pal i { display: inline-block; width: 10px; height: 10px; margin-right: 3px; border: 1px solid #3b2a14; vertical-align: -1px; }
 #camp-editor canvas { display: block; margin: 6px auto; background: #c9d6a0; cursor: crosshair; image-rendering: pixelated; }
-#camp-editor .ce-errs { color: #9a1c1c; font-size: 12px; margin: 2px 0 0 16px; padding: 0; }
-#camp-editor .ce-ok { color: #2a6a2a; font-size: 12px; }
+#camp-editor .ce-errs { color: #f0917c; font-size: 12px; margin: 2px 0 0 16px; padding: 0; }
+#camp-editor .ce-ok { color: #a5cfa9; font-size: 12px; }
 `;
 
 function blankRows(n: number): string[] {

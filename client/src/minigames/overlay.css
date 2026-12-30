@@ -1,7 +1,7 @@
 /* Phase 7b mini games (overlay.ts). Parchment from menuSkin.css (.menu-scroll). */
 #mini-game { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: #120c0699; }
 #mini-game[hidden] { display: none; }
-.mini-panel { width: min(720px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto; box-sizing: border-box; padding: 10px 18px 14px; font-family: Georgia, var(--font-serif); color: #392b1d; font-size: 14px; text-align: left; }
+.mini-panel { width: min(720px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto; box-sizing: border-box; padding: 10px 18px 14px; font-family: var(--font-sans); color: #392b1d; font-size: 14px; text-align: left; }
 .mini-panel button, .mini-panel select { font-family: inherit; color: #392b1d; cursor: pointer; }
 .mini-panel button:disabled { cursor: default; opacity: 0.45; }
 .mini-head { display: flex; align-items: baseline; gap: 12px; padding-bottom: 6px; margin-bottom: 8px; border-bottom: 1px solid #9b794e66; }

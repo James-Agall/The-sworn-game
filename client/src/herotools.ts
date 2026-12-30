@@ -105,12 +105,12 @@ body.adventure-mode #hero-hotbar #spell-bar { gap: 3px; margin-left: 4px; paddin
 /* Placeholders: empty weapon slots and unlearnt spell slots (faint dashed frames, hotkey label kept). */
 #hero-hotbar .hh-slot.hh-ph, body.adventure-mode #hero-hotbar .spell-btn:disabled { background: rgba(0,0,0,.18) !important; border-style: dashed !important;
   opacity: .55; cursor: default; box-shadow: none; }
-body.adventure-mode #hero-hotbar .spell-btn { width: 40px; height: 40px; padding: 2px; background: #3a3a34; border: 2px solid #7a5530; }
+body.adventure-mode #hero-hotbar .spell-btn { width: 40px; height: 40px; padding: 2px; background: #3a3a34; border: 2px solid #4c443a; }
 body.adventure-mode #hero-hotbar .spell-btn kbd { left: 2px; top: 0; right: auto; bottom: auto; }
 #hero-hotbar .hh-tools { display: flex; gap: 3px; }
 #hero-hotbar .hh-slots { display: flex; gap: 3px; padding: 4px; background: #5a3a1c; border: 2px solid #2e1d0c; border-radius: 4px;
   box-shadow: inset 0 0 0 1px #8a6236, 0 3px 10px rgba(0,0,0,.55); pointer-events: auto; }
-#hero-hotbar .hh-slot { position: relative; width: 36px; height: 36px; background: #3a3a34; border: 2px solid #7a5530; border-radius: 3px;
+#hero-hotbar .hh-slot { position: relative; width: 36px; height: 36px; background: #3a3a34; border: 2px solid #4c443a; border-radius: 3px;
   display: flex; align-items: center; justify-content: center; cursor: pointer; }
 #hero-hotbar .hh-weapons { display: flex; gap: 3px; }
 #hero-hotbar .hh-slot .hs-item { width: 26px; height: 26px; margin: 0; pointer-events: none; }

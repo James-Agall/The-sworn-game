@@ -122,15 +122,14 @@ export function setupMenus(groups: MenuGroup[], own: { busy: () => boolean; toSt
   }, true);
   const style = document.createElement("style");
   style.textContent = `#menu-groups{display:flex;gap:4px}.menu-group{position:relative}
-.menu-group-list{position:absolute;left:0;top:calc(100% + 4px);z-index:40;min-width:150px;display:flex;flex-direction:column;gap:2px;padding:6px;background:#efe0b8;border:3px ridge #a98d5c;border-radius:4px;box-shadow:0 6px 16px #0007}
+.menu-group-list{position:absolute;left:0;top:calc(100% + 4px);z-index:40;min-width:150px;display:flex;flex-direction:column;gap:2px;padding:6px;background:#2a2722;border:1px solid #4c443a;border-radius:4px;box-shadow:0 6px 16px #0007}
 .menu-group-list[hidden],.menu-group-list .menu-item[hidden]{display:none}
-#control-buttons .menu-group-list .menu-item{text-align:left;font:13px Georgia,serif;color:#34291e;text-shadow:none;background:transparent;border:0;box-shadow:none;padding:7px 10px;cursor:pointer;white-space:nowrap}
-#control-buttons .menu-group-list .menu-item:hover{background:#d2b988}
+#control-buttons .menu-group-list .menu-item{text-align:left;font:13px var(--font-sans);color:#efe8da;text-shadow:none;background:transparent;border:0;box-shadow:none;padding:7px 10px;cursor:pointer;white-space:nowrap}
+#control-buttons .menu-group-list .menu-item:hover{background:#38332e}
 body:not(.strategy-mode) .strategy-menu{display:none!important}
-#control-buttons>:is(#craft-btn,#hero-btn,#quests-btn,#work-btn,#chronicle-btn,#guide-btn,#hl-family-btn,#creative-btn),#campaign-btn,#party-btn,#control-buttons #next-bar-toggle{display:none!important}
-body:not(.strategy-mode) #control-buttons #next-bar{display:none!important}
+#control-buttons>:is(#craft-btn,#hero-btn,#quests-btn,#work-btn,#chronicle-btn,#guide-btn,#hl-family-btn,#creative-btn),#campaign-btn,#party-btn,#town-card #next-bar-toggle{display:none!important}
+body:not(.strategy-mode) #town-card #next-bar{display:none!important}
 #control-buttons{width:auto!important}
-body:not(.strategy-mode) #colony-stats>:not(:has(#stat-time)):not(#stat-food-row):not(#stat-calendar):not(#stat-threat-row):not(#stat-winter-warn),body:not(.strategy-mode) #colony-stats #stat-happiness{display:none!important}
-body:not(.strategy-mode) #colony-header{width:auto!important;max-width:calc(100vw - 420px)}`;
+body:not(.strategy-mode) #town-card{display:none!important}`;
   document.head.append(style);
 }

@@ -17,12 +17,12 @@ const CSS = `
 #guide-panel{position:relative;width:min(980px,calc(100vw - 32px));height:min(720px,calc(100vh - 32px));max-height:none;box-sizing:border-box;display:flex;flex-direction:column;text-align:left;padding:18px 20px 14px;overflow:hidden}
 #guide-panel .menu-title{font-size:26px;margin:0 40px 8px 0}
 #guide-close{position:absolute;top:10px;right:12px;font:inherit;font-size:24px;line-height:1;background:none;border:0;color:var(--ink);cursor:pointer}
-#guide-search{font:inherit;font-size:14px;width:100%;box-sizing:border-box;padding:6px 9px;margin:0 0 10px;color:var(--ink);background:rgba(255,236,180,.55);border:1px solid rgba(90,52,24,.6);border-radius:3px}
+#guide-search{font:inherit;font-size:14px;width:100%;box-sizing:border-box;padding:6px 9px;margin:0 0 10px;color:var(--ink);background:#2a27228c;border:1px solid rgba(90,52,24,.6);border-radius:3px}
 #guide-search:focus{outline:2px solid var(--seal);outline-offset:0}
 .guide-cols{display:flex;gap:16px;flex:1;min-height:0}
 #guide-nav{flex:0 0 200px;display:flex;flex-direction:column;gap:3px;overflow-y:auto}
-#guide-nav button{font:inherit;font-size:13.5px;text-align:left;padding:5px 8px;color:var(--ink);background:rgba(255,236,180,.3);border:1px solid rgba(90,52,24,.45);border-radius:3px;cursor:pointer}
-#guide-nav button:hover{background:rgba(255,236,180,.65)}
+#guide-nav button{font:inherit;font-size:13.5px;text-align:left;padding:5px 8px;color:var(--ink);background:#2a272280;border:1px solid rgba(90,52,24,.45);border-radius:3px;cursor:pointer}
+#guide-nav button:hover{background:#2a2722a6}
 #guide-nav button[aria-current="page"]{color:var(--seal-ink);background:linear-gradient(180deg,var(--seal),var(--seal-dark));border-color:var(--wood-dark)}
 #guide-body{flex:1;min-width:0;overflow-y:auto;padding-right:6px;font-size:14px;line-height:1.45}
 #guide-body h3{margin:0 0 2px;font-size:20px}
@@ -33,12 +33,12 @@ const CSS = `
 #guide-body .guide-ctl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:3px 12px;margin:4px 0 6px;font-size:13px}
 #guide-body .guide-keys{white-space:nowrap}
 #guide-body .guide-ctx{font-size:11.5px;color:var(--ink-faint);font-style:italic}
-#guide-body kbd{display:inline-block;font:12px var(--font-sans);padding:1px 5px;margin:1px 0;color:var(--ink);background:rgba(255,246,214,.85);border:1px solid rgba(90,52,24,.6);border-bottom-width:2px;border-radius:3px}
+#guide-body kbd{display:inline-block;font:12px var(--font-sans);padding:1px 5px;margin:1px 0;color:var(--ink);background:#2a2722d9;border:1px solid rgba(90,52,24,.6);border-bottom-width:2px;border-radius:3px}
 #guide-body .guide-note{font-size:12px;color:var(--ink-faint)}
-#guide-body .guide-box{margin:8px 0;padding:6px 10px;background:rgba(255,236,180,.3);border:1px solid rgba(90,52,24,.35);border-radius:3px}
+#guide-body .guide-box{margin:8px 0;padding:6px 10px;background:#2a272280;border:1px solid rgba(90,52,24,.35);border-radius:3px}
 #guide-body .guide-hit{margin:10px 0}
 #guide-body .guide-hit a{color:var(--seal);cursor:pointer;text-decoration:underline}
-#guide-body mark{background:rgba(201,148,80,.6);color:inherit;padding:0 1px}
+#guide-body mark{background:#38332e99;color:inherit;padding:0 1px}
 #guide-body .guide-empty{font-style:italic;color:var(--ink-faint)}
 @media (max-width:720px),(max-height:520px){
   #guide-panel{padding:12px 12px 10px;height:calc(100vh - 16px);width:calc(100vw - 16px)}

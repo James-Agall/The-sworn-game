@@ -3,7 +3,7 @@
 declare const __APP_VERSION__: string;
 export const APP_VERSION = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "dev";
 export const AUTHOR = "James Argall";
-const SOFTWARE = "PixiJS, Electron and ws (MIT licence)";
+const SOFTWARE = "PixiJS, Electron and ws (MIT licence). Lettering: Alegreya, Grenze and Grenze Gotisch (SIL Open Font Licence)";
 
 export interface AudioCredit { title: string; author: string; license: string; music: boolean }
 export function audioCredits(md: string): AudioCredit[] {

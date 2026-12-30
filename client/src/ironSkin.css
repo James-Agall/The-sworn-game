@@ -1,0 +1,246 @@
+/* "Iron" (2026-12-30): dark, slim panels that leave the world in view. One strip along the top, the hero and tools at the
+   bottom, windows on the right. The title screen hangs as a red banner over the town. Loaded last, over menuSkin.css. */
+@font-face { font-family:"Alegreya Sans";font-weight:400;font-display:swap;src:url("/fonts/alegreya-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family:"Alegreya Sans";font-weight:500;font-display:swap;src:url("/fonts/alegreya-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family:"Alegreya Sans";font-weight:700;font-display:swap;src:url("/fonts/alegreya-sans-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family:"Alegreya SC";font-weight:500;font-display:swap;src:url("/fonts/alegreya-sc-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family:"Grenze";font-weight:500;font-display:swap;src:url("/fonts/grenze-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family:"Grenze";font-weight:700;font-display:swap;src:url("/fonts/grenze-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family:"Grenze Gotisch";font-weight:500;font-display:swap;src:url("/fonts/grenze-gotisch-latin-500-normal.woff2") format("woff2"); }
+:root {
+  --panel:#191715fa; --raise:#2c2824; --raise-2:#3a332b; --line:#4c443a; --accent:#c9472f; --leaf:#86b89f; --gold:#e3b04b;
+  --ink:#efe8da; --ink-soft:#d0c5b0; --ink-faint:#b8ac97;
+  --parch-1:#2a2722; --parch-light:#3a332b; --parch-mid:#1d1b18; --parch-dark:#2c2824; --parch-burn:#4c443a;
+  --wood:#6b6052; --wood-dark:#4c443a; --rod-light:#4c443a; --rod-mid:#3a332b; --seal:#c9472f; --seal-dark:#8c2f1e; --seal-ink:#fff;
+  --sel-ink:#86b89f; --mood-good:#a5cfa9; --mood-warn:#e6b25e; --mood-bad:#f0917c;
+  --font-sans:"Alegreya Sans","Segoe UI",system-ui,sans-serif; --font-serif:"Alegreya Sans","Segoe UI",system-ui,sans-serif;
+  --font-title:"Alegreya SC","Palatino Linotype",Georgia,serif; --font-banner:"Grenze Gotisch","Grenze",Georgia,serif;
+  --paper:linear-gradient(transparent,transparent); --burn-lg:var(--paper); --burn-sm:var(--paper); --paper-edge:0 0 0 transparent; --rod:none; --rod-h:none;
+  color-scheme:dark; scrollbar-color:#6b6052 transparent;
+}
+:is(#economy-panel,#build-panel,#minimap-frame)::before,:is(#economy-panel,#build-panel,#minimap-frame)::after { display:none!important; }
+.menu-title,#hs-title,.bp-head>span:first-child,.cw-head h2,#progression-book h2 { font-family:var(--font-title)!important;font-weight:500!important;letter-spacing:0; }
+
+/* Buttons and fields */
+:is(.cmd-btn,.econ-btn,.bp-btn,.tool-btn,.category-tab,.menu-btn,.cw-btn,.cw-views button,.reg-tab,#progression-book button,.hs-tabs button,.seg button,#next-bar-toggle) {
+  background:var(--raise)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:3px!important;box-shadow:none!important;text-shadow:none!important;letter-spacing:0;text-transform:none; }
+:is(.cmd-btn,.econ-btn,.bp-btn,.tool-btn,.category-tab,.menu-btn,.cw-btn,.cw-views button,.reg-tab,#progression-book button,.hs-tabs button,.seg button):hover:not(:disabled) { background:var(--raise-2)!important;border-color:var(--wood)!important; }
+:is(.category-tab.selected,.cw-views button[aria-pressed=true],.reg-tab.active,#progression-book button[aria-pressed=true],.hs-tabs button.active,.seg button[aria-checked=true],.seg button.active) { background:#e9dfcc!important;color:#211d19!important;border-color:#e9dfcc!important; }
+.tool-btn.selected { background:var(--raise-2)!important;border-color:var(--leaf)!important; }
+select,input[type=text],input[type=password],input[type=number],input[type=search] { background:#131210!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:3px; }
+input[type=checkbox],input[type=range],progress { accent-color:var(--leaf); }
+
+/* The strip along the top: stores, the day, speed on the left; windows on the right. */
+#colony-header { position:fixed;inset:0 0 auto 0;height:48px;box-sizing:border-box;padding:0 calc(var(--menus-width,330px) + 14px) 0 16px!important;display:flex;align-items:center;gap:18px;z-index:12;border:0!important;border-radius:0!important;box-shadow:0 2px 8px #0005!important;font-size:15px;white-space:nowrap; }
+#strip-stores { flex:none;display:flex;gap:16px; }
+#strip-stores span { display:flex;align-items:center;gap:5px; }
+#strip-stores img { width:24px;height:24px; }
+#strip-stores b { font-weight:500;font-size:16px;font-variant-numeric:tabular-nums; }
+#colony-stats { display:flex;align-items:center;overflow:hidden;flex:0 1 auto;gap:14px;border:0!important;padding:0!important;margin:0!important;font-size:15px!important;color:var(--ink-soft);min-width:0; }
+#colony-stats>* { margin:0!important;line-height:1.2; }
+#colony-stats .econ-row { gap:12px;justify-content:flex-start; }
+#colony-stats #sundial { width:22px;height:22px; }
+#colony-commands { flex:none;display:flex;align-items:center;gap:2px;order:3; }
+#colony-commands #time-controls { display:flex;gap:0;border:0;margin:0;padding:0; }
+#control-buttons { position:fixed;top:0;right:8px;height:48px;display:flex;align-items:center;gap:2px;z-index:13;padding:0;background:none;border:0;box-shadow:none; }
+:is(#control-buttons,#colony-commands) .control-btn { height:48px;padding:0 11px!important;min-width:0;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:var(--ink)!important;text-shadow:none;font:500 16px var(--font-sans)!important;letter-spacing:0; }
+#colony-commands .control-btn { color:var(--ink-faint)!important;padding:0 8px!important;font-size:15px!important; }
+:is(#control-buttons,#colony-commands) .control-btn:hover { background:#ffffff14!important;color:#fff!important; }
+:is(#control-buttons,#colony-commands) .control-btn:is(.active,[aria-expanded=true]) { color:#fff!important;box-shadow:inset 0 -3px 0 var(--accent)!important; }
+#colony-commands #strategy-btn { color:var(--ink)!important; }
+#menu-groups { gap:0!important; }
+#menu-dropdown { position:relative; }
+.menu-group-list,#menu-dropdown-list { top:100%!important;border-radius:0 0 4px 4px!important;background:var(--panel)!important;border:1px solid var(--line)!important;border-top:0!important;padding:6px!important;box-shadow:0 8px 20px #0007!important; }
+.menu-group:last-child .menu-group-list { left:auto;right:0; }
+#control-buttons :is(.menu-group-list,#menu-dropdown-list) .menu-item { font:500 16px var(--font-sans);color:var(--ink);background:transparent;border:0;padding:9px 12px;text-align:left; }
+#control-buttons :is(.menu-group-list,#menu-dropdown-list) .menu-item:is(:hover,:focus-visible) { background:var(--raise-2); }
+#time-status { top:56px;background:var(--panel);color:var(--ink);font-family:var(--font-sans);font-size:14px; }
+
+/* Under the strip, left: the town in a few lines (strategy mode). */
+#town-card { position:fixed;left:16px;top:60px;z-index:9;width:250px;box-sizing:border-box;padding:12px 14px;display:flex;flex-direction:column;gap:3px;background:var(--panel);border-radius:4px;color:var(--ink-soft);font:15px/1.35 var(--font-sans); }
+#town-card .econ-row { display:flex;justify-content:flex-start;gap:4px 12px;flex-wrap:wrap;padding:0;margin:0; }
+#town-card .econ-row:first-child { font-size:17px;font-weight:700;color:var(--ink);gap:6px; }
+#town-card #stat-happiness { margin-left:auto;font-weight:500;font-size:15px; }
+#town-card :is(#stat-settlements:empty,#stat-difficulty) { display:none; }
+#town-card>div { margin:0!important; }
+#town-card #next-bar { position:static!important;transform:none!important;width:auto;max-width:none;padding:8px 0 0;margin-top:6px!important;border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none;color:var(--ink);font:14px/1.35 var(--font-sans);white-space:normal; }
+#town-card #next-bar .nb-label { display:none; }
+#town-card #next-bar-text { white-space:normal;overflow:visible; }
+body.stockpile-open #town-card { left:300px; }
+body:is(.interior-mode,.campaign-mode) #town-card { display:none!important; }
+
+/* The stores, folded to a tab on the left edge */
+:is(#economy-panel-toggle,#build-panel-toggle) { background:var(--panel)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:none!important;font-family:var(--font-sans);font-size:15px; }
+#economy-panel { top:48px!important;bottom:0!important;max-height:none;border-width:0 1px 0 0!important;border-radius:0!important;padding:14px 4px 14px 14px!important;font-size:15px; }
+
+/* Right-hand sheets: the build list and every window that is looked at beside the world */
+#build-panel { top:48px!important;bottom:0!important;width:350px;padding:18px 18px 12px!important;border-width:0 0 0 1px!important;border-radius:0!important;font-size:15px; }
+#build-panel-toggle.panel-open { right:350px; }
+#build-category-tabs { gap:4px; }
+.category-tab { height:34px;padding:0 11px;font-size:15px;font-weight:500; }
+#build-requirements { font-size:15px;line-height:1.4;border-bottom:1px solid var(--line);margin-bottom:0;color:var(--ink-soft); }
+#toolbar { gap:0; }
+#toolbar .tool-btn { min-height:62px;padding:6px 10px;font-size:17px;font-weight:500;border-width:0 0 1px!important;border-radius:0!important;background:transparent!important; }
+#toolbar .tool-btn:hover { background:var(--raise)!important; }
+#toolbar .tool-btn.selected { background:var(--raise-2)!important;box-shadow:inset 0 0 0 2px var(--leaf)!important; }
+#toolbar .build-tool-icon { width:50px;height:50px;margin-right:13px; }
+:is(#building-panel,#trade-panel,#quest-panel,#work-panel,#chronicle-panel) { top:48px;right:0;left:auto;bottom:0;transform:none;max-height:none;overflow-y:auto;box-sizing:border-box;padding:18px 20px;background:var(--panel)!important;border:0!important;border-left:1px solid var(--line)!important;border-radius:0!important;box-shadow:-6px 0 20px #0005!important;font-size:15px; }
+#building-panel { width:min(350px,100vw); }
+#trade-panel { right:min(350px,100vw);width:min(420px,calc(100vw - 350px)); }
+:is(#quest-panel,#chronicle-panel) { width:min(440px,100vw); }
+#work-panel { width:min(900px,100vw); }
+#craft-window { left:auto;right:0;top:48px;bottom:0;height:auto;width:min(920px,100vw);padding:16px 20px!important;border-width:0 0 0 1px!important;border-radius:0!important;color:var(--ink);font-size:15px; }
+#progression-book { top:48px;right:0;bottom:0;max-height:none;width:min(920px,100vw);padding:16px 20px;border-width:0 0 0 1px!important;border-radius:0!important; }
+#person-card { top:60px;background:var(--panel);border-color:var(--line);width:270px;font-size:15px; }
+.bp-head { font-size:22px;border-bottom:0; }
+.bp-head button,.cw-close,#hs-close { color:var(--ink)!important;background:transparent!important;border:0!important;font-size:24px;min-width:36px;min-height:36px;cursor:pointer; }
+
+/* The bottom: the hero, the tools, the map */
+#hero-bar { left:16px!important;bottom:16px!important;width:300px!important;grid-template-columns:1fr 62px;padding:10px 12px!important;border:0!important;transition:left .15s; }
+body.stockpile-open #hero-bar { left:290px!important; }
+#hero-bar #hb-name { font:500 15px var(--font-sans);color:var(--ink-soft); }
+.vital { width:62px;flex-basis:62px;font:500 14px var(--font-sans);color:var(--ink); }
+.vital-art { width:42px;height:42px; }
+.vital-label { display:none; }
+.vital.low .vital-value { color:var(--mood-bad); }
+#hero-bar #hl-pack-btn { width:60px;padding:0;background:transparent!important;border:0!important;font:500 13px var(--font-sans); }
+#hl-pack-btn img { width:44px;height:44px; }
+#hero-bar>.hb-meter.stam { border:0;height:5px;background:var(--raise-2); }
+#hero-hotbar .hh-slots { background:var(--panel)!important;border:0!important;padding:6px;border-radius:4px; }
+#hero-hotbar .hh-slot,body.adventure-mode #hero-hotbar .spell-btn { background:var(--raise)!important;border:2px solid transparent!important; }
+#hero-hotbar .hh-slot.on { background:#4a4034!important;border-color:var(--leaf)!important;box-shadow:none; }
+#hero-hotbar :is(.hh-slot,.spell-btn) kbd { font:500 11px var(--font-sans);color:var(--ink-faint);background:none;border:0;padding:0; }
+#minimap-frame { right:16px;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:4px;overflow:hidden; }
+body.strategy-mode #minimap-frame { left:16px;right:auto!important; }
+body.strategy-mode.stockpile-open #minimap-frame { left:300px; }
+#combat-guide { background:var(--panel)!important;border:0!important;border-radius:4px;color:var(--ink-soft)!important;font:14px/1.35 var(--font-sans)!important; }
+#key-strip { background:var(--panel)!important;color:var(--ink-soft)!important;font:14px/1.5 var(--font-sans)!important;padding:10px 14px!important;left:16px!important;top:60px!important; }
+#key-strip b { color:var(--ink)!important; }
+body.strategy-mode #key-strip { left:282px!important; }
+body.strategy-mode.stockpile-open #key-strip { left:566px!important; }
+#goal-tracker { right:16px;width:250px;box-sizing:border-box;padding:12px 14px;background:var(--panel);border:0;border-radius:4px;box-shadow:none;font-size:15px; }
+#build-panel:not(.collapsed)~#goal-tracker { right:366px; }
+#goal-tracker .goal-heading { font:500 14px var(--font-sans);letter-spacing:0;text-transform:none;color:var(--ink-faint); }
+#rank-goals li { font-size:15px!important; }
+:is(#player-bar,#boss-bar) { background:var(--panel);border:0;border-radius:4px;color:var(--ink); }
+#command-bar,#regiment-cards { background:var(--panel)!important;border:0!important;border-radius:4px!important;box-shadow:none!important; }
+#regiment-cards { left:200px;right:16px; }
+body.stockpile-open #regiment-cards { left:484px; }
+#build-panel:not(.collapsed)~#regiment-cards { right:366px; }
+/* No regiments yet: nothing to pick from. */
+#regiment-cards:has(.reg-tab.active[data-tab=all]):has(.reg-list:empty) { display:none!important; }
+#mode-tip { right:auto!important;left:50%;transform:translateX(-50%);bottom:24px!important;width:min(420px,calc(100vw - 32px))!important;background:var(--panel)!important;border-color:var(--line)!important;font:16px/1.4 var(--font-sans)!important; }
+#mode-tip h3 { font:500 21px var(--font-title); }
+
+/* The hero's sheet */
+#hero-modal { justify-content:flex-end;align-items:stretch;background:#0d0b0966;top:48px; }
+#hero-sheet.menu-scroll { width:min(980px,100vw);max-height:none;height:100%;box-sizing:border-box;padding:18px 24px;border-width:0 0 0 1px!important;border-radius:0!important;font-size:15px; }
+#hs-doll>.hs-socket,.hs-socket,#hs-inv .hs-slot-empty { background:#ffffff0a;border-color:var(--line); }
+
+/* The title screen: a banner over the town */
+#main-menu { background:#23301c url("/menu/title.jpg") 32% 0/cover no-repeat;image-rendering:pixelated;overflow:auto;padding:0 16px 24px;box-sizing:border-box;align-items:flex-start; }
+#main-menu>.menu-scroll { image-rendering:auto;position:relative;width:min(480px,100%);min-height:min(728px,calc(100vh - 24px));box-sizing:border-box;margin:0 auto;max-height:none;overflow:visible;padding:40px 56px 96px;text-align:center;background:#8f2a22!important;color:#f3ead6!important;border:0!important;border-radius:0!important;box-shadow:none!important;clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 60px),0 100%);
+  --ink:#f3ead6;--ink-soft:#f3ead6;--ink-faint:#f0d9c4;--line:#b9574a;--raise:#6f1d17;--raise-2:#1f3148;--mood-bad:#ffd0c0;font-family:"Grenze",Georgia,serif;font-size:18px; }
+#main-menu>.menu-scroll:has(#menu-main[hidden]) { width:min(680px,100%);text-align:left; }
+#main-menu>.menu-scroll::before { content:"";display:block;width:62px;height:70px;margin:0 auto;background:url("/menu/shield.svg") center/contain no-repeat; }
+#main-menu .menu-title { margin:8px 0 2px;text-align:center;font:500 62px/.95 var(--font-banner)!important;color:#f3ead6; }
+#main-menu .menu-sub { margin:8px 0 22px;text-align:center;font:500 19px "Grenze",Georgia,serif;color:#f3ead6; }
+#main-menu .menu-btn { width:100%;margin:0;min-height:48px;padding:0 14px;font:500 22px "Grenze",Georgia,serif;background:#1f3148!important;border:0!important;border-radius:0!important;color:#f3ead6!important; }
+#main-menu .menu-btn:hover:not(:disabled) { background:#2c4565!important; }
+#main-menu .menu-btn.secondary { background:#6f1d17!important;font-size:19px;min-height:44px; }
+#main-menu .menu-btn.secondary:hover:not(:disabled) { background:#5b1510!important; }
+#menu-main { display:grid;grid-template-columns:repeat(6,1fr);gap:8px; }
+#menu-main>* { grid-column:1/-1; }
+#menu-main>:is(#menu-guide,#menu-settings,#menu-exit) { grid-column:span 2; }
+#menu-main>:is(#menu-achievements,#menu-about) { grid-column:span 3;min-height:40px;background:none;border:0;color:#f3ead6;font:500 17px "Grenze",Georgia,serif;cursor:pointer; }
+#menu-main>:is(#menu-achievements,#menu-about):hover { text-decoration:underline; }
+#main-menu #menu-main #menu-continue:not(:disabled),#main-menu #menu-main #menu-continue:disabled~#menu-start { min-height:58px;font-size:26px;font-weight:700;background:#e3b04b!important;color:#1b1408!important; }
+#main-menu #menu-main #menu-continue:not(:disabled):hover,#main-menu #menu-main #menu-continue:disabled~#menu-start:hover { background:#f0c264!important; }
+/* No saved game: the button would do nothing. */
+#main-menu #menu-continue:disabled { display:none; }
+#main-menu .set-note { color:#f0d9c4;font-size:16px; }
+#menu-main .set-note { margin:0 0 4px; }
+#main-menu .menu-section { font:500 26px var(--font-banner);letter-spacing:0;text-transform:none;color:#f3ead6;border-color:#b9574a; }
+#main-menu :is(.menu-note,.menu-field,.menu-setting,summary) { font:500 18px/1.3 "Grenze",Georgia,serif;color:#f3ead6;border-color:#b9574a66; }
+#main-menu .menu-panel>.menu-btn { margin-top:8px; }
+#main-menu #menu-main>.menu-btn { margin-top:0; }
+#main-menu :is(select,input[type=text],input[type=password]) { background:#5b1510!important;border-color:#b9574a!important;font:500 17px "Grenze",Georgia,serif;min-height:38px; }
+#main-menu :is(.seg button,.cmd-btn) { font:500 16px "Grenze",Georgia,serif; }
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible { outline:2px solid var(--gold)!important;outline-offset:2px; }
+
+@media(max-width:1300px) { #colony-stats #stat-weather,#colony-stats #stat-threat-row { display:none; } #colony-header { gap:12px; } }
+@media(max-width:1120px) { #colony-stats .cal-cell:last-child,#colony-stats #stat-time,#time-controls [data-scale="0.25"] { display:none; } #strip-stores { gap:9px; } }
+@media(max-width:940px) { #colony-stats { display:none; } .category-tab { height:30px;padding:0 8px; } }
+@media(max-width:800px) { #control-buttons { top:48px;left:0;right:0;width:100%!important;background:var(--panel); } #colony-header { padding-right:8px!important; } :is(#town-card,#key-strip) { top:104px!important; } :is(#building-panel,#trade-panel,#quest-panel,#work-panel,#chronicle-panel,#craft-window,#progression-book,#build-panel,#economy-panel) { top:96px!important; } #trade-panel { right:0;width:100vw; } }
+@media(max-width:540px) { #main-menu>.menu-scroll { padding-left:28px;padding-right:28px; } #main-menu .menu-title { font-size:46px!important; } }
+/* The small games are drawn in ink on paper. */
+.mini-panel { background:#efe3c4!important;color:#392b1d!important;--ink:#392b1d;color-scheme:light; }
+.mini-panel :is(button,select) { background:#f8efd8!important;color:#392b1d!important;border-color:#a88856!important; }
+
+/* Second pass: every window on the right, one look for the small boxes. */
+#main-menu { background-size:max(175vw,312vh) auto;background-position:70% 0; }
+#colony-header { font-weight:400; }
+#colony-stats :is(span,div) { font-weight:500; }
+html :is(#craft-window,#towns-window,#army-window) { left:auto;right:0;top:48px;bottom:0;transform:none;width:min(920px,100vw);height:auto;max-height:none;padding:16px 20px!important;border-width:0 0 0 1px!important;border-radius:0!important;font-size:15px; }
+html :is(#craft-window,#towns-window,#army-window,#work-panel,#progression-book,#quest-panel,#chronicle-panel) { z-index:26; }
+:is(.tw-head,.aw-head) h2 { font:500 24px var(--font-title); }
+html .cw-trade { background:transparent;padding:6px 8px;font-size:15px;color:var(--ink); }
+html .cw-trade[aria-pressed=true] { background:var(--raise-2);box-shadow:inset 0 -2px 0 var(--accent);color:#fff!important; }
+html .cw-trade.unbuilt { opacity:.72;font-style:normal; }
+html :is(.cw-group,.cw-h) { font-size:14px;letter-spacing:0;text-transform:none;color:var(--ink-faint); }
+html .cw-cell { width:54px;height:54px;background:var(--raise);border:1px solid transparent; }
+html .cw-cell[aria-pressed=true] { background:#4a4034;border:2px solid var(--leaf); }
+html .cw-cell.locked .cw-icon { filter:grayscale(.6) opacity(.7); }
+html .cw-icon img { background:none; }
+html .cw-badge { background:var(--accent);color:#fff; }
+html .cw-card { width:290px;background:var(--raise);border:0;padding:14px; }
+html .cw-step button,html .cw-o-btns button { background:var(--raise-2);border-color:var(--line);color:var(--ink); }
+:is(#zone-panel,#blueprint-panel,#loot-panel,#store-panel,#party-panel,#family-panel,#prison-panel,#city-watch-panel,#home-editor,#creative-panel) { background:var(--panel)!important;color:var(--ink)!important;border:0!important;border-radius:4px!important;font:15px/1.4 var(--font-sans)!important;box-shadow:0 6px 20px #0006!important; }
+#zone-panel { top:60px!important;right:366px!important;width:280px!important; }
+#zone-panel>div:first-child { font:500 20px var(--font-title); }
+body:has(#zone-panel[style*="block"]) #goal-tracker { display:none; }
+:is(#party-panel,#family-panel,#loot-panel) { right:16px!important;left:auto!important;top:60px!important; }
+#family-panel h3 { font:500 20px var(--font-title); }
+#hl-talk-prompt { z-index:18!important;background:var(--panel)!important;color:var(--ink)!important;border:0!important;border-radius:4px;padding:6px 14px!important;font:500 16px var(--font-sans)!important; }
+#progression-book .pt-step { background:var(--raise);border-color:var(--line);color:var(--ink); }
+#progression-book .pt-step.done { background:#26352c;border-color:#4d6b58; }
+#progression-book .pt-step.avail { background:#4a4034;border-color:var(--gold); }
+#progression-book .pt-step.locked { background:#211f1c;border-color:var(--line); }
+#progression-book .pt-step small { color:var(--ink-soft); }
+#economy-panel-toggle { top:64%; }
+@media(max-width:1500px) { #stat-weather { display:none; } body.strategy-mode.stockpile-open #key-strip { display:none; } }
+@media(max-width:1300px) { #colony-commands .control-btn { padding:0 6px!important; } }
+:is(#zone-panel,#blueprint-panel) { z-index:14!important; }
+#town-card :is(div,span) { font-size:15px; }
+#town-card .econ-row:first-child :is(span:not(#stat-happiness)) { font-size:17px; }
+#build-requirements { min-height:0;padding-bottom:10px; }
+#build-requirements:empty { display:none; }
+#progress-panel { border-bottom:1px solid var(--line); }
+@media(max-width:1120px) { body.strategy-mode #colony-stats #stat-food-row,#time-controls [data-scale="0.5"] { display:none; } :is(#control-buttons,#colony-commands) .control-btn { padding:0 8px!important; } body.strategy-mode:has(#build-panel:not(.collapsed)) #key-strip { display:none; } }
+
+/* The goods: painted pictures, large enough to tell apart and scaled smoothly. */
+#strip-stores img { width:30px;height:30px;object-fit:contain;image-rendering:auto; }
+.econ-icon { width:24px;height:24px;image-rendering:auto; }
+.econ-glyph { width:24px;height:24px; }
+#economy-panel .econ-row { min-height:27px; }
+#economy-panel .econ-label { display:flex;align-items:center;gap:8px; }
+html .cw-ing .cw-icon { width:28px;height:28px; }
+:is(.cw-icon,.hs-good-icon,.pt-art) img { image-rendering:auto!important; }
+#hs-goods .hs-good { grid-template-columns:32px minmax(0,1fr) auto; }
+#hs-goods .hs-good-icon { width:30px;height:30px;background:none; }
+#hs-goods .hs-good-icon img { background:none; }
+body.stockpile-open:not(.strategy-mode) #key-strip { display:none; }
+/* Under the windows, not over their close buttons. */
+body.strategy-mode #goal-tracker { z-index:9!important; }
+
+/* Talk window: the choices in the menus' own lettering, and the ones not open yet still readable. */
+#hl-dialogue,#hl-dialogue :is(button,input,select) { font-family:var(--font-sans)!important; }
+#hl-choices { gap:4px; }
+html #hl-dialogue { width:min(680px,calc(100vw - 32px)); }
+#hl-choices button { min-height:28px;text-align:left!important;justify-content:flex-start!important;padding:3px 9px;font-size:14px;line-height:1.2;background:var(--raise);border:1px solid var(--line);color:var(--ink); }
+#hl-choices button:hover:not([disabled]) { background:var(--raise-2); }
+#hl-choices button[disabled] { opacity:1;background:none;color:var(--ink-faint); }
+#hl-choices .hl-hint-line { font-size:13px; }
+.party-actions button { background:var(--raise);border:1px solid var(--line);color:var(--ink);border-radius:3px; }
+.party-actions button[aria-pressed="true"] { background:var(--ink);border-color:var(--ink);color:#191715; }
+body.interior-mode #control-buttons { background:var(--panel); }

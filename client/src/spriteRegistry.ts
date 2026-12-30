@@ -57,7 +57,14 @@ export const ROOM_STAT_ICON: Record<string, string> = {
   Size: iconUrl("stat_size"), Beauty: iconUrl("stat_beauty"), Cleanliness: iconUrl("stat_cleanliness"), Warmth: iconUrl("stat_warmth"),
 };
 // Zones panel stockpile filters (StockCategory; "other" has none).
-export const stockIconUrl = (category: string): string | undefined => (category === "other" ? undefined : iconUrl(`stock_${category}`));
+// The goods as painted, without the framed tiles of the stock_* set: those turn to brown blots at list size.
+const STOCK_CATEGORY_ICON: Record<string, string> = {
+  wood: "/sprites/icon-wood.png", stone: "/sprites/icon-rock.png", metal: "/sprites/icon-iron.png", ore: iconUrl("item_ironBloom"), food: iconUrl("item_bread"),
+  cloth: "/sprites/icon-clothes.png", tools: "/sprites/icon-tools.png", medicine: iconUrl("item_herbs"), weapons: iconUrl("gear/stock_weapon_t3"), armour: iconUrl("gear/stock_armour_t3"),
+};
+export const stockIconUrl = (category: string): string | undefined => (category === "other" ? undefined : STOCK_CATEGORY_ICON[category] ?? iconUrl(`stock_${category}`));
+// One of the basic goods (GoodKey). The resource is Hemp; its key stayed "cotton".
+export const goodIconUrl = (good: string): string => `/sprites/icon-${good === "cotton" ? "hemp" : good}.png`;
 // Resources panel: items and gear that have a fitting icon (the rest keep the lettered chip).
 export const ITEM_ICON: Record<string, string> = {
   "item:stoneKnife": iconUrl("item_stoneKnife"),
@@ -106,6 +113,11 @@ export const ITEM_ICON: Record<string, string> = {
   "item:manure": iconUrl("item_manure"),
   ...COMPLETED_ITEM_ICONS,
   ...Object.fromEntries(["pitchfork","smelterTools","potterTools","brewingVat","smokingRacks","foragingBasket","jewelerTools","blowpipe","coinDies","woodenMallet"].map(id=>["item:"+id,"/sprites/trades/"+id+".png"])),
+  // Goods whose own picture was drawn for another part of the game.
+  "item:ironAxe": iconUrl("tool_axe"), "item:ironScythe": iconUrl("tool_scythe"), "item:ironShears": iconUrl("item_shears"), "item:ironShovel": "/sprites/resources-complete/woodenShovel.png",
+  "item:rope": "/sprites/minigames/bells/rope.png", "item:truffles": "/sprites/minigames/truffles/truffle.png",
+  "item:woodenSpear": iconUrl("gear/spear_t1"), "item:leatherArmour": iconUrl("gear/stock_armour_t1"),
+  ...Object.fromEntries(["rowboat","fishingBoat","riverBarge","seaShip"].map(id=>["item:"+id,"/sprites/boats/"+id+".png"])),
   // Furniture (crafting plan step 4): the house interior's own furniture art, front view.
   ...Object.fromEntries(["bed","table","chair","chest","shelf"].map(id=>["item:"+id,`/sprites/interiors-v2/${id}_s.png`])),
   ...Object.fromEntries([1, 2, 3, 4].flatMap((t) => [[`gear:weapon:${t}`, iconUrl(`gear/stock_weapon_t${t}`)], [`gear:armour:${t}`, iconUrl(`gear/stock_armour_t${t}`)]])),

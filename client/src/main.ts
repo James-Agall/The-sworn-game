@@ -37,6 +37,7 @@ import { setupGuide } from "./guide/guidePanel";
 import { setupEconomyPanel } from "./economyPanel";
 import "./economySkin.css";
 import "./menuSkin.css";
+import "./ironSkin.css";
 import { heroArt, loadHeroAppearanceArt } from "./heroAppearance";
 import { type HeroVisual } from "@colony/shared/protocol";
 import { autumnFrame, loadAutumnPeople, movementFacing, type Cardinal } from "./autumnAnimations";
@@ -2745,10 +2746,10 @@ async function main() {
     if (dx !== lastSentDx || dy !== lastSentDy) sendInput();
   });
   // F8: the stockpile list is for planning; with the hero it is folded up (its tab stays, to hand goods in or take some).
-  let stockpilePlanned = true;
+  let stockpilePlanned = false; // the strip along the top shows the main stores
   function stockpileFor(strategy: boolean) {
     const panel = document.getElementById("economy-panel")!, open = !panel.classList.contains("collapsed");
-    if (!strategy) stockpilePlanned = open;
+    if (!strategy && strategyCam.inStrategy) stockpilePlanned = open;
     if (open !== (strategy && stockpilePlanned)) document.getElementById("economy-panel-toggle")!.click();
   }
   stockpileFor(false);

@@ -24,7 +24,7 @@ const TIPS: Record<ModeTip, { title: string; button: string; page: string; text:
 
 export function setupModeTips(deps: { send: (m: { type: "modeTipSeen"; tip: ModeTip }) => void; open: Record<ModeTip, () => void>; inMode: (id: ModeTip) => boolean; busy: () => boolean }) {
   const style = document.createElement("style");
-  style.textContent = `#mode-tip{position:fixed;right:44px;bottom:240px;z-index:60;width:300px;box-sizing:border-box;padding:12px 14px;border:1px solid var(--ink,#3a2a1a);border-radius:4px;background:var(--parch-1,#f1e0b4);color:var(--ink,#2c2014);box-shadow:0 6px 18px #0007;font:14px/1.4 Georgia,serif}
+  style.textContent = `#mode-tip{position:fixed;right:44px;bottom:240px;z-index:60;width:300px;box-sizing:border-box;padding:12px 14px;border:1px solid var(--ink,#3a2a1a);border-radius:4px;background:var(--parch-1,#2a2722);color:var(--ink,#efe8da);box-shadow:0 6px 18px #0007;font:14px/1.4 var(--font-sans)}
 #mode-tip[hidden]{display:none}#mode-tip h3{margin:0 0 6px;font-size:16px}#mode-tip p{margin:0 0 8px}#mode-tip div{display:flex;gap:6px;flex-wrap:wrap}
 .mode-tip-lit{outline:2px solid #f1c40f;outline-offset:2px}`;
   document.head.append(style);
