@@ -502,6 +502,8 @@ export function healStructure(tx: number, ty: number, amount: number) {
 }
 
 // Mob damage to the building (or Town Center) at a tile; at 0 HP it is destroyed.
+// What the player never builds, by name when it falls.
+const CAMP_NAMES: Partial<Record<TileType, string>> = { [TileType.BanditTower]: "Bandit tower", [TileType.BanditTent]: "Bandit tent", [TileType.BanditHall]: "Bandit hall" };
 export function damageBuilding(tx: number, ty: number, amount: number) {
   const a=anchorOfTile(tx,ty);tx=a.x;ty=a.y;
   const t = state.tiles[tileIndex(tx, ty)] as TileType;
@@ -542,7 +544,7 @@ export function damageBuilding(tx: number, ty: number, amount: number) {
     setTile(index, TileType.Rubble);
     broadcastTileUpdate(tx, ty, TileType.Rubble);
   }
-  broadcastEvent("death", `${BUILDING_NAMES[t] ?? "A building"} destroyed`);
+  broadcastEvent("death", `${BUILDING_NAMES[t] ?? CAMP_NAMES[t] ?? "A building"} destroyed`);
 }
 
 // Flattened [tile index, hp permille] per damaged building and Town Center (see damagedBuildings).

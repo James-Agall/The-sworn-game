@@ -139,7 +139,7 @@ export function stepSimulation() {
   if (!nightNow && state.wasNight) {
     // Q3b.2: bodies still holding gear stay to be looted (spoils.ts); every other grave goes at dawn.
     pruneBodiesAtDawn();
-    broadcastEvent("dawn", "Dawn breaks — the colony survived the night");
+    broadcastEvent("dawn", state.townCenters.length ? "Dawn breaks — the colony survived the night" : "Dawn breaks");
     // Clans: each clan feeds its own colonists from its own stock, and its own soldiers may desert.
     forEachClan(() => {
       directorDawn(Math.floor(state.cycleTick / GAME_DAY_TICKS));
