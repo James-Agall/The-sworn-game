@@ -6,7 +6,7 @@ import { loadBuildingTemplates } from "./src/buildingTemplates.js";
 import { loadSettlementTemplates } from "./src/settlementTemplates.js";
 import { loadSiteTemplates } from "./src/siteTemplates.js";
 import { generateWorld } from "./src/worldgen.js";
-import { clans, mobs, players, state } from "./src/state.js";
+import { clans, mobs, players, raidGroups, state } from "./src/state.js";
 import { withClan } from "./src/clans.js";
 import { setTile } from "./src/chunks.js";
 import { tileIndex } from "./src/tiles.js";
@@ -15,6 +15,8 @@ import { progressForSave, progressionSnapshot, restoreProgress } from "./src/pro
 import { spawnColonistForPost } from "./src/colonists.js";
 import { snapshotDirty } from "./src/items.js";
 import { GAME_DAY_TICKS } from "./src/constants.js";
+import { damagePlayer } from "./src/combat.js";
+import "./src/downed.js";
 import { spawnRaid } from "./src/raids.js";
 import { nearestTownTavern } from "./src/tavernTip.js";
 
@@ -49,10 +51,20 @@ withClan(clans[0], () => {
   spawnRaid(1);
   assert.ok([...mobs.values()].some((m) => m.raidClan === 0));
   assert.equal(ticked()!.length, 3, "not while the raid is on");
+  // Beaten while it is on: not survived, and the next raid is the next chance.
+  Object.assign(hero, { hp: 1 });
+  players.set("h", hero as never);
+  damagePlayer(hero as never, 500);
+  assert.ok(hero.dead);
+  state.cycleTick += GAME_DAY_TICKS;
+  assert.equal(ticked()!.length, 3, "a raid that beat the hero does not count");
+  players.clear();
+  mobs.clear(); raidGroups.clear();
+  spawnRaid(2);
   state.cycleTick += GAME_DAY_TICKS;
   evaluateGoals();
   assert.equal(list(), undefined, "the list goes when all are done");
   assert.equal(state.progress.firstDays!.length, 4);
-  console.log("PASS the first raid ticks at the dawn after it, and the list goes");
+  console.log("PASS a raid that beats the hero does not count; the next one ticks at the dawn after it, and the list goes");
 });
 process.exit(0);

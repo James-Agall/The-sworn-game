@@ -413,7 +413,8 @@ export interface ClanProgress {
   tavernTold?: boolean;
   // Q5.11 (modeTips.ts): the mode tips already seen.
   modeTips?: string[];
-  // Q5.3 (firstDays.ts): the first days' goals done, and the day the first raid set out.
+  // Q5.3 (firstDays.ts): the first days' goals done, and the day the raid to survive set out (gone if a hero
+  // was beaten while it was on: the next raid counts instead, combat.ts).
   firstDays?: string[];
   firstRaid?: number;
   // Agriculture extras (server/src/agri.ts; optional: older saves have none): dawns the sourdough starter has gone

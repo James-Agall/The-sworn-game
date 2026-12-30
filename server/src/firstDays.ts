@@ -27,7 +27,7 @@ const DEFS: Def[] = [
       const t = nearestTownTavern();
       return !!t && [...players.values()].some((p) => inClan(p) && !p.dead && Math.hypot(p.x / TILE_SIZE - t.x, p.y / TILE_SIZE - t.y) <= TAVERN_FOUND_TILES);
     } },
-  { id: "raid", label: "Survive the first raid", hint: () => "Raiders come around nightfall and leave at dawn: stand with armed people at the Town Center",
+  { id: "raid", label: "Survive a raid", hint: () => "Raiders come around nightfall and leave at dawn: stand with armed people at the Town Center. If you are beaten, the next raid is another chance",
     done: () => state.progress.firstRaid !== undefined && today() > state.progress.firstRaid },
 ];
 

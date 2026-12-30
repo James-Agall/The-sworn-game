@@ -74,7 +74,7 @@ export const TOPICS: GuideTopic[] = [
         heading: "Pick a start",
         body: [
           "- New Game: you start with a Town Center, a builder and nine free villagers (ten people), a little stock and a goal card (top right) that leads you through the first days.",
-          "The Progression panel (top centre) opens with your first days: a house, food, a tavern and the first raid. Each line ticks itself when done, and the list goes once all four are.",
+          "The Progression panel (top centre) opens with your first days: a house, food, a tavern and a raid to survive on your feet. Each line ticks itself when done, and the list goes once all four are.",
           `- New Game (Wanderer): just your hero, a few stone tools and some gold, near a human settlement. Gather, trade and take work, then found a camp from the Pack panel (${costText(FOUND_CAMP_COST)}): a Town Center and two settlers. Until then there are no night raids, but from day 2 a lone bandit scout may come for you.`,
           "- New Game (Knight with a retinue): no home, but a horse (E beside it to ride), an iron sword, helmet, shield and body armour, five soldiers who follow you, 60 gold and food for the road. They draw wages and eat like any soldiers. Found a camp, or take a town.",
           "- New Game (Exiled lord): your Town Center at half strength, four burned buildings to repair, five people, half the usual stores, and the nearest town in your old seat. It hates you, but the war is yours to begin.",

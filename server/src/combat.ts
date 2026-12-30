@@ -41,7 +41,7 @@ import {
   TOWER_STATS,
 } from "./constants.js";
 import {
-  attackerSlots, buildingHp, chargeRuns, colonists, gates, gravestones, hearths, mobs, mobsWithoutRoute, ownerSiteIds, players,
+  attackerSlots, buildingHp, chargeRuns, clans, colonists, gates, gravestones, hearths, mobs, mobsWithoutRoute, ownerSiteIds, players,
   raidGroups, slotClaims, state, summonedUntil, towerCooldowns, towerEvents, wildlife,
 } from "./state.js";
 import { setTile, tileIndicesOf, tileIndicesOfAny } from "./chunks.js";
@@ -64,7 +64,7 @@ import {
   currentBuildingLevel, demolishTile, destroyTownCenter, tryLevelUpInPlace,
 } from "./construction.js";
 import { notePlayerCasualty, noteRegimentCasualty } from "./tactics.js";
-import { engageRaidGroup, stepRaidMobToward } from "./raids.js";
+import { engageRaidGroup, nightlyRaidActive, stepRaidMobToward } from "./raids.js";
 import { isCampStructure } from "./hearths.js";
 import {
   armourDamageTakenMult, bodyGearFor, heroArmourWearMult, wearHeroArmour, wearUnitArmour, pieceCondition, equipEvent, wearMobArmour, heroEvent, heroKey, heroProfileFor, heroProfileOf,
@@ -310,6 +310,9 @@ export function damagePlayer(player: Player, amount: number, indoors = false, so
     player.poisonTicksRemaining = 0;
     // Q3b.3: a band that beat the hero takes part of the army's carried spoils (spoils.ts).
     onHeroBeaten(player);
+    // First days: a raid in which a hero is beaten was not survived; the next one is the next chance (firstDays.ts).
+    const progress = clans.find((c) => c.id === (player.clan ?? 0))?.progress;
+    if (progress?.firstRaid !== undefined && nightlyRaidActive(player.clan ?? 0)) delete progress.firstRaid;
     // Q4.16: the hero is down: captured, robbed or wounded, seldom dead (downed.ts); the instant respawn below is the legacy rule.
     if (!state.legacyHeroRespawn) {
       heroFalls(player);
