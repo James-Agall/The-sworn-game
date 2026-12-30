@@ -52,6 +52,8 @@ export const MOB_MARK_DEFAULTS = {
 export const STARTING_WOOD = 80;
 export const STARTING_IRON = 60;
 export const STARTING_ROCK = 60;
+// 2026-12-30: a Quarry digs this much faster than an iron mine (rock ran short while wood piled up).
+export const QUARRY_SPEED = 1.5;
 // 60 (was 40): fields and animal farms now take ~3 days to deliver their first batch, so the
 // opening stock has to carry a ~20-consumer colony through 3 dawns (see FARM_* / FARMHAND_*).
 // Village life tuning 2026-11-03: 60 -> 80 (10 people eat 38 a dawn from day 0; 80 covers two dawns).
