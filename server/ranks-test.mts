@@ -11,7 +11,7 @@ import { newPerson, spawnVillager } from "./src/colonists.js";
 import { spawnSoldierAt } from "./src/creative.js";
 import { debugSetCrops, handleZoneEdit } from "./src/zones.js";
 import { progressForSave, progressionBlocker, progressionSnapshot, restoreProgress } from "./src/progression.js";
-import { rankView, updateRank } from "./src/ranks.js";
+import { rankCount, rankView, updateRank } from "./src/ranks.js";
 import type { Player } from "./src/types.js";
 
 const W = 60, H = 60;
@@ -60,5 +60,8 @@ restoreProgress(clan, save);
 const before = [clan.progress.rank, clan.progress.rankDone?.length];
 restoreProgress(clan, now);
 ok(!before[0] && before[1] === 3 && clan.progress.rank === 1 && Object.keys(RANK_UNLOCKS).length > 6, "saved with the world");
+const had = withClan(clan, () => { markTileRegistryStale(); state.cycleTick += 20; return rankCount("buildings"); });
+put(50, 50, TileType.Prison); put(52, 50, TileType.CityWatch);
+ok(withClan(clan, () => { markTileRegistryStale(); state.cycleTick += 20; return rankCount("buildings"); }) === had + 2, "a Prison and a City Watch count as buildings");
 console.log(`ALL PASS (${passed})`);
 process.exit(0);

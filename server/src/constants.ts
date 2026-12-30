@@ -1954,6 +1954,7 @@ export const VISION_BUILDING_TILES = new Set<TileType>([
   TileType.ChickenCoop, TileType.LivestockBarn, TileType.PigSty, TileType.SheepPen,
   TileType.MilitiaPost, TileType.MilitiaCamp2, TileType.MilitiaCamp3, TileType.WardStone,
   TileType.HunterHut, TileType.ForagerHut, TileType.BuildersGuild, TileType.Stables, TileType.SiegeWorkshop, TileType.Keep,
+  TileType.CityWatch, TileType.Prison, TileType.Dock, TileType.Shipyard,
 ]);
 export const PLAYER_COLORS = [0xe74c3c, 0x3498db, 0x2ecc71, 0xf1c40f, 0x9b59b6];
 
