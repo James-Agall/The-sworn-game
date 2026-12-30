@@ -21,9 +21,9 @@ export interface Held {
   // The day the hero last talked to them, and last brought a gift.
   talked?: number;
   gift?: number;
-  // Where they are kept: walking behind the hero `by` (player id), at the Town Hall, or (missing) in a cell. With x, y (px)
+  // Where they are kept: walking behind the hero `by` (player id) or the soldier `by` (clearing.ts), at the Town Hall, or (missing) in a cell. With x, y (px)
   // they are out in the open: also on the way to their cell. captives.ts moves them.
-  at?: "hero" | "hall";
+  at?: "hero" | "hall" | "troop";
   by?: string;
   x?: number;
   y?: number;
@@ -51,7 +51,7 @@ export function lockUp(clan: Clan, kinds: MobKind[]): number {
 // out of the stores and says whether it was all there.
 const MEAL = Math.ceil(FOOD_PER_COLONIST_PER_DAY);
 // (Those on the march with the hero live off the pack.)
-const fed = () => heldBy(state.clan).filter((h) => h.at !== "hero");
+const fed = () => heldBy(state.clan).filter((h) => h.at !== "hero" && h.at !== "troop");
 export const prisonFood = () => fed().length * MEAL;
 export function feedPrisoners(eat: (amount: number) => boolean) {
   for (const h of fed()) {
@@ -66,7 +66,7 @@ export function sanitizePrison(v: unknown, waiting?: unknown): Held[] | undefine
   const out = [...(Array.isArray(v) ? v : []), ...old].slice(0, 500).filter((h) => h && typeof h === "object" && typeof h.id === "string" && canBePrisoner(h.kind)).map((h): Held => ({
     id: h.id.slice(0, 12), kind: h.kind, done: Math.max(0, Math.min(1, Number(h.done) || 0)), ...(h.person && typeof h.person.name === "string" ? { person: h.person } : {}),
     ...(h.hungry === true ? { hungry: true } : {}), ...(Number.isFinite(h.talked) ? { talked: h.talked } : {}), ...(Number.isFinite(h.gift) ? { gift: h.gift } : {}),
-    ...(h.at === "hero" || h.at === "hall" ? { at: h.at } : {}), ...(typeof h.by === "string" ? { by: h.by.slice(0, 64) } : {}), ...(Number.isFinite(h.x) && Number.isFinite(h.y) ? { x: h.x, y: h.y } : {}),
+    ...(h.at === "hero" || h.at === "hall" || h.at === "troop" ? { at: h.at } : {}), ...(typeof h.by === "string" ? { by: h.by.slice(0, 64) } : {}), ...(Number.isFinite(h.x) && Number.isFinite(h.y) ? { x: h.x, y: h.y } : {}),
   }));
   return out.length ? out : undefined;
 }

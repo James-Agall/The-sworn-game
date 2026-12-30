@@ -357,7 +357,8 @@ export const TOPICS: GuideTopic[] = [
         heading: "Regiments and orders",
         body: [
           "Soldiers fight as regiments: a front line, archers behind, riders on the wings. In the strategy view a click selects one soldier and a double click the whole regiment, a right-click moves or attacks, and a right-drag lays the formation out along a line. Shift queues waypoints; Ctrl makes an attack-move.",
-          "Orders for the selected soldiers, each followed by a right-click on the target where it needs one: Shift+F attack-move, Shift+G follow, Shift+H hold, Shift+R retreat, Shift+C charge, Shift+B bombard.",
+          "Orders for the selected soldiers, each followed by a right-click on the target where it needs one: Shift+F attack-move, Shift+G follow, Shift+H hold, Shift+R retreat, Shift+C charge, Shift+B bombard, Shift+L clear.",
+          "Clearing a place: right-click a bandit camp, cave or ruin with soldiers selected (or Shift+L, then your own overrun mine). They march there, fight, search it and walk home with the loot, prisoners and freed villagers; it is all yours once they are back. They come out again if most of them fall. A locked coffer is left for your hero.",
           "Settings of the selected soldiers: Shift+T hold fire, Shift+V skirmish, Shift+Q the formation shape (line, block, wedge, loose or shield wall), Alt+C cycle charge for cavalry. Z / X / E set the Defensive, Normal or Aggressive stance.",
           "Ctrl+1-9 saves the selection as a task force; 1-9 in the strategy view (or Alt+1-9) selects it again, a second tap centres on it. The card bar along the bottom lists your regiments.",
         ],

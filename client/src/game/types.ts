@@ -96,7 +96,7 @@ export interface FightArrow {
   goneAt: number;
 }
 
-export type ArmedOrder = "attackMove" | "follow" | "charge" | "bombard";
+export type ArmedOrder = "attackMove" | "follow" | "charge" | "bombard" | "clear";
 
 export type StrategySetting = "holdFire" | "skirmish" | "cycleCharge" | "shape";
 

@@ -18,14 +18,14 @@ const centre = (t: TileCoord): XY => ({ x: (t.x + 0.5) * TILE_SIZE, y: (t.y + 0.
 const far = (a: XY, b: XY) => Math.hypot(a.x - b.x, a.y - b.y) / TILE_SIZE;
 
 // The beaten enemies fall in behind `p`, from where they lay.
-export function takeAlong(clan: Clan, p: Player, taken: { kind: MobKind; x: number; y: number }[]): Held[] {
-  return taken.map((t) => Object.assign(holdNew(clan, t.kind), { at: "hero" as const, by: p.id, x: t.x, y: t.y }));
+export function takeAlong(clan: Clan, p: { id: string }, taken: { kind: MobKind; x: number; y: number }[], at: "hero" | "troop" = "hero"): Held[] {
+  return taken.map((t) => Object.assign(holdNew(clan, t.kind), { at, by: p.id, x: t.x, y: t.y }));
 }
 export const withHero = (clan: Clan) => heldBy(clan).filter((h) => h.at === "hero");
 
 // ---- behind the hero ----
-const trails = new WeakMap<Player, XY[]>();
-function trailOf(p: Player): XY[] {
+const trails = new WeakMap<XY, XY[]>();
+function trailOf(p: XY): XY[] {
   let t = trails.get(p);
   const last = t?.at(-1);
   if (!t || !last || far(last, p) > 2) trails.set(p, (t = [{ x: p.x, y: p.y }]));
@@ -36,7 +36,7 @@ function trailOf(p: Player): XY[] {
   return t;
 }
 // The spot `tiles` back along the way the hero came.
-function behind(p: Player, tiles: number): XY {
+export function trailBehind(p: XY, tiles: number): XY {
   const t = trailOf(p);
   let at: XY = p, left = tiles;
   for (let i = t.length - 1; i >= 0; i--) {
@@ -47,8 +47,8 @@ function behind(p: Player, tiles: number): XY {
   }
   return at;
 }
-function stepTo(h: Held, to: XY, dt: number) {
-  const d = Math.hypot(to.x - h.x!, to.y - h.y!), step = PLAYER_SPEED * MARCH.KEEP_UP * dt;
+export function stepTo(h: Partial<XY>, to: XY, dt: number, speed = PLAYER_SPEED * MARCH.KEEP_UP) {
+  const d = Math.hypot(to.x - h.x!, to.y - h.y!), step = speed * dt;
   if (d <= step || d > MARCH.LOST_TILES * TILE_SIZE) Object.assign(h, to);
   else { h.x! += ((to.x - h.x!) / d) * step; h.y! += ((to.y - h.y!) / d) * step; }
 }
@@ -112,7 +112,7 @@ function guardNear(clan: number, at: XY): Colonist | undefined {
 }
 const waiting = (clan: Clan, from: Escort["from"]) => heldBy(clan).filter((h) => h.at === from && h.x !== undefined);
 // Everyone of a group goes where there is room for them; the first door is the guard's.
-function handOver(clan: Clan, group: Held[]): TileCoord | undefined {
+export function handOver(clan: Clan, group: Held[]): TileCoord | undefined {
   let lead: TileCoord | undefined, jailed = 0, halled = 0;
   for (const h of group) {
     const g = goalFor(clan, h as XY);
@@ -176,7 +176,7 @@ export function updateCaptives(dt: number) {
           const i = place.get(p.id) ?? 0;
           place.set(p.id, i + 1);
           // They wait where they are while the hero is indoors or down.
-          if (!p.interior && !p.dead) stepTo(h, behind(p, MARCH.FIRST_TILES + i * MARCH.GAP_TILES), dt);
+          if (!p.interior && !p.dead) stepTo(h, trailBehind(p, MARCH.FIRST_TILES + i * MARCH.GAP_TILES), dt);
         } else if (h.at === "hall") {
           const tc = townHall(h.x === undefined ? { x: 0, y: 0 } : (h as XY))?.tc;
           if (!tc) continue;
@@ -213,7 +213,7 @@ export function boundForSnapshot(): BoundView[] {
     const p = h.at === "hero" ? players.get(h.by ?? "") : undefined;
     // Out of sight in the boat's hold.
     if (p && escortHooks.afloat(p)) continue;
-    out.push([`bound${clan.id}-${h.id}`, h.kind, Math.round(h.x), Math.round(h.y), p?.id]);
+    out.push([`bound${clan.id}-${h.id}`, h.kind, Math.round(h.x), Math.round(h.y), p?.id ?? (h.at === "troop" ? h.by : undefined)]);
   }
   return out;
 }

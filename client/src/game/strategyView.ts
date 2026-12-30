@@ -15,7 +15,7 @@ import type { RegimentCard } from "../strategy/cards";
 import type { ArmyRegimentSnapshot } from "@colony/shared/protocol";
 import type { ArmyOrder, ArmyOrderGroupSnapshot, ArmyOrderKind, FormationShape } from "@colony/shared/protocol";
 import { FORMATION_SHAPES } from "@colony/shared/protocol";
-import { ORDER_LABEL, OrderMarkers } from "../strategy/orders";
+import { orderLabel, OrderMarkers } from "../strategy/orders";
 import { CaravanRoutes, ROUTE_ASK_MS } from "../strategy/caravans";
 import { StrategyOverlays } from "../strategy/overlays";
 import { BAND_COLORS, enemyBannerLabel, IntelOverlay, strengthBand } from "../strategy/intel";
@@ -154,9 +154,10 @@ export function createStrategyView(game: StrategyViewContext) {
   // attack-move, right-click an enemy = attack, Shift+G then right-click a friend = follow, Shift+H hold,
   // Shift+R retreat; Shift on any of these queues it. Shift+letter so every build hotkey stays as it is.
   // Phase 4: Shift+C then right-click an enemy = charge, Shift+B then right-click = bombard that point;
-  // right-clicking a camp hearth = attackHearth. Settings: Shift+T hold fire, Shift+V skirmish, Alt+C cycle
+  // right-clicking a bandit camp, cave or ruin (or Shift+L, then a mine too) = clear it and bring everything home; a
+  // town's keep = attackHearth. Settings: Shift+T hold fire, Shift+V skirmish, Alt+C cycle
   // charge (toggles), Shift+Q cycles the shape.
-  const ORDER_HOTKEYS: Record<string, ArmyOrderKind> = { f: "attackMove", g: "follow", h: "hold", r: "retreat", c: "charge", b: "bombard" };
+  const ORDER_HOTKEYS: Record<string, ArmyOrderKind> = { f: "attackMove", g: "follow", h: "hold", r: "retreat", c: "charge", b: "bombard", l: "clear" };
   const SETTING_HOTKEYS: Record<string, StrategySetting> = { t: "holdFire", v: "skirmish", q: "shape" };
   let armedOrder: ArmedOrder | null = null;
   // Strategy mode phase 5: enemy summaries (snapshot enemyRegiments, kept until the next), their banners,
@@ -256,7 +257,7 @@ export function createStrategyView(game: StrategyViewContext) {
   // Order panel button / hotkey: attack-move, follow, charge and bombard wait for a right-click, hold /
   // retreat go now.
   function issueOrder(kind: ArmyOrderKind, queue: boolean) {
-    if (kind === "attackMove" || kind === "follow" || kind === "charge" || kind === "bombard") {
+    if (kind === "attackMove" || kind === "follow" || kind === "charge" || kind === "bombard" || kind === "clear") {
       armOrder(armedOrder === kind ? null : kind);
       return;
     }
@@ -683,7 +684,7 @@ export function createStrategyView(game: StrategyViewContext) {
   function regimentOrderLabel(reg: ArmyRegimentSnapshot): string | undefined {
     const g = reg.unitIds.length > 0 ? orderGroupOfUnit.get(reg.unitIds[0]) : undefined;
     if (!g || !g.order || !reg.unitIds.every((id) => orderGroupOfUnit.get(id) === g)) return undefined;
-    const label = g.engaged ? "Engaged" : ORDER_LABEL[g.order.kind];
+    const label = g.engaged ? "Engaged" : orderLabel(g.order);
     return g.queue.length > 0 ? `${label} +${g.queue.length}` : label;
   }
   function setArmyRegiments(regiments: ArmyRegimentSnapshot[]) {

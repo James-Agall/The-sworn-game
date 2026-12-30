@@ -39,6 +39,7 @@ import { bodyFitsPixel, isWalkableTile } from "./pathfinding.js";
 import { isRoutedUnit, moraleDamageMult, } from "./tactics.js";
 import { attackObjectiveAt, damageHearth, nearestHostileStructure, sendAgainstHearth } from "./hearths.js";
 import { weaponDamageMult } from "./heroes.js";
+import { sendEvent } from "./construction.js";
 import { mobsNear, noteRegimentOrder, slotOffsets, slotPoint, startFormationMarch, stopFormationMarch } from "./battle.js";
 import { spellBuffDamageMult } from "./spells.js";
 import { COLONIST_VISION_OFFSETS, PLAYER_VISION_OFFSETS, fightThreatOf } from "./net.js";
@@ -249,7 +250,7 @@ export function sanitizeArmyOrder(raw: unknown): ArmyOrder | null {
     if (typeof o.targetId !== "string" || o.targetId.length === 0 || o.targetId.length > 80) return null;
     order.targetId = o.targetId;
   }
-  if (kind === "attackHearth") {
+  if (kind === "attackHearth" || kind === "clear") {
     if (!Number.isInteger(o.tileX) || !Number.isInteger(o.tileY) || !inBounds(o.tileX as number, o.tileY as number)) return null;
     order.tileX = o.tileX as number;
     order.tileY = o.tileY as number;
@@ -299,6 +300,10 @@ export function handleRegimentOrder(player: Player, msg: { regimentIds?: unknown
   for(const c of units)stopWatch(c);
   if ((order.kind === "attack" || order.kind === "charge") && !mobs.has(order.targetId!)) return;
   if (order.kind === "attackHearth" && !attackObjectiveAt(order.tileX!, order.tileY!)) return;
+  if (order.kind === "clear" && !clearHooks.valid(order.tileX!, order.tileY!, player.clan ?? 0)) {
+    sendEvent(player, "build", "There is nothing to clear there");
+    return;
+  }
   if (order.kind === "follow" && (!followTargetPos(order.targetId!) || ids.has(order.targetId!))) return;
   issueRegimentOrder(units, order, msg.queue === true);
 }
@@ -339,7 +344,7 @@ function issueRegimentOrder(units: Colonist[], order: ArmyOrder, queue: boolean)
       commandedTargets.delete(c.id);
     }
     return;
-  } else if (order.kind === "move" || order.kind === "attackMove" || (order.kind === "retreat" && order.x !== undefined)) {
+  } else if (order.kind === "move" || order.kind === "attackMove" || order.kind === "clear" || (order.kind === "retreat" && order.x !== undefined)) {
     for (const c of units) delete c.marchWith;
   }
   // Battle engine: more than COMPANY_MAX units march and fight as several companies side by side.
@@ -366,6 +371,14 @@ function issueRegimentOrder(units: Colonist[], order: ArmyOrder, queue: boolean)
 
 // Shift appends to the group's queue (a hold / follow / finished order gives way at once), a plain order
 // replaces its orders but keeps its formation memory.
+// The "clear" order's own doings (clearing.ts, which needs this file: hence the hooks).
+export const clearHooks: {
+  valid: (tx: number, ty: number, clan: number) => boolean;
+  start: (g: OrderGroup, order: ArmyOrder, members: Colonist[]) => void;
+  step: (g: OrderGroup, members: Colonist[], order: ArmyOrder) => void;
+  inside: (c: Colonist) => boolean;
+} = { valid: () => false, start: () => {}, step: () => {}, inside: () => false };
+
 function queueOrStart(prev: OrderGroup, order: ArmyOrder, queue: boolean) {
   if (queue && prev.current && prev.current.kind !== "hold" && prev.current.kind !== "follow" && prev.current.kind !== "bombard") {
     if (prev.queue.length < ARMY_ORDER_QUEUE_MAX) prev.queue.push(order);
@@ -677,6 +690,10 @@ export function startArmyOrder(g: OrderGroup, order: ArmyOrder) {
       }
       return;
     }
+    case "clear":
+      for (const c of members) pendingRallies.delete(c.id);
+      clearHooks.start(g, order, members);
+      return;
     case "bombard":
       for (const c of members) {
         pendingRallies.delete(c.id);
@@ -841,7 +858,8 @@ export function attackMoveContact(members: Colonist[]): { mob: Mob; member: Colo
   return best;
 }
 
-export function updateAttackMove(g: OrderGroup, members: Colonist[]) {
+// `arrive`: what to do there (a "clear" order goes on from it); `structures` false: walls and tents on the way are left be.
+export function updateAttackMove(g: OrderGroup, members: Colonist[], arrive = () => finishArmyOrder(g, members), structures = true) {
   // A member counts as fighting while it closes on / strikes its target (a stale target on an idle member
   // kept the group "fighting" forever, so it never resumed).
   const fighting = members.some((c) => !!c.targetMobId && mobs.has(c.targetMobId) && (c.state === "attacking" || c.state === "engaging"));
@@ -850,7 +868,7 @@ export function updateAttackMove(g: OrderGroup, members: Colonist[]) {
   const contact = fighting && g.engaged ? null : attackMoveContact(members);
   // Forts phase A: with no enemy in reach, a hostile site's structure within the alert range of the group
   // is attacked (walls on the way get breached); the march resumes once it falls, as after a fight.
-  if (!contact && !fighting && tileOwner.size > 0) {
+  if (structures && !contact && !fighting && tileOwner.size > 0) {
     let busy = members.some((c) => c.targetHearthId?.startsWith(STRUCTURE_TARGET_PREFIX));
     if (!busy) {
       const c0 = centroidOf(members);
@@ -867,7 +885,7 @@ export function updateAttackMove(g: OrderGroup, members: Colonist[]) {
     }
   }
   if (!g.engaged && !contact) {
-    if (groupArrived(g, members)) finishArmyOrder(g, members);
+    if (groupArrived(g, members)) arrive();
     return;
   }
   // Battle engine phase 2 fix: members already trading blows when the group first notices (a marching block
@@ -1015,6 +1033,8 @@ export function updateOrderGroups() {
       if (!mob || mob.hp <= 0) finishArmyOrder(g, members);
     } else if (o.kind === "charge") {
       updateChargeOrder(g, members);
+    } else if (o.kind === "clear") {
+      clearHooks.step(g, members, o);
     } else if (o.kind === "attackHearth") {
       if (!attackObjectiveAt(o.tileX!, o.tileY!)) finishArmyOrder(g, members);
     }

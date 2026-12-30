@@ -38,6 +38,7 @@ import { childrenOf, spouseOf } from "./family.js";
 import { handleDropGear, handleDropGood, handlePickupGround, groundDebug, resetGroundItems } from "./groundItems.js";
 import { gatherBodies, spoilsDebug } from "./spoils.js";
 import { takeAlong } from "./captives.js";
+import { sanitizeClearings } from "./clearingSave.js";
 import { PACK_GOODS, type PackGood } from "@colony/shared/herolife";
 import { handleDialogueChoice, handleGatherStop, handleHeroAction, handleHeroTool, handleInteract, heroLifeDebug, heroSpeedMult, lifeOf, setNeedsOverride } from "./herolife.js";
 import { dressFromStores, heroCold, updateWinter, winterDawn, winterDebug } from "./winter.js";
@@ -1549,6 +1550,14 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
       ? Array.from(tileIndicesOf(msg.find as TileType), (i) => ({ tx: i % state.WORLD_TILES_X, ty: Math.floor(i / state.WORLD_TILES_X), owner: ownerAt(i), clan: clanIdAt(i % state.WORLD_TILES_X, Math.floor(i / state.WORLD_TILES_X)) }))
       : undefined;
     reply({ ...(why !== undefined ? { why } : {}), ...(found ? { found } : {}), ...interiorDebug(player), world: { x: player.x, y: player.y }, cycleTick: state.cycleTick, night: isNightNow() });
+  } else if (msg.op === "clearings") {
+    // clearing.ts: the troops out clearing a place and what they carry, as saved; stores, townsfolk, prisoners.
+    // `reload`: as after loading a save.
+    const clan = clanOf(player), held = heldBy(clan);
+    if (msg.reload === true) clan.progress.clearings = sanitizeClearings(JSON.parse(JSON.stringify(clan.progress.clearings ?? [])));
+    withClan(clan, () => reply({ tick: state.cycleTick, list: clan.progress.clearings ?? [], saved: sanitizeClearings(JSON.parse(JSON.stringify(clan.progress.clearings ?? []))) ?? [], stock: { ...state.stock }, bound: held.filter((h) => h.at === "troop").length, held: held.filter((h) => h.at !== "troop").length,
+      inside: [...colonists.values()].filter((c) => (c.state as string) === "inside").length,
+      people: [...colonists.values()].filter((c) => c.person && (c.clan ?? 0) === clan.id).length }));
   } else if (msg.op === "prison") {
     // F12: `done`: how far the clan's first prisoners have come over; replies who is held.
     const held = heldBy(clanOf(player));

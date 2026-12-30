@@ -59,7 +59,7 @@ import { stepRaidMobToward } from "./raids.js";
 import { hearthStep } from "./hearths.js";
 import { equipEvent, heroBaseStats, heroCombatStats, heroTestEvent, playerMaxHp, weaponDamageMult, wearUnitWeapon } from "./heroes.js";
 import { heroAutoCast, spellBuffDamageMult, spellBuffSpeedMult } from "./spells.js";
-import { bombardPoint, bombardStep, isCommandable, unitOrderKind } from "./orders.js";
+import { bombardPoint, bombardStep, clearHooks, isCommandable, unitOrderKind } from "./orders.js";
 import { clanIdAt, clanTownCenters, inClan, moraleKey } from "./clans.js";
 import { levyRegimentName } from "./vassals.js";
 
@@ -475,6 +475,13 @@ export function returnToRally(c: Colonist, dt: number, speed: number) {
 // stands in for the unit's rally point for its own tick only; the real one (and what is saved) never changes. A
 // player order or a new rally point drops the temporary post first (tacticPostOf).
 export function updateGuardColonist(c: Colonist, dt: number) {
+  if (clearHooks.inside(c)) {
+    c.targetMobId = null;
+    c.targetHearthId = null;
+    c.path = [];
+    c.state = "inside";
+    return;
+  }
   // Q2.1: a Neutral man on his own post (not in a regiment order, a follower, the watch, a wall post or a task
   // force) under archer fire stands back out of bow range the same way.
   let post: { x: number; y: number } | undefined = tacticPostOf(c);

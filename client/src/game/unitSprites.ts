@@ -279,7 +279,8 @@ export function createUnitSprites(game: UnitSpritesContext) {
       showWagon(c, entry);
       return;
     }
-    let hidden = false;
+    // ("inside": troops clearing a camp, cave or mine, server clearing.ts.)
+    let hidden = c.state === "inside";
     if (HIDE_AT_POST_KINDS.has(c.kind)) {
       const postCenterX = c.postX * game.tileSize + game.tileSize / 2;
       const postCenterY = c.postY * game.tileSize + game.tileSize / 2;

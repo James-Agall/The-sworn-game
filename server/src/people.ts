@@ -295,7 +295,13 @@ export function rescuePrisoners(h: HearthState, attackerKey?: string) {
 
 // `n` freed captives of camp `h` join clan `clanId`; with no settlement standing they wait at the fallen camp
 // (prisonersWaiting) and come in at dawn (prisonersDawnForClan). Returns how many came in now.
+// clearing.ts: captives freed by troops on a "clear" order walk home with them first.
+export const freedHooks: { take: ((n: number) => void) | null } = { take: null };
 export function settleCaptives(h: HearthState, clanId: number, n: number): number {
+  if (freedHooks.take) {
+    freedHooks.take(n);
+    return n;
+  }
   const p = tileToPixelCenter(h);
   return withClan(clanById(clanId), () => {
     const { names, where } = admitPrisoners(n, p.x, p.y);

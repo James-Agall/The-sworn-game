@@ -639,19 +639,20 @@ function lootFor(r: MineRec, li: number, m: MineMob): string[] {
 }
 
 // A monster dies (by the hero `p`, or soldiers): loot to the mine's clan; the last one clears the layer.
-function killMob(r: MineRec, li: number, m: MineMob, p: Player | null) {
+// `led`: whose troops did it, with no hero there (clearing.ts).
+function killMob(r: MineRec, li: number, m: MineMob, p: Player | null, led?: Player) {
   m.hp = 0;
   if(m.specialId){r.defeatedSpecials??=[];if(!r.defeatedSpecials.includes(m.specialId))r.defeatedSpecials.push(m.specialId);}
   if(m.warden&&!m.robbed)dropWardenKey(keyOf(r.tx,r.ty),li,m.x,m.y);
-  if(p&&m.specialId)storyEvent(p,'defeat',keyOf(r.tx,r.ty),m.specialId);
-  const got = withClan(r.encounter?clanById(p?.clan??0):clanAt(r), () => lootFor(r, li, m));
+  if((p??led)&&m.specialId)storyEvent((p??led)!,'defeat',keyOf(r.tx,r.ty),m.specialId);
+  const got = withClan(r.encounter?clanById((p??led)?.clan??0):clanAt(r), () => lootFor(r, li, m));
   if (p) {
     heroRewardsForKill({ kind: m.kind, mark: HungerMark.None, isDeserter: false, maxHp: m.maxHp, damage: m.damage } as unknown as Mob, "p:" + p.id);
     sendTo(p, { type: "event", category: "build", text: `${(m.specialId?SPECIAL_BY_ID.get(m.specialId)?.name:undefined)??m.kind.replace(/[A-Z]/g, (ch) => " " + ch.toLowerCase())} slain: ${got.join(", ")}` });
   }
   const L = r.layers[li];
   L.mobs = L.mobs.filter((q) => q.hp > 0);
-  if (L.mobs.length === 0 && L.status === "infested") clearLayer(r, li, p ? "you" : "your soldiers",p);
+  if (L.mobs.length === 0 && L.status === "infested") clearLayer(r, li, p ? "you" : "your soldiers",p??led);
 }
 
 // ---- inside: the hero's swing, the monsters' hunt ----
@@ -1000,6 +1001,34 @@ function riskPreview(r: MineRec, soldiers: number): MineInfo["preview"] {
 // `mineAssault`: the soldiers near your infested mine go in (a Mine: its shallowest infested layer). Resolved at once
 // in rounds of a second: each soldier strikes the first monster standing (its damage per cooldown), each monster bites a
 // random soldier (soldiers can die). All monsters dead: cleared.
+// One second of soldiers against a layer's monsters.
+function strikeRound(r: MineRec, li: number, squad: Colonist[], led?: Player): MobKind[] {
+  const L = r.layers[li], killed: MobKind[] = [];
+  for (const c of squad.filter((c) => colonists.has(c.id) && c.hp > 0)) {
+    const m = aliveIn(L)[0];
+    if (!m) break;
+    const st = unitStats(c);
+    m.hp -= (st.damage * TICK_RATE) / Math.max(1, st.cooldown);
+    if (m.hp <= 0) {
+      killed.push(m.kind);
+      killMob(r, li, m, null, led);
+    }
+  }
+  for (const m of aliveIn(L)) {
+    const hit = squad.filter((c) => colonists.has(c.id) && c.hp > 0);
+    if (hit.length === 0) break;
+    damageColonist(hit[Math.floor(Math.random() * hit.length)], (m.damage * TICK_RATE) / Math.max(1, m.cdTicks));
+  }
+  return killed;
+}
+// clearing.ts: a round against the first infested layer; who fell to it and how many are left in the whole place.
+export function assaultRound(tx: number, ty: number, squad: Colonist[], led?: Player): { killed: MobKind[]; left: number } {
+  const r = mineRecAt(tx, ty), li = r ? r.layers.findIndex((L) => L.status === "infested") : -1;
+  if (!r || li < 0) return { killed: [], left: 0 };
+  const killed = strikeRound(r, li, squad, led);
+  return { killed, left: r.layers.reduce((n, L) => n + (L.status === "infested" ? aliveIn(L).length : 0), 0) };
+}
+
 export function handleMineAssault(p: Player, tx: unknown, ty: unknown) {
   if (typeof tx !== "number" || typeof ty !== "number" || !inBounds(tx, ty)) return;
   const r = mineRecAt(tx, ty);
@@ -1015,21 +1044,7 @@ export function handleMineAssault(p: Player, tx: unknown, ty: unknown) {
     for (let round = 0; round < MINE_ASSAULT_MAX_ROUNDS && aliveIn(L).length > 0; round++) {
       const up = squad.filter((c) => colonists.has(c.id) && c.hp > 0);
       if (up.length === 0) break;
-      for (const c of up) {
-        const m = aliveIn(L)[0];
-        if (!m) break;
-        const st = unitStats(c);
-        m.hp -= (st.damage * TICK_RATE) / Math.max(1, st.cooldown);
-        if (m.hp <= 0) {
-          killed++;
-          killMob(r, li, m, null);
-        }
-      }
-      for (const m of aliveIn(L)) {
-        const hit = squad.filter((c) => colonists.has(c.id) && c.hp > 0);
-        if (hit.length === 0) break;
-        damageColonist(hit[Math.floor(Math.random() * hit.length)], (m.damage * TICK_RATE) / Math.max(1, m.cdTicks));
-      }
+      killed += strikeRound(r, li, up).length;
     }
     const lost = squad.filter((c) => !colonists.has(c.id) || c.hp <= 0).length;
     const left = aliveIn(L).length;

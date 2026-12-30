@@ -654,7 +654,7 @@ export interface EnemyRegimentSnapshot {
 // of up to ARMY_ORDER_QUEUE_MAX waypoints. Formations come from formation.ts (planOrderFormation).
 // Phase 4 adds charge (shock / fast members run at a mob, cavalry cycle-charge), bombard (catapults shell
 // the point x, y each reload) and attackHearth (the group attacks the camp hearth at tileX, tileY).
-export type ArmyOrderKind = "move" | "attackMove" | "retreat" | "hold" | "follow" | "attack" | "charge" | "bombard" | "attackHearth";
+export type ArmyOrderKind = "move" | "attackMove" | "retreat" | "hold" | "follow" | "attack" | "charge" | "bombard" | "attackHearth" | "clear";
 export const ARMY_ORDER_QUEUE_MAX = 8;
 export interface ArmyOrder {
   kind: ArmyOrderKind;
@@ -669,9 +669,11 @@ export interface ArmyOrder {
   width?: number;
   // follow: a colonist id or "p:<playerId>"; attack / charge: a mob id.
   targetId?: string;
-  // attackHearth: the hearth's tile.
+  // attackHearth: the hearth's tile. clear: the camp, cave, ruin or mine.
   tileX?: number;
   tileY?: number;
+  // clear (server clearing.ts fills it in): how far they are; x, y = where they march meanwhile.
+  stage?: "go" | "fight" | "inside" | "search" | "home";
 }
 // Strategy mode phase 4 (additive): a regiment's formation shape (formation.ts planOrderFormation). line =
 // the phase 3 layout (a block, or a line when a width is given); block = a square; wedge = a triangle

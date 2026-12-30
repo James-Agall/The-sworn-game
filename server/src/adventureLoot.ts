@@ -159,6 +159,20 @@ export function explorationClear(key:string,p?:Player|null){
  const r=rooms.get(roomKey(key,0));if(!r)return;if(!p){if(r.kind==='camp'){for(const o of r.plan.objects.filter(o=>o.kind==='cage'))stateOf(r,o).opened=true;change(r);}return;}for(const o of r.plan.objects.filter(o=>o.kind==='cage'))freeCage(p,r,o,stateOf(r,o),r.kind==='camp');
 }
 export function explorationAttack(p:Player,reachTiles:number,strike?:CombatStrike,damageMult=1,origin:{x:number;y:number}=p.interior!){const r=current(p);if(!r||p.dead)return false;const o=r.plan.objects.filter(o=>['crate','barrel','pot','barricade','oil','alarm'].includes(o.kind)&&!stateOf(r,o).opened&&reach(p,r,o,reachTiles,origin as NonNullable<Player["interior"]>)&&(!strike||strikeContains(strike,origin,{x:(o.x+.5)*TILE_SIZE,y:(o.y+.5)*TILE_SIZE},8))).sort((a,b)=>Math.hypot(a.x+.5-p.interior!.x/TILE_SIZE,a.y+.5-p.interior!.y/TILE_SIZE)-Math.hypot(b.x+.5-p.interior!.x/TILE_SIZE,b.y+.5-p.interior!.y/TILE_SIZE))[0];if(!o)return false;const s=stateOf(r,o);s.hp=Math.max(0,(s.hp??o.maxHp??1)-playerDamage(p)*damageMult*(strike?.heavy&&hasAdventureTrait(heroProfileOf(p).equipment,'breach')?2:1));if(s.hp<=0){s.opened=true;if(['barricade','oil','alarm'].includes(o.kind))destroySpecial(p,r,o,s);else collect(p,r,o,s);}else change(r);return true;}
+// clearing.ts: troops search a cleared place: every container that is not locked, into the clan's stores (which they carry
+// home). `locked`: how many coffers stay shut for a hero with the keys.
+export function troopLoot(key:string,locked:(n:number)=>void){
+ const r=rooms.get(roomKey(key,0));if(!r)return;let shut=0;
+ for(const o of r.plan.objects){
+  if(!['chest','cache','crate','barrel','pot'].includes(o.kind))continue;const s=stateOf(r,o);if(empty(s))continue;
+  if(o.locked&&!s.opened){shut++;continue;}
+  s.opened=true;const loot=s.loot??=rollLoot(r,o);
+  for(const g of Object.keys(loot.goods) as PackGood[]){(state.stock as Record<string,number>)[g]+=loot.goods[g]??0;loot.goods[g]=0;}
+  for(const [id,n]of Object.entries(loot.items))if(n){addItem(id as ItemId,n);loot.items[id as ItemId]=0;}
+  state.stock.gold+=loot.gold;loot.gold=0;
+ }
+ change(r);if(shut)locked(shut);
+}
 export function explorationSave(key:string,li:number):ExplorationSave|undefined{const id=roomKey(key,li),r=rooms.get(id);return r?{version:1,...(r.dropped?{dropped:{...r.dropped}}:{}),objects:Object.fromEntries(Object.entries(r.states).map(([id,s])=>[id,{opened:!!s.opened,...(typeof s.hp==='number'?{hp:s.hp}:{}),...(s.loot?{loot:structuredClone(s.loot)}:{})}]))}:saved.get(id);}
 export function restoreExploration(key:string,li:number,raw:unknown){
  if(!raw||typeof raw!=='object')return;const d=raw as ExplorationSave;if(d.version!==1||!d.objects||typeof d.objects!=='object')return;

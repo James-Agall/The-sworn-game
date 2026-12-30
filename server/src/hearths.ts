@@ -270,8 +270,11 @@ export function damageHearth(h: HearthState, amount: number, attackerKey?: strin
   activateGuardianSite(h.siteId);
   h.hp -= amount;
   hearthEvent(h.siteId, "hit", `${amount.toFixed(1)} ${attackerKey ?? ""}`.trim());
-  if (h.hp <= 0) destroyHearth(h, attackerKey);
+  if (h.hp <= 0) fallHooks.run(attackerKey, h, () => destroyHearth(h, attackerKey));
 }
+
+// clearing.ts: troops sent to clear the camp carry its plunder home themselves.
+export const fallHooks: { run: (attackerKey: string | undefined, h: HearthState, fall: () => void) => void } = { run: (_key, _h, fall) => fall() };
 
 export function destroyHearth(h: HearthState, attackerKey?: string) {
   h.destroyed = true;

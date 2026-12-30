@@ -2,6 +2,7 @@
 // of shared/src/progression.ts. Clan items (per quality grade), the sticky unlocked set, placement / upgrade
 // gates, hand crafting, the `progression` snapshot and old-save grandfathering.
 import { sanitizePrison } from "./prisonStore.js";
+import { sanitizeClearings } from "./clearingSave.js";
 import { sanitizeReign } from "./reignLog.js";
 import { dockLands, fishInStore } from "./fishing.js";
 import { DISH_IDS, type DishId } from "@colony/shared/cooking";
@@ -896,6 +897,7 @@ export function restoreProgress(c: Clan, saved: ClanProgress | undefined) {
     if (typeof saved.smallDays === "number") c.progress.smallDays = saved.smallDays;
     if (sanitizeReign(saved.reign)) c.progress.reign = sanitizeReign(saved.reign);
     c.progress.prison = sanitizePrison(saved.prison, (saved.spoils as { captives?: unknown } | undefined)?.captives);
+    c.progress.clearings = sanitizeClearings(saved.clearings);
     if (typeof saved.rank === "number" && saved.rank > 0) c.progress.rank = Math.min(RANK_NAMES.length - 1, Math.floor(saved.rank));
     if (Array.isArray(saved.rankDone)) c.progress.rankDone = (RANK_GOALS[c.progress.rank ?? 0] ?? []).map((g) => g.count as string).filter((k) => saved.rankDone!.includes(k));
     if (Number.isFinite(saved.newcomers?.next)) c.progress.newcomers = { next: Number(saved.newcomers!.next), came: Number(saved.newcomers!.came) || 0 };

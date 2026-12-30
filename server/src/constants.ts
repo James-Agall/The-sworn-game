@@ -1261,7 +1261,7 @@ export const ARMY_MARCH_REFORM_TILES = 5;
 export const ARMY_MARCH_CATCHUP_TILES = 6;
 export const ARMY_MARCH_CATCHUP_MULT = 1.25;
 export const ARMY_MARCH_JUMP_TILES = 50;
-export const ARMY_ORDER_KINDS: ArmyOrderKind[] = ["move", "attackMove", "retreat", "hold", "follow", "attack", "charge", "bombard", "attackHearth"];
+export const ARMY_ORDER_KINDS: ArmyOrderKind[] = ["move", "attackMove", "retreat", "hold", "follow", "attack", "charge", "bombard", "attackHearth", "clear"];
 // Phase 4: cycle charge (see the order list above) and skirmish (updateGuardColonist).
 export const CHARGE_WITHDRAW_TILES = 11;
 // A withdrawn rider turns to charge again only from this far out (so its run still reaches

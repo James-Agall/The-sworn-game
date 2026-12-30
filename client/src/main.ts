@@ -140,6 +140,7 @@ import type {
 } from "./game/types";
 import { setupHudLayout } from "./game/hudLayout";
 import { createHeroPick } from "./strategy/heroPick";
+import { encounterKind } from "@colony/shared/encounters";
 import { trimmed } from "./game/portrait";
 import { npcVariantFrame } from "./npcVariants";
 import { createSavePanel } from "./game/savePanel";
@@ -3357,9 +3358,15 @@ async function main() {
         sendRegimentOrder({ kind: "charge", targetId: chargeMob.id }, e.shiftKey);
       } else if (strategic && armed === "charge") {
         // Nothing to charge there: no order.
+      } else if (strategic && armed === "clear") {
+        const at = clicked && (entranceNear(clicked) ?? clicked);
+        if (at) sendRegimentOrder({ kind: "clear", tileX: at.tileX, tileY: at.tileY }, e.shiftKey);
       } else if (mob) {
         if (strategic) sendRegimentOrder({ kind: "attack", targetId: mob.id }, e.shiftKey);
         else socket.send(JSON.stringify({ type: "commandAttack", unitIds, mobId: mob.id }));
+      } else if (strategic && !armed && !e.ctrlKey && clicked && entranceNear(clicked)) {
+        const at = entranceNear(clicked)!;
+        sendRegimentOrder({ kind: "clear", tileX: at.tileX, tileY: at.tileY }, e.shiftKey);
       } else if (clicked && (latestHearths.has(hearthIndex) || siteOwners.has(hearthIndex) ||
         // A bandit camp's tent / palisade / prop near a standing hearth (the server checks it is the camp's).
         // A walled camp (no hearth): its entrance stands at (16, 26) of its 32-tile region.
@@ -3367,7 +3374,7 @@ async function main() {
         (CAMP_STRUCTURE_TILES.has(tiles[hearthIndex]) && [...latestHearths].some((h) => Math.max(Math.abs((h % worldTilesX) - clicked.tileX), Math.abs(Math.floor(h / worldTilesX) - clicked.tileY)) <= CAMP_REACH_TILES)))) {
         // Camp hearths: right-click a standing hearth to send the selection against it (strategy mode: as
         // a regiment order, so the group keeps its queue / settings).
-        if (strategic) sendRegimentOrder({ kind: "attackHearth", tileX: clicked.tileX, tileY: clicked.tileY }, e.shiftKey);
+        if (strategic) sendRegimentOrder({ kind: siteOwners.has(hearthIndex) ? "attackHearth" : "clear", tileX: clicked.tileX, tileY: clicked.tileY }, e.shiftKey);
         else socket.send(JSON.stringify({ type: "commandAttackHearth", unitIds, tileX: clicked.tileX, tileY: clicked.tileY }));
       } else if (strategic && armed === "follow") {
         const targetId = followTargetAt(x, y);
@@ -3387,6 +3394,15 @@ async function main() {
       return;
     }
   });
+
+  // The way into a camp, cave or ruin under the cursor (its picture stands over the tiles round it).
+  function entranceNear(t: { tileX: number; tileY: number }) {
+    for (const [dx, dy] of [[0, 0], [0, 1], [-1, 0], [1, 0], [-1, 1], [1, 1], [0, 2]]) {
+      const tileX = t.tileX + dx, tileY = t.tileY + dy;
+      if (tileX >= 0 && tileX < worldTilesX && encounterKind(tiles[tileY * worldTilesX + tileX])) return { tileX, tileY };
+    }
+    return null;
+  }
 
   // F5 / F7: placing, only from strategy mode, with the left button. One placement ends it unless Shift is held; a spot
   // that will not take the building keeps it in hand (the reason shows). Zone brushes stay until put away.

@@ -1,5 +1,6 @@
 import { prisonAct } from "./prison.js";
 import { boundForSnapshot } from "./captives.js";
+import { freedForSnapshot } from "./clearing.js";
 import { escortHooks } from "./prisonStore.js";
 import "./recentLog.js"; // first: keeps the log lines of everything below
 import { sendReign } from "./reign.js";
@@ -896,7 +897,7 @@ function serverTick() {
     hearths: hearthsForSnapshot(),
     forgeBusy: forgeBusyForSnapshot(),
     gates: gatesForSnapshot(),
-    bound: boundForSnapshot(),
+    bound: [...boundForSnapshot(), ...freedForSnapshot()],
   };
   const clanSnapshot = (): ServerMessage => {
     const settlementStatsNow = statsByClan.get(state.clan.id) ?? [];

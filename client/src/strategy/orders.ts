@@ -19,6 +19,7 @@ export const ORDER_COLORS: Record<ArmyOrderKind, number> = {
   charge: 0xffb02e,
   bombard: 0xb36bff,
   attackHearth: 0xff3b2a,
+  clear: 0xffd08a,
 };
 export const ORDER_LABEL: Record<ArmyOrderKind, string> = {
   move: "Move",
@@ -30,7 +31,11 @@ export const ORDER_LABEL: Record<ArmyOrderKind, string> = {
   charge: "Charge",
   bombard: "Bombard",
   attackHearth: "Siege",
+  clear: "Clear",
 };
+// A "clear" order says how far the troops are.
+const STAGE_LABEL = { go: "Clear", fight: "Clearing", inside: "Inside", search: "Search", home: "Home" };
+export const orderLabel = (o: ArmyOrder) => (o.stage ? STAGE_LABEL[o.stage] : ORDER_LABEL[o.kind]);
 // Range rings (tiles; mirrors the server's ARCHER_ATTACK_RANGE, HERO_CLASS_STATS, CATAPULT_*): [max, min?].
 const RANGE_RING_TILES: Partial<Record<string, [number, number?]>> = {
   archer: [4],
@@ -103,7 +108,12 @@ export class OrderMarkers {
             .stroke({ width: k, color: 0x0a1a24, alpha });
           return;
         }
-        if (o.kind === "attackHearth" && o.tileX !== undefined && o.tileY !== undefined) {
+        if (o.kind === "clear" && o.stage === "home" && o.x !== undefined && o.y !== undefined) {
+          g.moveTo(fromX, fromY).lineTo(o.x, o.y).stroke({ width: LINE_SCREEN_PX * k, color, alpha });
+          g.circle(o.x, o.y, 9 * k).stroke({ width: LINE_SCREEN_PX * k, color, alpha });
+          return;
+        }
+        if ((o.kind === "attackHearth" || o.kind === "clear") && o.tileX !== undefined && o.tileY !== undefined) {
           const hx = (o.tileX + 0.5) * TILE_SIZE;
           const hy = (o.tileY + 0.5) * TILE_SIZE;
           g.moveTo(fromX, fromY).lineTo(hx, hy).stroke({ width: LINE_SCREEN_PX * k, color, alpha });

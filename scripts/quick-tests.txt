@@ -243,3 +243,4 @@ client/tools-test.mts
 server/perks-test.mts
 server/first-hour-test.mts
 server/hero-orders-test.mjs
+server/clearing-test.mjs

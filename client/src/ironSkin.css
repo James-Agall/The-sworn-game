@@ -281,3 +281,11 @@ html body #hl-dialogue { width:min(720px,calc(100vw - 32px));gap:14px; }
 #hl-choices button { font-size:15px;min-height:32px; }
 /* Small screens: the tools stay clear of the hero's bar. */
 @media(max-width:1200px) { html body #hero-hotbar .hh-slots { border-width:6px!important;border-image-width:6px!important;padding:0!important; } html body #hero-bar { width:280px!important; } }
+/* Strategy mode: the troops' buttons stand beside the map, not over it; the host's supplies clear the keys. */
+@media(max-width:1750px) {
+  html body.strategy-mode #command-bar { left:220px!important;right:16px!important;width:auto!important;max-width:none!important;transform:none!important;flex-wrap:wrap;gap:4px!important;padding:8px 10px!important; }
+  html body.strategy-mode.stockpile-open #command-bar { left:504px!important; }
+  html body.strategy-mode #command-bar .cmd-btn { flex:1 1 60px;min-width:58px!important;padding:4px 2px!important; }
+  html body.strategy-mode #command-bar .cmd-sep { display:none; }
+  html body.strategy-mode:has(#key-strip:not([hidden])) #army-strip { left:510px!important;right:auto!important;transform:none!important; }
+}

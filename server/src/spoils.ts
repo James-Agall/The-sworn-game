@@ -173,16 +173,32 @@ export function gatherBodies(clan: Clan, bodies: Body[], home = false): { packed
 
 // Q4.8: the beaten human enemies among `bodies` who are still alive, taken prisoner by `p`'s troops. Their bodies leave
 // the field, unless nobody had room for their gear: it lies there still.
-function takePrisoners(clan: Clan, bodies: Body[], p: Player): number {
+function takePrisoners(clan: Clan, bodies: Body[], p: { id: string }, at: "hero" | "troop" = "hero"): number {
   const beaten = bodies.filter((b) => b.clan === clan.id && b.fallen === undefined && canBePrisoner(b.kind));
   const taken = beaten.sort((a, b) => (a.gear?.length ?? 0) - (b.gear?.length ?? 0)).slice(0, prisonersFrom(beaten.length));
   if (!taken.length) return 0;
-  takeAlong(clan, p, taken.map((b) => ({ kind: b.kind as MobKind, x: b.x, y: b.y })));
+  takeAlong(clan, p, taken.map((b) => ({ kind: b.kind as MobKind, x: b.x, y: b.y })), at);
   for (const b of taken) {
     if (b.gear?.length) b.kind = "prisoner";
     else gravestones.splice(gravestones.indexOf(b), 1);
   }
   return taken.length;
+}
+// clearing.ts: troops on their own strip the bodies of their side's making within `r` px (at most `room` pieces, the best
+// first), skin the wolves and bind the living behind the soldier `by`.
+export function gatherForTroops(clan: Clan, at: { x: number; y: number }, r: number, room: number, by: string): { gear: (BodyGearPiece & { from?: string })[]; bound: number } {
+  const bodies = gravestones.filter((g) => holds(g) && (g.clan === clan.id || g.fallen === clan.id) && Math.hypot(g.x - at.x, g.y - at.y) <= r);
+  skinBodies(clan, bodies);
+  const fresh = bodies.filter((b) => b.gear?.length && !counted.has(b));
+  const all = bodies.flatMap((b) => (b.gear ?? []).map((g) => ({ b, g }))).sort((x, y) => +!!y.g.rare - +!!x.g.rare || y.g.tier - x.g.tier || y.g.condition - x.g.condition).slice(0, room);
+  for (const { b, g } of all) {
+    b.gear!.splice(b.gear!.indexOf(g), 1);
+    if (!b.gear!.length) delete b.gear;
+  }
+  const bound = takePrisoners(clan, fresh, { id: by }, "troop");
+  for (const b of fresh) counted.add(b);
+  addRenown(clan, Math.min(RENOWN_BATTLE_MAX, Math.floor(fresh.length / RENOWN_BATTLE_BODIES)));
+  return { gear: all.map(({ b, g }) => ({ ...g, from: kindLabel(b.kind ?? "body").trim() })), bound };
 }
 const atHome = (p: Player, clan: Clan) => withClan(clan, () => clanTownCenters().some((t) => Math.hypot((t.x + 0.5) * TILE_SIZE - p.x, (t.y + 0.5) * TILE_SIZE - p.y) <= MARCH.HOME_TILES * TILE_SIZE));
 
