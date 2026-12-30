@@ -111,6 +111,7 @@ withClan(clans[0], () => {
   T.handleTownTalk(player, fierce.num, "peace");
   ok(!T.atWar(fierce, 0) && !fierce.provoked && rel(fierce) === T.PEACE_RELATION, `peace bought: standing ${rel(fierce)}`);
   ok(/swore peace/.test(talk(fierce, "war")) && !T.atWar(fierce, 0), "no new war while the peace is sworn");
+  ok(/swore peace/.test(talk(fierce, "demand")) && rel(fierce) === T.PEACE_RELATION, "nor a demand that could start one");
 
   // War on both.
   dawn(T.TRUCE_DAYS);

@@ -98,6 +98,7 @@ function problem(s: SiteState, clan: number, player: Player, act: TalkAct): stri
   if (!clanInRange(s, clan, player)) return "Send your hero or a soldier to its walls";
   if (act === "gift") return p.gift === day ? "One gift a day" : needs(GIFT_GOLD);
   if (act === "tribute") return needs(TRIBUTE_GOLD);
+  if (act === "demand" && (p.truce ?? 0) > day) return `You swore peace for ${p.truce! - day} more day${p.truce! - day === 1 ? "" : "s"}`;
   if (act === "demand") return p.pays ? "You pay them tribute yourself" : day - (p.demand ?? -99) < DEMAND_DAYS ? `They paid heed lately: wait ${DEMAND_DAYS - (day - p.demand!)} more day${DEMAND_DAYS - (day - p.demand!) === 1 ? "" : "s"}` : "";
   if (tierOf(clan, s) === "hostile") return "They will not deal with you";
   return p.asked === day ? "You asked today: come back tomorrow" : "";
