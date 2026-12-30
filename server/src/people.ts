@@ -3,7 +3,7 @@
 // The person model itself (Colonist.person, free villagers, staffPost / vacancies) lives in colonists.ts.
 import { noteLife } from "./lifeEvents.js";
 import { reignHooks } from "./reignLog.js";
-import { TICK_RATE, TileType, type ColonistKind, type EquipSlot } from "@colony/shared/protocol";
+import { TICK_RATE, TILE_SIZE, TileType, type ColonistKind, type EquipSlot } from "@colony/shared/protocol";
 import type { HeirCandidateSnapshot } from "@colony/shared/protocol";
 import { familyNameOf } from "@colony/shared/personNames";
 import { isSoldierKind } from "./unitKinds.js";
@@ -13,9 +13,9 @@ import {
   IMMIGRANTS_PER_WEEK, IMMIGRATION_MIN_HAPPINESS, YOUNG_CAMP_DAYS, YOUNG_CAMP_PEOPLE, KEEP_POPULATION_PER_LEVEL, PRISONERS_PER_CAMP, RELATION_CAPTIVES_MAX, RELATION_PER_CAPTIVE, RENOWN_PER_CAPTIVE,
   PRISONER_DISTANCE_MAX_BONUS, PRISONER_DISTANCE_STEP_TILES,
   TOWN_CENTER_BASE_POPULATION, TOWN_CENTER_LEVEL_POPULATION_BONUS, TRAIN_BATCH_MAX, VILLAGE_LEVY_COOLDOWN_TICKS,
-  VILLAGE_LEVY_TICKS, MILITIA_BASIC_GEAR_TIERS, TROOP_LEVEL_GEAR_TIER,
+  RAID_MUSTER_CLEAR_TILES, RAID_MUSTER_PER_RAIDER, RAID_MUSTER_TILES, VILLAGE_LEVY_TICKS, MILITIA_BASIC_GEAR_TIERS, TROOP_LEVEL_GEAR_TIER,
 } from "./constants.js";
-import { chargeRuns, colonists, hearths, players, respawnQueue, sites, state } from "./state.js";
+import { chargeRuns, colonists, hearths, mobs, players, respawnQueue, sites, state } from "./state.js";
 import { getBuildingLevel, inBounds, ownerAt, resourceKey, tileIndex, tileToPixelCenter, TOWN_CENTER_TILE } from "./tiles.js";
 import {freeHomeLots} from "./zones.js";
 import {setTile} from "./chunks.js";
@@ -25,7 +25,7 @@ import { chapelReviveMult, usableBedIndices } from "./structures.js";
 import {
   findTownCenterAt, freeVillagerFor, houseCapacity, isCivilianKind, isHouseTile, isValidPostTile, nearestTownCenter,
   newPerson, personAgeDays, queueRespawn, releaseToVillage, settlementOf, settlementStats, spawnColonistForPost, spawnVillager,
-  transplantPerson,
+  transplantPerson, leaveShelter,
 } from "./colonists.js";
 import { leaveOrderGroup } from "./orders.js";
 import { newPersonStats } from "./personStats.js";
@@ -588,6 +588,7 @@ export function handleCallVillagers(player: Player, tx: unknown, ty: unknown, di
     if (dismiss === true) {
       let n = 0;
       for (const c of Array.from(colonists.values())) if (c.callUp && inClan(c) && settlementOf(c) === tc) (standDown(c), n++);
+      if (n) mustersOff.set(resourceKey(tc.x, tc.y), state.cycleTick + VILLAGE_LEVY_TICKS);
       sendEvent(player, "build", n ? `The levy stands down: ${n} go back to work` : "No levy on the field");
       return;
     }
@@ -599,16 +600,62 @@ export function handleCallVillagers(player: Player, tx: unknown, ty: unknown, di
     let n = 0;
     for (const c of Array.from(colonists.values())) {
       if (!levyCandidate(c, tc)) continue;
-      const prev = { kind: c.kind, postX: c.postX, postY: c.postY };
-      const u = spawnColonistForPost(tc.x, tc.y, "militia", 1, true);
-      transplantPerson(c, u);
-      u.callUp = { ...prev, untilTick: until };
-      u.settlementId = resourceKey(tc.x, tc.y);
-      if (c.clan) u.clan = c.clan;
+      takeUpSpear(c, tc, until);
       n++;
     }
     tc.levyReadyTick = state.cycleTick + VILLAGE_LEVY_COOLDOWN_TICKS;
     broadcastEvent("milestone", `${settlementLabel(tc)} answers the call to arms: ${n} villagers take up spears`);
+  });
+}
+
+// c becomes a militiaman of tc until `until`, remembering its old job.
+function takeUpSpear(c: Colonist, tc: TownCenter, until: number, raid = false) {
+  const prev = { kind: c.kind, postX: c.postX, postY: c.postY };
+  const u = spawnColonistForPost(tc.x, tc.y, "militia", 1, true);
+  transplantPerson(c, u);
+  leaveShelter(u); // called from their beds
+  u.callUp = { ...prev, untilTick: until, ...(raid ? { raid } : {}) };
+  u.settlementId = resourceKey(tc.x, tc.y);
+  if (c.clan) u.clan = c.clan;
+}
+
+// ---- Raid muster (2026-12-30): a town short of soldiers defends itself ----
+// The player sent a levy home: that Town Center musters nobody by itself until this tick.
+const mustersOff = new Map<string, number>();
+
+function musterAgainstRaids() {
+  let raided = false;
+  for (const m of mobs.values()) if (m.raidClan !== undefined && m.hp > 0) { raided = true; break; }
+  const levied = [...colonists.values()].filter((c) => c.callUp?.raid);
+  if (!raided) {
+    for (const c of levied) standDown(c);
+    return;
+  }
+  if (state.creative) return;
+  forEachClan((clan) => {
+    for (const tc of clanTownCenters()) {
+      const at = tileToPixelCenter(tc), tiles = (o: { x: number; y: number }) => Math.hypot(o.x - at.x, o.y - at.y) / TILE_SIZE;
+      let near = 0, about = 0;
+      for (const m of mobs.values()) {
+        if (m.raidClan !== clan.id || m.hp <= 0 || m.tactic === "leave") continue;
+        const d = tiles(m);
+        if (d <= RAID_MUSTER_CLEAR_TILES) about++;
+        if (d <= RAID_MUSTER_TILES) near++;
+      }
+      if (!about) for (const c of levied) if (colonists.get(c.id) === c && inClan(c) && settlementOf(c) === tc) standDown(c);
+      if (!near || state.cycleTick < (mustersOff.get(resourceKey(tc.x, tc.y)) ?? 0)) continue;
+      let soldiers = 0, spears = 0;
+      for (const c of colonists.values()) {
+        if (!inClan(c) || c.hp <= 0) continue;
+        if (c.callUp) spears += settlementOf(c) === tc ? 1 : 0;
+        else if (isSoldierKind(c.kind) && tiles(c) <= RAID_MUSTER_CLEAR_TILES) soldiers++;
+      }
+      const want = (near - soldiers) * RAID_MUSTER_PER_RAIDER - spears;
+      if (want <= 0) continue;
+      const called = [...colonists.values()].filter((c) => levyCandidate(c, tc)).sort((a, b) => b.hp - a.hp || tiles(a) - tiles(b)).slice(0, want);
+      for (const c of called) takeUpSpear(c, tc, state.cycleTick + VILLAGE_LEVY_TICKS, true);
+      if (called.length && !spears) broadcastEvent("raid", `Too few soldiers at ${settlementLabel(tc)}: ${called.length} ${called.length === 1 ? "villager takes" : "villagers take"} up spears against the raid`);
+    }
   });
 }
 
@@ -626,8 +673,9 @@ function standDown(c: Colonist) {
   });
 }
 
-// Once a second: levies whose time is up stand down.
+// Once a second: levies whose time is up stand down, and a raided town short of soldiers musters.
 export function updateVillageLevy() {
+  musterAgainstRaids();
   for (const c of Array.from(colonists.values())) if (c.callUp && state.cycleTick >= c.callUp.untilTick) standDown(c);
 }
 

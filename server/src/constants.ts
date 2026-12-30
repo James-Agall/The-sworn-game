@@ -2721,6 +2721,12 @@ export const VILLAGER_BUILD_RATE = 0.5;
 // call VILLAGE_LEVY_COOLDOWN_TICKS after the last one.
 export const VILLAGE_LEVY_TICKS = Math.round(GAME_DAY_TICKS / 2);
 export const VILLAGE_LEVY_COOLDOWN_TICKS = GAME_DAY_TICKS;
+// Raid muster (2026-12-30): raiders within RAID_MUSTER_TILES of a Town Center with fewer soldiers than raiders near it: its
+// villagers take up spears by themselves, RAID_MUSTER_PER_RAIDER for each raider the soldiers do not match, and go back
+// once no raider is within RAID_MUSTER_CLEAR_TILES.
+export const RAID_MUSTER_TILES = 20;
+export const RAID_MUSTER_CLEAR_TILES = 30;
+export const RAID_MUSTER_PER_RAIDER = 2;
 // Q1.1: person names (first + family name, unique among the living) are in shared/src/personNames.ts.
 // Q4c.3 boats (sailing.ts). Boarding and stepping ashore reach this far (over the shallows); white water carries a hull along at
 // RAPIDS_PUSH tiles a second, and a rock takes this share of the hull and, half the time, of the cargo. A yard mends the boats

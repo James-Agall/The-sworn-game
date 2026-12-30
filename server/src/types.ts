@@ -279,7 +279,8 @@ export interface Colonist {
   training?: Training;
   // Village life phase 4: a civilian called to arms (people.ts levy) fights as militia until untilTick, then goes
   // back to its old job (kind + post) if it survives.
-  callUp?: { kind: ColonistKind; postX: number; postY: number; untilTick: number };
+  // `raid`: they took up spears by themselves against a raid, and stand down when it is over.
+  callUp?: { kind: ColonistKind; postX: number; postY: number; untilTick: number; raid?: boolean };
   postX: number;
   postY: number;
   x: number;

@@ -1870,7 +1870,7 @@ export function updateShelteringCivilian(c: Colonist, dt: number) {
 }
 
 // Dawn: a person put inside a building (updateShelteringCivilian) steps out onto a walkable tile beside it.
-function leaveShelter(c: Colonist) {
+export function leaveShelter(c: Colonist) {
   const t = tileOfPixel(c.x, c.y);
   if (!inBounds(t.x, t.y) || isWalkableTile(t.x, t.y)) return;
   for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {

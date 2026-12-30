@@ -33,7 +33,7 @@ function own(tiles: TileType[]): number {
 const COUNT: Record<RankCount, () => number> = {
   houses: () => own(HOMES),
   field: () => sownTiles(state.clan.id),
-  soldiers: () => [...colonists.values()].filter((c) => isSoldierKind(c.kind) && c.hp > 0 && inClan(c)).length,
+  soldiers: () => [...colonists.values()].filter((c) => isSoldierKind(c.kind) && !c.callUp && c.hp > 0 && inClan(c)).length,
   people: () => [...colonists.values()].filter((c) => c.person && c.hp > 0 && inClan(c)).length,
   buildings: () => own(BUILDINGS),
   market: () => own(MARKETS),

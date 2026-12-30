@@ -96,7 +96,7 @@ export const GOALS: GoalDef[] = [
   },
   {
     title: "Arm a unit",
-    progress: () => flagGoal(Array.from(colonists.values()).some((c) => isSoldierKind(c.kind) && inClan(c))),
+    progress: () => flagGoal(Array.from(colonists.values()).some((c) => isSoldierKind(c.kind) && !c.callUp && inClan(c))),
     reward: { iron: 15 },
   },
   // Long days: was 1/3/7/14/21 nights of the old 100 s cycle (2 / 5 / 12 / 23 / 35 min); now 1/2/4/7/10
