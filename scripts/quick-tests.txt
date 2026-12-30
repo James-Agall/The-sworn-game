@@ -112,6 +112,7 @@ server/village-hooks-test.mjs
 server/village-people-test.mjs
 server/villager-talk-test.mjs
 server/save-migrations-test.mts
+server/load-goals-test.mts
 server/owners-test.mts
 server/person-names-test.mts
 server/craft-q17-test.mts

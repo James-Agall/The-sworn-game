@@ -88,7 +88,7 @@ import { restoreThreat, threatForSave } from "./threat.js";
 import { prowlersForSave, restoreProwlers } from "./prowlers.js";
 import { crierForSave, restoreCrier } from "./crier.js";
 import { abstractForSave, clearAbstractWorld, restoreAbstract } from "./abstract.js";
-import { evaluateGoals } from "./goals.js";
+import { evaluateGoals, refreshGoalSnapshot } from "./goals.js";
 import { playerMaxHp, resetEquipment, restoreHeroProfiles, serializeHeroProfiles } from "./heroes.js";
 import { clearSpellState, unslowedSpeed } from "./spells.js";
 import { clearOrderGroups } from "./orders.js";
@@ -620,7 +620,6 @@ export function applyWorld(s: WorldState) {
   for (let i = 0; i + 1 < owned.length; i += 2) {
     if (owned[i] < state.tiles.length && owned[i + 1] > 0 && owned[i + 1] < clans.length) tileClan.set(owned[i], owned[i + 1]);
   }
-  for (const clan of clans.slice(1)) withClan(clan, () => evaluateGoals(true));
   // Forts phase D2: after the sites and clans (quests of missing ones are dropped).
   restoreQuests(s.quests);
   restoreWagons(s.tradingPosts);
@@ -630,6 +629,9 @@ export function applyWorld(s: WorldState) {
   resetWinterState();
   restoreProgress(clans[0], s.progress);
   (s.clans ?? []).forEach((sc, i) => clans[i + 1] && restoreProgress(clans[i + 1], sc.progress));
+  // Goals last, on the save's own progress. A save from before goals catches up silently; what else is due comes with the
+  // first second of play (sim.ts), once.
+  for (const clan of clans) withClan(clan, () => (clan.id > 0 || !s.goals ? evaluateGoals(true) : refreshGoalSnapshot()));
 }
 
 function applyWorldInner(s: WorldState) {
@@ -830,7 +832,6 @@ function applyWorldInner(s: WorldState) {
   state.soloSpawn = s.soloSpawn ?? null;
   towerCooldowns.clear();
   migrateSaveDayLength(s.dayTicks ?? LEGACY_DAY_TICKS, s.nightTicks ?? LEGACY_NIGHT_TICKS);
-  evaluateGoals(!s.goals);
   // Transients: nothing in flight survives a load; everyone re-stamps vision from scratch.
   state.pendingEffects = [];
   // Hero phase 4: statuses, cooldowns and summons are transient.
