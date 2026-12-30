@@ -1636,7 +1636,10 @@ export type ClientMessage =
   | {type:"assignRole";role:PartyRoleId;heroId:string;slot?:number}
   | { type: "join"; name?: string }
   // seq: the client's input counter, echoed back as PlayerSnapshot.seq (client-side prediction).
-  | { type: "input"; dx: number; dy: number; seq?: number }
+  // away: the player is in strategy mode; the hero stands under orders (heroOrder), not under the keys.
+  | { type: "input"; dx: number; dy: number; seq?: number; away?: boolean }
+  // Strategy mode: the hero walks to x, y, goes at the enemy targetId, or (neither) stops.
+  | { type: "heroOrder"; x?: number; y?: number; targetId?: string }
   | { type: "setTile"; tileX: number; tileY: number; tile: TileType; mod?: string } // mod: a mod's building (mods.ts)
   // Modular building phase 1: blueprints for a structure piece (shared/src/structures.ts STRUCTURE_TILES, or
   // Empty to cancel blueprints) on many tiles at once, flattened [x, y, ...] (a painted wall line, a room

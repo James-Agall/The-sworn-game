@@ -139,6 +139,7 @@ import type {
   AnimSet, FacingMap, MobVariant, AnimMode, AnimState, SiteView, FireOverlay, CritterKind, LeftPress, OrderPress,
 } from "./game/types";
 import { setupHudLayout } from "./game/hudLayout";
+import { createHeroPick } from "./strategy/heroPick";
 import { trimmed } from "./game/portrait";
 import { npcVariantFrame } from "./npcVariants";
 import { createSavePanel } from "./game/savePanel";
@@ -2355,7 +2356,7 @@ async function main() {
       syncColonists(message.colonists, message.isNight);
       syncMobs(boundPrisoners.withMobs(message.mobs, message.bound));
       const meSnap = myId ? message.players.find((pl) => pl.id === myId) : undefined;
-      predictionOn = !!meSnap && !meSnap.dead && !meSnap.inside && meSnap.seq !== undefined;
+      predictionOn = !!meSnap && !meSnap.dead && !meSnap.inside && !strategyCam.inStrategy && meSnap.seq !== undefined;
       if (meSnap) heroPredictor.onServer(meSnap.x, meSnap.y, predictionOn ? meSnap.seq : undefined, meSnap.sa, meSnap.spd, performance.now());
       interpAfterSnapshot(message.tick);
       suppressDeathPoofs = false;
@@ -2735,12 +2736,12 @@ async function main() {
   let lastSentDy = 0;
   function sendInput() {
     if (socket.readyState !== socket.OPEN) return;
-    // Strategy mode: WASD pans the camera, the rider stops.
+    // Strategy mode: WASD pans the camera, the rider stands under orders (heroPick).
     const { dx, dy } = strategyCam.inStrategy ? { dx: 0, dy: 0 } : currentInput();
     lastSentDx = dx;
     lastSentDy = dy;
     const seq = heroPredictor.record(dx, dy, performance.now());
-    socket.send(JSON.stringify({ type: "input", dx, dy, seq }));
+    socket.send(JSON.stringify({ type: "input", dx, dy, seq, ...(strategyCam.inStrategy ? { away: true } : {}) }));
   }
   setInterval(sendInput, 50);
   app.ticker.add(() => {
@@ -3035,6 +3036,7 @@ async function main() {
         return;
       }
       if (spellBarApi.spellAim || buildingPanelApi.infoTile || selectedIds.size > 0 || !settingsModalEl.hidden || !heroModal.hidden) return;
+      if (heroPick.picked) { heroPick.picked = false; e.stopImmediatePropagation(); return; }
       // F8: open windows go before the mode does.
       if (windowsOpen().length || document.querySelector(".menu-group-list:not([hidden])")) return;
       e.stopImmediatePropagation();
@@ -3224,6 +3226,10 @@ async function main() {
   // only opens that building (no drag box, no unit / garrison selection that would turn the combat controls off).
   let leftPressBuilding = false;
   let buildingPressId = -1;
+  // The hero as a unit of strategy mode: a click picks them, a right-click orders them, alone or with the soldiers picked.
+  const heroPick = createHeroPick({ worldLayer, hero: () => latestPlayersForSpells.find((pl) => pl.id === myId && !pl.dead && !pl.inside), at: () => (myId ? playerSprites.get(myId)?.sprite.position : undefined),
+    enemy: (id) => latestMobs.find((m) => m.id === id), active: () => strategyCam.inStrategy, paused: () => timeControlsApi.currentPaused, zoom: () => camZoom, send: sendMessage });
+  app.ticker.add(() => heroPick.draw());
   let orderPress: OrderPress | null = null;
   const lineGuide = new Graphics();
   function cancelOrderPress() {
@@ -3305,6 +3311,11 @@ async function main() {
       return;
     }
     // Creative mode: Ctrl+right-click on another clan's unit or an animal force-attacks it (before Ctrl+right selects).
+    if (e.button === 2 && heroPick.picked && strategyCam.inStrategy) {
+      const minHit = STRATEGY_HIT_SCREEN_PX / camZoom;
+      const foe = findNearest(latestMobs.filter((m) => strategySeesEnemy(m.x, m.y) && (m.x - x) ** 2 + (m.y - y) ** 2 <= Math.max(minHit, mobHitRadius(m.kind, mobRenderScale(m))) ** 2), x, y, Infinity);
+      if (foe) heroPick.attack(foe.id); else heroPick.move(x, y);
+    }
     if (e.button === 2 && selectedIds.size > 0 && socket.readyState === socket.OPEN) {
       if (e.ctrlKey && creativeUi.forceAttackAt(x, y, latestColonists, myClan, Math.max(STRATEGY_HIT_SCREEN_PX / camZoom, tileSize * 0.6))) return;
     }
@@ -3627,7 +3638,10 @@ async function main() {
       return;
     }
 
+    const heroWasPicked = heroPick.picked;
+    if (!e.shiftKey) heroPick.picked = false;
     if (press.dragging) {
+      if (strategyCam.inStrategy) heroPick.box(press.worldX, press.worldY, x, y);
       const minX = Math.min(press.worldX, x);
       const maxX = Math.max(press.worldX, x);
       const minY = Math.min(press.worldY, y);
@@ -3669,10 +3683,15 @@ async function main() {
       y,
       Math.max(UNIT_HIT_RADIUS, STRATEGY_HIT_SCREEN_PX / camZoom)
     );
-    // Clicking your own hero (closer than any unit) opens the hero sheet, in adventure and strategy view alike.
+    // Clicking your own hero (closer than any unit) opens the hero sheet; in strategy mode the first click picks them.
     const meHit = latestPlayersForSpells.find((pl) => pl.id === myId && !pl.dead);
     const heroHitPx = Math.max(UNIT_HIT_RADIUS, STRATEGY_HIT_SCREEN_PX / camZoom);
     if (meHit && Math.hypot(meHit.x - x, meHit.y - y) <= heroHitPx && (!unit || Math.hypot(meHit.x - x, meHit.y - y) < Math.hypot(unit.x - x, unit.y - y))) {
+      if (strategyCam.inStrategy && !(heroWasPicked && heroPick.clickedAgain())) {
+        heroPick.pick();
+        if (!e.shiftKey) setSelection([]);
+        return;
+      }
       setHeroSheetOpen(true);
       return;
     }

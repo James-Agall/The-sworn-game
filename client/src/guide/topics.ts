@@ -331,12 +331,13 @@ export const TOPICS: GuideTopic[] = [
     id: "strategy",
     title: "Strategy mode",
     blurb: "The town and its army from above: building, work, towns and orders.",
-    bindings: ["tab", "wheel", "pan", "middrag", "home", "minimap", "select", "box", "order", "orderline", "orderqueue", "ordermove", "orders", "settings", "cycle", "taskforce", "recall", "cards"],
+    bindings: ["tab", "wheel", "pan", "middrag", "home", "minimap", "heropick", "select", "box", "order", "orderline", "orderqueue", "ordermove", "orders", "settings", "cycle", "taskforce", "recall", "cards"],
     sections: [
       {
         heading: "Going up and coming back",
         body: [
           "Tab (or the Command button) lifts the view above your hero; Tab again brings you back down. The game goes on meanwhile, and your hero stands where you left them.",
+          "Your hero takes orders like a soldier: click them (or draw a box round them), then right-click where they should walk or whom they should attack. Left alone they hit back at whoever hurts them, but do not chase. In adventure mode you have the keys again and the order is dropped.",
           "Move the view with W A S D, the edges of the screen or a middle-button drag, scroll to zoom, and click the minimap to jump there. Zoomed far out, soldiers become markers.",
         ],
       },

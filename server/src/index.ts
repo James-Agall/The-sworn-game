@@ -21,6 +21,7 @@ import {handleWatchAction} from './watch.js';
 import { handleBuySeed, handleCook } from "./cooking.js";
 import { handleFollow, handleReviveFollower, partySnapshot } from "./followers.js";
 import { handleCombatInput, playerCombatLive, playerStamina } from "./playerCombat.js";
+import { handleHeroOrder, heroInput } from "./heroOrders.js";
 import { handlePersonalCraft, handleStockWithdraw } from "./herolife.js";
 import { checkMiniSessions, endSession, handleMiniGame } from "./minigames/index.js";
 import { handleHeroAppearance, playerVisual } from "./heroes.js";
@@ -391,11 +392,13 @@ function handleMessage(player: Player, message: ClientMessage) {
   if (message.type === "input") {
     const dx = clamp(message.dx, -1, 1);
     const dy = clamp(message.dy, -1, 1);
-    player.input = { dx, dy };
+    heroInput(player, dx, dy, message.away === true);
     if (typeof message.seq === "number" && Number.isFinite(message.seq)) {
       player.inputSeq = message.seq;
       player.inputRecvAt = performance.now();
     }
+  } else if (message.type === "heroOrder") {
+    handleHeroOrder(player, message);
   } else if (message.type === "setTile") {
     placeWithMod(player, message.tileX, message.tileY, message.tile, message.mod, () => handleSetTile(player, message.tileX, message.tileY, message.tile), (text) => sendTo(player, { type: "event", category: "build", text }));
   } else if (message.type === "placeStructure") {

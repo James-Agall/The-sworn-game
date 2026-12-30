@@ -29,6 +29,7 @@ import {conversationHeld,pruneConversations} from './conversationHold.js';
 import {stepCompanions} from "./companions.js";
 import {stepFollowersInside,removeFollower,knockedOutFollowers,stepArmyMarch} from "./followers.js";
 import { stepPlayerCombat, combatMotion } from "./playerCombat.js";
+import { heroLed, stepHeroOrders } from "./heroOrders.js";
 import { updatePeacefulGuard } from "./townLife.js";
 // sim.ts: One simulation tick (stepSimulation: everything the pause freezes); index.ts's tick loop and the fastForward test hook run it.
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
@@ -310,6 +311,7 @@ export function stepSimulation() {
     if (sailHero(player, dt)) continue;
     const free = unstuckSpot(player.x, player.y);
     if (free) { player.x = free.x; player.y = free.y; }
+    stepHeroOrders(player);
     const { dx, dy, mult:combatSpeed } = combatMotion(player);
     const length = Math.hypot(dx, dy) || 1;
     const normDx = dx / length;
@@ -331,7 +333,7 @@ export function stepSimulation() {
     );
     if (!collidesAt(player.x, nextY, player.x, player.y)) player.y = nextY;
     // Stardew phase 5c: walking north into a prefab building from its door tile enters it.
-    else if (normDy < -0.5) tryEnterAtDoor(player, true);
+    else if (normDy < -0.5 && !heroLed(player)) tryEnterAtDoor(player, true);
   }
 
   lap("misc");

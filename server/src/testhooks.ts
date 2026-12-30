@@ -1,3 +1,4 @@
+import { heroOrderOf } from "./heroOrders.js";
 import { cellsOf, heldBy } from "./prisonStore.js";
 import { logisticsOf } from "./armyUpkeep.js";
 import { sendCaravan } from "./supplyCaravans.js";
@@ -1091,6 +1092,8 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
       if (Array.isArray(v)) state.equipment[slot] = Array.from({ length: EQUIP_TIERS }, (_, i) => (typeof v[i] === "number" ? v[i] : 0));
     }
     reply({ equipment: { armour: [...state.equipment.armour], weapon: [...state.equipment.weapon] } });
+  } else if (msg.op === "heroOrder") {
+    reply({ x: player.x, y: player.y, hp: player.hp, order: heroOrderOf(player) ?? null });
   } else if (msg.op === "heroState") {
     // Hero phases 1-2: this player's profile (snapshot form), hp, every saved profile key, recent events.
     const prof = heroProfileOf(player);

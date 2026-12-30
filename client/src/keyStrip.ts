@@ -11,7 +11,7 @@ export const STRIP: Record<"adventure" | "strategy", Row[]> = {
     ["F H C", "troops: follow, hold, charge", troops], ["`", "character and pack"], ["Tab", "strategy mode"],
   ],
   strategy: [
-    ["W A S D", "move the view"], ["Left click", "pick, or place"], ["Right click", "order, or put away"],
+    ["W A S D", "move the view"], ["Left click", "pick (your hero too)"], ["Right click", "order, or put away"],
     ["Shift+Space", "play or pause"], ["Esc", "close every window"], ["Tab", "back to your hero"],
   ],
 };
