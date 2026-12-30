@@ -26,7 +26,7 @@ import {COMPLETED_ART_URLS} from './completedArt';
 import { updateVitals } from "./vitals";
 import {PLAYER_BASES} from "@colony/shared/playerBases";
 import { isLargeGate,isWideBridge,fortPartner } from "@colony/shared/fortifications";
-import { loadTexture, loadTextures } from "./atlas";
+import { loadTexture, loadTextures, preloadSheets } from "./atlas";
 import "./characterCreator.css";
 import { initPerfOverlay } from "./perfOverlay";
 import {heroFrame,loadHeroArt,heroSpriteScale,heroToolDuration} from "./heroRenderer";
@@ -833,6 +833,9 @@ async function main() {
   const chunkRequestedAt = new Map<number, number>();
   const chunkInbox=new ChunkInbox();
   let chunkRequestAt = 0;
+  // False from a welcome until its first snapshot: the hero's sprite still stands where it was in the world before, and
+  // map asked for around there would all be drawn ahead of the map the player is waiting for.
+  let heroPlaced = false;
   const chunkOfTile = (tx: number, ty: number) =>
     streamed ? Math.floor(ty / streamed.chunkTiles) * streamed.chunksX + Math.floor(tx / streamed.chunkTiles) : 0;
 
@@ -1449,6 +1452,7 @@ async function main() {
     sendMessage, stampBlood, tileSpriteLayer, WILDLIFE_TEXTURES, critters, critterTileOk, pickCritterSpot,
     get camZoom() { return camZoom; }, get tileSize() { return tileSize; },
     get worldTilesX() { return worldTilesX; }, get worldTilesY() { return worldTilesY; },
+    get streamed() { return streamed; },
     get activeEffects() { return activeEffects; },
   });
 
@@ -1874,7 +1878,7 @@ async function main() {
   // The Map band draws the summary minimap instead, so it asks only for the rider's chunks.
   function requestStreamChunks() {
     const sm = streamed;
-    if (!sm || socket.readyState !== socket.OPEN) return;
+    if (!sm || !heroPlaced || socket.readyState !== socket.OPEN) return;
     const now = performance.now();
     if (now - chunkRequestAt < 200) return;
     chunkRequestAt = now;
@@ -1917,7 +1921,7 @@ async function main() {
 
   function applyStreamChunks(list:{c:number;tiles:string;biomes:string}[]){chunkInbox.push(list);}
   const streamChunkJob=(chunk:{c:number;tiles:string;biomes:string},overrides?:Map<number,number>)=>installStreamChunks([chunk],overrides);
-  // 2 ms a frame keeps travelling smooth; while the ground on screen is still missing (a game just opened) nothing is
+  // 2 ms a frame keeps travelling smooth; behind the loading screen, or with the ground on screen still missing, nothing is
   // smooth to look at yet, so the pieces go in much faster.
   const CHUNK_MS=2,CHUNK_MS_OPENING=30;
   function groundMissing(){
@@ -1927,7 +1931,7 @@ async function main() {
       for(let cx=Math.max(0,Math.floor((x-w)/span));cx<=Math.min(sm.chunksX-1,Math.floor((x+w)/span));cx++)if(!chunkLoaded[cy*sm.chunksX+cx])return true;
     return false;
   }
-  app.ticker.add(()=>{if(!streamed){chunkInbox.clear();return;}const start=perf.now();chunkInbox.drain(chunkInbox.size&&strategyBand==='tactical'&&groundMissing()?CHUNK_MS_OPENING:CHUNK_MS,streamChunkJob);perf.phase('chunk art',start);perf.setQueue(chunkInbox.size);});
+  app.ticker.add(()=>{if(!streamed){chunkInbox.clear();return;}const start=perf.now();chunkInbox.drain(chunkInbox.size&&(loadingUi.active()||(strategyBand==='tactical'&&groundMissing()))?CHUNK_MS_OPENING:CHUNK_MS,streamChunkJob);perf.phase('chunk art',start);perf.setQueue(chunkInbox.size);});
   function* installStreamChunks(list: { c: number; tiles: string; biomes: string }[],overrides?:Map<number,number>) {
     const sm = streamed;
     if (!sm) return;
@@ -2276,6 +2280,8 @@ async function main() {
       worldTilesY = message.worldTilesY;
       const ck = message.chunked;
       chunkRequestedAt.clear();
+      chunkRequestAt = 0;
+      heroPlaced = false;
       if (ck) {
         const f = ck.minimapFactor;
         const cw = Math.ceil(worldTilesX / f);
@@ -2327,6 +2333,7 @@ async function main() {
       strategyOnWelcome();
     } else if (message.type === "snapshot") {
       loadingSnapshotSeen = true;
+      heroPlaced = true;
       creativeUi.onSnapshot(message);
       applyProgression(message.progression);
       modeTips?.update(message.progression);
@@ -3880,4 +3887,5 @@ setupGuide();
 // Developer panel for the NPC strategy engine: ?strategyDebug=1 (the server also needs SWORN_STRATEGY_DEBUG=1).
 if (new URLSearchParams(location.search).get("strategyDebug") === "1") showStrategyDebug(SERVER_URL);
 setupMainMenu({ serverUrl: SERVER_URL, startGame: () => void main() });
+void preloadSheets();
 setupHudLayout();

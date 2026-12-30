@@ -25,6 +25,8 @@ export interface WildlifeContext {
   readonly tileSize: number;
   readonly worldTilesX: number;
   readonly worldTilesY: number;
+  // The map comes in pieces (nothing of it is known when a world opens).
+  readonly streamed: object | null;
   readonly activeEffects: ActiveEffect[];
 }
 
@@ -41,7 +43,10 @@ export function createWildlife(game: WildlifeContext) {
     for (const c of critters) c.sprite.destroy();
     critters.length = 0;
     const eligible: Record<CritterKind, number[]> = { crow: [], frog: [] };
-    for (let ty = 0; ty < game.worldTilesY; ty++) {
+    // A map that arrives in pieces is all bare plains until they come: every tile suits a crow and none a frog, so there
+    // is nothing to look through (a million tiles on a Vast map, half a second of the loading screen).
+    const bare = game.streamed ? game.worldTilesX * game.worldTilesY : 0;
+    if (!bare) for (let ty = 0; ty < game.worldTilesY; ty++) {
       for (let tx = 0; tx < game.worldTilesX; tx++) {
         for (const kind of ["crow", "frog"] as CritterKind[]) {
           if (critterTileOk(kind, tx, ty)) eligible[kind].push(ty * game.worldTilesX + tx);
@@ -49,13 +54,13 @@ export function createWildlife(game: WildlifeContext) {
       }
     }
     for (const kind of ["crow", "frog"] as CritterKind[]) {
-      const spots = eligible[kind];
+      const spots = eligible[kind], room = kind === "crow" && bare ? bare : spots.length;
       const def = WILDLIFE[kind];
-      const count = Math.min(def.max, Math.floor(spots.length / def.tilesPer));
+      const count = Math.min(def.max, Math.floor(room / def.tilesPer));
       const textures = WILDLIFE_TEXTURES[kind];
       if (!textures.every(Boolean)) continue;
       for (let i = 0; i < count; i++) {
-        const index = spots[Math.floor(Math.random() * spots.length)];
+        const pick = Math.floor(Math.random() * room), index = bare ? pick : spots[pick];
         const x = ((index % game.worldTilesX) + 0.5) * game.tileSize;
         const y = (Math.floor(index / game.worldTilesX) + 0.7) * game.tileSize;
         const sprite = new Sprite(textures[0]);

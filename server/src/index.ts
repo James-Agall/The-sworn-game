@@ -292,6 +292,8 @@ function acceptConnection(socket: WebSocket, req: IncomingMessage, as?: string) 
       return;
     }
     if (worldBusy() || deferred.length) {
+      // Pieces of the map that is going away: the page asks again for the new one.
+      if (message.type === "requestChunks" && worldBusy()) return;
       deferred.push(() => safeDispatch(player, message));
       return;
     }

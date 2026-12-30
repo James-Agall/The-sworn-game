@@ -46,6 +46,13 @@ async function fromAtlas(m: Manifest, url: string): Promise<Texture | null> {
   return texture;
 }
 
+// While the player reads the main menu: the big sheets are fetched and unpacked, so that starting a game need not wait
+// for them. A sheet that fails here is asked for again by the game itself.
+export async function preloadSheets(): Promise<void> {
+  const m = await manifest();
+  for (let i = 0; i < (m?.sheets.length ?? 0); i++) await sheet(m!, i).catch(() => sheetTextures.delete(i));
+}
+
 export async function loadTexture(url: string): Promise<Texture> {
   const m = await manifest();
   const hit = m ? await fromAtlas(m, url) : null;
