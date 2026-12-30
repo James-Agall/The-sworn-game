@@ -1,4 +1,4 @@
-// A town pays less for a delivered tool than the Gold Shop asks for one, however well it likes you: buying to hand in never pays.
+// A town pays less for delivered goods than the Gold Shop asks for them, however well it likes you: buying to hand in never pays.
 import assert from "node:assert/strict";
 import { loadCampTemplates } from "./src/camps.js";
 import { loadBuildingTemplates } from "./src/buildingTemplates.js";
@@ -17,17 +17,18 @@ await generateWorld(1, (fn) => withClan(clans[0], fn));
 withClan(clans[0], () => {
   const town = [...sites.values()].find((s) => s.template === "hearthmoor")!;
   assert.ok(town);
-  for (const g of TRADE_GOODS) town.stock[g] = g === "tools" ? 0 : 100;
-  const shop = GOLD_SHOP_PRICES.tools.cost / GOLD_SHOP_PRICES.tools.amount;
   for (const liking of [0, 100]) {
-    if (liking) for (let i = 0; i < 10; i++) adjustRelation(0, town.id, liking);
-    quests.length = 0;
-    const q = forcePostQuest(town.id, 0, "deliver");
-    assert.ok(typeof q !== "string", String(q));
-    assert.equal(q.good, "tools");
-    const each = q.reward / q.qty!;
-    assert.ok(each < shop && each > shop * 0.5, `${each} a tool`);
-    console.log(`PASS ${liking ? "a close friend" : "a stranger"} pays ${each} gold a tool, the Gold Shop asks ${shop}`);
+    for (let i = 0; liking && i < 10; i++) adjustRelation(0, town.id, liking);
+    for (const good of TRADE_GOODS.filter((g) => GOLD_SHOP_PRICES[g])) {
+      for (const g of TRADE_GOODS) town.stock[g] = g === good ? 0 : 100;
+      quests.length = 0;
+      const q = forcePostQuest(town.id, 0, "deliver");
+      assert.ok(typeof q !== "string", String(q));
+      assert.equal(q.good, good);
+      const shop = (GOLD_SHOP_PRICES[good].cost / GOLD_SHOP_PRICES[good].amount) * q.qty!;
+      assert.ok(q.reward < shop && q.reward > shop * 0.5, `${good}: pays ${q.reward}, costs ${shop}`);
+      console.log(`PASS ${liking ? "a close friend" : "a stranger"} pays ${q.reward} gold for ${q.qty} ${good}, the Gold Shop asks ${shop}`);
+    }
   }
 });
 process.exit(0);

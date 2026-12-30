@@ -13,7 +13,7 @@ import type { HearthState, Mob, Player, SiteState } from "./types.js";
 import {
   DAY_TICKS, NIGHT_TICKS, QUEST_ABANDON_PENALTY, QUEST_CAMP_RANGE_TILES, QUEST_CLEAR_CAMP_REWARD_BASE,
   QUEST_CLEAR_CAMP_REWARD_PER_GUARDIAN, QUEST_COOLDOWN_TICKS, QUEST_DEFEND_MAX_NEED, QUEST_DEFEND_REWARD_PER_KILL,
-  QUEST_DELIVER_DEFAULT_QTY, QUEST_DELIVER_MAX_PER_UNIT, QUEST_DELIVER_REWARD_PRICE_MULT,
+  QUEST_DELIVER_DEFAULT_QTY, QUEST_DELIVER_SHOP_SHARE, GOLD_SHOP_PRICES, QUEST_DELIVER_REWARD_PRICE_MULT,
   QUEST_DEFEND_MIN_MOBS, QUEST_DEFEND_RANGE_TILES, QUEST_DELIVER_QTY, QUEST_DELIVER_SHORT, QUEST_EXPIRE_TICKS,
   CAMP_QUEST_CHANCE_MULT, QUEST_FAIL_PENALTY, QUEST_IGNORE_PENALTY, QUEST_MAX_PER_SITE, QUEST_POST_CHANCE, QUEST_RELATION_GAIN, QUEST_SCAN_TICKS,
   QUEST_TIER_REWARD, SETTLEMENT_PRODUCTION, settlementStockCap, TRADE_BASE_PRICE, TRADE_RANGE_TILES,
@@ -112,6 +112,8 @@ function shortGood(s: SiteState, clanId: number): TradeGood | undefined {
   return short.length ? short[Math.floor(Math.random() * short.length)] : undefined;
 }
 
+const shopCap = (good: string) => { const p = GOLD_SHOP_PRICES[good]; return p ? (p.cost / p.amount) * QUEST_DELIVER_SHOP_SHARE : Infinity; };
+
 // Builds (and posts) a quest of `kind` from s to clanId, or returns why it can't.
 function postQuest(s: SiteState, clanId: number, kind: QuestKind, giver?: QuestRole): Quest | string {
   const factor = QUEST_TIER_REWARD[tierOf(clanId, s)];
@@ -137,7 +139,7 @@ function postQuest(s: SiteState, clanId: number, kind: QuestKind, giver?: QuestR
       : shortGood(s, clanId);
     if (!good) return "it lacks nothing";
     const qty = QUEST_DELIVER_QTY[s.template] ?? QUEST_DELIVER_DEFAULT_QTY;
-    q = { ...base, good, qty, reward: Math.round(Math.min(QUEST_DELIVER_REWARD_PRICE_MULT * TRADE_BASE_PRICE[good] * factor, QUEST_DELIVER_MAX_PER_UNIT[good] ?? Infinity) * qty) };
+    q = { ...base, good, qty, reward: Math.round(Math.min(QUEST_DELIVER_REWARD_PRICE_MULT * TRADE_BASE_PRICE[good] * factor, shopCap(good)) * qty) };
   }
   nextQuestId++;
   quests.push(q);

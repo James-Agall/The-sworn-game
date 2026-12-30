@@ -1844,9 +1844,9 @@ export const QUEST_DEFEND_REWARD_PER_KILL = 20;
 export const QUEST_CLEAR_CAMP_REWARD_BASE = 60;
 export const QUEST_CLEAR_CAMP_REWARD_PER_GUARDIAN = 6;
 export const QUEST_DELIVER_REWARD_PRICE_MULT = 2;
-// The most a unit of a good pays, at any tier: tools stay under the Gold Shop's 10 (GOLD_SHOP_PRICES), or buying them
-// there to hand in is free gold (2026-12-30; was 16 and up).
-export const QUEST_DELIVER_MAX_PER_UNIT: Partial<Record<string, number>> = { tools: 9 };
+// What the Gold Shop sells (GOLD_SHOP_PRICES) pays at most this share of its price there, at any tier: else buying it there
+// to hand in is free gold (2026-12-30; tools paid 16 and up against 10, cloth 12 against 8, wood 2 against 1).
+export const QUEST_DELIVER_SHOP_SHARE = 0.9;
 // deliver qty for a template not in QUEST_DELIVER_QTY.
 export const QUEST_DELIVER_DEFAULT_QTY = 20;
 export const QUEST_TIER_REWARD = { wary: 0.8, neutral: 1, friendly: 1.15, allied: 1.3, vassal: 1.4, hostile: 0 } as const;
