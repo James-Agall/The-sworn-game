@@ -45,6 +45,9 @@ module.exports = async function play(win, mode, outDir) {
       await click("#menu-continue");
       await until(inGame, "the saved game");
       await sleep(5000);
+      // (The loading screen can come up after the menu has gone.)
+      await until(`${inGame} && document.getElementById("loading-screen").hidden`, "the loaded world");
+      await sleep(3000);
       await shot("5-continued");
     }
     Object.assign(result, await facts(), { ok: true });

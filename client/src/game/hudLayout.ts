@@ -4,9 +4,10 @@
 import { stockIconUrl } from "../spriteRegistry";
 
 export function setupHudLayout() {
-  // The control strip can wrap at different window sizes and text scales.
+  // The control strip can wrap at different window sizes and text scales. (Measured a frame later: the answer resizes the
+  // header itself.)
   const toolbarForLayout=document.getElementById('control-buttons');
-  if(toolbarForLayout){const placeLedger=()=>{const r=toolbarForLayout.getBoundingClientRect(),st=document.documentElement.style;st.setProperty('--toolbar-bottom',`${r.bottom+8}px`);st.setProperty('--menus-width',`${Math.ceil(r.width)}px`);};new ResizeObserver(placeLedger).observe(toolbarForLayout);placeLedger();}
+  if(toolbarForLayout){const placeLedger=()=>{const r=toolbarForLayout.getBoundingClientRect(),st=document.documentElement.style;st.setProperty('--toolbar-bottom',`${r.bottom+8}px`);st.setProperty('--menus-width',`${Math.ceil(r.width)}px`);};new ResizeObserver(()=>requestAnimationFrame(placeLedger)).observe(toolbarForLayout);placeLedger();}
 
   // Keep controls outside the collapsible inventory; reparenting retains every existing listener.
   const colonyHeader = document.createElement('section');
@@ -45,6 +46,6 @@ export function setupHudLayout() {
   new MutationObserver(syncStockPanel).observe(stockPanel, {attributes:true, attributeFilter:['class']});
   syncStockPanel();
   const measureHeader = () => document.documentElement.style.setProperty('--colony-header-bottom', `${colonyHeader.getBoundingClientRect().bottom + 12}px`);
-  new ResizeObserver(measureHeader).observe(colonyHeader);
+  new ResizeObserver(() => requestAnimationFrame(measureHeader)).observe(colonyHeader);
   measureHeader();
 }
