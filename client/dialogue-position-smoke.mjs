@@ -36,8 +36,9 @@ for (const [w, h, port] of [[1366, 768, Number(arg("port", "31978"))], [1920, 10
   });
   console.log(JSON.stringify(m));
   await shot(`dialogue-${w}.png`);
-  check(m.slots > 0, `the hotbar is showing (${m.slots} slots)`);
-  check(m.dlg.b <= m.hotTop + 0.5, `the box ends above the hotbar (box bottom ${Math.round(m.dlg.b)} <= hotbar top ${Math.round(m.hotTop)})`);
+  const away = await page.evaluate(() => ["hero-hotbar", "hero-bar"].every((id) => getComputedStyle(document.getElementById(id)).visibility === "hidden"));
+  check(away, "the tools and the hero's bar make way for the talk");
+  check(await page.evaluate(() => !!document.querySelector("#hl-portrait canvas") || document.getElementById("hl-portrait").classList.contains("cast")), "the speaker's own picture shows");
   check(m.dlg.t > m.hero.y + 20, `the box starts below the hero at the screen centre (box top ${Math.round(m.dlg.t)} > ${Math.round(m.hero.y + 20)})`);
   check(!m.heroCovered, "the hero point is not under the box");
   check(m.dlg.l >= 0 && m.dlg.r <= m.vw && m.dlg.b <= m.vh, "the box is inside the screen");

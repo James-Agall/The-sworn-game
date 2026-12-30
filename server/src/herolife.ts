@@ -811,7 +811,7 @@ function chatHistory(t:Talk,speaker:Speaker,p:Player):{speaker:'player'|'npc';te
 function dialogueSnapshot(p:Player,t:Talk,text:string,thinking:boolean,streaming=false):DialogueSnapshot{
   const s = siteOf(t);
   return {
-    npc: { name: t.name, role: t.role, roleLabel: (t.specialId?SPECIAL_BY_ID.get(t.specialId)?.title:undefined)??NPC_ROLE_LABEL[t.role], ...(s ? { site: s.name, tier: tierOf(p.clan, s) } : {}), color: t.color },
+    npc: { name: t.name, role: t.role, roleLabel: (t.specialId?SPECIAL_BY_ID.get(t.specialId)?.title:undefined)??NPC_ROLE_LABEL[t.role], ...(s ? { site: s.name, tier: tierOf(p.clan, s) } : {}), color: t.color, ...(t.specialId ? { cast: t.specialId } : {}), ...(t.entity || t.colonistId || t.mobId ? { look: t.entity?.id ?? t.colonistId ?? t.mobId } : {}) },
     text,
     ...(canTypeTalk(p,t)?{canType:true,thinking:thinking||!!t.typedWording}:{}),
     ...(streaming?{streaming:true}:{}),

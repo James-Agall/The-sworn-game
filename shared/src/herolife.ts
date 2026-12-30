@@ -574,7 +574,7 @@ export interface DialogueSnapshot {
   thinking?:boolean;
   // NPC talk v2: `text` is a reply still being spoken (streamed); the final line follows with thinking false.
   streaming?:boolean;
-  npc: { name: string; role: NpcRole; roleLabel: string; site?: string; tier?: RelationTier; color: number };
+  npc: { name: string; role: NpcRole; roleLabel: string; site?: string; tier?: RelationTier; color: number; look?: string; cast?: string }; // look: the entity's id, cast: the named character's, for the picture
   text: string;
   // hint: a plain-words line under the choice (court rulings: what each would do).
   choices: { label: string; disabled?: string; hint?: string }[];

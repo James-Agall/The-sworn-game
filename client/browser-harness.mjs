@@ -86,7 +86,7 @@ export async function startBrowserGame({ port, width = 1280, height = 800, shotD
           if (typeof ev.data !== "string") return;
           let m; try { m = JSON.parse(ev.data); } catch { return; }
           if (m.type === "testHookResult") window.__recv["hook_" + m.op] = m;
-          else if (m.cycleProgress !== undefined) window.__snap = m;
+          else if (m.cycleProgress !== undefined) window.__snap = { ...window.__snap, ...m }; // a snapshot leaves out what has not changed
         });
       }
     };

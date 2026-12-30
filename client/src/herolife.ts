@@ -1,4 +1,5 @@
 import { goodIconUrl } from "./spriteRegistry";
+import { SPECIAL_BY_ID, specialSheetUrl } from "@colony/shared/specialCast";
 import { keyName } from "./keymap";
 import { sound } from "./soundTriggers";
 import { miniGameOpen } from "./minigames/overlay";
@@ -33,6 +34,8 @@ export interface HeroLifeDeps {
   useInterior?: () => boolean;
   // A talk ended or a new one opened: the worker's shop panel belongs to the old talk and goes.
   closeShop?: () => void;
+  // The speaker as drawn in the world, facing the front (none: a letter on their colour).
+  portrait?: (id: string) => HTMLCanvasElement | undefined;
 }
 
 export interface HeroLifeUi {
@@ -128,17 +131,11 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
   // Q1.2: "E: Talk to <name>" while someone is in talking range (the server sends the nearest name as life.talkName).
   const talkPrompt = el("div", { id: "hl-talk-prompt", hidden: "" });
   document.body.appendChild(talkPrompt);
-  // Q1.5: the box sits just above the hotbar (centred on it) and never reaches up to the hero at the screen centre.
+  // At the foot of the screen, below the hero at its centre; the tools and the hero's bar are hidden meanwhile (ironSkin.css).
   function placeDialogue() {
     if (dlg.hidden) return;
-    const slots = Array.from(document.querySelectorAll<HTMLElement>("#hero-hotbar .hh-slot")).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
-    if (!slots.length) { dlg.style.bottom = dlg.style.maxHeight = ""; dlg.style.left = ""; return; }
-    const vw = window.innerWidth, vh = window.innerHeight;
-    const top = Math.min(...slots.map((r) => r.top)), mid = (Math.min(...slots.map((r) => r.left)) + Math.max(...slots.map((r) => r.right))) / 2;
-    const w = Math.min(520, vw - 32);
-    dlg.style.left = `${Math.max(w / 2 + 8, Math.min(vw - w / 2 - 8, mid))}px`;
-    dlg.style.bottom = `${Math.round(vh - top + 8)}px`;
-    dlg.style.maxHeight = `${Math.max(140, Math.round(top - 8 - (vh / 2 + 24)))}px`;
+    dlg.style.bottom = "12px";
+    dlg.style.maxHeight = `${Math.max(140, Math.round(window.innerHeight / 2 - 40))}px`;
   }
   window.addEventListener("resize", placeDialogue);
   let current: DialogueSnapshot | null = null;
@@ -436,6 +433,13 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     goodsBox.replaceChildren(head, bar, rows, dep);
   }
 
+  let drawnFor = "";
+  function drawPortrait(npc: DialogueSnapshot["npc"]) {
+    const cast = npc.cast ? SPECIAL_BY_ID.get(npc.cast) : undefined, seen = !cast && npc.look ? deps.portrait?.(npc.look) : undefined;
+    portrait.classList.toggle("cast", !!cast);
+    portrait.style.background = cast ? `0 -${cast.row * 96}px / 960px auto url("${specialSheetUrl(cast.id)}")` : `#${npc.color.toString(16).padStart(6, "0")}`;
+    portrait.replaceChildren(cast ? "" : seen ?? npc.name.replace(/^(Elder|Brother) /, "").charAt(0));
+  }
   function renderDialogue(d: DialogueSnapshot) {
     const opening = dlg.hidden;
     // A new talk, or one with someone else replacing the open one: no shop carries over.
@@ -443,8 +447,7 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     current = d;
     dlg.hidden = false;
     placeDialogue();
-    portrait.textContent = d.npc.name.replace(/^(Elder|Brother) /, "").charAt(0);
-    portrait.style.background = `#${d.npc.color.toString(16).padStart(6, "0")}`;
+    if (opening || drawnFor !== d.npc.name) { drawnFor = d.npc.name; drawPortrait(d.npc); }
     who.textContent = d.npc.name;
     const sub = el("small", {}, [d.npc.roleLabel, d.npc.site, d.npc.tier].filter(Boolean).join(" · "));
     who.appendChild(sub);

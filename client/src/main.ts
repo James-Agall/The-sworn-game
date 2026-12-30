@@ -139,6 +139,8 @@ import type {
   AnimSet, FacingMap, MobVariant, AnimMode, AnimState, SiteView, FireOverlay, CritterKind, LeftPress, OrderPress,
 } from "./game/types";
 import { setupHudLayout } from "./game/hudLayout";
+import { trimmed } from "./game/portrait";
+import { npcVariantFrame } from "./npcVariants";
 import { createSavePanel } from "./game/savePanel";
 import { createGameOver } from "./game/gameOver";
 import { createHudStatus } from "./game/hudStatus";
@@ -2932,6 +2934,12 @@ async function main() {
     interactFields: () => heroTools.interactFields(),
     useInterior:()=>interiorRef.ui?.useHighlighted()??false,
     closeShop: () => storeUi.closeWorker(),
+    portrait: (id) => {
+      const c = latestColonists.find((u) => u.id === id), sprite = (colonistSprites.get(id) ?? mobSprites.get(id))?.sprite;
+      const texture = (c?.kind === "villager" && !c.child ? npcVariantFrame(id, "s", 1) : undefined) ?? (sprite instanceof Sprite ? sprite.texture : undefined);
+      if (!texture || texture === Texture.EMPTY) return undefined;
+      return trimmed(app.renderer.extract.canvas(new Sprite(texture)) as HTMLCanvasElement);
+    },
   });
   heroToolsRef.ui = heroTools;
   combatControls=setupPlayerCombat({armed:()=>!!heroSheetApi.heroProfile?.equipment.weapon,send:sendMessage,swing:()=>sound.play("sword_swing"),shield:()=>heroSheetApi.heroProfile?.equipment.offhand?.kind==="shield",context:()=>{
