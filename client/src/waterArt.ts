@@ -43,6 +43,8 @@ function seamless(c: HTMLCanvasElement): HTMLCanvasElement {
   g.putImageData(out, 0, 0);
   return c;
 }
+// For pictures whose pixels are read back: kept in plain memory, not on the graphics card (each read from there waits for it).
+const READ: CanvasRenderingContext2DSettings = { willReadFrequently: true };
 function makeCanvas(w: number, h = w): HTMLCanvasElement { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
 
 export function createWaterArt(renderer: Renderer, art: { water: Texture; sand: Texture; dirt: Texture; reeds?: Texture }) {
@@ -137,6 +139,7 @@ export function createWaterArt(renderer: Renderer, art: { water: Texture; sand: 
   }
   let lastTick = -1;
   function tick(now: number) {
+    for (const p of pages) if (p.fresh) { p.fresh = false; p.texture.source.update(); }
     if (!slots.size || now - lastTick < 66) return;
     lastTick = now;
     const t = now / 1000;
@@ -160,7 +163,7 @@ export function createWaterArt(renderer: Renderer, art: { water: Texture; sand: 
   // ---- Shores: still pictures in atlas pages ----
   // A floor picture's light and shade moved onto one colour (its edge pixels left out: some floors have a rim).
   const groundOf = (t: Texture, [r, g, b]: number[]) => {
-    const c = makeCanvas(S), ctx = c.getContext("2d")!, src = textureCanvas(t, renderer);
+    const c = makeCanvas(S), ctx = c.getContext("2d", READ)!, src = textureCanvas(t, renderer);
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(src, 2, 2, src.width - 4, src.height - 4, 0, 0, S, S);
     const d = ctx.getImageData(0, 0, S, S).data;
@@ -180,18 +183,18 @@ export function createWaterArt(renderer: Renderer, art: { water: Texture; sand: 
     { band: 8, solid: 3, fade: 16, wet: [200, 196, 160, 120], shallow: [120, 132, 92, 95] },
     { band: 9, solid: 3, fade: 16, wet: [190, 196, 150, 110], shallow: [104, 128, 84, 105] },
   ];
-  const pages: { canvas: HTMLCanvasElement; texture: Texture; used: number }[] = [];
+  const pages: { canvas: HTMLCanvasElement; texture: Texture; used: number; fresh: boolean }[] = [];
   const shoreCache = new Map<string, Texture | null>();
   function place(img: ImageData): Texture {
     let page = pages[pages.length - 1];
     if (!page || page.used >= (ATLAS / S) ** 2) {
       const canvas = makeCanvas(ATLAS), texture = Texture.from(canvas);
       texture.source.scaleMode = "nearest";
-      pages.push(page = { canvas, texture, used: 0 });
+      pages.push(page = { canvas, texture, used: 0, fresh: false });
     }
     const n = page.used++, x = (n % (ATLAS / S)) * S, y = Math.floor(n / (ATLAS / S)) * S;
     page.canvas.getContext("2d")!.putImageData(img, x, y);
-    page.texture.source.update();
+    page.fresh = true; // sent to the card once a frame (tick), however many tiles were added
     return new Texture({ source: page.texture.source, frame: new Rectangle(x, y, S, S) });
   }
   // Distance (px) from a picture pixel to the nearest flagged neighbour square, with the corner between two flagged
@@ -224,7 +227,7 @@ export function createWaterArt(renderer: Renderer, art: { water: Texture; sand: 
   const reedSrc = art.reeds ? textureCanvas(art.reeds, renderer) : null;
   function reeds(img: ImageData, near: (x: number, y: number) => boolean, variant: number): ImageData {
     if (!reedSrc) return img;
-    const c = makeCanvas(S), g = c.getContext("2d")!;
+    const c = makeCanvas(S), g = c.getContext("2d", READ)!;
     g.putImageData(img, 0, 0);
     const spots: [number, number, number][] = [];
     for (let i = 0; i < 24; i++) {
@@ -284,7 +287,7 @@ export function createWaterArt(renderer: Renderer, art: { water: Texture; sand: 
     if (!mask) return undefined;
     const key = `f${floor.uid}:${mask}`;
     if (shoreCache.has(key)) return shoreCache.get(key) ?? undefined;
-    const c = makeCanvas(S), g = c.getContext("2d")!;
+    const c = makeCanvas(S), g = c.getContext("2d", READ)!;
     g.imageSmoothingEnabled = false;
     g.drawImage(textureCanvas(floor, renderer), 0, 0, S, S);
     const img = g.getImageData(0, 0, S, S), field = distanceField(mask, 0);
@@ -303,7 +306,7 @@ export function createWaterArt(renderer: Renderer, art: { water: Texture; sand: 
     const key = `m${picture.uid}:${open}`;
     const hit = shoreCache.get(key);
     if (hit) return hit;
-    const c = makeCanvas(S), g = c.getContext("2d")!;
+    const c = makeCanvas(S), g = c.getContext("2d", READ)!;
     g.imageSmoothingEnabled = false;
     g.drawImage(textureCanvas(picture, renderer), 0, 0, S, S);
     const img = g.getImageData(0, 0, S, S), field = distanceField(open, 0);

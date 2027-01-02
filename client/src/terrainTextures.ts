@@ -8,7 +8,7 @@ const extracted=new WeakMap<Texture,HTMLCanvasElement>();
 export function textureCanvas(texture:Texture,renderer:Renderer):HTMLCanvasElement {
  const hit=extracted.get(texture);if(hit)return hit;
  const c=document.createElement('canvas');c.width=texture.orig.width;c.height=texture.orig.height;
- const g=c.getContext('2d')!,source=texture.source.resource as CanvasImageSource|undefined,f=texture.frame,t=texture.trim;
+ const g=c.getContext('2d',{willReadFrequently:true}) as CanvasRenderingContext2D,source=texture.source.resource as CanvasImageSource|undefined,f=texture.frame,t=texture.trim;
  if(source&&!texture.rotate){try{g.drawImage(source,f.x,f.y,f.width,f.height,t?.x??0,t?.y??0,t?.width??f.width,t?.height??f.height);extracted.set(texture,c);return c;}catch{/* Unusual GPU-only textures use the existing fallback. */}}
  const sprite=new Sprite(texture),fallback=renderer.extract.canvas({target:sprite}) as HTMLCanvasElement;sprite.destroy();extracted.set(texture,fallback);return fallback;
 }

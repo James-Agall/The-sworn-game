@@ -15,22 +15,23 @@ export function bucketKeys(r:WorldRect,span=256):number[]{
  const keys:number[]=[];for(let y=Math.floor(r.top/span);y<=Math.floor((r.bottom-.001)/span);y++)for(let x=Math.floor(r.left/span);x<=Math.floor((r.right-.001)/span);x++)keys.push(y*65536+x);return keys;
 }
 type Scenery={sprite:Sprite;parent:Container;rect:WorldRect;keys:number[];occluder:boolean;query:number};
-// Offscreen scenery is parked outside the stage. Sorting and transform traversal see only the viewport.
+// Offscreen scenery is taken out of the stage and held by nothing but its owner's map (taking one sprite out of a
+// container of 60,000 walks the whole list). Sorting and transform traversal see only the viewport.
 export class SceneryIndex {
  private entries=new Map<string,Scenery>();private buckets=new Map<number,Set<string>>();private active=new Set<string>();
  private query=0;private covers:Sprite[]=[];
- private visibleKeys=new Set<number>();private parked=new Container();private camera='';
+ private visibleKeys=new Set<number>();private camera='';
  track(id:string,sprite:Sprite,parent:Container,occluder:boolean){
   this.remove(id);const rect=spriteRect(sprite),keys=bucketKeys(rect),e={sprite,parent,rect,keys,occluder,query:0};this.entries.set(id,e);
   for(const key of keys){let b=this.buckets.get(key);if(!b)this.buckets.set(key,b=new Set());b.add(id);}
-  if(keys.some(k=>this.visibleKeys.has(k))){parent.addChild(sprite);this.active.add(id);}else this.parked.addChild(sprite);
+  if(keys.some(k=>this.visibleKeys.has(k))){parent.addChild(sprite);this.active.add(id);}else sprite.removeFromParent();
  }
  remove(id:string){const e=this.entries.get(id);if(!e)return;for(const key of e.keys){const b=this.buckets.get(key);b?.delete(id);if(!b?.size)this.buckets.delete(key);}this.entries.delete(id);this.active.delete(id);}
  updateVisible(rect:WorldRect){
   const span=256,x0=Math.floor(rect.left/span)-1,x1=Math.floor(rect.right/span)+1,y0=Math.floor(rect.top/span)-1,y1=Math.floor(rect.bottom/span)+1,key=`${x0}:${x1}:${y0}:${y1}`;
   if(key===this.camera)return;this.camera=key;const want=new Set<string>();this.visibleKeys.clear();
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const k=y*65536+x;this.visibleKeys.add(k);for(const id of this.buckets.get(k)??[])want.add(id);}
-  for(const id of this.active)if(!want.has(id)){const e=this.entries.get(id);if(e&&!e.sprite.destroyed)this.parked.addChild(e.sprite);}
+  for(const id of this.active)if(!want.has(id)){const e=this.entries.get(id);if(e&&!e.sprite.destroyed)e.sprite.removeFromParent();}
   for(const id of want)if(!this.active.has(id)){const e=this.entries.get(id);if(e&&!e.sprite.destroyed)e.parent.addChild(e.sprite);}
   this.active=want;
  }

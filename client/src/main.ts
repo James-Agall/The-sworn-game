@@ -1,4 +1,5 @@
 import "./clientLog"; // first: keeps early page errors for Settings > Copy log
+import "./quietDom";
 import { onAchievements, onReignEnd, setupReignEnd } from "./reign";
 import { createHeroWork } from "./game/heroWork";
 import { setupModeTips } from "./modeTips";
@@ -198,7 +199,9 @@ async function main() {
   let bloodBannerId:string|undefined;
   const app = new Application();
   // roundPixels: sprites land on whole screen pixels (no shimmer while panning); the adventure zoom is whole-number too.
-  await app.init({ background: "#1a1a1a", resizeTo: window, roundPixels: true, resolution: uiScale(), autoDensity: true });
+  await app.init({ background: "#1a1a1a", resizeTo: window, roundPixels: true, resolution: uiScale(), autoDensity: true,
+    // Tab is the strategy mode key here: to Pixi it means "a screen reader is in use", and it then walks the whole scene every frame for good.
+    accessibilityOptions: { activateOnTab: false } });
   scaleCanvas(app);
   const perf = initPerfOverlay(app);
   document.getElementById("app")!.appendChild(app.canvas);
@@ -1819,9 +1822,12 @@ async function main() {
     else worldLayer.position.set(camX, camY);
     strategyAfterCamera();
     const bounds={left:-camX/camZoom,top:-camY/camZoom,right:(app.screen.width-camX)/camZoom,bottom:(app.screen.height-camY)/camZoom};
-    scenery.updateVisible(bounds);
-    for(const map of interpMaps)for(const e of map.values())if(!culledUnits.has(e)&&e.sprite.visible)orderUnit(e,tileSpriteLayer,worldTilesX,tileSize);
-    putInOrder(now);
+    // (Zoomed out to the map the world is hidden behind it: nothing to bring in or put in order.)
+    if(strategyBand!=='map'){
+      scenery.updateVisible(bounds);
+      for(const map of interpMaps)for(const e of map.values())if(!culledUnits.has(e)&&e.sprite.visible)orderUnit(e,tileSpriteLayer,worldTilesX,tileSize);
+      putInOrder(now);
+    }
     const body=mine.sprite,canOutline=body instanceof Sprite&&body.visible&&!interiorRef.ui?.active()&&strategyBand==='tactical';
     perf.phase('camera/depth',cameraStart);const outlineStart=perf.now();
     const covers=canOutline?scenery.occluders(body as Sprite,depthOf(body)):[];
@@ -1930,7 +1936,7 @@ async function main() {
   const streamChunkJob=(chunk:{c:number;tiles:string;biomes:string},overrides?:Map<number,number>)=>installStreamChunks([chunk],overrides);
   // 2 ms a frame keeps travelling smooth; behind the loading screen, or with the ground on screen still missing, nothing is
   // smooth to look at yet, so the pieces go in much faster.
-  const CHUNK_MS=2,CHUNK_MS_OPENING=30;
+  const CHUNK_MS=2,CHUNK_MS_BARE=7,CHUNK_MS_OPENING=30;
   function groundMissing(){
     const sm=streamed,mine=myId?playerSprites.get(myId):undefined;if(!sm||!mine)return false;
     const span=sm.chunkTiles*tileSize,x=mine.sprite.position.x,y=mine.sprite.position.y,w=app.screen.width/2/camZoom,h=app.screen.height/2/camZoom;
@@ -1938,7 +1944,7 @@ async function main() {
       for(let cx=Math.max(0,Math.floor((x-w)/span));cx<=Math.min(sm.chunksX-1,Math.floor((x+w)/span));cx++)if(!chunkLoaded[cy*sm.chunksX+cx])return true;
     return false;
   }
-  app.ticker.add(()=>{if(!streamed){chunkInbox.clear();return;}const start=perf.now();chunkInbox.drain(chunkInbox.size&&(loadingUi.active()||(strategyBand==='tactical'&&groundMissing()))?CHUNK_MS_OPENING:CHUNK_MS,streamChunkJob);perf.phase('chunk art',start);perf.setQueue(chunkInbox.size);});
+  app.ticker.add(()=>{if(!streamed){chunkInbox.clear();return;}const start=perf.now();chunkInbox.drain(!chunkInbox.size?CHUNK_MS:loadingUi.active()?CHUNK_MS_OPENING:strategyBand==='tactical'&&groundMissing()?CHUNK_MS_BARE:CHUNK_MS,streamChunkJob);perf.phase('chunk art',start);perf.setQueue(chunkInbox.size);});
   function* installStreamChunks(list: { c: number; tiles: string; biomes: string }[],overrides?:Map<number,number>) {
     const sm = streamed;
     if (!sm) return;
@@ -2476,7 +2482,7 @@ async function main() {
       bloodBannerId=message.bloodBanner;refreshRaidForecast(message.raidForecast,message.isNight?message.bloodTheme:undefined);
       refreshThreat(message.threat);
       sundialEl.classList.toggle("night", message.isNight);
-      sundialHandEl.setAttribute("transform", `rotate(${message.cycleProgress * 360})`);
+      sundialHandEl.setAttribute("transform", `rotate(${Math.round(message.cycleProgress * 360)})`);
       if (message.dayFraction !== sundialDayFraction) {
         sundialDayFraction = message.dayFraction;
         // Pie slice over the night part of the cycle; 0 (dawn) is at 12 o'clock, clockwise.

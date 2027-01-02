@@ -324,7 +324,7 @@ export function createMinimap(game: MinimapContext) {
     return `#${color.toString(16).padStart(6, "0")}`;
   }
   function drawMinimap(players: PlayerSnapshot[], colonists: ColonistSnapshot[], mobs: MobSnapshot[]) {
-    if (!minimapImage) return;
+    if (!minimapImage || document.body.classList.contains("interior-mode")) return; // (not shown indoors)
     if (minimapStaticDirty) {
       minimapStaticCtx.putImageData(minimapImage, 0, 0);
       minimapStaticDirty = false;

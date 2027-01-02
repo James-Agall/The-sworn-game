@@ -36,6 +36,7 @@ export function setupAdventureJournal(deps:Deps){
   }
  }
  function layout(){
+  if(tracker.hidden)return;
   const econ=document.getElementById('economy-panel'),rect=econ?.getBoundingClientRect(),bar=document.getElementById('player-bar')?.getBoundingClientRect(),stats=document.getElementById('colony-stats')?.getBoundingClientRect();
   const left=rect&&rect.width>45&&rect.left<100?rect.right+12:16;tracker.style.left=Math.round(Math.min(left,Math.max(16,window.innerWidth-260)))+'px';tracker.style.top=Math.round(Math.max(105,(bar?.bottom??0)+10,Math.min(stats?.bottom??0,100)+10))+'px';
  }

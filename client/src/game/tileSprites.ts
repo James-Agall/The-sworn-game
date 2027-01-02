@@ -297,7 +297,7 @@ export function createTileSprites(game: TileSpritesContext) {
       sprite.texture = texture;
     } else {
       sprite = new Sprite(texture);
-      tileSpriteLayer.addChild(sprite);
+      // (scenery.track puts it on the stage, if it is in view.)
       tileSprites.set(index, sprite);
     }
     sprite.rotation = 0;
@@ -728,7 +728,6 @@ export function createTileSprites(game: TileSpritesContext) {
         const offsetY = (tileHash01(x, y, 4) - 0.5) * game.tileSize * 0.3;
         sprite.position.set(x * game.tileSize + game.tileSize / 2 + offsetX, (y + 0.85) * game.tileSize + offsetY);
         sprite.visible = (game.tiles[index] ?? TileType.Empty) === TileType.Empty && !fieldTiles.has(index);
-        decorSpriteLayer.addChild(sprite);
         decorSprites.set(index, sprite);scenery.track("d:"+index,sprite,decorSpriteLayer,false);
       }
     }

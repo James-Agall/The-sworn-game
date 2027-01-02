@@ -285,7 +285,16 @@ export function setupHeroTools(deps: HeroToolsDeps): HeroToolsUi {
     }
     return w;
   }
+  // What the placing goes by. Nothing of it changed since the last time: nothing to do (trying the sizes lays the page out again).
+  let seen = "";
+  const inputs = () => [window.innerWidth, window.innerHeight, document.body.className, root.className, root.textContent, ...rows.map((r) => `${r.scrollWidth},${r.childElementCount}`),
+    ...[...OBSTACLES, "economy-panel", "build-panel", "combat-guide", "hero-hotbar"].map((id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return r ? `${r.left | 0},${r.top | 0},${r.width | 0},${r.height | 0}` : ""; })].join("|");
   function placeBar() {
+    if (inputs() === seen) return;
+    placeBarNow();
+    seen = inputs();
+  }
+  function placeBarNow() {
     const st = root.style;
     const guide = document.getElementById("combat-guide");
     if (!document.body.classList.contains("adventure-mode") || getComputedStyle(root).display === "none") {
