@@ -24,7 +24,7 @@ export type BuildingType = (typeof BUILDING_TYPES)[number];
 export const BUILDING_TYPE_LABEL: Record<BuildingType, string> = {
   house: "House", longhouse: "Longhouse", tavern: "Tavern", church: "Church", abbey: "Abbey", blacksmith: "Blacksmith",
   bakery: "Bakery", market: "Market / shop", barracks: "Barracks", hall: "Great hall", granary: "Granary", barn: "Barn",
-  stables: "Stables", chickenCoop: "Chicken coop", livestockBarn: "Livestock barn", pigSty: "Pig sty", sheepPen: "Sheep pen",
+  stables: "Stables", chickenCoop: "Chicken coop", livestockBarn: "Cattle barn", pigSty: "Pig sty", sheepPen: "Sheep pen",
   mill: "Mill", brewery: "Brewery", tailor: "Tailor", library: "Library / scribe", watchtower: "Watchtower", gatehouse: "Gatehouse",
   hospital: "Hospital / apothecary", keep: "Keep (town center)",
 };
@@ -108,7 +108,7 @@ export const BUILDING_LEGEND: Record<string, BuildingSymbol> = {
   G: { label: "Barn (farm fields)", tile: TileType.BarnPost, kind: "annex", color: "#a04030" },
   E: { label: "Stables", tile: TileType.Stables, kind: "annex", color: "#806040" },
   Q: { label: "Chicken coop", tile: TileType.ChickenCoop, kind: "annex", color: "#e0d0a0" },
-  X: { label: "Livestock barn", tile: TileType.LivestockBarn, kind: "annex", color: "#905030" },
+  X: { label: "Cattle barn", tile: TileType.LivestockBarn, kind: "annex", color: "#905030" },
   P: { label: "Pig sty", tile: TileType.PigSty, kind: "annex", color: "#f0a0b0" },
   N: { label: "Sheep pen", tile: TileType.SheepPen, kind: "annex", color: "#f0f0e0" },
   T: { label: "Tower", tile: TileType.Tower, kind: "annex", color: "#505050" },
@@ -497,7 +497,7 @@ export function validateBuildingTemplate(t: unknown): string[] {
   // Gap closure G8: the Keep anchor (one per keep, none elsewhere); yards on animal houses only.
   const anchors = rows.reduce((n, r) => n + [...r].filter((ch) => BUILDING_LEGEND[ch]?.tile === TileType.Keep).length, 0);
   if (o.buildingType === "keep" ? anchors !== 1 : anchors !== 0) errs.push(`${o.buildingType === "keep" ? "a keep has exactly one" : "only a keep has a"} Keep anchor Y (has ${anchors})`);
-  if (a.yards > 0 && !YARD_BUILDING_TYPES.includes(o.buildingType as BuildingType)) errs.push("only animal houses (coop, sty, pen, livestock barn, stables, barn) have fenced yards");
+  if (a.yards > 0 && !YARD_BUILDING_TYPES.includes(o.buildingType as BuildingType)) errs.push("only animal houses (coop, sty, pen, cattle barn, stables, barn) have fenced yards");
   if (a.errs.length === 0 && !a.rooms.some((r) => r.role === o.role)) errs.push(`no room resolves to "${o.role}" (rooms: ${a.rooms.map((r) => r.role).join(", ")})`);
   return errs;
 }

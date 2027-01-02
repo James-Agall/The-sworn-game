@@ -20,7 +20,6 @@ try {
   await sleep(800);
   await page.keyboard.press("Tab"); await sleep(1600);
   await page.evaluate(() => { for (const s of ["#guide-close", "#mode-tip:not([hidden]) button:last-child"]) document.querySelector(s)?.click(); });
-  if (await visible("#pause-btn.play-waiting")) await page.locator("#pause-btn").click();
   await page.keyboard.press("Home"); await sleep(2000);
   const zoom = await page.evaluate(() => window.__camZoom ?? null), c = { x: 683, y: 384 };
   const look = () => hook("clearings"), sent = () => page.evaluate(() => window.__sent.filter((m) => m.type === "regimentOrder").map((m) => m.order));

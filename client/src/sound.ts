@@ -121,6 +121,19 @@ export function stereoPan(dxPx: number, tileSize: number): number {
   return Math.max(-1, Math.min(1, p)) * SOUND_MAX_PAN;
 }
 
+// The loudest fifth of a second of a recording (RMS, 0-1).
+export function loudnessOf(buf: AudioBuffer): number {
+  if (typeof buf.getChannelData !== "function") return 0;
+  const d = buf.getChannelData(0), win = Math.max(1, Math.floor(buf.sampleRate / 5));
+  let best = 0;
+  for (let from = 0; from < d.length; from += win) {
+    let sum = 0;
+    for (let i = from; i < Math.min(d.length, from + win); i++) sum += d[i] * d[i];
+    best = Math.max(best, sum / win);
+  }
+  return Math.sqrt(best);
+}
+
 export interface SoundManifest {
   sfx: Record<string, string[]>;
   music: Record<string, string[]>;
@@ -229,6 +242,7 @@ export class SoundManager {
   private manifestLoad: Promise<SoundManifest> | null = null;
   // url -> decoded buffer, or null when it failed (never retried).
   private buffers = new Map<string, AudioBuffer | null>();
+  private levels = new WeakMap<AudioBuffer, number>();
   private pending = new Map<string, Promise<AudioBuffer | null>>();
   private voices = 0;
   private lastPlayed = new Map<string, number>();
@@ -353,6 +367,7 @@ export class SoundManager {
     })().then((buf) => {
       // Without a context nothing was attempted: leave it uncached so a later unlock can load it.
       if (ctx) this.buffers.set(path, buf);
+      if (buf) this.levels.set(buf, loudnessOf(buf));
       this.pending.delete(path);
       return buf;
     });
@@ -368,6 +383,13 @@ export class SoundManager {
     for (const p of list) if (!this.buffers.has(p)) void this.load(p);
     if (ready.length === 0) return null;
     return ready[Math.floor(Math.random() * ready.length)];
+  }
+
+  // Takes of one sound were recorded up to 15 dB apart: each plays at the middle take's loudness.
+  private evenGain(key: string, buffer: AudioBuffer): number {
+    const of = (b: AudioBuffer | null | undefined) => (b ? this.levels.get(b) ?? 0 : 0);
+    const mine = of(buffer), all = (this.manifest.sfx[key] ?? []).map((p) => of(this.buffers.get(p))).filter((n) => n > 0).sort((a, b) => a - b);
+    return mine > 0 && all.length > 1 ? Math.max(0.5, Math.min(2, all[Math.floor((all.length - 1) / 2)] / mine)) : 1;
   }
 
   setListener(x: number, y: number) {
@@ -401,7 +423,7 @@ export class SoundManager {
     const spread = opts.pitchVariation ?? DEFAULT_PITCH_VARIATION;
     source.playbackRate.value = 1 + (Math.random() * 2 - 1) * spread;
     const gain = ctx.createGain();
-    gain.gain.value = (opts.volume ?? 1) * (SFX_BASE_VOLUME[key] ?? 1) * distanceGain;
+    gain.gain.value = (opts.volume ?? 1) * (SFX_BASE_VOLUME[key] ?? 1) * distanceGain * this.evenGain(key, buffer);
     let tail: AudioNode = gain;
     source.connect(gain);
     if (positional && typeof ctx.createStereoPanner === "function") {

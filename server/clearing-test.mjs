@@ -56,7 +56,7 @@ console.log("PASS kept through another order, handed over at home");
 // ---- a camp with an inside ----
 const gate = { x: mid + 26, y: mid + 28 };
 await hook("setTileRaw", { tx: gate.x, ty: gate.y, tile: CAMP });
-men = await troop(12, mid + 23, mid + 2, 10);
+men = await troop(6, mid + 23, mid + 2, 10);
 before = await look();
 clear(men, gate.x, gate.y);
 r = await until("goes in", (r) => r.list[0]?.stage === "inside");
@@ -68,7 +68,7 @@ assert.ok(r.list[0].freed.length > 0 && r.bound > 0, `freed villagers and prison
 assert.ok(r.list[0].goods.gold >= 40, "with the camp's gold");
 assert.ok(!events.some((t) => /locked/.test(t)), "no coffer is left behind");
 if (r.list[0].relics) console.log("     (a relic from the locked coffer)");
-console.log(`     (${Math.round(((await look()).tick - went) / 20)} s, ${r.list[0].units.length} of 12 left)`);
+console.log(`     (${Math.round(((await look()).tick - went) / 20)} s, ${r.list[0].units.length} of 6 left)`);
 // Saved with them.
 const saved = r.list[0];
 assert.deepEqual(r.saved[0], saved, "the save keeps it all");

@@ -118,7 +118,7 @@ await setStock({ wood: 3000, rock: 3000, iron: 500, grain: 500, meat: 200, fruit
 const s0 = (await prog()).snapshot;
 const lk = (t) => JSON.stringify(s0.locked[t] ?? []);
 result((s0.locked[T.SaltWorks] ?? []).includes("2 Clay pots") && (s0.locked[T.Smokehouse] ?? []).includes("a Hunter's Hut")
-  && (s0.locked[T.Dairy] ?? []).includes("a Livestock Barn") && (s0.locked[T.Cellar] ?? []).includes("6 Bricks"),
+  && (s0.locked[T.Dairy] ?? []).includes("a Cattle Barn") && (s0.locked[T.Cellar] ?? []).includes("6 Bricks"),
   `locks: Salt Works ${lk(T.SaltWorks)}, Smokehouse ${lk(T.Smokehouse)}, Dairy ${lk(T.Dairy)}, Cellar ${lk(T.Cellar)}`);
 let a = await agri();
 result(a.on === true && a.keep === 1 && a.snapshot?.raw === 0.05 && c.snap.agri?.raw === 0.05, `agri rules on (seasons on, gates on); raw food spoils ${a.snapshot?.raw}/day, snapshot ${JSON.stringify(c.snap.agri)}`);
@@ -195,14 +195,14 @@ a = await agri();
 result(Math.abs(a.parts.foodVariety - 40) < 1e-9, `smoked / salted meat counts as meat for food variety: ${a.parts.foodVariety}`);
 await demolish(SM.x, SM.y);
 
-// 5. Dairy: needs a Livestock Barn; rennet from hides, cheese from milk + rennet
+// 5. Dairy: needs a Cattle Barn; rennet from hides, cheese from milk + rennet
 const DY = { x: B.x + 1, y: B.y + 5 };
 ev = c.events.length;
 await tryPlace(DY.x, DY.y, T.Dairy);
-result(tileAt(DY.x, DY.y) === T.Empty && /Dairy needs: a Livestock Barn/.test(evSince(ev)), `Dairy locked: ${evSince(ev)}`);
+result(tileAt(DY.x, DY.y) === T.Empty && /Dairy needs: a Cattle Barn/.test(evSince(ev)), `Dairy locked: ${evSince(ev)}`);
 await raw(B.x + 14, B.y + 1, T.LivestockBarn);
 await place(DY.x, DY.y, T.Dairy);
-result(tileAt(DY.x, DY.y) === T.Dairy, "Dairy built once a Livestock Barn stands");
+result(tileAt(DY.x, DY.y) === T.Dairy, "Dairy built once a Cattle Barn stands");
 await setExact("hide", 2);
 await setExact("milk", 8);
 await setExact("rennet", 0);

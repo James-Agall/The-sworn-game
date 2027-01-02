@@ -9,7 +9,6 @@ const args = process.argv.slice(2);
 const arg = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : def; };
 const OUT = path.resolve(arg("out", "modes-shots"));
 mkdirSync(OUT, { recursive: true });
-process.env.SWORN_PLAN_PAUSE = "1";
 const g = await startBrowserGame({ port: Number(arg("port", "32301")), width: 1366, height: 768, shotDir: OUT });
 const { page, check } = g;
 const inStrategy = () => page.evaluate(() => document.body.classList.contains("strategy-mode"));
@@ -21,15 +20,13 @@ try {
   // F1
   check(!(await inStrategy()) && (await runs()), "adventure mode: the day runs");
   await page.keyboard.press("Tab"); await sleep(1500);
-  check((await inStrategy()) && /Play/.test(await label()) && !(await runs()), "Tab opens strategy mode and the day waits");
+  check((await inStrategy()) && /^Pause$/.test((await label()).trim()) && (await runs()), "Tab opens strategy mode and the day runs on");
   await g.shot("f1-planning.png");
   await page.locator("#pause-btn").click(); await sleep(600);
-  check((await inStrategy()) && (await runs()), "Play lets the day run while planning");
+  check((await inStrategy()) && !(await runs()), "Pause stops it there when asked");
+  await page.locator("#pause-btn").click(); await sleep(600);
   await page.keyboard.press("Tab"); await sleep(1500);
   check(!(await inStrategy()) && (await runs()), "Tab goes back to the hero and the day runs");
-  await page.keyboard.press("Tab"); await sleep(1200);
-  await page.keyboard.press("Tab"); await sleep(1500);
-  check(!(await inStrategy()) && (await runs()), "going back without Play starts the day again");
   // F2: adventure mode controls only the hero.
   const me = await page.evaluate(() => { const p = window.__snap.players[0]; return { x: p.x, y: p.y }; });
   const ids = [];
@@ -51,7 +48,6 @@ try {
   const spot = (u) => ({ x: centre.x + (u.x - me.x) / 2, y: centre.y + (u.y - me.y) / 2 });
   await page.keyboard.press("Escape"); await sleep(300);
   if (!(await inStrategy())) { await page.keyboard.press("Tab"); await sleep(1500); }
-  await page.locator("#pause-btn").click(); await sleep(400);
   const was = await at(), p0 = spot(was[1]);
   await page.mouse.click(p0.x, p0.y - 4); await sleep(500);
   check(/Selected: Knight/.test(await page.locator("#stat-selected").textContent()), `one click picks one soldier (${await page.locator("#stat-selected").textContent()})`);
@@ -111,7 +107,8 @@ try {
   await page.keyboard.up("Shift");
   check((await built()) === 3 && (await held()) === 1, "with Shift held several go down and it stays in hand");
   Object.assign(me, await page.evaluate(() => { const p = window.__snap.players[0]; return { x: p.x, y: p.y }; }));
-  // The day waits while planning, so a villager stands still under the pointer.
+  // Paused, so the villager stands still under the pointer.
+  await page.locator("#pause-btn").click(); await sleep(400);
   const who = (await g.hook("workState")).people.find((p) => p.kind === "villager").id;
   const man = spot((await g.hook("unitsAt", { ids: [who], to: { x: Math.floor((me.x + 48) / 32) * 32 + 16, y: Math.floor((me.y + 176) / 32) * 32 + 16 } })).at[0]);
   await sleep(600);

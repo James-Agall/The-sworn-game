@@ -929,7 +929,7 @@ Automated: `npm test -- interiors` (section 11).
 
 ## Gap closure G6: animals (horses, predators, selling, tools, manure, herding) (2026-11-10)
 Automated: `npm test -- animals` (sections 14-20).
-1. Build a Livestock Barn, buy a stallion (80 gold), wait for day: stand next to it and press E (or **Ride** in the
+1. Build a Cattle Barn, buy a stallion (80 gold), wait for day: stand next to it and press E (or **Ride** in the
    panel): "You mount ...". The hero moves ~1.6x as fast; the horse is drawn under the hero (stand-in). Space / a
    hotbar tool says "Dismount first (X)"; walking into a door does not enter. Press **X**: you dismount and the horse
    walks back. The horse's happiness bar drops a little after a long ride.
@@ -1085,7 +1085,7 @@ below; ROADMAP "RimWorld/Stardew — phase 6" has what was tuned.
 ## Stardew phase 5d: animals living in buildings (2026-11-10)
 Normal (non-creative) game, near the Town Center. Have gold (Trading Post / Tavern) and some grain; craft Carpenter's
 tools by hand (6 wood + 4 rock) for the bigger houses.
-1. Build menu > Farming: **Chicken Coop**, **Livestock Barn**, **Pig Sty**, **Sheep Pen** are there (staged building art;
+1. Build menu > Farming: **Chicken Coop**, **Cattle Barn**, **Pig Sty**, **Sheep Pen** are there (staged building art;
    tinted barn stand-in if missing). Cow / Pig / Sheep Pasture tools are gone outside creative; placing one in a normal
    game toasts "Pastures are retired".
 2. Click the Coop: the panel has an **Animals 0/4** section, feed / water line, "Buy Hen / Buy Rooster (15 gold)". Buy two
@@ -1100,7 +1100,7 @@ tools by hand (6 wood + 4 rock) for the bigger houses.
 7. Keep a happy, fed hen + rooster with room: within a few days "A chick was born" (chick sprite, smaller).
 8. **Slaughter** a chick: refused; an adult: meat (cows / sheep / horses also hide). **Rename**: prompt, name shows.
 9. Creative > World > Winter: animals stay in, feeder empties 1.5x faster, fewer eggs, no births.
-10. Livestock Barn: cows (milk daily, Food), horses; Pig Sty: pigs (meat only); Sheep Pen: wool every 3 days. The cavalry
+10. Cattle Barn: cows (milk daily, Food), horses; Pig Sty: pigs (meat only); Sheep Pen: wool every 3 days. The cavalry
     **Stables** panel also has the animals section (horses only, no keeper post).
 11. Taming: with a Pig Sty (room) within 30 tiles, stand by a wild boar with 5 fruit in store and press E: it becomes a
     pig (pheasant + 3 grain -> a chicken in a coop). (Known: the boar leaves a blood stain as if killed.)
@@ -1339,7 +1339,7 @@ Check new-game human scale, each troop tier walking/attacking, cardinal hero too
 ## Hero wardrobe and menu refresh — 2026-11-11
 1. Open Hero: choose each of the six origins and a horse coat; confirm the two previews and world appearance update. Check at 900px width and navigate equipment with Tab/Enter.
 2. Withdraw a weapon type and T1–T3 armour from the existing armoury stock, then equip from Pack. Confirm stats, icons, armour silhouette and attack animation update; unequip to revert.
-3. Buy an adult horse in a Stables/Livestock Barn; use its Ride action nearby or interact with an outdoor horse. Confirm the chosen coat, single horse/rider, walking and attacking; X returns to the on-foot appearance and normal speed.
+3. Buy an adult horse in a Stables/Cattle Barn; use its Ride action nearby or interact with an outdoor horse. Confirm the chosen coat, single horse/rider, walking and attacking; X returns to the on-foot appearance and normal speed.
 4. Use tools on foot, enter/leave an interior, take damage and confirm the existing crimson hurt effect. Mounted tools remain restricted by the original rules.
 5. Bow: attack a hostile target up to five tiles away; an intact wall or closed gate blocks it. Spears have 1.5x the original melee reach; other weapons retain melee behavior. Gear tier still determines stats through the existing system.
 6. Save/load and reconnect; verify wardrobe/equipment persist. A second client should see the same selected appearance. Horse coats are cosmetic riding appearances, not new livestock breeds or stat bonuses.
@@ -1423,7 +1423,7 @@ Use a normal (seasons on) game; Creative "set season / day" jumps the calendar.
    a salter boils Salt (Resources panel).
 4. Smokehouse (needs a Hunter's Hut): with salt in store Salted meat appears, without salt Smoked meat; raw meat in the
    stock goes down. Food variety (happiness) does not drop when all the meat is smoked.
-5. Dairy (needs a Livestock Barn) with hides and milk: Rennet, then Cheese.
+5. Dairy (needs a Cattle Barn) with hides and milk: Rennet, then Cheese.
 6. Leave only raw meat to eat for a day or two: at dawn "N people fell sick from bad food"; click one: "Sick: bad food"
    badge; the panel says "Sick: N" in red; Happiness drops a little. They recover after 2 dawns on smoked meat / grain.
 7. Bakery with a level-2 baker and a sourdough starter: remove the baker (or demolish the post's worker) for 3 days:
@@ -1598,7 +1598,7 @@ has a forge, e.g. Street village / Green village / any town). Hero on foot. Rela
 ## Retired prefabs: creative-only (G9)
 Normal game (not creative): Farming tab shows no Farm, Cow / Pig / Sheep pasture or Hemp Field buttons, and their
 hotkeys (4, p, f, n) do nothing. Paint a Growing zone (Zones tab: wheat / hemp) and an Animal area, fence it, and use a
-Chicken Coop / Livestock Barn / Pig Sty / Sheep Pen instead. Creative game: the four old tools are back and place; old
+Chicken Coop / Cattle Barn / Pig Sty / Sheep Pen instead. Creative game: the four old tools are back and place; old
 saves' existing plots and pastures keep working. The server refuses the old tiles in normal games too.
 
 ## Mine assault toast (B1)

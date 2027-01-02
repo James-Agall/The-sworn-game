@@ -8,9 +8,9 @@ import {
   stationRecipes, tradeTiles,
 } from "@colony/shared/progression";
 import { TileType } from "@colony/shared/protocol";
-import type { ClientMessage, ProgressionSnapshot, StationOrder, TradeInfo } from "@colony/shared/protocol";
+import type { ClientMessage, ForgeRow, ProgressionSnapshot, StationOrder, TradeInfo } from "@colony/shared/protocol";
 import { craftWhere } from "@colony/shared/workplaces";
-import { goodIconUrl, ITEM_ICON } from "./spriteRegistry";
+import { goodIconUrl, iconUrl, ITEM_ICON } from "./spriteRegistry";
 import { TOOLS } from "./tools";
 import "./craftWindow.css";
 
@@ -172,11 +172,73 @@ export function setupCraftWindow(deps: CraftWindowDeps): CraftWindowUi {
     }
   }
 
+  // What a trade makes besides its recipes: the forge's weapons and armour, and the goods worked from the stores all day.
+  interface Extra { id: string; label: string; icon: string; forge?: ForgeRow; steady?: NonNullable<TradeInfo["steady"]> }
+  function extras(ti: TradeInfo | undefined): Extra[] {
+    return [
+      ...(ti?.forge ?? []).map((f) => ({ id: `forge:${f.slot}:${f.tier}`, label: f.label, icon: iconUrl(`gear/stock_${f.slot}_t${f.tier}`), forge: f })),
+      ...(ti?.steady ? [{ id: "steady", label: deps.stockLabel(ti.steady.output), icon: goodIconUrl(ti.steady.output), steady: ti.steady }] : []),
+    ];
+  }
+  function renderExtra(x: Extra, ti: TradeInfo | undefined) {
+    cardEl.replaceChildren();
+    const stock = deps.stock(), f = x.forge, s = x.steady;
+    const top = el("div", "cw-card-top"), names = el("div");
+    names.append(el("h3", "", x.label), el("div", "cw-muted", f ? `Tier ${f.tier} · ${f.seconds}s each` : `makes ${s!.amount}`));
+    top.append(icon(x.icon, x.label, "cw-icon big"), names);
+    const stats = el("div", "cw-stats");
+    stats.append(el("span", "", f ? `${f.have} in the armoury` : `${Math.floor(stock[s!.output] ?? 0)} in store`));
+    if (f?.queued) stats.append(el("span", "", `${f.queued} being forged`));
+    if (s?.cap !== undefined) stats.append(el("span", "", `up to ${s.cap}`));
+    cardEl.append(top, stats, el("p", "cw-desc", f
+      ? "For the armoury: your soldiers take the best piece they can use, and the hero can take one from the armoury too."
+      : `The ${professionLabel(trade).toLowerCase()} makes this whenever no order is waiting and the materials are in store.`));
+    cardEl.append(el("div", "cw-h", "Ingredients"));
+    const ing = el("ul", "cw-ing");
+    const line = (pic: HTMLElement, label: string, have: number, need: number) => {
+      const li = el("li");
+      li.classList.toggle("short", have < need);
+      li.append(pic, el("span", "cw-ing-name", label), el("span", "cw-ing-n", `${Math.floor(have)}/${need}`));
+      ing.append(li);
+    };
+    for (const [k, n] of Object.entries(f?.stock ?? s?.inputs ?? {})) line(icon(goodIconUrl(k), deps.stockLabel(k)), deps.stockLabel(k), stock[k] ?? 0, n);
+    for (const [id, n] of Object.entries(f?.items ?? {}) as [ItemId, number][]) line(itemIcon(id), PROGRESSION.items[id].label, itemCount(id), n);
+    cardEl.append(ing);
+    if (!f) return void (ti?.built && !ti.crafters && cardEl.append(el("div", "cw-lock", `No ${professionLabel(trade).toLowerCase()} posted there`)));
+    if (f.reason) cardEl.append(el("div", "cw-lock", f.reason));
+    const acts = el("div", "cw-acts"), row = el("div", "cw-act"), btn = el("button", "cw-btn", "Forge");
+    btn.disabled = !!f.reason;
+    btn.title = f.reason || "Paid for now, then forged one after another";
+    btn.addEventListener("click", () => deps.send({ type: "forgeGear", slot: f.slot, tier: f.tier, n: makeQty }));
+    row.append(btn, stepper(Math.min(makeQty, 20), (n) => { makeQty = Math.min(20, n); sig = ""; refresh(); }), el("span", "cw-muted", "as far as the materials go"));
+    acts.append(row);
+    cardEl.append(acts);
+  }
+
   function renderGrid(recipes: Recipe[], ti: TradeInfo | undefined) {
     gridEl.replaceChildren();
     const q = search.value.trim().toLowerCase();
     const shown = recipes.filter((r) => !q || `${r.label} ${PROGRESSION.items[r.output].label}`.toLowerCase().includes(q));
-    if (shown.length === 0) gridEl.append(el("div", "cw-empty", "No recipe matches."));
+    const extra = extras(ti).filter((x) => !q || x.label.toLowerCase().includes(q));
+    if (shown.length === 0 && extra.length === 0) gridEl.append(el("div", "cw-empty", "No recipe matches."));
+    for (const [group, title] of [["forge", RECIPE_CATEGORY_LABEL.arms], ["steady", "Made all the time"]] as const) {
+      const rows = extra.filter((x) => (group === "forge") === !!x.forge);
+      if (!rows.length) continue;
+      gridEl.append(el("div", "cw-cat", title));
+      const row = el("div", "cw-cells");
+      for (const x of rows) {
+        const b = el("button", "cw-cell");
+        b.append(icon(x.icon, x.label));
+        b.classList.toggle("locked", !!x.forge?.reason);
+        b.setAttribute("aria-pressed", String(selected.get(trade) === x.id));
+        if (x.forge?.queued) b.append(el("span", "cw-badge", String(x.forge.queued)));
+        b.title = `${x.label}${x.forge?.reason ? ` (${x.forge.reason})` : ""}`;
+        b.setAttribute("aria-label", b.title);
+        b.addEventListener("click", () => { selected.set(trade, x.id); makeQty = 1; sig = ""; refresh(); });
+        row.append(b);
+      }
+      gridEl.append(row);
+    }
     for (const [cat, label] of Object.entries(RECIPE_CATEGORY_LABEL)) {
       const inCat = shown.filter((r) => r.category === cat);
       if (inCat.length === 0) continue;
@@ -371,10 +433,11 @@ export function setupCraftWindow(deps: CraftWindowDeps): CraftWindowUi {
     const p = deps.latest();
     const ti = info(trade);
     const recipes = stationRecipes(trade);
-    const recipe = recipes.find((r) => r.id === selected.get(trade)) ?? recipes[0];
+    const extra = extras(ti).find((x) => x.id === selected.get(trade));
+    const recipe = extra ? undefined : recipes.find((r) => r.id === selected.get(trade)) ?? recipes[0];
     if (recipe) selected.set(trade, recipe.id);
     const stock = deps.stock();
-    const s = JSON.stringify([p?.trades, p?.items, p?.locked, p?.open, stock, trade, view, recipe?.id, makeQty, keepQty, search.value, heroInside]);
+    const s = JSON.stringify([p?.trades, p?.items, p?.locked, p?.open, stock, trade, view, selected.get(trade), makeQty, keepQty, search.value, heroInside]);
     if (s === sig) return;
     sig = s;
     title.textContent = `${tradeLabel(trade)} Crafting Orders`;
@@ -387,7 +450,8 @@ export function setupCraftWindow(deps: CraftWindowDeps): CraftWindowUi {
     renderTabs();
     if (view === "recipes") {
       renderGrid(recipes, ti);
-      renderCard(recipe, ti);
+      if (extra) renderExtra(extra, ti);
+      else renderCard(recipe, ti);
     } else renderOrders(recipes, ti);
     renderFoot(recipe, ti);
   }

@@ -2,7 +2,7 @@
 import { isBound, type DrawnMob } from "./boundPrisoners";
 import { BATTERED_HP_FRACTION, BATTERED_TINT_KINDS, BOSS_HP_BAR_SCALE, BOSS_LABEL_COLORS, COLONIST_SPRITE_HEIGHT, COLONIST_WOUND_SIZE, type EntityVisual, HERO_VISUAL_KIND, hexToHue, HUMAN_CHAR_PX, HUNGER_AURA_WIDTH, HUNGER_LABEL_COLORS, HUNGER_SIGIL_SIZE, MARKED_MOB_SCALE, MOB_WOUND_SIZE_FACTOR, mobRenderScale, PLAYER_SPRITE_HEIGHT, WAGON_DANGER_COLORS, WAGON_HEIGHT, WOUND_LARGE_KINDS, WOUND_THRESHOLDS } from "../worldVisuals";
 import { Container, Filter, GlProgram, Graphics, Sprite, Text, Texture } from "pixi.js";
-import { sound } from "../soundTriggers";
+import { isPersonMob, sound } from "../soundTriggers";
 import { bossTitle, isSeaBeast, type ColonistKind, type ColonistSnapshot, type HeroVisual, HUNGER_MARK_NAMES, HungerMark, type MobKind, type MobSnapshot, type PlayerSnapshot, TILE_SIZE } from "@colony/shared/protocol";
 import { combatPose } from "../playerCombat";
 import { autumnFrame, type Cardinal, directionalFrame, movementFacing } from "../autumnAnimations";
@@ -155,13 +155,13 @@ export function createUnitSprites(game: UnitSpritesContext) {
     map: Map<string, EntityVisual>,
     seenIds: Set<string>,
     poofOnRemove = false,
-    deathSound?: string
+    deathSound?: string | ((id: string) => string)
   ) {
     for (const [id, entry] of Array.from(map)) {
       if (seenIds.has(id)) continue;
       if (poofOnRemove && !game.suppressDeathPoofs && entry.sprite.visible && entry.sprite.alpha > 0) {
         game.spawnDeathPoof(entry.sprite.position.x, entry.sprite.position.y);
-        if (deathSound) sound.play(deathSound, { x: entry.sprite.position.x, y: entry.sprite.position.y });
+        if (deathSound) sound.play(typeof deathSound === "string" ? deathSound : deathSound(id), { x: entry.sprite.position.x, y: entry.sprite.position.y });
       }
       destroyVisual(map, id);
     }
@@ -791,13 +791,17 @@ export function createUnitSprites(game: UnitSpritesContext) {
     return variant.idlePose;
   }
 
+  // The hostile people among the mobs: they die with a cry, not a monster's.
+  const peopleMobs = new Set<string>();
   function syncMobs(snapshot: MobSnapshot[]) {
     friendsMoved();
     const seenIds = new Set(snapshot.map((m) => m.id));
     dropSiegeWrecks("mob", mobSprites, seenIds, mobFacing);
     // A prisoner led into a cell or let go has not died.
     for (const id of Array.from(mobSprites.keys())) if (isBound(id) && !seenIds.has(id)) { destroyVisual(mobSprites, id); boundWay.delete(id); }
-    pruneMissing(mobSprites, seenIds, true, "monster_death");
+    pruneMissing(mobSprites, seenIds, true, (id) => (peopleMobs.has(id) ? "colonist_death" : "monster_death"));
+    peopleMobs.clear();
+    for (const m of snapshot) if (isPersonMob(m.kind)) peopleMobs.add(m.id);
     for (const id of Array.from(mobAnim.keys())) {
       if (!seenIds.has(id)) mobAnim.delete(id);
     }

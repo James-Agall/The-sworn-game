@@ -2500,10 +2500,8 @@ async function main() {
       // parchment-contrast tokens in index.html's :root.
       statHappinessEl.style.color =
         message.happiness < 15 ? "var(--mood-bad)" : message.happiness < 35 ? "var(--mood-warn)" : "var(--mood-good)";
-      // F1: planning in strategy mode has its Play button instead of the banner across the view.
-      pausedBanner.visible = message.isPaused && !message.planPause;
-      pauseBtn.textContent = message.planPause ? "▶ Play" : message.isPaused ? "Resume" : "Pause";
-      pauseBtn.classList.toggle("play-waiting", !!message.planPause);
+      pausedBanner.visible = message.isPaused;
+      pauseBtn.textContent = message.isPaused ? "Resume" : "Pause";
       nightOverlay.alpha = message.isNight ? 0.35 : 0;
       refreshGameOver(message.players.find((p) => p.id === myId));
       refreshBuilderCount(message.colonists, message.isNight);
@@ -2515,7 +2513,7 @@ async function main() {
       if (message.colonists.length + message.mobs.length < 300 || (minimapTurn = !minimapTurn)) drawMinimap(message.players, message.colonists, message.mobs);
       const journalMe=message.players.find(p=>p.id===myId);if(journalMe)adventureUi.onPlayer(journalMe.x,journalMe.y,tileSize);
       strategyOnSnapshot(message.players, message.armyRegiments, message.orderGroups, message.enemyRegiments);
-      syncTimeControls(message.isPaused, message.pausedBy, message.timeScale ?? 1, message.timeScaleBy, message.players, message.planPause);
+      syncTimeControls(message.isPaused, message.pausedBy, message.timeScale ?? 1, message.timeScaleBy, message.players);
       syncGoal(message.goal);
       // Long days: dawn/dusk respawn windows (cycle lengths come from the server, never hard-coded).
       if (message.people) {

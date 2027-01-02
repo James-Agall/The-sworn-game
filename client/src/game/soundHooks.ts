@@ -4,7 +4,7 @@ import type { ServerMessage, GameEventCategory } from "@colony/shared/protocol";
 import { MusicMood } from "../musicMood";
 import { PLAYER_SPEED, TileType, isWaterTile } from "@colony/shared/protocol";
 import { SOUND_SILENT_RADIUS_TILES, proximityGain } from "../sound";
-import { sound, WORK_SOUND_INTERVAL_MS, CRAFT_VOLUME_NON_SMITH, MOB_GROWL_RADIUS_TILES, MOB_GROWL_CHANCE, HORSE_MOVING_MIN_SPEED, HORSE_RATE_MIN, HORSE_RATE_MAX, HORSE_TELEPORT_SPEED, HORSE_WHINNY_IDLE_MS, HORSE_WHINNY_CHANCE, AMBIENT_SCAN_MS, AMBIENT_TILE_LOOPS, DAWN_BELL_DELAY_S, PLACEMENT_CONFIRM_MS, workSoundKey } from "../soundTriggers";
+import { sound, isPersonMob, STEP_INTERVAL_MS, STEP_VOLUME, WORK_SOUND_INTERVAL_MS, CRAFT_VOLUME_NON_SMITH, MOB_GROWL_RADIUS_TILES, MOB_GROWL_CHANCE, HORSE_MOVING_MIN_SPEED, HORSE_RATE_MIN, HORSE_RATE_MAX, HORSE_TELEPORT_SPEED, HORSE_WHINNY_IDLE_MS, HORSE_WHINNY_CHANCE, AMBIENT_SCAN_MS, AMBIENT_TILE_LOOPS, DAWN_BELL_DELAY_S, PLACEMENT_CONFIRM_MS, workSoundKey } from "../soundTriggers";
 
 // Closure state from main.ts. Plain fields are fixed references (objects mutated in place, functions); the
 // readonly / settable ones are live getters (or setters) onto main's `let` variables.
@@ -37,6 +37,7 @@ export function createSoundHooks(game: SoundHooksContext) {
   let lastMyPos: { x: number; y: number; at: number } | null = null;
   let horseIdleSince = performance.now();
   let horseMoving = false;
+  let nextStep = 0;
   let lastAmbientScan = 0;
   // tile index -> {tile, at}: setTile requests we sent, so their tileUpdate can sound as ours.
   const pendingPlacements = new Map<number, { tile: number; at: number }>();
@@ -76,13 +77,17 @@ export function createSoundHooks(game: SoundHooksContext) {
       if (!lastMyPos || now - lastMyPos.at >= 80) {
         lastMyPos = { x: me.x, y: me.y, at: now };
         const moving = speed > HORSE_MOVING_MIN_SPEED && !snap.isPaused;
-        if (moving && !horseMoving && now - horseIdleSince > HORSE_WHINNY_IDLE_MS && Math.random() < HORSE_WHINNY_CHANCE) {
+        if (me.mounted && moving && !horseMoving && now - horseIdleSince > HORSE_WHINNY_IDLE_MS && Math.random() < HORSE_WHINNY_CHANCE) {
           sound.play("horse_whinny");
         }
         if (!moving && horseMoving) horseIdleSince = now;
         horseMoving = moving;
         const rate = Math.max(HORSE_RATE_MIN, Math.min(HORSE_RATE_MAX, speed / PLAYER_SPEED));
-        sound.setLoop("horse", "horse_gallop", moving ? 1 : 0, rate);
+        sound.setLoop("horse", "horse_gallop", me.mounted && moving ? 1 : 0, rate);
+        if (moving && !me.mounted && now >= nextStep && !isWaterTile(game.tiles[Math.floor(me.y / game.tileSize) * game.worldTilesX + Math.floor(me.x / game.tileSize)])) {
+          nextStep = now + STEP_INTERVAL_MS / rate;
+          sound.play("footstep_grass", { volume: STEP_VOLUME });
+        }
       }
 
       if (now - lastAmbientScan >= AMBIENT_SCAN_MS) {
@@ -140,7 +145,7 @@ export function createSoundHooks(game: SoundHooksContext) {
       if (growledMobs.has(m.id) || !me) continue;
       if (Math.hypot(m.x - me.x, m.y - me.y) > growlRangePx) continue;
       growledMobs.add(m.id);
-      if (!game.soundSuppressed && Math.random() < MOB_GROWL_CHANCE) sound.play("monster_growl", { x: m.x, y: m.y });
+      if (!game.soundSuppressed && !isPersonMob(m.kind) && Math.random() < MOB_GROWL_CHANCE) sound.play("monster_growl", { x: m.x, y: m.y });
     }
     for (const id of Array.from(growledMobs)) if (!mobIds.has(id)) growledMobs.delete(id);
     game.soundSuppressed = false;

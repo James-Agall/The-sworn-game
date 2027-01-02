@@ -13,7 +13,6 @@ import { setTile, tileIndicesOf } from "./src/chunks.js";
 import { tileIndex } from "./src/tiles.js";
 import { stepSimulation } from "./src/sim.js";
 import { seedDice, unseedDice } from "./src/repeatable.js";
-import { planPaused, setPlanning } from "./src/planning.js";
 import { spawnMobAt, spawnSoldierAt } from "./src/creative.js";
 import { handlePlaceStructure, handleSetTile } from "./src/construction.js";
 import { handleZoneEdit, watchZones } from "./src/zones.js";
@@ -41,12 +40,6 @@ const p = players.get("script")!, tc = state.townCenters[0], at = (x: number, y:
 state.testRaidsDisabled = true;
 for (const x of [...mobs.values()]) mobs.delete(x.id);
 const step = (n: number, until = () => false) => { for (let k = 0; k < n && !until(); k++) stepSimulation(); };
-
-// ---- strategy mode and back ----
-setPlanning(p, true);
-ok(planPaused(), "strategy mode stops the day");
-setPlanning(p, false);
-ok(!state.isPaused, "back with the hero it goes on");
 
 // ---- a prisoner ----
 // Built at once from here on, with what it costs in store: the building itself was tested above.

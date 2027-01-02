@@ -10,7 +10,7 @@ import {
 import { isWallTile } from "./buildingTiles.js";
 import { isGuardOrMilitiaKind } from "./unitKinds.js";
 import type { Colonist, HeroProfile, Mob, TileCoord } from "./types.js";
-import { GAME_DAY_TICKS, HERO_KEY_PREFIX } from "./constants.js";
+import { EARLY_RAIDER_STRENGTH, GAME_DAY_TICKS, HERO_KEY_PREFIX } from "./constants.js";
 import { type Clan, clans, colonists, heroProfiles, players, state } from "./state.js";
 import { clanIdAtIndex, clanTownCenters, forEachClan, inClan } from "./clans.js";
 import { tileIndicesOfAny, tileTypesWhere } from "./chunks.js";
@@ -167,10 +167,10 @@ export function threatSnapshot(clanId = state.clan.id): ThreatSnapshot {
 
 // A freshly spawned hostile (raid, warband, camp raid, prowler, ambush): tier-1 kinds are tougher, then the threat's
 // HP / damage multipliers, then (captain) the captain's. Full HP afterwards.
-// `early`: one of a clan's first raids (EARLY_RAID_NIGHTS), without the early-kind bonus.
+// `early`: one of a clan's first raids (EARLY_RAID_NIGHTS): without the early-kind bonus, and weaker (EARLY_RAIDER_STRENGTH).
 export function applyThreatToMob(mob: Mob, excess: number, captain = false, early = false) {
-  let hp = mobThreatHpMult(excess);
-  let dmg = mobThreatDamageMult(excess);
+  let hp = mobThreatHpMult(excess) * (early ? EARLY_RAIDER_STRENGTH : 1);
+  let dmg = mobThreatDamageMult(excess) * (early ? EARLY_RAIDER_STRENGTH : 1);
   if (!early && isEarlyToughKind(mob.kind)) {
     hp *= EARLY_TOUGH_HP_MULT;
     dmg *= EARLY_TOUGH_DAMAGE_MULT;

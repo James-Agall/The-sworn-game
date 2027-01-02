@@ -57,7 +57,7 @@ import {
 } from "@colony/shared/mines";
 import type { ItemId } from "@colony/shared/progression";
 import type { Colonist, Mob, Player } from "./types.js";
-import { GAME_DAY_TICKS, dt } from "./constants.js";
+import { ENCOUNTER_MOB_MULT, GAME_DAY_TICKS, dt } from "./constants.js";
 import { colonists, players, state, type Clan } from "./state.js";
 import { getBuildingLevel, inBounds, ownerAt, tileIndex } from "./tiles.js";
 import { tileIndicesOf } from "./chunks.js";
@@ -255,7 +255,7 @@ function newMob(kind: MobKind, mult: number, x: number, y: number, hp?: number):
     cdTicks: st.cooldownTicks, cd: 0, awake: false, face: "r", act: "sleep", path: [], repathAt: 0,
   };
 }
-const multOf = (r: MineRec, li: number) => (r.layered ? MINE_LAYER_MOB_MULT[Math.min(2, li)] : 1);
+const multOf = (r: MineRec, li: number) => (r.encounter ? ENCOUNTER_MOB_MULT[state.difficulty] : r.layered ? MINE_LAYER_MOB_MULT[Math.min(2, li)] : 1);
 
 function spawnEncounter(r: MineRec, li: number, kinds?: MobKind[]) {
   const enc = encounterOf(r, li);
@@ -783,7 +783,7 @@ function stepMobs(r: MineRec, li: number, inside: Player[]) {
     if(m.specialId&&BOSS_PROFILES[m.specialId]){
       const speed=m.speed;m.speed*=interiorSlow(m);const handled=stepBoss(m,near,{grid,players:inside,damage:(p,n)=>biteHero(p,n,{x:((m.bossState?.fromX??m.x)+.5)*TILE_SIZE,y:((m.bossState?.fromY??m.y)+.5)*TILE_SIZE,heavy:['guardian','captain'].includes(BOSS_PROFILES[m.specialId!].style),unblockable:BOSS_PROFILES[m.specialId!].style==='spider'}),clearSight:(a,b)=>clearSight(grid,a,b),spawn:(kind,x,y)=>{
         if((L.summonsSpawned??0)>=4||L.mobs.some(m=>m.hp>0&&Math.hypot(m.x-x,m.y-y)<.8))return false;
-        const spawned=newMob(kind,.65,x,y);if(!spawned)return false;spawned.awake=true;spawned.summon=true;L.mobs.push(spawned);L.summonsSpawned=(L.summonsSpawned??0)+1;return true;
+        const spawned=newMob(kind,.65*multOf(r,li),x,y);if(!spawned)return false;spawned.awake=true;spawned.summon=true;L.mobs.push(spawned);L.summonsSpawned=(L.summonsSpawned??0)+1;return true;
       }});m.speed=speed;if(handled)continue;
       if(near.d<=BOSS_PROFILES[m.specialId].range&&clearSight(grid,m,near)){m.act='idle';m.path=[];continue;}
     }
@@ -1340,6 +1340,6 @@ export function castInteriorAttack(p:Player,id:string,target:{targetId?:string;x
 
 // Small, bounded interior-only hazards; no spreading fire or whole-world scans.
 export function interiorBlast(p:Player,x:number,y:number,radius:number,power:number){const I=p.interior;if(!I)return;const r=mineRecAt(I.tx,I.ty);if(!r)return;const li=layerOfPlayer(r,p),L=r.layers[li],grid=layerMap(r,li),origin={x,y};for(const m of [...aliveIn(L)])if(Math.hypot(m.x-x,m.y-y)<=radius&&clearSight(grid,origin,m)){m.hp-=power;wake(L,m);const s=m.spell??={};s.appliedTick=state.cycleTick;s.burnUntil=state.spellTick+60;s.burnNext=state.spellTick+20;s.burnPower=3;s.burnPlayer=p.id;if(m.hp<=0)killMob(r,li,m,p);}for(const q of players.values())if(q.interior?.key===I.key&&q.interior.variant===I.variant&&Math.hypot(heroTile(q).x-x,heroTile(q).y-y)<=radius&&clearSight(grid,origin,heroTile(q)))biteHero(q,power,{x:(x+.5)*32,y:(y+.5)*32,unblockable:true});}
-export function interiorAlarm(p:Player,x:number,y:number){const I=p.interior;if(!I)return;const r=mineRecAt(I.tx,I.ty);if(!r)return;const li=layerOfPlayer(r,p),L=r.layers[li],grid=layerMap(r,li);if(L.status==='cleared'||(L.summonsSpawned??0)>=2)return;for(const[dx,dy]of [[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0]]){if((L.summonsSpawned??0)>=2)break;const xx=x+dx,yy=y+dy;if(xx<1||yy<1||xx>=grid.map.w-1||yy>=grid.map.h-1||grid.solid[yy*grid.map.w+xx])continue;const m=newMob('banditClubman',.65,xx,yy);if(m){m.awake=true;m.summon=true;L.mobs.push(m);L.summonsSpawned=(L.summonsSpawned??0)+1;L.status='infested';}}}
+export function interiorAlarm(p:Player,x:number,y:number){const I=p.interior;if(!I)return;const r=mineRecAt(I.tx,I.ty);if(!r)return;const li=layerOfPlayer(r,p),L=r.layers[li],grid=layerMap(r,li);if(L.status==='cleared'||(L.summonsSpawned??0)>=2)return;for(const[dx,dy]of [[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0]]){if((L.summonsSpawned??0)>=2)break;const xx=x+dx,yy=y+dy;if(xx<1||yy<1||xx>=grid.map.w-1||yy>=grid.map.h-1||grid.solid[yy*grid.map.w+xx])continue;const m=newMob('banditClubman',.65*multOf(r,li),xx,yy);if(m){m.awake=true;m.summon=true;L.mobs.push(m);L.summonsSpawned=(L.summonsSpawned??0)+1;L.status='infested';}}}
 
 export function companionInteriorAttack(p:Player,x:number,y:number,reach:number,damage:number){const I=p.interior;if(!I)return false;const r=mineRecAt(I.tx,I.ty);if(!r)return false;const li=layerOfPlayer(r,p),L=r.layers[li],grid=layerMap(r,li),at={x,y};const m=aliveIn(L).filter(m=>Math.hypot(m.x-x,m.y-y)<=reach&&clearSight(grid,at,m)).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];if(!m)return false;m.hp-=bossHit(m,damage,at)*interiorCurse(m);wake(L,m);if(m.hp<=0)killMob(r,li,m,p);return true;}

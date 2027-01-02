@@ -1,6 +1,6 @@
 import { gatePassable } from "./gateRules.js";
 import { isWardPriest, isGuardOrMilitiaKind, isDormantGuardian, mobBodyRadius } from "./unitKinds.js";
-import { coldSpeedMult, biomeSpeedMultiplier, roadSpeedMultiplier } from "./groundSpeed.js";
+import { coldSpeedMult, biomeSpeedMultiplier, isPaved, roadSpeedMultiplier } from "./groundSpeed.js";
 import {conversationHeld} from './conversationHold.js';
 import { noteStep } from "./traffic.js";
 import { decks } from "./decks.js";
@@ -15,7 +15,7 @@ import { WADE_ENTRY_TILES, WADE_STILL, WHITE_WATER_TILES, WaterDepth, waterFastA
 import { worldWater } from "./worldWater.js";
 import type { Body, Mob, TileCoord } from "./types.js";
 import {
-  COLONIST_BODY_RADIUS, PATH_NODE_BUDGET, PATH_WAYPOINT_TOLERANCE_PX, ROAD_SPEED_BONUS, SEPARATION_ITERATIONS, SWAMP_SPEED_PENALTY,
+  COLONIST_BODY_RADIUS, PATH_NODE_BUDGET, PATH_WAYPOINT_TOLERANCE_PX, COBBLE_SPEED_BONUS, ROAD_SPEED_BONUS, SEPARATION_ITERATIONS, SWAMP_SPEED_PENALTY,
   SEPARATION_WEIGHT_MOVING, SEPARATION_WEIGHT_STILL,
 } from "./constants.js";
 import { bodies, colonists, constructionSites, mobs, mobsAttackingThisTick, state } from "./state.js";
@@ -278,7 +278,7 @@ function goalSealedOff(start: TileCoord, goal: TileCoord): boolean {
 // Walking time per tile, in twentieths of a plain tile's. Up to FAR_TILES the way found is the quickest there is (the
 // estimate of the way left assumes a road all along it).
 const STEP_COST = 20;
-const ROAD_STEP_COST = STEP_COST / (1 + ROAD_SPEED_BONUS);
+const ROAD_STEP_COST = STEP_COST / (1 + ROAD_SPEED_BONUS), COBBLE_STEP_COST = STEP_COST / (1 + COBBLE_SPEED_BONUS);
 const KEY_SCALE = 2 ** 20;
 // Trips of this many tiles and more are searched more greedily: about 3% longer ways on the 1024 map, found 3 times as fast.
 const FAR_TILES = 150;
@@ -315,7 +315,7 @@ function searchPath(start: TileCoord, goal: TileCoord, blocked?: (x: number, y: 
   const { seen, closed, parents, cost, generation } = w;
   const first = start.y * width + start.x, target = goal.y * width + goal.x;
   // Roads speed up the colony's own people only (advanceAlongPath).
-  const roadCost = state.hostileMover ? STEP_COST : ROAD_STEP_COST;
+  const roadCost = state.hostileMover ? STEP_COST : ROAD_STEP_COST, cobbleCost = state.hostileMover ? STEP_COST : COBBLE_STEP_COST;
   let heapSize = 0, expanded = 0, reached = 1;
   const push = (key: number, node: number) => {
     if (heapSize === w.heapKey.length) {
@@ -379,7 +379,7 @@ function searchPath(start: TileCoord, goal: TileCoord, blocked?: (x: number, y: 
         if (blocked && blocked(nx, ny) && !(nx === goal.x && ny === goal.y)) continue;
         const next = ny * width + nx;
         if (closed[next] === generation) continue;
-        let step = isRoadTile(state.tiles[next] as TileType) ? roadCost : STEP_COST;
+        let step = isPaved(state.tiles[next] as TileType) ? cobbleCost : isRoadTile(state.tiles[next] as TileType) ? roadCost : STEP_COST;
         if (WATER[state.tiles[next]]) step = wadeStepCost(nx, ny, !WATER[state.tiles[current]]);
         else if (state.biomes[next] === Biome.Swamp) step = Math.round(step / (1 - SWAMP_SPEED_PENALTY));
         const c = cost[current] + step;

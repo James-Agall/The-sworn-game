@@ -284,7 +284,6 @@ function resetWorldAfter() {
   state.lumberjackTreeGrowCooldown = LUMBERJACK_TREE_INTERVAL_TICKS;
   state.isPaused = false;
   state.pausedBy = null;
-  state.planPause = false;
   state.timeScale = 1;
   state.timeScaleBy = null;
   state.simAccum = 0;
@@ -840,7 +839,6 @@ function applyWorldInner(s: WorldState) {
   state.visionTile = new WeakMap();
   state.isPaused = false;
   state.pausedBy = null;
-  state.planPause = false;
   state.timeScale = 1;
   state.timeScaleBy = null;
   state.simAccum = 0;

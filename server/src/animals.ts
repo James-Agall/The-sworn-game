@@ -1,7 +1,7 @@
 // animals.ts: Stardew phase 5d (2026-11-10, docs PLAN-rimworld-stardew.md; every number in shared/src/animals.ts):
 // livestock living in buildings.
 //
-// Houses (Chicken Coop, Livestock Barn, Pig Sty, Sheep Pen, and the cavalry Stables for horses) get a record (feeder,
+// Houses (Chicken Coop, Cattle Barn, Pig Sty, Sheep Pen, and the cavalry Stables for horses) get a record (feeder,
 // trough, products waiting) while their tile stands; animals are persistent records bound to a house. The economy is
 // abstract and chunk-independent: once per calendar day (dawnStep, with a bounded catch-up) every animal eats / drinks
 // from its house, its happiness / health move, adults make their product into the house and pairs may breed; COLD

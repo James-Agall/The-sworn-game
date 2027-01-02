@@ -18,7 +18,7 @@ import type {
 import {
   DESERTER_ACTIVATION_TICKS, DESERTER_WAVE_CHANCE, DIFFICULTY_TUNING, HUNGER_MARK_RAIDERS_PER_MARK,
   MOB_KIND_CONFIG, MOB_MARK_DEFAULTS, MOB_REPATH_TICKS, MOB_SPEED, RAID_ARRIVAL_WINDOW_FRACTION,
-  EARLY_RAID_BUILDING_DAMAGE, EARLY_RAID_NIGHTS, RAID_CATCH_UP_DAYS, RAID_BASE_SIZE, RAID_POP_FACTOR_MAX_BY_TIER, RAID_POP_FACTOR_MIN, RAID_POP_REFERENCE, RAID_EDGE_BAND_TILES, RAID_ENGAGE_RANGE_TILES, RAID_FACTIONS, RAID_FOLLOWER_CATCHUP,
+  EARLY_RAID_BUILDING_DAMAGE, EARLY_RAID_NIGHTS, EARLY_RAID_SIZE, RAID_CATCH_UP_DAYS, RAID_BASE_SIZE, RAID_POP_FACTOR_MAX_BY_TIER, RAID_POP_FACTOR_MIN, RAID_POP_REFERENCE, RAID_EDGE_BAND_TILES, RAID_ENGAGE_RANGE_TILES, RAID_FACTIONS, RAID_FOLLOWER_CATCHUP,
   RAID_FORMATION_SHAPE, RAID_FORMATION_SPACING_BODIES, RAID_GROUP_SIZE_MAX, RAID_GROUP_SIZE_MIN,
   RAID_HEADING_SMOOTHING, RAID_HORDE_SHARE_MAX, RAID_HORDE_SHARE_MIN, RAID_LOITER_CHANCE_PER_TICK,
   RAID_LOITER_RADIUS_TILES, RAID_MARCH_REPATH_TICKS, RAID_REACH_BUDGET, RAID_REACH_RADIUS, RAID_REAR_RANK_TILES,
@@ -81,9 +81,9 @@ export function raidDay(dayIndex: number): number {
 // Q3.10: the people (raidPopulationFactor) and the threat (wealth and fame) make a raid bigger; the soldiers at home
 // (homeArmyStrength) scare part of it off.
 export function raidSizeForDay(dayIndex: number): number {
-  const early = Math.min(EARLY_RAID_NIGHTS, Math.max(0, dayIndex - raidFoundingDay()));
+  const age = Math.max(0, dayIndex - raidFoundingDay()), early = Math.min(EARLY_RAID_NIGHTS, age);
   const base = (RAID_BASE_SIZE + RAID_SIZE_PER_DAY * (raidDay(dayIndex) - early / 2)) * raidPopulationFactor() * raidThreatSizeMult(threatInfo().excess)
-    * raidArmyScareMult(homeArmyStrength());
+    * raidArmyScareMult(homeArmyStrength()) * (EARLY_RAID_SIZE[age] ?? 1);
   return Math.max(1, Math.round(base * DIFFICULTY_TUNING[state.difficulty].spawnCount));
 }
 // Clans: spawnRaid runs once per clan; the raid box and goals are that (active) clan's Town Centers.

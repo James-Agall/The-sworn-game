@@ -130,7 +130,7 @@ export function courtNextDay(clan: number): number {
 // ---- the colony's real state ----
 const BUILDING_WORD: Partial<Record<TileType, string>> = {
   [TileType.FarmPlot]: "farm plot", [TileType.Orchard]: "orchard", [TileType.Pasture]: "cow pasture", [TileType.PigPasture]: "pig pasture",
-  [TileType.SheepPen]: "sheep pen", [TileType.ChickenCoop]: "chicken coop", [TileType.LivestockBarn]: "livestock barn", [TileType.PigSty]: "pigsty",
+  [TileType.SheepPen]: "sheep pen", [TileType.ChickenCoop]: "chicken coop", [TileType.LivestockBarn]: "cattle barn", [TileType.PigSty]: "pigsty",
   [TileType.WoolFarm]: "sheep farm", [TileType.Blacksmith]: "smithy", [TileType.HunterHut]: "hunter's hut", [TileType.BarnPost]: "Barn",
   [TileType.ChurchPost]: "Church", [TileType.Tavern]: "Tavern", [TileType.House]: "house", [TileType.BigHouse]: "big house",
   [TileType.HouseLevel2]: "house",

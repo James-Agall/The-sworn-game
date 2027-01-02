@@ -47,6 +47,8 @@ import { buildingLevelWorkMult, villagerJobProfession } from "./work.js";
 import { mineWorkMult } from "./mines.js";
 import { coldWorkMult } from "./winter.js";
 import { CRAFT_RECIPES } from "./constants.js";
+import { tradeExtras } from "./tradeExtras.js";
+import type { CraftRecipe } from "./types.js";
 import { winterCheck } from "./winterCheck.js";
 import { modeTipsLeft, sanitizeModeTips } from "./modeTips.js";
 import { RANK_GOALS, RANK_NAMES, RANK_UNLOCKS, RANK_UPGRADES, rankLine } from "@colony/shared/ranks";
@@ -401,6 +403,7 @@ function orderStatus(t: TileType, o: Order, r: Recipe, info: Parameters<typeof t
   if (o.mode === "keep" && stored(r) >= o.amount) return `Stocked (${stored(r)} in store)`;
   return tradeRecipeBlocker(r, info, true) || "Ready, waiting for a free crafter";
 }
+const steadyCraft = (r: CraftRecipe) => ({ inputs: r.inputs as Record<string, number>, output: r.output as string, amount: r.outputAmount ?? 1, ...(r.stockCap !== undefined ? { cap: r.stockCap } : {}) });
 // The active clan's trades for the crafting window.
 function tradeInfos(): import("@colony/shared/protocol").TradeInfo[] {
   const clan = state.clan.id, W = state.WORLD_TILES_X;
@@ -431,7 +434,8 @@ function tradeInfos(): import("@colony/shared/protocol").TradeInfo[] {
       return r ? [{ ...o, status: orderStatus(t, o, r, info) }] : [];
     });
     const tool = missingTradeTool(t);
-    return { tile: t, ...info, ...(tool ? { tool: PROGRESSION.items[tool].label } : {}), orders, making: making.get(t) ?? [] };
+    return { tile: t, ...info, ...(tool ? { tool: PROGRESSION.items[tool].label } : {}), orders, making: making.get(t) ?? [],
+      ...(CRAFT_RECIPES[t] ? { steady: steadyCraft(CRAFT_RECIPES[t]) } : {}), ...(t === TileType.Blacksmith && tradeExtras.forge ? { forge: tradeExtras.forge() } : {}) };
   });
 }
 

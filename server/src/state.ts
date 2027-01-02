@@ -90,8 +90,6 @@ export interface SimFields {
   timeScale: number;
   timeScaleBy: string | null;
   pausedBy: string | null;
-  // F1 (planning.ts): the pause is strategy mode's own.
-  planPause: boolean;
   simAccum: number;
   wasNight: boolean;
 }
@@ -570,7 +568,6 @@ const initial: Partial<ServerState> = {
   timeScale: 1,
   timeScaleBy: null,
   pausedBy: null,
-  planPause: false,
   simAccum: 0,
   wasNight: false,
   // TimeFields

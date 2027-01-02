@@ -98,7 +98,7 @@ import "./goals.js";
 import "./ranks.js";
 import "./stewardAdvice.js";
 import {
-  forgeBusyForSnapshot, handleEquipItem, handleQueueForge, handleUseRepairKit, handleSetForgeAuto, handleRecruitHero, handleTakeFromArmoury,
+  forgeBusyForSnapshot, handleEquipItem, handleForgeGear, handleQueueForge, handleUseRepairKit, handleSetForgeAuto, handleRecruitHero, handleTakeFromArmoury,
   handleUnequipItem, playerMaxHp, withPlayerHeroes, withPlayerProfile,
 } from "./heroes.js";
 import { handleCastSpell, handleLearnSpell, handleSetSpellAuto, handleSetSpellSlot, handleUseTome } from "./spells.js";
@@ -146,7 +146,6 @@ import { handleLootAct } from "./spoils.js";
 import { reignGoal } from "./starts.js";
 import { callFestival, festivalPayloadFor, handleMarketTrade } from "./festivals.js";
 import { handleQuickOrder, troopsWith } from "./quickOrder.js";
-import { checkPlanning, planPaused, setPlanning } from "./planning.js";
 
 const sendWorldMap = (player: Player, to?: unknown) => sendTo(player, { type: "worldMap", ...worldMapSnapshot(player), ...travelView(player, to), ...withClan(clanOf(player), () => ({ forage: forageView(player), camp: hostCampView(player) })) });
 
@@ -436,8 +435,6 @@ function handleMessage(player: Player, message: ClientMessage) {
     handleSetView(player, message);
   } else if (message.type === "pause") {
     if (state.simHeldForLoad) return;
-    if (message.plan === true) return setPlanning(player, message.paused === true);
-    state.planPause = false;
     state.isPaused = typeof message.paused === "boolean" ? message.paused : !state.isPaused;
     state.pausedBy = player.id;
   } else if (message.type === "setTimeScale") {
@@ -570,6 +567,8 @@ function handleMessage(player: Player, message: ClientMessage) {
   } else if (message.type === "queueForge") {
     if (!Number.isInteger(message.tileX) || !Number.isInteger(message.tileY)) return;
     handleQueueForge(message.tileX, message.tileY, message.slot, message.job);
+  } else if (message.type === "forgeGear") {
+    handleForgeGear(message.slot, message.tier, message.n);
   } else if (message.type === "setForgeAuto") {
     if (!Number.isInteger(message.tileX) || !Number.isInteger(message.tileY)) return;
     handleSetForgeAuto(message.tileX, message.tileY, message.on, message.target);
@@ -828,7 +827,6 @@ function serverTick() {
   // Strategy mode phase 5: time scale (see timeScale). Paused / loading: no steps, snapshots every tick.
   let stepped = false;
   checkMiniSessions();
-  checkPlanning();
   if (!state.isPaused && !state.simHeldForLoad) {
     state.simAccum += state.timeScale;
     while (state.simAccum >= 1) {
@@ -946,7 +944,6 @@ function serverTick() {
       threat: threatSnapshot(),
       isPaused: state.isPaused,
       ...(state.pausedBy ? { pausedBy: state.pausedBy } : {}),
-      ...(planPaused() ? { planPause: true } : {}),
       timeScale: state.timeScale,
       ...(state.timeScaleBy ? { timeScaleBy: state.timeScaleBy } : {}),
       effects: big ? state.pendingEffects.map((e) => ({ ...e, fromX: q(e.fromX), fromY: q(e.fromY), toX: q(e.toX), toY: q(e.toY) })) : state.pendingEffects,

@@ -30,6 +30,7 @@ server/court-test.mjs
 server/craft-blocks-test.mts
 server/crier-test.mjs
 server/fair-start-test.mts
+server/first-playtest-test.mts
 server/farming-test.mjs
 server/festival-prices-test.mts
 server/festivals-test.mjs
@@ -230,7 +231,6 @@ server/mini-gatewatch-test.mts
 server/mini-healing-test.mts
 server/mini-bells-test.mts
 server/rich-town-test.mts
-server/planning-test.mts
 server/town-work-test.mts
 server/newcomers-test.mts
 server/prison-test.mts

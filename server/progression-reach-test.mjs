@@ -1,7 +1,7 @@
 // Progression reachability audit (no server boot, no ports): re-runs itself under tsx and walks shared/src/progression.ts
 // PROGRESSION from nothing (the starter kit only) to a fixed point. Run from server/: `node progression-reach-test.mjs`.
 // Sources besides the recipes: the hero gathers wood and rock by hand and farms (grain, hay, hops, hemp / cotton) from day
-// one; hunting / animal products come from their buildings (Hunter's Hut: meat, hide; Chicken Coop: eggs; Livestock Barn:
+// one; hunting / animal products come from their buildings (Hunter's Hut: meat, hide; Chicken Coop: eggs; Cattle Barn:
 // milk; Sheep Pen / Wool Farm: wool; any animal house: manure; Forager's Hut / Orchard: fruit, herbs); a Mine's layer L
 // yields MINE_LAYER_YIELDS[L - 1] once the Mine reaches level L (mine encounters: bones, gems); the Tailor weaves cloth
 // from wool + hemp, the Blacksmith makes tools from iron (constants.ts CRAFT_RECIPES).

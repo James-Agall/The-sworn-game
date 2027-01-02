@@ -253,15 +253,15 @@ await hook("setTileRaw", { tx: S.x - 2, ty: S.y, tile: T6.Pen });
 await hook("setTileRaw", { tx: S.x - 2, ty: S.y + 2, tile: T6.Stables });
 await ff(25);
 await act({ tileX: S.x + 2, tileY: S.y, op: "buy", species: "cow", male: false });
-await act({ tileX: S.x + 2, tileY: S.y, op: "buy", species: "horse", male: true });
+const noHorse = await act({ tileX: S.x + 2, tileY: S.y, op: "buy", species: "horse", male: true });
+await act({ tileX: S.x + 2, tileY: S.y, op: "buy", species: "cow", male: true });
 await act({ tileX: S.x - 2, tileY: S.y, op: "buy", species: "sheep", male: false });
 for (const k of [bk, pk, sk]) await ls({ set: { house: k, feed: 50, water: 50 } });
 L = await ls();
 const clan = L.houses.find((h) => h.key === bk)?.clan ?? 0;
 const cowA = L.animals.find((a) => a.house === bk && a.species === "cow");
-const horseA = L.animals.find((a) => a.house === bk && a.species === "horse");
 const sheepA = L.animals.find((a) => a.house === pk && a.species === "sheep");
-result(!!cowA && !!horseA && !!sheepA, `G6 setup: barn cow ${cowA?.id}, horse ${horseA?.id}, pen sheep ${sheepA?.id}`);
+result(!!cowA && !!sheepA && /does not live here/.test(noHorse), `G6 setup: barn cow ${cowA?.id}, pen sheep ${sheepA?.id}; a horse at the barn: "${noHorse}"`);
 
 // 14. Horse cart: x1.25 for wagons only with a Stables holding a horse.
 const cart0 = L.cartMult[clan];
@@ -269,11 +269,14 @@ await act({ tileX: S.x - 2, tileY: S.y + 2, op: "buy", species: "horse", male: f
 const cart1 = (await ls()).cartMult[clan];
 result(cart0 === 1 && cart1 === 1.25, `cart: no stable horse x${cart0}, with one x${cart1}`);
 
-// 15. Riding from the Livestock Barn panel: x1.6 speed, the snapshot flag, no tools, happiness drains, dismount.
+const horseA = (await ls()).animals.find((a) => a.house === sk && a.species === "horse");
+
+// 15. Riding from the Stables panel: x1.6 speed, the snapshot flag, no tools, happiness drains, dismount.
 await stand(S.x + 2, S.y + 1);
 const sp0 = (await hero()).speed;
 const far = await act({ tileX: S.x - 2, tileY: S.y + 2, op: "ride", id: (await ls()).animals.find((a) => a.house === sk).id });
-const r1 = await act({ tileX: S.x + 2, tileY: S.y, op: "ride", id: horseA.id });
+await stand(S.x - 2, S.y + 3);
+const r1 = await act({ tileX: S.x - 2, tileY: S.y + 2, op: "ride", id: horseA.id });
 let H6 = await hero();
 await sleep(250);
 const meSnap = c.snap.players.find((p) => p.id === c.welcome.playerId || p.id === c.welcome.id) ?? c.snap.players[0];
@@ -340,7 +343,7 @@ const coopTicks = L.houses.find((h) => h.key === key).choreTicks;
 result(milkWait1 === milkWait0 && !L.animals.find((a) => a.id === cowA.id).handDone && H.choreTicks === coopTicks * 0.75,
   `daily after milking: milk waiting ${milkWait0} -> ${milkWait1}; chores barn ${H.choreTicks} vs coop ${coopTicks} ticks`);
 
-// 18. Manure: the barn's cow + horse make 1 a day; the hero fertilises a plot (+25% growth, one manure each).
+// 18. Manure: the barn's two cattle make 1 a day; the hero fertilises a plot (+25% growth, one manure each).
 const dung = (H.waiting.manure ?? [0])[0];
 result(dung >= 1 && H.today.manure === 1, `manure waiting at the barn: ${dung} (today ${JSON.stringify(H.today)})`);
 await hook("progression", { items: { hoe: 1, wheatSeeds: 4, manure: 2 } });

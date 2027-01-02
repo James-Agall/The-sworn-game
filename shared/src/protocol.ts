@@ -186,7 +186,7 @@ export enum TileType {
   LongTable = 127,
   Wardrobe = 128,
   MedicineChest = 129,
-  // Stardew phase 5d (2026-11-10, shared/src/animals.ts): animal houses (1x1, upgradeable). The Livestock Barn is
+  // Stardew phase 5d (2026-11-10, shared/src/animals.ts): animal houses (1x1, upgradeable). The Cattle Barn is
   // the cows / horses barn (not the farming Barn, BarnPost). Horses also live in the cavalry Stables.
   ChickenCoop = 130,
   LivestockBarn = 131,
@@ -1453,6 +1453,8 @@ export interface RoomInfo {
 // done: units a Make N order has made so far (its progress).
 export interface StationOrder {recipeId:string;mode:"auto"|"make"|"keep";amount:number;done?:number}
 // Crafting window: one trade (workshop type) of the clan: its workshops, crafters and shared order list.
+// Ready to forge when `reason` is ""; `have` in the armoury, `queued` at the clan's forges.
+export interface ForgeRow { slot: EquipSlot; tier: number; label: string; stock: Record<string, number>; items: Partial<Record<string, number>>; seconds: number; have: number; queued: number; reason: string }
 export interface TradeInfo {
   tile: number;
   // Workshops of this type standing in the clan's lands, and the best one's level.
@@ -1467,6 +1469,10 @@ export interface TradeInfo {
   orders: (StationOrder & { status: string })[];
   // Labels of what its crafters are making now.
   making: string[];
+  // What they make between recipes, straight from the stores into the stores (cloth, tools, ale ...).
+  steady?: { inputs: Record<string, number>; output: string; amount: number; cap?: number };
+  // The Blacksmith: every piece it can forge, by slot and tier.
+  forge?: ForgeRow[];
 }
 // orderMode: the Carpenter's current order for the piece ("make" / "keep"), when there is one.
 export interface HouseFurnitureRow { item: string; label: string; need: number; have: number; ordered: number; recipeId: string; orderMode?: "make" | "keep" }
@@ -1616,7 +1622,7 @@ export interface BuildingInfo {
     canCall: boolean;
     callReason: string;
   };
-  // Stardew phase 5d: animal houses (coop, livestock barn, sty, pen, stables): animals, feed / water, buy / slaughter.
+  // Stardew phase 5d: animal houses (coop, cattle barn, sty, pen, stables): animals, feed / water, buy / slaughter.
   animals?: AnimalHouseInfo;
   // Churches only (hero phase 4): basic spells the requesting player can buy (see learnSpell).
   spellShop?: { spellId: SpellId; label: string; gold: number; enabled: boolean; reason: string }[];
@@ -1685,7 +1691,7 @@ export type ClientMessage =
   | { type: "attack" }
   | { type: "combat"; action: "press" | "release" | "guard" | "dodge" | "aim" | "cancel"; angle?: number; on?: boolean }
   // paused (strategy mode phase 5, optional): set it instead of toggling. Global: applies to everyone.
-  | { type: "pause"; paused?: boolean; plan?: boolean } // plan (F1): strategy mode opened / closed; stops the day only for a player alone
+  | { type: "pause"; paused?: boolean }
   // Strategy mode phase 5: global sim speed (TIME_SCALES); like pause, any player's choice applies to all.
   | { type: "setTimeScale"; scale: number }
   // Optional difficulty: the restarting client's choice becomes the new world's difficulty.
@@ -1754,6 +1760,8 @@ export type ClientMessage =
   // Starts building one siege engine at the Siege Workshop at the tile (building info panel button).
   | { type: "queueSiege"; tileX: number; tileY: number; kind: SiegeKind }
   // Queues one armour / weapon at the Blacksmith at the tile (tier = its level; building info panel button).
+  // The crafting window: `n` pieces of this slot and tier at whichever of the clan's Blacksmiths forges that tier.
+  | { type: "forgeGear"; slot: EquipSlot; tier: number; n: number }
   | { type: "queueForge"; tileX: number; tileY: number; slot: EquipSlot; job?: ForgeJob }
   // Q3b.4: a repair kit mends what the hero (or heroId's hero) wears: the pack's (itemId, else any) or the army's.
   | { type: "useRepairKit"; itemId?: string; heroId?: string }
@@ -1954,8 +1962,6 @@ export type ServerMessage =
       // by older servers = 1) and who set it. Below 1x the server steps the sim (and sends snapshots) only
       // every 2nd / 4th tick; at 2x it steps twice per tick.
       pausedBy?: string;
-      // F1: paused because the only player opened strategy mode.
-      planPause?: boolean;
       timeScale?: number;
       timeScaleBy?: string;
       // Strategy mode phase 5: enemy regiment summaries in live vision (strategy-mode players only; sent

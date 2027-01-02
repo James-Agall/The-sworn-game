@@ -1231,7 +1231,7 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
   // Stardew phase 5d: new pastures are retired (animals live in coops, barns, sties and pens now; old pastures keep
   // working). Creative mode still places them.
   if (!upgradeInPlace && (tile === TileType.Pasture || tile === TileType.PigPasture || tile === TileType.WoolFarm) && !state.creative && !state.legacyBuild) {
-    sendEvent(player, "build", "Pastures are retired: build a Chicken Coop, Livestock Barn, Pig Sty or Sheep Pen and buy animals for it");
+    sendEvent(player, "build", "Pastures are retired: build a Chicken Coop, Cattle Barn, Pig Sty or Sheep Pen and buy animals for it");
     return;
   }
   // Modular building phase 2: "needs a roofed room" (shared ROOM_REQUIRED_STATIONS) for NEW stations; creative mode,

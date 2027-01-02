@@ -385,7 +385,7 @@ export function setupEconomyPanel(deps: EconomyPanelDeps): EconomyPanelUi {
       latestStock[good.key] = snap[good.key];
     }
     // The strip along the top (hudLayout.ts).
-    const store: Record<string, number> = { food: snap.grain + snap.meat + snap.fruit, wood: snap.wood, rock: snap.rock, iron: snap.iron };
+    const store: Record<string, number> = { food: snap.grain + snap.meat + snap.fruit, wood: snap.wood, rock: snap.rock, iron: snap.iron, gold: snap.gold };
     for (const el of Array.from(document.querySelectorAll<HTMLElement>("#strip-stores [data-store]"))) {
       const n = String(Math.floor(store[el.dataset.store!]));
       if (el.textContent !== n) el.textContent = n;

@@ -237,12 +237,12 @@ export const PROGRESSION = {
     fishingNet: { label: "Fishing net", desc: "The Dock's fishers land more than twice as much with one. The hero casts it too, if there is no rod in the stores.", group: "tool" },
     fishCatch: { label: "Fish", desc: "What the Dock's fishers bring in: the fish of its water, by the season.", group: "food" },
     egg: { label: "Eggs", desc: "Laid daily by chickens in a Chicken Coop. Food (eaten at dawn).", group: "food" },
-    milk: { label: "Milk", desc: "From cows in a Livestock Barn, daily. Food (eaten at dawn).", group: "food" },
-    carpenterTools: { label: "Carpenter's tools", desc: "Saw, adze and mallet: the Livestock Barn, Pig Sty and Sheep Pen need them.", group: "tool" },
+    milk: { label: "Milk", desc: "From cows in a Cattle Barn, daily. Food (eaten at dawn).", group: "food" },
+    carpenterTools: { label: "Carpenter's tools", desc: "Saw, adze and mallet: the Cattle Barn, Pig Sty and Sheep Pen need them.", group: "tool" },
     truffles: { label: "Truffles", desc: "Rooted up in the woods with a pig (the Pig Sty's truffle hunt). A luxury: hunters' and farmers' stores sell them dearly.", group: "material" },
     herbs: { label: "Herbs", desc: "Brought home by foragers, or dried from fruit by hand. Infirmary medicine: patients heal faster.", group: "material" },
     shears: { label: "Shears", desc: "The hero shears a sheep whose wool is due (hotbar 7) for x1.25 wool; Sheep Pen chores go faster.", group: "tool" },
-    milkPail: { label: "Milk pail", desc: "The hero milks a cow (hotbar 8) for x1.25 milk; Livestock Barn chores go faster.", group: "tool" },
+    milkPail: { label: "Milk pail", desc: "The hero milks a cow (hotbar 8) for x1.25 milk; Cattle Barn chores go faster.", group: "tool" },
     manure: { label: "Manure", desc: "Made daily by animals (collected at their houses). Fertiliser: a tilled / sown tile grows 25% faster (hotbar 9; villagers sowing use it too).", group: "material" },
     woodenShovel: { label: "Wooden shovel", desc: "A fire-hardened blade with a stone edge: a Clay Pit can be dug.", group: "tool" },
     clay: { label: "Clay", desc: "Dug at a Clay Pit (faster near water). The Kiln fires it; a clay oven needs some.", group: "material" },
@@ -536,7 +536,7 @@ export const PROGRESSION = {
     // row of the tile being upgraded).
     [TileType.BigHouse]: { levels: { 3: { oneOf: { roofTiles: 4, lead: 6 } } } },
     // Agriculture extras: salt pans are clay-lined (pots kept), the Smokehouse hangs a hunter's meat, the Dairy needs
-    // cows (a Livestock Barn), the Cellar is brick-vaulted.
+    // cows (a Cattle Barn), the Cellar is brick-vaulted.
     [TileType.SaltWorks]: { requires: { items: { clayPot: 2 } } },
     [TileType.Smokehouse]: { requires: { buildings: [{ tile: TileType.HunterHut }] } },
     [TileType.Dairy]: { requires: { buildings: [{ tile: TileType.LivestockBarn }] } },
@@ -650,7 +650,7 @@ export const PROGRESSION_BUILDING_LABEL: Partial<Record<TileType, string>> = {
   [TileType.Stables]: "Stables",
   [TileType.SiegeWorkshop]: "Siege Workshop",
   [TileType.ChickenCoop]: "Chicken Coop",
-  [TileType.LivestockBarn]: "Livestock Barn",
+  [TileType.LivestockBarn]: "Cattle Barn",
   [TileType.PigSty]: "Pig Sty",
   [TileType.SheepPen]: "Sheep Pen",
   [TileType.ClayPit]: "Clay Pit",

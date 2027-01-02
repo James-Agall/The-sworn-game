@@ -16,7 +16,6 @@ try {
   await page.keyboard.press("Tab"); await sleep(1600);
   await page.evaluate(() => { for (const s of ["#guide-close", "#mode-tip:not([hidden]) button:last-child"]) document.querySelector(s)?.click(); });
   await sleep(300);
-  if (await visible("#pause-btn.play-waiting")) await page.locator("#pause-btn").click();
   await sleep(500);
   const c = { x: 683, y: 384 }, at = () => hook("heroOrder"), orders = () => page.evaluate(() => window.__sent.filter((m) => m.type === "heroOrder"));
   const sheet = () => page.evaluate(() => !document.getElementById("hero-modal").hidden);

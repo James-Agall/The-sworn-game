@@ -29,7 +29,7 @@ export function setupHudLayout() {
   setupTownCard(card, lines, document.getElementById("next-bar")!);
   const stores = document.createElement("div");
   stores.id = "strip-stores";
-  for (const [key, label, icon] of [["food", "Food", "food"], ["wood", "Wood", "wood"], ["rock", "Stone", "stone"], ["iron", "Iron", "metal"]]) {
+  for (const [key, label, icon] of [["food", "Food", "food"], ["wood", "Wood", "wood"], ["rock", "Stone", "stone"], ["iron", "Iron", "metal"], ["gold", "Gold", "gold"]]) {
     const cell = document.createElement("span"), img = document.createElement("img"), n = document.createElement("b");
     cell.title = label;
     img.src = stockIconUrl(icon)!;

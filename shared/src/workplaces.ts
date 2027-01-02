@@ -32,7 +32,7 @@ export const WORKPLACES:Partial<Record<TileType,Workplace>>={
  [TileType.HunterHut]:{label:'Hunters lodge',id:'barn',floor:'wood',station:'counter',props:['counter','weaponRack','barrel','sacks','hearth']},
  [TileType.ForagerHut]:{label:'Foragers cottage',id:'shop',floor:'wood',station:'workbench',props:['workbench','shelf','sacks','counter','barrel']},
  [TileType.ChickenCoop]:{label:'Henhouse',id:'barn',floor:'dirt',station:'workbench',props:['workbench','hay','sacks','barrel','hay']},
- [TileType.LivestockBarn]:{label:'Livestock barn',id:'barn',floor:'dirt',station:'cheeseRack',props:['cheeseRack','hay','hay','barrel','sacks']},
+ [TileType.LivestockBarn]:{label:'Cattle barn',id:'barn',floor:'dirt',station:'cheeseRack',props:['cheeseRack','hay','hay','barrel','sacks']},
  [TileType.PigSty]:{label:'Pig house',id:'barn',floor:'dirt',station:'clayTrough',props:['clayTrough','hay','sacks','barrel','hay']},
  [TileType.SheepPen]:{label:'Shearing shed',id:'barn',floor:'wood',station:'workbench',props:['workbench','hay','sacks','shelf','barrel']},
 };

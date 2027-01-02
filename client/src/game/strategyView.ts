@@ -366,16 +366,6 @@ export function createStrategyView(game: StrategyViewContext) {
   const FIELD_BANNER_REFRESH_MS = 250;
   const PLAY_BANNER_SCALE = 1.8;
   let fieldBannersAt = 0;
-  // F1: strategy mode is where the player plans, so alone in the world the day waits while it is open (server
-  // planning.ts; Play lets it run). Not on the world map or on the road: there time has to pass.
-  let planningSent = false;
-  function syncPlanning() {
-    const road = !!game.latestPlayersForSpells.find((p) => p.id === game.myId)?.road;
-    const open = !!game.myId && strategyCam.inStrategy && !road && !document.body.classList.contains("campaign-mode");
-    if (open === planningSent) return;
-    planningSent = open;
-    sendMessage({ type: "pause", plan: true, paused: open });
-  }
   // Camera ticker hook, after worldLayer is placed: LOD layer toggles, dots, banner scale, setView.
   function strategyAfterCamera() {
     const active = strategyCam.active;
@@ -426,7 +416,6 @@ export function createStrategyView(game: StrategyViewContext) {
     const adventure = adventurePrefs.on && !active;
     if (document.body.classList.contains("adventure-mode") !== adventure) document.body.classList.toggle("adventure-mode", adventure);
     sendStrategyView();
-    syncPlanning();
   }
   // Enemies (and wildlife) are drawn in strategy mode only inside live vision.
   function strategySeesEnemy(x: number, y: number): boolean {
@@ -742,7 +731,6 @@ export function createStrategyView(game: StrategyViewContext) {
     applyStrategyVisibility();
   }
   function strategyOnWelcome() {
-    planningSent = false;
     if (viewSent) {
       const off: ClientMessage = { type: "setView", x: 0, y: 0, halfW: 0, halfH: 0, strategy: false };
       sendMessage(off);

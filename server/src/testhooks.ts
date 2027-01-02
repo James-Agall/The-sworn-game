@@ -140,7 +140,6 @@ import { becomeSweethearts } from "./romance.js";
 import { followersOf } from "./followers.js";
 import { acceptRequest as acceptVillageRequest, addBond as addVillageBond, addOpinion as addVillageOpinion, ensureNamedVillagers, joinHeroFight, leaveColony, resetVillageGreetings, namedVillagers, postVillageRequest, villageRequests } from "./village.js";
 import { crierPending } from "./crier.js";
-import { planning, releasePlanning } from "./planning.js";
 import type { VillageRequestKind } from "@colony/shared/village";
 
 export function handleTestHook(player: Player, msg: Record<string, unknown>) {
@@ -230,10 +229,6 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
     if(typeof msg.id==='string'){const c=colonists.get(msg.id);if(c&&typeof msg.clan==='number')c.clan=msg.clan;if(c&&typeof msg.watchXp==='number'&&Number.isFinite(msg.watchXp))c.watchXp=Math.max(0,Math.min(300,msg.watchXp));}
     if(msg.replenish===true)replenishHuntingGrounds();
     reply({clan:player.clan??0,units:[...colonists.values()].map(c=>({id:c.id,kind:c.kind,x:c.x,y:c.y,state:c.state,watch:c.watch,watchXp:c.watchXp??0,watchLevel:watchLevel(c.watchXp??0),xp:c.person?.xp,postX:c.postX,postY:c.postY,damage:isGuardOrMilitiaKind(c.kind)?unitStats(c).damage:0})),zones:zonesSnapshotFor(player.clan??0),watch:typeof msg.x==='number'&&typeof msg.y==='number'?watchInfoFor(player,msg.x,msg.y):undefined});
-  } else if (msg.op === "planPause") {
-    planning.on = msg.on === true;
-    if (!planning.on) releasePlanning();
-    reply({ on: planning.on });
   } else if (msg.op === "setCycleTick" && typeof msg.tick === "number") {
     state.cycleTick = Math.max(0, Math.floor(msg.tick));
     state.wasNight = isNightNow();

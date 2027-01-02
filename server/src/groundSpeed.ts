@@ -1,10 +1,10 @@
 // groundSpeed.ts: how fast the ground and the weather let anyone walk.
-import { Biome, TILE_SIZE, isRoadTile, isWaterTile } from "@colony/shared/protocol";
+import { Biome, TILE_SIZE, TileType, isRoadTile, isWaterTile } from "@colony/shared/protocol";
 import { decks } from "./decks.js";
 import { wadeSpeedMult, waterFlowAt } from "@colony/shared/water";
 import { SNOW_ROADS_CLEAR, SNOW_SPEED_MULT } from "@colony/shared/calendar";
 import { COLD_SPEED_MULT } from "@colony/shared/winter";
-import { ROAD_SPEED_BONUS, SWAMP_SPEED_PENALTY } from "./constants.js";
+import { COBBLE_SPEED_BONUS, ROAD_SPEED_BONUS, SWAMP_SPEED_PENALTY } from "./constants.js";
 import { biomeAt, tileAtPixel, tileOfPixel } from "./tiles.js";
 import { state } from "./state.js";
 import { worldWater } from "./worldWater.js";
@@ -35,8 +35,10 @@ export function biomeSpeedMultiplier(px: number, py: number, hx = 0, hy = 0): nu
   return biome;
 }
 
+export const isPaved = (tile: TileType) => tile === TileType.CobbleRoad || tile === TileType.StoneBridge;
 export function roadSpeedMultiplier(px: number, py: number): number {
-  return isRoadTile(tileAtPixel(px, py)) ? 1 + ROAD_SPEED_BONUS : 1;
+  const tile = tileAtPixel(px, py);
+  return isPaved(tile) ? 1 + COBBLE_SPEED_BONUS : isRoadTile(tile) ? 1 + ROAD_SPEED_BONUS : 1;
 }
 
 // Colonist ids / player ids out in the cold without warm clothes right now.

@@ -240,11 +240,11 @@ checked++;
 // ---------- 11. encounter composition mixes roles ----------
 {
   const rolesOf = (k: 'camp' | 'cave' | 'ruin') => new Set(encounterEnemies(k).map(x => ENEMY_ROLE[x]));
-  assert.equal(encounterEnemies('camp').length, 10); assert.equal(encounterEnemies('cave').length, 12); assert.equal(encounterEnemies('ruin').length, 12);
+  assert.equal(encounterEnemies('camp').length, 7); assert.equal(encounterEnemies('cave').length, 8); assert.equal(encounterEnemies('ruin').length, 8);
   for (const r of ['grunt', 'archer', 'brute']) assert(rolesOf('camp').has(r as any), 'camp has ' + r);
   for (const r of ['flanker', 'shielded']) assert(rolesOf('cave').has(r as any), 'cave has ' + r);
-  for (const r of ['shielded', 'flanker', 'brute']) assert(rolesOf('ruin').has(r as any), 'ruin has ' + r);
-  // the interior spawner knows the heavier kinds (a ruin's troll and armoured orc really appear)
+  for (const r of ['shielded', 'flanker']) assert(rolesOf('ruin').has(r as any), 'ruin has ' + r);
+  // the interior spawner knows the heavier kinds (a ruin's armoured orc really appears)
   for (const [tile, kind] of [[T.RuinEntrance, 'ruin'], [T.CampEntrance, 'camp'], [T.CaveEntrance, 'cave']] as const) {
     reset(); setTile(10 * W + 10, tile); const rec = ensureEnteredEncounter(10, 10)!;
     // named special characters (applySpecialMob) take over the LAST roster slots; everything before them is the table

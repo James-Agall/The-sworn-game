@@ -1,7 +1,7 @@
 // Stardew phase 5d (2026-11-10, docs PLAN-rimworld-stardew.md): livestock living in buildings. EVERY animal number is
 // here (the server's server/src/animals.ts simulates, the client draws and labels from the same table).
 //
-// Animal houses: Chicken Coop (chickens), Livestock Barn (cows, horses; not the farming Barn), Pig Sty (pigs), Sheep Pen
+// Animal houses: Chicken Coop (chickens), Cattle Barn (cows; not the farming Barn), Pig Sty (pigs), Sheep Pen
 // (sheep) and the existing cavalry Stables (horses). Each holds HOUSE_CAPACITY[kind][level - 1] animals, a feeder (feed
 // units: hay / grain from the clan stores) and a water trough. Animals are persistent records (species, sex, age, fed,
 // watered, happiness, health, product timer). Once per calendar day (dawn of the 28-day calendar) every animal eats and
@@ -25,7 +25,7 @@ export const HOUSE_TILE: Record<HouseKind, TileType> = {
   coop: TileType.ChickenCoop, barn: TileType.LivestockBarn, sty: TileType.PigSty, pen: TileType.SheepPen, stable: TileType.Stables,
 };
 export const HOUSE_LABEL: Record<HouseKind, string> = {
-  coop: "Chicken Coop", barn: "Livestock Barn", sty: "Pig Sty", pen: "Sheep Pen", stable: "Stables",
+  coop: "Chicken Coop", barn: "Cattle Barn", sty: "Pig Sty", pen: "Sheep Pen", stable: "Stables",
 };
 export function houseKindOfTile(t: number): HouseKind | undefined {
   for (const k of HOUSE_KINDS) if (HOUSE_TILE[k] === t) return k;
@@ -34,7 +34,7 @@ export function houseKindOfTile(t: number): HouseKind | undefined {
 // The new (5d) buildings; the Stables is the cavalry building that also stables horses.
 export const NEW_ANIMAL_HOUSE_TILES: readonly TileType[] = [TileType.ChickenCoop, TileType.LivestockBarn, TileType.PigSty, TileType.SheepPen];
 export const HOUSE_SPECIES: Record<HouseKind, readonly Species[]> = {
-  coop: ["chicken"], barn: ["cow", "horse"], sty: ["pig"], pen: ["sheep"], stable: ["horse"],
+  coop: ["chicken"], barn: ["cow"], sty: ["pig"], pen: ["sheep"], stable: ["horse"],
 };
 // Animals per building level 1 / 2 / 3.
 export const HOUSE_CAPACITY: Record<HouseKind, readonly number[]> = {
@@ -173,7 +173,7 @@ export const WANDER_SIDESTEP_DEGREES: readonly number[] = [45, -45, 90, -90];
 // "Call them in" (panel): the house's animals walk back inside and stay in until "Let them out" or the next dawn.
 
 // ---- Gap closure G6: horses (riding, carts) ----
-// E within MOUNT_RANGE_TILES of an own adult horse outdoors mounts it (or "Ride" in the Stables / Livestock Barn panel
+// E within MOUNT_RANGE_TILES of an own adult horse outdoors mounts it (or "Ride" in the Stables / Cattle Barn panel
 // with the hero within ANIMAL_HERO_RANGE_TILES + 1 of the house). X (or the hero panel) dismounts.
 export const MOUNT_RANGE_TILES = 1.5;
 // Mounted: x MOUNT_SPEED_MULT speed (outdoors; a rider cannot enter interiors or use tools), rest (fatigue) drains

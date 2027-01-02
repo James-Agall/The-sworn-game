@@ -36,7 +36,7 @@ function animalTool(tile: TileType, kind: HouseKind, label: string, extra: strin
 }
 const ANIMAL_TOOLS: ToolDef[] = [
   animalTool(TileType.ChickenCoop, "coop", "Chicken Coop", "Eggs daily."),
-  animalTool(TileType.LivestockBarn, "barn", "Livestock Barn", "Cows give milk daily; horses too (not the farming Barn)."),
+  animalTool(TileType.LivestockBarn, "barn", "Cattle Barn", "Cows give milk daily (not the farming Barn). Horses live in the Stables."),
   animalTool(TileType.PigSty, "sty", "Pig Sty", "Pigs: the most meat when slaughtered."),
   animalTool(TileType.SheepPen, "pen", "Sheep Pen", "Wool every 3 days."),
   // Animal paddocks: fence an Animal area in (fences, a gate, walls or water all round, up to PADDOCK_MAX_TILES inside).
@@ -328,7 +328,7 @@ export const TOOLS: ToolDef[] = [
     tile: TileType.Dairy,
     label: "Dairy",
     key: "",
-    cost: `${buildCostText(TileType.Dairy)} (upgradeable). Needs a Livestock Barn. 1 Hide → 2 Rennet; 4 Milk + 1 Rennet → 2 Cheese (keeps)`,
+    cost: `${buildCostText(TileType.Dairy)} (upgradeable). Needs a Cattle Barn. 1 Hide → 2 Rennet; 4 Milk + 1 Rennet → 2 Cheese (keeps)`,
     category: "farming",
   },
   {
@@ -395,7 +395,7 @@ export const TOOLS: ToolDef[] = [
   { tile: BLUEPRINT_TOOL, label: "Place blueprint", key: "", cost: "Pick a building template in the Blueprints list; right-click orders it (R rotates, M mirrors). Every piece becomes a blueprint your builders raise one by one: the whole cost is paid up front, cancel a piece to refund it", category: "blueprints", legacy: true },
   // Every letter is taken (tools, wasd movement, z/x/e stances), so roads use - and =.
   { tile: TileType.Road, label: "Road", key: "-", cost: `${buildCostText(TileType.Road)}. Colonists and you move 25% faster on roads`, category: "civic" },
-  { tile: TileType.CobbleRoad, label: "Cobble Road", key: "=", cost: `${buildCostText(TileType.CobbleRoad)}. A paved road (same 25% speed bonus)`, category: "civic" },
+  { tile: TileType.CobbleRoad, label: "Cobble Road", key: "=", cost: `${buildCostText(TileType.CobbleRoad)}. A paved road: you and your people move 50% faster on it`, category: "civic" },
   // Q3.0g: right-click any water tile of the crossing; the bridge runs straight across, bank to bank (shared bridgePieces.ts).
   { tile: TileType.RiverBridge, label: "Wooden Bridge", key: "", cost: `${buildCostText(TileType.RiverBridge)} per water tile. Right-click the stream or river: it spans straight across, bank to bank (up to ${BRIDGE_MAX_SPAN} tiles). A big river only at a narrow point (${BRIDGE_BIG_RIVER_MAX_SPAN} tiles or less)`, category: "civic" },
   { tile: TileType.StoneBridge, label: "Stone Bridge", key: "", cost: `${buildCostText(TileType.StoneBridge)} per water tile. Like the wooden bridge, in stone; a long one stands on piers`, category: "civic" },

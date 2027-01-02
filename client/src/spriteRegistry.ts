@@ -59,7 +59,7 @@ export const ROOM_STAT_ICON: Record<string, string> = {
 // Zones panel stockpile filters (StockCategory; "other" has none).
 // The goods as painted, without the framed tiles of the stock_* set: those turn to brown blots at list size.
 const STOCK_CATEGORY_ICON: Record<string, string> = {
-  wood: "/sprites/icon-wood.png", stone: "/sprites/icon-rock.png", metal: "/sprites/icon-iron.png", ore: iconUrl("item_ironBloom"), food: iconUrl("item_bread"),
+  wood: "/sprites/icon-wood.png", stone: "/sprites/icon-rock.png", metal: "/sprites/icon-iron.png", ore: iconUrl("item_ironBloom"), food: iconUrl("stock_bread"), gold: "/sprites/icon-gold.png",
   cloth: "/sprites/icon-clothes.png", tools: "/sprites/icon-tools.png", medicine: iconUrl("item_herbs"), weapons: iconUrl("gear/stock_weapon_t3"), armour: iconUrl("gear/stock_armour_t3"),
 };
 export const stockIconUrl = (category: string): string | undefined => (category === "other" ? undefined : STOCK_CATEGORY_ICON[category] ?? iconUrl(`stock_${category}`));

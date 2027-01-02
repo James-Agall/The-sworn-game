@@ -38,6 +38,12 @@ export const DAWN_BELL_DELAY_S = 1.2;
 // A local placement counts as confirmed if its tileUpdate arrives within this window.
 export const PLACEMENT_CONFIRM_MS = 2000;
 
+// Bandits, pirates and townsfolk are mobs to the server, but people to the ear.
+export const isPersonMob = (kind: string) => /^(town|bandit|pirate)/.test(kind);
+// The hero's own steps on foot, one each this often at a walk (px / s), and how loud.
+export const STEP_INTERVAL_MS = 340;
+export const STEP_VOLUME = 0.3;
+
 export function workSoundKey(c: ColonistSnapshot): string | null {
   switch (c.state) {
     case "gathering":

@@ -73,6 +73,10 @@ export function createMinimap(game: MinimapContext) {
   const MM_SMALL_CSS = 190;
   let mmSmall = true;
   try { mmSmall = localStorage.getItem("sworn.strategyMapSmall") !== "0"; } catch { /* storage unavailable */ }
+  // Zoom (wheel over the map, or + / -): times the layout's own scale, in a window around the hero (strategy view: the camera).
+  const MM_ZOOMS = [0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8];
+  const mmZoom = { play: 1, strategy: 1 };
+  let mmHeld = false; // dragging on the map: its window stays put
   let mmStrategy = false; // the mode the canvas was last laid out for
   let mmFull = true; // the canvas currently shows the whole world
   let mmBaseCss = 1; // CSS px per tile of the whole-world view (before the screen-fit cap)
@@ -91,16 +95,43 @@ export function createMinimap(game: MinimapContext) {
   function minimapWantsFull(): boolean {
     return !minimapCanToggle() || mmExpanded || strategyCam.inStrategy;
   }
+  const mmInEl = document.getElementById("minimap-in") as HTMLButtonElement | null;
+  const mmOutEl = document.getElementById("minimap-out") as HTMLButtonElement | null;
+  const minimapZoom = () => mmZoom[strategyCam.inStrategy ? "strategy" : "play"];
+  // The next zoom that way, if there is one: never further out than the map fills its frame.
+  function minimapStep(by: 1 | -1): number | undefined {
+    const next = MM_ZOOMS[MM_ZOOMS.indexOf(minimapZoom()) + by];
+    const least = minimapWantsFull() ? 1 : MM_COMPACT_CSS / Math.max(1, Math.min(game.worldTilesX, game.worldTilesY));
+    return next !== undefined && (by > 0 || next >= least) ? next : undefined;
+  }
+  function zoomMinimap(by: 1 | -1) {
+    const next = minimapStep(by);
+    if (next === undefined || !minimapImage) return;
+    mmZoom[strategyCam.inStrategy ? "strategy" : "play"] = next;
+    applyMinimapLayout();
+  }
+  for (const [el, by] of [[mmInEl, 1], [mmOutEl, -1]] as const) {
+    el?.addEventListener("click", (e) => { e.stopPropagation(); zoomMinimap(by); el.blur(); });
+    el?.addEventListener("pointerdown", (e) => e.stopPropagation());
+  }
+  minimapEl.addEventListener("wheel", (e) => { e.preventDefault(); e.stopPropagation(); zoomMinimap(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+  minimapEl.addEventListener("pointerdown", () => { mmHeld = true; });
+  for (const over of ["pointerup", "pointercancel", "lostpointercapture"] as const) minimapEl.addEventListener(over, () => { mmHeld = false; });
   function applyMinimapLayout() {
     mmFull = minimapWantsFull();
+    if (mmFull && minimapZoom() < 1) mmZoom[strategyCam.inStrategy ? "strategy" : "play"] = 1;
     mmStrategy = strategyCam.inStrategy;
     minimapDpr = Math.max(1, Math.round(window.devicePixelRatio || 1));
     const world = Math.max(game.worldTilesX, game.worldTilesY, 1);
     const canShrink = minimapFullCss() * world > MM_SMALL_CSS * 1.15;
     const shrunk = mmStrategy && mmSmall && canShrink;
     minimapCssPerTile = !mmFull ? 1 : shrunk ? MM_SMALL_CSS / world : minimapFullCss();
+    const zoom = minimapZoom();
     const cssW = mmFull ? game.worldTilesX * minimapCssPerTile : Math.min(MM_COMPACT_CSS, game.worldTilesX * minimapCssPerTile);
     const cssH = mmFull ? game.worldTilesY * minimapCssPerTile : Math.min(MM_COMPACT_CSS, game.worldTilesY * minimapCssPerTile);
+    minimapCssPerTile *= zoom;
+    if (mmInEl) mmInEl.disabled = !minimapStep(1);
+    if (mmOutEl) mmOutEl.disabled = !minimapStep(-1);
     minimapEl.width = Math.max(1, Math.ceil(cssW * minimapDpr));
     minimapEl.height = Math.max(1, Math.ceil(cssH * minimapDpr));
     minimapEl.style.width = `${cssW}px`;
@@ -339,10 +370,10 @@ export function createMinimap(game: MinimapContext) {
     const tileOf = (worldPx: number) => Math.floor(worldPx / game.tileSize);
     // Compact window: centred on the player (or the camera when there is none), kept inside the map. Everything below draws in
     // whole-map space; the translate moves the window onto the canvas.
-    mmOx = 0;
-    mmOy = 0;
-    if (!mmFull) {
-      const focus = players.find((p) => p.id === game.myId);
+    const zoomed = minimapZoom() > 1;
+    if (mmFull && !zoomed) mmOx = mmOy = 0;
+    else if (!mmHeld) {
+      const focus = strategyCam.inStrategy ? undefined : players.find((p) => p.id === game.myId);
       const fx = focus ? toMap(focus.x) : toMap(-worldLayer.position.x / game.camZoom + app.screen.width / game.camZoom / 2);
       const fy = focus ? toMap(focus.y) : toMap(-worldLayer.position.y / game.camZoom + app.screen.height / game.camZoom / 2);
       mmOx = Math.round(Math.max(0, Math.min(game.worldTilesX * s - minimapEl.width, fx - minimapEl.width / 2)));

@@ -41,7 +41,9 @@ import {
   colonists, equipEvents, forgeAuto, forgeQueues, heroEvents, heroProfiles, heroRecruits, players, respawnQueue,
   state,
 } from "./state.js";
-import { getBuildingLevel, inBounds, resourceKey, tileIndex, tileOfPixel } from "./tiles.js";
+import { getBuildingLevel, inBounds, ownerAt, resourceKey, tileIndex, tileOfPixel } from "./tiles.js";
+import { tileIndicesOf } from "./chunks.js";
+import { tradeExtras } from "./tradeExtras.js";
 import { settlementBlocker, settlementKeyNear, spawnColonistForPost } from "./colonists.js";
 import { keyToTile } from "./mobs.js";
 import { formatCost, } from "./construction.js";
@@ -52,7 +54,7 @@ import {
 import { applyHeroStatEffects, heroStatsOf } from "./personStats.js";
 import { personStatsView, sanitizeStats } from "@colony/shared/npcStats";
 import { broadcastEvent, sendTo } from "./net.js";
-import { clanIdAt, clanOf, enterClan, forEachClan, resetClan, withClan } from "./clans.js";
+import { clanIdAt, clanIdAtIndex, clanOf, enterClan, forEachClan, resetClan, withClan } from "./clans.js";
 import { renownOf } from "./renown.js";
 
 export function equipEvent(e: Omit<(typeof equipEvents)[number], "tick">) {
@@ -1111,6 +1113,34 @@ export function handleQueueForge(tx: number, ty: number, slot: unknown, job?: un
   if (slot !== "armour" && slot !== "weapon") return;
   if (forgeQueueBlocker(tx, ty, slot) !== "") return;
   queueForgeItem(tx, ty, slot);
+}
+
+// The crafting window: every piece a Blacksmith forges, and the clan's forge that would take it (the shortest queue among
+// those of its level).
+function clanForges(): { x: number; y: number }[] {
+  return tileIndicesOf(TileType.Blacksmith).filter((i) => clanIdAtIndex(i) === state.clan.id && ownerAt(i) === 0).map((i) => ({ x: i % state.WORLD_TILES_X, y: Math.floor(i / state.WORLD_TILES_X) }));
+}
+function forgeFor(slot: EquipSlot, tier: number): { at?: { x: number; y: number }; reason: string } {
+  const all = clanForges();
+  if (!all.length) return { reason: "Build a Blacksmith first" };
+  const own = all.filter((t) => blacksmithGearTier(t.x, t.y) === tier);
+  if (!own.length) return { reason: `Needs a level-${tier - BLACKSMITH_GEAR_TIER_OFFSET} Blacksmith` };
+  const length = (t: { x: number; y: number }) => forgeQueues.get(resourceKey(t.x, t.y))?.queue.length ?? 0;
+  const at = own.filter((t) => !forgeQueueBlocker(t.x, t.y, slot)).sort((a, b) => length(a) - length(b))[0];
+  return at ? { at, reason: "" } : { reason: forgeQueueBlocker(own[0].x, own[0].y, slot) };
+}
+tradeExtras.forge = () => (["weapon", "armour"] as EquipSlot[]).flatMap((slot) => Array.from({ length: EQUIP_TIERS - 1 }, (_, i) => {
+  const tier = i + 2;
+  return { slot, tier, label: `${["Bronze", "Iron", "Steel"][i] ?? `Tier ${tier}`} ${slot === "weapon" ? "weapon" : "armour"}`, stock: { ...forgeCost(slot, tier) } as Record<string, number>, items: forgeItems(slot, tier),
+    seconds: FORGE_TICKS[slot] / TICK_RATE, have: state.equipment[slot][tier - 1], queued: queuedForClan(slot, tier), reason: forgeFor(slot, tier).reason };
+}));
+export function handleForgeGear(slot: unknown, tier: unknown, n: unknown) {
+  if ((slot !== "armour" && slot !== "weapon") || !Number.isInteger(tier) || !Number.isInteger(n)) return;
+  for (let k = Math.min(FORGE_QUEUE_CAP, n as number); k > 0; k--) {
+    const { at } = forgeFor(slot, tier as number);
+    if (!at) return;
+    queueForgeItem(at.x, at.y, slot);
+  }
 }
 
 // Industry extras: the tier a piece of `tier` comes out at. Below the top tier with Fine (grade-3) steel in the active clan's

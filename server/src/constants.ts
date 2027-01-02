@@ -113,8 +113,9 @@ export const SWAMP_SPEED_PENALTY = 0.25;
 export const HILLS_MINING_BONUS = 0.2;
 export const PLAINS_FARMING_BONUS = 0.2;
 // Roads (Road / Cobble Road tiles): colonists and players standing on one move this much faster
-// (on top of the biome multiplier). Mobs get no bonus.
+// (on top of the biome multiplier). Mobs get no bonus. Cobble (and a stone bridge) is the faster road.
 export const ROAD_SPEED_BONUS = 0.25;
+export const COBBLE_SPEED_BONUS = 0.5;
 export const PATH_NODE_BUDGET = 60000;
 // advanceAlongPath: how near (px) an intermediate waypoint's tile centre counts as reached.
 export const PATH_WAYPOINT_TOLERANCE_PX = 10;
@@ -494,6 +495,8 @@ export const VHORRUN_WITHDRAW_TICKS = 6 * TICK_RATE;
 export const DIFFICULTY_EASY: DifficultyTuning = { mobDamage: 0.75, mobHp: 0.8, spawnCount: 0.75 };
 export const DIFFICULTY_NORMAL: DifficultyTuning = { mobDamage: 1, mobHp: 1, spawnCount: 1 };
 export const DIFFICULTY_HARD: DifficultyTuning = { mobDamage: 1.35, mobHp: 1.3, spawnCount: 1.35 };
+// Health and damage of what lives inside camps, caves and ruins (mines.ts).
+export const ENCOUNTER_MOB_MULT: Record<Difficulty, number> = { easy: 0.7, normal: 0.85, hard: 1 };
 export const DIFFICULTY_TUNING: Record<Difficulty, DifficultyTuning> = {
   easy: DIFFICULTY_EASY,
   normal: DIFFICULTY_NORMAL,
@@ -589,6 +592,10 @@ export const RAID_POP_REFERENCE = 20;
 // to buildings (EARLY_RAID_BUILDING_DAMAGE by night, rising), and go home at dawn. From then on raids are as before.
 export const EARLY_RAID_BUILDING_DAMAGE = [0.2, 0.3, 0.4, 0.6, 0.8];
 export const EARLY_RAID_NIGHTS = EARLY_RAID_BUILDING_DAMAGE.length;
+// 2027-01-02 (a first playthrough found them too hard): a clan's first nights also bring only this share of the raiders,
+// and in the first EARLY_RAID_NIGHTS each has this share of its health and damage.
+export const EARLY_RAID_SIZE = [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95];
+export const EARLY_RAIDER_STRENGTH = 0.8;
 // A clan founded later in the world meets raids of its own age first, and the world's over this many days after.
 export const RAID_CATCH_UP_DAYS = 10;
 export const RAID_POP_FACTOR_MIN = 0.4;
@@ -1016,7 +1023,7 @@ export const UPGRADE_NAMES: Partial<Record<TileType, string>> = {
   [TileType.CopperMine]: "Copper Mine",
   [TileType.TinMine]: "Tin Mine",
   [TileType.ChickenCoop]: "Chicken Coop",
-  [TileType.LivestockBarn]: "Livestock Barn",
+  [TileType.LivestockBarn]: "Cattle Barn",
   [TileType.PigSty]: "Pig Sty",
   [TileType.SheepPen]: "Sheep Pen",
   [TileType.Tavern]: "Tavern",
@@ -1710,7 +1717,7 @@ export const WARBAND_ENGAGE_TILES = 5;
 // Camp growth: a founded camp goes up one tier every CAMP_GROWTH_DAYS (+0..1, dice per site and tier) game
 // days, up to its template's maxTier, applied lazily; paused while provoked, stops once cleared / captured.
 export const CAMP_GROWTH_DAYS: Record<"bandit" | "orc", number> = { bandit: 4, orc: 5 };
-export const CAMP_GARRISON_BY_TIER = [5, 8, 12, 18];
+export const CAMP_GARRISON_BY_TIER = [4, 7, 11, 18];
 // Raids: a tier CAMP_RAID_MIN_TIER camp raids every 2nd night, tier 4 every night: 3 x tier + day / 4 mobs
 // (cap CAMP_RAID_SIZE_CAP) at the nearest Town Center within CAMP_RAID_RANGE_TILES (only that Town Center's clan).
 export const CAMP_RAID_MIN_TIER = 3;
