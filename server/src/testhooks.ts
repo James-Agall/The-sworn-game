@@ -1,3 +1,4 @@
+import { armourCultureOf } from "@colony/shared/protocol";
 import { autosolve, autosolveView } from "./autosolve.js";
 import { heroOrderOf } from "./heroOrders.js";
 import { cellsOf, heldBy } from "./prisonStore.js";
@@ -119,7 +120,7 @@ import { createRaidMob, nightSwing, raidSizeForDay, raidTargetExists, spawnRaid 
 import { damageHearth } from "./hearths.js";
 import { activeGoals, nightsSurvived, refreshGoalSnapshot } from "./goals.js";
 import {
-  grantRelic, recomputeHeroProfile, heroKey, heroProfileOf, heroProfileSnapshot, heroSheetsSnapshot, isEquippedKind, pickHeroName,
+  grantFoundEquipment, grantRelic, handleEquipItem, recomputeHeroProfile, heroKey, heroProfileOf, heroProfileSnapshot, heroSheetsSnapshot, isEquippedKind, pickHeroName,
   playerAttackCooldownTicks, playerMaxHp, spawnHeroColonist, weaponDamageMult, armourDamageTakenMult,
 } from "./heroes.js";
 import { grantTome, isSpellId, learnSpell, spellBookSnapshot } from "./spells.js";
@@ -1098,6 +1099,11 @@ export function handleTestHook(player: Player, msg: Record<string, unknown>) {
       key: prof.key, profile: heroProfileSnapshot(prof), hp: player.hp, dead: player.dead,
       cooldownTicks: playerAttackCooldownTicks(player), keys: Array.from(heroProfiles.keys()), events: heroEvents.slice(),
     });
+  } else if (msg.op === "wearCulture" && armourCultureOf(msg.culture)) {
+    // A full suit of one town's make (client/culture-gear-smoke.mjs).
+    const worn = (["weapon", "head", "chest", "offhand"] as const).map((slot) => grantFoundEquipment(player, slot, (Number(msg.tier) || 1) as 1 | 2 | 3, undefined, armourCultureOf(msg.culture)));
+    for (const it of worn) if (it) handleEquipItem(player, it.id, it.slot);
+    reply({ worn: worn.map((it) => it?.name) });
   } else if (msg.op === "packGear") {
     // Interior fixes 2026-11-27: put one gear item (as given: any slot / tier / trait) into this player's pack; replies the pack.
     const it = msg.item as Record<string, unknown> | undefined;

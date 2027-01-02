@@ -2,12 +2,12 @@ import {Texture} from 'pixi.js';
 import type {HeroVisual} from '@colony/shared/protocol';
 import type {HeroTool} from '@colony/shared/herolife';
 import type {HeroHelmetIndex,HeroPose,HeroSpriteFrame,HeroSpriteManifest,HeroSpriteSet} from './heroSpriteTypes';
-import {warmOutfit,extraFrame} from "./heroExtraFrames";
+import {warmOutfit,extraFrame,dressedExtra} from "./heroExtraFrames";
 import {heroSpriteChoice,heroClipFrame} from './heroSpriteSelection';
 
 const base='/hero-sprites/',images=new Map<string,HTMLImageElement>(),pending=new Map<string,Promise<void>>(),failed=new Set<string>(),frames=new Map<string,HeroSpriteFrame>();
 const pinned=new Set<string>();
-const MAX_IMAGES=12,MAX_FRAMES=128;
+const MAX_LOOKS=4,MAX_IMAGES=12,MAX_FRAMES=128;
 let helmets:HeroHelmetIndex|undefined;
 let manifest:HeroSpriteManifest|undefined,loading:Promise<void>|undefined,finished=false,lastSet='';
 function getImage(path:string){const image=images.get(path);if(image){images.delete(path);images.set(path,image);}return image;}
@@ -17,7 +17,8 @@ function request(path:string){
  if(!/^(atlases|helmets)\/[a-zA-Z0-9-]+\.(png|webp)$/.test(path)){failed.add(path);return Promise.resolve();}
  const task=new Promise<void>(resolve=>{const image=new Image();image.onload=()=>{
   images.set(path,image);
-  // The small helmet sheets stay loaded and take none of the room the weapon sheets share.
+  // The culture sheets (17 MB each once open) have room of their own: the last few looks seen.
+  for(const old of Array.from(images.keys()).filter(key=>key.startsWith('helmets/')).slice(0,-MAX_LOOKS))images.delete(old);
   while(Array.from(images.keys()).filter(key=>!key.startsWith('helmets/')).length>MAX_IMAGES){const victim=Array.from(images.keys()).find(key=>!pinned.has(key));if(!victim)break;images.delete(victim);}
   resolve();
  };image.onerror=()=>{failed.add(path);resolve();};image.src=base+path;}).finally(()=>{pending.delete(path);});
@@ -37,12 +38,19 @@ export function loadHeroSprites(){return loading??=(async()=>{
 async function loadHelmets(){
  try{const response=await fetch(base+'helmets/helmets.json');if(!response.ok)return;const data=await response.json() as HeroHelmetIndex;if(data.version===1&&data.looks)helmets=data;}catch{/* optional art */}
 }
-// The patch that puts `culture`'s helmet on drawing `index` of a set, once its sheet is here.
+type Patch={sheet:HTMLImageElement;tile:[number,number,number,number];x:number;y:number};
+function patchOf(look:HeroHelmetIndex['looks'][string],at:[number,number,number]|undefined):Patch|undefined{
+ const tile=at&&look.tiles[at[0]];if(!at||!tile)return;
+ const sheet=getImage(look.sheet);if(!sheet){void request(look.sheet);return;}
+ return {sheet,tile,x:at[1],y:at[2]};
+}
+// The same gear on a drawing of the painted moves (heroExtraFrames.ts).
+function movePatch(culture:string|undefined,tier:number,name:string){const look=culture&&helmets?.looks[`${culture}-t${tier}`];return look?patchOf(look,look.moves?.[name]):undefined;}
+// The patch that puts `culture`'s helmet, shield and cloak on drawing `index` of a set, once its sheet is here.
 function helmetPatch(culture:string|undefined,key:string,set:HeroSpriteSet,index:number){
  const look=culture&&helmets?.looks[`${culture}-t${set.tier}`];if(!look)return;
- const at=look.frames[set.coat?key.slice(0,-set.coat.length-1):key]?.[index],tile=at&&look.tiles[at[0]];if(!at||!tile)return;
- pinned.add(look.sheet);const sheet=getImage(look.sheet);if(!sheet){void request(look.sheet);return;}
- return {sheet,tile,x:at[1],y:at[2]};
+ const at=look.frames[set.coat?key.slice(0,-set.coat.length-1):key]?.[index];
+ return patchOf(look,at);
 }
 export const heroSpritesReady=()=>!!manifest&&images.has(manifest.sets['foot-t0-unarmed'].atlas);
 export const heroSpriteLoadFinished=()=>finished;
@@ -54,7 +62,7 @@ export function paintedHeroFrame(v:HeroVisual,pose:HeroPose,mounted:boolean):Her
   warmOutfit(choice.tier);
   if(pose.extra) {
    const extra=extraFrame(choice.tier,pose.extra);
-   if(extra)return extra;
+   if(extra)return dressedExtra(extra,v.culture,movePatch(v.culture,choice.tier,`${pose.extra.name}${extra.frameIndex}`));
   }
  }
  let image=getImage(set.atlas);

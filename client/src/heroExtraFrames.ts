@@ -30,6 +30,25 @@ export function warmOutfit(tier: number) {
     }).catch(()=>{ /* Optional art. */ });
   }
 }
+// The move in a culture's gear: one finished picture, made the first time it is seen.
+const dressed = new Map<string, HeroSpriteFrame>();
+export function dressedExtra(frame: HeroSpriteFrame, culture: string | undefined, patch: { sheet: HTMLImageElement; tile: [number, number, number, number]; x: number; y: number } | undefined): HeroSpriteFrame {
+  const id = `${frame.setId}/${frame.frameIndex}/${culture}`, have = dressed.get(id);
+  if (have) return have;
+  if (!patch) return frame;
+  const canvas = document.createElement("canvas"), [tx, ty, w, h] = patch.tile;
+  canvas.width = 320; canvas.height = 256;
+  const g = canvas.getContext("2d");
+  if (!g) return frame;
+  g.drawImage(frame.canvas, 0, 0);
+  g.globalCompositeOperation = "destination-out"; g.drawImage(patch.sheet, tx, ty, w, h, patch.x, patch.y, w, h);
+  g.globalCompositeOperation = "source-over"; g.drawImage(patch.sheet, tx + w, ty, w, h, patch.x, patch.y, w, h);
+  const texture = Texture.from(canvas, true);
+  texture.source.scaleMode = "nearest";
+  const made = { ...frame, canvas, texture };
+  dressed.set(id, made);
+  return made;
+}
 export function extraFrame(tier:number, extra:HeroExtra) {
   const row=sets.get(tier)?.get(extra.name);
   return row?.[Math.min(row.length-1,Math.max(0,Math.floor(extra.phase*row.length)))];
