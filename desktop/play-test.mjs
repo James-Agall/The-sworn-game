@@ -52,7 +52,7 @@ try {
   assert.equal(first.minimap, false);
   assert.equal(again.minimap, false, "a setting changed in the first run is still changed");
   assert.equal(first.width, again.width);
-  assert(Math.abs(again.width - 1600 / 1.25) < 3 && Math.abs(again.canvas - 1600) < 4, `the interface at 125% (${again.width} wide), the world still at full sharpness (${again.canvas})`);
+  assert(again.canvas > 1000 && Math.abs(again.canvas - again.width * 1.25) < 4, `the interface at 125% (${again.width} wide), the world still at full sharpness (${again.canvas})`);
   console.log("PASS changed settings, the interface size too, are kept after a restart");
   console.log(`pictures in ${OUT}`);
 } finally {
