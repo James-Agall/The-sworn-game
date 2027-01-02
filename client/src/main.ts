@@ -2503,6 +2503,7 @@ async function main() {
       for (const effect of message.effects) spawnEffect(effect);
       syncFights(message.fights);
       if (message.enemyDots) minimapApi.setEnemyDots(message.enemyDots);
+      minimapApi.setTowers(message.towers ?? []);
       // With an army on the map the dots are drawn at every other snapshot (10 times a second).
       if (message.colonists.length + message.mobs.length < 300 || (minimapTurn = !minimapTurn)) drawMinimap(message.players, message.colonists, message.mobs);
       const journalMe=message.players.find(p=>p.id===myId);if(journalMe)adventureUi.onPlayer(journalMe.x,journalMe.y,tileSize);

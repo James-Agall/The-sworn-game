@@ -79,7 +79,9 @@ for (const [name, men, foes] of [
   off = Math.max(off, d);
   if (!process.env.MEASURE) {
     assert.ok(d < 0.4, `${name}: about the same result (${d.toFixed(2)} apart)`);
-    assert.ok(mean(auto, "s") < mean(live, "s"), `${name}: over sooner`);
+    // (The usual fight: now and then a routed man and a last enemy keep apart till the time is up, live or not.)
+    const usual = (l) => l.map((r) => r.s).sort((a, b) => a - b)[l.length >> 1];
+    assert.ok(usual(auto) < usual(live), `${name}: over sooner`);
   }
 }
 console.log(`PASS worked out about as it goes live (at most ${off.toFixed(2)} apart)`);

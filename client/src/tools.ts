@@ -3,7 +3,7 @@ import { PRISON } from "@colony/shared/prison";
 import {
   BARN_FIELD_SHARES_BY_LEVEL, BARN_FULLTIME_FARMERS, BARN_FIELD_RADIUS_TILES, BLACKSMITH_TOOLS_STOCK_CAP, buildCostText, FIELDS_PER_FARMER, FOOD_OUTPUT_MULT, PASTURE_YIELDS,
 } from "@colony/shared/buildings";
-import { TileType } from "@colony/shared/protocol";
+import { TileType, VISION_RADIUS_TOWER } from "@colony/shared/protocol";
 import {
   HOUSE_CAPACITY, HOUSE_SPECIES, PADDOCK_FENCE_HP, PADDOCK_GATE_HP, PADDOCK_GRAZE_FEED_SHARE, PADDOCK_MAX_TILES, SPECIES_LABEL, type HouseKind,
 } from "@colony/shared/animals";
@@ -144,7 +144,7 @@ export const TOOLS: ToolDef[] = [
   },
   {tile:TileType.CityWatch,label:"City Watch",key:"",category:"combat",cost:`${buildCostText(TileType.CityWatch)}. 2×2 watch house. Assign up to 12 soldiers to preset Watch patrol zones. Gate stops, road and wall rounds; experience up to level 3.`},
   { tile: TileType.Prison, label: "Prison", key: "", category: "combat", cost: `${buildCostText(TileType.Prison)}. 2×2, ${PRISON.CELLS} cells. Beaten enemies your troops take alive are led here by a guard. Fed from the town stores, each comes over to you in about ${PRISON.CONVERT_DAYS} days, sooner if you talk to them (E at the door), then becomes a worker or a soldier.` },
-  {tile:TileType.Rampart,label:"Rampart wall",key:"",cost:`${buildCostText(TileType.Rampart)}. Full-tile walkable stone wall. Enter from a ladder or large gate.`,category:"combat"},
+  {tile:TileType.Rampart,label:"Rampart wall",key:"",cost:`${buildCostText(TileType.Rampart)}. Walkable stone wall. Drag a line; over a wood or stone wall it upgrades it, for less. Enter from a ladder or large gate.`,category:"combat",drag:"line"},
   {tile:TileType.WallLadder,label:"Wall ladder",key:"",cost:`${buildCostText(TileType.WallLadder)}. Place beside a rampart to climb onto or descend from its walkway.`,category:"combat"},
   {tile:TileType.LargeGateH,label:"Large gate · horizontal",key:"",cost:`${buildCostText(TileType.LargeGateH)}. Two connected tiles. Gate controls apply to both halves; connects wall-top walkways.`,category:"combat"},
   {tile:TileType.LargeGateV,label:"Large gate · vertical",key:"",cost:`${buildCostText(TileType.LargeGateV)}. Two connected tiles. Gate controls apply to both halves; connects wall-top walkways.`,category:"combat"},
@@ -196,7 +196,7 @@ export const TOOLS: ToolDef[] = [
     tile: TileType.Tower,
     label: "Tower",
     key: "[",
-    cost: `${buildCostText(TileType.Tower)}. Shoots the nearest monster within 7 tiles; no workers (upgradeable: faster, harder shots)`,
+    cost: `${buildCostText(TileType.Tower)}. Shoots the nearest monster within 7 tiles and keeps everything within ${VISION_RADIUS_TOWER} tiles in sight on the map; no workers (upgradeable: faster, harder shots)`,
     category: "combat",
   },
   // Layered mines: one Mine on an ore outcrop (iron ore, the one mineral tile); each level is a layer (E at its door,

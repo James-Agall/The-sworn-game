@@ -34,6 +34,8 @@ export const VISION_RADIUS_PLAYER = 10;
 export const VISION_RADIUS_COLONIST = 6;
 // Placed buildings (walls excluded) and the Town Center.
 export const VISION_RADIUS_BUILDING = 5;
+// A standing Tower keeps watch: all within this many tiles is in sight, day and night.
+export const VISION_RADIUS_TOWER = 20;
 // Revealed around the Town Center when a world is generated, so the minimap isn't blank at t=0.
 export const VISION_RADIUS_START = 12;
 
@@ -105,7 +107,8 @@ export enum TileType {
   MushroomPatchPicked = 57,
   // Player-built: posts builders (one per level). Upgradeable in place to level 3.
   BuildersGuild = 58,
-  // A building waiting for builders (server ConstructionSite record: target tile, progress). Solid.
+  // A building waiting for builders (server ConstructionSite record: target tile, progress). Open ground until it is
+  // finished (server pathfinding.ts siteGround: not over water or rock).
   ConstructionSite = 59,
   // Player-built ground tiles: walkable, never solid, drawn as ground (autotiled from their road
   // neighbours on the client). Colonists and players move faster on them (server ROAD_SPEED_BONUS).
@@ -511,7 +514,6 @@ export function isSolidTile(tile: TileType): boolean {
     tile === TileType.FruitTree ||
     tile === TileType.FruitTreePicked ||
     tile === TileType.BuildersGuild ||
-    tile === TileType.ConstructionSite ||
     tile === TileType.Tower ||
     tile === TileType.Stables ||
     tile === TileType.SiegeWorkshop ||
@@ -1990,6 +1992,8 @@ export type ServerMessage =
       bound?: BoundView[];
       difficulty: Difficulty;
       buildingLevels: number[];
+      // Tile indexes of the clans' standing Towers (they see VISION_RADIUS_TOWER tiles round); omitted: none.
+      towers?: number[];
       farmStages: number[];
       constructionSites: number[];
       townCenters: TownCenterSnapshot[];

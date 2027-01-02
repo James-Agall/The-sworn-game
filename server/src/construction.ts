@@ -45,7 +45,7 @@ import { GAME_DAY_TICKS,
 } from "./constants.js";
 import {
   buildingHp, buildingLevel, colonists, constructionSites, farmPlots, gates, minesPlacedOnOre, players, repairPaid,
-  repairQueue, respawnQueue, siegeWorkshops, state, towerCooldowns, hearths, mobs, parkedMobs, houseFurniture,
+  repairQueue, respawnQueue, siegeWorkshops, state, towerCooldowns, hearths, mobs, parkedMobs, houseFurniture, wildlife,
 } from "./state.js";
 import { setTile } from "./chunks.js";
 import {
@@ -553,7 +553,8 @@ export function walkableNeighbourCount(tx: number, ty: number, ignoreX: number, 
   let n = 0;
   for (const [nx, ny] of [[tx + 1, ty], [tx - 1, ty], [tx, ty + 1], [tx, ty - 1]] as const) {
     if (nx === ignoreX && ny === ignoreY) continue;
-    if (isWalkableTile(nx, ny)) n++;
+    // (A blueprint is open only for now.)
+    if (isWalkableTile(nx, ny) && !constructionSites.has(resourceKey(nx, ny))) n++;
   }
   return n;
 }
@@ -583,6 +584,11 @@ export function handleSetTile(player: Player, tx: number, ty: number, tile: Tile
 }
 
 export function placementCost(tile: TileType, current: TileType, tx: number, ty: number): Cost {
+  // A wall's own stone (or wood) goes into the rampart raised on it.
+  if (tile === TileType.Rampart && (current === TileType.Wall || current === TileType.StoneWall)) {
+    const { rock = 0, wood = 0 } = BUILD_COSTS[TileType.Rampart] as Cost;
+    return current === TileType.StoneWall ? { rock: Math.max(1, rock - STONE_WALL_COST), wood } : { rock, wood: Math.max(0, wood - WOOD_WALL_COST) };
+  }
   if (isFortification(tile)) return { ...BUILD_COSTS[tile as keyof typeof BUILD_COSTS] };
   // Modular building phase 2: furniture (shared BUILD_COSTS).
   if (isFurnitureTile(tile)) return { ...BUILD_COSTS[tile as keyof typeof BUILD_COSTS] };
@@ -818,10 +824,33 @@ export function completeConstruction(key: string, site: ConstructionSiteState) {
   }
   if (site.axis) bridgeAxes.set(key, site.axis);
   resolvePlacement(site.tx, site.ty, site.target, site.prevTile);
+  if (site.target === TileType.Rampart) buildingHp.delete(key);
+  makeWay(site.tx, site.ty);
   syncGuardBonusAt(site.tx, site.ty);
   if (!site.upgrade) perkHooks.done(site.target, BUILDING_NAMES[site.target] ?? "A building");
   // Village people: devout villagers are glad of a new (or bigger) Church.
   if (state.tiles[index] === TileType.ChurchPost && ownerAt(index) === 0) noteVillageChurchBuilt(site.tx, site.ty);
+}
+
+// People may walk over a blueprint: whoever stands where the finished building is now steps out to the nearest open tile.
+function makeWay(tx: number, ty: number) {
+  const size = placedFootprint(tx, ty), half = fortPartner(state.tiles[tileIndex(tx, ty)]);
+  const covers = (x: number, y: number) => (x >= tx && y >= ty && x < tx + size.w && y < ty + size.h) || (!!half && x === tx + half.dx && y === ty + half.dy);
+  const open = (x: number, y: number) => inBounds(x, y) && !covers(x, y) && state.tiles[tileIndex(x, y)] !== TileType.Rampart && isWalkableTile(x, y);
+  for (const bodies of [colonists, players, mobs, wildlife]) for (const b of bodies.values() as Iterable<{ x: number; y: number; path?: unknown[] }>) {
+    const t = tileOfPixel(b.x, b.y);
+    if (!covers(t.x, t.y) || (isWalkableTile(t.x, t.y) && state.tiles[tileIndex(t.x, t.y)] !== TileType.Rampart)) continue;
+    let best: { x: number; y: number } | null = null, near = Infinity;
+    for (let r = 1; r <= 6 && !best; r++) for (let y = t.y - r; y <= t.y + r; y++) for (let x = t.x - r; x <= t.x + r; x++) {
+      if (Math.max(Math.abs(x - t.x), Math.abs(y - t.y)) !== r || !open(x, y)) continue;
+      const at = tileToPixelCenter({ x, y }), d = Math.hypot(at.x - b.x, at.y - b.y);
+      if (d < near) { near = d; best = at; }
+    }
+    if (!best) continue;
+    b.x = best.x;
+    b.y = best.y;
+    if (b.path) b.path = [];
+  }
 }
 
 // Once per tick, after the builders have worked.
@@ -1324,7 +1353,8 @@ export function handleSetTileInner(player: Player, tx: number, ty: number, tile:
     if (bridge) bridgeAxes.set(siteKey, bridge.axis);
     resolvePlacement(tx, ty, tile, current);
   } else {
-    startConstruction(tx, ty, tile, current, upgradeInPlace);
+    // (A wall stands until the rampart is done.)
+    startConstruction(tx, ty, tile, current, upgradeInPlace || (tile === TileType.Rampart && current !== TileType.Empty));
     const site = constructionSites.get(siteKey);
     if (site && !state.creative) site.paid = cost;
     if (site && bridge) {
@@ -1381,7 +1411,7 @@ export function handlePlaceStructure(player: Player, tile: unknown, flat: unknow
     const ty = flat[2 * k + 1];
     if (!Number.isInteger(tx) || !Number.isInteger(ty) || !inBounds(tx, ty)) continue;
     if (!inOrderRange(player, tx, ty)) { tooFar++; continue; }
-    const before = state.tiles[tileIndex(tx, ty)];
+    const before = state.tiles[tileIndex(tx, ty)], sites = constructionSites.size;
     if (tile === TileType.Empty) {
       // Clearing: blueprints and structure pieces only (a drag never sweeps up other buildings).
       if (before !== TileType.ConstructionSite && !isStructureTile(before) && !isFurniturePartTile(before)) continue;
@@ -1390,7 +1420,7 @@ export function handlePlaceStructure(player: Player, tile: unknown, flat: unknow
     tried++;
     const gate = crossings.has(tileIndex(tx, ty));
     handleSetTile(player, tx, ty, gate ? TileType.Gate : tile as TileType, true, false, rot);
-    if (state.tiles[tileIndex(tx, ty)] !== before) { placed++; if (gate) gatesMade++; }
+    if (state.tiles[tileIndex(tx, ty)] !== before || constructionSites.size > sites) { placed++; if (gate) gatesMade++; }
   }
   if (tooFar > 0) refuse(player, TOO_FAR_ORDER);
   if (tried > 1 || (tried === 1 && placed === 0)) {

@@ -6,7 +6,7 @@ import { noteStep } from "./traffic.js";
 import { decks } from "./decks.js";
 import { atFerry, ferryHop } from "./ferryHop.js";
 import {compactObstacle,sceneryRadius} from "@colony/shared/sceneryCollision";
-import { isFortPart, isLargeGate, fortAnchor, rampartTransition } from "@colony/shared/fortifications";
+import { isFortPart, isLargeGate, fortAnchor, fortPartner, rampartTransition } from "@colony/shared/fortifications";
 // pathfinding.ts: Walkability, quickest paths (A*), path following, and body separation (spatial hash).
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 
@@ -18,9 +18,9 @@ import {
   COLONIST_BODY_RADIUS, PATH_NODE_BUDGET, PATH_WAYPOINT_TOLERANCE_PX, ROAD_SPEED_BONUS, SEPARATION_ITERATIONS, SWAMP_SPEED_PENALTY,
   SEPARATION_WEIGHT_MOVING, SEPARATION_WEIGHT_STILL,
 } from "./constants.js";
-import { bodies, colonists, mobs, mobsAttackingThisTick, state } from "./state.js";
+import { bodies, colonists, constructionSites, mobs, mobsAttackingThisTick, state } from "./state.js";
 import {
-  inBounds, siteNumber, tileIndex, tileToPixelCenter, waterDepth,
+  inBounds, placedFootprint, siteNumber, tileIndex, tileToPixelCenter, waterDepth,
 } from "./tiles.js";
 import { tileRegistryEpoch, chunksStamp, cachedPath, pathCacheKey, pathCacheStats, storePathChunks, pathDependencyChunks, CHUNK_TILES } from "./chunks.js";
 
@@ -34,9 +34,34 @@ const WALKABLE = Uint8Array.from({ length: 256 }, (_, t) => t === TileType.Rampa
 // Q3.0f: water is walkable where it is shallow (waterDepth), never where it is deep.
 const WATER = Uint8Array.from({ length: 256 }, (_, t) => isWaterTile(t) ? 1 : 0);
 
+// A blueprint is open ground until the building stands: its own tile and the ones it reserves. Not where the ground under
+// it was shut already (a mine on its ore, a bridge over its water). Worked out again each tick there are sites.
+let siteTick = -1, siteCount = -1;
+const siteTiles = new Map<number, boolean>();
+function siteGround(i: number): boolean | undefined {
+  if (siteTick !== state.cycleTick || siteCount !== constructionSites.size) {
+    siteTick = state.cycleTick;
+    siteCount = constructionSites.size;
+    siteTiles.clear();
+    for (const s of constructionSites.values()) {
+      if (s.upgrade) continue;
+      const open = WALKABLE[s.prevTile] === 1 && s.prevTile !== TileType.Rampart && !WATER[s.prevTile];
+      const size = placedFootprint(s.tx, s.ty), half = fortPartner(s.target);
+      for (let y = 0; y < size.h; y++) for (let x = 0; x < size.w; x++) siteTiles.set(tileIndex(s.tx + x, s.ty + y), open);
+      if (half) siteTiles.set(tileIndex(s.tx + half.dx, s.ty + half.dy), open);
+    }
+  }
+  return siteTiles.get(i);
+}
+const SITE_TILE = Uint8Array.from({ length: 256 }, (_, t) => t === TileType.ConstructionSite || t === TileType.BuildingPart || isFortPart(t) ? 1 : 0);
+
 export function isWalkableTile(tx: number, ty: number): boolean {
   if (!inBounds(tx, ty)) return false;
   const t = state.tiles[tileIndex(tx, ty)] as TileType;
+  if (SITE_TILE[t] && constructionSites.size > 0) {
+    const open = siteGround(tileIndex(tx, ty));
+    if (open !== undefined) return open;
+  }
   // Gates: passable by their state, from the current mover's side (hostileMover).
   if (isGateTile(t)) {
     sawGate = true;
@@ -50,14 +75,12 @@ export function canStepTile(fx:number,fy:number,tx:number,ty:number,allowCompact
  const from=state.tiles[tileIndex(fx,fy)],to=state.tiles[tileIndex(tx,ty)];
  if(!rampartTransition(from,to))return false;
  // Friendly defenders can cross the deck above a closed gate, but cannot descend through its locked doors.
- if(isLargeGate(from)&&!isLargeGate(to)&&to!==TileType.Rampart&&to!==TileType.WallLadder&&!gatePassable(tileIndex(fx,fy),state.hostileMover))return false;
+ if(isLargeGate(from)&&!isLargeGate(to)&&to!==TileType.Rampart&&to!==TileType.WallLadder&&!gatePassable(tileIndex(fx,fy),state.hostileMover)&&!(constructionSites.size>0&&siteGround(tileIndex(fx,fy))))return false;
  if(isLargeGate(to)&&(from===TileType.Rampart||isLargeGate(from))&&!state.hostileMover){
    const a=fortAnchor((x,y)=>inBounds(x,y)?state.tiles[tileIndex(x,y)]:-1,tx,ty);
    return isLargeGate(state.tiles[tileIndex(a.x,a.y)]);
  }
 
- // Both halves remain blocked while their anchor is unfinished.
- if(isFortPart(to)){const a=fortAnchor((x,y)=>inBounds(x,y)?state.tiles[tileIndex(x,y)]:-1,tx,ty);if(state.tiles[tileIndex(a.x,a.y)]===TileType.ConstructionSite)return false;}
  return allowCompact&&compactObstacle(to)||isWalkableTile(tx,ty);
 }
 // True ground collision, independent of the canopy or the tile reserved for construction.
@@ -157,7 +180,7 @@ export function walkPath(start: TileCoord, goal: TileCoord, blocked?: (x: number
   // but those require a pixel route; do not flood the whole map looking for its blocked centre.
   if(Number.isInteger(goal.x)&&Number.isInteger(goal.y)&&inBounds(goal.x,goal.y)){
     const tile=state.tiles[tileIndex(goal.x,goal.y)];
-    if(!WALKABLE[tile]&&!isGateTile(tile)&&!isFortPart(tile)&&!(WATER[tile]&&isWalkableTile(goal.x,goal.y)))return null;
+    if(!WALKABLE[tile]&&!isGateTile(tile)&&!isFortPart(tile)&&!(SITE_TILE[tile]&&isWalkableTile(goal.x,goal.y))&&!(WATER[tile]&&isWalkableTile(goal.x,goal.y)))return null;
   }
   // World streaming phase 1: an unchanged region gives the same answer as last time (see chunks.ts).
   const cacheable = !blocked && inBounds(start.x, start.y) && inBounds(goal.x, goal.y);

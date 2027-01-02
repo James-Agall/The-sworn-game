@@ -42,7 +42,7 @@ import { weaponDamageMult } from "./heroes.js";
 import { sendEvent } from "./construction.js";
 import { mobsNear, noteRegimentOrder, slotOffsets, slotPoint, startFormationMarch, stopFormationMarch } from "./battle.js";
 import { spellBuffDamageMult } from "./spells.js";
-import { COLONIST_VISION_OFFSETS, PLAYER_VISION_OFFSETS, fightThreatOf } from "./net.js";
+import { COLONIST_VISION_OFFSETS, PLAYER_VISION_OFFSETS, TOWER_VISION_OFFSETS, fightThreatOf, towerTiles } from "./net.js";
 
 // Only a Church's bishop takes orders: the Ward Priest must keep his rounds for the wards to stand,
 // and the Abbey's clergy aren't the colony's at all. Mirrored by the client's isCommandable (which
@@ -1127,6 +1127,7 @@ export function stampLiveVision() {
   };
   for (const p of players.values()) stamp(p.x, p.y, PLAYER_VISION_OFFSETS);
   for (const c of colonists.values()) if (!isAbbeyClergy(c)) stamp(c.x, c.y, COLONIST_VISION_OFFSETS);
+  for (const i of towerTiles()) stamp((i % state.WORLD_TILES_X + 0.5) * TILE_SIZE, (Math.floor(i / state.WORLD_TILES_X) + 0.5) * TILE_SIZE, TOWER_VISION_OFFSETS);
 }
 
 export function inLiveVision(px: number, py: number): boolean {

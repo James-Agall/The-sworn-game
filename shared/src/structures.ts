@@ -117,6 +117,8 @@ export function isRoomInteriorTile(t: number): boolean {
 // What a piece may be placed on (besides Empty): floors are re-laid over the other floor; walls, doors, windows
 // and beds go over a floor; a door or window may replace a wall (cutting an opening).
 export function structurePlacementOk(tile: number, current: number): boolean {
+  // A wall is raised to a rampart where it stands.
+  if (tile === TileType.Rampart && (current === TileType.Wall || current === TileType.StoneWall)) return true;
   if((FORT_BUILDABLE as readonly number[]).includes(tile))return current===TileType.Empty;
   if (current === TileType.Empty) return true;
   if (isFloorTile(tile)) return isFloorTile(current) && current !== tile;

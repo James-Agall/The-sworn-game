@@ -6,8 +6,8 @@ import { randomUUID } from "node:crypto";
 // Split out of index.ts (ROADMAP "Server module split"); behaviour unchanged.
 import { isAbbeyClergy } from "./unitKinds.js";
 import {
-  VISION_RADIUS_PLAYER, VISION_RADIUS_COLONIST, VISION_RADIUS_BUILDING, VISION_RADIUS_START, TILE_SIZE,
-  type ServerMessage, type TileType, type GameEventCategory, type FightKind, bossTitle, FIGHT_CLUSTER_TILES,
+  VISION_RADIUS_PLAYER, VISION_RADIUS_COLONIST, VISION_RADIUS_BUILDING, VISION_RADIUS_START, VISION_RADIUS_TOWER, TILE_SIZE,
+  type ServerMessage, TileType, type GameEventCategory, type FightKind, bossTitle, FIGHT_CLUSTER_TILES,
   FIGHT_WINDOW_SECONDS, TICK_RATE, type FightSnapshot, FIGHT_RELEVANCE_TILES, FIGHT_MAX_PER_PLAYER,
 } from "@colony/shared/protocol";
 import type { ActiveFight, FightHit, Mob, Player } from "./types.js";
@@ -19,7 +19,7 @@ import {
 import { clans, colonists, players, state, tileClan, tileOwner } from "./state.js";
 import { clamp, TOWN_CENTER_TILE } from "./tiles.js";
 
-import { streamingOn } from "./chunks.js";
+import { streamingOn, tileIndicesOf } from "./chunks.js";
 import { worldWater } from "./worldWater.js";
 import { sendChronicle } from "./chronicle.js";
 import {
@@ -42,6 +42,12 @@ export const PLAYER_VISION_OFFSETS = circleOffsets(VISION_RADIUS_PLAYER);
 export const COLONIST_VISION_OFFSETS = circleOffsets(VISION_RADIUS_COLONIST);
 export const BUILDING_VISION_OFFSETS = circleOffsets(VISION_RADIUS_BUILDING);
 export const START_VISION_OFFSETS = circleOffsets(VISION_RADIUS_START);
+export const TOWER_VISION_OFFSETS = circleOffsets(VISION_RADIUS_TOWER);
+let towersSeen = new Set<number>(), towersOf: object | null = null;
+// The clans' own standing Towers (no fort's or town's).
+export function towerTiles(): number[] {
+  return tileIndicesOf(TileType.Tower).filter((i) => (tileOwner.get(i) ?? 0) === 0);
+}
 
 export function revealAround(tx: number, ty: number, offsets: Array<[number, number]>) {
   for (const [dx, dy] of offsets) {
@@ -69,6 +75,13 @@ export function updateVision() {
   // The Abbey's clergy are world-gen residents, not the colony's eyes.
   for (const c of colonists.values()) {
     if (!isAbbeyClergy(c)) revealFrom(c, c.x, c.y, COLONIST_VISION_OFFSETS);
+  }
+  // (A loaded or new world starts a new list, like the people's.)
+  if (towersOf !== state.visionTile) { towersOf = state.visionTile; towersSeen = new Set(); }
+  for (const i of towerTiles()) {
+    if (towersSeen.has(i)) continue;
+    towersSeen.add(i);
+    revealAround(i % state.WORLD_TILES_X, Math.floor(i / state.WORLD_TILES_X), TOWER_VISION_OFFSETS);
   }
 }
 

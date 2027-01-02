@@ -520,7 +520,7 @@ export function routeToBuilding(start: TileCoord, gx: number, gy: number, wallCo
       const step =
         isGateTile(t)
           ? gatePassable(ni, !colony) ? 1 : breachable ? breachStepCost(nx, ny) : 0
-          : !isSolidTile(t) ? 1 : isWaterTile(t) ? (isWalkableTile(nx, ny) ? worldWater?.fast?.length && waterFastAt(worldWater, nx + .5, ny + .5) ? 2 + WHITE_WATER_TILES : 2 : 0) : breachable && isWallTile(t) ? breachStepCost(nx, ny) : breachable && moatFill && t === TileType.Moat ? MOAT_BREACH_STEP_COST : 0;
+          : t === TileType.ConstructionSite ? (isWalkableTile(nx, ny) ? 1 : 0) : !isSolidTile(t) ? 1 : isWaterTile(t) ? (isWalkableTile(nx, ny) ? worldWater?.fast?.length && waterFastAt(worldWater, nx + .5, ny + .5) ? 2 + WHITE_WATER_TILES : 2 : 0) : breachable && isWallTile(t) ? breachStepCost(nx, ny) : breachable && moatFill && t === TileType.Moat ? MOAT_BREACH_STEP_COST : 0;
       if (step === 0) continue;
       const next = cost + step;
       if (next >= state.routeCost[ni]) continue;
@@ -565,7 +565,7 @@ function sealedOffFromMobs(start: TileCoord, gx: number, gy: number, onlyKnown: 
         const nx = x + (d === 0 ? 1 : d === 1 ? -1 : 0), ny = y + (d === 2 ? 1 : d === 3 ? -1 : 0);
         if (!inBounds(nx, ny)) continue;
         const ni = tileIndex(nx, ny), t = state.tiles[ni] as TileType;
-        if (seen.has(ni) || (isGateTile(t) ? !gatePassable(ni, true) : isSolidTile(t) && !(isWaterTile(t) && isWalkableTile(nx, ny)))) continue;
+        if (seen.has(ni) || (isGateTile(t) ? !gatePassable(ni, true) : t === TileType.ConstructionSite ? !isWalkableTile(nx, ny) : isSolidTile(t) && !(isWaterTile(t) && isWalkableTile(nx, ny)))) continue;
         seen.add(ni);
         queue.push(ni);
       }

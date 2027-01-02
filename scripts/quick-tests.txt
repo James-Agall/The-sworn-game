@@ -246,3 +246,4 @@ server/hero-orders-test.mjs
 server/clearing-test.mjs
 server/autosolve-test.mjs
 server/watch-patrol-test.mts
+server/open-blueprints-test.mts

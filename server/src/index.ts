@@ -128,7 +128,7 @@ import {
   handleLoadGame, handleSaveGame, listSaves, resetWorld, runDueAutosave, saveOnShutdown, loadForReplay,
 } from "./saves.js";
 import { markChronicleSeen } from "./chronicle.js";
-import { broadcastEvent, flushExplored, handleSetView, sendChunks, sendWelcome, updateVision, withPlayerFights, sendTo } from "./net.js";
+import { broadcastEvent, flushExplored, handleSetView, sendChunks, sendWelcome, towerTiles, updateVision, withPlayerFights, sendTo } from "./net.js";
 import { handleTestHook } from "./testhooks.js";
 import { handleCreativeSet, handleCreativeSpawn, isSleepingNeutral, topUpCreative } from "./creative.js";
 import { clanOf, clanTilesForSnapshot, clanTownCenters, forEachClan, isForeignClanTile, withClan } from "./clans.js";
@@ -899,6 +899,7 @@ function serverTick() {
     fallowFarmPlots: farmPlotIndices("fallow"),
     wildlife: wildlifeForSnapshot(),
     buildingLevels: buildingLevelsForSnapshot(),
+    towers: towerTiles(),
     farmStages: farmStagesForSnapshot(),
     constructionSites: constructionSitesForSnapshot(),
     damagedBuildings: damagedBuildingsForSnapshot(),
@@ -967,6 +968,7 @@ function serverTick() {
       gravestones: gravestones.map((g) => (g.gear?.length || g.carcass ? { x: g.x, y: g.y, variant: g.variant, loot: g.gear?.length ? 1 as const : 2 as const } : { x: g.x, y: g.y, variant: g.variant })), // Q3b.1: body gear stays server-side (Q3b.2: `loot` marks a body to loot)
       difficulty: state.difficulty,
       buildingLevels: world.buildingLevels,
+      ...(world.towers.length ? { towers: world.towers } : {}),
       farmStages: world.farmStages,
       constructionSites: world.constructionSites,
       damagedBuildings: world.damagedBuildings,

@@ -3,7 +3,7 @@
 import { Application, CanvasSource, Container, Sprite, Texture } from "pixi.js";
 import { adventureMapMarker } from "../adventureJournal";
 import type { SiteFaction, SiteSnapshot, SiteRelationSnapshot, QuestSnapshot, RelationTier, PlayerSnapshot, ColonistSnapshot, MobSnapshot, TownCenterSnapshot } from "@colony/shared/protocol";
-import { Biome, TileType, VISION_RADIUS_COLONIST, VISION_RADIUS_PLAYER } from "@colony/shared/protocol";
+import { Biome, TileType, VISION_RADIUS_COLONIST, VISION_RADIUS_PLAYER, VISION_RADIUS_TOWER } from "@colony/shared/protocol";
 import { StrategyCamera } from "../strategy/camera";
 import type { VisionSource } from "../strategy/lod";
 import { MinimapClass, decodeMaskRuns, minimapCellClass, minimapClassOf } from "@colony/shared/streaming";
@@ -299,6 +299,7 @@ export function createMinimap(game: MinimapContext) {
     strategicMapSprite.scale.set(game.tileSize * (game.streamed?.f ?? 1));
     game.strategicMapDirty = true;
   }
+  let towers: number[] = [];
   function markExplored(indices: number[]) {
     for (const i of indices) {
       if (i < 0 || i >= explored.length || explored[i]) continue;
@@ -316,6 +317,7 @@ export function createMinimap(game: MinimapContext) {
       if (game.tiles[c.postY * game.worldTilesX + c.postX] === TileType.AbbeyHall) continue;
       sources.push({ x: tileOf(c.x), y: tileOf(c.y), r: VISION_RADIUS_COLONIST });
     }
+    for (const i of towers) sources.push({ x: i % game.worldTilesX, y: Math.floor(i / game.worldTilesX), r: VISION_RADIUS_TOWER });
     return sources;
   }
   function cssColor(color: number): string {
@@ -554,5 +556,5 @@ export function createMinimap(game: MinimapContext) {
     game.drawFightPings(ctx, s, u);
     ctx.restore();
   }
-  return { paintMinimapTile, resetMinimap, drawMinimap, markExplored, liveVisionSources, minimapTileAt, minimapEl, setEnemyDots(dots: number[]) { enemyDots = dots; }, get explored() { return explored; }, get minimapCssPerTile() { return minimapCssPerTile; } };
+  return { paintMinimapTile, resetMinimap, drawMinimap, markExplored, liveVisionSources, minimapTileAt, minimapEl, setEnemyDots(dots: number[]) { enemyDots = dots; }, setTowers(list: number[]) { towers = list; }, get explored() { return explored; }, get minimapCssPerTile() { return minimapCssPerTile; } };
 }
