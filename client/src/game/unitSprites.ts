@@ -18,7 +18,10 @@ import { type HeroTool } from "@colony/shared/herolife";
 import type { setupHeroTools } from "../herotools";
 import type { createVillageMarks } from "./villageMarks";
 
+import { idlePose } from "./idles";
+import { heroAction, forgetHero } from "../heroActions";
 export interface UnitSpritesContext {
+  deaths: ReturnType<typeof import("./deaths").deathLayer>;
   COLONIST_TEXTURES: Record<ColonistKind, Texture>;
   PLAYER_TEXTURE: Texture;
   MOB_TEXTURES: Partial<Record<MobKind, Texture>>;
@@ -151,16 +154,21 @@ export function createUnitSprites(game: UnitSpritesContext) {
     wound.visible = true;
   }
 
+  const deathArt = new WeakMap<EntityVisual, string>();
   function pruneMissing(
     map: Map<string, EntityVisual>,
     seenIds: Set<string>,
-    poofOnRemove = false,
+    falls?: Set<string>,
     deathSound?: string | ((id: string) => string)
   ) {
     for (const [id, entry] of Array.from(map)) {
       if (seenIds.has(id)) continue;
-      if (poofOnRemove && !game.suppressDeathPoofs && entry.sprite.visible && entry.sprite.alpha > 0) {
-        game.spawnDeathPoof(entry.sprite.position.x, entry.sprite.position.y);
+      const prefix = map === mobSprites ? "m:" : "c:";
+      if (falls?.has(prefix + id) && !game.suppressDeathPoofs && entry.sprite.visible && entry.sprite.alpha > 0) {
+        const s = entry.sprite;
+        const played = s instanceof Sprite && game.deaths.play(deathArt.get(entry) ?? "", decorSpriteLayer,
+          s.x, s.y + s.height * (1-s.anchor.y), Math.abs(s.scale.y), s.scale.x < 0);
+        if (!played) game.spawnDeathPoof(s.x, s.y);
         if (deathSound) sound.play(typeof deathSound === "string" ? deathSound : deathSound(id), { x: entry.sprite.position.x, y: entry.sprite.position.y });
       }
       destroyVisual(map, id);
@@ -225,7 +233,9 @@ export function createUnitSprites(game: UnitSpritesContext) {
       const baseFrame = stepAnim(anim, PLAYER_ANIM, mode) ?? PLAYER_ANIM.walk[0];
       const mountedFrame = p.mounted ? autumnFrame("mounted-units-v2", 3, mode === "action" ? 4 + anim.frame % 3 : mode === "walk" ? anim.frame % 4 : 0) : undefined;
       const visual = p.visual ?? heroVisuals.get(p.id);
-      const heroSprite = visual ? heroFrame(visual, { state: (entry.hitSplashUntil ?? 0) > performance.now() ? "hurt" : mode === "action" ? "attack" : mode === "walk" ? "walk" : "idle", phase: (entry.hitSplashUntil ?? 0) > performance.now() ? 1 - ((entry.hitSplashUntil ?? 0) - performance.now()) / 220 : mode === "action" ? combat?.phase ?? (anim.attackDuration-anim.attackTicks-1)/Math.max(1,anim.attackDuration-1) : mode === "walk" ? heroTravel.get(p.id) ?? 0 : performance.now()/3000, tool:p.id===game.myId?heroToolsRef.ui?.selectedTool()??undefined:undefined }, !!p.mounted) : undefined;
+      const extra = heroAction(p,p.id===game.myId);
+      const heroSprite = visual ? heroFrame(visual, { extra, state: (entry.hitSplashUntil ?? 0) > performance.now() ? "hurt" : mode === "action" ? "attack" : mode === "walk" ? "walk" : "idle", phase: (entry.hitSplashUntil ?? 0) > performance.now() ? 1 - ((entry.hitSplashUntil ?? 0) - performance.now()) / 220 : mode === "action" ? combat?.phase ?? (anim.attackDuration-anim.attackTicks-1)/Math.max(1,anim.attackDuration-1) : mode === "walk" ? heroTravel.get(p.id) ?? 0 : performance.now()/3000, tool:p.id===game.myId?heroToolsRef.ui?.selectedTool()??undefined:undefined }, !!p.mounted) : undefined;
+      if (p.downed && !p.inside && heroSprite?.setId.endsWith("-fall")) entry.sprite.visible=true;
       const art = heroSprite ?? (visual ? heroArt(visual, !!p.mounted, mode === "action" ? Math.floor((PLAYER_ATTACK_ANIM_TICKS - anim.attackTicks - 1) / ANIM_TICKS_PER_FRAME) : mode ? anim.frame : 0, mode === "action") : undefined);
       // One scale per look (measured on its standing walk frame), so swings and steps do not resize the hero.
       const stand = art && !heroSprite && !p.mounted ? heroArt(visual!, false, 0, false) : undefined;
@@ -233,7 +243,7 @@ export function createUnitSprites(game: UnitSpritesContext) {
       else showAnimFrame(entry.sprite, mountedFrame ? { ...PLAYER_ANIM, scale: 50 / 128 } : PLAYER_ANIM, mountedFrame ?? baseFrame);
     }
     applyFacing(entry.sprite, facingRight);
-    if(p.id===game.myId&&game.heroToolPose&&!p.mounted){
+    if(p.id===game.myId&&game.heroToolPose&&!p.mounted&&!p.dead&&p.combat?.phase!=="dodge"&&p.combat?.phase!=="shove"){
       const elapsed=performance.now()-game.heroToolPose.started;
       if(elapsed>=game.heroToolPose.duration)game.heroToolPose=null;
       else{
@@ -252,7 +262,7 @@ export function createUnitSprites(game: UnitSpritesContext) {
   function syncPlayers(snapshot: PlayerSnapshot[]) {
     const seenIds = new Set(snapshot.map((p) => p.id));
     pruneMissing(playerSprites, seenIds);
-    for(const id of heroVisuals.keys()) if(!seenIds.has(id)) {heroVisuals.delete(id);heroTravel.delete(id);heroInteriorTravel.delete(id);}
+    for(const id of heroVisuals.keys()) if(!seenIds.has(id)) {forgetHero(id);heroVisuals.delete(id);heroTravel.delete(id);heroInteriorTravel.delete(id);}
     pruneFacing(playerFacing, seenIds);
     for (const id of Array.from(playerAnim.keys())) {
       if (!seenIds.has(id)) playerAnim.delete(id);
@@ -352,13 +362,15 @@ export function createUnitSprites(game: UnitSpritesContext) {
       // ratio, so using it here made units visibly pop in size on every idle<->walk/action
       // transition (i.e. every time they started or stopped moving).
       // The couched-lance pose and the battered pose are base-set art, so a tier set keeps its own frames.
-      showAnimFrame(entry.sprite, set, charging && mode === "walk" && !tierSet ? CAVALRY_CHARGE_TEXTURE! : (frame ?? set.walk[0]));
+      const idleKind = vk === "knight" && c.armourTier ? "knightT"+c.armourTier : vk;
+      const resting = !mode && !c.summoned && (!tierSet || vk==="knight") ? idlePose(idleKind,c.id) : undefined;
+      showAnimFrame(entry.sprite, set, charging && mode === "walk" && !tierSet ? CAVALRY_CHARGE_TEXTURE! : (frame ?? resting ?? set.walk[0]));
       let ownFrame: Texture | undefined;
       let ownSheet = "", ownRow = 0;
       if (c.kind === "hero") { ownSheet = "heroes"; ownRow = c.heroClass === "mage" ? 3 : c.heroClass === "marksman" ? 2 : 1; ownFrame = autumnFrame(ownSheet, ownRow, mode === "action" ? 4 + anim.frame % 3 : mode === "walk" ? anim.frame % 4 : 0); }
       else if (c.kind === "villager") { ownSheet = "village-life"; ownRow = c.child ? 2 : 0; ownFrame = autumnFrame(ownSheet, ownRow, mode === "walk" ? anim.frame % 4 : 0); }
-      if (mode === "action" && ["builder", "lumberjack", "ironMiner", "rockMiner", "farmer", "farmhand"].includes(vk)) {
-        const farm = vk === "farmer" || vk === "farmhand";
+      if (mode === "action" && ["builder", "lumberjack", "ironMiner", "rockMiner", "farmer"].includes(vk)) {
+        const farm = vk === "farmer";
         ownSheet = farm ? "human-tasks-directions-a" : "human-tasks-directions-b";
         ownRow = farm ? 2 : vk === "builder" ? 0 : vk === "lumberjack" ? 1 : 2;
         ownFrame = directionalFrame(ownSheet, ownRow, direction, anim.frame);
@@ -379,7 +391,7 @@ export function createUnitSprites(game: UnitSpritesContext) {
     }
     if (entry.sprite instanceof Sprite) {
       const right = getFacing(colonistFacing, c.id, c.x);
-      const directionalWork = COLONIST_ACTION_STATES.has(c.state) && ["builder", "lumberjack", "ironMiner", "rockMiner", "farmer", "farmhand"].includes(vk);
+      const directionalWork = COLONIST_ACTION_STATES.has(c.state) && ["builder", "lumberjack", "ironMiner", "rockMiner", "farmer"].includes(vk);
       applyFacing(entry.sprite, c.kind==="villager"&&!c.child&&!COLONIST_ACTION_STATES.has(c.state)?true: directionalWork ? autumnDirections.get(c.id) !== "w" : right);
     }
   }
@@ -505,10 +517,11 @@ export function createUnitSprites(game: UnitSpritesContext) {
   }
   // Last known siege-engine kind per id (colonists / mobs), so a removed one can leave its wreck.
   const siegeIds = { colonist: new Map<string, string>(), mob: new Map<string, string>() };
-  function dropSiegeWrecks(which: "colonist" | "mob", sprites: Map<string, EntityVisual>, seenIds: Set<string>, facing: FacingMap) {
+  function dropSiegeWrecks(which: "colonist" | "mob", sprites: Map<string, EntityVisual>, seenIds: Set<string>, facing: FacingMap, falls?: Set<string>) {
     for (const [id, kind] of siegeIds[which]) {
       if (seenIds.has(id)) continue;
       siegeIds[which].delete(id);
+      if (!falls?.has((which === "mob" ? "m:" : "c:") + id)) continue;
       const entry = sprites.get(id);
       const texture = SIEGE_WRECK_TEXTURES[which][kind];
       const set = which === "colonist" ? COLONIST_ANIMS[kind as ColonistKind] : MOB_VARIANTS[kind as MobKind]?.[0]?.anim;
@@ -532,11 +545,11 @@ export function createUnitSprites(game: UnitSpritesContext) {
     return true;
   }
 
-  function syncColonists(snapshot: ColonistSnapshot[], isNight: boolean) {
+  function syncColonists(snapshot: ColonistSnapshot[], isNight: boolean, falls?: Set<string>) {
     const seenIds = new Set(snapshot.map((c) => c.id));
     for (const id of autumnDirections.keys()) if (!seenIds.has(id)) autumnDirections.delete(id);
-    dropSiegeWrecks("colonist", colonistSprites, seenIds, colonistFacing);
-    pruneMissing(colonistSprites, seenIds, true, "colonist_death");
+    dropSiegeWrecks("colonist", colonistSprites, seenIds, colonistFacing, falls);
+    pruneMissing(colonistSprites, seenIds, falls, "colonist_death");
     for (const id of Array.from(colonistAnim.keys())) {
       if (!seenIds.has(id)) colonistAnim.delete(id);
     }
@@ -550,7 +563,9 @@ export function createUnitSprites(game: UnitSpritesContext) {
     }
     const now = performance.now();
     for (const c of snapshot) {
-      upsertColonist(c, isNight);const e=colonistSprites.get(c.id)!;e.groundX=c.x;e.groundY=wallWalkLift(tileAt(Math.floor(c.x/game.tileSize),Math.floor(c.y/game.tileSize)))>0?(Math.floor(c.y/game.tileSize)+1)*game.tileSize+.1:c.y+COLONIST_SPRITE_HEIGHT*.4;
+      upsertColonist(c, isNight);const e=colonistSprites.get(c.id)!;
+      deathArt.set(e, c.summoned ? "summonedSkeleton" : c.kind);
+      e.groundX=c.x;e.groundY=wallWalkLift(tileAt(Math.floor(c.x/game.tileSize),Math.floor(c.y/game.tileSize)))>0?(Math.floor(c.y/game.tileSize)+1)*game.tileSize+.1:c.y+COLONIST_SPRITE_HEIGHT*.4;
       game.stateFx(c, now);
     }
     villageMarks.update(snapshot, (id) => colonistSprites.get(id)?.sprite.visible ?? false);
@@ -761,7 +776,7 @@ export function createUnitSprites(game: UnitSpritesContext) {
     // Same fix as the colonist idle fallback above: use the walk cycle's own first frame instead
     // of `variant.idle` (a separately-extracted static texture) so idle<->animated transitions
     // don't pop in size. The Warlord's idle pose shares its walk canvas, so it doesn't pop either.
-    showAnimFrame(sprite, set, frame ?? warlordIdleFrame(m.id, variant) ?? set.walk[0]);
+    showAnimFrame(sprite, set, frame ?? warlordIdleFrame(m.id, variant) ?? (m.kind === "goblinRider" && m.mark ? undefined : idlePose(m.kind,m.id)) ?? set.walk[0]);
     const battered = BATTERED_TINT_KINDS.has(m.kind) && m.hp < m.maxHp * BATTERED_HP_FRACTION;
     const posed =
       battered && !frame && showBatteredPose(sprite, set, m.kind, (MOB_VISUALS[m.kind] ?? MOB_VISUALS.goblin).radius * MOB_SPRITE_SIZE_PER_RADIUS);
@@ -793,13 +808,13 @@ export function createUnitSprites(game: UnitSpritesContext) {
 
   // The hostile people among the mobs: they die with a cry, not a monster's.
   const peopleMobs = new Set<string>();
-  function syncMobs(snapshot: MobSnapshot[]) {
+  function syncMobs(snapshot: MobSnapshot[], falls?: Set<string>) {
     friendsMoved();
     const seenIds = new Set(snapshot.map((m) => m.id));
-    dropSiegeWrecks("mob", mobSprites, seenIds, mobFacing);
+    dropSiegeWrecks("mob", mobSprites, seenIds, mobFacing, falls);
     // A prisoner led into a cell or let go has not died.
     for (const id of Array.from(mobSprites.keys())) if (isBound(id) && !seenIds.has(id)) { destroyVisual(mobSprites, id); boundWay.delete(id); }
-    pruneMissing(mobSprites, seenIds, true, (id) => (peopleMobs.has(id) ? "colonist_death" : "monster_death"));
+    pruneMissing(mobSprites, seenIds, falls, (id) => (peopleMobs.has(id) ? "colonist_death" : "monster_death"));
     peopleMobs.clear();
     for (const m of snapshot) if (isPersonMob(m.kind)) peopleMobs.add(m.id);
     for (const id of Array.from(mobAnim.keys())) {
@@ -810,7 +825,9 @@ export function createUnitSprites(game: UnitSpritesContext) {
     }
     for (const m of snapshot) if (SIEGE_WRECK_URLS.mob[m.kind]) siegeIds.mob.set(m.id, m.kind);
     pruneFacing(mobFacing, seenIds);
-    for (const m of snapshot){upsertMob(m);const e=mobSprites.get(m.id)!;e.groundX=m.x;e.groundY=m.y+(MOB_VISUALS[m.kind]??MOB_VISUALS.goblin).radius;}
+    for (const m of snapshot){upsertMob(m);const e=mobSprites.get(m.id)!;
+      deathArt.set(e, m.boss==="warlord" ? "ogreWarlord" : m.kind==="goblinRider" && m.mark ? "goblinRiderVet" : m.kind);
+      e.groundX=m.x;e.groundY=m.y+(MOB_VISUALS[m.kind]??MOB_VISUALS.goblin).radius;}
   }
 
   return {

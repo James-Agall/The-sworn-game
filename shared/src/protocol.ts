@@ -1972,6 +1972,7 @@ export type ServerMessage =
       // and while unchanged: keep the last one.
       enemyDots?: number[];
       effects: AttackEffect[];
+      falls?: string[]; // m:<mob>, c:<colonist>, w:<wildlife>. Removal alone can mean culling.
       townCenterHp: number;
       townCenterMaxHp: number;
       population: number;
@@ -2132,7 +2133,7 @@ export type ServerMessage =
   | { type: "interiorNpcs"; key: string; storey: number; npcs: import("./interiors.js").InteriorNpcLive[] }
   // Deep mines: the encounter monsters inside the mine the hero is in (positions in interior tiles), sent while they
   // change; empty once it is cleared.
-  | { type: "interiorMobs"; key: string; mobs: import("./mines.js").MineMobLive[] }
+  | { type: "interiorMobs"; key: string; falls?: string[]; mobs: import("./mines.js").MineMobLive[] }
   // Modular building phase 4: the Work tab table (reply to workTab / workSet / workMode).
   | { type: "workTab"; tab: WorkTabSnapshot }
   // Gap closure G3: the posts a person could be assigned to (reply to workPosts).

@@ -211,7 +211,7 @@ export function createWildlife(game: WildlifeContext) {
     }
   }
 
-  function syncWildlife(flat: number[]) {
+  function syncWildlife(flat: number[], deaths: ReturnType<typeof import("./deaths").deathLayer>, falls?: ReadonlySet<string>) {
     const seen = new Set<number>();
     const now = performance.now();
     for (let i = 0; i + WILDLIFE_SNAPSHOT_STRIDE <= flat.length; i += WILDLIFE_SNAPSHOT_STRIDE) {
@@ -251,8 +251,12 @@ export function createWildlife(game: WildlifeContext) {
       const y = entry.sprite.position.y;
       const stain = () => stampBlood(x, y - game.tileSize * 0.2, BLOOD_HIT_VARIANTS, BLOOD_HIT_SIZE);
       // A killed deer lies where it fell for a moment, then leaves its stain (other game: just the stain).
-      if (entry.kind === "deer" && DEER_FALLEN_TEXTURE) spawnFallenDeer(x, y, entry.sprite.scale.x < 0, stain);
-      else stain();
+      if (falls?.has("w:"+id)) {
+        const scale = entry.sprite.scale.x;
+        const playing = deaths.play(entry.kind, tileSpriteLayer, x, y, Math.abs(scale), scale < 0);
+        if (!playing && entry.kind === "deer" && DEER_FALLEN_TEXTURE) spawnFallenDeer(x, y, scale < 0, stain);
+        else stain();
+      }
       entry.sprite.destroy();
       wildlifeSprites.delete(id);
     }

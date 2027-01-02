@@ -1,0 +1,1553 @@
+{
+  "A1": {
+    "deerWalk": {
+      "ref": 114,
+      "loop": true
+    },
+    "creatures-complete/caveSpiderWalk": {
+      "ref": 62,
+      "loop": true
+    },
+    "creatures-complete/caveSpiderAttack": {
+      "ref": 61,
+      "bent": [
+        0,
+        1
+      ]
+    },
+    "creatures-complete/skeletonMinerWalk": {
+      "ref": 95,
+      "loop": true
+    },
+    "creatures-complete/skeletonMinerAttack": {
+      "ref": 95,
+      "bent": [
+        1
+      ],
+      "crown": [
+        [
+          63,
+          90
+        ]
+      ]
+    },
+    "festival/bonfire": {
+      "loop": true
+    },
+    "pikemanAttack": {
+      "ref": 81,
+      "bent": [
+        1
+      ]
+    },
+    "pikemanT2Attack": {
+      "ref": 84,
+      "bent": [
+        1
+      ]
+    }
+  },
+  "A2": {
+    "deerRun": {
+      "loop": true,
+      "free": [
+        2
+      ],
+      "bent": [
+        0,
+        1,
+        3
+      ],
+      "ref": 114
+    },
+    "pheasantFlap": {
+      "loop": true,
+      "free": [
+        0,
+        1,
+        2
+      ]
+    },
+    "boarGraze": {
+      "ref": 112,
+      "bent": [
+        0,
+        1
+      ],
+      "loop": true
+    },
+    "ogreWarlordRoar": {
+      "ref": 112
+    },
+    "cavalryCharge": {
+      "ref": 103,
+      "bent": [
+        0
+      ]
+    },
+    "catapultLoad": {},
+    "catapultFire": {}
+  },
+  "A3": {
+    "mobBatteringRamWalk": {
+      "loop": true
+    },
+    "mobBatteringRamAttack": {},
+    "mobCatapultWalk": {
+      "loop": true
+    },
+    "mobCatapultLoad": {},
+    "mobCatapultFire": {}
+  },
+  "A4": {
+    "armoredOrcWalk": {
+      "ref": 106,
+      "loop": true
+    },
+    "armoredOrcAttack": {
+      "ref": 106,
+      "crown": [
+        [
+          65,
+          93
+        ],
+        [
+          73,
+          98
+        ]
+      ],
+      "bent": [
+        2
+      ]
+    },
+    "trollAttack": {
+      "ref": 103,
+      "crown": [
+        [
+          63,
+          115
+        ],
+        [
+          78,
+          110
+        ]
+      ],
+      "bent": [
+        2
+      ]
+    },
+    "farmhandWalk": {
+      "ref": 113,
+      "crown": [
+        [
+          48,
+          85
+        ],
+        [
+          48,
+          85
+        ],
+        [
+          48,
+          85
+        ],
+        [
+          48,
+          85
+        ]
+      ],
+      "loop": true
+    },
+    "farmhandTend": {
+      "ref": 113,
+      "bent": [
+        0,
+        2
+      ]
+    },
+    "builderCarry": {
+      "ref": 112,
+      "loop": true
+    },
+    "hunterCarry": {
+      "ref": 113,
+      "crown": [
+        [
+          66,
+          100
+        ],
+        [
+          66,
+          100
+        ],
+        [
+          66,
+          100
+        ],
+        [
+          66,
+          100
+        ]
+      ],
+      "loop": true
+    },
+    "foragerCarry": {
+      "ref": 106,
+      "loop": true
+    }
+  },
+  "A5": {
+    "knightT1Walk": {
+      "ref": 103,
+      "loop": true,
+      "crown": [
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ]
+      ]
+    },
+    "knightT1Attack": {
+      "ref": 103,
+      "bent": [
+        1
+      ],
+      "crown": [
+        [
+          76,
+          85
+        ]
+      ]
+    },
+    "knightT3Walk": {
+      "ref": 103,
+      "loop": true,
+      "crown": [
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ]
+      ]
+    },
+    "knightT3Attack": {
+      "ref": 103,
+      "bent": [
+        1
+      ],
+      "crown": [
+        [
+          76,
+          85
+        ]
+      ]
+    },
+    "spearmanT1Walk": {
+      "ref": 98,
+      "loop": true,
+      "crown": [
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ]
+      ]
+    },
+    "spearmanT1Attack": {
+      "ref": 98,
+      "bent": [
+        1
+      ],
+      "crown": [
+        [
+          60,
+          85
+        ]
+      ]
+    },
+    "spearmanT3Walk": {
+      "ref": 98,
+      "loop": true,
+      "crown": [
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ]
+      ]
+    },
+    "spearmanT3Attack": {
+      "ref": 98,
+      "bent": [
+        1
+      ],
+      "crown": [
+        [
+          60,
+          85
+        ]
+      ]
+    },
+    "pikemanT1Walk": {
+      "ref": 84,
+      "loop": true,
+      "crown": [
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ]
+      ]
+    },
+    "pikemanT1Attack": {
+      "ref": 84,
+      "bent": [
+        1
+      ],
+      "crown": [
+        null,
+        null,
+        [
+          54,
+          88
+        ]
+      ]
+    },
+    "pikemanT3Walk": {
+      "ref": 84,
+      "loop": true,
+      "crown": [
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ]
+      ]
+    },
+    "pikemanT3Attack": {
+      "ref": 84,
+      "bent": [
+        1
+      ],
+      "crown": [
+        null,
+        null,
+        [
+          54,
+          88
+        ]
+      ]
+    },
+    "cavalryT1Walk": {
+      "ref": 102,
+      "loop": true,
+      "crown": [
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ]
+      ]
+    },
+    "cavalryT1Attack": {
+      "ref": 102,
+      "bent": [],
+      "crown": [
+        [
+          52,
+          85
+        ]
+      ]
+    },
+    "cavalryT3Walk": {
+      "ref": 102,
+      "loop": true,
+      "crown": [
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ],
+        [
+          51,
+          87
+        ]
+      ]
+    },
+    "cavalryT3Attack": {
+      "ref": 102,
+      "bent": [],
+      "crown": [
+        [
+          52,
+          85
+        ]
+      ]
+    },
+    "knightT2Walk": {
+      "ref": 103,
+      "loop": true
+    }
+  },
+  "B1": {
+    "goblinCrossbowDeath": {
+      "ref": 114,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "banditDeath": {
+      "ref": 109,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "banditClubmanDeath": {
+      "ref": 111,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "banditArcherDeath": {
+      "ref": 112,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "orcDeath": {
+      "ref": 92,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "armoredOrcDeath": {
+      "ref": 106,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "darkShamanDeath": {
+      "ref": 111,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "trollDeath": {
+      "ref": 103,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "ogreDeath": {
+      "ref": 97,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "ogreWarlordDeath": {
+      "ref": 112,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "skeletonDeath": {
+      "ref": 111,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "summonedSkeletonDeath": {
+      "ref": 95,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "creatures-complete/skeletonMinerDeath": {
+      "ref": 95,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "giantSpiderDeath": {
+      "ref": 102,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "creatures-complete/caveSpiderDeath": {
+      "ref": 61,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "creatures-complete/caveBatDeath": {
+      "ref": 81,
+      "bent": [
+        1,
+        2,
+        3
+      ],
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "halfLatchDeath": {
+      "ref": 105,
+      "bent": [
+        1,
+        2,
+        3
+      ],
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "wolfDeath": {
+      "ref": 103,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "goblinRiderDeath": {
+      "ref": 114,
+      "bent": [
+        1,
+        2
+      ]
+    },
+    "goblinRiderVetDeath": {
+      "ref": 95,
+      "bent": [
+        1,
+        2
+      ]
+    },
+    "goblinDeath": {
+      "ref": 113,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    }
+  },
+  "D1": {
+    "t0-fall": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "t1-fall": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "t2-fall": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "t3-fall": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "t0-rise": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2
+      ]
+    },
+    "t1-rise": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2
+      ]
+    },
+    "t2-rise": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2
+      ]
+    },
+    "t3-rise": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2
+      ]
+    },
+    "t0-dodge": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "t1-dodge": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "t2-dodge": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "t3-dodge": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "t0-kick": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": []
+    },
+    "t1-kick": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": []
+    },
+    "t2-kick": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": []
+    },
+    "t3-kick": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": []
+    },
+    "t0-cast": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        4
+      ]
+    },
+    "t1-cast": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        4
+      ]
+    },
+    "t2-cast": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        4
+      ]
+    },
+    "t3-cast": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        4
+      ]
+    },
+    "t0-build": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        4
+      ],
+      "crown": [
+        null,
+        null,
+        [
+          151,
+          166
+        ]
+      ]
+    },
+    "t1-build": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        4
+      ],
+      "crown": [
+        null,
+        null,
+        [
+          151,
+          166
+        ]
+      ]
+    },
+    "t2-build": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        4
+      ],
+      "crown": [
+        null,
+        null,
+        [
+          151,
+          166
+        ]
+      ]
+    },
+    "t3-build": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        4
+      ],
+      "crown": [
+        null,
+        null,
+        [
+          151,
+          166
+        ]
+      ]
+    },
+    "t0-gather": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "t1-gather": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "t2-gather": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "t3-gather": {
+      "ref": 89,
+      "baseline": 163,
+      "bent": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  },
+  "C1": {
+    "knightIdle": {
+      "ref": 108,
+      "loop": true
+    },
+    "knightT1Idle": {
+      "ref": 103,
+      "loop": true
+    },
+    "knightT2Idle": {
+      "ref": 103,
+      "loop": true
+    },
+    "knightT3Idle": {
+      "ref": 103,
+      "loop": true
+    },
+    "spearmanIdle": {
+      "ref": 97,
+      "loop": true,
+      "crown": [
+        [
+          78,
+          89
+        ],
+        [
+          78,
+          89
+        ],
+        [
+          78,
+          89
+        ],
+        [
+          78,
+          89
+        ]
+      ]
+    },
+    "pikemanIdle": {
+      "ref": 81,
+      "loop": true,
+      "crown": [
+        [
+          60,
+          80
+        ],
+        [
+          60,
+          80
+        ],
+        [
+          60,
+          80
+        ],
+        [
+          60,
+          80
+        ]
+      ]
+    },
+    "archerIdle": {
+      "ref": 112,
+      "loop": true
+    },
+    "militiaIdle": {
+      "ref": 107,
+      "loop": true
+    },
+    "bishopIdle": {
+      "ref": 112,
+      "loop": true
+    },
+    "cavalryIdle": {
+      "ref": 103,
+      "loop": true
+    },
+    "goblinIdle": {
+      "ref": 113,
+      "loop": true
+    },
+    "goblinCrossbowIdle": {
+      "ref": 114,
+      "loop": true
+    },
+    "goblinRiderIdle": {
+      "ref": 114,
+      "loop": true
+    },
+    "banditIdle": {
+      "ref": 109,
+      "loop": true
+    },
+    "banditClubmanIdle": {
+      "ref": 111,
+      "loop": true
+    },
+    "banditArcherIdle": {
+      "ref": 112,
+      "loop": true
+    },
+    "orcIdle": {
+      "ref": 92,
+      "loop": true
+    },
+    "armoredOrcIdle": {
+      "ref": 106,
+      "loop": true
+    },
+    "trollIdle": {
+      "ref": 103,
+      "loop": true
+    },
+    "ogreIdle": {
+      "ref": 97,
+      "loop": true
+    },
+    "skeletonIdle": {
+      "ref": 111,
+      "loop": true
+    },
+    "darkShamanIdle": {
+      "ref": 111,
+      "loop": true
+    },
+    "giantSpiderIdle": {
+      "ref": 102,
+      "loop": true
+    },
+    "wolfIdle": {
+      "ref": 103,
+      "loop": true
+    }
+  },
+  "E1": {
+    "boats/rowboatRow": {
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": true
+    },
+    "boats/fishingBoatSail": {
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": true
+    },
+    "boats/riverBargeMove": {
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": true
+    },
+    "boats/seaShipSail": {
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": true
+    },
+    "boats/pirateShipSail": {
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": true
+    },
+    "boats/rowboatSink": {
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": false
+    },
+    "boats/fishingBoatSink": {
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": false
+    },
+    "boats/riverBargeSink": {
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": false
+    },
+    "boats/seaShipSink": {
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": false
+    },
+    "boats/pirateShipSink": {
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": false
+    },
+    "boats/boatWake": {
+      "free": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "loop": true
+    }
+  },
+  "B2": {
+    "knightDeath": {
+      "ref": 108,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "spearmanDeath": {
+      "ref": 97,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "pikemanDeath": {
+      "ref": 81,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "archerDeath": {
+      "ref": 112,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "militiaDeath": {
+      "ref": 107,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "bishopDeath": {
+      "ref": 112,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "cavalryDeath": {
+      "ref": 103,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "lumberjackDeath": {
+      "ref": 112,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "farmerDeath": {
+      "ref": 111,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "farmhandDeath": {
+      "ref": 116,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "ironMinerDeath": {
+      "ref": 107,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "rockMinerDeath": {
+      "ref": 109,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "builderDeath": {
+      "ref": 112,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "hunterDeath": {
+      "ref": 113,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "foragerDeath": {
+      "ref": 106,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "artisanDeath": {
+      "ref": 114,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    }
+  },
+  "D2": {
+    "npc-variants/0_n_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/0_e_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/0_s_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/0_w_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/1_n_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/1_e_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/1_s_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/1_w_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/2_n_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/2_e_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/2_s_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/2_w_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/3_n_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/3_e_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/3_s_3": {
+      "ref": 72,
+      "baseline": 75
+    },
+    "npc-variants/3_w_3": {
+      "ref": 72,
+      "baseline": 75
+    }
+  },
+  "B3": {
+    "townGuardDeath": {
+      "ref": 96,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "townArcherDeath": {
+      "ref": 94,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "townKnightDeath": {
+      "ref": 96,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "townFarmerDeath": {
+      "ref": 96,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "townMinerDeath": {
+      "ref": 95,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "townPriestDeath": {
+      "ref": 96,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "townHeraldDeath": {
+      "ref": 96,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "deerDeath": {
+      "ref": 114,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "boarDeath": {
+      "ref": 112,
+      "bent": [
+        1,
+        2,
+        3
+      ]
+    },
+    "rabbitDeath": {
+      "ref": 110,
+      "bent": [
+        1,
+        2,
+        3
+      ],
+      "free": [
+        0,
+        1
+      ]
+    },
+    "pheasantDeath": {
+      "ref": 114,
+      "bent": [
+        1,
+        2,
+        3
+      ],
+      "free": [
+        0,
+        1
+      ]
+    }
+  },
+  "C2": {
+    "lumberjackIdle": {
+      "ref": 112,
+      "loop": true
+    },
+    "farmerIdle": {
+      "ref": 111,
+      "loop": true
+    },
+    "farmhandIdle": {
+      "ref": 116,
+      "loop": true
+    },
+    "ironMinerIdle": {
+      "ref": 107,
+      "loop": true
+    },
+    "rockMinerIdle": {
+      "ref": 109,
+      "loop": true
+    },
+    "builderIdle": {
+      "ref": 112,
+      "loop": true
+    },
+    "hunterIdle": {
+      "ref": 113,
+      "loop": true
+    },
+    "foragerIdle": {
+      "ref": 106,
+      "loop": true
+    },
+    "artisanIdle": {
+      "ref": 114,
+      "loop": true
+    },
+    "townGuardIdle": {
+      "ref": 96,
+      "loop": true,
+      "crown": [
+        [
+          66,
+          87
+        ],
+        [
+          66,
+          87
+        ],
+        [
+          66,
+          87
+        ],
+        [
+          66,
+          87
+        ]
+      ]
+    },
+    "townArcherIdle": {
+      "ref": 94,
+      "loop": true
+    },
+    "townKnightIdle": {
+      "ref": 96,
+      "loop": true
+    },
+    "townFarmerIdle": {
+      "ref": 96,
+      "loop": true
+    },
+    "townMinerIdle": {
+      "ref": 95,
+      "loop": true
+    },
+    "townPriestIdle": {
+      "ref": 96,
+      "loop": true
+    },
+    "townHeraldIdle": {
+      "ref": 96,
+      "loop": true
+    }
+  },
+  "E2": {
+    "chimneySmoke": {
+      "loop": true,
+      "free": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    }
+  }
+}

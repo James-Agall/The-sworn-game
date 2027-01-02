@@ -32,6 +32,7 @@ import { isLargeGate,isWideBridge,fortPartner } from "@colony/shared/fortificati
 import { loadTexture, loadTextures, preloadSheets } from "./atlas";
 import "./characterCreator.css";
 import { initPerfOverlay } from "./perfOverlay";
+import { heroAction, updateHeroActions, resetHeroActions, noteHeroInput } from "./heroActions";
 import {heroFrame,loadHeroArt,heroSpriteScale,heroToolDuration} from "./heroRenderer";
 import type {HeroTool} from "@colony/shared/herolife";
 import {startupMessages} from "./startup";
@@ -55,6 +56,9 @@ import { setupCreative } from "./creative";
 import { createLoadingScreen } from "./loadingScreen";
 import { GameConnection, createConnectionNotice } from "./connection";
 import { makeStructureTextures } from "./structureArt";
+const chimneyUrls = Array.from({length: 6}, (_,i)=>`/sprites/chimneySmoke${i}.png`);
+import { idleUrls, loadIdles } from "./game/idles";
+import { deathUrls, loadDeaths, deathLayer } from "./game/deaths";
 import { STRUCTURE_ART_URLS } from "./spriteRegistry";
 import { setupZones } from "./zones";
 import { fieldTiles } from "./fieldTiles";
@@ -270,9 +274,10 @@ async function main() {
     return out;
   }
   const optionalTexturesPromise = loadOptionalTextures([
+    ...deathUrls, ...idleUrls,
     ...Object.values(COLONIST_OPTIONAL_ANIM_URLS).flatMap((a) => [...a!.walk, ...a!.action, ...a!.carry]),
     ...Object.values(COLONIST_TIER_ANIM_URLS).flatMap((tiers) => tiers.flatMap((a) => [...a.walk, ...a.action])),
-    ...BLACKSMITH_FORGE_URLS,
+    ...BLACKSMITH_FORGE_URLS, ...chimneyUrls,
     ...WAGON_ART_URLS.flatMap((u) => [...u.walk, u.idle, ...u.hit]),
     ...[...Object.values(TILE_OPTIONAL_ART), ...Object.values(TILE_OPTIONAL_ALT_ART)].map((name) => `/sprites/${name}.png`),
     ...Object.values(FARM_STAGE_ART).flatMap((stages) => Object.values(stages!).map(artUrl)),
@@ -323,6 +328,10 @@ async function main() {
   );
   for (const texture of Object.values(loadedTextures)) texture.source.scaleMode = "nearest";
   const optionalTextures = await optionalTexturesPromise;
+  loadDeaths(optionalTextures);
+  loadIdles(optionalTextures);
+  const deaths = deathLayer();
+  app.ticker.add(() => deaths.tick(performance.now()));
   await Promise.all([loadAutumnPeople(), loadAutumnBuildings()]);
   const COLONIST_TEXTURES = Object.fromEntries(
     COLONIST_KINDS.map((kind, i) => [kind, loadedTextures[colonistUrls[i]]])
@@ -999,6 +1008,38 @@ async function main() {
   let buildingLevels = new Map<number, number>();
   // Blacksmith tile indices forging right now (snapshot `forgeBusy`).
   let forgeBusy = new Set<number>();
+  const chimneyFrames = chimneyUrls.map(url => optionalTextures[url]);
+  const chimneys = new Map<number, Sprite>();
+  // The painted forge chimney is at 21% across, 17% down. Only active forges smoke.
+  if (chimneyFrames.every(Boolean)) {
+    let lastFrame = -1;
+    app.ticker.add(() => {
+      const step = Math.floor(performance.now() / 155);
+      if (step === lastFrame) return;
+      lastFrame = step;
+      for (const [index, puff] of chimneys) {
+        if (forgeBusy.has(index) && tileSprites.has(index) && !puff.destroyed) continue;
+        if (!puff.destroyed) puff.destroy();
+        chimneys.delete(index);
+      }
+      for (const index of forgeBusy) {
+        const art = tileSprites.get(index);
+        if (!art || art.destroyed) continue;
+        let puff = chimneys.get(index);
+        if (!puff) {
+          puff = new Sprite(chimneyFrames[0]);
+          puff.anchor.set(.5,1);
+          tileSpriteLayer.addChild(puff);
+          chimneys.set(index,puff);
+        }
+        puff.visible = art.visible && (damagedBuildings.get(index) ?? 1000) >= 750;
+        puff.texture = chimneyFrames[(step + stableHash(String(index))) % chimneyFrames.length];
+        puff.scale.set(art.height * .48 / 96);
+        puff.position.set(art.x + (.21-art.anchor.x)*art.width, art.y + (.18-art.anchor.y)*art.height);
+        puff.zIndex = art.zIndex + .05;
+      }
+    });
+  }
   // Q3.0e: the welcome's water summary (river flow, white water), for the water's look.
   let worldWater: WaterSummary | null = null;
   let constructionSites = new Map<number, SiteView>();
@@ -1761,6 +1802,7 @@ async function main() {
   const {
     syncPlayers, drawWagonRoutes, syncColonists, syncMobs,
   } = createUnitSprites({
+    deaths,
     heroToolsRef,
     COLONIST_TEXTURES, PLAYER_TEXTURE, MOB_TEXTURES, WAGON_TEXTURES, WOUND_TEXTURES, WOUND_LARGE_TEXTURES,
     HUNGER_SIGIL_TEXTURES, HUNGER_AURA_TEXTURES, BATTERED_POSE_TEXTURES, showAnimFrame, colonistFacing, mobFacing,
@@ -2043,7 +2085,10 @@ async function main() {
 
 
   function sendMessage(msg: object) {
-    if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(msg));
+    if (socket.readyState === socket.OPEN) {
+      socket.send(JSON.stringify(msg));
+      noteHeroInput(msg);
+    }
   }
   // Creative mode panel (shown only in creative worlds).
   const creativeUi = setupCreative({
@@ -2320,11 +2365,15 @@ async function main() {
       clearFightArrows();
       resetMinimap(ck ? ck.exploredRuns : message.explored);
       suppressDeathPoofs = true;
+      deaths.clear();
+      resetHeroActions();
       resetSoundState();
       bloodOnNewGravestones = false;
       clearBlood();
       farmStages = new Map();
       buildingLevels = new Map();
+      for (const puff of chimneys.values()) if (!puff.destroyed) puff.destroy();
+      chimneys.clear();
       forgeBusy = new Set();
       constructionSites = new Map();
       clearFires();
@@ -2353,6 +2402,7 @@ async function main() {
       applyProgression(message.progression);
       modeTips?.update(message.progression);
       interpBeforeSnapshot(message.tick);
+      updateHeroActions(message.players, heroToolPose ? undefined : message.life?.gather?.p);
       syncPlayers(message.players);
       interiorRef.ui?.onPlayers(message.players);
       latestPlayersForSpells = message.players;
@@ -2365,8 +2415,9 @@ async function main() {
         heroWork.onLife(message.life);
         coach?.onLife(message.life);
       }
-      syncColonists(message.colonists, message.isNight);
-      syncMobs(boundPrisoners.withMobs(message.mobs, message.bound));
+      const falls = message.falls?.length ? new Set(message.falls) : undefined;
+      syncColonists(message.colonists, message.isNight, falls);
+      syncMobs(boundPrisoners.withMobs(message.mobs, message.bound), falls);
       const meSnap = myId ? message.players.find((pl) => pl.id === myId) : undefined;
       predictionOn = !!meSnap && !meSnap.dead && !meSnap.inside && !strategyCam.inStrategy && meSnap.seq !== undefined;
       if (meSnap) heroPredictor.onServer(meSnap.x, meSnap.y, predictionOn ? meSnap.seq : undefined, meSnap.sa, meSnap.spd, performance.now());
@@ -2421,7 +2472,7 @@ async function main() {
       for (let i = 0; i + HEARTH_SNAPSHOT_STRIDE <= hearthFlat.length; i += HEARTH_SNAPSHOT_STRIDE) if (hearthFlat[i + 1] >= 0) latestHearths.add(hearthFlat[i]);
       syncCaptives(hearthFlat);
       syncTownCenterBars(message.townCenters);
-      syncWildlife(message.wildlife);
+      syncWildlife(message.wildlife, deaths, falls);
       // Stardew phase 5d: livestock outdoors and the clan's animal-house need icons.
       livestock.sync(message.livestock);
       boats.sync(message.boats);
@@ -2579,7 +2630,7 @@ async function main() {
     } else if (message.type === "interiorNpcs") {
       interiorRef.ui?.onNpcs(message.key, message.storey, message.npcs);
     } else if (message.type === "interiorMobs") {
-      interiorRef.ui?.onMobs(message.key, message.mobs);
+      interiorRef.ui?.onMobs(message.key, message.mobs, message.falls);
     } else if (message.type === "llmSetting") {
       llmSelect.disabled=false;llmSelect.value=message.mode;
       heroLifeRef.ui?.onMessage(message);
@@ -2900,7 +2951,7 @@ async function main() {
       const v=heroVisuals.get(id),now=performance.now(),c=combatPose(latestPlayersForSpells.find(p=>p.id===id)?.combat),hurt=playerSprites.get(id)?.hitSplashUntil??0;
       heroInteriorTravel.set(id,(heroInteriorTravel.get(id)??0)+Math.min(distance,12)/11);
       const pose=hurt>now?{state:"hurt" as const,phase:1-(hurt-now)/220}:c??{state:moving?"walk" as const:"idle" as const,phase:moving?heroInteriorTravel.get(id)!:now/3000};
-      return v?(heroFrame(v,pose)??heroArt(v,false,moving?Math.floor(now/150)%4:0))?.texture:undefined;
+      return v?(heroFrame(v,{...pose,extra:heroAction(latestPlayersForSpells.find(p=>p.id===id),id===myId)})??heroArt(v,false,moving?Math.floor(now/150)%4:0))?.texture:undefined;
     },
     playerHeight: PLAYER_SPRITE_HEIGHT,
     humanScale: (tex) => heroSpriteScale(tex) ?? HUMAN_CHAR_PX / charHeightPx(tex),

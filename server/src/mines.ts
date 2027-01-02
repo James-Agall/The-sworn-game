@@ -639,6 +639,7 @@ function lootFor(r: MineRec, li: number, m: MineMob): string[] {
 }
 
 // A monster dies (by the hero `p`, or soldiers): loot to the mine's clan; the last one clears the layer.
+const mineFalls = new WeakMap<object, string[]>();
 // `led`: whose troops did it, with no hero there (clearing.ts).
 function killMob(r: MineRec, li: number, m: MineMob, p: Player | null, led?: Player) {
   m.hp = 0;
@@ -651,6 +652,9 @@ function killMob(r: MineRec, li: number, m: MineMob, p: Player | null, led?: Pla
     sendTo(p, { type: "event", category: "build", text: `${(m.specialId?SPECIAL_BY_ID.get(m.specialId)?.name:undefined)??m.kind.replace(/[A-Z]/g, (ch) => " " + ch.toLowerCase())} slain: ${got.join(", ")}` });
   }
   const L = r.layers[li];
+  const falls = mineFalls.get(L) ?? [];
+  if (falls.length < 48) falls.push(m.id);
+  mineFalls.set(L, falls);
   L.mobs = L.mobs.filter((q) => q.hp > 0);
   if (L.mobs.length === 0 && L.status === "infested") clearLayer(r, li, p ? "you" : "your soldiers",p??led);
 }
@@ -871,12 +875,14 @@ export function updateMines() {
     if (r && L && L.status === "infested") stepMobs(r, li, [...companionTargets(ps), ...followerTargets(ps)]);
     if (r && !r.encounter && state.cycleTick % TICK_RATE === 0) for (const p of ps) heroPresenceHazard(r, li, p);
     if (state.cycleTick % MINE_MOB_SEND_TICKS !== 0) continue;
+    const falls = L ? mineFalls.get(L) : undefined;
+    if (L) mineFalls.delete(L);
     const live = liveOf(L);
     const json = `${li}:${JSON.stringify(live)}`;
     for (const p of ps) {
       if (!p.interior || mobsSent.get(p.id) === json) continue;
       mobsSent.set(p.id, json);
-      sendTo(p, { type: "interiorMobs", key: p.interior.key, mobs: live });
+      sendTo(p, { type: "interiorMobs", key: p.interior.key, mobs: live, falls });
     }
   }
 }

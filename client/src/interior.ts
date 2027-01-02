@@ -1,4 +1,6 @@
 import { keyName } from "./keymap";
+import { idlePose } from "./game/idles";
+import { deathLayer } from "./game/deaths";
 import { drawPlayerCombat, drawDuelCue, combatFx } from "./playerCombat";
 import type { CombatLive } from "@colony/shared/combatRules";
 import {EXPLORATION_REACH} from "@colony/shared/adventure";
@@ -149,7 +151,7 @@ export interface InteriorUi {
   // Gap closure G5: message `interiorNpcs`.
   onNpcs: (key: string, storey: number, npcs: InteriorNpcLive[]) => void;
   // Deep mines: message `interiorMobs`.
-  onMobs: (key: string, mobs: MineMobLive[]) => void;
+  onMobs: (key: string, mobs: MineMobLive[], falls?: string[]) => void;
   onPlayers: (players: PlayerSnapshot[]) => void;
   // Interior fixes 2026-11-27: the stacks dropped in this hostile interior (snapshot `ground` entries marked `in`).
   onGround: (list: GroundItemSnapshot[]) => void;
@@ -337,6 +339,7 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
     flashUntil: number;
     phase: number;
   }
+  const bodies = deathLayer();
   const mobViews = new Map<string, MobView>();
   let mobsLive: { key: string; mobs: MineMobLive[] } | null = null;
   // The hero's swing in a mine (Space): a short slash arc beside the hero.
@@ -588,7 +591,7 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
   }
 
   // Deep mines: the monsters of the mine the hero is in (message interiorMobs): new ones drawn, gone ones dropped.
-  function syncMobs() {
+  function syncMobs(falls?: string[]) {
     const list = view && mobsLive && mobsLive.key === view.key ? mobsLive.mobs : [];
     const seen = new Set<string>();
     for (const m of list) {
@@ -627,6 +630,11 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
     }
     for (const [id, mv] of mobViews) {
       if (seen.has(id)) continue;
+      if (falls?.includes(id) && mv.body instanceof Sprite && !mv.live.specialId) {
+        const b = mv.body;
+        const kind = mv.live.kind === "skeleton" && !view?.mine?.encounter ? "skeletonMiner" : mv.live.kind;
+        bodies.play(kind, room, b.x, b.y+b.height*(1-b.anchor.y), Math.abs(b.scale.y), b.scale.x < 0);
+      }
       mv.body.destroy();
       mv.bar.destroy();
       mv.cue.destroy();
@@ -638,6 +646,7 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
 
   // Each frame: ease toward the live position; walk / bite frames; flip by facing; hp bar; asleep: dimmed, "z z".
   function animateMobs(now: number) {
+    bodies.tick(now);
     for (const mv of mobViews.values()) {
       const m = mv.live;
       // shove hit-stop: the monsters hold still for a few frames
@@ -657,6 +666,9 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
           const pose=m.duel?.phase==="windup"?.1+m.duel.progress*.3:m.duel?.phase==="recovery"?.5+m.duel.progress*.5:undefined;
           tex = a.action[pose===undefined?Math.floor(t / 160) % a.action.length:Math.min(a.action.length-1,Math.floor(pose*a.action.length))];
           k = a.walkScale;
+        } else {
+          const resting = idlePose(m.kind,m.id,now);
+          if (resting) { tex = resting; k = a.walkScale; }
         }
         if (b.texture !== tex) b.texture = tex;
         k*=interiorMonsterScale(m.kind);b.scale.set(k * (m.face === "l" ? -1 : 1), k);
@@ -796,6 +808,7 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
     deps.onChange?.(on);
   }
   function clearRoom() {
+    bodies.clear();
     for (const c of room.removeChildren()) if (c !== hero && c !== slash && c!==interactionOutline && c!==drops.layer && c!==drops.overlay) c.destroy();
     others.clear();
     npcViews.clear();
@@ -930,9 +943,9 @@ export function setupInterior(deps: InteriorDeps): InteriorUi {
       if (fresh) shown = { x: NaN, y: NaN };
       setInside(true);
     },
-    onMobs(key, mobs) {
+    onMobs(key, mobs, falls) {
       mobsLive = { key, mobs };
-      syncMobs();
+      syncMobs(view?.key === key ? falls : undefined);
     },
     onNpcs(key, storey, npcs) {
       pendingLive = { key, storey, npcs };

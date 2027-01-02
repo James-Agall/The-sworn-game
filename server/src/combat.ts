@@ -263,6 +263,7 @@ export function damageMob(mob: Mob, amount: number, attackerKey?: string) {
     mob.furyUntilTick = state.cycleTick + GORRATH_FURY_TICKS;
   }
   if (mob.hp <= 0) {
+    if (state.pendingFalls.length < 128) state.pendingFalls.push("m:"+mob.id);
     noteRoomBlood(mob.x, mob.y);
     // Q3b.1 corpse looting: the body holds the weapon / armour it wore, at the condition its fight left them.
     // Q3b.3: plus its share of the loot its band took from the colony's side (bandLoot.ts), won back with the body.
@@ -396,6 +397,7 @@ export function damageColonist(colonist: Colonist, amount: number) {
     const wasRecruit = recruitGone(colonist.id, true);
     // A trainee killed mid-training: the gear taken for it goes back to the stock.
     if (colonist.training) cancelTraining(colonist);
+    if (state.pendingFalls.length < 128) state.pendingFalls.push("c:"+colonist.id);
     noteRoomBlood(colonist.x, colonist.y);
     if (!colonist.creativeSpawned) { noteLoss(colonist.clan ?? 0, 1); noteDeath(colonist.clan ?? 0, false); } // Q6.6: a hard night? Q7.5: the reign's tally
     // Q3b.3: a soldier's body holds the gear it wore (whoever holds the field loots it: spoils.ts / bandLoot.ts).

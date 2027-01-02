@@ -215,10 +215,10 @@ export const COLONIST_ANIM_URLS: Record<Exclude<ColonistKind, "hero">, { walk: s
 export const COLONIST_OPTIONAL_ANIM_URLS: Partial<
   Record<ColonistKind, { walk: string[]; action: string[]; carry: string[]; height?: number }>
 > = {
-  hunter: { walk: frameUrls("hunterWalk", 4), action: frameUrls("hunterHunt", 3), carry: frameUrls("hunterCarry", 2) },
-  forager: { walk: frameUrls("foragerWalk", 4), action: frameUrls("foragerForage", 3), carry: frameUrls("foragerCarry", 2) },
+  hunter: { walk: frameUrls("hunterWalk", 4), action: frameUrls("hunterHunt", 3), carry: frameUrls("hunterCarry", 4) },
+  forager: { walk: frameUrls("foragerWalk", 4), action: frameUrls("foragerForage", 3), carry: frameUrls("foragerCarry", 4) },
   // Carry = hauling a plank to a construction site (server state "carrying"); action = hammering.
-  builder: { walk: frameUrls("builderWalk", 4), action: frameUrls("builderBuild", 4), carry: frameUrls("builderCarry", 2) },
+  builder: { walk: frameUrls("builderWalk", 4), action: frameUrls("builderBuild", 4), carry: frameUrls("builderCarry", 4) },
   cavalry: { walk: frameUrls("cavalryWalk", 4), action: frameUrls("cavalryAttack", 3), carry: [] },
   // Siege engines (SPRITES.md #40/#41). The canvases include the pennant, so they are set taller than the
   // 30px props: the ram renders ~28px wide, the catapult ~44px.
@@ -250,8 +250,7 @@ export const CHARGE_DUST_MS = 200;
 // A destroyed siege engine leaves its wreck at the spot for this long (fading over the last quarter).
 export const SIEGE_WRECK_URLS: Record<"colonist" | "mob", Partial<Record<string, string>>> = {
   colonist: { batteringRam: "/sprites/batteringRamDestroyed.png", catapult: "/sprites/catapultDestroyed.png" },
-  // Batch 2 (SPRITES.md #83): the goblin wolf rider leaves its last death frame (wolf down) the same way.
-  mob: { batteringRam: "/sprites/mobBatteringRamDestroyed.png", catapult: "/sprites/mobCatapultDestroyed.png", goblinRider: "/sprites/goblinRiderDeath2.png" },
+  mob: { batteringRam: "/sprites/mobBatteringRamDestroyed.png", catapult: "/sprites/mobCatapultDestroyed.png" },
 };
 export const SIEGE_WRECK_MS = 4000;
 export const COLONIST_STANDIN_TINT: Partial<Record<ColonistKind, number>> = {
@@ -364,11 +363,11 @@ export const MOB_VARIANT_URLS: Partial<Record<MobKind, MobVariantUrls[]>> = {
 };
 // Animated looks loaded optionally (loadOptionalTextures): when every frame loads, the set replaces the
 // kind's static, tinted stand-in (MOB_SPRITE_URL_OVERRIDES / MOB_TINT). The raiders' siege engines
-// (SPRITES.md #40/#41): the ram's move row has only two clean frames on the source sheet.
+// (SPRITES.md #40/#41): the ram uses a four-step wheel cycle.
 export const MOB_OPTIONAL_VARIANT_URLS: Partial<Record<MobKind, { walk: string[]; action: string[] }>> = {
   caveBat:{walk:frameUrls('creatures-complete/caveBatWalk',4),action:frameUrls('creatures-complete/caveBatAttack',3)},
   caveSpider:{walk:frameUrls('creatures-complete/caveSpiderWalk',4),action:frameUrls('creatures-complete/caveSpiderAttack',3)},
-  batteringRam: { walk: frameUrls("mobBatteringRamWalk", 2), action: frameUrls("mobBatteringRamAttack", 3) },
+  batteringRam: { walk: frameUrls("mobBatteringRamWalk", 4), action: frameUrls("mobBatteringRamAttack", 3) },
   catapult: { walk: frameUrls("mobCatapultWalk", 4), action: [...frameUrls("mobCatapultLoad", 3), ...frameUrls("mobCatapultFire", 3)] },
   // Goblin wolf rider (SPRITES.md #83).
   goblinRider: { walk: frameUrls("goblinRiderWalk", 4), action: frameUrls("goblinRiderAttack", 3) },
