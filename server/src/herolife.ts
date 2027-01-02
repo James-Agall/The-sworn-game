@@ -125,6 +125,7 @@ import { lootBodyWithin, tryPickupNearest } from "./groundItems.js";
 import { recruitAction, recruitTyped, recruitActive, recruitEnd, type Ctx as RecruitCtx, type Page as RecruitPage } from "./recruit/talk.js";
 import { hireRecruit } from "./recruit/hire.js";
 import { heroSkillXp } from "./personStats.js";
+import { coachHooks } from "./coachHooks.js";
 
 // ---- profile state ----
 export function lifeOf(player: Player): HeroLife {
@@ -2634,6 +2635,7 @@ export function lifeSnapshot(p: Player): HeroLifeSnapshot {
     ...(b?.resting ? { resting: true } : {}),
     ...(slow.length ? { slow } : {}),
     builds: life.builds.length,
+    ...coachHooks.view(p),
     ...(clanTownCentersOf(p).length === 0 ? { canFound: true } : {}),
     ...(family ? { family } : {}),
     ...(questMarks.length ? { questMarks } : {}),

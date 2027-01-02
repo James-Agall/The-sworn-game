@@ -12,6 +12,7 @@ import { resolvePlayerStrike,worldCombatSight,assistBow } from './worldPlayerStr
 import { mineArrowClear,mineHeroAttack, mineStrike, mineShove } from './mines.js';
 import { worldShove } from './shove.js';
 import { withClan, clanOf } from './clans.js';
+import { coachHooks } from './coachHooks.js';
 
 import {adventureStrike,hasAdventureTrait} from "@colony/shared/expeditions";
 interface Attack { spec:CombatStrike; start:number; contact:number; end:number; hit:boolean; weaponId:string; damageMult:number }
@@ -110,7 +111,7 @@ export function handleCombatInput(p:Player,msg:Extract<ClientMessage,{type:'comb
     if(!p.interior&&isMounted(p)||s.dodgeReady>now||s.attack||s.shove||s.chargeAt!==undefined||s.exhausted||s.stam<COMBAT_STAMINA.dodge)return;
     spend(p,s,combatStaminaCost('dodge'));
     const d=Math.hypot(p.input.dx,p.input.dy),a=d?Math.atan2(p.input.dy,p.input.dx):s.angle+Math.PI/2;
-    s.dodgeX=Math.cos(a);s.dodgeY=Math.sin(a);s.dodgeUntil=now+COMBAT_DODGE_TICKS;s.iframeUntil=now+COMBAT_DODGE_IFRAME_TICKS+graceTicks(p);s.dodgeReady=now+COMBAT_DODGE_COOLDOWN-(hasAdventureTrait(heroProfileOf(p).equipment,"wayfarer")?4:0);s.guard=false;
+    coachHooks.dodged(p);s.dodgeX=Math.cos(a);s.dodgeY=Math.sin(a);s.dodgeUntil=now+COMBAT_DODGE_TICKS;s.iframeUntil=now+COMBAT_DODGE_IFRAME_TICKS+graceTicks(p);s.dodgeReady=now+COMBAT_DODGE_COOLDOWN-(hasAdventureTrait(heroProfileOf(p).equipment,"wayfarer")?4:0);s.guard=false;
   }
 }
 const hasShield=(p:Player)=>heroProfileOf(p).equipment.offhand?.kind==='shield';

@@ -310,7 +310,7 @@ export function damagePlayer(player: Player, amount: number, indoors = false, so
     player.poisonTicksRemaining = 0;
     // Q3b.3: a band that beat the hero takes part of the army's carried spoils (spoils.ts).
     onHeroBeaten(player);
-    // First days: a raid in which a hero is beaten was not survived; the next one is the next chance (firstDays.ts).
+    // The coach: a raid in which a hero is beaten was not survived; the next one is the next chance (coach.ts).
     const progress = clans.find((c) => c.id === (player.clan ?? 0))?.progress;
     if (progress?.firstRaid !== undefined && nightlyRaidActive(player.clan ?? 0)) delete progress.firstRaid;
     // Q4.16: the hero is down: captured, robbed or wounded, seldom dead (downed.ts); the instant respawn below is the legacy rule.

@@ -10,6 +10,7 @@ import { CRIER_MUTE_PREF } from "@colony/shared/crier";
 import { ADVENTURE_CAM_PREF, START_STRATEGY_PREF } from "./adventure";
 import { DEFAULT_HERO_APPEARANCE, autosaveNumber, cleanWorldRules, saveSlotLabel, worldRulesText } from "@colony/shared/protocol";
 import type { Difficulty, SaveInfo, SaveSlot, WorldRules } from "@colony/shared/protocol";
+import { COACH_PREF } from "./coachPref";
 import {matchAddress,matchHttpUrl,latestSave,isMatchInfo,type StartupPrefs} from "./startup";
 import { CAMPAIGN_WORLD_SIZE } from "@colony/shared/campaign";
 import { sound } from "./soundTriggers";
@@ -18,7 +19,7 @@ import { sound } from "./soundTriggers";
 export const menuPrefs:StartupPrefs={
  entry:'join',joinClan:'0',preferredDifficulty:'normal',preferredWorldSize:1024,pendingLoadSlot:null,
  preferredCreative:new URLSearchParams(location.search).get('mode')==='creative',
- preferredRules:{},preferredStart:undefined,
+ preferredRules:{},preferredStart:undefined,noCoach:localStorage.getItem(COACH_PREF)==='off',
  preferredSolo:new URLSearchParams(location.search).get('mode')==='solo',
  enforceGameMode:false,pendingCreatorAppearance:null,
 };
@@ -323,7 +324,10 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
   const mode=document.getElementById('menu-mode') as HTMLSelectElement;
   mode.value=menuPrefs.preferredCreative?'creative':menuPrefs.preferredSolo?'solo':'colony';
   document.getElementById('menu-start')!.addEventListener('click',()=>showPanel(newPanel));
-  mode.addEventListener('change',newSummary);
+  const coachBox=document.getElementById('menu-coach') as HTMLInputElement,coachRow=()=>{coachBox.closest('label')!.hidden=mode.value==='creative';};
+  coachBox.checked=!menuPrefs.noCoach;coachRow();
+  coachBox.addEventListener('change',()=>{menuPrefs.noCoach=!coachBox.checked;localStorage.setItem(COACH_PREF,coachBox.checked?'on':'off');});
+  mode.addEventListener('change',()=>{newSummary();coachRow();});
   document.getElementById('menu-new-back')!.addEventListener('click',()=>showPanel(mainPanel));
   document.getElementById('menu-new-settings')!.addEventListener('click',()=>{settingsReturn=newPanel;showPanel(settingsPanel);});
   document.getElementById('menu-new-go')!.addEventListener('click',()=>{menuPrefs.preferredCreative=mode.value==='creative';menuPrefs.preferredSolo=mode.value==='solo'||mode.value==='knight';menuPrefs.preferredStart=mode.value==='solo'?'wanderer':mode.value==='knight'||mode.value==='exile'?mode.value:undefined;menuPrefs.preferredWorldSize=newSize();startGame('new');});

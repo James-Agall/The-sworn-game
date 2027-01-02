@@ -51,7 +51,6 @@ import { winterCheck } from "./winterCheck.js";
 import { modeTipsLeft, sanitizeModeTips } from "./modeTips.js";
 import { RANK_GOALS, RANK_NAMES, RANK_UNLOCKS, RANK_UPGRADES, rankLine } from "@colony/shared/ranks";
 import { rankHooks, ranksOn } from "./rankHooks.js";
-import { firstDaysList, sanitizeFirstDays } from "./firstDays.js";
 import { tavernTip } from "./tavernTip.js";
 import { agriForSave, agriInfo, sanitizeAgri } from "./agri.js";
 import { BRONZE_TOOL_SPEED, MINT_GOLD_PER_COIN, JEWELLERY_LUXURIES } from "@colony/shared/industry";
@@ -837,9 +836,9 @@ function buildSnapshot(): ProgressionSnapshot {
   for (const t of CHAIN_TILES) if (tileIndicesOf(t).some((i) => clanIdAtIndex(i) === state.clan.id && ownerAt(i) === 0)) built.push(t);
   const why = prospectShort();
   const prospect = { label: state.progress.prospecting ? "Prospector out surveying" : "Send a prospector (stone pick + knife)", ok: why === "", reason: why };
-  const firstDays = firstDaysList(), modeTips = modeTipsLeft(), check = winterCheck();
+  const modeTips = modeTipsLeft(), check = winterCheck();
   const rank = rankHooks.view();
-  return { ...(rank ? { rank } : {}), ...(firstDays ? { firstDays } : {}), ...(modeTips ? { modeTips } : {}), ...(check ? { winterCheck: check } : {}), open, items, locked, next, crafts, prospect, built, trades: tradeInfos() };
+  return { ...(rank ? { rank } : {}), ...(modeTips ? { modeTips } : {}), ...(check ? { winterCheck: check } : {}), open, items, locked, next, crafts, prospect, built, trades: tradeInfos() };
 }
 
 // ---- saves ----
@@ -866,7 +865,6 @@ export function progressForSave(c: Clan): ClanProgress {
     ...(c.progress.tavernTold ? { tavernTold: true } : {}),
     ...(sanitizeReign(c.progress.reign) ? { reign: sanitizeReign(c.progress.reign) } : {}),
     ...(c.progress.recipeBook?.length ? { recipeBook: [...c.progress.recipeBook] } : {}),
-    ...(c.progress.firstDays?.length ? { firstDays: [...c.progress.firstDays] } : {}),
     ...(sanitizeModeTips(c.progress.modeTips).length ? { modeTips: sanitizeModeTips(c.progress.modeTips) } : {}),
     ...(c.progress.firstRaid !== undefined ? { firstRaid: c.progress.firstRaid } : {}),
     ...(c.progress.winterPrepYear !== undefined ? { winterPrepYear: c.progress.winterPrepYear } : {}),
@@ -907,7 +905,6 @@ export function restoreProgress(c: Clan, saved: ClanProgress | undefined) {
     if (saved.tavernTold === true) c.progress.tavernTold = true;
     const book = Array.isArray(saved.recipeBook) ? DISH_IDS.filter((d) => saved.recipeBook!.includes(d)) : [];
     if (book.length) c.progress.recipeBook = book;
-    if (sanitizeFirstDays(saved.firstDays).length) c.progress.firstDays = sanitizeFirstDays(saved.firstDays);
     if (sanitizeModeTips(saved.modeTips).length) c.progress.modeTips = sanitizeModeTips(saved.modeTips);
     if (typeof saved.firstRaid === "number") c.progress.firstRaid = saved.firstRaid;
     if (typeof saved.winterPrepYear === "number") c.progress.winterPrepYear = saved.winterPrepYear;

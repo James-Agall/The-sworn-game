@@ -1319,6 +1319,7 @@ export interface WorldRules {
   raids?: "fewer" | "more"; // every other night / two bands every third night once the first nights are over
   upkeep?: "light" | "strict"; // soldiers' and crews' food and wages x UPKEEP_RULE_MULT
   hardcore?: true; // a hero who loses a fight dies (Q4.16)
+  coach?: false; // the coach of the first day stays away (server/src/coach.ts)
   start?: StartId; // Q6.5: how the story begins (server/src/starts.ts); left out: a hero founding a fresh town
 }
 export type StartId = "wanderer" | "knight" | "exile";
@@ -1328,6 +1329,7 @@ export function cleanWorldRules(raw: unknown): WorldRules {
   return {
     ...(r.raids === "fewer" || r.raids === "more" ? { raids: r.raids } : {}),
     ...(r.upkeep === "light" || r.upkeep === "strict" ? { upkeep: r.upkeep } : {}),
+    ...(r.coach === false ? { coach: false as const } : {}),
     ...(r.hardcore === true ? { hardcore: true as const } : {}),
     ...(r.start === "wanderer" || r.start === "knight" || r.start === "exile" ? { start: r.start } : {}),
   };
@@ -1401,8 +1403,6 @@ export interface TownCenterSnapshot {
 
 // Progression tree (shared/src/progression.ts): the active clan's items (count per quality grade 1-3), the
 // building types still locked and what each needs, the Next steps lines and the hand recipes.
-// Q5.3: the first days' list (server/src/firstDays.ts); gone once every line is done.
-export interface FirstDaysGoal { label: string; hint: string; done: boolean }
 // Q5.12: the first winter's check (server/src/winterCheck.ts). snowIn 0: it is winter; winterDays: what must still last.
 export interface WinterCheckLine { label: string; text: string; ok: boolean }
 export interface WinterCheckSnapshot { snowIn: number; winterDays: number; lines: WinterCheckLine[] }
@@ -1412,7 +1412,6 @@ export type ModeTip = (typeof MODE_TIPS)[number];
 export interface ProgressionSnapshot {
   // F24: the town's rank and the goals of the next one.
   rank?: import("./ranks.js").RankView;
-  firstDays?: FirstDaysGoal[];
   modeTips?: { id: ModeTip; due: boolean }[];
   winterCheck?: WinterCheckSnapshot;
   // true: no gates (creative "unlock all", or the test-only unlock).
@@ -1634,6 +1633,8 @@ export type ClientMessage =
   | {type:"partyCommand";id:string;command:PartyCommand}
   // Q3.14: give a companion role to a Keep hero (heroId "" empties it); slot: the task force a captain leads.
   | {type:"modeTipSeen";tip:ModeTip}
+  // The coach (server/src/coach.ts): a read step is read, this step or all of it is put away, or it starts over.
+  | {type:"coach";what:import("./coach.js").CoachStep|"skip"|"off"|"restart"}
   | {type:"stewardOrder";objective?:StewardObjective;answer?:boolean}
   | {type:"assignRole";role:PartyRoleId;heroId:string;slot?:number}
   | { type: "join"; name?: string }

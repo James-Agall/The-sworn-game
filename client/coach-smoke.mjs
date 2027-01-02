@@ -1,0 +1,64 @@
+// The coach in a real browser: its card, glows, arrow and straw man, from New Game's box to the Guide's button.
+//   SWORN_DIST=<built client> node client/coach-smoke.mjs [--port N] [--out DIR]
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+import { startBrowserGame, sleep } from "./browser-harness.mjs";
+const args = process.argv.slice(2), arg = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
+const OUT = path.resolve(arg("out", "coach-shots"));
+mkdirSync(OUT, { recursive: true });
+Object.assign(process.env, { SWORN_MODE: "colony", SWORN_COACH: "1" });
+const g = await startBrowserGame({ port: Number(arg("port", "32420")), width: 1366, height: 768, shotDir: OUT });
+const { page, hook, check, shot } = g, px = (t) => (t + 0.5) * 32;
+const title = () => page.evaluate(() => { const c = document.getElementById("coach-card"); return !c || c.hidden || c.classList.contains("coach-done") ? "" : c.querySelector("h3").textContent; });
+const until = async (want, ms = 6000) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(150)) if (await title() === want) return true; console.log(`  (shows "${await title()}")`); return false; };
+const lit = () => page.evaluate(() => [...document.querySelectorAll(".coach-glow")].map((e) => e.id || e.textContent.trim().slice(0, 20)).join());
+const press = (t) => page.locator("#coach-card button", { hasText: t }).click();
+const hold = async (key, ms) => { await page.keyboard.down(key); await sleep(ms); await page.keyboard.up(key); };
+try {
+  await hook("setRaids", { enabled: false });
+  check(await until("Walk"), "a new game starts with the first step");
+  await shot("coach-1-walk.png");
+  await hold("s", 1500); await hold("d", 1500); await hold("a", 1500);
+  check(await until("Gather by hand"), "walking ticks it");
+  await sleep(300);
+  check(await page.evaluate(() => !document.getElementById("coach-arrow").hidden), "an arrow points at a tree");
+  await shot("coach-2-gather.png");
+  await press("Skip");
+  check(await until("Your town at a glance") && await lit() === "colony-header", `the top bar glows (${await lit()})`);
+  await press("Got it");
+  check(await until("See it from above") && await lit() === "strategy-btn", "the strategy button glows");
+  await page.keyboard.press("Tab");
+  check(await until("Build a home"), "going up ticks it");
+  await sleep(900);
+  check(await lit() === "build-panel-toggle", `the Build tab glows (${await lit()})`);
+  await shot("coach-3-build-tab.png");
+  await page.locator("#build-panel-toggle").click(); await sleep(500);
+  check((await lit()).startsWith("Cottage"), `then Cottage (${await lit()})`);
+  await shot("coach-4-cottage.png");
+  check(await page.evaluate(() => document.getElementById("mode-tip").hidden), "no second tip over it");
+  await press("Skip"); await until("Give someone a job"); await press("Skip"); await until("Feed your people"); await press("Skip");
+  check(await until("Back to your hero"), "then back down");
+  await page.keyboard.press("Tab");
+  check(await until("What to aim for") && await lit() === "goal-tracker", "the goal card glows");
+  await press("Got it");
+  check(await until("Hire at the tavern"), "then the tavern"); await sleep(300); await shot("coach-5-tavern.png");
+  await press("Skip"); await until("Train a soldier"); await press("Skip");
+  check(await until("Learn to fight"), "then fighting");
+  const d = await page.evaluate(() => window.__snap.life.coachDummy);
+  await hook("teleportPlayer", { x: px(d[0]) - 24, y: px(d[1]) }); await sleep(1500);
+  const at = await page.evaluate(() => { const a = document.getElementById("coach-arrow").getBoundingClientRect(); return { x: a.x + a.width / 2, y: a.bottom + 40 }; });
+  await shot("coach-6-straw-man.png");
+  for (let i = 0; i < 6; i++) { await page.mouse.click(at.x, at.y); await sleep(700); }
+  check(/3 of 3/.test(await page.evaluate(() => document.getElementById("coach-card").textContent)), "blows on the straw man count");
+  await shot("coach-7-struck.png");
+  await page.keyboard.press("Shift"); await sleep(900);
+  check(await until("Raiders tonight"), "and a dodge ends it");
+  await press("Turn off"); await sleep(600);
+  check(await title() === "" && await lit() === "" && await page.evaluate(() => document.getElementById("coach-arrow").hidden), "Turn off puts it all away");
+  await page.keyboard.press("Shift+?"); await sleep(500);
+  await page.evaluate(() => [...document.querySelectorAll("#guide-nav button")][1].click()); await sleep(200);
+  await shot("coach-8-guide.png");
+  await page.locator("#guide-body button", { hasText: "Show me how to play" }).click();
+  check(await until("Walk"), "the Guide brings it back");
+} catch (e) { check(false, `stopped early: ${e.message}`); await shot("coach-error.png"); }
+await g.finish();

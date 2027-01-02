@@ -5,6 +5,7 @@ import { escortHooks } from "./prisonStore.js";
 import "./recentLog.js"; // first: keeps the log lines of everything below
 import { sendReign } from "./reign.js";
 import { modeTipSeen } from "./modeTips.js";
+import { noteCoach, startCoach } from "./coach.js";
 import { EventEmitter } from "node:events";
 import { REPLAY, recordJoin, recordLeave, recordMessage, recordStep, replay } from "./recording.js";
 import { calendarSnapshot } from "./today.js";
@@ -252,7 +253,10 @@ function acceptConnection(socket: WebSocket, req: IncomingMessage, as?: string) 
     player.clan = clans[back.clan] ? back.clan : 0;
   } else if (clanParam === "new") {
     const founded = foundClan(player);
-    if (founded) broadcastEvent("milestone", `A new clan is founded: ${founded.name}`);
+    if (founded) {
+      broadcastEvent("milestone", `A new clan is founded: ${founded.name}`);
+      if (state.rules.coach !== false) startCoach(player);
+    }
     else sendTo(player, { type: "event", category: "build", text: "No room to found a new clan: you join the colony" });
   } else if (/^\d{1,3}$/.test(clanParam) && clans[Number(clanParam)]) {
     player.clan = Number(clanParam);
@@ -463,6 +467,7 @@ function handleMessage(player: Player, message: ClientMessage) {
     clearCreativeTargets(player, message.unitIds);
     handleCommandMove(ownUnits(player, message.unitIds), message.x, message.y, message.squad);
   } else if (message.type === "follow") {
+    noteCoach(player, "troops");
     handleFollow(player, message.unitIds, message.on);
   } else if (message.type === "reviveFollower") {
     withClan(clanOf(player), () => handleReviveFollower(player, message.id));
@@ -631,7 +636,10 @@ function handleMessage(player: Player, message: ClientMessage) {
     sendTo(player, { type: "army", ...armySnapshot(player) });
   } else if (message.type === "modeTipSeen") {
     modeTipSeen(message.tip);
+  } else if (message.type === "coach") {
+    noteCoach(player, message.what);
   } else if (message.type === "armyOrder") {
+    noteCoach(player, "troops");
     handleQuickOrder(player, message.order);
     sendTo(player, { type: "army", ...armySnapshot(player) });
   } else if (message.type === "townDismiss") {

@@ -4,6 +4,7 @@
 // old seat. Each has a reign goal, said at the start and when the reign ends (Q7.5's summary reads reignGoal too).
 import { TILE_SIZE, TileType, type StartId } from "@colony/shared/protocol";
 import { broadcastEvent } from "./net.js";
+import { startCoach } from "./coach.js";
 import { colonists, gravestones, heroProfiles, players, sites, state } from "./state.js";
 import { inBounds, ownerAt, tileIndex } from "./tiles.js";
 import { setTile } from "./chunks.js";
@@ -31,6 +32,7 @@ newWorldStart.run = () => {
   if (state.solo) applySoloStart();
   if (start === "knight") knight();
   else if (start === "exile") exile();
+  if (state.rules.coach !== false) for (const p of players.values()) if ((p.clan ?? 0) === 0) startCoach(p);
   if (start) broadcastEvent("milestone", `Your aim: ${reignGoal()!.text}`);
 };
 

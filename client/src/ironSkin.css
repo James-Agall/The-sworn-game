@@ -249,7 +249,7 @@ body.interior-mode #control-buttons { background:var(--panel); }
    so the world shows through the boxes around the edge. Windows full of text are darker. */
 :root { --panel:#14110ec4;--raise:#ffffff1f;--raise-2:#ffffff33;--line:#ffffff24;--accent:#f0955a;--ink:#fbf3e2;--ink-soft:#e8dcc5;--ink-faint:#cbbfa9;--head:#ffd08a;--rim:#0d0a08;
   --frame:url("/menu/frame.svg") 12 fill / 12px / 0 stretch;--frame-window:url("/menu/frame-window.svg") 12 fill / 12px / 0 stretch; }
-html body :is(#economy-panel,#build-panel,#hl-dialogue,#goal-tracker,#hero-bar,#town-card,#key-strip,#combat-guide,#minimap-frame,#person-card,#mode-tip,#command-bar,#regiment-cards,#hero-hotbar .hh-slots,#army-strip) {
+html body :is(#economy-panel,#build-panel,#hl-dialogue,#goal-tracker,#hero-bar,#town-card,#key-strip,#combat-guide,#minimap-frame,#person-card,#coach-card,#mode-tip,#command-bar,#regiment-cards,#hero-hotbar .hh-slots,#army-strip) {
   border:12px solid transparent!important;border-image:var(--frame)!important;border-radius:0!important;background:none!important;box-shadow:none!important;padding:3px 6px 5px!important; }
 html body :is(#zone-panel,#blueprint-panel,#loot-panel,#store-panel,#party-panel,#family-panel,#prison-panel,#city-watch-panel,#home-editor,#creative-panel,.menu-group-list,#menu-dropdown-list,
   #craft-window,#towns-window,#army-window,#work-panel,#progression-book,#quest-panel,#chronicle-panel,#building-panel,#trade-panel,#hero-sheet.menu-scroll,#settings-modal-scroll,#guide-modal>.menu-scroll) {
@@ -259,7 +259,7 @@ html body :is(#hero-hotbar .hh-slots,#army-strip,#combat-guide) { padding:0 2px!
 #main-menu>.menu-scroll { --head:#f3ead6; }
 #colony-header { background:var(--panel)!important;box-shadow:inset 0 -3px 0 var(--rim),inset 0 -6px 0 #ffffff24!important; }
 :is(#economy-panel-toggle,#build-panel-toggle) { border:3px solid var(--rim)!important;border-radius:0!important; }
-:is(.bp-head>span:first-child,#hs-title,.cw-head h2,.tw-head h2,.aw-head h2,#progression-book h2,#hl-who,#goal-tracker .goal-heading,#hero-bar #hb-name,#zone-panel>div:first-child,#family-panel h3,#mode-tip h3),html body>:not(#main-menu) .menu-title { color:var(--head)!important;font-family:var(--font-title)!important;font-weight:500; }
+:is(.bp-head>span:first-child,#hs-title,.cw-head h2,.tw-head h2,.aw-head h2,#progression-book h2,#hl-who,#goal-tracker .goal-heading,#hero-bar #hb-name,#zone-panel>div:first-child,#family-panel h3,#coach-card h3,#mode-tip h3),html body>:not(#main-menu) .menu-title { color:var(--head)!important;font-family:var(--font-title)!important;font-weight:500; }
 :is(#goal-tracker .goal-heading,#hero-bar #hb-name) { font-size:18px; }
 
 /* Buttons are blocks with a lit top edge; they sink when pressed. */

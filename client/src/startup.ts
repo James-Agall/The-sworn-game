@@ -11,11 +11,12 @@ export interface StartupPrefs {
  preferredCreative:boolean;
  preferredSolo:boolean;
  preferredRules:WorldRules;
+ noCoach?:boolean; // New Game's "Show me how to play" is not ticked
  preferredStart?:StartId; // Q6.5: this session's restarts begin the same way
  enforceGameMode:boolean;
  pendingCreatorAppearance:HeroAppearance|null;
 }
-export const newWorldRules=(p:Pick<StartupPrefs,'preferredRules'|'preferredStart'>):WorldRules=>({...p.preferredRules,...(p.preferredStart?{start:p.preferredStart}:{})});
+export const newWorldRules=(p:Pick<StartupPrefs,'preferredRules'|'preferredStart'|'noCoach'>):WorldRules=>({...p.preferredRules,...(p.preferredStart?{start:p.preferredStart}:{}),...(p.noCoach?{coach:false as const}:{})});
 // Consume startup effects once. Merely joining must never reset a world, claim settings or change a hero.
 export function startupMessages(p:StartupPrefs):ClientMessage[]{
  if(p.entry==='join')return [];

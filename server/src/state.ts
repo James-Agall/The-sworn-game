@@ -307,7 +307,7 @@ export interface ConstructionFields {
   // the new world (rules.hardcore below) and saved.
   hardcore: boolean;
   // Q6.4: how often raids come and what soldiers cost (hardcore is kept above).
-  rules: Pick<WorldRules, "raids" | "upkeep" | "start"> & { seat?: string }; // seat: the exiled lord's old town (starts.ts)
+  rules: Pick<WorldRules, "raids" | "upkeep" | "start" | "coach"> & { seat?: string }; // seat: the exiled lord's old town (starts.ts)
   // Modular building phases 2-3 (COLONY_LEGACY_BUILD=1, test hooks only): suites written before rooms and zones may
   // still place Bakeries / Blacksmiths outside a roofed room and new Farm Plots / Hemp Fields (normal play: no).
   legacyBuild: boolean;
@@ -414,9 +414,8 @@ export interface ClanProgress {
   tavernTold?: boolean;
   // Q5.11 (modeTips.ts): the mode tips already seen.
   modeTips?: string[];
-  // Q5.3 (firstDays.ts): the first days' goals done, and the day the raid to survive set out (gone if a hero
-  // was beaten while it was on: the next raid counts instead, combat.ts).
-  firstDays?: string[];
+  // The day the first raid to survive set out (gone if a hero was beaten while it was on: the next raid counts
+  // instead, combat.ts); the coach's last step (coach.ts).
   firstRaid?: number;
   // Agriculture extras (server/src/agri.ts; optional: older saves have none): dawns the sourdough starter has gone
   // untended, food units spoiled at the last dawn, sick people (colonist id -> dawns left) and the spoilage remainders

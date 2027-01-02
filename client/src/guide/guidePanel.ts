@@ -138,6 +138,9 @@ export interface GuideApi {
 }
 
 // Opens the guide from elsewhere (modeTips.ts); set by setupGuide.
+let showMe: (() => void) | undefined;
+// In a running game: the first page has a button that starts the coach over (main.ts).
+export const setShowMe = (fn: () => void) => { showMe = fn; };
 export let openGuide: (page?: string) => void = () => {};
 
 export function setupGuide(): GuideApi {
@@ -216,6 +219,13 @@ export function setupGuide(): GuideApi {
   }
 
   function renderTopic(t: GuideTopic) {
+    if (t === TOPICS[0] && showMe) {
+      const b = el("button", "cmd-btn", "Show me how to play");
+      b.type = "button";
+      b.title = "Starts the coach (lower left) from its first step; what you have done already is passed over";
+      b.addEventListener("click", () => { close(); showMe!(); });
+      body.append(b);
+    }
     body.append(el("h3", undefined, t.title), el("p", "guide-blurb", t.blurb));
     const rows = t.bindings.map((id) => BINDING_BY_ID.get(id)).filter((b): b is Binding => !!b);
     if (rows.length) {

@@ -31,7 +31,7 @@ export async function startBrowserGame({ port, width = 1280, height = 800, shotD
   const tsx = [path.join(ROOT, "server/node_modules/tsx/dist/cli.mjs"), path.join(ROOT, "node_modules/tsx/dist/cli.mjs")].find((p) => existsSync(p));
   const server = spawn(process.execPath, [tsx, path.join(ROOT, "server/src/index.ts")], {
     cwd: path.join(ROOT, "server"),
-    env: { ...process.env, PORT: String(port), COLONY_SAVE_DIR: saveDir, COLONY_TEST_HOOKS: "1", COLONY_WORLD_SIZE: SIZE, COLONY_WORLD_SEED: process.env.SWORN_WORLD_SEED ?? "42", COLONY_HOST: "127.0.0.1" },
+    env: { SWORN_COACH: "0", ...process.env, PORT: String(port), COLONY_SAVE_DIR: saveDir, COLONY_TEST_HOOKS: "1", COLONY_WORLD_SIZE: SIZE, COLONY_WORLD_SEED: process.env.SWORN_WORLD_SEED ?? "42", COLONY_HOST: "127.0.0.1" },
     stdio: ["ignore", "pipe", "pipe"], detached: true,
   });
   let serverLog = "";

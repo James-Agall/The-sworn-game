@@ -116,8 +116,6 @@ export function setupProgressionPanel(deps: ProgressionPanelDeps): ProgressionPa
       return;
     }
     const next = p.open ? ["Everything is unlocked."] : [...p.next];
-    const first = p.firstDays?.find((g) => !g.done);
-    if (first) next.unshift(`First days ${p.firstDays!.filter((g) => g.done).length}/${p.firstDays!.length}: ${first.label}`);
     nextBarTextEl.textContent = next.slice(0, 2).join("  ·  ");
     nextBarTextEl.title = `${next.join("\n")}\n(click for the whole progression)`;
     progressCraftsEl.replaceChildren();
@@ -264,22 +262,6 @@ export function setupProgressionPanel(deps: ProgressionPanelDeps): ProgressionPa
     const p = latestProgression;
     progressTreeEl.replaceChildren();
     if (!p) return;
-    if (p.firstDays) {
-      const box = document.createElement("div");
-      box.className = "pt-chain pt-first";
-      const name = document.createElement("div");
-      name.className = "pt-name";
-      name.textContent = "Your first days";
-      box.append(name, ...p.firstDays.map((g) => {
-        const line = document.createElement("div");
-        line.className = g.done ? "pt-goal done" : "pt-goal";
-        const label = document.createElement("b");
-        label.textContent = `${g.done ? "\u2713" : "\u25CB"} ${g.label}`;
-        line.append(label, g.done ? "" : `: ${g.hint}.`);
-        return line;
-      }));
-      progressTreeEl.append(box);
-    }
     if (p.winterCheck) {
       const c = p.winterCheck, box = document.createElement("div"), name = document.createElement("div"), note = document.createElement("div");
       box.className = "pt-chain pt-winter";

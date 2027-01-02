@@ -42,6 +42,7 @@
     "./towns": "./src/towns.ts",
     "./overlays": "./src/overlays.ts",
     "./troopLines": "./src/troopLines.ts",
+    "./coach": "./src/coach.ts",
     "./cooking": "./src/cooking.ts",
     "./work": "./src/work.ts",
     "./npcStats": "./src/npcStats.ts",

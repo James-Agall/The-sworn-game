@@ -2,6 +2,7 @@ import "./clientLog"; // first: keeps early page errors for Settings > Copy log
 import { onAchievements, onReignEnd, setupReignEnd } from "./reign";
 import { createHeroWork } from "./game/heroWork";
 import { setupModeTips } from "./modeTips";
+import { setupCoach } from "./coach";
 import { setupQuickOrders } from "./quickOrders";
 import { useMods } from "./mods";
 import { installKeymap } from "./keymap";
@@ -33,7 +34,7 @@ import {heroFrame,loadHeroArt,heroSpriteScale,heroToolDuration} from "./heroRend
 import type {HeroTool} from "@colony/shared/herolife";
 import {startupMessages} from "./startup";
 import { menuPrefs, setupMainMenu, setActiveDifficulty, setActiveRules, saveSlotLabel, clanParam } from "./menu";
-import { setupGuide } from "./guide/guidePanel";
+import { setShowMe, setupGuide } from "./guide/guidePanel";
 import { setupEconomyPanel } from "./economyPanel";
 import "./economySkin.css";
 import "./menuSkin.css";
@@ -2236,7 +2237,7 @@ async function main() {
   let lastGoalIndex = -1;
 
   const partyUi=setupPartyUi(sendMessage);
-  let modeTips: ReturnType<typeof setupModeTips> | undefined;
+  let modeTips: ReturnType<typeof setupModeTips> | undefined, coach: ReturnType<typeof setupCoach> | undefined;
   let wasNight = false;
   let minimapTurn = false;
   socket.addEventListener("message", (event) => {
@@ -2261,6 +2262,7 @@ async function main() {
       heroPredictor.reset(); serverClock.reset(); lastSnapshotTick = -1; predictionOn = false;
       partyUi.reset();
       modeTips?.reset();
+      coach?.reset();
       heroWork.reset();
       clearRaidWarnings();
       groundUi.clear();
@@ -2353,6 +2355,7 @@ async function main() {
         heroLifeRef.ui?.onLife(message.life);
         heroToolsRef.ui?.onLife(message.life);
         heroWork.onLife(message.life);
+        coach?.onLife(message.life);
       }
       syncColonists(message.colonists, message.isNight);
       syncMobs(boundPrisoners.withMobs(message.mobs, message.bound));
@@ -3186,8 +3189,19 @@ async function main() {
     send: (msg) => sendMessage(msg),
     open: { strategy: toggleStrategy, campaign: toggleCampaign },
     inMode: (id) => (id === "strategy" ? strategyCam.inStrategy : worldMap.open),
-    busy: () => !!interiorRef.ui?.active() || !document.getElementById("main-menu")!.hidden,
+    busy: () => !!interiorRef.ui?.active() || !document.getElementById("main-menu")!.hidden || !!coach?.on(),
   });
+  coach = setupCoach({
+    send: (msg) => sendMessage(msg),
+    toScreen: (tx, ty) => { const r = app.canvas.getBoundingClientRect(); return { x: r.left + worldLayer.position.x + (tx + 0.5) * tileSize * camZoom, y: r.top + worldLayer.position.y + (ty + 0.5) * tileSize * camZoom }; },
+    me: () => { const me = latestPlayersForSpells.find((p) => p.id === myId); return me && { x: me.x / tileSize, y: me.y / tileSize }; },
+    toolButton: (t) => toolButtonEls.get(t),
+    up: () => strategyCam.inStrategy,
+    away: () => !!interiorRef.ui?.active() || worldMap.open || !document.getElementById("main-menu")!.hidden,
+    layer: tileSpriteLayer, tile: () => tileSize, zOf: (x, y) => groundDepth(x, y, worldTilesX, tileSize),
+  });
+  app.ticker.add(() => coach!.tick(performance.now()));
+  setShowMe(() => sendMessage({ type: "coach", what: "restart" }));
   // F8: every window from one bar, in groups (game/menus.ts).
   const press = (id: string) => () => document.getElementById(id)!.click();
   manageStyles();

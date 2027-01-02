@@ -18,6 +18,7 @@ import { anchorOfTile, footprintHitPoint, inBounds, ownerAt, placedFootprint, ti
 import { hostileColonistInReach } from './creative.js';
 
 import { noteHeroHunt } from './herolife.js';
+import { coachHooks } from './coachHooks.js';
 import { enemyGuardMultiplier } from './duelCombat.js';
 
 export function worldCombatSight(a:{x:number;y:number},b:{x:number;y:number}):boolean {
@@ -58,6 +59,8 @@ export function resolvePlayerStrike(p:Player,s:CombatStrike,mult:number,origin:{
   for(const a of wildlife.values())if(nearby(a))targets.push({x:a.x,y:a.y,radius:7,hit:()=>{effect(a);if(damageWildlife(a,damage,p.x,p.y,null)){state.stock.meat+=WILDLIFE_CONFIG[a.kind].meat;addItem('hide',1);noteHeroHunt(p);}}});
   const hostile=hostileColonistInReach(p,Infinity,s.reach);
   if(hostile)targets.push({x:hostile.x,y:hostile.y,radius:7,hit:()=>{effect(hostile);damageColonist(hostile,damage);}});
+  const straw=coachHooks.target(p);
+  if(straw&&nearby(straw))targets.push({...straw,radius:9,hit:()=>{effect(straw);straw.hit();}});
   const hits=targets.filter(t=>strikeContains(s,origin,t,t.radius)&&worldCombatSight(origin,t)).sort((a,b)=>Math.hypot(a.x-origin.x,a.y-origin.y)-Math.hypot(b.x-origin.x,b.y-origin.y)).slice(0,s.maxTargets);
   // Q3b.4: a swing that lands wears the weapon once.
   if(hits.length){for(const t of hits)t.hit();wearHeroWeapon(heroProfileOf(p));return true;}

@@ -16,7 +16,6 @@ import { tileIndicesOfAny, tileTypesWhere } from "./chunks.js";
 import { formatReward, grantReward } from "./worldgen.js";
 
 import { broadcastEvent } from "./net.js";
-import { updateFirstDays } from "./firstDays.js";
 import { rankHooks } from "./rankHooks.js";
 import { WINTER_PREP_REWARD } from "@colony/shared/winter";
 
@@ -142,7 +141,7 @@ export function refreshGoalSnapshot(progress?: { progress: number; target: numbe
 
 // silent: catch up without rewards or toasts (an old save loaded with no goal state).
 export function evaluateGoals(silent = false) {
-  if (!silent) { evaluateWinterPrep(); updateFirstDays(); rankHooks.update(); reignHooks.update(); }
+  if (!silent) { evaluateWinterPrep(); rankHooks.update(); reignHooks.update(); }
   const goals = activeGoals();
   while (state.goalIndex < goals.length) {
     const goal = goals[state.goalIndex];

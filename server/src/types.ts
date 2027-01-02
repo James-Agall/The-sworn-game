@@ -1336,6 +1336,7 @@ export interface HeroProfile {
   npcStats?: import("@colony/shared/npcStats").PersonStats;
 }
 export interface HeroLife {
+  coach?: import("@colony/shared/coach").CoachState;
   partyLife?:PartyLife;
   conversations?:{npc:string;memory:TalkMemory}[];
   pack: Partial<Record<PackGood, number>>;
