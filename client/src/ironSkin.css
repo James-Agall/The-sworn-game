@@ -6,6 +6,8 @@
 @font-face { font-family:"Alegreya SC";font-weight:500;font-display:swap;src:url("/fonts/alegreya-sc-latin-500-normal.woff2") format("woff2"); }
 @font-face { font-family:"Grenze";font-weight:500;font-display:swap;src:url("/fonts/grenze-latin-500-normal.woff2") format("woff2"); }
 @font-face { font-family:"Grenze";font-weight:700;font-display:swap;src:url("/fonts/grenze-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family:"Jacquard 24";font-weight:400 600;font-display:swap;src:url("/fonts/jacquard-24-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family:"Jersey 15";font-weight:400 700;font-display:swap;src:url("/fonts/jersey-15-latin-400-normal.woff2") format("woff2"); }
 @font-face { font-family:"Grenze Gotisch";font-weight:500;font-display:swap;src:url("/fonts/grenze-gotisch-latin-500-normal.woff2") format("woff2"); }
 :root {
   --panel:#191715fa; --raise:#2c2824; --raise-2:#3a332b; --line:#4c443a; --accent:#c9472f; --leaf:#86b89f; --gold:#e3b04b;
@@ -14,7 +16,7 @@
   --wood:#6b6052; --wood-dark:#4c443a; --rod-light:#4c443a; --rod-mid:#3a332b; --seal:#c9472f; --seal-dark:#8c2f1e; --seal-ink:#fff;
   --sel-ink:#86b89f; --mood-good:#a5cfa9; --mood-warn:#e6b25e; --mood-bad:#f0917c;
   --font-sans:"Alegreya Sans","Segoe UI",system-ui,sans-serif; --font-serif:"Alegreya Sans","Segoe UI",system-ui,sans-serif;
-  --font-title:"Alegreya SC","Palatino Linotype",Georgia,serif; --font-banner:"Grenze Gotisch","Grenze",Georgia,serif;
+  --font-title:"Alegreya SC","Palatino Linotype",Georgia,serif; --font-banner:"Jacquard 24","Grenze Gotisch","Grenze",Georgia,serif;
   --paper:linear-gradient(transparent,transparent); --burn-lg:var(--paper); --burn-sm:var(--paper); --paper-edge:0 0 0 transparent; --rod:none; --rod-h:none;
   color-scheme:dark; scrollbar-color:#6b6052 transparent;
 }
@@ -155,7 +157,7 @@ body.stockpile-open #regiment-cards { left:484px; }
 #hs-doll>.hs-socket,.hs-socket,#hs-inv .hs-slot-empty { background:#ffffff0a;border-color:var(--line); }
 
 /* The title screen: a banner over the town */
-#main-menu { background:#23301c url("/menu/title.jpg") 32% 0/cover no-repeat;image-rendering:pixelated;overflow:auto;padding:0 16px 24px;box-sizing:border-box;align-items:flex-start; }
+#main-menu { background:#5f5b1f;overflow:auto;padding:0 16px 24px;box-sizing:border-box;align-items:flex-start; }
 #main-menu>.menu-scroll { image-rendering:auto;position:relative;width:min(480px,100%);min-height:min(728px,calc(100vh - 24px));box-sizing:border-box;margin:0 auto;max-height:none;overflow:visible;padding:40px 56px 96px;text-align:center;background:#8f2a22!important;color:#f3ead6!important;border:0!important;border-radius:0!important;box-shadow:none!important;clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 60px),0 100%);
   --ink:#f3ead6;--ink-soft:#f3ead6;--ink-faint:#f0d9c4;--line:#b9574a;--raise:#6f1d17;--raise-2:#1f3148;--mood-bad:#ffd0c0;font-family:"Grenze",Georgia,serif;font-size:18px; }
 #main-menu>.menu-scroll:has(#menu-main[hidden]) { width:min(680px,100%);text-align:left; }
@@ -195,7 +197,30 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
 .mini-panel :is(button,select) { background:#f8efd8!important;color:#392b1d!important;border-color:#a88856!important; }
 
 /* Second pass: every window on the right, one look for the small boxes. */
-#main-menu { background-size:max(175vw,312vh) auto;background-position:70% 0; }
+/* The little world behind it (titleLife.ts) stays put while a long page scrolls. */
+#title-life { position:fixed;inset:0;width:100%;height:100%; }
+/* A page past the first one needs its room for itself. */
+#main-menu>.menu-scroll:has(#menu-main[hidden]) { padding-top:22px; }
+#main-menu>.menu-scroll:has(#menu-main[hidden])::before,#main-menu>.menu-scroll:has(#menu-main[hidden]) .menu-sub { display:none; }
+#menu-new-panel :is(.menu-note,.set-note) { margin:6px 0; }
+/* The starts: pictures of each show behind the banner. */
+#menu-starts { display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0; }
+#menu-starts button { padding:8px 12px;text-align:left;cursor:pointer;color:#f3ead6;background:#6f1d17;border:2px solid transparent;font:500 16px/1.2 "Grenze",Georgia,serif; }
+#menu-starts button:hover { background:#5b1510; }
+#menu-starts button[aria-checked=true] { background:#1f3148;border-color:var(--gold); }
+#menu-starts b { display:block;font-size:20px;font-weight:700; }
+#menu-starts small { font-size:15px;color:#f0d9c4; }
+#menu-mode-field { position:absolute;width:2px;height:2px;overflow:hidden;opacity:0;pointer-events:none; }
+@media(max-width:600px) { #menu-starts { grid-template-columns:1fr; } }
+/* Pixel lettering: titles and big numbers only. Its own sizes, so the squares stay square. */
+#main-menu .menu-title { font-size:72px!important;line-height:.9!important;font-weight:400!important; }
+#main-menu .menu-section { font-size:36px!important;font-weight:400; }
+h1.menu-title:not(#main-menu *) { font:400 54px/1 var(--font-banner)!important; }
+#strip-stores b { font:400 22px/1 "Jersey 15",var(--font-sans);letter-spacing:.3px; }
+/* Bouncy icons (Settings): quick, small, and only the picture. */
+@keyframes hop { 0%,100% { transform:none; } 25% { transform:translateY(-5px) scale(.94,1.08); } 60% { transform:translateY(0) scale(1.1,.9); } 80% { transform:translateY(-2px); } }
+body.bouncy .hop,body.bouncy :is(button,[role=button],.hh-slot,.hs-slot,.hs-socket):is(:hover,:focus-visible):not(:disabled)>:is(img,canvas,.icon) { animation:hop .38s ease-out; }
+@media(prefers-reduced-motion:reduce) { body.bouncy * { animation:none!important; } }
 #colony-header { font-weight:400; }
 #colony-stats :is(span,div) { font-weight:500; }
 html :is(#craft-window,#towns-window,#army-window) { left:auto;right:0;top:48px;bottom:0;transform:none;width:min(920px,100vw);height:auto;max-height:none;padding:16px 20px!important;border-width:0 0 0 1px!important;border-radius:0!important;font-size:15px; }

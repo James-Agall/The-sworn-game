@@ -1,6 +1,8 @@
 import { setupKeySettings } from "./keymap";
 import { setupAchievementsPage } from "./reign";
 import { setupAbout } from "./about";
+import { setupBouncyIcons } from "./cute";
+import { setSavedTown, setTitleScene, startTitleLife, type TitleScene } from "./titleLife";
 import { setupUiScale } from "./uiScale";
 import { setupCopyLog } from "./clientLog";
 import { setupDialogueSetting } from "./dialogueSetting";
@@ -308,7 +310,15 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
   // Q4b.1: a campaign is played on a Colossal world, whatever the map size setting (kept for this session's restarts).
   const newSize=()=>(document.getElementById('menu-mode') as HTMLSelectElement).value==='campaign'?CAMPAIGN_WORLD_SIZE:menuPrefs.preferredWorldSize;
   const newSummary=()=>{const own=worldRulesText(menuPrefs.preferredRules);document.getElementById('menu-new-summary')!.textContent=`${DIFFICULTY_LABEL[menuPrefs.preferredDifficulty]} difficulty · ${newSize()} × ${newSize()} world${own?` · ${own}`:''}`;};
-  const showPanel=(panel:HTMLElement)=>{for(const p of panels)p.hidden=p!==panel;newSummary();};
+  const showPanel=(panel:HTMLElement)=>{for(const p of panels)p.hidden=p!==panel;newSummary();restScene();};
+  // The little world behind the menu shows what the pointer (or the focus) is on, else where you are.
+  let hasSave=false;
+  const START_SCENE:Record<string,TitleScene>={colony:'colony',solo:'solo',knight:'knight',exile:'exile',campaign:'campaign',creative:'creative'};
+  const BUTTON_SCENE:Record<string,TitleScene>={'menu-continue':'saved','menu-load':'saved','menu-start':'colony','menu-join':'join','menu-guide':'guide','menu-settings':'settings','menu-exit':'exit','menu-achievements':'achievements','menu-about':'about'};
+  const restScene=()=>setTitleScene(!newPanel.hidden?START_SCENE[mode.value]??'town':!joinPanel.hidden?'join':!settingsPanel.hidden?'settings':!loadPanel.hidden?'saved':!panels[5].hidden?'about':!panels[6].hidden?'achievements':hasSave?'saved':'town');
+  const point=(e:Event)=>{const b=(e.target as HTMLElement).closest<HTMLElement>('#main-menu button');const s=b&&(b.dataset.start?START_SCENE[b.dataset.start]:BUTTON_SCENE[b.id]);if(s)setTitleScene(s);else restScene();};
+  menu.addEventListener('pointerover',point);menu.addEventListener('focusin',point);menu.addEventListener('pointerleave',restScene);
+  setupBouncyIcons();startTitleLife(menu);
   const startGame=(entry:StartupPrefs['entry'],loadSlot:SaveSlot|null=null)=>{
     if(gameStarted)return;
     menuPrefs.entry=entry;menuPrefs.pendingLoadSlot=loadSlot;menuPrefs.enforceGameMode=entry==='new';
@@ -327,7 +337,14 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
   const coachBox=document.getElementById('menu-coach') as HTMLInputElement,coachRow=()=>{coachBox.closest('label')!.hidden=mode.value==='creative';};
   coachBox.checked=!menuPrefs.noCoach;coachRow();
   coachBox.addEventListener('change',()=>{menuPrefs.noCoach=!coachBox.checked;localStorage.setItem(COACH_PREF,coachBox.checked?'on':'off');});
-  mode.addEventListener('change',()=>{newSummary();coachRow();});
+  // The starts as buttons, so each can be looked at before it is picked. The select behind them keeps the choice.
+  const starts=document.getElementById('menu-starts')!,showStart=()=>starts.querySelectorAll<HTMLButtonElement>('button').forEach(b=>{const on=b.dataset.start===mode.value;b.setAttribute('aria-checked',String(on));b.tabIndex=on?0:-1;});
+  for(const o of Array.from(mode.options)){const b=document.createElement('button'),[name,what]=o.text.split(' — '),n=document.createElement('b'),s=document.createElement('small');b.type='button';b.dataset.start=o.value;b.setAttribute('role','radio');n.textContent=name;s.textContent=what??'';b.append(n,s);starts.append(b);}
+  const pickStart=(b:HTMLButtonElement)=>{mode.value=b.dataset.start!;mode.dispatchEvent(new Event('change'));b.focus();};
+  starts.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button');if(b)pickStart(b);});
+  starts.addEventListener('keydown',e=>{const all=Array.from(starts.querySelectorAll<HTMLButtonElement>('button')),i=all.findIndex(b=>b.dataset.start===mode.value),d=({ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1} as Record<string,number>)[e.key];if(d){e.preventDefault();pickStart(all[(i+d+all.length)%all.length]);}});
+  showStart();
+  mode.addEventListener('change',()=>{newSummary();coachRow();showStart();restScene();});
   document.getElementById('menu-new-back')!.addEventListener('click',()=>showPanel(mainPanel));
   document.getElementById('menu-new-settings')!.addEventListener('click',()=>{settingsReturn=newPanel;showPanel(settingsPanel);});
   document.getElementById('menu-new-go')!.addEventListener('click',()=>{menuPrefs.preferredCreative=mode.value==='creative';menuPrefs.preferredSolo=mode.value==='solo'||mode.value==='knight';menuPrefs.preferredStart=mode.value==='solo'?'wanderer':mode.value==='knight'||mode.value==='exile'?mode.value:undefined;menuPrefs.preferredWorldSize=newSize();startGame('new');});
@@ -338,7 +355,7 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
   document.getElementById('menu-load-back')!.addEventListener('click',()=>showPanel(mainPanel));
   fetch(SAVES_URL,{signal:AbortSignal.timeout(5000)}).then(res=>{if(!res.ok)throw Error();return res.json() as Promise<{saves:SaveInfo[]}>;}).then(({saves})=>{
     if(gameStarted)return;
-    const recent=latestSave(saves);continueSlot=recent?.slot??null;continueBtn.disabled=!recent;
+    const recent=latestSave(saves);hasSave=!!recent;setSavedTown(recent??null);restScene();continueSlot=recent?.slot??null;continueBtn.disabled=!recent;
     continueNote.textContent=recent?`${saveSlotLabel(recent.slot)} · ${describeSave(recent)}`:'No saved game yet. Start a new game or join a match.';
     document.getElementById('menu-load')!.hidden=saves.length===0;
     renderSaveRows(document.getElementById('menu-load-list')!,saves.map(sv=>({slot:sv.slot,info:sv,buttons:[{label:'Load',onClick:()=>startGame('continue',sv.slot)}]})));

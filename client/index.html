@@ -1900,8 +1900,9 @@
         <div id="menu-new-panel" class="menu-panel" hidden>
           <div class="menu-section">New Game</div>
           <p class="menu-note">Choose how your story begins.</p>
-          <label class="menu-field" for="menu-mode">Starting mode
-            <select id="menu-mode"><option value="colony">Colony — begin with a settlement</option><option value="solo">Wanderer — begin alone, with a few coins and basic tools</option><option value="knight">Knight with a retinue — a horse, iron gear and five soldiers, but no home</option><option value="exile">Exiled lord — a half-burned town, and a rival who holds your old seat</option><option value="campaign">Campaign — a Colossal world of many regions to lead a host across</option><option value="creative">Creative — build and experiment</option></select>
+          <div id="menu-starts" role="radiogroup" aria-label="Starting mode"></div>
+          <label id="menu-mode-field" aria-hidden="true">
+            <select id="menu-mode" tabindex="-1"><option value="colony">Colony — begin with a settlement</option><option value="solo">Wanderer — begin alone, with a few coins and basic tools</option><option value="knight">Knight with a retinue — a horse, iron gear and five soldiers, but no home</option><option value="exile">Exiled lord — a half-burned town, and a rival who holds your old seat</option><option value="campaign">Campaign — a Colossal world of many regions to lead a host across</option><option value="creative">Creative — build and experiment</option></select>
           </label>
           <label class="menu-setting" title="A card that teaches the game one step at a time on your real first day"><span>Show me how to play</span><input type="checkbox" id="menu-coach" checked /></label>
           <p id="menu-new-summary" class="set-note"></p>
@@ -2002,6 +2003,7 @@
           <div class="menu-section">Display</div>
           <label class="menu-setting"><span>Show minimap</span><input type="checkbox" id="set-minimap" checked /></label>
           <label class="menu-setting"><span>Local NPC dialogue<small id="set-llm-note" class="set-note" role="status"></small></span><select id="set-llm" disabled><option value="off">Off</option><option value="talk">Talk</option></select></label>
+          <label class="menu-setting"><span>Bouncy icons<small class="set-note">Pictures hop when a store grows or you point at them</small></span><input type="checkbox" id="set-bouncy" checked /></label>
           <label class="menu-setting"><span>Show event notifications</span><input type="checkbox" id="set-events" checked /></label>
           <label class="menu-setting" title="The town crier's calls (raids, births, deaths, weddings, rulings). The Chronicle keeps them either way"><span>Town crier calls</span><input type="checkbox" id="set-crier" checked /></label>
           <label class="menu-setting" title="Close top-down camera locked on your hero (off: the older, wider tactical camera). Applies after a reload"><span>Close adventure camera</span><input type="checkbox" id="set-adventure-cam" checked /></label>

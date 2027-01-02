@@ -1,3 +1,4 @@
+import { hop } from "./cute";
 // Economy panel (DOM): goods stockpile + Market / Gold Shop, left side. Lifted verbatim from main.ts.
 import { PROGRESSION, type ItemId } from "@colony/shared/progression";
 import { modItems } from "@colony/shared/mods";
@@ -388,7 +389,10 @@ export function setupEconomyPanel(deps: EconomyPanelDeps): EconomyPanelUi {
     const store: Record<string, number> = { food: snap.grain + snap.meat + snap.fruit, wood: snap.wood, rock: snap.rock, iron: snap.iron, gold: snap.gold };
     for (const el of Array.from(document.querySelectorAll<HTMLElement>("#strip-stores [data-store]"))) {
       const n = String(Math.floor(store[el.dataset.store!]));
-      if (el.textContent !== n) el.textContent = n;
+      if (el.textContent !== n) {
+        if (Number(n) > Number(el.textContent) && Number(el.textContent) > 0) hop(el.previousElementSibling);
+        el.textContent = n;
+      }
     }
     if (!deps.craftPanelHidden()) deps.renderCraftPanel();
     // Sections stay hidden (not greyed out) until their building exists.
