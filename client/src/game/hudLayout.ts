@@ -2,6 +2,7 @@
 // main.ts). Moves the time / strategy / pause controls out of the collapsible inventory into a #colony-header and
 // keeps the CSS variables that other panels position against (--toolbar-bottom, --colony-header-bottom) current.
 import { stockIconUrl } from "../spriteRegistry";
+import { setupTownCard } from "./townCard";
 
 export function setupHudLayout() {
   // The control strip can wrap at different window sizes and text scales. (Measured a frame later: the answer resizes the
@@ -23,8 +24,9 @@ export function setupHudLayout() {
   card.id = "town-card";
   card.setAttribute("aria-label", "The town");
   const inStrip = new Set(["stat-food-row", "stat-threat-row", "stat-calendar", "stat-winter-warn"]);
-  for (const el of Array.from(stats.children)) if (!inStrip.has(el.id) && !el.querySelector("#stat-time")) card.append(el);
-  card.children[0]?.append(stats.querySelector("#stat-happiness")!);
+  const lines = Array.from(stats.children).filter((el) => !inStrip.has(el.id) && !el.querySelector("#stat-time"));
+  lines[0]?.append(stats.querySelector("#stat-happiness")!);
+  setupTownCard(card, lines, document.getElementById("next-bar")!);
   const stores = document.createElement("div");
   stores.id = "strip-stores";
   for (const [key, label, icon] of [["food", "Food", "food"], ["wood", "Wood", "wood"], ["rock", "Stone", "stone"], ["iron", "Iron", "metal"]]) {
@@ -39,7 +41,6 @@ export function setupHudLayout() {
   }
   colonyHeader.prepend(stores);
   document.body.append(colonyHeader, card);
-  card.append(document.getElementById('next-bar')!);
   document.getElementById('economy-panel-toggle')!.textContent = 'Stockpile';
   const stockPanel = document.getElementById('economy-panel')!;
   const syncStockPanel = () => document.body.classList.toggle('stockpile-open', !stockPanel.classList.contains('collapsed'));

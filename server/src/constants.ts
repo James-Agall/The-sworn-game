@@ -1211,7 +1211,7 @@ export const REGIMENT_CLASS_OF: Partial<Record<ColonistKind, RegimentClass>> = {
 };
 export const REGIMENT_CLASS_LABEL: Record<RegimentClass, string> = {
   infantry: "Infantry", knights: "Knights", archers: "Archers", cavalry: "Cavalry", clergy: "Clergy",
-  rams: "Rams", catapults: "Catapults", hero: "Hero", mixed: "Task Force",
+  rams: "Rams", catapults: "Catapults", hero: "Hero", mixed: "Squad",
 };
 export const REGIMENT_CLASS_ORDER: RegimentClass[] = ["knights", "infantry", "archers", "cavalry", "rams", "catapults", "clergy"];
 // Without a membership / name change, armyRegiments rides along every this many ticks (2 Hz).

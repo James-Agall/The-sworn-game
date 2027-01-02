@@ -12,7 +12,7 @@ export type PartyRoleId='quartermaster'|'steward'|'captain';
 export const PARTY_ROLES:{id:PartyRoleId;label:string;skills:HeroSkill[];text:string}[]=[
  {id:'quartermaster',label:'Quartermaster',skills:['trading','farming'],text:'Less of the army\u2019s food is wasted.'},
  {id:'steward',label:'Steward',skills:['building','speech'],text:'Runs the home town while you are away.'},
- {id:'captain',label:'Captain',skills:['speech'],text:'Leads a task force that is not following you.'},
+ {id:'captain',label:'Captain',skills:['speech'],text:'Leads a squad that is not following you.'},
 ];
 // Q4b.4 What the steward puts first while the host is away: the order as the player says it, and as it is repeated back.
 export type StewardObjective='industry'|'army'|'taxes'|'steady';

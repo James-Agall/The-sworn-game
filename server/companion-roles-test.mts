@@ -63,7 +63,7 @@ withClan(clan, () => {
   // Captain: Cora leads task force 1 (5 militia).
   const ids = [...colonists.values()].filter((c) => c.kind === "militia" && isCommandable(c)).slice(0, 5).map((c) => c.id);
   handleAssignTaskForce(1, ids, "p1");
-  assert.match(setPartyRole(clan, "captain", cora.id, 1).text, /task force 1/);
+  assert.match(setPartyRole(clan, "captain", cora.id, 1).text, /squad 1/);
   assert.equal(state.clan.progress.roles?.captainSlot, 1);
   const stew0 = skills(ana.id).building ?? 0, cap0 = skills(cora.id).speech ?? 0;
   // Q4b.4: only a day the host is away is practice for the steward.

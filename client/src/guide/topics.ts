@@ -356,11 +356,12 @@ export const TOPICS: GuideTopic[] = [
       {
         heading: "Regiments and orders",
         body: [
-          "Soldiers fight as regiments: a front line, archers behind, riders on the wings. In the strategy view a click selects one soldier and a double click the whole regiment, a right-click moves or attacks, and a right-drag lays the formation out along a line. Shift queues waypoints; Ctrl makes an attack-move.",
+          "Soldiers fight as regiments: a front line, archers behind, riders on the wings. In the strategy view a click selects one soldier, a box the soldiers in it and a double click the whole squad; a right-click moves or attacks, and a right-drag lays the formation out along a line. Shift queues waypoints; Ctrl makes an attack-move.",
           "Orders for the selected soldiers, each followed by a right-click on the target where it needs one: Shift+F attack-move, Shift+G follow, Shift+H hold, Shift+R retreat, Shift+C charge, Shift+B bombard, Shift+L clear.",
           "Clearing a place: right-click a bandit camp, cave or ruin with soldiers selected (or Shift+L, then your own overrun mine). They march there, up to twenty fight inside at a time, and they walk home with everything: goods, gear, what lies in locked coffers, prisoners and freed villagers. It is all yours once they are back; a relic goes to your hero. They come out again if most of them fall.",
           "Settings of the selected soldiers: Shift+T hold fire, Shift+V skirmish, Shift+Q the formation shape (line, block, wedge, loose or shield wall), Alt+C cycle charge for cavalry. Z / X / E set the Defensive, Normal or Aggressive stance.",
-          "Ctrl+1-9 saves the selection as a task force; 1-9 in the strategy view (or Alt+1-9) selects it again, a second tap centres on it. The card bar along the bottom lists your regiments.",
+          "Ctrl+1-9 saves the selection as squad 1-9; 1-9 in the strategy view (or Alt+1-9) selects it again, a second tap centres on it. The card bar along the bottom lists your squads, and its Create new button makes one of the soldiers you have selected.",
+          "Patrols: build a City Watch and paint a Watch patrol zone (Build, Zones). Select soldiers and right-click the house: they share the route out and each walks a stretch of his own, slowly, up and down. When one meets an enemy the others come to help. Any order you give takes a soldier off patrol.",
         ],
       },
     ],

@@ -4,7 +4,7 @@ import { isWithdrawingMob } from "./regimentState.js";
 import { siteIdNeutral } from "./siteLookup.js";
 import { biomeSpeedMultiplier, roadSpeedMultiplier } from "./groundSpeed.js";
 import { isMilitiaLineKind, isGuardOrMilitiaKind, isSoldierKind, isDormantGuardian, mobBodyRadius, mobHitBonus } from "./unitKinds.js";
-import {updateWatchPatrol} from './watch.js';
+import {raiseWatchAlarm,updateWatchPatrol} from './watch.js';
 import {escortHooks} from './prisonStore.js';
 import {watchLevel} from '@colony/shared/watch';
 import { soldierDamageMult } from "./soldierLevels.js";
@@ -269,7 +269,7 @@ export function armyRegimentsNow(): ArmyRegimentSnapshot[] {
     let d: Draft;
     if (slot !== undefined) {
       d = draftFor(`tf${slot}`, () => ({
-        snap: { id: `tf${slot}`, name: `Task Force ${slot}`, unitIds: [], cls, maxCount: 0, hpFrac: 0, taskForce: slot },
+        snap: { id: `tf${slot}`, name: `Squad ${slot}`, unitIds: [], cls, maxCount: 0, hpFrac: 0, taskForce: slot },
         order: slot,
       }));
       if (d.snap.cls !== cls) d.snap.cls = "mixed";
@@ -579,6 +579,7 @@ function guardColonistStep(c: Colonist, dt: number) {
     return;
   }
 
+  if (c.watch) raiseWatchAlarm(c, target.id);
   // Scale pass: a grown mob (troll / ogre / a big roll) is struck from further out, its bigger body.
   const hitBonus = stats.melee ? mobHitBonus(target) : 0;
   if (hitBonus > 0) stats = { ...stats, range: stats.range + hitBonus };

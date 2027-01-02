@@ -107,7 +107,7 @@ function rolesView(p:Player):PartyRolesView|undefined{return withClan(clanOf(p),
  const nameOfHero=(id:string)=>roster.find(h=>h.id===id)?.name;
  return{heroes:roster.map(h=>({id:h.id,name:h.name,level:heroProfiles.get(heroKey(h.id))?.level??1,...(roleOf(h.id)?{role:roleOf(h.id)}:{})})),slots:[...state.taskForces.keys()].sort((a,b)=>a-b),
   roles:PARTY_ROLES.map(d=>{const id=roleHolder(d.id),slot=d.id==='captain'?captainSlot():undefined;return{id:d.id,...(id?{holderId:id,holderName:nameOfHero(id)??'Hero'}:{}),level:id?heroRoleLevel(id,d.id):0,skills:id?roleSkillLevels(id,d.id):d.skills.map(s=>({id:s,level:0})),...(slot!==undefined?{slot}:{}),
-   effect:!id?d.text:d.id==='quartermaster'?`The army eats ${Math.round(quartermasterFoodMult()*100)}% of its rations.`:d.id==='captain'?(slot!==undefined?`Leads task force ${slot}.`:'Choose a task force to lead.'):d.text};})};
+   effect:!id?d.text:d.id==='quartermaster'?`The army eats ${Math.round(quartermasterFoodMult()*100)}% of its rations.`:d.id==='captain'?(slot!==undefined?`Leads squad ${slot}.`:'Choose a squad to lead.'):d.text};})};
 });}
 // Gives (heroId) or empties (heroId '') a role in `clan`; the hero must be one of its Keep heroes, standing or
 // knocked out. Returns the notice, or an error.

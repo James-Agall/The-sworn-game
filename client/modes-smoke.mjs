@@ -160,7 +160,7 @@ try {
   check(/talk, gather/.test(adv) && /troops/.test(adv) && /strategy mode/.test(adv) && /order, or put away/.test(strat) && /back to your hero/.test(strat), `keys per mode: ${adv} // ${strat}`);
   await page.keyboard.press("F1"); await sleep(400); const off = await strip();
   await page.keyboard.press("F1"); await sleep(400);
-  check(off === "" && (await strip()) === adv, "F1 hides the strip and shows it again");
+  check(/^Keys/.test(off) && !/talk, gather/.test(off) && (await strip()) === adv, "F1 folds the keys to their title and opens them again");
   check(!(await shut()).length && !(await inStrategy()), "town windows close on going back to the hero");
 } catch (e) {
   check(false, `stopped early: ${e.message}`);

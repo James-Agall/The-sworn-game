@@ -147,6 +147,7 @@ import { npcVariantFrame } from "./npcVariants";
 import { createSavePanel } from "./game/savePanel";
 import { createGameOver } from "./game/gameOver";
 import { createHudStatus } from "./game/hudStatus";
+import { refreshTownCard } from "./game/townCard";
 import { createSoundHooks, setMusicFestival, setMusicInside } from "./game/soundHooks";
 import { createFightArrows } from "./game/fightArrows";
 import { createMinimap } from "./game/minimap";
@@ -2471,6 +2472,7 @@ async function main() {
       refreshFood(message.foodDays);
       refreshWinter(message.winter);
       refreshAgri(message.agri);
+      refreshTownCard(message, myClan);
       bloodBannerId=message.bloodBanner;refreshRaidForecast(message.raidForecast,message.isNight?message.bloodTheme:undefined);
       refreshThreat(message.threat);
       sundialEl.classList.toggle("night", message.isNight);
@@ -3378,6 +3380,10 @@ async function main() {
       } else if (mob) {
         if (strategic) sendRegimentOrder({ kind: "attack", targetId: mob.id }, e.shiftKey);
         else socket.send(JSON.stringify({ type: "commandAttack", unitIds, mobId: mob.id }));
+      } else if (strategic && !armed && !e.ctrlKey && watchHouseAt(x, y)) {
+        // Your City Watch house: everyone picked joins its patrols (the server answers with who did).
+        const at = watchHouseAt(x, y)!;
+        sendMessage({ type: "watchAction", tileX: at.tileX, tileY: at.tileY, op: "assign", ids: unitIds });
       } else if (strategic && !armed && !e.ctrlKey && clicked && entranceNear(clicked)) {
         const at = entranceNear(clicked)!;
         sendRegimentOrder({ kind: "clear", tileX: at.tileX, tileY: at.tileY }, e.shiftKey);
@@ -3409,6 +3415,10 @@ async function main() {
     }
   });
 
+  function watchHouseAt(x: number, y: number) {
+    const at = buildingTileAt(x, y), index = at ? at.tileY * worldTilesX + at.tileX : -1;
+    return at && tiles[index] === TileType.CityWatch && !siteOwners.has(index) ? at : null;
+  }
   // The way into a camp, cave or ruin under the cursor (its picture stands over the tiles round it).
   function entranceNear(t: { tileX: number; tileY: number }) {
     for (const [dx, dy] of [[0, 0], [0, 1], [-1, 0], [1, 0], [-1, 1], [1, 1], [0, 2]]) {
@@ -3686,8 +3696,8 @@ async function main() {
             c.y <= maxY
         )
         .map((c) => c.id);
-      // Strategy mode: whole regiments of anything inside, Shift adds; Alt keeps just the boxed units.
-      const picked = e.altKey ? boxed : wholeRegiments(boxed);
+      // Strategy mode: just the boxed units, Shift adds; Alt widens the box to their whole squads.
+      const picked = e.altKey ? wholeRegiments(boxed) : boxed;
       setSelection(e.shiftKey ? [...selectedIds, ...picked] : picked);
       return;
     }

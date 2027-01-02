@@ -62,12 +62,14 @@ export class RegimentCardBar {
   private last: RegimentCard[] = [];
   private els = new Map<string, CardEl>();
   private order = "";
+  private picked = -1;
+  private readonly newBtn = document.createElement("button");
   private readonly tabsEl = document.createElement("div");
   private readonly listEl = document.createElement("div");
 
   constructor(
     root: HTMLElement,
-    private readonly handlers: { select(id: string, additive: boolean): void; centre(id: string): void }
+    private readonly handlers: { select(id: string, additive: boolean): void; centre(id: string): void; create(): void }
   ) {
     this.tabsEl.className = "reg-tabs";
     this.listEl.className = "reg-list";
@@ -79,6 +81,11 @@ export class RegimentCardBar {
       b.classList.toggle("active", t.key === this.tab);
       this.tabsEl.appendChild(b);
     }
+    this.newBtn.id = "reg-new";
+    this.newBtn.className = "reg-tab";
+    this.newBtn.addEventListener("click", () => { this.newBtn.blur(); this.handlers.create(); });
+    this.tabsEl.appendChild(this.newBtn);
+    this.setPicked(0);
     root.replaceChildren(this.tabsEl, this.listEl);
     // Keep clicks on the bar from starting a map selection drag.
     root.addEventListener("pointerdown", (e) => e.stopPropagation());
@@ -87,7 +94,7 @@ export class RegimentCardBar {
       const tab = target.closest<HTMLElement>(".reg-tab")?.dataset.tab as CardTab | undefined;
       if (tab) {
         this.tab = tab;
-        for (const b of Array.from(this.tabsEl.children)) (b as HTMLElement).classList.toggle("active", (b as HTMLElement).dataset.tab === tab);
+        for (const b of Array.from(this.tabsEl.querySelectorAll("[data-tab]"))) (b as HTMLElement).classList.toggle("active", (b as HTMLElement).dataset.tab === tab);
         this.render(this.last);
         return;
       }
@@ -98,6 +105,15 @@ export class RegimentCardBar {
       const id = (e.target as HTMLElement).closest<HTMLElement>(".reg-card")?.dataset.id;
       if (id) this.handlers.centre(id);
     });
+  }
+
+  // How many soldiers a new squad would take.
+  setPicked(n: number) {
+    if (n === this.picked) return;
+    this.picked = n;
+    this.newBtn.textContent = n > 0 ? `+ Create new (${n})` : "+ Create new";
+    this.newBtn.classList.toggle("ready", n > 0);
+    this.newBtn.title = n > 0 ? "Make a squad of the soldiers you have selected" : "Select soldiers first, then make a squad of them";
   }
 
   private shows(c: RegimentCard): boolean {

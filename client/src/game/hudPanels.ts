@@ -77,6 +77,8 @@ export function createHudPanels(game: HudPanelsContext) {
     if (key !== settlementPanelKey) {
       settlementPanelKey = key;
       statSettlementsEl.replaceChildren();
+      // (One town: its card's own counts say it all.)
+      statSettlementsEl.hidden = rows.length < 2;
       for (const r of rows) {
         if (!r.known) continue;
         const row = document.createElement("div");

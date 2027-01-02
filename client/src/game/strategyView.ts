@@ -132,7 +132,17 @@ export function createStrategyView(game: StrategyViewContext) {
       const reg = armyRegiments.find((r) => r.id === id);
       if (reg) centreOnUnits(reg.unitIds);
     },
+    // The selected soldiers become a squad in the first free number (1-9 picks it).
+    create: () => {
+      const ids = pickedSoldiers();
+      if (!ids.length) { pushEventToast("build", "Select the soldiers first: click one or drag a box round them, then Create new"); return; }
+      const slot = [1, 2, 3, 4, 5, 6, 7, 8, 9].find((n) => !game.latestTaskForces[String(n)]?.length);
+      if (!slot) { pushEventToast("build", "All nine squads are taken. Ctrl and a number puts the selected soldiers in that squad instead"); return; }
+      sendMessage({ type: "assignTaskForce", slot, unitIds: ids });
+      pushEventToast("build", `Squad ${slot}: ${ids.length} soldier${ids.length === 1 ? "" : "s"}. Press ${slot} to select it`);
+    },
   });
+  const pickedSoldiers = () => game.latestColonists.filter((c) => game.selectedIds.has(c.id) && isCommandable(c)).map((c) => c.id);
   const strategyBtn = document.getElementById("strategy-btn") as HTMLButtonElement;
   let lastPanAt = 0;
   let fogUpdatedAt = -Infinity;
@@ -583,6 +593,7 @@ export function createStrategyView(game: StrategyViewContext) {
     }
     strategyBanners.sync(banners);
     if (field) return;
+    regimentCards.setPicked(pickedSoldiers().length);
     regimentCards.render(cards);
     buildEnemyIntel(byId, banners);
   }

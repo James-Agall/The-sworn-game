@@ -32,7 +32,7 @@ export function setupPartyUi(send:(m:object)=>void){
    row.append(el('strong',def.label),el('p',`${r.holderName?`${r.holderName}, level ${r.level}`:'Empty'} · ${r.skills.map(s=>`${HERO_SKILL_LABEL[s.id]}${r.holderName?' '+s.level:''}`).join(', ')}`),el('p',r.effect));row.querySelectorAll('p').forEach(n=>n.className='party-status');
    const pick=document.createElement('select');pick.setAttribute('aria-label',def.label);pick.append(new Option('Nobody',''));
    for(const h of v.heroes)pick.append(new Option(`${h.name} (Lv ${h.level})${h.role&&h.role!==r.id?' · '+PARTY_ROLES.find(d=>d.id===h.role)!.label:''}`,h.id,false,h.id===r.holderId));
-   const slot=document.createElement('select');slot.setAttribute('aria-label','Task force led');slot.append(new Option('No task force',''));for(const n of v.slots)slot.append(new Option(`Task force ${n}`,String(n),false,n===r.slot));
+   const slot=document.createElement('select');slot.setAttribute('aria-label','Squad led');slot.append(new Option('No squad',''));for(const n of v.slots)slot.append(new Option(`Squad ${n}`,String(n),false,n===r.slot));
    const assign=()=>send({type:'assignRole',role:r.id,heroId:pick.value,...(r.id==='captain'&&slot.value?{slot:Number(slot.value)}:{})});pick.onchange=assign;slot.onchange=assign;slot.disabled=!r.holderId;
    const actions=document.createElement('div');actions.className='party-actions';actions.append(pick);if(r.id==='captain')actions.append(slot);row.append(actions);if(r.id==='steward'&&view?.steward)renderSteward(view.steward,row);panel.append(row);}
  };

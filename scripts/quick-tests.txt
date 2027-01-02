@@ -245,3 +245,4 @@ server/first-hour-test.mts
 server/hero-orders-test.mjs
 server/clearing-test.mjs
 server/autosolve-test.mjs
+server/watch-patrol-test.mts

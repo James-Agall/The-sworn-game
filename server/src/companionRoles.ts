@@ -65,7 +65,7 @@ export function assignRole(c: Clan, role: PartyRoleId, heroId: string | undefine
     if (slot !== undefined) roles.captainSlot = slot;
     else delete roles.captainSlot;
   }
-  return `${name} is now your ${label.toLowerCase()}${old && old !== role ? ` (no longer ${ROLE_BY_ID.get(old)!.label.toLowerCase()})` : ""}${role === "captain" && slot !== undefined ? `, leading task force ${slot}` : ""}`;
+  return `${name} is now your ${label.toLowerCase()}${old && old !== role ? ` (no longer ${ROLE_BY_ID.get(old)!.label.toLowerCase()})` : ""}${role === "captain" && slot !== undefined ? `, leading squad ${slot}` : ""}`;
 }
 export function clearRole(c: Clan, role: PartyRoleId) {
   const roles = c.progress.roles;
