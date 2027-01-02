@@ -84,7 +84,7 @@ export function setupZones(opts: { tileSize: () => number; worldTilesX: () => nu
     close.className = "econ-btn";
     close.style.cssText = "padding: 0 7px; font-size: 14px; line-height: 18px;";
     close.textContent = "\u00d7";
-    close.title = "Close the Zones panel (it comes back when you reopen the Zones tab or pick a zone tool)";
+    close.title = "Close this (it comes back when you open Fields and zones again or pick a brush)";
     close.setAttribute("aria-label", "Close zones panel");
     close.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -154,7 +154,8 @@ export function setupZones(opts: { tileSize: () => number; worldTilesX: () => nu
         box.addEventListener("click", (e) => e.stopPropagation());
         box.addEventListener("change", () => opts.send({ type: "zoneEdit", op: "setRotate", zoneId: z.id, rotate: box.checked }));
         rot.title = `Every other sowing is another crop in season (peas, turnips, pumpkins, hemp or wheat). A tile that changes crop gives ${Math.round((ROTATION_YIELD - 1) * 100)}% more`;
-        rot.append(box, " Rotate crops");
+        rot.style.cssText = "display:flex;align-items:center;gap:6px;margin-top:4px";
+        rot.append(box, "Rotate crops");
         row.append(rot);
       }
       if (z.kind === "stockpile") {
@@ -212,7 +213,7 @@ export function setupZones(opts: { tileSize: () => number; worldTilesX: () => nu
           n.title = "Tiles the animals need (cow / horse 8, pig / sheep 4, chicken 1; young half) of the tiles fenced. Over the size the grass is eaten bare; bare ground regrows slowly";
         } else {
           n.textContent = "Open (animals can't be kept): nearby animals still graze it";
-          n.title = `Why: ${p?.why ?? "not checked yet"}. Close it in with Fences and a Fence Gate (Farming tab), walls or water`;
+          n.title = `Why: ${p?.why ?? "not checked yet"}. Close it in with Fences and a Fence Gate (Food tab), walls or water`;
         }
         row.append(n);
       }

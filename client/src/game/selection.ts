@@ -102,6 +102,10 @@ export function createSelection(game: SelectionContext) {
       b.classList.toggle("active", b.dataset.stance === single);
     }
     game.refreshSettingButtons();
+    // Only what the picked soldiers can do: no Bombard without a catapult, no Hold fire without a bow.
+    const has = new Set<string>();
+    for (const c of game.latestColonists) { const role = game.selectedIds.has(c.id) ? unitRole(c.kind, c.heroClass) : undefined; if (role) has.add(role); }
+    for (const b of Array.from(commandBarEl.querySelectorAll<HTMLElement>("[data-needs]"))) b.hidden = !b.dataset.needs!.split(" ").some((r) => has.has(r));
     const stance = stances.size === 0 ? "" : single ? STANCE_LABEL[single] : "Mixed";
     // Regiments: the selection's roles, e.g. "6 Frontline, 4 Ranged".
     const roleCounts = new Map<CombatRole, number>();

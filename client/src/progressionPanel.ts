@@ -66,7 +66,7 @@ export function setupProgressionPanel(deps: ProgressionPanelDeps): ProgressionPa
   progressionBook.hidden = true;
   progressionBook.setAttribute("role", "dialog");
   progressionBook.setAttribute("aria-label", "Progression and crafting");
-  progressionBook.innerHTML = `<header><h2>Progression & crafting</h2><button id="progression-close" aria-label="Close progression">×</button></header><nav aria-label="Progression pages"><button id="progression-chains">Progression</button><button id="progression-recipes">Crafting</button></nav>`;
+  progressionBook.innerHTML = `<header><h2>What to build next</h2><button id="progression-close" aria-label="Close progression">×</button></header><nav aria-label="Progression pages"><button id="progression-chains">Buildings</button><button id="progression-recipes">Crafting</button></nav>`;
   document.body.append(progressionBook);
   progressionBook.append(progressTreeEl, craftPanelEl);
   progressTreeEl.removeAttribute("role");

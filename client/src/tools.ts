@@ -74,14 +74,14 @@ export const inCategory = (t: ToolDef, c: ToolCategory) => (c === "first" ? FIRS
 // which category tab is active (see refreshToolbarVisibility).
 export const TOOL_CATEGORIES: { key: ToolCategory; label: string }[] = [
   { key: "first", label: "First steps" },
-  { key: "farming", label: "Farming" },
-  { key: "combat", label: "Combat" },
-  { key: "industry", label: "Industry" },
-  { key: "civic", label: "Civic" },
+  { key: "civic", label: "Town" },
+  { key: "farming", label: "Food" },
+  { key: "industry", label: "Workshops" },
+  { key: "combat", label: "Defence" },
   { key: "trade", label: "Trade" },
-  { key: "structure", label: "Structure" },
+  { key: "structure", label: "Walls and rooms" },
   { key: "blueprints", label: "Blueprints" },
-  { key: "zones", label: "Zones" },
+  { key: "zones", label: "Fields and zones" },
 ];
 
 // "Each batch: 240 meat + 2 hide" for a complete 2x2 pasture (x4 its per-tile PASTURE_YIELDS, x FOOD_OUTPUT_MULT).
@@ -165,7 +165,7 @@ export const TOOLS: ToolDef[] = [
     cost: `${buildCostText(TileType.Drawbridge)}, on a moat tile. 450 HP. A gate over the water: lowers for your units, raised against monsters (lock it from its info panel)`,
     category: "combat",
   },
-  { tile: TileType.LumberjackPost, label: "Lumberjack", key: "3", cost: "Free (upgradeable)", category: "farming" },
+  { tile: TileType.LumberjackPost, label: "Lumberjack", key: "3", cost: "Free (upgradeable)", category: "industry" },
   { tile: TileType.FarmPlot, label: "Farm", key: "4", cost: `Free. Needs: a Barn nearby (its farmers tend fields within ${BARN_FIELD_RADIUS_TILES} tiles; no workers of its own). Retired: creative mode only (paint a Growing zone)`, category: "farming", legacy: true },
   { tile: TileType.KnightPost, label: "Hall of the Sworn", key: "5", cost: `${buildCostText(TileType.KnightPost)} (upgradeable)`, category: "combat" },
   { tile: TileType.ArcherPost, label: "Archery Range", key: "6", cost: `${buildCostText(TileType.ArcherPost)} (upgradeable)`, category: "combat" },

@@ -892,7 +892,7 @@
         grid-template-rows: auto auto auto;
         column-gap: 5px;
         align-items: center;
-        width: 118px;
+        width: 132px;
         padding: 4px 6px 5px;
         background: #2a272280;
         border: 1px solid var(--wood-dark);
@@ -2034,23 +2034,28 @@
       </div>
     </div>
     <div id="command-bar" hidden>
-      <button class="cmd-btn" data-stance="defensive" title="Defensive (Z)"><img src="/sprites/icon-stance-defensive.png" alt="" />Defensive<kbd>Z</kbd></button>
-      <button class="cmd-btn" data-stance="normal" title="Normal (X)"><img src="/sprites/icon-stance-normal.png" alt="" />Normal<kbd>X</kbd></button>
-      <button class="cmd-btn" data-stance="aggressive" title="Aggressive (E)"><img src="/sprites/icon-stance-aggressive.png" alt="" />Aggressive<kbd>E</kbd></button>
-      <span class="cmd-sep strategy-only"></span>
-      <button class="cmd-btn strategy-only" data-order="attackMove" title="Attack-move: then right-click / right-drag the ground; halts and fights what it meets (Shift+F, or Ctrl+right-click)"><span class="cmd-glyph">&#x2694;</span>Atk-move<kbd>Shift+F</kbd></button>
-      <button class="cmd-btn strategy-only" data-party="followMe" title="Join the hero: the selected soldiers (up to 20) follow your hero at your pace, defend you and go into buildings with you. Press again to send them back to the army"><span class="cmd-glyph">&#x27A4;</span>Join hero</button>
-      <button class="cmd-btn strategy-only" data-order="hold" title="Hold position: stand and fight from the slot (Shift+H; Shift+click queues)"><span class="cmd-glyph">&#x25C6;</span>Hold<kbd>Shift+H</kbd></button>
-      <button class="cmd-btn strategy-only" data-order="retreat" title="Retreat to the nearest Town Center, fighting only when cornered (Shift+R; Shift+click queues)"><span class="cmd-glyph">&#x21B6;</span>Retreat<kbd>Shift+R</kbd></button>
-      <button class="cmd-btn strategy-only" data-order="follow" title="Follow: then right-click a friendly unit or rider (Shift+G)"><span class="cmd-glyph">&#x27A4;</span>Follow<kbd>Shift+G</kbd></button>
-      <button class="cmd-btn strategy-only" data-order="charge" title="Charge: then right-click an enemy; knights / cavalry / champions run at it at full speed (Shift+C)"><span class="cmd-glyph">&#x21E2;</span>Charge<kbd>Shift+C</kbd></button>
-      <button class="cmd-btn strategy-only" data-order="bombard" title="Bombard: then right-click the ground; catapults shell that point every reload (Shift+B). Right-click a town's keep to besiege it"><span class="cmd-glyph">&#x2739;</span>Bombard<kbd>Shift+B</kbd></button>
-      <button class="cmd-btn strategy-only" data-order="clear" title="Clear: then right-click a bandit camp, cave, ruin or your own overrun mine. The troops fight their way in, search it and bring the loot, prisoners and freed villagers home (Shift+L; right-clicking a camp, cave or ruin does it too)"><span class="cmd-glyph">&#x2691;</span>Clear<kbd>Shift+L</kbd></button>
-      <span class="cmd-sep strategy-only"></span>
-      <button class="cmd-btn strategy-only" data-setting="holdFire" title="Hold fire: archers, catapults and hero auto-spells only shoot what they are ordered to (Shift+T)"><span class="cmd-glyph">&#x2298;</span>Hold fire<kbd>Shift+T</kbd></button>
-      <button class="cmd-btn strategy-only" data-setting="skirmish" title="Skirmish: ranged units back off from melee within 4 tiles (Shift+V)"><span class="cmd-glyph">&#x21C4;</span>Skirmish<kbd>Shift+V</kbd></button>
-      <button class="cmd-btn strategy-only" data-setting="cycleCharge" title="Cycle charge: on a charge order, cavalry withdraw after the blow and charge again (Alt+C)"><span class="cmd-glyph">&#x21BB;</span>Cycle<kbd>Alt+C</kbd></button>
-      <button class="cmd-btn strategy-only" data-setting="shape" title="Formation: Line / Block / Wedge / Loose (spread out: less arrow damage, weaker in melee) / Shield wall (melee troops: slow, far less arrow damage from the front) (Shift+Q cycles)"><span class="cmd-glyph">&#x25B3;</span><span class="cmd-shape">Shape</span><kbd>Shift+Q</kbd></button>
+      <div class="cmd-head strategy-only"><span id="cmd-picked"></span><span class="cmd-help">Right-click the ground to move them, an enemy to attack. Drag with the right button to line them up.</span></div>
+      <div class="cmd-group"><h4 class="strategy-only">How they fight</h4><div>
+        <button class="cmd-btn" data-stance="defensive" title="Defensive: keep together and only fight what comes close (Z)"><img src="/sprites/icon-stance-defensive.png" alt="" />Defensive<kbd>Z</kbd></button>
+        <button class="cmd-btn" data-stance="normal" title="Normal: fight what comes near, then return (X)"><img src="/sprites/icon-stance-normal.png" alt="" />Normal<kbd>X</kbd></button>
+        <button class="cmd-btn" data-stance="aggressive" title="Aggressive: chase any enemy they see (E)"><img src="/sprites/icon-stance-aggressive.png" alt="" />Aggressive<kbd>E</kbd></button>
+      </div></div>
+      <div class="cmd-group strategy-only"><h4>Orders</h4><div>
+        <button class="cmd-btn strategy-only" data-order="attackMove" title="Attack-move: then right-click / right-drag the ground; they stop and fight what they meet (Shift+F, or Ctrl+right-click)"><span class="cmd-glyph">&#x2694;</span>Attack-move<kbd>Shift+F</kbd></button>
+        <button class="cmd-btn strategy-only" data-order="hold" title="Hold position: stand and fight from where they are (Shift+H; Shift+click queues)"><span class="cmd-glyph">&#x25C6;</span>Hold<kbd>Shift+H</kbd></button>
+        <button class="cmd-btn strategy-only" data-order="charge" title="Charge: then right-click an enemy; they run at it at full speed (Shift+C)"><span class="cmd-glyph">&#x21E2;</span>Charge<kbd>Shift+C</kbd></button>
+        <button class="cmd-btn strategy-only" data-order="retreat" title="Retreat to the nearest Town Center, fighting only when cornered (Shift+R; Shift+click queues)"><span class="cmd-glyph">&#x21B6;</span>Retreat<kbd>Shift+R</kbd></button>
+        <button class="cmd-btn strategy-only" data-party="followMe" title="Join the hero: the selected soldiers (up to 20) follow your hero at your pace, defend you and go into buildings with you. Press again to send them back to the army"><span class="cmd-glyph">&#x2605;</span>Join hero</button>
+        <button class="cmd-btn strategy-only" data-order="follow" title="Guard: then right-click a friendly unit or rider, and they stay with them (Shift+G)"><span class="cmd-glyph">&#x27A4;</span>Guard someone<kbd>Shift+G</kbd></button>
+        <button class="cmd-btn strategy-only" data-order="clear" title="Clear a camp: then right-click a bandit camp, cave, ruin or your own overrun mine. The troops fight their way in, search it and bring the loot, prisoners and freed villagers home (Shift+L; right-clicking a camp, cave or ruin does it too)"><span class="cmd-glyph">&#x2691;</span>Clear a camp<kbd>Shift+L</kbd></button>
+        <button class="cmd-btn strategy-only" data-order="bombard" data-needs="siege" title="Bombard: then right-click the ground; catapults shell that point every reload (Shift+B). Right-click a town's keep to besiege it"><span class="cmd-glyph">&#x2739;</span>Bombard<kbd>Shift+B</kbd></button>
+      </div></div>
+      <div class="cmd-group strategy-only"><h4>Settings</h4><div>
+        <button class="cmd-btn strategy-only" data-setting="shape" title="Formation: Line / Block / Wedge / Loose (spread out: less arrow damage, weaker in melee) / Shield wall (melee troops: slow, far less arrow damage from the front) (Shift+Q cycles)"><span class="cmd-glyph">&#x25B3;</span><span class="cmd-shape">Shape</span><kbd>Shift+Q</kbd></button>
+        <button class="cmd-btn strategy-only" data-setting="holdFire" data-needs="ranged caster siege" title="Hold fire: archers, catapults and hero auto-spells only shoot what they are ordered to (Shift+T)"><span class="cmd-glyph">&#x2298;</span>Hold fire<kbd>Shift+T</kbd></button>
+        <button class="cmd-btn strategy-only" data-setting="skirmish" data-needs="ranged caster" title="Keep away: ranged units back off from melee within 4 tiles (Shift+V)"><span class="cmd-glyph">&#x21C4;</span>Keep away<kbd>Shift+V</kbd></button>
+        <button class="cmd-btn strategy-only" data-setting="cycleCharge" data-needs="fast" title="Charge again: on a charge order, cavalry withdraw after the blow and charge again (Alt+C)"><span class="cmd-glyph">&#x21BB;</span>Charge again<kbd>Alt+C</kbd></button>
+      </div></div>
     </div>
     <div id="spell-bar" hidden></div>
     <div id="hero-bar">
@@ -2322,7 +2327,8 @@
     <div id="build-panel-toggle">Build</div>
     <div id="build-panel" class="collapsed">
       <div id="build-category-tabs"></div>
-      <div id="build-requirements">Select a tool to see its cost.</div>
+      <div id="build-tools"></div>
+      <div id="build-requirements">Pick something to build. Point at a name to read what it does.</div>
       <div id="progress-panel" hidden>
         <div id="progress-crafts"></div>
       </div>

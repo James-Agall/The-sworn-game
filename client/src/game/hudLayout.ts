@@ -46,6 +46,9 @@ export function setupHudLayout() {
   const syncStockPanel = () => document.body.classList.toggle('stockpile-open', !stockPanel.classList.contains('collapsed'));
   new MutationObserver(syncStockPanel).observe(stockPanel, {attributes:true, attributeFilter:['class']});
   syncStockPanel();
+  // The orders stand on the squads, whatever their height.
+  const squads = document.getElementById('regiment-cards');
+  if (squads) new ResizeObserver(() => document.documentElement.style.setProperty('--squads-height', `${squads.offsetHeight}px`)).observe(squads, { box: 'border-box' });
   const measureHeader = () => document.documentElement.style.setProperty('--colony-header-bottom', `${colonyHeader.getBoundingClientRect().bottom + 12}px`);
   new ResizeObserver(() => requestAnimationFrame(measureHeader)).observe(colonyHeader);
   measureHeader();

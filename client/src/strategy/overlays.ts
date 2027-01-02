@@ -1,4 +1,4 @@
-// Q4.14: the strategy view's overlays (F6 to F10, or the bar's Overlay button for the next one): tinted tiles, marks and
+// Q4.14: the strategy view's overlays (F6 to F10, or the Map menu): tinted tiles, marks and
 // reach outlines from the server (server/src/overlays.ts), asked for every ASK_MS while one is on, and a legend.
 import { Container, Graphics, Text } from "pixi.js";
 import { TILE_SIZE } from "@colony/shared/protocol";
@@ -38,12 +38,12 @@ body:not(.strategy-mode) #overlay-legend,body.interior-mode #overlay-legend{disp
       const o = OVERLAYS.find((x) => x.key === e.code);
       if (!o || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || !this.active()) return;
       e.preventDefault();
-      if (!e.repeat) this.show(this.kind === o.kind ? null : o.kind);
+      if (!e.repeat) this.toggle(o.kind);
     });
   }
-  // The bar's button: the next overlay, then none.
-  next() {
-    this.show(OVERLAYS[OVERLAYS.findIndex((o) => o.kind === this.kind) + 1]?.kind ?? null);
+  // Its key or its entry in the Map menu: on, and off again.
+  toggle(kind: OverlayKind) {
+    this.show(this.kind === kind ? null : kind);
   }
   show(kind: OverlayKind | null) {
     this.kind = kind;

@@ -2,7 +2,10 @@
 // Army only in strategy mode, where the town and the soldiers are looked after. The windows' own buttons are put out of
 // sight (they would take up the screen twice) and pressed from here, so each window works as it did. Escape closes every open window at once.
 export interface MenuItem {
+  // What the entry is known by; `name` is what it says where that differs, `note` the line under it.
   label: string;
+  name?: string;
+  note?: string;
   title: string;
   open: () => void;
   // Listed only while this button is (a hero with no companions has no Party, a normal world no Creative tools).
@@ -34,7 +37,8 @@ export function closeWindows() {
 // The number of things waiting behind a menu entry.
 export function setMenuCount(label: string, n: number) {
   const el = document.querySelector<HTMLElement>(`#menu-groups [data-window="${label}"]`);
-  if (el) el.textContent = n > 0 ? `${label} (${n})` : label;
+  const name = el?.querySelector(".menu-name");
+  if (name) name.textContent = n > 0 ? `${label} (${n})` : label;
 }
 export function setupMenus(groups: MenuGroup[], own: { busy: () => boolean; toStrategy: () => void }) {
   const bar = document.getElementById("control-buttons")!, menu = document.getElementById("menu-dropdown")!;
@@ -66,7 +70,15 @@ export function setupMenus(groups: MenuGroup[], own: { busy: () => boolean; toSt
       el.className = `menu-item${item.strategy ? " strategy-menu" : ""}`;
       el.setAttribute("role", "menuitem");
       el.dataset.window = item.label;
-      el.textContent = item.label;
+      const name = document.createElement("span");
+      name.className = "menu-name";
+      name.textContent = item.name ?? item.label;
+      el.append(name);
+      if (item.note) {
+        const note = document.createElement("small");
+        note.textContent = item.note;
+        el.append(note);
+      }
       el.title = item.title;
       el.addEventListener("click", () => { el.blur(); fold(); item.open(); });
       list.append(el);
@@ -126,6 +138,7 @@ export function setupMenus(groups: MenuGroup[], own: { busy: () => boolean; toSt
 .menu-group-list[hidden],.menu-group-list .menu-item[hidden]{display:none}
 #control-buttons .menu-group-list .menu-item{text-align:left;font:13px var(--font-sans);color:#efe8da;text-shadow:none;background:transparent;border:0;box-shadow:none;padding:7px 10px;cursor:pointer;white-space:nowrap}
 #control-buttons .menu-group-list .menu-item:hover{background:#38332e}
+#menu-groups .menu-item :is(.menu-name,small){display:block}#menu-groups .menu-item small{font:12px var(--font-sans);color:#b5aa97}
 body:not(.strategy-mode) .strategy-menu{display:none!important}
 #control-buttons>:is(#craft-btn,#hero-btn,#quests-btn,#work-btn,#chronicle-btn,#guide-btn,#hl-family-btn,#creative-btn),#campaign-btn,#party-btn,#town-card #next-bar-toggle{display:none!important}
 body:not(.strategy-mode) #town-card #next-bar{display:none!important}

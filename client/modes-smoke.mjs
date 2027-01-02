@@ -88,7 +88,7 @@ try {
   await page.keyboard.press("Tab"); await sleep(1500);
   check(await g.visible("#build-panel-toggle"), "strategy mode has the build menu");
   await page.locator("#build-panel-toggle").click();
-  await page.locator("#build-category-tabs .category-tab", { hasText: "Civic" }).click();
+  await page.locator("#build-category-tabs .category-tab", { hasText: /^Town$/ }).click();
   await page.locator("#build-panel .tool-btn", { hasText: /^Cottage/ }).first().click();
   await placeAt(centre.x - 60, centre.y + 90); await sleep(1200);
   check((await built()) === 1, "strategy mode: a click with the cottage in hand places it");

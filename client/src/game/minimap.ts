@@ -70,9 +70,9 @@ export function createMinimap(game: MinimapContext) {
   let mmExpanded = false;
   try { mmExpanded = localStorage.getItem("colony-minimap-expanded") === "1"; } catch { /* storage unavailable */ }
   // Strategy view shrinks the same way but keeps the whole world (small), so click-to-jump still works; remembered apart.
-  const MM_SMALL_CSS = 140;
-  let mmSmall = false;
-  try { mmSmall = localStorage.getItem("colony-minimap-strategy-small") === "1"; } catch { /* storage unavailable */ }
+  const MM_SMALL_CSS = 190;
+  let mmSmall = true;
+  try { mmSmall = localStorage.getItem("sworn.strategyMapSmall") !== "0"; } catch { /* storage unavailable */ }
   let mmStrategy = false; // the mode the canvas was last laid out for
   let mmFull = true; // the canvas currently shows the whole world
   let mmBaseCss = 1; // CSS px per tile of the whole-world view (before the screen-fit cap)
@@ -105,6 +105,7 @@ export function createMinimap(game: MinimapContext) {
     minimapEl.height = Math.max(1, Math.ceil(cssH * minimapDpr));
     minimapEl.style.width = `${cssW}px`;
     minimapEl.style.height = `${cssH}px`;
+    document.documentElement.style.setProperty("--map-width", `${Math.round(cssW)}px`);
     if (minimapToggleEl) {
       const big = mmStrategy ? !mmSmall : mmExpanded;
       minimapToggleEl.hidden = mmStrategy ? !canShrink : !minimapCanToggle();
@@ -117,7 +118,7 @@ export function createMinimap(game: MinimapContext) {
     e.stopPropagation();
     if (strategyCam.inStrategy) {
       mmSmall = !mmSmall;
-      try { localStorage.setItem("colony-minimap-strategy-small", mmSmall ? "1" : "0"); } catch { /* storage unavailable */ }
+      try { localStorage.setItem("sworn.strategyMapSmall", mmSmall ? "1" : "0"); } catch { /* storage unavailable */ }
     } else {
       mmExpanded = !mmExpanded;
       try { localStorage.setItem("colony-minimap-expanded", mmExpanded ? "1" : "0"); } catch { /* storage unavailable */ }

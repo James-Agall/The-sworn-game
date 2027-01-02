@@ -115,7 +115,7 @@ for (const l of labels) check(campaign.includes(l.toLowerCase()), `the Campaign 
 // page every tab and button of that screen; both tips open a page that exists.
 const pageText = (id: string) => TOPIC_BY_ID.get(id)!.sections.flatMap((s) => [s.heading, ...s.body]).join("\n");
 const strategyPage = pageText("strategy"), partyPage = pageText("partyscreen"), mainSrc = readFileSync(path.join(SRC, "main.ts"), "utf8");
-const bar = [...mainSrc.slice(mainSrc.lastIndexOf("setupMenus([")).split("  ], {")[0].matchAll(/label: "([^"]+)"/g)].map((m) => m[1]);
+const bar = [...mainSrc.slice(mainSrc.lastIndexOf("setupMenus([")).split("  ], {")[0].matchAll(/label: "([^"]+)"(?:, name: "([^"]+)")?/g)].map((m) => m[2] ?? m[1]);
 const pairs = (src: string, name: string) => [...src.split(`const ${name}`)[1].split(";")[0].split("= ")[1].matchAll(/\["\w+", "([^"]+)"\]/g)].map((m) => m[1]);
 const townTabs = pairs(boatTab, "TABS"), places = pairs(armyScreen, "PLACES");
 check(bar.length >= 8 && townTabs.length >= 7 && places.length >= 9, `the bar, tabs and places are found (${bar.length}, ${townTabs.length}, ${places.length})`);

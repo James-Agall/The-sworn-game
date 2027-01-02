@@ -9,6 +9,7 @@ import { setupZones } from "../zones";
 import { setupBlueprints } from "../blueprints";
 import { type ModBuilding, modBuildings, modBuildingTile } from "@colony/shared/mods";
 import { BLUEPRINT_TOOL } from "@colony/shared/buildingTemplates";
+import { BUILD_COSTS, type BuildCost } from "@colony/shared/buildings";
 import { ZONE_TOOL_ANIMAL, ZONE_TOOL_ERASE, ZONE_TOOL_HEMP, ZONE_TOOL_HOME, ZONE_TOOL_ORCHARD, ZONE_TOOL_STOCKPILE, ZONE_TOOL_WHEAT, isZoneTool } from "@colony/shared/zones";
 import { ROOM_TOOL_STONE, ROOM_TOOL_WOOD } from "@colony/shared/structures";
 import { isRoadTile, TileType } from "@colony/shared/protocol";
@@ -39,6 +40,7 @@ export interface ToolbarContext {
 export function createToolbar(game: ToolbarContext) {
   const { zonesUi, blueprintsUi, placementGhost, configurePlacementGhost, buildRequirementsEl, sendMessage, GOODS_GROUPS, latestStock, setGoodCount } = game;
   const toolButtonEls = new Map<TileType, HTMLButtonElement>();
+  const GOOD_NAME: Record<string, string> = Object.fromEntries(GOODS_GROUPS.flatMap((g) => g.goods.map((x) => [x.key, x.label.toLowerCase()])));
   const categoryTabEls = new Map<ToolCategory, HTMLButtonElement>();
   // Q7.12: the mods' buildings, each a button of its own beside the plain ones; `mod` is the one picked.
   const modButtons = new Map<string, { b: ModBuilding; btn: HTMLButtonElement }>();
@@ -75,12 +77,17 @@ export function createToolbar(game: ToolbarContext) {
       };
       const name=toolIcons[tool.tile]??TILE_OPTIONAL_ART[tool.tile]??TILE_SPRITE_FILES[tool.tile]??'icons/work_building';
       const icon=iconImg(STRUCTURE_FURNITURE_ART[tool.tile]??`/sprites/${name}.png`,28,tool.label);icon.className='build-tool-icon';
-      btn.append(icon,document.createTextNode(tool.key ? `${tool.label} (${tool.key})` : tool.label));
+      const words=document.createElement("span"),price=document.createElement("small");
+      words.className="tool-name";words.textContent=tool.label;price.className="tool-price";
+      btn.append(icon,words);
+      if(tool.key){const k=document.createElement("kbd");k.textContent=tool.key.toUpperCase();btn.append(k);}
+      if(tool.tile!==TileType.Empty)btn.append(price);
+      btn.dataset.about=tool.cost;
       btn.addEventListener("click", () => {
         selectTool(tool.tile, true);
         btn.blur();
       });
-      container.appendChild(btn);
+      (tool.tile === TileType.Empty ? document.getElementById("build-tools")! : container).appendChild(btn);
       toolButtonEls.set(tool.tile, btn);
     }
     refreshToolbarSelection();
@@ -90,6 +97,7 @@ export function createToolbar(game: ToolbarContext) {
     for (const cat of TOOL_CATEGORIES) {
       const btn = document.createElement("button");
       btn.className = "category-tab";
+      btn.dataset.cat = cat.key;
       btn.textContent = cat.label;
       btn.addEventListener("click", () => {
         game.activeCategory = cat.key;
@@ -108,7 +116,11 @@ export function createToolbar(game: ToolbarContext) {
     }
   }
   // Break is pinned and always shown, regardless of the active category tab.
+  // The Zones window goes with the Build list, or with a zone brush in hand.
+  const zonesShown = () => isZoneTool(game.currentTool) || (game.activeCategory === "zones" && !document.getElementById("build-panel")!.classList.contains("collapsed"));
   function refreshToolbarVisibility() {
+    document.getElementById("build-panel")!.dataset.cat = game.activeCategory;
+    refreshPrices();
     for (const tool of TOOLS) {
       const btn = toolButtonEls.get(tool.tile);
       if (!btn) continue;
@@ -119,10 +131,25 @@ export function createToolbar(game: ToolbarContext) {
     }
     for (const { b, btn } of modButtons.values()) btn.style.display = (TOOLS.find((t) => t.tile === modBuildingTile(b))?.category ?? "civic") === game.activeCategory ? "" : "none";
     // The building templates (Blueprints) are hidden for now outside creative mode: the buildings are single sprites.
-    if (game.activeCategory === "blueprints") game.activeCategory = "farming";
+    if (game.activeCategory === "blueprints") game.activeCategory = "civic";
     categoryTabEls.get("blueprints")?.style.setProperty("display", "none");
-    zonesUi.setActive(game.activeCategory === "zones" || isZoneTool(game.currentTool));
+    zonesUi.setActive(zonesShown());
     blueprintsUi.setActive(false);
+  }
+  // What each costs, and in red what the stores are short of; what is locked says what it waits for.
+  function refreshPrices() {
+    const locked = progression?.locked() ?? {};
+    for (const [tile, btn] of toolButtonEls) {
+      const el = btn.querySelector(".tool-price");
+      if (!el || btn.style.display === "none") continue;
+      const needs = locked[tile], room = tile === ROOM_TOOL_WOOD ? TileType.Wall : tile === ROOM_TOOL_STONE ? TileType.StoneWall : undefined;
+      const cost = Object.entries((BUILD_COSTS as Partial<Record<TileType, BuildCost>>)[room ?? tile] ?? {});
+      const short = !needs && cost.some(([k, n]) => (latestStock[k as GoodKey] ?? Infinity) < n!);
+      el.textContent = needs ? `Needs ${needs.join(", ")}` : cost.length ? cost.map(([k, n]) => `${n} ${GOOD_NAME[k] ?? k}`).join(", ") + (room === undefined ? "" : " for each wall tile") : tile === (ZONE_TOOL_ERASE as TileType) ? "" : "Free";
+      btn.classList.toggle("short", short);
+      const about = `${short ? "Not enough in the stores. " : ""}${btn.dataset.about ?? ""}`;
+      if (!needs && btn.title !== about) btn.title = about;
+    }
   }
   function refreshToolbarSelection() {
     for (const [tile, btn] of toolButtonEls) {
@@ -158,7 +185,8 @@ export function createToolbar(game: ToolbarContext) {
     const needs = progressionUi.locked()[game.currentTool];
     buildRequirementsEl.textContent = needs ? `Locked. Needs: ${needs.join(", ")}. ${text}` : text;
   }
-  const progressionUi = setupProgressionPanel({
+  let progression: ReturnType<typeof setupProgressionPanel> | undefined;
+  const progressionUi = progression = setupProgressionPanel({
     send: (m) => sendMessage(m),
     goodsGroups: GOODS_GROUPS,
     latestStock,
@@ -172,16 +200,21 @@ export function createToolbar(game: ToolbarContext) {
   let firstSteps: boolean | undefined;
   const applyProgression: typeof progressionUi.applyProgression = (p) => {
     progressionUi.applyProgression(p);
+    if (!document.getElementById("build-panel")!.classList.contains("collapsed")) refreshPrices();
     const on = p?.rank?.rank === 0;
     if (on === firstSteps) return;
     firstSteps = on;
     categoryTabEls.get("first")?.style.setProperty("display", on ? "" : "none");
-    if (on || game.activeCategory === "first") game.activeCategory = on ? "first" : "farming";
+    if (on || game.activeCategory === "first") game.activeCategory = on ? "first" : "civic";
     refreshToolbarVisibility();
     refreshCategoryTabSelection();
   };
   setupToolbar();
   setupCategoryTabs();
+  document.getElementById("build-panel-toggle")!.addEventListener("click", () => {
+    refreshPrices();
+    zonesUi.setActive(zonesShown());
+  });
   refreshToolbarVisibility();
   selectTool(game.currentTool);
   return { showModBuildings, pickedMod: () => mod?.id, selectTool, progressionUi, toolButtonEls, refreshToolbarVisibility, applyProgression, refreshCategoryTabSelection, itemTotal };

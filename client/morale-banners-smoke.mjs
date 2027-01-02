@@ -49,7 +49,7 @@ await shot("q4.12-morale-banner-zoom2.png");
 // The strategy view: the same banner, the army strip's morale.
 await page.keyboard.press("Tab");
 await sleep(1500);
-const strip = await page.evaluate(() => document.getElementById("army-strip")?.innerText ?? "");
+const strip = await page.evaluate(() => document.getElementById("army-strip")?.textContent ?? "");
 check(/Morale \d+/.test(strip), `the army strip shows the army's morale (${strip.replace(/\s+/g, " ")})`);
 await shot("q4.12-morale-banner-strategy.png");
 await g.finish();

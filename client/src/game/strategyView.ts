@@ -420,7 +420,7 @@ export function createStrategyView(game: StrategyViewContext) {
       if (!active) setSelection([]);
       game.onMode(active);
     }
-    const label = strategyCam.inStrategy ? (adventurePrefs.on ? "Adventure" : "Exit") : adventurePrefs.on ? "Strategy" : "Command";
+    const label = strategyCam.inStrategy ? (adventurePrefs.on ? "Back to hero" : "Exit") : adventurePrefs.on ? "Strategy" : "Command";
     if (strategyBtn.textContent !== label) strategyBtn.textContent = label;
     // Village life phase 5: adventure-view UI (hero bar, party command bar) via body.adventure-mode.
     const adventure = adventurePrefs.on && !active;

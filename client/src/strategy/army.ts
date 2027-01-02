@@ -55,9 +55,11 @@ export function setupArmyWindow(send: (m: ClientMessage) => void) {
   strip.hidden = true;
   strip.setAttribute("aria-label", "Army");
   strip.addEventListener("pointerdown", (e) => e.stopPropagation());
+  strip.addEventListener("click", () => { if (!document.body.classList.contains("campaign-mode")) setOpen(true); });
   const style = document.createElement("style");
   style.textContent = `#army-strip{position:fixed;left:50%;top:var(--manage-top);transform:translateX(-50%);z-index:9;display:none;gap:14px;white-space:nowrap;padding:3px 12px;border-radius:3px;background:#241b10ee;color:#e8d9b8;font:13px var(--font-sans)}
 body.strategy-mode #army-strip:not([hidden]),body.campaign-mode #army-strip:not([hidden]){display:flex}
+#regiment-cards #army-strip{position:static;transform:none;padding:0;margin-left:auto;background:none;cursor:pointer}#regiment-cards #army-strip>:not(.warn){display:none}
 body.campaign-mode #army-strip{z-index:96;top:12px;left:auto;right:64px;transform:none}
 body.interior-mode #army-strip{display:none}
 #army-strip .warn{color:#ffb4a0}`;
@@ -74,6 +76,9 @@ body.interior-mode #army-strip{display:none}
       if (title) e.title = title;
       return e;
     };
+    // In strategy mode only what is wrong is said, in the squads' own bar (all of it: the Army window, one click away).
+    const host = document.body.classList.contains("campaign-mode") ? document.body : document.querySelector("#regiment-cards .reg-tabs") ?? document.body;
+    if (strip.parentElement !== host) host.append(strip);
     strip.hidden = !s.soldiers;
     strip.replaceChildren(
       // On the world map the host lives from its pack; at home from the stores.

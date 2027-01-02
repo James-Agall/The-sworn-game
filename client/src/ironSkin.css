@@ -296,11 +296,62 @@ html body #hl-dialogue { width:min(720px,calc(100vw - 32px));gap:14px; }
 #hl-choices button { font-size:15px;min-height:32px; }
 /* Small screens: the tools stay clear of the hero's bar. */
 @media(max-width:1200px) { html body #hero-hotbar .hh-slots { border-width:6px!important;border-image-width:6px!important;padding:0!important; } html body #hero-bar { width:280px!important; } }
-/* Strategy mode: the troops' buttons stand beside the map, not over it; the host's supplies clear the keys. */
-@media(max-width:1750px) {
-  html body.strategy-mode #command-bar { left:220px!important;right:16px!important;width:auto!important;max-width:none!important;transform:none!important;flex-wrap:wrap;gap:4px!important;padding:8px 10px!important; }
-  html body.strategy-mode.stockpile-open #command-bar { left:504px!important; }
-  html body.strategy-mode #command-bar .cmd-btn { flex:1 1 60px;min-width:58px!important;padding:4px 2px!important; }
-  html body.strategy-mode #command-bar .cmd-sep { display:none; }
-  html body.strategy-mode:has(#key-strip:not([hidden])) #army-strip { left:510px!important;right:auto!important;transform:none!important; }
+/* Strategy mode, 2027-01-02: everything has its own ground. Map bottom left; beside it the squads, and over them the orders
+   of who is picked; the top middle is for what is happening; windows and the build list keep to the right. */
+body { --dock-left:calc(var(--map-width,190px) + 52px); }
+body.stockpile-open { --dock-left:calc(var(--map-width,190px) + 336px); }
+html body.strategy-mode :is(#regiment-cards,#command-bar) { left:var(--dock-left)!important;right:auto!important;width:fit-content!important;max-width:calc(100vw - var(--dock-left) - 16px)!important;box-sizing:border-box;transform:none!important; }
+html body.strategy-mode:has(#build-panel:not(.collapsed)) :is(#regiment-cards,#command-bar) { max-width:calc(100vw - var(--dock-left) - 372px)!important; }
+html body.strategy-mode #command-bar { bottom:calc(var(--squads-height,0px) + 20px)!important; }
+#command-bar[hidden],html body :is(.cmd-btn,.reg-tab)[hidden] { display:none!important; }
+/* Blocks, so the panel is as wide as its buttons and no wider. */
+html body.strategy-mode #command-bar:not([hidden]) { display:block!important; }
+.cmd-group { display:contents; }
+.cmd-group>div { display:flex;flex-wrap:wrap;gap:4px; }
+:is(.cmd-group,.reg-tabs) h4 { margin:0 0 4px;font:500 15px var(--font-title);color:var(--head); }
+body:not(.strategy-mode) .cmd-group h4 { display:none; }
+.cmd-head { flex:1 0 100%;align-items:baseline;gap:14px;font:14px var(--font-sans);color:var(--ink-soft); }
+.cmd-head #stat-selected { font-weight:600;color:var(--ink); }
+.cmd-help { color:var(--ink-faint); }
+html body.strategy-mode #command-bar .cmd-btn { flex:0 0 auto;min-width:66px!important;padding:3px 7px 4px!important;font-size:12px; }
+html body.strategy-mode #command-bar .cmd-btn img { width:22px;height:22px; }
+html body.strategy-mode #command-bar .cmd-glyph { font-size:17px;line-height:22px;height:22px; }
+.reg-tabs { align-items:center;min-height:22px; }
+.reg-tabs h4 { margin:0 8px 0 0; }
+html body #regiment-cards #army-strip { border:0!important;border-image:none!important;padding:0 0 0 18px!important;gap:12px;font-size:13px; }
+#regiment-cards #army-strip:not(:has(.warn)) { display:none!important; }
+/* The note that time stands still: top middle, under the bar. */
+body.strategy-mode #time-status { left:50%!important;right:auto!important;transform:translateX(-50%);top:58px!important; }
+body.strategy-mode #command-bar .cmd-group h4 { display:block; }
+html body.strategy-mode #command-bar .cmd-group { display:inline-block;vertical-align:top;margin:4px 16px 0 0; }
+html body.strategy-mode #command-bar .cmd-group:last-child { margin-right:0; }
+/* Giving orders, not painting fields. */
+body.strategy-mode:has(#command-bar:not([hidden])) #zone-panel { display:none!important; }
+#raid-banners,#raid-banners * { font-family:var(--font-sans)!important; }
+/* A side panel open: the key list gives way, and the news stands in the middle of what is left. */
+body.strategy-mode:is(.stockpile-open,:has(#build-panel:not(.collapsed))) #key-strip { display:none!important; }
+body.strategy-mode:is(.stockpile-open,:has(#build-panel:not(.collapsed))) :is(#raid-banners,#time-status,#event-feed) { max-width:430px!important;text-align:center; }
+body.strategy-mode:has(#build-panel:not(.collapsed)) :is(#raid-banners,#time-status,#event-feed) { left:calc((100vw - 360px)/2)!important; }
+/* A small window: the keys are in the tips, the headings stand beside their buttons. */
+@media (max-width:1400px),(max-height:780px) {
+  html body.strategy-mode #command-bar .cmd-btn { min-width:54px!important;padding:2px 5px!important; }
+  html body.strategy-mode #command-bar :is(kbd,.cmd-help) { display:none!important; }
+  html body.strategy-mode #command-bar .cmd-group { margin-right:10px; }
+  body.strategy-mode:has(#command-bar:not([hidden])) #key-strip { display:none!important; }
 }
+/* Build: what it costs on every row. */
+#build-tools .tool-btn { width:100%; }
+html body #toolbar .tool-btn,html body #build-tools .tool-btn { display:grid;grid-template-columns:36px 1fr auto;align-items:center;column-gap:10px;text-align:left;min-height:50px!important;padding:5px 10px!important; }
+html body #build-tools .tool-btn { min-height:38px!important;margin-bottom:6px;background:#7a2f2455!important;border:3px solid var(--rim)!important; }
+html body #build-tools .tool-btn.selected { border-color:var(--leaf)!important; }
+.tool-btn .build-tool-icon { grid-row:1/span 2;margin:0!important; }
+.tool-btn .tool-name { font:600 15px/1.2 var(--font-sans);align-self:end; }
+#build-tools .tool-name { align-self:center;grid-row:1/span 2; }
+.tool-btn kbd { grid-column:3;grid-row:1/span 2;font:500 12px var(--font-sans);color:var(--ink-faint);background:none;border:0; }
+.tool-btn .tool-price { grid-column:2;grid-row:2;align-self:start;font:13px/1.25 var(--font-sans);color:var(--ink-faint);white-space:normal; }
+.tool-btn.short .tool-price { color:#ffb4a0; }
+.tool-btn.locked .tool-price { color:#e9c27a; }
+.tool-btn.locked :is(.build-tool-icon,.tool-name) { opacity:.55; }
+/* A prospector is workshop business, a campfire the town's. */
+#build-panel:not([data-cat=industry],[data-cat=first]) #progress-panel,#build-panel:not([data-cat=civic],[data-cat=first]) #personal-builds { display:none!important; }
+

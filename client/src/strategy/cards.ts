@@ -72,6 +72,9 @@ export class RegimentCardBar {
     private readonly handlers: { select(id: string, additive: boolean): void; centre(id: string): void; create(): void }
   ) {
     this.tabsEl.className = "reg-tabs";
+    const title = document.createElement("h4");
+    title.textContent = "Squads";
+    this.tabsEl.append(title);
     this.listEl.className = "reg-list";
     for (const t of TABS) {
       const b = document.createElement("button");
@@ -122,8 +125,18 @@ export class RegimentCardBar {
     return !c.hero && !!c.role && TAB_ROLES[this.tab].includes(c.role);
   }
 
+  // A few squads need no sorting, and a kind nobody has no tab.
+  private sortTabs(cards: RegimentCard[]) {
+    const of = (t: CardTab) => cards.some((c) => (t === "heroes" ? c.hero : t === "all" || (!c.hero && !!c.role && TAB_ROLES[t].includes(c.role))));
+    for (const b of Array.from(this.tabsEl.querySelectorAll<HTMLElement>("[data-tab]"))) {
+      const t = b.dataset.tab as CardTab;
+      b.hidden = t !== this.tab && (cards.length <= 6 || !of(t));
+      if (t === "all" && this.tab === "all" && cards.length <= 6) b.hidden = true;
+    }
+  }
   render(cards: RegimentCard[]) {
     this.last = cards;
+    this.sortTabs(cards);
     const shown = cards.filter((c) => this.shows(c));
     const seen = new Set<string>();
     for (const c of shown) {

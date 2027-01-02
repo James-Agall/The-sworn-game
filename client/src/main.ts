@@ -1,5 +1,6 @@
 import "./clientLog"; // first: keeps early page errors for Settings > Copy log
 import "./quietDom";
+import { OVERLAYS } from "@colony/shared/overlays";
 import { onAchievements, onReignEnd, setupReignEnd } from "./reign";
 import { createHeroWork } from "./game/heroWork";
 import { setupModeTips } from "./modeTips";
@@ -3153,7 +3154,7 @@ async function main() {
   const openBuild = (category?: string) => {
     if (!strategyCam.inStrategy) toggleStrategy();
     if (buildPanel.classList.contains("collapsed")) buildPanelToggle.click();
-    if (category) Array.from(document.querySelectorAll<HTMLButtonElement>("#build-category-tabs .category-tab")).find((b) => b.textContent === category)?.click();
+    if (category) Array.from(document.querySelectorAll<HTMLButtonElement>("#build-category-tabs .category-tab")).find((b) => b.dataset.cat === category)?.click();
   };
   const townsWindow = setupTownsWindow({
     send: (msg) => sendMessage(msg),
@@ -3216,27 +3217,27 @@ async function main() {
   manageStyles();
   setupMenus([
     { label: "Hero", title: "Your character, pack, family and tasks", items: [
-      { label: "Character and pack", title: "Equipment, pack, skills and spells (`)", open: () => setHeroSheetOpen(true) },
-      { label: "Party pack", title: "Gear off the field, carried with the army, and the prisoners with you: deposit it at your Town Center or a storage chest", open: () => lootUi.open() },
-      { label: "Journal and quests", title: "What you are asked to do, and by whom (J)", open: press("quests-btn") },
-      { label: "Companions", title: "Those who walk with you, their health and their roles", open: press("party-btn"), like: "#party-btn" },
-      { label: "Family", title: "Spouse, children, kin and the succession", open: press("hl-family-btn"), like: "#hl-family-btn" },
+      { label: "Character and pack", note: "Gear, skills and spells", title: "Equipment, pack, skills and spells (`)", open: () => setHeroSheetOpen(true) },
+      { label: "Party pack", note: "Loot and prisoners with you", title: "Gear off the field, carried with the army, and the prisoners with you: deposit it at your Town Center or a storage chest", open: () => lootUi.open() },
+      { label: "Journal and quests", note: "What you are asked to do", title: "What you are asked to do, and by whom (J)", open: press("quests-btn") },
+      { label: "Companions", note: "Their health and roles", title: "Those who walk with you, their health and their roles", open: press("party-btn"), like: "#party-btn" },
+      { label: "Family", note: "Spouse, children and heirs", title: "Spouse, children, kin and the succession", open: press("hl-family-btn"), like: "#hl-family-btn" },
     ] },
     { label: "Town", title: "Your people, buildings, stores and trade", strategy: true, items: [
-      { label: "Work", title: "Who does which job", open: press("work-btn") },
-      { label: "Build", title: "Buildings, walls and furniture (click places, right-click or Esc puts it away)", open: () => openBuild("Civic") },
-      { label: "Zones", title: "Fields, stockpiles, home and animal areas, patrols", open: () => openBuild("Zones") },
-      { label: "Crafting", title: "Orders for every workshop (Shift+C)", open: press("craft-btn") },
-      { label: "Towns and trade", title: "Recruit, trade, caravans and your hired soldiers", open: () => townsWindow.toggle() },
-      { label: "Progression", title: "What each building needs first", open: press("next-bar-toggle") },
+      { label: "Build", note: "Houses, workshops, walls", title: "Buildings, walls and furniture (click places, right-click or Esc puts it away)", open: () => openBuild("civic") },
+      { label: "Zones", name: "Fields and zones", note: "Crops, stockpiles, patrols", title: "Fields, stockpiles, home and animal areas, patrols", open: () => openBuild("zones") },
+      { label: "Work", name: "People and jobs", note: "Who does what", title: "Who does which job", open: press("work-btn") },
+      { label: "Crafting", name: "Workshops", note: "What they make", title: "Orders for every workshop (Shift+C)", open: press("craft-btn") },
+      { label: "Towns and trade", note: "Recruit, buy, sell, caravans", title: "Recruit, trade, caravans and your hired soldiers", open: () => townsWindow.toggle() },
+      { label: "Progression", name: "What to build next", note: "What each building needs first", title: "What each building needs first", open: press("next-bar-toggle") },
     ] },
     { label: "Army", title: "Everyone in your army, where they are, wages and food (Shift+P)", strategy: true, items: [
       { label: "Army", title: "", open: () => armyWindow.toggle() },
     ] },
     { label: "Map", title: "The world and its news", items: [
-      { label: "World map", title: "Every region, the towns and camps you know, and your host (Shift+M)", open: toggleCampaign },
-      { label: "Chronicle", title: "News from the wider world", open: press("chronicle-btn") },
-      { label: "Next map colours", title: "Happiness (F6), food reach (F7), weak points (F8), work cover (F9), road traffic (F10)", open: () => strategyApi.overlays.next(), strategy: true },
+      { label: "World map", note: "Regions, towns and camps", title: "Every region, the towns and camps you know, and your host (Shift+M)", open: toggleCampaign },
+      { label: "Chronicle", note: "News from around you", title: "News from the wider world", open: press("chronicle-btn") },
+      ...OVERLAYS.map((o) => ({ label: o.label, name: `Show: ${o.label.toLowerCase()} (${o.key})`, title: "Colours the town by this; pick it again to put it away", open: () => strategyApi.overlays.toggle(o.kind), strategy: true })),
     ] },
   ], {
     busy: () => !!spellBarApi.spellAim || !!strategyApi.armedOrder || worldMap.open || !!interiorRef.ui?.active(),

@@ -58,7 +58,9 @@ export function setupTownCard(card: HTMLElement, lines: Element[], next: HTMLEle
     more.blur();
   });
   draw();
-  card.append(head, tiles, bar, alerts, ...(picked ? [picked] : []), next, more, details);
+  card.append(head, tiles, bar, alerts, next, more, details);
+  // Who is picked stands at the head of their orders.
+  if (picked) document.getElementById("cmd-picked")?.append(picked);
 }
 
 // What needs the player, worst first: [icon, text, urgent].

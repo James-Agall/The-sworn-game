@@ -24,7 +24,7 @@ await sleep(1500);
 check(!(await visible("#loot-panel")) && (await page.locator("#loot-badge").count()) === 0, "no window and no loose button");
 const openPack = async () => { await page.locator('[data-menu="Hero"]').click(); await sleep(200); await shot("hero-menu.png"); await page.locator('[data-window="Party pack"]').click(); await page.waitForSelector("#loot-panel:not([hidden])", { timeout: 10000 }); };
 await page.locator('[data-menu="Hero"]').click();
-check((await page.locator('[data-window="Party pack"]').innerText()) === `Party pack (${n})`, "the Hero menu shows the number");
+check((await page.locator('[data-window="Party pack"] .menu-name').innerText()) === `Party pack (${n})`, "the Hero menu shows the number");
 await page.locator('[data-menu="Hero"]').click();
 await openPack();
 const rows = () => page.locator("#loot-panel tbody tr").count();

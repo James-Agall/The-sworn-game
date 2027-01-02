@@ -72,7 +72,7 @@ export function createTimeControls(game: TimeControlsContext) {
     }
     const speed = scale === 1 ? "" : `${scale === 0.25 ? "¼" : scale === 0.5 ? "½" : `${scale}x`} speed`;
     const parts: string[] = [];
-    if (planPause) parts.push("Planning: the day waits until you press Play or go back to your hero");
+    if (planPause) parts.push("Time is stopped while you plan. Press Play to let it run");
     else if (paused) parts.push(`Paused${pausedBy ? ` by ${whoLabel(pausedBy, players)}` : ""}`);
     if (speed) parts.push(`${speed}${scaleBy ? ` (set by ${whoLabel(scaleBy, players)})` : ""}`);
     const text = parts.join(" · ");
