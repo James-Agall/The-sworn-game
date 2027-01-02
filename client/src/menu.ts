@@ -313,7 +313,7 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
   const showPanel=(panel:HTMLElement)=>{for(const p of panels)p.hidden=p!==panel;newSummary();restScene();};
   // The little world behind the menu shows what the pointer (or the focus) is on, else where you are.
   let hasSave=false;
-  const START_SCENE:Record<string,TitleScene>={colony:'colony',solo:'solo',knight:'knight',exile:'exile',campaign:'campaign',creative:'creative'};
+  const START_SCENE:Record<string,TitleScene>={colony:'colony',solo:'solo',knight:'knight',exile:'exile',tavern:'tavern',campaign:'campaign',creative:'creative'};
   const BUTTON_SCENE:Record<string,TitleScene>={'menu-continue':'saved','menu-load':'saved','menu-start':'colony','menu-join':'join','menu-guide':'guide','menu-settings':'settings','menu-exit':'exit','menu-achievements':'achievements','menu-about':'about'};
   const restScene=()=>setTitleScene(!newPanel.hidden?START_SCENE[mode.value]??'town':!joinPanel.hidden?'join':!settingsPanel.hidden?'settings':!loadPanel.hidden?'saved':!panels[5].hidden?'about':!panels[6].hidden?'achievements':hasSave?'saved':'town');
   const point=(e:Event)=>{const b=(e.target as HTMLElement).closest<HTMLElement>('#main-menu button');const s=b&&(b.dataset.start?START_SCENE[b.dataset.start]:BUTTON_SCENE[b.id]);if(s)setTitleScene(s);else restScene();};
@@ -347,7 +347,7 @@ export function setupMainMenu(deps: { serverUrl: string; startGame: () => void }
   mode.addEventListener('change',()=>{newSummary();coachRow();showStart();restScene();});
   document.getElementById('menu-new-back')!.addEventListener('click',()=>showPanel(mainPanel));
   document.getElementById('menu-new-settings')!.addEventListener('click',()=>{settingsReturn=newPanel;showPanel(settingsPanel);});
-  document.getElementById('menu-new-go')!.addEventListener('click',()=>{menuPrefs.preferredCreative=mode.value==='creative';menuPrefs.preferredSolo=mode.value==='solo'||mode.value==='knight';menuPrefs.preferredStart=mode.value==='solo'?'wanderer':mode.value==='knight'||mode.value==='exile'?mode.value:undefined;menuPrefs.preferredWorldSize=newSize();startGame('new');});
+  document.getElementById('menu-new-go')!.addEventListener('click',()=>{menuPrefs.preferredCreative=mode.value==='creative';menuPrefs.preferredSolo=mode.value==='solo'||mode.value==='knight'||mode.value==='tavern';menuPrefs.preferredStart=mode.value==='solo'?'wanderer':mode.value==='knight'||mode.value==='exile'||mode.value==='tavern'?mode.value:undefined;menuPrefs.preferredWorldSize=newSize();startGame('new');});
   let continueSlot:SaveSlot|null=null;
   const continueBtn=document.getElementById('menu-continue') as HTMLButtonElement,continueNote=document.getElementById('menu-continue-note')!;
   continueBtn.addEventListener('click',()=>{if(continueSlot)startGame('continue',continueSlot);});

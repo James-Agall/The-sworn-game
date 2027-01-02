@@ -96,6 +96,7 @@ import { jewelOffers, jewelsInStore, richTown, sellJewels } from "./jewellery.js
 import { clanIdAt, clanOf, clanTownCenters, townCentersOfClan, withClan } from "./clans.js";
 import { discountOf, handleTradeWithSite, priceTierOf, standingTown, tierOf, tilesToWalls } from "./diplomacy.js";
 import { shopChoice, shopTalkFacts, shopTradeOf } from "./shops.js";
+import { tavernHooks } from "./tavernHooks.js";
 import { adjustRelation, relationOf, removeResident } from "./sites.js";
 import { boardQuestsFor, campNear, forcePostQuest, handleQuestMessage, postRoleQuest, quests, questsForSnapshot } from "./quests.js";
 import {
@@ -679,6 +680,8 @@ function renderTalk(p: Player, t: Talk, nodeId: string, prefix = "") {
       extra.push({ label: `Buy a rumour (${INN_RUMOUR_GOLD} gold).`, action: "innRumour", disabled: actionBlock(p, t, "innRumour") || undefined });
       extra.push({ label: `Rest at the inn (${INN_REST_GOLD} gold).`, action: "innRest", disabled: actionBlock(p, t, "innRest") || undefined });
       extra.push({ label: "Speak with the travellers at the tables.", action: "recruit", arg: "list" });
+      const house = tavernHooks.offer(p, t.inside.anchor.x, t.inside.anchor.y);
+      if (house) extra.push({ label: house, action: "tavernBooks" });
     }
     // Worker shops (shops.ts): a settlement worker opens their own store.
     if (tier !== "hostile" && shopTradeOf(t)) extra.push({ label: "Let me see your wares.", action: "shop" });
@@ -1313,6 +1316,10 @@ export function handleDialogueChoice(p: Player, idx: unknown) {
     case "craftRecipe":
       return handlePersonalCraft(p, String(c.arg ?? ""));
     // Crafting plan step 5: from the crafting block, the crafting window on this workshop's tab ("Make it myself" works here).
+    case "tavernBooks":
+      closeTalk(p);
+      if (t.inside) tavernHooks.open(p, t.inside.anchor.x, t.inside.anchor.y);
+      return;
     case "miniGame":
       closeTalk(p);
       if (t.inside) sendTo(p, { type: "miniGame", op: "ask", tx: t.inside.anchor.x, ty: t.inside.anchor.y });

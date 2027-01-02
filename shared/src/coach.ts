@@ -3,7 +3,7 @@
 import type { StartId } from "./protocol.js";
 
 const TOWN = ["bar", "view", "home", "job", "food", "ground", "goals", "tavern", "arm", "fight", "night", "dawn"] as const;
-const OPENING = ["walk", "gather", "shelter", "hunt", "camp", "ride", "troops", "repair"] as const;
+const OPENING = ["walk", "books", "shift", "gather", "shelter", "hunt", "camp", "ride", "troops", "repair"] as const;
 export type CoachStep = (typeof TOWN)[number] | (typeof OPENING)[number];
 // The steps of each start, in order.
 export const COACH_PATH: Record<StartId | "town", readonly CoachStep[]> = {
@@ -11,6 +11,7 @@ export const COACH_PATH: Record<StartId | "town", readonly CoachStep[]> = {
   wanderer: ["walk", "gather", "shelter", "hunt", "camp", ...TOWN],
   knight: ["walk", "ride", "troops", "camp", ...TOWN],
   exile: ["walk", "repair", ...TOWN],
+  tavern: ["walk", "books", "shift", "gather", "camp", ...TOWN],
 };
 // Steps that are only read: the card has a button for them.
 export const COACH_READ: readonly CoachStep[] = ["bar", "goals"];

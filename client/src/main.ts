@@ -11,6 +11,7 @@ import { installKeymap } from "./keymap";
 import { scaleCanvas, uiScale } from "./uiScale";
 import { showStrategyDebug } from "./strategyDebug";
 import { setupStorePanel } from "./storePanel";
+import { openTaverns, setupTavernPanel } from "./tavernPanel";
 import { setupLootPanel } from "./lootPanel";
 import { setupMiniOverlay } from "./minigames/overlay";
 import {setupPartyUi} from './party';
@@ -901,6 +902,7 @@ async function main() {
   let worldMapRef: ReturnType<typeof setupWorldMap> | undefined;
   let armyRef: ReturnType<typeof setupArmyWindow> | undefined;
   const storeUi = setupStorePanel({ send: (m) => sendMessage(m) });
+  const tavernUi = setupTavernPanel({ send: (m) => sendMessage(m) });
   const lootUi = setupLootPanel({ send: (m) => sendMessage(m), count: (n) => setMenuCount("Party pack", n) });
   // Phase 7b mini games.
   const miniUi = setupMiniOverlay({
@@ -2649,6 +2651,8 @@ async function main() {
       strategyApi.setCaravanRoutes(message.routes);
     } else if (message.type === "loot") {
       lootUi.onLoot(message);
+    } else if (message.type === "tavern") {
+      tavernUi.onView(message.view);
     } else if (message.type === "miniGame") {
       miniUi.onMessage(message);
     } else if (message.type === "store") {
@@ -3269,6 +3273,7 @@ async function main() {
       { label: "Character and pack", note: "Gear, skills and spells", title: "Equipment, pack, skills and spells (`)", open: () => setHeroSheetOpen(true) },
       { label: "Party pack", note: "Loot and prisoners with you", title: "Gear off the field, carried with the army, and the prisoners with you: deposit it at your Town Center or a storage chest", open: () => lootUi.open() },
       { label: "Journal and quests", note: "What you are asked to do", title: "What you are asked to do, and by whom (J)", open: press("quests-btn") },
+      { label: "Your taverns", note: "Prices, menu, staff, a shift", title: "Run a tavern: buy one in a town, or build one by a road", open: () => openTaverns() },
       { label: "Companions", note: "Their health and roles", title: "Those who walk with you, their health and their roles", open: press("party-btn"), like: "#party-btn" },
       { label: "Family", note: "Spouse, children and heirs", title: "Spouse, children, kin and the succession", open: press("hl-family-btn"), like: "#hl-family-btn" },
     ] },

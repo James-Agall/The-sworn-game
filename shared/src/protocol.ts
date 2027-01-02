@@ -1,4 +1,5 @@
 import type { MiniCfg, MiniInput } from "./minigames/engine.js";
+import type { TavernMessage, TavernView } from "./tavern.js";
 import type {PartyCommand,PartyRoleId,StewardObjective,PartyView} from './partyLife.js';
 import type { CombatLive, DuelLive } from './combatRules.js';
 import type { AnimalHouseInfo, LivestockSnapshot, Species } from "./animals.js";
@@ -1324,7 +1325,8 @@ export interface WorldRules {
   coach?: false; // the coach of the first day stays away (server/src/coach.ts)
   start?: StartId; // Q6.5: how the story begins (server/src/starts.ts); left out: a hero founding a fresh town
 }
-export type StartId = "wanderer" | "knight" | "exile";
+export const START_IDS = ["wanderer", "knight", "exile", "tavern"] as const;
+export type StartId = (typeof START_IDS)[number];
 export const UPKEEP_RULE_MULT = { light: 0.5, strict: 1.5 } as const;
 export function cleanWorldRules(raw: unknown): WorldRules {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
@@ -1333,7 +1335,7 @@ export function cleanWorldRules(raw: unknown): WorldRules {
     ...(r.upkeep === "light" || r.upkeep === "strict" ? { upkeep: r.upkeep } : {}),
     ...(r.coach === false ? { coach: false as const } : {}),
     ...(r.hardcore === true ? { hardcore: true as const } : {}),
-    ...(r.start === "wanderer" || r.start === "knight" || r.start === "exile" ? { start: r.start } : {}),
+    ...(START_IDS.includes(r.start as StartId) ? { start: r.start as StartId } : {}),
   };
 }
 export const worldRulesText = (r: WorldRules): string => [
@@ -1831,6 +1833,8 @@ export type ClientMessage =
   | { type: "craftItem"; recipe: string }
   | { type: "heroCraft"; recipe?: string }
   // Phase 7b mini games (server/src/minigames): the games at a building, a round, its input log.
+  // Running taverns (server/src/taverns.ts): the books, prices, staff, buying and building one.
+  | TavernMessage
   | { type: "miniGame"; op: "open"; tx: number; ty: number }
   | { type: "miniGame"; op: "start"; game: string; tx: number; ty: number; recipe?: string }
   | { type: "miniGame"; op: "finish"; end: number; log: MiniInput[] }
@@ -2120,6 +2124,7 @@ export type ServerMessage =
   // Solo hero: E found nothing to talk to / gather / work (the client falls back to the building panel).
   | { type: "interactNone" }
   // Phase 7b mini games. ask: the hero is at a building with games (the client opens them); stop: a raid or a wound.
+  | { type: "tavern"; view: TavernView }
   | { type: "miniGame"; op: "ask"; tx: number; ty: number }
   | { type: "miniGame"; op: "offer"; offers: MiniOffer[] }
   | { type: "miniGame"; op: "round"; game: string; cfg: MiniCfg; paused: boolean }

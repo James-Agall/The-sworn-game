@@ -6,6 +6,7 @@ import { gainSkill } from "../herolife.js";
 import { state } from "../state.js";
 import { menuFor, takeDish } from "../tavernDishes.js";
 import { miniSave } from "./save.js";
+import { noteShift } from "../taverns.js";
 import { TIRED, type MiniReward } from "./reward.js";
 
 const FOOD = ["grain", "meat", "fruit"] as const, PER_EVENING = 10, PRICE = 3, TIP = 3, BOOK_KINDS = 3, BOOK_EACH = 4;
@@ -25,6 +26,7 @@ export const reward: MiniReward = {
     state.stock.gold = (state.stock.gold ?? 0) + gold;
     const m = miniSave(), was = m.fame ?? 0;
     m.fame = Math.max(0, Math.min(10, was + Math.round((r.score - 50) / 12)));
+    noteShift(c.tx, c.ty, r.score);
     gainSkill(c.p, "baking", 12);
     return `${served.length} orders served${book.length ? `, ${book.length} from the recipe book` : ""}: ${gold} gold with tips${lost > 0 ? `; ${lost} walked out hungry` : ""}. ${m.fame > was ? "Word of the kitchen spreads: more guests will come." : m.fame < was ? "The house's name suffers." : ""}`;
   },

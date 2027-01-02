@@ -209,7 +209,7 @@ export type DialogueAction =
   // Family: the Elder's kin (courtship / the in-law levy), courting, proposing, the ceremony, parting.
   | "kin" | "court" | "courtGift" | "propose" | "marry" | "kinLevy" | "part"
   // Stardew phase 5c (interiors): open the building's panel, the bed (sleep to dawn / nap), the chest (store / take).
-  | "interiorObject" | "craftRecipe" | "miniGame" | "openCraftWindow" | "openStockpile" | "openBuilding" | "sleep" | "nap" | "chestPut" | "chestTake"
+  | "tavernBooks" | "interiorObject" | "craftRecipe" | "miniGame" | "openCraftWindow" | "openStockpile" | "openBuilding" | "sleep" | "nap" | "chestPut" | "chestTake"
   // Inventory 2026-11-26: the Great hall chest's deposit (all / one good) into the stockpile, and its private storage.
   | "hallDeposit" | "hallGear" | "chestPrivate"
   // Gap closure G6: a trader lists the clan's animals for sale.

@@ -2,6 +2,7 @@ import { goodIconUrl } from "./spriteRegistry";
 import { SPECIAL_BY_ID, specialSheetUrl } from "@colony/shared/specialCast";
 import { keyName } from "./keymap";
 import { sound } from "./soundTriggers";
+import { openTaverns } from "./tavernPanel";
 import { miniGameOpen } from "./minigames/overlay";
 import { vitalMeter, updateVitals } from "./vitals";
 // Solo hero phases 1-3 (docs PLAN-solo-hero.md; server/src/herolife.ts): the client side. Self-contained DOM: the
@@ -290,6 +291,7 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-act]");
     if (!b) return;
     b.blur();
+    if (b.dataset.act === "taverns") return openTaverns();
     deps.send({ type: "heroAction", action: b.dataset.act, ...(b.dataset.build ? { build: b.dataset.build } : {}) });
   });
 
@@ -380,6 +382,7 @@ export function setupHeroLife(deps: HeroLifeDeps): HeroLifeUi {
     renderKitchen();
     personal.replaceChildren(el('h4',{},'Build by hand'));
     if(life.canFound)personal.append(el('button',{'data-act':'foundCamp',class:'cmd-btn'},'Found a camp'));
+    personal.append(el('button',{'data-act':'taverns',class:'cmd-btn',title:'Build a tavern beside you, or see one for sale'},'A tavern…'));
     for(const[k,d]of Object.entries(PERSONAL_BUILDS)as[PersonalBuild,(typeof PERSONAL_BUILDS)[PersonalBuild]][]){
       const cost=Object.entries(d.cost).map(([g,n])=>`${n} ${g}`).join(' + ');
       personal.append(el('button',{'data-act':'build','data-build':k,class:'cmd-btn',title:`${d.desc} Costs ${cost}.`},d.label));

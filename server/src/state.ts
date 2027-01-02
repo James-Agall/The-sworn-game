@@ -438,6 +438,8 @@ export interface ClanProgress {
   spoils?: import("./spoilsData.js").SpoilsState;
   // Phase 7b mini games (server/src/minigames/save.ts): today's rounds and what they left behind.
   minigames?: import("./minigames/save.js").MiniSave;
+  // The taverns this clan runs (server/src/taverns.ts).
+  taverns?: import("@colony/shared/tavern").TavernRec[];
   // Q3b.6 clan renown (server/src/renown.ts; optional: older saves have none, i.e. 0).
   renown?: number;
 }

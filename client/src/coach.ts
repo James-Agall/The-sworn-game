@@ -17,6 +17,8 @@ const upFirst = (up: boolean, text: string) => (up ? text : `Press ${k("Tab")} t
 const WORDS: Record<CoachStep, Words> = {
   walk: { title: "Walk", text: () => `${k("W")} ${k("A")} ${k("S")} ${k("D")} walk your hero. The mouse wheel zooms.` },
   gather: { title: "Gather by hand", text: () => `Stand beside a tree or a rock and hold ${k("E")}. What you gather goes into your pack.`, arrow: "Tree" },
+  books: { title: "Your tavern", text: () => "Press F8, then Hero, then Your taverns. Set your prices and menu there, and hire hands when guests go unserved.", arrow: "Your tavern" },
+  shift: { title: "Work an evening", text: () => "Go to your tavern, open Your taverns again and choose Work a shift. A good evening in the kitchen brings more gold and a better name.", arrow: "Your tavern" },
   shelter: { title: "Make a shelter", text: () => `Press ${k("`")} for your pack and build a Lean-to. You rest faster beside it.`, glow: () => "#hero-btn" },
   hunt: { title: "Hunt", text: () => "Find a deer, boar or hare and strike it: left click. It gives meat and hide." },
   camp: { title: "Found your town", text: () => `With ${FOUND_CAMP_COST.wood} wood and ${FOUND_CAMP_COST.rock} rock in your pack, press ${k("`")} and choose Found a camp. Two settlers join you.` },

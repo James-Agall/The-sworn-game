@@ -3,7 +3,7 @@
 // iron gear and five soldiers; an Exiled lord has half a burned town, half its people, and a town nearby that holds the
 // old seat. Each has a reign goal, said at the start and when the reign ends (Q7.5's summary reads reignGoal too).
 import { TILE_SIZE, TileType, type StartId } from "@colony/shared/protocol";
-import { broadcastEvent } from "./net.js";
+import { broadcastEvent, circleOffsets, revealAround } from "./net.js";
 import { startCoach } from "./coach.js";
 import { colonists, gravestones, heroProfiles, players, sites, state } from "./state.js";
 import { inBounds, ownerAt, tileIndex } from "./tiles.js";
@@ -20,6 +20,8 @@ import { adjustRelation } from "./sites.js";
 import { resolvePlacement } from "./construction.js";
 import { damageBuilding, structureHp } from "./combat.js";
 import { clanTownCenters, setTileClan } from "./clans.js";
+import { raiseTavern, trafficAt } from "./taverns.js";
+import { TAVERN_FAME_GOAL } from "@colony/shared/tavern";
 import type { SiteState } from "./types.js";
 
 const KNIGHT_MEN = ["spearman", "spearman", "spearman", "archer", "archer"] as const;
@@ -32,6 +34,7 @@ newWorldStart.run = () => {
   if (state.solo) applySoloStart();
   if (start === "knight") knight();
   else if (start === "exile") exile();
+  else if (start === "tavern") innkeeper();
   if (state.rules.coach !== false) for (const p of players.values()) if ((p.clan ?? 0) === 0) startCoach(p);
   if (start) broadcastEvent("milestone", `Your aim: ${reignGoal()!.text}`);
 };
@@ -92,15 +95,36 @@ function exile() {
   adjustRelation(0, seat.id, -60);
 }
 
+// A small tavern on the busiest free ground outside the nearest town, and a larder for the first evenings.
+function innkeeper() {
+  const at = state.soloSpawn;
+  Object.assign(state.stock, { gold: 70, grain: 30, meat: 20, fruit: 15 });
+  if (!at) return;
+  const clear = (x: number, y: number) => inBounds(x, y) && state.tiles[tileIndex(x, y)] === TileType.Empty && ownerAt(tileIndex(x, y)) === 0;
+  let best: { x: number; y: number; n: number } | undefined;
+  for (let dy = -20; dy <= 20; dy += 2) for (let dx = -20; dx <= 20; dx += 2) {
+    const x = at.x + dx, y = at.y + dy;
+    if (![-1, 0, 1].every((i) => clear(x + i, y) && clear(x + i, y + 1)) || !findAdjacentWalkable(x, y)) continue;
+    const n = trafficAt(x, y).total - Math.hypot(dx, dy) / 20;
+    if (!best || n > best.n) best = { x, y, n };
+  }
+  if (!best) return;
+  raiseTavern(best.x, best.y);
+  state.soloSpawn = { x: best.x, y: best.y + 1 };
+  revealAround(best.x, best.y, circleOffsets(10));
+}
+
 export const START_GOAL: Record<StartId, string> = {
   wanderer: "found a town of your own, or take one",
   knight: "win land: hold a town of your own",
   exile: "take back your old seat",
+  tavern: `keep a tavern people talk of: a good name of ${TAVERN_FAME_GOAL}`,
 };
 // The scenario's aim and whether it is met now, or null in an ordinary game.
 export function reignGoal(): { text: string; done: boolean } | null {
   const start = state.rules.start;
   if (!start) return null;
+  if (start === "tavern") return { text: START_GOAL.tavern, done: !!state.progress.taverns?.some((t) => t.fame >= TAVERN_FAME_GOAL) };
   if (start !== "exile") return { text: START_GOAL[start], done: clanTownCenters().length > 0 };
   const seat = state.rules.seat ? sites.get(state.rules.seat) : undefined;
   return { text: seat ? `take back ${seat.name}, your old seat` : START_GOAL.exile, done: !!seat?.captured && seat.owner?.clan === 0 };

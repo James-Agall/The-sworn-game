@@ -75,6 +75,7 @@ export const TOPICS: GuideTopic[] = [
         body: [
           "- New Game: you start with a Town Center, a builder and nine free villagers (ten people), a little stock and a goal card (top right) that leads you through the first days.",
           "The coach (lower left) shows a new game one step at a time: walking, gathering, building, work, food, hiring, fighting and the first raid, with its own opening for each start. A step ticks itself when you have done it, and one you did already is passed over. Skip leaves one out, Turn off puts it away, and Show me how to play on this page brings it back. New Game has a box to start without it.",
+          "- New Game (Tavern keeper): a small tavern on a busy road outside a town, a little gold and food. Make its name known; found a town later if you like.",
           `- New Game (Wanderer): just your hero, a few stone tools and some gold, near a human settlement. Gather, trade and take work, then found a camp from the Pack panel (${costText(FOUND_CAMP_COST)}): a Town Center and two settlers. Until then there are no night raids, but from day 2 a lone bandit scout may come for you.`,
           "- New Game (Knight with a retinue): no home, but a horse (E beside it to ride), an iron sword, helmet, shield and body armour, five soldiers who follow you, 60 gold and food for the road. They draw wages and eat like any soldiers. Found a camp, or take a town.",
           "- New Game (Exiled lord): your Town Center at half strength, four burned buildings to repair, five people, half the usual stores, and the nearest town in your old seat. It hates you, but the war is yours to begin.",
@@ -345,7 +346,7 @@ export const TOPICS: GuideTopic[] = [
       {
         heading: "The bar at the top",
         body: [
-          "One bar holds every window in groups: Hero (Character and pack, Party pack, Journal and quests, Companions, Family) and Map (World map, Chronicle) in both modes, Town and Army in strategy mode only. Menu has the Guide, saving and Settings. Esc closes every open window at once.",
+          "One bar holds every window in groups: Hero (Character and pack, Party pack, Journal and quests, Your taverns, Companions, Family) and Map (World map, Chronicle) in both modes, Town and Army in strategy mode only. Menu has the Guide, saving and Settings. Esc closes every open window at once.",
           "- Town, People and jobs: who does which job. Workshops: orders for every workshop. What to build next: what each building needs first.",
           "- Town, Build and Fields and zones: place buildings and paint fields, stockpiles, home areas and patrols, up to 40 tiles from your hero or one of your Town Centers. A red preview says why a spot is refused.",
           "- Town, Towns and trade: the towns you know, in seven tabs. Recruit (villagers and soldiers for hire), Trade, Diplomacy, Boats, Caravans, Soldiers (your hired ones and their promotions) and Jobs.",
@@ -673,6 +674,15 @@ export const TOPICS: GuideTopic[] = [
         body: [
           `The crier calls the colony's news as an italic, double-bordered toast ("The crier calls: ...") and writes it in the Chronicle: at dusk, the raid coming tonight and the day's news (who was born, wed, mourned, left or arrived) in one call; at dawn, how the night's raid went and who was lost; and whenever the threat level rises or falls. At most one call every ${CRIER_GAP_SECONDS} seconds, and calls of one kind waiting together are merged.`,
           "Settings > Town crier calls turns the crier's toasts off; the Chronicle still keeps every call.",
+        ],
+      },
+      {
+        heading: "Keeping a tavern",
+        body: [
+          "Your taverns (Hero menu) is where you run one. Every tavern of your own works, in your town or alone by a road, and a town's keeper will sell theirs: ask them, or buy it from the window at its door. Build one beside you on any free ground no town claims.",
+          "Guests come from the people living near by and the roads close to the door; an enemy camp near by scares half of them away. Each dawn the evening is settled: what guests paid, less the food and the wages.",
+          "You choose the prices, the menu and the staff. Serving hands serve more guests, a cook is needed for the better menus, a bard draws more in. Guests turned away and dear prices for plain food cost you your good name; a good name brings more guests.",
+          "Work a shift cooks an evening yourself: tips at once, more takings at dawn and a better name. A town that turns hostile shuts your tavern there until it forgives you.",
         ],
       },
       {

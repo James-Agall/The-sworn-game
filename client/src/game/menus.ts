@@ -19,7 +19,7 @@ const WINDOWS: [string, string][] = [
   ["#hero-modal", "#hs-close"], ["#quest-panel", "#qp-close"], ["#work-panel", "#wp-close"], ["#person-card", "#pc-close"],
   ["#chronicle-panel", "#cp-close"], ["#progression-book", "#progression-close"], ["#trade-panel", "#tp-close"], ["#building-panel", "#bp-close"],
   ["#family-panel", "[aria-label='Close family']"], ["#party-panel", ".cmd-btn"], ["#craft-window", "[aria-label='Close crafting']"],
-  ["#loot-panel", "[aria-label='Close']"], ["#store-panel", "[aria-label='Close']"], ["#army-window", "[aria-label='Close']"], ["#towns-window", "[aria-label='Close']"],
+  ["#loot-panel", "[aria-label='Close']"], ["#store-panel", "[aria-label='Close']"], ["#tavern-panel", "[aria-label='Close']"], ["#army-window", "[aria-label='Close']"], ["#towns-window", "[aria-label='Close']"],
 ];
 // While one of these is up Escape is its own.
 const MODALS = ["#main-menu", "#settings-modal", "#guide-modal", "#character-creator-modal", "#demolish-confirm", "#hl-dialogue", "#loading-screen", "#hs-item-menu"];

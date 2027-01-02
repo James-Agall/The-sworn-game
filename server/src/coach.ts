@@ -43,6 +43,8 @@ function damaged(): { x: number; y: number }[] {
 const DONE: Record<CoachStep, (p: Player, c: CoachState) => boolean> = {
   walk: (_, c) => (c.walked ?? 0) >= COACH_WALK_TILES,
   gather: (p) => (["woodcutting", "mining", "foraging"] as const).some((s) => (lifeOf(p).skills[s] ?? 0) > 0),
+  books: () => false, // noteCoach: the tavern window was opened
+  shift: () => !!state.progress.taverns?.some((t) => t.shift !== undefined || t.book.some((b) => b.shift !== undefined)),
   shelter: (p) => lifeOf(p).builds.length > 0 || clanTownCenters().length > 0,
   hunt: (p) => (lifeOf(p).skills.hunting ?? 0) > 0,
   camp: () => clanTownCenters().length > 0,
@@ -118,7 +120,7 @@ export function noteCoach(p: Player, what: "troops" | CoachStep | "skip" | "off"
     c.off = true;
     return void delete c.dummy;
   }
-  const s = what === "skip" ? withClan(clanOf(p), () => current(c)) : what === "troops" || COACH_READ.includes(what) ? what : undefined;
+  const s = what === "skip" ? withClan(clanOf(p), () => current(c)) : what === "troops" || what === "books" || COACH_READ.includes(what) ? what : undefined;
   if (s && !c.done.includes(s)) c.done.push(s);
   shown.delete(c);
 }
@@ -152,6 +154,7 @@ function look(p: Player, c: CoachState): Shown {
     const view: CoachView = { id, n: all.indexOf(id) + 1, of: all.length };
     if (id === "gather") view.at = nearestTree(p);
     if (id === "repair") view.at = damaged()[0];
+    if (id === "books" || id === "shift") { const t = state.progress.taverns?.[0]; if (t) view.at = { x: t.x, y: t.y }; }
     if (id === "fight") {
       view.count = [c.hits ?? 0, COACH_HITS];
       if (c.dummy) view.at = { x: c.dummy[0], y: c.dummy[1] };

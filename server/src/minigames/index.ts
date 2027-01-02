@@ -10,7 +10,8 @@ import { raidWarnings } from "../raids.js";
 import { activeShopTalk, lifeOf, skillLevel, stopHeroBusy } from "../herolife.js";
 import { players, state } from "../state.js";
 import { miniGamesOn, modBuildingAt } from "../modBuildings.js";
-import { inBounds, tileIndex } from "../tiles.js";
+import { inBounds, ownerAt, tileIndex } from "../tiles.js";
+import { ownTavern } from "../taverns.js";
 import { sendTo } from "../net.js";
 import type { Player } from "../types.js";
 import type { MiniCtx } from "./reward.js";
@@ -41,7 +42,8 @@ function contextAt(p: Player, id: unknown, tx: unknown, ty: unknown): MiniCtx | 
   if (contestGameAt(p, x, y) === game.id) return !p.interior && Math.hypot((x + 0.5) * TILE_SIZE - p.x, (y + 0.5) * TILE_SIZE - p.y) <= HALL_REACH_TILES * TILE_SIZE ? { p, game, tx: x, ty: y, tile, contest: true } : "Come to the hall to take your part";
   if (PLACES[game.id]?.(p, x, y)) return { p, game, tx: x, ty: y, tile, field: true };
   if (modBuildingAt(x, y)) return "No such work here";
-  if (!game.tiles.includes(tile) || clanIdAt(x, y) !== (p.clan ?? 0)) return "That is not your building";
+  // A tavern bought in a town stands on that town's ground, and is yours all the same.
+  if (!game.tiles.includes(tile) || (ownerAt(tileIndex(x, y)) ? !ownTavern(x, y) : clanIdAt(x, y) !== (p.clan ?? 0))) return "That is not your building";
   const near = p.interior ? p.interior.tx === x && p.interior.ty === y : Math.hypot((x + 0.5) * TILE_SIZE - p.x, (y + 0.5) * TILE_SIZE - p.y) <= REACH_TILES * TILE_SIZE;
   if (!near) return "Walk closer first";
   return { p, game, tx: x, ty: y, tile };

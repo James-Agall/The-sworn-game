@@ -11,6 +11,7 @@ import { sanitizeDirector } from "./directorPlan.js";
 import { sanitizeCrusade } from "./crusadeView.js";
 import { sanitizeModBuildings } from "./modBuildings.js";
 import { fineWool, sanitizeMini } from "./minigames/save.js";
+import { sanitizeTaverns } from "@colony/shared/tavern";
 import { sanitizeSpoils } from "./spoilsData.js";
 import { sanitizeRenown } from "./renown.js";
 import { sanitizeRoles } from "./companionRoles.js";
@@ -879,6 +880,7 @@ export function progressForSave(c: Clan): ClanProgress {
     ...(sanitizeLogistics(c.progress.logistics) ? { logistics: sanitizeLogistics(c.progress.logistics) } : {}),
     ...(sanitizeSpoils(c.progress.spoils) ? { spoils: sanitizeSpoils(c.progress.spoils) } : {}),
     ...(sanitizeRenown(c.progress.renown) ? { renown: sanitizeRenown(c.progress.renown) } : {}),
+    ...(c.progress.taverns?.length ? { taverns: sanitizeTaverns(c.progress.taverns) } : {}),
     ...(sanitizeMini(c.progress.minigames) ? { minigames: sanitizeMini(c.progress.minigames) } : {}),
   };
 }
@@ -930,6 +932,8 @@ export function restoreProgress(c: Clan, saved: ClanProgress | undefined) {
     if (renown) c.progress.renown = renown;
     const mini = sanitizeMini(saved.minigames);
     if (mini) c.progress.minigames = mini;
+    const inns = sanitizeTaverns(saved.taverns);
+    if (inns) c.progress.taverns = inns;
     for (const [k, v] of Object.entries(saved.items ?? {})) c.progress.items[k as ItemId] = [0, 1, 2].map((i) => v?.[i] ?? 0);
     return;
   }

@@ -5,6 +5,7 @@ import { showPrison } from "./prisonPanel";
 import { setupChronicle } from "../chronicle";
 import { isTradeTile, openCraftWindow } from "../craftWindow";
 import { miniGamesAt } from "@colony/shared/minigames";
+import { openTaverns } from "../tavernPanel";
 import { openMiniGame } from "../minigames/overlay";
 import { Application, Container, Graphics } from "pixi.js";
 import { createAnimalPanel } from "../animals";
@@ -109,6 +110,7 @@ export function createBuildingPanel(game: BuildingPanelContext) {
   // The Orchard Lodge: its worker picks the trees of the Orchard zones round it, painted from here.
   const orchardBtn=document.createElement("button");orchardBtn.className="econ-btn";orchardBtn.id="bp-orchard";orchardBtn.textContent="Paint an Orchard zone";orchardBtn.title="Right-drag over open ground near the Lodge to plant rows of fruit trees";orchardBtn.hidden=true;miniBtn.after(orchardBtn);
   orchardBtn.addEventListener("click",()=>{orchardBtn.blur();closeBuildingInfo();game.paintZone(ZONE_TOOL_ORCHARD as TileType);});
+  const tavernBtn=document.createElement("button");tavernBtn.className="econ-btn";tavernBtn.id="bp-tavern";tavernBtn.textContent="Run the tavern";tavernBtn.title="Prices, menu, staff and the books";tavernBtn.hidden=true;miniBtn.after(tavernBtn);tavernBtn.addEventListener("click",()=>{tavernBtn.blur();if(infoTile)openTaverns(infoTile.tx,infoTile.ty);});
   miniBtn.addEventListener("click",()=>{miniBtn.blur();if(infoTile)openMiniGame(infoTile.tx,infoTile.ty);});
   // House upgrades (crafting plan step 4): the furniture the next level uses up, each missing piece with a button that
   // orders it from the Carpenter (the Carpenter's Shop trade order list).
@@ -799,6 +801,7 @@ export function createBuildingPanel(game: BuildingPanelContext) {
     ordersTile=info.tile;ordersBtn.hidden=!isTradeTile(info.tile);
     miniBtn.hidden=!infoTile||((info.mod||miniGamesAt(info.tile).length===0)&&!info.festival?.active?.heroPlays);
     miniBtn.textContent=info.festival?.active?.heroPlays?"Take your part in the contest":"Work by hand (mini game)";
+    tavernBtn.hidden=info.tile!==TileType.Tavern;
     bpUpgradeRowEl.hidden = info.upgrade === null;
     if (info.upgrade) {
       bpUpgradeBtn.disabled = !info.upgrade.enabled;

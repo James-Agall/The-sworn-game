@@ -380,3 +380,34 @@ html body #build-tools .tool-btn.selected { border-color:var(--leaf)!important; 
 /* A prospector is workshop business, a campfire the town's. */
 #build-panel:not([data-cat=industry],[data-cat=first]) #progress-panel,#build-panel:not([data-cat=civic],[data-cat=first]) #personal-builds { display:none!important; }
 
+/* The tavern window (tavernPanel.ts). */
+html body #tavern-panel { position:fixed;right:16px;top:60px;z-index:26;width:min(470px,calc(100vw - 32px));max-height:calc(100vh - 150px);box-sizing:border-box;overflow-y:auto;color:var(--ink);font:15px/1.35 var(--font-sans);
+  border:12px solid transparent;border-image:var(--frame-window);padding:6px 10px; }
+html body #tavern-panel[hidden] { display:none; }
+#tavern-panel header { display:flex;align-items:center;gap:10px; }
+#tavern-panel h3 { margin:0 auto 0 0;font:500 24px var(--font-title);color:var(--head); }
+#tavern-panel h4 { margin:12px 0 4px;font:500 19px var(--font-title);color:var(--head); }
+#tavern-panel p { margin:4px 0; }
+#tavern-panel small,#tavern-panel .tv-dim { color:var(--ink-soft);font-size:13px; }
+#tavern-panel .tv-gold { color:var(--head); }
+#tavern-panel .tv-warn { color:#f3b18f; }
+#tavern-panel .tv-tabs,#tavern-panel .tv-acts { display:flex;flex-wrap:wrap;gap:6px;margin:8px 0; }
+#tavern-panel button[aria-pressed="true"] { background:var(--accent)!important;color:#20140c!important; }
+#tavern-panel .tv-top { display:flex;align-items:center;gap:8px;margin-top:6px; }
+#tavern-panel .tv-name { flex:1;min-width:0;background:none;border:0;border-bottom:2px dotted var(--line);color:var(--ink);font:500 21px var(--font-title);padding:2px 0; }
+#tavern-panel .tv-fame { display:flex;gap:2px; }
+#tavern-panel .tv-fame i { width:9px;height:14px;background:var(--raise);clip-path:polygon(50% 0,100% 35%,80% 100%,20% 100%,0 35%); }
+#tavern-panel .tv-fame i.on { background:#ffcf5e; }
+#tavern-panel .tv-tonight { display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;background:var(--raise);padding:8px 10px;margin:6px 0; }
+#tavern-panel .tv-tonight b { font-size:19px; }
+#tavern-panel .gain b { color:#a5dd7a; } #tavern-panel .loss b,#tavern-panel .tv-book .loss+small { color:#f0917c; }
+#tavern-panel .tv-row { display:grid;grid-template-columns:104px auto;align-items:center;gap:0 8px;margin:7px 0; }
+#tavern-panel .tv-row small { grid-column:2; }
+#tavern-panel .tv-choice { display:flex;gap:4px; } #tavern-panel .tv-step { display:flex;align-items:center;gap:8px; }
+#tavern-panel .tv-step button { min-width:30px; }
+#tavern-panel .tv-book { display:flex;gap:4px;align-items:flex-end;min-height:72px; }
+#tavern-panel .tv-book div { flex:1;max-width:64px;display:flex;flex-direction:column;align-items:center; }
+#tavern-panel .tv-book i { width:70%;background:#8fbf62; } #tavern-panel .tv-book i.loss { background:#d0674f; }
+#tavern-panel .tv-offer { display:flex;align-items:center;gap:10px;background:var(--raise);padding:8px 10px;margin:6px 0; }
+#tavern-panel .tv-offer>div { flex:1;display:flex;flex-direction:column; }
+#tavern-panel .tv-offer button { white-space:nowrap; }

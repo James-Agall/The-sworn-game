@@ -18,6 +18,8 @@ import { formatReward, grantReward } from "./worldgen.js";
 import { broadcastEvent } from "./net.js";
 import { rankHooks } from "./rankHooks.js";
 import { WINTER_PREP_REWARD } from "@colony/shared/winter";
+import { TAVERN_FAME_GOAL } from "@colony/shared/tavern";
+import { getBuildingLevel } from "./tiles.js";
 
 import { winterPrepActive, winterPrepStatus } from "./winter.js";
 import { SOLO_GATHER_ROCK, SOLO_GATHER_WOOD } from "@colony/shared/herolife";
@@ -80,10 +82,21 @@ export const SOLO_GOALS: GoalDef[] = [
   { title: "Found a camp", progress: () => flagGoal(clanTownCenters().length > 0), reward: {} },
 ];
 
+// The tavern keeper's own track, until they settle a town.
+const houses = () => state.progress.taverns ?? [];
+export const TAVERN_GOALS: GoalDef[] = [
+  { title: "Work a shift in your tavern", progress: () => flagGoal(houses().some((t) => t.shift !== undefined || t.book.some((b) => b.shift !== undefined))), reward: { gold: 10, grain: 10 } },
+  { title: "Serve 10 guests in one evening", progress: () => ({ progress: Math.min(10, Math.max(0, ...houses().flatMap((t) => t.book.map((b) => b.guests)))), target: 10 }), reward: { meat: 15, fruit: 10 } },
+  { title: "A good name of 5", progress: () => ({ progress: Math.min(5, Math.floor(Math.max(0, ...houses().map((t) => t.fame)))), target: 5 }), reward: { gold: 25 } },
+  { title: "Enlarge your tavern", progress: () => flagGoal(houses().some((t) => getBuildingLevel(t.x, t.y) > 1)), reward: { grain: 30, meat: 20 } },
+  { title: `A good name of ${TAVERN_FAME_GOAL}`, progress: () => ({ progress: Math.min(TAVERN_FAME_GOAL, Math.floor(Math.max(0, ...houses().map((t) => t.fame)))), target: TAVERN_FAME_GOAL }), reward: { gold: 60 } },
+  { title: "Keep a second tavern", progress: () => ({ progress: Math.min(2, houses().length), target: 2 }), reward: { gold: 100 } },
+];
+
 // A Solo hero who has not settled yet follows the Solo track; founding a camp switches to the normal one for good
 // (Q4.4: a settler who loses the town keeps the normal track and its place on it).
 export function activeGoals(): GoalDef[] {
-  return state.solo && clanTownCenters().length === 0 && state.progress.settledDay === undefined ? SOLO_GOALS : GOALS;
+  return state.solo && clanTownCenters().length === 0 && state.progress.settledDay === undefined ? (state.rules.start === "tavern" ? TAVERN_GOALS : SOLO_GOALS) : GOALS;
 }
 
 export const GOALS: GoalDef[] = [

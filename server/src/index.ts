@@ -26,6 +26,7 @@ import { handleCombatInput, playerCombatLive, playerStamina } from "./playerComb
 import { handleHeroOrder, heroInput } from "./heroOrders.js";
 import { handlePersonalCraft, handleStockWithdraw } from "./herolife.js";
 import { checkMiniSessions, endSession, handleMiniGame } from "./minigames/index.js";
+import { handleTavern } from "./taverns.js";
 import { handleHeroAppearance, playerVisual } from "./heroes.js";
 // index.ts: boot and wiring. Imports every server module in evaluation order (types, constants and state
 // first; see ROADMAP "Server module split"), generates the world, starts the HTTP/WebSocket server (net.ts),
@@ -683,6 +684,8 @@ function handleMessage(player: Player, message: ClientMessage) {
     sendChunks(player, message.chunks);
   } else if (message.type === "chronicleSeen") {
     markChronicleSeen(player, message.id);
+  } else if (message.type === "tavern") {
+    handleTavern(player, message);
   } else if (message.type === "miniGame") {
     handleMiniGame(player, message);
   } else if(message.type === "heroCraft") {

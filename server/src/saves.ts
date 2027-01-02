@@ -136,7 +136,7 @@ async function resetWorldOnce(nextDifficulty: unknown, nextSize: unknown, creati
   const wasCreative = state.creative;
   state.creative = creative;
   const start = creative ? undefined : cleanWorldRules(rules).start;
-  state.solo = (solo || start === "wanderer" || start === "knight") && !creative;
+  state.solo = (solo || start === "wanderer" || start === "knight" || start === "tavern") && !creative;
   const { hardcore, ...others } = cleanWorldRules(rules);
   state.hardcore = hardcore === true;
   if (creative) delete others.start;

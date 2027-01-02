@@ -26,6 +26,7 @@ import { recruitDawn } from "./recruit/talk.js";
 import { adviseRaidEdge } from "./raidStrategy.js";
 import {stepPartyLife} from './partyLife.js';
 import { updateVisitor, updateVisitors } from "./visitors.js";
+import { updateTaverns } from "./taverns.js";
 import { updateNewcomer, updateNewcomers } from "./newcomers.js";
 import {conversationHeld,pruneConversations} from './conversationHold.js';
 import {stepCompanions} from "./companions.js";
@@ -381,6 +382,8 @@ export function stepSimulation() {
   updateSpoils();
   // Worker shops phase B: visitors come to shop, lodgers pay at dawn (one decision per clan every few seconds).
   updateVisitors();
+  // A clan's taverns settle the evening at dawn.
+  updateTaverns();
   // F11: people looking for a home come to the edge of town.
   updateNewcomers();
   updateHeroRecruits();
