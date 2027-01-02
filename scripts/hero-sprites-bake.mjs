@@ -27,7 +27,7 @@ for(const mode of ['foot','mounted'])for(let tier=0;tier<4;tier++)for(const[item
   for(const[i,pose]of spec.frames.entries()){
    let figure,record;
    if(exact){figure=blank(320,256);over(figure,png(src+'registered/selected-'+pose+'.png'),32,0);if(clip==='hurt')over(figure,fx,140,112);record={selected:pose};}
-   else {const {body,fit,id}=bodyAndFit(mode,spec.family,tier,pose);figure=composeHero({body,items,itemMeta,item,definition,clip,frame:pose,...fit,tier,shield});record={family:spec.family,pose,body:id,fit};}
+   else {const family=spec.families?.[i]??spec.family,{body,fit:hands,id}=bodyAndFit(mode,family,tier,pose),fit=spec.angles?{...hands,angle:spec.angles[i]}:hands;figure=composeHero({body,items,itemMeta,item,definition,clip,frame:pose,...fit,tier,shield});record={family,pose,body:id,fit};}
    const index=frames.length,horseFrame=clip==='walk'?1+i%4:clip==='hurt'&&pose===11?6:clip==='action'?5:0;
    frames.push({image:figure,clip,horseFrame,...record});clips[clip].frames.push(index);
   }

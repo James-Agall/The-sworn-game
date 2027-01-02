@@ -1612,6 +1612,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a0",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "cc055e69dff94197da9d6bebf2fedf66e220ce97c5bbf8ab86c0f5dec4c5dd81",
+        "bounds": {
+          "x": 129,
+          "y": 75,
+          "w": 57,
+          "h": 89,
+          "transparent": 79293
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a0",
         "fit": {
@@ -1649,15 +1675,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "fec5dce6192f7484455ff4b582fe832b7fe84341d85ea9ccf8328a686b656cc0",
+        "sha256": "965791414e57db271dfeb96e5c5db0ebb39b54128042e6bf35610fa906019c91",
         "bounds": {
-          "x": 119,
-          "y": 64,
-          "w": 58,
-          "h": 100,
-          "transparent": 79047
+          "x": 114,
+          "y": 52,
+          "w": 63,
+          "h": 112,
+          "transparent": 79048
         }
       },
       {
@@ -1675,15 +1701,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "f3f8504296f3cd2a19a41639589752b415d2bb61e32e82003ffcf896feb7bfff",
+        "sha256": "9c10ca18f638c146eacd3fb35fc8bee5083a0f626d090ac875b2800254730039",
         "bounds": {
           "x": 123,
-          "y": 65,
-          "w": 67,
-          "h": 99,
-          "transparent": 79286
+          "y": 69,
+          "w": 72,
+          "h": 95,
+          "transparent": 79268
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b0",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "35e237aecc1effb6f20a2e42b38813104941b828621b253e9c65ef0bd0e9daf2",
+        "bounds": {
+          "x": 119,
+          "y": 77,
+          "w": 114,
+          "h": 87,
+          "transparent": 79092
         }
       },
       {
@@ -1701,15 +1753,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "40c394def63cb373506005c377290ac464201f2748b93e706a1e9a5e6fe3807e",
+        "sha256": "a7ec1caefbfb53d92161b1b84abd529d3ff2bb6504c758d0e0e54ff3d12a5564",
         "bounds": {
           "x": 125,
           "y": 77,
-          "w": 86,
+          "w": 84,
           "h": 87,
-          "transparent": 79345
+          "transparent": 79350
         }
       },
       {
@@ -1727,41 +1779,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "034ce5437c0cfe68676c2d84f35df7e67d9adf1612daf75a6b32189c12c7be27",
+        "sha256": "b20d437a2366ef0a22095fbf40e0ab38fcf9cd2cd6ff14b39477a16848cd7036",
         "bounds": {
           "x": 123,
           "y": 80,
-          "w": 78,
-          "h": 84,
-          "transparent": 79412
+          "w": 76,
+          "h": 85,
+          "transparent": 79423
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a0",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "7d4c2608a711ae3b8095d3898caa92abc0043b6e7d3bc17dbe0df0ce890b5dc2",
+        "sha256": "6ce57f731da73b2f8c33934fcfe6afa8e3701d66acb94cd0810edacc506d523b",
         "bounds": {
-          "x": 129,
-          "y": 75,
-          "w": 57,
-          "h": 89,
-          "transparent": 79280
+          "x": 124,
+          "y": 79,
+          "w": 59,
+          "h": 85,
+          "transparent": 79406
         }
       },
       {
@@ -2004,6 +2056,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a0",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "24dc77038432f70a79b5374cec98d555d1682e91b4208498d9dde689ff2a6847",
+        "bounds": {
+          "x": 129,
+          "y": 75,
+          "w": 57,
+          "h": 89,
+          "transparent": 78808
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a0",
         "fit": {
@@ -2041,15 +2119,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "d10ce7b629131fb6b27d80e99b47a52a9fb4165cd8f2dc99b5b3f3cfa6f5783e",
+        "sha256": "58d8209a08a8e0974a4929f01e552be596209f04c2a01446cee9cdef4f399578",
         "bounds": {
-          "x": 119,
-          "y": 64,
-          "w": 69,
-          "h": 100,
-          "transparent": 78469
+          "x": 114,
+          "y": 52,
+          "w": 74,
+          "h": 112,
+          "transparent": 78470
         }
       },
       {
@@ -2067,15 +2145,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "b5772b322ce17508ec0b2d22599519d3c4404ba9435cbe233ccf7083391420b7",
+        "sha256": "bdf3f4e06c9baeae97ada874907788e120086e34d07445eecde9d0eb24bc37fe",
         "bounds": {
           "x": 123,
-          "y": 65,
-          "w": 67,
-          "h": 99,
-          "transparent": 78744
+          "y": 69,
+          "w": 72,
+          "h": 95,
+          "transparent": 78726
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b0",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "d637e2724559d3c68d6027e62ceff243bb7b1372c0ede028a5af9738cab0278c",
+        "bounds": {
+          "x": 119,
+          "y": 77,
+          "w": 114,
+          "h": 87,
+          "transparent": 78784
         }
       },
       {
@@ -2093,15 +2197,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "0de0d783f043528a3976c352921c0563d60ec9b13da991894b1b6d7ccb3289c4",
+        "sha256": "dbb210e5d9ea7fd82d8339cc4ac74d4d643fcd81cb4477e747dd78d5195cb0df",
         "bounds": {
           "x": 125,
           "y": 77,
-          "w": 86,
+          "w": 84,
           "h": 87,
-          "transparent": 78989
+          "transparent": 78994
         }
       },
       {
@@ -2119,41 +2223,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "9f0bc2d48ec37e1e46d73858907805711f278d9c87b3ad23bf04f7271c611386",
+        "sha256": "1f42e2adc606d60ae5bceaa350bdf1aa56db30722cdc55eed56d4e855aa3e898",
         "bounds": {
           "x": 123,
           "y": 80,
-          "w": 78,
-          "h": 84,
-          "transparent": 79263
+          "w": 76,
+          "h": 85,
+          "transparent": 79274
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a0",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "0405b420c3030a62860e6f001a31be11434ee0e3294ed43b544872273764b753",
+        "sha256": "76d48b5167bae942c8fb90796c22e1af3d0a5f91e7153d392a48e4838fddf634",
         "bounds": {
-          "x": 129,
-          "y": 75,
-          "w": 57,
-          "h": 89,
-          "transparent": 78803
+          "x": 124,
+          "y": 79,
+          "w": 60,
+          "h": 85,
+          "transparent": 78901
         }
       },
       {
@@ -2396,6 +2500,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a0",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "c76f6f8d9fc87548a760351028ac610085467ae0c906c4e2c98165c67a2f0908",
+        "bounds": {
+          "x": 130,
+          "y": 75,
+          "w": 45,
+          "h": 89,
+          "transparent": 79398
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a0",
         "fit": {
@@ -2433,15 +2563,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "b1e8ae05ba8c0ffb728570882bfd8cc1c9444c32bda155c3e85bed43073f9ab5",
+        "sha256": "f6508de55ce39226feddf540a456958bc5c9a6d5e02bf7a58f9537f5d13a4578",
         "bounds": {
-          "x": 121,
-          "y": 76,
-          "w": 56,
-          "h": 88,
-          "transparent": 79204
+          "x": 117,
+          "y": 69,
+          "w": 60,
+          "h": 95,
+          "transparent": 79152
         }
       },
       {
@@ -2459,15 +2589,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "684e1826ec5ec4672055fdd18045c1bcf52c066faf51e5cfe29a2d8a27fbdcd5",
+        "sha256": "e3d922bdf36e9b1335ec94c7e6fa922ac42756d3246e0a2f2b7b77ecdba7b3ac",
         "bounds": {
           "x": 123,
           "y": 78,
-          "w": 64,
+          "w": 66,
           "h": 86,
-          "transparent": 79351
+          "transparent": 79347
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b0",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "2f1b0505efe94f51577da4d1bab8a761647e113596bedd8ac2f9223726b40ba4",
+        "bounds": {
+          "x": 119,
+          "y": 77,
+          "w": 95,
+          "h": 87,
+          "transparent": 79195
         }
       },
       {
@@ -2485,15 +2641,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "ed109e138eb1cba8fb617c0e380045cf0e0a376c38b01235b1bcdf12d6d2a3f3",
+        "sha256": "17d3b5dc772db10961410cb11bebe8bd8c30ee3df05b32430f24c62475f066dd",
         "bounds": {
           "x": 125,
           "y": 77,
           "w": 68,
           "h": 87,
-          "transparent": 79444
+          "transparent": 79445
         }
       },
       {
@@ -2511,41 +2667,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "d110fa723bffa1f098a798f92ddd91d55476d44295688087095a18123d250cbd",
+        "sha256": "dd0b2fb4014cc42ce5683cd3bbb3c21bebaf3e09a3b81402d8d365ac72ad36de",
         "bounds": {
           "x": 123,
           "y": 80,
-          "w": 63,
+          "w": 62,
           "h": 84,
-          "transparent": 79496
+          "transparent": 79518
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a0",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "abd5b33acf4b09d808a11f07613339545cf21ed0561a1cec0238ebfe609ee46c",
+        "sha256": "7e7e73778a680bf1dd60fcca6da618871e21d9ba770ea943be0262d1100fc7ac",
         "bounds": {
-          "x": 130,
-          "y": 75,
-          "w": 45,
-          "h": 89,
-          "transparent": 79383
+          "x": 124,
+          "y": 79,
+          "w": 50,
+          "h": 85,
+          "transparent": 79469
         }
       },
       {
@@ -2788,6 +2944,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a0",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "d50860c2218353e65271957637699508b3a7a5e12e28fd1425f0a35e3451f3f1",
+        "bounds": {
+          "x": 130,
+          "y": 75,
+          "w": 56,
+          "h": 89,
+          "transparent": 78828
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a0",
         "fit": {
@@ -2825,15 +3007,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "d79cfe2e0f6bae4255966f4ff633e32a6492be0aef626520699398456aa4bf99",
+        "sha256": "6a6d6ac2cfdebd93a420f1bd39f84756aa601f465583df4feb2a9e12e7208b30",
         "bounds": {
-          "x": 121,
-          "y": 76,
-          "w": 67,
-          "h": 88,
-          "transparent": 78626
+          "x": 117,
+          "y": 69,
+          "w": 71,
+          "h": 95,
+          "transparent": 78574
         }
       },
       {
@@ -2851,15 +3033,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "c661d07cb0b06222e437f8e7fc757cd46addfad54c0273959204628f847c9a57",
+        "sha256": "770a1afa824af43702e8977a52caafc5e21ae68689add065a40d83348b10c8b9",
         "bounds": {
           "x": 123,
           "y": 78,
           "w": 66,
           "h": 86,
-          "transparent": 78809
+          "transparent": 78805
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b0",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "3be119660aebfdc1aa0a9f6e591944adea9dc4b99ffb67ea2fed3e420af69195",
+        "bounds": {
+          "x": 119,
+          "y": 77,
+          "w": 95,
+          "h": 87,
+          "transparent": 78887
         }
       },
       {
@@ -2877,15 +3085,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "6b52592a3b48c01e4dfd913d2025118fb8b1ecab253f882d15aa8a8a578d0b4c",
+        "sha256": "7066cde2cefb0a9787c80ba65ad3570313be322667bdd626471075182ec04517",
         "bounds": {
           "x": 125,
           "y": 77,
           "w": 68,
           "h": 87,
-          "transparent": 79088
+          "transparent": 79089
         }
       },
       {
@@ -2903,41 +3111,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "5864bbf26e12a1fc87ea51459663adc70f4e3f7336de2ece2d4c1f94fd882743",
+        "sha256": "826de0769190ad6166d3c8d4a3b77f93674d9771aea6e1e20fedfa3c4778ee6b",
         "bounds": {
           "x": 123,
           "y": 80,
-          "w": 63,
+          "w": 62,
           "h": 84,
-          "transparent": 79347
+          "transparent": 79369
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a0",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "e29fd36979d6cb769ea186c47f4b41ef38118ca15b3d9c3514348ed6ea3e6f56",
+        "sha256": "4fd5ec31e6787997f895ecbcf0a15d550c5fcbedacbd09fa7959d44dfc6e608d",
         "bounds": {
-          "x": 130,
-          "y": 75,
-          "w": 56,
-          "h": 89,
-          "transparent": 78823
+          "x": 124,
+          "y": 79,
+          "w": 60,
+          "h": 85,
+          "transparent": 78905
         }
       },
       {
@@ -4278,6 +4486,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a0",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "d04d8dd2ca94c601f7acbfe5e842ad3e785aa06635cf31e294077838f3133fcc",
+        "bounds": {
+          "x": 130,
+          "y": 75,
+          "w": 45,
+          "h": 89,
+          "transparent": 79387
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a0",
         "fit": {
@@ -4315,15 +4549,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "41db2675e68d55a476103365bf9c9c672d1270b9bd646473688c65cb850d16f4",
+        "sha256": "ae7431cd07429eb4d23829680b77d8b81a4633ba11a76eb8565f459966bf8faa",
         "bounds": {
-          "x": 121,
-          "y": 74,
-          "w": 56,
-          "h": 90,
-          "transparent": 79158
+          "x": 116,
+          "y": 68,
+          "w": 61,
+          "h": 96,
+          "transparent": 79136
         }
       },
       {
@@ -4341,15 +4575,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "43904f944950220b41999879b75cd5d9bf1446bba916125bcceb8fab3c27515f",
+        "sha256": "4c51411aaaf9c8a02e086021d5b22f8e6bc0c2ef0219a0ace097207e876b5820",
         "bounds": {
           "x": 123,
           "y": 78,
-          "w": 60,
+          "w": 63,
           "h": 86,
-          "transparent": 79350
+          "transparent": 79330
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b0",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "a16181e574285cb6d05be963230d4e54b637082c75fb074a36287681b61e51a7",
+        "bounds": {
+          "x": 119,
+          "y": 77,
+          "w": 98,
+          "h": 87,
+          "transparent": 79180
         }
       },
       {
@@ -4367,15 +4627,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "0c3c1cb7f52b65408b28d67b653e85e2c3c9c4d9e1db71c35f34c2510ac611b8",
+        "sha256": "a8c2a152a1fac801dc9dea27b3224285b0f19dc3633b859eb3d1ad0e2a42f37c",
         "bounds": {
           "x": 125,
           "y": 77,
-          "w": 71,
+          "w": 70,
           "h": 87,
-          "transparent": 79426
+          "transparent": 79427
         }
       },
       {
@@ -4393,41 +4653,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "04ab127ba56d1faa36b1522fbf070e8e7057e7b0b09fc88b16933fd5f441a917",
+        "sha256": "0f979e9cfeb466b72411cf20cdcf3efba6655c12cb677614aef6b67f570b0cf8",
         "bounds": {
           "x": 123,
           "y": 80,
-          "w": 65,
+          "w": 64,
           "h": 84,
-          "transparent": 79486
+          "transparent": 79499
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a0",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "e5051aa0aed6e929273cdf7302756570632d30ad6d08e9b18e12ac816777c1b9",
+        "sha256": "43fb702290b806f005f813750e52dd37c4f809ed0e783506fd8f7ad65a0f282a",
         "bounds": {
-          "x": 130,
-          "y": 75,
-          "w": 45,
-          "h": 89,
-          "transparent": 79374
+          "x": 124,
+          "y": 79,
+          "w": 50,
+          "h": 85,
+          "transparent": 79468
         }
       },
       {
@@ -4670,6 +4930,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a0",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "8c28ce904058a7aecd94db3255b283483313c8206cda1e0ed8b8b0e2ec38112c",
+        "bounds": {
+          "x": 130,
+          "y": 75,
+          "w": 56,
+          "h": 89,
+          "transparent": 78830
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a0",
         "fit": {
@@ -4707,15 +4993,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "236ab8d6456e032e3cfde86cd36d40c2b3c8cf834dab3adea8ea33a3aa40fd1f",
+        "sha256": "5459e93092cdf98ea3306c9103a24888daa091fa517463b2e312e5ad208da720",
         "bounds": {
-          "x": 121,
-          "y": 74,
-          "w": 67,
-          "h": 90,
-          "transparent": 78580
+          "x": 116,
+          "y": 68,
+          "w": 72,
+          "h": 96,
+          "transparent": 78558
         }
       },
       {
@@ -4733,15 +5019,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "db45c81536ba548a1ff17824e8ee46bf5b7ff56800fa9aba3a0602d50c6eec57",
+        "sha256": "d9997feafad1715644d5ef1ddb3cd5e5aeb158030c88dc43b4ec3c033dcadfdf",
         "bounds": {
           "x": 123,
           "y": 78,
           "w": 66,
           "h": 86,
-          "transparent": 78808
+          "transparent": 78788
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b0",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "27b86382777f40d37d61dc7012a3766b292191e0966f6afa55bb1637c46992c5",
+        "bounds": {
+          "x": 119,
+          "y": 77,
+          "w": 98,
+          "h": 87,
+          "transparent": 78872
         }
       },
       {
@@ -4759,15 +5071,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "c2e173094e726029e0db35f446ba3d2c5a35de680d63c3e40f04791356e275d5",
+        "sha256": "318f26df07104bcd78d3144538f3856c7f843b6ef155c8b0f5764f7375676cdd",
         "bounds": {
           "x": 125,
           "y": 77,
-          "w": 71,
+          "w": 70,
           "h": 87,
-          "transparent": 79070
+          "transparent": 79071
         }
       },
       {
@@ -4785,41 +5097,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "e81aa1dc55867e46e9bc8f2194597a4aecf8db4468aa55377e145e889c15be95",
+        "sha256": "75221e17a0a5f6d502377c192f1252d08afa4cf242280e3eaabedf24e5aff901",
         "bounds": {
           "x": 123,
           "y": 80,
-          "w": 65,
+          "w": 64,
           "h": 84,
-          "transparent": 79337
+          "transparent": 79350
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a0",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "5272eb1501b9628adeccc56ca3af9486f804263c5c52b6627d40552dd06984f7",
+        "sha256": "ab1e83a1e0f2cdca687b60344ab01e4e8b1b6b3087f97f545bea251bf582d9d0",
         "bounds": {
-          "x": 130,
-          "y": 75,
-          "w": 56,
-          "h": 89,
-          "transparent": 78825
+          "x": 124,
+          "y": 79,
+          "w": 60,
+          "h": 85,
+          "transparent": 78904
         }
       },
       {
@@ -5062,6 +5374,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a0",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "6d7bae10a887b4b3b7d2a22a6713ce7ddc9647b0ae434c9558a4316bcb65cdd6",
+        "bounds": {
+          "x": 130,
+          "y": 75,
+          "w": 45,
+          "h": 89,
+          "transparent": 79380
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a0",
         "fit": {
@@ -5099,15 +5437,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "84e7a6915cb0f4969dc3ba212e657a1f78ae1321687410421dc45f898fff8e7b",
+        "sha256": "5a8f4d70576a9aafc758bdd54a0f4679e0fe6b7af931416f5b5ad87c8367cb71",
         "bounds": {
-          "x": 121,
-          "y": 74,
-          "w": 56,
-          "h": 90,
-          "transparent": 79198
+          "x": 116,
+          "y": 67,
+          "w": 61,
+          "h": 97,
+          "transparent": 79192
         }
       },
       {
@@ -5125,15 +5463,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "edffe4abb53380cacb35cca084491e5a9c9d255926c1f09324cba6f8f3be1c97",
+        "sha256": "f1fbc032d81973134c6f8d3615978db5055a3518b0f0a8272097ffad2f9918eb",
         "bounds": {
           "x": 123,
           "y": 78,
-          "w": 60,
+          "w": 64,
           "h": 86,
-          "transparent": 79391
+          "transparent": 79388
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b0",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "5f5354245afa5bde7fc3c91b757a915066a4b315a513eb30280a62dcebf8c03f",
+        "bounds": {
+          "x": 119,
+          "y": 77,
+          "w": 100,
+          "h": 87,
+          "transparent": 79236
         }
       },
       {
@@ -5151,15 +5515,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "d8162e950aa8d04adfc6f369eafcad415092fc52539aba327116a87e9bbf23cf",
+        "sha256": "dcec866bc714d3fd67b680753ec7e87453fee502af67b55db30db39ae5586534",
         "bounds": {
           "x": 125,
           "y": 77,
-          "w": 72,
+          "w": 71,
           "h": 87,
-          "transparent": 79484
+          "transparent": 79486
         }
       },
       {
@@ -5177,41 +5541,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "2a20913e5486cafd001828221a278c1e7f5a9435e85d446dde8f9d784caa0a0e",
+        "sha256": "ddff34dd2a9885ac01c3e4cef981bbd5203541c3f10248ea455c7672abc898a4",
         "bounds": {
           "x": 123,
           "y": 80,
-          "w": 66,
+          "w": 65,
           "h": 84,
-          "transparent": 79537
+          "transparent": 79546
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a0",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "afe3cac54134817556dc5ff2b4b0f0b404e2f32b485d2c2fbfa0d3955499b236",
+        "sha256": "6fb5dcfdd4b903bca7de70bcbaf105b149dac9b88335cc1911f58c61d21f74bf",
         "bounds": {
-          "x": 130,
-          "y": 75,
-          "w": 45,
-          "h": 89,
-          "transparent": 79367
+          "x": 124,
+          "y": 79,
+          "w": 50,
+          "h": 85,
+          "transparent": 79471
         }
       },
       {
@@ -5454,6 +5818,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a0",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "ce56ad3abfe1921d786545708442cd438ae8af3fa46f5f8fac47f8d9cc454bb8",
+        "bounds": {
+          "x": 130,
+          "y": 75,
+          "w": 56,
+          "h": 89,
+          "transparent": 78833
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a0",
         "fit": {
@@ -5491,15 +5881,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "a0703daf46bd11c9f27a51f5a4e5dcc4799abcd2c796b28e37ce3d47b1a1a363",
+        "sha256": "c58bb3fc0aefdf4358d7e0bf6c0d0f4541e8bd80a305c7d79d150f6ef462a820",
         "bounds": {
-          "x": 121,
-          "y": 74,
-          "w": 67,
-          "h": 90,
-          "transparent": 78620
+          "x": 116,
+          "y": 67,
+          "w": 72,
+          "h": 97,
+          "transparent": 78614
         }
       },
       {
@@ -5517,15 +5907,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "1fce5a30fdadfaee736b2ee40e18f9cb0bafd5b42e3fa879abab2d4ca4ec7d1c",
+        "sha256": "6acafc67fe738ed84349a77550339e99d22c74d2234a0e0b3d87785ab2a364b5",
         "bounds": {
           "x": 123,
           "y": 78,
           "w": 66,
           "h": 86,
-          "transparent": 78849
+          "transparent": 78846
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b0",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "c3ac2d1bcd489d58040680448d48c99731c4d6a19155198c1d92fde9e7d02593",
+        "bounds": {
+          "x": 119,
+          "y": 77,
+          "w": 100,
+          "h": 87,
+          "transparent": 78928
         }
       },
       {
@@ -5543,15 +5959,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "ba50b3707c89db57b5d6abaa3ee6a3116bf97ce492b50fc55c484dc0b8a29504",
+        "sha256": "25de77f785c544205d7941b4a02853af61badbb0c27d26f125e7620ed1556950",
         "bounds": {
           "x": 125,
           "y": 77,
-          "w": 72,
+          "w": 71,
           "h": 87,
-          "transparent": 79128
+          "transparent": 79130
         }
       },
       {
@@ -5569,41 +5985,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "7622ccef3ac6db26a23b75cc7b5c58657f545a0ca41d9ddb1e473ef542f4b79c",
+        "sha256": "799d2ee5cd4a88d6a5f762ee700d4e3c098ae95fd9328c4013a5929571c9b98d",
         "bounds": {
           "x": 123,
           "y": 80,
-          "w": 66,
+          "w": 65,
           "h": 84,
-          "transparent": 79388
+          "transparent": 79397
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a0",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "bdbc75ad9d54fbb26e13959f4a714cc0209c0987416a34c8cebef63efb685071",
+        "sha256": "26fa7a7d80b9d3a947661e2537d6e81b315cd853f12b96004f0ee39c0a996eae",
         "bounds": {
-          "x": 130,
-          "y": 75,
-          "w": 56,
-          "h": 89,
-          "transparent": 78828
+          "x": 124,
+          "y": 79,
+          "w": 60,
+          "h": 85,
+          "transparent": 78907
         }
       },
       {
@@ -11204,6 +11620,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a1",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "6a61a8ff0425dc2e654a393e36d6dc78a23e3726b4f5f95c8558b3ae5bd76518",
+        "bounds": {
+          "x": 129,
+          "y": 75,
+          "w": 57,
+          "h": 89,
+          "transparent": 79363
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a1",
         "fit": {
@@ -11241,15 +11683,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "374fdb5eb27efcc83bda80449cc018f26b0709fa654476a826cf5ed93f6d512d",
+        "sha256": "124171acb3be5810c4de9edf979f7b70d52298780fbdfb4a96d12e877f0096fd",
         "bounds": {
-          "x": 119,
-          "y": 64,
-          "w": 58,
-          "h": 100,
-          "transparent": 79117
+          "x": 114,
+          "y": 52,
+          "w": 63,
+          "h": 112,
+          "transparent": 79123
         }
       },
       {
@@ -11267,15 +11709,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "631f74dd26fa4763af766ece3a2da4153aea9bb2bf794d7a24d738085e935176",
+        "sha256": "6c5dbdc4ee73baa2c284cce7931a52265188dfbf2de138f039eac41cae305853",
         "bounds": {
           "x": 122,
-          "y": 65,
-          "w": 68,
-          "h": 99,
-          "transparent": 79363
+          "y": 69,
+          "w": 73,
+          "h": 95,
+          "transparent": 79349
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b1",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "371031db5428257ce88498d9f362ad4ad0849c8d118dc2d260101062642e473a",
+        "bounds": {
+          "x": 119,
+          "y": 77,
+          "w": 114,
+          "h": 87,
+          "transparent": 79085
         }
       },
       {
@@ -11293,15 +11761,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "28b9b9a2dbddfa4ff27bd48c7e29d843e7d6393f350168b49a3ca416b46947c4",
+        "sha256": "fbe667485415a5c2f0468fd9b0f91c2a9627209339221902abe59d485397196e",
         "bounds": {
           "x": 125,
           "y": 77,
-          "w": 86,
+          "w": 84,
           "h": 87,
-          "transparent": 79386
+          "transparent": 79390
         }
       },
       {
@@ -11319,41 +11787,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "eb6a302bc66219927201144ec452277a1614519a87dac295b6606bebad5f6b24",
+        "sha256": "8af7d43fdcdae7b0be2ea8998f512a96c16d4d1e8545c66e79b9a992d20cd4d3",
         "bounds": {
           "x": 123,
           "y": 80,
-          "w": 78,
-          "h": 84,
-          "transparent": 79502
+          "w": 76,
+          "h": 85,
+          "transparent": 79513
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a1",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "4b43b2285fd13070b350d9fd2cc8f0a50f6cefd66bcc0c9aa9453300b509893e",
+        "sha256": "949ded5538cb670503c38319149400b3b8dc50e840ecbcde8bb5e56ea76c2476",
         "bounds": {
-          "x": 129,
-          "y": 75,
-          "w": 57,
-          "h": 89,
-          "transparent": 79318
+          "x": 124,
+          "y": 79,
+          "w": 59,
+          "h": 85,
+          "transparent": 79465
         }
       },
       {
@@ -11596,6 +12064,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a1",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "c2dc40a3cd7e12e5bd7806e439656ed559d886be20393210a427c2ee6f2341ae",
+        "bounds": {
+          "x": 129,
+          "y": 75,
+          "w": 57,
+          "h": 89,
+          "transparent": 78876
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a1",
         "fit": {
@@ -11633,15 +12127,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "272b2b6445d1c822f6284a6586dca86b00b478b2b54f98357e120c184e46dd5c",
+        "sha256": "da14b802b1b5b079bc93376c7ea1fdcf6eb7cf9da45b5cb0f0188931ff5a00c2",
         "bounds": {
-          "x": 119,
-          "y": 64,
-          "w": 69,
-          "h": 100,
-          "transparent": 78535
+          "x": 114,
+          "y": 52,
+          "w": 74,
+          "h": 112,
+          "transparent": 78541
         }
       },
       {
@@ -11659,15 +12153,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "48d979777cde6f5a6dd1dae2686007b938f881e45d9cadc35ee4f0a5af6c641e",
+        "sha256": "a76121c6ea0484af7b73732975ca4634e3b795322048c315f6b6e450440bdcc6",
         "bounds": {
           "x": 122,
-          "y": 65,
-          "w": 68,
-          "h": 99,
-          "transparent": 78765
+          "y": 69,
+          "w": 73,
+          "h": 95,
+          "transparent": 78751
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b1",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "1dfd2cf2e2622fc01c03f0aae3463fe182a1219b924a5989129aa634d5276526",
+        "bounds": {
+          "x": 119,
+          "y": 77,
+          "w": 114,
+          "h": 87,
+          "transparent": 78781
         }
       },
       {
@@ -11685,15 +12205,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "a1a8f25b16b1936fd3108911077edb62488b5f204ca6bc56630ddb961b9ee402",
+        "sha256": "aea8657c8438163268297b12145d3ee9484e459dfb8ddb602525e133340571ef",
         "bounds": {
           "x": 125,
           "y": 77,
-          "w": 86,
+          "w": 84,
           "h": 87,
-          "transparent": 79046
+          "transparent": 79050
         }
       },
       {
@@ -11711,41 +12231,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "19b62650238edf56da405a66ff817d8cec0f401891a8fd2441e2378bfb6ec163",
+        "sha256": "1fc7b918eebb3cc6df5a8a0baded2fe3c2071582bfa7bcbfc1565959214e07af",
         "bounds": {
           "x": 123,
           "y": 80,
-          "w": 78,
-          "h": 84,
-          "transparent": 79345
+          "w": 76,
+          "h": 85,
+          "transparent": 79356
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a1",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "a64bf5deb50237566a7336cded1461be33b1eea0a550ffa33f334176a7d8d49e",
+        "sha256": "a90a3dcdf2eb8ab4c9555783082a432ab4814338cfef9f7b51d85294f68968dc",
         "bounds": {
-          "x": 129,
-          "y": 75,
-          "w": 57,
-          "h": 89,
-          "transparent": 78836
+          "x": 124,
+          "y": 79,
+          "w": 60,
+          "h": 85,
+          "transparent": 78931
         }
       },
       {
@@ -11988,6 +12508,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a1",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "cfbcf863abcefc04b584c8c56e2b3521f0b36f1be98d6276b4393c0d2b1330a0",
+        "bounds": {
+          "x": 130,
+          "y": 75,
+          "w": 45,
+          "h": 89,
+          "transparent": 79467
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a1",
         "fit": {
@@ -12025,15 +12571,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "bcbd3d865630cc72313fbcc32f4d1daa019387e615ff05aeaea03ec4232c7c9f",
+        "sha256": "1ee095fae741b93ddb0e02c0f3897e9e83cb8b20515d300ae92eb1e9b22ef31f",
         "bounds": {
-          "x": 121,
-          "y": 76,
-          "w": 56,
-          "h": 88,
-          "transparent": 79277
+          "x": 117,
+          "y": 69,
+          "w": 60,
+          "h": 95,
+          "transparent": 79228
         }
       },
       {
@@ -12051,15 +12597,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "0907db106f4a5568155a1771903c29d678a7897f70d6e61b3a5b2b79058531ef",
+        "sha256": "58509befbfd8d76b64763c159e3ecb3c6896dde4a18add687bf9a5c719ad31b2",
         "bounds": {
           "x": 122,
           "y": 79,
-          "w": 65,
+          "w": 67,
           "h": 85,
           "transparent": 79439
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b1",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "a7240495e121d879a5235db0db21dfd6b3639615dd5f65dc85dcb18cfe9041f5",
+        "bounds": {
+          "x": 119,
+          "y": 77,
+          "w": 95,
+          "h": 87,
+          "transparent": 79188
         }
       },
       {
@@ -12077,9 +12649,9 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "6c1fa3c60200b86a41b5341ab2d878099d6e129a145080d6ea5ae248afdbe344",
+        "sha256": "30eb76422071e7831d52c9913a5832a87494177f440f78ed94017ee1590e90ea",
         "bounds": {
           "x": 125,
           "y": 77,
@@ -12103,41 +12675,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "1608ec9ad213cc19f90243ec842b5f9832544dfbcbe71d4609f5a2f0ca829beb",
+        "sha256": "d22a5b08a9cd3adb7889c2a37c53fc9697fcbf1784a28e333edb7e6fa40eaa5a",
         "bounds": {
           "x": 123,
           "y": 80,
-          "w": 63,
+          "w": 62,
           "h": 84,
-          "transparent": 79589
+          "transparent": 79604
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a1",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "f8d6403a21b6dd6f0e25e531c6f07ac525dd451186febca2e650fe80554e46b0",
+        "sha256": "ae556c8c8995b646a524f8ac448c2faca07acce76fb5306da4df81fda74d3016",
         "bounds": {
-          "x": 130,
-          "y": 75,
-          "w": 45,
-          "h": 89,
-          "transparent": 79420
+          "x": 124,
+          "y": 79,
+          "w": 49,
+          "h": 85,
+          "transparent": 79533
         }
       },
       {
@@ -12380,6 +12952,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a1",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "789d472c7526ac01aa44919267a62242279e1951164a6b62942427a277d964d5",
+        "bounds": {
+          "x": 130,
+          "y": 75,
+          "w": 56,
+          "h": 89,
+          "transparent": 78895
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a1",
         "fit": {
@@ -12417,15 +13015,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "0e17ed3cc25c46d0c4a63ce2a10f35e27b531e5299b89e3c1c557b3f7c8dceb8",
+        "sha256": "18ca49af353a394dda7d523d654dbbcd4b92cd59a1a3d89b025ee80e820a2d34",
         "bounds": {
-          "x": 121,
-          "y": 76,
-          "w": 67,
-          "h": 88,
-          "transparent": 78695
+          "x": 117,
+          "y": 69,
+          "w": 71,
+          "h": 95,
+          "transparent": 78646
         }
       },
       {
@@ -12443,15 +13041,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "4a8db877242d6d160388e7813393ed03de9bcd09289515f7403017d2fe8926ef",
+        "sha256": "71e0a7400242578ed6b5aeff0339f23af135596743b7e05595e195c3df09cbce",
         "bounds": {
           "x": 122,
           "y": 79,
           "w": 67,
           "h": 85,
           "transparent": 78841
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b1",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "4d68957add8ffa7829ee50e8e9744ad55821efeee7286fd1a8a6963c759023ff",
+        "bounds": {
+          "x": 119,
+          "y": 77,
+          "w": 95,
+          "h": 87,
+          "transparent": 78884
         }
       },
       {
@@ -12469,9 +13093,9 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "8ceeff610f8205d5d771b5520c4eba6b2e7acbcc6b07c811ddba167281a2659a",
+        "sha256": "d0ad76b14248c4d81bfcee93a3c1e03e22c164cbf56a7418e29760857edd422d",
         "bounds": {
           "x": 125,
           "y": 77,
@@ -12495,41 +13119,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "26ff434b27710101f1788624406b5576944979dd2300f4792f6abe6f4ee7c125",
+        "sha256": "5bc7cf02dc60ded3725fd11a4dab005a09c960558e7d1cb062b3b435b2f87da2",
         "bounds": {
           "x": 123,
           "y": 80,
-          "w": 63,
+          "w": 62,
           "h": 84,
-          "transparent": 79432
+          "transparent": 79447
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a1",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "c06b4e14c9b5d9422352197ad96252bcaad4f10df48e6108f15fcd0cfa2b1550",
+        "sha256": "8b6727a19b0c2d1972d0079a27be1286c5812c04309e65b6333344c28cf611fb",
         "bounds": {
-          "x": 130,
-          "y": 75,
-          "w": 56,
-          "h": 89,
-          "transparent": 78855
+          "x": 124,
+          "y": 79,
+          "w": 60,
+          "h": 85,
+          "transparent": 78935
         }
       },
       {
@@ -13870,6 +14494,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a1",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "add67593c1cea7db7a2e35f3c0411b18cd6445087b01108001b96c3f4f2379a7",
+        "bounds": {
+          "x": 131,
+          "y": 75,
+          "w": 44,
+          "h": 89,
+          "transparent": 79457
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a1",
         "fit": {
@@ -13907,15 +14557,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "23694e7262e6de0a1ed32219d4b3110a55bc42ba5df7330522b50082478a5c02",
+        "sha256": "6bf41e40c1f7580263194fb0107fe7ceff6a92fb20ec506288f0c21489bbeb3d",
         "bounds": {
-          "x": 121,
-          "y": 74,
-          "w": 56,
-          "h": 90,
-          "transparent": 79227
+          "x": 116,
+          "y": 68,
+          "w": 61,
+          "h": 96,
+          "transparent": 79212
         }
       },
       {
@@ -13933,15 +14583,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "ccf714f34945ded4a3f28332854c5fcbcdf17973168400e3a65dae259f910312",
+        "sha256": "eb58fb0deb7e260cf8c2ebad685225e1827b0f04d38323b88cb84996f109b549",
         "bounds": {
           "x": 122,
           "y": 79,
-          "w": 61,
+          "w": 64,
           "h": 85,
-          "transparent": 79430
+          "transparent": 79419
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b1",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "488e0765025e954f8f16993e808248a1d0578d86d3819b679327e466a5c32582",
+        "bounds": {
+          "x": 119,
+          "y": 77,
+          "w": 98,
+          "h": 87,
+          "transparent": 79173
         }
       },
       {
@@ -13959,15 +14635,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "b12ae554b7064426abe1e1778c7aee90fc4da820bc3f187b33ac94b05e64b01f",
+        "sha256": "c27a01eb2a150cdd647c6b3298aa05e6d9c28133bb5849beb244c49cbc6ebd19",
         "bounds": {
           "x": 125,
           "y": 77,
-          "w": 71,
+          "w": 70,
           "h": 87,
-          "transparent": 79467
+          "transparent": 79468
         }
       },
       {
@@ -13985,41 +14661,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "6597b90c1c5521cd4c032b85ef1b00396c54c2b3833680ec4eda8715ba8b5e58",
+        "sha256": "807e4061d3d76003c4f499d6960e92f6c43a971773481067e88f01c42e4df85e",
         "bounds": {
           "x": 123,
           "y": 80,
-          "w": 65,
+          "w": 64,
           "h": 84,
-          "transparent": 79578
+          "transparent": 79588
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a1",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "ab2bee30ee1e04590e663021475009c79875bc6998ba5b7cfc33843912691091",
+        "sha256": "a2237c723e75a2e1ed9b7f8a5c77d759eba56c01d5462aeee79fd037c56cd4f8",
         "bounds": {
-          "x": 130,
-          "y": 75,
-          "w": 45,
-          "h": 89,
-          "transparent": 79411
+          "x": 124,
+          "y": 79,
+          "w": 49,
+          "h": 85,
+          "transparent": 79531
         }
       },
       {
@@ -14262,6 +14938,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a1",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "5d12aae2d74d8470a462038594f7724b02ae8732979d11ac85ac74991deb0ea6",
+        "bounds": {
+          "x": 131,
+          "y": 75,
+          "w": 55,
+          "h": 89,
+          "transparent": 78898
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a1",
         "fit": {
@@ -14299,15 +15001,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "3c24a0d91b3e472e5365545dc7ca12ceb035c5b2dfbb395d62abd11bee00efd7",
+        "sha256": "29f610e39f2e2ff7469d51fdc3abea5367d6b3548b713d7f757a7c8369045ca9",
         "bounds": {
-          "x": 121,
-          "y": 74,
-          "w": 67,
-          "h": 90,
-          "transparent": 78645
+          "x": 116,
+          "y": 68,
+          "w": 72,
+          "h": 96,
+          "transparent": 78630
         }
       },
       {
@@ -14325,15 +15027,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "217a692979ad16c0ce2a325d373fdbea87693cd0c7645a172082b6e1c1dfc92d",
+        "sha256": "35e49bc7575c5c805cc36c4357c88997085df1984c45938ddce76f78e1ac8363",
         "bounds": {
           "x": 122,
           "y": 79,
           "w": 67,
           "h": 85,
-          "transparent": 78832
+          "transparent": 78821
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b1",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "1cb9b8eeaf0939181017123f3f95077fb1270504544ad44ca2133afa8fed00d4",
+        "bounds": {
+          "x": 119,
+          "y": 77,
+          "w": 98,
+          "h": 87,
+          "transparent": 78869
         }
       },
       {
@@ -14351,15 +15079,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "497aa7e8c57b1b98e235c629a600e283f1fa6304b135081f1508cdc236eab601",
+        "sha256": "abfadb220d49b994c144ed476935ff4d01aeaf3d41d545c812c8006c7bee5065",
         "bounds": {
           "x": 125,
           "y": 77,
-          "w": 71,
+          "w": 70,
           "h": 87,
-          "transparent": 79127
+          "transparent": 79128
         }
       },
       {
@@ -14377,41 +15105,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "e8c69971e650a2a3ba48c677a890e6e1248b93d157f21d76be583748c923e8ef",
+        "sha256": "817a189f4349e0ab19f7fd376db646e2b8169c91bf12c15021c70d6af4b99304",
         "bounds": {
           "x": 123,
           "y": 80,
-          "w": 65,
+          "w": 64,
           "h": 84,
-          "transparent": 79421
+          "transparent": 79431
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a1",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "d4297bd5a2242232635c679aa0a2cffae0ee7c1fa9b98be710a981a8abcc35a7",
+        "sha256": "14aeaf4b59708465bb481b1ae385e01eb9afa579ad49f4381d41ea7a4b6832df",
         "bounds": {
-          "x": 130,
-          "y": 75,
-          "w": 56,
-          "h": 89,
-          "transparent": 78857
+          "x": 124,
+          "y": 79,
+          "w": 60,
+          "h": 85,
+          "transparent": 78934
         }
       },
       {
@@ -14654,6 +15382,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a1",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "536b0f21ceb0278a4daacb16c4748cca3d88ab3dcec6f845a0bdce552fd485ab",
+        "bounds": {
+          "x": 131,
+          "y": 75,
+          "w": 44,
+          "h": 89,
+          "transparent": 79450
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a1",
         "fit": {
@@ -14691,15 +15445,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "008f0c26cf736a43c484a9c6e131fda32d7f39cf6a1eb0c8939856adf8c6f7e1",
+        "sha256": "cecf67e107bbc2f367cc2e8eb56756d0c6d9a3c1d18509491100b5485990f1c9",
         "bounds": {
-          "x": 121,
-          "y": 74,
-          "w": 56,
-          "h": 90,
-          "transparent": 79270
+          "x": 116,
+          "y": 67,
+          "w": 61,
+          "h": 97,
+          "transparent": 79268
         }
       },
       {
@@ -14717,15 +15471,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "7759e528bfd47495f4da5b3214f2a0a43999377e1e577aca651de3aa5eb410c9",
+        "sha256": "50ad24f5d1303fb4e41c5427e93618db83f4504646c8d57d1755ae31d1ad1d9f",
         "bounds": {
           "x": 122,
-          "y": 78,
-          "w": 61,
-          "h": 86,
-          "transparent": 79481
+          "y": 79,
+          "w": 65,
+          "h": 85,
+          "transparent": 79479
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b1",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "fd4e9bd213915d7e04e90e49e9849dfc25c4eed895964d5ba4650203f2b3a663",
+        "bounds": {
+          "x": 119,
+          "y": 77,
+          "w": 100,
+          "h": 87,
+          "transparent": 79229
         }
       },
       {
@@ -14743,15 +15523,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "b9adf723f278e56586c94c0afa921d231e8435cbc77be0542c510c573d24f21e",
+        "sha256": "e17f1b9f1a1bd5d59d5a5548ccd6dc0fd9b7da9748224eb8b1355da9aa3a6551",
         "bounds": {
           "x": 125,
           "y": 77,
-          "w": 72,
+          "w": 71,
           "h": 87,
-          "transparent": 79525
+          "transparent": 79527
         }
       },
       {
@@ -14769,41 +15549,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "96d1ff1769a27d8865547a767d4b3f426d5e242ed9a2e20db29c4ee3938d9f45",
+        "sha256": "633c70ff7c0bb63826569b909c3c920be89e9eed868f8276b75baaa5328a0695",
         "bounds": {
           "x": 123,
           "y": 80,
-          "w": 66,
+          "w": 65,
           "h": 84,
-          "transparent": 79630
+          "transparent": 79637
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a1",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "a986d0f0ef5c49ef94a6efd1f0be64af2ed02510986203f760cf33f7c6a74886",
+        "sha256": "529dce70fec234c13d472913ede92625c98aeecd1b0f3efc6277cdf41c2bd266",
         "bounds": {
-          "x": 130,
-          "y": 75,
-          "w": 45,
-          "h": 89,
-          "transparent": 79404
+          "x": 124,
+          "y": 79,
+          "w": 49,
+          "h": 85,
+          "transparent": 79533
         }
       },
       {
@@ -15046,6 +15826,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a1",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "9fcf9c69b55bb4b8d2ebfbb8beeff7b71b61515f3abde5ad7e2c9152eeb6d609",
+        "bounds": {
+          "x": 131,
+          "y": 75,
+          "w": 55,
+          "h": 89,
+          "transparent": 78901
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a1",
         "fit": {
@@ -15083,15 +15889,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "25b25c87c7bf145df838da7fd3cda5f3e9de1cb093d9b635820d0b29e3e38162",
+        "sha256": "7f999771b2951cb6438278a0686d3104cec2149d33d709a7f81e4746098443fa",
         "bounds": {
-          "x": 121,
-          "y": 74,
-          "w": 67,
-          "h": 90,
-          "transparent": 78688
+          "x": 116,
+          "y": 67,
+          "w": 72,
+          "h": 97,
+          "transparent": 78686
         }
       },
       {
@@ -15109,15 +15915,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "4bf086fbb1f435c054837b4dbe008885ded350a7bdfece803d6dae324e3bb19c",
+        "sha256": "2e1c54ce49acbcfe4c2e26cba06069521188c0af05199559fa78e43938a60330",
         "bounds": {
           "x": 122,
-          "y": 78,
+          "y": 79,
           "w": 67,
-          "h": 86,
-          "transparent": 78883
+          "h": 85,
+          "transparent": 78881
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b1",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "f365b14476643bfed1dff49c1421be801c258ff8ca4f5e3d1b700330c8dc185d",
+        "bounds": {
+          "x": 119,
+          "y": 77,
+          "w": 100,
+          "h": 87,
+          "transparent": 78925
         }
       },
       {
@@ -15135,15 +15967,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "9e1a437823aa37aa96455f1c3ef9a64a2f25300d2adbd489f7a0f881f7b6ff6b",
+        "sha256": "7347e187fab308179daf70a4c710f24ae0afa36174ad524a523c21055fd0b5a8",
         "bounds": {
           "x": 125,
           "y": 77,
-          "w": 72,
+          "w": 71,
           "h": 87,
-          "transparent": 79185
+          "transparent": 79187
         }
       },
       {
@@ -15161,41 +15993,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "1789f605bc16141d8255384571388dbe29ac071912ecb6931846c98da386c87f",
+        "sha256": "73805e0c8975c14dea522b0de868c812f5a5d54c94cd5ea10252215f5a4236b8",
         "bounds": {
           "x": 123,
           "y": 80,
-          "w": 66,
+          "w": 65,
           "h": 84,
-          "transparent": 79473
+          "transparent": 79480
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a1",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "cbfb4c7105b76823addb0a098e0322925046fe40e53f89b184aafa751f1ffa88",
+        "sha256": "6cbcdc7f42e02860f8f8da1005e490f4d166fdc4660d9c67a6ed81cea9180596",
         "bounds": {
-          "x": 130,
-          "y": 75,
-          "w": 56,
-          "h": 89,
-          "transparent": 78860
+          "x": 124,
+          "y": 79,
+          "w": 60,
+          "h": 85,
+          "transparent": 78937
         }
       },
       {
@@ -20796,6 +21628,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a2",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "c47c8c9e6d66967189953e273a5b97530bdf9067e70358594187f4c085e6adce",
+        "bounds": {
+          "x": 129,
+          "y": 75,
+          "w": 57,
+          "h": 89,
+          "transparent": 79178
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a2",
         "fit": {
@@ -20833,15 +21691,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "d2c3a77c8143d4b57cf53ec797a6186b943f47ab296901a3cf9f9a6edae3391b",
+        "sha256": "a95be56b471b432e060b3fc7e98fd12b184e3e02c532f538b3ec07235fceec6b",
         "bounds": {
-          "x": 119,
-          "y": 64,
-          "w": 58,
-          "h": 100,
-          "transparent": 78903
+          "x": 114,
+          "y": 52,
+          "w": 63,
+          "h": 112,
+          "transparent": 78872
         }
       },
       {
@@ -20859,15 +21717,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "b5f437e2477deeaa017c00292a067423e810c7138ce4608059f8d5d8e54029b1",
+        "sha256": "512c1cfd1a770f8bc97113e77c0004dc31247437453d4b2fc2867819fed508c9",
         "bounds": {
           "x": 121,
-          "y": 65,
-          "w": 69,
-          "h": 99,
-          "transparent": 79157
+          "y": 69,
+          "w": 74,
+          "h": 95,
+          "transparent": 79150
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b2",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "66385eab6d1b09330d03dd4eb85c1311ab4798980a72cadabb499e4aad8e0c99",
+        "bounds": {
+          "x": 118,
+          "y": 77,
+          "w": 115,
+          "h": 87,
+          "transparent": 78867
         }
       },
       {
@@ -20885,15 +21769,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "842ee1e1262e484797b7c69b80c2db1c512099988277541948dedaf90f035e93",
+        "sha256": "f7aa91244ab6b133a95dfbd9004072aec3c4a94e3c0c56406a2ca8dbc098fe33",
         "bounds": {
           "x": 123,
           "y": 77,
-          "w": 88,
+          "w": 86,
           "h": 87,
-          "transparent": 79240
+          "transparent": 79243
         }
       },
       {
@@ -20911,41 +21795,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "d2739ba2f054334c8e649541528ada07e5138a0251b20a757a15790649ef6e99",
+        "sha256": "5af1e0b675b501f2d46dad2264959e1548cfa1526d86e58085380d4d37733ddb",
         "bounds": {
           "x": 123,
           "y": 78,
-          "w": 78,
-          "h": 86,
-          "transparent": 79299
+          "w": 76,
+          "h": 87,
+          "transparent": 79310
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a2",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "98e5d80894e19e2605cfa5705d15261d86fd5febe83fb19a4209d9b874ba9254",
+        "sha256": "816b8a29027f0c282456ccb32b62ca1604711839db0d2b8502052c7eb6d641e2",
         "bounds": {
-          "x": 129,
-          "y": 75,
-          "w": 57,
-          "h": 89,
-          "transparent": 79131
+          "x": 123,
+          "y": 78,
+          "w": 60,
+          "h": 86,
+          "transparent": 79241
         }
       },
       {
@@ -21188,6 +22072,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a2",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "8d54805b98c5b19ad88ac6812e5ffd13cf8e452b2abc0849d7b85d785a93ea53",
+        "bounds": {
+          "x": 129,
+          "y": 75,
+          "w": 57,
+          "h": 89,
+          "transparent": 78700
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a2",
         "fit": {
@@ -21225,15 +22135,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "98fbfbf3001e4e90e6e163c9cdb0bbddd17071855d6679ba516719381e1c339d",
+        "sha256": "93cea1c38574c4dad4c1d38fee2723d0aab3232fc517445050245f089896ddac",
         "bounds": {
-          "x": 119,
-          "y": 64,
-          "w": 69,
-          "h": 100,
-          "transparent": 78344
+          "x": 114,
+          "y": 52,
+          "w": 74,
+          "h": 112,
+          "transparent": 78313
         }
       },
       {
@@ -21251,15 +22161,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "f4a589fae3a3538c12222510b5d75a0af8095f09bf948b60190c2bca4361e9cc",
+        "sha256": "bbdea4de4c09f315f8d375dbfb29ad5fe05bfac1632b605e72651e07e17c20ee",
         "bounds": {
           "x": 121,
-          "y": 65,
-          "w": 69,
-          "h": 99,
-          "transparent": 78544
+          "y": 69,
+          "w": 74,
+          "h": 95,
+          "transparent": 78537
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b2",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "31c7b909a874f66d33b5e29c20f2c019ca10ef2f972bd63a286fbba821b4603d",
+        "bounds": {
+          "x": 118,
+          "y": 77,
+          "w": 115,
+          "h": 87,
+          "transparent": 78596
         }
       },
       {
@@ -21277,15 +22213,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "149e2f223c25959ae4f0db708e51c2fb2216652f4b17226097aabef82847b7c6",
+        "sha256": "ea02caaa53b3028f522f7546d07de4cd7ce23f233a1cbbed9539582a49441820",
         "bounds": {
           "x": 123,
           "y": 77,
-          "w": 88,
+          "w": 86,
           "h": 87,
-          "transparent": 79024
+          "transparent": 79027
         }
       },
       {
@@ -21303,41 +22239,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "fe0ac1f01dc249ef32c57b39185330ae8a222775263b236f9a5888f4f388ceb7",
+        "sha256": "48168b4f62770ec8d9875a805dbffadf9444d85db1c55bb38fc8d13abe8582c6",
         "bounds": {
           "x": 123,
           "y": 78,
-          "w": 78,
-          "h": 86,
-          "transparent": 79170
+          "w": 76,
+          "h": 87,
+          "transparent": 79181
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a2",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "c21945e15cc3ebddf8507c375a69aa7956891005501da0de03cb81756bb02472",
+        "sha256": "65f256f511fc4fb2cf44425255dd940596622791bdcbfccc885e8174db878e6f",
         "bounds": {
-          "x": 129,
-          "y": 75,
-          "w": 57,
-          "h": 89,
-          "transparent": 78667
+          "x": 123,
+          "y": 78,
+          "w": 61,
+          "h": 86,
+          "transparent": 78753
         }
       },
       {
@@ -21580,6 +22516,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a2",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "7a0c6c45cde9a43ab47361b6fd2a6586838053e8896e46e4dc416aa2d83cecca",
+        "bounds": {
+          "x": 130,
+          "y": 75,
+          "w": 45,
+          "h": 89,
+          "transparent": 79280
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a2",
         "fit": {
@@ -21617,15 +22579,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "6af8f9482ffe155d2a80fa529dab2d437f6f7c67d7619c750901d97f009d6e62",
+        "sha256": "8c78ce6d4aef3d14d8e5bbf3101e1d59cb0eb6cae7c74709bc68a2cd8d3f5c87",
         "bounds": {
-          "x": 119,
-          "y": 76,
-          "w": 58,
-          "h": 88,
-          "transparent": 79051
+          "x": 117,
+          "y": 69,
+          "w": 60,
+          "h": 95,
+          "transparent": 78971
         }
       },
       {
@@ -21643,15 +22605,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "c9f9ad02f8039e778af2335f30dc5c4d952b98906c26a83b0892ebdbf0a4abcc",
+        "sha256": "c4e594dbf43f1bcc46827866a00727310e372a5c07795307193bb5a3cf9fd4b0",
         "bounds": {
           "x": 121,
           "y": 78,
-          "w": 66,
+          "w": 68,
           "h": 86,
-          "transparent": 79240
+          "transparent": 79241
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b2",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "1ac7ac2e394e72f22438c2c186b2e536f3a5ae75a9497fd5286c97b027dc0621",
+        "bounds": {
+          "x": 118,
+          "y": 77,
+          "w": 96,
+          "h": 87,
+          "transparent": 78971
         }
       },
       {
@@ -21669,15 +22657,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "29968a7c4c733f08388380277083704f5a96646a96a65eef71de2549e8770b34",
+        "sha256": "30155fda675275ab561a3241d618024e680a157593b527d05bed2a912750cccb",
         "bounds": {
           "x": 123,
           "y": 77,
           "w": 70,
           "h": 87,
-          "transparent": 79342
+          "transparent": 79344
         }
       },
       {
@@ -21695,41 +22683,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "375a02bde6b2907767c5b5a12d0d20576ddacac2f4730e2f29435dac16a576bd",
+        "sha256": "73495ba69ad6601266a9d443d5432a971f1ae069050fd0a25564248ac6fbeb44",
         "bounds": {
           "x": 123,
           "y": 78,
-          "w": 63,
+          "w": 62,
           "h": 86,
-          "transparent": 79381
+          "transparent": 79407
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a2",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "75d01720b470cb3ff46ae957a22ef491c269cd9ffdb92f3868a8a081b2387ada",
+        "sha256": "94e63f24cbffccbe851a8b172d498a46073860b023db047d0582ff06923c6792",
         "bounds": {
-          "x": 130,
-          "y": 75,
-          "w": 45,
-          "h": 89,
-          "transparent": 79231
+          "x": 123,
+          "y": 78,
+          "w": 51,
+          "h": 86,
+          "transparent": 79298
         }
       },
       {
@@ -21972,6 +22960,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a2",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "0b8670076ede6bbcc4475036a844ff79009a4182a06cf8bf92b56ca4cb11dd3a",
+        "bounds": {
+          "x": 130,
+          "y": 75,
+          "w": 56,
+          "h": 89,
+          "transparent": 78718
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a2",
         "fit": {
@@ -22009,15 +23023,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "0c754c5704f2ac034fd2478876db6416d0f8e09261150fa155707734eef725b8",
+        "sha256": "2dd21bef481ef6f76e2b81945ac8fb6856e2afb4fb8dd6e4a3aa5b24aae5c846",
         "bounds": {
-          "x": 119,
-          "y": 76,
-          "w": 69,
-          "h": 88,
-          "transparent": 78492
+          "x": 117,
+          "y": 69,
+          "w": 71,
+          "h": 95,
+          "transparent": 78412
         }
       },
       {
@@ -22035,15 +23049,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "e6d835c07ea64472744b0a3b15f5fc4cfdbb3d90eee37762e0f3750824a73f9d",
+        "sha256": "4e6a59e1de823d79dd06cf3435bd529239058d990cf8a984d993f922215faeeb",
         "bounds": {
           "x": 121,
           "y": 78,
           "w": 68,
           "h": 86,
-          "transparent": 78627
+          "transparent": 78628
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b2",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "f421277312dad52a3a11a22cf0fe2c57034cfe73f4d6b02ca11e0b003fc57bc7",
+        "bounds": {
+          "x": 118,
+          "y": 77,
+          "w": 96,
+          "h": 87,
+          "transparent": 78700
         }
       },
       {
@@ -22061,15 +23101,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "1808310f0881b37c90d88fea234a20f31688200b4987845ff6fa1947a6ca59e8",
+        "sha256": "2e3bf29b22c67ffecc40495e96a209310cecd043e25fefc71ec6608eededa3c9",
         "bounds": {
           "x": 123,
           "y": 77,
           "w": 70,
           "h": 87,
-          "transparent": 79126
+          "transparent": 79128
         }
       },
       {
@@ -22087,41 +23127,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "f372ab8940edbc2bb379f9ab0e25916fcbb13796d8cc05237dcc25d3986e943b",
+        "sha256": "412a795d2f445a9ff7a19ac0c09285b0ff914686d98ebeca2a51ef1288f0cef3",
         "bounds": {
           "x": 123,
           "y": 78,
-          "w": 63,
+          "w": 62,
           "h": 86,
-          "transparent": 79252
+          "transparent": 79278
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a2",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "bc286cd972839c928f69f6c96b7fb004439254de05b8a4ca11f3350c785bb12d",
+        "sha256": "9b54dcc834c972c6a9ae1686d2608a270519852a46b994c5d31cd5b1f4e9b5d5",
         "bounds": {
-          "x": 130,
-          "y": 75,
-          "w": 56,
-          "h": 89,
-          "transparent": 78685
+          "x": 123,
+          "y": 78,
+          "w": 61,
+          "h": 86,
+          "transparent": 78757
         }
       },
       {
@@ -23462,6 +24502,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a2",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "4df4c1a1264f05d177b9b1345a6af8af07150b7c009719a8cd84b52154534ef9",
+        "bounds": {
+          "x": 130,
+          "y": 75,
+          "w": 45,
+          "h": 89,
+          "transparent": 79270
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a2",
         "fit": {
@@ -23499,15 +24565,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "937f3483f31c26c8ee1a37f715e732f8431b028bbc1ece80afed55745e91bea5",
+        "sha256": "6617df75df31769cf255e19a7d5770b3fb4d478c715b9ab071ab7b8f06567bc3",
         "bounds": {
-          "x": 119,
-          "y": 74,
-          "w": 58,
-          "h": 90,
-          "transparent": 79007
+          "x": 116,
+          "y": 68,
+          "w": 61,
+          "h": 96,
+          "transparent": 78955
         }
       },
       {
@@ -23525,15 +24591,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "ff14ef18bad367b669058adf0e39c6cee43ad62a17f69b998c4841fe66a639cc",
+        "sha256": "cddd24e76ec74860a8d1a3f27d0f06083b70d756d0bbd491c852a32c544c8463",
         "bounds": {
           "x": 121,
           "y": 78,
-          "w": 62,
+          "w": 65,
           "h": 86,
-          "transparent": 79226
+          "transparent": 79221
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b2",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "df82a58dc4b2347e11804339e360b29bd9e402932de8b67d7ce14e3f4960bdf1",
+        "bounds": {
+          "x": 118,
+          "y": 77,
+          "w": 99,
+          "h": 87,
+          "transparent": 78952
         }
       },
       {
@@ -23551,15 +24643,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "b6161e7a04f741d7960b4c438794785419d968afb65bac5cc770238a39e20944",
+        "sha256": "5bed779fa0be5525b6afa069eec1e2329f0c1fc0ad8f6a392e6dba97fb90e1b5",
         "bounds": {
           "x": 123,
           "y": 77,
-          "w": 73,
+          "w": 72,
           "h": 87,
-          "transparent": 79323
+          "transparent": 79324
         }
       },
       {
@@ -23577,41 +24669,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "ac72d0f305041502f1eaf43abb9f4c5ca211747734e98b18fe83c74058954433",
+        "sha256": "9c5ee8f4484a51587378d9cd5f4d77b0e3993bd507eb65598755b7646ce6ac65",
         "bounds": {
           "x": 123,
           "y": 78,
-          "w": 65,
+          "w": 64,
           "h": 86,
-          "transparent": 79373
+          "transparent": 79385
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a2",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "4ca7251dc1beddb8e7e02f7155949cd9e80bc493b2eec73a44d604011c591d4c",
+        "sha256": "bd9abe991b09a2d54f792c2cf68c463b4413f5b103b3c52aeb6ad8f2b1583a8a",
         "bounds": {
-          "x": 130,
-          "y": 75,
-          "w": 45,
-          "h": 89,
-          "transparent": 79222
+          "x": 123,
+          "y": 78,
+          "w": 51,
+          "h": 86,
+          "transparent": 79297
         }
       },
       {
@@ -23854,6 +24946,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a2",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "4db7a2bebc51682684e200fb13ac2308dd2879f09aecc9c73bf20f54d25b3507",
+        "bounds": {
+          "x": 130,
+          "y": 75,
+          "w": 56,
+          "h": 89,
+          "transparent": 78720
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a2",
         "fit": {
@@ -23891,15 +25009,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "70c8778a0698f2a23f0aad0bac629ccd8b526f1110e28a1b308f870f7f01ee85",
+        "sha256": "eed79b09e576d6b0021dbc474c2ff95e2cad8bd976f3f97936ee832c22be8794",
         "bounds": {
-          "x": 119,
-          "y": 74,
-          "w": 69,
-          "h": 90,
-          "transparent": 78448
+          "x": 116,
+          "y": 68,
+          "w": 72,
+          "h": 96,
+          "transparent": 78396
         }
       },
       {
@@ -23917,15 +25035,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "4f938ace2edda1e0fef94b2fe51aca08be9842693c79e767c07e8d8603e58181",
+        "sha256": "21f2a9369d2442c669172b090a523f55d77898bfdb3038c3d8dc7d06d411badb",
         "bounds": {
           "x": 121,
           "y": 78,
           "w": 68,
           "h": 86,
-          "transparent": 78613
+          "transparent": 78608
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b2",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "7853f98acd9c84b6f8972b62ccb9e7194db525580a3d5aac7abd964502024f60",
+        "bounds": {
+          "x": 118,
+          "y": 77,
+          "w": 99,
+          "h": 87,
+          "transparent": 78681
         }
       },
       {
@@ -23943,15 +25087,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "4a0e8f025c4095b386c62a9e39bce33ffb06f4ca41ae4a7eccf2d741af4df33d",
+        "sha256": "d5e2f917e636b30dc0d9c7fb94fbc717b99924f7080c6a1921a0e4e888c607b3",
         "bounds": {
           "x": 123,
           "y": 77,
-          "w": 73,
+          "w": 72,
           "h": 87,
-          "transparent": 79107
+          "transparent": 79108
         }
       },
       {
@@ -23969,41 +25113,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "69072da5340facd47f082845bc49d4c26525cbe49af5198fce0ab0030fcc4ae1",
+        "sha256": "180a5153cc2768a00906b52c52055b63f58b4be5a4b2804c767ec4ee3b970fa0",
         "bounds": {
           "x": 123,
           "y": 78,
-          "w": 65,
+          "w": 64,
           "h": 86,
-          "transparent": 79244
+          "transparent": 79256
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a2",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "cd8269725e66d49003081b24fb18073eff2ddb2a8b915ebccb8b657f1603f732",
+        "sha256": "803e6154e18b19f942aca0d5e1eaed4e589f8aefbfc8fcce97fec4920f4df008",
         "bounds": {
-          "x": 130,
-          "y": 75,
-          "w": 56,
-          "h": 89,
-          "transparent": 78686
+          "x": 123,
+          "y": 78,
+          "w": 61,
+          "h": 86,
+          "transparent": 78756
         }
       },
       {
@@ -24246,6 +25390,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a2",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "0572946b1fc9b777e0afca5704985ad84a666f939dc4416b910f38089d5a8ae9",
+        "bounds": {
+          "x": 130,
+          "y": 75,
+          "w": 45,
+          "h": 89,
+          "transparent": 79266
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a2",
         "fit": {
@@ -24283,15 +25453,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "3920734f85cb8d811d0d95631c3b2fb19de13771725daf330f5db552d324a88b",
+        "sha256": "1f9402c97b45fd8b25a7ad763eedc407be8831d1cf284663f8800b04723d1d64",
         "bounds": {
-          "x": 119,
-          "y": 74,
-          "w": 58,
-          "h": 90,
-          "transparent": 79044
+          "x": 116,
+          "y": 67,
+          "w": 61,
+          "h": 97,
+          "transparent": 79013
         }
       },
       {
@@ -24309,15 +25479,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "c3163937d1540763e36d6e41e6ea3e2f15293f7ead6f6c045cafcb415de8acfe",
+        "sha256": "f3bbdb01ce1efdd2bb8f051ba07278bf4b9a01fe3095b16ec58d83f414947559",
         "bounds": {
           "x": 121,
           "y": 78,
-          "w": 62,
+          "w": 66,
           "h": 86,
-          "transparent": 79282
+          "transparent": 79281
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b2",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "448fdbbd10d72198d61c65fddbf0115d79c9ae9ebfc54628accb5e208250ecf4",
+        "bounds": {
+          "x": 118,
+          "y": 77,
+          "w": 101,
+          "h": 87,
+          "transparent": 79009
         }
       },
       {
@@ -24335,15 +25531,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "d6441c07fba567d61d69877dbf90a6b6befa22941de9687593dc02278234b3fb",
+        "sha256": "91ecb4af4dac7e9141ec4db7ecf6654e71ce1e62a8c987ba438a2b9cd39dd645",
         "bounds": {
           "x": 123,
           "y": 77,
-          "w": 74,
+          "w": 73,
           "h": 87,
-          "transparent": 79381
+          "transparent": 79383
         }
       },
       {
@@ -24361,41 +25557,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "8698ab8a4263953695bd2468519fd2946b07f90ceb76a3ded03a53afdedf32af",
+        "sha256": "a1e19c838477585813ff9fef1c579c7c5240b32f4651488a650a1d5982a79f6b",
         "bounds": {
           "x": 123,
           "y": 78,
-          "w": 66,
+          "w": 65,
           "h": 86,
-          "transparent": 79420
+          "transparent": 79428
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a2",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "6b5faaee9c4aa6624c00883d9d523448116f61da639189a018ff4917c0dcc83e",
+        "sha256": "7177e750f1615ddd8dce7c3d1d2baf9c554d478c00f2760cfcc33698e0c9b5f0",
         "bounds": {
-          "x": 130,
-          "y": 75,
-          "w": 45,
-          "h": 89,
-          "transparent": 79219
+          "x": 123,
+          "y": 78,
+          "w": 51,
+          "h": 86,
+          "transparent": 79300
         }
       },
       {
@@ -24638,6 +25834,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a2",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            131
+          ],
+          "angle": 15
+        },
+        "sha256": "6c54ca989fb43efd85e39d5c182089fe4e6ff7c7bb5d158f46085417e0c56c27",
+        "bounds": {
+          "x": 130,
+          "y": 75,
+          "w": 56,
+          "h": 89,
+          "transparent": 78724
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a2",
         "fit": {
@@ -24675,15 +25897,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "f7780cb1cfba7ed01afc4d2d755b5c0414320508ea9441d4a39015164b90ab9a",
+        "sha256": "7db5bd3836001e3fbe5b13b6b0904db2f7303185a995e4e0642bc05d5c0f1f29",
         "bounds": {
-          "x": 119,
-          "y": 74,
-          "w": 69,
-          "h": 90,
-          "transparent": 78485
+          "x": 116,
+          "y": 67,
+          "w": 72,
+          "h": 97,
+          "transparent": 78454
         }
       },
       {
@@ -24701,15 +25923,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "cb18ef19187faac93911b37b5231727171061bbdb43fb81381b9f522d804d7c3",
+        "sha256": "5b951839e52629e14a20e99bdbf9d28b9c4266103f05457aec8f04df3b528241",
         "bounds": {
           "x": 121,
           "y": 78,
           "w": 68,
           "h": 86,
-          "transparent": 78669
+          "transparent": 78668
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b2",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "d6b820e5aed6f7aff335a810b302f1dda46ca4065b3be2039c16b814ece6be75",
+        "bounds": {
+          "x": 118,
+          "y": 77,
+          "w": 101,
+          "h": 87,
+          "transparent": 78738
         }
       },
       {
@@ -24727,15 +25975,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "6c1bca7b4a4a8efacf3c9db86c1719bb92c219e015bc2fa3d2c5f14c99f807f1",
+        "sha256": "4dfacbad62a5c7899af1d67821dfd8e7ae092237423e063a7fca4bf4c2efd3c5",
         "bounds": {
           "x": 123,
           "y": 77,
-          "w": 74,
+          "w": 73,
           "h": 87,
-          "transparent": 79165
+          "transparent": 79167
         }
       },
       {
@@ -24753,41 +26001,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "23b28ec31c3c8bcd4d44cbcc27a52d7d10fe0efe56a6e758be3e380b8a61a11e",
+        "sha256": "5f6d9c4103eb6852eda2c276373c218c7a6bb5eec990741b02d6234ddab52c3d",
         "bounds": {
           "x": 123,
           "y": 78,
-          "w": 66,
+          "w": 65,
           "h": 86,
-          "transparent": 79291
+          "transparent": 79299
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a2",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "e61b867c7a15ec142f3db78dbc128bc868d490711e164284ef2ce33d0f614116",
+        "sha256": "5741081db6433c174412a426b195a18021c37c824535a93f7e111bdfe1010fb0",
         "bounds": {
-          "x": 130,
-          "y": 75,
-          "w": 56,
-          "h": 89,
-          "transparent": 78690
+          "x": 123,
+          "y": 78,
+          "w": 61,
+          "h": 86,
+          "transparent": 78759
         }
       },
       {
@@ -30388,6 +31636,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a3",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            130
+          ],
+          "angle": 15
+        },
+        "sha256": "22b18c6f1109a88845e012b55a590d4eff310ffc5287003e32aac82f4c20480c",
+        "bounds": {
+          "x": 129,
+          "y": 75,
+          "w": 57,
+          "h": 89,
+          "transparent": 79242
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a3",
         "fit": {
@@ -30425,15 +31699,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "6f33ae3d4e85c29692906d5a22f04035b387b1c573ebe27b9a843247b06cbc7a",
+        "sha256": "ef02b28ebdcfb69996bae6b77ba22dceeb1e07a492f4f70036aaf0d4bde5bbe5",
         "bounds": {
-          "x": 119,
-          "y": 64,
-          "w": 58,
-          "h": 100,
-          "transparent": 78945
+          "x": 114,
+          "y": 52,
+          "w": 63,
+          "h": 112,
+          "transparent": 78939
         }
       },
       {
@@ -30451,15 +31725,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "19a171d510c99f9fa403476dd29de59052d680d275c75564f2bc3f63a3cce78f",
+        "sha256": "ff66a043335c44bd02da69059cabfc88a7a6ad9136d3068cb0a97786a439f8bc",
         "bounds": {
           "x": 121,
-          "y": 65,
-          "w": 69,
-          "h": 99,
-          "transparent": 79236
+          "y": 69,
+          "w": 74,
+          "h": 95,
+          "transparent": 79222
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b3",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "210ab7f9f613a1cbe793e3f314781586bf6ee1c199181b287a7a1394d37a2474",
+        "bounds": {
+          "x": 117,
+          "y": 76,
+          "w": 116,
+          "h": 88,
+          "transparent": 78915
         }
       },
       {
@@ -30477,15 +31777,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "2ea75f8f94ca640ee034ec95fb32d3ac8890d0d2dc2be07a6e0a1d5f85c79c3c",
+        "sha256": "888dc57ad76ceb1b09890607720c5ae4c18951e9c139cc03421968709b8f02c9",
         "bounds": {
           "x": 123,
           "y": 77,
-          "w": 88,
+          "w": 86,
           "h": 87,
-          "transparent": 79265
+          "transparent": 79267
         }
       },
       {
@@ -30503,41 +31803,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "ecd53d08c1fdb3a03a541fb1685b9eadbc1e3ba99ad0b176d5d7a0bcb312e61b",
+        "sha256": "46f79f1961a478bff2a607d2babed1c5e05b71e2da5787add663329136df9cd1",
         "bounds": {
           "x": 123,
           "y": 79,
-          "w": 78,
-          "h": 85,
-          "transparent": 79392
+          "w": 76,
+          "h": 86,
+          "transparent": 79403
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a3",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "49470e17dd1c2dcec45ca04e241a841eccc840f24cd8a0f04155c455570c602d",
+        "sha256": "f4b6d97ddb6d45d4913ad9340efbd1adf5716ce3d86970c070743acf7c552a4a",
         "bounds": {
-          "x": 129,
-          "y": 76,
-          "w": 57,
-          "h": 88,
-          "transparent": 79248
+          "x": 121,
+          "y": 77,
+          "w": 62,
+          "h": 87,
+          "transparent": 79238
         }
       },
       {
@@ -30780,6 +32080,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a3",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            130
+          ],
+          "angle": 15
+        },
+        "sha256": "58df1dba22a642ece13914f5e2a0d87e3b7160fff5ec642ac2798fd1aa87ab0a",
+        "bounds": {
+          "x": 129,
+          "y": 75,
+          "w": 57,
+          "h": 89,
+          "transparent": 78752
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a3",
         "fit": {
@@ -30817,15 +32143,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "ad37d7d126938697374fd0fd3f93d2d0e81e7e7c4a62938a15a30b160f3aecdd",
+        "sha256": "8a7abb5699e7ff3f37297299dc359bd7d77646695527271e2d0fb5730d4fe839",
         "bounds": {
-          "x": 119,
-          "y": 64,
-          "w": 69,
-          "h": 100,
-          "transparent": 78373
+          "x": 114,
+          "y": 52,
+          "w": 74,
+          "h": 112,
+          "transparent": 78367
         }
       },
       {
@@ -30843,15 +32169,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "5bdaa13436df58cb0802125f6e0d928a90905cf4c187472aba00897fc555d45d",
+        "sha256": "dbe7a6c92c8d94a2f2d733226f7a341f4cdda340ca61769ccdc725d31e831e62",
         "bounds": {
           "x": 121,
-          "y": 65,
-          "w": 69,
-          "h": 99,
-          "transparent": 78638
+          "y": 69,
+          "w": 74,
+          "h": 95,
+          "transparent": 78624
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b3",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "125df00b50a19ef904fb1c8a5278747654199fce6a9d634b81fd265a42840349",
+        "bounds": {
+          "x": 117,
+          "y": 76,
+          "w": 116,
+          "h": 88,
+          "transparent": 78611
         }
       },
       {
@@ -30869,15 +32221,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "a376d58422b053f5db2c2083df1539b4baf005db5c65abdc3efc3ba4a9044026",
+        "sha256": "1a1bc861ad060d1c417c27a6d17c37eed2337d3b547723259960e5beab561c0b",
         "bounds": {
           "x": 123,
           "y": 77,
-          "w": 88,
+          "w": 86,
           "h": 87,
-          "transparent": 79011
+          "transparent": 79013
         }
       },
       {
@@ -30895,41 +32247,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "d56b9250131ea88ddbde1331f00c31bd8941e94bb4f9d08c343c0b706b9f6b75",
+        "sha256": "9c735f9ef036d6560185c176620ae05b2c9500c9c7fe6bc5dd83dfb005cf9ce3",
         "bounds": {
           "x": 123,
           "y": 79,
-          "w": 78,
-          "h": 85,
-          "transparent": 79246
+          "w": 76,
+          "h": 86,
+          "transparent": 79257
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a3",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "657046f5d40603c587c462c3337681beb22616652f5d26f286a4eb4db6a47eae",
+        "sha256": "41f34025c771bad5afa4d3941a01696d4c80ed51de25d300c1e75890e24910a7",
         "bounds": {
-          "x": 129,
-          "y": 76,
-          "w": 57,
-          "h": 88,
-          "transparent": 78768
+          "x": 121,
+          "y": 77,
+          "w": 63,
+          "h": 87,
+          "transparent": 78687
         }
       },
       {
@@ -31172,6 +32524,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a3",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            130
+          ],
+          "angle": 15
+        },
+        "sha256": "62a7b8b500f00cb8a08bcf581f7a5c590959d317a1cb40dee1366fc29a116ac1",
+        "bounds": {
+          "x": 130,
+          "y": 75,
+          "w": 45,
+          "h": 89,
+          "transparent": 79346
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a3",
         "fit": {
@@ -31209,15 +32587,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "209b168bb134321ea4950a1da6cd7332cd4889f86f7f5a6e7745ca28e83fa090",
+        "sha256": "092ae093cf3c78bb9311f808bb8c9ba2073b7c1c7167b3babb12eb1e96a34f90",
         "bounds": {
-          "x": 121,
-          "y": 76,
-          "w": 56,
-          "h": 88,
-          "transparent": 79099
+          "x": 117,
+          "y": 69,
+          "w": 60,
+          "h": 95,
+          "transparent": 79041
         }
       },
       {
@@ -31235,15 +32613,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "a64b2c39463343d1a1fa5fe3afb10e063daf62822a3bce1ea229ccc01fa53bb3",
+        "sha256": "5d027b1ac7e360a517ae937f29255492e56b54d44064841f005b833e94d4dcae",
         "bounds": {
           "x": 121,
           "y": 77,
-          "w": 66,
+          "w": 68,
           "h": 87,
-          "transparent": 79309
+          "transparent": 79300
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b3",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "ab797cd01f0872909a965fb45e9b375dd152f95c07b5af4627a52e5a12f8bbcb",
+        "bounds": {
+          "x": 117,
+          "y": 76,
+          "w": 97,
+          "h": 88,
+          "transparent": 79020
         }
       },
       {
@@ -31261,15 +32665,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "e5e74fce9b1b27fe26fbbb77a2ba5931bf2bda718b928b370802b5fe3e6b60fb",
+        "sha256": "59c84c5cb12f668c68cbcc22445fff90814f5f73f4159da5b17d3909957f4e41",
         "bounds": {
           "x": 123,
           "y": 77,
           "w": 70,
           "h": 87,
-          "transparent": 79366
+          "transparent": 79367
         }
       },
       {
@@ -31287,41 +32691,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "fcc61f76f5442e45abf7c0bbf87bdf4890a3d20a7cf131032d982775bedfb81d",
+        "sha256": "2c50a53f7c7ba5c8c8a0d175e2cf400702f79e96081698c670f616a72f69f0a4",
         "bounds": {
           "x": 123,
           "y": 79,
-          "w": 63,
+          "w": 62,
           "h": 85,
-          "transparent": 79473
+          "transparent": 79493
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a3",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "50bc79e6c4b5cb06d5e5409ce2799c9cb00549cb2a1782f1a40cf205aefd1f8d",
+        "sha256": "134ae0e84bcdd836e2d73c09d89bce09bdcf62b04b4ae1bcfdc8d24ae49d2544",
         "bounds": {
-          "x": 130,
-          "y": 76,
-          "w": 45,
-          "h": 88,
-          "transparent": 79349
+          "x": 121,
+          "y": 77,
+          "w": 51,
+          "h": 87,
+          "transparent": 79309
         }
       },
       {
@@ -31564,6 +32968,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a3",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            130
+          ],
+          "angle": 15
+        },
+        "sha256": "b01c3b90eeefcb4c08a4b867f32177e5ef1c77c900d38d9c0adfd354a4ddc97c",
+        "bounds": {
+          "x": 130,
+          "y": 75,
+          "w": 56,
+          "h": 89,
+          "transparent": 78772
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a3",
         "fit": {
@@ -31601,15 +33031,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "b03445ade5e5c24fa16dfe8e2ebf630df583d1dfa71d6f97a322da92e8b18d90",
+        "sha256": "006e9263c9ac8767397c9bc1f3acab5535b24b2c9f826cdc3c857ac0adcca992",
         "bounds": {
-          "x": 121,
-          "y": 76,
-          "w": 67,
-          "h": 88,
-          "transparent": 78527
+          "x": 117,
+          "y": 69,
+          "w": 71,
+          "h": 95,
+          "transparent": 78469
         }
       },
       {
@@ -31627,15 +33057,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "8cd4a017e35ea503a792b784200cec4a49dd519a6e7cf1fcc34b098b72e50dfc",
+        "sha256": "9a7dd8c2e1c9b79f9c23cd4e70bbdb631ad5975783d3e52f74ad5e801309aa9e",
         "bounds": {
           "x": 121,
           "y": 77,
           "w": 68,
           "h": 87,
-          "transparent": 78711
+          "transparent": 78702
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b3",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "0058de668cb4d5224ba5089b9a24ae9d0d888a4b407645c24cf8c8b0c54186dd",
+        "bounds": {
+          "x": 117,
+          "y": 76,
+          "w": 97,
+          "h": 88,
+          "transparent": 78716
         }
       },
       {
@@ -31653,15 +33109,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "3a5141eaaf4287c06822856a8360605d492ee0b66f9ea0b095a5db5b3f1994c9",
+        "sha256": "606d57ff48e77d0c521509f2fb56fc809a9e26c273c866adaebdd4ee27d5d453",
         "bounds": {
           "x": 123,
           "y": 77,
           "w": 70,
           "h": 87,
-          "transparent": 79112
+          "transparent": 79113
         }
       },
       {
@@ -31679,41 +33135,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "8365138bd28c19236408518cdb0f3cadacec069840ec404b300b2228bff5d03a",
+        "sha256": "b92de9cdb6ab9de89b20308734f27ea19152593f71eb1ffc55931ec4471c881a",
         "bounds": {
           "x": 123,
           "y": 79,
-          "w": 63,
+          "w": 62,
           "h": 85,
-          "transparent": 79327
+          "transparent": 79347
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a3",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "604f263c2048f4b17b02034a312737d12b1272f39023942bbd192ffc8580f31f",
+        "sha256": "4e6d30331e7291405c94b189cff5a3eaaacd67b16e8b03cba7d6b38b18abd826",
         "bounds": {
-          "x": 130,
-          "y": 76,
-          "w": 56,
-          "h": 88,
-          "transparent": 78785
+          "x": 121,
+          "y": 77,
+          "w": 63,
+          "h": 87,
+          "transparent": 78691
         }
       },
       {
@@ -33054,6 +34510,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a3",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            130
+          ],
+          "angle": 15
+        },
+        "sha256": "228a45f5916065cbd8c09697d99991261cd76b87bfc17048efeabb9a1ee91494",
+        "bounds": {
+          "x": 130,
+          "y": 75,
+          "w": 45,
+          "h": 89,
+          "transparent": 79334
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a3",
         "fit": {
@@ -33091,15 +34573,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "17eebd71ea183b73cec6104b62d228fa0d7bf6d72fd5c8944e333ba35ce2e3d7",
+        "sha256": "819357d944e1521e937ddcb2340ed4a30214c48f09d6a910608fa4171cf782cd",
         "bounds": {
-          "x": 121,
-          "y": 74,
-          "w": 56,
-          "h": 90,
-          "transparent": 79053
+          "x": 116,
+          "y": 68,
+          "w": 61,
+          "h": 96,
+          "transparent": 79026
         }
       },
       {
@@ -33117,15 +34599,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "a9b13a68ca5d67d6ade836d0ffe328a2429d41c0ed4e081c598d91c9d589460c",
+        "sha256": "e9bb8d3d83fe2815ec2df7a5143db7d17fd7668ce9cc24ea5020e806032b0384",
         "bounds": {
           "x": 121,
           "y": 77,
-          "w": 62,
+          "w": 65,
           "h": 87,
-          "transparent": 79300
+          "transparent": 79283
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b3",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "8d30140c4c5d4b37be0a3cd24dd2da5f199d6130bf95c95ef0adc52419db81a1",
+        "bounds": {
+          "x": 117,
+          "y": 76,
+          "w": 100,
+          "h": 88,
+          "transparent": 79001
         }
       },
       {
@@ -33143,15 +34651,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "862a6b63e77ad4dcae901597455565d340ec96a8cdd526cbea8a11ef547f7d74",
+        "sha256": "6c0503889aa4d2c2ef231ea5f438e25b7f425e8fbca83a3e8425776b7c33e811",
         "bounds": {
           "x": 123,
           "y": 77,
-          "w": 73,
+          "w": 72,
           "h": 87,
-          "transparent": 79347
+          "transparent": 79348
         }
       },
       {
@@ -33169,41 +34677,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "56a452439b1812b75275c4cd1ff689ec8710f2f7dc25b361d30d611534ca412b",
+        "sha256": "0b4dce30d55a40bb952d86128751dbc3f99c06959b7aa679f8e7b53a624a6809",
         "bounds": {
           "x": 123,
           "y": 79,
-          "w": 65,
+          "w": 64,
           "h": 85,
-          "transparent": 79466
+          "transparent": 79477
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a3",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "2010c0e6c6087606fd54b840a0ab25d9a2563271640380a9f953a85cdea9d442",
+        "sha256": "c27228331f2eb2900a65603bc6c6d6a82c670d3702fc0bb928359189965a457f",
         "bounds": {
-          "x": 130,
-          "y": 76,
-          "w": 45,
-          "h": 88,
-          "transparent": 79340
+          "x": 121,
+          "y": 77,
+          "w": 51,
+          "h": 87,
+          "transparent": 79309
         }
       },
       {
@@ -33446,6 +34954,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a3",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            130
+          ],
+          "angle": 15
+        },
+        "sha256": "8a730d1ae04b1d5cc140c3ee8e5374566c6e24bdd31122651568c0c248f1ba0a",
+        "bounds": {
+          "x": 130,
+          "y": 75,
+          "w": 56,
+          "h": 89,
+          "transparent": 78773
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a3",
         "fit": {
@@ -33483,15 +35017,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "ffceaaeca686f4d7159c418be326233c43e7e25a3d373f485a89bc94205ce4d9",
+        "sha256": "02fe30063322b9fd55dffda4723b1db1ee092ded210a313074442c75cb7bbd01",
         "bounds": {
-          "x": 121,
-          "y": 74,
-          "w": 67,
-          "h": 90,
-          "transparent": 78481
+          "x": 116,
+          "y": 68,
+          "w": 72,
+          "h": 96,
+          "transparent": 78454
         }
       },
       {
@@ -33509,15 +35043,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "e5e6977580c7716c61e5d47537b61794626be40288bb6b1fb214db6af1d8050d",
+        "sha256": "f1e2c444f6a5d1533ddd99ce094b69a9908ceebab31e6ad666a112e70bbf9a2c",
         "bounds": {
           "x": 121,
           "y": 77,
           "w": 68,
           "h": 87,
-          "transparent": 78702
+          "transparent": 78685
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b3",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "49ca0d1573d37e32ccc1ab2ddaecbb81967ec34022d32e053789d3b349146877",
+        "bounds": {
+          "x": 117,
+          "y": 76,
+          "w": 100,
+          "h": 88,
+          "transparent": 78697
         }
       },
       {
@@ -33535,15 +35095,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "efd071be69df7c847d13522bc6c1fb34a1f03bc7a57b318952c31833c579aa7e",
+        "sha256": "5b9b2d1d861cd6351bfddeaf20cfa23e46e72ae9bccdf0afc56a162e4bb8b6a1",
         "bounds": {
           "x": 123,
           "y": 77,
-          "w": 73,
+          "w": 72,
           "h": 87,
-          "transparent": 79093
+          "transparent": 79094
         }
       },
       {
@@ -33561,41 +35121,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "ca3b0198c48b795658470448d6017f0b79a919e73070a23bad47b994ad4f2c26",
+        "sha256": "888f14761bd08d7987b0e0622a3d9f964478f6d8989d2b6424e6fb902b2db8d9",
         "bounds": {
           "x": 123,
           "y": 79,
-          "w": 65,
+          "w": 64,
           "h": 85,
-          "transparent": 79320
+          "transparent": 79331
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a3",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "500de2cde86a47e69e4a9edebb6474b0a6c971e563666cce706b353075e5516e",
+        "sha256": "9de8e2cfd8b5789ea3074affc66ee3f2cfd6918ccc0422840f312457d479f3e0",
         "bounds": {
-          "x": 130,
-          "y": 76,
-          "w": 56,
-          "h": 88,
-          "transparent": 78786
+          "x": 121,
+          "y": 77,
+          "w": 63,
+          "h": 87,
+          "transparent": 78691
         }
       },
       {
@@ -33838,6 +35398,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a3",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            130
+          ],
+          "angle": 15
+        },
+        "sha256": "b7f8b36dff64d6fbfcb9f12d0e12c13c0cd666e69804c8496acd1927e64c6020",
+        "bounds": {
+          "x": 130,
+          "y": 75,
+          "w": 45,
+          "h": 89,
+          "transparent": 79329
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a3",
         "fit": {
@@ -33875,15 +35461,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "7b41307962a001da666833e883254d0e04f26606fb8d397713f2b1bf0003149a",
+        "sha256": "445455a501ded3f1a6fcafcf948d02feaa266b9b9bab179e9494055be009b8ff",
         "bounds": {
-          "x": 121,
-          "y": 74,
-          "w": 56,
-          "h": 90,
-          "transparent": 79093
+          "x": 116,
+          "y": 67,
+          "w": 61,
+          "h": 97,
+          "transparent": 79082
         }
       },
       {
@@ -33901,15 +35487,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "d002c9c8586ffdc99eda27dc2d59cd42e0b58599132de26601dd5870cf3b0319",
+        "sha256": "dc2e51d915dd540012c7f9aad0e25a81690ecfd6818ef3820f99150febcf6ac4",
         "bounds": {
           "x": 121,
           "y": 77,
-          "w": 62,
+          "w": 66,
           "h": 87,
-          "transparent": 79346
+          "transparent": 79341
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b3",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "0f90c3a058bca3900ec11b79c0911f487d8220d69c57dddba7c3fad7d44f927a",
+        "bounds": {
+          "x": 117,
+          "y": 76,
+          "w": 102,
+          "h": 88,
+          "transparent": 79058
         }
       },
       {
@@ -33927,15 +35539,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "b670f3ccb1aac29303e2295305ad69b3da25dd45ee30b8e169389e124d442b88",
+        "sha256": "b445466f66c8903070fe31e7d769efc20ece5e31cba544e93238ca5f2f6e08c7",
         "bounds": {
           "x": 123,
           "y": 77,
-          "w": 74,
+          "w": 73,
           "h": 87,
-          "transparent": 79405
+          "transparent": 79407
         }
       },
       {
@@ -33953,41 +35565,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "2e6d879cea16c08e8ec125e02b3b5e3f6fc3ea514d403011036a04b16f548ade",
+        "sha256": "c3aef0e948c63bb1e0b32061829c6a3055b2bbaeecfdc207f075b6e2703909ee",
         "bounds": {
           "x": 123,
           "y": 79,
-          "w": 66,
+          "w": 65,
           "h": 85,
-          "transparent": 79515
+          "transparent": 79521
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a3",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "e2356cba639328ced0b2812474df2c5d6ff4c2afd3476e87a50b5d7e598ed5be",
+        "sha256": "d59ddf6023905118cf15d437e8f700280e537d823af87f0e1160521a74c1d8a1",
         "bounds": {
-          "x": 130,
-          "y": 76,
-          "w": 45,
-          "h": 88,
-          "transparent": 79335
+          "x": 121,
+          "y": 77,
+          "w": 51,
+          "h": 87,
+          "transparent": 79310
         }
       },
       {
@@ -34230,6 +35842,32 @@
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
+        "pose": 0,
+        "body": "foot-a3",
+        "fit": {
+          "near": [
+            108,
+            131
+          ],
+          "far": [
+            136,
+            130
+          ],
+          "angle": 15
+        },
+        "sha256": "a3650e253af7e02b7aa2f868f5022cf3d0beca0bb0fcad0e12bc239efaac35cc",
+        "bounds": {
+          "x": 130,
+          "y": 75,
+          "w": 56,
+          "h": 89,
+          "transparent": 78776
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "a",
         "pose": 5,
         "body": "foot-a3",
         "fit": {
@@ -34267,15 +35905,15 @@
             138,
             129
           ],
-          "angle": -47
+          "angle": -105
         },
-        "sha256": "8108fe54e4c70593c81954783662e5db0390f45b6694bb40cc4269af66d51981",
+        "sha256": "a01db419c1a4fdd98c80d172847baf30d5acfffbed6640e25dd450c3b8bf6db7",
         "bounds": {
-          "x": 121,
-          "y": 74,
-          "w": 67,
-          "h": 90,
-          "transparent": 78521
+          "x": 116,
+          "y": 67,
+          "w": 72,
+          "h": 97,
+          "transparent": 78510
         }
       },
       {
@@ -34293,15 +35931,41 @@
             139,
             129
           ],
-          "angle": -60
+          "angle": -52
         },
-        "sha256": "df7d5df333c0476d2532792c3f73d3be1365b10b0611017bc15be41aff57d98a",
+        "sha256": "4ff84902d1732f3e77497c4f111a30900fc2af0d58219cc5aac6299c1be7ee38",
         "bounds": {
           "x": 121,
           "y": 77,
           "w": 68,
           "h": 87,
-          "transparent": 78748
+          "transparent": 78743
+        }
+      },
+      {
+        "clip": "action",
+        "horseFrame": 5,
+        "family": "b",
+        "pose": 3,
+        "body": "foot-b3",
+        "fit": {
+          "near": [
+            154,
+            111
+          ],
+          "far": [
+            130,
+            128
+          ],
+          "angle": 8
+        },
+        "sha256": "0afa68767f4c427b55d030d2fc419371ee51859562f45238b348f147a6a02d96",
+        "bounds": {
+          "x": 117,
+          "y": 76,
+          "w": 102,
+          "h": 88,
+          "transparent": 78754
         }
       },
       {
@@ -34319,15 +35983,15 @@
             109,
             122
           ],
-          "angle": 20
+          "angle": 25
         },
-        "sha256": "f6c79e289573706f66393e890b324a9ebcae95dcc7db3b7060167c83a9815f8a",
+        "sha256": "859a54083ffd3bc23b8bb541e913efbf863ab2446440e216018efcedf9c792c6",
         "bounds": {
           "x": 123,
           "y": 77,
-          "w": 74,
+          "w": 73,
           "h": 87,
-          "transparent": 79151
+          "transparent": 79153
         }
       },
       {
@@ -34345,41 +36009,41 @@
             110,
             128
           ],
-          "angle": 35
+          "angle": 40
         },
-        "sha256": "83d909a49b146921f9fabcf534d9d256e8c93ec5c3397e54b37d853a3eaf5782",
+        "sha256": "d4aaf3481d37d4471d78e4c12498d4dfea8c359ccac42e2be19c4c874fe69d89",
         "bounds": {
           "x": 123,
           "y": 79,
-          "w": 66,
+          "w": 65,
           "h": 85,
-          "transparent": 79369
+          "transparent": 79375
         }
       },
       {
         "clip": "action",
         "horseFrame": 5,
         "family": "a",
-        "pose": 10,
+        "pose": 5,
         "body": "foot-a3",
         "fit": {
           "near": [
-            108,
-            131
+            104,
+            120
           ],
           "far": [
-            136,
-            131
+            134,
+            128
           ],
-          "angle": 15
+          "angle": 12
         },
-        "sha256": "6e86961c717cf95a24d6585e871c221ce01c6c8e9d0a0819c3b17bd2238711b2",
+        "sha256": "dfc159595f10f1a090ccf132c2d26e9e68b920103cf6701583a525a318833d94",
         "bounds": {
-          "x": 130,
-          "y": 76,
-          "w": 56,
-          "h": 88,
-          "transparent": 78790
+          "x": 121,
+          "y": 77,
+          "w": 63,
+          "h": 87,
+          "transparent": 78692
         }
       },
       {
